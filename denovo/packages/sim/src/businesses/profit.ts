@@ -1,4 +1,6 @@
-import {merchantLines} from '@denovo/config';
+import {team} from './capital-markets';
+import {netCapitalOf,type Position} from './capital-markets-book';
+import {bankingLine,merchantLines} from '@denovo/config';
 import {dealerExpense} from './brokerage-books';
 import {performing} from './lease-book';
 import {equipmentLines} from '@denovo/config';
@@ -10,6 +12,7 @@ import { periodRecord, openPeriod, type PeriodRecord } from '../accounting/ledge
 import { incomeTotals } from '../accounting/selectors';
 import { loanTotals } from '../kernels/loan-kernels';
 import type { Catalog } from '../bank/catalog';
+import { classTotal } from '../bank/measures';
 import { parentCatalog } from '../corporate/books';
 import { roundHalfAway as round } from '../core/money';
 import type { GameState } from '../game/state';
@@ -107,6 +110,13 @@ function pack({ month, target, method, rows }: Close): Archive {
   const deductions=rows.flatMap((f,i)=>f.deduction?[{i,value:f.deduction}]:[]);
   return { month, target, method, keys, data: Float64Array.from(data),...(merchantLoss.length?{merchantLoss}:{}),...(ndfiLoss?{ndfiLoss}:{}),...(production.length?{production}:{}),...(deductions.length?{deductions}:{}) };
 }
+function headcount(c:Catalog,s:GameState,id:number,seats:number){
+ const terms=s.businesses.cases.find(b=>b.id===id)?.terms;
+ return team(c,terms?.route.mode==='partner',seats,terms?.line).reduce((n,x)=>n+x,0);
+}
+/** Broker-dealers hold the larger of the economic charge and what their net capital rule takes. */
+const STATUTORY=['brokerDealer',bankingLine];
+const statutory=(c:Catalog,book:readonly Position[])=>{const n=netCapitalOf(c,0,book);return n.required+n.haircut;};
 function derive(c: Catalog, rows: Fact[], target: number) {
   for (const f of rows) {
     f.space = f.fte * c.config.operations.headquarters.squareFeetPerSeat;
@@ -115,7 +125,7 @@ function derive(c: Catalog, rows: Fact[], target: number) {
     f.operational = feeBusiness
       ? round(Math.max(0, f.noninterestIncome + (equipmentLines.includes(f.line)||f.product==='ndfi_fund_finance'||f.product==='abl'||f.product==='ndfi_warehouse' ? f.interestIncome : 0)) * 12 * c.config.profit.operationalShare)
       : 0;
-    f.capital = f.line==='brokerDealer'?Math.max(round(f.rwa*target),f.deduction)+f.operational:
+    f.capital = STATUTORY.includes(f.line)?Math.max(round(f.rwa*target),f.deduction)+f.operational:
       round(f.rwa * target) + f.operational + f.deduction;
     // Twelve-month through-cycle loss on production. Memo only.
     if((f.product==='abl'&&f.line==='abl')||(f.product==='ndfi_warehouse'&&f.line==='warehouse_lending'))
@@ -163,7 +173,7 @@ export function unpack(c: Catalog, { keys, data, target,deductions,production,nd
   }
   for(const {i,value} of deductions??[]){
     const f=rows[i];
-    if(!f||!['servicing','brokerDealer'].includes(f.line)||f.deduction||!Number.isSafeInteger(value)||value<=0)throw Error('Invalid servicing deduction');
+    if(!f||!['servicing',...STATUTORY].includes(f.line)||f.deduction||!Number.isSafeInteger(value)||value<=0)throw Error('Invalid servicing deduction');
     f.deduction=value;
   }
   let prior = -1;
@@ -484,6 +494,17 @@ export function capture(
     f.fte=h.seats;
     f.payout=h.partner;f.platform=h.cost;
   }
+  for(const d of s.entityBooks?.underwriters??[]){
+    if(s.entityBooks?.children.some(x=>x.scope===d.id))continue;
+    const f=row(named(s,d.id),'business.'+d.id),h=d.history.at(-1);
+    products.set(f.product,f);
+    if(!h||h.month!==month)continue;
+    f.transactions=h.placed.length+h.sales.length;
+    f.fte=headcount(c,s,d.id,h.seats);
+    f.payout=h.payout;f.platform=h.cost;
+    f.rwa=h.rwa;alm.rwa-=h.rwa;f.balance=h.inventory;
+    f.ftp-=round(h.inventory*match.overnight/12);
+  }
   for(const d of s.entityBooks?.swaps??[]){
     const f=row(named(s,d.id),'business.'+d.id),h=d.history.at(-1);
     products.set(f.product,f);
@@ -700,6 +721,13 @@ export function capture(
       }
       f.rwa=f.balance*c.config.capital.riskWeights.otherAssets;
     }
+    const underwriter=s.entityBooks?.underwriters?.find(d=>d.id===x.scope)?.history.at(-1);
+    if(underwriter&&underwriter.month===month){
+      const h=underwriter;
+      f.transactions=h.placed.length+h.sales.length+(h.advised?.length??0);f.fte=headcount(c,s,x.scope,h.seats);
+      f.payout=h.payout;f.platform=h.cost;f.balance=h.inventory;f.rwa=h.rwa;
+      if(f.line===bankingLine)f.deduction=statutory(c,h.book);
+    }
     rows.push(f);
     const fee = x.history.at(-1)?.fee ?? 0;
     rows.push({
@@ -870,7 +898,7 @@ export function allocate(rows: Fact[], method: Method) {
     if (!d) continue;
     const shares = split(
       pool.noninterestExpense,
-      drivers.map((r) => (d === 'overhead' ? (method === 'rwa' ? r.rwa : Math.max(0, revenue(r))) : r[d])),
+      drivers.map((r) => (d === 'overhead' ? Math.max(0, method === 'rwa' ? r.rwa : revenue(r)) : r[d])),
     );
     shares.forEach((amount, i) => {
       const f = units[i];
@@ -961,6 +989,15 @@ export function managementProblem(c: Catalog, s: GameState, packet: boolean, tic
         if(!f||f.balance!==a.stock||f.interestIncome!==a.interest+a.penalty||f.noninterestIncome!==a.gain||
           f.provision!==a.provision||f.originations!==a.opened||f.payout!==a.commission||
           (owner===1&&(f.cash!==a.cash-a.campaign||f.noninterestExpense!==a.cost+a.campaign)))return 'Invalid lease attribution';
+      }
+      for(const d of s.entityBooks?.underwriters??[]){
+        const a=d.history[i-d.paid-1];
+        if(!a)continue;
+        const own=s.entityBooks?.children.find(x=>x.scope===d.id),f=rows.find(f=>f.entity===(own?.id??1)&&f.product==='business.'+d.id);
+        // The commitment that opened the desk was expensed the month before its first close. A subsidiary also pays for an advance.
+        const fee=own?.history.find(h=>h.period===i)?.fee??0;
+        if(!f||f.deduction!==(f.line===bankingLine?statutory(c,a.book):0)||f.interestIncome!==a.interest||f.noninterestIncome!==a.fee+a.trading||f.balance!==a.inventory||f.payout!==a.payout||
+          f.noninterestExpense!==a.cost+a.execution+a.payout+fee||!own&&f.cash!==a.cash-a.cost)return 'Invalid underwriting attribution';
       }
       for(const d of s.entityBooks?.sba??[]){
         const a=d.history[i-d.paid-1];
@@ -1095,6 +1132,10 @@ export function managementProblem(c: Catalog, s: GameState, packet: boolean, tic
             return 'Invalid agent compensation, expense or settlement';
         }
       }
+      // A subsidiary that owes more than it has stands below nothing among the bank's other assets, which Treasury carries: its weight may fall under nothing by as much, and no other row's by any.
+      const owing = (s.entityBooks?.children ?? []).reduce((v, x) =>
+        x.owner === 1 && x.since <= i ? v + Math.max(0, -classTotal(c, periodRecord(x.ledger, i).closing, 'equity')) : v, 0);
+      const least = owing ? -Math.ceil(owing * c.config.capital.riskWeights.otherAssets) - rows.length : 0;
       const ids = [0, 1, 2, ...(s.entityBooks?.children ?? []).filter((x) => x.since <= i).map((x) => x.id)];
       if (
         new Set(h.keys).size !== h.keys.length ||
@@ -1107,7 +1148,7 @@ export function managementProblem(c: Catalog, s: GameState, packet: boolean, tic
             r.payout < 0 ||
             r.fte < 0 ||
             r.space < 0 ||
-            r.capital < 0 ||
+            (r.capital < 0 && !(r.entity === 1 && r.line === 'alm' && r.rwa >= least)) ||
             r.platform < 0,
         )
       )
@@ -1118,7 +1159,8 @@ export function managementProblem(c: Catalog, s: GameState, packet: boolean, tic
         const desk=s.entityBooks?.services?.desks.find(d=>d.id===child?.scope)?.history[i-(child?.committed??i)-1];
         const claim=child&&r.product==='business.'+child.scope?
           desk?.merchant?.restricted??desk?.agency?.claim??(desk?.wealth?desk.wealth.claim+(desk.dealer?.margin??0):undefined)??s.entityBooks?.leases?.find(d=>d.id===child.scope)?.history.find(h=>h.month===i)?.stock:0;
-        if (r.driver !== null || r.ftp || r.rwa!==round((claim??0)*c.config.capital.riskWeights.otherAssets) || (r.provision && !r.entity))
+        const dealt=child&&r.product==='business.'+child.scope?s.entityBooks?.underwriters?.find(d=>d.id===child.scope)?.history.find(h=>h.month===i):undefined;
+        if (r.driver !== null || r.ftp || r.rwa!==(dealt?round(dealt.rwa):round((claim??0)*c.config.capital.riskWeights.otherAssets)) || (r.provision && !r.entity))
           return 'Unexpected allocation outside bank';
         if (!r.entity) {
           if (

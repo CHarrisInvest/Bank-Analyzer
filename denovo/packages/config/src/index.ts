@@ -142,4 +142,6 @@ export * from './issuing';
 export * from './trust';
 export * from './securitization';
 export * from './swaps';
+export * from './capital-markets';
+export * from './investment-bank';
 export * from './syndications';

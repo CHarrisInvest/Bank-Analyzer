@@ -1,10 +1,11 @@
 import {submitSwaps} from '../businesses/swaps';
+import {submitUnderwriting} from '../businesses/capital-markets';
 import {submitSyndications} from '../businesses/syndications';
 import {submitTrust} from '../businesses/securitization';
 import {submitLease} from '../businesses/equipment';
 import {editTreasury} from '../businesses/treasury';
 import {submitSba} from '../businesses/sba';
-import {registerSyndications,registerSwaps,registerTrustPools,registerMerchants,registerPrograms,registerNdfi,registerAbl,registerWarehouse,registerCorrespondent,registerEquipment,registerMortgages,registerServicing,registerAgency,registerTrust,registerWealth} from "../businesses/catalog";
+import {registerUnderwriters,registerSyndications,registerSwaps,registerTrustPools,registerMerchants,registerPrograms,registerNdfi,registerAbl,registerWarehouse,registerCorrespondent,registerEquipment,registerMortgages,registerServicing,registerAgency,registerTrust,registerWealth} from "../businesses/catalog";
 import {submitServicing} from '../businesses/servicing';
 import {submitMortgage} from '../businesses/mortgage';
 import {profitability,type ProfitRequest} from '../businesses/health';
@@ -359,6 +360,7 @@ export interface Engine {
   distributions(state: GameState, amount?: number): ReturnType<typeof distributionView>;
   entityStatements(state: GameState,id:number,span?:Parameters<typeof entityStatements>[4],to?:number):ReturnType<typeof entityStatements>;
   profitability(state:GameState,request?:ProfitRequest):ReturnType<typeof profitability>;
+  previewUnderwriting(state:GameState,order:NonNullable<DecisionPatch['underwriting']>,request?:ForecastRequest):ReturnType<Engine['previewService']>;
   previewSwaps(state:GameState,order:NonNullable<DecisionPatch['swaps']>,request?:ForecastRequest):ReturnType<Engine['previewService']>;
   previewSyndications(state:GameState,order:NonNullable<DecisionPatch['syndications']>,request?:ForecastRequest):ReturnType<Engine['previewService']>;
 
@@ -406,6 +408,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
   registerServicing(config,catalog.chart);
   registerWealth(config,catalog.chart);
   registerSwaps(config,catalog.chart);
+  registerUnderwriters(config,catalog.chart);
   registerSyndications(config,catalog.chart);
   registerTrustPools(config,catalog.chart);
   registerMerchants(config,catalog.chart);
@@ -795,6 +798,10 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
         draft.entityBooks={...draft.entityBooks,syndications:draft.entityBooks.syndications.map(d=>d.exit!==undefined?d:
           {...d,policy:{...d.policy,mode:settings.modes.staffing}})};
       }
+      if(draft.entityBooks?.underwriters&&(patch.style||patch.modes?.staffing)){
+        draft.entityBooks={...draft.entityBooks,underwriters:draft.entityBooks.underwriters.map(d=>d.exit!==undefined?d:
+          {...d,policy:{...d.policy,mode:settings.modes.staffing}})};
+      }
       if(draft.entityBooks?.swaps&&(patch.style||patch.modes?.staffing)){
         draft.entityBooks={...draft.entityBooks,swaps:draft.entityBooks.swaps.map(d=>d.exit!==undefined?d:
           {...d,policy:{...d.policy,mode:settings.modes.staffing}})};
@@ -809,6 +816,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
         ?? (patch.entityOrders !== undefined ? submitEntities(catalog,regional,draft,patch.entityOrders) : null)
         ?? (patch.mortgage!==undefined?submitMortgage(catalog,draft,patch.mortgage):null)
         ?? (patch.syndications!==undefined?submitSyndications(catalog,draft,patch.syndications):null)
+        ?? (patch.underwriting!==undefined?submitUnderwriting(catalog,draft,patch.underwriting):null)
         ?? (patch.swaps!==undefined?submitSwaps(catalog,draft,patch.swaps):null)
         ?? (patch.securitization!==undefined?submitTrust(catalog,draft,patch.securitization):null)
         ?? (patch.lease!==undefined?submitLease(draft,patch.lease):null)
@@ -937,6 +945,10 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     },
     previewSyndications(state,syndications,request={months:config.game.budgets.forecastMonths}){
       const copy={...state};const result=this.submitDecisions(copy,{syndications});
+      return result.ok?{result,baseline:forecast(state,request),forecast:forecast(copy,request)}:{result,baseline:null,forecast:null};
+    },
+    previewUnderwriting(state,underwriting,request={months:config.game.budgets.forecastMonths}){
+      const copy={...state};const result=this.submitDecisions(copy,{underwriting});
       return result.ok?{result,baseline:forecast(state,request),forecast:forecast(copy,request)}:{result,baseline:null,forecast:null};
     },
     previewSwaps(state,swaps,request={months:config.game.budgets.forecastMonths}){

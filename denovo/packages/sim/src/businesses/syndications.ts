@@ -144,17 +144,17 @@ function agreement(s: GameState, d: Desk) {
 }
 const documented = (t: SyndicationMandate) => t.accepted && t.approved;
 
+/** Whether a desk may be given this order. A runoff, conversion or restart signed after it in the same month takes nothing from it. */
+function acceptable(c: Catalog, s: GameState, d: Desk, o: SyndicationOrder) {
+  if (d.completed !== undefined || o.id !== d.id || o.month !== s.meta.monthIndex || (d.exit !== undefined && !o.policy)) return false;
+  if (o.renew && (o.renew.panel !== agreement(s, d).t.panel || o.renew.expires <= Math.max(d.expires, o.month))) return false;
+  return !o.rule || (o.rule.grade < c.tiers && levelOf(c, o.rule.diligence) >= 0);
+}
 /** An order for the desk is the player's and of this month: it is kept whole and locked when the month runs. */
 export function submitSyndications(c: Catalog, s: GameState, order: SyndicationOrder): ValidationResult | null {
-  const reject: ValidationResult = { ok: false, issues: [{ control: 'syndications', code: 'notAllowed' }] };
-  const parsed = syndicationOrder.safeParse(order);
-  if (!parsed.success || !s.entityBooks?.syndications) return reject;
-  const o = parsed.data, d = s.entityBooks.syndications.find((x) => x.id === o.id);
-  if (!d || d.pending || d.completed !== undefined || o.month !== s.meta.monthIndex) return reject;
-  const { b, t } = agreement(s, d);
-  if (b.pending || (d.exit !== undefined && !o.policy)) return reject;
-  if (o.renew && (o.renew.panel !== t.panel || o.renew.expires <= Math.max(d.expires, o.month))) return reject;
-  if (o.rule && (o.rule.grade >= c.tiers || levelOf(c, o.rule.diligence) < 0)) return reject;
+  const parsed = syndicationOrder.safeParse(order), o = parsed.data, d = s.entityBooks?.syndications?.find((x) => x.id === o?.id);
+  if (!o || !d || d.pending || !s.entityBooks?.syndications || agreement(s, d).b.pending || !acceptable(c, s, d, o))
+    return { ok: false, issues: [{ control: 'syndications', code: 'notAllowed' }] };
   s.entityBooks = { ...s.entityBooks, syndications: s.entityBooks.syndications.map((x) => (x === d ? { ...d, pending: o } : x)) };
   return null;
 }
@@ -670,7 +670,7 @@ export function invalidSyndications(c: Catalog, s: GameState, packet: boolean, t
       (d.rule !== undefined && (!purchaseRule.safeParse(d.rule).success || d.rule.grade >= c.tiers || levelOf(c, d.rule.diligence) < 0)) ||
       (d.exit !== undefined) !== (b.status === 'runoff') ||
       (d.completed !== undefined && (d.exit === undefined || d.completed >= next || d.book.credits.length > 0)) ||
-      (d.pending && submitSyndications(c, { ...s, entityBooks: { ...s.entityBooks, syndications: ds.map((x) => (x === d ? { ...d, pending: undefined } : x)) } }, d.pending)))
+      (d.pending && (!syndicationOrder.safeParse(d.pending).success || !acceptable(c, s, d, d.pending))))
       return true;
     for (const x of d.book.credits) {
       const loan = agents.find((y) => y.id === x.loan);

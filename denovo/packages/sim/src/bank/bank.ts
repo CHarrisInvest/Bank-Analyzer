@@ -1,4 +1,6 @@
 import type {SwapPositions} from '../businesses/swaps';
+import type {BankInventory} from '../businesses/capital-markets';
+import {held} from '../businesses/capital-markets-book';
 import type {position} from '../businesses/securitization';
 import {openingFinance,type Finance} from '../corporate/terms';
 /**
@@ -28,6 +30,8 @@ import { createHedgeBook, hedgeProblems, hedgeTotals, type HedgeBook } from './h
 
 export interface PlayerBank {
   clientSwaps?:SwapPositions;
+  /** What a dealer department of the bank's own holds of clients' issues, at market, and its month's coupons. */
+  underwriting?:BankInventory;
   trustPositions?:ReturnType<typeof position>[];
   merchantPayable?:number;
   rewardPayable?:number;
@@ -206,6 +210,7 @@ export function checkLoanLedger(catalog: Catalog, bank: PlayerBank): string[] {
   });
   for (const [account, balance] of loanAccounts) tie('loans', balance, account, 1);
   tie('trust securities',bank.trustPositions?.reduce((n,x)=>n+x.value,0)??0,'1340',1);
+  tie('underwriting inventory',held(bank.underwriting?.positions??[]),'1350',1);
   tie('trust debt',bank.trustPositions?.reduce((n,x)=>n+x.debt,0)??0,'2235',-1);
   tie('allowance for credit losses', (bank.trustPositions?.reduce((n,x)=>n+x.acl,0)??0)+total(loans.allowance)+(loans.equipment?.acl??0), catalog.roles.allowance, -1);
   tie('reserve for unfunded commitments', total(loans.unfunded), catalog.roles.unfundedReserve, -1);

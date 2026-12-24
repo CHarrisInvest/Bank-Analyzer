@@ -13540,3 +13540,105 @@ that and the instructions that disagreed are corrected and tested.
 W13 was not run: the engine's change is one assignment a month, for a
 bank with a discharged correspondent desk. No game was played on the
 supplied data beyond the chain's.
+
+### 2026-12-24 — Phase 9 Stage 28 — Capital markets
+
+Row 28 of 9.P1 (catalog 32 and 33), after 17 and 26, in the
+[Phase 9 run](STATUS.md#phase-9-run-stages-2636). Base 5baa4604.
+[Decisions 9.28.1–41](OWNER_DECISIONS.md#phase-9-stage-28--capital-markets).
+[Worked examples and evidence](../../denovo/README.md#capital-markets).
+Judgment figures, each with its reason, are in
+`config/data/businesses/capital-markets.json` and `investment-bank.json`.
+
+**Built.** One desk engine for three openings: a municipal department
+of the bank, a municipal company of the holding company, and an
+investment bank of a financial holding company. Invented clients ask
+each month, more or fewer as growth, yields, credit spreads and share
+prices move. A mandate is signed at the lock, by the player's hand or a
+policy inside the player's bounds, and settled at 11a. An underwritten
+issue is bought whole, sold to investors and the rest carried at market
+until it is sold. Debt is placed for a fee and never held. A sale of a
+company runs for months and pays only if it closes. A team is paid with
+a client or without one. The issuer of a security held can fail.
+
+Municipal dealing needs municipal registration. The investment bank
+needs the financial holding company, its license and FINRA membership,
+the board's vote and net capital. A client's deal touches nothing of the
+group's own shares, debt or owners, and no loan is made for one.
+Forecasts hear of no new client and see out what is held. A
+subsidiary that has wound down sends its money home by a vote.
+
+**Inherited faults mended**, both in the way of this stage. A finding
+falling past due could cost a holding company its financial standing
+after the month had read it, and the game stopped (9.28.32). An
+advance to a subsidiary that owed income tax stopped it too (9.28.36).
+
+**Deviations and what is left.** No spec requirement changed. 20 §2.1
+names the new accounts in tax-equivalent income. Screens: Stage 35.
+Found and left, with the reason in STATUS: the money of every other
+wound-down subsidiary stays in it (31); the study's misses (32); net
+capital counts tax assets, and the house limits bind before it does
+(33); seeded draws in a save are bounded and not proved (34).
+
+**Rounds and reviews.** Three units in turn, each by a fresh builder and
+read by a different fresh reviewer. Unit A failed: a pair of orders made a
+save that would not load, and tax-equivalent income left out the exempt
+coupons. Round 1 mended both and a forecast refused years after a desk
+had closed; a second review passed. Units B and C passed, their findings
+closed or recorded. Of the whole stage's two reviewers one passed the
+engine and one failed the records, which left out the study's result
+with shared costs. Round 2 gave it for the municipal desk and mended two
+faults of the engine: a desk converted after its clearing agreement was
+renewed gave its partner the old date, and the group's capital test after
+a subsidiary's closing misread desks that had not closed yet.
+
+A second pair of reviewers read the whole stage again. The engine passed.
+The records failed: they called the investment bank's own costs its full
+ones and gave 9.17.9 for it, which in fact charges the broker-dealer of
+catalog 27 its share of the bank's. Round 3, by the owner's word of
+24 December 2026 (“Proceed with round three”), corrects that, adds the
+missing columns and tests for five lines of the engine, and repairs the
+inherited faults of STATUS 30, 35 and 36, which the owner had said could
+go with such a round: on customer swaps and syndications, saves refused
+after two orders in one month and renewals lost in a conversion; and
+entity orders and old debts of a swaps office that stopped the game or
+its saves. By the coordinator's order to look for the same faults
+elsewhere, a trust desk's lost renewals and the merchant desk's orders
+were mended too. The choices made are 9.28.40–41.
+One of another kind was found and left (STATUS 37).
+The third reviews passed the records and failed one thing: a check of a
+saved merchant renewal beside a runoff that round 3 had made too lax. The
+owner approved its repair, two tests and a recheck of the changes alone
+(24 December 2026, “I approve both”). A fresh
+reviewer then passed the whole stage.
+
+**Lines together.** Both municipal desks, the investment bank, catalog
+27's broker-dealer and a syndications desk in one group: seven random
+games, 518 bank-months, no fault. Each of 2,072 clients asked one desk,
+and each fee and holding counted once. Two permanent tests hold the same.
+
+**The study misses its bands**, and nothing was tuned. With shared costs
+neither base case breaks even. The accounts charge the municipal
+department its share. They charge the investment bank and the municipal
+company nothing, which is this stage's own choice (9.28.39), so the
+investment bank's shares below are what it would carry if it were weighed
+as catalog 27's broker-dealer is. Both lines' shares are the example's,
+from banks of $61M and $97M of deposits, the same at every size. On its
+own costs it breaks even at nine mandates a year, inside the band, and does
+not repay its ramp in ten years. No issuer fails in the study, and it is
+before tax; the coupons' exemption would turn the municipal desk's $80,000
+short on its own costs into about $18,000 earned.
+
+| Measure | Result |
+|---|---|
+| Save 111, rule 54. One re-pin | `save.test.ts` 0276bf8ed27ce625 / 577a22e89655d60d → c62f3c57eb6ef05e / a6519f3edd973694; `economy-game.test.ts` fc170f0174f421b5 / cd4a03b81043b99f → babd537e526ea01c / 53a984cba11f6664. Without the five empty accounts all four old hashes return, and every older one |
+| Inherited examples | 38 exit 0. 33 byte for byte; `abl`, `brokerage`, `correspondent`, `ndfi` and `warehouse` gain only empty rows of the new accounts and lines |
+| Default game, 24 / 120 months | e5b95f701d1799dd / d4e85be4d48a7fac → c289618f4252b11b / 4ca22b92c2ac768f. Without the five empty accounts both old hashes return. NI $9,215,924.10, assets $383,685,392.32 and CET1 $37,715,924.10, as in Stage 27 |
+| Municipal study: own costs / shared by revenue / by risk weight | Base case: 39 / 62 / 61 issues needed where one team closes 36; $79,641 / $927,414 / $904,167 a year short. Of 486 cases, 246 / 189 / 192 break even within what the team could close, 132 / 51 / 54 of them inside $200M–600M, and in 88 / 56 / 56 enough clients come and the limits let the desk take them; 77 / 56 / 56 are paid back in ten years, 16 / 11 / 9 of them inside 24–84 months; there is money for 34 / 24 / 24. No adverse case |
+| Investment banking study: own costs / what it would carry by revenue / by risk weight | Base case: 9 / 14 / 13 mandates needed where nine come; $163,141 earned / $1,145,791 short / $1,077,117 short a year. Of 486 cases, all break even within what the team could close, 288 / 153 / 153 of them inside $3M–8M of fees, and in 123 / 81 / 81 enough clients come; 108 / 72 / 72 are paid back, 54 / 48 / 48 inside the band; there is money for 36 / 24 / 24, none at the advised $10B. No adverse case |
+| Two ways of reckoning | All 2,916 cases of the tests, and every case above, agree with a worksheet typed by hand. A further one that shares no code gives the same counts and base cases |
+| Random play on invented banks | Unit A's builder 440 bank-months, its reviewers 400 and 1,524; unit B's 420 and 950; unit C's builder 726, its reviewer about 970; the whole stage's reviewer about 1,250; round 2's builder 240, with the swaps office in the group; the second engine reviewer 470; round 3's builder 831, on the lines with inherited faults |
+| Breaking the code on purpose | Unit A's second review 30 of 30 caught; unit B 46 of 48, its review 27 of 31 and the other four since; unit C 31 of 32, its review 27 of 31 and the other four since; the whole stage 25 of 29, the other four since, then 15 of 22 and 13 of 15, of which two change nothing and round 3 tests the rest; round 3's builders 12 of 12 and 41 of 41. Each other survivor is a check made twice, or a clause since removed |
+| W13, three pairs | Forecast 186.77 → 169.83 ms (−9.1%), preview 203.13 → 218.23 (+7.4%), mean month 923 → 955. Two of three runs before and three of three after missed the strict 150 ms on an uneven machine |
+| Chain | One run, 14 of 14 in 1,770 s. 3,776 unit and 88 browser cases exactly once. Forecast 157 ms, preview 241, save 26,517,322 bytes. Both ordered pins hold on the final code |
+| CI | On the pushed commit; in the DONE record and the next stage’s STATUS |

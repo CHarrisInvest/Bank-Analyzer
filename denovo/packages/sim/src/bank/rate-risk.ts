@@ -1,5 +1,6 @@
 import type {Servicer} from '@denovo/config';
 import {strip} from '../businesses/servicing-economics';
+import {worth as dealerWorth} from '../businesses/capital-markets-book';
 import {notePrice} from '../corporate/bank-notes';
 /**
  * Interest-rate risk (09_securities_alm_irr.md §4, §5), measured on the bank's positions
@@ -244,6 +245,8 @@ export function economicValue(catalog: Catalog, bank: PlayerBank, positions: rea
     value+=notePrice(shocked,h.grade,left,h.coupon,catalog.config.instruments).price*h.par-h.cost-h.mark;
   }
   // Hedges are valued by their own book too. Equity already holds what cash-flow hedges were last marked at; what a fair-value hedge is worth is set against the loans it hedges, which are valued here from what is owed on them, so all of it is added, and so is what one closed early left against them.
+  // Equity holds a dealer department's bonds at market already: replace that with what they would fetch after the move.
+  for(const x of bank.underwriting?.positions??[])value+=dealerWorth(catalog,shocked,x,bank.underwriting?.month??0)-x.value;
   for(const {pair,month,value:book} of bank.clientSwaps??[])if(book){
     value+=clientValue(catalog,shocked,pair.client,month)-book.client;
     if(pair.hedge)value+=clientValue(catalog,shocked,pair.hedge,month)-book.dealer;

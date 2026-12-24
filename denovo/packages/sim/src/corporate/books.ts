@@ -1,3 +1,4 @@
+import { childInventory } from '../businesses/capital-markets';
 import { eliminate, interests, type EntityBooks } from '../businesses/books';
 import type { GameState } from '../game/state';
 /** H4, 06 §4. One wholly owned bank. No group cash account or writable group ledger. */
@@ -157,7 +158,9 @@ export function consolidatedClose(catalog: Catalog, bank: Ledger, parent: Ledger
   const consolidated = children ? totals(catalog,record.closing,record.activity) : base;
   if (consolidated.equity !== base.equity || consolidated.netIncome !== base.netIncome ||
     consolidated.otherComprehensiveIncome !== base.otherComprehensiveIncome) throw Error("Subsidiary elimination mismatch");
-  return { record, totals: { bank: subsidiary, parent: owner, consolidated, investment, due, debt, advance, preferred, bankPreferred, subordinated, adjustment:amount(p,'2246'),
+  // What the holding company's dealer holds of clients' issues, by risk: HC-R weighs the bonds, not the account.
+  const underwriting = childInventory(bankCatalog, children, period);
+  return { record, totals: { ...(underwriting.length ? { underwriting } : {}), bank: subsidiary, parent: owner, consolidated, investment, due, debt, advance, preferred, bankPreferred, subordinated, adjustment:amount(p,'2246'),
     doubleLeverage: owner.equity > 0 ? (investment + direct) / owner.equity : null,
     debtToEquity: owner.equity > 0 ? debt / owner.equity : null } };
 }

@@ -14,6 +14,7 @@ import type { Catalog } from './catalog';
 import { classTotal, pretaxIncome, totalAssets } from './measures';
 import { hedgeOci } from './hedges';
 import { exemptHoldings } from './securities-book';
+import { exemptPar } from '../businesses/capital-markets-book';
 import { propertyWrittenDown } from './workouts';
 
 interface ReturnEvidence {
@@ -190,7 +191,9 @@ export function municipalAdjustment(catalog: Catalog, bank: PlayerBank) {
   const { exemptQualified, exemptOther, openingQualified, openingOther } = securities.month;
   const loan = catalog.loans.find(p => p.ledger.interestIncome === catalog.roles.municipalLoanInterest);
   const municipal = leafOf(catalog.chart, catalog.roles.municipalLoanInterest);
-  const interest = exemptQualified + exemptOther - (ledger.balances[municipal] as number);
+  // A dealer department's unsold municipal bonds are exempt and cost their carry like any other.
+  const dealer = bank.underwriting, unsold = exemptPar(dealer?.positions ?? []);
+  const interest = exemptQualified + exemptOther - (ledger.balances[municipal] as number) + (dealer?.interest ?? 0);
   const open = ledger.periods.at(-1)?.closing ?? ledger.balances;
   const end = ledger.balances;
   const expense = classTotal(catalog, end, 'interestExpense');
@@ -200,7 +203,7 @@ export function municipalAdjustment(catalog: Catalog, bank: PlayerBank) {
   const loans = loanAccount === undefined ? 0 : (open[loanAccount] as number) + (end[loanAccount] as number);
   const held = exemptHoldings(catalog, securities);
   const shares = catalog.config.tax.exemptInterest.disallowedCarry;
-  const weighted = (openingQualified + held.qualified) * shares.exemptQualified + (openingOther + held.other + loans) * shares.exempt;
+  const weighted = (openingQualified + held.qualified + unsold.qualified + (dealer?.opening.qualified ?? 0)) * shares.exemptQualified + (openingOther + held.other + loans + unsold.other + (dealer?.opening.other ?? 0)) * shares.exempt;
   const carry = assets > 0 ? roundHalfAway(expense * Math.min(1, weighted / assets)) : 0;
   return { interest, carry };
 }
@@ -409,13 +412,15 @@ export type ReturnSchedule = ReturnType<typeof returnSchedule>;
 /** A nonbank supplies its own deductible temporary difference and cumulative
  * pretax OCI. A family with no forward evidence cannot release its reserve. */
 export function accrueEntityTax(c: Catalog, books: TaxBooks, period: number, month: TaxMonth,
-  temporary: number, unrealized: number) {
+  temporary: number, unrealized: number, exempt = 0) {
   const t = books.tax;
   const prior = t.allowanceForLoansAtLastStep;
   const blocked = t.limits?.at(-1)?.blocked ?? 0;
   const adjustment = builtIn(t, period, c.config.common.recognition, prior - temporary);
   t.allowanceForLoansAtLastStep = temporary;
-  t.taxableIncome = t.stateTaxableIncome = pretaxIncome(c, books.ledger.balances) + temporary - prior + adjustment;
+  t.stateTaxableIncome = pretaxIncome(c, books.ledger.balances) + temporary - prior + adjustment;
+  // Municipal coupons on underwriting inventory. With no interest expense there is no carry to disallow.
+  t.taxableIncome = t.stateTaxableIncome - exempt;
   return accrueReturns(c, books, period, month, prior + blocked, unrealized, () => {
     const history = t.federalEvidence.history;
     return books.ledger.periods.length < history.length ? null : history.reduce((v,x) => v+x,0);

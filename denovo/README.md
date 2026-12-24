@@ -7912,3 +7912,172 @@ node --test ../.claude/phase-9/recovery.test.mjs
 Batch A's three cases are consecutive parts of one game. Run by itself with `-t`, a later part first
 plays the months before it. The chain passed 14 of 14 on its first run: 3,532 unit and 88 browser cases
 exactly once, the ten-year game's hash unchanged, Batch A 4.6, 6.8 and 5.6 s and the outlook fan 13.1 s of 20.
+
+## Capital markets
+
+`pnpm sim:run --capital-markets-example` (about 20 seconds) follows three desks through the real month
+runner, on invented banks with every invariant checked: a municipal department of a bank, a municipal
+company under a holding company (catalog 33), and an investment bank under a financial holding company
+(catalog 32). For each it prints a deal signed by hand figures, two years of months, the last twelve
+months in the management accounts, what the business might fetch, three ordinary years beside a recession
+the game draws itself, a loss, and the exit; for the department and the investment bank also the
+break-even study. Amounts are cents, rates annual decimals, months counted from zero. Nothing reads the
+shipped data, and clients are numbers, never names.
+
+| | Department of the bank | Company of the holding company | Investment bank |
+|---|---|---|---|
+| Deals in | General obligations; revenue bonds while well capitalized | The same | Corporate bonds and shares; placements; advice on sales of companies |
+| Permission | Municipal registration, 3 months, $25,000 | The same (9.28.4) | Financial holding company, license, FINRA membership (6 months, $5,000), the board's vote |
+| Turns to open, after its reviews | 6, or 3 with a partner | The same | The same |
+| Holds its risk to | A quarter of the bank's capital in one issue, half in all | The same shares of its own equity | The same, and net capital of $250,000 after haircuts |
+| Money from and to the bank | Is the bank's | An advance against collateral; pays out earnings | None while it works (9.28.18) |
+
+The advised sizes of $5B and $10B lock nothing.
+
+### Capital markets worked examples
+
+**A department's issue.** A municipal issuer's $3,000,000 of ten-year general obligations at a spread of 60 bp is
+signed at the lock with a coupon of 3.97%. At 11a the desk pays $3,000,000, earns $18,000 once, spends
+$9,000 to close, sells $2,470,000 at par and keeps $530,000, worth $535,137.61 at a bid because yields have
+fallen since: a gain of $5,137.61.
+
+**A company's issue.** $1,500,000 at 60 bp: $9,000 earned, $8,250 spent, $1,480,000 sold and $20,000 kept
+at $20,070.47, all on the subsidiary's books and out of its cash.
+
+**One client of each kind at the investment bank.**
+
+| Mandate | Fee | To close | What happened |
+|---|---:|---:|---|
+| $6,000,000 of bonds at 1% | $60,000 | $76,200 | $5,094,000 sold for $5,035,382.94, the rest kept |
+| $6,000,000 of shares at 6% | $360,000 | $150,000 | $5,059,000 sold for $4,813,843.29, the rest kept |
+| $30,000,000 placed at 1.5% | $0 | $30,000 | Investors offered under half, so nothing was placed |
+| A company of $25,000,000 at 2.6% | none yet | $25,000 | In hand until month 44: $650,000 if it closes, nothing if not |
+
+**A loss.** Yields two points up and spreads doubled, on what is left of an issue: the department's
+$635,000 at $633,412.50 becomes $178,850.55 from a sale and $375,149.94 still held, a loss of $79,412.01
+beside a coupon of $1,803.29. The investment bank's bonds and shares lose $139,252.16.
+
+**The cycle.** The same bank for three years as its economy goes, and with an expansion that ends at once:
+
+| | Clients, ordinary | Clients, recession | Fees, ordinary | Fees, recession | Quarters without work |
+|---|---:|---:|---:|---:|---:|
+| Department | 184 | 153 | $1,209,391.00 | $1,095,348.76 | 0 and 0 |
+| Company | 186 | 99 | $80,987.04 | $75,061.70 | 7 and 8 |
+| Investment bank | 21 | 12 | $6,473,172.54 | $600,545.27 | 5 and 8 |
+
+All three lose money in both: these banks are far under the advised sizes, and the team is paid either way
+($280,500 a quarter at a municipal desk and $396,000 at the investment bank).
+
+**The exit.** Intake stops, what is held is sold, sales of companies in hand are seen out, and severance
+of three months is paid once. A vote then sends home what is left: $5,182,419.36 from the company and
+$29,182,459.65 from the investment bank, with nothing left behind.
+
+### Capital markets break-even study
+
+The study's points and its two bands for each line were frozen in `capital-markets.json` and `investment-bank.json` before any result. `src/businesses/capital-markets-economics.ts` follows a mandate through the desk's own month in a market that stands still and in which no issuer fails: failures would cost the base cases about $1,100 and $6,500 a year, and change none of their counts. `bin/capital-markets-study.ts` works every case again from figures typed by hand and stops on a difference of more than a dollar in an amount or of any in a count: all 2,916 cases of the tests agree (486 for each line, on the desk's own costs and with $15,000 and $40,000 a month of shared costs), and so does every case the example prints. A desk opened in the month runner earns the same flows to the cent on a municipal issue, and to two cents on bonds, shares and a placement worked separately.
+
+**Read the results with shared costs in them.** The municipal desk studied is the bank's department; the municipal company has no study of its own. The management accounts charge a department a share of the bank's common costs, by revenue or by risk weight.
+
+The accounts charge the investment bank and the municipal company none of those costs. Only rows of the bank's own books share them (`allocate` in `businesses/profit.ts`). `allocate` makes one exception for a subsidiary of the holding company: the people and work of catalog 27's broker-dealer are weighed too, and its line's row at the bank carries the charge (9.17.9). To charge these two nothing is this stage's own choice (9.28.39), and Stage 34 reads all subsidiaries together.
+
+So the investment bank's own costs are not its fully allocated ones. Its other two columns are **what it would carry, and not what the accounts charge**: its people and work weighed in the bank's pools as those of catalog 27 are.
+
+Each line's shares are the ones its own desk in the example was given, or would have carried, a month over its last twelve, beside an invented bank that ends with $61M of deposits (municipal) or $97M (investment bank). The same sums are used at every bank size below; what a bank of $1B to $30B would share out is not known. The study is before tax.
+
+| 486 cases a line | Municipal department, own costs | Shared by revenue | Shared by risk weight | Investment bank, own costs | Would carry, by revenue | Would carry, by risk weight |
+|---|---:|---:|---:|---:|---:|---:|
+| Shared costs a month | none | $70,647.76 | $68,710.44 | none | $109,077.66 | $103,354.82 |
+| Fixed cost a year, one banker | $1,410,000 | $2,257,773 | $2,234,525 | $2,400,000 | $3,708,932 | $3,640,258 |
+| Base case: mandates needed a year / the fewer of those one team can close and those that come | 39 / 36 | 62 / 36 | 61 / 36 | 9 / 9 | 14 / 9 | 13 / 9 |
+| Base case, a year | $79,641 short | $927,414 short | $904,167 short | $163,141 earned | $1,145,791 short | $1,077,117 short |
+| Base case paid back within ten years | no | no | no | no | no | no |
+| Cases that break even within what the team could close | 246 | 189 | 192 | 486 | 486 | 486 |
+| Of those, inside the band / above it | 132 / 114 | 51 / 138 | 54 / 138 | 288 / 198 | 153 / 333 | 153 / 333 |
+| Cases in which enough clients also come, and the limits on capital let the desk take them | 88 | 56 | 56 | 123 | 81 | 81 |
+| Cases paid back within ten years | 77 | 56 | 56 | 108 | 72 | 72 |
+| Of those, sooner than 24 months / in 24–84 / later | 60 / 16 / 1 | 41 / 11 / 4 | 43 / 9 / 4 | 54 / 54 / 0 | 15 / 48 / 9 | 18 / 48 / 6 |
+| Of those, cases there is the money for | 34 | 24 | 24 | 36 | 24 | 24 |
+| Paid back, and with the money for it, at $1B or $3B | 13, 0 | 4, 0 | 4, 0 | 36, 0 | 24, 0 | 24, 0 |
+| At the advised $5B or $10B | 32, 5 | 26, 0 | 26, 0 | 36, 0 | 24, 0 | 24, 0 |
+| At $15B or $30B | 32, 29 | 26, 24 | 26, 24 | 36, 36 | 24, 24 | 24, 24 |
+| Adverse cases paid back, of 243 | 0 | 0 | 0 | 0 | 0 | 0 |
+
+**With shared costs neither base case breaks even.** On its own costs the investment bank's does, at the nine mandates its market brings, and the municipal desk's does not.
+
+- **The base cases.** The municipal one is issues of $10M at 70 bp with 15% unsold, at a bank of $5B with one banker. An issue leaves $36,954, and one team closes 36 a year. The investment bank's is nine mandates of the flow's mix with 10% unsold, at a bank of $10B with one banker. A mandate leaves $284,793. Nine are $4.50M of fees; 14 and 13 would be $7.00M and $6.50M, inside the band, but only nine come.
+- **The bands** are $200M to $600M of issues and $3M to $8M of fees a year to break even, and 24 to 84 months to be paid back.
+- **The team** is the case's own one, two or three bankers. What it could close is counted whether or not so many clients come or the capital may carry their issues.
+
+Every miss on a line's own costs has one of these reasons. Shared costs add to them, and are the whole reason why the investment bank's base case falls short of a break-even:
+- **A thin margin, in the municipal base case.** At their closing 36 issues leave $1,431,000, over the desk's own fixed cost. The 15% left unsold then costs $2,796 an issue more to finance, watch and clear than its coupons pay, $100,641 a year, and turns that into the $79,641 short. The coupons are exempt from federal income tax, which the study leaves out: to a bank that pays tax that is worth about $97,000 a year before tax, and would put the case at about $18,000 a year to the good on the desk's own costs. That is far from covering the shared costs too.
+- **Issue size.** Closing an issue costs $7,500 whatever its size: $3M issues never pay ($4,550 left at 70 bp). Issues of $30M that are paid back take 6 to 107 months, most of them under two years.
+- **Second and third bankers.** One costs $1,122,000 a year at a municipal desk and $1,584,000 at the investment bank, with the associates and analysts who come too, and hears of one more client a month, or of six tenths as many mandates again at the investment bank: the break-even passes the band's top while the volume does not follow. Hiring as work grows undoes the first profit: at $10M and 90 bp the year turns at 27, 37 and 48 issues.
+- **A ramp too long to repay.** The investment bank's base case earns $163,141 a year, against a ramp of over $2M.
+- **Payback sooner than 24 months** is a steady desk's: where it covers its fixed cost by a wide margin the setup and the ramp are small beside the year. Where the margin is thin it is never paid back. Little lies between.
+- **Adverse.** A fifth of the municipal clients come, at a quarter more a deal, and about a sixth of the investment bank's mandates, where bonds and placements pay a quarter more, shares a tenth and advice nothing. Fewer placements find investors and fewer sales close.
+
+The advised sizes lock nothing: the same desk breaks even at the same volume at $1B or $3B as at $15B or $30B. What a smaller bank lacks is room. At $1B the house limit, half its capital, leaves a desk of $30M issues 20, 16 or 11 a year as 5%, 15% or 35% of each stays unsold. Just under $1B a $30M issue passes a quarter of its capital and cannot be signed.
+Fewer can be funded than are paid back. The study gives a municipal desk cash of 2% of the bank's assets for its ramp, its purchases and what it holds, and on its own costs the other 43 cases want more. The investment bank's $60M issues want $240M in the subsidiary, four times the largest, and it is given 2% of assets: $200M at the advised $10B.
+One kind alone at the investment bank, on its own costs: 35 bond issues, 5 share issues, 12 placements or 6 sales a year cover one team; its clients ask for about 3, 1.2, 2.4 and 2.4, and one team can see to seven sales a year.
+
+### Stage 28 verification
+
+Phase 9 Stage 28, 24 December 2026. Reproduce from `denovo/` with Node 24 and pnpm 12.26.0:
+
+```sh
+pnpm sim:run --capital-markets-example
+pnpm exec vitest run packages/config/test/capital-markets packages/config/test/investment-bank \
+  packages/sim/test/capital-markets packages/sim/test/investment-bank packages/sim/test/fhc-standing \
+  packages/sim/test/desk-orders
+pnpm sim:run --months 120 --industry --planning --profitability --span trailing --checkpoints
+```
+
+| Check | Result |
+|---|---|
+| Two pinned games of invented banks, each at 24 and 120 months | Four new hashes; without the five empty accounts 1350, 4227, 4228, 7188 and 7189 the four earlier ones return, and every older one (`beforeUnderwriting`) |
+| 38 inherited examples beside `5baa4604` | All exit 0. 33 match byte for byte; `abl`, `brokerage`, `correspondent`, `ndfi` and `warehouse` gain only rows of the new accounts and lines, all zero |
+| Hand figures outside the engine | Unit A's reviews 158 and 104 comparisons, unit B's review about 1,200, unit C's builder 21, no difference |
+| Five lines in one group (`bin/capital-markets-group.ts`) | Seven random games, 518 bank-months, no fault; each client, fee, cost and holding counted once. They reached no month in which one subsidiary signed while another owed part of its bill: see the next row |
+| Correction round 2 | Two faults mended. A desk converted after its clearing agreement was renewed now gives the partner's application the renewed date (`capital-markets-authority.test.ts`, `investment-bank-authority.test.ts`). The test of the group's capital after a subsidiary's closing weighed another subsidiary's shares at 100%, and stopped the game where another one, or the swaps office, owed part of its month's bill or the bank kept a trust's servicing rights (three tests in `capital-markets-together.test.ts`) |
+| Independent reviews | Unit A: failed, corrected in one round, passed. Unit B: passed. Unit C: passed, with eight findings that block nothing, closed or recorded. The whole stage, two reviewers: the engine passed with six findings that block nothing; the records failed for want of the study's fully allocated result. Correction round 2 of 2 gave it and closed or recorded the rest. Two fresh reviewers then read the whole stage again: the engine passed with four findings that block nothing, and the records failed, for calling the investment bank's own costs its full ones on the strength of 9.17.9, which in fact charges the broker-dealer of catalog 27 its share of the bank's. Correction round 3, by the owner's word of 24 December 2026, is in the next row. After it the records passed, and the engine passed but for one check of a saved merchant renewal, made too lax in that round. The owner approved its repair with two tests and a recheck of the changes alone. A fresh reviewer passed the whole stage on 24 December 2026, over 1,008 further bank-months on the repaired lines |
+| Correction round 3 | The study shows both lines on all three bases, and 9.28.39 records who is charged. `capital-markets-study.test.ts` holds the counts of the new columns, and holds what the investment bank would carry to a sum of its own. `capital-markets-edges.test.ts` holds five single lines of the engine that no test held. The table's counts and base cases came out the same by a further worksheet that shares no code with the engine or with the example's. Inherited faults, on the owner's word: a save after two orders in one month and a renewal lost in a conversion, on customer swaps and syndications; an entity order while the swaps office owes or a trust's rights are kept; and an office unpaid for years. By the coordinator's order to look for the same faults elsewhere: a renewal lost in a trust desk's conversion, and two orders in one month on merchant services. Each was reproduced on `5baa4604` first; `desk-orders.test.ts` (36 cases) and `capital-markets-together.test.ts` hold the repairs. 831 bank-months of random play on those lines had no fault; the engine before the round stopped on all three seeds tried |
+| W13, three alternating pairs | Passed. The median of the three medians fell from 186.77 to 169.83 ms for the forecast (−9.1%) and rose from 203.13 to 218.23 ms for the preview (+7.4%). [Every run](#stage-28-w13) |
+| `pnpm verify` | One run, 24 December 2026, two Vitest workers: 14 of 14 steps in 1,770 s. 3,776 Vitest cases in 278 files and 88 Playwright cases, each once, none skipped. Both backtests and all eight layers passed. Mean month 841 ms, slowest quarter 1,274 ms, forecast 157 ms and preview 241 ms over five runs (held to 225 and 450 at a stage), save 26,517,322 bytes. Both ordered hashes held on this code. The three Batch A cases took 4.9, 5.9 and 6.7 s and the outlook fan 11.9 s; the slowest case, `economy-game`’s ten years under each setting, 12.7 s. Diagnostics are Stage 27’s: two industry rows, the failure and operations marks and the build’s chunk-size warning (index bundle 2,144.92 kB) |
+| Default game over ten years, no desk open | `c289618f4252b11b` at 24 months, `4ca22b92c2ac768f` at 120. Without the five empty accounts, `e5b95f701d1799dd` / `d4e85be4d48a7fac`, Stage 27's. Net income $9,215,924.10, assets $383,685,392.32, CET1 $37,715,924.10, the quarter to month 36 $83,920.47 and the release in month 45 $417,758.22, each as in Stage 27 |
+| Checks on GitHub | They run on the pushed commit, so the result is in the DONE record on `phase-9-checkpoints` and in STATUS with the next stage |
+
+#### Stage 28 W13
+
+Alone on a cloud machine (Linux x64, Intel Xeon 2.30 GHz, four CPUs, Node 24.24.0), 24 December 2026, turn about.
+B is `5baa4604`, C this stage. Hash `d4e85be4d48a7fac` in every B run and `4ca22b92c2ac768f` in every C run. B2, B3 and all
+three C runs ended with exit 1, over the strict 150 ms forecast. The machine ran unevenly: the unchanged B went from 132.64 ms in its
+first run to 186.85 in its last. A stage is held to 20% beside the commit before, and to 225 ms.
+
+| Run | Mean month (ms) | Max quarter (ms) | Forecast (ms) | Preview (ms) | Save (MB) |
+|---|---:|---:|---:|---:|---:|
+| B1 | 786 | 1,296 | 132.64 | 155.06 | 26.5 |
+| C1 | 897 | 1,315 | 152.97 | 163.79 | 26.5 |
+| B2 | 923 | 1,334 | 186.77 | 240.98 | 26.5 |
+| C2 | 997 | 1,545 | 191.85 | 231.94 | 26.5 |
+| B3 | 971 | 1,384 | 186.85 | 203.13 | 26.5 |
+| C3 | 955 | 1,241 | 169.83 | 218.23 | 26.5 |
+
+All fifteen samples per measurement in milliseconds
+
+```text
+B1 forecast 162.75, 143.34, 138.49, 137.56, 140.41, 130.85, 132.64, 136.43, 129.59, 137.74, 128.82, 123.76, 122.70, 118.30, 125.02
+B1 preview 159.50, 155.06, 159.11, 168.69, 162.33, 163.21, 147.15, 150.17, 160.42, 143.85, 159.25, 154.88, 153.28, 151.01, 146.98
+C1 forecast 169.89, 167.32, 152.97, 159.42, 145.11, 134.83, 162.19, 166.50, 136.64, 157.38, 168.32, 137.65, 141.50, 142.12, 139.24
+C1 preview 182.63, 178.48, 187.57, 169.73, 175.31, 163.79, 167.30, 199.02, 159.97, 145.54, 151.53, 157.51, 150.08, 158.40, 153.50
+B2 forecast 207.00, 197.73, 204.98, 210.78, 209.23, 201.55, 202.06, 163.35, 151.23, 174.82, 180.24, 186.77, 142.52, 143.30, 173.17
+B2 preview 252.67, 226.99, 257.83, 261.34, 253.58, 233.99, 236.02, 238.17, 222.81, 220.31, 240.94, 253.74, 240.98, 253.72, 269.69
+C2 forecast 222.46, 194.04, 219.53, 219.92, 227.74, 194.23, 179.31, 165.45, 191.85, 174.33, 161.62, 164.05, 172.77, 186.58, 199.42
+C2 preview 247.29, 232.97, 243.83, 239.71, 234.75, 237.94, 169.02, 219.30, 225.16, 232.09, 231.94, 226.83, 223.71, 227.18, 224.81
+B3 forecast 198.08, 195.74, 187.73, 172.12, 164.02, 178.13, 177.10, 210.35, 200.24, 189.99, 184.24, 181.84, 180.13, 186.85, 190.04
+B3 preview 223.63, 242.01, 205.27, 199.58, 227.41, 223.27, 184.17, 215.82, 203.13, 227.82, 185.92, 186.76, 180.98, 185.33, 178.86
+C3 forecast 218.46, 200.79, 214.28, 206.83, 207.64, 207.24, 181.38, 169.83, 159.79, 158.28, 158.47, 158.09, 156.37, 155.45, 155.60
+C3 preview 195.99, 197.66, 223.59, 204.09, 202.28, 224.66, 218.23, 222.69, 233.31, 223.52, 220.12, 219.20, 179.69, 171.98, 178.29
+```
+
+`--checkpoints` prints the default game's hash with and without the five accounts. Without them it is
+Stage 27's: `e5b95f701d1799dd` at 24 months and `d4e85be4d48a7fac` at 120.

@@ -10,8 +10,8 @@ const identitySchema = z.strictObject({
 });
 export type SaveIdentity = z.infer<typeof identitySchema>;
 
-/** Layout 110 adds the loan market: titles, listings, orders and the holdings behind them. */
-export const SAVE_VERSION = 110;
+/** Layout 111 adds the capital markets desks: mandates, commitments and underwriting inventory. */
+export const SAVE_VERSION = 111;
 export const SAVE_FORMAT = 'denovo-save';
 
 /**

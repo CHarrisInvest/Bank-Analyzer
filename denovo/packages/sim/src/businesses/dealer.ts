@@ -1,5 +1,5 @@
-import { dealerReceipt } from '@denovo/config';
-import type { BankConfig, BrokerageContract, Delivery } from '@denovo/config';
+import { bankingLine, dealerReceipt } from '@denovo/config';
+import type { BankConfig, BrokerageContract, BusinessTerms, Delivery } from '@denovo/config';
 import type { Catalog } from '../bank/catalog';
 import { classTotal } from '../bank/measures';
 import { leafOf } from '../accounting/coa';
@@ -9,6 +9,8 @@ import type { lock } from './clearing';
 import type { ServiceClose, Services } from './service';
 import type { WealthClose } from './wealth';
 
+/** The group's own broker-dealers, catalog 27 and 32: each keeps a statutory net capital that no advance may prop up and no distribution draw on (9.17.4). */
+export const isDealer = (t: BusinessTerms | undefined) => !!t?.wealth?.dealer || t?.line === bankingLine;
 export function dealerCapital(c: BankConfig, equity: number, margin: number, claim: number, pending: number) {
   const q = c.dealer;
   const required = Math.max(q.minimum, Math.ceil(margin * q.debits));

@@ -90,6 +90,7 @@ for sale (1810). Nonaccruals remain in gross principal. Exclude vault cash, nega
 cash on closure, accrued interest, loan fee and hedge basis adjustments, derivative
 marks and notionals. Securities valuation affects carrying amounts, never interest
 income by itself. Use the total assets of the statement for returns and costs.
+23 December 2026: also count underwriting inventory (1350) here and its exempt coupons (4227) in the TE adjustment. Its taxable coupons (4228) are ordinary interest.
 
 **Comparable column.** Match both sides to the available peer records. Use ordinary
 book NII in margin and efficiency, and annualized net losses over ending loans. Use

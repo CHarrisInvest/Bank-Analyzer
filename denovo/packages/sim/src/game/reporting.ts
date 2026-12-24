@@ -5,6 +5,7 @@ import { annualized, bookPeriod, ratio, trailingYear } from '../accounting/perio
 import { incomeTotals } from '../accounting/selectors';
 import { totalAssets } from '../bank/measures';
 import type { Catalog } from '../bank/catalog';
+import { EXEMPT, INVENTORY } from '../businesses/capital-markets';
 import type { PeerFigure } from '../industry/selectors';
 import type { CreditQualityView } from './credit-views';
 import type { GameState, MonthSummary } from './state';
@@ -24,15 +25,18 @@ export function reportingMonth<T extends MonthlyBalances>(catalog: Catalog, ledg
   // Both kinds of municipal debt credit the same RI memo account. Count it only once.
   const exempt = new Set(catalog.securities.filter(c => c.tax !== 'taxable').map(c => c.interestIncome));
   exempt.add(roles.municipalLoanInterest);
+  // A dealer's unsold municipal bonds pay exempt coupons too. Its taxable coupons are ordinary interest.
+  exempt.add(EXEMPT);
   let exemptInterest = 0;
   for (const code of exempt) exemptInterest -= activity[leafOf(chart, code)] as number;
   const rate = catalog.config.tax.federalRate;
   const adjustment = exemptInterest === 0 ? 0 : rate < 1 ? exemptInterest * rate / (1 - rate) : null;
   // Earning balances behind RI 1. Exclude negative cash at a failed close, marks on
-  // derivatives and interest receivable. Include HFS even though it is outside the ACL book.
+  // derivatives and interest receivable. Include HFS even though it is outside the ACL book,
+  // and bonds a dealer has yet to sell, whose coupons are in RI 1.
   const earningAssets = Math.max(0, s.cash) + balance(catalog.config.correspondent.asset) + s.loans + s.securities + balance(roles.fedFundsSold)
     + balance(roles.loansHeldForSale) + balance(roles.homeLoanBankStock)
-    + balance(roles.reserveBankStock) + balance(roles.hedgeCollateral);
+    + balance(roles.reserveBankStock) + balance(roles.hedgeCollateral) + balance(INVENTORY);
   const depositFees = -(activity[leafOf(chart, roles.serviceCharges)] as number);
   return { ...s, depositFees, releaseBenefit: benefit, securitiesGains, noninterestIncome, incomeTax, exemptInterest, adjustment, earningAssets };
 }

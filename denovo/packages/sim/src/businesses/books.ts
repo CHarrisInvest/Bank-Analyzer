@@ -1,6 +1,8 @@
 import type {Desk as SwapDesk} from './swaps';
+import type {Desk as UnderwritingDesk} from './capital-markets';
 import type {Desk as SyndicationDesk} from './syndications';
 import type {Desk as TrustDesk} from './securitization';
+import {exemptCoupons} from './capital-markets';
 import {heldByBank} from './merchant';
 import type {LeaseDesk} from "./equipment";
 export function trustAssets(books:EntityBooks,m:number){
@@ -78,6 +80,7 @@ export interface EntityBooks {
   insuredReceivables?: {month:number;amount:number}[];
   servicing?: Servicer[];
   swaps?:SwapDesk[];
+  underwriters?:UnderwritingDesk[];
   syndications?:SyndicationDesk[];
   trusts?:TrustDesk[];
   leases?:LeaseDesk[];
@@ -109,6 +112,7 @@ export function compactEntities(b: EntityBooks, keep: number): EntityBooks {
     pending: b.pending,
     ...(b.boxes?{boxes:b.boxes.map(x=>({...x,history:x.history.slice(-keep)}))}:{}),
     ...(b.swaps?{swaps:b.swaps.map(d=>({...d,history:d.history.slice(-keep)}))}:{}),
+    ...(b.underwriters?{underwriters:b.underwriters.map(d=>({...d,history:d.history.slice(-keep)}))}:{}),
     ...(b.syndications?{syndications:b.syndications.map(d=>({...d,history:d.history.slice(-keep)}))}:{}),
     ...(b.trusts?{trusts:b.trusts.map(d=>({...d,history:d.history.slice(-keep)}))}:{}),
     ...(b.leases?{leases:b.leases.map(d=>({...d,history:d.history.slice(-keep),evidence:d.evidence.slice(-keep-101)}))}:{}),
@@ -184,6 +188,7 @@ export function closeEntities(c: Catalog, s: GameState, calendar: Calendar, m: n
       { quarterEnd: calendar.isQuarterEnd(month), yearEnd: calendar.isYearEnd(month) },
       leaseTiming(s.entityBooks,x.scope,m)-balance(c.roles.allowance) - balance(c.roles.unfundedReserve),
       balance(c.config.securities.ledger.unrealized),
+      exemptCoupons(s.entityBooks,x.scope,m),
     );
     closePeriod(c.chart, x.ledger);
     const r = periodRecord(x.ledger, m);
@@ -264,7 +269,7 @@ export function eliminate(c: Catalog, record: PeriodRecord, books: EntityBooks |
     const loan = order?.action === 'advance' ? order.amount : 0;
     if (
       r.closing[at(c.roles.accruedExpenses)] !==
-        -loan - (books.swaps?.find(d=>d.id===x.scope)?.history.findLast(h=>h.month===record.period)?.unpaid??0) - (books.trusts?.find(d=>d.id===x.scope)?.history.findLast(h=>h.month===record.period)?.unpaid??0) - (books.services?.desks.find(d=>d.id===x.scope)?.history.findLast(h=>h.month===record.period)?.merchant?.restricted??0) - (books.leases?.find(d=>d.id===x.scope)?.history.findLast(h=>h.month===record.period)?.unpaid??0) - (books.servicing?.find(d=>d.id===x.scope)?.history.findLast(h=>h.month===record.period)?.unpaid??0) -
+        -loan - (books.underwriters?.find(d=>d.id===x.scope)?.history.findLast(h=>h.month===record.period)?.unpaid??0) - (books.swaps?.find(d=>d.id===x.scope)?.history.findLast(h=>h.month===record.period)?.unpaid??0) - (books.trusts?.find(d=>d.id===x.scope)?.history.findLast(h=>h.month===record.period)?.unpaid??0) - (books.services?.desks.find(d=>d.id===x.scope)?.history.findLast(h=>h.month===record.period)?.merchant?.restricted??0) - (books.leases?.find(d=>d.id===x.scope)?.history.findLast(h=>h.month===record.period)?.unpaid??0) - (books.servicing?.find(d=>d.id===x.scope)?.history.findLast(h=>h.month===record.period)?.unpaid??0) -
           (books.services?.desks.find((d) => d.id === x.scope)?.history.findLast((h) => h.month === record.period)
             ?.unpaid ?? 0) ||
       Number(r.activity[at(expense)]) < fee

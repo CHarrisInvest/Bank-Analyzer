@@ -126,7 +126,7 @@ export function editServices(s: GameState, p: DecisionPatch, mode: ServicePolicy
       edit.data.lines.some(({id,merchant:o})=>{
         if(!o)return false;
         const d=desks?.find(x=>x.id===id),b=s.businesses.cases.find(x=>x.id===id);
-        return !b||!d||!!d.merchant||badOrder(b,d,o,s.meta.monthIndex);
+        return !b||!d||!!d.merchant||!!b.pending||badOrder(b,d,o,s.meta.monthIndex);
       })||
       edit.data.lines.some(({id,program:o,digital})=>{
         if(!o&&digital===undefined)return false;

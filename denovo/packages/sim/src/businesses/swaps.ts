@@ -47,30 +47,33 @@ function agreement(s:GameState,d:Desk){
  if(!b?.terms.swap)throw Error('Missing derivative authority');
  return {b,t:b.terms.swap};
 }
-export function submitSwaps(c:Catalog,s:GameState,order:SwapOrder):ValidationResult|null{
- const reject:ValidationResult={ok:false,issues:[{control:'swaps',code:'notAllowed'}]};
- const parsed=swapOrder.safeParse(order);
- if(!parsed.success||!s.entityBooks?.swaps)return reject;
- const o=parsed.data,d=s.entityBooks.swaps.find(x=>x.id===o.id);
- if(!d||d.pending||d.completed!==undefined||o.month!==s.meta.monthIndex)return reject;
+/** Whether a desk may be given this order. A runoff, conversion or restart signed after it in the same month takes nothing from it. */
+function acceptable(c:Catalog,s:GameState,d:Desk,o:SwapOrder){
+ if(d.completed!==undefined||o.id!==d.id||o.month!==s.meta.monthIndex)return false;
  const {b,t}=agreement(s,d);
  const reviewCure=o.policy?.review&&!o.policy.override&&!d.policy.review;
- if(b.pending||o.tickets&&b.status!=='effective'||d.exit!==undefined&&!o.close&&!o.replace&&!reviewCure)return reject;
- if(o.renew&&(o.renew.dealer!==t.dealer||o.renew.expires<=Math.max(d.expires,o.month)))return reject;
+ if(o.tickets&&b.status!=='effective'||d.exit!==undefined&&!o.close&&!o.replace&&!reviewCure)return false;
+ if(o.renew&&(o.renew.dealer!==t.dealer||o.renew.expires<=Math.max(d.expires,o.month)))return false;
  // A separately approved replacement restores a missing offset. It cannot
  // confer authority to originate, restart, extend or increase the client leg.
  if(o.replace&&b.status!=='effective'&&
-    (!['suspended','runoff'].includes(b.status)||o.replace.dealer.reset!==1))return reject;
- if(o.close&&!d.book.pairs.some(x=>x.ticket.loan===o.close?.loan))return reject;
- if(o.replace&&!d.book.pairs.some(x=>x.ticket.loan===o.replace?.loan&&!x.hedge))return reject;
+    (!['suspended','runoff'].includes(b.status)||o.replace.dealer.reset!==1))return false;
+ if(o.close&&!d.book.pairs.some(x=>x.ticket.loan===o.close?.loan))return false;
+ if(o.replace&&!d.book.pairs.some(x=>x.ticket.loan===o.replace?.loan&&!x.hedge))return false;
  if(o.tickets){
   const list=inventory(c,s);
   for(const a of o.tickets){
    const l=list.find(x=>x.loan===a.loan);
    if(!l?.eligible||l.borrower!==a.borrower||a.dealer!==t.dealer||a.dealer===a.borrower||
-    a.months>l.left||a.notional>l.owned||s.entityBooks.swaps.some(x=>x.pending?.tickets?.some(y=>y.loan===a.loan)))return reject;
+    a.months>l.left||a.notional>l.owned||s.entityBooks?.swaps?.some(x=>x.id!==d.id&&x.pending?.tickets?.some(y=>y.loan===a.loan)))return false;
   }
  }
+ return true;
+}
+export function submitSwaps(c:Catalog,s:GameState,order:SwapOrder):ValidationResult|null{
+ const parsed=swapOrder.safeParse(order),o=parsed.data,d=s.entityBooks?.swaps?.find(x=>x.id===o?.id);
+ if(!o||!d||d.pending||!s.entityBooks?.swaps||agreement(s,d).b.pending||!acceptable(c,s,d,o))
+  return {ok:false,issues:[{control:'swaps',code:'notAllowed'}]};
  s.entityBooks={...s.entityBooks,swaps:s.entityBooks.swaps.map(x=>x===d?{...d,pending:o}:x)};
  return null;
 }
@@ -400,7 +403,7 @@ export function invalidSwaps(c:Catalog,s:GameState,packet:boolean,tick:boolean){
     !swapPolicy.safeParse(d.policy).success||!packet&&d.history.length!==(d.completed??next-1)-d.paid||
     (d.exit!==undefined)!==(b.status==='runoff')||d.completed!==undefined&&(!d.exit||d.completed>=next||
       d.book.pairs.length||d.book.recoveries.length||d.book.arrears||d.history.at(-1)?.unpaid)||
-    d.pending&&submitSwaps(c,{...s,entityBooks:{...s.entityBooks,swaps:ds.map(x=>x===d?{...d,pending:undefined}:x)}},d.pending))return true;
+    d.pending&&(!swapOrder.safeParse(d.pending).success||!acceptable(c,s,d,d.pending)))return true;
   for(const x of d.book.pairs){
    if(loans.has(x.ticket.loan))return true;
    loans.add(x.ticket.loan);

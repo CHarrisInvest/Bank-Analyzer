@@ -1,4 +1,5 @@
 import {instruments} from '@denovo/config';
+import {riskWeight} from '../businesses/capital-markets-book';
 /**
  * Regulatory capital at a month end (10_capital_and_regulation.md §2-§5): capital components,
  * risk-weighted assets on and off the balance sheet, the four ratios, the prompt corrective
@@ -319,6 +320,11 @@ export function riskWeightedItems(catalog: Catalog, bank: PlayerBank, deductedDt
   // What a dealer owes the bank on its hedges, and the cash posted with it: claims on a bank.
   const dealer = hedgeTotals(bank.hedges).gains + bank.hedges.collateral;
   items.push({ id: 'hedges', exposure: dealer, weight: catalog.config.hedges.riskWeight });
+  // Clients' bonds a dealer department has not sold, at the weight of their class.
+  for(const x of bank.underwriting?.positions??[]){
+    items.push({id:'underwriting:'+x.issuer,exposure:x.value,weight:riskWeight(catalog,x)});
+    listed+=x.value;
+  }
   for(const {pair,value:v} of bank.clientSwaps??[]){
     if(!v)throw Error('Missing client valuation');
     const key='swap:'+pair.ticket.loan+':';
@@ -451,7 +457,7 @@ export function capitalFrom(
   let cblr: CblrStatus = 'notElected';
   if (inputs.cblrElected) {
     const rule = rules.cblr;
-    const qualifies = leaf("1340")+leaf("1345")-leaf("2375")<=catalog.config.securitization.tradingLimit*total && total < rule.maxTotalAssets * 100 && offBalanceSheet <= rule.maxOffBalanceShareOfAssets * total && leverageRatio > rule.minLeverage;
+    const qualifies = leaf("1340")+leaf("1345")+leaf("1350")-leaf("2375")<=catalog.config.securitization.tradingLimit*total && total < rule.maxTotalAssets * 100 && offBalanceSheet <= rule.maxOffBalanceShareOfAssets * total && leverageRatio > rule.minLeverage;
     const graceLeft = inputs.cblrGraceQuartersUsed < rule.graceQuarters && bitsSet(inputs.cblrGraceHistory) < rule.graceQuartersInWindow;
     if (qualifies) cblr = 'qualifying';
     else if (leverageRatio > rule.graceMinLeverage && graceLeft) cblr = 'grace';

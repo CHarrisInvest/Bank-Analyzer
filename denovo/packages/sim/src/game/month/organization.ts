@@ -133,6 +133,19 @@ export function organizationSteps({ catalog, calendar, industry }: EngineParts, 
       }
       const org = state.organization;
       if (org.parent) trimJournal(org.parent.ledger, month + 1 - (mode === 'expectation' ? 0 : catalog.config.player.journalMonths));
+    }],
+  };
+}
+
+/**
+ * A financial holding company's standing as the month ends. It is read once the regulatory calendar has
+ * reported: a finding that falls past due that month raises an action, and the action bars new activities.
+ */
+export function standingSteps({ catalog }: EngineParts): MonthSteps {
+  const { cureMonths } = catalog.config.applications.organization;
+  return {
+    reports: [(state, { month }) => {
+      const org = state.organization;
       if (org.fhcSince === null) return;
       const { eligible, needsCure } = fhcEligibility(insuredStanding(catalog, state, month),org.parent);
       if (!eligible && org.restrictedSince === null) {
@@ -144,8 +157,8 @@ export function organizationSteps({ catalog, calendar, industry }: EngineParts, 
       }
       if (!needsCure) org.cureDue = null;
       else if (org.cureDue === null) {
-        org.cureDue = month + rules.organization.cureMonths;
-        notify(state, month, 'Restore capital and management eligibility within ' + rules.organization.cureMonths + ' months.', 'red');
+        org.cureDue = month + cureMonths;
+        notify(state, month, 'Restore capital and management eligibility within ' + cureMonths + ' months.', 'red');
       } else if (month === org.cureDue) {
         notify(state, month, 'The cure period expired. Federal Reserve review is due and restrictions continue.', 'red');
       }

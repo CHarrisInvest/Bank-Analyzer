@@ -183,6 +183,10 @@ export function discharged(s: GameState, b: BusinessCase, month: number) {
     const d=s.entityBooks?.syndications?.find(x=>x.id===b.id);
     return d?d.completed!==undefined&&d.completed<month:b.effective!==null&&b.effective<month;
   }
+  if(b.terms.underwriter&&b.status==='runoff'){
+    const d=s.entityBooks?.underwriters?.find(x=>x.id===b.id);
+    return d?d.completed!==undefined&&d.completed<month:b.effective!==null&&b.effective<month;
+  }
   if(b.terms.swap&&b.status==='runoff'){
     const d=s.entityBooks?.swaps?.find(x=>x.id===b.id);
     return d?d.completed!==undefined&&d.completed<month:b.effective!==null&&b.effective<month;

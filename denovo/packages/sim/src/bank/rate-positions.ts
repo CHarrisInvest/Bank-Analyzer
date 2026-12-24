@@ -1,3 +1,4 @@
+import {classOf,marketYield} from '../businesses/capital-markets-book';
 import {resetRate} from '../corporate/terms';
 /**
  * Every balance of the bank that earns or pays interest, as interest-rate risk sees it
@@ -195,6 +196,12 @@ export function ratePositions(catalog: Catalog, bank: PlayerBank, rates: MarketR
     const until=x.months,key=curveKey(until);
     for(const [line,amount,rate] of [[LINE.securities,x.value,x.rate],[LINE['loans.specialty'],x.loan,x.coupon],[LINE.advances,x.debt,x.cost]] as const)
       if(amount)add({line,amount,rate,payments:until,quiet:0,smm:0,until,floats:false,reset:rate,key,passUp:1,passDown:1,floor:0,discount:rate,discountKey:key,valued:true,cell:-1,assumed:false});
+  }
+  // Clients' bonds a dealer department has not sold: at fixed rates, exempt, and valued by its own book.
+  for(const x of bank.underwriting?.positions??[]){
+    const until=Math.max(0,x.due-nextMonth+1),key=curveKey(until),pass=Number(catalog.securities[classOf(catalog,x)]?.yield.ofBenchmark??1);
+    add({line:LINE.securities,amount:x.par,rate:x.coupon,payments:NONE,quiet:0,smm:0,until,floats:false,reset:marketYield(catalog,rates,x,Math.max(1,until)),
+      key,passUp:pass,passDown:pass,floor:0,discount:0,discountKey:key,valued:false,cell:-1,assumed:false,exempt:true});
   }
   // Named AFS exposure is low-liquidity and carries its own market mark.
   for(const h of bank.finance.holdings){

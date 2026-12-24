@@ -96,9 +96,10 @@ export function acquiringClose(c:BankConfig,b:BusinessCase,h:ServiceClose,prior:
     received,paid,reserve,restricted,monitoring,cost,finding,outstanding:!!(restricted||lots.length||estate||held)};
 }
 
+/** Whether a desk may not be given this order. A restart, or a runoff after a reconciliation, signed after it in the same month takes nothing from it. */
 export function badOrder(b:BusinessCase,d:Desk,o:MerchantAction,month:number){
   const x=d.history.at(-1)?.merchant,t=b.terms.merchant;
-  if(!t||!x||b.pending||d.completed!==undefined||!merchantAction.safeParse(o).success)return true;
+  if(!t||!x||d.completed!==undefined||!merchantAction.safeParse(o).success)return true;
   if(o.action==='transfer')return d.exit===undefined||!d.history.at(-1)?.stock||x.carry.held||o.counterparty===t.processor;
   if(o.processor!==t.processor)return true;
   if(o.action==='reconcile')return !x.carry.held||o.held!==x.restricted;

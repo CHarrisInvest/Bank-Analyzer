@@ -134,7 +134,7 @@ export function serviceProblem(c: Catalog, s: GameState, packet: boolean, tick: 
     const b = s.businesses.cases.find((b) => b.id === d.id);
     if (
       !b ||
-      (d.merchant&&badOrder(b,d,d.merchant,next))||
+      (d.merchant&&(d.merchant.action==='renew'&&b.pending==='runoff'||badOrder(b,d,d.merchant,next)))||
       (d.order&&(!programAction.safeParse(d.order).success||conflict(s,d,d.order)))||
       (d.digital!==undefined&&(d.pool!=='programs'||!Number.isSafeInteger(d.digital)||d.digital<0||d.digital>100000000))||
       (d.instructions&&(d.pool!=='correspondent'||!instructions.safeParse(d.instructions).success))||

@@ -72,14 +72,16 @@ export function consolidatedCapital(catalog: Catalog, books: Books, bank: Capita
   const cash = group.cash - books.bank.cash - (bank.items.find(i => i.id === "operatingCash")?.exposure ?? 0);
   const financial = bank.items.find(i => i.id === "financialSubsidiaries")?.grossInvestment ?? 0;
   const other = financial + group.assets - bank.totalAssets - cash - parentDta.lossCarryforward - parentDta.timing;
-  const base = regulatoryBase(rules, common, dta, basis.allowance, (_, kept) => bank.items.filter(item => item.id !== "financialSubsidiaries").map(item => {
+  // A dealer subsidiary's unsold bonds come out of the other assets, where the difference of the balance sheets puts them.
+  const unsold = books.underwriting ?? [], held = unsold.reduce((n, x) => n + x.exposure, 0);
+  const base = regulatoryBase(rules, common, dta, basis.allowance, (_, kept) => [...bank.items.filter(item => item.id !== "financialSubsidiaries").map(item => {
     if (item.id === 'deferredTaxAssets') return { ...item, exposure: kept };
     if (item.id === 'cash') return { ...item, exposure: item.exposure + cash };
     // The bank carried affiliate advances in other assets. The external balance
     // delta already removes the whole receivable on consolidation.
-    if (item.id === 'otherAssets') return { ...item, exposure: item.exposure + other };
+    if (item.id === 'otherAssets') return { ...item, exposure: item.exposure + other - held };
     return item;
-  }),books.preferred,books.subordinated,catalog.config.instruments.aggregate);
+  }), ...unsold],books.preferred,books.subordinated,catalog.config.instruments.aggregate);
   const { items, riskWeightedAssets: rwa, tier1, cet1, tier2, totalCapital, deducted, deductedTimingDta } = base;
   const leverageAssets = averageAssets - deducted;
   const exposures = items.reduce((sum,i) => sum + (i.offBalance ? 0 : i.exposure),0);

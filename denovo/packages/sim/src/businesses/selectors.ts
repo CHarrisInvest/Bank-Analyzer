@@ -1,5 +1,10 @@
 import {inventory as swapInventory,registration} from './swap-book';
 import {volumes} from './swaps';
+import {bankerStanding,bookOf,engagementsOf,offersOf,team,capitalOf,type Desk as UnderwritingDesk} from './capital-markets';
+import {closing,isBanking} from './investment-bank';
+import {underwritingValuation} from './capital-markets-economics';
+import {discharged} from './agency-license';
+import {allotment,feeOf,permits} from './capital-markets-book';
 import {retainedPieces,purchaseProposals,purchaseBounds,governingDesk} from './syndications';
 import {syndicationRoutes,syndicationValuation} from './syndication-routes';
 import {held} from './syndication-book';
@@ -9,8 +14,8 @@ import {shortLaunch} from './powers';
 import {equipmentLines} from '@denovo/config';
 import {leaseQuote,leaseCurves,installation} from './lease-economics';
 import {agencyBars,appointments,licenseExpiry} from './agency';
-import {brokerProgram} from '@denovo/config';
-import {dealerStanding} from './dealer';
+import {brokerProgram,type BusinessCase} from '@denovo/config';
+import {dealerStanding,isDealer} from './dealer';
 import {commissioning} from './brokerage';
 import {providerDue,wealthBars} from './wealth';
 import {totalAssets} from '../bank/measures';
@@ -70,14 +75,16 @@ function subsidiary(c: Catalog, s: GameState, id: number) {
   const cash = Number(x.ledger.balances[leafOf(c.chart, c.roles.cash)]);
   const due = row?.order?.action === 'advance' ? row.order.amount : 0;
   const retained = -Number(x.ledger.balances[c.chart.retainedEarnings]);
-  const unpaid = s.entityBooks?.services?.desks.find((d) => d.id === id)?.history.at(-1)?.unpaid ?? s.entityBooks?.servicing?.find(d=>d.id===id)?.history.at(-1)?.unpaid ?? 0;
+  const unpaid = s.entityBooks?.services?.desks.find((d) => d.id === id)?.history.at(-1)?.unpaid ?? s.entityBooks?.servicing?.find(d=>d.id===id)?.history.at(-1)?.unpaid ?? s.entityBooks?.underwriters?.find(d=>d.id===id)?.history.at(-1)?.unpaid ?? 0;
   const available = Math.max(0, cash - x.tax.payable - due - unpaid - (row?.collateral ?? 0));
   return {
     cash,
     available,
     due,
     retained,
-    distributionCeiling: s.businesses.cases.some(b=>b.id===id&&b.terms.wealth?.dealer)?0:Math.max(0, Math.min(available, retained)),
+    // A capital markets subsidiary that has wound down gives back all it has; a broker-dealer at work, nothing.
+    distributionCeiling: s.businesses.cases.some(b=>b.id===id&&b.terms.underwriter&&b.status==='runoff'&&discharged(s,b,s.meta.monthIndex))?available:
+      s.businesses.cases.some(b=>b.id===id&&isDealer(b.terms))?0:Math.max(0, Math.min(available, retained)),
     id: x.id,
     owner: x.owner,
     since: x.since,
@@ -93,11 +100,40 @@ function subsidiary(c: Catalog, s: GameState, id: number) {
   };
 }
 
+const BANKING = 'Clients ask each month for one of four things and wait one month for an answer. They are outside companies: the desk never works for the bank, its holding company or their subsidiaries, and none of what it does changes their own shares, debt or acquisitions. Bonds and shares are a firm commitment: the desk buys the whole issue with its own cash at the price of the last close, sells what investors take and carries the rest at market, where it loses value when rates or spreads rise or share prices fall. Now and then a company fails while the desk still holds its securities: its bonds are then worth 40 cents on the dollar and its shares nothing. A placement finds investors for a company’s debt: the desk buys nothing, lends nothing and is paid for what it places, and nothing if the client finds less than half and withdraws. A sale of a company takes half a year to a year, ties up part of the team, and pays 1% to 3% of the price only if it closes; some never do. Closing costs are spent either way. Municipal issues need the municipal dealer’s registration. Before it signs, the subsidiary must have its minimum net capital left after a haircut on everything it holds and has signed for: 7% of bonds and 15% of shares. If its net capital falls under the minimum it takes no new work until it is given capital and restarted. For the same reason it neither borrows from the bank nor pays out. It needs a financial holding company in good standing, and a loss of that standing stops new work while what is signed is seen through. The team is paid with a mandate or without one. A lift-out brings a signed team and no clients. A policy or a department head signs commitments only inside the largest commitment, the inventory limit and the least fee set here, shares only where they are included, and placements and advice only where those are. One issue may take a quarter of the subsidiary’s own equity, and all of them half. Size advice locks nothing. To close the business, stop its intake: what is held is sold, sales in hand are seen out, the team is paid three months’ severance once, and what the subsidiary has left can then be sent back to the holding company on a new order. Forecasts bring no new clients and no failures, and close a sale where that is likelier than not.';
+/** Catalog 32 as the player sees it: four kinds of mandate, sales of companies in hand, and the net capital that carries the rest. */
+function bankingView(c: Catalog, s: GameState, b: BusinessCase, d: UnderwritingDesk | undefined) {
+  const q = c.config.investmentBank, { route, line } = b.terms, partner = route.mode === 'partner', share = partner ? route.bankShare : 1;
+  const current = d?.history.at(-1);
+  return {
+    current, policy: d?.policy, expires: d?.expires, positions: d ? bookOf(d) : [],
+    offers: (d ? offersOf(d) : []).map((x) => { const n = allotment(c, x, share); return { ...x, client: 'Client ' + x.issuer, allotment: n, fee: feeOf(c, x, n, partner), permitted: permits(c, line, x.kind, x.security, true) }; }),
+    // What each sale would pay, and the chance the last close gives it.
+    engagements: (d ? engagementsOf(d) : []).map((x) => ({ ...x, client: 'Client ' + x.issuer, fee: feeOf(c, { kind: 'advice', security: 'company', spread: x.spread }, x.par, partner), chance: current ? closing(c, current.rates, x.index) : null })),
+    netCapital: bankerStanding(c, s, b), team: team(c, partner, d?.seats ?? 0, line), limits: q.limits, capital: d ? capitalOf(c, s, b.id) : null,
+    advice: q.advice, recommended: totalAssets(c, s.bank.ledger.balances) >= q.advice, valuation: underwritingValuation(c, s, b, d), guidance: BANKING,
+  };
+}
+/** Catalog 33 as the player sees it: who is asking, what the line may take, what is held and inside which bounds. */
+function underwritingView(c: Catalog, s: GameState, b: BusinessCase, d: UnderwritingDesk | undefined) {
+  const q = c.config.capitalMarkets, route = b.terms.route, partner = route.mode === 'partner';
+  const share = partner ? route.bankShare : 1, well = !!s.bank.capital?.wellCapitalized;
+  return {
+    current: d?.history.at(-1), policy: d?.policy, expires: d?.expires, positions: d ? bookOf(d) : [],
+    offers: (d ? offersOf(d) : []).map((x) => ({ ...x, client: 'Municipal issuer ' + x.issuer, allotment: allotment(c, x, share),
+      fee: feeOf(c, x, allotment(c, x, share), partner), permitted: permits(c, b.terms.line, x.kind, x.security, well) })),
+    eligible: { always: q.eligible.always, revenue: well }, team: team(c, partner, d?.seats ?? 0),
+    limits: q.limits, capital: d ? capitalOf(c, s, b.id) : null,
+    advice: q.advice, recommended: totalAssets(c, s.bank.ledger.balances) >= q.advice, valuation: underwritingValuation(c, s, b, d),
+    guidance: 'Clients ask each month and wait one month for an answer. Taking a mandate is a firm commitment: the desk buys the whole issue at the coupon fixed when it signs and sells what investors take. Bonds left over stay on the books of the entity that signed, at market, and lose value when rates or spreads rise. Rarely, an issuer fails while the desk still holds its bonds, which are then worth 60 cents on the dollar. General obligations are always allowed, revenue issues only while the bank is well capitalized, and nothing else. The spread is earned once, at closing. The team is paid with a mandate or without one. A lift-out brings a signed team and no clients: it joins after the usual hiring lag, hears of the same market as a team the bank hires, and the portable clients, disputes and attrition of its terms add nothing here. A policy or a department head signs only inside the largest commitment, the inventory limit and the least spread set here, and nothing while they are zero. One issue may take a quarter of the capital of the entity that signs, and all of them half: the bank’s total capital, or a subsidiary’s own equity. Size advice locks nothing. Renew the clearing agreement separately and restart after a suspension. To close the business, stop its intake: what is held is sold and the team is paid three months’ severance once. What a subsidiary has left can then be sent back to the holding company on a new order. Forecasts bring no new clients and no failures.',
+  };
+}
 export function projectedBusinesses(catalog: Catalog, s: GameState) {
   return s.businesses.cases
     .filter((c) => !['cancelled', 'refused'].includes(c.status))
     .map((c) => ({
       ...(c.terms.syndication?{syndications:s.entityBooks?.syndications?.find(d=>d.id===c.id)?.history.at(-1)??null}:{}),
+      ...(c.terms.underwriter?{underwriting:s.entityBooks?.underwriters?.find(d=>d.id===c.id)?.history.at(-1)??null}:{}),
       ...(c.terms.swap?{swaps:s.entityBooks?.swaps?.find(d=>d.id===c.id)?.history.at(-1)??null}:{}),
       ...(c.terms.arranger?{securitization:s.entityBooks?.trusts?.find(d=>d.id===c.id)?.history.at(-1)??null}:{}),
       interbank:s.entityBooks?.services?.desks.find(d=>d.id===c.id)?.history.at(-1)?.interbank??null,
@@ -229,6 +265,15 @@ export function businessView(
         constraints.capacity=h?.capacity??0;
         constraints.intake=constraints.authority&&constraints.operational&&constraints.funding&&constraints.capacity>0;
       }
+      const underwriter=state.entityBooks?.underwriters?.find(d=>d.id===c.id);
+      if(c.terms.underwriter){
+        const h=underwriter?.history.at(-1);
+        constraints.funding=!!underwriter&&!h?.unpaid&&!h?.failed;
+        constraints.staffing=!!h?.seats;
+        constraints.operational=!!h&&!h.evidence.reason&&!state.incidents.tail;
+        constraints.capacity=h?.evidence.slots??0;
+        constraints.intake=constraints.authority&&constraints.operational&&constraints.funding&&constraints.capacity>0;
+      }
       const trust=state.entityBooks?.trusts?.find(d=>d.id===c.id);
       if(c.terms.arranger){
         const h=trust?.history.at(-1);
@@ -351,6 +396,8 @@ export function businessView(
             signed:(state.settings.participationOrders??[]).map(x=>({...x})),month:agent.history.at(-1)?.purchase??null,
             authority:'The rule advises. It orders nothing: each purchase needs the player’s own order for that part in that month, in every mode. It refuses nothing: an order the player signs outside the rule is carried out as signed, and the rule says which limit it lies outside.'}:null,
           guidance:'The desk leads a credit larger than the bank will hold. The bank keeps its hold out of the legal lending limit and the panel takes the rest at closing. The agent fee is earned once on what is placed. The piece kept stays a loan of the bank, with its allowance and capital. The desk collects for the participants and remits each month less the servicing fee. Losses are shared in proportion. A smaller hold places more and earns more fees on less balance sheet. Size advice and the customer derivatives link lock nothing. Renew the agreement separately and restart after a suspension. The purchase rule proposes terms for parts of other banks’ loans on offer, inside its limits: how much of one part, how weak a credit, how hard a look and how much in all. It proposes nothing while the desk is suspended or running off. Nothing is bought without an order for that part in that month, in any mode. The order is the player’s own: one outside the rule is carried out as signed, and the rule says which limit it lies outside. Forecasts lead no new credit and buy only what is already signed. A led credit that pays is projected repaid with its cohort. One that is behind is held where it stands: a forecast projects neither its cure nor its loss, and sells only collateral already awaiting sale. A forecast has no other banks in it: a part of another bank’s loan is bought only as the month is played, and one already held is projected to pay on its terms.'}}:{}),
+        ...(c.terms.underwriter&&!isBanking(c.terms.line)?{underwriting:underwritingView(catalog,state,c,underwriter)}:{}),
+        ...(isBanking(c.terms.line)?{banking:bankingView(catalog,state,c,underwriter)}:{}),
         ...(c.terms.swap?{swaps:{current:swaps?.history.at(-1),valuation:swapValue(),
           recommended:totalAssets(catalog,state.bank.ledger.balances)>=catalog.config.swaps.advice,policy:swaps?.policy,book:swaps?.book,
           inventory:swapInventory(catalog,state),advice:catalog.config.swaps.advice,
