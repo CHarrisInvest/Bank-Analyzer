@@ -50,25 +50,35 @@ const childOf=(s:GameState,id:number)=>s.entityBooks?.children.find(x=>x.scope==
 /** Policies in force, premium still due or claims still open: the company stays at work for them, whatever becomes of its authority. */
 export const obliged=(h:Close|undefined)=>working(h?.work);
 
-/** Why the insurer may not take on policies: its state license, and its statutory capital as its books stand. Its owner's standing is asked for with every other business's (`powers`). */
-export function insurerBars(c:Catalog,s:GameState,b:Pick<BusinessCase,'id'|'terms'|'relicensing'>){
+/** The company's position on its open books, once `paid` more is in its cash: money held asks for a little capital too. */
+function standingWith(c:Catalog,s:GameState,id:number,paid:number){
+ const books=s.entityBooks;
+ if(!books||!paid)return standingOf(c,books,id);
+ const cash=leafOf(c.chart,c.roles.cash);
+ return standingOf(c,{...books,children:books.children.map(x=>x.scope===id?{...x,ledger:{...x.ledger,balances:x.ledger.balances.map((v,i)=>i===cash?v+paid:v)}}:x)},id);
+}
+/** Why the insurer may not take on policies: its state license, and its statutory capital as its books stand. Its owner's standing is asked for with every other business's (`powers`). An order that pays `paid` in is judged by the capital that payment leaves. */
+export function insurerBars(c:Catalog,s:GameState,b:Pick<BusinessCase,'id'|'terms'|'relicensing'>,paid=0){
  const t=b.terms.insurer;
  if(!t)return [];
  const bars:string[]=[];
  if(t.state!==s.setup.homeState||licenseExpiry(b,s.meta.monthIndex)<=s.meta.monthIndex)bars.push('Insurance license missing or expired');
- if((standingOf(c,s.entityBooks,b.id)?.excess??0)<0)bars.push('Statutory capital under the required minimum. Add capital before an explicit restart');
+ if((standingWith(c,s,b.id,paid)?.excess??0)<0)bars.push('Statutory capital under the required minimum. Add capital before an explicit restart');
  return bars;
 }
 /**
  * What the company's own capital says to an order for its money, or nothing. It is formed with its minimum
  * and its setup; its setup and the fee of an advance may not take it under that minimum; and a dividend
  * leaves the player's own margin over it. A company that has paid its last claim is held to none of it.
+ * Capital for a company still open for policies must leave it whole: the month's own bills, booked before the
+ * money, may have taken it under, and that is what the money is for. One already suspended may be given any sum.
  */
 export function capitalBar(c:Catalog,s:GameState,b:BusinessCase,o:EntityOrder){
  if(!b.terms.insurer)return '';
  const x=standingOf(c,s.entityBooks,b.id),d=deskOf(s,b.id);
  if(!x||!d)return o.action==='capitalize'&&o.amount>=c.config.insurer.license.surplus+exposure(b.terms.route)?'':'Formed with its minimum surplus and its setup';
  if(!x.required)return '';
+ if(o.action==='capitalize')return b.status==='effective'&&(standingWith(c,s,b.id,o.amount)?.excess??0)<0?'Too little to restore statutory capital':'';
  const spent=o.action==='commit'||o.action==='distribute'?o.amount:o.action==='advance'?advanceFee(c,s,o.amount):0;
  return x.surplus-spent>=(o.action==='distribute'?Math.ceil(d.policy.margin*x.required):x.required)||!spent?'':'Statutory capital';
 }
@@ -214,7 +224,7 @@ export function invalidInsurers(c:Catalog,s:GameState,packet:boolean,tick:boolea
   if(!child)return true;
   const {b,t,route,partner}=agreement(s,d.id),last=d.history.at(-1),staff=staffOf(route),lag=partner?0:c.config.staffing.hiring.producerMonths,end=d.completed??next-1;
   if(d.plan||t.state!==b.jurisdiction||!t.accepted||b.effective===null||!insurerPolicy.safeParse(d.policy).success||!whole(d.officers,d.seats)||
-    (d.exit!==undefined)!==(b.status==='runoff')||d.exit!==undefined&&(!whole(d.exit)||d.exit<=child.since||d.exit>=next||d.hire!==undefined)||
+    (d.exit!==undefined)!==(b.status==='runoff')||d.exit!==undefined&&(!whole(d.exit)||d.exit<=(d.paid??child.since)||d.exit>=next||d.hire!==undefined)||
     d.completed!==undefined&&(d.exit===undefined||!whole(d.completed)||d.completed<d.exit||d.completed>=next)||
     d.pending&&(!insurerOrder.safeParse(d.pending).success||!acceptable(s,d,d.pending,false)))return true;
   if(d.paid===undefined){

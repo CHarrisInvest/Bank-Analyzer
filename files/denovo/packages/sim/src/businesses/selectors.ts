@@ -135,6 +135,13 @@ function underwritingView(c: Catalog, s: GameState, b: BusinessCase, d: Underwri
     guidance: 'Clients ask each month and wait one month for an answer. Taking a mandate is a firm commitment: the desk buys the whole issue at the coupon fixed when it signs and sells what investors take. Bonds left over stay on the books of the entity that signed, at market, and lose value when rates or spreads rise. Rarely, an issuer fails while the desk still holds its bonds, which are then worth 60 cents on the dollar. General obligations are always allowed, revenue issues only while the bank is well capitalized, and nothing else. The spread is earned once, at closing. The team is paid with a mandate or without one. A lift-out brings a signed team and no clients: it joins after the usual hiring lag, hears of the same market as a team the bank hires, and the portable clients, disputes and attrition of its terms add nothing here. A policy or a department head signs only inside the largest commitment, the inventory limit and the least spread set here, and nothing while they are zero. One issue may take a quarter of the capital of the entity that signs, and all of them half: the bank’s total capital, or a subsidiary’s own equity. Size advice locks nothing. Renew the clearing agreement separately and restart after a suspension. To close the business, stop its intake: what is held is sold and the team is paid three months’ severance once. What a subsidiary has left can then be sent back to the holding company on a new order. Forecasts bring no new clients and no failures.',
   };
 }
+/** The board weighs one payment against the holding company's equity (`governance/consent.ts`): at its limit it also needs confidence to spare. */
+function firstPayment(c: Catalog, b: BusinessCase) {
+  if (b.terms.route.mode === 'buy') return '';
+  const { costLimit, concern, remove } = c.config.governance, amount = c.config.insurer.license.surplus + exposure(b.terms.route);
+  const millions = (cents: number) => '$' + (Math.ceil(cents / 1e7) / 10).toFixed(1) + ' million';
+  return ' The board turns down any one payment over ' + Math.round(100 * costLimit) + '% of the holding company’s equity, and the first may not be split: on these terms it is ' + millions(amount) + ', so a group needs at least ' + millions(amount / costLimit) + ' of equity to form the company, and more while the board’s confidence is under ' + (concern + remove) + '. This is the board’s own rule, not a condition of the license.';
+}
 /** Catalog 31 as the player sees it: the license, the capital a state asks of the company itself, and what the group's own capital gives up for it. */
 function insurerView(c: Catalog, s: GameState, b: BusinessCase, d: InsurerDesk | undefined) {
   const q = c.config.insurer, partner = b.terms.route.mode === 'partner', deducted = s.organization.parent?.review?.capital.insurance;
@@ -145,7 +152,7 @@ function insurerView(c: Catalog, s: GameState, b: BusinessCase, d: InsurerDesk |
     statutory: standingOf(c, s.entityBooks, b.id), levels: q.capital.levels, minimumSurplus: q.license.surplus,
     group: deducted ? { ...deducted, small: !!s.organization.parent?.review?.size.small } : null,
     team: insurerTeam(c, partner, d?.officers ?? 0, d?.seats ?? 0),
-    advice: 'Very large groups only', guidance: INSURER,
+    advice: 'Very large groups only', guidance: INSURER + firstPayment(c, b),
   };
 }
 /** Its policies and claims as the company sees them: nobody knows yet what the open claims will come to. */

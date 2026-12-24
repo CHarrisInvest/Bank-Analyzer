@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 694,
+  "sequence": 695,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-24T14:48:05.489Z"
+    "heartbeat": "2026-12-24T14:55:12.839Z"
   },
   "base": "cff85516bb486de277ca68ca6dad3b2e50778869",
-  "candidate": "10ab93ba557306cefdfbe1481d7d561ad6e0694b",
+  "candidate": "73a004782f780aa1a96a31323d20013876442b40",
   "files": [
     {
       "path": "denovo/packages/config/data/accounting/coa.json",
@@ -196,9 +196,9 @@
     {
       "path": "denovo/packages/sim/src/businesses/insurer.ts",
       "mode": "100644",
-      "blob": "1696210a453f127acd8c4fb93c1c3b5c6c3fadeb",
-      "bytes": 19365,
-      "sha256": "35d7a4ac25835ab15c0e10e66860854fde17a56923730a6147331ae0ca0c5d44"
+      "blob": "3d6657326c70ecf111cabfb2636778e1e78422d7",
+      "bytes": 20311,
+      "sha256": "be15fc891c97a2dc7a445d40de4d15cbf554fbdcb7503d97e3e3da9c57a51159"
     },
     {
       "path": "denovo/packages/sim/src/businesses/lifecycle.ts",
@@ -224,16 +224,16 @@
     {
       "path": "denovo/packages/sim/src/businesses/selectors.ts",
       "mode": "100644",
-      "blob": "872c39c0cb15005714ab0a4612830d434f9c4d8a",
-      "bytes": 58979,
-      "sha256": "0aea318a8aae7ee4a2695baa3f83a157ec4479ad68f705cc9bcef1a8f81b5a49"
+      "blob": "0c11564d4f798b4c71b38e757f7e366826a8a56a",
+      "bytes": 59921,
+      "sha256": "6abe99b512a5c141a587fa845c15f3084f9567e586419390d5a4b1878ff8aad7"
     },
     {
       "path": "denovo/packages/sim/src/businesses/settle.ts",
       "mode": "100644",
-      "blob": "71a253661f5b2782dd1e49c19f6326a733a9d553",
-      "bytes": 29268,
-      "sha256": "9778a4baa350415a26decee294dc34bc234632145bd99c48682c03285922faca"
+      "blob": "d4711bef4f051712dff382684cd3bc4613ba610a",
+      "bytes": 29303,
+      "sha256": "b36b59a7e745cdef76e3feeb9da40df58be608c6f5f3ebc7c61a17fefa48dea0"
     },
     {
       "path": "denovo/packages/sim/src/businesses/validation.ts",
@@ -332,6 +332,13 @@
       "blob": "d6befdb1a3251594497ac85491b833bab0a2a9dc",
       "bytes": 14815,
       "sha256": "7399e35aea0cb1278eefb1d1670cddd16d7697ac0c7868869476c271fd5f90ff"
+    },
+    {
+      "path": "denovo/packages/sim/test/insurer-first-months.test.ts",
+      "mode": "100644",
+      "blob": "ecb617e5e3781b9c5ba57b9c6c6e44b7dab25636",
+      "bytes": 13889,
+      "sha256": "76f6f8c98d0039b3fd854a229056732d2b99ad6e39abc34112b0c1880c7e60f8"
     },
     {
       "path": "denovo/packages/sim/test/insurer-guards.test.ts",
@@ -3381,6 +3388,13 @@
       "sha256": "d63ffd78928432c744d5429716a01010ee4fc46cfd915d047056c15ac0b4d185"
     },
     {
+      "path": "s29-c-brief.md",
+      "mode": "100644",
+      "blob": "294a7cb4c324dc27cae55b603161270583cab462",
+      "bytes": 1787,
+      "sha256": "06ace58156af6727ab4038b0b52d5fdb2aa28d7b58e3378b07355db351679518"
+    },
+    {
       "path": "s29-checklist.md",
       "mode": "100644",
       "blob": "2deae3a3d032a67635a76c15c9fa103c013821bf",
@@ -3609,9 +3623,9 @@
     "stage": 29,
     "stageBase": "cff85516bb486de277ca68ca6dad3b2e50778869",
     "lastApprovedStage": 28,
-    "status": "FIXING",
-    "unit": "A insurer (review rA in frozen copy r29a); B premiums and claims on the main tree",
-    "role": "builder",
+    "status": "REVIEWING",
+    "unit": "A corrections and B (review rB in frozen copy r29b); C on the main tree",
+    "role": "reviewer",
     "completedUnits": [],
     "fixAttemptsUsed": 1,
     "checks": [],
@@ -3619,7 +3633,8 @@
       "Owner, 23 December 2026: overlap of build and review, merged units (30 two, 31 and 32 one), stages side by side from 29. Stage 32 is built beside this stage in a side copy, saved as patches s32-side-*.txt, and lands only after 29, 30 and 31 are DONE. See owner-approval-overlap.md.",
       "Owner, 23 December 2026: the insurer required minimum is deducted from group capital on its own line; the small holding company exemption stays a size test. See owner-answers-s28-s29.md. Started on the owner word of 24 December, \"Once stage 28 is done, proceed with stage 29\" (owner-continue-s29.md).",
       "Owner, 24 December 2026, \"Handle open questions as recommended\": the state takes over an insurer whose capital ends a month under 70% of the legal minimum (unit D); and in later stages a small, contained fix after a failed review is followed by a recheck of the changes and a fresh final verdict, not a whole-stage review. See owner-answers-takeover-rechecks.md.",
-      "Owner, 24 December 2026: while the holding company standing is lost the parent may add capital to the insurer alone, up to its legal minimum; every other subsidiary keeps the rule there is. Unit D of Stage 29. See owner-answer-fhc-support.md."
+      "Owner, 24 December 2026: while the holding company standing is lost the parent may add capital to the insurer alone, up to its legal minimum; every other subsidiary keeps the rule there is. Unit D of Stage 29. See owner-answer-fhc-support.md.",
+      "Correction round 1 of Stage 29 landed on unit B by a three-way merge, tested together (166 insurer and entity tests). Default to log: a capital payment too small to cure settles and the close suspends the insurer, as 9.28.19; unit C makes that change first."
     ],
     "assumptions": [
       "W8 unused for Stage 29. Agents play no game on supplied data. Frozen: s29-checklist.md, s32-checklist.md.",
@@ -3642,10 +3657,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Stage 29: correction round 1 in side copy r29f, builder b1 of unit B on the main tree. Stage 32: its correction round 1 in side copy s32. Land r29f when unit B hands in, then recheck"
+    "nextAction": "Review rB: recheck of correction round 1 and full review of unit B in frozen copy r29b; builder c1 of unit C on the main tree (s29-c-brief.md); Stage 32 correction round 1 in side copy s32"
   },
-  "parent": "b9c85341006fca7073c327ea82fee862dbd04f0b",
+  "parent": "a9e7b6e167364913e606678575d26c5c5d8ced72",
   "event": "save",
-  "nonce": "dfd46e6c-8dde-4cd9-b48b-696bbdbb7312",
-  "recordedAt": "2026-12-24T14:48:05.489Z"
+  "nonce": "b2d6b103-7c64-4627-b7c4-4337d839dc7d",
+  "recordedAt": "2026-12-24T14:55:12.839Z"
 }
