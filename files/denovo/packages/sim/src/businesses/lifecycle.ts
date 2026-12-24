@@ -68,6 +68,8 @@ export function submitBusiness(catalog: Catalog, regional: RegionalModel | null,
   const reject = (control = 'business'): ValidationResult => ({ ok: false, issues: [{ control, code: 'notAllowed' }] });
   const month = state.meta.monthIndex;
   if (!parsed.success || parsed.data.month !== month || !state.decisions) return reject();
+  // A company its state has taken over takes no more orders.
+  if(parsed.data.action!=='launch'&&seizedAt(state,parsed.data.id)!==undefined)return reject();
   if(parsed.data.action==='relicense')return submitLicense(catalog,regional,state,parsed.data)?null:reject('business.license');
   // Only a dated, non-binding proposal. Record the prior close, never a
   // fictional buyer or prospective cash. Keep ordinary intake and duties.
@@ -80,8 +82,6 @@ export function submitBusiness(catalog: Catalog, regional: RegionalModel | null,
     state.businesses = { ...state.businesses, cases: state.businesses.cases.map(b => b === prior ? { ...b, offer } : b) };
     return null;
   }
-  // A company its state has taken over takes no more orders.
-  if(parsed.data.action!=='launch'&&seizedAt(state,parsed.data.id)!==undefined)return reject();
   const conversion=parsed.data.action==='convert'?parsed.data:null;
   const upgrade=parsed.data.action==='launch'?parsed.data.terms.merchant?.upgradeFrom:undefined;
   // A processor's renewal waits for a desk that goes on: a runoff, a conversion or an upgrade would end it the same month.

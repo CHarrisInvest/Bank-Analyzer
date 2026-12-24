@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 729,
+  "sequence": 730,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-24T17:29:44.074Z"
+    "heartbeat": "2026-12-24T17:32:45.300Z"
   },
   "base": "cff85516bb486de277ca68ca6dad3b2e50778869",
-  "candidate": "08aa764b22997238526b8fb58ffb3dc035907965",
+  "candidate": "39dd5bb86c9b0af5d013ae51913e76c340b79302",
   "files": [
     {
       "path": "denovo/packages/config/data/accounting/coa.json",
@@ -259,9 +259,9 @@
     {
       "path": "denovo/packages/sim/src/businesses/lifecycle.ts",
       "mode": "100644",
-      "blob": "794151654d56937b798e9ef0fef0371e3749bded",
+      "blob": "36a71463a3d5c5600e14cd9cf22144abb9a138ed",
       "bytes": 29672,
-      "sha256": "b6c9d344a7736b5b44ab05010b9a87eaa97a3f2ee661f152ecde45d1130096ab"
+      "sha256": "d1e032c099d1a8c2b176ba865f823236e08295d022d80c4c1f6a1213e2235e2f"
     },
     {
       "path": "denovo/packages/sim/src/businesses/powers.ts",
@@ -453,6 +453,13 @@
       "sha256": "038880da91ff31671220bc9a824b90587a19e00a1b0e909afa0bc18379de78c7"
     },
     {
+      "path": "denovo/packages/sim/test/insurer-stress.test.ts",
+      "mode": "100644",
+      "blob": "75fa60cf1d9be22c0b9c56d772d99d9ce097ad55",
+      "bytes": 15142,
+      "sha256": "6d23f4f94113edea2d59253494559636379f59c07152dbd095159bcffda0935a"
+    },
+    {
       "path": "denovo/packages/sim/test/insurer-writing.test.ts",
       "mode": "100644",
       "blob": "21aa7f463e62e9c52a45e769ef0480816bf47768",
@@ -479,6 +486,13 @@
       "blob": "69983a014a6b70d5722c4f6d769e41eb0be31962",
       "bytes": 60712,
       "sha256": "9bc7b8979843396a3aaab843f17ad4002a786244d64186db8df4e02fb3073e1a"
+    },
+    {
+      "path": "denovo/packages/sim/test/zz.test.ts",
+      "mode": "100644",
+      "blob": "9c13c24af598275856d6f0b9f2aa2038a61908a6",
+      "bytes": 981,
+      "sha256": "66c802b0553b4cb44f4f726cbec059c0b224414148d09c17031aa3b1f10373ca"
     },
     {
       "path": "docs/spec/STATUS.md",
@@ -3973,8 +3987,8 @@
     "ciCheck": null,
     "nextAction": "Builder d1 of unit D on the main tree (s29-d-brief.md); early-review round 2 in side copy r29b lands on it by a three-way merge; GitHub suite; whole-stage review"
   },
-  "parent": "5cd45c9ebbb64d4b11ad3a12a8f6a84dfdd34ad5",
+  "parent": "de557d7532abfc152d2f732d15c3ba7cbd23041f",
   "event": "save",
-  "nonce": "d0b9b0d2-0962-4a0b-94f6-f1308d416368",
-  "recordedAt": "2026-12-24T17:29:44.074Z"
+  "nonce": "64d72fcd-8e24-466d-bf1e-d59e4fa4a796",
+  "recordedAt": "2026-12-24T17:32:45.300Z"
 }
