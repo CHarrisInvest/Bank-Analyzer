@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 585,
+  "sequence": 586,
   "lock": {
     "id": "f89846e1362a142d94f284943ef6b57505f72304c953e9c419acf9c3f8c029a5",
     "started": "2026-12-23T18:29:25.200Z",
-    "heartbeat": "2026-12-24T03:54:58.733Z"
+    "heartbeat": "2026-12-24T04:07:08.110Z"
   },
   "base": "5baa460491b7961dcd92d01a2ea6bdc185e86c17",
   "candidate": "356c3a7a87eb0d9bf7e0cda28664f7b66faf4608",
@@ -3353,8 +3353,8 @@
     "ciCheck": null,
     "nextAction": "Whole-stage re-review: rX1 engine and rX2 the rest at work on candidate 356c3a7a. Then point STATUS 30, 35 and 36 at Stage 29, then rX3 with the final verdict. If a review fails: one further round with s29-unit0-brief.md included"
   },
-  "parent": "e455b2c69e6f6b7a5a942552a705a7373e3c7e23",
-  "event": "save",
-  "nonce": "13eb053e-f58b-43ce-b2e8-35eb236c6534",
-  "recordedAt": "2026-12-24T03:54:58.733Z"
+  "parent": "705612b2b1aad3bbb96d36813ac553eab765f240",
+  "event": "heartbeat",
+  "nonce": "bcc71326-3a85-4e18-a8fb-e583d2e0e730",
+  "recordedAt": "2026-12-24T04:07:08.110Z"
 }
