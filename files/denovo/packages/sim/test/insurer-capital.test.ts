@@ -4,7 +4,7 @@ import {need} from '../bin/capital-markets';
 import {child,desk,insurerBench,line,terms} from '../bin/insurer';
 import {credit,debit,post,type PostingLine} from '../src/accounting/ledger';
 import {capitalBar} from '../src/businesses/insurer';
-import {requiredOf,riskCapital,standingOf,statutoryAt,type Risks} from '../src/businesses/insurer-capital';
+import {requiredOf,riskCapital,statutoryAt,type Risks} from '../src/businesses/insurer-capital';
 import {cents} from '../src/core/money';
 import {insuranceDeduction} from '../src/corporate/capital';
 import {trial} from '../src/corporate/payout';

@@ -4,6 +4,8 @@ import {createEngine,type DecisionPatch,type GameState} from '../src/index';
 import {company as dealerCompany,need} from '../bin/capital-markets';
 import {child,desk,example,house,insurerBench,last,line,mandate,terms} from '../bin/insurer';
 import {setup} from '../bin/servicing';
+import {settleEntities} from '../src/businesses/settle';
+import {createCalendar} from '../src/core/time';
 import {fundingMix} from '../src/bank/liquidity';
 import {collateralPosition} from '../src/bank/pledging';
 import {deskCash} from '../src/businesses/service';
@@ -35,7 +37,7 @@ describe('money kept apart from the bank’s (A5)',()=>{
   const cash=(x:GameState)=>b.balance(need(x.organization.parent).ledger,'1120'),room=(x:GameState)=>need(x.organization.parent?.review).capacity;
   expect(cash(alone)-cash(s)).toBe(800000000);
   expect(room(alone)-room(s)).toBe(800000000);
-  expect(b.balance(child(s).ledger,'1120')).toBe(800000000-50000000-3*12860000-11*14730000);
+  expect(b.balance(child(s).ledger,'1120')).toBe(800000000-50000000-3*12860000-10*14730000);
   for(const code of Object.values(INSURANCE))for(const l of [s.bank.ledger,need(s.organization.parent).ledger])expect(b.balance(l,code)).toBe(0);
  });
  it('starts on the parent’s settled cash alone, in one payment of its minimum surplus and its setup',()=>{
@@ -58,35 +60,42 @@ describe('money kept apart from the bank’s (A5)',()=>{
   expect(b.allowed(s,b.fund(s,'commit',50000001))).toBe(false);
   expect(b.allowed(s,b.fund(s,'commit',50000000))).toBe(true);
  });
- it('borrows from the bank only inside a tenth of its capital, against its own cash, at prime, and gains no surplus by it',()=>{
-  const s=fresh(),limit=Math.floor(need(s.bank.capital).totalCapital*.1),before=b.standing(s).surplus,cash=b.balance(s.bank.ledger,'1120');
-  const over=engine.load(engine.save(s));
-  sign(over,b.fund(over,'advance',limit+100));play(over);
-  expect(over.businesses.events.at(-1)?.message).toContain('Reg W collateral or limit');
-  expect(child(over).history.at(-1)?.order).toBeNull();
-  const amount=Math.floor(limit*.95);
+ it('borrows from the bank against its own cash, at prime, and gains no surplus by it',()=>{
+  const s=fresh(),before=b.standing(s).surplus,amount=200000000;
   sign(s,b.fund(s,'advance',amount));twins(s);
-  const row=need(child(s).history.at(-1)),fee=Math.round(amount*.0675/12);
-  expect(row).toMatchObject({order:{action:'advance',amount},fee});
-  expect(row.collateral).toBeGreaterThan(1.3*amount);
+  const row=need(child(s).history.at(-1)),fee=Math.round(amount*Number(s.rates.prime)/12);
+  expect(row).toMatchObject({order:{action:'advance',amount},fee,collateral:before-14730000-fee});
   // The loan is a debt: surplus falls by the fee and the month's costs, and the money is not there for the next month's bills.
   expect(b.standing(s).surplus).toBe(before-14730000-fee);
+  expect(b.balance(child(s).ledger,'1120')).toBe(before-14730000-fee+amount);
   expect(deskCash(c,s,desk(s))).toBe(b.standing(s).surplus);
   twins(s);
   expect(b.balance(child(s).ledger,'2320')).toBe(0);
-  expect(cash).toBeGreaterThan(0);
  });
- it('counts with the bank’s other affiliates against a fifth of its capital, and pledges nothing held for policyholders',()=>{
-  const s=fresh(),amount=Math.floor(need(s.bank.capital).totalCapital*.09),l=child(s).ledger;
-  need(s.organization.parent).affiliates.push(...[90,91].map(affiliate=>({affiliate,amount:Math.floor(amount/.09*.0999),kind:'credit' as const,marketTerms:true,lowQuality:false,
-   security:{type:'other' as const,value:1e12,perfected:true,affiliateIssued:false}})));
-  sign(s,b.fund(s,'advance',amount));
-  // Two other affiliates owe the bank a tenth each: the fifth is taken.
-  const full=engine.load(worked);
-  expect(b.allowed(full,b.fund(full,'advance',amount))).toBe(true);
-  play(s);
-  expect(s.businesses.events.at(-1)?.message).toContain('Reg W collateral or limit');
-  void l;
+ it('keeps such a loan to a tenth of the bank’s capital, all affiliates to a fifth, and pledges 130% of it in cash that no policyholder is owed, each to the cent',()=>{
+  const s=fresh(),month=s.meta.monthIndex,amount=100000000;
+  if(month%3===0)throw Error('A month without a tax payment is meant');
+  const lent=(change:(x:GameState)=>void)=>{
+   const x=structuredClone(s);
+   change(x);sign(x,b.fund(x,'advance',amount));
+   settleEntities(c,null,x,{phase:'corporate',month,calendar:createCalendar(c.config.game.startDate)});
+   const row=need(child(x).history.at(-1));
+   return row.order?'lent':need(x.businesses.events.at(-1)).message.replace('insurer #1 advance '+amount+' cents ','');
+  };
+  const capital=(n:number)=>(x:GameState)=>{x.bank={...x.bank,capital:{...need(x.bank.capital),totalCapital:n}};},refusal='Reg W collateral or limit';
+  expect([lent(capital(10*amount)),lent(capital(10*amount-1))]).toEqual(['lent',refusal]);
+  const owed=(n:number)=>(x:GameState)=>{
+   capital(20*amount)(x);
+   need(x.organization.parent).affiliates.push(...[amount,amount,n].map((amount,i)=>({affiliate:90+i,amount,kind:'securities' as const,marketTerms:true,lowQuality:false})));
+  };
+  expect([lent(owed(amount)),lent(owed(amount+1))]).toEqual(['lent',refusal]);
+  // What is held for policyholders is taken off the cash it can pledge: 130% of the loan and the month's fee are left, or a cent less.
+  const fee=Math.round(amount*Number(s.rates.prime)/12),free=b.balance(child(s).ledger,'1120')-1.3*amount-fee;
+  const held=(n:number)=>(x:GameState)=>{
+   const l=child(x).ledger,at=(code:string)=>c.chart.leafByCode.get(code) as number;
+   l.balances[at('1662')]=n;l.balances[at('2382')]=-n;
+  };
+  expect([lent(held(free)),lent(held(free+1))]).toEqual(['lent',refusal]);
  });
 });
 
@@ -113,7 +122,8 @@ describe('orders, alone and in pairs (E2, E8)',()=>{
   sign(s,{business:{id:1,month:month(s),action:'relicense',evidence:{state:'CA',licenses:['casualty'],expires:300}}});
   sign(s,own(s));sign(s,b.fund(s,'capitalize',100000000));
   twins(s,7);
-  sign(s,b.act(s,'restart'));sign(s,b.policy(s,{margin:4}));
+  sign(s,b.policy(s,{margin:4}));sign(s,b.act(s,'restart'));
+  expect(b.allowed(s,b.fund(s,'capitalize',100000000))).toBe(false);
   twins(s,2);
   expect(line(s).status).toBe('effective');expect(last(s).policy).toMatchObject({margin:4});
  });
@@ -187,7 +197,7 @@ describe('what the player reads (E1)',()=>{
  it('charges the line its required minimum and no risk weights, on either method, and none of the bank’s common costs',()=>{
   const s=fresh();
   for(const method of ['revenue','rwa'] as const){
-   const x=need(engine.profitability(s,{method,span:'trailing'}).health.find(x=>x.name==='insurer'));
+   const x=need(engine.profitability(s,{method,span:'month'}).health.find(x=>x.name==='insurer'));
    expect(x).toMatchObject({capital:500000000,rwa:0,operational:0,allocated:0,overhead:0,ftp:0});
   }
   const row=need(allocate(unpack(c,need(s.management.history.at(-1))),'revenue').find(f=>f.line==='insurer'&&f.entity>2));
