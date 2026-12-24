@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 760,
+  "sequence": 761,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-24T19:14:06.822Z"
+    "heartbeat": "2026-12-24T19:17:14.772Z"
   },
   "base": "cff85516bb486de277ca68ca6dad3b2e50778869",
-  "candidate": "1ea4234860fecb93fba3a82f4b0ef34be6935fe3",
+  "candidate": "d40ef943587faa52e8a475eba049f92b5b47f0df",
   "files": [
     {
       "path": "denovo/README.md",
@@ -567,9 +567,9 @@
     {
       "path": "docs/spec/STATUS.md",
       "mode": "100644",
-      "blob": "bf92ec5d8c47af28707d3bd3be38d5b368ebd0a3",
-      "bytes": 267628,
-      "sha256": "a70b3da2db93196abc3c3f254e63e8ddd1c4a11550f6fa2ec0506f8e69feedce"
+      "blob": "e4cddccb351a7b2de4a14cc9bb584536bbd05582",
+      "bytes": 267650,
+      "sha256": "4fe2da36a7a239f9cb40dd58608127f2a009a10ad76f290bedcf30088fde85a7"
     }
   ],
   "evidence": [
@@ -3829,6 +3829,13 @@
       "sha256": "7051252a39a8f437ec17528b400526143bcd7f842bff006c42931a8414a6b332"
     },
     {
+      "path": "s29-i1-handoff.md",
+      "mode": "100644",
+      "blob": "1ab641bf6b063853bb3c28aae05fc9fac6584c81",
+      "bytes": 3966,
+      "sha256": "f19d1e3595cd9fe944ba67e6f6111b3a65b8fd3863610db21dd9d6bd0023c778"
+    },
+    {
       "path": "s29-probe-trial.md",
       "mode": "100644",
       "blob": "c00fdd07e6c6ccc2e4d47bcc5fb056545a401067",
@@ -4222,8 +4229,8 @@
     "ciCheck": null,
     "nextAction": "Whole-stage review of 29 on the frozen copy w29 (tree 52855f66): w1 money, w2 authority, saves and the common contract; integration records on the main tree. Whole-stage correction rounds used: 0 of 2. Play runs of GitHub run 51646715105 still to be read"
   },
-  "parent": "89bd08d077f6a3c2e8abab23bb804c55bc6ce0d7",
+  "parent": "46cc75468b0a5ec53da6713acb8b0cdf5b806b17",
   "event": "save",
-  "nonce": "766f366b-bad5-443f-a1ed-81fd6c0a8bf5",
-  "recordedAt": "2026-12-24T19:14:06.822Z"
+  "nonce": "e65e588c-fdc9-4985-af76-e54bb0c6601f",
+  "recordedAt": "2026-12-24T19:17:14.772Z"
 }
