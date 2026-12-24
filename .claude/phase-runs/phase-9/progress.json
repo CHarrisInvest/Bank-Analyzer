@@ -2,21 +2,21 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 775,
+  "sequence": 776,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-24T20:30:41.013Z"
+    "heartbeat": "2026-12-24T20:33:40.683Z"
   },
   "base": "cff85516bb486de277ca68ca6dad3b2e50778869",
-  "candidate": "06a0379164a705e89d2fd4a78dc8d7798515dd8b",
+  "candidate": "3ddbe631107596f0157dfc8c3cb73582549a3d7e",
   "files": [
     {
       "path": "denovo/README.md",
       "mode": "100644",
-      "blob": "c9808a73e22606fad17e38232d36fae120c15352",
-      "bytes": 562718,
-      "sha256": "f8bac77d8578351d5d69bd2e727752ffb08926378b96ad3d654246b23c7bbf7b"
+      "blob": "25871711b9e0a242190bbfc6d696e4b4637e2117",
+      "bytes": 562731,
+      "sha256": "4f4d8782a1cb57e0d87aa53c4887392c6b3549c451ba2a856501cf0a5640f759"
     },
     {
       "path": "denovo/packages/config/data/accounting/coa.json",
@@ -574,9 +574,9 @@
     {
       "path": "docs/spec/24_design_decisions_and_realism_notes.md",
       "mode": "100644",
-      "blob": "01e0b6a166204c007a3cc9245e756d117227515b",
-      "bytes": 1180271,
-      "sha256": "fa79c9789d0abb6689d683eeb53d08d8876a90889a77636d7415b1ca1dca26ab"
+      "blob": "d09638bf2395c3d2a390e05ab1baa60daa882646",
+      "bytes": 1180279,
+      "sha256": "1886653c46228396df2ea66f9664a0d50c276c6263671dd995415eacce646b28"
     },
     {
       "path": "docs/spec/OWNER_DECISIONS.md",
@@ -4353,8 +4353,8 @@
     "ciCheck": null,
     "nextAction": "GitHub suite, play and errors on tree 3ee48ad0; fresh reviewer rechecks round 1 on side copy w29b and gives the final verdict; records agent puts the new study figures in; then W13, chain. Whole-stage rounds used: 1 of 2. Open with the owner: support to the insurer under a bank consent order or a restriction on the parent (recommended no, as built)"
   },
-  "parent": "7df66051b551e5fe784656b5c7528e47642bf0b4",
+  "parent": "70112180b7ae090f15ca92953644a849a88242db",
   "event": "save",
-  "nonce": "c2a58ca1-a31b-44e4-b59b-a4b00a0b7e22",
-  "recordedAt": "2026-12-24T20:30:41.013Z"
+  "nonce": "59814ee2-8754-4d78-b5b8-0a2e658aa5af",
+  "recordedAt": "2026-12-24T20:33:40.683Z"
 }

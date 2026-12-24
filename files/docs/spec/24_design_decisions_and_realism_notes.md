@@ -13697,8 +13697,8 @@ review of unit B failed it on two: a company opened by hiring a rival's
 team could not be ended once that team had brought a customer, and a save
 could be given another size of market. A round each mended them. By the
 owner's word of 24 December units C and D had no review of their own. Two
-reviewers read the whole stage and each failed the first candidate, on
-three findings: a parent could not pay the claims of a solvent insurer in
+reviewers read the whole stage and failed the first candidate, on three
+findings between them: a parent could not pay the claims of a solvent insurer in
 a runoff, the study's shared costs, and no test that a company under its
 state ends once all is paid. One batch mended them. Final verdict:
 to be filled by the coordinator.
