@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 637,
+  "sequence": 638,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-24T09:58:59.193Z"
+    "heartbeat": "2026-12-24T10:02:08.977Z"
   },
   "base": "cff85516bb486de277ca68ca6dad3b2e50778869",
-  "candidate": "3c81fa3ce4e3bf9e25307743a0e7fa94aa42ff37",
+  "candidate": "79b22d6e174a12dfcd854468671b317034638133",
   "files": [
     {
       "path": "denovo/packages/config/data/accounting/coa.json",
@@ -245,9 +245,9 @@
     {
       "path": "denovo/packages/sim/test/insurer-capital.test.ts",
       "mode": "100644",
-      "blob": "acba4063e48734f5da38d635340262e3ea3ed342",
-      "bytes": 12273,
-      "sha256": "aca8fb2f1bdb753985492c636802417125f334a59e64bae6b09bae920885ffcf"
+      "blob": "4cbee9f5aedc9c635f068daf21b12c6cac1c3dd9",
+      "bytes": 14699,
+      "sha256": "d003510b789852fd00879cd35e84156f39392dd4b3ec80d6b21b61fc96d8d67a"
     },
     {
       "path": "denovo/packages/sim/test/insurer-guards.test.ts",
@@ -3342,8 +3342,8 @@
     "ciCheck": null,
     "nextAction": "Builder a1 of Stage 29 unit A on the main tree and builder b1 of Stage 32 in side copy s32 (patches s32-side-*.txt against tree 9b62d9ed). If interrupted, restore, recreate the copy and apply the last patch"
   },
-  "parent": "6b48b3932ef90dc73312cc0fabe38a1608fe23f9",
+  "parent": "8f0c580039d65aae3dca95b14d16667c75d53c98",
   "event": "save",
-  "nonce": "fa494624-1290-4039-8bc7-ce744c90eeea",
-  "recordedAt": "2026-12-24T09:58:59.193Z"
+  "nonce": "7b191236-35c0-48ca-a50e-fa51c91bf976",
+  "recordedAt": "2026-12-24T10:02:08.977Z"
 }

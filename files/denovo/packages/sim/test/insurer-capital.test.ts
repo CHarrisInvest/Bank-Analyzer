@@ -104,10 +104,11 @@ describe('dividends and advances',()=>{
  it('finds a dividend that ate into the margin of its month in a save',()=>{
   const s=fresh(),margin=(n:number)=>{const d=desk(s);d.policy={...d.policy,margin:n};d.history.forEach(h=>{h.policy={...h.policy,margin:n};});};
   need(child(s).history.at(-1)).order={id:1,month:s.meta.monthIndex-1,action:'distribute',amount:1000};
-  const at=b.standing(s).surplus/500000000;
   // Every row on the same terms, so that the dividend is all there is to question.
   const bare=(n:number)=>{margin(n);const {policy}=desk(s);need(desk(s).history[0]).order={id:1,month:need(desk(s).history[0]).month,policy};return invalidInsurers(c,s,false,false);};
-  expect([bare(1),bare(Math.floor(at*1e6)/1e6),bare(Math.ceil(at*1e6)/1e6)]).toEqual([false,false,true]);
+  // $6,819,600 of surplus is 1.36 times the minimum and a little more.
+  expect(b.standing(s).surplus).toBe(681960000);
+  expect([bare(1),bare(1.36),bare(1.37)]).toEqual([false,false,true]);
  });
  it('shows the player the least of what it kept, its free cash and what is over the margin',()=>{
   const s=fresh(),view=()=>need(engine.businesses(s).cases.at(-1)?.entity).distributionCeiling,l=child(s).ledger;
@@ -124,6 +125,37 @@ describe('dividends and advances',()=>{
   // What it holds for policyholders is not free.
   move('1662',surplus-1000);move('2382',1000-surplus);
   expect(view()).toBe(1000);
+ });
+});
+
+describe('a year that earns something',()=>{
+ /** Premiums of $9,000,000 collected and earned, posted by hand and carried through the month by the engine. */
+ const rich=(()=>{const s=b.working();book(s,['1120',900000000],['7192',-900000000]);play(s);return engine.save(s);})();
+ it('pays a dividend up to the margin and not a cent more, and the save that holds it loads',()=>{
+  const s=engine.load(rich),ceiling=()=>need(engine.businesses(s).cases.at(-1)?.entity).distributionCeiling;
+  // The next month's own $147,300 comes off before the order is settled.
+  const most=b.standing(s).surplus-14730000-1000000000;
+  expect(ceiling()).toBe(most+14730000);
+  const paid=(amount:number)=>{const x=engine.load(engine.save(s));sign(x,b.fund(x,'distribute',amount));play(x);return x;};
+  const at=paid(most),over=paid(most+1);
+  expect(child(at).history.at(-1)?.order).toMatchObject({action:'distribute',amount:most});
+  expect(over.businesses.events.at(-1)?.message).toContain('Statutory capital');expect(child(over).history.at(-1)?.order).toBeNull();
+  // What is left is the margin, and the 27% of the month's loss that the year's earlier earnings give back at its close.
+  expect(b.standing(at).surplus).toBe(1000000000+3977100);
+  engine.load(engine.save(at));
+ });
+ it('taxes it on its own return, and holds the required minimum against it alone',()=>{
+  const s=engine.load(rich),row=need(engine.profitability(s,{method:'revenue',span:'month'}).health.find(x=>x.name==='insurer'));
+  expect(row).toMatchObject({fees:900000000,capital:500000000,operational:0});
+  expect(row.tax).toBeGreaterThan(0);
+  expect(need(engine.statements(s,{scope:'consolidated'}).schedules).lines.find(l=>l.line==='HI 5.d.(4)')?.amount).toBe(900000000);
+  // No insurance balance may stand on the bank's books or its holding company's.
+  for(const of of ['bank','parent'] as const){
+   const x=engine.load(rich),l=of==='bank'?x.bank.ledger:need(x.organization.parent).ledger;
+   expect(invalidInsurers(c,x,false,false)).toBe(false);
+   l.balances[c.chart.leafByCode.get('2382') as number]=-1;
+   expect(invalidInsurers(c,x,false,false)).toBe(true);
+  }
  });
 });
 
@@ -146,6 +178,8 @@ describe('the group’s regulatory capital',()=>{
   const equity=need(engine.statements(s,{scope:'consolidated'})).balance.totalEquity;
   expect(group.cet1).toBe(equity-need(s.bank.capital).accumulatedOci+need(s.bank.capital).accumulatedOciIncluded-group.deductedLossCarryforwardDta-group.deductedTimingDta-(group.deductedInvestments??0)-line.tier1);
   expect(group.totalCapital).toBe(group.tier1+group.tier2);
+  const assets=need(s.organization.parent?.review).quarter;
+  expect(group.leverageAssets).toBe(assets.reduce((n,v)=>n+v,0)/assets.length-group.deductedLossCarryforwardDta-group.deductedTimingDta-(group.deductedInvestments??0)-line.tier1);
   // HC-R shows it beside the capital it leaves; the company's own assets are still weighed.
   expect(need(engine.statements(s,{scope:'consolidated'}).schedules).holdingCapital?.insurance).toEqual(line);
   expect(need(engine.businesses(s).cases.at(-1)?.insurer).group).toMatchObject({...line,small:true});
