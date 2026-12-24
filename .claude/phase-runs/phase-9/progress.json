@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 797,
+  "sequence": 798,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-24T22:11:12.982Z"
+    "heartbeat": "2026-12-24T22:18:44.157Z"
   },
   "base": "cff85516bb486de277ca68ca6dad3b2e50778869",
   "candidate": "e3c3709115d3bfcfada0a79b5f1a7d8280632865",
@@ -4123,6 +4123,13 @@
       "sha256": "1fc423f1b6d86c2827ff5d42a558ee3e942c7315f5641c720c90b12f98885549"
     },
     {
+      "path": "s29-x1-report.md",
+      "mode": "100644",
+      "blob": "f4f200fc2bf83a5d462ea6c11551213b16d36682",
+      "bytes": 8640,
+      "sha256": "58382652c861475928e5c253567c315dba64b5190463531279423c840e269293"
+    },
+    {
       "path": "s31-lessons.md",
       "mode": "100644",
       "blob": "8060916a94c2cb51cb3e80ec28c212d9f8d1ad64",
@@ -4461,7 +4468,8 @@
       "Stage 29, reviewer rB on tree 73a00478: recheck of correction round 1 PASS; unit B FAIL on two blocking findings (a lift-out insurer cannot be closed once its team has brought customers; a market size in a save is not proved). Own arithmetic to the cent over 148 months. See s29-rB-report.md.",
       "FAIL, whole stage of 29, money reviewer w1 on tree 52855f66: F1, in a runoff the parent may not pay claims due and unpaid while the insurer stands over its minimum (a slow reinsurer); F2, the study shared-cost bases average months of a suspended example company. Books tie to 0 cents. Four non-blocking. See s29-w1-report.md.",
       "FAIL, whole stage of 29, reviewer w2 (authority, lifecycle, saves, pool, tests) on tree 52855f66: one blocking finding, no test that a company under its state ends once all is paid; the code is right. 530 own pairs none bad. Six non-blocking. See s29-w2-report.md.",
-      "FAIL, whole stage of 29, fresh reviewer w3 on tree 3ee48ad0: F1, the game stops when a state takes over a company already winding down that had a bill unpaid the month before (missed by both full reviews); F2, support goes in under a consent order when the bank is also undercapitalized (from round 1). Everything else of the round holds. See s29-w3-report.md."
+      "FAIL, whole stage of 29, fresh reviewer w3 on tree 3ee48ad0: F1, the game stops when a state takes over a company already winding down that had a bill unpaid the month before (missed by both full reviews); F2, support goes in under a consent order when the bank is also undercapitalized (from round 1). Everything else of the round holds. See s29-w3-report.md.",
+      "PASS, whole stage of 29, fresh reviewer x1 (money, capital, catastrophe, study) on tree 3e44e437: 0 cents of difference over about 2,300 months. Non-blocking: a company its state ends keeps an income tax refund due to it, which the group goes on counting; the group carries a taken-over company deficit until the hand-over. See s29-x1-report.md."
     ],
     "openItems": [
       "Carried from Stage 28: every open item of STATUS (2-11, 13-16, 19, 21, 23, 25-29, 31-34, 37) with the destination written there. Items 30, 35 and 36 are closed.",
@@ -4477,8 +4485,8 @@
     "ciCheck": null,
     "nextAction": "Two fresh reviewers x1, x2 on side copy w29c; GitHub suite with probes on the same tree; records agent. If either review fails on a blocking finding, stop and bring it to the owner. Then W13, chain, commit. Whole-stage rounds used: 2 of 2"
   },
-  "parent": "80d283f9d181dbc4c0b1a9555e85d05a8f08e024",
+  "parent": "f08a908150146189ab5e355e2412d6ed63cd1d34",
   "event": "save",
-  "nonce": "25fcc71b-2d36-40ad-83f5-4f4b29e54680",
-  "recordedAt": "2026-12-24T22:11:12.982Z"
+  "nonce": "22b865f4-f80e-4aed-acbb-e23bce3be13e",
+  "recordedAt": "2026-12-24T22:18:44.157Z"
 }
