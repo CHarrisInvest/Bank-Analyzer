@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 708,
+  "sequence": 709,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-24T15:40:44.204Z"
+    "heartbeat": "2026-12-24T15:43:42.813Z"
   },
   "base": "cff85516bb486de277ca68ca6dad3b2e50778869",
   "candidate": "203e848d629de40939c2586af33f954e5ce931d1",
@@ -502,6 +502,13 @@
       "blob": "0be544ea96a15d1128ebaaafa6da65c7a104f2ef",
       "bytes": 1720,
       "sha256": "310d8b04a665d605203ca291e4875fb1c80709ba3286175e984584fb361e1df6"
+    },
+    {
+      "path": "owner-approval-process2.md",
+      "mode": "100644",
+      "blob": "d4b77b121d3bc80a1fd691d3713bf77e4c4de0fa",
+      "bytes": 1807,
+      "sha256": "210535289f456e34774ae163c86eb60b18bbb5b16c13d33b2a5cc1e63989f398"
     },
     {
       "path": "owner-continue-s29.md",
@@ -3683,7 +3690,8 @@
       "Owner, 23 December 2026: the insurer required minimum is deducted from group capital on its own line; the small holding company exemption stays a size test. See owner-answers-s28-s29.md. Started on the owner word of 24 December, \"Once stage 28 is done, proceed with stage 29\" (owner-continue-s29.md).",
       "Owner, 24 December 2026, \"Handle open questions as recommended\": the state takes over an insurer whose capital ends a month under 70% of the legal minimum (unit D); and in later stages a small, contained fix after a failed review is followed by a recheck of the changes and a fresh final verdict, not a whole-stage review. See owner-answers-takeover-rechecks.md.",
       "Owner, 24 December 2026: while the holding company standing is lost the parent may add capital to the insurer alone, up to its legal minimum; every other subsidiary keeps the rule there is. Unit D of Stage 29. See owner-answer-fhc-support.md.",
-      "Correction round 1 of Stage 29 landed on unit B by a three-way merge, tested together (166 insurer and entity tests). Default to log: a capital payment too small to cure settles and the close suspends the insurer, as 9.28.19; unit C makes that change first."
+      "Correction round 1 of Stage 29 landed on unit B by a three-way merge, tested together (166 insurer and entity tests). Default to log: a capital payment too small to cure settles and the close suspends the insurer, as 9.28.19; unit C makes that change first.",
+      "Owner, 24 December 2026, \"I approve all three, with those limits, and the temporary branch\": re-review limited to a fix and what it touches unless it changes how money or capital is calculated or what is saved; records checked by script outside the review gate; full suites on GitHub from a temporary branch that is never merged (claude/festive-fermi-f6josb). The final chain, W13, unit reviews and the round limit stand. See owner-approval-process2.md."
     ],
     "assumptions": [
       "W8 unused for Stage 29. Agents play no game on supplied data. Frozen: s29-checklist.md, s32-checklist.md.",
@@ -3708,8 +3716,8 @@
     "ciCheck": null,
     "nextAction": "Review rB: recheck of correction round 1 and full review of unit B in frozen copy r29b; builder c1 of unit C on the main tree (s29-c-brief.md); Stage 32 correction round 1 in side copy s32"
   },
-  "parent": "a6b968238523302f2c3b832c37ec5ed63041b259",
+  "parent": "1d00549ab3c32e4358ec74687e8f6397023fb7aa",
   "event": "save",
-  "nonce": "e9ec91dc-11cf-4392-ae17-e8b524c70e36",
-  "recordedAt": "2026-12-24T15:40:44.204Z"
+  "nonce": "a0342e5a-292c-4dd2-8af7-91f31cbc6f0d",
+  "recordedAt": "2026-12-24T15:43:42.813Z"
 }
