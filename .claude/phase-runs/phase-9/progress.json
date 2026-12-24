@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 564,
+  "sequence": 565,
   "lock": {
     "id": "f89846e1362a142d94f284943ef6b57505f72304c953e9c419acf9c3f8c029a5",
     "started": "2026-12-23T18:29:25.200Z",
-    "heartbeat": "2026-12-24T02:24:04.721Z"
+    "heartbeat": "2026-12-24T02:35:06.847Z"
   },
   "base": "5baa460491b7961dcd92d01a2ea6bdc185e86c17",
   "candidate": "ff6ec3360f0e6f6f77e6ebbc173c0464d9bfc92e",
@@ -3234,6 +3234,13 @@
       "sha256": "abeea6fd5bdbdd0ce2fbbcb04baf48c2757a99bbb1536abc289a0fc1c0e980f1"
     },
     {
+      "path": "s28-rW2-report.md",
+      "mode": "100644",
+      "blob": "6f72baf6138bc5e94f58d327eb2746a54a99d7ab",
+      "bytes": 8199,
+      "sha256": "7495c614db8d278f0bca3d9d5af00948f2930b73e45e19199926a408ab16c8df"
+    },
+    {
       "path": "s28-supplied-1.txt",
       "mode": "100644",
       "blob": "695e10943d6b1fb0491aa9c5eb62f98c0a4fb2fc",
@@ -3279,7 +3286,8 @@
       "FAIL, unit A, reviewer rA on candidate d4b9eab9: F1 a save made after an underwriting order and a later runoff, conversion or restart in the same month does not load; F2 tax-equivalent income and margin leave out the dealer exempt coupons and inventory. N1-N9 non-blocking. See s28-rA-report.md.",
       "PASS, unit A after correction round 1, fresh reviewer rA2 on candidate cdd6116d. Four non-blocking findings with destinations. Several of the reviewer scripts were deleted with temporary files, so their results stand on the report alone; the whole-stage review repeats the hand arithmetic, extreme rates and kept history. See s28-rA2-report.md.",
       "PASS, unit B, fresh reviewer rB on candidate 00631753. Five non-blocking findings: 1-3 (two test gaps, two sentences of config text) sent to unit C; 4-5 (net capital counts tax assets as ID 27 does; house limits bind before net capital) to the log at integration and Phase 12. See s28-rB-report.md.",
-      "PASS, unit C, fresh reviewer rC on candidate 108e7e00. Eight non-blocking findings placed: 1-4, 6 and 7 in the integration pass, 5 and 8 to the records. See s28-rC-report.md."
+      "PASS, unit C, fresh reviewer rC on candidate 108e7e00. Eight non-blocking findings placed: 1-4, 6 and 7 in the integration pass, 5 and 8 to the records. See s28-rC-report.md.",
+      "FAIL, whole stage, reviewer rW2 (config, tests, records) on candidate ff6ec336: the fully allocated study result required by checklist C4 is missing from README, log and STATUS 32 (text only). Findings 2-6 non-blocking, records only. Vitest 3,715 of 3,715, 24 browser cases, 38 examples as expected. See s28-rW2-report.md."
     ],
     "openItems": [
       "4.9.7 other banks selling and buying loans: Stage 27. Closed in Stage 27 (9.27.1-2)",
@@ -3305,10 +3313,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Whole-stage review in two portions (rW1 engine, rW2 the rest), then rW3 on the boundaries with the final verdict, all on this candidate"
+    "nextAction": "Wait for rW1 (engine portion), then correction round 2 of 2 with every finding of both reports, then re-review the whole stage (rW3 final verdict)"
   },
-  "parent": "58869d19fbd6c9af60eb7ce7d0a2ae15871676a3",
-  "event": "heartbeat",
-  "nonce": "e208c861-5bd4-4669-874a-c5c9187bbd81",
-  "recordedAt": "2026-12-24T02:24:04.721Z"
+  "parent": "9845dfa5510ca1176f1520f39dcf944a980671c7",
+  "event": "save",
+  "nonce": "7ea2970f-a2de-4e36-bd78-a951794cd47c",
+  "recordedAt": "2026-12-24T02:35:06.847Z"
 }
