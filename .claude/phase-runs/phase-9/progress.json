@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 802,
+  "sequence": 803,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-24T22:40:41.209Z"
+    "heartbeat": "2026-12-24T22:41:38.782Z"
   },
   "base": "cff85516bb486de277ca68ca6dad3b2e50778869",
-  "candidate": "9314c3839b71f9e05bad4ec2b6fe22c31a1f87ab",
+  "candidate": "249eb6ee6f128c135ed37e6454453c9ae8768096",
   "files": [
     {
       "path": "denovo/README.md",
@@ -532,9 +532,9 @@
     {
       "path": "denovo/packages/sim/test/insurer-tax.test.ts",
       "mode": "100644",
-      "blob": "afcc6a5917a19105e5ef75cd9d93d03be472a55f",
-      "bytes": 2578,
-      "sha256": "6ee850083ba8a20453ac5ecc40928a948d9bd8fffe802555227797b0daaf7cc6"
+      "blob": "937ddc63f7290bb0aec9c68d54aaeaea48b6f38e",
+      "bytes": 6350,
+      "sha256": "31bb93c89edbe09cb6da06ce0ac49f298a7140acf5e7e17e2568a919b4127aeb"
     },
     {
       "path": "denovo/packages/sim/test/insurer-writing.test.ts",
@@ -4488,7 +4488,8 @@
       "Owner, 24 December 2026: the parent may not add capital to its insurer while the bank is under a consent order, while regulators have restricted the parent, or while the bank is undercapitalized (owner-answer-support-blocks.md). Sent to the builder within round 2.",
       "Whole-stage round 2 of 2 of Stage 29 handed in READY after 47 minutes (s29-fw2-handoff.md). As it changes what is saved and how a hand-over is reckoned, the full review is repeated, by the owner's rule, by two fresh reviewers. The owner was told at 45 minutes what took the time.",
       "Owner, 24 December 2026: a second session builds Stage 31 once Stage 29 is committed, on its own temporary branch claude/phase-9-stage-31, never merged directly; this session reviews, merges and commits (owner-answer-second-session.md, s31-session-brief.md).",
-      "Owner, 24 December 2026: a third and final whole-stage correction round for Stage 29, on the terms in owner-answer-third-round.md. Opened about 22:50 UTC (s29-fix-w3.md). If the full review after it fails, stop and go back to the owner."
+      "Owner, 24 December 2026: a third and final whole-stage correction round for Stage 29, on the terms in owner-answer-third-round.md. Opened about 22:50 UTC (s29-fix-w3.md). If the full review after it fails, stop and go back to the owner.",
+      "Correction to the entry before: the third round of Stage 29 opened at 22:36 UTC, not about 22:50."
     ],
     "assumptions": [
       "W8 unused for Stage 29. Agents play no game on supplied data. Frozen: s29-checklist.md, s32-checklist.md.",
@@ -4522,8 +4523,8 @@
     "ciCheck": null,
     "nextAction": "Unit D builder at work on s29-fix-w3.md, clock started; then GitHub suite with the storm probes, a full review by fresh reviewers, W13, chain, commit; then the second session for Stage 31 (s31-session-brief.md) and Stage 30 here"
   },
-  "parent": "10b1334679fac64a9a66fa2182cee2dc865931f5",
+  "parent": "4b16c4a87d7d42a83c9b0899748c2b4688aa4b68",
   "event": "save",
-  "nonce": "26b18d8a-df82-4dc8-853f-c05667fc3679",
-  "recordedAt": "2026-12-24T22:40:41.209Z"
+  "nonce": "beeb49a6-003b-4850-aef1-e5a67c6f325f",
+  "recordedAt": "2026-12-24T22:41:38.782Z"
 }

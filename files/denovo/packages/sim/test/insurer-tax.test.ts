@@ -3,6 +3,7 @@ import type {GameState} from '../src/index';
 import {child,desk,last,line,partner,terms} from '../bin/insurer';
 import {marketBench,need,work} from '../bin/insurer-market';
 import {shortfall} from '../src/businesses/insurer';
+import {runoffFunding} from '../src/businesses/settle';
 import {statutoryAt} from '../src/businesses/insurer-capital';
 import type {Pair} from '../src/businesses/insurer-book';
 
@@ -22,5 +23,51 @@ const working=(()=>{const s=b.writer({...terms,route:partner},750_000_000,{premi
 const struck=()=>{const s=engine.load(working);storms={[month(s)]:[[58*M,58*M]]};return s;};
 
 describe('tax that falls due while the cash is out on claims (E4; the owner, 24 December 2026)',()=>{
- it('x',()=>{const s=struck(),out:string[]=[];for(let i=0;i<9;i++){play(s);out.push([month(s)-1,'cash',cash(s),'payable',child(s).tax.payable,'late',lateOf(s),'paid',paid(s),'unpaid',last(s).unpaid,'claims late',work(s).late,line(s).status,statutoryAt(c,s.entityBooks,1,month(s)-1)?.excess,shortfall(c,s,1,month(s))].join(' '));sound(s);}throw Error(out.join('\n'));});
+ it('waits, is paid as cash comes and never takes cash that is not there, in a company at work',()=>{
+  const s=struck();
+  play(s,2);
+  // October's payment: $73,357.44 more than the company has, with $11,800,000 over its minimum.
+  const due=child(s).tax.payable,had=cash(s),excess=need(statutoryAt(c,s.entityBooks,1,month(s)-1)).excess;
+  expect(month(s)%3).toBe(0);expect(due-had).toBe(7_335_744);expect(excess).toBeGreaterThan(10*M);expect(last(s).unpaid).toBeGreaterThan(0);
+  play(s);sound(s);
+  expect(cash(s)).toBe(0);expect(paid(s)).toBe(had);expect(lateOf(s)).toBe(due-had);expect(child(s).tax.payable).toBeGreaterThan(due-had);
+  expect(row(s).settlement.state.paid&&row(s).late?.federal).toBeFalsy();
+  const told=()=>s.businesses.events.filter(e=>e.message.includes('Income tax of'));
+  expect(told().map(e=>e.message)).toEqual(['insurer #1 Income tax of 7335744 cents is due and not paid: its cash is out on claims. It is paid as cash comes, after claims and before its people. New policies stop until it is paid.']);
+  expect(need(engine.businesses(s).cases[0]?.insurer).taxLate).toBe(7_335_744);
+  // Nothing new is written, nor could it be; the money for it may come from the parent, with the bills and the claims.
+  expect(line(s).status).toBe('suspended');expect(b.allowed(s,b.act(s,'restart',1))).toBe(false);
+  expect(shortfall(c,s,1,month(s))).toBe(last(s).unpaid+work(s).late+7_335_744);
+  play(s);sound(s);
+  // The reinsurer pays: the claims first, then the tax that waited and not a cent of what is not yet due, then the people.
+  expect(work(s).late).toBe(0);expect(last(s).unpaid).toBe(0);expect(lateOf(s)).toBe(0);expect(paid(s)).toBe(7_335_744);expect(cash(s)).toBeGreaterThan(child(s).tax.payable);
+  expect(desk(s).seized).toBeUndefined();
+  calm(s);expect(b.allowed(s,b.act(s,'restart',1))).toBe(true);sign(s,b.act(s,'restart',1));play(s);sound(s);expect(line(s).status).toBe('effective');
+  play(s,2);expect(lateOf(s)).toBe(0);sound(s);expect(told()).toHaveLength(1);
+ });
+ it('waits in a company that winds down, where the parent may pay in the bills, the claims and the tax and not a cent more',()=>{
+  const s=struck();sign(s,b.act(s,'runoff',1));play(s,3);sound(s);
+  const wait=lateOf(s),most=last(s).unpaid+work(s).late+wait;
+  expect(wait).toBeGreaterThan(0);expect(cash(s)).toBe(0);expect(s.businesses.events.at(-1)?.message).toMatch(/before its people\.$/);
+  expect(shortfall(c,s,1,month(s))).toBe(most);calm(s);
+  const may=(amount:number)=>runoffFunding(c,s,line(s),{id:1,month:month(s),action:'capitalize',amount});
+  expect(may(most)).toBe(true);expect(may(most+1)).toBe(false);expect(b.allowed(s,b.fund(s,'capitalize',M,1))).toBe(true);
+  let n=0;while(desk(s).completed===undefined&&n++<60){play(s);if(n<4||lateOf(s)||desk(s).completed!==undefined)sound(s);}
+  expect(desk(s).completed).toBe(month(s)-1);expect(desk(s).seized).toBeUndefined();expect(lateOf(s)).toBe(0);
+ });
+ it('waits too in a month whose order brings money in, which comes after the tax and pays it the month after',()=>{
+  const s=struck();play(s,2);calm(s);sign(s,b.fund(s,'capitalize',3*M,1));play(s);sound(s);
+  const wait=lateOf(s);expect(wait).toBeGreaterThan(0);expect(cash(s)).toBe(3*M);
+  play(s);sound(s);expect(lateOf(s)).toBe(0);expect(paid(s)).toBe(wait);
+ });
+ it('is proved in a save: what waits, what was paid and to whom',()=>{
+  const s=struck();play(s,3);
+  const refused=(f:(y:GameState)=>void)=>{const y=structuredClone(s);f(y);expect(()=>engine.load(engine.save(y)),f.toString()).toThrow();};
+  expect(row(s).late).toBeDefined();
+  for(const k of ['federal','state'] as const)for(const by of [1,-1])refused(y=>{const late=need(row(y).late);late[k]+=by;});
+  refused(y=>{const late=need(row(y).late);late.federal-=1;late.state+=1;});
+  refused(y=>{delete row(y).late;});refused(y=>{row(y,month(y)-2).late={federal:1,state:0};});refused(y=>{row(y,month(y)-2).late={federal:0,state:0};});
+  refused(y=>{const x=row(y).settlement;x.federal.paid-=1;x.state.paid+=1;});
+  refused(y=>{const x=row(y).tax;x.federal.unpaid-=1;x.state.unpaid+=1;});
+ });
 });
