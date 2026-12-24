@@ -134,6 +134,12 @@ describe('other ways in (E3)',()=>{
   expect([last(s).officers,last(s).seats]).toEqual([1,1]);
   engine.load(engine.save(s));
  });
+ it('closes at once where its end is signed the month after its setup, with nobody to pay off',()=>{
+  const s=b.open(terms,800000000);
+  sign(s,b.act(s,'runoff'));twins(s,2);
+  expect(desk(s).completed).toBe(month(s)-2);expect(desk(s).history.map(h=>[h.officers,h.cost])).toEqual([[0,0]]);
+  expect(desk(s).book).toBeUndefined();
+ });
  it('sees the old company’s policies out beside a new one with a partner, and no county is covered twice',()=>{
   const s=fresh();
   sign(s,{business:{id:1,month:month(s),action:'convert',counterparty:'lead',bankShare:.4,setupCents:10000000}});play(s);b.clear(s);
@@ -141,8 +147,14 @@ describe('other ways in (E3)',()=>{
   of('capitalize',700000000);of('commit',exposure(line(s).terms.route));
   const next=need(s.entityBooks?.insurers?.[1]);
   sign(s,{insurer:{id,month:month(s),policy:{...next.policy,writing:{price:'standard',premium:1000000000,utilization:1}}}});
-  play(s,3);
-  const [old,now]=need(s.entityBooks?.insurers);
+  play(s,6);
+  const had=need(s.entityBooks?.insurers?.[1]?.book).own.slice();
+  play(s);
+  const [old,now]=need(s.entityBooks?.insurers),held=need(s.entityBooks?.services?.markets.filter(p=>p.pool==='insurance'));
+  // Its agents ask those whom neither the agency nor the old company covers: a partner's reach is two fifths of a hundred agencies, more of them than there are.
+  const {pool,counties}=need(now?.book),left=pool.reduce((n,x,k)=>n+x-200000*need(held.find(p=>p.county===counties[k])?.awards??[]).reduce((v,w)=>v+w.stock,0)-Number(old?.book?.own[k]),0),theirs=had.reduce((n,x)=>n+x,0);
+  const agents=.6*left/1.5e9,expected=(left-theirs)*.1/12*.6*Math.min(1,40/agents)/8;
+  expect(Math.abs(need(now?.history.at(-1)?.work).offered-expected)).toBeLessThanOrEqual(1);
   // The first still covers its own to the end of their year, and takes nobody on.
   expect(need(old?.history.at(-1)?.work)).toMatchObject({cause:'runoff',won:0,renewed:0,offered:0});expect(old?.completed).toBeUndefined();
   expect(need(now?.history.at(-1)?.work).won).toBeGreaterThan(0);

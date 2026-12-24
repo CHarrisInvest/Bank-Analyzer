@@ -1,7 +1,7 @@
 import {beforeAll,describe,expect,it} from 'vitest';
 import type {GameState} from '../src/index';
 import {child,desk,last} from '../bin/insurer';
-import {agencyDesk,marketBench,need,work} from '../bin/insurer-market';
+import {agencyDesk,marketAssets,marketBench,need,work} from '../bin/insurer-market';
 
 const b=marketBench(),{engine,play,sign}=b,UNIT=200000;
 /** Two years in: an agency with customers and a company with its team, which has been told to write nothing yet. */
@@ -17,7 +17,7 @@ const write=(s:GameState)=>b.bounds(s,{premium:3000000000}),mine=(s:GameState)=>
 const sold=(s:GameState)=>mine(s).map(({county,tam,ai,outside,unserved,awards})=>({county,tam,ai,outside,unserved,awards}));
 const agencyRow=(s:GameState)=>need(agencyDesk(s).history.at(-1)?.agency);
 /** In every county of the state: the agency's customers, the company's others and the rest make the one market. */
-function ties(s:GameState){
+function ties(s:GameState,on=b){
  const {counties,pool,own,outside,agency}=need(desk(s).book),name='Example Insurance';
  counties.forEach((county,k)=>{
   const p=mine(s).find(p=>p.county===county),held=(p?.awards??[]).reduce((n,w)=>n+w.stock*UNIT,0);
@@ -28,7 +28,7 @@ function ties(s:GameState){
  const rows=agencyDesk(s).history.at(-1)?.agency?.rows.filter(r=>r.carrier===name)??[];
  expect(rows.reduce((n,r)=>n+r.premium,0)).toBe(agency.reduce((n,x)=>n+x.premium,0));
  expect(work(s).force).toBe([...outside,...agency].reduce((n,x)=>n+x.premium,0));
- const seen=need(engine.businesses(s).cases[0]?.insurer?.book);
+ const seen=need(on.engine.businesses(s).cases[0]?.insurer?.book);
  expect(seen.counties.reduce((n,x)=>n+x.premium,0)).toBe(work(s).force);
 }
 
@@ -77,6 +77,27 @@ describe('one market (B4, M2)',()=>{
   // Where the company takes its own agency's customers, fewer are left for outside agents to bring: never the same one twice.
   expect(work(both).offered).toBe(work(insured).offered);
   expect(need(desk(both).book).agency.length).toBeGreaterThan(0);expect(need(desk(insured).book).agency).toEqual([]);
+ });
+ it('asks only for customers that neither the group’s agency nor the company already has, to the cent, in a market where both are large',()=>{
+  // $4,000,000 of premium in the two counties: fewer agencies than a team can reach, so all of them.
+  const small=marketBench(undefined,marketAssets([3e6,1e6,5e6])),s=small.withAgency(small.writer());
+  small.play(s,8);
+  for(let i=0;i<3;i++){
+   const own=need(desk(s).book).own.slice();
+   small.play(s);
+   const {pool,counties}=need(desk(s).book),held=(k:number)=>(mine(s).find(p=>p.county===counties[k])?.awards??[]).reduce((n,w)=>n+w.stock*UNIT,0);
+   const left=pool.reduce((n,x,k)=>n+x-held(k)-Number(own[k]),0),w=work(s),price=w.price==='premium'?.66:1;
+   expect(Math.abs(w.offered-left*.1/12*.6/8*price)).toBeLessThanOrEqual(1);
+   expect(held(0)/Number(pool[0])).toBeGreaterThan(.05);expect(Number(own[0])/Number(pool[0])).toBeGreaterThan(.03);
+   ties(s,small);
+  }
+  // The agency comes to sell all there is in its county: the company's policies there with outside agents are gone, with what was unearned given back.
+  const p=need(mine(s).find(p=>p.county===0)),before=Number(need(desk(s).book).own[0]);
+  p.tam-=p.ai+p.outside+p.unserved;p.ai=p.outside=p.unserved=0;p.providers.forEach(x=>{x.stock=0;});
+  small.play(s);
+  const w=work(s);
+  expect(Number(need(desk(s).book).own[0])).toBeLessThan(before*.2);expect(w.moved).toBeGreaterThan(before*.5);expect(w.refunds[0]).toBeGreaterThan(0);
+  ties(s,small);small.engine.load(small.engine.save(s));
  });
  it('gives an agency that opens later the market the company already knows',()=>{
   const s=engine.load(plain);

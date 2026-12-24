@@ -239,8 +239,8 @@ export function invalidInsurers(c:Catalog,s:GameState,packet:boolean,tick:boolea
    if(d.exit===undefined&&(h.seats?d.hire===undefined||m<d.hire:!!prev?.seats)||d.hire!==undefined&&m===d.hire-lag&&(lag?r!=='Hiring':!h.seats))return true;
    if(m>=(child.ledger.firstPeriod??OPENING_PERIOD)&&Number(periodRecord(child.ledger,m).activity[leafOf(c.chart,'8110')])!==h.payroll)return true;
    if(!prev&&m!==d.paid+1)continue;
-   // Paid off in the first month with nothing left to do; nobody is there after it.
-   const live=!out||obliged(prev),gone=!live&&!!prev&&prev.month>=Number(d.exit)&&!obliged(before);
+   // Paid off in the first month with nothing left to do; nobody is there after it, nor ever was if it closed the month after its setup.
+   const live=!out||obliged(prev),gone=!live&&(!prev||prev.month>=Number(d.exit)&&!obliged(before));
    const costs=costOf(c,partner,h.officers,h.seats,h.review,live);
    if((before||m<=d.paid+2)&&(h.officers!==(gone?0:officersOf(c,partner))||gone&&h.seats)||h.cost!==costs.cost||h.payroll!==costs.payroll||h.unpaid!==(prev?.unpaid??0)+(h.work?.short??0)+h.cost-h.paid)return true;
   }
