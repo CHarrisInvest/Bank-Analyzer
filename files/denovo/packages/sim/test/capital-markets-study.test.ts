@@ -87,7 +87,7 @@ describe('what the investment bank would carry of the bank’s common costs',()=
  it('is its own part of each pool, weighed beside the bank’s lines, and the accounts charge it none of it',()=>{
   const x=bankBench(),s=x.working();
   x.send(s,{takes:ask(s,{ask:'corporate'},{ask:'placement'}).map(take)});
-  for(let i=0;i<6;i++){ask(s,{ask:'placement'});x.play(s);}
+  for(let i=0;i<11;i++){ask(s,{ask:'placement'});x.play(s);}
   for(const method of ['revenue','rwa'] as const){
    // Each pool by hand: its cost, times what the desk counts for in it, over what the desk and every line of the bank's together do.
    const sum=s.management.history.slice(-12).reduce((n,h)=>{

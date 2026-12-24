@@ -1,15 +1,18 @@
 /**
- * Capital markets (catalog 32 and 33; 9.28): four small cases, each of which rests on one line of the
- * engine that the other tests of the stage pass without.
+ * Capital markets (catalog 32 and 33; 9.28): small cases, each of which rests on one line of the engine
+ * that the other tests of the stage pass without.
  */
 import {bankConfig} from '@denovo/config';
+import {exampleMortgage} from '@denovo/config/business-example';
 import {describe,expect,it} from 'vitest';
 import type {GameState} from '../src/index';
 import {credit,debit,post} from '../src/accounting/ledger';
 import {close,type Deal} from '../src/businesses/capital-markets-book';
 import {clearUnderwriting,costUnderwriting,invalidUnderwriting,lockUnderwriting,settleUnderwriting} from '../src/businesses/capital-markets';
+import {businessCatalog} from '../src/businesses/catalog';
 import {groupStands} from '../src/businesses/settle';
 import {cents} from '../src/core/money';
+import {references} from '../bin/business-example';
 import {ask as askMunicipal,balance,bench,child,company,desk,last,mandate,need,take as takeMunicipal,terms} from '../bin/capital-markets';
 import {ask,bankBench,order,take} from '../bin/investment-bank';
 import {setup} from '../bin/servicing';
@@ -95,4 +98,11 @@ it('places a share that comes to whole denominations whole, whatever the last bi
  expect([placed(500000000,-.8),placed(502000000,-.5),placed(560000000,-.4)]).toEqual([265000000,326300000,386400000]);
  // A thousand dollars that is not whole is still left out.
  expect(placed(500100000,-.8)).toBe(265000000);
+});
+
+it('lets a line of the capital markets family name a class of security, and a line of no other family',()=>{
+ const engine=need(references.engines.get(exampleMortgage.revenueModel.engine)),register=(family:string)=>businessCatalog([{...exampleMortgage,family,products:['muni_go']}],bankConfig,c.chart,
+  {...references,engines:new Map([[exampleMortgage.revenueModel.engine,{...engine,family,products:['muni_go'],validate:()=>undefined}]])});
+ expect(register('capitalMarkets')).toHaveLength(1);
+ expect(()=>register(exampleMortgage.family)).toThrow('unknown or incompatible product muni_go');
 });
