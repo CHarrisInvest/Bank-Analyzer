@@ -363,7 +363,8 @@ export function bookInsurers(c:Catalog,s:GameState){
 export function tell(s:GameState,d:Desk,h:Close,before:Work|undefined){
  const w=h.work,b=caseOf(s,d.id);
  if(!w||!b)return;
- for(const n of w.cession?.failed??[])log(s,b,labelOf(n)+' has failed. '+(w.cession?.lost??0)+' cents it owed on claims are lost, and storms from now on are the company’s own until you sign another cover.',true);
+ const x=w.cession;
+ for(const n of x?.failed??[])log(s,b,labelOf(n)+' has failed. What it owed on claims is lost, '+x?.lost+' cents of what reinsurers owed'+(x?.cover?'.':', and storms from now on are the company’s own until you sign another cover.'),true);
  if(w.float&&w.float.sold[1]<w.float.sold[0])log(s,b,'Bonds sold before they came due brought '+(w.float.sold[0]-w.float.sold[1])+' cents less than was paid for them.');
  if(w.late&&!before?.late)log(s,b,'Claims of '+w.late+' cents are due and not paid. New policies stop until capital is added.',true);
  if(!!w.waiting!==!!before?.waiting||!!w.refused!==!!before?.refused)log(s,b,w.waiting||w.refused?'Offered '+w.offered+' cents of premium, room for '+w.room+' held by '+w.cause+'. '+w.waiting+' wait a month, '+w.refused+' refused.':'Nobody waits for cover any more.');
