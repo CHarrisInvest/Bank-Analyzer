@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 642,
+  "sequence": 643,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-24T10:43:33.138Z"
+    "heartbeat": "2026-12-24T10:43:45.050Z"
   },
   "base": "cff85516bb486de277ca68ca6dad3b2e50778869",
   "candidate": "79b22d6e174a12dfcd854468671b317034638133",
@@ -3262,6 +3262,13 @@
       "sha256": "9a49d0fece1cd51c54958f1be563f83521e2f64f192bded087f7bedc8c02b59c"
     },
     {
+      "path": "s32-b1-handoff.md",
+      "mode": "100644",
+      "blob": "e0eec0b74a860a67ae7c7df6cc20903ba17ca679",
+      "bytes": 12557,
+      "sha256": "24a301366c49a9542b7d33093deac3e003e8bb43630b674992cced118cf94a2a"
+    },
+    {
       "path": "s32-checklist.md",
       "mode": "100644",
       "blob": "524c6f3d5aee967303ad047da2114bc3c25c6666",
@@ -3270,6 +3277,13 @@
     },
     {
       "path": "s32-design.md",
+      "mode": "100644",
+      "blob": "b8f9bdd70883f0080ba1be3c0686730a91b26409",
+      "bytes": 7865,
+      "sha256": "34f1a2da678b022392a206b390e59117ff45a8d4469a86dc83930c7cfe15a6c1"
+    },
+    {
+      "path": "s32-design2.md",
       "mode": "100644",
       "blob": "b8f9bdd70883f0080ba1be3c0686730a91b26409",
       "bytes": 7865,
@@ -3333,7 +3347,8 @@
       "Owner, 23 December 2026: the insurer required minimum is deducted from group capital on its own line; the small holding company exemption stays a size test. See owner-answers-s28-s29.md. Started on the owner word of 24 December, \"Once stage 28 is done, proceed with stage 29\" (owner-continue-s29.md)."
     ],
     "assumptions": [
-      "W8 unused for Stage 29. Agents play no game on supplied data. Frozen: s29-checklist.md, s32-checklist.md."
+      "W8 unused for Stage 29. Agents play no game on supplied data. Frozen: s29-checklist.md, s32-checklist.md.",
+      "Stage 32 built early in side copy s32 (READY, s32-b1-handoff.md); its unit review runs in the frozen copy. It lands only after 29, 30 and 31 and is then reviewed as a whole again."
     ],
     "reviewFindings": [],
     "openItems": [
@@ -3347,10 +3362,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Builder a1 of Stage 29 unit A on the main tree and builder b1 of Stage 32 in side copy s32 (patches s32-side-*.txt against tree 9b62d9ed). If interrupted, restore, recreate the copy and apply the last patch"
+    "nextAction": "Builder a1 of Stage 29 unit A on the main tree; reviewer r1 of Stage 32 in the frozen side copy s32 (last patch s32-side-*.txt against tree 9b62d9ed)"
   },
-  "parent": "f49406bf82f9afa3accffcee0be4848af252209e",
+  "parent": "37064bf0f24e29b0a2ee12a2b1128d2aae8581d6",
   "event": "save",
-  "nonce": "3bfde524-0412-4153-9447-7492e0395d3f",
-  "recordedAt": "2026-12-24T10:43:33.138Z"
+  "nonce": "2927a135-3edd-4b58-a1af-4ca7f3e890f9",
+  "recordedAt": "2026-12-24T10:43:45.050Z"
 }
