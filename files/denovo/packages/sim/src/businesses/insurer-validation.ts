@@ -10,7 +10,7 @@ import {INSURANCE,statutoryAt} from './insurer-capital';
 import {ceded,chargeOf,forsaken,inForce,openPart,reinsurers,reliedOn,type Cession,type Cover} from './insurer-cover';
 import {bondMarket,comingDue,holds,parOf,sell,trade,valueOf,yieldsOf,type Bond,type Float} from './insurer-float';
 import type {Close,Desk} from './insurer';
-import {agencySoldIn,billOf,bondAccounts,cashFor,followers,money,openTo,passing,priceOf,propertyOf,quoteOf,reachOf,registerOf,stillAppointed,take,tradeFor,type Work} from './insurer-policies';
+import {agencySoldIn,basisOf,billOf,bondAccounts,cashFor,followers,money,openTo,passing,priceOf,propertyOf,quoteOf,reachOf,registerOf,stillAppointed,take,tradeFor,type Work} from './insurer-policies';
 
 /** What a save says of an insurer's policies and claims, worked again from what each close recorded and tied to its ledger. */
 const same=(a:unknown,b:unknown)=>JSON.stringify(a)===JSON.stringify(b);
@@ -50,9 +50,9 @@ function malformed(w:Work){
   w.storms!==undefined&&(!Array.isArray(w.storms)||!w.storms.length||w.storms.some(x=>!pair(x,whole)))||!!w.cession&&malformedCession(w.cession)||!!w.float&&malformedFloat(w.float);
 }
 /** Cover as a reinsurer could have offered it on the last close: the least rate at least, less than it could lose, and priced for the property premium there was. What storms were expected to cost then is not kept. */
-function unlikely(c:Catalog,x:NonNullable<Cession['cover']>|Omit<Cover,'from'>,before:Work|undefined){
+function unlikely(c:Catalog,x:Omit<Cover,'from'>,before:Work|undefined){
  const q=c.config.insurer.cover,kind=q.reinsurers[(x.reinsurer-1)%q.reinsurers.length];
- return !kind||x.premium<Math.ceil(kind.least*x.limit)||x.premium>=x.limit||Math.abs(x.basis-Math.max(q.basis,propertyOf(c,before?.force??0)))>1;
+ return !kind||x.premium<Math.ceil(kind.least*x.limit)||x.premium>=x.limit||x.basis!==basisOf(c,before);
 }
 const failuresBefore=(s:GameState,month:number)=>(s.entityBooks?.insurers??[]).flatMap(d=>d.history.flatMap(h=>h.month<month?h.work?.cession?.failed??[]:[]));
 /** A close at another market than the economy's own of that month, as far back as the save keeps it. */

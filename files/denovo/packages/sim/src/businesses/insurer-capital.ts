@@ -76,10 +76,10 @@ export function standingOf(c:Catalog,books:EntityBooks|undefined,id:number):Stan
 export function requiredOf(c:Catalog,books:EntityBooks|undefined,period:number){
  return (books?.insurers??[]).reduce((n,d)=>n+(statutoryAt(c,books,d.id,period)?.required??0),0);
 }
-/** Cash that is its policyholders' and reinsurers', never lent against and never paid out: what it owes them, less the bonds it has bought with their money, at what they are worth, and what reinsurers owe it. */
+/** Cash that is its policyholders' and reinsurers', never lent against and never paid out: what it owes them, less the bonds it has bought with their money, at what they are worth. What a reinsurer owes on a claim frees no cash before it is paid. */
 export function heldForPolicyholders(c:Catalog,balances:ArrayLike<number>){
  const at=(code:string)=>Number(balances[leafOf(c.chart,code)]),{availableForSale,unrealized}=c.config.securities.ledger;
- return Math.max(0,0-at(INSURANCE.unearned)-at(INSURANCE.reserves)-at(INSURANCE.payable)-at(availableForSale)-at(unrealized)-at(INSURANCE.recoverable));
+ return Math.max(0,0-at(INSURANCE.unearned)-at(INSURANCE.reserves)-at(INSURANCE.payable)-at(availableForSale)-at(unrealized));
 }
 /**
  * The bonds of the group's insurers for the group's risk weights, which know the bonds and not only the

@@ -48,11 +48,11 @@ export function reinsurers(c:Config,failed:readonly number[]){
  return all.map((_,i)=>i+1+all.length*new Set(failed.filter(n=>kindOf(c,n)===i)).size);
 }
 export const labelOf=(number:number)=>'Reinsurer '+number;
-export interface Terms {counties:readonly number[];/** A year's property premium of the company, and of the whole market, by county. */property:ArrayLike<number>;market:ArrayLike<number>;failed:readonly number[];retention:number;limit:number}
+export interface Terms {counties:readonly number[];/** A year's property premium of the company, and of the whole market, by county. */property:ArrayLike<number>;market:ArrayLike<number>;/** The property premium the year is priced for. */basis:number;failed:readonly number[];retention:number;limit:number}
 /** What each reinsurer asks for a year of this cover. One that would ask as much as it could lose offers nothing. */
 export function offersOf(c:Config,regional:RegionalModel|null,x:Terms):InsurerCover[]{
- const q=c.insurer.cover,{retention,limit}=x,own=sum(Array.from(x.property),Number),weights=own>0?x.property:x.market,all=sum(Array.from(weights),Number);
- const basis=Math.max(q.basis,Math.round(own)),expected=layerOf(perilsOf(c,regional,x.counties,Array.from(weights,w=>all?w*basis/all:0)),retention,retention+limit);
+ const q=c.insurer.cover,{retention,limit,basis}=x,own=sum(Array.from(x.property),Number),weights=own>0?x.property:x.market,all=sum(Array.from(weights),Number);
+ const expected=layerOf(perilsOf(c,regional,x.counties,Array.from(weights,w=>all?w*basis/all:0)),retention,retention+limit);
  return reinsurers(c,x.failed).flatMap((reinsurer,i)=>{
   const r=q.reinsurers[i],premium=r?Math.ceil(Math.max(r.least*limit,r.load*expected)):limit;
   return premium<limit?[{reinsurer,retention,limit,premium,basis}]:[];

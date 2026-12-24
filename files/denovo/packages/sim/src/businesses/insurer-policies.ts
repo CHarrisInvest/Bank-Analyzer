@@ -254,7 +254,7 @@ export function clearInsurers(parts:EngineParts,s:GameState,draws:Draws|null,pro
   // A reinsurer that fails is gone before the month's storms: the company bears those, and what it was still owed, itself.
   const failed=reliedOn(d.cover,b.accidents).filter(n=>failing.includes(n));
   if(d.cover&&(failed.includes(d.cover.reinsurer)||p.reason==='runoff'&&!done.covered))delete d.cover;
-  const {accidents:standing,lost}=forsaken(c.config,done.policies.accidents,failed,month),cover=inForce(d.cover,month)?d.cover:undefined,storms=stormsOf(parts,s,d,month);
+  const {accidents:standing,lost}=forsaken(c.config,done.policies.accidents,failed,month),cover=inForce(d.cover,month)?d.cover:undefined,storms=stormsOf(parts,s,d,month,!!draws);
   const claims=claimsOf(c.config,{...done.policies,accidents:standing},month,done.covered,luck,error,storms,cover),bill=billOf(s,d.appointment,month);
   const all=[...done.policies.outside,...done.policies.agency],force=premiumOf(all);
   const {accidents,cession}=ceded(c.config,claims.accidents,{month,prior:prior?.cession,cover,property:propertyOf(c,force),lost,failed});
@@ -268,6 +268,8 @@ export function clearInsurers(parts:EngineParts,s:GameState,draws:Draws|null,pro
 }
 /** The property part of premium in force. */
 export const propertyOf=(c:Pick<Catalog,'config'>,force:number)=>Math.round(force*c.config.insurer.policies.mix.property);
+/** The property premium a year of cover is priced for: half way from what is in force to the most the company may have, and never less than a reinsurer prices. */
+export const basisOf=(c:Pick<Catalog,'config'>,w:Work|undefined)=>Math.max(c.config.insurer.cover.basis,propertyOf(c,((w?.force??0)+Math.max(w?.force??0,w?.ceiling??0))/2));
 /** What cover costs in a year, where it was in force at a close. */
 export const yearlyCost=(h:Pick<Close,'work'|'month'>|undefined)=>h?.work?.cession?.cover?.premium??0;
 /** The reinsurers that fail this month, of those any company of the group relies on: one draw each, in the order of their numbers. */

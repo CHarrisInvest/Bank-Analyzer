@@ -12,8 +12,8 @@ import {licenseExpiry} from './agency';
 import {ending,factorOf,policiesOf,renewable} from './insurer-book';
 import {INSURANCE,LEVELS,standingOf,statutoryAt} from './insurer-capital';
 import {depositOf,inForce,labelOf,offersOf,type Cover} from './insurer-cover';
-import {floatOf,investing,bondMarket,parOf,trade,valueOf,yieldsOf,type Float} from './insurer-float';
-import {appointable,bondAccounts,enter,enterSale,openBook,premiumByCounty,priceOf,quoteOf,stillAppointed,tell,tradeFor,working,type Book,type Quote,type Work} from './insurer-policies';
+import {investing,bondMarket,parOf,trade,valueOf,yieldsOf,type Float} from './insurer-float';
+import {appointable,basisOf,bondAccounts,enter,enterSale,openBook,premiumByCounty,priceOf,quoteOf,stillAppointed,tell,tradeFor,working,type Book,type Quote,type Work} from './insurer-policies';
 import {invalidPolicies} from './insurer-validation';
 import {log} from './lifecycle';
 import {exposure} from './powers';
@@ -89,7 +89,7 @@ const failuresOf=(s:GameState)=>(s.entityBooks?.insurers??[]).flatMap(d=>d.faile
 /** What the reinsurers would ask for a year of cover with this retention and limit, on the company's policies as they stood at the last close. */
 export function coverOffers(c:Catalog,regional:RegionalModel|null,s:GameState,d:Desk,x:{retention:number;limit:number}){
  const {book}=d,{property}=c.config.insurer.policies.mix;
- return !book?[]:offersOf(c.config,regional,{...x,counties:book.counties,property:premiumByCounty(s,d,book,s.meta.monthIndex-1).map(p=>p*property),market:book.pool,failed:failuresOf(s)});
+ return !book?[]:offersOf(c.config,regional,{...x,counties:book.counties,property:premiumByCounty(s,d,book,s.meta.monthIndex-1).map(p=>p*property),market:book.pool,basis:basisOf(c,d.history.at(-1)?.work),failed:failuresOf(s)});
 }
 /** Cover may be signed once the last has ended, while anybody is covered or may be: suspended or winding down too, since what is in force still stands to be hit. */
 const coverable=(s:GameState,d:Desk)=>!!d.book&&d.completed===undefined&&!inForce(d.cover,s.meta.monthIndex)&&(d.exit===undefined||!!d.history.at(-1)?.work?.force);
