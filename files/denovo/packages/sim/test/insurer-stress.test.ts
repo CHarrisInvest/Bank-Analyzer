@@ -113,8 +113,9 @@ describe('its state takes a company over (D2; the owner, 24 December 2026)',()=>
   const {items,net}=estateOf(c,balances,3_000_000,7_000_000),of=Object.fromEntries(items);
   expect(of['1120']).toBe(-(900_000-30_000-100_000)*100);expect(of['2320']).toBe(7_000_000);
   expect(net).toBe((770_000+200_000+50_000+10_000-400_000-1_500_000-5_000-70_000)*100);
-  // Nothing free is nothing handed over: what is short stays short.
-  expect(Math.abs(Number(Object.fromEntries(estateOf(c,balances,99_000_000,7_000_000).items)['1120']))).toBe(0);
+  // Tax of $990,000 is more than the cash beside the bank's $100,000: the $190,000 lacking is paid as well, and what it comes to is that much worse than nothing free.
+  const short=estateOf(c,balances,99_000_000,7_000_000);
+  expect(Object.fromEntries(short.items)['1120']).toBe(19_000_000);expect(short.net).toBe((200_000+50_000+10_000-400_000-1_500_000-5_000-70_000-190_000)*100);
  });
  it('leaves an agency of the group with other companies for its customers',()=>{
   const s=open();b.withAgency(s);play(s);sign(s,b.appoint(s,1));play(s,8);

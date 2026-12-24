@@ -361,7 +361,7 @@ export function tradeFor(c:Catalog,x:{month:number;policy:InsurerPolicy;reason:s
  * All that a company its state took over still owes and owns, taken off its books, and what that comes to: a
  * cost where it leaves something behind, less than nothing where the fund that stands behind every insurer of the
  * state pays more than it gets. Tax it owes stays behind with the cash for it, and so does an advance of the bank's.
- * The tax of the month that left it unable to pay may be more than the cash it had: then what is lacking is paid too.
+ * Where its cash is less than the two, as when its last month's tax came after the cash was spent, what is lacking is paid too.
  */
 export function estateOf(c:Catalog,balances:ArrayLike<number>,tax:number,unpaid:number){
  const at=(code:string)=>Number(balances[leafOf(c.chart,code)]),{cash,accruedExpenses}=c.roles,{due,recoverable,prepaid,unearned,reserves,payable}=INSURANCE;
