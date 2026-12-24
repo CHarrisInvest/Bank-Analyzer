@@ -8039,12 +8039,45 @@ pnpm sim:run --months 120 --industry --planning --profitability --span trailing 
 | Hand figures outside the engine | Unit A's reviews 158 and 104 comparisons, unit B's review about 1,200, unit C's builder 21, no difference |
 | Five lines in one group (`bin/capital-markets-group.ts`) | Seven random games, 518 bank-months, no fault; each client, fee, cost and holding counted once. They reached no month in which one subsidiary signed while another owed part of its bill: see the next row |
 | Correction round 2 | Two faults mended. A desk converted after its clearing agreement was renewed now gives the partner's application the renewed date (`capital-markets-authority.test.ts`, `investment-bank-authority.test.ts`). The test of the group's capital after a subsidiary's closing weighed another subsidiary's shares at 100%, and stopped the game where another one, or the swaps office, owed part of its month's bill or the bank kept a trust's servicing rights (three tests in `capital-markets-together.test.ts`) |
-| Independent reviews | Unit A: failed, corrected in one round, passed. Unit B: passed. Unit C: passed, with eight findings that block nothing, closed or recorded. The whole stage, two reviewers: the engine passed with six findings that block nothing; the records failed for want of the study's fully allocated result. Correction round 2 of 2 gave it and closed or recorded the rest. Two fresh reviewers then read the whole stage again: the engine passed with four findings that block nothing, and the records failed, for calling the investment bank's own costs its full ones on the strength of 9.17.9, which in fact charges the broker-dealer of catalog 27 its share of the bank's. Correction round 3, by the owner's word of 24 December 2026, is in the next row. After it: to be filled by the coordinator |
+| Independent reviews | Unit A: failed, corrected in one round, passed. Unit B: passed. Unit C: passed, with eight findings that block nothing, closed or recorded. The whole stage, two reviewers: the engine passed with six findings that block nothing; the records failed for want of the study's fully allocated result. Correction round 2 of 2 gave it and closed or recorded the rest. Two fresh reviewers then read the whole stage again: the engine passed with four findings that block nothing, and the records failed, for calling the investment bank's own costs its full ones on the strength of 9.17.9, which in fact charges the broker-dealer of catalog 27 its share of the bank's. Correction round 3, by the owner's word of 24 December 2026, is in the next row. After it the records passed, and the engine passed but for one check of a saved merchant renewal, made too lax in that round. The owner approved its repair with two tests and a recheck of the changes alone. A fresh reviewer passed the whole stage on 24 December 2026, over 1,008 further bank-months on the repaired lines |
 | Correction round 3 | The study shows both lines on all three bases, and 9.28.39 records who is charged. `capital-markets-study.test.ts` holds the counts of the new columns, and holds what the investment bank would carry to a sum of its own. `capital-markets-edges.test.ts` holds five single lines of the engine that no test held. The table's counts and base cases came out the same by a further worksheet that shares no code with the engine or with the example's. Inherited faults, on the owner's word: a save after two orders in one month and a renewal lost in a conversion, on customer swaps and syndications; an entity order while the swaps office owes or a trust's rights are kept; and an office unpaid for years. By the coordinator's order to look for the same faults elsewhere: a renewal lost in a trust desk's conversion, and two orders in one month on merchant services. Each was reproduced on `5baa4604` first; `desk-orders.test.ts` (36 cases) and `capital-markets-together.test.ts` hold the repairs. 831 bank-months of random play on those lines had no fault; the engine before the round stopped on all three seeds tried |
-| W13, three alternating pairs | to be filled by the coordinator |
-| `pnpm verify` | to be filled by the coordinator |
+| W13, three alternating pairs | Passed. The median of the three medians fell from 186.77 to 169.83 ms for the forecast (−9.1%) and rose from 203.13 to 218.23 ms for the preview (+7.4%). [Every run](#stage-28-w13) |
+| `pnpm verify` | One run, 24 December 2026, two Vitest workers: 14 of 14 steps in 1,770 s. 3,776 Vitest cases in 278 files and 88 Playwright cases, each once, none skipped. Both backtests and all eight layers passed. Mean month 841 ms, slowest quarter 1,274 ms, forecast 157 ms and preview 241 ms over five runs (held to 225 and 450 at a stage), save 26,517,322 bytes. Both ordered hashes held on this code. The three Batch A cases took 4.9, 5.9 and 6.7 s and the outlook fan 11.9 s; the slowest case, `economy-game`’s ten years under each setting, 12.7 s. Diagnostics are Stage 27’s: two industry rows, the failure and operations marks and the build’s chunk-size warning (index bundle 2,144.92 kB) |
 | Default game over ten years, no desk open | `c289618f4252b11b` at 24 months, `4ca22b92c2ac768f` at 120. Without the five empty accounts, `e5b95f701d1799dd` / `d4e85be4d48a7fac`, Stage 27's. Net income $9,215,924.10, assets $383,685,392.32, CET1 $37,715,924.10, the quarter to month 36 $83,920.47 and the release in month 45 $417,758.22, each as in Stage 27 |
-| Checks on GitHub, with Batch A and the outlook fan of 20 s | to be filled by the coordinator |
+| Checks on GitHub | They run on the pushed commit, so the result is in the DONE record on `phase-9-checkpoints` and in STATUS with the next stage |
+
+#### Stage 28 W13
+
+Alone on a cloud machine (Linux x64, Intel Xeon 2.30 GHz, four CPUs, Node 24.24.0), 24 December 2026, turn about.
+B is `5baa4604`, C this stage. Hash `d4e85be4d48a7fac` in every B run and `4ca22b92c2ac768f` in every C run. B2, B3 and all
+three C runs ended with exit 1, over the strict 150 ms forecast. The machine ran unevenly: the unchanged B went from 132.64 ms in its
+first run to 186.85 in its last. A stage is held to 20% beside the commit before, and to 225 ms.
+
+| Run | Mean month (ms) | Max quarter (ms) | Forecast (ms) | Preview (ms) | Save (MB) |
+|---|---:|---:|---:|---:|---:|
+| B1 | 786 | 1,296 | 132.64 | 155.06 | 26.5 |
+| C1 | 897 | 1,315 | 152.97 | 163.79 | 26.5 |
+| B2 | 923 | 1,334 | 186.77 | 240.98 | 26.5 |
+| C2 | 997 | 1,545 | 191.85 | 231.94 | 26.5 |
+| B3 | 971 | 1,384 | 186.85 | 203.13 | 26.5 |
+| C3 | 955 | 1,241 | 169.83 | 218.23 | 26.5 |
+
+All fifteen samples per measurement in milliseconds
+
+```text
+B1 forecast 162.75, 143.34, 138.49, 137.56, 140.41, 130.85, 132.64, 136.43, 129.59, 137.74, 128.82, 123.76, 122.70, 118.30, 125.02
+B1 preview 159.50, 155.06, 159.11, 168.69, 162.33, 163.21, 147.15, 150.17, 160.42, 143.85, 159.25, 154.88, 153.28, 151.01, 146.98
+C1 forecast 169.89, 167.32, 152.97, 159.42, 145.11, 134.83, 162.19, 166.50, 136.64, 157.38, 168.32, 137.65, 141.50, 142.12, 139.24
+C1 preview 182.63, 178.48, 187.57, 169.73, 175.31, 163.79, 167.30, 199.02, 159.97, 145.54, 151.53, 157.51, 150.08, 158.40, 153.50
+B2 forecast 207.00, 197.73, 204.98, 210.78, 209.23, 201.55, 202.06, 163.35, 151.23, 174.82, 180.24, 186.77, 142.52, 143.30, 173.17
+B2 preview 252.67, 226.99, 257.83, 261.34, 253.58, 233.99, 236.02, 238.17, 222.81, 220.31, 240.94, 253.74, 240.98, 253.72, 269.69
+C2 forecast 222.46, 194.04, 219.53, 219.92, 227.74, 194.23, 179.31, 165.45, 191.85, 174.33, 161.62, 164.05, 172.77, 186.58, 199.42
+C2 preview 247.29, 232.97, 243.83, 239.71, 234.75, 237.94, 169.02, 219.30, 225.16, 232.09, 231.94, 226.83, 223.71, 227.18, 224.81
+B3 forecast 198.08, 195.74, 187.73, 172.12, 164.02, 178.13, 177.10, 210.35, 200.24, 189.99, 184.24, 181.84, 180.13, 186.85, 190.04
+B3 preview 223.63, 242.01, 205.27, 199.58, 227.41, 223.27, 184.17, 215.82, 203.13, 227.82, 185.92, 186.76, 180.98, 185.33, 178.86
+C3 forecast 218.46, 200.79, 214.28, 206.83, 207.64, 207.24, 181.38, 169.83, 159.79, 158.28, 158.47, 158.09, 156.37, 155.45, 155.60
+C3 preview 195.99, 197.66, 223.59, 204.09, 202.28, 224.66, 218.23, 222.69, 233.31, 223.52, 220.12, 219.20, 179.69, 171.98, 178.29
+```
 
 `--checkpoints` prints the default game's hash with and without the five accounts. Without them it is
 Stage 27's: `e5b95f701d1799dd` at 24 months and `d4e85be4d48a7fac` at 120.

@@ -2,21 +2,21 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 618,
+  "sequence": 619,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-24T08:46:24.146Z"
+    "heartbeat": "2026-12-24T08:50:06.390Z"
   },
   "base": "5baa460491b7961dcd92d01a2ea6bdc185e86c17",
-  "candidate": "c0d15a7722203d1806c622b3cafa32c445094c94",
+  "candidate": "47045cfb77d56592c27c7b53a0c23a3b6d54473b",
   "files": [
     {
       "path": "denovo/README.md",
       "mode": "100644",
-      "blob": "bb85d004a68c0a48fde558695972bb1391c441fa",
-      "bytes": 540601,
-      "sha256": "3ae2ae017e98a2cd7b87bbb3e417023f57108ba2924b3376ecb55fb5668fb1e9"
+      "blob": "54a2ca4ce1be58a5a31b468ed3a0e8180d654dde",
+      "bytes": 544256,
+      "sha256": "cfbbfcaa87e55ebea03fdb391fedb6740e2959717d9c7f541cef329dd57f8f8b"
     },
     {
       "path": "denovo/packages/config/data/accounting/coa.json",
@@ -546,9 +546,9 @@
     {
       "path": "docs/spec/24_design_decisions_and_realism_notes.md",
       "mode": "100644",
-      "blob": "b907fbcc729cf1db908d2e04d1001d1039ae1c11",
-      "bytes": 1174824,
-      "sha256": "23a0a0afdb9f62add491341e3e0b60101302542f41ffb03321cbcfd3a7f22619"
+      "blob": "2a4230c0fb79c7fe3eecbcba134b345dbfb72e42",
+      "bytes": 1175166,
+      "sha256": "3e090c5e12e3dc953d452c09a7d5ba8e22d6e17b2be3a127e02eefb44d92b9bb"
     },
     {
       "path": "docs/spec/OWNER_DECISIONS.md",
@@ -560,9 +560,9 @@
     {
       "path": "docs/spec/STATUS.md",
       "mode": "100644",
-      "blob": "a0e7a8419a3b775342c4ad952853e0b0e8deba44",
-      "bytes": 254693,
-      "sha256": "a761b8beef46c3512bc0d7f4d8b3454ae099f665a59a64e1b31b58bfbeafb327"
+      "blob": "9501ffeb25b027411a931ef29a49cce148e28335",
+      "bytes": 255104,
+      "sha256": "9aebd23cfe9022686b296c4570723422c6ad293348b205f7a172c73b1d1bc0a1"
     }
   ],
   "evidence": [
@@ -3297,6 +3297,13 @@
       "sha256": "cc5e66728df03faee55722b7f99558fbcde81d292298d6854e8753faeb1b416f"
     },
     {
+      "path": "s28-gates.md",
+      "mode": "100644",
+      "blob": "8324dfef0fd21fcb59764ba19a943e3affdb8c7a",
+      "bytes": 640,
+      "sha256": "e8cdf94ae4c72b71eb0ebb6c59172cad9c04195927e6728bba74b4cbf3490d53"
+    },
+    {
       "path": "s28-i-brief.md",
       "mode": "100644",
       "blob": "80fa8aa0f965f606b5cb175da1f6e0c8fcfceabc",
@@ -3486,6 +3493,20 @@
       "sha256": "415de02c5f4408ee9434e93a363a2e8979e4c018f7917f91acdb30859c9d9601"
     },
     {
+      "path": "s28-verify-end.json",
+      "mode": "100644",
+      "blob": "541dfdbd6e9fb98f83bb99f12c476033d72cc3ea",
+      "bytes": 461,
+      "sha256": "c43b50095e42301d4357b82a849868828f8c70a9af1c1bca784d3ac6a99cb3df"
+    },
+    {
+      "path": "s28-verify-summary.json",
+      "mode": "100644",
+      "blob": "14dc73beb7f967c8f177189e53a4954ed4f3c9f1",
+      "bytes": 6525,
+      "sha256": "7ca63cef31979a9054e4384c3392f1acf067d3937bc38a8db513ce67ad783fe8"
+    },
+    {
       "path": "s28-w13.json",
       "mode": "100644",
       "blob": "8f8272678302974e7777686dacf7e864c182d15c",
@@ -3531,7 +3552,16 @@
       {
         "id": "s28-verify-1",
         "command": "pnpm verify",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s28-verify-summary.json"
+      },
+      {
+        "id": "s28-gates",
+        "command": "vitest and playwright lists, node tools/partitions.ts --local, sim:run --months 120 --industry --planning --profitability --span trailing --checkpoints",
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s28-gates.md"
       }
     ],
     "decisions": [
@@ -3591,10 +3621,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "The one full chain is running through capture (checks/s28-verify-1 in the session directory). Inspect its end.json before anything else"
+    "nextAction": "Save the final candidate, then READY_TO_PUSH on the same tree, commit once, publish"
   },
-  "parent": "1ffc1bd7e4b37317786d5c548f40384cc4dd358b",
-  "event": "heartbeat",
-  "nonce": "71291d72-3577-4ce6-9e2d-7d6aae37b329",
-  "recordedAt": "2026-12-24T08:46:24.146Z"
+  "parent": "cfa5f4e568e590aeacd1b6cbf07cd1b081b02f83",
+  "event": "save",
+  "nonce": "bc6cc240-a202-4c7a-9c82-1cc624376678",
+  "recordedAt": "2026-12-24T08:50:06.390Z"
 }

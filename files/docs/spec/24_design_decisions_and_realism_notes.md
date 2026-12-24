@@ -13609,7 +13609,8 @@ One of another kind was found and left (STATUS 37).
 The third reviews passed the records and failed one thing: a check of a
 saved merchant renewal beside a runoff that round 3 had made too lax. The
 owner approved its repair, two tests and a recheck of the changes alone
-(24 December 2026, “I approve both”). The result: to be filled by the coordinator.
+(24 December 2026, “I approve both”). A fresh
+reviewer then passed the whole stage.
 
 **Lines together.** Both municipal desks, the investment bank, catalog
 27's broker-dealer and a syndications desk in one group: seven random
@@ -13638,6 +13639,6 @@ short on its own costs into about $18,000 earned.
 | Two ways of reckoning | All 2,916 cases of the tests, and every case above, agree with a worksheet typed by hand. A further one that shares no code gives the same counts and base cases |
 | Random play on invented banks | Unit A's builder 440 bank-months, its reviewers 400 and 1,524; unit B's 420 and 950; unit C's builder 726, its reviewer about 970; the whole stage's reviewer about 1,250; round 2's builder 240, with the swaps office in the group; the second engine reviewer 470; round 3's builder 831, on the lines with inherited faults |
 | Breaking the code on purpose | Unit A's second review 30 of 30 caught; unit B 46 of 48, its review 27 of 31 and the other four since; unit C 31 of 32, its review 27 of 31 and the other four since; the whole stage 25 of 29, the other four since, then 15 of 22 and 13 of 15, of which two change nothing and round 3 tests the rest; round 3's builders 12 of 12 and 41 of 41. Each other survivor is a check made twice, or a clause since removed |
-| W13, three pairs | to be filled by the coordinator |
-| Chain | to be filled by the coordinator |
-| CI | to be filled by the coordinator |
+| W13, three pairs | Forecast 186.77 → 169.83 ms (−9.1%), preview 203.13 → 218.23 (+7.4%), mean month 923 → 955. Two of three runs before and three of three after missed the strict 150 ms on an uneven machine |
+| Chain | One run, 14 of 14 in 1,770 s. 3,776 unit and 88 browser cases exactly once. Forecast 157 ms, preview 241, save 26,517,322 bytes. Both ordered pins hold on the final code |
+| CI | On the pushed commit; in the DONE record and the next stage’s STATUS |
