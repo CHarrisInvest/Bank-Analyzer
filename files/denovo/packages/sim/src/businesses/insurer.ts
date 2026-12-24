@@ -1,14 +1,17 @@
-import {insurerOrder,insurerPolicy,type BusinessCase,type EntityOrder,type InsurerOrder,type InsurerPolicy} from '@denovo/config';
+import {insurerOrder,insurerPolicy,type BusinessCase,type EntityOrder,type InsurerAppointment,type InsurerOrder,type InsurerPolicy} from '@denovo/config';
 import {leafOf} from '../accounting/coa';
 import {credit,debit,OPENING_PERIOD,openPeriod,periodRecord,post} from '../accounting/ledger';
 import type {Catalog} from '../bank/catalog';
 import {cents,roundHalfAway} from '../core/money';
 import {MONTHS_PER_YEAR as YEAR} from '../core/time';
 import type {ValidationResult} from '../game/decisions';
-import {decisionsOf} from '../game/month/parts';
+import {decisionsOf,type EngineParts} from '../game/month/parts';
 import type {GameState} from '../game/state';
 import {licenseExpiry} from './agency';
+import {ending,factorOf,policiesOf,renewable} from './insurer-book';
 import {INSURANCE,LEVELS,standingOf,statutoryAt} from './insurer-capital';
+import {appointable,openBook,priceOf,quoteOf,stillAppointed,tell,working,type Book,type Quote,type Work} from './insurer-policies';
+import {invalidPolicies} from './insurer-validation';
 import {log} from './lifecycle';
 import {exposure} from './powers';
 import {deskCash} from './service';
@@ -17,18 +20,22 @@ import {deskCash} from './service';
  * An insurer owned by a financial holding company (catalog 31; 12 §4.5; 9.29). It is formed on the
  * parent's settled cash with at least the surplus its license asks for, holds a state license and
  * statutory capital of its own, and stops taking on policies when it loses its license, its owner's
- * standing or its minimum. What it has covered goes on. Each month: the lock plans its people and
- * their cost; opex pays them out of its own cash; at 11a it closes, before the month's entity orders.
+ * standing or its minimum. What it has covered goes on. Each month: the lock plans its people, their
+ * cost and how much it may cover (`insurer-policies.ts`); customers and claims come at the clearing; its
+ * own cash pays claims, then people; at 11a it closes, before the month's entity orders.
  */
 interface Plan {
  month:number;policy:InsurerPolicy;order?:InsurerOrder;review:boolean;finding:boolean;reason:string;
  officers:number;seats:number;payroll:number;cost:number;paid:number;unpaid:number;
+ /** Its policies and claims of the month, where the game has a market. `quote` and `next` last until the close. */quote?:Quote;work?:Work;next?:Book;
 }
-export interface Close extends Plan {stock:number;queue:number}
+/** `stock` and `queue` count policies: in force, and waiting for room. */
+export interface Close extends Omit<Plan,'quote'|'next'> {stock:number;queue:number}
 export interface Desk {
  id:number;/** The month its setup was paid for: until then it is a licensed company with nobody in it. */paid?:number;
  officers:number;seats:number;policy:InsurerPolicy;pending?:InsurerOrder|undefined;plan?:Plan;
  hire?:number;exit?:number;completed?:number;history:Close[];
+ book?:Book;/** The group's agency that places policies with it. */appointment?:InsurerAppointment;/** The share of a hired team's customers free to follow it, once that is settled. */moves?:number;
 }
 export function insurerDesk(c:Catalog,id:number,mode:InsurerPolicy['mode']):Desk{
  return {id,officers:0,seats:0,policy:{mode,review:true,margin:c.config.insurer.capital.margin},history:[]};
@@ -40,8 +47,8 @@ function agreement(s:GameState,id:number){
 }
 const deskOf=(s:GameState,id:number)=>s.entityBooks?.insurers?.find(x=>x.id===id);
 const childOf=(s:GameState,id:number)=>s.entityBooks?.children.find(x=>x.scope===id);
-/** Policies in force or claims still open: the company stays at work for them, whatever becomes of its authority. It has none before it writes any. */
-export const obliged=(h:Close|undefined)=>!!h&&h.stock>0;
+/** Policies in force, premium still due or claims still open: the company stays at work for them, whatever becomes of its authority. */
+export const obliged=(h:Close|undefined)=>working(h?.work);
 
 /** Why the insurer may not take on policies: its state license, and its statutory capital as its books stand. Its owner's standing is asked for with every other business's (`powers`). */
 export function insurerBars(c:Catalog,s:GameState,b:Pick<BusinessCase,'id'|'terms'|'relicensing'>){
@@ -73,7 +80,7 @@ export function shortfall(c:Catalog,s:GameState,id:number,month:number){
 }
 
 /** Whether a company with nothing pending may be given this order. A conversion or a runoff signed after it in the same month takes nothing from it. */
-const acceptable=(s:GameState,d:Desk,o:InsurerOrder)=>d.paid!==undefined&&d.exit===undefined&&o.id===d.id&&o.month===s.meta.monthIndex;
+const acceptable=(s:GameState,d:Desk,o:InsurerOrder,signing=true)=>d.paid!==undefined&&d.exit===undefined&&o.id===d.id&&o.month===s.meta.monthIndex&&(!o.appointment||appointable(s,d,o.appointment,signing));
 export function submitInsurer(s:GameState,order:InsurerOrder):ValidationResult|null{
  const parsed=insurerOrder.safeParse(order),o=parsed.data,d=o&&deskOf(s,o.id);
  if(!o||!d||d.pending||!s.entityBooks?.insurers||agreement(s,d.id).b.pending||!acceptable(s,d,o))
@@ -102,8 +109,9 @@ export function lockInsurers(c:Catalog,s:GameState){
   const {b,route,partner}=agreement(s,d.id),prior=d.history.at(-1),o=d.pending;
   delete d.pending;
   d.policy=o?.policy??d.policy;
+  if(o?.appointment)d.appointment=o.appointment;
   const {policy}=d,review=policy.review||policy.mode==='delegated';
-  const finding=!review||!s.compliance.strength.every(x=>x>=c.config.service.compliance)||!!s.incidents.tail||!!prior?.unpaid;
+  const finding=!review||!s.compliance.strength.every(x=>x>=c.config.service.compliance)||!!s.incidents.tail||!!prior?.unpaid||!!prior?.work?.late;
   if(b.status==='effective'&&finding){
    b.status='suspended';log(s,b,'New policies stopped. Resolve the review, compliance or unpaid costs before an explicit restart.',true);
   }
@@ -116,17 +124,36 @@ export function lockInsurers(c:Catalog,s:GameState){
   const {officers,seats}=d,live=d.exit===undefined||obliged(prior);
   const reason=d.exit!==undefined?'runoff':b.status!=='effective'?b.status:!seats?'Hiring':'';
   d.plan={month,policy,...(o?{order:o}:{}),review,finding,reason,officers,seats,...costOf(c,partner,officers,seats,review,live),paid:0,unpaid:0};
+  const quote=quoted(c,s,d,d.plan,prior);
+  if(quote)d.plan.quote=quote;
   if(!live)d.officers=d.seats=0;
-  if(o||policy.mode!==prior?.policy.mode||prior?.reason!==reason)s.changes.push({month,area:'corporate',mode:policy.mode,kind:'action',control:'business.insurer.'+d.id,
-   to:(reason?'No new policies: '+reason:'Open for policies')+'. Keeps '+policy.margin+' times its required minimum when it pays a dividend',unit:'text'});
+  const was=prior?.work;
+  if(o||policy.mode!==prior?.policy.mode||prior?.reason!==reason||quote&&was&&(quote.price!==was.price||quote.cause!==was.cause))s.changes.push({month,area:'corporate',mode:policy.mode,kind:'action',control:'business.insurer.'+d.id,
+   to:(reason?'No new policies: '+reason:'Open for policies')+(quote&&!reason?' at '+quote.price+' rates'+(quote.price!==policy.writing?.price&&policy.writing?', raised because claims and commissions take too much of a year’s premium':'')+'. Room for '+quote.room+' cents of premium, held by '+quote.cause:'')+
+    (o?.appointment?'. Agency #'+o.appointment.agency+(o.appointment.share?' places '+Math.round(1000*o.appointment.share)/10+'% of its new policies here':'’s appointment ended'):'')+'. Keeps '+policy.margin+' times its required minimum when it pays a dividend',unit:'text'});
  }
+}
+/** Once a company is set up, it has the market of its state before it. */
+export function openInsurers(parts:EngineParts,s:GameState){
+ for(const d of s.entityBooks?.insurers??[]){
+  if(d.paid===undefined||d.history.length||d.book||d.completed!==undefined)continue;
+  const book=openBook(parts,s,agreement(s,d.id).t.state);
+  if(book)d.book=book;
+ }
+}
+/** What the month allows of new policies, on the last close, or nothing where the game has no market to write in. */
+function quoted(c:Catalog,s:GameState,d:Desk,p:Plan,prior:Close|undefined){
+ const {book}=d,child=childOf(s,d.id);
+ if(!book||!child)return;
+ const {month}=p,price=priceOf(c,p.policy,d.history),kept=prior?.work?prior.work.force-ending(book.outside,month)-ending(book.agency,month):0;
+ return quoteOf(c,{policy:p.policy,price,reason:p.reason,seats:p.seats,cost:p.cost,kept,renewals:renewable(c.config,book,month,price),balances:periodRecord(child.ledger,month-1).closing,prior});
 }
 /** Paid by the company out of its own cash, never the bank's. What it cannot pay it owes. */
 export function costInsurers(c:Catalog,s:GameState){
  for(const d of s.entityBooks?.insurers??[]){
   const p=d.plan,child=childOf(s,d.id);
   if(!p||!child)continue;
-  const prior=d.history.at(-1)?.unpaid??0;
+  const prior=(d.history.at(-1)?.unpaid??0)+(p.work?.short??0);
   p.paid=Math.min(prior+p.cost,Math.max(0,deskCash(c,s,d)+prior));
   p.unpaid=p.cost+prior-p.paid;
   const items:[string,number][]=[['8110',p.payroll],[c.config.authority.books.expense,p.cost-p.payroll],[c.roles.cash,-p.paid],[c.roles.accruedExpenses,p.paid-p.cost]];
@@ -136,16 +163,27 @@ export function costInsurers(c:Catalog,s:GameState){
  }
 }
 /** 11a, before the month's entity orders: a dividend or an advance finds only what the month has left. */
-export function settleInsurers(s:GameState){
+export function settleInsurers(c:Catalog,s:GameState){
  const month=s.meta.monthIndex;
  for(const d of s.entityBooks?.insurers??[]){
   if(d.completed!==undefined)continue;
   const p=d.plan;
-  if(p){delete d.plan;d.history.push({...p,stock:0,queue:0});}
+  if(p){
+   const {quote:_,next,...h}=p,before=d.history.at(-1)?.work,close=closed(c,h);
+   delete d.plan;d.history.push(close);
+   if(next)d.book=next;
+   if(!stillAppointed(s,d,d.book?.agency??[],close.work))delete d.appointment;
+   tell(s,d,close,before);
+  }
   const last=d.history.at(-1);
   // Wound down once nobody is covered, nothing is owed and its people have been paid off. One that was never set up has nothing to wind down.
-  if(d.exit!==undefined&&!obliged(last)&&!last?.unpaid&&!(p?.cost??0))d.completed=month;
+  if(d.exit!==undefined&&!obliged(last)&&!last?.unpaid&&!(p?.cost??0)){d.completed=month;delete d.book;}
  }
+}
+/** A month's row with its policies counted. */
+export function closed(c:Catalog,h:Omit<Close,'stock'|'queue'>):Close{
+ const w=h.work;
+ return {...h,stock:w?policiesOf(c.config,w.base):0,queue:w?policiesOf(c.config,w.waiting/factorOf(c.config,w.price)):0};
 }
 const PLANS={company:'Company action level: under twice its authorized control level. Its plan: add capital, write less or buy cover. Nothing is locked',
  regulatory:'Regulatory action level: under one and a half times its authorized control level. The state may order the plan. Nothing is locked',
@@ -176,9 +214,9 @@ export function invalidInsurers(c:Catalog,s:GameState,packet:boolean,tick:boolea
   if(d.plan||t.state!==b.jurisdiction||!t.accepted||b.effective===null||!insurerPolicy.safeParse(d.policy).success||!whole(d.officers,d.seats)||
     (d.exit!==undefined)!==(b.status==='runoff')||d.exit!==undefined&&(!whole(d.exit)||d.exit<=child.since||d.exit>=next||d.hire!==undefined)||
     d.completed!==undefined&&(d.exit===undefined||!whole(d.completed)||d.completed<d.exit||d.completed>=next)||
-    d.pending&&(!insurerOrder.safeParse(d.pending).success||!acceptable(s,d,d.pending)))return true;
+    d.pending&&(!insurerOrder.safeParse(d.pending).success||!acceptable(s,d,d.pending,false)))return true;
   if(d.paid===undefined){
-   if(d.history.length||d.officers||d.seats||d.hire!==undefined||d.pending||child.committed!==null||d.completed!==d.exit||
+   if(d.book||d.appointment||d.moves!==undefined||d.history.length||d.officers||d.seats||d.hire!==undefined||d.pending||child.committed!==null||d.completed!==d.exit||
      !same({...d.policy,mode:''},{...insurerDesk(c,d.id,'manual').policy,mode:''}))return true;
    continue;
   }
@@ -191,10 +229,10 @@ export function invalidInsurers(c:Catalog,s:GameState,packet:boolean,tick:boolea
    // The two closes before it, where this copy of the books has them.
    const m=h.month,at=d.history.length-rows.length+i,prev=d.history[at-1],before=d.history[at-2],out=d.exit!==undefined&&m>=d.exit,given=h.order?.policy,{policy:p,reason:r}=h;
    if(m!==end+i+1-rows.length||!insurerPolicy.safeParse(p).success||h.order&&(!insurerOrder.safeParse(h.order).success||h.order.id!==d.id||h.order.month!==m)||
-     !whole(h.officers,h.seats,h.payroll,h.cost,h.paid,h.unpaid)||h.stock||h.queue||h.seats&&h.seats!==staff||
+     !whole(h.officers,h.seats,h.payroll,h.cost,h.paid,h.unpaid)||h.seats&&h.seats!==staff||
      (given?!same(p,given):standing&&!same({...p,mode:''},{...standing,mode:''})))return true;
    standing=p;
-   if(h.review!==(p.review||p.mode==='delegated')||!h.finding&&(!h.review||!!prev?.unpaid)||out!==(r==='runoff')||
+   if(h.review!==(p.review||p.mode==='delegated')||!h.finding&&(!h.review||!!prev?.unpaid||!!prev?.work?.late)||out!==(r==='runoff')||
      !out&&(!['','suspended','Hiring'].includes(r)||r!=='suspended'&&(h.finding||(r==='Hiring')===!!h.seats)))return true;
    if(d.exit===undefined&&(h.seats?d.hire===undefined||m<d.hire:!!prev?.seats)||d.hire!==undefined&&m===d.hire-lag&&(lag?r!=='Hiring':!h.seats))return true;
    if(m>=(child.ledger.firstPeriod??OPENING_PERIOD)&&Number(periodRecord(child.ledger,m).activity[leafOf(c.chart,'8110')])!==h.payroll)return true;
@@ -202,11 +240,12 @@ export function invalidInsurers(c:Catalog,s:GameState,packet:boolean,tick:boolea
    // Paid off in the first month with nothing left to do; nobody is there after it.
    const live=!out||obliged(prev),gone=!live&&!!prev&&prev.month>=Number(d.exit)&&!obliged(before);
    const costs=costOf(c,partner,h.officers,h.seats,h.review,live);
-   if((before||m<=d.paid+2)&&(h.officers!==(gone?0:officersOf(c,partner))||gone&&h.seats)||h.cost!==costs.cost||h.payroll!==costs.payroll||h.unpaid!==(prev?.unpaid??0)+h.cost-h.paid)return true;
+   if((before||m<=d.paid+2)&&(h.officers!==(gone?0:officersOf(c,partner))||gone&&h.seats)||h.cost!==costs.cost||h.payroll!==costs.payroll||h.unpaid!==(prev?.unpaid??0)+(h.work?.short??0)+h.cost-h.paid)return true;
   }
   if(standing&&!same({...d.policy,mode:''},{...standing,mode:''})||last&&d.policy.mode!==last.policy.mode&&d.policy.mode!==s.settings.modes.staffing)return true;
   const stays=!!last&&(d.exit===undefined||last.month<d.exit||obliged(d.history.at(-2)));
   if(d.officers!==(stays?last.officers:0)||d.seats!==(stays?last.seats:0))return true;
+  if(invalidPolicies(c,s,d,b,packet,tick))return true;
   // The dividends it paid left the margin in force that month, before the month's tax.
   for(let m=tick?next-1:Math.max(child.since,child.ledger.firstPeriod??OPENING_PERIOD);m<next;m++){
    const o=child.history.find(x=>x.period===m)?.order;

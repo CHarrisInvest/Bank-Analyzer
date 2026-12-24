@@ -96,11 +96,13 @@ export function renewable(c:Config,p:Policies,month:number,price:InsurancePrice)
  const keep=c.agency.retention+c.insurer.policies.renewals[price];
  return Math.round(sum(p.outside,x=>x.month===month-YEAR?x.base:0)*keep*factorOf(c,price));
 }
+/** Outside agents' customers who give up a policy before its end, as an agency's own do. */
+export const cancelling=(c:Config,p:Policies,month:number)=>Math.round((premiumOf(p.outside)-ending(p.outside,month))*c.agency.cancel);
 export const ending=(xs:readonly Cohort[],month:number)=>sum(xs,x=>x.month===month-YEAR?x.premium:0);
 /** A month of the policies: those at their end leave, some of the rest cancel, new and renewed ones come in, and a twelfth of a year is earned. */
 export function turn(c:Config,opening:Policies,month:number,x:Changes){
- const from=x.agency?opening:handedOver(opening),q=c.agency;
- const kept=from.outside.filter(o=>o.month>month-YEAR),cancelled=Math.round(premiumOf(kept)*q.cancel);
+ const from=x.agency?opening:handedOver(opening);
+ const kept=from.outside.filter(o=>o.month>month-YEAR),cancelled=cancelling(c,from,month);
  const left=withdraw(kept,cancelled),sold=x.renewed+x.won;
  if(sold)left.cohorts.push({month,premium:sold,base:Math.round(sold/factorOf(c,x.price)),unearned:sold});
  const stays=withdraw(left.cohorts,x.moved);

@@ -4,7 +4,7 @@ import {periodRecord} from '../accounting/ledger';
 import type {Catalog} from '../bank/catalog';
 import {netAssets} from '../bank/measures';
 import type {EntityBooks} from './books';
-import type {Desk} from './insurer';
+import type {Close,Desk} from './insurer';
 
 /**
  * An insurer's statutory capital (12 §4.5; 9.29): what a state asks of the company itself, reckoned
@@ -28,20 +28,24 @@ export function riskCapital(c:Pick<Catalog,'config'>,x:Risks){
  const total=Math.sqrt(Object.values(parts).reduce((n,v)=>n+v*v,0)),authorized=up(q.authorized*total);
  return {parts,total,authorized,required:Math.max(license.surplus,authorized)};
 }
-const NONE:ByLine={property:0,casualty:0};
-/** What a company weighs with these balances. The accounts do not say which line a reserve or a premium is of, nor what a storm would cost: its closes will, once it writes policies. */
-function risksOf(c:Catalog,balances:ArrayLike<number>):Risks{
- const at=(code:string)=>Number(balances[leafOf(c.chart,code)]);
- return {cash:at(c.roles.cash),bonds:{government:0,other:0},receivables:at(INSURANCE.due),recoverables:at(INSURANCE.recoverable)+at(INSURANCE.prepaid),reserves:NONE,premiums:NONE,catastrophe:0};
+/**
+ * What a company weighs with these balances. The accounts do not say which line a reserve or a premium is
+ * of: its close does. Premiums are a year's of the policies in force, which is what twelve months wrote less
+ * what was given back.
+ */
+export function risksOf(c:Catalog,balances:ArrayLike<number>,close:Pick<Close,'work'>|undefined):Risks{
+ const at=(code:string)=>Number(balances[leafOf(c.chart,code)]),w=close?.work,{mix}=c.config.insurer.policies,force=w?.force??0;
+ return {cash:at(c.roles.cash),bonds:{government:0,other:0},receivables:at(INSURANCE.due),recoverables:at(INSURANCE.recoverable)+at(INSURANCE.prepaid),
+  reserves:{property:w?.reserves[0]??0,casualty:w?.reserves[1]??0},premiums:{property:force*mix.property,casualty:force*mix.casualty},catastrophe:0};
 }
 /** Tax assets count for nothing with a state, and the company's own rules reserve them in full. */
-const surplusOf=(c:Catalog,balances:ArrayLike<number>)=>
+export const surplusOf=(c:Catalog,balances:ArrayLike<number>)=>
  netAssets(c,balances)-Math.max(0,Number(balances[leafOf(c.chart,c.roles.deferredTaxAsset)])+Number(balances[leafOf(c.chart,c.roles.deferredTaxValuationAllowance)]));
 export const LEVELS=['','company','regulatory','authorized'] as const;
 /** Under `authorized` nothing new is written. The two above it only warn. */
 export type Level=(typeof LEVELS)[number];
-function positionOf(c:Catalog,balances:ArrayLike<number>,released:boolean){
- const surplus=surplusOf(c,balances),capital=riskCapital(c,risksOf(c,balances)),q=c.config.insurer.capital.levels;
+function positionOf(c:Catalog,balances:ArrayLike<number>,released:boolean,close:Close|undefined){
+ const surplus=surplusOf(c,balances),capital=riskCapital(c,risksOf(c,balances,close)),q=c.config.insurer.capital.levels;
  // A company that has paid its last claim has handed its license back.
  const required=released?0:capital.required,{authorized}=capital;
  const level:Level=released?'':surplus<required?'authorized':surplus<q.regulatory*authorized?'regulatory':surplus<q.company*authorized?'company':'';
@@ -53,12 +57,12 @@ const released=(d:Desk,period:number)=>d.completed!==undefined&&d.completed<=per
 export function statutoryAt(c:Catalog,books:EntityBooks|undefined,id:number,period:number):Standing|null{
  const d=books?.insurers?.find(x=>x.id===id),child=books?.children.find(x=>x.scope===id);
  if(!d||!child||child.since>period)return null;
- return positionOf(c,periodRecord(child.ledger,period).closing,released(d,period));
+ return positionOf(c,periodRecord(child.ledger,period).closing,released(d,period),d.history.find(h=>h.month===period));
 }
 /** The position on the company's books as they stand, an open month's income and costs included. */
 export function standingOf(c:Catalog,books:EntityBooks|undefined,id:number):Standing|null{
  const d=books?.insurers?.find(x=>x.id===id),child=books?.children.find(x=>x.scope===id);
- return d&&child?positionOf(c,child.ledger.balances,d.completed!==undefined):null;
+ return d&&child?positionOf(c,child.ledger.balances,d.completed!==undefined,d.history.at(-1)):null;
 }
 /** What the group's own regulatory capital gives up for its insurers at a close. */
 export function requiredOf(c:Catalog,books:EntityBooks|undefined,period:number){

@@ -737,6 +737,9 @@ export function capture(
         f.fte=insurerTeam(c,s.businesses.cases.find(b=>b.id===x.scope)?.terms.route.mode==='partner',office.officers,office.seats).reduce((n,v)=>n+v,0);
         f.platform=office.cost;
       }
+      // The agency's own row keeps what the insurer paid it; the group's total does not.
+      const {commission}=commissions({pending:[],children:[],insurers:s.entityBooks?.insurers?.filter(d=>d.id===x.scope)??[]},month);
+      if(commission)rows.push({...fact('eliminations',f.product,'commissions',0),noninterestIncome:-commission,noninterestExpense:-commission});
     }
     rows.push(f);
     const fee = x.history.at(-1)?.fee ?? 0;
@@ -1013,7 +1016,7 @@ export function managementProblem(c: Catalog, s: GameState, packet: boolean, tic
         const own=s.entityBooks?.children.find(x=>x.scope===d.id),held=statutoryAt(c,s.entityBooks,d.id,i);
         if(!own||!held)continue;
         const a=d.history.find(h=>h.month===i),paid=own.history.find(h=>h.period===i),f=rows.find(f=>f.entity===own.id&&f.product==='business.'+d.id);
-        if(!f||f.deduction!==held.required||f.platform!==(a?.cost??0)||f.noninterestExpense!==(a?.cost??0)+(paid?.fee??0)+(paid?.order?.action==='commit'?paid.order.amount:0))return 'Invalid insurer attribution';
+        if(!f||f.deduction!==held.required||f.platform!==(a?.cost??0)||f.noninterestIncome!==(a?.work?.earned??0)||f.noninterestExpense!==(a?.cost??0)+(a?.work?a.work.incurred[0]+a.work.incurred[1]+a.work.developed[0]+a.work.developed[1]+a.work.commission+a.work.tax:0)+(paid?.fee??0)+(paid?.order?.action==='commit'?paid.order.amount:0))return 'Invalid insurer attribution';
       }
       for(const d of s.entityBooks?.sba??[]){
         const a=d.history[i-d.paid-1];
@@ -1205,6 +1208,7 @@ export function managementProblem(c: Catalog, s: GameState, packet: boolean, tic
       let pickup = hasParent ? record.netIncome : 0,
         oci = hasParent ? record.otherComprehensiveIncome : 0,
         fee = 0;
+      const inside = commissions(s.entityBooks, i).commission;
       for (const x of s.entityBooks?.children ?? [])
         if (x.since <= i) {
           const sub = periodRecord(x.ledger, i);
@@ -1219,9 +1223,9 @@ export function managementProblem(c: Catalog, s: GameState, packet: boolean, tic
         }
       const elim = rows.filter((r) => !r.entity);
       if (
-        elim.reduce((v, r) => v + r.noninterestIncome, 0) !== -pickup - fee ||
+        elim.reduce((v, r) => v + r.noninterestIncome, 0) !== -pickup - fee - inside ||
         elim.reduce((v, r) => v + r.oci, 0) !== -oci ||
-        elim.reduce((v, r) => v + r.noninterestExpense, 0) !== -fee
+        elim.reduce((v, r) => v + r.noninterestExpense, 0) !== -fee - inside
       )
         return 'Invalid management eliminations';
     }

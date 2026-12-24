@@ -1,6 +1,7 @@
 import type {Desk as SwapDesk} from './swaps';
 import type {Desk as UnderwritingDesk} from './capital-markets';
 import type {Desk as InsurerDesk} from './insurer';
+import {INSURANCE} from './insurer-capital';
 import type {Desk as SyndicationDesk} from './syndications';
 import type {Desk as TrustDesk} from './securitization';
 import {exemptCoupons} from './capital-markets';
@@ -304,7 +305,32 @@ export function eliminate(c: Catalog, record: PeriodRecord, books: EntityBooks |
     adjust(activity, expense, -fee);
     adjust(activity, mark, r.otherComprehensiveIncome);
   }
+  // The commission the group's insurer pays the group's agency is nobody's income and nobody's cost, and what it still owes is no claim on anybody outside.
+  const { commission, claim } = commissions(books, record.period);
+  const shift = (values: Float64Array, code: string, amount: number) => {
+    values[at(code)] = cents(Number(values[at(code)]) + amount);
+  };
+  if (commission) {
+    shift(activity, pickup, commission);
+    shift(activity, INSURANCE.commissions, -commission);
+  }
+  if (claim) {
+    shift(closing, investment, -claim);
+    shift(closing, INSURANCE.due, claim);
+  }
   return { ...record, closing, activity };
+}
+
+/** What the group's insurers paid the group's agencies in a month, and what of it is still owed at its end. */
+export function commissions(books: EntityBooks | undefined, period: number) {
+  let commission = 0,
+    claim = 0;
+  for (const d of books?.insurers ?? []) {
+    const w = d.history.findLast((h) => h.month === period)?.work;
+    commission += w?.group.commission ?? 0;
+    claim += w?.group.claim ?? 0;
+  }
+  return { commission, claim };
 }
 
 export function bankPickup(b: EntityBooks | undefined, m: number) {
