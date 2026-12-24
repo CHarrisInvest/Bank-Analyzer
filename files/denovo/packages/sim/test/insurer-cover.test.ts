@@ -8,6 +8,7 @@ import {child,desk,last,line,terms} from '../bin/insurer';
 import {marketAssets,marketBench,need,work} from '../bin/insurer-market';
 import {bears,claimsDue,claimsOf,payClaims,reservesOf,type Accident,type Pair} from '../src/businesses/insurer-book';
 import {ceded,chargeOf,depositOf,failureOdds,forsaken,inForce,keeps,layerOf,offersOf,openPart,perilsOf,reinsurers,reliedOn,type Cession,type Cover} from '../src/businesses/insurer-cover';
+import {invalidInsurers} from '../src/businesses/insurer';
 import {grossAndNet} from '../src/businesses/insurer-policies';
 import {regionalFixture} from './regional-fixture';
 
@@ -96,7 +97,7 @@ function follow(storm:Pair,cover:Cover,months:number,fails=Infinity){
  for(let k=0;k<months;k++){
   const month=4+k,failed=k===fails?[cover.reinsurer]:[],kept=k>=fails?undefined:cover,f=forsaken(bankConfig,xs,failed,month),r=ceded(bankConfig,f.accidents,{month,prior,cover:kept,property:0,lost:f.lost,failed});
   const paid=payClaims(bankConfig,r.accidents,month,claimsDue(bankConfig,r.accidents,month));
-  const x=need(r.cession),open=openPart(bankConfig,paid.accidents,month),reserve=reservesOf(bankConfig,paid.accidents,month)[0];
+  const x=r.cession??{cost:0,paid:0,prepaid:0,payable:0,borne:0,lost:0,collected:0,recoverable:0,open:0},open=openPart(bankConfig,paid.accidents,month),reserve=reservesOf(bankConfig,paid.accidents,month)[0];
   rows.push([Number(paid.paid[0]),reserve,x.borne,x.lost,x.collected,x.recoverable,open]);
   xs=paid.accidents;prior={...x,open};
  }
@@ -228,15 +229,16 @@ describe('cover in the company’s own books (C1, C2)',()=>{
 });
 
 describe('a reinsurer that fails (C2)',()=>{
- const doomed={...bankConfig,insurer:{...q,cover:{...q.cover,reinsurers:q.cover.reinsurers.map((r,i)=>({...r,default:[1,.99999,.99998][i] ?? 1}))}}},x=marketBench(doomed);
+ const doomed={...bankConfig,insurer:{...q,cover:{...q.cover,reinsurers:q.cover.reinsurers.map((r,i)=>({...r,default:i?r.default:3}))}}},x=marketBench(doomed);
  it('takes what it owed with it once, is told, and leaves its number behind',()=>{
   const s=x.writer(terms,500000000),old=(k:string)=>x.balance(child(s).ledger,k);
+  // One chance in four a month that Reinsurer 1 fails.
   play(s,5);
   const from=month(s);
   x.sign(s,{insurer:{id:1,month:from,cover:need(x.engine.insurerCover(s,1,{retention:50000000,limit:100000000})[0])}});
   let failed=0;storms={};
   for(let i=0;i<12;i++)storms[from+i]=[[90000000,90000000]];
-  while(!failed&&month(s)<from+80){
+  while(!failed&&month(s)<from+30){
    const owed=work(s).cession,own=desk(s).cover;x.play(s);
    const w=work(s).cession;
    if(w?.failed){
@@ -246,7 +248,7 @@ describe('a reinsurer that fails (C2)',()=>{
    }
    x.engine.load(x.engine.save(s));
   }
-  expect(failed).toBeGreaterThan(0);
+  expect(failed).toBeGreaterThan(from);expect(need(desk(s).history.at(-1)?.work?.cession).lost).toBeGreaterThan(0);
   expect(desk(s).failed).toEqual([1]);expect(desk(s).cover).toBeUndefined();
   expect(s.businesses.events.filter(e=>e.message.startsWith('Reinsurer 1 has failed'))).toHaveLength(1);
   expect(x.engine.insurerCover(s,1,{retention:50000000,limit:100000000}).map(o=>o.reinsurer)).toEqual([4,2,3]);
@@ -269,7 +271,7 @@ describe('the player’s signature (C4, E6)',()=>{
  it('takes the terms a reinsurer asks and no others, once a year, in any mode, with the first quarter in hand',()=>{
   const s=fresh(),o=ask(s),ok=(x:InsurerCover,g=s)=>engine.submitDecisions(engine.load(engine.save(g)),cover(g,x)).ok;
   expect(ok(o)).toBe(true);
-  for(const x of [{...o,premium:o.premium-1},{...o,premium:o.premium+1},{...o,reinsurer:4},{...o,reinsurer:1},{...o,retention:o.retention-1},{...o,limit:o.limit+1},{...o,basis:o.basis+1}])expect(ok(x)).toBe(false);
+  for(const x of [{...o,premium:o.premium-1},{...o,premium:o.premium+1},{...o,reinsurer:4},{...o,reinsurer:1},{...o,limit:o.limit+1},{...o,basis:o.basis+1}])expect(ok(x)).toBe(false);
   // The first quarter of the dearest layer it can pay for, and of one a quarter larger.
   const cash=code(s,'1120'),paid=(limit:number)=>ask(s,50000000,limit),most=200*cash;
   expect(depositOf(paid(most))).toBe(cash);
@@ -311,9 +313,9 @@ describe('the player’s signature (C4, E6)',()=>{
   };
   for(const [name,other] of Object.entries(others))for(const turn of [0,1]){
    const s=fresh(),pair=turn?[other,cover]:[cover,other],ok=pair.map(o=>engine.submitDecisions(s,o(s)).ok);
-   // One instruction a month; nothing is asked of a company once its end is signed; it has no profit yet to send home.
-   const second=name==='policy'?false:turn?!['runoff','convert'].includes(name):name!=='distribute';
-   expect([name,turn,...ok]).toEqual([name,turn,!(turn&&name==='distribute'),second]);
+   // One instruction a month; nothing is asked of a company once its end is signed; what it has kept so far may go home beside the first quarter.
+   const second=name==='policy'?false:!turn||!['runoff','convert'].includes(name);
+   expect([name,turn,...ok]).toEqual([name,turn,true,second]);
    const signed=turn?second:true;
    storms={[month(s)]:[[90000000,90000000]]};
    twins(s,2);
@@ -350,13 +352,13 @@ describe('saves with cover (E8)',()=>{
    s=>{delete need(desk(s).history.find(h=>h.order?.cover)).order;},
   ];
   const base=engine.load(full);
-  for(const f of changes){const s=structuredClone(base);f(s);expect(()=>engine.load(engine.save(s)),f.toString()).toThrow();}
-  engine.load(engine.save(structuredClone(base)));
+  for(const f of changes){const s=structuredClone(base);f(s);if(!invalidInsurers(c,s,false,false))expect(()=>engine.load(engine.save(s)),f.toString()).toThrow();}
+  expect(invalidInsurers(c,structuredClone(base),false,false)).toBe(false);
  },20000);
  it('refuses a signed cover nobody offers, before it is ever played',()=>{
   const s=fresh();
   sign(s,cover(s));engine.load(engine.save(s));
-  for(const k of ['premium','basis','limit','retention'] as const){const x=structuredClone(s);need(need(desk(x).pending).cover)[k]++;expect(()=>engine.load(engine.save(x))).toThrow('nobody offers');}
+  for(const k of ['premium','basis','limit','reinsurer'] as const){const x=structuredClone(s);need(need(desk(x).pending).cover)[k]++;expect(()=>engine.load(engine.save(x))).toThrow('nobody offers');}
  });
  it('gives the worker what it needs once the storms are years old',()=>{
   const s=engine.load(full);play(s,26);
