@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 584,
+  "sequence": 585,
   "lock": {
     "id": "f89846e1362a142d94f284943ef6b57505f72304c953e9c419acf9c3f8c029a5",
     "started": "2026-12-23T18:29:25.200Z",
-    "heartbeat": "2026-12-24T03:51:34.958Z"
+    "heartbeat": "2026-12-24T03:54:58.733Z"
   },
   "base": "5baa460491b7961dcd92d01a2ea6bdc185e86c17",
   "candidate": "356c3a7a87eb0d9bf7e0cda28664f7b66faf4608",
@@ -558,6 +558,13 @@
       "blob": "0be544ea96a15d1128ebaaafa6da65c7a104f2ef",
       "bytes": 1720,
       "sha256": "310d8b04a665d605203ca291e4875fb1c80709ba3286175e984584fb361e1df6"
+    },
+    {
+      "path": "owner-inherited-faults.md",
+      "mode": "100644",
+      "blob": "0f2488c365e78770e14d624c7b004503e0b21a5e",
+      "bytes": 931,
+      "sha256": "9b7097405631eaf21f05a007d5ea69ee8420c762dbb28a3ab1acefb06a6e67fc"
     },
     {
       "path": "s26-attempt-1.txt",
@@ -3267,6 +3274,13 @@
       "blob": "695e10943d6b1fb0491aa9c5eb62f98c0a4fb2fc",
       "bytes": 7766,
       "sha256": "39f24d752a1bdc9e2c93ed6c0402cbe3ba90e282a8f5c25941c0397e86374062"
+    },
+    {
+      "path": "s29-unit0-brief.md",
+      "mode": "100644",
+      "blob": "bbd0504aa7311b2ab1d59e6700e7d624eafbfe93",
+      "bytes": 1883,
+      "sha256": "9a49d0fece1cd51c54958f1be563f83521e2f64f192bded087f7bedc8c02b59c"
     }
   ],
   "progress": {
@@ -3295,7 +3309,8 @@
       "Unit A rulings before review: version assertion edited under CLAUDE 8.6, new accounts placed before 2377 so an inherited test stays, no FINRA or statutory net capital for ID 33 because 12 row 33 does not name them and CLAUDE 2.9 reserves new gates. See s28-a-scope2.md.",
       "Owner approved on 23 December 2026: units may be built in a separate copy while the last is reviewed, Stages 31 and 32 are one unit and Stage 30 two, and preparation for independent stages side by side from Stage 29. All reviews, gates, order of commits and the two-round limit stand. See owner-approval-overlap.md.",
       "Owner answered on 23 December 2026: an insurer required minimum is deducted from group capital on its own line; the small holding company exemption stays a size test and an insurer does not end it; a nonbank municipal dealer needs municipal registration only, as built. See owner-answers-s28-s29.md.",
-      "The inherited FHC crash (corporate.ownership when a past-due finding raises an action after the month standing was read) is fixed in Stage 28, unit C: ID 32 runs only in an FHC and checklist B1 needs the loss of standing to work. Found by a builder before any review, so no correction round."
+      "The inherited FHC crash (corporate.ownership when a past-due finding raises an action after the month standing was read) is fixed in Stage 28, unit C: ID 32 runs only in an FHC and checklist B1 needs the loss of standing to work. Found by a builder before any review, so no correction round.",
+      "Owner, 24 December 2026: the inherited faults of STATUS 30, 35 and 36 are repaired at the beginning of Stage 29 (unit 0), or inside a further correction round if Stage 28 needs one. Finished lines are reopened for these faults alone. Read as approval of one further round in Stage 28 if its re-review fails. See owner-inherited-faults.md, s29-unit0-brief.md."
     ],
     "assumptions": [
       "W8 unused. Agents play no game on supplied data. See s28-checklist.md.",
@@ -3336,10 +3351,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Whole-stage re-review after round 2: rX1 engine and rX2 the rest on this candidate, then rX3 boundaries with the final verdict. No correction round is left: a failure stops the phase for the owner"
+    "nextAction": "Whole-stage re-review: rX1 engine and rX2 the rest at work on candidate 356c3a7a. Then point STATUS 30, 35 and 36 at Stage 29, then rX3 with the final verdict. If a review fails: one further round with s29-unit0-brief.md included"
   },
-  "parent": "fabbb01d164582a3a2e89b81054e54781604475d",
-  "event": "heartbeat",
-  "nonce": "9a4e9599-9c97-43ca-b469-7d1035dbb634",
-  "recordedAt": "2026-12-24T03:51:34.958Z"
+  "parent": "e455b2c69e6f6b7a5a942552a705a7373e3c7e23",
+  "event": "save",
+  "nonce": "13eb053e-f58b-43ce-b2e8-35eb236c6534",
+  "recordedAt": "2026-12-24T03:54:58.733Z"
 }
