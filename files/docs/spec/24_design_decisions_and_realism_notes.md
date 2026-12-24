@@ -13673,35 +13673,36 @@ and category are the same to the cent with the insurer and without.
 name; the owner approved it. One floor stands where the owner had been
 told of the authorized level alone: the greater of it and $5M (9.29.1).
 Screens: Stage 35. New open items 38–47 in STATUS, source checks first.
-With the standing lost the parent may still help its insurer (the owner,
-9.29.41), but not under a consent order on the bank or a restriction on
-the parent itself: refused by default, and with the owner.
+With the standing lost the parent may still help its insurer, but not while
+the bank is under a consent order or undercapitalized, or the parent is
+restricted (the owner, 9.29.41).
 
 **Said plainly.**
-- The premium a cover is priced on was changed after a first print-out,
-  which made cover cheaper for a growing company (9.29.27). No figure
-  moved.
+- The premium a cover is priced on was changed after a first print-out, which
+  made cover cheaper for a growing company (9.29.27). No figure moved.
 - The study's first figures with shared costs came from an example company
   that had been suspended. Review found it and they were corrected.
 - The study's bands were written after the builder had made a rough sum
   in the head, near $12M of premium (9.29.49).
 - A group needs at least $55.0M of equity to form an insurer, $51.0M with
   a partner, by the board's rule on one outlay (9.29.7).
-- The accounts charge an insurer none of the bank's common costs
-  (9.29.47).
+- The accounts charge an insurer no common cost of the bank's (9.29.47).
 
-**Reviews and rounds.** Units A to D, each by a fresh builder. A review of
-unit A failed it on two points: an end signed in the month after the
-setup stopped the game, and capital signed in time was refused at 11a. A
-review of unit B failed it on two: a company opened by hiring a rival's
-team could not be ended once that team had brought a customer, and a save
-could be given another size of market. A round each mended them. By the
-owner's word of 24 December units C and D had no review of their own. Two
-reviewers read the whole stage and failed the first candidate, on three
-findings between them: a parent could not pay the claims of a solvent insurer in
-a runoff, the study's shared costs, and no test that a company under its
-state ends once all is paid. One batch mended them. Final verdict:
-to be filled by the coordinator.
+**Reviews and rounds.** Units A to D, each by a fresh builder. Early reviews
+failed unit A on two points (an end signed in the month after the setup
+stopped the game; capital signed in time was refused at 11a) and unit B on
+two (a company that had hired a rival's team could not be ended; a save
+could be given another size of market). A round each mended them. Units C
+and D had no review of their own, by the owner's word of 24 December.
+The whole stage's first candidate failed on three findings: a parent could
+not pay a solvent insurer's claims in a runoff, the study's shared costs,
+and no test that a company under its state ends once all is paid. The second
+failed on two: the game stopped when a state took over a company that was
+winding down with a bill unpaid, and support went in under a consent order
+if the bank was undercapitalized too. The builder's own search found one
+more stop, a tax grown past the cash at the hand-over. Both rounds are
+used. The full review is repeated, since the last one changed what is
+saved. Final verdict: to be filled by the coordinator.
 
 **The study, misses kept.** Base case, two teams at standard rates:
 
@@ -13718,7 +13719,7 @@ to be filled by the coordinator.
 | Save 112, rule 55. One re-pin | `save.test.ts` c62f3c57eb6ef05e / a6519f3edd973694 → a1724084f4318e47 / 5d95e3c5b3f433b7; `economy-game.test.ts` babd537e526ea01c / 53a984cba11f6664 → bbf081638fd178b7 / c26b748352bd86fb. Without the eleven empty accounts all four old hashes return, and every older one |
 | Inherited examples, first candidate | 39 exit 0. 34 byte for byte; `abl`, `brokerage`, `correspondent`, `ndfi` and `warehouse` gain only empty rows |
 | Sums outside the engine | One company through storms, 35 months, 945 figures; the review's of two years of policies to the last claim, 2,200; and the last review's of every book: largest difference 0 cents. The study's 1,458 cases within a dollar |
-| Random play on invented banks | Builders and reviews of units A and B about 3,540 bank-months, unit C 660, unit D 13 games of 45 months, the whole stage's reviewers 1,116 and two games of 130 months |
+| Random play on invented banks | Builders and reviews of units A and B about 3,540 bank-months, unit C 660, unit D 13 games of 45 months, the whole stage's reviewers 1,116 and two games of 130 months, round 2's builder 5,528 |
 | Runs on GitHub of the corrected version: tests, examples, long play, deliberate errors | To be filled by the coordinator |
 | Default game, 24 / 120 months | To be filled by the coordinator |
 | W13, chain, CI | To be filled by the coordinator |
