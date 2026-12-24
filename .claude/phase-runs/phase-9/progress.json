@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 612,
+  "sequence": 613,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-24T07:22:44.596Z"
+    "heartbeat": "2026-12-24T07:33:27.094Z"
   },
   "base": "5baa460491b7961dcd92d01a2ea6bdc185e86c17",
-  "candidate": "24a733e0fbc4c0f0a1241c979e983b4d377dc2fb",
+  "candidate": "c0d15a7722203d1806c622b3cafa32c445094c94",
   "files": [
     {
       "path": "denovo/README.md",
@@ -546,9 +546,9 @@
     {
       "path": "docs/spec/24_design_decisions_and_realism_notes.md",
       "mode": "100644",
-      "blob": "dae809253e07e92ceaecde8ade3fd4358f6403d2",
-      "bytes": 1174564,
-      "sha256": "13211b5411bc05e30080a94479fef8fc77e7c31d8cafc108adf920bf5336e737"
+      "blob": "b907fbcc729cf1db908d2e04d1001d1039ae1c11",
+      "bytes": 1174824,
+      "sha256": "23a0a0afdb9f62add491341e3e0b60101302542f41ffb03321cbcfd3a7f22619"
     },
     {
       "path": "docs/spec/OWNER_DECISIONS.md",
@@ -3234,6 +3234,13 @@
       "sha256": "9557c8022cd989548c1c1b3a2b590f4747577caa8193e861068ca09cfba996b1"
     },
     {
+      "path": "s28-f4-handoff.md",
+      "mode": "100644",
+      "blob": "b43e1281dc16b26d9df3ac88a5d4ce73f4cd5213",
+      "bytes": 4652,
+      "sha256": "0b96d1739d2e3626572bb692aa94d06e1d762cba004b8f8deaf182e2ab77851e"
+    },
+    {
       "path": "s28-fix1.md",
       "mode": "100644",
       "blob": "fa46fcc274cc594040f2c81554b73f383a5b4986",
@@ -3483,9 +3490,9 @@
     "stage": 28,
     "stageBase": "5baa460491b7961dcd92d01a2ea6bdc185e86c17",
     "lastApprovedStage": 27,
-    "status": "FIXING",
+    "status": "REVIEWING",
     "unit": "Whole stage; round 3",
-    "role": "builder",
+    "role": "reviewer",
     "completedUnits": [
       "A municipal dealer",
       "B FHC dealer, placement and advice",
@@ -3556,10 +3563,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Fresh builder f4 at work on s28-fix4.md on the main tree. Then reviewer rZ rechecks the change and gives the final verdict, then W13, chain, commit"
+    "nextAction": "Reviewer rZ: recheck of s28/fix4.diff and what depends on it, then the final verdict on the whole stage from the combined reports. Then W13, chain, commit"
   },
-  "parent": "8eb24c50434e0740db159ee038eeb74f796b4041",
-  "event": "autosave",
-  "nonce": "45f23396-6ca4-40d8-be44-21a9ad38ae15",
-  "recordedAt": "2026-12-24T07:22:44.596Z"
+  "parent": "f5bc4c2592b827da528c3b8fad60c2cfb6670455",
+  "event": "save",
+  "nonce": "e717a501-63e6-4831-9d8a-3e87f1a61355",
+  "recordedAt": "2026-12-24T07:33:27.094Z"
 }

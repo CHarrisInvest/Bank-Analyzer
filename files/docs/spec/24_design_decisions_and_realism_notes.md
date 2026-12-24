@@ -13606,7 +13606,10 @@ its saves. By the coordinator's order to look for the same faults
 elsewhere, a trust desk's lost renewals and the merchant desk's orders
 were mended too. The choices made are 9.28.40–41.
 One of another kind was found and left (STATUS 37).
-The result: to be filled by the coordinator.
+The third reviews passed the records and failed one thing: a check of a
+saved merchant renewal beside a runoff that round 3 had made too lax. The
+owner approved its repair, two tests and a recheck of the changes alone
+(24 December 2026, “I approve both”). The result: to be filled by the coordinator.
 
 **Lines together.** Both municipal desks, the investment bank, catalog
 27's broker-dealer and a syndications desk in one group: seven random
