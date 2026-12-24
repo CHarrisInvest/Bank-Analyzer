@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 556,
+  "sequence": 557,
   "lock": {
     "id": "f89846e1362a142d94f284943ef6b57505f72304c953e9c419acf9c3f8c029a5",
     "started": "2026-12-23T18:29:25.200Z",
-    "heartbeat": "2026-12-24T01:38:32.857Z"
+    "heartbeat": "2026-12-24T01:40:36.493Z"
   },
   "base": "5baa460491b7961dcd92d01a2ea6bdc185e86c17",
-  "candidate": "bf0c421f3c5e81cd44eac43c67edd9b8c14dd0c3",
+  "candidate": "3b699f52a066eb49e8e022c644d32c302f86d031",
   "files": [
     {
       "path": "denovo/README.md",
@@ -378,9 +378,9 @@
     {
       "path": "denovo/packages/sim/test/capital-markets-exit.test.ts",
       "mode": "100644",
-      "blob": "f5cdd60321dd87f8dd1657ca105ab7e948ae52d4",
-      "bytes": 18182,
-      "sha256": "6d05f416b5c0fbf937b17935abeb9558276d0bc673f3a43ad492827f3868a285"
+      "blob": "dedd7ad3b9df3819ec57cf9c28bcdd135943cc33",
+      "bytes": 18289,
+      "sha256": "1f11054fb5c94f431236157b4df363e44201dddc678725aadca72837d4ca6136"
     },
     {
       "path": "denovo/packages/sim/test/capital-markets-guards.test.ts",
@@ -3293,8 +3293,8 @@
     "ciCheck": null,
     "nextAction": "Integration pass i2 on the main tree: findings of s28-rC-report.md. Then the whole-stage review in portions, W13, chain"
   },
-  "parent": "caa18c53fa5f29d0d289f3e3879e3db82d7fcd87",
+  "parent": "bd8f263963ea64f9d09fbfc910ff20f37dd7713e",
   "event": "autosave",
-  "nonce": "236837f9-050e-4a82-8870-4501d11755de",
-  "recordedAt": "2026-12-24T01:38:32.857Z"
+  "nonce": "60071ee4-727e-47ca-8c69-feaea59f2ef4",
+  "recordedAt": "2026-12-24T01:40:36.493Z"
 }

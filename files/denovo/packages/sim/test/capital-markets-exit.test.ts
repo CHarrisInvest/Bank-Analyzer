@@ -131,10 +131,10 @@ describe('what a wound-down subsidiary has left',()=>{
  it('leaves behind the income tax it still owes between two quarters',()=>{
   const s=wind(dealer());
   while(s.meta.monthIndex%3===0)muni.play(s);
-  const month=s.meta.monthIndex,x=child(s),all=cash(s),{taxesPayable,incomeTaxExpense}=c.roles;
+  const month=s.meta.monthIndex,x=child(s),all=cash(s),{taxesPayable,currentTax}=c.roles;
   // Put there by hand: a desk's last income is always a quarter's payment behind it by now.
-  post(c.chart,x.ledger,{period:month,phase:'tax',source:'test.tax',lines:[debit(incomeTaxExpense,cents(100000)),credit(taxesPayable,cents(100000))]});
-  x.tax.payable+=100000;
+  post(c.chart,x.ledger,{period:month,phase:'tax',source:'test.tax',lines:[debit(currentTax,cents(100000)),credit(taxesPayable,cents(100000))]});
+  x.tax.payable+=100000;x.tax.federalUnpaid+=100000;
   const paid=(amount:number)=>{
    const y=structuredClone(s);
    sign(y,send(y,'distribute',amount));
@@ -201,6 +201,8 @@ describe('what the business might fetch',()=>{
   const s=dealer(),b=()=>need(s.businesses.cases[0]),issue=()=>({takes:askMunicipal(s,{security:'go',par:150000000}).map(takeMunicipal)});
   muni.send(s,issue());
   expect(underwritingValuation(c,s,b(),desk(s)).quality).toBe(1);
+  muni.send(s,{clear:last(s).book.map(p=>p.issuer)});
+  expect(last(s).inventory).toBe(0);
   // The next is signed, and then nearly all the money is gone before the closing.
   sign(s,{underwriting:{id:1,month:s.meta.monthIndex,...issue()}});
   lockUnderwriting(c,s);clearUnderwriting(s,null);costUnderwriting(c,s);
