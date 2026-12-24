@@ -15,7 +15,7 @@ export const mandate:InsurerMandate={company:'Example Insurance',state:'CA',actu
 export const route={mode:'build',producers:1,platformCents:50000000,rampMonths:6} as const;
 export const partner={mode:'partner',counterparty:'lead',bankShare:.4,setupCents:10000000} as const;
 export const liftout={mode:'liftout',producers:1,rampMonths:3,signingCents:20000000,guaranteesCents:20000000,portableClients:400,disputeRisk:.1,attrition:.2} as const;
-export const buy={mode:'buy',seller:'seller',priceCents:900000000,incomingBookCents:600000000,integrationCents:50000000,integrationRisk:.2} as const;
+export const buy={mode:'buy',seller:'seller',priceCents:300000000,incomingBookCents:200000000,integrationCents:20000000,integrationRisk:.2} as const;
 export const terms:BusinessTerms={line:'insurer',insurer:mandate,route};
 export const house:InsurerPolicy={mode:'manual',review:true,margin:2};
 
