@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 755,
+  "sequence": 756,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-24T18:49:57.339Z"
+    "heartbeat": "2026-12-24T18:59:02.252Z"
   },
   "base": "cff85516bb486de277ca68ca6dad3b2e50778869",
   "candidate": "52855f667037cf21444aff047a8bdfbfa99c1ee0",
@@ -553,11 +553,32 @@
       "sha256": "27b71d49cb670fe54f350a165c9cf60b62d142f11041070eca3310fffd1e30a8"
     },
     {
+      "path": "draft-s30-checklist.md",
+      "mode": "100644",
+      "blob": "a026c2f86dbff8db0eddb20f3ab0f96c3d8c212a",
+      "bytes": 13216,
+      "sha256": "5dd3b62397beacdc0e763480b7b1ca270fb9c6b0e031a44497150e3f3aefa969"
+    },
+    {
+      "path": "draft-s31-checklist.md",
+      "mode": "100644",
+      "blob": "3d80c2353220fea106df01f0b61bf6ab70c0fefd",
+      "bytes": 11740,
+      "sha256": "efbbfdad1e34fccf7f3f87abef8ffa80b5351b7e90627f1bd3b15a650eed482c"
+    },
+    {
       "path": "draft-s32-checklist.md",
       "mode": "100644",
       "blob": "e898a93a5654d58088ad45d5b616828259dbde7a",
       "bytes": 10256,
       "sha256": "b28e4078138fd4f8f90237012f79779e5e0bcceb25d750d14d399ff5b1133f9b"
+    },
+    {
+      "path": "draft-side-by-side-30-31.md",
+      "mode": "100644",
+      "blob": "75e661b2c494abf2f62f2572a5d11b90d4eb1395",
+      "bytes": 6233,
+      "sha256": "434a7f061d41bcf92e6b0c5990afa92241daae33c52029a885abc4f8deceaa04"
     },
     {
       "path": "draft-side-by-side.md",
@@ -579,6 +600,13 @@
       "blob": "31a51107b3f3d9dc5b5f46901aa22e0dfbe9576e",
       "bytes": 1392,
       "sha256": "2aec584f6d5c120667dc847840602693cac77c412ab7c9b3ef06b0ff7ee0ca02"
+    },
+    {
+      "path": "owner-answers-s30-s31.md",
+      "mode": "100644",
+      "blob": "33a4be526163d7167c8668aaa112293ef345edff",
+      "bytes": 936,
+      "sha256": "e6a234cf231d23d3183e5955b4d13f7a5e3dc5aa5c27bd48ee58418e2e4ef0ee"
     },
     {
       "path": "owner-answers-takeover-rechecks.md",
@@ -4116,7 +4144,8 @@
       "Owner, 24 December 2026, \"I approve this change, proceed as recommended\": one full independent review a stage once it is all built; an early unit review only where a unit sets how money, capital or saves work; the shared tools and the GitHub suite after every unit. From units C and D of Stage 29. See owner-approval-process3.md.",
       "Owner, 24 December 2026, \"I approve the separate correction rounds, proceed as recommended\": the full review of each stage has two correction rounds of its own, apart from at most two for early unit reviews. Stage 29: early rounds 2 of 2 used, whole-stage rounds 0 of 2. The recovery tool count stays at 2; whole-stage rounds are recorded here. See owner-approval-rounds.md.",
       "Early-review round 2 of Stage 29 accepted for landing by the unit D builder on the main tree (it edits the same files): f2/land.py --takeover and three patches to this stage own tests, because three times surplus is a house rule Manual may pass with a warning (9.29.51); the bank own small-place agency cannot be appointed (9.29.50). See s29-f2-handoff.md.",
-      "Owner, 24 December 2026: corrections are made by the original builder, all faults of a review in one batch, related tests only while fixing, the full suite once at the end; aim under 30 minutes, the owner told at 45 what takes the time. Supersedes \"fresh builder\" and \"never resume an agent\" for corrections; reviewers stay fresh. See owner-correction-rules.md, s29-timing.md."
+      "Owner, 24 December 2026: corrections are made by the original builder, all faults of a review in one batch, related tests only while fixing, the full suite once at the end; aim under 30 minutes, the owner told at 45 what takes the time. Supersedes \"fresh builder\" and \"never resume an agent\" for corrections; reviewers stay fresh. See owner-correction-rules.md, s29-timing.md.",
+      "Owner, 24 December 2026: Stage 30, the bank itself holds tax-credit investments and nothing moves between returns; the 15% limit covers the bank and its subsidiaries only; 7.5.10 amended so that real holdings are counted before the assumed community development. Stage 31, without FHC standing a holding company has settlement services only. See owner-answers-s30-s31.md."
     ],
     "assumptions": [
       "W8 unused for Stage 29. Agents play no game on supplied data. Frozen: s29-checklist.md, s32-checklist.md.",
@@ -4144,8 +4173,8 @@
     "ciCheck": null,
     "nextAction": "GitHub suite, play and deliberate errors on units A to D; put the unpaid-bill takeover to the owner; then the whole-stage review, integration records, W13, chain"
   },
-  "parent": "7ed7b2cbdf9bb9e5bc21d88f51e0a090fb3d9e80",
+  "parent": "651214eeae846a9290f7cb31329601df798dd7f9",
   "event": "save",
-  "nonce": "90b2ac3a-b191-45b7-8c39-ebf1d693afdb",
-  "recordedAt": "2026-12-24T18:49:57.339Z"
+  "nonce": "a9660a53-75cb-45db-971e-4c1653eff907",
+  "recordedAt": "2026-12-24T18:59:02.252Z"
 }
