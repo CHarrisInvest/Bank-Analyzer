@@ -164,7 +164,7 @@ describe('who decides (E6)',()=>{
 describe('when it can no longer pay (A3, B2)',()=>{
  it('pays claims before people, owes what it cannot pay, writes nothing more, and goes on after the parent has paid in',()=>{
   // A company that needs only $200,000 of surplus, so that its people can use up its money.
-  const x=marketBench({...bankConfig,insurer:{...q,license:{...q.license,surplus:20000000}}}),s=x.open(terms,90000000);
+  const x=marketBench({...bankConfig,insurer:{...q,license:{...q.license,surplus:20000000}}}),s=x.open(terms,160000000);
   x.sign(s,x.bounds(s,{},{mode:'manual'}));
   x.play(s);
   let n=0;

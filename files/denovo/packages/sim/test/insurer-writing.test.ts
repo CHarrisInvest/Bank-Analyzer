@@ -5,6 +5,7 @@ import {consensusPath} from '../src/macro/outlook';
 import {desk,last,liftout,line,partner,terms} from '../bin/insurer';
 import {agencyDesk,marketBench,need,work} from '../bin/insurer-market';
 import {exposure} from '../src/businesses/powers';
+import {invalidInsurers} from '../src/businesses/insurer';
 import {followers} from '../src/businesses/insurer-policies';
 
 const b=marketBench(),{engine,play,sign,c}=b,month=(s:GameState)=>s.meta.monthIndex;
@@ -28,8 +29,8 @@ describe('orders in pairs (E8)',()=>{
   capitalize:s=>b.fund(s,'capitalize',100000000,1),advance:s=>b.fund(s,'advance',50000000,1),
   'its agency’s runoff':s=>b.act(s,'runoff',agent(s)),'its agency’s conversion':s=>({business:{id:agent(s),month:month(s),action:'convert',counterparty:'lead',bankShare:.6,setupCents:1000000}}),'its agency’s capital':s=>b.fund(s,'capitalize',10000000,agent(s)),
  };
- for(const [mine,order] of Object.entries(own))it('takes '+mine+' beside every other order of the company or its agency, in either turn, and plays on alike',()=>{
-  for(const [name,other] of Object.entries(others))for(const turn of [0,1]){
+ for(const [mine,order] of Object.entries(own))for(const turn of [0,1])it('takes '+mine+(turn?' after':' before')+' every other order of the company or its agency, and plays on alike',()=>{
+  for(const [name,other] of Object.entries(others)){
    const s=fresh(),signed=(turn?[other,order]:[order,other]).map(o=>engine.submitDecisions(s,o(s)).ok);
    const refused=turn&&(name==='runoff'||name==='convert'||mine==='appoint'&&name.startsWith('its agency’s')&&!name.endsWith('capital'));
    expect([name,turn,...signed]).toEqual([name,turn,true,!refused]);
@@ -43,12 +44,14 @@ describe('saves (E8)',()=>{
   const at=(s:GameState,back:number)=>need(desk(s).history.at(-back)?.work) as unknown as Record<string,unknown>;
   const bump=(v:unknown):unknown=>typeof v==='number'?v+1:typeof v==='string'?v+'x':Array.isArray(v)?[bump(v[0]),...v.slice(1)]:v;
   const spoiled:string[]=[];
-  for(const back of [1,4])for(const [key,value] of Object.entries(at(fresh(),back))){
+  const base=fresh();
+  expect(invalidInsurers(c,base,false,false)).toBe(false);
+  for(const back of [1,4])for(const [key,value] of Object.entries(at(base,back))){
    const inner=value&&typeof value==='object'&&!Array.isArray(value)?Object.keys(value):[''];
    for(const k of inner){
-    const s=fresh(),w=at(s,back);
+    const s=structuredClone(base),w=at(s,back);
     w[key]=k?{...value as object,[k]:bump((value as Record<string,unknown>)[k])}:bump(value);
-    try{engine.load(engine.save(s));spoiled.push(back+' '+key+'.'+k);}catch{/* refused */}
+    if(!invalidInsurers(c,s,false,false))spoiled.push(back+' '+key+'.'+k);
    }
   }
   expect(spoiled).toEqual([]);
@@ -57,13 +60,14 @@ describe('saves (E8)',()=>{
   const book=(s:GameState)=>need(desk(s).book);
   const changes:((s:GameState)=>void)[]=[
    s=>{need(book(s).outside[0]).premium++;},s=>{need(book(s).outside[0]).unearned--;},s=>{need(book(s).outside[1]).base++;},s=>{need(book(s).agency[0]).month--;},s=>{book(s).outside.pop();},
-   s=>{need(book(s).accidents[0]).ultimate+=1000;},s=>{need(book(s).accidents[0]).booked++;},s=>{need(book(s).accidents[0]).paid--;},s=>{book(s).accidents.shift();},s=>{need(book(s).accidents[0]).line='casualty';},
+   s=>{need(book(s).accidents[0]).ultimate+=1000;},s=>{need(book(s).accidents[0]).booked++;},s=>{need(book(s).accidents[0]).paid--;},s=>{book(s).accidents.shift();},s=>{need(book(s).accidents.find(a=>a.line==='property')).line='casualty';},
    s=>{book(s).own[0]=Number(book(s).own[0])+1;},s=>{book(s).own[0]=Number(book(s).pool[0])+1;book(s).own[1]=0;},s=>{book(s).pool[0]=Number(book(s).pool[0])*1.01;},s=>{book(s).counties[1]=2;},s=>{book(s).rate*=2;},
    s=>{delete desk(s).book;},s=>{delete desk(s).appointment;},s=>{desk(s).appointment={agency:agencyDesk(s).id,share:.6};},s=>{desk(s).moves=1;},
    s=>{desk(s).pending={id:1,month:month(s),appointment:{agency:9,share:.5}};},s=>{last(s).stock++;},s=>{last(s).queue++;},s=>{delete last(s).work;},s=>{delete need(desk(s).history.findLast(h=>h.order?.appointment)).order;},
    s=>{need(agencyDesk(s).history.at(-1)?.agency?.company).billed++;},s=>{need(agencyDesk(s).history.at(-1)?.agency?.inputs.company).share=.4;},
   ];
-  for(const f of changes){const s=fresh();f(s);expect(()=>engine.load(engine.save(s)),f.toString()).toThrow();}
+  const base=fresh();
+  for(const f of changes){const s=structuredClone(base);f(s);expect(()=>engine.load(engine.save(s)),f.toString()).toThrow();}
  });
  it('gives the worker the same after years, in a packet that does not grow, and keeps the save small',()=>{
   const s=fresh();
