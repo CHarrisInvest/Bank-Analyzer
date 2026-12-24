@@ -169,7 +169,7 @@ export function premiumByCounty(s:GameState,d:Desk,book:Book,month:number){
  }
  return all;
 }
-const PLACED={gross:0,billed:0,immediate:0,claim:0,collected:0,reversal:0,clawback:0,returned:0};
+export const PLACED={gross:0,billed:0,immediate:0,claim:0,collected:0,reversal:0,clawback:0,returned:0};
 export const billOf=(s:GameState,a:InsurerAppointment|undefined,month:number)=>closeAt(s,a,month)?.agency?.company??PLACED;
 /** What the agency was told of its appointed company in a month. */
 export const agencySoldIn=(s:GameState,a:InsurerAppointment|undefined,month:number)=>closeAt(s,a,month)?.agency?.inputs.company;
