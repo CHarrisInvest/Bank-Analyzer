@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 606,
+  "sequence": 607,
   "lock": {
     "id": "f89846e1362a142d94f284943ef6b57505f72304c953e9c419acf9c3f8c029a5",
     "started": "2026-12-23T18:29:25.200Z",
-    "heartbeat": "2026-12-24T06:48:52.889Z"
+    "heartbeat": "2026-12-24T06:52:44.683Z"
   },
   "base": "5baa460491b7961dcd92d01a2ea6bdc185e86c17",
   "candidate": "151e5e5506367ec7cdc8ad57295b15a9db114390",
@@ -3255,6 +3255,13 @@
       "sha256": "f28f54ac8805c7079c0d6e86cf996dcb59b9e8e745e0c7da3745c7664e032654"
     },
     {
+      "path": "s28-fix4-proposed.md",
+      "mode": "100644",
+      "blob": "e4c678d36a5b0a0443cf3249ec160f02a9a5eea3",
+      "bytes": 1593,
+      "sha256": "5e2450078325268add68bda409123f46bc166fa57a10210da9321fad11a7df80"
+    },
+    {
       "path": "s28-g3-handoff.md",
       "mode": "100644",
       "blob": "b605c0afdc22f1912e632710a281a1b4513da6f8",
@@ -3381,6 +3388,13 @@
       "sha256": "e7b5747e5238c11cd6b71305c0aeedf4956c3da1cd706b92a16e8ffdf7048b6b"
     },
     {
+      "path": "s28-rY3-report.md",
+      "mode": "100644",
+      "blob": "b758903e4527a6746abbaf4397d68a741eb8c012",
+      "bytes": 11070,
+      "sha256": "aae2a87463fbc1e2b045f5aab632b652549843c1b885460bc38bb6cd8ca0b573"
+    },
+    {
       "path": "s28-supplied-1.txt",
       "mode": "100644",
       "blob": "695e10943d6b1fb0491aa9c5eb62f98c0a4fb2fc",
@@ -3448,7 +3462,7 @@
     "stage": 28,
     "stageBase": "5baa460491b7961dcd92d01a2ea6bdc185e86c17",
     "lastApprovedStage": 27,
-    "status": "REVIEW_FAILED",
+    "status": "BLOCKED",
     "unit": "Whole stage; round 3",
     "role": "reviewer",
     "completedUnits": [
@@ -3492,7 +3506,8 @@
       "FAIL, whole stage, reviewer rX2 (config, tests, records) on candidate 356c3a7a: README, log, STATUS 32 and the CLI comment say 9.17.9 leaves a subsidiary without shared costs; the row says the opposite and ID 27 is charged. The investment bank fully allocated result is therefore missing (C4) and the choice is not logged. The error began in rW2 F1 and in the coordinator orders fix2.md. F2, F3 non-blocking test gaps. See s28-rX2-report.md.",
       "PASS, whole stage engine portion after round 2, reviewer rX1 on candidate 356c3a7a. Four non-blocking findings: 1 and 4 to the fault builder u0, 2 to the records builder, 3 is STATUS 35, in repair. See s28-rX1-report.md.",
       "PASS, records after round 3, reviewer rY2 on tree 9c9b9620, six non-blocking findings. See s28-rY2-report.md.",
-      "FAIL, engine and inherited faults after round 3, reviewer rY1 on tree 151e5e55: F1, the check of a saved merchant renewal beside a waiting runoff became too lax (merchant.ts badOrder, service-validation.ts:137); such a file loads and the game stops the next month. No order the candidate accepts leads there. F2, F3 non-blocking. See s28-rY1-report.md."
+      "FAIL, engine and inherited faults after round 3, reviewer rY1 on tree 151e5e55: F1, the check of a saved merchant renewal beside a waiting runoff became too lax (merchant.ts badOrder, service-validation.ts:137); such a file loads and the game stops the next month. No order the candidate accepts leads there. F2, F3 non-blocking. See s28-rY1-report.md.",
+      "FAIL, final verdict on the whole stage, reviewer rY3 on tree 151e5e55, on F1 of rY1 alone, reproduced by its own script. Every other checklist row passes but the coordinator gates. Four small non-blocking points on wording and one needless allowance. See s28-rY3-report.md."
     ],
     "openItems": [
       "4.9.7 other banks selling and buying loans: Stage 27. Closed in Stage 27 (9.27.1-2)",
@@ -3521,10 +3536,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "WAIT FOR THE OWNER. Reviewer rY3 (read-only) may finish and report other findings. With approval: the one-line repair with a test in the merchant check, recheck of the affected part, final verdict, then W13, chain, commit"
+    "nextAction": "Owner decision awaited on s28-fix4-proposed.md: approve the one-line repair with tests and a recheck of the affected part. Resume: acquire the exact tip, restore (or keep this tree, candidate as saved), apply fix4, review, final verdict, W13, chain, commit"
   },
-  "parent": "4feb0d9ecd2620d35b670bea5de39eb86d5a71dc",
+  "parent": "6eb393e30dbbff55756b6da290237150f7bfee6e",
   "event": "save",
-  "nonce": "2925bbea-a95a-41fb-a101-af42ecb4ea22",
-  "recordedAt": "2026-12-24T06:48:52.889Z"
+  "nonce": "ae8957df-331c-477f-a2ed-ca6b2ba40c7e",
+  "recordedAt": "2026-12-24T06:52:44.683Z"
 }
