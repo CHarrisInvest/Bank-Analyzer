@@ -69,8 +69,8 @@ describe('every case of the study',()=>{
   expect(of({price:'discount'})).toMatchObject({breakEvenPolicies:null,crossings:[],payback:null});
   expect(of({price:'premium'})).toMatchObject({breakEvenPolicies:3_750,payback:40});
   expect(of({stress:true})).toMatchObject({breakEvenPolicies:8_450,payback:null});
-  // With $116,690 a month of the bank's common costs, which the accounts do not charge it, the same company needs 9,250 policies and never earns its start back.
-  expect(of({},11_668_982)).toMatchObject({breakEvenPolicies:9_250,payback:null});
+  // With the bank's common costs, which the accounts do not charge it: $172,130 a month by revenue is more than two teams can carry at any size, $130,596 by risk weight needs 9,650 policies, and neither earns its start back.
+  expect(of({},17_213_027)).toMatchObject({breakEvenPolicies:null,payback:null});expect(of({},13_059_644)).toMatchObject({breakEvenPolicies:9_650,payback:null});
  });
  it('finds a small group too small, for its cash and for its capital, and not for its size',()=>{
   const at=(assets:number)=>studyInsurer(c,groupOf(c,assets,rest),base);

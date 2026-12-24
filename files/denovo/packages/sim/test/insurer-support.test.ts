@@ -1,9 +1,9 @@
 import {beforeEach,describe,expect,it,vi} from 'vitest';
-import {ENFORCEMENT_ACTIONS} from '@denovo/config';
+import {bankConfig,ENFORCEMENT_ACTIONS,insurerConfig as q} from '@denovo/config';
 import type {GameState} from '../src/index';
 import {credit,debit,post} from '../src/accounting/ledger';
 import {cents} from '../src/core/money';
-import {child,desk,last,line,terms} from '../bin/insurer';
+import {child,desk,last,line,partner,terms} from '../bin/insurer';
 import {marketBench,need,work} from '../bin/insurer-market';
 import {exposure} from '../src/businesses/powers';
 import {cureOf,INSURANCE,statutoryAt} from '../src/businesses/insurer-capital';
@@ -23,26 +23,27 @@ const give=(s:GameState,n:number)=>b.allowed(s,b.fund(s,'capitalize',n,1));
 
 describe('a company under its state that can pay everything (D2, E4)',()=>{
  it('pays its last claim, then its people once, then hands over what is left and ends; its last months load, and none of them can be told otherwise',()=>{
-  // Four teams and $25,000,000: a storm that leaves it a little under 70% of its control level leaves millions in cash.
-  const s=b.writer({...terms,route:{...terms.route,producers:4,rampMonths:1}} as typeof terms,400_000_000,{premium:80*M});
-  for(let i=0;i<3;i++){sign(s,b.fund(s,'capitalize',700_000_000,1));play(s);}
-  play(s,12);
+  // A partner's company, which costs little, in a state that asks for the whole of the formula and steps in just under it: what is left pays for three years of claims.
+  const x_=marketBench({...bankConfig,insurer:{...q,capital:{...q.capital,authorized:1,takeover:.99}}}),{engine}=x_,position=(s:GameState)=>need(statutoryAt(x_.c,s.entityBooks,1,month(s)-1));
+  const play=(s:GameState,n=1)=>{for(let i=0;i<n;i++){calm(s);x_.play(s);}return s;};
+  const sound=(s:GameState)=>{expect(engine.hash(engine.load(engine.save(s)))).toBe(engine.hash(s));expect(engine.forecast(engine.loadForecast(engine.forecastPacket(s)),{months:3})).toEqual(engine.forecast(s,{months:3}));};
+  const s=x_.writer({...terms,route:partner},400_000_000,{premium:10*M});play(s,12);
   const before=engine.save(s),m0=month(s),after=(loss:number)=>{const x=engine.load(before);storms={[m0]:[[loss,loss]]};return play(x);};
   let low=0,high=40*M;
   for(let i=0;i<24;i++){const mid=Math.floor((low+high)/2);if(desk(after(mid)).seized===undefined)low=mid;else high=mid;}
   const x=after(high);
-  expect(desk(x).seized).toBe(m0);expect(position(x).surplus).toBeGreaterThan(5*M);
+  expect(desk(x).seized).toBe(m0);expect(position(x).surplus).toBeGreaterThan(2*M);
   let guard=0;while(desk(x).completed===undefined&&guard++<70)play(x);
   const rows=desk(x).history,end=need(rows.at(-1)),notice=need(rows.at(-2)),paid=rows.findLast(h=>h.work?.paid.some(n=>n>0));
-  // No bill and no claim ever stood unpaid; three officers and four adjusters are given notice once, a month after the last claim, and it ends the month after that.
+  // No bill and no claim ever stood unpaid; an officer and an adjuster are given notice once, a month after the last claim, and it ends the month after that.
   expect(rows.filter(h=>h.month>m0).every(h=>!h.unpaid&&!h.work?.late)).toBe(true);
   expect(notice.month).toBe(need(paid).month+1);
-  expect(notice.payroll).toBe(4*Math.round((3*22_000_000+4*6_500_000)*1.32/12));expect(notice.cost).toBe(notice.payroll+5_000_000);
+  expect(notice.payroll).toBe(4*Math.round((22_000_000+6_500_000)*1.32/12));expect(notice.cost).toBe(notice.payroll+1_500_000);
   expect(end).toMatchObject({month:notice.month+1,officers:0,seats:0,cost:0,unpaid:0});expect(desk(x).completed).toBe(end.month);
   // All it still had is what the hand-over cost.
   expect(end.estate).toBeGreaterThan(M);expect(at(x,'1120')).toBe(child(x).tax.payable);
   for(const code of Object.values(INSURANCE).slice(0,6))expect(at(x,code)).toBe(0);
-  expect(child(x).history.filter(h=>h.period>m0).every(h=>!h.order)).toBe(true);expect(b.allowed(x,b.fund(x,'distribute',1,1))).toBe(false);
+  expect(child(x).history.filter(h=>h.period>m0).every(h=>!h.order)).toBe(true);expect(x_.allowed(x,x_.fund(x,'distribute',1,1))).toBe(false);
   sound(x);play(x);sound(x);
   // A save that keeps it open, ends it a month early or late, or hands over another sum.
   for(const f of [(y:GameState)=>{delete desk(y).completed;},(y:GameState)=>{desk(y).completed=end.month-1;},(y:GameState)=>{delete need(desk(y).history.at(-1)).estate;},(y:GameState)=>{need(desk(y).history.at(-1)).estate=need(end.estate)-1;}]){

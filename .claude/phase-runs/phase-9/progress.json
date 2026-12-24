@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 771,
+  "sequence": 772,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-24T20:15:34.365Z"
+    "heartbeat": "2026-12-24T20:18:35.538Z"
   },
   "base": "cff85516bb486de277ca68ca6dad3b2e50778869",
-  "candidate": "f79b7c96219cd8e4a5a42963502e0215f93661a0",
+  "candidate": "b2f66d7c5001045a647bc439d872bcf6e6d5028d",
   "files": [
     {
       "path": "denovo/README.md",
@@ -427,9 +427,9 @@
     {
       "path": "denovo/packages/sim/test/insurer-beside.test.ts",
       "mode": "100644",
-      "blob": "ed4d8b9131b8a20914df58a078c631f0beced73e",
-      "bytes": 1936,
-      "sha256": "ffc094af82d5aeb4ae1826d018d45b5591ee6f5d3a70240f9e394d9594eb059b"
+      "blob": "47e50a2e9498f92dcaf7e9279250fbeff0849fe4",
+      "bytes": 2758,
+      "sha256": "3281430a45c6beccc7b8f648b67688c025861ca3fb16bad1fa4807c27b83ad50"
     },
     {
       "path": "denovo/packages/sim/test/insurer-book.test.ts",
@@ -448,16 +448,16 @@
     {
       "path": "denovo/packages/sim/test/insurer-catastrophe.test.ts",
       "mode": "100644",
-      "blob": "7903524fd94c70a16a7b7cddcf584f872e3623e0",
-      "bytes": 12537,
-      "sha256": "2149a2989a6a44e2d6e5936c803b29f378b01576ec55db33bce5e659b5693078"
+      "blob": "f37ce1dc3ad97c575d54732dcf23846be74d40aa",
+      "bytes": 12840,
+      "sha256": "085af0b498f137cdc1d882158abb7edc304a83f1e8cfbb62608c3189726f0201"
     },
     {
       "path": "denovo/packages/sim/test/insurer-cover.test.ts",
       "mode": "100644",
-      "blob": "5da984897b13ee5add961f0a4fc1af9e2cf16727",
-      "bytes": 28396,
-      "sha256": "30ce77c921cedc361f57fc9a91a7e8b2929e5aea476a7e539f1fdcbb7da27a01"
+      "blob": "e3df323ac9222d4be80a8c60bb777f58785f0bb5",
+      "bytes": 29011,
+      "sha256": "752deb8cc02ac85a6232eb801c1e19ef0c1154b3cea075634404dda12b6b69e4"
     },
     {
       "path": "denovo/packages/sim/test/insurer-ends.test.ts",
@@ -476,9 +476,9 @@
     {
       "path": "denovo/packages/sim/test/insurer-float.test.ts",
       "mode": "100644",
-      "blob": "097b22cbe603deb66123288be194053ada498cd0",
-      "bytes": 24868,
-      "sha256": "68f624251cd7659727f1ad7db80f269b41c3d4c7b5b67cb6b46bea3c10434b45"
+      "blob": "d9cf9d9d94fbc0b4f00afe5c225d7a561b1de21d",
+      "bytes": 25238,
+      "sha256": "f47b50446ed7ebaff1305cdcef087a7a083465444951946cc262efe8d8ba3ebb"
     },
     {
       "path": "denovo/packages/sim/test/insurer-guards.test.ts",
@@ -518,16 +518,16 @@
     {
       "path": "denovo/packages/sim/test/insurer-study.test.ts",
       "mode": "100644",
-      "blob": "655783d25b5c29691082e320bef98a96a6ec1021",
-      "bytes": 9723,
-      "sha256": "3883bda681c0647f1f4a9e997d15611ea82b450b95c77f94e523a64ed9b087d6"
+      "blob": "b3893f8d6561a0685096bad072d4daf10037840e",
+      "bytes": 9866,
+      "sha256": "aeaf54e44e88f750d691a36301474a61c9fb826f2d65870c7020fb22e037f7a8"
     },
     {
       "path": "denovo/packages/sim/test/insurer-support.test.ts",
       "mode": "100644",
-      "blob": "2f0f0ea139f4c0cd2e381c8ad662238a4d656018",
-      "bytes": 10541,
-      "sha256": "69c853c2ccf700c17abc1f0a3d7364970a3af714ecd434e596bdd0b45de5d695"
+      "blob": "af2220060812c2c72bd96d461df0a4d7416a7f59",
+      "bytes": 10990,
+      "sha256": "6e1af9b3fb5a9bce52a5b5b4d2f37dd5e9b5ac0601fb902ce655c00091ab4b31"
     },
     {
       "path": "denovo/packages/sim/test/insurer-writing.test.ts",
@@ -4310,8 +4310,8 @@
     "ciCheck": null,
     "nextAction": "Unit D builder at work on s29-fix-w1.md on the main tree, clock started; then the records agent puts in the new figures; GitHub suite and probes; recheck by a fresh reviewer with the final verdict; W13; chain"
   },
-  "parent": "6c582be0e6079a64fa14c62b1c002b3440e5737b",
+  "parent": "d65ab02e4cb6941c678f70077a5fcf2eaf76795f",
   "event": "save",
-  "nonce": "c65c5f33-7ad0-46cd-96a1-942c214e15f6",
-  "recordedAt": "2026-12-24T20:15:34.365Z"
+  "nonce": "ccd94fe8-c5fa-41d7-918c-95b57045966c",
+  "recordedAt": "2026-12-24T20:18:35.538Z"
 }
