@@ -15,5 +15,5 @@ for (const t of failed) console.log(known.includes(t) ? 'EXPECTED' : 'FAILED', t
 for (const [id, n] of odd.slice(0, 10)) console.log('COUNT', n, id);
 console.log('SLOWEST', tests.sort((a, b) => b.ms - a.ms).slice(0, 8).map((t) => `${(t.ms / 1000).toFixed(1)}s ${t.id.slice(-90)}`).join(' | '));
 for (const [k, v] of Object.entries(needs)) console.log('JOB', k, v.result);
-const ok = failed.length === known.length && !odd.length && tests.length > 0 && needs.static.result === 'success' && needs.examples.result === 'success';
+const ok = failed.length === known.length && !odd.length && tests.length > 0 && needs.static.result === 'success' && needs.examples.result === 'success' && needs.play.result === 'success' && needs.errors.result === 'success';
 console.log(ok ? 'RESULT PASS' : 'RESULT FAIL'); process.exit(ok ? 0 : 1);

@@ -56,9 +56,27 @@ jobs:
           B=$(cat ../.github/suite/base); git fetch --depth=1 origin "$B"; git worktree add --detach ../../base "$B"
           cd ../../base/denovo && pnpm install --frozen-lockfile
       - run: bash ../.github/suite/examples.sh ${{ matrix.part }} 3
+  play:
+    runs-on: ubuntu-latest
+    strategy: { fail-fast: false, matrix: { part: [0, 1, 2, 3] } }
+    steps:
+      - *checkout
+      - *node
+      - *pnpm
+      - *install
+      - run: bash ../.github/suite/probes.sh play ${{ matrix.part }} 4
+  errors:
+    runs-on: ubuntu-latest
+    strategy: { fail-fast: false, matrix: { part: [0, 1, 2, 3, 4, 5] } }
+    steps:
+      - *checkout
+      - *node
+      - *pnpm
+      - *install
+      - run: bash ../.github/suite/probes.sh errors ${{ matrix.part }} 6
   summary:
     if: always()
-    needs: [static, unit, examples]
+    needs: [static, unit, examples, play, errors]
     runs-on: ubuntu-latest
     steps:
       - *checkout
