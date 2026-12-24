@@ -45,6 +45,22 @@ describe('a month on the company’s books (B1, B2)',()=>{
   expect(Math.min(...seen.claims.filter(a=>a.line==='property').map(a=>a.month))).toBeGreaterThan(s.meta.monthIndex-13);
   expect(JSON.stringify(seen)).not.toContain('ultimate');expect(JSON.stringify(engine.businesses(s).cases[0])).not.toContain('"luck"');
  });
+ it('counts every policy once: those there were, less those that ended or gave up, and those that came or stayed on',()=>{
+  const s=old();
+  for(let i=0;i<4;i++){
+   const {outside}=need(desk(s).book),m=s.meta.monthIndex,was=work(s),ended=outside.filter(o=>o.month===m-12),premium=ended.reduce((n,o)=>n+o.premium,0),base=ended.reduce((n,o)=>n+o.base,0);
+   play(s);
+   const w=work(s);
+   expect(premium).toBeGreaterThan(0);
+   expect(w.force).toBe(was.force-premium-w.cancelled-w.moved+w.written);
+   // In policies: 0.2% of those with time to run give up, and what was sold came at the price of the day.
+   const sold=(w.renewed+w.won)/bankConfig.service.pricing[w.price];
+   expect(last(s).stock).toBeCloseTo(((was.base-base)*.998+sold)/200000,2);
+   // 89 of a hundred stay at standard rates, 85 a tenth dearer, and all of them had room.
+   expect(w.renewed/bankConfig.service.pricing[w.price]/base).toBeCloseTo(w.price==='premium'?.85:.89,6);
+   expect(w.renewed).toBeLessThan(w.room);
+  }
+ });
  it('gives its ratios from posted cents, and pays its people, systems and agents’ share with nobody covered',()=>{
   const s=old(),x=need(engine.businesses(s).cases[0]?.insurer?.book).year,periods=child(s).ledger.periods.slice(-12),total=(k:string)=>periods.reduce((n,p)=>n+Number(p.activity[c.chart.leafByCode.get(k) as number]),0);
   const earned=-total('7192');
