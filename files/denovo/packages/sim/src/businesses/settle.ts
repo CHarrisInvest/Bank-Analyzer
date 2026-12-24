@@ -267,7 +267,7 @@ export function safe(c: Catalog, s: GameState, month: number, register?: Covered
 
 /**
  * Desks that settle later in the step have no close of the month yet, and a trial of the group reads one.
- * They stand in it as the month finds them: what they held at the last close, and what this month's costs
+ * They stand in it as the month finds them, and those that have closed as they are: what they held at the last close, and what this month's costs
  * left unpaid. Capital markets and swaps desks are only planned until then; a trust desk's row opens at the lock.
  */
 function awaiting(books: EntityBooks, month: number): EntityBooks {
@@ -283,7 +283,8 @@ function awaiting(books: EntityBooks, month: number): EntityBooks {
     ...(books.trusts
       ? { trusts: books.trusts.map((d) => {
           const now = d.history.at(-1), prior = d.history.at(-2);
-          if (now?.month !== month || !prior) return d;
+          // Once it has closed, its own row holds the rights: last month's are only for a trial made before that.
+          if (now?.month !== month || !prior || now.receipts.length || now.placed) return d;
           // The servicing rights it kept, as last valued.
           return { ...d, history: [...d.history.slice(0, -1), { ...now, receipts: prior.receipts, ...(prior.placed ? { placed: prior.placed } : {}) }] };
         }) }
@@ -571,7 +572,7 @@ export function settleEntities(
           ledger: workingCopy(copy.organization.parent.ledger),
         },
       },
-      entityBooks: structuredClone(draft),
+      entityBooks: awaiting(structuredClone(draft), month),
     };
     closeEntities(c, test, ctx.calendar, month);
     if (!safe(c, test, month, register)) return 'Funded capital restriction';

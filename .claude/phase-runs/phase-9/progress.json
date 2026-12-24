@@ -2,21 +2,21 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 600,
+  "sequence": 601,
   "lock": {
     "id": "f89846e1362a142d94f284943ef6b57505f72304c953e9c419acf9c3f8c029a5",
     "started": "2026-12-23T18:29:25.200Z",
-    "heartbeat": "2026-12-24T05:43:04.237Z"
+    "heartbeat": "2026-12-24T05:52:45.608Z"
   },
   "base": "5baa460491b7961dcd92d01a2ea6bdc185e86c17",
-  "candidate": "9c9b9620a7b9206e105584d4bfaba1f4ac59d87f",
+  "candidate": "151e5e5506367ec7cdc8ad57295b15a9db114390",
   "files": [
     {
       "path": "denovo/README.md",
       "mode": "100644",
-      "blob": "a6080ad699ccd55d2d2ee2cbc432870a780dc27d",
-      "bytes": 539598,
-      "sha256": "87572a66f26e03d98aa4907918bd9532436ff37d78a94a1a4a1d02dc4e2905df"
+      "blob": "49611ef0ebc82d3a1bebc98a1c5049ca967a42e0",
+      "bytes": 540088,
+      "sha256": "c18bd941eea21dd80345e7ab276625dd4bcca8150b9b5196dd6f8dd801df503b"
     },
     {
       "path": "denovo/packages/config/data/accounting/coa.json",
@@ -203,9 +203,9 @@
     {
       "path": "denovo/packages/sim/src/businesses/capital-markets.ts",
       "mode": "100644",
-      "blob": "3cfd544c9bea4b5de30344b56030ff63e29073d2",
-      "bytes": 35757,
-      "sha256": "7ea046eb7006a9c6908406c2213bcdea6783257080abcfb8b84f9ecd00f48619"
+      "blob": "417db5529fe951c1a34a6e680951643401abdeab",
+      "bytes": 35380,
+      "sha256": "a6166cdd55b5def3755c399dd5384af6d370a502216219cbb56dc07764b93a91"
     },
     {
       "path": "denovo/packages/sim/src/businesses/catalog.ts",
@@ -245,9 +245,16 @@
     {
       "path": "denovo/packages/sim/src/businesses/lifecycle.ts",
       "mode": "100644",
-      "blob": "55ce5947f04f85776ab5060b7a8afcea9c84bcc7",
-      "bytes": 26797,
-      "sha256": "3f2eb5ed1d95ef3b6e4a152f19faf535d25bf364a875f905da05246619f1187e"
+      "blob": "9f6751713189db75aa966f7a80bbb90966d4fb09",
+      "bytes": 28038,
+      "sha256": "11fb7f1681b164736cbd5996a9ac19aa5a0e544852e6cebac82a461d5b30ccb5"
+    },
+    {
+      "path": "denovo/packages/sim/src/businesses/merchant.ts",
+      "mode": "100644",
+      "blob": "e63bbde212a46b8bc4a597035af1484e16d4894f",
+      "bytes": 11534,
+      "sha256": "ed7d95454276cf05bb4405e053c83d241688d2c1db74d0d57ec49edf93e0d646"
     },
     {
       "path": "denovo/packages/sim/src/businesses/powers.ts",
@@ -259,9 +266,9 @@
     {
       "path": "denovo/packages/sim/src/businesses/profit.ts",
       "mode": "100644",
-      "blob": "1936723bdcc5ed57f9dd1582398807d1547e2966",
-      "bytes": 57270,
-      "sha256": "648e229143197eee55a735c2ba80561f8f1aaa11e9138d8f2449e9c18487cc20"
+      "blob": "6427f48551cee253324fb5a32c1aac828964d141",
+      "bytes": 57877,
+      "sha256": "9387c603ff2f0fe2c26fbc1bf1f1cca1a16608cc8ec9da29fcf2a765d3458e50"
     },
     {
       "path": "denovo/packages/sim/src/businesses/selectors.ts",
@@ -271,18 +278,39 @@
       "sha256": "f8a0726d4c0efb7e69cf2de69295b368df7716f873da04184807b204f03fdf7a"
     },
     {
+      "path": "denovo/packages/sim/src/businesses/service.ts",
+      "mode": "100644",
+      "blob": "2bb7c201d90d54aff2413a10bd7a60e8933d1d21",
+      "bytes": 19632,
+      "sha256": "6d2e788ff1170cfe84bad2e27ec02661ec532f4e2cbc80c766d2f3c77736635c"
+    },
+    {
       "path": "denovo/packages/sim/src/businesses/settle.ts",
       "mode": "100644",
-      "blob": "a97e16e85b8303f0ac31ac250d7c8838a38f976b",
-      "bytes": 27395,
-      "sha256": "2917730ffcd8186ef42989805319b1fa8c11627d69bcebd61b5c98342f266d37"
+      "blob": "30e0fbe048c4c945340722015e055db9dfd69a62",
+      "bytes": 27604,
+      "sha256": "080d3b2953c49969cde03b10a7fe4375caf4a88b1245975b58f3fed4574d930c"
+    },
+    {
+      "path": "denovo/packages/sim/src/businesses/swaps.ts",
+      "mode": "100644",
+      "blob": "5e735a9454d1832756ddcc683f68f8b35254734d",
+      "bytes": 25606,
+      "sha256": "5fa3745c07cf16f86041f5beff371e005b45cf25312362a4ff5fbc8364111977"
+    },
+    {
+      "path": "denovo/packages/sim/src/businesses/syndications.ts",
+      "mode": "100644",
+      "blob": "c1d0a3d85d51707d9e1514b0621b42164bdd21a3",
+      "bytes": 46971,
+      "sha256": "1af33f9bccc7fa832a3965ca21030aa00371e186f7fafdf4ce415bfbba24858d"
     },
     {
       "path": "denovo/packages/sim/src/businesses/validation.ts",
       "mode": "100644",
-      "blob": "0209b1a71f3ffde3ecffe798c1dd7a9c60b35927",
-      "bytes": 13278,
-      "sha256": "a7d21f8ba634af76d275fb75cb268e0e0c669fd7495722f95c4304514cc7eb80"
+      "blob": "1f2583e23b9f6f58948936560fd298b5e91c4af1",
+      "bytes": 13422,
+      "sha256": "c383bddc985dd15dd3bf2363dbd437c986f0a9ea175b169a6622785bd77503a6"
     },
     {
       "path": "denovo/packages/sim/src/corporate/books.ts",
@@ -357,9 +385,9 @@
     {
       "path": "denovo/packages/sim/test/capital-markets-authority.test.ts",
       "mode": "100644",
-      "blob": "91206e205cb8c9d1bf347b77b5141f870290a3ee",
-      "bytes": 19683,
-      "sha256": "beff728c369ba8fc1f9c4dca63a87774517e3fa6282a5554450fe9071989a2f5"
+      "blob": "e6189a4bcfc4d650c42a8544e7f5867d68b404fd",
+      "bytes": 20663,
+      "sha256": "105eb7f3c106b33f105e3461b9f50e3265fbcb86b4c1ed7f7be1215b228f53a6"
     },
     {
       "path": "denovo/packages/sim/test/capital-markets-books.test.ts",
@@ -406,9 +434,9 @@
     {
       "path": "denovo/packages/sim/test/capital-markets-together.test.ts",
       "mode": "100644",
-      "blob": "f1a134d93cec1be04d801ac1b4d3bf3936d93ebe",
-      "bytes": 13962,
-      "sha256": "a47a17c1aed08cba47d23af20985bf962344563a28649ce1f942974dc1e4b3b8"
+      "blob": "6e727c01a4f8bca33ad51885ea6e8950f9142d75",
+      "bytes": 18030,
+      "sha256": "30b2a175f4299937a69e0b8da5843d14bbab09dbf6a72fca5e63e7fff964f891"
     },
     {
       "path": "denovo/packages/sim/test/capital-markets-views.test.ts",
@@ -423,6 +451,13 @@
       "blob": "4f33630d6ac1fb00ebb4bcf70f914a1a68e0a1df",
       "bytes": 24074,
       "sha256": "afc52ffbd82edd281a55bc38caaeac041723ff9c035954ca2c2e6c397fd3ab9d"
+    },
+    {
+      "path": "denovo/packages/sim/test/desk-orders.test.ts",
+      "mode": "100644",
+      "blob": "390fa9d1eeff19f76435fde62e0922c35b88bd07",
+      "bytes": 22496,
+      "sha256": "0ee6b0e98bb2624a3cc9a093fdd521d993ed38a9c2dfb3e1ee792f90851c0fc2"
     },
     {
       "path": "denovo/packages/sim/test/economy-game.test.ts",
@@ -504,23 +539,23 @@
     {
       "path": "docs/spec/24_design_decisions_and_realism_notes.md",
       "mode": "100644",
-      "blob": "2d8b2dd0584efcc5d805656c9d1e7c32e66cfa3a",
-      "bytes": 1173890,
-      "sha256": "bc194aa19b9dcc8f2de7174a4d10bd6a91a937be10bae5c0051c4dd01574b0e8"
+      "blob": "a8cfc09a3b6b15fc4a6c165a2b7d160a7af00fd6",
+      "bytes": 1174151,
+      "sha256": "eff8818ac1f48fb239954834b2864bcd9518467c36d251f6f2e90481136389f4"
     },
     {
       "path": "docs/spec/OWNER_DECISIONS.md",
       "mode": "100644",
-      "blob": "b02d592853b5f62a452b8bbd38e9eda9b0f9e96b",
-      "bytes": 578693,
-      "sha256": "e274770959ab74895a4153c03ca7eb0b262ab2c09f8511c8fd6ebd37e7ff70f9"
+      "blob": "ff5d03cac2e15dabad22d8e20de582fc09fb1c48",
+      "bytes": 579606,
+      "sha256": "6fccbdbfcacb7cf63b930b01fe01d68cc0895bdde1edcd30eaddb2e647524e8d"
     },
     {
       "path": "docs/spec/STATUS.md",
       "mode": "100644",
-      "blob": "c703feeccd1db61b88f03e53d749b5aad8b2f16e",
-      "bytes": 254370,
-      "sha256": "7aa5988294545fd6385f6ab599db48b0bb72e6cd76d551d0e7d9e335aa1c167e"
+      "blob": "897479e3dc28432d3f13f4831791fc5bd12912a8",
+      "bytes": 253159,
+      "sha256": "526395efa0e4ad6a0dbfbf7a4e4258324f54934b62f3f5f8c9d792d920b62c2e"
     }
   ],
   "evidence": [
@@ -3339,6 +3374,13 @@
       "sha256": "39f24d752a1bdc9e2c93ed6c0402cbe3ba90e282a8f5c25941c0397e86374062"
     },
     {
+      "path": "s28-u0-handoff.md",
+      "mode": "100644",
+      "blob": "ed35f275f48dc1abd1744d8a8b5f6aa23b3773f6",
+      "bytes": 8467,
+      "sha256": "6af69e67c2975ecf6bcf3f49058ee080aff508073a284fab263b6a05e04f804f"
+    },
+    {
       "path": "s28-u0-side-0424.txt",
       "mode": "100644",
       "blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
@@ -3392,9 +3434,9 @@
     "stage": 28,
     "stageBase": "5baa460491b7961dcd92d01a2ea6bdc185e86c17",
     "lastApprovedStage": 27,
-    "status": "FIXING",
+    "status": "REVIEWING",
     "unit": "Whole stage; round 3",
-    "role": "builder",
+    "role": "reviewer",
     "completedUnits": [
       "A municipal dealer",
       "B FHC dealer, placement and advice",
@@ -3417,7 +3459,8 @@
       "The inherited FHC crash (corporate.ownership when a past-due finding raises an action after the month standing was read) is fixed in Stage 28, unit C: ID 32 runs only in an FHC and checklist B1 needs the loss of standing to work. Found by a builder before any review, so no correction round.",
       "Owner, 24 December 2026: the inherited faults of STATUS 30, 35 and 36 are repaired at the beginning of Stage 29 (unit 0), or inside a further correction round if Stage 28 needs one. Finished lines are reopened for these faults alone. Read as approval of one further round in Stage 28 if its re-review fails. See owner-inherited-faults.md, s29-unit0-brief.md.",
       "Correction round 3 of Stage 28 opened on the owner words of 24 December 2026 (owner-inherited-faults.md), in two parts: the records of the study, and the inherited faults of STATUS 30, 35 and 36. The recovery tool counts two rounds at most, so its count stays at 2 and this line is the record of the third.",
-      "Owner confirmed on 24 December 2026: \"Proceed with round three\". It holds the records of the study (s28-fix3-records.md) and the inherited faults (s28-fix3-faults.md). A failure after it goes back to the owner."
+      "Owner confirmed on 24 December 2026: \"Proceed with round three\". It holds the records of the study (s28-fix3-records.md) and the inherited faults (s28-fix3-faults.md). A failure after it goes back to the owner.",
+      "Round 3 landed and joined on the main tree. Two defaults added with the inherited repairs, 9.28.40 (Treasury row under zero) and 9.28.41 (no merchant renewal and conversion in one month); STATUS 37 added (late trust consent, another kind of fault, Stage 34)."
     ],
     "assumptions": [
       "W8 unused. Agents play no game on supplied data. See s28-checklist.md.",
@@ -3460,10 +3503,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Records part of round 3 built; reviewer rY2 reads it in the frozen side copy y while builder u0 finishes the inherited faults in side copy u0. Then land u0, join the records (g3-handoff points 1-3), review faults and engine (rY1), final verdict (rY3)"
+    "nextAction": "Final reviews of round 3: rY2 records (frozen copy y), rY1 engine and inherited faults, rY3 boundaries and the final verdict on this candidate. Any blocking finding goes back to the owner"
   },
-  "parent": "2e356a1f9178eed56ac0fd953f19c4574cbd5629",
+  "parent": "23da65320dda91b3da43ca06c3817cb0107f7a64",
   "event": "save",
-  "nonce": "7e4642b9-a7b2-48a7-92f5-ec7bdc417430",
-  "recordedAt": "2026-12-24T05:43:04.237Z"
+  "nonce": "8cbcb607-1d89-4015-8ab0-02bc621f8edc",
+  "recordedAt": "2026-12-24T05:52:45.608Z"
 }

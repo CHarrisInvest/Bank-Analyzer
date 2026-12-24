@@ -12,6 +12,7 @@ import { periodRecord, openPeriod, type PeriodRecord } from '../accounting/ledge
 import { incomeTotals } from '../accounting/selectors';
 import { loanTotals } from '../kernels/loan-kernels';
 import type { Catalog } from '../bank/catalog';
+import { classTotal } from '../bank/measures';
 import { parentCatalog } from '../corporate/books';
 import { roundHalfAway as round } from '../core/money';
 import type { GameState } from '../game/state';
@@ -897,7 +898,7 @@ export function allocate(rows: Fact[], method: Method) {
     if (!d) continue;
     const shares = split(
       pool.noninterestExpense,
-      drivers.map((r) => (d === 'overhead' ? (method === 'rwa' ? r.rwa : Math.max(0, revenue(r))) : r[d])),
+      drivers.map((r) => (d === 'overhead' ? Math.max(0, method === 'rwa' ? r.rwa : revenue(r)) : r[d])),
     );
     shares.forEach((amount, i) => {
       const f = units[i];
@@ -1131,6 +1132,10 @@ export function managementProblem(c: Catalog, s: GameState, packet: boolean, tic
             return 'Invalid agent compensation, expense or settlement';
         }
       }
+      // A subsidiary that owes more than it has stands below nothing among the bank's other assets, which Treasury carries: its weight may fall under nothing by as much, and no other row's by any.
+      const owing = (s.entityBooks?.children ?? []).reduce((v, x) =>
+        x.owner === 1 && x.since <= i ? v + Math.max(0, -classTotal(c, periodRecord(x.ledger, i).closing, 'equity')) : v, 0);
+      const least = owing ? -Math.ceil(owing * c.config.capital.riskWeights.otherAssets) - rows.length : 0;
       const ids = [0, 1, 2, ...(s.entityBooks?.children ?? []).filter((x) => x.since <= i).map((x) => x.id)];
       if (
         new Set(h.keys).size !== h.keys.length ||
@@ -1143,7 +1148,7 @@ export function managementProblem(c: Catalog, s: GameState, packet: boolean, tic
             r.payout < 0 ||
             r.fte < 0 ||
             r.space < 0 ||
-            r.capital < 0 ||
+            (r.capital < 0 && !(r.entity === 1 && r.line === 'alm' && r.rwa >= least)) ||
             r.platform < 0,
         )
       )

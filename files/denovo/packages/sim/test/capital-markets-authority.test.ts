@@ -5,6 +5,9 @@ import {ask,balance,bench,bounds,child,company,desk,last,mandate,need,partner,ro
 import {permits} from '../src/businesses/capital-markets-book';
 import {clearUnderwriting,costUnderwriting,lockUnderwriting,settleUnderwriting} from '../src/businesses/capital-markets';
 import {bankConfig} from '@denovo/config';
+import {exampleMortgage} from '@denovo/config/business-example';
+import {businessCatalog} from '../src/businesses/catalog';
+import {chart,references} from '../bin/business-example';
 
 const b=bench(),{engine,play,sign}=b,c=engine.catalog,q=bankConfig.capitalMarkets;
 const line=(s:GameState)=>need(s.businesses.cases.at(-1));
@@ -306,4 +309,14 @@ describe('municipal dealer authority',()=>{
   twins(s,3);
   expect(desk(s).history.at(-1)?.month).toBe(desk(s).completed);
  });
+});
+
+it('lets a line of the capital markets family, and no other, name a class of security as its product',()=>{
+ // The invented line of the catalog's own test, under an engine that would take the class.
+ const id=bankConfig.capitalMarkets.securities.go,engineOf=need(references.engines.get('exampleSale'));
+ const compile=(family:string,product:string)=>businessCatalog([{...exampleMortgage,family,products:[product]}],bankConfig,chart,
+  {...references,engines:new Map([['exampleSale',{...engineOf,family,products:[product]}]])});
+ expect(compile('capitalMarkets',id)[0]?.line.products).toEqual([id]);
+ expect(()=>compile('mortgage',id)).toThrow('unknown or incompatible product '+id);
+ expect(()=>compile('capitalMarkets','noSuchClass')).toThrow('unknown or incompatible product noSuchClass');
 });

@@ -66,11 +66,6 @@ function agreement(s:GameState,id:number){
  if(!b?.terms.underwriter)throw Error('Missing underwriting authority');
  return {b,t:b.terms.underwriter,route:b.terms.route,share:b.terms.route.mode==='partner'?b.terms.route.bankShare:1};
 }
-/** When a desk's clearing agreement runs out: as signed, or as renewed since. A renewal given this month counts, though a conversion signed after it ends the desk first. */
-export function clearingExpiry(s:GameState,b:BusinessCase){
- const d=s.entityBooks?.underwriters?.find(x=>x.id===b.id);
- return d?.pending?.renew?.expires??d?.expires??b.terms.underwriter?.expires??0;
-}
 const childOf=(s:GameState,id:number)=>s.entityBooks?.children.find(x=>x.scope===id);
 /** The bank, its holding company and every subsidiary: whoever of them issues, it is no client's mandate. */
 const inGroup=(s:GameState,n:number)=>n===1||n===2||!!s.entityBooks?.children.some(x=>x.id===n);

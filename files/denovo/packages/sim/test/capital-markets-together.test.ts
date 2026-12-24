@@ -7,7 +7,7 @@ import {leafOf} from '../src/accounting/coa';
 import {spreadMultiple} from '../src/bank/securities-book';
 import type {GameState} from '../src/index';
 import {CRA_RATINGS,type BusinessTerms} from '@denovo/config';
-import {company,need,take as takeMunicipal} from '../bin/capital-markets';
+import {company,need,take as takeMunicipal,terms as department} from '../bin/capital-markets';
 import {credit,engine,IDS,openGroup,play,sign} from '../bin/capital-markets-group';
 import {bankBench,take} from '../bin/investment-bank';
 import {route as swapRoute,swap} from '../bin/customer-derivatives';
@@ -15,6 +15,8 @@ import {arranger,ticket} from '../bin/securitization';
 import {funded,engine as lender,play as lend,sign as instruct} from '../bin/servicing';
 import {exposure} from '../src/businesses/powers';
 import {trustAssets} from '../src/businesses/books';
+import {costTrusts,lockTrusts,settleTrusts} from '../src/businesses/securitization';
+import {groupStands} from '../src/businesses/settle';
 import {clearUnderwriting,costUnderwriting,lockUnderwriting,settleUnderwriting} from '../src/businesses/capital-markets';
 import {desk as syndicate,last as led} from '../bin/syndications';
 
@@ -150,12 +152,17 @@ describe('a subsidiary’s closing, tested before the other desks of the group h
   order('commit',exposure(t.route));
   return id;
  }
- it('goes on while a municipal company or the swaps office that closes after it owes part of its month’s bill',()=>{
+ /** An investment bank at work, beside a municipal company and the bank's swaps office that each owe part of their bills. */
+ function indebted(){
   const b=bankBench(),s=b.working(),poor=establish(b,s,company,[45000000]),office=establish(b,s,{line:'swapOffice',swap,route:swapRoute},[swapRoute.platformCents]);
-  const owes=()=>[need(desks(s).find(d=>d.id===poor)?.history.at(-1)).unpaid,need(s.entityBooks?.swaps?.[0]?.history.at(-1)).unpaid];
+  const owes=(x=s)=>[need(desks(x).find(d=>d.id===poor)?.history.at(-1)).unpaid,need(x.entityBooks?.swaps?.[0]?.history.at(-1)).unpaid];
   b.play(s);
   expect([poor,office]).toEqual([2,3]);
   expect(Math.min(...owes())).toBeGreaterThan(0);
+  return {b,s,poor,office,owes};
+ }
+ it('goes on while a municipal company or the swaps office that closes after it owes part of its month’s bill',()=>{
+  const {b,s,owes}=indebted();
   b.sign(s,bonds(s,1,{security:'corporate',par:600000000,spread:.01}));
   const copy=b.engine.load(b.engine.save(s));
   b.play(s);b.play(copy);
@@ -166,7 +173,8 @@ describe('a subsidiary’s closing, tested before the other desks of the group h
   // The group's close of the month counts each once, as the trial did.
   expect(need(s.organization.parent?.review).capital.items.filter(i=>i.id.startsWith('underwriting:')).map(i=>i.exposure)).toEqual([close(s,1).inventory]);
  });
- it('goes on while the bank keeps the servicing rights of a trust it sold',()=>{
+ /** A bank under a holding company that sold a trust and kept its servicing rights, beside a municipal company at work. */
+ function servicing(){
   const s=funded(true),month=()=>s.meta.monthIndex,b={sign:instruct,play:lend,clear:(x:GameState)=>{const at=()=>need(x.businesses.cases.at(-1));while(at().status!=='effective'){if(month()>60||at().status==='refused')throw Error('Never effective');if(at().status==='expired')instruct(x,{business:{id:at().id,month:month(),action:'renew'}});lend(x);}return x;}};
   instruct(s,{filings:{bhc:true},loanSales:{mortgageShare:{res_1st_fixed30:0}}});lend(s,4);
   const price=need(lender.common(s).prices.find(p=>p.action==='placement')?.quote).price;
@@ -179,11 +187,69 @@ describe('a subsidiary’s closing, tested before the other desks of the group h
   lend(s,6);
   instruct(s,{securitization:{month:month(),id:trusts,issue:{...ticket(s,'res_1st_fixed30'),servicing:'retained'}}});lend(s);
   expect(trustAssets(need(s.entityBooks),month()-1)).toBeGreaterThan(0);
+  return {s,dealer,month};
+ }
+ for(const later of [0,4])it('goes on while the bank keeps the servicing rights of a trust it sold '+(later?'months before':'the month before'),()=>{
+  const {s,dealer}=servicing();
+  // From the second month on the rights stand in what the trust remitted, and no longer in what was placed.
+  if(later)lend(s,later);
+  const row=need(s.entityBooks?.trusts?.[0]?.history.at(-1));
+  expect([!!row.placed?.rights,row.receipts.some(x=>x.rights?.right)]).toEqual([!later,!!later]);
   instruct(s,bonds(s,dealer,{security:'go',par:150000000,spread:.006}));
   const copy=lender.load(lender.save(s));
   lend(s);lend(copy);
   expect(lender.hash(copy)).toBe(lender.hash(s));
   expect(close(s,dealer)).toMatchObject({forced:false,failed:'',deals:[{allotment:150000000}]});
   expect(close(s,dealer).inventory).toBeGreaterThan(0);
+ });
+ /** The trial of an entity order closes the group as early: before the bank's own desks have closed their month. */
+ const settled=(s:GameState,id:number,m:number)=>need(s.businesses.events.findLast(e=>e.id===id&&e.month===m)).message;
+ it('gives the swaps office that owes the money it needs, and carries out an order for any other subsidiary’s beside it',()=>{
+  const {b,s,poor,office,owes}=indebted(),bytes=b.engine.save(s),amount=100000000;
+  for(const [id,action] of [[poor,'capitalize'],[office,'capitalize'],[1,'capitalize']] as const){
+   const x=b.engine.load(bytes),month=x.meta.monthIndex;
+   b.sign(x,{entityOrders:[{id,month,action,amount}]});
+   const copy=b.engine.load(b.engine.save(x)),packet=b.engine.loadForecast(b.engine.forecastPacket(x));
+   expect(b.engine.forecast(packet,{months:1})).toEqual(b.engine.forecast(x,{months:1}));
+   b.play(x);b.play(copy);
+   expect(b.engine.hash(copy)).toBe(b.engine.hash(x));
+   expect(settled(x,id,month)).toContain(action+' '+amount+' cents settled');
+   expect(owes(x)[1]).toBeGreaterThan(0);
+   // Money given to the office pays its arrears in the month after.
+   b.play(x);
+   expect(owes(x)[1]===0).toBe(id===office);
+  }
+ });
+ it('opens a department at the bank while the swaps office owes part of its bill',()=>{
+  const {b,s,owes}=indebted(),id=establish(b,s,department,[]);
+  expect(owes()[1]).toBeGreaterThan(0);
+  expect(settled(s,id,s.meta.monthIndex-1)).toContain('commit '+exposure(department.route)+' cents settled');
+  expect(desks(s).map(d=>d.id)).toContain(id);
+ });
+ for(const later of [0,4])it('makes the same trial before the trusts have closed their month and after it, with rights kept '+(later?'months before':'the month before'),()=>{
+  const {s,month}=servicing(),k=lender.catalog;
+  if(later)lend(s,later);
+  // With another issue signed for the month, so that rights stand in what is remitted and in what is placed.
+  const order=ticket(s,'res_1st_fixed30');
+  if(order.picks.length)instruct(s,{securitization:{month:month(),id:need(s.entityBooks?.trusts?.[0]).id,issue:{...order,servicing:'retained'}}});
+  lockTrusts(k,s);costTrusts(k,s);
+  const held=trustAssets(need(s.entityBooks),month()-1),bytes=JSON.stringify(s.entityBooks?.trusts);
+  expect(groupStands(k,s,month(),()=>{})).toBe(true);
+  expect(JSON.stringify(s.entityBooks?.trusts)).toBe(bytes);
+  settleTrusts(k,s,null);
+  expect(trustAssets(need(s.entityBooks),month())).not.toBe(held);
+  expect(groupStands(k,s,month(),()=>{})).toBe(true);
+ });
+ for(const later of [0,4])it('carries out an order for a subsidiary’s money while the bank keeps the servicing rights of a trust it sold '+(later?'months before':'the month before'),()=>{
+  const {s,dealer,month}=servicing(),amount=10000000;
+  if(later)lend(s,later);
+  for(const action of ['capitalize','advance'] as const){
+   const m=month();
+   instruct(s,{entityOrders:[{id:dealer,month:m,action,amount}]});
+   const copy=lender.load(lender.save(s));
+   lend(s);lend(copy);
+   expect(lender.hash(copy)).toBe(lender.hash(s));
+   expect(settled(s,dealer,m)).toContain(action+' '+amount+' cents settled');
+  }
  });
 });

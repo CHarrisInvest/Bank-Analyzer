@@ -4,7 +4,7 @@ import {discharged,submitLicense,reviewLicense} from './agency-license';
 import {agencyBars,creditFiles,terminated,annuityRoute,licenseExpiry} from './agency';
 import {providerDue,wealthBars} from './wealth';
 import {officerReview,trustBars} from './trust-office';
-import {bankerBars,clearingExpiry} from './capital-markets';
+import {bankerBars} from './capital-markets';
 import {issuerBars} from './mortgage';
 import { businessCommandSchema, type BusinessCase, type BusinessCommand } from '@denovo/config';
 import type { Catalog } from '../bank/catalog';
@@ -33,6 +33,16 @@ export function mandate(catalog: Catalog, state: GameState, c: BusinessCase) {
   const expected = proposal(catalog, c);
   return state.governance.minutes.findLast(m => m.month === c.consent && m.accepted && !m.withdrawn &&
     JSON.stringify(m.proposal) === JSON.stringify(expected));
+}
+
+/** The lines whose agreement the desk itself renews: the new date is kept on the desk, and the signed terms stay as they were. */
+export const AGREEMENTS = ['syndication', 'underwriter', 'swap', 'arranger'] as const;
+/** When a desk's agreement runs out: as signed, or as renewed since. A renewal given this month counts, though a conversion signed after it ends the desk first. */
+export function agreedUntil(state: GameState, b: BusinessCase) {
+  const e = state.entityBooks, { syndication, underwriter, swap, arranger } = b.terms;
+  const desks = syndication ? e?.syndications : underwriter ? e?.underwriters : swap ? e?.swaps : arranger ? e?.trusts : undefined;
+  const d = [...(desks ?? [])].find(x => x.id === b.id);
+  return d?.pending?.renew?.expires ?? d?.expires ?? (syndication ?? underwriter ?? swap ?? arranger)?.expires ?? 0;
 }
 
 const needsVote = (state: GameState, c: BusinessCase) =>
@@ -68,6 +78,9 @@ export function submitBusiness(catalog: Catalog, regional: RegionalModel | null,
   }
   const conversion=parsed.data.action==='convert'?parsed.data:null;
   const upgrade=parsed.data.action==='launch'?parsed.data.terms.merchant?.upgradeFrom:undefined;
+  // A processor's renewal waits for a desk that goes on: a runoff, a conversion or an upgrade would end it the same month.
+  const ending=conversion?.id??upgrade??(parsed.data.action==='runoff'?parsed.data.id:undefined);
+  if(ending!==undefined&&state.entityBooks?.services?.desks.find(d=>d.id===ending)?.merchant?.action==='renew')return reject();
   const priorDesk=state.businesses.cases.find(b=>b.id===(conversion?.id??upgrade));
   if(upgrade&&(parsed.data.action!=='launch'||!priorDesk||priorDesk.pending||priorDesk.status!=='effective'||
     state.entityBooks?.pending.some(o=>o.id===upgrade)||!state.entityBooks?.services?.desks.some(d=>d.id===upgrade)||
@@ -80,11 +93,13 @@ export function submitBusiness(catalog: Catalog, regional: RegionalModel | null,
      conversion.bankShare<.1||conversion.bankShare>.25))||!!conversion.wealth!==!!priorDesk?.terms.wealth ||
     (conversion.wealth&&(!conversion.wealth.network||conversion.wealth.fund||conversion.wealth.model||
       conversion.bankShare<0.3||conversion.bankShare>0.4))))return reject();
+  // The partner's application carries the desk's agreement as it stands, not as it was first signed.
+  const asRenewed=<T extends object>(t:T)=>({...t,expires:priorDesk?agreedUntil(state,priorDesk):0});
   // A conversion signs a runoff and a separately reviewed referral mandate.
   // No buyer, transfer, commitment or proceeds are presumed.
   const request=parsed.data.action==='convert'?{
     action:'launch' as const,id:state.businesses.next,month,
-    terms:{...(priorDesk?.terms.syndication?{syndication:priorDesk.terms.syndication}:{}),...(priorDesk?.terms.underwriter?{underwriter:{...priorDesk.terms.underwriter,expires:clearingExpiry(state,priorDesk)}}:{}),...(priorDesk?.terms.swap?{swap:priorDesk.terms.swap}:{}),...(priorDesk?.terms.arranger?{arranger:priorDesk.terms.arranger}:{}),...(parsed.data.merchant?{merchant:parsed.data.merchant}:{}),...(priorDesk?.terms.platform?{platform:priorDesk.terms.platform}:{}),...(priorDesk?.terms.ndfi?{ndfi:priorDesk.terms.ndfi}:{}),...(priorDesk?.terms.abl?{abl:priorDesk.terms.abl}:{}),...(priorDesk?.terms.warehouse?{warehouse:priorDesk.terms.warehouse}:{}),...(priorDesk?.terms.correspondent?{correspondent:priorDesk.terms.correspondent}:{}),...(priorDesk?.terms.lease?{lease:{...priorDesk.terms.lease,vendor:parsed.data.vendor}}:{}),...(priorDesk?.terms.agency?{agency:{...priorDesk.terms.agency,expires:licenseExpiry(priorDesk,month)}}:{}),...(priorDesk?.terms.trust?{trust:priorDesk.terms.trust}:{}),...(priorDesk?.terms.servicing?{servicing:priorDesk.terms.servicing}:{}),...(priorDesk?.terms.mortgage?{mortgage:{...priorDesk.terms.mortgage,agency:'aggregator' as const}}:{}),...(parsed.data.wealth?{wealth:parsed.data.wealth}:{}),line:parsed.data.wealth?'networking':priorDesk?.terms.line??'',route:{mode:'partner' as const,counterparty:parsed.data.counterparty,bankShare:parsed.data.bankShare,setupCents:parsed.data.setupCents}}
+    terms:{...(priorDesk?.terms.syndication?{syndication:asRenewed(priorDesk.terms.syndication)}:{}),...(priorDesk?.terms.underwriter?{underwriter:asRenewed(priorDesk.terms.underwriter)}:{}),...(priorDesk?.terms.swap?{swap:asRenewed(priorDesk.terms.swap)}:{}),...(priorDesk?.terms.arranger?{arranger:asRenewed(priorDesk.terms.arranger)}:{}),...(parsed.data.merchant?{merchant:parsed.data.merchant}:{}),...(priorDesk?.terms.platform?{platform:priorDesk.terms.platform}:{}),...(priorDesk?.terms.ndfi?{ndfi:priorDesk.terms.ndfi}:{}),...(priorDesk?.terms.abl?{abl:priorDesk.terms.abl}:{}),...(priorDesk?.terms.warehouse?{warehouse:priorDesk.terms.warehouse}:{}),...(priorDesk?.terms.correspondent?{correspondent:priorDesk.terms.correspondent}:{}),...(priorDesk?.terms.lease?{lease:{...priorDesk.terms.lease,vendor:parsed.data.vendor}}:{}),...(priorDesk?.terms.agency?{agency:{...priorDesk.terms.agency,expires:licenseExpiry(priorDesk,month)}}:{}),...(priorDesk?.terms.trust?{trust:priorDesk.terms.trust}:{}),...(priorDesk?.terms.servicing?{servicing:priorDesk.terms.servicing}:{}),...(priorDesk?.terms.mortgage?{mortgage:{...priorDesk.terms.mortgage,agency:'aggregator' as const}}:{}),...(parsed.data.wealth?{wealth:parsed.data.wealth}:{}),line:parsed.data.wealth?'networking':priorDesk?.terms.line??'',route:{mode:'partner' as const,counterparty:parsed.data.counterparty,bankShare:parsed.data.bankShare,setupCents:parsed.data.setupCents}}
   }:parsed.data;
   const book = state.businesses;
   let c: BusinessCase;
@@ -129,7 +144,6 @@ export function submitBusiness(catalog: Catalog, regional: RegionalModel | null,
       earliest: null, effective: null, reviews: [], extended: false, status: 'queued', pending: null };
   } else {
     const prior = book.cases.find(x => x.id === request.id);
-    if(request.action==='runoff'&&state.entityBooks?.services?.desks.find(d=>d.id===request.id)?.merchant?.action==='renew')return reject();
     if (state.entityBooks?.pending.some(o=>o.id===request.id) || !prior || prior.pending || !available(prior, request.action, month)) return reject();
     if(prior.terms.syndication&&request.action==='restart'){
       const d=state.entityBooks?.syndications?.find(x=>x.id===prior.id);

@@ -13545,7 +13545,7 @@ supplied data beyond the chain's.
 
 Row 28 of 9.P1 (catalog 32 and 33), after 17 and 26, in the
 [Phase 9 run](STATUS.md#phase-9-run-stages-2636). Base 5baa4604.
-[Decisions 9.28.1–39](OWNER_DECISIONS.md#phase-9-stage-28--capital-markets).
+[Decisions 9.28.1–41](OWNER_DECISIONS.md#phase-9-stage-28--capital-markets).
 [Worked examples and evidence](../../denovo/README.md#capital-markets).
 Judgment figures, each with its reason, are in
 `config/data/businesses/capital-markets.json` and `investment-bank.json`.
@@ -13599,7 +13599,11 @@ catalog 27 its share of the bank's. Round 3, by the owner's word of
 24 December 2026 (“Proceed with round three”), corrects that, adds the
 missing columns and tests for five lines of the engine, and repairs the
 inherited faults of STATUS 30, 35 and 36.
-Faults: to be joined by the coordinator.
+These were saves refused after two
+orders in one month, renewals lost in a conversion, and entity orders or
+old debts of a swaps office that stopped the game or its saves, on
+customer swaps, syndications, trusts and merchant services (9.28.40–41).
+One of another kind was found and left (STATUS 37).
 The result: to be filled by the coordinator.
 
 **Lines together.** Both municipal desks, the investment bank, catalog
