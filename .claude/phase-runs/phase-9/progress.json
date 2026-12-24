@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 689,
+  "sequence": 690,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-24T14:26:10.937Z"
+    "heartbeat": "2026-12-24T14:36:04.234Z"
   },
   "base": "cff85516bb486de277ca68ca6dad3b2e50778869",
   "candidate": "10ab93ba557306cefdfbe1481d7d561ad6e0694b",
@@ -3409,6 +3409,20 @@
       "sha256": "e401eb38d89c5dafe2c8b5c20f577efde1fb7449c9052fec20838e4dc62f46fc"
     },
     {
+      "path": "s29-f1-final.txt",
+      "mode": "100644",
+      "blob": "d355f1a6290c0e75eb353f5688dd1423bb104438",
+      "bytes": 27194,
+      "sha256": "5655ad0d05a67ca887180e1c8e008971dbab10a790380a799682f0daf8e751be"
+    },
+    {
+      "path": "s29-f1-handoff.md",
+      "mode": "100644",
+      "blob": "19b87ac20fe7ac90e5657a661680585f5433d2ab",
+      "bytes": 8711,
+      "sha256": "63827ff40937c4bd1fb2aa381b02817f4954d71f75200660581f0398bd8262fa"
+    },
+    {
       "path": "s29-f1-side-241337.txt",
       "mode": "100644",
       "blob": "2399edd7201e27dce0b28acba6315be8aec88f0b",
@@ -3568,6 +3582,13 @@
       "blob": "05ef363912c7ac0d83035251cec927a0ba3feaac",
       "bytes": 252781,
       "sha256": "60145a5701ec3aaddbb926e0261b02382482cd445ba635545e3b29a6683f6925"
+    },
+    {
+      "path": "s32-side-241435.txt",
+      "mode": "100644",
+      "blob": "1a76b8294b844536f70d8077452e726355e7e41d",
+      "bytes": 253914,
+      "sha256": "0168b9fedc20557ccdb8432b7a0437a553cd0144d5708021885ba58f5f07c0de"
     }
   ],
   "progress": {
@@ -3609,8 +3630,8 @@
     "ciCheck": null,
     "nextAction": "Stage 29: correction round 1 in side copy r29f, builder b1 of unit B on the main tree. Stage 32: its correction round 1 in side copy s32. Land r29f when unit B hands in, then recheck"
   },
-  "parent": "90f206827ccbc1f331e1a6794fb4e161b9c566c5",
+  "parent": "3bf3745b1cd04f563e5f18aa1c5ad65021414d64",
   "event": "save",
-  "nonce": "8dc6d254-0db1-44ae-8915-1b834bf997c9",
-  "recordedAt": "2026-12-24T14:26:10.937Z"
+  "nonce": "253f563b-080d-4930-b89c-76a6ec41412e",
+  "recordedAt": "2026-12-24T14:36:04.234Z"
 }
