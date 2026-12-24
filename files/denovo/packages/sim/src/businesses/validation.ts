@@ -90,7 +90,7 @@ export function businessProblem(catalog: Catalog, state: GameState, projection =
       if(!source||source.id>=c.id||(source.terms.line!==p.id&&!(source.terms.line==='privateBanking'&&p.id==='networking'&&!lines.has(p.id)))||(!upgrade&&(source.terms.route.mode==='partner'||c.terms.route.mode!=='partner'||(source.terms.merchant&&c.terms.merchant?.model!=='referral')))||
         ![...(state.entityBooks?.services?.desks.filter(d=>d.bank||source.terms.merchant||source.terms.agency)??[]),...(state.entityBooks?.syndications??[]),...(state.entityBooks?.underwriters??[]),...(state.entityBooks?.swaps??[]),...(state.entityBooks?.trusts??[]),...(state.entityBooks?.leases??[]),...(state.entityBooks?.sba??[]),...(state.mortgages??[]),...(state.entityBooks?.servicing??[])].some(d=>d.id===source.id&&(d.exit===c.signed||source.pending==='runoff'&&c.signed===next))||
         b.cases.some(other=>other.id<c.id&&other.converts===source.id))return invalid;
-      // The partner's application carries the desk's agreement as it stood: a renewal given in the month of the conversion is seen only until the desk is wound down.
+      // The partner's application carries the desk's agreement as it stood: a renewal given in the month of the conversion is seen only until that month is played.
       const kind=AGREEMENTS.find(k=>source.terms[k]),from=kind&&source.terms[kind],held=kind&&c.terms[kind],until=agreedUntil(state,source);
       if(from&&(!held||JSON.stringify({...held,expires:0})!==JSON.stringify({...from,expires:0})||
         held.expires<until||c.signed===next&&held.expires!==until))return invalid;

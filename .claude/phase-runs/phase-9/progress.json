@@ -2,21 +2,21 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 611,
+  "sequence": 612,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-24T07:18:40.561Z"
+    "heartbeat": "2026-12-24T07:22:44.596Z"
   },
   "base": "5baa460491b7961dcd92d01a2ea6bdc185e86c17",
-  "candidate": "fd8dc6d127c8051b7966d464b8b1f76dee7f1d96",
+  "candidate": "24a733e0fbc4c0f0a1241c979e983b4d377dc2fb",
   "files": [
     {
       "path": "denovo/README.md",
       "mode": "100644",
-      "blob": "49611ef0ebc82d3a1bebc98a1c5049ca967a42e0",
-      "bytes": 540088,
-      "sha256": "c18bd941eea21dd80345e7ab276625dd4bcca8150b9b5196dd6f8dd801df503b"
+      "blob": "bb85d004a68c0a48fde558695972bb1391c441fa",
+      "bytes": 540601,
+      "sha256": "3ae2ae017e98a2cd7b87bbb3e417023f57108ba2924b3376ecb55fb5668fb1e9"
     },
     {
       "path": "denovo/packages/config/data/accounting/coa.json",
@@ -315,9 +315,9 @@
     {
       "path": "denovo/packages/sim/src/businesses/validation.ts",
       "mode": "100644",
-      "blob": "78a50a2f5039762964f57ca50f872389fc229df9",
-      "bytes": 13260,
-      "sha256": "c6498e9456ff8e7f4e33c52885a5ed09a3f9d088f777e326b42ee0420fc5fe45"
+      "blob": "2ca98f4c5ac9b36a2d364947878669cf11e600b7",
+      "bytes": 13258,
+      "sha256": "717736768882d9076495cb00118e7316786026b373c36feb786203e5a63676ae"
     },
     {
       "path": "denovo/packages/sim/src/corporate/books.ts",
@@ -546,23 +546,23 @@
     {
       "path": "docs/spec/24_design_decisions_and_realism_notes.md",
       "mode": "100644",
-      "blob": "a8cfc09a3b6b15fc4a6c165a2b7d160a7af00fd6",
-      "bytes": 1174151,
-      "sha256": "eff8818ac1f48fb239954834b2864bcd9518467c36d251f6f2e90481136389f4"
+      "blob": "dae809253e07e92ceaecde8ade3fd4358f6403d2",
+      "bytes": 1174564,
+      "sha256": "13211b5411bc05e30080a94479fef8fc77e7c31d8cafc108adf920bf5336e737"
     },
     {
       "path": "docs/spec/OWNER_DECISIONS.md",
       "mode": "100644",
-      "blob": "ff5d03cac2e15dabad22d8e20de582fc09fb1c48",
-      "bytes": 579606,
-      "sha256": "6fccbdbfcacb7cf63b930b01fe01d68cc0895bdde1edcd30eaddb2e647524e8d"
+      "blob": "692b38a121a2c2941aa856e41b15ad471ebf0d2e",
+      "bytes": 579807,
+      "sha256": "61f4593a788c8baf49b3fe227b5f6532e8b6b64b37cbad4321baa8e4808150dd"
     },
     {
       "path": "docs/spec/STATUS.md",
       "mode": "100644",
-      "blob": "897479e3dc28432d3f13f4831791fc5bd12912a8",
-      "bytes": 253159,
-      "sha256": "526395efa0e4ad6a0dbfbf7a4e4258324f54934b62f3f5f8c9d792d920b62c2e"
+      "blob": "a0e7a8419a3b775342c4ad952853e0b0e8deba44",
+      "bytes": 254693,
+      "sha256": "a761b8beef46c3512bc0d7f4d8b3454ae099f665a59a64e1b31b58bfbeafb327"
     }
   ],
   "evidence": [
@@ -3558,8 +3558,8 @@
     "ciCheck": null,
     "nextAction": "Fresh builder f4 at work on s28-fix4.md on the main tree. Then reviewer rZ rechecks the change and gives the final verdict, then W13, chain, commit"
   },
-  "parent": "02b779658eb252984ffa3f7cfc4e4f257cc913d0",
+  "parent": "8eb24c50434e0740db159ee038eeb74f796b4041",
   "event": "autosave",
-  "nonce": "1fd60926-7db1-4ab0-98c8-4a644015b147",
-  "recordedAt": "2026-12-24T07:18:40.561Z"
+  "nonce": "45f23396-6ca4-40d8-be44-21a9ad38ae15",
+  "recordedAt": "2026-12-24T07:22:44.596Z"
 }

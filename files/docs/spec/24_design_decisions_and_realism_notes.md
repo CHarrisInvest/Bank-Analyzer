@@ -13598,11 +13598,13 @@ ones and gave 9.17.9 for it, which in fact charges the broker-dealer of
 catalog 27 its share of the bank's. Round 3, by the owner's word of
 24 December 2026 (“Proceed with round three”), corrects that, adds the
 missing columns and tests for five lines of the engine, and repairs the
-inherited faults of STATUS 30, 35 and 36.
-These were saves refused after two
-orders in one month, renewals lost in a conversion, and entity orders or
-old debts of a swaps office that stopped the game or its saves, on
-customer swaps, syndications, trusts and merchant services (9.28.40–41).
+inherited faults of STATUS 30, 35 and 36, which the owner had said could
+go with such a round: on customer swaps and syndications, saves refused
+after two orders in one month and renewals lost in a conversion; and
+entity orders and old debts of a swaps office that stopped the game or
+its saves. By the coordinator's order to look for the same faults
+elsewhere, a trust desk's lost renewals and the merchant desk's orders
+were mended too. The choices made are 9.28.40–41.
 One of another kind was found and left (STATUS 37).
 The result: to be filled by the coordinator.
 
@@ -13616,10 +13618,12 @@ neither base case breaks even. The accounts charge the municipal
 department its share. They charge the investment bank and the municipal
 company nothing, which is this stage's own choice (9.28.39), so the
 investment bank's shares below are what it would carry if it were weighed
-as catalog 27's broker-dealer is. On its own costs it breaks even at nine
-mandates a year, inside the band, and does not repay its ramp in ten
-years. The study is before tax; the coupons' exemption would turn the
-municipal desk's $80,000 short on its own costs into about $18,000 earned.
+as catalog 27's broker-dealer is. Both lines' shares are the example's,
+from banks of $61M and $97M of deposits, the same at every size. On its
+own costs it breaks even at nine mandates a year, inside the band, and does
+not repay its ramp in ten years. No issuer fails in the study, and it is
+before tax; the coupons' exemption would turn the municipal desk's $80,000
+short on its own costs into about $18,000 earned.
 
 | Measure | Result |
 |---|---|
@@ -13629,8 +13633,8 @@ municipal desk's $80,000 short on its own costs into about $18,000 earned.
 | Municipal study: own costs / shared by revenue / by risk weight | Base case: 39 / 62 / 61 issues needed where one team closes 36; $79,641 / $927,414 / $904,167 a year short. Of 486 cases, 246 / 189 / 192 break even within what the team could close, 132 / 51 / 54 of them inside $200M–600M, and in 88 / 56 / 56 enough clients come and the limits let the desk take them; 77 / 56 / 56 are paid back in ten years, 16 / 11 / 9 of them inside 24–84 months; there is money for 34 / 24 / 24. No adverse case |
 | Investment banking study: own costs / what it would carry by revenue / by risk weight | Base case: 9 / 14 / 13 mandates needed where nine come; $163,141 earned / $1,145,791 short / $1,077,117 short a year. Of 486 cases, all break even within what the team could close, 288 / 153 / 153 of them inside $3M–8M of fees, and in 123 / 81 / 81 enough clients come; 108 / 72 / 72 are paid back, 54 / 48 / 48 inside the band; there is money for 36 / 24 / 24, none at the advised $10B. No adverse case |
 | Two ways of reckoning | All 2,916 cases of the tests, and every case above, agree with a worksheet typed by hand. A further one that shares no code gives the same counts and base cases |
-| Random play on invented banks | Unit A's builder 440 bank-months, its reviewers 400 and 1,524; unit B's 420 and 950; unit C's builder 726, its reviewer about 970; the whole stage's reviewer about 1,250; round 2's builder 240, with the swaps office in the group; the second engine reviewer 470 |
-| Breaking the code on purpose | Unit A's second review 30 of 30 caught; unit B 46 of 48, its review 27 of 31 and the other four since; unit C 31 of 32, its review 27 of 31 and the other four since; the whole stage 25 of 29, the other four since, then 15 of 22 and 13 of 15, of which two change nothing and round 3 tests the rest. Each other survivor is a check made twice, or a clause since removed |
+| Random play on invented banks | Unit A's builder 440 bank-months, its reviewers 400 and 1,524; unit B's 420 and 950; unit C's builder 726, its reviewer about 970; the whole stage's reviewer about 1,250; round 2's builder 240, with the swaps office in the group; the second engine reviewer 470; round 3's builder 831, on the lines with inherited faults |
+| Breaking the code on purpose | Unit A's second review 30 of 30 caught; unit B 46 of 48, its review 27 of 31 and the other four since; unit C 31 of 32, its review 27 of 31 and the other four since; the whole stage 25 of 29, the other four since, then 15 of 22 and 13 of 15, of which two change nothing and round 3 tests the rest; round 3's builders 12 of 12 and 41 of 41. Each other survivor is a check made twice, or a clause since removed |
 | W13, three pairs | to be filled by the coordinator |
 | Chain | to be filled by the coordinator |
 | CI | to be filled by the coordinator |
