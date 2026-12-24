@@ -1,0 +1,659 @@
+diff --git a/denovo/packages/sim/src/businesses/capital-markets.ts b/denovo/packages/sim/src/businesses/capital-markets.ts
+index 3cfd544c..417db552 100644
+--- a/denovo/packages/sim/src/businesses/capital-markets.ts
++++ b/denovo/packages/sim/src/businesses/capital-markets.ts
+@@ -66,11 +66,6 @@ function agreement(s:GameState,id:number){
+  if(!b?.terms.underwriter)throw Error('Missing underwriting authority');
+  return {b,t:b.terms.underwriter,route:b.terms.route,share:b.terms.route.mode==='partner'?b.terms.route.bankShare:1};
+ }
+-/** When a desk's clearing agreement runs out: as signed, or as renewed since. A renewal given this month counts, though a conversion signed after it ends the desk first. */
+-export function clearingExpiry(s:GameState,b:BusinessCase){
+- const d=s.entityBooks?.underwriters?.find(x=>x.id===b.id);
+- return d?.pending?.renew?.expires??d?.expires??b.terms.underwriter?.expires??0;
+-}
+ const childOf=(s:GameState,id:number)=>s.entityBooks?.children.find(x=>x.scope===id);
+ /** The bank, its holding company and every subsidiary: whoever of them issues, it is no client's mandate. */
+ const inGroup=(s:GameState,n:number)=>n===1||n===2||!!s.entityBooks?.children.some(x=>x.id===n);
+diff --git a/denovo/packages/sim/src/businesses/lifecycle.ts b/denovo/packages/sim/src/businesses/lifecycle.ts
+index 55ce5947..9f675171 100644
+--- a/denovo/packages/sim/src/businesses/lifecycle.ts
++++ b/denovo/packages/sim/src/businesses/lifecycle.ts
+@@ -4,7 +4,7 @@ import {discharged,submitLicense,reviewLicense} from './agency-license';
+ import {agencyBars,creditFiles,terminated,annuityRoute,licenseExpiry} from './agency';
+ import {providerDue,wealthBars} from './wealth';
+ import {officerReview,trustBars} from './trust-office';
+-import {bankerBars,clearingExpiry} from './capital-markets';
++import {bankerBars} from './capital-markets';
+ import {issuerBars} from './mortgage';
+ import { businessCommandSchema, type BusinessCase, type BusinessCommand } from '@denovo/config';
+ import type { Catalog } from '../bank/catalog';
+@@ -35,6 +35,16 @@ export function mandate(catalog: Catalog, state: GameState, c: BusinessCase) {
+     JSON.stringify(m.proposal) === JSON.stringify(expected));
+ }
+ 
++/** The lines whose agreement the desk itself renews: the new date is kept on the desk, and the signed terms stay as they were. */
++export const AGREEMENTS = ['syndication', 'underwriter', 'swap', 'arranger'] as const;
++/** When a desk's agreement runs out: as signed, or as renewed since. A renewal given this month counts, though a conversion signed after it ends the desk first. */
++export function agreedUntil(state: GameState, b: BusinessCase) {
++  const e = state.entityBooks, { syndication, underwriter, swap, arranger } = b.terms;
++  const desks = syndication ? e?.syndications : underwriter ? e?.underwriters : swap ? e?.swaps : arranger ? e?.trusts : undefined;
++  const d = [...(desks ?? [])].find(x => x.id === b.id);
++  return d?.pending?.renew?.expires ?? d?.expires ?? (syndication ?? underwriter ?? swap ?? arranger)?.expires ?? 0;
++}
++
+ const needsVote = (state: GameState, c: BusinessCase) =>
+   c.terms.route.mode === 'buy' && !privateOwners(state.organization.listing);
+ 
+@@ -68,6 +78,9 @@ export function submitBusiness(catalog: Catalog, regional: RegionalModel | null,
+   }
+   const conversion=parsed.data.action==='convert'?parsed.data:null;
+   const upgrade=parsed.data.action==='launch'?parsed.data.terms.merchant?.upgradeFrom:undefined;
++  // A processor's renewal waits for a desk that goes on: a runoff, a conversion or an upgrade would end it the same month.
++  const ending=conversion?.id??upgrade??(parsed.data.action==='runoff'?parsed.data.id:undefined);
++  if(ending!==undefined&&state.entityBooks?.services?.desks.find(d=>d.id===ending)?.merchant?.action==='renew')return reject();
+   const priorDesk=state.businesses.cases.find(b=>b.id===(conversion?.id??upgrade));
+   if(upgrade&&(parsed.data.action!=='launch'||!priorDesk||priorDesk.pending||priorDesk.status!=='effective'||
+     state.entityBooks?.pending.some(o=>o.id===upgrade)||!state.entityBooks?.services?.desks.some(d=>d.id===upgrade)||
+@@ -80,11 +93,13 @@ export function submitBusiness(catalog: Catalog, regional: RegionalModel | null,
+      conversion.bankShare<.1||conversion.bankShare>.25))||!!conversion.wealth!==!!priorDesk?.terms.wealth ||
+     (conversion.wealth&&(!conversion.wealth.network||conversion.wealth.fund||conversion.wealth.model||
+       conversion.bankShare<0.3||conversion.bankShare>0.4))))return reject();
++  // The partner's application carries the desk's agreement as it stands, not as it was first signed.
++  const asRenewed=<T extends object>(t:T)=>({...t,expires:priorDesk?agreedUntil(state,priorDesk):0});
+   // A conversion signs a runoff and a separately reviewed referral mandate.
+   // No buyer, transfer, commitment or proceeds are presumed.
+   const request=parsed.data.action==='convert'?{
+     action:'launch' as const,id:state.businesses.next,month,
+-    terms:{...(priorDesk?.terms.syndication?{syndication:priorDesk.terms.syndication}:{}),...(priorDesk?.terms.underwriter?{underwriter:{...priorDesk.terms.underwriter,expires:clearingExpiry(state,priorDesk)}}:{}),...(priorDesk?.terms.swap?{swap:priorDesk.terms.swap}:{}),...(priorDesk?.terms.arranger?{arranger:priorDesk.terms.arranger}:{}),...(parsed.data.merchant?{merchant:parsed.data.merchant}:{}),...(priorDesk?.terms.platform?{platform:priorDesk.terms.platform}:{}),...(priorDesk?.terms.ndfi?{ndfi:priorDesk.terms.ndfi}:{}),...(priorDesk?.terms.abl?{abl:priorDesk.terms.abl}:{}),...(priorDesk?.terms.warehouse?{warehouse:priorDesk.terms.warehouse}:{}),...(priorDesk?.terms.correspondent?{correspondent:priorDesk.terms.correspondent}:{}),...(priorDesk?.terms.lease?{lease:{...priorDesk.terms.lease,vendor:parsed.data.vendor}}:{}),...(priorDesk?.terms.agency?{agency:{...priorDesk.terms.agency,expires:licenseExpiry(priorDesk,month)}}:{}),...(priorDesk?.terms.trust?{trust:priorDesk.terms.trust}:{}),...(priorDesk?.terms.servicing?{servicing:priorDesk.terms.servicing}:{}),...(priorDesk?.terms.mortgage?{mortgage:{...priorDesk.terms.mortgage,agency:'aggregator' as const}}:{}),...(parsed.data.wealth?{wealth:parsed.data.wealth}:{}),line:parsed.data.wealth?'networking':priorDesk?.terms.line??'',route:{mode:'partner' as const,counterparty:parsed.data.counterparty,bankShare:parsed.data.bankShare,setupCents:parsed.data.setupCents}}
++    terms:{...(priorDesk?.terms.syndication?{syndication:asRenewed(priorDesk.terms.syndication)}:{}),...(priorDesk?.terms.underwriter?{underwriter:asRenewed(priorDesk.terms.underwriter)}:{}),...(priorDesk?.terms.swap?{swap:asRenewed(priorDesk.terms.swap)}:{}),...(priorDesk?.terms.arranger?{arranger:asRenewed(priorDesk.terms.arranger)}:{}),...(parsed.data.merchant?{merchant:parsed.data.merchant}:{}),...(priorDesk?.terms.platform?{platform:priorDesk.terms.platform}:{}),...(priorDesk?.terms.ndfi?{ndfi:priorDesk.terms.ndfi}:{}),...(priorDesk?.terms.abl?{abl:priorDesk.terms.abl}:{}),...(priorDesk?.terms.warehouse?{warehouse:priorDesk.terms.warehouse}:{}),...(priorDesk?.terms.correspondent?{correspondent:priorDesk.terms.correspondent}:{}),...(priorDesk?.terms.lease?{lease:{...priorDesk.terms.lease,vendor:parsed.data.vendor}}:{}),...(priorDesk?.terms.agency?{agency:{...priorDesk.terms.agency,expires:licenseExpiry(priorDesk,month)}}:{}),...(priorDesk?.terms.trust?{trust:priorDesk.terms.trust}:{}),...(priorDesk?.terms.servicing?{servicing:priorDesk.terms.servicing}:{}),...(priorDesk?.terms.mortgage?{mortgage:{...priorDesk.terms.mortgage,agency:'aggregator' as const}}:{}),...(parsed.data.wealth?{wealth:parsed.data.wealth}:{}),line:parsed.data.wealth?'networking':priorDesk?.terms.line??'',route:{mode:'partner' as const,counterparty:parsed.data.counterparty,bankShare:parsed.data.bankShare,setupCents:parsed.data.setupCents}}
+   }:parsed.data;
+   const book = state.businesses;
+   let c: BusinessCase;
+@@ -129,7 +144,6 @@ export function submitBusiness(catalog: Catalog, regional: RegionalModel | null,
+       earliest: null, effective: null, reviews: [], extended: false, status: 'queued', pending: null };
+   } else {
+     const prior = book.cases.find(x => x.id === request.id);
+-    if(request.action==='runoff'&&state.entityBooks?.services?.desks.find(d=>d.id===request.id)?.merchant?.action==='renew')return reject();
+     if (state.entityBooks?.pending.some(o=>o.id===request.id) || !prior || prior.pending || !available(prior, request.action, month)) return reject();
+     if(prior.terms.syndication&&request.action==='restart'){
+       const d=state.entityBooks?.syndications?.find(x=>x.id===prior.id);
+diff --git a/denovo/packages/sim/src/businesses/merchant.ts b/denovo/packages/sim/src/businesses/merchant.ts
+index fd228441..e63bbde2 100644
+--- a/denovo/packages/sim/src/businesses/merchant.ts
++++ b/denovo/packages/sim/src/businesses/merchant.ts
+@@ -96,9 +96,10 @@ export function acquiringClose(c:BankConfig,b:BusinessCase,h:ServiceClose,prior:
+     received,paid,reserve,restricted,monitoring,cost,finding,outstanding:!!(restricted||lots.length||estate||held)};
+ }
+ 
++/** Whether a desk may not be given this order. A restart, or a runoff after a reconciliation, signed after it in the same month takes nothing from it. */
+ export function badOrder(b:BusinessCase,d:Desk,o:MerchantAction,month:number){
+   const x=d.history.at(-1)?.merchant,t=b.terms.merchant;
+-  if(!t||!x||b.pending||d.completed!==undefined||!merchantAction.safeParse(o).success)return true;
++  if(!t||!x||d.completed!==undefined||!merchantAction.safeParse(o).success)return true;
+   if(o.action==='transfer')return d.exit===undefined||!d.history.at(-1)?.stock||x.carry.held||o.counterparty===t.processor;
+   if(o.processor!==t.processor)return true;
+   if(o.action==='reconcile')return !x.carry.held||o.held!==x.restricted;
+diff --git a/denovo/packages/sim/src/businesses/profit.ts b/denovo/packages/sim/src/businesses/profit.ts
+index 1936723b..6427f485 100644
+--- a/denovo/packages/sim/src/businesses/profit.ts
++++ b/denovo/packages/sim/src/businesses/profit.ts
+@@ -12,6 +12,7 @@ import { periodRecord, openPeriod, type PeriodRecord } from '../accounting/ledge
+ import { incomeTotals } from '../accounting/selectors';
+ import { loanTotals } from '../kernels/loan-kernels';
+ import type { Catalog } from '../bank/catalog';
++import { classTotal } from '../bank/measures';
+ import { parentCatalog } from '../corporate/books';
+ import { roundHalfAway as round } from '../core/money';
+ import type { GameState } from '../game/state';
+@@ -897,7 +898,7 @@ export function allocate(rows: Fact[], method: Method) {
+     if (!d) continue;
+     const shares = split(
+       pool.noninterestExpense,
+-      drivers.map((r) => (d === 'overhead' ? (method === 'rwa' ? r.rwa : Math.max(0, revenue(r))) : r[d])),
++      drivers.map((r) => (d === 'overhead' ? Math.max(0, method === 'rwa' ? r.rwa : revenue(r)) : r[d])),
+     );
+     shares.forEach((amount, i) => {
+       const f = units[i];
+@@ -1131,6 +1132,10 @@ export function managementProblem(c: Catalog, s: GameState, packet: boolean, tic
+             return 'Invalid agent compensation, expense or settlement';
+         }
+       }
++      // A subsidiary that owes more than it has stands below nothing among the bank's other assets, which Treasury carries: its weight may fall under nothing by as much, and no other row's by any.
++      const owing = (s.entityBooks?.children ?? []).reduce((v, x) =>
++        x.owner === 1 && x.since <= i ? v + Math.max(0, -classTotal(c, periodRecord(x.ledger, i).closing, 'equity')) : v, 0);
++      const least = owing ? -Math.ceil(owing * c.config.capital.riskWeights.otherAssets) - rows.length : 0;
+       const ids = [0, 1, 2, ...(s.entityBooks?.children ?? []).filter((x) => x.since <= i).map((x) => x.id)];
+       if (
+         new Set(h.keys).size !== h.keys.length ||
+@@ -1143,7 +1148,7 @@ export function managementProblem(c: Catalog, s: GameState, packet: boolean, tic
+             r.payout < 0 ||
+             r.fte < 0 ||
+             r.space < 0 ||
+-            r.capital < 0 ||
++            (r.capital < 0 && !(r.entity === 1 && r.line === 'alm' && r.rwa >= least)) ||
+             r.platform < 0,
+         )
+       )
+diff --git a/denovo/packages/sim/src/businesses/service.ts b/denovo/packages/sim/src/businesses/service.ts
+index 54c051ef..2bb7c201 100644
+--- a/denovo/packages/sim/src/businesses/service.ts
++++ b/denovo/packages/sim/src/businesses/service.ts
+@@ -126,7 +126,7 @@ export function editServices(s: GameState, p: DecisionPatch, mode: ServicePolicy
+       edit.data.lines.some(({id,merchant:o})=>{
+         if(!o)return false;
+         const d=desks?.find(x=>x.id===id),b=s.businesses.cases.find(x=>x.id===id);
+-        return !b||!d||!!d.merchant||badOrder(b,d,o,s.meta.monthIndex);
++        return !b||!d||!!d.merchant||!!b.pending||badOrder(b,d,o,s.meta.monthIndex);
+       })||
+       edit.data.lines.some(({id,program:o,digital})=>{
+         if(!o&&digital===undefined)return false;
+diff --git a/denovo/packages/sim/src/businesses/settle.ts b/denovo/packages/sim/src/businesses/settle.ts
+index a97e16e8..25ef54ba 100644
+--- a/denovo/packages/sim/src/businesses/settle.ts
++++ b/denovo/packages/sim/src/businesses/settle.ts
+@@ -571,7 +571,7 @@ export function settleEntities(
+           ledger: workingCopy(copy.organization.parent.ledger),
+         },
+       },
+-      entityBooks: structuredClone(draft),
++      entityBooks: awaiting(structuredClone(draft), month),
+     };
+     closeEntities(c, test, ctx.calendar, month);
+     if (!safe(c, test, month, register)) return 'Funded capital restriction';
+diff --git a/denovo/packages/sim/src/businesses/swaps.ts b/denovo/packages/sim/src/businesses/swaps.ts
+index 880f9cc4..5e735a94 100644
+--- a/denovo/packages/sim/src/businesses/swaps.ts
++++ b/denovo/packages/sim/src/businesses/swaps.ts
+@@ -47,30 +47,33 @@ function agreement(s:GameState,d:Desk){
+  if(!b?.terms.swap)throw Error('Missing derivative authority');
+  return {b,t:b.terms.swap};
+ }
+-export function submitSwaps(c:Catalog,s:GameState,order:SwapOrder):ValidationResult|null{
+- const reject:ValidationResult={ok:false,issues:[{control:'swaps',code:'notAllowed'}]};
+- const parsed=swapOrder.safeParse(order);
+- if(!parsed.success||!s.entityBooks?.swaps)return reject;
+- const o=parsed.data,d=s.entityBooks.swaps.find(x=>x.id===o.id);
+- if(!d||d.pending||d.completed!==undefined||o.month!==s.meta.monthIndex)return reject;
++/** Whether a desk may be given this order. A runoff, conversion or restart signed after it in the same month takes nothing from it. */
++function acceptable(c:Catalog,s:GameState,d:Desk,o:SwapOrder){
++ if(d.completed!==undefined||o.id!==d.id||o.month!==s.meta.monthIndex)return false;
+  const {b,t}=agreement(s,d);
+  const reviewCure=o.policy?.review&&!o.policy.override&&!d.policy.review;
+- if(b.pending||o.tickets&&b.status!=='effective'||d.exit!==undefined&&!o.close&&!o.replace&&!reviewCure)return reject;
+- if(o.renew&&(o.renew.dealer!==t.dealer||o.renew.expires<=Math.max(d.expires,o.month)))return reject;
++ if(o.tickets&&b.status!=='effective'||d.exit!==undefined&&!o.close&&!o.replace&&!reviewCure)return false;
++ if(o.renew&&(o.renew.dealer!==t.dealer||o.renew.expires<=Math.max(d.expires,o.month)))return false;
+  // A separately approved replacement restores a missing offset. It cannot
+  // confer authority to originate, restart, extend or increase the client leg.
+  if(o.replace&&b.status!=='effective'&&
+-    (!['suspended','runoff'].includes(b.status)||o.replace.dealer.reset!==1))return reject;
+- if(o.close&&!d.book.pairs.some(x=>x.ticket.loan===o.close?.loan))return reject;
+- if(o.replace&&!d.book.pairs.some(x=>x.ticket.loan===o.replace?.loan&&!x.hedge))return reject;
++    (!['suspended','runoff'].includes(b.status)||o.replace.dealer.reset!==1))return false;
++ if(o.close&&!d.book.pairs.some(x=>x.ticket.loan===o.close?.loan))return false;
++ if(o.replace&&!d.book.pairs.some(x=>x.ticket.loan===o.replace?.loan&&!x.hedge))return false;
+  if(o.tickets){
+   const list=inventory(c,s);
+   for(const a of o.tickets){
+    const l=list.find(x=>x.loan===a.loan);
+    if(!l?.eligible||l.borrower!==a.borrower||a.dealer!==t.dealer||a.dealer===a.borrower||
+-    a.months>l.left||a.notional>l.owned||s.entityBooks.swaps.some(x=>x.pending?.tickets?.some(y=>y.loan===a.loan)))return reject;
++    a.months>l.left||a.notional>l.owned||s.entityBooks?.swaps?.some(x=>x.id!==d.id&&x.pending?.tickets?.some(y=>y.loan===a.loan)))return false;
+   }
+  }
++ return true;
++}
++export function submitSwaps(c:Catalog,s:GameState,order:SwapOrder):ValidationResult|null{
++ const parsed=swapOrder.safeParse(order),o=parsed.data,d=s.entityBooks?.swaps?.find(x=>x.id===o?.id);
++ if(!o||!d||d.pending||!s.entityBooks?.swaps||agreement(s,d).b.pending||!acceptable(c,s,d,o))
++  return {ok:false,issues:[{control:'swaps',code:'notAllowed'}]};
+  s.entityBooks={...s.entityBooks,swaps:s.entityBooks.swaps.map(x=>x===d?{...d,pending:o}:x)};
+  return null;
+ }
+@@ -400,7 +403,7 @@ export function invalidSwaps(c:Catalog,s:GameState,packet:boolean,tick:boolean){
+     !swapPolicy.safeParse(d.policy).success||!packet&&d.history.length!==(d.completed??next-1)-d.paid||
+     (d.exit!==undefined)!==(b.status==='runoff')||d.completed!==undefined&&(!d.exit||d.completed>=next||
+       d.book.pairs.length||d.book.recoveries.length||d.book.arrears||d.history.at(-1)?.unpaid)||
+-    d.pending&&submitSwaps(c,{...s,entityBooks:{...s.entityBooks,swaps:ds.map(x=>x===d?{...d,pending:undefined}:x)}},d.pending))return true;
++    d.pending&&(!swapOrder.safeParse(d.pending).success||!acceptable(c,s,d,d.pending)))return true;
+   for(const x of d.book.pairs){
+    if(loans.has(x.ticket.loan))return true;
+    loans.add(x.ticket.loan);
+diff --git a/denovo/packages/sim/src/businesses/syndications.ts b/denovo/packages/sim/src/businesses/syndications.ts
+index 5ace935d..c1d0a3d8 100644
+--- a/denovo/packages/sim/src/businesses/syndications.ts
++++ b/denovo/packages/sim/src/businesses/syndications.ts
+@@ -144,17 +144,17 @@ function agreement(s: GameState, d: Desk) {
+ }
+ const documented = (t: SyndicationMandate) => t.accepted && t.approved;
+ 
++/** Whether a desk may be given this order. A runoff, conversion or restart signed after it in the same month takes nothing from it. */
++function acceptable(c: Catalog, s: GameState, d: Desk, o: SyndicationOrder) {
++  if (d.completed !== undefined || o.id !== d.id || o.month !== s.meta.monthIndex || (d.exit !== undefined && !o.policy)) return false;
++  if (o.renew && (o.renew.panel !== agreement(s, d).t.panel || o.renew.expires <= Math.max(d.expires, o.month))) return false;
++  return !o.rule || (o.rule.grade < c.tiers && levelOf(c, o.rule.diligence) >= 0);
++}
+ /** An order for the desk is the player's and of this month: it is kept whole and locked when the month runs. */
+ export function submitSyndications(c: Catalog, s: GameState, order: SyndicationOrder): ValidationResult | null {
+-  const reject: ValidationResult = { ok: false, issues: [{ control: 'syndications', code: 'notAllowed' }] };
+-  const parsed = syndicationOrder.safeParse(order);
+-  if (!parsed.success || !s.entityBooks?.syndications) return reject;
+-  const o = parsed.data, d = s.entityBooks.syndications.find((x) => x.id === o.id);
+-  if (!d || d.pending || d.completed !== undefined || o.month !== s.meta.monthIndex) return reject;
+-  const { b, t } = agreement(s, d);
+-  if (b.pending || (d.exit !== undefined && !o.policy)) return reject;
+-  if (o.renew && (o.renew.panel !== t.panel || o.renew.expires <= Math.max(d.expires, o.month))) return reject;
+-  if (o.rule && (o.rule.grade >= c.tiers || levelOf(c, o.rule.diligence) < 0)) return reject;
++  const parsed = syndicationOrder.safeParse(order), o = parsed.data, d = s.entityBooks?.syndications?.find((x) => x.id === o?.id);
++  if (!o || !d || d.pending || !s.entityBooks?.syndications || agreement(s, d).b.pending || !acceptable(c, s, d, o))
++    return { ok: false, issues: [{ control: 'syndications', code: 'notAllowed' }] };
+   s.entityBooks = { ...s.entityBooks, syndications: s.entityBooks.syndications.map((x) => (x === d ? { ...d, pending: o } : x)) };
+   return null;
+ }
+@@ -670,7 +670,7 @@ export function invalidSyndications(c: Catalog, s: GameState, packet: boolean, t
+       (d.rule !== undefined && (!purchaseRule.safeParse(d.rule).success || d.rule.grade >= c.tiers || levelOf(c, d.rule.diligence) < 0)) ||
+       (d.exit !== undefined) !== (b.status === 'runoff') ||
+       (d.completed !== undefined && (d.exit === undefined || d.completed >= next || d.book.credits.length > 0)) ||
+-      (d.pending && submitSyndications(c, { ...s, entityBooks: { ...s.entityBooks, syndications: ds.map((x) => (x === d ? { ...d, pending: undefined } : x)) } }, d.pending)))
++      (d.pending && (!syndicationOrder.safeParse(d.pending).success || !acceptable(c, s, d, d.pending))))
+       return true;
+     for (const x of d.book.credits) {
+       const loan = agents.find((y) => y.id === x.loan);
+diff --git a/denovo/packages/sim/src/businesses/validation.ts b/denovo/packages/sim/src/businesses/validation.ts
+index 0209b1a7..1f2583e2 100644
+--- a/denovo/packages/sim/src/businesses/validation.ts
++++ b/denovo/packages/sim/src/businesses/validation.ts
+@@ -1,5 +1,5 @@
+ import {invalidSwaps} from './swaps';
+-import {bankerBars,clearingExpiry,invalidUnderwriting} from './capital-markets';
++import {bankerBars,invalidUnderwriting} from './capital-markets';
+ import {invalidSyndications} from './syndications';
+ import {invalidTrusts} from './securitization';
+ import {dealerStanding} from './dealer';
+@@ -16,7 +16,7 @@ import { businessBookSchema } from '@denovo/config';
+ import { openPeriod } from '../accounting/ledger';
+ import type { Catalog } from '../bank/catalog';
+ import type { GameState } from '../game/state';
+-import { available, mandate, proposal } from './lifecycle';
++import { AGREEMENTS, agreedUntil, available, mandate, proposal } from './lifecycle';
+ import { schedule } from './powers';
+ 
+ /** Keep the active contract and its review evidence, plus outstanding
+@@ -90,9 +90,11 @@ export function businessProblem(catalog: Catalog, state: GameState, projection =
+       if(!source||source.id>=c.id||(source.terms.line!==p.id&&!(source.terms.line==='privateBanking'&&p.id==='networking'&&!lines.has(p.id)))||(!upgrade&&(source.terms.route.mode==='partner'||c.terms.route.mode!=='partner'||(source.terms.merchant&&c.terms.merchant?.model!=='referral')))||
+         ![...(state.entityBooks?.services?.desks.filter(d=>d.bank||source.terms.merchant||source.terms.agency)??[]),...(state.entityBooks?.syndications??[]),...(state.entityBooks?.underwriters??[]),...(state.entityBooks?.swaps??[]),...(state.entityBooks?.trusts??[]),...(state.entityBooks?.leases??[]),...(state.entityBooks?.sba??[]),...(state.mortgages??[]),...(state.entityBooks?.servicing??[])].some(d=>d.id===source.id&&(d.exit===c.signed||source.pending==='runoff'&&c.signed===next))||
+         b.cases.some(other=>other.id<c.id&&other.converts===source.id))return invalid;
+-      // The partner's application carries the desk's clearing agreement as it stood: a renewal given in the month of the conversion is seen only until the desk is wound down.
+-      const desk=state.entityBooks?.underwriters?.find(d=>d.id===source.id),held=c.terms.underwriter,from=source.terms.underwriter;
+-      if(desk&&(!held||!from||JSON.stringify({...held,expires:0})!==JSON.stringify({...from,expires:0})||held.expires<desk.expires||c.signed===next&&held.expires!==clearingExpiry(state,source)))return invalid;
++      // The partner's application carries the desk's agreement as it stood: a renewal given in the month of the conversion is seen only until the desk is wound down.
++      // An earlier build filed three of the lines with the first date, and those applications still load.
++      const kind=AGREEMENTS.find(k=>source.terms[k]),from=kind&&source.terms[kind],held=kind&&c.terms[kind],until=agreedUntil(state,source);
++      if(from&&(!held||JSON.stringify({...held,expires:0})!==JSON.stringify({...from,expires:0})||
++        (held.expires<until||c.signed===next&&held.expires!==until)&&(kind==='underwriter'||held.expires!==from.expires)))return invalid;
+     }else if (lines.has(p.id)&&(!(c.terms.syndication||c.terms.underwriter||c.terms.swap||c.terms.arranger||c.terms.merchant||c.terms.platform||c.terms.agency||c.terms.ndfi||c.terms.abl||c.terms.warehouse||c.terms.lease||c.terms.correspondent)||b.cases.some(x=>x.id<c.id&&x.terms.line===p.id&&
+       !['cancelled','refused'].includes(x.status)&&!discharged(state,x,c.signed)))) return invalid;
+     if (!['cancelled','refused'].includes(c.status)) lines.add(p.id);
+diff --git a/denovo/packages/sim/test/desk-orders.test.ts b/denovo/packages/sim/test/desk-orders.test.ts
+new file mode 100644
+index 00000000..036e6d12
+--- /dev/null
++++ b/denovo/packages/sim/test/desk-orders.test.ts
+@@ -0,0 +1,357 @@
++/**
++ * An order for a desk, and what is signed after it in the same month: customer swaps at the bank and at its
++ * subsidiary (9.25), syndications (9.26), trusts (9.24) and a processor's agreement (9.18). Every order a desk
++ * may be given is followed by each instruction its case may be given, saved, reloaded and sent to the worker
++ * between the two and the month. A desk that renewed its agreement hands the new date to the partner it is
++ * converted to. Repaired on 24 December 2026 (STATUS items 30 and 36).
++ */
++import {describe,expect,it} from 'vitest';
++import type {BusinessTerms,MerchantAction,SwapOrder,SyndicationOrder} from '@denovo/config';
++import type {DecisionPatch,Engine,GameState} from '../src/index';
++import {leafOf} from '../src/accounting/coa';
++import {classTotal} from '../src/bank/measures';
++import {allocate,managementProblem,unpack} from '../src/businesses/profit';
++import {businessProblem} from '../src/businesses/validation';
++import {engine as swaps,openDesk as openSwaps,route as swapRoute,sign as signSwaps,swap,tickets} from '../bin/customer-derivatives';
++import {failedDealer} from '../bin/swap-corrections';
++import {ask,engine as syndicate,legalOf,mandate,openDesk as openSyndications,terms as syndications} from '../bin/syndications';
++import {arranger,openDesk as openTrust,route as trustRoute,ticket} from '../bin/securitization';
++import {engine as lender,setup} from '../bin/servicing';
++import {desk as merchantDesk,engine as acquirer,install,quote} from '../bin/merchant';
++
++function need<T>(v:T|undefined|null):T{if(v===undefined||v===null)throw Error('Missing evidence');return v;}
++const month=(s:GameState)=>s.meta.monthIndex;
++const one=(s:GameState,id=1)=>need(s.businesses.cases.find(b=>b.id===id));
++type Business=NonNullable<DecisionPatch['business']>;
++type Orders=Record<string,(s:GameState)=>DecisionPatch>;
++const instruct=(s:GameState,action:string,more:object={})=>({business:{id:1,month:month(s),action,...more} as Business});
++const INSTRUCTIONS:Orders={
++ runoff:s=>instruct(s,'runoff'),convert:s=>instruct(s,'convert',{counterparty:'lead',bankShare:.4,setupCents:1000000}),
++ restart:s=>instruct(s,'restart'),offer:s=>instruct(s,'offer',{share:.5,askingCents:1000000})};
++
++function bench(engine:Engine){
++ const play=(s:GameState,months=1)=>engine.advance(s,{target:{months},stopOn:[]});
++ const sign=(s:GameState,p:DecisionPatch)=>{const r=engine.submitDecisions(s,p);if(!r.ok)throw Error(JSON.stringify([month(s),p,r,s.businesses.cases]));};
++ /** Saved, reloaded and sent to the worker before the month is played: each copy is the same game, then and after. */
++ function survives(s:GameState,label:string,months=1){
++  const before=engine.hash(s);
++  let copy:GameState,packet:GameState;
++  try{copy=engine.load(engine.save(s));packet=engine.loadForecast(engine.forecastPacket(s));}catch(e){throw Error(label+': '+String(e),{cause:e});}
++  expect(engine.hash(copy),label).toBe(before);
++  expect(engine.forecast(packet,{months:2}),label).toEqual(engine.forecast(s,{months:2}));
++  expect(engine.hash(s),label).toBe(before);
++  for(let i=0;i<months;i++){play(s);play(copy);expect(engine.hash(copy),label).toBe(engine.hash(s));}
++  // What a load checks of the lines, without the cost of a save.
++  expect(businessProblem(engine.catalog,s),label).toBeNull();
++ }
++ /** Every order with every instruction the case may be given: after it both stand; before it the desk takes no order. */
++ function pairs(bytes:Uint8Array,orders:Orders,given:readonly string[],check?:(s:GameState,order:string,act:string)=>void){
++  for(const [name,order] of Object.entries(orders))for(const act of given){
++   const s=engine.load(bytes),label=name+', then '+act;
++   sign(s,order(s));sign(s,need(INSTRUCTIONS[act])(s));
++   survives(s,label);
++   check?.(s,name,act);
++   const late=engine.load(bytes);
++   sign(late,need(INSTRUCTIONS[act])(late));
++   const taken=engine.submitDecisions(late,order(late)).ok;
++   expect(taken,act+', then '+name).toBe(act==='offer');
++   if(taken)survives(late,act+', then '+name);
++  }
++ }
++ return {play,sign,survives,pairs};
++}
++
++describe('customer swaps, at the bank and at its subsidiary',()=>{
++ const {play,sign,survives,pairs}=bench(swaps),desk=(s:GameState)=>need(s.entityBooks?.swaps?.[0]);
++ const byHand=(o:object={})=>({mode:'manual' as const,fee:.0035,utilization:1,review:true,override:false,...o});
++ const order=(s:GameState,o:Omit<SwapOrder,'id'|'month'>)=>({swaps:{id:1,month:month(s),...o}});
++ const renew=(s:GameState)=>order(s,{renew:{dealer:swap.dealer,expires:300,accepted:true}});
++ const policy=(s:GameState)=>order(s,{policy:byHand({fee:.003})});
++ const held=(s:GameState)=>need(desk(s).book.pairs[0]).ticket.loan;
++ const close=(s:GameState)=>order(s,{close:{loan:held(s),customerConsent:true,dealerConsent:true}});
++ /** One swap signed, its loan's hedge in place. */
++ function working(line:string){
++  const s=openSwaps({line,swap,route:swapRoute});
++  sign(s,order(s,{tickets:[need(tickets(s)[0])]}));play(s);
++  expect(desk(s).book.pairs).toHaveLength(1);
++  return s;
++ }
++ for(const line of ['customerSwaps','swapOffice']){
++  for(const act of ['runoff','convert','offer'])it('keep a policy, a renewal, a ticket or a close through a save and a packet when a '+act+' follows it: '+line,()=>{
++   const bytes=swaps.save(working(line));
++   pairs(bytes,{policy,renew,close,tickets:s=>order(s,{tickets:tickets(s).slice(0,1)})},[act],(s,name)=>{
++    const h=need(desk(s).history.at(-1));
++    // What ends the desk ends its order, as before.
++    if(act!=='offer')expect([name,h.order,h.signed,h.expires]).toEqual([name,undefined,0,swap.expires]);
++    else expect(h.order).toBeDefined();
++   });
++  });
++  it('keep a policy, a renewal, a replacement or a close when a suspended desk’s runoff or restart follows it: '+line,()=>{
++   const s=working(line);
++   failedDealer.advance(s,{target:{months:1},stopOn:[]});
++   expect([one(s).status,desk(s).book.pairs[0]?.hedge]).toEqual(['suspended',null]);
++   sign(s,order(s,{policy:byHand()}));play(s);
++   const replace=(x:GameState)=>order(x,{replace:{loan:held(x),dealer:{...swap,dealer:'reserve',reset:1}}});
++   expect(one(s).status).toBe('suspended');
++   const bytes=swaps.save(s),orders={policy,renew,close,replace};
++   pairs(bytes,orders,['runoff','offer',...(swaps.submitDecisions(swaps.load(bytes),need(INSTRUCTIONS.restart)(s)).ok?['restart']:[])],(x,name,act)=>{
++    if(act==='restart')expect(need(desk(x).history.at(-1)).order).toMatchObject({id:1});
++   });
++  });
++  it('keep a policy or a renewal when a restart follows it, and carry both out: '+line,()=>{
++   const s=working(line);
++   sign(s,order(s,{policy:byHand({review:false})}));play(s);sign(s,order(s,{policy:byHand()}));play(s);
++   expect(one(s).status).toBe('suspended');
++   pairs(swaps.save(s),{policy,renew,close},['restart','runoff','offer'],(x,name,act)=>{
++    if(act!=='restart')return;
++    expect(one(x).status).toBe('effective');
++    expect(need(desk(x).history.at(-1)).order).toMatchObject(name==='renew'?{renew:{expires:300}}:name==='policy'?{policy:{fee:.003}}:{close:{loan:held(s)}});
++   });
++  });
++ }
++ it('refuse a saved order that could not have been given, with an instruction after it or none',()=>{
++  const bytes=swaps.save(working('customerSwaps'));
++  const spoil=(first:(s:GameState)=>DecisionPatch,f:(o:SwapOrder)=>void)=>{
++   for(const act of ['','runoff','convert']){
++    const s=swaps.load(bytes);
++    sign(s,first(s));if(act)sign(s,need(INSTRUCTIONS[act])(s));
++    swaps.load(swaps.save(s));
++    f(need(desk(s).pending));
++    expect(()=>swaps.load(swaps.save(s)),act).toThrow('Invalid customer swap close');
++   }
++  };
++  const ask=(s:GameState)=>order(s,{tickets:tickets(s).slice(0,1)});
++  spoil(ask,o=>{need(o.tickets?.[0]).borrower='another';});
++  spoil(ask,o=>{need(o.tickets?.[0]).notional*=10;});
++  spoil(ask,o=>{o.month--;});
++  spoil(ask,o=>{o.id=2;});
++  spoil(renew,o=>{need(o.renew).expires=swap.expires;});
++  spoil(renew,o=>{need(o.renew).dealer='another';});
++  spoil(close,o=>{need(o.close).loan=999;});
++  spoil(policy,o=>{need(o.policy).utilization=2;});
++ });
++ for(const action of ['capitalize','distribute','advance'] as const)it('go with an order for the subsidiary’s money, whichever is signed first: '+action,()=>{
++  const bytes=swaps.save(working('swapOffice'));
++  for(const [i,first] of [policy,renew,close].entries()){
++   const s=swaps.load(bytes),patches=[first(s),{entityOrders:[{id:1,month:month(s),action,amount:1000000}]}];
++   for(const p of i%2?patches.reverse():patches)sign(s,p);
++   for(const act of ['runoff','convert'])expect(swaps.submitDecisions(swaps.load(swaps.save(s)),need(INSTRUCTIONS[act])(s)).ok).toBe(false);
++   survives(s,action);
++   expect(need(desk(s).history.at(-1)).order).toBeDefined();
++  }
++ });
++});
++
++describe('a syndications desk',()=>{
++ const {play,sign,pairs}=bench(syndicate),desk=(s:GameState)=>need(s.entityBooks?.syndications?.[0]),q=syndicate.catalog.config.syndications;
++ const order=(s:GameState,o:Omit<SyndicationOrder,'id'|'month'>)=>({syndications:{id:1,month:month(s),...o}});
++ const level=need(syndicate.catalog.config.programs.participations.diligence.at(-1)).id;
++ const orders:Orders={
++  policy:s=>order(s,{policy:{mode:'manual',lead:false,hold:q.hold.standard,fee:q.fees[1]}}),
++  renew:s=>order(s,{renew:{panel:mandate.panel,expires:300,accepted:true}}),
++  rule:s=>order(s,{rule:{amount:.25,grade:2,diligence:level,concentration:.25}})};
++ /** With a credit led, so that there is something to offer for sale. */
++ function leading(){
++  const s=openSyndications();
++  ask(s,4*legalOf(s));play(s);
++  expect(desk(s).book.credits).toHaveLength(1);
++  return s;
++ }
++ for(const act of ['runoff','convert','offer'])it('keeps a policy, a renewal or its purchase rule through a save and a packet when a '+act+' follows it',()=>{
++  pairs(syndicate.save(leading()),orders,[act],(x,name)=>{
++   const h=need(desk(x).history.at(-1));
++   if(act!=='offer')expect([name,h.order,h.expires]).toEqual([name,undefined,mandate.expires]);else expect(h.order).toBeDefined();
++  });
++ });
++ it('keeps them when it is suspended and a restart, a runoff or an offer follows, and carries them out if it restarts',()=>{
++  const s=leading();
++  // Suspended for a finding of the month before, since cured.
++  s.incidents.tail=1;play(s);s.incidents.tail=0;play(s);
++  expect(one(s).status).toBe('suspended');
++  pairs(syndicate.save(s),orders,['restart','runoff','offer'],(x,name,act)=>{
++   if(act==='restart')expect([one(x).status,need(desk(x).history.at(-1)).order]).toEqual(['effective',need(orders[name])({...s}).syndications]);
++  });
++ });
++ it('refuses a saved order that could not have been given, with an instruction after it or none',()=>{
++  const bytes=syndicate.save(openSyndications());
++  const spoil=(name:string,f:(o:SyndicationOrder)=>void)=>{
++   for(const act of ['','runoff','convert']){
++    const s=syndicate.load(bytes);
++    sign(s,need(orders[name])(s));if(act)sign(s,need(INSTRUCTIONS[act])(s));
++    syndicate.load(syndicate.save(s));
++    f(need(desk(s).pending));
++    expect(()=>syndicate.load(syndicate.save(s)),name+act).toThrow('Invalid syndication close');
++   }
++  };
++  spoil('policy',o=>{o.month--;});
++  spoil('policy',o=>{o.id=2;});
++  spoil('policy',o=>{need(o.policy).hold=2;});
++  spoil('renew',o=>{need(o.renew).expires=mandate.expires;});
++  spoil('renew',o=>{need(o.renew).panel='another';});
++  spoil('rule',o=>{need(o.rule).grade=99;});
++  spoil('rule',o=>{need(o.rule).diligence='none such';});
++ });
++});
++
++describe('a trust desk',()=>{
++ const {play,sign,pairs}=bench(lender);
++ const order=(x:GameState,o:object)=>({securitization:{id:1,month:month(x),...o}} as DecisionPatch);
++ const orders:Orders={
++  policy:x=>order(x,{policy:{mode:'manual',review:true,utilization:.5,override:false}}),
++  renew:x=>order(x,{renew:{trustee:arranger.trustee,expires:300,accepted:true}})};
++ it('keeps an issue, a policy or a renewal through a save and a packet, whatever is signed after it',()=>{
++  const s=openTrust();
++  sign(s,order(s,{issue:ticket(s)}));play(s);
++  expect(need(s.entityBooks?.trusts?.[0]).deals).toHaveLength(1);
++  pairs(lender.save(s),{...orders,issue:x=>order(x,{issue:ticket(x)})},['runoff','convert','offer']);
++ });
++ it('keeps a policy or a renewal when a restart, a runoff or an offer follows',()=>{
++ const s=openTrust();
++ sign(s,order(s,{issue:ticket(s)}));play(s);
++ s.incidents.tail=1;play(s);s.incidents.tail=0;play(s);
++ expect(one(s).status).toBe('suspended');
++ sign(s,order(s,{policy:{mode:'manual',review:true,utilization:1,override:false}}));play(s);
++ pairs(lender.save(s),orders,['restart','runoff','offer']);
++ });
++});
++
++describe('a processor’s agreement',()=>{
++ const {play,sign,survives}=bench(acquirer);
++ const order=(s:GameState,merchant:MerchantAction)=>({service:{month:month(s),lines:[{id:1,policy:need(merchantDesk(s)).policy,merchant}]}});
++ const last=(s:GameState)=>need(need(merchantDesk(s)).history.at(-1)?.merchant);
++ const renew=(s:GameState)=>order(s,{action:'renew',expires:300,processor:'atlas',verified:true});
++ const reconcile=(s:GameState)=>order(s,{action:'reconcile',processor:'atlas',verified:true,held:last(s).restricted});
++ const {merchant}=quote('referral') as Extract<BusinessTerms,{merchant?:unknown}>;
++ it('renewed before a restart, or reconciled before a runoff, is kept through a save and a packet and carried out',()=>{
++  const s=install('own');play(s,3);
++  s.incidents.tail=1;play(s);s.incidents.tail=0;
++  expect([one(s).status,last(s).carry.held]).toEqual(['suspended',true]);
++  const ended=acquirer.load(acquirer.save(s));
++  sign(ended,reconcile(ended));sign(ended,need(INSTRUCTIONS.runoff)(ended));
++  survives(ended,'reconcile, then runoff');
++  expect(last(ended).carry.held).toBe(false);
++  sign(s,reconcile(s));play(s);
++  sign(s,renew(s));sign(s,need(INSTRUCTIONS.restart)(s));
++  survives(s,'renew, then restart');
++  expect([one(s).status,last(s).carry.expires]).toEqual(['effective',300]);
++  // Once the instruction is signed the desk takes no order.
++  sign(s,instruct(s,'runoff'));
++  expect(acquirer.submitDecisions(s,order(s,{action:'renew',expires:400,processor:'atlas',verified:true})).ok).toBe(false);
++ });
++ it('is not renewed for a desk that a runoff, a conversion or an upgrade ends the same month',()=>{
++  const own=install('own');play(own,2);sign(own,renew(own));
++  const convert=instruct(own,'convert',{counterparty:'atlas',merchant,bankShare:.2,setupCents:1000000});
++  expect(acquirer.submitDecisions(own,convert).ok).toBe(false);
++  expect(acquirer.submitDecisions(own,need(INSTRUCTIONS.runoff)(own)).ok).toBe(false);
++  survives(own,'renew alone');
++  expect(acquirer.submitDecisions(own,instruct(own,'convert',{counterparty:'atlas',merchant,bankShare:.2,setupCents:1000000})).ok).toBe(true);
++  survives(own,'convert, a month on');
++  const referral=install('referral');play(referral,2);
++  const iso=quote('iso'),upgrade=(s:GameState)=>({business:{id:2,month:month(s),action:'launch',terms:{...iso,merchant:{...iso.merchant,upgradeFrom:1}}} as Business});
++  const next=acquirer.load(acquirer.save(referral));
++  sign(referral,renew(referral));
++  expect(acquirer.submitDecisions(referral,upgrade(referral)).ok).toBe(false);
++  sign(next,upgrade(next));
++  survives(next,'upgrade');
++ });
++});
++
++describe('an agreement renewed at the desk goes with it to the partner it is converted to',()=>{
++ const LINES={
++  customerSwaps:{engine:swaps,kind:'swap',invalid:'customer swap',open:()=>openSwaps({line:'customerSwaps',swap:{...swap,expires:24},route:swapRoute}),desk:(s:GameState)=>s.entityBooks?.swaps?.[0],
++   renew:(s:GameState,expires:number)=>({swaps:{id:1,month:month(s),renew:{dealer:swap.dealer,expires,accepted:true}}})},
++  swapOffice:{engine:swaps,kind:'swap',invalid:'customer swap',open:()=>openSwaps({line:'swapOffice',swap:{...swap,expires:24},route:swapRoute}),desk:(s:GameState)=>s.entityBooks?.swaps?.[0],
++   renew:(s:GameState,expires:number)=>({swaps:{id:1,month:month(s),renew:{dealer:swap.dealer,expires,accepted:true}}})},
++  syndications:{engine:syndicate,kind:'syndication',invalid:'syndication',open:()=>openSyndications(30_000_000,{...syndications,syndication:{...mandate,expires:24}} as BusinessTerms),desk:(s:GameState)=>s.entityBooks?.syndications?.[0],
++   renew:(s:GameState,expires:number)=>({syndications:{id:1,month:month(s),renew:{panel:mandate.panel,expires,accepted:true}}})},
++  securitization:{engine:lender,kind:'arranger',invalid:'trust',open:()=>openTrust({line:'securitization',arranger:{...arranger,expires:24},route:trustRoute}),desk:(s:GameState)=>s.entityBooks?.trusts?.[0],
++   renew:(s:GameState,expires:number)=>({securitization:{id:1,month:month(s),renew:{trustee:arranger.trustee,expires,accepted:true}}})},
++ } as const;
++ for(const [line,x] of Object.entries(LINES))for(const same of [false,true])
++ it(line+(same?', renewed in the month of the conversion':', renewed months before'),()=>{
++  const {play,sign,survives}=bench(x.engine),s=x.open(),until=(id:number)=>(one(s,id).terms[x.kind] as {expires:number}).expires;
++  if(!same){sign(s,x.renew(s,120));play(s);while(month(s)<26)play(s);}
++  else{while(month(s)<20)play(s);sign(s,x.renew(s,120));}
++  expect(one(s).status).toBe('effective');
++  sign(s,need(INSTRUCTIONS.convert)(s));
++  expect([until(1),until(2)]).toEqual([24,120]);
++  // Only the date the desk's agreement had, or as an earlier build filed it, and nothing else of the agreement.
++  const spoilt=(change:object)=>{
++   const y=x.engine.load(x.engine.save(s)),b=one(y,2),terms=()=>JSON.stringify(b.terms),before=terms();
++   Object.assign(b.terms[x.kind] as object,change);
++   const minute=need(y.governance.minutes.find(m=>m.proposal.terms.includes(before)));
++   minute.proposal.terms=minute.proposal.terms.replace(before,terms());
++   return ()=>x.engine.load(x.engine.save(y));
++  };
++  expect(spoilt({expires:119})).toThrow('Invalid business mandate');
++  expect(spoilt({expires:121})).toThrow('Invalid business mandate');
++  expect(spoilt({approved:false})).toThrow('Invalid business mandate');
++  expect(spoilt({expires:24})).not.toThrow();
++  survives(s,line);
++  for(let i=0;i<12&&!['effective','refused'].includes(one(s,2).status);i++){
++   if(one(s,2).status==='expired')sign(s,{business:{id:2,month:month(s),action:'renew'}});
++   play(s);
++  }
++  expect(month(s)).toBeGreaterThan(24);
++  expect(one(s,2)).toMatchObject({status:'effective',terms:{[x.kind]:{expires:120}}});
++  // The partner's desk opens with that date.
++    while(x.desk(s)?.completed===undefined&&month(s)<40)play(s);
++  play(s);
++  if(line==='swapOffice'){sign(s,{entityOrders:[{id:2,month:month(s),action:'capitalize',amount:10000000}]});play(s);}
++  sign(s,{entityOrders:[{id:2,month:month(s),action:'commit',amount:1000000}]});play(s);
++  const opened=[...(s.entityBooks?.swaps??[]),...(s.entityBooks?.syndications??[]),...(s.entityBooks?.trusts??[])].find(d=>d.id===2);
++  expect(opened).toMatchObject({expires:120});
++  survives(s,line+' partner');
++ });
++});
++
++/**
++ * A swaps office no one capitalizes goes on paying its people and leaves its bill unpaid. What it owes above what
++ * it has comes off the bank's other assets, and once these are gone the weight Treasury carries falls under nothing.
++ */
++describe('a swaps office left owing its bill for ten years',()=>{
++ const c=swaps.catalog,{play,sign}=bench(swaps);
++ function owing(){
++  const s=swaps.newGame(setup);
++  play(s);sign(s,{business:{id:1,month:1,action:'launch',terms:{line:'swapOffice',route:{...swapRoute,producers:3},swap}}});play(s,9);
++  sign(s,{business:{id:1,month:10,action:'renew'}});play(s);
++  sign(s,{entityOrders:[{id:1,month:11,action:'capitalize',amount:swapRoute.platformCents+15000000}]});play(s);
++  sign(s,{entityOrders:[{id:1,month:12,action:'commit',amount:swapRoute.platformCents}]});play(s);
++  return s;
++ }
++ it('loads every month, and the accounts by line still tie',()=>{
++  let s=owing(),under=0;
++  while(month(s)<132){
++   play(s);
++   if(month(s)%12===0)s=swaps.load(swaps.save(s));else expect(businessProblem(c,s)).toBeNull();
++  }
++  const rows=(m:number)=>unpack(c,need(s.management.history[m])),treasury=(m:number)=>need(rows(m).find(r=>r.line==='alm'));
++  for(let m=13;m<132;m++)if(treasury(m).capital<0){under++;expect(rows(m).filter(r=>r.capital<0)).toHaveLength(1);}
++  expect(under).toBeGreaterThan(48);
++  const child=need(s.entityBooks?.children[0]),last=need(s.entityBooks?.swaps?.[0]?.history.at(-1));
++  expect(-Number(child.ledger.balances[leafOf(c.chart,c.roles.accruedExpenses)])).toBe(last.unpaid);
++  // No row is given a cost for having less than nothing at risk, in either allocation, and the costs are all given out.
++  for(const method of ['revenue','rwa'] as const){
++   const all=allocate(rows(131),method),pools=all.filter(r=>r.driver==='overhead');
++   expect(all.filter(r=>!r.driver).every(r=>r.overhead>=0)).toBe(true);
++   expect(all.reduce((n,r)=>n+r.overhead,0)).toBe(0);
++   expect(pools.length).toBeGreaterThan(0);
++   expect(need(swaps.profitability(s,{method,span:'month'}).health.find(r=>r.name==='alm')).raroc).toBeNull();
++  }
++  // It is less than nothing by no more than the office owes, and in no other row.
++  const owed=Math.max(0,-classTotal(c,child.ledger.balances,'equity')),h=need(s.management.history.at(-1));
++  expect(treasury(131).rwa).toBeGreaterThanOrEqual(-owed);
++  const alter=(line:string,rwa:number)=>{
++   const x=swaps.load(swaps.save(s)),row=need(x.management.history.at(-1)),i=row.keys.findIndex(k=>k.split('/')[1]===line),at=i*19+12;
++   const data=[...row.data],pos=data.findIndex((v,j)=>j%2===0&&v>=at);
++   if(data[pos]===at)data[pos+1]=rwa;else data.splice(pos,0,at,rwa);
++   row.data=Float64Array.from(data);
++   expect(need(unpack(c,row)[i]).rwa).toBe(rwa);
++   return managementProblem(c,x,false,false);
++  };
++  expect(h.keys.some(k=>k.split('/')[1]==='alm')).toBe(true);
++  expect(alter('alm',treasury(131).rwa)).toBeNull();
++  expect(alter('alm',-owed-1000)).toBe('Invalid management dimension');
++  expect(alter('legacy',-1000)).toBe('Invalid management dimension');
++ });
++});
