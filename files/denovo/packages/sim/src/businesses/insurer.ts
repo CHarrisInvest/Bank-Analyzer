@@ -256,6 +256,9 @@ export function invalidInsurers(c:Catalog,s:GameState,packet:boolean,tick:boolea
  for(const d of ds){
   const child=childOf(s,d.id);
   if(!child)return true;
+  // The deferred tax its next month starts from is what its last return left on the marks of its bonds.
+  const filed=child.history.at(-1)?.tax;
+  if(child.tax.dtaUnrealizedLosses!==filed?.ociAsset||child.tax.dtlUnrealizedGains!==filed.ociLiability)return true;
   const {b,t,route,partner}=agreement(s,d.id),last=d.history.at(-1),staff=staffOf(route),lag=partner?0:c.config.staffing.hiring.producerMonths,end=d.completed??next-1;
   if(d.plan||t.state!==b.jurisdiction||!t.accepted||b.effective===null||!insurerPolicy.safeParse(d.policy).success||!whole(d.officers,d.seats)||
     (d.exit!==undefined)!==(b.status==='runoff')||d.exit!==undefined&&(!whole(d.exit)||d.exit<=(d.paid??child.since)||d.exit>=next||d.hire!==undefined)||

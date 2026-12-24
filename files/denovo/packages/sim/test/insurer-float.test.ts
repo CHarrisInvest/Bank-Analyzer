@@ -45,7 +45,7 @@ describe('bonds, by hand (C3)',()=>{
  });
  it('buys whole lots at par at the yield of the day, companies’ bonds up to their share of all of them',()=>{
   const terms={other:.4,months:24};
-  expect(buy(c,[],10,flat(.04),terms,25999999)).toEqual({bonds:[G(34,15000000),{...O(34,10000000),rate:.051}],bought:[15000000,10000000]});
+  expect(buy(c,[],10,flat(.04),terms,25999999)).toEqual({bonds:[G(34,15000000),{...O(34,10000000),rate:.04+.011}],bought:[15000000,10000000]});
   // It holds $80,000 of companies' already: $120,000 of $300,000 may be, so four of the ten lots are.
   expect(buy(c,[O(20,8000000),G(20,12000000)],10,flat(.04),terms,10000000).bought).toEqual([6000000,4000000]);
   expect(buy(c,[O(20,8000000)],10,flat(.04),terms,10000000).bought).toEqual([10000000,0]);
@@ -155,7 +155,9 @@ describe('the float in the company’s own books (C3)',()=>{
   expect(capital(s).subsidiaryOci).toBe(-lost+Math.round(lost*.27));
   expect(capital(s).common+Number(capital(s).subsidiaryOci)+need(s.bank.capital).accumulatedOci-need(s.bank.capital).accumulatedOciIncluded).toBe(capital(s).tangibleEquity);
   // A storm it has no cash for: it sells what comes due first, and the loss on that is income now.
-  storms={[m+1]:[[2600000000,2600000000]]};
+  // 35% of it is due at once: $1,000,000 more than its cash.
+  const storm=Math.round((code(s,'1120')+100000000)/.35);
+  storms={[m+1]:[[storm,storm]]};
   const before=need(desk(s).book).ladder;
   play(s);
   const g=need(work(s).float),realized=g.sold[0]-g.sold[1];
@@ -188,20 +190,24 @@ describe('the float in the company’s own books (C3)',()=>{
   expect(home).toBeGreaterThan(0);sign(s,b.fund(s,'distribute',home));twins(s);
  },30000);
  it('needs no player’s word for what it already may, and says why it buys less',()=>{
-  const s=fresh();
-  sign(s,b.policy(s,{mode:'policy',invest:{share:1,other:.5,months:36},writing:{price:'standard',premium:3000000000,utilization:1}}));
-  // A storm takes it under twice the authorized level, not under its minimum.
-  play(s);
-  const room=b.standing(s);
-  storms={[month(s)]:[[room.surplus-650000000,room.surplus-650000000]]};play(s);
-  expect(b.standing(s).level).toBe('company');
-  play(s);
-  const f=need(work(s).float);
-  expect(f.bought[1]).toBe(0);
-  expect(s.changes.filter(x=>x.control==='business.insurer.1').at(-1)?.to).toContain('buys no companies’ bonds while its capital is under a level');
-  sign(s,b.policy(s,{mode:'delegated'}));play(s);
-  if(b.standing(s).level)expect(two(need(work(s).float).bought)).toBe(0);
-  engine.load(engine.save(s));
+  // A state that asks for less than $5,000,000 of a new company, so that the levels over the authorized one come before its minimum.
+  const x=marketBench({...bankConfig,insurer:{...q,license:{...q.license,surplus:10000000}}}),start=x.writer(terms,100000000);
+  x.play(start,8);x.sign(start,x.policy(start,{mode:'policy',invest:{share:1,other:.5,months:36}}));x.play(start);
+  expect(need(work(start).float).bought[1]).toBeGreaterThan(0);
+  const {surplus}=x.standing(start),from=x.engine.save(start);
+  let s=start;
+  for(let part=.4;part<.95;part+=.05){
+   s=x.engine.load(from);storms={[month(s)]:[[part*surplus,part*surplus].map(Math.round) as Pair]};x.play(s);
+   if(x.standing(s).level==='company')break;
+  }
+  expect(x.standing(s).level).toBe('company');
+  const by=(mode:'manual'|'policy'|'delegated')=>{const g=x.engine.load(x.engine.save(s));x.sign(g,x.policy(g,{mode,invest:{share:1,other:1,months:12}}));x.play(g);x.engine.load(x.engine.save(g));return g;};
+  const [hand,rule,head]=(['manual','policy','delegated'] as const).map(by) as [GameState,GameState,GameState],bought=(g:GameState)=>work(g).float?.bought;
+  const [,companies]=need(bought(hand));
+  expect(companies).toBeGreaterThan(0);expect(bought(hand)).toEqual([0,companies]);
+  expect(bought(rule)).toEqual([companies,0]);expect(bought(head)).toEqual([0,0]);
+  const said=(g:GameState)=>g.changes.filter(z=>z.control==='business.insurer.1').at(-1)?.to;
+  expect(said(rule)).toContain('buys no companies’ bonds while its capital is under a level');expect(said(head)).toContain('buys no bonds while');expect(said(hand)).not.toContain('buys no');
  });
 });
 
@@ -227,7 +233,7 @@ describe('the float in the group (C3)',()=>{
   const at=(cap:typeof bank)=>consolidatedCapital(c,books,cap,basis,{lossCarryforward:0,timing:0},books.consolidated.assets,s.settings.capitalTargets);
   const out=at(bank),within=at({...bank,mandatoryOci:true}),f=need(work(s).float),mark=two(f.value)-two(f.held),tax=need(child(s).history.at(-1)).tax.ociAsset;
   expect(mark).toBeLessThan(0);
-  expect(within.cet1-out.cet1).toBe(mark+tax);expect(within.subsidiaryOci).toBeUndefined();
+  expect(within.cet1+need(within.insurance).tier1-out.cet1-need(out.insurance).tier1).toBe(mark+tax);expect(within.subsidiaryOci).toBeUndefined();
   const exposure=(x:typeof out,k:string)=>need(x.items.find(i=>i.id==='insurer:1:'+k)).exposure;
   expect([exposure(out,'ust_note'),exposure(out,'corp_ig'),exposure(within,'ust_note'),exposure(within,'corp_ig')]).toEqual([...f.held,...f.value]);
   // Weights: companies' bonds count in full; the tax asset on the marks counts only with them.
