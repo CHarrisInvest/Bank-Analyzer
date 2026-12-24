@@ -1,5 +1,5 @@
 import {invalidSwaps} from './swaps';
-import {bankerBars,invalidUnderwriting} from './capital-markets';
+import {bankerBars,clearingExpiry,invalidUnderwriting} from './capital-markets';
 import {invalidSyndications} from './syndications';
 import {invalidTrusts} from './securitization';
 import {dealerStanding} from './dealer';
@@ -90,6 +90,9 @@ export function businessProblem(catalog: Catalog, state: GameState, projection =
       if(!source||source.id>=c.id||(source.terms.line!==p.id&&!(source.terms.line==='privateBanking'&&p.id==='networking'&&!lines.has(p.id)))||(!upgrade&&(source.terms.route.mode==='partner'||c.terms.route.mode!=='partner'||(source.terms.merchant&&c.terms.merchant?.model!=='referral')))||
         ![...(state.entityBooks?.services?.desks.filter(d=>d.bank||source.terms.merchant||source.terms.agency)??[]),...(state.entityBooks?.syndications??[]),...(state.entityBooks?.underwriters??[]),...(state.entityBooks?.swaps??[]),...(state.entityBooks?.trusts??[]),...(state.entityBooks?.leases??[]),...(state.entityBooks?.sba??[]),...(state.mortgages??[]),...(state.entityBooks?.servicing??[])].some(d=>d.id===source.id&&(d.exit===c.signed||source.pending==='runoff'&&c.signed===next))||
         b.cases.some(other=>other.id<c.id&&other.converts===source.id))return invalid;
+      // The partner's application carries the desk's clearing agreement as it stood: a renewal given in the month of the conversion is seen only until the desk is wound down.
+      const desk=state.entityBooks?.underwriters?.find(d=>d.id===source.id),held=c.terms.underwriter,from=source.terms.underwriter;
+      if(desk&&(!held||!from||JSON.stringify({...held,expires:0})!==JSON.stringify({...from,expires:0})||held.expires<desk.expires||c.signed===next&&held.expires!==clearingExpiry(state,source)))return invalid;
     }else if (lines.has(p.id)&&(!(c.terms.syndication||c.terms.underwriter||c.terms.swap||c.terms.arranger||c.terms.merchant||c.terms.platform||c.terms.agency||c.terms.ndfi||c.terms.abl||c.terms.warehouse||c.terms.lease||c.terms.correspondent)||b.cases.some(x=>x.id<c.id&&x.terms.line===p.id&&
       !['cancelled','refused'].includes(x.status)&&!discharged(state,x,c.signed)))) return invalid;
     if (!['cancelled','refused'].includes(c.status)) lines.add(p.id);

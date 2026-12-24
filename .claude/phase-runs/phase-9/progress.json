@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 567,
+  "sequence": 568,
   "lock": {
     "id": "f89846e1362a142d94f284943ef6b57505f72304c953e9c419acf9c3f8c029a5",
     "started": "2026-12-23T18:29:25.200Z",
-    "heartbeat": "2026-12-24T02:35:40.032Z"
+    "heartbeat": "2026-12-24T02:39:46.982Z"
   },
   "base": "5baa460491b7961dcd92d01a2ea6bdc185e86c17",
-  "candidate": "ff6ec3360f0e6f6f77e6ebbc173c0464d9bfc92e",
+  "candidate": "ef156a099aed20c2d5d85d6dce6ffea2c706e7fc",
   "files": [
     {
       "path": "denovo/README.md",
@@ -203,9 +203,9 @@
     {
       "path": "denovo/packages/sim/src/businesses/capital-markets.ts",
       "mode": "100644",
-      "blob": "417db5529fe951c1a34a6e680951643401abdeab",
-      "bytes": 35380,
-      "sha256": "a6166cdd55b5def3755c399dd5384af6d370a502216219cbb56dc07764b93a91"
+      "blob": "412dad334cdef15b4ecce31308f818280707feed",
+      "bytes": 35756,
+      "sha256": "5dd82648c3426c30b5596cdd8945414a490c38380d2526e34decd5b96bf3185a"
     },
     {
       "path": "denovo/packages/sim/src/businesses/catalog.ts",
@@ -245,9 +245,9 @@
     {
       "path": "denovo/packages/sim/src/businesses/lifecycle.ts",
       "mode": "100644",
-      "blob": "e9044945c409efcf0f44fb38a8dfa87eb52d2199",
-      "bytes": 26737,
-      "sha256": "e58d325d4de50224a2c67f2499a7e6ebbdcfcb627c18e99fa4b804b9f5ac1dc7"
+      "blob": "55ce5947f04f85776ab5060b7a8afcea9c84bcc7",
+      "bytes": 26797,
+      "sha256": "3f2eb5ed1d95ef3b6e4a152f19faf535d25bf364a875f905da05246619f1187e"
     },
     {
       "path": "denovo/packages/sim/src/businesses/powers.ts",
@@ -280,9 +280,9 @@
     {
       "path": "denovo/packages/sim/src/businesses/validation.ts",
       "mode": "100644",
-      "blob": "776a68888559fea7476cdf281c096f69175b76fe",
-      "bytes": 12745,
-      "sha256": "7e49c51607549a1d4ab5673212cbbd655066c95d859216a52b3049e06ea56853"
+      "blob": "0209b1a71f3ffde3ecffe798c1dd7a9c60b35927",
+      "bytes": 13278,
+      "sha256": "a7d21f8ba634af76d275fb75cb268e0e0c669fd7495722f95c4304514cc7eb80"
     },
     {
       "path": "denovo/packages/sim/src/corporate/books.ts",
@@ -3330,8 +3330,8 @@
     "ciCheck": null,
     "nextAction": "Fresh builder f2 at work on round 2 of 2 (s28-fix2.md). Then fresh whole-stage re-review. If that fails, stop and report to the owner"
   },
-  "parent": "f2d7e23948fb52df6275543c5a5f82ed76e70274",
-  "event": "save",
-  "nonce": "71d2a326-187f-41ef-a69f-dca659ec1da0",
-  "recordedAt": "2026-12-24T02:35:40.032Z"
+  "parent": "958f89bebcaef06265cd3d9c3c85c676b5d1246f",
+  "event": "autosave",
+  "nonce": "29ef5c61-8021-42f0-bc8b-ec1272d61373",
+  "recordedAt": "2026-12-24T02:39:46.982Z"
 }
