@@ -204,7 +204,7 @@ export function submitEntities(
   for (const order of parsed.data) {
     const b = permitted(c, regional, s, order);
     if (!b) return reject;
-    const m = deliberate(c, s, fundingProposal(c, b, order), true);
+    const m = deliberate(c, s, fundingProposal(c, b, order), true, relieves(c, s, b, order));
     if (!m.accepted) return reject;
     minutes.push({ ...m, effective: null, withdrawn: false });
   }
@@ -232,11 +232,16 @@ function entry(
   });
 }
 
-export function safe(c: Catalog, s: GameState, month: number, register?: Covered[]) {
+/** Whether an order brings an insurer to its legal minimum while its owner is without its standing, whatever cost it: the bank's own capital is then no reason to refuse it. */
+const relieves = (c: Catalog, s: GameState, b: BusinessCase, o: EntityOrder) =>
+  standingBars(c, s).length > 0 && supports(c, s, b, o);
+
+export function safe(c: Catalog, s: GameState, month: number, register?: Covered[], relief = false) {
   const review = s.organization.parent?.review;
   if (
     review &&
-    (review.request ||
+    // A bank short of capital has always asked its parent for support by then: that alone is no restriction on the parent.
+    ((!relief && review.request) ||
       review.restricted ||
       review.debt.excessive ||
       review.debt.late ||
@@ -268,8 +273,7 @@ export function safe(c: Catalog, s: GameState, month: number, register?: Covered
       }
     }
   return (
-    cap.wellCapitalized &&
-    !cap.deNovoLeverageShortfall &&
+    (relief || (cap.wellCapitalized && !cap.deNovoLeverageShortfall)) &&
     (!group ||
       (!group.plan.deficient &&
         !group.debt.excessive &&
@@ -506,11 +510,12 @@ export function settleEntities(
     return { o, b, p, m };
   });
   function attempt() {
-    if (!safe(c, s, month)) return 'Pre-action capital or supervisory restriction';
+    const relief = votes.every(({ o, b }) => relieves(c, s, b, o));
+    if (!safe(c, s, month, undefined, relief)) return 'Pre-action capital or supervisory restriction';
     for (const { o, b, p, m } of votes) {
       const held = m && !homeward(s, b, o) && capitalBar(c, s, b, o);
       if (held) return held;
-      if (!m || o.month !== month || !currentConsent(c, s, m, p) || !permitted(c, regional, s, o))
+      if (!m || o.month !== month || !currentConsent(c, s, m, p, relieves(c, s, b, o)) || !permitted(c, regional, s, o))
         return 'Authority unavailable';
       if (o.action === 'commit') {
         if(b.terms.syndication)draft.syndications=[...(draft.syndications??[]),syndicationDesk(c,b,month,s.settings.modes.staffing,draft.syndications?.find(d=>d.id===b.converts)?.rule)];
@@ -596,7 +601,7 @@ export function settleEntities(
       entityBooks: awaiting(structuredClone(draft), month),
     };
     closeEntities(c, test, ctx.calendar, month);
-    if (!safe(c, test, month, register)) return 'Funded capital restriction';
+    if (!safe(c, test, month, register, relief)) return 'Funded capital restriction';
     return null;
   }
   const failure = attempt();

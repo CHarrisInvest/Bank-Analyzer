@@ -3,14 +3,13 @@
  * the management accounts charge it and could charge it. Invented markets and groups; no shipped data.
  */
 import {bankConfig,INSURANCE_PRICES} from '@denovo/config';
-import type {GameState} from '../src/index';
 import {exposure} from '../src/businesses/powers';
 import {studyYield} from '../src/businesses/insurer-economics';
 import type {Work} from '../src/businesses/insurer-policies';
 import {consensusPath} from '../src/macro/outlook';
 import {need,wouldShare} from './capital-markets';
-import {child,desk,last,line,route} from './insurer';
-import {marketBench,stormAssets} from './insurer-market';
+import {child,desk,last,line,route,terms} from './insurer';
+import {marketAssets,marketBench,stormAssets} from './insurer-market';
 import {agree,base,CASES,groupOf,inShort,policy,sweep,tally} from './insurer-study';
 import {setup} from './servicing';
 
@@ -54,10 +53,27 @@ export function followedPolicies(){
  const earned=(w:Work)=>w.earned-w.incurred[0]-w.incurred[1]-w.developed[0]-w.developed[1]-w.commission-w.tax;
  return {rows:rows.map(h=>h.work?earned(h.work):0),study:rows.map((_,m)=>rows.slice(0,m+1).reduce((n,h,i)=>n+(h.work?(h.work.renewed+h.work.won)/200_000*(u.flow[m-i]??0):0),0))};
 }
-/** What a month's shared costs of the bank would be to an insurer at work: the accounts charge it nothing (`allocate`, 9.28.39), and by the drivers of the bank's own lines it would carry this. */
-export function carried(s:GameState,b:ReturnType<typeof marketBench>){return wouldShare(b as never,s,'insurer');}
+/**
+ * What a month's shared costs of the bank would be to an insurer at work: the accounts charge it nothing (`allocate`,
+ * 9.28.39), and by the drivers of the bank's own lines it would carry this. The company is of the base case's size, run by
+ * hand at standard rates beside the example's bank, in a market with agencies enough for its two teams and no storm. The
+ * months are the first twelve closes in a row with nine tenths of what its teams can look after in force, and it is open in all of them.
+ */
+export function carried(){
+ const b=marketBench(bankConfig,marketAssets([9e9,3e9,5e9])),{policies,study:{teams}}=bankConfig.insurer,producers=need(teams[1]),full=.9*producers*policies.team;
+ const s=b.writer({...terms,route:{...route,producers}},700_000_000,{premium:producers*policies.team*200_000},{mode:'manual'}),from=()=>desk(s).history.findIndex(h=>h.stock>=full);
+ for(let i=0;i<120&&(from()<0||desk(s).history.length<from()+12);i++){
+  s.compliance.strength.fill(.95);s.supervision.ratings.fill(1);s.supervision.nextExam=400;s.supervision.reportDue=-1;
+  // Its owner sees that it never wants for capital.
+  if(b.standing(s).surplus<1_000_000_000)b.engine.submitDecisions(s,b.fund(s,'capitalize',500_000_000));
+  b.play(s);
+ }
+ const months=desk(s).history.slice(-12);
+ if(months.length<12||months.some(h=>h.reason||h.stock<full))throw Error('Not a company at work');
+ return {...wouldShare(b as never,s,'insurer'),from:need(months[0]).month,premium:months.map(h=>h.work?.force??0)};
+}
 /** The study on its own costs and with the bank's shared costs as either method would divide them. */
-export function study(shared:{revenue:number;rwa:number}){
+export function study(shared:ReturnType<typeof carried>){
  const c=marketBench().engine.catalog,rates=need(setup.rates),yearly=studyYield(c,rates),rest=(more:number)=>({shared:more,setup:exposure(route)+bankConfig.insurer.license.filing,changing:.1,rates}),middle=Number(CASES.assets[1]);
  const on=(more:number)=>{
   const at=(x:Partial<typeof base>)=>inShort(agree(c,groupOf(c,middle,rest(more)),yearly,{...base,...x}));
@@ -69,10 +85,10 @@ export function study(shared:{revenue:number;rwa:number}){
  const first=bankConfig.insurer.license.surplus+exposure(route),equity=first/bankConfig.governance.costLimit;
  let small=1e9*100/4;
  while(agree(c,groupOf(c,small,rest(0)),yearly,base).z.funded===null&&small<1e13)small+=1e9;
- return {yield:yearly,basis:'The management accounts charge an insurer none of the bank’s common costs. The other two bases are what it would carry if its own people and work weighed them, as those of the broker-dealer of catalog 27 do.',
+ return {yield:yearly,basis:'The management accounts charge an insurer none of the bank’s common costs. The other two bases are what it would carry if its own people and work weighed them, as those of the broker-dealer of catalog 27 do: the average of twelve months of a company with both teams nine tenths full or more.',measured:{from:shared.from,premium:shared.premium},
   ownCosts:on(0),wouldCarryByRevenue:on(shared.revenue),wouldCarryByRiskWeight:on(shared.rwa),smallest:{firstPayment:first,equityToForm:equity,assetsThatFundTheBaseCase:small}};
 }
 export function example(){
  const bare=throughStorms(false),covered=throughStorms(true),out=({s:_s,b:_b,...x}:typeof bare)=>x;
- return {bare:out(bare),covered:out(covered),status:[line(bare.s).status,line(covered.s).status],exit:wayOut(),study:study(carried(covered.s,covered.b))};
+ return {bare:out(bare),covered:out(covered),status:[line(bare.s).status,line(covered.s).status],exit:wayOut(),study:study(carried())};
 }

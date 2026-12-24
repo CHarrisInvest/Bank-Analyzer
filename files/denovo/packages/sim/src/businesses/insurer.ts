@@ -88,9 +88,10 @@ export function capitalBar(c:Catalog,s:GameState,b:BusinessCase,o:EntityOrder){
 }
 /** The fee `settle.ts` charges for an advance of a month. */
 const advanceFee=(c:Catalog,s:GameState,amount:number)=>{const q=c.config.authority.books;return roundHalfAway(amount*Number(s.rates[q.benchmark])*q.advanceMonths/YEAR);};
-/** The most a parent may put into a company that is winding down: what it owes, or what its capital was short of at the last close. */
+/** The most a parent may put into a company that is winding down: what was due and unpaid at the last close, bills and claims alike, or what its capital was short of. A company whose reinsurer is slow may be short of cash with capital to spare. */
 export function shortfall(c:Catalog,s:GameState,id:number,month:number){
- return Math.max(deskOf(s,id)?.history.findLast(h=>h.month<month)?.unpaid??0,cureOf(c,s.entityBooks,id,month-1));
+ const h=deskOf(s,id)?.history.findLast(h=>h.month<month);
+ return Math.max((h?.unpaid??0)+(h?.work?.late??0),cureOf(c,s.entityBooks,id,month-1));
 }
 /**
  * Whether this is money for the policyholders of a company whose owner has lost its standing as a financial
