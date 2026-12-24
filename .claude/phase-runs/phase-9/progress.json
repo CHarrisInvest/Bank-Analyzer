@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 609,
+  "sequence": 610,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-24T07:16:12.470Z"
+    "heartbeat": "2026-12-24T07:16:34.221Z"
   },
   "base": "5baa460491b7961dcd92d01a2ea6bdc185e86c17",
   "candidate": "151e5e5506367ec7cdc8ad57295b15a9db114390",
@@ -593,6 +593,13 @@
       "blob": "31a51107b3f3d9dc5b5f46901aa22e0dfbe9576e",
       "bytes": 1392,
       "sha256": "2aec584f6d5c120667dc847840602693cac77c412ab7c9b3ef06b0ff7ee0ca02"
+    },
+    {
+      "path": "owner-approval-fix4.md",
+      "mode": "100644",
+      "blob": "7f7c6d657569cda995d5695a3326b63bc32af48d",
+      "bytes": 569,
+      "sha256": "861a1ed1bf671741297b6cf780ff09a6a340383cf81eadb1bf8367062045b73c"
     },
     {
       "path": "owner-approval-overlap.md",
@@ -3262,6 +3269,13 @@
       "sha256": "5e2450078325268add68bda409123f46bc166fa57a10210da9321fad11a7df80"
     },
     {
+      "path": "s28-fix4.md",
+      "mode": "100644",
+      "blob": "e72177a42ff46139c4208e844e86a430b28ca09b",
+      "bytes": 2122,
+      "sha256": "7c9ce0b1fb0cc28c04f44aa665fb60ceb3cb0b66f7500b7b0147d5e42a244c59"
+    },
+    {
       "path": "s28-g3-handoff.md",
       "mode": "100644",
       "blob": "b605c0afdc22f1912e632710a281a1b4513da6f8",
@@ -3462,9 +3476,9 @@
     "stage": 28,
     "stageBase": "5baa460491b7961dcd92d01a2ea6bdc185e86c17",
     "lastApprovedStage": 27,
-    "status": "BLOCKED",
+    "status": "FIXING",
     "unit": "Whole stage; round 3",
-    "role": "reviewer",
+    "role": "builder",
     "completedUnits": [
       "A municipal dealer",
       "B FHC dealer, placement and advice",
@@ -3488,7 +3502,8 @@
       "Owner, 24 December 2026: the inherited faults of STATUS 30, 35 and 36 are repaired at the beginning of Stage 29 (unit 0), or inside a further correction round if Stage 28 needs one. Finished lines are reopened for these faults alone. Read as approval of one further round in Stage 28 if its re-review fails. See owner-inherited-faults.md, s29-unit0-brief.md.",
       "Correction round 3 of Stage 28 opened on the owner words of 24 December 2026 (owner-inherited-faults.md), in two parts: the records of the study, and the inherited faults of STATUS 30, 35 and 36. The recovery tool counts two rounds at most, so its count stays at 2 and this line is the record of the third.",
       "Owner confirmed on 24 December 2026: \"Proceed with round three\". It holds the records of the study (s28-fix3-records.md) and the inherited faults (s28-fix3-faults.md). A failure after it goes back to the owner.",
-      "Round 3 landed and joined on the main tree. Two defaults added with the inherited repairs, 9.28.40 (Treasury row under zero) and 9.28.41 (no merchant renewal and conversion in one month); STATUS 37 added (late trust consent, another kind of fault, Stage 34)."
+      "Round 3 landed and joined on the main tree. Two defaults added with the inherited repairs, 9.28.40 (Treasury row under zero) and 9.28.41 (no merchant renewal and conversion in one month); STATUS 37 added (late trust consent, another kind of fault, Stage 34).",
+      "Owner approved on 24 December 2026 (\"I approve both\") the last small repair of Stage 28 (s28-fix4.md) and a recheck of the changed parts alone with one final verdict on the whole stage. See owner-approval-fix4.md."
     ],
     "assumptions": [
       "W8 unused. Agents play no game on supplied data. See s28-checklist.md.",
@@ -3529,17 +3544,15 @@
       "Stage 28, for the log and Phase 12: net capital of IDs 27 and 32 counts tax receivables and deferred tax; under the shipped figures the house limits bind before net capital.",
       "Inherited faults reproduced on the base by the round 2 builder, not changed: STATUS 30 (syndications and swaps lose a renewal on conversion), 35 (an entity order stops the game while the swaps office owes a bill or a trust keeps servicing rights), 36 (a swaps office left owing for years makes saves refuse). Before the screens of Stage 35."
     ],
-    "blockers": [
-      "F1 of s28-rY1-report.md: one-line repair and a test need the owner approval, since round 3 was the last approved round"
-    ],
+    "blockers": [],
     "wholeStagePass": false,
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Owner decision awaited on s28-fix4-proposed.md: approve the one-line repair with tests and a recheck of the affected part. Resume: acquire the exact tip, restore (or keep this tree, candidate as saved), apply fix4, review, final verdict, W13, chain, commit"
+    "nextAction": "Fresh builder f4 at work on s28-fix4.md on the main tree. Then reviewer rZ rechecks the change and gives the final verdict, then W13, chain, commit"
   },
-  "parent": "627bf6d26d31458bfb1ae31480380a7ea508587a",
-  "event": "acquire",
-  "nonce": "1f48cc8f-a0d2-4ba8-9273-42f69b2b4b71",
-  "recordedAt": "2026-12-24T07:16:12.470Z"
+  "parent": "744604ea5b288f213f2ff8df0d775868368d8e64",
+  "event": "save",
+  "nonce": "d2e68b56-1415-4482-b033-b26110fd631e",
+  "recordedAt": "2026-12-24T07:16:34.221Z"
 }
