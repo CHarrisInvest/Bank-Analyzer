@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 758,
+  "sequence": 759,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-24T19:05:03.453Z"
+    "heartbeat": "2026-12-24T19:11:04.974Z"
   },
   "base": "cff85516bb486de277ca68ca6dad3b2e50778869",
-  "candidate": "7c70fdda067147e743726e382034b2ee5d82788f",
+  "candidate": "38033b66c7605a91fc334a905eadeb4120d93e4e",
   "files": [
     {
       "path": "denovo/packages/config/data/accounting/coa.json",
@@ -542,6 +542,20 @@
       "blob": "69983a014a6b70d5722c4f6d769e41eb0be31962",
       "bytes": 60712,
       "sha256": "9bc7b8979843396a3aaab843f17ad4002a786244d64186db8df4e02fb3073e1a"
+    },
+    {
+      "path": "docs/spec/24_design_decisions_and_realism_notes.md",
+      "mode": "100644",
+      "blob": "4e075cdb38b630ad757632944e9fded8d0944d57",
+      "bytes": 1179527,
+      "sha256": "b3e268e225e3fc926f7d41cbbe144b33b1d59b8f89ef6b5e08ae48f44a558609"
+    },
+    {
+      "path": "docs/spec/OWNER_DECISIONS.md",
+      "mode": "100644",
+      "blob": "74cc7b6d488dfad79427473b15b1ea21a41dadc5",
+      "bytes": 598179,
+      "sha256": "2c5c4a3d6089faf71ca271d8e8a37c826df415c000cfb12ae29f59b78d6861bd"
     },
     {
       "path": "docs/spec/STATUS.md",
@@ -4201,8 +4215,8 @@
     "ciCheck": null,
     "nextAction": "Whole-stage review of 29 on the frozen copy w29 (tree 52855f66): w1 money, w2 authority, saves and the common contract; integration records on the main tree. Whole-stage correction rounds used: 0 of 2. Play runs of GitHub run 51646715105 still to be read"
   },
-  "parent": "182cf7b1609ca8368135d1ee01973510f33ae99f",
+  "parent": "6389d1fb1b5de7c420d4caf153a0503adef9899e",
   "event": "save",
-  "nonce": "2d3fdebe-d5df-40fd-b382-0e3c5929f97a",
-  "recordedAt": "2026-12-24T19:05:03.453Z"
+  "nonce": "27e4c418-02f5-4252-bdee-21404ef12171",
+  "recordedAt": "2026-12-24T19:11:04.974Z"
 }
