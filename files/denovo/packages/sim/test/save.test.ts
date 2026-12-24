@@ -493,7 +493,7 @@ describe('golden hashes', () => {
     expect(engine.hash(beforeUnderwriting(beforeInsurance(state)))).toBe('0276bf8ed27ce625');
     // 2026-12-24 9.29. Before the eleven empty insurance columns (1660, 1662, 1664, 2380, 2382, 2384, 7192, 7193, 8396, 8397, 8398), retain the Stage 28 pin.
     expect(engine.hash(beforeInsurance(state))).toBe('c62f3c57eb6ef05e');
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"c62f3c57eb6ef05e"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"a1724084f4318e47"`);
     engine.submitDecisions(state, { orders: [{ kind: 'sell', classIndex: 1, share: 0.25 }], securitiesPolicy: { maturityMonths: 60 } });
     engine.advance(state, { target: { months: 96 }, stopOn: [] });
     expect(state.meta.monthIndex).toBe(120);
@@ -550,7 +550,7 @@ describe('golden hashes', () => {
     expect(engine.hash(beforeUnderwriting(beforeInsurance(state)))).toBe('577a22e89655d60d');
     // 2026-12-24 9.29. Before the eleven empty insurance columns (1660, 1662, 1664, 2380, 2382, 2384, 7192, 7193, 8396, 8397, 8398), retain the Stage 28 pin.
     expect(engine.hash(beforeInsurance(state))).toBe('a6519f3edd973694');
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"a6519f3edd973694"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"5d95e3c5b3f433b7"`);
   });
 });
 

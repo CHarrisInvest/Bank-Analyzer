@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 757,
+  "sequence": 758,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-24T19:02:02.894Z"
+    "heartbeat": "2026-12-24T19:05:03.453Z"
   },
   "base": "cff85516bb486de277ca68ca6dad3b2e50778869",
-  "candidate": "c7a724d899779c9f9db39df8f4b1c7c6fe7527d7",
+  "candidate": "7c70fdda067147e743726e382034b2ee5d82788f",
   "files": [
     {
       "path": "denovo/packages/config/data/accounting/coa.json",
@@ -399,9 +399,9 @@
     {
       "path": "denovo/packages/sim/test/economy-game.test.ts",
       "mode": "100644",
-      "blob": "db4934ea091265d3d51ad8148b743024d72bcc6a",
+      "blob": "91f5974b6b0fe7b20aec713653324cb7ba097945",
       "bytes": 33312,
-      "sha256": "997387c3cb29fd89558c37b813392751088405502bab8613fb8ffd310d6fbceb"
+      "sha256": "e5eb87f7e87d5a2e9c4068950b91fcd8c91ffaa7a6e2cf2b26afc2e42e2df88d"
     },
     {
       "path": "denovo/packages/sim/test/insurer-authority.test.ts",
@@ -525,9 +525,9 @@
     {
       "path": "denovo/packages/sim/test/save.test.ts",
       "mode": "100644",
-      "blob": "03b714beb6fcc15a175244f828a4a46fafa1d598",
+      "blob": "77f305345385b781469d70a683b29d683e4f0d92",
       "bytes": 51279,
-      "sha256": "b1d6a8fc1af931d97ba68acb5d081d562ee3c29c508e294f73c8bf677cfcfc2c"
+      "sha256": "a32abb38de40ae2627ffc5d7c0bced81378822cb1c49b153ad87604e364fff8c"
     },
     {
       "path": "denovo/packages/sim/test/syndication-reconciliation.test.ts",
@@ -4201,8 +4201,8 @@
     "ciCheck": null,
     "nextAction": "Whole-stage review of 29 on the frozen copy w29 (tree 52855f66): w1 money, w2 authority, saves and the common contract; integration records on the main tree. Whole-stage correction rounds used: 0 of 2. Play runs of GitHub run 51646715105 still to be read"
   },
-  "parent": "97df26a019b6810a39c826b1fcf2d1bc74f49f64",
+  "parent": "182cf7b1609ca8368135d1ee01973510f33ae99f",
   "event": "save",
-  "nonce": "e251d589-265f-410e-a673-c40c6ec23279",
-  "recordedAt": "2026-12-24T19:02:02.894Z"
+  "nonce": "2d3fdebe-d5df-40fd-b382-0e3c5929f97a",
+  "recordedAt": "2026-12-24T19:05:03.453Z"
 }

@@ -342,7 +342,7 @@ describe('golden hashes, with an economy', () => {
     expect(engine.hash(beforeUnderwriting(beforeInsurance(state)))).toBe('fc170f0174f421b5');
     // 2026-12-24 9.29. Before the eleven empty insurance columns (1660, 1662, 1664, 2380, 2382, 2384, 7192, 7193, 8396, 8397, 8398), retain the Stage 28 pin.
     expect(engine.hash(beforeInsurance(state))).toBe('babd537e526ea01c');
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"babd537e526ea01c"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"bbf081638fd178b7"`);
     engine.advance(state, { target: { months: 96 }, stopOn: [] });
     expect(state.meta.monthIndex).toBe(120);
     // 2026-12-17, v65. Empty schedules and seven unused leaves only.
@@ -394,7 +394,7 @@ describe('golden hashes, with an economy', () => {
     expect(engine.hash(beforeUnderwriting(beforeInsurance(state)))).toBe('cd4a03b81043b99f');
     // 2026-12-24 9.29. Before the eleven empty insurance columns (1660, 1662, 1664, 2380, 2382, 2384, 7192, 7193, 8396, 8397, 8398), retain the Stage 28 pin.
     expect(engine.hash(beforeInsurance(state))).toBe('53a984cba11f6664');
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"53a984cba11f6664"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"c26b748352bd86fb"`);
   });
 });
 
