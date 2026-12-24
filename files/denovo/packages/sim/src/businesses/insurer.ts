@@ -95,10 +95,11 @@ export function shortfall(c:Catalog,s:GameState,id:number,month:number){
 /**
  * Whether this is money for the policyholders of a company whose owner has lost its standing as a financial
  * holding company (the owner, 24 December 2026): up to what brought it to its legal minimum at the last close
- * and not a cent more. It lifts nothing else that the loss suspends, and no other subsidiary has it.
+ * and not a cent more. It lifts nothing else that the loss suspends, and no other subsidiary has it. One its
+ * state has taken over is refused before this is asked (`runoffFunding`).
  */
 export function supports(c:Catalog,s:GameState,b:Pick<BusinessCase,'id'|'terms'>,o:EntityOrder){
- return o.action==='capitalize'&&!!b.terms.insurer&&seizedAt(s,b.id)===undefined&&o.amount<=cureOf(c,s.entityBooks,b.id,o.month-1);
+ return o.action==='capitalize'&&!!b.terms.insurer&&o.amount<=cureOf(c,s.entityBooks,b.id,o.month-1);
 }
 
 /** Every reinsurer number known to have failed. A new company deals with those that are left. */
