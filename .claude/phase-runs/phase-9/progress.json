@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 629,
+  "sequence": 630,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-24T09:18:42.328Z"
+    "heartbeat": "2026-12-24T09:21:45.258Z"
   },
   "base": "cff85516bb486de277ca68ca6dad3b2e50778869",
-  "candidate": "154f2024d41fa4ead12e24c780b3f074b7306f7d",
+  "candidate": "4891cbf3d44acbebd32d5bbc671c0545906d077b",
   "files": [
     {
       "path": "denovo/packages/config/data/accounting/coa.json",
@@ -236,11 +236,25 @@
       "sha256": "f3478fef8a4a8867016771c146983f1512d832f0dcbcc5e58ff2b7e4e6cff1de"
     },
     {
+      "path": "denovo/packages/sim/test/insurer-authority.test.ts",
+      "mode": "100644",
+      "blob": "5bf0b42c7da474e47fcad02bf59408b004aee94c",
+      "bytes": 21330,
+      "sha256": "09b0b69470aa78c48cb2e8ae921ab4c5e4ffd8f2cbb48c25b9c6126eb845e87e"
+    },
+    {
       "path": "denovo/packages/sim/test/insurer-capital.test.ts",
       "mode": "100644",
-      "blob": "90b11b5315ffa2e253b480c8e17fd845e953acea",
-      "bytes": 11085,
-      "sha256": "ba2008eaee47444cd17c38a9e8ae92d439c2d344b357aa45cc5db38e102a55d6"
+      "blob": "376261faf89cd9b74c65b2b6a44127edd8504f93",
+      "bytes": 11042,
+      "sha256": "2eab3a8bbd2d1f902b079c1c5d448479f8f8619a05b1086dd14ac7da13e66c63"
+    },
+    {
+      "path": "denovo/packages/sim/test/insurer-guards.test.ts",
+      "mode": "100644",
+      "blob": "55392cdf1f0d28203cfcb6a8506ca91841d685fb",
+      "bytes": 15327,
+      "sha256": "bcd9d0a00116f239222007bfc0ea1dd970836f85d90504fb4b0a1062cc8e3d8b"
     },
     {
       "path": "denovo/packages/sim/test/previous-books.ts",
@@ -3286,8 +3300,8 @@
     "ciCheck": null,
     "nextAction": "Unit A builder for Stage 29 on the main tree and the Stage 32 builder in side copy s32"
   },
-  "parent": "416eb7c305bede7b6feaa9b963bfb793585e4766",
+  "parent": "b944baf500694ecb15448809b9adcceaf0e4c930",
   "event": "save",
-  "nonce": "98f4a4b4-80b6-42e6-b5f8-f4e81c6e5ffa",
-  "recordedAt": "2026-12-24T09:18:42.328Z"
+  "nonce": "9a0efe81-cc23-4366-a00e-6f16c8d8c5b6",
+  "recordedAt": "2026-12-24T09:21:45.258Z"
 }

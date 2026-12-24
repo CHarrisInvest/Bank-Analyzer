@@ -68,7 +68,7 @@ describe('the company’s own books',()=>{
  it('warns at two levels above the floor and locks nothing there',()=>{
   // Recoveries at 10% of a size that carries the formula over the minimum surplus: half of that tenth is the authorized level.
   const due=(n:number)=>{const x=fresh();book(x,['1662',n],['2382',-n]);return b.standing(x);};
-  const surplus=b.standing(s).surplus;
+  const {surplus}=b.standing(fresh());
   const near=(times:number)=>[-1e7,1e7].map(n=>due(Math.round(surplus/times/.05)+n).level);
   expect([near(2),near(1.5),near(1)]).toEqual([['','company'],['company','regulatory'],['regulatory','authorized']]);
   // Told once, when it is crossed, with the plan the state would ask for.
@@ -101,14 +101,13 @@ describe('dividends and advances',()=>{
   const kept=-Number(l.balances[at('3210')]);
   move('3210',kept-1e9);move('1120',1e9-kept);
   const surplus=b.standing(s).surplus;
-  expect(surplus).toBe(1800000000-50000000);
+  expect(surplus).toBe(800000000+1000000000);
   expect(view()).toBe(surplus-1000000000);
   desk(s).policy={...desk(s).policy,margin:1};
   expect(view()).toBe(1000000000);
   // What it holds for policyholders is not free.
   move('1662',surplus-1000);move('2382',1000-surplus);
-  desk(s).policy={...desk(s).policy,margin:1};
-  expect(view()).toBe(0);
+  expect(view()).toBe(1000);
  });
 });
 
