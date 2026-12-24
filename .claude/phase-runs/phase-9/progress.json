@@ -2,21 +2,21 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 774,
+  "sequence": 775,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-24T20:28:18.274Z"
+    "heartbeat": "2026-12-24T20:30:41.013Z"
   },
   "base": "cff85516bb486de277ca68ca6dad3b2e50778869",
-  "candidate": "3ee48ad0ccf1e133aa190d61383b4f622047eefe",
+  "candidate": "06a0379164a705e89d2fd4a78dc8d7798515dd8b",
   "files": [
     {
       "path": "denovo/README.md",
       "mode": "100644",
-      "blob": "5de408f3f7ee987b55af825025a920ee944f7dec",
-      "bytes": 559854,
-      "sha256": "fcb6627fad7595bd9702bc5f4d1f9bcf284f0a1f21009ab1cd14dd8e50aa4163"
+      "blob": "c9808a73e22606fad17e38232d36fae120c15352",
+      "bytes": 562718,
+      "sha256": "f8bac77d8578351d5d69bd2e727752ffb08926378b96ad3d654246b23c7bbf7b"
     },
     {
       "path": "denovo/packages/config/data/accounting/coa.json",
@@ -574,23 +574,23 @@
     {
       "path": "docs/spec/24_design_decisions_and_realism_notes.md",
       "mode": "100644",
-      "blob": "4e075cdb38b630ad757632944e9fded8d0944d57",
-      "bytes": 1179527,
-      "sha256": "b3e268e225e3fc926f7d41cbbe144b33b1d59b8f89ef6b5e08ae48f44a558609"
+      "blob": "01e0b6a166204c007a3cc9245e756d117227515b",
+      "bytes": 1180271,
+      "sha256": "fa79c9789d0abb6689d683eeb53d08d8876a90889a77636d7415b1ca1dca26ab"
     },
     {
       "path": "docs/spec/OWNER_DECISIONS.md",
       "mode": "100644",
-      "blob": "74cc7b6d488dfad79427473b15b1ea21a41dadc5",
-      "bytes": 598179,
-      "sha256": "2c5c4a3d6089faf71ca271d8e8a37c826df415c000cfb12ae29f59b78d6861bd"
+      "blob": "217ffc6af47fab2c0113a31a3a688c1fa7c690ea",
+      "bytes": 600011,
+      "sha256": "7d268d4e7deb37b27d41c03ff61ee0b9b929114ad0062562273f17bf2a4e86cf"
     },
     {
       "path": "docs/spec/STATUS.md",
       "mode": "100644",
-      "blob": "e4cddccb351a7b2de4a14cc9bb584536bbd05582",
-      "bytes": 267650,
-      "sha256": "4fe2da36a7a239f9cb40dd58608127f2a009a10ad76f290bedcf30088fde85a7"
+      "blob": "01f005b7aee38494c08f77bfc3d7a1634d6eec41",
+      "bytes": 270372,
+      "sha256": "708cb2942cff499d6ccd5011ddbda714bef3e47729489ce6521233caaf481631"
     }
   ],
   "evidence": [
@@ -4353,8 +4353,8 @@
     "ciCheck": null,
     "nextAction": "GitHub suite, play and errors on tree 3ee48ad0; fresh reviewer rechecks round 1 on side copy w29b and gives the final verdict; records agent puts the new study figures in; then W13, chain. Whole-stage rounds used: 1 of 2. Open with the owner: support to the insurer under a bank consent order or a restriction on the parent (recommended no, as built)"
   },
-  "parent": "3008d21f190bf10664a5afc0b662e623a25c1d29",
+  "parent": "7df66051b551e5fe784656b5c7528e47642bf0b4",
   "event": "save",
-  "nonce": "11fa62cc-b3c0-47d9-9473-7748adc3d37f",
-  "recordedAt": "2026-12-24T20:28:18.274Z"
+  "nonce": "c2a58ca1-a31b-44e4-b59b-a4b00a0b7e22",
+  "recordedAt": "2026-12-24T20:30:41.013Z"
 }
