@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 727,
+  "sequence": 728,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-24T17:17:36.870Z"
+    "heartbeat": "2026-12-24T17:23:40.974Z"
   },
   "base": "cff85516bb486de277ca68ca6dad3b2e50778869",
   "candidate": "197b8a2197481c86795f5055a246b3d32b6ace06",
@@ -3633,6 +3633,13 @@
       "sha256": "c981f55822c9da9e2067c6d3624926b9654220823b31eb5f68ba579029ccfbe4"
     },
     {
+      "path": "s29-f2-side-241723.txt",
+      "mode": "100644",
+      "blob": "01b9c9fe997fc5e94bfb1ad6c7eaef47ae180dc0",
+      "bytes": 48416,
+      "sha256": "71cae9573479d8da4aff15d057aaff88db0eeea7a2214c44d0ec0bc3c91230ef"
+    },
+    {
       "path": "s29-fix1.md",
       "mode": "100644",
       "blob": "7f617c2eda263c4a245cf3afa6d2d9bf66a9104b",
@@ -3959,8 +3966,8 @@
     "ciCheck": null,
     "nextAction": "Builder d1 of unit D on the main tree (s29-d-brief.md); early-review round 2 in side copy r29b lands on it by a three-way merge; GitHub suite; whole-stage review"
   },
-  "parent": "dbb109c060cb635e26162db9004e305abd0040c8",
+  "parent": "232ef79aab5c67a63a662998af6c77126e896b4c",
   "event": "save",
-  "nonce": "c22b9efb-8c7e-4af1-811b-93be71b696e2",
-  "recordedAt": "2026-12-24T17:17:36.870Z"
+  "nonce": "ebdf52c6-3f9c-489c-985e-4821454fe213",
+  "recordedAt": "2026-12-24T17:23:40.974Z"
 }
