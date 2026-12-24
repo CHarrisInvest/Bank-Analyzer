@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 753,
+  "sequence": 754,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-24T18:46:30.428Z"
+    "heartbeat": "2026-12-24T18:46:46.637Z"
   },
   "base": "cff85516bb486de277ca68ca6dad3b2e50778869",
   "candidate": "52855f667037cf21444aff047a8bdfbfa99c1ee0",
@@ -3598,6 +3598,13 @@
       "sha256": "d4fd0692f1c4983fcc0257fed44466d2650687e03b9d08dde078d1ef3b69e3a7"
     },
     {
+      "path": "s29-d1-handoff.md",
+      "mode": "100644",
+      "blob": "9e3f16a0ab644f4b6a4cb4265aa0fdf5e6cb56e5",
+      "bytes": 16366,
+      "sha256": "3a373fbdb188ae437fac396385e67388b0f52f5894e48f4de025277805afdc7f"
+    },
+    {
       "path": "s29-design.md",
       "mode": "100644",
       "blob": "dc6add1af0480abd547318ed7c17cae0e6419cfe",
@@ -3624,6 +3631,13 @@
       "blob": "d26826d4c65d9c1f469e7f2235d1215135e285ee",
       "bytes": 23723,
       "sha256": "16d78e44cb139e23767f6f88ba2d98dc5ae1f855d80b3d7c7d7554fa2f95861c"
+    },
+    {
+      "path": "s29-design5.md",
+      "mode": "100644",
+      "blob": "03148f567777a720322a3f9524d5a429b94a12fc",
+      "bytes": 32337,
+      "sha256": "6275cf22d667cfcdfdacd1d3d14f3c8c1353079fad6ab6f24147f3e39ead98e5"
     },
     {
       "path": "s29-f1-final.txt",
@@ -3750,6 +3764,20 @@
       "blob": "c00fdd07e6c6ccc2e4d47bcc5fb056545a401067",
       "bytes": 1831,
       "sha256": "534482fcc03080fc98f24946c9a2f58b7858d0da830000456aff1aa4ce260cb8"
+    },
+    {
+      "path": "s29-probes-errors.json",
+      "mode": "100644",
+      "blob": "2187a3610d43e0cd35a8bb8aad6eebf8d30b6357",
+      "bytes": 16239,
+      "sha256": "26e18d6bdc3954222bb8e805661433f0300078e874f457713616dccffc6320ca"
+    },
+    {
+      "path": "s29-probes-play.txt",
+      "mode": "100644",
+      "blob": "cab743568e21f03a620dad69ba3552ab607009d5",
+      "bytes": 1255,
+      "sha256": "53503646c90b0a94cf68c5475e09f5e4b0f849fc8469e5f4774e295743b0b962"
     },
     {
       "path": "s29-rA-report.md",
@@ -4057,8 +4085,8 @@
     "stage": 29,
     "stageBase": "cff85516bb486de277ca68ca6dad3b2e50778869",
     "lastApprovedStage": 28,
-    "status": "BUILDING",
-    "unit": "D catastrophe, takeover, exits, study (main tree); B correction in side copy r29b",
+    "status": "BUILD_COMPLETE",
+    "unit": "Whole stage",
     "role": "builder",
     "completedUnits": [],
     "fixAttemptsUsed": 2,
@@ -4094,7 +4122,8 @@
       "W8 unused for Stage 29. Agents play no game on supplied data. Frozen: s29-checklist.md, s32-checklist.md.",
       "Stage 32 built early in side copy s32 (READY, s32-b1-handoff.md); its unit review runs in the frozen copy. It lands only after 29, 30 and 31 and is then reviewed as a whole again.",
       "Container restarted 24 December 2026, 12:38 UTC. The tree equalled checkpoint 668 (0c0e6c84); side copies, scratch and the session directory survived; the three agents resumed. Any suite they had running must be run again by them.",
-      "Unit C of Stage 29 built (tree in s29-c1-handoff.md), no separate review (owner-approval-process3.md). For the log: the premium a cover is priced on was changed after a first print-out, no config figure moved."
+      "Unit C of Stage 29 built (tree in s29-c1-handoff.md), no separate review (owner-approval-process3.md). For the log: the premium a cover is priced on was changed after a first print-out, no config figure moved.",
+      "Unit D of Stage 29 built and early-review round 2 landed on it (s29-d1-handoff.md). For the owner before the review ends: unit D has the state take over a company that cannot pay a bill at that same close, which is beyond the 70% line the owner approved."
     ],
     "reviewFindings": [
       "FAIL, unit A of Stage 29, reviewer rA on tree 0bd2ee25: a runoff or conversion in the month after setup makes an invalid close; signed and settled parent capital is refused when the month costs had taken the insurer under its minimum. Seven non-blocking findings. See s29-rA-report.md.",
@@ -4113,10 +4142,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Builder d1 lands early-review round 2 on the main tree and finishes unit D; GitHub suite; whole-stage review (two rounds of its own). Side copy r29b holds the round until then (patch s29-f2-final.txt against tree 73a00478)"
+    "nextAction": "GitHub suite, play and deliberate errors on units A to D; put the unpaid-bill takeover to the owner; then the whole-stage review, integration records, W13, chain"
   },
-  "parent": "9dc7baf14552668bc3d537dd7a01ef8dd3b49d30",
+  "parent": "58f10594e723e16728993210a663abb261d88a8c",
   "event": "save",
-  "nonce": "91075b76-1bdc-4e10-b53d-570565b6abfa",
-  "recordedAt": "2026-12-24T18:46:30.428Z"
+  "nonce": "dacbd6a1-9383-499e-9510-a9af533d8e6f",
+  "recordedAt": "2026-12-24T18:46:46.637Z"
 }

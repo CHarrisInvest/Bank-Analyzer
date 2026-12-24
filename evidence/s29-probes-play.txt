@@ -1,0 +1,42 @@
+pairs.mts build 0 4
+pairs.mts build 1 4
+pairs.mts build 2 4
+pairs.mts build 3 4
+pairs.mts liftout 0 4
+pairs.mts liftout 1 4
+pairs.mts liftout 2 4
+pairs.mts liftout 3 4
+pairs.mts partner 0 4
+pairs.mts partner 1 4
+pairs.mts partner 2 4
+pairs.mts partner 3 4
+play.mts 1 60 build
+play.mts 2 60 liftout
+play.mts 3 60 partner
+play.mts 4 60 build
+play.mts 5 60 liftout
+play.mts 6 60 partner
+play.mts 7 60 build
+play.mts 8 60 liftout
+play.mts 9 60 partner
+play.mts 10 60 build
+play.mts 11 60 liftout
+play.mts 12 60 partner
+play.mts 13 60 build
+play.mts 14 60 liftout
+altered.mts build month|at.once
+altered.mts build at.work|suspended|its.standing
+altered.mts build winding.down.[14]|under.its.minimum$
+altered.mts build taken.over|under.its.state|ended|closed|converted
+altered.mts liftout month|at.once
+altered.mts liftout at.work|suspended|its.standing
+altered.mts liftout winding.down.[14]|under.its.minimum$
+altered.mts liftout taken.over|under.its.state|ended|closed|converted
+altered.mts partner month|at.once
+altered.mts partner at.work|suspended|its.standing
+altered.mts partner winding.down.[14]|under.its.minimum$
+altered.mts partner taken.over|under.its.state|ended|closed|converted
+year.mts .6 .01
+year.mts 1.2 .004
+year.mts .8 .015
+year.mts .4 .006
