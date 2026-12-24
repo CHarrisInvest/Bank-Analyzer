@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 669,
+  "sequence": 670,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-24T12:39:14.306Z"
+    "heartbeat": "2026-12-24T12:42:31.064Z"
   },
   "base": "cff85516bb486de277ca68ca6dad3b2e50778869",
   "candidate": "0c0e6c846d92404217011ffbc8f8b50432de5a5b",
@@ -425,6 +425,13 @@
       "blob": "31a51107b3f3d9dc5b5f46901aa22e0dfbe9576e",
       "bytes": 1392,
       "sha256": "2aec584f6d5c120667dc847840602693cac77c412ab7c9b3ef06b0ff7ee0ca02"
+    },
+    {
+      "path": "owner-answers-takeover-rechecks.md",
+      "mode": "100644",
+      "blob": "959f14e0ef4db95f8c944436abf29c0e6160a40d",
+      "bytes": 1215,
+      "sha256": "26f3b955bb517a4a45a392d5b913941b61f1ac5a1c2e02e40cefb0d3f46db01b"
     },
     {
       "path": "owner-approval-fix4.md",
@@ -3367,6 +3374,13 @@
       "sha256": "410ef94c62199717b75d591f76d577bb1657546a4695a6c8ebcdb329aa9cef88"
     },
     {
+      "path": "s29-d-notes.md",
+      "mode": "100644",
+      "blob": "415b74639781a023a61a676a454ddb99a9974cd2",
+      "bytes": 533,
+      "sha256": "060da37d0483f0e88e2cc193201711c54dd7455fdb454aa02be192fc4aec4c72"
+    },
+    {
       "path": "s29-design.md",
       "mode": "100644",
       "blob": "dc6add1af0480abd547318ed7c17cae0e6419cfe",
@@ -3470,7 +3484,8 @@
     "checks": [],
     "decisions": [
       "Owner, 23 December 2026: overlap of build and review, merged units (30 two, 31 and 32 one), stages side by side from 29. Stage 32 is built beside this stage in a side copy, saved as patches s32-side-*.txt, and lands only after 29, 30 and 31 are DONE. See owner-approval-overlap.md.",
-      "Owner, 23 December 2026: the insurer required minimum is deducted from group capital on its own line; the small holding company exemption stays a size test. See owner-answers-s28-s29.md. Started on the owner word of 24 December, \"Once stage 28 is done, proceed with stage 29\" (owner-continue-s29.md)."
+      "Owner, 23 December 2026: the insurer required minimum is deducted from group capital on its own line; the small holding company exemption stays a size test. See owner-answers-s28-s29.md. Started on the owner word of 24 December, \"Once stage 28 is done, proceed with stage 29\" (owner-continue-s29.md).",
+      "Owner, 24 December 2026, \"Handle open questions as recommended\": the state takes over an insurer whose capital ends a month under 70% of the legal minimum (unit D); and in later stages a small, contained fix after a failed review is followed by a recheck of the changes and a fresh final verdict, not a whole-stage review. See owner-answers-takeover-rechecks.md."
     ],
     "assumptions": [
       "W8 unused for Stage 29. Agents play no game on supplied data. Frozen: s29-checklist.md, s32-checklist.md.",
@@ -3483,7 +3498,7 @@
       "Stage 29 due checks: STATUS items 6, 8 and 26.",
       "Source checks with the owner: insurer capital in the group (recalled as 12 CFR 217.22(b)(3)), the small holding company exemption, FDIC, SBA, swap registration, 463 fiduciary filings.",
       "STATUS in the tree carries the verified Stage 28 receipt, the one pending edit at the stage boundary.",
-      "For the owner, before unit D of Stage 29: a state takeover of the insurer under 70% of the authorized control level (12 row 31 does not name it; asked 24 December, recommended). Source check: whether the group deduction is measured at the authorized level or at 200% of it (9.29.3)."
+      "Source checks with the owner for Stage 29: the 70% takeover line, and whether the group deduction is measured at the authorized level or at 200% of it (9.29.3)."
     ],
     "blockers": [],
     "wholeStagePass": false,
@@ -3492,8 +3507,8 @@
     "ciCheck": null,
     "nextAction": "Review rA of unit A on the frozen copy r29a; builder b1 of unit B on the main tree (s29-b-brief.md); reviewer r1 of Stage 32 in side copy s32"
   },
-  "parent": "cca7e920c4c5ac7757d2f92eef6b094fe18731f1",
+  "parent": "1e280cbdcdfca9a761a54c18346d6532f44706c4",
   "event": "save",
-  "nonce": "3a9a6deb-8cc4-47bd-9442-a85144574c71",
-  "recordedAt": "2026-12-24T12:39:14.306Z"
+  "nonce": "e549e1cc-6c42-463a-8168-e9bb81c2ade2",
+  "recordedAt": "2026-12-24T12:42:31.064Z"
 }
