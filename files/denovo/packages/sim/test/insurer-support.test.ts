@@ -3,9 +3,10 @@ import {bankConfig,ENFORCEMENT_ACTIONS,insurerConfig as q} from '@denovo/config'
 import type {GameState} from '../src/index';
 import {credit,debit,post} from '../src/accounting/ledger';
 import {cents} from '../src/core/money';
-import {child,desk,last,line,partner,terms} from '../bin/insurer';
+import {child,desk,last,liftout,line,partner,terms} from '../bin/insurer';
 import {marketBench,need,work} from '../bin/insurer-market';
-import {exposure} from '../src/businesses/powers';
+import {exposure,powers,profile,standingBars} from '../src/businesses/powers';
+import {STANDING_LOST} from '../src/corporate/organization';
 import {cureOf,INSURANCE,statutoryAt} from '../src/businesses/insurer-capital';
 import type {Pair} from '../src/businesses/insurer-book';
 
@@ -90,6 +91,37 @@ describe('a solvent company short of cash while its reinsurer is slow (D2)',()=>
  });
 });
 
+describe('a bill unpaid, a takeover and an end signed, in every order (D2, E4)',()=>{
+ /** At work with cover that a slow reinsurer pays, by route: the first storm leaves it solvent and unable to pay, one more month's storm takes it under the floor. */
+ const base=(route:typeof terms.route)=>{
+  const s=b.writer({...terms,route},750_000_000,{premium:30*M},{mode:'manual'});play(s,6);
+  sign(s,{insurer:{id:1,month:month(s),cover:need(engine.insurerCover(s,1,{retention:M,limit:60*M})[1])}});play(s);
+  return engine.save(s);
+ };
+ const saves={Build:base(terms.route),'Lift-out':base(liftout),Partner:base(partner)};
+ describe.each(['Build','Lift-out','Partner'] as const)('%s',route=>{
+  // Months from the first unpaid bill to the takeover, and to the month the end is signed in (null: its state signs it).
+  it.each([[1,-1],[1,0],[1,1],[1,null],[2,0],[2,1],[2,2],[2,null],[0,-1],[0,0],[0,null]] as const)('taken over %i months after the bill, its end signed at %s',(gap,signed)=>{
+   const s=engine.load(saves[route]);
+   if(signed!==-1)play(s);else{sign(s,b.act(s,'runoff',1));play(s);}
+   const bill=month(s);storms={[bill]:[[(gap?50:200)*M,(gap?50:200)*M]]};
+   if(gap)storms[bill+gap]=[[200*M,200*M]];
+   for(let i=0;i<=gap+1;i++){
+    if(i===signed)sign(s,b.act(s,'runoff',1));
+    play(s);sound(s);
+    const h=last(s),m=bill+i;
+    // Unpaid from the first storm, taken over with the last, handed over the month after and never sooner.
+    expect(h.unpaid>0).toBe(i<=gap);expect(desk(s).seized).toBe(i<gap?undefined:bill+gap);
+    expect(h.estate!==undefined).toBe(i===gap+1);expect(desk(s).completed).toBe(i===gap+1?m:undefined);
+   }
+   expect(desk(s).exit).toBe(signed===-1?bill-1:signed===null?bill+gap+1:bill+signed);
+   play(s);sound(s);
+   // A save that ends it with the takeover, as a company that owed a bill the month before.
+   const y=structuredClone(s);desk(y).completed=bill+gap;desk(y).history.pop();expect(()=>engine.load(engine.save(y))).toThrow();
+  });
+ });
+});
+
 describe('support without the standing, whatever cost it (9.29.41; the owner, 24 December 2026)',()=>{
  // Formed with $10 over its minimum: a month's bills later it is short, and suspended.
  const short=(()=>{const s=b.open(terms,500_000_000+exposure(terms.route)+1000);play(s);return engine.save(s);})(),A=(k:(typeof ENFORCEMENT_ACTIONS)[number])=>ENFORCEMENT_ACTIONS.indexOf(k);
@@ -119,15 +151,63 @@ describe('support without the standing, whatever cost it (9.29.41; the owner, 24
   // Not the bank's money, and no other company's.
   expect(give(s,lack)).toBe(true);expect(b.allowed(s,b.launch(s,terms))).toBe(false);expect(b.allowed(s,b.fund(s,'distribute',1,1))).toBe(false);
  });
+ /** What stands against the money: every bar there is but those it goes in through. */
+ const against=(s:GameState)=>powers(c,null,s,profile(c,'insurer'),'build').filter(bar=>!standingBars(c,s).includes(bar));
+ const told=(s:GameState)=>s.businesses.events.filter(e=>e.month===month(s)-1).map(e=>e.message);
  it('stays out under a consent order on the bank, at the order and at the settlement, and under a restriction on the parent itself',()=>{
   const {s,lack}=after(x=>{x.enforcement.action=A('consent');});
   expect(s.organization.restrictedSince).toBe(month(s)-1);expect(lack).toBeGreaterThan(0);expect(give(s,lack)).toBe(false);
+  // The loss of the standing itself is let through. It is the order that is not.
+  expect(standingBars(c,s)).toEqual([STANDING_LOST]);expect(against(s)).toEqual(['consent']);
   const y=after(x=>{x.cra.ratings[0]=3;});
-  sign(y.s,b.fund(y.s,'capitalize',y.lack,1));y.s.enforcement.action=A('consent');b.play(y.s);
-  expect(y.s.businesses.events.at(-1)?.message).toContain('Authority unavailable');
+  expect(against(y.s)).toEqual([]);
+  sign(y.s,b.fund(y.s,'capitalize',y.lack,1));y.s.enforcement.action=A('consent');
+  expect(against(y.s)).toEqual(['consent']);
+  const equity=at(y.s,'3120');b.play(y.s);
+  expect(told(y.s)).toContain('insurer #1 capitalize cancelled: Authority unavailable');expect(at(y.s,'3120')).toBe(equity);
   const z=after(x=>{x.cra.ratings[0]=3;});
   need(z.s.organization.parent?.review).restricted=true;
-  expect(give(z.s,z.lack)).toBe(false);
+  expect(give(z.s,z.lack)).toBe(false);expect(standingBars(c,z.s)).toEqual([STANDING_LOST]);expect(against(z.s)).toEqual(['Parent restricted']);
+ });
+ it('stays out under a consent order whatever stands beside it, at the order and at the settlement',()=>{
+  // A bank undercapitalized and under an order at once: the bar shown is its capital, and the order counts all the same.
+  const both=after(x=>{x.enforcement.action=A('consent');loss(x,2_300_000_000);}),{s,lack}=both;
+  expect(need(s.bank.capital).category).toBe('undercapitalized');expect(lack).toBeGreaterThan(0);
+  expect(powers(c,null,s,profile(c,'insurer'),'build')).toContain('pca');expect(powers(c,null,s,profile(c,'insurer'),'build')).not.toContain('consent');
+  expect(standingBars(c,s)).toEqual([STANDING_LOST]);expect(against(s)).toEqual(['pca']);expect(give(s,lack)).toBe(false);
+  // The capital first, then the order, before anything is signed and after.
+  for(const signed of [false,true]){
+   const y=after(x=>{loss(x,2_300_000_000);});
+   expect(against(y.s)).toEqual([]);
+   if(signed)sign(y.s,b.fund(y.s,'capitalize',y.lack,1));
+   y.s.enforcement.action=A('consent');
+   expect(against(y.s)).toEqual(['pca']);
+   if(!signed){expect(give(y.s,y.lack)).toBe(false);continue;}
+   const equity=at(y.s,'3120');y.s.compliance.strength.fill(.95);b.play(y.s);
+   expect(told(y.s)).toContain('insurer #1 capitalize cancelled: Authority unavailable');expect(at(y.s,'3120')).toBe(equity);
+  }
+  // Beside its record and its examiners' rating.
+  const z=after(x=>{x.cra.ratings[0]=3;x.supervision.ratings.fill(3);x.enforcement.action=A('consent');});
+  expect(against(z.s)).toEqual(['consent']);expect(give(z.s,z.lack)).toBe(false);
+ });
+ it.each([['its record',(s:GameState)=>{s.cra.ratings[0]=3;}],['a formal agreement',(s:GameState)=>{s.enforcement.action=A('formal');}],['its bank’s capital',(s:GameState)=>{loss(s,2_300_000_000);}],
+  ['a consent order',(s:GameState)=>{s.enforcement.action=A('consent');}]] as const)('stays out under a restriction on the parent beside %s',(name,f)=>{
+  const {s,lack}=after(f),free=engine.load(engine.save(s)),order=name==='a consent order';
+  need(s.organization.parent?.review).restricted=true;
+  expect(against(s)).toEqual([...(order?['consent']:[]),'Parent restricted']);expect(give(s,lack)).toBe(false);
+  // Without the restriction only the order still stands in the way.
+  expect(give(free,lack)).toBe(!order);
+ });
+ it('goes in to the cent while the bank is undercapitalized and under no order',()=>{
+  const {s,lack}=after(x=>{loss(x,2_300_000_000);});
+  expect(need(s.bank.capital).category).toBe('undercapitalized');expect(ENFORCEMENT_ACTIONS[s.enforcement.action]).not.toBe('consent');
+  expect(standingBars(c,s)).toEqual([STANDING_LOST,'pca']);
+  expect(give(s,lack+1)).toBe(false);sign(s,b.fund(s,'capitalize',lack,1));
+  expect(engine.hash(engine.load(engine.save(s)))).toBe(engine.hash(s));
+  const equity=at(s,'3120');
+  s.compliance.strength.fill(.95);b.play(s);
+  expect(told(s)).toContain('insurer #1 capitalize '+lack+' cents settled');expect(equity-at(s,'3120')).toBe(lack);
+  engine.load(engine.save(s));
  });
  it('says so in the guidance',()=>{
   const text=need(engine.businesses(engine.load(short)).cases[0]?.insurer).guidance;
