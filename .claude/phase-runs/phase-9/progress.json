@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 565,
+  "sequence": 566,
   "lock": {
     "id": "f89846e1362a142d94f284943ef6b57505f72304c953e9c419acf9c3f8c029a5",
     "started": "2026-12-23T18:29:25.200Z",
-    "heartbeat": "2026-12-24T02:35:06.847Z"
+    "heartbeat": "2026-12-24T02:35:33.459Z"
   },
   "base": "5baa460491b7961dcd92d01a2ea6bdc185e86c17",
   "candidate": "ff6ec3360f0e6f6f77e6ebbc173c0464d9bfc92e",
@@ -3157,6 +3157,13 @@
       "sha256": "8c2251ba98723520a0f413ee6892f84967e11a180b81915b89e504b23f6a5b82"
     },
     {
+      "path": "s28-fix2.md",
+      "mode": "100644",
+      "blob": "f63643053524da403e2e7f099b2c81b5156f2831",
+      "bytes": 2786,
+      "sha256": "4dc410259b2ea9fff0075f16c674fe8a0b39747f545152a247492ad11f667b60"
+    },
+    {
       "path": "s28-i-brief.md",
       "mode": "100644",
       "blob": "80fa8aa0f965f606b5cb175da1f6e0c8fcfceabc",
@@ -3234,6 +3241,13 @@
       "sha256": "abeea6fd5bdbdd0ce2fbbcb04baf48c2757a99bbb1536abc289a0fc1c0e980f1"
     },
     {
+      "path": "s28-rW1-report.md",
+      "mode": "100644",
+      "blob": "46945a7f28ecdcc51f113310c48b7ab175ffa2ff",
+      "bytes": 9251,
+      "sha256": "e8cdd289ba088118b5bc927ea5853111424786a99f8c2c36a925178158de94b1"
+    },
+    {
       "path": "s28-rW2-report.md",
       "mode": "100644",
       "blob": "6f72baf6138bc5e94f58d327eb2746a54a99d7ab",
@@ -3252,7 +3266,7 @@
     "stage": 28,
     "stageBase": "5baa460491b7961dcd92d01a2ea6bdc185e86c17",
     "lastApprovedStage": 27,
-    "status": "REVIEWING",
+    "status": "REVIEW_FAILED",
     "unit": "Whole stage",
     "role": "reviewer",
     "completedUnits": [
@@ -3287,7 +3301,8 @@
       "PASS, unit A after correction round 1, fresh reviewer rA2 on candidate cdd6116d. Four non-blocking findings with destinations. Several of the reviewer scripts were deleted with temporary files, so their results stand on the report alone; the whole-stage review repeats the hand arithmetic, extreme rates and kept history. See s28-rA2-report.md.",
       "PASS, unit B, fresh reviewer rB on candidate 00631753. Five non-blocking findings: 1-3 (two test gaps, two sentences of config text) sent to unit C; 4-5 (net capital counts tax assets as ID 27 does; house limits bind before net capital) to the log at integration and Phase 12. See s28-rB-report.md.",
       "PASS, unit C, fresh reviewer rC on candidate 108e7e00. Eight non-blocking findings placed: 1-4, 6 and 7 in the integration pass, 5 and 8 to the records. See s28-rC-report.md.",
-      "FAIL, whole stage, reviewer rW2 (config, tests, records) on candidate ff6ec336: the fully allocated study result required by checklist C4 is missing from README, log and STATUS 32 (text only). Findings 2-6 non-blocking, records only. Vitest 3,715 of 3,715, 24 browser cases, 38 examples as expected. See s28-rW2-report.md."
+      "FAIL, whole stage, reviewer rW2 (config, tests, records) on candidate ff6ec336: the fully allocated study result required by checklist C4 is missing from README, log and STATUS 32 (text only). Findings 2-6 non-blocking, records only. Vitest 3,715 of 3,715, 24 browser cases, 38 examples as expected. See s28-rW2-report.md.",
+      "PASS, whole stage engine portion, reviewer rW1 on candidate ff6ec336, six non-blocking findings: 1-3 into correction round 2, 4 to Stage 35, 5-6 no action. See s28-rW1-report.md."
     ],
     "openItems": [
       "4.9.7 other banks selling and buying loans: Stage 27. Closed in Stage 27 (9.27.1-2)",
@@ -3313,10 +3328,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Wait for rW1 (engine portion), then correction round 2 of 2 with every finding of both reports, then re-review the whole stage (rW3 final verdict)"
+    "nextAction": "Correction round 2 of 2 by s28-fix2.md"
   },
-  "parent": "9845dfa5510ca1176f1520f39dcf944a980671c7",
+  "parent": "7608bf0f63fccce3a6c7cfd38c651c72315b3990",
   "event": "save",
-  "nonce": "7ea2970f-a2de-4e36-bd78-a951794cd47c",
-  "recordedAt": "2026-12-24T02:35:06.847Z"
+  "nonce": "f49d43a1-5210-470a-88d9-3600a9ae9ff8",
+  "recordedAt": "2026-12-24T02:35:33.459Z"
 }
