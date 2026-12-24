@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 654,
+  "sequence": 655,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-24T11:15:13.281Z"
+    "heartbeat": "2026-12-24T11:18:16.069Z"
   },
   "base": "cff85516bb486de277ca68ca6dad3b2e50778869",
-  "candidate": "3b6f74c27b5ef5512d5f8a688c16309cf9d6d94b",
+  "candidate": "33b2c087c495738508a3a6b58692487a644c51a9",
   "files": [
     {
       "path": "denovo/packages/config/data/accounting/coa.json",
@@ -329,9 +329,9 @@
     {
       "path": "denovo/packages/sim/test/insurer-pool.test.ts",
       "mode": "100644",
-      "blob": "ca0ecef80f630b62643b1c45151fcae8fc3361fa",
-      "bytes": 10856,
-      "sha256": "da9e443183d04a3aed81307f5aae2a9dc541aa5cea23768d073ffebc9a067494"
+      "blob": "2eba88d9945e0756e1ec8d87474344cc584cebbf",
+      "bytes": 11551,
+      "sha256": "72ee2c0014b5a943b0c1305f9ff96db24b1d77499ceed28eb8cb4fc93c68cb0f"
     },
     {
       "path": "denovo/packages/sim/test/previous-books.ts",
@@ -3463,8 +3463,8 @@
     "ciCheck": null,
     "nextAction": "Review rA of unit A on the frozen copy r29a; builder b1 of unit B on the main tree (s29-b-brief.md); reviewer r1 of Stage 32 in side copy s32"
   },
-  "parent": "3742c1b704b07405c499f3e52e01df4348db25b5",
+  "parent": "046a266de7dac019c9aa61107faa6e3252909548",
   "event": "save",
-  "nonce": "52e5c99f-fae0-4190-98fa-d167995b2b64",
-  "recordedAt": "2026-12-24T11:15:13.281Z"
+  "nonce": "f6540689-d7f4-40f1-b3ad-9f340948db82",
+  "recordedAt": "2026-12-24T11:18:16.069Z"
 }

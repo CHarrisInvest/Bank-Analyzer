@@ -30,6 +30,14 @@ function ties(s:GameState){
  expect(work(s).force).toBe([...outside,...agency].reduce((n,x)=>n+x.premium,0));
 }
 
+/** The same figures but for the rounding of a policy that is counted in two parts: a part in a hundred thousand, or two cents. */
+function alike(x:unknown,y:unknown):void{
+ if(typeof x==='number'&&typeof y==='number'){if(Math.abs(x-y)>Math.max(2,1e-5*Math.abs(y)))expect(x).toBe(y);return;}
+ if(typeof x!=='object'||!x||!y){expect(x).toEqual(y);return;}
+ expect(Object.keys(x)).toEqual(Object.keys(y));
+ for(const [k,v] of Object.entries(x))alike(v,(y as Record<string,unknown>)[k]);
+}
+
 describe('one market (B4, M2)',()=>{
  it('covers the counties of its own state, at the shipped premium, and takes only part of what others there had',()=>{
   const s=engine.load(plain),book=need(desk(s).book);
@@ -54,11 +62,11 @@ describe('one market (B4, M2)',()=>{
   sign(both,b.appoint(both,.5));
   for(let i=0;i<6;i++){play(alone);play(insured);play(both);for(const s of [insured,both])ties(s);}
   // The agency's customers, county by county, are the same people in all three: a carrier adds nobody.
-  expect(sold(insured)).toEqual(sold(alone));expect(sold(both)).toEqual(sold(alone));
+  expect(sold(insured)).toEqual(sold(alone));alike(sold(both),sold(alone));
   expect(agencyRow(insured)).toEqual(agencyRow(alone));
   const {rows,inputs,company,...one}=agencyRow(both),{rows:theirs,inputs:_,...other}=agencyRow(alone);
   expect(need(company).billed).toBeGreaterThan(0);expect(need(inputs.company).name).toBe('Example Insurance');
-  expect({...one,concentration:0,primaryVolume:0,primaryClaim:0}).toEqual({...other,concentration:0,primaryVolume:0,primaryClaim:0});
+  alike({...one,concentration:0,primaryVolume:0,primaryClaim:0},{...other,concentration:0,primaryVolume:0,primaryClaim:0});
   const premium=(xs:typeof rows)=>xs.reduce((n,r)=>n+r.premium,0);
   // The same policies, some of them now with the company: a cent a policy may round the other way where one becomes two.
   expect(Math.abs(premium(rows)-premium(theirs))).toBeLessThan(rows.length);
@@ -102,7 +110,9 @@ describe('the group’s own agency as its agent (B4)',()=>{
   const management=engine.profitability(s,{method:'revenue',span:'month'});
   const fees=(name:string)=>need(management.health.find(x=>x.name===name)).fees;
   expect([fees('insurer'),fees('agency')]).toEqual([w.earned,agencyIncome]);
-  expect(fees('eliminations')).toBeLessThan(0);
+  // The group's own income has the commission on neither side.
+  const {income}=engine.statements(s,{scope:'consolidated'});
+  expect([management.totals.fees,management.totals.noninterestExpense]).toEqual([income.totals.noninterestIncome,income.totals.noninterestExpense]);
   engine.load(engine.save(s));
  });
  it('ends when the player says so, or when the agency does: its customers are covered to the end of their year and placed elsewhere',()=>{
