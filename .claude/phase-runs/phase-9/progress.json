@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 686,
+  "sequence": 687,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-24T13:50:05.742Z"
+    "heartbeat": "2026-12-24T14:02:07.268Z"
   },
   "base": "cff85516bb486de277ca68ca6dad3b2e50778869",
   "candidate": "10ab93ba557306cefdfbe1481d7d561ad6e0694b",
@@ -3409,6 +3409,13 @@
       "sha256": "9ec30faae4559b92c81dcfe4568c917de20588a899962c4ca6f36558360f4d5e"
     },
     {
+      "path": "s29-f1-side-241401.txt",
+      "mode": "100644",
+      "blob": "c3c6d75e27ecf45405abe8dbb6497fba50b0c3ae",
+      "bytes": 23231,
+      "sha256": "e403ad7f037e5bda4b6893518839dd29032a10db1be40ffd0d94657d69c9d27f"
+    },
+    {
       "path": "s29-fix1.md",
       "mode": "100644",
       "blob": "7f617c2eda263c4a245cf3afa6d2d9bf66a9104b",
@@ -3519,6 +3526,13 @@
       "blob": "34ebe62017836bee5b400879dd463d6108196eff",
       "bytes": 237319,
       "sha256": "0d215d23c1c3614491b5c29a9f3b7f7815d6db5a6ca41f29a59595b8c162840f"
+    },
+    {
+      "path": "s32-side-241401.txt",
+      "mode": "100644",
+      "blob": "d8a35da595ada59260a5bd241cba76f3e9fb748b",
+      "bytes": 251338,
+      "sha256": "88055dbd10b06ade226d04e69bed0b29e16f784fd4515afbbdec168f54fbb23f"
     }
   ],
   "progress": {
@@ -3559,8 +3573,8 @@
     "ciCheck": null,
     "nextAction": "Stage 29: correction round 1 in side copy r29f, builder b1 of unit B on the main tree. Stage 32: its correction round 1 in side copy s32. Land r29f when unit B hands in, then recheck"
   },
-  "parent": "d7801f41c48440603f2a4136803fcf9b98d0dced",
+  "parent": "b94887584be4f8195ab8cb2dec888831d1e8da5a",
   "event": "save",
-  "nonce": "1e20def9-48f4-44ef-95eb-539210e73a7d",
-  "recordedAt": "2026-12-24T13:50:05.742Z"
+  "nonce": "05f9c6dc-e11f-4091-a24d-36a42837aa67",
+  "recordedAt": "2026-12-24T14:02:07.268Z"
 }
