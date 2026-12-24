@@ -71,3 +71,7 @@ describe('tax that falls due while the cash is out on claims (E4; the owner, 24 
   refused(y=>{const x=row(y).tax;x.federal.unpaid-=1;x.state.unpaid+=1;});
  });
 });
+
+describe('a refund still to come to a company its state ends (D2; the owner, 24 December 2026)',()=>{
+ it('x',()=>{const out:string[]=[];for(const m of [42,43,44,45,46,47,48,49,50,51,52,53]){const s=b.writer({...terms,route:partner},400_000_000,{premium:10*M,price:'premium'},{mode:'manual'});play(s,m-month(s));storms={[m]:[[30*M,30*M]]};let r='';let g=0;while(desk(s).completed===undefined&&g++<14){r=month(s)+' payable '+child(s).tax.payable+' receivable '+child(s).tax.receivable+' due '+child(s).tax.refundDue+' cash '+cash(s);play(s);}out.push(m+' seized '+desk(s).seized+' ended '+desk(s).completed+' '+r+' estate '+last(s).estate+' after '+child(s).tax.receivable+' '+cash(s));sound(s);play(s,6);out.push('   later cash '+cash(s)+' rec '+child(s).tax.receivable);}throw Error(out.join('\n'));},100000);
+});

@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 803,
+  "sequence": 804,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-24T22:41:38.782Z"
+    "heartbeat": "2026-12-24T22:44:04.024Z"
   },
   "base": "cff85516bb486de277ca68ca6dad3b2e50778869",
-  "candidate": "249eb6ee6f128c135ed37e6454453c9ae8768096",
+  "candidate": "41dafd40dc549a89546e7500c2f7b9fef4347488",
   "files": [
     {
       "path": "denovo/README.md",
@@ -525,16 +525,16 @@
     {
       "path": "denovo/packages/sim/test/insurer-support.test.ts",
       "mode": "100644",
-      "blob": "64fdf175a11d44f66f40137878f57a317ed017b5",
-      "bytes": 21802,
-      "sha256": "71ccdf3e50870ba27217007c5f1e5cc4403ceb8123a96cc21afb466006c85dfa"
+      "blob": "85748d10e53e49442cbf43fb0d0fce2fdd15745c",
+      "bytes": 23642,
+      "sha256": "09e38d42a0edbf8b0810ffdecc0d348f8be7846edfb5827244f5dcf30681952b"
     },
     {
       "path": "denovo/packages/sim/test/insurer-tax.test.ts",
       "mode": "100644",
-      "blob": "937ddc63f7290bb0aec9c68d54aaeaea48b6f38e",
-      "bytes": 6350,
-      "sha256": "31bb93c89edbe09cb6da06ce0ac49f298a7140acf5e7e17e2568a919b4127aeb"
+      "blob": "996c690287342457a49f88c725cbc4d03727b02a",
+      "bytes": 7166,
+      "sha256": "0b5c675d4256656301ad756fa3b9b6532f2ccd44cb6be19fef0362fb92b5c510"
     },
     {
       "path": "denovo/packages/sim/test/insurer-writing.test.ts",
@@ -4523,8 +4523,8 @@
     "ciCheck": null,
     "nextAction": "Unit D builder at work on s29-fix-w3.md, clock started; then GitHub suite with the storm probes, a full review by fresh reviewers, W13, chain, commit; then the second session for Stage 31 (s31-session-brief.md) and Stage 30 here"
   },
-  "parent": "4b16c4a87d7d42a83c9b0899748c2b4688aa4b68",
+  "parent": "05bcd0c9ecf80b7848c09c4e75e651c1558c2316",
   "event": "save",
-  "nonce": "beeb49a6-003b-4850-aef1-e5a67c6f325f",
-  "recordedAt": "2026-12-24T22:41:38.782Z"
+  "nonce": "5c662170-f492-4d14-9a67-52435418f2b9",
+  "recordedAt": "2026-12-24T22:44:04.024Z"
 }
