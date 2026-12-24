@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 621,
+  "sequence": 622,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-24T08:50:35.125Z"
+    "heartbeat": "2026-12-24T08:50:51.881Z"
   },
   "base": "cff85516bb486de277ca68ca6dad3b2e50778869",
   "candidate": "47045cfb77d56592c27c7b53a0c23a3b6d54473b",
@@ -3065,12 +3065,12 @@
     "blockers": [],
     "wholeStagePass": true,
     "localGatesPass": true,
-    "ciRun": null,
+    "ciRun": "51549347413",
     "ciCheck": null,
-    "nextAction": "Find the exact-SHA CI run that the push started. Verify all six jobs and consolidated coverage"
+    "nextAction": "CI run 51549347413 (push, cff85516) in progress. All six jobs and the exactly-once check must pass. Then DONE receipt"
   },
-  "parent": "d4c82892ee0e732b3d156ecd2e5a2d7de9ee4e65",
-  "event": "publish",
-  "nonce": "febfd8e6-e8b8-49a3-a4c4-44910706d04f",
-  "recordedAt": "2026-12-24T08:50:35.125Z"
+  "parent": "f9216bf34710d1569b3608c65dbf5647a50f940f",
+  "event": "save",
+  "nonce": "cd3b4d07-b12b-4c3c-b1ec-47cd8197050c",
+  "recordedAt": "2026-12-24T08:50:51.881Z"
 }
