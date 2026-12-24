@@ -3,7 +3,7 @@
  * through the month runner, with a client of each kind. No shipped data, and no real company.
  */
 import {bankConfig,CRA_RATINGS,type BankConfig,type BankerMandate,type BusinessTerms,type UnderwriterOrder,type UnderwriterPolicy} from '@denovo/config';
-import type {GameState} from '../src/index';
+import type {EngineAssets,GameState} from '../src/index';
 import type {Mandate} from '../src/businesses/capital-markets-book';
 import {exposure} from '../src/businesses/powers';
 import {bench,cycle,desk,exit,health,last,loss,need,rowOf,studied,wouldShare} from './capital-markets';
@@ -17,8 +17,8 @@ export const terms:BusinessTerms={line:'investmentBank',underwriter:mandate,rout
 export const bounds:UnderwriterPolicy={mode:'policy',review:true,utilization:1,commitment:2000000000,inventory:3000000000,spread:0,revenue:false,equity:true,services:true,override:false};
 
 /** A holding company with money of its own, an election as a financial holding company and a broker-dealer it owns. */
-export function bankBench(config:BankConfig=bankConfig,moving=false){
- const b=bench(config,moving),{engine,play,sign}=b;
+export function bankBench(config:BankConfig=bankConfig,moving=false,assets?:EngineAssets){
+ const b=bench(config,moving,assets),{engine,play,sign}=b;
  const order=(s:GameState,action:'capitalize'|'commit'|'advance'|'distribute',amount:number)=>
   ({entityOrders:[{id:need(s.businesses.cases.at(-1)).id,month:s.meta.monthIndex,action,amount}]});
  /** Examiners and the CRA find nothing wrong, for as long as a test does not say otherwise. */

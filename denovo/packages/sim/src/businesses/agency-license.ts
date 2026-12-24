@@ -41,13 +41,19 @@ function minute(c: Catalog, s: GameState, b: BusinessCase, r: Review) {
       JSON.stringify(m.proposal) === expected,
   );
 }
+/** The state license a line holds: an agency's classes, or an insurer's one for property and casualty cover. */
+const licenseOf = (b: BusinessCase) =>
+  b.terms.agency ?? (b.terms.insurer && { licenses: ['casualty'] as const, expires: b.terms.insurer.expires });
+/** An agency also needs a carrier to sell for. An insurer is one. */
+const represented = (b: BusinessCase, month: number) =>
+  !b.terms.agency || !!appointments(b.terms.agency, month).length;
 function validEvidence(b: BusinessCase, e: Filing['evidence']) {
-  const t = b.terms.agency;
+  const t = licenseOf(b);
   return (
     t &&
     e.state === b.jurisdiction &&
     e.licenses.length === t.licenses.length &&
-    e.licenses.every((k) => t.licenses.includes(k))
+    e.licenses.every((k) => t.licenses.some((x) => x === k))
   );
 }
 function quote(c: Catalog, b: BusinessCase, filed: number, extended: boolean) {
@@ -59,14 +65,15 @@ export function submitLicense(c: Catalog, regional: RegionalModel | null, s: Gam
   const { month, id, evidence } = request,
     b = s.businesses.cases.find((r) => r.id === id);
   if (
-    !b?.terms.agency ||
+    !b ||
+    !licenseOf(b) ||
     b.status !== 'suspended' ||
     b.pending ||
     s.entityBooks?.pending.some((o) => o.id === id) ||
     month < licenseExpiry(b, month) ||
     !validEvidence(b, evidence) ||
     s.setup.homeState !== b.jurisdiction ||
-    !appointments(b.terms.agency, month).length ||
+    !represented(b, month) ||
     powers(c, regional, s, profile(c, b.terms.line)).length
   )
     return false;
@@ -79,7 +86,7 @@ export function submitLicense(c: Catalog, regional: RegionalModel | null, s: Gam
   const extended =
     restrictionsOf(c, s, month).action === 'informal' || !!s.organization.parent?.review?.order;
   const q = quote(c, b, month, extended);
-  if (!q || !q.cost || evidence.expires <= q.due + 1 || !appointments(b.terms.agency, q.due + 1).length)
+  if (!q || !q.cost || evidence.expires <= q.due + 1 || !represented(b, q.due + 1))
     return false;
   const r: Review = {
     evidence,
@@ -125,8 +132,8 @@ export function reviewLicense(
   const valid =
     b.status === 'suspended' &&
     b.pending !== 'runoff' &&
-    b.terms.agency &&
-    appointments(b.terms.agency, m).length &&
+    licenseOf(b) &&
+    represented(b, m) &&
     !powers(c, regional, s, profile(c, b.terms.line)).length &&
     vote &&
     currentConsent(c, s, vote, terms(c, b, r));
@@ -136,7 +143,7 @@ export function reviewLicense(
   return r.granted ? 'replacement license granted, explicit restart required' : 'replacement license refused';
 }
 export function invalidLicenses(c: Catalog, s: GameState, b: BusinessCase, next: number, ids: Set<number>) {
-  let expiry = b.terms.agency?.expires ?? 0;
+  let expiry = licenseOf(b)?.expires ?? 0;
   for (const r of b.relicensing ?? []) {
     const q = quote(c, b, r.filed, r.extended),
       vote = minute(c, s, b, r);
@@ -187,8 +194,8 @@ export function discharged(s: GameState, b: BusinessCase, month: number) {
     const d=s.entityBooks?.underwriters?.find(x=>x.id===b.id);
     return d?d.completed!==undefined&&d.completed<month:b.effective!==null&&b.effective<month;
   }
-  if(b.terms.dataServices&&b.status==='runoff'){
-    const d=s.entityBooks?.dataServices?.find(x=>x.id===b.id);
+  if(b.terms.insurer&&b.status==='runoff'){
+    const d=s.entityBooks?.insurers?.find(x=>x.id===b.id);
     return d?d.completed!==undefined&&d.completed<month:b.effective!==null&&b.effective<month;
   }
   if(b.terms.swap&&b.status==='runoff'){

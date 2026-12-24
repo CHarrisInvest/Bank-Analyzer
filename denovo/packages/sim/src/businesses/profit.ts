@@ -1,7 +1,9 @@
 import {team} from './capital-markets';
-import {servicesBills,servicesCharge,servicesClaim,servicesExpense} from './data-services';
 import {netCapitalOf,type Position} from './capital-markets-book';
-import {bankingLine,merchantLines} from '@denovo/config';
+import {bankingLine,insurerLine,merchantLines} from '@denovo/config';
+import {insurerTeam} from './insurer';
+import {statutoryAt} from './insurer-capital';
+import {commissions} from './books';
 import {dealerExpense} from './brokerage-books';
 import {performing} from './lease-book';
 import {equipmentLines} from '@denovo/config';
@@ -115,14 +117,14 @@ function headcount(c:Catalog,s:GameState,id:number,seats:number){
  const terms=s.businesses.cases.find(b=>b.id===id)?.terms;
  return team(c,terms?.route.mode==='partner',seats,terms?.line).reduce((n,x)=>n+x,0);
 }
-/** Broker-dealers hold the larger of the economic charge and what their net capital rule takes. */
-const STATUTORY=['brokerDealer',bankingLine];
+/** Broker-dealers hold the larger of the economic charge and what their net capital rule takes. An insurer holds what its state requires (20 §5.3), and nothing beside it. */
+const STATUTORY=['brokerDealer',bankingLine,insurerLine];
 const statutory=(c:Catalog,book:readonly Position[])=>{const n=netCapitalOf(c,0,book);return n.required+n.haircut;};
 function derive(c: Catalog, rows: Fact[], target: number) {
   for (const f of rows) {
     f.space = f.fte * c.config.operations.headquarters.squareFeetPerSeat;
     const feeBusiness =
-      f.product==='ndfi_fund_finance'||f.product==='abl'||f.product==='ndfi_warehouse' || f.product === 'debit' || f.product === 'boxes' || (f.entity > 0 && f.product.startsWith('business.') && f.platform > 0);
+      f.product==='ndfi_fund_finance'||f.product==='abl'||f.product==='ndfi_warehouse' || f.product === 'debit' || f.product === 'boxes' || (f.entity > 0 && f.line !== insurerLine && f.product.startsWith('business.') && f.platform > 0);
     f.operational = feeBusiness
       ? round(Math.max(0, f.noninterestIncome + (equipmentLines.includes(f.line)||f.product==='ndfi_fund_finance'||f.product==='abl'||f.product==='ndfi_warehouse' ? f.interestIncome : 0)) * 12 * c.config.profit.operationalShare)
       : 0;
@@ -506,14 +508,6 @@ export function capture(
     f.rwa=h.rwa;alm.rwa-=h.rwa;f.balance=h.inventory;
     f.ftp-=round(h.inventory*match.overnight/12);
   }
-  // The bank's side of a processor's charge: income for people and platform it shares, and their part of its shared costs.
-  for(const d of s.entityBooks?.dataServices??[]){
-    const f=row(named(s,d.id),'affiliate.'+d.id),h=d.history.at(-1);
-    products.set('business.'+d.id,f);
-    if(!h||h.month!==month)continue;
-    f.fte=h.input.lent*Number(h.charge>0);
-    f.balance=h.owed;f.rwa=h.owed*c.config.capital.riskWeights.otherAssets;alm.rwa-=f.rwa;
-  }
   for(const d of s.entityBooks?.swaps??[]){
     const f=row(named(s,d.id),'business.'+d.id),h=d.history.at(-1);
     products.set(f.product,f);
@@ -737,14 +731,19 @@ export function capture(
       f.payout=h.payout;f.platform=h.cost;f.balance=h.inventory;f.rwa=h.rwa;
       if(f.line===bankingLine)f.deduction=statutory(c,h.book);
     }
-    const processor=s.entityBooks?.dataServices?.find(d=>d.id===x.scope)?.history.at(-1);
-    if(processor&&processor.month===month){
-      const h=processor;
-      f.transactions=h.transactions;f.accounts=h.accounts;f.fte=h.book.people+h.cuts;f.platform=h.cost;
-      f.balance=h.bills;f.rwa=f.balance*c.config.capital.riskWeights.otherAssets;
+    const company=statutoryAt(c,s.entityBooks,x.scope,month),office=s.entityBooks?.insurers?.find(d=>d.id===x.scope)?.history.at(-1);
+    if(company){
+      f.deduction=company.required;
+      if(office?.month===month){
+        f.fte=insurerTeam(c,s.businesses.cases.find(b=>b.id===x.scope)?.terms.route.mode==='partner',office.officers,office.seats).reduce((n,v)=>n+v,0);
+        f.platform=office.cost;
+      }
+      // The agency's own row keeps what the insurer paid it; the group's total does not.
+      const {commission}=commissions({pending:[],children:[],insurers:s.entityBooks?.insurers?.filter(d=>d.id===x.scope)??[]},month);
+      if(commission)rows.push({...fact('eliminations',f.product,'commissions',0),noninterestIncome:-commission,noninterestExpense:-commission});
     }
     rows.push(f);
-    const fee = (x.history.at(-1)?.fee ?? 0) + servicesCharge(s.entityBooks,x.scope,month);
+    const fee = x.history.at(-1)?.fee ?? 0;
     rows.push({
       ...fact('eliminations', f.product, '', 0),
       noninterestIncome: -periodRecord(x.ledger, month).netIncome - fee,
@@ -1014,13 +1013,13 @@ export function managementProblem(c: Catalog, s: GameState, packet: boolean, tic
         if(!f||f.deduction!==(f.line===bankingLine?statutory(c,a.book):0)||f.interestIncome!==a.interest||f.noninterestIncome!==a.fee+a.trading||f.balance!==a.inventory||f.payout!==a.payout||
           f.noninterestExpense!==a.cost+a.execution+a.payout+fee||!own&&f.cash!==a.cash-a.cost)return 'Invalid underwriting attribution';
       }
-      for(const d of s.entityBooks?.dataServices??[]){
-        const a=d.history[i-d.paid-1];
-        if(!a)continue;
-        const own=s.entityBooks?.children.find(x=>x.scope===d.id),f=rows.find(f=>f.entity===own?.id&&f.product==='business.'+d.id),shared=rows.find(f=>f.entity===1&&f.product==='affiliate.'+d.id);
-        const fee=own?.history.find(h=>h.period===i)?.fee??0;
-        if(!f||f.noninterestIncome!==a.gross-a.credit+a.fees||f.noninterestExpense!==a.costs.payroll+a.costs.severance+servicesExpense(s.entityBooks,d.id,i)+fee||f.balance!==a.bills||f.transactions!==a.transactions||
-          !shared||shared.noninterestIncome!==a.charge-a.struck||shared.fte!==a.input.lent*Number(a.charge>0)||shared.cash!==a.settled||shared.balance!==servicesClaim(s.entityBooks,d.id,i))return 'Invalid processing attribution';
+      for(const d of s.entityBooks?.insurers??[]){
+        const own=s.entityBooks?.children.find(x=>x.scope===d.id),held=statutoryAt(c,s.entityBooks,d.id,i);
+        if(!own||!held)continue;
+        const a=d.history.find(h=>h.month===i),paid=own.history.find(h=>h.period===i),f=rows.find(f=>f.entity===own.id&&f.product==='business.'+d.id),books=incomeTotals(c.chart,periodRecord(own.ledger,i).activity);
+        // Interest and gains are its bonds' own, and no transfer price stands beside them.
+        if(!f||f.deduction!==held.required||f.platform!==(a?.cost??0)||f.noninterestIncome!==(a?.work?.earned??0)-(a?.work?.cession?.cost??0)||f.interestIncome!==books.interestIncome||f.securitiesGains!==books.securitiesGains||f.ftp||
+          f.noninterestExpense!==(a?.cost??0)+(a?.work?a.work.incurred[0]+a.work.incurred[1]+a.work.developed[0]+a.work.developed[1]+a.work.commission+a.work.tax-(a.work.cession?a.work.cession.borne-a.work.cession.lost:0):0)+(paid?.fee??0)+(paid?.order?.action==='commit'?paid.order.amount:0))return 'Invalid insurer attribution';
       }
       for(const d of s.entityBooks?.sba??[]){
         const a=d.history[i-d.paid-1];
@@ -1181,7 +1180,7 @@ export function managementProblem(c: Catalog, s: GameState, packet: boolean, tic
         const child=s.entityBooks?.children.find(x=>x.id===r.entity);
         const desk=s.entityBooks?.services?.desks.find(d=>d.id===child?.scope)?.history[i-(child?.committed??i)-1];
         const claim=child&&r.product==='business.'+child.scope?
-          desk?.merchant?.restricted??desk?.agency?.claim??(desk?.wealth?desk.wealth.claim+(desk.dealer?.margin??0):undefined)??s.entityBooks?.leases?.find(d=>d.id===child.scope)?.history.find(h=>h.month===i)?.stock??servicesBills(s.entityBooks,child.scope,i):0;
+          desk?.merchant?.restricted??desk?.agency?.claim??(desk?.wealth?desk.wealth.claim+(desk.dealer?.margin??0):undefined)??s.entityBooks?.leases?.find(d=>d.id===child.scope)?.history.find(h=>h.month===i)?.stock:0;
         const dealt=child&&r.product==='business.'+child.scope?s.entityBooks?.underwriters?.find(d=>d.id===child.scope)?.history.find(h=>h.month===i):undefined;
         if (r.driver !== null || r.ftp || r.rwa!==(dealt?round(dealt.rwa):round((claim??0)*c.config.capital.riskWeights.otherAssets)) || (r.provision && !r.entity))
           return 'Unexpected allocation outside bank';
@@ -1212,6 +1211,7 @@ export function managementProblem(c: Catalog, s: GameState, packet: boolean, tic
       let pickup = hasParent ? record.netIncome : 0,
         oci = hasParent ? record.otherComprehensiveIncome : 0,
         fee = 0;
+      const inside = commissions(s.entityBooks, i).commission;
       for (const x of s.entityBooks?.children ?? [])
         if (x.since <= i) {
           const sub = periodRecord(x.ledger, i);
@@ -1222,13 +1222,13 @@ export function managementProblem(c: Catalog, s: GameState, packet: boolean, tic
           );
           pickup += sub.netIncome;
           oci += sub.otherComprehensiveIncome;
-          fee += (x.history[i - x.since]?.fee ?? 0) + servicesCharge(s.entityBooks,x.scope,i);
+          fee += x.history[i - x.since]?.fee ?? 0;
         }
       const elim = rows.filter((r) => !r.entity);
       if (
-        elim.reduce((v, r) => v + r.noninterestIncome, 0) !== -pickup - fee ||
+        elim.reduce((v, r) => v + r.noninterestIncome, 0) !== -pickup - fee - inside ||
         elim.reduce((v, r) => v + r.oci, 0) !== -oci ||
-        elim.reduce((v, r) => v + r.noninterestExpense, 0) !== -fee
+        elim.reduce((v, r) => v + r.noninterestExpense, 0) !== -fee - inside
       )
         return 'Invalid management eliminations';
     }

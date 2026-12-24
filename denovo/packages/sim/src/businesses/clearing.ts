@@ -15,6 +15,7 @@ import {lockTrust,closeTrust} from './trust';
 import {lockIssue,openIssue,underwriting} from './issuing';
 import {cardContest,closeCards,newFunnel} from './cards';
 import {lockTreasury,lockHandoff} from './treasury';
+import {asKnown,companyFor} from './insurer-policies';
 import { MONTHS_PER_YEAR } from '../core/time';
 import { CUSTOMER_KINDS, type ServicePool } from '@denovo/config';
 import { credit, debit, openPeriod, post } from '../accounting/ledger';
@@ -62,7 +63,7 @@ export function refresh(parts: EngineParts, s: GameState, services: Services) {
           }
           prior.providers = distribute(prior.providers, p.providers, prior.ai, 0);
         }
-      } else services.markets.push(p);
+      } else services.markets.push(asKnown(parts.catalog,s,p));
     }
   }
 }
@@ -552,7 +553,8 @@ export function compete(
     const campaign=work.marketing.agency?.find(x=>x.id===d.id);
     const route=b.terms.route;
     const counties=book.markets.flatMap(p=>p.awards.filter(w=>w.id===d.id).map(w=>({county:p.county,won:w.won,stock:w.stock})));
-    const x=insuranceClose(config,t,h,last?.agency,{files,counties,...(h.handoff?{release}:{}),interrupted:incident,
+    const company=companyFor(s,d.id);
+    const x=insuranceClose(config,t,h,last?.agency,{files,counties,...(h.handoff?{release}:{}),...(company?{company}:{}),interrupted:incident,
       leads:media.get(d.id)??0,media:campaign?campaign.media+campaign.disclosure:0,
       annuity:source&&broker?{source:source.d.id,premium:broker.premium,principal:broker.annuity,gross:broker.direct,
         carrier:t.carrier,replacement:election?.replacement??null,

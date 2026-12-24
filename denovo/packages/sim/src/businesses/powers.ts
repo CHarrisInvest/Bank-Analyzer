@@ -77,6 +77,9 @@ export function schedule(catalog: Catalog, p: AuthorityProfile, terms: BusinessT
   } else if(terms.agency){
     const classes=terms.agency.licenses.filter(l=>l!=='contract');
     if(classes.length)filings.push({kind:'license',due:filed+cfg.licenseMonths+extra,cost:catalog.config.agency.filing*classes.length});
+  } else if (terms.insurer) {
+    // The state looks at a new insurer longer than at an agency: its plan, its actuary's opinion and its officers.
+    filings.push({kind:'license',due:filed+catalog.config.insurer.license.months+extra,cost:catalog.config.insurer.license.filing/100});
   } else if (terms.line === bankingLine) {
     // A broker-dealer of its own (12 §3, row 32), registered like the group's other one (row 27).
     filings.push({kind:'license',due:filed+cfg.licenseMonths+extra,cost:0});

@@ -1,7 +1,8 @@
 import {swapDesk} from './swaps';
-import {servicesBehind,servicesCredit,servicesDebts,servicesDesk} from './data-services';
 import {underwritingDesk} from './capital-markets';
 import {isDealer} from './dealer';
+import {capitalBar,insurerBars,insurerDesk,shortfall} from './insurer';
+import {heldForPolicyholders} from './insurer-capital';
 import {discharged} from './agency-license';
 import {syndicationDesk} from './syndications';
 import {trustDesk} from './securitization';
@@ -50,10 +51,11 @@ export function fundingProposal(c: Catalog, b: BusinessCase, order: EntityOrder)
 
 // Equity to clear an existing subsidiary payable is a fresh, voted
 // transaction. No advance, new commitments or distribution during runoff.
-export function runoffFunding(s:GameState,b:BusinessCase,o:EntityOrder){
+export function runoffFunding(c:Catalog,s:GameState,b:BusinessCase,o:EntityOrder){
+  // An insurer may be given capital at any time while it is suspended, and while it winds down as much as it owes or its minimum lacks: people are still covered.
+  if(o.action==='capitalize'&&b.terms.insurer&&s.entityBooks?.children.some(x=>x.scope===b.id)&&
+    (b.status==='suspended'||b.status==='runoff'&&o.amount<=shortfall(c,s,b.id,o.month)))return true;
   if(o.action==='capitalize'&&(isDealer(b.terms)||b.terms.underwriter&&s.entityBooks?.underwriters?.some(d=>d.id===b.id&&d.history.at(-1)?.unpaid)||b.terms.swap&&s.entityBooks?.swaps?.some(d=>d.id===b.id&&d.history.at(-1)?.unpaid))&&b.status==='suspended'&&s.entityBooks?.children.some(x=>x.scope===b.id))return true;
-  // A processor that is behind may be given capital while it is suspended, and one that winds down what it owes; that is paid the month after.
-  if(b.terms.dataServices)return o.action==='capitalize'&&(b.status==='suspended'&&servicesBehind(s,b.id)||b.status==='runoff'&&o.amount<=servicesDebts(s,b.id))&&!!s.entityBooks?.children.some(x=>x.scope===b.id);
   if(o.action!=='capitalize'||b.status!=='runoff'||!s.entityBooks?.children.some(x=>x.scope===b.id))return false;
   const desk=b.terms.underwriter?s.entityBooks.underwriters?.find(d=>d.id===b.id):b.terms.swap?s.entityBooks.swaps?.find(d=>d.id===b.id):b.terms.arranger?s.entityBooks.trusts?.find(d=>d.id===b.id):b.terms.lease?s.entityBooks.leases?.find(d=>d.id===b.id):
     b.terms.merchant||b.terms.agency||b.terms.wealth?.dealer?s.entityBooks.services?.desks.find(d=>d.id===b.id):undefined;
@@ -62,7 +64,7 @@ export function runoffFunding(s:GameState,b:BusinessCase,o:EntityOrder){
 }
 
 /**
- * What a capital markets subsidiary still has once its desk has wound down goes back to its owner:
+ * What a capital markets subsidiary or an insurer still has once it has wound down goes back to its owner:
  * earnings kept and capital paid in alike, on a fresh order the board approves. By then it holds nothing,
  * owes nothing and works for nobody, so neither its registration nor a holding company's standing is asked
  * for again, and a broker-dealer has no net capital left to protect (9.17.4). Tax it owes stays behind.
@@ -71,7 +73,7 @@ export function homeward(s: GameState, b: BusinessCase, o: EntityOrder) {
   return (
     o.action === 'distribute' &&
     b.status === 'runoff' &&
-    (!!b.terms.underwriter || !!b.terms.dataServices) &&
+    (!!b.terms.underwriter || !!b.terms.insurer) &&
     discharged(s, b, o.month) &&
     !!s.entityBooks?.children.some((x) => x.scope === b.id)
   );
@@ -79,7 +81,7 @@ export function homeward(s: GameState, b: BusinessCase, o: EntityOrder) {
 
 function permitted(c: Catalog, regional: RegionalModel | null, s: GameState, o: EntityOrder) {
   const b = s.businesses.cases.find((x) => x.id === o.id);
-  const home=!!b&&homeward(s,b,o),cure=b&&(home||runoffFunding(s,b,o));
+  const home=!!b&&homeward(s,b,o),cure=b&&(home||runoffFunding(c,s,b,o));
   if (
     !b ||
     (!cure&&b.status !== 'effective') ||
@@ -90,6 +92,9 @@ function permitted(c: Catalog, regional: RegionalModel | null, s: GameState, o: 
       b.terms.syndication.expires<=o.month+1||s.entityBooks?.syndications?.some(d=>d.id===b.id)))||
     (!cure&&b.terms.underwriter&&o.action==='commit'&&(!b.terms.underwriter.accepted||!b.terms.underwriter.approved||
       b.terms.underwriter.expires<=o.month+1||s.entityBooks?.underwriters?.some(d=>d.id===b.id)))||
+    (!cure&&b.terms.insurer&&(!b.terms.insurer.accepted||o.action!=='capitalize'&&insurerBars(c,s,b).length||o.action==='commit'&&s.entityBooks?.insurers?.some(d=>d.id===b.id&&d.paid!==undefined)||
+      // A license about to run out is no reason to form a company or to set it up. One at work may still be given money.
+      licenseExpiry(b,o.month)<=o.month+1&&(o.action==='commit'||!s.entityBooks?.children.some(x=>x.scope===b.id))))||
     (!cure&&b.terms.swap&&o.action==='commit'&&(!b.terms.swap.accepted||!b.terms.swap.approved||!b.terms.swap.isda||
       !b.terms.swap.csa||b.terms.swap.expires<=o.month+1||s.entityBooks?.swaps?.some(d=>d.id===b.id)))||
     (!cure&&b.terms.arranger&&(!b.terms.arranger.accepted||!b.terms.arranger.approved||b.terms.arranger.expires<=o.month+1||s.entityBooks?.trusts?.some(d=>d.id===b.id)))||
@@ -143,6 +148,7 @@ function permitted(c: Catalog, regional: RegionalModel | null, s: GameState, o: 
       : undefined;
   const x = s.entityBooks?.children.find((x) => x.scope === o.id);
   if (o.action !== 'capitalize' && !x) return;
+  if(!home&&capitalBar(c,s,b,o))return;
   if(isDealer(b.terms)&&!home){
     if(o.action==='advance'||o.action==='distribute')return;
     const floor=c.config.dealer.minimum;
@@ -151,7 +157,7 @@ function permitted(c: Catalog, regional: RegionalModel | null, s: GameState, o: 
   }
   if (
     o.action === 'commit' &&
-    ((!o.amount && !b.terms.syndication && !b.terms.underwriter && !b.terms.swap && !b.terms.arranger && !b.terms.lease && !serviceRoutes[p.id] && !b.terms.mortgage && !b.terms.servicing) ||
+    ((!o.amount && !b.terms.syndication && !b.terms.underwriter && !b.terms.insurer && !b.terms.swap && !b.terms.arranger && !b.terms.lease && !serviceRoutes[p.id] && !b.terms.mortgage && !b.terms.servicing) ||
       x?.committed !== null ||
       o.amount !== exposure(b.terms.route))
   )
@@ -250,7 +256,7 @@ export function safe(c: Catalog, s: GameState, month: number, register?: Covered
       try {
         checkCovered(
           cap.totalCapital,
-          [...register.filter((other) => other !== item), ...servicesCredit(s.entityBooks, month)],
+          register.filter((other) => other !== item),
           item,
         );
       } catch {
@@ -279,6 +285,9 @@ function awaiting(books: EntityBooks, month: number): EntityBooks {
     ...books,
     ...(books.underwriters
       ? { underwriters: books.underwriters.map((d) => d.plan ? { ...d, history: row(d.history, { unpaid: d.plan.unpaid, interest: 0, sales: [] }) } : d) }
+      : {}),
+    ...(books.insurers
+      ? { insurers: books.insurers.map((d) => d.plan ? { ...d, history: row(d.history, { unpaid: d.plan.unpaid, ...(d.plan.work ? { work: d.plan.work } : {}) }) } : d) }
       : {}),
     ...(books.swaps
       ? { swaps: books.swaps.map((d) => d.plan ? { ...d, history: row(d.history, { unpaid: d.plan.unpaid }) } : d) }
@@ -344,7 +353,7 @@ function apply(
   if (!own) throw Error('Missing issuer');
   const chart = x.owner === 1 ? c : parentCatalog(c);
   const available =
-    ledgerBalance(c, x.ledger, cash) - x.tax.payable + ledgerBalance(c, x.ledger, accruedExpenses);
+    ledgerBalance(c, x.ledger, cash) - x.tax.payable + ledgerBalance(c, x.ledger, accruedExpenses) - heldForPolicyholders(c, x.ledger.balances);
   const ownerEntry = (dr: string, cr: string) =>
     entry(chart, own.ledger, x.id, 'entity.invest', dr, cr, amount);
   if (action === 'capitalize' || action === 'advance') {
@@ -392,8 +401,7 @@ function apply(
       if (!(rate > 0) || fee <= 0 || available < fee) return 'No market quote or fee cover';
       const item = coverage(c, x, amount, available - fee);
       try {
-        // Charges the bank has not been paid count against what it may lend to affiliates.
-        checkCovered(capital, [...register, ...servicesCredit(s.entityBooks, o.month)], item);
+        checkCovered(capital, register, item);
       } catch {
         return 'Reg W collateral or limit';
       }
@@ -496,12 +504,14 @@ export function settleEntities(
   function attempt() {
     if (!safe(c, s, month)) return 'Pre-action capital or supervisory restriction';
     for (const { o, b, p, m } of votes) {
+      const held = m && !homeward(s, b, o) && capitalBar(c, s, b, o);
+      if (held) return held;
       if (!m || o.month !== month || !currentConsent(c, s, m, p) || !permitted(c, regional, s, o))
         return 'Authority unavailable';
       if (o.action === 'commit') {
         if(b.terms.syndication)draft.syndications=[...(draft.syndications??[]),syndicationDesk(c,b,month,s.settings.modes.staffing,draft.syndications?.find(d=>d.id===b.converts)?.rule)];
         if(b.terms.underwriter)draft.underwriters=[...(draft.underwriters??[]),underwritingDesk(b,month,s.settings.modes.staffing)];
-        if(b.terms.dataServices)draft.dataServices=[...(draft.dataServices??[]),servicesDesk(b,month,s.settings.modes.staffing)];
+        if(b.terms.insurer)draft.insurers=(draft.insurers??[]).map(d=>d.id===b.id?{...d,paid:month}:d);
         if(b.terms.swap)draft.swaps=[...(draft.swaps??[]),swapDesk(b,month,s.settings.modes.staffing,c)];
         if(b.terms.arranger)draft.trusts=[...(draft.trusts??[]),trustDesk(b,month,s.settings.modes.staffing)];
         if(b.terms.lease)draft.leases=[...(draft.leases??[]),leaseDesk(b.id,month)];
@@ -563,6 +573,8 @@ export function settleEntities(
         x = form(c, o.id, entity, month);
         stage(c, copy, month, x);
         draft.children.push(x);
+        // Its state counts it from the day it has capital, before anybody works there.
+        if(b.terms.insurer)draft.insurers=[...(draft.insurers??[]),insurerDesk(c,b.id,s.settings.modes.staffing)];
       }
       const reason = apply(c, copy, x, o, register, s.bank.capital?.totalCapital ?? 0, homeward(s, b, o));
       if (reason) return reason;

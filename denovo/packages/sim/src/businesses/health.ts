@@ -1,7 +1,7 @@
+import {asReported} from './insurer-policies';
 import type { EngineParts } from '../game/month/parts';
 import type { GameState } from '../game/state';
 import { annualized, ratio } from '../accounting/period';
-import { marginOf } from './data-services-economics';
 import { statements, entityStatements, type ReportRequest } from '../corporate/reporting';
 import { networkView } from '../game/network';
 import { allocate, revenue, split, unpack, type Method } from './profit';
@@ -281,7 +281,7 @@ export function profitability(parts: EngineParts, s: GameState, request: ProfitR
       : null,
     ...(scope==="parent"||!s.entityBooks?.syndications?{}:{syndications:s.entityBooks.syndications.flatMap(d=>d.history.filter(h=>h.month>=from&&h.month<=to).map(h=>({id:d.id,...h})))}),
     ...(scope==="parent"||!s.entityBooks?.underwriters?{}:{underwriters:s.entityBooks.underwriters.flatMap(d=>d.history.filter(h=>h.month>=from&&h.month<=to).map(h=>({id:d.id,...h})))}),
-    ...(scope==="parent"||!s.entityBooks?.dataServices?{}:{dataServices:s.entityBooks.dataServices.flatMap(d=>d.history.filter(h=>h.month>=from&&h.month<=to).map(h=>({id:d.id,...h,service:marginOf(h)})))}),
+    ...(scope==="parent"||!s.entityBooks?.insurers?{}:{insurers:s.entityBooks.insurers.flatMap(d=>d.history.filter(h=>h.month>=from&&h.month<=to).map(h=>({id:d.id,...asReported(h)})))}),
     ...(scope==="parent"||!s.entityBooks?.swaps?{}:{swaps:s.entityBooks.swaps.flatMap(d=>d.history.filter(h=>h.month>=from&&h.month<=to).map(h=>({id:d.id,...h})))}),
     ...(scope==="parent"||!s.entityBooks?.trusts?{}:{securitizations:s.entityBooks.trusts.flatMap(d=>d.history.filter(h=>h.month>=from&&h.month<=to).map(h=>({id:d.id,...h})))}),
     ...(scope==='parent'||!s.entityBooks?.services?.desks.some(d=>d.pool==='merchant')?{}:{

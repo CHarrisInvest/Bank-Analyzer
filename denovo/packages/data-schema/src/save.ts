@@ -10,8 +10,8 @@ const identitySchema = z.strictObject({
 });
 export type SaveIdentity = z.infer<typeof identitySchema>;
 
-/** Layout 111 adds the capital markets desks: mandates, commitments and underwriting inventory. */
-export const SAVE_VERSION = 111;
+/** Layout 112 adds the insurer: its license, people, statutory capital and closes, and eleven insurance accounts. */
+export const SAVE_VERSION = 112;
 export const SAVE_FORMAT = 'denovo-save';
 
 /**

@@ -15,6 +15,7 @@ import { monthIndex } from '../core/ids';
 import { heldToMaturityGain } from '../bank/securities-book';
 import { fundingMix } from '../bank/liquidity';
 import { collateralPosition } from '../bank/pledging';
+import { requiredOf } from '../businesses/insurer-capital';
 import { restrictionsOf, underCapitalDirective } from '../game/enforcement';
 import type { GameState } from '../game/state';
 import { externalPayable, closeParent, parentCatalog, workingCopy } from './books';
@@ -109,7 +110,9 @@ export function trial(c: Catalog, s: GameState, month: number, d: Delivery, paym
   const size = requirements(c, last.window);
   const quarter = month % Q ? last.quarter : [];
   const average = (quarter.reduce((v,n) => v+n,0) + books.consolidated.assets) / (quarter.length + 1);
-  const capital = consolidatedCapital(c, books, cap, bank.capitalBasis, { lossCarryforward: 0, timing: 0 },
+  // A trial that leaves the subsidiaries' books closed still owes their states' minimums, as of the last close.
+  const insurance = funded ? 0 : requiredOf(c, s.entityBooks, month - 1);
+  const capital = consolidatedCapital(c, insurance ? { ...books, insurance } : books, cap, bank.capitalBasis, { lossCarryforward: 0, timing: 0 },
     average, s.settings.capitalTargets);
   return { cap, group: { capital, plan: capitalPlan(c, size, capital, last.plan.stress),
     debt: debtGuidance(books, size.small, month, last.debt.since), size } };
