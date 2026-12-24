@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 716,
+  "sequence": 717,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-24T16:18:24.437Z"
+    "heartbeat": "2026-12-24T16:30:18.049Z"
   },
   "base": "cff85516bb486de277ca68ca6dad3b2e50778869",
   "candidate": "760ef1f9e1151e0d12d76bd6b6c75b6ac82fc89e",
@@ -3591,11 +3591,32 @@
       "sha256": "34f1a2da678b022392a206b390e59117ff45a8d4469a86dc83930c7cfe15a6c1"
     },
     {
+      "path": "s32-design3.md",
+      "mode": "100644",
+      "blob": "b7987e1bd2a3f89a6ccafa9192a0cc335777461c",
+      "bytes": 10572,
+      "sha256": "ce8c9a2e7c29e95698b1d764d35f8b43f8bed6131afef48c5477481765356ebd"
+    },
+    {
+      "path": "s32-f1-handoff.md",
+      "mode": "100644",
+      "blob": "fab02e85a6c20c17e5e77a3f27d7b3573f8ab5d3",
+      "bytes": 12571,
+      "sha256": "9a9a838e5c8d89b079ef7cbd3f086f7d4e7ff7e07a1331ce8007cb940123caba"
+    },
+    {
       "path": "s32-fix1.md",
       "mode": "100644",
       "blob": "fcb849b808006a5d9aba392759be6b5da5f4575b",
       "bytes": 2527,
       "sha256": "c0de4ca152159466e288035db20d50656720b6e5bfb09d62bb701ebd1e9e9ebb"
+    },
+    {
+      "path": "s32-landing-notes.md",
+      "mode": "100644",
+      "blob": "8ee9a3134c7390ce9c7f37617a2eaeaa79823267",
+      "bytes": 948,
+      "sha256": "8c61aa1470b5c0bdf4da1eed7359a0c37ce38d5b66d9205ea7e3138eafb8545b"
     },
     {
       "path": "s32-r1-report.md",
@@ -3802,8 +3823,8 @@
     "ciCheck": null,
     "nextAction": "Review rB of unit B and round 1 finishes (frozen copy r29b). Builder c1 of unit C on the main tree; when it hands in: GitHub suite, then unit D, then the whole-stage review of 29. Stage 32: when its round 1 hands in, GitHub suite, then it waits in its side copy for its full review at landing"
   },
-  "parent": "65e30d989eef8771b99da6dab39dbc3e76a743df",
+  "parent": "0869de01ddf8d6a35f1e25a49abe4a4450f5ff0c",
   "event": "save",
-  "nonce": "5c6aea63-cc87-4c94-af35-2650e821ffe7",
-  "recordedAt": "2026-12-24T16:18:24.437Z"
+  "nonce": "3cc7dace-1f51-4604-9cf3-4a8474ea65e5",
+  "recordedAt": "2026-12-24T16:30:18.049Z"
 }
