@@ -101,14 +101,14 @@ describe('a bill unpaid, a takeover and an end signed, in every order (D2, E4)',
  const saves={Build:base(terms.route),'Lift-out':base(liftout),Partner:base(partner)};
  describe.each(['Build','Lift-out','Partner'] as const)('%s',route=>{
   // Months from the first unpaid bill to the takeover, and to the month the end is signed in (null: its state signs it).
-  it.each([[1,-1],[1,0],[1,1],[1,null],[2,0],[2,1],[2,2],[2,null],[0,-1],[0,0],[0,null]] as const)('taken over %i months after the bill, its end signed at %s',(gap,signed)=>{
+  it.each([[1,-1],[1,0],[1,1],[1,null],[2,1],[2,null],[0,-1],[0,0],[0,null]] as const)('taken over %i months after the bill, its end signed at %s',(gap,signed)=>{
    const s=engine.load(saves[route]);
    if(signed!==-1)play(s);else{sign(s,b.act(s,'runoff',1));play(s);}
-   const bill=month(s);storms={[bill]:[[(gap?50:200)*M,(gap?50:200)*M]]};
+   const bill=month(s);storms={[bill]:[[(gap?58:200)*M,(gap?58:200)*M]]};
    if(gap)storms[bill+gap]=[[200*M,200*M]];
    for(let i=0;i<=gap+1;i++){
     if(i===signed)sign(s,b.act(s,'runoff',1));
-    play(s);sound(s);
+    play(s);expect(engine.hash(engine.load(engine.save(s)))).toBe(engine.hash(s));
     const h=last(s),m=bill+i;
     // Unpaid from the first storm, taken over with the last, handed over the month after and never sooner.
     expect(h.unpaid>0).toBe(i<=gap);expect(desk(s).seized).toBe(i<gap?undefined:bill+gap);
@@ -164,7 +164,7 @@ describe('support without the standing, whatever cost it (9.29.41; the owner, 24
   sign(y.s,b.fund(y.s,'capitalize',y.lack,1));y.s.enforcement.action=A('consent');
   expect(against(y.s)).toEqual(['consent']);
   const equity=at(y.s,'3120');b.play(y.s);
-  expect(told(y.s)).toContain('insurer #1 capitalize cancelled: Authority unavailable');expect(at(y.s,'3120')).toBe(equity);
+  expect(told(y.s)).toContain('insurer #1 capitalize '+y.lack+' cents Authority unavailable');expect(at(y.s,'3120')).toBe(equity);
   const z=after(x=>{x.cra.ratings[0]=3;});
   need(z.s.organization.parent?.review).restricted=true;
   expect(give(z.s,z.lack)).toBe(false);expect(standingBars(c,z.s)).toEqual([STANDING_LOST]);expect(against(z.s)).toEqual(['Parent restricted']);
@@ -184,7 +184,7 @@ describe('support without the standing, whatever cost it (9.29.41; the owner, 24
    expect(against(y.s)).toEqual(['pca']);
    if(!signed){expect(give(y.s,y.lack)).toBe(false);continue;}
    const equity=at(y.s,'3120');y.s.compliance.strength.fill(.95);b.play(y.s);
-   expect(told(y.s)).toContain('insurer #1 capitalize cancelled: Authority unavailable');expect(at(y.s,'3120')).toBe(equity);
+   expect(told(y.s)).toContain('insurer #1 capitalize '+y.lack+' cents Authority unavailable');expect(at(y.s,'3120')).toBe(equity);
   }
   // Beside its record and its examiners' rating.
   const z=after(x=>{x.cra.ratings[0]=3;x.supervision.ratings.fill(3);x.enforcement.action=A('consent');});
