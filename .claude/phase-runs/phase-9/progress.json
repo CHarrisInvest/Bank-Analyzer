@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 720,
+  "sequence": 721,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-24T16:47:18.504Z"
+    "heartbeat": "2026-12-24T16:50:30.406Z"
   },
   "base": "cff85516bb486de277ca68ca6dad3b2e50778869",
   "candidate": "b61b3bca90e9f5d1b1b161050f7b3f3185a98be2",
@@ -3479,6 +3479,13 @@
       "sha256": "410ef94c62199717b75d591f76d577bb1657546a4695a6c8ebcdb329aa9cef88"
     },
     {
+      "path": "s29-d-brief.md",
+      "mode": "100644",
+      "blob": "8824c7a1cc19f2437b2bd4ed5b3996fb0ac71462",
+      "bytes": 4166,
+      "sha256": "43eb97b3b22773193ab9b69a2e4253405047a585ee7353b6c79b661d85acba9a"
+    },
+    {
       "path": "s29-d-notes.md",
       "mode": "100644",
       "blob": "415b74639781a023a61a676a454ddb99a9974cd2",
@@ -3889,8 +3896,8 @@
     "ciCheck": null,
     "nextAction": "GitHub suite on unit C; land early-review round 2 from side copy r29b when it hands in; then unit D (d-notes.md)"
   },
-  "parent": "6290d933c8d78d0b1caf404f15588c32e4f6e33d",
+  "parent": "4e2a45e2ae6033359c5dbd9d241c999222d00969",
   "event": "save",
-  "nonce": "e1ec2300-3bb5-4dbd-82ce-f6d763c22919",
-  "recordedAt": "2026-12-24T16:47:18.504Z"
+  "nonce": "b2e04a53-7512-4372-966e-8a374dbaa512",
+  "recordedAt": "2026-12-24T16:50:30.406Z"
 }
