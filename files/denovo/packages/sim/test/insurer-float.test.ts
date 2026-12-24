@@ -12,6 +12,7 @@ import {invalidInsurers} from '../src/businesses/insurer';
 import {insurerBonds,surplusOf} from '../src/businesses/insurer-capital';
 import type {Pair} from '../src/businesses/insurer-book';
 import {bondMarket,buy,comingDue,floatOf,investing,parOf,sell,trade,valueOf,yieldsOf,type Bond} from '../src/businesses/insurer-float';
+import {unpack} from '../src/businesses/profit';
 import {deskCash} from '../src/businesses/service';
 
 let storms:Record<number,Pair[]>={};
@@ -214,8 +215,6 @@ describe('the float in the group (C3)',()=>{
   const held=(x:typeof all,id:string)=>need(need(x.schedules).securities.find(z=>z.id===id)).afs;
   expect([held(all,'ust_note')-held(own,'ust_note'),held(all,'corp_ig')-held(own,'corp_ig')]).toEqual(f.held);
   // Earning assets of the month: the bank's, the bonds, and the cash of the parent and its companies.
-  const cash=(x:typeof all)=>need(x.balance.assets).flatMap(function walk(r):typeof r extends infer R?R[]:never{return [r] as never;});
-  expect(cash(all).length).toBeGreaterThan(0);
   expect(all.measures.averageEarning-own.measures.averageEarning).toBe(two(f.value)+all.cashFlow.closing-own.cashFlow.closing);
   // Buying is investing, in the cash flow of the company and the group.
   expect(need(child(s).history.at(-1)).flows.investing.securitiesAndPlacements).toBe(f.matured+f.sold[1]-two(f.bought));
@@ -237,12 +236,11 @@ describe('the float in the group (C3)',()=>{
  it('stands on a line of the management accounts with no transfer price, and leaves the bank as it is',()=>{
   const s=fresh(),alone=engine.load(bare);
   play(alone,6);
-  const row=need(engine.businessProfit(s).rows.find(r=>r.product==='business.1'&&r.entity===child(s).id)),f=need(work(s).float);
+  const row=need(unpack(c,need(s.management.history.at(-1))).find(r=>r.product==='business.1'&&r.entity===child(s).id)),f=need(work(s).float);
   expect(row).toMatchObject({interestIncome:two(f.coupons),securitiesGains:0,ftp:0});
   expect(row.oci).toBe(need(child(s).ledger.periods.at(-1)).otherComprehensiveIncome);
   // The same bank, to the cent, beside a company that keeps its cash.
   expect(need(s.bank.capital).riskWeightedAssets).toBe(need(alone.bank.capital).riskWeightedAssets);
-  expect(Array.from(s.bank.ledger.balances)).toEqual(expect.arrayContaining([]));
   const at=(g:GameState,k:string)=>b.balance(g.bank.ledger,k);
   for(const k of ['1120','1320','1325','2110','4210','4221'])expect(at(s,k)).toBe(at(alone,k));
  });

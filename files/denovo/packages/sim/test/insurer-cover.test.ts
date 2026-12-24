@@ -37,7 +37,7 @@ describe('what a reinsurer bears (C1)',()=>{
 });
 
 describe('what cover costs (C1)',()=>{
- const regional=createEngine(bankConfig,{assets:{...marketAssets(),regional:regionalFixture({counties:3})}}).regional,property=[0,100000000,0],counties=[0,1,2];
+ const regional=createEngine(bankConfig,{checkInvariants:true,assets:{...marketAssets(),regional:regionalFixture({counties:3})}}).regional,property=[0,100000000,0],counties=[0,1,2];
  it('reads the storms of a county from the shipped law, on the buildings its premium stands for',()=>{
   // $1,000,000 of property premium stands for $140,000,000 of buildings, 60% of whose damage is insured. Hurricanes: 2 a year at 0.1% each, 0.0903 a year over 0.25%.
   const xs=perilsOf(bankConfig,regional,counties,property),hurricane=need(xs.find(x=>x.hazard==='hurricane'));
