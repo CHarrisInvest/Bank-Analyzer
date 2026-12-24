@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 619,
+  "sequence": 620,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-24T08:50:06.390Z"
+    "heartbeat": "2026-12-24T08:50:24.719Z"
   },
   "base": "5baa460491b7961dcd92d01a2ea6bdc185e86c17",
   "candidate": "47045cfb77d56592c27c7b53a0c23a3b6d54473b",
@@ -3525,7 +3525,7 @@
     "stage": 28,
     "stageBase": "5baa460491b7961dcd92d01a2ea6bdc185e86c17",
     "lastApprovedStage": 27,
-    "status": "VERIFYING",
+    "status": "READY_TO_PUSH",
     "unit": "Whole stage; round 3",
     "role": "coordinator",
     "completedUnits": [
@@ -3618,13 +3618,13 @@
     ],
     "blockers": [],
     "wholeStagePass": true,
-    "localGatesPass": false,
+    "localGatesPass": true,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Save the final candidate, then READY_TO_PUSH on the same tree, commit once, publish"
+    "nextAction": "Commit once on phase-9 from this exact tree, verify tree, parent and title, then publish atomically"
   },
-  "parent": "cfa5f4e568e590aeacd1b6cbf07cd1b081b02f83",
+  "parent": "a1e78465b3107eafee590e2633d63002cd85bbb6",
   "event": "save",
-  "nonce": "bc6cc240-a202-4c7a-9c82-1cc624376678",
-  "recordedAt": "2026-12-24T08:50:06.390Z"
+  "nonce": "40d6ca14-2493-4161-a130-432e125a3db4",
+  "recordedAt": "2026-12-24T08:50:24.719Z"
 }
