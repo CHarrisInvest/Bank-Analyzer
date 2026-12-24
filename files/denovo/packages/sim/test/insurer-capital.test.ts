@@ -129,8 +129,8 @@ describe('dividends and advances',()=>{
 });
 
 describe('a year that earns something',()=>{
- /** Premiums of $9,000,000 collected and earned, posted by hand and carried through the month by the engine. */
- const rich=(()=>{const s=b.working();book(s,['1120',900000000],['7192',-900000000]);play(s);return engine.save(s);})();
+ /** Interest of $9,000,000, posted by hand and carried through the month by the engine: premium would have to come from policies. */
+ const rich=(()=>{const s=b.working();book(s,['1120',900000000],['4210',-900000000]);play(s);return engine.save(s);})();
  it('pays a dividend up to the margin and not a cent more, and the save that holds it loads',()=>{
   const s=engine.load(rich),ceiling=()=>need(engine.businesses(s).cases.at(-1)?.entity).distributionCeiling;
   // The next month's own $147,300 comes off before the order is settled.
@@ -146,9 +146,10 @@ describe('a year that earns something',()=>{
  });
  it('taxes it on its own return, and holds the required minimum against it alone',()=>{
   const s=engine.load(rich),row=need(engine.profitability(s,{method:'revenue',span:'month'}).health.find(x=>x.name==='insurer'));
-  expect(row).toMatchObject({fees:900000000,capital:500000000,operational:0});
+  expect(row).toMatchObject({fees:0,capital:500000000,operational:0});
   expect(row.tax).toBeGreaterThan(0);
-  expect(need(engine.statements(s,{scope:'consolidated'}).schedules).lines.find(l=>l.line==='HI 5.d.(4)')?.amount).toBe(900000000);
+  const interest=(scope:'consolidated'|'bank',name:string)=>need(need(engine.statements(s,{scope}).schedules).lines.find(l=>l.line===name)).amount;
+  expect(interest('consolidated','HI 1.c')-interest('bank','RI 1.c')).toBe(900000000);
   // No insurance balance may stand on the bank's books or its holding company's.
   for(const of of ['bank','parent'] as const){
    const x=engine.load(rich),l=of==='bank'?x.bank.ledger:need(x.organization.parent).ledger;
