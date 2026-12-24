@@ -194,7 +194,7 @@ const USAGE = [
   "  --loan-market-history <years> plays the same banks for years: how many titles there are, and their share of the save.",
   "  --syndications-example leads, services, buys and winds down an invented agent desk, with its break-even study.",
   "  --capital-markets-example signs, prices and carries municipal issues at a bank's department and a holding company's dealer, then works a client of each kind at an investment bank; for each line a recession beside an ordinary three years, a loss, the exit and the break-even study.",
-  "  --insurer-example forms, licenses and funds an insurer of a financial holding company, takes it under its required capital and back, and closes it; then writes three years of policies on an invented market and pays the last claim, and two years with cover against storms and the float in bonds.",
+  "  --insurer-example forms, licenses and funds an insurer of a financial holding company, takes it under its required capital and back, and closes it; then writes three years of policies on an invented market and pays the last claim, and two years with cover against storms and the float in bonds; then the same shore with and without cover, a company its state takes over, a sale nobody makes and a way out, and the break-even study on its own costs and with the bank’s shared by either method.",
   "  --customer-derivatives-corrections checks participations, joint limits, defaults and replacement.",
   "  --customer-derivatives-example reconciles paired commercial swaps, margin and dealer exposure.",
   "  --securitization-example follows bank-owned pools through placement and runoff.",
@@ -493,7 +493,7 @@ if(args["loan-market-example"]||args["loan-market-history"]!==undefined){
 }
 if(args["syndications-example"]){const {example}=await import("./syndications");console.log(JSON.stringify(example()));process.exit(0);}
 if(args["capital-markets-example"]){const [{example},bank]=await Promise.all([import("./capital-markets"),import("./investment-bank")]);console.log(JSON.stringify([...example(),...bank.example()]));process.exit(0);}
-if(args["insurer-example"]){const {example}=await import("./insurer"),{reinsured,written}=await import("./insurer-market");console.log(JSON.stringify({...example(),policies:written(),cover:reinsured()}));process.exit(0);}
+if(args["insurer-example"]){const {example}=await import("./insurer"),{reinsured,written}=await import("./insurer-market"),{example:disaster}=await import("./insurer-disaster");console.log(JSON.stringify({...example(),policies:written(),cover:reinsured(),storms:disaster()}));process.exit(0);}
 if(args["customer-derivatives-corrections"]){const {corrections}=await import("./swap-corrections");console.log(JSON.stringify(corrections()));process.exit(0);}
 if(args["customer-derivatives-example"]){const {example}=await import("./customer-derivatives");console.log(JSON.stringify(example()));process.exit(0);}
 if(args["securitization-example"]){const {example}=await import("./securitization");console.log(JSON.stringify(example()));process.exit(0);}

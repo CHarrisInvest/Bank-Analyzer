@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 731,
+  "sequence": 732,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-24T17:35:42.192Z"
+    "heartbeat": "2026-12-24T17:38:43.102Z"
   },
   "base": "cff85516bb486de277ca68ca6dad3b2e50778869",
-  "candidate": "8b3bc9cd139bb5fdd6063a8993577d9eeaa94f87",
+  "candidate": "e04d972f720e8a9a82f83298d6d2e30fa695d48b",
   "files": [
     {
       "path": "denovo/packages/config/data/accounting/coa.json",
@@ -96,6 +96,13 @@
       "sha256": "3ffc9e685047140137740cc69266c0fb73a3dcdd9d77659b2897dd7d5bb0a1b4"
     },
     {
+      "path": "denovo/packages/sim/bin/insurer-disaster.ts",
+      "mode": "100644",
+      "blob": "abc40332b5e088820898778a2fc5343a4e7e93b0",
+      "bytes": 5942,
+      "sha256": "5fc5134bd68ad137a68224b21071677161254f72c50f62e0d6ad005c8be485d6"
+    },
+    {
       "path": "denovo/packages/sim/bin/insurer-market.ts",
       "mode": "100644",
       "blob": "72aec7db2e7a2c1d5b3988e92361ef7588cd9eb1",
@@ -126,9 +133,9 @@
     {
       "path": "denovo/packages/sim/bin/run.ts",
       "mode": "100644",
-      "blob": "14f82aef328543b860e260ba7c80b7aecf6bc643",
-      "bytes": 178207,
-      "sha256": "29802671ac87f0e4d56a12eb7d092bcdf446e9760d8cc09dc3bf0f38920790fc"
+      "blob": "bd084868e251b299f7b90bdd6132cfb40736d398",
+      "bytes": 178479,
+      "sha256": "c95b8fe284a7c23be96f1a67a2c69b8c0e7327a707e8be35ca6dae65fbca1e56"
     },
     {
       "path": "denovo/packages/sim/src/bank/tax.ts",
@@ -406,9 +413,9 @@
     {
       "path": "denovo/packages/sim/test/insurer-catastrophe.test.ts",
       "mode": "100644",
-      "blob": "2d6b127cd89878d0d167fea7764886033dc98e8c",
-      "bytes": 11979,
-      "sha256": "9b2405a06bfa0c25eb7c337c52ed86c9d3aac8053b48f3cac4c8119be8c74967"
+      "blob": "85a59f14caab33e98340250d97aa27ea66d6fe45",
+      "bytes": 11988,
+      "sha256": "38a2818ffa238bd1bbd625a0f875fff129d7fdac041e5ce918fdd337120c5bc2"
     },
     {
       "path": "denovo/packages/sim/test/insurer-cover.test.ts",
@@ -3994,8 +4001,8 @@
     "ciCheck": null,
     "nextAction": "Builder d1 of unit D on the main tree (s29-d-brief.md); early-review round 2 in side copy r29b lands on it by a three-way merge; GitHub suite; whole-stage review"
   },
-  "parent": "a8fee7d98df3bf249f702906a38fc4de2d7f8a39",
+  "parent": "9da0a40edd89951f40ee122c84ded30bb974a7fe",
   "event": "save",
-  "nonce": "48ae68a8-48b0-407f-b774-60c40a35e763",
-  "recordedAt": "2026-12-24T17:35:42.192Z"
+  "nonce": "cc465b8c-d7d1-49c9-b40e-4f4ad8b7865f",
+  "recordedAt": "2026-12-24T17:38:43.102Z"
 }

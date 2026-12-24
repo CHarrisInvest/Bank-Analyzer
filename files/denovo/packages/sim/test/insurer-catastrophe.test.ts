@@ -18,7 +18,7 @@ const still=marketBench(bankConfig,{...marketAssets(),regional:regionalFixture({
 const play=(s:GameState,n=1,bench=b)=>{for(let i=0;i<n;i++){s.compliance.strength.fill(.95);bench.play(s);}return s;};
 const spoil=(from:GameState,f:(s:GameState)=>void,why?:string)=>{const s=structuredClone(from);f(s);expect(()=>engine.load(engine.save(s)),f.toString()).toThrow(why);};
 /** From a set-up company with $10,000,000 more than its first capital: a year and a half, a storm season in it. */
-const start=(bench:typeof b,seed='SEASON-1')=>bench.writer(undefined,700000000,{},{},seed);
+const start=(bench:typeof b)=>bench.writer(undefined,700000000);
 const begun=(()=>{const s=start(b);play(s,3);return engine.save(s);})();
 const run=(()=>{const s=engine.load(begun);play(s,22);return s;})();
 const parts={config:bankConfig,regional:engine.regional,markets:{assets:assets.markets} as never};
@@ -45,7 +45,7 @@ describe('storms drawn for a company (D1)',()=>{
  });
  it('come again from a reload, and are the same for a company half the size',()=>{
   const s=engine.load(begun),small=engine.load(begun),row=(x:GameState)=>desk(x).history.map(h=>[h.month,(h.work?.storms??[]).length]);
-  sign(small,b.bounds(small,{premium:2*M}));
+  sign(small,b.bounds(small,{premium:M/2}));
   for(let i=0;i<8;i++){play(s,2);play(small,2);if(i%3===0)expect(engine.hash(engine.load(engine.save(s)))).toBe(engine.hash(s));}
   expect(row(small).slice(3)).toEqual(row(s).slice(3));
   expect(work(small).force).toBeLessThan(work(s).force);
@@ -63,7 +63,7 @@ describe('storms drawn for a company (D1)',()=>{
 describe('what a projection and a given economy take instead (D1, E7)',()=>{
  it('draw none: each month its season’s average, from its own policies by county, net of the cover in force',()=>{
   const s=engine.load(begun);play(s,4);
-  const offer=need(engine.insurerCover(s,1,{retention:2000000,limit:30000000})[1]);
+  const offer=need(engine.insurerCover(s,1,{retention:M/2,limit:3*M})[1]);
   sign(s,{insurer:{id:1,month:month(s),cover:offer}});play(s);
   const x=engine.load(engine.save(s));engine.playAlong(x,consensusPath(need(x.macro).outlook),12);
   const rows=desk(x).history.filter(r=>r.month>=month(s));
@@ -99,8 +99,8 @@ describe('the state’s formula and its proof (A4, D1, E8)',()=>{
  it('asks for the storm of a hundred years on what is in force, net of cover, by the shipped law',()=>{
   const w=work(run),book=need(desk(run).book),x=need(statutoryAt(c,run.entityBooks,1,month(run)-1)),worst=need(w.worst)[1];
   expect(book.worst).toBe(worst);
-  // Checked by how often a worse one comes: once in a hundred years, on its own premium by county.
-  const xs=perilsFrom(bankConfig,strikesFor(parts,book.counties),book.counties,Array.from(book.own,v=>v/w.force));
+  // Checked by how often a worse one comes: once in a hundred years, on its own premium by county, at standard rates for the same homes.
+  const xs=perilsFrom(bankConfig,strikesFor(parts,book.counties),book.counties,Array.from(book.own,v=>v/w.force*(w.base/w.force)));
   const over=(loss:number)=>xs.reduce((n,p)=>n+p.rate*chance(p,loss),0);
   expect(over(worst)).toBeCloseTo(-Math.log(.99),8);
   expect(x.parts.catastrophe).toBe(Math.round(worst*w.force*.45)-(w.cession?.cover?Math.max(0,Math.min(Math.round(worst*w.force*.45)-w.cession.cover.retention,w.cession.cover.limit)):0));
@@ -113,7 +113,7 @@ describe('the state’s formula and its proof (A4, D1, E8)',()=>{
  it('leaves room for more policies once cover is signed, and less when it ends',()=>{
   const s=engine.load(begun);play(s,5);
   const x=engine.load(engine.save(s)),before=work(s);
-  sign(x,{insurer:{id:1,month:month(x),cover:need(engine.insurerCover(x,1,{retention:2000000,limit:400000000})[1])}});
+  sign(x,{insurer:{id:1,month:month(x),cover:need(engine.insurerCover(x,1,{retention:M/2,limit:6*M})[1])}});
   play(s);play(x);
   expect(work(x).ceiling).toBeGreaterThan(work(s).ceiling);expect(before.ceiling).toBeGreaterThan(0);
  });
