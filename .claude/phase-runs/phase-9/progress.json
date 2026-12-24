@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 712,
+  "sequence": 713,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-24T15:57:24.426Z"
+    "heartbeat": "2026-12-24T16:00:28.886Z"
   },
   "base": "cff85516bb486de277ca68ca6dad3b2e50778869",
-  "candidate": "203e848d629de40939c2586af33f954e5ce931d1",
+  "candidate": "ba22776a0756939a2584320877e24ef3199e3ffc",
   "files": [
     {
       "path": "denovo/packages/config/data/accounting/coa.json",
@@ -364,9 +364,9 @@
     {
       "path": "denovo/packages/sim/test/insurer-cover.test.ts",
       "mode": "100644",
-      "blob": "6951f08143a78ecce8e1e65dec1373b6cc5cfe86",
-      "bytes": 27642,
-      "sha256": "b645381482acdbc7531ae734f0cad4a5f822f6392c9c266b6a649ba716544a4a"
+      "blob": "961c8a06e0255dfc500ab22edec843937f3e05a4",
+      "bytes": 28396,
+      "sha256": "4b870f3eb1311444b45a3ca8662a22219c953acdcda05dd43ff347fda47c4e37"
     },
     {
       "path": "denovo/packages/sim/test/insurer-first-months.test.ts",
@@ -378,9 +378,9 @@
     {
       "path": "denovo/packages/sim/test/insurer-float.test.ts",
       "mode": "100644",
-      "blob": "7593a77fe45d9de3727afd8b9e194633cfedcc32",
-      "bytes": 22912,
-      "sha256": "74d604949cb0989246464d608ff242d1a58fac3930bb1b998253bd2d886c48b8"
+      "blob": "e22012a9e847eaa0f04f6ea26fe24e788793b1c2",
+      "bytes": 23812,
+      "sha256": "862bba209a7abd300d20613ebd908e7361a5c50a2c5178f8153e9c3f0ec73b3d"
     },
     {
       "path": "denovo/packages/sim/test/insurer-guards.test.ts",
@@ -3703,6 +3703,20 @@
       "sha256": "44fd294a8432e51b1acc484e0e328f779a2a977324d3c858bdb80c58dcf621cd"
     },
     {
+      "path": "tool-mutate.py.txt",
+      "mode": "100644",
+      "blob": "4e079c1d467036b8051dfb038dfaee10cb72212b",
+      "bytes": 1836,
+      "sha256": "8e4ae31ada83fbe21a925abf9a0ceed8676ad5a488a06f392ab1e7e376836213"
+    },
+    {
+      "path": "tool-probe.mts.txt",
+      "mode": "100644",
+      "blob": "cb7e4881b4cb2ff0cd64ebe7ceea428f91014382",
+      "bytes": 4295,
+      "sha256": "5d4e05ac10108d37aefe122621626f506d5d96fb633a0a35c4ed45efbf788290"
+    },
+    {
       "path": "tool-records.py.txt",
       "mode": "100644",
       "blob": "f1f1daead231279ab8daed2dfaa535fbe714bbdd",
@@ -3773,8 +3787,8 @@
     "ciCheck": null,
     "nextAction": "Review rB: recheck of correction round 1 and full review of unit B in frozen copy r29b; builder c1 of unit C on the main tree (s29-c-brief.md); Stage 32 correction round 1 in side copy s32"
   },
-  "parent": "1deaf1fa0bb9e8fd767cff8fd38ba066bb8538fb",
+  "parent": "e4ff685ef668957c703e3d5674ea5930898a8996",
   "event": "save",
-  "nonce": "d3905316-cd00-4109-81cb-be71712c0e50",
-  "recordedAt": "2026-12-24T15:57:24.426Z"
+  "nonce": "06db33e2-28cf-49c6-a439-aa20c18a4e62",
+  "recordedAt": "2026-12-24T16:00:28.886Z"
 }

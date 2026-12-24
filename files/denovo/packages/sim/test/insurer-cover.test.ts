@@ -364,6 +364,13 @@ describe('saves with cover (E8)',()=>{
   for(const f of changes){const s=structuredClone(base);f(s);if(!invalidInsurers(c,s,false,false))expect(()=>engine.load(engine.save(s)),f.toString()).toThrow();}
   expect(invalidInsurers(c,structuredClone(base),false,false)).toBe(false);
  },20000);
+ it('refuses other terms told alike in every place they stand: a limit nobody signed, a price for another premium',()=>{
+  const every=(s:GameState,k:'limit'|'basis',signed:boolean)=>{for(const x of [desk(s).cover,...desk(s).history.map(h=>h.work?.cession?.cover),...(signed?[order(s)]:[])])if(x)x[k]++;};
+  const base=engine.load(full),bad=(k:'limit'|'basis',signed:boolean,packet:boolean)=>{const s=structuredClone(base);every(s,k,signed);return invalidInsurers(c,s,packet,false);};
+  expect(work(base).cession?.payable).toBe(0);
+  expect([bad('limit',false,true),bad('basis',true,true),bad('basis',true,false)]).toEqual([true,true,true]);
+  expect([invalidInsurers(c,base,true,false),invalidInsurers(c,base,false,false)]).toEqual([false,false]);
+ });
  it('refuses a signed cover nobody offers, before it is ever played',()=>{
   const s=fresh();
   sign(s,cover(s));engine.load(engine.save(s));

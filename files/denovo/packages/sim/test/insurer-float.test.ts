@@ -134,11 +134,11 @@ describe('the float in the company’s own books (C3)',()=>{
   // Bonds it bought with policyholders' money are what it holds for them: the rest is still kept out of a dividend.
   const own=need(engine.businesses(s).cases[0]?.entity);
   expect(own.available).toBe(Math.max(0,own.cash-Math.max(0,w.unearned+two(w.reserves)-two(f.value))));
-  // With little cash, the reserve comes first.
-  const poor=engine.load(bare);
-  sign(poor,invest(poor,{share:1}));sign(poor,b.fund(poor,'distribute',1000));play(poor);
-  const x=work(poor),reserve=3*(two(x.paid)+last(poor).cost);
-  expect(deskCash(c,poor,desk(poor))).toBeGreaterThanOrEqual(reserve-1000);
+  // A storm of $12,000,000: 35% is paid at once, and three months like it are more than its cash. The float has grown, and it still buys nothing.
+  storms={[month(s)]:[[1200000000,1200000000]]};play(s);
+  const x=work(s),target=.8*(x.unearned+two(x.reserves)-x.due),spare=deskCash(c,s,desk(s));
+  expect(spare).toBeGreaterThan(100000000);expect(spare).toBeLessThan(3*(two(x.paid)+last(s).cost));
+  expect(target-two(need(x.float).held)).toBeGreaterThan(100000000);expect(need(x.float).bought).toEqual([0,0]);
  });
  it('takes a rise in rates to the group’s equity at once, to income when it sells and only once, and to its own surplus only then',()=>{
   const s=fresh(),calm=fresh(),m=month(s);
@@ -188,6 +188,19 @@ describe('the float in the company’s own books (C3)',()=>{
   expect(work(s).float&&two(need(work(s).float).held)).toBeFalsy();
   const home=need(engine.businesses(s).cases.at(-1)?.entity).distributionCeiling;
   expect(home).toBeGreaterThan(0);sign(s,b.fund(s,'distribute',home));twins(s);
+ },30000);
+ it('sells what is left of its bonds the month its last claim is paid',()=>{
+  // Nobody new, until only claims are open; then three-year bonds, which outlast them.
+  const s=engine.load(bare);
+  sign(s,b.bounds(s,{premium:0}));play(s,12);
+  sign(s,invest(s,{share:1,months:36}));play(s);
+  const due=Math.max(...need(desk(s).book).ladder.map(x=>x.due));
+  sign(s,b.act(s,'runoff'));
+  while(desk(s).completed===undefined)play(s);
+  const f=need(desk(s).history.findLast(h=>h.work?.float?.sold[0])?.work?.float);
+  expect(need(desk(s).completed)).toBeLessThan(due);
+  expect(f.held).toEqual([0,0]);expect(['1320','1325'].map(k=>code(s,k))).toEqual([0,0]);
+  engine.load(engine.save(s));
  },30000);
  it('needs no player’s word for what it already may, and says why it buys less',()=>{
   // A state that asks for less than $5,000,000 of a new company, so that the levels over the authorized one come before its minimum.
