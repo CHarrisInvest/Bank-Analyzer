@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 551,
+  "sequence": 552,
   "lock": {
     "id": "f89846e1362a142d94f284943ef6b57505f72304c953e9c419acf9c3f8c029a5",
     "started": "2026-12-23T18:29:25.200Z",
-    "heartbeat": "2026-12-24T01:04:09.868Z"
+    "heartbeat": "2026-12-24T01:16:20.178Z"
   },
   "base": "5baa460491b7961dcd92d01a2ea6bdc185e86c17",
   "candidate": "108e7e00e28dff17813fe9cc5011658cbcc84d53",
@@ -3115,6 +3115,20 @@
       "sha256": "11fdc893502e93d88fa568413b3886909a52a03cd456243a0cdc5a92c65ba4c1"
     },
     {
+      "path": "s28-i-side-0116.txt",
+      "mode": "100644",
+      "blob": "d99bbbf16915bf491d8cb4103dbcd57d69206971",
+      "bytes": 71466,
+      "sha256": "672e245207483a2510f4bdb7fca11ddd30330d5b27cf3e55af4c2ffb9fe95004"
+    },
+    {
+      "path": "s28-i1-handoff.md",
+      "mode": "100644",
+      "blob": "3dd87b36edf9abddd3460cbd359c4f0c61723b73",
+      "bytes": 6466,
+      "sha256": "aa83beb3a9fa6c8d5e85c8763e59e2c77a72e3938f2548b4e82303c833f1f50b"
+    },
+    {
       "path": "s28-rA-report.md",
       "mode": "100644",
       "blob": "2fa25f127974d0a39a3fb66fe1570d55fec525c8",
@@ -3134,6 +3148,13 @@
       "blob": "d06b10bb7edad5e7b95ded0004e6ba43db2d64e7",
       "bytes": 8903,
       "sha256": "dd1e5eb7eeae6f8c2b14144c1ea5b49aa1ee7ce4d75783756b2ec090a7b83530"
+    },
+    {
+      "path": "s28-supplied-1.txt",
+      "mode": "100644",
+      "blob": "695e10943d6b1fb0491aa9c5eb62f98c0a4fb2fc",
+      "bytes": 7766,
+      "sha256": "39f24d752a1bdc9e2c93ed6c0402cbe3ba90e282a8f5c25941c0397e86374062"
     }
   ],
   "progress": {
@@ -3191,8 +3212,8 @@
     "ciCheck": null,
     "nextAction": "Review rC of unit C on candidate 108e7e00 and integration builder i1 in side copy i (patches s28-i-side-*.txt against it). Then land, one supplied game for the ordered pins, whole-stage review, W13, chain"
   },
-  "parent": "f7062e1d47a33040dfa9755d1d0f2cb557ca02e3",
+  "parent": "0f8f7e3513a6a76a96497b069ad3c61e25305ef2",
   "event": "save",
-  "nonce": "e1f6f74d-868b-4259-8a1c-ca0ae187acc5",
-  "recordedAt": "2026-12-24T01:04:09.868Z"
+  "nonce": "0e7824be-1dfd-4c91-87fa-399ec5d0ffd4",
+  "recordedAt": "2026-12-24T01:16:20.178Z"
 }

@@ -1,0 +1,722 @@
+diff --git a/CLAUDE.md b/CLAUDE.md
+index b1eabeb3..cd553709 100644
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -597,6 +597,14 @@ are in `docs/spec/OWNER_DECISIONS.md`.
+      (`game/loan-purchases.ts`), and a replaced one stops the game at the settlement.
+    - The other banks trade loans with one another in every game (`industry/loan-market.json`). To see whether a figure moved
+      because of it, set `smallestCents` above any slice: no bank then lists a loan, and Stage 26's figures return.
++   - A new account is put in `accounting/coa.json` just before the last two (2377 and 7187): an inherited test holds those as the
++     chart's last. Whatever reads accounts by place then moves, and the pins of `save.test.ts` and `economy-game.test.ts` with it: prove
++     the old ones first with a `before...` of `test/previous-books.ts`, innermost in every chain.
++   - A desk's saved order is checked again at each load as it was when given: leave out an instruction (a runoff, a conversion, a
++     restart) signed for the same business after it, or a save made that month does not load (`acceptable` in `capital-markets.ts`).
++     Test every order beside every other the business can take in the month.
++   - A test that puts its own clients before a capital markets desk gives them sizes and spreads the flow could draw at that month's credit
++     spread, and numbers that no other desk has used: the month refuses any others (`bin/capital-markets-group.ts` opens all three desks).
+ 8. **A stage's decisions are taken as recommended, and kept for reconsidering** (the owner,
+    2026-12-06 and 2026-12-07). Where a stage meets a choice, it takes the course it would
+    recommend, says so in its report, and adds a row to `docs/spec/OWNER_DECISIONS.md` in the
+diff --git a/denovo/README.md b/denovo/README.md
+index 06a484ec..496de5f3 100644
+--- a/denovo/README.md
++++ b/denovo/README.md
+@@ -7912,3 +7912,111 @@ node --test ../.claude/phase-9/recovery.test.mjs
+ Batch A's three cases are consecutive parts of one game. Run by itself with `-t`, a later part first
+ plays the months before it. The chain passed 14 of 14 on its first run: 3,532 unit and 88 browser cases
+ exactly once, the ten-year game's hash unchanged, Batch A 4.6, 6.8 and 5.6 s and the outlook fan 13.1 s of 20.
++
++## Capital markets
++
++`pnpm sim:run --capital-markets-example` (about 20 seconds) follows three desks through the real month
++runner, on invented banks with every invariant checked: a municipal department of a bank, a municipal
++company under a holding company (catalog 33), and an investment bank under a financial holding company
++(catalog 32). For each it prints a deal signed by hand figures, two years of months, the last twelve
++months in the management accounts, what the business might fetch, three ordinary years beside a recession
++the game draws itself, a loss, and the exit; for the department and the investment bank also the
++break-even study. Amounts are cents, rates annual decimals, months counted from zero. Nothing reads the
++shipped data, and clients are numbers, never names.
++
++| | Department of the bank | Company of the holding company | Investment bank |
++|---|---|---|---|
++| Deals in | General obligations; revenue bonds while well capitalized | The same | Corporate bonds and shares; placements; advice on sales of companies |
++| Permission | Municipal registration, 3 months, $25,000 | The same (9.28.4) | Financial holding company, license, FINRA membership (6 months, $5,000), the board's vote |
++| Turns to open, after its reviews | 6, or 3 with a partner | The same | The same |
++| Holds its risk to | A quarter of the bank's capital in one issue, half in all | The same shares of its own equity | The same, and net capital of $250,000 after haircuts |
++| Money from and to the bank | Is the bank's | An advance against collateral; pays out earnings | None while it works (9.28.18) |
++
++The advised sizes of $5B and $10B lock nothing.
++
++### Capital markets worked examples
++
++**A department's issue.** A municipal issuer's $3,000,000 of ten-year general obligations at a spread of 60 bp is
++signed at the lock with a coupon of 3.97%. At 11a the desk pays $3,000,000, earns $18,000 once, spends
++$9,000 to close, sells $2,470,000 at par and keeps $530,000, worth $535,137.61 at a bid because yields have
++fallen since: a gain of $5,137.61.
++
++**A company's issue.** $1,500,000 at 60 bp: $9,000 earned, $8,250 spent, $1,480,000 sold and $20,000 kept
++at $20,070.47, all on the subsidiary's books and out of its cash.
++
++**One client of each kind at the investment bank.**
++
++| Mandate | Fee | To close | What happened |
++|---|---:|---:|---|
++| $6,000,000 of bonds at 1% | $60,000 | $76,200 | $5,094,000 sold for $5,035,382.94, the rest kept |
++| $6,000,000 of shares at 6% | $360,000 | $150,000 | $5,059,000 sold for $4,813,843.29, the rest kept |
++| $30,000,000 placed at 1.5% | $0 | $30,000 | Investors offered under half, so nothing was placed |
++| A company of $25,000,000 at 2.6% | none yet | $25,000 | In hand until month 44: $650,000 if it closes, nothing if not |
++
++**A loss.** Yields two points up and spreads doubled, on what is left of an issue: the department's
++$635,000 at $633,412.50 becomes $178,850.55 from a sale and $375,149.94 still held, a loss of $79,412.01
++beside a coupon of $1,803.29. The investment bank's bonds and shares lose $139,252.16.
++
++**The cycle.** The same bank for three years as its economy goes, and with an expansion that ends at once:
++
++| | Clients, ordinary | Clients, recession | Fees, ordinary | Fees, recession | Quarters without work |
++|---|---:|---:|---:|---:|---:|
++| Department | 184 | 153 | $1,209,391.00 | $1,095,348.76 | 0 and 0 |
++| Company | 186 | 99 | $80,987.04 | $75,061.70 | 7 and 8 |
++| Investment bank | 21 | 12 | $6,473,172.54 | $600,545.27 | 5 and 8 |
++
++All three lose money in both: these banks are far under the advised sizes, and the team is paid either way
++($280,500 a quarter at a municipal desk and $396,000 at the investment bank).
++
++**The exit.** Intake stops, what is held is sold, sales of companies in hand are seen out, and severance
++of three months is paid once. A vote then sends home what is left: $5,182,419.36 from the company and
++$29,182,459.65 from the investment bank, with nothing left behind.
++
++### Capital markets break-even study
++
++The study's points and its two bands for each line were frozen in `capital-markets.json` and `investment-bank.json` before any result. `src/businesses/capital-markets-economics.ts` follows a mandate through the desk's own month in a market that stands still. `bin/capital-markets-study.ts` works every case again from figures typed by hand and stops on a difference of a dollar or of any count. All 2,916 cases agree (486 for each line, on the desk's own costs and with $15,000 and $40,000 a month of shared costs). A desk opened in the month runner earns the same flows to the cent on a municipal issue, and to two cents on bonds, shares and a placement worked separately.
++
++| Desk's own costs | Municipal issues | Investment banking |
++|---|---|---|
++| Fixed cost a year, one banker | $1,410,000 | $2,400,000 |
++| Base case | $10M at 70 bp, 15% unsold: leaves $36,954 an issue | nine mandates of the flow's mix: $284,793 each |
++| Break-even, base | 39 issues, and one team closes 36: none, short by $80,000 a year | nine mandates, $4.50M of fees |
++| Paid back, base | never | never in ten years: $163,000 a year against a ramp of over $2M |
++| Cases that break even within one team's reach | 246 of 486 (volume within $200M–600M in 132, above in 114) | 486 of 486 (fees within $3M–8M in 288, above in 198) |
++| Cases paid back within ten years | 77 (24–84 months in 16, sooner in 60, later in 1) | 108 (within in 54, sooner in 54) |
++| Adverse cases paid back | 0 of 243 | 0 of 243 |
++
++Every miss has one of these reasons:
++- **Issue size.** Closing an issue costs $7,500 whatever its size: $3M issues never pay ($4,550 left at 70 bp), $30M issues are paid back in 6 to 107 months where they pay at all, most of them inside two years.
++- **Second and third bankers.** They cost $1.1M each and hear of one more client a month (six tenths more at the investment bank): the break-even passes the band's top while the volume does not follow. Hiring as work grows undoes the first profit: at $10M and 90 bp the year turns at 27, 37 and 48 issues.
++- **Payback sooner than 24 months** is a steady desk's: where it covers its fixed cost by a wide margin the setup and the ramp are small beside the year. Where the margin is thin it is never paid back. Little lies between.
++- **Adverse.** A fifth of the municipal clients come, and about a sixth of the investment bank's mandates, at a quarter more a deal.
++
++The advised sizes lock nothing: the same desk breaks even at the same volume at $1B or $3B as at $15B or $30B. What a smaller bank lacks is room: at $1B the house limit, half its capital, holds a desk of $30M issues to about 24 a year, so 13 of its 81 ordinary cases are paid back against 32 at $5B. Just under $1B a $30M issue passes a quarter of its capital and cannot be signed.
++One kind alone at the investment bank: 35 bond issues, 5 share issues, 12 placements or 6 sales a year cover one team; its clients ask for about 3, 1.2, 2.4 and 2.4, and one team can see to seven sales a year.
++
++### Stage 28 verification
++
++Phase 9 Stage 28, 24 December 2026. Reproduce from `denovo/` with Node 24 and pnpm 12.26.0:
++
++```sh
++pnpm sim:run --capital-markets-example
++pnpm exec vitest run packages/config/test/capital-markets packages/config/test/investment-bank \
++  packages/sim/test/capital-markets packages/sim/test/investment-bank packages/sim/test/fhc-standing
++pnpm sim:run --months 120 --industry --planning --profitability --span trailing --checkpoints
++```
++
++| Check | Result |
++|---|---|
++| Four pinned games of invented banks | New hashes; without the five empty accounts 1350, 4227, 4228, 7188 and 7189 the four earlier ones return, and every older one (`beforeUnderwriting`) |
++| 38 inherited examples beside `5baa4604` | All exit 0. 33 match byte for byte; `abl`, `brokerage`, `correspondent`, `ndfi` and `warehouse` gain only rows of the new accounts and lines, all zero |
++| Hand figures outside the engine | Unit A's reviews 158 and 104 comparisons, unit B's review about 1,200, unit C's 21, no difference |
++| Every line in one group (`bin/capital-markets-group.ts`) | Seven random games, 518 bank-months, no fault; each client, fee, cost and holding counted once |
++| Independent reviews | Unit A: failed, corrected in one round, passed. Unit B: passed. Unit C and the whole stage: to be filled by the coordinator |
++| W13, three alternating pairs | to be filled by the coordinator |
++| `pnpm verify` | to be filled by the coordinator |
++| Default game over ten years, no desk open | `c289618f4252b11b` at 24 months, `4ca22b92c2ac768f` at 120. Without the five empty accounts, `e5b95f701d1799dd` / `d4e85be4d48a7fac`, Stage 27's. Net income $9,215,924.10, assets $383,685,392.32, CET1 $37,715,924.10, the quarter to month 36 $83,920.47 and the release in month 45 $417,758.22, each as in Stage 27 |
++| Checks on GitHub, with Batch A and the outlook fan of 20 s | to be filled by the coordinator |
++
++`--checkpoints` prints the default game's hash with and without the five accounts. Without them it is
++Stage 27's: `e5b95f701d1799dd` at 24 months and `d4e85be4d48a7fac` at 120.
+diff --git a/denovo/packages/sim/bin/capital-markets-group.ts b/denovo/packages/sim/bin/capital-markets-group.ts
+new file mode 100644
+index 00000000..db58fa4c
+--- /dev/null
++++ b/denovo/packages/sim/bin/capital-markets-group.ts
+@@ -0,0 +1,69 @@
++/**
++ * Every line that deals, places or leads in one group on an invented bank with other banks and
++ * counties around it: a municipal department and a syndications desk at the bank; a municipal
++ * company, an investment bank and a retail broker-dealer (catalog 27) under one financial holding
++ * company. No shipped data and no real company.
++ */
++import {bankConfig,CRA_RATINGS,PLATFORMS,PLATFORM_TIERS,type BusinessTerms} from '@denovo/config';
++import {createEngine,type DecisionPatch,type GameState} from '../src/index';
++import {exposure} from '../src/businesses/powers';
++import {company,need,terms as department} from './capital-markets';
++import {owned} from './dealer';
++import {terms as banker} from './investment-bank';
++import {legalOf,terms as syndications} from './syndications';
++import {markets,setup} from './treasury';
++import {team} from './wealth';
++import {fixtureAssets} from '../test/macro-fixture';
++import {lockTermPipeline,participantIndustry} from '../test/syndication-funding';
++
++/** Among the other banks are three with money for a part of a credit the desk leads. */
++export const engine=createEngine(bankConfig,{assets:{...fixtureAssets(),industry:participantIndustry(),markets},checkInvariants:true});
++export const play=(s:GameState,months=1)=>engine.advance(s,{target:{months},stopOn:[]});
++export function sign(s:GameState,o:DecisionPatch){
++ const r=engine.submitDecisions(s,o);
++ if(!r.ok)throw Error(JSON.stringify([s.meta.monthIndex,o,r,s.businesses.cases.map(b=>[b.terms.line,b.status]),s.businesses.events.at(-1)]));
++}
++/** Case numbers, in the order the lines are filed. */
++export const IDS={department:1,company:2,banker:3,dealer:4,syndications:5} as const;
++const LINES:BusinessTerms[]=[department,company,banker,{line:'brokerDealer',wealth:owned,route:team},syndications];
++/** What each subsidiary is given in its months of funding, cents. */
++const FUNDS=[[IDS.company,300000000,3],[IDS.banker,800000000,4],[IDS.dealer,150000000,1]] as const;
++
++export function openGroup(seed=setup.seed){
++ const s=engine.newGame({...setup,seed,charter:'national'});
++ sign(s,{modes:{securities:'manual',funding:'manual'},spareCash:'reserves',securitiesPolicy:{targetCashShareOfAssets:.25},filings:{bhc:true}});
++ play(s,4);
++ // Two offerings: investors take only so much of a new holding company at once, and it has three subsidiaries to fund.
++ for(let i=0;i<2;i++){
++  const price=need(engine.common(s).prices.find(p=>p.action==='placement')?.quote).price;
++  sign(s,{common:{action:'placement',authorized:true,issuer:2,shares:45000000,price,minimum:1,settle:s.meta.monthIndex+2}});
++  play(s,4);
++ }
++ // Examiners find nothing wrong for as long as a test does not say otherwise.
++ s.supervision.ratings.fill(1);s.cra.ratings[0]=CRA_RATINGS.indexOf('outstanding')+1;
++ s.supervision.nextExam=400;s.supervision.reportDue=-1;
++ s.technology.tiers[PLATFORMS.indexOf('digital')]=PLATFORM_TIERS.indexOf('standard');
++ sign(s,{filings:{fhc:true}});play(s,2);
++ for(const t of LINES){sign(s,{business:{id:s.businesses.next,month:s.meta.monthIndex,action:'launch',terms:t}});play(s);}
++ const given=new Map<number,number>(),done=new Set<number>(),from=s.meta.monthIndex;
++ while(done.size<LINES.length){
++  const month=s.meta.monthIndex,spent=s.businesses.cases.find(b=>b.status==='expired');
++  if(month>from+40)throw Error(JSON.stringify([s.businesses.cases.map(b=>[b.terms.line,b.status]),s.businesses.events.slice(-4)]));
++  if(spent)sign(s,{business:{id:spent.id,month,action:'renew'}});
++  else for(const b of s.businesses.cases)if(b.status==='effective'&&!done.has(b.id)){
++   const fund=FUNDS.find(([id])=>id===b.id),n=given.get(b.id)??0;
++   if(fund&&n<fund[2]){sign(s,{entityOrders:[{id:b.id,month,action:'capitalize',amount:fund[1]}]});given.set(b.id,n+1);}
++   else{sign(s,{entityOrders:[{id:b.id,month,action:'commit',amount:exposure(b.terms.route)}]});done.add(b.id);}
++   break;
++  }
++  play(s);
++ }
++ play(s,5);
++ return s;
++}
++/** A borrower who asks the bank's lenders for so many legal limits in the coming month, at a rate the other banks will take a part at. */
++export function credit(s:GameState,limits:number){
++ const p=engine.catalog.loans.findIndex(l=>l.id==='ci_term'),{material}=s.bank.loans;
++ lockTermPipeline(engine.catalog,s,p);
++ material.forming[p]=material.pending[p]=Math.floor(legalOf(s)*limits);
++}
+diff --git a/denovo/packages/sim/bin/run.ts b/denovo/packages/sim/bin/run.ts
+index de02a293..e3e2a217 100644
+--- a/denovo/packages/sim/bin/run.ts
++++ b/denovo/packages/sim/bin/run.ts
+@@ -1195,8 +1195,10 @@ while (ran < months && state.status === 'active') {
+     const start = performance.now();
+     console.log(`Replay ${state.meta.seed} ${assets.dataVersion} ${ran} ${engine.hash(state)}`);
+     if(!state.businesses.cases.length) {
+-      const {beforeSyndications,beforeSwaps,beforeTrust}=await import("../test/previous-books");
+-      const idle=beforeSyndications(state);
++      const {beforeUnderwriting,beforeSyndications,beforeSwaps,beforeTrust}=await import("../test/previous-books");
++      const prior=beforeUnderwriting(state);
++      console.log("Without underwriting accounts",ran,engine.hash(prior));
++      const idle=beforeSyndications(prior);
+       console.log("Without syndication accounts",ran,engine.hash(idle));
+       console.log("Without swap accounts",ran,engine.hash(beforeSwaps(idle)));
+       console.log("Without trust accounts",ran,engine.hash(beforeTrust(beforeSwaps(idle))));
+diff --git a/denovo/packages/sim/test/capital-markets-together.test.ts b/denovo/packages/sim/test/capital-markets-together.test.ts
+new file mode 100644
+index 00000000..5f490a78
+--- /dev/null
++++ b/denovo/packages/sim/test/capital-markets-together.test.ts
+@@ -0,0 +1,96 @@
++/**
++ * Every line that deals, places or leads, in one group at once (catalog 20, 27, 32 and 33; 9.28): each
++ * client, fee, cost and holding stands on the books of one of them, and is there once.
++ */
++import {beforeAll,describe,expect,it} from 'vitest';
++import {leafOf} from '../src/accounting/coa';
++import {spreadMultiple} from '../src/bank/securities-book';
++import type {GameState} from '../src/index';
++import {need,take as takeMunicipal} from '../bin/capital-markets';
++import {credit,engine,IDS,openGroup,play,sign} from '../bin/capital-markets-group';
++import {take} from '../bin/investment-bank';
++import {desk as syndicate,last as led} from '../bin/syndications';
++
++const c=engine.catalog,at=(code:string)=>leafOf(c.chart,code);
++let saved:Uint8Array;
++beforeAll(()=>{
++ const s=openGroup();
++ sign(s,{modes:{staffing:'manual'},syndications:{month:s.meta.monthIndex,id:IDS.syndications,policy:{mode:'manual',lead:true,hold:c.config.syndications.hold.standard,fee:c.config.syndications.fees[1]}}});
++ saved=engine.save(s);
++},20000);
++const open=()=>engine.load(saved);
++const desks=(s:GameState)=>need(s.entityBooks?.underwriters),child=(s:GameState,id:number)=>s.entityBooks?.children.find(x=>x.scope===id);
++const close=(s:GameState,id:number)=>need(desks(s).find(d=>d.id===id)?.history.at(-1));
++const add=<T>(xs:readonly T[],f:(x:T)=>number)=>xs.reduce((n,x)=>n+f(x),0);
++/** Clients the flow could send at the month's spreads, one or two a desk, numbered through as the market numbers them. */
++function clients(s:GameState,i:number){
++ const wide=(id:number,spread:number,by:number)=>Math.round(1e6*spread*(1+by*(spreadMultiple(c,close(s,id).rates)-1)))/1e6,month=s.meta.monthIndex,first=month*1000+1;
++ const {department,company,banker}=IDS;
++ close(s,company).offers=[{issuer:first,kind:'underwriting',security:'go',qualified:true,par:150000000,months:120,spread:wide(company,.006,.25)}];
++ close(s,banker).offers=[i%2?{issuer:first+1,kind:'placement',security:'corporate',qualified:false,par:3000000000,months:84,spread:wide(banker,.015,.25)}
++   :{issuer:first+1,kind:'underwriting',security:'corporate',qualified:false,par:600000000,months:120,spread:wide(banker,.01,.25)},
++  {issuer:first+2,kind:'advice',security:'company',qualified:false,par:2500000000,months:6,spread:.026}];
++ close(s,department).offers=[{issuer:first+3,kind:'underwriting',security:'go',qualified:true,par:300000000,months:120,spread:wide(department,.006,.25)}];
++}
++function order(s:GameState,ids:readonly number[]){
++ for(const id of ids)sign(s,{underwriting:{id,month:s.meta.monthIndex,takes:close(s,id).offers.map(x=>id===IDS.banker?take(x):takeMunicipal(x))}});
++}
++
++describe('a department, a municipal company, an investment bank, a broker-dealer and a syndications desk of one group',()=>{
++ it('book each client, fee, cost and holding once, on the books that signed, and go on the same after every reload',()=>{
++  let s=open(),leads=0,signed=0;
++  const seen=new Map<number,number>(),ids=[IDS.department,IDS.company,IDS.banker];
++  for(let i=0;i<5;i++){
++   clients(s,i);order(s,ids);if(i%2===0)credit(s,2);
++   const month=s.meta.monthIndex,copy=engine.load(engine.save(s)),packet=engine.loadForecast(engine.forecastPacket(s));
++   if(i===2)expect(engine.forecast(packet,{months:3})).toEqual(engine.forecast(s,{months:3}));
++   play(s);play(copy);
++   expect(engine.hash(copy)).toBe(engine.hash(s));
++   s=copy;
++   const record=(l:GameState['bank']['ledger'])=>need(l.periods[month-(l.firstPeriod??-1)]),own=(id:number)=>child(s,id)?.ledger??s.bank.ledger;
++   for(const id of ids){
++    const h=close(s,id),r=record(own(id)),x=child(s,id);
++    for(const d of h.deals){expect(seen.has(d.mandate.issuer)).toBe(false);seen.set(d.mandate.issuer,id);}
++    expect([r.closing[at('1350')],-Number(r.activity[at('7188')]),-Number(r.activity[at('7189')]),-Number(r.activity[at('4227')])-Number(r.activity[at('4228')])].map(v=>Number(v)+0)).toEqual([h.inventory,h.fee,h.trading,h.interest]);
++    // A subsidiary's whole bill is its own desk's.
++    if(x)expect(Number(r.activity[at('8110')])+Number(r.activity[at('8390')])).toBe(h.cost+h.execution+h.payout);
++    signed+=h.deals.length;
++   }
++   // The broker-dealer of catalog 27 has customers and no mandate, no holding and no fee of these.
++   const retail=record(own(IDS.dealer));
++   expect(['1350','7187','7188','7189'].map(code=>Number(retail.activity[at(code)])+0)).toEqual([0,0,0,0]);
++   // The agent's fee is the syndications desk's alone, and what it leads is lent by the bank and by no other line.
++   expect(-Number(record(s.bank.ledger).activity[at('7187')])+0).toBe(led(s).fee);
++   leads+=led(s).led.length;
++   // The group weighs each subsidiary's holdings beside the department's, once.
++   const items=(xs:readonly {id:string;exposure:number}[])=>add(xs.filter(x=>x.id.startsWith('underwriting:')),x=>x.exposure);
++   expect(items(need(s.bank.capital).items)).toBe(close(s,IDS.department).inventory);
++   const group=need(s.organization.parent?.review).capital;
++   expect([group.period,items(group.items)]).toEqual([month,add(ids,id=>close(s,id).inventory)]);
++   const totals=(scope:'bank'|'consolidated')=>engine.statements(s,{scope,span:'month'}).income.totals,outside=add(need(s.entityBooks).children,x=>-add([...record(x.ledger).activity.entries()].filter(([k])=>c.chart.leaves[k]?.code.startsWith('7')),([,v])=>v));
++   expect(totals('consolidated').noninterestIncome-totals('bank').noninterestIncome).toBe(outside);
++  }
++  expect(signed).toBeGreaterThan(12);
++  expect(leads).toBeGreaterThan(0);
++  expect(ids.every(id=>close(s,id).inventory>0)).toBe(true);
++  // The accounts by line: each has its own fees and its own people, and the lines add up to the group.
++  const view=engine.profitability(s,{method:'revenue',span:'month'});
++  expect(add(view.health,x=>x.net)).toBe(view.statement.income.totals.netIncome);
++  for(const [id,line] of [[IDS.department,'muniDealer'],[IDS.company,'muniDealerCompany'],[IDS.banker,'investmentBank']] as const){
++   const h=close(s,id),x=child(s,id),row=need(engine.profitability(s,{method:'revenue',span:'month',...(x?{entity:x.id}:{})}).health.find(r=>r.name===line));
++   expect([row.fees,row.direct]).toEqual([h.fee+h.trading,h.cost+h.execution+h.payout]);
++  }
++ });
++ it('leave the broker-dealer, the syndications desk and the bank as they are, whatever the subsidiaries’ clients do',()=>{
++  const s=open(),quiet=open();
++  for(let i=0;i<5;i++){
++   for(const x of [s,quiet]){clients(x,i);if(i%2===0)credit(x,2);}
++   order(s,[IDS.company,IDS.banker]);
++   play(s);play(quiet);
++  }
++  expect(close(s,IDS.banker).inventory).toBeGreaterThan(0);
++  expect(add(need(desks(s).find(d=>d.id===IDS.banker)).history,h=>h.fee)).toBeGreaterThan(0);
++  const same=(f:(x:GameState)=>unknown)=>expect(f(s)).toEqual(f(quiet));
++  same(x=>x.bank);same(syndicate);same(x=>x.entityBooks?.services);same(x=>child(x,IDS.dealer));same(x=>desks(x).find(d=>d.id===IDS.department));same(x=>x.credit);same(x=>x.industry);
++ });
++});
+diff --git a/denovo/packages/sim/test/economy-game.test.ts b/denovo/packages/sim/test/economy-game.test.ts
+index 10c653bc..364e8a19 100644
+--- a/denovo/packages/sim/test/economy-game.test.ts
++++ b/denovo/packages/sim/test/economy-game.test.ts
+@@ -1,5 +1,5 @@
+ import {beforeCards} from './pre-card-layout';
+-import {beforeSyndications,beforeSwaps,beforeTrust,beforeCorrespondent,previousBooks} from './previous-books';
++import {beforeUnderwriting,beforeSyndications,beforeSwaps,beforeTrust,beforeCorrespondent,previousBooks} from './previous-books';
+ import { bankConfig, macroModelConfig, standinConfig } from '@denovo/config';
+ import { describe, expect, it } from 'vitest';
+ import { credit, debit, post, impactBetween, createEngine, cycleEffects, marketDepositRate, marketRatesFromMacro, marketRatesOf, money, NO_CYCLE, readSaveHeader, type GameState, type NewGameSetup } from '../src/index';
+@@ -299,8 +299,8 @@ describe('golden hashes, with an economy', () => {
+     // 2026-12-19 9.10, v81. Only appended marketing and holding positions.
+     // 2026-12-20 v96, 9.18. Remove just the unused settlement leaves to recover v95.
+     // 2026-12-20 9.24, exact prior payload without three unused leaves.
+-    expect(engine.hash(beforeTrust(beforeSwaps(beforeSyndications(state))))).toBe('443c4ac310a51528');
+-    const v95at24=beforeCorrespondent(beforeTrust(beforeSwaps(beforeSyndications(state))));
++    expect(engine.hash(beforeTrust(beforeSwaps(beforeSyndications(beforeUnderwriting(state)))))).toBe('443c4ac310a51528');
++    const v95at24=beforeCorrespondent(beforeTrust(beforeSwaps(beforeSyndications(beforeUnderwriting(state)))));
+     expect(engine.hash(v95at24)).toBe('ac55b6b3e9439ff5');
+     const v65at24 = beforeCards(v95at24);
+     expect(engine.hash(v65at24)).toBe('697710a90a4f77f2');
+@@ -335,10 +335,12 @@ describe('golden hashes, with an economy', () => {
+     Reflect.deleteProperty(prior24, 'organization');
+     expect(engine.hash(prior24)).toBe('ee05e50148507a99');
+     // 2026-12-21. Before the four empty customer trading columns, retain the Stage 24 pin.
+-    expect(engine.hash(beforeSwaps(beforeSyndications(state)))).toBe('29f46ab9a9e11f49');
++    expect(engine.hash(beforeSwaps(beforeSyndications(beforeUnderwriting(state))))).toBe('29f46ab9a9e11f49');
+     // 2026-12-21 9.26. Before the two empty syndication columns (2377, 7187), retain the Stage 25 pin.
+-    expect(engine.hash(beforeSyndications(state))).toBe('af493b8d9fe27a7f');
+-    expect(engine.hash(state)).toMatchInlineSnapshot(`"fc170f0174f421b5"`);
++    expect(engine.hash(beforeSyndications(beforeUnderwriting(state)))).toBe('af493b8d9fe27a7f');
++    // 2026-12-24 9.28. Before the five empty underwriting columns (1350, 4227, 4228, 7188, 7189), retain the Stage 26 pin.
++    expect(engine.hash(beforeUnderwriting(state))).toBe('fc170f0174f421b5');
++    expect(engine.hash(state)).toMatchInlineSnapshot(`"babd537e526ea01c"`);
+     engine.advance(state, { target: { months: 96 }, stopOn: [] });
+     expect(state.meta.monthIndex).toBe(120);
+     // 2026-12-17, v65. Empty schedules and seven unused leaves only.
+@@ -347,8 +349,8 @@ describe('golden hashes, with an economy', () => {
+     // 2026-12-19 9.10, v81. Only appended marketing and holding positions.
+     // 2026-12-20 v96, 9.18. Remove just the unused settlement leaves to recover v95.
+     // 2026-12-20 9.24, exact prior payload without three unused leaves.
+-    expect(engine.hash(beforeTrust(beforeSwaps(beforeSyndications(state))))).toBe('6c666d5cec736fb9');
+-    const v95at120=beforeCorrespondent(beforeTrust(beforeSwaps(beforeSyndications(state))));
++    expect(engine.hash(beforeTrust(beforeSwaps(beforeSyndications(beforeUnderwriting(state)))))).toBe('6c666d5cec736fb9');
++    const v95at120=beforeCorrespondent(beforeTrust(beforeSwaps(beforeSyndications(beforeUnderwriting(state)))));
+     expect(engine.hash(v95at120)).toBe('4ae6e0022eca71d5');
+     const v65at120 = beforeCards(v95at120);
+     expect(engine.hash(v65at120)).toBe('7ab1e770a601a958');
+@@ -383,10 +385,12 @@ describe('golden hashes, with an economy', () => {
+     Reflect.deleteProperty(prior120, 'organization');
+     expect(engine.hash(prior120)).toBe('9db34d538795c85d');
+     // 2026-12-21. Before the four empty customer trading columns, retain the Stage 24 pin.
+-    expect(engine.hash(beforeSwaps(beforeSyndications(state)))).toBe('59be3dbec5abde9a');
++    expect(engine.hash(beforeSwaps(beforeSyndications(beforeUnderwriting(state))))).toBe('59be3dbec5abde9a');
+     // 2026-12-21 9.26. Before the two empty syndication columns (2377, 7187), retain the Stage 25 pin.
+-    expect(engine.hash(beforeSyndications(state))).toBe('4081e8d364565b8f');
+-    expect(engine.hash(state)).toMatchInlineSnapshot(`"cd4a03b81043b99f"`);
++    expect(engine.hash(beforeSyndications(beforeUnderwriting(state)))).toBe('4081e8d364565b8f');
++    // 2026-12-24 9.28. Before the five empty underwriting columns (1350, 4227, 4228, 7188, 7189), retain the Stage 26 pin.
++    expect(engine.hash(beforeUnderwriting(state))).toBe('cd4a03b81043b99f');
++    expect(engine.hash(state)).toMatchInlineSnapshot(`"53a984cba11f6664"`);
+   });
+ });
+ 
+diff --git a/denovo/packages/sim/test/save.test.ts b/denovo/packages/sim/test/save.test.ts
+index 3b6cb4d8..a1ab7bc2 100644
+--- a/denovo/packages/sim/test/save.test.ts
++++ b/denovo/packages/sim/test/save.test.ts
+@@ -1,5 +1,5 @@
+ import {beforeCards} from './pre-card-layout';
+-import {beforeSyndications,beforeSwaps,beforeTrust,beforeCorrespondent,previousBooks} from './previous-books';
++import {beforeUnderwriting,beforeSyndications,beforeSwaps,beforeTrust,beforeCorrespondent,previousBooks} from './previous-books';
+ import { bankConfig, cohortsConfig, depositProducts, securitiesConfig } from '@denovo/config';
+ import fc from 'fast-check';
+ import { describe, expect, it } from 'vitest';
+@@ -450,8 +450,8 @@ describe('golden hashes', () => {
+     // 2026-12-19 9.10, v81. Only appended marketing and holding positions.
+     // 2026-12-20 v96, 9.18. Remove just the unused settlement leaves to recover v95.
+     // 2026-12-20 9.24, exact prior payload without three unused leaves.
+-    expect(engine.hash(beforeTrust(beforeSwaps(beforeSyndications(state))))).toBe('df0a2cec108db559');
+-    const v95at24=beforeCorrespondent(beforeTrust(beforeSwaps(beforeSyndications(state))));
++    expect(engine.hash(beforeTrust(beforeSwaps(beforeSyndications(beforeUnderwriting(state)))))).toBe('df0a2cec108db559');
++    const v95at24=beforeCorrespondent(beforeTrust(beforeSwaps(beforeSyndications(beforeUnderwriting(state)))));
+     expect(engine.hash(v95at24)).toBe('96bc19998ee0f6bb');
+     const v65at24 = beforeCards(v95at24);
+     expect(engine.hash(v65at24)).toBe('c2f6e439113aeb78');
+@@ -486,10 +486,12 @@ describe('golden hashes', () => {
+     Reflect.deleteProperty(prior24, 'organization');
+     expect(engine.hash(prior24)).toBe('d030e302c0d4d34c');
+     // 2026-12-21. Before the four empty customer trading columns, retain the Stage 24 pin.
+-    expect(engine.hash(beforeSwaps(beforeSyndications(state)))).toBe('1859e0e9bad264aa');
++    expect(engine.hash(beforeSwaps(beforeSyndications(beforeUnderwriting(state))))).toBe('1859e0e9bad264aa');
+     // 2026-12-21 9.26. Before the two empty syndication columns (2377, 7187), retain the Stage 25 pin.
+-    expect(engine.hash(beforeSyndications(state))).toBe('6d0fc3979c11bd26');
+-    expect(engine.hash(state)).toMatchInlineSnapshot(`"0276bf8ed27ce625"`);
++    expect(engine.hash(beforeSyndications(beforeUnderwriting(state)))).toBe('6d0fc3979c11bd26');
++    // 2026-12-24 9.28. Before the five empty underwriting columns (1350, 4227, 4228, 7188, 7189), retain the Stage 26 pin.
++    expect(engine.hash(beforeUnderwriting(state))).toBe('0276bf8ed27ce625');
++    expect(engine.hash(state)).toMatchInlineSnapshot(`"c62f3c57eb6ef05e"`);
+     engine.submitDecisions(state, { orders: [{ kind: 'sell', classIndex: 1, share: 0.25 }], securitiesPolicy: { maturityMonths: 60 } });
+     engine.advance(state, { target: { months: 96 }, stopOn: [] });
+     expect(state.meta.monthIndex).toBe(120);
+@@ -500,8 +502,8 @@ describe('golden hashes', () => {
+     // 2026-12-19 9.10, v81. Only appended marketing and holding positions.
+     // 2026-12-20 v96, 9.18. Remove just the unused settlement leaves to recover v95.
+     // 2026-12-20 9.24, exact prior payload without three unused leaves.
+-    expect(engine.hash(beforeTrust(beforeSwaps(beforeSyndications(state))))).toBe('5ad4498416c04987');
+-    const v95at120=beforeCorrespondent(beforeTrust(beforeSwaps(beforeSyndications(state))));
++    expect(engine.hash(beforeTrust(beforeSwaps(beforeSyndications(beforeUnderwriting(state)))))).toBe('5ad4498416c04987');
++    const v95at120=beforeCorrespondent(beforeTrust(beforeSwaps(beforeSyndications(beforeUnderwriting(state)))));
+     expect(engine.hash(v95at120)).toBe('56858e13e6a262dc');
+     const v65at120 = beforeCards(v95at120);
+     expect(engine.hash(v65at120)).toBe('0b22f28b99c8ee7a');
+@@ -539,10 +541,12 @@ describe('golden hashes', () => {
+     Reflect.deleteProperty(prior120, 'organization');
+     expect(engine.hash(prior120)).toBe('85336a890ab000fb');
+     // 2026-12-21. Before the four empty customer trading columns, retain the Stage 24 pin.
+-    expect(engine.hash(beforeSwaps(beforeSyndications(state)))).toBe('7162424a807fe19b');
++    expect(engine.hash(beforeSwaps(beforeSyndications(beforeUnderwriting(state))))).toBe('7162424a807fe19b');
+     // 2026-12-21 9.26. Before the two empty syndication columns (2377, 7187), retain the Stage 25 pin.
+-    expect(engine.hash(beforeSyndications(state))).toBe('6390585f5865f438');
+-    expect(engine.hash(state)).toMatchInlineSnapshot(`"577a22e89655d60d"`);
++    expect(engine.hash(beforeSyndications(beforeUnderwriting(state)))).toBe('6390585f5865f438');
++    // 2026-12-24 9.28. Before the five empty underwriting columns (1350, 4227, 4228, 7188, 7189), retain the Stage 26 pin.
++    expect(engine.hash(beforeUnderwriting(state))).toBe('577a22e89655d60d');
++    expect(engine.hash(state)).toMatchInlineSnapshot(`"a6519f3edd973694"`);
+   });
+ });
+ 
+diff --git a/denovo/tools/verification/pins.ts b/denovo/tools/verification/pins.ts
+index dff0dd10..8a57a985 100644
+--- a/denovo/tools/verification/pins.ts
++++ b/denovo/tools/verification/pins.ts
+@@ -1,3 +1,5 @@
++// 2026-12-24 9.28 v111. Removing the five zero underwriting leaves (1350, 4227, 4228, 7188, 7189) restores e5b95f701d1799dd /
++// d4e85be4d48a7fac (`beforeUnderwriting`, printed with --checkpoints). Net income, assets and CET1 are Stage 27's to the cent.
+ // 2026-12-23 9.27 v110, approved by the owner. The other banks trade loans: ten-year NI $9,100,942.66 to $9,215,924.10.
+ // With no bank listing a loan every figure printed is that of 5d1e9fd025c5efcc / 1eaf2d0de9a80fc6 to the cent, though the
+ // hash is not (ae444d67185f7a31 / 43ee9c086387acd4): the state holds the market's records and a ratio differs in its last digit.
+@@ -32,7 +34,7 @@
+ // 243 funded attempts raised $15,266,201,546 net. 4,230 survivors and $9,100,942.66 NI.
+ export const pinned = {
+   seed: 'DE-NOVO', data: '2026-06-30-ba8e91da0b', months: 120,
+-  early: 'e5b95f701d1799dd', final: 'd4e85be4d48a7fac',
++  early: 'c289618f4252b11b', final: '4ca22b92c2ac768f',
+ };
+ 
+ export function inspectRun(output: string) {
+diff --git a/docs/spec/24_design_decisions_and_realism_notes.md b/docs/spec/24_design_decisions_and_realism_notes.md
+index f5b96aea..e73b8025 100644
+--- a/docs/spec/24_design_decisions_and_realism_notes.md
++++ b/docs/spec/24_design_decisions_and_realism_notes.md
+@@ -13540,3 +13540,86 @@ that and the instructions that disagreed are corrected and tested.
+ W13 was not run: the engine's change is one assignment a month, for a
+ bank with a discharged correspondent desk. No game was played on the
+ supplied data beyond the chain's.
++
++### 2026-12-24 — Phase 9 Stage 28 — Capital markets
++
++Row 28 of 9.P1 (catalog 32 and 33), after 17 and 26, in the
++[Phase 9 run](STATUS.md#phase-9-run-stages-2636). Base 5baa4604.
++[Decisions 9.28.1–38](OWNER_DECISIONS.md#phase-9-stage-28--capital-markets).
++[Worked examples and evidence](../../denovo/README.md#capital-markets).
++Judgment figures, each with its reason, are in
++`config/data/businesses/capital-markets.json` and `investment-bank.json`.
++
++**Built.** One desk engine for three openings: a municipal department
++of the bank, a municipal company of the holding company, and an
++investment bank of a financial holding company. Invented clients ask
++each month, more or fewer as growth, yields, credit spreads and share
++prices move. A mandate is signed at the lock, by the player's hand or a
++policy inside the player's bounds, and settled at 11a. An underwritten
++issue is bought whole, sold to investors and the rest carried at market
++until it is sold. Debt is placed for a fee and never held. A sale of a
++company runs for months and pays only if it closes. A team is paid with
++a client or without one. The issuer of a security held can fail.
++
++Municipal dealing needs municipal registration. The investment bank
++needs the financial holding company, its license and FINRA membership,
++the board's vote and net capital. A client's deal touches nothing of the
++group's own shares, debt or owners, and no loan is made for one.
++Forecasts hear of no new client and see out what is held. A
++subsidiary that has wound down sends its money home by a vote.
++
++**Inherited faults mended**, both in the way of this stage. A finding
++falling past due could cost a holding company its financial standing
++after the month had read it, and the game stopped (9.28.32). An
++advance to a subsidiary that owed income tax stopped it too (9.28.36).
++
++**Deviations and what is left.** No spec requirement changed. 20 §2.1
++names the new accounts in tax-equivalent income. Screens: Stage 35.
++Found and left as it was, with the reason in STATUS: a save of a
++customer swaps or syndications desk that has two orders in one month
++does not load (item 30); the money of every other wound-down
++subsidiary stays in it (31); the study's misses (32); net capital
++counts tax assets, and the house limits bind before it does (33);
++seeded draws in a save are bounded and not proved (34).
++
++**Rounds and reviews.** Three units, one after another, each by a fresh
++builder and read by a different fresh reviewer. Unit A failed its first
++review on two findings: a pair of orders made a save that would not
++load, and tax-equivalent income left out the exempt coupons. Correction
++round 1 of 2 mended both, and a third fault its builder found: a
++forecast refused years after a desk had closed. A second review passed.
++Unit B passed with five findings that block nothing, closed in unit C or
++in STATUS 33. Unit C and the whole stage: to be filled by the
++coordinator.
++
++**All lines together.** One group with both municipal desks, the
++investment bank, the broker-dealer of catalog 27 and a syndications
++desk, on an invented bank with other banks and counties around it.
++Seven games of random orders on every line, 518 bank-months, with a
++save, a reload, a forecast packet and an identical continuation each
++month: no fault. Each of 2,072 clients asked one desk, each fee stood in
++one account of the entity that earned it, a subsidiary's bill was its
++own desk's, and the group weighed each holding once. A shorter game of
++the same is a permanent test, and so is a twin: the subsidiaries'
++clients change nothing at the bank, at the syndications desk or at the
++other broker-dealer.
++
++**The study misses its bands**, and nothing was tuned. The base case of
++a municipal desk never breaks even: 39 issues are needed and one team
++closes 36, $80,000 a year short. The investment bank's base case breaks
++even at nine mandates a year, inside the band, and then leaves $163,000
++a year, which does not repay its first year in ten.
++
++| Measure | Result |
++|---|---|
++| Save 111, rule 54. One re-pin | `save.test.ts` 0276bf8ed27ce625 / 577a22e89655d60d → c62f3c57eb6ef05e / a6519f3edd973694; `economy-game.test.ts` fc170f0174f421b5 / cd4a03b81043b99f → babd537e526ea01c / 53a984cba11f6664. Without the five empty accounts all four old hashes return, and every older one |
++| Inherited examples | 38 exit 0. 33 byte for byte; `abl`, `brokerage`, `correspondent`, `ndfi` and `warehouse` gain only empty rows of the new accounts and lines |
++| Default game, 24 / 120 months | e5b95f701d1799dd / d4e85be4d48a7fac → c289618f4252b11b / 4ca22b92c2ac768f. Without the five empty accounts both old hashes return. NI $9,215,924.10, assets $383,685,392.32 and CET1 $37,715,924.10, as in Stage 27 |
++| Municipal study, desk's own costs | 246 of 486 cases break even within a team's reach, 132 of them inside $200M–600M; 77 are paid back in ten years, 16 inside 24–84 months. No adverse case |
++| Investment banking study | 486 of 486 break even within reach, 288 inside $3M–8M of fees; 108 paid back, 54 inside the band. No adverse case |
++| Two ways of reckoning | All 2,916 study cases agree with a worksheet typed by hand |
++| Random play on invented banks | Unit A's builder 440 bank-months, its reviewers 400 and 1,524; unit B's 420 and 950; unit C's builder 726 |
++| Breaking the code on purpose | Unit A's second review 30 of 30 caught; unit B 46 of 48, its review 27 of 31 and the other four since; unit C 31 of 32. Each other survivor is a check made twice, or a clause since removed |
++| W13, three pairs | to be filled by the coordinator |
++| Chain | to be filled by the coordinator |
++| CI | to be filled by the coordinator |
+diff --git a/docs/spec/OWNER_DECISIONS.md b/docs/spec/OWNER_DECISIONS.md
+index 0dac8902..c27ed5c4 100644
+--- a/docs/spec/OWNER_DECISIONS.md
++++ b/docs/spec/OWNER_DECISIONS.md
+@@ -2101,3 +2101,48 @@ Two portions of the re-review passed. The third found a defect in the monthly va
+ | 9.27.33 | *Owner, 23 December, replacing 9.27.32.* A discharged correspondent desk is mended: it posts nothing, and the rates it quotes follow the market. | Drop the record when the desk is discharged, as the secured desks do | The desk's record goes on each month, and a save must match it. sim/src/businesses/correspondent.ts (`settleBanks`) |
+ | 9.27.34 | *Owner, 23 December: make the test faster.* Batch A's 270-month game is checked in three consecutive cases, each under the unchanged 20 seconds, with every assertion kept. Taken by default: that this is how it is made faster. | A faster engine, or a longer limit | The time is spread over the whole month; what could safely be saved was about 5%. sim/bin/batch-a.ts (`batchStages`), sim/test/equipment.test.ts |
+ | 9.27.35 | *Owner, 23 December.* The checks start on a push to `phase-9`, and the recovery branch is brought up to date. Taken by default: by a new `reconcile` command in the recovery tool. | Start the checks by hand; write the record by hand | A cloud session may not start checks (403), and the tool refused any stage it had not published. .github/workflows/denovo-checks.yml, .claude/phase-9/recovery.mjs |
++
++### Phase 9 Stage 28 — Capital markets
++
++24 December 2026. Confirmed 9.P1 row 28, IDs 32–33, after Stages 17 and 26, under the owner's approval of the Phase 9 run. Rows marked *owner* were answered by the owner on 23 December; every other row is a recommended default taken by the stage and open to reconsideration. Rules of law are stated from general knowledge and no source was fetched. Paths relative to denovo/packages. [Worked evidence](../../denovo/README.md#capital-markets). `pnpm sim:run --capital-markets-example`.
++
++| Decision | Recommendation taken | Alternative | Rationale, evidence and location |
++|---|---|---|---|
++| 9.28.1 | One desk engine for both lines. A desk works mandates, and each names its kind: underwriting, placement or advice. | A copy of the engine for each line | One set of rules for signing, settling and saving. sim/src/businesses/capital-markets.ts, capital-markets-book.ts, investment-bank.ts |
++| 9.28.2 | Municipal dealing (ID 33) is a department of the bank (`muniDealer`) or a subsidiary of the holding company (`muniDealerCompany`). | Also an operating subsidiary of the bank | 12 §3 row 33 names B and H. config/data/businesses/authority.json |
++| 9.28.3 | General obligations always; revenue bonds only while the bank was well capitalized at its last close, for the subsidiary too; conduit, corporate and equity issues never. | Bar revenue bonds outright | Read as 12 USC 24(Seventh) and 12 CFR 225.28(b)(8). capital-markets.json `eligible`, `permits` in capital-markets-book.ts |
++| 9.28.4 | *Owner, 23 December.* A nonbank municipal dealer needs municipal registration alone: no FINRA membership and no minimum net capital. It may borrow from the bank and pay out earnings like any subsidiary of the holding company. | The stricter reading: a nonbank dealer is a broker-dealer, with FINRA membership, net capital and 9.17.4's ban | 12 §3 row 33 names one gate, and a further hard gate is the owner's to add (CLAUDE §2.9). sim/src/businesses/powers.ts, settle.ts |
++| 9.28.5 | A firm commitment is signed at the lock and settled at 11a of the same month, even if authority is lost in between. | Sign when it settles | What was promised to an issuer is kept. `lockUnderwriting`, `settleUnderwriting` |
++| 9.28.6 | Five accounts just before the syndication desk's two: inventory 1350 (RC 5), coupons exempt 4227 and taxable 4228 (RI 1.e), fees 7188 (RI 5.d.(2)), gains 7189 (RI 5.c). | Add them last, or marks inside the fee line | An inherited test holds 2377 and 7187 as the chart's last. config/data/accounting/coa.json |
++| 9.28.7 | The whole purchase must be in cash at the signature. If cash falls short at the closing, what is unsold is cleared at a deeper concession. | A dealer loan | No implied credit. `choose`, `close` |
++| 9.28.8 | A partner's desk is a joint account: the bank takes its share of the issue, of its fee, risk and unsold bonds, and pays the lead a fifth of its spread. | Split the fee and leave the risk with the bank | One fee, once. capital-markets.json `lead` |
++| 9.28.9 | The player's bounds open at zero, and a change of style or mode keeps them. No automation signs outside them. | The house's bounds at the opening | 26 §§1–2: a firm commitment is the player's. `underwritingDesk` |
++| 9.28.10 | Inventory is priced off the game's own bond classes less a bid concession. It is no liquid asset and is not pledged. | Count part of it as liquid | As trust notes (9.24). sim/src/bank/capital.ts, `worth` |
++| 9.28.11 | Net capital, for ID 32 alone: 7% off bonds and 15% off shares, held or signed for, over $250,000. | The rule's grid by maturity, or 30% on offerings not yet listed | config/data/businesses/investment-bank.json, capital-markets.json, dealer.json |
++| 9.28.12 | House limits: a quarter in one issue and half in all, of the bank's total capital or the subsidiary's own equity. | No limit, as the law allows, or the group's capital | The entity that signs bears the loss. `limits` in both files |
++| 9.28.13 | A forecast hears of no new client. It may sign what is already on the table, inside the bounds. | Drop what is on the table | A forecast is what the game would do with what is known. sim/src/game/month/business.ts |
++| 9.28.14 | A bank that is only adequately capitalized may still sign general obligations if it stays adequate. | Well capitalized for everything, as the other desks | The law lets it. `sound` |
++| 9.28.15 | On exit the team is paid three months' severance once, the month after the book is cleared. | One month, as the swaps desk | The staff's own figure. staffing.json `severanceMonths` |
++| 9.28.16 | First values of ID 33, frozen before any result. | Other first values | W8. capital-markets.json, with the reason for each |
++| 9.28.17 | ID 32 files its license and FINRA membership together, as ID 27 does and from the same file. Municipal issues stay with ID 33. | Let the broker-dealer underwrite them too | Six months, $5,000. dealer.json, powers.ts |
++| 9.28.18 | The investment bank borrows nothing from the bank and pays nothing out while it works. | Both, down to a warning level | The same answer as 9.17.4. `isDealer` in dealer.ts |
++| 9.28.19 | Under its minimum net capital at a close it is suspended, and only the player restarts it. Unsold securities are cleared first. | A period of grace, or a cure by itself | `bankerBars` |
++| 9.28.20 | A placement is on best efforts: nothing is placed or paid if investors offer under half. | Pay on whatever is placed | The client withdraws. investment-bank.json `placement` |
++| 9.28.21 | A sale of a company closes or falls through in its due month, on one draw, for a fee only if it closes. | A chance each month, or a retainer | 12 §4.6, 1% to 3%. `completion` |
++| 9.28.22 | Sales in hand are seen out through a suspension and a runoff, which can last a year with the team paid. | Hand them back unpaid | `engagementsOf` |
++| 9.28.23 | Shares follow the economy's index at 1.2 times, with no risk of their own. | A draw for each issuer | The game has one share index. investment-bank.json `shares` |
++| 9.28.24 | A 300% weight on all shares. | 100% while holdings are small | The rule's small-holdings total is not kept in the game. investment-bank.json |
++| 9.28.25 | A policy takes mandates by fee, largest first, whatever their length. | By expected fee a month | Simple to explain. `choose` |
++| 9.28.26 | First values of ID 32, frozen before any result. The haircut on bonds stays in ID 33's file, so that one figure has one owner. | Other first values | W8. investment-bank.json |
++| 9.28.27 | The issuer of a security held can fail: 2 in 10,000 a year for general obligations, 1 in 1,000 for revenue bonds, 5 in 1,000 for companies, times credit stress. 60, 40 and no cents on the dollar come back, that month. | No failures, or keep the bond and work it out | Added before any result of the unit. Both files, `failure`; `fails` |
++| 9.28.28 | A subsidiary of ID 32 or 33 that has wound down sends home all it has left over its tax, paid-in capital too, by a voted order. Every other line stays as it was: the money remains in the subsidiary. | Leave it there, or do the same for every line | 9.17.4 has nothing left to protect. The other lines: STATUS open item 31. `homeward` in settle.ts |
++| 9.28.29 | That order passes the ordinary vote and the ordinary capital check, so while the bank is short of capital the money waits. | Let it go up then, since the parent could support the bank with it | The one case in which the parent may need it most. For the owner to look at. sim/test/capital-markets-exit.test.ts |
++| 9.28.30 | The group's capital is tested again before a subsidiary keeps what it could not sell. | Only before it signs | Closes a finding of the first review. `groupStands` in settle.ts |
++| 9.28.31 | The adverse study is a market that stays bad, with one fall in it. | A fall every year, or stress in one year | Misses are kept as measured. sim/src/businesses/capital-markets-economics.ts |
++| 9.28.32 | The financial holding company's standing is read once a month, after the regulatory calendar's reports. | Count an action of that step from the next month | It mends a stop of the game that was there before: a finding falling past due lost the standing after it had been read. `standingSteps` in sim/src/game/month/organization.ts |
++| 9.28.33 | A dealer subsidiary's advance fee is deducted in full although it carries exempt bonds. | Disallow the exempt share of the fee | 17 §2 disallows a share of book interest expense, and the fee is posted to 8390, not to interest. sim/src/bank/tax.ts |
++| 9.28.34 | A lift-out brings a team and no clients. | A book that moves with the team | As syndications. The guidance says so. |
++| 9.28.35 | At 11a a subsidiary's desk settles before the month's entity orders; the bank's settles after them and after the loan trades. | One place for both | A distribution or an advance then has only what the closings leave. sim/src/game/month/business.ts |
++| 9.28.36 | The check of a saved advance leaves out income tax the subsidiary owes, as the advance itself does. | Leave the check | Before, an advance to a subsidiary that owed tax between two quarters stopped the game. Seen on ID 33. sim/src/businesses/entity-validation.ts |
++| 9.28.37 | Save 111, rule 54, no migration. One re-pin of `save.test.ts` and `economy-game.test.ts`: without the five empty accounts all four earlier hashes return. Two version assertions move, in `treasury-policies` and `syndication-reconciliation`. | — | CLAUDE §8.6. The frozen checklist had named only the first assertion. sim/test/previous-books.ts `beforeUnderwriting` |
++| 9.28.38 | *Owner, 23 December.* The next unit of a stage may be built in a separate copy while the last is reviewed; Stages 31 and 32 are one unit each and Stage 30 two; independent stages may be built side by side from Stage 29. | One unit and one agent at a time | Every review, check and gate stays. STATUS, "Phase 9 run" |
+diff --git a/docs/spec/STATUS.md b/docs/spec/STATUS.md
+index c7b70d48..16f496b6 100644
+--- a/docs/spec/STATUS.md
++++ b/docs/spec/STATUS.md
+@@ -4,7 +4,7 @@ The one page a new session reads to pick the work up. It is updated in every sta
+ (`CLAUDE.md` §8). The record of what was built and why is
+ `24_design_decisions_and_realism_notes.md` §7; the order of phases is `23_roadmap.md`.
+ 
+-**21 December 2026.** Phase 8 Stage 15 has [conditional software acceptance](phase_8_acceptance.md).
++**24 December 2026.** Phase 8 Stage 15 has [conditional software acceptance](phase_8_acceptance.md).
+ Under 8.15.11 the outstanding Windows Edge and accelerated Chrome checks
+ move to Phase 12 before release-candidate sign-off and launch. The
+ owner confirmed [Phase 9](#next) and separately authorized Stages 1–25 and the Stage 8, 9, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 24 and 25 corrective passes.
+@@ -12,8 +12,8 @@ owner confirmed [Phase 9](#next) and separately authorized Stages 1–25 and the
+ **Phase 9 in Codex.** The Stage 25 stop is historical. The [run table and Stage 26 handoff](#phase-9-run-stages-2636) replace it.
+ The owner requested completion through Stage 26 only and a merge to `de-novo` after verification.
+ **Stage 27 is done** ([handoff](#stage-27-handoff), [correction](#stage-27-correction)) and is on `phase-9`,
+-not on `de-novo`. Stage 28 waits for the owner's word. Use the [Codex mobile runbook](CODEX_PHASE_9.md)
+-on `phase-9`. Check the live recovery receipt before interpreting a PENDING row.
++not on `de-novo`. **Stage 28, capital markets, is built** on `phase-9` ([handoff](#stage-28-handoff)); its checks on GitHub are
++PENDING. The run goes on to Stage 29 once they pass. Use the [Codex mobile runbook](CODEX_PHASE_9.md) on `phase-9`. Check the live recovery receipt before interpreting a PENDING row.
+ 
+ **As of 2026-12-15, Phases 0–7 are complete.** Phase 7 stage 11 passed its acceptance checks and merged into
+ `de-novo` in [#398](https://github.com/CHarrisInvest/Bank-Analyzer/pull/398) (`5d150a91`). The owner merged
+@@ -667,13 +667,23 @@ It resolves only the conflicting branch, separate-authority and session procedur
+ 
+ **Owner instructions, 21 December 2026.** Finish Stage 26 after the interruption and stop. The owner authorized merging the verified Stage 26 result from `phase-9` into `de-novo` once. Keep both phase branches and the sub-agent process. Only a new explicit invocation in a new session authorizes further implementation. See the [Codex mobile runbook](CODEX_PHASE_9.md).
+ 
++**Owner instructions, 23 December 2026.** To shorten the run, from Stage 28:
++
++- The next unit of a stage may be built in a separate copy of the repository while the last one is reviewed. A unit built on one not yet reviewed is tested and reviewed again on the corrected tree.
++- Stages 31 and 32 are one unit each instead of two, and Stage 30 is two instead of three.
++- Stages that do not need one another may be built side by side, starting with Stage 29. By 9.P1's dependencies, 32 can be built beside 29 once 28 is done, and 30 and 31 beside each other once 29 is.
++
++Nothing else changes: one coordinator and one lease; a fresh builder and a different fresh reviewer for each unit; two correction rounds a stage; for each stage a whole-stage review, W13, one chain, one commit and checks of that commit, committed and accepted in the order of the table. No stage's work reaches `phase-9` before the stage before it is done, and timed runs and the chain have the machine to themselves. `run-phase.md` and the recovery tool are as they were (9.28.38).
++
++The same day the owner answered three questions. A nonbank municipal dealer needs municipal registration alone (9.28.4). Two are for Stage 29, which records them as its own decisions: the insurer's required minimum capital is deducted from the group's capital and shown on a line of its own; and the small holding company exemption stays a test of size alone, under $3 billion, so that owning an insurer does not end it. For both of Stage 29's the reading of the actual rule stays with the owner.
++
+ The stage commit precedes CI. Its PENDING row is resolved by the verified DONE receipt on `phase-9-checkpoints`. Restore and verify that receipt before planning the next stage. Carry the STATUS update into the following stage commit. Never merge checkpoint history.
+ 
+ | Stage | State | Commit | CI |
+ |---|---|---|---|
+ | 26 Syndications | DONE. Independent review and 14/14 steps passed after two correction rounds. [Evidence](../../denovo/README.md#stage-26-final-verification) | [c5c44b2d](https://github.com/CHarrisInvest/Bank-Analyzer/commit/c5c44b2dd960b032f30c1cddab0eb51599da1766) | [6/6, attempt 1](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50871374251) · [2,935 Vitest and 88 Playwright exactly once](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50871374251/job/157022682903) |
+ | 27 Loan market | DONE, with a [correction](#stage-27-correction). Independent reviews of both sides passed after eleven correction rounds, the last six each approved by the owner. The chain passed 14 of 14 steps on its second run, after the owner approved the default game’s two ordered pins. [Evidence](../../denovo/README.md#stage-27-verification) | [94f8b437](https://github.com/CHarrisInvest/Bank-Analyzer/commit/94f8b4371481060c7e9ce55c1f3bba931d5c1e33) | [6/6, attempt 2](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/51372215182), on the pull request at `942a4854`, the same tree · [3,529 Vitest and 88 Playwright exactly once](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/51372215182/job/158738837972) |
+-| 28 Capital markets | Not started | — | — |
++| 28 Capital markets | Verified locally, checks PENDING. [Evidence](../../denovo/README.md#stage-28-verification) | this commit | PENDING |
+ | 29 Underwriting | Not started | — | — |
+ | 30 Community development | Not started | — | — |
+ | 31 Title | Not started | — | — |
+@@ -692,9 +702,9 @@ Each is carried until verified closed where it lands, and says why carrying it i
+ 3. 463 fiduciary-income filings totaling $328,276,000 unresolved. Safe: the missing balances are kept unknown, no seed was changed, and syndications reads no fiduciary filing. The owner's machine, with the raw data. Closed by a rebuilt data set under `pnpm verify --data`.
+ 4. Both five-bank fee concentrations, 82.94% and 83.032%. Safe: both are diagnostics recorded as measured, and no gate reads them before Stage 34. Lands in Stage 34. Closed by its reconciliation of volume, cost and residual changes, with both figures in its record.
+ 5. Windows Edge references, accelerated Chrome and the forecast investigation. Safe: 8.15.11 moves them to Phase 12 with conditional software acceptance, and Stage 26 adds no screen. Phase 12, before release-candidate sign-off. Closed when the references are regenerated and compared on Windows Edge and the laptop checks and the investigation are in the Phase 12 record, as [Owed on the owner's machine](#owed-on-the-owners-machine) lists them.
+-6. The strict-forecast timing history and the 20-second limit on a test on the checks' machine. Safe: no timeout or budget is changed, and a timeout fails its job in plain sight and is investigated before any retry. Since the Stage 27 correction Batch A is three cases of about 5 s alone, where one of about 12 s had timed out in 12 attempts over 9 runs. The outlook fan (`outlook.test.ts`) is now the slowest on that machine, 15.8 and 17.7 s in Stage 27's two attempts. Every stage's W13 and checks. Checked in each stage's record by the W13 medians and the slowest cases' times on GitHub; retired only by Stage 36's strict acceptance run.
++6. The strict-forecast timing history and the 20-second limit on a test on the checks' machine. Safe: no timeout or budget is changed, and a timeout fails its job in plain sight and is investigated before any retry. Since the Stage 27 correction Batch A is three cases of about 5 s alone, where one of about 12 s had timed out in 12 attempts over 9 runs. The outlook fan (`outlook.test.ts`) is now the slowest on that machine, 15.8 and 17.7 s in Stage 27's two attempts. Every stage's W13 and checks. Checked in each stage's record by the W13 medians and the slowest cases' times on GitHub; retired only by Stage 36's strict acceptance run. Checked in Stage 28: the W13 medians and GitHub's slowest cases are in its [measurements](../../denovo/README.md#stage-28-verification).
+ 7. FDIC, SBA and paired source checks, 6.7.1 among them. Safe: each figure they concern is named under [Owed on the owner's machine](#owed-on-the-owners-machine) and is replaced in its own config file alone; Stage 26 changes none of them. The owner's. Closed by the owner's source reading, recorded against each decision.
+-8. The four Phase 8 corrections (certificate dates through parent splits, duplicate live specials, shared growth room, split-adjusted consensus precision) stay green. Safe: their tests are in the chain and fail it. Every stage's chain. Checked by the chain's unit step and the exactly-once count of its cases.
++8. The four Phase 8 corrections (certificate dates through parent splits, duplicate live specials, shared growth room, split-adjusted consensus precision) stay green. Safe: their tests are in the chain and fail it. Every stage's chain. Checked by the chain's unit step and the exactly-once count of its cases. Checked in Stage 28.
+ 
+ Added by Stage 26:
+ 
+@@ -721,11 +731,36 @@ Added by Stage 27:
+ 
+ 24. Closed in the Stage 27 correction. A discharged correspondent desk keeps its quoted rates in step with the policy rate and posts nothing. Checked by the test in `correspondent.test.ts` that runs a desk off and plays through a fall and a rise in the rate.
+ 25. No screen sells a title the bank bought, and the reasons an order was not filled are seen only in the change list and `pnpm sim:run --industry`. Safe: the engine takes the orders and refuses the wrong ones. Stage 35. Closed by its browser tests.
+-26. The month is slower with about 4,250 banks trading. Safe: within its budget; the figures are in the [measurements](../../denovo/README.md#stage-27-verification). Later stages have less room. Every stage's W13; Stage 36.
++26. The month is slower with about 4,250 banks trading. Safe: within its budget; the figures are in the [measurements](../../denovo/README.md#stage-27-verification). Later stages have less room. Every stage's W13; Stage 36. Checked in Stage 28, with the same measurements.
+ 27. What is recovered later on a title that was sold goes to its buyer and is not priced (9.27.22), and the other banks sometimes sell low-rate mortgages about 9% under face, which was seen and not assessed. Safe: every cent has one owner and the price is the buyer's own valuation. Stage 34's reconciliation, then Phase 12. Closed when its record sets the market's volume, prices and gains beside the filings.
+-28. A save altered consistently in every place it records a title, or whose title has lost its late standing with no file at the player's bank to compare, is accepted. Safe: such a save plays on with its books tying. Phase 12. Closed by a decision whether saves need more.
++28. A save altered consistently in every place it records a title, or whose title has lost its late standing with no file at the player's bank to compare, is accepted. Safe: such a save plays on with its books tying. Phase 12. Closed by a decision whether saves need more. Stage 28 adds the seeded draws of a capital markets desk (item 34), accepted on the same ground.
+ 29. `engine.forecast` refuses a game straight after a month that followed a given economy, as in Stage 26. Safe: only tools play such months. Phase 12 cleanup. Closed by a test of a forecast after `playAlong`.
+ 
++Added by Stage 28:
++
++30. A save, or a forecast, is refused where a customer swaps or a syndications desk has been given its own order and then a runoff, a conversion or a restart in the same month. For swaps: a policy, a renewal or tickets, at the bank and at the holding company's office. For syndications: a policy or a renewal. Both were there before Stage 28 and both were reproduced in it; the capital markets desks had the same fault and it is mended there. Safe: no screen gives these orders before Stage 35, the game itself plays on, a save made once the month is played loads again, and the app keeps the two autosaves before it. Stage 34, so before those screens. Closed by the pair tests of `capital-markets-guards.test.ts` on both desks, with the validator reading an order without the instruction signed after it (`swaps.ts`, `syndications.ts`).
++31. The money of a wound-down subsidiary stays in it on every line but 32 and 33: the swap office, leasing, the insurance agency, the mortgage office and the broker-dealer of catalog 27. Safe: it stays on the group's books and in its capital, and nothing is lost or counted twice. Stage 34's exit reconciliation. Closed by the owner's or that stage's answer whether 9.28.28 holds for them too, with a test for each.
++32. The capital markets study misses its bands. A municipal desk's base case never breaks even ($80,000 a year short), and the investment bank's breaks even but does not repay its first year in ten. Safe: W8 forbids tuning in the stage, the advice is no profit target (12 §1), and row 28 asks for the contrast of markets and not for a profit. Stage 36 reads it beside a supplied-data game with a desk; the figures are Phase 12's. Closed when the acceptance record carries both and Phase 12 has kept or changed the figures.
++33. Net capital of both broker-dealers counts a tax receivable and deferred tax, which the actual rule deducts, and under the shipped figures the house limits stop a signature before net capital does. Safe: the amounts seen are small ($9,202.68 against $30M of equity), and net capital still suspends a desk after losses. Phase 12, for both dealers together. Closed by a decision with a test at the cent.
++34. In a save of a capital markets desk, what chance drew (which clients asked, how investors' orders fell, whether an issuer failed), the bank's exact cash at the lock and the reason a run, a hold or a failed check stopped a month are held to what was possible and not proved. Safe: every deal, price, fee and balance built on them is worked again at each load, as for the other desks. Accepted; closed with item 28.
++
++#### Stage 28 handoff
++
++**Stage 28 Capital markets, 24 December 2026.** Catalog 32 and 33: a municipal department, a municipal company and an investment bank on one desk engine. [Decisions 9.28.1–38](OWNER_DECISIONS.md#phase-9-stage-28--capital-markets), the [log entry](24_design_decisions_and_realism_notes.md#2026-12-24--phase-9-stage-28--capital-markets) and the [worked examples and measurements](../../denovo/README.md#capital-markets). Run `pnpm sim:run --capital-markets-example`. Save 111, rule 54, capital markets and investment bank schemas 1, no migration. `save.test.ts` now pins c62f3c57eb6ef05e / a6519f3edd973694 and `economy-game.test.ts` babd537e526ea01c / 53a984cba11f6664, each re-pinned once with the old pin proved first. `beforeUnderwriting` in `test/previous-books.ts` removes the five empty accounts, and the default game prints the result as "Without underwriting accounts". Nothing was merged into `de-novo` or `main`, or deployed. Open items 30–34 are new; 6, 8 and 26 were checked.
++
++Preserve:
++
++- A position arises only in the purchase of a client issue signed for. No order buys for the desk, and none moves securities between entities (10 §14, Regulation W).
++- What was signed is settled whatever becomes of the authority after. Only the player restarts a suspended desk, and the bounds open at zero.
++- At 11a a subsidiary's desk settles before the month's entity orders, and the bank's after them and after the loan trades.
++- One series of client numbers for all desks in a month, and a generator of the credit stream for each use: 18 to 22 are taken.
++- The five accounts stand just before 2377 and 7187, which stay the chart's last. A new account goes before them too.
++- `isDealer` holds catalog 27 and 32 to net capital: no advance and no distribution while they work. A municipal company is not one (9.28.4).
++- The financial holding company's standing is read after the regulatory calendar's reports (`standingSteps`).
++- The frozen `study`, `bands`, `failure` and flow figures of both config files.
++
++**For Stage 29 (underwriting of insurance; needs 15, 22 and 23).** The owner's two answers are under [Owner instructions, 23 December](#phase-9-run-stages-2636) above. A holding company line that must keep capital of its own can follow `bankerStanding` and `bankerBars` in `businesses/capital-markets.ts`; money left after a runoff is open item 31.
++
+ #### Stage 27 handoff
+ 
+ **Stage 27 Loan market, 23 December 2026.** Built and reviewed on `claude/sleepy-hawking-yyss2c`, which holds the stage as several commits over `c5c44b2d`. The two ordered pins of the default game in `denovo/tools/verification/pins.ts` moved because the other banks trade (24 months to `e5b95f701d1799dd`, 120 to `d4e85be4d48a7fac`); the owner approved both, and a second run of the chain, on 23 December. It was published to `phase-9` as `94f8b437` through [#401](https://github.com/CHarrisInvest/Bank-Analyzer/pull/401), with the owner's approval. Nothing was merged into `de-novo` or `main`, or deployed. Stage 28 waits for the owner's word. [Decisions 9.27.1–32](OWNER_DECISIONS.md#phase-9-stage-27--loan-market), the [log entry](24_design_decisions_and_realism_notes.md#2026-12-23--phase-9-stage-27--loan-market) and [measurements](../../denovo/README.md#stage-27-verification). Save 110, rule 53, no migration. Items 1, 12, 17, 18, 20 and 22 above are closed; 24–29 were new; the correction closed 24.
