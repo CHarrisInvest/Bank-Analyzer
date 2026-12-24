@@ -62,6 +62,23 @@ function otherMarket(c:Catalog,s:GameState,f:Float|undefined,month:number,latest
  const ago=s.macro?s.macro.historyFirstMonth+s.macro.historyRows-1-month:-1;
  return latest&&!same(f.market,bondMarket(c,s.rates))||!!s.macro&&ago>=0&&ago<s.macro.historyRows&&!same(f.market,bondMarket(c,pastRatesOf(c.macro,s.macro).at(ago)));
 }
+/**
+ * A market of another size than the one its last close was offered customers in, in all the state's counties together:
+ * what outside agents and a hired team's customers brought follows from it to the cent. `before` is what outside agents
+ * looked after as that month opened, `ended` what of it left, `most` what a hired team's customers could bring. Where the
+ * group's agency had come to sell so much of a county that the company's own policies no longer fitted in, what they were
+ * there is known only within bounds.
+ */
+function otherSize(c:Catalog,s:GameState,d:Desk,book:NonNullable<Desk['book']>,route:BusinessCase['terms']['route'],h:Close,w:Work,before:number,ended:number,most:number){
+ const q=c.config.insurer,ticket=ticketOf(c.config),markets=s.entityBooks?.services?.markets.filter(p=>p.pool==='insurance')??[];
+ const left=Array.from(book.counties,(county,k)=>Math.max(0,Number(book.pool[k])-ticket*sum(markets.find(p=>p.county===county)?.awards??[],x=>x.stock)-
+  sum(s.entityBooks?.insurers??[],x=>x===d?0:Number(x.book?.own[x.book.counties.indexOf(county)]??0))));
+ const reach=sum(left,n=>n),agents=q.agents.share*reach/q.agents.volume,stay=before?(before-ended+w.renewed)/before:1;
+ const over=left.map((x,k)=>{const now=Number(book.own[k]),had=now+(now>=Math.floor(x)?w.moved:0)+2;return Math.max(0,Math.min(before,stay>0?had/stay:before)-x);});
+ const share=agents?book.rate*q.agents.share*Math.min(1,reachOf(c,d,route,h.seats,h.month)/agents)/q.agents.carriers*q.policies.offers[w.price]*factorOf(c.config,w.price):0;
+ const others=[Math.max(0,reach-before),Math.max(0,reach-before+sum(over,n=>n))] as const,[few,many]=others;
+ return w.offered-w.portable<few*share-1||w.offered-w.portable>many*share+1||w.portable<Math.min(most,few/YEAR)-1;
+}
 export function invalidPolicies(c:Catalog,s:GameState,d:Desk,b:BusinessCase,packet:boolean,tick:boolean){
  const child=s.entityBooks?.children.find(x=>x.scope===d.id),{route}=b.terms,name=b.terms.insurer?.company??'',{history}=d,book=d.book,last=history.at(-1),q=c.config.insurer;
  if(!child)return true;
@@ -124,7 +141,10 @@ export function invalidPolicies(c:Catalog,s:GameState,d:Desk,b:BusinessCase,pack
    if(quote.cause!==w.cause||quote.ceiling!==w.ceiling||quote.room!==w.room||register&&agencySoldIn(s,w.appointment,m)?.room!==quote.agency)return true;
   }
   const policies=register?now:handedOver(now),renewed=open?Math.min(w.room,renewable(c.config,policies,m,price)):0;
-  if(w.renewed!==renewed||w.cancelled!==cancelling(c.config,policies,m))return true;
+  if(w.renewed!==renewed||w.cancelled!==cancelling(c.config,policies,m)||w.moved>premiumOf(policies.outside)+w.renewed+w.won)return true;
+  // A hired team's customers who may follow it do, where any are to be had at all.
+  const brings=followers(c,d,route,w.price,m);
+  if(open&&(d.hire!==undefined&&brings>=1&&w.offered&&!w.portable||book&&i===history.length-1&&otherSize(c,s,d,book,route,h,w,premiumOf(policies.outside),ending(policies.outside,m)+w.cancelled,brings)))return true;
   const done=turn(c.config,now,m,{price,renewed,won:w.won,moved:w.moved,agency:register}),all=[...done.policies.outside,...done.policies.agency];
   if(done.placed!==w.placed||!same(done.refunds,w.refunds)||done.earned!==w.earned||done.covered!==w.covered||premiumOf(all)!==w.force||sum(all,x=>x.base)!==w.base)return true;
   const failed=x?.failed??[],lost=forsaken(c.config,done.policies.accidents,failed,m);

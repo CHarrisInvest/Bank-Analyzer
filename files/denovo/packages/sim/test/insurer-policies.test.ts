@@ -94,13 +94,13 @@ describe('how much it may cover (B5)',()=>{
  const zero=new Float64Array(c.chart.leaves.length),at=(surplus:number)=>{const x=zero.slice();x[c.chart.leafByCode.get('1120') as number]=surplus;return x;};
  const house:InsurerPolicy={mode:'manual',review:true,margin:2,writing:{price:'standard',premium:1e12,utilization:1}};
  const quote=(o:Partial<Parameters<typeof quoteOf>[1]>)=>quoteOf(c,{policy:house,price:'standard',reason:'',seats:1,cost:0,kept:0,renewals:0,balances:at(2e9),prior:undefined,...o});
- it('stops at the hours of its teams, at three times its surplus and at the player’s bound, whichever is least',()=>{
+ it('stops at the hours of its teams, under a rule at three times its surplus, and at the player’s bound, whichever is least',()=>{
   // One team, 5,000 policies of $2,000.
   expect(quote({})).toEqual({price:'standard',cause:'its teams',ceiling:1e9,room:1e9,agency:1e9});
   expect(quote({price:'premium'}).ceiling).toBe(1.1e9);
   expect(quote({policy:{...house,writing:{...need(house.writing),utilization:.5}},kept:4e8,renewals:3e7})).toMatchObject({ceiling:5e8,room:1e8,agency:7e7});
   // Ten teams: $20,000,000 of surplus carries $60,000,000, if the state's formula lets it.
-  expect(quote({seats:10})).toMatchObject({cause:'its surplus',ceiling:6e9});
+  expect(quote({seats:10,policy:{...house,mode:'policy'}})).toMatchObject({cause:'its surplus',ceiling:6e9});
   expect(quote({policy:{...house,writing:{...need(house.writing),premium:123456}}})).toMatchObject({cause:'the player’s bound',ceiling:123456});
   expect(quote({kept:2e9})).toMatchObject({room:0,agency:0});
   expect(quote({reason:'suspended'})).toMatchObject({cause:'suspended',room:0});
@@ -117,7 +117,7 @@ describe('how much it may cover (B5)',()=>{
  });
  it('lets a department head go no further than twice the authorized level',()=>{
   // Twelve teams and $25,000,000: the formula asks half of 22.25% of premium, twice of that the head keeps.
-  const wide={seats:12,balances:at(2.5e9)},head=quote({...wide,policy:{...house,mode:'delegated'}}),own=quote(wide);
+  const wide={seats:12,balances:at(2.5e9)},head=quote({...wide,policy:{...house,mode:'delegated'}}),own=quote({...wide,policy:{...house,mode:'policy'}});
   expect(own).toMatchObject({cause:'its surplus',ceiling:7.5e9});
   expect(head.cause).toBe('the capital its state requires');
   // 2 × ½ × √((0.2225 P)² + (0.003 × 2.5e9)²) = 2.5e9 − 0.16 P

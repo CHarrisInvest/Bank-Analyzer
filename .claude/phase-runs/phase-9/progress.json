@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 747,
+  "sequence": 748,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-24T18:22:12.826Z"
+    "heartbeat": "2026-12-24T18:31:15.191Z"
   },
   "base": "cff85516bb486de277ca68ca6dad3b2e50778869",
-  "candidate": "25d8312d0fd38138d39164b05cafd26940e2f33c",
+  "candidate": "a884f75fa934cf65d7b077f27ad15f3d94374b01",
   "files": [
     {
       "path": "denovo/packages/config/data/accounting/coa.json",
@@ -28,9 +28,9 @@
     {
       "path": "denovo/packages/config/data/businesses/insurer.json",
       "mode": "100644",
-      "blob": "311a5f6ef61c3242fa8c78cfcd4fd206cb01de56",
-      "bytes": 14078,
-      "sha256": "4a9ed1e30bae3ba094a06b88dae4f7cf60cd64843eadf88c2e4a5d18a6137a49"
+      "blob": "415eb09c2550b5cbc0f325a736aed41749d520e4",
+      "bytes": 14182,
+      "sha256": "1e26fa8eda6c103b395375ee9ef7a4a27fac427ed3719956d31fa58852d80f68"
     },
     {
       "path": "denovo/packages/config/src/authority.ts",
@@ -56,9 +56,9 @@
     {
       "path": "denovo/packages/config/src/insurer.ts",
       "mode": "100644",
-      "blob": "1f9537c44fafd519e92f567dfeb90d2184ff3d99",
-      "bytes": 9487,
-      "sha256": "4e76735b49f0fd1841f9a4e7b6acb9cf53678e3559e35726140104e19034407d"
+      "blob": "87a9d09289c80b2bce62f07033301ae74a2cc8a0",
+      "bytes": 9479,
+      "sha256": "7313e22d4f3a7da6b4342ef68a7c4d4f95e6f36011f1601127ae0702de3cb56d"
     },
     {
       "path": "denovo/packages/config/test/insurer-cover.test.ts",
@@ -245,9 +245,9 @@
     {
       "path": "denovo/packages/sim/src/businesses/insurer-policies.ts",
       "mode": "100644",
-      "blob": "02a9d08bd9e12c321c7878613a0b46c4feeff6fa",
-      "bytes": 36655,
-      "sha256": "023b3bfca69eac7fdd78d89e9b8252caf2b41f7f821cdf985a0ef8498a9d6711"
+      "blob": "64b63e62fcf1b7329a3ed8aa3622139e35885eb7",
+      "bytes": 37594,
+      "sha256": "e5eb0248ccfab45303c0615b7c6671759153b1cba9a68bce426a9605b7cdb63b"
     },
     {
       "path": "denovo/packages/sim/src/businesses/insurer-storms.ts",
@@ -259,16 +259,16 @@
     {
       "path": "denovo/packages/sim/src/businesses/insurer-validation.ts",
       "mode": "100644",
-      "blob": "a68f604f11d512c9972ca065206bd8341ebdf53a",
-      "bytes": 19358,
-      "sha256": "3a2920e5837578edb0e8f4731db599f6a637e442d20b52482b3fd0210cf8b755"
+      "blob": "1bbe335fa18c13dc3a9458a4efc1b1ee590236d5",
+      "bytes": 21533,
+      "sha256": "4b6e0e1158dc6792bd4ac03a3430573e8fbc3b76b53bf4d850c592d2e6fc7f69"
     },
     {
       "path": "denovo/packages/sim/src/businesses/insurer.ts",
       "mode": "100644",
-      "blob": "cb470854492c66066a7515ea22996dc41d08502d",
-      "bytes": 28289,
-      "sha256": "82693c930698112af8a1ff362c3a0fe6b11599148bbdbf702cbd840307a94b98"
+      "blob": "e4cb92e670622659a6d42d7bab00c7703165a5be",
+      "bytes": 29401,
+      "sha256": "89a4bf58f8e464c94ca378e508a059270c9d9bbcded3d67480da2a5e569cef5d"
     },
     {
       "path": "denovo/packages/sim/src/businesses/lifecycle.ts",
@@ -287,16 +287,16 @@
     {
       "path": "denovo/packages/sim/src/businesses/profit.ts",
       "mode": "100644",
-      "blob": "c117b3168b6c21956038596828bbaabc99677378",
-      "bytes": 60083,
-      "sha256": "d4edab9e6fd58c0e2267ac371535cc421df6357226949dfbc22636b4cf02a679"
+      "blob": "a9b37960c5e2b94866fefe877632172af0cae4f2",
+      "bytes": 60138,
+      "sha256": "939ed09d2b1d1ffea4c9c4130a895f9e0fd71c30425ab47f78dcbeee719e1d3c"
     },
     {
       "path": "denovo/packages/sim/src/businesses/selectors.ts",
       "mode": "100644",
-      "blob": "1375e4f5fa07c20cf322145ce5efb64329014fd7",
-      "bytes": 67342,
-      "sha256": "310a710f4b1f69bc007f1a12441449549ce524cf7f238301c9f573839ea1eb63"
+      "blob": "576d11e22cdd4fcc74347ebe23c8337a476685cc",
+      "bytes": 68035,
+      "sha256": "21441a5ac8a620744f54cdd21f14439824a344a2cc6bf0beaa982562748c093e"
     },
     {
       "path": "denovo/packages/sim/src/businesses/settle.ts",
@@ -434,9 +434,16 @@
     {
       "path": "denovo/packages/sim/test/insurer-cover.test.ts",
       "mode": "100644",
-      "blob": "961c8a06e0255dfc500ab22edec843937f3e05a4",
+      "blob": "5da984897b13ee5add961f0a4fc1af9e2cf16727",
       "bytes": 28396,
-      "sha256": "4b870f3eb1311444b45a3ca8662a22219c953acdcda05dd43ff347fda47c4e37"
+      "sha256": "30ce77c921cedc361f57fc9a91a7e8b2929e5aea476a7e539f1fdcbb7da27a01"
+    },
+    {
+      "path": "denovo/packages/sim/test/insurer-ends.test.ts",
+      "mode": "100644",
+      "blob": "d98dd62d6e5fe416b8b0bc7a8c59e1fd7392e1a5",
+      "bytes": 16544,
+      "sha256": "d3f57f9de1fb1f7d1925b3c82df6a1668573b820fceb442b26b90532b7c6d359"
     },
     {
       "path": "denovo/packages/sim/test/insurer-first-months.test.ts",
@@ -448,9 +455,9 @@
     {
       "path": "denovo/packages/sim/test/insurer-float.test.ts",
       "mode": "100644",
-      "blob": "7ba087369a322abac5fd7ce5ecd2271ee454bfcc",
-      "bytes": 24699,
-      "sha256": "93ed6a5e0a7365c74466f63c9a52b28676b0d07da40437c08cda459fc50f935b"
+      "blob": "097b22cbe603deb66123288be194053ada498cd0",
+      "bytes": 24868,
+      "sha256": "68f624251cd7659727f1ad7db80f269b41c3d4c7b5b67cb6b46bea3c10434b45"
     },
     {
       "path": "denovo/packages/sim/test/insurer-guards.test.ts",
@@ -462,9 +469,9 @@
     {
       "path": "denovo/packages/sim/test/insurer-policies.test.ts",
       "mode": "100644",
-      "blob": "aaffa2face7394d605996e965e7d989aa35a80c9",
-      "bytes": 16109,
-      "sha256": "bf105b8a287ea425a3f1f75b0b8c8740aba0a95a55dd07afd3d766d5dae0ba81"
+      "blob": "4d7774adc97c3784e06a619a1a9ca0a52bc92453",
+      "bytes": 16192,
+      "sha256": "d294cf0e60eaebb20d8ed60fede7b3146fbfbfd16f4488622f3d66cd9536717d"
     },
     {
       "path": "denovo/packages/sim/test/insurer-pool.test.ts",
@@ -3654,6 +3661,20 @@
       "sha256": "5655ad0d05a67ca887180e1c8e008971dbab10a790380a799682f0daf8e751be"
     },
     {
+      "path": "s29-f2-final.txt",
+      "mode": "100644",
+      "blob": "4b72c07feb091091d06cab9fa264ec4867960058",
+      "bytes": 48597,
+      "sha256": "3a8860ee6c3ac3981aa83995536ff0d6e84e344cf7b8511032831b49221130e7"
+    },
+    {
+      "path": "s29-f2-handoff.md",
+      "mode": "100644",
+      "blob": "4b4d00ad90266d4499fd92e55415117226b52daa",
+      "bytes": 10430,
+      "sha256": "95bf19071e31008c08f092eb6e85808f6ac165cc540e02c1c24a4abdac11d871"
+    },
+    {
       "path": "s29-f2-side-241642.txt",
       "mode": "100644",
       "blob": "be1492ddc05d3e14a5a229aecc2be585a7ecc04e",
@@ -4002,7 +4023,8 @@
       "Correction round 1 of Stage 29 landed on unit B by a three-way merge, tested together (166 insurer and entity tests). Default to log: a capital payment too small to cure settles and the close suspends the insurer, as 9.28.19; unit C makes that change first.",
       "Owner, 24 December 2026, \"I approve all three, with those limits, and the temporary branch\": re-review limited to a fix and what it touches unless it changes how money or capital is calculated or what is saved; records checked by script outside the review gate; full suites on GitHub from a temporary branch that is never merged (claude/festive-fermi-f6josb). The final chain, W13, unit reviews and the round limit stand. See owner-approval-process2.md.",
       "Owner, 24 December 2026, \"I approve this change, proceed as recommended\": one full independent review a stage once it is all built; an early unit review only where a unit sets how money, capital or saves work; the shared tools and the GitHub suite after every unit. From units C and D of Stage 29. See owner-approval-process3.md.",
-      "Owner, 24 December 2026, \"I approve the separate correction rounds, proceed as recommended\": the full review of each stage has two correction rounds of its own, apart from at most two for early unit reviews. Stage 29: early rounds 2 of 2 used, whole-stage rounds 0 of 2. The recovery tool count stays at 2; whole-stage rounds are recorded here. See owner-approval-rounds.md."
+      "Owner, 24 December 2026, \"I approve the separate correction rounds, proceed as recommended\": the full review of each stage has two correction rounds of its own, apart from at most two for early unit reviews. Stage 29: early rounds 2 of 2 used, whole-stage rounds 0 of 2. The recovery tool count stays at 2; whole-stage rounds are recorded here. See owner-approval-rounds.md.",
+      "Early-review round 2 of Stage 29 accepted for landing by the unit D builder on the main tree (it edits the same files): f2/land.py --takeover and three patches to this stage own tests, because three times surplus is a house rule Manual may pass with a warning (9.29.51); the bank own small-place agency cannot be appointed (9.29.50). See s29-f2-handoff.md."
     ],
     "assumptions": [
       "W8 unused for Stage 29. Agents play no game on supplied data. Frozen: s29-checklist.md, s32-checklist.md.",
@@ -4027,10 +4049,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Builder d1 of unit D on the main tree (s29-d-brief.md); early-review round 2 in side copy r29b lands on it by a three-way merge; GitHub suite; whole-stage review"
+    "nextAction": "Builder d1 lands early-review round 2 on the main tree and finishes unit D; GitHub suite; whole-stage review (two rounds of its own). Side copy r29b holds the round until then (patch s29-f2-final.txt against tree 73a00478)"
   },
-  "parent": "9ca0407fe45be50f05e4fe9f28d478828cc40cba",
+  "parent": "e908f2d25efef9af3361321c0eedff10a6b76539",
   "event": "save",
-  "nonce": "013911bc-d73a-4387-bf71-4ea4256c1449",
-  "recordedAt": "2026-12-24T18:22:12.826Z"
+  "nonce": "722a0f58-a68b-4c14-993d-b74cbb63ab95",
+  "recordedAt": "2026-12-24T18:31:15.191Z"
 }

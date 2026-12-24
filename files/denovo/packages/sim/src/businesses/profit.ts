@@ -731,11 +731,11 @@ export function capture(
       f.payout=h.payout;f.platform=h.cost;f.balance=h.inventory;f.rwa=h.rwa;
       if(f.line===bankingLine)f.deduction=statutory(c,h.book);
     }
-    const company=statutoryAt(c,s.entityBooks,x.scope,month),office=s.entityBooks?.insurers?.find(d=>d.id===x.scope)?.history.at(-1);
+    const company=statutoryAt(c,s.entityBooks,x.scope,month),insurer=s.entityBooks?.insurers?.find(d=>d.id===x.scope),office=insurer?.history.at(-1);
     if(company){
       f.deduction=company.required;
       if(office?.month===month){
-        f.fte=insurerTeam(c,s.businesses.cases.find(b=>b.id===x.scope)?.terms.route.mode==='partner',office.officers,office.seats).reduce((n,v)=>n+v,0);
+        f.fte=insurerTeam(c,s.businesses.cases.find(b=>b.id===x.scope)?.terms.route.mode==='partner',office.officers,office.seats,office.month>(insurer?.exit??Infinity)).reduce((n,v)=>n+v,0);
         f.platform=office.cost;
       }
       // The agency's own row keeps what the insurer paid it; the group's total does not.

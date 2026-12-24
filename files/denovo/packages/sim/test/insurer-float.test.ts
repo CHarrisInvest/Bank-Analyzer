@@ -214,7 +214,8 @@ describe('the float in the company’s own books (C3)',()=>{
    if(x.standing(s).level==='company')break;
   }
   expect(x.standing(s).level).toBe('company');
-  const by=(mode:'manual'|'policy'|'delegated')=>{const g=x.engine.load(x.engine.save(s));x.sign(g,x.policy(g,{mode,invest:{share:1,other:1,months:12}}));x.play(g);x.engine.load(x.engine.save(g));return g;};
+  // Told to write nothing, so that all three hold the same float: only by hand may premium pass three times surplus.
+  const by=(mode:'manual'|'policy'|'delegated')=>{const g=x.engine.load(x.engine.save(s));x.sign(g,x.policy(g,{mode,invest:{share:1,other:1,months:12},writing:{price:'standard',premium:1,utilization:1}}));x.play(g);x.engine.load(x.engine.save(g));return g;};
   const [hand,rule,head]=(['manual','policy','delegated'] as const).map(by) as [GameState,GameState,GameState],bought=(g:GameState)=>work(g).float?.bought;
   const [,companies]=need(bought(hand));
   expect(companies).toBeGreaterThan(0);expect(bought(hand)).toEqual([0,companies]);

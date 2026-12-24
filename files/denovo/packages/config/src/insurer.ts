@@ -75,8 +75,8 @@ export const insurerLine='insurer';
 
 const name=z.string().trim().min(1).max(80),yes=z.literal(true);
 /**
- * What is signed for a certificate of authority: the company's own name, which an agency's contract may
- * give as its carrier; the home state; and an actuary's opinion. `accepted` says whether the officers, or
+ * What is signed for a certificate of authority: the company's own name, which no agency's outside carrier
+ * may have; the home state; and an actuary's opinion. `accepted` says whether the officers, or
  * the lead company of a partnership, took the post. No approval is presumed: the state's review grants it.
  */
 export const insurerMandate=z.strictObject({company:name,state:z.string().regex(/^[A-Z]{2}$/),actuary:yes,expires:pos,accepted:z.boolean()});

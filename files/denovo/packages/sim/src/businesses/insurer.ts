@@ -15,7 +15,7 @@ import type {Near} from './insurer-storms';
 import {cureOf,INSURANCE,LEVELS,standingOf,statutoryAt} from './insurer-capital';
 import {depositOf,inForce,labelOf,offersOf,type Cover} from './insurer-cover';
 import {investing,bondMarket,parOf,trade,valueOf,yieldsOf,type Float} from './insurer-float';
-import {appointable,basisOf,bondAccounts,enter,enterSale,openBook,premiumByCounty,priceOf,quoteOf,stillAppointed,tell,tradeFor,working,type Book,type Quote,type Work} from './insurer-policies';
+import {appointable,basisOf,bondAccounts,enter,enterSale,openBook,premiumByCounty,priceOf,quoteOf,stillAppointed,tell,tradeFor,working,yearlyCost,type Book,type Quote,type Work} from './insurer-policies';
 import {invalidPolicies} from './insurer-validation';
 import {log} from './lifecycle';
 import {exposure} from './powers';
@@ -125,17 +125,22 @@ export function submitInsurer(c:Catalog,regional:RegionalModel|null,near:Near,s:
  return null;
 }
 const staffOf=(route:BusinessCase['terms']['route'])=>'producers' in route?route.producers:1;
-/** Officers, underwriters and claims adjusters. */
-export function insurerTeam(c:Catalog,partner:boolean,officers:number,seats:number){
+/** Officers, underwriters and claims adjusters. The underwriters are gone once intake has ended for good; the adjusters stay with the claims. */
+export function insurerTeam(c:Catalog,partner:boolean,officers:number,seats:number,ended=false){
  const [,underwriters,adjusters]=partner?c.config.insurer.team.partner:c.config.insurer.team.own;
- return [officers,underwriters*seats,adjusters*seats] as const;
+ return [officers,ended?0:underwriters*seats,adjusters*seats] as const;
 }
 const officersOf=(c:Catalog,partner:boolean)=>(partner?c.config.insurer.team.partner:c.config.insurer.team.own)[0];
-/** The month's people, systems and outside review, owed with a policy written or without one; and, once a company winding down has nothing left to do, notice to its people and to its vendor. */
-function costOf(c:Catalog,partner:boolean,officers:number,seats:number,review:boolean,live:boolean){
- const q=c.config.insurer,[officer,underwriter,adjuster]=insurerTeam(c,partner,officers,seats),platform=partner?q.platform.partner:q.platform.own;
- const wages=Math.round((officer*q.team.officer+underwriter*q.team.underwriter+adjuster*q.team.adjuster)*c.config.staffing.pay.loading/YEAR);
- const payroll=wages*(live?1:1+c.config.staffing.hiring.severanceMonths);
+/**
+ * The month's people, systems and outside review, owed with a policy written or without one. `since` counts the months
+ * from its end, once one is signed: its underwriters are given notice in the first and are gone after it; the rest of
+ * its people, and its vendor, once there is nothing left to do.
+ */
+function costOf(c:Catalog,partner:boolean,officers:number,seats:number,review:boolean,live:boolean,since:number|undefined){
+ const q=c.config.insurer,platform=partner?q.platform.partner:q.platform.own,notice=c.config.staffing.hiring.severanceMonths;
+ const pay=([officer,underwriter,adjuster]:readonly number[])=>Math.round((Number(officer)*q.team.officer+Number(underwriter)*q.team.underwriter+Number(adjuster)*q.team.adjuster)*c.config.staffing.pay.loading/YEAR);
+ const all=insurerTeam(c,partner,officers,seats,!!since),wages=pay(all);
+ const payroll=wages*(live?1:1+notice)+(live&&since===0?pay([0,all[1],0])*notice:0);
  return {payroll,cost:payroll+(live?platform+(review?q.review:0):officers?platform*c.config.profit.terminationMonths:0)};
 }
 export function lockInsurers(c:Catalog,s:GameState){
@@ -171,7 +176,7 @@ export function lockInsurers(c:Catalog,s:GameState){
   }
   const {officers,seats}=d,live=d.exit===undefined||obliged(prior);
   const reason=d.exit!==undefined?'runoff':b.status!=='effective'?b.status:!seats?'Hiring':'';
-  d.plan={month,policy,...(o?{order:o}:{}),review,finding,reason,officers,seats,...costOf(c,partner,officers,seats,review,live),paid:0,unpaid:0};
+  d.plan={month,policy,...(o?{order:o}:{}),review,finding,reason,officers,seats,...costOf(c,partner,officers,seats,review,live,d.exit===undefined?undefined:month-d.exit),paid:0,unpaid:0};
   const quote=quoted(c,s,d,d.plan,prior);
   if(quote)d.plan.quote=quote;
   if(!live)d.officers=d.seats=0;
@@ -276,6 +281,13 @@ export function reviewInsurers(c:Catalog,s:GameState,month:number){
   if(!now?.level||LEVELS.indexOf(now.level)<=LEVELS.indexOf(before?.level??''))continue;
   log(s,agreement(s,d.id).b,PLANS[now.level]+'. Surplus '+now.surplus+' cents, required '+now.required+' cents.',now.level==='authorized');
  }
+ // So is more premium in force than the mark on its surplus, which binds only what is not run by hand.
+ const {leverage}=c.config.insurer.policies;
+ for(const d of s.entityBooks?.insurers??[]){
+  const over=(h:Close|undefined)=>!!h?.work&&h.work.force>leverage*Math.max(0,statutoryAt(c,s.entityBooks,d.id,h.month)?.surplus??0)+yearlyCost(h);
+  if(d.exit===undefined&&d.history.at(-1)?.month===month&&over(d.history.at(-1))&&!over(d.history.at(-2)))
+   log(s,agreement(s,d.id).b,'Premium in force is over '+leverage+' times its surplus, a mark states’ examiners watch. Nothing is locked. Add capital or write less.');
+ }
 }
 
 const same=(a:unknown,b:unknown)=>JSON.stringify(a)===JSON.stringify(b);
@@ -309,7 +321,7 @@ export function invalidInsurers(c:Catalog,s:GameState,packet:boolean,tick:boolea
     d.seats&&d.seats!==staff||d.hire!==undefined&&(!whole(d.hire)||d.hire-lag<=d.paid||d.hire-lag>=next)||
     d.exit!==undefined&&(d.completed!==undefined)!==(d.seized===undefined?!!last&&last.month>=d.exit&&!obliged(last)&&!last.unpaid&&!last.cost:last?.estate!==undefined))return true;
   const rows=tick?d.history.slice(-2):d.history;
-  let standing=rows[0]?.month===d.paid+1?insurerDesk(c,d.id,'manual').policy:undefined;
+  let standing=!rows.length||rows[0]?.month===d.paid+1?insurerDesk(c,d.id,'manual').policy:undefined;
   for(const [i,h] of rows.entries()){
    // The two closes before it, where this copy of the books has them.
    const m=h.month,at=d.history.length-rows.length+i,prev=d.history[at-1],before=d.history[at-2],out=d.exit!==undefined&&m>=d.exit,given=h.order?.policy,{policy:p,reason:r}=h;
@@ -332,7 +344,7 @@ export function invalidInsurers(c:Catalog,s:GameState,packet:boolean,tick:boolea
    if(!prev&&m!==d.paid+1)continue;
    // Paid off in the first month with nothing left to do; nobody is there after it, nor ever was if it closed the month after its setup.
    const live=!out||obliged(prev),gone=!live&&(!prev||prev.month>=Number(d.exit)&&!obliged(before));
-   const costs=costOf(c,partner,h.officers,h.seats,h.review,live);
+   const costs=costOf(c,partner,h.officers,h.seats,h.review,live,out?m-Number(d.exit):undefined);
    if((before||m<=d.paid+2)&&(h.officers!==(gone?0:officersOf(c,partner))||gone&&h.seats)||h.cost!==costs.cost||h.payroll!==costs.payroll||h.unpaid!==(prev?.unpaid??0)+(h.work?.short??0)+h.cost-h.paid)return true;
   }
   if(standing&&!same({...d.policy,mode:''},{...standing,mode:''})||last&&d.policy.mode!==last.policy.mode&&d.policy.mode!==s.settings.modes.staffing)return true;
