@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 717,
+  "sequence": 718,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-24T16:30:18.049Z"
+    "heartbeat": "2026-12-24T16:42:21.662Z"
   },
   "base": "cff85516bb486de277ca68ca6dad3b2e50778869",
   "candidate": "760ef1f9e1151e0d12d76bd6b6c75b6ac82fc89e",
@@ -516,6 +516,13 @@
       "blob": "54e2b843e8be224e56131892d91919b57f6fb41d",
       "bytes": 1205,
       "sha256": "912678fc857f03f427b6cd2df91f83a19f166b8c2a4f964474d3db203544642e"
+    },
+    {
+      "path": "owner-approval-rounds.md",
+      "mode": "100644",
+      "blob": "c78fe60ef50e76799717ee41c85a4bbd603cae05",
+      "bytes": 857,
+      "sha256": "9850fb40601b050f1ad8b34dd3f4d04cc0591940f65b30d316c9dba9d04030ff"
     },
     {
       "path": "owner-continue-s29.md",
@@ -3535,6 +3542,13 @@
       "sha256": "5655ad0d05a67ca887180e1c8e008971dbab10a790380a799682f0daf8e751be"
     },
     {
+      "path": "s29-f2-side-241642.txt",
+      "mode": "100644",
+      "blob": "be1492ddc05d3e14a5a229aecc2be585a7ecc04e",
+      "bytes": 31060,
+      "sha256": "07e7b76ded87ad5fa6d7cce7197171be9d3e3d4239d34cff286a23c86ef2d0de"
+    },
+    {
       "path": "s29-fix1.md",
       "mode": "100644",
       "blob": "7f617c2eda263c4a245cf3afa6d2d9bf66a9104b",
@@ -3542,11 +3556,25 @@
       "sha256": "d54118b17e45c4105d240084510688f45d5babca723c093fd72015dfe191494f"
     },
     {
+      "path": "s29-fix2.md",
+      "mode": "100644",
+      "blob": "10f4c54e9ed4e0402bb08b0a822b1f36aa6a4bda",
+      "bytes": 2075,
+      "sha256": "b5fcc292c4cd174aeea3df6c55bc05631e8be90d84494cc40bbce423724cdf22"
+    },
+    {
       "path": "s29-rA-report.md",
       "mode": "100644",
       "blob": "77496407191f644f7d92469359c0678195d7b921",
       "bytes": 9035,
       "sha256": "b55b6e6e6903cbae8e5cfc8520730f5687eab1825b5f3d9bb0bb5083db038a55"
+    },
+    {
+      "path": "s29-rB-report.md",
+      "mode": "100644",
+      "blob": "d2e136e10ff13a02b367d8b9ca8e65662828b5eb",
+      "bytes": 10330,
+      "sha256": "fac352ae0c1f2a566758bd010696b44ad46b6a123859dcd340959d580db6b7d3"
     },
     {
       "path": "s29-suite-73a00478.md",
@@ -3717,6 +3745,13 @@
       "sha256": "d475b041e4d1021b8b228fc5aa14c15610b7f4b7212578b51b68dc6d19bf7260"
     },
     {
+      "path": "s32-suite-round1.md",
+      "mode": "100644",
+      "blob": "6829a77cace8ad61b0ad70060465b0538cbe8320",
+      "bytes": 1614,
+      "sha256": "f94352d00f5cd50a9c97a7e80ee16f1c9496edc089c3b00a19ca31ca661664c6"
+    },
+    {
       "path": "tool-compare.mjs.txt",
       "mode": "100644",
       "blob": "9387ba73f0fe057b7936c927e4cbca011d5850ab",
@@ -3777,11 +3812,11 @@
     "stage": 29,
     "stageBase": "cff85516bb486de277ca68ca6dad3b2e50778869",
     "lastApprovedStage": 28,
-    "status": "REVIEWING",
-    "unit": "A corrections and B (review rB in frozen copy r29b); C on the main tree",
-    "role": "reviewer",
+    "status": "FIXING",
+    "unit": "B correction in side copy r29b; C on the main tree",
+    "role": "builder",
     "completedUnits": [],
-    "fixAttemptsUsed": 1,
+    "fixAttemptsUsed": 2,
     "checks": [
       {
         "id": "s29-suite-73a00478",
@@ -3798,7 +3833,8 @@
       "Owner, 24 December 2026: while the holding company standing is lost the parent may add capital to the insurer alone, up to its legal minimum; every other subsidiary keeps the rule there is. Unit D of Stage 29. See owner-answer-fhc-support.md.",
       "Correction round 1 of Stage 29 landed on unit B by a three-way merge, tested together (166 insurer and entity tests). Default to log: a capital payment too small to cure settles and the close suspends the insurer, as 9.28.19; unit C makes that change first.",
       "Owner, 24 December 2026, \"I approve all three, with those limits, and the temporary branch\": re-review limited to a fix and what it touches unless it changes how money or capital is calculated or what is saved; records checked by script outside the review gate; full suites on GitHub from a temporary branch that is never merged (claude/festive-fermi-f6josb). The final chain, W13, unit reviews and the round limit stand. See owner-approval-process2.md.",
-      "Owner, 24 December 2026, \"I approve this change, proceed as recommended\": one full independent review a stage once it is all built; an early unit review only where a unit sets how money, capital or saves work; the shared tools and the GitHub suite after every unit. From units C and D of Stage 29. See owner-approval-process3.md."
+      "Owner, 24 December 2026, \"I approve this change, proceed as recommended\": one full independent review a stage once it is all built; an early unit review only where a unit sets how money, capital or saves work; the shared tools and the GitHub suite after every unit. From units C and D of Stage 29. See owner-approval-process3.md.",
+      "Owner, 24 December 2026, \"I approve the separate correction rounds, proceed as recommended\": the full review of each stage has two correction rounds of its own, apart from at most two for early unit reviews. Stage 29: early rounds 2 of 2 used, whole-stage rounds 0 of 2. The recovery tool count stays at 2; whole-stage rounds are recorded here. See owner-approval-rounds.md."
     ],
     "assumptions": [
       "W8 unused for Stage 29. Agents play no game on supplied data. Frozen: s29-checklist.md, s32-checklist.md.",
@@ -3807,7 +3843,8 @@
     ],
     "reviewFindings": [
       "FAIL, unit A of Stage 29, reviewer rA on tree 0bd2ee25: a runoff or conversion in the month after setup makes an invalid close; signed and settled parent capital is refused when the month costs had taken the insurer under its minimum. Seven non-blocking findings. See s29-rA-report.md.",
-      "Stage 32, built early: FAIL, reviewer r1 on tree 5d6d2434, five blocking (unbounded affiliate charge, fee past the signed term, unbounded lift-out clients, a hidden hard gate, two untested requirements). Its own correction round 1 of 2 runs in side copy s32; Stage 32 keeps a count of its own. See s32-r1-report.md, s32-fix1.md."
+      "Stage 32, built early: FAIL, reviewer r1 on tree 5d6d2434, five blocking (unbounded affiliate charge, fee past the signed term, unbounded lift-out clients, a hidden hard gate, two untested requirements). Its own correction round 1 of 2 runs in side copy s32; Stage 32 keeps a count of its own. See s32-r1-report.md, s32-fix1.md.",
+      "Stage 29, reviewer rB on tree 73a00478: recheck of correction round 1 PASS; unit B FAIL on two blocking findings (a lift-out insurer cannot be closed once its team has brought customers; a market size in a save is not proved). Own arithmetic to the cent over 148 months. See s29-rB-report.md."
     ],
     "openItems": [
       "Carried from Stage 28: every open item of STATUS (2-11, 13-16, 19, 21, 23, 25-29, 31-34, 37) with the destination written there. Items 30, 35 and 36 are closed.",
@@ -3821,10 +3858,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Review rB of unit B and round 1 finishes (frozen copy r29b). Builder c1 of unit C on the main tree; when it hands in: GitHub suite, then unit D, then the whole-stage review of 29. Stage 32: when its round 1 hands in, GitHub suite, then it waits in its side copy for its full review at landing"
+    "nextAction": "Early-review round 2 in side copy r29b (s29-fix2.md, against tree 73a00478); unit C hands in on the main tree; land the fix on it, GitHub suite, then unit D, then the whole-stage review with two rounds of its own"
   },
-  "parent": "0869de01ddf8d6a35f1e25a49abe4a4450f5ff0c",
+  "parent": "f3352a4c779ab61daddf3407b1681bd8ccedeb27",
   "event": "save",
-  "nonce": "3cc7dace-1f51-4604-9cf3-4a8474ea65e5",
-  "recordedAt": "2026-12-24T16:30:18.049Z"
+  "nonce": "58695c20-3dd5-44ae-8d66-7ad61126c256",
+  "recordedAt": "2026-12-24T16:42:21.662Z"
 }
