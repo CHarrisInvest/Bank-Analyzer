@@ -196,9 +196,9 @@ describe('municipal dealer authority',()=>{
   expect(d).toMatchObject({seats:0,completed:last(s).month});
   expect(last(s)).toMatchObject({payroll:0,cost:0,unpaid:0,inventory:0});
   expect(again()).toBe(true);
-  // What is left is the subsidiary's own cash. Like any subsidiary in runoff it takes no more orders.
+  // What is left is the subsidiary's own cash. It takes nothing more; it may only give back what it has (`capital-markets-exit.test.ts`).
   const kept=cash(),rows=d.history.length;
-  for(const action of ['distribute','advance','capitalize'] as const)expect(engine.submitDecisions({...s},{entityOrders:[{id:1,month:s.meta.monthIndex,action,amount:1000000}]}).ok).toBe(false);
+  for(const action of ['advance','capitalize'] as const)expect(engine.submitDecisions({...s},{entityOrders:[{id:1,month:s.meta.monthIndex,action,amount:1000000}]}).ok).toBe(false);
   twins(s,3);
   expect(cash()).toBe(kept);
   expect(desk(s).history).toHaveLength(rows);

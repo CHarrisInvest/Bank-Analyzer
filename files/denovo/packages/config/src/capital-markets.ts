@@ -36,6 +36,8 @@ export const capitalMarketsSchema=versioned(1,{
   issues:z.array(z.strictObject({security,weight:share,spread:rate})).nonempty().refine(weights),noise:rate,widening:factor}),
  climate:z.strictObject({rates:factor,stress:factor,growth:factor,least:share,most:z.number().min(1)}),
  distribution:z.strictObject({placed:share,rates:factor,stress:factor,noise:rate,bid:rate,clear:rate,pace:share,age:pos}),
+ /** Whether an issuer whose bonds are held fails in a year, in ordinary credit markets, and what a holder is then left with. */
+ failure:z.strictObject({go:rate,revenue:rate,recovery:rate}).refine(f=>f.go<=f.revenue),
  limits:z.strictObject({issue:share,total:share,pace:share,spread:rate,stress:z.number().gt(1),haircut:rate}),
  bands:z.strictObject({annual:band,months:band}),
  study:z.strictObject({assets:money,tickets:money,spreads:rates,unsold:rates,bankers:money,rise:rate,stress:z.number().gt(1),capital:rate,horizon:pos,ramp:pos}),

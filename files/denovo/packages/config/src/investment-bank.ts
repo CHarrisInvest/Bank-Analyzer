@@ -12,6 +12,8 @@ const outlet=z.strictObject({placed:share,move:factor,stress:factor,noise:rate,b
 /** What a client may ask of the desk: its securities bought and sold on, its debt placed as agent, or advice on the sale of a company. */
 export const MANDATE_KINDS=['underwriting','placement','advice'] as const;
 export type MandateKind=(typeof MANDATE_KINDS)[number];
+/** 12 §4.6: what advice on the sale of a middle-market company pays, as a share of its value. */
+export const ADVICE_FEES=[.01,.03] as const;
 const kind=z.strictObject({kind:z.enum(MANDATE_KINDS),security:z.enum(SECURITIES),monthly:z.number().positive(),
  /** How long a bond runs, or the sale of a company takes; shares have no term. */
  months:z.array(count).nonempty(),sizes:z.array(z.strictObject({par:pos,weight:share,spread:rate})).nonempty()
@@ -33,8 +35,10 @@ export const investmentBankSchema=versioned(1,{
  flow:z.strictObject({denomination:pos,draws:pos.max(64),banker:factor,vary:rate,noise:rate,kinds:z.array(kind).nonempty(),least:share,most:z.number().min(1)})
   .refine(f=>new Set(f.kinds.map(k=>k.kind+k.security)).size===f.kinds.length&&f.kinds.every(k=>k.monthly*f.most<=f.draws))
   // 12 §4.6: fees of 1–3% of the value of a middle-market deal, whatever the variation, and no more in stress.
-  .refine(f=>f.kinds.every(k=>k.kind!=='advice'||k.widening===0&&k.sizes.every(z=>z.spread*(1-f.noise)>=.01&&z.spread*(1+f.noise)<=.03)),'Advice pays 1% to 3% of the deal'),
+  .refine(f=>f.kinds.every(k=>k.kind!=='advice'||k.widening===0&&k.sizes.every(z=>z.spread*(1-f.noise)>=ADVICE_FEES[0]&&z.spread*(1+f.noise)<=ADVICE_FEES[1])),'Advice pays 1% to 3% of the deal'),
  distribution:z.strictObject({bonds:outlet,shares:outlet}),
+ /** The same for a company whose bonds or shares are held: the bonds recover something, the shares nothing. */
+ failure:z.strictObject({yearly:rate,recovery:rate}),
  placement:z.strictObject({placed:share,stress:factor,noise:rate,least:share}),
  completion:z.strictObject({likely:share,shares:factor,stress:factor,least:share,most:share}).refine(q=>q.least<q.likely&&q.likely<q.most),
  limits:z.strictObject({issue:share,total:share,pace:share,spread:rate,stress:z.number().gt(1)}),

@@ -221,5 +221,7 @@ export const MANDATES = 19;
 /** The same two draws for the investment bank (catalog 32): a municipal desk hears the same clients whether or not there is one. */
 export const BANK_ORDERS = 20;
 export const BANK_MANDATES = 21;
+/** Whether an issuer whose securities a capital markets desk still holds fails. */
+export const ISSUER_FAILURES = 22;
 export const PARTNER_MONTH = 10_000;
 export const PARTNER_RECORD = 20_000_000;

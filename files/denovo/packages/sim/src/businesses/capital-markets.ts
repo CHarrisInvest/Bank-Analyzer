@@ -21,7 +21,7 @@ import {bankActivity,bankDraws,bankSolicit,figures,isBanking,type Engagement,typ
 import {log} from './lifecycle';
 import {trustCash} from './securitization';
 import {deskCash} from './service';
-import {safe} from './settle';
+import {groupStands,safe} from './settle';
 
 /**
  * Capital markets desks (catalog 32–33; 12 §4.6; 9.28). A desk signs firm commitments at lock out of the
@@ -36,7 +36,7 @@ interface Plan {
  month:number;seats:number;policy:UnderwriterPolicy;order?:UnderwriterOrder;review:boolean;finding:boolean;expires:number;
  physical:number;payroll:number;cost:number;paid:number;unpaid:number;evidence:Evidence;
  deals:ReturnType<typeof choose>['deals'];refusals:ReturnType<typeof choose>['refusals'];
- all:boolean;clears:number[];noise:number[];
+ all:boolean;clears:number[];noise:number[];luck:number[];
 }
 export interface Close extends Plan,Result {
  rates:Market;forced:boolean;failed:string;stock:number;queue:number;busy:number;offers:Mandate[];
@@ -190,7 +190,7 @@ export function lockUnderwriting(c:Catalog,s:GameState){
   const committed=signed.deals.reduce((n,x)=>n+x.allotment,0);
   if(!child)taken+=committed+costs.cost;
   d.plan={month,seats,policy,...(o?{order:o}:{}),review,finding,expires:d.expires,physical,...costs,paid:0,unpaid:0,evidence,...signed,
-   all:d.exit!==undefined,clears:o?.clear??[],noise:signed.deals.map(()=>0)};
+   all:d.exit!==undefined,clears:o?.clear??[],noise:signed.deals.map(()=>0),luck:book.map(()=>1)};
   if(!live)d.seats=0;
   if(o||signed.deals.length||prior?.evidence.slots!==evidence.slots||mode!==prior?.policy.mode||prior?.finding!==finding){
    s.changes.push({month,area:'corporate',mode:override?'manual':mode,kind:'action',control:'business.underwriting.'+d.id,
@@ -200,10 +200,12 @@ export function lockUnderwriting(c:Catalog,s:GameState){
  }
 }
 /** The month's rates are known: investors answer, and so do the buyers of companies whose sale is due. Nothing is booked before 11a. Catalog 32 draws from a generator of its own. */
-export function clearUnderwriting(s:GameState,draw:(()=>number)|null,bankers=draw){
+export function clearUnderwriting(s:GameState,draw:(()=>number)|null,bankers=draw,issuers:(()=>number)|null=null){
  for(const d of s.entityBooks?.underwriters??[])if(d.plan){
   const u=isBanking(agreement(s,d.id).b.terms.line)?bankers:draw;
   d.plan.noise=[...d.plan.deals,...falling(engagementsOf(d),d.plan.month)].map(()=>u?2*u()-1:0);
+  // Whether an issuer still held has failed is news of the month too, from a generator of its own.
+  if(issuers)d.plan.luck=bookOf(d).map(()=>issuers());
  }
 }
 function journal(c:Catalog,l:Ledger,id:number,month:number){
@@ -285,7 +287,13 @@ export function settleUnderwriting(c:Catalog,s:GameState,draw:(()=>number)|null,
    if(r.cash<0&&free+r.cash<0)return false;
    if(child){
     const equity=netAssets(c,child.ledger.balances)+r.fee+r.interest+r.trading-r.execution-r.payout;
-    return (!signing||r.inventory<=equity*figures(c,line).limits.total)&&(!banking||netCapitalOf(c,equity,r.book).excess>=0);
+    if(signing&&r.inventory>equity*figures(c,line).limits.total||banking&&netCapitalOf(c,equity,r.book).excess<0)return false;
+    // The group carries what its subsidiary could not sell: its capital must still stand once the closing is on the subsidiary's books.
+    return groupStands(c,s,month,copy=>{
+     const own=childOf(copy,d.id);
+     if(own)settleBooks(c,own.ledger,d.id,month,r);
+     if(copy.entityBooks)copy.entityBooks.underwriters=(copy.entityBooks.underwriters??[]).map(x=>x.id===d.id?{...x,history:[...x.history,{...p,...r,month,rates,forced:false,failed:'',stock:0,queue:0,busy:0,offers:[]}]}:x);
+    });
    }
    const ledger=workingCopy(s.bank.ledger);
    settleBooks(c,ledger,d.id,month,r);
@@ -310,6 +318,7 @@ export function settleUnderwriting(c:Catalog,s:GameState,draw:(()=>number)|null,
   asked+=offers.length;
   const queue=p.refusals.reduce((n,x)=>n+(x.reason==='Team capacity'?1:0),0);
   d.history.push({...p,...r,rates,forced,failed,queue,busy,offers,stock:volume(d.history,month)+dealt(r)});
+  for(const x of r.sales)if(x.defaulted)log(s,b,'Client '+x.issuer+' failed while the desk still held its securities, worth '+x.basis+' cents. Left for the holder '+x.proceeds+' cents.',true);
   if(failed||forced)log(s,b,failed||'Bonds left over were cleared at a concession: capital or cash would not carry them. Trading '+r.trading+' cents.',true);
   else if(r.advised&&(r.placed.length||r.advised.length)){
    const sales=r.advised.filter(x=>x.completed).length;
@@ -390,6 +399,7 @@ export function invalidUnderwriting(c:Catalog,s:GameState,packet:boolean,tick:bo
    if(m!==(d.completed??next-1)+i+1-rows.length||!underwriterPolicy.safeParse(h.policy).success||h.order&&(!underwriterOrder.safeParse(h.order).success||h.order.id!==d.id||h.order.month!==m)||
      !whole(h.seats,h.physical,h.payroll,h.cost,h.paid,h.unpaid,h.stock,h.queue,h.evidence.slots,h.evidence.cash)||(!prev&&banking&&m!==d.paid+1?h.noise.length<h.deals.length:h.noise.length!==h.deals.length+falling(prev?.engagements??[],m).length)||
      (['advised','engagements','agency'] as const).some(k=>(h[k]!==undefined)!==banking)||h.noise.some(x=>!(Math.abs(x)<=1))||
+     h.luck.length!==h.sales.length||h.luck.some(x=>!(x>=0&&x<=1))||
      h.seats&&h.seats!==staff||invalidOffers(c,line,h,!out&&h.seats>0,seen)||h.queue!==h.refusals.filter(x=>x.reason==='Team capacity').length||
      h.failed&&h.failed!==FAILED||h.forced&&!firm(h.deals).length&&!(banking&&(!prev||opening.length)))return true;
    if(given?!same(h.policy,given):h.policy.override||standing&&!same(terms(h.policy),terms(standing)))return true;

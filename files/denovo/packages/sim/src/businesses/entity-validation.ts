@@ -26,7 +26,7 @@ import type { GameState } from '../game/state';
 import {rentIncome,moduleName} from './treasury';
 import { coverage, details, interests } from './books';
 import { exposure, isParent, profile } from './powers';
-import { duplicateProgram, fundingProposal, runoffFunding } from './settle';
+import { duplicateProgram, fundingProposal, homeward, runoffFunding } from './settle';
 
 const invalid = 'Invalid subsidiary books, authority or settlement';
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
@@ -78,7 +78,7 @@ export function entityProblem(c: Catalog, s: GameState, packet = false, tick = f
       b &&
       b.effective !== null &&
       b.effective < o.month &&
-      (!pending || ((b.status === 'effective'||runoffFunding(s,b,o)) && !b.pending)) &&
+      (!pending || ((b.status === 'effective'||runoffFunding(s,b,o)||homeward(s,b,o)) && !b.pending)) &&
       minutes.some(
         (m) =>
           m.month === o.month &&
@@ -253,7 +253,7 @@ export function entityProblem(c: Catalog, s: GameState, packet = false, tick = f
           (!packet && !authorized(o, false))
         )
           return invalid;
-        if(isDealer(b.terms)&&(o.action==='advance'||o.action==='distribute'||
+        if(isDealer(b.terms)&&(o.action==='advance'||o.action==='distribute'&&!homeward(s,b,o)||
           (m===x.since&&o.amount<c.config.dealer.minimum+exposure(b.terms.route))))return invalid;
         count++;
         if (o.action === 'commit') {

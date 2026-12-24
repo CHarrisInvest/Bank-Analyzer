@@ -17,6 +17,8 @@ export interface Mandate {issuer:number;kind:Kind;security:Security;qualified:bo
 /** Bonds a signed issue left with the dealer: nothing else ever enters a book (10 §14). */
 export interface Position {issuer:number;security:Security;qualified:boolean;coupon:number;due:number;opened:number;par:number;value:number;/** Where share prices stood when shares were priced; bonds have none. */index?:number}
 export interface Deal {mandate:Mandate;allotment:number;coupon:number;by:'order'|'policy'|'delegated';index?:number}
+/** Securities held that left the book in a month, whole or in part, with the month's coupon on all of them. */
+export interface Sale {issuer:number;interest:number;par:number;basis:number;proceeds:number;kept:number;all:boolean;/** The issuer failed. */defaulted?:true;taxed?:true}
 export interface Refusal {issuer:number;by:Deal['by'];reason:string}
 /** What the desk knew when it signed, of the last close: the capital its limits are shares of, the bank's or its own, and the cash left after its month's costs. `net` is a broker-dealer's own equity after the same costs, which its net capital is reckoned from. */
 export interface Evidence {reason:string;well:boolean;capital:number;cash:number;slots:number;net?:number}
@@ -58,6 +60,13 @@ export function riskWeight(c:Catalog,x:Position){
  if(x.security==='equity')return c.config.investmentBank.shares.weight;
  return Number(c.securities[classOf(c,x)]?.riskWeight);
 }
+/** Whether an issuer whose securities are held fails this month: `u` between nothing and one is its chance. No generator, no failure. */
+export function fails(c:Catalog,r:Market,security:Security,u=1){
+ const {failure:q}=c.config.capitalMarkets,yearly=taxable(security)?c.config.investmentBank.failure.yearly:security==='revenue'?q.revenue:q.go;
+ return u<yearly*spreadMultiple(c,r)/MONTHS_PER_YEAR;
+}
+/** What a failed issuer leaves the holder of its bonds. Its shares are worth nothing. */
+const recovery=(c:Catalog,security:Security)=>security==='equity'?0:(taxable(security)?c.config.investmentBank:c.config.capitalMarkets).failure.recovery;
 export const held=(book:readonly Position[])=>book.reduce((n,x)=>n+x.value,0);
 export function rwaOf(c:Catalog,book:readonly Position[]){return book.reduce((n,x)=>n+x.value*riskWeight(c,x),0);}
 /** Par by tax treatment: bank-qualified issues lose a fifth of their carry, the rest all of it (17 §2). */
@@ -150,11 +159,15 @@ export interface Month {
  rates:Market;
  /** One figure a deal, between minus one and one: how far investors' orders differ from what the market suggests. After them one for each sale of a company due this month. */
  noise:readonly number[];
+ /** One figure for each security held as the month opened, between nothing and one: whether its issuer fails (`fails`). */
+ luck?:readonly number[];
  /** Set where the funded pro forma failed: nothing unsold is kept. */
  forced:boolean;
  /** The catalog's line, where it is not the municipal one. */
  line?:string;
 }
+/** A share of an amount in whole denominations. A share that comes to a whole number of them loses none to the last bit of the product. */
+const part=(amount:number,share:number,unit:number)=>Math.floor(amount*share/unit+1e-9)*unit;
 /** Sales of companies that end this month, one way or the other. */
 export const falling=(xs:readonly Engagement[],month:number)=>xs.filter(x=>x.due<=month);
 /** The share of a new issue investors take at its first price. */
@@ -167,7 +180,9 @@ export function demand(c:Catalog,r:Market,d:Deal,noise:number){
 export function close(c:Catalog,x:Month,opening:readonly Position[],advising:readonly Engagement[]=[]){
  const {payout}=figures(c,x.line),{month:m,rates:r}=x,stress=spreadMultiple(c,r);
  const book:Position[]=[];
- const sales=opening.map(p=>{
+ const sales=opening.map((p,i):Sale=>{
+  // An issuer that fails pays no coupon. The desk is rid of its securities that month, for what is left of them.
+  if(fails(c,r,p.security,x.luck?.[i]))return {issuer:p.issuer,interest:0,par:p.par,basis:p.value,proceeds:round(p.par*recovery(c,p.security)),kept:0,all:true,defaulted:true,...(taxable(p.security)?{taxed:true}:{})};
   const q=outlet(c,p.security),flow={denomination:unitOf(c,{kind:'underwriting',security:p.security})};
   const interest=round(p.par*p.coupon/MONTHS_PER_YEAR),matured=p.index===undefined&&p.due<=m,all=x.all||x.forced||x.clears.includes(p.issuer)||m-p.opened>=q.age||matured;
   const par=all?p.par:Math.min(p.par,Math.max(flow.denomination,Math.floor(p.par*q.pace/flow.denomination)*flow.denomination));
@@ -183,11 +198,11 @@ export function close(c:Catalog,x:Month,opening:readonly Position[],advising:rea
   const {mandate:o,allotment:n,coupon}=d,noise=Number(x.noise[i]??0),execution=executionOf(c,n,o),flow={denomination:unitOf(c,o)};
   // Placed as agent, the debt never passes through the books: a fee on what found an investor. Advice earns nothing until the sale closes.
   if(o.kind!=='underwriting'){
-   const agent=o.kind==='placement'?Math.floor(n*placeable(c,r,noise)/flow.denomination)*flow.denomination:0;
+   const agent=o.kind==='placement'?part(n,placeable(c,r,noise),flow.denomination):0;
    return {issuer:o.issuer,allotment:0,fee:feeOf(c,o,agent,x.partner),sold:0,proceeds:0,cleared:0,dumped:0,execution,agent};
   }
   const q=outlet(c,o.security),wanted=demand(c,r,d,noise);
-  const sold=wanted===1?n:Math.floor(n*wanted/flow.denomination)*flow.denomination,left=n-sold;
+  const sold=wanted===1?n:part(n,wanted,flow.denomination),left=n-sold;
   const p:Position={issuer:o.issuer,security:o.security,qualified:o.qualified,coupon,due:m+o.months,opened:m,par:left,value:0,...(d.index===undefined?{}:{index:d.index})};
   const market=price(c,r,{...p,par:n},m);
   const cleared=x.forced?left:0;

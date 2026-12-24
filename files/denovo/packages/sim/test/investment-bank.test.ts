@@ -185,6 +185,13 @@ describe('what the desk may sign',()=>{
   // The bonds alone, at their own limit.
   const bonds=84000000+15000000+25000000+7700000;
   expect([bonds,bonds-1].map(net=>run(pick(1),{book,evidence:{...evidence,net}}).deals.length)).toEqual([1,0]);
+  // The shares first: their 15% counts against the bonds that follow, and against more shares.
+  expect(run(pick(2,1),{book,evidence:{...evidence,net:least}}).deals.map(d=>d.mandate.issuer)).toEqual([2,1]);
+  expect(run(pick(2,1),{book,evidence:{...evidence,net:least-1}})).toMatchObject({deals:[{mandate:{issuer:2}}],refusals:[{issuer:1,by:'order',reason:'Net capital'}]});
+  // $140,000 on the bonds held, 15% of $21,000,000 of shares, the minimum, and two closings of $150,000.
+  const more={...need(mandates[1]),issuer:7},twice=14000000+315000000+25000000+30000000,offers=[...mandates,more];
+  expect(run([...pick(2),more],{book,offers,evidence:{...evidence,net:twice}}).deals).toHaveLength(2);
+  expect(run([...pick(2),more],{book,offers,evidence:{...evidence,net:twice-1}}).refusals).toEqual([{issuer:7,by:'order',reason:'Net capital'}]);
   // A placement and a sale have no haircut: only their own costs must leave the minimum.
   const agent=14000000+15000000+25000000+3000000+2500000;
   expect([agent,agent-1].map(net=>run(pick(3,4),{book,evidence:{...evidence,net}}).deals.length)).toEqual([2,1]);

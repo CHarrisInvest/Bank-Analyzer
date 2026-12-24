@@ -16,7 +16,7 @@ import {lockServicing,postServicing} from '../../businesses/servicing';
 import {lockMortgage,mortgageCosts} from '../../businesses/mortgage';
 import {lockAllocation} from '../../businesses/profit';
 import { lock, compete, postService, refresh } from '../../businesses/clearing';
-import { BANK_MANDATES, BANK_ORDERS, MANDATES, ORDER_BOOK, NDFI, ABL, WAREHOUSE, RESPONDENTS,type MonthWork } from './parts';
+import { BANK_MANDATES, BANK_ORDERS, ISSUER_FAILURES, MANDATES, ORDER_BOOK, NDFI, ABL, WAREHOUSE, RESPONDENTS,type MonthWork } from './parts';
 import { closeEntities } from '../../businesses/books';
 import { settleEntities } from '../../businesses/settle';
 import type { GameState } from '../state';
@@ -71,7 +71,7 @@ export function businessSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         else if(s.entityBooks?.syndications)clearSyndications(catalog,s);
         if(s.entityBooks?.underwriters){
           const draws=(key:number)=>{const rng=ctx.mode==='stochastic'&&!work.driven?ctx.rngFor('credit',key):null;return rng?()=>rng.uniform():null;};
-          clearUnderwriting(s,draws(ORDER_BOOK),draws(BANK_ORDERS));
+          clearUnderwriting(s,draws(ORDER_BOOK),draws(BANK_ORDERS),draws(ISSUER_FAILURES));
         }
         if(s.entityBooks?.swaps)clearSwaps(catalog,s);
         const book = s.entityBooks?.services;

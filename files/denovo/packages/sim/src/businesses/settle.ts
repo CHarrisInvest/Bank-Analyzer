@@ -1,6 +1,7 @@
 import {swapDesk} from './swaps';
 import {underwritingDesk} from './capital-markets';
 import {isDealer} from './dealer';
+import {discharged} from './agency-license';
 import {syndicationDesk} from './syndications';
 import {trustDesk} from './securitization';
 import {supervisedPrograms} from '../game/compliance';
@@ -23,6 +24,7 @@ import { restrict } from '../bank/limitations';
 import { classTotal } from '../bank/measures';
 import { cents, roundHalfAway } from '../core/money';
 import type { TickCtx } from '../core/tick';
+import { createCalendar } from '../core/time';
 import { checkCovered, type Covered } from '../corporate/affiliates';
 import { adoptLedger, parentCatalog, workingCopy } from '../corporate/books';
 import { trial } from '../corporate/payout';
@@ -56,9 +58,25 @@ export function runoffFunding(s:GameState,b:BusinessCase,o:EntityOrder){
   return !!prior&&prior.unpaid>=o.amount&&o.amount>0;
 }
 
+/**
+ * What a capital markets subsidiary still has once its desk has wound down goes back to its owner:
+ * earnings kept and capital paid in alike, on a fresh order the board approves. By then it holds nothing,
+ * owes nothing and works for nobody, so neither its registration nor a holding company's standing is asked
+ * for again, and a broker-dealer has no net capital left to protect (9.17.4). Tax it owes stays behind.
+ */
+export function homeward(s: GameState, b: BusinessCase, o: EntityOrder) {
+  return (
+    o.action === 'distribute' &&
+    b.status === 'runoff' &&
+    !!b.terms.underwriter &&
+    discharged(s, b, o.month) &&
+    !!s.entityBooks?.children.some((x) => x.scope === b.id)
+  );
+}
+
 function permitted(c: Catalog, regional: RegionalModel | null, s: GameState, o: EntityOrder) {
   const b = s.businesses.cases.find((x) => x.id === o.id);
-  const cure=b&&runoffFunding(s,b,o);
+  const home=!!b&&homeward(s,b,o),cure=b&&(home||runoffFunding(s,b,o));
   if (
     !b ||
     (!cure&&b.status !== 'effective') ||
@@ -112,7 +130,7 @@ function permitted(c: Catalog, regional: RegionalModel | null, s: GameState, o: 
     )
   )
     return;
-  if (powers(c, regional, s, p, b.terms.route.mode).length) return;
+  if (!home && powers(c, regional, s, p, b.terms.route.mode).length) return;
   if (p.entity === 'bank')
     return o.action === 'commit' &&
       ((b.terms.syndication||b.terms.underwriter||b.terms.swap||b.terms.arranger||b.terms.lease&&!s.entityBooks?.leases?.some(d=>d.id===o.id))||trustHost(s,b)||canAttach(c,s,b.id,p.id)||serviceRoutes[p.id] || (p.id==='sba'&&!s.entityBooks?.sba?.some(d=>d.id===b.id)) || (b.terms.servicing && !s.entityBooks?.servicing?.some(d=>d.id===b.id)) || (b.terms.mortgage && !s.mortgages?.some((d) => d.id === b.id))) &&
@@ -122,7 +140,7 @@ function permitted(c: Catalog, regional: RegionalModel | null, s: GameState, o: 
       : undefined;
   const x = s.entityBooks?.children.find((x) => x.scope === o.id);
   if (o.action !== 'capitalize' && !x) return;
-  if(isDealer(b.terms)){
+  if(isDealer(b.terms)&&!home){
     if(o.action==='advance'||o.action==='distribute')return;
     const floor=c.config.dealer.minimum;
     if(!x&&o.amount<floor+exposure(b.terms.route))return;
@@ -247,6 +265,37 @@ export function safe(c: Catalog, s: GameState, month: number, register?: Covered
   );
 }
 
+/**
+ * Whether the group's own capital still meets its minimums once `change` is on the open books of its
+ * subsidiaries, all of it on copies: the group is closed as the month will close it, taxes included.
+ */
+export function groupStands(c: Catalog, s: GameState, month: number, change: (copy: GameState) => void) {
+  const { parent } = s.organization;
+  if (!s.entityBooks || !parent) return true;
+  const copy: GameState = {
+    ...s,
+    bank: { ...s.bank, ledger: workingCopy(s.bank.ledger) },
+    organization: { ...s.organization, parent: { ...parent, ledger: workingCopy(parent.ledger) } },
+    entityBooks: {
+      ...s.entityBooks,
+      children: s.entityBooks.children.map((x) => ({
+        ...x,
+        ledger: workingCopy(x.ledger),
+        tax: structuredClone(x.tax),
+        history: [...x.history.slice(0, -1), ...structuredClone(x.history.slice(-1))],
+      })),
+    },
+  };
+  for (const x of copy.entityBooks?.children ?? []) if (x.history.at(-1)?.period !== month) stage(c, copy, month, x);
+  change(copy);
+  closeEntities(c, copy, createCalendar(c.config.game.startDate), month);
+  const { group } = trial(c, copy, month, { entity: 1, amount: 0, internal: false }, false, false, false, true);
+  return (
+    !group ||
+    (!group.plan.deficient && !group.debt.excessive && !group.debt.late && (group.size.small || group.capital.minimumMet))
+  );
+}
+
 function apply(
   c: Catalog,
   s: GameState,
@@ -254,6 +303,7 @@ function apply(
   o: EntityOrder,
   register: Covered[],
   capital: number,
+  home: boolean,
 ) {
   const { investment, pickup, expense, benchmark } = c.config.authority.books;
   const { cash, accruedExpenses } = c.roles;
@@ -295,12 +345,15 @@ function apply(
       if (amount) entry(c, x.ledger, x.id, 'entity.commit', expense, cash, amount);
       x.committed = o.month;
       break;
-    case 'distribute':
-      if (amount > available || amount > -Number(x.ledger.balances[c.chart.retainedEarnings]))
-        return 'Trapped cash or deficit';
-      entry(c, x.ledger, x.id, 'entity.equity', c.config.coa.closing.retainedEarnings, cash, amount);
+    case 'distribute': {
+      // Earnings first. Only a subsidiary that has wound down gives back what was paid in.
+      const kept = -Number(x.ledger.balances[c.chart.retainedEarnings]), earned = home ? Math.min(amount, Math.max(0, kept)) : amount;
+      if (amount > available || (!home && amount > kept)) return 'Trapped cash or deficit';
+      if (earned) entry(c, x.ledger, x.id, 'entity.equity', c.config.coa.closing.retainedEarnings, cash, earned);
+      if (amount > earned) entry(c, x.ledger, x.id, 'entity.equity', c.roles.surplus, cash, amount - earned);
       ownerEntry(cash, investment);
       break;
+    }
     case 'advance': {
       if (ledgerBalance(c, x.ledger, accruedExpenses) < 0) return 'Outstanding operating arrears';
       // One closed-month quote. Lock pre-existing external cash, never proceeds.
@@ -479,7 +532,7 @@ export function settleEntities(
         stage(c, copy, month, x);
         draft.children.push(x);
       }
-      const reason = apply(c, copy, x, o, register, s.bank.capital?.totalCapital ?? 0);
+      const reason = apply(c, copy, x, o, register, s.bank.capital?.totalCapital ?? 0, homeward(s, b, o));
       if (reason) return reason;
     }
     const test = {

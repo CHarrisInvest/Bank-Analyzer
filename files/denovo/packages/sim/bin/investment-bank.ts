@@ -6,7 +6,8 @@ import {bankConfig,CRA_RATINGS,type BankConfig,type BankerMandate,type BusinessT
 import type {GameState} from '../src/index';
 import type {Mandate} from '../src/businesses/capital-markets-book';
 import {exposure} from '../src/businesses/powers';
-import {bench,desk,last,need} from './capital-markets';
+import {bench,cycle,desk,exit,health,last,loss,need,rowOf,shared,studied} from './capital-markets';
+import {agreeMandate,bankOf,kindsAlone,MANDATES,free,sweepMandates,tally} from './capital-markets-study';
 import {setup} from './servicing';
 
 export const mandate:BankerMandate={clearing:'Example clearing',principal:true,sec:true,sipc:true,accepted:true,approved:true,expires:240};
@@ -66,14 +67,20 @@ export function ask(s:GameState,...xs:(Partial<Mandate>&{ask:keyof typeof FLOW})
 export const take=(x:Mandate)=>({issuer:x.issuer,kind:x.kind,security:x.security,par:x.par,spread:x.spread,approved:true as const});
 export const order=(s:GameState,o:Omit<UnderwriterOrder,'id'|'month'>)=>({underwriting:{id:desk(s).id,month:s.meta.monthIndex,...o}});
 
-/** A mandate of each kind signed in one month and followed to its end, then two years of the market inside set bounds. */
+/** A mandate of each kind signed in one month and followed to its end, two years of the market inside set bounds, the cycle, a loss, the end and the break-even study. */
 export function example(){
- const b=bankBench(bankConfig,true),s=b.working();
+ const b=bankBench(bankConfig,true),s=b.working(),still=bankBench(),line=terms.line;
  const signed=b.send(s,{takes:ask(s,{ask:'corporate'},{ask:'equity'},{ask:'placement'},{ask:'company'}).map(take)});
  b.sign(s,order(s,{policy:bounds}));
+ const through=cycle(b,s,line);
  b.play(s,24);
- const rows=desk(s).history.slice(-24),report=b.engine.profitability(s,{method:'revenue',span:'trailing'}),view=need(b.engine.businesses(s).cases[0]?.banking);
- return [{line:terms.line,capital:need(s.bank.capital).cet1Ratio,signed:{deals:signed.deals,placed:signed.placed,inventory:signed.inventory,engagements:signed.engagements,fee:signed.fee,trading:signed.trading},
-  months:rows.map(h=>({month:h.month,busy:Number(h.busy.toFixed(3)),asked:h.offers.length,closed:h.placed.length,bought:h.bought,fee:h.fee,agency:h.agency,advised:h.advised,trading:h.trading,interest:h.interest,inventory:h.inventory,inHand:h.engagements?.length,cost:h.cost+h.execution+h.payout,reason:h.evidence.reason})),
-  health:report.health.find(x=>x.name===terms.line),netCapital:view.netCapital,ownCapital:view.capital}];
+ const view=need(b.engine.businesses(s).cases[0]?.banking),costs=shared(b,s,line),c=b.engine.catalog,rates=need(setup.rates),dealer=bankConfig.dealer;
+ const bank=(assets:number,more:number)=>bankOf(assets,{cash:free(b.engine.catalog,assets),headroom:free(b.engine.catalog,assets),shared:more,setup:route.platformCents+dealer.filing,funding:0,rates});
+ const base={mandates:Number(MANDATES.mandates[1]),fees:1,unsold:Number(MANDATES.unsold[1]),bankers:1,stress:false};
+ return [{line,capital:need(s.bank.capital).cet1Ratio,signed:{deals:signed.deals,placed:signed.placed,inventory:signed.inventory,engagements:signed.engagements,fee:signed.fee,trading:signed.trading},
+  months:desk(s).history.slice(-24).map(rowOf),health:health(b,s,line),netCapital:view.netCapital,ownCapital:view.capital,valuation:view.valuation,cycle:through,
+  loss:(()=>{const x=still.working();return loss(still,x,()=>ask(x,{ask:'corporate'},{ask:'equity'}).map(take));})(),exit:exit(b,s),
+  study:{...studied(costs,more=>tally(sweepMandates(c,assets=>bank(assets,more)))),
+   cases:MANDATES.mandates.flatMap(mandates=>MANDATES.fees.map(fees=>{const {z,bands}=agreeMandate(c,bank(Number(MANDATES.assets[1]),0),{...base,mandates,fees});return {mandates,fees,contribution:Math.round(z.unit.contribution),first:z.first,feesToBreakEven:z.breakEven===null?null:Math.round(z.breakEven),atOffer:z.atOffer,payback:z.sustained,hiring:z.stepped.crossings,...{annual:bands.annual,months:bands.months}};})),
+   eachKindAlone:kindsAlone(c,bank(Number(MANDATES.assets[1]),0))}}];
 }

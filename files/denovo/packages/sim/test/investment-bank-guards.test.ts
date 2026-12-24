@@ -57,6 +57,16 @@ describe('clients are not the group',()=>{
   }
   expect(engine.submitDecisions({...s},order(s,{takes:[t]})).ok).toBe(true);
  });
+ it('refuses an order that calls a mandate by another kind, or by none, as it is given',()=>{
+  const s=fresh();
+  for(const [key,others] of [['corporate',['placement','advice']],['placement',['underwriting','advice']],['company',['underwriting','placement']]] as const){
+   const [x]=ask(s,{ask:key}),t=take(need(x)),{kind,...bare}=t;
+   expect(kind).toBe(need(x).kind);
+   for(const other of others)expect(engine.submitDecisions({...s},order(s,{takes:[{...t,kind:other}]})).ok).toBe(false);
+   expect(engine.submitDecisions({...s},order(s,{takes:[bare]})).ok).toBe(false);
+   expect(engine.submitDecisions({...s},order(s,{takes:[t]})).ok).toBe(true);
+  }
+ });
  it('has no order that buys for itself, lends, or passes a client’s securities to the bank',()=>{
   const s=fresh(),t={issuer:1,security:'equity',par:100000};
   for(const extra of [{buy:[t]},{transfer:[t]},{sell:[{...t,to:1}]},{lend:[t]}])expect(engine.submitDecisions({...s},{underwriting:{id:1,month:s.meta.monthIndex,...extra}} as never).ok).toBe(false);

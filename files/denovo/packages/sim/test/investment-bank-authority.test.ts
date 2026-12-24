@@ -6,6 +6,10 @@ import {ask,bankBench,bounds,mandate,order,partner,route,take,terms} from '../bi
 import {credit,debit,post} from '../src/accounting/ledger';
 import {clearUnderwriting,costUnderwriting,lockUnderwriting,settleUnderwriting} from '../src/businesses/capital-markets';
 import {cents} from '../src/core/money';
+import {solicit} from '../src/businesses/capital-markets-book';
+import {bankSolicit} from '../src/businesses/investment-bank';
+import {derivedRngFromKey,parseSeed,streamKeys} from '../src/core/rng';
+import {BANK_MANDATES,BANK_ORDERS,MANDATES,ORDER_BOOK} from '../src/game/month/parts';
 import {setup} from '../bin/servicing';
 
 const b=bankBench(),{engine,play,sign}=b,c=engine.catalog,q=bankConfig.investmentBank;
@@ -290,6 +294,18 @@ describe('beside a municipal dealer of the same group',()=>{
   sign(s,{underwriting:{id:1,month:month(),takes:[takeMunicipal(need(bond))]}});
   play(s);
   expect(balance(engine,s.bank.ledger,'1350')).toBe(need(desk(s).history.at(-1)).inventory);
+  // A month in which both close an issue and hear of clients, drawn again here: each from the generators of its own, and neither from the other's.
+  const [again]=askMunicipal(s,{security:'go',par:150000000}),m=month(),second={...corporate,issuer:m*1000+2};
+  need(desk(s,1).history.at(-1)).offers=[second];
+  sign(s,{underwriting:{id:1,month:m,takes:[takeMunicipal(need(again))]}});
+  sign(s,{underwriting:{id:2,month:m,takes:[take(second)]}});
+  play(s);
+  const key=streamKeys(parseSeed(s.meta.seed)).credit,draws=(entity:number)=>{const rng=derivedRngFromKey(key,entity,m);return ()=>rng.uniform();};
+  const [city,bank]=[desk(s),desk(s,1)].map(d=>need(d.history.at(-1))) as [ReturnType<typeof last>,ReturnType<typeof last>];
+  expect([city.noise,bank.noise]).toEqual([[2*draws(ORDER_BOOK)()-1],[2*draws(BANK_ORDERS)()-1]]);
+  const quiet={rise:0,gap:0};
+  expect(bank.offers).toEqual(bankSolicit(c,bank.rates,m,1,quiet,1,draws(BANK_MANDATES)));
+  expect(city.offers).toEqual(solicit(c,city.rates,m,1,1,1+bank.offers.length,draws(MANDATES)));
   expect(balance(engine,need(s.entityBooks?.children[0]).ledger,'1350')).toBe(0);
   // Without the financial holding company's standing the investment bank stops and the department goes on.
   s.cra.ratings[0]=CRA_RATINGS.indexOf('needsToImprove')+1;play(s);

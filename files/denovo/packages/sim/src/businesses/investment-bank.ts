@@ -42,6 +42,8 @@ function pace(c:Catalog,r:Market,x:Climate,q:{rates:number;stress:number;growth:
  const {least,most}=c.config.investmentBank.flow;
  return Math.min(most,Math.max(least,1-q.rates*x.rise-q.stress*(spreadMultiple(c,r)-1)+q.growth*x.gap+q.shares*(x.shares??0)));
 }
+/** The same for one kind of mandate alone. */
+export const kindActivity=(c:Catalog,r:Market,x:Climate,k:{climate:{rates:number;stress:number;growth:number;shares:number}})=>pace(c,r,x,k.climate);
 /** The same for the desk as a whole: mandates to be expected, against those of an ordinary month. */
 export function bankActivity(c:Catalog,r:Market,x:Climate){
  const {kinds}=c.config.investmentBank.flow;
