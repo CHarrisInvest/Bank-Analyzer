@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 582,
+  "sequence": 583,
   "lock": {
     "id": "f89846e1362a142d94f284943ef6b57505f72304c953e9c419acf9c3f8c029a5",
     "started": "2026-12-23T18:29:25.200Z",
-    "heartbeat": "2026-12-24T03:37:22.178Z"
+    "heartbeat": "2026-12-24T03:39:07.689Z"
   },
   "base": "5baa460491b7961dcd92d01a2ea6bdc185e86c17",
-  "candidate": "7a3c86924d58caadf27231905d39f35975a0a800",
+  "candidate": "356c3a7a87eb0d9bf7e0cda28664f7b66faf4608",
   "files": [
     {
       "path": "denovo/README.md",
@@ -511,9 +511,9 @@
     {
       "path": "docs/spec/STATUS.md",
       "mode": "100644",
-      "blob": "e6c744c4b530ec72d7c864cdd95a596026841aba",
-      "bytes": 253800,
-      "sha256": "3a9b50b32fe308a0e9e43a9b61e7758a804ae894dcfcca0a7bb84319c8bde7f8"
+      "blob": "49bd30f97ca4190d9df2ea5a1e2e92cdca860536",
+      "bytes": 253858,
+      "sha256": "070f3fe2df463c2ebf9210f2eed277d9e2629110c1d7b253452be3bc47bc663e"
     }
   ],
   "evidence": [
@@ -3150,6 +3150,13 @@
       "sha256": "3ed03f7514510841ae3e57f03e8e5cf4a521045474f8969c67c1107f222d2fea"
     },
     {
+      "path": "s28-f2-handoff.md",
+      "mode": "100644",
+      "blob": "ef4bdd428dd2aae4ecda6b31f04ab22f7911735d",
+      "bytes": 6883,
+      "sha256": "9557c8022cd989548c1c1b3a2b590f4747577caa8193e861068ca09cfba996b1"
+    },
+    {
       "path": "s28-fix1.md",
       "mode": "100644",
       "blob": "fa46fcc274cc594040f2c81554b73f383a5b4986",
@@ -3266,9 +3273,9 @@
     "stage": 28,
     "stageBase": "5baa460491b7961dcd92d01a2ea6bdc185e86c17",
     "lastApprovedStage": 27,
-    "status": "FIXING",
+    "status": "REVIEWING",
     "unit": "Whole stage",
-    "role": "builder",
+    "role": "reviewer",
     "completedUnits": [
       "A municipal dealer",
       "B FHC dealer, placement and advice",
@@ -3321,17 +3328,18 @@
       "Source checks with the owner for Stage 29: treatment of an insurer capital in the group (recalled as 12 CFR 217.22(b)(3)) and whether an insurer ends the small holding company exemption.",
       "Inherited save fault: a swap order and a later runoff, conversion or restart in the same month makes a save that does not load until the month is played (customerSwaps, swapOffice, reproduced); syndications.ts has the same pattern, not run. Safe for now: no player has a saved game before the beta, and playing the month clears it. Lands in Stage 34 (exits), before the screens of 35. Closed by a test of each pair of orders on both lines.",
       "Stage 28: saved random draws, the exact evidence.cash of the bank and the reason of a run or hold are bounded, not proved. One log line at integration.",
-      "Stage 28, for the log and Phase 12: net capital of IDs 27 and 32 counts tax receivables and deferred tax; under the shipped figures the house limits bind before net capital."
+      "Stage 28, for the log and Phase 12: net capital of IDs 27 and 32 counts tax receivables and deferred tax; under the shipped figures the house limits bind before net capital.",
+      "Inherited faults reproduced on the base by the round 2 builder, not changed: STATUS 30 (syndications and swaps lose a renewal on conversion), 35 (an entity order stops the game while the swaps office owes a bill or a trust keeps servicing rights), 36 (a swaps office left owing for years makes saves refuse). Before the screens of Stage 35."
     ],
     "blockers": [],
     "wholeStagePass": false,
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Fresh builder f2 at work on round 2 of 2 (s28-fix2.md). Then fresh whole-stage re-review. If that fails, stop and report to the owner"
+    "nextAction": "Whole-stage re-review after round 2: rX1 engine and rX2 the rest on this candidate, then rX3 boundaries with the final verdict. No correction round is left: a failure stops the phase for the owner"
   },
-  "parent": "ac605817300b349a398d3e603f3a7347441c3dfc",
+  "parent": "f63870800cbb7ebbb7961da985f267602c4ea286",
   "event": "save",
-  "nonce": "64775af5-ae35-4ffe-b080-8e63aad43249",
-  "recordedAt": "2026-12-24T03:37:22.178Z"
+  "nonce": "417a2ba6-e502-4b47-9900-93e26f165f53",
+  "recordedAt": "2026-12-24T03:39:07.689Z"
 }
