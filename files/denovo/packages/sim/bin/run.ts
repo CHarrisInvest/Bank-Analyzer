@@ -1195,8 +1195,10 @@ while (ran < months && state.status === 'active') {
     const start = performance.now();
     console.log(`Replay ${state.meta.seed} ${assets.dataVersion} ${ran} ${engine.hash(state)}`);
     if(!state.businesses.cases.length) {
-      const {beforeSyndications,beforeSwaps,beforeTrust}=await import("../test/previous-books");
-      const idle=beforeSyndications(state);
+      const {beforeUnderwriting,beforeSyndications,beforeSwaps,beforeTrust}=await import("../test/previous-books");
+      const prior=beforeUnderwriting(state);
+      console.log("Without underwriting accounts",ran,engine.hash(prior));
+      const idle=beforeSyndications(prior);
       console.log("Without syndication accounts",ran,engine.hash(idle));
       console.log("Without swap accounts",ran,engine.hash(beforeSwaps(idle)));
       console.log("Without trust accounts",ran,engine.hash(beforeTrust(beforeSwaps(idle))));
