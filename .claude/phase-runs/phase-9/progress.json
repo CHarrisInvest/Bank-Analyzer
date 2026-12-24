@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 598,
+  "sequence": 599,
   "lock": {
     "id": "f89846e1362a142d94f284943ef6b57505f72304c953e9c419acf9c3f8c029a5",
     "started": "2026-12-23T18:29:25.200Z",
-    "heartbeat": "2026-12-24T05:19:59.302Z"
+    "heartbeat": "2026-12-24T05:32:10.560Z"
   },
   "base": "5baa460491b7961dcd92d01a2ea6bdc185e86c17",
   "candidate": "9c9b9620a7b9206e105584d4bfaba1f4ac59d87f",
@@ -3367,6 +3367,13 @@
       "sha256": "fda71b45598b5fcbbad645e196b8afa2338bd9b97cd6cada2cd59a751f3e5411"
     },
     {
+      "path": "s28-u0-side-0532.txt",
+      "mode": "100644",
+      "blob": "35ef528aeb62621098e060da62a028a2385f1262",
+      "bytes": 59420,
+      "sha256": "fda71b45598b5fcbbad645e196b8afa2338bd9b97cd6cada2cd59a751f3e5411"
+    },
+    {
       "path": "s29-unit0-brief.md",
       "mode": "100644",
       "blob": "bbd0504aa7311b2ab1d59e6700e7d624eafbfe93",
@@ -3448,8 +3455,8 @@
     "ciCheck": null,
     "nextAction": "Records part of round 3 built; reviewer rY2 reads it in the frozen side copy y while builder u0 finishes the inherited faults in side copy u0. Then land u0, join the records (g3-handoff points 1-3), review faults and engine (rY1), final verdict (rY3)"
   },
-  "parent": "22ee37d82a46703b43708d6d9b487f6f26f3acfb",
+  "parent": "2842be56c7a514cdbdd8247eab6527be145f19d8",
   "event": "save",
-  "nonce": "4eecfcca-6049-4f77-97af-a1b06793c034",
-  "recordedAt": "2026-12-24T05:19:59.302Z"
+  "nonce": "e1384822-eac5-4510-9e60-9b01d4c991bd",
+  "recordedAt": "2026-12-24T05:32:10.560Z"
 }
