@@ -142,6 +142,7 @@ describe('the last records of a company that has ended (E8)',()=>{
   // Nor may the policies be said to lie elsewhere, be more than there were, or be left out.
   refused(s,y=>{const p=need(last(y).places);p[0]=Number(p[0])+1e6;p[1]=Number(p[1])-1e6;});
   refused(s,y=>{const p=need(last(y).places);p[0]=Number(p[0])+1;});
+  refused(s,y=>{last(y).places=need(places).map(n=>2*n);});
   refused(s,y=>{delete last(y).places;});refused(s,y=>{need(last(y).places).push(0);});
   refused(s,y=>{need(desk(y).history.at(-2)).places=need(places).slice();});
   // There are no policies in its last record, in force or waiting.

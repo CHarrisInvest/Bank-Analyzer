@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 786,
+  "sequence": 787,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-24T21:20:08.399Z"
+    "heartbeat": "2026-12-24T21:23:09.078Z"
   },
   "base": "cff85516bb486de277ca68ca6dad3b2e50778869",
-  "candidate": "187d29954a0f61eb607cd6d72414434f17f1f5aa",
+  "candidate": "6eecccd6876c9c656076d1a8977e8cd68146ebf3",
   "files": [
     {
       "path": "denovo/README.md",
@@ -525,9 +525,9 @@
     {
       "path": "denovo/packages/sim/test/insurer-support.test.ts",
       "mode": "100644",
-      "blob": "3496659bc6457cfbee588f20313f1d07a380f532",
-      "bytes": 19637,
-      "sha256": "06da230c48ff04d31ff78bc6a5da81b11cc18c5de66ff3b2b1a6fe1ef93d3d65"
+      "blob": "cb76c3348bdcf3761804e4b8db04f75a0e21b91d",
+      "bytes": 19697,
+      "sha256": "4f5f002c05d88eafec387462d2002386239ff1aebab79337af6ff47d7ab9824c"
     },
     {
       "path": "denovo/packages/sim/test/insurer-writing.test.ts",
@@ -4383,8 +4383,8 @@
     "ciCheck": null,
     "nextAction": "Unit D builder at work on s29-fix-w2.md; then GitHub suite with probes, a fresh reviewer limited to the round with the final verdict; W13; chain. Whole-stage rounds used: 2 of 2 once handed in"
   },
-  "parent": "afd6a4f0a2b09797887786fae740a2e897ff1b27",
+  "parent": "b58c679e0ee4e17bf830d908243f320479db1b69",
   "event": "save",
-  "nonce": "a945089b-bede-4f37-980a-5d0e3dec5402",
-  "recordedAt": "2026-12-24T21:20:08.399Z"
+  "nonce": "f5a1c409-46f2-4771-81de-2f15a00177d3",
+  "recordedAt": "2026-12-24T21:23:09.078Z"
 }
