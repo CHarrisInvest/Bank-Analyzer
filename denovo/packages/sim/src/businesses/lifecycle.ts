@@ -5,6 +5,8 @@ import {agencyBars,creditFiles,terminated,annuityRoute,licenseExpiry} from './ag
 import {providerDue,wealthBars} from './wealth';
 import {officerReview,trustBars} from './trust-office';
 import {bankerBars} from './capital-markets';
+import {insurerBars} from './insurer';
+import {nameTaken} from './insurer-policies';
 import {issuerBars} from './mortgage';
 import { businessCommandSchema, type BusinessCase, type BusinessCommand } from '@denovo/config';
 import type { Catalog } from '../bank/catalog';
@@ -36,9 +38,11 @@ export function mandate(catalog: Catalog, state: GameState, c: BusinessCase) {
 }
 
 /** The lines whose agreement the desk itself renews: the new date is kept on the desk, and the signed terms stay as they were. */
-export const AGREEMENTS = ['syndication', 'underwriter', 'swap', 'arranger'] as const;
+export const AGREEMENTS = ['syndication', 'underwriter', 'swap', 'arranger', 'insurer'] as const;
 /** When a desk's agreement runs out: as signed, or as renewed since. A renewal given this month counts, though a conversion signed after it ends the desk first. */
 export function agreedUntil(state: GameState, b: BusinessCase) {
+  // An insurer's is its state license, renewed by a new filing of its own.
+  if (b.terms.insurer) return licenseExpiry(b, state.meta.monthIndex);
   const e = state.entityBooks, { syndication, underwriter, swap, arranger } = b.terms;
   const desks = syndication ? e?.syndications : underwriter ? e?.underwriters : swap ? e?.swaps : arranger ? e?.trusts : undefined;
   const d = [...(desks ?? [])].find(x => x.id === b.id);
@@ -70,7 +74,7 @@ export function submitBusiness(catalog: Catalog, regional: RegionalModel | null,
   if (parsed.data.action === 'offer') {
     const { id, share, askingCents } = parsed.data;
     const prior = state.businesses.cases.find(b => b.id === id);
-    const h = (state.entityBooks?.services?.desks.find(d => d.id === id)??state.entityBooks?.syndications?.find(d=>d.id===id)??state.entityBooks?.underwriters?.find(d=>d.id===id)??state.entityBooks?.swaps?.find(d=>d.id===id)??state.entityBooks?.trusts?.find(d=>d.id===id)??state.entityBooks?.leases?.find(d=>d.id===id)??state.entityBooks?.sba?.find(d=>d.id===id)??state.mortgages?.find(d=>d.id===id)??state.entityBooks?.servicing?.find(d=>d.id===id))?.history.at(-1);
+    const h = (state.entityBooks?.services?.desks.find(d => d.id === id)??state.entityBooks?.syndications?.find(d=>d.id===id)??state.entityBooks?.underwriters?.find(d=>d.id===id)??state.entityBooks?.insurers?.find(d=>d.id===id)??state.entityBooks?.swaps?.find(d=>d.id===id)??state.entityBooks?.trusts?.find(d=>d.id===id)??state.entityBooks?.leases?.find(d=>d.id===id)??state.entityBooks?.sba?.find(d=>d.id===id)??state.mortgages?.find(d=>d.id===id)??state.entityBooks?.servicing?.find(d=>d.id===id))?.history.at(-1);
     if (!prior || prior.pending || !available(prior, 'offer', month) || !h || h.month !== month - 1 || !h.stock) return reject();
     const offer = { month, share, askingCents, stock: h.stock, queue: h.queue, unpaid: h.unpaid };
     state.businesses = { ...state.businesses, cases: state.businesses.cases.map(b => b === prior ? { ...b, offer } : b) };
@@ -87,7 +91,7 @@ export function submitBusiness(catalog: Catalog, regional: RegionalModel | null,
     priorDesk.terms.line!==parsed.data.terms.line||parsed.data.terms.route.mode==='buy'||
     priorDesk.terms.merchant?.model!==(parsed.data.terms.merchant?.model==='iso'?'referral':'iso')))return reject();
   if(conversion&&(priorDesk?.terms.issuing||priorDesk?.terms.cards||!priorDesk||!available(priorDesk,'convert',month)||priorDesk.pending||state.entityBooks?.pending.some(o=>o.id===priorDesk.id)||
-    !(state.entityBooks?.services?.desks.some(d=>(d.bank||!!priorDesk.terms.merchant||!!priorDesk.terms.agency)&&d.id===priorDesk.id)||state.entityBooks?.syndications?.some(d=>d.id===priorDesk.id)||state.entityBooks?.underwriters?.some(d=>d.id===priorDesk.id)||state.entityBooks?.swaps?.some(d=>d.id===priorDesk.id)||state.entityBooks?.trusts?.some(d=>d.id===priorDesk.id)||state.entityBooks?.leases?.some(d=>d.id===priorDesk.id)||state.entityBooks?.sba?.some(d=>d.id===priorDesk.id)||state.mortgages?.some(d=>d.id===priorDesk.id)||priorDesk.terms.line==='servicing'&&state.entityBooks?.servicing?.some(d=>d.id===priorDesk.id))))return reject();
+    !(state.entityBooks?.services?.desks.some(d=>(d.bank||!!priorDesk.terms.merchant||!!priorDesk.terms.agency)&&d.id===priorDesk.id)||state.entityBooks?.syndications?.some(d=>d.id===priorDesk.id)||state.entityBooks?.underwriters?.some(d=>d.id===priorDesk.id)||state.entityBooks?.insurers?.some(d=>d.id===priorDesk.id&&d.paid!==undefined)||state.entityBooks?.swaps?.some(d=>d.id===priorDesk.id)||state.entityBooks?.trusts?.some(d=>d.id===priorDesk.id)||state.entityBooks?.leases?.some(d=>d.id===priorDesk.id)||state.entityBooks?.sba?.some(d=>d.id===priorDesk.id)||state.mortgages?.some(d=>d.id===priorDesk.id)||priorDesk.terms.line==='servicing'&&state.entityBooks?.servicing?.some(d=>d.id===priorDesk.id))))return reject();
   if(conversion && (!!conversion.merchant!==!!priorDesk?.terms.merchant ||
     (conversion.merchant&&(conversion.merchant.model!=='referral'||conversion.merchant.processor!==conversion.counterparty||
      conversion.bankShare<.1||conversion.bankShare>.25))||!!conversion.wealth!==!!priorDesk?.terms.wealth ||
@@ -99,7 +103,7 @@ export function submitBusiness(catalog: Catalog, regional: RegionalModel | null,
   // No buyer, transfer, commitment or proceeds are presumed.
   const request=parsed.data.action==='convert'?{
     action:'launch' as const,id:state.businesses.next,month,
-    terms:{...(priorDesk?.terms.syndication?{syndication:asRenewed(priorDesk.terms.syndication)}:{}),...(priorDesk?.terms.underwriter?{underwriter:asRenewed(priorDesk.terms.underwriter)}:{}),...(priorDesk?.terms.swap?{swap:asRenewed(priorDesk.terms.swap)}:{}),...(priorDesk?.terms.arranger?{arranger:asRenewed(priorDesk.terms.arranger)}:{}),...(parsed.data.merchant?{merchant:parsed.data.merchant}:{}),...(priorDesk?.terms.platform?{platform:priorDesk.terms.platform}:{}),...(priorDesk?.terms.ndfi?{ndfi:priorDesk.terms.ndfi}:{}),...(priorDesk?.terms.abl?{abl:priorDesk.terms.abl}:{}),...(priorDesk?.terms.warehouse?{warehouse:priorDesk.terms.warehouse}:{}),...(priorDesk?.terms.correspondent?{correspondent:priorDesk.terms.correspondent}:{}),...(priorDesk?.terms.lease?{lease:{...priorDesk.terms.lease,vendor:parsed.data.vendor}}:{}),...(priorDesk?.terms.agency?{agency:{...priorDesk.terms.agency,expires:licenseExpiry(priorDesk,month)}}:{}),...(priorDesk?.terms.trust?{trust:priorDesk.terms.trust}:{}),...(priorDesk?.terms.servicing?{servicing:priorDesk.terms.servicing}:{}),...(priorDesk?.terms.mortgage?{mortgage:{...priorDesk.terms.mortgage,agency:'aggregator' as const}}:{}),...(parsed.data.wealth?{wealth:parsed.data.wealth}:{}),line:parsed.data.wealth?'networking':priorDesk?.terms.line??'',route:{mode:'partner' as const,counterparty:parsed.data.counterparty,bankShare:parsed.data.bankShare,setupCents:parsed.data.setupCents}}
+    terms:{...(priorDesk?.terms.syndication?{syndication:asRenewed(priorDesk.terms.syndication)}:{}),...(priorDesk?.terms.underwriter?{underwriter:asRenewed(priorDesk.terms.underwriter)}:{}),...(priorDesk?.terms.swap?{swap:asRenewed(priorDesk.terms.swap)}:{}),...(priorDesk?.terms.insurer?{insurer:asRenewed(priorDesk.terms.insurer)}:{}),...(priorDesk?.terms.arranger?{arranger:asRenewed(priorDesk.terms.arranger)}:{}),...(parsed.data.merchant?{merchant:parsed.data.merchant}:{}),...(priorDesk?.terms.platform?{platform:priorDesk.terms.platform}:{}),...(priorDesk?.terms.ndfi?{ndfi:priorDesk.terms.ndfi}:{}),...(priorDesk?.terms.abl?{abl:priorDesk.terms.abl}:{}),...(priorDesk?.terms.warehouse?{warehouse:priorDesk.terms.warehouse}:{}),...(priorDesk?.terms.correspondent?{correspondent:priorDesk.terms.correspondent}:{}),...(priorDesk?.terms.lease?{lease:{...priorDesk.terms.lease,vendor:parsed.data.vendor}}:{}),...(priorDesk?.terms.agency?{agency:{...priorDesk.terms.agency,expires:licenseExpiry(priorDesk,month)}}:{}),...(priorDesk?.terms.trust?{trust:priorDesk.terms.trust}:{}),...(priorDesk?.terms.servicing?{servicing:priorDesk.terms.servicing}:{}),...(priorDesk?.terms.mortgage?{mortgage:{...priorDesk.terms.mortgage,agency:'aggregator' as const}}:{}),...(parsed.data.wealth?{wealth:parsed.data.wealth}:{}),line:parsed.data.wealth?'networking':priorDesk?.terms.line??'',route:{mode:'partner' as const,counterparty:parsed.data.counterparty,bankShare:parsed.data.bankShare,setupCents:parsed.data.setupCents}}
   }:parsed.data;
   const book = state.businesses;
   let c: BusinessCase;
@@ -118,6 +122,7 @@ export function submitBusiness(catalog: Catalog, regional: RegionalModel | null,
     if(transfer && (!book.cases.some(x=>x.id===transfer.agent&&x.status==='effective'&&!x.pending&&x.terms.cards?.issuer===transfer.issuer)||
       !state.entityBooks?.services?.desks.some(d=>d.id===transfer.agent&&d.history.at(-1)?.stock)))return reject();
     const insurance=terms.agency;
+    if(nameTaken(state,terms,priorDesk?.id))return reject();
     if(conversion&&insurance?.loans)return reject();
     if(insurance){
       const loans=insurance.loans??[];
@@ -138,7 +143,7 @@ export function submitBusiness(catalog: Catalog, regional: RegionalModel | null,
     if(terms.mortgage && (terms.route.mode==='partner'&&terms.mortgage.agency!=='aggregator'||
       book.cases.some(x=>x!==priorDesk&&x.terms.mortgage&&x.status!=='cancelled'&&x.status!=='refused')))return reject();
     if (id !== book.next || !p?.modes.includes(terms.route.mode)) return reject();
-    if (book.cases.some(other => other.id!==priorDesk?.id && !(priorDesk?.terms.merchant&&other.status==='runoff') && other.terms.line === terms.line && !((terms.syndication||terms.underwriter||terms.swap||terms.arranger||terms.merchant||terms.platform||insurance||terms.ndfi||terms.abl||terms.warehouse||terms.lease||terms.correspondent)&&discharged(state,other,month)) && other.status !== 'cancelled' &&
+    if (book.cases.some(other => other.id!==priorDesk?.id && !(priorDesk?.terms.merchant&&other.status==='runoff') && other.terms.line === terms.line && !((terms.syndication||terms.insurer||terms.underwriter||terms.swap||terms.arranger||terms.merchant||terms.platform||insurance||terms.ndfi||terms.abl||terms.warehouse||terms.lease||terms.correspondent)&&discharged(state,other,month)) && other.status !== 'cancelled' &&
       (other.status !== 'refused' || other.reviews.some(r => r.granted === false && month < r.due + catalog.config.applications.reapplyMonths)))) return reject();
     c = { id, terms,...(priorDesk?{converts:priorDesk.id}:{}), jurisdiction: state.setup.homeState, vote: false, signed: month, consent: month, filed: null,
       earliest: null, effective: null, reviews: [], extended: false, status: 'queued', pending: null };
@@ -152,6 +157,11 @@ export function submitBusiness(catalog: Catalog, regional: RegionalModel | null,
     if(prior.terms.underwriter&&request.action==='restart'){
       const d=state.entityBooks?.underwriters?.find(x=>x.id===prior.id),last=d?.history.at(-1);
       if((d?.expires??prior.terms.underwriter.expires)<=month||last?.unpaid||last?.failed||state.incidents.tail||bankerBars(catalog,state,prior).length)return reject();
+    }
+    if(prior.terms.insurer&&request.action==='restart'){
+      const d=state.entityBooks?.insurers?.find(x=>x.id===prior.id);
+      // Its license and its capital are asked for below, as at a launch.
+      if(d?.history.at(-1)?.unpaid||state.incidents.tail)return reject();
     }
     if(prior.terms.swap&&request.action==='restart'){
       const d=state.entityBooks?.swaps?.find(x=>x.id===prior.id);
@@ -174,7 +184,7 @@ export function submitBusiness(catalog: Catalog, regional: RegionalModel | null,
   // Copy on write: rejecting another instruction in this patch cannot leave a mandate.
   if (request.action !== 'cancel' && request.action !== 'runoff') {
     const p = profile(catalog, c.terms.line);
-    if (agencyBars(state,c).length || issuerBars(catalog,state,c).length || powers(catalog, regional, state, p, c.terms.route.mode).length || state.setup.homeState !== c.jurisdiction) return reject('business.powers');
+    if (agencyBars(state,c).length || insurerBars(catalog,state,c).length || issuerBars(catalog,state,c).length || powers(catalog, regional, state, p, c.terms.route.mode).length || state.setup.homeState !== c.jurisdiction) return reject('business.powers');
     c.vote = needsVote(state, c);
     c.consent = month;
     const m = deliberate(catalog, state, proposal(catalog, c), true);
@@ -223,6 +233,8 @@ export function step(catalog: Catalog, regional: RegionalModel | null, state: Ga
       if(agent){agent.exit=month;delete agent.pending;delete agent.hire;}
       const underwriter=state.entityBooks?.underwriters?.find(d=>d.id===c.id);
       if(underwriter){underwriter.exit=month;delete underwriter.pending;delete underwriter.hire;}
+      const insurer=state.entityBooks?.insurers?.find(d=>d.id===c.id);
+      if(insurer){insurer.exit=month;delete insurer.pending;delete insurer.hire;}
       const swap=state.entityBooks?.swaps?.find(d=>d.id===c.id);
       if(swap){swap.exit=month;delete swap.pending;delete swap.hire;}
       const trust=state.entityBooks?.trusts?.find(d=>d.id===c.id);
@@ -256,7 +268,7 @@ export function step(catalog: Catalog, regional: RegionalModel | null, state: Ga
     if(c.terms.issuing&&month>=c.terms.issuing.expires)bars.push('processor expired');
     if(c.terms.trust&&c.reviews.some(r=>r.kind==='powers'&&r.due<=month))bars.push(...trustBars(catalog,state,c));
     if(c.terms.wealth&&(c.status!=='queued'||action))bars.push(...wealthBars(catalog,state,c));
-    bars.push(...bankerBars(catalog,state,c));
+    bars.push(...bankerBars(catalog,state,c),...insurerBars(catalog,state,c));
     if (action === 'restart') {
       if(c.terms.cards && month>=c.terms.cards.expires)bars.push('issuer contract expired');
       if (consent && !bars.length) {
@@ -306,9 +318,9 @@ export function step(catalog: Catalog, regional: RegionalModel | null, state: Ga
     c.status = 'building';
     if (action === 'renew') log(state, c, 'consent renewed');
     if (c.earliest === null || month < c.earliest) continue;
-    if ((c.terms.syndication&&(!c.terms.syndication.accepted||!c.terms.syndication.approved||c.terms.syndication.expires<=month))||(c.terms.underwriter&&(!c.terms.underwriter.accepted||!c.terms.underwriter.approved||c.terms.underwriter.expires<=month))||(c.terms.swap&&(!c.terms.swap.accepted||!c.terms.swap.approved||c.terms.swap.expires<=month))||(c.terms.arranger&&(!c.terms.arranger.accepted||!c.terms.arranger.approved||c.terms.arranger.expires<=month))||(c.terms.merchant&&!c.terms.merchant.accepted)||(c.terms.platform&&!c.terms.platform.accepted)||(c.terms.ndfi&&!c.terms.ndfi.accepted)||(c.terms.abl&&!c.terms.abl.accepted)||(c.terms.warehouse&&!c.terms.warehouse.accepted)||(c.terms.correspondent&&!c.terms.correspondent.accepted)||(c.terms.wealth?.dealer&&!c.terms.wealth.dealer.accepted)||(!!c.terms.lease?.vendor&&(!c.terms.lease.vendor.accepted||c.terms.lease.vendor.expires<=month))||(!!c.terms.agency&&!c.terms.agency.accepted)||(!!c.terms.wealth?.network&&!c.terms.wealth.network.accepted)||(c.terms.issuing&&!c.terms.issuing.accepted)||(c.terms.cards && !c.terms.cards.accepted)) {
+    if ((c.terms.syndication&&(!c.terms.syndication.accepted||!c.terms.syndication.approved||c.terms.syndication.expires<=month))||(c.terms.underwriter&&(!c.terms.underwriter.accepted||!c.terms.underwriter.approved||c.terms.underwriter.expires<=month))||(c.terms.swap&&(!c.terms.swap.accepted||!c.terms.swap.approved||c.terms.swap.expires<=month))||(c.terms.arranger&&(!c.terms.arranger.accepted||!c.terms.arranger.approved||c.terms.arranger.expires<=month))||(c.terms.merchant&&!c.terms.merchant.accepted)||(c.terms.platform&&!c.terms.platform.accepted)||(c.terms.ndfi&&!c.terms.ndfi.accepted)||(c.terms.abl&&!c.terms.abl.accepted)||(c.terms.warehouse&&!c.terms.warehouse.accepted)||(c.terms.correspondent&&!c.terms.correspondent.accepted)||(c.terms.wealth?.dealer&&!c.terms.wealth.dealer.accepted)||(!!c.terms.lease?.vendor&&(!c.terms.lease.vendor.accepted||c.terms.lease.vendor.expires<=month))||(!!c.terms.agency&&!c.terms.agency.accepted)||(!!c.terms.insurer&&!c.terms.insurer.accepted)||(!!c.terms.wealth?.network&&!c.terms.wealth.network.accepted)||(c.terms.issuing&&!c.terms.issuing.accepted)||(c.terms.cards && !c.terms.cards.accepted)) {
       c.status='refused';
-      log(state,c,c.terms.syndication?'Participation agreement declined or expired':c.terms.underwriter?'Clearing agreement declined or expired':c.terms.swap?'Swap mandate declined or expired':c.terms.merchant?'Merchant processor declined':c.terms.platform?'Processing agreement declined':c.terms.ndfi?'NDFI mandate declined':c.terms.abl?'ABL contract declined':c.terms.warehouse?'Warehouse contract declined':c.terms.correspondent?'Respondent agreement declined':c.terms.wealth?.dealer?'Clearing provider declined':'issuer declined the contract',true);
+      log(state,c,c.terms.syndication?'Participation agreement declined or expired':c.terms.underwriter?'Clearing agreement declined or expired':c.terms.insurer?(c.terms.route.mode==='partner'?'Lead insurer':'Named officers')+' declined the agreement':c.terms.swap?'Swap mandate declined or expired':c.terms.merchant?'Merchant processor declined':c.terms.platform?'Processing agreement declined':c.terms.ndfi?'NDFI mandate declined':c.terms.abl?'ABL contract declined':c.terms.warehouse?'Warehouse contract declined':c.terms.correspondent?'Respondent agreement declined':c.terms.wealth?.dealer?'Clearing provider declined':'issuer declined the contract',true);
       continue;
     }
     if (bars.length || !consent) {
@@ -349,7 +361,7 @@ export function recheck(catalog: Catalog, regional: RegionalModel | null, state:
     if(c.terms.warehouse&&c.terms.warehouse.expires<=state.meta.monthIndex)bars.push('Warehouse agreement expired');
     if((c.terms.platform||c.terms.ndfi||c.terms.abl||c.terms.warehouse||c.terms.correspondent)&&state.incidents.tail)bars.push('Settlement interrupted. Review before restarting.');
     if(c.terms.correspondent&&c.terms.correspondent.expires<=state.meta.monthIndex)bars.push("Correspondent agreement expired");
-    bars.push(...agencyBars(state,c),...issuerBars(catalog,state,c),...trustBars(catalog,state,c),...wealthBars(catalog,state,c),...bankerBars(catalog,state,c));
+    bars.push(...agencyBars(state,c),...issuerBars(catalog,state,c),...trustBars(catalog,state,c),...wealthBars(catalog,state,c),...bankerBars(catalog,state,c),...insurerBars(catalog,state,c));
     if(c.terms.issuing&&state.meta.monthIndex>=c.terms.issuing.expires)bars.push('processor expired');
     if(c.terms.cards && state.meta.monthIndex>=c.terms.cards.expires)bars.push('issuer contract expired');
     if (c.jurisdiction !== state.setup.homeState) bars.push('Jurisdiction changed');

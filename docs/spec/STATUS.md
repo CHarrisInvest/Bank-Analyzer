@@ -12,8 +12,8 @@ owner confirmed [Phase 9](#next) and separately authorized Stages 1–25 and the
 **Phase 9 in Codex.** The Stage 25 stop is historical. The [run table and Stage 26 handoff](#phase-9-run-stages-2636) replace it.
 The owner requested completion through Stage 26 only and a merge to `de-novo` after verification.
 **Stage 27 is done** ([handoff](#stage-27-handoff), [correction](#stage-27-correction)) and is on `phase-9`,
-not on `de-novo`. **Stage 28, capital markets, is built** on `phase-9` ([handoff](#stage-28-handoff)); its checks on GitHub are
-PENDING. The run goes on to Stage 29 once they pass. Use the [Codex mobile runbook](CODEX_PHASE_9.md) on `phase-9`. Check the live recovery receipt before interpreting a PENDING row.
+not on `de-novo`. **Stage 28, capital markets, is done** on `phase-9` ([handoff](#stage-28-handoff)). The run goes on
+with Stage 29. Use the [Codex mobile runbook](CODEX_PHASE_9.md) on `phase-9`. Check the live recovery receipt before interpreting a PENDING row.
 
 **As of 2026-12-15, Phases 0–7 are complete.** Phase 7 stage 11 passed its acceptance checks and merged into
 `de-novo` in [#398](https://github.com/CHarrisInvest/Bank-Analyzer/pull/398) (`5d150a91`). The owner merged
@@ -685,7 +685,7 @@ The stage commit precedes CI. Its PENDING row is resolved by the verified DONE r
 |---|---|---|---|
 | 26 Syndications | DONE. Independent review and 14/14 steps passed after two correction rounds. [Evidence](../../denovo/README.md#stage-26-final-verification) | [c5c44b2d](https://github.com/CHarrisInvest/Bank-Analyzer/commit/c5c44b2dd960b032f30c1cddab0eb51599da1766) | [6/6, attempt 1](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50871374251) · [2,935 Vitest and 88 Playwright exactly once](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50871374251/job/157022682903) |
 | 27 Loan market | DONE, with a [correction](#stage-27-correction). Independent reviews of both sides passed after eleven correction rounds, the last six each approved by the owner. The chain passed 14 of 14 steps on its second run, after the owner approved the default game’s two ordered pins. [Evidence](../../denovo/README.md#stage-27-verification) | [94f8b437](https://github.com/CHarrisInvest/Bank-Analyzer/commit/94f8b4371481060c7e9ce55c1f3bba931d5c1e33) | [6/6, attempt 2](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/51372215182), on the pull request at `942a4854`, the same tree · [3,529 Vitest and 88 Playwright exactly once](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/51372215182/job/158738837972) |
-| 28 Capital markets | Verified locally: reviews passed after three correction rounds and a last repair, the third and the repair approved by the owner; 14 of 14 steps on the first run. Checks PENDING. [Evidence](../../denovo/README.md#stage-28-verification) | this commit | PENDING |
+| 28 Capital markets | DONE. Reviews passed after three correction rounds and a last repair, the third and the repair approved by the owner. The chain passed 14 of 14 steps on its first run. [Evidence](../../denovo/README.md#stage-28-verification) | [cff85516](https://github.com/CHarrisInvest/Bank-Analyzer/commit/cff85516bb486de277ca68ca6dad3b2e50778869) | [6/6, attempt 1](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/51549347413) · [3,776 Vitest and 88 Playwright exactly once](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/51549347413/job/159321430733) |
 | 29 Underwriting | Not started | — | — |
 | 30 Community development | Not started | — | — |
 | 31 Title | Not started | — | — |

@@ -1,5 +1,7 @@
 import type {Desk as SwapDesk} from './swaps';
 import type {Desk as UnderwritingDesk} from './capital-markets';
+import type {Desk as InsurerDesk} from './insurer';
+import {INSURANCE} from './insurer-capital';
 import type {Desk as SyndicationDesk} from './syndications';
 import type {Desk as TrustDesk} from './securitization';
 import {exemptCoupons} from './capital-markets';
@@ -81,6 +83,7 @@ export interface EntityBooks {
   servicing?: Servicer[];
   swaps?:SwapDesk[];
   underwriters?:UnderwritingDesk[];
+  insurers?:InsurerDesk[];
   syndications?:SyndicationDesk[];
   trusts?:TrustDesk[];
   leases?:LeaseDesk[];
@@ -113,6 +116,7 @@ export function compactEntities(b: EntityBooks, keep: number): EntityBooks {
     ...(b.boxes?{boxes:b.boxes.map(x=>({...x,history:x.history.slice(-keep)}))}:{}),
     ...(b.swaps?{swaps:b.swaps.map(d=>({...d,history:d.history.slice(-keep)}))}:{}),
     ...(b.underwriters?{underwriters:b.underwriters.map(d=>({...d,history:d.history.slice(-keep)}))}:{}),
+    ...(b.insurers?{insurers:b.insurers.map(d=>({...d,history:d.history.slice(-keep)}))}:{}),
     ...(b.syndications?{syndications:b.syndications.map(d=>({...d,history:d.history.slice(-keep)}))}:{}),
     ...(b.trusts?{trusts:b.trusts.map(d=>({...d,history:d.history.slice(-keep)}))}:{}),
     ...(b.leases?{leases:b.leases.map(d=>({...d,history:d.history.slice(-keep),evidence:d.evidence.slice(-keep-101)}))}:{}),
@@ -269,7 +273,7 @@ export function eliminate(c: Catalog, record: PeriodRecord, books: EntityBooks |
     const loan = order?.action === 'advance' ? order.amount : 0;
     if (
       r.closing[at(c.roles.accruedExpenses)] !==
-        -loan - (books.underwriters?.find(d=>d.id===x.scope)?.history.findLast(h=>h.month===record.period)?.unpaid??0) - (books.swaps?.find(d=>d.id===x.scope)?.history.findLast(h=>h.month===record.period)?.unpaid??0) - (books.trusts?.find(d=>d.id===x.scope)?.history.findLast(h=>h.month===record.period)?.unpaid??0) - (books.services?.desks.find(d=>d.id===x.scope)?.history.findLast(h=>h.month===record.period)?.merchant?.restricted??0) - (books.leases?.find(d=>d.id===x.scope)?.history.findLast(h=>h.month===record.period)?.unpaid??0) - (books.servicing?.find(d=>d.id===x.scope)?.history.findLast(h=>h.month===record.period)?.unpaid??0) -
+        -loan - (books.insurers?.find(d=>d.id===x.scope)?.history.findLast(h=>h.month===record.period)?.unpaid??0) - (books.underwriters?.find(d=>d.id===x.scope)?.history.findLast(h=>h.month===record.period)?.unpaid??0) - (books.swaps?.find(d=>d.id===x.scope)?.history.findLast(h=>h.month===record.period)?.unpaid??0) - (books.trusts?.find(d=>d.id===x.scope)?.history.findLast(h=>h.month===record.period)?.unpaid??0) - (books.services?.desks.find(d=>d.id===x.scope)?.history.findLast(h=>h.month===record.period)?.merchant?.restricted??0) - (books.leases?.find(d=>d.id===x.scope)?.history.findLast(h=>h.month===record.period)?.unpaid??0) - (books.servicing?.find(d=>d.id===x.scope)?.history.findLast(h=>h.month===record.period)?.unpaid??0) -
           (books.services?.desks.find((d) => d.id === x.scope)?.history.findLast((h) => h.month === record.period)
             ?.unpaid ?? 0) ||
       Number(r.activity[at(expense)]) < fee
@@ -301,7 +305,32 @@ export function eliminate(c: Catalog, record: PeriodRecord, books: EntityBooks |
     adjust(activity, expense, -fee);
     adjust(activity, mark, r.otherComprehensiveIncome);
   }
+  // The commission the group's insurer pays the group's agency is nobody's income and nobody's cost, and what it still owes is no claim on anybody outside.
+  const { commission, claim } = commissions(books, record.period);
+  const shift = (values: Float64Array, code: string, amount: number) => {
+    values[at(code)] = cents(Number(values[at(code)]) + amount);
+  };
+  if (commission) {
+    shift(activity, pickup, commission);
+    shift(activity, INSURANCE.commissions, -commission);
+  }
+  if (claim) {
+    shift(closing, investment, -claim);
+    shift(closing, INSURANCE.due, claim);
+  }
   return { ...record, closing, activity };
+}
+
+/** What the group's insurers paid the group's agencies in a month, and what of it is still owed at its end. */
+export function commissions(books: EntityBooks | undefined, period: number) {
+  let commission = 0,
+    claim = 0;
+  for (const d of books?.insurers ?? []) {
+    const w = d.history.findLast((h) => h.month === period)?.work;
+    commission += w?.group.commission ?? 0;
+    claim += w?.group.claim ?? 0;
+  }
+  return { commission, claim };
 }
 
 export function bankPickup(b: EntityBooks | undefined, m: number) {
