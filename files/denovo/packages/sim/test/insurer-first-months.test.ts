@@ -79,7 +79,7 @@ describe('an end signed in the first months after the setup (A3, E3, E8)',()=>{
 });
 
 describe('capital signed before the month’s bills take the company under its minimum (A3, E2)',()=>{
- const COST=12860000,refused='Too little to restore statutory capital';
+ const COST=12860000;
  /** At its last close the company has its minimum, the month's bills and `over` more, or less. */
  const near=(over:number)=>b.open(terms,q.license.surplus+50000000+COST+over);
  const parent=(s:GameState)=>b.balance(need(s.organization.parent).ledger,'1120');
@@ -95,14 +95,14 @@ describe('capital signed before the month’s bills take the company under its m
   expect(parent(alone)-parent(s)).toBe(100000000);
   expect(line(s).status).toBe('effective');
  });
- it('decides by the balance the payment leaves, to the cent',()=>{
+ it('settles whatever is paid, and the close decides by what the payment leaves, to the cent',()=>{
   const kept=engine.save(near(-1000));
   const pay=(amount:number)=>{const s=engine.load(kept);sign(s,b.fund(s,'capitalize',amount));twins(s);return s;};
   const under=pay(999),at=pay(1000),over=pay(1001);
   expect([under,at,over].map(s=>[told(s),b.standing(s).excess,line(s).status])).toEqual([
-   ['capitalize 999 cents '+refused,-1000,'suspended'],['capitalize 1000 cents settled',0,'effective'],['capitalize 1001 cents settled',1,'effective']]);
+   ['capitalize 999 cents settled',-1,'suspended'],['capitalize 1000 cents settled',0,'effective'],['capitalize 1001 cents settled',1,'effective']]);
  });
- it('counts what the payment itself adds to the requirement, where the state’s formula asks for more than the minimum surplus',()=>{
+ it('settles a payment beside a requirement the payment itself adds to, where the state’s formula asks for more than the minimum surplus',()=>{
   const s=b.open(),m=month(s),reinsured=12000000000;
   // By hand: 10% of what reinsurers owe and 0.3% of its cash, taken together, and half of that.
   const required=(cash:number)=>Math.ceil(Math.hypot(.003*cash,.1*reinsured)/2),kept=required(0)-50000000;
@@ -118,29 +118,29 @@ describe('capital signed before the month’s bills take the company under its m
     post(c.chart,ledger,{period:m,phase:'opex',source:'test',lines:[debit(dr,amount),credit(cr,amount)]});
    expect(b.standing(x)).toMatchObject({surplus:kept,required:required(kept)});
    settleEntities(c,null,x,{phase:'corporate',month:m,calendar:createCalendar(c.config.game.startDate)});
-   return told(x);
+   return [told(x),need(b.standing(x)).excess<0];
   };
-  expect([least-1,least].map(settled)).toEqual(['capitalize '+(least-1)+' cents '+refused,'capitalize '+least+' cents settled']);
+  expect([least-1,least].map(settled)).toEqual([['capitalize '+(least-1)+' cents settled',true],['capitalize '+least+' cents settled',false]]);
  });
- it('refuses a payment too small to cure; the company stops, takes any sum after that, and opens on the player’s word alone',()=>{
+ it('settles a payment too small to cure; the company stops, takes any sum after that, and opens on the player’s word alone',()=>{
   const s=near(-10000000),alone=engine.load(engine.save(s));
   play(alone);
   sign(s,b.fund(s,'capitalize',5000000));
-  const vote=need(s.governance.minutes.at(-1));
+  const vote=need(s.governance.minutes.at(-1)),paid=month(s);
   twins(s);
-  expect(told(s)).toBe('capitalize 5000000 cents '+refused);
-  // The holding company keeps its money and the board's word is spent.
-  expect(parent(s)).toBe(parent(alone));
-  expect(s.governance.minutes.find(m=>m.month===vote.month&&JSON.stringify(m.proposal)===JSON.stringify(vote.proposal))).toMatchObject({effective:null,withdrawn:true});
-  expect(child(s).history.at(-1)?.order).toBeNull();
-  expect(line(s).status).toBe('suspended');expect(b.standing(s).excess).toBe(-10000000);
+  expect(told(s)).toBe('capitalize 5000000 cents settled');
+  // The money is the insurer's, the board's word is used, and the close still finds it short: it is suspended.
+  expect(parent(alone)-parent(s)).toBe(5000000);
+  expect(s.governance.minutes.find(m=>m.month===vote.month&&JSON.stringify(m.proposal)===JSON.stringify(vote.proposal))).toMatchObject({effective:paid,withdrawn:false});
+  expect(child(s).history.at(-1)?.order).toMatchObject({action:'capitalize',amount:5000000});
+  expect(line(s).status).toBe('suspended');expect(b.standing(s).excess).toBe(-5000000);
   // Suspended, it may be given any sum. Neither a part of what it lacks nor all of it opens the company.
   sign(s,b.fund(s,'capitalize',5000000));twins(s);
   expect(told(s)).toBe('capitalize 5000000 cents settled');
-  expect(b.standing(s).excess).toBe(-5000000-COST);
+  expect(b.standing(s).excess).toBe(-COST);
   expect(b.allowed(s,b.act(s,'restart'))).toBe(false);
   sign(s,b.fund(s,'capitalize',200000000));twins(s);
-  expect(b.standing(s).excess).toBe(195000000-2*COST);
+  expect(b.standing(s).excess).toBe(200000000-2*COST);
   expect(line(s).status).toBe('suspended');
   sign(s,b.act(s,'restart'));twins(s);
   expect(line(s).status).toBe('effective');
