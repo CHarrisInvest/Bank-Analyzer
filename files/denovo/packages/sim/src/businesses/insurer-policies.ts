@@ -146,6 +146,15 @@ export function registerOf(c:Catalog,s:GameState,a:InsurerAppointment|undefined,
  }
  return [...by.values()].sort((a,b)=>a.month-b.month);
 }
+/** A year's premium in force by county after a month, whoever sold it: outside agents' customers and the group's agency's. */
+export function premiumByCounty(s:GameState,d:Desk,book:Book,month:number){
+ const all=book.own.slice();
+ for(const r of book.agency.length?rowsOf(closeAt(s,d.appointment,month),companyName(s,d.id)):[]){
+  const k=book.counties.indexOf(r.county);
+  all[k]=Number(all[k])+r.premium;
+ }
+ return all;
+}
 const PLACED={gross:0,billed:0,immediate:0,claim:0,collected:0,reversal:0,clawback:0,returned:0};
 export const billOf=(s:GameState,a:InsurerAppointment|undefined,month:number)=>closeAt(s,a,month)?.agency?.company??PLACED;
 /** What the agency was told of its appointed company in a month. */

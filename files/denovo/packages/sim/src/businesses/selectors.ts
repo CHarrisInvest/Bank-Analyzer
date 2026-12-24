@@ -5,7 +5,7 @@ import {closing,isBanking} from './investment-bank';
 import {insurerBars,insurerTeam,type Desk as InsurerDesk} from './insurer';
 import {heldForPolicyholders,standingOf} from './insurer-capital';
 import {estimate,factorOf,policiesOf,sum,ticketOf} from './insurer-book';
-import {appointable,asReported,ratios,type Book} from './insurer-policies';
+import {appointable,asReported,premiumByCounty,ratios,type Book} from './insurer-policies';
 import {underwritingValuation} from './capital-markets-economics';
 import {discharged} from './agency-license';
 import {allotment,feeOf,permits} from './capital-markets-book';
@@ -151,11 +151,11 @@ function insurerView(c: Catalog, s: GameState, b: BusinessCase, d: InsurerDesk |
 /** Its policies and claims as the company sees them: nobody knows yet what the open claims will come to. */
 function insurerBook(c: Catalog, s: GameState, d: InsurerDesk, book: Book) {
   const month = s.meta.monthIndex - 1, ticket = ticketOf(c.config), last = d.history.at(-1)?.work;
-  const market = book.pool.reduce((n, x) => n + x, 0), cohorts = [...book.outside, ...book.agency];
+  const own = premiumByCounty(s, d, book, month), market = book.pool.reduce((n, x) => n + x, 0), cohorts = [...book.outside, ...book.agency];
   const base = sum(cohorts, (x) => x.base), named = (xs: typeof cohorts) => xs.map((x) => ({ month: x.month, policies: x.base / ticket, premium: x.premium, unearned: x.unearned }));
   return {
     policies: base / ticket, premium: sum(cohorts, (x) => x.premium), market, share: market ? sum(cohorts, (x) => x.premium) / market : 0,
-    counties: book.counties.map((county, k) => ({ county, market: Number(book.pool[k]), premium: Number(book.own[k]) })),
+    counties: book.counties.map((county, k) => ({ county, market: Number(book.pool[k]), premium: Number(own[k]) })),
     room: last ? { price: last.price, held: last.cause, ceiling: last.ceiling, room: last.room, offered: last.offered, waiting: last.waiting, refused: last.refused } : null,
     outside: named(book.outside), agency: named(book.agency), appointment: d.appointment ?? null,
     appointments: s.businesses.cases.filter((x) => x.terms.agency && appointable(s, d, { agency: x.id, share: 1 })).map((x) => x.id),
