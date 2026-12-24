@@ -2,15 +2,22 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 759,
+  "sequence": 760,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-24T19:11:04.974Z"
+    "heartbeat": "2026-12-24T19:14:06.822Z"
   },
   "base": "cff85516bb486de277ca68ca6dad3b2e50778869",
-  "candidate": "38033b66c7605a91fc334a905eadeb4120d93e4e",
+  "candidate": "1ea4234860fecb93fba3a82f4b0ef34be6935fe3",
   "files": [
+    {
+      "path": "denovo/README.md",
+      "mode": "100644",
+      "blob": "5de408f3f7ee987b55af825025a920ee944f7dec",
+      "bytes": 559854,
+      "sha256": "fcb6627fad7595bd9702bc5f4d1f9bcf284f0a1f21009ab1cd14dd8e50aa4163"
+    },
     {
       "path": "denovo/packages/config/data/accounting/coa.json",
       "mode": "100644",
@@ -560,9 +567,9 @@
     {
       "path": "docs/spec/STATUS.md",
       "mode": "100644",
-      "blob": "17f831a5d90bf647b4eef22296bc005830e950c0",
-      "bytes": 255361,
-      "sha256": "fe878ac398dde3bf036e03677d52693baf92f2d8ecd4749dabde3561994d169c"
+      "blob": "bf92ec5d8c47af28707d3bd3be38d5b368ebd0a3",
+      "bytes": 267628,
+      "sha256": "a70b3da2db93196abc3c3f254e63e8ddd1c4a11550f6fa2ec0506f8e69feedce"
     }
   ],
   "evidence": [
@@ -4215,8 +4222,8 @@
     "ciCheck": null,
     "nextAction": "Whole-stage review of 29 on the frozen copy w29 (tree 52855f66): w1 money, w2 authority, saves and the common contract; integration records on the main tree. Whole-stage correction rounds used: 0 of 2. Play runs of GitHub run 51646715105 still to be read"
   },
-  "parent": "6389d1fb1b5de7c420d4caf153a0503adef9899e",
+  "parent": "89bd08d077f6a3c2e8abab23bb804c55bc6ce0d7",
   "event": "save",
-  "nonce": "27e4c418-02f5-4252-bdee-21404ef12171",
-  "recordedAt": "2026-12-24T19:11:04.974Z"
+  "nonce": "766f366b-bad5-443f-a1ed-81fd6c0a8bf5",
+  "recordedAt": "2026-12-24T19:14:06.822Z"
 }
