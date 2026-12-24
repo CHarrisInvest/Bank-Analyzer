@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 566,
+  "sequence": 567,
   "lock": {
     "id": "f89846e1362a142d94f284943ef6b57505f72304c953e9c419acf9c3f8c029a5",
     "started": "2026-12-23T18:29:25.200Z",
-    "heartbeat": "2026-12-24T02:35:33.459Z"
+    "heartbeat": "2026-12-24T02:35:40.032Z"
   },
   "base": "5baa460491b7961dcd92d01a2ea6bdc185e86c17",
   "candidate": "ff6ec3360f0e6f6f77e6ebbc173c0464d9bfc92e",
@@ -3266,15 +3266,15 @@
     "stage": 28,
     "stageBase": "5baa460491b7961dcd92d01a2ea6bdc185e86c17",
     "lastApprovedStage": 27,
-    "status": "REVIEW_FAILED",
+    "status": "FIXING",
     "unit": "Whole stage",
-    "role": "reviewer",
+    "role": "builder",
     "completedUnits": [
       "A municipal dealer",
       "B FHC dealer, placement and advice",
       "C loss, fixed team and cycle"
     ],
-    "fixAttemptsUsed": 1,
+    "fixAttemptsUsed": 2,
     "checks": [
       {
         "id": "s28-supplied-1",
@@ -3328,10 +3328,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Correction round 2 of 2 by s28-fix2.md"
+    "nextAction": "Fresh builder f2 at work on round 2 of 2 (s28-fix2.md). Then fresh whole-stage re-review. If that fails, stop and report to the owner"
   },
-  "parent": "7608bf0f63fccce3a6c7cfd38c651c72315b3990",
+  "parent": "f2d7e23948fb52df6275543c5a5f82ed76e70274",
   "event": "save",
-  "nonce": "f49d43a1-5210-470a-88d9-3600a9ae9ff8",
-  "recordedAt": "2026-12-24T02:35:33.459Z"
+  "nonce": "71d2a326-187f-41ef-a69f-dca659ec1da0",
+  "recordedAt": "2026-12-24T02:35:40.032Z"
 }
