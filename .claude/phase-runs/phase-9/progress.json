@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 615,
+  "sequence": 616,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-24T07:57:44.316Z"
+    "heartbeat": "2026-12-24T08:03:10.707Z"
   },
   "base": "5baa460491b7961dcd92d01a2ea6bdc185e86c17",
   "candidate": "c0d15a7722203d1806c622b3cafa32c445094c94",
@@ -3423,6 +3423,13 @@
       "sha256": "aae2a87463fbc1e2b045f5aab632b652549843c1b885460bc38bb6cd8ca0b573"
     },
     {
+      "path": "s28-rZ-report.md",
+      "mode": "100644",
+      "blob": "dfdd1ffcd4c509bdf8a042fa50f96583823882f5",
+      "bytes": 7956,
+      "sha256": "8403acdc17d3ea67444baca6e86c76c84f6af87412850b893270e93d666a49c5"
+    },
+    {
       "path": "s28-supplied-1.txt",
       "mode": "100644",
       "blob": "695e10943d6b1fb0491aa9c5eb62f98c0a4fb2fc",
@@ -3490,9 +3497,9 @@
     "stage": 28,
     "stageBase": "5baa460491b7961dcd92d01a2ea6bdc185e86c17",
     "lastApprovedStage": 27,
-    "status": "REVIEWING",
+    "status": "VERIFYING",
     "unit": "Whole stage; round 3",
-    "role": "reviewer",
+    "role": "coordinator",
     "completedUnits": [
       "A municipal dealer",
       "B FHC dealer, placement and advice",
@@ -3506,6 +3513,11 @@
         "result": "passed",
         "exit": 0,
         "evidence": "s28-supplied-1.txt"
+      },
+      {
+        "id": "s28-w13",
+        "command": "three alternating pairs of pnpm sim:run --months 120 --budgets --strict",
+        "result": "running"
       }
     ],
     "decisions": [
@@ -3523,7 +3535,8 @@
       "W8 unused. Agents play no game on supplied data. See s28-checklist.md.",
       "Autosave watcher ended at the 30-minute background limit at checkpoint 497, not a failure of a save. Reconciled against the live tip, same lease, no recovery process left. Builder a1 still at work.",
       "W8 plan for Stage 28: one supplied game to prove and set the ordered pins, then the W13 pairs and the chain. No figure is set from a result.",
-      "W8: supplied game 1 of 6 played 24 December 2026 on side copy i. Hashes c289618f4252b11b / 4ca22b92c2ac768f; without the five empty accounts e5b95f701d1799dd / d4e85be4d48a7fac."
+      "W8: supplied game 1 of 6 played 24 December 2026 on side copy i. Hashes c289618f4252b11b / 4ca22b92c2ac768f; without the five empty accounts e5b95f701d1799dd / d4e85be4d48a7fac.",
+      "W8: W13 candidate runs of the default game count as the same one opening, as in Stage 27."
     ],
     "reviewFindings": [
       "FAIL, unit A, reviewer rA on candidate d4b9eab9: F1 a save made after an underwriting order and a later runoff, conversion or restart in the same month does not load; F2 tax-equivalent income and margin leave out the dealer exempt coupons and inventory. N1-N9 non-blocking. See s28-rA-report.md.",
@@ -3536,7 +3549,8 @@
       "PASS, whole stage engine portion after round 2, reviewer rX1 on candidate 356c3a7a. Four non-blocking findings: 1 and 4 to the fault builder u0, 2 to the records builder, 3 is STATUS 35, in repair. See s28-rX1-report.md.",
       "PASS, records after round 3, reviewer rY2 on tree 9c9b9620, six non-blocking findings. See s28-rY2-report.md.",
       "FAIL, engine and inherited faults after round 3, reviewer rY1 on tree 151e5e55: F1, the check of a saved merchant renewal beside a waiting runoff became too lax (merchant.ts badOrder, service-validation.ts:137); such a file loads and the game stops the next month. No order the candidate accepts leads there. F2, F3 non-blocking. See s28-rY1-report.md.",
-      "FAIL, final verdict on the whole stage, reviewer rY3 on tree 151e5e55, on F1 of rY1 alone, reproduced by its own script. Every other checklist row passes but the coordinator gates. Four small non-blocking points on wording and one needless allowance. See s28-rY3-report.md."
+      "FAIL, final verdict on the whole stage, reviewer rY3 on tree 151e5e55, on F1 of rY1 alone, reproduced by its own script. Every other checklist row passes but the coordinator gates. Four small non-blocking points on wording and one needless allowance. See s28-rY3-report.md.",
+      "PASS, final verdict on the whole stage, fresh reviewer rZ on tree c0d15a77 after the approved last repair, with the combined reports rY1 (all but F1), rY2 and rY3. Five non-blocking notes on records. See s28-rZ-report.md."
     ],
     "openItems": [
       "4.9.7 other banks selling and buying loans: Stage 27. Closed in Stage 27 (9.27.1-2)",
@@ -3559,14 +3573,14 @@
       "Inherited faults reproduced on the base by the round 2 builder, not changed: STATUS 30 (syndications and swaps lose a renewal on conversion), 35 (an entity order stops the game while the swaps office owes a bill or a trust keeps servicing rights), 36 (a swaps office left owing for years makes saves refuse). Before the screens of Stage 35."
     ],
     "blockers": [],
-    "wholeStagePass": false,
+    "wholeStagePass": true,
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Reviewer rZ: recheck of s28/fix4.diff and what depends on it, then the final verdict on the whole stage from the combined reports. Then W13, chain, commit"
+    "nextAction": "W13 running alone (scratch w13-28). Then the chain once, records, READY_TO_PUSH, commit, publish"
   },
-  "parent": "746df724037429635babbe1a157f512e625750f9",
-  "event": "heartbeat",
-  "nonce": "f606f486-b1a1-4202-b664-c6d571f7465a",
-  "recordedAt": "2026-12-24T07:57:44.316Z"
+  "parent": "7d651ba5af9ea4b5ac491928bf17e7de7cc7dd97",
+  "event": "save",
+  "nonce": "2b86ae10-e7fb-4677-a8b1-2cc52df31686",
+  "recordedAt": "2026-12-24T08:03:10.707Z"
 }
