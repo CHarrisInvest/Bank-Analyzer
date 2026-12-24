@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 668,
+  "sequence": 669,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-24T11:55:50.733Z"
+    "heartbeat": "2026-12-24T12:39:14.306Z"
   },
   "base": "cff85516bb486de277ca68ca6dad3b2e50778869",
   "candidate": "0c0e6c846d92404217011ffbc8f8b50432de5a5b",
@@ -3474,7 +3474,8 @@
     ],
     "assumptions": [
       "W8 unused for Stage 29. Agents play no game on supplied data. Frozen: s29-checklist.md, s32-checklist.md.",
-      "Stage 32 built early in side copy s32 (READY, s32-b1-handoff.md); its unit review runs in the frozen copy. It lands only after 29, 30 and 31 and is then reviewed as a whole again."
+      "Stage 32 built early in side copy s32 (READY, s32-b1-handoff.md); its unit review runs in the frozen copy. It lands only after 29, 30 and 31 and is then reviewed as a whole again.",
+      "Container restarted 24 December 2026, 12:38 UTC. The tree equalled checkpoint 668 (0c0e6c84); side copies, scratch and the session directory survived; the three agents resumed. Any suite they had running must be run again by them."
     ],
     "reviewFindings": [],
     "openItems": [
@@ -3491,8 +3492,8 @@
     "ciCheck": null,
     "nextAction": "Review rA of unit A on the frozen copy r29a; builder b1 of unit B on the main tree (s29-b-brief.md); reviewer r1 of Stage 32 in side copy s32"
   },
-  "parent": "44d933774ab78783376c41c9e1147730fac25864",
+  "parent": "cca7e920c4c5ac7757d2f92eef6b094fe18731f1",
   "event": "save",
-  "nonce": "71a0eefb-6f3a-4757-a948-49bd6dcebf00",
-  "recordedAt": "2026-12-24T11:55:50.733Z"
+  "nonce": "3a9a6deb-8cc4-47bd-9442-a85144574c71",
+  "recordedAt": "2026-12-24T12:39:14.306Z"
 }
