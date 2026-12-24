@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 709,
+  "sequence": 710,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-24T15:43:42.813Z"
+    "heartbeat": "2026-12-24T15:53:35.138Z"
   },
   "base": "cff85516bb486de277ca68ca6dad3b2e50778869",
   "candidate": "203e848d629de40939c2586af33f954e5ce931d1",
@@ -3542,6 +3542,13 @@
       "sha256": "b55b6e6e6903cbae8e5cfc8520730f5687eab1825b5f3d9bb0bb5083db038a55"
     },
     {
+      "path": "s29-suite-73a00478.md",
+      "mode": "100644",
+      "blob": "b8695805420567a06acd3a8deeff198f0a8072dc",
+      "bytes": 683,
+      "sha256": "56f26a130850db927f51b0145bc190495f046c74d294e091beffc2801b622105"
+    },
+    {
       "path": "s29-unit0-brief.md",
       "mode": "100644",
       "blob": "bbd0504aa7311b2ab1d59e6700e7d624eafbfe93",
@@ -3673,6 +3680,48 @@
       "blob": "5779a0ac38b66abd3d6882c97137097a02b659b3",
       "bytes": 254114,
       "sha256": "81225c0f09f8c0ca22603765ce7f4f67b68eef61b47f837e8966eb3a655f9045"
+    },
+    {
+      "path": "tool-compare.mjs.txt",
+      "mode": "100644",
+      "blob": "9387ba73f0fe057b7936c927e4cbca011d5850ab",
+      "bytes": 2233,
+      "sha256": "533097016b952e366c5b47ac671dc2405cae78031afd37182e0ede9d027e54a3"
+    },
+    {
+      "path": "tool-denovo-suite.yml.txt",
+      "mode": "100644",
+      "blob": "b6b0f275b533d60e39411cbdab45cd1995447787",
+      "bytes": 2535,
+      "sha256": "1fc99d49fae22d5f91c72688b5d295111d51f5ef80f97979a8ea7d4280d93b74"
+    },
+    {
+      "path": "tool-examples.sh.txt",
+      "mode": "100644",
+      "blob": "0d14431f6fdf0077efba9be8d53d9204dfe6dbbb",
+      "bytes": 675,
+      "sha256": "44fd294a8432e51b1acc484e0e328f779a2a977324d3c858bdb80c58dcf621cd"
+    },
+    {
+      "path": "tool-records.py.txt",
+      "mode": "100644",
+      "blob": "f1f1daead231279ab8daed2dfaa535fbe714bbdd",
+      "bytes": 4381,
+      "sha256": "211561261d83dc040c6c56b57078c88303b757f18b3080158a4383404dd9b572"
+    },
+    {
+      "path": "tool-suite.sh.txt",
+      "mode": "100644",
+      "blob": "ea49cba43c2d863762b3b6dfa476b90312c9d2f0",
+      "bytes": 2480,
+      "sha256": "1058df14c999bccf0da378d58004054b049e4dbdba924d842f3ba66acb977473"
+    },
+    {
+      "path": "tool-summary.mjs.txt",
+      "mode": "100644",
+      "blob": "efa5872f8b14edd3f105a2469abe478f66b5b2fc",
+      "bytes": 2173,
+      "sha256": "76932f62046e46c8ffa38ad9e114617f13ea22dcaad473ef3a715a4862c2755d"
     }
   ],
   "progress": {
@@ -3684,7 +3733,15 @@
     "role": "reviewer",
     "completedUnits": [],
     "fixAttemptsUsed": 1,
-    "checks": [],
+    "checks": [
+      {
+        "id": "s29-suite-73a00478",
+        "command": "temporary branch, full suite in eight parts, lint, types, examples",
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s29-suite-73a00478.md"
+      }
+    ],
     "decisions": [
       "Owner, 23 December 2026: overlap of build and review, merged units (30 two, 31 and 32 one), stages side by side from 29. Stage 32 is built beside this stage in a side copy, saved as patches s32-side-*.txt, and lands only after 29, 30 and 31 are DONE. See owner-approval-overlap.md.",
       "Owner, 23 December 2026: the insurer required minimum is deducted from group capital on its own line; the small holding company exemption stays a size test. See owner-answers-s28-s29.md. Started on the owner word of 24 December, \"Once stage 28 is done, proceed with stage 29\" (owner-continue-s29.md).",
@@ -3716,8 +3773,8 @@
     "ciCheck": null,
     "nextAction": "Review rB: recheck of correction round 1 and full review of unit B in frozen copy r29b; builder c1 of unit C on the main tree (s29-c-brief.md); Stage 32 correction round 1 in side copy s32"
   },
-  "parent": "1d00549ab3c32e4358ec74687e8f6397023fb7aa",
+  "parent": "72c9008812f9f1fa4791e89325702a7f4fb189d4",
   "event": "save",
-  "nonce": "a0342e5a-292c-4dd2-8af7-91f31cbc6f0d",
-  "recordedAt": "2026-12-24T15:43:42.813Z"
+  "nonce": "8d403b18-372e-4bf5-887a-8a7f06e87ded",
+  "recordedAt": "2026-12-24T15:53:35.138Z"
 }
