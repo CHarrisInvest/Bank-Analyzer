@@ -4,7 +4,7 @@ import type {GameState} from '../src/index';
 import {child,desk,last,line,terms} from '../bin/insurer';
 import {marketBench,need,work} from '../bin/insurer-market';
 import type {Close} from '../src/businesses/insurer';
-import {priceOf,quoteOf,ratios} from '../src/businesses/insurer-policies';
+import {money,priceOf,quoteOf,ratios} from '../src/businesses/insurer-policies';
 
 const b=marketBench(),{engine,play,sign,c}=b;
 const begun=engine.save((()=>{const s=b.writer();play(s,2);return s;})()),fresh=()=>engine.load(begun);
@@ -28,6 +28,11 @@ describe('a month on the company’s books (B1, B2)',()=>{
   play(s);
   const next=work(s);
   expect(code(s,'1120')).toBe(before-w.tax-two(w.paid)-h.cost+w.due-next.tax-two(next.refunds)+Math.round(next.refunds[0]*.14)-two(next.paid)-last(s).cost);
+ });
+ it('settles commission, tax and refunds with outside agents, the group’s agency and its partner as a hand sum has them',()=>{
+  // $1,000 through outside agents at 14%, $500 through the group's agency for $70, of which its partner takes 40%. $30 and $10 given back; $4.20 of the outside commission comes back with it, and 20 cents of the agency's, 12 of them its own. 10 cents of last month's bill are disputed.
+  const bill={gross:7000,billed:4200,immediate:3360,claim:840,collected:790,reversal:10,clawback:20,returned:12};
+  expect(money(c,{sold:100000,placed:50000,refunds:[3000,1000],bill})).toEqual({commission:14000-420+7000-10-20,tax:2920,due:100000-14000+50000-840,group:{commission:4200-10-12,claim:840},cash:10-3360-2800+420+20-2920-4000});
  });
  it('rolls premium and reserves from month to month, and every month’s claims to what they came to',()=>{
   const s=old(),rows=desk(s).history.flatMap(h=>h.work?[h.work]:[]);
