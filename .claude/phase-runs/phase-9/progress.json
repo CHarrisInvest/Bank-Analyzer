@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 715,
+  "sequence": 716,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-24T16:15:26.365Z"
+    "heartbeat": "2026-12-24T16:18:24.437Z"
   },
   "base": "cff85516bb486de277ca68ca6dad3b2e50778869",
-  "candidate": "0935a56c4abef1c8ea34efe27e5b8a2a155b9178",
+  "candidate": "760ef1f9e1151e0d12d76bd6b6c75b6ac82fc89e",
   "files": [
     {
       "path": "denovo/packages/config/data/accounting/coa.json",
@@ -378,9 +378,9 @@
     {
       "path": "denovo/packages/sim/test/insurer-float.test.ts",
       "mode": "100644",
-      "blob": "22792350eb57146880a4cda97a16dd582bec423b",
-      "bytes": 24666,
-      "sha256": "09c5bb02bfcce0483417bab25bff78943e5cf3479fd804077ac70ba6bbb57920"
+      "blob": "7ba087369a322abac5fd7ce5ecd2271ee454bfcc",
+      "bytes": 24699,
+      "sha256": "93ed6a5e0a7365c74466f63c9a52b28676b0d07da40437c08cda459fc50f935b"
     },
     {
       "path": "denovo/packages/sim/test/insurer-guards.test.ts",
@@ -3689,6 +3689,13 @@
       "sha256": "81225c0f09f8c0ca22603765ce7f4f67b68eef61b47f837e8966eb3a655f9045"
     },
     {
+      "path": "s32-side-241618.txt",
+      "mode": "100644",
+      "blob": "2bee8cd85f1830ac405f4e87c1f0e5e131ff6a06",
+      "bytes": 254554,
+      "sha256": "d475b041e4d1021b8b228fc5aa14c15610b7f4b7212578b51b68dc6d19bf7260"
+    },
+    {
       "path": "tool-compare.mjs.txt",
       "mode": "100644",
       "blob": "9387ba73f0fe057b7936c927e4cbca011d5850ab",
@@ -3795,8 +3802,8 @@
     "ciCheck": null,
     "nextAction": "Review rB of unit B and round 1 finishes (frozen copy r29b). Builder c1 of unit C on the main tree; when it hands in: GitHub suite, then unit D, then the whole-stage review of 29. Stage 32: when its round 1 hands in, GitHub suite, then it waits in its side copy for its full review at landing"
   },
-  "parent": "89129cc85796f5c4c4a718b3526857415cb18ca8",
+  "parent": "65e30d989eef8771b99da6dab39dbc3e76a743df",
   "event": "save",
-  "nonce": "60a9a5eb-7c4e-4dbc-98dc-999f363a40f3",
-  "recordedAt": "2026-12-24T16:15:26.365Z"
+  "nonce": "5c6aea63-cc87-4c94-af35-2650e821ffe7",
+  "recordedAt": "2026-12-24T16:18:24.437Z"
 }

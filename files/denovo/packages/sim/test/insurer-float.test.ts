@@ -6,7 +6,7 @@ import {consolidatedCapital} from '../src/corporate/capital';
 import {consolidatedClose,parentCatalog} from '../src/corporate/books';
 import {consensusPath} from '../src/macro/outlook';
 import {child,desk,last,line,terms} from '../bin/insurer';
-import {marketBench,need,work} from '../bin/insurer-market';
+import {agencyDesk,marketBench,need,work} from '../bin/insurer-market';
 import {bulletPrice} from '../src/bank/securities-book';
 import {invalidInsurers} from '../src/businesses/insurer';
 import {insurerBonds,surplusOf} from '../src/businesses/insurer-capital';
@@ -291,10 +291,10 @@ describe('saves with bonds (E8)',()=>{
   expect(invalidInsurers(c,structuredClone(base),false,false)).toBe(false);
   for(const f of changes){const x=structuredClone(base);f(x);if(!invalidInsurers(c,x,false,false))expect(()=>engine.load(engine.save(x)),f.toString()).toThrow();}
  },20000);
- it('keeps a save of the month the group’s agency first places policies, with bonds held',()=>{
+ it('keeps a save where the group’s agency was appointed in its own first month, with bonds held',()=>{
   const s=b.withAgency(fresh());
   sign(s,b.appoint(s,.5));twins(s,2);
-  expect(desk(s).history.slice(-2).map(h=>h.work?.placed??0).some(Boolean)).toBe(true);
+  expect(desk(s).history.find(h=>h.order?.appointment)?.month).toBe(agencyDesk(s).history[0]?.month);
   expect(two(need(work(s).float).held)).toBeGreaterThan(0);
  });
  it.each(['runoff','capitalize','distribute','advance','staffing'])('signs its terms and %s in one month, in either turn',name=>{
