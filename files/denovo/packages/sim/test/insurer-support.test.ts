@@ -133,8 +133,9 @@ describe('a company its state ends in the month its tax grew past its cash (E4)'
   expect(desk(x).seized).toBeLessThan(month(x)-1);expect(lack).toBeGreaterThan(0);
   // What others now pay: every policy, claim and bill it owed, and the tax it had no cash for.
   expect(last(s).estate).toBe(-(work(x).unearned+work(x).reserves[0]+work(x).reserves[1]+last(x).unpaid+lack));
-  expect(at(s,'1120')).toBe(0);expect(child(s).tax.payable).toBe(0);
-  sound(s);play(s,2);sound(s);
+  // The tax stays behind with the cash for it, and is paid when the quarter's is due.
+  expect(at(s,'1120')).toBe(owes);expect(child(s).tax.payable).toBe(owes);sound(s);
+  play(s,4);expect(at(s,'1120')).toBe(0);expect(child(s).tax.payable).toBe(0);sound(s);
  });
 });
 
