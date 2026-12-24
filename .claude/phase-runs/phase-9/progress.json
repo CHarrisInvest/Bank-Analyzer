@@ -2,15 +2,64 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 625,
+  "sequence": 626,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-24T09:03:35.113Z"
+    "heartbeat": "2026-12-24T09:09:36.857Z"
   },
   "base": "cff85516bb486de277ca68ca6dad3b2e50778869",
-  "candidate": "9b62d9ed9c3b21e6a52337aa44bc3ab5f812584e",
+  "candidate": "dd32745b3ad38134664a7685dc81932356611d7f",
   "files": [
+    {
+      "path": "denovo/packages/config/data/accounting/coa.json",
+      "mode": "100644",
+      "blob": "cabf173976f63bc4cd50e3eccb99c1b8ab285df2",
+      "bytes": 35816,
+      "sha256": "b0ebadfa192f648ee882819632117edb2a030f70e9e708f2b3386d02b2ca7504"
+    },
+    {
+      "path": "denovo/packages/config/data/businesses/authority.json",
+      "mode": "100644",
+      "blob": "dcb70b49bc73a1373dda01a027a9fa85af9d980e",
+      "bytes": 13590,
+      "sha256": "05a20a5bb2e00c7160c46c6750d0c33a2c6f4a4a7b347b54b97491549a725dd1"
+    },
+    {
+      "path": "denovo/packages/config/data/businesses/insurer.json",
+      "mode": "100644",
+      "blob": "e4ac94c30afd73cc5ef519b2ca901658924bf1c5",
+      "bytes": 3787,
+      "sha256": "ca41ca3bdbbab62f348369fe72cc536c71ea15144dbd59fd125fadb2957be1aa"
+    },
+    {
+      "path": "denovo/packages/config/src/authority.ts",
+      "mode": "100644",
+      "blob": "1edd58d3568a2362d01fa8e83fa27af5352bac98",
+      "bytes": 11083,
+      "sha256": "871208e540b4410a615bd4b790e7e95aa9bf0005068116091059bd91ceba23b0"
+    },
+    {
+      "path": "denovo/packages/config/src/bank.ts",
+      "mode": "100644",
+      "blob": "ffc8ce014368b23608bf7d74cc46fb748eed5b86",
+      "bytes": 15013,
+      "sha256": "cda005b111b3869825ca90cbce0782d024ddcca05a401b38a687d50e65b0d8b3"
+    },
+    {
+      "path": "denovo/packages/config/src/index.ts",
+      "mode": "100644",
+      "blob": "5403d0c9fece1526137841aec3d999dc5a63417e",
+      "bytes": 9762,
+      "sha256": "5a65af7c750dc7af56bb10142cd77c0546ff386ee66a69e98520762fbd35c4ae"
+    },
+    {
+      "path": "denovo/packages/config/src/insurer.ts",
+      "mode": "100644",
+      "blob": "384a8dba473759c4690694ca0185de5946539625",
+      "bytes": 3015,
+      "sha256": "dccefa92acbcae4ad9c3abd6d4a0a5e3fdc004d5ae3b83b9bd4746c1b4c00d37"
+    },
     {
       "path": "docs/spec/STATUS.md",
       "mode": "100644",
@@ -3027,8 +3076,8 @@
     "ciCheck": null,
     "nextAction": "Unit A builder for Stage 29 on the main tree and the Stage 32 builder in side copy s32"
   },
-  "parent": "3809757431a30b3e0320f5a37944a7952d8eeac7",
+  "parent": "5aa9f51640d4a1460df357979f824d27cd804f16",
   "event": "save",
-  "nonce": "73e92432-c368-403d-ba9d-6d8347c81467",
-  "recordedAt": "2026-12-24T09:03:35.113Z"
+  "nonce": "a8d93e0e-1cf5-4bd8-bf8e-0682c976eeac",
+  "recordedAt": "2026-12-24T09:09:36.857Z"
 }

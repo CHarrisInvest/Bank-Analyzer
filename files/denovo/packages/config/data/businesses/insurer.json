@@ -1,0 +1,20 @@
+{
+ "schemaVersion": 1,
+ "source": "12 ID 31 and §4.5, 10 §7.1, 06 §4.4, 20 §5.3, 9.P1 row 29. Cents, shares and decimal annual rates; salaries by the year, other costs by the month. Judgment (W8) for an insurer that writes property and casualty cover in the bank's home state, set once and frozen on 24 December 2026 before any result was observed. Rules, from general knowledge with nothing fetched. License: a new insurer's certificate of authority takes six months, as long as the group's broker-dealers wait for their membership, since the state reviews a plan, an actuary's opinion and every officer; states aim at about three months for a complete file and seldom see one at once. Filing $25,000 for the state's fees, the actuary's opinion, background checks and counsel, five times a dealer's membership filing, for the larger file. Minimum surplus $5,000,000: states ask from about one to five million dollars of a new company that writes several property and casualty lines, and the top of the range is taken because this one writes both. Risk-based capital: the shape of the industry's formula, which adds what does not move together by the root of the sum of the squares. Factors: 0.3% of cash in banks; nothing on bonds of the Treasury and its agencies and 1% on other investment-grade bonds; 5% of premiums due from agents and policyholders, which are cancelled if unpaid; 10% of what reinsurers owe, the usual charge for a sound one. Claims reserves: 20% for property, whose claims are settled within a year, and 30% for casualty, whose claims stay open for years and move more. Premiums of twelve months, net of reinsurance: 25% for property, whose years differ more, and 20% for casualty. Catastrophe: all of the net loss of a year that comes once in a hundred, which is what the formula itself takes. Authorized control level: half the total, as the formula has it. Levels: twice the authorized control level, below which the company files a plan, and one and a half times, below which the state may order one; both warn here and lock nothing (the owner's list for this stage has one legal floor). Margin: a new company opens keeping twice the required minimum when it pays anything out, the level at which no plan is asked for; the player sets it and never under one. Team: three officers at $220,000, for underwriting, actuarial work and claims, whatever the size, since a state asks who holds each post; between a risk officer at $150,000 and the chief of a small bank at $350,000 in appendix B §9.1; for each underwriting team an underwriter at the $105,000 of that table and a claims adjuster at the $65,000 it gives an operations specialist; the loading is the staff's own (1.32). A partner's insurer takes a part of the policies the lead company underwrites and settles, so it keeps one officer and an adjuster who checks the claims. Platform: $50,000 a month for policy administration, rate filings, the statutory statement and its audit, between the municipal desk's and the investment bank's; $15,000 with a partner, whose systems do most of the work. Review: $6,000 a month for an outside check of rates and reserves, between those two desks' as well.",
+ "license": { "months": 6, "filing": 2500000, "surplus": 500000000 },
+ "capital": {
+  "cash": 0.003,
+  "bonds": { "government": 0, "other": 0.01 },
+  "receivables": 0.05,
+  "recoverables": 0.1,
+  "reserves": { "property": 0.2, "casualty": 0.3 },
+  "premiums": { "property": 0.25, "casualty": 0.2 },
+  "catastrophe": 1,
+  "authorized": 0.5,
+  "levels": { "company": 2, "regulatory": 1.5 },
+  "margin": 2
+ },
+ "team": { "officer": 22000000, "underwriter": 10500000, "adjuster": 6500000, "own": [3, 1, 1], "partner": [1, 0, 1] },
+ "platform": { "own": 5000000, "partner": 1500000 },
+ "review": 600000
+}
