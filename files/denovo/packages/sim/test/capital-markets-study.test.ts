@@ -8,7 +8,7 @@ import {bankConfig} from '@denovo/config';
 import {describe,expect,it} from 'vitest';
 import {studyIssues,studyMandates} from '../src/businesses/capital-markets-economics';
 import type {GameState} from '../src/index';
-import {agreeIssue,agreeMandate,bankOf,inShort,ISSUE_BANDS,ISSUES,issueSheet,kindsAlone,MANDATE_BANDS,MANDATES,mandateSheet,sweepIssues,sweepMandates,tally} from '../bin/capital-markets-study';
+import {agreeIssue,agreeMandate,bankOf,free,inShort,ISSUE_BANDS,ISSUES,issueSheet,kindsAlone,MANDATE_BANDS,MANDATES,mandateSheet,sweepIssues,sweepMandates,tally} from '../bin/capital-markets-study';
 import {ask as askMunicipal,bench,desk,last,need,take as takeMunicipal} from '../bin/capital-markets';
 import {ask,bankBench,take} from '../bin/investment-bank';
 import {setup} from '../bin/servicing';
@@ -120,6 +120,16 @@ describe('every case of the studies',()=>{
   const stepped=agreeIssue(c,bank(5000*M,{funding:.0363}),{...issue,spread:.009}).z.stepped;
   expect(stepped.crossings).toEqual([27,37,48]);
   expect([26,27,36,37,47,48].map(n=>Number(stepped.curve[n])>=0)).toEqual([false,true,true,false,false,true]);
+ });
+ it('counts what is paid back and what the bank has the money for, on the desk’s own costs and with the bank’s shared by either method',()=>{
+  // The shares are the example's, by revenue and by risk weight; a bank has 2% of its assets free, in cash and in capital.
+  const of=(shared:number)=>tally(sweepIssues(c,a=>bank(a,{shared,funding:.0363,cash:free(c,a),headroom:free(c,a)}))),sizes=(...xs:[number,number][])=>ISSUES.assets.map((assets,i)=>({assets,sustained:need(xs[i])[0],funded:need(xs[i])[1]}));
+  expect(free(c,5000*M)).toBe(100*M);
+  expect(of(0)).toMatchObject({breakEven:246,attainable:88,sustained:77,funded:34,bySize:sizes([13,0],[32,5],[32,29])});
+  expect(of(7_064_776)).toMatchObject({breakEven:189,attainable:56,sustained:56,funded:24,annual:{within:51,above:138},months:{below:41,within:11,above:4},bySize:sizes([4,0],[26,0],[26,24])});
+  expect(of(6_871_044)).toMatchObject({breakEven:192,attainable:56,sustained:56,funded:24,annual:{within:54,above:138},months:{below:43,within:9,above:4},bySize:sizes([4,0],[26,0],[26,24])});
+  const banker=tally(sweepMandates(c,a=>bank(a,{setup:505_000*$,cash:free(c,a),headroom:free(c,a)})));
+  expect(banker).toMatchObject({sustained:108,funded:36,bySize:[[3000,36,0],[10000,36,0],[30000,36,36]].map(([assets,sustained,funded])=>({assets:Number(assets)*M,sustained,funded}))});
  });
  it('investment banking: breaks even at nine mandates, all that one banker hears of, and pays back only with more work or better fees',()=>{
   const rows=sweepMandates(c,a=>bank(a,{setup:505_000*$})),t=tally(rows);

@@ -130,6 +130,7 @@ export function tally(rows:readonly Row[]){
  const count=(f:(x:Row)=>boolean)=>rows.filter(f).length,part=(xs:readonly Row[],key:'annual'|'months')=>Object.fromEntries(['below','within','above',null].map(v=>[v??'none',xs.filter(x=>x.bands[key]===v).length]));
  const of=(xs:readonly Row[])=>({cases:xs.length,breakEven:xs.filter(x=>x.z.first!==null).length,attainable:xs.filter(x=>x.z.distance!==null&&x.z.distance<=0).length,sustained:xs.filter(x=>x.z.sustained!==null).length,annual:part(xs,'annual'),months:part(xs,'months')});
  return {...of(rows),funded:count(x=>x.z.funded!==null),crossings:rows.reduce((n,x)=>n+x.z.crossings.length,0),stepped:rows.reduce((n,x)=>n+x.z.stepped.crossings.length,0),undone:count(x=>x.z.stepped.crossings.length>1),
+  bySize:[...new Set(rows.map(x=>x.assets))].map(assets=>({assets,sustained:count(x=>x.assets===assets&&x.z.sustained!==null),funded:count(x=>x.assets===assets&&x.z.funded!==null)})),
   ordinary:of(rows.filter(x=>!x.z.x.stress)),adverse:of(rows.filter(x=>x.z.x.stress))};
 }
 /** One case in a few lines: how many mandates a year it takes to cover the year's costs, whether or not the team could close as many, how many there are, and what the year comes to. */
