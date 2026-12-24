@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 570,
+  "sequence": 571,
   "lock": {
     "id": "f89846e1362a142d94f284943ef6b57505f72304c953e9c419acf9c3f8c029a5",
     "started": "2026-12-23T18:29:25.200Z",
-    "heartbeat": "2026-12-24T02:43:53.226Z"
+    "heartbeat": "2026-12-24T02:47:57.181Z"
   },
   "base": "5baa460491b7961dcd92d01a2ea6bdc185e86c17",
-  "candidate": "962f30cd2262d073a5694131e3cc3937ae9e1693",
+  "candidate": "d0b5d5b597cfd8499cb63a84407c5e565905121c",
   "files": [
     {
       "path": "denovo/README.md",
@@ -364,9 +364,9 @@
     {
       "path": "denovo/packages/sim/test/capital-markets-books.test.ts",
       "mode": "100644",
-      "blob": "b756f19066ef3017da4ce7ec03992455395f0293",
-      "bytes": 15566,
-      "sha256": "133080f34227dbc393de9ecf6d58f0e5b94f1be2b2c55c4d34431df30b765c69"
+      "blob": "c92e9be72ca5186ce501c1dd37d1e83b997b2d6a",
+      "bytes": 16853,
+      "sha256": "f13af592e2939bdba9deb2e7b6bf8ef894a34d6231d5db7f99555b6dd7c3db45"
     },
     {
       "path": "denovo/packages/sim/test/capital-markets-cycle.test.ts",
@@ -385,9 +385,9 @@
     {
       "path": "denovo/packages/sim/test/capital-markets-guards.test.ts",
       "mode": "100644",
-      "blob": "055f5b2baa55501e6dffb503eceb5cc9d69fab81",
-      "bytes": 21850,
-      "sha256": "cd9691b13cfaedd47cfe6ed7cc7281a80f97f6867fea9f61b984d69a054a8cb2"
+      "blob": "f005fe6a64a5eaff73a3e6c27e938ea66c3ef67a",
+      "bytes": 23178,
+      "sha256": "cbf3bf3a22f3b23724695cf59751c8746d07fcf5dbab7253e84402e160a0e7ec"
     },
     {
       "path": "denovo/packages/sim/test/capital-markets-study.test.ts",
@@ -434,9 +434,9 @@
     {
       "path": "denovo/packages/sim/test/investment-bank-authority.test.ts",
       "mode": "100644",
-      "blob": "7091fffbc1e7cde71575f36eac6f5985e54dbab4",
-      "bytes": 22214,
-      "sha256": "276598da139d4a3061e8fa977a4d68aa357fa075f3e7850867c46797699c1713"
+      "blob": "a280d75383a46a11c396266ab1a64ad5542d06eb",
+      "bytes": 22529,
+      "sha256": "461065be539a4930c9b40e712ab8302abc58e90a49bc6d5e46da1191c961b04b"
     },
     {
       "path": "denovo/packages/sim/test/investment-bank-guards.test.ts",
@@ -3330,8 +3330,8 @@
     "ciCheck": null,
     "nextAction": "Fresh builder f2 at work on round 2 of 2 (s28-fix2.md). Then fresh whole-stage re-review. If that fails, stop and report to the owner"
   },
-  "parent": "0ed147c01c7265719f94a9700d5f31ef8d183278",
+  "parent": "2def0b8b941c4fb82d997a31a9c45397710b07b1",
   "event": "autosave",
-  "nonce": "65cfcfa1-bdec-45fa-a371-69fa1db29898",
-  "recordedAt": "2026-12-24T02:43:53.226Z"
+  "nonce": "eeddc148-a9de-47b1-8e6b-6e16dbd01c5e",
+  "recordedAt": "2026-12-24T02:47:57.181Z"
 }

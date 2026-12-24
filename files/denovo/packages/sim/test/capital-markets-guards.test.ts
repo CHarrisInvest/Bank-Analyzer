@@ -136,6 +136,16 @@ describe('an order and what is signed after it in the same month',()=>{
   expect(desk(packet).history).toEqual(desk(s).history);
   survives(s,1);
  });
+ it('sends the worker the last years of a long history and no more, on which it forecasts the same',()=>{
+  // As many months as the tax rules look back on: what a subsidiary's own books keep in the same copy.
+  const s=b.working(),keep=bankConfig.tax.valuationAllowance.lookbackMonths;
+  play(s,keep);
+  const all=desk(s).history,sent=desk(engine.loadForecast(engine.forecastPacket(s))).history;
+  expect(keep).toBe(36);
+  expect(all.length).toBeGreaterThan(keep+3);
+  expect(sent).toEqual(all.slice(-keep));
+  survives(s,1);
+ });
  it('goes with an offer to sell the desk and the runoff that follows',()=>{
   const s=engine.load(ready(terms)),month=s.meta.monthIndex;
   sign(s,under(s,need(orders.takes)(s)));
@@ -292,6 +302,18 @@ describe('what stops a signature or a closing',()=>{
    f(s);
    expect(plan(s)).toMatchObject({deals:[],evidence:{reason,slots:0,cash:0},refusals:[{by:'order',reason}]});
   }
+ });
+ it('signs at most four fifths of what its team could close where a department head decides, and all of it by a policy',()=>{
+  expect(q.limits.pace).toBe(.8);
+  const signed=(mode:'policy'|'delegated')=>{
+   const s=b.working(),xs=ask(s,{security:'go',par:200000000},{security:'go',par:210000000},{security:'go',par:220000000});
+   const h=b.send(s,{policy:{...bounds,mode,commitment:300000000,inventory:2000000000}});
+   // Three places, and dearest first: 80% of three is two whole ones.
+   expect(h.evidence.slots).toBe(3);
+   return [h.deals.map(d=>xs.findIndex(x=>x.issuer===d.mandate.issuer)),h.refusals.map(r=>[xs.findIndex(x=>x.issuer===r.issuer),r.reason])];
+  };
+  expect(signed('policy')).toEqual([[2,1,0],[]]);
+  expect(signed('delegated')).toEqual([[2,1],[[0,'House pace']]]);
  });
  it('leaves the second of two desks on one bank only the cash the first has not taken',()=>{
   const s=signs(b.working());

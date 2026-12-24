@@ -44,6 +44,13 @@ describe('inventory in the books of the bank that signed',()=>{
   post(c.chart,ledger,{period:openPeriod(ledger),phase:'corporate',source:'underwriting.sale',lines:[debit('1120',cents(go+revenue)),credit('1350',cents(go+revenue))]});
   expect(liquid({...s.bank,ledger})-liquid(s.bank)).toBe(go+revenue);
  });
+ it('moves its risk weight from Treasury’s row to the desk’s in the management accounts, whose rows still add up to the reported figure',()=>{
+  const s=holding(),reported=need(s.bank.capital).riskWeightedAssets,view=engine.profitability(s,{method:'rwa',span:'month',entity:1});
+  const row=need(view.health.find(x=>x.name==='muniDealer')),want=.2*kept(s,'go').value+.5*kept(s,'revenue').value;
+  expect(want).toBeGreaterThan(1000000);
+  expect(row.rwa).toBeCloseTo(want,0);
+  expect(Math.abs(view.health.reduce((n,x)=>n+x.rwa,0)-reported)).toBeLessThan(1);
+ });
  it('counts in the 5% trading test of the community bank ratio: qualifies at the limit and not one cent over it',()=>{
   const s=b.working(),month=openPeriod(s.bank.ledger),total=(l:typeof s.bank.ledger)=>c.chart.leaves.reduce((n,a)=>n+(a.class==='asset'?Number(l.balances[a.leaf]):0),0);
   const limit=Math.floor(total(s.bank.ledger)*.05);
@@ -192,6 +199,16 @@ describe('inventory of the holding company’s dealer',()=>{
   expect(s.meta.monthIndex%3).not.toBe(0);
   x.sign(lent,order('advance',10000000));x.play(lent);
   expect(need(child(lent).history.at(-1)).collateral).toBe(balance(x.engine,child(lent).ledger,'1120')-10000000-owed);
+  // In the month that pays a quarter's tax the payment comes before the advance, so nothing is kept out of the pledge.
+  const paying=x.engine.load(x.engine.save(s));
+  while(paying.meta.monthIndex%3)x.play(paying);
+  const due=child(paying).tax.payable;
+  expect(due).toBeGreaterThan(0);
+  x.sign(paying,{entityOrders:[{id:1,month:paying.meta.monthIndex,action:'advance',amount:10000000}]});x.play(paying);
+  const lending=need(child(paying).history.at(-1));
+  expect(lending).toMatchObject({order:{action:'advance'},collateral:balance(x.engine,child(paying).ledger,'1120')-10000000});
+  expect(lending.settlement.federal.paid+lending.settlement.state.paid).toBeGreaterThan(0);
+  x.engine.load(x.engine.save(paying));
   // A closing and a distribution signed for the same month: the closing is paid first.
   const [go]=ask(s,{security:'go',par:200000000,spread:.02}),before=x.engine.statements(s,{scope:'parent'}).cashFlow.closing;
   x.sign(s,{underwriting:{id:1,month:s.meta.monthIndex,takes:[take(need(go))]},...order('distribute',kept)});x.play(s);

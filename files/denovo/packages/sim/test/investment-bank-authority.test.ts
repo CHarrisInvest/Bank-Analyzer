@@ -347,7 +347,10 @@ describe('the end of a desk',()=>{
  });
  it('converts to a partner’s desk, which waits for its own reviews and signs its share of each kind',()=>{
   const s=fresh();
+  // The clearing agreement was renewed a month before: the partner's application has the new date, and so has the desk it opens.
+  b.send(s,{renew:{clearing:mandate.clearing,expires:300,accepted:true}});
   sign(s,{business:{id:1,month:s.meta.monthIndex,action:'convert',counterparty:'lead',bankShare:.4,setupCents:10000000}});
+  expect(line(s).terms.underwriter).toEqual({...mandate,expires:300});
   const signed=s.meta.monthIndex;
   twins(s);
   expect(s.businesses.cases.map(x=>x.status)).toEqual(['runoff','review']);
@@ -356,6 +359,7 @@ describe('the end of a desk',()=>{
   expect(line(s)).toMatchObject({earliest:signed+6+3,effective:signed+6+3+1});
   sign(s,b.order(s,'capitalize',300000000));play(s);
   sign(s,b.order(s,'commit',10000000));play(s,3);
+  expect(desk(s,1).expires).toBe(300);
   const at=need(desk(s,1).history.at(-1));
   at.offers=[{issuer:s.meta.monthIndex*1000+1,kind:'advice',security:'company',qualified:false,par:2500000000,months:6,spread:.026}];
   sign(s,{underwriting:{id:2,month:s.meta.monthIndex,takes:at.offers.map(take)}});
