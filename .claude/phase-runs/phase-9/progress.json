@@ -2,15 +2,23 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 622,
+  "sequence": 623,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-24T08:50:51.881Z"
+    "heartbeat": "2026-12-24T08:59:04.115Z"
   },
   "base": "cff85516bb486de277ca68ca6dad3b2e50778869",
-  "candidate": "47045cfb77d56592c27c7b53a0c23a3b6d54473b",
-  "files": [],
+  "candidate": "9b62d9ed9c3b21e6a52337aa44bc3ab5f812584e",
+  "files": [
+    {
+      "path": "docs/spec/STATUS.md",
+      "mode": "100644",
+      "blob": "17f831a5d90bf647b4eef22296bc005830e950c0",
+      "bytes": 255361,
+      "sha256": "fe878ac398dde3bf036e03677d52693baf92f2d8ecd4749dabde3561994d169c"
+    }
+  ],
   "evidence": [
     {
       "path": "builder-lessons.md",
@@ -2638,6 +2646,13 @@
       "sha256": "51a782f84287b08208464457e5611a0be57884845119663ce04b16c2d3933505"
     },
     {
+      "path": "s28-ci.md",
+      "mode": "100644",
+      "blob": "4b5302d0eb4d71144da75ab6336ffb134f70f15c",
+      "bytes": 570,
+      "sha256": "f64900c491a1c4ebbb594e7ee4d4eb7b49b2257caeaf453e3c91eb994f9e296e"
+    },
+    {
       "path": "s28-design.md",
       "mode": "100644",
       "blob": "3214bfcec42db57b17950ee32526c3d78b470b16",
@@ -2970,9 +2985,9 @@
   "progress": {
     "stage": 28,
     "stageBase": "5baa460491b7961dcd92d01a2ea6bdc185e86c17",
-    "lastApprovedStage": 27,
-    "status": "PENDING_CI",
-    "unit": "Whole stage; round 3",
+    "lastApprovedStage": 28,
+    "status": "DONE",
+    "unit": null,
     "role": "coordinator",
     "completedUnits": [
       "A municipal dealer",
@@ -3066,11 +3081,11 @@
     "wholeStagePass": true,
     "localGatesPass": true,
     "ciRun": "51549347413",
-    "ciCheck": null,
-    "nextAction": "CI run 51549347413 (push, cff85516) in progress. All six jobs and the exactly-once check must pass. Then DONE receipt"
+    "ciCheck": "159321430733",
+    "nextAction": "Stage 28 is DONE. Carry the STATUS receipt into Stage 29. Freeze its checklist from the draft and the owner answers, start unit A, and build Stage 32 in a side copy (owner approval of 23 December)"
   },
-  "parent": "f9216bf34710d1569b3608c65dbf5647a50f940f",
+  "parent": "ad7e0a165e5f1e7ab6e486937184de0bf058285b",
   "event": "save",
-  "nonce": "cd3b4d07-b12b-4c3c-b1ec-47cd8197050c",
-  "recordedAt": "2026-12-24T08:50:51.881Z"
+  "nonce": "950b997f-8908-4ca1-93b0-f716ae122794",
+  "recordedAt": "2026-12-24T08:59:04.115Z"
 }
