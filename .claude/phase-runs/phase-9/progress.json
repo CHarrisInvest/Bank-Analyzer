@@ -2,12 +2,8 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 607,
-  "lock": {
-    "id": "f89846e1362a142d94f284943ef6b57505f72304c953e9c419acf9c3f8c029a5",
-    "started": "2026-12-23T18:29:25.200Z",
-    "heartbeat": "2026-12-24T06:52:44.683Z"
-  },
+  "sequence": 608,
+  "lock": null,
   "base": "5baa460491b7961dcd92d01a2ea6bdc185e86c17",
   "candidate": "151e5e5506367ec7cdc8ad57295b15a9db114390",
   "files": [
@@ -3538,8 +3534,8 @@
     "ciCheck": null,
     "nextAction": "Owner decision awaited on s28-fix4-proposed.md: approve the one-line repair with tests and a recheck of the affected part. Resume: acquire the exact tip, restore (or keep this tree, candidate as saved), apply fix4, review, final verdict, W13, chain, commit"
   },
-  "parent": "6eb393e30dbbff55756b6da290237150f7bfee6e",
-  "event": "save",
-  "nonce": "ae8957df-331c-477f-a2ed-ca6b2ba40c7e",
-  "recordedAt": "2026-12-24T06:52:44.683Z"
+  "parent": "a4bd93cda2cccac9c71e4cb58b147e2d20d72975",
+  "event": "release",
+  "nonce": "8c3c9808-ede1-4226-ad2e-956841e9d818",
+  "recordedAt": "2026-12-24T06:52:51.272Z"
 }
