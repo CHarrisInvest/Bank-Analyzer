@@ -69,6 +69,19 @@ for h in J['rows']:
     owing=pay[0]+pay[1] if pay else 0
     wage=r((h['officers']*22e6+h['seats']*17e6)*1.32/12);cost=wage+5e6+6e5
     need=sum(due_(a,m) for a in acc);left=cash-owing+due+(r(back*.14)-pt-back)+coupon+mat+got-cpaid
+    # Cash that will not reach claims and bills: bonds go before their time, the soonest due first, at what the month's market gives for the coupons and the par that are left. The gain or loss is income now.
+    short=max(0,need+cost-left);soldpar=soldfor=0
+    if short and bonds:
+        cv=h['market']['curve'];ms=J['curveMonths']
+        def yat(n):
+            if n<=ms[0]: return cv[0]
+            i=next(i for i,v in enumerate(ms) if v>=n);return cv[i] if ms[i]==n else cv[i-1]+(cv[i]-cv[i-1])*(n-ms[i-1])/(ms[i]-ms[i-1])
+        for b in sorted(bonds,key=lambda b:b['due']):
+            if short<=0: break
+            n=b['due']-m;y=yat(n)/12;v=sum(b['y']/12/(1+y)**k for k in range(1,n+1))+1/(1+y)**n
+            par=min(b['par'],math.ceil(short/v));gets=away(par*v);b['par']-=par;soldpar+=par;soldfor+=gets;short-=gets
+        bonds=[b for b in bonds if b['par']]
+    left+=soldfor;ck('sold early',soldpar,f['sold'][0],m);ck('and brought',soldfor,f['sold'][1],m)
     paid=[0,0]
     for a in acc: n=due_(a,m);a['paid']+=n;paid['pc'.index(a['k'])]+=n
     left-=need+cost;ck('paid',sum(paid),sum(E['paid']),m)
@@ -87,7 +100,7 @@ for h in J['rows']:
     left-=bought
     # owner's money and income tax: 21% and 6% on the year's profit after a loss carried forward, 80% of profit at the most; quarters in January, April, July, October; a year's refund in April
     o=h['order'];own=o['amount'] if o and o['action']=='capitalize' else 0
-    pre=earned-ccost-sum(inc)-sum(dev)+borne-com-pt+coupon-cost
+    pre=earned-ccost-sum(inc)-sum(dev)+borne-com-pt+coupon-cost+soldfor-soldpar
     if cal==1: open_=nol[:];Y=[0,0];un2=un_[:];rec=sum(-min(0,v) for v in un_);cur=[0,0];owed_prior=[max(0,v) for v in un_];un_=[max(0,v) for v in un_]
     tpaid=0
     if (cal-1)%3==0 and pay: tpaid=sum(pay)

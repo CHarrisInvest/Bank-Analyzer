@@ -4,7 +4,7 @@ import {need} from '../bin/capital-markets';
 import {child,desk,insurerBench,line,terms} from '../bin/insurer';
 import {credit,debit,post,type PostingLine} from '../src/accounting/ledger';
 import {capitalBar,invalidInsurers} from '../src/businesses/insurer';
-import {requiredOf,riskCapital,statutoryAt,surplusOf,type Risks} from '../src/businesses/insurer-capital';
+import {requiredOf,riskCapital,statutoryAt,heldForPolicyholders,surplusOf,type Risks} from '../src/businesses/insurer-capital';
 import {cents} from '../src/core/money';
 import {insuranceDeduction} from '../src/corporate/capital';
 import {trial} from '../src/corporate/payout';
@@ -67,6 +67,12 @@ describe('the company’s own books',()=>{
   expect(with_(['1120',590000000],['1620',2700000],['1625',-2700000],['3210',10000000])).toBe(690000000);
   // One cent of it not reserved is a cent too many.
   expect(with_(['1120',590000000],['1620',2700000],['1625',-2699999],['3210',9999999])).toBe(690000000);
+ });
+ it('keeps cash back for policyholders and reinsurers alike, less the bonds bought with it',()=>{
+  const x=new Float64Array(c.chart.leaves.length),set=(code:string,v:number)=>{x[c.chart.leafByCode.get(code) as number]=v;};
+  // $400.00 unearned, $300.00 of claims and $25.01 due to reinsurers; $100.00 of bonds now worth $98.00. What a reinsurer owes frees nothing.
+  for(const [code,v] of [['2380',-40000],['2382',-30000],['2384',-2501],['1320',10000],['1325',-200],['1662',99999]] as const)set(code,v);
+  expect(heldForPolicyholders(c,x)).toBe(40000+30000+2501-9800);
  });
  it('goes on at exactly the minimum, and stops one cent under it at the close that finds it so',()=>{
   // Its first month costs $128,600: three officers with their loading, the platform and the review.

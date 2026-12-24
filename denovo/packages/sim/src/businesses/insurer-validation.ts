@@ -141,7 +141,7 @@ export function invalidPolicies(c:Catalog,s:GameState,d:Desk,b:BusinessCase,pack
    if(quote.cause!==w.cause||quote.ceiling!==w.ceiling||quote.room!==w.room||register&&agencySoldIn(s,w.appointment,m)?.room!==quote.agency)return true;
   }
   const policies=register?now:handedOver(now),renewed=open?Math.min(w.room,renewable(c.config,policies,m,price)):0;
-  if(w.renewed!==renewed||w.cancelled!==cancelling(c.config,policies,m)||w.moved>premiumOf(policies.outside)+w.renewed+w.won)return true;
+  if(w.renewed!==renewed||w.cancelled!==cancelling(c.config,policies,m)||w.moved>premiumOf(policies.outside)-ending(policies.outside,m)-w.cancelled+w.renewed+w.won)return true;
   // A hired team's customers who may follow it do, where any are to be had at all.
   const brings=followers(c,d,route,w.price,m);
   if(open&&(d.hire!==undefined&&brings>=1&&w.offered&&!w.portable||book&&i===history.length-1&&otherSize(c,s,d,book,route,h,w,premiumOf(policies.outside),ending(policies.outside,m)+w.cancelled,brings)))return true;

@@ -262,6 +262,12 @@ describe('a reinsurer that fails (C2)',()=>{
   expect(x.engine.insurerCover(s,1,{retention:50000000,limit:100000000}).map(o=>o.reinsurer)).toEqual([4,2,3]);
   play(s,3);
   expect(work(s).cession?.lost??0).toBe(0);expect(work(s).cession?.collected??0).toBe(0);
+  // The next cover is with the one that took its place. A save that says the failed one signed it again, in every place alike, does not load.
+  storms={};x.sign(s,{insurer:{id:1,month:month(s),cover:need(x.engine.insurerCover(s,1,{retention:50000000,limit:100000000})[1])}});x.play(s);
+  expect(work(s).cession?.failed).toBeUndefined();x.engine.load(x.engine.save(s));
+  const y=structuredClone(s),h=need(desk(y).history.at(-1));
+  for(const z of [need(h.order?.cover),need(h.work?.cession?.cover),need(desk(y).cover)])z.reinsurer=1;
+  expect(()=>x.engine.load(x.engine.save(y))).toThrow('Invalid insurer close');
  },20000);
  it('fails in no projection and in no given economy',()=>{
   const s=x.writer(terms,500000000);play(s,4);

@@ -13642,3 +13642,73 @@ short on its own costs into about $18,000 earned.
 | W13, three pairs | Forecast 186.77 → 169.83 ms (−9.1%), preview 203.13 → 218.23 (+7.4%), mean month 923 → 955. Two of three runs before and three of three after missed the strict 150 ms on an uneven machine |
 | Chain | One run, 14 of 14 in 1,770 s. 3,776 unit and 88 browser cases exactly once. Forecast 157 ms, preview 241, save 26,517,322 bytes. Both ordered pins hold on the final code |
 | CI | On the pushed commit; in the DONE record and the next stage’s STATUS |
+
+### 2026-12-24 — Phase 9 Stage 29 — Underwriting
+
+Row 29 of 9.P1 (catalog 31), after 15, 22 and 23, in the
+[Phase 9 run](STATUS.md#phase-9-run-stages-2636). Base cff85516.
+[Decisions 9.29.1–61](OWNER_DECISIONS.md#phase-9-stage-29--underwriting).
+[Worked examples and evidence](../../denovo/README.md#underwriting).
+Judgment figures, each with its reason, are in
+`config/data/businesses/insurer.json`.
+
+**Built.** An insurer of a financial holding company: property and
+casualty cover, in the home state. It needs the board's vote, notice, a
+state license and capital of its own, reckoned by a state's formula from
+its own books. It covers people who are insured already, through outside
+agents and the group's own agency. Premium is earned over the year,
+claims are estimated, corrected and paid over up to three years. The
+player signs cover with reinsurers, who may fail, and may put what is
+held for policyholders in bonds. Storms strike neighboring counties
+together and hit many policies at once.
+
+Under its minimum it takes nobody new until money comes and the player
+restarts it. Under 70% of its authorized control level its state takes it
+over for good (the owner, 9.29.38). The minimum leaves the group's
+regulatory capital (the owner, 9.29.3). From the license on, whose two
+filings ($50,000) the bank pays, the bank's capital, risk-weighted assets
+and category are the same to the cent with the insurer and without.
+
+**Deviations and what is left.** The takeover is an act 12 §3 does not
+name; the owner approved it. One floor stands where the owner had been
+told of the authorized level alone: the greater of it and $5M (9.29.1).
+Screens: Stage 35. New open items 38–45 in STATUS, source checks first.
+
+**Said plainly.**
+- The premium a cover is priced on was changed after a first print-out
+  (9.29.27). No figure moved.
+- The study's bands were written after the builder had made a rough sum
+  in the head, near $12M of premium (9.29.49).
+- A group needs at least $55.0M of equity to form an insurer, $51.0M with
+  a partner, by the board's rule on one outlay (9.29.7).
+- The accounts charge an insurer none of the bank's common costs
+  (9.29.47).
+
+**Reviews and rounds.** Units A to D, each by a fresh builder. A review of
+unit A failed it on two points: an end signed in the month after the
+setup stopped the game, and capital signed in time was refused at 11a. A
+review of unit B failed it on two: a company opened by hiring a rival's
+team could not be ended once that team had brought a customer, and a save
+could be given another size of market. A round each mended them. By the
+owner's word of 24 December units C and D had no review of their own. The
+whole stage's review: to be filled by the coordinator.
+
+**The study, misses kept.** Base case, two teams at standard rates:
+
+| | Own costs, as charged | With shared costs, by revenue / by risk weight |
+|---|---|---|
+| Breaks even at | $11.0M of premium | $18.5M / $18.5M |
+| A year at 10,000 policies | $1.71M | $0.31M / $0.31M |
+| Earned back | in 47 months | not in ten years, by either |
+| Of 486 cases, break even; earned back | 297; 204 | 162; 96 by either |
+| Inside $8–25M; inside 24–84 months | 261; 171 | 144; 69 by either |
+
+| Measure | Result |
+|---|---|
+| Save 112, rule 55. One re-pin | `save.test.ts` c62f3c57eb6ef05e / a6519f3edd973694 → a1724084f4318e47 / 5d95e3c5b3f433b7; `economy-game.test.ts` babd537e526ea01c / 53a984cba11f6664 → bbf081638fd178b7 / c26b748352bd86fb. Without the eleven empty accounts all four old hashes return, and every older one |
+| Inherited examples | 39 exit 0. 34 byte for byte; `abl`, `brokerage`, `correspondent`, `ndfi` and `warehouse` gain only empty rows |
+| Sums outside the engine | One company through storms, 35 months, 945 figures, and the review's of two years of policies to the last claim, 2,200: largest difference 0 cents. The study's 1,458 cases within a dollar |
+| Random play on invented banks | Builders and reviews of units A and B about 3,540 bank-months, unit C 660, unit D 13 games of 45 months. 42 longer runs on GitHub: to be filled by the coordinator |
+| Breaking the code on purpose | The last 72 lines on GitHub: 68 caught. The other four are checks another one makes first |
+| Default game, 24 / 120 months | To be filled by the coordinator |
+| W13, chain, CI | To be filled by the coordinator |

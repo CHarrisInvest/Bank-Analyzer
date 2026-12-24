@@ -1,3 +1,5 @@
+// 2026-12-24 9.29 v112. Removing the eleven zero insurance leaves restores c289618f4252b11b / 4ca22b92c2ac768f (`beforeInsurance`,
+// printed with --checkpoints). Net income, assets and CET1 are Stage 28's to the cent.
 // 2026-12-24 9.28 v111. Removing the five zero underwriting leaves (1350, 4227, 4228, 7188, 7189) restores e5b95f701d1799dd /
 // d4e85be4d48a7fac (`beforeUnderwriting`, printed with --checkpoints). Net income, assets and CET1 are Stage 27's to the cent.
 // 2026-12-23 9.27 v110, approved by the owner. The other banks trade loans: ten-year NI $9,100,942.66 to $9,215,924.10.
@@ -34,7 +36,7 @@
 // 243 funded attempts raised $15,266,201,546 net. 4,230 survivors and $9,100,942.66 NI.
 export const pinned = {
   seed: 'DE-NOVO', data: '2026-06-30-ba8e91da0b', months: 120,
-  early: 'c289618f4252b11b', final: '4ca22b92c2ac768f',
+  early: 'e9df0be84706ffab', final: '122d8105035a9bd9',
 };
 
 export function inspectRun(output: string) {

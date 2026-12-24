@@ -24,19 +24,34 @@ play.mts 11 60 liftout
 play.mts 12 60 partner
 play.mts 13 60 build
 play.mts 14 60 liftout
-altered.mts build month|at.once
-altered.mts build at.work|suspended|its.standing
-altered.mts build winding.down.[14]|under.its.minimum$
-altered.mts build taken.over|under.its.state|ended|closed|converted
-altered.mts liftout month|at.once
-altered.mts liftout at.work|suspended|its.standing
-altered.mts liftout winding.down.[14]|under.its.minimum$
-altered.mts liftout taken.over|under.its.state|ended|closed|converted
-altered.mts partner month|at.once
-altered.mts partner at.work|suspended|its.standing
-altered.mts partner winding.down.[14]|under.its.minimum$
-altered.mts partner taken.over|under.its.state|ended|closed|converted
 year.mts .6 .01
 year.mts 1.2 .004
 year.mts .8 .015
 year.mts .4 .006
+altered.mts build 0 1 month|at.once
+altered.mts build 0 4 at.work|suspended|its.standing
+altered.mts build 1 4 at.work|suspended|its.standing
+altered.mts build 2 4 at.work|suspended|its.standing
+altered.mts build 3 4 at.work|suspended|its.standing
+altered.mts build 0 2 winding.down.[14]|under.its.minimum$
+altered.mts build 1 2 winding.down.[14]|under.its.minimum$
+altered.mts build 0 2 taken.over|under.its.state|ended|closed|converted
+altered.mts build 1 2 taken.over|under.its.state|ended|closed|converted
+altered.mts liftout 0 1 month|at.once
+altered.mts liftout 0 4 at.work|suspended|its.standing
+altered.mts liftout 1 4 at.work|suspended|its.standing
+altered.mts liftout 2 4 at.work|suspended|its.standing
+altered.mts liftout 3 4 at.work|suspended|its.standing
+altered.mts liftout 0 2 winding.down.[14]|under.its.minimum$
+altered.mts liftout 1 2 winding.down.[14]|under.its.minimum$
+altered.mts liftout 0 2 taken.over|under.its.state|ended|closed|converted
+altered.mts liftout 1 2 taken.over|under.its.state|ended|closed|converted
+altered.mts partner 0 1 month|at.once
+altered.mts partner 0 4 at.work|suspended|its.standing
+altered.mts partner 1 4 at.work|suspended|its.standing
+altered.mts partner 2 4 at.work|suspended|its.standing
+altered.mts partner 3 4 at.work|suspended|its.standing
+altered.mts partner 0 2 winding.down.[14]|under.its.minimum$
+altered.mts partner 1 2 winding.down.[14]|under.its.minimum$
+altered.mts partner 0 2 taken.over|under.its.state|ended|closed|converted
+altered.mts partner 1 2 taken.over|under.its.state|ended|closed|converted

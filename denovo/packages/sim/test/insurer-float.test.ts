@@ -250,6 +250,9 @@ describe('the float in the group (C3)',()=>{
   expect(within.cet1+need(within.insurance).tier1-out.cet1-need(out.insurance).tier1).toBe(mark+tax);expect(within.subsidiaryOci).toBeUndefined();
   const exposure=(x:typeof out,k:string)=>need(x.items.find(i=>i.id==='insurer:1:'+k)).exposure;
   expect([exposure(out,'ust_note'),exposure(out,'corp_ig'),exposure(within,'ust_note'),exposure(within,'corp_ig')]).toEqual([...f.held,...f.value]);
+  // With every mark counted the group has that much less, though its own rules leave it out.
+  const {capital:all}=need(s.valuation.history.at(-1)),htm=bank.tangibleEquityAllIn-bank.tangibleEquity;
+  expect(need(parent.review).capital.subsidiaryOci).toBe(mark+tax);expect(all.allIn-all.cet1).toBeCloseTo(bank.accumulatedOci-bank.accumulatedOciIncluded+mark+tax+htm,2);
   // Weights: companies' bonds count in full; the tax asset on the marks counts only with them.
   expect(within.riskWeightedAssets-out.riskWeightedAssets).toBeCloseTo(f.value[1]-f.held[1]+tax,2);
  });

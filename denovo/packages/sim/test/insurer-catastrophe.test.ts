@@ -86,6 +86,9 @@ describe('what a projection and a given economy take instead (D1, E7)',()=>{
   const y=engine.load(engine.save(s));engine.playAlong(y,consensusPath(need(y.macro).outlook),(12+8-calendar(month(y)))%12+1);
   expect(need(work(y).expected)).toBeGreaterThan(0);
   spoil(y,z=>{const w=work(z);w.expected=need(w.expected)+1;w.incurred[0]++;});
+  // A worker's copy starts in the middle and works no month again: the map and the season prove it there.
+  const copy=engine.loadForecast(engine.forecastPacket(y));work(copy).expected=need(work(copy).expected)+1;
+  expect(()=>engine.loadForecast(engine.forecastPacket(copy))).toThrow('other storms');
  });
  it('says the same to the forecast’s worker, tells no storm in advance and changes nothing',()=>{
   const s=engine.load(begun);play(s,2);

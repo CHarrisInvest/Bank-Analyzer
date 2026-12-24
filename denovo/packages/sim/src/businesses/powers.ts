@@ -62,10 +62,10 @@ export function powers(catalog: Catalog, regional: RegionalModel | null, state: 
   return bars;
 }
 
-/** What `powers` says of a financial holding company that has lost its standing: the loss itself, and the order against its bank that may be the cause of it. */
+/** What `powers` says of a financial holding company that has lost its standing: the loss itself, and the formal agreement or the bank's want of capital that may be the cause of it. A consent order is no such cause: it stops the money too. */
 export function standingBars(catalog: Catalog, state: GameState) {
   const order = restrictionsOf(catalog, state, state.meta.monthIndex).activitiesBarredBy;
-  return state.organization.fhcSince === null || fhcEligibility(insuredStanding(catalog, state, state.meta.monthIndex), state.organization.parent).eligible && state.organization.restrictedSince === null ? [] : [STANDING_LOST, ...(order ? [order] : [])];
+  return state.organization.fhcSince === null || fhcEligibility(insuredStanding(catalog, state, state.meta.monthIndex), state.organization.parent).eligible && state.organization.restrictedSince === null ? [] : [STANDING_LOST, ...(order && order !== 'consent' ? [order] : [])];
 }
 
 const isRegistered=(p:AuthorityProfile)=>p.power==='registered'||p.power==='advisory';
