@@ -4,7 +4,7 @@ import {need} from '../bin/capital-markets';
 import {child,desk,insurerBench,line,terms} from '../bin/insurer';
 import {credit,debit,post,type PostingLine} from '../src/accounting/ledger';
 import {capitalBar,invalidInsurers} from '../src/businesses/insurer';
-import {requiredOf,riskCapital,statutoryAt,type Risks} from '../src/businesses/insurer-capital';
+import {requiredOf,riskCapital,statutoryAt,surplusOf,type Risks} from '../src/businesses/insurer-capital';
 import {cents} from '../src/core/money';
 import {insuranceDeduction} from '../src/corporate/capital';
 import {trial} from '../src/corporate/payout';
@@ -54,6 +54,19 @@ describe('the company’s own books',()=>{
   expect(y.authorized).toBe(Math.ceil(Math.sqrt((cash*.003)**2+45000000**2)/2));
   book(s,['8396',70000000],['2382',-70000000]);
   expect(b.standing(s).surplus).toBe(x.surplus-70000000);
+ });
+ it('counts bonds at cost, and no tax asset, whether it is reserved in full or stands on their marks',()=>{
+  // $6,000,000.00 of cash and $1,000,000.00 of bonds at cost, all of it paid in: $7,000,000.00 whatever the market and the tax on it say.
+  const zero=new Float64Array(c.chart.leaves.length),with_=(...xs:[string,number][])=>{const x=zero.slice();for(const [code,v] of [['1120',600000000],['1320',100000000],['3110',-700000000],...xs] as [string,number][])x[c.chart.leafByCode.get(code) as number]=v;return surplusOf(c,x);};
+  expect(with_()).toBe(700000000);
+  // $50,000.01 under cost, and 27% of that a tax asset nobody reserves: $13,500.00. Counted, it would make surplus of a loss.
+  expect(with_(['1325',-5000001],['1620',1350000],['3310',3650001])).toBe(700000000);
+  // $50,000.00 over cost, and the tax that will be owed on it.
+  expect(with_(['1325',5000000],['2340',-1350000],['3310',-3650000])).toBe(700000000);
+  // A loss of $100,000.00 carried forward: its asset of $27,000.00 is reserved in full, and only the loss counts.
+  expect(with_(['1120',590000000],['1620',2700000],['1625',-2700000],['3210',10000000])).toBe(690000000);
+  // One cent of it not reserved is a cent too many.
+  expect(with_(['1120',590000000],['1620',2700000],['1625',-2699999],['3210',9999999])).toBe(690000000);
  });
  it('goes on at exactly the minimum, and stops one cent under it at the close that finds it so',()=>{
   // Its first month costs $128,600: three officers with their loading, the platform and the review.

@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 749,
+  "sequence": 750,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-24T18:34:10.438Z"
+    "heartbeat": "2026-12-24T18:43:11.125Z"
   },
   "base": "cff85516bb486de277ca68ca6dad3b2e50778869",
-  "candidate": "a884f75fa934cf65d7b077f27ad15f3d94374b01",
+  "candidate": "52855f667037cf21444aff047a8bdfbfa99c1ee0",
   "files": [
     {
       "path": "denovo/packages/config/data/accounting/coa.json",
@@ -420,9 +420,9 @@
     {
       "path": "denovo/packages/sim/test/insurer-capital.test.ts",
       "mode": "100644",
-      "blob": "d6befdb1a3251594497ac85491b833bab0a2a9dc",
-      "bytes": 14815,
-      "sha256": "7399e35aea0cb1278eefb1d1670cddd16d7697ac0c7868869476c271fd5f90ff"
+      "blob": "13fd6b68fe9ab79878f210ecdf6c7cae16cdb497",
+      "bytes": 16141,
+      "sha256": "3cba414a07d7f37318fb3e7087ca2471417ef8adf790fc8c62e56f2c71f2c6df"
     },
     {
       "path": "denovo/packages/sim/test/insurer-catastrophe.test.ts",
@@ -3745,6 +3745,13 @@
       "sha256": "b5fcc292c4cd174aeea3df6c55bc05631e8be90d84494cc40bbce423724cdf22"
     },
     {
+      "path": "s29-probe-trial.md",
+      "mode": "100644",
+      "blob": "c00fdd07e6c6ccc2e4d47bcc5fb056545a401067",
+      "bytes": 1831,
+      "sha256": "534482fcc03080fc98f24946c9a2f58b7858d0da830000456aff1aa4ce260cb8"
+    },
+    {
       "path": "s29-rA-report.md",
       "mode": "100644",
       "blob": "77496407191f644f7d92469359c0678195d7b921",
@@ -3948,6 +3955,13 @@
       "sha256": "f94352d00f5cd50a9c97a7e80ee16f1c9496edc089c3b00a19ca31ca661664c6"
     },
     {
+      "path": "tool-clock.sh.txt",
+      "mode": "100644",
+      "blob": "3038d3fa6a94ae5305db9424b40b90fe919e0333",
+      "bytes": 378,
+      "sha256": "620f8b08104f5faa2fba91410458ff6fdf4b29015ff9f61ccddd57a9b750347c"
+    },
+    {
       "path": "tool-compare.mjs.txt",
       "mode": "100644",
       "blob": "9387ba73f0fe057b7936c927e4cbca011d5850ab",
@@ -3960,6 +3974,13 @@
       "blob": "b6b0f275b533d60e39411cbdab45cd1995447787",
       "bytes": 2535,
       "sha256": "1fc99d49fae22d5f91c72688b5d295111d51f5ef80f97979a8ea7d4280d93b74"
+    },
+    {
+      "path": "tool-denovo-suite2.yml.txt",
+      "mode": "100644",
+      "blob": "c24f2ec464d161134a30dc159525124116feb870",
+      "bytes": 3053,
+      "sha256": "51b0abcab26783455dcec0712b6b3eb183f8a64592943304aba420dac61a3abf"
     },
     {
       "path": "tool-examples.sh.txt",
@@ -3976,11 +3997,25 @@
       "sha256": "8e4ae31ada83fbe21a925abf9a0ceed8676ad5a488a06f392ab1e7e376836213"
     },
     {
+      "path": "tool-mutate2.py.txt",
+      "mode": "100644",
+      "blob": "329e5090d557d7ce2c1f70f00207959f8a4a58ed",
+      "bytes": 2058,
+      "sha256": "197328fa7560ec19e2e749d0aeb4b9058cfd80af09ddc34ff144ba7af0281408"
+    },
+    {
       "path": "tool-probe.mts.txt",
       "mode": "100644",
       "blob": "cb7e4881b4cb2ff0cd64ebe7ceea428f91014382",
       "bytes": 4295,
       "sha256": "5d4e05ac10108d37aefe122621626f506d5d96fb633a0a35c4ed45efbf788290"
+    },
+    {
+      "path": "tool-probes.sh.txt",
+      "mode": "100644",
+      "blob": "fbe807f052857d6e7baf101c4efb5b0b9bac82fc",
+      "bytes": 961,
+      "sha256": "355ac6b6457d521b14d871e1c941b12f9e86f35ab66dfaf53d99995e9c88bcbf"
     },
     {
       "path": "tool-records.py.txt",
@@ -3995,6 +4030,13 @@
       "blob": "ea49cba43c2d863762b3b6dfa476b90312c9d2f0",
       "bytes": 2480,
       "sha256": "1058df14c999bccf0da378d58004054b049e4dbdba924d842f3ba66acb977473"
+    },
+    {
+      "path": "tool-suite2.sh.txt",
+      "mode": "100644",
+      "blob": "da6561ba4467e86c12a48ae78d152fc507689650",
+      "bytes": 3222,
+      "sha256": "a450350fe739003ec554b2b5f636106161cc987f464b582021798d718e5dcc06"
     },
     {
       "path": "tool-summary.mjs.txt",
@@ -4073,8 +4115,8 @@
     "ciCheck": null,
     "nextAction": "Builder d1 lands early-review round 2 on the main tree and finishes unit D; GitHub suite; whole-stage review (two rounds of its own). Side copy r29b holds the round until then (patch s29-f2-final.txt against tree 73a00478)"
   },
-  "parent": "a911aacf113e78c70d14c710c1f7b52ddfa256de",
+  "parent": "40ab3d9da5affe67c1e824a81ee59fbabed3e73d",
   "event": "save",
-  "nonce": "c34c26f1-c882-4c50-bf19-b49273f5035f",
-  "recordedAt": "2026-12-24T18:34:10.438Z"
+  "nonce": "d0b478e0-eff5-482c-9a8a-2b3fcef6aa44",
+  "recordedAt": "2026-12-24T18:43:11.125Z"
 }

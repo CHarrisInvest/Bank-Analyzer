@@ -1,0 +1,86 @@
+name: De Novo suite (temporary branch)
+# Only on the temporary branch of the Phase 9 run. It checks one saved version and is never merged.
+on:
+  push:
+    branches: ['claude/festive-fermi-f6josb']
+permissions:
+  contents: read
+concurrency:
+  group: denovo-suite-${{ github.sha }}
+defaults:
+  run:
+    working-directory: denovo
+jobs:
+  static:
+    runs-on: ubuntu-latest
+    strategy: { fail-fast: false, matrix: { step: [lint, typecheck, list] } }
+    steps:
+      - &checkout
+        uses: actions/checkout@v7
+      - &node
+        uses: actions/setup-node@v7
+        with: { node-version-file: '.nvmrc' }
+      - &pnpm
+        run: npm install --global "$(node -p "require('./package.json').packageManager")"
+      - &install
+        run: pnpm install --frozen-lockfile
+      - if: matrix.step != 'list'
+        run: pnpm ${{ matrix.step }}
+      - if: matrix.step == 'list'
+        run: mkdir -p .verify && pnpm exec vitest list --no-static-parse --json=.verify/unit-list.json
+      - if: matrix.step == 'list'
+        uses: actions/upload-artifact@v7
+        with: { name: suite-list, path: denovo/.verify/unit-list.json, include-hidden-files: true, retention-days: 3 }
+  unit:
+    runs-on: ubuntu-latest
+    strategy: { fail-fast: false, matrix: { part: [1, 2, 3, 4, 5, 6, 7, 8] } }
+    steps:
+      - *checkout
+      - *node
+      - *pnpm
+      - *install
+      - run: mkdir -p .verify && pnpm test --shard=${{ matrix.part }}/8 --reporter=default --reporter=json --outputFile.json=.verify/unit-${{ matrix.part }}.json
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with: { name: 'suite-unit-${{ matrix.part }}', path: 'denovo/.verify/unit-*.json', include-hidden-files: true, retention-days: 3 }
+  examples:
+    runs-on: ubuntu-latest
+    strategy: { fail-fast: false, matrix: { part: [0, 1, 2] } }
+    steps:
+      - *checkout
+      - *node
+      - *pnpm
+      - *install
+      - name: The base commit beside it
+        run: |
+          B=$(cat ../.github/suite/base); git fetch --depth=1 origin "$B"; git worktree add --detach ../../base "$B"
+          cd ../../base/denovo && pnpm install --frozen-lockfile
+      - run: bash ../.github/suite/examples.sh ${{ matrix.part }} 3
+  play:
+    runs-on: ubuntu-latest
+    strategy: { fail-fast: false, matrix: { part: [0, 1, 2, 3] } }
+    steps:
+      - *checkout
+      - *node
+      - *pnpm
+      - *install
+      - run: bash ../.github/suite/probes.sh play ${{ matrix.part }} 4
+  errors:
+    runs-on: ubuntu-latest
+    strategy: { fail-fast: false, matrix: { part: [0, 1, 2, 3, 4, 5] } }
+    steps:
+      - *checkout
+      - *node
+      - *pnpm
+      - *install
+      - run: bash ../.github/suite/probes.sh errors ${{ matrix.part }} 6
+  summary:
+    if: always()
+    needs: [static, unit, examples, play, errors]
+    runs-on: ubuntu-latest
+    steps:
+      - *checkout
+      - *node
+      - uses: actions/download-artifact@v8
+        with: { pattern: 'suite-*', merge-multiple: true, path: denovo/.verify }
+      - run: node ../.github/suite/summary.mjs '${{ toJSON(needs) }}'
