@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 605,
+  "sequence": 606,
   "lock": {
     "id": "f89846e1362a142d94f284943ef6b57505f72304c953e9c419acf9c3f8c029a5",
     "started": "2026-12-23T18:29:25.200Z",
-    "heartbeat": "2026-12-24T06:41:40.184Z"
+    "heartbeat": "2026-12-24T06:48:52.889Z"
   },
   "base": "5baa460491b7961dcd92d01a2ea6bdc185e86c17",
   "candidate": "151e5e5506367ec7cdc8ad57295b15a9db114390",
@@ -3367,6 +3367,20 @@
       "sha256": "cd01ada741048bb07dc7e62cc80f702543aae0ad48fa1490451ad5643d9e100b"
     },
     {
+      "path": "s28-rY1-report.md",
+      "mode": "100644",
+      "blob": "93f43a9d9bf2f5ffe3e5ba5490906be5b5c3948a",
+      "bytes": 8612,
+      "sha256": "161bcc44681979f619a798e05530fa339841e5a022d468fa6b6350ccd63b040f"
+    },
+    {
+      "path": "s28-rY2-report.md",
+      "mode": "100644",
+      "blob": "1101fb4fe8ee407ba6adaa9069d2a355e7379e7b",
+      "bytes": 9478,
+      "sha256": "e7b5747e5238c11cd6b71305c0aeedf4956c3da1cd706b92a16e8ffdf7048b6b"
+    },
+    {
       "path": "s28-supplied-1.txt",
       "mode": "100644",
       "blob": "695e10943d6b1fb0491aa9c5eb62f98c0a4fb2fc",
@@ -3434,7 +3448,7 @@
     "stage": 28,
     "stageBase": "5baa460491b7961dcd92d01a2ea6bdc185e86c17",
     "lastApprovedStage": 27,
-    "status": "REVIEWING",
+    "status": "REVIEW_FAILED",
     "unit": "Whole stage; round 3",
     "role": "reviewer",
     "completedUnits": [
@@ -3476,7 +3490,9 @@
       "FAIL, whole stage, reviewer rW2 (config, tests, records) on candidate ff6ec336: the fully allocated study result required by checklist C4 is missing from README, log and STATUS 32 (text only). Findings 2-6 non-blocking, records only. Vitest 3,715 of 3,715, 24 browser cases, 38 examples as expected. See s28-rW2-report.md.",
       "PASS, whole stage engine portion, reviewer rW1 on candidate ff6ec336, six non-blocking findings: 1-3 into correction round 2, 4 to Stage 35, 5-6 no action. See s28-rW1-report.md.",
       "FAIL, whole stage, reviewer rX2 (config, tests, records) on candidate 356c3a7a: README, log, STATUS 32 and the CLI comment say 9.17.9 leaves a subsidiary without shared costs; the row says the opposite and ID 27 is charged. The investment bank fully allocated result is therefore missing (C4) and the choice is not logged. The error began in rW2 F1 and in the coordinator orders fix2.md. F2, F3 non-blocking test gaps. See s28-rX2-report.md.",
-      "PASS, whole stage engine portion after round 2, reviewer rX1 on candidate 356c3a7a. Four non-blocking findings: 1 and 4 to the fault builder u0, 2 to the records builder, 3 is STATUS 35, in repair. See s28-rX1-report.md."
+      "PASS, whole stage engine portion after round 2, reviewer rX1 on candidate 356c3a7a. Four non-blocking findings: 1 and 4 to the fault builder u0, 2 to the records builder, 3 is STATUS 35, in repair. See s28-rX1-report.md.",
+      "PASS, records after round 3, reviewer rY2 on tree 9c9b9620, six non-blocking findings. See s28-rY2-report.md.",
+      "FAIL, engine and inherited faults after round 3, reviewer rY1 on tree 151e5e55: F1, the check of a saved merchant renewal beside a waiting runoff became too lax (merchant.ts badOrder, service-validation.ts:137); such a file loads and the game stops the next month. No order the candidate accepts leads there. F2, F3 non-blocking. See s28-rY1-report.md."
     ],
     "openItems": [
       "4.9.7 other banks selling and buying loans: Stage 27. Closed in Stage 27 (9.27.1-2)",
@@ -3498,15 +3514,17 @@
       "Stage 28, for the log and Phase 12: net capital of IDs 27 and 32 counts tax receivables and deferred tax; under the shipped figures the house limits bind before net capital.",
       "Inherited faults reproduced on the base by the round 2 builder, not changed: STATUS 30 (syndications and swaps lose a renewal on conversion), 35 (an entity order stops the game while the swaps office owes a bill or a trust keeps servicing rights), 36 (a swaps office left owing for years makes saves refuse). Before the screens of Stage 35."
     ],
-    "blockers": [],
+    "blockers": [
+      "F1 of s28-rY1-report.md: one-line repair and a test need the owner approval, since round 3 was the last approved round"
+    ],
     "wholeStagePass": false,
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Final reviews of round 3: rY2 records (frozen copy y), rY1 engine and inherited faults, rY3 boundaries and the final verdict on this candidate. Any blocking finding goes back to the owner"
+    "nextAction": "WAIT FOR THE OWNER. Reviewer rY3 (read-only) may finish and report other findings. With approval: the one-line repair with a test in the merchant check, recheck of the affected part, final verdict, then W13, chain, commit"
   },
-  "parent": "51815adbf51b8358bc1fdefd9766ae542dd1ac75",
-  "event": "heartbeat",
-  "nonce": "7906fd6f-1785-4b6a-9fa5-c65be0f15389",
-  "recordedAt": "2026-12-24T06:41:40.184Z"
+  "parent": "4feb0d9ecd2620d35b670bea5de39eb86d5a71dc",
+  "event": "save",
+  "nonce": "2925bbea-a95a-41fb-a101-af42ecb4ea22",
+  "recordedAt": "2026-12-24T06:48:52.889Z"
 }
