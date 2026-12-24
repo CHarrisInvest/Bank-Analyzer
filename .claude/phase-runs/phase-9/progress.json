@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 559,
+  "sequence": 560,
   "lock": {
     "id": "f89846e1362a142d94f284943ef6b57505f72304c953e9c419acf9c3f8c029a5",
     "started": "2026-12-23T18:29:25.200Z",
-    "heartbeat": "2026-12-24T01:44:43.155Z"
+    "heartbeat": "2026-12-24T01:46:46.693Z"
   },
   "base": "5baa460491b7961dcd92d01a2ea6bdc185e86c17",
-  "candidate": "c5380c960bd5bf5ffc20be68cac816b7082c35d1",
+  "candidate": "2a96e0d39e4e128105dd5fc90c17b9ad5c397162",
   "files": [
     {
       "path": "denovo/README.md",
@@ -511,9 +511,9 @@
     {
       "path": "docs/spec/STATUS.md",
       "mode": "100644",
-      "blob": "d1cea1450b6c9cf96acda54e43b821c2adafe8aa",
-      "bytes": 250127,
-      "sha256": "d3bc8e5a6b6f97624db4931044938a6a7c1e800a8bdb016df12fbb49749c22b8"
+      "blob": "dfa610a175579d929e98ec51fdef25e8316dfca3",
+      "bytes": 250180,
+      "sha256": "e3eb08ae3891bb4e3eb3f23d28294a14a9169b066b251ee35b2333b453e603c9"
     }
   ],
   "evidence": [
@@ -3293,8 +3293,8 @@
     "ciCheck": null,
     "nextAction": "Integration pass i2 on the main tree: findings of s28-rC-report.md. Then the whole-stage review in portions, W13, chain"
   },
-  "parent": "536616a41a0a2216c4fcb442efa68e266088f445",
+  "parent": "a75a1fdb042dc7de54e56710cbbcd98869499056",
   "event": "autosave",
-  "nonce": "dd1dd030-9772-4907-b3e7-18d42e380936",
-  "recordedAt": "2026-12-24T01:44:43.155Z"
+  "nonce": "a58466ba-456e-4c43-81f9-9a7cd8ecdd6b",
+  "recordedAt": "2026-12-24T01:46:46.693Z"
 }
