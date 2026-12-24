@@ -169,7 +169,9 @@ export function settleInsurers(c:Catalog,s:GameState){
   if(d.completed!==undefined)continue;
   const p=d.plan;
   if(p){
-   const {quote:_,next,...h}=p,before=d.history.at(-1)?.work,close=closed(c,h);
+   const {next}=p,h={...p},before=d.history.at(-1)?.work;
+   delete h.quote;delete h.next;
+   const close=closed(c,h);
    delete d.plan;d.history.push(close);
    if(next)d.book=next;
    if(!stillAppointed(s,d,d.book?.agency??[],close.work))delete d.appointment;

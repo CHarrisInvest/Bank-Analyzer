@@ -1,6 +1,5 @@
 import {INSURANCE_PRICES,INSURED_LINES,type BusinessCase,type InsurancePrice,type InsurerAppointment,type InsurerPolicy} from '@denovo/config';
-import {credit,debit,periodRecord,post,OPENING_PERIOD} from '../accounting/ledger';
-import {leafOf} from '../accounting/coa';
+import {credit,debit,post} from '../accounting/ledger';
 import type {Catalog} from '../bank/catalog';
 import type {Rng} from '../core/rng';
 import {apportion,cents} from '../core/money';
@@ -10,7 +9,7 @@ import type {GameState} from '../game/state';
 import {GROWTH_AT} from '../regional/state';
 import {appointments,splitCents,type AgencyClose,type Policy} from './agency';
 import type {CountyPool} from './demand';
-import {asSeen,cancelling,claimsDue,claimsOf,ending,errorOf,factorOf,handedOver,luckOf,payClaims,policiesOf,premiumOf,renewable,reservesOf,sum,ticketOf,turn,type Pair,type Policies,type Register} from './insurer-book';
+import {asSeen,cancelling,claimsDue,claimsOf,ending,errorOf,factorOf,handedOver,luckOf,payClaims,premiumOf,renewable,reservesOf,sum,ticketOf,turn,type Pair,type Policies,type Register} from './insurer-book';
 import {INSURANCE,riskCapital,risksOf,surplusOf} from './insurer-capital';
 import type {Close,Desk} from './insurer';
 import {log} from './lifecycle';
@@ -282,6 +281,7 @@ export function stillAppointed(s:GameState,d:Pick<Desk,'appointment'|'exit'>,age
 /** A close as the company would report it: the luck of the month's claims and the error of their first estimate are not known to it. */
 export function asReported<T extends {work?:Work}>(h:T|undefined){
  if(!h?.work)return h;
- const {luck:_,error:_e,...work}=h.work;
+ const work:Partial<Work>={...h.work};
+ delete work.luck;delete work.error;
  return {...h,work};
 }

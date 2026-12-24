@@ -3,7 +3,7 @@
  * licensed and funded through the month runner. No shipped data, and no real company.
  */
 import {bankConfig,type BankConfig,type BusinessTerms,type EntityOrder,type InsurerMandate,type InsurerPolicy} from '@denovo/config';
-import type {GameState} from '../src/index';
+import type {EngineAssets,GameState} from '../src/index';
 import {ledgerBalance} from '../src/bank/bank';
 import {standingOf} from '../src/businesses/insurer-capital';
 import {exposure} from '../src/businesses/powers';
@@ -26,8 +26,8 @@ export const child=(s:GameState,i=0)=>need(s.entityBooks?.children.find(x=>x.sco
 export const line=(s:GameState,id=0)=>need(id?s.businesses.cases.find(x=>x.id===id):s.businesses.cases.findLast(x=>x.terms.insurer));
 
 /** A holding company with an election as a financial holding company and money of its own, on the bench of the group's other lines. */
-export function insurerBench(config:BankConfig=bankConfig){
- const b=bankBench(config),{engine,play,sign}=b,c=engine.catalog;
+export function insurerBench(config:BankConfig=bankConfig,assets?:EngineAssets){
+ const b=bankBench(config,!!assets,assets),{engine,play,sign}=b,c=engine.catalog;
  const fund=(s:GameState,action:EntityOrder['action'],amount:number,id=line(s).id)=>({entityOrders:[{id,month:s.meta.monthIndex,action,amount}]});
  const act=(s:GameState,action:'renew'|'restart'|'runoff'|'cancel',id=line(s).id)=>({business:{id,month:s.meta.monthIndex,action}});
  const launch=(s:GameState,t:BusinessTerms=terms)=>({business:{id:s.businesses.next,month:s.meta.monthIndex,action:'launch' as const,terms:t}});
