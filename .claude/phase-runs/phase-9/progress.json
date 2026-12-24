@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 561,
+  "sequence": 562,
   "lock": {
     "id": "f89846e1362a142d94f284943ef6b57505f72304c953e9c419acf9c3f8c029a5",
     "started": "2026-12-23T18:29:25.200Z",
-    "heartbeat": "2026-12-24T01:47:17.891Z"
+    "heartbeat": "2026-12-24T01:59:44.658Z"
   },
   "base": "5baa460491b7961dcd92d01a2ea6bdc185e86c17",
   "candidate": "ff6ec3360f0e6f6f77e6ebbc173c0464d9bfc92e",
@@ -3307,8 +3307,8 @@
     "ciCheck": null,
     "nextAction": "Whole-stage review in two portions (rW1 engine, rW2 the rest), then rW3 on the boundaries with the final verdict, all on this candidate"
   },
-  "parent": "267e8669adfcf419c418a4de91a0c172d15f1a10",
-  "event": "save",
-  "nonce": "c4cb25b0-900b-4727-b8a4-4215180f1243",
-  "recordedAt": "2026-12-24T01:47:17.891Z"
+  "parent": "130d813bab7ad919c39806fec37fbbd3c905f3cc",
+  "event": "heartbeat",
+  "nonce": "814674df-b9ea-494c-a879-5eb42fa499dc",
+  "recordedAt": "2026-12-24T01:59:44.658Z"
 }
