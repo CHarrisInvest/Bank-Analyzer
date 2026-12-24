@@ -48,7 +48,7 @@ export const insurerSchema=versioned(1,{
   offers:z.strictObject({discount:z.number().positive(),standard:z.literal(1),premium:z.number().positive()}).refine(q=>q.discount>1&&q.premium<1),
   renewals:z.strictObject({discount:charge,standard:z.literal(0),premium:z.number().max(0).gt(-1)}),tax:charge}),
  agents:z.strictObject({share,volume:pos,carriers:pos,own:pos,partner:pos}),
- rule:z.strictObject({months:pos,combined:z.number().positive(),dearest:z.number().positive()}).refine(q=>q.dearest>=q.combined),
+ rule:z.strictObject({months:pos,dearer:z.number().positive(),dearest:z.number().positive()}).refine(q=>q.dearest>=q.dearer),
  claims:z.strictObject({property:claims,casualty:claims}),
 });
 export const insurerConfig=parseConfig('businesses/insurer',insurerSchema,raw);

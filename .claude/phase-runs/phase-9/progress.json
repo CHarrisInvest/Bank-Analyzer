@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 648,
+  "sequence": 649,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-24T10:57:11.508Z"
+    "heartbeat": "2026-12-24T11:00:10.061Z"
   },
   "base": "cff85516bb486de277ca68ca6dad3b2e50778869",
-  "candidate": "9c977b9e8ec9b9f395647db9e5fe1258d61c212e",
+  "candidate": "1b4de0c85defda27653189fa457e4fc99b9992bb",
   "files": [
     {
       "path": "denovo/packages/config/data/accounting/coa.json",
@@ -28,9 +28,9 @@
     {
       "path": "denovo/packages/config/data/businesses/insurer.json",
       "mode": "100644",
-      "blob": "af581c7d1f7ca4585e2875db48623765a15156b9",
-      "bytes": 7637,
-      "sha256": "e689776214c395a9360e3c18bfd4e0a04497eb7df3a8c56a7f38053be5759b9b"
+      "blob": "92e21bd00f77fa9de871d05bb79d6a3d701570f3",
+      "bytes": 7946,
+      "sha256": "06b23e28e67cfd2664761c63ab083ef8f82c8939bdc8eb4681544f4fc08c99dc"
     },
     {
       "path": "denovo/packages/config/src/authority.ts",
@@ -56,9 +56,9 @@
     {
       "path": "denovo/packages/config/src/insurer.ts",
       "mode": "100644",
-      "blob": "bddc12e672e3916a7b3b3efe4b2046cf721aaf2f",
-      "bytes": 6100,
-      "sha256": "3117a707e8f09b2559e9b1bfd1986dca16247d22ec5f62c10a79e44e2805c04a"
+      "blob": "e1cbf23047f208a980bf320120a0db61196c9ecf",
+      "bytes": 6096,
+      "sha256": "f250563638cf5205003c9bf7e7f192f37346f4fcca765e95f2302acc05d6c001"
     },
     {
       "path": "denovo/packages/config/test/insurer.test.ts",
@@ -129,6 +129,13 @@
       "blob": "c6c0625ab9137024939d131d9ea5f30638191b3c",
       "bytes": 17861,
       "sha256": "3f3fd6673949540d0521fd06778fbad0495fdfdde684c1e7a56149cef2ee7163"
+    },
+    {
+      "path": "denovo/packages/sim/src/businesses/insurer-book.ts",
+      "mode": "100644",
+      "blob": "b4c789c46d39de3d0cd3839394a6bdeb2fef1f80",
+      "bytes": 8883,
+      "sha256": "55d1bb9de181ed8a46187aa8a02f3469892a14adb6246ea24923dde7d8910aba"
     },
     {
       "path": "denovo/packages/sim/src/businesses/insurer-capital.ts",
@@ -3386,8 +3393,8 @@
     "ciCheck": null,
     "nextAction": "Review rA of unit A on the frozen copy r29a; builder b1 of unit B on the main tree (s29-b-brief.md); reviewer r1 of Stage 32 in side copy s32"
   },
-  "parent": "7199fcb06a08ee6583569d1a4b879cd326ee9694",
+  "parent": "8a751b70557b7445a95ec94184fa2bd4c58efb74",
   "event": "save",
-  "nonce": "4aaa85fc-dcb1-42ce-beb0-7618d1e59a6a",
-  "recordedAt": "2026-12-24T10:57:11.508Z"
+  "nonce": "45010463-6145-4f87-9898-7cbb542576e5",
+  "recordedAt": "2026-12-24T11:00:10.061Z"
 }
