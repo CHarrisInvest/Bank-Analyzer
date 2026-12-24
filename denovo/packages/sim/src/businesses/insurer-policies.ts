@@ -75,6 +75,8 @@ function marketOf(assets:MarketAssets|undefined,s:GameState,state:string){
  // Where the map does not say which state a county is in, the bank's own is the only one known.
  return {counties:assets.geo.counties.flatMap((_,k)=>(abbr(k)??(k===s.setup.homeCounty?state:''))===state?[k]:[]),column:assets.loanTam.table.columns[fee.poolColumn],rate:fee.switchRate/YEAR};
 }
+/** The counties an insurer of a state works in. */
+export const countiesOf=(parts:Sky,s:GameState,id:number)=>marketOf(parts.markets?.assets,s,caseOf(s,id)?.terms.insurer?.state??'')?.counties??[];
 /** A save whose company works in other counties than its state's, at another pace, or in counties of another size where no regional economy moves them, was not made in this market. */
 export function outsideMarket(assets:MarketAssets|undefined,s:GameState){
  return !!s.entityBooks?.insurers?.some(d=>{
@@ -271,7 +273,7 @@ export function clearInsurers(parts:EngineParts,s:GameState,draws:Draws|null,pro
   // What storms may hit: the property part of what is in force now, county by county, at standard rates.
   const places=premiumByCounty(s,d,{...b,own,agency:done.policies.agency},month),exposed=places.map(x=>x*q.policies.mix.property*(force?base/force:1));
   const storms=stormsOf(parts,s,d,month,draws?.storms??null,county=>exposed[b.counties.indexOf(county)]??0),expected=draws?0:expectedOf(parts,b.counties,month,exposed,cover);
-  const worst=worstAt(parts,{...b,pool},places,force?base/force:1,projection),risk:Pair=[b.worst??0,worst];
+  const worst=p.reason==='runoff'&&!force?0:worstAt(parts,{...b,pool},places,force?base/force:1,projection),risk:Pair=[b.worst??0,worst];
   const claims=claimsOf(c.config,{...done.policies,accidents:standing},month,done.covered,luck,error,storms,cover,expected),bill=billOf(s,d.appointment,month);
   const {accidents,cession}=ceded(c.config,claims.accidents,{month,prior:prior?.cession,cover,property:propertyOf(c,force),lost,failed});
   const books=money(c,{sold:renewed+sales.won,placed,refunds:done.refunds,bill});
@@ -293,7 +295,8 @@ export function expectedOf(parts:Sky,counties:readonly number[],month:number,exp
 /**
  * The storm of a hundred years for each cent of property premium, by where its policies lie, or the whole market's
  * where it has none: at the market's premium, a company that charges less than standard rates has more to lose
- * for each cent. A projection keeps the last close's, since its policies hardly move.
+ * for each cent. A projection keeps the last close's, since its policies hardly move. A company that winds down
+ * and covers nobody has no such storm any more: none is recorded.
  */
 export function worstAt(parts:Sky,b:Pick<Book,'counties'|'pool'|'worst'>,places:ArrayLike<number>,rate:number,projection=false){
  return projection?b.worst??0:worstShare(parts,b.counties,total(places)?places:b.pool)*rate;
@@ -358,10 +361,11 @@ export function tradeFor(c:Catalog,x:{month:number;policy:InsurerPolicy;reason:s
  * All that a company its state took over still owes and owns, taken off its books, and what that comes to: a
  * cost where it leaves something behind, less than nothing where the fund that stands behind every insurer of the
  * state pays more than it gets. Tax it owes stays behind with the cash for it, and so does an advance of the bank's.
+ * Where its cash is less than the two, as when its last month's tax came after the cash was spent, what is lacking is paid too.
  */
 export function estateOf(c:Catalog,balances:ArrayLike<number>,tax:number,unpaid:number){
  const at=(code:string)=>Number(balances[leafOf(c.chart,code)]),{cash,accruedExpenses}=c.roles,{due,recoverable,prepaid,unearned,reserves,payable}=INSURANCE;
- const items:[string,number][]=[...[due,recoverable,prepaid,unearned,reserves,payable].map(code=>[code,0-at(code)] as [string,number]),[accruedExpenses,unpaid],[cash,0-Math.max(0,at(cash)-tax+at(accruedExpenses)+unpaid)]];
+ const items:[string,number][]=[...[due,recoverable,prepaid,unearned,reserves,payable].map(code=>[code,0-at(code)] as [string,number]),[accruedExpenses,unpaid],[cash,0-(at(cash)-tax+at(accruedExpenses)+unpaid)]];
  return {items,net:0-sum(items,x=>x[1])};
 }
 /** Premium, commissions, cover and claims reach the company's own books, with what its bonds pay. Claims are paid before its people, with cash that is there or that bonds bring. */
@@ -371,6 +375,8 @@ export function bookInsurers(c:Catalog,s:GameState){
   if(p?.estate!==undefined&&child){
    const {items,net}=estateOf(c,child.ledger.balances,child.tax.payable,d.history.at(-1)?.unpaid??0);
    p.estate=net;
+   // Where the policies it hands over lie: the storm it could face at its last close is proved by them.
+   if(d.book&&d.history.at(-1)?.work?.force)p.places=Array.from(premiumByCounty(s,d,d.book,p.month-1));
    enter(c,child.ledger,d.id,p.month,'feesAndCustomers','insurer.estate',[...items,[INSURANCE.claims,net]]);
    continue;
   }

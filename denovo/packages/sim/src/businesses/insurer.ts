@@ -32,7 +32,7 @@ import {deskCash} from './service';
 interface Plan {
  month:number;policy:InsurerPolicy;order?:InsurerOrder;review:boolean;finding:boolean;reason:string;
  officers:number;seats:number;payroll:number;cost:number;paid:number;unpaid:number;
- estate?:number;
+ estate?:number;/** Beside it, a year's premium by county of the policies handed over. */places?:number[];
  /** Its policies and claims of the month, where the game has a market. `quote` and `next` last until the close. */quote?:Quote;work?:Work;next?:Book;
 }
 /** `stock` and `queue` count policies: in force, and waiting for room. `estate`, in the last close of a company its state took over, is what handing over all it owed and owned came to: a cost, or below zero what others now pay for it. */
@@ -334,10 +334,11 @@ export function invalidInsurers(c:Catalog,s:GameState,packet:boolean,tick:boolea
      !out&&(!['','suspended','Hiring'].includes(r)||r!=='suspended'&&(h.finding||(r==='Hiring')===!!h.seats)))return true;
    // Its state takes it over at the first close that finds it under the floor, and at no other; from then on nothing passes between it and its owner or the bank.
    if(m>=(child.ledger.firstPeriod??OPENING_PERIOD)&&m!==d.completed&&(d.seized===undefined||m<=d.seized)&&!!statutoryAt(c,books,d.id,m)?.lost!==(m===d.seized)||d.seized!==undefined&&m>d.seized&&child.history.some(x=>x.period===m&&x.order))return true;
-   const ends=d.seized!==undefined&&m>=Number(d.exit)&&(broke(prev)||paidOff(d.exit,prev,before));
+   // It ends in the month after the takeover at the earliest, whatever it owed before: the hand-over is decided as a month opens.
+   const ends=d.seized!==undefined&&m>d.seized&&m>=Number(d.exit)&&(broke(prev)||paidOff(d.exit,prev,before));
    if((h.estate!==undefined)!==ends&&(before||m<=d.paid+2||h.estate!==undefined))return true;
    if(h.estate!==undefined){
-    if(m!==last?.month||!same([h.officers,h.seats,h.payroll,h.cost,h.paid,h.unpaid,h.order,h.work],[0,0,0,0,0,0,undefined,undefined]))return true;
+    if(m!==last?.month||!same([h.officers,h.seats,h.payroll,h.cost,h.paid,h.unpaid,h.stock,h.queue,h.order,h.work],[0,0,0,0,0,0,0,0,undefined,undefined]))return true;
     continue;
    }
    if(d.exit===undefined&&(h.seats?d.hire===undefined||m<d.hire:!!prev?.seats)||d.hire!==undefined&&m===d.hire-lag&&(lag?r!=='Hiring':!h.seats))return true;

@@ -58,13 +58,13 @@ jobs:
       - run: bash ../.github/suite/examples.sh ${{ matrix.part }} 3
   play:
     runs-on: ubuntu-latest
-    strategy: { fail-fast: false, matrix: { part: [0, 1, 2, 3, 4, 5, 6, 7] } }
+    strategy: { fail-fast: false, matrix: { part: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] } }
     steps:
       - *checkout
       - *node
       - *pnpm
       - *install
-      - run: bash ../.github/suite/probes.sh play ${{ matrix.part }} 8
+      - run: bash ../.github/suite/probes.sh play ${{ matrix.part }} 12
   errors:
     runs-on: ubuntu-latest
     strategy: { fail-fast: false, matrix: { part: [0, 1, 2, 3, 4, 5] } }

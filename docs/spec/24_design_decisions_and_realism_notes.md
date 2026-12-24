@@ -13647,7 +13647,7 @@ short on its own costs into about $18,000 earned.
 
 Row 29 of 9.P1 (catalog 31), after 15, 22 and 23, in the
 [Phase 9 run](STATUS.md#phase-9-run-stages-2636). Base cff85516.
-[Decisions 9.29.1–61](OWNER_DECISIONS.md#phase-9-stage-29--underwriting).
+[Decisions 9.29.1–62](OWNER_DECISIONS.md#phase-9-stage-29--underwriting).
 [Worked examples and evidence](../../denovo/README.md#underwriting).
 Judgment figures, each with its reason, are in
 `config/data/businesses/insurer.json`.
@@ -13672,11 +13672,17 @@ and category are the same to the cent with the insurer and without.
 **Deviations and what is left.** The takeover is an act 12 §3 does not
 name; the owner approved it. One floor stands where the owner had been
 told of the authorized level alone: the greater of it and $5M (9.29.1).
-Screens: Stage 35. New open items 38–45 in STATUS, source checks first.
+Screens: Stage 35. New open items 38–47 in STATUS, source checks first.
+With the standing lost the parent may still help its insurer (the owner,
+9.29.41), but not under a consent order on the bank or a restriction on
+the parent itself: refused by default, and with the owner.
 
 **Said plainly.**
-- The premium a cover is priced on was changed after a first print-out
-  (9.29.27). No figure moved.
+- The premium a cover is priced on was changed after a first print-out,
+  which made cover cheaper for a growing company (9.29.27). No figure
+  moved.
+- The study's first figures with shared costs came from an example company
+  that had been suspended. Review found it and they were corrected.
 - The study's bands were written after the builder had made a rough sum
   in the head, near $12M of premium (9.29.49).
 - A group needs at least $55.0M of equity to form an insurer, $51.0M with
@@ -13690,25 +13696,29 @@ setup stopped the game, and capital signed in time was refused at 11a. A
 review of unit B failed it on two: a company opened by hiring a rival's
 team could not be ended once that team had brought a customer, and a save
 could be given another size of market. A round each mended them. By the
-owner's word of 24 December units C and D had no review of their own. The
-whole stage's review: to be filled by the coordinator.
+owner's word of 24 December units C and D had no review of their own. Two
+reviewers read the whole stage and failed the first candidate, on three
+findings between them: a parent could not pay the claims of a solvent insurer in
+a runoff, the study's shared costs, and no test that a company under its
+state ends once all is paid. One batch mended them. Final verdict:
+to be filled by the coordinator.
 
 **The study, misses kept.** Base case, two teams at standard rates:
 
-| | Own costs, as charged | With shared costs, by revenue / by risk weight |
-|---|---|---|
-| Breaks even at | $11.0M of premium | $18.5M / $18.5M |
-| A year at 10,000 policies | $1.71M | $0.31M / $0.31M |
-| Earned back | in 47 months | not in ten years, by either |
-| Of 486 cases, break even; earned back | 297; 204 | 162; 96 by either |
-| Inside $8–25M; inside 24–84 months | 261; 171 | 144; 69 by either |
+| | Own costs, as charged | It would carry, by revenue | By risk weight |
+|---|---|---|---|
+| Breaks even at | $11.0M of premium | no size for two teams | $19.3M |
+| A year at 10,000 policies | $1.71M | $0.35M short | $0.14M |
+| Earned back | in 47 months | not in ten years | not in ten years |
+| Of 486 cases, break even; earned back | 297; 204 | 126; 66 | 153; 81 |
+| Inside $8–25M; inside 24–84 months | 261; 171 | 108; 42 | 135; 60 |
 
 | Measure | Result |
 |---|---|
 | Save 112, rule 55. One re-pin | `save.test.ts` c62f3c57eb6ef05e / a6519f3edd973694 → a1724084f4318e47 / 5d95e3c5b3f433b7; `economy-game.test.ts` babd537e526ea01c / 53a984cba11f6664 → bbf081638fd178b7 / c26b748352bd86fb. Without the eleven empty accounts all four old hashes return, and every older one |
-| Inherited examples | 39 exit 0. 34 byte for byte; `abl`, `brokerage`, `correspondent`, `ndfi` and `warehouse` gain only empty rows |
-| Sums outside the engine | One company through storms, 35 months, 945 figures, and the review's of two years of policies to the last claim, 2,200: largest difference 0 cents. The study's 1,458 cases within a dollar |
-| Random play on invented banks | Builders and reviews of units A and B about 3,540 bank-months, unit C 660, unit D 13 games of 45 months. 42 longer runs on GitHub: to be filled by the coordinator |
-| Breaking the code on purpose | The last 72 lines on GitHub: 68 caught. The other four are checks another one makes first |
+| Inherited examples, first candidate | 39 exit 0. 34 byte for byte; `abl`, `brokerage`, `correspondent`, `ndfi` and `warehouse` gain only empty rows |
+| Sums outside the engine | One company through storms, 35 months, 945 figures; the review's of two years of policies to the last claim, 2,200; and the last review's of every book: largest difference 0 cents. The study's 1,458 cases within a dollar |
+| Random play on invented banks | Builders and reviews of units A and B about 3,540 bank-months, unit C 660, unit D 13 games of 45 months, the whole stage's reviewers 1,116 and two games of 130 months |
+| Runs on GitHub of the corrected version: tests, examples, long play, deliberate errors | To be filled by the coordinator |
 | Default game, 24 / 120 months | To be filled by the coordinator |
 | W13, chain, CI | To be filled by the coordinator |

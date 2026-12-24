@@ -63,7 +63,7 @@ export async function setUp(tree:string){
    if(cs.status==='effective'&&p.excess<0)throw Error('open under its minimum');
    if(d.paid!==undefined&&d.history.length&&d.completed===undefined&&d.seized===undefined&&p.surplus<Math.floor(.7*p.authorized))throw Error('not taken over');
    if(d.seized!==undefined&&(cs.status==='effective'||ch.history.some((y:any)=>y.period>d.seized&&y.order)))throw Error('business after a takeover');
-   if(d.seized!==undefined&&d.completed===undefined&&h.unpaid>0&&d.history.at(-2)?.unpaid>0)throw Error('it waits with bills unpaid');
+   if(d.seized!==undefined&&h.month>d.seized&&d.completed===undefined&&h.unpaid>0&&d.history.at(-2)?.unpaid>0)throw Error('it waits with bills unpaid');
    if(w&&(at('2382')!==-w.reserves[0]-w.reserves[1]||at('2380')!==-w.unearned||at('1660')!==w.due||w.storms&&w.expected))throw Error('books and close differ');
    if(d.completed!==undefined&&['1660','1662','1664','2380','2382','2384','1320','2320'].some(k=>at(k)))throw Error('something left in a closed company');
    for(const [k,county] of (d.book?.counties??[]).entries())if(d.book.own[k]>d.book.pool[k]+2)throw Error('more covered in a county than there is '+county);
