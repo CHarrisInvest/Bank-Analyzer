@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 560,
+  "sequence": 561,
   "lock": {
     "id": "f89846e1362a142d94f284943ef6b57505f72304c953e9c419acf9c3f8c029a5",
     "started": "2026-12-23T18:29:25.200Z",
-    "heartbeat": "2026-12-24T01:46:46.693Z"
+    "heartbeat": "2026-12-24T01:47:17.891Z"
   },
   "base": "5baa460491b7961dcd92d01a2ea6bdc185e86c17",
-  "candidate": "2a96e0d39e4e128105dd5fc90c17b9ad5c397162",
+  "candidate": "ff6ec3360f0e6f6f77e6ebbc173c0464d9bfc92e",
   "files": [
     {
       "path": "denovo/README.md",
@@ -511,9 +511,9 @@
     {
       "path": "docs/spec/STATUS.md",
       "mode": "100644",
-      "blob": "dfa610a175579d929e98ec51fdef25e8316dfca3",
+      "blob": "b2d4cf1060965886ea8b7d0fa92475eae7c66e0d",
       "bytes": 250180,
-      "sha256": "e3eb08ae3891bb4e3eb3f23d28294a14a9169b066b251ee35b2333b453e603c9"
+      "sha256": "e4f4f1b4abff8c283b37698a0bcbec974cc1b941578854de8a8a3d3261f113ab"
     }
   ],
   "evidence": [
@@ -3192,6 +3192,20 @@
       "sha256": "aa83beb3a9fa6c8d5e85c8763e59e2c77a72e3938f2548b4e82303c833f1f50b"
     },
     {
+      "path": "s28-i2-brief.md",
+      "mode": "100644",
+      "blob": "54361f3557f02704bd90cc9b5e0c649b7cd7e760",
+      "bytes": 1859,
+      "sha256": "cfb7b9417e080ecf7dbf39e81fa5deee025731352ff4cce68b6f7687f7a6ca19"
+    },
+    {
+      "path": "s28-i2-handoff.md",
+      "mode": "100644",
+      "blob": "4695a1a4fca49b6a2bb7476ea178c1f329c6e9bb",
+      "bytes": 3878,
+      "sha256": "f95ce036a02c4da9585099386385d109248fc625c1587d6c759c2a7ab53ce814"
+    },
+    {
       "path": "s28-rA-report.md",
       "mode": "100644",
       "blob": "2fa25f127974d0a39a3fb66fe1570d55fec525c8",
@@ -3231,9 +3245,9 @@
     "stage": 28,
     "stageBase": "5baa460491b7961dcd92d01a2ea6bdc185e86c17",
     "lastApprovedStage": 27,
-    "status": "INTEGRATING",
+    "status": "REVIEWING",
     "unit": "Whole stage",
-    "role": "builder",
+    "role": "reviewer",
     "completedUnits": [
       "A municipal dealer",
       "B FHC dealer, placement and advice",
@@ -3291,10 +3305,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Integration pass i2 on the main tree: findings of s28-rC-report.md. Then the whole-stage review in portions, W13, chain"
+    "nextAction": "Whole-stage review in two portions (rW1 engine, rW2 the rest), then rW3 on the boundaries with the final verdict, all on this candidate"
   },
-  "parent": "a75a1fdb042dc7de54e56710cbbcd98869499056",
-  "event": "autosave",
-  "nonce": "a58466ba-456e-4c43-81f9-9a7cd8ecdd6b",
-  "recordedAt": "2026-12-24T01:46:46.693Z"
+  "parent": "267e8669adfcf419c418a4de91a0c172d15f1a10",
+  "event": "save",
+  "nonce": "c4cb25b0-900b-4727-b8a4-4215180f1243",
+  "recordedAt": "2026-12-24T01:47:17.891Z"
 }
