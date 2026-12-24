@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 589,
+  "sequence": 590,
   "lock": {
     "id": "f89846e1362a142d94f284943ef6b57505f72304c953e9c419acf9c3f8c029a5",
     "started": "2026-12-23T18:29:25.200Z",
-    "heartbeat": "2026-12-24T04:24:41.171Z"
+    "heartbeat": "2026-12-24T04:25:26.448Z"
   },
   "base": "5baa460491b7961dcd92d01a2ea6bdc185e86c17",
   "candidate": "356c3a7a87eb0d9bf7e0cda28664f7b66faf4608",
@@ -565,6 +565,13 @@
       "blob": "0f2488c365e78770e14d624c7b004503e0b21a5e",
       "bytes": 931,
       "sha256": "9b7097405631eaf21f05a007d5ea69ee8420c762dbb28a3ab1acefb06a6e67fc"
+    },
+    {
+      "path": "owner-round-three.md",
+      "mode": "100644",
+      "blob": "6dd00051dfb442aad05a2eed5975eaffabfd9fee",
+      "bytes": 331,
+      "sha256": "d57b993f61a6023ced537e7b7d6b32341c9779a9f8fb39f23c80235b753549b2"
     },
     {
       "path": "s26-attempt-1.txt",
@@ -3185,6 +3192,13 @@
       "sha256": "38621e37ecb2b2b3ee6fbb27c29a3271a4859ffd886c2825343fc859dde1ead4"
     },
     {
+      "path": "s28-fix3-records.md",
+      "mode": "100644",
+      "blob": "94d2c351b58d9ed6d159e6636eeda92b06c240d4",
+      "bytes": 3135,
+      "sha256": "e1483c48f4247effb38a05041395eb740b38cc0c7908f51da6ea923bb252f871"
+    },
+    {
       "path": "s28-i-brief.md",
       "mode": "100644",
       "blob": "80fa8aa0f965f606b5cb175da1f6e0c8fcfceabc",
@@ -3332,7 +3346,8 @@
       "Owner answered on 23 December 2026: an insurer required minimum is deducted from group capital on its own line; the small holding company exemption stays a size test and an insurer does not end it; a nonbank municipal dealer needs municipal registration only, as built. See owner-answers-s28-s29.md.",
       "The inherited FHC crash (corporate.ownership when a past-due finding raises an action after the month standing was read) is fixed in Stage 28, unit C: ID 32 runs only in an FHC and checklist B1 needs the loss of standing to work. Found by a builder before any review, so no correction round.",
       "Owner, 24 December 2026: the inherited faults of STATUS 30, 35 and 36 are repaired at the beginning of Stage 29 (unit 0), or inside a further correction round if Stage 28 needs one. Finished lines are reopened for these faults alone. Read as approval of one further round in Stage 28 if its re-review fails. See owner-inherited-faults.md, s29-unit0-brief.md.",
-      "Correction round 3 of Stage 28 opened on the owner words of 24 December 2026 (owner-inherited-faults.md), in two parts: the records of the study, and the inherited faults of STATUS 30, 35 and 36. The recovery tool counts two rounds at most, so its count stays at 2 and this line is the record of the third."
+      "Correction round 3 of Stage 28 opened on the owner words of 24 December 2026 (owner-inherited-faults.md), in two parts: the records of the study, and the inherited faults of STATUS 30, 35 and 36. The recovery tool counts two rounds at most, so its count stays at 2 and this line is the record of the third.",
+      "Owner confirmed on 24 December 2026: \"Proceed with round three\". It holds the records of the study (s28-fix3-records.md) and the inherited faults (s28-fix3-faults.md). A failure after it goes back to the owner."
     ],
     "assumptions": [
       "W8 unused. Agents play no game on supplied data. See s28-checklist.md.",
@@ -3376,8 +3391,8 @@
     "ciCheck": null,
     "nextAction": "rX1 still reviewing the engine on the main tree. Builder u0 repairs the inherited faults in side copy u0 (s28-fix3-faults.md). When rX1 reports: part 1 (records) on the main tree, land u0, then fresh re-reviews"
   },
-  "parent": "dd654ce2a47535f6a2a34b809f2081db348af360",
+  "parent": "6b69208506bf4faf13f1d48c455c5d4f2e4f5cb9",
   "event": "save",
-  "nonce": "41d55b22-bf6c-4e73-a5a7-f69264a249ad",
-  "recordedAt": "2026-12-24T04:24:41.171Z"
+  "nonce": "27908bc2-1bdc-49a6-b37f-d3f017a371ae",
+  "recordedAt": "2026-12-24T04:25:26.448Z"
 }
