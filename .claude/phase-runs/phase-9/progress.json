@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 580,
+  "sequence": 581,
   "lock": {
     "id": "f89846e1362a142d94f284943ef6b57505f72304c953e9c419acf9c3f8c029a5",
     "started": "2026-12-23T18:29:25.200Z",
-    "heartbeat": "2026-12-24T03:16:56.656Z"
+    "heartbeat": "2026-12-24T03:31:06.222Z"
   },
   "base": "5baa460491b7961dcd92d01a2ea6bdc185e86c17",
-  "candidate": "7c1374001385742dfa9c4651e3fb0492904f540e",
+  "candidate": "7a3c86924d58caadf27231905d39f35975a0a800",
   "files": [
     {
       "path": "denovo/README.md",
@@ -497,9 +497,9 @@
     {
       "path": "docs/spec/24_design_decisions_and_realism_notes.md",
       "mode": "100644",
-      "blob": "d3cf74ebc6f2da53a93a473e9e1d7f1d3fc8e0ae",
-      "bytes": 1173020,
-      "sha256": "ee53f4bb54d7a7cf3c227122595e60e228207da1e97aeba087b8665e7fe46fcd"
+      "blob": "789b7a47da26cc1656cdd3c1893e8291b505d6b4",
+      "bytes": 1173154,
+      "sha256": "7d8ff4d358136f7580820149cfd3c85d4be8e073414014dde88ba7e51c24bf82"
     },
     {
       "path": "docs/spec/OWNER_DECISIONS.md",
@@ -3330,8 +3330,8 @@
     "ciCheck": null,
     "nextAction": "Fresh builder f2 at work on round 2 of 2 (s28-fix2.md). Then fresh whole-stage re-review. If that fails, stop and report to the owner"
   },
-  "parent": "db275f04a5b4edf5897ac3738966928303e96b97",
+  "parent": "2e04cab54d91175679ba817678f9bff329b4776c",
   "event": "autosave",
-  "nonce": "6e2a14d1-9afa-455c-9d21-e396c1abcc8a",
-  "recordedAt": "2026-12-24T03:16:56.656Z"
+  "nonce": "e2ab36f1-99fa-40a8-b757-fcd7720a5347",
+  "recordedAt": "2026-12-24T03:31:06.222Z"
 }

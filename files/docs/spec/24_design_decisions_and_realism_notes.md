@@ -13622,7 +13622,7 @@ repay its ramp in ten.
 | Municipal study: own costs / shared by revenue / by risk weight | Of 486 cases, 246 / 189 / 192 break even within what the team could close, 132 / 51 / 54 of them inside $200M–600M, and in 88 / 56 / 56 enough clients come and the limits let the desk take them; 77 / 56 / 56 are paid back in ten years, 16 / 11 / 9 of them inside 24–84 months, and 34 / 24 / 24 can be funded. No adverse case |
 | Investment banking study, own costs, which are all its costs | 486 of 486 break even within what the team could close, 288 inside $3M–8M of fees, and in 123 enough clients come; 108 paid back, 54 inside the band, and 36 can be funded, none at the advised $10B. No adverse case |
 | Two ways of reckoning | All 2,916 cases of the tests, and every case above, agree with a worksheet typed by hand |
-| Random play on invented banks | Unit A's builder 440 bank-months, its reviewers 400 and 1,524; unit B's 420 and 950; unit C's builder 726 |
+| Random play on invented banks | Unit A's builder 440 bank-months, its reviewers 400 and 1,524; unit B's 420 and 950; unit C's builder 726, its reviewer about 970; the whole stage's reviewer about 1,250; correction round 2's builder 240, with the swaps office in the group |
 | Breaking the code on purpose | Unit A's second review 30 of 30 caught; unit B 46 of 48, its review 27 of 31 and the other four since; unit C 31 of 32, its review 27 of 31 and the other four since. Each other survivor is a check made twice, or a clause since removed |
 | W13, three pairs | to be filled by the coordinator |
 | Chain | to be filled by the coordinator |
