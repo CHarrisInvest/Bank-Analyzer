@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 647,
+  "sequence": 648,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-24T10:51:06.603Z"
+    "heartbeat": "2026-12-24T10:57:11.508Z"
   },
   "base": "cff85516bb486de277ca68ca6dad3b2e50778869",
-  "candidate": "0bd2ee25fa259620b92c772165b9de96258c53f8",
+  "candidate": "9c977b9e8ec9b9f395647db9e5fe1258d61c212e",
   "files": [
     {
       "path": "denovo/packages/config/data/accounting/coa.json",
@@ -28,9 +28,9 @@
     {
       "path": "denovo/packages/config/data/businesses/insurer.json",
       "mode": "100644",
-      "blob": "e4ac94c30afd73cc5ef519b2ca901658924bf1c5",
-      "bytes": 3787,
-      "sha256": "ca41ca3bdbbab62f348369fe72cc536c71ea15144dbd59fd125fadb2957be1aa"
+      "blob": "af581c7d1f7ca4585e2875db48623765a15156b9",
+      "bytes": 7637,
+      "sha256": "e689776214c395a9360e3c18bfd4e0a04497eb7df3a8c56a7f38053be5759b9b"
     },
     {
       "path": "denovo/packages/config/src/authority.ts",
@@ -56,9 +56,9 @@
     {
       "path": "denovo/packages/config/src/insurer.ts",
       "mode": "100644",
-      "blob": "384a8dba473759c4690694ca0185de5946539625",
-      "bytes": 3015,
-      "sha256": "dccefa92acbcae4ad9c3abd6d4a0a5e3fdc004d5ae3b83b9bd4746c1b4c00d37"
+      "blob": "bddc12e672e3916a7b3b3efe4b2046cf721aaf2f",
+      "bytes": 6100,
+      "sha256": "3117a707e8f09b2559e9b1bfd1986dca16247d22ec5f62c10a79e44e2805c04a"
     },
     {
       "path": "denovo/packages/config/test/insurer.test.ts",
@@ -3386,8 +3386,8 @@
     "ciCheck": null,
     "nextAction": "Review rA of unit A on the frozen copy r29a; builder b1 of unit B on the main tree (s29-b-brief.md); reviewer r1 of Stage 32 in side copy s32"
   },
-  "parent": "b7f07c84a04d2e76844395c6a047f8b662ee70ba",
+  "parent": "7199fcb06a08ee6583569d1a4b879cd326ee9694",
   "event": "save",
-  "nonce": "ba26dd5e-65b3-455c-b126-4c63554926e8",
-  "recordedAt": "2026-12-24T10:51:06.603Z"
+  "nonce": "4aaa85fc-dcb1-42ce-beb0-7618d1e59a6a",
+  "recordedAt": "2026-12-24T10:57:11.508Z"
 }
