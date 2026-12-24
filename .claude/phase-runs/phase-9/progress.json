@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 796,
+  "sequence": 797,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-24T22:06:46.318Z"
+    "heartbeat": "2026-12-24T22:11:12.982Z"
   },
   "base": "cff85516bb486de277ca68ca6dad3b2e50778869",
   "candidate": "e3c3709115d3bfcfada0a79b5f1a7d8280632865",
@@ -663,6 +663,13 @@
       "blob": "d87af803241deeee88bbae3ab01a2074b0593dd7",
       "bytes": 911,
       "sha256": "d7980fa6b145d191f6c210c998f86ecbc1165a90b07fad5211ee959ad2f39090"
+    },
+    {
+      "path": "owner-answer-second-session.md",
+      "mode": "100644",
+      "blob": "e528985f2fbb4df06f0d5ff27049dd8e947f84ae",
+      "bytes": 662,
+      "sha256": "0538fe4fed0b0a1562ed247f3ac2cd438f705f00831470f6195f71a656f6ff8b"
     },
     {
       "path": "owner-answer-support-blocks.md",
@@ -4116,6 +4123,20 @@
       "sha256": "1fc423f1b6d86c2827ff5d42a558ee3e942c7315f5641c720c90b12f98885549"
     },
     {
+      "path": "s31-lessons.md",
+      "mode": "100644",
+      "blob": "8060916a94c2cb51cb3e80ec28c212d9f8d1ad64",
+      "bytes": 5450,
+      "sha256": "29a1b042f3db87f8731778633cb1d92c60d476c67dcc252ff35b1a0563f287ea"
+    },
+    {
+      "path": "s31-session-brief.md",
+      "mode": "100644",
+      "blob": "e4186de0259e1e5641031f63beba0d7bffeaf205",
+      "bytes": 3730,
+      "sha256": "f5734984542df011349a5aa2cdffb977f87fe48314691dbab6742e98c514bc95"
+    },
+    {
       "path": "s32-b1-handoff.md",
       "mode": "100644",
       "blob": "e0eec0b74a860a67ae7c7df6cc20903ba17ca679",
@@ -4423,7 +4444,8 @@
       "Whole-stage correction round 1 of 2 of Stage 29 handed in READY after 18 minutes (s29-fw1-handoff.md), tree 3ee48ad0. Every repair shown to fail a test when taken out, 16 of 16.",
       "Whole-stage correction round 2 of 2 of Stage 29 opened 24 December 2026, about 20:50 UTC (s29-fix-w2.md), to the original builder. If the review after it fails, the stage stops and goes to the owner. GitHub on tree 3ee48ad0: every test passes, 84 of 88 deliberate errors caught, the four others foretold.",
       "Owner, 24 December 2026: the parent may not add capital to its insurer while the bank is under a consent order, while regulators have restricted the parent, or while the bank is undercapitalized (owner-answer-support-blocks.md). Sent to the builder within round 2.",
-      "Whole-stage round 2 of 2 of Stage 29 handed in READY after 47 minutes (s29-fw2-handoff.md). As it changes what is saved and how a hand-over is reckoned, the full review is repeated, by the owner's rule, by two fresh reviewers. The owner was told at 45 minutes what took the time."
+      "Whole-stage round 2 of 2 of Stage 29 handed in READY after 47 minutes (s29-fw2-handoff.md). As it changes what is saved and how a hand-over is reckoned, the full review is repeated, by the owner's rule, by two fresh reviewers. The owner was told at 45 minutes what took the time.",
+      "Owner, 24 December 2026: a second session builds Stage 31 once Stage 29 is committed, on its own temporary branch claude/phase-9-stage-31, never merged directly; this session reviews, merges and commits (owner-answer-second-session.md, s31-session-brief.md)."
     ],
     "assumptions": [
       "W8 unused for Stage 29. Agents play no game on supplied data. Frozen: s29-checklist.md, s32-checklist.md.",
@@ -4455,8 +4477,8 @@
     "ciCheck": null,
     "nextAction": "Two fresh reviewers x1, x2 on side copy w29c; GitHub suite with probes on the same tree; records agent. If either review fails on a blocking finding, stop and bring it to the owner. Then W13, chain, commit. Whole-stage rounds used: 2 of 2"
   },
-  "parent": "db594f5b3786812736e3bb8b265f14d7f6190c9f",
+  "parent": "80d283f9d181dbc4c0b1a9555e85d05a8f08e024",
   "event": "save",
-  "nonce": "68305bae-23af-4fbb-9716-0105197f1de1",
-  "recordedAt": "2026-12-24T22:06:46.318Z"
+  "nonce": "25fcc71b-2d36-40ad-83f5-4f4b29e54680",
+  "recordedAt": "2026-12-24T22:11:12.982Z"
 }
