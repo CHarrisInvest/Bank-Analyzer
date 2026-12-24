@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 687,
+  "sequence": 688,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-24T14:02:07.268Z"
+    "heartbeat": "2026-12-24T14:14:06.569Z"
   },
   "base": "cff85516bb486de277ca68ca6dad3b2e50778869",
   "candidate": "10ab93ba557306cefdfbe1481d7d561ad6e0694b",
@@ -418,6 +418,13 @@
       "blob": "a907bec172e3416643c4bbb5417cd56c246f7abb",
       "bytes": 6013,
       "sha256": "bfb831a483d74e984d0205f14e2be314ab1cadd7d97b153467648458f5028458"
+    },
+    {
+      "path": "owner-answer-fhc-support.md",
+      "mode": "100644",
+      "blob": "d87af803241deeee88bbae3ab01a2074b0593dd7",
+      "bytes": 911,
+      "sha256": "d7980fa6b145d191f6c210c998f86ecbc1165a90b07fad5211ee959ad2f39090"
     },
     {
       "path": "owner-answers-s28-s29.md",
@@ -3381,6 +3388,13 @@
       "sha256": "060da37d0483f0e88e2cc193201711c54dd7455fdb454aa02be192fc4aec4c72"
     },
     {
+      "path": "s29-d-notes2.md",
+      "mode": "100644",
+      "blob": "4e6b94223cd87d75bc460cfc7ea841df9c8df903",
+      "bytes": 979,
+      "sha256": "d4fd0692f1c4983fcc0257fed44466d2650687e03b9d08dde078d1ef3b69e3a7"
+    },
+    {
       "path": "s29-design.md",
       "mode": "100644",
       "blob": "dc6add1af0480abd547318ed7c17cae0e6419cfe",
@@ -3414,6 +3428,13 @@
       "blob": "c3c6d75e27ecf45405abe8dbb6497fba50b0c3ae",
       "bytes": 23231,
       "sha256": "e403ad7f037e5bda4b6893518839dd29032a10db1be40ffd0d94657d69c9d27f"
+    },
+    {
+      "path": "s29-f1-side-241413.txt",
+      "mode": "100644",
+      "blob": "d355f1a6290c0e75eb353f5688dd1423bb104438",
+      "bytes": 27194,
+      "sha256": "5655ad0d05a67ca887180e1c8e008971dbab10a790380a799682f0daf8e751be"
     },
     {
       "path": "s29-fix1.md",
@@ -3533,6 +3554,13 @@
       "blob": "d8a35da595ada59260a5bd241cba76f3e9fb748b",
       "bytes": 251338,
       "sha256": "88055dbd10b06ade226d04e69bed0b29e16f784fd4515afbbdec168f54fbb23f"
+    },
+    {
+      "path": "s32-side-241413.txt",
+      "mode": "100644",
+      "blob": "a85af3086ef64b57d8a04d5ce76c530ddce49350",
+      "bytes": 251329,
+      "sha256": "5424dbb368067ca945893ad5c787c49879f389deab8585919b033e41437dbd68"
     }
   ],
   "progress": {
@@ -3548,7 +3576,8 @@
     "decisions": [
       "Owner, 23 December 2026: overlap of build and review, merged units (30 two, 31 and 32 one), stages side by side from 29. Stage 32 is built beside this stage in a side copy, saved as patches s32-side-*.txt, and lands only after 29, 30 and 31 are DONE. See owner-approval-overlap.md.",
       "Owner, 23 December 2026: the insurer required minimum is deducted from group capital on its own line; the small holding company exemption stays a size test. See owner-answers-s28-s29.md. Started on the owner word of 24 December, \"Once stage 28 is done, proceed with stage 29\" (owner-continue-s29.md).",
-      "Owner, 24 December 2026, \"Handle open questions as recommended\": the state takes over an insurer whose capital ends a month under 70% of the legal minimum (unit D); and in later stages a small, contained fix after a failed review is followed by a recheck of the changes and a fresh final verdict, not a whole-stage review. See owner-answers-takeover-rechecks.md."
+      "Owner, 24 December 2026, \"Handle open questions as recommended\": the state takes over an insurer whose capital ends a month under 70% of the legal minimum (unit D); and in later stages a small, contained fix after a failed review is followed by a recheck of the changes and a fresh final verdict, not a whole-stage review. See owner-answers-takeover-rechecks.md.",
+      "Owner, 24 December 2026: while the holding company standing is lost the parent may add capital to the insurer alone, up to its legal minimum; every other subsidiary keeps the rule there is. Unit D of Stage 29. See owner-answer-fhc-support.md."
     ],
     "assumptions": [
       "W8 unused for Stage 29. Agents play no game on supplied data. Frozen: s29-checklist.md, s32-checklist.md.",
@@ -3573,8 +3602,8 @@
     "ciCheck": null,
     "nextAction": "Stage 29: correction round 1 in side copy r29f, builder b1 of unit B on the main tree. Stage 32: its correction round 1 in side copy s32. Land r29f when unit B hands in, then recheck"
   },
-  "parent": "b94887584be4f8195ab8cb2dec888831d1e8da5a",
+  "parent": "b89ebdb4cab255f6d5137a280eccd833b4dd0eac",
   "event": "save",
-  "nonce": "05f9c6dc-e11f-4091-a24d-36a42837aa67",
-  "recordedAt": "2026-12-24T14:02:07.268Z"
+  "nonce": "ab094747-aa9b-40e5-b651-b964675b7f1c",
+  "recordedAt": "2026-12-24T14:14:06.569Z"
 }
