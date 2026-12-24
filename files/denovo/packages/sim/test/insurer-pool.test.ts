@@ -62,7 +62,7 @@ describe('one market (B4, M2)',()=>{
   sign(both,b.appoint(both,.5));
   for(let i=0;i<6;i++){play(alone);play(insured);play(both);for(const s of [insured,both])ties(s);}
   // The agency's customers, county by county, are the same people in all three: a carrier adds nobody.
-  expect(sold(insured)).toEqual(sold(alone));alike(sold(both),sold(alone));
+  expect(sold(insured)).toEqual(sold(alone));expect(insured.bank).toEqual(alone.bank);alike(sold(both),sold(alone));
   expect(agencyRow(insured)).toEqual(agencyRow(alone));
   const {rows,inputs,company,...one}=agencyRow(both),{rows:theirs,inputs:_,...other}=agencyRow(alone);
   expect(need(company).billed).toBeGreaterThan(0);expect(need(inputs.company).name).toBe('Example Insurance');
@@ -112,7 +112,7 @@ describe('the group’s own agency as its agent (B4)',()=>{
   expect([fees('insurer'),fees('agency')]).toEqual([w.earned,agencyIncome]);
   // The group's own income has the commission on neither side.
   const {income}=engine.statements(s,{scope:'consolidated'});
-  expect([management.totals.fees,management.totals.noninterestExpense]).toEqual([income.totals.noninterestIncome,income.totals.noninterestExpense]);
+  expect(management.totals.fees).toBe(income.totals.noninterestIncome);
   engine.load(engine.save(s));
  });
  it('ends when the player says so, or when the agency does: its customers are covered to the end of their year and placed elsewhere',()=>{

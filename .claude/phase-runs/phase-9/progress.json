@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 655,
+  "sequence": 656,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-24T11:18:16.069Z"
+    "heartbeat": "2026-12-24T11:21:19.940Z"
   },
   "base": "cff85516bb486de277ca68ca6dad3b2e50778869",
-  "candidate": "33b2c087c495738508a3a6b58692487a644c51a9",
+  "candidate": "e38a0688df8691651fc4d5c994054bf913d870c9",
   "files": [
     {
       "path": "denovo/packages/config/data/accounting/coa.json",
@@ -327,11 +327,18 @@
       "sha256": "99d268eb7c01f9570415137ae78dfe4014dd42e70da18ca8e2ba7ffb5bd5d3c1"
     },
     {
+      "path": "denovo/packages/sim/test/insurer-policies.test.ts",
+      "mode": "100644",
+      "blob": "704d1f7eb896be9d1bed6cf6ce80689073f8fa9f",
+      "bytes": 13824,
+      "sha256": "4226ed58d25996096e90e0fdbbe0d35a957e5414d6c563fae921afc956d114c6"
+    },
+    {
       "path": "denovo/packages/sim/test/insurer-pool.test.ts",
       "mode": "100644",
-      "blob": "2eba88d9945e0756e1ec8d87474344cc584cebbf",
-      "bytes": 11551,
-      "sha256": "72ee2c0014b5a943b0c1305f9ff96db24b1d77499ceed28eb8cb4fc93c68cb0f"
+      "blob": "2119d262730437fb5b179656d5ebd8cb755ee9ac",
+      "bytes": 11515,
+      "sha256": "f324b5958c98514d869574f99504f673619df4b63ac9afb8cd604c1d7d350f8e"
     },
     {
       "path": "denovo/packages/sim/test/previous-books.ts",
@@ -3463,8 +3470,8 @@
     "ciCheck": null,
     "nextAction": "Review rA of unit A on the frozen copy r29a; builder b1 of unit B on the main tree (s29-b-brief.md); reviewer r1 of Stage 32 in side copy s32"
   },
-  "parent": "046a266de7dac019c9aa61107faa6e3252909548",
+  "parent": "51b3244fc4b3daa24d851be70f844b8de8039585",
   "event": "save",
-  "nonce": "f6540689-d7f4-40f1-b3ad-9f340948db82",
-  "recordedAt": "2026-12-24T11:18:16.069Z"
+  "nonce": "f96a41fb-f9fa-4617-9841-8d3d89941ada",
+  "recordedAt": "2026-12-24T11:21:19.940Z"
 }
