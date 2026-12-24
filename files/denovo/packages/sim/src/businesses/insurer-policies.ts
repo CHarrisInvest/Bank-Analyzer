@@ -6,6 +6,7 @@ import {apportion,cents} from '../core/money';
 import {MONTHS_PER_YEAR as YEAR} from '../core/time';
 import type {EngineParts} from '../game/month/parts';
 import type {GameState} from '../game/state';
+import type {MarketAssets} from '../markets/model';
 import {GROWTH_AT} from '../regional/state';
 import {appointments,splitCents,type AgencyClose,type Policy} from './agency';
 import type {CountyPool} from './demand';
@@ -59,17 +60,29 @@ export function asKnown(c:Pick<Catalog,'config'>,s:GameState,p:CountyPool):Count
  return p;
 }
 const poolAt=(c:Catalog,s:GameState,county:number)=>s.entityBooks?.services?.markets.find(p=>p.pool==='insurance'&&p.county===county);
-/** The counties of its state, as the market's own figures give them: the state's authority reaches no further. */
-export function openBook(parts:EngineParts,s:GameState,state:string):Book|undefined{
- const assets=parts.markets?.assets,fee=assets?.loanTam.meta.fees.find(f=>f.id==='insurance'),{catalog:c}=parts;
+/** The counties of its state, with their premium pool, as the market's own files give them: the state's authority reaches no further. Nothing where the game has no such market. */
+function marketOf(assets:MarketAssets|undefined,s:GameState,state:string){
+ const fee=assets?.loanTam.meta.fees.find(f=>f.id==='insurance');
  if(!assets||!fee)return;
  const abbr=(k:number)=>assets.states?.states[assets.geo.counties[k]?.state??-1]?.abbr;
  // Where the map does not say which state a county is in, the bank's own is the only one known.
- const counties=assets.geo.counties.flatMap((_,k)=>(abbr(k)??(k===s.setup.homeCounty?state:''))===state?[k]:[]),column=assets.loanTam.table.columns[fee.poolColumn];
+ return {counties:assets.geo.counties.flatMap((_,k)=>(abbr(k)??(k===s.setup.homeCounty?state:''))===state?[k]:[]),column:assets.loanTam.table.columns[fee.poolColumn],rate:fee.switchRate/YEAR};
+}
+/** A save whose company works in other counties than its state's, or at another pace, was not made in this market. */
+export function outsideMarket(assets:MarketAssets|undefined,s:GameState){
+ return !!s.entityBooks?.insurers?.some(d=>{
+  const m=marketOf(assets,s,caseOf(s,d.id)?.terms.insurer?.state??''),open=d.paid!==undefined&&d.completed===undefined;
+  return !!d.book!==(!!m&&open)||!!d.book&&(m?.rate!==d.book.rate||JSON.stringify(m.counties)!==JSON.stringify(d.book.counties));
+ });
+}
+export function openBook(parts:EngineParts,s:GameState,state:string):Book|undefined{
+ const market=marketOf(parts.markets?.assets,s,state),{catalog:c}=parts;
+ if(!market)return;
+ const {counties,column,rate}=market;
  const known=s.entityBooks?.insurers?.find(d=>d.book)?.book;
  const pool=Float64Array.from(counties,k=>{const p=poolAt(c,s,k),i=known?.counties.indexOf(k)??-1;return p?p.tam*ticketOf(c.config):known&&i>=0?Number(known.pool[i]):Number(column?.[k])*100;});
  if(!counties.length||pool.some(x=>!(x>=0&&Number.isFinite(x))))throw Error('Invalid county insurance market');
- return {counties,pool,own:new Float64Array(counties.length),rate:fee.switchRate/YEAR,outside:[],agency:[],accidents:[]};
+ return {counties,pool,own:new Float64Array(counties.length),rate,outside:[],agency:[],accidents:[]};
 }
 
 type Row=Pick<Close,'cost'|'work'>;

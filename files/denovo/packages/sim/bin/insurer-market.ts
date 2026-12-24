@@ -5,6 +5,7 @@
 import {bankConfig,servicePools,serviceConfig,type AgencyContract,type BusinessTerms,type InsurerAppointment,type InsurerPolicy} from '@denovo/config';
 import type {GameState} from '../src/index';
 import {exposure} from '../src/businesses/powers';
+import {ratios} from '../src/businesses/insurer-policies';
 import {need} from './capital-markets';
 import {child,desk,house,insurerBench,last,route,terms} from './insurer';
 import {fixtureAssets} from '../test/macro-fixture';
@@ -50,5 +51,26 @@ export function marketBench(config=bankConfig,assets=marketAssets()){
   return s;
  }
  return {...b,bounds,appoint,writer,withAgency};
+}
+/** A year of the company's policies and claims, in cents. */
+function year(rows:ReturnType<typeof last>[]){
+ const all=rows.flatMap(h=>h.work?[h.work]:[]),total=(f:(w:(typeof all)[number])=>number)=>all.reduce((n,w)=>n+f(w),0),end=need(all.at(-1));
+ return {from:need(rows[0]).month,prices:[...new Set(all.map(w=>w.price))],heldBy:[...new Set(all.map(w=>w.cause))],offered:total(w=>w.offered),won:total(w=>w.won),renewed:total(w=>w.renewed),fromTheGroupsAgency:total(w=>w.placed),
+  refused:total(w=>w.refused),cancelled:total(w=>w.cancelled),written:total(w=>w.written),earned:total(w=>w.earned),claims:total(w=>w.incurred[0]+w.incurred[1]),corrected:total(w=>w.developed[0]+w.developed[1]),paid:total(w=>w.paid[0]+w.paid[1]),
+  commissionInsideTheGroup:total(w=>w.group.commission),inForce:end.force,unearned:end.unearned,reserves:end.reserves,...ratios(rows)};
+}
+/** Three years of policies through outside agents and the group's own agency, the state's formula with them, what changed and why, and the way out to the last claim. */
+export function written(){
+ const b=marketBench(),s=b.withAgency(b.writer()),from=()=>desk(s).history.length;
+ b.sign(s,b.appoint(s,.5));
+ const start=from();
+ b.play(s,36);
+ const rows=desk(s).history.slice(start),x=b.standing(s),view=need(b.engine.businesses(s).cases[0]?.insurer?.book),at=s.meta.monthIndex;
+ const {surplus,parts,authorized,required,level}=x,changes=s.changes.filter(c=>c.control==='business.insurer.1').map(c=>c.month+': '+c.to);
+ b.sign(s,b.act(s,'runoff',1));
+ while(desk(s).completed===undefined)b.play(s);
+ const last=desk(s).history.slice(-1);
+ return {years:[0,1,2].map(i=>year(rows.slice(12*i,12*i+12))),share:view.share,standing:{surplus,parts,authorized,required,level},claimsByMonth:view.claims.filter(a=>a.line==='casualty').slice(0,6),changes,
+  exit:{from:at,completed:desk(s).completed,claimsAfter:desk(s).history.filter(h=>h.month>=at).reduce((n,h)=>n+(h.work?h.work.paid[0]+h.work.paid[1]:0),0),open:last.map(h=>[h.work?.force,h.work?.reserves])}};
 }
 export {child,desk,house,last,need,route,terms};
