@@ -1,0 +1,9 @@
+# Stage 29: the full review after correction round 3, the last the owner has approved
+
+Candidate, frozen: `/tmp/claude-0/s/672673455311/scratchpad/side/w29d` (tree in `s29/tree-g`). Never edit it or `/home/user/Bank-Analyzer`. The stage's change over cff85516: `s29/stage-g.diff`; round 3's: `s29/round-w3.diff`.
+Two fresh reviewers share it (y1 money, y2 authority, lifecycle and saves). On GitHub for this exact tree, so do not repeat it: every test, lint, typechecks, the 39 examples, the long play with a storm in every month, the deliberate errors; results come to `s29/suite-g.log` and `s29/suite-g.report`.
+Before you: `w1`, `w2`, `w3`, `x1`, `x2` `-report.md`; rounds `fix-w1` to `fix-w3.md`, `fw1` to `fw3-handoff.md`. Read them AFTER forming your own expectations from `checklist.md` and the specs. Do not lean on "passed before": each full review so far found a rare month that stopped the game, most of them an insurer
+short of cash. Look for the next one, there and elsewhere: two events together, long games, saves at every month, the monthly checks on; and with the checks off, that every save still loads.
+Owner's answers, in `/tmp/phase9-W3WptQ/evidence/`: owner-answers-s28-s29.md, owner-answers-takeover-rechecks.md, owner-answer-fhc-support.md, owner-answer-support-blocks.md, owner-answer-third-round.md.
+Written records and wording are checked by script and corrected by another agent: note, never fail, except a result the checklist asks for. BLOCKING is only what is incomplete, untested, unverifiable, unsafe for a dependency or incorrect against the checklist, proved by you, in a state the game can
+reach by its own rules: say how it is reached and how often. Never play one down, never inflate one. At most 2 processes at once, each with a time limit. Aim to end within 45 minutes.

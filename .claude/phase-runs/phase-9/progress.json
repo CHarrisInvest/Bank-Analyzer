@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 808,
+  "sequence": 809,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-24T23:05:05.778Z"
+    "heartbeat": "2026-12-24T23:10:50.149Z"
   },
   "base": "cff85516bb486de277ca68ca6dad3b2e50778869",
   "candidate": "c5ad64de6e0d96627141a574ebb0c6b05b34e561",
@@ -3948,6 +3948,13 @@
       "sha256": "975e47341abf7db1683e8abf172327f73045d4858425c934804e7e88a90547c8"
     },
     {
+      "path": "s29-fw3-handoff.md",
+      "mode": "100644",
+      "blob": "51012ea88fd6489138822ada2fcc17c67de51145",
+      "bytes": 9254,
+      "sha256": "29e7d4d75e3e49472ae050b34a535e0b5c29249aa1bd54a162040eb3924bf918"
+    },
+    {
       "path": "s29-i-brief.md",
       "mode": "100644",
       "blob": "f9fe52f5a9b8ddc3a0da54c485f332917b55d4e5",
@@ -4025,6 +4032,20 @@
       "sha256": "15fd6461b401bec04ac8f451c4ed7367cde6e842508b8f2ad4dab0e3b235bcf9"
     },
     {
+      "path": "s29-probes4-errors.json",
+      "mode": "100644",
+      "blob": "af37ea2b730f97d85a3df83a744eb4e38330b7bc",
+      "bytes": 27706,
+      "sha256": "1364d8074d6a06937f9e726d2dd01d18e9d044de82a85ee61e6f4cb87e0ade86"
+    },
+    {
+      "path": "s29-probes4-play.txt",
+      "mode": "100644",
+      "blob": "3af350211f4c87325c9b096bfd53dadc2896cc7c",
+      "bytes": 4063,
+      "sha256": "0e0616817a521a8904c08e602bff1b0f69f8e4ac2e7406ea0b6ef22af2658837"
+    },
+    {
       "path": "s29-rA-report.md",
       "mode": "100644",
       "blob": "77496407191f644f7d92469359c0678195d7b921",
@@ -4053,6 +4074,13 @@
       "sha256": "338ef5d26666be4ddec378d37c938a978f66ac42355e6c4713dbe5e4fe1cc66d"
     },
     {
+      "path": "s29-review-brief-3.md",
+      "mode": "100644",
+      "blob": "5ac57fc9fd28377edb14706162d7eab476d89dec",
+      "bytes": 1810,
+      "sha256": "16a0a6372ac9f27807337fbec6eb5780367d5bf8566a6a4cd1aa1d7bb6bce407"
+    },
+    {
       "path": "s29-review-brief.md",
       "mode": "100644",
       "blob": "e2efda79a6baaf4a49869ba801c38318cfbc4d3e",
@@ -4072,6 +4100,13 @@
       "blob": "99dd5645fa5539ff3723508f25b5c0d0cb8e9b62",
       "bytes": 45250,
       "sha256": "fc9d696ee74eaf5c4362522c1a760ae51f3a1eac30270c21c0caf14410d6ae88"
+    },
+    {
+      "path": "s29-round-w3.diff.txt",
+      "mode": "100644",
+      "blob": "00e0a2f1c76cb4d83a5f82d5dc9c2422d18c5229",
+      "bytes": 55048,
+      "sha256": "6dd45c16d706769f18dd308a1d505fdd9b19c3c7a53c71b3fe77610a396811e1"
     },
     {
       "path": "s29-suite-73a00478.md",
@@ -4442,9 +4477,9 @@
     "stage": 29,
     "stageBase": "cff85516bb486de277ca68ca6dad3b2e50778869",
     "lastApprovedStage": 28,
-    "status": "FIXING",
+    "status": "REVIEWING",
     "unit": "Whole stage",
-    "role": "builder",
+    "role": "reviewer",
     "completedUnits": [],
     "fixAttemptsUsed": 2,
     "checks": [
@@ -4489,7 +4524,8 @@
       "Whole-stage round 2 of 2 of Stage 29 handed in READY after 47 minutes (s29-fw2-handoff.md). As it changes what is saved and how a hand-over is reckoned, the full review is repeated, by the owner's rule, by two fresh reviewers. The owner was told at 45 minutes what took the time.",
       "Owner, 24 December 2026: a second session builds Stage 31 once Stage 29 is committed, on its own temporary branch claude/phase-9-stage-31, never merged directly; this session reviews, merges and commits (owner-answer-second-session.md, s31-session-brief.md).",
       "Owner, 24 December 2026: a third and final whole-stage correction round for Stage 29, on the terms in owner-answer-third-round.md. Opened about 22:50 UTC (s29-fix-w3.md). If the full review after it fails, stop and go back to the owner.",
-      "Correction to the entry before: the third round of Stage 29 opened at 22:36 UTC, not about 22:50."
+      "Correction to the entry before: the third round of Stage 29 opened at 22:36 UTC, not about 22:50.",
+      "Whole-stage round 3 of Stage 29 handed in READY after 34 minutes (s29-fw3-handoff.md). Defaults taken: no interest on late tax, federal part first, tax before staff."
     ],
     "assumptions": [
       "W8 unused for Stage 29. Agents play no game on supplied data. Frozen: s29-checklist.md, s32-checklist.md.",
@@ -4521,10 +4557,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Unit D builder at work on s29-fix-w3.md, clock started; then GitHub suite with the storm probes, a full review by fresh reviewers, W13, chain, commit; then the second session for Stage 31 (s31-session-brief.md) and Stage 30 here"
+    "nextAction": "Two fresh reviewers y1, y2 on side copy w29d; GitHub suite with probes on the same tree; records agent. If either fails on a blocking finding, stop and go back to the owner. Then W13, chain, commit; then the second session for Stage 31 and Stage 30 here"
   },
-  "parent": "b948ee5ff4ddd276feebe120b5ae1d8ba1dca97e",
+  "parent": "49e6b193e5f35adbebe06a368078db9b7c109ac2",
   "event": "save",
-  "nonce": "250e477f-74bf-4c57-827c-4ce2ae5ee117",
-  "recordedAt": "2026-12-24T23:05:05.778Z"
+  "nonce": "cef67074-ace0-4a72-bdea-1c6b6cbcb9f8",
+  "recordedAt": "2026-12-24T23:10:50.149Z"
 }

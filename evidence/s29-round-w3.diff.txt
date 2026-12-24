@@ -1,0 +1,535 @@
+diff --git a/denovo/packages/sim/src/bank/tax.ts b/denovo/packages/sim/src/bank/tax.ts
+index bd770480..f679bc44 100644
+--- a/denovo/packages/sim/src/bank/tax.ts
++++ b/denovo/packages/sim/src/bank/tax.ts
+@@ -169,6 +169,37 @@ export interface TaxMonth {
+  * before the funding step, which has to find the cash for it like any other outflow.
+  */
+ export function payIncomeTax(catalog: Catalog, bank: TaxBooks, period: number): void {
++  const { roles, chart } = catalog;
++  const tax = bank.tax;
++  collectRefund(catalog, bank, period);
++  if (!(tax.payable > 0)) return;
++  post(chart, bank.ledger, { period, phase: 'tax', source: 'tax.paid', lines: [debit(roles.taxesPayable, cents(tax.payable)), credit(roles.cash, cents(tax.payable))] });
++  tax.payable = 0;
++  tax.federalUnpaid = Math.min(0, tax.federalUnpaid);
++  tax.stateUnpaid = Math.min(0, tax.stateUnpaid);
++}
++
++/** Tax to each authority, cents. */
++export type TaxDue = Record<'federal' | 'state', number>;
++
++/**
++ * The same payment by a company whose cash may be out when it falls due: `due` as far as its cash goes, the
++ * federal part first. Gives back what has to wait. No interest is charged on it.
++ */
++export function payTaxFromCash(catalog: Catalog, bank: TaxBooks, period: number, due: TaxDue): TaxDue {
++  const { roles, chart } = catalog;
++  const tax = bank.tax;
++  collectRefund(catalog, bank, period);
++  const cash = Math.max(0, Number(bank.ledger.balances[leafOf(chart, roles.cash)]));
++  const federal = Math.min(due.federal, cash), state = Math.min(due.state, cash - federal), paid = federal + state;
++  if (paid > 0) post(chart, bank.ledger, { period, phase: 'tax', source: 'tax.paid', lines: [debit(roles.taxesPayable, cents(paid)), credit(roles.cash, cents(paid))] });
++  tax.payable -= paid;
++  tax.federalUnpaid -= federal;
++  tax.stateUnpaid -= state;
++  return { federal: due.federal - federal, state: due.state - state };
++}
++
++function collectRefund(catalog: Catalog, bank: TaxBooks, period: number): void {
+   const { roles, chart } = catalog;
+   const tax = bank.tax;
+   if (tax.refundDue > 0 && createCalendar(catalog.config.game.startDate).monthOfYear(monthIndex(period)) === catalog.config.tax.refundMonth) {
+@@ -177,11 +208,6 @@ export function payIncomeTax(catalog: Catalog, bank: TaxBooks, period: number):
+     tax.receivable -= tax.refundDue;
+     tax.refundDue = 0;
+   }
+-  if (!(tax.payable > 0)) return;
+-  post(chart, bank.ledger, { period, phase: 'tax', source: 'tax.paid', lines: [debit(roles.taxesPayable, cents(tax.payable)), credit(roles.cash, cents(tax.payable))] });
+-  tax.payable = 0;
+-  tax.federalUnpaid = Math.min(0, tax.federalUnpaid);
+-  tax.stateUnpaid = Math.min(0, tax.stateUnpaid);
+ }
+ 
+ /** Federal adjustment in cents. Use the same half-month exposure for purchases and
+diff --git a/denovo/packages/sim/src/businesses/books.ts b/denovo/packages/sim/src/businesses/books.ts
+index 89e16a12..30006774 100644
+--- a/denovo/packages/sim/src/businesses/books.ts
++++ b/denovo/packages/sim/src/businesses/books.ts
+@@ -46,7 +46,7 @@ import {
+ } from '../accounting/ledger';
+ import type { Catalog } from '../bank/catalog';
+ import { classTotal } from '../bank/measures';
+-import { accrueEntityTax, createTaxState, type ReturnSchedule, type TaxState } from '../bank/tax';
++import { accrueEntityTax, createTaxState, type ReturnSchedule, type TaxDue, type TaxState } from '../bank/tax';
+ import { cents, roundHalfAway } from '../core/money';
+ import { MONTHS_PER_QUARTER, type Calendar } from '../core/time';
+ import { monthIndex } from '../core/ids';
+@@ -58,6 +58,8 @@ export interface EntityClose {
+   period: number;
+   tax: ReturnSchedule;
+   settlement: Record<'federal' | 'state', { paid: number; refunded: number }>;
++  /** An insurer's tax that was due and has to wait for cash, where there is any. */
++  late?: TaxDue;
+   flows: Flows;
+   order: EntityOrder | null;
+   rate: number;
+@@ -167,6 +169,17 @@ export function details(x: Subsidiary, m: number) {
+   return row;
+ }
+ 
++/** The tax a subsidiary has to pay in month `m`: at the start of a quarter all it owes, in the other months what had to wait. */
++export function taxDue(x: Subsidiary, m: number, quarter = m % MONTHS_PER_QUARTER === 0): TaxDue {
++  const row = m > x.since ? x.history.find((h) => h.period === m - 1) : undefined;
++  const of = (key: 'federal' | 'state') => row ? Math.min(quarter ? Infinity : (row.late?.[key] ?? 0), Math.max(0, row.tax[key].unpaid)) : 0;
++  return { federal: of('federal'), state: of('state') };
++}
++/** Tax that stood unpaid past its due date at the close of `m`. */
++export const taxLate = (x: Subsidiary | undefined, m: number) => { const due = x && taxDue(x, m + 1, false); return due ? due.federal + due.state : 0; };
++/** Whether its state has ended this insurer: its refund went with all it had, and none comes any more. */
++const refundGone = (b: EntityBooks, scope: number) => b.insurers?.find((d) => d.id === scope)?.history.at(-1)?.estate !== undefined;
++
+ export function closeEntities(c: Catalog, s: GameState, calendar: Calendar, m: number) {
+   if (!s.entityBooks) return;
+   const { investment, pickup, mark } = c.config.authority.books;
+@@ -176,12 +189,12 @@ export function closeEntities(c: Catalog, s: GameState, calendar: Calendar, m: n
+     const month = monthIndex(m);
+     const row = details(x, m);
+     const n = calendar.monthOfYear(month);
++    const due = taxDue(x, m), gone = refundGone(s.entityBooks, x.scope);
+     for (const key of ['federal', 'state'] as const) {
+-      const prior = m > x.since ? details(x, m - 1).tax[key] : null;
+       const december = m - n >= x.since ? details(x, m - n).tax[key] : null;
+       row.settlement[key] = {
+-        paid: prior && (n - 1) % MONTHS_PER_QUARTER === 0 ? Math.max(0, prior.unpaid) : 0,
+-        refunded: december && n === c.config.tax.refundMonth ? Math.max(0, -december.unpaid) : 0,
++        paid: due[key] - (row.late?.[key] ?? 0),
++        refunded: december && !gone && n === c.config.tax.refundMonth ? Math.max(0, -december.unpaid) : 0,
+       };
+     }
+     const balance = (code: string) => Number(x.ledger.balances[leafOf(c.chart, code)]);
+diff --git a/denovo/packages/sim/src/businesses/entity-validation.ts b/denovo/packages/sim/src/businesses/entity-validation.ts
+index f8f8f11f..49c85945 100644
+--- a/denovo/packages/sim/src/businesses/entity-validation.ts
++++ b/denovo/packages/sim/src/businesses/entity-validation.ts
+@@ -251,6 +251,7 @@ export function entityProblem(c: Catalog, s: GameState, packet = false, tick = f
+     for (let m = tick ? next - 1 : Math.max(x.since, l.firstPeriod); m < next; m++) {
+       const row = details(x, m);
+       const o = row.order;
++      if (row.late !== undefined && !b.terms.insurer) return invalid;
+       if (o) {
+         if (
+           !entityOrder.safeParse(o).success ||
+diff --git a/denovo/packages/sim/src/businesses/insurer-policies.ts b/denovo/packages/sim/src/businesses/insurer-policies.ts
+index 50915f39..41f7a3b2 100644
+--- a/denovo/packages/sim/src/businesses/insurer-policies.ts
++++ b/denovo/packages/sim/src/businesses/insurer-policies.ts
+@@ -361,11 +361,14 @@ export function tradeFor(c:Catalog,x:{month:number;policy:InsurerPolicy;reason:s
+  * All that a company its state took over still owes and owns, taken off its books, and what that comes to: a
+  * cost where it leaves something behind, less than nothing where the fund that stands behind every insurer of the
+  * state pays more than it gets. Tax it owes stays behind with the cash for it, and so does an advance of the bank's.
+- * Where its cash is less than the two, as when its last month's tax came after the cash was spent, what is lacking is paid too.
++ * A refund of income tax it has to come goes with the rest, and is counted before what follows. Where its cash is less
++ * than the tax, as when its last month's came after the cash was spent, what is lacking is paid too.
++ * (No advance can stand by then: none settles beside an unpaid bill, and each goes back a month later, before any
++ * hand-over. It is left in the sum so that this holds for whatever balances it is given.)
+  */
+ export function estateOf(c:Catalog,balances:ArrayLike<number>,tax:number,unpaid:number){
+- const at=(code:string)=>Number(balances[leafOf(c.chart,code)]),{cash,accruedExpenses}=c.roles,{due,recoverable,prepaid,unearned,reserves,payable}=INSURANCE;
+- const items:[string,number][]=[...[due,recoverable,prepaid,unearned,reserves,payable].map(code=>[code,0-at(code)] as [string,number]),[accruedExpenses,unpaid],[cash,0-(at(cash)-tax+at(accruedExpenses)+unpaid)]];
++ const at=(code:string)=>Number(balances[leafOf(c.chart,code)]),{cash,accruedExpenses,taxesReceivable}=c.roles,{due,recoverable,prepaid,unearned,reserves,payable}=INSURANCE;
++ const items:[string,number][]=[...[due,recoverable,prepaid,unearned,reserves,payable].map(code=>[code,0-at(code)] as [string,number]),[accruedExpenses,unpaid],[taxesReceivable,0-at(taxesReceivable)],[cash,0-(at(cash)-tax+at(accruedExpenses)+unpaid)]];
+  return {items,net:0-sum(items,x=>x[1])};
+ }
+ /** Premium, commissions, cover and claims reach the company's own books, with what its bonds pay. Claims are paid before its people, with cash that is there or that bonds bring. */
+@@ -375,6 +378,8 @@ export function bookInsurers(c:Catalog,s:GameState){
+   if(p?.estate!==undefined&&child){
+    const {items,net}=estateOf(c,child.ledger.balances,child.tax.payable,d.history.at(-1)?.unpaid??0);
+    p.estate=net;
++   const {tax}=child;
++   tax.receivable=tax.refundDue=0;tax.federalUnpaid=Math.max(0,tax.federalUnpaid);tax.stateUnpaid=Math.max(0,tax.stateUnpaid);
+    // Where the policies it hands over lie: the storm it could face at its last close is proved by them.
+    if(d.book&&d.history.at(-1)?.work?.force)p.places=Array.from(premiumByCounty(s,d,d.book,p.month-1));
+    enter(c,child.ledger,d.id,p.month,'feesAndCustomers','insurer.estate',[...items,[INSURANCE.claims,net]]);
+diff --git a/denovo/packages/sim/src/businesses/insurer.ts b/denovo/packages/sim/src/businesses/insurer.ts
+index de55fe8a..a04ff43c 100644
+--- a/denovo/packages/sim/src/businesses/insurer.ts
++++ b/denovo/packages/sim/src/businesses/insurer.ts
+@@ -3,12 +3,14 @@ import {leafOf} from '../accounting/coa';
+ import {credit,debit,OPENING_PERIOD,openPeriod,periodRecord,post} from '../accounting/ledger';
+ import type {Catalog} from '../bank/catalog';
+ import {cents,roundHalfAway} from '../core/money';
+-import {MONTHS_PER_YEAR as YEAR} from '../core/time';
++import {monthIndex} from '../core/ids';
++import {createCalendar,MONTHS_PER_YEAR as YEAR} from '../core/time';
+ import type {ValidationResult} from '../game/decisions';
+ import {decisionsOf,type EngineParts} from '../game/month/parts';
+ import type {GameState} from '../game/state';
+ import type {RegionalModel} from '../regional/model';
+ import {licenseExpiry} from './agency';
++import {taxDue,taxLate,type Subsidiary} from './books';
+ import {ending,factorOf,policiesOf,renewable} from './insurer-book';
+ import {holds} from './insurer-float';
+ import type {Near} from './insurer-storms';
+@@ -88,10 +90,12 @@ export function capitalBar(c:Catalog,s:GameState,b:BusinessCase,o:EntityOrder){
+ }
+ /** The fee `settle.ts` charges for an advance of a month. */
+ const advanceFee=(c:Catalog,s:GameState,amount:number)=>{const q=c.config.authority.books;return roundHalfAway(amount*Number(s.rates[q.benchmark])*q.advanceMonths/YEAR);};
+-/** The most a parent may put into a company that is winding down: what was due and unpaid at the last close, bills and claims alike, or what its capital was short of. A company whose reinsurer is slow may be short of cash with capital to spare. */
++/** Income tax of a company that was due and stood unpaid at a close. */
++export const overdueTax=(s:GameState,id:number,period:number)=>taxLate(childOf(s,id),period);
++/** The most a parent may put into a company that is winding down: what was due and unpaid at the last close, bills, claims and tax alike, or what its capital was short of. A company whose reinsurer is slow may be short of cash with capital to spare. */
+ export function shortfall(c:Catalog,s:GameState,id:number,month:number){
+  const h=deskOf(s,id)?.history.findLast(h=>h.month<month);
+- return Math.max((h?.unpaid??0)+(h?.work?.late??0),cureOf(c,s.entityBooks,id,month-1));
++ return Math.max((h?.unpaid??0)+(h?.work?.late??0)+overdueTax(s,id,month-1),cureOf(c,s.entityBooks,id,month-1));
+ }
+ /**
+  * Whether this is money for the policyholders of a company whose owner has lost its standing as a financial
+@@ -160,9 +164,9 @@ export function lockInsurers(c:Catalog,s:GameState){
+   // A company its state has taken over ends once it cannot pay what is due, or has nothing left to do and its people are paid off.
+   const over=d.seized!==undefined&&(broke(prior)||paidOff(d.exit,prior,d.history.at(-2)));
+   const {policy}=d,review=policy.review||policy.mode==='delegated';
+-  const finding=!review||!s.compliance.strength.every(x=>x>=c.config.service.compliance)||!!s.incidents.tail||!!prior?.unpaid;
++  const finding=!review||!s.compliance.strength.every(x=>x>=c.config.service.compliance)||!!s.incidents.tail||!!prior?.unpaid||!!overdueTax(s,d.id,month-1);
+   if(b.status==='effective'&&finding){
+-   b.status='suspended';log(s,b,'New policies stopped. Resolve the review, compliance or unpaid costs before an explicit restart.',true);
++   b.status='suspended';log(s,b,'New policies stopped. Resolve the review, compliance, unpaid costs or overdue tax before an explicit restart.',true);
+   }
+   if(over){
+    d.officers=d.seats=0;
+@@ -235,7 +239,7 @@ export function settleInsurers(c:Catalog,s:GameState){
+    if(close.estate!==undefined||!stillAppointed(s,d,d.book?.agency??[],close.work))delete d.appointment;
+    if(close.estate!==undefined){
+     d.completed=month;delete d.book;delete d.cover;
+-    log(s,agreement(s,d.id).b,'Wound up by its state, which hands the policies, claims and bills it has not paid to the state’s guaranty fund with all it still has. Nothing comes back to the group.',true);
++    log(s,agreement(s,d.id).b,'Wound up by its state, which hands the policies, claims and bills it has not paid to the state’s guaranty fund with all it still has, an income tax refund due to it included. Nothing comes back to the group.',true);
+     continue;
+    }
+    tell(s,d,close,before);
+@@ -273,7 +277,8 @@ const PLANS={company:'Company action level: under twice its authorized control l
+ /** After the close: a level crossed downward is news, with the plan the state would ask for. */
+ export function reviewInsurers(c:Catalog,s:GameState,month:number){
+  for(const d of s.entityBooks?.insurers??[]){
+-  const now=statutoryAt(c,s.entityBooks,d.id,month),before=statutoryAt(c,s.entityBooks,d.id,month-1);
++  const now=statutoryAt(c,s.entityBooks,d.id,month),before=statutoryAt(c,s.entityBooks,d.id,month-1),waits=overdueTax(s,d.id,month);
++  if(waits&&!overdueTax(s,d.id,month-1))log(s,agreement(s,d.id).b,'Income tax of '+waits+' cents is due and not paid: its cash is out on claims. It is paid as cash comes, after claims and before its people.'+(d.exit===undefined?' New policies stop until it is paid.':''),true);
+   if(now?.lost&&d.paid!==undefined&&d.completed===undefined&&d.seized===undefined){
+    d.seized=month;
+    log(s,agreement(s,d.id).b,'Taken over by its state: its surplus of '+now.surplus+' cents is under '+now.floor+', '+Math.round(100*c.config.insurer.capital.takeover)+'% of its authorized control level. It takes on nobody again, pays the claims it has, and sends no money home. No capital can be added.',true);
+@@ -293,6 +298,28 @@ export function reviewInsurers(c:Catalog,s:GameState,month:number){
+ 
+ const same=(a:unknown,b:unknown)=>JSON.stringify(a)===JSON.stringify(b);
+ const whole=(...xs:number[])=>xs.every(n=>Number.isSafeInteger(n)&&n>=0);
++/**
++ * The company's tax month by month: what was due, the part cash did not reach, what stayed owed after the month's own.
++ * Tax waits only where nothing was left: what is there at that close came with an order. A company its state has ended has no refund to come.
++ */
++function invalidTax(c:Catalog,x:Subsidiary,d:Desk,tick:boolean){
++ const ended=d.history.at(-1)?.estate!==undefined?d.completed:undefined,cash=leafOf(c.chart,c.roles.cash),calendar=createCalendar(c.config.game.startDate);
++ // What its next payment starts from is what its last return left: at a year's end a claim on either authority becomes one refund.
++ const end=x.history.at(-1),{federalUnpaid,stateUnpaid,refundDue}=x.tax,turned=!!end&&calendar.isYearEnd(monthIndex(end.period));
++ if(end&&([[federalUnpaid,end.tax.federal.unpaid],[stateUnpaid,end.tax.state.unpaid]].some(([now,was])=>now!==(turned?Math.max(0,Number(was)):was))||refundDue!==end.tax.receivable+Math.min(0,federalUnpaid)+Math.min(0,stateUnpaid)))return true;
++ return (tick?x.history.slice(-1):x.history).some(row=>{
++  const m=row.period,prev=x.history.find(h=>h.period===m-1),{late}=row,over=(late?.federal??0)+(late?.state??0),gone=ended!==undefined&&m>=ended,january=calendar.monthOfYear(monthIndex(m))===1;
++  if(late&&(!whole(late.federal,late.state)||!over||Number(periodRecord(x.ledger,m).closing[cash])!==(row.order?.action==='capitalize'?row.order.amount:0))||gone&&row.tax.receivable)return true;
++  if(!prev)return !!late&&m===x.since;
++  const due=taxDue(x,m);
++  if(late?.federal&&row.settlement.state.paid)return true;
++  return (['federal','state'] as const).some(k=>{
++   const paid=due[k]-(late?.[k]??0),was=prev.tax[k];
++   return paid<0||row.settlement[k].paid!==paid||gone&&!!row.settlement[k].refunded||
++    row.tax[k].unpaid!==(january||m===ended?Math.max(0,was.unpaid):was.unpaid)-paid+row.tax[k].current-(january?0:was.current);
++  });
++ });
++}
+ /** Every close is worked again from what it recorded, and tied to the company's own ledger. A bounded packet starts at its first row. */
+ export function invalidInsurers(c:Catalog,s:GameState,packet:boolean,tick:boolean){
+  const books=s.entityBooks,ds=books?.insurers,next=openPeriod(s.bank.ledger);
+@@ -306,6 +333,7 @@ export function invalidInsurers(c:Catalog,s:GameState,packet:boolean,tick:boolea
+   if(!child)return true;
+   // The deferred tax its next month starts from is what its last return left on the marks of its bonds.
+   const filed=child.history.at(-1)?.tax;
++  if(invalidTax(c,child,d,tick))return true;
+   if(child.tax.dtaUnrealizedLosses!==filed?.ociAsset||child.tax.dtlUnrealizedGains!==filed.ociLiability)return true;
+   const {b,t,route,partner}=agreement(s,d.id),last=d.history.at(-1),staff=staffOf(route),lag=partner?0:c.config.staffing.hiring.producerMonths,end=d.completed??next-1;
+   if(d.plan||t.state!==b.jurisdiction||!t.accepted||b.effective===null||!insurerPolicy.safeParse(d.policy).success||!whole(d.officers,d.seats)||
+@@ -330,7 +358,7 @@ export function invalidInsurers(c:Catalog,s:GameState,packet:boolean,tick:boolea
+      !whole(h.officers,h.seats,h.payroll,h.cost,h.paid,h.unpaid)||h.seats&&h.seats!==staff||
+      (given?!same(p,given):standing&&!same({...p,mode:''},{...standing,mode:''})))return true;
+    standing=p;
+-   if(h.review!==(p.review||p.mode==='delegated')||!h.finding&&(!h.review||!!prev?.unpaid)||out!==(r==='runoff')||
++   if(h.review!==(p.review||p.mode==='delegated')||!h.finding&&(!h.review||!!prev?.unpaid||!!taxLate(child,m-1))||out!==(r==='runoff')||
+      !out&&(!['','suspended','Hiring'].includes(r)||r!=='suspended'&&(h.finding||(r==='Hiring')===!!h.seats)))return true;
+    // Its state takes it over at the first close that finds it under the floor, and at no other; from then on nothing passes between it and its owner or the bank.
+    if(m>=(child.ledger.firstPeriod??OPENING_PERIOD)&&m!==d.completed&&(d.seized===undefined||m<=d.seized)&&!!statutoryAt(c,books,d.id,m)?.lost!==(m===d.seized)||d.seized!==undefined&&m>d.seized&&child.history.some(x=>x.period===m&&x.order))return true;
+diff --git a/denovo/packages/sim/src/businesses/lifecycle.ts b/denovo/packages/sim/src/businesses/lifecycle.ts
+index 36a71463..8d0d549c 100644
+--- a/denovo/packages/sim/src/businesses/lifecycle.ts
++++ b/denovo/packages/sim/src/businesses/lifecycle.ts
+@@ -5,7 +5,7 @@ import {agencyBars,creditFiles,terminated,annuityRoute,licenseExpiry} from './ag
+ import {providerDue,wealthBars} from './wealth';
+ import {officerReview,trustBars} from './trust-office';
+ import {bankerBars} from './capital-markets';
+-import {insurerBars,seizedAt} from './insurer';
++import {insurerBars,overdueTax,seizedAt} from './insurer';
+ import {nameTaken} from './insurer-policies';
+ import {issuerBars} from './mortgage';
+ import { businessCommandSchema, type BusinessCase, type BusinessCommand } from '@denovo/config';
+@@ -163,7 +163,7 @@ export function submitBusiness(catalog: Catalog, regional: RegionalModel | null,
+     if(prior.terms.insurer&&request.action==='restart'){
+       const d=state.entityBooks?.insurers?.find(x=>x.id===prior.id);
+       // Its license and its capital are asked for below, as at a launch.
+-      if(d?.history.at(-1)?.unpaid||state.incidents.tail)return reject();
++      if(d?.history.at(-1)?.unpaid||overdueTax(state,prior.id,month-1)||state.incidents.tail)return reject();
+     }
+     if(prior.terms.swap&&request.action==='restart'){
+       const d=state.entityBooks?.swaps?.find(x=>x.id===prior.id);
+diff --git a/denovo/packages/sim/src/businesses/selectors.ts b/denovo/packages/sim/src/businesses/selectors.ts
+index 883f82ce..854bfb88 100644
+--- a/denovo/packages/sim/src/businesses/selectors.ts
++++ b/denovo/packages/sim/src/businesses/selectors.ts
+@@ -2,7 +2,7 @@ import {inventory as swapInventory,registration} from './swap-book';
+ import {volumes} from './swaps';
+ import {bankerStanding,bookOf,engagementsOf,offersOf,team,capitalOf,type Desk as UnderwritingDesk} from './capital-markets';
+ import {closing,isBanking} from './investment-bank';
+-import {insurerBars,insurerTeam,seizedAt,type Desk as InsurerDesk} from './insurer';
++import {insurerBars,insurerTeam,overdueTax,seizedAt,type Desk as InsurerDesk} from './insurer';
+ import {heldForPolicyholders,netStorm,standingOf} from './insurer-capital';
+ import {insurerValuation,studyInsurer} from './insurer-economics';
+ import {bears,estimate,factorOf,policiesOf,sum,ticketOf} from './insurer-book';
+@@ -199,7 +199,7 @@ function insurerBondsView(c: Catalog, s: GameState, d: InsurerDesk, book: Book,
+     year: { interest: of((f) => f.coupons[0] + f.coupons[1]), realized: of((f) => f.sold[1] - f.sold[0]), sold: of((f) => f.sold[0]) },
+   };
+ }
+-const INSURER = 'A company of its own that covers homes, cars and small businesses in the bank’s home state. Only a financial holding company may own one, and an insurance agency’s license does not allow it. Life and health cover need another license and money set aside for decades, and are not offered. Launch: the board’s consent, notice to the Federal Reserve, a business plan review while the bank is new, and a state license that takes six months; then six months to build the company or hire a competitor’s team, or three with a lead insurer. A purchase is a proposal only. The holding company funds it with cash it already has: the first payment must cover the minimum surplus the license asks for and the setup. Its money is kept apart from the bank’s: premiums and reserves are never deposits, never count as the bank’s liquidity, and the bank pays none of its claims. An advance from the bank is a secured loan inside the limits on dealings with affiliates, and adds nothing to the company’s capital. It writes nothing until you give it a bound on premium. Its customers are already insured with somebody: the counties’ premium is one market, and outside agents bring it a small part of those who change companies each month. You may appoint your own agency to place a share of its new home, car and business policies with it; the commission between the two is then no income of the group’s, and what the agency places is sold at the agency’s own price, not at the one set here. An agency that belongs to the bank itself cannot be appointed: the company would owe the bank commission without security. Premium is earned a twelfth a month over the year, commission and premium tax are paid as a policy is sold, and claims are booked at an estimate that is corrected as they come in, for up to a year on property and three on casualty. What it may cover is the least of your bound, the 5,000 policies each team can look after, and what the state’s formula still allows. Examiners also watch premium over three times a company’s surplus. That is a mark and no law: by hand you may pass it and are told when you do; a policy or a department head stays within it. Customers over that wait one month and are then turned away. A lower price brings more customers for the same claims. By hand your price stands; a policy charges a step more after a year in which claims, commissions and tax took over 90% of premium; a department head charges the dearest price over 100%, and keeps the company over the level at which the state asks for a plan. Neither goes under your price or over your bound. Cover against storms is yours to sign, in every mode: for a year, one of three outside reinsurers bears what each storm costs over the amount you keep, up to a limit you choose. The dearer ones are the less likely to fail. The premium is paid by the quarter in advance, and rises if the company grows past the premium it was priced for. A storm’s claims stay whole on the books; the reinsurer’s part is money it owes the company, paid as claims are paid and from the third month on, and lost if the reinsurer fails. Without cover, or once it has ended, every storm is the company’s own cost. Hurricanes, floods, fires, hail and earthquakes strike the counties of the state as often and as hard as they have in the past, in their season, and the worst strike neighboring counties together. All the homes the company covers there are hit at once: one storm may cost more than years of premium. Forecasts draw no storm and count their average instead, less what your cover would bear of it. Nothing renews by itself. You may put a share of what the company holds for policyholders in bonds of the Treasury and of sound companies, up to three years long. They pay interest every month. When rates rise they are worth less, which the group’s equity shows at once and the company’s income only if it must sell before they come due, to pay claims or because you lower the share. You may put a share of the company’s own surplus over its required minimum in the same bonds; the minimum itself stays in cash. Three months of claims and costs always stay in cash, and cash earns nothing. A policy buys no companies’ bonds, and a department head no bonds at all, while the company’s capital is under a level at which the state asks for a plan. The state asks for statutory capital reckoned from the company’s own assets, reserves, premiums and the storm it could face, and never less than the minimum surplus. Under that required minimum it takes on no new policies until capital is added and you restart it. The two levels above it are warnings with a plan and lock nothing. If a month ends with less than 70% of the level the formula calls the authorized control level, the state takes the company over for good. That share is of the formula alone, not of the minimum surplus. It then covers nobody new, pays the claims it has, takes no money from you and sends none home. If it cannot pay what is due, the state’s guaranty fund takes over its policies, claims and bills with all it still has, and the company ends. Losing the license or the holding company’s standing stops new policies too; those in force and their claims go on. While the standing is lost the holding company may still add capital to the insurer, and to no other subsidiary, but only what brings it to its required minimum. That holds whatever cost the standing, but for three cases: a consent order on the bank, a bank that is undercapitalized or worse, and a supervisor’s restriction on the holding company itself. A bank that has only slipped from well to adequately capitalized does not stop it. A dividend may use only what is over your own margin on the minimum. The group does not count the required minimum as its own regulatory capital: half comes out of Tier 1 and half out of Tier 2, shown on a line of its own. A holding company under $3 billion is still judged by its debt and not by those ratios; owning an insurer does not end that exemption here. To close the company, stop its intake: its underwriters leave at once, the officers and the claims adjusters stay until the last claim is paid, each paid three months’ severance once, and it can then send home all it has left on a new order. While it winds down the holding company may pay in what is due and unpaid, bills and claims alike, or what its capital lacks. An order for the company and an order to end it, given together, are refused as a whole: give one and then the other.';
++const INSURER = 'A company of its own that covers homes, cars and small businesses in the bank’s home state. Only a financial holding company may own one, and an insurance agency’s license does not allow it. Life and health cover need another license and money set aside for decades, and are not offered. Launch: the board’s consent, notice to the Federal Reserve, a business plan review while the bank is new, and a state license that takes six months; then six months to build the company or hire a competitor’s team, or three with a lead insurer. A purchase is a proposal only. The holding company funds it with cash it already has: the first payment must cover the minimum surplus the license asks for and the setup. Its money is kept apart from the bank’s: premiums and reserves are never deposits, never count as the bank’s liquidity, and the bank pays none of its claims. An advance from the bank is a secured loan inside the limits on dealings with affiliates, and adds nothing to the company’s capital. It writes nothing until you give it a bound on premium. Its customers are already insured with somebody: the counties’ premium is one market, and outside agents bring it a small part of those who change companies each month. You may appoint your own agency to place a share of its new home, car and business policies with it; the commission between the two is then no income of the group’s, and what the agency places is sold at the agency’s own price, not at the one set here. An agency that belongs to the bank itself cannot be appointed: the company would owe the bank commission without security. Premium is earned a twelfth a month over the year, commission and premium tax are paid as a policy is sold, and claims are booked at an estimate that is corrected as they come in, for up to a year on property and three on casualty. What it may cover is the least of your bound, the 5,000 policies each team can look after, and what the state’s formula still allows. Examiners also watch premium over three times a company’s surplus. That is a mark and no law: by hand you may pass it and are told when you do; a policy or a department head stays within it. Customers over that wait one month and are then turned away. A lower price brings more customers for the same claims. By hand your price stands; a policy charges a step more after a year in which claims, commissions and tax took over 90% of premium; a department head charges the dearest price over 100%, and keeps the company over the level at which the state asks for a plan. Neither goes under your price or over your bound. Cover against storms is yours to sign, in every mode: for a year, one of three outside reinsurers bears what each storm costs over the amount you keep, up to a limit you choose. The dearer ones are the less likely to fail. The premium is paid by the quarter in advance, and rises if the company grows past the premium it was priced for. A storm’s claims stay whole on the books; the reinsurer’s part is money it owes the company, paid as claims are paid and from the third month on, and lost if the reinsurer fails. Without cover, or once it has ended, every storm is the company’s own cost. Hurricanes, floods, fires, hail and earthquakes strike the counties of the state as often and as hard as they have in the past, in their season, and the worst strike neighboring counties together. All the homes the company covers there are hit at once: one storm may cost more than years of premium. Forecasts draw no storm and count their average instead, less what your cover would bear of it. Nothing renews by itself. You may put a share of what the company holds for policyholders in bonds of the Treasury and of sound companies, up to three years long. They pay interest every month. When rates rise they are worth less, which the group’s equity shows at once and the company’s income only if it must sell before they come due, to pay claims or because you lower the share. You may put a share of the company’s own surplus over its required minimum in the same bonds; the minimum itself stays in cash. Three months of claims and costs always stay in cash, and cash earns nothing. A policy buys no companies’ bonds, and a department head no bonds at all, while the company’s capital is under a level at which the state asks for a plan. The state asks for statutory capital reckoned from the company’s own assets, reserves, premiums and the storm it could face, and never less than the minimum surplus. Under that required minimum it takes on no new policies until capital is added and you restart it. The two levels above it are warnings with a plan and lock nothing. If a month ends with less than 70% of the level the formula calls the authorized control level, the state takes the company over for good. That share is of the formula alone, not of the minimum surplus. It then covers nobody new, pays the claims it has, takes no money from you and sends none home. If it cannot pay what is due, the state’s guaranty fund takes over its policies, claims and bills with all it still has, an income tax refund due to it included, and the company ends. Income tax that falls due while its cash is out on claims waits, without interest: it is paid as cash comes, after claims and before its people, and no new policies are written until it is. Losing the license or the holding company’s standing stops new policies too; those in force and their claims go on. While the standing is lost the holding company may still add capital to the insurer, and to no other subsidiary, but only what brings it to its required minimum. That holds whatever cost the standing, but for three cases: a consent order on the bank, a bank that is undercapitalized or worse, and a supervisor’s restriction on the holding company itself. A bank that has only slipped from well to adequately capitalized does not stop it. A dividend may use only what is over your own margin on the minimum. The group does not count the required minimum as its own regulatory capital: half comes out of Tier 1 and half out of Tier 2, shown on a line of its own. A holding company under $3 billion is still judged by its debt and not by those ratios; owning an insurer does not end that exemption here. To close the company, stop its intake: its underwriters leave at once, the officers and the claims adjusters stay until the last claim is paid, each paid three months’ severance once, and it can then send home all it has left on a new order. While it winds down the holding company may pay in what is due and unpaid, bills and claims alike and tax past its date, or what its capital lacks. An order for the company and an order to end it, given together, are refused as a whole: give one and then the other.';
+ /** What a company of the usual size comes to on the rates of the day: the size at which it covers its own costs, what its owner puts in, and how long that takes to come back. No storm is drawn, and none of the bank's common costs are in it: the management accounts charge an insurer none. */
+ function insurerOutlook(c: Catalog, s: GameState, b: BusinessCase, d: InsurerDesk | undefined) {
+   const { study, agents } = c.config.insurer, free = Math.max(0, s.organization.parent?.review?.capacity ?? 0), changing = d?.book?.rate ?? s.entityBooks?.services?.markets.find((m) => m.pool === 'insurance')?.rate;
+@@ -218,7 +218,7 @@ function outlookWords(x: ReturnType<typeof insurerOutlook>) {
+ function insurerWithOutlook(c: Catalog, s: GameState, b: BusinessCase, d: InsurerDesk | undefined) {
+   const view = insurerView(c, s, b, d), outlook = insurerOutlook(c, s, b, d), force = d?.history.at(-1)?.work?.force ?? 0;
+   return {
+-    ...view, guidance: view.guidance + outlookWords(outlook), outlook, valuation: insurerValuation(c, s, b, d), takenOver: d?.seized ?? null,
++    ...view, guidance: view.guidance + outlookWords(outlook), outlook, valuation: insurerValuation(c, s, b, d), takenOver: d?.seized ?? null, taxLate: d ? overdueTax(s, d.id, s.meta.monthIndex - 1) : 0,
+     storm: d?.book ? { hundredYears: netStorm(c, d.book.worst, d.cover, force), beforeCover: netStorm(c, d.book.worst, undefined, force) } : null,
+   };
+ }
+@@ -372,7 +372,7 @@ export function businessView(
+       const insurer=state.entityBooks?.insurers?.find(d=>d.id===c.id);
+       if(c.terms.insurer){
+         const h=insurer?.history.at(-1);
+-        constraints.funding=insurer?.paid!==undefined&&!h?.unpaid&&(standingOf(catalog,state.entityBooks,c.id)?.excess??-1)>=0;
++        constraints.funding=insurer?.paid!==undefined&&!h?.unpaid&&!overdueTax(state,c.id,state.meta.monthIndex-1)&&(standingOf(catalog,state.entityBooks,c.id)?.excess??-1)>=0;
+         constraints.staffing=!!h?.seats;
+         constraints.operational=!!h&&!h.reason&&!state.incidents.tail;
+         // Premium it could still take on at the last lock, in policies.
+diff --git a/denovo/packages/sim/src/businesses/settle.ts b/denovo/packages/sim/src/businesses/settle.ts
+index 4b00d8a4..6126dc0d 100644
+--- a/denovo/packages/sim/src/businesses/settle.ts
++++ b/denovo/packages/sim/src/businesses/settle.ts
+@@ -21,7 +21,7 @@ import { ledgerBalance } from '../bank/bank';
+ import type { Catalog } from '../bank/catalog';
+ import { fundingMix } from '../bank/liquidity';
+ import { collateralPosition } from '../bank/pledging';
+-import { payIncomeTax, returnSchedule } from '../bank/tax';
++import { payIncomeTax, payTaxFromCash, returnSchedule } from '../bank/tax';
+ import { restrict } from '../bank/limitations';
+ import { classTotal } from '../bank/measures';
+ import { cents, roundHalfAway } from '../core/money';
+@@ -35,7 +35,7 @@ import type { ValidationResult } from '../game/decisions';
+ import type { GameState } from '../game/state';
+ import { currentConsent, deliberate, type Proposal } from '../governance/consent';
+ import type { RegionalModel } from '../regional/model';
+-import { coverage, closeEntities, form, type EntityBooks, type Subsidiary } from './books';
++import { coverage, closeEntities, form, taxDue, type EntityBooks, type Subsidiary } from './books';
+ import { log, mandate } from './lifecycle';
+ import { exposure, isParent, powers, profile, schedule, standingBars } from './powers';
+ 
+@@ -273,7 +273,8 @@ export function safe(c: Catalog, s: GameState, month: number, register?: Covered
+       }
+     }
+   return (
+-    (relief || (cap.wellCapitalized && !cap.deNovoLeverageShortfall)) &&
++    // Money for an insurer's policyholders goes in past a bank that has slipped to adequately capitalized, by the month's own books, and no further.
++    (relief ? cap.wellCapitalized || cap.category === 'adequatelyCapitalized' : cap.wellCapitalized && !cap.deNovoLeverageShortfall) &&
+     (!group ||
+       (!group.plan.deficient &&
+         !group.debt.excessive &&
+@@ -445,7 +446,10 @@ function stage(c: Catalog, s: GameState, month: number, x: Subsidiary) {
+       prior.amount,
+     );
+   }
+-  if (month % 3 === 0) payIncomeTax(c, x, month);
++  // An insurer's cash may be out on claims its reinsurer has yet to pay: its tax waits, and is paid as cash comes.
++  const insurer = s.entityBooks?.insurers?.some((d) => d.id === x.scope);
++  const late = insurer ? payTaxFromCash(c, x, month, taxDue(x, month)) : null;
++  if (!insurer && month % 3 === 0) payIncomeTax(c, x, month);
+   if (x.since < month && s.common.registers.at(-1)?.month === month && s.common.registers.at(-1)?.change)
+     restrict(c, x.tax, month, Math.max(0, classTotal(c, x.ledger.balances, 'equity')));
+   x.history.push({
+@@ -458,6 +462,7 @@ function stage(c: Catalog, s: GameState, month: number, x: Subsidiary) {
+     fee: 0,
+     capital: 0,
+     collateral: 0,
++    ...(late && late.federal + late.state > 0 ? { late } : {}),
+   });
+ }
+ 
+diff --git a/denovo/packages/sim/test/insurer-support.test.ts b/denovo/packages/sim/test/insurer-support.test.ts
+index 64fdf175..85748d10 100644
+--- a/denovo/packages/sim/test/insurer-support.test.ts
++++ b/denovo/packages/sim/test/insurer-support.test.ts
+@@ -251,6 +251,25 @@ describe('support without the standing, whatever cost it (9.29.41; the owner, 24
+   expect(told(s)).toContain('insurer #1 capitalize '+lack+' cents '+why);expect(at(s,'3120')).toBe(equity);
+   expect(s.governance.minutes.at(-1)).toMatchObject({withdrawn:true,effective:null});
+  });
++ it('is measured again as it settles, on the month’s own books: at the last cent of an adequately capitalized bank it goes in, a cent on and far beyond it does not',()=>{
++  const {s,lack}=after(x=>{x.cra.ratings[0]=3;});
++  expect(need(s.bank.capital).category).toBe('wellCapitalized');expect(against(s)).toEqual([]);
++  sign(s,b.fund(s,'capitalize',lack,1));
++  const signed=engine.save(s),settle=(n:number)=>{const x=engine.load(signed);x.compliance.strength.fill(.95);loss(x,n);b.play(x);
++   const went=told(x).includes('insurer #1 capitalize '+lack+' cents settled');
++   if(!went)expect(told(x)).toContain('insurer #1 capitalize '+lack+' cents Pre-action capital or supervisory restriction');
++   return {x,went,category:need(x.bank.capital).category};};
++  let fine=2_200_000_000,under=WEAK;
++  expect(settle(fine)).toMatchObject({went:true,category:'adequatelyCapitalized'});expect(settle(under)).toMatchObject({went:false,category:'undercapitalized'});
++  while(under-fine>1){const mid=Math.floor((fine+under)/2);if(settle(mid).went)fine=mid;else under=mid;}
++  const y=settle(fine),n=settle(under);
++  // The line is the 4% of assets an adequately capitalized bank must hold, as the books stand when the money would move: what the month still earns after that moves the close a few basis points.
++  expect([y.went,y.category,n.went]).toEqual([true,'adequatelyCapitalized',false]);
++  expect(Math.abs(need(n.x.bank.capital).leverageRatio-.04)).toBeLessThan(.001);expect(need(n.x.bank.capital).totalRatio).toBeGreaterThan(.085);
++  expect(at(s,'3120')-at(y.x,'3120')).toBe(lack);expect(at(n.x,'3120')).toBe(at(s,'3120'));expect(n.x.governance.minutes.at(-1)).toMatchObject({withdrawn:true,effective:null});
++  expect(settle(2_700_000_000)).toMatchObject({went:false,category:'criticallyUndercapitalized'});
++  engine.load(engine.save(n.x));
++ });
+  it.each([['its record',(s:GameState)=>{s.cra.ratings[0]=3;}],['a formal agreement',(s:GameState)=>{s.enforcement.action=A('formal');}],['its bank slipping to adequately capitalized',(s:GameState)=>{loss(s,2_200_000_000);}],['its bank undercapitalized',(s:GameState)=>{loss(s,WEAK);}],
+   ['a consent order',(s:GameState)=>{s.enforcement.action=A('consent');}]] as const)('stays out under a restriction on the parent beside %s',(name,f)=>{
+   const {s,lack}=after(f),free=engine.load(engine.save(s)),own=name==='a consent order'?['consent']:name==='its bank undercapitalized'?['pca']:[];
+diff --git a/denovo/packages/sim/test/insurer-tax.test.ts b/denovo/packages/sim/test/insurer-tax.test.ts
+new file mode 100644
+index 00000000..01363d53
+--- /dev/null
++++ b/denovo/packages/sim/test/insurer-tax.test.ts
+@@ -0,0 +1,120 @@
++import {beforeEach,describe,expect,it,vi} from 'vitest';
++import type {GameState} from '../src/index';
++import {child,desk,last,line,partner,terms} from '../bin/insurer';
++import {marketBench,need,work} from '../bin/insurer-market';
++import {classTotal} from '../src/bank/measures';
++import {shortfall} from '../src/businesses/insurer';
++import {runoffFunding} from '../src/businesses/settle';
++import {statutoryAt} from '../src/businesses/insurer-capital';
++import type {Pair} from '../src/businesses/insurer-book';
++
++// Storms written by hand, as in `insurer-stress`.
++let storms:Record<number,Pair[]>={};
++vi.mock('../src/businesses/insurer-catastrophe',()=>({stormsOf:(_p:unknown,_s:unknown,_d:unknown,month:number,draws:unknown)=>draws?storms[month]??[]:[]}));
++beforeEach(()=>{storms={};});
++const b=marketBench(),{engine,sign,c}=b,month=(s:GameState)=>s.meta.monthIndex,M=100_000_000;
++const calm=(s:GameState,cra=1)=>{s.compliance.strength.fill(.95);s.supervision.ratings.fill(1);s.supervision.nextExam=900;s.supervision.reportDue=-1;s.cra.ratings[0]=cra;};
++const play=(s:GameState,n=1,cra=1)=>{for(let i=0;i<n;i++){calm(s,cra);b.play(s);}return s;};
++const sound=(s:GameState)=>{expect(engine.hash(engine.load(engine.save(s)))).toBe(engine.hash(s));expect(engine.forecast(engine.loadForecast(engine.forecastPacket(s)),{months:3})).toEqual(engine.forecast(s,{months:3}));};
++const cash=(s:GameState)=>b.balance(child(s).ledger,'1120'),row=(s:GameState,m=month(s)-1)=>need(child(s).history.find(h=>h.period===m)),lateOf=(s:GameState)=>{const {late}=row(s);return late?late.federal+late.state:0;};
++const paid=(s:GameState)=>row(s).settlement.federal.paid+row(s).settlement.state.paid;
++/** At work at the dear price for over two years, with cover the reinsurer pays from the third month on; the storm of $58,000,000 is to come in this month. */
++const working=(()=>{const s=b.writer({...terms,route:partner},750_000_000,{premium:30*M,price:'premium'},{mode:'manual'});play(s,26);
++ sign(s,{insurer:{id:1,month:month(s),cover:need(engine.insurerCover(s,1,{retention:.3*M,limit:60*M})[0])}});play(s);return engine.save(s);})();
++const struck=()=>{const s=engine.load(working);storms={[month(s)]:[[58*M,58*M]]};return s;};
++
++describe('tax that falls due while the cash is out on claims (E4; the owner, 24 December 2026)',()=>{
++ it('waits, is paid as cash comes and never takes cash that is not there, in a company at work',()=>{
++  const s=struck();
++  play(s,2);
++  // October's payment: $73,357.44 more than the company has, with $11,800,000 over its minimum.
++  const due=child(s).tax.payable,had=cash(s),excess=need(statutoryAt(c,s.entityBooks,1,month(s)-1)).excess;
++  expect(month(s)%3).toBe(0);expect(due-had).toBe(7_335_744);expect(excess).toBeGreaterThan(10*M);expect(last(s).unpaid).toBeGreaterThan(0);
++  play(s);sound(s);
++  expect(cash(s)).toBe(0);expect(paid(s)).toBe(had);expect(lateOf(s)).toBe(due-had);expect(child(s).tax.payable).toBeGreaterThan(due-had);
++  expect(row(s).settlement.state.paid&&row(s).late?.federal).toBeFalsy();
++  const told=()=>s.businesses.events.filter(e=>e.message.includes('Income tax of'));
++  expect(told().map(e=>e.message)).toEqual(['insurer #1 Income tax of 7335744 cents is due and not paid: its cash is out on claims. It is paid as cash comes, after claims and before its people. New policies stop until it is paid.']);
++  expect(need(engine.businesses(s).cases[0]?.insurer).taxLate).toBe(7_335_744);
++  // Nothing new is written, nor could it be; the money for it may come from the parent, with the bills and the claims.
++  expect(line(s).status).toBe('suspended');expect(b.allowed(s,b.act(s,'restart',1))).toBe(false);
++  expect(shortfall(c,s,1,month(s))).toBe(last(s).unpaid+work(s).late+7_335_744);
++  play(s);sound(s);
++  // The reinsurer pays: the claims first, then the tax that waited and not a cent of what is not yet due, then the people.
++  expect(work(s).late).toBe(0);expect(last(s).unpaid).toBe(0);expect(lateOf(s)).toBe(0);expect(paid(s)).toBe(7_335_744);expect(cash(s)).toBeGreaterThan(child(s).tax.payable);
++  expect(desk(s).seized).toBeUndefined();
++  calm(s);expect(b.allowed(s,b.act(s,'restart',1))).toBe(true);sign(s,b.act(s,'restart',1));play(s);sound(s);expect(line(s).status).toBe('effective');
++  play(s,2);expect(lateOf(s)).toBe(0);sound(s);expect(told()).toHaveLength(1);
++ });
++ it('waits in a company that winds down, where the parent may pay in the bills, the claims and the tax and not a cent more',()=>{
++  const s=struck();sign(s,b.act(s,'runoff',1));play(s,3);sound(s);
++  const wait=lateOf(s),most=last(s).unpaid+work(s).late+wait;
++  expect(wait).toBeGreaterThan(0);expect(cash(s)).toBe(0);expect(s.businesses.events.at(-1)?.message).toMatch(/before its people\.$/);
++  // With no cash at all in October: $225,000 for its cover and $6,995.70 given back to customers, less the 16% of commission and tax on that, are owed as bills beside its people's.
++  const w=work(s);expect([w.cession?.paid,w.refunds[0],w.due]).toEqual([22_500_000,699_570,0]);
++  expect(w.short).toBe(22_500_000+699_570-111_931);expect([last(s).paid,last(s).unpaid]).toEqual([0,w.short+2*5_235_000]);expect(b.balance(child(s).ledger,'2320')).toBe(-last(s).unpaid);
++  expect(shortfall(c,s,1,month(s))).toBe(most);calm(s);
++  const may=(amount:number)=>runoffFunding(c,s,line(s),{id:1,month:month(s),action:'capitalize',amount});
++  expect(may(most)).toBe(true);expect(may(most+1)).toBe(false);expect(b.allowed(s,b.fund(s,'capitalize',M,1))).toBe(true);
++  const owed=last(s).unpaid,after=engine.load(engine.save(s));play(after);expect([last(after).paid,last(after).unpaid,lateOf(after),paid(after)]).toEqual([owed+5_235_000,0,0,wait]);
++  let n=0;while(desk(s).completed===undefined&&n++<60){play(s);if(n<4||lateOf(s)||desk(s).completed!==undefined)sound(s);}
++  expect(desk(s).completed).toBe(month(s)-1);expect(desk(s).seized).toBeUndefined();expect(lateOf(s)).toBe(0);
++ });
++ it('waits too in a month whose order brings money in, which comes after the tax and pays it the month after',()=>{
++  const s=struck();play(s,2);calm(s);sign(s,b.fund(s,'capitalize',3*M,1));play(s);sound(s);
++  const wait=lateOf(s);expect(wait).toBeGreaterThan(0);expect(cash(s)).toBe(3*M);
++  play(s);sound(s);expect(lateOf(s)).toBe(0);expect(paid(s)).toBe(wait);
++ });
++ it('is not opened again while a bill alone is unpaid, with its capital and its tax in order',()=>{
++  // Struck a month later: October's tax is paid, and November finds nothing for its people.
++  const s=engine.load(working);play(s);storms={[month(s)]:[[58*M,58*M]]};play(s,3);
++  expect(line(s).status).toBe('suspended');expect(lateOf(s)).toBe(0);expect(last(s).unpaid).toBeGreaterThan(0);
++  expect(need(statutoryAt(c,s.entityBooks,1,month(s)-1)).excess).toBeGreaterThan(0);calm(s);
++  expect(b.allowed(s,b.act(s,'restart',1))).toBe(false);
++  let n=0;while(last(s).unpaid&&n++<6)play(s);
++  calm(s);expect(last(s).unpaid).toBe(0);expect(b.allowed(s,b.act(s,'restart',1))).toBe(true);
++ });
++ it('is proved in a save: what waits, what was paid and to whom',()=>{
++  const s=struck();play(s,3);
++  const refused=(f:(y:GameState)=>void)=>{const y=structuredClone(s);f(y);expect(()=>engine.load(engine.save(y)),f.toString()).toThrow();};
++  expect(row(s).late).toBeDefined();
++  for(const k of ['federal','state'] as const)for(const by of [1,-1])refused(y=>{const late=need(row(y).late);late[k]+=by;});
++  refused(y=>{const late=need(row(y).late);late.federal-=1;late.state+=1;});
++  refused(y=>{delete row(y).late;});refused(y=>{row(y,month(y)-2).late={federal:1,state:0};});refused(y=>{row(y,month(y)-2).late={federal:0,state:0};});
++  refused(y=>{const x=row(y).settlement;x.federal.paid-=1;x.state.paid+=1;});
++  refused(y=>{const x=row(y).tax;x.federal.unpaid-=1;x.state.unpaid+=1;});
++  // One cent paid to the state before the federal part was, in every place that says so.
++  refused(y=>{const {late,settlement,tax}=row(y),z=child(y).tax,l=need(late);l.federal++;l.state--;settlement.federal.paid--;settlement.state.paid++;tax.federal.unpaid++;tax.state.unpaid--;z.federalUnpaid++;z.stateUnpaid--;});
++  refused(y=>{const {tax}=child(y);tax.federalUnpaid++;tax.stateUnpaid--;});refused(y=>{child(y).tax.refundDue=1;});
++ });
++});
++
++describe('a refund still to come to a company its state ends (D2; the owner, 24 December 2026)',()=>{
++ /** Struck in November and December of a year whose first quarters' tax it had paid, until it ends: the books the month before and after. */
++ const ended=(hits:Record<number,Pair[]>)=>{
++  const s=b.writer({...terms,route:partner},400_000_000,{premium:10*M,price:'premium'},{mode:'manual'});
++  storms=hits;
++  let x=s,n=0;play(s,52-month(s));while(desk(s).completed===undefined&&n++<14){x=engine.load(engine.save(s));play(s);sound(s);}
++  return {s,x};
++ };
++ const equity=(s:GameState)=>classTotal(c,child(s).ledger.balances,'equity');
++ it.each([['alone, in the January after',{52:[[30*M,30*M]],53:[[30*M,30*M]]},54,0],['beside tax it owes and has no cash for, which it is counted before',{52:[[20*M,25*M]],53:[[13*M,16*M]]},55,7_977_285]] as [string,Record<number,Pair[]>,number,number][])('goes to its state with all else, %s',(_name,hits,month_,owes)=>{
++  const {s,x}=ended(hits),refund=7_951_761,{tax}=child(x);
++  expect(desk(s).completed).toBe(month_);expect(last(s).estate).toBeDefined();
++  expect([tax.receivable,tax.refundDue,tax.payable,cash(x)]).toEqual([refund,refund,owes,0]);
++  // Its whole deficit at the last close, the refund in it, is what others now pay; it is left with its tax, the cash for that, and nothing.
++  expect(last(s).estate).toBe(equity(x));
++  expect(last(s).estate).toBe(refund-owes-(work(x).unearned+work(x).reserves[0]+work(x).reserves[1]+last(x).unpaid));
++  expect(equity(s)).toBe(0);expect([child(s).tax.receivable,child(s).tax.refundDue,b.balance(child(s).ledger,'1615')]).toEqual([0,0,0]);
++  expect(cash(s)).toBe(owes);expect(child(s).tax.payable).toBe(owes);
++  expect(s.businesses.events.filter(e=>e.message.includes('an income tax refund due to it included'))).toHaveLength(1);
++  // April comes and brings nothing; the quarter's tax is paid, and nothing lies in the company.
++  play(s,60-month(s));sound(s);
++  expect(child(s).history.filter(h=>h.period>=month_).every(h=>!h.settlement.federal.refunded&&!h.settlement.state.refunded)).toBe(true);
++  expect(cash(s)).toBe(0);expect(child(s).tax.payable).toBe(0);expect(equity(s)).toBe(0);
++  for(const scope of ['consolidated','bank','company','parent'] as const)engine.statements(s,{scope});
++  for(const f of [(y:GameState)=>{child(y).tax.refundDue=1;child(y).tax.receivable=1;row(y).tax.receivable=1;},(y:GameState)=>{row(y).tax.receivable=1;},(y:GameState)=>{row(y,57).settlement.federal.refunded=1;}]){
++   const y=structuredClone(s);f(y);expect(()=>engine.load(engine.save(y)),f.toString()).toThrow();
++  }
++ });
++});
