@@ -5,6 +5,7 @@ import {child,desk,last,line,terms} from '../bin/insurer';
 import {agencyDesk,marketBench,need,work} from '../bin/insurer-market';
 import {cureOf,INSURANCE,statutoryAt} from '../src/businesses/insurer-capital';
 import type {Pair} from '../src/businesses/insurer-book';
+import {estateOf} from '../src/businesses/insurer-policies';
 import {deskCash} from '../src/businesses/service';
 import {terms as banker} from '../bin/investment-bank';
 
@@ -98,6 +99,16 @@ describe('its state takes a company over (D2; the owner, 24 December 2026)',()=>
   // The group gave up its minimum while anybody was covered, and stops with the company.
   expect(need(s.organization.parent?.review).capital.insurance).toBeUndefined();
   for(const scope of ['consolidated','bank','company','parent'] as const)engine.statements(s,{scope});
+ });
+ it('hands over everything but tax and the cash for it, and what the bank has lent',()=>{
+  // $900,000 in cash, $200,000 due from agents, $50,000 from reinsurers and $10,000 paid ahead; $400,000 unearned, $1,500,000 of claims, $5,000 to reinsurers, $70,000 of bills and an advance of $100,000. Tax of $30,000 is still owed.
+  const balances=need(child(open()).ledger.periods.at(-1)).closing.slice().fill(0),set=(code:string,v:number)=>{balances[c.chart.leafByCode.get(code) as number]=v*100;};
+  for(const [code,v] of [['1120',900_000],[INSURANCE.due,200_000],[INSURANCE.recoverable,50_000],[INSURANCE.prepaid,10_000],[INSURANCE.unearned,-400_000],[INSURANCE.reserves,-1_500_000],[INSURANCE.payable,-5_000],['2320',-170_000]] as const)set(code,v);
+  const {items,net}=estateOf(c,balances,3_000_000,7_000_000),of=Object.fromEntries(items);
+  expect(of['1120']).toBe(-(900_000-30_000-100_000)*100);expect(of['2320']).toBe(7_000_000);
+  expect(net).toBe((770_000+200_000+50_000+10_000-400_000-1_500_000-5_000-70_000)*100);
+  // Nothing free is nothing handed over: what is short stays short.
+  expect(Math.abs(Number(Object.fromEntries(estateOf(c,balances,99_000_000,7_000_000).items)['1120']))).toBe(0);
  });
  it('leaves an agency of the group with other companies for its customers',()=>{
   const s=open();b.withAgency(s);play(s);sign(s,b.appoint(s,1));play(s,8);

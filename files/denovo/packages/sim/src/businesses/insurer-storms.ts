@@ -62,11 +62,11 @@ export function strikesOf(c:Config,regional:RegionalModel|null,counties:readonly
  });
 }
 const known=new WeakMap<object,Map<string,Strike[]>>();
-/** The same, worked out once for an engine: neither the map nor the law ever changes. */
-export function strikesFor(parts:Pick<EngineParts,'config'|'regional'|'markets'>,counties:readonly number[],month?:number):Strike[]{
- const all=known.get(parts)??new Map<string,Strike[]>(),key=(month??0)+':'+counties.join();
+/** The same, worked out once for an engine: neither the map nor the law ever changes. `apart` takes each county by itself, which is enough where only what storms cost in all is asked. */
+export function strikesFor(parts:Pick<EngineParts,'config'|'regional'|'markets'>,counties:readonly number[],month?:number,apart=false):Strike[]{
+ const all=known.get(parts)??new Map<string,Strike[]>(),key=(month??0)+':'+apart+':'+counties.join();
  known.set(parts,all);
- const found=all.get(key)??strikesOf(parts.config,parts.regional,counties,nearOf(parts.markets),month);
+ const found=all.get(key)??strikesOf(parts.config,parts.regional,counties,apart?()=>[]:nearOf(parts.markets),month);
  all.set(key,found);
  return found;
 }

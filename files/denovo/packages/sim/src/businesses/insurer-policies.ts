@@ -279,7 +279,7 @@ export type Sky=Pick<EngineParts,'config'|'regional'|'markets'|'calendar'>;
 /** What the month's storms are expected to leave the company, by its season: all they cost less what a reinsurer is expected to bear of each. */
 export function expectedOf(parts:Sky,counties:readonly number[],month:number,exposed:ArrayLike<number>,cover:Cover|undefined){
  if(!parts.regional)return 0;
- const xs=perilsFrom(parts.config,strikesFor(parts,counties,parts.calendar.monthOfYear(monthIndex(month))),counties,exposed);
+ const xs=perilsFrom(parts.config,strikesFor(parts,counties,parts.calendar.monthOfYear(monthIndex(month)),!cover),counties,exposed);
  return Math.round(layerOf(xs,0,Infinity)-(cover?layerOf(xs,cover.retention,cover.retention+cover.limit):0));
 }
 /**
