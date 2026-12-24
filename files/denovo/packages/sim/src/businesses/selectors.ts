@@ -2,7 +2,7 @@ import {inventory as swapInventory,registration} from './swap-book';
 import {volumes} from './swaps';
 import {bankerStanding,bookOf,engagementsOf,offersOf,team,capitalOf,type Desk as UnderwritingDesk} from './capital-markets';
 import {closing,isBanking} from './investment-bank';
-import {insurerBars,insurerTeam,type Desk as InsurerDesk} from './insurer';
+import {insurerBars,insurerTeam,seizedAt,type Desk as InsurerDesk} from './insurer';
 import {heldForPolicyholders,standingOf} from './insurer-capital';
 import {bears,estimate,factorOf,policiesOf,sum,ticketOf} from './insurer-book';
 import {inForce,labelOf} from './insurer-cover';
@@ -92,7 +92,7 @@ function subsidiary(c: Catalog, s: GameState, id: number) {
     due,
     retained,
     // A capital markets subsidiary or an insurer that has wound down gives back all it has; a broker-dealer at work, nothing.
-    distributionCeiling: s.businesses.cases.some(b=>b.id===id&&(b.terms.underwriter||b.terms.insurer)&&b.status==='runoff'&&discharged(s,b,s.meta.monthIndex))?available:
+    distributionCeiling: seizedAt(s,id)!==undefined?0:s.businesses.cases.some(b=>b.id===id&&(b.terms.underwriter||b.terms.insurer)&&b.status==='runoff'&&discharged(s,b,s.meta.monthIndex))?available:
       s.businesses.cases.some(b=>b.id===id&&isDealer(b.terms))?0:Math.max(0, Math.min(available, retained, spare)),
     id: x.id,
     owner: x.owner,

@@ -25,7 +25,7 @@ import { createCalendar } from '../core/time';
 import { monthIndex } from '../core/ids';
 import type { GameState } from '../game/state';
 import {rentIncome,moduleName} from './treasury';
-import { coverage, details, interests } from './books';
+import { coverage, details, estateIn, interests } from './books';
 import { exposure, isParent, profile } from './powers';
 import { duplicateProgram, fundingProposal, homeward, runoffFunding } from './settle';
 
@@ -319,7 +319,7 @@ export function entityProblem(c: Catalog, s: GameState, packet = false, tick = f
           leaseTiming(books,x.scope,m-1)-Number(before.closing[at(roles.allowance)]) - Number(before.closing[at(roles.unfundedReserve)]);
         const adjustment = (tax.limits?.at(-1)?.blocked ?? 0) - (prior?.limits?.at(-1)?.blocked ?? 0);
         const january = calendar.monthOfYear(monthIndex(m)) === 1;
-        if (tax.state.base !== income.pretaxIncome + timing - old + adjustment) return invalid;
+        if (tax.state.base !== income.pretaxIncome + timing - old + adjustment + estateIn(books, x.scope, m)) return invalid;
         for (const key of ['federal', 'state'] as const) {
           const previous = prior?.[key];
           if (tax[key].opening !== (january ? previous?.loss : (previous?.opening ?? 0)) && previous)

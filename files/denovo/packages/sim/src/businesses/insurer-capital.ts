@@ -60,8 +60,10 @@ function positionOf(c:Catalog,balances:ArrayLike<number>,released:boolean,close:
  const surplus=surplusOf(c,balances),capital=riskCapital(c,risksOf(c,balances,close)),q=c.config.insurer.capital.levels;
  // A company that has paid its last claim has handed its license back.
  const required=released?0:capital.required,{authorized}=capital;
+ // Under this its state takes it over: a share of the control level alone, so that a small company short of its minimum surplus is not.
+ const floor=up(c.config.insurer.capital.takeover*authorized);
  const level:Level=released?'':surplus<required?'authorized':surplus<q.regulatory*authorized?'regulatory':surplus<q.company*authorized?'company':'';
- return {surplus,...capital,required,excess:surplus-required,ratio:required?surplus/required:null,level};
+ return {surplus,...capital,required,excess:surplus-required,ratio:required?surplus/required:null,level,floor,lost:!released&&surplus<floor};
 }
 export type Standing=ReturnType<typeof positionOf>;
 const released=(d:Desk,period:number)=>d.completed!==undefined&&d.completed<=period;
@@ -70,6 +72,18 @@ export function statutoryAt(c:Catalog,books:EntityBooks|undefined,id:number,peri
  const d=books?.insurers?.find(x=>x.id===id),child=books?.children.find(x=>x.scope===id);
  if(!d||!child||child.since>period)return null;
  return positionOf(c,periodRecord(child.ledger,period).closing,released(d,period),d.history.find(h=>h.month===period));
+}
+/** What would have brought the company to its legal minimum at a close, and not a cent more: the money itself counts among its assets. */
+export function cureOf(c:Catalog,books:EntityBooks|undefined,id:number,period:number){
+ const d=books?.insurers?.find(x=>x.id===id),child=books?.children.find(x=>x.scope===id);
+ if(!d||!child||child.since>period)return 0;
+ const balances=periodRecord(child.ledger,period).closing.slice(),cash=leafOf(c.chart,c.roles.cash),close=d.history.find(h=>h.month===period);
+ let paid=0;
+ for(;;){
+  const {excess}=positionOf(c,balances,released(d,period),close);
+  if(excess>=0)return paid;
+  paid-=excess;balances[cash]=Number(balances[cash])-excess;
+ }
 }
 /** The position on the company's books as they stand, an open month's income and costs included. */
 export function standingOf(c:Catalog,books:EntityBooks|undefined,id:number):Standing|null{

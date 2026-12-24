@@ -193,6 +193,7 @@ export function closeEntities(c: Catalog, s: GameState, calendar: Calendar, m: n
       leaseTiming(s.entityBooks,x.scope,m)-balance(c.roles.allowance) - balance(c.roles.unfundedReserve),
       balance(c.config.securities.ledger.unrealized),
       exemptCoupons(s.entityBooks,x.scope,m),
+      estateIn(s.entityBooks,x.scope,m),
     );
     closePeriod(c.chart, x.ledger);
     const r = periodRecord(x.ledger, m);
@@ -340,6 +341,11 @@ export function bankPickup(b: EntityBooks | undefined, m: number) {
       0,
     ) ?? 0
   );
+}
+
+/** What handing an insurer over to its state came to: neither a cost nor an income of its tax returns. */
+export function estateIn(books: EntityBooks | undefined, scope: number, month: number) {
+  return books?.insurers?.find((d) => d.id === scope)?.history.findLast((h) => h.month === month)?.estate ?? 0;
 }
 
 export function coverage(c: Catalog, x: Subsidiary, amount: number, collateral: number): Covered {

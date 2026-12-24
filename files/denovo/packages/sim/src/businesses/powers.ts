@@ -3,7 +3,7 @@ import { CHARTERS, type AuthorityProfile, type BusinessCase, type BusinessTerms 
 import type { Catalog } from '../bank/catalog';
 import { cashBalance, ledgerBalance } from '../bank/bank';
 import { parentCatalog } from '../corporate/books';
-import { fhcEligibility, insuredStanding, subsidiaryBar } from '../corporate/organization';
+import { fhcEligibility, insuredStanding, STANDING_LOST, subsidiaryBar } from '../corporate/organization';
 import { restrictionsOf } from '../game/enforcement';
 import { needsBusinessReview } from '../game/plan';
 import type { GameState } from '../game/state';
@@ -60,6 +60,12 @@ export function powers(catalog: Catalog, regional: RegionalModel | null, state: 
   if (p.addonOf && !state.businesses.cases.some(c => c.terms.line === p.addonOf && c.status === 'effective' && !c.pending))
     bars.push('Requires active ' + p.addonOf);
   return bars;
+}
+
+/** What `powers` says of a financial holding company that has lost its standing: the loss itself, and the order against its bank that may be the cause of it. */
+export function standingBars(catalog: Catalog, state: GameState) {
+  const order = restrictionsOf(catalog, state, state.meta.monthIndex).activitiesBarredBy;
+  return state.organization.fhcSince === null || fhcEligibility(insuredStanding(catalog, state, state.meta.monthIndex), state.organization.parent).eligible && state.organization.restrictedSince === null ? [] : [STANDING_LOST, ...(order ? [order] : [])];
 }
 
 const isRegistered=(p:AuthorityProfile)=>p.power==='registered'||p.power==='advisory';

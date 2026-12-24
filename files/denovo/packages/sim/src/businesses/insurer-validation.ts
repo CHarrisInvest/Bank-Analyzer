@@ -10,7 +10,7 @@ import {INSURANCE,statutoryAt} from './insurer-capital';
 import {ceded,chargeOf,forsaken,inForce,openPart,reinsurers,reliedOn,type Cession,type Cover} from './insurer-cover';
 import {bondMarket,comingDue,holds,parOf,sell,trade,valueOf,yieldsOf,type Bond,type Float} from './insurer-float';
 import type {Close,Desk} from './insurer';
-import {agencySoldIn,basisOf,billOf,bondAccounts,cashFor,expectedOf,followers,money,openTo,passing,premiumByCounty,priceOf,propertyOf,quoteOf,reachOf,registerOf,stillAppointed,stillWaiting,take,tradeFor,worstAt,type Sky,type Work} from './insurer-policies';
+import {agencySoldIn,basisOf,billOf,bondAccounts,cashFor,estateOf,expectedOf,followers,money,openTo,passing,premiumByCounty,priceOf,propertyOf,quoteOf,reachOf,registerOf,stillAppointed,stillWaiting,take,tradeFor,worstAt,type Sky,type Work} from './insurer-policies';
 
 /** What a save says of an insurer's policies and claims, worked again from what each close recorded and tied to its ledger. */
 const same=(a:unknown,b:unknown)=>JSON.stringify(a)===JSON.stringify(b);
@@ -85,6 +85,13 @@ export function invalidPolicies(c:Catalog,s:GameState,d:Desk,b:BusinessCase,pack
  let now:Policies={outside:[],agency:[],accidents:[]},ladder:Bond[]=[];
  for(let i=from;i<history.length;i++){
   const h=history[i] as Close,prev=history[i-1],w=h.work,m=h.month,before=prev?.work;
+  if(h.estate!==undefined){
+   // The last close of a company its state took over: all of its balances go at once, for what they came to.
+   const record=m>=first?periodRecord(ledger,m):null,prior=m>first?periodRecord(ledger,m-1).closing:null,tax=child.history.find(z=>z.period===m-1)?.tax.payable,off=(values:Float64Array)=>([code,n]:[string,number])=>values[leafOf(c.chart,code)]!==n;
+   if(record&&(balances(c,undefined).some(off(record.closing))||flows(c,undefined,undefined).some(x=>off(record.activity)(x[0]===INSURANCE.claims?[x[0],Number(h.estate)]:x)))||
+     prior&&tax!==undefined&&estateOf(c,prior,tax,prev?.unpaid??0).net!==h.estate)return true;
+   continue;
+  }
   if(!w||malformed(w)||prev&&!before)return true;
   // The storm it could face goes from close to close; no storm costs more than all the buildings it stands for.
   if(before&&(w.worst?.[0]??0)!==(before.worst?.[1]??0)||w.worst&&w.storms?.some(x=>x[0]>w.base*q.policies.mix.property*q.catastrophe.values*q.catastrophe.insured+1))return true;

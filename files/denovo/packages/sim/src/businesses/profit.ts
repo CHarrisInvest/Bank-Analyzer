@@ -1019,7 +1019,7 @@ export function managementProblem(c: Catalog, s: GameState, packet: boolean, tic
         const a=d.history.find(h=>h.month===i),paid=own.history.find(h=>h.period===i),f=rows.find(f=>f.entity===own.id&&f.product==='business.'+d.id),books=incomeTotals(c.chart,periodRecord(own.ledger,i).activity);
         // Interest and gains are its bonds' own, and no transfer price stands beside them.
         if(!f||f.deduction!==held.required||f.platform!==(a?.cost??0)||f.noninterestIncome!==(a?.work?.earned??0)-(a?.work?.cession?.cost??0)||f.interestIncome!==books.interestIncome||f.securitiesGains!==books.securitiesGains||f.ftp||
-          f.noninterestExpense!==(a?.cost??0)+(a?.work?a.work.incurred[0]+a.work.incurred[1]+a.work.developed[0]+a.work.developed[1]+a.work.commission+a.work.tax-(a.work.cession?a.work.cession.borne-a.work.cession.lost:0):0)+(paid?.fee??0)+(paid?.order?.action==='commit'?paid.order.amount:0))return 'Invalid insurer attribution';
+          f.noninterestExpense!==(a?.cost??0)+(a?.estate??0)+(a?.work?a.work.incurred[0]+a.work.incurred[1]+a.work.developed[0]+a.work.developed[1]+a.work.commission+a.work.tax-(a.work.cession?a.work.cession.borne-a.work.cession.lost:0):0)+(paid?.fee??0)+(paid?.order?.action==='commit'?paid.order.amount:0))return 'Invalid insurer attribution';
       }
       for(const d of s.entityBooks?.sba??[]){
         const a=d.history[i-d.paid-1];
