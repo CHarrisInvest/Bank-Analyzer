@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 738,
+  "sequence": 739,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-24T17:52:07.599Z"
+    "heartbeat": "2026-12-24T17:55:03.456Z"
   },
   "base": "cff85516bb486de277ca68ca6dad3b2e50778869",
-  "candidate": "c338b4e4918ef0cb9b1edd6759dbe93dee2fec29",
+  "candidate": "9d030b06aa71e569657c3f34bfb578fc4e071ee5",
   "files": [
     {
       "path": "denovo/packages/config/data/accounting/coa.json",
@@ -476,16 +476,16 @@
     {
       "path": "denovo/packages/sim/test/insurer-stress.test.ts",
       "mode": "100644",
-      "blob": "7235fdc0de7cdc2dfc7ccb7fefbe328799438e83",
-      "bytes": 15319,
-      "sha256": "aa10a29f8760ea4cff9f72291096bfb302177a397ff597b116d72128d29a309f"
+      "blob": "fb9dbb763d29f4c378533d6175d6b8822b3125a8",
+      "bytes": 15365,
+      "sha256": "d0825fd06d2d24eaebed0ad0b4a2481c389c93fea3804651b9f6275eee8848f0"
     },
     {
       "path": "denovo/packages/sim/test/insurer-study.test.ts",
       "mode": "100644",
-      "blob": "2c912042709c2e5b7a18b5d927b8f52d2f8d43d2",
-      "bytes": 9368,
-      "sha256": "bd816ee991f8c81424ade5e7dff6f62e8925eaaacbaa6da869cd64e6827b81de"
+      "blob": "798b0a46cc85b722f9d89c416064d2aa9f3d0264",
+      "bytes": 9312,
+      "sha256": "bbf291c2d624d269a8aea109e0faae5e94f1ef9aba3a4504ae18d15f071c69a1"
     },
     {
       "path": "denovo/packages/sim/test/insurer-writing.test.ts",
@@ -4015,8 +4015,8 @@
     "ciCheck": null,
     "nextAction": "Builder d1 of unit D on the main tree (s29-d-brief.md); early-review round 2 in side copy r29b lands on it by a three-way merge; GitHub suite; whole-stage review"
   },
-  "parent": "846c27634cfa9ca3b08a21fc4db4fbe4ae50cfd0",
+  "parent": "0d5e2c528f8e094add433b1f95e499b5d011bcbe",
   "event": "save",
-  "nonce": "fe7e5870-c3f5-4152-bf4b-be344972ebc0",
-  "recordedAt": "2026-12-24T17:52:07.599Z"
+  "nonce": "d1de4e8c-d385-4cd6-baf4-c9f93e1a5d39",
+  "recordedAt": "2026-12-24T17:55:03.456Z"
 }

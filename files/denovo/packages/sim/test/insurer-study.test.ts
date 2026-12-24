@@ -49,21 +49,16 @@ describe('one policy and one storm, on paper',()=>{
 });
 
 describe('every case of the study',()=>{
- it('agrees with the worksheet on the company’s own costs and on two bases of the bank’s shared ones, with every change of sign',()=>{
-  let cases=0;
-  for(const shared of [0,8_000_000,20_000_000]){
-   const rows=sweep(c,assets=>groupOf(c,assets,{...rest,shared}),yearly),t=tally(rows);
-   cases+=t.cases;
-   expect(t.cases).toBe(486);
-   for(const {z} of rows){
-    expect(z.available).toBe(Math.min(...Object.values(z.bounds)));
-    expect(z.crossings.length).toBe(z.first===null?0:1);
-    if(z.sustained!==null)expect(z.atOffer).toBeGreaterThan(0);
-    if(z.funded!==null)expect(z.sustained).toBe(z.funded);
-    expect(z.capital).toBeGreaterThanOrEqual(5*M+rest.setup);
-   }
+ it.each([['the company’s own costs',0],['a smaller share of the bank’s common ones',8_000_000],['a larger share',20_000_000]])('agrees with the worksheet on %s, with every change of sign',(_name,shared)=>{
+  const rows=sweep(c,assets=>groupOf(c,assets,{...rest,shared}),yearly);
+  expect(tally(rows).cases).toBe(486);
+  for(const {z} of rows){
+   expect(z.available).toBe(Math.min(...Object.values(z.bounds)));
+   expect(z.crossings.length).toBe(z.first===null?0:1);
+   if(z.sustained!==null)expect(z.atOffer).toBeGreaterThan(0);
+   if(z.funded!==null)expect(z.sustained).toBe(z.funded);
+   expect(z.capital).toBeGreaterThanOrEqual(5*M+rest.setup);
   }
-  expect(cases).toBe(1458);
  });
  it('says what the base case comes to, below any size too, with one team, with every price and in the adverse case',()=>{
   const of=(x:Partial<typeof base>={},shared=0)=>inShort(agree(c,plain({shared}),yearly,{...base,...x}));

@@ -39,7 +39,7 @@ describe('its state takes a company over (D2; the owner, 24 December 2026)',()=>
   expect(desk(stands).seized).toBeUndefined();expect(line(stands).status).toBe('suspended');
   expect(position(falls).surplus).toBeLessThan(position(falls).floor);
   expect(desk(falls).seized).toBe(month(falls)-1);
-  expect(falls.businesses.events.at(-1)?.message).toContain('Taken over by its state');
+  expect(falls.businesses.events.filter(e=>e.month===month(falls)-1&&e.message.includes('Taken over by its state'))).toHaveLength(1);
   sound(stands);sound(falls);
   // A save cannot say it was, or was not, or when.
   spoil(stands,s=>{desk(s).seized=month(s)-1;});spoil(falls,s=>{delete desk(s).seized;});spoil(falls,s=>{desk(s).seized=month(s)-2;});
