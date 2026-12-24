@@ -122,6 +122,22 @@ describe('a bill unpaid, a takeover and an end signed, in every order (D2, E4)',
  });
 });
 
+describe('a company its state ends in the month its tax grew past its cash (E4)',()=>{
+ it('hands over that lack too, pays its tax to the cent and closes with nothing',()=>{
+  // A storm first put at $13,700,000 costs $11,000,000: what is let go of the first estimate is a later year's income, and four fifths of it at most may be set against the loss.
+  const s=b.writer({...terms,route:partner},200_000_000,{premium:8*M},{mode:'manual'});play(s,4);
+  storms={[month(s)]:[[11*M,1_370_000_000]]};
+  let was=engine.save(s),n=0;
+  while(desk(s).completed===undefined&&n++<20){was=engine.save(s);play(s);expect(engine.hash(engine.load(engine.save(s)))).toBe(engine.hash(s));}
+  const x=engine.load(was),owes=child(x).tax.payable,lack=owes-at(x,'1120');
+  expect(desk(x).seized).toBeLessThan(month(x)-1);expect(lack).toBeGreaterThan(0);
+  // What others now pay: every policy, claim and bill it owed, and the tax it had no cash for.
+  expect(last(s).estate).toBe(-(work(x).unearned+work(x).reserves[0]+work(x).reserves[1]+last(x).unpaid+lack));
+  expect(at(s,'1120')).toBe(0);expect(child(s).tax.payable).toBe(0);
+  sound(s);play(s,2);sound(s);
+ });
+});
+
 describe('the last records of a company that has ended (E8)',()=>{
  // A shore: the storm of a hundred years counts in what a company needs, and nothing but the counties can prove it.
  const x=marketBench(undefined,stormAssets()),{engine}=x,on=(s:GameState,n=1)=>{for(let i=0;i<n;i++){calm(s);x.play(s);}return s;};

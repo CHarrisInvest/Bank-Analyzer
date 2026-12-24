@@ -361,10 +361,11 @@ export function tradeFor(c:Catalog,x:{month:number;policy:InsurerPolicy;reason:s
  * All that a company its state took over still owes and owns, taken off its books, and what that comes to: a
  * cost where it leaves something behind, less than nothing where the fund that stands behind every insurer of the
  * state pays more than it gets. Tax it owes stays behind with the cash for it, and so does an advance of the bank's.
+ * The tax of the month that left it unable to pay may be more than the cash it had: then what is lacking is paid too.
  */
 export function estateOf(c:Catalog,balances:ArrayLike<number>,tax:number,unpaid:number){
  const at=(code:string)=>Number(balances[leafOf(c.chart,code)]),{cash,accruedExpenses}=c.roles,{due,recoverable,prepaid,unearned,reserves,payable}=INSURANCE;
- const items:[string,number][]=[...[due,recoverable,prepaid,unearned,reserves,payable].map(code=>[code,0-at(code)] as [string,number]),[accruedExpenses,unpaid],[cash,0-Math.max(0,at(cash)-tax+at(accruedExpenses)+unpaid)]];
+ const items:[string,number][]=[...[due,recoverable,prepaid,unearned,reserves,payable].map(code=>[code,0-at(code)] as [string,number]),[accruedExpenses,unpaid],[cash,0-(at(cash)-tax+at(accruedExpenses)+unpaid)]];
  return {items,net:0-sum(items,x=>x[1])};
 }
 /** Premium, commissions, cover and claims reach the company's own books, with what its bonds pay. Claims are paid before its people, with cash that is there or that bonds bring. */
