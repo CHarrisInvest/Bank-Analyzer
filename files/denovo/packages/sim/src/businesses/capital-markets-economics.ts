@@ -164,12 +164,13 @@ export function underwritingValuation(c:Catalog,s:GameState,b:BusinessCase,d:Des
   ...(h.advised??[]).map(x=>x.completed),...h.refusals.filter(x=>x.reason===h.failed&&!!h.failed).map(()=>false)]);
  const quality=ended.length?ended.filter(Boolean).length/ended.length:0,growth=first?.stock&&now?now.stock/first.stock-1:0;
  const worth=(stress:boolean)=>indication(c.config.profit,revenue,pretax,quality,growth,stress);
- const fees=yearly(h=>h.fee),payroll=yearly(h=>h.payroll),partnerPayroll=yearly(h=>h.seats?payrollOf(c,true,h.seats,line):0),saved=payroll-partnerPayroll,left=fees*(1-q.payout);
+ // The share of each mandate at which a partner's account, less its lead's fee, leaves as much as the desk keeps now once the pay it saves is counted.
+ const fees=yearly(h=>h.fee),payroll=yearly(h=>h.payroll),partnerPayroll=yearly(h=>h.seats?payrollOf(c,true,h.seats,line):0),saved=payroll-partnerPayroll,left=fees*(1-q.payout),share=(left-saved)/(left*(1-q.lead));
  return {
   months:history.length,revenue,pretax,quality,growth,
   sale:{indication:worth(false),adverse:worth(true),offer:b.offer??null,buyer:null,proceeds:0,basis:'An indication only. There is no buyer, and nothing is paid or handed over before a closing on the marketplace. Securities held, issues signed for and sales in hand stay with the desk.'},
-  // `evenShare` is the share of each mandate at which a partner's account, less its lead's fee, leaves as much as the desk keeps now once the pay it saves is counted. Nothing over one is on offer.
-  conversion:!d||route.mode==='partner'?null:{fees,payroll,partnerPayroll,saved,evenShare:left>0?Math.min(1,Math.max(0,(left-saved)/(left*(1-q.lead)))):null,proceeds:0,
+  // `evenShare` is null where the desk earned nothing to compare, and where even the whole of each mandate would leave less than the desk keeps.
+  conversion:!d||route.mode==='partner'?null:{fees,payroll,partnerPayroll,saved,evenShare:left>0&&share<=1?Math.max(0,share):null,proceeds:0,
    basis:'A conversion signs a runoff of this desk and files a partner’s account for its own reviews. What is held is sold and what is in hand seen out here; nothing is handed over or received.'},
   obligations:{inventory:now?.inventory??0,sales:now?.engagements?.length??0,unpaid:now?.unpaid??0},
  };

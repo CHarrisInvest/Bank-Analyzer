@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 555,
+  "sequence": 556,
   "lock": {
     "id": "f89846e1362a142d94f284943ef6b57505f72304c953e9c419acf9c3f8c029a5",
     "started": "2026-12-23T18:29:25.200Z",
-    "heartbeat": "2026-12-24T01:36:09.130Z"
+    "heartbeat": "2026-12-24T01:38:32.857Z"
   },
   "base": "5baa460491b7961dcd92d01a2ea6bdc185e86c17",
-  "candidate": "67b6515c0d5caaedf509bb1f8a1fa42e3fddd9f5",
+  "candidate": "bf0c421f3c5e81cd44eac43c67edd9b8c14dd0c3",
   "files": [
     {
       "path": "denovo/README.md",
@@ -196,9 +196,9 @@
     {
       "path": "denovo/packages/sim/src/businesses/capital-markets-economics.ts",
       "mode": "100644",
-      "blob": "43b6883a0277586676ce2b01b1f25ddd6526f914",
-      "bytes": 16468,
-      "sha256": "3f06e9416f6c4abd7fc7666c31d5641542545714bfd197dd8375bf9c75682afc"
+      "blob": "a71bd5e9af3b6a6554fa74b51bd4d44415eccfff",
+      "bytes": 16578,
+      "sha256": "1e68d4fe1ec31ca196698b60ef8c3b861c4761028d7ed16d86b7a4984142f99c"
     },
     {
       "path": "denovo/packages/sim/src/businesses/capital-markets.ts",
@@ -378,16 +378,16 @@
     {
       "path": "denovo/packages/sim/test/capital-markets-exit.test.ts",
       "mode": "100644",
-      "blob": "30afb85819b6c979602735f19a00d036c2554797",
-      "bytes": 15031,
-      "sha256": "f121a99b3b6e0f0c9a21033ff1a760b9df70a07f1cbbf41db22c112c9e96414a"
+      "blob": "f5cdd60321dd87f8dd1657ca105ab7e948ae52d4",
+      "bytes": 18182,
+      "sha256": "6d05f416b5c0fbf937b17935abeb9558276d0bc673f3a43ad492827f3868a285"
     },
     {
       "path": "denovo/packages/sim/test/capital-markets-guards.test.ts",
       "mode": "100644",
-      "blob": "7228c65b500ef5d7cc9c05e06d71e3865b80d7b9",
-      "bytes": 21665,
-      "sha256": "e85964f6c51fdf9d954f6c16198db6f41750d76664cd14e28c8df0b042b2d3f5"
+      "blob": "055f5b2baa55501e6dffb503eceb5cc9d69fab81",
+      "bytes": 21850,
+      "sha256": "cd9691b13cfaedd47cfe6ed7cc7281a80f97f6867fea9f61b984d69a054a8cb2"
     },
     {
       "path": "denovo/packages/sim/test/capital-markets-study.test.ts",
@@ -434,9 +434,9 @@
     {
       "path": "denovo/packages/sim/test/investment-bank-authority.test.ts",
       "mode": "100644",
-      "blob": "6df0444aa7462221795c7edc2b9a63b9db336154",
-      "bytes": 21905,
-      "sha256": "c386ec0bc01551e4578d68648ecf639b5097c01beeda22a7b660f7fbc217e223"
+      "blob": "7091fffbc1e7cde71575f36eac6f5985e54dbab4",
+      "bytes": 22214,
+      "sha256": "276598da139d4a3061e8fa977a4d68aa357fa075f3e7850867c46797699c1713"
     },
     {
       "path": "denovo/packages/sim/test/investment-bank-guards.test.ts",
@@ -3293,8 +3293,8 @@
     "ciCheck": null,
     "nextAction": "Integration pass i2 on the main tree: findings of s28-rC-report.md. Then the whole-stage review in portions, W13, chain"
   },
-  "parent": "61b7051ac041612643c6e48c7c85ad5a401f5b0d",
-  "event": "save",
-  "nonce": "03a3c16d-3ebd-4ec5-88bc-7f18257910d7",
-  "recordedAt": "2026-12-24T01:36:09.130Z"
+  "parent": "caa18c53fa5f29d0d289f3e3879e3db82d7fcd87",
+  "event": "autosave",
+  "nonce": "236837f9-050e-4a82-8870-4501d11755de",
+  "recordedAt": "2026-12-24T01:38:32.857Z"
 }

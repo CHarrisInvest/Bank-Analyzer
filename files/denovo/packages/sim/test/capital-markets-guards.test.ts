@@ -192,6 +192,9 @@ describe('what a save may say a close was',()=>{
   spoil('an old yield',h=>{const row=need(h.at(-6));row.rates={...row.rates,curveYields:row.rates.curveYields.map(y=>y+1e-6)};});
   spoil('the queue',h=>{need(h.at(-1)).queue++;});
   spoil('a forced clearance of nothing',h=>{need(h[0]).forced=true;});
+  const kept=rows().findLastIndex(h=>h.luck.length>0);
+  expect(kept).toBeGreaterThan(-1);
+  spoil('a draw above one for an issuer that did not fail',h=>{need(h[kept]).luck[0]=1.01;});
   spoil('a failure of nothing',h=>{need(h[0]).failed='Closing failed for want of cash';});
   spoil('the day the team joins',(_,s)=>{desk(s).hire=need(desk(s).hire)+1;});
   spoil('no day at all',(_,s)=>{delete desk(s).hire;});

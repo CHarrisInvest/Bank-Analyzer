@@ -6,8 +6,13 @@
 import {bankConfig,CRA_RATINGS,ENFORCEMENT_ACTIONS} from '@denovo/config';
 import {describe,expect,it} from 'vitest';
 import type {GameState} from '../src/index';
+import {credit,debit,post} from '../src/accounting/ledger';
 import {classTotal} from '../src/bank/measures';
-import {homeward} from '../src/businesses/settle';
+import {clearUnderwriting,costUnderwriting,lockUnderwriting,settleUnderwriting} from '../src/businesses/capital-markets';
+import {underwritingValuation} from '../src/businesses/capital-markets-economics';
+import {homeward,settleEntities} from '../src/businesses/settle';
+import {cents} from '../src/core/money';
+import {createCalendar} from '../src/core/time';
 import {balance,bench,child,company,desk,last,need,terms,ask as askMunicipal,take as takeMunicipal} from '../bin/capital-markets';
 import {ask,bankBench,bounds,order,take} from '../bin/investment-bank';
 
@@ -123,6 +128,24 @@ describe('what a wound-down subsidiary has left',()=>{
   sign(s,pay('distribute',50000000));play(s);
   expect(need(s.entityBooks?.children[0]).ledger.balances.every(v=>!v)).toBe(true);
  });
+ it('leaves behind the income tax it still owes between two quarters',()=>{
+  const s=wind(dealer());
+  while(s.meta.monthIndex%3===0)muni.play(s);
+  const month=s.meta.monthIndex,x=child(s),all=cash(s),{taxesPayable,incomeTaxExpense}=c.roles;
+  // Put there by hand: a desk's last income is always a quarter's payment behind it by now.
+  post(c.chart,x.ledger,{period:month,phase:'tax',source:'test.tax',lines:[debit(incomeTaxExpense,cents(100000)),credit(taxesPayable,cents(100000))]});
+  x.tax.payable+=100000;
+  const paid=(amount:number)=>{
+   const y=structuredClone(s);
+   sign(y,send(y,'distribute',amount));
+   settleEntities(c,null,y,{phase:'corporate',month,calendar:createCalendar(c.config.game.startDate)});
+   return {left:cash(y),said:y.businesses.events.at(-1)?.message};
+  };
+  expect(paid(all-100000).left).toBe(100000);
+  const over=paid(all-99999);
+  expect(over.left).toBe(all);
+  expect(over.said).toContain('Trapped cash or deficit');
+ });
  it('is no way round the rule for a broker-dealer at work, nor for any other line',()=>{
   const s=banker();
   expect(allowed(s,send(s,'distribute',100))).toBe(false);
@@ -173,6 +196,33 @@ describe('what the business might fetch',()=>{
   expect([...child(s).ledger.balances]).toEqual([...child(twin).ledger.balances]);
   expect([...s.bank.ledger.balances]).toEqual([...twin.bank.ledger.balances]);
   expect(last(s).offers).toEqual(last(twin).offers);
+ });
+ it('counts a closing that failed for want of cash against the quality of the business',()=>{
+  const s=dealer(),b=()=>need(s.businesses.cases[0]),issue=()=>({takes:askMunicipal(s,{security:'go',par:150000000}).map(takeMunicipal)});
+  muni.send(s,issue());
+  expect(underwritingValuation(c,s,b(),desk(s)).quality).toBe(1);
+  // The next is signed, and then nearly all the money is gone before the closing.
+  sign(s,{underwriting:{id:1,month:s.meta.monthIndex,...issue()}});
+  lockUnderwriting(c,s);clearUnderwriting(s,null);costUnderwriting(c,s);
+  const gone=cents(cash(s)-100000);
+  post(c.chart,child(s).ledger,{period:s.meta.monthIndex,phase:'opex',source:'test.loss',lines:[debit('8390',gone),credit('1120',gone)]});
+  settleUnderwriting(c,s,null);
+  expect(last(s).failed).not.toBe('');
+  expect(underwritingValuation(c,s,b(),desk(s)).quality).toBe(1/2);
+ });
+ it('names no share where even all of a partner’s mandates would leave less than the desk keeps',()=>{
+  const s=department(),d=desk(s),rows=d.history.slice(-12),b=need(s.businesses.cases[0]);
+  const at=(fee:number)=>need(underwritingValuation(c,s,b,{...d,history:rows.map(h=>({...h,fee}))}).conversion);
+  // The lead takes a fifth of what is left of the fees: a partner's account can match the desk only while the pay it saves is at least that fifth.
+  const saved=at(0).saved,even=saved/(.8*.2)/12;
+  expect(saved).toBeGreaterThan(0);
+  expect(at(0).evenShare).toBeNull();
+  expect(at(Math.floor(even)).evenShare).toBeCloseTo(1,6);
+  expect(need(at(Math.floor(even)).evenShare)).toBeLessThanOrEqual(1);
+  expect(at(Math.ceil(even)+1).evenShare).toBeNull();
+  expect(at(2*Math.ceil(even)).evenShare).toBeNull();
+  // Where the pay saved is more than all it keeps, any share will do.
+  expect(at(Math.floor(saved/.8/12)-1).evenShare).toBe(0);
  });
  it('sets a partner’s account beside the desk: the pay it saves, and the share at which it leaves as much',()=>{
   const s=department(),v0=need(need(engine.businesses(s).cases[0]).underwriting).valuation;
