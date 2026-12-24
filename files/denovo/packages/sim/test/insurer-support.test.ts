@@ -4,7 +4,7 @@ import type {GameState} from '../src/index';
 import {credit,debit,post} from '../src/accounting/ledger';
 import {cents} from '../src/core/money';
 import {child,desk,last,liftout,line,partner,terms} from '../bin/insurer';
-import {marketBench,need,work} from '../bin/insurer-market';
+import {marketBench,need,stormAssets,work} from '../bin/insurer-market';
 import {exposure,powers,profile,standingBars} from '../src/businesses/powers';
 import {STANDING_LOST} from '../src/corporate/organization';
 import {cureOf,INSURANCE,statutoryAt} from '../src/businesses/insurer-capital';
@@ -119,6 +119,39 @@ describe('a bill unpaid, a takeover and an end signed, in every order (D2, E4)',
    // A save that ends it with the takeover, as a company that owed a bill the month before.
    const y=structuredClone(s);desk(y).completed=bill+gap;desk(y).history.pop();expect(()=>engine.load(engine.save(y))).toThrow();
   });
+ });
+});
+
+describe('the last records of a company that has ended (E8)',()=>{
+ // A shore: the storm of a hundred years counts in what a company needs, and nothing but the counties can prove it.
+ const x=marketBench(undefined,stormAssets()),{engine}=x,on=(s:GameState,n=1)=>{for(let i=0;i<n;i++){calm(s);x.play(s);}return s;};
+ const refused=(s:GameState,f:(y:GameState)=>void)=>{const y=structuredClone(s);f(y);expect(()=>engine.load(engine.save(y)),f.toString()).toThrow();};
+ const same=(s:GameState)=>{expect(engine.hash(engine.load(engine.save(s)))).toBe(engine.hash(s));};
+ it.each([['with outside agents alone',false],['with an agency of the group beside them',true]] as const)('proves the storm it last faced by where the policies its state handed over lie, %s',(_name,agent)=>{
+  let s=x.writer(terms,750_000_000,{premium:30*M},{mode:'manual'});on(s,5);
+  if(agent){s=x.withAgency(s);on(s);calm(s);x.sign(s,x.appoint(s,.5));on(s,3);expect(work(s).placed).toBeGreaterThan(0);}
+  storms={[month(s)]:[[120*M,120*M]]};on(s);
+  const {force}=work(s);expect(desk(s).seized).toBe(month(s)-1);expect(last(s).unpaid).toBeGreaterThan(0);expect(force).toBeGreaterThan(0);
+  on(s);
+  const {places,estate}=last(s),before=(y:GameState)=>need(need(desk(y).history.at(-2)).work);
+  expect(estate).toBeDefined();expect(desk(s).completed).toBe(month(s)-1);
+  expect(places).toHaveLength(2);expect(need(places).every(n=>n>0)).toBe(true);expect(need(places).reduce((n,p)=>n+p,0)).toBe(force);
+  same(s);on(s,2);same(s);
+  for(const k of [1+1e-12,1.01,0])refused(s,y=>{need(before(y).worst)[1]*=k;});
+  refused(s,y=>{delete before(y).worst;});
+  // Nor may the policies be said to lie elsewhere, be more than there were, or be left out.
+  refused(s,y=>{const p=need(last(y).places);p[0]=Number(p[0])+1e6;p[1]=Number(p[1])-1e6;});
+  refused(s,y=>{const p=need(last(y).places);p[0]=Number(p[0])+1;});
+  refused(s,y=>{delete last(y).places;});refused(s,y=>{need(last(y).places).push(0);});
+  refused(s,y=>{need(desk(y).history.at(-2)).places=need(places).slice();});
+  // There are no policies in its last record, in force or waiting.
+  refused(s,y=>{last(y).stock=1;});refused(s,y=>{last(y).queue=1;});
+ });
+ it('records no storm once it winds down with nobody covered, so that nothing is left to prove',()=>{
+  const s=x.writer();on(s,1);x.sign(s,x.act(s,'runoff',1));
+  let n=0;while(desk(s).completed===undefined&&n++<40){on(s);if(!work(s).force)expect(work(s).worst?.[1]??0).toBe(0);else expect(need(work(s).worst)[1]).toBeGreaterThan(0);}
+  expect(desk(s).completed).toBe(month(s)-1);same(s);on(s);same(s);
+  for(const row of desk(s).history.keys())refused(s,y=>{const w=need(need(desk(y).history[row]).work);w.worst=[w.worst?.[0]??0,(w.worst?.[1]??0)+1e-9];});
  });
 });
 

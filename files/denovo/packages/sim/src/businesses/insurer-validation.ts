@@ -10,7 +10,7 @@ import {INSURANCE,statutoryAt} from './insurer-capital';
 import {ceded,chargeOf,forsaken,inForce,openPart,reinsurers,reliedOn,type Cession,type Cover} from './insurer-cover';
 import {bondMarket,comingDue,holds,parOf,sell,trade,valueOf,yieldsOf,type Bond,type Float} from './insurer-float';
 import type {Close,Desk} from './insurer';
-import {agencySoldIn,basisOf,billOf,bondAccounts,cashFor,estateOf,expectedOf,followers,money,openTo,passing,premiumByCounty,priceOf,propertyOf,quoteOf,reachOf,registerOf,stillAppointed,stillWaiting,take,tradeFor,worstAt,type Sky,type Work} from './insurer-policies';
+import {agencySoldIn,basisOf,billOf,bondAccounts,cashFor,countiesOf,estateOf,expectedOf,followers,money,openTo,passing,premiumByCounty,priceOf,propertyOf,quoteOf,reachOf,registerOf,stillAppointed,stillWaiting,take,tradeFor,worstAt,type Sky,type Work} from './insurer-policies';
 
 /** What a save says of an insurer's policies and claims, worked again from what each close recorded and tied to its ledger. */
 const same=(a:unknown,b:unknown)=>JSON.stringify(a)===JSON.stringify(b);
@@ -84,7 +84,7 @@ export function invalidPolicies(c:Catalog,s:GameState,d:Desk,b:BusinessCase,pack
  if(!child)return true;
  const {ledger}=child,first=ledger.firstPeriod??OPENING_PERIOD,written=history.length?!!history[0]?.work:!!book;
  if(d.completed!==undefined?!!book:written!==!!book)return true;
- if(!written)return d.moves!==undefined||d.appointment!==undefined||d.cover!==undefined||d.failed!==undefined||balances(c,undefined).some(([code])=>ledger.balances[leafOf(c.chart,code)])||history.some(h=>h.work||h.stock||h.queue);
+ if(!written)return d.moves!==undefined||d.appointment!==undefined||d.cover!==undefined||d.failed!==undefined||balances(c,undefined).some(([code])=>ledger.balances[leafOf(c.chart,code)])||history.some(h=>h.work||h.stock||h.queue||h.places);
  const free=route.mode==='liftout'?1-route.disputeRisk:0,arrived=history.some(h=>h.seats);
  if(!whole(d.moves??0)&&d.moves!==free||Number(d.moves??0)>1||(d.moves!==undefined)!==(route.mode==='liftout'&&(arrived||packet&&d.moves!==undefined)))return true;
  // From the first month on record every policy and claim is worked again; a bounded copy starts in the middle, and a month's own check reads what it has just written.
@@ -95,11 +95,15 @@ export function invalidPolicies(c:Catalog,s:GameState,d:Desk,b:BusinessCase,pack
   if(h.estate!==undefined){
    // The last close of a company its state took over: all of its balances go at once, for what they came to.
    const record=m>=first?periodRecord(ledger,m):null,prior=m>first?periodRecord(ledger,m-1).closing:null,tax=child.history.find(z=>z.period===m-1)?.tax.payable,off=(values:Float64Array)=>([code,n]:[string,number])=>values[leafOf(c.chart,code)]!==n;
+   // Where the policies it handed over lie, to the cent of what its last month had in force.
+   if(before&&(before.force?!h.places||!whole(...h.places)||sum(h.places,x=>x)!==before.force:h.places!==undefined))return true;
    if(record&&(balances(c,undefined).some(off(record.closing))||flows(c,undefined,undefined).some(x=>off(record.activity)(x[0]===INSURANCE.claims?[x[0],Number(h.estate)]:x)))||
      prior&&tax!==undefined&&estateOf(c,prior,tax,prev?.unpaid??0).net!==h.estate)return true;
    continue;
   }
-  if(!w||malformed(w)||prev&&!before)return true;
+  if(!w||h.places||malformed(w)||prev&&!before)return true;
+  // Winding down with nobody covered, it faces no storm any more.
+  if(h.reason==='runoff'&&!w.force&&w.worst?.[1])return true;
   // The storm it could face goes from close to close; no storm costs more than all the buildings it stands for.
   if(before&&(w.worst?.[0]??0)!==(before.worst?.[1]??0)||w.worst&&w.storms?.some(x=>x[0]>w.base*q.policies.mix.property*q.catastrophe.values*q.catastrophe.insured+1))return true;
   const factor=factorOf(c.config,w.price),refunds=w.refunds[0]+w.refunds[1],open=openTo(h);
@@ -196,9 +200,14 @@ export function invalidPolicies(c:Catalog,s:GameState,d:Desk,b:BusinessCase,pack
 /** What only the map and the law of its storms can prove, at the last close: the storm of a hundred years, and what a month that drew none expected. */
 export function stormProblem(parts:Sky,s:GameState){
  return !!s.entityBooks?.insurers?.some(d=>{
-  const b=d.book,h=d.history.at(-1),w=h?.work;
+  const b=d.book,h=d.history.at(-1),w=h?.work,ended=d.history.at(-2)?.work;
+  // One its state has ended says where the policies it handed over lie, and its storm at the close before is worked from that.
+  if(h?.places&&ended?.force){
+   const counties=countiesOf(parts,s,d.id);
+   return h.places.length!==counties.length||(ended.worst?.[1]??0)!==worstAt(parts,{counties,pool:new Float64Array(counties.length)},h.places,ended.base/ended.force);
+  }
   if(!b)return false;
-  const places=h?premiumByCounty(s,d,b,h.month):b.own,rate=w?.force?w.base/w.force:1,worst=worstAt(parts,b,places,rate);
+  const places=h?premiumByCounty(s,d,b,h.month):b.own,rate=w?.force?w.base/w.force:1,worst=h?.reason==='runoff'&&!w?.force?0:worstAt(parts,b,places,rate);
   return (b.worst??0)!==worst||!!w&&((w.worst?.[1]??0)!==worst||!!w.expected&&!!h&&
    w.expected!==expectedOf(parts,b.counties,h.month,places.map(x=>x*parts.config.insurer.policies.mix.property*rate),w.cession?.cover));
  });
