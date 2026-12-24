@@ -123,9 +123,9 @@ export function invalidPolicies(c:Catalog,s:GameState,d:Desk,b:BusinessCase,pack
   const claims={...booked,...ceded(c.config,booked.accidents,{month:m,prior:x0,cover,property:propertyOf(c,w.force),lost:lost.lost,failed})},due=claimsDue(c.config,claims.accidents,m),settled=payClaims(c.config,claims.accidents,m,w.paid[0]+w.paid[1]);
   if(!same(x,claims.cession&&{...claims.cession,open:openPart(c.config,settled.accidents,m)}))return true;
   if(signedCover&&!reinsurers(c.config,failuresBefore(s,m)).includes(signedCover.reinsurer))return true;
-  // The month's cash, from the last close on: what bonds had to bring, what was paid, and the trades that were left to make.
+  // The month's cash, from the last close on, with the agency's bill in full, since a whole save keeps each of its closes: what bonds had to bring, what was paid, and the trades that were left to make.
   const opened=comingDue(ladder,m),was=child.history.find(z=>z.period===m-1)?.tax.payable;
-  if(m>first&&was!==undefined&&(!w.appointment||seen)){
+  if(m>first&&was!==undefined){
    const {closing}=periodRecord(ledger,m-1),at=(code:string)=>Number(closing[leafOf(c.chart,code)]),unpaid=prev?.unpaid??0,raw=at(c.roles.cash)-was+at(c.roles.accruedExpenses)+unpaid;
    const books=money(c,{sold:w.renewed+w.won,placed:w.placed,refunds:w.refunds,bill:billOf(s,w.appointment,m)}),coming=(before?.due??0)+books.cash+passing(opened,w);
    const cashed=cashFor({raw,coming,claims:due,cost:h.cost,unpaid}),y=f?.market&&yieldsOf(c,s.rates.curveMonths,f.market);

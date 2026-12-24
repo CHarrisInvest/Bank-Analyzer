@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 713,
+  "sequence": 714,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-24T16:00:28.886Z"
+    "heartbeat": "2026-12-24T16:06:22.852Z"
   },
   "base": "cff85516bb486de277ca68ca6dad3b2e50778869",
-  "candidate": "ba22776a0756939a2584320877e24ef3199e3ffc",
+  "candidate": "07325153942ab3af9ee0392a5adb058677472abc",
   "files": [
     {
       "path": "denovo/packages/config/data/accounting/coa.json",
@@ -210,9 +210,9 @@
     {
       "path": "denovo/packages/sim/src/businesses/insurer-validation.ts",
       "mode": "100644",
-      "blob": "060792ac60ef251d322a04c8a8b8663e9d172026",
-      "bytes": 17384,
-      "sha256": "afaac3d2bb8eb42379562c9787357857f0197d904bb0a7d6921343c476b4daae"
+      "blob": "2bacdf17d87981fce7fce5953bd176389c7928ef",
+      "bytes": 17437,
+      "sha256": "109d35045dda0617e1921bb85f5e0c2a794a728b6543ca12ba33ac5691fde559"
     },
     {
       "path": "denovo/packages/sim/src/businesses/insurer.ts",
@@ -3787,8 +3787,8 @@
     "ciCheck": null,
     "nextAction": "Review rB: recheck of correction round 1 and full review of unit B in frozen copy r29b; builder c1 of unit C on the main tree (s29-c-brief.md); Stage 32 correction round 1 in side copy s32"
   },
-  "parent": "e4ff685ef668957c703e3d5674ea5930898a8996",
+  "parent": "83c231e4459b238e3f9cb3f7368c3e89ef2abbc6",
   "event": "save",
-  "nonce": "06db33e2-28cf-49c6-a439-aa20c18a4e62",
-  "recordedAt": "2026-12-24T16:00:28.886Z"
+  "nonce": "bab68ffd-1090-45ac-8897-26cbbbc69c69",
+  "recordedAt": "2026-12-24T16:06:22.852Z"
 }
