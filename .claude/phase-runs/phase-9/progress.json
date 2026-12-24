@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 633,
+  "sequence": 634,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-24T09:48:53.147Z"
+    "heartbeat": "2026-12-24T09:54:53.976Z"
   },
   "base": "cff85516bb486de277ca68ca6dad3b2e50778869",
-  "candidate": "e5d97a093efef1cc0e41806b5d40bf4bd0268154",
+  "candidate": "52396f0ab329916a8d2e1b5b055eb9fa9b17eeea",
   "files": [
     {
       "path": "denovo/packages/config/data/accounting/coa.json",
@@ -245,16 +245,16 @@
     {
       "path": "denovo/packages/sim/test/insurer-capital.test.ts",
       "mode": "100644",
-      "blob": "f5ee3e55787796f77416036c6571fb2d06b42899",
-      "bytes": 11031,
-      "sha256": "08d447075edd69c45940da445d011252414bf2301b3341faa33a176cf5ec9756"
+      "blob": "acba4063e48734f5da38d635340262e3ea3ed342",
+      "bytes": 12273,
+      "sha256": "aca8fb2f1bdb753985492c636802417125f334a59e64bae6b09bae920885ffcf"
     },
     {
       "path": "denovo/packages/sim/test/insurer-guards.test.ts",
       "mode": "100644",
-      "blob": "32c470dfa97f893f4cb274ecd154d063d824ed27",
-      "bytes": 16109,
-      "sha256": "d0235bb07c7002477f1a333acefaf02510b5710f068e44315730501387c3954d"
+      "blob": "f15fcc846e521b21b8f84755df1364605d94e9d2",
+      "bytes": 16100,
+      "sha256": "99d268eb7c01f9570415137ae78dfe4014dd42e70da18ca8e2ba7ffb5bd5d3c1"
     },
     {
       "path": "denovo/packages/sim/test/previous-books.ts",
@@ -3321,8 +3321,8 @@
     "ciCheck": null,
     "nextAction": "Unit A builder for Stage 29 on the main tree and the Stage 32 builder in side copy s32"
   },
-  "parent": "2a6483437dc13ebc37731ca96b37678af1619553",
+  "parent": "10351ac079d62453b0d0b67e66f826ddab71bb4f",
   "event": "save",
-  "nonce": "468a5197-f1e4-44ee-9869-9bc6cc9d80f5",
-  "recordedAt": "2026-12-24T09:48:53.147Z"
+  "nonce": "20bf37f6-99e1-43de-9fec-e4f3fd42244d",
+  "recordedAt": "2026-12-24T09:54:53.976Z"
 }

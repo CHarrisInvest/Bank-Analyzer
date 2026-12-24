@@ -3,7 +3,7 @@ import type {GameState} from '../src/index';
 import {need} from '../bin/capital-markets';
 import {child,desk,insurerBench,line,terms} from '../bin/insurer';
 import {credit,debit,post,type PostingLine} from '../src/accounting/ledger';
-import {capitalBar} from '../src/businesses/insurer';
+import {capitalBar,invalidInsurers} from '../src/businesses/insurer';
 import {requiredOf,riskCapital,statutoryAt,type Risks} from '../src/businesses/insurer-capital';
 import {cents} from '../src/core/money';
 import {insuranceDeduction} from '../src/corporate/capital';
@@ -92,6 +92,22 @@ describe('dividends and advances',()=>{
   desk(s).policy={...desk(s).policy,margin:1};
   expect([bar('distribute',600000000),bar('distribute',600000001)]).toEqual(['','Statutory capital']);
   expect([bar('commit',600000000),bar('commit',600000001)]).toEqual(['','Statutory capital']);
+ });
+ it('lets the fee of a loan take it down to the minimum and no lower',()=>{
+  const s=fresh(),amount=100000000,fee=Math.round(amount*Number(s.rates.prime)/12),order={id:1,month:s.meta.monthIndex,action:'advance' as const,amount};
+  const lose=b.standing(s).surplus-500000000-fee;
+  book(s,['8396',lose],['2382',-lose]);
+  expect(capitalBar(c,s,line(s),order)).toBe('');
+  book(s,['8396',1],['2382',-1]);
+  expect(capitalBar(c,s,line(s),order)).toBe('Statutory capital');
+ });
+ it('finds a dividend that ate into the margin of its month in a save',()=>{
+  const s=fresh(),margin=(n:number)=>{const d=desk(s);d.policy={...d.policy,margin:n};d.history.forEach(h=>{h.policy={...h.policy,margin:n};});};
+  need(child(s).history.at(-1)).order={id:1,month:s.meta.monthIndex-1,action:'distribute',amount:1000};
+  const at=b.standing(s).surplus/500000000;
+  // Every row on the same terms, so that the dividend is all there is to question.
+  const bare=(n:number)=>{margin(n);const {policy}=desk(s);need(desk(s).history[0]).order={id:1,month:need(desk(s).history[0]).month,policy};return invalidInsurers(c,s,false,false);};
+  expect([bare(1),bare(Math.floor(at*1e6)/1e6),bare(Math.ceil(at*1e6)/1e6)]).toEqual([false,false,true]);
  });
  it('shows the player the least of what it kept, its free cash and what is over the margin',()=>{
   const s=fresh(),view=()=>need(engine.businesses(s).cases.at(-1)?.entity).distributionCeiling,l=child(s).ledger;

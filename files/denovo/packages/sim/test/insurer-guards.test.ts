@@ -153,31 +153,29 @@ describe('orders, alone and in pairs (E2, E8)',()=>{
 });
 
 describe('saves (E8)',()=>{
- it('refuses a record changed anywhere it can be checked',()=>{
-  const spoil=(f:(s:GameState)=>void,from=worked)=>{const s=engine.load(from);f(s);expect(()=>engine.load(engine.save(s)),f.toString()).toThrow();};
-  const d=desk,h=last;
-  for(const f of [
-   (s:GameState)=>{h(s).payroll++;},(s:GameState)=>{h(s).cost++;},(s:GameState)=>{h(s).paid--;},(s:GameState)=>{h(s).unpaid++;},(s:GameState)=>{h(s).officers=2;},(s:GameState)=>{h(s).seats=2;},
-   (s:GameState)=>{h(s).stock=1;},(s:GameState)=>{h(s).queue=1;},(s:GameState)=>{h(s).month++;},(s:GameState)=>{h(s).reason='Hiring';},(s:GameState)=>{h(s).reason='anything';},(s:GameState)=>{h(s).finding=true;},
-   (s:GameState)=>{h(s).review=false;},(s:GameState)=>{h(s).policy={...h(s).policy,margin:1};},(s:GameState)=>{h(s).order={id:1,month:h(s).month,policy:{...house,margin:4}};},
-   (s:GameState)=>{d(s).history.shift();},(s:GameState)=>{d(s).history.pop();},(s:GameState)=>{d(s).history.push({...h(s)});},
-   (s:GameState)=>{d(s).paid=Number(d(s).paid)-1;},(s:GameState)=>{delete d(s).paid;},(s:GameState)=>{d(s).officers=1;},(s:GameState)=>{d(s).seats=0;},(s:GameState)=>{d(s).id=2;},
-   (s:GameState)=>{d(s).hire=Number(d(s).hire)+1;},(s:GameState)=>{delete d(s).hire;},(s:GameState)=>{d(s).exit=s.meta.monthIndex-1;},(s:GameState)=>{d(s).completed=s.meta.monthIndex-1;},
-   (s:GameState)=>{d(s).policy={...d(s).policy,margin:1};},(s:GameState)=>{d(s).policy={...d(s).policy,review:false};},(s:GameState)=>{d(s).plan={...h(s)};},
-   (s:GameState)=>{d(s).pending={id:1,month:s.meta.monthIndex-1,policy:house};},(s:GameState)=>{d(s).pending={id:2,month:s.meta.monthIndex,policy:house};},
-   (s:GameState)=>{need(s.entityBooks).insurers=[];},(s:GameState)=>{delete need(s.entityBooks).insurers;},(s:GameState)=>{need(s.entityBooks?.insurers).push(structuredClone(d(s)));},
-   (s:GameState)=>{need(line(s).terms.insurer).state='NV';},(s:GameState)=>{need(line(s).terms.insurer).company='Another';},(s:GameState)=>{need(line(s).terms.insurer).expires--;},
-   (s:GameState)=>{line(s).status='runoff';},(s:GameState)=>{need(line(s).reviews[2]).cost=0;},(s:GameState)=>{need(line(s).reviews[2]).due--;},
-   (s:GameState)=>{child(s).committed=null;},(s:GameState)=>{need(child(s).history[0]?.order).amount=q.license.surplus;},
-   (s:GameState)=>{need(child(s).history.at(-1)).order={id:1,month:s.meta.monthIndex-1,action:'distribute',amount:1000};},
-   (s:GameState)=>{const r=need(s.organization.parent?.review).capital;r.insurance={...need(r.insurance),tier2:0};},(s:GameState)=>{delete need(s.organization.parent?.review).capital.insurance;},
-  ])spoil(f);
-  // A company under its minimum is never open for policies.
+ // The shortest history that has a hiring, an order and a month at work behind it, so that each load is quick.
+ const short=(()=>{const s=b.open();sign(s,b.policy(s,{margin:3}));play(s,4);return engine.save(s);})(),d=desk,h=last;
+ const spoil=(f:(s:GameState)=>void,from=short)=>{const s=engine.load(from);f(s);expect(()=>engine.load(engine.save(s)),f.toString()).toThrow();};
+ const groups:Record<string,((s:GameState)=>void)[]>={
+  'a month’s people and costs':[s=>{h(s).payroll++;},s=>{h(s).cost++;},s=>{h(s).paid--;},s=>{h(s).unpaid++;},s=>{h(s).officers=2;},s=>{h(s).seats=2;},s=>{h(s).stock=1;},s=>{h(s).queue=1;}],
+  'a month’s date, reason, review and policy':[s=>{h(s).month++;},s=>{h(s).reason='Hiring';},s=>{h(s).reason='anything';},s=>{h(s).finding=true;},s=>{h(s).review=false;},
+   s=>{h(s).policy={...h(s).policy,margin:1};},s=>{h(s).order={id:1,month:h(s).month,policy:{...house,margin:4}};},s=>{delete need(d(s).history[0]).order;}],
+  'its history and dates':[s=>{d(s).history.shift();},s=>{d(s).history.pop();},s=>{d(s).history.push({...h(s)});},s=>{d(s).paid=Number(d(s).paid)-1;},s=>{delete d(s).paid;},
+   s=>{d(s).hire=Number(d(s).hire)+1;},s=>{delete d(s).hire;},s=>{d(s).exit=s.meta.monthIndex-1;},s=>{d(s).completed=s.meta.monthIndex-1;}],
+  'its people, terms and instructions':[s=>{d(s).officers=1;},s=>{d(s).seats=0;},s=>{d(s).id=2;},s=>{d(s).policy={...d(s).policy,margin:1};},s=>{d(s).policy={...d(s).policy,review:false};},s=>{d(s).plan={...h(s)};},
+   s=>{d(s).pending={id:1,month:s.meta.monthIndex-1,policy:house};},s=>{d(s).pending={id:2,month:s.meta.monthIndex,policy:house};}],
+  'the register and the license':[s=>{need(s.entityBooks).insurers=[];},s=>{delete need(s.entityBooks).insurers;},s=>{need(s.entityBooks?.insurers).push(structuredClone(d(s)));},
+   s=>{need(line(s).terms.insurer).state='NV';},s=>{need(line(s).terms.insurer).company='Another';},s=>{need(line(s).terms.insurer).expires--;},s=>{line(s).status='runoff';},s=>{need(line(s).reviews[2]).cost=0;},s=>{need(line(s).reviews[2]).due--;}],
+  'its capital, its orders and the group’s deduction':[s=>{child(s).committed=null;},s=>{need(child(s).history[0]?.order).amount=q.license.surplus;},
+   s=>{need(child(s).history.at(-1)).order={id:1,month:s.meta.monthIndex-1,action:'distribute',amount:1000};},
+   s=>{const r=need(s.organization.parent?.review).capital;r.insurance={...need(r.insurance),tier2:0};},s=>{delete need(s.organization.parent?.review).capital.insurance;}],
+ };
+ it('loads the record as it is',()=>{engine.load(short);});
+ it.each(Object.entries(groups))('refuses a change to %s',(_,changes)=>{changes.forEach(f=>spoil(f));});
+ it('refuses a company under its minimum that says it is open for policies',()=>{
   const poor=b.open(terms,500000000+50000000+12860000-1);
   play(poor);
   spoil(s=>{line(s).status='effective';},engine.save(poor));
-  // And the record as it is loads.
-  engine.load(engine.save(fresh()));
  });
  it('gives the worker a packet that sees the same, whatever the length of its history',()=>{
   const s=fresh();
