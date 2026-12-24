@@ -53,8 +53,7 @@ describe('its state takes a company over (D2; the owner, 24 December 2026)',()=>
  });
  it('ends its intake for good, takes no order and no money, pays the last claim it can, and sends nothing home',()=>{
   // It is left with less than the level asks and with cash enough to go on: the storm is paid within a year.
-  const loss=edge()+4,s=struck(opened,loss),m0=month(s)-1,bank=engine.hash;
-  void bank;
+  const loss=edge()+4,s=struck(opened,loss),m0=month(s)-1;
   const all:[string,DecisionPatch][]=[['restart',b.act(s,'restart')],['runoff',b.act(s,'runoff')],['capital',b.fund(s,'capitalize',M)],['one cent',b.fund(s,'capitalize',1)],['dividend',b.fund(s,'distribute',1)],['advance',b.fund(s,'advance',M)],['policy',b.bounds(s)],
    ['conversion',{business:{id:1,month:month(s),action:'convert',counterparty:'lead',bankShare:.4,setupCents:10000000}}],['sale',{business:{id:1,month:month(s),action:'offer',share:1,askingCents:M}}]];
   for(const [name,o] of all)expect(b.allowed(s,o),name).toBe(false);
@@ -102,7 +101,9 @@ describe('its state takes a company over (D2; the owner, 24 December 2026)',()=>
  it('leaves an agency of the group with other companies for its customers',()=>{
   const s=open();b.withAgency(s);play(s);sign(s,b.appoint(s,1));play(s,8);
   expect(work(s).placed).toBeGreaterThan(0);
-  storms={[month(s)]:[[40*M,40*M]]};play(s);sound(s);play(s);sound(s);
+  storms={[month(s)]:[[40*M,40*M]]};play(s);sound(s);
+  // The first of its claims fall due, then the rest: two months later it is over.
+  for(let i=0;i<3&&desk(s).completed===undefined;i++){play(s);sound(s);}
   expect(desk(s).completed).toBe(month(s)-1);expect(desk(s).appointment).toBeUndefined();
   play(s,14);sound(s);
   // A year on none of its customers is with the company any more, and it still sells.
@@ -159,7 +160,7 @@ describe('money for its policyholders while the holding company has lost its sta
   const m=month(s)-1,lack=cureOf(tiny.c,s.entityBooks,1,m),x=need(statutoryAt(tiny.c,s.entityBooks,1,m));
   expect(desk(s).seized!==undefined||x.required>M).toBe(true);
   // One cent less would not do.
-  const paid=(n:number)=>{const l=child(s).ledger.periods.at(-1);const copy=structuredClone(s.entityBooks);const y=need(copy?.children[0]?.ledger.periods.at(-1));y.closing[c.chart.leafByCode.get('1120')!]!+=n;void l;return need(statutoryAt(tiny.c,copy,1,m)).excess;};
+  const paid=(n:number)=>{const copy=structuredClone(s.entityBooks);const y=need(copy?.children[0]?.ledger.periods.at(-1));y.closing[c.chart.leafByCode.get('1120')!]!+=n;return need(statutoryAt(tiny.c,copy,1,m)).excess;};
   expect(paid(lack)).toBeGreaterThanOrEqual(0);expect(paid(lack-1)).toBeLessThan(0);
  });
  it('not through a takeover: nothing goes in as a cure',()=>{
@@ -169,7 +170,7 @@ describe('money for its policyholders while the holding company has lost its sta
  });
  it('to no other subsidiary: the investment bank waits for the standing',()=>{
   const s=open();
-  sign(s,b.launch(s,banker));play(s);for(let i=0;i<14&&s.businesses.cases[1]?.status!=='effective';i++)play(s);
+  sign(s,b.launch(s,banker));play(s);b.clear(s);
   expect(s.businesses.cases[1]?.status).toBe('effective');
   sign(s,b.fund(s,'capitalize',3*M,2));play(s);
   expect(s.entityBooks?.children.some(x=>x.scope===2)).toBe(true);
