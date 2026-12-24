@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 764,
+  "sequence": 765,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-24T19:35:11.918Z"
+    "heartbeat": "2026-12-24T19:44:58.973Z"
   },
   "base": "cff85516bb486de277ca68ca6dad3b2e50778869",
   "candidate": "efca7a73e9b2cedef85a2a4b37454ee5218a9dfc",
@@ -3920,6 +3920,13 @@
       "sha256": "9a49d0fece1cd51c54958f1be563f83521e2f64f192bded087f7bedc8c02b59c"
     },
     {
+      "path": "s29-w1-report.md",
+      "mode": "100644",
+      "blob": "a0e5ee11469b5db6fd9f37bf6bb131dca58193dd",
+      "bytes": 9685,
+      "sha256": "9a009639ff50d4752731da98738897fcf2f37c8f8cb1c28d6d7f6dce3907d7a4"
+    },
+    {
       "path": "s32-b1-handoff.md",
       "mode": "100644",
       "blob": "e0eec0b74a860a67ae7c7df6cc20903ba17ca679",
@@ -4235,7 +4242,8 @@
     "reviewFindings": [
       "FAIL, unit A of Stage 29, reviewer rA on tree 0bd2ee25: a runoff or conversion in the month after setup makes an invalid close; signed and settled parent capital is refused when the month costs had taken the insurer under its minimum. Seven non-blocking findings. See s29-rA-report.md.",
       "Stage 32, built early: FAIL, reviewer r1 on tree 5d6d2434, five blocking (unbounded affiliate charge, fee past the signed term, unbounded lift-out clients, a hidden hard gate, two untested requirements). Its own correction round 1 of 2 runs in side copy s32; Stage 32 keeps a count of its own. See s32-r1-report.md, s32-fix1.md.",
-      "Stage 29, reviewer rB on tree 73a00478: recheck of correction round 1 PASS; unit B FAIL on two blocking findings (a lift-out insurer cannot be closed once its team has brought customers; a market size in a save is not proved). Own arithmetic to the cent over 148 months. See s29-rB-report.md."
+      "Stage 29, reviewer rB on tree 73a00478: recheck of correction round 1 PASS; unit B FAIL on two blocking findings (a lift-out insurer cannot be closed once its team has brought customers; a market size in a save is not proved). Own arithmetic to the cent over 148 months. See s29-rB-report.md.",
+      "FAIL, whole stage of 29, money reviewer w1 on tree 52855f66: F1, in a runoff the parent may not pay claims due and unpaid while the insurer stands over its minimum (a slow reinsurer); F2, the study shared-cost bases average months of a suspended example company. Books tie to 0 cents. Four non-blocking. See s29-w1-report.md."
     ],
     "openItems": [
       "Carried from Stage 28: every open item of STATUS (2-11, 13-16, 19, 21, 23, 25-29, 31-34, 37) with the destination written there. Items 30, 35 and 36 are closed.",
@@ -4251,8 +4259,8 @@
     "ciCheck": null,
     "nextAction": "Whole-stage review of 29 on the frozen copy w29 (tree 52855f66): w1 money, w2 authority, saves and the common contract; integration records on the main tree. Whole-stage correction rounds used: 0 of 2. Play runs of GitHub run 51646715105 still to be read"
   },
-  "parent": "e8efabde7055416936d2e5e90bf9e253c11f8b04",
+  "parent": "dfac6031e1b609fc17548314c38223c9f5b0cfaa",
   "event": "save",
-  "nonce": "a1b1e629-f2cb-4df0-bcd8-ec66e08b2421",
-  "recordedAt": "2026-12-24T19:35:11.918Z"
+  "nonce": "b6750055-4fdb-45c9-98df-f0a82dd4d210",
+  "recordedAt": "2026-12-24T19:44:58.973Z"
 }
