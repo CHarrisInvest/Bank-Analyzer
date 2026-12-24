@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 779,
+  "sequence": 780,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-24T20:47:03.848Z"
+    "heartbeat": "2026-12-24T20:56:03.704Z"
   },
   "base": "cff85516bb486de277ca68ca6dad3b2e50778869",
   "candidate": "3ddbe631107596f0157dfc8c3cb73582549a3d7e",
@@ -3843,6 +3843,13 @@
       "sha256": "f24d55416dbc4bc254f8aa6fc67de281defd35285c510c8d39c1f9a52bcddd38"
     },
     {
+      "path": "s29-fix-w2.md",
+      "mode": "100644",
+      "blob": "78c47509a72afd066c3ee1afad090d20227979ff",
+      "bytes": 2618,
+      "sha256": "f82083d443dc4176103006e0a1d5e4961f8ed239bcc8903c773f9e6435c50775"
+    },
+    {
       "path": "s29-fix1.md",
       "mode": "100644",
       "blob": "7f617c2eda263c4a245cf3afa6d2d9bf66a9104b",
@@ -4016,6 +4023,13 @@
       "blob": "a21f0ba8726d15463468417e9d3bc35b3c2988b1",
       "bytes": 11693,
       "sha256": "ada7c514b8d8d69e39689d0d5e994166f2e7c8932637c40da3405254c78df18c"
+    },
+    {
+      "path": "s29-w3-report.md",
+      "mode": "100644",
+      "blob": "8c8b21ec4a9bc1110e1c74430f4d7dd8d6f9706e",
+      "bytes": 8165,
+      "sha256": "1fc423f1b6d86c2827ff5d42a558ee3e942c7315f5641c720c90b12f98885549"
     },
     {
       "path": "s32-b1-handoff.md",
@@ -4281,9 +4295,9 @@
     "stage": 29,
     "stageBase": "cff85516bb486de277ca68ca6dad3b2e50778869",
     "lastApprovedStage": 28,
-    "status": "REVIEWING",
+    "status": "FIXING",
     "unit": "Whole stage",
-    "role": "reviewer",
+    "role": "builder",
     "completedUnits": [],
     "fixAttemptsUsed": 2,
     "checks": [
@@ -4322,7 +4336,8 @@
       "Owner, 24 December 2026: corrections are made by the original builder, all faults of a review in one batch, related tests only while fixing, the full suite once at the end; aim under 30 minutes, the owner told at 45 what takes the time. Supersedes \"fresh builder\" and \"never resume an agent\" for corrections; reviewers stay fresh. See owner-correction-rules.md, s29-timing.md.",
       "Owner, 24 December 2026: Stage 30, the bank itself holds tax-credit investments and nothing moves between returns; the 15% limit covers the bank and its subsidiaries only; 7.5.10 amended so that real holdings are counted before the assumed community development. Stage 31, without FHC standing a holding company has settlement services only. See owner-answers-s30-s31.md.",
       "Whole-stage correction round 1 of 2 of Stage 29 opened 24 December 2026, about 19:55 UTC, all findings in one batch to the original builder of unit D (s29-fix-w1.md). Support without the FHC standing is to work when the bank is no longer well capitalized, as the owner approved; under a bank consent order or a restriction on the parent it stays refused, which is put to the owner.",
-      "Whole-stage correction round 1 of 2 of Stage 29 handed in READY after 18 minutes (s29-fw1-handoff.md), tree 3ee48ad0. Every repair shown to fail a test when taken out, 16 of 16."
+      "Whole-stage correction round 1 of 2 of Stage 29 handed in READY after 18 minutes (s29-fw1-handoff.md), tree 3ee48ad0. Every repair shown to fail a test when taken out, 16 of 16.",
+      "Whole-stage correction round 2 of 2 of Stage 29 opened 24 December 2026, about 20:50 UTC (s29-fix-w2.md), to the original builder. If the review after it fails, the stage stops and goes to the owner. GitHub on tree 3ee48ad0: every test passes, 84 of 88 deliberate errors caught, the four others foretold."
     ],
     "assumptions": [
       "W8 unused for Stage 29. Agents play no game on supplied data. Frozen: s29-checklist.md, s32-checklist.md.",
@@ -4337,7 +4352,8 @@
       "Stage 32, built early: FAIL, reviewer r1 on tree 5d6d2434, five blocking (unbounded affiliate charge, fee past the signed term, unbounded lift-out clients, a hidden hard gate, two untested requirements). Its own correction round 1 of 2 runs in side copy s32; Stage 32 keeps a count of its own. See s32-r1-report.md, s32-fix1.md.",
       "Stage 29, reviewer rB on tree 73a00478: recheck of correction round 1 PASS; unit B FAIL on two blocking findings (a lift-out insurer cannot be closed once its team has brought customers; a market size in a save is not proved). Own arithmetic to the cent over 148 months. See s29-rB-report.md.",
       "FAIL, whole stage of 29, money reviewer w1 on tree 52855f66: F1, in a runoff the parent may not pay claims due and unpaid while the insurer stands over its minimum (a slow reinsurer); F2, the study shared-cost bases average months of a suspended example company. Books tie to 0 cents. Four non-blocking. See s29-w1-report.md.",
-      "FAIL, whole stage of 29, reviewer w2 (authority, lifecycle, saves, pool, tests) on tree 52855f66: one blocking finding, no test that a company under its state ends once all is paid; the code is right. 530 own pairs none bad. Six non-blocking. See s29-w2-report.md."
+      "FAIL, whole stage of 29, reviewer w2 (authority, lifecycle, saves, pool, tests) on tree 52855f66: one blocking finding, no test that a company under its state ends once all is paid; the code is right. 530 own pairs none bad. Six non-blocking. See s29-w2-report.md.",
+      "FAIL, whole stage of 29, fresh reviewer w3 on tree 3ee48ad0: F1, the game stops when a state takes over a company already winding down that had a bill unpaid the month before (missed by both full reviews); F2, support goes in under a consent order when the bank is also undercapitalized (from round 1). Everything else of the round holds. See s29-w3-report.md."
     ],
     "openItems": [
       "Carried from Stage 28: every open item of STATUS (2-11, 13-16, 19, 21, 23, 25-29, 31-34, 37) with the destination written there. Items 30, 35 and 36 are closed.",
@@ -4351,10 +4367,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "GitHub suite, play and errors on tree 3ee48ad0; fresh reviewer rechecks round 1 on side copy w29b and gives the final verdict; records agent puts the new study figures in; then W13, chain. Whole-stage rounds used: 1 of 2. Open with the owner: support to the insurer under a bank consent order or a restriction on the parent (recommended no, as built)"
+    "nextAction": "Unit D builder at work on s29-fix-w2.md; then GitHub suite with probes, a fresh reviewer limited to the round with the final verdict; W13; chain. Whole-stage rounds used: 2 of 2 once handed in"
   },
-  "parent": "1ffd76e9e3d524d05dd298935de5b91041b85c36",
+  "parent": "21faec9368e113e1e3d4236c2946929c00110f78",
   "event": "save",
-  "nonce": "75d5342d-ec82-4624-8786-fcb604d2f732",
-  "recordedAt": "2026-12-24T20:47:03.848Z"
+  "nonce": "8bfea56b-ea35-4032-a2c2-92d290a691c1",
+  "recordedAt": "2026-12-24T20:56:03.704Z"
 }
