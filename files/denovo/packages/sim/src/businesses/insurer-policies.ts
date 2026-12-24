@@ -35,7 +35,7 @@ export interface Work extends Omit<Quote,'agency'> {
  offered:number;portable:number;waiting:number;refused:number;
  renewed:number;won:number;/** Placed by the group's agency. */placed:number;cancelled:number;/** Lost to the group's own agency, where it sold more of a county than was left. */moved:number;
  refunds:Pair;written:number;force:number;base:number;unearned:number;earned:number;covered:number;
- luck:Pair;error:Pair;incurred:Pair;developed:Pair;paid:Pair;reserves:Pair;/** Claims due that its cash did not cover. */late:number;
+ luck:Pair;error:Pair;incurred:Pair;developed:Pair;paid:Pair;reserves:Pair;/** Claims due that its cash did not cover: its people are then not paid either, which stops new policies. */late:number;
  commission:number;tax:number;due:number;/** Refunds and commissions it could not pay at once. */short:number;
  /** The part of the commission that is the group's agency's, and what of it is still owed: on both books, and taken out of the group's. */
  group:{commission:number;claim:number};

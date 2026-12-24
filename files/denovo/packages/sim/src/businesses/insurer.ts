@@ -111,7 +111,7 @@ export function lockInsurers(c:Catalog,s:GameState){
   d.policy=o?.policy??d.policy;
   if(o?.appointment)d.appointment=o.appointment;
   const {policy}=d,review=policy.review||policy.mode==='delegated';
-  const finding=!review||!s.compliance.strength.every(x=>x>=c.config.service.compliance)||!!s.incidents.tail||!!prior?.unpaid||!!prior?.work?.late;
+  const finding=!review||!s.compliance.strength.every(x=>x>=c.config.service.compliance)||!!s.incidents.tail||!!prior?.unpaid;
   if(b.status==='effective'&&finding){
    b.status='suspended';log(s,b,'New policies stopped. Resolve the review, compliance or unpaid costs before an explicit restart.',true);
   }
@@ -234,7 +234,7 @@ export function invalidInsurers(c:Catalog,s:GameState,packet:boolean,tick:boolea
      !whole(h.officers,h.seats,h.payroll,h.cost,h.paid,h.unpaid)||h.seats&&h.seats!==staff||
      (given?!same(p,given):standing&&!same({...p,mode:''},{...standing,mode:''})))return true;
    standing=p;
-   if(h.review!==(p.review||p.mode==='delegated')||!h.finding&&(!h.review||!!prev?.unpaid||!!prev?.work?.late)||out!==(r==='runoff')||
+   if(h.review!==(p.review||p.mode==='delegated')||!h.finding&&(!h.review||!!prev?.unpaid)||out!==(r==='runoff')||
      !out&&(!['','suspended','Hiring'].includes(r)||r!=='suspended'&&(h.finding||(r==='Hiring')===!!h.seats)))return true;
    if(d.exit===undefined&&(h.seats?d.hire===undefined||m<d.hire:!!prev?.seats)||d.hire!==undefined&&m===d.hire-lag&&(lag?r!=='Hiring':!h.seats))return true;
    if(m>=(child.ledger.firstPeriod??OPENING_PERIOD)&&Number(periodRecord(child.ledger,m).activity[leafOf(c.chart,'8110')])!==h.payroll)return true;
