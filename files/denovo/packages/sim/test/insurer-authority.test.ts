@@ -261,6 +261,8 @@ describe('its people and its end',()=>{
   expect(last(s)).toMatchObject({month:from,reason:'runoff',payroll:4*9130000,cost:4*9130000+5000000});
   expect(desk(s)).toMatchObject({exit:from,officers:0,seats:0});expect(desk(s).completed).toBeUndefined();
   expect(b.standing(s).required).toBe(500000000);
+  // Nothing is asked of a company that is winding down.
+  expect(b.allowed(s,b.policy(s,{margin:3}))).toBe(false);
   expect(b.allowed(s,b.fund(s,'distribute',1000))).toBe(false);
   twins(s);
   expect(last(s)).toMatchObject({cost:0,officers:0});expect(desk(s).completed).toBe(from+1);
