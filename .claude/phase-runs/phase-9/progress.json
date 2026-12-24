@@ -2,21 +2,21 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 594,
+  "sequence": 595,
   "lock": {
     "id": "f89846e1362a142d94f284943ef6b57505f72304c953e9c419acf9c3f8c029a5",
     "started": "2026-12-23T18:29:25.200Z",
-    "heartbeat": "2026-12-24T04:54:33.029Z"
+    "heartbeat": "2026-12-24T05:06:43.610Z"
   },
   "base": "5baa460491b7961dcd92d01a2ea6bdc185e86c17",
-  "candidate": "356c3a7a87eb0d9bf7e0cda28664f7b66faf4608",
+  "candidate": "e28cea0f1460a1a3c483e9ed1de2185d1cf611fa",
   "files": [
     {
       "path": "denovo/README.md",
       "mode": "100644",
-      "blob": "920aab693dc18646fbea2dcb94ff65f5e8aec889",
-      "bytes": 537681,
-      "sha256": "7a2781ae2b4aca420870557ac589e1e81b7d0adadc395b081414750c80142db2"
+      "blob": "0e6509a8e7f0b70b7f7e41d0693ef860056462d9",
+      "bytes": 539484,
+      "sha256": "572541f0cc118c24de5dc7e8ccc6342da1933ef81784cc3a37d4f46e197a7980"
     },
     {
       "path": "denovo/packages/config/data/accounting/coa.json",
@@ -119,16 +119,16 @@
     {
       "path": "denovo/packages/sim/bin/capital-markets.ts",
       "mode": "100644",
-      "blob": "337c74a4bae5de2ff3f0d4f45fdb8bd8805604e2",
-      "bytes": 12851,
-      "sha256": "8945e6c2909f8c5c9623aac298858136f681c487ad6a34a30b7f1563980e9ba2"
+      "blob": "48d89e12cdb3c51aee7cbc05f9706e6331333594",
+      "bytes": 14198,
+      "sha256": "27c2080d3efce6e53a0d2a5c47cfa9f07e3d1bd1066659519066b17c1d0d9aeb"
     },
     {
       "path": "denovo/packages/sim/bin/investment-bank.ts",
       "mode": "100644",
-      "blob": "93fdaa0c0ee7719f6244e4050f76a55d62bba14c",
-      "bytes": 6420,
-      "sha256": "b981f1a0682db49ec930b6bc1943d88078cf1c5cafdebb248b924782162ade9f"
+      "blob": "c14bf35f4cbcf9af209561b0a75cfb9d094fece3",
+      "bytes": 6434,
+      "sha256": "18df75cec984d5c0506a43dc1ea22167e0e0dd0bcbe6c1bdba43edc26279d73f"
     },
     {
       "path": "denovo/packages/sim/bin/run.ts",
@@ -376,6 +376,13 @@
       "sha256": "28ea82d77820c91d74c25dde461e6074de7192fc497de245fee68d2b92872084"
     },
     {
+      "path": "denovo/packages/sim/test/capital-markets-edges.test.ts",
+      "mode": "100644",
+      "blob": "a07044f5b5d114c4d002130abb49336ede154f2e",
+      "bytes": 5749,
+      "sha256": "1494fc76967bb091219eb044e90fd8f6d9a82a54de7ac296be9b7608a36bf65d"
+    },
+    {
       "path": "denovo/packages/sim/test/capital-markets-exit.test.ts",
       "mode": "100644",
       "blob": "dedd7ad3b9df3819ec57cf9c28bcdd135943cc33",
@@ -392,9 +399,9 @@
     {
       "path": "denovo/packages/sim/test/capital-markets-study.test.ts",
       "mode": "100644",
-      "blob": "35864b7d75c7940356f3c712fa3b31f53d003527",
-      "bytes": 16916,
-      "sha256": "cda022a9954d9b3c09222b3ca0971ff8e0dc789e38e19e8c04b1c465e7e73bd5"
+      "blob": "ea38d242c9a0a5907b0f80ae797dbe8532ef8ef3",
+      "bytes": 20201,
+      "sha256": "72ea0d721b6b307a601facef590fade2f0f9798cbb76b6486ad6bd78388b8c34"
     },
     {
       "path": "denovo/packages/sim/test/capital-markets-together.test.ts",
@@ -558,6 +565,13 @@
       "blob": "0be544ea96a15d1128ebaaafa6da65c7a104f2ef",
       "bytes": 1720,
       "sha256": "310d8b04a665d605203ca291e4875fb1c80709ba3286175e984584fb361e1df6"
+    },
+    {
+      "path": "owner-continue-s29.md",
+      "mode": "100644",
+      "blob": "7eed0ebdcc7d5f8b891f18cea3e05ad75e48e4d1",
+      "bytes": 509,
+      "sha256": "42fee2e2565e94621e5a81e5bbe26cd0dbc8722a3f23cdd40cd4c7c010bad283"
     },
     {
       "path": "owner-inherited-faults.md",
@@ -3339,6 +3353,13 @@
       "sha256": "c7bbcb3aa6319c237eab8769e4016360cdc5bbfca54da810d4db93623e863d1a"
     },
     {
+      "path": "s28-u0-side-0506.txt",
+      "mode": "100644",
+      "blob": "35ef528aeb62621098e060da62a028a2385f1262",
+      "bytes": 59420,
+      "sha256": "fda71b45598b5fcbbad645e196b8afa2338bd9b97cd6cada2cd59a751f3e5411"
+    },
+    {
       "path": "s29-unit0-brief.md",
       "mode": "100644",
       "blob": "bbd0504aa7311b2ab1d59e6700e7d624eafbfe93",
@@ -3420,8 +3441,8 @@
     "ciCheck": null,
     "nextAction": "Round 3: builder g3 on the main tree (s28-fix3-records2.md) and builder u0 in side copy u0 (s28-fix3-faults.md, patches s28-u0-side-*.txt against candidate 356c3a7a). Then land u0, join the records, review the faults and the whole stage"
   },
-  "parent": "ce2cf68c94d9f1c1941ba826dcf906f1568aec49",
+  "parent": "7dad48d11b9d84b8b160caa60fc65f8e5eb274f4",
   "event": "save",
-  "nonce": "5aa90b5b-8f86-4b68-84b3-5a484eb23151",
-  "recordedAt": "2026-12-24T04:54:33.029Z"
+  "nonce": "27fbe11e-86e4-46f2-8bcc-a0a3f2689e10",
+  "recordedAt": "2026-12-24T05:06:43.610Z"
 }

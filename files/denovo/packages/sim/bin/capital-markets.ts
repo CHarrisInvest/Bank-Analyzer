@@ -7,6 +7,7 @@ import {createEngine,type DecisionPatch,type GameState} from '../src/index';
 import {ledgerBalance} from '../src/bank/bank';
 import type {Mandate} from '../src/businesses/capital-markets-book';
 import {exposure} from '../src/businesses/powers';
+import {allocate,fact,unpack} from '../src/businesses/profit';
 import {spreadMultiple} from '../src/bank/securities-book';
 import {agreeIssue,bankOf,free,inShort,ISSUES,sweepIssues,tally} from './capital-markets-study';
 import {setup} from './servicing';
@@ -135,9 +136,24 @@ export function exit(b:Bench,s:GameState){
 export function shared(b:Bench,s:GameState,line:string){
  return Object.fromEntries((['revenue','rwa'] as const).map(method=>{const x=need(b.engine.profitability(s,{method,span:'trailing'}).health.find(x=>x.name===line));return [method,Math.max(0,Math.round((x.allocated+x.overhead)/12))];})) as {revenue:number;rwa:number};
 }
-/** A sweep of the study in a few lines, on the desk's own costs and with the bank's shared by either method. A subsidiary is given none of them (9.17.9). */
-export function studied<T>(costs:{revenue:number;rwa:number},run:(shared:number)=>T){
- return {ownCosts:run(0),...(costs.revenue||costs.rwa?{sharedByRevenue:{monthly:costs.revenue,...run(costs.revenue)},sharedByRiskWeight:{monthly:costs.rwa,...run(costs.rwa)}}:{shared:'None: the line pays its own costs out of its own subsidiary.'})};
+/**
+ * What a subsidiary of the holding company would carry of the bank's common costs a month, over the last twelve, if its own people and work
+ * weighed the bank's pools as those of catalog 27's broker-dealer do (9.17.9). The accounts charge it nothing (9.28.39): this is for the study
+ * alone. `allocate` puts a dealer's weights in the place of its distribution row at the bank, so the line stands in for that dealer here.
+ */
+export function wouldShare(b:Bench,s:GameState,line:string){
+ return Object.fromEntries((['revenue','rwa'] as const).map(method=>[method,Math.round(s.management.history.slice(-12).reduce((n,h)=>{
+  const rows=unpack(b.engine.catalog,h),own=need(rows.find(f=>f.line===line&&f.entity>2));
+  if(rows.some(f=>f.line==='brokerDealer'))throw Error('The group has a broker-dealer of catalog 27');
+  const charged=need(allocate([...rows.map(f=>f===own?{...f,line:'brokerDealer'}:f),fact('brokerDealer','referrals.study')],method).at(-1));
+  return n+charged.allocated+charged.overhead;
+ },0)/12)])) as {revenue:number;rwa:number};
+}
+/** A sweep of the study in a few lines, on the desk's own costs and with the bank's shared by either method: those it is charged, or those it would carry. */
+export function studied<T>(costs:{revenue:number;rwa:number},run:(shared:number)=>T,charged=true){
+ const [revenue,rwa]=[costs.revenue,costs.rwa].map(monthly=>({monthly,...run(monthly)}));
+ return {ownCosts:run(0),...(charged?{sharedByRevenue:revenue,sharedByRiskWeight:rwa}:{wouldCarryByRevenue:revenue,wouldCarryByRiskWeight:rwa,
+  shared:'The management accounts charge this subsidiary none of the bank’s common costs. The other two bases are what it would carry if its own people and work weighed them, as those of the broker-dealer of catalog 27 do.'})};
 }
 
 /** Each entity's desk: a signed issue closed by hand figures, two years of the market inside set bounds, the cycle, a loss, the end, and at the bank the break-even study. */

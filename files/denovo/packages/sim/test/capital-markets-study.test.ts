@@ -9,7 +9,8 @@ import {describe,expect,it} from 'vitest';
 import {studyIssues,studyMandates} from '../src/businesses/capital-markets-economics';
 import type {GameState} from '../src/index';
 import {agreeIssue,agreeMandate,bankOf,free,inShort,ISSUE_BANDS,ISSUES,issueSheet,kindsAlone,MANDATE_BANDS,MANDATES,mandateSheet,sweepIssues,sweepMandates,tally} from '../bin/capital-markets-study';
-import {ask as askMunicipal,bench,desk,last,need,take as takeMunicipal} from '../bin/capital-markets';
+import {unpack} from '../src/businesses/profit';
+import {ask as askMunicipal,bench,desk,last,need,studied,take as takeMunicipal,wouldShare} from '../bin/capital-markets';
 import {ask,bankBench,take} from '../bin/investment-bank';
 import {setup} from '../bin/servicing';
 
@@ -73,8 +74,44 @@ it('says how many mandates the base case needs with the bank’s shared costs in
  expect(all).toMatchObject({contribution:own.contribution,costAYear:1_590_000*$,needed:44,available:36,first:null,payback:null,funded:null});
  expect(all.atOffer).toBe(own.atOffer-180_000*$);
  expect(Math.abs(own.atOffer-(36*36_954.41-1_410_000)*$)).toBeLessThan(36);
- // A subsidiary's own costs are all it has: nine mandates of $284,793 cover $2,400,000.
- expect(inShort(agreeMandate(c,bank(10000*M),firm))).toMatchObject({costAYear:2_400_000*$,needed:9,available:9,first:9});
+ // At the investment bank nine mandates of $284,793 cover its own $2,400,000. With the shares it would carry in the example, by revenue and by risk weight, it needs 13.02 and 12.78 of them, and nine come.
+ const banker=(shared:number)=>inShort(agreeMandate(c,bank(10000*M,{shared,setup:505_000*$}),firm)),alone=banker(0);
+ expect(alone).toMatchObject({costAYear:2_400_000*$,needed:9,available:9,first:9,payback:null});
+ for(const [shared,needed] of [[10_907_766,14],[10_335_482,13]] as const){
+  const x=banker(shared);
+  expect(x).toMatchObject({costAYear:2_400_000*$+12*shared,needed,available:9,first:needed,payback:null,funded:null});
+  expect(x.atOffer).toBe(alone.atOffer-12*shared);
+ }
+});
+describe('what the investment bank would carry of the bank’s common costs',()=>{
+ it('is its own part of each pool, weighed beside the bank’s lines, and the accounts charge it none of it',()=>{
+  const x=bankBench(),s=x.working();
+  x.send(s,{takes:ask(s,{ask:'corporate'},{ask:'placement'}).map(take)});
+  for(let i=0;i<6;i++){ask(s,{ask:'placement'});x.play(s);}
+  for(const method of ['revenue','rwa'] as const){
+   // Each pool by hand: its cost, times what the desk counts for in it, over what the desk and every line of the bank's together do.
+   const sum=s.management.history.slice(-12).reduce((n,h)=>{
+    const rows=unpack(x.engine.catalog,h),own=need(rows.find(f=>f.line==='investmentBank')),lines=[own,...rows.filter(f=>f.entity===1&&!['tax','legacy','shared'].includes(f.line))];
+    return n+rows.reduce((v,p)=>{
+     const d=p.driver;
+     if(!d)return v;
+     const w=(f:typeof own)=>d!=='overhead'?f[d]:method==='rwa'?f.rwa:Math.max(0,f.interestIncome-f.interestExpense+f.noninterestIncome+f.securitiesGains+f.ftp),all=lines.reduce((k,f)=>k+w(f),0);
+     return v+(all?p.noninterestExpense*w(own)/all:0);
+    },0);
+   },0);
+   expect(sum/12).toBeGreaterThan(1_000_000);
+   // A cent of rounding for a pool and a month at most.
+   expect(Math.abs(wouldShare(x,s,'investmentBank')[method]-sum/12)).toBeLessThan(10);
+   expect(x.engine.profitability(s,{method,span:'trailing'}).health.find(v=>v.name==='investmentBank')).toMatchObject({allocated:0,overhead:0});
+  }
+  const {revenue,rwa}=wouldShare(x,s,'investmentBank');
+  expect(revenue).not.toBe(rwa);
+  // The study says which of the two it is: a charge of the accounts, or what one would be.
+  const {shared,...rest}=studied({revenue,rwa},more=>({more}),false) as {shared:string};
+  expect(rest).toEqual({ownCosts:{more:0},wouldCarryByRevenue:{monthly:revenue,more:revenue},wouldCarryByRiskWeight:{monthly:rwa,more:rwa}});
+  expect(shared).toContain('charge this subsidiary none');
+  expect(studied({revenue,rwa},more=>({more}))).toEqual({ownCosts:{more:0},sharedByRevenue:{monthly:revenue,more:revenue},sharedByRiskWeight:{monthly:rwa,more:rwa}});
+ });
 });
 
 describe('every case of the studies',()=>{
@@ -121,15 +158,18 @@ describe('every case of the studies',()=>{
   expect(stepped.crossings).toEqual([27,37,48]);
   expect([26,27,36,37,47,48].map(n=>Number(stepped.curve[n])>=0)).toEqual([false,true,true,false,false,true]);
  });
- it('counts what is paid back and what the bank has the money for, on the desk’s own costs and with the bank’s shared by either method',()=>{
+ it('counts what is paid back and what there is money for, on each line’s own costs and with the bank’s shared by either method',()=>{
   // The shares are the example's, by revenue and by risk weight; a bank has 2% of its assets free, in cash and in capital.
   const of=(shared:number)=>tally(sweepIssues(c,a=>bank(a,{shared,funding:.0363,cash:free(c,a),headroom:free(c,a)}))),sizes=(...xs:[number,number][])=>ISSUES.assets.map((assets,i)=>({assets,sustained:need(xs[i])[0],funded:need(xs[i])[1]}));
   expect(free(c,5000*M)).toBe(100*M);
   expect(of(0)).toMatchObject({breakEven:246,attainable:88,sustained:77,funded:34,bySize:sizes([13,0],[32,5],[32,29])});
   expect(of(7_064_776)).toMatchObject({breakEven:189,attainable:56,sustained:56,funded:24,annual:{within:51,above:138},months:{below:41,within:11,above:4},bySize:sizes([4,0],[26,0],[26,24])});
   expect(of(6_871_044)).toMatchObject({breakEven:192,attainable:56,sustained:56,funded:24,annual:{within:54,above:138},months:{below:43,within:9,above:4},bySize:sizes([4,0],[26,0],[26,24])});
-  const banker=tally(sweepMandates(c,a=>bank(a,{setup:505_000*$,cash:free(c,a),headroom:free(c,a)})));
-  expect(banker).toMatchObject({sustained:108,funded:36,bySize:[[3000,36,0],[10000,36,0],[30000,36,36]].map(([assets,sustained,funded])=>({assets:Number(assets)*M,sustained,funded}))});
+  // The investment bank on its own costs, and with what it would carry of the bank's by either method.
+  const banker=(shared:number)=>tally(sweepMandates(c,a=>bank(a,{shared,setup:505_000*$,cash:free(c,a),headroom:free(c,a)}))),by=(paid:number)=>MANDATES.assets.map((assets,i)=>({assets,sustained:paid,funded:i===2?paid:0}));
+  expect(banker(0)).toMatchObject({breakEven:486,attainable:123,sustained:108,funded:36,annual:{within:288,above:198},months:{below:54,within:54,above:0},bySize:by(36)});
+  expect(banker(10_907_766)).toMatchObject({breakEven:486,attainable:81,sustained:72,funded:24,annual:{within:153,above:333},months:{below:15,within:48,above:9},bySize:by(24),adverse:{sustained:0}});
+  expect(banker(10_335_482)).toMatchObject({breakEven:486,attainable:81,sustained:72,funded:24,annual:{within:153,above:333},months:{below:18,within:48,above:6},bySize:by(24),adverse:{sustained:0}});
  });
  it('investment banking: breaks even at nine mandates, all that one banker hears of, and pays back only with more work or better fees',()=>{
   const rows=sweepMandates(c,a=>bank(a,{setup:505_000*$})),t=tally(rows);
