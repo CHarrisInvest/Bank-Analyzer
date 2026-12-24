@@ -82,7 +82,8 @@ describe('its state takes a company over (D2; the owner, 24 December 2026)',()=>
   const s=struck(opened,40*M),twin=open();play(twin);
   const same=(x:GameState,y:GameState)=>{expect(x.bank.ledger.balances).toEqual(y.bank.ledger.balances);expect(x.bank.capital).toEqual(y.bank.capital);expect(x.incidents).toEqual(y.incidents);expect(x.bank.loans.allowance).toEqual(y.bank.loans.allowance);};
   // 35% of the storm falls due at once: more than all it has.
-  expect(work(s).late).toBeGreaterThan(0);expect(at(s,'1120')).toBe(child(s).tax.payable);expect(desk(s).seized).toBe(month(s)-1);
+  expect(work(s).late).toBeGreaterThan(0);expect(last(s).paid).toBe(0);expect(work(s).reserves[0]).toBeGreaterThan(work(s).late);expect(s.businesses.events.some(e=>e.message.includes('due and not paid'))).toBe(true);
+  expect(at(s,'1120')).toBe(child(s).tax.payable);expect(desk(s).seized).toBe(month(s)-1);
   same(s,twin);
   const w=work(s),h=last(s),owed=w.unearned+w.reserves[0]+w.reserves[1]+h.unpaid,has=w.due,group=(x:GameState)=>need(x.organization.parent?.review).capital.tangibleEquity,equity=group(s),tax=child(s).history.at(-1)?.tax;
   play(s);play(twin);sound(s);

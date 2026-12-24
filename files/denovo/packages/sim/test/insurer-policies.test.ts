@@ -183,22 +183,27 @@ describe('who decides (E6)',()=>{
 });
 
 describe('when it can no longer pay (A3, B2)',()=>{
- it('pays claims before people, owes what it cannot pay, writes nothing more, and goes on after the parent has paid in',()=>{
+ it('pays claims before people; what it cannot pay is told and is its state’s to settle, unless the parent has paid in before that close',()=>{
   // A company that needs only $200,000 of surplus, so that its people can use up its money.
   const x=marketBench({...bankConfig,insurer:{...q,license:{...q.license,surplus:20000000}}}),s=x.open(terms,160000000);
   x.sign(s,x.bounds(s,{},{mode:'manual'}));
   x.play(s);
-  let n=0;
-  while(!last(s).work?.late&&n++<70)x.play(s);
+  let n=0,before=x.engine.save(s);
+  while(!last(s).unpaid&&n++<70){const now=x.engine.save(s);x.play(s);if(desk(s).seized===last(s).month)before=now;}
   const w=work(s),h=last(s);
-  expect(w.late).toBeGreaterThan(0);expect(h.paid).toBe(0);expect(h.unpaid).toBeGreaterThan(0);
+  // The month’s claims are paid whole, and its people and systems with what is left.
+  expect(w.late).toBe(0);expect(two(w.paid)).toBeGreaterThan(0);expect(h.paid).toBeLessThan(h.cost);expect(h.unpaid).toBe(h.cost-h.paid);
   expect(line(s).status).not.toBe('effective');
-  // What is due stays in the reserves, and no cent of it is met with money that is not there.
-  expect(two(w.reserves)).toBeGreaterThanOrEqual(w.late);expect(b.balance(child(s).ledger,'1120')).toBeGreaterThanOrEqual(0);
-  expect(s.businesses.events.some(e=>e.message.includes('due and not paid'))).toBe(true);
+  expect(b.balance(child(s).ledger,'1120')).toBeGreaterThanOrEqual(0);
   x.engine.load(x.engine.save(s));
-  x.sign(s,x.fund(s,'capitalize',400000000));x.play(s,2);
-  expect(work(s).late).toBe(0);expect(last(s).unpaid).toBe(0);
-  x.engine.load(x.engine.save(s));
+  // Its state stepped in some months before the money ran out.
+  expect(need(desk(s).seized)).toBeLessThan(last(s).month);expect(x.allowed(s,x.fund(s,'capitalize',400000000))).toBe(false);
+  x.play(s);x.engine.load(x.engine.save(s));
+  // The month after, all it owes goes where all it has goes.
+  expect(last(s).estate).toBe(w.due-w.unearned-two(w.reserves)-h.unpaid);expect(desk(s).completed).toBe(last(s).month);
+  const y=x.engine.load(before);
+  x.sign(y,x.fund(y,'capitalize',400000000));x.play(y,2);
+  expect(desk(y).seized).toBeUndefined();expect(work(y).late).toBe(0);expect(last(y).unpaid).toBe(0);
+  x.engine.load(x.engine.save(y));
  });
 });

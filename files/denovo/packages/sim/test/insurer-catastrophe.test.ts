@@ -110,6 +110,13 @@ describe('the state’s formula and its proof (A4, D1, E8)',()=>{
   for(const f of [(w:ReturnType<typeof work>)=>{need(need(w.storms)[0])[0]++;},(w:ReturnType<typeof work>)=>{need(need(w.storms)[0])[1]--;},(w:ReturnType<typeof work>)=>{delete w.storms;},(w:ReturnType<typeof work>)=>{w.expected=5;}])
    spoil(run,s=>{f(need(need(desk(s).history.find(h=>h.month===storm)).work));});
  });
+ it('knows its storm before its first policy, by where the market’s premium is, so that its first quote is no larger than it could bear',()=>{
+  const s=b.open();play(s);
+  const book=need(desk(s).book),pool=book.pool.reduce((n,x)=>n+x,0),xs=perilsFrom(bankConfig,strikesFor(parts,book.counties),book.counties,Array.from(book.pool,v=>v/pool));
+  expect(work(s).force).toBe(0);
+  expect(xs.reduce((n,p)=>n+p.rate*chance(p,need(book.worst)),0)).toBeCloseTo(-Math.log(.99),8);
+  expect(engine.hash(engine.load(engine.save(s)))).toBe(engine.hash(s));
+ });
  it('leaves room for more policies once cover is signed, and less when it ends',()=>{
   const s=engine.load(begun);play(s,5);
   const x=engine.load(engine.save(s)),before=work(s);
