@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 542,
+  "sequence": 543,
   "lock": {
     "id": "f89846e1362a142d94f284943ef6b57505f72304c953e9c419acf9c3f8c029a5",
     "started": "2026-12-23T18:29:25.200Z",
-    "heartbeat": "2026-12-23T23:50:18.505Z"
+    "heartbeat": "2026-12-24T00:02:28.290Z"
   },
   "base": "5baa460491b7961dcd92d01a2ea6bdc185e86c17",
   "candidate": "00631753b595924844d2e1354d2c557d56b8801f",
@@ -2919,6 +2919,13 @@
       "sha256": "9ac5f5d28fa4121fa31dac1984732fa63acbeaa83d120b2e7a830c182fcebabe"
     },
     {
+      "path": "s28-c-side-0002.txt",
+      "mode": "100644",
+      "blob": "0028db9df6bcdfe492e9dad4de824bbd06641147",
+      "bytes": 183362,
+      "sha256": "a43df1877b25a756e0a0af2a3aae76abad3894e6a7e227fae4fbaf67488f65e9"
+    },
+    {
       "path": "s28-c-side-2325.txt",
       "mode": "100644",
       "blob": "a3e8780712630eca9e57f17bc1363e004cfe7026",
@@ -3047,8 +3054,8 @@
     "ciCheck": null,
     "nextAction": "Review rB of unit B on candidate 00631753 and builder c1 of unit C in side copy c (patches s28-c-side-*.txt against it). If interrupted, restore, recreate the copy and apply the last patch"
   },
-  "parent": "4cdaf2dfadc7d8bc1738695848e6e426dc6548ce",
+  "parent": "12466b8017eb28a850ec25a44eddcff9bf973a58",
   "event": "save",
-  "nonce": "bf51d43d-dc12-463a-a183-cde44bd6dc33",
-  "recordedAt": "2026-12-23T23:50:18.505Z"
+  "nonce": "3fbebe97-47b4-4462-9a16-2785b192be0f",
+  "recordedAt": "2026-12-24T00:02:28.290Z"
 }
