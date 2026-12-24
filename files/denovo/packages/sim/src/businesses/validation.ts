@@ -80,7 +80,7 @@ export function businessProblem(catalog: Catalog, state: GameState, projection =
     if (c.offer) {
       const desk = state.entityBooks?.services?.desks.find(d => d.id === c.id)??state.entityBooks?.syndications?.find(d=>d.id===c.id)??state.entityBooks?.underwriters?.find(d=>d.id===c.id)??state.entityBooks?.insurers?.find(d=>d.id===c.id)??state.entityBooks?.swaps?.find(d=>d.id===c.id)??state.entityBooks?.trusts?.find(d=>d.id===c.id)??state.entityBooks?.leases?.find(d=>d.id===c.id)??state.entityBooks?.sba?.find(d=>d.id===c.id)??state.mortgages?.find(d=>d.id===c.id)??state.entityBooks?.servicing?.find(d=>d.id===c.id);
       const o = c.offer;
-      if (!desk || o.month <= desk.paid + 1 || o.month > next) return invalid;
+      if (!desk || desk.paid === undefined || o.month <= desk.paid + 1 || o.month > next) return invalid;
       if ((!projection && !tick) || o.month === next) {
         const h = desk.history.find(row => row.month === o.month - 1);
         if (!h || h.stock !== o.stock || h.queue !== o.queue || h.unpaid !== o.unpaid) return invalid;
