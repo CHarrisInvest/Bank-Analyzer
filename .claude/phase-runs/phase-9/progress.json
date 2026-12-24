@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 756,
+  "sequence": 757,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-24T18:59:02.252Z"
+    "heartbeat": "2026-12-24T19:02:02.894Z"
   },
   "base": "cff85516bb486de277ca68ca6dad3b2e50778869",
-  "candidate": "52855f667037cf21444aff047a8bdfbfa99c1ee0",
+  "candidate": "c7a724d899779c9f9db39df8f4b1c7c6fe7527d7",
   "files": [
     {
       "path": "denovo/packages/config/data/accounting/coa.json",
@@ -397,6 +397,13 @@
       "sha256": "c1094e8a526adc07f75e94ac0f5dfda729a692923fea754c0bab8f36bb25e8b5"
     },
     {
+      "path": "denovo/packages/sim/test/economy-game.test.ts",
+      "mode": "100644",
+      "blob": "db4934ea091265d3d51ad8148b743024d72bcc6a",
+      "bytes": 33312,
+      "sha256": "997387c3cb29fd89558c37b813392751088405502bab8613fb8ffd310d6fbceb"
+    },
+    {
       "path": "denovo/packages/sim/test/insurer-authority.test.ts",
       "mode": "100644",
       "blob": "6010fa8c46a81d392d162a73e51abdff9e78e6e1",
@@ -514,6 +521,13 @@
       "blob": "df1cb9fb325dea5d1dc9df67fda8f3fc9ad3103c",
       "bytes": 4724,
       "sha256": "3379eb4cfb74448f5825955e75210497c9f096d28e3157b3a6c815a7ce6d79c7"
+    },
+    {
+      "path": "denovo/packages/sim/test/save.test.ts",
+      "mode": "100644",
+      "blob": "03b714beb6fcc15a175244f828a4a46fafa1d598",
+      "bytes": 51279,
+      "sha256": "b1d6a8fc1af931d97ba68acb5d081d562ee3c29c508e294f73c8bf677cfcfc2c"
     },
     {
       "path": "denovo/packages/sim/test/syndication-reconciliation.test.ts",
@@ -3787,6 +3801,13 @@
       "sha256": "b5fcc292c4cd174aeea3df6c55bc05631e8be90d84494cc40bbce423724cdf22"
     },
     {
+      "path": "s29-i-brief.md",
+      "mode": "100644",
+      "blob": "f9fe52f5a9b8ddc3a0da54c485f332917b55d4e5",
+      "bytes": 2292,
+      "sha256": "7051252a39a8f437ec17528b400526143bcd7f842bff006c42931a8414a6b332"
+    },
+    {
       "path": "s29-probe-trial.md",
       "mode": "100644",
       "blob": "c00fdd07e6c6ccc2e4d47bcc5fb056545a401067",
@@ -3820,6 +3841,13 @@
       "blob": "d2e136e10ff13a02b367d8b9ca8e65662828b5eb",
       "bytes": 10330,
       "sha256": "fac352ae0c1f2a566758bd010696b44ad46b6a123859dcd340959d580db6b7d3"
+    },
+    {
+      "path": "s29-review-brief.md",
+      "mode": "100644",
+      "blob": "e2efda79a6baaf4a49869ba801c38318cfbc4d3e",
+      "bytes": 1682,
+      "sha256": "51721581ce3532776aed72d2bdb2339f940311124fbd8627c529725700e151fe"
     },
     {
       "path": "s29-suite-73a00478.md",
@@ -4113,9 +4141,9 @@
     "stage": 29,
     "stageBase": "cff85516bb486de277ca68ca6dad3b2e50778869",
     "lastApprovedStage": 28,
-    "status": "BUILD_COMPLETE",
+    "status": "REVIEWING",
     "unit": "Whole stage",
-    "role": "builder",
+    "role": "reviewer",
     "completedUnits": [],
     "fixAttemptsUsed": 2,
     "checks": [
@@ -4171,10 +4199,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "GitHub suite, play and deliberate errors on units A to D; put the unpaid-bill takeover to the owner; then the whole-stage review, integration records, W13, chain"
+    "nextAction": "Whole-stage review of 29 on the frozen copy w29 (tree 52855f66): w1 money, w2 authority, saves and the common contract; integration records on the main tree. Whole-stage correction rounds used: 0 of 2. Play runs of GitHub run 51646715105 still to be read"
   },
-  "parent": "651214eeae846a9290f7cb31329601df798dd7f9",
+  "parent": "97df26a019b6810a39c826b1fcf2d1bc74f49f64",
   "event": "save",
-  "nonce": "a9660a53-75cb-45db-971e-4c1653eff907",
-  "recordedAt": "2026-12-24T18:59:02.252Z"
+  "nonce": "e251d589-265f-410e-a673-c40c6ec23279",
+  "recordedAt": "2026-12-24T19:02:02.894Z"
 }
