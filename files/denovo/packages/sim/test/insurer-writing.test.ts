@@ -6,6 +6,7 @@ import {desk,last,liftout,line,partner,terms} from '../bin/insurer';
 import {agencyDesk,marketBench,need,work} from '../bin/insurer-market';
 import {exposure} from '../src/businesses/powers';
 import {invalidInsurers} from '../src/businesses/insurer';
+import {estimate} from '../src/businesses/insurer-book';
 import {followers} from '../src/businesses/insurer-policies';
 
 const b=marketBench(),{engine,play,sign,c}=b,month=(s:GameState)=>s.meta.monthIndex;
@@ -26,6 +27,7 @@ describe('orders in pairs (E8)',()=>{
  const agent=(s:GameState)=>agencyDesk(s).id;
  const others:Record<string,(s:GameState)=>DecisionPatch>={
   runoff:s=>b.act(s,'runoff'),convert:s=>({business:{id:line(s,1).id,month:month(s),action:'convert',counterparty:'lead',bankShare:.4,setupCents:10000000}}),
+  'an offer for sale':s=>({business:{id:1,month:month(s),action:'offer',share:.5,askingCents:500000000}}),
   capitalize:s=>b.fund(s,'capitalize',100000000,1),advance:s=>b.fund(s,'advance',50000000,1),
   'its agency’s runoff':s=>b.act(s,'runoff',agent(s)),'its agency’s conversion':s=>({business:{id:agent(s),month:month(s),action:'convert',counterparty:'lead',bankShare:.6,setupCents:1000000}}),'its agency’s capital':s=>b.fund(s,'capitalize',10000000,agent(s)),
  };
@@ -88,9 +90,10 @@ describe('projections (E6, E7)',()=>{
   expect(need(seen).developed).toEqual([0,0]);
   const ratio=q.claims,{mix}=q.policies,w=need(seen);
   expect(w.incurred).toEqual([Math.round(w.covered*mix.property*ratio.property.ratio),Math.round(w.covered*mix.casualty*ratio.casualty.ratio)]);
-  // Whatever the open claims really come to, the projection is the same.
-  const other=fresh();
-  for(const a of need(desk(other).book).accidents){const known=a.ultimate;a.ultimate=known;}
+  // Whatever the open claims will really come to, the projection is the same: here they come to what is reserved for them.
+  const other=fresh(),open=need(desk(other).book).accidents;
+  expect(open.some(a=>a.ultimate!==estimate(c.config,a,month(other)-1))).toBe(true);
+  for(const a of open)a.ultimate=a.booked=estimate(c.config,a,month(other)-1);
   expect(engine.forecast(other,{months:3})).toEqual(engine.forecast(s,{months:3}));
   expect(engine.hash(s)).toBe(before);
  });
@@ -140,9 +143,11 @@ describe('other ways in (E3)',()=>{
   sign(s,{insurer:{id,month:month(s),policy:{...next.policy,writing:{price:'standard',premium:1000000000,utilization:1}}}});
   play(s,3);
   const [old,now]=need(s.entityBooks?.insurers);
+  // The first still covers its own to the end of their year, and takes nobody on.
+  expect(need(old?.history.at(-1)?.work)).toMatchObject({cause:'runoff',won:0,renewed:0,offered:0});expect(old?.completed).toBeUndefined();
   expect(need(now?.history.at(-1)?.work).won).toBeGreaterThan(0);
   // Both know the same market.
-  expect(need(now?.book).pool).toEqual(old?.book?.pool??need(now?.book).pool);
+  expect(need(now?.book).pool).toEqual(need(old?.book).pool);
   engine.load(engine.save(s));
  });
 });
