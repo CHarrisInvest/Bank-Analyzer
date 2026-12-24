@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 682,
+  "sequence": 683,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-24T13:27:26.702Z"
+    "heartbeat": "2026-12-24T13:37:27.216Z"
   },
   "base": "cff85516bb486de277ca68ca6dad3b2e50778869",
   "candidate": "10ab93ba557306cefdfbe1481d7d561ad6e0694b",
@@ -3395,6 +3395,20 @@
       "sha256": "e401eb38d89c5dafe2c8b5c20f577efde1fb7449c9052fec20838e4dc62f46fc"
     },
     {
+      "path": "s29-fix1.md",
+      "mode": "100644",
+      "blob": "7f617c2eda263c4a245cf3afa6d2d9bf66a9104b",
+      "bytes": 1819,
+      "sha256": "d54118b17e45c4105d240084510688f45d5babca723c093fd72015dfe191494f"
+    },
+    {
+      "path": "s29-rA-report.md",
+      "mode": "100644",
+      "blob": "77496407191f644f7d92469359c0678195d7b921",
+      "bytes": 9035,
+      "sha256": "b55b6e6e6903cbae8e5cfc8520730f5687eab1825b5f3d9bb0bb5083db038a55"
+    },
+    {
       "path": "s29-unit0-brief.md",
       "mode": "100644",
       "blob": "bbd0504aa7311b2ab1d59e6700e7d624eafbfe93",
@@ -3428,6 +3442,20 @@
       "blob": "b8f9bdd70883f0080ba1be3c0686730a91b26409",
       "bytes": 7865,
       "sha256": "34f1a2da678b022392a206b390e59117ff45a8d4469a86dc83930c7cfe15a6c1"
+    },
+    {
+      "path": "s32-fix1.md",
+      "mode": "100644",
+      "blob": "fcb849b808006a5d9aba392759be6b5da5f4575b",
+      "bytes": 2527,
+      "sha256": "c0de4ca152159466e288035db20d50656720b6e5bfb09d62bb701ebd1e9e9ebb"
+    },
+    {
+      "path": "s32-r1-report.md",
+      "mode": "100644",
+      "blob": "88ee32f1437745f83780ead02f95fdcb2ac7f654",
+      "bytes": 13241,
+      "sha256": "6aa7c2e7f1f65adc336c9b1ab5d1f48743c2fe865fada6b3526e4527b7e2a3eb"
     },
     {
       "path": "s32-side-240912.txt",
@@ -3476,11 +3504,11 @@
     "stage": 29,
     "stageBase": "cff85516bb486de277ca68ca6dad3b2e50778869",
     "lastApprovedStage": 28,
-    "status": "REVIEWING",
+    "status": "FIXING",
     "unit": "A insurer (review rA in frozen copy r29a); B premiums and claims on the main tree",
-    "role": "reviewer",
+    "role": "builder",
     "completedUnits": [],
-    "fixAttemptsUsed": 0,
+    "fixAttemptsUsed": 1,
     "checks": [],
     "decisions": [
       "Owner, 23 December 2026: overlap of build and review, merged units (30 two, 31 and 32 one), stages side by side from 29. Stage 32 is built beside this stage in a side copy, saved as patches s32-side-*.txt, and lands only after 29, 30 and 31 are DONE. See owner-approval-overlap.md.",
@@ -3492,7 +3520,10 @@
       "Stage 32 built early in side copy s32 (READY, s32-b1-handoff.md); its unit review runs in the frozen copy. It lands only after 29, 30 and 31 and is then reviewed as a whole again.",
       "Container restarted 24 December 2026, 12:38 UTC. The tree equalled checkpoint 668 (0c0e6c84); side copies, scratch and the session directory survived; the three agents resumed. Any suite they had running must be run again by them."
     ],
-    "reviewFindings": [],
+    "reviewFindings": [
+      "FAIL, unit A of Stage 29, reviewer rA on tree 0bd2ee25: a runoff or conversion in the month after setup makes an invalid close; signed and settled parent capital is refused when the month costs had taken the insurer under its minimum. Seven non-blocking findings. See s29-rA-report.md.",
+      "Stage 32, built early: FAIL, reviewer r1 on tree 5d6d2434, five blocking (unbounded affiliate charge, fee past the signed term, unbounded lift-out clients, a hidden hard gate, two untested requirements). Its own correction round 1 of 2 runs in side copy s32; Stage 32 keeps a count of its own. See s32-r1-report.md, s32-fix1.md."
+    ],
     "openItems": [
       "Carried from Stage 28: every open item of STATUS (2-11, 13-16, 19, 21, 23, 25-29, 31-34, 37) with the destination written there. Items 30, 35 and 36 are closed.",
       "Stage 29 due checks: STATUS items 6, 8 and 26.",
@@ -3505,10 +3536,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Review rA of unit A on the frozen copy r29a; builder b1 of unit B on the main tree (s29-b-brief.md); reviewer r1 of Stage 32 in side copy s32"
+    "nextAction": "Stage 29: correction round 1 in side copy r29f, builder b1 of unit B on the main tree. Stage 32: its correction round 1 in side copy s32. Land r29f when unit B hands in, then recheck"
   },
-  "parent": "ad9ac116c92f3418b4a7f976b429a6a02d94ca19",
+  "parent": "48451714af40f3ac8b27da5695e06fbaa566b33a",
   "event": "save",
-  "nonce": "e75dba32-8844-4673-b071-8c747efc9e7f",
-  "recordedAt": "2026-12-24T13:27:26.702Z"
+  "nonce": "77498962-fbd6-4917-a785-4a5c022a6d41",
+  "recordedAt": "2026-12-24T13:37:27.216Z"
 }
