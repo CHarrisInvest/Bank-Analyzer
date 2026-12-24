@@ -129,9 +129,12 @@ describe('the group’s own agency as its agent (B4)',()=>{
   expect(line('HI 5.d.(5)')).toBe(agencyIncome-w.group.commission);
   expect(line('HI 5.d.(4)')).toBe(w.earned);expect(of('7192')).toBe(-w.earned);
   expect(of('8398')).toBe(w.commission+w.tax);
-  // On its own the agency shows all it was paid; the group's balance sheet has neither the claim nor the debt.
-  const totals=need(engine.statements(s,{scope:'consolidated'}).balance),separate=need(s.organization.parent?.review);
-  expect(totals.totalAssets).toBe(totals.totalLiabilities+totals.totalEquity);expect(separate).toBeDefined();
+  // On its own the agency shows all it was paid, and what is still owed it; the group's balance sheet has neither the claim nor the debt.
+  const totals=need(engine.statements(s,{scope:'consolidated'}).balance),account=(k:string)=>need(need(engine.statements(s,{scope:'consolidated'}).schedules).detail.find(x=>x.account===k)).amount;
+  expect(totals.totalAssets).toBe(totals.totalLiabilities+totals.totalEquity);
+  const theirs=need(s.entityBooks?.children.find(x=>x.scope===agencyDesk(s).id)).ledger,claim=b.balance(theirs,'1690');
+  expect(claim).toBe(a.claim);expect(own.claim).toBeGreaterThan(0);
+  expect(account('1690')).toBe(claim-own.claim);expect(account('1660')).toBe(b.balance(l,'1660')+own.claim);
   const management=engine.profitability(s,{method:'revenue',span:'month'});
   const fees=(name:string)=>need(management.health.find(x=>x.name===name)).fees;
   expect([fees('insurer'),fees('agency')]).toEqual([w.earned,agencyIncome]);
