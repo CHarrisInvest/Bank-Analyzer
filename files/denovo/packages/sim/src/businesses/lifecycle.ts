@@ -134,7 +134,6 @@ export function submitBusiness(catalog: Catalog, regional: RegionalModel | null,
     if(direct&&book.cases.some(x=>brokerProgram(x.terms.wealth)?.annuity?.agencyId===direct&&!['refused','cancelled'].includes(x.status)))return reject();
     if(direct&&!book.cases.some(x=>x.id===direct&&x.terms.agency&&annuityRoute(x.terms.agency,election,month)&&!agencyBars(state,x).length&&x.status==='effective'&&!x.pending&&
       state.entityBooks?.services?.desks.some(d=>d.id===direct)))return reject();
-    if(terms.insurer&&(terms.insurer.state!==state.setup.homeState||terms.insurer.expires<=month))return reject();
     if(terms.wealth&&terms.wealth.expires<=month)return reject();
     if(terms.trust&&terms.trust.expires<=month)return reject();
     if(terms.cards&&book.cases.some(x=>x.terms.issuing&&!['cancelled','refused'].includes(x.status)))return reject();
@@ -159,7 +158,8 @@ export function submitBusiness(catalog: Catalog, regional: RegionalModel | null,
     }
     if(prior.terms.insurer&&request.action==='restart'){
       const d=state.entityBooks?.insurers?.find(x=>x.id===prior.id);
-      if(d?.history.at(-1)?.unpaid||state.incidents.tail||insurerBars(catalog,state,prior).length)return reject();
+      // Its license and its capital are asked for below, as at a launch.
+      if(d?.history.at(-1)?.unpaid||state.incidents.tail)return reject();
     }
     if(prior.terms.swap&&request.action==='restart'){
       const d=state.entityBooks?.swaps?.find(x=>x.id===prior.id);

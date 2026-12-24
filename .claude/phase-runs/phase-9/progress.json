@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 634,
+  "sequence": 635,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-24T09:54:53.976Z"
+    "heartbeat": "2026-12-24T09:57:54.844Z"
   },
   "base": "cff85516bb486de277ca68ca6dad3b2e50778869",
-  "candidate": "52396f0ab329916a8d2e1b5b055eb9fa9b17eeea",
+  "candidate": "3c81fa3ce4e3bf9e25307743a0e7fa94aa42ff37",
   "files": [
     {
       "path": "denovo/packages/config/data/accounting/coa.json",
@@ -147,9 +147,9 @@
     {
       "path": "denovo/packages/sim/src/businesses/lifecycle.ts",
       "mode": "100644",
-      "blob": "21146bef695884ac71c3a06e424d9d95d049decc",
-      "bytes": 29229,
-      "sha256": "b8e2a2e39f78b43f30ad46ab2ee0a5fbc5d5838dfe5eff5c5e8375596386be8a"
+      "blob": "f823b893c8349b45cc91e45db2774a74b9ad11c7",
+      "bytes": 29147,
+      "sha256": "1e77280a56e3f94c58660898dd42db188bb78c141bba3cc21eb8df6d6bd8817f"
     },
     {
       "path": "denovo/packages/sim/src/businesses/powers.ts",
@@ -3321,8 +3321,8 @@
     "ciCheck": null,
     "nextAction": "Unit A builder for Stage 29 on the main tree and the Stage 32 builder in side copy s32"
   },
-  "parent": "10351ac079d62453b0d0b67e66f826ddab71bb4f",
+  "parent": "bcfa71eca62853569a1bba49427495d7fbdff590",
   "event": "save",
-  "nonce": "20bf37f6-99e1-43de-9fec-e4f3fd42244d",
-  "recordedAt": "2026-12-24T09:54:53.976Z"
+  "nonce": "c873b113-084a-478d-abdd-ffdd29208759",
+  "recordedAt": "2026-12-24T09:57:54.844Z"
 }
