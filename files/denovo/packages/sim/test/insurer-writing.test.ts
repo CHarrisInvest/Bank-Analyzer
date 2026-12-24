@@ -134,6 +134,21 @@ describe('other ways in (E3)',()=>{
   expect([last(s).officers,last(s).seats]).toEqual([1,1]);
   engine.load(engine.save(s));
  });
+ it('sees every policy to its end and every claim to its last payment before it closes, and then has it all to send home',()=>{
+  const s=fresh(),from=month(s);
+  sign(s,b.act(s,'runoff'));
+  while(desk(s).completed===undefined&&month(s)<from+60)play(s);
+  const rows=desk(s).history.flatMap(h=>h.work?[{m:h.month,...h.work}]:[]),end=need(rows.at(-1)),total=(f:(w:(typeof rows)[number])=>number)=>rows.reduce((n,w)=>n+f(w),0);
+  // The last cover ends eleven months on, the last casualty claim 35 months after that; the next month pays the people off, and the one after finds nothing left to do.
+  expect(rows.filter(w=>w.m>=from&&w.written).length).toBe(0);expect(Math.max(...rows.filter(w=>w.covered).map(w=>w.m))).toBe(from+10);
+  expect(desk(s).completed).toBe(from+10+35+2);
+  expect(total(w=>w.incurred[0]+w.incurred[1]+w.developed[0]+w.developed[1])).toBe(total(w=>w.paid[0]+w.paid[1]));
+  expect(total(w=>w.written-w.refunds[0]-w.refunds[1])).toBe(total(w=>w.earned));
+  expect(end).toMatchObject({force:0,due:0,unearned:0,reserves:[0,0]});expect(desk(s).book).toBeUndefined();expect(desk(s).appointment).toBeUndefined();
+  engine.load(engine.save(s));
+  const x=need(engine.businesses(s).cases[0]?.entity);
+  expect(x.distributionCeiling).toBe(x.available);expect(x.available).toBeGreaterThan(0);
+ });
  it('closes at once where its end is signed the month after its setup, with nobody to pay off',()=>{
   const s=b.open(terms,800000000);
   sign(s,b.act(s,'runoff'));twins(s,2);
