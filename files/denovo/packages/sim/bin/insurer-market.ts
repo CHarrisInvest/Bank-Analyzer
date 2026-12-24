@@ -5,7 +5,9 @@
 import {bankConfig,servicePools,serviceConfig,type AgencyContract,type BusinessTerms,type InsurerAppointment,type InsurerPolicy} from '@denovo/config';
 import type {GameState} from '../src/index';
 import {exposure} from '../src/businesses/powers';
-import {ratios} from '../src/businesses/insurer-policies';
+import {claimsDue,claimsOf,payClaims,reservesOf,sum,type Accident,type Pair} from '../src/businesses/insurer-book';
+import {ceded,type Cession} from '../src/businesses/insurer-cover';
+import {grossAndNet,ratios} from '../src/businesses/insurer-policies';
 import {need} from './capital-markets';
 import {child,desk,house,insurerBench,last,route,terms} from './insurer';
 import {fixtureAssets} from '../test/macro-fixture';
@@ -72,5 +74,34 @@ export function written(){
  const last=desk(s).history.slice(-1);
  return {years:[0,1,2].map(i=>year(rows.slice(12*i,12*i+12))),share:view.share,standing:{surplus,parts,authorized,required,level},claimsByMonth:view.claims.filter(a=>a.line==='casualty').slice(0,6),changes,
   exit:{from:at,completed:desk(s).completed,claimsAfter:desk(s).history.filter(h=>h.month>=at).reduce((n,h)=>n+(h.work?h.work.paid[0]+h.work.paid[1]:0),0),open:last.map(h=>[h.work?.force,h.work?.reserves])}};
+}
+/** One storm of $3,000,000, first put at $3,300,000, over a retention of $2,000,000: the claim whole, and beside it what the reinsurer bears, owes and pays. */
+function oneStorm(){
+ const cover={reinsurer:2,retention:200000000,limit:500000000,premium:10000000,basis:100000000,from:0},months:object[]=[];
+ let xs:Accident[]=claimsOf(bankConfig,{outside:[],agency:[],accidents:[]},0,0,[1,1],[1,1],[[300000000,330000000]],cover).accidents,prior:Cession|undefined;
+ for(let month=0;month<14&&xs.length;month++){
+  const x=ceded(bankConfig,xs,{month,prior,cover:month<12?cover:undefined,property:0,lost:0,failed:[]}),due=claimsDue(bankConfig,x.accidents,month),{accidents}=payClaims(bankConfig,x.accidents,month,due);
+  prior=x.cession;xs=accidents;
+  months.push({month,paid:due,reserved:reservesOf(bankConfig,xs,month)[0],borne:prior?.borne,collected:prior?.collected,owed:prior?.recoverable});
+ }
+ return {cover,months};
+}
+/** Two years of a company that buys cover and puts its float in bonds: what reinsurers ask, what cover costs, and what the bonds pay and are worth. No storm is drawn in them; one is followed by itself. */
+export function reinsured(){
+ const b=marketBench(),s=b.writer(),layer={retention:50000000,limit:500000000};
+ b.play(s,2);
+ b.sign(s,b.policy(s,{invest:{share:.8,other:.4,months:24}}));b.play(s);
+ const asked=b.engine.insurerCover(s,desk(s).id,layer);
+ const start=desk(s).history.length;
+ for(let year=0;year<2;year++){
+  b.sign(s,{insurer:{id:desk(s).id,month:s.meta.monthIndex,cover:need(b.engine.insurerCover(s,desk(s).id,layer)[1])}});
+  b.play(s,12);
+ }
+ const rows=desk(s).history.slice(start),two=(x:Pair)=>x[0]+x[1],year=(from:number)=>{
+  const part=rows.slice(from,from+12),floats=part.flatMap(h=>h.work?.float?[h.work.float]:[]),end=need(floats.at(-1));
+  return {...grossAndNet(part),interest:sum(floats,f=>two(f.coupons)),matured:sum(floats,f=>f.matured),realized:sum(floats,f=>f.sold[1]-f.sold[0]),bought:sum(floats,f=>two(f.bought)),held:end.held,worth:end.value};
+ };
+ const capital=need(s.organization.parent?.review).capital;
+ return {asked,years:[year(0),year(12)],group:{bonds:capital.items.filter(i=>i.id.startsWith('insurer:')),marks:capital.subsidiaryOci??0},storm:oneStorm()};
 }
 export {child,desk,house,last,need,route,terms};

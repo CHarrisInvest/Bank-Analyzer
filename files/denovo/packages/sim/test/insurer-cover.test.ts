@@ -9,7 +9,7 @@ import {marketAssets,marketBench,need,work} from '../bin/insurer-market';
 import {bears,claimsDue,claimsOf,payClaims,reservesOf,type Accident,type Pair} from '../src/businesses/insurer-book';
 import {ceded,chargeOf,depositOf,failureOdds,forsaken,inForce,keeps,layerOf,offersOf,openPart,perilsOf,reinsurers,reliedOn,type Cession,type Cover} from '../src/businesses/insurer-cover';
 import {invalidInsurers} from '../src/businesses/insurer';
-import {grossAndNet} from '../src/businesses/insurer-policies';
+import {grossAndNet,quoteOf} from '../src/businesses/insurer-policies';
 import {regionalFixture} from './regional-fixture';
 
 // No storm is drawn before unit D: these tests put their own where one would come, through the engine's whole month.
@@ -199,6 +199,14 @@ describe('cover in the company’s own books (C1, C2)',()=>{
   // None of it is the company's own cash yet.
   const own=need(engine.businesses(s).cases[0]?.entity);
   expect(own.available).toBe(Math.max(0,own.cash-w.unearned-w.reserves[0]-w.reserves[1]));
+ });
+ it('lets the company cover more for its surplus, since what cover costs is not its own to carry',()=>{
+  // Ten teams and $10,000,000: three times that, and the $20,000 of cover beside it.
+  const zero=new Float64Array(c.chart.leaves.length);zero[c.chart.leafByCode.get('1120') as number]=1000000000;
+  const s=fresh();
+  sign(s,cover(s));play(s);
+  const quote=(prior:ReturnType<typeof last>|undefined)=>quoteOf(c,{policy:{mode:'manual',review:true,margin:2,writing:{price:'standard',premium:1e12,utilization:1}},price:'standard',reason:'',seats:10,cost:0,kept:3100000000,renewals:0,balances:zero,prior});
+  expect([quote(undefined),quote(last(s))].map(x=>[x.cause,x.ceiling])).toEqual([['its surplus',3000000000],['its surplus',3002000000]]);
  });
  it('comes to a storm in its last month and to none after it; the end is told, and nothing renews by itself in any mode',()=>{
   for(const mode of ['manual','policy','delegated'] as const){

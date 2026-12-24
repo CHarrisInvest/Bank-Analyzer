@@ -11,7 +11,7 @@ import {bulletPrice} from '../src/bank/securities-book';
 import {invalidInsurers} from '../src/businesses/insurer';
 import {insurerBonds,surplusOf} from '../src/businesses/insurer-capital';
 import type {Pair} from '../src/businesses/insurer-book';
-import {bondMarket,buy,comingDue,floatOf,investing,parOf,sell,trade,valueOf,yieldsOf,type Bond} from '../src/businesses/insurer-float';
+import {bondMarket,buy,comingDue,floatOf,investing,sell,trade,valueOf,yieldsOf,type Bond} from '../src/businesses/insurer-float';
 import {unpack} from '../src/businesses/profit';
 import {deskCash} from '../src/businesses/service';
 
@@ -163,8 +163,8 @@ describe('the float in the company’s own books (C3)',()=>{
   const g=need(work(s).float),realized=g.sold[0]-g.sold[1];
   expect(g.sold[0]).toBeGreaterThan(0);expect(realized).toBeGreaterThan(0);
   expect(flow(s,'7510')).toBe(realized);expect(work(s).late).toBe(0);
-  const y=yieldsOf(c,s.rates.curveMonths,need(g.market)),first=before.slice().sort((a,z)=>a.due-z.due)[0] as Bond;
-  expect(need(desk(s).book).ladder.some(x=>x.due===first.due)).toBe(false);
+  const y=yieldsOf(c,s.rates.curveMonths,need(g.market)),soon=Math.min(...before.map(x=>x.due)),later=(xs:Bond[])=>xs.filter(x=>x.due>soon),first=(xs:Bond[])=>xs.reduce((n,x)=>n+(x.due===soon?x.par:0),0);
+  expect(later(need(desk(s).book).ladder)).toEqual(later(before));expect(first(before)-first(need(desk(s).book).ladder)).toBe(g.sold[0]);
   // Once: what went through income and what is left in other comprehensive income add up to what the bonds have lost since they were bought at par.
   const left=need(desk(s).book).ladder,market=left.reduce((n,x)=>n+x.par-Math.round(x.par*bulletPrice(x.rate,y(x.kind,x.due-m-1),x.due-m-1)),0);
   expect(-flow(s,'7510')-flow(s,'9510')).toBe(-realized-(market-lost));
