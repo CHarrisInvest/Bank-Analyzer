@@ -15,9 +15,11 @@ const whole=(...xs:unknown[])=>xs.every(n=>Number.isSafeInteger(n)&&Number(n)>=0
 const signed=(...xs:unknown[])=>xs.every(n=>Number.isSafeInteger(n));
 const pair=(xs:unknown,f:(...ns:unknown[])=>boolean)=>Array.isArray(xs)&&xs.length===2&&f(...xs);
 const positive=(...xs:unknown[])=>xs.every(n=>Number.isFinite(n)&&Number(n)>0);
-const CODES=[INSURANCE.due,INSURANCE.unearned,INSURANCE.reserves,INSURANCE.earned,INSURANCE.claims,INSURANCE.commissions] as const;
-/** The accounts of a month as its close gives them: due, unearned and reserves at its end, then premium earned, claims and commissions of it. */
-const accountsOf=(w:Work|undefined)=>w?[w.due,-w.unearned,-w.reserves[0]-w.reserves[1],-w.earned,sum([...w.incurred,...w.developed],n=>n),w.commission+w.tax]:[0,0,0,0,0,0];
+/** What the ledger must hold at a month's end, and what must have passed through it in the month, as its close gives them. Nothing is reinsured, so those accounts are empty. */
+const balances=(w:Work|undefined):[string,number][]=>[[INSURANCE.due,w?.due??0],[INSURANCE.unearned,0-(w?.unearned??0)],[INSURANCE.reserves,0-(w?w.reserves[0]+w.reserves[1]:0)],
+ [INSURANCE.recoverable,0],[INSURANCE.prepaid,0],[INSURANCE.payable,0]];
+const flows=(w:Work|undefined):[string,number][]=>[[INSURANCE.earned,0-(w?.earned??0)],[INSURANCE.claims,w?sum([...w.incurred,...w.developed],n=>n):0],[INSURANCE.commissions,w?w.commission+w.tax:0],
+ [INSURANCE.ceded,0],[INSURANCE.borne,0]];
 function malformed(w:Work){
  return !INSURANCE_PRICES.includes(w.price)||typeof w.cause!=='string'||!signed(w.commission,w.tax,w.group.commission)||
   !whole(w.ceiling,w.room,w.offered,w.portable,w.waiting,w.refused,w.renewed,w.won,w.placed,w.cancelled,w.moved,w.written,w.force,w.base,w.unearned,w.earned,w.covered,w.late,w.due,w.short,w.group.claim)||
@@ -26,7 +28,7 @@ function malformed(w:Work){
 export function invalidPolicies(c:Catalog,s:GameState,d:Desk,b:BusinessCase,packet:boolean,tick:boolean){
  const child=s.entityBooks?.children.find(x=>x.scope===d.id),{route}=b.terms,name=b.terms.insurer?.company??'',{history}=d,book=d.book,last=history.at(-1),q=c.config.insurer;
  if(!child)return true;
- const {ledger}=child,first=ledger.firstPeriod??OPENING_PERIOD,at=CODES.map(code=>leafOf(c.chart,code)),written=history.length?!!history[0]?.work:!!book;
+ const {ledger}=child,first=ledger.firstPeriod??OPENING_PERIOD,written=history.length?!!history[0]?.work:!!book;
  if(d.completed!==undefined?!!book:written!==!!book)return true;
  if(!written)return d.moves!==undefined||d.appointment!==undefined||history.some(h=>h.work||h.stock||h.queue);
  const free=route.mode==='liftout'?1-route.disputeRisk:0,arrived=history.some(h=>h.seats);
@@ -40,8 +42,8 @@ export function invalidPolicies(c:Catalog,s:GameState,d:Desk,b:BusinessCase,pack
   const factor=factorOf(c.config,w.price),refunds=w.refunds[0]+w.refunds[1],open=openTo(h);
   if(h.stock!==policiesOf(c.config,w.base)||h.queue!==policiesOf(c.config,w.waiting/factor)||w.written!==w.renewed+w.won+w.placed||
     !open&&(w.offered||w.renewed||w.won||w.room)||w.luck.some((x,k)=>x!==1&&!w.covered||w.error[k]!==1&&!w.covered)||w.late&&h.paid)return true;
-  const record=m>=first?periodRecord(ledger,m):null,close=accountsOf(w);
-  if(record&&at.some((leaf,k)=>Number((k<3?record.closing:record.activity)[leaf])!==close[k]))return true;
+  const record=m>=first?periodRecord(ledger,m):null,off=(values:Float64Array)=>([code,n]:[string,number])=>values[leafOf(c.chart,code)]!==n;
+  if(record&&(balances(w).some(off(record.closing))||flows(w).some(off(record.activity))))return true;
   if(!prev&&m!==Number(d.paid)+1)continue;
   if(w.unearned!==(before?.unearned??0)+w.written-refunds-w.earned||w.reserves.some((x,k)=>x!==(before?.reserves[k]??0)+Number(w.incurred[k])+Number(w.developed[k])-Number(w.paid[k])))return true;
   // Who came, against the room there was; those who waited come first and nobody waits twice.

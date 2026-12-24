@@ -2,7 +2,7 @@ import {beforeAll,describe,expect,it} from 'vitest';
 import {bankConfig,insurerConfig as q} from '@denovo/config';
 import type {DecisionPatch,GameState} from '../src/index';
 import {consensusPath} from '../src/macro/outlook';
-import {desk,last,liftout,line,partner,terms} from '../bin/insurer';
+import {child,desk,last,liftout,line,partner,terms} from '../bin/insurer';
 import {agencyDesk,marketBench,need,work} from '../bin/insurer-market';
 import {exposure} from '../src/businesses/powers';
 import {invalidInsurers} from '../src/businesses/insurer';
@@ -57,6 +57,23 @@ describe('saves (E8)',()=>{
    }
   }
   expect(spoiled).toEqual([]);
+ });
+ it('refuses a ledger that puts a cent of premium, reserves, claims or commissions elsewhere, in the last month or an earlier one',()=>{
+  const base=fresh(),at=(code:string)=>c.chart.leafByCode.get(code) as number;
+  for(const [kind,one,two] of [['closing','2380','2382'],['closing','1660','1662'],['activity','8396','8398'],['activity','7192','7193']] as const)for(const back of [1,6]){
+   const s=structuredClone(base),r=need(child(s).ledger.periods.at(-back))[kind];
+   r[at(one)]=Number(r[at(one)])+1;r[at(two)]=Number(r[at(two)])-1;
+   expect([one,back,invalidInsurers(c,s,false,false)]).toEqual([one,back,true]);
+  }
+ });
+ it('refuses a cent earned or learned a month early, though the ledger says so too',()=>{
+  const base=fresh(),at=(code:string)=>c.chart.leafByCode.get(code) as number;
+  for(const premium of [true,false]){
+   const s=structuredClone(base),rows=desk(s).history,early=need(rows.at(-4)?.work),late=need(rows.at(-3)?.work),[a,z]=[-4,-3].map(k=>need(child(s).ledger.periods.at(k))),add=(v:Float64Array|undefined,code:string,n:number)=>{need(v)[at(code)]=Number(need(v)[at(code)])+n;};
+   if(premium){early.earned++;early.unearned--;late.earned--;add(a?.activity,'7192',-1);add(a?.closing,'2380',1);add(z?.activity,'7192',1);}
+   else{early.developed[1]++;early.reserves[1]++;late.developed[1]--;add(a?.activity,'8396',1);add(a?.closing,'2382',-1);add(z?.activity,'8396',-1);}
+   expect([premium,invalidInsurers(c,s,true,false),invalidInsurers(c,s,false,false)]).toEqual([premium,false,true]);
+  }
  });
  it('refuses a register, a claim or a county that the months do not add up to, and an appointment nobody signed',()=>{
   const book=(s:GameState)=>need(desk(s).book);
