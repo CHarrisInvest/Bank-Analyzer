@@ -148,6 +148,7 @@ function firstPayment(c: Catalog, b: BusinessCase) {
 /** Catalog 31 as the player sees it: the license, the capital a state asks of the company itself, and what the group's own capital gives up for it. */
 function insurerView(c: Catalog, s: GameState, b: BusinessCase, d: InsurerDesk | undefined) {
   const q = c.config.insurer, partner = b.terms.route.mode === 'partner', deducted = s.organization.parent?.review?.capital.insurance;
+  const outlook = insurerOutlook(c, s, b, d);
   return {
     current: asReported(d?.history.at(-1)), policy: d?.policy, company: b.terms.insurer?.company, state: b.terms.insurer?.state,
     ...(d?.book ? { book: insurerBook(c, s, d, d.book) } : {}),
@@ -156,8 +157,8 @@ function insurerView(c: Catalog, s: GameState, b: BusinessCase, d: InsurerDesk |
     group: deducted ? { ...deducted, small: !!s.organization.parent?.review?.size.small } : null,
     team: insurerTeam(c, partner, d?.officers ?? 0, d?.seats ?? 0),
     storm: d?.book ? { hundredYears: netStorm(c, d.book.worst, d.cover, d.history.at(-1)?.work?.force ?? 0), beforeCover: netStorm(c, d.book.worst, undefined, d.history.at(-1)?.work?.force ?? 0) } : null,
-    takenOver: d?.seized ?? null, valuation: insurerValuation(c, s, b, d), outlook: insurerOutlook(c, s, b, d),
-    advice: 'Very large groups only', guidance: INSURER + firstPayment(c, b),
+    takenOver: d?.seized ?? null, valuation: insurerValuation(c, s, b, d), outlook,
+    advice: 'Very large groups only', guidance: INSURER + firstPayment(c, b) + outlookWords(outlook),
   };
 }
 /** Its policies and claims as the company sees them: nobody knows yet what the open claims will come to. */
@@ -208,6 +209,13 @@ function insurerOutlook(c: Catalog, s: GameState, b: BusinessCase, d: InsurerDes
   if (changing === undefined || b.terms.route.mode === 'partner' || b.terms.route.mode === 'buy') return null;
   const z = studyInsurer(c, { cash: free, headroom: Infinity, shared: 0, setup: exposure(b.terms.route), changing: 12 * changing, rates: s.rates }, { price: 'standard', volume: 1, storms: study.storms[Math.floor(study.storms.length / 2)] as [number, number], teams: study.teams[Math.floor(study.teams.length / 2)] as number, stress: false });
   return { teams: z.x.teams, agencies: z.x.teams * agents.own, breakEven: z.breakEven, premium: z.premium, yearly: z.atOffer, capital: z.capital, losses: -z.trough, months: z.sustained };
+}
+/** The same in words, for the guidance. */
+function outlookWords(x: ReturnType<typeof insurerOutlook>) {
+  if (!x) return '';
+  const millions = (cents: number) => '$' + (cents / 1e8).toFixed(1) + ' million', teams = ['', 'one team', 'two teams', 'three teams'][x.teams] ?? x.teams + ' teams';
+  return ' On today’s interest rates a usual company, with ' + teams + ' at standard rates and cover against storms, covers its own costs ' + (x.breakEven === null ? 'at no size it can reach' : 'once it has about ' + millions(x.breakEven) + ' of premium in force') +
+    '. Its owner puts in about ' + millions(x.capital) + ' in all, of which ' + millions(x.losses) + ' is lost on the way' + (x.months === null ? ', and does not earn it back in ten years.' : ', and earns it back in about ' + x.months + ' months.') + ' A company with one team covers its costs only when that team is full. Below any of these sizes nothing is locked.';
 }
 export function projectedBusinesses(catalog: Catalog, s: GameState) {
   return s.businesses.cases

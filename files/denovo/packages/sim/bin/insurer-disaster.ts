@@ -6,10 +6,12 @@ import {bankConfig,INSURANCE_PRICES} from '@denovo/config';
 import type {GameState} from '../src/index';
 import {exposure} from '../src/businesses/powers';
 import {studyYield} from '../src/businesses/insurer-economics';
+import type {Work} from '../src/businesses/insurer-policies';
+import {consensusPath} from '../src/macro/outlook';
 import {need,wouldShare} from './capital-markets';
 import {child,desk,last,line,route} from './insurer';
 import {marketBench,stormAssets} from './insurer-market';
-import {agree,base,CASES,groupOf,inShort,sweep,tally} from './insurer-study';
+import {agree,base,CASES,groupOf,inShort,policy,sweep,tally} from './insurer-study';
 import {setup} from './servicing';
 
 const M=100_000_000,LAYER={retention:M,limit:8*M};
@@ -39,6 +41,18 @@ function wayOut(){
  const home=need(b.engine.businesses(s).cases[0]?.entity).distributionCeiling,severance=desk(s).history.at(-2);
  b.sign(s,b.fund(s,'distribute',home));b.play(s);
  return {valuation:worth,offered:{offer:asked.sale.offer,buyer:asked.sale.buyer,proceeds:asked.sale.proceeds},cash,runoff:{from,completed:desk(s).completed,lastCost:severance?.cost,home,left:b.balance(child(s).ledger,'1120')}};
+}
+/**
+ * The month runner's own company beside the study's policy, where no luck and no storm comes: what it earned each
+ * month of a given economy before its people and systems, and what its own sales come to through the policy the study follows.
+ */
+export function followedPolicies(){
+ const b=marketBench(),s=b.writer(undefined,undefined,{},{mode:'manual'}),from=s.meta.monthIndex;
+ b.engine.playAlong(s,consensusPath(need(s.macro).outlook),30);
+ const rows=desk(s).history.filter(h=>h.month>=from),u=policy({...base,storms:[1e-9,.022]},0);
+ // The cover, the storms and the interest are left out on both sides.
+ const earned=(w:Work)=>w.earned-w.incurred[0]-w.incurred[1]-w.developed[0]-w.developed[1]-w.commission-w.tax;
+ return {rows:rows.map(h=>h.work?earned(h.work):0),study:rows.map((_,m)=>rows.slice(0,m+1).reduce((n,h,i)=>n+(h.work?(h.work.renewed+h.work.won)/200_000*(u.flow[m-i]??0):0),0))};
 }
 /** What a month's shared costs of the bank would be to an insurer at work: the accounts charge it nothing (`allocate`, 9.28.39), and by the drivers of the bank's own lines it would carry this. */
 export function carried(s:GameState,b:ReturnType<typeof marketBench>){return wouldShare(b as never,s,'insurer');}
