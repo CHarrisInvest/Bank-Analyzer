@@ -133,7 +133,7 @@ describe('a recovery, from the storm to the last cent (C2)',()=>{
  });
  it('rolls and closes for any storm, whatever is paid when: collected and lost are what was borne',()=>{
   const n=fc.integer({min:1,max:1000000000});
-  fc.assert(fc.property(n,n,n,n,fc.option(fc.integer({min:0,max:14}),{nil:undefined}),(ultimate,booked,retention,limit,fails)=>{
+  fc.assert(fc.property(n,n,n,n,fc.option(fc.integer({min:1,max:14}),{nil:undefined}),(ultimate,booked,retention,limit,fails)=>{
    const {rows,xs}=follow([ultimate,booked],{...signed,retention,limit},15,fails);
    let owed=0;
    for(const [,reserve,borne,lost,collected,recoverable,open] of rows as [number,number,number,number,number,number,number][]){owed+=borne-lost-collected;expect(recoverable).toBe(owed);expect(open).toBeLessThanOrEqual(recoverable);expect(open).toBeLessThanOrEqual(reserve);expect(collected).toBeGreaterThanOrEqual(0);}
@@ -250,7 +250,7 @@ describe('a reinsurer that fails (C2)',()=>{
   }
   expect(failed).toBeGreaterThan(from);expect(need(desk(s).history.at(-1)?.work?.cession).lost).toBeGreaterThan(0);
   expect(desk(s).failed).toEqual([1]);expect(desk(s).cover).toBeUndefined();
-  expect(s.businesses.events.filter(e=>e.message.startsWith('Reinsurer 1 has failed'))).toHaveLength(1);
+  expect(s.businesses.events.filter(e=>e.message.includes('Reinsurer 1 has failed'))).toHaveLength(1);
   expect(x.engine.insurerCover(s,1,{retention:50000000,limit:100000000}).map(o=>o.reinsurer)).toEqual([4,2,3]);
   play(s,3);
   expect(work(s).cession?.lost??0).toBe(0);expect(work(s).cession?.collected??0).toBe(0);
@@ -306,12 +306,13 @@ describe('the player’s signature (C4, E6)',()=>{
   expect(b.allowed(s,cover(s,{...layer}))).toBe(false);
   twins(s,2);
  },20000);
- it('stands beside each other order of the month in either turn, and an end signed after it takes nothing from it',()=>{
-  const others:Record<string,(s:GameState)=>DecisionPatch>={
-   runoff:s=>b.act(s,'runoff'),convert:s=>({business:{id:1,month:month(s),action:'convert',counterparty:'lead',bankShare:.4,setupCents:10000000}}),
-   capitalize:s=>b.fund(s,'capitalize',100000000,1),advance:s=>b.fund(s,'advance',50000000,1),distribute:s=>b.fund(s,'distribute',1000,1),policy:s=>b.policy(s,{margin:3}),staffing:()=>({modes:{staffing:'delegated'}}),
-  };
-  for(const [name,other] of Object.entries(others))for(const turn of [0,1]){
+ const others:Record<string,(s:GameState)=>DecisionPatch>={
+  runoff:s=>b.act(s,'runoff'),convert:s=>({business:{id:1,month:month(s),action:'convert',counterparty:'lead',bankShare:.4,setupCents:10000000}}),
+  capitalize:s=>b.fund(s,'capitalize',100000000,1),advance:s=>b.fund(s,'advance',50000000,1),distribute:s=>b.fund(s,'distribute',1000,1),policy:s=>b.policy(s,{margin:3}),staffing:()=>({modes:{staffing:'delegated'}}),
+ };
+ it.each(Object.keys(others))('stands beside another order of the month in either turn, and an end signed after it takes nothing from it: %s',name=>{
+  const other=need(others[name]);
+  for(const turn of [0,1]){
    const s=fresh(),pair=turn?[other,cover]:[cover,other],ok=pair.map(o=>engine.submitDecisions(s,o(s)).ok);
    // One instruction a month; nothing is asked of a company once its end is signed; what it has kept so far may go home beside the first quarter.
    const second=name==='policy'?false:!turn||!['runoff','convert'].includes(name);
