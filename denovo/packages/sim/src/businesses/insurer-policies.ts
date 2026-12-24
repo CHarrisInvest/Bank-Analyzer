@@ -1,8 +1,10 @@
 import {INSURANCE_PRICES,INSURED_LINES,type BusinessCase,type InsurancePrice,type InsurerAppointment,type InsurerPolicy} from '@denovo/config';
+import {leafOf} from '../accounting/coa';
 import {credit,debit,post,type Ledger} from '../accounting/ledger';
 import type {Catalog} from '../bank/catalog';
 import type {Rng} from '../core/rng';
 import {apportion,cents} from '../core/money';
+import {monthIndex} from '../core/ids';
 import {MONTHS_PER_YEAR as YEAR} from '../core/time';
 import type {EngineParts} from '../game/month/parts';
 import type {GameState} from '../game/state';
@@ -11,10 +13,11 @@ import {GROWTH_AT} from '../regional/state';
 import {appointments,splitCents,type AgencyClose,type Policy} from './agency';
 import type {CountyPool} from './demand';
 import {asSeen,cancelling,claimsDue,claimsOf,ending,errorOf,factorOf,handedOver,luckOf,payClaims,premiumOf,renewable,reservesOf,sum,ticketOf,turn,type Pair,type Policies,type Register} from './insurer-book';
-import {INSURANCE,riskCapital,risksOf,surplusOf} from './insurer-capital';
+import {INSURANCE,netStorm,riskCapital,risksOf,surplusOf,type Standing} from './insurer-capital';
 import type {Close,Desk} from './insurer';
 import {stormsOf} from './insurer-catastrophe';
-import {ceded,failureOdds,forsaken,inForce,labelOf,openPart,reliedOn,type Cession} from './insurer-cover';
+import {ceded,failureOdds,forsaken,inForce,labelOf,openPart,reliedOn,type Cession,type Cover} from './insurer-cover';
+import {layerOf,perilsFrom,strikesFor,worstShare} from './insurer-storms';
 import {bondMarket,comingDue,floatOf,holds,investing,sell,yieldsOf,parOf,type Bond,type Float} from './insurer-float';
 import {log} from './lifecycle';
 import {deskCash} from './service';
@@ -28,7 +31,7 @@ import {deskCash} from './service';
  * then premium, commissions and claims are booked out of the company's own cash.
  */
 /** `pool` and `own` go by the counties of its state: the year's premium of the whole market, and of its policies that outside agents look after. */
-export interface Book extends Policies {counties:number[];pool:Float64Array;own:Float64Array;/** Customers who change companies in a month, as a share. */rate:number;/** Its bonds. */ladder:Bond[]}
+export interface Book extends Policies {counties:number[];pool:Float64Array;own:Float64Array;/** Customers who change companies in a month, as a share. */rate:number;/** Its bonds. */ladder:Bond[];/** The storm of a hundred years as a share of property premium, before its cover: absent where no storm is known. */worst?:number}
 /** How much it may cover in the month and what holds it there, on the last close. `agency` is what is left of it for the group's agency. */
 export interface Quote {price:InsurancePrice;cause:string;ceiling:number;room:number;agency:number}
 /** A month of its policies and claims. Pairs are property and casualty. */
@@ -42,7 +45,7 @@ export interface Work extends Omit<Quote,'agency'> {
  commission:number;tax:number;due:number;/** Refunds and commissions it could not pay at once. */short:number;
  /** The part of the commission that is the group's agency's, and what of it is still owed: on both books, and taken out of the group's. */
  group:{commission:number;claim:number};
- /** What each storm of the month comes to, and its first estimate. */storms?:Pair[];cession?:Cession;float?:Float;
+ /** What each storm of the month comes to, and its first estimate. */storms?:Pair[];/** In a month that draws none, what storms are expected to leave the company, net of its cover. */expected?:number;/** The storm of a hundred years as a share of property premium, as the month opened and at its close. */worst?:Pair;cession?:Cession;float?:Float;
 }
 /** Whether it takes anybody on this month: nothing stops it, and the player lets it write something. */
 export const openTo=(p:{reason:string;policy:InsurerPolicy})=>!p.reason&&!!p.policy.writing?.premium;
@@ -72,11 +75,13 @@ function marketOf(assets:MarketAssets|undefined,s:GameState,state:string){
  // Where the map does not say which state a county is in, the bank's own is the only one known.
  return {counties:assets.geo.counties.flatMap((_,k)=>(abbr(k)??(k===s.setup.homeCounty?state:''))===state?[k]:[]),column:assets.loanTam.table.columns[fee.poolColumn],rate:fee.switchRate/YEAR};
 }
-/** A save whose company works in other counties than its state's, or at another pace, was not made in this market. */
+/** A save whose company works in other counties than its state's, at another pace, or in counties of another size where no regional economy moves them, was not made in this market. */
 export function outsideMarket(assets:MarketAssets|undefined,s:GameState){
  return !!s.entityBooks?.insurers?.some(d=>{
   const m=marketOf(assets,s,caseOf(s,d.id)?.terms.insurer?.state??''),open=d.paid!==undefined&&d.completed===undefined;
-  return !!d.book!==(!!m&&open)||!!d.book&&(m?.rate!==d.book.rate||JSON.stringify(m.counties)!==JSON.stringify(d.book.counties));
+  return !!d.book!==(!!m&&open)||!!d.book&&(m?.rate!==d.book.rate||JSON.stringify(m.counties)!==JSON.stringify(d.book.counties)||
+   !s.regional&&d.book.counties.some((k,i)=>!s.entityBooks?.services?.markets.some(p=>p.pool==='insurance'&&p.county===k)&&
+    Math.abs(Number(d.book?.pool[i])-Number(m.column?.[k])*100)>1));
  });
 }
 export function openBook(parts:EngineParts,s:GameState,state:string):Book|undefined{
@@ -86,7 +91,8 @@ export function openBook(parts:EngineParts,s:GameState,state:string):Book|undefi
  const known=s.entityBooks?.insurers?.find(d=>d.book)?.book;
  const pool=Float64Array.from(counties,k=>{const p=poolAt(c,s,k),i=known?.counties.indexOf(k)??-1;return p?p.tam*ticketOf(c.config):known&&i>=0?Number(known.pool[i]):Number(column?.[k])*100;});
  if(!counties.length||pool.some(x=>!(x>=0&&Number.isFinite(x))))throw Error('Invalid county insurance market');
- return {counties,pool,own:new Float64Array(counties.length),rate,outside:[],agency:[],accidents:[],ladder:[]};
+ const worst=worstShare(parts,counties,pool);
+ return {counties,pool,own:new Float64Array(counties.length),rate,outside:[],agency:[],accidents:[],ladder:[],...(worst?{worst}:{})};
 }
 
 type Row=Pick<Close,'cost'|'work'>;
@@ -112,20 +118,22 @@ export function priceOf(c:Catalog,policy:InsurerPolicy,rows:readonly Row[]):Insu
  return INSURANCE_PRICES[Math.min(top,INSURANCE_PRICES.indexOf(own)+step)]??own;
 }
 /**
- * The most premium it may have in force: the player's own bound, three times its surplus, the hours of its
- * teams, and what its surplus still carries in the state's formula once new policies have cost their
- * commission and tax. For its surplus and for the formula, premium is net of what its cover costs. A department head also keeps it over the level at which the state would ask for a plan.
+ * The most premium it may have in force: the player's own bound, three times its surplus where it is not run by
+ * hand, the hours of its teams, and what its surplus still carries in the state's formula once new policies have cost their
+ * commission and tax. For its surplus and for the formula, premium is net of what its cover costs, and the storm it could face grows with it. A department head also keeps it over the level at which the state would ask for a plan.
  */
-export function quoteOf(c:Catalog,x:{policy:InsurerPolicy;price:InsurancePrice;reason:string;seats:number;cost:number;kept:number;renewals:number;balances:ArrayLike<number>;prior:Close|undefined}):Quote{
+export function quoteOf(c:Catalog,x:{policy:InsurerPolicy;price:InsurancePrice;reason:string;seats:number;cost:number;kept:number;renewals:number;balances:ArrayLike<number>;prior:Close|undefined;/** The storm of a hundred years as a share of property premium, and the cover in force in the month. */worst?:number|undefined;cover?:Cover|undefined}):Quote{
  const {policy,price,kept,prior}=x,q=c.config.insurer,w=policy.writing,shut=(cause:string):Quote=>({price,cause,ceiling:0,room:0,agency:0});
  if(x.reason)return shut(x.reason);
  if(!w?.premium)return shut('Nothing may be written');
  const surplus=surplusOf(c,x.balances),risks=risksOf(c,x.balances,prior),{mix}=q.policies,strain=c.config.agency.blended+q.policies.tax,cover=yearlyCost(prior);
  const bounds:[string,number][]=[['the player’s bound',w.premium],['its surplus',Math.floor(q.policies.leverage*Math.max(0,surplus))+cover],
   ['its teams',Math.floor(x.seats*q.policies.team*ticketOf(c.config)*factorOf(c.config,price)*w.utilization)]];
- let [cause,ceiling]=bounds.reduce((a,b)=>b[1]<a[1]?b:a);
+ // Three times its surplus is a mark that states' examiners watch and no law. A rule or a department head stays within it; by hand the player is told instead (`reviewInsurers`).
+ const held=policy.mode==='manual'?bounds.filter(([by])=>by!=='its surplus'):bounds;
+ let [cause,ceiling]=held.reduce((a,b)=>b[1]<a[1]?b:a);
  const carries=(premium:number)=>{
-  const {required,authorized}=riskCapital(c,{...risks,premiums:{property:Math.max(0,premium*mix.property-cover),casualty:premium*mix.casualty}});
+  const {required,authorized}=riskCapital(c,{...risks,premiums:{property:Math.max(0,premium*mix.property-cover),casualty:premium*mix.casualty},catastrophe:netStorm(c,x.worst,x.cover,premium)});
   return surplus-x.cost-strain*Math.max(0,premium-kept)>=Math.max(required,policy.mode==='delegated'?q.capital.levels.company*authorized:0);
  };
  if(ceiling>kept&&!carries(ceiling)){
@@ -165,7 +173,7 @@ export function premiumByCounty(s:GameState,d:Desk,book:Book,month:number){
  }
  return all;
 }
-const PLACED={gross:0,billed:0,immediate:0,claim:0,collected:0,reversal:0,clawback:0,returned:0};
+export const PLACED={gross:0,billed:0,immediate:0,claim:0,collected:0,reversal:0,clawback:0,returned:0};
 export const billOf=(s:GameState,a:InsurerAppointment|undefined,month:number)=>closeAt(s,a,month)?.agency?.company??PLACED;
 /** What the agency was told of its appointed company in a month. */
 export const agencySoldIn=(s:GameState,a:InsurerAppointment|undefined,month:number)=>closeAt(s,a,month)?.agency?.inputs.company;
@@ -174,13 +182,16 @@ export function companyFor(s:GameState,agency:number){
  const d=s.entityBooks?.insurers?.find(x=>x.appointment?.agency===agency&&x.plan?.quote);
  return d?.appointment&&d.plan?.quote?{name:companyName(s,d.id),share:openTo(d.plan)?d.appointment.share:0,room:d.plan.quote.agency}:undefined;
 }
-/** Whether the player may appoint the group's agency, or end its appointment. An order already signed stands when the agency's own end is signed after it in the same month. */
+/**
+ * Whether the player may appoint the group's agency, or end its appointment. Not an agency of the bank itself (a small
+ * place's): the part of its commission that waits a month would be the bank's unsecured credit to an affiliate, and 06
+ * §4.4 asks collateral for one. An order already signed stands when the agency's own end is signed after it in the same month. */
 export function appointable(s:GameState,d:Desk,a:InsurerAppointment,signing=true){
  if(!d.book||d.appointment&&d.appointment.agency!==a.agency)return false;
  if(!a.share)return !!d.appointment;
  const b=caseOf(s,a.agency),t=b?.terms.agency,name=companyName(s,d.id);
  return !!b&&!!t&&b.status==='effective'&&(!signing||!b.pending)&&!t.loans&&t.state===caseOf(s,d.id)?.terms.insurer?.state&&t.mix.some(x=>insures(x.product))&&
-  deskFor(s,b.id)?.exit===undefined&&!!deskFor(s,b.id)&&!!appointments(t,s.meta.monthIndex).length&&t.carrier!==name&&t.alternate?.carrier!==name&&
+  deskFor(s,b.id)?.exit===undefined&&deskFor(s,b.id)?.bank===false&&!!appointments(t,s.meta.monthIndex).length&&t.carrier!==name&&t.alternate?.carrier!==name&&
   !s.entityBooks?.insurers?.some(x=>x!==d&&x.id!==d.id&&[x.appointment,x.pending?.appointment].some(y=>y?.agency===a.agency));
 }
 /** A name stands for one company: an agency's outside carrier may not have the insurer's, nor the reverse. */
@@ -196,9 +207,10 @@ export function reachOf(c:Catalog,d:Pick<Desk,'paid'>,route:BusinessCase['terms'
  if(!seats)return 0;
  return route.mode==='partner'?q.partner*route.bankShare:seats*q.own*('rampMonths' in route?Math.min(1,(month-Number(d.paid))/route.rampMonths):1);
 }
-/** Customers of a hired team, as premium: they come over a year from the team's first month, less those who stay behind, unless their old company wins its suit. */
-export function followers(c:Catalog,d:Pick<Desk,'hire'|'moves'>,route:BusinessCase['terms']['route'],price:InsurancePrice,month:number){
- if(route.mode!=='liftout'||d.hire===undefined||month<d.hire||month>=d.hire+YEAR)return 0;
+/** Customers of a hired team, as premium: they come over a year from the team's first month, less those who stay behind, unless their old company wins its suit. An end that is signed takes the month of hiring off the record: its closes say when the team came. */
+export function followers(c:Catalog,d:Pick<Desk,'hire'|'moves'>&Partial<Pick<Desk,'history'>>,route:BusinessCase['terms']['route'],price:InsurancePrice,month:number){
+ const hire=d.hire??d.history?.find(h=>h.seats)?.month;
+ if(route.mode!=='liftout'||hire===undefined||month<hire||month>=hire+YEAR)return 0;
  return route.portableClients*(1-route.attrition)*(d.moves??0)/YEAR*ticketOf(c.config)*factorOf(c.config,price);
 }
 const total=(xs:ArrayLike<number>)=>{let n=0;for(let i=0;i<xs.length;i++)n+=Number(xs[i]);return n;};
@@ -206,7 +218,7 @@ const total=(xs:ArrayLike<number>)=>{let n=0;for(let i=0;i<xs.length;i++)n+=Numb
 function spread(amount:number,weights:Float64Array,pool:Float64Array,out:Float64Array){
  if(amount&&apportion(amount,weights,0,weights.length,out,0)&&apportion(amount,pool,0,pool.length,out,0))throw Error('No county to place a policy in');
 }
-export interface Draws {luck:Rng;error:Rng;dispute:Rng;failure:Rng}
+export interface Draws {luck:Rng;error:Rng;dispute:Rng;failure:Rng;storms:{events:()=>Rng;miss:Rng}}
 /**
  * The month's customers and claims, once the agencies of its counties have been cleared. Nothing is booked.
  * Without draws the claims are those to be expected; a projection also takes the open ones at what is
@@ -239,7 +251,7 @@ export function clearInsurers(parts:EngineParts,s:GameState,draws:Draws|null,pro
   const portable=open?Math.round(Math.min(followers(c,d,route,price,month),elsewhere/YEAR)):0;
   const asked=others.map(x=>open?x*b.rate*q.agents.share*appointed/q.agents.carriers*q.policies.offers[price]*factorOf(c.config,price):0);
   const offered=Math.round(total(asked))+portable,placed=register?.find(x=>x.month===month)?.premium??0;
-  const renewed=open?Math.min(room,renewable(c.config,policies,month,price)):0,sales=take(offered,prior?.waiting??0,Math.max(0,room-renewed-placed));
+  const renewed=open?Math.min(room,renewable(c.config,policies,month,price)):0,sales=take(offered,stillWaiting(c,prior,price),Math.max(0,room-renewed-placed));
   if(!open)sales.waiting=0;
   apportion(ending(policies.outside,month)+cancelling(c.config,policies,month),before,0,own.length,own,0,-1,true);
   spread(renewed,before,pool,own);
@@ -254,17 +266,37 @@ export function clearInsurers(parts:EngineParts,s:GameState,draws:Draws|null,pro
   // A reinsurer that fails is gone before the month's storms: the company bears those, and what it was still owed, itself.
   const failed=reliedOn(d.cover,b.accidents).filter(n=>failing.includes(n));
   if(d.cover&&(failed.includes(d.cover.reinsurer)||p.reason==='runoff'&&!done.covered))delete d.cover;
-  const {accidents:standing,lost}=forsaken(c.config,done.policies.accidents,failed,month),cover=inForce(d.cover,month)?d.cover:undefined,storms=stormsOf(parts,s,d,month,!!draws);
-  const claims=claimsOf(c.config,{...done.policies,accidents:standing},month,done.covered,luck,error,storms,cover),bill=billOf(s,d.appointment,month);
-  const all=[...done.policies.outside,...done.policies.agency],force=premiumOf(all);
+  const all=[...done.policies.outside,...done.policies.agency],force=premiumOf(all),base=sum(all,x=>x.base);
+  const {accidents:standing,lost}=forsaken(c.config,done.policies.accidents,failed,month),cover=inForce(d.cover,month)?d.cover:undefined;
+  // What storms may hit: the property part of what is in force now, county by county, at standard rates.
+  const places=premiumByCounty(s,d,{...b,own,agency:done.policies.agency},month),exposed=places.map(x=>x*q.policies.mix.property*(force?base/force:1));
+  const storms=stormsOf(parts,s,d,month,draws?.storms??null,county=>exposed[b.counties.indexOf(county)]??0),expected=draws?0:expectedOf(parts,b.counties,month,exposed,cover);
+  const worst=worstAt(parts,{...b,pool},places,force?base/force:1,projection),risk:Pair=[b.worst??0,worst];
+  const claims=claimsOf(c.config,{...done.policies,accidents:standing},month,done.covered,luck,error,storms,cover,expected),bill=billOf(s,d.appointment,month);
   const {accidents,cession}=ceded(c.config,claims.accidents,{month,prior:prior?.cession,cover,property:propertyOf(c,force),lost,failed});
   const books=money(c,{sold:renewed+sales.won,placed,refunds:done.refunds,bill});
   if(total(own)!==premiumOf(done.policies.outside))throw Error('Policies without a county');
-  p.next={counties:b.counties,pool,own,rate:b.rate,outside:done.policies.outside,agency:done.policies.agency,accidents,ladder:b.ladder};
+  p.next={counties:b.counties,pool,own,rate:b.rate,outside:done.policies.outside,agency:done.policies.agency,accidents,ladder:b.ladder,...(worst?{worst}:{})};
   p.work={price,cause,ceiling,room,...(d.appointment?{appointment:d.appointment}:{}),offered,portable,...sales,renewed,placed,cancelled:done.cancelled,moved,
-   refunds:done.refunds,written:renewed+sales.won+placed,force,base:sum(all,x=>x.base),unearned:sum(all,x=>x.unearned),earned:done.earned,covered:done.covered,
-   luck,error,incurred:claims.incurred,developed:claims.developed,paid:[0,0],reserves:[0,0],late:0,commission:books.commission,tax:books.tax,due:books.due,short:0,group:books.group,...(storms.length?{storms}:{}),...(cession?{cession}:{})};
+   refunds:done.refunds,written:renewed+sales.won+placed,force,base,unearned:sum(all,x=>x.unearned),earned:done.earned,covered:done.covered,
+   luck,error,incurred:claims.incurred,developed:claims.developed,paid:[0,0],reserves:[0,0],late:0,commission:books.commission,tax:books.tax,due:books.due,short:0,group:books.group,...(storms.length?{storms}:{}),...(expected?{expected}:{}),...(risk[0]||risk[1]?{worst:risk}:{}),...(cession?{cession}:{})};
  }
+}
+/** What the storms of a state are worked out from. */
+export type Sky=Pick<EngineParts,'config'|'regional'|'markets'|'calendar'>;
+/** What the month's storms are expected to leave the company, by its season: all they cost less what a reinsurer is expected to bear of each. */
+export function expectedOf(parts:Sky,counties:readonly number[],month:number,exposed:ArrayLike<number>,cover:Cover|undefined){
+ if(!parts.regional)return 0;
+ const xs=perilsFrom(parts.config,strikesFor(parts,counties,parts.calendar.monthOfYear(monthIndex(month)),!cover),counties,exposed);
+ return Math.round(layerOf(xs,0,Infinity)-(cover?layerOf(xs,cover.retention,cover.retention+cover.limit):0));
+}
+/**
+ * The storm of a hundred years for each cent of property premium, by where its policies lie, or the whole market's
+ * where it has none: at the market's premium, a company that charges less than standard rates has more to lose
+ * for each cent. A projection keeps the last close's, since its policies hardly move.
+ */
+export function worstAt(parts:Sky,b:Pick<Book,'counties'|'pool'|'worst'>,places:ArrayLike<number>,rate:number,projection=false){
+ return projection?b.worst??0:worstShare(parts,b.counties,total(places)?places:b.pool)*rate;
 }
 /** The property part of premium in force. */
 export const propertyOf=(c:Pick<Catalog,'config'>,force:number)=>Math.round(force*c.config.insurer.policies.mix.property);
@@ -276,6 +308,8 @@ export const yearlyCost=(h:Pick<Close,'work'|'month'>|undefined)=>h?.work?.cessi
 function failuresOf(c:Catalog,desks:readonly Desk[],draw:Rng){
  return [...new Set(desks.flatMap(d=>d.book&&d.plan?.quote?reliedOn(d.cover,d.book.accidents):[]))].sort((a,b)=>a-b).filter(n=>draw.uniform()<failureOdds(c.config,n));
 }
+/** The premium of the customers who wait, at the price of the day: as many as there were, whatever became of the price. */
+export const stillWaiting=(c:Pick<Catalog,'config'>,prior:Pick<Work,'waiting'|'price'>|undefined,price:InsurancePrice)=>!prior?0:prior.price===price?prior.waiting:Math.round(prior.waiting/factorOf(c.config,prior.price)*factorOf(c.config,price));
 /** Those who waited come first; what is left of the room goes to the month's own, and the rest of them wait. Nobody waits twice. */
 export function take(offered:number,queue:number,room:number){
  const waited=Math.min(queue,room),fresh=Math.min(offered,room-waited);
@@ -315,15 +349,31 @@ export function cashFor(x:{raw:number;coming:number;claims:number;cost:number;un
 /** Cash that comes and goes before claims are paid, beside premium: interest, bonds repaid, and what passes between it and its reinsurers. */
 export const passing=(x:{coupons:Pair;matured:number},w:Pick<Work,'cession'>)=>x.coupons[0]+x.coupons[1]+x.matured+(w.cession?w.cession.collected-w.cession.paid:0);
 /** What decides the trades of a month's end: the player's terms and the month's, what the company holds for policyholders, and the cash left once some months of its claims and costs are kept. */
-export function tradeFor(c:Catalog,x:{month:number;policy:InsurerPolicy;reason:string;cost:number;work:Work;was:Close|undefined;warned:boolean;spare:number}){
- const {policy,work:w,was}=x,closing=x.reason==='runoff';
- return {own:policy.invest,terms:investing(policy,x.warned),changed:!!was&&JSON.stringify(policy.invest)!==JSON.stringify(was.policy.invest),over:closing&&!working(w),closing,
-  float:floatOf({...w,recoverable:w.cession?.recoverable??0}),spare:x.spare-c.config.insurer.float.cushion*(w.paid[0]+w.paid[1]+x.cost)};
+export function tradeFor(c:Catalog,x:{month:number;policy:InsurerPolicy;reason:string;cost:number;work:Work;was:Close|undefined;/** Its capital at the last close. */standing:Pick<Standing,'level'|'excess'>|null;spare:number}){
+ const {policy,work:w,was}=x,warned=!!x.standing?.level,closing=x.reason==='runoff';
+ return {own:policy.invest,terms:investing(policy,warned),changed:!!was&&JSON.stringify(policy.invest)!==JSON.stringify(was.policy.invest),over:closing&&!working(w),closing,
+  float:floatOf({...w,recoverable:w.cession?.recoverable??0}),surplus:Math.max(0,x.standing?.excess??0),spare:x.spare-c.config.insurer.float.cushion*(w.paid[0]+w.paid[1]+x.cost)};
+}
+/**
+ * All that a company its state took over still owes and owns, taken off its books, and what that comes to: a
+ * cost where it leaves something behind, less than nothing where the fund that stands behind every insurer of the
+ * state pays more than it gets. Tax it owes stays behind with the cash for it, and so does an advance of the bank's.
+ */
+export function estateOf(c:Catalog,balances:ArrayLike<number>,tax:number,unpaid:number){
+ const at=(code:string)=>Number(balances[leafOf(c.chart,code)]),{cash,accruedExpenses}=c.roles,{due,recoverable,prepaid,unearned,reserves,payable}=INSURANCE;
+ const items:[string,number][]=[...[due,recoverable,prepaid,unearned,reserves,payable].map(code=>[code,0-at(code)] as [string,number]),[accruedExpenses,unpaid],[cash,0-Math.max(0,at(cash)-tax+at(accruedExpenses)+unpaid)]];
+ return {items,net:0-sum(items,x=>x[1])};
 }
 /** Premium, commissions, cover and claims reach the company's own books, with what its bonds pay. Claims are paid before its people, with cash that is there or that bonds bring. */
 export function bookInsurers(c:Catalog,s:GameState){
  for(const d of s.entityBooks?.insurers??[]){
   const p=d.plan,w=p?.work,next=p?.next,child=s.entityBooks?.children.find(x=>x.scope===d.id);
+  if(p?.estate!==undefined&&child){
+   const {items,net}=estateOf(c,child.ledger.balances,child.tax.payable,d.history.at(-1)?.unpaid??0);
+   p.estate=net;
+   enter(c,child.ledger,d.id,p.month,'feesAndCustomers','insurer.estate',[...items,[INSURANCE.claims,net]]);
+   continue;
+  }
   if(!p||!w||!next||!child)continue;
   const prior=d.history.at(-1),month=p.month,{cash,accruedExpenses}=c.roles,owed=prior?.work?.due??0;
   const books=money(c,{sold:w.renewed+w.won,placed:w.placed,refunds:w.refunds,bill:billOf(s,d.appointment,month)});

@@ -412,13 +412,13 @@ export type ReturnSchedule = ReturnType<typeof returnSchedule>;
 /** A nonbank supplies its own deductible temporary difference and cumulative
  * pretax OCI. A family with no forward evidence cannot release its reserve. */
 export function accrueEntityTax(c: Catalog, books: TaxBooks, period: number, month: TaxMonth,
-  temporary: number, unrealized: number, exempt = 0) {
+  temporary: number, unrealized: number, exempt = 0, apart = 0) {
   const t = books.tax;
   const prior = t.allowanceForLoansAtLastStep;
   const blocked = t.limits?.at(-1)?.blocked ?? 0;
   const adjustment = builtIn(t, period, c.config.common.recognition, prior - temporary);
   t.allowanceForLoansAtLastStep = temporary;
-  t.stateTaxableIncome = pretaxIncome(c, books.ledger.balances) + temporary - prior + adjustment;
+  t.stateTaxableIncome = pretaxIncome(c, books.ledger.balances) + temporary - prior + adjustment + apart;
   // Municipal coupons on underwriting inventory. With no interest expense there is no carry to disallow.
   t.taxableIncome = t.stateTaxableIncome - exempt;
   return accrueReturns(c, books, period, month, prior + blocked, unrealized, () => {

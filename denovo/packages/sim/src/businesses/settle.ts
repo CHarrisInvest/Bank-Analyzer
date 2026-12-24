@@ -1,7 +1,7 @@
 import {swapDesk} from './swaps';
 import {underwritingDesk} from './capital-markets';
 import {isDealer} from './dealer';
-import {capitalBar,insurerBars,insurerDesk,shortfall} from './insurer';
+import {capitalBar,insurerBars,insurerDesk,seizedAt,shortfall,supports} from './insurer';
 import {heldForPolicyholders} from './insurer-capital';
 import {discharged} from './agency-license';
 import {syndicationDesk} from './syndications';
@@ -37,7 +37,7 @@ import { currentConsent, deliberate, type Proposal } from '../governance/consent
 import type { RegionalModel } from '../regional/model';
 import { coverage, closeEntities, form, type EntityBooks, type Subsidiary } from './books';
 import { log, mandate } from './lifecycle';
-import { exposure, isParent, powers, profile, schedule } from './powers';
+import { exposure, isParent, powers, profile, schedule, standingBars } from './powers';
 
 export function fundingProposal(c: Catalog, b: BusinessCase, order: EntityOrder): Proposal {
   const p = profile(c, b.terms.line);
@@ -52,6 +52,8 @@ export function fundingProposal(c: Catalog, b: BusinessCase, order: EntityOrder)
 // Equity to clear an existing subsidiary payable is a fresh, voted
 // transaction. No advance, new commitments or distribution during runoff.
 export function runoffFunding(c:Catalog,s:GameState,b:BusinessCase,o:EntityOrder){
+  // Nothing goes into an insurer its state has taken over.
+  if(b.terms.insurer&&seizedAt(s,b.id)!==undefined)return false;
   // An insurer may be given capital at any time while it is suspended, and while it winds down as much as it owes or its minimum lacks: people are still covered.
   if(o.action==='capitalize'&&b.terms.insurer&&s.entityBooks?.children.some(x=>x.scope===b.id)&&
     (b.status==='suspended'||b.status==='runoff'&&o.amount<=shortfall(c,s,b.id,o.month)))return true;
@@ -75,6 +77,7 @@ export function homeward(s: GameState, b: BusinessCase, o: EntityOrder) {
     b.status === 'runoff' &&
     (!!b.terms.underwriter || !!b.terms.insurer) &&
     discharged(s, b, o.month) &&
+    seizedAt(s, b.id) === undefined &&
     !!s.entityBooks?.children.some((x) => x.scope === b.id)
   );
 }
@@ -138,7 +141,8 @@ function permitted(c: Catalog, regional: RegionalModel | null, s: GameState, o: 
     )
   )
     return;
-  if (!home && powers(c, regional, s, p, b.terms.route.mode).length) return;
+  // A parent that has lost its standing may still bring its insurer to the legal minimum, for the people it covers.
+  if (!home && powers(c, regional, s, p, b.terms.route.mode).some((bar) => !(standingBars(c, s).includes(bar) && supports(c, s, b, o)))) return;
   if (p.entity === 'bank')
     return o.action === 'commit' &&
       ((b.terms.syndication||b.terms.underwriter||b.terms.swap||b.terms.arranger||b.terms.lease&&!s.entityBooks?.leases?.some(d=>d.id===o.id))||trustHost(s,b)||canAttach(c,s,b.id,p.id)||serviceRoutes[p.id] || (p.id==='sba'&&!s.entityBooks?.sba?.some(d=>d.id===b.id)) || (b.terms.servicing && !s.entityBooks?.servicing?.some(d=>d.id===b.id)) || (b.terms.mortgage && !s.mortgages?.some((d) => d.id === b.id))) &&
@@ -287,7 +291,7 @@ function awaiting(books: EntityBooks, month: number): EntityBooks {
       ? { underwriters: books.underwriters.map((d) => d.plan ? { ...d, history: row(d.history, { unpaid: d.plan.unpaid, interest: 0, sales: [] }) } : d) }
       : {}),
     ...(books.insurers
-      ? { insurers: books.insurers.map((d) => d.plan ? { ...d, history: row(d.history, { unpaid: d.plan.unpaid, ...(d.plan.work ? { work: d.plan.work } : {}) }) } : d) }
+      ? { insurers: books.insurers.map((d) => d.plan ? { ...d, history: row(d.history, { unpaid: d.plan.unpaid, ...(d.plan.work ? { work: d.plan.work } : {}), ...(d.plan.estate === undefined ? {} : { estate: d.plan.estate, work: undefined }) }) } : d) }
       : {}),
     ...(books.swaps
       ? { swaps: books.swaps.map((d) => d.plan ? { ...d, history: row(d.history, { unpaid: d.plan.unpaid }) } : d) }

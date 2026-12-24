@@ -2,7 +2,7 @@
  * Catalog 31 at work on invented markets (12 §4.5): an insurer of a financial holding company in a state
  * of two counties, with outside agents and an agency of its own group. No shipped data, and no real company.
  */
-import {bankConfig,servicePools,serviceConfig,type AgencyContract,type BusinessTerms,type InsurerAppointment,type InsurerPolicy} from '@denovo/config';
+import {bankConfig,regionalModelConfig,servicePools,serviceConfig,type AgencyContract,type BusinessTerms,type InsurerAppointment,type InsurerPolicy} from '@denovo/config';
 import type {GameState} from '../src/index';
 import {exposure} from '../src/businesses/powers';
 import {claimsDue,claimsOf,payClaims,reservesOf,sum,type Accident,type Pair} from '../src/businesses/insurer-book';
@@ -13,6 +13,7 @@ import {child,desk,house,insurerBench,last,route,terms} from './insurer';
 import {fixtureAssets} from '../test/macro-fixture';
 import {industryFixture} from '../test/industry-fixture';
 import {marketsFixture} from '../test/markets-fixture';
+import {regionalFixture} from '../test/regional-fixture';
 
 /** A year's property and casualty premium of the three counties, dollars: two in the bank's state, one over the border. */
 export const PREMIUM=[900e6,300e6,500e6];
@@ -23,6 +24,13 @@ export function marketAssets(premium=PREMIUM){
   national:id==='insurance'?1040e9:30000*serviceConfig.pools[id].unit,nationalBanks:id==='wealth'?3000*250000:null,switchRate:id==='insurance'?.1:.12}));
  for(const id of servicePools)Object.assign(markets.loanTam.table.columns,{[id]:Float64Array.from(column(id))});
  return {...fixtureAssets(),industry:industryFixture(),markets};
+}
+/** The same three counties in a row along a shore: hurricanes so many times a year, each destroying at the least this share of buildings. A storm in one of the first two strikes the other nine times in ten. */
+export function stormAssets(hurricanes=.5,least=.005,premium=PREMIUM){
+ const assets=marketAssets(premium),each=(x:number)=>[x,x,x],shape=regionalModelConfig.hazards.tailShape['hurricane'] as number;
+ assets.markets.geo.counties.forEach((county,k)=>{county.adjacent=[k-1,k+1].filter(n=>n>=0&&n<3);});
+ return {...assets,regional:regionalFixture({counties:3,columns:{hurricaneFrequency:each(hurricanes),hurricaneLossRate:each(hurricanes*least*shape/(shape-1)),hurricaneSeason:each(0),
+  hailFrequency:each(0),hailLossRate:each(0),earthquakeFrequency:each(0),earthquakeLossRate:each(0)}})};
 }
 export const agent:AgencyContract={state:'CA',licenses:['casualty','life'],expires:300,carrier:'First outside carrier',accepted:true,appointmentEnd:290,consent:true,disclosures:true,
  alternate:{carrier:'Second outside carrier',share:.25,end:280},mix:[{product:'personal',share:.6},{product:'commercial',share:.3},{product:'life',share:.1}]};

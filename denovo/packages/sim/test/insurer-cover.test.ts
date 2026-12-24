@@ -205,7 +205,7 @@ describe('cover in the company’s own books (C1, C2)',()=>{
   const zero=new Float64Array(c.chart.leaves.length);zero[c.chart.leafByCode.get('1120') as number]=1000000000;
   const s=fresh();
   sign(s,cover(s));play(s);
-  const quote=(prior:ReturnType<typeof last>|undefined)=>quoteOf(c,{policy:{mode:'manual',review:true,margin:2,writing:{price:'standard',premium:1e12,utilization:1}},price:'standard',reason:'',seats:10,cost:0,kept:3100000000,renewals:0,balances:zero,prior});
+  const quote=(prior:ReturnType<typeof last>|undefined)=>quoteOf(c,{policy:{mode:'policy',review:true,margin:2,writing:{price:'standard',premium:1e12,utilization:1}},price:'standard',reason:'',seats:10,cost:0,kept:3100000000,renewals:0,balances:zero,prior});
   expect([quote(undefined),quote(last(s))].map(x=>[x.cause,x.ceiling])).toEqual([['its surplus',3000000000],['its surplus',3002000000]]);
  });
  it('comes to a storm in its last month and to none after it; the end is told, and nothing renews by itself in any mode',()=>{

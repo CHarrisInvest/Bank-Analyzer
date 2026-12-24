@@ -305,7 +305,7 @@ describe('its people and its end',()=>{
   expect(s.entityBooks?.insurers?.map(d=>[d.id,d.completed!==undefined])).toEqual([[1,true],[2,false]]);
   expect(last(s,1)).toMatchObject({officers:1,seats:1});
  });
- it('owes what it cannot pay, stops, and is put right by capital, also while it winds down',()=>{
+ describe('without the money for a bill',()=>{
   // The same company under a minimum of $10,000, so that it can run out of money before a state stops it.
   const q=bankConfig.insurer,poor=insurerBench({...bankConfig,insurer:{...q,license:{...q.license,surplus:1000000}}}),e=poor.engine;
   const both=(s:GameState,months=1)=>{
@@ -313,32 +313,42 @@ describe('its people and its end',()=>{
    expect(e.forecast(e.loadForecast(e.forecastPacket(s)),{months:2})).toEqual(e.forecast(s,{months:2}));
    poor.play(s,months);poor.play(copy,months);expect(e.hash(copy)).toBe(e.hash(s));
   };
-  // $50,000 is left after two months of its officers and systems.
-  const drained=()=>{const s=poor.open(terms,50000000+2*12860000+5000000);poor.play(s,2);expect(poor.balance(child(s).ledger,'1120')).toBe(5000000);return s;};
+  // So much is left after two months of its officers and systems.
+  const drained=(left=5000000)=>{const s=poor.open(terms,50000000+2*12860000+left);poor.play(s,2);expect(poor.balance(child(s).ledger,'1120')).toBe(left);return s;};
+  it('owes more than it has: its state takes it over at that close and winds it up the month after',()=>{
   const s=drained();
   both(s);
   expect(last(s)).toMatchObject({cost:12860000,paid:5000000,unpaid:7860000});
   expect(poor.balance(child(s).ledger,'2320')).toBe(-7860000);
-  expect(line(s).status).toBe('suspended');
+  expect(line(s).status).toBe('suspended');expect(desk(s).seized).toBe(last(s).month);
+  expect(poor.allowed(s,poor.fund(s,'capitalize',700000000))).toBe(false);
   both(s);
-  expect(last(s)).toMatchObject({paid:0,unpaid:2*12860000-5000000,finding:true});
-  poor.sign(s,poor.fund(s,'capitalize',700000000));both(s,2);
-  expect(last(s).unpaid).toBe(0);
-  poor.sign(s,poor.act(s,'restart'));both(s,2);
-  expect(line(s).status).toBe('effective');
-  // In a runoff it may be given what it owes or what its minimum lacks, whichever is more, and no more.
-  const x=drained();
+  expect(last(s)).toMatchObject({cost:0,paid:0,unpaid:0,finding:true,estate:-7860000});
+  expect(desk(s).completed).toBe(last(s).month);expect(poor.balance(child(s).ledger,'2320')).toBe(0);
+  });
+  it('is kept from that by money that is there before the close, and goes on once restarted',()=>{
+  const y=drained();
+  poor.sign(y,poor.fund(y,'capitalize',700000000));both(y,2);
+  expect(last(y).unpaid).toBe(0);expect(desk(y).seized).toBeUndefined();expect(line(y).status).toBe('suspended');
+  poor.sign(y,poor.act(y,'restart'));both(y);expect(line(y).status).toBe('effective');
+  });
+  it('may be given what its minimum lacks as it winds down, and no more; with less than its notice costs it is its state’s',()=>{
+  // Winding down it may be given what its minimum lacks, and no more. With less than its notice costs it is its state's.
+  const x=drained(4*7260000+5000000+500000);
   poor.sign(x,poor.act(x,'runoff'));poor.play(x);
-  const bill=4*7260000+5000000-5000000,lack=0-poor.standing(x).excess;
-  expect(last(x).unpaid).toBe(bill);
-  expect(lack).toBe(bill+1000000);
+  const lack=0-poor.standing(x).excess;
+  expect(last(x).unpaid).toBe(0);expect(lack).toBe(500000);
   expect(poor.allowed(x,poor.fund(x,'capitalize',lack+1))).toBe(false);
   poor.sign(x,poor.fund(x,'capitalize',lack));both(x);
-  expect(desk(x).completed).toBeUndefined();
-  both(x);
-  // The bill is paid the month after the money came, and then there is nothing left to do.
-  expect(last(x)).toMatchObject({paid:bill,unpaid:0});expect(desk(x).completed).toBe(last(x).month);
+  expect(desk(x).completed).toBe(last(x).month);expect(poor.balance(child(x).ledger,'1120')).toBe(1000000);
+  const z=drained();
+  poor.sign(z,poor.act(z,'runoff'));both(z);
+  expect(last(z)).toMatchObject({reason:'runoff',unpaid:4*7260000});expect(desk(z).seized).toBe(last(z).month);
+  both(z);
+  expect(last(z).estate).toBe(-4*7260000);expect(desk(z).completed).toBe(last(z).month);
+  });
  });
+
 });
 
 describe('beside the group’s other lines',()=>{

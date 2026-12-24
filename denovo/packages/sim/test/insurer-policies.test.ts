@@ -94,13 +94,13 @@ describe('how much it may cover (B5)',()=>{
  const zero=new Float64Array(c.chart.leaves.length),at=(surplus:number)=>{const x=zero.slice();x[c.chart.leafByCode.get('1120') as number]=surplus;return x;};
  const house:InsurerPolicy={mode:'manual',review:true,margin:2,writing:{price:'standard',premium:1e12,utilization:1}};
  const quote=(o:Partial<Parameters<typeof quoteOf>[1]>)=>quoteOf(c,{policy:house,price:'standard',reason:'',seats:1,cost:0,kept:0,renewals:0,balances:at(2e9),prior:undefined,...o});
- it('stops at the hours of its teams, at three times its surplus and at the player’s bound, whichever is least',()=>{
+ it('stops at the hours of its teams, under a rule at three times its surplus, and at the player’s bound, whichever is least',()=>{
   // One team, 5,000 policies of $2,000.
   expect(quote({})).toEqual({price:'standard',cause:'its teams',ceiling:1e9,room:1e9,agency:1e9});
   expect(quote({price:'premium'}).ceiling).toBe(1.1e9);
   expect(quote({policy:{...house,writing:{...need(house.writing),utilization:.5}},kept:4e8,renewals:3e7})).toMatchObject({ceiling:5e8,room:1e8,agency:7e7});
   // Ten teams: $20,000,000 of surplus carries $60,000,000, if the state's formula lets it.
-  expect(quote({seats:10})).toMatchObject({cause:'its surplus',ceiling:6e9});
+  expect(quote({seats:10,policy:{...house,mode:'policy'}})).toMatchObject({cause:'its surplus',ceiling:6e9});
   expect(quote({policy:{...house,writing:{...need(house.writing),premium:123456}}})).toMatchObject({cause:'the player’s bound',ceiling:123456});
   expect(quote({kept:2e9})).toMatchObject({room:0,agency:0});
   expect(quote({reason:'suspended'})).toMatchObject({cause:'suspended',room:0});
@@ -117,7 +117,7 @@ describe('how much it may cover (B5)',()=>{
  });
  it('lets a department head go no further than twice the authorized level',()=>{
   // Twelve teams and $25,000,000: the formula asks half of 22.25% of premium, twice of that the head keeps.
-  const wide={seats:12,balances:at(2.5e9)},head=quote({...wide,policy:{...house,mode:'delegated'}}),own=quote(wide);
+  const wide={seats:12,balances:at(2.5e9)},head=quote({...wide,policy:{...house,mode:'delegated'}}),own=quote({...wide,policy:{...house,mode:'policy'}});
   expect(own).toMatchObject({cause:'its surplus',ceiling:7.5e9});
   expect(head.cause).toBe('the capital its state requires');
   // 2 × ½ × √((0.2225 P)² + (0.003 × 2.5e9)²) = 2.5e9 − 0.16 P
@@ -183,22 +183,27 @@ describe('who decides (E6)',()=>{
 });
 
 describe('when it can no longer pay (A3, B2)',()=>{
- it('pays claims before people, owes what it cannot pay, writes nothing more, and goes on after the parent has paid in',()=>{
+ it('pays claims before people; what it cannot pay is told and is its state’s to settle, unless the parent has paid in before that close',()=>{
   // A company that needs only $200,000 of surplus, so that its people can use up its money.
   const x=marketBench({...bankConfig,insurer:{...q,license:{...q.license,surplus:20000000}}}),s=x.open(terms,160000000);
   x.sign(s,x.bounds(s,{},{mode:'manual'}));
   x.play(s);
-  let n=0;
-  while(!last(s).work?.late&&n++<70)x.play(s);
+  let n=0,before=x.engine.save(s);
+  while(!last(s).unpaid&&n++<70){const now=x.engine.save(s);x.play(s);if(desk(s).seized===last(s).month)before=now;}
   const w=work(s),h=last(s);
-  expect(w.late).toBeGreaterThan(0);expect(h.paid).toBe(0);expect(h.unpaid).toBeGreaterThan(0);
+  // The month’s claims are paid whole, and its people and systems with what is left.
+  expect(w.late).toBe(0);expect(two(w.paid)).toBeGreaterThan(0);expect(h.paid).toBeLessThan(h.cost);expect(h.unpaid).toBe(h.cost-h.paid);
   expect(line(s).status).not.toBe('effective');
-  // What is due stays in the reserves, and no cent of it is met with money that is not there.
-  expect(two(w.reserves)).toBeGreaterThanOrEqual(w.late);expect(b.balance(child(s).ledger,'1120')).toBeGreaterThanOrEqual(0);
-  expect(s.businesses.events.some(e=>e.message.includes('due and not paid'))).toBe(true);
+  expect(b.balance(child(s).ledger,'1120')).toBeGreaterThanOrEqual(0);
   x.engine.load(x.engine.save(s));
-  x.sign(s,x.fund(s,'capitalize',400000000));x.play(s,2);
-  expect(work(s).late).toBe(0);expect(last(s).unpaid).toBe(0);
-  x.engine.load(x.engine.save(s));
+  // Its state stepped in some months before the money ran out.
+  expect(need(desk(s).seized)).toBeLessThan(last(s).month);expect(x.allowed(s,x.fund(s,'capitalize',400000000))).toBe(false);
+  x.play(s);x.engine.load(x.engine.save(s));
+  // The month after, all it owes goes where all it has goes.
+  expect(last(s).estate).toBe(w.due-w.unearned-two(w.reserves)-h.unpaid);expect(desk(s).completed).toBe(last(s).month);
+  const y=x.engine.load(before);
+  x.sign(y,x.fund(y,'capitalize',400000000));x.play(y,2);
+  expect(desk(y).seized).toBeUndefined();expect(work(y).late).toBe(0);expect(last(y).unpaid).toBe(0);
+  x.engine.load(x.engine.save(y));
  });
 });

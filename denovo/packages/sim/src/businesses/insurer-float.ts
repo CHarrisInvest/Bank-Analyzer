@@ -7,7 +7,8 @@ import {MONTHS_PER_YEAR as YEAR} from '../core/time';
 import {sum,type Pair} from './insurer-book';
 
 /**
- * What an insurer does with the money it holds for policyholders (12 §4.5; 9.29), pure: it posts nothing.
+ * What an insurer does with the money it holds for policyholders, and with its own over what its state requires
+ * where the player says so (12 §4.5; 9.29), pure: it posts nothing.
  * It buys bonds of the Treasury and of investment-grade companies at par, in its own books, and holds them
  * until they come due or its claims need the cash. They pay interest by the month. What they are worth over
  * or under par waits in other comprehensive income; a sale brings it to income, once. Money is in cents.
@@ -69,7 +70,7 @@ const lots=(lot:number,n:number)=>Math.max(0,Math.floor(n/lot))*lot;
  */
 export function investing(policy:InsurerPolicy,warned:boolean):InsurerInvestments|undefined{
  const own=policy.invest;
- return !own||!warned||policy.mode==='manual'?own:{...own,...(policy.mode==='policy'?{other:0}:{share:0})};
+ return !own||!warned||policy.mode==='manual'?own:{...own,...(policy.mode==='policy'?{other:0}:{share:0,...(own.own?{own:0}:{})})};
 }
 /** What it may put in bonds: what it holds for policyholders, less what is owed to it and has not come in. */
 export const floatOf=(x:{unearned:number;reserves:Pair;due:number;recoverable:number})=>Math.max(0,x.unearned+x.reserves[0]+x.reserves[1]-x.due-x.recoverable);
@@ -78,8 +79,8 @@ export const floatOf=(x:{unearned:number;reserves:Pair;due:number;recoverable:nu
  * that puts less in bonds sells what is over it at once; otherwise what is over the share runs off as it
  * comes due. A company with nothing left to do sells the rest.
  */
-export function trade(c:Catalog,xs:readonly Bond[],month:number,y:Yields,x:{own:InsurerInvestments|undefined;terms:InsurerInvestments|undefined;changed:boolean;over:boolean;closing:boolean;float:number;spare:number}){
- const held=sum(xs,b=>b.par),most=(q:InsurerInvestments|undefined)=>q?Math.floor(q.share*x.float):0,kept=most(x.own);
+export function trade(c:Catalog,xs:readonly Bond[],month:number,y:Yields,x:{own:InsurerInvestments|undefined;terms:InsurerInvestments|undefined;changed:boolean;over:boolean;closing:boolean;float:number;/** Its own capital over the required minimum at the last close. */surplus?:number;spare:number}){
+ const held=sum(xs,b=>b.par),most=(q:InsurerInvestments|undefined)=>q?Math.floor(q.share*x.float+(q.own??0)*(x.surplus??0)):0,kept=most(x.own);
  if(x.over||x.changed&&held>kept){
   const {bonds,sold}=sell(xs,month,y,{par:x.over?held:held-kept});
   return {bonds,sold,bought:[0,0] as Pair};

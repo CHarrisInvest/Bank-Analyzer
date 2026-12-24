@@ -5,7 +5,7 @@ import {agencyBars,creditFiles,terminated,annuityRoute,licenseExpiry} from './ag
 import {providerDue,wealthBars} from './wealth';
 import {officerReview,trustBars} from './trust-office';
 import {bankerBars} from './capital-markets';
-import {insurerBars} from './insurer';
+import {insurerBars,seizedAt} from './insurer';
 import {nameTaken} from './insurer-policies';
 import {issuerBars} from './mortgage';
 import { businessCommandSchema, type BusinessCase, type BusinessCommand } from '@denovo/config';
@@ -68,6 +68,8 @@ export function submitBusiness(catalog: Catalog, regional: RegionalModel | null,
   const reject = (control = 'business'): ValidationResult => ({ ok: false, issues: [{ control, code: 'notAllowed' }] });
   const month = state.meta.monthIndex;
   if (!parsed.success || parsed.data.month !== month || !state.decisions) return reject();
+  // A company its state has taken over takes no more orders.
+  if(parsed.data.action!=='launch'&&seizedAt(state,parsed.data.id)!==undefined)return reject();
   if(parsed.data.action==='relicense')return submitLicense(catalog,regional,state,parsed.data)?null:reject('business.license');
   // Only a dated, non-binding proposal. Record the prior close, never a
   // fictional buyer or prospective cash. Keep ordinary intake and duties.
@@ -221,7 +223,8 @@ export function step(catalog: Catalog, regional: RegionalModel | null, state: Ga
     // An outside withdrawal uses the signed test and last close only. A
     // concurrent bank runoff settles through this same exit exactly once.
     const withdrawal = withdrawn(state,c)||providerDue(state,c)||terminated(state,c);
-    const action = withdrawal ? 'runoff' : c.pending;
+    const taken = c.status!=='runoff'&&seizedAt(state,c.id)!==undefined;
+    const action = withdrawal||taken ? 'runoff' : c.pending;
     c.pending = null;
     if (action === 'cancel' || action === 'runoff') {
       if (action === 'cancel') {
@@ -249,7 +252,8 @@ export function step(catalog: Catalog, regional: RegionalModel | null, state: Ga
       if(office){office.exit=month;delete office.pending;delete office.change;}
       const desk=state.entityBooks?.services?.desks.find(d=>d.id===c.id);
       if(desk){desk.exit=month;desk.hires=[];}
-      if (withdrawal && c.terms.route.mode === 'partner')
+      if (taken)log(state,c,'runoff under its state, to the last claim',true);
+      else if (withdrawal && c.terms.route.mode === 'partner')
         log(state,c,c.terms.lease?'Equipment vendor withdrew. Service existing files.':c.terms.agency?'Carrier appointments ended. Runoff with servicing obligations.':'Provider '+c.terms.route.counterparty+' terminated networking at the asset review. Runoff, no new fees.',true);
       else log(state, c, c.status);
       continue;

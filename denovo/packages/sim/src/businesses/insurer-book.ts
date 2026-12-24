@@ -120,12 +120,12 @@ export function turn(c:Config,opening:Policies,month:number,x:Changes){
  const policies:Policies={outside:stays.cohorts.map(earn),agency:agency.map(earn),accidents:from.accidents};
  return {policies,cancelled,placed:placed?.premium??0,refunds:[left.refund+stays.refund,own.refund] as Pair,earned,covered:coveredBy(policies)};
 }
-/** The month's claims at their first estimate, and what has been learned of the older ones: each correction reaches income once, so that a month's claims end at what they came to. Each storm is a claim on property of its own, under the cover in force. */
-export function claimsOf(c:Config,p:Policies,month:number,covered:number,luck:Pair,error:Pair,storms:readonly Pair[]=[],cover?:Omit<Held,'received'>){
+/** The month's claims at their first estimate, and what has been learned of the older ones: each correction reaches income once, so that a month's claims end at what they came to. Each storm is a claim on property of its own, under the cover in force. A month that draws none adds to its property claims what storms are expected to leave the company (`expected`). */
+export function claimsOf(c:Config,p:Policies,month:number,covered:number,luck:Pair,error:Pair,storms:readonly Pair[]=[],cover?:Omit<Held,'received'>,expected=0){
  const {mix}=c.insurer.policies,incurred:Pair=[0,0],developed:Pair=[0,0],accidents=p.accidents.slice();
  for(const a of p.accidents){const i=INSURED_LINES.indexOf(a.line);developed[i]=Number(developed[i])+estimate(c,a,month)-estimate(c,a,month-1);}
  for(const [i,line] of INSURED_LINES.entries()){
-  const ultimate=Math.round(covered*mix[line]*c.insurer.claims[line].ratio*Number(luck[i]));
+  const ultimate=Math.round(covered*mix[line]*c.insurer.claims[line].ratio*Number(luck[i]))+(i?0:expected);
   if(!ultimate)continue;
   const a:Accident={line,month,ultimate,booked:Math.round(ultimate*Number(error[i])),paid:0};
   accidents.push(a);incurred[i]=estimate(c,a,month);

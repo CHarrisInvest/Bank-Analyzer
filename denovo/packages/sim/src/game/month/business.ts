@@ -18,7 +18,7 @@ import {lockServicing,postServicing} from '../../businesses/servicing';
 import {lockMortgage,mortgageCosts} from '../../businesses/mortgage';
 import {lockAllocation} from '../../businesses/profit';
 import { lock, compete, postService, refresh } from '../../businesses/clearing';
-import { BANK_MANDATES, BANK_ORDERS, ISSUER_FAILURES, INSURED_CLAIMS, INSURER_ESTIMATES, REINSURER_FAILURE, INSURER_DISPUTE, MANDATES, ORDER_BOOK, NDFI, ABL, WAREHOUSE, RESPONDENTS,type MonthWork } from './parts';
+import { BANK_MANDATES, BANK_ORDERS, ISSUER_FAILURES, INSURED_CLAIMS, INSURER_ESTIMATES, REINSURER_FAILURE, INSURER_DISPUTE, STORM_ESTIMATES, DISASTERS, MANDATES, ORDER_BOOK, NDFI, ABL, WAREHOUSE, RESPONDENTS,type MonthWork } from './parts';
 import { closeEntities } from '../../businesses/books';
 import { settleEntities } from '../../businesses/settle';
 import type { GameState } from '../state';
@@ -86,7 +86,8 @@ export function businessSteps(parts: EngineParts, work: MonthWork): MonthSteps {
           ctx.mode==='stochastic'&&!work.driven&&book.desks.some(d=>d.pool==='merchant')?ctx.rngFor('credit',NDFI+2):null);
         // An insurer finds its customers among the premium its counties' agents have just been cleared for.
         if(s.entityBooks?.insurers)clearInsurers(parts,s,ctx.mode==='stochastic'&&!work.driven?
-          {luck:ctx.rngFor('events',INSURED_CLAIMS),error:ctx.rngFor('events',INSURER_ESTIMATES),dispute:ctx.rngFor('events',INSURER_DISPUTE),failure:ctx.rngFor('events',REINSURER_FAILURE)}:null,ctx.mode==='expectation');
+          {luck:ctx.rngFor('events',INSURED_CLAIMS),error:ctx.rngFor('events',INSURER_ESTIMATES),dispute:ctx.rngFor('events',INSURER_DISPUTE),failure:ctx.rngFor('events',REINSURER_FAILURE),
+           storms:{events:()=>ctx.rngFor('disasters',DISASTERS),miss:ctx.rngFor('events',STORM_ESTIMATES)}}:null,ctx.mode==='expectation');
       },
     ],
     feesAndCustomers: [

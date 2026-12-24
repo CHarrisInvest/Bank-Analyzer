@@ -26,6 +26,8 @@ export function reached(xs:Curve,age:number){
  */
 const claims=z.strictObject({ratio:share,frequency:share,spread:z.number().positive(),shared:charge,error:charge,known:curve,paid:curve})
  .refine(q=>{const last=q.paid.at(-1)?.[0]??0;return (q.known.at(-1)?.[0]??0)<=last&&Array.from({length:last},(_,k)=>k).every(k=>reached(q.known,k)>reached(q.paid,k));});
+/** Where what it holds for policyholders goes: the share put in bonds, the part of them that may be companies' bonds, and the term they are bought at. `own` puts so much of its own surplus over the required minimum beside it: none unless it is given. */
+const investments=z.strictObject({share:z.number().min(0).max(1),own:z.number().min(0).max(1).optional(),other:z.number().min(0).max(1),months:pos});
 /** Officers whatever the size, then underwriters and claims adjusters for each underwriting team. */
 const people=z.tuple([pos,count,count]);
 /**
@@ -43,7 +45,7 @@ export const insurerSchema=versioned(1,{
  license:z.strictObject({months:pos,filing:pos,surplus:pos}),
  capital:z.strictObject({cash:charge,bonds:z.strictObject({government:charge,other:charge}),receivables:charge,recoverables:charge,
   reserves:byLine,premiums:byLine,catastrophe:share,authorized:share,
-  levels:z.strictObject({company:z.number(),regulatory:z.number()}).refine(q=>q.company>q.regulatory&&q.regulatory>1),margin:z.number().min(1)}),
+  levels:z.strictObject({company:z.number(),regulatory:z.number()}).refine(q=>q.company>q.regulatory&&q.regulatory>1),/** The share of the authorized control level under which the state takes the company over. */takeover:share.lt(1),margin:z.number().min(1)}),
  team:z.strictObject({officer:pos,underwriter:pos,adjuster:pos,own:people,partner:people}),
  platform:z.strictObject({own:pos,partner:pos}),review:pos,
  policies:z.strictObject({mix:z.strictObject({property:share,casualty:share}).refine(q=>Math.abs(q.property+q.casualty-1)<1e-12),leverage:z.number().positive(),team:pos,
@@ -54,10 +56,18 @@ export const insurerSchema=versioned(1,{
  claims:z.strictObject({property:claims,casualty:claims}),
  cover:z.strictObject({delay:pos,basis:pos,reinsurers:z.array(z.strictObject({load:z.number().gt(1),least:share,default:share})).min(1)
   .refine(xs=>xs.every((x,i)=>{const y=xs[i-1];return !y||x.load>y.load&&x.least>=y.least&&x.default<y.default;}))}),
- /** Buildings behind a dollar of a county's property premium, and the part of the damage to them that insurers pay. */
- catastrophe:z.strictObject({values:z.number().positive(),insured:share}),
+ /** Buildings behind a dollar of a county's property premium, and the part of the damage to them that insurers pay; the share of a county's damaging events, by kind, that strike its neighbors too; how far a storm's first estimate misses; and how rare the storm is that the state's formula asks for. */
+ catastrophe:z.strictObject({values:z.number().positive(),insured:share,reach:z.record(z.string(),share),error:charge,odds:charge.gt(0)}),
  float:z.strictObject({classes:z.strictObject({government:z.string().nonempty(),other:z.string().nonempty()}),lot:pos,
   months:z.strictObject({least:pos,most:pos}).refine(q=>q.most>=q.least),cushion:count}),
+ /**
+  * The break-even study's cases and its bands: total assets of the group; customers who come, against what `agents` brings; storms as events
+  * a year and the share of the business each strikes, with their tail; teams; the terms the company runs on; and the adverse case, in
+  * which claims cost `stress` times as much, `quiet` of the customers come, and one hundred-year storm strikes in month `strike`.
+  */
+ study:z.strictObject({assets:z.array(pos).min(1),volumes:z.array(z.number().positive()).min(1),storms:z.array(z.tuple([z.number().positive(),share])).min(1),shape:z.number().gt(1),teams:z.array(pos).min(1),
+  invest:investments,cover:z.strictObject({reinsurer:pos,retention:share}),stress:z.number().gt(1),quiet:share,strike:pos,step:pos,capital:share,horizon:pos,ramp:pos}).refine(q=>q.strike<q.horizon&&q.ramp<q.horizon),
+ bands:z.strictObject({premium:z.tuple([pos,pos]),months:z.tuple([pos,pos])}).refine(q=>q.premium[0]<q.premium[1]&&q.months[0]<q.months[1]),
 });
 export const insurerConfig=parseConfig('businesses/insurer',insurerSchema,raw);
 /** Catalog 31. */
@@ -65,15 +75,14 @@ export const insurerLine='insurer';
 
 const name=z.string().trim().min(1).max(80),yes=z.literal(true);
 /**
- * What is signed for a certificate of authority: the company's own name, which an agency's contract may
- * give as its carrier; the home state; and an actuary's opinion. `accepted` says whether the officers, or
+ * What is signed for a certificate of authority: the company's own name, which no agency's outside carrier
+ * may have; the home state; and an actuary's opinion. `accepted` says whether the officers, or
  * the lead company of a partnership, took the post. No approval is presumed: the state's review grants it.
  */
 export const insurerMandate=z.strictObject({company:name,state:z.string().regex(/^[A-Z]{2}$/),actuary:yes,expires:pos,accepted:z.boolean()});
 /** What the player lets it write: the least it may charge, the most premium in force (cents a year), and the part of its teams' time that policies may take. */
 export const insurerBounds=z.strictObject({price:z.enum(INSURANCE_PRICES),premium:count,utilization:z.number().min(0).max(1)});
-/** Where what it holds for policyholders goes: the share put in bonds, the part of them that may be companies' bonds, and the term they are bought at. */
-export const insurerInvestments=z.strictObject({share:z.number().min(0).max(1),other:z.number().min(0).max(1),months:z.int().min(insurerConfig.float.months.least).max(insurerConfig.float.months.most)});
+export const insurerInvestments=investments.refine(q=>q.months>=insurerConfig.float.months.least&&q.months<=insurerConfig.float.months.most);
 /** Standing terms. `margin` is how many times the required minimum the company keeps when it pays a dividend. Without `writing` it covers nobody, and without `invest` it buys no bond. */
 export const insurerPolicy=z.strictObject({mode:z.enum(['manual','policy','delegated']),review:z.boolean(),margin:z.number().min(1).max(10),writing:insurerBounds.optional(),invest:insurerInvestments.optional()});
 /** The group's own agency (its case) places this share of its new property and casualty premium with the company. A share of nothing ends the appointment. */

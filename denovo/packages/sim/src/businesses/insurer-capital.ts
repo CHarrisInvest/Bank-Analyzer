@@ -5,6 +5,7 @@ import type {Catalog} from '../bank/catalog';
 import {netAssets} from '../bank/measures';
 import type {EntityBooks} from './books';
 import type {Close,Desk} from './insurer';
+import {keeps,type Cover} from './insurer-cover';
 
 /**
  * An insurer's statutory capital (12 §4.5; 9.29): what a state asks of the company itself, reckoned
@@ -28,17 +29,20 @@ export function riskCapital(c:Pick<Catalog,'config'>,x:Risks){
  const total=Math.sqrt(Object.values(parts).reduce((n,v)=>n+v*v,0)),authorized=up(q.authorized*total);
  return {parts,total,authorized,required:Math.max(license.surplus,authorized)};
 }
+/** The storm of a hundred years to a company with so much premium in force, less what its cover would bear of it. */
+export const netStorm=(c:Pick<Catalog,'config'>,worst:number|undefined,cover:Cover|undefined,force:number)=>keeps(cover,Math.round((worst??0)*force*c.config.insurer.policies.mix.property));
 /**
  * What a company weighs with these balances. The accounts do not say which line a reserve or a premium is
  * of: its close does. Premiums are a year's of the policies in force, which is what twelve months wrote less
  * what was given back, and less what a year of its cover costs; reserves are less what reinsurers bear of
- * claims still to be paid. Bonds count at cost, by whose they are.
+ * claims still to be paid. Bonds count at cost, by whose they are. The storm of a hundred years is the one worst
+ * storm of such a year, on the policies in force.
  */
 export function risksOf(c:Catalog,balances:ArrayLike<number>,close:Pick<Close,'work'>|undefined):Risks{
  const at=(code:string)=>Number(balances[leafOf(c.chart,code)]),w=close?.work,{mix}=c.config.insurer.policies,force=w?.force??0,x=w?.cession,[government,other]=w?.float?.held??[0,0];
  return {cash:at(c.roles.cash),bonds:{government,other},receivables:at(INSURANCE.due),recoverables:at(INSURANCE.recoverable)+at(INSURANCE.prepaid),
   reserves:{property:(w?.reserves[0]??0)-(x?.open??0),casualty:w?.reserves[1]??0},
-  premiums:{property:Math.max(0,force*mix.property-(x?.cover?.premium??0)),casualty:force*mix.casualty},catastrophe:0};
+  premiums:{property:Math.max(0,force*mix.property-(x?.cover?.premium??0)),casualty:force*mix.casualty},catastrophe:netStorm(c,w?.worst?.[1],x?.cover,force)};
 }
 /**
  * What a state counts of its equity. Tax assets count for nothing, and the company's own rules reserve all but
@@ -56,8 +60,10 @@ function positionOf(c:Catalog,balances:ArrayLike<number>,released:boolean,close:
  const surplus=surplusOf(c,balances),capital=riskCapital(c,risksOf(c,balances,close)),q=c.config.insurer.capital.levels;
  // A company that has paid its last claim has handed its license back.
  const required=released?0:capital.required,{authorized}=capital;
+ // Under this its state takes it over: a share of the control level alone, so that a small company short of its minimum surplus is not.
+ const floor=up(c.config.insurer.capital.takeover*authorized);
  const level:Level=released?'':surplus<required?'authorized':surplus<q.regulatory*authorized?'regulatory':surplus<q.company*authorized?'company':'';
- return {surplus,...capital,required,excess:surplus-required,ratio:required?surplus/required:null,level};
+ return {surplus,...capital,required,excess:surplus-required,ratio:required?surplus/required:null,level,floor,lost:!released&&surplus<floor};
 }
 export type Standing=ReturnType<typeof positionOf>;
 const released=(d:Desk,period:number)=>d.completed!==undefined&&d.completed<=period;
@@ -66,6 +72,18 @@ export function statutoryAt(c:Catalog,books:EntityBooks|undefined,id:number,peri
  const d=books?.insurers?.find(x=>x.id===id),child=books?.children.find(x=>x.scope===id);
  if(!d||!child||child.since>period)return null;
  return positionOf(c,periodRecord(child.ledger,period).closing,released(d,period),d.history.find(h=>h.month===period));
+}
+/** What would have brought the company to its legal minimum at a close, and not a cent more: the money itself counts among its assets. */
+export function cureOf(c:Catalog,books:EntityBooks|undefined,id:number,period:number){
+ const d=books?.insurers?.find(x=>x.id===id),child=books?.children.find(x=>x.scope===id);
+ if(!d||!child||child.since>period)return 0;
+ const balances=periodRecord(child.ledger,period).closing.slice(),cash=leafOf(c.chart,c.roles.cash),close=d.history.find(h=>h.month===period);
+ let paid=0;
+ for(;;){
+  const {excess}=positionOf(c,balances,released(d,period),close);
+  if(excess>=0)return paid;
+  paid-=excess;balances[cash]=Number(balances[cash])-excess;
+ }
 }
 /** The position on the company's books as they stand, an open month's income and costs included. */
 export function standingOf(c:Catalog,books:EntityBooks|undefined,id:number):Standing|null{
