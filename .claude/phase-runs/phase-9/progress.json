@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 746,
+  "sequence": 747,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-24T18:16:12.744Z"
+    "heartbeat": "2026-12-24T18:22:12.826Z"
   },
   "base": "cff85516bb486de277ca68ca6dad3b2e50778869",
-  "candidate": "a68ff90e759097a51480f67916623e84723f3232",
+  "candidate": "25d8312d0fd38138d39164b05cafd26940e2f33c",
   "files": [
     {
       "path": "denovo/packages/config/data/accounting/coa.json",
@@ -483,9 +483,9 @@
     {
       "path": "denovo/packages/sim/test/insurer-stress.test.ts",
       "mode": "100644",
-      "blob": "79c3215246cc20e3fef0eef4660c4c8dd8bf8c72",
-      "bytes": 16825,
-      "sha256": "23851e074fd0027087ba518d8ca0dbcadc91e0f2ddf3ef0a6f050fdf1ce0ac7d"
+      "blob": "5388dd8c767f67c0a294d3bc1b4abba5e02c681f",
+      "bytes": 17626,
+      "sha256": "aadac9bdf4f15414cd69f82a7068ed8874f4ab43e405388f13b30b42376573ed"
     },
     {
       "path": "denovo/packages/sim/test/insurer-study.test.ts",
@@ -4029,8 +4029,8 @@
     "ciCheck": null,
     "nextAction": "Builder d1 of unit D on the main tree (s29-d-brief.md); early-review round 2 in side copy r29b lands on it by a three-way merge; GitHub suite; whole-stage review"
   },
-  "parent": "50be8d52024591ffefca4f136487feb10e662c49",
+  "parent": "9ca0407fe45be50f05e4fe9f28d478828cc40cba",
   "event": "save",
-  "nonce": "4fc977ab-1f6d-4ada-b2a7-05e4d4615825",
-  "recordedAt": "2026-12-24T18:16:12.744Z"
+  "nonce": "013911bc-d73a-4387-bf71-4ea4256c1449",
+  "recordedAt": "2026-12-24T18:22:12.826Z"
 }

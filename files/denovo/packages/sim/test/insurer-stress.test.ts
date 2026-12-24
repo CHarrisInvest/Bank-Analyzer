@@ -5,6 +5,8 @@ import {child,desk,last,line,terms} from '../bin/insurer';
 import {agencyDesk,marketBench,need,work} from '../bin/insurer-market';
 import {cureOf,INSURANCE,statutoryAt} from '../src/businesses/insurer-capital';
 import type {Pair} from '../src/businesses/insurer-book';
+import {insurerValuation} from '../src/businesses/insurer-economics';
+import {investing} from '../src/businesses/insurer-float';
 import {estateOf} from '../src/businesses/insurer-policies';
 import {deskCash} from '../src/businesses/service';
 import {terms as banker} from '../bin/investment-bank';
@@ -51,6 +53,9 @@ describe('its state takes a company over (D2; the owner, 24 December 2026)',()=>
   const {surplus,authorized,required}=position(s);
   expect(required).toBe(5*M);expect(surplus).toBeLessThan(.7*required);expect(surplus).toBeGreaterThan(authorized);
   expect(desk(s).seized).toBeUndefined();expect(line(s).status).toBe('suspended');
+  // What it might fetch counts the one close that asked for a plan against it.
+  const closes=desk(s).history.length;
+  expect(insurerValuation(c,s,line(s),desk(s)).quality).toBeCloseTo((Math.min(12,closes)-1)/Math.min(12,closes),12);
  });
  it('ends its intake for good, takes no order and no money, pays the last claim it can, and sends nothing home',()=>{
   // It is left with less than the level asks and with cash enough to go on: the storm is paid within a year.
@@ -210,5 +215,8 @@ describe('customers who wait, and the company’s own surplus in bonds (rB 5; 9.
   const w=work(x),spare=deskCash(c,x,desk(x))+need(w.float).bought[0]-3*(w.paid[0]+w.paid[1]+last(x).cost);
   expect(need(w.float).bought[0]).toBe(Math.floor(Math.min(.5*over,spare)/1e6)*1e6);
   expect(need(w.float).bought[0]).toBeGreaterThan(0);sound(x);
+  // While the state would ask for a plan a policy buys no companies' bonds, and a department head nothing at all.
+  const own=(mode:'manual'|'policy'|'delegated')=>investing({mode,review:true,margin:2,invest:{share:.8,own:.5,other:.4,months:24}},true);
+  expect((['manual','policy','delegated'] as const).map(own)).toEqual([{share:.8,own:.5,other:.4,months:24},{share:.8,own:.5,other:0,months:24},{share:0,own:0,other:.4,months:24}]);
  });
 });
