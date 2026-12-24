@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 591,
+  "sequence": 592,
   "lock": {
     "id": "f89846e1362a142d94f284943ef6b57505f72304c953e9c419acf9c3f8c029a5",
     "started": "2026-12-23T18:29:25.200Z",
-    "heartbeat": "2026-12-24T04:37:36.864Z"
+    "heartbeat": "2026-12-24T04:49:46.106Z"
   },
   "base": "5baa460491b7961dcd92d01a2ea6bdc185e86c17",
   "candidate": "356c3a7a87eb0d9bf7e0cda28664f7b66faf4608",
@@ -3318,6 +3318,13 @@
       "sha256": "13ee29454c3bbf7060825d123048303adec9f25bdbd61d86171219e561bda66b"
     },
     {
+      "path": "s28-u0-side-0449.txt",
+      "mode": "100644",
+      "blob": "5d70b971b670744deeef3140e9d14bb5849fe439",
+      "bytes": 55782,
+      "sha256": "c7bbcb3aa6319c237eab8769e4016360cdc5bbfca54da810d4db93623e863d1a"
+    },
+    {
       "path": "s29-unit0-brief.md",
       "mode": "100644",
       "blob": "bbd0504aa7311b2ab1d59e6700e7d624eafbfe93",
@@ -3398,8 +3405,8 @@
     "ciCheck": null,
     "nextAction": "rX1 still reviewing the engine on the main tree. Builder u0 repairs the inherited faults in side copy u0 (s28-fix3-faults.md). When rX1 reports: part 1 (records) on the main tree, land u0, then fresh re-reviews"
   },
-  "parent": "88b689d69bba4c0ec199b8828f5359b5c38330a8",
+  "parent": "9da3e2902d2decf69ded1ea16e429ddbc838fe0a",
   "event": "save",
-  "nonce": "728335c1-91dd-4651-9f01-66bc05008702",
-  "recordedAt": "2026-12-24T04:37:36.864Z"
+  "nonce": "a7b01e83-cd8f-4490-969d-66620d023691",
+  "recordedAt": "2026-12-24T04:49:46.106Z"
 }
