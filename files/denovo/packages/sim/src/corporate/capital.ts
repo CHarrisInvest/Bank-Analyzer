@@ -77,13 +77,16 @@ export function consolidatedCapital(catalog: Catalog, books: Books, bank: Capita
   parentDta: CapitalBasis['dta'], averageAssets: number, targets: Targets) {
   const rules = catalog.config.capital;
   const { consolidated: group, advance } = books;
-  const common = group.equity - (books.preferred??0) - bank.accumulatedOci + bank.accumulatedOciIncluded;
+  // An insurer's bonds are treated as the bank's own are: marks on them count only where the bank's do.
+  const optOut = rules.aociOptOut && !bank.mandatoryOci, bonds = books.bonds, unsettled = optOut ? bonds?.oci ?? 0 : 0, unmarked = optOut ? bonds?.marks ?? 0 : 0;
+  const insured = (bonds?.items ?? []).map(({ value, ...x }) => optOut ? x : { ...x, exposure: value });
+  const common = group.equity - (books.preferred??0) - bank.accumulatedOci + bank.accumulatedOciIncluded - unsettled;
   const dta = { lossCarryforward: basis.dta.lossCarryforward + parentDta.lossCarryforward, timing: basis.dta.timing + parentDta.timing };
   const cash = group.cash - books.bank.cash - (bank.items.find(i => i.id === "operatingCash")?.exposure ?? 0);
   const financial = bank.items.find(i => i.id === "financialSubsidiaries")?.grossInvestment ?? 0;
   const other = financial + group.assets - bank.totalAssets - cash - parentDta.lossCarryforward - parentDta.timing;
-  // A dealer subsidiary's unsold bonds come out of the other assets, where the difference of the balance sheets puts them.
-  const unsold = books.underwriting ?? [], held = unsold.reduce((n, x) => n + x.exposure, 0);
+  // A dealer subsidiary's unsold bonds, and an insurer's, come out of the other assets, where the difference of the balance sheets puts them.
+  const unsold = [...(books.underwriting ?? []), ...insured], held = unsold.reduce((n, x) => n + x.exposure, 0) + unmarked;
   const base = regulatoryBase(rules, common, dta, basis.allowance, (_, kept) => [...bank.items.filter(item => item.id !== "financialSubsidiaries").map(item => {
     if (item.id === 'deferredTaxAssets') return { ...item, exposure: kept };
     if (item.id === 'cash') return { ...item, exposure: item.exposure + cash };
@@ -98,7 +101,7 @@ export function consolidatedCapital(catalog: Catalog, books: Books, bank: Capita
   // The insurers' own assets stay in the exposures and are weighed like any others. What leaves Tier 1 leaves the leverage ratio's assets too.
   const leverageAssets = averageAssets - deducted - insurance.tier1;
   const exposures = items.reduce((sum,i) => sum + (i.offBalance ? 0 : i.exposure),0);
-  if (exposures !== group.assets + basis.allowance - basis.excludedFromAssets - deducted ||
+  if (exposures !== group.assets + basis.allowance - basis.excludedFromAssets - unmarked - deducted ||
       group.equity !== books.parent.equity+(books.bankPreferred??0) || advance < 0) throw new Error('HC-R does not reconcile');
   const cet1Ratio = rwa > 0 ? cet1 / rwa : null;
   const tier1Ratio = rwa > 0 ? tier1 / rwa : null;
@@ -112,7 +115,7 @@ export function consolidatedCapital(catalog: Catalog, books: Books, bank: Capita
     (id === 'leverage' ? leverageRatio : id === 'cet1' ? cet1Ratio ?? Infinity : totalRatio ?? Infinity) < targets[id]);
   return { period: bank.period, totalAssets: group.assets, tangibleEquity: group.equity,
     tangibleEquityRatio: group.assets > 0 ? group.equity / group.assets : null, common, accumulatedOciIncluded: bank.accumulatedOciIncluded,
-    deductedLossCarryforwardDta: dta.lossCarryforward, deductedTimingDta, ...(base.deductedInvestments?{deductedInvestments:base.deductedInvestments}:{}), ...(insurance.required?{insurance}:{}), allowance: basis.allowance,
+    deductedLossCarryforwardDta: dta.lossCarryforward, deductedTimingDta, ...(base.deductedInvestments?{deductedInvestments:base.deductedInvestments}:{}), ...(insurance.required?{insurance}:{}), ...(unsettled?{subsidiaryOci:unsettled}:{}), allowance: basis.allowance,
     cet1, tier1, tier2, totalCapital, items, riskWeightedAssets: rwa, leverageAssets, cet1Ratio, tier1Ratio, totalRatio, leverageRatio,
     buffer, minimumMet: (buffer === null || buffer >= 0) && leverageRatio >= minimum.leverage, targets, missed };
 }

@@ -1,4 +1,5 @@
 import { commissions, details, eliminate, interests } from '../businesses/books';
+import { insurerBonds } from '../businesses/insurer-capital';
 import { adjustedShares,dividendScale } from './register';
 import {preferredCost} from './terms';
 import { shares } from './dividends';
@@ -246,10 +247,17 @@ function schedules(state:GameState,catalog: Catalog, ledger: Ledger, rows: Close
     lines,detail,credit,...(hasWealth?{wealth}:{}),...(hasTrust?{fiduciary,rcT:consolidated?null:fiduciary}:{}),
     servicing:{rights,deducted:rights-(item?.exposure??0),weighted:(item?.exposure??0)*(item?.weight??0)},
     equity: equityRollForward(chart, ledger, first.period, last.period),
-    securities: last.bank.holdings, hedges: last.bank.hedges,
+    securities: combined ? withInsurers(catalog, state, last) : last.bank.holdings, hedges: last.bank.hedges,
     holdingCapital: consolidated ? last.parent?.review?.capital ?? null : null,
     bankCapital: last.bank.capital, assessment: rows.reduce((v,r) => v + r.bank.assessment, 0),
     assessmentBase: Math.max(0, assessmentBase / observations.length) };
+}
+
+/** The bank's securities by class with those its group's insurers hold, all at par as they were bought. */
+function withInsurers(catalog: Catalog, state: GameState, last: Close) {
+  const { items } = insurerBonds(catalog, state.entityBooks, last.period);
+  if (!items.length) return last.bank.holdings;
+  return last.bank.holdings.map(x => ({ ...x, afs: cents(items.reduce((n, b) => n + (b.id.endsWith(':' + x.id) ? b.exposure : 0), x.afs)) }));
 }
 
 /** LP/SP-style parent schedule. No bank regulatory ratios or bank deposits. */

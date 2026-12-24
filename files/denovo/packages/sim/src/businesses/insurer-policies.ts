@@ -15,7 +15,7 @@ import {INSURANCE,riskCapital,risksOf,surplusOf} from './insurer-capital';
 import type {Close,Desk} from './insurer';
 import {stormsOf} from './insurer-catastrophe';
 import {ceded,failureOdds,forsaken,inForce,labelOf,openPart,reliedOn,type Cession} from './insurer-cover';
-import {comingDue,marketOf,sell,yieldsOf,parOf,type Bond,type Float} from './insurer-float';
+import {comingDue,floatOf,investing,marketOf,sell,yieldsOf,parOf,type Bond,type Float} from './insurer-float';
 import {log} from './lifecycle';
 import {deskCash} from './service';
 
@@ -90,13 +90,18 @@ export function openBook(parts:EngineParts,s:GameState,state:string):Book|undefi
 }
 
 type Row=Pick<Close,'cost'|'work'>;
-/** What comes with the policies themselves over the last twelve closes, claims, commissions and premium tax, as a share of premium earned; and people and systems on top. `net` is the share of claims once the cost of cover is taken from premium and what reinsurers bear from claims. */
+/** What comes with the policies themselves over the last twelve closes, claims, commissions and premium tax, as a share of premium earned; and people and systems on top. */
 export function ratios(rows:readonly Row[]){
  const earned=sum(rows,h=>h.work?.earned??0),claims=sum(rows,h=>h.work?sum([...h.work.incurred,...h.work.developed],n=>n):0);
  const selling=sum(rows,h=>h.work?h.work.commission+h.work.tax:0),office=sum(rows,h=>h.cost);
- const cost=sum(rows,h=>h.work?.cession?.cost??0),borne=sum(rows,h=>h.work?.cession?h.work.cession.borne-h.work.cession.lost:0),kept=earned-cost;
  const of=(n:number)=>earned?n/earned:null;
- return {earned,ceded:cost,loss:of(claims),net:kept>0?(claims-borne)/kept:null,expense:of(selling+office),combined:of(claims+selling+office),policies:of(claims+selling)};
+ return {earned,loss:of(claims),expense:of(selling+office),combined:of(claims+selling+office),policies:of(claims+selling)};
+}
+/** The same months gross, as passed to reinsurers, and net: premium earned less the cost of cover, and claims less what reinsurers bear of them. */
+export function grossAndNet(rows:readonly Row[]){
+ const earned=sum(rows,h=>h.work?.earned??0),claims=sum(rows,h=>h.work?sum([...h.work.incurred,...h.work.developed],n=>n):0);
+ const cost=sum(rows,h=>h.work?.cession?.cost??0),borne=sum(rows,h=>h.work?.cession?h.work.cession.borne-h.work.cession.lost:0);
+ return {gross:{earned,claims},ceded:{earned:cost,claims:borne},net:{earned:earned-cost,claims:claims-borne,loss:earned>cost?(claims-borne)/(earned-cost):null}};
 }
 /** The price of the month: the player's own, and never less. Not run by hand, it goes up where the policies cost too much of their premium over a year. */
 export function priceOf(c:Catalog,policy:InsurerPolicy,rows:readonly Row[]):InsurancePrice{
@@ -109,7 +114,7 @@ export function priceOf(c:Catalog,policy:InsurerPolicy,rows:readonly Row[]):Insu
 /**
  * The most premium it may have in force: the player's own bound, three times its surplus, the hours of its
  * teams, and what its surplus still carries in the state's formula once new policies have cost their
- * commission and tax. The first two of the last three count premium net of what its cover costs. A department head also keeps it over the level at which the state would ask for a plan.
+ * commission and tax. For its surplus and for the formula, premium is net of what its cover costs. A department head also keeps it over the level at which the state would ask for a plan.
  */
 export function quoteOf(c:Catalog,x:{policy:InsurerPolicy;price:InsurancePrice;reason:string;seats:number;cost:number;kept:number;renewals:number;balances:ArrayLike<number>;prior:Close|undefined}):Quote{
  const {policy,price,kept,prior}=x,q=c.config.insurer,w=policy.writing,shut=(cause:string):Quote=>({price,cause,ceiling:0,room:0,agency:0});
@@ -307,6 +312,12 @@ export function cashFor(x:{raw:number;coming:number;claims:number;cost:number;un
 }
 /** Cash that comes and goes before claims are paid, beside premium: interest, bonds repaid, and what passes between it and its reinsurers. */
 export const passing=(x:{coupons:Pair;matured:number},w:Pick<Work,'cession'>)=>x.coupons[0]+x.coupons[1]+x.matured+(w.cession?w.cession.collected-w.cession.paid:0);
+/** What decides the trades of a month's end: the player's terms and the month's, what the company holds for policyholders, and the cash left once some months of its claims and costs are kept. */
+export function tradeFor(c:Catalog,x:{month:number;policy:InsurerPolicy;reason:string;cost:number;work:Work;was:Close|undefined;warned:boolean;spare:number}){
+ const {policy,work:w,was}=x,closing=x.reason==='runoff';
+ return {own:policy.invest,terms:investing(policy,x.warned),changed:!!was&&JSON.stringify(policy.invest)!==JSON.stringify(was.policy.invest),over:closing&&!working(w),closing,
+  float:floatOf({...w,recoverable:w.cession?.recoverable??0}),spare:x.spare-c.config.insurer.float.cushion*(w.paid[0]+w.paid[1]+x.cost)};
+}
 /** Premium, commissions, cover and claims reach the company's own books, with what its bonds pay. Claims are paid before its people, with cash that is there or that bonds bring. */
 export function bookInsurers(c:Catalog,s:GameState){
  for(const d of s.entityBooks?.insurers??[]){

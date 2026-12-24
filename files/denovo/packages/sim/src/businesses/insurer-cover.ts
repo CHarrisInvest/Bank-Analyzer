@@ -67,10 +67,15 @@ export interface Cession {
  recoverable:number;/** The part of it that is on claims still to be paid. */open:number;
  failed?:number[];
 }
-/** The month's price of the cover, a quarter paid ahead at a time. */
+/** The month's price of the cover, a quarter paid ahead at a time. Above the premium it was priced for, the rest is owed to the month after. */
 function priced(x:Cover,month:number,property:number){
  const k=month-x.from,by=(n:number)=>Math.round(x.premium*n/YEAR),part=by(k+1)-by(k),cost=Math.round(part*Math.max(1,property/x.basis)),ahead=k-k%QUARTER+QUARTER;
  return {cost,quarter:k%QUARTER?0:by(ahead)-by(k),prepaid:by(ahead)-by(k+1),payable:cost-part};
+}
+/** What the month's cover costs, and what passes for it. What was paid ahead for cover that has gone is lost. */
+export function chargeOf(prior:Cession|undefined,cover:Cover|undefined,month:number,property:number){
+ const x=cover?priced(cover,month,property):{cost:prior?.prepaid??0,quarter:0,prepaid:0,payable:0};
+ return {cost:x.cost,paid:x.quarter+(prior?.payable??0),prepaid:x.prepaid,payable:x.payable};
 }
 /** The quarter due as a cover is signed. */
 export const depositOf=(x:InsurerCover)=>priced({...x,from:0},0,0).quarter;
@@ -101,8 +106,7 @@ export function ceded(c:Config,xs:readonly Accident[],x:{month:number;prior:Cess
   borne+=now-(a.month<month?bears(a.cover,estimate(c,a,month-1)):0);collected+=paid;recoverable+=now-a.cover.received-paid;
   return paid?{...a,cover:{...a.cover,received:a.cover.received+paid}}:a;
  });
- const price=cover?priced(cover,month,x.property):{cost:0,quarter:0,prepaid:0,payable:0},gone=cover?0:prior?.prepaid??0;
- const cession:Cession={...(cover?{cover}:{}),cost:price.cost+gone,paid:price.quarter+(prior?.payable??0),prepaid:price.prepaid,payable:price.payable,borne,lost,collected,recoverable,open:0,...(failed.length?{failed:failed.slice()}:{})};
+ const cession:Cession={...(cover?{cover}:{}),...chargeOf(prior,cover,month,x.property),borne,lost,collected,recoverable,open:0,...(failed.length?{failed:failed.slice()}:{})};
  return {accidents,cession};
 }
 /** Of what reinsurers owe, the part on claims the company has yet to pay. */

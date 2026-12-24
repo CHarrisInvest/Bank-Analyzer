@@ -31,16 +31,24 @@ export function riskCapital(c:Pick<Catalog,'config'>,x:Risks){
 /**
  * What a company weighs with these balances. The accounts do not say which line a reserve or a premium is
  * of: its close does. Premiums are a year's of the policies in force, which is what twelve months wrote less
- * what was given back.
+ * what was given back, and less what a year of its cover costs; reserves are less what reinsurers bear of
+ * claims still to be paid. Bonds count at cost, by whose they are.
  */
 export function risksOf(c:Catalog,balances:ArrayLike<number>,close:Pick<Close,'work'>|undefined):Risks{
- const at=(code:string)=>Number(balances[leafOf(c.chart,code)]),w=close?.work,{mix}=c.config.insurer.policies,force=w?.force??0;
- return {cash:at(c.roles.cash),bonds:{government:0,other:0},receivables:at(INSURANCE.due),recoverables:at(INSURANCE.recoverable)+at(INSURANCE.prepaid),
-  reserves:{property:w?.reserves[0]??0,casualty:w?.reserves[1]??0},premiums:{property:force*mix.property,casualty:force*mix.casualty},catastrophe:0};
+ const at=(code:string)=>Number(balances[leafOf(c.chart,code)]),w=close?.work,{mix}=c.config.insurer.policies,force=w?.force??0,x=w?.cession,[government,other]=w?.float?.held??[0,0];
+ return {cash:at(c.roles.cash),bonds:{government,other},receivables:at(INSURANCE.due),recoverables:at(INSURANCE.recoverable)+at(INSURANCE.prepaid),
+  reserves:{property:(w?.reserves[0]??0)-(x?.open??0),casualty:w?.reserves[1]??0},
+  premiums:{property:Math.max(0,force*mix.property-(x?.cover?.premium??0)),casualty:force*mix.casualty},catastrophe:0};
 }
-/** Tax assets count for nothing with a state, and the company's own rules reserve them in full. */
-export const surplusOf=(c:Catalog,balances:ArrayLike<number>)=>
- netAssets(c,balances)-Math.max(0,Number(balances[leafOf(c.chart,c.roles.deferredTaxAsset)])+Number(balances[leafOf(c.chart,c.roles.deferredTaxValuationAllowance)]));
+/**
+ * What a state counts of its equity. Tax assets count for nothing, and the company's own rules reserve all but
+ * those on its bonds in full. Investment-grade bonds stand at cost, so what the market makes of them, and the
+ * tax on that, is left out until they are sold.
+ */
+export function surplusOf(c:Catalog,balances:ArrayLike<number>){
+ const at=(code:string)=>Number(balances[leafOf(c.chart,code)]),{deferredTaxAsset,deferredTaxValuationAllowance,deferredTaxLiability}=c.roles;
+ return netAssets(c,balances)-at(c.config.securities.ledger.unrealized)-Math.max(0,at(deferredTaxAsset)+at(deferredTaxValuationAllowance))-at(deferredTaxLiability);
+}
 export const LEVELS=['','company','regulatory','authorized'] as const;
 /** Under `authorized` nothing new is written. The two above it only warn. */
 export type Level=(typeof LEVELS)[number];
@@ -68,7 +76,29 @@ export function standingOf(c:Catalog,books:EntityBooks|undefined,id:number):Stan
 export function requiredOf(c:Catalog,books:EntityBooks|undefined,period:number){
  return (books?.insurers??[]).reduce((n,d)=>n+(statutoryAt(c,books,d.id,period)?.required??0),0);
 }
-/** Money that is its policyholders' and reinsurers': never lent against, never paid out. */
+/** Cash that is its policyholders' and reinsurers', never lent against and never paid out: what it owes them, less the bonds it has bought with their money, at what they are worth, and what reinsurers owe it. */
 export function heldForPolicyholders(c:Catalog,balances:ArrayLike<number>){
- return 0-Number(balances[leafOf(c.chart,INSURANCE.unearned)])-Number(balances[leafOf(c.chart,INSURANCE.reserves)])-Number(balances[leafOf(c.chart,INSURANCE.payable)]);
+ const at=(code:string)=>Number(balances[leafOf(c.chart,code)]),{availableForSale,unrealized}=c.config.securities.ledger;
+ return Math.max(0,0-at(INSURANCE.unearned)-at(INSURANCE.reserves)-at(INSURANCE.payable)-at(availableForSale)-at(unrealized)-at(INSURANCE.recoverable));
+}
+/**
+ * The bonds of the group's insurers for the group's risk weights, which know the bonds and not only the
+ * account, and what is marked on them: at cost where the bank keeps its own marks out of capital, as the
+ * group then does with these. `left` is what such marks take out of common equity and out of assets.
+ */
+export function insurerBonds(c:Catalog,books:EntityBooks|undefined,period:number){
+ const items:{id:string;exposure:number;value:number;weight:number}[]=[];
+ let oci=0,marks=0;
+ for(const d of books?.insurers??[]){
+  const child=books?.children.find(x=>x.scope===d.id),f=d.history.findLast(h=>h.month===period)?.work?.float;
+  if(!child||child.since>period)continue;
+  const {closing}=periodRecord(child.ledger,period),at=(code:string)=>Number(closing[leafOf(c.chart,code)]),{availableForSale,unrealized}=c.config.securities.ledger;
+  const cost=at(availableForSale),mark=at(unrealized),tax=child.history.find(h=>h.period===period)?.tax.ociAsset??0;
+  oci-=Number(closing[c.chart.aoci]);marks+=mark+tax;
+  if(!cost)continue;
+  const other=Math.min(cost,f?.held[1]??cost),value=Math.min(cost+mark,f?.value[1]??cost+mark),{classes}=c.config.insurer.float;
+  for(const [id,exposure,worth] of [[classes.government,cost-other,cost+mark-value],[classes.other,other,value]] as const)
+   if(exposure)items.push({id:'insurer:'+d.id+':'+id,exposure,value:worth,weight:c.config.securities.classes.find(x=>x.id===id)?.riskWeight??1});
+ }
+ return {items,oci,marks};
 }

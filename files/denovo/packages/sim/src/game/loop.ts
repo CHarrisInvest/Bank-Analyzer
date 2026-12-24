@@ -824,7 +824,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
         ?? (patch.mortgage!==undefined?submitMortgage(catalog,draft,patch.mortgage):null)
         ?? (patch.syndications!==undefined?submitSyndications(catalog,draft,patch.syndications):null)
         ?? (patch.underwriting!==undefined?submitUnderwriting(catalog,draft,patch.underwriting):null)
-        ?? (patch.insurer!==undefined?submitInsurer(draft,patch.insurer):null)
+        ?? (patch.insurer!==undefined?submitInsurer(catalog,regional,draft,patch.insurer):null)
         ?? (patch.swaps!==undefined?submitSwaps(catalog,draft,patch.swaps):null)
         ?? (patch.securitization!==undefined?submitTrust(catalog,draft,patch.securitization):null)
         ?? (patch.lease!==undefined?submitLease(draft,patch.lease):null)

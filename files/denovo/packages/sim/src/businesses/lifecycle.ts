@@ -234,7 +234,7 @@ export function step(catalog: Catalog, regional: RegionalModel | null, state: Ga
       const underwriter=state.entityBooks?.underwriters?.find(d=>d.id===c.id);
       if(underwriter){underwriter.exit=month;delete underwriter.pending;delete underwriter.hire;}
       const insurer=state.entityBooks?.insurers?.find(d=>d.id===c.id);
-      if(insurer){insurer.exit=month;delete insurer.pending;delete insurer.hire;}
+      if(insurer){insurer.exit=month;delete insurer.hire;/* Cover signed with it stands: people are still covered. */if(!insurer.pending?.cover)delete insurer.pending;}
       const swap=state.entityBooks?.swaps?.find(d=>d.id===c.id);
       if(swap){swap.exit=month;delete swap.pending;delete swap.hire;}
       const trust=state.entityBooks?.trusts?.find(d=>d.id===c.id);
