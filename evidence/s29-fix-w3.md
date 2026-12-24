@@ -1,0 +1,19 @@
+# Stage 29, whole-stage correction round 3, the last — by the builder of unit D, on the main tree /home/user/Bank-Analyzer
+
+Terms approved by the owner: `/tmp/phase9-W3WptQ/evidence/owner-answer-third-round.md`. Reports: `s29/x1-report.md`, `s29/x2-report.md`; scripts in `s29/x1/`, `s29/x2/`. Rules as before: related tests only, typecheck, eslint; each new test shown to fail without its repair; no whole suite, no long play here; records
+are another agent's. Aim 30 to 45 minutes; at 45 the owner is told what takes the time.
+
+**First, the cause.** Three of the four faults that stopped the game were an insurer short of cash in an unusual month. Before mending anything, list EVERY payment out of the insurer's cash, at every step of the month and in every state (setting up, at work, suspended, lapsed, winding down, under its state,
+handed over): claims, commissions and agency's bill, people and officers, severance, vendors, cover's premium, bonds bought, federal and state tax, tax settled in April, advance repaid, distribution, refunds to policyholders, costs of forming and closing, money home at the end. For each: what the engine does when
+the cash is not there, what the check expects, what the save keeps, one test or the reason it cannot happen. The table goes into the handoff. Mend every gap it shows, of this stage's code.
+1. BLOCKING, x2 finding 1 (`settle.ts:448`): tax falls due beyond the cash of an insurer that is solvent, at work or in an ordinary runoff. The owner's rule: the tax waits and is paid when cash arrives, in order with the other bills; until then no new policies; the parent may pay it in under the existing rules
+   (`shortfall`, the standing, the three blocks). Engine, check, save and forecast say the same. No interest or penalty for lateness: say so as a default taken, with the other course. Only the insurer's behavior changes: `payIncomeTax` is shared, so other subsidiaries must come out the same to the cent; if one of
+   them can hit the same fault, NAME it with a reproduction and leave it (it goes to Stage 34). Test: `x2/tax-crash.test.ts` made a test of the stage, played on to the tax paid, saved and loaded each month.
+2. BLOCKING, x2 finding 2 (`settle.ts:276`): at settlement the bank must be well or adequately capitalized by the settlement's own measure. The reviewer's repair is a proposal. Test at the cent, with a real loss in the open month, both sides of the line, and critically under.
+3. x1 finding 1 (`estateOf`, news at `insurer.ts:238`): the state takes an income tax refund due as well. Count it before any lack is charged to the fund, whether it has come in or is still to come; nothing is left in the ended company, so nothing in the group's capital. Refunds found later (April) too.
+   Books, group, tax and saves tie; the news and guidance say what happens.
+4. x2 finding 3: a restart with a bill unpaid is refused: a test. x1 finding 2: the clause of `estateOf` for an advance that cannot be there: take it out or say in a comment why it stands.
+5. Probes for GitHub: (a) `storms.mts`: one storm, inside the cover, over its retention, over its limit, placed in EVERY month from the first policy to month 60, by Build, Lift-out and Partner, reinsurer paying slowly and failing, at work and winding down, monthly checks on, each month saved and loaded; in runs
+   of at most ten minutes, forty at most. (b) `crash.mts` with the seed `east`: the license was refused at setup, so it tested nothing; pick seeds that are licensed, or go on to the next, and let a run that played no game count as BAD. (c) this round's repairs in `errors.json`; x1's `reckon.py` way of
+   checking is not to be copied.
+Hand over `s29/fw3-handoff.md`: the table of payments, each point and its test, sentences for the records (the group's temporary drop in capital until the hand-over among them: x1 finding 3).

@@ -171,17 +171,43 @@ export interface TaxMonth {
 export function payIncomeTax(catalog: Catalog, bank: TaxBooks, period: number): void {
   const { roles, chart } = catalog;
   const tax = bank.tax;
+  collectRefund(catalog, bank, period);
+  if (!(tax.payable > 0)) return;
+  post(chart, bank.ledger, { period, phase: 'tax', source: 'tax.paid', lines: [debit(roles.taxesPayable, cents(tax.payable)), credit(roles.cash, cents(tax.payable))] });
+  tax.payable = 0;
+  tax.federalUnpaid = Math.min(0, tax.federalUnpaid);
+  tax.stateUnpaid = Math.min(0, tax.stateUnpaid);
+}
+
+/** Tax to each authority, cents. */
+export type TaxDue = Record<'federal' | 'state', number>;
+
+/**
+ * The same payment by a company whose cash may be out when it falls due: `due` as far as its cash goes, the
+ * federal part first. Gives back what has to wait. No interest is charged on it.
+ */
+export function payTaxFromCash(catalog: Catalog, bank: TaxBooks, period: number, due: TaxDue): TaxDue {
+  const { roles, chart } = catalog;
+  const tax = bank.tax;
+  collectRefund(catalog, bank, period);
+  const cash = Math.max(0, Number(bank.ledger.balances[leafOf(chart, roles.cash)]));
+  const federal = Math.min(due.federal, cash), state = Math.min(due.state, cash - federal), paid = federal + state;
+  if (paid > 0) post(chart, bank.ledger, { period, phase: 'tax', source: 'tax.paid', lines: [debit(roles.taxesPayable, cents(paid)), credit(roles.cash, cents(paid))] });
+  tax.payable -= paid;
+  tax.federalUnpaid -= federal;
+  tax.stateUnpaid -= state;
+  return { federal: due.federal - federal, state: due.state - state };
+}
+
+function collectRefund(catalog: Catalog, bank: TaxBooks, period: number): void {
+  const { roles, chart } = catalog;
+  const tax = bank.tax;
   if (tax.refundDue > 0 && createCalendar(catalog.config.game.startDate).monthOfYear(monthIndex(period)) === catalog.config.tax.refundMonth) {
     const amount = cents(tax.refundDue);
     post(chart, bank.ledger, { period, phase: 'tax', source: 'tax.refund', lines: [debit(roles.cash, amount), credit(roles.taxesReceivable, amount)] });
     tax.receivable -= tax.refundDue;
     tax.refundDue = 0;
   }
-  if (!(tax.payable > 0)) return;
-  post(chart, bank.ledger, { period, phase: 'tax', source: 'tax.paid', lines: [debit(roles.taxesPayable, cents(tax.payable)), credit(roles.cash, cents(tax.payable))] });
-  tax.payable = 0;
-  tax.federalUnpaid = Math.min(0, tax.federalUnpaid);
-  tax.stateUnpaid = Math.min(0, tax.stateUnpaid);
 }
 
 /** Federal adjustment in cents. Use the same half-month exposure for purchases and

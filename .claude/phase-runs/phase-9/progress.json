@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 800,
+  "sequence": 801,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-24T22:30:45.545Z"
+    "heartbeat": "2026-12-24T22:39:50.948Z"
   },
   "base": "cff85516bb486de277ca68ca6dad3b2e50778869",
-  "candidate": "e3c3709115d3bfcfada0a79b5f1a7d8280632865",
+  "candidate": "6cedb961edee348bb321cc7ec9e7157e3d23f49a",
   "files": [
     {
       "path": "denovo/README.md",
@@ -154,9 +154,9 @@
     {
       "path": "denovo/packages/sim/src/bank/tax.ts",
       "mode": "100644",
-      "blob": "bd77048053a9f743526360c79237f9d86bc479c8",
-      "bytes": 22008,
-      "sha256": "d27df24f4a69e4085812527bfdb5ba3974d3f829246a1ff677e44ba50c1ccab0"
+      "blob": "f679bc440a571f0e0a85c12ea1ad874684a8bf9d",
+      "bytes": 23219,
+      "sha256": "c4c24d672e198c3a599b5ddb659d00cde4f30e75270b43f8fb4bbcca7880cc19"
     },
     {
       "path": "denovo/packages/sim/src/businesses/agency-license.ts",
@@ -175,9 +175,9 @@
     {
       "path": "denovo/packages/sim/src/businesses/books.ts",
       "mode": "100644",
-      "blob": "89e16a12f1d11c4b0b9e32090adc573a39d8e646",
-      "bytes": 15691,
-      "sha256": "ec886897c87f774b9298e34ab24c6c4d3c888ffb47c2ec6af345dc8c65f22ead"
+      "blob": "300067746a55498ae145b87130453987818ee523",
+      "bytes": 16753,
+      "sha256": "7441fc00fd9549cbfa413c56cb863228dcaa4a22588388a5d6ad41d78fa94e31"
     },
     {
       "path": "denovo/packages/sim/src/businesses/catalog.ts",
@@ -196,9 +196,9 @@
     {
       "path": "denovo/packages/sim/src/businesses/entity-validation.ts",
       "mode": "100644",
-      "blob": "f8f8f11f6768bbba03d807ecafd1a6951c0edc67",
-      "bytes": 18821,
-      "sha256": "40ecf75caf1ca16e96d5a11089eb86f9deb4f9447fbd414162b59be31712bee2"
+      "blob": "49c85945f3523517f8daebdf0227ce13417caebe",
+      "bytes": 18891,
+      "sha256": "4e5d91d4b3a250c650fac5927d25cab395e53cb9ec6f8a8e718af60bda6e1e39"
     },
     {
       "path": "denovo/packages/sim/src/businesses/health.ts",
@@ -252,9 +252,9 @@
     {
       "path": "denovo/packages/sim/src/businesses/insurer-policies.ts",
       "mode": "100644",
-      "blob": "50915f39c46ead6ff7c24bf411554d06db213ced",
-      "bytes": 38376,
-      "sha256": "c5db586221dd3a6d5ee5f059eb853f379894e520e8016fe8b5b4566ea216d3c3"
+      "blob": "41f7a3b2d4a225a7a351f7aa78b63a913f2195f3",
+      "bytes": 38880,
+      "sha256": "37f9d812158037e3b086dce7bd21c06c1cbeb5bdc44dc7d7f13a07ff0d1dbd22"
     },
     {
       "path": "denovo/packages/sim/src/businesses/insurer-storms.ts",
@@ -273,16 +273,16 @@
     {
       "path": "denovo/packages/sim/src/businesses/insurer.ts",
       "mode": "100644",
-      "blob": "de55fe8ac9bd6d33d928989857a6541e795015ae",
-      "bytes": 29800,
-      "sha256": "b9207fc0115665dc6883b25daee33b47cf0adea255001837c3b84dab0644230f"
+      "blob": "d134cdc75df59080abebfde23e88a3eedabc2bc4",
+      "bytes": 32031,
+      "sha256": "e9cc434a8b5f0350a000be24c795990a342490f43863b31c0ea95adcc72212ab"
     },
     {
       "path": "denovo/packages/sim/src/businesses/lifecycle.ts",
       "mode": "100644",
-      "blob": "36a71463a3d5c5600e14cd9cf22144abb9a138ed",
-      "bytes": 29672,
-      "sha256": "d1e032c099d1a8c2b176ba865f823236e08295d022d80c4c1f6a1213e2235e2f"
+      "blob": "8d0d549cf962a0d043674615f021c309fb34355b",
+      "bytes": 29719,
+      "sha256": "30e7200c3e5508049f863e3256d167d4564b7d3a8079a7f8a56b0f9fbab1d3d0"
     },
     {
       "path": "denovo/packages/sim/src/businesses/powers.ts",
@@ -301,16 +301,16 @@
     {
       "path": "denovo/packages/sim/src/businesses/selectors.ts",
       "mode": "100644",
-      "blob": "883f82ceb09e6c7ea16c99ba0e8b59e1a2445d9a",
-      "bytes": 68629,
-      "sha256": "040f74cb49f599c1649c66689e096bcb5b0c72c3f8231cb9525256976a657365"
+      "blob": "854bfb8892c687c732fcae6473c99c5319f8a5fa",
+      "bytes": 69003,
+      "sha256": "c0b23f95a62004e058190496619a0b8e6018e59e1a9ddac8251624028320206c"
     },
     {
       "path": "denovo/packages/sim/src/businesses/settle.ts",
       "mode": "100644",
-      "blob": "4b00d8a4126e09b2e954e7c76ec781418237be55",
-      "bytes": 30379,
-      "sha256": "c7f8d04a0db277f2fd6f874f4c80971f1f5d579b35146694b5022c6a2ebbdba3"
+      "blob": "6126dc0d2b7284133e8497389d9d3df911687963",
+      "bytes": 30961,
+      "sha256": "a362e551e19dcf4f89c1d95b34e48153cbce957d15a9b40ee7dbb219ac5b5e58"
     },
     {
       "path": "denovo/packages/sim/src/businesses/validation.ts",
@@ -677,6 +677,13 @@
       "blob": "e666376e4ca3c7045f17727832be3e0079f09fb7",
       "bytes": 699,
       "sha256": "97f82a895cbcbe48483b0b8b42fe747ff04cede3eb560df6f38d439a2ccc81a9"
+    },
+    {
+      "path": "owner-answer-third-round.md",
+      "mode": "100644",
+      "blob": "a9853779b3966aa7448644a63e9fab409f6be56c",
+      "bytes": 968,
+      "sha256": "fc2a8d9b1d141c5a5bb9202f72dd0da95853709f5dc331168333da28c4520732"
     },
     {
       "path": "owner-answers-s28-s29.md",
@@ -3899,6 +3906,13 @@
       "sha256": "24660f27728c07090a000a6e94b915933e1c4d14148ccf57df4f5d23504d1f26"
     },
     {
+      "path": "s29-fix-w3.md",
+      "mode": "100644",
+      "blob": "61fdc5c1e7afff929fe8d35b260ccf2607274f80",
+      "bytes": 3867,
+      "sha256": "038002d23f8a096a4ca117ec5ba9e1092832d915404313d6b7dca673ddfb7bea"
+    },
+    {
       "path": "s29-fix1.md",
       "mode": "100644",
       "blob": "7f617c2eda263c4a245cf3afa6d2d9bf66a9104b",
@@ -4079,6 +4093,13 @@
       "blob": "0e55928d2b78ad966981a10fe12b51c159283a16",
       "bytes": 26200,
       "sha256": "5e35d281a9b259a7fd61c9d5de84cf31b7dff822d67864200c37968f6bb7e63a"
+    },
+    {
+      "path": "s29-suite-f.md",
+      "mode": "100644",
+      "blob": "66dcfe2c4ce3c5759283d6f27a55b492f4651a96",
+      "bytes": 24244,
+      "sha256": "f0f4bf3deea4a342e10411cd4699ea3a10f8e959203bd5bdb6f4acde52d7544b"
     },
     {
       "path": "s29-supplied-1.txt",
@@ -4414,9 +4435,9 @@
     "stage": 29,
     "stageBase": "cff85516bb486de277ca68ca6dad3b2e50778869",
     "lastApprovedStage": 28,
-    "status": "BLOCKED",
+    "status": "FIXING",
     "unit": "Whole stage",
-    "role": "reviewer",
+    "role": "builder",
     "completedUnits": [],
     "fixAttemptsUsed": 2,
     "checks": [
@@ -4459,7 +4480,8 @@
       "Whole-stage correction round 2 of 2 of Stage 29 opened 24 December 2026, about 20:50 UTC (s29-fix-w2.md), to the original builder. If the review after it fails, the stage stops and goes to the owner. GitHub on tree 3ee48ad0: every test passes, 84 of 88 deliberate errors caught, the four others foretold.",
       "Owner, 24 December 2026: the parent may not add capital to its insurer while the bank is under a consent order, while regulators have restricted the parent, or while the bank is undercapitalized (owner-answer-support-blocks.md). Sent to the builder within round 2.",
       "Whole-stage round 2 of 2 of Stage 29 handed in READY after 47 minutes (s29-fw2-handoff.md). As it changes what is saved and how a hand-over is reckoned, the full review is repeated, by the owner's rule, by two fresh reviewers. The owner was told at 45 minutes what took the time.",
-      "Owner, 24 December 2026: a second session builds Stage 31 once Stage 29 is committed, on its own temporary branch claude/phase-9-stage-31, never merged directly; this session reviews, merges and commits (owner-answer-second-session.md, s31-session-brief.md)."
+      "Owner, 24 December 2026: a second session builds Stage 31 once Stage 29 is committed, on its own temporary branch claude/phase-9-stage-31, never merged directly; this session reviews, merges and commits (owner-answer-second-session.md, s31-session-brief.md).",
+      "Owner, 24 December 2026: a third and final whole-stage correction round for Stage 29, on the terms in owner-answer-third-round.md. Opened about 22:50 UTC (s29-fix-w3.md). If the full review after it fails, stop and go back to the owner."
     ],
     "assumptions": [
       "W8 unused for Stage 29. Agents play no game on supplied data. Frozen: s29-checklist.md, s32-checklist.md.",
@@ -4486,17 +4508,15 @@
       "STATUS in the tree carries the verified Stage 28 receipt, the one pending edit at the stage boundary.",
       "Source checks with the owner for Stage 29: the 70% takeover line, and whether the group deduction is measured at the authorized level or at 200% of it (9.29.3)."
     ],
-    "blockers": [
-      "Stage 29: both whole-stage correction rounds used and the full review after them failed (x2, two findings). Stopped by the owner's rule; the owner is to decide on a further round, on the tax refund an ended insurer keeps, and on the deficit the group carries until the hand-over."
-    ],
+    "blockers": [],
     "wholeStagePass": false,
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Owner's decision on a third whole-stage correction round for Stage 29. Nothing is to be edited in the engine until then. No commit to phase-9"
+    "nextAction": "Unit D builder at work on s29-fix-w3.md, clock started; then GitHub suite with the storm probes, a full review by fresh reviewers, W13, chain, commit; then the second session for Stage 31 (s31-session-brief.md) and Stage 30 here"
   },
-  "parent": "370063549930c04e60697b99230cabbd1a3056b7",
+  "parent": "f6606d8641d5e37e0e641b5ea388653c75e16110",
   "event": "save",
-  "nonce": "0758e598-a1c2-4ec5-b33c-5e3fe4979bcb",
-  "recordedAt": "2026-12-24T22:30:45.545Z"
+  "nonce": "3d26e632-61f0-407a-913d-a086e07dc7bd",
+  "recordedAt": "2026-12-24T22:39:50.948Z"
 }

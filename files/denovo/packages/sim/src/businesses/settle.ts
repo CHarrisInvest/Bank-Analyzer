@@ -21,7 +21,7 @@ import { ledgerBalance } from '../bank/bank';
 import type { Catalog } from '../bank/catalog';
 import { fundingMix } from '../bank/liquidity';
 import { collateralPosition } from '../bank/pledging';
-import { payIncomeTax, returnSchedule } from '../bank/tax';
+import { payIncomeTax, payTaxFromCash, returnSchedule } from '../bank/tax';
 import { restrict } from '../bank/limitations';
 import { classTotal } from '../bank/measures';
 import { cents, roundHalfAway } from '../core/money';
@@ -35,7 +35,7 @@ import type { ValidationResult } from '../game/decisions';
 import type { GameState } from '../game/state';
 import { currentConsent, deliberate, type Proposal } from '../governance/consent';
 import type { RegionalModel } from '../regional/model';
-import { coverage, closeEntities, form, type EntityBooks, type Subsidiary } from './books';
+import { coverage, closeEntities, form, taxDue, type EntityBooks, type Subsidiary } from './books';
 import { log, mandate } from './lifecycle';
 import { exposure, isParent, powers, profile, schedule, standingBars } from './powers';
 
@@ -273,7 +273,8 @@ export function safe(c: Catalog, s: GameState, month: number, register?: Covered
       }
     }
   return (
-    (relief || (cap.wellCapitalized && !cap.deNovoLeverageShortfall)) &&
+    // Money for an insurer's policyholders goes in past a bank that has slipped to adequately capitalized, by the month's own books, and no further.
+    (relief ? cap.wellCapitalized || cap.category === 'adequatelyCapitalized' : cap.wellCapitalized && !cap.deNovoLeverageShortfall) &&
     (!group ||
       (!group.plan.deficient &&
         !group.debt.excessive &&
@@ -445,7 +446,10 @@ function stage(c: Catalog, s: GameState, month: number, x: Subsidiary) {
       prior.amount,
     );
   }
-  if (month % 3 === 0) payIncomeTax(c, x, month);
+  // An insurer's cash may be out on claims its reinsurer has yet to pay: its tax waits, and is paid as cash comes.
+  const insurer = s.entityBooks?.insurers?.some((d) => d.id === x.scope);
+  const late = insurer ? payTaxFromCash(c, x, month, taxDue(x, month)) : null;
+  if (!insurer && month % 3 === 0) payIncomeTax(c, x, month);
   if (x.since < month && s.common.registers.at(-1)?.month === month && s.common.registers.at(-1)?.change)
     restrict(c, x.tax, month, Math.max(0, classTotal(c, x.ledger.balances, 'equity')));
   x.history.push({
@@ -458,6 +462,7 @@ function stage(c: Catalog, s: GameState, month: number, x: Subsidiary) {
     fee: 0,
     capital: 0,
     collateral: 0,
+    ...(late && late.federal + late.state > 0 ? { late } : {}),
   });
 }
 
