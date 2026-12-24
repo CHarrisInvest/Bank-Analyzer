@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 719,
+  "sequence": 720,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-24T16:47:01.290Z"
+    "heartbeat": "2026-12-24T16:47:18.504Z"
   },
   "base": "cff85516bb486de277ca68ca6dad3b2e50778869",
   "candidate": "b61b3bca90e9f5d1b1b161050f7b3f3185a98be2",
@@ -3465,6 +3465,13 @@
       "sha256": "06ace58156af6727ab4038b0b52d5fdb2aa28d7b58e3378b07355db351679518"
     },
     {
+      "path": "s29-c1-handoff.md",
+      "mode": "100644",
+      "blob": "1d6ccdf94dcf9db8783364621f98b8cac4c0dcb4",
+      "bytes": 11865,
+      "sha256": "4ea09fa912b2d7c1c05d5027fab2d61320fe7d15e18dde536afae2202d2715d5"
+    },
+    {
       "path": "s29-checklist.md",
       "mode": "100644",
       "blob": "2deae3a3d032a67635a76c15c9fa103c013821bf",
@@ -3505,6 +3512,13 @@
       "blob": "c30d98eba84f548186e97e5e0ce831556f06b606",
       "bytes": 18134,
       "sha256": "9bfbf83b494fc2627850306f1d7a6eb5281892f5e98a295393742bdba4abdf35"
+    },
+    {
+      "path": "s29-design4.md",
+      "mode": "100644",
+      "blob": "d26826d4c65d9c1f469e7f2235d1215135e285ee",
+      "bytes": 23723,
+      "sha256": "16d78e44cb139e23767f6f88ba2d98dc5ae1f855d80b3d7c7d7554fa2f95861c"
     },
     {
       "path": "s29-f1-final.txt",
@@ -3853,7 +3867,8 @@
     "assumptions": [
       "W8 unused for Stage 29. Agents play no game on supplied data. Frozen: s29-checklist.md, s32-checklist.md.",
       "Stage 32 built early in side copy s32 (READY, s32-b1-handoff.md); its unit review runs in the frozen copy. It lands only after 29, 30 and 31 and is then reviewed as a whole again.",
-      "Container restarted 24 December 2026, 12:38 UTC. The tree equalled checkpoint 668 (0c0e6c84); side copies, scratch and the session directory survived; the three agents resumed. Any suite they had running must be run again by them."
+      "Container restarted 24 December 2026, 12:38 UTC. The tree equalled checkpoint 668 (0c0e6c84); side copies, scratch and the session directory survived; the three agents resumed. Any suite they had running must be run again by them.",
+      "Unit C of Stage 29 built (tree in s29-c1-handoff.md), no separate review (owner-approval-process3.md). For the log: the premium a cover is priced on was changed after a first print-out, no config figure moved."
     ],
     "reviewFindings": [
       "FAIL, unit A of Stage 29, reviewer rA on tree 0bd2ee25: a runoff or conversion in the month after setup makes an invalid close; signed and settled parent capital is refused when the month costs had taken the insurer under its minimum. Seven non-blocking findings. See s29-rA-report.md.",
@@ -3872,10 +3887,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Early-review round 2 in side copy r29b (s29-fix2.md, against tree 73a00478); unit C hands in on the main tree; land the fix on it, GitHub suite, then unit D, then the whole-stage review with two rounds of its own"
+    "nextAction": "GitHub suite on unit C; land early-review round 2 from side copy r29b when it hands in; then unit D (d-notes.md)"
   },
-  "parent": "7b7c301a62f55d2aa8f1514101892603ff7fb832",
+  "parent": "6290d933c8d78d0b1caf404f15588c32e4f6e33d",
   "event": "save",
-  "nonce": "3c4315c1-e2f0-461d-8329-8ad69854161c",
-  "recordedAt": "2026-12-24T16:47:01.290Z"
+  "nonce": "e1ec2300-3bb5-4dbd-82ce-f6d763c22919",
+  "recordedAt": "2026-12-24T16:47:18.504Z"
 }
