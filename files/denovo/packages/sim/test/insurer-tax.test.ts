@@ -83,6 +83,9 @@ describe('tax that falls due while the cash is out on claims (E4; the owner, 24 
   refused(y=>{delete row(y).late;});refused(y=>{row(y,month(y)-2).late={federal:1,state:0};});refused(y=>{row(y,month(y)-2).late={federal:0,state:0};});
   refused(y=>{const x=row(y).settlement;x.federal.paid-=1;x.state.paid+=1;});
   refused(y=>{const x=row(y).tax;x.federal.unpaid-=1;x.state.unpaid+=1;});
+  // One cent paid to the state before the federal part was, in every place that says so.
+  refused(y=>{const {late,settlement,tax}=row(y),z=child(y).tax,l=need(late);l.federal++;l.state--;settlement.federal.paid--;settlement.state.paid++;tax.federal.unpaid++;tax.state.unpaid--;z.federalUnpaid++;z.stateUnpaid--;});
+  refused(y=>{const {tax}=child(y);tax.federalUnpaid++;tax.stateUnpaid--;});refused(y=>{child(y).tax.refundDue=1;});
  });
 });
 
@@ -95,8 +98,8 @@ describe('a refund still to come to a company its state ends (D2; the owner, 24 
   return {s,x};
  };
  const equity=(s:GameState)=>classTotal(c,child(s).ledger.balances,'equity');
- it.each([['alone, in the January after',{52:[[30*M,30*M]],53:[[30*M,30*M]]},54,0],['beside tax it owes and has no cash for, which it is counted before',{52:[[20*M,25*M]],53:[[13*M,16*M]]},55,7_977_285]] as const)('goes to its state with all else, %s',(_name,hits,month_,owes)=>{
-  const {s,x}=ended(hits as Record<number,Pair[]>),refund=7_951_761,{tax}=child(x);
+ it.each([['alone, in the January after',{52:[[30*M,30*M]],53:[[30*M,30*M]]},54,0],['beside tax it owes and has no cash for, which it is counted before',{52:[[20*M,25*M]],53:[[13*M,16*M]]},55,7_977_285]] as [string,Record<number,Pair[]>,number,number][])('goes to its state with all else, %s',(_name,hits,month_,owes)=>{
+  const {s,x}=ended(hits),refund=7_951_761,{tax}=child(x);
   expect(desk(s).completed).toBe(month_);expect(last(s).estate).toBeDefined();
   expect([tax.receivable,tax.refundDue,tax.payable,cash(x)]).toEqual([refund,refund,owes,0]);
   // Its whole deficit at the last close, the refund in it, is what others now pay; it is left with its tax, the cash for that, and nothing.
@@ -110,7 +113,7 @@ describe('a refund still to come to a company its state ends (D2; the owner, 24 
   expect(child(s).history.filter(h=>h.period>=month_).every(h=>!h.settlement.federal.refunded&&!h.settlement.state.refunded)).toBe(true);
   expect(cash(s)).toBe(0);expect(child(s).tax.payable).toBe(0);expect(equity(s)).toBe(0);
   for(const scope of ['consolidated','bank','company','parent'] as const)engine.statements(s,{scope});
-  for(const f of [(y:GameState)=>{child(y).tax.refundDue=1;child(y).tax.receivable=1;},(y:GameState)=>{row(y).tax.receivable=1;},(y:GameState)=>{row(y,57).settlement.federal.refunded=1;}]){
+  for(const f of [(y:GameState)=>{child(y).tax.refundDue=1;child(y).tax.receivable=1;row(y).tax.receivable=1;},(y:GameState)=>{row(y).tax.receivable=1;},(y:GameState)=>{row(y,57).settlement.federal.refunded=1;}]){
    const y=structuredClone(s);f(y);expect(()=>engine.load(engine.save(y)),f.toString()).toThrow();
   }
  });

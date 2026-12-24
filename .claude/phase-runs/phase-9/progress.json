@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 806,
+  "sequence": 807,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-24T22:53:05.639Z"
+    "heartbeat": "2026-12-24T22:56:07.901Z"
   },
   "base": "cff85516bb486de277ca68ca6dad3b2e50778869",
-  "candidate": "01bbd28810c18a1d31fb63834ff4ad0e21373f69",
+  "candidate": "c5ad64de6e0d96627141a574ebb0c6b05b34e561",
   "files": [
     {
       "path": "denovo/README.md",
@@ -273,9 +273,9 @@
     {
       "path": "denovo/packages/sim/src/businesses/insurer.ts",
       "mode": "100644",
-      "blob": "d134cdc75df59080abebfde23e88a3eedabc2bc4",
-      "bytes": 32031,
-      "sha256": "e9cc434a8b5f0350a000be24c795990a342490f43863b31c0ea95adcc72212ab"
+      "blob": "a04ff43cc3f2a78005419613d1ad49341194bdd8",
+      "bytes": 32465,
+      "sha256": "c67937463af77b4d9955bbe483e15f1af7b3e0dde71e09a5c630887c9816e7b6"
     },
     {
       "path": "denovo/packages/sim/src/businesses/lifecycle.ts",
@@ -532,9 +532,9 @@
     {
       "path": "denovo/packages/sim/test/insurer-tax.test.ts",
       "mode": "100644",
-      "blob": "53aff1482a5ee1c6e4b9b679c940810a7e66b0da",
-      "bytes": 10295,
-      "sha256": "d3c9244053482293c8ffbc7cf3bb49d77d4b0b982a6e4b5923b06dc468275e69"
+      "blob": "01363d53856c207361e8dbda2a6f3c144bfae6d1",
+      "bytes": 10769,
+      "sha256": "243de2df79732437835f915f059e89a4de8b6b1292481ae2768170dd86966d3c"
     },
     {
       "path": "denovo/packages/sim/test/insurer-writing.test.ts",
@@ -4523,8 +4523,8 @@
     "ciCheck": null,
     "nextAction": "Unit D builder at work on s29-fix-w3.md, clock started; then GitHub suite with the storm probes, a full review by fresh reviewers, W13, chain, commit; then the second session for Stage 31 (s31-session-brief.md) and Stage 30 here"
   },
-  "parent": "4c014239ddc1cdff7726b32bd67d81088cfd2679",
+  "parent": "84d24c5d7d22adf75fe56be746380fee98a67a1d",
   "event": "save",
-  "nonce": "326837cc-48e7-48af-808b-6c77d056cfa2",
-  "recordedAt": "2026-12-24T22:53:05.639Z"
+  "nonce": "646e7258-f192-46d3-88f3-ba12f9de9d0b",
+  "recordedAt": "2026-12-24T22:56:07.901Z"
 }
