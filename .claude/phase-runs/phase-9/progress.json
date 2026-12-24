@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 761,
+  "sequence": 762,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-24T19:17:14.772Z"
+    "heartbeat": "2026-12-24T19:20:14.630Z"
   },
   "base": "cff85516bb486de277ca68ca6dad3b2e50778869",
-  "candidate": "d40ef943587faa52e8a475eba049f92b5b47f0df",
+  "candidate": "efca7a73e9b2cedef85a2a4b37454ee5218a9dfc",
   "files": [
     {
       "path": "denovo/README.md",
@@ -549,6 +549,13 @@
       "blob": "69983a014a6b70d5722c4f6d769e41eb0be31962",
       "bytes": 60712,
       "sha256": "9bc7b8979843396a3aaab843f17ad4002a786244d64186db8df4e02fb3073e1a"
+    },
+    {
+      "path": "denovo/tools/verification/pins.ts",
+      "mode": "100644",
+      "blob": "17f85070e41a3dc4ab8b3696c4e74638f6225917",
+      "bytes": 5161,
+      "sha256": "dc59e82701a7bb5886cac5412825c8f951ea99679983b175642fec6cbbc6cbf6"
     },
     {
       "path": "docs/spec/24_design_decisions_and_realism_notes.md",
@@ -3892,6 +3899,13 @@
       "sha256": "bfd2d6c277a5a75373bdd63eaa0dacc7283843c78d6d365ac9ef07210e025965"
     },
     {
+      "path": "s29-supplied-1.txt",
+      "mode": "100644",
+      "blob": "bd2019d868ff3e6aacf25939413b9aed5c5244f1",
+      "bytes": 7861,
+      "sha256": "520b765fdfd4d1c4761d67ad62a60dee45554cdd19ddb9e276a0f2dda1a68762"
+    },
+    {
       "path": "s29-timing.md",
       "mode": "100644",
       "blob": "4746bf69dc26d246b723a4805dfb73481a648a4e",
@@ -4188,6 +4202,13 @@
         "result": "passed",
         "exit": 0,
         "evidence": "s29-suite-c.md"
+      },
+      {
+        "id": "s29-supplied-1",
+        "command": "pnpm sim:run --months 120 --checkpoints",
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s29-supplied-1.txt"
       }
     ],
     "decisions": [
@@ -4208,7 +4229,8 @@
       "Stage 32 built early in side copy s32 (READY, s32-b1-handoff.md); its unit review runs in the frozen copy. It lands only after 29, 30 and 31 and is then reviewed as a whole again.",
       "Container restarted 24 December 2026, 12:38 UTC. The tree equalled checkpoint 668 (0c0e6c84); side copies, scratch and the session directory survived; the three agents resumed. Any suite they had running must be run again by them.",
       "Unit C of Stage 29 built (tree in s29-c1-handoff.md), no separate review (owner-approval-process3.md). For the log: the premium a cover is priced on was changed after a first print-out, no config figure moved.",
-      "Unit D of Stage 29 built and early-review round 2 landed on it (s29-d1-handoff.md). For the owner before the review ends: unit D has the state take over a company that cannot pay a bill at that same close, which is beyond the 70% line the owner approved."
+      "Unit D of Stage 29 built and early-review round 2 landed on it (s29-d1-handoff.md). For the owner before the review ends: unit D has the state take over a company that cannot pay a bill at that same close, which is beyond the 70% line the owner approved.",
+      "W8: supplied game 1 of 6 of Stage 29, 24 December 2026. Hashes e9df0be84706ffab / 122d8105035a9bd9; without the eleven empty accounts c289618f4252b11b / 4ca22b92c2ac768f. The chain confirms them on the final code."
     ],
     "reviewFindings": [
       "FAIL, unit A of Stage 29, reviewer rA on tree 0bd2ee25: a runoff or conversion in the month after setup makes an invalid close; signed and settled parent capital is refused when the month costs had taken the insurer under its minimum. Seven non-blocking findings. See s29-rA-report.md.",
@@ -4229,8 +4251,8 @@
     "ciCheck": null,
     "nextAction": "Whole-stage review of 29 on the frozen copy w29 (tree 52855f66): w1 money, w2 authority, saves and the common contract; integration records on the main tree. Whole-stage correction rounds used: 0 of 2. Play runs of GitHub run 51646715105 still to be read"
   },
-  "parent": "46cc75468b0a5ec53da6713acb8b0cdf5b806b17",
+  "parent": "0629e030ae793b86ab1fdcaee478aebc91ecdf54",
   "event": "save",
-  "nonce": "e65e588c-fdc9-4985-af76-e54bb0c6601f",
-  "recordedAt": "2026-12-24T19:17:14.772Z"
+  "nonce": "bbb88631-5f37-4229-9858-f90b44d1d8dc",
+  "recordedAt": "2026-12-24T19:20:14.630Z"
 }
