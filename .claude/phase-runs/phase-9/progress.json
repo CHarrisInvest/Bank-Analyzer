@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 780,
+  "sequence": 781,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-24T20:56:03.704Z"
+    "heartbeat": "2026-12-24T20:59:09.119Z"
   },
   "base": "cff85516bb486de277ca68ca6dad3b2e50778869",
-  "candidate": "3ddbe631107596f0157dfc8c3cb73582549a3d7e",
+  "candidate": "53eaa9f5ad3ce99853e49a74ac1f79e2d4e2f21f",
   "files": [
     {
       "path": "denovo/README.md",
@@ -273,9 +273,9 @@
     {
       "path": "denovo/packages/sim/src/businesses/insurer.ts",
       "mode": "100644",
-      "blob": "831ee7258afcfb5062ac0d3a9b4e7c01c74ee25c",
-      "bytes": 29547,
-      "sha256": "b16aecf20e41f20946da3e8e44d7fb08ecc417ba367208be063cf7f0eb273b8f"
+      "blob": "b3713ef7e71d164107de74f6ff78c1749d3b21a5",
+      "bytes": 29690,
+      "sha256": "2a611dd0555fc5d748023ba6d500a101064328a756350e1367fe6a99c1cfecb2"
     },
     {
       "path": "denovo/packages/sim/src/businesses/lifecycle.ts",
@@ -287,9 +287,9 @@
     {
       "path": "denovo/packages/sim/src/businesses/powers.ts",
       "mode": "100644",
-      "blob": "48c728ba16996ce3bb187ffde89231dd42867b9d",
-      "bytes": 9524,
-      "sha256": "1ff8695a74b483e554ded121ad78802edf2b6b9a10415a7d192d099293607917"
+      "blob": "d5b9e20f33b68d7c7ee26f642a7702b64fa1b696",
+      "bytes": 9985,
+      "sha256": "9ecec0f663c38554d98a71d7d76ac697f0de9ba2f2b43c2ca71a335f1d000d65"
     },
     {
       "path": "denovo/packages/sim/src/businesses/profit.ts",
@@ -4369,8 +4369,8 @@
     "ciCheck": null,
     "nextAction": "Unit D builder at work on s29-fix-w2.md; then GitHub suite with probes, a fresh reviewer limited to the round with the final verdict; W13; chain. Whole-stage rounds used: 2 of 2 once handed in"
   },
-  "parent": "21faec9368e113e1e3d4236c2946929c00110f78",
+  "parent": "5ad34e9a6d05668e45686338a1099ef2471a5d8b",
   "event": "save",
-  "nonce": "8bfea56b-ea35-4032-a2c2-92d290a691c1",
-  "recordedAt": "2026-12-24T20:56:03.704Z"
+  "nonce": "82bff2a6-34ac-483d-b812-403d319891a7",
+  "recordedAt": "2026-12-24T20:59:09.119Z"
 }

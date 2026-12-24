@@ -334,7 +334,8 @@ export function invalidInsurers(c:Catalog,s:GameState,packet:boolean,tick:boolea
      !out&&(!['','suspended','Hiring'].includes(r)||r!=='suspended'&&(h.finding||(r==='Hiring')===!!h.seats)))return true;
    // Its state takes it over at the first close that finds it under the floor, and at no other; from then on nothing passes between it and its owner or the bank.
    if(m>=(child.ledger.firstPeriod??OPENING_PERIOD)&&m!==d.completed&&(d.seized===undefined||m<=d.seized)&&!!statutoryAt(c,books,d.id,m)?.lost!==(m===d.seized)||d.seized!==undefined&&m>d.seized&&child.history.some(x=>x.period===m&&x.order))return true;
-   const ends=d.seized!==undefined&&m>=Number(d.exit)&&(broke(prev)||paidOff(d.exit,prev,before));
+   // It ends in the month after the takeover at the earliest, whatever it owed before: the hand-over is decided as a month opens.
+   const ends=d.seized!==undefined&&m>d.seized&&m>=Number(d.exit)&&(broke(prev)||paidOff(d.exit,prev,before));
    if((h.estate!==undefined)!==ends&&(before||m<=d.paid+2||h.estate!==undefined))return true;
    if(h.estate!==undefined){
     if(m!==last?.month||!same([h.officers,h.seats,h.payroll,h.cost,h.paid,h.unpaid,h.order,h.work],[0,0,0,0,0,0,undefined,undefined]))return true;
