@@ -132,6 +132,11 @@ export function tally(rows:readonly Row[]){
  return {...of(rows),funded:count(x=>x.z.funded!==null),crossings:rows.reduce((n,x)=>n+x.z.crossings.length,0),stepped:rows.reduce((n,x)=>n+x.z.stepped.crossings.length,0),undone:count(x=>x.z.stepped.crossings.length>1),
   ordinary:of(rows.filter(x=>!x.z.x.stress)),adverse:of(rows.filter(x=>x.z.x.stress))};
 }
+/** One case in a few lines: how many mandates a year it takes to cover the year's costs, whether or not the team could close as many, how many there are, and what the year comes to. */
+export function inShort({z}:Pick<Row,'z'>){
+ const {contribution}=z.unit;
+ return {contribution:Math.round(contribution),costAYear:12*z.fixed,needed:contribution>0?Math.ceil(12*z.fixed/contribution):null,available:z.available,atOffer:z.atOffer,first:z.first,payback:z.sustained,funded:z.funded};
+}
 const cross=<A,B>(xs:readonly A[],ys:readonly B[])=>xs.flatMap(x=>ys.map(y=>[x,y] as const));
 export function sweepIssues(c:Catalog,bank:(assets:number)=>Resources):Row[]{
  return ISSUES.assets.flatMap(assets=>cross(ISSUES.tickets,ISSUES.spreads).flatMap(([ticket,spread])=>cross(ISSUES.unsold,ISSUES.bankers).flatMap(([unsold,bankers])=>[false,true].map(stress=>({assets,...agreeIssue(c,bank(assets),{ticket,spread,unsold,bankers,stress})})))));

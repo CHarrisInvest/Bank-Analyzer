@@ -8,7 +8,7 @@ import {bankConfig} from '@denovo/config';
 import {describe,expect,it} from 'vitest';
 import {studyIssues,studyMandates} from '../src/businesses/capital-markets-economics';
 import type {GameState} from '../src/index';
-import {agreeIssue,agreeMandate,bankOf,ISSUE_BANDS,ISSUES,issueSheet,kindsAlone,MANDATE_BANDS,MANDATES,mandateSheet,sweepIssues,sweepMandates,tally} from '../bin/capital-markets-study';
+import {agreeIssue,agreeMandate,bankOf,inShort,ISSUE_BANDS,ISSUES,issueSheet,kindsAlone,MANDATE_BANDS,MANDATES,mandateSheet,sweepIssues,sweepMandates,tally} from '../bin/capital-markets-study';
 import {ask as askMunicipal,bench,desk,last,need,take as takeMunicipal} from '../bin/capital-markets';
 import {ask,bankBench,take} from '../bin/investment-bank';
 import {setup} from '../bin/servicing';
@@ -64,6 +64,17 @@ describe('one mandate of each kind, on paper',()=>{
   // $1,584,000 of pay, $720,000 of platform and $96,000 of reviews.
   expect(12*studyMandates(c,bank(10000*M),firm).fixed).toBe(2_400_000*$);
  });
+});
+
+it('says how many mandates the base case needs with the bank’s shared costs in it and without, beyond what a team could close too',()=>{
+ const of=(shared:number)=>inShort(agreeIssue(c,bank(5000*M,{shared,funding:.0363}),issue)),own=of(0),all=of(15_000*$);
+ // $1,410,000 a year over $36,954 an issue is 38.2 issues, and $180,000 more a year makes it 43.03. One team closes 36.
+ expect(own).toMatchObject({contribution:3_695_441,costAYear:1_410_000*$,needed:39,available:36,first:null,payback:null,funded:null});
+ expect(all).toMatchObject({contribution:own.contribution,costAYear:1_590_000*$,needed:44,available:36,first:null,payback:null,funded:null});
+ expect(all.atOffer).toBe(own.atOffer-180_000*$);
+ expect(Math.abs(own.atOffer-(36*36_954.41-1_410_000)*$)).toBeLessThan(36);
+ // A subsidiary's own costs are all it has: nine mandates of $284,793 cover $2,400,000.
+ expect(inShort(agreeMandate(c,bank(10000*M),firm))).toMatchObject({costAYear:2_400_000*$,needed:9,available:9,first:9});
 });
 
 describe('every case of the studies',()=>{

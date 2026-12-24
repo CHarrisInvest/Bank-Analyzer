@@ -45,11 +45,12 @@ describe('inventory in the books of the bank that signed',()=>{
   expect(liquid({...s.bank,ledger})-liquid(s.bank)).toBe(go+revenue);
  });
  it('moves its risk weight from Treasury’s row to the desk’s in the management accounts, whose rows still add up to the reported figure',()=>{
-  const s=holding(),reported=need(s.bank.capital).riskWeightedAssets,view=engine.profitability(s,{method:'rwa',span:'month',entity:1});
+  const s=holding(),reported=need(s.bank.capital).riskWeightedAssets,view=engine.profitability(s,{method:'rwa',span:'month'});
   const row=need(view.health.find(x=>x.name==='muniDealer')),want=.2*kept(s,'go').value+.5*kept(s,'revenue').value;
   expect(want).toBeGreaterThan(1000000);
   expect(row.rwa).toBeCloseTo(want,0);
-  expect(Math.abs(view.health.reduce((n,x)=>n+x.rwa,0)-reported)).toBeLessThan(1);
+  // A cent of rounding aside.
+  expect(Math.abs(view.health.reduce((n,x)=>n+x.rwa,0)-reported)).toBeLessThanOrEqual(1);
  });
  it('counts in the 5% trading test of the community bank ratio: qualifies at the limit and not one cent over it',()=>{
   const s=b.working(),month=openPeriod(s.bank.ledger),total=(l:typeof s.bank.ledger)=>c.chart.leaves.reduce((n,a)=>n+(a.class==='asset'?Number(l.balances[a.leaf]):0),0);

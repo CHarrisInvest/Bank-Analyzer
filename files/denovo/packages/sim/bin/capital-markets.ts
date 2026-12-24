@@ -8,7 +8,7 @@ import {ledgerBalance} from '../src/bank/bank';
 import type {Mandate} from '../src/businesses/capital-markets-book';
 import {exposure} from '../src/businesses/powers';
 import {spreadMultiple} from '../src/bank/securities-book';
-import {agreeIssue,bankOf,free,ISSUES,sweepIssues,tally} from './capital-markets-study';
+import {agreeIssue,bankOf,free,inShort,ISSUES,sweepIssues,tally} from './capital-markets-study';
 import {setup} from './servicing';
 import {fixtureAssets} from '../test/macro-fixture';
 
@@ -156,7 +156,7 @@ export function example(){
   return {line:t.line,capital:need(s.bank.capital).cet1Ratio,signed:{deals:signed.deals,placed:signed.placed,inventory:signed.inventory,fee:signed.fee,trading:signed.trading},
    months:desk(s).history.slice(-24).map(rowOf),health:health(b,s,t.line),ownCapital:view.capital,valuation:view.valuation,cycle:through,
    loss:(()=>{const x=still.working(t);return loss(still,x,()=>ask(x,{security:'go',par}).map(take));})(),exit:exit(b,s),
-   ...(t===terms?{study:{...studied(costs,more=>tally(sweepIssues(c,assets=>bank(assets,more)))),
+   ...(t===terms?{study:{...studied(costs,more=>({...tally(sweepIssues(c,assets=>bank(assets,more))),base:inShort(agreeIssue(c,bank(Number(ISSUES.assets[1]),more),base))})),
     cases:ISSUES.tickets.flatMap(ticket=>ISSUES.spreads.map(spread=>{const {z,bands}=agreeIssue(c,bank(Number(ISSUES.assets[1]),0),{...base,ticket,spread});return {ticket,spread,contribution:Math.round(z.unit.contribution),available:z.available,first:z.first,breakEven:z.breakEven,atOffer:z.atOffer,payback:z.sustained,hiring:z.stepped.crossings,...{annual:bands.annual,months:bands.months}};}))}}:{})};
  });
 }
