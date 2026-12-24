@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 552,
+  "sequence": 553,
   "lock": {
     "id": "f89846e1362a142d94f284943ef6b57505f72304c953e9c419acf9c3f8c029a5",
     "started": "2026-12-23T18:29:25.200Z",
-    "heartbeat": "2026-12-24T01:16:20.178Z"
+    "heartbeat": "2026-12-24T01:28:28.529Z"
   },
   "base": "5baa460491b7961dcd92d01a2ea6bdc185e86c17",
   "candidate": "108e7e00e28dff17813fe9cc5011658cbcc84d53",
@@ -3212,8 +3212,8 @@
     "ciCheck": null,
     "nextAction": "Review rC of unit C on candidate 108e7e00 and integration builder i1 in side copy i (patches s28-i-side-*.txt against it). Then land, one supplied game for the ordered pins, whole-stage review, W13, chain"
   },
-  "parent": "0f8f7e3513a6a76a96497b069ad3c61e25305ef2",
+  "parent": "9d77c3f38078cf7116407d24f1ce76829b291d05",
   "event": "save",
-  "nonce": "0e7824be-1dfd-4c91-87fa-399ec5d0ffd4",
-  "recordedAt": "2026-12-24T01:16:20.178Z"
+  "nonce": "00e827b9-4ac4-4fe0-9ef3-294941231f2b",
+  "recordedAt": "2026-12-24T01:28:28.529Z"
 }
