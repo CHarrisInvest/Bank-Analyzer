@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 653,
+  "sequence": 654,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-24T11:12:10.400Z"
+    "heartbeat": "2026-12-24T11:15:13.281Z"
   },
   "base": "cff85516bb486de277ca68ca6dad3b2e50778869",
-  "candidate": "8317746d4b63c0bc5247adc2c655cddfcba38d55",
+  "candidate": "3b6f74c27b5ef5512d5f8a688c16309cf9d6d94b",
   "files": [
     {
       "path": "denovo/packages/config/data/accounting/coa.json",
@@ -306,6 +306,13 @@
       "sha256": "a1d75c213d142c81dcf1922357ef6094511eacf8ff2d0e785e2b805e4cd9d6ed"
     },
     {
+      "path": "denovo/packages/sim/test/insurer-book.test.ts",
+      "mode": "100644",
+      "blob": "035cf332bcc26f2d48d097affee764d53ce3f719",
+      "bytes": 11665,
+      "sha256": "65ea7767539db52b07c07d4ef1df10bc98896a7ac8d8e8f57e5fc24b35e1f3e6"
+    },
+    {
       "path": "denovo/packages/sim/test/insurer-capital.test.ts",
       "mode": "100644",
       "blob": "d6befdb1a3251594497ac85491b833bab0a2a9dc",
@@ -318,6 +325,13 @@
       "blob": "f15fcc846e521b21b8f84755df1364605d94e9d2",
       "bytes": 16100,
       "sha256": "99d268eb7c01f9570415137ae78dfe4014dd42e70da18ca8e2ba7ffb5bd5d3c1"
+    },
+    {
+      "path": "denovo/packages/sim/test/insurer-pool.test.ts",
+      "mode": "100644",
+      "blob": "ca0ecef80f630b62643b1c45151fcae8fc3361fa",
+      "bytes": 10856,
+      "sha256": "da9e443183d04a3aed81307f5aae2a9dc541aa5cea23768d073ffebc9a067494"
     },
     {
       "path": "denovo/packages/sim/test/previous-books.ts",
@@ -3449,8 +3463,8 @@
     "ciCheck": null,
     "nextAction": "Review rA of unit A on the frozen copy r29a; builder b1 of unit B on the main tree (s29-b-brief.md); reviewer r1 of Stage 32 in side copy s32"
   },
-  "parent": "a53bb849a13d5d2bea9ac4ebc75f580c373cda98",
+  "parent": "3742c1b704b07405c499f3e52e01df4348db25b5",
   "event": "save",
-  "nonce": "d7ea4be2-5743-4569-b0ac-d565702dafe2",
-  "recordedAt": "2026-12-24T11:12:10.400Z"
+  "nonce": "52e5c99f-fae0-4190-98fa-d167995b2b64",
+  "recordedAt": "2026-12-24T11:15:13.281Z"
 }
