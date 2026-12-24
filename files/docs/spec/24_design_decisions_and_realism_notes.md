@@ -13582,37 +13582,33 @@ study's misses (32); net capital counts tax assets, and the house limits bind
 before it does (33); seeded draws in a save are bounded and not proved
 (34).
 
-**Rounds and reviews.** Three units, one after another, each by a fresh
-builder and read by a different fresh reviewer. Unit A failed on two
-findings: a pair of orders made a save that would not load, and
-tax-equivalent income left out the exempt coupons. Correction round 1 of
-2 mended both and a third fault, a forecast refused years after a desk
-had closed, and a second review passed. Units B and C passed; their
-findings are closed or recorded (9.28.29; STATUS 6 and 32–34). Of the
-whole stage's two reviewers one passed the engine and one failed the
-records, which left out the study's fully allocated result. Correction
-round 2 of 2 gave it and mended two faults of the engine. A desk converted
-after its clearing agreement was renewed gave its partner the old date,
-and the application was refused. The test of the group's capital after a
-subsidiary's closing misread desks that had not closed yet: shares
-weighed 100%, and the game stopped where another subsidiary owed part of
-its bill or the bank kept a trust's servicing rights. The result: to be
-filled by the coordinator.
+**Rounds and reviews.** Three units in turn, each by a fresh builder and
+read by a different fresh reviewer. Unit A failed: a pair of orders made a
+save that would not load, and tax-equivalent income left out the exempt
+coupons. Correction round 1 of 2 mended both and a forecast refused years
+after a desk had closed, and a second review passed. Units B and C
+passed; their findings are closed or recorded (9.28.29; STATUS 6 and
+32–34). Of the whole stage's two reviewers one passed the engine and one
+failed the records, which left out the study's fully allocated result.
+Correction round 2 of 2 gave it and mended two faults of the engine. A
+desk converted after its clearing agreement was renewed gave its partner
+the old date, and the application was refused. The test of the group's
+capital after a subsidiary's closing misread desks that had not closed
+yet: shares weighed 100%, and the game stopped where another subsidiary
+owed part of its bill or the bank kept a trust's servicing rights. The
+result: to be filled by the coordinator.
 
-**Lines together.** One group with both municipal desks, the investment
-bank, the broker-dealer of catalog 27 and a syndications desk: seven
-games of random orders, 518 bank-months, no fault. Each of 2,072 clients
-asked one desk, each fee stood in one account, and the group weighed each
-holding once. Two permanent tests hold the same, and that the
-subsidiaries' clients change nothing at the bank or at the other desks.
+**Lines together.** Both municipal desks, the investment bank, catalog
+27's broker-dealer and a syndications desk in one group: seven random
+games, 518 bank-months, no fault. Each of 2,072 clients asked one desk,
+and each fee and holding counted once. Two permanent tests hold the same.
 
 **The study misses its bands**, and nothing was tuned. The fully allocated
 result is the one to read. A municipal desk's base case never breaks
 even: with the bank's shared costs it needs 62 issues a year by revenue
 and 61 by risk weight, and on its own costs 39, where one team closes 36.
-It is $927,000, $904,000 and $80,000 a year short. The study is before
-tax; the coupons' exemption would turn the last into about $18,000 a year
-earned.
+It is $927,000, $904,000 and $80,000 a year short, before tax; the
+coupons' exemption would turn the last into about $18,000 earned.
 The investment bank is a subsidiary and is given no shared costs
 (9.17.9), so its own are its full ones: it breaks even at nine mandates a
 year, inside the band, and then leaves $163,000 a year, which does not

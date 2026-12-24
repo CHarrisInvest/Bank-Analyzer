@@ -302,7 +302,7 @@ export function settleUnderwriting(c:Catalog,s:GameState,draw:(()=>number)|null,
    }
    const ledger=workingCopy(s.bank.ledger);
    settleBooks(c,ledger,d.id,month,r);
-   const others=(s.entityBooks?.underwriters??[]).filter(x=>x!==d&&!childOf(s,x.id)).flatMap(bookOf);
+   const others=(s.bank.underwriting?.positions??[]).filter(x=>!opening.some(y=>y.issuer===x.issuer));
    return sound(c,{...s,bank:{...s.bank,ledger,underwriting:{month,positions:[...others,...r.book],interest:0,opening:{qualified:0,other:0}}}},month);
   };
   let r=work(false),forced=false,failed='';

@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 579,
+  "sequence": 580,
   "lock": {
     "id": "f89846e1362a142d94f284943ef6b57505f72304c953e9c419acf9c3f8c029a5",
     "started": "2026-12-23T18:29:25.200Z",
-    "heartbeat": "2026-12-24T03:14:53.124Z"
+    "heartbeat": "2026-12-24T03:16:56.656Z"
   },
   "base": "5baa460491b7961dcd92d01a2ea6bdc185e86c17",
-  "candidate": "f6377bb0aa3a82c3cf9f54c0f2bbf00b11fbf6b3",
+  "candidate": "7c1374001385742dfa9c4651e3fb0492904f540e",
   "files": [
     {
       "path": "denovo/README.md",
@@ -203,9 +203,9 @@
     {
       "path": "denovo/packages/sim/src/businesses/capital-markets.ts",
       "mode": "100644",
-      "blob": "412dad334cdef15b4ecce31308f818280707feed",
-      "bytes": 35756,
-      "sha256": "5dd82648c3426c30b5596cdd8945414a490c38380d2526e34decd5b96bf3185a"
+      "blob": "3cfd544c9bea4b5de30344b56030ff63e29073d2",
+      "bytes": 35757,
+      "sha256": "7ea046eb7006a9c6908406c2213bcdea6783257080abcfb8b84f9ecd00f48619"
     },
     {
       "path": "denovo/packages/sim/src/businesses/catalog.ts",
@@ -497,16 +497,16 @@
     {
       "path": "docs/spec/24_design_decisions_and_realism_notes.md",
       "mode": "100644",
-      "blob": "9fa5d1e8dc066c79b7932eea3560f829807fd8f4",
-      "bytes": 1173217,
-      "sha256": "f0b514cbba3101bd266c93d0dabcfee766643ad23471f257a03ae1ee8a3b9302"
+      "blob": "d3cf74ebc6f2da53a93a473e9e1d7f1d3fc8e0ae",
+      "bytes": 1173020,
+      "sha256": "ee53f4bb54d7a7cf3c227122595e60e228207da1e97aeba087b8665e7fe46fcd"
     },
     {
       "path": "docs/spec/OWNER_DECISIONS.md",
       "mode": "100644",
-      "blob": "dada84a98a7e1697d67832d0146a330542c982cf",
-      "bytes": 577548,
-      "sha256": "6df82e8aba854356a58a14722729ea06f8128658a48e1783a6bd967f947a8929"
+      "blob": "4af7a3b76d7ecf44920745696bc8e0c92b43a681",
+      "bytes": 577638,
+      "sha256": "56ec37be25a30178675f640ded6a3ecff066a782e25afa8750680711bb26e722"
     },
     {
       "path": "docs/spec/STATUS.md",
@@ -3330,8 +3330,8 @@
     "ciCheck": null,
     "nextAction": "Fresh builder f2 at work on round 2 of 2 (s28-fix2.md). Then fresh whole-stage re-review. If that fails, stop and report to the owner"
   },
-  "parent": "fe6755f94fbb8cb427963236e70584a2bc85a10e",
+  "parent": "db275f04a5b4edf5897ac3738966928303e96b97",
   "event": "autosave",
-  "nonce": "95264cb0-071a-4422-98f2-a6bdb281e239",
-  "recordedAt": "2026-12-24T03:14:53.124Z"
+  "nonce": "6e2a14d1-9afa-455c-9d21-e396c1abcc8a",
+  "recordedAt": "2026-12-24T03:16:56.656Z"
 }
