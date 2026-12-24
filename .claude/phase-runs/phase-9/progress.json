@@ -2,21 +2,21 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 557,
+  "sequence": 558,
   "lock": {
     "id": "f89846e1362a142d94f284943ef6b57505f72304c953e9c419acf9c3f8c029a5",
     "started": "2026-12-23T18:29:25.200Z",
-    "heartbeat": "2026-12-24T01:40:36.493Z"
+    "heartbeat": "2026-12-24T01:42:39.532Z"
   },
   "base": "5baa460491b7961dcd92d01a2ea6bdc185e86c17",
-  "candidate": "3b699f52a066eb49e8e022c644d32c302f86d031",
+  "candidate": "d3b1094c3527931af5d8a30b713cfc0925bb12d7",
   "files": [
     {
       "path": "denovo/README.md",
       "mode": "100644",
-      "blob": "496de5f3d572681b8ecdb6db6d5d301b39a950db",
-      "bytes": 533373,
-      "sha256": "efc2a32b288b925743591246aa37d0f4b3685e07a76f7f68d6dc6bf0d3b2eb24"
+      "blob": "382bbd8e1bb81f12fb18bc1d80a203011f8ba549",
+      "bytes": 534441,
+      "sha256": "2e11ed255abd036396076ad4020b2524303a91c8bac8fcda7fc9ab2d9673a113"
     },
     {
       "path": "denovo/packages/config/data/accounting/coa.json",
@@ -497,23 +497,23 @@
     {
       "path": "docs/spec/24_design_decisions_and_realism_notes.md",
       "mode": "100644",
-      "blob": "e73b80251f98dcc84bd19c241a845afa1e008130",
-      "bytes": 1172251,
-      "sha256": "2dc6acfaa6100320a321e5ffc867c67bbac4556607474618c112c6f669d32145"
+      "blob": "b3120e4128586c84f98a8dc760bb27664631194f",
+      "bytes": 1172828,
+      "sha256": "b7b7f26b2cf8972f444c4b857342c593495c1909714082d51fd1f51802b3e4e1"
     },
     {
       "path": "docs/spec/OWNER_DECISIONS.md",
       "mode": "100644",
-      "blob": "c27ed5c481680ecf96adcaea866be75b648a2bcb",
-      "bytes": 577406,
-      "sha256": "4eeedd5512f84a134f69fc693117fd6da88f55d141b04be8c849a65cd7b7cdd5"
+      "blob": "b8335f9e0a82d52a39936ad6d7e6ebe90d0f58f7",
+      "bytes": 577479,
+      "sha256": "eb59198972d5fbb97ad9fb2cebcb3978a75dfa1d62bcf45839ec68027bbc3be8"
     },
     {
       "path": "docs/spec/STATUS.md",
       "mode": "100644",
-      "blob": "f3090ec333b7e60f48c204219a58ec633b669de3",
-      "bytes": 249429,
-      "sha256": "a6b21e8a602b1caaccabc4bfe257eee5e313ac67d71894ff331d69de62b32bf1"
+      "blob": "d1cea1450b6c9cf96acda54e43b821c2adafe8aa",
+      "bytes": 250127,
+      "sha256": "d3bc8e5a6b6f97624db4931044938a6a7c1e800a8bdb016df12fbb49749c22b8"
     }
   ],
   "evidence": [
@@ -3293,8 +3293,8 @@
     "ciCheck": null,
     "nextAction": "Integration pass i2 on the main tree: findings of s28-rC-report.md. Then the whole-stage review in portions, W13, chain"
   },
-  "parent": "bd8f263963ea64f9d09fbfc910ff20f37dd7713e",
+  "parent": "90b9849b444b39c9f8cb1067fbe0c08b348a8bde",
   "event": "autosave",
-  "nonce": "60071ee4-727e-47ca-8c69-feaea59f2ef4",
-  "recordedAt": "2026-12-24T01:40:36.493Z"
+  "nonce": "5b0cdfc8-fce6-4ea7-ad42-9808c34ac5cf",
+  "recordedAt": "2026-12-24T01:42:39.532Z"
 }

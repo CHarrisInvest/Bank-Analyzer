@@ -7984,15 +7984,18 @@ The study's points and its two bands for each line were frozen in `capital-marke
 | Paid back, base | never | never in ten years: $163,000 a year against a ramp of over $2M |
 | Cases that break even within one team's reach | 246 of 486 (volume within $200M–600M in 132, above in 114) | 486 of 486 (fees within $3M–8M in 288, above in 198) |
 | Cases paid back within ten years | 77 (24–84 months in 16, sooner in 60, later in 1) | 108 (within in 54, sooner in 54) |
+| Of those, cases the bank or the subsidiary has the money for | 34: 5 of 32 at $5B, 29 of 32 at $15B, none of 13 at $1B | 36, all at $30B; none at the advised $10B |
 | Adverse cases paid back | 0 of 243 | 0 of 243 |
 
-Every miss has one of these reasons:
+The study is before tax. Every miss has one of these reasons:
+- **A thin margin, in the municipal base case.** At their closing 36 issues leave $1,431,000, over the fixed cost. The 15% left unsold then costs $2,796 an issue more to finance, watch and clear than its coupons pay, $100,641 a year, and turns that into the $80,000 short. The coupons are exempt from federal income tax, which the study leaves out: to a bank that pays tax that is worth about $97,000 a year before tax, and would put the case at about $18,000 a year to the good.
 - **Issue size.** Closing an issue costs $7,500 whatever its size: $3M issues never pay ($4,550 left at 70 bp), $30M issues are paid back in 6 to 107 months where they pay at all, most of them inside two years.
 - **Second and third bankers.** They cost $1.1M each and hear of one more client a month (six tenths more at the investment bank): the break-even passes the band's top while the volume does not follow. Hiring as work grows undoes the first profit: at $10M and 90 bp the year turns at 27, 37 and 48 issues.
 - **Payback sooner than 24 months** is a steady desk's: where it covers its fixed cost by a wide margin the setup and the ramp are small beside the year. Where the margin is thin it is never paid back. Little lies between.
 - **Adverse.** A fifth of the municipal clients come, and about a sixth of the investment bank's mandates, at a quarter more a deal.
 
 The advised sizes lock nothing: the same desk breaks even at the same volume at $1B or $3B as at $15B or $30B. What a smaller bank lacks is room: at $1B the house limit, half its capital, holds a desk of $30M issues to about 24 a year, so 13 of its 81 ordinary cases are paid back against 32 at $5B. Just under $1B a $30M issue passes a quarter of its capital and cannot be signed.
+Fewer can be funded than are paid back. The study gives a municipal desk cash of 2% of the bank's assets for its ramp, its purchases and what it holds, and the other 43 cases want more. The investment bank's $60M issues want $240M in the subsidiary, four times the largest, and it is given 2% of assets: $200M at the advised $10B.
 One kind alone at the investment bank: 35 bond issues, 5 share issues, 12 placements or 6 sales a year cover one team; its clients ask for about 3, 1.2, 2.4 and 2.4, and one team can see to seven sales a year.
 
 ### Stage 28 verification
@@ -8012,7 +8015,7 @@ pnpm sim:run --months 120 --industry --planning --profitability --span trailing 
 | 38 inherited examples beside `5baa4604` | All exit 0. 33 match byte for byte; `abl`, `brokerage`, `correspondent`, `ndfi` and `warehouse` gain only rows of the new accounts and lines, all zero |
 | Hand figures outside the engine | Unit A's reviews 158 and 104 comparisons, unit B's review about 1,200, unit C's 21, no difference |
 | Every line in one group (`bin/capital-markets-group.ts`) | Seven random games, 518 bank-months, no fault; each client, fee, cost and holding counted once |
-| Independent reviews | Unit A: failed, corrected in one round, passed. Unit B: passed. Unit C and the whole stage: to be filled by the coordinator |
+| Independent reviews | Unit A: failed, corrected in one round, passed. Unit B: passed. Unit C: passed, with eight findings that block nothing, closed or recorded. The whole stage: to be filled by the coordinator |
 | W13, three alternating pairs | to be filled by the coordinator |
 | `pnpm verify` | to be filled by the coordinator |
 | Default game over ten years, no desk open | `c289618f4252b11b` at 24 months, `4ca22b92c2ac768f` at 120. Without the five empty accounts, `e5b95f701d1799dd` / `d4e85be4d48a7fac`, Stage 27's. Net income $9,215,924.10, assets $383,685,392.32, CET1 $37,715,924.10, the quarter to month 36 $83,920.47 and the release in month 45 $417,758.22, each as in Stage 27 |

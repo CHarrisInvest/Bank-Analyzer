@@ -13589,7 +13589,11 @@ load, and tax-equivalent income left out the exempt coupons. Correction
 round 1 of 2 mended both, and a third fault its builder found: a
 forecast refused years after a desk had closed. A second review passed.
 Unit B passed with five findings that block nothing, closed in unit C or
-in STATUS 33. Unit C and the whole stage: to be filled by the
+in STATUS 33. Unit C passed with eight that block nothing: the study's
+causes and funding, 9.28.29's second case, three guards and a generator
+without a test, a partner's share that is now blank where none would
+match the desk, one generator for all desks' issuer failures (34) and
+two slow inherited tests (6). The whole stage: to be filled by the
 coordinator.
 
 **All lines together.** One group with both municipal desks, the
@@ -13606,20 +13610,22 @@ other broker-dealer.
 
 **The study misses its bands**, and nothing was tuned. The base case of
 a municipal desk never breaks even: 39 issues are needed and one team
-closes 36, $80,000 a year short. The investment bank's base case breaks
-even at nine mandates a year, inside the band, and then leaves $163,000
-a year, which does not repay its first year in ten.
+closes 36, $80,000 a year short: its unsold bonds cost $2,796 an issue
+more to finance and clear than their coupons pay. The study is before
+tax; the exemption would bring the case to about $18,000 a year. The
+investment bank's breaks even at nine mandates a year, inside the band,
+and then leaves $163,000 a year, which does not repay its ramp in ten.
 
 | Measure | Result |
 |---|---|
 | Save 111, rule 54. One re-pin | `save.test.ts` 0276bf8ed27ce625 / 577a22e89655d60d → c62f3c57eb6ef05e / a6519f3edd973694; `economy-game.test.ts` fc170f0174f421b5 / cd4a03b81043b99f → babd537e526ea01c / 53a984cba11f6664. Without the five empty accounts all four old hashes return, and every older one |
 | Inherited examples | 38 exit 0. 33 byte for byte; `abl`, `brokerage`, `correspondent`, `ndfi` and `warehouse` gain only empty rows of the new accounts and lines |
 | Default game, 24 / 120 months | e5b95f701d1799dd / d4e85be4d48a7fac → c289618f4252b11b / 4ca22b92c2ac768f. Without the five empty accounts both old hashes return. NI $9,215,924.10, assets $383,685,392.32 and CET1 $37,715,924.10, as in Stage 27 |
-| Municipal study, desk's own costs | 246 of 486 cases break even within a team's reach, 132 of them inside $200M–600M; 77 are paid back in ten years, 16 inside 24–84 months. No adverse case |
-| Investment banking study | 486 of 486 break even within reach, 288 inside $3M–8M of fees; 108 paid back, 54 inside the band. No adverse case |
+| Municipal study, desk's own costs | 246 of 486 cases break even within a team's reach, 132 of them inside $200M–600M; 77 are paid back in ten years, 16 inside 24–84 months, and 34 of them can be funded. No adverse case |
+| Investment banking study | 486 of 486 break even within reach, 288 inside $3M–8M of fees; 108 paid back, 54 inside the band, and 36 can be funded, none at the advised $10B. No adverse case |
 | Two ways of reckoning | All 2,916 study cases agree with a worksheet typed by hand |
 | Random play on invented banks | Unit A's builder 440 bank-months, its reviewers 400 and 1,524; unit B's 420 and 950; unit C's builder 726 |
-| Breaking the code on purpose | Unit A's second review 30 of 30 caught; unit B 46 of 48, its review 27 of 31 and the other four since; unit C 31 of 32. Each other survivor is a check made twice, or a clause since removed |
+| Breaking the code on purpose | Unit A's second review 30 of 30 caught; unit B 46 of 48, its review 27 of 31 and the other four since; unit C 31 of 32, its review 27 of 31 and three of the other four since. Each other survivor is a check made twice, or a clause since removed |
 | W13, three pairs | to be filled by the coordinator |
 | Chain | to be filled by the coordinator |
 | CI | to be filled by the coordinator |
