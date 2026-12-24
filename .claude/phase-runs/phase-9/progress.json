@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 766,
+  "sequence": 767,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-24T19:45:18.719Z"
+    "heartbeat": "2026-12-24T19:48:30.773Z"
   },
   "base": "cff85516bb486de277ca68ca6dad3b2e50778869",
   "candidate": "efca7a73e9b2cedef85a2a4b37454ee5218a9dfc",
@@ -3843,6 +3843,13 @@
       "sha256": "f19d1e3595cd9fe944ba67e6f6111b3a65b8fd3863610db21dd9d6bd0023c778"
     },
     {
+      "path": "s29-play-findings.md",
+      "mode": "100644",
+      "blob": "75f0a7ac791255e0579abcf388d68d1f97ab5f13",
+      "bytes": 1415,
+      "sha256": "397ca4da47c8f520f99de7f72a554eebda780c87ea0500d30b463ff0e134ef77"
+    },
+    {
       "path": "s29-probe-trial.md",
       "mode": "100644",
       "blob": "c00fdd07e6c6ccc2e4d47bcc5fb056545a401067",
@@ -4259,8 +4266,8 @@
     "ciCheck": null,
     "nextAction": "Whole-stage review of 29 on the frozen copy w29 (tree 52855f66): w1 money, w2 authority, saves and the common contract; integration records on the main tree. Whole-stage correction rounds used: 0 of 2. Play runs of GitHub run 51646715105 still to be read"
   },
-  "parent": "2fcd4d75efd18156ad65c242af1f9ee71279f982",
+  "parent": "dc2a9f0bf70930467f7671ed151247716b127b65",
   "event": "save",
-  "nonce": "153e36e1-f879-4e1b-a5d1-551356ab7ec8",
-  "recordedAt": "2026-12-24T19:45:18.719Z"
+  "nonce": "724ece99-a10b-4ee7-8aa5-a2e2ff2af719",
+  "recordedAt": "2026-12-24T19:48:30.773Z"
 }
