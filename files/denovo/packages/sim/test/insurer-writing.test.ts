@@ -82,7 +82,7 @@ describe('saves (E8)',()=>{
    s=>{need(book(s).accidents[0]).ultimate+=1000;},s=>{need(book(s).accidents[0]).booked++;},s=>{need(book(s).accidents[0]).paid--;},s=>{book(s).accidents.shift();},s=>{need(book(s).accidents.find(a=>a.line==='property')).line='casualty';},
    s=>{book(s).own[0]=Number(book(s).own[0])+1;},s=>{book(s).own[0]=Number(book(s).pool[0])+1;book(s).own[1]=0;},s=>{book(s).pool[0]=Number(book(s).pool[0])*1.01;},s=>{book(s).counties[1]=2;},s=>{book(s).rate*=2;},
    s=>{delete desk(s).book;},s=>{delete desk(s).appointment;},s=>{desk(s).appointment={agency:agencyDesk(s).id,share:.6};},s=>{desk(s).moves=1;},
-   s=>{desk(s).pending={id:1,month:month(s),appointment:{agency:9,share:.5}};},s=>{last(s).stock++;},s=>{last(s).queue++;},s=>{delete last(s).work;},s=>{delete need(desk(s).history.findLast(h=>h.order?.appointment)).order;},
+   s=>{desk(s).pending={id:1,month:month(s),appointment:{agency:9,share:.5}};},s=>{last(s).stock++;},s=>{const w=need(last(s).work);w.price=w.price==='discount'?'premium':'discount';},s=>{last(s).queue++;},s=>{delete last(s).work;},s=>{delete need(desk(s).history.findLast(h=>h.order?.appointment)).order;},
    s=>{need(agencyDesk(s).history.at(-1)?.agency?.company).billed++;},s=>{need(agencyDesk(s).history.at(-1)?.agency?.inputs.company).share=.4;},
   ];
   const base=fresh();
