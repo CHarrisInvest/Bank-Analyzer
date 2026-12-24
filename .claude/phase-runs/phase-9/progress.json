@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 596,
+  "sequence": 597,
   "lock": {
     "id": "f89846e1362a142d94f284943ef6b57505f72304c953e9c419acf9c3f8c029a5",
     "started": "2026-12-23T18:29:25.200Z",
-    "heartbeat": "2026-12-24T05:18:54.792Z"
+    "heartbeat": "2026-12-24T05:19:44.000Z"
   },
   "base": "5baa460491b7961dcd92d01a2ea6bdc185e86c17",
   "candidate": "9c9b9620a7b9206e105584d4bfaba1f4ac59d87f",
@@ -3441,8 +3441,8 @@
     "ciCheck": null,
     "nextAction": "Round 3: builder g3 on the main tree (s28-fix3-records2.md) and builder u0 in side copy u0 (s28-fix3-faults.md, patches s28-u0-side-*.txt against candidate 356c3a7a). Then land u0, join the records, review the faults and the whole stage"
   },
-  "parent": "f805e05b19372fd497e65b161701b69c2858e302",
+  "parent": "38989ad6f02aa93bfa9b5e9b59e208761a66c96c",
   "event": "save",
-  "nonce": "c1ba3eff-6e62-41e8-b4a7-5f060fe3e10d",
-  "recordedAt": "2026-12-24T05:18:54.792Z"
+  "nonce": "8f2bcb0a-1b2e-42d9-bbce-f3f2ae9db641",
+  "recordedAt": "2026-12-24T05:19:44.000Z"
 }
