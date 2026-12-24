@@ -62,16 +62,6 @@ function otherMarket(c:Catalog,s:GameState,f:Float|undefined,month:number,latest
  const ago=s.macro?s.macro.historyFirstMonth+s.macro.historyRows-1-month:-1;
  return latest&&!same(f.market,bondMarket(c,s.rates))||!!s.macro&&ago>=0&&ago<s.macro.historyRows&&!same(f.market,bondMarket(c,pastRatesOf(c.macro,s.macro).at(ago)));
 }
-/** What only the map and the law of its storms can prove, at the last close: the storm of a hundred years, and what a month that drew none expected. */
-export function stormProblem(parts:Sky,s:GameState){
- return !!s.entityBooks?.insurers?.some(d=>{
-  const b=d.book,h=d.history.at(-1),w=h?.work;
-  if(!b)return false;
-  const places=h?premiumByCounty(s,d,b,h.month):b.own,rate=w?.force?w.base/w.force:1,worst=worstAt(parts,b,places,rate);
-  return (b.worst??0)!==worst||!!w&&((w.worst?.[1]??0)!==worst||!!w.expected&&!!h&&
-   w.expected!==expectedOf(parts,b.counties,h.month,places.map(x=>x*parts.config.insurer.policies.mix.property*rate),w.cession?.cover));
- });
-}
 export function invalidPolicies(c:Catalog,s:GameState,d:Desk,b:BusinessCase,packet:boolean,tick:boolean){
  const child=s.entityBooks?.children.find(x=>x.scope===d.id),{route}=b.terms,name=b.terms.insurer?.company??'',{history}=d,book=d.book,last=history.at(-1),q=c.config.insurer;
  if(!child)return true;
@@ -181,5 +171,15 @@ export function invalidPolicies(c:Catalog,s:GameState,d:Desk,b:BusinessCase,pack
  return counties.some((county,k)=>{
   const p=market.find(p=>p.county===county),others=s.entityBooks?.insurers?.reduce((n,x)=>n+(x===d?0:Number(x.book?.own[x.book.counties.indexOf(county)]??0)),0)??0;
   return p&&last&&(!near(p.tam*ticket,Number(pool[k]))||p.rate!==book.rate)||Number(own[k])+others+ticket*sum(p?.awards??[],w=>w.stock)>Number(pool[k])+1&&Number(own[k])>0;
+ });
+}
+/** What only the map and the law of its storms can prove, at the last close: the storm of a hundred years, and what a month that drew none expected. */
+export function stormProblem(parts:Sky,s:GameState){
+ return !!s.entityBooks?.insurers?.some(d=>{
+  const b=d.book,h=d.history.at(-1),w=h?.work;
+  if(!b)return false;
+  const places=h?premiumByCounty(s,d,b,h.month):b.own,rate=w?.force?w.base/w.force:1,worst=worstAt(parts,b,places,rate);
+  return (b.worst??0)!==worst||!!w&&((w.worst?.[1]??0)!==worst||!!w.expected&&!!h&&
+   w.expected!==expectedOf(parts,b.counties,h.month,places.map(x=>x*parts.config.insurer.policies.mix.property*rate),w.cession?.cover));
  });
 }

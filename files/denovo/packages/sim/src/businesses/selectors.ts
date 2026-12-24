@@ -148,7 +148,6 @@ function firstPayment(c: Catalog, b: BusinessCase) {
 /** Catalog 31 as the player sees it: the license, the capital a state asks of the company itself, and what the group's own capital gives up for it. */
 function insurerView(c: Catalog, s: GameState, b: BusinessCase, d: InsurerDesk | undefined) {
   const q = c.config.insurer, partner = b.terms.route.mode === 'partner', deducted = s.organization.parent?.review?.capital.insurance;
-  const outlook = insurerOutlook(c, s, b, d);
   return {
     current: asReported(d?.history.at(-1)), policy: d?.policy, company: b.terms.insurer?.company, state: b.terms.insurer?.state,
     ...(d?.book ? { book: insurerBook(c, s, d, d.book) } : {}),
@@ -156,9 +155,7 @@ function insurerView(c: Catalog, s: GameState, b: BusinessCase, d: InsurerDesk |
     statutory: standingOf(c, s.entityBooks, b.id), levels: q.capital.levels, minimumSurplus: q.license.surplus,
     group: deducted ? { ...deducted, small: !!s.organization.parent?.review?.size.small } : null,
     team: insurerTeam(c, partner, d?.officers ?? 0, d?.seats ?? 0),
-    storm: d?.book ? { hundredYears: netStorm(c, d.book.worst, d.cover, d.history.at(-1)?.work?.force ?? 0), beforeCover: netStorm(c, d.book.worst, undefined, d.history.at(-1)?.work?.force ?? 0) } : null,
-    takenOver: d?.seized ?? null, valuation: insurerValuation(c, s, b, d), outlook,
-    advice: 'Very large groups only', guidance: INSURER + firstPayment(c, b) + outlookWords(outlook),
+    advice: 'Very large groups only', guidance: INSURER + firstPayment(c, b),
   };
 }
 /** Its policies and claims as the company sees them: nobody knows yet what the open claims will come to. */
@@ -216,6 +213,14 @@ function outlookWords(x: ReturnType<typeof insurerOutlook>) {
   const millions = (cents: number) => '$' + (cents / 1e8).toFixed(1) + ' million', teams = ['', 'one team', 'two teams', 'three teams'][x.teams] ?? x.teams + ' teams';
   return ' On today’s interest rates a usual company, with ' + teams + ' at standard rates and cover against storms, covers its own costs ' + (x.breakEven === null ? 'at no size it can reach' : 'once it has about ' + millions(x.breakEven) + ' of premium in force') +
     '. Its owner puts in about ' + millions(x.capital) + ' in all, of which ' + millions(x.losses) + ' is lost on the way' + (x.months === null ? ', and does not earn it back in ten years.' : ', and earns it back in about ' + x.months + ' months.') + ' A company with one team covers its costs only when that team is full. Below any of these sizes nothing is locked.';
+}
+/** The same company beside the storm it could face, what it might fetch, and what one of the usual size comes to. */
+function insurerWithOutlook(c: Catalog, s: GameState, b: BusinessCase, d: InsurerDesk | undefined) {
+  const view = insurerView(c, s, b, d), outlook = insurerOutlook(c, s, b, d), force = d?.history.at(-1)?.work?.force ?? 0;
+  return {
+    ...view, guidance: view.guidance + outlookWords(outlook), outlook, valuation: insurerValuation(c, s, b, d), takenOver: d?.seized ?? null,
+    storm: d?.book ? { hundredYears: netStorm(c, d.book.worst, d.cover, force), beforeCover: netStorm(c, d.book.worst, undefined, force) } : null,
+  };
 }
 export function projectedBusinesses(catalog: Catalog, s: GameState) {
   return s.businesses.cases
@@ -498,7 +503,7 @@ export function businessView(
           guidance:'The desk leads a credit larger than the bank will hold. The bank keeps its hold out of the legal lending limit and the panel takes the rest at closing. The agent fee is earned once on what is placed. The piece kept stays a loan of the bank, with its allowance and capital. The desk collects for the participants and remits each month less the servicing fee. Losses are shared in proportion. A smaller hold places more and earns more fees on less balance sheet. Size advice and the customer derivatives link lock nothing. Renew the agreement separately and restart after a suspension. The purchase rule proposes terms for parts of other banks’ loans on offer, inside its limits: how much of one part, how weak a credit, how hard a look and how much in all. It proposes nothing while the desk is suspended or running off. Nothing is bought without an order for that part in that month, in any mode. The order is the player’s own: one outside the rule is carried out as signed, and the rule says which limit it lies outside. Forecasts lead no new credit and buy only what is already signed. A led credit that pays is projected repaid with its cohort. One that is behind is held where it stands: a forecast projects neither its cure nor its loss, and sells only collateral already awaiting sale. A forecast has no other banks in it: a part of another bank’s loan is bought only as the month is played, and one already held is projected to pay on its terms.'}}:{}),
         ...(c.terms.underwriter&&!isBanking(c.terms.line)?{underwriting:underwritingView(catalog,state,c,underwriter)}:{}),
         ...(isBanking(c.terms.line)?{banking:bankingView(catalog,state,c,underwriter)}:{}),
-        ...(c.terms.insurer?{insurer:insurerView(catalog,state,c,insurer)}:{}),
+        ...(c.terms.insurer?{insurer:insurerWithOutlook(catalog,state,c,insurer)}:{}),
         ...(c.terms.swap?{swaps:{current:swaps?.history.at(-1),valuation:swapValue(),
           recommended:totalAssets(catalog,state.bank.ledger.balances)>=catalog.config.swaps.advice,policy:swaps?.policy,book:swaps?.book,
           inventory:swapInventory(catalog,state),advice:catalog.config.swaps.advice,

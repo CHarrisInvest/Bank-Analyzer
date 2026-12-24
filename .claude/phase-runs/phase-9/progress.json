@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 741,
+  "sequence": 742,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-24T18:01:03.017Z"
+    "heartbeat": "2026-12-24T18:04:06.926Z"
   },
   "base": "cff85516bb486de277ca68ca6dad3b2e50778869",
-  "candidate": "88a50b8b8051ec1a4dbc37132871ff85814d9cf0",
+  "candidate": "123416d10f02a446a8ec1c93ab65226c9d1ee1e0",
   "files": [
     {
       "path": "denovo/packages/config/data/accounting/coa.json",
@@ -259,16 +259,16 @@
     {
       "path": "denovo/packages/sim/src/businesses/insurer-validation.ts",
       "mode": "100644",
-      "blob": "666d1862e690f6e6e391587a89a1cea4670cfffa",
+      "blob": "a68f604f11d512c9972ca065206bd8341ebdf53a",
       "bytes": 19358,
-      "sha256": "f7578aa530b21ab1b75c616b2164110abf1e7c2f5929082b20f00d78bd8ac740"
+      "sha256": "3a2920e5837578edb0e8f4731db599f6a637e442d20b52482b3fd0210cf8b755"
     },
     {
       "path": "denovo/packages/sim/src/businesses/insurer.ts",
       "mode": "100644",
-      "blob": "87c417274348812774611415cf80bbf1b45912e3",
-      "bytes": 28145,
-      "sha256": "8771b5b5facec055e497b1ac5d8c5095f3327fc2016a625070bbc6f7914d0c4a"
+      "blob": "e0e45a4e228db652c1cf79740f0829daef29eabc",
+      "bytes": 28178,
+      "sha256": "094ec3babeeffa347e52a8895a7d42e22de7c76dfd6c7a71a624061fc28a9472"
     },
     {
       "path": "denovo/packages/sim/src/businesses/lifecycle.ts",
@@ -294,9 +294,9 @@
     {
       "path": "denovo/packages/sim/src/businesses/selectors.ts",
       "mode": "100644",
-      "blob": "c6e484529685d37eb8f9108d34ada08480182fff",
-      "bytes": 67045,
-      "sha256": "ee1be9334d41d9863a5bc19fc3292ac1dfd832409e1e475c6e5d32246c37ee8b"
+      "blob": "1375e4f5fa07c20cf322145ce5efb64329014fd7",
+      "bytes": 67342,
+      "sha256": "310a710f4b1f69bc007f1a12441449549ce524cf7f238301c9f573839ea1eb63"
     },
     {
       "path": "denovo/packages/sim/src/businesses/settle.ts",
@@ -4015,8 +4015,8 @@
     "ciCheck": null,
     "nextAction": "Builder d1 of unit D on the main tree (s29-d-brief.md); early-review round 2 in side copy r29b lands on it by a three-way merge; GitHub suite; whole-stage review"
   },
-  "parent": "6c1d63365f67bd16b4954900e15f94c806d12cb2",
+  "parent": "a14e31683a002eaeeb1451467b8041757a6fb322",
   "event": "save",
-  "nonce": "829c0f16-2c6b-43cc-ad9e-45a3d439768c",
-  "recordedAt": "2026-12-24T18:01:03.017Z"
+  "nonce": "76d99854-b50f-4772-9a62-c7a09d512322",
+  "recordedAt": "2026-12-24T18:04:06.926Z"
 }
