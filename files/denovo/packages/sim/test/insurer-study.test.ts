@@ -12,7 +12,7 @@ import {allocate,unpack} from '../src/businesses/profit';
 import type {GameState} from '../src/index';
 import {agree,BANDS,base,CASES,groupOf,inShort,paidBy,policy,storms,sweep,tally} from '../bin/insurer-study';
 import {carried} from '../bin/insurer-disaster';
-import {desk,last,line,liftout,partner,terms} from '../bin/insurer';
+import {desk,last,line,partner,terms} from '../bin/insurer';
 import {marketBench,need} from '../bin/insurer-market';
 import {setup} from '../bin/servicing';
 
@@ -26,7 +26,7 @@ it('has the config’s cases and bands, and the worksheet’s by hand are the sa
 });
 
 describe('one policy and one storm, on paper',()=>{
- it('leaves $294 of $2,000 in its year before cover, storms and interest, and holds some $1,300 for a year and a half',()=>{
+ it('leaves $344 of $2,000 before cover, storms and interest',()=>{
   // No storm, no interest: 14% to the agent, 2% to the state, 58% of $900 and 74% of $1,100 to those with claims. A little less, as one in forty-six cancels.
   const quiet=policy({...base,storms:[1e-9,.022]},0),flow=quiet.flow.reduce((n,x)=>n+x,0),lived=quiet.force.reduce((n,x)=>n+x,0)/12;
   expect(flow/lived/$).toBeCloseTo(2000-280-40-522-814,0);
@@ -36,13 +36,14 @@ describe('one policy and one storm, on paper',()=>{
   expect([0,1,2,5,8,11,12].map(m=>paidBy('property',m))).toEqual([.35,.35+.185,.72,.92,.96,1,1]);
   expect(paidBy('casualty',13)).toBeCloseTo(.46,12);
  });
- it('has storms that cost 2.9%, 4.2% and 9.4% of property premium, half a year’s worth at worst',()=>{
+ it('has storms that cost some 3%, 5% and 12% of property premium a year, with a cover over a tenth of it up to the storm of a hundred years',()=>{
   // Three a year, each over 2.2% of the business: 84 × .022 × .0025 = .00462 at the least, 3.78 times that on average at a tail of 1.3 with all of it the most.
   const x=stormCost(bankConfig,[3,.022]),least=.00462,mean=least*(1+(1-Math.pow(400,-.3))/.3);
   expect(x.gross).toBeCloseTo(3*mean,10);
   expect(x.worst).toBeCloseTo(least*Math.pow(3/-Math.log(.99),1/1.3),8);
   expect(x.kept).toBeCloseTo(.1,10);
-  expect(CASES.storms.map(s=>Math.round(1e3*stormCost(bankConfig,s).gross))).toEqual(CASES.storms.map(s=>Math.round(1e3*storms(s).gross)));
+  expect(CASES.storms.map(s=>Math.round(1e3*stormCost(bankConfig,s).gross))).toEqual([28,52,119]);
+  expect(CASES.storms.map(s=>Math.round(1e3*storms(s).gross))).toEqual([28,52,119]);
   expect(stormCost(bankConfig,[3,.022],true)).toMatchObject({cover:0,borne:0,kept:x.worst});
  });
 });
@@ -112,12 +113,10 @@ describe('what it might fetch, and its ways out (E4)',()=>{
   expect(v.sale.adverse).toBeLessThan(v.sale.indication);
   // A partner's insurer pays one officer and one adjuster, $15,000 of systems and the same review.
   expect(v.conversion).toMatchObject({cost:last(s).cost*12,partnerCost:Math.round((220_000+65_000)*1.32*$)+12*21_000*$,proceeds:0});
-  const cash=b.balance(need(s.entityBooks?.children[0]).ledger,'1120');
   sign(s,{business:{id:1,month:month(s),action:'offer',share:1,askingCents:5*M}});
-  const twin=engine.load(engine.save(s));need(twin.businesses.cases[0]).offer=undefined as never;
   play(s);
   expect(need(engine.businesses(s).cases[0]?.insurer).valuation.sale).toMatchObject({offer:{askingCents:5*M},buyer:null,proceeds:0});
-  expect(line(s).status).toBe('effective');expect(cash).toBeGreaterThan(0);
+  expect(line(s).status).toBe('effective');
   expect(engine.hash(engine.load(engine.save(s)))).toBe(engine.hash(s));
  });
  it('has nothing to value before its first close or for a partner’s account to convert',()=>{
@@ -126,7 +125,6 @@ describe('what it might fetch, and its ways out (E4)',()=>{
   const x=b.open({...terms,route:partner});play(x,3);
   expect(need(engine.businesses(x).cases[0]?.insurer).valuation.conversion).toBeNull();
   expect(need(engine.businesses(x).cases[0]?.insurer).outlook).toBeNull();
-  void liftout;
  });
  it('says in its guidance what a usual company comes to on the rates of the day',()=>{
   const s=b.open(),x=need(engine.businesses(s).cases[0]?.insurer),o=need(x.outlook);

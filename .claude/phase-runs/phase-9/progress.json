@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 733,
+  "sequence": 734,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-24T17:41:44.633Z"
+    "heartbeat": "2026-12-24T17:44:47.579Z"
   },
   "base": "cff85516bb486de277ca68ca6dad3b2e50778869",
-  "candidate": "db9ad96fa825015819ac49a61a0e982f98b9c52d",
+  "candidate": "b9f29d994b45bc328779809a3e0a23e7120b433c",
   "files": [
     {
       "path": "denovo/packages/config/data/accounting/coa.json",
@@ -73,6 +73,13 @@
       "blob": "ee62312a957043ba4f6c78b4cc3bb382678dd9b8",
       "bytes": 3035,
       "sha256": "a01dd564d1a0de0c164d5e1e2ac1286cffc087cc401801ceaa7143b05d02c9aa"
+    },
+    {
+      "path": "denovo/packages/config/test/insurer-storms.test.ts",
+      "mode": "100644",
+      "blob": "3e5623a48a2c6d054600546ee12e2b52cc23f158",
+      "bytes": 2616,
+      "sha256": "7d0b4dd901358579dfde6d6b0b09b9a3b7c0bfeff6376d4566c1bdf66e1b8d56"
     },
     {
       "path": "denovo/packages/config/test/insurer.test.ts",
@@ -476,9 +483,9 @@
     {
       "path": "denovo/packages/sim/test/insurer-study.test.ts",
       "mode": "100644",
-      "blob": "6f34e7feb6f50890e52816a5572dec08e70e2e6e",
-      "bytes": 9564,
-      "sha256": "463bebe2dd7c67ce081c49581d520cffc079c435b985517ef63135f9a1693e50"
+      "blob": "2c912042709c2e5b7a18b5d927b8f52d2f8d43d2",
+      "bytes": 9368,
+      "sha256": "bd816ee991f8c81424ade5e7dff6f62e8925eaaacbaa6da869cd64e6827b81de"
     },
     {
       "path": "denovo/packages/sim/test/insurer-writing.test.ts",
@@ -4008,8 +4015,8 @@
     "ciCheck": null,
     "nextAction": "Builder d1 of unit D on the main tree (s29-d-brief.md); early-review round 2 in side copy r29b lands on it by a three-way merge; GitHub suite; whole-stage review"
   },
-  "parent": "82408a077b887ad1f01462e67d6d225122c3dd82",
+  "parent": "cb7bba9178baa66da9c1e5b2144918657fe960ec",
   "event": "save",
-  "nonce": "6b48a200-6f0b-4fe5-be72-70b5f496cf81",
-  "recordedAt": "2026-12-24T17:41:44.633Z"
+  "nonce": "559d0ee5-af31-4ed9-bf1a-32872a3a4638",
+  "recordedAt": "2026-12-24T17:44:47.579Z"
 }
