@@ -13576,7 +13576,7 @@ advance to a subsidiary that owed income tax stopped it too (9.28.36).
 **Deviations and what is left.** No spec requirement changed. 20 §2.1
 names the new accounts in tax-equivalent income. Screens: Stage 35.
 Found and left as it was, with the reason in STATUS: faults of the
-customer swaps, syndications and securitization desks (items 30, 35);
+customer swaps, syndications and securitization desks (items 30, 35, 36);
 the money of every other wound-down subsidiary stays in it (31); the
 study's misses (32); net capital counts tax assets, and the house limits bind
 before it does (33); seeded draws in a save are bounded and not proved

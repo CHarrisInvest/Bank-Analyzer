@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 577,
+  "sequence": 578,
   "lock": {
     "id": "f89846e1362a142d94f284943ef6b57505f72304c953e9c419acf9c3f8c029a5",
     "started": "2026-12-23T18:29:25.200Z",
-    "heartbeat": "2026-12-24T03:06:33.604Z"
+    "heartbeat": "2026-12-24T03:10:48.614Z"
   },
   "base": "5baa460491b7961dcd92d01a2ea6bdc185e86c17",
-  "candidate": "680ebf749e659b31a4ae246c72565038095a272c",
+  "candidate": "467fb18c10cdb1f9bb00a59ad6910465cb88884c",
   "files": [
     {
       "path": "denovo/README.md",
@@ -497,9 +497,9 @@
     {
       "path": "docs/spec/24_design_decisions_and_realism_notes.md",
       "mode": "100644",
-      "blob": "391f1ba41d989ee48dd8dad28be2952f80787d69",
-      "bytes": 1173213,
-      "sha256": "c6d64b1eae361eaa16dc14eba3453cff347efba4d69974aafaea47fb0dca45ff"
+      "blob": "9fa5d1e8dc066c79b7932eea3560f829807fd8f4",
+      "bytes": 1173217,
+      "sha256": "f0b514cbba3101bd266c93d0dabcfee766643ad23471f257a03ae1ee8a3b9302"
     },
     {
       "path": "docs/spec/OWNER_DECISIONS.md",
@@ -511,9 +511,9 @@
     {
       "path": "docs/spec/STATUS.md",
       "mode": "100644",
-      "blob": "aad50348a0676966aeb4113008470d34f159ba2e",
-      "bytes": 253088,
-      "sha256": "11ddb36c6dfa97c6a445a88ecd6a1efce881487d3997748a33634d85860eee68"
+      "blob": "e6c744c4b530ec72d7c864cdd95a596026841aba",
+      "bytes": 253800,
+      "sha256": "3a9b50b32fe308a0e9e43a9b61e7758a804ae894dcfcca0a7bb84319c8bde7f8"
     }
   ],
   "evidence": [
@@ -3330,8 +3330,8 @@
     "ciCheck": null,
     "nextAction": "Fresh builder f2 at work on round 2 of 2 (s28-fix2.md). Then fresh whole-stage re-review. If that fails, stop and report to the owner"
   },
-  "parent": "d688303df431703421781ac36787cb0619d526b9",
-  "event": "save",
-  "nonce": "a1e2d583-b08d-4bb5-8dce-43ce5a797147",
-  "recordedAt": "2026-12-24T03:06:33.604Z"
+  "parent": "23243faa515c898b00572d0d230b23a9f4d13444",
+  "event": "autosave",
+  "nonce": "bcb017d4-5f86-4bb8-b88f-aa4b1caf343b",
+  "recordedAt": "2026-12-24T03:10:48.614Z"
 }
