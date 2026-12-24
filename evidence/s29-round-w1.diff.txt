@@ -1,0 +1,722 @@
+diff --git a/denovo/packages/config/data/businesses/insurer.json b/denovo/packages/config/data/businesses/insurer.json
+index 415eb09c..bb33293d 100644
+--- a/denovo/packages/config/data/businesses/insurer.json
++++ b/denovo/packages/config/data/businesses/insurer.json
+@@ -1,6 +1,6 @@
+ {
+  "schemaVersion": 1,
+- "source": "12 ID 31 and §4.5, 10 §7.1, 06 §4.4, 20 §5.3, 9.P1 row 29. Cents, shares and decimal annual rates; salaries by the year, other costs by the month. Judgment (W8) for an insurer that writes property and casualty cover in the bank's home state, set once and frozen on 24 December 2026 before any result was observed. Rules, from general knowledge with nothing fetched. License: a new insurer's certificate of authority takes six months, as long as the group's broker-dealers wait for their membership, since the state reviews a plan, an actuary's opinion and every officer; states aim at about three months for a complete file and seldom see one at once. Filing $25,000 for the state's fees, the actuary's opinion, background checks and counsel, five times a dealer's membership filing, for the larger file. Minimum surplus $5,000,000: states ask from about one to five million dollars of a new company that writes several property and casualty lines, and the top of the range is taken because this one writes both. Risk-based capital: the shape of the industry's formula, which adds what does not move together by the root of the sum of the squares. Factors: 0.3% of cash in banks; nothing on bonds of the Treasury and its agencies and 1% on other investment-grade bonds; 5% of premiums due from agents and policyholders, which are cancelled if unpaid; 10% of what reinsurers owe, the usual charge for a sound one. Claims reserves: 20% for property, whose claims are settled within a year, and 30% for casualty, whose claims stay open for years and move more. Premiums of twelve months, net of reinsurance: 25% for property, whose years differ more, and 20% for casualty. Catastrophe: all of the net loss of a year that comes once in a hundred, which is what the formula itself takes. Authorized control level: half the total, as the formula has it. Levels: twice the authorized control level, below which the company files a plan, and one and a half times, below which the state may order one; both warn here and lock nothing (the owner's list for this stage has one legal floor). Margin: a new company opens keeping twice the required minimum when it pays anything out, the level at which no plan is asked for; the player sets it and never under one. Team: three officers at $220,000, for underwriting, actuarial work and claims, whatever the size, since a state asks who holds each post; between a risk officer at $150,000 and the chief of a small bank at $350,000 in appendix B §9.1; for each underwriting team an underwriter at the $105,000 of that table and a claims adjuster at the $65,000 it gives an operations specialist; the loading is the staff's own (1.32). A partner's insurer takes a part of the policies the lead company underwrites and settles, so it keeps one officer and an adjuster who checks the claims. Platform: $50,000 a month for policy administration, rate filings, the statutory statement and its audit, between the municipal desk's and the investment bank's; $15,000 with a partner, whose systems do most of the work. Review: $6,000 a month for an outside check of rates and reserves, between those two desks' as well. Policies (unit B, frozen on 24 December 2026 before any policy was written in the game). A policy is a package of property and casualty cover for a year; its price at standard rates is the $2,000 at which the county's premium pool counts one relationship (businesses/service.json). Mix: 45% property and 55% casualty, since homeowners', fire and the physical damage part of car cover are a little under half of the nation's property and casualty premium. Prices are the three presets of businesses/service.json, 10% apart. Agents of independent agencies place 60% of the market's premium, the rest being sold by companies directly or by agents of their own; one of them places $15 million a year, which spreads that 60% of a trillion dollars over some 40,000 agencies; each has eight companies to offer a customer who is changing, and at like prices each gets an equal part. An underwriting team looks after 40 agencies, the book of a field underwriter; the lead company of a partnership brings 100. Offers: at 10% under standard rates an agency offers 1.4 times as many customers and at 10% over 0.6 times, an elasticity of about four, since a customer who is changing compares prices; those who stay compare less, so the share that renews is the agencies' own 89% (businesses/agency.json), three points more or four less. A team handles 5,000 policies: at about eleven claims a year for every hundred policies its adjuster opens some 45 a month, a full desk. Premium in force is held to three times surplus where the company is not run by hand, the old rule of thumb of states’ examiners and no law; by hand the player may pass it and is told so. Outside agents are paid the agencies' blended commission, and their customers cancel in mid-term as an agency's do. Premium tax: 2% of premium, near what most states levy; many take it in place of an income tax, so the company pays a little more here than there. Rule: claims, commissions and premium tax are the costs that come with each policy, and at standard rates they take some 83% of premium. Where over twelve months, one season of each kind, they take more than 90%, which leaves less than a tenth for people and systems, a company that is not run by hand charges one step more than the player's price; above 100%, where every policy loses money by itself, a department head charges the dearest. People and systems are left out, since a small company would otherwise raise its price for being small and stay so. Claims at standard rates, storms apart, with what is paid to outside adjusters and lawyers: 58% of property premium and 74% of casualty premium, two thirds together; the industry's own ratio is a few points higher because it counts storms, which are added apart, and its own adjusters, who are staff here. Number a year for each policy: 0.06 and 0.05. Spread of one claim's size, as a multiple of its mean: 2 and 3, limited by the policies' own limits. Shared: 10% and 8% of a month's claims move together whatever the number of policies (weather, repair prices, juries). Error of a month's first estimate: 5% where a claim is seen at once and 15% where it comes in for years. Known: 65% of the cost of property claims in the month they happen and all after six; 25% of casualty and all after thirty-one. Paid: 35% of property at once and all within twelve months; 5% of casualty at once, half after fifteen months and all within thirty-six; straight lines between the ages given. Reinsurance (unit C, frozen on 24 December 2026 before any cover was signed in the game). Cover is catastrophe excess of loss for a year: for each storm the reinsurer bears what is over the retention, up to the limit. Three invented reinsurers, by number, the dearer the sounder: they ask 1.5, 1.75 and 2 times the loss they expect, inside the one and a half to three times at which such cover usually sells, and never less than 1.5%, 2% and 2.5% of the limit a year, near the least rate for cover that is almost never used; they fail with a chance of 2%, 0.5% and 0.1% a year, about those of an issuer just under investment grade, at its lower edge and well inside it. The loss expected is worked out from the shipped events a year and their tail in the counties where the company has policies (macro/regional.json), with no draw. A number that fails is not used again: another reinsurer of the same kind takes its place. What a failed one owes is lost whole, since an estate pays years later and a state gives no credit for it. Three months pass before the first recovery on a storm, for proof of loss and its review. A reinsurer prices the year’s average: the property premium half way between what is in force and the most the company may cover, and at least $1,000,000 of it, so that a company with nobody covered yet can sign before its first policy; over the premium it priced, what it charges rises in proportion, as a contract rated on premium does. The premium is paid by the quarter, in advance. Catastrophe: a dollar of property premium stands for $140 of buildings in its county, some $65 trillion of buildings over the property part (45%) of a trillion dollars of premium; insurers pay 60% of what storms, floods and fires do to buildings, near the nation’s average, since few floods are insured and owners bear their deductibles. That share is the one figure for it: the nation’s disasters (04 §5) are to read it here. Float: bonds come in lots of $10,000 at par, of the Treasury’s and investment-grade companies’ classes of products/securities.json, at their yields; a term of 12 to 36 months, since a new company’s bond has at least twelve and no claim stays open more than thirty-six. Three months of claims and costs stay in cash, the time a new storm’s claims run before a reinsurer pays. Storms (unit D, frozen on 24 December 2026 before any storm was drawn, any exit played or any study run; the shipped hazard figures of the states, which are inputs, had been read). Reach: the share of a county’s damaging events that strike the counties beside it too. 90% of hurricanes, whose damaging winds are a hundred miles wide where a county is thirty; 75% of coastal floods, which run along a shore, of earthquakes and of winter storms; half of inland floods, half of which are a river’s and half a cloudburst’s; a quarter of tornadoes, hail and wildfires, whose tracks are narrow but which come in outbreaks. Error: a storm’s first estimate, made from the air and by models before adjusters have been, misses by a quarter, more than any other claim’s. Odds: once in a hundred years, as the formula’s catastrophe risk is defined; it is read as the one worst storm of a year, net of the cover in force. Takeover: 70% of the authorized control level, the mandatory control level of the usual state rules, from memory. It is taken of that level alone and never of the minimum surplus, or a small new company would be taken over for the way its license is written. Study: groups of $1, $3 and $10 billion, a tenth under and over the $3 billion at which a holding company stops being small, with 12% of capital. Volumes: half and twice the customers the agents would bring. Storms: events a year and the share of the business each strikes, chosen so that they cost about 3%, 5% and 12% of property premium a year, the lower quartile, the middle and the upper quartile of the states’ own shipped figures, with the tail 1.3 that hurricanes, floods and earthquakes have there. Teams: one to three. Terms: four fifths of what is held for policyholders and all the surplus over the minimum in two-year bonds, two fifths of them companies’; cover from the middle reinsurer over a tenth of the year’s property premium, a tenth of the surplus of a company at three quarters of its limit, up to the storm of a hundred years. Adverse: claims a tenth dearer for good, about what a soft market adds to the industry’s ratio, a quarter fewer customers, and the storm of a hundred years once, in the third year, when the book is full. Ramp: a year for a team to know its agencies, as the other studies have it, over ten years. Step: the pace is swept fifty policies at a time, $100,000 of premium at standard rates. Bands, set by like companies and not by any sum of this study: $8 to $25 million of premium a year, the size at which small regional companies usually begin to cover three officers, an actuary’s work, an audit and an underwriting office; two to seven years to earn back setup and early losses, as the other lines of this phase.",
++ "source": "12 ID 31 and §4.5, 10 §7.1, 06 §4.4, 20 §5.3, 9.P1 row 29. Cents, shares and decimal annual rates; salaries by the year, other costs by the month. Judgment (W8) for an insurer that writes property and casualty cover in the bank's home state, set once and frozen on 24 December 2026 before any result was observed. Rules, from general knowledge with nothing fetched. License: a new insurer's certificate of authority takes six months, as long as the group's broker-dealers wait for their membership, since the state reviews a plan, an actuary's opinion and every officer; states aim at about three months for a complete file and seldom see one at once. Filing $25,000 for the state's fees, the actuary's opinion, background checks and counsel, five times a dealer's membership filing, for the larger file. Minimum surplus $5,000,000: states ask from about one to five million dollars of a new company that writes several property and casualty lines, and the top of the range is taken because this one writes both. Risk-based capital: the shape of the industry's formula, which adds what does not move together by the root of the sum of the squares. Factors: 0.3% of cash in banks; nothing on bonds of the Treasury and its agencies and 1% on other investment-grade bonds; 5% of premiums due from agents and policyholders, which are cancelled if unpaid; 10% of what reinsurers owe, the usual charge for a sound one. Claims reserves: 20% for property, whose claims are settled within a year, and 30% for casualty, whose claims stay open for years and move more. Premiums of twelve months, net of reinsurance: 25% for property, whose years differ more, and 20% for casualty. Catastrophe: all of the net loss of a year that comes once in a hundred, which is what the formula itself takes. Authorized control level: half the total, as the formula has it. Levels: twice the authorized control level, below which the company files a plan, and one and a half times, below which the state may order one; both warn here and lock nothing (the owner's list for this stage has one legal floor). Margin: a new company opens keeping twice the required minimum when it pays anything out, the level at which no plan is asked for; the player sets it and never under one. Team: three officers at $220,000, for underwriting, actuarial work and claims, whatever the size, since a state asks who holds each post; between a risk officer at $150,000 and the chief of a small bank at $350,000 in appendix B §9.1; for each underwriting team an underwriter at the $105,000 of that table and a claims adjuster at the $65,000 it gives an operations specialist; the loading is the staff's own (1.32). A partner's insurer takes a part of the policies the lead company underwrites and settles, so it keeps one officer and an adjuster who checks the claims. Platform: $50,000 a month for policy administration, rate filings, the statutory statement and its audit, between the municipal desk's and the investment bank's; $15,000 with a partner, whose systems do most of the work. Review: $6,000 a month for an outside check of rates and reserves, between those two desks' as well. Policies (unit B, frozen on 24 December 2026 before any policy was written in the game). A policy is a package of property and casualty cover for a year; its price at standard rates is the $2,000 at which the county's premium pool counts one relationship (businesses/service.json). Mix: 45% property and 55% casualty, since homeowners', fire and the physical damage part of car cover are a little under half of the nation's property and casualty premium. Prices are the three presets of businesses/service.json, 10% apart. Agents of independent agencies place 60% of the market's premium, the rest being sold by companies directly or by agents of their own; one of them places $15 million a year, which spreads that 60% of a trillion dollars over some 40,000 agencies; each has eight companies to offer a customer who is changing, and at like prices each gets an equal part. An underwriting team looks after 40 agencies, the book of a field underwriter; the lead company of a partnership brings 100. Offers: at 10% under standard rates an agency offers 1.4 times as many customers and at 10% over 0.6 times, an elasticity of about four, since a customer who is changing compares prices; those who stay compare less, so the share that renews is the agencies' own 89% (businesses/agency.json), three points more or four less. A team handles 5,000 policies: at about eleven claims a year for every hundred policies its adjuster opens some 45 a month, a full desk. Premium in force is held to three times surplus where the company is not run by hand, the old rule of thumb of states’ examiners and no law; by hand the player may pass it and is told so. Outside agents are paid the agencies' blended commission, and their customers cancel in mid-term as an agency's do. Premium tax: 2% of premium, near what most states levy; many take it in place of an income tax, so the company pays a little more here than there. Rule: claims, commissions and premium tax are the costs that come with each policy, and at standard rates they take some 83% of premium. Where over twelve months, one season of each kind, they take more than 90%, which leaves less than a tenth for people and systems, a company that is not run by hand charges one step more than the player's price; above 100%, where every policy loses money by itself, a department head charges the dearest. People and systems are left out, since a small company would otherwise raise its price for being small and stay so. Claims at standard rates, storms apart, with what is paid to outside adjusters and lawyers: 58% of property premium and 74% of casualty premium, two thirds together; the industry's own ratio is a few points higher because it counts storms, which are added apart, and its own adjusters, who are staff here. Storms that take less than a quarter of a percent of the value of a county’s buildings are never drawn: they are part of these claims. In the states’ shipped figures they come to a median 8.2 points of property premium a year, 17 at most, against 5.1 for the storms that are drawn, so the 58% leaves some 50 for fire, theft, water and collision. Number a year for each policy: 0.06 and 0.05. Spread of one claim's size, as a multiple of its mean: 2 and 3, limited by the policies' own limits. Shared: 10% and 8% of a month's claims move together whatever the number of policies (weather, repair prices, juries). Error of a month's first estimate: 5% where a claim is seen at once and 15% where it comes in for years. Known: 65% of the cost of property claims in the month they happen and all after six; 25% of casualty and all after thirty-one. Paid: 35% of property at once and all within twelve months; 5% of casualty at once, half after fifteen months and all within thirty-six; straight lines between the ages given. Reinsurance (unit C, frozen on 24 December 2026 before any cover was signed in the game). Cover is catastrophe excess of loss for a year: for each storm the reinsurer bears what is over the retention, up to the limit. Three invented reinsurers, by number, the dearer the sounder: they ask 1.5, 1.75 and 2 times the loss they expect, inside the one and a half to three times at which such cover usually sells, and never less than 1.5%, 2% and 2.5% of the limit a year, near the least rate for cover that is almost never used; they fail with a chance of 2%, 0.5% and 0.1% a year, about those of an issuer just under investment grade, at its lower edge and well inside it. The loss expected is worked out from the shipped events a year and their tail in the counties where the company has policies (macro/regional.json), with no draw. A number that fails is not used again: another reinsurer of the same kind takes its place. What a failed one owes is lost whole, since an estate pays years later and a state gives no credit for it. Three months pass before the first recovery on a storm, for proof of loss and its review. A reinsurer prices the year’s average: the property premium half way between what is in force and the most the company may cover, and at least $1,000,000 of it, so that a company with nobody covered yet can sign before its first policy; over the premium it priced, what it charges rises in proportion, as a contract rated on premium does. The premium is paid by the quarter, in advance. Catastrophe: a dollar of property premium stands for $140 of buildings in its county, some $65 trillion of buildings over the property part (45%) of a trillion dollars of premium; insurers pay 60% of what storms, floods and fires do to buildings, near the nation’s average, since few floods are insured and owners bear their deductibles. That share is the one figure for it: the nation’s disasters (04 §5) are to read it here. Float: bonds come in lots of $10,000 at par, of the Treasury’s and investment-grade companies’ classes of products/securities.json, at their yields; a term of 12 to 36 months, since a new company’s bond has at least twelve and no claim stays open more than thirty-six. Three months of claims and costs stay in cash, the time a new storm’s claims run before a reinsurer pays. Storms (unit D, frozen on 24 December 2026 before any storm was drawn, any exit played or any study run; the shipped hazard figures of the states, which are inputs, had been read). Reach: the share of a county’s damaging events that strike the counties beside it too. 90% of hurricanes, whose damaging winds are a hundred miles wide where a county is thirty; 75% of coastal floods, which run along a shore, of earthquakes and of winter storms; half of inland floods, half of which are a river’s and half a cloudburst’s; a quarter of tornadoes, hail and wildfires, whose tracks are narrow but which come in outbreaks. Error: a storm’s first estimate, made from the air and by models before adjusters have been, misses by a quarter, more than any other claim’s. Odds: once in a hundred years, as the formula’s catastrophe risk is defined; it is read as the one worst storm of a year, net of the cover in force. Takeover: 70% of the authorized control level, the mandatory control level of the usual state rules, from memory. It is taken of that level alone and never of the minimum surplus, or a small new company would be taken over for the way its license is written. Study: groups of $1, $3 and $10 billion, a tenth under and over the $3 billion at which a holding company stops being small, with 12% of capital. Volumes: half and twice the customers the agents would bring. Storms: events a year and the share of the business each strikes, chosen so that they cost about 3%, 5% and 12% of property premium a year, the lower quartile, the middle and the upper quartile of the states’ own shipped figures, with the tail 1.3 that hurricanes, floods and earthquakes have there. Teams: one to three. Terms: four fifths of what is held for policyholders and all the surplus over the minimum in two-year bonds, two fifths of them companies’; cover from the middle reinsurer over a tenth of the year’s property premium, a tenth of the surplus of a company at three quarters of its limit, up to the storm of a hundred years. Adverse: claims a tenth dearer for good, about what a soft market adds to the industry’s ratio, a quarter fewer customers, and the storm of a hundred years once, in the third year, when the book is full. Ramp: a year for a team to know its agencies, as the other studies have it, over ten years. Step: the pace is swept fifty policies at a time, $100,000 of premium at standard rates. Bands, set by like companies and not by any sum of this study: $8 to $25 million of premium a year, the size at which small regional companies usually begin to cover three officers, an actuary’s work, an audit and an underwriting office; two to seven years to earn back setup and early losses, as the other lines of this phase.",
+  "license": { "months": 6, "filing": 2500000, "surplus": 500000000 },
+  "capital": {
+   "cash": 0.003,
+diff --git a/denovo/packages/sim/bin/insurer-disaster.ts b/denovo/packages/sim/bin/insurer-disaster.ts
+index e2c6e86a..0b13c83b 100644
+--- a/denovo/packages/sim/bin/insurer-disaster.ts
++++ b/denovo/packages/sim/bin/insurer-disaster.ts
+@@ -3,14 +3,13 @@
+  * the management accounts charge it and could charge it. Invented markets and groups; no shipped data.
+  */
+ import {bankConfig,INSURANCE_PRICES} from '@denovo/config';
+-import type {GameState} from '../src/index';
+ import {exposure} from '../src/businesses/powers';
+ import {studyYield} from '../src/businesses/insurer-economics';
+ import type {Work} from '../src/businesses/insurer-policies';
+ import {consensusPath} from '../src/macro/outlook';
+ import {need,wouldShare} from './capital-markets';
+-import {child,desk,last,line,route} from './insurer';
+-import {marketBench,stormAssets} from './insurer-market';
++import {child,desk,last,line,route,terms} from './insurer';
++import {marketAssets,marketBench,stormAssets} from './insurer-market';
+ import {agree,base,CASES,groupOf,inShort,policy,sweep,tally} from './insurer-study';
+ import {setup} from './servicing';
+ 
+@@ -54,10 +53,27 @@ export function followedPolicies(){
+  const earned=(w:Work)=>w.earned-w.incurred[0]-w.incurred[1]-w.developed[0]-w.developed[1]-w.commission-w.tax;
+  return {rows:rows.map(h=>h.work?earned(h.work):0),study:rows.map((_,m)=>rows.slice(0,m+1).reduce((n,h,i)=>n+(h.work?(h.work.renewed+h.work.won)/200_000*(u.flow[m-i]??0):0),0))};
+ }
+-/** What a month's shared costs of the bank would be to an insurer at work: the accounts charge it nothing (`allocate`, 9.28.39), and by the drivers of the bank's own lines it would carry this. */
+-export function carried(s:GameState,b:ReturnType<typeof marketBench>){return wouldShare(b as never,s,'insurer');}
++/**
++ * What a month's shared costs of the bank would be to an insurer at work: the accounts charge it nothing (`allocate`,
++ * 9.28.39), and by the drivers of the bank's own lines it would carry this. The company is of the base case's size, run by
++ * hand at standard rates beside the example's bank, in a market with agencies enough for its two teams and no storm. The
++ * months are the first twelve closes in a row with nine tenths of what its teams can look after in force, and it is open in all of them.
++ */
++export function carried(){
++ const b=marketBench(bankConfig,marketAssets([9e9,3e9,5e9])),{policies,study:{teams}}=bankConfig.insurer,producers=need(teams[1]),full=.9*producers*policies.team;
++ const s=b.writer({...terms,route:{...route,producers}},700_000_000,{premium:producers*policies.team*200_000},{mode:'manual'}),from=()=>desk(s).history.findIndex(h=>h.stock>=full);
++ for(let i=0;i<120&&(from()<0||desk(s).history.length<from()+12);i++){
++  s.compliance.strength.fill(.95);s.supervision.ratings.fill(1);s.supervision.nextExam=400;s.supervision.reportDue=-1;
++  // Its owner sees that it never wants for capital.
++  if(b.standing(s).surplus<1_000_000_000)b.engine.submitDecisions(s,b.fund(s,'capitalize',500_000_000));
++  b.play(s);
++ }
++ const months=desk(s).history.slice(-12);
++ if(months.length<12||months.some(h=>h.reason||h.stock<full))throw Error('Not a company at work');
++ return {...wouldShare(b as never,s,'insurer'),from:need(months[0]).month,premium:months.map(h=>h.work?.force??0)};
++}
+ /** The study on its own costs and with the bank's shared costs as either method would divide them. */
+-export function study(shared:{revenue:number;rwa:number}){
++export function study(shared:ReturnType<typeof carried>){
+  const c=marketBench().engine.catalog,rates=need(setup.rates),yearly=studyYield(c,rates),rest=(more:number)=>({shared:more,setup:exposure(route)+bankConfig.insurer.license.filing,changing:.1,rates}),middle=Number(CASES.assets[1]);
+  const on=(more:number)=>{
+   const at=(x:Partial<typeof base>)=>inShort(agree(c,groupOf(c,middle,rest(more)),yearly,{...base,...x}));
+@@ -69,10 +85,10 @@ export function study(shared:{revenue:number;rwa:number}){
+  const first=bankConfig.insurer.license.surplus+exposure(route),equity=first/bankConfig.governance.costLimit;
+  let small=1e9*100/4;
+  while(agree(c,groupOf(c,small,rest(0)),yearly,base).z.funded===null&&small<1e13)small+=1e9;
+- return {yield:yearly,basis:'The management accounts charge an insurer none of the bank’s common costs. The other two bases are what it would carry if its own people and work weighed them, as those of the broker-dealer of catalog 27 do.',
++ return {yield:yearly,basis:'The management accounts charge an insurer none of the bank’s common costs. The other two bases are what it would carry if its own people and work weighed them, as those of the broker-dealer of catalog 27 do: the average of twelve months of a company with both teams nine tenths full or more.',measured:{from:shared.from,premium:shared.premium},
+   ownCosts:on(0),wouldCarryByRevenue:on(shared.revenue),wouldCarryByRiskWeight:on(shared.rwa),smallest:{firstPayment:first,equityToForm:equity,assetsThatFundTheBaseCase:small}};
+ }
+ export function example(){
+  const bare=throughStorms(false),covered=throughStorms(true),out=({s:_s,b:_b,...x}:typeof bare)=>x;
+- return {bare:out(bare),covered:out(covered),status:[line(bare.s).status,line(covered.s).status],exit:wayOut(),study:study(carried(covered.s,covered.b))};
++ return {bare:out(bare),covered:out(covered),status:[line(bare.s).status,line(covered.s).status],exit:wayOut(),study:study(carried())};
+ }
+diff --git a/denovo/packages/sim/src/businesses/insurer-policies.ts b/denovo/packages/sim/src/businesses/insurer-policies.ts
+index 64b63e62..f6c0095a 100644
+--- a/denovo/packages/sim/src/businesses/insurer-policies.ts
++++ b/denovo/packages/sim/src/businesses/insurer-policies.ts
+@@ -416,7 +416,7 @@ export function tell(s:GameState,d:Desk,h:Close,before:Work|undefined){
+  const x=w.cession;
+  for(const n of x?.failed??[])log(s,b,labelOf(n)+' has failed. What it owed on claims is lost, '+x?.lost+' cents of what reinsurers owed'+(x?.cover?'.':', and storms from now on are the company’s own until you sign another cover.'),true);
+  if(w.float&&w.float.sold[1]<w.float.sold[0])log(s,b,'Bonds sold before they came due brought '+(w.float.sold[0]-w.float.sold[1])+' cents less than was paid for them.');
+- if(w.late&&!before?.late)log(s,b,'Claims of '+w.late+' cents are due and not paid. New policies stop until capital is added.',true);
++ if(w.late&&!before?.late)log(s,b,'Claims of '+w.late+' cents are due and not paid. '+(h.reason==='runoff'?'What agents and reinsurers still owe goes to them first, and the holding company may pay in what is due.':'New policies stop until capital is added.'),true);
+  if(!!w.waiting!==!!before?.waiting||!!w.refused!==!!before?.refused)log(s,b,w.waiting||w.refused?'Offered '+w.offered+' cents of premium, room for '+w.room+' held by '+w.cause+'. '+w.waiting+' wait a month, '+w.refused+' refused.':'Nobody waits for cover any more.');
+ }
+ export const working=(w:Work|undefined)=>!!w&&(w.force>0||w.due!==0||w.reserves[0]+w.reserves[1]>0||w.late>0||!!w.cession&&(w.cession.recoverable>0||w.cession.payable>0));
+diff --git a/denovo/packages/sim/src/businesses/insurer-validation.ts b/denovo/packages/sim/src/businesses/insurer-validation.ts
+index 1bbe335f..7bb4e928 100644
+--- a/denovo/packages/sim/src/businesses/insurer-validation.ts
++++ b/denovo/packages/sim/src/businesses/insurer-validation.ts
+@@ -141,7 +141,7 @@ export function invalidPolicies(c:Catalog,s:GameState,d:Desk,b:BusinessCase,pack
+    if(quote.cause!==w.cause||quote.ceiling!==w.ceiling||quote.room!==w.room||register&&agencySoldIn(s,w.appointment,m)?.room!==quote.agency)return true;
+   }
+   const policies=register?now:handedOver(now),renewed=open?Math.min(w.room,renewable(c.config,policies,m,price)):0;
+-  if(w.renewed!==renewed||w.cancelled!==cancelling(c.config,policies,m)||w.moved>premiumOf(policies.outside)+w.renewed+w.won)return true;
++  if(w.renewed!==renewed||w.cancelled!==cancelling(c.config,policies,m)||w.moved>premiumOf(policies.outside)-ending(policies.outside,m)-w.cancelled+w.renewed+w.won)return true;
+   // A hired team's customers who may follow it do, where any are to be had at all.
+   const brings=followers(c,d,route,w.price,m);
+   if(open&&(d.hire!==undefined&&brings>=1&&w.offered&&!w.portable||book&&i===history.length-1&&otherSize(c,s,d,book,route,h,w,premiumOf(policies.outside),ending(policies.outside,m)+w.cancelled,brings)))return true;
+diff --git a/denovo/packages/sim/src/businesses/insurer.ts b/denovo/packages/sim/src/businesses/insurer.ts
+index e4cb92e6..831ee725 100644
+--- a/denovo/packages/sim/src/businesses/insurer.ts
++++ b/denovo/packages/sim/src/businesses/insurer.ts
+@@ -88,9 +88,10 @@ export function capitalBar(c:Catalog,s:GameState,b:BusinessCase,o:EntityOrder){
+ }
+ /** The fee `settle.ts` charges for an advance of a month. */
+ const advanceFee=(c:Catalog,s:GameState,amount:number)=>{const q=c.config.authority.books;return roundHalfAway(amount*Number(s.rates[q.benchmark])*q.advanceMonths/YEAR);};
+-/** The most a parent may put into a company that is winding down: what it owes, or what its capital was short of at the last close. */
++/** The most a parent may put into a company that is winding down: what was due and unpaid at the last close, bills and claims alike, or what its capital was short of. A company whose reinsurer is slow may be short of cash with capital to spare. */
+ export function shortfall(c:Catalog,s:GameState,id:number,month:number){
+- return Math.max(deskOf(s,id)?.history.findLast(h=>h.month<month)?.unpaid??0,cureOf(c,s.entityBooks,id,month-1));
++ const h=deskOf(s,id)?.history.findLast(h=>h.month<month);
++ return Math.max((h?.unpaid??0)+(h?.work?.late??0),cureOf(c,s.entityBooks,id,month-1));
+ }
+ /**
+  * Whether this is money for the policyholders of a company whose owner has lost its standing as a financial
+diff --git a/denovo/packages/sim/src/businesses/powers.ts b/denovo/packages/sim/src/businesses/powers.ts
+index 6d3de7af..48c728ba 100644
+--- a/denovo/packages/sim/src/businesses/powers.ts
++++ b/denovo/packages/sim/src/businesses/powers.ts
+@@ -62,10 +62,10 @@ export function powers(catalog: Catalog, regional: RegionalModel | null, state:
+   return bars;
+ }
+ 
+-/** What `powers` says of a financial holding company that has lost its standing: the loss itself, and the order against its bank that may be the cause of it. */
++/** What `powers` says of a financial holding company that has lost its standing: the loss itself, and the formal agreement or the bank's want of capital that may be the cause of it. A consent order is no such cause: it stops the money too. */
+ export function standingBars(catalog: Catalog, state: GameState) {
+   const order = restrictionsOf(catalog, state, state.meta.monthIndex).activitiesBarredBy;
+-  return state.organization.fhcSince === null || fhcEligibility(insuredStanding(catalog, state, state.meta.monthIndex), state.organization.parent).eligible && state.organization.restrictedSince === null ? [] : [STANDING_LOST, ...(order ? [order] : [])];
++  return state.organization.fhcSince === null || fhcEligibility(insuredStanding(catalog, state, state.meta.monthIndex), state.organization.parent).eligible && state.organization.restrictedSince === null ? [] : [STANDING_LOST, ...(order && order !== 'consent' ? [order] : [])];
+ }
+ 
+ const isRegistered=(p:AuthorityProfile)=>p.power==='registered'||p.power==='advisory';
+diff --git a/denovo/packages/sim/src/businesses/selectors.ts b/denovo/packages/sim/src/businesses/selectors.ts
+index 576d11e2..7c720ef9 100644
+--- a/denovo/packages/sim/src/businesses/selectors.ts
++++ b/denovo/packages/sim/src/businesses/selectors.ts
+@@ -199,7 +199,7 @@ function insurerBondsView(c: Catalog, s: GameState, d: InsurerDesk, book: Book,
+     year: { interest: of((f) => f.coupons[0] + f.coupons[1]), realized: of((f) => f.sold[1] - f.sold[0]), sold: of((f) => f.sold[0]) },
+   };
+ }
+-const INSURER = 'A company of its own that covers homes, cars and small businesses in the bank’s home state. Only a financial holding company may own one, and an insurance agency’s license does not allow it. Life and health cover need another license and money set aside for decades, and are not offered. Launch: the board’s consent, notice to the Federal Reserve, a business plan review while the bank is new, and a state license that takes six months; then six months to build the company or hire a competitor’s team, or three with a lead insurer. A purchase is a proposal only. The holding company funds it with cash it already has: the first payment must cover the minimum surplus the license asks for and the setup. Its money is kept apart from the bank’s: premiums and reserves are never deposits, never count as the bank’s liquidity, and the bank pays none of its claims. An advance from the bank is a secured loan inside the limits on dealings with affiliates, and adds nothing to the company’s capital. It writes nothing until you give it a bound on premium. Its customers are already insured with somebody: the counties’ premium is one market, and outside agents bring it a small part of those who change companies each month. You may appoint your own agency to place a share of its new home, car and business policies with it; the commission between the two is then no income of the group’s, and what the agency places is sold at the agency’s own price, not at the one set here. An agency that belongs to the bank itself cannot be appointed: the company would owe the bank commission without security. Premium is earned a twelfth a month over the year, commission and premium tax are paid as a policy is sold, and claims are booked at an estimate that is corrected as they come in, for up to a year on property and three on casualty. What it may cover is the least of your bound, the 5,000 policies each team can look after, and what the state’s formula still allows. Examiners also watch premium over three times a company’s surplus. That is a mark and no law: by hand you may pass it and are told when you do; a policy or a department head stays within it. Customers over that wait one month and are then turned away. A lower price brings more customers for the same claims. By hand your price stands; a policy charges a step more after a year in which claims, commissions and tax took over 90% of premium; a department head charges the dearest price over 100%, and keeps the company over the level at which the state asks for a plan. Neither goes under your price or over your bound. Cover against storms is yours to sign, in every mode: for a year, one of three outside reinsurers bears what each storm costs over the amount you keep, up to a limit you choose. The dearer ones are the less likely to fail. The premium is paid by the quarter in advance, and rises if the company grows past the premium it was priced for. A storm’s claims stay whole on the books; the reinsurer’s part is money it owes the company, paid as claims are paid and from the third month on, and lost if the reinsurer fails. Without cover, or once it has ended, every storm is the company’s own cost. Hurricanes, floods, fires, hail and earthquakes strike the counties of the state as often and as hard as they have in the past, in their season, and the worst strike neighboring counties together. All the homes the company covers there are hit at once: one storm may cost more than years of premium. Forecasts draw no storm and count their average instead, less what your cover would bear of it. Nothing renews by itself. You may put a share of what the company holds for policyholders in bonds of the Treasury and of sound companies, up to three years long. They pay interest every month. When rates rise they are worth less, which the group’s equity shows at once and the company’s income only if it must sell before they come due, to pay claims or because you lower the share. You may put a share of the company’s own surplus over its required minimum in the same bonds; the minimum itself stays in cash. Three months of claims and costs always stay in cash, and cash earns nothing. A policy buys no companies’ bonds, and a department head no bonds at all, while the company’s capital is under a level at which the state asks for a plan. The state asks for statutory capital reckoned from the company’s own assets, reserves, premiums and the storm it could face, and never less than the minimum surplus. Under that required minimum it takes on no new policies until capital is added and you restart it. The two levels above it are warnings with a plan and lock nothing. If a month ends with less than 70% of the level the formula calls the authorized control level, the state takes the company over for good. That share is of the formula alone, not of the minimum surplus. It then covers nobody new, pays the claims it has, takes no money from you and sends none home. If it cannot pay what is due, the state’s guaranty fund takes over its policies, claims and bills with all it still has, and the company ends. Losing the license or the holding company’s standing stops new policies too; those in force and their claims go on. While the standing is lost the holding company may still add capital to the insurer, and to no other subsidiary, but only what brings it to its required minimum. A dividend may use only what is over your own margin on the minimum. The group does not count the required minimum as its own regulatory capital: half comes out of Tier 1 and half out of Tier 2, shown on a line of its own. A holding company under $3 billion is still judged by its debt and not by those ratios; owning an insurer does not end that exemption here. To close the company, stop its intake: its underwriters leave at once, the officers and the claims adjusters stay until the last claim is paid, each paid three months’ severance once, and it can then send home all it has left on a new order.';
++const INSURER = 'A company of its own that covers homes, cars and small businesses in the bank’s home state. Only a financial holding company may own one, and an insurance agency’s license does not allow it. Life and health cover need another license and money set aside for decades, and are not offered. Launch: the board’s consent, notice to the Federal Reserve, a business plan review while the bank is new, and a state license that takes six months; then six months to build the company or hire a competitor’s team, or three with a lead insurer. A purchase is a proposal only. The holding company funds it with cash it already has: the first payment must cover the minimum surplus the license asks for and the setup. Its money is kept apart from the bank’s: premiums and reserves are never deposits, never count as the bank’s liquidity, and the bank pays none of its claims. An advance from the bank is a secured loan inside the limits on dealings with affiliates, and adds nothing to the company’s capital. It writes nothing until you give it a bound on premium. Its customers are already insured with somebody: the counties’ premium is one market, and outside agents bring it a small part of those who change companies each month. You may appoint your own agency to place a share of its new home, car and business policies with it; the commission between the two is then no income of the group’s, and what the agency places is sold at the agency’s own price, not at the one set here. An agency that belongs to the bank itself cannot be appointed: the company would owe the bank commission without security. Premium is earned a twelfth a month over the year, commission and premium tax are paid as a policy is sold, and claims are booked at an estimate that is corrected as they come in, for up to a year on property and three on casualty. What it may cover is the least of your bound, the 5,000 policies each team can look after, and what the state’s formula still allows. Examiners also watch premium over three times a company’s surplus. That is a mark and no law: by hand you may pass it and are told when you do; a policy or a department head stays within it. Customers over that wait one month and are then turned away. A lower price brings more customers for the same claims. By hand your price stands; a policy charges a step more after a year in which claims, commissions and tax took over 90% of premium; a department head charges the dearest price over 100%, and keeps the company over the level at which the state asks for a plan. Neither goes under your price or over your bound. Cover against storms is yours to sign, in every mode: for a year, one of three outside reinsurers bears what each storm costs over the amount you keep, up to a limit you choose. The dearer ones are the less likely to fail. The premium is paid by the quarter in advance, and rises if the company grows past the premium it was priced for. A storm’s claims stay whole on the books; the reinsurer’s part is money it owes the company, paid as claims are paid and from the third month on, and lost if the reinsurer fails. Without cover, or once it has ended, every storm is the company’s own cost. Hurricanes, floods, fires, hail and earthquakes strike the counties of the state as often and as hard as they have in the past, in their season, and the worst strike neighboring counties together. All the homes the company covers there are hit at once: one storm may cost more than years of premium. Forecasts draw no storm and count their average instead, less what your cover would bear of it. Nothing renews by itself. You may put a share of what the company holds for policyholders in bonds of the Treasury and of sound companies, up to three years long. They pay interest every month. When rates rise they are worth less, which the group’s equity shows at once and the company’s income only if it must sell before they come due, to pay claims or because you lower the share. You may put a share of the company’s own surplus over its required minimum in the same bonds; the minimum itself stays in cash. Three months of claims and costs always stay in cash, and cash earns nothing. A policy buys no companies’ bonds, and a department head no bonds at all, while the company’s capital is under a level at which the state asks for a plan. The state asks for statutory capital reckoned from the company’s own assets, reserves, premiums and the storm it could face, and never less than the minimum surplus. Under that required minimum it takes on no new policies until capital is added and you restart it. The two levels above it are warnings with a plan and lock nothing. If a month ends with less than 70% of the level the formula calls the authorized control level, the state takes the company over for good. That share is of the formula alone, not of the minimum surplus. It then covers nobody new, pays the claims it has, takes no money from you and sends none home. If it cannot pay what is due, the state’s guaranty fund takes over its policies, claims and bills with all it still has, and the company ends. Losing the license or the holding company’s standing stops new policies too; those in force and their claims go on. While the standing is lost the holding company may still add capital to the insurer, and to no other subsidiary, but only what brings it to its required minimum. That holds whatever cost the standing, the bank’s own capital included, but for two cases: a consent order on the bank, and a supervisor’s restriction on the holding company itself. A dividend may use only what is over your own margin on the minimum. The group does not count the required minimum as its own regulatory capital: half comes out of Tier 1 and half out of Tier 2, shown on a line of its own. A holding company under $3 billion is still judged by its debt and not by those ratios; owning an insurer does not end that exemption here. To close the company, stop its intake: its underwriters leave at once, the officers and the claims adjusters stay until the last claim is paid, each paid three months’ severance once, and it can then send home all it has left on a new order. While it winds down the holding company may pay in what is due and unpaid, bills and claims alike, or what its capital lacks. An order for the company and an order to end it, given together, are refused as a whole: give one and then the other.';
+ /** What a company of the usual size comes to on the rates of the day: the size at which it covers its own costs, what its owner puts in, and how long that takes to come back. No storm is drawn, and none of the bank's common costs are in it: the management accounts charge an insurer none. */
+ function insurerOutlook(c: Catalog, s: GameState, b: BusinessCase, d: InsurerDesk | undefined) {
+   const { study, agents } = c.config.insurer, free = Math.max(0, s.organization.parent?.review?.capacity ?? 0), changing = d?.book?.rate ?? s.entityBooks?.services?.markets.find((m) => m.pool === 'insurance')?.rate;
+@@ -212,7 +212,7 @@ function outlookWords(x: ReturnType<typeof insurerOutlook>) {
+   if (!x) return '';
+   const millions = (cents: number) => '$' + (cents / 1e8).toFixed(1) + ' million', teams = ['', 'one team', 'two teams', 'three teams'][x.teams] ?? x.teams + ' teams';
+   return ' On today’s interest rates a usual company, with ' + teams + ' at standard rates and cover against storms, covers its own costs ' + (x.breakEven === null ? 'at no size it can reach' : 'once it has about ' + millions(x.breakEven) + ' of premium in force') +
+-    '. Its owner puts in about ' + millions(x.capital) + ' in all, of which ' + millions(x.losses) + ' is lost on the way' + (x.months === null ? ', and does not earn it back in ten years.' : ', and earns it back in about ' + x.months + ' months.') + ' A company with one team covers its costs only when that team is full. Below any of these sizes nothing is locked.';
++    '. Its owner puts in about ' + millions(x.capital) + ' in all, of which ' + millions(x.losses) + ' is lost on the way' + (x.months === null ? ', and does not earn it back in ten years.' : ', and earns it back in about ' + x.months + ' months.') + ' How large a company with one team must be to cover its costs, and whether it can, moves with the same rates: at low ones no single team does. Below any of these sizes nothing is locked.';
+ }
+ /** The same company beside the storm it could face, what it might fetch, and what one of the usual size comes to. */
+ function insurerWithOutlook(c: Catalog, s: GameState, b: BusinessCase, d: InsurerDesk | undefined) {
+diff --git a/denovo/packages/sim/src/businesses/settle.ts b/denovo/packages/sim/src/businesses/settle.ts
+index 4c8d2030..4b00d8a4 100644
+--- a/denovo/packages/sim/src/businesses/settle.ts
++++ b/denovo/packages/sim/src/businesses/settle.ts
+@@ -204,7 +204,7 @@ export function submitEntities(
+   for (const order of parsed.data) {
+     const b = permitted(c, regional, s, order);
+     if (!b) return reject;
+-    const m = deliberate(c, s, fundingProposal(c, b, order), true);
++    const m = deliberate(c, s, fundingProposal(c, b, order), true, relieves(c, s, b, order));
+     if (!m.accepted) return reject;
+     minutes.push({ ...m, effective: null, withdrawn: false });
+   }
+@@ -232,11 +232,16 @@ function entry(
+   });
+ }
+ 
+-export function safe(c: Catalog, s: GameState, month: number, register?: Covered[]) {
++/** Whether an order brings an insurer to its legal minimum while its owner is without its standing, whatever cost it: the bank's own capital is then no reason to refuse it. */
++const relieves = (c: Catalog, s: GameState, b: BusinessCase, o: EntityOrder) =>
++  standingBars(c, s).length > 0 && supports(c, s, b, o);
++
++export function safe(c: Catalog, s: GameState, month: number, register?: Covered[], relief = false) {
+   const review = s.organization.parent?.review;
+   if (
+     review &&
+-    (review.request ||
++    // A bank short of capital has always asked its parent for support by then: that alone is no restriction on the parent.
++    ((!relief && review.request) ||
+       review.restricted ||
+       review.debt.excessive ||
+       review.debt.late ||
+@@ -268,8 +273,7 @@ export function safe(c: Catalog, s: GameState, month: number, register?: Covered
+       }
+     }
+   return (
+-    cap.wellCapitalized &&
+-    !cap.deNovoLeverageShortfall &&
++    (relief || (cap.wellCapitalized && !cap.deNovoLeverageShortfall)) &&
+     (!group ||
+       (!group.plan.deficient &&
+         !group.debt.excessive &&
+@@ -506,11 +510,12 @@ export function settleEntities(
+     return { o, b, p, m };
+   });
+   function attempt() {
+-    if (!safe(c, s, month)) return 'Pre-action capital or supervisory restriction';
++    const relief = votes.every(({ o, b }) => relieves(c, s, b, o));
++    if (!safe(c, s, month, undefined, relief)) return 'Pre-action capital or supervisory restriction';
+     for (const { o, b, p, m } of votes) {
+       const held = m && !homeward(s, b, o) && capitalBar(c, s, b, o);
+       if (held) return held;
+-      if (!m || o.month !== month || !currentConsent(c, s, m, p) || !permitted(c, regional, s, o))
++      if (!m || o.month !== month || !currentConsent(c, s, m, p, relieves(c, s, b, o)) || !permitted(c, regional, s, o))
+         return 'Authority unavailable';
+       if (o.action === 'commit') {
+         if(b.terms.syndication)draft.syndications=[...(draft.syndications??[]),syndicationDesk(c,b,month,s.settings.modes.staffing,draft.syndications?.find(d=>d.id===b.converts)?.rule)];
+@@ -596,7 +601,7 @@ export function settleEntities(
+       entityBooks: awaiting(structuredClone(draft), month),
+     };
+     closeEntities(c, test, ctx.calendar, month);
+-    if (!safe(c, test, month, register)) return 'Funded capital restriction';
++    if (!safe(c, test, month, register, relief)) return 'Funded capital restriction';
+     return null;
+   }
+   const failure = attempt();
+diff --git a/denovo/packages/sim/src/governance/consent.ts b/denovo/packages/sim/src/governance/consent.ts
+index 4ed0b29d..64d28a0c 100644
+--- a/denovo/packages/sim/src/governance/consent.ts
++++ b/denovo/packages/sim/src/governance/consent.ts
+@@ -54,7 +54,8 @@ function voters(state: GameState, kind: Action) {
+   if (!entity) throw Error('Missing voting register');
+   return entity;
+ }
+-export function deliberate(catalog: Catalog, state: GameState, p: Proposal, authorized: boolean) {
++/** `relief` is money for an insurer's policyholders up to its legal minimum (9.29.41): the bank's own want of capital, which is what cost the holding company its standing, does not stop it. */
++export function deliberate(catalog: Catalog, state: GameState, p: Proposal, authorized: boolean, relief = false) {
+   const r = catalog.config.governance;
+   const month = state.meta.monthIndex;
+   const { kind, cost } = p;
+@@ -91,7 +92,7 @@ export function deliberate(catalog: Catalog, state: GameState, p: Proposal, auth
+   } else if (kind === 'support' && (p.amount ?? 0) > (review?.capacity ?? 0)) {
+     decision = 'refused';
+     reason = 'Lacks unencumbered parent cash';
+-  } else if (!corrective && ((!p.common || kind!=='raise') && ((stressed && kind !== 'bhc') || review?.restricted) || sentiment < hurdle || cost > capacity)) {
++  } else if (!corrective && ((!p.common || kind!=='raise') && ((stressed && kind !== 'bhc' && !relief) || review?.restricted) || sentiment < hurdle || cost > capacity)) {
+     decision = 'refused';
+     reason = 'Restore capital, cash or board confidence before expanding';
+   } else if (major && !corrective && (quality < r.concern || exposure > r.costLimit || (p.earnBack ?? 0) > r.earnBack)) {
+@@ -137,7 +138,7 @@ export function deliberate(catalog: Catalog, state: GameState, p: Proposal, auth
+ }
+ export type Minute = ReturnType<typeof deliberate> & { effective: number | null; withdrawn: boolean };
+ 
+-export function currentConsent(catalog: Catalog, state: GameState, m: Minute, p: Proposal) {
++export function currentConsent(catalog: Catalog, state: GameState, m: Minute, p: Proposal, relief = false) {
+   if (
+     !m.accepted ||
+     m.decision !== 'approved' ||
+@@ -149,7 +150,7 @@ export function currentConsent(catalog: Catalog, state: GameState, m: Minute, p:
+     JSON.stringify(m.proposal) !== JSON.stringify(p)
+   )
+     return false;
+-  const now = deliberate(catalog, state, p, true);
++  const now = deliberate(catalog, state, p, true, relief);
+   return (
+     now.accepted &&
+     !!m.vote === !!now.vote &&
+diff --git a/denovo/packages/sim/test/economy-game.test.ts b/denovo/packages/sim/test/economy-game.test.ts
+index 364e8a19..91f5974b 100644
+--- a/denovo/packages/sim/test/economy-game.test.ts
++++ b/denovo/packages/sim/test/economy-game.test.ts
+@@ -1,5 +1,5 @@
+ import {beforeCards} from './pre-card-layout';
+-import {beforeUnderwriting,beforeSyndications,beforeSwaps,beforeTrust,beforeCorrespondent,previousBooks} from './previous-books';
++import {beforeInsurance,beforeUnderwriting,beforeSyndications,beforeSwaps,beforeTrust,beforeCorrespondent,previousBooks} from './previous-books';
+ import { bankConfig, macroModelConfig, standinConfig } from '@denovo/config';
+ import { describe, expect, it } from 'vitest';
+ import { credit, debit, post, impactBetween, createEngine, cycleEffects, marketDepositRate, marketRatesFromMacro, marketRatesOf, money, NO_CYCLE, readSaveHeader, type GameState, type NewGameSetup } from '../src/index';
+@@ -299,8 +299,8 @@ describe('golden hashes, with an economy', () => {
+     // 2026-12-19 9.10, v81. Only appended marketing and holding positions.
+     // 2026-12-20 v96, 9.18. Remove just the unused settlement leaves to recover v95.
+     // 2026-12-20 9.24, exact prior payload without three unused leaves.
+-    expect(engine.hash(beforeTrust(beforeSwaps(beforeSyndications(beforeUnderwriting(state)))))).toBe('443c4ac310a51528');
+-    const v95at24=beforeCorrespondent(beforeTrust(beforeSwaps(beforeSyndications(beforeUnderwriting(state)))));
++    expect(engine.hash(beforeTrust(beforeSwaps(beforeSyndications(beforeUnderwriting(beforeInsurance(state))))))).toBe('443c4ac310a51528');
++    const v95at24=beforeCorrespondent(beforeTrust(beforeSwaps(beforeSyndications(beforeUnderwriting(beforeInsurance(state))))));
+     expect(engine.hash(v95at24)).toBe('ac55b6b3e9439ff5');
+     const v65at24 = beforeCards(v95at24);
+     expect(engine.hash(v65at24)).toBe('697710a90a4f77f2');
+@@ -335,12 +335,14 @@ describe('golden hashes, with an economy', () => {
+     Reflect.deleteProperty(prior24, 'organization');
+     expect(engine.hash(prior24)).toBe('ee05e50148507a99');
+     // 2026-12-21. Before the four empty customer trading columns, retain the Stage 24 pin.
+-    expect(engine.hash(beforeSwaps(beforeSyndications(beforeUnderwriting(state))))).toBe('29f46ab9a9e11f49');
++    expect(engine.hash(beforeSwaps(beforeSyndications(beforeUnderwriting(beforeInsurance(state)))))).toBe('29f46ab9a9e11f49');
+     // 2026-12-21 9.26. Before the two empty syndication columns (2377, 7187), retain the Stage 25 pin.
+-    expect(engine.hash(beforeSyndications(beforeUnderwriting(state)))).toBe('af493b8d9fe27a7f');
++    expect(engine.hash(beforeSyndications(beforeUnderwriting(beforeInsurance(state))))).toBe('af493b8d9fe27a7f');
+     // 2026-12-24 9.28. Before the five empty underwriting columns (1350, 4227, 4228, 7188, 7189), retain the Stage 26 pin.
+-    expect(engine.hash(beforeUnderwriting(state))).toBe('fc170f0174f421b5');
+-    expect(engine.hash(state)).toMatchInlineSnapshot(`"babd537e526ea01c"`);
++    expect(engine.hash(beforeUnderwriting(beforeInsurance(state)))).toBe('fc170f0174f421b5');
++    // 2026-12-24 9.29. Before the eleven empty insurance columns (1660, 1662, 1664, 2380, 2382, 2384, 7192, 7193, 8396, 8397, 8398), retain the Stage 28 pin.
++    expect(engine.hash(beforeInsurance(state))).toBe('babd537e526ea01c');
++    expect(engine.hash(state)).toMatchInlineSnapshot(`"bbf081638fd178b7"`);
+     engine.advance(state, { target: { months: 96 }, stopOn: [] });
+     expect(state.meta.monthIndex).toBe(120);
+     // 2026-12-17, v65. Empty schedules and seven unused leaves only.
+@@ -349,8 +351,8 @@ describe('golden hashes, with an economy', () => {
+     // 2026-12-19 9.10, v81. Only appended marketing and holding positions.
+     // 2026-12-20 v96, 9.18. Remove just the unused settlement leaves to recover v95.
+     // 2026-12-20 9.24, exact prior payload without three unused leaves.
+-    expect(engine.hash(beforeTrust(beforeSwaps(beforeSyndications(beforeUnderwriting(state)))))).toBe('6c666d5cec736fb9');
+-    const v95at120=beforeCorrespondent(beforeTrust(beforeSwaps(beforeSyndications(beforeUnderwriting(state)))));
++    expect(engine.hash(beforeTrust(beforeSwaps(beforeSyndications(beforeUnderwriting(beforeInsurance(state))))))).toBe('6c666d5cec736fb9');
++    const v95at120=beforeCorrespondent(beforeTrust(beforeSwaps(beforeSyndications(beforeUnderwriting(beforeInsurance(state))))));
+     expect(engine.hash(v95at120)).toBe('4ae6e0022eca71d5');
+     const v65at120 = beforeCards(v95at120);
+     expect(engine.hash(v65at120)).toBe('7ab1e770a601a958');
+@@ -385,12 +387,14 @@ describe('golden hashes, with an economy', () => {
+     Reflect.deleteProperty(prior120, 'organization');
+     expect(engine.hash(prior120)).toBe('9db34d538795c85d');
+     // 2026-12-21. Before the four empty customer trading columns, retain the Stage 24 pin.
+-    expect(engine.hash(beforeSwaps(beforeSyndications(beforeUnderwriting(state))))).toBe('59be3dbec5abde9a');
++    expect(engine.hash(beforeSwaps(beforeSyndications(beforeUnderwriting(beforeInsurance(state)))))).toBe('59be3dbec5abde9a');
+     // 2026-12-21 9.26. Before the two empty syndication columns (2377, 7187), retain the Stage 25 pin.
+-    expect(engine.hash(beforeSyndications(beforeUnderwriting(state)))).toBe('4081e8d364565b8f');
++    expect(engine.hash(beforeSyndications(beforeUnderwriting(beforeInsurance(state))))).toBe('4081e8d364565b8f');
+     // 2026-12-24 9.28. Before the five empty underwriting columns (1350, 4227, 4228, 7188, 7189), retain the Stage 26 pin.
+-    expect(engine.hash(beforeUnderwriting(state))).toBe('cd4a03b81043b99f');
+-    expect(engine.hash(state)).toMatchInlineSnapshot(`"53a984cba11f6664"`);
++    expect(engine.hash(beforeUnderwriting(beforeInsurance(state)))).toBe('cd4a03b81043b99f');
++    // 2026-12-24 9.29. Before the eleven empty insurance columns (1660, 1662, 1664, 2380, 2382, 2384, 7192, 7193, 8396, 8397, 8398), retain the Stage 28 pin.
++    expect(engine.hash(beforeInsurance(state))).toBe('53a984cba11f6664');
++    expect(engine.hash(state)).toMatchInlineSnapshot(`"c26b748352bd86fb"`);
+   });
+ });
+ 
+diff --git a/denovo/packages/sim/test/insurer-beside.test.ts b/denovo/packages/sim/test/insurer-beside.test.ts
+index ed4d8b91..47e50a2e 100644
+--- a/denovo/packages/sim/test/insurer-beside.test.ts
++++ b/denovo/packages/sim/test/insurer-beside.test.ts
+@@ -4,9 +4,14 @@ import {desk,last} from '../bin/insurer';
+ import {ask,take,terms as banker} from '../bin/investment-bank';
+ import {exposure} from '../src/businesses/powers';
+ import type {Pair} from '../src/businesses/insurer-book';
++import type * as Payout from '../src/corporate/payout';
++import type {GameState} from '../src/index';
+ 
+ let storms:Record<number,Pair[]>={};
+ vi.mock('../src/businesses/insurer-catastrophe',()=>({stormsOf:(_p:unknown,_s:unknown,_d:unknown,month:number,draws:unknown)=>draws?storms[month]??[]:[]}));
++// What each trial of the group's books was shown of the insurer: its last row.
++const tried:(readonly [number,number|undefined,boolean])[]=[];
++vi.mock('../src/corporate/payout',async load=>{const real=await load<typeof Payout>();return {...real,trial:(...x:Parameters<typeof real.trial>)=>{const h=(x[1] as GameState).entityBooks?.insurers?.[0]?.history.at(-1);if(h)tried.push([h.month,h.estate,!!h.work]);return real.trial(...x);}};});
+ 
+ it('an insurer its state winds up in the very month the group’s investment bank is tried on its books: both close, and every statement ties (D2, D3)',()=>{
+  const b=marketBench(),{engine,sign}=b,s=b.writer(undefined,0);
+@@ -19,6 +24,9 @@ it('an insurer its state winds up in the very month the group’s investment ban
+  // The issue is bought in the storm's month and again in the month the insurer is handed over, each after the group's capital is tried.
+  for(let i=0;i<4&&desk(s).completed===undefined;i++){s.compliance.strength.fill(.95);s.cra.ratings[0]=1;sold();engine.load(engine.save(s));}
+  expect(last(s).estate).toBeLessThan(0);expect(desk(s).completed).toBe(s.meta.monthIndex-1);
++ // In the month of the hand-over the group is tried with it made, before the insurer's own row is written.
++ const seen=tried.filter(x=>x[0]===desk(s).completed);
++ expect(seen.length).toBeGreaterThan(0);for(const x of seen)expect(x).toEqual([desk(s).completed,last(s).estate,false]);
+  const bank=need(s.entityBooks?.underwriters?.[0]?.history.at(-1));
+  expect(bank.month).toBe(s.meta.monthIndex-1);expect(bank.deals.length).toBe(1);
+  for(const scope of ['consolidated','bank','company','parent'] as const)engine.statements(s,{scope});
+diff --git a/denovo/packages/sim/test/insurer-capital.test.ts b/denovo/packages/sim/test/insurer-capital.test.ts
+index 13fd6b68..49e09abc 100644
+--- a/denovo/packages/sim/test/insurer-capital.test.ts
++++ b/denovo/packages/sim/test/insurer-capital.test.ts
+@@ -4,7 +4,7 @@ import {need} from '../bin/capital-markets';
+ import {child,desk,insurerBench,line,terms} from '../bin/insurer';
+ import {credit,debit,post,type PostingLine} from '../src/accounting/ledger';
+ import {capitalBar,invalidInsurers} from '../src/businesses/insurer';
+-import {requiredOf,riskCapital,statutoryAt,surplusOf,type Risks} from '../src/businesses/insurer-capital';
++import {requiredOf,riskCapital,statutoryAt,heldForPolicyholders,surplusOf,type Risks} from '../src/businesses/insurer-capital';
+ import {cents} from '../src/core/money';
+ import {insuranceDeduction} from '../src/corporate/capital';
+ import {trial} from '../src/corporate/payout';
+@@ -68,6 +68,12 @@ describe('the company’s own books',()=>{
+   // One cent of it not reserved is a cent too many.
+   expect(with_(['1120',590000000],['1620',2700000],['1625',-2699999],['3210',9999999])).toBe(690000000);
+  });
++ it('keeps cash back for policyholders and reinsurers alike, less the bonds bought with it',()=>{
++  const x=new Float64Array(c.chart.leaves.length),set=(code:string,v:number)=>{x[c.chart.leafByCode.get(code) as number]=v;};
++  // $400.00 unearned, $300.00 of claims and $25.01 due to reinsurers; $100.00 of bonds now worth $98.00. What a reinsurer owes frees nothing.
++  for(const [code,v] of [['2380',-40000],['2382',-30000],['2384',-2501],['1320',10000],['1325',-200],['1662',99999]] as const)set(code,v);
++  expect(heldForPolicyholders(c,x)).toBe(40000+30000+2501-9800);
++ });
+  it('goes on at exactly the minimum, and stops one cent under it at the close that finds it so',()=>{
+   // Its first month costs $128,600: three officers with their loading, the platform and the review.
+   for(const cut of [0,1]){
+diff --git a/denovo/packages/sim/test/insurer-catastrophe.test.ts b/denovo/packages/sim/test/insurer-catastrophe.test.ts
+index 7903524f..f37ce1dc 100644
+--- a/denovo/packages/sim/test/insurer-catastrophe.test.ts
++++ b/denovo/packages/sim/test/insurer-catastrophe.test.ts
+@@ -86,6 +86,9 @@ describe('what a projection and a given economy take instead (D1, E7)',()=>{
+   const y=engine.load(engine.save(s));engine.playAlong(y,consensusPath(need(y.macro).outlook),(12+8-calendar(month(y)))%12+1);
+   expect(need(work(y).expected)).toBeGreaterThan(0);
+   spoil(y,z=>{const w=work(z);w.expected=need(w.expected)+1;w.incurred[0]++;});
++  // A worker's copy starts in the middle and works no month again: the map and the season prove it there.
++  const copy=engine.loadForecast(engine.forecastPacket(y));work(copy).expected=need(work(copy).expected)+1;
++  expect(()=>engine.loadForecast(engine.forecastPacket(copy))).toThrow('other storms');
+  });
+  it('says the same to the forecast’s worker, tells no storm in advance and changes nothing',()=>{
+   const s=engine.load(begun);play(s,2);
+diff --git a/denovo/packages/sim/test/insurer-cover.test.ts b/denovo/packages/sim/test/insurer-cover.test.ts
+index 5da98489..e3df323a 100644
+--- a/denovo/packages/sim/test/insurer-cover.test.ts
++++ b/denovo/packages/sim/test/insurer-cover.test.ts
+@@ -262,6 +262,12 @@ describe('a reinsurer that fails (C2)',()=>{
+   expect(x.engine.insurerCover(s,1,{retention:50000000,limit:100000000}).map(o=>o.reinsurer)).toEqual([4,2,3]);
+   play(s,3);
+   expect(work(s).cession?.lost??0).toBe(0);expect(work(s).cession?.collected??0).toBe(0);
++  // The next cover is with the one that took its place. A save that says the failed one signed it again, in every place alike, does not load.
++  storms={};x.sign(s,{insurer:{id:1,month:month(s),cover:need(x.engine.insurerCover(s,1,{retention:50000000,limit:100000000})[1])}});x.play(s);
++  expect(work(s).cession?.failed).toBeUndefined();x.engine.load(x.engine.save(s));
++  const y=structuredClone(s),h=need(desk(y).history.at(-1));
++  for(const z of [need(h.order?.cover),need(h.work?.cession?.cover),need(desk(y).cover)])z.reinsurer=1;
++  expect(()=>x.engine.load(x.engine.save(y))).toThrow('Invalid insurer close');
+  },20000);
+  it('fails in no projection and in no given economy',()=>{
+   const s=x.writer(terms,500000000);play(s,4);
+diff --git a/denovo/packages/sim/test/insurer-ends.test.ts b/denovo/packages/sim/test/insurer-ends.test.ts
+index d98dd62d..1445f4c1 100644
+--- a/denovo/packages/sim/test/insurer-ends.test.ts
++++ b/denovo/packages/sim/test/insurer-ends.test.ts
+@@ -138,6 +138,11 @@ describe('the size of the market in a save (B4, E8)',()=>{
+   x.engine.load(x.engine.save(first));
+   expect(work(first)).toMatchObject({force:0,moved:0});work(first).moved=1;
+   expect(()=>x.engine.load(x.engine.save(first))).toThrow('Invalid insurer close');
++  // Nor in the month the last policies end: those that reach their end that month were lost to nobody.
++  x.sign(s,x.act(s,'runoff',1));
++  let had=0;while(work(s).force){had=work(s).force;x.play(s);}
++  expect(had).toBeGreaterThan(0);expect(work(s).moved).toBe(0);x.engine.load(x.engine.save(s));
++  work(s).moved=1;expect(()=>x.engine.load(x.engine.save(s))).toThrow('Invalid insurer close');
+  },60000);
+ });
+ 
+diff --git a/denovo/packages/sim/test/insurer-float.test.ts b/denovo/packages/sim/test/insurer-float.test.ts
+index 097b22cb..d9cf9d9d 100644
+--- a/denovo/packages/sim/test/insurer-float.test.ts
++++ b/denovo/packages/sim/test/insurer-float.test.ts
+@@ -250,6 +250,9 @@ describe('the float in the group (C3)',()=>{
+   expect(within.cet1+need(within.insurance).tier1-out.cet1-need(out.insurance).tier1).toBe(mark+tax);expect(within.subsidiaryOci).toBeUndefined();
+   const exposure=(x:typeof out,k:string)=>need(x.items.find(i=>i.id==='insurer:1:'+k)).exposure;
+   expect([exposure(out,'ust_note'),exposure(out,'corp_ig'),exposure(within,'ust_note'),exposure(within,'corp_ig')]).toEqual([...f.held,...f.value]);
++  // With every mark counted the group has that much less, though its own rules leave it out.
++  const {capital:all}=need(s.valuation.history.at(-1)),htm=bank.tangibleEquityAllIn-bank.tangibleEquity;
++  expect(need(parent.review).capital.subsidiaryOci).toBe(mark+tax);expect(all.allIn-all.cet1).toBeCloseTo(bank.accumulatedOci-bank.accumulatedOciIncluded+mark+tax+htm,2);
+   // Weights: companies' bonds count in full; the tax asset on the marks counts only with them.
+   expect(within.riskWeightedAssets-out.riskWeightedAssets).toBeCloseTo(f.value[1]-f.held[1]+tax,2);
+  });
+diff --git a/denovo/packages/sim/test/insurer-study.test.ts b/denovo/packages/sim/test/insurer-study.test.ts
+index 798b0a46..b3893f8d 100644
+--- a/denovo/packages/sim/test/insurer-study.test.ts
++++ b/denovo/packages/sim/test/insurer-study.test.ts
+@@ -69,8 +69,8 @@ describe('every case of the study',()=>{
+   expect(of({price:'discount'})).toMatchObject({breakEvenPolicies:null,crossings:[],payback:null});
+   expect(of({price:'premium'})).toMatchObject({breakEvenPolicies:3_750,payback:40});
+   expect(of({stress:true})).toMatchObject({breakEvenPolicies:8_450,payback:null});
+-  // With $116,690 a month of the bank's common costs, which the accounts do not charge it, the same company needs 9,250 policies and never earns its start back.
+-  expect(of({},11_668_982)).toMatchObject({breakEvenPolicies:9_250,payback:null});
++  // With the bank's common costs, which the accounts do not charge it: $172,130 a month by revenue is more than two teams can carry at any size, $130,596 by risk weight needs 9,650 policies, and neither earns its start back.
++  expect(of({},17_213_027)).toMatchObject({breakEvenPolicies:null,payback:null});expect(of({},13_059_644)).toMatchObject({breakEvenPolicies:9_650,payback:null});
+  });
+  it('finds a small group too small, for its cash and for its capital, and not for its size',()=>{
+   const at=(assets:number)=>studyInsurer(c,groupOf(c,assets,rest),base);
+@@ -88,14 +88,19 @@ describe('beside the game itself (E5)',()=>{
+   for(const [i,r] of rows.entries()){engine_+=r;paper+=Number(study[i]);}
+   expect(Math.abs(engine_/paper-1)).toBeLessThan(.002);
+  });
++ it('measures what it would carry of the bank’s common costs on a company at work: both teams nine tenths full or more, all year',()=>{
++  const share=carried();
++  expect(share.premium).toHaveLength(12);
++  for(const n of share.premium)expect(n).toBeGreaterThanOrEqual(.9*20*M);
++  // A company with premium weighs more by revenue than by its people and its risk weight alone; one that has stopped weighs the same by both.
++  expect(share.revenue).toBeGreaterThan(1.2*share.rwa);expect(share.rwa).toBeGreaterThan(0);
++ });
+  it('carries none of the bank’s common costs, whichever way they are shared; the study’s other bases are what it would',()=>{
+   const s=b.writer();for(let i=0;i<14;i++){s.compliance.strength.fill(.95);play(s);}
+   for(const method of ['revenue','rwa'] as const)for(const h of s.management.history.slice(-12)){
+    const out=allocate(unpack(c,h),method),mine=need(out.find(f=>f.line==='insurer'&&f.entity>0));
+    expect([mine.allocated,mine.overhead]).toEqual([0,0]);
+   }
+-  const share=carried(s,b);
+-  expect(share.revenue).toBeGreaterThan(0);expect(share.rwa).toBeGreaterThan(0);
+  });
+ });
+ 
+diff --git a/denovo/packages/sim/test/insurer-support.test.ts b/denovo/packages/sim/test/insurer-support.test.ts
+new file mode 100644
+index 00000000..af222006
+--- /dev/null
++++ b/denovo/packages/sim/test/insurer-support.test.ts
+@@ -0,0 +1,136 @@
++import {beforeEach,describe,expect,it,vi} from 'vitest';
++import {bankConfig,ENFORCEMENT_ACTIONS,insurerConfig as q} from '@denovo/config';
++import type {GameState} from '../src/index';
++import {credit,debit,post} from '../src/accounting/ledger';
++import {cents} from '../src/core/money';
++import {child,desk,last,line,partner,terms} from '../bin/insurer';
++import {marketBench,need,work} from '../bin/insurer-market';
++import {exposure} from '../src/businesses/powers';
++import {cureOf,INSURANCE,statutoryAt} from '../src/businesses/insurer-capital';
++import type {Pair} from '../src/businesses/insurer-book';
++
++// Storms written by hand, as in `insurer-stress`.
++let storms:Record<number,Pair[]>={};
++vi.mock('../src/businesses/insurer-catastrophe',()=>({stormsOf:(_p:unknown,_s:unknown,_d:unknown,month:number,draws:unknown)=>draws?storms[month]??[]:[]}));
++beforeEach(()=>{storms={};});
++
++const b=marketBench(),{engine,sign,c}=b,month=(s:GameState)=>s.meta.monthIndex,M=100_000_000;
++const calm=(s:GameState,cra=1)=>{s.compliance.strength.fill(.95);s.supervision.ratings.fill(1);s.supervision.nextExam=400;s.supervision.reportDue=-1;s.cra.ratings[0]=cra;};
++const play=(s:GameState,n=1,cra=1)=>{for(let i=0;i<n;i++){calm(s,cra);b.play(s);}return s;};
++const sound=(s:GameState)=>{expect(engine.hash(engine.load(engine.save(s)))).toBe(engine.hash(s));expect(engine.forecast(engine.loadForecast(engine.forecastPacket(s)),{months:3})).toEqual(engine.forecast(s,{months:3}));};
++const position=(s:GameState)=>need(statutoryAt(c,s.entityBooks,1,month(s)-1)),at=(s:GameState,k:string)=>b.balance(child(s).ledger,k);
++const give=(s:GameState,n:number)=>b.allowed(s,b.fund(s,'capitalize',n,1));
++
++describe('a company under its state that can pay everything (D2, E4)',()=>{
++ it('pays its last claim, then its people once, then hands over what is left and ends; its last months load, and none of them can be told otherwise',()=>{
++  // A partner's company, which costs little, in a state that asks for the whole of the formula and steps in just under it: what is left pays for three years of claims.
++  const x_=marketBench({...bankConfig,insurer:{...q,capital:{...q.capital,authorized:1,takeover:.99}}}),{engine}=x_,position=(s:GameState)=>need(statutoryAt(x_.c,s.entityBooks,1,month(s)-1));
++  const play=(s:GameState,n=1)=>{for(let i=0;i<n;i++){calm(s);x_.play(s);}return s;};
++  const sound=(s:GameState)=>{expect(engine.hash(engine.load(engine.save(s)))).toBe(engine.hash(s));expect(engine.forecast(engine.loadForecast(engine.forecastPacket(s)),{months:3})).toEqual(engine.forecast(s,{months:3}));};
++  const s=x_.writer({...terms,route:partner},400_000_000,{premium:10*M});play(s,12);
++  const before=engine.save(s),m0=month(s),after=(loss:number)=>{const x=engine.load(before);storms={[m0]:[[loss,loss]]};return play(x);};
++  let low=0,high=40*M;
++  for(let i=0;i<24;i++){const mid=Math.floor((low+high)/2);if(desk(after(mid)).seized===undefined)low=mid;else high=mid;}
++  const x=after(high);
++  expect(desk(x).seized).toBe(m0);expect(position(x).surplus).toBeGreaterThan(2*M);
++  let guard=0;while(desk(x).completed===undefined&&guard++<70)play(x);
++  const rows=desk(x).history,end=need(rows.at(-1)),notice=need(rows.at(-2)),paid=rows.findLast(h=>h.work?.paid.some(n=>n>0));
++  // No bill and no claim ever stood unpaid; an officer and an adjuster are given notice once, a month after the last claim, and it ends the month after that.
++  expect(rows.filter(h=>h.month>m0).every(h=>!h.unpaid&&!h.work?.late)).toBe(true);
++  expect(notice.month).toBe(need(paid).month+1);
++  expect(notice.payroll).toBe(4*Math.round((22_000_000+6_500_000)*1.32/12));expect(notice.cost).toBe(notice.payroll+1_500_000);
++  expect(end).toMatchObject({month:notice.month+1,officers:0,seats:0,cost:0,unpaid:0});expect(desk(x).completed).toBe(end.month);
++  // All it still had is what the hand-over cost.
++  expect(end.estate).toBeGreaterThan(M);expect(at(x,'1120')).toBe(child(x).tax.payable);
++  for(const code of Object.values(INSURANCE).slice(0,6))expect(at(x,code)).toBe(0);
++  expect(child(x).history.filter(h=>h.period>m0).every(h=>!h.order)).toBe(true);expect(x_.allowed(x,x_.fund(x,'distribute',1,1))).toBe(false);
++  sound(x);play(x);sound(x);
++  // A save that keeps it open, ends it a month early or late, or hands over another sum.
++  for(const f of [(y:GameState)=>{delete desk(y).completed;},(y:GameState)=>{desk(y).completed=end.month-1;},(y:GameState)=>{delete need(desk(y).history.at(-1)).estate;},(y:GameState)=>{need(desk(y).history.at(-1)).estate=need(end.estate)-1;}]){
++   const y=structuredClone(x);f(y);expect(()=>engine.load(engine.save(y)),f.toString()).toThrow();
++  }
++ });
++});
++
++describe('a solvent company short of cash while its reinsurer is slow (D2)',()=>{
++ /** $50,000,000 of a storm over $1,000,000 kept: more falls due than it has, and the reinsurer pays from the third month on. */
++ const slow=(cra=1)=>{
++  const s=b.writer(terms,750_000_000,{premium:30*M},{mode:'manual'});play(s,6);
++  sign(s,{insurer:{id:1,month:month(s),cover:need(engine.insurerCover(s,1,{retention:M,limit:60*M})[1])}});play(s);
++  sign(s,b.act(s,'runoff',1));storms={[month(s)]:[[50*M,50*M]]};
++  return play(s,1,cra);
++ };
++ it('may be given what is due and unpaid as it winds down, bills and claims, and not a cent more',()=>{
++  const s=slow(),due=last(s).unpaid+work(s).late;
++  expect(work(s).late).toBeGreaterThan(M);expect(last(s).unpaid).toBeGreaterThan(0);
++  expect(position(s).excess).toBeGreaterThan(5*M);expect(desk(s).seized).toBeUndefined();expect(cureOf(c,s.entityBooks,1,month(s)-1)).toBe(0);
++  const told=s.businesses.events.filter(e=>e.message.includes('due and not paid')).at(-1)?.message;
++  expect(told).toContain('the holding company may pay in what is due');expect(told).not.toContain('New policies stop');
++  expect(give(s,due)).toBe(true);expect(give(s,due+1)).toBe(false);expect(give(s,last(s).unpaid+1)).toBe(true);
++  const twin=engine.load(engine.save(s));play(twin);
++  sign(s,b.fund(s,'capitalize',due,1));sound(s);play(s);
++  // The money comes after the month's claims were paid: the next month's reach that much further.
++  play(s);play(twin);
++  expect(work(s).late).toBeLessThan(work(twin).late);sound(s);
++  // It comes through: the reinsurer pays, every claim is met, and nobody took it over.
++  let n=0;while((work(s).late||last(s).unpaid)&&n++<14)play(s);
++  expect(work(s).late).toBe(0);expect(desk(s).seized).toBeUndefined();
++ });
++ it('without its owner’s standing may be given nothing for them: it has its legal minimum, and the owner’s word stops there',()=>{
++  const s=slow(3);
++  expect(s.organization.restrictedSince).toBe(month(s)-1);expect(work(s).late).toBeGreaterThan(0);expect(position(s).excess).toBeGreaterThan(0);
++  expect(give(s,1)).toBe(false);expect(give(s,last(s).unpaid)).toBe(false);
++ });
++ it('may sign cover in a runoff while anybody is covered, and none once nobody is',()=>{
++  const s=b.writer();play(s,8);sign(s,b.act(s,'runoff',1));play(s,2);
++  const offered=()=>engine.insurerCover(s,1,{retention:M/2,limit:M}),taken=()=>offered().some(o=>b.allowed(s,{insurer:{id:1,month:month(s),cover:o}}));
++  expect(work(s).force).toBeGreaterThan(0);expect(taken()).toBe(true);
++  let n=0;while(work(s).force&&n++<14)play(s);
++  expect(work(s).force).toBe(0);expect(desk(s).completed).toBeUndefined();expect(offered().length).toBe(3);expect(taken()).toBe(false);
++ });
++});
++
++describe('support without the standing, whatever cost it (9.29.41; the owner, 24 December 2026)',()=>{
++ // Formed with $10 over its minimum: a month's bills later it is short, and suspended.
++ const short=(()=>{const s=b.open(terms,500_000_000+exposure(terms.route)+1000);play(s);return engine.save(s);})(),A=(k:(typeof ENFORCEMENT_ACTIONS)[number])=>ENFORCEMENT_ACTIONS.indexOf(k);
++ /** A month in which this happens to the bank, and what the company then lacks. */
++ const after=(f:(s:GameState)=>void)=>{const s=engine.load(short);calm(s);f(s);b.play(s);return {s,lack:cureOf(c,s.entityBooks,1,month(s)-1)};};
++ /** A loss at the bank, booked in the open month like any other cost. */
++ const loss=(s:GameState,n:number)=>{post(c.chart,s.bank.ledger,{period:month(s),phase:'opex',source:'test.loss',lines:[debit('8390',cents(n)),credit('1120',cents(n))]});};
++ it.each([['its record under the Community Reinvestment Act',(s:GameState)=>{s.cra.ratings[0]=3;}],['its examiners’ rating',(s:GameState)=>{s.supervision.ratings.fill(3);}],
++  ['a formal agreement',(s:GameState)=>{s.enforcement.action=A('formal');}],['its own capital',(s:GameState)=>{loss(s,2_200_000_000);}]] as const)('goes in to the cent when the bank lost it by %s',(_name,f)=>{
++  const {s,lack}=after(f);
++  expect(s.organization.restrictedSince).toBe(month(s)-1);expect(line(s).status).toBe('suspended');expect(lack).toBeGreaterThan(0);
++  expect(give(s,lack+1)).toBe(false);expect(b.allowed(s,b.fund(s,'advance',1,1))).toBe(false);
++  sign(s,b.fund(s,'capitalize',lack,1));
++  expect(engine.hash(engine.load(engine.save(s)))).toBe(engine.hash(s));
++  const equity=at(s,'3120');
++  // The cause is still there as the money settles.
++  s.compliance.strength.fill(.95);b.play(s);
++  expect(s.businesses.events.at(-1)?.message).toBe('insurer #1 capitalize '+lack+' cents settled');
++  expect(equity-at(s,'3120')).toBe(lack);
++  expect(line(s).status).toBe('suspended');expect(b.allowed(s,b.act(s,'restart',1))).toBe(false);
++  expect(engine.hash(engine.load(engine.save(s)))).toBe(engine.hash(s));
++ });
++ it('finds a bank short of capital by its own ratios, and lets nothing else through with it',()=>{
++  const {s,lack}=after(x=>{loss(x,2_200_000_000);});
++  expect(need(s.bank.capital)).toMatchObject({wellCapitalized:false,category:'adequatelyCapitalized'});
++  expect(need(s.organization.parent?.review).request).not.toBeNull();
++  // Not the bank's money, and no other company's.
++  expect(give(s,lack)).toBe(true);expect(b.allowed(s,b.launch(s,terms))).toBe(false);expect(b.allowed(s,b.fund(s,'distribute',1,1))).toBe(false);
++ });
++ it('stays out under a consent order on the bank, at the order and at the settlement, and under a restriction on the parent itself',()=>{
++  const {s,lack}=after(x=>{x.enforcement.action=A('consent');});
++  expect(s.organization.restrictedSince).toBe(month(s)-1);expect(lack).toBeGreaterThan(0);expect(give(s,lack)).toBe(false);
++  const y=after(x=>{x.cra.ratings[0]=3;});
++  sign(y.s,b.fund(y.s,'capitalize',y.lack,1));y.s.enforcement.action=A('consent');b.play(y.s);
++  expect(y.s.businesses.events.at(-1)?.message).toContain('Authority unavailable');
++  const z=after(x=>{x.cra.ratings[0]=3;});
++  need(z.s.organization.parent?.review).restricted=true;
++  expect(give(z.s,z.lack)).toBe(false);
++ });
++ it('says so in the guidance',()=>{
++  const text=need(engine.businesses(engine.load(short)).cases[0]?.insurer).guidance;
++  for(const words of ['the bank’s own capital included','a consent order on the bank','a supervisor’s restriction on the holding company itself','bills and claims alike','refused as a whole'])expect(text).toContain(words);
++ });
++});
+diff --git a/denovo/packages/sim/test/save.test.ts b/denovo/packages/sim/test/save.test.ts
+index a1ab7bc2..77f30534 100644
+--- a/denovo/packages/sim/test/save.test.ts
++++ b/denovo/packages/sim/test/save.test.ts
+@@ -1,5 +1,5 @@
+ import {beforeCards} from './pre-card-layout';
+-import {beforeUnderwriting,beforeSyndications,beforeSwaps,beforeTrust,beforeCorrespondent,previousBooks} from './previous-books';
++import {beforeInsurance,beforeUnderwriting,beforeSyndications,beforeSwaps,beforeTrust,beforeCorrespondent,previousBooks} from './previous-books';
+ import { bankConfig, cohortsConfig, depositProducts, securitiesConfig } from '@denovo/config';
+ import fc from 'fast-check';
+ import { describe, expect, it } from 'vitest';
+@@ -450,8 +450,8 @@ describe('golden hashes', () => {
+     // 2026-12-19 9.10, v81. Only appended marketing and holding positions.
+     // 2026-12-20 v96, 9.18. Remove just the unused settlement leaves to recover v95.
+     // 2026-12-20 9.24, exact prior payload without three unused leaves.
+-    expect(engine.hash(beforeTrust(beforeSwaps(beforeSyndications(beforeUnderwriting(state)))))).toBe('df0a2cec108db559');
+-    const v95at24=beforeCorrespondent(beforeTrust(beforeSwaps(beforeSyndications(beforeUnderwriting(state)))));
++    expect(engine.hash(beforeTrust(beforeSwaps(beforeSyndications(beforeUnderwriting(beforeInsurance(state))))))).toBe('df0a2cec108db559');
++    const v95at24=beforeCorrespondent(beforeTrust(beforeSwaps(beforeSyndications(beforeUnderwriting(beforeInsurance(state))))));
+     expect(engine.hash(v95at24)).toBe('96bc19998ee0f6bb');
+     const v65at24 = beforeCards(v95at24);
+     expect(engine.hash(v65at24)).toBe('c2f6e439113aeb78');
+@@ -486,12 +486,14 @@ describe('golden hashes', () => {
+     Reflect.deleteProperty(prior24, 'organization');
+     expect(engine.hash(prior24)).toBe('d030e302c0d4d34c');
+     // 2026-12-21. Before the four empty customer trading columns, retain the Stage 24 pin.
+-    expect(engine.hash(beforeSwaps(beforeSyndications(beforeUnderwriting(state))))).toBe('1859e0e9bad264aa');
++    expect(engine.hash(beforeSwaps(beforeSyndications(beforeUnderwriting(beforeInsurance(state)))))).toBe('1859e0e9bad264aa');
+     // 2026-12-21 9.26. Before the two empty syndication columns (2377, 7187), retain the Stage 25 pin.
+-    expect(engine.hash(beforeSyndications(beforeUnderwriting(state)))).toBe('6d0fc3979c11bd26');
++    expect(engine.hash(beforeSyndications(beforeUnderwriting(beforeInsurance(state))))).toBe('6d0fc3979c11bd26');
+     // 2026-12-24 9.28. Before the five empty underwriting columns (1350, 4227, 4228, 7188, 7189), retain the Stage 26 pin.
+-    expect(engine.hash(beforeUnderwriting(state))).toBe('0276bf8ed27ce625');
+-    expect(engine.hash(state)).toMatchInlineSnapshot(`"c62f3c57eb6ef05e"`);
++    expect(engine.hash(beforeUnderwriting(beforeInsurance(state)))).toBe('0276bf8ed27ce625');
++    // 2026-12-24 9.29. Before the eleven empty insurance columns (1660, 1662, 1664, 2380, 2382, 2384, 7192, 7193, 8396, 8397, 8398), retain the Stage 28 pin.
++    expect(engine.hash(beforeInsurance(state))).toBe('c62f3c57eb6ef05e');
++    expect(engine.hash(state)).toMatchInlineSnapshot(`"a1724084f4318e47"`);
+     engine.submitDecisions(state, { orders: [{ kind: 'sell', classIndex: 1, share: 0.25 }], securitiesPolicy: { maturityMonths: 60 } });
+     engine.advance(state, { target: { months: 96 }, stopOn: [] });
+     expect(state.meta.monthIndex).toBe(120);
+@@ -502,8 +504,8 @@ describe('golden hashes', () => {
+     // 2026-12-19 9.10, v81. Only appended marketing and holding positions.
+     // 2026-12-20 v96, 9.18. Remove just the unused settlement leaves to recover v95.
+     // 2026-12-20 9.24, exact prior payload without three unused leaves.
+-    expect(engine.hash(beforeTrust(beforeSwaps(beforeSyndications(beforeUnderwriting(state)))))).toBe('5ad4498416c04987');
+-    const v95at120=beforeCorrespondent(beforeTrust(beforeSwaps(beforeSyndications(beforeUnderwriting(state)))));
++    expect(engine.hash(beforeTrust(beforeSwaps(beforeSyndications(beforeUnderwriting(beforeInsurance(state))))))).toBe('5ad4498416c04987');
++    const v95at120=beforeCorrespondent(beforeTrust(beforeSwaps(beforeSyndications(beforeUnderwriting(beforeInsurance(state))))));
+     expect(engine.hash(v95at120)).toBe('56858e13e6a262dc');
+     const v65at120 = beforeCards(v95at120);
+     expect(engine.hash(v65at120)).toBe('0b22f28b99c8ee7a');
+@@ -541,12 +543,14 @@ describe('golden hashes', () => {
+     Reflect.deleteProperty(prior120, 'organization');
+     expect(engine.hash(prior120)).toBe('85336a890ab000fb');
+     // 2026-12-21. Before the four empty customer trading columns, retain the Stage 24 pin.
+-    expect(engine.hash(beforeSwaps(beforeSyndications(beforeUnderwriting(state))))).toBe('7162424a807fe19b');
++    expect(engine.hash(beforeSwaps(beforeSyndications(beforeUnderwriting(beforeInsurance(state)))))).toBe('7162424a807fe19b');
+     // 2026-12-21 9.26. Before the two empty syndication columns (2377, 7187), retain the Stage 25 pin.
+-    expect(engine.hash(beforeSyndications(beforeUnderwriting(state)))).toBe('6390585f5865f438');
++    expect(engine.hash(beforeSyndications(beforeUnderwriting(beforeInsurance(state))))).toBe('6390585f5865f438');
+     // 2026-12-24 9.28. Before the five empty underwriting columns (1350, 4227, 4228, 7188, 7189), retain the Stage 26 pin.
+-    expect(engine.hash(beforeUnderwriting(state))).toBe('577a22e89655d60d');
+-    expect(engine.hash(state)).toMatchInlineSnapshot(`"a6519f3edd973694"`);
++    expect(engine.hash(beforeUnderwriting(beforeInsurance(state)))).toBe('577a22e89655d60d');
++    // 2026-12-24 9.29. Before the eleven empty insurance columns (1660, 1662, 1664, 2380, 2382, 2384, 7192, 7193, 8396, 8397, 8398), retain the Stage 28 pin.
++    expect(engine.hash(beforeInsurance(state))).toBe('a6519f3edd973694');
++    expect(engine.hash(state)).toMatchInlineSnapshot(`"5d95e3c5b3f433b7"`);
+   });
+ });
+ 
+diff --git a/denovo/tools/verification/pins.ts b/denovo/tools/verification/pins.ts
+index 8a57a985..17f85070 100644
+--- a/denovo/tools/verification/pins.ts
++++ b/denovo/tools/verification/pins.ts
+@@ -1,3 +1,5 @@
++// 2026-12-24 9.29 v112. Removing the eleven zero insurance leaves restores c289618f4252b11b / 4ca22b92c2ac768f (`beforeInsurance`,
++// printed with --checkpoints). Net income, assets and CET1 are Stage 28's to the cent.
+ // 2026-12-24 9.28 v111. Removing the five zero underwriting leaves (1350, 4227, 4228, 7188, 7189) restores e5b95f701d1799dd /
+ // d4e85be4d48a7fac (`beforeUnderwriting`, printed with --checkpoints). Net income, assets and CET1 are Stage 27's to the cent.
+ // 2026-12-23 9.27 v110, approved by the owner. The other banks trade loans: ten-year NI $9,100,942.66 to $9,215,924.10.
+@@ -34,7 +36,7 @@
+ // 243 funded attempts raised $15,266,201,546 net. 4,230 survivors and $9,100,942.66 NI.
+ export const pinned = {
+   seed: 'DE-NOVO', data: '2026-06-30-ba8e91da0b', months: 120,
+-  early: 'c289618f4252b11b', final: '4ca22b92c2ac768f',
++  early: 'e9df0be84706ffab', final: '122d8105035a9bd9',
+ };
+ 
+ export function inspectRun(output: string) {

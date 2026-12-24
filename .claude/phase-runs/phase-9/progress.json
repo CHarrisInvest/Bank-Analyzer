@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 773,
+  "sequence": 774,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-24T20:21:39.492Z"
+    "heartbeat": "2026-12-24T20:28:18.274Z"
   },
   "base": "cff85516bb486de277ca68ca6dad3b2e50778869",
   "candidate": "3ee48ad0ccf1e133aa190d61383b4f622047eefe",
@@ -3724,6 +3724,13 @@
       "sha256": "6275cf22d667cfcdfdacd1d3d14f3c8c1353079fad6ab6f24147f3e39ead98e5"
     },
     {
+      "path": "s29-design6.md",
+      "mode": "100644",
+      "blob": "0b5e7988200864cd0376cfd5953c86a8f67cf287",
+      "bytes": 33043,
+      "sha256": "2e9e1a6323544e0d25308bf596346cd8442473357eaa5dca94b121aeb553a204"
+    },
+    {
       "path": "s29-f1-final.txt",
       "mode": "100644",
       "blob": "d355f1a6290c0e75eb353f5688dd1423bb104438",
@@ -3850,6 +3857,13 @@
       "sha256": "b5fcc292c4cd174aeea3df6c55bc05631e8be90d84494cc40bbce423724cdf22"
     },
     {
+      "path": "s29-fw1-handoff.md",
+      "mode": "100644",
+      "blob": "88f173515f8c095e04470763d2ea14191d18fdac",
+      "bytes": 8299,
+      "sha256": "130e48d2827cfe3e079fef443b2615b6fc29649fbfc2bf2ea3a02645f14aab4e"
+    },
+    {
       "path": "s29-i-brief.md",
       "mode": "100644",
       "blob": "f9fe52f5a9b8ddc3a0da54c485f332917b55d4e5",
@@ -3899,6 +3913,20 @@
       "sha256": "53503646c90b0a94cf68c5475e09f5e4b0f849fc8469e5f4774e295743b0b962"
     },
     {
+      "path": "s29-probes2-errors.json",
+      "mode": "100644",
+      "blob": "6d63a2b9612aa8892bdf647dbf6a8675867abab0",
+      "bytes": 19814,
+      "sha256": "44335e381b3ab0eefcc6290d6bd25851f853ebb85256b605df3168dd7387d7d5"
+    },
+    {
+      "path": "s29-probes2-play.txt",
+      "mode": "100644",
+      "blob": "7c2e29f1accf47d3a106ce5a38896a9341a4ebd2",
+      "bytes": 2193,
+      "sha256": "4f0cb184e9c4866c3eb73e02cb191e8d612fab06e1753ce8935043f2834876c9"
+    },
+    {
       "path": "s29-rA-report.md",
       "mode": "100644",
       "blob": "77496407191f644f7d92469359c0678195d7b921",
@@ -3913,11 +3941,25 @@
       "sha256": "fac352ae0c1f2a566758bd010696b44ad46b6a123859dcd340959d580db6b7d3"
     },
     {
+      "path": "s29-recheck-brief.md",
+      "mode": "100644",
+      "blob": "949828c0a0d2b0a090f580a297301ab54f40cdbf",
+      "bytes": 1209,
+      "sha256": "d1b528353e8487b72da1663ee41a7faafcc100e5e5645196081e75791e9876b5"
+    },
+    {
       "path": "s29-review-brief.md",
       "mode": "100644",
       "blob": "e2efda79a6baaf4a49869ba801c38318cfbc4d3e",
       "bytes": 1682,
       "sha256": "51721581ce3532776aed72d2bdb2339f940311124fbd8627c529725700e151fe"
+    },
+    {
+      "path": "s29-round-w1.diff.txt",
+      "mode": "100644",
+      "blob": "f9d9930d93f03fbd1b66562087044e5f2ec4e8dd",
+      "bytes": 92995,
+      "sha256": "121c405a47b7e3fa36f7cd1e6608654aee44e0b14cf45b0cb32c8300b59f669c"
     },
     {
       "path": "s29-suite-73a00478.md",
@@ -4239,9 +4281,9 @@
     "stage": 29,
     "stageBase": "cff85516bb486de277ca68ca6dad3b2e50778869",
     "lastApprovedStage": 28,
-    "status": "FIXING",
+    "status": "REVIEWING",
     "unit": "Whole stage",
-    "role": "builder",
+    "role": "reviewer",
     "completedUnits": [],
     "fixAttemptsUsed": 2,
     "checks": [
@@ -4279,7 +4321,8 @@
       "Early-review round 2 of Stage 29 accepted for landing by the unit D builder on the main tree (it edits the same files): f2/land.py --takeover and three patches to this stage own tests, because three times surplus is a house rule Manual may pass with a warning (9.29.51); the bank own small-place agency cannot be appointed (9.29.50). See s29-f2-handoff.md.",
       "Owner, 24 December 2026: corrections are made by the original builder, all faults of a review in one batch, related tests only while fixing, the full suite once at the end; aim under 30 minutes, the owner told at 45 what takes the time. Supersedes \"fresh builder\" and \"never resume an agent\" for corrections; reviewers stay fresh. See owner-correction-rules.md, s29-timing.md.",
       "Owner, 24 December 2026: Stage 30, the bank itself holds tax-credit investments and nothing moves between returns; the 15% limit covers the bank and its subsidiaries only; 7.5.10 amended so that real holdings are counted before the assumed community development. Stage 31, without FHC standing a holding company has settlement services only. See owner-answers-s30-s31.md.",
-      "Whole-stage correction round 1 of 2 of Stage 29 opened 24 December 2026, about 19:55 UTC, all findings in one batch to the original builder of unit D (s29-fix-w1.md). Support without the FHC standing is to work when the bank is no longer well capitalized, as the owner approved; under a bank consent order or a restriction on the parent it stays refused, which is put to the owner."
+      "Whole-stage correction round 1 of 2 of Stage 29 opened 24 December 2026, about 19:55 UTC, all findings in one batch to the original builder of unit D (s29-fix-w1.md). Support without the FHC standing is to work when the bank is no longer well capitalized, as the owner approved; under a bank consent order or a restriction on the parent it stays refused, which is put to the owner.",
+      "Whole-stage correction round 1 of 2 of Stage 29 handed in READY after 18 minutes (s29-fw1-handoff.md), tree 3ee48ad0. Every repair shown to fail a test when taken out, 16 of 16."
     ],
     "assumptions": [
       "W8 unused for Stage 29. Agents play no game on supplied data. Frozen: s29-checklist.md, s32-checklist.md.",
@@ -4308,10 +4351,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Unit D builder at work on s29-fix-w1.md on the main tree, clock started; then the records agent puts in the new figures; GitHub suite and probes; recheck by a fresh reviewer with the final verdict; W13; chain"
+    "nextAction": "GitHub suite, play and errors on tree 3ee48ad0; fresh reviewer rechecks round 1 on side copy w29b and gives the final verdict; records agent puts the new study figures in; then W13, chain. Whole-stage rounds used: 1 of 2. Open with the owner: support to the insurer under a bank consent order or a restriction on the parent (recommended no, as built)"
   },
-  "parent": "4020e3cb94e3124969abdea0cdcee5d73e18f94a",
+  "parent": "3008d21f190bf10664a5afc0b662e623a25c1d29",
   "event": "save",
-  "nonce": "45585d6e-f9e1-4569-8687-519885507321",
-  "recordedAt": "2026-12-24T20:21:39.492Z"
+  "nonce": "11fa62cc-b3c0-47d9-9473-7748adc3d37f",
+  "recordedAt": "2026-12-24T20:28:18.274Z"
 }
