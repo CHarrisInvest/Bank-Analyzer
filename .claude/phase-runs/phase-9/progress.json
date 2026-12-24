@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 801,
+  "sequence": 802,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-24T22:39:50.948Z"
+    "heartbeat": "2026-12-24T22:40:41.209Z"
   },
   "base": "cff85516bb486de277ca68ca6dad3b2e50778869",
-  "candidate": "6cedb961edee348bb321cc7ec9e7157e3d23f49a",
+  "candidate": "9314c3839b71f9e05bad4ec2b6fe22c31a1f87ab",
   "files": [
     {
       "path": "denovo/README.md",
@@ -528,6 +528,13 @@
       "blob": "64fdf175a11d44f66f40137878f57a317ed017b5",
       "bytes": 21802,
       "sha256": "71ccdf3e50870ba27217007c5f1e5cc4403ceb8123a96cc21afb466006c85dfa"
+    },
+    {
+      "path": "denovo/packages/sim/test/insurer-tax.test.ts",
+      "mode": "100644",
+      "blob": "afcc6a5917a19105e5ef75cd9d93d03be472a55f",
+      "bytes": 2578,
+      "sha256": "6ee850083ba8a20453ac5ecc40928a948d9bd8fffe802555227797b0daaf7cc6"
     },
     {
       "path": "denovo/packages/sim/test/insurer-writing.test.ts",
@@ -4515,8 +4522,8 @@
     "ciCheck": null,
     "nextAction": "Unit D builder at work on s29-fix-w3.md, clock started; then GitHub suite with the storm probes, a full review by fresh reviewers, W13, chain, commit; then the second session for Stage 31 (s31-session-brief.md) and Stage 30 here"
   },
-  "parent": "f6606d8641d5e37e0e641b5ea388653c75e16110",
+  "parent": "10b1334679fac64a9a66fa2182cee2dc865931f5",
   "event": "save",
-  "nonce": "3d26e632-61f0-407a-913d-a086e07dc7bd",
-  "recordedAt": "2026-12-24T22:39:50.948Z"
+  "nonce": "26b18d8a-df82-4dc8-853f-c05667fc3679",
+  "recordedAt": "2026-12-24T22:40:41.209Z"
 }
