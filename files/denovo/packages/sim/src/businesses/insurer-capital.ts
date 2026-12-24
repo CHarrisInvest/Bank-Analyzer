@@ -5,6 +5,7 @@ import type {Catalog} from '../bank/catalog';
 import {netAssets} from '../bank/measures';
 import type {EntityBooks} from './books';
 import type {Close,Desk} from './insurer';
+import {keeps,type Cover} from './insurer-cover';
 
 /**
  * An insurer's statutory capital (12 §4.5; 9.29): what a state asks of the company itself, reckoned
@@ -28,17 +29,20 @@ export function riskCapital(c:Pick<Catalog,'config'>,x:Risks){
  const total=Math.sqrt(Object.values(parts).reduce((n,v)=>n+v*v,0)),authorized=up(q.authorized*total);
  return {parts,total,authorized,required:Math.max(license.surplus,authorized)};
 }
+/** The storm of a hundred years to a company with so much premium in force, less what its cover would bear of it. */
+export const netStorm=(c:Pick<Catalog,'config'>,worst:number|undefined,cover:Cover|undefined,force:number)=>keeps(cover,Math.round((worst??0)*force*c.config.insurer.policies.mix.property));
 /**
  * What a company weighs with these balances. The accounts do not say which line a reserve or a premium is
  * of: its close does. Premiums are a year's of the policies in force, which is what twelve months wrote less
  * what was given back, and less what a year of its cover costs; reserves are less what reinsurers bear of
- * claims still to be paid. Bonds count at cost, by whose they are.
+ * claims still to be paid. Bonds count at cost, by whose they are. The storm of a hundred years is the one worst
+ * storm of such a year, on the policies in force.
  */
 export function risksOf(c:Catalog,balances:ArrayLike<number>,close:Pick<Close,'work'>|undefined):Risks{
  const at=(code:string)=>Number(balances[leafOf(c.chart,code)]),w=close?.work,{mix}=c.config.insurer.policies,force=w?.force??0,x=w?.cession,[government,other]=w?.float?.held??[0,0];
  return {cash:at(c.roles.cash),bonds:{government,other},receivables:at(INSURANCE.due),recoverables:at(INSURANCE.recoverable)+at(INSURANCE.prepaid),
   reserves:{property:(w?.reserves[0]??0)-(x?.open??0),casualty:w?.reserves[1]??0},
-  premiums:{property:Math.max(0,force*mix.property-(x?.cover?.premium??0)),casualty:force*mix.casualty},catastrophe:0};
+  premiums:{property:Math.max(0,force*mix.property-(x?.cover?.premium??0)),casualty:force*mix.casualty},catastrophe:netStorm(c,w?.worst?.[1],x?.cover,force)};
 }
 /**
  * What a state counts of its equity. Tax assets count for nothing, and the company's own rules reserve all but

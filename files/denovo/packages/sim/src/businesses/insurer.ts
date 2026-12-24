@@ -14,6 +14,7 @@ import {INSURANCE,LEVELS,standingOf,statutoryAt} from './insurer-capital';
 import {depositOf,inForce,labelOf,offersOf,type Cover} from './insurer-cover';
 import {investing,bondMarket,parOf,trade,valueOf,yieldsOf,type Float} from './insurer-float';
 import {appointable,basisOf,bondAccounts,enter,enterSale,openBook,premiumByCounty,priceOf,quoteOf,stillAppointed,tell,tradeFor,working,type Book,type Quote,type Work} from './insurer-policies';
+import type {Near} from './insurer-storms';
 import {invalidPolicies} from './insurer-validation';
 import {log} from './lifecycle';
 import {exposure} from './powers';
@@ -87,21 +88,21 @@ export function shortfall(c:Catalog,s:GameState,id:number,month:number){
 /** Every reinsurer number known to have failed. A new company deals with those that are left. */
 const failuresOf=(s:GameState)=>(s.entityBooks?.insurers??[]).flatMap(d=>d.failed??[]);
 /** What the reinsurers would ask for a year of cover with this retention and limit, on the company's policies as they stood at the last close. */
-export function coverOffers(c:Catalog,regional:RegionalModel|null,s:GameState,d:Desk,x:{retention:number;limit:number}){
- const {book}=d,{property}=c.config.insurer.policies.mix;
- return !book?[]:offersOf(c.config,regional,{...x,counties:book.counties,property:premiumByCounty(s,d,book,s.meta.monthIndex-1).map(p=>p*property),market:book.pool,basis:basisOf(c,d.history.at(-1)?.work),failed:failuresOf(s)});
+export function coverOffers(c:Catalog,regional:RegionalModel|null,near:Near,s:GameState,d:Desk,x:{retention:number;limit:number}){
+ const {book}=d,{property}=c.config.insurer.policies.mix,last=d.history.at(-1)?.work;
+ return !book?[]:offersOf(c.config,regional,{...x,counties:book.counties,property:premiumByCounty(s,d,book,s.meta.monthIndex-1).map(p=>p*property),market:book.pool,basis:basisOf(c,last),failed:failuresOf(s),near,rate:last?.force?last.base/last.force:1});
 }
 /** Cover may be signed once the last has ended, while anybody is covered or may be: suspended or winding down too, since what is in force still stands to be hit. */
 const coverable=(s:GameState,d:Desk)=>!!d.book&&d.completed===undefined&&!inForce(d.cover,s.meta.monthIndex)&&(d.exit===undefined||!!d.history.at(-1)?.work?.force);
 /** Whether cover is on offer on these terms, and its first quarter within the cash of the last close. */
-export function coverOffered(c:Catalog,regional:RegionalModel|null,s:GameState,d:Desk,x:InsurerCover){
- return coverOffers(c,regional,s,d,x).some(o=>same({...o},{reinsurer:x.reinsurer,retention:x.retention,limit:x.limit,premium:x.premium,basis:x.basis}))&&depositOf(x)<=deskCash(c,s,d);
+export function coverOffered(c:Catalog,regional:RegionalModel|null,near:Near,s:GameState,d:Desk,x:InsurerCover){
+ return coverOffers(c,regional,near,s,d,x).some(o=>same({...o},{reinsurer:x.reinsurer,retention:x.retention,limit:x.limit,premium:x.premium,basis:x.basis}))&&depositOf(x)<=deskCash(c,s,d);
 }
 /** Whether a company with nothing pending may be given this order. A conversion or a runoff signed after it in the same month takes nothing from it. */
 const acceptable=(s:GameState,d:Desk,o:InsurerOrder,signing=true)=>d.paid!==undefined&&(o.cover?coverable(s,d):d.exit===undefined)&&o.id===d.id&&o.month===s.meta.monthIndex&&(!o.appointment||appointable(s,d,o.appointment,signing));
-export function submitInsurer(c:Catalog,regional:RegionalModel|null,s:GameState,order:InsurerOrder):ValidationResult|null{
+export function submitInsurer(c:Catalog,regional:RegionalModel|null,near:Near,s:GameState,order:InsurerOrder):ValidationResult|null{
  const parsed=insurerOrder.safeParse(order),o=parsed.data,d=o&&deskOf(s,o.id);
- if(!o||!d||d.pending||!s.entityBooks?.insurers||agreement(s,d.id).b.pending||!acceptable(s,d,o)||o.cover&&!coverOffered(c,regional,s,d,o.cover))
+ if(!o||!d||d.pending||!s.entityBooks?.insurers||agreement(s,d.id).b.pending||!acceptable(s,d,o)||o.cover&&!coverOffered(c,regional,near,s,d,o.cover))
   return {ok:false,issues:[{control:'insurer',code:'notAllowed'}]};
  s.entityBooks={...s.entityBooks,insurers:s.entityBooks.insurers.map(x=>x===d?{...d,pending:o}:x)};
  return null;
@@ -171,7 +172,7 @@ function quoted(c:Catalog,s:GameState,d:Desk,p:Plan,prior:Close|undefined){
  const {book}=d,child=childOf(s,d.id);
  if(!book||!child)return;
  const {month}=p,price=priceOf(c,p.policy,d.history),kept=prior?.work?prior.work.force-ending(book.outside,month)-ending(book.agency,month):0;
- return quoteOf(c,{policy:p.policy,price,reason:p.reason,seats:p.seats,cost:p.cost,kept,renewals:renewable(c.config,book,month,price),balances:periodRecord(child.ledger,month-1).closing,prior});
+ return quoteOf(c,{policy:p.policy,price,reason:p.reason,seats:p.seats,cost:p.cost,kept,renewals:renewable(c.config,book,month,price),balances:periodRecord(child.ledger,month-1).closing,prior,worst:book.worst,cover:d.cover});
 }
 /** Paid by the company out of its own cash, never the bank's. What it cannot pay it owes. */
 export function costInsurers(c:Catalog,s:GameState){
@@ -214,7 +215,7 @@ function invest(c:Catalog,s:GameState,d:Desk,p:Plan){
  const child=childOf(s,d.id),{work:w,next}=p;
  if(!child||!w||!next)return;
  const {month,policy}=p,was=d.history.at(-1),market=bondMarket(c,s.rates),y=yieldsOf(c,s.rates.curveMonths,market);
- const t=trade(c,next.ladder,month,y,tradeFor(c,{month,policy,reason:p.reason,cost:p.cost,work:w,was,warned:!!statutoryAt(c,s.entityBooks,d.id,month-1)?.level,spare:deskCash(c,s,d)}));
+ const t=trade(c,next.ladder,month,y,tradeFor(c,{month,policy,reason:p.reason,cost:p.cost,work:w,was,standing:statutoryAt(c,s.entityBooks,d.id,month-1),spare:deskCash(c,s,d)}));
  next.ladder=t.bonds;
  if(!w.float&&!t.bonds.length)return;
  const sold=w.float?.sold??[0,0],f:Float={coupons:[0,0],matured:0,...w.float,market,sold:[sold[0]+t.sold[0],sold[1]+t.sold[1]],bought:t.bought,held:parOf(t.bonds),value:valueOf(y,t.bonds,month)};

@@ -1,3 +1,4 @@
+import {monthIndex} from '../core/ids';
 import type {Rng} from '../core/rng';
 import type {EngineParts} from '../game/month/parts';
 import type {GameState} from '../game/state';
@@ -13,7 +14,7 @@ import {eventsOf,lossOf,missOf,strikesFor} from './insurer-storms';
  */
 export function stormsOf(parts:EngineParts,_s:GameState,d:Desk,month:number,draws:{events:()=>Rng;miss:Rng}|null,property:(county:number)=>number):Pair[]{
  if(!draws||!d.book)return [];
- return eventsOf(strikesFor(parts,d.book.counties,parts.calendar.monthOfYear(month as Parameters<EngineParts['calendar']['monthOfYear']>[0])),draws.events()).flatMap(e=>{
+ return eventsOf(strikesFor(parts,d.book.counties,parts.calendar.monthOfYear(monthIndex(month))),draws.events()).flatMap(e=>{
   const cost=lossOf(parts.config,e,property);
   return cost?[[cost,Math.round(cost*missOf(parts.config,draws.miss.normal()))] as Pair]:[];
  });

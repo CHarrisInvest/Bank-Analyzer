@@ -1,6 +1,7 @@
 import {submitSwaps} from '../businesses/swaps';
 import {submitUnderwriting} from '../businesses/capital-markets';
 import {coverOffers,submitInsurer} from '../businesses/insurer';
+import {nearOf} from '../businesses/insurer-storms';
 import {submitSyndications} from '../businesses/syndications';
 import {submitTrust} from '../businesses/securitization';
 import {submitLease} from '../businesses/equipment';
@@ -826,7 +827,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
         ?? (patch.mortgage!==undefined?submitMortgage(catalog,draft,patch.mortgage):null)
         ?? (patch.syndications!==undefined?submitSyndications(catalog,draft,patch.syndications):null)
         ?? (patch.underwriting!==undefined?submitUnderwriting(catalog,draft,patch.underwriting):null)
-        ?? (patch.insurer!==undefined?submitInsurer(catalog,regional,draft,patch.insurer):null)
+        ?? (patch.insurer!==undefined?submitInsurer(catalog,regional,nearOf(markets),draft,patch.insurer):null)
         ?? (patch.swaps!==undefined?submitSwaps(catalog,draft,patch.swaps):null)
         ?? (patch.securitization!==undefined?submitTrust(catalog,draft,patch.securitization):null)
         ?? (patch.lease!==undefined?submitLease(draft,patch.lease):null)
@@ -963,7 +964,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     },
     insurerCover(state,id,layer){
       const d=state.entityBooks?.insurers?.find(x=>x.id===id);
-      return d?coverOffers(catalog,regional,state,d,layer):[];
+      return d?coverOffers(catalog,regional,nearOf(markets),state,d,layer):[];
     },
     previewInsurer(state,insurer,request={months:config.game.budgets.forecastMonths}){
       const copy={...state};const result=this.submitDecisions(copy,{insurer});

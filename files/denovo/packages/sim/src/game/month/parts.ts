@@ -224,12 +224,16 @@ export const BANK_MANDATES = 21;
 /** Whether an issuer whose securities a capital markets desk still holds fails. */
 export const ISSUER_FAILURES = 22;
 /**
- * Entities 3 to 6 of the events stream: the claims of an insurer's month, how far its first estimate of them
- * misses, whether a reinsurer fails, and whether a hired team's old company keeps their customers.
+ * Entities 3 to 7 of the events stream: the claims of an insurer's month, how far its first estimate of them
+ * misses, whether a reinsurer fails, whether a hired team's old company keeps their customers, and how far
+ * the first estimate of a storm misses. What happens itself is the disasters stream's.
  */
 export const INSURED_CLAIMS = 3;
 export const INSURER_ESTIMATES = 4;
 export const REINSURER_FAILURE = 5;
 export const INSURER_DISPUTE = 6;
+export const STORM_ESTIMATES = 7;
+/** The one entity of the disasters stream: the storms, floods and fires of a month. */
+export const DISASTERS = 0;
 export const PARTNER_MONTH = 10_000;
 export const PARTNER_RECORD = 20_000_000;
