@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 726,
+  "sequence": 727,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-24T17:14:36.742Z"
+    "heartbeat": "2026-12-24T17:17:36.870Z"
   },
   "base": "cff85516bb486de277ca68ca6dad3b2e50778869",
-  "candidate": "7b2237328f0877a1e82dc6f21d152e88dc612e3f",
+  "candidate": "197b8a2197481c86795f5055a246b3d32b6ace06",
   "files": [
     {
       "path": "denovo/packages/config/data/accounting/coa.json",
@@ -101,6 +101,13 @@
       "blob": "72aec7db2e7a2c1d5b3988e92361ef7588cd9eb1",
       "bytes": 9150,
       "sha256": "4342f1c1e74f746785fb8a4317b12bce58f1a3cc3a9599f209d3bd9c793d776d"
+    },
+    {
+      "path": "denovo/packages/sim/bin/insurer-study.ts",
+      "mode": "100644",
+      "blob": "df874075d9ec37b06d9276cd499775f7c8475d81",
+      "bytes": 11633,
+      "sha256": "d07f77bd7d9b24e413136d0fec2eed5b222f699b58234f91d67f599b52928c1d"
     },
     {
       "path": "denovo/packages/sim/bin/insurer.ts",
@@ -273,9 +280,9 @@
     {
       "path": "denovo/packages/sim/src/businesses/selectors.ts",
       "mode": "100644",
-      "blob": "3606a5215d178484ecfe1001ca088e0267e96bd1",
-      "bytes": 63293,
-      "sha256": "1fb31f4a08c1785cf5b846c4b073c9dd44a14177bce58bd3582d49d4a1d24239"
+      "blob": "8924f8d592e433b98e71245be9a920c16f20393d",
+      "bytes": 66068,
+      "sha256": "207d27413ca415dd11abe3a7cd40e0252b3b44eaccc39c0fa32c9dbcf6754b7e"
     },
     {
       "path": "denovo/packages/sim/src/businesses/settle.ts",
@@ -3952,8 +3959,8 @@
     "ciCheck": null,
     "nextAction": "Builder d1 of unit D on the main tree (s29-d-brief.md); early-review round 2 in side copy r29b lands on it by a three-way merge; GitHub suite; whole-stage review"
   },
-  "parent": "afbed7accdc9616aea4fe7bffcc9b917cc71b99e",
+  "parent": "dbb109c060cb635e26162db9004e305abd0040c8",
   "event": "save",
-  "nonce": "f0a52804-687a-4726-8f22-e53606a079df",
-  "recordedAt": "2026-12-24T17:14:36.742Z"
+  "nonce": "c22b9efb-8c7e-4af1-811b-93be71b696e2",
+  "recordedAt": "2026-12-24T17:17:36.870Z"
 }
