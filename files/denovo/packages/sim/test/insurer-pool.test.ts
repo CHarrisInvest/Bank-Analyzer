@@ -64,7 +64,8 @@ describe('one market (B4, M2)',()=>{
   // The agency's customers, county by county, are the same people in all three: a carrier adds nobody.
   expect(sold(insured)).toEqual(sold(alone));expect(insured.bank).toEqual(alone.bank);alike(sold(both),sold(alone));
   expect(agencyRow(insured)).toEqual(agencyRow(alone));
-  const {rows,inputs,company,...one}=agencyRow(both),{rows:theirs,inputs:_,...other}=agencyRow(alone);
+  const {rows,inputs,company,...one}=agencyRow(both),{rows:theirs,inputs:asked,...other}=agencyRow(alone);
+  expect(asked.company).toBeUndefined();
   expect(need(company).billed).toBeGreaterThan(0);expect(need(inputs.company).name).toBe('Example Insurance');
   alike({...one,concentration:0,primaryVolume:0,primaryClaim:0},{...other,concentration:0,primaryVolume:0,primaryClaim:0});
   const premium=(xs:typeof rows)=>xs.reduce((n,r)=>n+r.premium,0);

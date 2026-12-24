@@ -7,7 +7,7 @@ import type {GameState} from '../game/state';
 import {cancelling,claimsDue,claimsOf,ending,factorOf,handedOver,payClaims,policiesOf,premiumOf,renewable,reservesOf,sum,ticketOf,turn,type Policies} from './insurer-book';
 import {INSURANCE} from './insurer-capital';
 import type {Close,Desk} from './insurer';
-import {agencySoldIn,billOf,followers,money,priceOf,quoteOf,reachOf,registerOf,stillAppointed,take,type Work} from './insurer-policies';
+import {agencySoldIn,billOf,followers,money,openTo,priceOf,quoteOf,reachOf,registerOf,stillAppointed,take,type Work} from './insurer-policies';
 
 /** What a save says of an insurer's policies and claims, worked again from what each close recorded and tied to its ledger. */
 const same=(a:unknown,b:unknown)=>JSON.stringify(a)===JSON.stringify(b);
@@ -37,7 +37,7 @@ export function invalidPolicies(c:Catalog,s:GameState,d:Desk,b:BusinessCase,pack
  for(let i=from;i<history.length;i++){
   const h=history[i] as Close,prev=history[i-1],w=h.work,m=h.month,before=prev?.work;
   if(!w||malformed(w)||prev&&!before)return true;
-  const factor=factorOf(c.config,w.price),refunds=w.refunds[0]+w.refunds[1],open=!h.reason;
+  const factor=factorOf(c.config,w.price),refunds=w.refunds[0]+w.refunds[1],open=openTo(h);
   if(h.stock!==policiesOf(c.config,w.base)||h.queue!==policiesOf(c.config,w.waiting/factor)||w.written!==w.renewed+w.won+w.placed||
     !open&&(w.offered||w.renewed||w.won||w.room)||w.luck.some((x,k)=>x!==1&&!w.covered||w.error[k]!==1&&!w.covered)||w.late&&h.paid)return true;
   const record=m>=first?periodRecord(ledger,m):null,close=accountsOf(w);

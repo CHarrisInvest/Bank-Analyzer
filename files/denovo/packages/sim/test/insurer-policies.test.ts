@@ -114,7 +114,7 @@ describe('how much it may cover (B5)',()=>{
   const told=s.businesses.events.filter(e=>e.message.includes('wait a month'));
   expect(told.length).toBeGreaterThan(0);expect(told.length).toBeLessThan(4);
   // The last who waited are not asked again once it closes to new policies.
-  sign(s,b.policy(s,{review:false}));play(s);
+  sign(s,b.policy(s,{review:false,mode:'manual'}));play(s);
   expect(work(s)).toMatchObject({offered:0,won:0,waiting:0,refused:w.waiting});
   expect(line(s).status).toBe('suspended');engine.load(engine.save(s));
  });
@@ -166,8 +166,9 @@ describe('when it can no longer pay (A3, B2)',()=>{
   // A company that needs only $200,000 of surplus, so that its people can use up its money.
   const x=marketBench({...bankConfig,insurer:{...q,license:{...q.license,surplus:20000000}}}),s=x.open(terms,90000000);
   x.sign(s,x.bounds(s,{},{mode:'manual'}));
+  x.play(s);
   let n=0;
-  while(!last(s,0)?.work?.late&&n++<70)x.play(s);
+  while(!last(s).work?.late&&n++<70)x.play(s);
   const w=work(s),h=last(s);
   expect(w.late).toBeGreaterThan(0);expect(h.paid).toBe(0);expect(h.unpaid).toBeGreaterThan(0);
   expect(line(s).status).not.toBe('effective');

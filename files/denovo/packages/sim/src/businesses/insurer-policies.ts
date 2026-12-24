@@ -39,7 +39,8 @@ export interface Work extends Omit<Quote,'agency'> {
  /** The part of the commission that is the group's agency's, and what of it is still owed: on both books, and taken out of the group's. */
  group:{commission:number;claim:number};
 }
-const NOBODY=['','Nothing may be written'] as const;
+/** Whether it takes anybody on this month: nothing stops it, and the player lets it write something. */
+export const openTo=(p:{reason:string;policy:InsurerPolicy})=>!p.reason&&!!p.policy.writing?.premium;
 const deskFor=(s:GameState,id:number)=>s.entityBooks?.services?.desks.find(d=>d.id===id);
 const caseOf=(s:GameState,id:number)=>s.businesses.cases.find(b=>b.id===id);
 const companyName=(s:GameState,id:number)=>caseOf(s,id)?.terms.insurer?.company??'';
@@ -95,7 +96,7 @@ export function priceOf(c:Catalog,policy:InsurerPolicy,rows:readonly Row[]):Insu
 export function quoteOf(c:Catalog,x:{policy:InsurerPolicy;price:InsurancePrice;reason:string;seats:number;cost:number;kept:number;renewals:number;balances:ArrayLike<number>;prior:Close|undefined}):Quote{
  const {policy,price,kept,prior}=x,q=c.config.insurer,w=policy.writing,shut=(cause:string):Quote=>({price,cause,ceiling:0,room:0,agency:0});
  if(x.reason)return shut(x.reason);
- if(!w?.premium)return shut(NOBODY[1]);
+ if(!w?.premium)return shut('Nothing may be written');
  const surplus=surplusOf(c,x.balances),risks=risksOf(c,x.balances,prior),{mix}=q.policies,strain=c.config.agency.blended+q.policies.tax;
  const bounds:[string,number][]=[['the player’s bound',w.premium],['its surplus',Math.floor(q.policies.leverage*Math.max(0,surplus))],
   ['its teams',Math.floor(x.seats*q.policies.team*ticketOf(c.config)*factorOf(c.config,price)*w.utilization)]];
@@ -139,7 +140,7 @@ export const agencySoldIn=(s:GameState,a:InsurerAppointment|undefined,month:numb
 /** What the group's agency may place with its appointed company this month. */
 export function companyFor(s:GameState,agency:number){
  const d=s.entityBooks?.insurers?.find(x=>x.appointment?.agency===agency&&x.plan?.quote);
- return d?.appointment&&d.plan?.quote?{name:companyName(s,d.id),share:d.plan.reason?0:d.appointment.share,room:d.plan.quote.agency}:undefined;
+ return d?.appointment&&d.plan?.quote?{name:companyName(s,d.id),share:openTo(d.plan)?d.appointment.share:0,room:d.plan.quote.agency}:undefined;
 }
 /** Whether the player may appoint the group's agency, or end its appointment. An order already signed stands when the agency's own end is signed after it in the same month. */
 export function appointable(s:GameState,d:Desk,a:InsurerAppointment,signing=true){
@@ -184,7 +185,7 @@ export function clearInsurers(parts:EngineParts,s:GameState,draws:Draws|null,pro
  for(const d of desks){
   const p=d.plan,b=d.book,quote=p?.quote,terms=caseOf(s,d.id)?.terms;
   if(!p||!b||!quote||!terms?.insurer)continue;
-  const {month}=p,{price,cause,ceiling,room}=quote,{route}=terms,q=c.config.insurer,prior=d.history.at(-1)?.work,open=!p.reason,name=terms.insurer.company;
+  const {month}=p,{price,cause,ceiling,room}=quote,{route}=terms,q=c.config.insurer,prior=d.history.at(-1)?.work,open=openTo(p),name=terms.insurer.company;
   const pool=Float64Array.from(b.counties,(county,k)=>{
    const market=poolAt(c,s,county),growth=s.regional?Number(s.regional.growth[GROWTH_AT.income*(parts.markets?.counties??0)+county]??0):0;
    return market?market.tam*ticketOf(c.config):Number(b.pool[k])*(1+Math.max(-1,growth/YEAR));
