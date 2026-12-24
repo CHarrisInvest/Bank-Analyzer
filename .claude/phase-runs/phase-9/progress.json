@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 718,
+  "sequence": 719,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-24T16:42:21.662Z"
+    "heartbeat": "2026-12-24T16:47:01.290Z"
   },
   "base": "cff85516bb486de277ca68ca6dad3b2e50778869",
-  "candidate": "760ef1f9e1151e0d12d76bd6b6c75b6ac82fc89e",
+  "candidate": "b61b3bca90e9f5d1b1b161050f7b3f3185a98be2",
   "files": [
     {
       "path": "denovo/packages/config/data/accounting/coa.json",
@@ -59,6 +59,13 @@
       "blob": "88d30add8295c7d038cd3df816c092b3987f7356",
       "bytes": 7952,
       "sha256": "addd48f50d82e14d8da8a9b273f0a27c0c36a35dc0bcc4648983165a09812124"
+    },
+    {
+      "path": "denovo/packages/config/test/insurer-cover.test.ts",
+      "mode": "100644",
+      "blob": "f63d132f955650d111a91f684a74fef81fa06de9",
+      "bytes": 2501,
+      "sha256": "d8be0ea0dd97f6407c02109ba143901e951e84c0068160c9768754543e4d7791"
     },
     {
       "path": "denovo/packages/config/test/insurer-policies.test.ts",
@@ -3549,6 +3556,13 @@
       "sha256": "07e7b76ded87ad5fa6d7cce7197171be9d3e3d4239d34cff286a23c86ef2d0de"
     },
     {
+      "path": "s29-f2-side-241646.txt",
+      "mode": "100644",
+      "blob": "f132be92cce37216d79738487f73521dbdf4907a",
+      "bytes": 49306,
+      "sha256": "355d1d023b9754a20127f1edf4d7641a4c193b626cfb1911ffe5cb7069ab1a80"
+    },
+    {
       "path": "s29-fix1.md",
       "mode": "100644",
       "blob": "7f617c2eda263c4a245cf3afa6d2d9bf66a9104b",
@@ -3860,8 +3874,8 @@
     "ciCheck": null,
     "nextAction": "Early-review round 2 in side copy r29b (s29-fix2.md, against tree 73a00478); unit C hands in on the main tree; land the fix on it, GitHub suite, then unit D, then the whole-stage review with two rounds of its own"
   },
-  "parent": "f3352a4c779ab61daddf3407b1681bd8ccedeb27",
+  "parent": "7b7c301a62f55d2aa8f1514101892603ff7fb832",
   "event": "save",
-  "nonce": "58695c20-3dd5-44ae-8d66-7ad61126c256",
-  "recordedAt": "2026-12-24T16:42:21.662Z"
+  "nonce": "3c4315c1-e2f0-461d-8329-8ad69854161c",
+  "recordedAt": "2026-12-24T16:47:01.290Z"
 }
