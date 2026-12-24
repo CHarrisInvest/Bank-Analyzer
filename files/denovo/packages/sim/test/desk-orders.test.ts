@@ -142,6 +142,15 @@ describe('customer swaps, at the bank and at its subsidiary',()=>{
    expect(()=>swaps.load(swaps.save(x)),act).toThrow('Invalid customer swap close');
   }
  });
+ it('are not renewed once the desk is running off, by a runoff or a conversion',()=>{
+  const bytes=swaps.save(working('customerSwaps'));
+  for(const act of ['runoff','convert']){
+   const s=swaps.load(bytes);
+   sign(s,need(INSTRUCTIONS[act])(s));play(s);
+   expect([one(s).status,one(s).pending,desk(s).completed]).toEqual(['runoff',null,undefined]);
+   expect(swaps.submitDecisions(s,renew(s)).ok,act).toBe(false);
+  }
+ });
  for(const action of ['capitalize','distribute','advance'] as const)it('go with an order for the subsidiary’s money, whichever is signed first: '+action,()=>{
   const bytes=swaps.save(working('swapOffice'));
   for(const [i,first] of [policy,renew,close].entries()){
@@ -183,6 +192,15 @@ describe('a syndications desk',()=>{
   pairs(syndicate.save(s),orders,['restart','runoff','offer'],(x,name,act)=>{
    if(act==='restart')expect([one(x).status,need(desk(x).history.at(-1)).order]).toEqual(['effective',need(orders[name])({...s}).syndications]);
   });
+ });
+ it('is not renewed once it is running off, by a runoff or a conversion',()=>{
+  const bytes=syndicate.save(leading());
+  for(const act of ['runoff','convert']){
+   const s=syndicate.load(bytes);
+   sign(s,need(INSTRUCTIONS[act])(s));play(s);
+   expect([one(s).status,one(s).pending,desk(s).completed]).toEqual(['runoff',null,undefined]);
+   expect(syndicate.submitDecisions(s,need(orders.renew)(s)).ok,act).toBe(false);
+  }
  });
  it('refuses a saved order that could not have been given, with an instruction after it or none',()=>{
   const bytes=syndicate.save(openSyndications());
@@ -266,6 +284,14 @@ describe('a processor’s agreement',()=>{
   sign(next,upgrade(next));
   survives(next,'upgrade');
  });
+ for(const act of ['runoff','convert'])it('is refused on loading where a save holds its renewal beside the runoff of a '+(act==='runoff'?'desk that ends':'conversion'),()=>{
+  const s=install('own');play(s,2);
+  sign(s,act==='runoff'?need(INSTRUCTIONS.runoff)(s):instruct(s,'convert',{counterparty:'atlas',merchant,bankShare:.2,setupCents:1000000}));
+  expect(one(s).pending).toBe('runoff');
+  const altered=acquirer.load(acquirer.save(s));
+  need(merchantDesk(altered)).merchant={action:'renew',expires:300,processor:'atlas',verified:true};
+  expect(()=>acquirer.load(acquirer.save(altered))).toThrow('Invalid subsidiary books, authority or settlement');
+ });
 });
 
 describe('an agreement renewed at the desk goes with it to the partner it is converted to',()=>{
@@ -287,7 +313,7 @@ describe('an agreement renewed at the desk goes with it to the partner it is con
   expect(one(s).status).toBe('effective');
   sign(s,need(INSTRUCTIONS.convert)(s));
   expect([until(1),until(2)]).toEqual([24,120]);
-  // Only the date the desk's agreement had, or as an earlier build filed it, and nothing else of the agreement.
+  // Only the date the desk's agreement has now, not the one first signed, and nothing else of the agreement.
   const spoilt=(change:object)=>{
    const y=x.engine.load(x.engine.save(s)),b=one(y,2),terms=()=>JSON.stringify(b.terms),before=terms();
    Object.assign(b.terms[x.kind] as object,change);
@@ -298,8 +324,9 @@ describe('an agreement renewed at the desk goes with it to the partner it is con
   expect(spoilt({expires:119})).toThrow('Invalid business mandate');
   expect(spoilt({expires:121})).toThrow('Invalid business mandate');
   expect(spoilt({approved:false})).toThrow('Invalid business mandate');
-  expect(spoilt({expires:24})).not.toThrow();
+  expect(spoilt({expires:24})).toThrow('Invalid business mandate');
   survives(s,line);
+  if(!same)expect(spoilt({expires:24})).toThrow('Invalid business mandate');
   for(let i=0;i<12&&!['effective','refused'].includes(one(s,2).status);i++){
    if(one(s,2).status==='expired')sign(s,{business:{id:2,month:month(s),action:'renew'}});
    play(s);

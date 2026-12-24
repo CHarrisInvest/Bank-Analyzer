@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 610,
+  "sequence": 611,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-24T07:16:34.221Z"
+    "heartbeat": "2026-12-24T07:18:40.561Z"
   },
   "base": "5baa460491b7961dcd92d01a2ea6bdc185e86c17",
-  "candidate": "151e5e5506367ec7cdc8ad57295b15a9db114390",
+  "candidate": "fd8dc6d127c8051b7966d464b8b1f76dee7f1d96",
   "files": [
     {
       "path": "denovo/README.md",
@@ -278,6 +278,13 @@
       "sha256": "f8a0726d4c0efb7e69cf2de69295b368df7716f873da04184807b204f03fdf7a"
     },
     {
+      "path": "denovo/packages/sim/src/businesses/service-validation.ts",
+      "mode": "100644",
+      "blob": "b23aa6b5ce020e08a3320c4dffe2913c8bd6695d",
+      "bytes": 23172,
+      "sha256": "2cbd8c41193e079963fc47867b6155405839a5fbe1aa07df2923a5d94b924167"
+    },
+    {
       "path": "denovo/packages/sim/src/businesses/service.ts",
       "mode": "100644",
       "blob": "2bb7c201d90d54aff2413a10bd7a60e8933d1d21",
@@ -308,9 +315,9 @@
     {
       "path": "denovo/packages/sim/src/businesses/validation.ts",
       "mode": "100644",
-      "blob": "1f2583e23b9f6f58948936560fd298b5e91c4af1",
-      "bytes": 13422,
-      "sha256": "c383bddc985dd15dd3bf2363dbd437c986f0a9ea175b169a6622785bd77503a6"
+      "blob": "78a50a2f5039762964f57ca50f872389fc229df9",
+      "bytes": 13260,
+      "sha256": "c6498e9456ff8e7f4e33c52885a5ed09a3f9d088f777e326b42ee0420fc5fe45"
     },
     {
       "path": "denovo/packages/sim/src/corporate/books.ts",
@@ -455,9 +462,9 @@
     {
       "path": "denovo/packages/sim/test/desk-orders.test.ts",
       "mode": "100644",
-      "blob": "390fa9d1eeff19f76435fde62e0922c35b88bd07",
-      "bytes": 22496,
-      "sha256": "0ee6b0e98bb2624a3cc9a093fdd521d993ed38a9c2dfb3e1ee792f90851c0fc2"
+      "blob": "a4bd85b6bf873ea5f6b5130ce8eab137b3da713a",
+      "bytes": 24110,
+      "sha256": "641b5d2d5fd12e692499fa8024442e7a35d8392633c088982f6e434b8fa605bb"
     },
     {
       "path": "denovo/packages/sim/test/economy-game.test.ts",
@@ -3551,8 +3558,8 @@
     "ciCheck": null,
     "nextAction": "Fresh builder f4 at work on s28-fix4.md on the main tree. Then reviewer rZ rechecks the change and gives the final verdict, then W13, chain, commit"
   },
-  "parent": "744604ea5b288f213f2ff8df0d775868368d8e64",
-  "event": "save",
-  "nonce": "d2e68b56-1415-4482-b033-b26110fd631e",
-  "recordedAt": "2026-12-24T07:16:34.221Z"
+  "parent": "02b779658eb252984ffa3f7cfc4e4f257cc913d0",
+  "event": "autosave",
+  "nonce": "1fd60926-7db1-4ab0-98c8-4a644015b147",
+  "recordedAt": "2026-12-24T07:18:40.561Z"
 }
