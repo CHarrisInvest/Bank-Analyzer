@@ -63,19 +63,14 @@ export function powers(catalog: Catalog, regional: RegionalModel | null, state: 
 }
 
 /**
- * The causes on the bank's side that do not stop money for an insurer's policyholders while its owner is without its
- * standing. Whether the bank's own want of capital ('pca') is one is decided here and nowhere else: without it, no such
- * money goes in while the bank is undercapitalized.
- */
-const SUPPORTED_THROUGH: readonly string[] = ['formal', 'pca'];
-/**
- * What `powers` says of a financial holding company that has lost its standing: the loss itself, and the cause of it where
- * support goes in all the same. A consent order is no such cause, alone or beside another: `restrictionsOf` names one
- * bar only, so the order itself is asked for.
+ * What `powers` says of a financial holding company that has lost its standing: the loss itself, and the cause of it
+ * where money for its insurer's policyholders goes in all the same. Of the bars on the bank only a formal agreement is
+ * such a cause (the owner, 24 December 2026). A consent order is none, nor is a bank that is undercapitalized or worse,
+ * whichever of the two is named; a bank that has only slipped to adequately capitalized has no bar of its own.
  */
 export function standingBars(catalog: Catalog, state: GameState) {
-  const { activitiesBarredBy: bar, action } = restrictionsOf(catalog, state, state.meta.monthIndex);
-  return state.organization.fhcSince === null || fhcEligibility(insuredStanding(catalog, state, state.meta.monthIndex), state.organization.parent).eligible && state.organization.restrictedSince === null ? [] : [STANDING_LOST, ...(bar && action !== 'consent' && SUPPORTED_THROUGH.includes(bar) ? [bar] : [])];
+  const bar = restrictionsOf(catalog, state, state.meta.monthIndex).activitiesBarredBy;
+  return state.organization.fhcSince === null || fhcEligibility(insuredStanding(catalog, state, state.meta.monthIndex), state.organization.parent).eligible && state.organization.restrictedSince === null ? [] : [STANDING_LOST, ...(bar === 'formal' ? [bar] : [])];
 }
 
 const isRegistered=(p:AuthorityProfile)=>p.power==='registered'||p.power==='advisory';

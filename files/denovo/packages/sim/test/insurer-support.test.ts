@@ -203,48 +203,47 @@ describe('support without the standing, whatever cost it (9.29.41; the owner, 24
   need(z.s.organization.parent?.review).restricted=true;
   expect(give(z.s,z.lack)).toBe(false);expect(standingBars(c,z.s)).toEqual([STANDING_LOST]);expect(against(z.s)).toEqual(['Parent restricted']);
  });
- it('stays out under a consent order whatever stands beside it, at the order and at the settlement',()=>{
-  // A bank undercapitalized and under an order at once: the bar shown is its capital, and the order counts all the same.
-  const both=after(x=>{x.enforcement.action=A('consent');loss(x,2_300_000_000);}),{s,lack}=both;
-  expect(need(s.bank.capital).category).toBe('undercapitalized');expect(lack).toBeGreaterThan(0);
-  expect(powers(c,null,s,profile(c,'insurer'),'build')).toContain('pca');expect(powers(c,null,s,profile(c,'insurer'),'build')).not.toContain('consent');
-  expect(standingBars(c,s)).toEqual([STANDING_LOST]);expect(against(s)).toEqual(['pca']);expect(give(s,lack)).toBe(false);
-  // The capital first, then the order, before anything is signed and after.
-  for(const signed of [false,true]){
-   const y=after(x=>{loss(x,2_300_000_000);});
-   expect(against(y.s)).toEqual([]);
-   if(signed)sign(y.s,b.fund(y.s,'capitalize',y.lack,1));
-   y.s.enforcement.action=A('consent');
-   expect(against(y.s)).toEqual(['pca']);
-   if(!signed){expect(give(y.s,y.lack)).toBe(false);continue;}
-   const equity=at(y.s,'3120');y.s.compliance.strength.fill(.95);b.play(y.s);
-   expect(told(y.s)).toContain('insurer #1 capitalize '+y.lack+' cents Authority unavailable');expect(at(y.s,'3120')).toBe(equity);
+ const WEAK=2_300_000_000;
+ it('stays out while the bank is undercapitalized, alone or under an order as well, whichever came first',()=>{
+  const {s,lack}=after(x=>{loss(x,WEAK);});
+  expect(need(s.bank.capital).category).toBe('undercapitalized');expect(ENFORCEMENT_ACTIONS[s.enforcement.action]).not.toBe('consent');expect(lack).toBeGreaterThan(0);
+  expect(standingBars(c,s)).toEqual([STANDING_LOST]);expect(against(s)).toEqual(['pca']);expect(give(s,lack)).toBe(false);expect(give(s,1)).toBe(false);
+  // An order beside it is hidden behind its capital, and changes nothing; so does a formal agreement, which alone would let the money through.
+  for(const k of ['consent','formal'] as const){
+   const first=after(x=>{x.enforcement.action=A(k);loss(x,WEAK);}).s,then=engine.load(engine.save(s));then.enforcement.action=A(k);
+   for(const y of [first,then]){expect(ENFORCEMENT_ACTIONS[y.enforcement.action]).toBe(k);expect(against(y)).toEqual(['pca']);expect(give(y,lack)).toBe(false);}
   }
   // Beside its record and its examiners' rating.
   const z=after(x=>{x.cra.ratings[0]=3;x.supervision.ratings.fill(3);x.enforcement.action=A('consent');});
   expect(against(z.s)).toEqual(['consent']);expect(give(z.s,z.lack)).toBe(false);
  });
- it.each([['its record',(s:GameState)=>{s.cra.ratings[0]=3;}],['a formal agreement',(s:GameState)=>{s.enforcement.action=A('formal');}],['its bank’s capital',(s:GameState)=>{loss(s,2_300_000_000);}],
-  ['a consent order',(s:GameState)=>{s.enforcement.action=A('consent');}]] as const)('stays out under a restriction on the parent beside %s',(name,f)=>{
-  const {s,lack}=after(f),free=engine.load(engine.save(s)),order=name==='a consent order';
-  need(s.organization.parent?.review).restricted=true;
-  expect(against(s)).toEqual([...(order?['consent']:[]),'Parent restricted']);expect(give(s,lack)).toBe(false);
-  // Without the restriction only the order still stands in the way.
-  expect(give(free,lack)).toBe(!order);
+ it('goes in at the last cent of an adequately capitalized bank, and not at the first cent under it',()=>{
+  let fine=2_200_000_000,under=WEAK;
+  while(under-fine>1){const mid=Math.floor((fine+under)/2);if(need(after(x=>{loss(x,mid);}).s.bank.capital).category==='adequatelyCapitalized')fine=mid;else under=mid;}
+  const y=after(x=>{loss(x,fine);}),n=after(x=>{loss(x,under);});
+  expect(need(y.s.bank.capital).category).toBe('adequatelyCapitalized');expect(need(n.s.bank.capital).category).toBe('undercapitalized');
+  expect(against(y.s)).toEqual([]);expect(give(y.s,y.lack)).toBe(true);
+  expect(against(n.s)).toEqual(['pca']);expect(give(n.s,n.lack)).toBe(false);
  });
- it('goes in to the cent while the bank is undercapitalized and under no order',()=>{
-  const {s,lack}=after(x=>{loss(x,2_300_000_000);});
-  expect(need(s.bank.capital).category).toBe('undercapitalized');expect(ENFORCEMENT_ACTIONS[s.enforcement.action]).not.toBe('consent');
-  expect(standingBars(c,s)).toEqual([STANDING_LOST,'pca']);
-  expect(give(s,lack+1)).toBe(false);sign(s,b.fund(s,'capitalize',lack,1));
-  expect(engine.hash(engine.load(engine.save(s)))).toBe(engine.hash(s));
-  const equity=at(s,'3120');
-  s.compliance.strength.fill(.95);b.play(s);
-  expect(told(s)).toContain('insurer #1 capitalize '+lack+' cents settled');expect(equity-at(s,'3120')).toBe(lack);
-  engine.load(engine.save(s));
+ it.each([['a consent order',(s:GameState)=>{s.enforcement.action=A('consent');},'Authority unavailable'],
+  ['the bank undercapitalized',(s:GameState)=>{s.bank.capital=after(x=>{loss(x,WEAK);}).s.bank.capital;},'Authority unavailable'],
+  ['a restriction on the parent',(s:GameState)=>{need(s.organization.parent?.review).restricted=true;},'Pre-action capital or supervisory restriction']] as const)('is cancelled with its consent when it was signed before %s and would settle after',(_name,f,why)=>{
+  const {s,lack}=after(x=>{x.cra.ratings[0]=3;});
+  expect(against(s)).toEqual([]);sign(s,b.fund(s,'capitalize',lack,1));f(s);
+  const equity=at(s,'3120');s.compliance.strength.fill(.95);b.play(s);
+  expect(told(s)).toContain('insurer #1 capitalize '+lack+' cents '+why);expect(at(s,'3120')).toBe(equity);
+  expect(s.governance.minutes.at(-1)).toMatchObject({withdrawn:true,effective:null});
+ });
+ it.each([['its record',(s:GameState)=>{s.cra.ratings[0]=3;}],['a formal agreement',(s:GameState)=>{s.enforcement.action=A('formal');}],['its bank slipping to adequately capitalized',(s:GameState)=>{loss(s,2_200_000_000);}],['its bank undercapitalized',(s:GameState)=>{loss(s,WEAK);}],
+  ['a consent order',(s:GameState)=>{s.enforcement.action=A('consent');}]] as const)('stays out under a restriction on the parent beside %s',(name,f)=>{
+  const {s,lack}=after(f),free=engine.load(engine.save(s)),own=name==='a consent order'?['consent']:name==='its bank undercapitalized'?['pca']:[];
+  need(s.organization.parent?.review).restricted=true;
+  expect(against(s)).toEqual([...own,'Parent restricted']);expect(give(s,lack)).toBe(false);
+  // Without the restriction only the bank's own order or want of capital still stands in the way.
+  expect(give(free,lack)).toBe(!own.length);
  });
  it('says so in the guidance',()=>{
   const text=need(engine.businesses(engine.load(short)).cases[0]?.insurer).guidance;
-  for(const words of ['the bank’s own capital included','a consent order on the bank','a supervisor’s restriction on the holding company itself','bills and claims alike','refused as a whole'])expect(text).toContain(words);
+  for(const words of ['but for three cases: a consent order on the bank, a bank that is undercapitalized or worse, and a supervisor’s restriction on the holding company itself','only slipped from well to adequately capitalized does not stop it','bills and claims alike','refused as a whole'])expect(text).toContain(words);
  });
 });

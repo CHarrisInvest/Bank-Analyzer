@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 787,
+  "sequence": 788,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-24T21:23:09.078Z"
+    "heartbeat": "2026-12-24T21:32:09.498Z"
   },
   "base": "cff85516bb486de277ca68ca6dad3b2e50778869",
-  "candidate": "6eecccd6876c9c656076d1a8977e8cd68146ebf3",
+  "candidate": "3332257040bb15f885603c8fa782b5389ef31aec",
   "files": [
     {
       "path": "denovo/README.md",
@@ -287,9 +287,9 @@
     {
       "path": "denovo/packages/sim/src/businesses/powers.ts",
       "mode": "100644",
-      "blob": "d5b9e20f33b68d7c7ee26f642a7702b64fa1b696",
-      "bytes": 9985,
-      "sha256": "9ecec0f663c38554d98a71d7d76ac697f0de9ba2f2b43c2ca71a335f1d000d65"
+      "blob": "7aeeba9a608663cec95601bf855d5525a07599bb",
+      "bytes": 9743,
+      "sha256": "9847fef92600c0b59f5c672497cf5cd650fcaf8e500b6f0a594e28c72a2e1b2d"
     },
     {
       "path": "denovo/packages/sim/src/businesses/profit.ts",
@@ -301,9 +301,9 @@
     {
       "path": "denovo/packages/sim/src/businesses/selectors.ts",
       "mode": "100644",
-      "blob": "7c720ef9485537b4b81d79a2464114f9e8f0563c",
-      "bytes": 68537,
-      "sha256": "6f35d1e01e7e3adf8be52a9ac48bc82ce0aaac9c4a73697c0811502d10401eb9"
+      "blob": "883f82ceb09e6c7ea16c99ba0e8b59e1a2445d9a",
+      "bytes": 68629,
+      "sha256": "040f74cb49f599c1649c66689e096bcb5b0c72c3f8231cb9525256976a657365"
     },
     {
       "path": "denovo/packages/sim/src/businesses/settle.ts",
@@ -525,9 +525,9 @@
     {
       "path": "denovo/packages/sim/test/insurer-support.test.ts",
       "mode": "100644",
-      "blob": "cb76c3348bdcf3761804e4b8db04f75a0e21b91d",
-      "bytes": 19697,
-      "sha256": "4f5f002c05d88eafec387462d2002386239ff1aebab79337af6ff47d7ab9824c"
+      "blob": "12022d66b3f0d32492bef5f6988d203b7520539d",
+      "bytes": 20492,
+      "sha256": "211a4f35121552bb4dc19cd3ac27f883f7913e613bf9fbea333c537d1449f9fb"
     },
     {
       "path": "denovo/packages/sim/test/insurer-writing.test.ts",
@@ -649,6 +649,13 @@
       "blob": "d87af803241deeee88bbae3ab01a2074b0593dd7",
       "bytes": 911,
       "sha256": "d7980fa6b145d191f6c210c998f86ecbc1165a90b07fad5211ee959ad2f39090"
+    },
+    {
+      "path": "owner-answer-support-blocks.md",
+      "mode": "100644",
+      "blob": "e666376e4ca3c7045f17727832be3e0079f09fb7",
+      "bytes": 699,
+      "sha256": "97f82a895cbcbe48483b0b8b42fe747ff04cede3eb560df6f38d439a2ccc81a9"
     },
     {
       "path": "owner-answers-s28-s29.md",
@@ -3857,6 +3864,13 @@
       "sha256": "14996b32f72e9bcf1d8bcbdbab3e325cd0a6b7a130e427a312d10ac8aa270f00"
     },
     {
+      "path": "s29-fix-w2c.md",
+      "mode": "100644",
+      "blob": "f318efc23a9e05155591270fafced3da29b0c962",
+      "bytes": 4140,
+      "sha256": "24660f27728c07090a000a6e94b915933e1c4d14148ccf57df4f5d23504d1f26"
+    },
+    {
       "path": "s29-fix1.md",
       "mode": "100644",
       "blob": "7f617c2eda263c4a245cf3afa6d2d9bf66a9104b",
@@ -4351,7 +4365,8 @@
       "Owner, 24 December 2026: Stage 30, the bank itself holds tax-credit investments and nothing moves between returns; the 15% limit covers the bank and its subsidiaries only; 7.5.10 amended so that real holdings are counted before the assumed community development. Stage 31, without FHC standing a holding company has settlement services only. See owner-answers-s30-s31.md.",
       "Whole-stage correction round 1 of 2 of Stage 29 opened 24 December 2026, about 19:55 UTC, all findings in one batch to the original builder of unit D (s29-fix-w1.md). Support without the FHC standing is to work when the bank is no longer well capitalized, as the owner approved; under a bank consent order or a restriction on the parent it stays refused, which is put to the owner.",
       "Whole-stage correction round 1 of 2 of Stage 29 handed in READY after 18 minutes (s29-fw1-handoff.md), tree 3ee48ad0. Every repair shown to fail a test when taken out, 16 of 16.",
-      "Whole-stage correction round 2 of 2 of Stage 29 opened 24 December 2026, about 20:50 UTC (s29-fix-w2.md), to the original builder. If the review after it fails, the stage stops and goes to the owner. GitHub on tree 3ee48ad0: every test passes, 84 of 88 deliberate errors caught, the four others foretold."
+      "Whole-stage correction round 2 of 2 of Stage 29 opened 24 December 2026, about 20:50 UTC (s29-fix-w2.md), to the original builder. If the review after it fails, the stage stops and goes to the owner. GitHub on tree 3ee48ad0: every test passes, 84 of 88 deliberate errors caught, the four others foretold.",
+      "Owner, 24 December 2026: the parent may not add capital to its insurer while the bank is under a consent order, while regulators have restricted the parent, or while the bank is undercapitalized (owner-answer-support-blocks.md). Sent to the builder within round 2."
     ],
     "assumptions": [
       "W8 unused for Stage 29. Agents play no game on supplied data. Frozen: s29-checklist.md, s32-checklist.md.",
@@ -4383,8 +4398,8 @@
     "ciCheck": null,
     "nextAction": "Unit D builder at work on s29-fix-w2.md; then GitHub suite with probes, a fresh reviewer limited to the round with the final verdict; W13; chain. Whole-stage rounds used: 2 of 2 once handed in"
   },
-  "parent": "b58c679e0ee4e17bf830d908243f320479db1b69",
+  "parent": "5d3eed2e6aff7a3f069f47e27447dbe9882d4fe8",
   "event": "save",
-  "nonce": "f5a1c409-46f2-4771-81de-2f15a00177d3",
-  "recordedAt": "2026-12-24T21:23:09.078Z"
+  "nonce": "bc040a0c-1d61-48d8-a578-4c19fe5b4c3f",
+  "recordedAt": "2026-12-24T21:32:09.498Z"
 }
