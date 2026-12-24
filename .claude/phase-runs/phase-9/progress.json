@@ -2,21 +2,21 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 574,
+  "sequence": 575,
   "lock": {
     "id": "f89846e1362a142d94f284943ef6b57505f72304c953e9c419acf9c3f8c029a5",
     "started": "2026-12-23T18:29:25.200Z",
-    "heartbeat": "2026-12-24T02:56:07.965Z"
+    "heartbeat": "2026-12-24T02:58:11.451Z"
   },
   "base": "5baa460491b7961dcd92d01a2ea6bdc185e86c17",
-  "candidate": "036b3941c146303eeaf9670bf40897b4f45d378b",
+  "candidate": "406ad0fe1583eb5ec9775562532ed48cee17491a",
   "files": [
     {
       "path": "denovo/README.md",
       "mode": "100644",
-      "blob": "022a6d360d92eec2dea2b7d2c578253bb148600f",
-      "bytes": 536663,
-      "sha256": "85124c84038243e96ecbed20f6dfa499c59f56f75278aebc862d9a42fda4ecbf"
+      "blob": "e1a3ec042eb5c618785cf824152c9cd0d862b7ca",
+      "bytes": 537447,
+      "sha256": "07b9965269c11936f0a2b03ac9e0c28576446037fc3399e25fc9399bcc09bcdc"
     },
     {
       "path": "denovo/packages/config/data/accounting/coa.json",
@@ -497,23 +497,23 @@
     {
       "path": "docs/spec/24_design_decisions_and_realism_notes.md",
       "mode": "100644",
-      "blob": "403c3c2d4dcf9146ea08af2703d42d9ad2d1e3d4",
-      "bytes": 1172641,
-      "sha256": "f9d79d1074fd3252fde075433bc0e18d858a76a3025dda18c2d413ecfa1c98a4"
+      "blob": "391f1ba41d989ee48dd8dad28be2952f80787d69",
+      "bytes": 1173213,
+      "sha256": "c6d64b1eae361eaa16dc14eba3453cff347efba4d69974aafaea47fb0dca45ff"
     },
     {
       "path": "docs/spec/OWNER_DECISIONS.md",
       "mode": "100644",
-      "blob": "b8335f9e0a82d52a39936ad6d7e6ebe90d0f58f7",
-      "bytes": 577479,
-      "sha256": "eb59198972d5fbb97ad9fb2cebcb3978a75dfa1d62bcf45839ec68027bbc3be8"
+      "blob": "dada84a98a7e1697d67832d0146a330542c982cf",
+      "bytes": 577548,
+      "sha256": "6df82e8aba854356a58a14722729ea06f8128658a48e1783a6bd967f947a8929"
     },
     {
       "path": "docs/spec/STATUS.md",
       "mode": "100644",
-      "blob": "b2d4cf1060965886ea8b7d0fa92475eae7c66e0d",
-      "bytes": 250180,
-      "sha256": "e4f4f1b4abff8c283b37698a0bcbec974cc1b941578854de8a8a3d3261f113ab"
+      "blob": "7d530e4daf0ae760519ad194a01919dd157df535",
+      "bytes": 253027,
+      "sha256": "c62fc7d864cfb591a7d4d52ffcc7dd997cebb6811afffd9e08ea0a7107972ed7"
     }
   ],
   "evidence": [
@@ -3330,8 +3330,8 @@
     "ciCheck": null,
     "nextAction": "Fresh builder f2 at work on round 2 of 2 (s28-fix2.md). Then fresh whole-stage re-review. If that fails, stop and report to the owner"
   },
-  "parent": "0c394ef12fdda63a884146852112dab4d2df1fac",
+  "parent": "3f737cd687255057ad6af65211763a1abe5277c7",
   "event": "autosave",
-  "nonce": "e12de314-fb10-4118-96f8-f368fc5e47bc",
-  "recordedAt": "2026-12-24T02:56:07.965Z"
+  "nonce": "3ff04638-ddee-47f8-bca3-c582b9df3cc4",
+  "recordedAt": "2026-12-24T02:58:11.451Z"
 }

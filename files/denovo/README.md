@@ -7976,7 +7976,7 @@ $29,182,459.65 from the investment bank, with nothing left behind.
 
 The study's points and its two bands for each line were frozen in `capital-markets.json` and `investment-bank.json` before any result. `src/businesses/capital-markets-economics.ts` follows a mandate through the desk's own month in a market that stands still. `bin/capital-markets-study.ts` works every case again from figures typed by hand and stops on a difference of a dollar or of any count: all 2,916 cases of the tests agree (486 for each line, on the desk's own costs and with $15,000 and $40,000 a month of shared costs), and so does every case the example prints. A desk opened in the month runner earns the same flows to the cent on a municipal issue, and to two cents on bonds, shares and a placement worked separately.
 
-**The fully allocated result is the one to read.** A department uses the bank, and the management accounts give it a share of the bank's common costs, by revenue or by risk weight. Here those shares are the ones the example's own department was given over its last twelve months. The study is before tax.
+**The fully allocated result is the one to read.** A department uses the bank, and the management accounts give it a share of the bank's common costs, by revenue or by risk weight. Here those shares are the ones the example's own department, at a small invented bank, was given over its last twelve months. The study is before tax.
 
 | Municipal issues, 486 cases | Desk's own costs | With shared costs by revenue, $70,647.76 a month | With shared costs by risk weight, $68,710.44 a month |
 |---|---:|---:|---:|
@@ -7986,7 +7986,7 @@ The study's points and its two bands for each line were frozen in `capital-marke
 | Base case paid back | never | never | never |
 | Cases that break even within what the team could close | 246 | 189 | 192 |
 | Of those, at $200M–600M a year / above | 132 / 114 | 51 / 138 | 54 / 138 |
-| Cases in which the market also brings enough clients | 88 | 56 | 56 |
+| Cases in which enough clients also come, and the limits on capital let the desk take them | 88 | 56 | 56 |
 | Cases paid back within ten years | 77 | 56 | 56 |
 | Of those, sooner than 24 months / in 24–84 / later | 60 / 16 / 1 | 41 / 11 / 4 | 43 / 9 / 4 |
 | Of those, cases the bank has the money for | 34 | 24 | 24 |
@@ -7995,9 +7995,9 @@ The study's points and its two bands for each line were frozen in `capital-marke
 | At $15B | 32, 29 | 26, 24 | 26, 24 |
 | Adverse cases paid back, of 243 | 0 | 0 | 0 |
 
-The team is the case's own one, two or three bankers, and what it could close is counted whether or not so many clients come.
+The team is the case's own one, two or three bankers, and what it could close is counted whether or not so many clients come or the bank may carry their issues.
 
-An investment bank has one result, not three. It is a subsidiary of the holding company with its own staff, platform and equity, and the common costs in the management accounts are the bank's, divided among the bank's own lines: a subsidiary is given none of them (9.17.9, as for the broker-dealer of catalog 27). Its own costs are therefore its fully allocated ones.
+An investment bank has one result, not three. It is a subsidiary of the holding company with its own staff, platform and equity, and the common costs in the management accounts are the bank's, divided among the bank's own lines: a subsidiary is given none of them (9.17.9, first decided for the broker-dealer of catalog 27). Its own costs are therefore its fully allocated ones.
 
 | Investment banking, 486 cases | Own costs, which are all its costs |
 |---|---:|
@@ -8007,7 +8007,7 @@ An investment bank has one result, not three. It is a subsidiary of the holding 
 | Base case paid back | not in ten years, against a ramp of over $2M |
 | Cases that break even within what the team could close | 486 |
 | Of those, at $3M–8M of fees a year / above | 288 / 198 |
-| Cases in which the market also brings enough clients | 123 |
+| Cases in which enough clients also come, and the limits on capital let the desk take them | 123 |
 | Cases paid back within ten years | 108 |
 | Of those, sooner than 24 months / in 24–84 / later | 54 / 54 / 0 |
 | Of those, cases the subsidiary has the money for | 36, all at $30B; none at $3B or at the advised $10B |
@@ -8016,11 +8016,11 @@ An investment bank has one result, not three. It is a subsidiary of the holding 
 Every miss on the desk's own costs has one of these reasons. Shared costs only add to them:
 - **A thin margin, in the municipal base case.** At their closing 36 issues leave $1,431,000, over the desk's own fixed cost. The 15% left unsold then costs $2,796 an issue more to finance, watch and clear than its coupons pay, $100,641 a year, and turns that into the $79,641 short. The coupons are exempt from federal income tax, which the study leaves out: to a bank that pays tax that is worth about $97,000 a year before tax, and would put the case at about $18,000 a year to the good on the desk's own costs. It does not come near the shared ones.
 - **Issue size.** Closing an issue costs $7,500 whatever its size: $3M issues never pay ($4,550 left at 70 bp). Issues of $30M that are paid back take 6 to 107 months, most of them under two years.
-- **Second and third bankers.** One costs $1,122,000 a year at a municipal desk and $1,584,000 at the investment bank, with an associate and one or two analysts, and hears of one more client a month, or six tenths more at the investment bank: the break-even passes the band's top while the volume does not follow. Hiring as work grows undoes the first profit: at $10M and 90 bp the year turns at 27, 37 and 48 issues.
+- **Second and third bankers.** One costs $1,122,000 a year at a municipal desk and $1,584,000 at the investment bank, with the associates and analysts who come too, and hears of one more client a month, or six tenths more at the investment bank: the break-even passes the band's top while the volume does not follow. Hiring as work grows undoes the first profit: at $10M and 90 bp the year turns at 27, 37 and 48 issues.
 - **Payback sooner than 24 months** is a steady desk's: where it covers its fixed cost by a wide margin the setup and the ramp are small beside the year. Where the margin is thin it is never paid back. Little lies between.
 - **Adverse.** A fifth of the municipal clients come, at a quarter more a deal, and about a sixth of the investment bank's mandates, where bonds and placements pay a quarter more, shares a tenth and advice nothing. Fewer placements find investors and fewer sales close.
 
-The advised sizes lock nothing: the same desk breaks even at the same volume at $1B or $3B as at $15B or $30B. What a smaller bank lacks is room. At $1B the house limit, half its capital, leaves a desk of $30M issues at 70 bp 20, 16 or 11 a year as 5%, 15% or 35% of each stays unsold. Just under $1B a $30M issue passes a quarter of its capital and cannot be signed.
+The advised sizes lock nothing: the same desk breaks even at the same volume at $1B or $3B as at $15B or $30B. What a smaller bank lacks is room. At $1B the house limit, half its capital, leaves a desk of $30M issues 20, 16 or 11 a year as 5%, 15% or 35% of each stays unsold. Just under $1B a $30M issue passes a quarter of its capital and cannot be signed.
 Fewer can be funded than are paid back. The study gives a municipal desk cash of 2% of the bank's assets for its ramp, its purchases and what it holds, and on its own costs the other 43 cases want more. The investment bank's $60M issues want $240M in the subsidiary, four times the largest, and it is given 2% of assets: $200M at the advised $10B.
 One kind alone at the investment bank: 35 bond issues, 5 share issues, 12 placements or 6 sales a year cover one team; its clients ask for about 3, 1.2, 2.4 and 2.4, and one team can see to seven sales a year.
 
@@ -8037,11 +8037,12 @@ pnpm sim:run --months 120 --industry --planning --profitability --span trailing 
 
 | Check | Result |
 |---|---|
-| Four pinned games of invented banks | New hashes; without the five empty accounts 1350, 4227, 4228, 7188 and 7189 the four earlier ones return, and every older one (`beforeUnderwriting`) |
+| Two pinned games of invented banks, each at 24 and 120 months | Four new hashes; without the five empty accounts 1350, 4227, 4228, 7188 and 7189 the four earlier ones return, and every older one (`beforeUnderwriting`) |
 | 38 inherited examples beside `5baa4604` | All exit 0. 33 match byte for byte; `abl`, `brokerage`, `correspondent`, `ndfi` and `warehouse` gain only rows of the new accounts and lines, all zero |
 | Hand figures outside the engine | Unit A's reviews 158 and 104 comparisons, unit B's review about 1,200, unit C's 21, no difference |
-| Every line in one group (`bin/capital-markets-group.ts`) | Seven random games, 518 bank-months, no fault; each client, fee, cost and holding counted once |
-| Independent reviews | Unit A: failed, corrected in one round, passed. Unit B: passed. Unit C: passed, with eight findings that block nothing, closed or recorded. The whole stage: to be filled by the coordinator |
+| Five lines in one group (`bin/capital-markets-group.ts`) | Seven random games, 518 bank-months, no fault; each client, fee, cost and holding counted once. They reached no month in which one subsidiary signed while another owed part of its bill: see the next row |
+| Correction round 2 | Found by it and mended: the game stopped when a capital markets subsidiary signed an issue in a month another one, or the swaps office, owed part of its bill, or while the bank kept the servicing rights of a trust. Three tests in `capital-markets-together.test.ts` |
+| Independent reviews | Unit A: failed, corrected in one round, passed. Unit B: passed. Unit C: passed, with eight findings that block nothing, closed or recorded. The whole stage, two reviewers: the engine passed with six findings that block nothing; the records failed for want of the study's fully allocated result. Correction round 2 of 2 gave it and closed or recorded the rest. After it: to be filled by the coordinator |
 | W13, three alternating pairs | to be filled by the coordinator |
 | `pnpm verify` | to be filled by the coordinator |
 | Default game over ten years, no desk open | `c289618f4252b11b` at 24 months, `4ca22b92c2ac768f` at 120. Without the five empty accounts, `e5b95f701d1799dd` / `d4e85be4d48a7fac`, Stage 27's. Net income $9,215,924.10, assets $383,685,392.32, CET1 $37,715,924.10, the quarter to month 36 $83,920.47 and the release in month 45 $417,758.22, each as in Stage 27 |

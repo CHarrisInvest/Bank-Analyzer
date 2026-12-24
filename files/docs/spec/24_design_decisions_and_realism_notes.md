@@ -13575,52 +13575,57 @@ advance to a subsidiary that owed income tax stopped it too (9.28.36).
 
 **Deviations and what is left.** No spec requirement changed. 20 §2.1
 names the new accounts in tax-equivalent income. Screens: Stage 35.
-Found and left as it was, with the reason in STATUS: a save of a
-customer swaps or syndications desk that has two orders in one month
-does not load (item 30); the money of every other wound-down
-subsidiary stays in it (31); the study's misses (32); net capital
-counts tax assets, and the house limits bind before it does (33);
-seeded draws in a save are bounded and not proved (34).
+Found and left as it was, with the reason in STATUS: faults of the
+customer swaps, syndications and securitization desks (items 30, 35);
+the money of every other wound-down subsidiary stays in it (31); the
+study's misses (32); net capital counts tax assets, and the house limits bind
+before it does (33); seeded draws in a save are bounded and not proved
+(34).
 
 **Rounds and reviews.** Three units, one after another, each by a fresh
-builder and read by a different fresh reviewer. Unit A failed its first
-review on two findings: a pair of orders made a save that would not
-load, and tax-equivalent income left out the exempt coupons. Correction
-round 1 of 2 mended both, and a third fault its builder found: a
-forecast refused years after a desk had closed. A second review passed.
-Unit B passed with five findings that block nothing, closed in unit C or
-in STATUS 33. Unit C passed with eight findings that block nothing,
-closed in integration or recorded (9.28.29; STATUS 6, 32 and 34). The
-whole stage: to be filled by the coordinator.
+builder and read by a different fresh reviewer. Unit A failed on two
+findings: a pair of orders made a save that would not load, and
+tax-equivalent income left out the exempt coupons. Correction round 1 of
+2 mended both and a third fault, a forecast refused years after a desk
+had closed, and a second review passed. Units B and C passed; their
+findings are closed or recorded (9.28.29; STATUS 6 and 32–34). Of the
+whole stage's two reviewers one passed the engine and one failed the
+records, which left out the study's fully allocated result. Correction
+round 2 of 2 gave it and mended two faults of the engine. A desk converted
+after its clearing agreement was renewed gave its partner the old date,
+and the application was refused. The test of the group's capital after a
+subsidiary's closing misread desks that had not closed yet: shares
+weighed 100%, and the game stopped where another subsidiary owed part of
+its bill or the bank kept a trust's servicing rights. The result: to be
+filled by the coordinator.
 
-**All lines together.** One group with both municipal desks, the
-investment bank, the broker-dealer of catalog 27 and a syndications
-desk, on an invented bank with other banks and counties around it.
-Seven games of random orders on every line, 518 bank-months, with a
-save, a reload, a forecast packet and an identical continuation each
-month: no fault. Each of 2,072 clients asked one desk, each fee stood in
-one account of the entity that earned it, a subsidiary's bill was its
-own desk's, and the group weighed each holding once. A shorter game of
-the same is a permanent test, and so is a twin: the subsidiaries'
-clients change nothing at the bank, at the syndications desk or at the
-other broker-dealer.
+**Lines together.** One group with both municipal desks, the investment
+bank, the broker-dealer of catalog 27 and a syndications desk: seven
+games of random orders, 518 bank-months, no fault. Each of 2,072 clients
+asked one desk, each fee stood in one account, and the group weighed each
+holding once. Two permanent tests hold the same, and that the
+subsidiaries' clients change nothing at the bank or at the other desks.
 
-**The study misses its bands**, and nothing was tuned. The base case of
-a municipal desk never breaks even: 39 issues are needed and one team
-closes 36, $80,000 a year short: its unsold bonds cost $2,796 an issue
-more to finance and clear than their coupons pay. The study is before
-tax; the exemption would bring the case to about $18,000 a year. The
-investment bank's breaks even at nine mandates a year, inside the band,
-and then leaves $163,000 a year, which does not repay its ramp in ten.
+**The study misses its bands**, and nothing was tuned. The fully allocated
+result is the one to read. A municipal desk's base case never breaks
+even: with the bank's shared costs it needs 62 issues a year by revenue
+and 61 by risk weight, and on its own costs 39, where one team closes 36.
+It is $927,000, $904,000 and $80,000 a year short. The study is before
+tax; the coupons' exemption would turn the last into about $18,000 a year
+earned.
+The investment bank is a subsidiary and is given no shared costs
+(9.17.9), so its own are its full ones: it breaks even at nine mandates a
+year, inside the band, and then leaves $163,000 a year, which does not
+repay its ramp in ten.
 
 | Measure | Result |
 |---|---|
 | Save 111, rule 54. One re-pin | `save.test.ts` 0276bf8ed27ce625 / 577a22e89655d60d → c62f3c57eb6ef05e / a6519f3edd973694; `economy-game.test.ts` fc170f0174f421b5 / cd4a03b81043b99f → babd537e526ea01c / 53a984cba11f6664. Without the five empty accounts all four old hashes return, and every older one |
 | Inherited examples | 38 exit 0. 33 byte for byte; `abl`, `brokerage`, `correspondent`, `ndfi` and `warehouse` gain only empty rows of the new accounts and lines |
 | Default game, 24 / 120 months | e5b95f701d1799dd / d4e85be4d48a7fac → c289618f4252b11b / 4ca22b92c2ac768f. Without the five empty accounts both old hashes return. NI $9,215,924.10, assets $383,685,392.32 and CET1 $37,715,924.10, as in Stage 27 |
-| Municipal study, desk's own costs | 246 of 486 cases break even within a team's reach, 132 of them inside $200M–600M; 77 are paid back in ten years, 16 inside 24–84 months, and 34 of them can be funded. No adverse case |
-| Investment banking study | 486 of 486 break even within reach, 288 inside $3M–8M of fees; 108 paid back, 54 inside the band, and 36 can be funded, none at the advised $10B. No adverse case |
-| Two ways of reckoning | All 2,916 study cases agree with a worksheet typed by hand |
+| Municipal study: own costs / shared by revenue / by risk weight | Of 486 cases, 246 / 189 / 192 break even within what the team could close, 132 / 51 / 54 of them inside $200M–600M, and in 88 / 56 / 56 enough clients come and the limits let the desk take them; 77 / 56 / 56 are paid back in ten years, 16 / 11 / 9 of them inside 24–84 months, and 34 / 24 / 24 can be funded. No adverse case |
+| Investment banking study, own costs, which are all its costs | 486 of 486 break even within what the team could close, 288 inside $3M–8M of fees, and in 123 enough clients come; 108 paid back, 54 inside the band, and 36 can be funded, none at the advised $10B. No adverse case |
+| Two ways of reckoning | All 2,916 cases of the tests, and every case above, agree with a worksheet typed by hand |
 | Random play on invented banks | Unit A's builder 440 bank-months, its reviewers 400 and 1,524; unit B's 420 and 950; unit C's builder 726 |
 | Breaking the code on purpose | Unit A's second review 30 of 30 caught; unit B 46 of 48, its review 27 of 31 and the other four since; unit C 31 of 32, its review 27 of 31 and the other four since. Each other survivor is a check made twice, or a clause since removed |
 | W13, three pairs | to be filled by the coordinator |
