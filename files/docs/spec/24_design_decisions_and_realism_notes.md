@@ -13647,7 +13647,7 @@ short on its own costs into about $18,000 earned.
 
 Row 29 of 9.P1 (catalog 31), after 15, 22 and 23, in the
 [Phase 9 run](STATUS.md#phase-9-run-stages-2636). Base cff85516.
-[Decisions 9.29.1–62](OWNER_DECISIONS.md#phase-9-stage-29--underwriting).
+[Decisions 9.29.1–64](OWNER_DECISIONS.md#phase-9-stage-29--underwriting).
 [Worked examples and evidence](../../denovo/README.md#underwriting).
 Judgment figures, each with its reason, are in
 `config/data/businesses/insurer.json`.
@@ -13672,10 +13672,12 @@ and category are the same to the cent with the insurer and without.
 **Deviations and what is left.** The takeover is an act 12 §3 does not
 name; the owner approved it. One floor stands where the owner had been
 told of the authorized level alone: the greater of it and $5M (9.29.1).
-Screens: Stage 35. New open items 38–47 in STATUS, source checks first.
+Screens: Stage 35. New open items 38–48 in STATUS, source checks first.
 With the standing lost the parent may still help its insurer, but not while
 the bank is under a consent order or undercapitalized, or the parent is
-restricted (the owner, 9.29.41).
+restricted (the owner, 9.29.41). Tax it has no cash for waits (the owner,
+9.29.63). Until its state winds it up the group carries a taken-over
+company's whole deficit, which may hold CET1 down for months (STATUS 42).
 
 **Said plainly.**
 - The premium a cover is priced on was changed after a first print-out, which
@@ -13689,20 +13691,18 @@ restricted (the owner, 9.29.41).
 - The accounts charge an insurer no common cost of the bank's (9.29.47).
 
 **Reviews and rounds.** Units A to D, each by a fresh builder. Early reviews
-failed unit A on two points (an end signed in the month after the setup
-stopped the game; capital signed in time was refused at 11a) and unit B on
-two (a company that had hired a rival's team could not be ended; a save
-could be given another size of market). A round each mended them. Units C
-and D had no review of their own, by the owner's word of 24 December.
-The whole stage's first candidate failed on three findings: a parent could
-not pay a solvent insurer's claims in a runoff, the study's shared costs,
-and no test that a company under its state ends once all is paid. The second
-failed on two: the game stopped when a state took over a company that was
-winding down with a bill unpaid, and support went in under a consent order
-if the bank was undercapitalized too. The builder's own search found one
-more stop, a tax grown past the cash at the hand-over. Both rounds are
-used. The full review is repeated, since the last one changed what is
-saved. Final verdict: to be filled by the coordinator.
+failed A (an early end stopped the game; capital signed in time was refused)
+and B (a company with a hired team could not be ended; a save could change
+the market's size), and a round each mended them. C and D had none, by the
+owner's word. The whole stage failed three times. First, on a parent that
+could not pay a solvent insurer's claims, the study's shared costs and a
+missing test. Second, on a takeover with a bill unpaid, which stopped the
+game, and support under a consent order. Third, on a quarter's tax due while
+cash was out on claims, which stopped it too, and support settled for a bank
+undercapitalized by then. The cause common to all three: an insurer short of cash. In the
+third round, by the owner's leave, every payment was listed and tried with
+no cash. Three rounds, the last. Final verdict: to be filled by the
+coordinator.
 
 **The study, misses kept.** Base case, two teams at standard rates:
 

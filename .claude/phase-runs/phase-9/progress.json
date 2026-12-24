@@ -2,21 +2,21 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 809,
+  "sequence": 810,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-24T23:10:50.149Z"
+    "heartbeat": "2026-12-24T23:14:07.643Z"
   },
   "base": "cff85516bb486de277ca68ca6dad3b2e50778869",
-  "candidate": "c5ad64de6e0d96627141a574ebb0c6b05b34e561",
+  "candidate": "fbd13a85bb29c7c2beae61bdf61a6e940846edfc",
   "files": [
     {
       "path": "denovo/README.md",
       "mode": "100644",
-      "blob": "16128f67e2b614f64c329d69d694cba64abba721",
-      "bytes": 563671,
-      "sha256": "a80c7c97a76400bd20665887ffbf9a29519bdd2e17faee836a8f5b5aefeb299f"
+      "blob": "da52a4666d4ba8200820b8344d244fb8aa1384b2",
+      "bytes": 564730,
+      "sha256": "d1cdc3943f2c8f1c33a6b48b598446deefa91ce964bbeb3d7a44d70d6a68c9e1"
     },
     {
       "path": "denovo/packages/config/data/accounting/coa.json",
@@ -581,23 +581,23 @@
     {
       "path": "docs/spec/24_design_decisions_and_realism_notes.md",
       "mode": "100644",
-      "blob": "5827674da6ef36b0795c5e4f455cfb7cb34d3e86",
-      "bytes": 1180523,
-      "sha256": "98d8d06d129273894b2601fcdefd7bb22abb456f32f2838dd701cbe08d374e4c"
+      "blob": "8c786fc9c3b8b95fb48111f3534acf4cb07a0d89",
+      "bytes": 1180548,
+      "sha256": "f5fba55cd85502eacf220df77c4db85a97085134049c2bc65e2a2f87dd62df74"
     },
     {
       "path": "docs/spec/OWNER_DECISIONS.md",
       "mode": "100644",
-      "blob": "c02a06c8bbb2590ab91e06a85759020912ed9bd1",
-      "bytes": 600883,
-      "sha256": "0b343191da3b247d035493f714ff6b90381d9e3058f7cce5165a9370795a31c6"
+      "blob": "74630d8182e1fa9d01ab46008e6020d89d953004",
+      "bytes": 602513,
+      "sha256": "a123eff7815174f31dccd96c1246f76c0ee25d90634c3577697f5a7222541709"
     },
     {
       "path": "docs/spec/STATUS.md",
       "mode": "100644",
-      "blob": "b3b17653e31adba7208275712d26c6b901147546",
-      "bytes": 271389,
-      "sha256": "b474ee238591186496b7b5ca00b16a92826360c667a1c39bf7998273ec50da72"
+      "blob": "259a30dfd6b29e15f2a59b0c1a9360eb2f37c2df",
+      "bytes": 273492,
+      "sha256": "631965fb314baf0a48aa9c5e6385fef58ca397cd507ce87ffb7666eec8e050b8"
     }
   ],
   "evidence": [
@@ -4559,8 +4559,8 @@
     "ciCheck": null,
     "nextAction": "Two fresh reviewers y1, y2 on side copy w29d; GitHub suite with probes on the same tree; records agent. If either fails on a blocking finding, stop and go back to the owner. Then W13, chain, commit; then the second session for Stage 31 and Stage 30 here"
   },
-  "parent": "49e6b193e5f35adbebe06a368078db9b7c109ac2",
+  "parent": "58bed454b91bff0c9a6963f152e73a6531e33ba3",
   "event": "save",
-  "nonce": "cef67074-ace0-4a72-bdea-1c6b6cbcb9f8",
-  "recordedAt": "2026-12-24T23:10:50.149Z"
+  "nonce": "2e005a64-8052-471c-9a1e-4f66e26860ea",
+  "recordedAt": "2026-12-24T23:14:07.643Z"
 }
