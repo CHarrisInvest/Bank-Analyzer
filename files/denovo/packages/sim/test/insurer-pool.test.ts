@@ -1,6 +1,7 @@
 import {beforeAll,describe,expect,it} from 'vitest';
 import type {GameState} from '../src/index';
 import {child,desk,last} from '../bin/insurer';
+import {ending,renewable} from '../src/businesses/insurer-book';
 import {agencyDesk,marketAssets,marketBench,need,work} from '../bin/insurer-market';
 
 const b=marketBench(),{engine,play,sign}=b,UNIT=200000;
@@ -169,6 +170,22 @@ describe('the group’s own agency as its agent (B4)',()=>{
   expect(a.placed).toBeGreaterThan(w.placed);
   expect(a.rows.filter(r=>r.effective===s.meta.monthIndex-1).reduce((n,r)=>n+r.premium,0)).toBe(a.placed);
   engine.load(engine.save(s));
+ });
+ it('renews its agency’s customers as far as the room goes, a policy in part with it and in part with another carrier',()=>{
+  const s=branch(write);
+  sign(s,b.appoint(s,1));play(s);
+  const first=s.meta.monthIndex-1;
+  expect(work(s).placed).toBeGreaterThan(0);
+  play(s,11);
+  const book=need(desk(s).book),due=need(book.agency.find(x=>x.month===first)).premium,kept=work(s).force-ending(book.outside,first+12)-due,price=work(s).price;
+  sign(s,b.bounds(s,{premium:kept+renewable(b.c.config,book,first+12,price)+Math.round(due/2)},{mode:'manual'}));play(s);
+  const w=work(s),a=agencyRow(s),again=a.rows.filter(r=>r.effective===first+12);
+  // Room for half of what was due: a little less than nine tenths would have stayed. Nothing is left for a new customer.
+  expect(w.placed).toBe(w.room-w.renewed);expect(Math.abs(w.placed-due/2)).toBeLessThanOrEqual(1);expect(w.won).toBe(0);
+  expect(again.filter(r=>r.carrier==='Example Insurance').reduce((n,r)=>n+r.premium,0)).toBe(w.placed);
+  expect(again.filter(r=>r.carrier!=='Example Insurance'&&r.product!=='life').reduce((n,r)=>n+r.premium,0)).toBeGreaterThan(.3*due);
+  expect(a.replaced).toBeGreaterThan(0);
+  ties(s);engine.load(engine.save(s));
  });
  it('is refused to an agency that cannot serve, that a carrier of the same name supplies, or that another company holds, and names stand for one company',()=>{
   const s=engine.load(idle),id=agencyDesk(s).id;
