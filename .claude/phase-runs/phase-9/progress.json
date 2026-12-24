@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 583,
+  "sequence": 584,
   "lock": {
     "id": "f89846e1362a142d94f284943ef6b57505f72304c953e9c419acf9c3f8c029a5",
     "started": "2026-12-23T18:29:25.200Z",
-    "heartbeat": "2026-12-24T03:39:07.689Z"
+    "heartbeat": "2026-12-24T03:51:34.958Z"
   },
   "base": "5baa460491b7961dcd92d01a2ea6bdc185e86c17",
   "candidate": "356c3a7a87eb0d9bf7e0cda28664f7b66faf4608",
@@ -3338,8 +3338,8 @@
     "ciCheck": null,
     "nextAction": "Whole-stage re-review after round 2: rX1 engine and rX2 the rest on this candidate, then rX3 boundaries with the final verdict. No correction round is left: a failure stops the phase for the owner"
   },
-  "parent": "f63870800cbb7ebbb7961da985f267602c4ea286",
-  "event": "save",
-  "nonce": "417a2ba6-e502-4b47-9900-93e26f165f53",
-  "recordedAt": "2026-12-24T03:39:07.689Z"
+  "parent": "fabbb01d164582a3a2e89b81054e54781604475d",
+  "event": "heartbeat",
+  "nonce": "9a4e9599-9c97-43ca-b469-7d1035dbb634",
+  "recordedAt": "2026-12-24T03:51:34.958Z"
 }
