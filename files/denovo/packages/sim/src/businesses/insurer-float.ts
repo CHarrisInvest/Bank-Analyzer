@@ -22,7 +22,9 @@ type Yields=(kind:Kind,left:number)=>number;
 export interface Float {
  market?:Market;coupons:Pair;matured:number;/** Par sold before its time, and what it brought. */sold:Pair;bought:Pair;held:Pair;value:Pair;
 }
-export function marketOf(c:Pick<Catalog,'config'>,rates:MarketRates):Market{
+/** Whether any bond was held at a close. */
+export const holds=(f:Float|undefined)=>!!f&&f.held[0]+f.held[1]>0;
+export function bondMarket(c:Pick<Catalog,'config'>,rates:MarketRates):Market{
  const end=rates.curveMonths.findIndex(m=>m>=c.config.insurer.float.months.most);
  return {curve:rates.curveYields.slice(0,end<0?undefined:end+1),...(rates.creditSpread===undefined?{}:{credit:rates.creditSpread})};
 }

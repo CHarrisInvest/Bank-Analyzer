@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 699,
+  "sequence": 700,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-24T15:10:30.690Z"
+    "heartbeat": "2026-12-24T15:13:34.300Z"
   },
   "base": "cff85516bb486de277ca68ca6dad3b2e50778869",
-  "candidate": "63d356cca0656de88e61280a4b5933a61b595c52",
+  "candidate": "78df2461e1addd127d819235bd21fc6c8ea97c9d",
   "files": [
     {
       "path": "denovo/packages/config/data/accounting/coa.json",
@@ -140,9 +140,9 @@
     {
       "path": "denovo/packages/sim/src/businesses/catalog.ts",
       "mode": "100644",
-      "blob": "3b48c22d836e40f4572f7334628c674dd1d065ec",
-      "bytes": 46483,
-      "sha256": "7148387ea23bc70cda55bc03cff16b2539253876691e46320c97b18d449d827e"
+      "blob": "db60182db75771034ac992491bf4a653958dacb7",
+      "bytes": 47107,
+      "sha256": "390e90e1c6e4156da8c6acc826c9652d90f536dde97c04232d3b6d7532cb25af"
     },
     {
       "path": "denovo/packages/sim/src/businesses/clearing.ts",
@@ -189,37 +189,37 @@
     {
       "path": "denovo/packages/sim/src/businesses/insurer-cover.ts",
       "mode": "100644",
-      "blob": "7f9e87a9a8f0be9d84e3fa03b078e9d94e0f5bc7",
-      "bytes": 8131,
-      "sha256": "89d6cda91d7203709d0d4acb66b199b8dba01c69b382b4479521ce44cf358987"
+      "blob": "336c2f6021e3d81441e2f29ab55b8230022ee78a",
+      "bytes": 8150,
+      "sha256": "04712c5345fa1a32fb443305d56c3c86a38ff147144329465a3a1d7f9581031d"
     },
     {
       "path": "denovo/packages/sim/src/businesses/insurer-float.ts",
       "mode": "100644",
-      "blob": "a72e21a7c46552b256b2b315a6799aec18198031",
-      "bytes": 6378,
-      "sha256": "326150f5364c2202127be51b8e705434342bd397b6e6c033cc431a0d6dca9a64"
+      "blob": "6c5b8531f22fdac857d8641445986cd3e1c1d91e",
+      "bytes": 6493,
+      "sha256": "df89d49c74127d2612f06a79805a31178ea65c7c927fb9699701be1803c00645"
     },
     {
       "path": "denovo/packages/sim/src/businesses/insurer-policies.ts",
       "mode": "100644",
-      "blob": "cfd20f536f669ee06b5b3453d18fcc427f219d11",
-      "bytes": 31872,
-      "sha256": "edbbb1ec220535c0a3b58f77409bbd87ee3f6a09527326b4e4ef60041303be55"
+      "blob": "8b67bb4e27163c3689bfe931d17768c8503ebfab",
+      "bytes": 31869,
+      "sha256": "0797afcea09cf471a42ff0b6da108f6dcd32401a21cbd90c18a5a9dac2121629"
     },
     {
       "path": "denovo/packages/sim/src/businesses/insurer-validation.ts",
       "mode": "100644",
-      "blob": "9b792e61da7efaa809824c467d2a680927154878",
-      "bytes": 17448,
-      "sha256": "4038eec3a9ba49d823928629d26f2f8b9ff60b0018dd85f9f9b09ad698c00669"
+      "blob": "372f1b092196f725fe72edcb06f3996cb83490b8",
+      "bytes": 17447,
+      "sha256": "d99cb76732b6109ccdf4928b8d3d8792bcf123caf9052a8358fb1cd7e70e7d7b"
     },
     {
       "path": "denovo/packages/sim/src/businesses/insurer.ts",
       "mode": "100644",
-      "blob": "6197314c778d9478e0b07a5ac3b1f82f1b9e0e19",
-      "bytes": 23933,
-      "sha256": "1c45f287e7c0c940a05bbc35b6285b2f520e61233d38a43fbe7079605ede0a00"
+      "blob": "299223d898f6a2c1cf8bebf783b985091de48cbb",
+      "bytes": 23937,
+      "sha256": "027787079ff8429d684185833e7429a1b508cefc2d19d1f87f0f498aff362a7c"
     },
     {
       "path": "denovo/packages/sim/src/businesses/lifecycle.ts",
@@ -245,9 +245,9 @@
     {
       "path": "denovo/packages/sim/src/businesses/selectors.ts",
       "mode": "100644",
-      "blob": "0c11564d4f798b4c71b38e757f7e366826a8a56a",
-      "bytes": 59921,
-      "sha256": "6abe99b512a5c141a587fa845c15f3084f9567e586419390d5a4b1878ff8aad7"
+      "blob": "d60263cfe505737cfd147c11583a3a4ce1bd6374",
+      "bytes": 63255,
+      "sha256": "61bbb6612094709d005fe361f904b286daae7e46c7763f33dccc4e2c910d3c0a"
     },
     {
       "path": "denovo/packages/sim/src/businesses/settle.ts",
@@ -308,9 +308,9 @@
     {
       "path": "denovo/packages/sim/src/game/loop.ts",
       "mode": "100644",
-      "blob": "f0e2f4a6e537de9740b1f58cdca3ccd0906eaffc",
-      "bytes": 83185,
-      "sha256": "418ed8b1c2098600388a19f75ed4765680be9e2dab065972768ff7407b82e04b"
+      "blob": "2bf1faf879515651a70d215ca33ba1ca5ecc0d60",
+      "bytes": 83616,
+      "sha256": "dadb2cc267d31bc5b759f63200635e608929600813ed9c32dabd54d4af147022"
     },
     {
       "path": "denovo/packages/sim/src/game/month/business.ts",
@@ -336,9 +336,9 @@
     {
       "path": "denovo/packages/sim/src/save/save.ts",
       "mode": "100644",
-      "blob": "90a74d80529e3b1455d31d4744dbc7961755fd8d",
-      "bytes": 27217,
-      "sha256": "df1f3542b9a02de3de9a4a2233586055d37dfd40bdc2f1a424b5837a7d565484"
+      "blob": "209237292caa360cf5109811ebc9ace3468a5ec0",
+      "bytes": 27497,
+      "sha256": "e73bf96e51003e65679bb04705348ac01b2da4d2f79275ed41e1b99939975be9"
     },
     {
       "path": "denovo/packages/sim/test/insurer-authority.test.ts",
@@ -3694,8 +3694,8 @@
     "ciCheck": null,
     "nextAction": "Review rB: recheck of correction round 1 and full review of unit B in frozen copy r29b; builder c1 of unit C on the main tree (s29-c-brief.md); Stage 32 correction round 1 in side copy s32"
   },
-  "parent": "079240438c4aa3f12ecf778a1d5ac85491edcd34",
+  "parent": "efc038e9c167e81a0e28ba9542cbac7332bdc210",
   "event": "save",
-  "nonce": "7a18d2d0-e5bb-40da-9eb0-a30ef7d63ced",
-  "recordedAt": "2026-12-24T15:10:30.690Z"
+  "nonce": "93ad9c06-49fd-4762-8ff4-1f0ac8847542",
+  "recordedAt": "2026-12-24T15:13:34.300Z"
 }

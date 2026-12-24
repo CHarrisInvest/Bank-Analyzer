@@ -15,7 +15,7 @@ import {INSURANCE,riskCapital,risksOf,surplusOf} from './insurer-capital';
 import type {Close,Desk} from './insurer';
 import {stormsOf} from './insurer-catastrophe';
 import {ceded,failureOdds,forsaken,inForce,labelOf,openPart,reliedOn,type Cession} from './insurer-cover';
-import {comingDue,floatOf,investing,marketOf,sell,yieldsOf,parOf,type Bond,type Float} from './insurer-float';
+import {bondMarket,comingDue,floatOf,holds,investing,sell,yieldsOf,parOf,type Bond,type Float} from './insurer-float';
 import {log} from './lifecycle';
 import {deskCash} from './service';
 
@@ -327,11 +327,11 @@ export function bookInsurers(c:Catalog,s:GameState){
   const books=money(c,{sold:w.renewed+w.won,placed:w.placed,refunds:w.refunds,bill:billOf(s,d.appointment,month)});
   const opened=comingDue(next.ladder,month),{coupons,matured}=opened,unpaid=prior?.unpaid??0,refunds=w.refunds[0]+w.refunds[1],due=claimsDue(c.config,next.accidents,month);
   const cashed=cashFor({raw:deskCash(c,s,d)+unpaid,coming:owed+books.cash+passing(opened,w),claims:due,cost:p.cost,unpaid});
-  const market=opened.bonds.length?marketOf(c,s.rates):undefined,{bonds,sold}=market&&cashed.need?sell(opened.bonds,month,yieldsOf(c,s.rates.curveMonths,market),{cash:cashed.need}):{bonds:opened.bonds,sold:[0,0] as Pair};
+  const market=opened.bonds.length?bondMarket(c,s.rates):undefined,{bonds,sold}=market&&cashed.need?sell(opened.bonds,month,yieldsOf(c,s.rates.curveMonths,market),{cash:cashed.need}):{bonds:opened.bonds,sold:[0,0] as Pair};
   const free=cashed.free(sold[1]),before=prior?.work?.float;
   w.short=Math.max(0,-free);
   next.ladder=bonds;
-  if(before||next.ladder.length){
+  if(holds(before)){
    // Marked at the month's end, with its trades.
    const held=parOf(bonds);
    w.float={...(market?{market}:{}),coupons,matured,sold,bought:[0,0],held,value:held.map((x,i)=>x+Number(before?.value[i]??0)-Number(before?.held[i]??0)) as Pair};

@@ -12,7 +12,7 @@ import {licenseExpiry} from './agency';
 import {ending,factorOf,policiesOf,renewable} from './insurer-book';
 import {INSURANCE,LEVELS,standingOf,statutoryAt} from './insurer-capital';
 import {depositOf,inForce,labelOf,offersOf,type Cover} from './insurer-cover';
-import {floatOf,investing,marketOf,parOf,trade,valueOf,yieldsOf,type Float} from './insurer-float';
+import {floatOf,investing,bondMarket,parOf,trade,valueOf,yieldsOf,type Float} from './insurer-float';
 import {appointable,bondAccounts,enter,enterSale,openBook,premiumByCounty,priceOf,quoteOf,stillAppointed,tell,tradeFor,working,type Book,type Quote,type Work} from './insurer-policies';
 import {invalidPolicies} from './insurer-validation';
 import {log} from './lifecycle';
@@ -213,7 +213,7 @@ export function settleInsurers(c:Catalog,s:GameState){
 function invest(c:Catalog,s:GameState,d:Desk,p:Plan){
  const child=childOf(s,d.id),{work:w,next}=p;
  if(!child||!w||!next)return;
- const {month,policy}=p,was=d.history.at(-1),market=marketOf(c,s.rates),y=yieldsOf(c,s.rates.curveMonths,market);
+ const {month,policy}=p,was=d.history.at(-1),market=bondMarket(c,s.rates),y=yieldsOf(c,s.rates.curveMonths,market);
  const t=trade(c,next.ladder,month,y,tradeFor(c,{month,policy,reason:p.reason,cost:p.cost,work:w,was,warned:!!statutoryAt(c,s.entityBooks,d.id,month-1)?.level,spare:deskCash(c,s,d)}));
  next.ladder=t.bonds;
  if(!w.float&&!t.bonds.length)return;

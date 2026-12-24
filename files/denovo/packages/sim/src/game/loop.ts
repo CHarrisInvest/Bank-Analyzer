@@ -1,6 +1,6 @@
 import {submitSwaps} from '../businesses/swaps';
 import {submitUnderwriting} from '../businesses/capital-markets';
-import {submitInsurer} from '../businesses/insurer';
+import {coverOffers,submitInsurer} from '../businesses/insurer';
 import {submitSyndications} from '../businesses/syndications';
 import {submitTrust} from '../businesses/securitization';
 import {submitLease} from '../businesses/equipment';
@@ -32,7 +32,7 @@ import { valuationProblem } from '../corporate/valuation-validation';
 import { compactValuation, snapshot, valuationView } from '../corporate/valuation';
 import {offered} from '../corporate/bank-notes';
 import {financeProblem} from '../corporate/instrument-validation';
-import type { Issue } from '@denovo/config';
+import type { InsurerCover, Issue } from '@denovo/config';
 import { authorize, financeView, projectedFinance } from '../corporate/instruments';
 import {compactFinance, quote} from '../corporate/terms';
 import { ratingProblem } from '../corporate/rating-validation';
@@ -363,6 +363,8 @@ export interface Engine {
   profitability(state:GameState,request?:ProfitRequest):ReturnType<typeof profitability>;
   previewUnderwriting(state:GameState,order:NonNullable<DecisionPatch['underwriting']>,request?:ForecastRequest):ReturnType<Engine['previewService']>;
   previewInsurer(state:GameState,order:NonNullable<DecisionPatch['insurer']>,request?:ForecastRequest):ReturnType<Engine['previewService']>;
+  /** What each reinsurer asks today for a year of cover of the insurer `id`: over this retention, up to this limit for each storm, cents. */
+  insurerCover(state:GameState,id:number,layer:{retention:number;limit:number}):InsurerCover[];
   previewSwaps(state:GameState,order:NonNullable<DecisionPatch['swaps']>,request?:ForecastRequest):ReturnType<Engine['previewService']>;
   previewSyndications(state:GameState,order:NonNullable<DecisionPatch['syndications']>,request?:ForecastRequest):ReturnType<Engine['previewService']>;
 
@@ -958,6 +960,10 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     previewUnderwriting(state,underwriting,request={months:config.game.budgets.forecastMonths}){
       const copy={...state};const result=this.submitDecisions(copy,{underwriting});
       return result.ok?{result,baseline:forecast(state,request),forecast:forecast(copy,request)}:{result,baseline:null,forecast:null};
+    },
+    insurerCover(state,id,layer){
+      const d=state.entityBooks?.insurers?.find(x=>x.id===id);
+      return d?coverOffers(catalog,regional,state,d,layer):[];
     },
     previewInsurer(state,insurer,request={months:config.game.budgets.forecastMonths}){
       const copy={...state};const result=this.submitDecisions(copy,{insurer});

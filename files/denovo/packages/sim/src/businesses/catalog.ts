@@ -526,7 +526,10 @@ import {insurerLine} from '@denovo/config';
 export function registerInsurers(bank:BankConfig,chart:ChartOfAccounts){
  const q=bank.insurer,p=bank.authority.profiles.find(p=>p.id===insurerLine),kpis=['policies','earned','lossRatio','expenseRatio','combinedRatio','surplus','statutory'];
  if(!p||p.power!=='insurance'||p.entity!=='fhc_sub')throw Error('Missing insurer authority');
- const accounts={cash:bank.coa.roles.cash,unearned:INSURANCE.unearned,reserves:INSURANCE.reserves,earned:INSURANCE.earned,claims:INSURANCE.claims,commissions:INSURANCE.commissions};
+ // A bond's yield is read from the Treasury's curve and the credit spread of its month alone, and its interest has an account of its own.
+ const bonds=Object.values(q.float.classes).map(id=>bank.securities.classes.find(x=>x.id===id));
+ if(bonds.some(x=>!x||x.pool||x.yield.benchmark||x.tax!=='taxable')||bonds[0]?.interestIncome===bonds[1]?.interestIncome)throw Error('Invalid classes of an insurer’s bonds');
+ const accounts={cash:bank.coa.roles.cash,bonds:bank.securities.ledger.availableForSale,recoverable:INSURANCE.recoverable,ceded:INSURANCE.ceded,borne:INSURANCE.borne,unearned:INSURANCE.unearned,reserves:INSURANCE.reserves,earned:INSURANCE.earned,claims:INSURANCE.claims,commissions:INSURANCE.commissions};
  return businessCatalog([{schemaVersion:1,id:p.id,name:'Insurance underwriting',family:'insurer',entity:p.entity,
   legalGates:[{kind:'structure',value:'fhc',message:'Financial holding company required'},{kind:'license',value:'insurance',message:'State insurance license and statutory capital required'}],approvals:[],
   licenses:[{name:'insurance',cost:q.license.filing/100,delayMonths:q.license.months}],
@@ -537,7 +540,7 @@ export function registerInsurers(bank:BankConfig,chart:ChartOfAccounts){
   macroFactors:[],synergies:[],addons:[],kpis,exit:{valuationBasis:'book',cycleSensitivity:bank.profit.cycleDiscount}}],bank,chart,{
   templates:new Map([['insurer',['riskOfficer','opsSpecialist']]]),approvals:[],macro:[],engines:new Map([['insurer',{family:'insurer',entities:['fhc_sub'],
   modes:['partner','build','liftout','buy'],metric:'policies',products:[],
-  accounts:{cash:'asset',unearned:'liability',reserves:'liability',earned:'noninterestIncome',claims:'noninterestExpense',commissions:'noninterestExpense'},
+  accounts:{cash:'asset',bonds:'asset',recoverable:'asset',ceded:'noninterestIncome',borne:'noninterestExpense',unearned:'liability',reserves:'liability',earned:'noninterestIncome',claims:'noninterestExpense',commissions:'noninterestExpense'},
   effects:[],kpis,validate(line){
    const at=(code:string)=>bank.coa.accounts.find(a=>a.code===code)?.y9c?.line;
    if(at(String(line.accounts.earned))!=='HI 5.d.(4)'||at(String(line.accounts.claims))!=='HI 7.d')throw Error('Expected HI 5.d.(4) and HI 7.d');

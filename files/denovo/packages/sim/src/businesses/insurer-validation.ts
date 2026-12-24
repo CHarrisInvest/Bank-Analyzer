@@ -8,7 +8,7 @@ import {pastRatesOf} from '../macro/rates';
 import {bears,cancelling,claimsDue,claimsOf,ending,estimate,factorOf,handedOver,payClaims,policiesOf,premiumOf,renewable,reservesOf,sum,ticketOf,turn,type Held,type Policies} from './insurer-book';
 import {INSURANCE,statutoryAt} from './insurer-capital';
 import {ceded,chargeOf,forsaken,inForce,openPart,reinsurers,reliedOn,type Cession,type Cover} from './insurer-cover';
-import {comingDue,marketOf,parOf,sell,trade,valueOf,yieldsOf,type Bond,type Float} from './insurer-float';
+import {bondMarket,comingDue,holds,parOf,sell,trade,valueOf,yieldsOf,type Bond,type Float} from './insurer-float';
 import type {Close,Desk} from './insurer';
 import {agencySoldIn,billOf,bondAccounts,cashFor,followers,money,openTo,passing,priceOf,propertyOf,quoteOf,reachOf,registerOf,stillAppointed,take,tradeFor,type Work} from './insurer-policies';
 
@@ -59,7 +59,7 @@ const failuresBefore=(s:GameState,month:number)=>(s.entityBooks?.insurers??[]).f
 function otherMarket(c:Catalog,s:GameState,f:Float|undefined,month:number,latest:boolean){
  if(!f?.market)return false;
  const ago=s.macro?s.macro.historyFirstMonth+s.macro.historyRows-1-month:-1;
- return latest&&!same(f.market,marketOf(c,s.rates))||!!s.macro&&ago>=0&&ago<s.macro.historyRows&&!same(f.market,marketOf(c,pastRatesOf(c.macro,s.macro).at(ago)));
+ return latest&&!same(f.market,bondMarket(c,s.rates))||!!s.macro&&ago>=0&&ago<s.macro.historyRows&&!same(f.market,bondMarket(c,pastRatesOf(c.macro,s.macro).at(ago)));
 }
 export function invalidPolicies(c:Catalog,s:GameState,d:Desk,b:BusinessCase,packet:boolean,tick:boolean){
  const child=s.entityBooks?.children.find(x=>x.scope===d.id),{route}=b.terms,name=b.terms.insurer?.company??'',{history}=d,book=d.book,last=history.at(-1),q=c.config.insurer;
@@ -88,7 +88,7 @@ export function invalidPolicies(c:Catalog,s:GameState,d:Desk,b:BusinessCase,pack
   if(!same(x?.cover,cover)||(['cost','paid','prepaid','payable'] as const).some(k=>(x?.[k]??0)!==charge[k])||(x?.recoverable??0)!==(x0?.recoverable??0)+(x?x.borne-x.lost-x.collected:0))return true;
   if(signedCover&&unlikely(c,signedCover,before))return true;
   const f=w.float,f0=before?.float;
-  if((f?f.held[0]+f.held[1]:0)!==(f0?f0.held[0]+f0.held[1]:0)+(f?f.bought[0]+f.bought[1]-f.matured-f.sold[0]:0)||!f&&!!f0||otherMarket(c,s,f,m,last===h&&d.completed===undefined))return true;
+  if((f?f.held[0]+f.held[1]:0)!==(f0?f0.held[0]+f0.held[1]:0)+(f?f.bought[0]+f.bought[1]-f.matured-f.sold[0]:0)||!f&&holds(f0)||otherMarket(c,s,f,m,last===h&&d.completed===undefined))return true;
   // Who came, against the room there was; those who waited come first and nobody waits twice.
   const sales=take(w.offered,before?.waiting??0,Math.max(0,w.room-w.renewed-w.placed));
   if(!same(sales.won,w.won)||w.refused!==sales.refused||w.waiting!==(open?sales.waiting:0)||w.portable>w.offered||w.portable>Math.round(followers(c,d,route,w.price,m)))return true;
@@ -135,7 +135,7 @@ export function invalidPolicies(c:Catalog,s:GameState,d:Desk,b:BusinessCase,pack
    const warned=!!statutoryAt(c,s.entityBooks,d.id,m-1)?.level,yields=y??(()=>0);
    const t=trade(c,forced.bonds,m,yields,tradeFor(c,{month:m,policy:h.policy,reason:h.reason,cost:h.cost,work:w,was:prev,warned,spare:left-unpaid-h.cost}));
    ladder=t.bonds;
-   if(!!t.bonds.length&&!y||!!f!==(!!f0||!!forced.bonds.length||!!t.bonds.length)||f&&!same([f.coupons,f.matured,f.sold,f.bought,f.held,f.value],
+   if(!!t.bonds.length&&!y||!!f!==(holds(f0)||!!t.bonds.length)||f&&!same([f.coupons,f.matured,f.sold,f.bought,f.held,f.value],
      [opened.coupons,opened.matured,[Number(forced.sold[0])+t.sold[0],Number(forced.sold[1])+t.sold[1]],t.bought,parOf(t.bonds),valueOf(yields,t.bonds,m)]))return true;
   }else if(f)return true;
   if(!same([claims.incurred,claims.developed,settled.paid],[w.incurred,w.developed,w.paid])||w.late!==due-w.paid[0]-w.paid[1])return true;

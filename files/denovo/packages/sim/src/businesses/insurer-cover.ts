@@ -10,7 +10,7 @@ import {bears,estimate,sum,type Accident} from './insurer-book';
  * it owes is an asset of the company beside its claims, never a smaller claim: it comes in months after the
  * storm, as claims are paid, or is lost once if the reinsurer fails. Money is in cents.
  */
-type Config=Pick<BankConfig,'insurer'>;
+type Config=Pick<BankConfig,'insurer'|'agency'|'service'>;
 /** Cover as signed, in force for twelve months from `from`. */
 export interface Cover extends InsurerCover {from:number}
 export const inForce=(x:Cover|undefined,month:number)=>!!x&&month>=x.from&&month<x.from+YEAR;
