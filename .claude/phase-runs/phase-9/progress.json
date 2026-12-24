@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 744,
+  "sequence": 745,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-24T18:10:08.670Z"
+    "heartbeat": "2026-12-24T18:13:11.225Z"
   },
   "base": "cff85516bb486de277ca68ca6dad3b2e50778869",
-  "candidate": "df16891fcbe5029ea12984588ab13859fbf97609",
+  "candidate": "645af1e3e6d123e79aae256e8e00dcc611f4b6ae",
   "files": [
     {
       "path": "denovo/packages/config/data/accounting/coa.json",
@@ -402,6 +402,13 @@
       "blob": "6010fa8c46a81d392d162a73e51abdff9e78e6e1",
       "bytes": 22214,
       "sha256": "25c063787af2c078ced074e4a24719de19a8f7d5cbeeec908b1bfc3f4538d92a"
+    },
+    {
+      "path": "denovo/packages/sim/test/insurer-beside.test.ts",
+      "mode": "100644",
+      "blob": "ac4ff74dffa46ac4003df454f46b094a4f5e86ec",
+      "bytes": 1952,
+      "sha256": "0ba5988cb56cbe07f3302bbb7f807dddcd73fe246801ecad6acd90f0c1a96b45"
     },
     {
       "path": "denovo/packages/sim/test/insurer-book.test.ts",
@@ -4022,8 +4029,8 @@
     "ciCheck": null,
     "nextAction": "Builder d1 of unit D on the main tree (s29-d-brief.md); early-review round 2 in side copy r29b lands on it by a three-way merge; GitHub suite; whole-stage review"
   },
-  "parent": "908f578d7a1eca56b66c3816bfa16d23c3c81220",
+  "parent": "3b1d1afbc0c5b382175327f130843245b885cfcb",
   "event": "save",
-  "nonce": "f150216e-99c0-47e2-9f14-087f5c82ed57",
-  "recordedAt": "2026-12-24T18:10:08.670Z"
+  "nonce": "83fef6db-9708-48a7-93e7-dd44de8db7bf",
+  "recordedAt": "2026-12-24T18:13:11.225Z"
 }
