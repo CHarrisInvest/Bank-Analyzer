@@ -78,7 +78,7 @@ describe('one market (B4, M2)',()=>{
   expect(work(both).offered).toBe(work(insured).offered);
   expect(need(desk(both).book).agency.length).toBeGreaterThan(0);expect(need(desk(insured).book).agency).toEqual([]);
  });
- it('asks only for customers that neither the group’s agency nor the company already has, to the cent, in a market where both are large',()=>{
+ it('asks only for customers that neither the group’s agency nor the company already has, to the cent, in a market of a size they show in',()=>{
   // $4,000,000 of premium in the two counties: fewer agencies than a team can reach, so all of them.
   const small=marketBench(undefined,marketAssets([3e6,1e6,5e6])),s=small.withAgency(small.writer());
   small.play(s,8);
@@ -88,7 +88,8 @@ describe('one market (B4, M2)',()=>{
    const {pool,counties}=need(desk(s).book),held=(k:number)=>(mine(s).find(p=>p.county===counties[k])?.awards??[]).reduce((n,w)=>n+w.stock*UNIT,0);
    const left=pool.reduce((n,x,k)=>n+x-held(k)-Number(own[k]),0),w=work(s),price=w.price==='premium'?.66:1;
    expect(Math.abs(w.offered-left*.1/12*.6/8*price)).toBeLessThanOrEqual(1);
-   expect(held(0)/Number(pool[0])).toBeGreaterThan(.05);expect(Number(own[0])/Number(pool[0])).toBeGreaterThan(.03);
+   // Either left in would show: a tenth of a twelfth, 60% and an eighth of it is dollars, not a cent.
+   expect(held(0)*.1/12*.6/8).toBeGreaterThan(1000);expect(Number(own[0])*.1/12*.6/8).toBeGreaterThan(1000);
    ties(s,small);
   }
   // The agency comes to sell all there is in its county: the company's policies there with outside agents are gone, with what was unearned given back.
