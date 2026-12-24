@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 568,
+  "sequence": 569,
   "lock": {
     "id": "f89846e1362a142d94f284943ef6b57505f72304c953e9c419acf9c3f8c029a5",
     "started": "2026-12-23T18:29:25.200Z",
-    "heartbeat": "2026-12-24T02:39:46.982Z"
+    "heartbeat": "2026-12-24T02:41:50.118Z"
   },
   "base": "5baa460491b7961dcd92d01a2ea6bdc185e86c17",
-  "candidate": "ef156a099aed20c2d5d85d6dce6ffea2c706e7fc",
+  "candidate": "14e44d6ba75f0d961475f0aa81199add726e8527",
   "files": [
     {
       "path": "denovo/README.md",
@@ -273,9 +273,9 @@
     {
       "path": "denovo/packages/sim/src/businesses/settle.ts",
       "mode": "100644",
-      "blob": "0d4419fb2c136c63136540416c0626458405ff67",
-      "bytes": 26061,
-      "sha256": "6165dbcbd703ec29c13998441e9e94b175dad2c7fb7af8b4d767ca5d9c0b78d5"
+      "blob": "a97e16e85b8303f0ac31ac250d7c8838a38f976b",
+      "bytes": 27395,
+      "sha256": "2917730ffcd8186ef42989805319b1fa8c11627d69bcebd61b5c98342f266d37"
     },
     {
       "path": "denovo/packages/sim/src/businesses/validation.ts",
@@ -3330,8 +3330,8 @@
     "ciCheck": null,
     "nextAction": "Fresh builder f2 at work on round 2 of 2 (s28-fix2.md). Then fresh whole-stage re-review. If that fails, stop and report to the owner"
   },
-  "parent": "958f89bebcaef06265cd3d9c3c85c676b5d1246f",
+  "parent": "86a40cd302f26faf6c0c2f98b8b23e8af9334c75",
   "event": "autosave",
-  "nonce": "29ef5c61-8021-42f0-bc8b-ec1272d61373",
-  "recordedAt": "2026-12-24T02:39:46.982Z"
+  "nonce": "ef3fab5f-5e29-4399-ad0a-ec70ef7b2f72",
+  "recordedAt": "2026-12-24T02:41:50.118Z"
 }

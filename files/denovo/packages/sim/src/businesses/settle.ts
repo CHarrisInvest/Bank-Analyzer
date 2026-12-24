@@ -266,6 +266,32 @@ export function safe(c: Catalog, s: GameState, month: number, register?: Covered
 }
 
 /**
+ * Desks that settle later in the step have no close of the month yet, and a trial of the group reads one.
+ * They stand in it as the month finds them: what they held at the last close, and what this month's costs
+ * left unpaid. Capital markets and swaps desks are only planned until then; a trust desk's row opens at the lock.
+ */
+function awaiting(books: EntityBooks, month: number): EntityBooks {
+  const row = <T,>(history: T[], part: object) => [...history, { ...history.at(-1), month, ...part } as T];
+  return {
+    ...books,
+    ...(books.underwriters
+      ? { underwriters: books.underwriters.map((d) => d.plan ? { ...d, history: row(d.history, { unpaid: d.plan.unpaid, interest: 0, sales: [] }) } : d) }
+      : {}),
+    ...(books.swaps
+      ? { swaps: books.swaps.map((d) => d.plan ? { ...d, history: row(d.history, { unpaid: d.plan.unpaid }) } : d) }
+      : {}),
+    ...(books.trusts
+      ? { trusts: books.trusts.map((d) => {
+          const now = d.history.at(-1), prior = d.history.at(-2);
+          if (now?.month !== month || !prior) return d;
+          // The servicing rights it kept, as last valued.
+          return { ...d, history: [...d.history.slice(0, -1), { ...now, receipts: prior.receipts, ...(prior.placed ? { placed: prior.placed } : {}) }] };
+        }) }
+      : {}),
+  };
+}
+
+/**
  * Whether the group's own capital still meets its minimums once `change` is on the open books of its
  * subsidiaries, all of it on copies: the group is closed as the month will close it, taxes included.
  */
@@ -277,7 +303,7 @@ export function groupStands(c: Catalog, s: GameState, month: number, change: (co
     bank: { ...s.bank, ledger: workingCopy(s.bank.ledger) },
     organization: { ...s.organization, parent: { ...parent, ledger: workingCopy(parent.ledger) } },
     entityBooks: {
-      ...s.entityBooks,
+      ...awaiting(s.entityBooks, month),
       children: s.entityBooks.children.map((x) => ({
         ...x,
         ledger: workingCopy(x.ledger),
