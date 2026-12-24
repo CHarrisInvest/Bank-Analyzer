@@ -28,6 +28,8 @@ function ties(s:GameState){
  const rows=agencyDesk(s).history.at(-1)?.agency?.rows.filter(r=>r.carrier===name)??[];
  expect(rows.reduce((n,r)=>n+r.premium,0)).toBe(agency.reduce((n,x)=>n+x.premium,0));
  expect(work(s).force).toBe([...outside,...agency].reduce((n,x)=>n+x.premium,0));
+ const seen=need(engine.businesses(s).cases[0]?.insurer?.book);
+ expect(seen.counties.reduce((n,x)=>n+x.premium,0)).toBe(work(s).force);
 }
 
 /** The same figures but for the rounding of a policy that is counted in two parts: a part in a hundred thousand, or two cents. */
