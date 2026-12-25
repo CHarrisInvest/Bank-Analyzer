@@ -13,6 +13,7 @@ import type { GameState } from '../game/state';
 import { LATE, LATE_SLOTS } from '../kernels/loan-grid';
 import { parentCatalog } from './books';
 import { communityFigures } from '../businesses/community';
+import { heldApart } from '../businesses/held-apart';
 
 const loanInvestment = new Set(['community.loan','community.recovered',
   'trust.sale','trust.principal','equipment.invest','loans.matured', 'loans.originated', 'loans.drawn', 'loans.principalRepaid',
@@ -113,13 +114,6 @@ function bankDetail(catalog: Catalog, state: GameState) {
   const { grid } = loans;
   const undrawn = undrawnByProduct(grid, 0, new Float64Array(catalog.loans.length));
   const credit = catalog.loans.map((p,i) => {
-    if(loans.equipment&&p.id==='equipment_lease'){
-      const desks=state.entityBooks?.leases?.filter(d=>!state.entityBooks?.children.some(x=>x.scope===d.id))??[];
-      const late=(i:number)=>desks.reduce((v,d)=>v+d.cohorts.reduce((w,x)=>w+Number(x.late[i]),0),0);
-      const sum=(key:'chargeOff'|'recovered'|'provision')=>desks.reduce((v,d)=>v+(d.history.at(-1)?.[key]??0),0);
-      return {id:p.id,days30:late(0),days60:late(1),days90:0,nonaccrual:late(2),undrawn:0,
-       chargedOff:sum('chargeOff'),recovered:sum('recovered'),provision:sum('provision'),allowance:loans.equipment.acl,unfunded:0};
-    }
     const stages = new Float64Array(LATE_SLOTS);
     const width = grid.tiers * grid.buckets;
     if (grid.late) for (let cell = i * width; cell < (i+1) * width; cell++) {
@@ -140,21 +134,12 @@ function bankDetail(catalog: Catalog, state: GameState) {
       undrawn: undrawn[i] as number, chargedOff: loans.chargedOff[i] as number, recovered: loans.recovered[i] as number,
       provision: loans.provision[i] as number, allowance: loans.allowance[i] as number, unfunded: loans.unfunded[i] as number };
   });
-  // Segregated collateral backing debt remains bank credit. Sold pools
+  // Leases, and collateral that backs a trust's debt, remain bank credit. Sold pools
   // contribute no loan arrears or ACL, even without capital relief.
-  for(const d of state.entityBooks?.trusts??[]){
-    const h=d.history.at(-1);
-    if(!h||h.month!==state.meta.monthIndex)continue;
-    const add=(id:string,acl:number,late:number,provision:number,charged=0,recovered=0)=>{
-      const row=credit.find(x=>x.id===id);
-      if(!row)throw Error('Missing pool product');
-      row.days30+=late;row.allowance+=acl;row.provision+=provision;
-      row.chargedOff+=charged;row.recovered+=recovered;
-    };
-    const p=h.placed?.result.pool;
-    if(p&&!p.sale)add(p.t.product,p.acl,0,p.acl);
-    for(const {flow:f} of h.receipts)if(!f.pool.sale)
-      add(f.pool.t.product,f.pool.acl,f.pool.late,f.provision,f.f.defaults,f.f.recovery);
+  for (const x of heldApart(catalog, state, state.meta.monthIndex)) {
+    const row = credit[x.product];
+    if (!row) throw Error('Missing pool product');
+    for (const key of ['days30', 'days60', 'nonaccrual', 'chargedOff', 'recovered', 'provision', 'allowance'] as const) row[key] += x[key];
   }
   // summarize has already totaled the closing ladders.
   const holdings = catalog.securities.map((s,i) => ({ id: s.id, afs: securities.par[securityLadder(i,'afs')] as number,

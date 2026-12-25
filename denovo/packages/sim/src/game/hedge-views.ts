@@ -13,7 +13,7 @@ import { totalAssets } from '../bank/measures';
 import { hedgedItems } from '../bank/rate-positions';
 import { MONTHS_PER_YEAR } from '../core/time';
 import type { HedgeOrder } from './decisions';
-import { gamePositions } from './rate-risk-views';
+import { bankPositions } from './rate-risk-views';
 import { fundingStandingOf } from './sales';
 import type { GameState } from './state';
 
@@ -147,7 +147,7 @@ export function hedgesView(catalog: Catalog, state: Pick<GameState, 'bank' | 'ra
   const assets = totalAssets(catalog, bank.ledger.balances);
   const index = benchmarkRate(rates, config.index);
   const totals = hedgeTotals(book);
-  const items = hedgedItems(catalog, bank, gamePositions(catalog, state));
+  const items = hedgedItems(catalog, bank, bankPositions(catalog, state));
   /** What a hedge pays over a year with the index where it is, less a year of its premium, cents. */
   const year = (hedge: (typeof book.held)[number]) => hedgeSettlement(hedge, index) * MONTHS_PER_YEAR - (hedge.premium / hedge.termMonths) * MONTHS_PER_YEAR;
   const hedges = book.held.map((hedge): HedgeView => ({

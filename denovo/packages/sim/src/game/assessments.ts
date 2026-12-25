@@ -17,6 +17,7 @@ import { ASSESSMENT_PRICINGS, type AssessmentPricing } from '@denovo/config';
 import { priceAssessment, restoring, scheduleOf, type AssessmentFigures, type AssessmentResult } from '../bank/assessment';
 import { ledgerBalance } from '../bank/bank';
 import { pastDueByProduct } from '../bank/capital';
+import { addHeldApart } from '../businesses/held-apart';
 import type { Catalog } from '../bank/catalog';
 import { uninsuredDeposits } from '../bank/deposit-book';
 import { loanBalances } from '../bank/loan-book';
@@ -108,6 +109,7 @@ export function playerAssessmentFigures(catalog: Catalog, state: GameState, pric
   const back = (quarters: number) => (record.quarters > quarters && (record.quarterAssets[quarters] as number) > 0 ? (record.quarterAssets[0] as number) / (record.quarterAssets[quarters] as number) - 1 : null);
   const held = new Float64Array(catalog.loans.length);
   loanBalances(bank.loans, held);
+  addHeldApart(catalog, bank, held);
   let mix = 0;
   for (let i = 0; i < catalog.loans.length; i++) mix += Math.max(0, held[i] as number) * (catalog.loanMixRate[i] as number);
   const concentration = bankConcentration(catalog, state);

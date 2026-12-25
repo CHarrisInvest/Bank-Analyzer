@@ -215,6 +215,8 @@ export function pastDueByProduct(catalog: Catalog, bank: PlayerBank, held?: Arra
     for (let cell = i * perProduct, end = cell + perProduct; cell < end; cell++) behind += (late[cell * LATE_SLOTS + LATE.days90] as number) + (late[cell * LATE_SLOTS + LATE.liquidation] as number);
     out[i] = behind + titledLoans(bank.loans, i).late + (bank.loans.equipment&&catalog.loans[i]?.id==='equipment_lease'?bank.loans.equipment.late:0);
   }
+  // The desks for funds, asset-based lending, warehouse lines and other banks keep their loans outside the cohorts.
+  for (const desk of [grid.ndfi, grid.abl, grid.warehouse, grid.interbank]) if (desk) out[desk.product] = (out[desk.product] as number) + desk.positions.reduce((n, p) => n + (p.performing ? 0 : p.amount), 0);
   return out;
 }
 
@@ -255,15 +257,7 @@ export function riskWeightedItems(catalog: Catalog, bank: PlayerBank, deductedDt
     items.push({id:'interbankInterest',exposure:respondent.receivable,weight:catalog.config.correspondent.weight});
     listed+=respondent.receivable;
   }
-  const ndfi=bank.loans.grid.ndfi;
-  if(ndfi)pastDue[ndfi.product]=ndfi.positions.reduce((n,p)=>n+(p.performing?0:p.amount),0);
-  const abl=bank.loans.grid.abl;
-  if(abl)pastDue[abl.product]=abl.positions.reduce((n,p)=>n+(p.performing?0:p.amount),0);
-  const w=bank.loans.grid.warehouse;
-  if(w)pastDue[w.product]=w.positions.reduce((n,p)=>n+(p.performing?0:p.amount),0);
-  if(respondent){
-    pastDue[respondent.product]=respondent.positions.reduce((n,p)=>n+(p.performing?0:p.amount),0);
-  }
+  const { ndfi, abl } = bank.loans.grid;
   catalog.loans.forEach((p, i) => {
     // A loan is carried net of the fees taken on it and not yet earned, and with what was paid a partner for it and not yet expensed.
     const m = bank.loans.matched?.products[i];
