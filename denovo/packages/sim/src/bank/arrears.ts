@@ -77,12 +77,13 @@ export function missInterest(grid: LoanGrid, book: MaterialBook, month: ArrearsM
       const at = cell * LATE_SLOTS;
       for (let stage = 0; stage < LATE.liquidation; stage++) {
         let amount = late[at + stage] as number;
+        const owed = arrears[at + stage] as number;
+        begin += owed;
         if (amount === 0) continue;
-        const owed = arrears[at + stage] as number, kept = own.size > 0 ? own.get(at + stage) : undefined;
+        const kept = own.size > 0 ? own.get(at + stage) : undefined;
         if (kept) amount -= kept.balance;
         if (line?.product === p) for (const call of line.deficiencies) if (call.cell === k && call.stage === stage) amount -= call.amount;
         const cents = (amount > 0 ? roundHalfAway(half(amount, coupon[cell] as number)) : 0) + (kept ? kept.cents : 0);
-        begin += owed;
         missed += cents;
         arrears[at + stage] = owed + cents;
       }
