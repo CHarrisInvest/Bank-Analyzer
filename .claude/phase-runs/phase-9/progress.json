@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 965,
+  "sequence": 966,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-25T12:40:15.638Z"
+    "heartbeat": "2026-12-25T12:49:57.972Z"
   },
   "base": "204a2564c110d888860d9625e2e600e80d657f30",
   "candidate": "9254b0fd9c2797709a67d672f648fc8cf9b6987d",
@@ -4494,6 +4494,13 @@
       "sha256": "18822e90c5c54327ecd6502c7983d50a3318148db4c306d99df91d62c791d080"
     },
     {
+      "path": "s30-fw3a-handoff-b.md",
+      "mode": "100644",
+      "blob": "e49447eac7e7f812e37c8734550b9e86fd3c15f8",
+      "bytes": 7800,
+      "sha256": "88fb46af95a84da6d51a003e103cfae237e0df6a7fe593f8a3d9f93ecd5bbe21"
+    },
+    {
       "path": "s30-fw3a-handoff.md",
       "mode": "100644",
       "blob": "e28bf85b30e1d42d5f4c6fcac52d8f1fcb8015c2",
@@ -5226,7 +5233,8 @@
       "Stage 31 joined onto Stage 30's round 2 ahead of time: READY (s31-m2-handoff.md, s31-merged-2.patch.txt, on tree 8c0194d9). The joining found three orders on a title company accepted at signing and refused later; sent to its builder (the second session) before its full review, 25 December 2026, 11:01 UTC.",
       "Stage 30 round 3: the four points handed in READY at 11:12 UTC, 24 minutes with the restart inside (s30-fw3a-handoff.md). The Concentrations screen's total, reported there, sent back as part of point 1.",
       "Stage 31, small batch before its full review, handed in READY by the second session: commit 6062a520 on claude/phase-9-stage-31 (s31-fix-2.md, s31-fix-2.patch.txt). Three orders and two more of the class. New default 21: the ceiling of a dividend sets aside the coming month's certain bills. Being laid onto the joined copy m31b.",
-      "Stage 31's small batch joined onto Stage 30's round 2: READY (s31-merged-3.patch.txt, tree 91c1c42c, s31-m2-handoff-b.md); 754 related tests pass. GitHub's checks started on it ahead of time, commit 25b642d9 of the temporary branch."
+      "Stage 31's small batch joined onto Stage 30's round 2: READY (s31-merged-3.patch.txt, tree 91c1c42c, s31-m2-handoff-b.md); 754 related tests pass. GitHub's checks started on it ahead of time, commit 25b642d9 of the temporary branch.",
+      "Stage 30 round 3, point 1 finished: the Concentrations screen's rows add up to all loans, tested against the ledger and looked at in the browser (s30-fw3a-handoff-b.md). All four points READY; point 5 waits for the owner."
     ],
     "assumptions": [],
     "reviewFindings": [
@@ -5253,10 +5261,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Unit a's builder makes round 3 (s30-fix-w3.md); then GitHub, then r1 and r2 recheck the fixes and what they touch"
+    "nextAction": "Owner's answer on point 5 (A: the load check now, the ratio in Stage 34; B: the ratio now), then GitHub, then the recheck by r1 and r2"
   },
-  "parent": "9973d5758cc88ac21a830700f26bc1e06c0c986a",
+  "parent": "5e719e462769a5ffc4f501e0740f3ec0bf9a5a75",
   "event": "save",
-  "nonce": "b511d0e6-8b3c-4e36-a11e-107e082469da",
-  "recordedAt": "2026-12-25T12:40:15.638Z"
+  "nonce": "56586c68-4d9b-402b-98b0-8f02fbbea84d",
+  "recordedAt": "2026-12-25T12:49:57.972Z"
 }
