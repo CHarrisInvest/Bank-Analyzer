@@ -42,8 +42,8 @@ export function followFund(c:Catalog,kind:FundKind,price:number,stress:boolean,p
  // The middle of what is on offer, large enough that a cent is nothing.
  const amount=1e10,ticket=mean(t.sizes),service=t.service[Math.floor(t.service.length/2)] as number,payment=amount/t.draws;
  const odds=monthlyHazard(t.failure*(stress?q.study.stress:1));
- // The curve's rate for the time its money is out: half the way to the last month.
- const months=service+law.compliance-1,funding=treasuryYield(rates,Math.ceil(months/2));
+ // The curve's rate for the time its money is out, half the way to the last month, and what the accounts add to it on all a desk holds.
+ const months=service+law.compliance-1,funding=treasuryYield(rates,Math.ceil(months/2))+c.config.profit.optionLoan;
  const follow=partner?(carried:number)=>carried*q.service/YEAR:()=>q.monitor*amount/ticket;
  let f:Fund|null={kind,service,amount,funded:payment,balance:payment,credits:Math.round(amount/price),losses:Math.round(amount*t.losses),got:[]};
  const cash=[-payment],earned=[0],held=[amount];
@@ -91,10 +91,13 @@ export function studyCommunity(c:Catalog,r:Resources,x:CommunityQuote){
  }
  // Loans alone, at the spread a case offers: what must be out to cover the same desk.
  const margin=along(q.loan.spread,1-at)-c.config.profit.optionLoan-q.loan.failure*q.loan.severity*(x.stress?study.stress:1)-(x.partner?q.service:0);
+ // Deposits alone, less what a failure costs over the insured part of each.
+ const {sizes,insured,failure,severity,spread}=q.deposit,open=sum(sizes.map(n=>Math.max(0,n-insured)))/sum(sizes);
+ const held=along(spread,1-at)-c.config.profit.optionLoan-failure*severity*open*(x.stress?study.stress:1)-(x.partner?q.service:0);
  return {units:units.map(({kind,price,yield:rate,months})=>({kind,price,yield:rate,months})),earns,cost:Math.round(cost),bounds,available,
   binding:Object.entries(bounds).filter(([,v])=>Math.floor(v)===available).map(([k])=>k),curve,crossings:turns(curve),stepped:turns(stepped),breakEven,attainable:breakEven!==null&&breakEven<=available,
   atAvailable:year(available),trough:Math.round(trough),cumulative:Math.round(value),payback:value>=0&&last<study.horizon?last+1:null,
-  loans:{margin,breakEven:margin>0?Math.ceil(cost/after/margin):null}};
+  loans:{margin,breakEven:margin>0?Math.ceil(cost/after/margin):null},deposits:{margin:held,breakEven:held>0?Math.ceil(cost/after/held):null}};
 }
 export type CommunityStudy=ReturnType<typeof studyCommunity>;
 /** Where a case stands against the bands frozen in config: what each kind of fund yields, what must be paid in to cover the desk, and the months to earn back its setup and early losses. */

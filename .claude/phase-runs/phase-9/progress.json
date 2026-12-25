@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 902,
+  "sequence": 903,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-25T05:25:16.543Z"
+    "heartbeat": "2026-12-25T05:28:17.473Z"
   },
   "base": "204a2564c110d888860d9625e2e600e80d657f30",
-  "candidate": "d1aa8d0a936959639f80b1ef4026111b65b65d19",
+  "candidate": "ddf9728adc3f5918308399441eb278efde105b76",
   "files": [
     {
       "path": "denovo/README.md",
@@ -105,9 +105,9 @@
     {
       "path": "denovo/packages/sim/bin/community-study.ts",
       "mode": "100644",
-      "blob": "7038c1f8eb8b4fc6e02cccc2efa78b0e0c5ab790",
-      "bytes": 8960,
-      "sha256": "128e15afe564ca1dc9e1dea1dbae9bac9d3e0a82b55433277235d655f1733f81"
+      "blob": "9568dafbad57b0246d8a63c286a540741486907b",
+      "bytes": 9689,
+      "sha256": "0d2c37c7024db6c23313c36f5c96cb2d6fd0cb8201e7d6d51d45f799b70e964e"
     },
     {
       "path": "denovo/packages/sim/bin/community.ts",
@@ -217,9 +217,9 @@
     {
       "path": "denovo/packages/sim/src/businesses/community-economics.ts",
       "mode": "100644",
-      "blob": "7391ce27e7fb32c4e797c69997bfc170caa98d55",
-      "bytes": 11992,
-      "sha256": "dfc87c331db202ec27e2418d6540a14765bf659913905f87d9a777ac461e563e"
+      "blob": "c5dcfde143aa400488f616f99e41fd01bbe6a942",
+      "bytes": 12467,
+      "sha256": "0dbd58f72860c1250d4893271ed9274b12f99c5cd96a074f4bf574ef29f18041"
     },
     {
       "path": "denovo/packages/sim/src/businesses/community-funds.ts",
@@ -476,16 +476,16 @@
     {
       "path": "denovo/packages/sim/test/community-shares.test.ts",
       "mode": "100644",
-      "blob": "ccae419054b26eeb0566cdb959e8cd5d562a3932",
-      "bytes": 16117,
-      "sha256": "c862a6c33b6f8140feeecace023e52ae3ef5f645affa7cf9f76f2440ee2ddf95"
+      "blob": "d9e74c40362a0353c1cf82cd7361465d90f459e9",
+      "bytes": 16300,
+      "sha256": "a4e5c7f9c976fefa66af24688dee88be5785ebac40ea8e36865f31a06a51152b"
     },
     {
       "path": "denovo/packages/sim/test/community-study.test.ts",
       "mode": "100644",
-      "blob": "a509ed20a8b7a7dc12bcfefc251983da6f2f7992",
-      "bytes": 5286,
-      "sha256": "0804dac3762ec68aa15e88892ace4e6ff6b2c5f2d99701a6bd54b11d1b6c297d"
+      "blob": "3c8992d7e8dd76b1ec563e11ab5bd641235da708",
+      "bytes": 6717,
+      "sha256": "b27e4a807a1ac113864c3d471ae3197ae688ce81c5fcbce417ed6b15f5c5b862"
     },
     {
       "path": "denovo/packages/sim/test/community-tax.test.ts",
@@ -4347,6 +4347,20 @@
       "sha256": "a7111d9d15155db4aea125b4c71e4558dd863044e68bc4d8723fece727b5bdd7"
     },
     {
+      "path": "s30-fix-w2b.md",
+      "mode": "100644",
+      "blob": "ae3891144ab2353ded8f08c5b7662c15efaf8556",
+      "bytes": 4248,
+      "sha256": "24ab386091ff0f1ab7fb4985c64f67d6e58c3da2b0eb733a94326f39cd68b0e7"
+    },
+    {
+      "path": "s30-fix-w2c.md",
+      "mode": "100644",
+      "blob": "152ef853a9ea48381b6d02248b488995df45ee03",
+      "bytes": 4735,
+      "sha256": "154248e13dd24cc4a1f248b3417556d7fb2aa90f7d05372cfd69adcdc9d550b7"
+    },
+    {
       "path": "s30-fw1a-handoff.md",
       "mode": "100644",
       "blob": "d32b334b495290fcf3d35e4e0d13aec8d95ccff9",
@@ -4359,6 +4373,13 @@
       "blob": "9208d346df7d08c9ed11ee5b61a7e830ade74d4e",
       "bytes": 5008,
       "sha256": "13e6a51f3540b50719245deab316f9c1debbd43f0e9594cab3fe699f76f2fdc1"
+    },
+    {
+      "path": "s30-fw2b-handoff.md",
+      "mode": "100644",
+      "blob": "02457c4134dc5c75e45456d07375f426c7a607d9",
+      "bytes": 5927,
+      "sha256": "18822e90c5c54327ecd6502c7983d50a3318148db4c306d99df91d62c791d080"
     },
     {
       "path": "s30-i-brief.md",
@@ -4536,11 +4557,25 @@
       "sha256": "29a1b042f3db87f8731778633cb1d92c60d476c67dcc252ff35b1a0563f287ea"
     },
     {
+      "path": "s31-m1-handoff.md",
+      "mode": "100644",
+      "blob": "468de48d5de5c0220bdc08e36e341a74bddec523",
+      "bytes": 8245,
+      "sha256": "7d93b8baf3510feafee3b7b0ae426e4cb361769649c14416154c8f846a9222ad"
+    },
+    {
       "path": "s31-merge-orders.md",
       "mode": "100644",
       "blob": "19a0921d3d80cf15787ea8502da48529cb7331f9",
       "bytes": 2152,
       "sha256": "569cad6e410999469ec9ab93f7de215a1c18b0257404422eb185510bc3570404"
+    },
+    {
+      "path": "s31-merged.patch.txt",
+      "mode": "100644",
+      "blob": "c86a281e67e8efa5fd6558a289f6b8ddad619234",
+      "bytes": 237441,
+      "sha256": "e2e227c52da41118284cb3fdca4447f60aec0ffe6a255958f6f476d4ceb278e2"
     },
     {
       "path": "s31-review-brief.md",
@@ -4904,7 +4939,8 @@
       "Whole-stage correction round 1 of 2 of Stage 30 opened 25 December 2026, about 04:20 UTC, one batch, each original builder its own part (s30-fix-w1.md).",
       "Stage 31 round 1 rechecked by v1 on ce0f23e5: PASS, nothing new (s31-v1-report-2.md). Next for 31: GitHub's play, then the merge onto Stage 30 with a fresh full review.",
       "Whole-stage round 1 of 2 of Stage 30 handed in READY by both builders (15 and 17 minutes; s30-fw1a-handoff.md, s30-fw1b-handoff.md). As it changes what is saved and the group's stress loss, the full review is repeated by two fresh reviewers q1, q2 on side copy w30c.",
-      "Whole-stage correction round 2 of 2 of Stage 30 opened 25 December 2026, about 05:15 UTC (s30-fix-w2.md). Default taken in place of 9.30.14: a suspended corporation may be brought any sum by its owner; what pays bills, tax and promised draws alone is not held by the 15%. fixAttemptsUsed counts at most two: the early round of unit b was the first."
+      "Whole-stage correction round 2 of 2 of Stage 30 opened 25 December 2026, about 05:15 UTC (s30-fix-w2.md). Default taken in place of 9.30.14: a suspended corporation may be brought any sum by its owner; what pays bills, tax and promised draws alone is not held by the 15%. fixAttemptsUsed counts at most two: the early round of unit b was the first.",
+      "Stage 31 brought onto Stage 30 after its round 1 in side copy m31, ahead of time: READY (s31-m1-handoff.md; tree 9b65de7d; versions 114 and 57; golden hashes hold). To be carried onto Stage 30's commit. It found a wrong ceiling on a view of Stage 30, added to round 2."
     ],
     "assumptions": [],
     "reviewFindings": [
@@ -4929,8 +4965,8 @@
     "ciCheck": null,
     "nextAction": "Unit a and b builders on s30-fix-w2.md; then GitHub, full review; stop and go to the owner if it fails"
   },
-  "parent": "de5581fef75b56884fadd3223861aa7bb472224b",
+  "parent": "fd4b0739f9a81ec4dbe1e6706eb0ba9e3092e333",
   "event": "save",
-  "nonce": "55706329-635e-4863-9e3d-9fcacd7225c5",
-  "recordedAt": "2026-12-25T05:25:16.543Z"
+  "nonce": "a7363c90-2f67-4f3a-9142-b23928209a3f",
+  "recordedAt": "2026-12-25T05:28:17.473Z"
 }

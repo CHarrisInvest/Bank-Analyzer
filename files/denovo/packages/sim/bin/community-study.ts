@@ -14,6 +14,8 @@ export const BANDS={lihtc:[.04,.07],nmtc:[.05,.09],invested:[6*M,25*M],months:[2
 const TAX=.27,LOADING=1.32,TICKET=2_250_000*$;
 const HOMES={price:[.84,.92],service:18,months:180,credits:120,draws:4,losses:1,failure:.01,share:.1},MARKET={price:[.8,.86],service:1,months:84,credits:84,draws:1,losses:0,failure:.005,share:1};
 const FIVES=[5,5,5,6,6,6,6];
+/** What the accounts add to the curve for the right to repay early, on whatever a desk holds: 0.15 points. */
+const EARLY=.0015;
 /** A dollar put into a fund: by month, its cash after tax, what it earns, and what is carried or owed. The usual failure takes its odds times its share of everything, and its odds times what a whole failure would write off. */
 export function dollar(f:typeof HOMES,price:number,worse:number,yearly:number,following:number){
  const odds=1-Math.pow(1-f.failure*worse,1/12),part=odds*f.share,last=f.service+f.months-1;
@@ -58,7 +60,7 @@ export function agree(c:Catalog,r:Resources,yields:(months:number)=>number,x:Com
  const units=mix.map(([f,w])=>{
   const price=(f.price[0] as number)+((f.price[1] as number)-(f.price[0] as number))*x.price,life=f.service+f.months-1;
   // A partner's desk is charged a quarter of a point of what is carried; an own one $50 a month for each share.
-  const u=dollar(f,price,worse,yields(Math.ceil(life/2))+(x.partner?.0025:0),x.partner?0:600*$/TICKET);
+  const u=dollar(f,price,worse,yields(Math.ceil(life/2))+EARLY+(x.partner?.0025:0),x.partner?0:600*$/TICKET);
   return {...u,w,life,price,rate:rateOf(u.cash)};
  });
  const of=(v:(u:(typeof units)[number])=>number)=>SUM(units.map(u=>u.w*v(u)));
@@ -76,7 +78,9 @@ export function agree(c:Catalog,r:Resources,yields:(months:number)=>number,x:Com
   if(value<0)last=m;
  }
  const paid=value>=0&&last<240?last+1:null,bands=communityBands(c,z),inBand=(v:number|null,[low,high]:readonly [number,number])=>v===null?null:v<low?'below':v>high?'above':'within';
- const wrong=Object.entries({yields:z.units.every((u,i)=>u.yield!==null&&Math.abs(u.yield-(units[i]?.rate??0))<1e-4),earns:Math.abs(z.earns-earns)<2e-5,cost:near(z.cost,cost(1)),
+ // Alone, before the desk: a loan a quarter to one and a quarter points over the curve, a deposit a quarter to three quarters under it, $1,000,000 of each $1,850,000 of deposits uninsured.
+ const loans=.0125-.01*x.price-EARLY-.004*worse-(x.partner?.0025:0),deposits=-.0025-.005*x.price-EARLY-.001*(1/1.85)*worse-(x.partner?.0025:0);
+ const wrong=Object.entries({loans:Math.abs(z.loans.margin-loans)<1e-9&&(loans>1e-12?z.loans.breakEven!==null&&near(z.loans.breakEven,cost(1)/(1-TAX)/loans):z.loans.breakEven===null),deposits:Math.abs(z.deposits.margin-deposits)<1e-9&&z.deposits.breakEven===null,yields:z.units.every((u,i)=>u.yield!==null&&Math.abs(u.yield-(units[i]?.rate??0))<1e-4),earns:Math.abs(z.earns-earns)<2e-5,cost:near(z.cost,cost(1)),
   bounds:Object.entries(bounds).every(([k,v])=>near(z.bounds[k as keyof typeof bounds],v)),available:near(z.available,available),breakEven:need===null?z.breakEven===null:z.breakEven!==null&&near(z.breakEven,need,.005),
   crossings:z.crossings.length===Number(need!==null&&need<=Math.floor(available/(500_000*$))*500_000*$),atAvailable:Math.abs(z.atAvailable-(available*earns-cost(1)))<Math.max(100*$,available*3e-5),path:Math.abs(z.cumulative-value)<Math.max(1000*$,available*1e-3),
   payback:z.payback===paid||Math.abs((z.payback??999)-(paid??999))<=1,bands:bands.lihtc===inBand(units[0]?.rate??null,BANDS.lihtc)&&bands.nmtc===inBand(units[1]?.rate??null,BANDS.nmtc)}).filter(([,ok])=>!ok).map(([k])=>k);
@@ -97,6 +101,6 @@ export function tally(rows:readonly Row[]){
 }
 /** One case in a few lines, amounts in cents. */
 export function inShort({z,bands}:Pick<Row,'z'|'bands'>){
- return {yields:z.units.map(u=>[u.kind,u.price,u.yield===null?null:Math.round(1e4*u.yield)/1e4]),earnedAYearOnADollar:Math.round(1e5*z.earns)/1e5,costAYearAfterTax:z.cost,available:z.available,heldBy:z.binding,breakEven:z.breakEven,crossings:z.crossings,hiring:z.stepped,atAvailable:z.atAvailable,trough:z.trough,payback:z.payback,loansAlone:z.loans,bands};
+ return {yields:z.units.map(u=>[u.kind,u.price,u.yield===null?null:Math.round(1e4*u.yield)/1e4]),earnedAYearOnADollar:Math.round(1e5*z.earns)/1e5,costAYearAfterTax:z.cost,available:z.available,heldBy:z.binding,breakEven:z.breakEven,crossings:z.crossings,hiring:z.stepped,atAvailable:z.atAvailable,trough:z.trough,payback:z.payback,loansAlone:z.loans,depositsAlone:z.deposits,bands};
 }
 export const base:CommunityQuote={price:.5,volume:1,partner:false,stress:false};

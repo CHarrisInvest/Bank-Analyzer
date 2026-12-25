@@ -75,7 +75,10 @@ describe('a share held',()=>{
   b.send(s,takes(...ask(s,[homes])));ask(x,[]);play(x);
   const flows=(g:GameState)=>need(engine.statements(g,{scope:'bank',span:'month'})).cashFlow,[a,z]=[flows(x),flows(s)];
   expect(z.detail.investing.securitiesAndPlacements-a.detail.investing.securitiesAndPlacements).toBe(-12500000);
-  expect([z.investing-a.investing,z.operating-a.operating]).toEqual([-12500000,0]);
+  expect(z.investing-a.investing).toBe(-12500000);
+  // Operating cash differs by the month's interest the money no longer earns, under half a percent of it.
+  expect(a.operating-z.operating).toBeGreaterThan(0);
+  expect(a.operating-z.operating).toBeLessThan(62500);
   play(s,3);
   expect(last(s).invested).toBe(12500000);
   expect(need(s.closes.at(-1)).bank.flows.investing.securitiesAndPlacements).toBeLessThanOrEqual(-12500000);

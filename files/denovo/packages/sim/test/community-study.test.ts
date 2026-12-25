@@ -8,6 +8,7 @@ import {describe,expect,it} from 'vitest';
 import {treasuryYield} from '../src/bank/market-rates';
 import {communityValuation,followFund,studyCommunity,yieldOf} from '../src/businesses/community-economics';
 import {communityView} from '../src/businesses/community-view';
+import {life} from '../src/businesses/community-book';
 import {setup} from '../bin/servicing';
 import {agree,BANDS,base,CASES,inShort,rateOf,sweep,tally} from '../bin/community-study';
 import {ask,bench,desk,last,need,partner,takes,terms} from '../bin/community';
@@ -33,6 +34,24 @@ describe('a dollar in a fund, on paper',()=>{
   expect(earned).toBeLessThan(1/.88+.27-1);
   expect(u.cash.reduce((n,x)=>n+x,0)).toBeGreaterThan(earned);
   expect([u.months,u.held[0],u.held.at(-1)]).toEqual([197,1,0]);
+ });
+});
+describe('what the study charges is what the accounts charge',()=>{
+ it.each([['a fund',{kind:'nmtc' as const,amount:50000000}],['a deposit',{kind:'deposit' as const,amount:50000000,months:36}],['a loan',{amount:50000000,months:60}]])('on %s: the curve at its life and 0.15 points, in the desk’s own row of a played month',(_name,x)=>{
+  const s=b.working();
+  b.send(s,takes(...ask(s,[x])));b.play(s,2);
+  const h=last(s),row=need(b.engine.profitability(s,{method:'revenue',span:'month'}).health.find(y=>y.name==='communityDesk'));
+  // The rates of these invented banks do not move.
+  const at=(points:number)=>-Math.round(h.stock*(yields(life(q,h.book,h.month))+points)/12);
+  expect(h.book).toHaveLength(1);
+  expect(Math.abs(row.ftp-at(.0015))).toBeLessThanOrEqual(1);
+  expect(Math.abs(row.ftp-at(0))).toBeGreaterThan(5000);
+ });
+ it('leaves a dollar in a fund earning less by that charge after tax on what it carries',()=>{
+  const u=followFund(c,'nmtc',.83,false,false,rates),plain=followFund({...c,config:{...c.config,profit:{...c.config.profit,optionLoan:0}}},'nmtc',.83,false,false,rates),total=(xs:readonly number[])=>xs.reduce((n,x)=>n+x,0);
+  // Paid at once, so what is held as a month opens is what is carried.
+  expect(total(plain.earned)-total(u.earned)).toBeCloseTo(.73*.0015/12*total(u.held.slice(0,-1)),6);
+  expect(u.yield).toBe(plain.yield);
  });
 });
 describe('every case of the study',()=>{
