@@ -133,7 +133,7 @@ Agency, capital markets, community, dealer (its batch, beside other companies), 
 - Shared files, small edits: `bank/bank.ts`, `bank/capital.ts`, `businesses/books.ts`, `corporate/{books,capital,payout,supervision,validation}.ts`, `businesses/{profit,economics,community,selectors}.ts`, `game/month/{treasury,loans}.ts`, `game/loop.ts`.
 
 ## 9. Checks
-- **Tests near the change:** 143 files, 2,206 tests: 18 failed. Fourteen fail on the base in the same way (its list, run 51853320946). The other four were mine, or hid one of the base's, and are mended:
+- **Tests near the change:** 143 files, 2,206 tests: 18 failed. Fifteen fail on the base in the same way (its list, run 51853320946). The other three were mine, or hid one of the base's, and are mended:
   - `insurer-beside`: an import of mine closed a loop of files, which hid the test's stand-in. No figure was wrong. `companyAllowance` now has a file of its own, `businesses/company-allowance.ts`.
   - `common-costs`, its random mix: my hand sum had no answer where nobody weighs a pool. It has a test of its own now.
   - `agency`: its check in `bin/` counted the agency's own costs alone. It then fails on the base's own pinned figures, as there.
@@ -141,7 +141,7 @@ Agency, capital markets, community, dealer (its batch, beside other companies), 
 - `community-readers`, "credit quality", fails on the base too (nothing with a minus sign).
 - **Nothing of this in play:** four games of 24 and 120 months and one of 48 months in the invented counties end on the base's hashes. The pinned games of `save.test` and `economy-game.test` give what the base gives. No hash set again.
 - **Deliberate errors:** 28 in `probes/errors.json`, all caught.
-- **Random play** (`probes/play.txt`, 22 lines): seven tried here, 8 to 36 months each, none bad. The rest is yours.
+- **Random play** (`probes/play.txt`, 22 lines): eight tried here, 8 to 36 months each, none bad. The rest is yours.
 - Types and eslint: clean on `packages/sim/src` and the files changed.
 - **Speed,** three runs each, turn about, base against now: a month 15.1, 16.2, 14.7 against 15.0, 15.8, 13.6 ms; a forecast's median 149, 127, 136 against 137, 129, 136 ms. No slower.
 - Not run here: the whole suite, games on the supplied data but the loan market's trial, calibrations, browser tests.
