@@ -29,7 +29,7 @@ describe('a dollar in a fund, on paper',()=>{
  });
  it('without failures or costs earns after tax what it brings over its cost: credits at a dollar for 88 cents, and 27 cents of losses',()=>{
   const u=followFund(c,'lihtc',.88,false,false,{...rates,curveYields:rates.curveYields.map(()=>0)}),earned=u.earned.reduce((n,x)=>n+x,0);
-  // $1.1364 and $0.27 less the dollar is 40.6 cents. The half point a year over the curve takes some two and a quarter of them; the usual failures and following it the rest.
+  // $1.1364 and $0.27 less the dollar is 40.6 cents. The 0.35 points a year over the curve take some one and a half of them; the usual failures and following it the rest.
   expect(earned).toBeGreaterThan(.355);
   expect(earned).toBeLessThan(1/.88+.27-1);
   expect(u.cash.reduce((n,x)=>n+x,0)).toBeGreaterThan(earned);
@@ -37,19 +37,28 @@ describe('a dollar in a fund, on paper',()=>{
  });
 });
 describe('what the study charges is what the accounts charge',()=>{
- it.each([['a fund',{kind:'nmtc' as const,amount:50000000}],['a deposit',{kind:'deposit' as const,amount:50000000,months:36}],['a loan',{amount:50000000,months:60}]])('on %s: the curve at its life, 0.35 points for long money and 0.15 for early repayment, in the desk’s own row of a played month',(_name,x)=>{
+ it.each([['a fund',.0035,{kind:'nmtc' as const,amount:50000000}],['a deposit',.0035,{kind:'deposit' as const,amount:50000000,months:36}],['a loan',.005,{amount:50000000,months:60}]])('on %s: the curve at its life, 0.35 points for long money, and 0.15 for early repayment on a loan alone, in the desk’s own row of a played month',(_name,over,x)=>{
+  // 2026-12-25, Stage 34 (item 65): a fund and a deposit were charged the 0.15 too, though neither can be repaid early.
   const s=b.working();
   b.send(s,takes(...ask(s,[x])));b.play(s,2);
   const h=last(s),row=need(b.engine.profitability(s,{method:'revenue',span:'month'}).health.find(y=>y.name==='communityDesk'));
   // The rates of these invented banks do not move.
   const at=(points:number)=>-Math.round(h.stock*(yields(life(q,h.book,h.month))+points)/12);
   expect(h.book).toHaveLength(1);
-  expect(Math.abs(row.ftp-at(.005))).toBeLessThanOrEqual(1);
+  expect(Math.abs(row.ftp-at(over))).toBeLessThanOrEqual(1);
+ });
+ it('on a loan, a fund and a deposit held together: one life for all of it, and the right to repay early on the loan’s balance alone',()=>{
+  const s=b.working();
+  for(const x of [{amount:50000000,months:60},{kind:'deposit' as const,amount:25000000,months:36},{kind:'nmtc' as const,amount:50000000}])b.send(s,takes(...ask(s,[x])));
+  b.play(s,2);
+  const h=last(s),row=need(b.engine.profitability(s,{method:'revenue',span:'month'}).health.find(y=>y.name==='communityDesk')),loan=need(h.book.find(y=>y.kind==='loan'));
+  expect(h.book.map(y=>y.kind).sort()).toEqual(['deposit','loan','nmtc']);
+  expect(Math.abs(row.ftp+(h.stock*(yields(life(q,h.book,h.month))+.0035)+loan.balance*.0015)/12)).toBeLessThanOrEqual(1);
  });
  it('leaves a dollar in a fund earning less by that charge after tax on what it carries',()=>{
-  const u=followFund(c,'nmtc',.83,false,false,rates),plain=followFund({...c,config:{...c.config,profit:{...c.config.profit,optionLoan:-c.config.borrowing.homeLoanBank.termSpread}}},'nmtc',.83,false,false,rates),total=(xs:readonly number[])=>xs.reduce((n,x)=>n+x,0);
+  const u=followFund(c,'nmtc',.83,false,false,rates),plain=followFund({...c,config:{...c.config,borrowing:{...c.config.borrowing,homeLoanBank:{...c.config.borrowing.homeLoanBank,termSpread:0}}}},'nmtc',.83,false,false,rates),total=(xs:readonly number[])=>xs.reduce((n,x)=>n+x,0);
   // Paid at once, so what is held as a month opens is what is carried.
-  expect(total(plain.earned)-total(u.earned)).toBeCloseTo(.73*.005/12*total(u.held.slice(0,-1)),6);
+  expect(total(plain.earned)-total(u.earned)).toBeCloseTo(.73*.0035/12*total(u.held.slice(0,-1)),6);
   expect(u.yield).toBe(plain.yield);
  });
 });
@@ -67,8 +76,9 @@ describe('every case of the study',()=>{
  it('keeps its results as measured: the base case is inside its bands but for new markets, a tenth of a point under',()=>{
   const x=inShort(agree(c,bank()(CASES.assets[1] as number),yields,base));
   expect(x.bands).toEqual({lihtc:'within',nmtc:'below',invested:'within',months:'within'});
-  expect(x).toMatchObject({heldBy:['tax'],payback:94,crossings:[2200000000]});
-  expect(need(x.breakEven)/1e8).toBeCloseTo(21.9,1);
+  // 2026-12-25, Stage 34 (item 65): payback 94, crossings 2200000000 and $21.9 million while a fund was charged for a right to repay early that it has not.
+  expect(x).toMatchObject({heldBy:['tax'],payback:89,crossings:[2100000000]});
+  expect(need(x.breakEven)/1e8).toBeCloseTo(20.85,2);
   // With half the income to be taxed half as much can be held, and that is $2.4 million too little.
   expect(studyCommunity(c,bank()(CASES.assets[1] as number),{...base,stress:true})).toMatchObject({attainable:false,crossings:[],payback:null});
  });

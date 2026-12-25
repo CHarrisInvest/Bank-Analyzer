@@ -269,7 +269,8 @@ describe('a month on both books',()=>{
   put('core',700000);put('digital',80000);put('origination',9000);
   expect(sharedCosts({catalog:c,markets:null},s).platform).toBe(780000);
  });
- it('carries its part of the bank’s shared costs in the management accounts by the people lent, not by those agreed',()=>{
+ // 2026-12-25, Stage 34 (C5): the company’s own people and work weigh the pools too, beside the people lent; the row still bears it all.
+ it('carries its part of the bank’s shared costs in the management accounts by the people lent, not by those agreed, and by its own',()=>{
   const s=fresh(),h=last(s),of=(method:'revenue'|'rwa')=>need(allocate(unpack(c,need(s.management.history.at(-1))),method).find(f=>f.product==='affiliate.1'));
   for(const method of ['revenue','rwa'] as const){
    const f=of(method);
@@ -280,7 +281,7 @@ describe('a month on both books',()=>{
    const own=need(allocate(unpack(c,need(s.management.history.at(-1))),method).find(f=>f.product==='business.1'));
    expect([own.allocated,own.overhead]).toEqual([0,0]);
   }
-  expect(of('revenue').overhead).toBeGreaterThan(0);expect(of('rwa').overhead).toBe(0);
+  expect(of('revenue').overhead).toBeGreaterThan(0);expect(of('rwa').rwa).toBe(0);expect(of('rwa').overhead).toBeGreaterThanOrEqual(0);
  });
  it('has an outage of its own and the bank’s in one month without a loss twice',()=>{
   const kinds=Object.fromEntries(Object.entries(bankConfig.incidents.kinds).map(([k,v])=>[k,'annual' in v?{...v,annual:.99}:v])) as unknown as typeof bankConfig.incidents.kinds;

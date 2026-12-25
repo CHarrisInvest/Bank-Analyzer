@@ -531,7 +531,9 @@ export function capture(
     if(!h||h.month!==month)continue;
     fillCommunity(c,s,f,d.id,h);
     alm.rwa-=h.rwa;
-    f.ftp-=round(carried(h.book.filter(x=>!x.late))*(match.curve(f.months)+c.config.profit.optionLoan)/12);
+    // The right to repay early is charged on loans alone: a share of a fund and a deposit run to their end.
+    const live=h.book.filter(x=>!x.late);
+    f.ftp-=round((carried(live)*match.curve(f.months)+carried(live,'loan')*c.config.profit.optionLoan)/12);
   }
   // The bank's side of a processor's charge: income for people and platform it shares, and their part of its shared costs.
   for(const d of s.entityBooks?.dataServices??[]){
