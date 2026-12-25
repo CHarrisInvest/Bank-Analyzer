@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 887,
+  "sequence": 888,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-25T03:57:32.941Z"
+    "heartbeat": "2026-12-25T04:07:35.064Z"
   },
   "base": "204a2564c110d888860d9625e2e600e80d657f30",
   "candidate": "9fdf2b8949c33878f41862480d3596c9e3451001",
@@ -4326,6 +4326,13 @@
       "sha256": "5668cf3789634b593b04cf612e6c361963e127a940462d6484b25c529eab2380"
     },
     {
+      "path": "s30-p1-report.md",
+      "mode": "100644",
+      "blob": "25f3ffc7c80c08f92d63b6a3a123b58af90f7273",
+      "bytes": 7633,
+      "sha256": "2fe687ef472c7d3bd19c093749c5b2b347969af64d30a873126b13e6946d96a9"
+    },
+    {
       "path": "s30-probes-a-errors.json",
       "mode": "100644",
       "blob": "f4773551839efd782e0e96c4a51d87fc41c2d539",
@@ -4380,6 +4387,20 @@
       "blob": "b3a38fb6523340fa1576358dc250d95af2c16bfc",
       "bytes": 20374,
       "sha256": "2b78d5ceb58191d0b4d43fa10a485e2d58ca404514c9f73b49675c9e605c7940"
+    },
+    {
+      "path": "s30-suite-b.md",
+      "mode": "100644",
+      "blob": "760aff3cbacac9021d1cceba04ea5a23cb895a27",
+      "bytes": 24681,
+      "sha256": "e5621abbc6e2183e31d9f6b409e2db096b78f9170e920389b2cefd2386206bdf"
+    },
+    {
+      "path": "s31-fix-1-handoff.md",
+      "mode": "100644",
+      "blob": "c9758870481e3464a29de75951aee5257ef8582e",
+      "bytes": 2816,
+      "sha256": "750875d9070155d6cc4810011cb89a197619506e4cb7ab6866e448e6d3ecf169"
     },
     {
       "path": "s31-fix-1.md",
@@ -4745,12 +4766,14 @@
       "Unit a of Stage 30 on GitHub (run 51706216919): 4,216 of 4,218 tests, the two failures the golden hashes; 40 inherited examples unchanged but for empty rows; 6,284 pairs and 30 random games of 90 months, none bad; 27 of 30 deliberate errors caught, three tests asked of its builder.",
       "Stage 31 built in the second session, READY at 02:03 UTC on 25 December 2026 (commit 88e5690f of claude/phase-9-stage-31, s31-handoff.md). Its tree without the handoff folder, 1981b6c9, on GitHub; its full review begun on its own base while Stage 30 unit b is built. The merge is reviewed after Stage 30.",
       "Stage 31, full review v1 on 88e5690f: FAIL on two findings in lockTitleCompanies (a hiring freeze stops the game; an order on closers given while stopped is accepted and never carried out); all else passes. Round 1 of 2 sent to the session that built it (s31-fix-1.md), 25 December 2026.",
-      "Unit b of Stage 30 built and handed in READY (s30-b1-handoff.md), tree c4d155fa: full suite and probes on GitHub; whole-stage review by two fresh reviewers p1, p2 on side copy w30; integration records begun. Whole-stage correction rounds used: 0 of 2."
+      "Unit b of Stage 30 built and handed in READY (s30-b1-handoff.md), tree c4d155fa: full suite and probes on GitHub; whole-stage review by two fresh reviewers p1, p2 on side copy w30; integration records begun. Whole-stage correction rounds used: 0 of 2.",
+      "Stage 31 round 1 handed in at 04:02 UTC (commit ce0f23e5, s31-fix-1-handoff.md): recheck by v1 and GitHub now; as it changes what is saved, the full review is repeated on the merged version after Stage 30, by a fresh reviewer, and covers the merge."
     ],
     "assumptions": [],
     "reviewFindings": [
       "FAIL, early review of Stage 30 unit b step 1 (rb0): B1, a taking back leaves a change of owners' limit too high on credits earned later; B2, credits that lapse at a year's end were supported at that December's review. All else fit to wire. See s30-rb0-report.md.",
-      "PASS, recheck of B1 and B2 of Stage 30 unit b step 1 (rb0). One untested line and two reasons owed in credits.json, passed to the builder. See s30-rb0-report-2.md."
+      "PASS, recheck of B1 and B2 of Stage 30 unit b step 1 (rb0). One untested line and two reasons owed in credits.json, passed to the builder. See s30-rb0-report-2.md.",
+      "FAIL, whole stage of 30, reviewer p1 (money, tax, capital, study) on tree c4d155fa: F1, the tax effect of credits goes to the bank's last desk and not to the desk that holds the funds; five non-blocking. Books, return, capital and study tie to the cent. See s30-p1-report.md. The integration found the study's shared costs measured over two months of winding down."
     ],
     "openItems": [
       "Every open item of STATUS with the destination written there; for Stage 34: 31, 37, 42, 48, 49, 50.",
@@ -4765,8 +4788,8 @@
     "ciCheck": null,
     "nextAction": "Whole-stage review of 30 (p1, p2), GitHub suite 30b, records; Stage 31 round 1 in its session"
   },
-  "parent": "2a39e14ee2a963caad7912fe31927d3fe71c2bef",
+  "parent": "4986c440243f4bbd04f646eb7436a0554babaaeb",
   "event": "save",
-  "nonce": "6773a5cc-742b-4d62-af84-4f0f5acf15d4",
-  "recordedAt": "2026-12-25T03:57:32.941Z"
+  "nonce": "5c5e9b55-4402-4dde-a617-02cc68414057",
+  "recordedAt": "2026-12-25T04:07:35.064Z"
 }
