@@ -4,6 +4,7 @@
  */
 import {bankConfig,PLATFORMS,PLATFORM_TIERS,type BankConfig,type BusinessTerms,type EntityOrder} from '@denovo/config';
 import type {DecisionPatch,GameState} from '../src/index';
+import {creditFiles} from '../src/businesses/agency';
 import {deskAt,woundDown} from '../src/businesses/companies';
 import {exposure,profile} from '../src/businesses/powers';
 import {sub as bankCorporation,company as corporation} from './community';
@@ -23,7 +24,7 @@ import {advice,team} from './wealth';
 export {need};
 export interface Line {id:string;terms:BusinessTerms;/** What it is formed on, cents: enough for its setup and some months' costs. */capital:number}
 /** Credit insurance alone, tied to loans: all a bank holding company's agency may sell. */
-const {alternate:_,annuities:__,...tied}=agency,credit={...tied,licenses:['credit'],mix:[{product:'credit',share:1}]} as BusinessTerms['agency'];
+const {alternate:_,annuities:__,...rest}=agency,credit={...rest,licenses:['credit'],mix:[{product:'credit',share:1}]} as BusinessTerms['agency'];
 const small={mode:'build',producers:1,rampMonths:1,platformCents:1000000} as const;
 export const LINES:readonly Line[]=[
  {id:'merchantSub',terms:merchant('iso','merchantSub'),capital:200000000},{id:'merchantCompany',terms:merchant('iso','merchantCompany'),capital:200000000},
@@ -40,6 +41,13 @@ export const LINES:readonly Line[]=[
 ];
 export const lineOf=(id:string)=>need(LINES.find(x=>x.id===id));
 
+/** An agency for credit insurance names the bank's loans it is tied to. */
+function tied(s:GameState,t:BusinessTerms):BusinessTerms{
+ if(t.line!=='limitedAgency'||!t.agency)return t;
+ const loans=s.bank.loans.material.loans.map(l=>l.id),mine=creditFiles(s,{...t.agency,loans}).filter(l=>l.eligible&&loans.includes(l.id)).map(l=>l.id);
+ return {...t,agency:{...t.agency,...(mine.length?{loans:mine}:{})}};
+}
+
 export function companyBench(config:BankConfig=bankConfig,moving=false){
  const b=titleBench(config,moving),{engine,sign}=b,c=engine.catalog;
  const caseOf=(s:GameState,id:number)=>need(s.businesses.cases.find(x=>x.id===id)),child=(s:GameState,id:number)=>need(s.entityBooks?.children.find(x=>x.scope===id));
@@ -51,7 +59,7 @@ export function companyBench(config:BankConfig=bankConfig,moving=false){
  /** Launches these lines and plays until each is in force. */
  function authorize(s:GameState,...lines:Line[]){
   const from=s.businesses.next;
-  for(const x of lines)sign(s,b.launch(s,today(s,x.terms)));
+  for(const x of lines)sign(s,b.launch(s,tied(s,today(s,x.terms))));
   const mine=()=>s.businesses.cases.filter(x=>x.id>=from);
   for(let k=0;mine().some(x=>x.status!=='effective');k++){
    const lost=mine().find(x=>['refused','cancelled'].includes(x.status));

@@ -109,9 +109,11 @@ function ownCash(c:Catalog,s:GameState,id:number){
  return of(c.roles.cash)-x.tax.payable+of(c.roles.accruedExpenses)+of(c.roles.accruedInterestPayable);
 }
 /** What the holding company can pay in on an order signed now: its free cash, less its own bills of the month, which are paid before any order. */
-export function ownerFree(c:Catalog,s:GameState){
+export const ownerFree=(c:Catalog,s:GameState)=>Math.max(0,(s.organization.parent?.review?.capacity??0)-ownerBills(c,s));
+/** The holding company's own bills of the coming month. */
+export function ownerBills(c:Catalog,s:GameState){
  const month=s.meta.monthIndex,fee=feeDue(s,2,month)?annualFee:0;
- return Math.max(0,(s.organization.parent?.review?.capacity??0)-parentCosts(parentCatalog(c),month,false,fee,s.access.at(-1)).reduce((n,x)=>n+x.amount,0));
+ return parentCosts(parentCatalog(c),month,false,fee,s.access.at(-1)).reduce((n,x)=>n+x.amount,0);
 }
 /** Why an order for its money would come to nothing if it were signed, or nothing. Whether an advance is inside Regulation W is asked as it settles, as for every line; what the month ahead costs, in `servicesConflict`. */
 export function servicesOrderBar(c:Catalog,s:GameState,b:BusinessCase,o:EntityOrder){
