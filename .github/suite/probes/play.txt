@@ -1,21 +1,8 @@
-storms.mts play 0
-storms.mts play 1
-storms.mts play 2
-storms.mts play 3
-storms.mts play 4
-storms.mts play 5
-storms.mts play 6
-storms.mts play 7
-storms.mts play 8
-storms.mts play 9
-storms.mts play 10
-storms.mts play 11
-storms.mts pairs 0 8
-storms.mts pairs 1 8
-storms.mts pairs 2 8
-storms.mts pairs 3 8
-storms.mts pairs 4 8
-storms.mts pairs 5 8
-storms.mts pairs 6 8
-storms.mts pairs 7 8
-storms.mts altered 0
+chain.mts on sim:run --months 120 --checkpoints --profit
+chain.mts off sim:run --months 120 --checkpoints --profit
+chain.mts on sim:calibrate --layer failures --markets
+chain.mts on sim:calibrate --layer operations --markets
+chain.mts on sim:calibrate --layer agents --markets
+chain.mts on sim:calibrate --layer deposits --markets
+chain.mts on sim:calibrate --layer runs --markets
+chain.mts on sim:calibrate --layer stress --markets
