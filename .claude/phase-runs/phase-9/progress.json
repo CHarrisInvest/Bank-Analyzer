@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1008,
+  "sequence": 1009,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-25T16:01:24.720Z"
+    "heartbeat": "2026-12-25T16:02:45.251Z"
   },
   "base": "7bb1b891d864332a275548a263a5be87ad85fd09",
   "candidate": "e418c63a591b4c15ec19bfbea3a0c95d4ddc6e14",
@@ -4739,6 +4739,13 @@
       "sha256": "1c7953f088f1d17394948d873ad22571e2e8dd66802432f7b8cadaae3fa153e2"
     },
     {
+      "path": "s31-t1-recheck.md",
+      "mode": "100644",
+      "blob": "755ac83e99c6ea35adfa1ebcd201c8d5ac027669",
+      "bytes": 4594,
+      "sha256": "8189485386e50432f9d7e1f77ab4352c9d5cac45cc660d308b80d14bcbadbcc3"
+    },
+    {
       "path": "s31-t1-report.md",
       "mode": "100644",
       "blob": "63edced21d8f43c1447a930d432c276ebb2f67ad",
@@ -5191,7 +5198,8 @@
       "PASS, Stage 30, reviewer r1, on point 5 and on the whole stage for its part, tree 0518cc72; one non-blocking point for Stage 34 (the bound takes the bank's own other assets never to fall below nothing). See s30-s1-report-p5.md.",
       "PASS, Stage 30, reviewer r2, on point 5 and on the whole stage across its parts, tree 0518cc72; N1 non-blocking: parts of the load check's bound have no test. One case with loans is being added, tests only. See s30-s2-report-p5.md.",
       "FAIL, Stage 31, second full review, reviewer t1 (money, tax, reports, study) on tree 984e4259: F1, the break-even study's common costs are a flat $5,000 a month with no source, where the measured share is $30,000 to $75,000. Books, tax and reports right to the cent in 20 games of 850 months. F2 non-blocking: a partner's office counts one employee. See s31-t1-report.md.",
-      "FAIL, Stage 31, second full review, reviewer t2 (authority, orders, saves, tests, merge) on tree 984e4259: F1, an office in one of five Pacific territories makes a title company's book invalid, so the month stops or the save is refused (title-company.ts:355). Eleven rules without a test; two small points. See s31-t2-report.md."
+      "FAIL, Stage 31, second full review, reviewer t2 (authority, orders, saves, tests, merge) on tree 984e4259: F1, an office in one of five Pacific territories makes a title company's book invalid, so the month stops or the save is refused (title-company.ts:355). Eleven rules without a test; two small points. See s31-t2-report.md.",
+      "PASS, Stage 31, recheck of round 2 by t1 (study, guidance, partner's office) on tree e418c63a: all eight shares and 72 cases on three bases agree with an outside worksheet; nothing moves in cost, capital, tax or ledger. See s31-t1-recheck.md."
     ],
     "openItems": [
       "Every open item of STATUS with the destination written there; for Stage 34: 31, 37, 42, 48, 49, 50.",
@@ -5213,8 +5221,8 @@
     "ciCheck": null,
     "nextAction": "t1 and t2 on the fixes, then a fresh final reviewer; GitHub on e418c63a; records; supplied game; W13; chain; commit"
   },
-  "parent": "acbc3578c9ba6d0dd26f9c135c45ae3c15535591",
+  "parent": "68673794ebb250a39c0e2da9ae1c4b5a0bfa16f7",
   "event": "save",
-  "nonce": "b9850851-b38e-4e43-a2af-fa50a8434afb",
-  "recordedAt": "2026-12-25T16:01:24.720Z"
+  "nonce": "d433ce76-751b-4495-9d4e-fb1e504371eb",
+  "recordedAt": "2026-12-25T16:02:45.251Z"
 }
