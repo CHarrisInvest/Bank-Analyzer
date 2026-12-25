@@ -2,15 +2,23 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 996,
+  "sequence": 997,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-25T14:52:35.352Z"
+    "heartbeat": "2026-12-25T15:05:59.890Z"
   },
   "base": "7bb1b891d864332a275548a263a5be87ad85fd09",
-  "candidate": "bc7dfb9bf503d5b4d8585fbbae2e0280a0d9eb5e",
-  "files": [],
+  "candidate": "e92a3157cc731fefc8016ad8438aee2589cf5785",
+  "files": [
+    {
+      "path": "docs/spec/STATUS.md",
+      "mode": "100644",
+      "blob": "3dc96357b48ca2f715eff0217e0324a21ecb9bb1",
+      "bytes": 298502,
+      "sha256": "4f2465422d2607df587e81fef61403216fdc323e6e221c95675b1b0d473e0448"
+    }
+  ],
   "evidence": [
     {
       "path": "builder-lessons.md",
@@ -3737,6 +3745,13 @@
       "sha256": "b5dc01e79de4c6fe77a5c6a332835dd55891ad2d1ada675b07599d53de2a5ae0"
     },
     {
+      "path": "s30-ci.md",
+      "mode": "100644",
+      "blob": "76365a8598d1501cdd37688d57848e8acc4f7bcc",
+      "bytes": 722,
+      "sha256": "60f9e276213ebece34a06c2cc12a95a655d2e1968a0d807beda922d960081943"
+    },
+    {
       "path": "s30-design-a.md",
       "mode": "100644",
       "blob": "d9149a54c898173f2528740774f0727a0fe6690a",
@@ -4727,8 +4742,8 @@
   "progress": {
     "stage": 30,
     "stageBase": "204a2564c110d888860d9625e2e600e80d657f30",
-    "lastApprovedStage": 29,
-    "status": "PENDING_CI",
+    "lastApprovedStage": 30,
+    "status": "DONE",
     "unit": "Whole stage",
     "role": "coordinator",
     "completedUnits": [
@@ -4826,11 +4841,11 @@
     "wholeStagePass": true,
     "localGatesPass": true,
     "ciRun": "51802644062",
-    "ciCheck": null,
-    "nextAction": "Watch run 51802644062: build, two unit shards, two browser shards, check; read exact counts; then DONE"
+    "ciCheck": "160154155734",
+    "nextAction": "Stage 31 Title: land the joined version, second review, corrections"
   },
-  "parent": "ace084836a456fa24e0d3c9ad727428df6ccba69",
+  "parent": "fce6d827bf5fe3f1b1304bd5d9d7f8f3297df566",
   "event": "save",
-  "nonce": "76905c5b-ef22-4257-8075-3aa876459a54",
-  "recordedAt": "2026-12-25T14:52:35.352Z"
+  "nonce": "50a6ef2c-a627-4cc0-8a7f-781533c1d7aa",
+  "recordedAt": "2026-12-25T15:05:59.890Z"
 }
