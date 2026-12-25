@@ -2,6 +2,7 @@ import {describe,expect,it} from 'vitest';
 import fc from 'fast-check';
 import {bankConfig} from '@denovo/config';
 import {accountsOf,conversion,conversionDue,creditOf,emptyBook,fits,minimumOf,peopleFor,raised,solicit,work,type Book,type Client,type Draws,type Input,type Request} from '../src/businesses/data-services-book';
+import {marginOf} from '../src/businesses/data-services-economics';
 
 const q=bankConfig.dataServices,W=1000000;
 const request=(client:number,accounts:number,x:Partial<Request>={}):Request=>({client,accounts,transactions:16,price:300,minimum:Math.max(1000000,accounts*225),term:60,notice:6,target:4,deposit:2*Math.max(1000000,accounts*225),assets:1,portable:false,...x});
@@ -197,6 +198,23 @@ describe('what a month is held to',()=>{
  });
 });
 describe('outages and leaving',()=>{
+ it('lets a client choose not to renew in the last month of its term, and in no other: 15 in a hundred, on its notice',()=>{
+  // Live from month 6 for 60 months: month 65 is the last of its term.
+  const told=(month:number,u:number)=>{const h=run(book([served(1,20000)]),{month,draws:with_(1,d=>{d.clients[0]=[.999,u];})});return [h.news.map(n=>n.cause),h.book.clients[0]?.leaves];};
+  expect([told(65,.149),told(65,.151)]).toEqual([[['term'],{month:71,cause:'term'}],[[],null]]);
+  expect([64,66,125].map(m=>told(m,.149)[0])).toEqual([[],[],['term']]);
+ });
+ it('doubles the odds of a notice after a second outage within twelve months, and not at twelve',()=>{
+  // One in twenty after an outage, one in ten after the second. The first was eleven months ago, or twelve.
+  const told=(before:number,u:number)=>run(book([served(1,20000)],{outages:[12-before]}),{draws:with_(1,d=>{d.outage=[0,.5];d.clients[0]=[.999,u];})}).news.map(n=>n.cause);
+  expect([told(11,.099),told(11,.101),told(12,.049),told(12,.051)]).toEqual([['outage'],[],['outage'],[]]);
+ });
+ it('takes a lost bill off the margin on outside clients, as a direct cost',()=>{
+  // Billed four months ago and late once more: $11,998.55 is lost. 20,000 accounts are billed $60,000.
+  const h=run(book([served(1,20000,{live:12,bills:[{month:8,amount:1199855}]})]),{draws:with_(1,d=>{d.late[0]=0;})});
+  expect([h.lost,h.gross]).toEqual([1199855,6000000]);
+  expect(marginOf({...h,struck:0} as Parameters<typeof marginOf>[0])).toEqual({revenue:6000000,credits:0,direct:h.cost+1199855,margin:6000000-h.cost-1199855,charge:2800000});
+ });
  it('credits 1% an hour past the target, at most 35% to the cent, and repairs once',()=>{
   expect([creditOf(q,10000,4,4),creditOf(q,10000,38,4),creditOf(q,10000,39,4),creditOf(q,10000,72,4)]).toEqual([0,3400,3500,3500]);
   // $100,000 less a cent: 35% of it is $34,999.9965.

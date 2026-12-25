@@ -1139,6 +1139,51 @@
 ]
 },
 {
+"name": "all renew",
+"file": "packages/sim/src/businesses/data-services-book.ts",
+"from": "u<q.leave.term?'term':null",
+"to": "null",
+"tests": [
+"packages/sim/test/data-services.test.ts"
+]
+},
+{
+"name": "outages of a year ago count",
+"file": "packages/sim/src/businesses/data-services-book.ts",
+"from": "[...opening.outages.filter(m=>m>month-YEAR),month]",
+"to": "[...opening.outages,month]",
+"tests": [
+"packages/sim/test/data-services.test.ts"
+]
+},
+{
+"name": "margin leaves lost bills out",
+"file": "packages/sim/src/businesses/data-services-economics.ts",
+"from": "margin:h.gross+h.fees-h.credit-h.cost-h.lost",
+"to": "margin:h.gross+h.fees-h.credit-h.cost",
+"tests": [
+"packages/sim/test/data-services.test.ts"
+]
+},
+{
+"name": "platforms all shared",
+"file": "packages/sim/src/businesses/data-services.ts",
+"from": "PLATFORMS.filter(p=>q.platforms.includes(p))",
+"to": "PLATFORMS",
+"tests": [
+"packages/sim/test/data-services-game.test.ts"
+]
+},
+{
+"name": "second processor not loaded",
+"file": "packages/sim/src/businesses/validation.ts",
+"from": "      c.terms.dataServices||\n",
+"to": "",
+"tests": [
+"packages/sim/test/data-services-game.test.ts"
+]
+},
+{
 "name": "closed and still forecast",
 "file": "packages/sim/src/businesses/selectors.ts",
 "from": "d.id===c.id&&(d.completed===undefined||d.completed>=s.meta.monthIndex-1)",

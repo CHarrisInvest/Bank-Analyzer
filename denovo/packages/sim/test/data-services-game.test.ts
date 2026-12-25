@@ -9,7 +9,8 @@ import {allocate,unpack} from '../src/businesses/profit';
 import {cents} from '../src/core/money';
 import {trial} from '../src/corporate/payout';
 import {setup} from '../bin/servicing';
-import {rent,ask,balance,bench,child,CAPITAL,desk,last,lifted,mandate,need,paper,QUIET,route,terms,with_} from '../bin/data-services';
+import {rent,ask,balance,bench,child,CAPITAL,desk,last,lifted,mandate,need,paper,QUIET,route,terms,windDown,with_} from '../bin/data-services';
+import {COST_PARTS} from '../src/game/operations';
 
 const b=bench(QUIET),{engine,play,sign,send}=b,c=engine.catalog;
 const code=(leaf:number)=>need(c.chart.leaves[leaf]).code;
@@ -263,6 +264,11 @@ describe('a month on both books',()=>{
   const bad=again(s);last(bad).input.lent=201;
   expect([invalidDataServices(c,s,false,false),invalidDataServices(c,bad,false,false)]).toEqual([false,true]);
  });
+ it('recovers the fees of the bank’s core and digital platforms alone, not of the one it makes loans on',()=>{
+  const s=fresh(),put=(part:(typeof COST_PARTS)[number],v:number)=>{s.operations.month[COST_PARTS.indexOf(part)]=v;};
+  put('core',700000);put('digital',80000);put('origination',9000);
+  expect(sharedCosts({catalog:c,markets:null},s).platform).toBe(780000);
+ });
  it('carries its part of the bank’s shared costs in the management accounts by the people lent, not by those agreed',()=>{
   const s=fresh(),h=last(s),of=(method:'revenue'|'rwa')=>need(allocate(unpack(c,need(s.management.history.at(-1))),method).find(f=>f.product==='affiliate.1'));
   for(const method of ['revenue','rwa'] as const){
@@ -460,6 +466,15 @@ describe('exit, forecasts and saves',()=>{
   expect(again(s).entityBooks).toEqual(s.entityBooks);
   // The line may open again as a new case.
   expect(engine.submitDecisions(s,{business:{id:2,month:s.meta.monthIndex,action:'launch',terms}}).ok).toBe(true);
+ });
+ it('loads with a second processor beside the first, which has closed: as it is signed, in review and in force',()=>{
+  const s=windDown(b,fresh()),again_=()=>{expect(engine.hash(again(s))).toBe(engine.hash(s));};
+  // The line is open again once a month has passed since it closed. What it has left goes home meanwhile.
+  sign(s,{entityOrders:[{id:1,month:s.meta.monthIndex,action:'distribute',amount:need(engine.businesses(s).cases[0]?.entity).distributionCeiling}]});play(s);
+  sign(s,{business:{id:2,month:s.meta.monthIndex,action:'launch',terms}});again_();
+  play(s);again_();
+  b.clear(s);again_();
+  expect(s.businesses.cases.map(x=>[x.terms.line,x.status])).toEqual([['processing','runoff'],['processing','effective']]);
  });
  it('is in a forecast up to the month it closes in, and not again after it',()=>{
   const s=fresh();
