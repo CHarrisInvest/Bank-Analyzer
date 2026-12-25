@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 960,
+  "sequence": 961,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-25T11:54:13.502Z"
+    "heartbeat": "2026-12-25T12:04:07.338Z"
   },
   "base": "204a2564c110d888860d9625e2e600e80d657f30",
   "candidate": "9254b0fd9c2797709a67d672f648fc8cf9b6987d",
@@ -4907,6 +4907,13 @@
       "sha256": "4f79a61462bd53b915f0057ba4dcd1dc4164fc7376d418d2648e54d067b93d25"
     },
     {
+      "path": "s31b-251203.txt",
+      "mode": "100644",
+      "blob": "77c125d5fcb370939da403c301b382b72811b2cc",
+      "bytes": 258416,
+      "sha256": "5ec7791cd951799d72988ce125fee1015cb773b54405bafb4d497280e00051f8"
+    },
+    {
       "path": "s32-b1-handoff.md",
       "mode": "100644",
       "blob": "e0eec0b74a860a67ae7c7df6cc20903ba17ca679",
@@ -5226,8 +5233,8 @@
     "ciCheck": null,
     "nextAction": "Unit a's builder makes round 3 (s30-fix-w3.md); then GitHub, then r1 and r2 recheck the fixes and what they touch"
   },
-  "parent": "81d278503c6e881884a8648f6213809e2d47c73f",
+  "parent": "8faa868edb76bec634df8f653ea0316cf1a66186",
   "event": "save",
-  "nonce": "2b720619-1903-4d16-b5a8-00fc892c953d",
-  "recordedAt": "2026-12-25T11:54:13.502Z"
+  "nonce": "664bb063-645f-4143-a528-1ea103c9880c",
+  "recordedAt": "2026-12-25T12:04:07.338Z"
 }
