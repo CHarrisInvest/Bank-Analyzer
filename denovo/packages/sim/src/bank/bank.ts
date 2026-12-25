@@ -44,6 +44,8 @@ export interface PlayerBank {
   msrReserve?: number;
   financialInvestment?: number;
   operatingCash?: number;
+  /** What the companies the bank owns owe others, with the allowance on their loans, cents: at the close of `through` and of the two months before it, the latest first (`businesses/books.ts`, `companyDebts`). Absent where they owe nothing. */
+  companyDebts?: { through: number; owed: number[] };
   finance: Finance;
   name: string;
   ledger: Ledger;
