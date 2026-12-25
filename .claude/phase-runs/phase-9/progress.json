@@ -2,15 +2,23 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 827,
+  "sequence": 828,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-25T01:03:46.555Z"
+    "heartbeat": "2026-12-25T01:18:24.325Z"
   },
   "base": "204a2564c110d888860d9625e2e600e80d657f30",
-  "candidate": "218cc484f2dd9a19b60732867a8434d7d7075325",
-  "files": [],
+  "candidate": "e106a1bfa1ca64773603e8248ba65cbdc5423731",
+  "files": [
+    {
+      "path": "docs/spec/STATUS.md",
+      "mode": "100644",
+      "blob": "9c1516b940c38cacec0dbd29e187413ef2630dc8",
+      "bytes": 274616,
+      "sha256": "fafd5ae2828113b49b3061269cc0f53607d05cb6b4a2bf2cab7932411672e38f"
+    }
+  ],
   "evidence": [
     {
       "path": "builder-lessons.md",
@@ -3114,6 +3122,13 @@
       "sha256": "410ef94c62199717b75d591f76d577bb1657546a4695a6c8ebcdb329aa9cef88"
     },
     {
+      "path": "s29-ci.md",
+      "mode": "100644",
+      "blob": "bf9fdcc979acfa6c2cb4041004ffb9fdfe6ec846",
+      "bytes": 300,
+      "sha256": "2fe34abd0440eebdc19c7e29bfb79e30b0df1d7c40ea2340eba48ff43f80963d"
+    },
+    {
       "path": "s29-d-brief.md",
       "mode": "100644",
       "blob": "8824c7a1cc19f2437b2bd4ed5b3996fb0ac71462",
@@ -3660,6 +3675,27 @@
       "sha256": "6e258ca2a0a8caae43c0850e096d45c767059436b54ba25d316a0a68f1d29919"
     },
     {
+      "path": "s30-a-orders.md",
+      "mode": "100644",
+      "blob": "3fec1e8875d64f7914dfb9778a9d0fd1f1ef77f0",
+      "bytes": 872,
+      "sha256": "7e2133f4e14af23e22d1475485db5bf0a4d214ad0593f1af87ab48880097ec5f"
+    },
+    {
+      "path": "s30-brief.md",
+      "mode": "100644",
+      "blob": "92e8acbaf21eeadf297477ee4a92cb44960a131d",
+      "bytes": 7307,
+      "sha256": "d8fb953aa5881bcecd4aa065240cee6643b398aa63b4b5ea1cd8b9bf2ab4d995"
+    },
+    {
+      "path": "s30-checklist.md",
+      "mode": "100644",
+      "blob": "2662756196dfad8beb95825a6ae587e58f79b87f",
+      "bytes": 14085,
+      "sha256": "b5dc01e79de4c6fe77a5c6a332835dd55891ad2d1ada675b07599d53de2a5ae0"
+    },
+    {
       "path": "s31-lessons.md",
       "mode": "100644",
       "blob": "8060916a94c2cb51cb3e80ec28c212d9f8d1ad64",
@@ -3672,6 +3708,13 @@
       "blob": "e4186de0259e1e5641031f63beba0d7bffeaf205",
       "bytes": 3730,
       "sha256": "f5734984542df011349a5aa2cdffb977f87fe48314691dbab6742e98c514bc95"
+    },
+    {
+      "path": "s31-session.md",
+      "mode": "100644",
+      "blob": "38417b0ce9d3a6d8dbe024b54edc8acb1abe7758",
+      "bytes": 327,
+      "sha256": "3a24b58977617a40c31f4702a936e45b8093c09794e6c8be8349bb1e0f344a3a"
     },
     {
       "path": "s32-b1-handoff.md",
@@ -3936,8 +3979,8 @@
   "progress": {
     "stage": 29,
     "stageBase": "cff85516bb486de277ca68ca6dad3b2e50778869",
-    "lastApprovedStage": 28,
-    "status": "PENDING_CI",
+    "lastApprovedStage": 29,
+    "status": "DONE",
     "unit": "Whole stage",
     "role": "coordinator",
     "completedUnits": [
@@ -4039,11 +4082,11 @@
     "wholeStagePass": true,
     "localGatesPass": true,
     "ciRun": "51698617337",
-    "ciCheck": null,
-    "nextAction": "Watch GitHub run 51698617337 for 204a2564 to its end: six jobs, counts; then DONE. Then the second session for Stage 31 from that commit, and Stage 30 unit a here"
+    "ciCheck": "159819712034",
+    "nextAction": "Stage 30 unit a here; the second session for Stage 31"
   },
-  "parent": "b6b0eb1bfa17dadeda3e78e25feb2424fe6b1e1d",
+  "parent": "710493a54578e8760f8b29d19aa86122ed47e745",
   "event": "save",
-  "nonce": "02f1302e-b649-4d4d-9994-136c4ab70208",
-  "recordedAt": "2026-12-25T01:03:46.555Z"
+  "nonce": "f814a0f8-1904-4ff4-812c-4469c6aec2c2",
+  "recordedAt": "2026-12-25T01:18:24.325Z"
 }
