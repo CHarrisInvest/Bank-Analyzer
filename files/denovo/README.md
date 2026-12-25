@@ -8634,7 +8634,7 @@ cents, rates annual decimals, months counted from zero. Nothing reads the shippe
 ### Processing worked examples
 
 **The opening.** Filed in month 8, granted in 10, in force in 17 after a consent asked again. Its parent pays in $9,000,000 over three months, and the opening is paid in 21.
-With no client it costs $177,318.96 a month in month 26, and pays the bank $23,536.34 more.
+With no client it costs $177,319.00 in month 26, and pays the bank $23,836.37 more.
 
 **Two contracts** at $3.00, for 60,000 and 40,000 accounts of 16 transactions:
 
@@ -8652,51 +8652,53 @@ They fill the first step to the account, and a third contract is refused.
 |---|---:|
 | Accounts / of them waiting for want of room | 100,266 / 266 |
 | Billed to clients | $300,000.00 |
-| People, platform, licence and networks | $301,036.14 |
-| Margin on outside clients | −$1,036.14 |
-| Charge from the bank, on both books and in none of the group's | $27,020.67 |
-| The company's result | −$28,056.81 |
-| Without client 2, which is 60.2% of the bills | −$135,282.14 |
+| People, platform, licence and networks | $301,036.49 |
+| Margin on outside clients | −$1,036.49 |
+| Charge from the bank, on both books and in none of the group's | $27,329.76 |
+| The company's result | −$28,366.25 |
+| Margin without client 2, which is 60.2% of the bills | −$135,282.49 |
 
 One full step just fails to pay for itself. **By hand**, a conversion of 30,000 accounts takes seven months and $265,000, or $37,857.14 a month; its deposit of
 $135,000 covers the first bill of $90,000 and $45,000 of the second.
 
-**Too few people.** Cut from seven to three in month 38, the team costs $411,202.07 that month with its notice. In month 39 the work of 40,600 accounts waits, the bill
+**Too few people.** Cut from seven to three in month 38, the company costs $411,203.02 that month with their notice. In month 39 the work of 40,600 accounts waits, the bill
 falls to $180,000.00, and client 3, which nobody serves, has cause to leave.
 
 **A rough world**, with outages, failures and late payers made many times as likely. Client 3 fails before it is live. Client 2 goes live in month 37, after two slips, in a month with an outage of 42 hours: 38 over the four its contract allows,
-which the cap holds to 35%, $63,000.00 of a $180,000.00 bill, and $180,000.00 of repair. An outage of 25 hours in month 44 credits 21%, $38,241.00. By then four months' bills are unpaid, $688,359.00 in all, and of the bank's $28,840.00 the company
-pays $1,508.21. The rest stands covered by the bills and is paid the month after.
+which the cap holds to 35%, $63,000.00 of a $180,000.00 bill, and $180,000.00 of repair. An outage of 25 hours in month 44 credits 21%, $38,241.00. By then four months' bills are unpaid, $688,359.00 in all. $6,109.62 of its suppliers' bills wait, and none of the bank's charge of $30,042.35
+is paid. That stands covered by the clients' bills, and both are paid the month after, when the clients pay.
 
-**The way out.** The end is signed after month 37. Both clients are served through their six months of notice, to month 43. In 44 the team and the platform are paid off once, for $680,824.26, and $2,421,634.52 goes home by a vote, with nothing left.
+**The way out.** The end is signed after month 37. Both clients are served through their six months of notice, to month 43. In 44 the team and the platform are paid off once, for $680,825.31, and $2,414,014.18 goes home by a vote, with nothing left.
 
 ### Processing break-even study
 
 The study's points and its two bands, 75,000 to 250,000 accounts to break even and 36 to 120 months to be earned back, were frozen in `data-services.json` before it was run, from an estimate by hand. **That estimate put opening costs and early losses at
-$2.5 million. It was wrong, by about four times:** the study's deepest hole is $10.07 million. The band was not moved.
+$2.5 million. It was wrong, by about four times:** the study's deepest hole is $10.31 million. The band was not moved.
 
 `src/businesses/data-services-economics.ts` works each case, and `bin/data-services-study.ts` solves it again by a sheet of its own and stops the example where they differ: 18 cases on five bases, 90, agree. The cases are three prices, 15% apart, 4, 7 and 14 requests a year, all won, and
 ordinary times or a downturn that never ends.
 
 **What the accounts charge.** The bank's row of the line bears the bank's common costs by the people it lends (9.32.27): the two bases "as kept". The other two are what the business would carry if the company's own people and work weighed the bank's pools too, as catalog 27's broker-dealer does (9.17.9).
 They are measured over twelve months of a company that serves the accounts at which the usual price breaks even, with four clients, two steps and seven people, nobody converting and nobody idle, by a rule fixed beforehand.
-**The first figures of the last two bases counted some shared costs twice**, some $25,000 a month, and those of the middle two set costs of one month beside the charge of another. The full review found both.
-
-The figures below on every basis but the first are what the review worked out and the correction is to give: **to be checked against f2-handoff.md**.
+**The first figures of the last two bases counted some shared costs twice**, some $25,000 a month, and all set a year at work beside the charge of the opening month. The full review found both. One charge, of the twelve months measured, $30,428.45, now stands on all five bases, so that the first column moved too.
+Over that charge the bank's row bears $26,450.21 a month by revenue and $23,382.76 by risk weight as kept, and both rows $184,337.10 and $162,651.34 if the company weighed.
 
 | Usual price and pace | Own costs | Kept, by revenue | Kept, by risk weight | Would carry, by revenue | Would carry, by risk weight |
 |---|---:|---:|---:|---:|---:|
-| Accounts to break even | 126,264 | 144,945 | 139,782 | 249,253 | 235,803 |
-| Recovered in month | 74 | 78 | 77 | 104 | 99 |
-| Deepest hole | $10.07M | $11.09M | $10.96M | $19.75M | $18.48M |
-| Of 18 cases: in the band of accounts / above it | 18 / 0 | 18 / 0 | 18 / 0 | 12 / 6 | 12 / 6 |
-| Recovered in ten years, of 18 | 11 | 11 | 11 | 6 | 6 |
+| Accounts to break even | 129,321 | 144,895 | 139,693 | **251,877** | 238,417 |
+| Recovered in month | 75 | 78 | 78 | 105 | 101 |
+| Deepest hole | $10.31M | $11.35M | $11.22M | $18.70M | $17.51M |
+| Of 18 cases: in the band of accounts / above it | 18 / 0 | 18 / 0 | 18 / 0 | 6 / 12 | 12 / 6 |
+| Recovered in ten years, of 18 | 11 | 10 | 10 | 6 | 6 |
 
-On its own costs the price decides: 166,661 accounts at 15% less, 126,264 at the usual price and 84,293 at 15% more. At 15% more a second step undoes the profit from 100,001 accounts to 102,334. Misses, kept:
+On its own costs the price decides: 170,465 accounts at 15% less, 129,321 at the usual price and 86,848 at 15% more. A new step may undo a profit: the second from 100,001 accounts to 104,890 at the high price, the third from 200,001 to 202,099 at the low one. Misses, kept:
 
-- **Never recovered in ten years, 7 of 18 on own costs.** One in ordinary times, at the lowest price and the fewest requests. Six in the downturn: the lowest price at every pace, the usual price at 4 and 7 requests and the high one at 4. All seven pay their way by the end, too late to recover the opening and early losses.
-- **The same seven on each of the two bases as kept.** In the worst, the lowest price and pace in a downturn, too few clients come in ten years to fill the platform to its break-even.
-- **With its own people and work weighed too**, six cases of each basis are above the band and twelve never recover (to be checked against f2-handoff.md). At this scale the business is about as large as the example's small bank, which is why common costs weigh so much.
+- **The base case itself, if the company's own people and work bear common costs by revenue: 251,877 accounts, 1,877 over the band.** By risk weight it is inside, at 238,417.
+- **Above the band, 18 of 90, all on the two bases as they would weigh.** By revenue every case at the usual price and the low one, twelve; by risk weight every case at the low one, six. The band's estimate did not count such costs.
+- **Never recovered in ten years, 7 of 18 on own costs.** One in ordinary times, at the lowest price and the fewest requests. Six in the downturn: the lowest price at every pace, the usual price at 4 and 7 requests and the high one at 4. Six of the seven pay their way by the end, too late to recover the opening and early losses.
+  In the other, the lowest price and pace in a downturn, too few clients come in ten years to fill the platform to its break-even.
+- **8 of 18 on each of the two bases as kept.** The same seven, and the high price at 7 requests in a downturn.
+- **12 of 18 on each of the two bases as they would weigh.** Every downturn but the high price at 14 requests, the lowest price at every pace, and by either method the usual price at 4 requests. At this scale the business is about as large as the example's small bank, which is why common costs weigh so much.
 
 No case is under a band on any basis, and no figure was changed after the study was run. At the usual price it takes seven or eight clients of the average size. 12 §3's $10 billion stays advice and locks nothing.
 
@@ -8719,9 +8721,10 @@ pnpm sim:run --months 120 --industry --planning --profitability --span trailing 
 | Joined onto Stage 31, and searched for the faults of Stages 29 to 31 | 43 places in 17 files, line by line. Seven states by twelve orders: a dividend, a commitment, an advance, a contract, a step and capital that were signed and came to nothing are refused at the signature (9.32.33). A cure that did not cure, tax without cash, deposits spent in a wind-down and 23 altered tax fields that loaded were mended. The study had been measured on an idle team, and was measured again at work |
 | On GitHub before the correction, run 51819444924, tree fd40256b | 4,706 tests, lint, types and every inherited example passed. All 100 deliberate errors caught. Of 183 runs of long play five failed: altered saves in which support figures of a closed month's tax still loaded |
 | Full review, by two reviewers | Failed on four small findings. The bank's quotes for people and platform stayed at 2026 prices, so that a processor opened in year 22 paid 36% under the market. Two bases of the study counted shared costs twice. A processor that had paid all it owed was refused its restart for an opening paid long ago, where its parent had under $20M of equity. And staffing taken back by hand let go two of four people a policy had hired. The money held to the cent in 34 games of 2,628 bank-months and some 600 more, and 12 games of 60 to 90 months, a failing bank, a parent in default and thirteen years unrescued stopped nowhere |
-| Correction round 1 of 2 | To be filled by the coordinator |
-| The corrected version on GitHub: every test, the examples, long play, deliberate errors | To be filled by the coordinator |
-| Recheck, and final verdict | To be filled by the coordinator |
+| Correction round 1 of 2 | All four mended. The market's prices for the bank's people and platform follow the price level, in the launch, the month's bill, the guidance and the check of a save, played for launches in months 8, 117 and 262 and a renewal in 100. The study reads both rows from one split. A parent under $20M restarts its processor. Staffing taken back by hand keeps the team in force. Beside them, tests for five rules that had none, and every figure of a closed month's tax proved on load. 20 deliberate errors caught, no pinned hash moved, no saved field or config figure changed |
+| The corrected version on GitHub: every test, the examples, 195 runs of long play, 118 deliberate errors | To be filled by the coordinator |
+| Recheck by the same two reviewers | To be filled by the coordinator |
+| Fresh full review by a third, since the correction changed how a bill is reckoned, and final verdict | To be filled by the coordinator |
 | W13, three alternating pairs, on the coordinator's machine alone | To be filled by the coordinator |
 | The final chain: from this stage its fourteen steps run on GitHub, on several machines, by the same commands and the same judgment (the owner, 25 December 2026; 9.32.41) | To be filled by the coordinator |
 | The timed ten-year game, by itself on the coordinator's machine | To be filled by the coordinator |

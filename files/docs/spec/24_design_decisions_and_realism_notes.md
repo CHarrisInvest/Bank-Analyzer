@@ -13890,7 +13890,7 @@ share needs 54 and 49.
 Row 32 of 9.P1 (catalog 40), after 18, 22 and 23, in the
 [Phase 9 run](STATUS.md#phase-9-run-stages-2636). Base 06e7a26c. Built in a
 side copy beside Stage 29 (9.28.38) and joined onto Stage 31.
-[Decisions 9.32.1–41](OWNER_DECISIONS.md#phase-9-stage-32--processing).
+[Decisions 9.32.1–43](OWNER_DECISIONS.md#phase-9-stage-32--processing).
 [Worked examples and evidence](../../denovo/README.md#processing). Judgment
 figures, each with its reason, are in
 `config/data/businesses/data-services.json`.
@@ -13909,6 +13909,8 @@ and staff are apart. With no agreement signed the line is what it was.
 **Deviations and what is left.** The clients are invented, and no bank of the
 game is billed (9.32.5): Stage 34. A vendor's failure and joint events: Stage
 33. Screens: Stage 35. Buying a processor: Phase 10. New open items 84–95.
+With this commit come [how Phase 9 was run](RUNNING_A_PHASE.md), its
+[tools](RUNNING_A_PHASE_TOOLS.md) and [lessons for builders](LESSONS_FOR_BUILDERS.md), at the owner's request.
 
 **Said plainly.**
 - Outside suppliers are paid before the bank (9.32.13), and the bank lends a
@@ -13917,8 +13919,10 @@ game is billed (9.32.5): Stage 34. A vendor's failure and joint events: Stage
 - The board asks no cash for an opening paid long ago when this line restarts
   (9.32.31), as it still does of every other line. Told to the owner too.
 - A processor nobody rescues or closes never ends, and its debts grow (9.32.38).
-- On its own costs the base case needs 126,264 accounts and ten million
+- On its own costs the base case needs 129,321 accounts and ten million
   dollars before it pays; 7 of its 18 cases never earn that back in ten years.
+- If its own people and work bore the bank's common costs by revenue, the base
+  case would need 251,877 accounts, 1,877 over its band. The miss is kept.
 - The hand estimate behind the band of months put opening costs and early
   losses at $2.5M. The study's deepest hole is four times that. The band stands.
 
@@ -13933,17 +13937,17 @@ idle months in a study among them. The full review, by two reviewers, failed
 on four small findings: the bank's quotes stayed at 2026 prices for a late
 launch, two bases of the study counted shared costs twice, a restart was
 refused for an opening already paid, and staffing taken back by hand let go
-the team a policy had hired. Correction round 1 of 2:
-Its results, the recheck and the final verdict: To be filled by the coordinator.
+the team a policy had hired. Round 1 of 2 mended all four. Since it changed
+how a bill is reckoned, the same two reviewers recheck it and a third reviews
+the whole stage afresh. Both verdicts: To be filled by the coordinator.
 
-**The study, misses kept** (usual price and pace; the last four columns to be
-checked against f2-handoff.md):
+**The study, misses kept** (usual price and pace):
 
 | | Own costs | Kept, by revenue | Kept, by risk weight | Would carry, by revenue | Would carry, by risk weight |
 |---|---|---|---|---|---|
-| Accounts to break even | 126,264 | 144,945 | 139,782 | 249,253 | 235,803 |
-| Recovered in month | 74 | 78 | 77 | 104 | 99 |
-| Of 18 cases, above the band of accounts | 0 | 0 | 0 | 6 | 6 |
+| Accounts to break even | 129,321 | 144,895 | 139,693 | 251,877 | 238,417 |
+| Recovered in month | 75 | 78 | 78 | 105 | 101 |
+| Of 18 cases: above the band; recovered in ten years | 0; 11 | 0; 10 | 0; 10 | 12; 6 | 6; 6 |
 
 | Measure | Result |
 |---|---|
