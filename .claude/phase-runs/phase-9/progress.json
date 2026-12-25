@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1016,
+  "sequence": 1017,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-25T16:35:26.085Z"
+    "heartbeat": "2026-12-25T16:36:57.453Z"
   },
   "base": "7bb1b891d864332a275548a263a5be87ad85fd09",
   "candidate": "65b38b608caf103f912f3b8eb0ec293ec6fef02f",
@@ -523,6 +523,13 @@
       "blob": "33a4be526163d7167c8668aaa112293ef345edff",
       "bytes": 936,
       "sha256": "e6a234cf231d23d3183e5955b4d13f7a5e3dc5aa5c27bd48ee58418e2e4ef0ee"
+    },
+    {
+      "path": "owner-answers-s33.md",
+      "mode": "100644",
+      "blob": "3863ad64adf2f785a43cea7161c2944c1b80c74f",
+      "bytes": 1089,
+      "sha256": "a3884229c89e98a7c211e864615a4b4c00716ca391f90b19e311ea296099091d"
     },
     {
       "path": "owner-answers-takeover-rechecks.md",
@@ -5131,6 +5138,13 @@
       "sha256": "22406807d0efa000fdeaf4bd09949c6f66711be46734fca59a5ce6cdf7405816"
     },
     {
+      "path": "s33-checklist.md",
+      "mode": "100644",
+      "blob": "a42bd6d4690ea03549228000dfecaa6593a03db7",
+      "bytes": 15382,
+      "sha256": "4f7c9759fad9e2891d85136c214a0715f1f9e6e93e3079ddf3a0cb0636af8018"
+    },
+    {
       "path": "s33-design-draft.md",
       "mode": "100644",
       "blob": "799a8878a2f3a5e658f0e8e092231c474dc2ead7",
@@ -5279,7 +5293,8 @@
       "Stage 31, whole-stage correction round 2 of 2, sent in one batch to its builder (the second session) on 25 December 2026: the study's common costs measured, the five territories, tests for the untested rules, a partner's office without staff, one sentence of guidance. A batch of capital orders over the owner's free cash is left to Stage 34, the shared rule of all lines.",
       "Stage 33's checklist and design drafted ahead of time, papers only (s33-checklist-draft.md, s33-design-draft.md). Not frozen: two questions are before the owner.",
       "Stage 31 round 2 of 2 handed in READY (746bae59, 18 minutes; s31-fix-3.md, s31-fix-3.patch.txt), joined and landed: tree e418c63a. The study now carries measured common costs: base case 25 files a month by revenue, 24 by risk weight, 8 on own costs; no case inside its band of files with common costs, misses kept. GitHub started; recheck by t1 and t2 (s31-recheck-2.md), then a fresh reviewer's final word.",
-      "Stage 31's records written (s31-i-handoff.md). Supplied game 1 of 6, ten years, on the landed version: see s31-supplied-1.md."
+      "Stage 31's records written (s31-i-handoff.md). Supplied game 1 of 6, ten years, on the landed version: see s31-supplied-1.md.",
+      "Owner's answers for Stage 33, 25 December 2026: yes to both (owner-answers-s33.md). Checklist frozen (s33-checklist.md). Unit 1 begins now in a copy of its own, on Stage 31's landed tree."
     ],
     "assumptions": [],
     "reviewFindings": [
@@ -5322,8 +5337,8 @@
     "ciCheck": null,
     "nextAction": "t1 and t2 on the fixes, then a fresh final reviewer; GitHub on e418c63a; records; supplied game; W13; chain; commit"
   },
-  "parent": "de132bf09fd57bf304e19d597d94aa5dfa3b0085",
+  "parent": "12dc41d18f8b496586abe86219d69cba39f4621d",
   "event": "save",
-  "nonce": "888277ed-217b-4333-a0f7-394a4286452d",
-  "recordedAt": "2026-12-25T16:35:26.085Z"
+  "nonce": "d979345e-cf44-4737-b58b-df70aeccc9ab",
+  "recordedAt": "2026-12-25T16:36:57.453Z"
 }

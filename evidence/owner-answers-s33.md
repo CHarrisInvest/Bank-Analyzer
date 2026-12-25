@@ -1,0 +1,5 @@
+# Owner's answers for Stage 33 (shared shocks), 25 December 2026, about 16:40 UTC
+The owner: "Address the open items/questions as recommended". The questions, as put to the owner, and what was recommended:
+1. Should storms and supplier failures happen in every game, including the standard test game? Yes, every game, for every bank in a struck county. The standard game's reference results are reset once, with before and after shown. With storms and supplier failures switched off the game must still match today's to the cent. If bad luck makes the standard bank miss a fixed target (such as a profit by its 36th month), the work stops and the owner is shown; the storms are not softened to pass.
+2. May Stage 33 be built in three parts instead of the approved four, the first two started now? Yes. Only the last part needs Stages 31 and 32 finished. Stages are committed in order. The second part changes how loan losses are worked out and has an early review.
+Not taken: storms only for banks with one of the new businesses; an on/off choice at a new game; four parts after Stage 32.
