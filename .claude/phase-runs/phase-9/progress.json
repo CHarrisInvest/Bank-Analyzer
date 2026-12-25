@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 914,
+  "sequence": 915,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-25T06:17:44.366Z"
+    "heartbeat": "2026-12-25T06:29:48.178Z"
   },
   "base": "204a2564c110d888860d9625e2e600e80d657f30",
   "candidate": "8c0194d90b2093123f23ac8c5d85b63798ccca8c",
@@ -4438,6 +4438,13 @@
       "sha256": "5668cf3789634b593b04cf612e6c361963e127a940462d6484b25c529eab2380"
     },
     {
+      "path": "s30-owner-runs.md",
+      "mode": "100644",
+      "blob": "0e7d33d67d3708945b6b3280b8fd18e9801a7c3e",
+      "bytes": 1487,
+      "sha256": "e6f34430e6161828d62d7711dd6875f7296a4d43a3ede5e6b58a643155f5f168"
+    },
+    {
       "path": "s30-p1-report.md",
       "mode": "100644",
       "blob": "25f3ffc7c80c08f92d63b6a3a123b58af90f7273",
@@ -4583,6 +4590,13 @@
       "blob": "0b5244fc47d2d94b24e61af15eca97dbb5cb5111",
       "bytes": 24380,
       "sha256": "6d6d3c3cbbcb51a2ab59aa9c8c61e4f981dac74bf26e3a3de289581ebc29259a"
+    },
+    {
+      "path": "s30-suite-d.md",
+      "mode": "100644",
+      "blob": "d1e9a64f63ae384851eb1b0d251b80794518d60e",
+      "bytes": 25501,
+      "sha256": "e0cdd34a72ef90f33120f2490157deb5f67f34ce04caacd07056b5a5d7fd60a9"
     },
     {
       "path": "s31-250519.txt",
@@ -5050,8 +5064,8 @@
     "ciCheck": null,
     "nextAction": "Full review of 30 (r1, r2), GitHub suite 30d, records; if it fails stop and go to the owner; then W13, chain, commit; then Stage 31 from m31"
   },
-  "parent": "ae00a1a63a03921be15f299a1f66d5bc9010bd5f",
+  "parent": "fe1372822cd3d9473b09316f25ea34349162b1da",
   "event": "save",
-  "nonce": "c1dc7a5b-54ff-4a50-8e2f-d2a77bb1d6aa",
-  "recordedAt": "2026-12-25T06:17:44.366Z"
+  "nonce": "3fe2fd21-0025-4a04-b90f-cc674968c18c",
+  "recordedAt": "2026-12-25T06:29:48.178Z"
 }
