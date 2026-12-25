@@ -1,8 +1,8 @@
 import {beforeEach,describe,expect,it,vi} from 'vitest';
 import {bankConfig,CRA_RATINGS,type BusinessTerms} from '@denovo/config';
 import type {DecisionPatch,GameState} from '../src/index';
-import {busyBench,child,desk,last,line,need,partner,route,sells} from '../bin/title-company';
-import {dueOf} from '../src/businesses/title-company';
+import {busyBench,child,closes,desk,last,line,need,partner,route,sells} from '../bin/title-company';
+import {dueOf,invalidTitleCompanies} from '../src/businesses/title-company';
 
 // The month's mistakes written by hand, and none otherwise.
 let next:number[]=[];
@@ -144,4 +144,40 @@ it('takes from its owner what is free there and not what is only in its cash',()
  // Part of the holding company's cash is spoken for: its own bills, debt or dividends.
  const s=earns(),{parent}=s.organization;need(parent?.review).capacity=1_000_000;expect(b.balance(need(parent).ledger,'1120')).toBeGreaterThan(1_000_001);
  expect(b.allowed(s,b.fund(s,'capitalize',1_000_000))).toBe(true);expect(b.allowed(s,b.fund(s,'capitalize',1_000_001))).toBe(false);
+});
+it('knows of what the month ahead brings: a fee signed for, closers who come or go, and tax owed',()=>{
+ // Little paid in and earnings kept, so that its cash is the lesser and every bill ahead is seen in it.
+ const s=b.start(small(3,0),6_000_000);sign(s,b.policy(s,{closers:1}));play(s,20);
+ const own=(x:GameState)=>b.balance(child(x).ledger,'1120')-child(x).tax.payable-last(x).held,bills=(n:number,let_=0)=>n*each+3*let_*each+q.platform.own+q.review+n*q.files*q.search;
+ const thin=(x:GameState)=>{const at=need(b.c.chart.leafByCode.get('1120')),{closing}=need(child(x).ledger.periods.at(-1)),spare=own(x)-8_000_000;(closing as Float64Array)[at]=Number(closing[at])-spare;child(x).ledger.balances[at]=Number(child(x).ledger.balances[at])-spare;return x;};
+ const a=thin(engine.load(save(s)));expect(kept(a)).toBeGreaterThan(8_000_000-bills(1));expect(child(a).tax.payable).toBeGreaterThan(0);
+ expect(own(a)).toBe(8_000_000);expect(ceiling(a)).toBe(8_000_000-bills(1));
+ need(a.entityBooks?.titleCompanies?.[0]).pending={id:1,month:month(a),license:'NV'};expect(ceiling(a)).toBe(8_000_000-bills(1)-q.state.filing);
+ const more=engine.load(save(s));sign(more,b.policy(more,{closers:3}));play(more,3);expect(need(desk(more).change).due).toBe(month(more));thin(more);expect(ceiling(more)).toBe(8_000_000-bills(3));
+ const less=engine.load(save(s));sign(less,b.policy(less,{closers:3}));play(less,4);expect(last(less).seats).toBe(3);sign(less,b.policy(less,{closers:1}));play(less,2);
+ expect(need(desk(less).change).due).toBe(month(less));thin(less);expect(ceiling(less)).toBe(8_000_000-bills(1,2));
+});
+describe('a save nobody could have made',()=>{
+ it('with both kinds of company at work is refused, and with the other called off is not',()=>{
+  const s=earns(),other=structuredClone(line(s,1));Object.assign(other,{id:2,terms:closes,status:'review',effective:null,signed:month(s)-1});s.businesses.cases.push(other);
+  expect(invalidTitleCompanies(b.c,s,false,false)).toBe(true);other.status='cancelled';expect(invalidTitleCompanies(b.c,s,false,false)).toBe(false);
+ });
+ it('with somebody deciding whom nobody chose is refused',()=>{
+  const s=earns();expect(s.settings.modes.staffing).toBe('manual');expect(desk(s).policy.mode).toBe('manual');
+  desk(s).policy={...desk(s).policy,mode:'delegated'};expect(()=>engine.load(save(s))).toThrow(/title company/i);
+ });
+});
+it('refuses a change of style that takes the reviews from a signed order, and terms beside a signed end',()=>{
+ const s=earns();sign(s,b.policy(s,{mode:'delegated',review:false}));play(s);expect(b.allowed(s,{style:'handsOn'})).toBe(true);
+ sign(s,b.fund(s,'advance',1_000_000));expect(b.allowed(s,{style:'handsOn'})).toBe(false);expect(b.allowed(s,{style:'chair'})).toBe(true);
+ // The end of a company drops what is signed for it, so that terms signed after it would come to nothing.
+ const x=earns();sign(x,b.act(x,'runoff'));expect(b.allowed(x,b.policy(x,{price:'premium'}))).toBe(false);
+});
+it('stays run by hand where terms are signed by hand as staffing is handed over, until the next change, as the guidance says',()=>{
+ for(const first of ['terms','staffing'] as const){
+  const s=earns(),steps=[()=>sign(s,b.policy(s,{price:'premium',mode:'manual'})),()=>sign(s,{modes:{staffing:'delegated'}})];
+  for(const f of first==='terms'?steps:steps.reverse())f();play(s,3);expect(last(s).policy).toMatchObject({mode:'manual',price:'premium'});
+  sign(s,{modes:{staffing:'delegated'}});play(s);expect(last(s).policy.mode).toBe('delegated');
+ }
+ expect(need(engine.businesses(earns()).cases[0]?.titleCompany).guidance).toContain('leave the company run by hand until the next change');
 });

@@ -13754,9 +13754,9 @@ interest on credits taken back are left out (9.30.4, 9.30.43). A lower limit
 that needs a supervisor's approval, as recalled, is not modeled (9.30.7).
 Screens: Stage 35. County disasters on funded projects: Stage 33. Other
 banks' investments: Stage 34. New open items 51–73, source checks first.
-**Left for Stage 34 by the owner:** what a company the bank owns owes comes
-off its risk-weighted assets, so its ratio stands slightly too high until
-then. The check of a save allows for it meanwhile (9.30.50, item 66).
+**Left for Stage 34 by the owner:** what its own companies owe, and their
+allowance, come off a bank's risk-weighted assets, so its ratio stands a
+little high; the check of a save allows for it (9.30.50, item 66).
 
 **Said plainly.**
 - The rules of tax credits are from memory. Nothing was looked up, and the
@@ -13781,11 +13781,11 @@ the credits of a converted desk shown on the new one, money refused to a
 corporation winding down, two missing tests, the study's common costs. The
 second: ratios that left this line out, and money for a corporation short of
 cash accepted and then refused, or never enough (9.30.14, 9.30.47). The
-third: two figures on screens that still left it out, and no test of what
-stops a new holding when the bank itself is in trouble. The owner allowed the
-third correction round, and a recheck by the same two reviewers of the fixes
-and what they touch (9.30.49). Both passed its four points.
-Final verdict: To be filled by the coordinator.
+third: two figures on screens, and no test of what stops a new holding when
+the bank itself is in trouble. The owner allowed the third round, and a
+recheck by the same two reviewers of the fixes and what they touch (9.30.49).
+Final verdict: PASS on the whole stage by both, on tree 0518cc72. Only one
+test case and records were added after it.
 
 **The study, misses kept** (own desk, middle prices, a bank of $3 billion):
 
@@ -13802,7 +13802,7 @@ Final verdict: To be filled by the coordinator.
 | Save 113, rule 56. One re-pin | `save.test.ts` a1724084f4318e47 / 5d95e3c5b3f433b7 → 845a033c7f1eeedd / 4feb01eb8ba3b910; `economy-game.test.ts` bbf081638fd178b7 / c26b748352bd86fb → 885125328318501d / 9a2acb4835fd29df. Without the seven empty accounts all four old hashes return, and every older one |
 | Sums outside the engine | The early review's: credits followed cent by cent for 432,000 months and 4,000 funds over 541,000 months, no difference. The study's 324 cases agree with a worksheet that uses none of its formulas |
 | Unit A on GitHub, run 51706216919 | 4,218 tests: all but the two golden-hash cases passed. 6,284 orders alone and in pairs, 2,700 months of random games, none bad. 27 of 30 deliberate errors caught; a test was added for each of the other three |
-| The whole stage on GitHub: tests, examples, long play, deliberate errors | To be filled by the coordinator |
+| The whole stage on GitHub, run 51795044260, tree 0518cc72 | 4,390 tests, lint, types and every example passed. 106 runs of long play, none bad. All 149 deliberate errors caught |
 | Default game, 24 / 120 months | f83a3d6d581c357b / 993d6f234de26eb9. Without the seven empty accounts e9df0be84706ffab / 122d8105035a9bd9, Stage 29's; income, assets and CET1 as in Stage 29 to the cent |
 | W13 | Three pairs: forecast 159 → 168 ms (+5.7%), preview 182 → 195 (+7.1%), mean month 821 → 818, slowest quarter-end 1,078 → 1,098. All six runs, before and after, missed the strict 150 ms |
-| Chain, CI | To be filled by the coordinator |
+| Chain, CI | One run, 14 of 14 in 2,480 s, a reviewer of Stage 31 working beside it. 4,391 unit and 88 browser cases exactly once. Forecast 207 ms, preview 246, save 26.5 MB. The ten-year hash holds. CI: see STATUS with the next stage |

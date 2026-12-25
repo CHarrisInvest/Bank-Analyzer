@@ -6,7 +6,7 @@ import {classTotal} from '../src/bank/measures';
 import {exposure} from '../src/businesses/powers';
 import {managementProblem,unpack} from '../src/businesses/profit';
 import type {GameState} from '../src/index';
-import {balance,bench,need,sub} from '../bin/community';
+import {ask,balance,bench,desk,last,need,sub,takes} from '../bin/community';
 import {swap} from '../bin/customer-derivatives';
 
 /**
@@ -89,5 +89,39 @@ for(const [name,terms,capital] of lines)describe(name+', 20 teams, four months o
   expect(first).toBeLessThan(10);
   expect(altered(s,m,'alm',-first)).toBe('Invalid management dimension');
   expect(altered(s,m,'alm',1-first)).toBeNull();
+ });
+});
+
+describe('a cdc of 10 teams that holds $1.5 million of loans, with bills beyond the bank’s own other assets',()=>{
+ const holds=(s:GameState,m:number)=>{const {closing}=periodRecord(kid(s).ledger,m),q=bankConfig.community.accounts;return Number(closing[leafOf(c.chart,q.loans)])+Number(closing[leafOf(c.chart,q.deposits)]);};
+ it('is saved, loaded and played on alike, in the months the loans’ part of the bound is needed too',()=>{
+  const s=b.open({...sub,route:{mode:'build',producers:10,platformCents:1000000,rampMonths:2}},230000000,b.opening(false,'OWNER-0')),{id}=desk(s);
+  while(!desk(s).seats)play(s);
+  sign(s,b.order(s,takes(...ask(s,[1,2,3].map(()=>({amount:50000000,months:120}))))));play(s);
+  expect(last(s).lent).toBe(150000000);
+  const early=e.save(s);
+  let needed=0,money=0;
+  for(let k=0;k<26&&!(needed>2&&money);k++){
+   const owed=bills(s,s.meta.monthIndex-1),before=e.save(s),pays=owed>120000000&&!money;
+   if(pays){sign(s,b.fund(s,'capitalize',Math.round(1.1*owed),id));money=s.meta.monthIndex;}
+   play(s);
+   const now=s.meta.monthIndex-1,row=treasury(s,now).rwa,least=bound(s,now);
+   expect(row,String(now)).toBeGreaterThanOrEqual(least);
+   // Below what the company's worth and cash alone would explain: only its loans account for the rest.
+   if(row<Math.min(0,least+holds(s,now)))needed++;
+   const loaded=e.load(e.save(s)),other=e.load(before);
+   expect(e.hash(loaded),String(now)).toBe(e.hash(s));
+   if(pays)sign(other,b.fund(other,'capitalize',Math.round(1.1*owed),id));
+   play(other);
+   expect(e.hash(other),String(now)).toBe(e.hash(s));
+  }
+  expect([needed>2,money>0]).toEqual([true,true]);
+  expect(holds(s,s.meta.monthIndex-1)).toBeGreaterThan(120000000);
+  // An advance of the bank's stands on both books: it is a debt of the company's that takes nothing off, and the bound is no lower for it.
+  const lent=e.load(early),amount=2000000,m=lent.meta.monthIndex;
+  sign(lent,b.fund(lent,'advance',amount,id));play(lent);
+  expect(kid(lent).history.at(-1)?.order).toMatchObject({action:'advance',amount});
+  expect(altered(lent,m,'alm',bound(lent,m)+amount)).toBeNull();
+  expect(altered(lent,m,'alm',bound(lent,m)+amount-1)).toBe('Invalid management dimension');
  });
 });

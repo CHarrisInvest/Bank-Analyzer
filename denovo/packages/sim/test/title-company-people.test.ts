@@ -5,6 +5,7 @@ import {marketAssets} from '../bin/insurer-market';
 import {busy,busyBench,child,desk,last,liftout,line,mandate,need,partner,route,sells,titleBench} from '../bin/title-company';
 import {allocate,unpack} from '../src/businesses/profit';
 import {dueOf,placesOf} from '../src/businesses/title-company';
+import {meanPart} from '../src/businesses/title-company-book';
 
 const b=busyBench(),{engine,play,sign}=b,q=bankConfig.titleCompany,each=Math.round(q.salary*1.32/12),sum=(xs:readonly number[])=>xs.reduce((n,x)=>n+x,0);
 const month=(s:GameState)=>s.meta.monthIndex,opened=engine.save(b.start()),worked=engine.save(b.start(undefined,undefined,8)),load=(x:Uint8Array)=>engine.load(x);
@@ -125,6 +126,15 @@ describe('rules no test held',()=>{
  it('follows who decides on staffing, and shows its closers in the management accounts',()=>{
   const s=load(worked);sign(s,{modes:{staffing:'delegated'}});expect(desk(s).policy.mode).toBe('delegated');play(s);expect(last(s).policy.mode).toBe('delegated');
   const a=need(s.management.history[last(s).month]);expect(allocate(unpack(b.c,a),a.method).find(f=>f.product==='business.1'&&f.entity>1)?.fte).toBe(3);
+ });
+ it('counts nobody of a partner’s office among its own people',()=>{
+  const s=b.start({...sells,route:partner},undefined,3),a=need(s.management.history[last(s).month]),own=need(allocate(unpack(b.c,a),a.method).find(f=>f.product==='business.1'&&f.entity>1));
+  expect(last(s).seats).toBe(1);expect([own.fte,own.space]).toEqual([0,0]);expect(own.transactions).toBe(sum(last(s).closed));
+ });
+ it('draws no mistake in a month made to follow an economy, and books the average',()=>{
+  const x=busyBench({...busy,titleCompany:{...q,errors:{...q.errors,odds:1}}},true),s=x.start(undefined,300_000_000,8);expect(last(s).mistakes).toBe(sum(last(s).closed));
+  x.calm(s);x.engine.playAlong(s,consensusPath(need(s.macro).outlook),1);const h=last(s);
+  expect(sum(h.closed)).toBeGreaterThan(0);expect([h.losses,h.mistakes]).toEqual([null,null]);expect(h.incurred).toBe(Math.round(sum(h.closed)*meanPart(bankConfig,true)));
  });
  it('counts no saving on file audits when a partner takes over',()=>{
   const s=b.start(undefined,undefined,13),rows=desk(s).history.slice(-12),v=need(engine.businesses(s).cases[0]?.titleCompany).valuation.conversion;

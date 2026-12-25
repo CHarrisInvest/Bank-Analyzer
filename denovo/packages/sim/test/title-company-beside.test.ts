@@ -1,8 +1,9 @@
 import {describe,expect,it} from 'vitest';
-import {bankConfig,marketDynamicsConfig} from '@denovo/config';
+import {bankConfig,ENFORCEMENT_ACTIONS,marketDynamicsConfig} from '@denovo/config';
 import type {GameState} from '../src/index';
+import {consensusPath} from '../src/index';
 import {marketAssets} from '../bin/insurer-market';
-import {busyBench,desk,last,need,sells,titleBench} from '../bin/title-company';
+import {busyBench,desk,last,line,need,sells,titleBench} from '../bin/title-company';
 import {flowOf} from '../src/businesses/title-company';
 import {openMortgageDesk} from '../bin/title-company-cycle';
 
@@ -76,12 +77,60 @@ describe('by state (A2)',()=>{
   const s=engine.load(both);sign(s,b.license(s,'NV'));sign(s,b.act(s,'runoff'));sound(s);play(s);sound(s);
   expect(desk(s).licenses).toEqual([]);expect(last(s).filing).toBe(0);
  },40_000);
+ /** The first month from which the state, asked, says no by the game's own draw; and the game as it was when asked. */
+ let found:{after:Uint8Array;filed:number;before:Uint8Array}|undefined;
+ function refused(){
+  if(found)return {...found,s:engine.load(found.after)};
+  for(let wait=0;wait<24;wait++){
+   const s=engine.load(both);play(s,wait);sign(s,b.license(s,'NV'));const before=engine.save(s),filed=s.meta.monthIndex;play(s,4);
+   if(desk(s).licenses[0]?.granted===false){found={after:engine.save(s),filed,before};return {...found,s};}
+  }
+  throw Error('Never refused');
+ }
  it('takes a refusal, and waits six months before asking again',()=>{
-  const s=engine.load(both);sign(s,b.license(s,'NV'));play(s,3);
-  // Nothing is likely to be granted to a bank under a formal agreement.
-  s.supervision.ratings.fill(5);play(s);
-  const x=need(desk(s).licenses[0]);
-  if(x.granted===false){expect(b.allowed(s,b.license(s,'NV'))).toBe(false);sound(s);}
-  expect(x.odds).not.toBeNull();expect(x.expires===null).toBe(!x.granted);
+  const {s,filed}=refused(),x=need(desk(s).licenses[0]);
+  expect(x).toMatchObject({filed,due:filed+3,granted:false,expires:null});expect(x.odds).toBeGreaterThan(0);
+  // The company is at work and the fee is there: nothing but the wait stands in the way.
+  for(let m=x.due+1;m<x.due+6;m++){expect(s.meta.monthIndex).toBe(m);expect(line(s).status).toBe('effective');expect(b.balance(need(s.entityBooks?.children[0]).ledger,'1120')).toBeGreaterThan(1_000_000);expect(b.allowed(s,b.license(s,'NV'))).toBe(false);play(s);}
+  sound(s);expect(b.allowed(s,b.license(s,'NV'))).toBe(true);sign(s,b.license(s,'NV'));play(s);sound(s);expect(desk(s).licenses).toHaveLength(2);
+ },40_000);
+ it('draws no answer in a month made to follow an economy: the likelier one stands',()=>{
+  const {before}=refused(),s=engine.load(before);
+  for(let i=0;i<4;i++){b.calm(s);engine.playAlong(s,consensusPath(need(s.macro).outlook),1);}
+  expect(need(desk(s).licenses[0])).toMatchObject({granted:true});
+ },40_000);
+ it('waits a month longer where the bank is under an informal action',()=>{
+  const s=engine.load(both);s.enforcement.action=ENFORCEMENT_ACTIONS.indexOf('informal');sign(s,b.license(s,'NV'));play(s);
+  const x=need(desk(s).licenses[0]);expect(line(s).status).toBe('effective');expect(x.due-x.filed).toBe(q.state.months+bankConfig.applications.odds.informal.months);sound(s);
+ });
+});
+
+describe('a territory in the Pacific, whose name the table of foreclosures does not have',()=>{
+ const assets=marketAssets(),[,second]=assets.markets.states?.states??[];
+ if(!second)throw Error('No second state');
+ second.abbr='MP';second.name='Northern Mariana Islands';
+ const b=titleBench({...bankConfig,marketDynamics:marketDynamicsConfig,mortgage:{...bankConfig.mortgage,ticket:400_000}},true,assets),{engine,play,sign}=b;
+ const office={offices:[{county:2,kind:'lpo' as const}]},sound=(s:GameState)=>{expect(engine.hash(engine.load(engine.save(s)))).toBe(engine.hash(s));expect(engine.forecast(engine.loadForecast(engine.forecastPacket(s)),{months:3})).toEqual(engine.forecast(s,{months:3}));};
+ const each=(s:GameState,n:number)=>{for(let i=0;i<n;i++){play(s);sound(s);}return s;},share=(s:GameState)=>last(s).places.find(x=>x.state==='MP')?.share??0;
+ it('is no trouble to a company at work, and is licensed and worked in like any state',()=>{
+  expect(Object.keys(bankConfig.states.foreclosure)).not.toContain('MP');
+  const s=play(b.open(),4);sign(s,office);each(s,3);expect(desk(s).places.map(x=>x.state)).toEqual(['CA','MP']);
+  while(!share(s))play(s);sound(s);expect(last(s).licensed).toBeCloseTo(1-share(s),12);
+  for(let i=0;last(s).states.length<2;i++){if(i>30)throw Error('Never licensed');if(b.allowed(s,b.license(s,'MP')))sign(s,b.license(s,'MP'));play(s);}
+  expect(last(s).states).toEqual(['CA','MP']);expect(last(s).licensed).toBeCloseTo(1,12);sound(s);
+ },60_000);
+ it('is no trouble where the office came first',()=>{
+  const s=b.licensed();sign(s,office);play(s);sign(s,b.fund(s,'capitalize',60_000_000));play(s);sign(s,b.fund(s,'commit',7_500_000));
+  each(s,3);expect(last(s).places.map(x=>x.state)).toEqual(['CA','MP']);play(s,12);sound(s);
+ },60_000);
+ it('refuses a save that names a place its bank has no county in, wherever it stands',()=>{
+  const s=play(b.open(),4);sign(s,office);play(s,3);const bytes=engine.save(s);
+  const loads=(f:(x:GameState)=>void)=>{const x=engine.load(bytes);f(x);try{engine.load(engine.save(x));return true;}catch{return false;}};
+  expect(loads(()=>undefined)).toBe(true);
+  for(const name of ['NV','ZZ'])for(const f of [
+   (x:GameState)=>{desk(x).places.push({state:name,share:0});},(x:GameState)=>{need(desk(x).places[1]).state=name;},(x:GameState)=>{last(x).places.push({state:name,share:0});},
+   // In every place at once, so that only the bank's counties can say so.
+   (x:GameState)=>{desk(x).places.push({state:name,share:0});for(const h of desk(x).history)h.places.push({state:name,share:0});},
+  ])expect(loads(f),name+String(f)).toBe(false);
  });
 });
