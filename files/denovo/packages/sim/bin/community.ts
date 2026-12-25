@@ -69,7 +69,7 @@ export function bench(config:BankConfig=bankConfig,moving=false,assets:EngineAss
  /** A desk set up and paid for; a corporation is given `capital` first. */
  function open(t:BusinessTerms=terms,capital=150000000,from?:GameState){
   const s=clear(launch(t,from)),n=s.entityBooks?.communities?.length??0;
-  if(t.line!=='communityDesk'){sign(s,fund(s,'capitalize',capital));play(s);}
+  if(t.line!=='communityDesk'&&capital){sign(s,fund(s,'capitalize',capital));play(s);}
   sign(s,fund(s,'commit',exposure(t.route)));
   play(s);
   if((s.entityBooks?.communities?.length??0)!==n+1)throw Error(JSON.stringify(s.businesses.events.at(-1)));
