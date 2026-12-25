@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 997,
+  "sequence": 998,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-25T15:05:59.890Z"
+    "heartbeat": "2026-12-25T15:06:15.717Z"
   },
   "base": "7bb1b891d864332a275548a263a5be87ad85fd09",
   "candidate": "e92a3157cc731fefc8016ad8438aee2589cf5785",
@@ -4740,47 +4740,15 @@
     }
   ],
   "progress": {
-    "stage": 30,
-    "stageBase": "204a2564c110d888860d9625e2e600e80d657f30",
+    "stage": 31,
+    "stageBase": "7bb1b891d864332a275548a263a5be87ad85fd09",
     "lastApprovedStage": 30,
-    "status": "DONE",
+    "status": "PLANNED",
     "unit": "Whole stage",
     "role": "coordinator",
-    "completedUnits": [
-      "a: routes, CDFI money, the 15% limit",
-      "b: tax credits, impairment, CRA, brand, study"
-    ],
-    "fixAttemptsUsed": 2,
-    "checks": [
-      {
-        "id": "s30-verify-1",
-        "command": "pnpm verify",
-        "result": "passed",
-        "exit": 0,
-        "evidence": "s30-verify-summary.json"
-      },
-      {
-        "id": "s30-github-suite",
-        "command": "suite.sh push 0518cc72 (run 51795044260)",
-        "result": "passed",
-        "exit": 0,
-        "evidence": "s30-suite-f.md"
-      },
-      {
-        "id": "s30-w13",
-        "command": "w13.sh, three alternating pairs of sim:run --months 120 --budgets --strict",
-        "result": "passed",
-        "exit": 0,
-        "evidence": "s30-w13.md"
-      },
-      {
-        "id": "s30-supplied-1",
-        "command": "pnpm sim:run --months 120 --checkpoints",
-        "result": "passed",
-        "exit": 0,
-        "evidence": "s30-supplied-1.md"
-      }
-    ],
+    "completedUnits": [],
+    "fixAttemptsUsed": 0,
+    "checks": [],
     "decisions": [
       "Owner, 24 December 2026: the bank holds tax-credit investments itself; the 15% limit covers the bank and its subsidiaries only; 7.5.10 amended (owner-answers-s30-s31.md). Stage 30 in two units; unit b has an early review. Stage 31 is built in a second session at the same time (s31-session.md).",
       "Unit a of Stage 30 built (s30-a1-handoff.md), READY after 45 minutes; full suite and probes on GitHub. Unit b started on it by a new builder, with an early review of its tax design and pure schedule before they are wired in.",
@@ -4838,14 +4806,14 @@
       "For Stage 34, the owner's decision: what a company the bank itself owns owes is added back to the bank's risk-weighted assets, for merchantSub, leasing, securitizationOffice, swapOffice and cdc at once; the load check then returns to its plain form."
     ],
     "blockers": [],
-    "wholeStagePass": true,
-    "localGatesPass": true,
-    "ciRun": "51802644062",
-    "ciCheck": "160154155734",
-    "nextAction": "Stage 31 Title: land the joined version, second review, corrections"
+    "wholeStagePass": false,
+    "localGatesPass": false,
+    "ciRun": null,
+    "ciCheck": null,
+    "nextAction": "Land the joined Stage 31 (s31-merged-5.patch.txt); second reviewer t2; one batch of corrections"
   },
-  "parent": "fce6d827bf5fe3f1b1304bd5d9d7f8f3297df566",
+  "parent": "c9d9acb755aa6b49a2b65e479b7582bb9c35fc9b",
   "event": "save",
-  "nonce": "50a6ef2c-a627-4cc0-8a7f-781533c1d7aa",
-  "recordedAt": "2026-12-25T15:05:59.890Z"
+  "nonce": "263455b7-e6a9-49f6-b252-86e99052e0ec",
+  "recordedAt": "2026-12-25T15:06:15.717Z"
 }
