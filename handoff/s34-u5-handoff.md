@@ -42,7 +42,7 @@ New fields, each absent unless something is owed: `missed` on an asset-based fil
 - The four pinned games: same hashes, same ledger closes, as on the base (`steps.mts`, golden and economy).
 - Tests of the six desks, on the tree as it is: the same 49 failures as the base in 12 files, with the same figures, but for the two tests above. With suppliers switched off, the base passes all 180 of nine files and this passes them but for the securitization tests named above.
 - Random play (`desks.mts`): asset-based, fund, warehouse, banks, 16 months each, own reckoning of every borrower: 0 bad.
-- Deliberate errors: `errors.json`, 33. See the note at the end of this part.
+- Deliberate errors: `errors.json`, 33 of this part; the outcome is under "For the landing".
 - Types and eslint clean.
 - `--securitization-example` and any example with a late borrower at these desks will move.
 - The error run was finished after this part was first handed in: 31 of 33 caught; two got through ("warehouse: paid twice", "bank: a failed one keeps its claim"), were given a stronger test, and are caught.
@@ -89,7 +89,7 @@ New fields, each absent unless something is owed: `missed` on an asset-based fil
 - **Games without any of this are the same**: the four pinned games, three counties (60 months), home construction (36) and a bank with a community corporation (40) give the base's hash and every ledger close. The pinned hashes that fail on the base fail here with the same new hash.
 - **Tests run** (not the whole suite): some 75 files near the change, beside the base. The same failures with the same figures as the base, all in your list, but for the tests named here. With suppliers off, ten desk files pass whole, `abl` included, but for "posts actual sale…".
 - **Random play:** `desks.mts`, two or three seeds of most desks for 16 to 20 months, 0 bad. `play.txt` has 15 longer lines for GitHub.
-- **Deliberate errors:** `errors.json`, 77 with the early review's four. Each of the first 73 was caught here in at least one run. The whole list is being run again; its result is added here when it ends.
+- **Deliberate errors:** `errors.json`, 77 with the early review's four. Run once more as a whole on the code of 42e972c: 77 caught, none by the time limit, none got through.
 - Types clean in every package; eslint clean on `sim/src`, `config/src` and every test file named here.
 - **Speed**, three runs each, turn about, three invented counties after 36 months: a month 14.5 to 16.0 ms on the base and 15.3 to 16.5 here; a forecast of 24 months, fastest, 83.4 to 85.5 against 84.1 to 85.0; the save the same size. No desk or company of this unit is at work in that game.
 - **Records.** STATUS: close 42, 55, 56 (first part), 67, 68, 73, 78, 80, 87, and 37's second part; move 50, 70, 83 to Phase 12; `SAVE_VERSION`. Log: the two tables, the late fund's file, defaults 1 to 11. OWNER_DECISIONS: "Handle as recommended" as the owner's, defaults 1 to 11 as taken. README: nothing. CLAUDE.md could say: whatever adds up the bank's loans reads `heldApart` too; a new line a company of the bank may run joins `owned-rates.ts` or its test's list.
