@@ -21,9 +21,9 @@ describe('community development config',()=>{
   expect(p.map(x=>x?.entity)).toEqual(['bank','bank_sub','bhc_sub']);
   for(const x of p){expect(x?.power).toBe('ordinary');expect(x?.modes).toEqual(['partner','build','liftout','buy']);expect(x?.note).toContain('A lift-out brings a team and no borrowers.');}
  });
- it('has its accounts before the last the chart may have, on the lines the reports name',()=>{
+ it('has its accounts just before the insurer’s, and leaves the chart’s last ones where they were',()=>{
   const {accounts}=bankConfig.coa,at=(code:string)=>accounts.findIndex(a=>a.code===code);
-  expect([at('1132'),at('1476'),at('4142'),at('4216')].map(n=>n-at('1350'))).toEqual([-4,-3,-2,-1]);
+  expect([at('1132'),at('1476'),at('4142'),at('4216')].map(n=>n-at('1660'))).toEqual([-4,-3,-2,-1]);
   expect(accounts.slice(-2).map(a=>a.code)).toEqual(['2377','7187']);
  });
  it('signs a launch only with its own agreement',()=>{

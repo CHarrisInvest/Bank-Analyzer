@@ -105,10 +105,10 @@ export function beforeInsurance(s: GameState) {
 }
 
 // 25 December 2026, 9.30. Prove the four community development columns idle: deposits at such banks, loans to such funds, and the interest on each.
-// They stand between those of the insurer and the five of the capital markets desks.
+// They stand just before the eleven of the insurer: apply this first.
 export function beforeCommunity(s: GameState) {
   const shrink=(v:Float64Array)=>{
-    const at=v.length-11,out=new Float64Array(v.length-4);
+    const at=v.length-22,out=new Float64Array(v.length-4);
     if(v.slice(at,at+4).some(n=>n!==0))throw Error('Nonzero community development ledger');
     out.set(v.slice(0,at));out.set(v.slice(at+4),at);
     return out;
