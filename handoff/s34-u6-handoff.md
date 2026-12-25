@@ -7,7 +7,7 @@ Branch `claude/phase-9-stage-34-costs`; measured from 3f4ddab.
 | | Commit |
 |---|---|
 | (a) tangible equity ratio | ca1bb77 |
-| (b) the allowance of owned companies in Tier 2 | the next one, "1b" |
+| (b) the allowance of owned companies in Tier 2 | d99c36d |
 
 ### Built
 - **(a)** `measuredAssets` in `bank/capital.ts`: the bank's assets at the close plus what its own companies owe others and have set aside on their loans (`companyDebts.owed`, the figure the leverage ratio takes since part 1). The tangible equity ratio, and the same with every mark counted, divide by it. The amount of capital the parent is asked for (`supportNeed`) solves for the same ratio.

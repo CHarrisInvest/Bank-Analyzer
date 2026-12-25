@@ -8,6 +8,7 @@ import { collateralPosition } from '../../bank/pledging';
 import type { SecurityDesignation } from '../../bank/catalog';
 import { investmentBreaches, investmentLimitIds, investmentMeasure, ladderPurchases, ladderRungs, portfolioMeasures, portfolioValue } from '../../bank/investing';
 import { accrueSecuritiesInterest, buySecurities, heldToMaturityOpen, lotsMarketValue, markSecurities, securitiesCost, sellSecurities, taintHeldToMaturity, taintsHeldToMaturity, transferToHeldToMaturity } from '../../bank/securities-book';
+import { fallingDue } from '../../businesses/community';
 import { brokeredAllowed, planWholesale } from '../../bank/wholesale';
 import { closeHedge, HEDGE_ITEM, hedgeTotals, hedgingOpen, markHedges, openHedge, settleCollateral, settleHedges, undesignateHedges } from '../../bank/hedges';
 import { hedgedItems, ratePositions } from '../../bank/rate-positions';
@@ -210,7 +211,8 @@ export function treasurySteps(parts: EngineParts, work: MonthWork): MonthSteps {
           advanceMonths: decisions.fundingTerms.advanceMonths,
           brokeredMonths: decisions.fundingTerms.brokeredMonths,
           spareCash: decisions.spareCash,
-          targetCash: roundHalfAway(totalAssets(catalog, balances) * (policy ? policy.targetCashShareOfAssets : decisions.cashTargetShareOfAssets)),
+          // What the bank has promised and must soon pay out is no spare cash: it stays beside the cash the bank means to keep.
+          targetCash: Math.max(minimumCash, roundHalfAway(totalAssets(catalog, balances) * (policy ? policy.targetCashShareOfAssets : decisions.cashTargetShareOfAssets))) + fallingDue(catalog, state, ctx.month),
           autoInvest: policy,
           // What the rule buys is held to the investment policy, and to the size the portfolio is meant to be (26 §2).
           ...(policy ? { investmentLimits: decisions.investmentLimits } : {}),

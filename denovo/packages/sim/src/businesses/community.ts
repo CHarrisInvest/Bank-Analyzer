@@ -21,7 +21,7 @@ import type {EntityBooks} from './books';
 import {taxLate} from './books';
 import {discharged} from './agency-license';
 import {freeCash} from './capital-markets';
-import {arrears,carried,choose,committed,cycleOf,first,invested,matches,overdue,promised,quietMonth,reserveOf,riskItems,service,settle,share,solicit,
+import {arrears,carried,choose,committed,cycleOf,due,first,invested,matches,overdue,promised,quietMonth,reserveOf,riskItems,service,settle,share,solicit,
  type Deal,type Evidence,type Holding,type Means,type Offer,type Refusal,type Rules,type Service} from './community-book';
 import {isFund,monthOf,type FundRules} from './community-funds';
 import {log} from './lifecycle';
@@ -413,6 +413,15 @@ function publish(c:Catalog,s:GameState,month:number){
 export function childCommunity(c:Catalog,books:EntityBooks|undefined,month:number){
  return (books?.communities??[]).flatMap(d=>books?.children.some(x=>x.scope===d.id&&x.owner===2)?
   riskItems(rulesOf(c),d.history.findLast(h=>h.month===month)?.book??[],'community:'+d.id,c.config.capital.riskWeights.pastDue):[]);
+}
+/**
+ * What the bank's own desks have promised and must pay out within one interval of draws of `month`, cents: each draw and installment that
+ * falls due by then, and any that waits. The month's payments are made before its funding, from cash the bank already holds, so the treasury
+ * keeps this much back from what it would invest or lend. A corporation keeps its own.
+ */
+export function fallingDue(c:Catalog,s:Pick<GameState,'entityBooks'>,month:number){
+ const q=rulesOf(c);
+ return (s.entityBooks?.communities??[]).filter(d=>!childOf(s.entityBooks,d.id)).reduce((n,d)=>n+bookOf(d).reduce((v,h)=>v+due(q,h,month+q.loan.interval),0),0);
 }
 /** What a corporation has promised funds and not yet paid out: no order may take the cash for it. */
 export const earmarked=(books:EntityBooks|undefined,id:number)=>{const d=books?.communities?.find(x=>x.id===id);return d?promised(bookOf(d)):0;};
