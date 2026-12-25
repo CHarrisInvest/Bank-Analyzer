@@ -5,10 +5,12 @@ import {closePeriod,credit,debit,openPeriod,periodRecord,post} from '../src/acco
 import {carriedCredits,type CreditFlows,type CreditYear} from '../src/bank/tax-credits';
 import {restrict} from '../src/bank/limitations';
 import {accrueIncomeTax,accrueParentTax,payIncomeTax,type TaxMonth} from '../src/bank/tax';
+import {pretaxIncome} from '../src/bank/measures';
 import {cents} from '../src/core/money';
 import {creditFlows,lossesAhead} from '../src/businesses/community';
 import {setup} from '../bin/servicing';
-import {ask,balance,bench,company,last,need,sub,takes,taxedConfig,terms} from '../bin/community';
+import {communityValuation} from '../src/businesses/community-economics';
+import {ask,balance,bench,company,desk,last,need,sub,takes,taxedConfig,terms} from '../bin/community';
 
 const c=createEngine(bankConfig,{checkInvariants:false}).catalog,rate=.21;
 /** A bank's books at rest, its return cleared, so that every base below is given by hand. The game opens in July: month 6 is January 2027. */
@@ -128,7 +130,7 @@ describe('what is carried (17 §4, 10 §2)',()=>{
  it('lapses in December of the twentieth year before anything is measured: no asset, no support, and the loss in that month',()=>{
   const {bank}=supported(()=>year),old=(y:number):CreditYear=>({year:y,earned:3000000,used:0,now:0,lost:0,expired:0,back:0});
   // Carried by hand from 2010, which December 2030 ends, and from 2011.
-  bank.tax.credits={rows:[old(2010),old(2011)],back:0,losses:0,saved:0,support:0,expense:0};
+  bank.tax.credits={rows:[old(2010),old(2011)],back:0,losses:0,saved:0,support:0,expense:0,desks:[]};
   bank.tax.valuationAllowance=6000000;
   post(c.chart,bank.ledger,{period:42,phase:'tax',source:'test',lines:[debit('1620',cents(6000000)),credit('1625',cents(6000000))]});
   for(let m=42;m<53;m++)step(bank,m,m===42?0:-1);
@@ -142,7 +144,7 @@ describe('what is carried (17 §4, 10 §2)',()=>{
   const bank=blank(),t=bank.tax;
   // $5,000 of losses and $4,000 of credits stand as January opens; the owners change that month at a value that gives $6,000 a year.
   Object.assign(t,{nol:500000,nolAtYearStart:500000,stateNol:500000,stateNolAtYearStart:500000,dtaLossCarryforward:135000,valuationAllowance:535000});
-  t.credits={rows:[{year:2026,earned:400000,used:0,now:0,lost:0,expired:0,back:0}],back:0,losses:0,saved:0,support:0,expense:0};
+  t.credits={rows:[{year:2026,earned:400000,used:0,now:0,lost:0,expired:0,back:0}],back:0,losses:0,saved:0,support:0,expense:0,desks:[]};
   post(c.chart,bank.ledger,{period:6,phase:'tax',source:'test',lines:[debit('1620',cents(535000)),credit('1625',cents(535000))]});
   const value=Math.round(600000/c.config.common.taxExemptRate),limit=restrict(c,t,6,value);
   expect([limit.available,limit.credits]).toEqual([limit.annual,{year:2027,held:0,prior:0,used:0,rest:0}]);
@@ -270,6 +272,53 @@ describe('a group with a desk at the bank, one in its corporation and one in the
   }
  });
 });
+/** A bank whose desk holds two new markets funds, that then hands its intake to a second desk: a partner's by conversion, or one of its own signed as the first runs off. */
+function handed(how:'convert'|'relaunch'){
+ const F=taxedConfig.community,calm=bench({...taxedConfig,community:{...F,funds:{...F.funds,monthly:.0001,nmtc:{...F.funds.nmtc,failure:.0001}}}}),s=calm.working();
+ calm.play(s,7);
+ for(let k=0;k<2;k++){calm.send(s,takes(...ask(s,[{kind:'nmtc',amount:100000000}])));calm.play(s,2);}
+ calm.sign(s,how==='convert'?{business:{id:desk(s).id,month:s.meta.monthIndex,action:'convert',counterparty:'lead',bankShare:.4,setupCents:1000000}}:calm.act(s,'runoff',desk(s).id));
+ if(how==='relaunch'){calm.play(s);calm.launch(terms,s);}
+ calm.clear(s);
+ calm.sign(s,calm.fund(s,'commit',how==='convert'?1000000:10000000));
+ calm.play(s,6);
+ return {calm,s};
+}
+describe('two desks of the bank',()=>{
+ it.each(['convert','relaunch'] as const)('after a %s each shows the credits of its own funds, and is valued on them',how=>{
+  const {calm,s}=handed(how),e=calm.engine,at=(i:number)=>desk(s,i),id=at(0).id;
+  expect(at(0).exit).toBeDefined();
+  calm.sign(s,calm.order(s,takes(...ask(s,[{amount:50000000,months:120}],1)),1));
+  calm.play(s,12);
+  let tax=0;
+  for(let m=s.meta.monthIndex-12;m<s.meta.monthIndex;m++){
+   const x=need(need(s.closes[m]).bank.tax.credits);
+   expect(x.desks).toEqual([[id,x.expense]]);
+   tax+=x.expense;
+  }
+  expect(tax).toBeLessThan(0);
+  const worth=(i:number)=>communityValuation(c,s,need(s.businesses.cases.find(x=>x.id===at(i).id)),at(i));
+  const [first,second]=[worth(0),worth(1)];
+  // The new desk has one loan and its costs: it loses money, and no credit makes up for it.
+  expect(second.net).toBeLessThan(0);
+  expect([first.sale.funds>0,second.sale.funds]).toEqual([true,0]);
+  expect(e.hash(e.load(e.save(s)))).toBe(e.hash(s));
+  if(how==='convert')return;
+  // Then the second signs a fund of its own: each bears what its own bring, and the shares are the whole every month.
+  calm.sign(s,calm.order(s,takes(...ask(s,[{kind:'nmtc',amount:50000000}],1)),1));
+  let both=0;
+  for(let k=0;k<14;k++){
+   calm.play(s);
+   const x=need(need(s.closes[s.meta.monthIndex-1]).bank.tax.credits);
+   expect(x.desks.reduce((n,d)=>n+d[1],0)).toBe(x.expense);
+   if(x.desks.filter(d=>d[1]).length===2)both++;
+  }
+  expect(both).toBeGreaterThan(0);
+  const z=e.load(e.save(s));
+  need(need(z.bank.tax.credits).desks[0]).value++;
+  expect(()=>e.load(e.save(z))).toThrow();
+ });
+});
 describe('a bank with tax to pay',()=>{
  it('recognizes what its record supports, takes it out of CET1 in full at the bank, and out of risk weights and leverage',()=>{
   let seen=0;
@@ -290,11 +339,15 @@ describe('a bank with tax to pay',()=>{
   const s=taxed(2);
   let back=0,failed=-1,settled=false;
   for(let m=0;m<24;m++){
+   const allowed=s.bank.tax.allowanceForLoansAtLastStep;
    paid.play(s);
    const h=last(s),at=s.meta.monthIndex-1,t=need(s.closes[at]).bank;
    if(h.work.failed.length&&failed<0){
     failed=at;
     expect(h.work.impaired).toBeGreaterThan(0);
+    // The write-off is in the month's income and not in its tax base: between the two are the allowance and the funds' losses.
+    const pretax=pretaxIncome(paid.engine.catalog,periodRecord(s.bank.ledger,at).activity);
+    expect(t.tax.state.base-pretax).toBe(h.work.impaired-h.work.losses+s.bank.tax.allowanceForLoansAtLastStep-allowed);
     const gone=h.work.taken.reduce((n,x)=>n+x[1],0);
     back=need(t.tax.credits).back;
     expect(gone).toBeGreaterThan(0);
@@ -337,6 +390,20 @@ describe('a bank with tax to pay',()=>{
   const bytes=e.save(s),z=e.load(bytes),c0=need(need(z.bank.tax.limits)[0]?.credits);
   c0.held++;
   expect(()=>e.load(e.save(z))).toThrow();
+ });
+ it('takes the losses its funds have still to pass through off the year ahead at each review, on both returns',()=>{
+  const s=taxed(3);
+  paid.sign(s,paid.order(s,takes(...ask(s,[{kind:'lihtc',amount:250000000}]))));
+  let seen=0;
+  for(let k=0;k<9;k++){
+   paid.play(s);
+   const m=s.meta.monthIndex-1,t=s.bank.tax;
+   if(m%3!==2||t.forecastPretax===null)continue;
+   const passed=lossesAhead(c,s,m,12);
+   if(passed)seen++;
+   expect(t.forecastPretax-need(t.stateEvidence.forecast)).toBe(passed);
+  }
+  expect(seen).toBeGreaterThan(0);
  });
  it('packs its open credit years for a forecast, and the forecast goes on from them',()=>{
   const s=taxed(3),e=paid.engine,packed=e.loadForecast(e.forecastPacket(s));

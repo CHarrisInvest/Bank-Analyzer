@@ -1,5 +1,5 @@
 import {describe,expect,it} from 'vitest';
-import {bankConfig} from '@denovo/config';
+import {bankConfig,SATISFACTION_DRIVERS} from '@denovo/config';
 import type {GameState} from '../src/index';
 import {choose,drawable,riskItems,settle,solicit,type Offer} from '../src/businesses/community-book';
 import {fundRulesOf,holdingsOf,developmentHeld,welfareCap,welfareCount} from '../src/businesses/community';
@@ -14,7 +14,7 @@ import {setup} from '../bin/servicing';
 import {ask,balance,bench,bounds,company,desk,last,need,partner,sub,take,takes,terms} from '../bin/community';
 
 // Shares of tax credit funds in the register: who hears of them, what a paper says, and how they are paid for. What they do to the tax is tested apart.
-const b=bench(),{engine,play}=b,c=engine.catalog,q=bankConfig.community,tax=fundRulesOf(c);
+const b=bench(),{engine,play,sign}=b,c=engine.catalog,q=bankConfig.community,tax=fundRulesOf(c);
 const saved=(make:()=>GameState)=>{let bytes:Uint8Array|undefined;return ()=>engine.load(bytes??=engine.save(make()));};
 const ready=saved(()=>b.working()),rates=need(setup.rates);
 const homes={kind:'lihtc' as const,amount:50000000},market={kind:'nmtc' as const,amount:50000000};
@@ -134,6 +134,8 @@ describe('community development the bank holds (7.5.10 as amended)',()=>{
  const {level,development}=c.config.cra.programs,at=(s:GameState,held:number)=>{const x=last(s).book[0];if(x)x.balance=held;expect(developmentHeld(s)).toBe(held);return s;};
  const cost=(s:GameState,set:number)=>craCosts(c,s,{outreach:0,development:set},s.meta.monthIndex)?.annual[development.line]??0;
  const one=saved(()=>{const s=ready();b.send(s,takes(...ask(s,[market])));return s;});
+ /** The level what is held comes to, by hand. */
+ const heldOf=(s:GameState)=>developmentHeld(s)/(development.ofTier1*need(s.bank.capital).tier1);
  it('counts first against the level set, and only the rest is paid for',()=>{
   const s=one(),expects=development.ofTier1*need(s.bank.capital).tier1,plain=cost(at(one(),0),1);
   // 5% of tier 1 at 2% a year is what the standard costs.
@@ -182,11 +184,28 @@ describe('community development the bank holds (7.5.10 as amended)',()=>{
   b.send(s,takes(...ask(s,[{amount:50000000}])));
   expect([holdingsOf(s).length,developmentHeld(s),developmentLevel(c,s,1)]).toEqual([1,0,1]);
  });
- it('lifts satisfaction through the community driver once, up to its cap',()=>{
-  const run=(amount:number)=>{const s=ready();if(amount)b.send(s,takes(...ask(s,[{...market,amount}])));else{ask(s,[]);play(s);}play(s,2);return s;};
-  const [without,held]=[run(0),run(250000000)];
-  const lift=developmentLevel(c,held,1)-1,score=(s:GameState)=>JSON.stringify(engine.satisfaction?.(s)??s.satisfaction);
-  expect(lift).toBeGreaterThan(0);
-  expect(score(held)).not.toBe(score(without));
+ it('lifts satisfaction through the community driver by what is held over the standard, once and never past its cap',()=>{
+  const {community}=c.config.satisfaction.drivers,place=SATISFACTION_DRIVERS.indexOf('community');
+  const run=(amount:number,set:number)=>{const s=ready();sign(s,{communityReinvestment:{development:set}});if(amount)b.send(s,takes(...ask(s,[{...market,amount}])));else{ask(s,[]);play(s);}play(s,2);return s;};
+  const driver=(s:GameState)=>Number(s.satisfaction.drivers[place]);
+  // Half a point for each level over the standard, since outreach stands at the standard beside it; a sixtieth of a point for each month open.
+  const [without,held]=[run(0,1),run(250000000,1)],level=heldOf(held);
+  expect(level).toBeGreaterThan(1.5);
+  expect(driver(without)).toBeCloseTo(without.meta.monthIndex/60,12);
+  expect(driver(held)-driver(without)).toBeCloseTo((level-1)/2,12);
+  // The level set covers what the holdings do not: two of it in all, not two and what is held.
+  expect(driver(run(250000000,2))).toBeCloseTo(driver(run(0,2)),12);
+  expect(driver(run(0,2))-driver(without)).toBeCloseTo(.5,12);
+  // At its cap: with the driver's most just under that, no more is added.
+  const tight=bench({...bankConfig,satisfaction:{...bankConfig.satisfaction,drivers:{...bankConfig.satisfaction.drivers,community:{...community,most:.4}}}}),s=tight.working();
+  tight.send(s,takes(...ask(s,[{...market,amount:250000000}])));tight.play(s,2);
+  expect(driver(s)).toBe(.4);
+ });
+ it('stands at the highest level where something is held and no capital sets a standard',()=>{
+  const s=one();
+  need(s.bank.capital as {tier1:number}|null).tier1=0;
+  expect(developmentLevel(c,s,1)).toBe(level.highest);
+  need(last(s).book[0]).balance=0;
+  expect(developmentLevel(c,s,1)).toBe(1);
  });
 });

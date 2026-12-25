@@ -7,6 +7,7 @@ import {bankConfig} from '@denovo/config';
 import {describe,expect,it} from 'vitest';
 import {treasuryYield} from '../src/bank/market-rates';
 import {communityValuation,followFund,studyCommunity,yieldOf} from '../src/businesses/community-economics';
+import {communityView} from '../src/businesses/community-view';
 import {setup} from '../bin/servicing';
 import {agree,BANDS,base,CASES,inShort,rateOf,sweep,tally} from '../bin/community-study';
 import {ask,bench,desk,last,need,partner,takes,terms} from '../bin/community';
@@ -53,6 +54,14 @@ describe('every case of the study',()=>{
   // With half the income to be taxed half as much can be held, and it pays back late.
   expect(studyCommunity(c,bank()(CASES.assets[1] as number),{...base,stress:true})).toMatchObject({payback:136});
  });
+});
+it('tells the player the same break-even of loans as the study: the desk’s own costs over the margin after losses and the right to repay early',()=>{
+ const s=b.working(),view=communityView(c,s,need(s.businesses.cases.at(-1))),z=studyCommunity(c,bank()(CASES.assets[1] as number),base);
+ // 0.75 points over the curve, less 0.4 of losses and 0.15: 0.2 points must cover $267,600 a year.
+ expect(view.breakEven.margin).toBeCloseTo(.002,12);
+ expect(Math.abs(Number(view.breakEven.balance)-Number(z.loans.breakEven))).toBeLessThan(1000);
+ expect(Math.round(Number(view.breakEven.balance)/1e7)/10).toBe(133.8);
+ expect(view.guidance).toContain('$133.8 million');
 });
 describe('what the desk might fetch',()=>{
  it('is worth nothing where it earns nothing, and shows what stands beside it',()=>{

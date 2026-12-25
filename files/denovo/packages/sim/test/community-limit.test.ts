@@ -1,9 +1,10 @@
 import {describe,expect,it} from 'vitest';
 import {bankConfig} from '@denovo/config';
 import type {GameState} from '../src/index';
-import {bookCommunity,clearCommunity,costCommunity,developmentHeld,holdingsOf,lockCommunity,overWelfareLimit,settleCommunity,welfareCap,welfareCount} from '../src/businesses/community';
+import {bookCommunity,clearCommunity,costCommunity,developmentHeld,figuresAt,holdingsOf,lockCommunity,overWelfareLimit,settleCommunity,welfareCap,welfareCount} from '../src/businesses/community';
 import {lendingLimits} from '../src/bank/material';
 import {netAssets} from '../src/bank/measures';
+import {invalidCommunity} from '../src/businesses/community-validation';
 import {ask,balance,bench,child,company,desk,last,limits,need,partner,sub,takes,terms} from '../bin/community';
 
 const b=bench(),{engine,play,sign}=b,c=engine.catalog;
@@ -134,4 +135,45 @@ it('never lets a policy past it, month after month',()=>{
  }
  expect(last(s).stock).toBeGreaterThan(200000000);
  expect(balance(engine,s.bank.ledger,'1476')+balance(engine,s.bank.ledger,'1132')).toBe(last(s).stock);
+});
+describe('what a load asks of the desks’ closes',()=>{
+ it('months that signed for more stayed inside the limit, whatever the closes say of cash and capital',()=>{
+  const s=bank();
+  b.send(s,takes(...ask(s,[{amount:50000000,draws:4}])));b.send(s,takes(...ask(s,[{amount:25000000}])));
+  // Without the bank's own closes beside it, as in a packet, the desk's record has to stand by itself.
+  const with_=(cap:number)=>{
+   const x=structuredClone(s) as GameState,h=last(x);
+   x.closes=[];
+   Object.assign(h.evidence,{capital:capitalFor(cap),total:cap,room:25000000,each:25000000});
+   return invalidCommunity(c,x,true,false);
+  };
+  const held=last(s).book.reduce((n,x)=>n+x.balance+x.amount-x.funded,0);
+  expect(held).toBe(75000000);
+  expect([with_(held),with_(held-1)]).toEqual([false,true]);
+ });
+ it('two desks heard no more offers in a month than the region’s one list holds',()=>{
+  const s=b.working(terms,0,cdc()),one={kind:'deposit' as const,amount:10000000},most=bankConfig.community.flow.draws;
+  const heard=(a:number,z:number)=>{ask(s,Array.from({length:a},()=>one),0);ask(s,Array.from({length:z},()=>one),1);return invalidCommunity(c,s,false,false);};
+  expect([heard(2,most-2),heard(2,most-1),heard(most-1,2),heard(most,0)]).toEqual([false,true,true,false]);
+ });
+ it('the figures beside each close are the desks’ own, month by month: any other is refused',()=>{
+  const s=b.working(terms,0,cdc());
+  b.send(s,takes(...ask(s,[{amount:50000000,draws:4},{kind:'deposit',amount:25000000}],1)),1);play(s,2);
+  const from=desk(s,1).paid,at=(m:number)=>s.closes[m]?.bank.community;
+  // The corporation's own desk came first: from its month the figures are kept, at nothing for the bank itself.
+  expect([at(desk(s,0).paid-1),at(desk(s,0).paid)?.loans,at(from+1)?.deposits]).toEqual([undefined,0,0]);
+  for(const [m,x] of s.closes.entries())expect(x.bank.community,String(m)).toEqual(figuresAt(c,s,m));
+  expect(at(s.meta.monthIndex-1)).toMatchObject({loans:last(s,1).book.reduce((n,h)=>h.kind==='loan'?n+h.balance:n,0),deposits:25000000,provision:last(s,1).provision,allowance:last(s,1).reserve,unfunded:37500000});
+  const middle=s.meta.monthIndex-2,keys=Object.keys(need(at(middle))) as (keyof NonNullable<ReturnType<typeof at>>)[];
+  expect(keys).toHaveLength(11);
+  expect(invalidCommunity(c,s,false,false)).toBe(false);
+  for(const key of keys){
+   const x=structuredClone(s) as GameState;
+   need(x.closes[middle]?.bank.community)[key]+=1;
+   expect(invalidCommunity(c,x,false,false),key).toBe(true);
+  }
+  const x=engine.load(engine.save(s));
+  need(x.closes[middle]?.bank.community).late=1;
+  expect(()=>engine.load(engine.save(x))).toThrow('community development');
+ });
 });

@@ -1,5 +1,9 @@
 import {describe,expect,it} from 'vitest';
-import type {GameState} from '../src/index';
+import {consensusPath,type GameState} from '../src/index';
+import {capitalPlan} from '../src/corporate/capital';
+import {capitalView} from '../src/game/capital-views';
+import {lateShares} from '../src/game/policy';
+import {monthlyHazard} from '../src/credit/losses';
 import {periodRecord} from '../src/accounting/ledger';
 import {unusedCommitments} from '../src/bank/capital';
 import {liquidityMeasures} from '../src/bank/liquidity';
@@ -9,7 +13,7 @@ import {fundingStandingOf} from '../src/game/sales';
 import {creditQualityView} from '../src/game/credit-views';
 import {reportingMonth} from '../src/game/reporting';
 import {ask,balance,bench,child,company,desk,last,need,sub,takes} from '../bin/community';
-import {bankConfig,type BusinessTerms} from '@denovo/config';
+import {bankConfig,type BankConfig,type BusinessTerms} from '@denovo/config';
 
 // Every reader of the bank's books, beside the same bank whose desk holds nothing (9.18.4, lessons 4).
 const b=bench(),{engine,play,sign}=b,c=engine.catalog,q=bankConfig.community;
@@ -127,4 +131,56 @@ it('keeps the odds, sizes and rates of the config in every offer it draws',()=>{
  expect(offers.length).toBeGreaterThan(8);
  for(const x of offers){const kind=x.fund?q.funds[x.kind as 'lihtc'|'nmtc']:q[x.kind as 'loan'|'deposit'];expect(kind.sizes).toContain(x.amount);if('months' in kind)expect(kind.months).toContain(x.months);}
  expect(new Set(offers.map(x=>x.offer)).size).toBe(offers.length);
+});
+
+describe('a borrower that stops paying',()=>{
+ const hard:BankConfig={...bankConfig,community:{...q,loan:{...q.loan,failure:.95}}},e=bench(hard);
+ it('is 30 and then 60 days late wherever the bank’s other loans are, and past due at three payments, in the capital screen and the group’s stress too',()=>{
+  const s=e.working({line:'communityDesk',community:{source:'Example network',welfare:true,accepted:true,approved:true,expires:240},route:{mode:'build',producers:1,platformCents:10000000,rampMonths:2}},0,e.opening(true));
+  e.sign(s,e.order(s,takes(...ask(s,[{amount:50000000}]))));e.play(s);
+  for(let m=0;m<40&&!last(s).book[0]?.late;m++)e.play(s);
+  const seen:unknown[]=[];
+  for(let k=1;k<=3;k++){
+   const h=need(last(s).book[0]),x=h.balance,v=creditQualityView(e.engine.catalog,null,null,s),close=need(s.closes.at(-1)).bank.community,plain={...s,bank:{...s.bank,community:undefined}} as unknown as GameState,w=creditQualityView(e.engine.catalog,null,null,plain);
+   expect(h.late).toBe(k);
+   const late=k===1?[x,0,0]:k===2?[0,x,0]:[0,0,x];
+   expect([close?.days30,close?.days60,close?.late]).toEqual(late);
+   expect([v.days30-w.days30,v.days60-w.days60,v.nonaccrual-w.nonaccrual].map(n=>Math.round(100*n))).toEqual(late);
+   // A policy that watches how much of all loans is behind sees it from the first missed payment.
+   const all=lateShares(e.engine.catalog,s).all,rest=lateShares(e.engine.catalog,plain).all,loans=need(s.summaries.at(-1)).loans;
+   expect(all).toBeCloseTo((rest*(loans-x)+x)/loans,6);
+   const items=capitalView(e.engine.catalog,null,s).riskWeighted.items.filter(i=>i.id.startsWith('community:'));
+   expect(items.map(i=>[i.group,Math.round(100*i.exposure)])).toEqual([[k===3?'pastDue':'loans',x]]);
+   // The group's stress loss takes 30% of what is past due on top of what it takes of every weighted dollar.
+   const {capital,size}=need(s.organization.parent?.review),plan=(items:typeof capital.items)=>need(capitalPlan(e.engine.catalog,{...size,small:false,stressInterval:12},{...capital,items},null).stress).losses;
+   seen.push(plan(capital.items)-plan(capital.items.filter(i=>!i.id.endsWith(':late')))-(k===3?Math.round(x*.3):0));
+   e.play(s);
+  }
+  for(const n of seen)expect(Math.abs(Number(n))).toBeLessThanOrEqual(1);
+ });
+ it('on the capital screen its promises are commitments and its deposits other assets',()=>{
+  expect(capitalView(c,null,held).riskWeighted.items.filter(i=>i.id.startsWith('community:')).map(i=>[i.id.split(':')[2],i.group])).toEqual([['loans','loans'],['deposits','otherOnBalance'],['undrawn','commitments']]);
+ });
+});
+
+it('on an economy that is given nobody fails and no one new asks: the usual loss is taken, as a forecast takes it, and the game saves',()=>{
+ // Odds at which a drawn year would lose most borrowers, on a moving economy.
+ const hard:BankConfig={...bankConfig,community:{...q,loan:{...q.loan,failure:.9},deposit:{...q.deposit,failure:.9}}},e=bench(hard,true),t:BusinessTerms={line:'communityDesk',community:{source:'Example network',welfare:true,accepted:true,approved:true,expires:240},route:{mode:'build',producers:1,platformCents:10000000,rampMonths:2}};
+ const s=e.working(t,0,e.opening());
+ e.sign(s,e.order(s,takes(...ask(s,[{amount:100000000},{kind:'deposit',amount:100000000,months:36}]))));e.play(s);
+ const drawn=e.engine.load(e.engine.save(s)),from=desk(s).history.length,before=last(s).book;
+ for(let m=0;m<6;m++)e.engine.playAlong(s,consensusPath(need(s.macro).outlook),1);
+ const rows=desk(s).history.slice(from);
+ expect(rows).toHaveLength(6);
+ for(const h of rows){expect(h.luck).toBeNull();expect(h.offers).toEqual([]);expect(h.work.failed).toEqual([]);expect(h.book.every(x=>!x.late)).toBe(true);}
+ // The first month by hand: interest and principal, then the month's odds of the usual loss on what is left.
+ const [first]=rows,h=need(first),l=need(before[0]),d=need(before[1]),paid=Math.round(100000000/60),odds=(yearly:number)=>monthlyHazard(Math.min(1,yearly*h.cycle));
+ expect(l.balance).toBe(100000000);
+ expect(h.work).toMatchObject({principal:paid,chargedOff:Math.round((100000000-paid)*odds(.9)*.4),lost:Math.round((d.balance-25000000)*odds(.9)*.25)});
+ expect(e.engine.hash(e.engine.load(e.engine.save(s)))).toBe(e.engine.hash(s));
+ // The same months played: luck is drawn, someone fails, and others ask.
+ e.play(drawn,6);
+ const played=desk(drawn).history.slice(from);
+ expect(played.every(x=>x.luck!==null)).toBe(true);
+ expect(played.some(x=>x.work.failed.length>0)&&played.some(x=>x.offers.length>0)).toBe(true);
 });

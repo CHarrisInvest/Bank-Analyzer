@@ -65,17 +65,34 @@ describe('a payment that falls due without the cash for it',()=>{
   expect(need(child(s).history.at(-1)).settlement).toMatchObject({federal:{paid:federal.unpaid-1000},state:{paid:state.unpaid}});
   expect([last(s).finding,status(s)]).toEqual([true,'suspended']);
  });
- it('its owner may bring what it lacks once it is suspended or winding down, and no more',()=>{
+ it('its owner may bring all it lacks as it winds down, by the last close, and not a cent more: signed for and settled in a month that takes in more than it spends',()=>{
+  for(const t of [sub,company]){
+   // A corporation with little money: its own costs eat what it had promised a fund.
+   const make=()=>{for(let k=0;k<9;k++)try{return b.open(t,62000000,b.opening(t===company,'POOR-'+k));}catch{/* a review refused it: another game */}throw Error('Never opened');};
+   const s=make(),cash=(x:GameState)=>balance(engine,child(x).ledger,'1120');
+   play(s,5);b.send(s,takes(...ask(s,[{amount:25000000,draws:4}])));play(s,13);
+   sign(s,b.act(s,'runoff'));play(s,2);
+   const lacks=wanting(c,s,1),kid=child(s);
+   // What it owes and has promised, less its cash, on the books of the last close.
+   expect(lacks).toBe(earmarked(s.entityBooks,1)+last(s).unpaid+kid.tax.payable-cash(s));
+   expect(lacks).toBeGreaterThan(0);
+   expect(b.refused(s,b.fund(s,'capitalize',lacks+1,1))).toBe(true);
+   for(const sum of [lacks,lacks-1]){
+    const x=engine.load(engine.save(s));
+    sign(x,b.fund(x,'capitalize',sum,1));play(x);
+    const w=last(x);
+    expect(w.work.principal+w.work.loanInterest).toBeGreaterThan(w.cost);
+    expect(child(x).history.at(-1)?.order,x.businesses.events.at(-1)?.message).toMatchObject({action:'capitalize',amount:sum});
+    engine.load(engine.save(x));
+   }
+  }
+ });
+ it('may bring nothing where nothing is lacking, and takes home nothing that was promised',()=>{
   const s=cdc();
   b.send(s,takes(...ask(s,[{amount:100000000,draws:4}])));
   sign(s,b.act(s,'runoff'));play(s);
   expect([earmarked(s.entityBooks,1),wanting(c,s,1)]).toEqual([75000000,0]);
   expect(b.refused(s,b.fund(s,'capitalize',1,1))).toBe(true);
-  const poor=engine.load(engine.save(s));
-  drain(poor,5000000);
-  expect(wanting(c,poor,1)).toBe(70000000);
-  expect(b.refused(poor,b.fund(poor,'capitalize',70000001,1))).toBe(true);
-  expect(b.refused(poor,b.fund(poor,'capitalize',70000000,1))).toBe(false);
   // What it has promised is no one's to take home or to pledge.
   const own=balance(engine,child(s).ledger,'1120');
   expect(own).toBeGreaterThan(75000000);
@@ -192,15 +209,39 @@ describe('the way out',()=>{
   expect(child(s).history.at(-1)?.order).toMatchObject({action:'distribute',amount:free});
  });
  it('to a partner: the old desk winds down with its loans and the new one starts with none',()=>{
-  const s=bank();
-  b.send(s,takes(...ask(s,[{amount:25000000}])));
-  sign(s,{business:{id:1,month:s.meta.monthIndex,action:'convert',counterparty:'lead',bankShare:.4,setupCents:partner.setupCents}});
-  play(s);
-  while(status(s,1)!=='effective'){if(status(s,1)==='expired')sign(s,b.act(s,'renew',2));play(s);if(['refused','cancelled'].includes(status(s,1)))return;}
-  sign(s,b.fund(s,'commit',partner.setupCents,2));play(s,2);
-  expect(desk(s,1)).toMatchObject({id:2,history:[{book:[]}]});
-  expect(desk(s,0).history.at(-1)?.book).toHaveLength(1);
-  engine.load(engine.save(s));
+  // The supervisor may refuse the partner's application: then another game, and one of a few must pass.
+  let s:GameState|undefined;
+  for(let k=0;k<8&&!s;k++){
+   const x=b.working(terms,0,b.opening(false,'PARTNER-'+k));
+   b.send(x,takes(...ask(x,[{amount:25000000}])));
+   sign(x,{business:{id:1,month:x.meta.monthIndex,action:'convert',counterparty:'lead',bankShare:.4,setupCents:partner.setupCents}});
+   play(x);
+   while(!['effective','refused','cancelled'].includes(status(x,1))){if(status(x,1)==='expired')sign(x,b.act(x,'renew',2));play(x);}
+   if(status(x,1)==='effective')s=x;
+  }
+  const x=need(s);
+  sign(x,b.fund(x,'commit',partner.setupCents,2));play(x,2);
+  expect(desk(x,1)).toMatchObject({id:2,history:[{book:[]}]});
+  expect(desk(x,0).history.at(-1)?.book).toHaveLength(1);
+  expect(desk(x,0).exit).toBeDefined();
+  engine.load(engine.save(x));
+ });
+ it('stays open while a bill waits, with nothing left to hold',()=>{
+  // Its cash is taken out of its capital by hand, so these months' own checks are left out.
+  const loose=createEngine(bankConfig,{checkInvariants:false}),s=cdc(),month=()=>loose.advance(s,{target:{months:1},stopOn:[]});
+  sign(s,b.act(s,'runoff'));drain(s,0);month();
+  expect(last(s)).toMatchObject({book:[],paid:0,unpaid:last(s).cost});
+  month();
+  expect(last(s)).toMatchObject({cost:0,unpaid:need(desk(s).history.at(-2)).unpaid});
+  expect(desk(s).completed).toBeUndefined();
+  expect(discharged(s,need(s.businesses.cases[0]),s.meta.monthIndex)).toBe(false);
+  // The owner brings what the bills come to: they are paid the month after, and only then is it closed.
+  expect(wanting(c,s,1)).toBe(last(s).unpaid);
+  const n=cents(last(s).unpaid);
+  post(c.chart,child(s).ledger,{period:s.meta.monthIndex,phase:'opex',source:'community.office',lines:[debit('1120',n),credit(c.roles.surplus,n)]});
+  month();
+  expect(last(s).unpaid).toBe(0);
+  expect(desk(s).completed).toBe(s.meta.monthIndex-1);
  });
  it('notes a sale nobody makes, on the book as it stood',()=>{
   const s=bank();
@@ -231,6 +272,36 @@ it('a desk at the bank and a corporation of its holding company work side by sid
  expect(engine.forecast(engine.loadForecast(engine.forecastPacket(s)),{months:3})).toEqual(engine.forecast(s,{months:3}));
 });
 
+describe('what holds a desk back',()=>{
+ it('hires nobody during a freeze, and the usual months after it ends',()=>{
+  const s=b.open(terms),lag=c.config.staffing.hiring.producerMonths;
+  sign(s,{modes:{staffing:'manual'},staffing:{hiringFreeze:true}});play(s,lag+2);
+  expect(desk(s)).toMatchObject({seats:0});
+  expect(desk(s).hire).toBeUndefined();
+  expect(last(s).evidence.reason).toBe('Hiring');
+  sign(s,{staffing:{hiringFreeze:false}});play(s,lag);
+  expect(desk(s)).toMatchObject({seats:0,hire:s.meta.monthIndex});
+  play(s);
+  expect(desk(s).seats).toBe(1);
+ });
+ it('starts again only once every draw that waited is paid',()=>{
+  const s=bank();
+  b.send(s,{policy:{...bounds,mode:'manual',review:false}});
+  b.send(s,{policy:{...bounds,mode:'manual'}});
+  expect(status(s)).toBe('suspended');
+  const waits=engine.load(engine.save(s));
+  last(waits).missed=1;
+  expect(b.refused(waits,b.act(waits,'restart'))).toBe(true);
+  expect(b.refused(s,b.act(s,'restart'))).toBe(false);
+ });
+ it('says in the change list that nothing was signed',()=>{
+  const s=bank();
+  ask(s,[{amount:25000000}]);
+  b.send(s,{policy:{...bounds,loans:false}});
+  expect(String(s.changes.findLast(x=>x.control==='business.community.1')?.to)).toMatch(/Signed nothing\. Left \d+: Kind left out/);
+ });
+});
+
 describe('a save',()=>{
  const base=saved(()=>{const s=parent();b.send(s,takes(...ask(s,[{amount:50000000,draws:4},{kind:'deposit',amount:10000000}])));play(s,2);return s;});
  const broken=(change:(s:GameState)=>void)=>{const s=base();change(s);let code='';try{engine.load(engine.save(s));}catch(error){code=String((error as {code?:string}).code??error);}return code;};
@@ -242,7 +313,7 @@ describe('a save',()=>{
    luck:s=>{row(s).luck=[0,0];},interest:s=>{row(s).work.loanInterest+=1;},cost:s=>{row(s).cost+=1;},reserve:s=>{row(s).reserve+=1;},cycle:s=>{row(s).cycle=3;},missed:s=>{row(s).missed=1;},
    offer:s=>{last(s).offers=[{offer:1,kind:'loan',amount:25000000,rate:.04,months:60,draws:1}];},paid:s=>{desk(s).paid-=1;},seats:s=>{desk(s).seats=2;},expires:s=>{desk(s).expires+=1;},exit:s=>{desk(s).exit=s.meta.monthIndex-1;},completed:s=>{desk(s).completed=s.meta.monthIndex-1;},
    dropped:s=>{desk(s).history.pop();},gone:s=>{delete need(s.entityBooks).communities;},twice:s=>{need(s.entityBooks?.communities).push(desk(s));},late_tax:s=>{need(child(s).history.at(-1)).late={federal:1,state:0};},
-   published:s=>{s.bank.community={loans:0,deposits:0,funds:0,late:0,allowance:0,unfunded:0,promisedBelow:0,chargedOff:0,recovered:0,provision:0,items:[],below:0,holdings:[]};},
+   published:s=>{s.bank.community={loans:0,deposits:0,funds:0,late:0,days30:0,days60:0,allowance:0,unfunded:0,promisedBelow:0,chargedOff:0,recovered:0,provision:0,items:[],below:0,holdings:[]};},
    pending:s=>{desk(s).pending={id:1,month:s.meta.monthIndex,takes:takes({offer:9,kind:'loan',amount:25000000,rate:.04,months:60,draws:1}).takes};}};
   for(const [name,change] of Object.entries(changes))expect(broken(change),name).toBe('corrupt');
  });

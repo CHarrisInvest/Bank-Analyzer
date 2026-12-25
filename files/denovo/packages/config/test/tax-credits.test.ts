@@ -12,6 +12,9 @@ describe('federal tax credits', () => {
   it('refuses credits that outlast the months watched, and unknown fields', () => {
     const { nmtc } = taxCreditsConfig;
     expect(taxCreditsConfigSchema.safeParse({ ...taxCreditsConfig, nmtc: { ...nmtc, compliance: 83 } }).success).toBe(false);
+    // Fifteen years watched against twenty carried: a credit that may lapse first is refused, since it could no longer be taken back.
+    expect(taxCreditsConfigSchema.safeParse({ ...taxCreditsConfig, forward: 16 }).success).toBe(true);
+    expect(taxCreditsConfigSchema.safeParse({ ...taxCreditsConfig, forward: 15 }).success).toBe(false);
     expect(taxCreditsConfigSchema.safeParse({ ...taxCreditsConfig, back: 1 }).success).toBe(false);
     expect(taxCreditsConfigSchema.safeParse({ ...taxCreditsConfig, limit: 1.01 }).success).toBe(false);
   });
