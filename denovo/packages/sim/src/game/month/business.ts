@@ -24,13 +24,14 @@ import {lockMortgage,mortgageCosts} from '../../businesses/mortgage';
 import {lockAllocation} from '../../businesses/profit';
 import { lock, compete, postService, refresh } from '../../businesses/clearing';
 import { BANK_MANDATES, BANK_ORDERS, ISSUER_FAILURES, INSURED_CLAIMS, INSURER_ESTIMATES, REINSURER_FAILURE, INSURER_DISPUTE, COMMUNITY_OFFERS, COMMUNITY_FAILURES, STORM_ESTIMATES, DISASTERS, MANDATES, ORDER_BOOK, NDFI, ABL, WAREHOUSE, RESPONDENTS,type MonthWork } from './parts';
+import { moneyToLend } from '../lending-room';
 import { closeEntities } from '../../businesses/books';
 import { CONVERSIONS, LATE_CLIENTS, SERVICE_CLIENTS, SERVICE_OUTAGES, SERVICE_REQUESTS } from './parts';
 import { settleEntities } from '../../businesses/settle';
 import type { GameState } from '../state';
 import { recheck, step } from '../../businesses/lifecycle';
 import { APPLICATION_DRAWS } from '../applications';
-import type { EngineParts, MonthSteps } from './parts';
+import { decisionsOf, type EngineParts, type MonthSteps } from './parts';
 
 export function businessSteps(parts: EngineParts, work: MonthWork): MonthSteps {
   const { catalog, regional, calendar } = parts;
@@ -166,7 +167,7 @@ export function businessSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         settleEntities(catalog, regional, s, ctx);
         settleLoanMonth(catalog, work, s, ctx);
         if(s.entityBooks?.underwriters)settleUnderwriting(catalog,s,ask,'bank',asked);
-        if(s.entityBooks?.communities)settleCommunity(catalog,s,finding,'bank',numbered);
+        if(s.entityBooks?.communities)settleCommunity(catalog,s,finding,'bank',numbered,()=>moneyToLend(catalog,s,decisionsOf(s),work.hold.borrowRoom));
         if(s.entityBooks?.swaps){
           const rng=ctx.mode==='stochastic'&&!work.driven?ctx.rngFor('credit',NDFI+4):null;
           const borrower=rng?ctx.rngFor('credit',NDFI+5):null;

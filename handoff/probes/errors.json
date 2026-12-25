@@ -218,8 +218,8 @@
  {
   "name": "only what is due today is kept",
   "file": "packages/sim/src/businesses/community.ts",
-  "from": "due(q,h,month+q.loan.interval)",
-  "to": "due(q,h,month)",
+  "from": "promisedBy(c,s,month+rulesOf(c).loan.interval)",
+  "to": "promisedBy(c,s,month)",
   "tests": [
    "packages/sim/test/treasury-promised.test.ts"
   ]
@@ -249,6 +249,69 @@
   "to": "gain: sum((s) => s.paid) / 100",
   "tests": [
    "packages/sim/test/loan-market-filings.test.ts"
+  ]
+ },
+ {
+  "name": "a draw may not use the lines",
+  "file": "packages/sim/src/businesses/community-book.ts",
+  "from": "let raw=x.raw+(x.lines??0),",
+  "to": "let raw=x.raw,",
+  "tests": [
+   "packages/sim/test/promised-lines.test.ts"
+  ]
+ },
+ {
+  "name": "new loans take the draw's place",
+  "file": "packages/sim/src/game/month/lending.ts",
+  "from": "capacity - bills - promisedBy(catalog, state, ctx.month)",
+  "to": "capacity - bills",
+  "tests": [
+   "packages/sim/test/promised-lines.test.ts"
+  ]
+ },
+ {
+  "name": "the bank's cash counted in the lines too",
+  "file": "packages/sim/src/businesses/community.ts",
+  "from": "Math.max(0,lend.capacity-ledgerBalance(c,s.bank.ledger,c.roles.cash))",
+  "to": "lend.capacity",
+  "tests": [
+   "packages/sim/test/promised-lines.test.ts"
+  ]
+ },
+ {
+  "name": "a hold on growth forgotten",
+  "file": "packages/sim/src/game/lending-room.ts",
+  "from": "if (Number.isFinite(borrowRoom)) {",
+  "to": "if (Number.isNaN(borrowRoom)) {",
+  "tests": [
+   "packages/sim/test/promised-lines.test.ts"
+  ]
+ },
+ {
+  "name": "the board's limits forgotten",
+  "file": "packages/sim/src/game/lending-room.ts",
+  "from": "if (chosen.limitsBind) {",
+  "to": "if (chosen.limitsBind && borrowRoom < 0) {",
+  "tests": [
+   "packages/sim/test/promised-lines.test.ts"
+  ]
+ },
+ {
+  "name": "lines shown in a save where no draw needed them",
+  "file": "packages/sim/src/businesses/community-validation.ts",
+  "from": "||book.reduce((n,x)=>n+due(q,x,m),0)<=h.means.raw)",
+  "to": ")",
+  "tests": [
+   "packages/sim/test/promised-lines.test.ts"
+  ]
+ },
+ {
+  "name": "new holdings paid for on the lines",
+  "file": "packages/sim/src/businesses/community-book.ts",
+  "from": "needs>x.free-drawn-invested",
+  "to": "needs>x.free+(x.lines??0)-drawn-invested",
+  "tests": [
+   "packages/sim/test/promised-lines.test.ts"
   ]
  }
 ]

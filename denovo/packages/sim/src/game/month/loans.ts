@@ -43,6 +43,7 @@ import { fundingStandingOf, saleMarketOf } from '../sales';
 import type { GameState } from '../state';
 import { industryCreditEnv } from './markets';
 import { decisionsOf, type EngineParts, type MonthWork } from './parts';
+import { promisedBy } from '../../businesses/community';
 import type { LoanMatch } from '../../industry/loan-bids';
 
 type Context = TickCtx<EngineParts['config']>;
@@ -138,7 +139,8 @@ export function ownLoanFunds(c: Catalog, s: GameState, d: PlayerDecisions) {
     const collateral = collateralPosition(c, bank, rates, undefined, fundingStandingOf(c, s).facility === true);
     own = lendingWithinLimits(fundingMix(c, bank, rates, collateral), d.liquidityLimits, own, 0).capacity;
   }
-  const cash = Math.max(0, own - bills);
+  // What the bank has promised for the month comes first here too.
+  const cash = Math.max(0, own - bills - promisedBy(c, s, s.meta.monthIndex));
   const capital = bank.capital?.totalCapital ?? Math.max(0, netAssets(c, bank.ledger.balances));
   const { house } = lendingLimits(c.config.material, capital, d.material);
   const limits = bank.capital && d.growthGate && bank.capital.riskWeightedAssets > 0

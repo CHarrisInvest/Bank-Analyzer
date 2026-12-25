@@ -1,3 +1,4 @@
+import {ledgerBalance} from '../bank/bank';
 import { interrupted } from '../shocks/interrupted';
 import {communityLines,communityOrder,type BusinessCase,type CommunityOrder,type CommunityPolicy,type EntityOrder} from '@denovo/config';
 import {leafOf} from '../accounting/coa';
@@ -416,28 +417,36 @@ export function childCommunity(c:Catalog,books:EntityBooks|undefined,month:numbe
 }
 /**
  * What the bank's own desks have promised and must pay out within one interval of draws of `month`, cents: each draw and installment that
- * falls due by then, and any that waits. The month's payments are made before its funding, from cash the bank already holds, so the treasury
- * keeps this much back from what it would invest or lend. A corporation keeps its own.
+ * falls due by then, and any that waits. The treasury keeps this much back from what it would invest or lend overnight. A corporation keeps
+ * its own.
  */
-export function fallingDue(c:Catalog,s:Pick<GameState,'entityBooks'>,month:number){
+export const fallingDue=(c:Catalog,s:Pick<GameState,'entityBooks'>,month:number)=>promisedBy(c,s,month+rulesOf(c).loan.interval);
+/** The same by the end of a month: what must be paid out by then. */
+export function promisedBy(c:Catalog,s:Pick<GameState,'entityBooks'>,month:number){
  const q=rulesOf(c);
- return (s.entityBooks?.communities??[]).filter(d=>!childOf(s.entityBooks,d.id)).reduce((n,d)=>n+bookOf(d).reduce((v,h)=>v+due(q,h,month+q.loan.interval),0),0);
+ return (s.entityBooks?.communities??[]).filter(d=>!childOf(s.entityBooks,d.id)).reduce((n,d)=>n+bookOf(d).reduce((v,h)=>v+due(q,h,month),0),0);
 }
+/** What the bank could lend at this point of the month, and the limit of the board's that holds it (`moneyToLend`). */
+export type LendingRoom=()=>{readonly capacity:number;readonly held:string|null};
 /** What a corporation has promised funds and not yet paid out: no order may take the cash for it. */
 export const earmarked=(books:EntityBooks|undefined,id:number)=>{const d=books?.communities?.find(x=>x.id===id);return d?promised(bookOf(d)):0;};
 /**
  * 11a. A corporation closes before the month's entity orders and the bank's own desk after them: draws that were
- * promised come first, so that a distribution or an advance has only what is left. Returns the next free offer
- * number, which the passes share.
+ * promised come first, so that a distribution or an advance has only what is left. What the bank itself has promised
+ * counts on the lines its lending counts on (the owner, 25 December 2026): `room` is read where its cash will not do, and
+ * the month's funding step borrows for it. New holdings are paid for in cash alone. Returns the next free offer number,
+ * which the passes share.
  */
-export function settleCommunity(c:Catalog,s:GameState,draw:(()=>number)|null,owner:'subsidiary'|'bank',asked=1){
+export function settleCommunity(c:Catalog,s:GameState,draw:(()=>number)|null,owner:'subsidiary'|'bank',asked=1,room?:LendingRoom){
  const month=s.meta.monthIndex,q=rulesOf(c),working=(s.entityBooks?.communities??[]).filter(d=>d.seats&&d.exit===undefined);
  for(const d of s.entityBooks?.communities??[]){
   const child=childOf(s.entityBooks,d.id),p=d.plan;
   if((owner==='bank')===!!child||!p)continue;
   const {b}=agreement(s,d.id),holder=holderOf(b.terms.line),{work,...lock}=p,{book:held,...flows}=work;
   const raw=child?deskCash(c,s,d):trustCash(c,s,0).cash,signing=p.deals.length>0;
-  const base:Means={raw,free:signing?child?raw:freeCash(c,s,d.id):0,own:!!child,over:signing&&holder!=='parentSub'&&welfareCount(c,s).total>capOf(c,s),stands:true};
+  // A draw may take the bank's cash after its bills. Where that will not do, what the bank could lend beyond its cash is added.
+  const short=!child&&held.reduce((n,h)=>n+due(q,h,month),0)>raw,lend=short?room?.():undefined,lines=lend?Math.max(0,lend.capacity-ledgerBalance(c,s.bank.ledger,c.roles.cash)):0;
+  const base:Means={raw,...(lines?{lines}:{}),free:signing?child?raw:freeCash(c,s,d.id):0,own:!!child,over:signing&&holder!=='parentSub'&&welfareCount(c,s).total>capOf(c,s),stands:true};
   const close=(x:Means)=>{const r=settle(q,held,p.deals,month,x,fundRulesOf(c)),reserve=reserveOf(q,r.book,month,p.cycle);return {...r,reserve,more:reserve-p.reserve};};
   let means=base,r=close(means);
   // A funded pro forma: capital must still stand with the new holdings on the books of whoever holds them.
@@ -449,7 +458,9 @@ export function settleCommunity(c:Catalog,s:GameState,draw:(()=>number)|null,own
   d.history.push({...lock,work:flows,...rest,provision:more+p.reserve-(d.history.at(-1)?.reserve??0)+flows.chargedOff+flows.lost-flows.recovered,means,offers,
    stock:carried(r.book),queue:p.refusals.reduce((n,x)=>n+(x.reason==='Team capacity'?1:0),0),
    rwa:riskItems(q,r.book,'',c.config.capital.riskWeights.pastDue).reduce((n,x)=>n+x.exposure*x.weight,0)});
-  if(r.missed)log(s,b,'Draws of '+r.missed+' cents wait for cash. Nothing new is taken on before they are paid.',true);
+  const paid=r.drawn+r.invested-(r.failed?0:p.deals.reduce((n,x)=>n+(x.offer.fund?first(x.amount,x.offer.draws):0),0));
+  if(lines&&paid>Math.max(0,raw))log(s,b,'Draws of '+paid+' cents paid, '+(paid-Math.max(0,raw))+' of it on the bank’s credit lines.');
+  if(r.missed)log(s,b,'Draws of '+r.missed+' cents wait for cash'+(child?'':lend?.held?': the board’s limit on '+(lend.held==='wholesale'?'wholesale funding':'liquid assets')+' leaves too little to borrow':': the bank’s credit lines have too little room for them')+'. Nothing new is taken on before they are paid.',true);
   if(r.failed)log(s,b,'New holdings not taken: '+r.failed+'.',true);
   else if(signing)log(s,b,'Took '+p.deals.map(x=>named(x.offer)).join(', ')+'. Paid out '+(r.lent+r.placed+p.deals.reduce((n,x)=>n+(x.offer.fund?first(x.amount,x.offer.draws):0),0))+' cents.');
   if(d.exit!==undefined&&!r.book.length&&!p.unpaid&&!p.cost)d.completed=month;
