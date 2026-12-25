@@ -94,6 +94,8 @@ describe('a company nobody rescues',()=>{
   expect(v.board).toBe(most);expect(v.cash).toBeGreaterThan(most);
   // One settles whole; ten thousand dollars more is refused as it is signed.
   expect(b.allowed(s,b.batch(s,[at,'capitalize',most+1_000_000]))).toBe(false);const t=again(s);b.sign(t,b.batch(t,[at,'capitalize',most]));b.play(t);expect(b.settled(t,at)).toMatchObject({amount:most});
+  // Where the board lets nothing in, that is what it says, and not that the company is too large.
+  const low=again(s);low.governance.sentiment=0;expect(need(b.entity(low,at).support)).toMatchObject({board:0,note:expect.stringContaining('The board lets nothing go in now') as string});
   // Left alone it owes more each month.
   b.play(s,3);expect(need(b.entity(s,at).support).lacks).toBeGreaterThan(lacks);
   // Told to close, its bills are paid in one order and what is left of that goes home.

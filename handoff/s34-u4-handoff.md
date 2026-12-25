@@ -41,7 +41,25 @@ All hold one of two rules now overturned; each has a dated note.
 - *The hand drops a review* (84): `title-company-orders` (two).
 - *Only some lines send money home* (31): `capital-markets-exit` (one).
 
-@@RESULTS@@
+## Results
+- **Pinned games.** The two tests of `save.test.ts` and `economy-game.test.ts` fail on your base already (its results are not set again). Every hash they ask for, 40 in all at 24 and 120 months, is the same here as on the base. `pnpm sim:run --months 36` on the supplied data ends on b86d08c33e61a167 on both. So no new hash is to be set for this unit.
+- **New tests**: 9 files, 162 tests, all pass; one test added to `insurer-stress`. Types (sim and web) and eslint are clean.
+- **Older tests**: 108 files of the companies, desks, group, supervision and policies were run. The failures left are the base's own, each compared with the base and the same to the figure: `abl` (21 of 24: its example is no longer funded at its opening, so that file proves nothing at present), `agency`, `business-service`, `community-readers`, `customer-derivatives`, `data-services-study`, `dealer-corrections`, `sba`, `securitization`, `syndication-conditions`, `syndication-lifecycle`, `trust`, `warehouse`, `wealth-corrections`.
+- **One figure of an older test moves by this unit**: `equipment`, Batch A, the agency's unpaid bills after 82 months of runoff, $257,190.14 against $250,508.39 on the base (the test still asks for $251,778.94, from before). Cause: item 97. The agency has no cash, so its policy keeps an idle person for the months before the runoff in place of leaving their severance unpaid. Please set it again with the rest.
+- Files that ran out of the 20 seconds only while this machine was loaded, and passed or kept the base's pace alone: `community-guards`, `community-owner`, `data-services-late`, `data-services-orders`, `insurer-stress`, `insurer-support`, `title-company-ends` (65 s against 61 s).
+- **Deliberate errors**: 60 in `probes/errors.json`, each caught when last run (on the code before the last two small commits; the lines they break are unchanged). Three first drafts survived and were dropped, since a second lock catches the same: a restart the lock would stop, a set-up beyond a corporation's cash, late tax with cash in hand in a save.
+- **Play**: `probes/play.txt`, 45 lines. Here: eight of its lines with `companies.mts`, 1,469 pairs of orders each, 0 bad (on an earlier state of the code, so all 21 are worth a run); `group.mts` seeds 1 to 5 and 12, five companies on one purse for 30 or 36 months, 0 bad. In those six games every order that was signed settled.
+- **Speed**, supplied data, 36 months, three runs each turn about, ms (base, then this):
+
+| | Base | This |
+|---|---|---|
+| Quarter-end month, slowest | 766, 775, 793 | 776, 714, 847 |
+| Mean month | 608, 624, 651 | 643, 629, 683 |
+| Forecast of 24 months | 166, 185, 181 | 170, 162, 193 |
+| Preview | 169, 178, 190 | 173, 171, 183 |
+| Save, MB | 25.5 | 25.5 |
+
+  Signing an order for a company's money, or anything beside one, now plays one month of a forecast. Nothing else does.
 
 ## For the records
 - STATUS: close 31, 37 (first part), 42, 48, 49, 59 (first half), 63, 64, 69, 71, 72, 76, 84, 85, 86, 92, 97. Item 37's seven guards are U5's.

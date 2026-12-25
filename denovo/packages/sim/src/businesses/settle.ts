@@ -282,7 +282,7 @@ export function mostAtOnce(c: Catalog, s: GameState, b: BusinessCase) {
   const m = deliberate(c, s, fundingProposal(c, b, { month: s.meta.monthIndex, id: b.id, action: 'capitalize', amount: 1 }), true);
   const share = m.accepted ? Math.max(0, Math.min(costLimit, (costLimit * (m.sentiment - concern)) / remove)) : 0;
   // It weighs the order again as it settles, with the month's own bills of the holding company off its worth.
-  return { board: Math.max(0, Math.floor((m.equity - (parent ? ownerBills(c, s) : 0)) * share)), cash: parent ? ownerFree(c, s) : Math.max(0, m.cash) };
+  return { bar: m.accepted ? '' : m.reason, board: Math.max(0, Math.floor((m.equity - (parent ? ownerBills(c, s) : 0)) * share)), cash: parent ? ownerFree(c, s) : Math.max(0, m.cash) };
 }
 export function safe(c: Catalog, s: GameState, month: number, register?: Covered[], relief = false) {
   if (parentBars(s, relief).length) return false;

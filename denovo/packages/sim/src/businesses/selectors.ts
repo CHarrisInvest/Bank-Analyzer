@@ -87,10 +87,10 @@ export function mortgageClose(
 
 /** What a stopped company lacks, what its owner may bring in one order, and what follows if it never comes: nobody closes it but the player. */
 function supportFor(c: Catalog, s: GameState, b: BusinessCase, lacks: number) {
-  const { board, cash } = mostAtOnce(c, s, b), cost = costAt(s.entityBooks, b.id);
+  const { bar, board, cash } = mostAtOnce(c, s, b), cost = costAt(s.entityBooks, b.id);
   return { lacks, board, cash, monthly: cost, note: !lacks ? '' :
     (b.status === 'suspended' ? 'It cannot start again until what it lacks is paid. ' : 'It cannot finish winding down until what it owes is paid. ') +
-    (lacks > board ? 'That is more than the board allows in one order' + (cost >= board ? ', and each month costs it as much again: it is too large for its owner, and can only be closed. ' : ', so it takes several, one a month. ') : '') +
+    (bar ? 'The board lets nothing go in now: ' + bar + '. ' : lacks > board ? 'That is more than the board allows in one order' + (cost >= board ? ', and each month costs it as much again: it is too large for its owner, and can only be closed. ' : ', so it takes several, one a month. ') : '') +
     (b.status === 'suspended' ? 'Nobody closes it for you: until it is given capital or closed, its unpaid bills grow with each month’s costs, all of it the group’s loss.' : '') };
 }
 
