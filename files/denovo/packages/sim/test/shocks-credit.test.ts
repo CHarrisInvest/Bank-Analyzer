@@ -336,6 +336,26 @@ describe('property the bank has taken (C4)', () => {
   });
 });
 
+it('a loan or a property of its own in a county where the bank is not is struck with that county, and nothing else of the bank’s is', () => {
+  const b = shockBench();
+  const s = b.play(b.open(), 2);
+  const franchise = buildFranchiseModel(catalog, need(b.engine.markets));
+  s.shocks = { struck: [{ month: 2, county: 2, hazard: 'hurricane', damage: 0.2, value: 1e9 }] };
+  expect(need(s.franchise).counties).toEqual([0]);
+  expect(bankDamage(catalog, franchise, s, 2)).toBeNull();
+  const struck = () => {
+    const found = need(bankDamage(catalog, franchise, s, 2));
+    expect([...found.counties]).toEqual([[2, 0.2]]);
+    expect([found.destroyed, found.late].every((list) => list.every((x) => x === 0))).toBe(true);
+  };
+  const { loans } = s.bank;
+  loans.material.loans.push({ county: 2 } as MaterialLoan);
+  struck();
+  loans.material.loans.pop();
+  expect(bankDamage(catalog, franchise, s, 2)).toBeNull();
+  loans.workouts.properties.push({ county: 2 } as (typeof loans.workouts.properties)[number]);
+  struck();
+});
 it('in the game a storm reaches the bank’s own loans in the month it strikes, and ties', () => {
   const b = shockBench();
   const [hit, twin] = [b.play(b.open(), 18), b.play(b.open(), 18)];

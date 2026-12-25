@@ -1,7 +1,7 @@
 import { bankConfig, SATISFACTION_DRIVERS } from '@denovo/config';
 import { describe, expect, it } from 'vitest';
-import { need } from '../bin/insurer-market';
-import { shockBench } from '../bin/shocks';
+import { need, stormAssets } from '../bin/insurer-market';
+import { noneFailing, PREMIUM, shockBench } from '../bin/shocks';
 import type { GameState } from '../src/index';
 import { priceLevel } from '../src/game/compliance';
 import { addOffice, syncGuest } from '../src/game/premises';
@@ -103,6 +103,54 @@ describe('the bank’s own offices (C6)', () => {
     expect(posted(hit, month + 1)).toHaveLength(0);
     expect(engine.shocks(hit).officeCost).toBe(0);
   });
+  it('clear up what people work in: a cash machine alone is repaired and not cleared, and shuts like the rest', () => {
+    const s = b.open();
+    expect(engine.submitDecisions(s, { offices: [{ county: 2, kind: 'atm', tenure: 'lease' }] } as never).ok).toBe(true);
+    b.play(s, 9);
+    const month = s.meta.monthIndex;
+    const machine = need(s.premises.offices.find((office) => office.kind === 'atm'));
+    const own = s.premises.assets.filter((asset) => asset.owner === machine.id && (asset.kind === 'fitOut' || asset.kind === 'building') && asset.from <= month);
+    expect(own.length).toBeGreaterThan(0);
+    const repairs = own.reduce((sum, asset) => sum + Math.round((asset.cost * priceLevel(c, month) * 0.05 * OWN) / priceLevel(c, asset.bought)), 0);
+    b.strike(s, [2, 0.05]);
+    const calm = need(b.engine.shocks(s)).officeCost;
+    expect(calm).toBeCloseTo(0, 6);
+    b.play(s);
+    const entry = need(posted(s, month)[0]);
+    expect(Math.max(...entry.lines.map((line) => line.amount))).toBe(repairs);
+    expect(need(s.alerts.find((alert) => alert.kind === 'officesStruck')).ratio).toBe(1);
+  });
+  it('shut a county where the bank has loan offices alone, and it lends there again after', () => {
+    const s = b.open();
+    s.plan = null;
+    expect(engine.submitDecisions(s, { offices: [{ county: 2, kind: 'lpo', tenure: 'lease' }] } as never).ok).toBe(true);
+    b.play(s, 14);
+    const k = need(s.franchise).counties.indexOf(2);
+    const asked = () => need(s.franchise).lending.slice(k * b.loanMarkets, (k + 1) * b.loanMarkets).reduce((x, y) => x + y, 0);
+    expect([need(s.franchise).branches[k], need(s.franchise).loanOffices[k]]).toEqual([0, 1]);
+    expect(asked()).toBeGreaterThan(0);
+    b.strike(s, [2, 0.05]);
+    b.play(s);
+    expect([need(s.franchise).condition[k], asked()]).toEqual([0, 0]);
+    b.play(s);
+    expect(need(s.franchise).condition[k]).toBe(1);
+    expect(asked()).toBeGreaterThan(0);
+  });
+  it('shut in the very month a storm the seed draws strikes them, before anybody borrows', () => {
+    const drawn = shockBench({ ...noneFailing(), assets: stormAssets(1.2, 0.04, PREMIUM) });
+    const s = drawn.open('DRAWN-1');
+    const asked = () => need(s.franchise).lending.reduce((x, y) => x + y, 0);
+    for (const [month, damage] of [[13, 0.084], [38, 0.118]] as const) {
+      drawn.play(s, month - s.meta.monthIndex);
+      expect(need(s.franchise).condition).toEqual([1]);
+      expect(asked()).toBeGreaterThan(0);
+      drawn.play(s);
+      const struck = need(s.shocks).struck.filter((row) => row.month === month && row.county === 0);
+      expect(struck.map((row) => Math.round(row.damage * 1000) / 1000)).toEqual([damage]);
+      expect(need(s.franchise).condition).toEqual([0]);
+      expect(asked()).toBe(0);
+    }
+  }, 60_000);
   it('cost satisfaction once, by the struck counties’ part of the bank’s deposits', () => {
     const [both, one, light] = [load(), load(), load()];
     const month = one.meta.monthIndex;
@@ -118,15 +166,19 @@ describe('the bank’s own offices (C6)', () => {
     expect(at(one).customers).toBeCloseTo(need(held[guest.counties.indexOf(2)]) / held.reduce((x, y) => x + y, 0), 12);
     const quiet = load();
     b.play(both); b.play(quiet);
-    const { retail } = bankConfig.incidents.kinds.outage.satisfaction;
-    const fall = need(quiet.satisfaction.score[0]) - need(both.satisfaction.score[0]);
-    expect(fall).toBeGreaterThan(0.5 * retail);
-    expect(fall).toBeLessThan(1.5 * retail);
+    const { retail, commercial } = bankConfig.incidents.kinds.outage.satisfaction;
+    // Households mind it as they mind an outage, and businesses in their own measure.
+    const falls = [retail, commercial].map((most, k) => {
+      const fall = need(quiet.satisfaction.score[k]) - need(both.satisfaction.score[k]);
+      expect(fall).toBeGreaterThan(0.5 * most);
+      expect(fall).toBeLessThan(1.5 * most);
+      return fall;
+    });
     // Struck in one county alone, by that county's part.
     const part = at(one).customers;
     expect(part).toBeLessThan(0.9);
     b.play(one);
-    expect((need(quiet.satisfaction.score[0]) - need(one.satisfaction.score[0])) / fall).toBeCloseTo(part, 1);
+    for (const k of [0, 1]) expect((need(quiet.satisfaction.score[k]) - need(one.satisfaction.score[k])) / need(falls[k])).toBeCloseTo(part, 1);
   });
   it('cost nothing more in convenience while they are shut: the bank keeps what its offices are worth to customers, no more and no less', () => {
     const [hit, twin] = [load(), load()];
