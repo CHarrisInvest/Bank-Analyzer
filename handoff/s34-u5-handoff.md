@@ -34,7 +34,7 @@ New fields, each absent unless something is owed: `missed` on an asset-based fil
 | Test | Rule overturned |
 |---|---|
 | `servicing.test.ts`, "keeps one insured principal purchase…": 3,667 is now 3,667 plus the fee on what cured | Fee on what pays alone |
-| `securitization.test.ts`, "reconstructs annual contribution…": -806,111,513, -806,111,514, -826,511,514 are now -788,877,664, -788,877,664, -809,277,665. The invented coupon that shows both reversals is 9.30%, was 9.35%, which now crosses once; its three crossings are set again | A pool's late loans lose what they missed |
+| `securitization.test.ts`, "reconstructs annual contribution…": -806,111,513, -806,111,514, -826,511,514 are now -788,877,664, -788,877,664, -809,277,665. The invented coupon stays 9.35%, which now crosses once, at 25,946,741,360, where it crossed three times. I had moved that input to 9.30% to keep three crossings; since the early review it is back, and 9.30% stands beside it as a case of its own, so both reversals are still held | A pool's late loans lose what they missed |
 
 **Not changed by me:** `securitization.test.ts`, "posts actual sale…" already fails on the base (a supplier fails in its seed). With suppliers off it passed; it would now read proceeds 11,475,715 (was 11,474,116), gain -492,328 (-494,012), 1340 603,993 (603,908), 7185 492,328 (494,012). Please set it with the rest.
 
@@ -46,6 +46,15 @@ New fields, each absent unless something is owed: `missed` on an asset-based fil
 - Types and eslint clean.
 - `--securitization-example` and any example with a late borrower at these desks will move.
 - The error run was finished after this part was first handed in: 31 of 33 caught; two got through ("warehouse: paid twice", "bank: a failed one keeps its claim"), were given a stronger test, and are caught.
+
+## Corrections after the early review (9440a9f: passed; three additions, tests only)
+| Asked | Done |
+|---|---|
+| A month held after a loan stopped accruing | A test and an error at each of the three desks: asset-based, fund, bank-to-bank |
+| The other bank's own reckoning of what it missed (`reciprocal.ts`) | A cent more and a cent less in its closing record are refused; an error |
+| The study's invented coupon | 9.35% put back, 9.30% added beside it (the table above) |
+
+**For the log, from the reviewer:** a servicer's advance on late loans covers its own fee too, so its record shows a little more collected than a borrower pays; and the holders of pools the bank services are in effect paid by the advance and again on catching up, though no book holds them.
 
 # Part 2. Totals, rate reports, places, guards and the 42 lines
 
@@ -80,7 +89,7 @@ New fields, each absent unless something is owed: `missed` on an asset-based fil
 - **Games without any of this are the same**: the four pinned games, three counties (60 months), home construction (36) and a bank with a community corporation (40) give the base's hash and every ledger close. The pinned hashes that fail on the base fail here with the same new hash.
 - **Tests run** (not the whole suite): some 75 files near the change, beside the base. The same failures with the same figures as the base, all in your list, but for the tests named here. With suppliers off, ten desk files pass whole, `abl` included, but for "posts actual sale…".
 - **Random play:** `desks.mts`, two or three seeds of most desks for 16 to 20 months, 0 bad. `play.txt` has 15 longer lines for GitHub.
-- **Deliberate errors:** `errors.json`, 73. Every one was caught here in at least one run; four of part 2 got through at first and each has a stronger test since. The list was not run again as a whole at the end.
+- **Deliberate errors:** `errors.json`, 77 with the early review's four. Each of the first 73 was caught here in at least one run. The whole list is being run again; its result is added here when it ends.
 - Types clean in every package; eslint clean on `sim/src`, `config/src` and every test file named here.
 - **Speed**, three runs each, turn about, three invented counties after 36 months: a month 14.5 to 16.0 ms on the base and 15.3 to 16.5 here; a forecast of 24 months, fastest, 83.4 to 85.5 against 84.1 to 85.0; the save the same size. No desk or company of this unit is at work in that game.
 - **Records.** STATUS: close 42, 55, 56 (first part), 67, 68, 73, 78, 80, 87, and 37's second part; move 50, 70, 83 to Phase 12; `SAVE_VERSION`. Log: the two tables, the late fund's file, defaults 1 to 11. OWNER_DECISIONS: "Handle as recommended" as the owner's, defaults 1 to 11 as taken. README: nothing. CLAUDE.md could say: whatever adds up the bank's loans reads `heldApart` too; a new line a company of the bank may run joins `owned-rates.ts` or its test's list.
