@@ -937,7 +937,7 @@
  {
   "name": "businesses emptied load",
   "file": "packages/sim/src/industry/businesses.ts",
-  "from": "if (open && own && now > 0 && (j < 0 || januaries <= config.exit.years)) return wrong;",
+  "from": "if (open && own && now > 0 && (j < 0 ? settled : januaries <= config.exit.years)) return wrong;",
   "to": "",
   "tests": [
    "packages/sim/test/industry-lines.test.ts",
@@ -1126,6 +1126,17 @@
   "file": "packages/sim/src/industry/businesses.ts",
   "from": "(book.earned[into] as number) + (book.earned[from] as number) * part;",
   "to": "(book.earned[into] as number);",
+  "tests": [
+   "packages/sim/test/industry-lines.test.ts",
+   "packages/sim/test/industry-lines-life.test.ts",
+   "packages/sim/test/industry-lines-game.test.ts"
+  ]
+ },
+ {
+  "name": "accounts with no deposit left go on",
+  "file": "packages/sim/src/industry/businesses.ts",
+  "from": "    if (now === 0) clear(book, at);\n",
+  "to": "",
   "tests": [
    "packages/sim/test/industry-lines.test.ts",
    "packages/sim/test/industry-lines-life.test.ts",

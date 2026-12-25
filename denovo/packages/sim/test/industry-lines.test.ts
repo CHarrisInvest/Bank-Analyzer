@@ -137,6 +137,17 @@ describe('a month of each business', () => {
     expect(b?.people).toBeCloseTo(sum(before.team.subarray(cell(BIRCH, 0), cell(BIRCH, FAMILIES))) / 12, 6);
   });
 
+  it('is over with the last deposit, and the save holds no trace of it', () => {
+    const s = fresh(), state = banksOf(s), book = bookOf(s), at = cell(ALDER, ACCOUNTS);
+    for (const { line } of model.sheet.deposits) state.sheet[ALDER * model.sheet.count + line] = 0;
+    // Half a month's charges, on the average of what there was and nothing.
+    const fees = new Float64Array(FAMILIES), usual = (book.income[at] as number) / 12;
+    businesses.earn(state, ALDER, fees);
+    expect(fees[ACCOUNTS]).toBeCloseTo(usual / 2, 6);
+    expect([book.stock[at], book.income[at], book.load[at]]).toEqual([0, 0, 0]);
+    expect(businesses.problem(state, { expected: true, months: 1, januaries: 0, sinceJanuary: 0, failuresKept: 100 })).toBeNull();
+  });
+
   it('takes the place of the filed slice: $60 less $20 and $50 for it is $90', () => {
     expect(replaceYield(60, 100, 0.2, 50)).toBe(90);
     // The same with a business of the bank's own: Birch's trust line fallen from its filed level by half takes half the line and nothing else.

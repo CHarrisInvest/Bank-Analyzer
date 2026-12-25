@@ -88,7 +88,7 @@ L=[
 ("clients given back whole where the banks lost fewer",B,"const part = banks > 0 ? Math.min(arena.banks, banks / (banks + outside)) : 0;","const part = arena.banks;"),
 ("income without clients loads",B,"if ((k === BROKERAGE || k === MORTGAGE) && !(Math.abs(pays - held) <= 1e-9 * held)) return wrong;",""),
 ("a business from nowhere loads",B,"if (!open || (known && !from[at])) return wrong;","if (!open) return wrong;"),
-("businesses emptied load",B,"if (open && own && now > 0 && (j < 0 || januaries <= config.exit.years)) return wrong;",""),
+("businesses emptied load",B,"if (open && own && now > 0 && (j < 0 ? settled : januaries <= config.exit.years)) return wrong;",""),
 ("a bought business is refused",B,"for (let k = 0; k < F; k++) if (from[bank * F + k] && (k === ACCOUNTS || kind === 'wholeBank')) from[buyer * F + k] = 1;",""),
 ("a second start's months are not reckoned",B,"grown < saved.sinceJanuary || grown > saved.sinceJanuary + MONTHS_PER_YEAR * (januaries - 1)","false"),
 #second review
@@ -108,6 +108,7 @@ L=[
 ("a year's earnings bought by a growing business",B,"if (!((book.ramp[into] as number) > 0)) book.earned[into]","book.earned[into]"),
 ("a started business's yield is not held",B,"Math.abs(pays / held / (measured(b, k)?.yield[k] as number) - 1) > 1e-9) return wrong;","Math.abs(pays / held / (measured(b, k)?.yield[k] as number) - 1) > 1e9) return wrong;"),
 ("the year's earnings lost in a sale",B,"(book.earned[into] as number) + (book.earned[from] as number) * part;","(book.earned[into] as number);"),
+("accounts with no deposit left go on",B,"    if (now === 0) clear(book, at);\n",""),
 ]
 R=sys.argv[1]; out=[]
 for n,f,a,b in L:

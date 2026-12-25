@@ -20,7 +20,7 @@ On top of U3 (`handoff/s34-u3-handoff.md`, commit 052419f). U3's corrections wer
 | A bank does not start again what it filed, even after closing it | A new start years later |
 | Every post cut costs severance | Only cuts beyond the usual turnover, since some leave by themselves |
 | A bank that falls short of capital, or under an order, goes on growing a business it had started: the checklist bars starts alone | Holding or ending the growth: a second rule for banks in trouble, which already cut costs and draw no clients of their own accord |
-| A kind in which nobody that files the line can say what it earns takes its size group's median | No start there, against the share the frozen text gives |
+| A kind in which nobody that files the line can say what it earns takes its size group's median | No start there: 4 kinds, 68 banks, 0.06 of the 8.17 trust starts a January (the reviewer's count) |
 | A new business keeps the size in dollars it was started for | Growing with its bank's assets, or with its buyer's |
 | Accounts and trading are never judged or closed | Closing them too; but accounts bear no costs of their own, and a desk has nowhere to sell its book here |
 
@@ -81,6 +81,14 @@ No figure of the config moved. The saved state has one more array, `goal`.
 | Tests | `industry-lines` files 50 and the inherited neighbours: the same six cases move |
 
 The tables further up are of the first hand-in.
+
+## Second round: a good save refused
+- **Mended.** A failed bank's earnings of the year were added to a buyer still growing the same business, which the check on saves rightly takes for impossible. A growing business now takes none, since those months count for nothing.
+- **Tests.** The reviewer's sale through the engine (Alder to Elm, growing, Birch barred), saved and loaded each month to the January that first judges a year (month 42, not 30). And by state: the buyer's business none, standing, losing, growing or closing, by the failed bank's, by whole bank or deposits alone, for each way round the two banks allow: all load at the sale and a month on.
+- **Every check of `problem()` asked the same: can a sale, a start, a closing or an exit write what it refuses?** Looked at: the empty row; the filed business that must be there; where a business can come from; clients against income; standing; share of costs; people; the band and the exact yield; growth, goal and earnings; years and wind-down; the calendar of both; the outside providers. Found and mended two more, neither ever seen in play: accounts that fall to the last dollar left a share of costs behind on an empty row (the business is now cleared), and such a bank buying another was asked for accounts it had lost; and a business in wind-down whose clients asked nothing at a quarter's end was refused for having nobody left. The rest hold: a buyer without the business copies the row whole, one with it keeps its own growth, wind-down and years, and what depends on a bank having bought nothing is asked only of such.
+- **Long play**: `sales.mts`, thirty invented banks that start, lose, wind down and buy one another. Four seeds of six years: 53 whole banks sold, 284 saves loaded alike, sales to buyers standing, losing, growing and winding down among them. With the old line it stops at the first such sale (seed 2, month 12).
+- A started business's yield has its altered record. 4 more deliberate errors, 104 in all; the new ones caught, and the two whose lines changed again.
+- Run: the `industry-lines` files, `resolution`, `save`, `industry`, `industry-costs`, `economy-game`; shipped banks three eager years, 11 saves alike. The calibrations were not run again: what changed is the year's earnings of a business bought while the buyer's grows, and accounts at nothing.
 
 ## What the records need
 As U3; the saved state has five more arrays (`goal`, `ramp`, `closing`, `losing`, `earned`). One save version for both is enough. Decision rows for the defaults above. A lesson for CLAUDE §8.7, if you want one: a test of the banks' starts gives `review` its own draws, and `engine.advanceMonth` reaches it in January alone.
