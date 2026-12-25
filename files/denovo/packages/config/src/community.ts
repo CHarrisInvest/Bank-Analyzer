@@ -19,7 +19,7 @@ const account=z.string().regex(/^\d{4}$/);
 export const communitySchema=versioned(1,{
  source:z.string().nonempty(),
  limit:share,
- accounts:z.strictObject({loans:account,deposits:account,loanInterest:account,depositInterest:account,funds:account}).refine(a=>new Set(Object.values(a)).size===5),
+ accounts:z.strictObject({loans:account,deposits:account,loanInterest:account,depositInterest:account,funds:account,/** What a fund is written down by, and what of its cost runs off in tax expense. */impairment:account,amortization:account}).refine(a=>new Set(Object.values(a)).size===7),
  loan:z.strictObject({sizes:rising,months:rising,/** How many equal draws a loan may be paid out in, one every `interval` months. */draws:rising,interval:pos,spread:range,
   failure:share,severity:share,/** How far the loss on one fund may miss the usual one, as a share of it. */error:share,/** Payments missed before it is written down, months until the rest comes in, and months the allowance uses the month's own odds. */late:pos,workout:pos,outlook:pos})
   .refine(q=>q.severity*(1+q.error)<=1&&Number(q.draws.at(-1))*q.interval<=12&&Number(q.draws.at(-1))*q.interval<Number(q.months[0])),

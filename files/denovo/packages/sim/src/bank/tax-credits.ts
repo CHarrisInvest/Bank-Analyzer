@@ -28,6 +28,32 @@ export interface CreditLimit {
   used: number;
   /** `held` less this year's use of it. */
   rest: number;
+  /** Income, under the limit, that this year's use has taken since the change. */
+  spent?: number;
+}
+
+/** What the funds bring the return in a month: credits earned and taken back, losses passed through, and what is written down and runs off of their cost. */
+export interface CreditFlows {
+  readonly earned: number;
+  readonly taken: Taken;
+  readonly losses: number;
+  readonly impaired: number;
+  readonly amortized: number;
+}
+
+/**
+ * The return's credits: the table by year, and of this tax year what was taken back as tax, the losses passed
+ * through and the tax they have saved so far, all cleared in December. `support` is what of the carried credits
+ * the last review recognized, less what has left since.
+ */
+export interface CreditBook {
+  rows: CreditYear[];
+  back: number;
+  losses: number;
+  saved: number;
+  support: number;
+  /** What credits and those losses did to the last month's tax expense, beside the amortization of their cost. */
+  expense: number;
 }
 
 /** What a row has for this tax year, before this year's use. */
@@ -164,14 +190,15 @@ export interface CreditMonth {
  * The month in its order: what is taken back, what is earned, the year's use afresh, and in December the end
  * of the year with what lapses in it. `rows` and `limits` are as they stand after all of it, so that whatever
  * measures the deferred asset or its support counts no credit that has lapsed. `current` is the year's federal
- * tax so far: credits pay at most their share of `tax`, and never what is taken back.
+ * tax so far: credits pay at most their share of `tax`, and never what is taken back. `standing` are the
+ * limits before December closes them.
  */
 export function creditMonth(rows: readonly CreditYear[], limits: readonly CreditLimit[], rooms: readonly number[], x: CreditMonth, rules: { readonly limit: number; readonly forward: number }) {
   const gone = takeBack(rows, x.taken, limits);
   const back = x.back + gone.tax;
   const use = useCredits(earnCredits(gone.rows, x.year, x.earned), creditRoom(x.tax, rules.limit), gone.limits, rooms);
-  const end = x.yearEnd ? closeCreditYear(use.rows, x.year, rules.forward, use.limits) : { ...use, spent: [] };
-  return { rows: end.rows, limits: end.limits, spent: end.spent, used: use.used, back, current: x.tax - use.used + back };
+  const end = x.yearEnd ? closeCreditYear(use.rows, x.year, rules.forward, use.limits) : use;
+  return { rows: end.rows, limits: end.limits, standing: use.limits, used: use.used, back, current: x.tax - use.used + back };
 }
 
 /**
@@ -181,8 +208,14 @@ export function creditMonth(rows: readonly CreditYear[], limits: readonly Credit
  */
 export function supportedCredits(rows: readonly CreditYear[], spare: number, rate: number, limit: number, limits: readonly CreditLimit[] = [], rooms: readonly number[] = []) {
   const carried = carriedCredits(rows);
+  return withinLimits(Math.min(carried, creditRoom(roundHalfAway(Math.max(0, spare) * rate), limit)), rows, limits, rooms);
+}
+
+/** Support held to what each change of owners still allows: only the narrowest counts, since limits nest. */
+export function withinLimits(support: number, rows: readonly CreditYear[], limits: readonly CreditLimit[], rooms: readonly number[]) {
+  const carried = carriedCredits(rows);
   const after = rows.map((r) => ({ ...r, used: r.used + r.now, now: 0 }));
-  let most = Math.min(carried, creditRoom(roundHalfAway(Math.max(0, spare) * rate), limit));
+  let most = support;
   limits.forEach((l, i) => {
     const under = covered(after, l, l.rest);
     most = Math.min(most, carried - under + Math.min(under, rooms[i] ?? 0));

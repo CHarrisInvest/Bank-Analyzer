@@ -526,10 +526,10 @@ export interface CapitalBasis {
   readonly excludedFromAssets: number;
 }
 
-/** Deferred tax assets net of the return-specific valuation allowances. */
+/** Deferred tax assets net of the return-specific valuation allowances. Losses and credits carried forward are one deduction (10 §2). */
 function netDta(bank: PlayerBank, optOut: boolean): { lossCarryforward: number; timing: number } {
   const { tax } = bank;
-  return { lossCarryforward: tax.recognizedLoss, timing: tax.recognizedTiming + (optOut ? 0 : tax.dtaUnrealizedLosses) };
+  return { lossCarryforward: tax.recognizedLoss + (tax.credits?.support ?? 0), timing: tax.recognizedTiming + (optOut ? 0 : tax.dtaUnrealizedLosses) };
 }
 
 function allowanceOf(bank: PlayerBank): number {

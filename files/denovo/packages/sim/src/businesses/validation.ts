@@ -1,7 +1,7 @@
 import {invalidSwaps} from './swaps';
 import {bankerBars,invalidUnderwriting} from './capital-markets';
 import {invalidInsurers} from './insurer';
-import {invalidCommunity} from './community-validation';
+import {invalidCommunity,invalidCredits} from './community-validation';
 import {standingOf} from './insurer-capital';
 import {invalidSyndications} from './syndications';
 import {invalidTrusts} from './securitization';
@@ -42,6 +42,7 @@ export function businessProblem(catalog: Catalog, state: GameState, projection =
   if(invalidUnderwriting(catalog,state,projection,tick))return 'Invalid underwriting close';
   if(invalidInsurers(catalog,state,projection,tick))return 'Invalid insurer close';
   if(invalidCommunity(catalog,state,projection,tick))return 'Invalid community development close';
+  if(invalidCredits(catalog,state,projection,tick))return 'Invalid tax credits';
   if(invalidSwaps(catalog,state,projection,tick))return 'Invalid customer swap close';
   if(invalidTrusts(catalog,state,projection,tick))return 'Invalid trust assignment, placement or distribution';
   if(invalidEquipment(catalog,state,projection,tick))return 'Invalid lease schedules, settlement or mandate';

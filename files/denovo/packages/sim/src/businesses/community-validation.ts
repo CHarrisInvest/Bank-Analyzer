@@ -4,9 +4,15 @@ import {entriesBetween,journalFrom,OPENING_PERIOD,openPeriod,type Ledger} from '
 import type {Catalog} from '../bank/catalog';
 import {lendingLimits} from '../bank/material';
 import {netAssets} from '../bank/measures';
+import {usage} from '../bank/limitations';
+import {liability} from '../bank/tax';
+import {carriedCredits,creditMonth,creditRoom,heldSupport,restrictCredits,roomInCredits,roomSpent,usedNow,type CreditLimit,type CreditYear} from '../bank/tax-credits';
+import {monthIndex} from '../core/ids';
+import {roundHalfAway} from '../core/money';
+import {createCalendar} from '../core/time';
 import type {GameState} from '../game/state';
 import {carried,choose,committed,drawable,invested,promised,reserveOf,riskItems,service,settle} from './community-book';
-import {acceptable,agreement,climateAt,costOf,fundRulesOf,holderOf,publishedCommunity,slotsOf,staffOf,welfareCap,type Close,type Desk} from './community';
+import {acceptable,agreement,climateAt,costOf,creditFlows,fundRulesOf,holderOf,publishedCommunity,slotsOf,staffOf,welfareCap,type Close,type Desk} from './community';
 
 const same=(a:unknown,b:unknown)=>JSON.stringify(a)===JSON.stringify(b);
 const whole=(...xs:unknown[])=>xs.every(n=>Number.isSafeInteger(n)&&Number(n)>=0);
@@ -34,6 +40,45 @@ function invalidEvidence(c:Catalog,s:GameState,d:Desk,h:Close,prev:Close|undefin
  if(!e.cash||m<journalFrom(l))return false;
  const leaf=leafOf(c.chart,cash),moved=entriesBetween(l,m,m).reduce((n,x)=>x.phase==='lockDecisions'?x.lines.reduce((v,y)=>y.account===leaf?v+y.amount:v,n):n,0);
  return e.cash>at(cash)+moved-h.cost;
+}
+/**
+ * The return's credits, worked again from the first close: what the bank's funds brought each month, against the
+ * federal tax its archived return shows, must give every close's use, carry and tax, and the table that is saved.
+ * What a review recognized rests on an outlook no close keeps: it is held to what could be recognized. A packet
+ * starts in the middle of the years, so there the saved table is only tied to its last close.
+ */
+export function invalidCredits(c:Catalog,s:GameState,packet:boolean,tick:boolean){
+ const book=s.bank.tax.credits,last=s.closes.at(-1)?.bank.tax,{taxCredits:rules,tax:{federalRate,stateRate,nolUsageLimit}}=c.config,calendar=createCalendar(c.config.game.startDate);
+ if(!book)return s.closes.some(x=>x.bank.tax.credits)||!!s.bank.tax.limits?.some(l=>l.credits);
+ const december=calendar.isYearEnd(monthIndex(openPeriod(s.bank.ledger)-1)),ends={back:book.back,losses:book.losses,saved:book.saved};
+ if(!last?.credits||carriedCredits(book.rows)!==last.credits.carried||book.support!==last.credits.support||book.expense!==last.credits.expense||
+  december&&(book.back||book.losses||book.saved||usedNow(book.rows))||!december&&(!same(ends,{back:last.credits.back,losses:last.credits.losses,saved:last.credits.saved})||usedNow(book.rows)!==last.credits.used)||
+  book.rows.some((r,i)=>i>0&&r.year<=Number(book.rows[i-1]?.year)))return true;
+ if(packet||tick)return false;
+ let rows:CreditYear[]=[],back=0,losses=0,saved=0,support=0,used=0,limits:(CreditLimit|undefined)[]=[],begun=false;
+ for(const [m,close] of s.closes.entries()){
+  const t=close.bank.tax,x=t.credits,flows=creditFlows(s,m),year=calendar.year(monthIndex(m)),end=calendar.isYearEnd(monthIndex(m)),all=t.limits??[];
+  while(limits.length<all.length)limits.push(begun?restrictCredits(rows,year):undefined);
+  begun||=!!flows;
+  if(!begun){if(x)return true;continue;}
+  if(!x)return true;
+  const tax=(key:'federal'|'state',ytd:number)=>{const own=structuredClone(all);return liability(ytd,t[key].opening,nolUsageLimit,key==='federal'?federalRate:stateRate,
+   all.length?usage(own,key,t[key].opening,roundHalfAway(Math.max(0,ytd)*nolUsageLimit)):t[key].opening).current;};
+  losses+=flows?.losses??0;
+  const due=tax('federal',t.federal.ytd),state=tax('state',t.state.ytd),before={back,saved,support,used,carried:carriedCredits(rows)};
+  saved=losses?tax('federal',t.federal.ytd+losses)+tax('state',t.state.ytd+losses)-due-state:0;
+  const rooms=all.map(l=>roomInCredits(l.available+l.federal.carry-Math.max(0,l.federal.used-l.federal.priorUse),federalRate));
+  const r=creditMonth(rows,limits.map(l=>l??{year:0,held:0,prior:0,used:0,rest:0}),rooms,{year,yearEnd:end,earned:flows?.earned??0,taken:flows?.taken??[],tax:due,back},rules);
+  rows=r.rows;back=r.back;used=r.used;
+  const carried=carriedCredits(rows),most=calendar.isQuarterEnd(monthIndex(m))?t.federal.forecast===null?0:creditRoom(roundHalfAway(Math.max(0,t.federal.forecast)*federalRate),rules.limit):heldSupport(before.support,before.carried,carried);
+  support=x.support;
+  if(!same(x,{earned:flows?.earned??0,used,back,losses,saved,carried,support,amortized:flows?.amortized??0,expense:before.used-used+back-before.back+before.support-support+before.saved-saved})||
+   !Number.isSafeInteger(support)||support<0||support>Math.min(carried,most)||t.federal.current!==r.current)return true;
+  if(all.some((l,i)=>!same(l.credits,limits[i]&&{...r.standing[i],spent:roomSpent(Math.max(0,Number(r.standing[i]?.used)-Number(r.standing[i]?.prior)),federalRate)})))return true;
+  limits=limits.map((l,i)=>l&&{...(r.limits[i] as CreditLimit),...(end?{spent:0}:{})});
+  if(end){back=losses=saved=used=0;}
+ }
+ return !same(rows,book.rows);
 }
 /** The terms in force run from order to order: between them only who decides may change. */
 const terms=(p:Close['policy'])=>({...p,mode:''});
@@ -70,7 +115,7 @@ export function invalidCommunity(c:Catalog,s:GameState,packet:boolean,tick:boole
     return bad;
    }))return true;
    asked.set(m,(asked.get(m)??0)+h.offers.filter(x=>!x.fund).length);
-   const w=h.work,key=(child?.id??1)+':'+m,row=sums.get(key)??[0,0,0,0,0,0],now=[carried(h.book,'loan'),carried(h.book,'deposit'),-w.loanInterest,-w.depositInterest,invested(h.book),-h.reserve];
+   const w=h.work,key=(child?.id??1)+':'+m,row=sums.get(key)??[0,0,0,0,0,0,0,0],now=[carried(h.book,'loan'),carried(h.book,'deposit'),-w.loanInterest,-w.depositInterest,w.impaired,w.amortized,invested(h.book),-h.reserve];
    sums.set(key,now.map((v,k)=>v+Number(row[k])));
    if(holder!=='parentSub'){
     const x=held.get(m)??{sum:0,signed:false,capital:h.evidence.capital};
@@ -86,7 +131,7 @@ export function invalidCommunity(c:Catalog,s:GameState,packet:boolean,tick:boole
     const signed=choose(q,{offers:out?[]:prev?.offers??[],book:opening,order:h.order,policy:h.policy,evidence:h.evidence,rates:before?.rates??s.rates,cycle:prev?.cycle??1,part});
     if(!same({deals:h.deals,refusals:h.refusals},signed))return true;
    }
-   const {book,...flows}=service(q,opening,m,h.cycle,h.luck),r=settle(q,book,h.deals,m,h.means,fundRulesOf(c)),reserve=reserveOf(q,r.book,m,h.cycle);
+   const {book,...flows}=service(q,opening,m,h.cycle,h.luck,fundRulesOf(c)),r=settle(q,book,h.deals,m,h.means,fundRulesOf(c)),reserve=reserveOf(q,r.book,m,h.cycle);
    if(!same(flows,w)||!same(r.book,h.book)||h.drawn!==r.drawn||h.lent!==r.lent||h.placed!==r.placed||h.invested!==r.invested||h.missed!==r.missed||h.failed!==r.failed||h.reserve!==reserve||
     h.means.own!==!!child||h.means.over&&holder==='parentSub'||!h.deals.length&&(h.means.free||h.means.over||!h.means.stands)||child&&h.deals.length&&h.means.free!==h.means.raw||
     h.provision!==reserve-(prev?.reserve??0)+w.chargedOff+w.lost-w.recovered)return true;
@@ -105,7 +150,7 @@ export function invalidCommunity(c:Catalog,s:GameState,packet:boolean,tick:boole
   if(!r&&packet)continue;
   if(!r)return true;
   const {accounts:a}=q;
-  if([a.loans,a.deposits,a.loanInterest,a.depositInterest,a.funds,...(owner===1?[]:[c.roles.allowance])].some((code,i)=>Number((i===2||i===3?r.activity:r.closing)[leafOf(c.chart,code)])!==Number(want[i])+0))return true;
+  if([a.loans,a.deposits,a.loanInterest,a.depositInterest,a.impairment,a.amortization,a.funds,...(owner===1?[]:[c.roles.allowance])].some((code,i)=>Number((i>1&&i<6?r.activity:r.closing)[leafOf(c.chart,code)])!==Number(want[i])+0))return true;
  }
  return !same(s.bank.community,publishedCommunity(c,s,next-1));
 }

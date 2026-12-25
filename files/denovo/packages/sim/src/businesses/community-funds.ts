@@ -55,13 +55,14 @@ export interface FundMonth {
  impaired:number;amortized:number;
 }
 /**
- * A month of a fund: the share `failed` of it goes first (all or nothing of a share in the game, what is
- * usual where nothing is drawn), then the investment is written down to what it can still bring, then the
+ * A month of a fund: the share `failed` of it goes first, then the investment is written down to what it can still bring, then the
  * month's benefits come and its cost runs off with them. With an installment overdue (`behind`) the month's
- * benefits are lost. A fund is done once its last month is past, or nothing is left of it to come or to be
+ * benefits are lost. Where nothing is drawn (a forecast, or a given economy) `odds` says how likely the failure is:
+ * that part of the share goes, and that part of what a whole failure would write down. A fund is done once its last month is past, or nothing is left of it to come or to be
  * taken back, and the bank owes it nothing.
  */
-export function fundMonth(q:TaxCreditsConfig,x:Fund,month:number,year:number,failed:number,behind:boolean,rate:number):FundMonth{
+export function fundMonth(q:TaxCreditsConfig,x:Fund,month:number,year:number,share:number,behind:boolean,rate:number,odds:number|null=null):FundMonth{
+ const failed=odds===null?share:odds*share,usual=odds===null?0:round(odds*fundMonth(q,x,month,year,share,behind,rate).impaired);
  const p=q[x.kind],k=month-x.service+1,watched=k<=p.compliance?failed:0,cut=(n:number)=>round(n*watched);
  const unpaid=x.amount-x.funded;
  let credits=x.credits-cut(x.credits),losses=x.losses-cut(x.losses),lostCredit=cut(x.credits);
@@ -73,7 +74,7 @@ export function fundMonth(q:TaxCreditsConfig,x:Fund,month:number,year:number,fai
  }).filter(g=>g[1]);
  const due=monthOf(p,k,credits,losses),paid=behind?{credit:0,loss:0}:due;
  if(behind){credits-=due.credit;losses-=due.loss;lostCredit+=due.credit;}
- const left=benefits(credits,losses,rate),impaired=Math.max(0,Math.min(x.balance,x.balance+amount-x.funded-left));
+ const left=benefits(credits,losses,rate),impaired=Math.max(0,Math.min(x.balance,Math.max(usual,x.balance+amount-x.funded-left)));
  let balance=x.balance-impaired;
  credits-=paid.credit;losses-=paid.loss;
  const amortized=part(balance,left-benefits(credits,losses,rate),left);

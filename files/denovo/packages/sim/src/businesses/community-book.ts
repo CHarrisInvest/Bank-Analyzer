@@ -4,7 +4,7 @@ import {treasuryYield,type MarketRates} from '../bank/market-rates';
 import {roundHalfAway as round} from '../core/money';
 import {MONTHS_PER_YEAR as YEAR} from '../core/time';
 import {monthlyHazard} from '../credit/losses';
-import {expected,isFund,offered,possible,type Fund,type FundRules} from './community-funds';
+import {expected,fundMonth,isFund,offered,possible,type Fund,type FundRules} from './community-funds';
 
 /**
  * The arithmetic of catalog 37 (12 §4.7), apart from any state: what community development funds and banks
@@ -67,18 +67,29 @@ export const reserveOf=(q:Rules,book:readonly Holding[],month:number,cycle:numbe
 export interface Service {
  book:Holding[];loanInterest:number;depositInterest:number;principal:number;returned:number;
  /** Written off loans, and lost on deposits at a failed bank. */chargedOff:number;lost:number;recovered:number;failed:number[];
+ /** Of tax credit funds: credits earned, losses passed through, credits that will never come, credits taken back by the tax year they were earned in, and what of the cost was written down and ran off. */
+ credits:number;losses:number;forgone:number;taken:[year:number,amount:number][];impaired:number;amortized:number;
 }
 /** A month nothing has happened in yet. */
-export const quietMonth=(book:Holding[]):Service=>({book,loanInterest:0,depositInterest:0,principal:0,returned:0,chargedOff:0,lost:0,recovered:0,failed:[]});
+export const quietMonth=(book:Holding[]):Service=>({book,loanInterest:0,depositInterest:0,principal:0,returned:0,chargedOff:0,lost:0,recovered:0,failed:[],credits:0,losses:0,forgone:0,taken:[],impaired:0,amortized:0});
 /**
  * A month of what was held as it opened: what came in, what went bad and what was lost. `luck` is one
  * figure for each holding, between nothing and one; without any (a forecast, or an economy that is given)
  * nobody fails and the losses expected are taken bit by bit.
  */
-export function service(q:Rules,opening:readonly Holding[],month:number,cycle:number,luck:readonly number[]|null):Service {
+export function service(q:Rules,opening:readonly Holding[],month:number,cycle:number,luck:readonly number[]|null,tax?:FundRules):Service {
  const out=quietMonth([]);
  for(const [i,x] of opening.entries()){
-  if(x.fund){out.book.push(x);continue;}
+  if(x.fund){
+   if(!tax||!isFund(x.kind))throw Error('Missing tax credit terms');
+   const {failure,share:part}=q.funds[x.kind],p=odds(failure,cycle),hit=!!luck&&Number(luck[i])<p;
+   const r=fundMonth(tax.credits,{...x.fund,kind:x.kind,amount:x.amount,funded:x.funded,balance:x.balance},month,tax.year(month),luck&&!hit?0:part,due(q,x,month-1)>0,tax.rate,luck?null:p);
+   if(hit)out.failed.push(x.id);
+   out.credits+=r.credit;out.losses+=r.loss;out.forgone+=r.lostCredit;out.impaired+=r.impaired;out.amortized+=r.amortized;
+   for(const [y,n] of r.taken){const row=out.taken.find(t=>t[0]===y);if(row)row[1]+=n;else out.taken.push([y,n]);}
+   if(r.fund){const {amount,balance,credits,losses,got}=r.fund;out.book.push({...x,amount,balance,fund:{...x.fund,credits,losses,got}});}
+   continue;
+  }
   const h={...x},age=month-h.opened,u=luck?Number(luck[i]):null;
   if(h.kind==='loan'){
    const {failure,severity,error,late,workout}=q.loan,p=odds(failure,cycle);
@@ -115,6 +126,7 @@ export function service(q:Rules,opening:readonly Holding[],month:number,cycle:nu
   }
   if(h.balance||unfunded(h))out.book.push(h);
  }
+ out.taken.sort((a,z)=>a[0]-z[0]);
  return out;
 }
 

@@ -228,6 +228,7 @@ export function entityProblem(c: Catalog, s: GameState, packet = false, tick = f
       return invalid;
     const last = details(x, next - 1).tax;
     if (
+      t.credits || last.credits ||
       t.nol !== last.federal.loss ||
       t.stateNol !== last.state.loss ||
       t.payable !== last.payable ||
@@ -327,7 +328,7 @@ export function entityProblem(c: Catalog, s: GameState, packet = false, tick = f
       )
         return invalid;
       if (m > l.firstPeriod) {
-        if (!validSchedule(c, l, m, row)) return invalid;
+        if (row.tax.credits || !validSchedule(c, l, m, row)) return invalid;
         const before = periodRecord(l, m - 1);
         const prior = m === x.since ? null : details(x, m - 1).tax;
         const old =

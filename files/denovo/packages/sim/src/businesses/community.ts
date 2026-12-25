@@ -5,6 +5,7 @@ import type {Catalog} from '../bank/catalog';
 import {lendingLimits} from '../bank/material';
 import {netAssets} from '../bank/measures';
 import {taxRate} from '../bank/tax';
+import type {CreditFlows} from '../bank/tax-credits';
 import {monthIndex} from '../core/ids';
 import {cents} from '../core/money';
 import {createCalendar,MONTHS_PER_YEAR as YEAR} from '../core/time';
@@ -19,7 +20,7 @@ import {taxLate} from './books';
 import {freeCash} from './capital-markets';
 import {carried,choose,committed,cycleOf,first,invested,matches,overdue,promised,quietMonth,reserveOf,riskItems,service,settle,share,solicit,
  type Deal,type Evidence,type Holding,type Means,type Offer,type Refusal,type Rules,type Service} from './community-book';
-import type {FundRules} from './community-funds';
+import {isFund,monthOf,type FundRules} from './community-funds';
 import {log} from './lifecycle';
 import {trustCash} from './securitization';
 import {deskCash} from './service';
@@ -237,11 +238,11 @@ function journal(c:Catalog,l:Ledger,id:number,month:number){
 }
 /** Phase 9: interest, repayments, failures and the allowance on what was held as the month opened. */
 export function bookCommunity(c:Catalog,s:GameState){
- const q=rulesOf(c),{cash,allowance:reserve,provision}=c.roles,{loans,deposits,loanInterest,depositInterest}=q.accounts;
+ const q=rulesOf(c),{cash,allowance:reserve,provision}=c.roles,{loans,deposits,loanInterest,depositInterest,funds,impairment,amortization}=q.accounts;
  for(const d of s.entityBooks?.communities??[]){
   const p=d.plan;
   if(!p)continue;
-  const w=service(q,p.work.book,p.month,p.cycle,p.luck),before=p.reserve,after=reserveOf(q,w.book,p.month,p.cycle);
+  const w=service(q,p.work.book,p.month,p.cycle,p.luck,fundRulesOf(c)),before=p.reserve,after=reserveOf(q,w.book,p.month,p.cycle);
   const j=journal(c,(childOf(s.entityBooks,d.id)??s.bank).ledger,d.id,p.month),phase='feesAndCustomers';
   j(phase,'interest',[[cash,w.loanInterest+w.depositInterest],[loanInterest,-w.loanInterest],[depositInterest,-w.depositInterest]]);
   j(phase,'loan',[[cash,w.principal],[loans,-w.principal]]);
@@ -250,11 +251,31 @@ export function bookCommunity(c:Catalog,s:GameState){
   j(phase,'provision',[[provision,cost],[reserve,-cost]]);
   j(phase,'chargedOff',[[reserve,w.chargedOff+w.lost],[loans,-w.chargedOff],[deposits,-w.lost]]);
   j(phase,'recovered',[[cash,w.recovered],[reserve,-w.recovered]]);
+  j(phase,'impaired',[[impairment,w.impaired],[funds,-w.impaired]]);
+  j(phase,'amortized',[[amortization,w.amortized],[funds,-w.amortized]]);
   p.work=w;p.reserve=after;
   const {b}=agreement(s,d.id);
-  if(w.failed.length)log(s,b,'Stopped paying: '+w.failed.map(id=>named({offer:id,kind:p.work.book.find(h=>h.id===id)?.kind??'deposit'})).join(', ')+'. Lost on deposits '+w.lost+' cents.',true);
+  if(w.failed.length)log(s,b,'Failed: '+w.failed.map(id=>named({offer:id,kind:p.work.book.find(h=>h.id===id)?.kind??'deposit'})).join(', ')+'. Lost on deposits '+w.lost+' cents.'+(w.impaired||w.taken.length?' Tax credit funds: '+w.impaired+' cents written off, '+w.taken.reduce((n,t)=>n+t[1],0)+' cents of credits taken back.':''),true);
  }
  publish(c,s,s.meta.monthIndex);
+}
+/** What the bank's own funds bring its return in a month that has settled, or nothing where they bring nothing. */
+export function creditFlows(s:Pick<GameState,'businesses'|'entityBooks'>,month:number):CreditFlows|undefined{
+ const works=(s.entityBooks?.communities??[]).filter(d=>holderOf(agreement(s,d.id).b.terms.line)==='bank').flatMap(d=>d.history.findLast(h=>h.month===month)?.work??[]);
+ const sum=(f:(w:Close['work'])=>number)=>works.reduce((n,w)=>n+f(w),0),taken=new Map<number,number>();
+ for(const w of works)for(const [y,n] of w.taken)taken.set(y,(taken.get(y)??0)+n);
+ const x={earned:sum(w=>w.credits),losses:sum(w=>w.losses),impaired:sum(w=>w.impaired),amortized:sum(w=>w.amortized),taken:[...taken].sort((a,z)=>a[0]-z[0])};
+ return x.earned||x.losses||x.impaired||x.amortized||x.taken.length?x:undefined;
+}
+/** Tax losses the bank's funds will pass through in the `months` after `month`, as they stand: none twice, and none of a fund not signed. */
+export function lossesAhead(c:Catalog,s:GameState,month:number,months:number){
+ const {credits}=fundRulesOf(c);
+ let total=0;
+ for(const h of holdingsOf(s))if(h.fund&&isFund(h.kind)){
+  let left=h.fund.losses;
+  for(let m=month+1;m<=month+months;m++){const {loss}=monthOf(credits[h.kind],m-h.fund.service+1,0,left);left-=loss;total+=loss;}
+ }
+ return total;
 }
 export function costCommunity(c:Catalog,s:GameState){
  for(const d of s.entityBooks?.communities??[]){

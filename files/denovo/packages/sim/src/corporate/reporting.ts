@@ -346,7 +346,7 @@ export function statements(bank: Catalog, calendar: Calendar, state: GameState, 
   const investing = sum(flows.investing);
   const financing = sum(flows.financing);
   if (opening + operating + investing + financing !== closing || balance.totalAssets !== balance.totalLiabilities + balance.totalEquity ||
-    returns.reduce((v,r) => v + r.current + r.deferred, 0) !== income.totals.incomeTax ||
+    returns.reduce((v,r) => v + r.current + r.deferred + (r.credits?.amortized ?? 0), 0) !== income.totals.incomeTax ||
     equity.rows.slice(0,-1).reduce((v,r) => v + r.total, 0) !== balance.totalEquity)
     throw new Error('Statement reconciliation failed');
   const measures = management(catalog, ledger, rows, parentOnly, state);
