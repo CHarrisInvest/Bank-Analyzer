@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 945,
+  "sequence": 946,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-25T10:43:42.060Z"
+    "heartbeat": "2026-12-25T10:48:02.754Z"
   },
   "base": "204a2564c110d888860d9625e2e600e80d657f30",
   "candidate": "8c0194d90b2093123f23ac8c5d85b63798ccca8c",
@@ -677,6 +677,13 @@
       "blob": "d87af803241deeee88bbae3ab01a2074b0593dd7",
       "bytes": 911,
       "sha256": "d7980fa6b145d191f6c210c998f86ecbc1165a90b07fad5211ee959ad2f39090"
+    },
+    {
+      "path": "owner-answer-s30-third-round.md",
+      "mode": "100644",
+      "blob": "0566ec029eda40930f116af3f2d3b9e81b40a3d2",
+      "bytes": 901,
+      "sha256": "e19f106c6198ea1b45fae794a226b068ad8ad99f60e617ccb3b98e3a066c3685"
     },
     {
       "path": "owner-answer-second-session.md",
@@ -4389,6 +4396,13 @@
       "sha256": "ce7a9c2ff5e938a3b1ca9a619aba27869aebfd1babea33444ec8c36de6d53fe2"
     },
     {
+      "path": "s30-fix-w3.md",
+      "mode": "100644",
+      "blob": "68b6c2ff3c4f1494fedfaff3ab6b40a4d19d30e3",
+      "bytes": 4050,
+      "sha256": "f42486f166d71651f8ab9d74987b15205dedae3f6cd57bf9e9d6ca1b1e351333"
+    },
+    {
       "path": "s30-fw1a-handoff.md",
       "mode": "100644",
       "blob": "d32b334b495290fcf3d35e4e0d13aec8d95ccff9",
@@ -5030,9 +5044,9 @@
     "stage": 30,
     "stageBase": "204a2564c110d888860d9625e2e600e80d657f30",
     "lastApprovedStage": 29,
-    "status": "BLOCKED",
-    "unit": "Whole stage",
-    "role": "reviewer",
+    "status": "FIXING",
+    "unit": "Whole stage, round 3",
+    "role": "builder",
     "completedUnits": [
       "a: routes, CDFI money, the 15% limit",
       "b: tax credits, impairment, CRA, brand, study"
@@ -5053,7 +5067,8 @@
       "Whole-stage round 1 of 2 of Stage 30 handed in READY by both builders (15 and 17 minutes; s30-fw1a-handoff.md, s30-fw1b-handoff.md). As it changes what is saved and the group's stress loss, the full review is repeated by two fresh reviewers q1, q2 on side copy w30c.",
       "Whole-stage correction round 2 of 2 of Stage 30 opened 25 December 2026, about 05:15 UTC (s30-fix-w2.md). Default taken in place of 9.30.14: a suspended corporation may be brought any sum by its owner; what pays bills, tax and promised draws alone is not held by the 15%. fixAttemptsUsed counts at most two: the early round of unit b was the first.",
       "Stage 31 brought onto Stage 30 after its round 1 in side copy m31, ahead of time: READY (s31-m1-handoff.md; tree 9b65de7d; versions 114 and 57; golden hashes hold). To be carried onto Stage 30's commit. It found a wrong ceiling on a view of Stage 30, added to round 2.",
-      "Whole-stage round 2 of 2 of Stage 30 handed in READY (unit a 42 minutes, unit b 9; s30-fw2a-handoff.md, s30-fw2b-handoff-2.md). Study now charges what the accounts charge: base case $21.9M, with shared costs $69.1M or $73.1M. Full review by two fresh reviewers r1, r2 on side copy w30d; if it fails, stop and go to the owner."
+      "Whole-stage round 2 of 2 of Stage 30 handed in READY (unit a 42 minutes, unit b 9; s30-fw2a-handoff.md, s30-fw2b-handoff-2.md). Study now charges what the accounts charge: base case $21.9M, with shared costs $69.1M or $73.1M. Full review by two fresh reviewers r1, r2 on side copy w30d; if it fails, stop and go to the owner.",
+      "The owner allowed a third whole-stage correction round for Stage 30 on 25 December 2026, with a recheck limited to the fixes by the same reviewers r1 and r2 (owner-answer-s30-third-round.md, s30-fix-w3.md). In a month with a new holding, money for bills counts to the 15%. fixAttemptsUsed stays at 2, the most the record can hold."
     ],
     "assumptions": [],
     "reviewFindings": [
@@ -5073,17 +5088,15 @@
       "STATUS in the tree carries the verified Stage 29 receipt, the one pending edit at the stage boundary.",
       "Stage 32 is built and waits in side/s32 for its full review after 30 and 31."
     ],
-    "blockers": [
-      "Stage 30: both whole-stage correction rounds used; the full review after them failed on two display figures (r1) and four missing tests (r2). Before the owner: a third round, N1 of the 15% limit, and how it is rechecked."
-    ],
+    "blockers": [],
     "wholeStagePass": false,
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Owner's answer on a third round for Stage 30 and on the 15% question (r2 N1). No engine edit until then"
+    "nextAction": "Unit a's builder makes round 3 (s30-fix-w3.md); then GitHub, then r1 and r2 recheck the fixes and what they touch"
   },
-  "parent": "c4759a8b004cccbbf3948c6e08833364b06863fc",
+  "parent": "143391e5e17547ad7bf4857c127938f3aa7710cf",
   "event": "save",
-  "nonce": "7523cfc9-4f50-40e9-895c-73658f92faea",
-  "recordedAt": "2026-12-25T10:43:42.060Z"
+  "nonce": "c55fc8b2-ce8b-4185-819c-98944e7fc088",
+  "recordedAt": "2026-12-25T10:48:02.754Z"
 }
