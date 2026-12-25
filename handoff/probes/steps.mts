@@ -18,7 +18,6 @@ if(mode==='compare'){
 }
 const {createEngine,ledgerBalance}=await import(R+'src/index.ts'),{bankConfig}=await import(R+'../config/src/index.ts').catch(()=>import(tree+'/packages/config/src/index.ts')),{setup}=await import(R+'bin/servicing.ts');
 const $=(n:number)=>Math.round(n*100);
-const fixed={fedFunds:.0363,iorb:.0365,sofr:.0363,prime:.0675,mortgage30y:.0649};
 function report(game:string,engine:any,s:any,seen:any){
  const c=engine.catalog,b=(code:string)=>ledgerBalance(c,s.bank.ledger,code),sum=(x:ArrayLike<number>)=>Array.from(x).reduce((a,v)=>a+v,0),last=s.summaries.at(-1),cap=s.bank.capital;
  const closes=s.bank.ledger.periods.filter(Boolean).map((p:any)=>{let h=0;for(const x of p.closing)h=(Math.imul(h,31)+(x%2147483647|0))|0;return String(h);});
@@ -35,15 +34,18 @@ function run(game:string,engine:any,s:any,months:number,at:readonly number[]=[mo
  }
 }
 const games:Record<string,()=>Promise<void>>={
+ // The very games `save.test.ts` and `economy-game.test.ts` pin: on the base their hashes are the pinned ones.
  async golden(){
-  const e=createEngine(bankConfig,{checkInvariants:true}),{rates}=setup,s=e.newGame({...setup,seed:'GOLDEN-1',homeState:'CA',countyDeposits:2_000_000_000,commonStock:$(3e6),surplus:$(27e6),preOpeningCosts:$(1.5e6),rates});
+  const {marketRatesFromMacro}=await import(R+'src/index.ts'),rates=marketRatesFromMacro({fedFundsEffective:.0363,interestOnReserves:.0365,sofr:.0363,primeRate:.0675,mortgage30y:.0649,treasury3m:.0381,treasury6m:.0387,treasury1y:.0391,treasury2y:.0411,treasury5y:.0421,treasury10y:.0447,treasury30y:.0495});
+  const e=createEngine(bankConfig,{checkInvariants:true}),s=e.newGame({seed:'GOLDEN-1',bankName:'Golden State Bank',homeState:'CA',countyDeposits:2_000_000_000,commonStock:$(3e6),surplus:$(27e6),preOpeningCosts:$(1.5e6),rates});
   e.submitDecisions(s,{modes:{depositPricing:'manual'},depositRates:{mmda:.03,cd_12m:.041},loanPricingLevel:{ci_term:2},loanStandardsLevel:{auto_direct:4},cblrElected:true});
-  run('fixed economy',e,s,120,[24,120]);
+  run('save.test, fixed economy',e,s,120,[24,120],g=>{if(g.meta.monthIndex===24)e.submitDecisions(g,{orders:[{kind:'sell',classIndex:1,share:.25}],securitiesPolicy:{maturityMonths:60}});});
  },
  async economy(){
-  const {fixtureAssets}=await import(R+'test/macro-fixture.ts'),e=createEngine(bankConfig,{checkInvariants:true,assets:fixtureAssets()}),{rates,...open}=setup,s=e.newGame({...open,seed:'GOLDEN-2',countyDeposits:2_000_000_000,commonStock:$(3e6),surplus:$(27e6),preOpeningCosts:$(1.5e6)});
-  void fixed;void rates;e.submitDecisions(s,{loanPricingLevel:{ci_term:2},cblrElected:true});
-  run('moving economy',e,s,120,[24,120]);
+  const {fixtureAssets}=await import(R+'test/macro-fixture.ts'),e=createEngine(bankConfig,{checkInvariants:true,assets:fixtureAssets()});
+  const s=e.newGame({seed:'GOLDEN-2',bankName:'Tidewater Bank',homeState:'CA',countyDeposits:2_000_000_000,commonStock:$(3e6),surplus:$(27e6),preOpeningCosts:$(1.5e6)});
+  e.submitDecisions(s,{loanPricingLevel:{ci_term:2},cblrElected:true});
+  run('economy-game.test, moving economy',e,s,120,[24,120]);
  },
  async counties(){
   const {shockBench}=await import(R+'bin/shocks.ts'),b=shockBench();run('three counties',b.engine,b.open(),60,[36,60]);

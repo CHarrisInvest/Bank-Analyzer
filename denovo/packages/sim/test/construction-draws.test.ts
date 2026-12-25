@@ -162,8 +162,10 @@ describe('home construction loans kept one by one', () => {
 
   it('sold, or sold in part, take what is still to be drawn with them', () => calmly(() => {
     const x = builder();
-    x.play({ closes: [$(1_200_000), $(600_000)], pool: $(120_000) });
-    x.play(); x.play();
+    // Made a month apart, so that neither has drawn its cohort's share.
+    x.play({ closes: [$(1_200_000)], pool: $(120_000) });
+    x.play({ closes: [$(600_000)] });
+    x.play();
     const before = x.undrawn();
     x.play({ act: [{ loan: 1, action: 'participate', share: 0.25 }] });
     const [loan, other] = [need(x.material.loans[0]), need(x.material.loans[1])];
@@ -221,6 +223,12 @@ describe('a bank that lends for home construction', () => {
     refused((l) => { delete l.committed; });
     refused((l) => { l.committed = Math.round(need(l.committed) * 0.9); });
     refused((l) => { l.committed = l.balance - 1; });
+    // Even where the cohort is altered to agree: it would have drawn no whole number of its parts.
+    refused((l, copy) => {
+      const { grid, material } = copy.bank.loans, used = need(grid.used), cell = cellOf(grid, material, l), held = need(grid.balance[cell]), was = need(l.committed);
+      l.committed = Math.round(was * 0.95);
+      used[cell] = held / (held / need(used[cell]) - was + l.committed);
+    });
     refused((l, copy) => { const { grid, material } = copy.bank.loans, used = need(grid.used); used[cellOf(grid, material, l)] = need(used[cellOf(grid, material, l)]) * 1.5; });
     // A forecast has no records, and lends the same commitments out.
     expect(() => engine.forecast(s, { months: 12 })).not.toThrow();

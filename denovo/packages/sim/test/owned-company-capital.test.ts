@@ -146,6 +146,11 @@ describe('a community development corporation that cannot pay its bills',()=>{
    (g:GameState)=>{const cap=need(g.bank.capital);g.bank.capital={...cap,companyDebts:{owed:1,quarter:1}};},
    (g:GameState)=>{g.bank.capital=blindly(g);},
   ]){const copy=e.load(e.save(s));change(copy);expect(()=>e.load(e.save(copy))).toThrow();}
+  // As a quarter begins the ratios read this month's debts alone: those of the months before are still held to the books.
+  while(need(s.bank.capital).monthsIntoQuarter!==1)play(s);
+  const copy=e.load(e.save(s)),{owed}=need(copy.bank.companyDebts);
+  owed[1]=need(owed[1])+1;
+  expect(()=>e.load(e.save(copy))).toThrow();
  });
 });
 

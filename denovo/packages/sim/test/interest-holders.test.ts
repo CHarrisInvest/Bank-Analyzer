@@ -155,7 +155,11 @@ describe('in the game', () => {
     // Three months missed and half of this one, on what they hold; the agent's fee on the same.
     expect(Math.abs(row.interest - (held * rate * 3.5) / 12)).toBeLessThanOrEqual(1);
     expect(Math.abs(row.skim - (held * fee * 3.5) / 12)).toBeLessThanOrEqual(1);
+    // What it paid is what it owed as the month opened, or the month's record is refused.
     engine.load(engine.save(s));
+    const copy = engine.load(engine.save(s)), opened = need(need(last(copy).tape.primary).service.find((r) => r.begin.reading.loan === id)).begin;
+    Object.assign(opened, { arrears: { ...need(opened.arrears), interest: need(opened.arrears).interest + 100 } });
+    expect(() => engine.load(engine.save(copy))).toThrow();
   });
 
   it('a title to part of a loan is paid its share when the file cures from ninety days', () => {
