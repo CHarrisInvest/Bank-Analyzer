@@ -1,7 +1,7 @@
 import type {BusinessCase} from '@denovo/config';
 import type {Catalog} from '../bank/catalog';
 import type {GameState} from '../game/state';
-import {communityValuation} from './community-economics';
+import {communityValuation,overCurve} from './community-economics';
 import {expected,isFund,unfit} from './community-funds';
 import {agreement,bookOf,costOf,developmentHeld,fundRulesOf,holderOf,named,offersOf,staffOf,team,welfareCap,welfareCount} from './community';
 import {committed,promised,share} from './community-book';
@@ -14,9 +14,9 @@ export function communityView(c: Catalog, s: GameState, b: BusinessCase) {
   const q = c.config.community, d = s.entityBooks?.communities?.find((x) => x.id === b.id), h = d?.history.at(-1), month = s.meta.monthIndex;
   const { route, part } = agreement(s, b.id), partner = route.mode === 'partner', holder = holderOf(b.terms.line), book = d ? bookOf(d) : [];
   const count = welfareCount(c, s, undefined, month - 1), cap = welfareCap(c, s.bank.capital?.totalCapital ?? 0);
-  // A month's costs over what a dollar of loans earns above money of the same term, after the losses expected and what the right to repay early costs, as the study counts it.
+  // A month's costs over what a dollar of loans earns above money of the same term, after the losses expected and what the accounts charge over the curve, as the study counts it.
   const fixed = costOf(c, partner, d?.seats || staffOf(route), true, [], 'open').cost, [low, high] = q.loan.spread;
-  const margin = (low + high) / 2 - q.loan.failure * q.loan.severity - c.config.profit.optionLoan - (partner ? q.service : 0);
+  const margin = (low + high) / 2 - q.loan.failure * q.loan.severity - overCurve(c) - (partner ? q.service : 0);
   // Over the last twelve closes: what a dollar held paid, and what of it was lost.
   const year = (d?.history ?? []).slice(-12), stock = year.reduce((n, x) => n + x.stock, 0), of = (f: (x: (typeof year)[number]) => number) => stock ? (12 * year.reduce((n, x) => n + f(x), 0)) / stock : null;
   return {
