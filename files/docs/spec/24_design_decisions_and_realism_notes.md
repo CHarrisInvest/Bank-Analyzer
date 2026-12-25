@@ -13832,8 +13832,8 @@ loans and staff are the same to the cent with files and without.
 **Deviations and what is left.** Outside customers: the shipped data hold no
 title market (9.31.4). Joint shocks: Stage 33. Other banks' and outside title
 income: Stage 34. Screens: Stage 35. Buying a title company: Phase 10. New
-open items 74–81, a source check first. No game on the supplied data has
-opened one.
+open items 74–83, a source check first; 82 is a serious fault of an earlier
+phase, found on the way.
 
 **Said plainly.**
 - That a holding company without financial standing may offer settlement
@@ -13856,9 +13856,10 @@ second full review: three orders were accepted that settlement refused, a
 restart, an advance and a dividend (9.31.23). That review, of the joined tree
 by two fresh reviewers, failed on two findings: the study's common costs, and
 five Pacific territories, where an office of the bank stopped the game or left
-a save that would not load. Round 2 mended both. The recheck of the study,
-the guidance and a partner's office passed.
-The other half, and the final verdict: To be filled by the coordinator.
+a save that would not load. Round 2 mended both, and both reviewers
+passed the recheck.
+Final verdict: PASS on the whole stage by a fresh third reviewer, on tree
+e418c63a. Only four tests and records were added after it.
 
 **The study, misses kept** (25 files a month, the standard fee):
 
@@ -13880,6 +13881,6 @@ share needs 54 and 49.
 | Save 114, rule 57. No new account, no re-pin | The four golden hashes of `save.test.ts` and `economy-game.test.ts` hold as Stage 30 left them |
 | Sums outside the engine | The first review's, 258 months; the second's, 20 games of 850 months and 2,384 figures of the reports: no difference of a cent in the company, the parent or the group. The study's 72 cases on each basis agree with a worksheet that uses none of its formulas |
 | On GitHub before round 2, run 51795575796, tree 984e4259 | 4,549 tests, lint, types and every example passed. 201 runs of long play, none bad. All 93 deliberate errors caught |
-| The corrected version on GitHub | To be filled by the coordinator |
-| Default game, 24 / 120 months | To be filled by the coordinator |
+| The corrected version on GitHub, run 51810931789, tree e418c63a | 4,563 tests, lint, types and every example passed. 202 runs of long play, none bad. All 110 deliberate errors caught |
+| Default game, 24 / 120 months | f83a3d6d581c357b / 993d6f234de26eb9, Stage 30's own. No pin moves |
 | W13, chain, CI | To be filled by the coordinator |

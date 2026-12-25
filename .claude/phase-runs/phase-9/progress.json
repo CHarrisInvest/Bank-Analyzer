@@ -2,21 +2,21 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1023,
+  "sequence": 1024,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-25T17:14:45.527Z"
+    "heartbeat": "2026-12-25T17:17:32.654Z"
   },
   "base": "7bb1b891d864332a275548a263a5be87ad85fd09",
-  "candidate": "65b38b608caf103f912f3b8eb0ec293ec6fef02f",
+  "candidate": "6587c2d3165da8e8902f5db02813a38bdeec3033",
   "files": [
     {
       "path": "denovo/README.md",
       "mode": "100644",
-      "blob": "df58b7443c4316cd8ed925e1de1058a147191474",
-      "bytes": 599801,
-      "sha256": "e26c0deb6e31dd77d45ab8971194327a18aae7b541bcfe9915fec05b8f46f6be"
+      "blob": "8218f04480ac33415ffc043dc5cad04358faeb2a",
+      "bytes": 601565,
+      "sha256": "2888fcbaa69c2ea8961a135ca566914e566c59faab0ea36ec22ab4633d075142"
     },
     {
       "path": "denovo/packages/config/data/businesses/authority.json",
@@ -280,16 +280,16 @@
     {
       "path": "denovo/packages/sim/test/title-company-authority.test.ts",
       "mode": "100644",
-      "blob": "839a4efdfb5ddcf4a9b36ce4caf6ad9188f0b35f",
-      "bytes": 9390,
-      "sha256": "0a25acade13022d4e6a548711f77d602cdfc78997f3b0dd6431fff208ca13d76"
+      "blob": "e3c79bee1ea8dd2c8dd82cc7c2335aea8a0027ea",
+      "bytes": 9932,
+      "sha256": "735d3118003827170ec3daebf65660ba32892c1697d2bd1e85ce876153c7477c"
     },
     {
       "path": "denovo/packages/sim/test/title-company-beside.test.ts",
       "mode": "100644",
-      "blob": "e527a45de1325fb0a707e04cf00a208a0f8f8c22",
-      "bytes": 11047,
-      "sha256": "38e6b0421ead23c736c0e29b86dc6f1368ba1315311f92ec1787b96dc6dfbff9"
+      "blob": "67bede20deecf4fadefd64f50877d5f3dd835335",
+      "bytes": 11654,
+      "sha256": "518fb97cc3cd981d1ce24e22db1390b12eaca4465078cb564526b2e4f1d31ef5"
     },
     {
       "path": "denovo/packages/sim/test/title-company-ends.test.ts",
@@ -322,9 +322,9 @@
     {
       "path": "denovo/packages/sim/test/title-company-tax.test.ts",
       "mode": "100644",
-      "blob": "1493fa58dc729267048475c3f6489249473228a4",
-      "bytes": 5987,
-      "sha256": "da1158457071532eb40fe80bf76619ba278e7c6ea0794c5150f806e4310bcb9a"
+      "blob": "72d3fe01ea5e77e4e3abc93ce541c2e8782d7fcd",
+      "bytes": 7151,
+      "sha256": "cbd8ecdac22fb34af1cd196db5a259b73b347052bb4c5737c939185e4be3c771"
     },
     {
       "path": "denovo/packages/sim/test/title-company-with-community.test.ts",
@@ -336,9 +336,9 @@
     {
       "path": "denovo/packages/sim/test/title-company.test.ts",
       "mode": "100644",
-      "blob": "7b99697f9af3c0aae3522965c49992e8169db97e",
-      "bytes": 14005,
-      "sha256": "5c56932c6156ef195b8205f56ab80ec7c0f579115b1736972a466e57cb3a0b34"
+      "blob": "cb5a5d7ecf4cc53c992a2456af811043600ce77c",
+      "bytes": 14874,
+      "sha256": "7ba250680d59d54ecd96e433cca5a02fbe6aaae5af4b98c3aee0307d0db26912"
     },
     {
       "path": "denovo/packages/sim/test/treasury-policies.test.ts",
@@ -378,9 +378,9 @@
     {
       "path": "docs/spec/24_design_decisions_and_realism_notes.md",
       "mode": "100644",
-      "blob": "b607ac7b28280caab06eab890d20f39b94b1b526",
-      "bytes": 1192399,
-      "sha256": "25ccd5d8b71eb071afb08c98a26e96bfd8b66391326c4e50cf8513e56a3e9184"
+      "blob": "d77021594b94972e8a528bfe933262a0869b2626",
+      "bytes": 1192596,
+      "sha256": "1a5a05fe3d45adbaaa07f5e0df502598643fe922d946a2c4f123fabe6fe33457"
     },
     {
       "path": "docs/spec/26_automation_and_delegation.md",
@@ -392,16 +392,16 @@
     {
       "path": "docs/spec/OWNER_DECISIONS.md",
       "mode": "100644",
-      "blob": "225f38aa67de791d33778b4ac2ac48e0a524b099",
-      "bytes": 636283,
-      "sha256": "b524d10e359d83658f7656191c756f4ada954024f6cdf18c1492ce9168953f3a"
+      "blob": "02da681be46f933834306d9f05f288fa5ac433e4",
+      "bytes": 636375,
+      "sha256": "d742bcb9ce63f9e3c96defffc5b7074d5f33060d6d2dd17888b1477770cca390"
     },
     {
       "path": "docs/spec/STATUS.md",
       "mode": "100644",
-      "blob": "8c934f9c76846a502bd3c0d1ff14a58a787786c5",
-      "bytes": 308920,
-      "sha256": "737110cc786a0977f00e5c38fcce484e79b25a914651055939d66ae09bc7ac9b"
+      "blob": "c265b3b0c8d29c3864cd3fb269d0d9306246f71a",
+      "bytes": 311372,
+      "sha256": "854d9fa9b9309b88ad93e214cd5a6a951936338d7355dbc95060df8cf1b5a3bf"
     }
   ],
   "evidence": [
@@ -4676,6 +4676,20 @@
       "sha256": "659066b4a8723dca4a36ab5981a0398f857ace935f57be330a5f47b29d45783d"
     },
     {
+      "path": "s31-fix-4.md",
+      "mode": "100644",
+      "blob": "9cf11b57a862cb70462d5352d44dab21257bed80",
+      "bytes": 1452,
+      "sha256": "e849dcf35e34e6f0cbfc5475f10216c65a6121f2e527212f0f3558896f5442f9"
+    },
+    {
+      "path": "s31-fix-4.patch.txt",
+      "mode": "100644",
+      "blob": "ac0c5d5d58042fc2eb3cca5da5562a43109031eb",
+      "bytes": 6344,
+      "sha256": "02d40b4c5a331072338252b00258a2a00c1a53e9c2f81ce4afde2f4e801c83d6"
+    },
+    {
       "path": "s31-handoff.md",
       "mode": "100644",
       "blob": "16f0b6b25f111a8fa1e50b7231a131defd9fcc97",
@@ -5440,8 +5454,8 @@
     "ciCheck": null,
     "nextAction": "Four tests from the second session; W13; records; chain; commit Stage 31. Then Stage 32's full review"
   },
-  "parent": "3c224808e461bb014a98f04136cc3e1c963db86f",
+  "parent": "6c69079681d5d6729dd755cd89fa2f070c573e6e",
   "event": "save",
-  "nonce": "4a7d7a77-1c93-4b3d-a094-97cdfa2c7359",
-  "recordedAt": "2026-12-25T17:14:45.527Z"
+  "nonce": "240eb77c-f580-4917-b1c6-4906670a82ca",
+  "recordedAt": "2026-12-25T17:17:32.654Z"
 }

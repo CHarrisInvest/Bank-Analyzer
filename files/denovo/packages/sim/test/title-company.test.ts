@@ -64,6 +64,17 @@ describe('files follow the bank’s own closings (B1, B3, B5, B7)',()=>{
   expect(both.open).toEqual([14,0]);
   expect(moveFiles(bankConfig,7,plan,{lots:[],closed:20*T,left:20*T},{...emptyBook(),...both},0)).toMatchObject({closed:[10,0],open:[4,0]});
  });
+ it('carries what is left of a file from month to month, opened and closed alike, so that the files add up to the dollars',()=>{
+  // Five loans a month, of which it wins half; the month after, half of them close and half fall through.
+  let book=emptyBook(),before=0,opened=0,closed=0;const files:number[][]=[];
+  for(let m=1;m<=16;m++){
+   const x=moveFiles(bankConfig,m,plan,{lots:m<=8?lots(5*T):[],closed:before/2,left:m<=8?5*T:0},book,0);
+   book={...emptyBook(),...x};before=m<=8?5*T:0;opened+=x.opened[0];closed+=x.closed[0];files.push([x.opened[0],x.closed[0]]);
+  }
+  // 40 loans won by half are 20 files, two and a half at a time; the bank closed half of those dollars.
+  expect(files.slice(0,8).map(x=>x[0])).toEqual([2,3,2,3,2,3,2,3]);expect(opened).toBe(20);
+  expect(files.slice(1,9).map(x=>x[1])).toEqual([1,1,1,2,1,1,1,2]);expect(closed).toBe(10);
+ });
  it('gives nothing to files of loans that were under way before it opened',()=>{
   const m=moveFiles(bankConfig,5,plan,{lots:[],closed:30*T,left:0},undefined,30*T);
   expect([m.opened,m.closed,m.cancelled]).toEqual([[0,0],[0,0],[0,0]]);

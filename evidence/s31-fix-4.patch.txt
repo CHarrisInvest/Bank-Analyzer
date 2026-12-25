@@ -1,0 +1,78 @@
+diff --git a/denovo/packages/sim/test/title-company-authority.test.ts b/denovo/packages/sim/test/title-company-authority.test.ts
+index 839a4efd..e3c79bee 100644
+--- a/denovo/packages/sim/test/title-company-authority.test.ts
++++ b/denovo/packages/sim/test/title-company-authority.test.ts
+@@ -102,6 +102,12 @@ describe('losing the standing or the license (A4)',()=>{
+ });
+ 
+ describe('its money (A5)',()=>{
++ it('comes until the month before its home license ends, and not in the month it ends',()=>{
++  const s=b.start({...sells,titleCompany:{...mandate,expires:36}},undefined,1);while(month(s)<35)play(s);
++  sign(s,b.fund(s,'capitalize',1_000_000));play(s);expect(s.businesses.events.at(-1)?.message).toContain('settled');
++  // Still open for files as the month begins; its license is not good for this one.
++  expect(month(s)).toBe(36);expect(line(s).status).toBe('effective');expect(b.allowed(s,b.fund(s,'capitalize',1_000_000))).toBe(false);
++ });
+  it('comes from the holding company’s settled cash and never from the bank’s',()=>{
+   const s=b.licensed(),same=engine.load(engine.save(s));
+   sign(s,b.fund(s,'capitalize',60000000));play(s);sign(s,b.fund(s,'commit',7500000));play(s,8);play(same,9);
+diff --git a/denovo/packages/sim/test/title-company-beside.test.ts b/denovo/packages/sim/test/title-company-beside.test.ts
+index e527a45d..67bede20 100644
+--- a/denovo/packages/sim/test/title-company-beside.test.ts
++++ b/denovo/packages/sim/test/title-company-beside.test.ts
+@@ -64,6 +64,12 @@ describe('by state (A2)',()=>{
+   while(s.meta.monthIndex<filed+27){expect(last(s).states).toHaveLength(2);play(s);}
+   play(s);expect(last(s).states).toEqual(['CA']);sound(s);expect(s.businesses.events.some(e=>e.message.includes('License in NV has run out'))).toBe(true);
+  },40_000);
++ it('refuses a save with a license, or an application for one, in a state the bank has no county in',()=>{
++  const s=engine.load(both);sign(s,b.license(s,'NV'));play(s);expect(line(s).status).toBe('effective');const bytes=engine.save(s);
++  // The month's order is altered with it, so that nothing else in the company's record disagrees.
++  const loads=(state:string)=>{const x=engine.load(bytes);need(desk(x).licenses[0]).state=state;need(last(x).order).license=state;try{engine.load(engine.save(x));return true;}catch{return false;}};
++  expect(['NV','TX','ZZ'].map(loads)).toEqual([true,false,false]);
++ });
+  it('starts an early renewal where the old license ends, and files none signed in the month the company is wound down',()=>{
+   const ends:number[]=[];
+   for(let wait=0;wait<4&&!ends.length;wait++){
+diff --git a/denovo/packages/sim/test/title-company-tax.test.ts b/denovo/packages/sim/test/title-company-tax.test.ts
+index c07b8d35..32b5d9f5 100644
+--- a/denovo/packages/sim/test/title-company-tax.test.ts
++++ b/denovo/packages/sim/test/title-company-tax.test.ts
+@@ -40,6 +40,17 @@ describe('income tax that falls due with the cash gone',()=>{
+   play(s);sound(s);expect(row(s).late).toBeUndefined();expect(dueOf(s,1,month(s))).toBe(0);
+   sign(s,b.act(s,'restart'));play(s);sound(s);expect(line(s).status).toBe('effective');
+  });
++ it('stops new files by itself, and lets them in again once it is paid',()=>{
++  // No play leads here: bills are paid only from what is over the tax, so that tax waits beside unpaid bills. The wait is written in by hand, on tax the company does owe.
++  const s=b.start({...sells,route:{...route,producers:1,platformCents:2_000_000}},undefined,18);
++  while(month(s)%3===0||!(row(s).tax.federal.unpaid>0))play(s);
++  row(s).late={federal:row(s).tax.federal.unpaid,state:0};
++  const h=last(s),open=h.stock;expect(line(s).status).toBe('effective');expect([h.unpaid,h.book.claims]).toEqual([0,[]]);expect(open).toBeGreaterThan(0);expect(dueOf(s,1,month(s))).toBe(row(s).tax.federal.unpaid);
++  play(s);
++  expect(line(s).status).toBe('suspended');expect(last(s).opened).toEqual([0,0]);expect(sum(last(s).closed)).toBeGreaterThan(0);expect(sum(last(s).closed)+sum(last(s).cancelled)+last(s).stock).toBe(open);
++  expect(row(s).settlement.federal.paid).toBeGreaterThan(0);expect(row(s).late).toBeUndefined();expect(dueOf(s,1,month(s))).toBe(0);
++  sign(s,b.act(s,'restart'));play(s);expect(line(s).status).toBe('effective');expect(sum(last(s).opened)).toBeGreaterThan(0);
++ });
+  it('leaves the title insurer’s premiums whole when both fall in one month',()=>{
+   // Twice and a half the loans. In June it takes hardly a file, so that July's one closing brings less than the tax on June.
+   const l=busy.standin.loans,x=busyBench({...busy,standin:{...busy.standin,loans:{...l,annualDemandShareOfDeposits:{...l.annualDemandShareOfDeposits,res_1st_fixed30:2.5}}}});
+diff --git a/denovo/packages/sim/test/title-company.test.ts b/denovo/packages/sim/test/title-company.test.ts
+index 7b99697f..cb5a5d7e 100644
+--- a/denovo/packages/sim/test/title-company.test.ts
++++ b/denovo/packages/sim/test/title-company.test.ts
+@@ -64,6 +64,17 @@ describe('files follow the bank’s own closings (B1, B3, B5, B7)',()=>{
+   expect(both.open).toEqual([14,0]);
+   expect(moveFiles(bankConfig,7,plan,{lots:[],closed:20*T,left:20*T},{...emptyBook(),...both},0)).toMatchObject({closed:[10,0],open:[4,0]});
+  });
++ it('carries what is left of a file from month to month, opened and closed alike, so that the files add up to the dollars',()=>{
++  // Five loans a month, of which it wins half; the month after, half of them close and half fall through.
++  let book=emptyBook(),before=0,opened=0,closed=0;const files:number[][]=[];
++  for(let m=1;m<=16;m++){
++   const x=moveFiles(bankConfig,m,plan,{lots:m<=8?lots(5*T):[],closed:before/2,left:m<=8?5*T:0},book,0);
++   book={...emptyBook(),...x};before=m<=8?5*T:0;opened+=x.opened[0];closed+=x.closed[0];files.push([x.opened[0],x.closed[0]]);
++  }
++  // 40 loans won by half are 20 files, two and a half at a time; the bank closed half of those dollars.
++  expect(files.slice(0,8).map(x=>x[0])).toEqual([2,3,2,3,2,3,2,3]);expect(opened).toBe(20);
++  expect(files.slice(1,9).map(x=>x[1])).toEqual([1,1,1,2,1,1,1,2]);expect(closed).toBe(10);
++ });
+  it('gives nothing to files of loans that were under way before it opened',()=>{
+   const m=moveFiles(bankConfig,5,plan,{lots:[],closed:30*T,left:0},undefined,30*T);
+   expect([m.opened,m.closed,m.cancelled]).toEqual([[0,0],[0,0],[0,0]]);
