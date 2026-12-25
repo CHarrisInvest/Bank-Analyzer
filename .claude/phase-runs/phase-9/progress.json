@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1112,
+  "sequence": 1113,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-25T23:55:03.417Z"
+    "heartbeat": "2026-12-25T23:56:41.074Z"
   },
   "base": "41129b21476af8cee75165e01edf85c3249983b5",
-  "candidate": "1c8049513ff98e3ee59c38ff5a9606b4b51c377c",
+  "candidate": "e015e2ff4acd3e08fe4ff3596930952bbbd37d25",
   "files": [
     {
       "path": "denovo/README.md",
@@ -686,9 +686,9 @@
     {
       "path": "denovo/packages/sim/test/shocks-draw.test.ts",
       "mode": "100644",
-      "blob": "c07b9e317c8a7828d0cdb022f21446d2352a2cce",
-      "bytes": 10847,
-      "sha256": "193811437e3962583fffef7ff17bb3f8c1ba2bd18293e5debac976a0e4aadecc"
+      "blob": "19a94abf8256ef772fefb6e42151e35aceaf3f92",
+      "bytes": 11552,
+      "sha256": "19c9c3b2f3a5905a76842e1a2e6545794f3b84dd679c68579c2851f76cbbc761"
     },
     {
       "path": "denovo/packages/sim/test/shocks-forecast.test.ts",
@@ -6279,6 +6279,13 @@
       "sha256": "215a481116d23f6499f736e02b162b7fac2a1bb43a586b8b149430283111e908"
     },
     {
+      "path": "s33-suite-k.md",
+      "mode": "100644",
+      "blob": "da6467d542b301e04bfdaa9ad9e2886d73810d65",
+      "bytes": 4721,
+      "sha256": "776b329f6c60820ecf9fb5bd79c1e10c8825aa6a12d3e5c5e904b536f87b98bd"
+    },
+    {
       "path": "s33-suite-off.md",
       "mode": "100644",
       "blob": "54cdbec1c102515854800093693c66ca904c8e79",
@@ -7006,8 +7013,8 @@
     "ciCheck": null,
     "nextAction": "Fresh last review of Stage 33 (session of its own); W13; chain on GitHub; records; commit"
   },
-  "parent": "7e0541d5351bcce8ee8859346831afb014ba5e9f",
+  "parent": "5283650159c4d3fb5d725f916308c5e76b349f84",
   "event": "save",
-  "nonce": "c93fc50a-8c22-4e78-bacd-7b86492aa7a9",
-  "recordedAt": "2026-12-25T23:55:03.417Z"
+  "nonce": "109ec911-c523-41bf-ae8f-6aabe5109b03",
+  "recordedAt": "2026-12-25T23:56:41.074Z"
 }
