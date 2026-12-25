@@ -1,0 +1,122 @@
+diff --git a/denovo/packages/config/data/macro/shocks.json b/denovo/packages/config/data/macro/shocks.json
+new file mode 100644
+index 00000000..ee43d7be
+--- /dev/null
++++ b/denovo/packages/config/data/macro/shocks.json
+@@ -0,0 +1,34 @@
++{
++  "schemaVersion": 1,
++  "storms": {
++    "drawn": true,
++    "source": "The owner, 25 December 2026 (Stage 33, Q1): storms strike in every game, the standard one included, and every bank in a struck county. `drawn` false draws none for the nation, and an insurer then draws its own state's as before Stage 33. It is there to prove that nothing else changed and is no choice of the player's. How often and how hard each county is struck is the shipped data's (macro/regional.json, hazards); how far a storm reaches, what buildings are worth for each dollar of property premium (140) and the share of a loss that insurers pay (0.6) stand once, in businesses/insurer.json, catastrophe, for every owner."
++  },
++  "jobs": {
++    "unemployment": { "perShare": 0.5, "most": 0.05 },
++    "income": { "perShare": 1, "most": 0.1 },
++    "source": "04 §5: local employment and income dip, no figures given. Judgment, first values. Half a point of unemployment and 1% of income for each 1% of the value of buildings destroyed: a county that loses a tenth of its buildings sees about what the counties hit hardest by Gulf hurricanes saw (unemployment up five to ten points for some months, most of it by people laid off while businesses were shut), and most storms destroy under 1%. The caps are for the month's storms together, since past a tenth of the buildings people leave and rebuilding hires. The dip fades at the pace the data pipeline fitted for a county's own departures (markets/regional.json: 0.96 of it left after a month for unemployment, 0.93 for income), as any other departure of a county does. House prices and commercial property prices are left alone: 04 §5 says they may rise, which would hide the damage in the same index."
++  },
++  "aid": {
++    "throughAccounts": 0.5,
++    "federal": 0.1,
++    "in": [1, 9],
++    "out": [10, 36],
++    "segments": ["consumerTransaction", "consumerSavings", "smallBusiness"],
++    "source": "04 §5 and the roadmap's Stage 33 give the months in (1 to 9) and a drawdown as rebuilding spends the money; the rest is judgment, first values. Half of what insurers pay passes through accounts in the county and the other half goes straight to builders, landlords elsewhere and mortgage lenders. Federal aid to households and small businesses is a tenth of the damage: grants and disaster loans after large hurricanes came to about that against total losses, the rest of federal spending going to public works. The money comes in equal parts over months 1 to 9 after the strike and leaves in equal parts over months 10 to 36, when rebuilding ends, to nothing: equal parts because no source here says how it is bunched. It goes to households' everyday and savings accounts and to small businesses' by what each kind of account holds in the county: a claim payment about to be spent is not put in a certificate, and large companies, governments and the wealthy hold theirs outside the county's branches."
++  },
++  "rebuilding": {
++    "borrowed": 0.25,
++    "months": [3, 36],
++    "markets": { "homeEquity": 0.35, "construction1to4": 0.25, "landDevelopment": 0.15, "ci": 0.2, "leases": 0.05 },
++    "source": "04 §5: rebuilding drives construction, home improvement and equipment loan demand for 12 to 36 months. Judgment, first values. A quarter of the damage is borrowed: insurers pay 60% and federal aid 10%, which leaves 30%, some of it paid from savings and some never rebuilt. In equal parts from month 3, once claims are settled and permits given, to month 36. By loan market: 60% for homes, which carry most property premium (improvement and repair through home equity 35%, houses built anew 25%), and 40% for businesses (other construction 15%, equipment and stock through business loans 20%, leases 5%)."
++  },
++  "late": {
++    "property": 3,
++    "other": 1.5,
++    "most": 0.25,
++    "troubled": 0.1,
++    "realProperty": ["residential1to4", "residentialJunior", "ownerOccupied", "incomePropertyOffice", "incomePropertyRetail", "incomePropertyIndustrial", "incomePropertyHotel", "incomePropertyOther", "multifamily", "construction", "land", "farmland"],
++    "source": "04 §5: delinquency spikes, forbearance is common, so defaults lag and many cure. Judgment, first values. For each 1% of the value of buildings destroyed 3% of the loans on real property that were paying miss a payment, since damage short of destruction and a closed employer stop payments too, and half that of other loans; never more than a quarter of what was paying, the storms of the month together. About one mortgage in ten to one in five fell behind in the areas flooded worst by the hurricanes of 2005 and 2017. A tenth of those struck are in real trouble and go the usual way of a loan in trouble, stage by stage; the rest have missed a payment and catch up with their interest. `realProperty` is the collateral, as the loan products name it, that is land and buildings: what a storm may destroy and what falls behind at the higher rate."
++  }
++}
+diff --git a/denovo/packages/config/src/bank.ts b/denovo/packages/config/src/bank.ts
+index 2dda93bb..941f0253 100644
+--- a/denovo/packages/config/src/bank.ts
++++ b/denovo/packages/config/src/bank.ts
+@@ -85,6 +85,7 @@ import { satisfactionConfig, type SatisfactionConfig } from './satisfaction';
+ import { marketingConfig, type MarketingConfig } from './marketing';
+ import { technologyConfig, type TechnologyConfig } from './technology';
+ import { incidentsConfig, type IncidentsConfig } from './incidents';
++import { shocksConfig, type ShocksConfig } from './shocks';
+ import { standinConfig, type StandinConfig } from './standin';
+ import { wholesaleDepositsConfig, type WholesaleDepositsConfig } from './wholesale-deposits';
+ import { statesConfig, workoutsConfig, type StatesConfig, type WorkoutsConfig } from './workouts';
+@@ -213,6 +214,8 @@ export interface BankConfig {
+   readonly outlook: OutlookConfig;
+   /** The regional economy and disaster odds; used when the engine is given regional data. */
+   readonly regional: RegionalModelConfig;
++  /** Storms, floods and fires that strike counties: what each does to jobs, deposits, lending and loans there. */
++  readonly shocks: ShocksConfig;
+   /** How AI banks' books are carried; used when the engine is given the banks' starting data. */
+   readonly industry: IndustryConfig;
+   readonly loanMarket: LoanMarketConfig;
+@@ -315,6 +318,7 @@ export const bankConfig: BankConfig = {
+   macro: macroModelConfig,
+   outlook: outlookConfig,
+   regional: regionalModelConfig,
++  shocks: shocksConfig,
+   industry: industryConfig,
+   loanMarket,
+   industryCosts: industryCostsConfig,
+diff --git a/denovo/packages/config/src/index.ts b/denovo/packages/config/src/index.ts
+index e463325e..3d3e3e7b 100644
+--- a/denovo/packages/config/src/index.ts
++++ b/denovo/packages/config/src/index.ts
+@@ -107,6 +107,7 @@ export {
+   type ShockDefinition,
+ } from './macro';
+ export { outlookConfig, outlookConfigSchema, type OutlookConfig } from './outlook';
++export { shocksConfig, shocksConfigSchema, type ShocksConfig } from './shocks';
+ export { regionalModelConfig, regionalModelSchema, type RegionalModelConfig } from './regional';
+ export { economyUiConfig, economyUiSchema, type EconomyUiConfig } from './economy-ui';
+ export { calibrationConfig, calibrationConfigSchema, type CalibrationBand, type CalibrationConfig } from './calibration';
+diff --git a/denovo/packages/config/src/shocks.ts b/denovo/packages/config/src/shocks.ts
+new file mode 100644
+index 00000000..425e5272
+--- /dev/null
++++ b/denovo/packages/config/src/shocks.ts
+@@ -0,0 +1,35 @@
++import { z } from 'zod';
++import raw from '../data/macro/shocks.json' with { type: 'json' };
++import { parseConfig, versioned } from './parse';
++
++const share = z.number().min(0).max(1);
++const source = z.string().min(1);
++/** What a month's storms do for each unit of the value of a county's buildings destroyed, and the most they do together. */
++const dip = z.strictObject({ perShare: z.number().min(0).max(5), most: share });
++/** First and last month after the strike, the strike's own month being 0. */
++const months = z.tuple([z.number().int().min(1), z.number().int().max(120)]).refine(([first, last]) => first <= last, 'the first month must not be after the last');
++const summing = (parts: Readonly<Record<string, number>>) => Math.abs(Object.values(parts).reduce((sum, part) => sum + part, 0) - 1) < 1e-9;
++
++/**
++ * Shocks shared by the whole economy (04_macro_economy.md §5): what a storm, flood or fire does to a
++ * county beside what it costs an insurer. How often and how hard each county is struck is data with
++ * `macro/regional.json`; how far a storm reaches, the value of buildings and the insured share are in
++ * `businesses/insurer.json`, once for every owner.
++ */
++export const shocksConfigSchema = versioned(1, {
++  /** `drawn` false: no storm is drawn for the nation. For proof, and no choice of the player's. */
++  storms: z.strictObject({ drawn: z.boolean(), source }),
++  /** The dip in a county's jobs and income in the month of a strike, which fades as the county's own departures do: points of the unemployment rate, and a share of income. */
++  jobs: z.strictObject({ unemployment: dip, income: dip, source }),
++  /** Money that comes to a county's accounts and leaves them again: the part of insurers' payments that passes through them, and federal aid as a share of the damage; over which months, and to which kinds of depositor by what they hold. */
++  aid: z
++    .strictObject({ throughAccounts: share, federal: share, in: months, out: months, segments: z.array(z.string().min(1)).min(1).refine((ids) => new Set(ids).size === ids.length, 'each segment must appear once'), source })
++    .refine((aid) => aid.in[1] < aid.out[0], 'the money must have come before it leaves'),
++  /** What is borrowed to rebuild, as a share of the damage, over which months, and split over which loan markets. */
++  rebuilding: z.strictObject({ borrowed: share, months, markets: z.record(z.string().min(1), share).refine(summing, 'the loan markets must take the whole between them'), source }),
++  /** Paying loans that fall behind for each unit of buildings destroyed, on real property and other; the most of them; and of those, the share in real trouble. `realProperty`: the collateral of loan products that is land and buildings. */
++  late: z.strictObject({ property: z.number().min(0).max(20), other: z.number().min(0).max(20), most: share, troubled: share, realProperty: z.array(z.string().min(1)).min(1), source }),
++});
++export type ShocksConfig = z.infer<typeof shocksConfigSchema>;
++
++export const shocksConfig: ShocksConfig = parseConfig('macro/shocks.json', shocksConfigSchema, raw);

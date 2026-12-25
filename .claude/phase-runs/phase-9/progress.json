@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1017,
+  "sequence": 1018,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-25T16:36:57.453Z"
+    "heartbeat": "2026-12-25T16:44:25.712Z"
   },
   "base": "7bb1b891d864332a275548a263a5be87ad85fd09",
   "candidate": "65b38b608caf103f912f3b8eb0ec293ec6fef02f",
@@ -4809,6 +4809,13 @@
       "sha256": "1c7953f088f1d17394948d873ad22571e2e8dd66802432f7b8cadaae3fa153e2"
     },
     {
+      "path": "s31-suite-n.md",
+      "mode": "100644",
+      "blob": "f31f9abe1062b9e06fe741469e44470123d9cf25",
+      "bytes": 1865,
+      "sha256": "61dfce0c7966f01db6d8f32a3a8f08be75227e19f942ad82798dfbf72aa54a4a"
+    },
+    {
       "path": "s31-supplied-1.md",
       "mode": "100644",
       "blob": "91ca55f650d89416f6f7f625d6f06758182c583c",
@@ -5131,6 +5138,13 @@
       "sha256": "8965c7ede0918fbc638479f9ec7e21ff56af7ccb53f7fd8671f21d0f8a469fd2"
     },
     {
+      "path": "s32m-251644.txt",
+      "mode": "100644",
+      "blob": "409fa1b8c24ee19758c7a54a27497dc967e0689e",
+      "bytes": 303531,
+      "sha256": "d8923b023602bee3306c49cb9befea04f5c3b1d1dfc2b383c97c9c94792b5e8e"
+    },
+    {
       "path": "s33-checklist-draft.md",
       "mode": "100644",
       "blob": "a66be3fcd44040915f676fed83bdc15538b62b93",
@@ -5150,6 +5164,20 @@
       "blob": "799a8878a2f3a5e658f0e8e092231c474dc2ead7",
       "bytes": 9730,
       "sha256": "29c064325b6e3ad38ebf526deea0c8e926ca4091c5e5082dd7a4c52fd26f1a27"
+    },
+    {
+      "path": "s33-orders-1.md",
+      "mode": "100644",
+      "blob": "fd07bb6402487efbc53d606fb7bd2badddca8efa",
+      "bytes": 3574,
+      "sha256": "21661d921499690991d9fa23e81c5369497f2d7ed75babdc5b9bb17c64f99041"
+    },
+    {
+      "path": "s33u1-251644.txt",
+      "mode": "100644",
+      "blob": "68275cbc102f09609e8c349878b6c4840dbc87fb",
+      "bytes": 10938,
+      "sha256": "916716fdcaee4d4b4951097ed6720ecab86655ca2add271d2cffcdf019012a65"
     },
     {
       "path": "tool-clock.sh.txt",
@@ -5337,8 +5365,8 @@
     "ciCheck": null,
     "nextAction": "t1 and t2 on the fixes, then a fresh final reviewer; GitHub on e418c63a; records; supplied game; W13; chain; commit"
   },
-  "parent": "12dc41d18f8b496586abe86219d69cba39f4621d",
+  "parent": "fe5bd6598e3dbd47b9dd00b3448c391401a1eb6d",
   "event": "save",
-  "nonce": "d979345e-cf44-4737-b58b-df70aeccc9ab",
-  "recordedAt": "2026-12-25T16:36:57.453Z"
+  "nonce": "d4dfb688-5099-4a19-a28d-f58977964937",
+  "recordedAt": "2026-12-25T16:44:25.712Z"
 }
