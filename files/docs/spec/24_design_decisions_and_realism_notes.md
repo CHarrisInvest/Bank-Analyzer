@@ -13701,8 +13701,8 @@ game, and support under a consent order. Third, on a quarter's tax due while
 cash was out on claims, which stopped it too, and support settled for a bank
 undercapitalized by then. The cause common to all three: an insurer short of cash. In the
 third round, by the owner's leave, every payment was listed and tried with
-no cash. Three rounds, the last. Final verdict: to be filled by the
-coordinator.
+no cash. Three rounds, the last. Final verdict: passed by two fresh
+reviewers, nothing blocking.
 
 **The study, misses kept.** Base case, two teams at standard rates:
 
@@ -13720,6 +13720,6 @@ coordinator.
 | Inherited examples, first candidate | 39 exit 0. 34 byte for byte; `abl`, `brokerage`, `correspondent`, `ndfi` and `warehouse` gain only empty rows |
 | Sums outside the engine | One company through storms, 35 months, 945 figures; the review's of two years of policies to the last claim, 2,200; and the last review's of every book: largest difference 0 cents. The study's 1,458 cases within a dollar |
 | Random play on invented banks | Builders and reviews of units A and B about 3,540 bank-months, unit C 660, unit D 13 games of 45 months, the whole stage's reviewers 1,116 and two games of 130 months, round 2's builder 5,528 |
-| Runs on GitHub of the corrected version: tests, examples, long play, deliberate errors | To be filled by the coordinator |
-| Default game, 24 / 120 months | To be filled by the coordinator |
+| Runs on GitHub of the corrected version: tests, examples, long play, deliberate errors | Run 51684046175, on the version the review passed: 4,141 tests, lint, types and 39 examples passed. 2,608 pairs of orders, 980 months of random games and every altered save, none bad. A storm in each month to 60, ten runs clean; two more began before anyone was insured and tested nothing. 111 of 116 deliberate errors caught: four known since unit D, the fifth a cent on tax still owed in an old month, for which a test was added |
+| Default game, 24 / 120 months | e9df0be84706ffab / 122d8105035a9bd9. Without the empty accounts c289618f4252b11b / 4ca22b92c2ac768f, Stage 28's; income, assets and CET1 as in Stage 28 to the cent |
 | W13, chain, CI | To be filled by the coordinator |

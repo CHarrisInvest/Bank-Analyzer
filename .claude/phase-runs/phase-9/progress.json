@@ -2,21 +2,21 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 821,
+  "sequence": 822,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-25T00:19:08.068Z"
+    "heartbeat": "2026-12-25T00:32:24.401Z"
   },
   "base": "cff85516bb486de277ca68ca6dad3b2e50778869",
-  "candidate": "1659585ac16b613637d2efb144533647775c03b5",
+  "candidate": "4ca36cdadd486f4ecb0db9ee8bdd7fe706339ca2",
   "files": [
     {
       "path": "denovo/README.md",
       "mode": "100644",
-      "blob": "da52a4666d4ba8200820b8344d244fb8aa1384b2",
-      "bytes": 564730,
-      "sha256": "d1cdc3943f2c8f1c33a6b48b598446deefa91ce964bbeb3d7a44d70d6a68c9e1"
+      "blob": "f3a2e1014108047a731d60f0a364b5e506024233",
+      "bytes": 566035,
+      "sha256": "afb6152735beab3eb30d389692e523f5e5c271015abd1d2f68eb0488d871063e"
     },
     {
       "path": "denovo/packages/config/data/accounting/coa.json",
@@ -581,23 +581,23 @@
     {
       "path": "docs/spec/24_design_decisions_and_realism_notes.md",
       "mode": "100644",
-      "blob": "8c786fc9c3b8b95fb48111f3534acf4cb07a0d89",
-      "bytes": 1180548,
-      "sha256": "f5fba55cd85502eacf220df77c4db85a97085134049c2bc65e2a2f87dd62df74"
+      "blob": "d4b17ff1972b0438266ebb9cffb3ea4ce66cec94",
+      "bytes": 1181095,
+      "sha256": "07583db6640bd16db2a0d4f7626f3f438bcd4547bd9f4b37aae7fe9ded63a8e3"
     },
     {
       "path": "docs/spec/OWNER_DECISIONS.md",
       "mode": "100644",
-      "blob": "74630d8182e1fa9d01ab46008e6020d89d953004",
-      "bytes": 602513,
-      "sha256": "a123eff7815174f31dccd96c1246f76c0ee25d90634c3577697f5a7222541709"
+      "blob": "b29e7f6f0c71942ce65f24def76d8d2b66ea16b6",
+      "bytes": 602723,
+      "sha256": "2b284ad8a8c156393b2c8ac70b3a9f3736540af9008855b172ab492e7e3bfdd2"
     },
     {
       "path": "docs/spec/STATUS.md",
       "mode": "100644",
-      "blob": "259a30dfd6b29e15f2a59b0c1a9360eb2f37c2df",
-      "bytes": 273492,
-      "sha256": "631965fb314baf0a48aa9c5e6385fef58ca397cd507ce87ffb7666eec8e050b8"
+      "blob": "ee9b453dcf6d6df77265bd0aabaee8beb29025b8",
+      "bytes": 274339,
+      "sha256": "5dc9a1b819ee64a7480c7c1f073602776a3363a5ff4658d2ebb3e2b4d4ecf1eb"
     }
   ],
   "evidence": [
@@ -4186,6 +4186,13 @@
       "sha256": "9a009639ff50d4752731da98738897fcf2f37c8f8cb1c28d6d7f6dce3907d7a4"
     },
     {
+      "path": "s29-w13.txt",
+      "mode": "100644",
+      "blob": "132090e1cd5f9935908dcbf5653ef3eee8ef2c4f",
+      "bytes": 29062,
+      "sha256": "61ddfd5ca0597b389cb98404494e5e4b7a17933e9202b7ed26ea362f2d805a67"
+    },
+    {
       "path": "s29-w2-report.md",
       "mode": "100644",
       "blob": "a21f0ba8726d15463468417e9d3bc35b3c2988b1",
@@ -4507,7 +4514,7 @@
     "lastApprovedStage": 28,
     "status": "VERIFYING",
     "unit": "Whole stage",
-    "role": "builder",
+    "role": "coordinator",
     "completedUnits": [],
     "fixAttemptsUsed": 2,
     "checks": [
@@ -4531,6 +4538,18 @@
         "result": "passed",
         "exit": 0,
         "evidence": "s29-supplied-1.txt"
+      },
+      {
+        "id": "s29-w13",
+        "command": "w13.sh, three alternating pairs of pnpm sim:run --months 120 --budgets --strict",
+        "result": "passed",
+        "evidence": "s29-w13.txt",
+        "exit": 0
+      },
+      {
+        "id": "s29-verify-1",
+        "command": "pnpm verify",
+        "result": "running"
       }
     ],
     "decisions": [
@@ -4588,10 +4607,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Test lines by the unit D builder; prove that only tests and records differ from tree c5ad64de; W13; chain; records; commit Phase 9, Stage 29: Underwriting; publish; CI"
+    "nextAction": "The chain once, through capture, on the final code and records; then its row in the README and the log; commit; publish; CI"
   },
-  "parent": "e78f7c0f4f12cdf440e285cf3fd7a2e6ec8f1806",
+  "parent": "9ca45bb8d4f4121297047fe27f4f32932367de42",
   "event": "save",
-  "nonce": "2e3222a6-a958-4461-b853-63cd75ab3e18",
-  "recordedAt": "2026-12-25T00:19:08.068Z"
+  "nonce": "7648f4c9-4d73-4051-903b-a88b188e8285",
+  "recordedAt": "2026-12-25T00:32:24.401Z"
 }
