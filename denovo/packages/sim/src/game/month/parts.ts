@@ -223,9 +223,6 @@ export const BANK_ORDERS = 20;
 export const BANK_MANDATES = 21;
 /** Whether an issuer whose securities a capital markets desk still holds fails. */
 export const ISSUER_FAILURES = 22;
-/** Community development (catalog 37): which funds and banks ask about the next month, and whether those that hold a desk's money fail. */
-export const COMMUNITY_OFFERS = 23;
-export const COMMUNITY_FAILURES = 24;
 /**
  * Entities 3 to 7 of the events stream: the claims of an insurer's month, how far its first estimate of them
  * misses, whether a reinsurer fails, whether a hired team's old company keeps their customers, and how far
@@ -236,6 +233,10 @@ export const INSURER_ESTIMATES = 4;
 export const REINSURER_FAILURE = 5;
 export const INSURER_DISPUTE = 6;
 export const STORM_ESTIMATES = 7;
+/** Entities 13 to 15 of the same stream: which of a title company's closings went wrong, what each cost, and other states' answers to its license applications. */
+export const TITLE_ERRORS = 13;
+export const TITLE_LOSSES = 14;
+export const TITLE_LICENSES = 15;
 /** The one entity of the disasters stream: the storms, floods and fires of a month. */
 export const DISASTERS = 0;
 export const PARTNER_MONTH = 10_000;

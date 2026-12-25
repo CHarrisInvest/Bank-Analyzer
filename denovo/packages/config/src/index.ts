@@ -79,7 +79,6 @@ export {
   type PcaCategory,
   type TaxConfig,
 } from './finance';
-export { taxCreditsConfig, taxCreditsConfigSchema, type CreditProgram, type TaxCreditsConfig } from './tax-credits';
 export {
   CONTROL_MODES,
   DECISION_AREAS,
@@ -146,5 +145,5 @@ export * from './swaps';
 export * from './capital-markets';
 export * from './investment-bank';
 export * from './insurer';
-export * from './community';
+export * from './title-company';
 export * from './syndications';

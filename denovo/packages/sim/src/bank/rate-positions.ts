@@ -1,5 +1,4 @@
 import {classOf,marketYield} from '../businesses/capital-markets-book';
-import {runs} from '../businesses/community-book';
 import {resetRate} from '../corporate/terms';
 /**
  * Every balance of the bank that earns or pays interest, as interest-rate risk sees it
@@ -203,15 +202,6 @@ export function ratePositions(catalog: Catalog, bank: PlayerBank, rates: MarketR
     const until=Math.max(0,x.due-nextMonth+1),key=curveKey(until),pass=Number(catalog.securities[classOf(catalog,x)]?.yield.ofBenchmark??1);
     add({line:LINE.securities,amount:x.par,rate:x.coupon,payments:NONE,quiet:0,smm:0,until,floats:false,reset:marketYield(catalog,rates,x,Math.max(1,until)),
       key,passUp:pass,passDown:pass,floor:0,discount:0,discountKey:key,valued:false,cell:-1,assumed:false,exempt:true});
-  }
-  // Community development: loans at a fixed rate, repaid evenly once drawn, and deposits to their date. What does not pay has no rate.
-  for(const h of bank.community?.holdings??[]){
-    // A share of a tax credit fund pays no rate either.
-    if(h.late||h.fund)continue;
-    const {quiet,until}=runs(catalog.config.community,h,nextMonth),loan=h.kind==='loan',[low,high]=catalog.config.community[loan?'loan':'deposit'].spread,key=curveKey(until);
-    const discount=Math.max(0,treasuryYield(rates,Math.max(1,until))+(low+high)/2);
-    add({line:LINE[loan?'loans.specialty':'dueFrom'],amount:h.balance,rate:h.rate,payments:loan?Math.max(1,until-quiet):NONE,quiet:loan?quiet:0,smm:0,until,floats:false,
-      reset:discount,key,passUp:1,passDown:1,floor:0,discount,discountKey:key,valued:true,cell:-1,assumed:false});
   }
   // Named AFS exposure is low-liquidity and carries its own market mark.
   for(const h of bank.finance.holdings){

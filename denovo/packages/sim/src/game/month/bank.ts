@@ -40,7 +40,6 @@ import { officeCosts } from '../network';
 import { examCosts } from '../supervision';
 import { underCapitalDirective } from '../enforcement';
 import { complianceCosts, guidanceStanding, payPenalties } from '../compliance';
-import { creditFlows, lossesAhead } from '../../businesses/community';
 import { craCosts } from '../cra';
 import { applicationCosts } from '../applications';
 import { charterCosts } from '../charter';
@@ -78,14 +77,7 @@ export function bankSteps(parts: EngineParts, work: MonthWork): MonthSteps {
       other += result.noninterestIncome - result.noninterestExpense - result.provision;
       if (i && state.entityBooks) other -= bankPickup(state.entityBooks,month-i);
     }
-    // A write-off of the year stays in the expense repeated, like any other cost that comes once.
-    return { pretax: roundHalfAway(interest + other * span / observed), exempt: roundHalfAway(exempt),
-      ...(state.entityBooks?.communities ? { passed: lossesAhead(catalog, state, month, span) } : {}) };
-  }
-  /** What the bank's tax credit funds bring its return this month, where they bring anything. */
-  function fundsBring(state: GameState, month: MonthIndex) {
-    const credits = creditFlows(state, month);
-    return credits ? { credits } : {};
+    return { pretax: roundHalfAway(interest + other * span / observed), exempt: roundHalfAway(exempt) };
   }
 
   function summarize(state: GameState, month: MonthIndex): MonthSummary {
@@ -115,7 +107,7 @@ export function bankSteps(parts: EngineParts, work: MonthWork): MonthSteps {
       wellCapitalized: capital.wellCapitalized,
       cet1Ratio: capital.cet1Ratio,
       totalRatio: capital.totalRatio,
-      netChargeOffs: bank.loans.chargedOff.reduce((total, value) => total + value, 0) - bank.loans.recovered.reduce((total, value) => total + value, 0) + (bank.community ? bank.community.chargedOff - bank.community.recovered : 0),
+      netChargeOffs: bank.loans.chargedOff.reduce((total, value) => total + value, 0) - bank.loans.recovered.reduce((total, value) => total + value, 0),
     };
   }
 
@@ -281,7 +273,6 @@ export function bankSteps(parts: EngineParts, work: MonthWork): MonthSteps {
           quarterEnd: calendar.isQuarterEnd(ctx.month),
           yearEnd: calendar.isYearEnd(ctx.month),
           nondeductible: state.compliance.penaltyPaid,
-          ...(state.entityBooks?.communities ? fundsBring(state, ctx.month) : {}),
           ...(state.entityBooks ? {pickup:(m:number)=>bankPickup(state.entityBooks,m)} : {}),
           outlook: () => taxOutlook(state, ctx.month),
         });

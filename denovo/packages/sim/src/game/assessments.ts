@@ -95,7 +95,7 @@ export function playerAssessmentFigures(catalog: Catalog, state: GameState, pric
   const assets = totalAssets(catalog, balances);
   const allowance = Math.max(0, -ledgerBalance(catalog, bank.ledger, roles.allowance));
   const gross = assets + allowance;
-  const pastDue = pastDueByProduct(catalog, bank).reduce((total, value) => total + value, 0) + (bank.community?.late ?? 0);
+  const pastDue = pastDueByProduct(catalog, bank).reduce((total, value) => total + value, 0);
   const oreo = Math.max(0, ledgerBalance(catalog, bank.ledger, roles.otherRealEstateOwned));
   const deposits = totalDeposits(catalog, balances);
   const equity = netAssets(catalog, balances);

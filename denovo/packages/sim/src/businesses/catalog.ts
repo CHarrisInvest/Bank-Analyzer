@@ -546,25 +546,27 @@ export function registerInsurers(bank:BankConfig,chart:ChartOfAccounts){
    if(at(String(line.accounts.earned))!=='HI 5.d.(4)'||at(String(line.accounts.claims))!=='HI 7.d')throw Error('Expected HI 5.d.(4) and HI 7.d');
   }}]])});
 }
-import {communityLines} from '@denovo/config';
-/** Catalog 37. Loans to community development funds and deposits at community development banks, at the bank or in a corporation. Any scale. The public welfare limit is the one legal gate, and it is the bank's. */
-export function registerCommunity(bank:BankConfig,chart:ChartOfAccounts){
- const q=bank.community,kpis=['held','promised','yield','lossRate','toLimit'],accounts={cash:bank.coa.roles.cash,...q.accounts,allowance:bank.coa.roles.allowance};
- const lines=communityLines.map(id=>{
-  const p=bank.authority.profiles.find(p=>p.id===id);
-  if(!p||p.power!=='ordinary')throw Error('Missing community development authority');
-  return {schemaVersion:1,id,name:'Community development',family:'community',entity:p.entity,
-   legalGates:p.entity==='bhc_sub'?[]:[{kind:'structure',value:'publicWelfare',message:'Public welfare investments within '+Math.round(100*q.limit)+'% of capital and surplus'}],approvals:[],licenses:[],
+import {settlementLine,titleCompanyLines,titleLine} from '@denovo/config';
+/** Catalog 38. Closings of the bank's own home loans, with an outside title insurer's policies where a financial holding company owns the company. "Mortgage scale" is advice in words: no number is invented for it. */
+export function registerTitleCompanies(bank:BankConfig,chart:ChartOfAccounts){
+ const q=bank.titleCompany,books=bank.authority.books,kpis=['opened','closed','cancelled','income','mistakes','held'];
+ for(const id of q.products){const p=bank.loanProducts.find(p=>p.id===id);if(!p||p.family!=='residential')throw Error('Invalid home loan of a title company '+id);}
+ const accounts={cash:bank.coa.roles.cash,owed:bank.coa.roles.accruedExpenses,income:books.pickup,mistakes:bank.coa.roles.operationalLosses};
+ return businessCatalog(titleCompanyLines.map(id=>{
+  const p=bank.authority.profiles.find(p=>p.id===id),sells=id===titleLine;
+  if(!p||p.power!=='registered'||p.entity!==(sells?'fhc_sub':'bhc_sub'))throw Error('Missing title company authority');
+  return {schemaVersion:1,id,name:sells?'Title insurance agency and closings':'Closing services',family:'titleCompany',entity:p.entity,
+   legalGates:[...(sells?[{kind:'structure',value:'fhc',message:'Financial holding company required'}]:[]),{kind:'license',value:'title',message:'State title license required'}],approvals:[],
+   licenses:[{name:'title',cost:q.state.filing/100,delayMonths:q.state.months}],
    recommendation:{note:p.note},launchModes:Object.fromEntries(p.modes.map(mode=>[mode,{oneTimeCost:0,
    delayMonths:mode==='partner'?bank.authority.shortMonths:bank.authority.newMonths,rampMonths:0}])),
-   products:[],accounts,volumeMetric:'dollars',revenueModel:{engine:'community',params:{limit:q.limit}},
-   staffing:{templateId:'community'},costs:{fixed:{desk:q.platform.own/100},perUnit:{holding:q.monitor/100},steps:[]},
-   capital:{method:'rwa',riskWeight:1},macroFactors:[],synergies:[],addons:[],kpis,exit:{valuationBasis:'book',cycleSensitivity:bank.profit.cycleDiscount}};
- });
- return businessCatalog(lines,bank,chart,{templates:new Map([['community',['financeOfficer','opsSpecialist']]]),approvals:[],macro:[],engines:new Map([['community',{family:'community',
-  entities:['bank','bank_sub','bhc_sub'],modes:['partner','build','liftout','buy'],metric:'dollars',products:[],
-  accounts:{cash:'asset',loans:'asset',deposits:'asset',funds:'asset',allowance:'asset',loanInterest:'interestIncome',depositInterest:'interestIncome',impairment:'noninterestExpense',amortization:'incomeTax'},effects:[],kpis,validate(line){
-   const at=(code:string)=>bank.coa.accounts.find(a=>a.code===code)?.callReport?.line;
-   if(at(String(line.accounts.loans))!=='RC 4.b'||at(String(line.accounts.deposits))!=='RC 1.b'||at(String(line.accounts.funds))!=='RC 11'||at(String(line.accounts.loanInterest))!=='RI 1.a.(6)'||at(String(line.accounts.depositInterest))!=='RI 1.c')throw Error('Expected RC 4.b, RC 1.b, RC 11, RI 1.a.(6) and RI 1.c');
+   products:q.products,accounts,volumeMetric:'transactions',revenueModel:{engine:'titleCompany',params:{agent:sells?q.agent:0}},
+   staffing:{templateId:'closers'},costs:{fixed:{platform:q.platform.own/100,review:q.review/100},perUnit:{search:q.search/100,closing:q.closing/100},steps:[]},
+   capital:{method:'rwa',riskWeight:bank.capital.riskWeights.otherAssets},macroFactors:[],synergies:[],addons:[],kpis,exit:{valuationBasis:'revenue',cycleSensitivity:bank.profit.cycleDiscount}};
+ }),bank,chart,{templates:new Map([['closers',['opsSpecialist']]]),approvals:[],macro:[],engines:new Map([['titleCompany',{family:'titleCompany',entities:['bhc_sub','fhc_sub'],
+  modes:['partner','build','liftout','buy'],metric:'transactions',products:q.products,accounts:{cash:'asset',owed:'liability',income:'noninterestIncome',mistakes:'noninterestExpense'},
+  effects:[],kpis,validate(line){
+   const at=(code:string)=>bank.coa.accounts.find(a=>a.code===code)?.y9c?.line;
+   if((line.id===settlementLine)!==(line.entity==='bhc_sub')||at(String(line.accounts.income))!=='HI 5.l'||at(String(line.accounts.mistakes))!=='HI 7.d')throw Error('Expected HI 5.l and HI 7.d');
   }}]])});
 }

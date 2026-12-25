@@ -86,7 +86,7 @@ export function consolidatedCapital(catalog: Catalog, books: Books, bank: Capita
   const financial = bank.items.find(i => i.id === "financialSubsidiaries")?.grossInvestment ?? 0;
   const other = financial + group.assets - bank.totalAssets - cash - parentDta.lossCarryforward - parentDta.timing;
   // A dealer subsidiary's unsold bonds, and an insurer's, come out of the other assets, where the difference of the balance sheets puts them.
-  const unsold = [...(books.underwriting ?? []), ...insured, ...(books.community ?? [])], held = unsold.reduce((n, x) => n + ('offBalance' in x && x.offBalance ? 0 : x.exposure), 0) + unmarked;
+  const unsold = [...(books.underwriting ?? []), ...insured], held = unsold.reduce((n, x) => n + x.exposure, 0) + unmarked;
   const base = regulatoryBase(rules, common, dta, basis.allowance, (_, kept) => [...bank.items.filter(item => item.id !== "financialSubsidiaries").map(item => {
     if (item.id === 'deferredTaxAssets') return { ...item, exposure: kept };
     if (item.id === 'cash') return { ...item, exposure: item.exposure + cash };

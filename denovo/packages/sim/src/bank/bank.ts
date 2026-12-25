@@ -1,6 +1,5 @@
 import type {SwapPositions} from '../businesses/swaps';
 import type {BankInventory} from '../businesses/capital-markets';
-import type {BankCommunity} from '../businesses/community';
 import {held} from '../businesses/capital-markets-book';
 import type {position} from '../businesses/securitization';
 import {openingFinance,type Finance} from '../corporate/terms';
@@ -25,7 +24,6 @@ import { propertyCarried, workoutProblem } from './workouts';
 import { heldForSale } from './sales';
 import { createSecuritiesBook, securitiesCost, securitiesProblems, type SecuritiesBook } from './securities-book';
 import { checkCapital, type CapitalBasis, type CapitalPosition } from './capital';
-import { carriedCredits } from './tax-credits';
 import { accrueIncomeTax, createTaxState, openTaxYear, type TaxState } from './tax';
 import { createRateRiskBook, type RateRiskBook } from './rate-risk';
 import { createHedgeBook, hedgeProblems, hedgeTotals, type HedgeBook } from './hedges';
@@ -34,8 +32,6 @@ export interface PlayerBank {
   clientSwaps?:SwapPositions;
   /** What a dealer department of the bank's own holds of clients' issues, at market, and its month's coupons. */
   underwriting?:BankInventory;
-  /** Loans to community development funds and deposits at community development banks, and what its corporations hold of them. */
-  community?:BankCommunity;
   trustPositions?:ReturnType<typeof position>[];
   merchantPayable?:number;
   rewardPayable?:number;
@@ -215,11 +211,8 @@ export function checkLoanLedger(catalog: Catalog, bank: PlayerBank): string[] {
   for (const [account, balance] of loanAccounts) tie('loans', balance, account, 1);
   tie('trust securities',bank.trustPositions?.reduce((n,x)=>n+x.value,0)??0,'1340',1);
   tie('underwriting inventory',held(bank.underwriting?.positions??[]),'1350',1);
-  tie('loans to community development funds',bank.community?.loans??0,catalog.config.community.accounts.loans,1);
-  tie('deposits at community development banks',bank.community?.deposits??0,catalog.config.community.accounts.deposits,1);
-  tie('shares of tax credit funds',bank.community?.funds??0,catalog.config.community.accounts.funds,1);
   tie('trust debt',bank.trustPositions?.reduce((n,x)=>n+x.debt,0)??0,'2235',-1);
-  tie('allowance for credit losses', (bank.trustPositions?.reduce((n,x)=>n+x.acl,0)??0)+total(loans.allowance)+(loans.equipment?.acl??0)+(bank.community?.allowance??0), catalog.roles.allowance, -1);
+  tie('allowance for credit losses', (bank.trustPositions?.reduce((n,x)=>n+x.acl,0)??0)+total(loans.allowance)+(loans.equipment?.acl??0), catalog.roles.allowance, -1);
   tie('reserve for unfunded commitments', total(loans.unfunded), catalog.roles.unfundedReserve, -1);
   // Loans that are behind are part of their cohort, and the allowance rolls forward: what it was, with the month's provision for loans and recoveries, less what was charged off.
   const { late } = grid;
@@ -381,13 +374,10 @@ export function checkBank(catalog: Catalog, bank: PlayerBank, projection=false):
     || tax.receivable !== tax.refundDue - Math.min(0, tax.federalUnpaid) - Math.min(0, tax.stateUnpaid)
     || tax.ytdCurrentTax !== tax.federalCurrent + tax.stateCurrent) failures.push('inconsistent income tax settlement balances');
   tie('income taxes payable', tax.payable, catalog.roles.taxesPayable, -1);
-  // Credits carried forward stand beside losses, their supported part recognized.
-  const { rows = [], support = 0 } = tax.credits ?? {}, credits = carriedCredits(rows);
-  tie('deferred tax assets', tax.dtaLossCarryforward + tax.dtaTimingDifferences + credits + tax.dtaUnrealizedLosses, catalog.roles.deferredTaxAsset, 1);
+  tie('deferred tax assets', tax.dtaLossCarryforward + tax.dtaTimingDifferences + tax.dtaUnrealizedLosses, catalog.roles.deferredTaxAsset, 1);
   if (tax.valuationAllowance < 0 || tax.recognizedLoss < 0 || tax.recognizedTiming < 0
     || tax.recognizedLoss > tax.dtaLossCarryforward || tax.recognizedTiming > tax.dtaTimingDifferences
-    || support < 0 || support > credits || rows.some((r) => r.used < r.back || r.earned - r.used - r.lost - r.expired < r.now || Object.values(r).some((n) => !Number.isSafeInteger(n) || n < 0))
-    || tax.valuationAllowance + tax.recognizedLoss + tax.recognizedTiming + support !== tax.dtaLossCarryforward + tax.dtaTimingDifferences + credits)
+    || tax.valuationAllowance + tax.recognizedLoss + tax.recognizedTiming !== tax.dtaLossCarryforward + tax.dtaTimingDifferences)
     failures.push('inconsistent operating deferred tax recognition');
   tie('valuation allowance on deferred tax assets', tax.valuationAllowance, catalog.roles.deferredTaxValuationAllowance, -1);
   tie('deferred tax liabilities', tax.dtlUnrealizedGains, catalog.roles.deferredTaxLiability, -1);

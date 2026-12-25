@@ -183,7 +183,7 @@ export function liquidityMeasures(catalog: Catalog, bank: PlayerBank, rates: Mar
   for (const s of catalog.concentrationSegments) for (let i = 0; i < catalog.deposits.length; i++) concentrated += bank.deposits.segmentBalance[i * S + s] as number;
   const borrowings = borrowedMoney(bank);
   const brokered = brokeredPosition(catalog, bank, standing.composite).brokered;
-  const undrawn = undrawnByProduct(bank.loans.grid, 0, new Float64Array(catalog.loans.length)).reduce((sum, amount) => sum + amount, 0) + (bank.community?.unfunded ?? 0);
+  const undrawn = undrawnByProduct(bank.loans.grid, 0, new Float64Array(catalog.loans.length)).reduce((sum, amount) => sum + amount, 0);
 
   // The stress scenario: what the bank could draw on, and how many days of outflows that meets.
   const held = new Set<FundingStep>(liquidity.waterfall.steps.filter((entry) => entry.heldInStress).map((entry) => entry.id));
@@ -258,7 +258,6 @@ export function liquidityMeasures(catalog: Catalog, bank: PlayerBank, rates: Mar
         loanBalances(bank.loans, byProduct);
         let fundingForLoans = 0;
         catalog.loans.forEach((p, i) => (fundingForLoans += (byProduct[i] as number) * (p.family === 'residential' ? required.residentialLoans : required.loans)));
-        fundingForLoans += (bank.community?.loans ?? 0) * required.loans;
         for(const x of bank.trustPositions??[])if(x.loan){
           const mortgage=catalog.loans.find(p=>p.id===x.product)?.family==='residential';
           fundingForLoans+=x.loan*(mortgage?required.residentialLoans:required.loans);
