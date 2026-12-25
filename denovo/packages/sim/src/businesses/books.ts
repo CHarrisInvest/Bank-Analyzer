@@ -1,3 +1,4 @@
+import { companyAllowance } from './company-allowance';
 import type {Desk as SwapDesk} from './swaps';
 import type {Desk as UnderwritingDesk} from './capital-markets';
 import type {Desk as InsurerDesk} from './insurer';
@@ -279,18 +280,6 @@ export function companyDebts(c: Catalog, books: EntityBooks | undefined, period:
     owed += classTotal(c, closing, 'liability') - (order?.action === 'advance' ? order.amount : 0);
   }
   return owed;
-}
-/**
- * The allowance on the loans of the companies the group owns, at the close of `period`, cents: it joins Tier 2 under the limit (10 §2) at
- * the bank for the companies the bank owns, and in the group's capital for all of them. A financial subsidiary is no part of the bank's.
- */
-export function companyAllowance(c: Catalog, books: EntityBooks | undefined, period: number, scope: 'bank' | 'group'): number {
-  let set = 0;
-  for (const x of books?.children ?? []) {
-    if (x.since > period || (scope === 'bank' && (x.owner !== 1 || x.kind === 'financial_sub'))) continue;
-    set -= Number(periodRecord(x.ledger, period).closing[leafOf(c.chart, c.roles.allowance)]);
-  }
-  return set;
 }
 /** What they owed at the last three closes, which a quarter's average assets may need; undefined where none of them owed anything and no loan of theirs has an allowance. */
 export function recentDebts(c: Catalog, books: EntityBooks | undefined, through: number): GameState['bank']['companyDebts'] {

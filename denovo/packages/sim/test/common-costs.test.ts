@@ -75,7 +75,7 @@ function hold(rows:readonly Fact[]){
   for(const x of at){
    const own=mine(x),rowsOf=out.filter(f=>f.entity===1&&f.line===x.line&&id(f)===id(x)&&/\./.test(f.product));
    expect(rowsOf,x.line).toHaveLength(1);
-   expect(Math.abs(took(need(rowsOf[0]))-need(due.get(x))-(own?need(due.get(own)??0):0)),x.line+' '+method).toBeLessThanOrEqual(pools);
+   expect(Math.abs(took(need(rowsOf[0]))-(due.get(x)??0)-(own?need(due.get(own)??0):0)),x.line+' '+method).toBeLessThanOrEqual(pools);
   }
   // The rows of the bank are the ones it had, and one for each company at work whose line had none.
   expect(out.length-rows.length).toBe(at.filter(x=>!mine(x)).length);
@@ -137,6 +137,11 @@ describe('any mix of companies',()=>{
    expect(with_.filter(f=>f.entity===1)).toEqual(without.filter(f=>f.entity===1));
   }
   hold([...bank,...all,still]);
+ });
+ it('gives nothing out where no line and no company has any of what a pool is shared by',()=>{
+  const rows=[fact('alm'),{...fact('shared','fte'),driver:'fte' as const,noninterestExpense:1000},{...fact('title','business.1','',3),transactions:5}];
+  hold(rows);
+  expect(allocate(rows,'revenue').every(f=>!f.allocated&&!f.overhead)).toBe(true);
  });
  it('ties for any companies, two of one line and a bank with nothing to weigh among them',()=>{
   const n=fc.integer({min:0,max:5_000_000}),few=fc.integer({min:0,max:30}),line=fc.constantFrom('title','insurer','cdc','brokerDealer','leasing');

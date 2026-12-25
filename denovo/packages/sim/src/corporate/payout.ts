@@ -15,7 +15,7 @@ import { monthIndex } from '../core/ids';
 import { heldToMaturityGain } from '../bank/securities-book';
 import { fundingMix } from '../bank/liquidity';
 import { collateralPosition } from '../bank/pledging';
-import { companyAllowance } from '../businesses/books';
+import { companyAllowance } from '../businesses/company-allowance';
 import { requiredOf } from '../businesses/insurer-capital';
 import { restrictionsOf, underCapitalDirective } from '../game/enforcement';
 import type { GameState } from '../game/state';

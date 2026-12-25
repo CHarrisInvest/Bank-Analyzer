@@ -1,4 +1,5 @@
-import { companyAllowance, companyDebts, interests } from '../businesses/books';
+import { companyAllowance } from '../businesses/company-allowance';
+import { companyDebts, interests } from '../businesses/books';
 import { commonFlow } from './common';
 import { factor,ownersAt,sharesAt } from './register';
 import { usage } from '../bank/limitations';

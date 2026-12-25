@@ -1,7 +1,8 @@
 import { childInventory } from '../businesses/capital-markets';
 import { insurerBonds, requiredOf } from '../businesses/insurer-capital';
 import { childCommunity } from '../businesses/community';
-import { companyAllowance, eliminate, interests, type EntityBooks } from '../businesses/books';
+import { companyAllowance } from '../businesses/company-allowance';
+import { eliminate, interests, type EntityBooks } from '../businesses/books';
 import type { GameState } from '../game/state';
 /** H4, 06 §4. One wholly owned bank. No group cash account or writable group ledger. */
 import { coaConfigSchema, groupConfig as g, type BankConfig } from '@denovo/config';

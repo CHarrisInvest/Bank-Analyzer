@@ -110,7 +110,7 @@ A desk of the bank itself with systems of its own (underwriting, community, trus
 
 ## 5. The loan market beside the filings (item 27)
 - `bin/loan-market-filings.ts`: by kind of loan and by coupon, what the other banks sold one another and to investors, the price over face, gains and losses apart, by year, beside what they filed as mortgage banking income. Nothing in the game changes. `observeLoanJournal`, a hook for tools, now also hands over the sales as settled, since an investor's purchase leaves no title to count.
-- **The long run is yours on GitHub**, from `denovo/packages/sim`: `pnpm exec tsx bin/loan-market-filings.ts --years 10 --seed FAILURES-1` (about 2 to 3 minutes here; `--json` for the figures).
+- **The long run is yours on GitHub**, from `denovo/packages/sim`: `pnpm exec tsx bin/loan-market-filings.ts --years 10 --seed FAILURES-1` (one year takes 13 seconds here, start included; `--json` for the figures).
 - Two years, played here as a trial: $913M sold a year at 1.55% over face, $17.7M gained and $3.5M lost, against $14,731M filed. Business loans under 4% went 9.1% under face. Almost no home loans changed hands. Two years are too few to conclude from.
 
 ## 6. Inherited tests changed
@@ -133,7 +133,18 @@ Agency, capital markets, community, dealer (its batch, beside other companies), 
 - Shared files, small edits: `bank/bank.ts`, `bank/capital.ts`, `businesses/books.ts`, `corporate/{books,capital,payout,supervision,validation}.ts`, `businesses/{profit,economics,community,selectors}.ts`, `game/month/{treasury,loans}.ts`, `game/loop.ts`.
 
 ## 9. Checks
-@@CHECKS@@
+- **Tests near the change:** 143 files, 2,206 tests: 18 failed. Fourteen fail on the base in the same way (its list, run 51853320946). The other four were mine, or hid one of the base's, and are mended:
+  - `insurer-beside`: an import of mine closed a loop of files, which hid the test's stand-in. No figure was wrong. `companyAllowance` now has a file of its own, `businesses/company-allowance.ts`.
+  - `common-costs`, its random mix: my hand sum had no answer where nobody weighs a pool. It has a test of its own now.
+  - `agency`: its check in `bin/` counted the agency's own costs alone. It then fails on the base's own pinned figures, as there.
+  - After these mends the seven files they touch were run again, not all 143.
+- `community-readers`, "credit quality", fails on the base too (nothing with a minus sign).
+- **Nothing of this in play:** four games of 24 and 120 months and one of 48 months in the invented counties end on the base's hashes. The pinned games of `save.test` and `economy-game.test` give what the base gives. No hash set again.
+- **Deliberate errors:** 28 in `probes/errors.json`, all caught.
+- **Random play** (`probes/play.txt`, 22 lines): seven tried here, 8 to 36 months each, none bad. The rest is yours.
+- Types and eslint: clean on `packages/sim/src` and the files changed.
+- **Speed,** three runs each, turn about, base against now: a month 15.1, 16.2, 14.7 against 15.0, 15.8, 13.6 ms; a forecast's median 149, 127, 136 against 137, 129, 136 ms. No slower.
+- Not run here: the whole suite, games on the supplied data but the loan market's trial, calibrations, browser tests.
 
 ## 10. What the records need
 - STATUS: items 27 (after the long run), 32, 39, 61, 62, 65 and the charge in 52, 75, 89 closed by Stage 34; 95 stays, its price is not touched. New open items: the 1.25% excess, the shared platform's weight, the draw paid before the month's borrowing.

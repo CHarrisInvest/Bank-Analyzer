@@ -18,7 +18,8 @@ export function auditAgency(s: GameState) {
   const admitted = 50000 * (0.4 / 1500 + 0.3 / 6000 + 0.1 / 1800 + 0.1 / 4800 + 0.1 / 20000);
   const perPolicy = Math.round(x.inputs.media / x.mediaWins);
   const channel = x.inputs.leads / h.won;
-  const fixed = h.payroll + h.shared + h.fixed + 100000 * h.prices;
+  // The desk's floor takes in its line's share of the bank's common costs, as a desk of the bank's own does.
+  const fixed = h.payroll + h.shared + h.fixed + 100000 * h.prices + pnl.allocated + pnl.overhead;
   const variable = 150 * h.prices + (x.administration - 100000 * h.prices) / h.stock;
   const renewal = x.renewals / x.eligible;
   const oldRate = x.rows.reduce((a, r) => a + r.rate * r.premium, 0) / x.premium;

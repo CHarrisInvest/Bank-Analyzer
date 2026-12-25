@@ -37,7 +37,7 @@
  },
  {
   "name": "a financial subsidiary's allowance in the bank's Tier 2",
-  "file": "packages/sim/src/businesses/books.ts",
+  "file": "packages/sim/src/businesses/company-allowance.ts",
   "from": "|| x.kind === 'financial_sub'))",
   "to": "))",
   "tests": [
@@ -46,7 +46,7 @@
  },
  {
   "name": "the parent's companies in the bank's Tier 2",
-  "file": "packages/sim/src/businesses/books.ts",
+  "file": "packages/sim/src/businesses/company-allowance.ts",
   "from": "(x.owner !== 1 || x.kind === 'financial_sub')",
   "to": "(x.kind === 'financial_sub')",
   "tests": [

@@ -4,7 +4,7 @@ import {leafOf} from '../src/accounting/coa';
 import {periodRecord} from '../src/accounting/ledger';
 import {capitalFrom} from '../src/bank/capital';
 import {classTotal} from '../src/bank/measures';
-import {companyAllowance} from '../src/businesses/books';
+import {companyAllowance} from '../src/businesses/company-allowance';
 import {externalPayable,groupStatements,parentCatalog} from '../src/corporate/books';
 import {trial} from '../src/corporate/payout';
 import type {GameState} from '../src/index';
