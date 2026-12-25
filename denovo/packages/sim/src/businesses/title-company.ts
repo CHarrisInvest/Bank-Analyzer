@@ -237,12 +237,15 @@ function enter(c:Catalog,l:Ledger,id:number,month:number,phase:'feesAndCustomers
  const lines=items.filter(x=>x[1]);
  if(lines.length)post(c.chart,l,{period:month,phase,source,lines:lines.map(([code,n])=>(n>0?debit:credit)(code,cents(Math.abs(n)),{line:'business.'+id}))});
 }
+const capped=(f:Flow,book:Book|undefined,before:number):Flow=>({...f,closed:Math.min(f.closed,(book?sum(book.vintages.map(v=>v.bank)):before)+sum(f.lots.map(l=>l.amount))-f.left)});
 /** Once the bank's loans of the month have closed: last month's premiums go to the title insurer, closings pay, mistakes are booked and those due are paid. */
 export function workTitleCompanies(c:Catalog,s:GameState,draws:{odds:()=>number;size:()=>number}|null){
  for(const d of s.entityBooks?.titleCompanies??[]){
   const p=d.plan,child=childOf(s,d.id);
   if(!p||!child)continue;
-  const {route,sells}=agreement(s,d.id),{accruedExpenses,cash,operationalLosses}=c.roles,{pickup}=c.config.authority.books,prior=d.history.at(-1),book=prior?.book,flow=flowOf(c,s,p.month);
+  const {route,sells}=agreement(s,d.id),{accruedExpenses,cash,operationalLosses}=c.roles,{pickup}=c.config.authority.books,prior=d.history.at(-1),book=prior?.book,seen=flowOf(c,s,p.month);
+  // No more can close than was on its way: cents the bank's rounding adds are left out.
+  const flow=capped(seen,book,p.before);
   const files=work(c,p,{flow,cash:0,losses:null},route,sells,book),losses=draws?drawErrors(c.config,sum(files.closed),draws.odds,draws.size):null;
   enter(c,child.ledger,d.id,p.month,'feesAndCustomers','title.remitted',[[accruedExpenses,files.remitted],[cash,-files.remitted]]);
   enter(c,child.ledger,d.id,p.month,'feesAndCustomers','title.closings',[[cash,files.fees+files.premium],[pickup,-files.income],[accruedExpenses,-files.held]]);
@@ -325,8 +328,8 @@ export function invalidTitleCompanies(c:Catalog,s:GameState,packet:boolean,tick:
    // What each month found in the bank's books: all of the last month's, and of the months before what a mortgage desk kept.
    const {flow}=h,office=s.mortgages?.flatMap(o=>o.history).filter(o=>o.month===m)??[];
    if(!whole(flow.closed,flow.left,...flow.lots.map(l=>l.amount))||flow.lots.some(l=>!(l.refi>=0&&l.refi<=1)||!Object.hasOwn(q.reach,l.channel))||
-     m===next-1&&!same(flow,flowNow)||
-     office.some(o=>o.locked&&!flow.lots.some(l=>l.channel===o.channel&&l.amount===o.locked&&l.refi===refiOf(o)))||
+     m===next-1&&(prev||m===d.paid+1)&&!same(flow,capped(flowNow,prev?.book,h.before))||
+     flow.closed!==h.bank.closed||office.some(o=>o.locked&&!flow.lots.some(l=>l.channel===o.channel&&l.amount===o.locked&&l.refi===refiOf(o)))||
      flow.closed<sum(office.map(o=>o.closed)))return true;
    if(m>=(child.ledger.firstPeriod??OPENING_PERIOD)){
     const {activity}=periodRecord(child.ledger,m),of=(code:string)=>Number(activity[leafOf(c.chart,code)]);
