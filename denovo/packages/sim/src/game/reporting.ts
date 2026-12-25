@@ -36,8 +36,7 @@ export function reportingMonth<T extends MonthlyBalances>(catalog: Catalog, ledg
   // and bonds a dealer has yet to sell, whose coupons are in RI 1.
   const earningAssets = Math.max(0, s.cash) + balance(catalog.config.correspondent.asset) + s.loans + s.securities + balance(roles.fedFundsSold)
     + balance(roles.loansHeldForSale) + balance(roles.homeLoanBankStock)
-    + balance(roles.reserveBankStock) + balance(roles.hedgeCollateral) + balance(INVENTORY)
-    + balance(catalog.config.community.accounts.deposits);
+    + balance(roles.reserveBankStock) + balance(roles.hedgeCollateral) + balance(INVENTORY);
   const depositFees = -(activity[leafOf(chart, roles.serviceCharges)] as number);
   return { ...s, depositFees, releaseBenefit: benefit, securitiesGains, noninterestIncome, incomeTax, exemptInterest, adjustment, earningAssets };
 }
@@ -52,7 +51,7 @@ export function lossDetail(catalog: Catalog, ledger: Ledger, months: readonly Mo
   const allowance = leafOf(catalog.chart, catalog.roles.allowance);
   let recovered = 0;
   for (const entry of entriesBetween(ledger, first.month, last.month)) {
-    if (entry.source !== 'loans.recovered' && entry.source !== 'community.recovered') continue;
+    if (entry.source !== 'loans.recovered') continue;
     for (const line of entry.lines) if (line.account === allowance) recovered -= line.amount;
   }
   const net = months.reduce((sum, m) => sum + m.netChargeOffs, 0);

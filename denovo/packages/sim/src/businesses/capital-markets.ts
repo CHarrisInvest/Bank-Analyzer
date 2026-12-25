@@ -140,7 +140,7 @@ function reach(c:Catalog){
  return upgrades.reduce(([least,most],u)=>{const v=(family&&u.effects.lenders?.[family])??1;return [least*Math.min(1,v),most*Math.max(1,v)];},[Math.min(...tiers),Math.max(...tiers)]) as [number,number];
 }
 const FAILED='Closing failed for want of cash';
-export function freeCash(c:Catalog,s:GameState,id:number){
+function freeCash(c:Catalog,s:GameState,id:number){
  if(childOf(s,id))return deskCash(c,s,{id});
  const settings=decisionsOf(s),funds=trustCash(c,s,settings.minimumCashShareOfDeposits);
  const mix=fundingMix(c,s.bank,s.rates,collateralPosition(c,s.bank,s.rates));

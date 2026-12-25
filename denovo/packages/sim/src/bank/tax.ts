@@ -126,7 +126,7 @@ export function taxRate(catalog: Catalog): number {
 
 /** The allowance for loans, the reserve for unfunded commitments, and what property taken in foreclosure has been written down since: none is deductible until the loss it is for is taken. */
 function sumAllowance(bank: PlayerBank): number {
-  let total = (bank.trustPositions?.reduce((n,x)=>n+x.acl,0)??0)+(bank.loans.equipment?.feeBasis??0)+(bank.loans.equipment?.acl??0)+(bank.community?.allowance??0)+propertyWrittenDown(bank.loans.workouts) + (bank.msrReserve ?? 0);
+  let total = (bank.trustPositions?.reduce((n,x)=>n+x.acl,0)??0)+(bank.loans.equipment?.feeBasis??0)+(bank.loans.equipment?.acl??0)+propertyWrittenDown(bank.loans.workouts) + (bank.msrReserve ?? 0);
   for (let i = 0; i < bank.loans.allowance.length; i++) total += (bank.loans.allowance[i] as number) + (bank.loans.unfunded[i] as number);
   return total;
 }
@@ -186,11 +186,11 @@ export type TaxDue = Record<'federal' | 'state', number>;
  * The same payment by a company whose cash may be out when it falls due: `due` as far as its cash goes, the
  * federal part first. Gives back what has to wait. No interest is charged on it.
  */
-export function payTaxFromCash(catalog: Catalog, bank: TaxBooks, period: number, due: TaxDue): TaxDue {
+export function payTaxFromCash(catalog: Catalog, bank: TaxBooks, period: number, due: TaxDue, held = 0): TaxDue {
   const { roles, chart } = catalog;
   const tax = bank.tax;
   collectRefund(catalog, bank, period);
-  const cash = Math.max(0, Number(bank.ledger.balances[leafOf(chart, roles.cash)]));
+  const cash = Math.max(0, Number(bank.ledger.balances[leafOf(chart, roles.cash)]) - held);
   const federal = Math.min(due.federal, cash), state = Math.min(due.state, cash - federal), paid = federal + state;
   if (paid > 0) post(chart, bank.ledger, { period, phase: 'tax', source: 'tax.paid', lines: [debit(roles.taxesPayable, cents(paid)), credit(roles.cash, cents(paid))] });
   tax.payable -= paid;

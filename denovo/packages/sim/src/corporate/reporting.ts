@@ -84,7 +84,7 @@ function management(catalog: Catalog, ledger: Ledger, rows: Close[], parentOnly:
     return reportingMonth(catalog, ledger, {
       month: period, ...income, totalAssets: totalAssets(catalog, closing),
       cash: balance(catalog.roles.cash), loans: grossLoans(catalog, closing), deposits: totalDeposits(catalog, closing),
-      netChargeOffs: parentOnly ? 0 : bank.credit.reduce((total,p) => total + p.chargedOff - p.recovered, 0) + (bank.community ? bank.community.chargedOff - bank.community.recovered : 0),
+      netChargeOffs: parentOnly ? 0 : bank.credit.reduce((total,p) => total + p.chargedOff - p.recovered, 0),
       securities: balance('1330')+balance('1335')+balance(securities.availableForSale) + balance(securities.heldToMaturity) +
         balance(securities.unrealized) + balance(securities.transferred),
     }, benefit);
@@ -97,7 +97,7 @@ function management(catalog: Catalog, ledger: Ledger, rows: Close[], parentOnly:
   const closingEquity = classTotal(catalog, end, 'equity');
   const oreo = end[leafOf(chart, catalog.roles.otherRealEstateOwned)] as number;
   const loanDetail = parentOnly ? [] : row.bank.credit;
-  const nonaccrual = loanDetail.reduce((v,p) => v + p.nonaccrual, 0) + (parentOnly ? 0 : row.bank.community?.late ?? 0);
+  const nonaccrual = loanDetail.reduce((v,p) => v + p.nonaccrual, 0);
   const noncurrent = nonaccrual + loanDetail.reduce((v,p) => v + p.days90, 0);
   const acl = loanDetail.reduce((v,p) => v + p.allowance, 0);
   const averageEquity = equity / months.length;
@@ -244,7 +244,7 @@ function schedules(state:GameState,catalog: Catalog, ledger: Ledger, rows: Close
   }
   return { form, from: first.period, to: last.period, averages, averageMonths: observations.length,
     loansByAccount: byAccount(catalog.loans, 1), depositsByAccount: byAccount(catalog.deposits, -1),
-    lines,detail,credit,...(last.bank.community?{community:{...last.bank.community,...Object.fromEntries((['chargedOff','recovered','provision'] as const).map(k=>[k,rows.reduce((n,r)=>n+(r.bank.community?.[k]??0),0)]))}}:{}),...(hasWealth?{wealth}:{}),...(hasTrust?{fiduciary,rcT:consolidated?null:fiduciary}:{}),
+    lines,detail,credit,...(hasWealth?{wealth}:{}),...(hasTrust?{fiduciary,rcT:consolidated?null:fiduciary}:{}),
     servicing:{rights,deducted:rights-(item?.exposure??0),weighted:(item?.exposure??0)*(item?.weight??0)},
     equity: equityRollForward(chart, ledger, first.period, last.period),
     securities: combined ? withInsurers(catalog, state, last) : last.bank.holdings, hedges: last.bank.hedges,

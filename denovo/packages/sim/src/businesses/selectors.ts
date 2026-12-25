@@ -5,12 +5,14 @@ import {closing,isBanking} from './investment-bank';
 import {insurerBars,insurerTeam,overdueTax,seizedAt,type Desk as InsurerDesk} from './insurer';
 import {heldForPolicyholders,netStorm,standingOf} from './insurer-capital';
 import {insurerValuation,studyInsurer} from './insurer-economics';
+import {closersOf,dueOf,owedAt,titleCompanyBars,type Desk as TitleCompanyDesk} from './title-company';
+import {openFiles,sum as total} from './title-company-book';
+import {studyTitleCompany,titleValuation} from './title-company-economics';
 import {bears,estimate,factorOf,policiesOf,sum,ticketOf} from './insurer-book';
 import {inForce,labelOf} from './insurer-cover';
 import {bondMarket,floatOf,valueOf,yieldsOf} from './insurer-float';
 import {appointable,asReported,grossAndNet,premiumByCounty,ratios,yearlyCost,type Book,type Work} from './insurer-policies';
 import {underwritingValuation} from './capital-markets-economics';
-import {communityView} from './community-view';
 import {discharged} from './agency-license';
 import {allotment,feeOf,permits} from './capital-markets-book';
 import {retainedPieces,purchaseProposals,purchaseBounds,governingDesk} from './syndications';
@@ -83,7 +85,7 @@ function subsidiary(c: Catalog, s: GameState, id: number) {
   const cash = Number(x.ledger.balances[leafOf(c.chart, c.roles.cash)]);
   const due = row?.order?.action === 'advance' ? row.order.amount : 0;
   const retained = -Number(x.ledger.balances[c.chart.retainedEarnings]);
-  const unpaid = s.entityBooks?.services?.desks.find((d) => d.id === id)?.history.at(-1)?.unpaid ?? s.entityBooks?.servicing?.find(d=>d.id===id)?.history.at(-1)?.unpaid ?? s.entityBooks?.underwriters?.find(d=>d.id===id)?.history.at(-1)?.unpaid ?? s.entityBooks?.insurers?.find(d=>d.id===id)?.history.at(-1)?.unpaid ?? 0;
+  const unpaid = s.entityBooks?.services?.desks.find((d) => d.id === id)?.history.at(-1)?.unpaid ?? s.entityBooks?.servicing?.find(d=>d.id===id)?.history.at(-1)?.unpaid ?? s.entityBooks?.underwriters?.find(d=>d.id===id)?.history.at(-1)?.unpaid ?? s.entityBooks?.insurers?.find(d=>d.id===id)?.history.at(-1)?.unpaid ?? owedAt(s.entityBooks, id, s.meta.monthIndex - 1);
   const available = Math.max(0, cash - x.tax.payable - due - unpaid - (row?.collateral ?? 0) - heldForPolicyholders(c, x.ledger.balances));
   const company = standingOf(c, s.entityBooks, id), margin = s.entityBooks?.insurers?.find((d) => d.id === id)?.policy.margin ?? 1;
   // An insurer pays out only what is over the player's own margin on its required minimum.
@@ -94,7 +96,7 @@ function subsidiary(c: Catalog, s: GameState, id: number) {
     due,
     retained,
     // A capital markets subsidiary or an insurer that has wound down gives back all it has; a broker-dealer at work, nothing.
-    distributionCeiling: seizedAt(s,id)!==undefined?0:s.businesses.cases.some(b=>b.id===id&&(b.terms.underwriter||b.terms.insurer)&&b.status==='runoff'&&discharged(s,b,s.meta.monthIndex))?available:
+    distributionCeiling: seizedAt(s,id)!==undefined?0:s.businesses.cases.some(b=>b.id===id&&(b.terms.underwriter||b.terms.insurer||b.terms.titleCompany)&&b.status==='runoff'&&discharged(s,b,s.meta.monthIndex))?available:
       s.businesses.cases.some(b=>b.id===id&&isDealer(b.terms))?0:Math.max(0, Math.min(available, retained, spare)),
     id: x.id,
     owner: x.owner,
@@ -223,6 +225,19 @@ function insurerWithOutlook(c: Catalog, s: GameState, b: BusinessCase, d: Insure
     storm: d?.book ? { hundredYears: netStorm(c, d.book.worst, d.cover, force), beforeCover: netStorm(c, d.book.worst, undefined, force) } : null,
   };
 }
+const TITLE_COMPANY = 'A company of the holding company’s that closes the bank’s own first-lien home loans. Any holding company may own one that closes files and nothing more. Selling title insurance beside it needs a financial holding company in good standing. It then sells the policy of an outside title insurer, keeps 80% of the premium and passes the rest on the month after. That insurer’s money is never spent on anything else. Launch: the board’s consent, notice to the Federal Reserve, a business plan review while the bank is new and the home state’s license; then six months to build it or hire a team, or three with a partner’s office. A lift-out brings a team and no clients. A purchase is a proposal only. The holding company funds it with cash it already has. Its files come from the bank’s own closings alone. A file opens when the bank takes on an application, closes in the month the loan closes and is cancelled if the loan falls through; a cancelled file pays nothing and its search is lost. It brings no loan and no customer of its own, and changes nothing in what the bank earns. Loans bought already closed bring it nothing. Borrowers may always choose another company. About half do so at a branch, more online and most through brokers. No fee is paid to the bank or its officers for sending them. You set the largest part of borrowers it may take, the fee and the number of closers. A lower fee draws a few more; the price of a policy is the state’s and does not move with it. Files its people cannot open go to another company at once, and the bank’s loan never waits. By hand your terms stand. A policy hires for the files of the last three months and charges a step more after a quarter at a loss; a department head hires for the busiest of them and may go a second step after a losing half-year. Neither goes under your fee or over your closers. Hiring takes three months and letting go two, with three months’ pay: when rates rise and refinancing dries up, the people and their cost stay a while. It works in its home state. Where the bank lends in another state you may sign for that state’s license, in every mode: three months, a fee, and two years before it must be asked for again. Until then its files there go to others. If the home license runs out, new files stop until a new filing is granted and you restart. Now and then a closing goes wrong. The company pays for its own mistakes six months later: up to $10,000 of each where it sold the policy, the title insurer bearing the rest, and all of it where it sells none. Money borrowers pay in for a closing is theirs, stays at an outside bank and is on nobody’s books here. Bills, mistakes or income tax it cannot pay wait for cash, stop new files, and may be paid in by the holding company. The bank may lend to it for a month inside the limits on affiliates. Advice: it pays with mortgage scale. Nothing is locked by size. Changing between the two kinds of company is a new launch after the first has closed. To close it, stop its intake: open files are finished, its people are paid off once, the last mistake is paid, and it can then send home all it has left on a new order. A forecast draws no mistakes and counts their average.';
+/** Catalog 38 as the player sees it: the files, what they pay, whom it may take them from, and the size at which it covers its costs. */
+function titleCompanyView(c: Catalog, s: GameState, b: BusinessCase, d: TitleCompanyDesk | undefined) {
+  const q = c.config.titleCompany, sells = !!b.terms.titleCompany?.insurer, current = d?.history.at(-1), free = Math.max(0, s.organization.parent?.review?.capacity ?? 0);
+  return {
+    current, history: d?.history.slice(-12) ?? [], policy: d?.policy, sells, insurer: b.terms.titleCompany?.insurer ?? null, change: d?.change ?? null, open: total(openFiles(d?.book)), claims: d?.book.claims ?? [], held: d?.book.held ?? 0, due: d ? dueOf(s, d.id, s.meta.monthIndex) : 0,
+    advised: d ? closersOf(c, { ...d.policy, mode: 'policy' }, d.seats, d.history) : null,
+    licenses: { home: { state: b.jurisdiction, expires: licenseExpiry(b, s.meta.monthIndex), bars: titleCompanyBars(s, b) }, others: d?.licenses ?? [], places: d?.places ?? [], ...q.state },
+    fees: q.fee, premium: sells ? q.premium : null, agent: sells ? q.agent : 0, recommended: 'With mortgage scale',
+    study: b.terms.route.mode === 'partner' || b.terms.route.mode === 'buy' ? null : (() => { const { x, breakEven, annual, payback, need, cashGap } = studyTitleCompany(c, { shared: 0, setup: exposure(b.terms.route), cash: free }, { files: q.study.files[Math.floor(q.study.files.length / 2)] ?? 1, refi: q.study.refi[0] ?? 0, price: d?.policy.price ?? 'standard', sells, stress: false }); return { x, breakEven, annual, payback, need, cashGap }; })(),
+    valuation: titleValuation(c, s, b, d), guidance: TITLE_COMPANY,
+  };
+}
 export function projectedBusinesses(catalog: Catalog, s: GameState) {
   return s.businesses.cases
     .filter((c) => !['cancelled', 'refused'].includes(c.status))
@@ -230,7 +245,7 @@ export function projectedBusinesses(catalog: Catalog, s: GameState) {
       ...(c.terms.syndication?{syndications:s.entityBooks?.syndications?.find(d=>d.id===c.id)?.history.at(-1)??null}:{}),
       ...(c.terms.underwriter?{underwriting:s.entityBooks?.underwriters?.find(d=>d.id===c.id)?.history.at(-1)??null}:{}),
       ...(c.terms.insurer?{insurer:asReported(s.entityBooks?.insurers?.find(d=>d.id===c.id)?.history.at(-1))??null,statutory:standingOf(catalog,s.entityBooks,c.id)}:{}),
-      ...(c.terms.community?{community:s.entityBooks?.communities?.find(d=>d.id===c.id)?.history.at(-1)??null}:{}),
+      ...(c.terms.titleCompany?{titleCompany:s.entityBooks?.titleCompanies?.find(d=>d.id===c.id)?.history.at(-1)??null}:{}),
       ...(c.terms.swap?{swaps:s.entityBooks?.swaps?.find(d=>d.id===c.id)?.history.at(-1)??null}:{}),
       ...(c.terms.arranger?{securitization:s.entityBooks?.trusts?.find(d=>d.id===c.id)?.history.at(-1)??null}:{}),
       interbank:s.entityBooks?.services?.desks.find(d=>d.id===c.id)?.history.at(-1)?.interbank??null,
@@ -381,13 +396,14 @@ export function businessView(
         constraints.capacity=h?.work?policiesOf(catalog.config,h.work.room/factorOf(catalog.config,h.work.price)):0;
         constraints.intake=constraints.authority&&constraints.operational&&constraints.funding&&constraints.capacity>0;
       }
-      const community=state.entityBooks?.communities?.find(d=>d.id===c.id);
-      if(c.terms.community){
-        const h=community?.history.at(-1);
-        constraints.funding=!!community&&!h?.unpaid&&!h?.missed;
+      const closings=state.entityBooks?.titleCompanies?.find(d=>d.id===c.id);
+      if(c.terms.titleCompany){
+        const h=closings?.history.at(-1);
+        constraints.funding=!!closings&&!dueOf(state,c.id,state.meta.monthIndex);
         constraints.staffing=!!h?.seats;
-        constraints.operational=!!h&&!h.evidence.reason&&!state.incidents.tail;
-        constraints.capacity=h?.evidence.slots??0;
+        constraints.operational=!!h&&!h.reason&&!state.incidents.tail;
+        // Files it could open at the last lock.
+        constraints.capacity=h?.room??0;
         constraints.intake=constraints.authority&&constraints.operational&&constraints.funding&&constraints.capacity>0;
       }
       const trust=state.entityBooks?.trusts?.find(d=>d.id===c.id);
@@ -515,7 +531,7 @@ export function businessView(
         ...(c.terms.underwriter&&!isBanking(c.terms.line)?{underwriting:underwritingView(catalog,state,c,underwriter)}:{}),
         ...(isBanking(c.terms.line)?{banking:bankingView(catalog,state,c,underwriter)}:{}),
         ...(c.terms.insurer?{insurer:insurerWithOutlook(catalog,state,c,insurer)}:{}),
-        ...(c.terms.community?{community:communityView(catalog,state,c)}:{}),
+        ...(c.terms.titleCompany?{titleCompany:titleCompanyView(catalog,state,c,closings)}:{}),
         ...(c.terms.swap?{swaps:{current:swaps?.history.at(-1),valuation:swapValue(),
           recommended:totalAssets(catalog,state.bank.ledger.balances)>=catalog.config.swaps.advice,policy:swaps?.policy,book:swaps?.book,
           inventory:swapInventory(catalog,state),advice:catalog.config.swaps.advice,

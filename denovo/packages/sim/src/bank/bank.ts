@@ -1,6 +1,5 @@
 import type {SwapPositions} from '../businesses/swaps';
 import type {BankInventory} from '../businesses/capital-markets';
-import type {BankCommunity} from '../businesses/community';
 import {held} from '../businesses/capital-markets-book';
 import type {position} from '../businesses/securitization';
 import {openingFinance,type Finance} from '../corporate/terms';
@@ -33,8 +32,6 @@ export interface PlayerBank {
   clientSwaps?:SwapPositions;
   /** What a dealer department of the bank's own holds of clients' issues, at market, and its month's coupons. */
   underwriting?:BankInventory;
-  /** Loans to community development funds and deposits at community development banks, and what its corporations hold of them. */
-  community?:BankCommunity;
   trustPositions?:ReturnType<typeof position>[];
   merchantPayable?:number;
   rewardPayable?:number;
@@ -214,10 +211,8 @@ export function checkLoanLedger(catalog: Catalog, bank: PlayerBank): string[] {
   for (const [account, balance] of loanAccounts) tie('loans', balance, account, 1);
   tie('trust securities',bank.trustPositions?.reduce((n,x)=>n+x.value,0)??0,'1340',1);
   tie('underwriting inventory',held(bank.underwriting?.positions??[]),'1350',1);
-  tie('loans to community development funds',bank.community?.loans??0,catalog.config.community.accounts.loans,1);
-  tie('deposits at community development banks',bank.community?.deposits??0,catalog.config.community.accounts.deposits,1);
   tie('trust debt',bank.trustPositions?.reduce((n,x)=>n+x.debt,0)??0,'2235',-1);
-  tie('allowance for credit losses', (bank.trustPositions?.reduce((n,x)=>n+x.acl,0)??0)+total(loans.allowance)+(loans.equipment?.acl??0)+(bank.community?.allowance??0), catalog.roles.allowance, -1);
+  tie('allowance for credit losses', (bank.trustPositions?.reduce((n,x)=>n+x.acl,0)??0)+total(loans.allowance)+(loans.equipment?.acl??0), catalog.roles.allowance, -1);
   tie('reserve for unfunded commitments', total(loans.unfunded), catalog.roles.unfundedReserve, -1);
   // Loans that are behind are part of their cohort, and the allowance rolls forward: what it was, with the month's provision for loans and recoveries, less what was charged off.
   const { late } = grid;
