@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 982,
+  "sequence": 983,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-25T13:35:17.096Z"
+    "heartbeat": "2026-12-25T13:38:24.995Z"
   },
   "base": "204a2564c110d888860d9625e2e600e80d657f30",
-  "candidate": "40bb4c36b83afc0a9789ab43653052a232ab441f",
+  "candidate": "0518cc72f07ea6c3eff1de0a4780dabf309a370f",
   "files": [
     {
       "path": "denovo/README.md",
@@ -294,9 +294,9 @@
     {
       "path": "denovo/packages/sim/src/businesses/profit.ts",
       "mode": "100644",
-      "blob": "575d9987c6d9cf984671b739e16816d82e5cba6f",
-      "bytes": 63512,
-      "sha256": "481ed5d4d89b330a4e7637e410f5a263c63f9bf44ed072605fb9a42896fa888e"
+      "blob": "549f1bf1daa3b4899b4aa439d7f2e70604039a31",
+      "bytes": 64612,
+      "sha256": "d34de2cb63805ed2193a3f1715e191258debe3d7daaa9d07c1388b98538311bb"
     },
     {
       "path": "denovo/packages/sim/src/businesses/selectors.ts",
@@ -570,6 +570,13 @@
       "blob": "839e17576c67e046d0b92e7f68a3659def2e7aef",
       "bytes": 33972,
       "sha256": "ba9cd21b63b9b5441944c610e6495bd98d0e4b63e585cbe2815bf3fd0da16e0b"
+    },
+    {
+      "path": "denovo/packages/sim/test/owned-company-bills.test.ts",
+      "mode": "100644",
+      "blob": "865d8a5191bf34b8489ad30f826d610e609ab74c",
+      "bytes": 5609,
+      "sha256": "2ddd85943a75d878fedbbecbb79f5f513b6bd71889fe96b3e9ae4090c64134c4"
     },
     {
       "path": "denovo/packages/sim/test/previous-books.ts",
@@ -5349,8 +5356,8 @@
     "ciCheck": null,
     "nextAction": "Unit a's builder mends the load check (point 5, A); then GitHub, the recheck of point 5 by r1 and r2, records, chain, commit"
   },
-  "parent": "d7624b699d2c06d7e65ee510e9503472ab2d45d8",
+  "parent": "a5f0286edb5c1b0b8cac6cb30821f435fb9d2fa0",
   "event": "save",
-  "nonce": "edbd53e2-b837-4794-b7a0-033e40b4527d",
-  "recordedAt": "2026-12-25T13:35:17.096Z"
+  "nonce": "8afa3aae-4c04-417f-b89b-a235eeb76a7d",
+  "recordedAt": "2026-12-25T13:38:24.995Z"
 }
