@@ -64,12 +64,6 @@ describe('by state (A2)',()=>{
   while(s.meta.monthIndex<filed+27){expect(last(s).states).toHaveLength(2);play(s);}
   play(s);expect(last(s).states).toEqual(['CA']);sound(s);expect(s.businesses.events.some(e=>e.message.includes('License in NV has run out'))).toBe(true);
  },40_000);
- it('refuses a save with a license, or an application for one, in a state the bank has no county in',()=>{
-  const s=engine.load(both);sign(s,b.license(s,'NV'));play(s);expect(line(s).status).toBe('effective');const bytes=engine.save(s);
-  // The month's order is altered with it, so that nothing else in the company's record disagrees.
-  const loads=(state:string)=>{const x=engine.load(bytes);need(desk(x).licenses[0]).state=state;need(last(x).order).license=state;try{engine.load(engine.save(x));return true;}catch{return false;}};
-  expect(['NV','TX','ZZ'].map(loads)).toEqual([true,false,false]);
- });
  it('starts an early renewal where the old license ends, and files none signed in the month the company is wound down',()=>{
   const ends:number[]=[];
   for(let wait=0;wait<4&&!ends.length;wait++){

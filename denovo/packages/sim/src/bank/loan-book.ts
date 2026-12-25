@@ -18,6 +18,7 @@ import { MONTHS_PER_YEAR } from '../core/time';
 import { createBookConditions, ordinaryConditions, type BookConditions } from '../credit/conditions';
 import { addLifetimeLosses, createAllowanceForecast, createAllowanceWork, ordinaryForecast, type AllowanceForecast } from '../credit/allowance';
 import { collectRecoveries, createDelinquencyFlows, recoveryDue, scheduleRecoveries, stepDelinquency } from '../credit/delinquency';
+import type { StruckBook } from '../credit/workout';
 import { drawCommitments } from '../credit/draws';
 import type { Rng } from '../core/rng';
 import type { LedSources } from '../businesses/led-settlement';
@@ -696,6 +697,8 @@ function ordinaryRates(catalog: Catalog, book: LoanBook): LossRates {
 export interface WorkoutPlan {
   readonly settings: WorkoutSettings;
   readonly pace: ForeclosurePace;
+  /** What the month's storms do to the loans, where any struck them. */
+  readonly struck?: StruckBook;
 }
 
 /** The programs and dispositions a bank opens with, and foreclosures at the pace of a state that forecloses by power of sale. */
@@ -732,7 +735,9 @@ export function chargeOffLoans(catalog: Catalog, book: LoanBook, ledger: Ledger,
   const flows = createDelinquencyFlows(products);
   const { workouts } = book;
   const stock = inForeclosure(catalog, book.grid, new Float64Array(products));
-  const workout = workoutOf(catalog, workouts, plan.settings, plan.pace, stock);
+  const workout = workoutOf(catalog, workouts, plan.settings, plan.pace, stock, plan.struck);
+  // A storm took more, or less, of the collateral of a loan kept one by one than of its cohort's.
+  if (plan.struck) for (const loan of book.material.loans) loan.cover *= plan.struck.cover(loan);
   // What restructuring single loans wrote off earlier in the month is kept: the pass writes its own over it.
   const forgiven = Float64Array.from(workouts.done.forgiven);
   const taken: TakenLoan[] = [];

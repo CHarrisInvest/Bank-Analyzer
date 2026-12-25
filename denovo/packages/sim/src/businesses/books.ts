@@ -5,7 +5,6 @@ import type {Desk as CommunityDesk} from './community';
 import type {Desk as TitleCompanyDesk} from './title-company';
 import {owedAt} from './title-company';
 import {INSURANCE} from './insurer-capital';
-import {servicesCharge,servicesCharges,servicesClaim,servicesClaims,servicesCredit,servicesOwed,type Desk as ServicesDesk} from './data-services';
 import type {Desk as SyndicationDesk} from './syndications';
 import type {Desk as TrustDesk} from './securitization';
 import {exemptCoupons} from './capital-markets';
@@ -92,7 +91,6 @@ export interface EntityBooks {
   insurers?:InsurerDesk[];
   communities?:CommunityDesk[];
   titleCompanies?:TitleCompanyDesk[];
-  dataServices?:ServicesDesk[];
   syndications?:SyndicationDesk[];
   trusts?:TrustDesk[];
   leases?:LeaseDesk[];
@@ -128,7 +126,6 @@ export function compactEntities(b: EntityBooks, keep: number): EntityBooks {
     ...(b.insurers?{insurers:b.insurers.map(d=>({...d,history:d.history.slice(-keep)}))}:{}),
     ...(b.communities?{communities:b.communities.map(d=>({...d,history:d.history.slice(-keep)}))}:{}),
     ...(b.titleCompanies?{titleCompanies:b.titleCompanies.map(d=>({...d,history:d.history.slice(-keep)}))}:{}),
-    ...(b.dataServices?{dataServices:b.dataServices.map(d=>({...d,history:d.history.slice(-keep)}))}:{}),
     ...(b.syndications?{syndications:b.syndications.map(d=>({...d,history:d.history.slice(-keep)}))}:{}),
     ...(b.trusts?{trusts:b.trusts.map(d=>({...d,history:d.history.slice(-keep)}))}:{}),
     ...(b.leases?{leases:b.leases.map(d=>({...d,history:d.history.slice(-keep),evidence:d.evidence.slice(-keep-101)}))}:{}),
@@ -287,15 +284,13 @@ export function eliminate(c: Catalog, record: PeriodRecord, books: EntityBooks |
   const { investment, pickup, expense, mark } = c.config.authority.books;
   const closing = record.closing.slice(),
     activity = record.activity.slice();
-  const register: Covered[] = servicesCredit(books, record.period);
+  const register: Covered[] = [];
   const bank = interests(c, books, record.period, 1);
   const parent = interests(c, books, record.period, 2);
   const at = (code: string) => leafOf(c.chart, code);
   if (
-    closing[at(investment)] !== servicesClaims(books,record.period) +
-      trustAssets(books,record.period)+(books.sba??[]).reduce((v,d)=>v+(d.history.findLast(x=>x.month===record.period)?.right??0),0) + heldByBank(books.services,record.period) + trustClaims(books.services,record.period) + cardReceivable(books.services,record.period) + servicingAssets(books.servicing,record.period) + bank.carrying + parent.carrying + bank.claims + (books.insuredReceivables?.findLast(x=>x.month===record.period)?.amount??0) ||
-    activity[at(pickup)] !== -servicesCharges(books,record.period)
-      -bank.pickup - parent.pickup - bank.fee - external(books.services, record.period)-rentIncome(books.boxes,record.period)-leaseGain(books,record.period)
+    closing[at(investment)] !== trustAssets(books,record.period)+(books.sba??[]).reduce((v,d)=>v+(d.history.findLast(x=>x.month===record.period)?.right??0),0) + heldByBank(books.services,record.period) + trustClaims(books.services,record.period) + cardReceivable(books.services,record.period) + servicingAssets(books.servicing,record.period) + bank.carrying + parent.carrying + bank.claims + (books.insuredReceivables?.findLast(x=>x.month===record.period)?.amount??0) ||
+    activity[at(pickup)] !== -bank.pickup - parent.pickup - bank.fee - external(books.services, record.period)-rentIncome(books.boxes,record.period)-leaseGain(books,record.period)
   )
     throw Error('Unmatched subsidiary investment or pickup');
   for (const x of books.children) {
@@ -303,17 +298,14 @@ export function eliminate(c: Catalog, record: PeriodRecord, books: EntityBooks |
     const r = periodRecord(x.ledger, record.period);
     const { order, fee, capital, collateral, rate } = details(x, record.period);
     const loan = order?.action === 'advance' ? order.amount : 0;
-    // The bank's charge for shared people and platform, and what of it stands unpaid: on both books in full, and in none of the group's.
-    const charge = servicesCharge(books, x.scope, record.period), claim = servicesClaim(books, x.scope, record.period);
     if (
       r.closing[at(c.roles.accruedExpenses)] !==
         -loan - (books.communities?.find(d=>d.id===x.scope)?.history.findLast(h=>h.month===record.period)?.unpaid??0) -
           owedAt(books, x.scope, record.period) -
-          servicesOwed(books, x.scope, record.period) -
           (books.insurers?.find(d=>d.id===x.scope)?.history.findLast(h=>h.month===record.period)?.unpaid??0) - (books.underwriters?.find(d=>d.id===x.scope)?.history.findLast(h=>h.month===record.period)?.unpaid??0) - (books.swaps?.find(d=>d.id===x.scope)?.history.findLast(h=>h.month===record.period)?.unpaid??0) - (books.trusts?.find(d=>d.id===x.scope)?.history.findLast(h=>h.month===record.period)?.unpaid??0) - (books.services?.desks.find(d=>d.id===x.scope)?.history.findLast(h=>h.month===record.period)?.merchant?.restricted??0) - (books.leases?.find(d=>d.id===x.scope)?.history.findLast(h=>h.month===record.period)?.unpaid??0) - (books.servicing?.find(d=>d.id===x.scope)?.history.findLast(h=>h.month===record.period)?.unpaid??0) -
           (books.services?.desks.find((d) => d.id === x.scope)?.history.findLast((h) => h.month === record.period)
             ?.unpaid ?? 0) ||
-      Number(r.activity[at(expense)]) < fee + charge
+      Number(r.activity[at(expense)]) < fee
     )
       throw Error('Unmatched subsidiary claim or charge');
     if (loan) {
@@ -336,10 +328,10 @@ export function eliminate(c: Catalog, record: PeriodRecord, books: EntityBooks |
     const adjust = (values: Float64Array, code: string, amount: number) => {
       values[at(code)] = cents(Number(values[at(code)]) + amount);
     };
-    adjust(closing, investment, -classTotal(c, r.closing, 'equity') - loan - claim);
-    adjust(closing, c.roles.accruedExpenses, loan + claim);
-    adjust(activity, pickup, r.netIncome + fee + charge);
-    adjust(activity, expense, -fee - charge);
+    adjust(closing, investment, -classTotal(c, r.closing, 'equity') - loan);
+    adjust(closing, c.roles.accruedExpenses, loan);
+    adjust(activity, pickup, r.netIncome + fee);
+    adjust(activity, expense, -fee);
     adjust(activity, mark, r.otherComprehensiveIncome);
   }
   // The commission the group's insurer pays the group's agency is nobody's income and nobody's cost, and what it still owes is no claim on anybody outside.

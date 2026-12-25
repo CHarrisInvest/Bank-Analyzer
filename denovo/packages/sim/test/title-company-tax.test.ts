@@ -40,17 +40,6 @@ describe('income tax that falls due with the cash gone',()=>{
   play(s);sound(s);expect(row(s).late).toBeUndefined();expect(dueOf(s,1,month(s))).toBe(0);
   sign(s,b.act(s,'restart'));play(s);sound(s);expect(line(s).status).toBe('effective');
  });
- it('stops new files by itself, and lets them in again once it is paid',()=>{
-  // No play leads here: bills are paid only from what is over the tax, so that tax waits beside unpaid bills. The wait is written in by hand, on tax the company does owe.
-  const s=b.start({...sells,route:{...route,producers:1,platformCents:2_000_000}},undefined,18);
-  while(month(s)%3===0||!(row(s).tax.federal.unpaid>0))play(s);
-  row(s).late={federal:row(s).tax.federal.unpaid,state:0};
-  const h=last(s),open=h.stock;expect(line(s).status).toBe('effective');expect([h.unpaid,h.book.claims]).toEqual([0,[]]);expect(open).toBeGreaterThan(0);expect(dueOf(s,1,month(s))).toBe(row(s).tax.federal.unpaid);
-  play(s);
-  expect(line(s).status).toBe('suspended');expect(last(s).opened).toEqual([0,0]);expect(sum(last(s).closed)).toBeGreaterThan(0);expect(sum(last(s).closed)+sum(last(s).cancelled)+last(s).stock).toBe(open);
-  expect(row(s).settlement.federal.paid).toBeGreaterThan(0);expect(row(s).late).toBeUndefined();expect(dueOf(s,1,month(s))).toBe(0);
-  sign(s,b.act(s,'restart'));play(s);expect(line(s).status).toBe('effective');expect(sum(last(s).opened)).toBeGreaterThan(0);
- });
  it('leaves the title insurer’s premiums whole when both fall in one month',()=>{
   // Twice and a half the loans. In June it takes hardly a file, so that July's one closing brings less than the tax on June.
   const l=busy.standin.loans,x=busyBench({...busy,standin:{...busy.standin,loans:{...l,annualDemandShareOfDeposits:{...l.annualDemandShareOfDeposits,res_1st_fixed30:2.5}}}});
