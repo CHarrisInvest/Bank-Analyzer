@@ -1,296 +1,662 @@
 [
  {
-  "name": "own part never capped",
-  "file": "packages/sim/src/businesses/title-company-book.ts",
-  "from": "sells?c.titleCompany.errors.deductible:c.mortgage.ticket);\n}",
-  "to": "c.mortgage.ticket);\n}",
+  "name": "limit a cent loose",
+  "file": "packages/sim/src/businesses/community.ts",
+  "from": " return holderOf(b.terms.line)==='parentSub'||welfareCount(c,copy).total<=capOf(c,s);",
+  "to": " return holderOf(b.terms.line)==='parentSub'||welfareCount(c,copy).total<=capOf(c,s)+1;",
   "tests": [
-   "packages/sim/test/title-company.test.ts"
+   "packages/sim/test/community-limit.test.ts"
   ]
  },
  {
-  "name": "mistakes due a month late",
-  "file": "packages/sim/src/businesses/title-company-book.ts",
-  "from": "const pay=x.due<=month?",
-  "to": "const pay=x.due<month?",
+  "name": "limit binds the holding company",
+  "file": "packages/sim/src/businesses/community.ts",
+  "from": " return holderOf(b.terms.line)==='parentSub'||welfareCount",
+  "to": " return welfareCount",
   "tests": [
-   "packages/sim/test/title-company.test.ts"
+   "packages/sim/test/community-limit.test.ts"
   ]
  },
  {
-  "name": "mistakes paid past the cash",
-  "file": "packages/sim/src/businesses/title-company-book.ts",
-  "from": "Math.min(x.amount,left):0",
-  "to": "x.amount:0",
+  "name": "limit binds the holding company at 11a",
+  "file": "packages/sim/src/businesses/community.ts",
+  "from": "over:signing&&holder!=='parentSub'&&",
+  "to": "over:signing&&",
   "tests": [
-   "packages/sim/test/title-company-ends.test.ts",
-   "packages/sim/test/title-company-tax.test.ts"
+   "packages/sim/test/community-limit.test.ts"
   ]
  },
  {
-  "name": "correspondent files won",
-  "file": "packages/sim/src/businesses/title-company-book.ts",
-  "from": "c.titleCompany.reach[channel]*",
-  "to": "(c.titleCompany.reach[channel]||.5)*",
+  "name": "limit not asked again at 11a",
+  "file": "packages/sim/src/businesses/community.ts",
+  "from": "over:signing&&holder!=='parentSub'&&welfareCount(c,s).total>capOf(c,s)",
+  "to": "over:false",
   "tests": [
-   "packages/sim/test/title-company.test.ts"
+   "packages/sim/test/community-limit.test.ts"
   ]
  },
  {
-  "name": "player share ignored",
-  "file": "packages/sim/src/businesses/title-company-book.ts",
-  "from": "Math.min(most,c.titleCompany.reach",
-  "to": "Math.min(1,c.titleCompany.reach",
+  "name": "corporation counted twice",
+  "file": "packages/sim/src/businesses/community.ts",
+  "from": "  within+=Math.max(money,held);",
+  "to": "  within+=money+held;",
   "tests": [
-   "packages/sim/test/title-company.test.ts"
+   "packages/sim/test/community-limit.test.ts"
   ]
  },
  {
-  "name": "room not kept",
-  "file": "packages/sim/src/businesses/title-company-book.ts",
-  "from": "const purchase=Math.min(asked[0],x.room)",
-  "to": "const purchase=asked[0]",
+  "name": "promises left out of the count",
+  "file": "packages/sim/src/businesses/community-book.ts",
+  "from": "export const committed=(book:readonly Holding[])=>add(book,h=>h.balance+unfunded(h));",
+  "to": "export const committed=(book:readonly Holding[])=>add(book,h=>h.balance);",
   "tests": [
-   "packages/sim/test/title-company.test.ts"
+   "packages/sim/test/community-book.test.ts",
+   "packages/sim/test/community-limit.test.ts"
   ]
  },
  {
-  "name": "a file closes though its loan fell through",
-  "file": "packages/sim/src/businesses/title-company-book.ts",
-  "from": "if(!done)continue;",
-  "to": "if(!done){closed[k]=left;continue;}",
+  "name": "money for the corporation past the limit",
+  "file": "packages/sim/src/businesses/community.ts",
+  "from": " return total>capOf(c,s)&&total>before;",
+  "to": " return false;",
   "tests": [
-   "packages/sim/test/title-company.test.ts"
+   "packages/sim/test/community-limit.test.ts"
   ]
  },
  {
-  "name": "newest loans leave first",
-  "file": "packages/sim/src/businesses/title-company-book.ts",
-  "from": "for(const v of vintages){const part",
-  "to": "for(const v of [...vintages].reverse()){const part",
+  "name": "money that only pays for promises refused",
+  "file": "packages/sim/src/businesses/community.ts",
+  "from": " return total>capOf(c,s)&&total>before;",
+  "to": " return total>capOf(c,s);",
   "tests": [
-   "packages/sim/test/title-company.test.ts",
-   "packages/sim/test/title-company-beside.test.ts"
+   "packages/sim/test/community-limit.test.ts"
   ]
  },
  {
-  "name": "open files rounded down",
-  "file": "packages/sim/src/businesses/title-company-book.ts",
-  "from": "Math.ceil(v.files[k]*v.bank/v.of)",
-  "to": "Math.floor(v.files[k]*v.bank/v.of)",
+  "name": "cap rounded",
+  "file": "packages/sim/src/businesses/community.ts",
+  "from": " return lots*bps+Math.floor((total-lots*1e4)*bps/1e4);",
+  "to": " return lots*bps+Math.round((total-lots*1e4)*bps/1e4);",
   "tests": [
-   "packages/sim/test/title-company.test.ts"
+   "packages/sim/test/community-limit.test.ts"
   ]
  },
  {
-  "name": "insurer part kept as income",
-  "file": "packages/sim/src/businesses/title-company-book.ts",
-  "from": "income:fees+commission}",
-  "to": "income:fees+premium}",
+  "name": "last month asks for half",
+  "file": "packages/sim/src/businesses/community-book.ts",
+  "from": "balance/(h.months-age+1);",
+  "to": "balance/(h.months-age+2);",
   "tests": [
-   "packages/sim/test/title-company.test.ts"
+   "packages/sim/test/community-book.test.ts"
   ]
  },
  {
-  "name": "partner takes nothing",
-  "file": "packages/sim/src/businesses/title-company-book.ts",
-  "from": "income-round(income*route.bankShare)",
-  "to": "0",
+  "name": "principal during the draws",
+  "file": "packages/sim/src/businesses/community-book.ts",
+  "from": "=>age<=quiet(q,h)?0:",
+  "to": "=>age<quiet(q,h)?0:",
   "tests": [
-   "packages/sim/test/title-company-ends.test.ts"
+   "packages/sim/test/community-book.test.ts"
   ]
  },
  {
-  "name": "premiums spent on bills",
+  "name": "interest from a failed fund",
+  "file": "packages/sim/src/businesses/community-book.ts",
+  "from": "   if(h.late||h.owed){",
+  "to": "   if(h.late){",
+  "tests": [
+   "packages/sim/test/community-book.test.ts"
+  ]
+ },
+ {
+  "name": "charge-off twice",
+  "file": "packages/sim/src/businesses/community-book.ts",
+  "from": "    if(h.late===late){const gone",
+  "to": "    if(h.late>=late){const gone",
+  "tests": [
+   "packages/sim/test/community-book.test.ts"
+  ]
+ },
+ {
+  "name": "insured part lost",
+  "file": "packages/sim/src/businesses/community-book.ts",
+  "from": "const paid=Math.min(insured,h.balance)",
+  "to": "const paid=0*Math.min(insured,h.balance)",
+  "tests": [
+   "packages/sim/test/community-book.test.ts"
+  ]
+ },
+ {
+  "name": "failed deposit back a month early",
+  "file": "packages/sim/src/businesses/community-book.ts",
+  "from": "    if(h.late>workout){",
+  "to": "    if(h.late>=workout){",
+  "tests": [
+   "packages/sim/test/community-book.test.ts"
+  ]
+ },
+ {
+  "name": "draw a month early",
+  "file": "packages/sim/src/businesses/community-book.ts",
+  "from": "Math.floor((month-h.opened)/q.loan.interval)+1);",
+  "to": "Math.floor((month-h.opened+1)/q.loan.interval)+1);",
+  "tests": [
+   "packages/sim/test/community-book.test.ts"
+  ]
+ },
+ {
+  "name": "draw without the cash",
+  "file": "packages/sim/src/businesses/community-book.ts",
+  "from": "  if(n>raw){missed+=n;return h;}",
+  "to": "",
+  "tests": [
+   "packages/sim/test/community-book.test.ts"
+  ]
+ },
+ {
+  "name": "new holdings while a draw waits",
+  "file": "packages/sim/src/businesses/community-book.ts",
+  "from": "missed?'Draws waiting for cash':",
+  "to": "",
+  "tests": [
+   "packages/sim/test/community-book.test.ts"
+  ]
+ },
+ {
+  "name": "corporation promises more than it has",
+  "file": "packages/sim/src/businesses/community-book.ts",
+  "from": "const firsts=add(deals,d=>first(d.amount,d.offer.draws)),needs=x.own?",
+  "to": "const firsts=add(deals,d=>first(d.amount,d.offer.draws)),needs=!x.own?",
+  "tests": [
+   "packages/sim/test/community-book.test.ts"
+  ]
+ },
+ {
+  "name": "part of an order taken",
+  "file": "packages/sim/src/businesses/community-book.ts",
+  "from": "  if(why||!o)refusals.push({offer:t.offer,by:'order',reason:why});",
+  "to": "  if(!o)refusals.push({offer:t.offer,by:'order',reason:why});",
+  "tests": [
+   "packages/sim/test/community-book.test.ts"
+  ]
+ },
+ {
+  "name": "promised cash taken home",
   "file": "packages/sim/src/businesses/settle.ts",
-  "from": "insurersMoney(s.entityBooks, x.scope)) : null",
-  "to": "0) : null",
-  "tests": [
-   "packages/sim/test/title-company-tax.test.ts"
-  ]
- },
- {
-  "name": "tax of the company does not wait",
-  "file": "packages/sim/src/businesses/settle.ts",
-  "from": " || !!s.entityBooks?.titleCompanies?.some((d) => d.id === x.scope);",
+  "from": " - earmarked(s.entityBooks, x.scope);",
   "to": ";",
   "tests": [
-   "packages/sim/test/title-company-tax.test.ts"
+   "packages/sim/test/community-cash.test.ts"
   ]
  },
  {
-  "name": "held premium is an arrear",
-  "file": "packages/sim/src/businesses/settle.ts",
-  "from": " + keptFor(s.entityBooks, x.scope, o.month) < 0)",
-  "to": " < 0)",
+  "name": "severance every month",
+  "file": "packages/sim/src/businesses/community.ts",
+  "from": " const payroll=stage==='after'?0:",
+  "to": " const payroll=stage==='after'?wages:",
   "tests": [
-   "packages/sim/test/title-company-authority.test.ts"
+   "packages/sim/test/community-routes.test.ts"
   ]
  },
  {
-  "name": "money home not given back",
-  "file": "packages/sim/src/businesses/settle.ts",
-  "from": " || !!b.terms.titleCompany) &&",
-  "to": ") &&",
+  "name": "allowance not in the tax difference",
+  "file": "packages/sim/src/bank/tax.ts",
+  "from": "(bank.community?.allowance??0)+propertyWrittenDown",
+  "to": "propertyWrittenDown",
   "tests": [
-   "packages/sim/test/title-company-ends.test.ts"
+   "packages/sim/test/community-readers.test.ts"
   ]
  },
  {
-  "name": "any sum in a runoff",
-  "file": "packages/sim/src/businesses/title-company.ts",
-  "from": "b.status==='runoff'&&o.amount<=due)",
-  "to": "b.status==='runoff')",
+  "name": "deposits weighed whole",
+  "file": "packages/sim/src/businesses/community-book.ts",
+  "from": "weight:q.weights.deposit}",
+  "to": "weight:1}",
   "tests": [
-   "packages/sim/test/title-company-ends.test.ts",
-   "packages/sim/test/title-company-tax.test.ts"
+   "packages/sim/test/community-book.test.ts",
+   "packages/sim/test/community-readers.test.ts"
   ]
  },
  {
-  "name": "restart with bills due",
-  "file": "packages/sim/src/businesses/lifecycle.ts",
-  "from": "(dueOf(state,prior.id,month)>0||state.incidents.tail)",
-  "to": "state.incidents.tail",
+  "name": "group misses the corporation",
+  "file": "packages/sim/src/corporate/capital.ts",
+  "from": ", ...(books.community ?? [])]",
+  "to": "]",
   "tests": [
-   "packages/sim/test/title-company-ends.test.ts",
-   "packages/sim/test/title-company-tax.test.ts"
+   "packages/sim/test/community-readers.test.ts"
   ]
  },
  {
-  "name": "two companies at work",
-  "file": "packages/sim/src/businesses/lifecycle.ts",
-  "from": "    if(anotherAtWork(state,terms.line,priorDesk?.id,month))return reject();\n",
+  "name": "undrawn missing from the leverage test",
+  "file": "packages/sim/src/bank/capital.ts",
+  "from": " + (bank.community ? bank.community.unfunded + bank.community.promisedBelow : 0)",
   "to": "",
   "tests": [
-   "packages/sim/test/title-company-authority.test.ts"
+   "packages/sim/test/community-readers.test.ts"
   ]
  },
  {
-  "name": "pending order survives a runoff",
-  "file": "packages/sim/src/businesses/lifecycle.ts",
-  "from": "if(closings){closings.exit=month;delete closings.pending;delete closings.change;}",
-  "to": "if(closings)closings.exit=month;",
-  "tests": [
-   "packages/sim/test/title-company-beside.test.ts"
-  ]
- },
- {
-  "name": "home license not read",
-  "file": "packages/sim/src/businesses/title-company.ts",
-  "from": "licenseExpiry(b,s.meta.monthIndex)<=s.meta.monthIndex)?",
-  "to": "false)?",
-  "tests": [
-   "packages/sim/test/title-company-authority.test.ts"
-  ]
- },
- {
-  "name": "other state from its filing",
-  "file": "packages/sim/src/businesses/title-company.ts",
-  "from": "xs.filter(x=>x.granted&&month>=x.due&&",
-  "to": "xs.filter(x=>month>=x.filed&&",
-  "tests": [
-   "packages/sim/test/title-company-beside.test.ts"
-  ]
- },
- {
-  "name": "license never ends",
-  "file": "packages/sim/src/businesses/title-company.ts",
-  "from": "&&month<Number(x.expires)).map",
-  "to": "  ).map",
-  "tests": [
-   "packages/sim/test/title-company-beside.test.ts"
-  ]
- },
- {
-  "name": "renewed license starts at once",
-  "file": "packages/sim/src/businesses/title-company.ts",
-  "from": "expires:granted?from+q.state.life:null",
-  "to": "expires:granted?month+q.state.life:null",
-  "tests": [
-   "packages/sim/test/title-company-beside.test.ts"
-  ]
- },
- {
-  "name": "people paid off every month",
-  "file": "packages/sim/src/businesses/title-company.ts",
-  "from": "ending=!live&&!!prior?.live;",
-  "to": "ending=!live;",
-  "tests": [
-   "packages/sim/test/title-company-ends.test.ts"
-  ]
- },
- {
-  "name": "closes with mistakes unpaid",
-  "file": "packages/sim/src/businesses/title-company.ts",
-  "from": "&&!h.book.claims.length&&",
-  "to": "&&",
-  "tests": [
-   "packages/sim/test/title-company-ends.test.ts"
-  ]
- },
- {
-  "name": "hires at once",
-  "file": "packages/sim/src/businesses/title-company.ts",
-  "from": "partner?0:wanted<d.seats?hiring.staffMonths:hiring.producerMonths",
-  "to": "0",
-  "tests": [
-   "packages/sim/test/title-company-study.test.ts",
-   "packages/sim/test/title-company.test.ts"
-  ]
- },
- {
-  "name": "bought loans get files",
-  "file": "packages/sim/src/businesses/title-company.ts",
-  "from": "-(h?.bought??0);",
+  "name": "deposits no earning asset",
+  "file": "packages/sim/src/game/reporting.ts",
+  "from": "\n    + balance(catalog.config.community.accounts.deposits);",
   "to": ";",
   "tests": [
-   "packages/sim/test/title-company-beside.test.ts"
+   "packages/sim/test/community-readers.test.ts"
   ]
  },
  {
-  "name": "partner loans get files",
-  "file": "packages/sim/src/businesses/title-company.ts",
-  "from": "-Number(sales.partnerLent[p])",
+  "name": "late loans missing from the group check",
+  "file": "packages/sim/src/corporate/validation.ts",
+  "from": "+(row.bank.community?.allowance??0) ||",
+  "to": " ||",
+  "tests": [
+   "packages/sim/test/community-cash.test.ts"
+  ]
+ },
+ {
+  "name": "tax paid without cash",
+  "file": "packages/sim/src/businesses/settle.ts",
+  "from": " || s.entityBooks?.communities?.some((d) => d.id === x.scope);",
+  "to": ";",
+  "tests": [
+   "packages/sim/test/community-cash.test.ts"
+  ]
+ },
+ {
+  "name": "register not checked on load",
+  "file": "packages/sim/src/businesses/community-validation.ts",
+  "from": "!same(r.book,h.book)||",
   "to": "",
   "tests": [
-   "packages/sim/test/title-company.test.ts"
+   "packages/sim/test/community-cash.test.ts"
   ]
  },
  {
-  "name": "flow of the last month not proved",
-  "file": "packages/sim/src/businesses/title-company.ts",
-  "from": "m===next-1&&(prev||m===d.paid+1)&&!same(flow,capped(flowNow,prev?.book,h.before))||",
+  "name": "offers taken twice by two desks",
+  "file": "packages/sim/src/businesses/community-book.ts",
+  "from": "  if(i%desks!==desk||u()",
+  "to": "  if(u()",
+  "tests": [
+   "packages/sim/test/community-book.test.ts"
+  ]
+ },
+ {
+  "name": "taken back leaves the limit",
+  "file": "packages/sim/src/bank/tax-credits.ts",
+  "from": "Math.min(l.held, open(own)) : 0;",
+  "to": "l.held : 0;",
+  "tests": [
+   "packages/sim/test/tax-credits.test.ts"
+  ]
+ },
+ {
+  "name": "lapse after the asset is measured",
+  "file": "packages/sim/src/bank/tax-credits.ts",
+  "from": "  return { rows: end.rows, limits: end.limits,",
+  "to": "  return { rows: use.rows, limits: use.limits,",
+  "tests": [
+   "packages/sim/test/tax-credits.test.ts"
+  ]
+ },
+ {
+  "name": "room floored to round",
+  "file": "packages/sim/src/bank/tax-credits.ts",
+  "from": "Math.floor(Math.max(0, income) * rate + TINY)",
+  "to": "Math.round(Math.max(0, income) * rate)",
+  "tests": [
+   "packages/sim/test/tax-credits.test.ts"
+  ]
+ },
+ {
+  "name": "spent ceiling to round",
+  "file": "packages/sim/src/bank/tax-credits.ts",
+  "from": "Math.ceil(credits / rate - TINY)",
+  "to": "Math.round(credits / rate)",
+  "tests": [
+   "packages/sim/test/tax-credits.test.ts"
+  ]
+ },
+ {
+  "name": "only the last limit binds support",
+  "file": "packages/sim/src/bank/tax-credits.ts",
+  "from": "most = Math.min(most, carried - under",
+  "to": "most = Math.min(support, carried - under",
+  "tests": [
+   "packages/sim/test/tax-credits.test.ts"
+  ]
+ },
+ {
+  "name": "expiry a year late",
+  "file": "packages/sim/src/bank/tax-credits.ts",
+  "from": "r.year + forward <= year",
+  "to": "r.year + forward < year",
+  "tests": [
+   "packages/sim/test/tax-credits.test.ts"
+  ]
+ },
+ {
+  "name": "month without the limits of the taking back",
+  "file": "packages/sim/src/bank/tax-credits.ts",
+  "from": "creditRoom(x.tax, rules.limit), gone.limits, rooms);",
+  "to": "creditRoom(x.tax, rules.limit), limits, rooms);",
+  "tests": [
+   "packages/sim/test/tax-credits.test.ts"
+  ]
+ },
+ {
+  "name": "credits pay what is taken back",
+  "file": "packages/sim/src/bank/tax-credits.ts",
+  "from": "creditRoom(x.tax, rules.limit)",
+  "to": "creditRoom(x.tax + back, rules.limit)",
+  "tests": [
+   "packages/sim/test/tax-credits.test.ts",
+   "packages/sim/test/community-tax.test.ts"
+  ]
+ },
+ {
+  "name": "taken back forgotten after a month",
+  "file": "packages/sim/src/bank/tax.ts",
+  "from": "rows: x.rows, back: x.back,",
+  "to": "rows: x.rows, back: 0,",
+  "tests": [
+   "packages/sim/test/community-tax.test.ts"
+  ]
+ },
+ {
+  "name": "taken back kept past December",
+  "file": "packages/sim/src/bank/tax.ts",
+  "from": "tax.credits = { ...own, back: 0, losses: 0, saved: 0 };",
+  "to": "tax.credits = { ...own, losses: 0, saved: 0 };",
+  "tests": [
+   "packages/sim/test/community-tax.test.ts"
+  ]
+ },
+ {
+  "name": "impairment not added back",
+  "file": "packages/sim/src/bank/tax.ts",
+  "from": "month.credits.impaired - month.credits.losses",
+  "to": "-month.credits.losses",
+  "tests": [
+   "packages/sim/test/community-tax.test.ts"
+  ]
+ },
+ {
+  "name": "losses left in the base",
+  "file": "packages/sim/src/bank/tax.ts",
+  "from": "month.credits.impaired - month.credits.losses",
+  "to": "month.credits.impaired",
+  "tests": [
+   "packages/sim/test/community-tax.test.ts"
+  ]
+ },
+ {
+  "name": "reserve without credits",
+  "file": "packages/sim/src/bank/tax.ts",
+  "from": "+ (credits ? credits.carried - support : 0);",
+  "to": "+ 0;",
+  "tests": [
+   "packages/sim/test/community-tax.test.ts"
+  ]
+ },
+ {
+  "name": "release ignores credits",
+  "file": "packages/sim/src/bank/tax.ts",
+  "from": "tax.recognizedLoss + tax.recognizedTiming + support === 0",
+  "to": "tax.recognizedLoss + tax.recognizedTiming === 0",
+  "tests": [
+   "packages/sim/test/community-tax.test.ts"
+  ]
+ },
+ {
+  "name": "support before timing and losses",
+  "file": "packages/sim/src/bank/tax.ts",
+  "from": "federalSupport - fed.timing - fed.loss : null",
+  "to": "federalSupport : null",
+  "tests": [
+   "packages/sim/test/community-tax.test.ts"
+  ]
+ },
+ {
+  "name": "outlook keeps the losses to come",
+  "file": "packages/sim/src/bank/tax.ts",
+  "from": "outlook.pretax - outlook.exempt - (outlook.passed ?? 0)",
+  "to": "outlook.pretax - outlook.exempt",
+  "tests": [
+   "packages/sim/test/community-tax.test.ts"
+  ]
+ },
+ {
+  "name": "room before losses",
+  "file": "packages/sim/src/bank/tax.ts",
+  "from": "l.available + l.federal.carry - Math.max(0, l.federal.used - l.federal.priorUse), federalRate));\n  const x",
+  "to": "l.available + l.federal.carry, federalRate));\n  const x",
+  "tests": [
+   "packages/sim/test/community-tax.test.ts"
+  ]
+ },
+ {
+  "name": "room used by credits carried on",
+  "file": "packages/sim/src/bank/limitations.ts",
+  "from": "l.federal.carry = Math.max(0, l.federal.carry - (l.credits.spent ?? 0));",
   "to": "",
   "tests": [
-   "packages/sim/test/title-company-ends.test.ts"
+   "packages/sim/test/community-tax.test.ts"
   ]
  },
  {
-  "name": "places of a save not proved",
-  "file": "packages/sim/src/save/save.ts",
-  "from": "!header.projection && elsewhere(markets, catalog, state)",
-  "to": "false",
+  "name": "credits left out of a change of owners",
+  "file": "packages/sim/src/bank/limitations.ts",
+  "from": "...(t.credits ? { credits: restrictCredits(",
+  "to": "...(false && t.credits ? { credits: restrictCredits(",
   "tests": [
-   "packages/sim/test/title-company-ends.test.ts"
+   "packages/sim/test/community-tax.test.ts"
   ]
  },
  {
-  "name": "policies need no standing",
-  "file": "packages/config/data/businesses/authority.json",
-  "from": "\"id\":\"title\",\"entity\":\"fhc_sub\"",
-  "to": "\"id\":\"title\",\"entity\":\"bhc_sub\"",
+  "name": "support left in CET1",
+  "file": "packages/sim/src/bank/capital.ts",
+  "from": "tax.recognizedLoss + (tax.credits?.support ?? 0)",
+  "to": "tax.recognizedLoss",
   "tests": [
-   "packages/sim/test/title-company-authority.test.ts"
+   "packages/sim/test/community-tax.test.ts"
   ]
  },
  {
-  "name": "agent share in cents of premium",
-  "file": "packages/config/data/businesses/title-company.json",
-  "from": "\"agent\": 0.8",
-  "to": "\"agent\": 0.7",
+  "name": "last watched month missed",
+  "file": "packages/sim/src/businesses/community-funds.ts",
+  "from": "watched=k<=p.compliance?failed:0",
+  "to": "watched=k<p.compliance?failed:0",
   "tests": [
-   "packages/sim/test/title-company.test.ts",
-   "packages/sim/test/title-company-study.test.ts"
+   "packages/sim/test/community-funds.test.ts"
+  ]
+ },
+ {
+  "name": "month of a failure",
+  "file": "packages/sim/src/businesses/community-funds.ts",
+  "from": "takenBack(p,Math.max(0,k-1),gone)",
+  "to": "takenBack(p,Math.max(0,k),gone)",
+  "tests": [
+   "packages/sim/test/community-funds.test.ts"
+  ]
+ },
+ {
+  "name": "impaired past the balance",
+  "file": "packages/sim/src/businesses/community-funds.ts",
+  "from": "Math.min(x.balance,Math.max(usual,x.balance+amount-x.funded-left))",
+  "to": "Math.max(usual,x.balance+amount-x.funded-left)",
+  "tests": [
+   "packages/sim/test/community-funds.test.ts"
+  ]
+ },
+ {
+  "name": "impairment ignores what is owed",
+  "file": "packages/sim/src/businesses/community-funds.ts",
+  "from": "x.balance+amount-x.funded-left))",
+  "to": "x.balance-left))",
+  "tests": [
+   "packages/sim/test/community-funds.test.ts"
+  ]
+ },
+ {
+  "name": "fund ends while money is owed",
+  "file": "packages/sim/src/businesses/community-funds.ts",
+  "from": "over&&amount===x.funded&&!balance",
+  "to": "over&&!balance",
+  "tests": [
+   "packages/sim/test/community-funds.test.ts"
+  ]
+ },
+ {
+  "name": "credits put off, not lost",
+  "file": "packages/sim/src/businesses/community-funds.ts",
+  "from": "if(behind){credits-=due.credit;losses-=due.loss;lostCredit+=due.credit;}",
+  "to": "",
+  "tests": [
+   "packages/sim/test/community-funds.test.ts"
+  ]
+ },
+ {
+  "name": "expected write-off left out",
+  "file": "packages/sim/src/businesses/community-funds.ts",
+  "from": "Math.max(usual,x.balance",
+  "to": "Math.max(0,x.balance",
+  "tests": [
+   "packages/sim/test/community-funds.test.ts"
+  ]
+ },
+ {
+  "name": "stale paper taken",
+  "file": "packages/sim/src/businesses/community-funds.ts",
+  "from": "opened-p.signed>q.fresh",
+  "to": "opened-p.signed>q.fresh+1",
+  "tests": [
+   "packages/sim/test/community-funds.test.ts"
+  ]
+ },
+ {
+  "name": "housing by the year of signing",
+  "file": "packages/sim/src/businesses/community-funds.ts",
+  "from": "kind==='lihtc'?p.service:opened)>p.allocated",
+  "to": "opened)>p.allocated",
+  "tests": [
+   "packages/sim/test/community-funds.test.ts"
+  ]
+ },
+ {
+  "name": "bad paper brings credits",
+  "file": "packages/sim/src/businesses/community-funds.ts",
+  "from": "credits:unfit(x.credits,kind,f.paper,opened,x.year)?0:round(",
+  "to": "credits:round(",
+  "tests": [
+   "packages/sim/test/community-shares.test.ts"
+  ]
+ },
+ {
+  "name": "a payment taken back",
+  "file": "packages/sim/src/businesses/community-book.ts",
+  "from": "return Math.max(0,(n===h.draws",
+  "to": "return ((n===h.draws",
+  "tests": [
+   "packages/sim/test/community-shares.test.ts"
+  ]
+ },
+ {
+  "name": "fund held to the lending limit",
+  "file": "packages/sim/src/businesses/community-book.ts",
+  "from": "!o.fund&&e.each!==null",
+  "to": "e.each!==null",
+  "tests": [
+   "packages/sim/test/community-shares.test.ts"
+  ]
+ },
+ {
+  "name": "policy signs a fund",
+  "file": "packages/sim/src/businesses/community-book.ts",
+  "from": "!o.fund&&!takes.some(",
+  "to": "!takes.some(",
+  "tests": [
+   "packages/sim/test/community-shares.test.ts"
+  ]
+ },
+ {
+  "name": "funds offered to a corporation",
+  "file": "packages/sim/src/businesses/community.ts",
+  "from": "working.length,holder==='bank'?fundRulesOf(c):undefined)",
+  "to": "working.length,fundRulesOf(c))",
+  "tests": [
+   "packages/sim/test/community-shares.test.ts"
+  ]
+ },
+ {
+  "name": "amortization posted to the wrong side",
+  "file": "packages/sim/src/businesses/community.ts",
+  "from": "[[amortization,w.amortized],[funds,-w.amortized]]",
+  "to": "[[amortization,w.amortized+1],[funds,-w.amortized-1]]",
+  "tests": [
+   "packages/sim/test/community-tax.test.ts"
+  ]
+ },
+ {
+  "name": "losses ahead counted from the start",
+  "file": "packages/sim/src/businesses/community.ts",
+  "from": "let left=h.fund.losses;",
+  "to": "let left=2*h.fund.losses;",
+  "tests": [
+   "packages/sim/test/community-tax.test.ts"
+  ]
+ },
+ {
+  "name": "replay of credits skipped",
+  "file": "packages/sim/src/businesses/community-validation.ts",
+  "from": "if(packet||tick)return false;\n let rows",
+  "to": "return false;\n let rows",
+  "tests": [
+   "packages/sim/test/community-tax.test.ts"
+  ]
+ },
+ {
+  "name": "paid twice for the level",
+  "file": "packages/sim/src/game/cra.ts",
+  "from": "Math.max(0, set - heldLevel(catalog, state));",
+  "to": "set;",
+  "tests": [
+   "packages/sim/test/community-shares.test.ts"
+  ]
+ },
+ {
+  "name": "level not lifted by holdings",
+  "file": "packages/sim/src/game/cra.ts",
+  "from": "Math.max(set, heldLevel(catalog, state)));",
+  "to": "set);",
+  "tests": [
+   "packages/sim/test/community-shares.test.ts"
+  ]
+ },
+ {
+  "name": "credits on the bank’s tax row",
+  "file": "packages/sim/src/businesses/profit.ts",
+  "from": "    holder.incomeTax += effect;\n",
+  "to": "",
+  "tests": [
+   "packages/sim/test/community-tax.test.ts"
+  ]
+ },
+ {
+  "name": "study leaves out the usual write-off",
+  "file": "packages/sim/src/businesses/community-economics.ts",
+  "from": "t.share,false,x.rate,odds)",
+  "to": "odds*t.share,false,x.rate)",
+  "tests": [
+   "packages/sim/test/community-study.test.ts"
+  ]
+ },
+ {
+  "name": "study after tax twice",
+  "file": "packages/sim/src/businesses/community-economics.ts",
+  "from": "after*opened.balance*funding/YEAR",
+  "to": "after*after*opened.balance*funding/YEAR",
+  "tests": [
+   "packages/sim/test/community-study.test.ts"
   ]
  }
 ]

@@ -63,8 +63,7 @@ const name = z.string().trim().min(1).max(80);
 export const licenseEvidence = z.strictObject({
   state: z.string().regex(/^[A-Z]{2}$/),
   licenses: z
-    // A title company's license is replaced by the same filing (9.15.14). No agency holds that class.
-    .array(z.enum([...license.options, 'title']))
+    .array(license)
     .nonempty()
     .refine((xs) => new Set(xs).size === xs.length),
   expires: p,

@@ -1,5 +1,6 @@
 import { childInventory } from '../businesses/capital-markets';
 import { insurerBonds, requiredOf } from '../businesses/insurer-capital';
+import { childCommunity } from '../businesses/community';
 import { eliminate, interests, type EntityBooks } from '../businesses/books';
 import type { GameState } from '../game/state';
 /** H4, 06 §4. One wholly owned bank. No group cash account or writable group ledger. */
@@ -161,11 +162,13 @@ export function consolidatedClose(catalog: Catalog, bank: Ledger, parent: Ledger
     consolidated.otherComprehensiveIncome !== base.otherComprehensiveIncome) throw Error("Subsidiary elimination mismatch");
   // What the holding company's dealer holds of clients' issues, by risk: HC-R weighs the bonds, not the account.
   const underwriting = childInventory(bankCatalog, children, period);
+  // What its community development corporation holds, by risk.
+  const community = childCommunity(bankCatalog, children, period);
   // What the states require of the group's insurers: HC-R takes it out of capital, on a line of its own.
   const insurance = requiredOf(bankCatalog, children, period);
   // Their bonds, by risk, and the marks on them, which follow the bank's own choice to keep marks out of capital.
   const bonds = insurerBonds(bankCatalog, children, period);
-  return { record, totals: { ...(underwriting.length ? { underwriting } : {}), ...(insurance ? { insurance } : {}), ...(bonds.items.length || bonds.oci ? { bonds } : {}), bank: subsidiary, parent: owner, consolidated, investment, due, debt, advance, preferred, bankPreferred, subordinated, adjustment:amount(p,'2246'),
+  return { record, totals: { ...(underwriting.length ? { underwriting } : {}), ...(community.length ? { community } : {}), ...(insurance ? { insurance } : {}), ...(bonds.items.length || bonds.oci ? { bonds } : {}), bank: subsidiary, parent: owner, consolidated, investment, due, debt, advance, preferred, bankPreferred, subordinated, adjustment:amount(p,'2246'),
     doubleLeverage: owner.equity > 0 ? (investment + direct) / owner.equity : null,
     debtToEquity: owner.equity > 0 ? debt / owner.equity : null } };
 }
