@@ -1,0 +1,375 @@
+diff --git a/denovo/packages/sim/bin/title-company-study.ts b/denovo/packages/sim/bin/title-company-study.ts
+index 1d9d4b97..97e066b4 100644
+--- a/denovo/packages/sim/bin/title-company-study.ts
++++ b/denovo/packages/sim/bin/title-company-study.ts
+@@ -4,6 +4,8 @@
+  * beside `studyTitleCompany`: a difference of more than a dollar a year, or of anything in a count, stops the example.
+  */
+ import type {Catalog} from '../src/bank/catalog';
++import {wouldShare} from './capital-markets';
++import {busyBench,closes,desk,route,sells as policies} from './title-company';
+ import {studyTitleCompany,titleBands,titleCases,type TitleQuote} from '../src/businesses/title-company-economics';
+ 
+ const FEE={discount:750,standard:900,premium:1100},CLOSER=62_000*1.32/12,SYSTEMS=6_000,AUDIT=1_500,SETUP=75_000,TAX=.27;
+@@ -33,12 +35,37 @@ export function agree(c:Catalog,x:TitleQuote,shared=0){
+  if(z.breakEven!==first||z.payback!==payback||z.crossings.map(k=>k.to).join()!==turns.join()||Math.abs(z.need/100+low)>1)throw Error('Study differs: '+JSON.stringify([x,z.breakEven,first,z.payback,payback]));
+  return {x,unit:Math.round(unit),breakEven:first,crossings:turns,annual:Math.round(12*month(volume)),payback,need:Math.round(-low),bands:titleBands(c,z)};
+ }
+-/** Every case on its own costs and with $5,000 a month of the bank's common costs, which the management accounts do not charge it. */
++/** Months from its setup to the end of the year measured: four until its closers are there, two of their ramp and of its first files, and twelve at work. Fixed before anything was measured. */
++export const MEASURED=18;
++export interface Shares {revenue:number;rwa:number}
++/**
++ * What a company of this kind with so many closers of its own would carry of the bank's common costs a month, cents, by either
++ * method (`wouldShare`), over twelve months in all of which it is at work: every closer in place, open for files, closing some,
++ * no setup and no winding down. The accounts charge it none (9.28.39).
++ */
++export function commonCosts(sells:boolean,closers:number):Shares{
++ const b=busyBench(),t=sells?policies:closes,s=b.start({...t,route:{...route,producers:closers}},undefined,MEASURED),rows=desk(s).history.slice(-12);
++ if(rows.length!==12||rows.some(h=>h.reason||h.seats!==closers||h.severed||!(h.closed[0]+h.closed[1]))||s.status!=='active')throw Error('Not a year at work');
++ return wouldShare(b as never,s,t.line);
++}
++/** Closers a case keeps in an ordinary year: one for each 25 files. */
++const staff=(x:TitleQuote)=>Math.max(1,Math.ceil(x.files/25));
++/**
++ * Every case on three bases, each judged against the same bands: its own costs, and beside them what a company of its kind and
++ * its staff would carry of the bank's common costs, by revenue and by risk weight. The base case stands on the shares of a
++ * company with three closers too. The example's bank is small and closes 13 to 15 files a month, however many closers wait.
++ */
+ export function study(c:Catalog){
+- return [0,5_000].map(shared=>{
+-  const cases=titleCases(c).map(x=>agree(c,x,shared)),count=(f:(r:(typeof cases)[number])=>string)=>Object.fromEntries([...new Set(cases.map(f))].sort().map(k=>[k,cases.filter(r=>f(r)===k).length]));
+-  return {shared,cases:cases.length,files:count(r=>r.bands.files),months:count(r=>r.bands.months),
+-   base:[true,false].map(sells=>cases.find(r=>r.x.sells===sells&&r.x.files===25&&r.x.refi===.33&&r.x.price==='standard'&&!r.x.stress)),
++ const sizes=[...new Set(titleCases(c).map(staff))].sort((a,b)=>a-b),shares=new Map([true,false].flatMap(sells=>sizes.map(n=>[sells+'/'+n,commonCosts(sells,n)] as const)));
++ const share=(sells:boolean,n:number,basis:'own'|keyof Shares)=>{const x=shares.get(sells+'/'+n);if(!x)throw Error('No measure');return basis==='own'?0:x[basis]/100;};
++ const isBase=(x:TitleQuote)=>x.files===25&&x.refi===.33&&x.price==='standard'&&!x.stress;
++ const on=(basis:'own'|keyof Shares)=>{
++  const cases=titleCases(c).map(x=>agree(c,x,share(x.sells,staff(x),basis))),count=(f:(r:(typeof cases)[number])=>string)=>Object.fromEntries([...new Set(cases.map(f))].sort().map(k=>[k,cases.filter(r=>f(r)===k).length]));
++  return {cases:cases.length,files:count(r=>r.bands.files),months:count(r=>r.bands.months),base:[true,false].map(sells=>cases.find(r=>r.x.sells===sells&&isBase(r.x))),
++   ...(basis==='own'?{}:{baseWithThreeClosersShare:[true,false].map(sells=>{const x=titleCases(c).find(x=>x.sells===sells&&isBase(x));return x&&agree(c,x,share(sells,3,basis));})}),
+    each:cases.map(r=>[r.x.sells?'policies':'closings',r.x.price,r.x.files,r.x.refi,r.x.stress?'stress':'',r.unit,r.breakEven,r.crossings.join('/'),r.annual,r.payback,r.bands.files,r.bands.months].join(' '))};
+- });
++ };
++ return {commonCostsAMonth:[true,false].flatMap(sells=>sizes.map(closers=>({kind:sells?'policies':'closings',closers,...shares.get(sells+'/'+closers)}))),
++  ownCosts:on('own'),wouldCarryByRevenue:on('revenue'),wouldCarryByRiskWeight:on('rwa'),
++  shared:'The management accounts charge this company none of the bank’s common costs. The other two bases are what it would carry if its own people and work weighed them, as those of the broker-dealer of catalog 27 do.'};
+ }
+diff --git a/denovo/packages/sim/src/businesses/profit.ts b/denovo/packages/sim/src/businesses/profit.ts
+index 983e369f..0e5247c0 100644
+--- a/denovo/packages/sim/src/businesses/profit.ts
++++ b/denovo/packages/sim/src/businesses/profit.ts
+@@ -733,7 +733,8 @@ export function capture(
+     }
+     const closings=s.entityBooks?.titleCompanies?.find(d=>d.id===x.scope)?.history.at(-1);
+     if(closings?.month===month){
+-      f.fte=closings.live||closings.ending?closings.seats:0;f.transactions=closings.closed[0]+closings.closed[1];
++      // A partner's office pays its own people.
++      f.fte=s.businesses.cases.find(b=>b.id===x.scope)?.terms.route.mode!=='partner'&&(closings.live||closings.ending)?closings.seats:0;f.transactions=closings.closed[0]+closings.closed[1];
+       f.platform=closings.cost;f.payout=closings.partner;
+     }
+     const company=statutoryAt(c,s.entityBooks,x.scope,month),insurer=s.entityBooks?.insurers?.find(d=>d.id===x.scope),office=insurer?.history.at(-1);
+diff --git a/denovo/packages/sim/src/businesses/selectors.ts b/denovo/packages/sim/src/businesses/selectors.ts
+index 18cd2d9b..fef5acb3 100644
+--- a/denovo/packages/sim/src/businesses/selectors.ts
++++ b/denovo/packages/sim/src/businesses/selectors.ts
+@@ -226,7 +226,7 @@ function insurerWithOutlook(c: Catalog, s: GameState, b: BusinessCase, d: Insure
+     storm: d?.book ? { hundredYears: netStorm(c, d.book.worst, d.cover, force), beforeCover: netStorm(c, d.book.worst, undefined, force) } : null,
+   };
+ }
+-const TITLE_COMPANY = 'A company of the holding company’s that closes the bank’s own first-lien home loans. Any holding company may own one that closes files and nothing more. Selling title insurance beside it needs a financial holding company in good standing. It then sells the policy of an outside title insurer, keeps 80% of the premium and passes the rest on the month after. That insurer’s money is never spent on anything else. Launch: the board’s consent, notice to the Federal Reserve, a business plan review while the bank is new and the home state’s license; then six months to build it or hire a team, or three with a partner’s office. A lift-out brings a team and no clients. A purchase is a proposal only. The holding company funds it with cash it already has. Its files come from the bank’s own closings alone. A file opens when the bank takes on an application, closes in the month the loan closes and is cancelled if the loan falls through; a cancelled file pays nothing and its search is lost. It brings no loan and no customer of its own, and changes nothing in what the bank earns. Loans bought already closed bring it nothing. Borrowers may always choose another company. About half do so at a branch, more online and most through brokers. No fee is paid to the bank or its officers for sending them. You set the largest part of borrowers it may take, the fee and the number of closers. A lower fee draws a few more; the price of a policy is the state’s and does not move with it. Files its people cannot open go to another company at once, and the bank’s loan never waits. By hand your terms stand. A policy hires for the files of the last three months and charges a step more after a quarter at a loss; a department head hires for the busiest of them and may go a second step after a losing half-year. Neither goes under your fee or over your closers. Hiring takes three months and letting go two, with three months’ pay: when rates rise and refinancing dries up, the people and their cost stay a while. A hiring freeze holds a hire until it ends. While the company is stopped it hires nobody: by hand those over your number are let go, and a policy or a department head keeps one. It works in its home state. Where the bank lends in another state you may sign for that state’s license, in every mode: three months, a fee, and two years before it must be asked for again. Until then its files there go to others. If the home license runs out, new files stop until a new filing is granted and you restart. A restart is taken only once nothing would stop the company again: its file reviews are on, the bank’s compliance programs are strong enough, no incident is open and nothing is overdue. Now and then a closing goes wrong. The company pays for its own mistakes six months later: up to $10,000 of each where it sold the policy, the title insurer bearing the rest, and all of it where it sells none. Money borrowers pay in for a closing is theirs, stays at an outside bank and is on nobody’s books here. It may send home what it has earned and kept, as far as its cash goes once the coming month’s bills are set aside, and nothing while it is stopped. A costly mistake found in the month can still stand in the way. Bills, mistakes or income tax it cannot pay wait for cash and stop new files. The holding company may pay them in, except where this company sells policies and the holding company has lost its standing as a financial one: then nothing may be paid in, winding down included, until the standing is back. The bank may lend to it for a month inside the limits on affiliates. Advice: it pays with mortgage scale. Nothing is locked by size. Changing between the two kinds of company is a new launch after the first has closed. To close it, stop its intake: open files are finished, its people are paid off once, the last mistake is paid, and it can then send home all it has left on a new order. A forecast draws no mistakes and counts their average.';
++const TITLE_COMPANY = 'A company of the holding company’s that closes the bank’s own first-lien home loans. Any holding company may own one that closes files and nothing more. Selling title insurance beside it needs a financial holding company in good standing. It then sells the policy of an outside title insurer, keeps 80% of the premium and passes the rest on the month after. That insurer’s money is never spent on anything else. Launch: the board’s consent, notice to the Federal Reserve, a business plan review while the bank is new and the home state’s license; then six months to build it or hire a team, or three with a partner’s office. A lift-out brings a team and no clients. A purchase is a proposal only. The holding company funds it with cash it already has. Its files come from the bank’s own closings alone. A file opens when the bank takes on an application, closes in the month the loan closes and is cancelled if the loan falls through; a cancelled file pays nothing and its search is lost. It brings no loan and no customer of its own, and changes nothing in what the bank earns. Loans bought already closed bring it nothing. Borrowers may always choose another company. About half do so at a branch, more online and most through brokers. No fee is paid to the bank or its officers for sending them. You set the largest part of borrowers it may take, the fee and the number of closers. A lower fee draws a few more; the price of a policy is the state’s and does not move with it. Files its people cannot open go to another company at once, and the bank’s loan never waits. By hand your terms stand. A policy hires for the files of the last three months and charges a step more after a quarter at a loss; a department head hires for the busiest of them and may go a second step after a losing half-year. Neither goes under your fee or over your closers. Terms you sign by hand in the month you hand staffing over leave the company run by hand until the next change. Hiring takes three months and letting go two, with three months’ pay: when rates rise and refinancing dries up, the people and their cost stay a while. A hiring freeze holds a hire until it ends. While the company is stopped it hires nobody: by hand those over your number are let go, and a policy or a department head keeps one. It works in its home state. Where the bank lends in another state you may sign for that state’s license, in every mode: three months, a fee, and two years before it must be asked for again. Until then its files there go to others. If the home license runs out, new files stop until a new filing is granted and you restart. A restart is taken only once nothing would stop the company again: its file reviews are on, the bank’s compliance programs are strong enough, no incident is open and nothing is overdue. Now and then a closing goes wrong. The company pays for its own mistakes six months later: up to $10,000 of each where it sold the policy, the title insurer bearing the rest, and all of it where it sells none. Money borrowers pay in for a closing is theirs, stays at an outside bank and is on nobody’s books here. It may send home what it has earned and kept, as far as its cash goes once the coming month’s bills are set aside, and nothing while it is stopped. A costly mistake found in the month can still stand in the way. Bills, mistakes or income tax it cannot pay wait for cash and stop new files. The holding company may pay them in, except where this company sells policies and the holding company has lost its standing as a financial one: then nothing may be paid in, winding down included, until the standing is back. The bank may lend to it for a month inside the limits on affiliates. Advice: it pays with mortgage scale. The size at which it covers its costs is reckoned here on its own costs. The accounts charge it none of the bank’s common costs; with a share of those it would need several times the files. Nothing is locked by size. Changing between the two kinds of company is a new launch after the first has closed. To close it, stop its intake: open files are finished, its people are paid off once, the last mistake is paid, and it can then send home all it has left on a new order. A forecast draws no mistakes and counts their average.';
+ /** Catalog 38 as the player sees it: the files, what they pay, whom it may take them from, and the size at which it covers its costs. */
+ function titleCompanyView(c: Catalog, s: GameState, b: BusinessCase, d: TitleCompanyDesk | undefined) {
+   const q = c.config.titleCompany, sells = !!b.terms.titleCompany?.insurer, current = d?.history.at(-1), free = Math.max(0, s.organization.parent?.review?.capacity ?? 0);
+diff --git a/denovo/packages/sim/src/businesses/title-company.ts b/denovo/packages/sim/src/businesses/title-company.ts
+index 98ff0152..f8958f72 100644
+--- a/denovo/packages/sim/src/businesses/title-company.ts
++++ b/denovo/packages/sim/src/businesses/title-company.ts
+@@ -104,7 +104,7 @@ export function placeTitleCompanies(markets:Pick<MarketModel,'assets'|'loanMarke
+  if(s.franchise&&!s.markets)return;
+  for(const d of s.entityBooks?.titleCompanies??[])if(d.completed===undefined)d.places=placesOf(markets,c,s);
+ }
+-/** A save whose company works in other places than its bank has was not made in this game. */
++/** A save whose company works in other places than its bank has was not made in this game. A territory is a place like any state: its counties are in the markets, and its license is asked for in the same way. */
+ export function elsewhere(markets:Pick<MarketModel,'assets'|'loanMarkets'>|null,c:Catalog,s:GameState){
+  return !!s.entityBooks?.titleCompanies?.some(d=>d.completed===undefined&&!same(d.places,placesOf(markets,c,s)));
+ }
+@@ -352,12 +352,12 @@ export function invalidTitleCompanies(c:Catalog,s:GameState,packet:boolean,tick:
+  const owned=books?.children.filter(x=>x.committed!==null&&cases.some(b=>b.id===x.scope&&b.terms.titleCompany))??[];
+  if(!books||!ds)return !!owned.length;
+  if(!ds.length||new Set(ds.map(x=>x.id)).size!==ds.length||owned.length!==ds.length)return true;
+- const usual=Object.keys(c.config.states.foreclosure),flowNow=flowOf(c,s,next-1);
++ const flowNow=flowOf(c,s,next-1);
+  for(const d of ds){
+   const child=childOf(s,d.id);
+   if(!child||child.committed!==d.paid||!cases.some(b=>b.id===d.id&&b.terms.titleCompany))return true;
+   const {b,route,partner,sells}=agreement(s,d.id),end=d.completed??next-1,last=d.history.at(-1),staff=staffOf(route);
+-  const placed=(xs:Place[])=>xs.length>0&&new Set(xs.map(x=>x.state)).size===xs.length&&xs.some(x=>x.state===b.jurisdiction)&&xs.every(x=>only(x,['state','share'])&&usual.includes(x.state)&&x.share>=0&&x.share<=1)&&Math.abs(sum(xs.map(x=>x.share))-1)<1e-9;
++  const placed=(xs:Place[])=>xs.length>0&&new Set(xs.map(x=>x.state)).size===xs.length&&xs.some(x=>x.state===b.jurisdiction)&&xs.every(x=>only(x,['state','share'])&&/^[A-Z]{2}$/.test(x.state)&&x.share>=0&&x.share<=1)&&Math.abs(sum(xs.map(x=>x.share))-1)<1e-9;
+   if(d.plan||!only(d,DESK)||d.licenses.some(x=>!only(x,['state','filed','due','odds','granted','expires']))||b.effective===null||!whole(d.paid,d.seats)||d.paid<=child.since||d.paid>=next||d.seats>staff||!titleCompanyPolicy.safeParse(d.policy).success||d.policy.closers>staff||!placed(d.places)||
+     (d.exit!==undefined)!==(b.status==='runoff')||d.exit!==undefined&&(!whole(d.exit)||d.exit<=d.paid||d.exit>=next)||
+     d.completed!==undefined&&(d.exit===undefined||!whole(d.completed)||d.completed<d.exit||d.completed>=next)||
+@@ -365,10 +365,11 @@ export function invalidTitleCompanies(c:Catalog,s:GameState,packet:boolean,tick:
+     d.pending&&(!titleCompanyOrder.safeParse(d.pending).success||!acceptable(c,s,d,d.pending,false))||
+     !packet&&d.history.length!==end-d.paid||
+     invalidTax(c,child,{history:[]},tick,month=>books.titleCompanies?.find(x=>x.id===d.id)?.history.find(h=>h.month===month)?.held??0))return true;
+-  const extra=c.config.applications.odds.informal.months;
++  // A bank's counties are only ever added to, so that no month and no license names a place the company does not have now. That it has those is asked of the counties themselves as a save is opened (`elsewhere`).
++  const known=(state:string)=>d.places.some(p=>p.state===state),extra=c.config.applications.odds.informal.months;
+   for(const [i,x] of d.licenses.entries()){
+    const old=d.licenses.slice(0,i).findLast(y=>y.state===x.state),grant=d.licenses.slice(0,i).findLast(y=>y.state===x.state&&y.granted);
+-   if(!usual.includes(x.state)||x.state===b.jurisdiction||!whole(x.filed)||x.filed<=d.paid||x.filed>=next||![q.state.months,q.state.months+extra].includes(x.due-x.filed)||i&&x.filed<=Number(d.licenses[i-1]?.filed)||
++   if(!known(x.state)||x.state===b.jurisdiction||!whole(x.filed)||x.filed<=d.paid||x.filed>=next||![q.state.months,q.state.months+extra].includes(x.due-x.filed)||i&&x.filed<=Number(d.licenses[i-1]?.filed)||
+      (x.granted===null)!==(x.due>=next||d.completed!==undefined&&d.completed<x.due)||(x.odds===null)!==(x.granted===null)||x.granted&&!x.odds||x.odds!==null&&!(x.odds>=0&&x.odds<=1)||
+      x.expires!==(x.granted?Math.max(x.due,Number(grant?.expires??0))+q.state.life:null)||
+      old&&(old.granted===null||(old.granted?Number(old.expires)>x.filed+q.state.months+1:x.filed<old.due+c.config.applications.reapplyMonths)))return true;
+@@ -376,13 +377,13 @@ export function invalidTitleCompanies(c:Catalog,s:GameState,packet:boolean,tick:
+   }
+   const rows=tick?d.history.slice(-2):d.history;
+   for(const [i,h] of rows.entries()){
+-   const m=h.month,at=d.history.length-rows.length+i,known=!packet||at>=q.rule.longer||d.history[0]?.month===d.paid+1,prev=rows[i-1],out=d.exit!==undefined&&m>=d.exit,{policy:p}=h,given=h.order?.policy;
++   const m=h.month,at=d.history.length-rows.length+i,enough=!packet||at>=q.rule.longer||d.history[0]?.month===d.paid+1,prev=rows[i-1],out=d.exit!==undefined&&m>=d.exit,{policy:p}=h,given=h.order?.policy;
+    if(m!==end+i+1-rows.length||!titleCompanyPolicy.safeParse(p).success||p.closers>staff||h.order&&(!titleCompanyOrder.safeParse(h.order).success||h.order.id!==d.id||h.order.month!==m)||
+-     given&&!same(p,given)||!placed(h.places)||!whole(h.seats,h.severed,h.room,h.before,h.cash,h.paid,h.unpaid)||h.seats>staff||
++     given&&!same(p,given)||!placed(h.places)||h.places.some(x=>!known(x.state))||!whole(h.seats,h.severed,h.room,h.before,h.cash,h.paid,h.unpaid)||h.seats>staff||
+      h.order?.license&&!d.licenses.some(x=>x.state===h.order?.license&&x.filed===m)||
+      out!==(h.reason==='runoff')||!out&&(!['','suspended','Hiring'].includes(h.reason)||h.reason!=='suspended'&&(h.finding||(h.reason==='Hiring')===!!h.seats))||
+      h.review!==(p.review||p.mode==='delegated')||!h.finding&&!h.review||h.filing!==(h.order?.license?q.state.filing:0)||
+-     h.states.some(x=>!usual.includes(x))||!same(h.states,h.reason?[]:[b.jurisdiction,...working(d.licenses,m)])||h.licensed!==sum(h.places.filter(x=>h.states.includes(x.state)).map(x=>x.share))||
++     !same(h.states,h.reason?[]:[b.jurisdiction,...working(d.licenses,m)])||h.licensed!==sum(h.places.filter(x=>h.states.includes(x.state)).map(x=>x.share))||
+      !only(h,ROW)||!only(h.flow,['lots','closed','left'])||h.flow.lots.some(l=>!only(l,['channel','amount','refi']))||typeof h.frozen!=='boolean'||
+      !same({payroll:h.payroll,fixed:h.fixed},standing(c,partner,h))||h.stock!==sum(h.open)||h.queue!==h.outside)return true;
+    const ramp='rampMonths' in route?Math.min(1,(m-d.paid)/route.rampMonths):1;
+@@ -400,11 +401,11 @@ export function invalidTitleCompanies(c:Catalog,s:GameState,packet:boolean,tick:
+     if(of(c.config.authority.books.pickup)!==-h.income||of('8110')!==h.payroll||of(c.roles.operationalLosses)!==h.incurred)return true;
+    }
+    if(prev?false:m!==d.paid+1)continue;
+-   if(prev&&!given&&!same({...p,mode:''},{...prev.policy,mode:''})||h.before&&!!prev||known&&h.price!==priceOf(c,p,d.history.slice(0,at))||
++   if(prev&&!given&&!same({...p,mode:''},{...prev.policy,mode:''})||h.before&&!!prev||enough&&h.price!==priceOf(c,p,d.history.slice(0,at))||
+      h.finding!==(h.finding||dueOf(s,d.id,m)>0)||h.live!==(!out||sum(openFiles(prev?.book))>0)||h.ending!==(!h.live&&!!prev?.live)||
+      h.losses&&(h.losses.length>sum(h.closed)||h.losses.some(n=>!whole(n)||!n||n>c.config.mortgage.ticket)))return true;
+    // Its people, worked again from the month before, with the hire or layoff under way.
+-   const seated=prev?.live===false?0:prev?.seats??0,staffing=staffed(c,partner,m,seated,out?undefined:prev?.change,known?wantedOf(c,partner,p,seated,d.history.slice(0,at),out,h.reason==='suspended'):h.change?.target??h.seats,h.frozen);
++   const seated=prev?.live===false?0:prev?.seats??0,staffing=staffed(c,partner,m,seated,out?undefined:prev?.change,enough?wantedOf(c,partner,p,seated,d.history.slice(0,at),out,h.reason==='suspended'):h.change?.target??h.seats,h.frozen);
+    if(!same([h.seats,h.severed,h.change],[staffing.seats,staffing.severed,staffing.change]))return true;
+    const done=work(c,h,h,route,sells,prev?.book),cost=h.payroll+h.fixed+h.filing+done.files+done.partner;
+    if(!same(h,{...h,...done})||h.cost!==cost||h.unpaid!==(prev?.unpaid??0)+cost-h.paid)return true;
+diff --git a/denovo/packages/sim/test/title-company-beside.test.ts b/denovo/packages/sim/test/title-company-beside.test.ts
+index 81e28912..e527a45d 100644
+--- a/denovo/packages/sim/test/title-company-beside.test.ts
++++ b/denovo/packages/sim/test/title-company-beside.test.ts
+@@ -1,8 +1,9 @@
+ import {describe,expect,it} from 'vitest';
+-import {bankConfig,marketDynamicsConfig} from '@denovo/config';
++import {bankConfig,ENFORCEMENT_ACTIONS,marketDynamicsConfig} from '@denovo/config';
+ import type {GameState} from '../src/index';
++import {consensusPath} from '../src/index';
+ import {marketAssets} from '../bin/insurer-market';
+-import {busyBench,desk,last,need,sells,titleBench} from '../bin/title-company';
++import {busyBench,desk,last,line,need,sells,titleBench} from '../bin/title-company';
+ import {flowOf} from '../src/businesses/title-company';
+ import {openMortgageDesk} from '../bin/title-company-cycle';
+ 
+@@ -76,12 +77,60 @@ describe('by state (A2)',()=>{
+   const s=engine.load(both);sign(s,b.license(s,'NV'));sign(s,b.act(s,'runoff'));sound(s);play(s);sound(s);
+   expect(desk(s).licenses).toEqual([]);expect(last(s).filing).toBe(0);
+  },40_000);
++ /** The first month from which the state, asked, says no by the game's own draw; and the game as it was when asked. */
++ let found:{after:Uint8Array;filed:number;before:Uint8Array}|undefined;
++ function refused(){
++  if(found)return {...found,s:engine.load(found.after)};
++  for(let wait=0;wait<24;wait++){
++   const s=engine.load(both);play(s,wait);sign(s,b.license(s,'NV'));const before=engine.save(s),filed=s.meta.monthIndex;play(s,4);
++   if(desk(s).licenses[0]?.granted===false){found={after:engine.save(s),filed,before};return {...found,s};}
++  }
++  throw Error('Never refused');
++ }
+  it('takes a refusal, and waits six months before asking again',()=>{
+-  const s=engine.load(both);sign(s,b.license(s,'NV'));play(s,3);
+-  // Nothing is likely to be granted to a bank under a formal agreement.
+-  s.supervision.ratings.fill(5);play(s);
+-  const x=need(desk(s).licenses[0]);
+-  if(x.granted===false){expect(b.allowed(s,b.license(s,'NV'))).toBe(false);sound(s);}
+-  expect(x.odds).not.toBeNull();expect(x.expires===null).toBe(!x.granted);
++  const {s,filed}=refused(),x=need(desk(s).licenses[0]);
++  expect(x).toMatchObject({filed,due:filed+3,granted:false,expires:null});expect(x.odds).toBeGreaterThan(0);
++  // The company is at work and the fee is there: nothing but the wait stands in the way.
++  for(let m=x.due+1;m<x.due+6;m++){expect(s.meta.monthIndex).toBe(m);expect(line(s).status).toBe('effective');expect(b.balance(need(s.entityBooks?.children[0]).ledger,'1120')).toBeGreaterThan(1_000_000);expect(b.allowed(s,b.license(s,'NV'))).toBe(false);play(s);}
++  sound(s);expect(b.allowed(s,b.license(s,'NV'))).toBe(true);sign(s,b.license(s,'NV'));play(s);sound(s);expect(desk(s).licenses).toHaveLength(2);
++ },40_000);
++ it('draws no answer in a month made to follow an economy: the likelier one stands',()=>{
++  const {before}=refused(),s=engine.load(before);
++  for(let i=0;i<4;i++){b.calm(s);engine.playAlong(s,consensusPath(need(s.macro).outlook),1);}
++  expect(need(desk(s).licenses[0])).toMatchObject({granted:true});
++ },40_000);
++ it('waits a month longer where the bank is under an informal action',()=>{
++  const s=engine.load(both);s.enforcement.action=ENFORCEMENT_ACTIONS.indexOf('informal');sign(s,b.license(s,'NV'));play(s);
++  const x=need(desk(s).licenses[0]);expect(line(s).status).toBe('effective');expect(x.due-x.filed).toBe(q.state.months+bankConfig.applications.odds.informal.months);sound(s);
++ });
++});
++
++describe('a territory in the Pacific, whose name the table of foreclosures does not have',()=>{
++ const assets=marketAssets(),[,second]=assets.markets.states?.states??[];
++ if(!second)throw Error('No second state');
++ second.abbr='MP';second.name='Northern Mariana Islands';
++ const b=titleBench({...bankConfig,marketDynamics:marketDynamicsConfig,mortgage:{...bankConfig.mortgage,ticket:400_000}},true,assets),{engine,play,sign}=b;
++ const office={offices:[{county:2,kind:'lpo' as const}]},sound=(s:GameState)=>{expect(engine.hash(engine.load(engine.save(s)))).toBe(engine.hash(s));expect(engine.forecast(engine.loadForecast(engine.forecastPacket(s)),{months:3})).toEqual(engine.forecast(s,{months:3}));};
++ const each=(s:GameState,n:number)=>{for(let i=0;i<n;i++){play(s);sound(s);}return s;},share=(s:GameState)=>last(s).places.find(x=>x.state==='MP')?.share??0;
++ it('is no trouble to a company at work, and is licensed and worked in like any state',()=>{
++  expect(Object.keys(bankConfig.states.foreclosure)).not.toContain('MP');
++  const s=play(b.open(),4);sign(s,office);each(s,3);expect(desk(s).places.map(x=>x.state)).toEqual(['CA','MP']);
++  while(!share(s))play(s);sound(s);expect(last(s).licensed).toBeCloseTo(1-share(s),12);
++  for(let i=0;last(s).states.length<2;i++){if(i>30)throw Error('Never licensed');if(b.allowed(s,b.license(s,'MP')))sign(s,b.license(s,'MP'));play(s);}
++  expect(last(s).states).toEqual(['CA','MP']);expect(last(s).licensed).toBeCloseTo(1,12);sound(s);
++ },60_000);
++ it('is no trouble where the office came first',()=>{
++  const s=b.licensed();sign(s,office);play(s);sign(s,b.fund(s,'capitalize',60_000_000));play(s);sign(s,b.fund(s,'commit',7_500_000));
++  each(s,3);expect(last(s).places.map(x=>x.state)).toEqual(['CA','MP']);play(s,12);sound(s);
++ },60_000);
++ it('refuses a save that names a place its bank has no county in, wherever it stands',()=>{
++  const s=play(b.open(),4);sign(s,office);play(s,3);const bytes=engine.save(s);
++  const loads=(f:(x:GameState)=>void)=>{const x=engine.load(bytes);f(x);try{engine.load(engine.save(x));return true;}catch{return false;}};
++  expect(loads(()=>undefined)).toBe(true);
++  for(const name of ['NV','ZZ'])for(const f of [
++   (x:GameState)=>{desk(x).places.push({state:name,share:0});},(x:GameState)=>{need(desk(x).places[1]).state=name;},(x:GameState)=>{last(x).places.push({state:name,share:0});},
++   // In every place at once, so that only the bank's counties can say so.
++   (x:GameState)=>{desk(x).places.push({state:name,share:0});for(const h of desk(x).history)h.places.push({state:name,share:0});},
++  ])expect(loads(f),name+String(f)).toBe(false);
+  });
+ });
+diff --git a/denovo/packages/sim/test/title-company-orders.test.ts b/denovo/packages/sim/test/title-company-orders.test.ts
+index b1e30954..a189bf31 100644
+--- a/denovo/packages/sim/test/title-company-orders.test.ts
++++ b/denovo/packages/sim/test/title-company-orders.test.ts
+@@ -1,8 +1,8 @@
+ import {beforeEach,describe,expect,it,vi} from 'vitest';
+ import {bankConfig,CRA_RATINGS,type BusinessTerms} from '@denovo/config';
+ import type {DecisionPatch,GameState} from '../src/index';
+-import {busyBench,child,desk,last,line,need,partner,route,sells} from '../bin/title-company';
+-import {dueOf} from '../src/businesses/title-company';
++import {busyBench,child,closes,desk,last,line,need,partner,route,sells} from '../bin/title-company';
++import {dueOf,invalidTitleCompanies} from '../src/businesses/title-company';
+ 
+ // The month's mistakes written by hand, and none otherwise.
+ let next:number[]=[];
+@@ -145,3 +145,39 @@ it('takes from its owner what is free there and not what is only in its cash',()
+  const s=earns(),{parent}=s.organization;need(parent?.review).capacity=1_000_000;expect(b.balance(need(parent).ledger,'1120')).toBeGreaterThan(1_000_001);
+  expect(b.allowed(s,b.fund(s,'capitalize',1_000_000))).toBe(true);expect(b.allowed(s,b.fund(s,'capitalize',1_000_001))).toBe(false);
+ });
++it('knows of what the month ahead brings: a fee signed for, closers who come or go, and tax owed',()=>{
++ // Little paid in and earnings kept, so that its cash is the lesser and every bill ahead is seen in it.
++ const s=b.start(small(3,0),6_000_000);sign(s,b.policy(s,{closers:1}));play(s,20);
++ const own=(x:GameState)=>b.balance(child(x).ledger,'1120')-child(x).tax.payable-last(x).held,bills=(n:number,let_=0)=>n*each+3*let_*each+q.platform.own+q.review+n*q.files*q.search;
++ const thin=(x:GameState)=>{const at=need(b.c.chart.leafByCode.get('1120')),{closing}=need(child(x).ledger.periods.at(-1)),spare=own(x)-8_000_000;(closing as Float64Array)[at]=Number(closing[at])-spare;child(x).ledger.balances[at]=Number(child(x).ledger.balances[at])-spare;return x;};
++ const a=thin(engine.load(save(s)));expect(kept(a)).toBeGreaterThan(8_000_000-bills(1));expect(child(a).tax.payable).toBeGreaterThan(0);
++ expect(own(a)).toBe(8_000_000);expect(ceiling(a)).toBe(8_000_000-bills(1));
++ need(a.entityBooks?.titleCompanies?.[0]).pending={id:1,month:month(a),license:'NV'};expect(ceiling(a)).toBe(8_000_000-bills(1)-q.state.filing);
++ const more=engine.load(save(s));sign(more,b.policy(more,{closers:3}));play(more,3);expect(need(desk(more).change).due).toBe(month(more));thin(more);expect(ceiling(more)).toBe(8_000_000-bills(3));
++ const less=engine.load(save(s));sign(less,b.policy(less,{closers:3}));play(less,4);expect(last(less).seats).toBe(3);sign(less,b.policy(less,{closers:1}));play(less,2);
++ expect(need(desk(less).change).due).toBe(month(less));thin(less);expect(ceiling(less)).toBe(8_000_000-bills(1,2));
++});
++describe('a save nobody could have made',()=>{
++ it('with both kinds of company at work is refused, and with the other called off is not',()=>{
++  const s=earns(),other=structuredClone(line(s,1));Object.assign(other,{id:2,terms:closes,status:'review',effective:null,signed:month(s)-1});s.businesses.cases.push(other);
++  expect(invalidTitleCompanies(b.c,s,false,false)).toBe(true);other.status='cancelled';expect(invalidTitleCompanies(b.c,s,false,false)).toBe(false);
++ });
++ it('with somebody deciding whom nobody chose is refused',()=>{
++  const s=earns();expect(s.settings.modes.staffing).toBe('manual');expect(desk(s).policy.mode).toBe('manual');
++  desk(s).policy={...desk(s).policy,mode:'delegated'};expect(()=>engine.load(save(s))).toThrow(/title company/i);
++ });
++});
++it('refuses a change of style that takes the reviews from a signed order, and terms beside a signed end',()=>{
++ const s=earns();sign(s,b.policy(s,{mode:'delegated',review:false}));play(s);expect(b.allowed(s,{style:'handsOn'})).toBe(true);
++ sign(s,b.fund(s,'advance',1_000_000));expect(b.allowed(s,{style:'handsOn'})).toBe(false);expect(b.allowed(s,{style:'chair'})).toBe(true);
++ // The end of a company drops what is signed for it, so that terms signed after it would come to nothing.
++ const x=earns();sign(x,b.act(x,'runoff'));expect(b.allowed(x,b.policy(x,{price:'premium'}))).toBe(false);
++});
++it('stays run by hand where terms are signed by hand as staffing is handed over, until the next change, as the guidance says',()=>{
++ for(const first of ['terms','staffing'] as const){
++  const s=earns(),steps=[()=>sign(s,b.policy(s,{price:'premium',mode:'manual'})),()=>sign(s,{modes:{staffing:'delegated'}})];
++  for(const f of first==='terms'?steps:steps.reverse())f();play(s,3);expect(last(s).policy).toMatchObject({mode:'manual',price:'premium'});
++  sign(s,{modes:{staffing:'delegated'}});play(s);expect(last(s).policy.mode).toBe('delegated');
++ }
++ expect(need(engine.businesses(earns()).cases[0]?.titleCompany).guidance).toContain('leave the company run by hand until the next change');
++});
+diff --git a/denovo/packages/sim/test/title-company-people.test.ts b/denovo/packages/sim/test/title-company-people.test.ts
+index dd068e65..2df57532 100644
+--- a/denovo/packages/sim/test/title-company-people.test.ts
++++ b/denovo/packages/sim/test/title-company-people.test.ts
+@@ -5,6 +5,7 @@ import {marketAssets} from '../bin/insurer-market';
+ import {busy,busyBench,child,desk,last,liftout,line,mandate,need,partner,route,sells,titleBench} from '../bin/title-company';
+ import {allocate,unpack} from '../src/businesses/profit';
+ import {dueOf,placesOf} from '../src/businesses/title-company';
++import {meanPart} from '../src/businesses/title-company-book';
+ 
+ const b=busyBench(),{engine,play,sign}=b,q=bankConfig.titleCompany,each=Math.round(q.salary*1.32/12),sum=(xs:readonly number[])=>xs.reduce((n,x)=>n+x,0);
+ const month=(s:GameState)=>s.meta.monthIndex,opened=engine.save(b.start()),worked=engine.save(b.start(undefined,undefined,8)),load=(x:Uint8Array)=>engine.load(x);
+@@ -126,6 +127,15 @@ describe('rules no test held',()=>{
+   const s=load(worked);sign(s,{modes:{staffing:'delegated'}});expect(desk(s).policy.mode).toBe('delegated');play(s);expect(last(s).policy.mode).toBe('delegated');
+   const a=need(s.management.history[last(s).month]);expect(allocate(unpack(b.c,a),a.method).find(f=>f.product==='business.1'&&f.entity>1)?.fte).toBe(3);
+  });
++ it('counts nobody of a partner’s office among its own people',()=>{
++  const s=b.start({...sells,route:partner},undefined,3),a=need(s.management.history[last(s).month]),own=need(allocate(unpack(b.c,a),a.method).find(f=>f.product==='business.1'&&f.entity>1));
++  expect(last(s).seats).toBe(1);expect([own.fte,own.space]).toEqual([0,0]);expect(own.transactions).toBe(sum(last(s).closed));
++ });
++ it('draws no mistake in a month made to follow an economy, and books the average',()=>{
++  const x=busyBench({...busy,titleCompany:{...q,errors:{...q.errors,odds:1}}},true),s=x.start(undefined,300_000_000,8);expect(last(s).mistakes).toBe(sum(last(s).closed));
++  x.calm(s);x.engine.playAlong(s,consensusPath(need(s.macro).outlook),1);const h=last(s);
++  expect(sum(h.closed)).toBeGreaterThan(0);expect([h.losses,h.mistakes]).toEqual([null,null]);expect(h.incurred).toBe(Math.round(sum(h.closed)*meanPart(bankConfig,true)));
++ });
+  it('counts no saving on file audits when a partner takes over',()=>{
+   const s=b.start(undefined,undefined,13),rows=desk(s).history.slice(-12),v=need(engine.businesses(s).cases[0]?.titleCompany).valuation.conversion;
+   expect(v?.saved).toBe(sum(rows.map(h=>h.payroll+h.files))+12*(q.platform.own+q.review)-12*(q.platform.partner+q.review));
+diff --git a/denovo/packages/sim/test/title-company-study.test.ts b/denovo/packages/sim/test/title-company-study.test.ts
+index 17fc1e31..a42942f7 100644
+--- a/denovo/packages/sim/test/title-company-study.test.ts
++++ b/denovo/packages/sim/test/title-company-study.test.ts
+@@ -3,17 +3,41 @@ import {authority,bankConfig,titleCompanyConfig,titleCompanySchema} from '@denov
+ import {createEngine} from '../src/index';
+ import {registerTitleCompanies} from '../src/businesses/catalog';
+ import {cycle} from '../bin/title-company-cycle';
+-import {BANDS,study} from '../bin/title-company-study';
+-import {titleBench,line,need,sells} from '../bin/title-company';
++import {BANDS,commonCosts,MEASURED,study} from '../bin/title-company-study';
++import {busyBench,closes,titleBench,line,need,route,sells} from '../bin/title-company';
++import {allocate,fact,unpack} from '../src/businesses/profit';
++
++type Fact=ReturnType<typeof allocate>[number];
+ 
+ const {catalog:c}=createEngine(bankConfig,{checkInvariants:false});
+ it('agrees with a worksheet of its own on every case, keeps its bands, and tells every miss (C5)',()=>{
+  expect({title:titleCompanyConfig.bands.title,settlement:titleCompanyConfig.bands.settlement,months:titleCompanyConfig.bands.months}).toEqual(BANDS);
+- const [own,shared]=study(c);
+- expect(own?.cases).toBe(72);expect(own?.files).toEqual({above:12,below:6,within:54});expect(own?.months).toEqual({late:4,never:37,soon:6,within:25});
++ const z=study(c),own=z.ownCosts,both=[z.wouldCarryByRevenue,z.wouldCarryByRiskWeight];
++ expect(own.cases).toBe(72);expect(own.files).toEqual({above:12,below:6,within:54});expect(own.months).toEqual({late:4,never:37,soon:6,within:25});
+  // At the standard fee a company with policies covers its costs at eight files a month; one without at forty, and again from fifty-two, past the third closer.
+- expect(own?.base.map(r=>[r?.breakEven,r?.crossings,r?.payback])).toEqual([[8,[8],7],[40,[40,51,52],null]]);
+- expect(shared?.base[0]?.breakEven).toBeGreaterThan(8);
++ const inShort=(x:typeof own)=>x.base.map(r=>[r?.breakEven,r?.crossings,r?.payback,r?.bands.files,r?.bands.months]);
++ expect(inShort(own)).toEqual([[8,[8],7,'within','within'],[40,[40,51,52],null,'within','never']]);
++ // With what one closer's company would carry of the bank's common costs it misses the bands by either method, and the misses stand.
++ expect(both.map(inShort)).toEqual([[[25,[25,26,29],null,'above','never'],[148,[148,151,160],null,'above','never']],[[24,[24,26,27],73,'above','late'],[146,[146,151,159],null,'above','never']]]);
++ expect(both.map(x=>[x.files,x.months])).toEqual([[{above:56,never:16},{late:3,never:67,within:2}],[{above:56,never:16},{late:2,never:66,within:4}]]);
++ expect(both.map(x=>x.baseWithThreeClosersShare?.map(r=>r?.breakEven))).toEqual([[54,null],[49,null]]);expect(both.every(x=>x.each.length===72)).toBe(true);
++ expect(z.commonCostsAMonth).toEqual([{kind:'policies',closers:1,revenue:3276730,rwa:3027753},{kind:'policies',closers:3,revenue:7475169,rwa:7226191},{kind:'closings',closers:1,revenue:3115950,rwa:3009530},{kind:'closings',closers:3,revenue:7275463,rwa:7169042}]);
++});
++it('takes the common costs from the management accounts, which charge the company none and would share out the same sum (C4, C5)',()=>{
++ for(const [closers,sellsPolicies] of [[1,true],[3,true],[1,false]] as const){
++  const b=busyBench(),t=sellsPolicies?sells:closes,s=b.start({...t,route:{...route,producers:closers}},undefined,MEASURED),year=s.management.history.slice(-12),said=commonCosts(sellsPolicies,closers);
++  for(const method of ['revenue','rwa'] as const){
++   let carried=0;
++   for(const h of year){
++    const rows=()=>unpack(c,h),mine=(f:Pick<Fact,'product'|'entity'>)=>f.product==='business.1'&&f.entity>2,pool=(xs:Fact[])=>xs.reduce((n,f)=>n+f.allocated+f.overhead,0);
++    const kept=allocate(rows(),method);expect(kept.filter(mine).map(f=>f.allocated+f.overhead)).toEqual([0]);
++    // The same month with its people and work beside the bank's: what it takes is what the bank's own lines then carry less, to the cent.
++    const with_=allocate([...rows().map(f=>mine(f)?{...f,line:'brokerDealer'}:f),fact('brokerDealer','referrals.study')],method),its=with_.at(-1);
++    expect(pool(with_)).toBe(pool(kept));carried+=need(its).allocated+need(its).overhead;
++   }
++   expect(Math.abs(said[method]-carried/12)).toBeLessThanOrEqual(.5);
++  }
++ }
+ });
+ it('fills with refinancings when rates fall and empties when they rise, its people and its mistakes later than its files (C1)',()=>{
+  const {boom,bust,after,months}=cycle();

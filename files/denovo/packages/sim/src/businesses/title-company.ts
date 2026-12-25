@@ -104,7 +104,7 @@ export function placeTitleCompanies(markets:Pick<MarketModel,'assets'|'loanMarke
  if(s.franchise&&!s.markets)return;
  for(const d of s.entityBooks?.titleCompanies??[])if(d.completed===undefined)d.places=placesOf(markets,c,s);
 }
-/** A save whose company works in other places than its bank has was not made in this game. */
+/** A save whose company works in other places than its bank has was not made in this game. A territory is a place like any state: its counties are in the markets, and its license is asked for in the same way. */
 export function elsewhere(markets:Pick<MarketModel,'assets'|'loanMarkets'>|null,c:Catalog,s:GameState){
  return !!s.entityBooks?.titleCompanies?.some(d=>d.completed===undefined&&!same(d.places,placesOf(markets,c,s)));
 }
@@ -352,12 +352,12 @@ export function invalidTitleCompanies(c:Catalog,s:GameState,packet:boolean,tick:
  const owned=books?.children.filter(x=>x.committed!==null&&cases.some(b=>b.id===x.scope&&b.terms.titleCompany))??[];
  if(!books||!ds)return !!owned.length;
  if(!ds.length||new Set(ds.map(x=>x.id)).size!==ds.length||owned.length!==ds.length)return true;
- const usual=Object.keys(c.config.states.foreclosure),flowNow=flowOf(c,s,next-1);
+ const flowNow=flowOf(c,s,next-1);
  for(const d of ds){
   const child=childOf(s,d.id);
   if(!child||child.committed!==d.paid||!cases.some(b=>b.id===d.id&&b.terms.titleCompany))return true;
   const {b,route,partner,sells}=agreement(s,d.id),end=d.completed??next-1,last=d.history.at(-1),staff=staffOf(route);
-  const placed=(xs:Place[])=>xs.length>0&&new Set(xs.map(x=>x.state)).size===xs.length&&xs.some(x=>x.state===b.jurisdiction)&&xs.every(x=>only(x,['state','share'])&&usual.includes(x.state)&&x.share>=0&&x.share<=1)&&Math.abs(sum(xs.map(x=>x.share))-1)<1e-9;
+  const placed=(xs:Place[])=>xs.length>0&&new Set(xs.map(x=>x.state)).size===xs.length&&xs.some(x=>x.state===b.jurisdiction)&&xs.every(x=>only(x,['state','share'])&&/^[A-Z]{2}$/.test(x.state)&&x.share>=0&&x.share<=1)&&Math.abs(sum(xs.map(x=>x.share))-1)<1e-9;
   if(d.plan||!only(d,DESK)||d.licenses.some(x=>!only(x,['state','filed','due','odds','granted','expires']))||b.effective===null||!whole(d.paid,d.seats)||d.paid<=child.since||d.paid>=next||d.seats>staff||!titleCompanyPolicy.safeParse(d.policy).success||d.policy.closers>staff||!placed(d.places)||
     (d.exit!==undefined)!==(b.status==='runoff')||d.exit!==undefined&&(!whole(d.exit)||d.exit<=d.paid||d.exit>=next)||
     d.completed!==undefined&&(d.exit===undefined||!whole(d.completed)||d.completed<d.exit||d.completed>=next)||
@@ -365,10 +365,11 @@ export function invalidTitleCompanies(c:Catalog,s:GameState,packet:boolean,tick:
     d.pending&&(!titleCompanyOrder.safeParse(d.pending).success||!acceptable(c,s,d,d.pending,false))||
     !packet&&d.history.length!==end-d.paid||
     invalidTax(c,child,{history:[]},tick,month=>books.titleCompanies?.find(x=>x.id===d.id)?.history.find(h=>h.month===month)?.held??0))return true;
-  const extra=c.config.applications.odds.informal.months;
+  // A bank's counties are only ever added to, so that no month and no license names a place the company does not have now. That it has those is asked of the counties themselves as a save is opened (`elsewhere`).
+  const known=(state:string)=>d.places.some(p=>p.state===state),extra=c.config.applications.odds.informal.months;
   for(const [i,x] of d.licenses.entries()){
    const old=d.licenses.slice(0,i).findLast(y=>y.state===x.state),grant=d.licenses.slice(0,i).findLast(y=>y.state===x.state&&y.granted);
-   if(!usual.includes(x.state)||x.state===b.jurisdiction||!whole(x.filed)||x.filed<=d.paid||x.filed>=next||![q.state.months,q.state.months+extra].includes(x.due-x.filed)||i&&x.filed<=Number(d.licenses[i-1]?.filed)||
+   if(!known(x.state)||x.state===b.jurisdiction||!whole(x.filed)||x.filed<=d.paid||x.filed>=next||![q.state.months,q.state.months+extra].includes(x.due-x.filed)||i&&x.filed<=Number(d.licenses[i-1]?.filed)||
      (x.granted===null)!==(x.due>=next||d.completed!==undefined&&d.completed<x.due)||(x.odds===null)!==(x.granted===null)||x.granted&&!x.odds||x.odds!==null&&!(x.odds>=0&&x.odds<=1)||
      x.expires!==(x.granted?Math.max(x.due,Number(grant?.expires??0))+q.state.life:null)||
      old&&(old.granted===null||(old.granted?Number(old.expires)>x.filed+q.state.months+1:x.filed<old.due+c.config.applications.reapplyMonths)))return true;
@@ -376,13 +377,13 @@ export function invalidTitleCompanies(c:Catalog,s:GameState,packet:boolean,tick:
   }
   const rows=tick?d.history.slice(-2):d.history;
   for(const [i,h] of rows.entries()){
-   const m=h.month,at=d.history.length-rows.length+i,known=!packet||at>=q.rule.longer||d.history[0]?.month===d.paid+1,prev=rows[i-1],out=d.exit!==undefined&&m>=d.exit,{policy:p}=h,given=h.order?.policy;
+   const m=h.month,at=d.history.length-rows.length+i,enough=!packet||at>=q.rule.longer||d.history[0]?.month===d.paid+1,prev=rows[i-1],out=d.exit!==undefined&&m>=d.exit,{policy:p}=h,given=h.order?.policy;
    if(m!==end+i+1-rows.length||!titleCompanyPolicy.safeParse(p).success||p.closers>staff||h.order&&(!titleCompanyOrder.safeParse(h.order).success||h.order.id!==d.id||h.order.month!==m)||
-     given&&!same(p,given)||!placed(h.places)||!whole(h.seats,h.severed,h.room,h.before,h.cash,h.paid,h.unpaid)||h.seats>staff||
+     given&&!same(p,given)||!placed(h.places)||h.places.some(x=>!known(x.state))||!whole(h.seats,h.severed,h.room,h.before,h.cash,h.paid,h.unpaid)||h.seats>staff||
      h.order?.license&&!d.licenses.some(x=>x.state===h.order?.license&&x.filed===m)||
      out!==(h.reason==='runoff')||!out&&(!['','suspended','Hiring'].includes(h.reason)||h.reason!=='suspended'&&(h.finding||(h.reason==='Hiring')===!!h.seats))||
      h.review!==(p.review||p.mode==='delegated')||!h.finding&&!h.review||h.filing!==(h.order?.license?q.state.filing:0)||
-     h.states.some(x=>!usual.includes(x))||!same(h.states,h.reason?[]:[b.jurisdiction,...working(d.licenses,m)])||h.licensed!==sum(h.places.filter(x=>h.states.includes(x.state)).map(x=>x.share))||
+     !same(h.states,h.reason?[]:[b.jurisdiction,...working(d.licenses,m)])||h.licensed!==sum(h.places.filter(x=>h.states.includes(x.state)).map(x=>x.share))||
      !only(h,ROW)||!only(h.flow,['lots','closed','left'])||h.flow.lots.some(l=>!only(l,['channel','amount','refi']))||typeof h.frozen!=='boolean'||
      !same({payroll:h.payroll,fixed:h.fixed},standing(c,partner,h))||h.stock!==sum(h.open)||h.queue!==h.outside)return true;
    const ramp='rampMonths' in route?Math.min(1,(m-d.paid)/route.rampMonths):1;
@@ -400,11 +401,11 @@ export function invalidTitleCompanies(c:Catalog,s:GameState,packet:boolean,tick:
     if(of(c.config.authority.books.pickup)!==-h.income||of('8110')!==h.payroll||of(c.roles.operationalLosses)!==h.incurred)return true;
    }
    if(prev?false:m!==d.paid+1)continue;
-   if(prev&&!given&&!same({...p,mode:''},{...prev.policy,mode:''})||h.before&&!!prev||known&&h.price!==priceOf(c,p,d.history.slice(0,at))||
+   if(prev&&!given&&!same({...p,mode:''},{...prev.policy,mode:''})||h.before&&!!prev||enough&&h.price!==priceOf(c,p,d.history.slice(0,at))||
      h.finding!==(h.finding||dueOf(s,d.id,m)>0)||h.live!==(!out||sum(openFiles(prev?.book))>0)||h.ending!==(!h.live&&!!prev?.live)||
      h.losses&&(h.losses.length>sum(h.closed)||h.losses.some(n=>!whole(n)||!n||n>c.config.mortgage.ticket)))return true;
    // Its people, worked again from the month before, with the hire or layoff under way.
-   const seated=prev?.live===false?0:prev?.seats??0,staffing=staffed(c,partner,m,seated,out?undefined:prev?.change,known?wantedOf(c,partner,p,seated,d.history.slice(0,at),out,h.reason==='suspended'):h.change?.target??h.seats,h.frozen);
+   const seated=prev?.live===false?0:prev?.seats??0,staffing=staffed(c,partner,m,seated,out?undefined:prev?.change,enough?wantedOf(c,partner,p,seated,d.history.slice(0,at),out,h.reason==='suspended'):h.change?.target??h.seats,h.frozen);
    if(!same([h.seats,h.severed,h.change],[staffing.seats,staffing.severed,staffing.change]))return true;
    const done=work(c,h,h,route,sells,prev?.book),cost=h.payroll+h.fixed+h.filing+done.files+done.partner;
    if(!same(h,{...h,...done})||h.cost!==cost||h.unpaid!==(prev?.unpaid??0)+cost-h.paid)return true;
