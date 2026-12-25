@@ -181,6 +181,9 @@ describe('a bank that holds two funds',()=>{
    expect(balance(engine,s.bank.ledger,'1478')).toBe(h.stock);
    expect(t.credits).toMatchObject({earned:h.work.credits,amortized:h.work.amortized});
    expect(s.bank.capitalBasis?.dta.lossCarryforward).toBe(s.bank.tax.recognizedLoss+need(s.bank.tax.credits).support);
+   // A bank with no tax to pay uses nothing and reserves it all: its result carries the cost alone.
+   expect(t.credits).toMatchObject({used:0,support:0,expense:0});
+   expect(t.federal.current).toBe(0);
    expect(engine.hash(engine.load(engine.save(s)))).toBe(engine.hash(s));
   }
  });
@@ -197,7 +200,15 @@ describe('a bank that holds two funds',()=>{
  it('goes on in a forecast, takes no new fund there and shows the write-off it should expect',()=>{
   const s=hold(),before=engine.hash(s),f=engine.forecast(s,{months:12});
   expect(engine.hash(s)).toBe(before);
-  expect(f.months).toHaveLength(12);
+  const closes=f.businesses.map(x=>need(x.cases.find(y=>'community' in y&&y.community)?.community));
+  expect(closes).toHaveLength(12);
+  expect(closes.every(h=>!h.offers.length&&!h.deals.length&&!h.work.failed.length)).toBe(true);
+  expect(closes.every(h=>h.work.impaired>0&&h.work.amortized>0)).toBe(true);
+  // What would be lost whole, times the month's odds: a new markets fund alone, one in two hundred a year in ordinary times.
+  const x=need(last(s).book.find(h=>h.kind==='nmtc')).balance,first=need(closes[0]);
+  expect(first.work.impaired).toBeCloseTo(x*(1-Math.pow(1-.005*first.cycle,1/12)),-2);
+  const w=engine.loadForecast(engine.forecastPacket(s));
+  expect(engine.forecast(w,{months:12})).toEqual(f);
  });
  it('is refused when a save changes a credit, its year, its use, what was recognized or whose it is',()=>{
   const s=hold(),bytes=engine.save(s);
