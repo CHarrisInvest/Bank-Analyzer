@@ -1,0 +1,77 @@
+/**
+ * `pnpm sim:run --industry-lines-example`: where the other banks' fee income comes from (Phase 9
+ * Stage 34, `industry/businesses.ts`), on invented banks: every filed line in its place, a year by
+ * business beside the same game with the switch off, an insurance desk of the player's taking from
+ * the same clients, and a bank closed with its lines gone to its buyer. Nothing here is shipped data.
+ */
+import { bankConfig, servicePools, serviceConfig, INDUSTRY_FAMILIES, type BankConfig } from '@denovo/config';
+import { createEngine, createIndustryBusinesses, FAMILIES, type EngineOptions, type GameState } from '../src/index';
+import type { IndustryAccrual } from '../src/industry/month';
+import { FIXTURE_BANKS, industryFixture, type FixtureBank } from '../test/industry-fixture';
+import { fixtureAssets } from '../test/macro-fixture';
+import { marketsFixture } from '../test/markets-fixture';
+import { openAgency } from './agency';
+import { setup } from './treasury';
+
+const M = 1e6;
+/** The three invented counties and the nation. */
+const PLACES = 4;
+const [ALDER, BIRCH] = FIXTURE_BANKS as [FixtureBank, FixtureBank];
+/** Client assets by bank, dollars: Alder files trust income and no balance. */
+export const CLIENTS = [0, 8000 * M, 0, 0, 0];
+/** Alder with a line of every kind the filings can leave in doubt, Birch with all five businesses, and Elm: one office's worth of a bank living on home loans made everywhere, whose costs could not hold a usual desk's. */
+export const BANKS: readonly FixtureBank[] = [
+  { ...ALDER, values: { ...ALDER.values, incFiduciary: 0.9 * M, incBrokerageInsurance: 0.4 * M, incMortgageBanking: 1.2 * M, incTrading: -0.1 * M, incOtherNoninterest: 0.5 * M } },
+  { ...BIRCH, values: { ...BIRCH.values, incFiduciary: 40 * M, incBrokerageInsurance: 12 * M, incMortgageBanking: 20 * M, incTrading: 6 * M, incOtherNoninterest: 15 * M } },
+  ...FIXTURE_BANKS.slice(2),
+  { name: 'Elm Home Bank', values: { filed: 1, incQuarters: 4, peerGroup: 0, standardsLevel: 3, depositCost: 0.02, loanGrowth: 0.04, depositGrowth: 0.04, payoutRatio: 0,
+    cash: 60 * M, secTreasuryAgency: 100 * M, loanMortgageWarehouse: 240 * M, otherAssets: 10 * M, depMoneyMarket: 200 * M, depTimeLarge: 100 * M, commonStock: 60 * M,
+    yieldResidential: 0.06, yieldCi: 0.075, yieldConsumer: 0.08, yieldCommercialRealEstate: 0.065, yieldCard: 0.13, yieldOtherLoans: 0.066,
+    incLoans: 15 * M, incSecurities: 4 * M, incBalances: 2 * M, expSavings: 4 * M, expTime: 2 * M, incMortgageBanking: 60 * M, incOtherNoninterest: 2 * M, expSalaries: 14 * M, expOtherNoninterest: 6 * M, expTaxes: 13 * M, incNetIncome: 42 * M, incAverageAssets: 400 * M, employees: 90, secRepriceYears3: 1 } },
+];
+
+export function assets() {
+  const markets = marketsFixture();
+  const industry = industryFixture({ banks: BANKS });
+  Object.assign(industry.seeds.table.columns, { fiduciaryAssets: Float64Array.from(CLIENTS) });
+  markets.loanTam.meta.fees = servicePools.map((id) => ({ id, label: id, unit: id === 'treasury' ? 'count' : 'dollars', poolColumn: id, national: 30000 * serviceConfig.pools[id].unit, nationalBanks: id === 'wealth' ? 3000 * 250000 : null, switchRate: 0.12 }));
+  for (const id of servicePools) Object.assign(markets.loanTam.table.columns, { [id]: new Float64Array(3).fill(10000 * serviceConfig.pools[id].unit) });
+  return { ...fixtureAssets(), industry, markets };
+}
+/** The same game with the banks' businesses on or off. */
+export const switched = (on: boolean): BankConfig => ({ ...bankConfig, industryBusinesses: { ...bankConfig.industryBusinesses, on } });
+export const bench = (config: BankConfig = bankConfig, options: Pick<EngineOptions, 'observeIndustry'> = {}) => createEngine(config, { ...options, checkInvariants: true, assets: assets() });
+
+export function example() {
+  const rows: IndustryAccrual[] = [];
+  const engine = bench(bankConfig, { observeIndustry: (line) => { rows[line.bank] = line; } });
+  const model = engine.industry;
+  if (!model) throw Error('Missing banks');
+  const businesses = createIndustryBusinesses(model, { config: bankConfig.industryBusinesses, service: bankConfig.service, markets: engine.markets });
+  const filed = BANKS.map((bank, b) => ({ bank: bank.name, lines: businesses.placed(b), total: businesses.placed(b).reduce((sum, line) => sum + line.filed, 0) }));
+
+  const flat: IndustryAccrual[] = [];
+  const off = bench(switched(false), { observeIndustry: (line) => { flat[line.bank] = line; } });
+  const s = engine.newGame(setup);
+  const t = off.newGame(setup);
+  const months = [];
+  for (let month = 0; month < 24; month++) {
+    engine.advanceMonth(s);
+    off.advanceMonth(t);
+    if (month > 1 && month % 6 !== 5) continue;
+    months.push({ month, banks: rows.map((row, b) => ({ bank: BANKS[b]?.name, fees: row.fees, ...(row.business && { byBusiness: Object.fromEntries(INDUSTRY_FAMILIES.map((id, k) => [id, row.business?.fees[k]])), rest: row.fees - row.business.fees.reduce((sum, value) => sum + value, 0), paidAway: row.business.paid, people: row.business.people }), costs: row.expense, switchedOff: { fees: flat[b]?.fees, costs: flat[b]?.expense } })) });
+  }
+
+  // An insurance agency of the player's, beside the same game in which it stops at the door: what it wins comes off the others once.
+  const desk = openAgency(undefined, undefined, undefined, engine);
+  const commissions = (g: GameState) => BANKS.reduce((sum, _, b) => sum + (g.industry?.businesses?.income[b * FAMILIES + 2] ?? 0), 0);
+  const outside = (g: GameState) => g.industry?.businesses?.outside.subarray(PLACES, 2 * PLACES).reduce((sum, value) => sum + value, 0) ?? 0;
+  const held = (g: GameState) => g.entityBooks?.services?.markets.filter((p) => p.pool === 'insurance').reduce((sum, p) => sum + p.awards.reduce((n, w) => n + w.stock, 0), 0) ?? 0;
+  const contest = [];
+  for (let month = 0; month < 6; month++) {
+    const before = { banks: commissions(desk), outside: outside(desk), player: held(desk) };
+    engine.advanceMonth(desk);
+    contest.push({ month: desk.meta.monthIndex - 1, player: { from: before.player, to: held(desk) }, banks: { from: before.banks, to: commissions(desk) }, outside: { from: before.outside, to: outside(desk) } });
+  }
+  return { units: 'dollars; fees and costs a month, filed lines a year; the player’s clients in units of $2,000 of premium', filed, months, contest, now: engine.industryBusinesses(s) };
+}
