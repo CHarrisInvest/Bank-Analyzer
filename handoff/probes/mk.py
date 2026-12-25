@@ -76,6 +76,7 @@ L=[
 ("the invariant gone",'packages/sim/src/game/loop.ts',"businessFailures(industry, config.industryBusinesses, state.industry)","[]"),
 ("a buyer's offices still the failed bank's",B,"const ownerOf = (owner: ArrayLike<number>, p: number) => owner[markets?.pairBank[p] as number] as number;","const ownerOf = (_: ArrayLike<number>, p: number) => markets?.pairBank[p] as number;"),
 ("standing that never grows",B,"      book.standing[at] = (stands[b] as number) + won;","      book.standing[at] = (book.standing[at] as number) + won;"),
+("a start without a standing",B,"      book.standing[at] = (stands[b] as number) + won;","      book.standing[at] = stands[b] as number;"),
 ("a buyer without the standing",B,"        book.standing[into] = (book.standing[into] as number) + (book.standing[from] as number) * part;\n",""),
 ("a buyer's share of costs not blended",B,"else if (own + income > 0) book.load[into] =","else if (own + income < 0) book.load[into] ="),
 ("people paid at the start's pay",B,"let staff = (team * pay) / MONTHS_PER_YEAR;","let staff = team / MONTHS_PER_YEAR;"),

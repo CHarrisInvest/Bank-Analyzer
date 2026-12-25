@@ -803,6 +803,17 @@
   ]
  },
  {
+  "name": "a start without a standing",
+  "file": "packages/sim/src/industry/businesses.ts",
+  "from": "      book.standing[at] = (stands[b] as number) + won;",
+  "to": "      book.standing[at] = stands[b] as number;",
+  "tests": [
+   "packages/sim/test/industry-lines.test.ts",
+   "packages/sim/test/industry-lines-life.test.ts",
+   "packages/sim/test/industry-lines-game.test.ts"
+  ]
+ },
+ {
   "name": "a buyer without the standing",
   "file": "packages/sim/src/industry/businesses.ts",
   "from": "        book.standing[into] = (book.standing[into] as number) + (book.standing[from] as number) * part;\n",

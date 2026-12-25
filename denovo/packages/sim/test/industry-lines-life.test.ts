@@ -178,6 +178,10 @@ describe('a business started', () => {
     }
     expect(contribution).toBeLessThan(0);
     expect(book.ramp[at]).toBe(0);
+    // What it has won is its standing, twenty-four equal parts, with which it holds its own from here on.
+    expect(book.standing[at]).toBeCloseTo(size, 3);
+    for (let m = 0; m < 120; m++) businesses.compete(state, still());
+    expect(book.income[at]).toBeGreaterThan(size * 0.8);
     // Some of its clients have moved on meanwhile, as everyone's do; none is on its list who is not on somebody's.
     expect(book.income[at]).toBeGreaterThan(size * 0.8);
     expect(book.income[at]).toBeLessThanOrEqual(size);

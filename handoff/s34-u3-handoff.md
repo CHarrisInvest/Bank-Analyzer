@@ -28,7 +28,7 @@ Base ee8aaa00. Branch `claude/phase-9-stage-34-industry`. Config `denovo/package
 | Home lending of a bank that holds no home loans is the nation's | Its office's county |
 | A wealth desk of the player's comes off trust only, an agency off brokerage and insurance only | Splitting a desk's wins over two filed lines: counted twice or guessed |
 | No season in home lending's income | The season of the loan market: the yearly line is unchanged by it |
-| Clients choose by standing: apart from takeovers and its counties' growth, a bank is chosen for twenty years by its standing of 2026 and by how it is liked | By what each holds now, as the game's deposits and home loans are drawn: small lasting differences compound (the first rule; both tables below). With the owner |
+| Clients choose by standing: apart from takeovers and its counties' growth, a bank is chosen for twenty years by its standing of 2026 and by how it is liked | By what each holds now, as the game's deposits and home loans are drawn: small lasting differences compound (the first rule; both tables below). The owner decided for standing, 25 December 2026 |
 | A county's own agents hold what the county pays in commissions, less the banks' part of the pool (or what the banks filed there, if less) | Nine times what the banks filed there: nothing where nobody filed |
 | Trading stands still, since nothing in the game moves a bank's trading book | Growing with assets, as before: the fault this stage mends |
 
@@ -74,7 +74,17 @@ The other banks' earnings move their marketing, that moves how hard they compete
 | Bank 2931: assets; fees; costs | $16.6B; $12.3B; $8.0B | $13.1B; $7.2B; $5.1B |
 
 (82.94% and 83.032% were read at earlier commits; the base of this stage gives 82.319%.) Why: 4152 earns on home lending alone and pays no dividend. Its fees were a share of assets fed by its own profits, and no longer are. It earned $695M on homes in year 1 and $131M in year 20: it spends less and less on marketing against what it filed, so it is chosen less. 2931's home lending triples in twenty years with homes' value and its own marketing; $3.3B of its $7.2B is "other", which still grows with its assets, as does nearly all of 1025's ($0.67B of $0.81B). The count of high returns is up by 7; counted, not tuned.
-With the first contest rule (see 4 above) the same table read 40.438%, $34.8B, 1.932%.
+**The contest rule: two versions.** The owner decided on 25 December 2026 ("Handle as recommended", as the coordinator passed it on): the second stays, for trust, brokerage and insurance, and mortgage banking alike. Both at U3, FAILURES-4, year 20, no figure of the config different:
+
+| | First: by what each holds now | Second: by standing |
+|---|---|---|
+| The five's share of the group's fees | 40.438% | 34.356% |
+| The group's fees; its return | $34.8B; 1.932% | $28.5B; 1.814% |
+| All banks' return; banks over 3% | 1.519%; 108 | 1.505%; 99 |
+| Home lending of 2931, from $1,172M in year 1 | $7,541M | $3,958M |
+| Home lending of 4152, from $695M in year 1 | $116M | $131M |
+
+It was the twenty-year run of the first that drew attention to the rule. The second's weakness: a bank that grows a lot is still chosen partly by its standing of 2026.
 
 For the coordinator's long games: `play.txt`. The four-economy comparison should show returns of all banks a little lower late in the game (trading stands still) and the $1B to $3B group's near the others'.
 
