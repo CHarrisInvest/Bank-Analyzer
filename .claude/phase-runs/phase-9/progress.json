@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 985,
+  "sequence": 986,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-25T13:44:21.885Z"
+    "heartbeat": "2026-12-25T13:50:33.401Z"
   },
   "base": "204a2564c110d888860d9625e2e600e80d657f30",
   "candidate": "0518cc72f07ea6c3eff1de0a4780dabf309a370f",
@@ -4529,6 +4529,13 @@
       "sha256": "88fb46af95a84da6d51a003e103cfae237e0df6a7fe593f8a3d9f93ecd5bbe21"
     },
     {
+      "path": "s30-fw3a-handoff-c.md",
+      "mode": "100644",
+      "blob": "eb49153b7cd4efae4b4e3a124eeb41c690940c55",
+      "bytes": 10887,
+      "sha256": "2fa55c5521a42b0c93d90014a03f49548c7c3d40a5e8aa61b8bd5e8b52d97898"
+    },
+    {
       "path": "s30-fw3a-handoff.md",
       "mode": "100644",
       "blob": "e28bf85b30e1d42d5f4c6fcac52d8f1fcb8015c2",
@@ -4709,6 +4716,13 @@
       "blob": "839205aa8d2fc57b48fa0f4c9b13098d203fae3a",
       "bytes": 2717,
       "sha256": "0f5e9180197bd5f86013a9d462df35a22a2dc2c813fe4718963dd6e4b44bd032"
+    },
+    {
+      "path": "s30-recheck-p5.md",
+      "mode": "100644",
+      "blob": "6c6e81e835bd72c1a7f1675a006b1e2a53e3a57b",
+      "bytes": 2371,
+      "sha256": "3e3083420cc02959c1205b1ff0cc66c8c192983054d72f3f063019868dc0db4b"
     },
     {
       "path": "s30-review-brief-2.md",
@@ -5298,7 +5312,7 @@
     "lastApprovedStage": 29,
     "status": "FIXING",
     "unit": "Whole stage, round 3",
-    "role": "builder",
+    "role": "reviewer",
     "completedUnits": [
       "a: routes, CDFI money, the 15% limit",
       "b: tax credits, impairment, CRA, brand, study"
@@ -5329,7 +5343,8 @@
       "Stage 30 round 3 frozen as tree 9254b0fd (side copy w30e): GitHub's checks started (commit 4bc949bc of the temporary branch) and the recheck of the four points by r1 and r2 begun; point 5 follows as a second part (s30-recheck-3c.md).",
       "Stage 30's supplied game 1 of 6, ten years: f83a3d6d581c357b / 993d6f234de26eb9; without the seven new accounts exactly Stage 29's e9df0be84706ffab / 122d8105035a9bd9 (s30-supplied-1.md). pins.ts re-pinned.",
       "Stage 30 round 3, tree 9254b0fd: GitHub run 51787757624 PASS (4,384 tests, 104 play runs, 147 deliberate errors; s30-suite-e.md). Speed against Stage 29 measured, three pairs (s30-w13.md).",
-      "Owner's answer on Stage 30 point 5, 25 December 2026: A. The load check alone now; the capital ratio of the bank's own companies in Stage 34 (owner-answer-s30-point5.md)."
+      "Owner's answer on Stage 30 point 5, 25 December 2026: A. The load check alone now; the capital ratio of the bank's own companies in Stage 34 (owner-answer-s30-point5.md).",
+      "Stage 30 point 5 mended in the load check alone (17 minutes; s30-fw3a-handoff-c.md): Treasury's row may stand below nothing by exactly what the bank's own companies take off its other assets, what they owe and the allowance on a cdc's loans. Tree 0518cc72 frozen (side copy w30f), GitHub started (81c6a00a), recheck's second part to r1 and r2 (s30-recheck-p5.md)."
     ],
     "assumptions": [],
     "reviewFindings": [
@@ -5361,10 +5376,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Unit a's builder mends the load check (point 5, A); then GitHub, the recheck of point 5 by r1 and r2, records, chain, commit"
+    "nextAction": "r1 and r2 on point 5 and the whole stage; GitHub on tree 0518cc72; then speed, records, chain, commit"
   },
-  "parent": "1a0d49cd8ec765ef8cf93cb44cd8f3673f31c83a",
+  "parent": "df543a178bae630ea2da16fe944ea5b17d0cc713",
   "event": "save",
-  "nonce": "1cae0671-e66b-47b0-a7a1-c21742d580f3",
-  "recordedAt": "2026-12-25T13:44:21.885Z"
+  "nonce": "64cdeb71-83e8-49ad-9c75-ba427f00a4a3",
+  "recordedAt": "2026-12-25T13:50:33.401Z"
 }
