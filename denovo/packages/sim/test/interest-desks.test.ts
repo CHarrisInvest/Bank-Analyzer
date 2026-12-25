@@ -196,6 +196,20 @@ describe('warehouse lines', () => {
     expect(x.book.lines.flatMap((f) => f.parcels).some((r) => r.missed !== undefined)).toBe(false);
     sound(engine, s);
   });
+  it('pays it once, where the loan itself cannot be settled in the month it catches up', () => {
+    const s = active();
+    notices(s, { notices: [{ id: 1, status: 'missed' }] });
+    const owed = new Map(late(s).map((r) => [r.id, need(r.missed)]));
+    expect(owed.size).toBeGreaterThan(0);
+    s.incidents.tail = 1;
+    notices(s, { notices: [{ id: 1, status: 'cure' }] });
+    const month = (id: string) => { const r = need(row(s)?.warehouse?.tape.find((t) => t.id === id)); return { ...r, own: Math.round((r.amount * r.rate * r.days) / 360) }; };
+    for (const [id, missed] of owed) expect(month(id)).toMatchObject({ action: 'carry', interest: month(id).own + missed });
+    s.incidents.tail = 0;
+    play(s);
+    for (const id of owed.keys()) expect(month(id).interest).toBe(month(id).own);
+    sound(engine, s);
+  });
   it('pays nothing it missed when the line fails', () => {
     const s = active();
     notices(s, { notices: [{ id: 1, status: 'missed' }] });
@@ -244,6 +258,11 @@ describe('loans to other banks', () => {
     const paid = engine.load(engine.save(s)), due = first(s).loanDue;
     play(paid);
     expect(need(row(paid)?.interbank?.tape.find((t) => t.id === 1)).collected).toBe(need(owed) + due + month(paid));
+    const stopped = engine.load(engine.save(s));
+    stopped.incidents.tail = 1;
+    notice(stopped, 'failed');
+    expect(first(stopped)).toMatchObject({ failed: true, blocked: true, loanDue: 0 });
+    expect(first(stopped).missed).toBeUndefined();
     notice(s, 'failed');
     expect(first(s).missed).toBeUndefined();
     expect(need(row(s)?.interbank).tape.find((t) => t.id === 1)).toMatchObject({ collected: 0, defaulted: true });
