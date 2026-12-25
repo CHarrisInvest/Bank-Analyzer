@@ -83,7 +83,8 @@ describe('what the bank holds in community development reaches every reader of i
   const v=creditQualityView(c,null,null,held),w=creditQualityView(c,null,null,without);
   expect(Math.round(100*(v.loans-w.loans))).toBe(25000000);
   expect(Math.round(100*(v.allowance.end-w.allowance.end))).toBe(last(held).reserve);
-  expect(Math.round(100*(v.allowance.begin+v.allowance.provision-v.allowance.chargedOff+v.allowance.recovered-v.allowance.end))).toBe(0);
+  // The sum of dollars may come to a hair under nothing, which rounds to -0.
+  expect(Math.abs(Math.round(100*(v.allowance.begin+v.allowance.provision-v.allowance.chargedOff+v.allowance.recovered-v.allowance.end)))).toBe(0);
   expect(v.products).toEqual(w.products);
  });
  it('income tax: the allowance is the only difference in time, and nothing else of the return moves',()=>{

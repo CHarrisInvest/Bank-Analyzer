@@ -14,7 +14,9 @@ const commercial = markets.loanTam.meta.loans.find(x => x.id === 'ci');
 if (!commercial) throw Error('Missing commercial market');
 commercial.flow.turnover = 1;
 commercial.products = ['ci_term', 'ci_line', 'abl', 'sba_7a', 'credit_card_business'];
-export const engine = createEngine(bankConfig, { assets: { ...fixtureAssets(), industry: industryFixture(), markets }, checkInvariants: true });
+// No outside company fails here (2026-12-25, Stage 33): one that failed in the first month of this seed took $10,000 from a bank that has only just the cash to launch the line.
+const config = { ...bankConfig, shocks: { ...bankConfig.shocks, suppliers: { ...bankConfig.shocks.suppliers, drawn: false } } };
+export const engine = createEngine(config, { assets: { ...fixtureAssets(), industry: industryFixture(), markets }, checkInvariants: true });
 export const line = 'abl';
 export const contract = { owned: true, firstLien: true, perfected: true, reviewed: true, accepted: true, limit: 200000000, receivable: 0.8, inventory: 0.5, expires: 180 } as const;
 export const terms: BusinessTerms = { line, route: { mode: 'build', platformCents: 1000000, rampMonths: 3, producers: 1 }, abl: contract };
