@@ -279,10 +279,23 @@ export function companyDebts(c: Catalog, books: EntityBooks | undefined, period:
   }
   return owed;
 }
-/** The same at the last three closes, which a quarter's average assets may need; undefined where none of them owed anything. */
+/**
+ * The allowance on the loans of the companies the group owns, at the close of `period`, cents: it joins Tier 2 under the limit (10 §2) at
+ * the bank for the companies the bank owns, and in the group's capital for all of them. A financial subsidiary is no part of the bank's.
+ */
+export function companyAllowance(c: Catalog, books: EntityBooks | undefined, period: number, scope: 'bank' | 'group'): number {
+  let set = 0;
+  for (const x of books?.children ?? []) {
+    if (x.since > period || (scope === 'bank' && (x.owner !== 1 || x.kind === 'financial_sub'))) continue;
+    set -= Number(periodRecord(x.ledger, period).closing[leafOf(c.chart, c.roles.allowance)]);
+  }
+  return set;
+}
+/** What they owed at the last three closes, which a quarter's average assets may need; undefined where none of them owed anything. */
 export function recentDebts(c: Catalog, books: EntityBooks | undefined, through: number): GameState['bank']['companyDebts'] {
   const owed = Array.from({ length: Math.min(MONTHS_PER_QUARTER, through + 1) }, (_, k) => companyDebts(c, books, through - k));
-  return owed.some((n) => n !== 0) ? { through, owed } : undefined;
+  const allowance = companyAllowance(c, books, through, 'bank');
+  return owed.some((n) => n !== 0) ? { through, owed, ...(allowance ? { allowance } : {}) } : undefined;
 }
 
 export function interests(c: Catalog, books: EntityBooks | undefined, period: number, owner: 1 | 2) {

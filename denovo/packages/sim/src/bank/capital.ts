@@ -105,6 +105,8 @@ export interface CapitalPosition {
 export interface CompanyDebts {
   readonly owed: number;
   readonly quarter: number;
+  /** The allowance on their loans, part of `owed`: it counts in Tier 2 beside the bank's own, both under the one limit (10 §2). Absent where there is none. */
+  readonly allowance?: number;
 }
 
 export interface CapitalInputs {
@@ -441,7 +443,7 @@ export function capitalFrom(
   const accumulatedOciIncluded = rules.aociOptOut && !inputs.mandatoryOci ? 0 : accumulatedOci;
 
   const { deductedInvestments,deductedTimingDta, cet1, tier1, deducted, items, riskWeightedAssets, tier2, totalCapital } =
-    regulatoryBase(rules, commonStockAndSurplus + retainedEarnings + accumulatedOciIncluded, dta, allowance, itemsFor,-leaf('3130'),-leaf('2240'),catalog.config.instruments.aggregate);
+    regulatoryBase(rules, commonStockAndSurplus + retainedEarnings + accumulatedOciIncluded, dta, allowance + (inputs.companyDebts?.allowance ?? 0), itemsFor,-leaf('3130'),-leaf('2240'),catalog.config.instruments.aggregate);
 
   let assets = 0;
   for (let p = period, n = 0; n < inputs.monthsIntoQuarter; p--, n++) assets += totalAssets(catalog, periodRecord(bank.ledger, p).closing);
@@ -533,6 +535,7 @@ export function capitalFrom(
 /** What a stored position was measured from, kept so it can be recomputed. */
 export interface CapitalBasis {
   readonly dta: { readonly lossCarryforward: number; readonly timing: number };
+  /** On what the bank itself holds, cents. */
   readonly allowance: number;
   /** Unrealized securities gains and their deferred tax, left out of exposures when accumulated OCI is left out of capital. */
   readonly excludedFromAssets: number;
@@ -557,7 +560,7 @@ function debtsFor(bank: PlayerBank, period: number, months: number): CompanyDebt
   const at = (p: number) => companyDebts.owed[Math.max(0, companyDebts.through - p)] ?? 0;
   let quarter = 0;
   for (let k = 0; k < months; k++) quarter += at(period - k);
-  return at(period) || quarter ? { owed: at(period), quarter } : undefined;
+  return at(period) || quarter ? { owed: at(period), quarter, ...(companyDebts.allowance ? { allowance: companyDebts.allowance } : {}) } : undefined;
 }
 
 /** Measures capital for the month just closed and stores it on the bank. Call right after the close. */
@@ -601,7 +604,7 @@ export function checkCapital(catalog: Catalog, bank: PlayerBank): string[] {
     if (again[key] !== stored[key]) failures.push(`${bank.name}: stored ${key} ${String(stored[key])} does not reconcile with ${String(again[key])} from its components`);
   }
   const debts = debtsFor(bank, stored.period, stored.monthsIntoQuarter);
-  if (debts?.owed !== stored.companyDebts?.owed || debts?.quarter !== stored.companyDebts?.quarter) failures.push(`${bank.name}: what its own companies owe is not in its capital ratios as it stands in their books`);
+  if (debts?.owed !== stored.companyDebts?.owed || debts?.quarter !== stored.companyDebts?.quarter || debts?.allowance !== stored.companyDebts?.allowance) failures.push(`${bank.name}: what its own companies owe is not in its capital ratios as it stands in their books`);
   let exposures = 0;
   for (const item of stored.items) if (!item.offBalance) exposures += item.exposure;
   const expected = stored.totalAssets + basis.allowance - basis.excludedFromAssets - stored.deductedLossCarryforwardDta - stored.deductedTimingDta - (stored.deductedInvestments??0) + (stored.companyDebts?.owed ?? 0);

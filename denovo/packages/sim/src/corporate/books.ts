@@ -1,7 +1,7 @@
 import { childInventory } from '../businesses/capital-markets';
 import { insurerBonds, requiredOf } from '../businesses/insurer-capital';
 import { childCommunity } from '../businesses/community';
-import { eliminate, interests, type EntityBooks } from '../businesses/books';
+import { companyAllowance, eliminate, interests, type EntityBooks } from '../businesses/books';
 import type { GameState } from '../game/state';
 /** H4, 06 §4. One wholly owned bank. No group cash account or writable group ledger. */
 import { coaConfigSchema, groupConfig as g, type BankConfig } from '@denovo/config';
@@ -168,7 +168,9 @@ export function consolidatedClose(catalog: Catalog, bank: Ledger, parent: Ledger
   const insurance = requiredOf(bankCatalog, children, period);
   // Their bonds, by risk, and the marks on them, which follow the bank's own choice to keep marks out of capital.
   const bonds = insurerBonds(bankCatalog, children, period);
-  return { record, totals: { ...(underwriting.length ? { underwriting } : {}), ...(community.length ? { community } : {}), ...(insurance ? { insurance } : {}), ...(bonds.items.length || bonds.oci ? { bonds } : {}), bank: subsidiary, parent: owner, consolidated, investment, due, debt, advance, preferred, bankPreferred, subordinated, adjustment:amount(p,'2246'),
+  // The allowance on its companies' loans, which joins Tier 2 with the bank's own.
+  const allowance = companyAllowance(bankCatalog, children, period, 'group');
+  return { record, totals: { ...(allowance ? { allowance } : {}), ...(underwriting.length ? { underwriting } : {}), ...(community.length ? { community } : {}), ...(insurance ? { insurance } : {}), ...(bonds.items.length || bonds.oci ? { bonds } : {}), bank: subsidiary, parent: owner, consolidated, investment, due, debt, advance, preferred, bankPreferred, subordinated, adjustment:amount(p,'2246'),
     doubleLeverage: owner.equity > 0 ? (investment + direct) / owner.equity : null,
     debtToEquity: owner.equity > 0 ? debt / owner.equity : null } };
 }
