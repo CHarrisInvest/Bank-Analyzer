@@ -97,6 +97,8 @@ export interface IndustryBusinesses {
   settle(state: IndustryState, contest: IndustryContest | null): void;
   /** The month's contest for clients, before any bank's month is reckoned. */
   compete(state: IndustryState, contest: IndustryContest | null): void;
+  /** A month that follows a given economy, in a game that has the businesses: its fees are the filed yield's, and accounts and trading keep to the bank's balance sheet for the months to come. */
+  follow(state: IndustryState, bank: number): void;
   /** A bank's fees this month but the rest, dollars, by family into `out` (length `FAMILIES`): once a month, after its deposits have moved. */
   earn(state: IndustryState, bank: number, out: Float64Array): number;
   /** What those fees cost this month: what is paid away, and people. */
@@ -379,21 +381,33 @@ export function createIndustryBusinesses(model: IndustryModel, { config, service
     for (let b = 0; b < n; b++) lent[b] = (lent[b] as number) * pace;
   }
 
+  /** Brings accounts, or a trading book, to what the bank holds now; returns what it earns a year on the average of then and now. */
+  function carry(state: IndustryState, book: BusinessState, b: number, k: number): number {
+    const at = b * F + k;
+    const before = book.stock[at] as number;
+    const income = book.income[at] as number;
+    if (!(before > 0)) return income;
+    const now = k === ACCOUNTS ? deposits(state, b) : trading(state, b);
+    book.income[at] = income * (now / before);
+    book.stock[at] = now;
+    return income * ((before + now) / 2 / before);
+  }
+
+  function follow(state: IndustryState, b: number): void {
+    if (!state.businesses) return;
+    carry(state, state.businesses, b, ACCOUNTS);
+    carry(state, state.businesses, b, TRADING);
+  }
+
   function earn(state: IndustryState, b: number, out: Float64Array): number {
     const book = state.businesses as BusinessState;
     let total = 0;
     for (let k = 0; k < F; k++) {
       const at = b * F + k;
-      const before = book.stock[at] as number;
-      const income = book.income[at] as number;
-      let earned = income;
-      if (before > 0 && (k === ACCOUNTS || k === TRADING)) {
-        // Earned on the average of what was held as the month opened and as it closes.
-        const now = k === ACCOUNTS ? deposits(state, b) : trading(state, b);
-        earned = income * ((before + now) / 2 / before);
-        book.income[at] = income * (now / before);
-        book.stock[at] = now;
-      } else if (k === MORTGAGE) earned = income * (lent[b] as number);
+      let earned = book.income[at] as number;
+      // Earned on the average of what was held as the month opened and as it closes.
+      if (k === ACCOUNTS || k === TRADING) earned = carry(state, book, b, k);
+      else if (k === MORTGAGE) earned *= lent[b] as number;
       out[k] = earned / MONTHS_PER_YEAR;
       total += out[k] as number;
     }
@@ -467,7 +481,7 @@ export function createIndustryBusinesses(model: IndustryModel, { config, service
     }
   }
 
-  return { placed, rates, rest, create, open, settle, compete, earn, spend, yearly, assume };
+  return { placed, rates, rest, create, open, settle, compete, follow, earn, spend, yearly, assume };
 }
 
 /** By county: home loans lent in a year by every lender, as the pipeline has them; a market's stock times its turnover where it has no such column. */

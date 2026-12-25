@@ -795,6 +795,7 @@ export function createIndustryMonth(model: IndustryModel, funding?: IndustryFund
       const own=lines!==null&&!opening;
       const fees=own?lines.earn(state,b,familyFees)+(lines.rest[b] as number)*assets/MONTHS_PER_YEAR
         :(slice?replaceYield(annual,assets,slice.rate,slice.income):annual) / MONTHS_PER_YEAR;
+      if (!built) businesses?.follow(state, b);
       // Its costs as built in a game, or at their share of its assets as filed in a replay of the banks' past, and what deposit insurance and the
       // size thresholds it crosses add to what its filings held (10 §8-§9).
       // Deposit insurance on its assets less its tangible equity as the month opened: the fund takes the whole, its costs move by the rate's change since the start.

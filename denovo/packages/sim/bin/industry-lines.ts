@@ -9,7 +9,7 @@ import { createEngine, createIndustryBusinesses, FAMILIES, type EngineOptions, t
 import type { IndustryAccrual } from '../src/industry/month';
 import { FIXTURE_BANKS, industryFixture, type FixtureBank } from '../test/industry-fixture';
 import { fixtureAssets } from '../test/macro-fixture';
-import { marketsFixture } from '../test/markets-fixture';
+import { marketsFixture, OFFICES } from '../test/markets-fixture';
 import { openAgency } from './agency';
 import { setup } from './treasury';
 
@@ -19,7 +19,7 @@ const PLACES = 4;
 const [ALDER, BIRCH] = FIXTURE_BANKS as [FixtureBank, FixtureBank];
 /** Client assets by bank, dollars: Alder files trust income and no balance. */
 export const CLIENTS = [0, 8000 * M, 0, 0, 0];
-/** Alder with a line of every kind the filings can leave in doubt, Birch with all five businesses, and Elm: one office's worth of a bank living on home loans made everywhere, whose costs could not hold a usual desk's. */
+/** Alder with a line of every kind the filings can leave in doubt, Birch with all five businesses, and Elm: one office, and a living from home loans made everywhere, whose costs could not hold a usual desk's. */
 export const BANKS: readonly FixtureBank[] = [
   { ...ALDER, values: { ...ALDER.values, incFiduciary: 0.9 * M, incBrokerageInsurance: 0.4 * M, incMortgageBanking: 1.2 * M, incTrading: -0.1 * M, incOtherNoninterest: 0.5 * M } },
   { ...BIRCH, values: { ...BIRCH.values, incFiduciary: 40 * M, incBrokerageInsurance: 12 * M, incMortgageBanking: 20 * M, incTrading: 6 * M, incOtherNoninterest: 15 * M } },
@@ -31,7 +31,7 @@ export const BANKS: readonly FixtureBank[] = [
 ];
 
 export function assets() {
-  const markets = marketsFixture();
+  const markets = marketsFixture({ offices: [...OFFICES, [4, 1, 11, 300 * M]] });
   const industry = industryFixture({ banks: BANKS });
   Object.assign(industry.seeds.table.columns, { fiduciaryAssets: Float64Array.from(CLIENTS) });
   markets.loanTam.meta.fees = servicePools.map((id) => ({ id, label: id, unit: id === 'treasury' ? 'count' : 'dollars', poolColumn: id, national: 30000 * serviceConfig.pools[id].unit, nationalBanks: id === 'wealth' ? 3000 * 250000 : null, switchRate: 0.12 }));

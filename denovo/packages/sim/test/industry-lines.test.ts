@@ -182,7 +182,7 @@ describe('a month of each business', () => {
     const at = bookOf(s).opened;
     businesses.compete(state, still({ lending: (at[0] as number) * 0.5, bankPart: at[1] as number, homeShare: share, homeShareNation: 0.1 }));
     businesses.earn(state, ELM, out);
-    // Elm holds no home loans and has no office: it lends in the nation, at half the pace and less the player's tenth.
+    // Elm holds no home loans, so nothing says where it lends: in the nation, at half the pace and less the player's tenth.
     expect(out[MORTGAGE]).toBeCloseTo(usual(ELM) * 0.5 * 0.9, 3);
     businesses.earn(state, ALDER, out);
     // Alder's three offices are two in the first county, which lends 4,000 of the 5,500 its two counties do, and one and a drive-through in the second.
