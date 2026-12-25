@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1105,
+  "sequence": 1106,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-25T23:22:28.802Z"
+    "heartbeat": "2026-12-25T23:23:57.238Z"
   },
   "base": "41129b21476af8cee75165e01edf85c3249983b5",
-  "candidate": "e79988e91774c5d987445ff3df93d6f3bd39cff3",
+  "candidate": "29945d8ebb9d99e0313343c4ffeca3f79088bcbf",
   "files": [
     {
       "path": "denovo/README.md",
@@ -896,23 +896,30 @@
     {
       "path": "docs/spec/24_design_decisions_and_realism_notes.md",
       "mode": "100644",
-      "blob": "3155ebeeb8b41f03a1fa97879f109d9aba45d620",
+      "blob": "dddf2a838a600febbfc3285b22ed3dc12b7899dd",
       "bytes": 1204499,
-      "sha256": "8d6556d3ac017e613c733a141ecef313a82a4823455b370a82b59ac9adbb013e"
+      "sha256": "bb1a7831e566dd4745b1261ac2e439f65a731ca406eeafe8d5361b535564d882"
     },
     {
       "path": "docs/spec/OWNER_DECISIONS.md",
       "mode": "100644",
-      "blob": "1941907eb97c6bd5dc07c1701310e158ab8d3903",
-      "bytes": 665140,
-      "sha256": "3abebe48a0546b3021f7272a63094b75ed5dce187d5f5973cdca207e81647d3d"
+      "blob": "a2e61639178c5555eceffa7e17b134d9ab665101",
+      "bytes": 665653,
+      "sha256": "3bab0ee054872c4ce4228a9159b90bfed2d180089b9af3fedb9f40a6f9bd7f1a"
+    },
+    {
+      "path": "docs/spec/RUNNING_A_PHASE.md",
+      "mode": "100644",
+      "blob": "df500db1fc33ccf026b51a173fb9cbe887c1114d",
+      "bytes": 10481,
+      "sha256": "e2047955f2d688556d31aec1d8cd30406389c29b9978b705bf4452c2d8c1aeff"
     },
     {
       "path": "docs/spec/STATUS.md",
       "mode": "100644",
-      "blob": "7ec265debb443baa355dcfce4cd0bfaa56554f60",
-      "bytes": 339500,
-      "sha256": "f4e4ce4bd7aef26cbf63c99435dfaaafed4d8c022456dbb16a6a010d0ff2c21c"
+      "blob": "c16f8c9e664c6f22ea57a5ee522cf65e542920ef",
+      "bytes": 339635,
+      "sha256": "3c7f9fbf29d75cf3b748345ccf933f461060cd7b2206fec4563334263eda4ec3"
     },
     {
       "path": "docs/spec/appendix_A_config_schemas.md",
@@ -6924,8 +6931,8 @@
     "ciCheck": null,
     "nextAction": "Fresh last review of Stage 33 (session of its own); W13; chain on GitHub; records; commit"
   },
-  "parent": "1e76f5da2e885c38aa018f65512c8745bcc0c033",
+  "parent": "7cd2b7a009e92bc55f035b258f298293fd7c99c5",
   "event": "save",
-  "nonce": "b398d24b-2612-4f67-9b84-72a4912e0590",
-  "recordedAt": "2026-12-25T23:22:28.802Z"
+  "nonce": "15c8ac09-bf96-47ce-b837-93e9a4869726",
+  "recordedAt": "2026-12-25T23:23:57.238Z"
 }

@@ -13969,7 +13969,7 @@ tests of rules the reviews had found untested or half tested. No arithmetic move
 Row 33 of 9.P1, in the [Phase 9 run](STATUS.md#phase-9-run-stages-2636). Base
 41129b21. Built in three units in a session of its own (9.33.3–4), the first
 two beside Stages 31 and 32, and joined onto Stage 32.
-[Decisions 9.33.1–47](OWNER_DECISIONS.md#phase-9-stage-33--shared-shocks).
+[Decisions 9.33.1–48](OWNER_DECISIONS.md#phase-9-stage-33--shared-shocks).
 [Worked examples and evidence](../../denovo/README.md#shared-shocks). Judgment
 figures, each with its reason, are in `config/data/macro/shocks.json`, frozen
 before any result.
