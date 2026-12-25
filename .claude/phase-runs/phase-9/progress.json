@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1094,
+  "sequence": 1095,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-25T22:19:45.703Z"
+    "heartbeat": "2026-12-25T22:20:47.503Z"
   },
   "base": "41129b21476af8cee75165e01edf85c3249983b5",
   "candidate": "1d356aa7559d325797d2c790fa30e055712d856b",
@@ -6307,6 +6307,13 @@
       "sha256": "48254f687af3091a9f45a0fe514f3393b2b9cce378b561ec97bdf5b3cbcbfaf6"
     },
     {
+      "path": "s34-u6-capital-review.md",
+      "mode": "100644",
+      "blob": "1d3cfe407547cf9dc8685ced02be641021835300",
+      "bytes": 804,
+      "sha256": "6286544752eec9a584e8fceb44f0ec1b4cd662779b11cd2123f978d5d86898c5"
+    },
+    {
       "path": "s34-u6-capital.patch.txt",
       "mode": "100644",
       "blob": "8d32c427bd2291fa225501ba60daf848499a3600",
@@ -6508,7 +6515,8 @@
       "Stage 34 part 2: units U4, U5 and U6 begun in three sessions on the owner's leave of 25 December to use further sessions, from Stage 33 in review with the four repairs joined (s34-briefs-u456.md, s34-j.patch.txt).",
       "Stage 34: U3 and U7 PASS at 3587d7b7 (s34-u37-pass.md). U6's two points of capital at 5b9ae41 in early review (s34-u6-capital-handoff.md, s34-u6-capital.patch.txt).",
       "Stage 34 U5 part 1, missed interest at the desks, 9440a9f0, in early review (s34-u5-interest-handoff.md, s34-u5-interest.patch.txt).",
-      "Owner, 25 December 2026, about 22:20 UTC: Stage 33 sets its 17 older test files again, with the asset-based bench and the syndication scene, and what the corrections still move, on the same terms (owner-answer-s33-older-tests.md). The open item asked at 22:16 is closed."
+      "Owner, 25 December 2026, about 22:20 UTC: Stage 33 sets its 17 older test files again, with the asset-based bench and the syndication scene, and what the corrections still move, on the same terms (owner-answer-s33-older-tests.md). The open item asked at 22:16 is closed.",
+      "Stage 34 U6 capital PASS at 5b9ae41 (s34-u6-capital-review.md); step (c), the allowance out of two divisors, taken by default to match the owner's words (debts)."
     ],
     "assumptions": [],
     "reviewFindings": [
@@ -6551,7 +6559,8 @@
       "For Stage 34, from t2's recheck of Stage 31: an altered save can name an invented place for a title company that has closed (title-company.ts:109); nothing comes of it.",
       "For Stage 34, first: home construction loans kept one by one are recorded at their whole size while a twelfth is lent as they close (bank/material.ts formLoans against bank/loan-book.ts originateLoans; useAtClosing). From Phase 4 stage 7, 46c685c8. With the monthly checks on, a bank that offers construction_1to4 stops within months; in the player's build it plays on with a wrong record. No other product is drawn in steps. Not in the default game nor the chain. A repair moves losses, so it is reviewed as money.",
       "For Stage 34, from u1: a title company's signing check takes the parent's free cash without the parent's bills of the month; an order within some $4,400 of all of it is signed and then refused at settlement. With the batches of capital.",
-      "Before the owner, asked 25 December 2026 about 22:16 UTC: may Stage 33 set its 17 older test files again (suppliers), with the asset-based bench without failing companies and the syndication scene at 4.99? The coordinator had wrongly told the builder it was approved; the owner's leave covered the standard game's two pins and Stage 34's tests. Nothing committed."
+      "Before the owner, asked 25 December 2026 about 22:16 UTC: may Stage 33 set its 17 older test files again (suppliers), with the asset-based bench without failing companies and the syndication scene at 4.99? The coordinator had wrongly told the builder it was approved; the owner's leave covered the standard game's two pins and Stage 34's tests. Nothing committed.",
+      "Source check for the owner, Phase 12: the loan loss allowance over 1.25% of risk-weighted assets does not come off those assets, at the bank or the group; 10 §2 is silent; it errs on the strict side."
     ],
     "blockers": [],
     "wholeStagePass": false,
@@ -6560,8 +6569,8 @@
     "ciCheck": null,
     "nextAction": "Stage 33 correction round 1, rechecks, fresh full review"
   },
-  "parent": "c678d9c8130841b0f8945237f6cba14cc9cfe1ed",
+  "parent": "f32418718b0a0d743ebd42a99cf39360f17ef408",
   "event": "save",
-  "nonce": "52d2a8a4-0420-4ad4-af81-cf812e6602ad",
-  "recordedAt": "2026-12-25T22:19:45.703Z"
+  "nonce": "71a08d0b-f16d-4088-849f-64da8b2df12b",
+  "recordedAt": "2026-12-25T22:20:47.503Z"
 }
