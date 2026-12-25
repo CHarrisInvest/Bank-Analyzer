@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 993,
+  "sequence": 994,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-25T14:51:38.309Z"
+    "heartbeat": "2026-12-25T14:51:55.994Z"
   },
   "base": "204a2564c110d888860d9625e2e600e80d657f30",
   "candidate": "bc7dfb9bf503d5b4d8585fbbae2e0280a0d9eb5e",
@@ -5387,7 +5387,7 @@
     "stage": 30,
     "stageBase": "204a2564c110d888860d9625e2e600e80d657f30",
     "lastApprovedStage": 29,
-    "status": "VERIFYING",
+    "status": "READY_TO_PUSH",
     "unit": "Whole stage",
     "role": "coordinator",
     "completedUnits": [
@@ -5482,14 +5482,14 @@
       "For Stage 34, the owner's decision: what a company the bank itself owns owes is added back to the bank's risk-weighted assets, for merchantSub, leasing, securitizationOffice, swapOffice and cdc at once; the load check then returns to its plain form."
     ],
     "blockers": [],
-    "wholeStagePass": false,
-    "localGatesPass": false,
+    "wholeStagePass": true,
+    "localGatesPass": true,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Commit and publish Stage 30"
+    "nextAction": "Commit and publish Stage 30, then the six jobs of De Novo checks"
   },
-  "parent": "3a52237285d49f32b5a7ba44efafff20da5624e6",
+  "parent": "c10a13d2d912955617ea7e7b35a1452511978463",
   "event": "save",
-  "nonce": "fa915c04-f57a-467d-a84a-954f6e205701",
-  "recordedAt": "2026-12-25T14:51:38.309Z"
+  "nonce": "0533744d-8f96-48e4-a3d4-7dd15678e62b",
+  "recordedAt": "2026-12-25T14:51:55.994Z"
 }
