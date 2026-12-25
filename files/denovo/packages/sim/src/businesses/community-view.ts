@@ -15,7 +15,10 @@ export function communityView(c: Catalog, s: GameState, b: BusinessCase) {
   // A month's costs over what a dollar of loans earns above money of the same term, after the losses expected.
   const fixed = costOf(c, partner, d?.seats || staffOf(route), true, [], 'open').cost, [low, high] = q.loan.spread;
   const margin = (low + high) / 2 - q.loan.failure * q.loan.severity - (partner ? q.service : 0);
+  // Over the last twelve closes: what a dollar held paid, and what of it was lost.
+  const year = (d?.history ?? []).slice(-12), stock = year.reduce((n, x) => n + x.stock, 0), of = (f: (x: (typeof year)[number]) => number) => stock ? (12 * year.reduce((n, x) => n + f(x), 0)) / stock : null;
   return {
+    kpis: { held: committed(book), promised: promised(book), yield: of((x) => x.work.loanInterest + x.work.depositInterest), lossRate: of((x) => x.work.chargedOff + x.work.lost - x.work.recovered), toLimit: holder === 'parentSub' ? null : cap - count.total },
     current: h, policy: d?.policy, expires: d?.expires, holdings: book.map((x) => ({ ...x, name: (x.kind === 'loan' ? 'Community development fund ' : 'Community development bank ') + x.id, unfunded: x.amount - x.funded })),
     held: committed(book), promised: promised(book), offers: (d ? offersOf(d) : []).map((x) => ({ ...x, part: share(q, x.amount, part) })),
     limit: { cap, ...count, room: Math.max(0, cap - count.total), share: q.limit, binds: holder !== 'parentSub', basis: 'Total capital at the last close. Counts loans, deposits and promises at what they are carried at before any allowance, and the bank’s money in its corporation once. Under the rules as they stand some of this may not count: check with counsel.' },

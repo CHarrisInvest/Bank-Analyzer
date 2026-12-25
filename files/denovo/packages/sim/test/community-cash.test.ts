@@ -257,6 +257,7 @@ describe('a save',()=>{
   const x=need(engine.businesses(s).cases[0]) as unknown as {community:{limit:{cap:number;total:number;room:number;binds:boolean};held:number;guidance:string;breakEven:{balance:number}}};
   expect(x.community).toMatchObject({held:25000000,limit:{total:25000000,binds:true,room:x.community.limit.cap-25000000}});
   expect(x.community.guidance).toContain('15%');
+  expect(engine.businesses(s).cases[0]?.community?.kpis).toMatchObject({held:25000000,promised:0,yield:0,lossRate:0,toLimit:x.community.limit.room});
   expect(x.community.breakEven.balance).toBeGreaterThan(1e9);
  });
 });
