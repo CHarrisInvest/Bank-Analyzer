@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 817,
+  "sequence": 818,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-25T00:03:51.257Z"
+    "heartbeat": "2026-12-25T00:14:00.627Z"
   },
   "base": "cff85516bb486de277ca68ca6dad3b2e50778869",
   "candidate": "fbd13a85bb29c7c2beae61bdf61a6e940846edfc",
@@ -4221,6 +4221,13 @@
       "sha256": "9e39a6047756663eba96c9b48033dfa92255c2d72be5721f07bb4339dfde6699"
     },
     {
+      "path": "s29-y2-report.md",
+      "mode": "100644",
+      "blob": "8f954877a9ab06ae1144868bf6dc8749014391af",
+      "bytes": 9157,
+      "sha256": "6e258ca2a0a8caae43c0850e096d45c767059436b54ba25d316a0a68f1d29919"
+    },
+    {
       "path": "s31-lessons.md",
       "mode": "100644",
       "blob": "8060916a94c2cb51cb3e80ec28c212d9f8d1ad64",
@@ -4498,9 +4505,9 @@
     "stage": 29,
     "stageBase": "cff85516bb486de277ca68ca6dad3b2e50778869",
     "lastApprovedStage": 28,
-    "status": "REVIEWING",
+    "status": "VERIFYING",
     "unit": "Whole stage",
-    "role": "reviewer",
+    "role": "builder",
     "completedUnits": [],
     "fixAttemptsUsed": 2,
     "checks": [
@@ -4546,7 +4553,8 @@
       "Owner, 24 December 2026: a second session builds Stage 31 once Stage 29 is committed, on its own temporary branch claude/phase-9-stage-31, never merged directly; this session reviews, merges and commits (owner-answer-second-session.md, s31-session-brief.md).",
       "Owner, 24 December 2026: a third and final whole-stage correction round for Stage 29, on the terms in owner-answer-third-round.md. Opened about 22:50 UTC (s29-fix-w3.md). If the full review after it fails, stop and go back to the owner.",
       "Correction to the entry before: the third round of Stage 29 opened at 22:36 UTC, not about 22:50.",
-      "Whole-stage round 3 of Stage 29 handed in READY after 34 minutes (s29-fw3-handoff.md). Defaults taken: no interest on late tax, federal part first, tax before staff."
+      "Whole-stage round 3 of Stage 29 handed in READY after 34 minutes (s29-fw3-handoff.md). Defaults taken: no interest on late tax, federal part first, tax before staff.",
+      "After the PASS only tests are added (y1 finding 1; y2 findings 2, 3, 4) and records filled: no engine or config change. y2 finding 1 (support refused for a month when the bank slips to adequately capitalized as the order settles) is written into 9.29.41 as it is; y2 findings 5 and 7 go to Stage 34."
     ],
     "assumptions": [
       "W8 unused for Stage 29. Agents play no game on supplied data. Frozen: s29-checklist.md, s32-checklist.md.",
@@ -4565,7 +4573,8 @@
       "FAIL, whole stage of 29, fresh reviewer w3 on tree 3ee48ad0: F1, the game stops when a state takes over a company already winding down that had a bill unpaid the month before (missed by both full reviews); F2, support goes in under a consent order when the bank is also undercapitalized (from round 1). Everything else of the round holds. See s29-w3-report.md.",
       "PASS, whole stage of 29, fresh reviewer x1 (money, capital, catastrophe, study) on tree 3e44e437: 0 cents of difference over about 2,300 months. Non-blocking: a company its state ends keeps an income tax refund due to it, which the group goes on counting; the group carries a taken-over company deficit until the hand-over. See s29-x1-report.md.",
       "FAIL, whole stage of 29, fresh reviewer x2 on tree 3e44e437: F1, the game stops when a solvent insurer owes a quarterly tax while its cash is out on claims its reinsurer has yet to pay (settle.ts:448); F2, support settles though the bank is undercapitalized by the settlement's own measure (settle.ts:276). See s29-x2-report.md.",
-      "PASS, whole stage of 29 after round 3, fresh reviewer y1 (money, capital, catastrophe, study) on tree c5ad64de: 42 games, 3,170 months, 0 cents. Three non-blocking: one save check with no test that needs it (insurer.ts:319), the storm probe's window, a stale sentence in STATUS item 42. See s29-y1-report.md."
+      "PASS, whole stage of 29 after round 3, fresh reviewer y1 (money, capital, catastrophe, study) on tree c5ad64de: 42 games, 3,170 months, 0 cents. Three non-blocking: one save check with no test that needs it (insurer.ts:319), the storm probe's window, a stale sentence in STATUS item 42. See s29-y1-report.md.",
+      "PASS, whole stage of 29 after round 3, fresh reviewer y2 (authority, lifecycle, saves, pool, tests) on tree c5ad64de: about 6,000 months of play, 27,886 altered fields, nothing blocking, seven non-blocking. See s29-y2-report.md. With y1 this is the whole-stage PASS of Stage 29."
     ],
     "openItems": [
       "Carried from Stage 28: every open item of STATUS (2-11, 13-16, 19, 21, 23, 25-29, 31-34, 37) with the destination written there. Items 30, 35 and 36 are closed.",
@@ -4579,10 +4588,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Two fresh reviewers y1, y2 on side copy w29d; GitHub suite with probes on the same tree; records agent. If either fails on a blocking finding, stop and go back to the owner. Then W13, chain, commit; then the second session for Stage 31 and Stage 30 here"
+    "nextAction": "Test lines by the unit D builder; prove that only tests and records differ from tree c5ad64de; W13; chain; records; commit Phase 9, Stage 29: Underwriting; publish; CI"
   },
-  "parent": "f37d2d1f8aac794d6320cb6590643128ca7b23bf",
+  "parent": "f2970054ff015011c4041dcba638035692792cf5",
   "event": "save",
-  "nonce": "d4aba9f1-459d-4ce3-96e2-c0abc362d798",
-  "recordedAt": "2026-12-25T00:03:51.257Z"
+  "nonce": "86e9eded-8bb6-48d8-b589-1f329df8fbb3",
+  "recordedAt": "2026-12-25T00:14:00.627Z"
 }
