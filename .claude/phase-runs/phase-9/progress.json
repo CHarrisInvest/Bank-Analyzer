@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 869,
+  "sequence": 870,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-25T02:32:24.867Z"
+    "heartbeat": "2026-12-25T02:35:24.823Z"
   },
   "base": "204a2564c110d888860d9625e2e600e80d657f30",
-  "candidate": "ed5f459b9dbb6a0a6a72920992b658aa43e75613",
+  "candidate": "717d2fd0ec413339743ab12edf4d1bd9783eb768",
   "files": [
     {
       "path": "denovo/packages/config/data/accounting/coa.json",
@@ -224,9 +224,9 @@
     {
       "path": "denovo/packages/sim/src/businesses/community-validation.ts",
       "mode": "100644",
-      "blob": "667cd305cad659d5637f1b1c7d29e0cdb48a355d",
-      "bytes": 14285,
-      "sha256": "84c0f745fe8130e5f1b37b446fff79eb6332ddcf266059ab0af9040ee87d808a"
+      "blob": "cba5e7b6fc1a0db740bad80831dd12a7b2c48a5e",
+      "bytes": 14440,
+      "sha256": "c0e3a7c0e7015a0aa5b5086f8bd73118acce705dfba84b028bc3657bf1c9db39"
     },
     {
       "path": "denovo/packages/sim/src/businesses/community-view.ts",
@@ -427,9 +427,9 @@
     {
       "path": "denovo/packages/sim/test/community-funds.test.ts",
       "mode": "100644",
-      "blob": "0613cd3fd367fd246de0f68c1c4c346b16c13b50",
-      "bytes": 11103,
-      "sha256": "10731fea4033736548bc21359432329e0b3bfb7c8cfe96a0a8f08453883ed1f4"
+      "blob": "1c2a09b92793227b63629c3798b8abcbc03637a7",
+      "bytes": 12369,
+      "sha256": "74c6476a9dc05ed6f247c6bf11e47a87388d0dd5722ae00052a30905a937412a"
     },
     {
       "path": "denovo/packages/sim/test/community-limit.test.ts",
@@ -462,9 +462,9 @@
     {
       "path": "denovo/packages/sim/test/community-tax.test.ts",
       "mode": "100644",
-      "blob": "2570efbfb19d1872f09bfde3804e927dfd4119ff",
-      "bytes": 14224,
-      "sha256": "182a54269260ddb74c640d0f8cb00eff2ee3fff3871b58498632afc5597b85bf"
+      "blob": "14e8346264cfec910209296edfee1a350e1ebff8",
+      "bytes": 18932,
+      "sha256": "1c9f42e9dd7c1ae55ace2d61a9932d8a4893f520f2ee59e1e3327fc6b76d0dfe"
     },
     {
       "path": "denovo/packages/sim/test/previous-books.ts",
@@ -4592,8 +4592,8 @@
     "ciCheck": null,
     "nextAction": "Unit b builder wires the credits in and ends the stage's build; then GitHub suite, whole-stage review"
   },
-  "parent": "81ecdbf6a60940b35ae7b7485ff8f3d1a2460ffe",
+  "parent": "e0a29b4f2fe9f27cebe679d25d7cc4c5ff475575",
   "event": "save",
-  "nonce": "ae16e075-4be8-428a-8da0-8ee810820218",
-  "recordedAt": "2026-12-25T02:32:24.867Z"
+  "nonce": "c19cfa8e-8a24-435b-a831-7e3546a00848",
+  "recordedAt": "2026-12-25T02:35:24.823Z"
 }

@@ -45,15 +45,17 @@ function invalidEvidence(c:Catalog,s:GameState,d:Desk,h:Close,prev:Close|undefin
  * The return's credits, worked again from the first close: what the bank's funds brought each month, against the
  * federal tax its archived return shows, must give every close's use, carry and tax, and the table that is saved.
  * What a review recognized rests on an outlook no close keeps: it is held to what could be recognized. A packet
- * starts in the middle of the years, so there the saved table is only tied to its last close.
+ * carries no closes: there the table is only checked in itself, and against the ledger with the bank's other books.
  */
 export function invalidCredits(c:Catalog,s:GameState,packet:boolean,tick:boolean){
  const book=s.bank.tax.credits,last=s.closes.at(-1)?.bank.tax,{taxCredits:rules,tax:{federalRate,stateRate,nolUsageLimit}}=c.config,calendar=createCalendar(c.config.game.startDate);
  if(!book)return s.closes.some(x=>x.bank.tax.credits)||!!s.bank.tax.limits?.some(l=>l.credits);
  const december=calendar.isYearEnd(monthIndex(openPeriod(s.bank.ledger)-1)),ends={back:book.back,losses:book.losses,saved:book.saved};
+ const muddled=book.rows.some((r,i)=>i>0&&r.year<=Number(book.rows[i-1]?.year))||[book.back,book.losses,book.saved].some(n=>!Number.isSafeInteger(n)||n<0);
+ if(packet&&!last)return muddled;
  if(!last?.credits||carriedCredits(book.rows)!==last.credits.carried||book.support!==last.credits.support||book.expense!==last.credits.expense||
   december&&(book.back||book.losses||book.saved||usedNow(book.rows))||!december&&(!same(ends,{back:last.credits.back,losses:last.credits.losses,saved:last.credits.saved})||usedNow(book.rows)!==last.credits.used)||
-  book.rows.some((r,i)=>i>0&&r.year<=Number(book.rows[i-1]?.year)))return true;
+  muddled)return true;
  if(packet||tick)return false;
  let rows:CreditYear[]=[],back=0,losses=0,saved=0,support=0,used=0,limits:(CreditLimit|undefined)[]=[],begun=false;
  for(const [m,close] of s.closes.entries()){

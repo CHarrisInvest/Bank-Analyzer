@@ -209,3 +209,89 @@ describe('a bank that holds two funds',()=>{
   for(const f of changes)expect(broken(f),f.toString()).toBe(true);
  });
 });
+
+// A bank that earns enough to be taxed: its people cost a quarter of the usual. New markets funds fail often enough to see one go.
+const paid=bench({...bankConfig,staffing:{...bankConfig.staffing,pay:{...bankConfig.staffing.pay,loading:.35}},community:{...bankConfig.community,funds:{...bankConfig.community.funds,nmtc:{...bankConfig.community.funds.nmtc,failure:.25}}}});
+let years:Uint8Array[]|undefined;
+/** The bank at the end of June of each of four years, a new markets fund signed each July from 2028. */
+function taxed(k:number){
+ if(!years){
+  const s=paid.working();
+  paid.play(s,7);years=[];
+  for(let i=0;i<4;i++){paid.send(s,takes(...ask(s,[{kind:'nmtc',amount:50000000}])));paid.play(s,11);years.push(paid.engine.save(s));}
+ }
+ return paid.engine.load(years[k] as Uint8Array);
+}
+describe('a bank with tax to pay',()=>{
+ it('recognizes what its record supports, takes it out of CET1 in full at the bank, and out of risk weights and leverage',()=>{
+  let seen=0;
+  for(const k of [0,1,2,3]){
+   const s=taxed(k),t=s.bank.tax,x=need(t.credits),cap=need(s.bank.capital),basis=need(s.bank.capitalBasis);
+   if(!x.support)continue;
+   seen++;
+   expect(basis.dta.lossCarryforward).toBe(t.recognizedLoss+x.support);
+   expect(cap.deductedLossCarryforwardDta).toBe(t.recognizedLoss+x.support);
+   const before=cap.commonStockAndSurplus+cap.retainedEarnings+cap.accumulatedOciIncluded-t.recognizedLoss-x.support-cap.deductedTimingDta;
+   expect(cap.cet1).toBe(before-(cap.deductedInvestments??0));
+   expect(cap.items.reduce((n,i)=>n+(i.offBalance?0:i.exposure),0)).toBe(cap.totalAssets+basis.allowance-basis.excludedFromAssets-cap.deductedLossCarryforwardDta-cap.deductedTimingDta-(cap.deductedInvestments??0));
+   expect(s.bank.tax.valuationAllowance).toBe(t.dtaLossCarryforward+t.dtaTimingDifferences+carriedCredits(x.rows)-t.recognizedLoss-t.recognizedTiming-x.support);
+  }
+  expect(seen).toBeGreaterThan(0);
+ });
+ it('gives credits back as tax when a fund fails, pays it with the next estimate, and is worked again on a load',()=>{
+  const s=taxed(2);
+  let back=0,failed=-1,settled=false;
+  for(let m=0;m<24;m++){
+   paid.play(s);
+   const h=last(s),at=s.meta.monthIndex-1,t=need(s.closes[at]).bank;
+   if(h.work.failed.length&&failed<0){
+    failed=at;
+    expect(h.work.impaired).toBeGreaterThan(0);
+    const gone=h.work.taken.reduce((n,x)=>n+x[1],0);
+    back=need(t.tax.credits).back;
+    expect(gone).toBeGreaterThan(0);
+    // What no closed year had used is lost; the rest is tax.
+    expect(back+need(s.bank.tax.credits).rows.reduce((n,r)=>n+r.lost,0)).toBe(gone);
+    expect(t.tax.federal.current).toBeGreaterThanOrEqual(back);
+   }
+   // The next quarter opens with the payment of all that stood unpaid, what was taken back in it.
+   if(failed>=0&&at>failed&&at%3===0&&!settled){
+    const {federal,state}=need(s.closes[at-1]).bank.tax;
+    expect(federal.unpaid+Math.max(0,state.unpaid)).toBeGreaterThan(0);
+    expect(t.flows.paid).toBe(Math.max(0,federal.unpaid)+Math.max(0,state.unpaid));
+    settled=true;
+   }
+   expect(paid.engine.hash(paid.engine.load(paid.engine.save(s)))).toBe(paid.engine.hash(s));
+   if(failed>=0&&at===failed+4)break;
+  }
+  expect(failed).toBeGreaterThan(0);
+  expect(back).toBeGreaterThan(0);
+  expect(settled).toBe(true);
+ });
+ it('holds old credits to the limit once its owners change, whatever is asked before',()=>{
+  const s=taxed(1),{engine:e}=paid,quote=()=>need(e.common(s).prices.find(p=>p.action==='placement')?.quote).price;
+  const before=e.hash(s);
+  quote();quote();
+  expect(e.hash(s)).toBe(before);
+  paid.sign(s,{common:{action:'placement',authorized:true,issuer:1,shares:9000000,price:quote(),minimum:1,settle:s.meta.monthIndex+2}});
+  paid.play(s,3);
+  const [l]=need(s.bank.tax.limits),held=need(l?.credits);
+  expect(s.common.registers.at(-1)?.change).toBe(true);
+  expect(held.held).toBeGreaterThan(0);
+  expect(s.bank.tax.limits).toHaveLength(1);
+  for(let m=0;m<14;m++){
+   paid.play(s);
+   const x=need(need(s.bank.tax.limits)[0]);
+   expect(x.credits?.used).toBeLessThanOrEqual(Number(x.credits?.prior)+Math.floor((x.available+x.federal.carry-Math.max(0,x.federal.used-x.federal.priorUse))*rate+1e-6));
+   expect(e.hash(e.load(e.save(s)))).toBe(e.hash(s));
+  }
+  const bytes=e.save(s),z=e.load(bytes),c0=need(need(z.bank.tax.limits)[0]?.credits);
+  c0.held++;
+  expect(()=>e.load(e.save(z))).toThrow();
+ });
+ it('packs its open credit years for a forecast, and the forecast goes on from them',()=>{
+  const s=taxed(3),e=paid.engine,packed=e.loadForecast(e.forecastPacket(s));
+  expect(packed.bank.tax.credits).toEqual(s.bank.tax.credits);
+  expect(e.forecast(packed,{months:14})).toEqual(e.forecast(s,{months:14}));
+ });
+});

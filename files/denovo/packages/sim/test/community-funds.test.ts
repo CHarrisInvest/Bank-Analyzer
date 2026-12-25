@@ -131,6 +131,24 @@ describe('impairment',()=>{
  });
 });
 
+describe('where nothing is drawn',()=>{
+ it('takes the odds of a failure times what it would cut and write down, month by month',()=>{
+  const x=market({amount:312000,funded:312000,balance:312000,credits:390000}),whole=fundMonth(q,x,1,2026,1,false,rate),usual=fundMonth(q,x,1,2026,1,false,rate,.01);
+  expect(whole).toMatchObject({impaired:312000,credit:0});
+  // One in a hundred: $39 of credits and $31.20 of cost.
+  expect(usual).toMatchObject({lostCredit:3900,impaired:3120,taken:[]});
+  expect(usual.credit).toBe(Math.round((390000-3900)*5/39));
+  // To the end nothing is left over, and nothing is lost twice.
+  let f:Fund|null=x,gone=0,ran=0,credits=0,lost=0;
+  for(let m=1;f;m++){const r:FundMonth=fundMonth(q,f,m,year(m),1,false,rate,.001);gone+=r.impaired;ran+=r.amortized;credits+=r.credit;lost+=r.lostCredit;f=r.fund;}
+  expect([gone+ran,credits+lost]).toEqual([312000,390000]);
+  expect(gone).toBeGreaterThan(0);
+ });
+ it('writes nothing down of a housing fund at a price in the config: one failure never does',()=>{
+  const x=homes({amount:92000000,funded:92000000,balance:92000000,credits:100000000,losses:92000000});
+  expect([fundMonth(q,x,18,2027,.1,false,rate).impaired,fundMonth(q,x,18,2027,.1,false,rate,.01).impaired]).toEqual([0,0]);
+ });
+});
 describe('installments',()=>{
  it('keeps a fund that is over until the last payment is made, and then writes that off',()=>{
   const x=homes({funded:758700,balance:0,credits:0,losses:0});
