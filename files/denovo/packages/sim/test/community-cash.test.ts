@@ -140,10 +140,12 @@ describe('two events in one month, or a month apart',()=>{
  const money:typeof orders={capitalize:s=>b.fund(s,'capitalize',50000000,1),advance:s=>b.fund(s,'advance',5000000,1)};
  const starts={bank:saved(()=>{const s=bank();b.send(s,takes(...ask(s,[{amount:50000000,draws:4}])));ask(s,[{amount:25000000}]);return s;}),
   cdc:saved(()=>{const s=cdc();b.send(s,takes(...ask(s,[{amount:50000000,draws:4}])));ask(s,[{amount:25000000}]);return s;})};
- for(const owner of ['bank','cdc'] as const)it('at the '+owner+': every pair of orders is refused or plays on, saved and loaded',()=>{
+ const counts={bank:0,cdc:0};
+ // A corporation takes seven orders: in three parts by the one given first, since a slow machine plays them all too slowly for one test.
+ for(const [owner,part,parts] of [['bank',0,1],['cdc',0,3],['cdc',1,3],['cdc',2,3]] as const)it('at the '+owner+(parts>1?', part '+(part+1)+' of '+parts:'')+': every pair of orders is refused or plays on, saved and loaded',()=>{
   const all={...orders,...(owner==='cdc'?money:{})};
   let played=0;
-  for(const [x,one] of Object.entries(all))for(const [y,two] of Object.entries(all)){
+  for(const [k,[x,one]] of Object.entries(all).entries())if(k%parts===part)for(const [y,two] of Object.entries(all)){
    if(x===y)continue;
    const s=starts[owner]();
    if(b.refused(s,one(s))||b.refused(s,two(s)))continue;
@@ -151,7 +153,9 @@ describe('two events in one month, or a month apart',()=>{
    // An exit signed with an order for more takes nothing on; what was promised before is still drawn.
    if((x==='runoff'||y==='runoff')&&(x==='take'||y==='take'))expect(desk(s).history.at(-2)?.deals).toEqual([]);
   }
-  expect(played).toBeGreaterThan(owner==='bank'?5:14);
+  counts[owner]+=played;
+  expect(played).toBeGreaterThan(owner==='bank'?5:1);
+  if(part===parts-1)expect(counts[owner]).toBeGreaterThan(owner==='bank'?5:14);
  });
  it('a runoff in the month after a purchase, and one before anyone was hired',()=>{
   const s=bank();
