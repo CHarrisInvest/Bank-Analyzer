@@ -9,6 +9,7 @@ import {
 } from '../src/index';
 import { PAYING } from '../src/bank/material';
 import { commitmentsProblem } from '../src/bank/commitments';
+import { openingLoanExposure } from '../src/game/loan-mandates';
 import { need } from './syndication-fixture';
 
 const $ = money.fromDollars, TIER = 2, HOMES = 'construction_1to4';
@@ -183,6 +184,8 @@ describe('home construction loans kept one by one', () => {
       expect(x.material.loans).toHaveLength(records);
       if (records) expect(x.material.loans[0]).toMatchObject({ lent, committed: lent, participated: asked - lent, balance: Math.round(lent / 12) });
       expect(x.held()).toBe(Math.round(lent / 12));
+      // What the bank may lend the same borrower beside it, or buy of its loans, counts all it has agreed to.
+      if (records) expect(openingLoanExposure(1, x.material, []).map((row) => row.principal)).toEqual([lent]);
     }
   }));
 });

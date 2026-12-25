@@ -93,6 +93,28 @@ describe('a community development corporation that cannot pay its bills',()=>{
   expect(cap.totalRatio).toBeCloseTo(1.603,2);
   expect(cap.totalCapital/(cap.riskWeightedAssets-owed)).toBeCloseTo(1.83,2);
  });
+ it('with one person and the bills of a month: the first case of 9.30.50',()=>{
+  const one={mode:'build',producers:1,platformCents:1000000,rampMonths:2} as const,s=b.clear(b.launch({...sub,route:one},b.opening(false,'OWNER-0'))),{id}=need(s.businesses.cases.at(-1));
+  sign(s,b.fund(s,'capitalize',35000000,id));play(s);
+  sign(s,b.fund(s,'commit',exposure(one),id));play(s);
+  while(!bills(s)||s.bank.operatingCash)play(s);
+  expect(byHand(s)).toMatchObject({owed:200000,rest:0});
+  sign(s,b.fund(s,'capitalize',4860000,id));play(s);
+  const {cap,owed}=byHand(s);
+  expect(owed).toBe(2430000);
+  // Four cents under the 90,496,954 of 9.30.50, whose bank had yet to have the repairs of the reserve and of interest.
+  expect(need(cap.items.find(i=>i.id==='otherAssets')).exposure).toBe(90496950);
+  // A tenth of a point lower than with the debts taken off: 103.65% against 103.76% before the repairs of the reserve and of interest, which move both alike.
+  expect(cap.totalRatio).toBeCloseTo(1.04,2);
+  expect(cap.totalCapital/(cap.riskWeightedAssets-owed)-cap.totalRatio).toBeCloseTo(.0011,4);
+ });
+ it('of a financial subsidiary, which is taken out at its worth, adds back only what it lacks',()=>{
+  const {s,id}=start(),as=(g:GameState)=>companyDebts(c,{...need(g.entityBooks),children:need(g.entityBooks).children.map(x=>({...x,kind:'financial_sub' as const}))},g.meta.monthIndex-1);
+  expect(as(s)).toBe(129850000);
+  sign(s,b.fund(s,'capitalize',Math.round(1.6*bills(s)),id));play(s);
+  expect(bills(s)).toBeGreaterThan(0);
+  expect(as(s)).toBe(0);
+ });
  it('counts an advance of the bank’s own once',()=>{
   const s=b.working(sub,200000000),{id}=need(s.businesses.cases.at(-1)),amount=2000000,twin=e.load(e.save(s));
   sign(s,b.fund(s,'advance',amount,id));play(s);play(twin);

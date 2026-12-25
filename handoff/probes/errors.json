@@ -1,0 +1,334 @@
+[
+ {
+  "name": "reserve: a missed payment carries nothing again",
+  "file": "packages/sim/src/credit/allowance.ts",
+  "from": "for (let s = LATE.missed + 1; s < LATE_SLOTS; s++)",
+  "to": "for (let s = LATE.missed; s < LATE_SLOTS; s++)",
+  "tests": [
+   "packages/sim/test/reserve-missed.test.ts"
+  ]
+ },
+ {
+  "name": "interest: the old one month for a missed payment",
+  "file": "packages/sim/src/credit/delinquency.ts",
+  "from": "arrearsPaid += missed(slot + LATE.missed, kept + LATE.missed, back, missedNow - stays);",
+  "to": "{ missed(slot + LATE.missed, kept + LATE.missed, back, missedNow - stays); arrearsPaid += whole(back * monthly); }",
+  "tests": [
+   "packages/sim/test/interest-owed.test.ts"
+  ]
+ },
+ {
+  "name": "interest: the old two months for sixty days",
+  "file": "packages/sim/src/credit/delinquency.ts",
+  "from": "arrearsPaid += missed(slot + LATE.days60, kept + LATE.days60, back, at60 - on);",
+  "to": "{ missed(slot + LATE.days60, kept + LATE.days60, back, at60 - on); arrearsPaid += whole(back * monthly * 2); }",
+  "tests": [
+   "packages/sim/test/interest-owed.test.ts"
+  ]
+ },
+ {
+  "name": "interest: the old three months for ninety days",
+  "file": "packages/sim/src/credit/delinquency.ts",
+  "from": "arrearsPaid += missed(slot + LATE.days90, kept + LATE.days90, back, at90 - off);",
+  "to": "{ missed(slot + LATE.days90, kept + LATE.days90, back, at90 - off); arrearsPaid += whole(back * monthly * 3); }",
+  "tests": [
+   "packages/sim/test/interest-owed.test.ts"
+  ]
+ },
+ {
+  "name": "interest: paid by the pool for a loan kept apart",
+  "file": "packages/sim/src/credit/delinquency.ts",
+  "from": "(arrears[slot] as number) - (apart?.arrears ? (apart.arrears[kept] as number) : 0);",
+  "to": "(arrears[slot] as number);",
+  "tests": [
+   "packages/sim/test/interest-holders.test.ts",
+   "packages/sim/test/shocks-parts.test.ts",
+   "packages/sim/test/interest-owed.test.ts"
+  ]
+ },
+ {
+  "name": "interest: a loan going from thirty to sixty days leaves it behind",
+  "file": "packages/sim/src/credit/delinquency.ts",
+  "from": "arrears[slot + LATE.days60] = (arrears[slot + LATE.days60] as number) + missed(slot + LATE.troubled, kept + LATE.troubled, troubled, troubled);",
+  "to": "missed(slot + LATE.troubled, kept + LATE.troubled, troubled, troubled);",
+  "tests": [
+   "packages/sim/test/interest-owed.test.ts"
+  ]
+ },
+ {
+  "name": "interest: charged off and still owed",
+  "file": "packages/sim/src/credit/delinquency.ts",
+  "from": "              forgone += missed(slot + LATE.days90, kept + LATE.days90, off, at90);\n",
+  "to": "",
+  "tests": [
+   "packages/sim/test/interest-owed.test.ts",
+   "packages/sim/test/interest-holders.test.ts"
+  ]
+ },
+ {
+  "name": "interest: a quarter's roll loses it",
+  "file": "packages/sim/src/kernels/loan-kernels.ts",
+  "from": "arrears.copyWithin((base + 1) * LATE_SLOTS, base * LATE_SLOTS, oldest * LATE_SLOTS);",
+  "to": "",
+  "tests": [
+   "packages/sim/test/interest-owed.test.ts"
+  ]
+ },
+ {
+  "name": "interest: no half month as the month opens",
+  "file": "packages/sim/src/bank/loan-book.ts",
+  "from": "  missInterest(book.grid, book.material, book.arrears, true);\n",
+  "to": "",
+  "tests": [
+   "packages/sim/test/interest-owed.test.ts"
+  ]
+ },
+ {
+  "name": "interest: no half month as it accrues",
+  "file": "packages/sim/src/bank/loan-book.ts",
+  "from": "  missInterest(book.grid, book.material, book.arrears, false);\n",
+  "to": "",
+  "tests": [
+   "packages/sim/test/interest-owed.test.ts"
+  ]
+ },
+ {
+  "name": "interest: a named loan counted with the pool too",
+  "file": "packages/sim/src/bank/arrears.ts",
+  "from": "        amount -= own.get(slot)?.balance ?? 0;\n",
+  "to": "",
+  "tests": [
+   "packages/sim/test/interest-holders.test.ts"
+  ]
+ },
+ {
+  "name": "interest: a loan's months not told",
+  "file": "packages/sim/src/bank/arrears.ts",
+  "from": "months: months + (opening ? 1 : 0)",
+  "to": "months: months + 1",
+  "tests": [
+   "packages/sim/test/interest-holders.test.ts"
+  ]
+ },
+ {
+  "name": "interest: a restructured loan's stays owed",
+  "file": "packages/sim/src/bank/material.ts",
+  "from": "giveUp(loan, moveStage(grid, book, loan, PAYING)?.cents ?? 0);",
+  "to": "moveStage(grid, book, loan, PAYING);",
+  "tests": [
+   "packages/sim/test/interest-holders.test.ts"
+  ]
+ },
+ {
+  "name": "interest: a loan sold in default keeps it on the books",
+  "file": "packages/sim/src/bank/loan-book.ts",
+  "from": "        arrears[at] = (arrears[at] as number) - gone;\n",
+  "to": "",
+  "tests": [
+   "packages/sim/test/interest-owed.test.ts"
+  ]
+ },
+ {
+  "name": "interest: participants of a led credit paid on half",
+  "file": "packages/sim/src/industry/led-loans.ts",
+  "from": "roundHalfAway(base * (interest / cure.before))",
+  "to": "roundHalfAway(base * (interest / cure.before) / 2)",
+  "tests": [
+   "packages/sim/test/interest-holders.test.ts",
+   "packages/sim/test/loan-market-closing.test.ts"
+  ]
+ },
+ {
+  "name": "interest: the holders of a followed part paid a cent more in a hundred",
+  "file": "packages/sim/src/industry/followed-parts.ts",
+  "from": "roundHalfAway(left * (Number(e.interest) / e.before))",
+  "to": "roundHalfAway(left * (Number(e.interest) / e.before) * 1.01)",
+  "tests": [
+   "packages/sim/test/interest-holders.test.ts",
+   "packages/sim/test/loan-parts-live.test.ts"
+  ]
+ },
+ {
+  "name": "interest: a led receipt's sum is not checked",
+  "file": "packages/sim/src/businesses/led-settlement.ts",
+  "from": " && first.interest === begin.arrears.interest",
+  "to": "",
+  "tests": [
+   "packages/sim/test/led-settlement.test.ts",
+   "packages/sim/test/led-agent.test.ts",
+   "packages/sim/test/interest-holders.test.ts"
+  ]
+ },
+ {
+  "name": "interest: a title serviced outside pays one month",
+  "file": "packages/sim/src/industry/matched-credit.ts",
+  "from": "caught = back90 * rate90 + back60 * rate60 + back30 * rate30;",
+  "to": "caught = back90 + back60 + back30;",
+  "tests": [
+   "packages/sim/test/interest-holders.test.ts"
+  ]
+ },
+ {
+  "name": "interest: a save may owe what it likes",
+  "file": "packages/sim/src/bank/arrears.ts",
+  "from": "  return bad ? wrong : null;",
+  "to": "  return null;",
+  "tests": [
+   "packages/sim/test/interest-owed.test.ts"
+  ]
+ },
+ {
+  "name": "construction: a loan recorded at its whole size",
+  "file": "packages/sim/src/bank/material.ts",
+  "from": "        loan.balance = roundHalfAway(lent * (catalog.credit.useAtClosing[p] as number));\n",
+  "to": "",
+  "tests": [
+   "packages/sim/test/construction-draws.test.ts"
+  ]
+ },
+ {
+  "name": "construction: the cohort's blended draw",
+  "file": "packages/sim/src/bank/commitments.ts",
+  "from": "const part = loan.committed / (model.drawMonths[loan.product] as number), left",
+  "to": "const part = loan.balance * ((grid.used?.[cellOf(grid, book, loan)] as number) + 1 / (model.drawMonths[loan.product] as number)) / (grid.used?.[cellOf(grid, book, loan)] as number) - loan.balance, left",
+  "tests": [
+   "packages/sim/test/construction-draws.test.ts"
+  ]
+ },
+ {
+  "name": "construction: the last cent stays undrawn",
+  "file": "packages/sim/src/bank/commitments.ts",
+  "from": "const amount = left < 1.5 * part ? left : roundHalfAway(part);",
+  "to": "const amount = Math.min(left, Math.floor(part));",
+  "tests": [
+   "packages/sim/test/construction-draws.test.ts"
+  ]
+ },
+ {
+  "name": "construction: a loan behind draws",
+  "file": "packages/sim/src/bank/commitments.ts",
+  "from": "if (loan.stage !== PAYING || loan.made === month) continue;",
+  "to": "if (loan.made === month) continue;",
+  "tests": [
+   "packages/sim/test/construction-draws.test.ts"
+  ]
+ },
+ {
+  "name": "construction: a loan sold leaves its undrawn part",
+  "file": "packages/sim/src/bank/loan-book.ts",
+  "from": "  closeDraws(book.grid, book.material, open);\n  return postLoanActions",
+  "to": "  return postLoanActions",
+  "tests": [
+   "packages/sim/test/construction-draws.test.ts"
+  ]
+ },
+ {
+  "name": "construction: nothing scaled when it repays early",
+  "file": "packages/sim/src/bank/material.ts",
+  "from": "    shrinkCommitment(loan, owed, loan.balance);\n  }\n  book.loans",
+  "to": "  }\n  book.loans",
+  "tests": [
+   "packages/sim/test/construction-draws.test.ts"
+  ]
+ },
+ {
+  "name": "construction: more lent once in foreclosure",
+  "file": "packages/sim/src/bank/material.ts",
+  "from": "  if (to === LATE.liquidation) delete loan.committed;\n",
+  "to": "",
+  "tests": [
+   "packages/sim/test/construction-draws.test.ts"
+  ]
+ },
+ {
+  "name": "construction: limits read what is drawn",
+  "file": "packages/sim/src/game/loan-mandates.ts",
+  "from": "committedOf(file)",
+  "to": "file.balance",
+  "tests": [
+   "packages/sim/test/construction-draws.test.ts",
+   "packages/sim/test/loan-mandates.test.ts"
+  ]
+ },
+ {
+  "name": "construction: a save may be committed for what it likes",
+  "file": "packages/sim/src/bank/commitments.ts",
+  "from": "if (parts < 1 || parts > age || Math.abs(balance - (committed * parts) / months) > 2 * age + 2) return wrong;",
+  "to": "",
+  "tests": [
+   "packages/sim/test/construction-draws.test.ts"
+  ]
+ },
+ {
+  "name": "capital: debts left off the weighted assets",
+  "file": "packages/sim/src/bank/capital.ts",
+  "from": "- operating + companyDebts;",
+  "to": "- operating;",
+  "tests": [
+   "packages/sim/test/owned-company-capital.test.ts"
+  ]
+ },
+ {
+  "name": "capital: debts left off the leverage ratio",
+  "file": "packages/sim/src/bank/capital.ts",
+  "from": "(assets + (inputs.companyDebts?.quarter ?? 0))",
+  "to": "assets",
+  "tests": [
+   "packages/sim/test/owned-company-capital.test.ts"
+  ]
+ },
+ {
+  "name": "capital: an advance counted twice",
+  "file": "packages/sim/src/businesses/books.ts",
+  "from": " - (order?.action === 'advance' ? order.amount : 0);",
+  "to": ";",
+  "tests": [
+   "packages/sim/test/owned-company-capital.test.ts"
+  ]
+ },
+ {
+  "name": "capital: the allowance left out",
+  "file": "packages/sim/src/businesses/books.ts",
+  "from": "classTotal(c, closing, 'liability') - Number(closing[leafOf(c.chart, c.roles.allowance)])",
+  "to": "classTotal(c, closing, 'liability')",
+  "tests": [
+   "packages/sim/test/owned-company-capital.test.ts"
+  ]
+ },
+ {
+  "name": "capital: the group does not take off what the bank adds",
+  "file": "packages/sim/src/corporate/capital.ts",
+  "from": " - (bank.companyDebts?.owed ?? 0);",
+  "to": ";",
+  "tests": [
+   "packages/sim/test/owned-company-capital.test.ts"
+  ]
+ },
+ {
+  "name": "capital: a financial subsidiary under nothing",
+  "file": "packages/sim/src/businesses/books.ts",
+  "from": "owed += Math.max(0, -classTotal(c, closing, 'equity'));",
+  "to": "",
+  "tests": [
+   "packages/sim/test/owned-company-capital.test.ts"
+  ]
+ },
+ {
+  "name": "capital: a save may leave the debts out",
+  "file": "packages/sim/src/businesses/entity-validation.ts",
+  "from": "    !same(recentDebts(c, books, next - 1), s.bank.companyDebts) ||\n",
+  "to": "",
+  "tests": [
+   "packages/sim/test/owned-company-capital.test.ts"
+  ]
+ },
+ {
+  "name": "capital: a row below nothing loads",
+  "file": "packages/sim/src/businesses/profit.ts",
+  "from": "            r.capital < 0 ||\n",
+  "to": "",
+  "tests": [
+   "packages/sim/test/owned-company-bills.test.ts"
+  ]
+ }
+]

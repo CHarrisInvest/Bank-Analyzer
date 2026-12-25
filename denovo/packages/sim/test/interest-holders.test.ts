@@ -8,6 +8,13 @@ import {
 } from '../src/index';
 import { savedArrearsProblem } from '../src/bank/arrears';
 import { PAYING } from '../src/bank/material';
+import { instId } from '../src/core/ids';
+import { createBookConditions } from '../src/credit/conditions';
+import { createMatchedCredit } from '../src/industry/matched-credit';
+import { issueMatchedLoans, serviceMatchedLoan, type MatchedLoan } from '../src/industry/matched-loans';
+import { buildIndustryModel, industryCreditParts } from '../src/industry/model';
+import { createIndustryState } from '../src/industry/state';
+import { industryFixture } from './industry-fixture';
 import { landlord, fileOf, parted, titleOf } from './loan-live-fixture';
 import { last, need } from './syndication-fixture';
 
@@ -172,5 +179,34 @@ describe('in the game', () => {
     const paid = (rows: typeof without) => rows.reduce((n, j) => n + (j.book === book && now.shares.some((y) => y.owner === j.bank) ? j.interest : 0), 0);
     const written = now.shares.reduce((n, y, i) => n + y.basis - Number(was.shares[i]?.basis), 0);
     expect(Math.abs(paid(need(x.journals.at(-1))) - paid(without) - written - months * (rate - fee))).toBeLessThan(2);
+  });
+});
+
+describe('loans the bank sold whole, that their buyers service', () => {
+  it('earn their holder every month of interest but on what never catches up, whatever share is behind', () => {
+    const c = buildCatalog(bankConfig), product = c.loans.findIndex((x) => x.id === 'auto_direct'), coupon = 0.0612, months = 24;
+    // A fifth of what pays misses a payment each month and half of what is behind catches up; next to none of it is in trouble.
+    for (const [name, value] of [['late', 0.2], ['lateCure', 0.5], ['reaches', 1]] as const) (c.credit[name] as Float64Array)[product] = value;
+    (c.credit.intercept as Float64Array).fill(-30);
+    const model = buildIndustryModel(bankConfig.industry, bankConfig.tiers, bankConfig.cohorts.aiSeasoningBucketMonths, industryFixture(), industryCreditParts(bankConfig), true);
+    const rates = { fedFunds: 0.04, iorb: 0.04, sofr: 0.04, prime: 0.07, mortgage30y: 0.06, curveMonths: [3, 360], curveYields: [0.04, 0.04] }, s = createIndustryState(model, rates);
+    const [sold] = issueMatchedLoans(0, [{ stock: 9e8, remaining: 47, match: { unfilled: 0, fills: [{ buyer: instId(1), principal: 9e8, price: 1, consideration: 9e8 }], listing: { month: 0, borrower: 'pool:player', right: 'whole' as const, monthlyLoss: 0, outside: true,
+      lot: { owner: 'player' as const, product, tier: 0, bucket: 1, cell: 1, coupon, remaining: 48, principal: 9e8, whole: true, partial: 0 } } } }]);
+    const credit = createMatchedCredit(c, model, null), book = model.books.findIndex((b) => b.id === 'auto');
+    let loan: MatchedLoan = need(need(sold).loans[0]), [interest, due, owed] = [0, 0, 0];
+    for (let month = 1; month <= months; month++) {
+      s.creditMonths = month;
+      const [receipt] = credit.open({ ...s, matched: { rights: [{ book, loan }], positions: [] } } as never, { month, daysInMonth: 30, past: { months: 240, at: () => rates }, player: createBookConditions(c.credit) }).receipts;
+      const next = serviceMatchedLoan(c.credit, loan, need(receipt)).loan;
+      // Had every dollar paid: a month on the average of what was owed at either end.
+      due += (((loan.balance + next.balance) / 2) * coupon) / 12;
+      interest += need(receipt).interest;
+      // What stands behind at the close has missed two months on average, less the half at each end.
+      owed = ((need(receipt).late?.early ?? 0) * coupon * 1.5) / 12;
+      loan = next;
+    }
+    expect(owed / due).toBeGreaterThan(0.005);
+    // Before the repair about a seventh of it was never paid.
+    expect(Math.abs((interest + owed) / due - 1)).toBeLessThan(0.005);
   });
 });
