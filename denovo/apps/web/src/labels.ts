@@ -181,6 +181,16 @@ export const BACK_OFFICE_NAMES: Readonly<Record<string, string>> = { internalAud
 export const MARKETING_TARGET_NAMES: Readonly<Record<string, string>> = { checking: 'Checking accounts', savings: 'Savings accounts', certificates: 'Certificates', mortgage: 'Mortgages', cards: 'Agent cards', consumerLoans: 'Consumer loans', wealth: 'Wealthy households', smallBusiness: 'Small businesses', businessLoans: 'Business loans', commercial: 'Larger businesses' };
 const UPGRADE_NAMES = new Map(technologyConfig.upgrades.map((upgrade) => [upgrade.id, upgrade.name]));
 /** Each kind of operational incident, opening a sentence. */
+const HAZARD_PHRASES: Readonly<Record<string, string>> = {
+  hurricane: 'a hurricane',
+  coastalFlood: 'a coastal flood',
+  inlandFlood: 'a river flood',
+  tornado: 'a tornado',
+  hail: 'hail',
+  wildfire: 'a wildfire',
+  earthquake: 'an earthquake',
+  winterWeather: 'a winter storm',
+};
 const INCIDENT_PHRASES: Readonly<Record<string, string>> = {
   cyber: 'A cyber incident at the bank, with customers’ data exposed,',
   outage: 'An outage of the bank’s systems for more than a day',
@@ -360,6 +370,15 @@ export function alertText(alert: Alert): string {
       const [kind = '', family = ''] = (alert.policy ?? '').split(':');
       if (kind === 'keyPerson') return `Lenders left for a competitor. Lost ${(LOAN_FAMILY_NAMES[family as LoanFamily] ?? 'loan').toLowerCase()} lending capacity equals ${(alert.ratio ?? 0).toFixed(1)} full-time equivalents. Hiring takes several months.`;
       return `${INCIDENT_PHRASES[kind] ?? 'An operational incident'} cost the bank ${money(alert.amount)}.`;
+    }
+    case 'disasterStruck': {
+      const kinds = (alert.policy ?? '').split(',').map((id) => HAZARD_PHRASES[id] ?? 'a disaster');
+      const counties = alert.assumed ?? 1;
+      return `${kinds.map((kind, k) => (k === 0 ? kind.charAt(0).toUpperCase() + kind.slice(1) : kind)).join(' and ')} struck ${counties === 1 ? 'a county' : `${String(counties)} counties`} where the bank has an office, and destroyed ${money(alert.amount)} of buildings, ${ratio(alert.ratio)} of all there${counties === 1 ? '' : ' in the county hit worst'}. Money from insurers and federal aid comes to accounts there over nine months and leaves again as people rebuild.`;
+    }
+    case 'officesStruck': {
+      const shut = alert.ratio ?? 0;
+      return `The storm cost the bank’s own offices ${money(alert.amount)} in repairs insurers do not pay and in clearing up.${shut > 0 ? ` ${shut === 1 ? 'One office is' : `${String(shut)} offices are`} shut for ${(alert.assumed ?? 1) === 1 ? 'the month' : `${String(alert.assumed)} months`}, and ${shut === 1 ? 'wins' : 'win'} no customers until then.` : ''}`;
     }
     case 'feesAtRisk':
       return `${SCORE_PHRASES[alert.policy ?? ''] ?? 'Customers’'} satisfaction stands at ${(alert.ratio ?? 0).toFixed(0)}, ${(alert.ratio ?? 0) < (alert.assumed ?? 0) ? 'under' : 'near'} the floor of ${(alert.assumed ?? 0).toFixed(0)} the department head holds fees to. It keeps the fees as they are: lower them, or set fees by policy, to win the customers back.`;
@@ -600,6 +619,8 @@ export const STOP_TEXT: Record<StopCondition | 'removal' | 'failure', string> = 
   technologyLive: 'Stopped because a platform’s conversion or an upgrade went live.',
   platformAging: 'Stopped because one of the bank’s platforms has grown old.',
   operationalIncident: 'Stopped because the bank met an operational incident.',
+  disasterStruck: 'Stopped because a storm, flood or fire struck a county where the bank has an office.',
+  officesStruck: 'Stopped because a storm damaged the bank’s own offices.',
   feesAtRisk: 'Stopped because customers’ satisfaction stands near the floor the department head holds fees to.',
   branchesShort: 'Stopped because branches contribute less than they should.',
   planDeparture: 'Stopped because the bank departed from its de novo business plan.',

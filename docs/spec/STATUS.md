@@ -15,7 +15,7 @@ The owner requested completion through Stage 26 only and a merge to `de-novo` af
 not on `de-novo`. **Stage 28, capital markets, is done** on `phase-9` ([handoff](#stage-28-handoff)). **Stage 29,
 underwriting, is built** ([handoff](#stage-29-handoff)), reviewed, committed and passed on GitHub. **Stage 30,
 community development, is built** ([handoff](#stage-30-handoff)), reviewed, committed and passed on GitHub. **Stage 31,
-title, is built** ([handoff](#stage-31-handoff)) and reviewed; its checks on GitHub are PENDING. Use the [Codex mobile runbook](CODEX_PHASE_9.md) on `phase-9`. Check the live recovery receipt before interpreting a PENDING row.
+title, is built** ([handoff](#stage-31-handoff)), reviewed, committed and passed on GitHub. Use the [Codex mobile runbook](CODEX_PHASE_9.md) on `phase-9`. Check the live recovery receipt before interpreting a PENDING row.
 
 **As of 2026-12-15, Phases 0–7 are complete.** Phase 7 stage 11 passed its acceptance checks and merged into
 `de-novo` in [#398](https://github.com/CHarrisInvest/Bank-Analyzer/pull/398) (`5d150a91`). The owner merged
@@ -705,7 +705,7 @@ The stage commit precedes CI. Its PENDING row is resolved by the verified DONE r
 | 28 Capital markets | DONE. Reviews passed after three correction rounds and a last repair, the third and the repair approved by the owner. The chain passed 14 of 14 steps on its first run. [Evidence](../../denovo/README.md#stage-28-verification) | [cff85516](https://github.com/CHarrisInvest/Bank-Analyzer/commit/cff85516bb486de277ca68ca6dad3b2e50778869) | [6/6, attempt 1](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/51549347413) · [3,776 Vitest and 88 Playwright exactly once](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/51549347413/job/159321430733) |
 | 29 Underwriting | DONE. The full review passed after three correction rounds, the third approved by the owner. The chain passed 14 of 14 steps on its first run. [Evidence](../../denovo/README.md#stage-29-verification) | [204a2564](https://github.com/CHarrisInvest/Bank-Analyzer/commit/204a2564c110d888860d9625e2e600e80d657f30) | [6/6, attempt 1](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/51698617337) |
 | 30 Community development | DONE. The whole stage passed by both reviewers after three correction rounds, the third allowed by the owner. The chain passed 14 of 14 steps on its first run. [Evidence](../../denovo/README.md#stage-30-verification) | [7bb1b891](https://github.com/CHarrisInvest/Bank-Analyzer/commit/7bb1b891d864332a275548a263a5be87ad85fd09) | [6/6, attempt 1](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/51802644062) |
-| 31 Title | Built, and the whole stage passed by a fresh third reviewer after two correction rounds. The chain passed 14 of 14 steps. Checks PENDING. [Evidence](../../denovo/README.md#stage-31-verification) | this commit | PENDING |
+| 31 Title | DONE. The whole stage passed by a fresh third reviewer after two correction rounds. The chain passed 14 of 14 steps. [Evidence](../../denovo/README.md#stage-31-verification) | [06e7a26c](https://github.com/CHarrisInvest/Bank-Analyzer/commit/06e7a26c436538de65400e2eaa087b21d2746f0b) | [6/6, attempt 1](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/51833087952) |
 | 32 Processing | Not started | — | — |
 | 33 Shared shocks | Not started | — | — |
 | 34 Industry and group reconciliation | Not started | — | — |

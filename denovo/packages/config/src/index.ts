@@ -107,6 +107,7 @@ export {
   type ShockDefinition,
 } from './macro';
 export { outlookConfig, outlookConfigSchema, type OutlookConfig } from './outlook';
+export { shocksConfig, shocksConfigSchema, type ShocksConfig } from './shocks';
 export { regionalModelConfig, regionalModelSchema, type RegionalModelConfig } from './regional';
 export { economyUiConfig, economyUiSchema, type EconomyUiConfig } from './economy-ui';
 export { calibrationConfig, calibrationConfigSchema, type CalibrationBand, type CalibrationConfig } from './calibration';
@@ -148,4 +149,5 @@ export * from './investment-bank';
 export * from './insurer';
 export * from './community';
 export * from './title-company';
+export * from './data-services';
 export * from './syndications';
