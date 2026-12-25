@@ -138,6 +138,23 @@ export function collect(
   const cure90 = round(x.ninety * Number(a.cure90[p]));
   const roll = Math.min(x.sixty - cure60, round(x.sixty * Number(a.roll60[p])));
   const defaults = Math.min(x.ninety - cure90, round(x.ninety * Number(a.roll90[p])));
+  // A loan late as the month opens pays nothing in it. What it has missed, principal times months, moves with it by stage: one that catches up
+  // pays all of it, one that defaults never does.
+  const portion = (n: number, part: number, whole: number) => (part ? round((n * part) / whole) : 0);
+  const old = x.missed ?? [0, 0, 0, 0];
+  let miss = old[0] + x.miss,
+    sixty = old[2] + x.sixty,
+    ninety = old[3] + x.ninety;
+  const paid30 = portion(miss, cure30, x.miss),
+    paid60 = portion(sixty, cure60, x.sixty),
+    paid90 = portion(ninety, cure90, x.ninety);
+  miss -= paid30;
+  sixty -= paid60;
+  ninety -= paid90;
+  const rolled = portion(sixty, roll, x.sixty - cure60);
+  sixty += old[1] + x.trouble - rolled;
+  ninety += rolled - portion(ninety, defaults, x.ninety - cure90);
+  let caught = paid30 + paid60 + paid90;
   x.ninety += roll - cure90 - defaults;
   x.sixty += x.trouble - roll - cure60;
   x.miss += missed - cure30;
@@ -148,6 +165,10 @@ export function collect(
   x.par -= scheduled + prepaid + defaults + early;
   const balloon = age === term ? x.par : 0;
   x.par -= balloon;
+  // What is paid off at maturity pays what it missed too.
+  if (balloon) caught += miss + sixty + ninety;
+  if (x.par && miss + sixty + ninety) x.missed = [miss, 0, sixty, ninety];
+  else delete x.missed;
   h.scheduled += scheduled + balloon;
   h.prepaid += prepaid;
   const bought = x.ginnie ? defaults + early : 0;
@@ -163,12 +184,15 @@ export function collect(
   const interest = round((paying * x.coupon) / 12);
   const collected = scheduled + prepaid + balloon + interest;
   const advance = external ? 0 : round((late * (x.coupon + q.escrow)) / 12);
-  h.collections += collected;
+  // The investors were advanced their part month by month (`advance`), so only the fee is new to the servicer. Loans another party services
+  // for a fee per file have had no advance: all their interest goes on to the investors.
+  const back = round((caught * (external ? x.coupon : x.ginnie ? q.ginnie : q.conventional)) / 12);
+  h.collections += collected + back;
   h.advanced += advance;
-  h.remitted += collected + advance - (external ? 0 : fee);
+  h.remitted += collected + advance - (external ? -back : fee);
   if (external) h.contractFees += round((x.files * q.subfee) / 12);
   else {
-    h.fees += fee;
+    h.fees += fee + back;
     h.ancillary += round((x.files * (1 - late / before) * q.ancillary) / 12);
     h.float += round((x.escrow * Math.max(0, overnight) * q.floatShare) / 12);
   }
@@ -184,6 +208,7 @@ export function collect(
     h.transferred += x.par;
     h.escrowOut += x.escrow;
     x.escrow = x.par = x.files = x.miss = x.trouble = x.sixty = x.ninety = 0;
+    delete x.missed;
   }
   if (external) return;
   const prior = x.right,

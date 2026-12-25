@@ -1,0 +1,299 @@
+[
+ {
+  "name": "abl: what was accrued is lost when a file stops accruing",
+  "file": "packages/sim/src/businesses/abl.ts",
+  "from": "f.missed = (f.missed ?? 0) + f.arrears + round(f.funded * rate / 12);",
+  "to": "f.missed = (f.missed ?? 0) + round(f.funded * rate / 12);",
+  "tests": [
+   "packages/sim/test/interest-desks.test.ts"
+  ]
+ },
+ {
+  "name": "abl: the months after it stops are lost",
+  "file": "packages/sim/src/businesses/abl.ts",
+  "from": "f.missed = (f.missed ?? 0) + f.arrears + round(f.funded * rate / 12);",
+  "to": "f.missed = (f.missed ?? 0) + f.arrears;",
+  "tests": [
+   "packages/sim/test/interest-desks.test.ts"
+  ]
+ },
+ {
+  "name": "abl: a cure pays none of it",
+  "file": "packages/sim/src/businesses/abl.ts",
+  "from": "coupon = f.arrears + (f.missed ?? 0);",
+  "to": "coupon = f.arrears;",
+  "tests": [
+   "packages/sim/test/interest-desks.test.ts"
+  ]
+ },
+ {
+  "name": "abl: a failed file keeps its claim to interest",
+  "file": "packages/sim/src/businesses/abl.ts",
+  "from": "f.arrears = 0; delete f.missed;\n      yieldFee",
+  "to": "f.arrears = 0;\n      yieldFee",
+  "tests": [
+   "packages/sim/test/interest-desks.test.ts"
+  ]
+ },
+ {
+  "name": "abl: paid twice",
+  "file": "packages/sim/src/businesses/abl.ts",
+  "from": "f.arrears = 0; delete f.missed;\n        receipt",
+  "to": "f.arrears = 0;\n        receipt",
+  "tests": [
+   "packages/sim/test/interest-desks.test.ts"
+  ]
+ },
+ {
+  "name": "fund: what was accrued is lost",
+  "file": "packages/sim/src/businesses/ndfi.ts",
+  "from": "f.missed=(f.missed??0)+f.arrears+coming;",
+  "to": "f.missed=(f.missed??0)+coming;",
+  "tests": [
+   "packages/sim/test/interest-desks.test.ts"
+  ]
+ },
+ {
+  "name": "fund: the months after are lost",
+  "file": "packages/sim/src/businesses/ndfi.ts",
+  "from": "f.missed=(f.missed??0)+f.arrears+coming;",
+  "to": "f.missed=(f.missed??0)+f.arrears;",
+  "tests": [
+   "packages/sim/test/interest-desks.test.ts"
+  ]
+ },
+ {
+  "name": "fund: a cure pays none of it",
+  "file": "packages/sim/src/businesses/ndfi.ts",
+  "from": "coupon=f.arrears+(f.missed??0);",
+  "to": "coupon=f.arrears;",
+  "tests": [
+   "packages/sim/test/interest-desks.test.ts"
+  ]
+ },
+ {
+  "name": "fund: a failed file keeps its claim",
+  "file": "packages/sim/src/businesses/ndfi.ts",
+  "from": "f.arrears=0; delete f.missed;\n      yieldFee",
+  "to": "f.arrears=0;\n      yieldFee",
+  "tests": [
+   "packages/sim/test/interest-desks.test.ts"
+  ]
+ },
+ {
+  "name": "fund: the file goes with interest accrued",
+  "file": "packages/sim/src/businesses/ndfi.ts",
+  "from": "||f.estate||f.arrears||f.missed)",
+  "to": "||f.estate||f.missed)",
+  "tests": [
+   "packages/sim/test/interest-desks.test.ts"
+  ]
+ },
+ {
+  "name": "fund: the file goes with interest missed",
+  "file": "packages/sim/src/businesses/ndfi.ts",
+  "from": "||f.estate||f.arrears||f.missed)",
+  "to": "||f.estate||f.arrears)",
+  "tests": [
+   "packages/sim/test/interest-desks.test.ts"
+  ]
+ },
+ {
+  "name": "warehouse: a cure pays none of it",
+  "file": "packages/sim/src/businesses/warehouse.ts",
+  "from": "coupon = owed + missed;",
+  "to": "coupon = owed;",
+  "tests": [
+   "packages/sim/test/interest-desks.test.ts"
+  ]
+ },
+ {
+  "name": "warehouse: only the last month is kept",
+  "file": "packages/sim/src/businesses/warehouse.ts",
+  "from": "end.missed = missed + owed;",
+  "to": "end.missed = owed;",
+  "tests": [
+   "packages/sim/test/interest-desks.test.ts"
+  ]
+ },
+ {
+  "name": "warehouse: paid twice",
+  "file": "packages/sim/src/businesses/warehouse.ts",
+  "from": "else delete end.missed;",
+  "to": "",
+  "tests": [
+   "packages/sim/test/interest-desks.test.ts"
+  ]
+ },
+ {
+  "name": "bank: what was due is lost",
+  "file": "packages/sim/src/businesses/correspondent.ts",
+  "from": "x.missed = (x.missed ?? 0) + r.loanDue + coming;",
+  "to": "x.missed = (x.missed ?? 0) + coming;",
+  "tests": [
+   "packages/sim/test/interest-desks.test.ts"
+  ]
+ },
+ {
+  "name": "bank: a cure pays none of it",
+  "file": "packages/sim/src/businesses/correspondent.ts",
+  "from": "coming + caught;",
+  "to": "coming;",
+  "tests": [
+   "packages/sim/test/interest-desks.test.ts"
+  ]
+ },
+ {
+  "name": "bank: income before it is paid",
+  "file": "packages/sim/src/businesses/correspondent.ts",
+  "from": "const caught = pays ? x.missed ?? 0 : 0;",
+  "to": "const caught = x.nonaccrual ? 0 : x.missed ?? 0;",
+  "tests": [
+   "packages/sim/test/interest-desks.test.ts"
+  ]
+ },
+ {
+  "name": "bank: a failed one keeps its claim",
+  "file": "packages/sim/src/businesses/correspondent.ts",
+  "from": "if (x.failed || pays) delete x.missed;",
+  "to": "if (pays) delete x.missed;",
+  "tests": [
+   "packages/sim/test/interest-desks.test.ts"
+  ]
+ },
+ {
+  "name": "trust: a cure pays none of it",
+  "file": "packages/sim/src/businesses/trust-pool.ts",
+  "from": "interest:round(current*p.t.coupon/12)+caught,",
+  "to": "interest:round(current*p.t.coupon/12),",
+  "tests": [
+   "packages/sim/test/interest-desks.test.ts"
+  ]
+ },
+ {
+  "name": "trust: defaults leave their interest behind",
+  "file": "packages/sim/src/businesses/trust-pool.ts",
+  "from": "owed:rest-lost+round(",
+  "to": "owed:rest+round(",
+  "tests": [
+   "packages/sim/test/interest-desks.test.ts"
+  ]
+ },
+ {
+  "name": "trust: the month it falls behind is not counted",
+  "file": "packages/sim/src/businesses/trust-pool.ts",
+  "from": "const behind=p.late+missed-cured-defaults;",
+  "to": "const behind=p.late-cured-defaults;",
+  "tests": [
+   "packages/sim/test/interest-desks.test.ts"
+  ]
+ },
+ {
+  "name": "servicing: the fee is not paid",
+  "file": "packages/sim/src/businesses/servicing-economics.ts",
+  "from": "h.fees += fee + back;",
+  "to": "h.fees += fee;",
+  "tests": [
+   "packages/sim/test/interest-desks.test.ts"
+  ]
+ },
+ {
+  "name": "servicing: the investors pay it twice over",
+  "file": "packages/sim/src/businesses/servicing-economics.ts",
+  "from": "h.collections += collected + back;",
+  "to": "h.collections += collected;",
+  "tests": [
+   "packages/sim/test/interest-desks.test.ts"
+  ]
+ },
+ {
+  "name": "servicing: 60 days pays nothing",
+  "file": "packages/sim/src/businesses/servicing-economics.ts",
+  "from": "let caught = paid30 + paid60 + paid90;",
+  "to": "let caught = paid30 + paid90;",
+  "tests": [
+   "packages/sim/test/interest-desks.test.ts"
+  ]
+ },
+ {
+  "name": "servicing: 90 days pays nothing",
+  "file": "packages/sim/src/businesses/servicing-economics.ts",
+  "from": "let caught = paid30 + paid60 + paid90;",
+  "to": "let caught = paid30 + paid60;",
+  "tests": [
+   "packages/sim/test/interest-desks.test.ts"
+  ]
+ },
+ {
+  "name": "servicing: defaults leave theirs",
+  "file": "packages/sim/src/businesses/servicing-economics.ts",
+  "from": "ninety += rolled - portion(ninety, defaults, x.ninety - cure90);",
+  "to": "ninety += rolled;",
+  "tests": [
+   "packages/sim/test/interest-desks.test.ts"
+  ]
+ },
+ {
+  "name": "servicing: the month in trouble is lost",
+  "file": "packages/sim/src/businesses/servicing-economics.ts",
+  "from": "sixty += old[1] + x.trouble - rolled;",
+  "to": "sixty += old[1] - rolled;",
+  "tests": [
+   "packages/sim/test/interest-desks.test.ts"
+  ]
+ },
+ {
+  "name": "servicing: paid off without what was missed",
+  "file": "packages/sim/src/businesses/servicing-economics.ts",
+  "from": "if (balloon) caught += miss + sixty + ninety;",
+  "to": "",
+  "tests": [
+   "packages/sim/test/interest-desks.test.ts"
+  ]
+ },
+ {
+  "name": "servicing: conventional at the government fee",
+  "file": "packages/sim/src/businesses/servicing-economics.ts",
+  "from": "(external ? x.coupon : x.ginnie ? q.ginnie : q.conventional)) / 12);\n  h.collections",
+  "to": "(external ? x.coupon : q.ginnie)) / 12);\n  h.collections",
+  "tests": [
+   "packages/sim/test/interest-desks.test.ts"
+  ]
+ },
+ {
+  "name": "servicing: subserviced investors get the fee alone",
+  "file": "packages/sim/src/businesses/servicing-economics.ts",
+  "from": "(external ? x.coupon : x.ginnie",
+  "to": "(external ? q.conventional : x.ginnie",
+  "tests": [
+   "packages/sim/test/interest-desks.test.ts"
+  ]
+ },
+ {
+  "name": "save: trouble with interest missed",
+  "file": "packages/sim/src/businesses/servicing-validation.ts",
+  "from": "return i === 1 ? !missed :",
+  "to": "return i === 1 ? true :",
+  "tests": [
+   "packages/sim/test/interest-desks.test.ts"
+  ]
+ },
+ {
+  "name": "save: more months than the loan has",
+  "file": "packages/sim/src/businesses/servicing-validation.ts",
+  "from": "missed <= amount * months &&",
+  "to": "",
+  "tests": [
+   "packages/sim/test/interest-desks.test.ts"
+  ]
+ },
+ {
+  "name": "save: fewer months than the stage",
+  "file": "packages/sim/src/businesses/servicing-validation.ts",
+  "from": " && missed >= amount * (LEAST[i] ?? 0)",
+  "to": "",
+  "tests": [
+   "packages/sim/test/interest-desks.test.ts"
+  ]
+ }
+]
