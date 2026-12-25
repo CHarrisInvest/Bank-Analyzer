@@ -1,4 +1,4 @@
-import {processingLine,type BankConfig,type BusinessCase} from '@denovo/config';
+import {processingLine,servicesMarket,type BankConfig,type BusinessCase} from '@denovo/config';
 import type {ChartOfAccounts} from '../accounting/coa';
 import type {Catalog} from '../bank/catalog';
 import {totalAssets} from '../bank/measures';
@@ -7,7 +7,7 @@ import {MONTHS_PER_YEAR as YEAR} from '../core/time';
 import type {EngineParts} from '../game/month/parts';
 import type {GameState} from '../game/state';
 import {businessCatalog} from './catalog';
-import {bookOf,requestsOf,servicesCharge,servicesDebts,ownerFree,sharedCosts,shareOf,wageOf,weakness,weakPrograms,type Close,type Desk} from './data-services';
+import {agreedFor,bookOf,requestsOf,servicesCharge,servicesDebts,ownerFree,sharedCosts,shareOf,wageOf,weakness,weakPrograms,type Close,type Desk} from './data-services';
 import {accountsOf,conversion,conversionCost,conversionDue,creditOf,live,minimumOf,spoken} from './data-services-book';
 import {affiliateRoom} from '../corporate/affiliates';
 import {indication} from './economics';
@@ -105,10 +105,10 @@ export function sharedCost(c:Catalog,s:GameState,id:number,method:'revenue'|'rwa
 }
 /** The break-even at three prices, calm and stressed, at the pace the flow expects: from the desk as it stands, or before there is one from the bank's pay today and what the bank would charge now for the study's two shared people at the market's quotes. */
 export function servicesQuote(parts:Pick<EngineParts,'catalog'|'markets'>,s:GameState,b?:BusinessCase,d?:Desk){
- const c=parts.catalog,q=c.config.dataServices,h=d?.history.at(-1),route=b?.terms.route,signed=b?.terms.dataServices,cost=sharedCosts(parts,s);
- const terms=signed??{licensor:'',people:q.study.people,person:q.affiliate.person,platform:q.affiliate.platform,accepted:true as const,approved:true as const};
- const r:Resources={wage:wageOf(parts,s),prices:s.staff.prices,charge:shareOf(c,terms,d?s.meta.monthIndex-d.paid-1:0,cost).charge,shared:b&&h?sharedCost(c,s,b.id,s.management.method):0,setup:round(q.platform.launch*s.staff.prices),least:route&&'producers' in route?route.producers:q.study.team};
- return {recommended:q.advice,resources:r,basis:'Per year, all accounts priced alike. A person serves so many accounts and a step of the platform holds so many: each is a step in the costs and may undo a profit. The path signs the requests a processor hears of, converts them for months at its own cost, and loses some.',
+ const c=parts.catalog,q=c.config.dataServices,h=d?.history.at(-1),route=b?.terms.route,signed=b?.terms.dataServices,cost=sharedCosts(parts,s),market=servicesMarket(q,s.staff.prices);
+ const terms=signed??{licensor:'',people:q.study.people,...market,accepted:true as const,approved:true as const};
+ const r:Resources={wage:wageOf(parts,s),prices:s.staff.prices,charge:shareOf(c,terms,b?agreedFor(b,d?.paid,s.meta.monthIndex):0,cost,s.staff.prices).charge,shared:b&&h?sharedCost(c,s,b.id,s.management.method):0,setup:round(q.platform.launch*s.staff.prices),least:route&&'producers' in route?route.producers:q.study.team};
+ return {recommended:q.advice,resources:r,market:{...market,most:q.affiliate.most},basis:'Per year, all accounts priced alike. A person serves so many accounts and a step of the platform holds so many: each is a step in the costs and may undo a profit. The path signs the requests a processor hears of, converts them for months at its own cost, and loses some.',
   cases:q.study.prices.flatMap(price=>[false,true].map(stress=>{const z=studyServices(c,r,{price,requests:q.study.requests[1],stress});return {...z,bands:againstBands(c,z)};}))};
 }
 
@@ -126,12 +126,12 @@ export function servicesValuation(c:Catalog,s:GameState,b:BusinessCase,d:Desk|un
   obligations:{deposits:now?.held??0,bills:now?.bills??0,unpaid:now?.unpaid??0,owedToBank:now?.owed??0}};
 }
 
-const guidance=(c:Catalog)=>{
- const q=c.config.dataServices,n=(v:number)=>v.toLocaleString('en-US');
+const guidance=(c:Catalog,prices:number)=>{
+ const q=c.config.dataServices,n=(v:number)=>v.toLocaleString('en-US'),market=servicesMarket(q,prices),usd=(cents:number)=>'$'+n(Math.ceil(cents/100));
  return 'Other banks ask each month for a processor and wait one month for an answer. They are outside banks: none is a bank of this game, and none of their accounts becomes a deposit, a customer or a loan of yours. A contract sets the price of an account a month, a monthly minimum, the term, the notice either side gives and how long an outage may last before the client gets money back. You sign each one yourself, in every mode. '+
   'A conversion takes '+q.convert.months+' months or more and costs money every month before the first bill: the subsidiary must have its whole cost in cash, at today’s prices, as you sign. Each step of the platform holds '+n(q.platform.accounts)+' accounts: a contract that does not fit is refused, and a new step takes '+q.platform.lag+' months. Too few people leave work waiting, which is not billed and gives clients a reason to leave. '+
   'A client that leaves in a downturn owes a fee for the months left of the term it signed, and none past its end. An outage gives each client a credit up to its contract’s cap and costs a repair. The bank’s own outages change nothing here, and this platform’s change nothing at the bank. '+
-  'The subsidiary pays the bank each month for shared people and platform. The charge recovers what the bank itself pays its operations and technology people and for its core and digital platforms, at the market’s price or the signed one, and never more people than it has. It is on both books and in none of the group’s. The subsidiary pays its other bills first. What it cannot pay the bank stands only as far as Regulation W and its clients’ bills cover it. The bank takes the rest back off its income and lends no more people until it can pay. Clients’ deposits are kept apart from its own cash: neither a bill nor its tax is paid with them, and while it holds one, or owes anybody, the bank makes it no loan. '+
+  'The subsidiary pays the bank each month for shared people and platform. The charge recovers what the bank itself pays its operations and technology people and for its core and digital platforms, at the market’s price of the month, or at what a person costs the bank if that is more, never over the signed price and never for more people than it has. An agreement signed today asks at least '+usd(market.person)+' a month for a person and '+usd(market.platform)+' for the platform, and at most '+q.affiliate.most+' times that. The market’s price moves with prices, and what was signed is raised once a year. A person who costs the bank less than is charged leaves it a gain on the hours it lends. The charge is on both books and in none of the group’s, nor is that gain. The subsidiary pays its other bills first. What it cannot pay the bank stands only as far as Regulation W and its clients’ bills cover it. The bank takes the rest back off its income and lends no more people until it can pay. Clients’ deposits are kept apart from its own cash: neither a bill nor its tax is paid with them, and while it holds one, or owes anybody, the bank makes it no loan. '+
   'Four things stop new clients: a bill left unpaid (give it capital, then restart), a hold by the bank’s supervisors, capital that would not pass before the step is taken, and no people yet. A compliance program under its line warns and stops nothing by itself. A policy or a department head hires people and rents steps inside the bounds set here and signs nothing. '+
   'To close the business, stop its intake: conversions are cancelled and their deposits returned, live clients get their notice, and the team and contracts are paid off once at the end. What is left can then go home on a new order. Size advice locks nothing. Forecasts bring no new clients, no failures and no outages, only what outages cost on average.';
 };
@@ -147,11 +147,11 @@ export function servicesView(parts:Pick<EngineParts,'catalog'|'markets'>,s:GameS
   largest:largest&&current?{name:name(largest.client),share:most/billed,without:marginOf(current).margin-most+round(current.input.prices*(largest.served*q.platform.each+largest.served*(book?.clients.find(x=>x.client===largest.client)?.transactions??0)*q.platform.transaction))}:null,
   margin:{month:current?marginOf(current):null,trailing:margin},
   // What the bank lends and recovers now beside what was agreed, and the credit a charge left unpaid may come to.
-  affiliate:b.terms.dataServices?{agreed:b.terms.dataServices.people,has:sharedCosts(parts,s),now:shareOf(c,b.terms.dataServices,d?month-d.paid:0,sharedCosts(parts,s)),charged:current?servicesCharge(s.entityBooks,b.id,month):0,lent:current?.input.lent??0,owed:current?.owed??0,takenBack:current?.struck??0,
+  affiliate:b.terms.dataServices?{agreed:b.terms.dataServices.people,has:sharedCosts(parts,s),now:shareOf(c,b.terms.dataServices,agreedFor(b,d?.paid,s.meta.monthIndex),sharedCosts(parts,s),s.staff.prices),charged:current?servicesCharge(s.entityBooks,b.id,month):0,lent:current?.input.lent??0,owed:current?.owed??0,takenBack:current?.struck??0,
    limit:affiliateRoom(s.bank.capital?.totalCapital??0,[],1).single}:null,
   // Under the line a program is a warning with what it may cost. It stops nothing.
   controls:{least:c.config.service.compliance,weak:weakPrograms(c,s),consequence:weakPrograms(c,s).length?weakness(c):null},
 debts:d?servicesDebts(s,d.id):0,free:ownerFree(c,s),advice:q.advice,recommended:totalAssets(c,s.bank.ledger.balances)>=q.advice,
-  breakEven:servicesQuote(parts,s,b,d),valuation:servicesValuation(c,s,b,d),guidance:guidance(c),
+  breakEven:servicesQuote(parts,s,b,d),valuation:servicesValuation(c,s,b,d),guidance:guidance(c,s.staff.prices),
   partner:'Partner is not offered: selling another firm’s processing is that firm’s contract with the client. Buying a processor is a proposal only until the marketplace opens.'};
 }
