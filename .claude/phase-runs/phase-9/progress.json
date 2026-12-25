@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 909,
+  "sequence": 910,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-25T06:01:18.287Z"
+    "heartbeat": "2026-12-25T06:05:07.668Z"
   },
   "base": "204a2564c110d888860d9625e2e600e80d657f30",
-  "candidate": "0f2b338eed99d34e144b357cc46216880b2baffe",
+  "candidate": "de008b691c0480829cdc2795b4faca80254607ba",
   "files": [
     {
       "path": "denovo/README.md",
@@ -476,9 +476,9 @@
     {
       "path": "denovo/packages/sim/test/community-owner.test.ts",
       "mode": "100644",
-      "blob": "a46da898c6bbe74c5a42eb8633cd1ff5dc1b8eaa",
-      "bytes": 13982,
-      "sha256": "5d999ce986fed36c8c7aace01722acf193d9460251b48151d7952ea46e55e86f"
+      "blob": "84381288c4d0a11039e9a6fad6aab9092f933456",
+      "bytes": 14153,
+      "sha256": "d91eb68ac33414fb1bc8bec0decf4f4a61d73716cefed323f893d4f1aa91d016"
     },
     {
       "path": "denovo/packages/sim/test/community-readers.test.ts",
@@ -5014,8 +5014,8 @@
     "ciCheck": null,
     "nextAction": "Unit a and b builders on s30-fix-w2.md; then GitHub, full review; stop and go to the owner if it fails"
   },
-  "parent": "74b082d58424ccf8acd3c7a785b8a0070d54c9b2",
+  "parent": "65bc7e7353e9ba20f781a32baed7a032d22cefcb",
   "event": "save",
-  "nonce": "75f3892c-f8ee-4d96-a235-d36d80671050",
-  "recordedAt": "2026-12-25T06:01:18.287Z"
+  "nonce": "59c53fbb-26d4-4d02-a21d-a4e97c44d287",
+  "recordedAt": "2026-12-25T06:05:07.668Z"
 }

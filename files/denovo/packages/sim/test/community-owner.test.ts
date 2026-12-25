@@ -181,6 +181,8 @@ describe('a corporation that earns',()=>{
   go();
   const late=()=>taxLate(child(s),s.meta.monthIndex-1);
   if(!late())throw Error('Its tax was paid');
+  // Late tax alone is enough to stop the desk, with no bill and no draw waiting.
+  expect(finding(c,s,{...desk(s),history:[{...last(s),unpaid:0,missed:0}]})).toBe(true);
   expect([ceiling(s),b.refused(s,b.fund(s,'distribute',1,1)),b.refused(s,b.fund(s,'advance',2000000,1)),b.refused(s,b.act(s,'restart',1))]).toEqual([0,true,true,true]);
   sign(s,b.fund(s,'capitalize',LARGE,1));go();
   expect([child(s).history.at(-1)?.order?.amount,status()]).toEqual([LARGE,'suspended']);
