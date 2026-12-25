@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 823,
+  "sequence": 824,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-25T01:02:25.947Z"
+    "heartbeat": "2026-12-25T01:02:44.470Z"
   },
   "base": "cff85516bb486de277ca68ca6dad3b2e50778869",
-  "candidate": "d03eb20d7e41a2565e0595dcf4d94f1dd2355df2",
+  "candidate": "218cc484f2dd9a19b60732867a8434d7d7075325",
   "files": [
     {
       "path": "denovo/README.md",
@@ -595,9 +595,9 @@
     {
       "path": "docs/spec/STATUS.md",
       "mode": "100644",
-      "blob": "f82a33c573498de55f0fc22785a0d1075db644fd",
-      "bytes": 274345,
-      "sha256": "ca64c01fa5d54b05df5bf1decbdf77bd4253ef20ca1f9961eebb4b4f227349f2"
+      "blob": "019a8ea5f225ce6075d3f1ce88c0dc356d5818b4",
+      "bytes": 274473,
+      "sha256": "3f72eab0c3544cce5588697142c32cb98d19f5fa603a1cff343aa852ee7b561d"
     }
   ],
   "evidence": [
@@ -4625,8 +4625,8 @@
     "ciCheck": null,
     "nextAction": "Evidence rows filled; READY_TO_PUSH on this tree; commit; publish"
   },
-  "parent": "24bc3ddebd400d7bc3dc64a4eb96df82cb59fab6",
+  "parent": "4a777b2b648c3f0ccf6531ddded83febc16d10af",
   "event": "save",
-  "nonce": "bf215a52-8ec3-4e9d-892f-5158f76653a3",
-  "recordedAt": "2026-12-25T01:02:25.947Z"
+  "nonce": "39f2494b-de96-4194-9572-42bbee8f02a5",
+  "recordedAt": "2026-12-25T01:02:44.470Z"
 }
