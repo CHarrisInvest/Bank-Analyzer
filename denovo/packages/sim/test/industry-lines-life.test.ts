@@ -94,7 +94,8 @@ describe('people by the quarter', () => {
     const s = fresh(), book = bookOf(s), at = cell(BIRCH, TRUST), team = book.team[at] as number;
     const plain = month(s, BIRCH, 1, false).people;
     banksOf(s).costIndex[0] = (banksOf(s).costIndex[0] as number) * 1.05;
-    expect(month(s, BIRCH, 1, true).people).toBeGreaterThan(plain * 1.05 - 1);
+    expect(month(s, BIRCH, 1, false).people).toBeCloseTo(plain * 1.05, 5);
+    month(s, BIRCH, 1, true);
     expect(book.team[at]).toBeCloseTo(team / 1.05, -2);
   });
 });

@@ -8,6 +8,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { bench, BANKS, CLIENTS, switched } from '../bin/industry-lines';
 import { setup } from '../bin/treasury';
 import { openAgency } from '../bin/agency';
+import { OFFICES } from './markets-fixture';
 import { replaceYield } from '../src/businesses/demand';
 import {
   businessFailures,
@@ -162,6 +163,9 @@ describe('a month of each business', () => {
     expect(book.stock[cell(BIRCH, TRUST)]).toBeCloseTo(expected, 2);
     expect(expected).toBeGreaterThan(held * grown);
     expect((book.stock[cell(BIRCH, TRUST)] as number) + (book.outside[C] as number)).toBeCloseTo(all, 2);
+    // Its standing and the others' have grown as the nation has, and only so.
+    expect(book.standing[cell(BIRCH, TRUST)]).toBeCloseTo(held * grown, 2);
+    expect(book.beside[C]).toBeCloseTo(others * grown, 2);
     // It charges what it did for each dollar.
     expect(book.income[cell(BIRCH, TRUST)]).toBeCloseTo((income * expected) / held, 4);
   });
@@ -275,6 +279,20 @@ describe('a bank that is closed', () => {
     const now = businesses.yearly(state, BIRCH);
     expect(now.paid + now.people).toBeCloseTo(spent, 6);
     expect(Array.from(bookOf(s).outside)).toEqual(Array.from(before.outside));
+  });
+
+  it('leaves its counties to the buyer: what he took over grows where the failed bank had its offices', () => {
+    const s = fresh(), state = banksOf(s), book = bookOf(s), { fullService, limited } = bankConfig.markets.offices;
+    const offices = [ALDER, BIRCH].map((b) => [0, 1, 2].map((c) => sum(OFFICES.filter(([bank, county]) => bank === b && county === c).map(([, , type]) => (fullService.includes(type) ? 1 : limited.includes(type) ? bankConfig.marketDynamics.entrant.limitedOfficeWeight : 0)))));
+    const owner = Int32Array.from({ length: model.count }, (_, b) => (b === ALDER ? BIRCH : b));
+    businesses.assume(state, ALDER, BIRCH, true, 1, s.markets?.owner ?? null);
+    const held = book.stock[cell(BIRCH, BROKERAGE)] as number;
+    // Only the second county grows, by a hundredth in the month, and Birch had no office of its own there.
+    businesses.compete(state, still({ owner, incomes: [0, 0.12, 0] }));
+    const there = (offices[0]?.[1] as number) + (offices[1]?.[1] as number);
+    expect(offices[1]?.[1]).toBe(0);
+    // To some dollars of some $23,000: spread over other counties, his clients and their agents now move a little.
+    expect(book.stock[cell(BIRCH, BROKERAGE)]).toBeCloseTo(held * (1 + (0.01 * there) / sum(offices.flat())), -2);
   });
 
   it('gives the buyer of its deposits the accounts that came along, and its other clients go to others', () => {
@@ -392,6 +410,8 @@ describe('the switch, replays and saves', () => {
       (g) => { bookOf(g).standing[cell(BIRCH, ACCOUNTS)] = 1; },
       (g) => { bookOf(g).standing[cell(BIRCH, TRADING)] = 1; },
       (g) => { bookOf(g).standing[cell(BIRCH, TRUST)] = 0; },
+      // The same with its share of the costs and its people all in order.
+      (g) => { const b = bookOf(g), at = cell(ELM, BROKERAGE); for (const list of [b.stock, b.income, b.standing]) list[at] = 1 * M; b.load[at] = 1; b.team[at] = 1; },
       // One bank's business gone, and all of them.
       (g) => { const b = bookOf(g); for (const list of [b.stock, b.income, b.standing, b.load, b.team, b.earned]) list[cell(BIRCH, BROKERAGE)] = 0; },
       (g) => { const b = bookOf(g); for (const list of [b.stock, b.income, b.standing, b.load, b.team, b.earned]) list.fill(0); },
@@ -413,6 +433,21 @@ describe('the switch, replays and saves', () => {
       expect(() => engine.load(saved), String(i)).toThrow();
     });
   }, 60_000);
+
+  it('knows a business bought with a failed bank from one that came from nowhere', () => {
+    const s = fresh(), state = banksOf(s), when = { expected: true, months: 1, januaries: 0, sinceJanuary: 0, failuresKept: 100 };
+    expect(businesses.problem(state, when)).toBeNull();
+    // Elm filed home lending alone. It takes Alder over whole, brokerage and accounts with it.
+    businesses.assume(state, ALDER, ELM, true, 1, s.markets?.owner ?? null);
+    state.closed[ALDER] = 0;
+    expect(businesses.problem(state, when)).toMatch(/not valid/);
+    const failure = { month: 0, bank: ALDER, reason: 'capital', kind: 'wholeBank', buyer: ELM, lossShare: false, systemic: false, marketedMonths: 0, bids: 1, assets: 0, deposits: 0, uninsured: 0, cost: 0, payoffCost: 0 } as const;
+    state.failures = [failure];
+    expect(businesses.problem(state, when)).toBeNull();
+    // With the deposits alone only the accounts can have come.
+    state.failures = [{ ...failure, kind: 'allDeposits' }];
+    expect(businesses.problem(state, when)).toMatch(/not valid/);
+  });
 
   it('says where the banks’ fees come from now', () => {
     const view = engine.industryBusinesses(fresh());
