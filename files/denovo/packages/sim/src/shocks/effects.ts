@@ -223,4 +223,3 @@ export function industryStruck(shocks: ShockModel, record: Shocks | undefined, m
   }
   return { share: out, troubled: shocks.config.shocks.late.troubled };
 }
-

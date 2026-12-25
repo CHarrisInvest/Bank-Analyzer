@@ -1,5 +1,5 @@
 import { bankConfig } from '@denovo/config';
-import { expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { need } from '../bin/insurer-market';
 import { failing } from '../bin/shocks';
 import { type createEngine, type GameState } from '../src/index';
@@ -26,15 +26,28 @@ const CASES: Readonly<Record<string, Case>> = {
   equipment: {
     open: async () => {
       const m = await import('../bin/equipment');
-      return { s: m.openLease(), engine: m.engine };
+      const s = m.openLease();
+      // Until it has leases of its own.
+      for (let i = 0; i < 12; i++) m.play(s);
+      return { s, engine: m.engine };
     },
     company: 'dealer',
     fresh: (s) => s.entityBooks?.leases?.[0]?.history.at(-1)?.capacity ?? NaN,
-    served: () => 1,
+    // The leases it has go on paying their rent.
+    served: (s) => s.entityBooks?.leases?.[0]?.history.at(-1)?.rents ?? NaN,
   },
   agency: {
     open: async () => ({ s: (await import('../bin/agency')).openAgency(), engine: (await import('../bin/treasury')).engine }),
     company: 'first',
+    fresh: (s) => service(s)?.won ?? NaN,
+    served: (s) => service(s)?.agency?.premium ?? NaN,
+  },
+  'agency, by the carrier that takes a part of what it places': {
+    open: async () => {
+      const m = await import('../bin/agency');
+      return { s: m.openAgency({ ...m.mandate, alternate: { carrier: 'second', share: 0.25, end: 170 } }), engine: (await import('../bin/treasury')).engine };
+    },
+    company: 'second',
     fresh: (s) => service(s)?.won ?? NaN,
     served: (s) => service(s)?.agency?.premium ?? NaN,
   },
@@ -58,7 +71,7 @@ it.each(Object.keys(CASES))('%s', async (name) => {
   const { open, company, fresh, served } = CASES[name] as Case;
   const { s, engine } = await open();
   const play = (x: GameState) => engine.advance(x, { target: { months: 1 }, stopOn: [] });
-  const line = () => need(s.businesses.cases.find((item) => companiesOf(s, item).includes(company)));
+  const line = () => need(s.businesses.cases.find((item) => companiesOf(s, item, s.meta.monthIndex).includes(company)));
   const { id } = line();
   const month = failing(s, suppliers, company, play, true);
   const until = s.shocks?.suppliers?.find((row) => row.name === company)?.until ?? 0;
@@ -96,3 +109,92 @@ it('a line whose own rules ask for a restart is suspended at the close of the mo
   play(s);
   expect(status()).toBe('effective');
 }, 60_000);
+
+/** Every other desk with a rule of its own for a stop: what it may take on, or took on, in a month with the core's provider down, beside the same month without. */
+interface Desk {
+  readonly open: () => Promise<{ readonly s: GameState; readonly engine: Engine }>;
+  readonly takes: (s: GameState) => number | undefined;
+  /** What it takes on while stopped, of what it would have: nothing, but where its own rule says otherwise. */
+  readonly left?: number;
+  /** Whether it handles what it has: a merchant line's processing itself stands still. */
+  readonly works?: (s: GameState) => boolean | undefined;
+  /** Whether its own rules then ask for a restart. */
+  readonly restart: boolean;
+}
+const books = (s: GameState) => need(s.entityBooks);
+const treasury = async () => (await import('../bin/treasury')).engine;
+const DESKS: Readonly<Record<string, Desk>> = {
+  mortgage: { open: async () => { const m = await import('../bin/servicing'); const s = m.funded(); m.play(s, 3); return { s, engine: m.engine }; }, takes: (s) => s.mortgages?.[0]?.history.at(-1)?.capacity, restart: false },
+  sba: { open: async () => { const m = await import('../bin/sba'); const s = m.launch(); m.play(s, 3); return { s, engine: m.engine }; }, takes: (s) => books(s).sba?.[0]?.history.at(-1)?.files, restart: false },
+  swaps: { open: async () => { const m = await import('../bin/customer-derivatives'); const s = m.openDesk(); m.play(s, 3); return { s, engine: m.engine }; }, takes: (s) => books(s).swaps?.[0]?.history.at(-1)?.capacity, restart: true },
+  securitization: { open: async () => { const m = await import('../bin/customer-derivatives'); const s = (await import('../bin/securitization')).openDesk(); m.play(s, 3); return { s, engine: m.engine }; }, takes: (s) => books(s).trusts?.[0]?.history.at(-1)?.capacity, restart: true },
+  underwriters: { open: async () => { const b = (await import('../bin/capital-markets')).bench(); return { s: b.working(), engine: b.engine }; }, takes: (s) => books(s).underwriters?.[0]?.history.at(-1)?.evidence.slots, restart: true },
+  insurer: { open: async () => { const b = (await import('../bin/insurer-market')).marketBench(); const s = b.writer(); b.play(s, 8); return { s, engine: b.engine }; }, takes: (s) => books(s).insurers?.[0]?.history.at(-1)?.work?.won, restart: true },
+  'title company': { open: async () => { const m = await import('../bin/title-company'); const b = m.busyBench(); return { s: b.start(m.sells, undefined, 8), engine: b.engine }; }, takes: (s) => books(s).titleCompanies?.[0]?.history.at(-1)?.stock, restart: true },
+  community: { open: async () => { const b = (await import('../bin/community')).bench(); return { s: b.working(), engine: b.engine }; }, takes: (s) => books(s).communities?.[0]?.history.at(-1)?.evidence.slots, restart: true },
+  syndications: { open: async () => { const m = await import('../bin/syndications'); const s = m.openDesk(); m.play(s, 8); return { s, engine: m.engine }; }, takes: (s) => books(s).syndications?.[0]?.history.at(-1)?.fee, restart: true },
+  trust: { open: async () => { const s = (await import('../bin/trust')).openTrust(); const engine = await treasury(); engine.advance(s, { target: { months: 3 }, stopOn: [] }); return { s, engine }; }, takes: (s) => service(s)?.won, restart: false },
+  wealth: { open: async () => { const s = (await import('../bin/wealth')).openWealth(); const engine = await treasury(); engine.advance(s, { target: { months: 3 }, stopOn: [] }); return { s, engine }; }, takes: (s) => service(s)?.won, restart: false },
+  // Its rule for an outage: half of what it can handle.
+  treasury: { open: async () => { const m = await import('../bin/treasury'); return { s: m.launch(), engine: m.engine }; }, takes: (s) => service(s)?.limit, left: 0.5, restart: false },
+  merchant: { open: async () => { const m = await import('../bin/ndfi'); const s = (await import('../bin/merchant')).install('own'); m.play(s, 3); return { s, engine: m.engine }; }, takes: (s) => service(s)?.won, works: (s) => service(s)?.operational, restart: true },
+};
+const CORE = 'Core provider 1';
+/** A failure as it stands in the record, of any month: read by the lines as one drawn, and in no save. */
+const failed = (s: GameState, month: number, until: number) => {
+  s.shocks = { struck: [], suppliers: [{ name: CORE, month, until, cost: 0 }] };
+};
+describe('a desk takes on nothing in a month its supplier is down', () => {
+  it.each(Object.keys(DESKS))('%s', async (name) => {
+    const { open, takes, left = 0, works, restart } = DESKS[name] as Desk;
+    const { s, engine } = await open();
+    const twin = structuredClone(s);
+    const now = s.meta.monthIndex;
+    failed(s, now - 1, now + 1);
+    for (const x of [s, twin]) engine.advance(x, { target: { months: 1 }, stopOn: [] });
+    expect(need(takes(twin))).toBeGreaterThan(0);
+    expect(takes(s)).toBe(left * need(takes(twin)));
+    if (works) expect([works(s), works(twin)]).toEqual([false, true]);
+    expect(s.businesses.cases.some((item) => item.status === 'suspended')).toBe(restart);
+    expect(twin.businesses.cases.some((item) => item.status === 'suspended')).toBe(false);
+  }, 60_000);
+});
+
+/** Lines that the month's checks themselves suspend. */
+const SUSPENDED: Readonly<Record<string, () => Promise<{ readonly s: GameState; readonly engine: Engine }>>> = {
+  merchant: need(DESKS['merchant']).open,
+  'sponsor bank': async () => ({ s: (await import('../bin/baas')).opening(), engine: (await import('../bin/ndfi')).engine }),
+  'fund finance': async () => { const m = await import('../bin/ndfi'); return { s: m.opening(), engine: m.engine }; },
+  'asset-based': async () => { const m = await import('../bin/abl'); return { s: m.opening(), engine: m.engine }; },
+  warehouse: async () => { const m = await import('../bin/warehouse'); return { s: m.opening(), engine: m.engine }; },
+};
+describe('a line that asks for a restart works in the month of the failure, is suspended at its close, and once more only', () => {
+  it.each(Object.keys(SUSPENDED).flatMap((name) => (['a supplier', 'the head office'] as const).map((what) => [name, what] as const)))('%s, by %s', async (name, what) => {
+    const { s, engine } = await need(SUSPENDED[name])();
+    const play = (x: GameState) => engine.advance(x, { target: { months: 1 }, stopOn: [] });
+    for (let i = 0; i < 2; i++) play(s);
+    const twin = structuredClone(s);
+    const now = s.meta.monthIndex;
+    const status = () => s.businesses.cases[0]?.status;
+    expect(status()).toBe('effective');
+    if (what === 'a supplier') failed(s, now, now + 2);
+    else s.shocks = { struck: [], headOffice: [{ month: now, until: now + 2 }] };
+    play(s);
+    play(twin);
+    const [mine, theirs] = [need(service(s)), need(service(twin))];
+    expect([mine.authority, mine.operational, mine.revenue, mine.won]).toEqual([theirs.authority, theirs.operational, theirs.revenue, theirs.won]);
+    expect(mine.authority).toBe(true);
+    expect(status()).toBe('suspended');
+    expect(twin.businesses.cases[0]?.status).toBe('effective');
+    const restart = () => engine.submitDecisions(s, { business: { id: 1, month: s.meta.monthIndex, action: 'restart' } }).ok;
+    expect(restart()).toBe(false);
+    play(s);
+    // One month down, and at its close there is nothing left to suspend it for.
+    expect(interrupted(s, 1)).toBe(false);
+    if (name !== 'merchant') {
+      expect(restart()).toBe(true);
+      play(s);
+      expect(status()).toBe('effective');
+    }
+  }, 60_000);
+});
