@@ -139,6 +139,6 @@ STATUS: the four items closed (reserve, interest, 82, 66 with 9.28.40), `SAVE_VE
 Shared files, edits small: `save.ts`, `loan-records.ts`, `books.ts`, `profit.ts`, `entity-validation.ts`, `corporate/capital.ts`, `corporate/validation.ts`, `loan-kernels.ts`, `loan-grid.ts`, `bank.ts`.
 
 ## Open points
-1. **For the owner.** Three kinds of desk still lose missed interest when a borrower catches up: warehouse parcels, securitized pools, and asset-based, fund and bank lending once a loan has stopped accruing. The owner's words were "in every game"; the checklist asked for a table. I recommend mending them in part 2 with the other faults of the group's desks: each has its own books and saves, and none is in the standard game.
+1. **Answered by the owner, 25 December 2026, in this session's chat ("Handle as recommended"): these desks are mended in part 2, not here.** Three kinds of desk still lose missed interest when a borrower catches up: warehouse parcels, securitized pools, and asset-based, fund and bank lending once a loan has stopped accruing. The owner's words were "in every game"; the checklist asked for a table. I recommend mending them in part 2 with the other faults of the group's desks: each has its own books and saves, and none is in the standard game.
 2. The `shocks-parts` harness line above.
 3. The tangible equity ratio still divides by the bank's own total assets. The owner named the leverage ratio only.
