@@ -154,6 +154,9 @@ describe('who asks',()=>{
    const xs=solicit(q,rates,7,asked,()=>Number(us[i++%40]));
    return xs.length<=q.flow.draws&&xs.every((x,k)=>x.offer===8000+asked+k&&drawable(q,rates,x)&&drawable(q,null,x));
   }));
+  // Two desks share the region's one list.
+  const [one,two]=[0,1].map(k=>solicit(q,rates,7,1,()=>.1,k,2).length);
+  expect([one,two]).toEqual([2,2]);
   const x=offer({rate:.05});
   for(const bad of [{amount:1},{months:61},{draws:2},{rate:.09},{rate:.05001},{kind:'deposit' as const}])expect(drawable(q,rates,{...x,...bad}),JSON.stringify(bad)).toBe(false);
   expect(solicit(q,rates,7,1,()=>.9)).toEqual([]);

@@ -207,6 +207,26 @@ describe('the way out',()=>{
  });
 });
 
+it('a desk at the bank and a corporation of its holding company work side by side, each on its own books, and the group adds up',()=>{
+ const s=b.open(terms,0,b.open(company,200000000,b.opening(true)));
+ play(s,5);
+ const at=(line:string)=>need(s.entityBooks?.communities).findIndex(d=>s.businesses.cases.find(x=>x.id===d.id)?.terms.line===line),own=at('communityDesk'),far=at('cdcCompany');
+ sign(s,b.order(s,takes(...ask(s,[{amount:50000000,draws:4}],own)),own));sign(s,b.order(s,takes(...ask(s,[{amount:25000000},{kind:'deposit',amount:25000000}],far)),far));
+ const cash=balance(engine,s.bank.ledger,'1120');
+ play(s);
+ expect([last(s,own).lent,last(s,far).lent+last(s,far).placed]).toEqual([12500000,50000000]);
+ expect(cash).toBeGreaterThan(0);
+ expect(balance(engine,s.bank.ledger,'1476')).toBe(12500000);
+ const group=need(s.organization.parent?.review).capital.items.filter(x=>x.id.startsWith('community:')&&!x.offBalance).reduce((n,x)=>n+x.exposure,0);
+ expect(group).toBe(62500000);
+ play(s,4);
+ const x=need(engine.statements(s,{scope:'consolidated',span:'quarter'}).schedules);
+ const loans=[own,far].reduce((n,i)=>n+last(s,i).book.reduce((v,h)=>h.kind==='loan'?v+h.balance:v,0),0);
+ expect(need(x.detail.find(a=>a.account==='1476'))).toMatchObject({line:'HC 4.b',amount:loans});
+ engine.load(engine.save(s));
+ expect(engine.forecast(engine.loadForecast(engine.forecastPacket(s)),{months:3})).toEqual(engine.forecast(s,{months:3}));
+});
+
 describe('a save',()=>{
  const base=saved(()=>{const s=parent();b.send(s,takes(...ask(s,[{amount:50000000,draws:4},{kind:'deposit',amount:10000000}])));play(s,2);return s;});
  const broken=(change:(s:GameState)=>void)=>{const s=base();change(s);let code='';try{engine.load(engine.save(s));}catch(error){code=String((error as {code?:string}).code??error);}return code;};

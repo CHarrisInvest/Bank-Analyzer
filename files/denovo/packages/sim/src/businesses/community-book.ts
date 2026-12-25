@@ -174,11 +174,14 @@ export function choose(q:Rules,x:Choice){
 }
 
 const kept=(x:number)=>Math.max(0,Math.round(1e4*x)/1e4);
-/** Who asks next: a short list, drawn afresh each month and numbered in turn from `asked`. Nobody asks twice, and what is not taken goes elsewhere. */
-export function solicit(q:Rules,rates:MarketRates,month:number,asked:number,u:()=>number){
+/**
+ * Who asks next: a short list, drawn afresh each month and numbered in turn from `asked`. Nobody asks twice, and
+ * what is not taken goes elsewhere. The region has one list however many desks a group runs: each hears its turn of it.
+ */
+export function solicit(q:Rules,rates:MarketRates,month:number,asked:number,u:()=>number,desk=0,desks=1){
  const out:Offer[]=[],pick=<T>(xs:readonly T[])=>xs[Math.min(xs.length-1,Math.floor(u()*xs.length))] as T;
  for(let i=0;i<q.flow.draws;i++){
-  if(u()>=q.flow.monthly/q.flow.draws)continue;
+  if(i%desks!==desk||u()>=q.flow.monthly/q.flow.draws)continue;
   const kind=u()<q.flow.deposits?'deposit' as const:'loan' as const,{sizes,months,spread:[low,high]}=q[kind];
   const amount=pick(sizes),term=pick(months),draws=kind==='loan'?pick(q.loan.draws):1;
   out.push({offer:(month+1)*1000+asked+out.length,kind,amount,rate:kept(treasuryYield(rates,term)+low+(high-low)*u()),months:term,draws});

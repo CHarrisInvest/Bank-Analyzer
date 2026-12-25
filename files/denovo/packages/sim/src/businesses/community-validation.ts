@@ -42,7 +42,7 @@ export function invalidCommunity(c:Catalog,s:GameState,packet:boolean,tick:boole
  const ds=s.entityBooks?.communities,next=openPeriod(s.bank.ledger),q=c.config.community;
  if(!ds)return !!s.bank.community;
  if(!ds.length||new Set(ds.map(x=>x.id)).size!==ds.length)return true;
- const seen=new Set<number>(),sums=new Map<string,number[]>(),held=new Map<number,{sum:number;signed:boolean;capital:number}>();
+ const seen=new Set<number>(),asked=new Map<number,number>(),sums=new Map<string,number[]>(),held=new Map<number,{sum:number;signed:boolean;capital:number}>();
  for(const d of ds){
   const {b,t,route,part}=agreement(s,d.id),holder=holderOf(b.terms.line),partner=route.mode==='partner',child=s.entityBooks?.children.find(x=>x.scope===d.id),last=d.history.at(-1);
   const staff=staffOf(route),lag=partner?0:c.config.staffing.hiring.producerMonths;
@@ -69,6 +69,7 @@ export function invalidCommunity(c:Catalog,s:GameState,packet:boolean,tick:boole
     seen.add(x.offer);
     return bad;
    }))return true;
+   asked.set(m,(asked.get(m)??0)+h.offers.length);
    const w=h.work,key=(child?.id??1)+':'+m,row=sums.get(key)??[0,0,0,0,0],now=[carried(h.book,'loan'),carried(h.book,'deposit'),-w.loanInterest,-w.depositInterest,-h.reserve];
    sums.set(key,now.map((v,k)=>v+Number(row[k])));
    if(holder!=='parentSub'){
@@ -93,6 +94,8 @@ export function invalidCommunity(c:Catalog,s:GameState,packet:boolean,tick:boole
   if(standing&&!same(terms(d.policy),terms(standing))||last&&d.policy.mode!==last.policy.mode&&d.policy.mode!==s.settings.modes.staffing)return true;
  }
  // What the bank and its corporations hold stayed inside the limit in every month they signed for more.
+ // One list of offers a month for the whole group.
+ for(const n of asked.values())if(n>q.flow.draws)return true;
  for(const x of held.values())if(x.signed&&x.sum>welfareCap(c,x.capital))return true;
  for(const [key,want] of sums){
   const [owner,m]=key.split(':').map(Number) as [number,number],l=owner===1?s.bank.ledger:s.entityBooks?.children.find(x=>x.id===owner)?.ledger;

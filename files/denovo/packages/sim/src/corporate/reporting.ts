@@ -84,7 +84,7 @@ function management(catalog: Catalog, ledger: Ledger, rows: Close[], parentOnly:
     return reportingMonth(catalog, ledger, {
       month: period, ...income, totalAssets: totalAssets(catalog, closing),
       cash: balance(catalog.roles.cash), loans: grossLoans(catalog, closing), deposits: totalDeposits(catalog, closing),
-      netChargeOffs: parentOnly ? 0 : bank.credit.reduce((total,p) => total + p.chargedOff - p.recovered, 0),
+      netChargeOffs: parentOnly ? 0 : bank.credit.reduce((total,p) => total + p.chargedOff - p.recovered, 0) + (bank.community ? bank.community.chargedOff - bank.community.recovered : 0),
       securities: balance('1330')+balance('1335')+balance(securities.availableForSale) + balance(securities.heldToMaturity) +
         balance(securities.unrealized) + balance(securities.transferred),
     }, benefit);
@@ -97,7 +97,7 @@ function management(catalog: Catalog, ledger: Ledger, rows: Close[], parentOnly:
   const closingEquity = classTotal(catalog, end, 'equity');
   const oreo = end[leafOf(chart, catalog.roles.otherRealEstateOwned)] as number;
   const loanDetail = parentOnly ? [] : row.bank.credit;
-  const nonaccrual = loanDetail.reduce((v,p) => v + p.nonaccrual, 0);
+  const nonaccrual = loanDetail.reduce((v,p) => v + p.nonaccrual, 0) + (parentOnly ? 0 : row.bank.community?.late ?? 0);
   const noncurrent = nonaccrual + loanDetail.reduce((v,p) => v + p.days90, 0);
   const acl = loanDetail.reduce((v,p) => v + p.allowance, 0);
   const averageEquity = equity / months.length;

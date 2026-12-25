@@ -293,7 +293,7 @@ export function wanting(c:Catalog,s:GameState,id:number){
  * number, which the passes share.
  */
 export function settleCommunity(c:Catalog,s:GameState,draw:(()=>number)|null,owner:'subsidiary'|'bank',asked=1){
- const month=s.meta.monthIndex,q=rulesOf(c);
+ const month=s.meta.monthIndex,q=rulesOf(c),working=(s.entityBooks?.communities??[]).filter(d=>d.seats&&d.exit===undefined);
  for(const d of s.entityBooks?.communities??[]){
   const child=childOf(s.entityBooks,d.id),p=d.plan;
   if((owner==='bank')===!!child||!p)continue;
@@ -305,7 +305,7 @@ export function settleCommunity(c:Catalog,s:GameState,draw:(()=>number)|null,own
   // A funded pro forma: capital must still stand with the new holdings on the books of whoever holds them.
   if(signing&&!r.failed&&!stands(c,s,d,month,holder,r)){means={...means,stands:false};r=close(means);}
   settleBooks(c,(child??s.bank).ledger,d.id,month,r);
-  const {more,...rest}=r,offers=draw&&d.seats&&d.exit===undefined?solicit(q,s.rates,month,asked,draw):[];
+  const {more,...rest}=r,offers=draw&&working.includes(d)?solicit(q,s.rates,month,asked,draw,working.indexOf(d),working.length):[];
   asked+=offers.length;
   delete d.plan;
   d.history.push({...lock,work:flows,...rest,provision:more+p.reserve-(d.history.at(-1)?.reserve??0)+flows.chargedOff+flows.lost-flows.recovered,means,offers,

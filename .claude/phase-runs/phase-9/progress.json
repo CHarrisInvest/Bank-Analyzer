@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 849,
+  "sequence": 850,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-25T01:51:56.563Z"
+    "heartbeat": "2026-12-25T01:53:54.722Z"
   },
   "base": "204a2564c110d888860d9625e2e600e80d657f30",
-  "candidate": "7bc948bc132e2719d8e4d3b96d922d85415661ee",
+  "candidate": "a47971b1a69f01d06aab4fa7c03f9b4581d53d5c",
   "files": [
     {
       "path": "denovo/packages/config/data/accounting/coa.json",
@@ -161,16 +161,16 @@
     {
       "path": "denovo/packages/sim/src/businesses/community-book.ts",
       "mode": "100644",
-      "blob": "97f598da85076ed657aee6b4cf398a9e2c59bdca",
-      "bytes": 14078,
-      "sha256": "c3481c5b3bb46129a7e8b57393e78d16c25637350fcec9da769e25bb778ea2b5"
+      "blob": "83c53460806ab6c7d3a4dd8bb75f52eed18f0deb",
+      "bytes": 14200,
+      "sha256": "8f15fd5393b346513a0a00202410c5f1b111ead8592234b344a7ea14ac317cc0"
     },
     {
       "path": "denovo/packages/sim/src/businesses/community-validation.ts",
       "mode": "100644",
-      "blob": "076f5332700130bc0fa6876a623a4a6414b238ab",
-      "bytes": 9709,
-      "sha256": "764a2cc972b8a2eee789d63ec2ebcc9a43337f8547d9e9d9d872f29dafa23de2"
+      "blob": "b642e1c912e033d7118c2b403f0535079875a40f",
+      "bytes": 9905,
+      "sha256": "f67bb16fdb69f42b18ddc769def0e2682744213b1d64b31bab52109bde61f544"
     },
     {
       "path": "denovo/packages/sim/src/businesses/community-view.ts",
@@ -182,9 +182,9 @@
     {
       "path": "denovo/packages/sim/src/businesses/community.ts",
       "mode": "100644",
-      "blob": "5965cb678f510a3817d11ace8c9da6a1454ab7f3",
-      "bytes": 25086,
-      "sha256": "a0e402d808e77dfaf2a3bfc88848605c02d8561eb562c031c329c2bc9ee18afc"
+      "blob": "e1df8a660dd80a7e1bd273cee1e8435ef2a61655",
+      "bytes": 25192,
+      "sha256": "427fb74aae23aa6da220e9f99d7de93bac44ee534fd0e1ca9383cc98a46bb781"
     },
     {
       "path": "denovo/packages/sim/src/businesses/entity-validation.ts",
@@ -259,9 +259,16 @@
     {
       "path": "denovo/packages/sim/src/corporate/reporting.ts",
       "mode": "100644",
-      "blob": "c7f22f1e541f108873398531e56c646b240fff52",
-      "bytes": 25624,
-      "sha256": "5f6fb633242fe17456128d8b09b9a9f419c72241f02ac307d3bc8aa8b44db302"
+      "blob": "03a39bc910b55c67cf0f77aabf36af33914e9247",
+      "bytes": 25753,
+      "sha256": "eeef39ccecabeac534979fe53727be36898fd777e449eca5c08456697c6d8a7d"
+    },
+    {
+      "path": "denovo/packages/sim/src/corporate/validation.ts",
+      "mode": "100644",
+      "blob": "6b573206aaa0a0dbd2b9d433fda2c36b5b2ca0f5",
+      "bytes": 23076,
+      "sha256": "8845fb28db2dea78234ca295068b37477320df4045abb2f53387f299256f53b8"
     },
     {
       "path": "denovo/packages/sim/src/game/assessments.ts",
@@ -336,16 +343,16 @@
     {
       "path": "denovo/packages/sim/test/community-book.test.ts",
       "mode": "100644",
-      "blob": "44361d3d0c7fdba4190859d930d5b02003c9abf8",
-      "bytes": 12577,
-      "sha256": "fef34775fb054b1d26ea26247d91d5888fa234d4ab80baaeb18c69ebb997cef8"
+      "blob": "c59c0fec4d2883dba502ebb4dbdf0c1862ba8d11",
+      "bytes": 12729,
+      "sha256": "eac091b7a66d4472e2ade2b75cd2779618f5c02cf3f42e15509faaa179c77317"
     },
     {
       "path": "denovo/packages/sim/test/community-cash.test.ts",
       "mode": "100644",
-      "blob": "ad20a2e36c1c3a47bb40e57bdb2e0be8e1b68948",
-      "bytes": 16493,
-      "sha256": "9e83c0d51d2e8ef975252e725c8601eaf0b85e141bfb980752938aa52575819a"
+      "blob": "2a638d179d569518e4092660147abddfa359c641",
+      "bytes": 17944,
+      "sha256": "fc77388ca9b203c7e4e1034dd012a9e0446535e721ac86435db33a7775b65584"
     },
     {
       "path": "denovo/packages/sim/test/community-limit.test.ts",
@@ -4368,8 +4375,8 @@
     "ciCheck": null,
     "nextAction": "Builder of unit a on the main tree (s30-brief.md, s30-a-orders.md)"
   },
-  "parent": "ab1cb6f5a0ec1e22e26f7ea079252edcaa3899b9",
+  "parent": "63941b35c6d50bc0d89c988b11064ce2e95eee66",
   "event": "save",
-  "nonce": "f6fe86d4-7a22-465c-94c9-927d79b762d4",
-  "recordedAt": "2026-12-25T01:51:56.563Z"
+  "nonce": "7839b495-2618-472b-9664-2b45e963cb43",
+  "recordedAt": "2026-12-25T01:53:54.722Z"
 }
