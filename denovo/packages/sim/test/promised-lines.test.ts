@@ -6,6 +6,7 @@ import {promisedBy} from '../src/businesses/community';
 import {trustCash} from '../src/businesses/securitization';
 import {settle,type Holding,type Means} from '../src/businesses/community-book';
 import {moneyToLend} from '../src/game/lending-room';
+import {ownLoanFunds} from '../src/game/month/loans';
 import {decisionsOf} from '../src/game/month/parts';
 import type {DecisionPatch,GameState} from '../src/index';
 import {ask,bench,desk,last,need,takes,terms} from '../bin/community';
@@ -128,6 +129,11 @@ describe('one room for what is promised and for new loans',()=>{
   // To the dollar: each kind of loan is cut to whole cents.
   expect(Math.abs(seen-unseen-HALF)).toBeLessThan(100);
  });
+ it('keeps the same place before the loans the bank would buy or keep with its own cash',()=>{
+  const s=eve(),d=decisionsOf(s),seen=ownLoanFunds(c,s,d);
+  blind=true;let unseen;try{unseen=ownLoanFunds(c,s,d);}finally{blind=false;}
+  expect(seen.cash).toBeGreaterThan(0);expect(unseen.cash-seen.cash).toBe(HALF);
+ });
 });
 describe('the settlement, on paper',()=>{
  const q=bankConfig.community,loan=(o:Partial<Holding>={}):Holding=>({id:1,kind:'loan',opened:0,months:60,draws:4,amount:400,funded:100,balance:100,rate:.05,owed:0,late:0,...o});
@@ -145,6 +151,14 @@ describe('the settlement, on paper',()=>{
   const deal={offer:{offer:9,kind:'loan' as const,amount:100,rate:.05,months:60,draws:1},amount:100,by:'order' as const};
   expect(settle(q,[loan()],[deal],3,{...means(20,1000),free:20})).toMatchObject({drawn:100,lent:0,failed:'Cash'});
  });
+});
+it('asks for no lines in a month with nothing due, though its cash after bills is below nothing',()=>{
+ // The bank that promised nothing, in a month its loans and an order of securities take more than its cash.
+ const probe=unpromised();play(probe);
+ const s=unpromised();b.sign(s,{modes:{securities:'manual'},orders:[{kind:'buy',classIndex:0,designation:'afs',maturityMonths:6,amount:last(probe).means.raw+HALF}]});play(s);
+ expect(last(s).means.raw).toBeLessThan(0);expect(last(s).means.lines).toBeUndefined();
+ expect(e.hash(e.load(e.save(s)))).toBe(e.hash(s));
+ need(desk(s).history.at(-1)).means.lines=1000;expect(()=>e.load(e.save(s))).toThrow();
 });
 it('is refused in a save where lines are shown that no draw needed, or none',()=>{
  const s=eve();play(s);

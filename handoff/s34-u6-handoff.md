@@ -126,15 +126,19 @@ Cash after bills was $48,695 under nothing when $250,000 fell due. Before: it wa
 ### Saves
 `means.lines` on the desk's month, only where cash would not do. A load refuses it on a corporation, at nothing, in part cents, or where no payment needed it, and works the payments out again with it. What a load cannot tell: a figure raised beyond what it was, since no close keeps the bank's lines; it changes nothing that was paid.
 
+### Mended after its review (passed, 25 December 2026)
+- Lines were put on record in a month with nothing due whose cash after bills was below nothing. No money moved. They are now asked for, and let into a save, only where something is due.
+- The place kept before the bank's own loan purchases (`ownLoanFunds`) had no test. It has one.
+
 ### Defaults, with the other course
 1. What is promised comes before new loans. *Other:* loans first, by which a promise waits because of a loan made the same month.
 2. Bills unpaid are taken off the lines' room too. *Other:* as for loans, which set aside a share of last month's costs before the bills come.
-3. Swaps and securitizations settle after the desk. A draw on the lines can leave less cash for them that month, as a month's loans always could. *Other:* settle them first, a change to the order of the month.
+3. Swaps and securitizations settle after the desk. A draw on the lines can leave less cash for them that month, as a month's loans always could. *Other:* settle them first, a change to the order of the month. *Its size, from the review:* with the usual least cash nothing changes (6 seeds of 18 months, the same swap calls missed before and after). With the least cash set to nothing a call can be missed that was met before ($24.86 and $167.40, in two seeds): the desk is suspended and the game goes on.
 
 ### Checks
-- New: `promised-lines.test.ts` (11): month 23; the room to the cent and a cent under it, in play and on paper; two draws and one room; lines closed, then a waiting draw and the next one paid in one month beside new loans; the board's limit; growth held; the promise before new loans, to the dollar; nothing new on the lines; a forecast and its packet; altered saves.
+- New: `promised-lines.test.ts` (13): month 23; the room to the cent and a cent under it, in play and on paper; two draws and one room; lines closed, then a waiting draw and the next one paid in one month beside new loans; the board's limit; growth held; the promise before new loans, to the dollar; nothing new on the lines; a forecast and its packet; altered saves.
 - Related files: 121, 1,711 tests. 51 fail, each on the coordinator's list for the base and with the same message; no other. The run began a few minutes before the last edits to the new test file alone.
-- Seven deliberate errors added, all caught; one got through at first and has the test "is held to what the bank could lend".
+- Ten deliberate errors added, all caught; one got through at first and has the test "is held to what the bank could lend".
 - Five plain games end on the base's hashes, and the pinned games of `save.test` and `economy-game.test` give what the base gives. Types and eslint clean.
 - Speed was not timed again turn about: with nothing promised the month does the same reckoning as before. The full suite and long play are yours.
 
@@ -170,7 +174,7 @@ Agency, capital markets, community, dealer (its batch, beside other companies), 
   - After these mends the seven files they touch were run again, not all 143.
 - `community-readers`, "credit quality", fails on the base too (nothing with a minus sign).
 - **Nothing of this in play:** four games of 24 and 120 months and one of 48 months in the invented counties end on the base's hashes. The pinned games of `save.test` and `economy-game.test` give what the base gives. No hash set again.
-- **Deliberate errors:** 35 in `probes/errors.json`, all caught.
+- **Deliberate errors:** 38 in `probes/errors.json`, all caught.
 - **Random play** (`probes/play.txt`, 22 lines): eight tried here, 8 to 36 months each, none bad. The rest is yours.
 - Types and eslint: clean on `packages/sim/src` and the files changed.
 - **Speed,** three runs each, turn about, base against now: a month 15.1, 16.2, 14.7 against 15.0, 15.8, 13.6 ms; a forecast's median 149, 127, 136 against 137, 129, 136 ms. No slower.

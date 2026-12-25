@@ -445,7 +445,7 @@ export function settleCommunity(c:Catalog,s:GameState,draw:(()=>number)|null,own
   const {b}=agreement(s,d.id),holder=holderOf(b.terms.line),{work,...lock}=p,{book:held,...flows}=work;
   const raw=child?deskCash(c,s,d):trustCash(c,s,0).cash,signing=p.deals.length>0;
   // A draw may take the bank's cash after its bills. Where that will not do, what the bank could lend beyond its cash is added.
-  const short=!child&&held.reduce((n,h)=>n+due(q,h,month),0)>raw,lend=short?room?.():undefined,lines=lend?Math.max(0,lend.capacity-ledgerBalance(c,s.bank.ledger,c.roles.cash)):0;
+  const short=!child&&held.reduce((n,h)=>n+due(q,h,month),0)>Math.max(0,raw),lend=short?room?.():undefined,lines=lend?Math.max(0,lend.capacity-ledgerBalance(c,s.bank.ledger,c.roles.cash)):0;
   const base:Means={raw,...(lines?{lines}:{}),free:signing?child?raw:freeCash(c,s,d.id):0,own:!!child,over:signing&&holder!=='parentSub'&&welfareCount(c,s).total>capOf(c,s),stands:true};
   const close=(x:Means)=>{const r=settle(q,held,p.deals,month,x,fundRulesOf(c)),reserve=reserveOf(q,r.book,month,p.cycle);return {...r,reserve,more:reserve-p.reserve};};
   let means=base,r=close(means);

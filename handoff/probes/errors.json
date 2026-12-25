@@ -299,7 +299,7 @@
  {
   "name": "lines shown in a save where no draw needed them",
   "file": "packages/sim/src/businesses/community-validation.ts",
-  "from": "||book.reduce((n,x)=>n+due(q,x,m),0)<=h.means.raw)",
+  "from": "||book.reduce((n,x)=>n+due(q,x,m),0)<=Math.max(0,h.means.raw))",
   "to": ")",
   "tests": [
    "packages/sim/test/promised-lines.test.ts"
@@ -310,6 +310,33 @@
   "file": "packages/sim/src/businesses/community-book.ts",
   "from": "needs>x.free-drawn-invested",
   "to": "needs>x.free+(x.lines??0)-drawn-invested",
+  "tests": [
+   "packages/sim/test/promised-lines.test.ts"
+  ]
+ },
+ {
+  "name": "lines asked for with nothing due",
+  "file": "packages/sim/src/businesses/community.ts",
+  "from": "due(q,h,month),0)>Math.max(0,raw),lend",
+  "to": "due(q,h,month),0)>raw,lend",
+  "tests": [
+   "packages/sim/test/promised-lines.test.ts"
+  ]
+ },
+ {
+  "name": "a save with lines and nothing due let in",
+  "file": "packages/sim/src/businesses/community-validation.ts",
+  "from": "<=Math.max(0,h.means.raw))",
+  "to": "<=h.means.raw)",
+  "tests": [
+   "packages/sim/test/promised-lines.test.ts"
+  ]
+ },
+ {
+  "name": "the bank's own loan purchases take the promise's place",
+  "file": "packages/sim/src/game/month/loans.ts",
+  "from": "own - bills - promisedBy(c, s, s.meta.monthIndex)",
+  "to": "own - bills",
   "tests": [
    "packages/sim/test/promised-lines.test.ts"
   ]
