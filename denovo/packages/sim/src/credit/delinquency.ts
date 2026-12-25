@@ -89,7 +89,6 @@ export function stepDelinquency(model: CreditModel, grid: LoanGrid, bank: number
     const takeUp = !card && workout && modified ? (workout.terms.takeUp[p] as number) : 0;
     const induced = takeUp > 0 && workout ? (workout.terms.induced[p] as number) : 0;
     const failAgain = workout ? (workout.failAgain[p] as number) : 0;
-    const struck = workout?.struck?.late[p] ?? 0;
     let chargedOff = 0;
     let recoverable = 0;
     let liquidated = 0;
@@ -275,12 +274,9 @@ export function stepDelinquency(model: CreditModel, grid: LoanGrid, bank: number
         if (performing > 0) {
           const trouble = Math.min(performing, whole((performing * (rates.hazard[at] as number)) / reaches));
           const miss = whole((performing - trouble) * lateShare);
-          // Of the loans still paying, those a storm struck: most miss a payment and catch up, some are in trouble. A loan that is behind already is not struck again.
-          const hit = struck > 0 ? Math.min(performing - trouble - miss, whole((performing - trouble - miss) * struck)) : 0;
-          const deep = hit > 0 && workout?.struck ? whole(hit * workout.struck.troubled) : 0;
-          if (trouble + deep > 0) late[slot + LATE.troubled] = (late[slot + LATE.troubled] as number) + trouble + deep;
-          if (miss + hit - deep > 0) late[slot + LATE.missed] = (late[slot + LATE.missed] as number) + miss + hit - deep;
-          entered += trouble + miss + hit;
+          if (trouble > 0) late[slot + LATE.troubled] = (late[slot + LATE.troubled] as number) + trouble;
+          if (miss > 0) late[slot + LATE.missed] = (late[slot + LATE.missed] as number) + miss;
+          entered += trouble + miss;
         }
         if (line) {
           const carry = (stage: number, amount: number) => {

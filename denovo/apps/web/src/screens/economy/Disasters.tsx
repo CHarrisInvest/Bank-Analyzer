@@ -159,7 +159,7 @@ export function DisastersScreen() {
           <p className={styles.prose}>
             A damaging event costs at least {share(table.damagingLossShare, { decimals: 2 })} of the value of a county's buildings. The federal risk index counts events of any size, most of them small; the chances here are for the damaging ones only.
           </p>
-          <p className={styles.warning}>These are odds. When one strikes a county where the bank has an office, the month’s alerts say so.</p>
+          <p className={styles.warning}>These are odds only. No disaster strikes yet, and nothing on this screen affects the bank until events are added to the game.</p>
         </Panel>
       </div>
       <div className={styles.split}>

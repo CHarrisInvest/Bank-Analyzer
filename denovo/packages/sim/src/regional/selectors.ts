@@ -192,7 +192,7 @@ export interface DisasterTable {
   readonly damagingLossShare: number;
 }
 
-/** The chance of a damaging event of each hazard in every county, for a month of the year: the odds alone. What has struck is read with `engine.shocks`. */
+/** The chance of a damaging event of each hazard in every county, for a month of the year. Nothing strikes yet: these are the odds only. */
 export function disasterTable(model: RegionalModel, monthOfYear: number): DisasterTable {
   if (!Number.isInteger(monthOfYear) || monthOfYear < 1 || monthOfYear > MONTHS_PER_YEAR) throw new RangeError(`month of the year must be 1 to 12, got ${monthOfYear}`);
   const { count } = model;

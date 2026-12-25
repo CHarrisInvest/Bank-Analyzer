@@ -15,5 +15,10 @@ for (const t of failed) console.log(known.includes(t) ? 'EXPECTED' : 'FAILED', t
 for (const [id, n] of odd.slice(0, 10)) console.log('COUNT', n, id);
 console.log('SLOWEST', tests.sort((a, b) => b.ms - a.ms).slice(0, 8).map((t) => `${(t.ms / 1000).toFixed(1)}s ${t.id.slice(-90)}`).join(' | '));
 for (const [k, v] of Object.entries(needs)) console.log('JOB', k, v.result);
-const ok = failed.length === known.length && !odd.length && tests.length > 0 && needs.static.result === 'success' && needs.examples.result === 'success' && needs.play.result === 'success' && needs.errors.result === 'success';
+let browser = true;
+if (existsSync('.verify/browser-list.json')) { const walk = (s, f = []) => { for (const x of s.suites ?? []) walk(x, f); for (const x of s.specs ?? []) f.push(...x.tests.map((y) => `${x.file}:${x.line} ${x.title} ${y.projectName}`)); return f; };
+  const all = walk(read('.verify/browser-list.json')), got = [1, 2].flatMap((n) => existsSync(`.verify/browser-${n}.json`) ? walk(read(`.verify/browser-${n}.json`)) : []), stats = [1, 2].map((n) => existsSync(`.verify/browser-${n}.json`) ? read(`.verify/browser-${n}.json`).stats : {});
+  browser = all.length > 0 && got.length === all.length && new Set(got).size === got.length && all.every((x) => got.includes(x)) && stats.reduce((n, x) => n + (x.expected ?? 0), 0) === all.length;
+  console.log(`TESTS browser ${got.length} of ${all.length}, passed ${stats.reduce((n, x) => n + (x.expected ?? 0), 0)}, each once: ${browser}`); }
+const ok = browser && needs.chain.result === 'success' && failed.length === known.length && !odd.length && tests.length > 0 && needs.static.result === 'success' && needs.examples.result === 'success' && needs.play.result === 'success' && needs.errors.result === 'success';
 console.log(ok ? 'RESULT PASS' : 'RESULT FAIL'); process.exit(ok ? 0 : 1);

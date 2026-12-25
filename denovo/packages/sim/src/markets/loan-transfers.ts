@@ -490,10 +490,10 @@ export function participantCounties(catalog: Catalog, model: MarketModel, indust
   }
   let cleared = false, applied = false;
   function clear(clearing: LoanClearing, repaid: ArrayLike<number>, chargedOff: ArrayLike<number>,
-    growth: ArrayLike<number> | null, demand: Parameters<LoanClearing['clear']>[5], visitor?: LoanVisitor, rebuilding?: ArrayLike<number> | null) {
+    growth: ArrayLike<number> | null, demand: Parameters<LoanClearing['clear']>[5], visitor?: LoanVisitor) {
     check(!cleared && !applied && banks.creditMonths === month + 1);
     cleared = true;
-    if (!held.length && !pooled) return clearing.clear(state, banks, repaid, chargedOff, growth, demand, visitor, rebuilding);
+    if (!held.length && !pooled) return clearing.clear(state, banks, repaid, chargedOff, growth, demand, visitor);
     // The syndicate does not originate again. Exclude it from turnover,
     // growth, pull AND the denominator of the ordinary runoff fraction.
     const ordinary = copy(state), sheet = banks.sheet.slice();
@@ -506,7 +506,7 @@ export function participantCounties(catalog: Catalog, model: MarketModel, indust
       check(position);
       sheet[bank * industry.sheet.count + Number(industry.books[book]?.line)] = position.ordinary;
     }
-    const lent = clearing.clear(ordinary, { ...banks, sheet }, repaid, chargedOff, growth, demand, visitor, rebuilding);
+    const lent = clearing.clear(ordinary, { ...banks, sheet }, repaid, chargedOff, growth, demand, visitor);
     if (held.length) move(model, ordinary, held, 1);
     if (pooled) shift(model, ordinary, pooled, 1);
     commit(state, ordinary);

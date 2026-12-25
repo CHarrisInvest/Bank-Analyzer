@@ -74,9 +74,28 @@ jobs:
       - *pnpm
       - *install
       - run: bash ../.github/suite/probes.sh errors ${{ matrix.part }} 6
+  chain:
+    runs-on: ubuntu-latest
+    strategy: { fail-fast: false, matrix: { step: [backtest, industry, stress, credit, deposits, runs, failures, operations, run, web-build, browser-list, e2e1, e2e2] } }
+    steps:
+      - *checkout
+      - id: asked
+        run: echo "yes=$(cat ../.github/suite/chain.txt 2>/dev/null || echo no)" >> "$GITHUB_OUTPUT"
+      - if: steps.asked.outputs.yes == 'yes'
+        uses: actions/setup-node@v7
+        with: { node-version-file: '.nvmrc' }
+      - if: steps.asked.outputs.yes == 'yes'
+        run: npm install --global "$(node -p "require('./package.json').packageManager")"
+      - if: steps.asked.outputs.yes == 'yes'
+        run: pnpm install --frozen-lockfile
+      - if: steps.asked.outputs.yes == 'yes'
+        run: cp ../.github/suite/chain-step.mts tools/chain-step.mts && pnpm exec tsx tools/chain-step.mts ${{ matrix.step }}
+      - if: always() && steps.asked.outputs.yes == 'yes'
+        uses: actions/upload-artifact@v7
+        with: { name: 'suite-chain-${{ matrix.step }}', path: 'denovo/.verify/*', include-hidden-files: true, retention-days: 3 }
   summary:
     if: always()
-    needs: [static, unit, examples, play, errors]
+    needs: [static, unit, examples, play, errors, chain]
     runs-on: ubuntu-latest
     steps:
       - *checkout
