@@ -1,0 +1,2150 @@
+diff --git a/denovo/packages/config/data/industry/businesses.json b/denovo/packages/config/data/industry/businesses.json
+new file mode 100644
+index 00000000..979b5a99
+--- /dev/null
++++ b/denovo/packages/config/data/industry/businesses.json
+@@ -0,0 +1,318 @@
++{
++  "schemaVersion": 1,
++  "on": true,
++  "families": {
++    "accounts": {
++      "column": "incServiceCharges",
++      "payout": 0,
++      "people": 0
++    },
++    "trust": {
++      "column": "incFiduciary",
++      "payout": 0.15,
++      "people": 0.35
++    },
++    "brokerageInsurance": {
++      "column": "incBrokerageInsurance",
++      "payout": 0.35,
++      "people": 0.25
++    },
++    "mortgageBanking": {
++      "column": "incMortgageBanking",
++      "payout": 0.3,
++      "people": 0.35
++    },
++    "trading": {
++      "column": "incTrading",
++      "payout": 0.2,
++      "people": 0.15
++    }
++  },
++  "columns": {
++    "clientAssets": "fiduciaryAssets",
++    "tradingAssets": "tradingAssets",
++    "homeLoans": "loanMortgage",
++    "homeLoansAway": "remoteMortgage"
++  },
++  "costs": {
++    "most": 0.75
++  },
++  "capacity": {
++    "hire": 0.1,
++    "cut": 0.1,
++    "overtime": 0.15
++  },
++  "entry": {
++    "families": [
++      "trust",
++      "brokerageInsurance",
++      "mortgageBanking"
++    ],
++    "pace": 0.02,
++    "fewest": 10,
++    "poor": 0.5,
++    "rich": 2,
++    "starts": 1,
++    "ramp": 24,
++    "team": 0.5
++  },
++  "exit": {
++    "years": 2,
++    "months": 12
++  },
++  "catalog": [
++    {
++      "id": 1,
++      "line": "Consumer deposits and debit",
++      "family": "accounts",
++      "reason": "Filed service charges on domestic deposits (5.b). Debit interchange is in the filings' other line, 5.l, and stays there."
++    },
++    {
++      "id": 2,
++      "line": "Business deposits and cash management basics",
++      "family": "accounts",
++      "reason": "Analysis charges are filed with the other service charges (5.b), which cannot be split between households and firms."
++    },
++    {
++      "id": 3,
++      "line": "Treasury management",
++      "family": "accounts",
++      "reason": "Its charges are service charges (5.b). No column says which banks sell the advanced services, so it is no family of its own."
++    },
++    {
++      "id": 4,
++      "line": "Merchant services",
++      "family": null,
++      "reason": "Filed inside other noninterest income (5.l), with no column of its own."
++    },
++    {
++      "id": 5,
++      "line": "Agent credit cards",
++      "family": null,
++      "reason": "A bounty or a share of revenue inside 5.l. No column says which banks are agents."
++    },
++    {
++      "id": 6,
++      "line": "Own credit cards",
++      "family": null,
++      "reason": "Interest is earned in the bank's card book as filed. Interchange and card fees are inside 5.l and cannot be told apart."
++    },
++    {
++      "id": 7,
++      "line": "Consumer lending",
++      "family": null,
++      "reason": "Lending: in the auto and personal books, cleared in the county markets. Nothing is added."
++    },
++    {
++      "id": 8,
++      "line": "Indirect auto",
++      "family": null,
++      "reason": "Lending: in the auto book, which the filings do not split by channel."
++    },
++    {
++      "id": 9,
++      "line": "Residential mortgage held",
++      "family": null,
++      "reason": "Lending: in the mortgage book."
++    },
++    {
++      "id": 10,
++      "line": "Mortgage banking",
++      "family": "mortgageBanking",
++      "reason": "Filed gains on loans sold and servicing (5.f and 5.i as the seeds join them)."
++    },
++    {
++      "id": 11,
++      "line": "Mortgage servicing",
++      "family": "mortgageBanking",
++      "reason": "Servicing fees are in the same shipped column as gains on sale, so both move together."
++    },
++    {
++      "id": 12,
++      "line": "FHA, VA and USDA lending, Ginnie Mae issuer",
++      "family": "mortgageBanking",
++      "reason": "Its gains and servicing are in the same column. No column says which banks issue."
++    },
++    {
++      "id": 13,
++      "line": "Mortgage warehouse lending",
++      "family": null,
++      "reason": "Lending: in the warehouse book at its filed yield."
++    },
++    {
++      "id": 14,
++      "line": "Commercial lending",
++      "family": null,
++      "reason": "Lending: in the business and property books."
++    },
++    {
++      "id": 15,
++      "line": "SBA and USDA lending",
++      "family": null,
++      "reason": "Lending is in the business and property books. Premiums on guaranteed parts are filed with other gains and cannot be told apart."
++    },
++    {
++      "id": 16,
++      "line": "Agricultural lending",
++      "family": null,
++      "reason": "Lending: in the farmland and farm production books."
++    },
++    {
++      "id": 17,
++      "line": "Asset-based lending",
++      "family": null,
++      "reason": "Lending: inside the business book, which the filings do not split by collateral."
++    },
++    {
++      "id": 18,
++      "line": "Equipment leasing",
++      "family": null,
++      "reason": "Lending: in the lease book."
++    },
++    {
++      "id": 19,
++      "line": "Fund finance and specialty lending",
++      "family": null,
++      "reason": "Lending: in the fund finance and other nonbank financial books."
++    },
++    {
++      "id": 20,
++      "line": "Syndications and participations",
++      "family": null,
++      "reason": "Agent fees are inside 5.l. The parts held are in the loan books, and parts traded are the loan market's."
++    },
++    {
++      "id": 21,
++      "line": "Customer interest-rate derivatives",
++      "family": null,
++      "reason": "Filed inside 5.l or trading revenue with no split. Any part in trading revenue is counted there with the rest of it."
++    },
++    {
++      "id": 22,
++      "line": "Public finance",
++      "family": null,
++      "reason": "Deposits and municipal loans, both on the balance sheet as filed."
++    },
++    {
++      "id": 23,
++      "line": "Correspondent banking",
++      "family": null,
++      "reason": "Balances stand in the filed lines and fees inside 5.l. No column says which banks serve others."
++    },
++    {
++      "id": 24,
++      "line": "Trust department",
++      "family": "trust",
++      "reason": "Filed fiduciary income (5.a) of the banks that also file the client assets it is earned on. The filers without those balances keep their filed yield in the rest."
++    },
++    {
++      "id": 25,
++      "line": "Wealth management",
++      "family": "trust",
++      "reason": "Advisory fees are filed with fiduciary income (5.a). Whatever a bank put in 5.l stays there."
++    },
++    {
++      "id": 26,
++      "line": "Retail brokerage through a partner",
++      "family": "brokerageInsurance",
++      "reason": "Filed brokerage fees (5.d), which the seeds join with insurance."
++    },
++    {
++      "id": 27,
++      "line": "Own broker-dealer",
++      "family": "brokerageInsurance",
++      "reason": "The same column as brokerage through a partner. A dealer outside the bank is not in the bank's filing."
++    },
++    {
++      "id": 28,
++      "line": "Annuities",
++      "family": "brokerageInsurance",
++      "reason": "Filed in 5.d, joined with brokerage and insurance."
++    },
++    {
++      "id": 29,
++      "line": "Credit insurance and debt protection",
++      "family": "brokerageInsurance",
++      "reason": "Insurance commissions are filed in 5.d. Debt protection fees inside 5.l cannot be told apart and stay there."
++    },
++    {
++      "id": 30,
++      "line": "Insurance agency",
++      "family": "brokerageInsurance",
++      "reason": "Filed insurance commissions (5.d)."
++    },
++    {
++      "id": 31,
++      "line": "Insurance underwriting",
++      "family": null,
++      "reason": "An insurer is a company outside the bank, and the shipped columns are the banks' own. Any underwriting income a bank filed in 5.d stays joined with commissions."
++    },
++    {
++      "id": 32,
++      "line": "Investment banking",
++      "family": null,
++      "reason": "Done in companies outside the banks. What a bank filed in 5.d or 5.l is not named apart."
++    },
++    {
++      "id": 33,
++      "line": "Municipal underwriting",
++      "family": null,
++      "reason": "Filed with other securities fees in 5.d and with trading revenue, with no split and no column that says who is registered."
++    },
++    {
++      "id": 34,
++      "line": "Securitization",
++      "family": null,
++      "reason": "Servicing and gains are inside other lines, with no column of their own."
++    },
++    {
++      "id": 35,
++      "line": "Sponsor banking",
++      "family": null,
++      "reason": "Program fees are inside 5.l and program deposits inside the deposit lines. No column says who sponsors."
++    },
++    {
++      "id": 36,
++      "line": "Prepaid, payroll and HSA custody",
++      "family": null,
++      "reason": "Fees are inside 5.l, deposits inside the deposit lines."
++    },
++    {
++      "id": 37,
++      "line": "Community development investments",
++      "family": null,
++      "reason": "No shipped column shows them. They stay inside other assets."
++    },
++    {
++      "id": 38,
++      "line": "Title and settlement",
++      "family": null,
++      "reason": "No shipped column. What a bank earned is inside 5.l."
++    },
++    {
++      "id": 39,
++      "line": "Merchant banking",
++      "family": null,
++      "reason": "No shipped column. Gains are inside 5.l or one-time items."
++    },
++    {
++      "id": 40,
++      "line": "Data processing for other banks",
++      "family": null,
++      "reason": "No filed evidence of who sells it or who buys it. Any income is inside 5.l."
++    },
++    {
++      "id": 41,
++      "line": "Bank-owned life insurance",
++      "family": null,
++      "reason": "Its earnings are inside 5.l and the policies inside other assets."
++    },
++    {
++      "id": 42,
++      "line": "Safe deposit boxes, checks and ATM surcharges",
++      "family": null,
++      "reason": "Filed in 5.l. Part may stand in service charges and is not told apart."
++    }
++  ],
++  "source": "Phase 9 Stage 34, rows B1 to B7; 14 §§2.2, 4.1 to 4.5; 12 §3; 9.P1e; the owner, 25 December 2026. Where the other banks' fee income comes from. A bank has a working business only where its own filing shows one: five of the six filed fee columns, each with something that moves it. The rest stays the share of assets it was filed as. Every figure here is a judgment (W8) unless it says otherwise, was set on 25 December 2026 before any result of this change was seen, and is not adjusted to pass a check. No bank is named. `on` is for proof and is no setting of the player's: off, every bank earns its filed share of assets and the game is the one before this stage to the last bit. FAMILIES. `column` is the filed line. `payout` is what is paid away on each dollar the month it is earned, `people` what the family's own people cost for each dollar. Accounts: nothing of either, because what accounts cost is the bank's offices, tellers and systems, which its built costs already carry by its size. Trust: 0.15 paid away (incentive pay, fund managers and custodians) and 0.35 for people: a trust department is salaried, and its pay is commonly near half of its fees. Brokerage and insurance: 0.35 paid away, the player's own producers' share (service.json pays 0.30 on wealth and 0.35 on insurance), and 0.25 for licensed staff, supervision and service. Mortgage banking: 0.30 paid away, loan officers' commission of about one point on the three or so a sold loan brings with its servicing, and 0.35 for processing, underwriting, closing and servicing staff. Trading: 0.20 paid away in bonuses and execution and 0.15 for people, together the third or so of revenue large dealers pay. COSTS. `most`: a family's costs come out of what the bank filed and never exceed three quarters of its built costs, since every bank also has offices, systems and management; where the shares above ask for more, all of that bank's shares are cut alike. So at the opening the bank's total is the one it filed. CAPACITY. A family's people are reviewed at each quarter's end toward what its income calls for, by at most a tenth up (`hire`) or a tenth down (`cut`): a third a year either way, about as fast as mortgage companies hired and shed staff over their last boom and bust. Between reviews they can do 15% more than their usual work (`overtime`); what is asked beyond that goes to other lenders and firms and earns nothing. A post cut costs the severance of the player's own staff (costs/staffing.json, hiring.severanceMonths). ENTRY, once a year in January on what the bank knew in December. `families` are the three a bank can start; every bank with deposits already charges for accounts, and a trading desk needs a trading book that nothing in this game builds. `pace`: the odds a year that a bank without a business starts it are 0.02 times the share of banks of its kind that file it, so that a bank whose kind all have the business would wait some fifty years on average: who does what changes slowly, and banks that wanted these old businesses have had long to start them. A kind is a size group and an FDIC specialization, both filed; with `fewest` (10) banks or fewer the size group alone speaks, since a share of so few says little. The odds are scaled by how rich its counties are in what the business sells, for each bank office there, against the nation, held between `poor` 0.5 and `rich` 2 so that a place never decides alone. At most one start a year (`starts`). `ramp`: 24 months to the median income over assets of its kind, the longest of the ramps the player's own lines are given (6 to 24 months), since such a bank buys no team or book. `team`: half of the people it will need are hired on the first day, so it loses money first. EXIT. Losses in `years` (2) calendar years running, the ramp left out, close a business over `months` (12): one bad year is a cycle, two a decision, and clients take about a year to move. What the contest uses is not set here: how often clients move is each pool's own rate (markets/loan-fee-tam.json, fees and the mortgage market's turnover), and the banks' share against outside providers is the pools' own (nationalBanks over national; service.json's bankShare for insurance; the mortgage market's bankShare)."
++}
+diff --git a/denovo/packages/config/src/bank.ts b/denovo/packages/config/src/bank.ts
+index 60a83431..83cb6b4e 100644
+--- a/denovo/packages/config/src/bank.ts
++++ b/denovo/packages/config/src/bank.ts
+@@ -60,6 +60,7 @@ import { gameConfig, type GameConfig } from './game';
+ import { hedgesConfig, type HedgesConfig } from './hedges';
+ import { industryConfig, type IndustryConfig } from './industry';
+ import { industryCostsConfig, type IndustryCostsConfig } from './industry-costs';
++import { industryBusinessesConfig, type IndustryBusinessesConfig } from './industry-businesses';
+ import { investmentConfig, type InvestmentConfig } from './investment';
+ import { rateRiskConfig, type RateRiskConfig } from './rate-risk';
+ import { macroModelConfig, type MacroModelConfig } from './macro';
+@@ -224,6 +225,7 @@ export interface BankConfig {
+   readonly loanMarket: LoanMarketConfig;
+   /** How the other banks' costs are built in a game: what each part moves with, and the spending posture that follows each bank's efficiency. */
+   readonly industryCosts: IndustryCostsConfig;
++  readonly industryBusinesses: IndustryBusinessesConfig;
+   /** How the county markets are laid out; used when the engine is given the market data. */
+   readonly markets: MarketStructureConfig;
+   /** How deposits move among a county's holders each month. */
+@@ -326,6 +328,7 @@ export const bankConfig: BankConfig = {
+   industry: industryConfig,
+   loanMarket,
+   industryCosts: industryCostsConfig,
++  industryBusinesses: industryBusinessesConfig,
+   markets: marketStructureConfig,
+   marketDynamics: marketDynamicsConfig,
+   offices: officesConfig,
+diff --git a/denovo/packages/config/src/index.ts b/denovo/packages/config/src/index.ts
+index d569113d..d9139a88 100644
+--- a/denovo/packages/config/src/index.ts
++++ b/denovo/packages/config/src/index.ts
+@@ -114,6 +114,7 @@ export { calibrationConfig, calibrationConfigSchema, type CalibrationBand, type
+ export { industryConfig, industryConfigSchema, type IndustryConfig } from './industry';
+ export * from './loan-market';
+ export { industryCostsConfig, industryCostsConfigSchema, type IndustryCostsConfig } from './industry-costs';
++export { INDUSTRY_FAMILIES, industryBusinessesConfig, industryBusinessesConfigSchema, type IndustryBusinessesConfig, type IndustryFamily } from './industry-businesses';
+ export { marketStructureConfig, marketStructureSchema, type MarketStructureConfig } from './markets';
+ export { marketDynamicsConfig, marketDynamicsSchema, type MarketDynamicsConfig } from './market-dynamics';
+ export { BRANCH_KINDS, OFFICE_ACTIONS, OFFICE_KINDS, officesConfig, officesConfigSchema, TENURES, type OfficeAction, type OfficeKind, type OfficesConfig, type Tenure } from './network';
+diff --git a/denovo/packages/config/src/industry-businesses.ts b/denovo/packages/config/src/industry-businesses.ts
+new file mode 100644
+index 00000000..3d8fbfc9
+--- /dev/null
++++ b/denovo/packages/config/src/industry-businesses.ts
+@@ -0,0 +1,66 @@
++import { z } from 'zod';
++import raw from '../data/industry/businesses.json' with { type: 'json' };
++import { parseConfig, versioned } from './parse';
++
++/** A column of `institutions/seeds.bin`. */
++const column = z.string().regex(/^[A-Za-z][A-Za-z0-9_]*$/);
++const share = z.number().min(0).max(1);
++
++/** The businesses the other banks' filings show, in the order their state keeps them. */
++export const INDUSTRY_FAMILIES = ['accounts', 'trust', 'brokerageInsurance', 'mortgageBanking', 'trading'] as const;
++export type IndustryFamily = (typeof INDUSTRY_FAMILIES)[number];
++/** Business lines of the catalog (12 §3). */
++const CATALOG_LINES = 42;
++
++const family = z.strictObject({
++  /** The filed line its income is. */
++  column,
++  /** For each dollar of income: what is paid away at once, and what its own people cost. */
++  payout: share,
++  people: share,
++});
++
++/**
++ * Where the other banks' fee income comes from (14 §§2.2, 4.1 to 4.5; Phase 9 Stage 34): five
++ * businesses their filings show, what each costs, and how they hire, start and close. Used in a
++ * game alone; a replay of the banks' past keeps their fees and costs as filed.
++ */
++export const industryBusinessesConfigSchema = versioned(1, {
++  /** For proof only, and no setting of the player's: off, every bank earns its filed share of assets. */
++  on: z.boolean(),
++  families: z.strictObject({ accounts: family, trust: family, brokerageInsurance: family, mortgageBanking: family, trading: family }),
++  /** What the seeds say of a family's volume: client assets, trading assets, home loans, and those of them held away from the bank's offices. */
++  columns: z.strictObject({ clientAssets: column, tradingAssets: column, homeLoans: column, homeLoansAway: column }),
++  /** The most of a bank's filed costs its families may be. */
++  costs: z.strictObject({ most: share }),
++  /** People by the quarter: the most added and let go in one, and the work they can do over their usual. */
++  capacity: z.strictObject({ hire: share, cut: share, overtime: share }),
++  entry: z.strictObject({
++    families: z.array(z.enum(INDUSTRY_FAMILIES)),
++    /** Odds a year of a start, as a share of how common the business is among banks of its kind; and how few banks are too few to be a kind. */
++    pace: share,
++    fewest: z.int().positive(),
++    /** Bounds of what the bank's counties make of those odds. */
++    poor: z.number().positive().max(1),
++    rich: z.number().min(1).max(10),
++    starts: z.int().positive(),
++    /** Months to its full size, and the share of its people hired on the first day. */
++    ramp: z.int().positive(),
++    team: share,
++  }),
++  /** Calendar years of losses in a row that close a business, and the months it takes. */
++  exit: z.strictObject({ years: z.int().positive(), months: z.int().positive().max(60) }),
++  /** Every line of the catalog: the family it is in at the other banks, or none, and why. */
++  catalog: z.array(z.strictObject({ id: z.int().positive(), line: z.string().min(1), family: z.enum(INDUSTRY_FAMILIES).nullable(), reason: z.string().min(1) })),
++  source: z.string().min(1),
++}).superRefine((config, ctx) => {
++  const entries = INDUSTRY_FAMILIES.map((id) => config.families[id]);
++  if (new Set(entries.map((entry) => entry.column)).size !== entries.length) ctx.addIssue({ code: 'custom', path: ['families'], message: 'each filed line belongs to one family' });
++  if (entries.some((entry) => entry.payout + entry.people >= 1)) ctx.addIssue({ code: 'custom', path: ['families'], message: 'a family costs less than it earns at the opening' });
++  if (new Set(config.entry.families).size !== config.entry.families.length) ctx.addIssue({ code: 'custom', path: ['entry', 'families'], message: 'a family is named once' });
++  if (config.catalog.length !== CATALOG_LINES || config.catalog.some((entry, i) => entry.id !== i + 1)) ctx.addIssue({ code: 'custom', path: ['catalog'], message: 'every line of the catalog stands once, in order' });
++});
++
++export type IndustryBusinessesConfig = z.infer<typeof industryBusinessesConfigSchema>;
++
++export const industryBusinessesConfig: IndustryBusinessesConfig = parseConfig('industry/businesses.json', industryBusinessesConfigSchema, raw);
+diff --git a/denovo/packages/config/test/industry-businesses.test.ts b/denovo/packages/config/test/industry-businesses.test.ts
+new file mode 100644
+index 00000000..561e8e87
+--- /dev/null
++++ b/denovo/packages/config/test/industry-businesses.test.ts
+@@ -0,0 +1,41 @@
++import { describe, expect, it } from 'vitest';
++import { bankConfig, INDUSTRY_FAMILIES, industryBusinessesConfig as config, industryBusinessesConfigSchema, industryConfig } from '../src/index';
++
++const refused = (change: (config: ReturnType<typeof copy>) => unknown) => {
++  const next = copy();
++  change(next);
++  return !industryBusinessesConfigSchema.safeParse(next).success;
++};
++const copy = () => structuredClone(config) as { -readonly [K in keyof typeof config]: (typeof config)[K] } & { catalog: { id: number; family: string | null; reason: string }[] };
++
++describe('the other banks’ businesses', () => {
++  it('stand in the engine’s config, switched on', () => {
++    expect(bankConfig.industryBusinesses).toBe(config);
++    expect(config.on).toBe(true);
++  });
++  it('are five of the six filed fee lines, each once, and leave the sixth as filed', () => {
++    const lines = INDUSTRY_FAMILIES.map((id) => config.families[id].column);
++    expect(new Set(lines).size).toBe(5);
++    expect(industryConfig.income.noninterestIncome.filter((line) => !lines.includes(line))).toEqual(['incOtherNoninterest']);
++  });
++  it('say of each of the catalog’s 42 lines which business it is in, or why it is in none', () => {
++    expect(config.catalog.map((entry) => entry.id)).toEqual(Array.from({ length: 42 }, (_, i) => i + 1));
++    for (const entry of config.catalog) expect(entry.reason.length, String(entry.id)).toBeGreaterThan(20);
++    const of = (family: string | null) => config.catalog.filter((entry) => entry.family === family).map((entry) => entry.id);
++    expect(of('accounts')).toEqual([1, 2, 3]);
++    expect(of('trust')).toEqual([24, 25]);
++    expect(of('brokerageInsurance')).toEqual([26, 27, 28, 29, 30]);
++    expect(of('mortgageBanking')).toEqual([10, 11, 12]);
++    // Trading is a filed line and no line of the catalog.
++    expect(of('trading')).toEqual([]);
++    expect(of(null)).toHaveLength(42 - 13);
++  });
++  it('refuse a line left out, named twice or out of order, a filed line in two businesses, and one that costs all it earns', () => {
++    expect(refused((c) => c.catalog.pop())).toBe(true);
++    expect(refused((c) => (c.catalog[4] = { ...(c.catalog[3] as (typeof c.catalog)[number]) }))).toBe(true);
++    expect(refused((c) => (c.families = { ...c.families, trust: { ...c.families.trust, column: 'incServiceCharges' } }))).toBe(true);
++    expect(refused((c) => (c.families = { ...c.families, trust: { ...c.families.trust, payout: 0.7 } }))).toBe(true);
++    expect(refused((c) => (c.entry = { ...c.entry, families: ['trust', 'trust'] }))).toBe(true);
++    expect(refused(() => undefined)).toBe(false);
++  });
++});
+diff --git a/denovo/packages/sim/bin/industry-lines.ts b/denovo/packages/sim/bin/industry-lines.ts
+new file mode 100644
+index 00000000..589abcda
+--- /dev/null
++++ b/denovo/packages/sim/bin/industry-lines.ts
+@@ -0,0 +1,77 @@
++/**
++ * `pnpm sim:run --industry-lines-example`: where the other banks' fee income comes from (Phase 9
++ * Stage 34, `industry/businesses.ts`), on invented banks: every filed line in its place, a year by
++ * business beside the same game with the switch off, an insurance desk of the player's taking from
++ * the same clients, and a bank closed with its lines gone to its buyer. Nothing here is shipped data.
++ */
++import { bankConfig, servicePools, serviceConfig, INDUSTRY_FAMILIES, type BankConfig } from '@denovo/config';
++import { createEngine, createIndustryBusinesses, FAMILIES, type EngineOptions, type GameState } from '../src/index';
++import type { IndustryAccrual } from '../src/industry/month';
++import { FIXTURE_BANKS, industryFixture, type FixtureBank } from '../test/industry-fixture';
++import { fixtureAssets } from '../test/macro-fixture';
++import { marketsFixture, OFFICES } from '../test/markets-fixture';
++import { openAgency } from './agency';
++import { setup } from './treasury';
++
++const M = 1e6;
++/** The three invented counties and the nation. */
++const PLACES = 4;
++const [ALDER, BIRCH] = FIXTURE_BANKS as [FixtureBank, FixtureBank];
++/** Client assets by bank, dollars: Alder files trust income and no balance. */
++export const CLIENTS = [0, 8000 * M, 0, 0, 0];
++/** Alder with a line of every kind the filings can leave in doubt, Birch with all five businesses, and Elm: one office, and a living from home loans made everywhere, whose costs could not hold a usual desk's. */
++export const BANKS: readonly FixtureBank[] = [
++  { ...ALDER, values: { ...ALDER.values, incFiduciary: 0.9 * M, incBrokerageInsurance: 0.4 * M, incMortgageBanking: 1.2 * M, incTrading: -0.1 * M, incOtherNoninterest: 0.5 * M } },
++  { ...BIRCH, values: { ...BIRCH.values, incFiduciary: 40 * M, incBrokerageInsurance: 12 * M, incMortgageBanking: 20 * M, incTrading: 6 * M, incOtherNoninterest: 15 * M } },
++  ...FIXTURE_BANKS.slice(2),
++  { name: 'Elm Home Bank', values: { filed: 1, incQuarters: 4, peerGroup: 0, standardsLevel: 3, depositCost: 0.02, loanGrowth: 0.04, depositGrowth: 0.04, payoutRatio: 0,
++    cash: 60 * M, secTreasuryAgency: 100 * M, loanMortgageWarehouse: 240 * M, otherAssets: 10 * M, depMoneyMarket: 200 * M, depTimeLarge: 100 * M, commonStock: 60 * M,
++    yieldResidential: 0.06, yieldCi: 0.075, yieldConsumer: 0.08, yieldCommercialRealEstate: 0.065, yieldCard: 0.13, yieldOtherLoans: 0.066,
++    incLoans: 15 * M, incSecurities: 4 * M, incBalances: 2 * M, expSavings: 4 * M, expTime: 2 * M, incMortgageBanking: 60 * M, incOtherNoninterest: 2 * M, expSalaries: 14 * M, expOtherNoninterest: 6 * M, expTaxes: 13 * M, incNetIncome: 42 * M, incAverageAssets: 400 * M, employees: 90, secRepriceYears3: 1 } },
++];
++
++export function assets() {
++  const markets = marketsFixture({ offices: [...OFFICES, [4, 1, 11, 300 * M]] });
++  const industry = industryFixture({ banks: BANKS });
++  Object.assign(industry.seeds.table.columns, { fiduciaryAssets: Float64Array.from(CLIENTS) });
++  markets.loanTam.meta.fees = servicePools.map((id) => ({ id, label: id, unit: id === 'treasury' ? 'count' : 'dollars', poolColumn: id, national: 30000 * serviceConfig.pools[id].unit, nationalBanks: id === 'wealth' ? 3000 * 250000 : null, switchRate: 0.12 }));
++  for (const id of servicePools) Object.assign(markets.loanTam.table.columns, { [id]: new Float64Array(3).fill(10000 * serviceConfig.pools[id].unit) });
++  return { ...fixtureAssets(), industry, markets };
++}
++/** The same game with the banks' businesses on or off. */
++export const switched = (on: boolean): BankConfig => ({ ...bankConfig, industryBusinesses: { ...bankConfig.industryBusinesses, on } });
++export const bench = (config: BankConfig = bankConfig, options: Pick<EngineOptions, 'observeIndustry'> = {}) => createEngine(config, { ...options, checkInvariants: true, assets: assets() });
++
++export function example() {
++  const rows: IndustryAccrual[] = [];
++  const engine = bench(bankConfig, { observeIndustry: (line) => { rows[line.bank] = line; } });
++  const model = engine.industry;
++  if (!model) throw Error('Missing banks');
++  const businesses = createIndustryBusinesses(model, { config: bankConfig.industryBusinesses, service: bankConfig.service, markets: engine.markets });
++  const filed = BANKS.map((bank, b) => ({ bank: bank.name, lines: businesses.placed(b), total: businesses.placed(b).reduce((sum, line) => sum + line.filed, 0) }));
++
++  const flat: IndustryAccrual[] = [];
++  const off = bench(switched(false), { observeIndustry: (line) => { flat[line.bank] = line; } });
++  const s = engine.newGame(setup);
++  const t = off.newGame(setup);
++  const months = [];
++  for (let month = 0; month < 24; month++) {
++    engine.advanceMonth(s);
++    off.advanceMonth(t);
++    if (month > 1 && month % 6 !== 5) continue;
++    months.push({ month, banks: rows.map((row, b) => ({ bank: BANKS[b]?.name, fees: row.fees, ...(row.business && { byBusiness: Object.fromEntries(INDUSTRY_FAMILIES.map((id, k) => [id, row.business?.fees[k]])), rest: row.fees - row.business.fees.reduce((sum, value) => sum + value, 0), paidAway: row.business.paid, people: row.business.people }), costs: row.expense, switchedOff: { fees: flat[b]?.fees, costs: flat[b]?.expense } })) });
++  }
++
++  // An insurance agency of the player's, beside the same game in which it stops at the door: what it wins comes off the others once.
++  const desk = openAgency(undefined, undefined, undefined, engine);
++  const commissions = (g: GameState) => BANKS.reduce((sum, _, b) => sum + (g.industry?.businesses?.income[b * FAMILIES + 2] ?? 0), 0);
++  const outside = (g: GameState) => g.industry?.businesses?.outside.subarray(PLACES, 2 * PLACES).reduce((sum, value) => sum + value, 0) ?? 0;
++  const held = (g: GameState) => g.entityBooks?.services?.markets.filter((p) => p.pool === 'insurance').reduce((sum, p) => sum + p.awards.reduce((n, w) => n + w.stock, 0), 0) ?? 0;
++  const contest = [];
++  for (let month = 0; month < 6; month++) {
++    const before = { banks: commissions(desk), outside: outside(desk), player: held(desk) };
++    engine.advanceMonth(desk);
++    contest.push({ month: desk.meta.monthIndex - 1, player: { from: before.player, to: held(desk) }, banks: { from: before.banks, to: commissions(desk) }, outside: { from: before.outside, to: outside(desk) } });
++  }
++  return { units: 'dollars; fees and costs a month, filed lines a year; the player’s clients in units of $2,000 of premium', filed, months, contest, now: engine.industryBusinesses(s) };
++}
+diff --git a/denovo/packages/sim/bin/run.ts b/denovo/packages/sim/bin/run.ts
+index 5a31c3c1..a4a04dcb 100644
+--- a/denovo/packages/sim/bin/run.ts
++++ b/denovo/packages/sim/bin/run.ts
+@@ -192,6 +192,7 @@ const USAGE = [
+   "  --warehouse-corrections reconciles installed and replacement warehouse books.",
+   "  --loan-market-example follows one loan bought from another invented bank from the tape to its discharge, both books side by side.",
+   "  --loan-market-history <years> plays the same banks for years: how many titles there are, and their share of the save.",
++  "  --industry-lines-example puts every filed fee line of five invented banks in its place, plays two years by business beside the same game switched off, and lets an insurance agency of the player's take from the same clients.",
+   "  --syndications-example leads, services, buys and winds down an invented agent desk, with its break-even study.",
+   "  --capital-markets-example signs, prices and carries municipal issues at a bank's department and a holding company's dealer, then works a client of each kind at an investment bank; for each line a recession beside an ordinary three years, a loss, the exit and the break-even study.",
+   "  --insurer-example forms, licenses and funds an insurer of a financial holding company, takes it under its required capital and back, and closes it; then writes three years of policies on an invented market and pays the last claim, and two years with cover against storms and the float in bonds; then the same shore with and without cover, a company its state takes over, a sale nobody makes and a way out, and the break-even study on its own costs and with the bank’s shared by either method.",
+@@ -404,6 +405,7 @@ const { values: args } = parseArgs({
+     "dealer-corrections":{type:"boolean",default:false},
+     "correspondent-corrections":{type:"boolean",default:false},
+     "warehouse-corrections":{type:"boolean",default:false},
++    "industry-lines-example":{type:"boolean",default:false},
+     "loan-market-example":{type:"boolean",default:false},
+     "loan-market-history":{type:"string"},
+     "syndications-example":{type:"boolean",default:false},
+@@ -499,6 +501,7 @@ if(args["loan-market-example"]||args["loan-market-history"]!==undefined){
+   if(!args["loan-market-example"]&&!(Number.isInteger(years)&&years>0&&years<=100))throw Error("--loan-market-history takes a whole number of years, 1 to 100");
+   console.log(JSON.stringify(args["loan-market-example"]?example():history(years),null,1));process.exit(0);
+ }
++if(args["industry-lines-example"]){const {example}=await import("./industry-lines");console.log(JSON.stringify(example(),null,1));process.exit(0);}
+ if(args["syndications-example"]){const {example}=await import("./syndications");console.log(JSON.stringify(example()));process.exit(0);}
+ if(args["capital-markets-example"]){const [{example},bank]=await Promise.all([import("./capital-markets"),import("./investment-bank")]);console.log(JSON.stringify([...example(),...bank.example()]));process.exit(0);}
+ if(args["insurer-example"]){const {example}=await import("./insurer"),{reinsured,written}=await import("./insurer-market"),{example:disaster}=await import("./insurer-disaster");console.log(JSON.stringify({...example(),policies:written(),cover:reinsured(),storms:disaster()}));process.exit(0);}
+diff --git a/denovo/packages/sim/src/businesses/clearing.ts b/denovo/packages/sim/src/businesses/clearing.ts
+index fdb26924..74fe9b65 100644
+--- a/denovo/packages/sim/src/businesses/clearing.ts
++++ b/denovo/packages/sim/src/businesses/clearing.ts
+@@ -26,7 +26,7 @@ import { technologyEffects } from '../game/technology';
+ import type { GameState } from '../game/state';
+ import { GROWTH_AT } from '../regional/state';
+ import { countyCustomers } from '../game/customers';
+-import { distribute, clearPool, countyPools, nationalAdvisers, replacements } from './demand';
++import { distribute, clearPool, countyPools, nationalAdvisers, noWins, recordWins, replacements } from './demand';
+ import { deskCash, plan, serviceCosts, type ServiceClose, type Services } from './service';
+ import type { Catalog } from '../bank/catalog';
+ 
+@@ -255,6 +255,7 @@ export function compete(
+     return [[d.id,x] as const];
+   }));
+   const media=new Map<number,number>();
++  const taken = work.taken = noWins();
+   for (const p of book.markets) {
+     const local = offices(p.county),
+       share = network ? local / network : 0;
+@@ -369,6 +370,7 @@ export function compete(
+     Object.assign(p,p.pool==='cards'
+       ?cardContest(c,market,bids,change,work.marketing.cardLeads?.get(p.county)??[],funnel,credit?.approval)
+       :clearPool(market,bids,change));
++    recordWins(taken, cfg, p, change);
+     if(p.pool==='merchant')for(const w of p.awards){
+       const bid=relevant.find(l=>l.d.id===w.id);
+       if(!bid?.b.terms.merchant)continue;
+diff --git a/denovo/packages/sim/src/businesses/demand.ts b/denovo/packages/sim/src/businesses/demand.ts
+index 72997e8a..d3b690e0 100644
+--- a/denovo/packages/sim/src/businesses/demand.ts
++++ b/denovo/packages/sim/src/businesses/demand.ts
+@@ -194,6 +194,22 @@ export function countyPools(cfg: ServiceConfig, m: MarketModel, i: IndustryModel
+   return pools;
+ }
+ 
++/** What the player's desks won in a month over what they lost: client assets in dollars, and commissions a year by county, dollars. */
++export interface ServiceWins {
++  clients: number;
++  readonly commissions: Map<number, number>;
++}
++export const noWins = (): ServiceWins => ({ clients: 0, commissions: new Map() });
++/** Adds what a county's pool gave the player's desks this month. Its own clients' growth is won from nobody. */
++export function recordWins(into: ServiceWins, cfg: ServiceConfig, p: CountyPool, growth: number) {
++  if (p.pool !== 'wealth' && p.pool !== 'insurance') return;
++  const won = p.awards.reduce((sum, row) => sum + row.stock - row.opening * Math.max(0, 1 + growth), 0);
++  if (!won) return;
++  const t = cfg.pools[p.pool];
++  if (p.pool === 'wealth') into.clients += won * t.unit;
++  else into.commissions.set(p.county, (into.commissions.get(p.county) ?? 0) + (won * t.fee * MONTHS_PER_YEAR) / 100);
++}
++
+ function appeal(s: IndustryState, b: number) {
+   return Math.max(0, 1 + Number(s.satisfaction[b]) / 100 + Number(s.brand[b]));
+ }
+diff --git a/denovo/packages/sim/src/game/contest.ts b/denovo/packages/sim/src/game/contest.ts
+new file mode 100644
+index 00000000..8e39d03d
+--- /dev/null
++++ b/denovo/packages/sim/src/game/contest.ts
+@@ -0,0 +1,57 @@
++/**
++ * What the month's markets tell the other banks' own businesses (`industry/businesses.ts`; 14 §4.1;
++ * Phase 9 Stage 34): how the counties' households and homes grow, how brisk home lending is, and
++ * what the player's desks and lenders took this month.
++ */
++import type { IndustryContest } from '../industry/businesses';
++import { homeLendingOf } from '../industry/businesses';
++import { demandMultiple, nonbankMultiple } from '../markets/loan-demand';
++import { MONTHS_PER_YEAR } from '../core/time';
++import { GROWTH_AT } from '../regional/state';
++import { demandInputs } from './credit';
++import type { EngineParts, MonthWork } from './month/parts';
++import type { GameState } from './state';
++
++/** Null in a game without the county markets: the banks' clients then stay where they are. */
++export function industryContest({ config, catalog, regional, industry, markets }: EngineParts, work: MonthWork, state: GameState): IndustryContest | null {
++  const banks = state.industry;
++  if (!banks || !industry || !markets || !state.markets) return null;
++  const C = markets.counties;
++  const counties = state.regional && regional && regional.count === C ? state.regional : null;
++  const growth = (series: number, c: number) => counties?.growth[series * C + c] as number;
++  const homes = counties ? Float64Array.from({ length: C }, (_, c) => growth(GROWTH_AT.housePrices, c) + growth(GROWTH_AT.population, c)) : null;
++  const incomes = counties ? counties.growth.slice(GROWTH_AT.income * C, (GROWTH_AT.income + 1) * C) : null;
++
++  // Home lending: its pace in this economy, and how much of it the banks make where other lenders press harder.
++  const at = markets.loanMarkets.findIndex((market) => industry.sheet.columns[industry.books[market.book]?.line ?? -1] === config.industryBusinesses.columns.homeLoans);
++  const market = markets.loanMarkets[at];
++  const inputs = state.macro && market ? demandInputs(catalog, state.macro) : null;
++  const lending = inputs && market ? demandMultiple(config.marketDynamics, market.id, inputs) : 1;
++  const bankPart = inputs && market ? 1 / (1 - market.otherShare + market.otherShare * nonbankMultiple(config.marketDynamics, market.id, inputs)) : 1;
++
++  // The player's part of it, against all that was lent in the county this month: a twelfth of its year, at today's homes, pace and season.
++  const homeShare = new Map<number, number>();
++  let homeShareNation = 0;
++  const guest = state.franchise;
++  const yearly = market ? homeLendingOf(markets, market.id) : null;
++  if (guest && market && yearly) {
++    const M = markets.loanMarkets.length;
++    const month = ((lending / (banks.businesses?.opened[0] ?? lending)) * (work.loanDemand?.season[at] ?? 1)) / MONTHS_PER_YEAR;
++    const people = regional?.start.population;
++    const today = (c: number) => (counties && people && (people[c] as number) > 0 ? ((counties.housePriceIndex[c] as number) / 100) * ((counties.population[c] as number) / (people[c] as number)) : 1);
++    let whole = 0;
++    let own = 0;
++    if (guest.counties.some((_, k) => (guest.lending[k * M + at] as number) > 0)) {
++      for (let c = 0; c < C; c++) whole += (yearly[c] as number) * today(c) * month;
++      guest.counties.forEach((c, k) => {
++        const lent = guest.lending[k * M + at] as number;
++        const all = (yearly[c] as number) * today(c) * month;
++        if (!(lent > 0)) return;
++        own += lent;
++        homeShare.set(c, all > 0 ? Math.min(1, lent / all) : 1);
++      });
++      homeShareNation = whole > 0 ? Math.min(1, own / whole) : 0;
++    }
++  }
++  return { owner: state.markets.owner, incomes, homes, lending, bankPart, clients: work.taken?.clients ?? 0, commissions: work.taken?.commissions ?? new Map(), homeShare, homeShareNation };
++}
+diff --git a/denovo/packages/sim/src/game/loop.ts b/denovo/packages/sim/src/game/loop.ts
+index 9ae92713..1e1dfc7e 100644
+--- a/denovo/packages/sim/src/game/loop.ts
++++ b/denovo/packages/sim/src/game/loop.ts
+@@ -115,6 +115,7 @@ import { buildIndustryModel, industryCreditParts, type IndustryModel } from '../
+ import { propertySale } from '../industry/loan-market';
+ import { createIndustryMonth, depositAnchors, type IndustryAccrual } from '../industry/month';
+ import { industryFailures } from '../industry/state';
++import { businessFailures, industryBusinessesView, type IndustryBusinessesView } from '../industry/businesses';
+ import { createDepositClearing, createLoanClearing, scoutCounty, surveyLags, surveysAhead } from '../markets/clearing';
+ import { buildMediaModel } from '../markets/media';
+ import { createIndustryMarketing, peerMarketing } from '../industry/marketing';
+@@ -414,6 +415,8 @@ export interface Engine {
+   failures(state: GameState): FailuresView | null;
+   /** Industry and Bank > KPIs: the other banks' costs by size beside their peers as filed (their efficiency, costs over assets, people, pay and spending posture) and the industry's lines; null in a game without the other banks. */
+   industryCosts(state: GameState): IndustryCostsView | null;
++  /** Where the other banks' fee income comes from, and what each business costs; null in a game without it, or before its first month is played. */
++  industryBusinesses(state: GameState): IndustryBusinessesView | null;
+   /** The player's bank's post-mortem once it has failed (10 §10): its last months, where its equity went, what the record shows happened and what went wrong; null while it is open. */
+   postMortem(state: GameState): PostMortemView | null;
+   /** Risk > Regulatory status and Industry: the size thresholds, where the bank stands against each and what each costs, and the other banks slowing just under them. */
+@@ -449,7 +452,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
+   const regional = options.assets?.regional ? buildRegionalModel(config.regional, options.assets.regional, catalog.macro) : null;
+   const industry = options.assets?.industry ? buildIndustryModel(config.industry, config.tiers, config.cohorts.aiSeasoningBucketMonths, options.assets.industry, industryCreditParts(config), config.cohorts.aiTiersMerged, config.depositBehavior.mixShift) : null;
+   const markets = industry && options.assets?.markets ? buildMarketModel(config.markets, config.marketDynamics, industry, options.assets.markets) : null;
+-  const industryFunding = { runs: config.runs, borrowing: config.borrowing, capital: config.capital, loans: config.loanProducts, enforcement: config.enforcement, thresholds: catalog.thresholds, resolution: config.resolution, concentration: { guidance: config.credit.concentration, books: config.exams.otherBanks }, costs: config.industryCosts, property: propertySale(config) };
++  const industryFunding = { runs: config.runs, borrowing: config.borrowing, capital: config.capital, loans: config.loanProducts, enforcement: config.enforcement, thresholds: catalog.thresholds, resolution: config.resolution, concentration: { guidance: config.credit.concentration, books: config.exams.otherBanks }, costs: config.industryCosts, businesses: { config: config.industryBusinesses, service: config.service, markets }, property: propertySale(config) };
+   /** A month still to be accepted holds its lines back until it is. */
+   let observeLine = options.observeIndustry;
+   const industryMonth = industry ? createIndustryMonth(industry, industryFunding, observeLine && (line => observeLine?.(line))) : null;
+@@ -469,7 +472,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
+   const incomeAreas = markets && options.assets?.markets ? buildIncomeAreas(config.cra.areas, options.assets.markets) : null;
+   const industryCra = industry && industryMonth?.runs ? createIndustryCra(industry, markets, incomeAreas, config.cra, industryMonth.runs.capital) : null;
+   /** The other banks' deposit insurance and size thresholds, and the Deposit Insurance Fund. */
+-  const industryResolution = industry && industryMonth?.runs ? createIndustryResolution(industry, markets, { config: config.resolution, capital: industryMonth.runs.capital, loans: config.loanProducts, costs: config.industryCosts, ...(supervision ? { peerLosses: (state: IndustryState) => supervision.peerLosses(state) } : {}) }) : null;
++  const industryResolution = industry && industryMonth?.runs ? createIndustryResolution(industry, markets, { config: config.resolution, capital: industryMonth.runs.capital, loans: config.loanProducts, costs: config.industryCosts, businesses: industryMonth.businesses, ...(supervision ? { peerLosses: (state: IndustryState) => supervision.peerLosses(state) } : {}) }) : null;
+   const industryAssessments = industry && industryMonth?.runs ? createIndustryAssessments(industry, industryMonth.runs.capital, config.assessments, catalog.thresholds, config.exams, config.credit.concentration, config.loanProducts) : null;
+   const shocks = buildShockModel(config, regional, markets, industry, catalog.macro, options.assets?.macro);
+   const parts: EngineParts = { config, catalog, calendar, regional, industry, industryMonth, matchedCredit, markets, depositClearing, loanClearing, fundingNeed, franchise, processes, supervision, incomeAreas, industryCra, craProducts: craProducts(catalog), industryAssessments, industryResolution, media, industryMarketing, shocks };
+@@ -517,6 +520,10 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
+       id: 'industry.every-bank-ties',
+       check: (state) => (state.industry && industry ? industryFailures(industry, state.industry) : []),
+     },
++    {
++      id: 'industry.businesses-tie',
++      check: (state) => (state.industry && industry ? businessFailures(industry, config.industryBusinesses, state.industry) : []),
++    },
+     {
+       id: 'loans.parts-sold-follow-their-files',
+       check: (state) => {
+@@ -963,7 +970,8 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
+     hedges: (state) => hedgesView(catalog, state),
+     runs: (state) => runsView(catalog, industry, state),
+     failures: (state) => (industry && state.industry ? failuresView(industry, state.industry, state) : null),
+-    industryCosts: (state) => (industry && state.industry && industryMonth?.costs ? industryCostsView(industry, config.industryCosts, industryMonth.costs, state.industry) : null),
++    industryCosts: (state) => (industry && state.industry && industryMonth?.costs ? industryCostsView(industry, config.industryCosts, industryMonth.costs, state.industry, industryMonth.businesses ?? undefined) : null),
++    industryBusinesses: (state) => (industry && state.industry?.businesses && industryMonth?.businesses ? industryBusinessesView(industry, { config: config.industryBusinesses, service: config.service, markets }, industryMonth.businesses, state.industry) : null),
+     postMortem: (state) => postMortemView(catalog, state),
+     supervision: (state) => supervisionView(catalog, industry && supervision ? { model: industry, supervision } : null, state),
+     compliance: (state) => complianceView(catalog, state),
+diff --git a/denovo/packages/sim/src/game/month/business.ts b/denovo/packages/sim/src/game/month/business.ts
+index c160ed68..cfb4fb11 100644
+--- a/denovo/packages/sim/src/game/month/business.ts
++++ b/denovo/packages/sim/src/game/month/business.ts
+@@ -39,6 +39,7 @@ export function businessSteps(parts: EngineParts, work: MonthWork): MonthSteps {
+     lockDecisions: [
+       (state, ctx) => {
+         delete work.fiduciary;
++        delete work.taken;
+         delete work.marketing.campaigns;delete work.marketing.programPrices;delete work.programs;delete work.clearPrograms;
+         lockAllocation(state);
+         if (!state.businesses.cases.length) return;
+diff --git a/denovo/packages/sim/src/game/month/markets.ts b/denovo/packages/sim/src/game/month/markets.ts
+index 1b4d9df6..aac2080e 100644
+--- a/denovo/packages/sim/src/game/month/markets.ts
++++ b/denovo/packages/sim/src/game/month/markets.ts
+@@ -27,6 +27,7 @@ import { decidedFeeEffects, loanAppeal, segmentSatisfaction } from '../satisfact
+ import { type GameState } from '../state';
+ import { pullThroughByProduct } from '../technology';
+ import { depositAid, guestAid, incomeSwings, industryStruck, rebuilding } from '../../shocks/effects';
++import { industryContest } from '../contest';
+ import { readTitles } from './loans';
+ import { decisionsOf, type EngineParts, type MonthSteps, type MonthWork } from './parts';
+ 
+@@ -182,8 +183,11 @@ export function marketSteps(parts: EngineParts, work: MonthWork): MonthSteps {
+         const credit = industryCreditEnv(parts, work, state, ctx);
+         // With no county markets the banks' loans run off only now.
+         if (state.industry.creditMonths === ctx.month) readTitles(parts, work, state, ctx, credit);
++        // In a game the banks' own businesses take the place of the filed yield, and of the wealth desk's replacement in it.
++        const contest = industryMonth.businesses && work.driven === null ? industryContest(parts, work, state) : null;
+         const env = {
+           ...(work.fiduciary?{fiduciary:work.fiduciary}:{}),
++          ...(contest ? { contest } : {}),
+           rates: state.rates,
+           cycle: work.cycle,
+           credit,
+diff --git a/denovo/packages/sim/src/game/month/parts.ts b/denovo/packages/sim/src/game/month/parts.ts
+index 12e24425..3d18ee98 100644
+--- a/denovo/packages/sim/src/game/month/parts.ts
++++ b/denovo/packages/sim/src/game/month/parts.ts
+@@ -1,6 +1,6 @@
+ import type { LoanWork } from './loans';
+ import type {ProgramClose} from '../../businesses/baas';
+-import type {Replacement} from '../../businesses/demand';
++import type {Replacement,ServiceWins} from '../../businesses/demand';
+ import type { ReturnSchedule } from '../../bank/tax';
+ /**
+  * What the steps of a month share. `EngineParts` is fixed for the engine's life: the catalog and
+@@ -97,6 +97,8 @@ export interface MonthWork {
+   programs?:Map<number,ProgramClose>;
+   profitReport?: ((close: ProfitClose) => void) | undefined;
+   fiduciary?:Map<number,Replacement>;
++  /** What the player's wealth and insurance desks won this month over what they lost (`ServiceWins`), for the other banks' businesses. */
++  taken?: ServiceWins;
+   bankReturn: ReturnSchedule | null;
+   groupBooks: Books | null;
+   parentReturn: ReturnSchedule | null;
+diff --git a/denovo/packages/sim/src/index.ts b/denovo/packages/sim/src/index.ts
+index 4a283fd6..04fffbaa 100644
+--- a/denovo/packages/sim/src/index.ts
++++ b/denovo/packages/sim/src/index.ts
+@@ -438,6 +438,8 @@ export { attritionByCustomers, createCustomersState, customersStateProblem, cust
+ export { awarenessIn, brandBeyond, closeMarketingMonth, costLevel, createMarketingMonth, createMarketingState, marketingStateProblem, marketingView, openingPrices, payMarketing, planMarketing, plannedSpend, type KindValues, type MarketingClose, type MarketingMonth, type MarketingParts, type MarketingState, type MarketingView } from './game/marketing';
+ export { createIndustryMarketing, marketingBudget, marketingFactors, peerMarketing, type IndustryMarketing } from './industry/marketing';
+ export { costParts, costsBuilt, createIndustryCosts, industryCostsView, mergeCosts, type IndustryCostGroup, type IndustryCosts, type IndustryCostsView, type IndustryEconomy } from './industry/costs';
++export { businessFailures, businessesProblem, CONTESTED, createIndustryBusinesses, FAMILIES, FAMILY_AT, homeLendingOf, industryBusinessesView, type BusinessParts, type BusinessState, type IndustryBusinesses, type IndustryBusinessesView, type IndustryBusinessRow, type IndustryContest, type PlacedLine, type RestReason } from './industry/businesses';
++export { industryContest } from './game/contest';
+ export { buildMediaModel, mediaPrices, type MediaModel } from './markets/media';
+ export { attractionEffect, complaintsAt, createSatisfactionState, crossSellEffect, decidedFeeEffects, loanAppeal, loanRetention, loanRetentionEffect, measureSatisfaction, retentionEffect, runEffect, satisfactionStateProblem, satisfactionView, scoreMap, segmentSatisfaction, sensitivityEffect, shockSatisfaction, shockSatisfactionBy, stepOtherBanks, stepSatisfaction, targetFrom, type SatisfactionInputs, type SatisfactionState, type SatisfactionView, type SegmentSatisfaction } from './game/satisfaction';
+ export { agingCost, agingHazard, conversionCost, createTechnologyState, openTechnologyMonth, pullThroughByProduct, technologyEffects, technologyStateProblem, technologyView, tierOf, upgradeCost, upgradesMonth, type TechnologyEffects, type TechnologyState, type TechnologyView } from './game/technology';
+diff --git a/denovo/packages/sim/src/industry/businesses.ts b/denovo/packages/sim/src/industry/businesses.ts
+new file mode 100644
+index 00000000..9b94797f
+--- /dev/null
++++ b/denovo/packages/sim/src/industry/businesses.ts
+@@ -0,0 +1,614 @@
++/**
++ * Where the other banks' fee income comes from (14_ai_banks_and_competition.md §2.2, §§4.1 to 4.5;
++ * 12 §3; Phase 9 Stage 34). A bank has a working business only where its own filing shows one:
++ * charges on accounts, trust, brokerage and insurance, mortgage banking, trading. Each earns on a
++ * volume of its own, and no longer on the bank's size: domestic deposits, client assets, what the
++ * households of its counties hold and insure, home lending there and in the nation, trading
++ * assets. What the filings do not tell apart stays the share of assets it was filed as.
++ *
++ * Accounts and trading follow the bank's own balance sheet, which the deposit markets already
++ * clear. The other three are contested every month: a share of every provider's clients move, all
++ * go again to the banks and to outside providers by the standing each opened with and how it is
++ * liked, and what the player's desks have won comes off them, so that what one wins the others lose.
++ *
++ * Its costs come out of what the bank filed: at the opening they are taken from its built costs
++ * (`industry/costs.ts`) and reckoned beside them, so the bank spends what it did. A paid-out share
++ * moves with the income at once; its people do not.
++ *
++ * In a game alone, and from its second month: the first is the opening, and is the filed month to
++ * the last bit. A replay of the banks' past keeps the filed yield.
++ */
++import { INDUSTRY_FAMILIES, type IndustryBusinessesConfig, type IndustryFamily, type ServiceConfig } from '@denovo/config';
++import { MONTHS_PER_YEAR } from '../core/time';
++import type { MarketModel } from '../markets/model';
++import type { IndustryModel } from './model';
++import { COST_INDEX_AT, INDUSTRY_COST_PARTS, TIE_TOLERANCE, type IndustryState } from './state';
++
++export const FAMILIES = INDUSTRY_FAMILIES.length;
++export const FAMILY_AT = Object.fromEntries(INDUSTRY_FAMILIES.map((id, i) => [id, i])) as Readonly<Record<IndustryFamily, number>>;
++const { accounts: ACCOUNTS, trust: TRUST, mortgageBanking: MORTGAGE, trading: TRADING } = FAMILY_AT;
++/** The families whose clients banks and outside providers win from one another here, in the order `outside` keeps them. */
++export const CONTESTED: readonly IndustryFamily[] = ['trust', 'brokerageInsurance', 'mortgageBanking'];
++
++/** Bank × family, dollars, unless it says otherwise. All that a game needs beside what the banks filed. */
++export interface BusinessState {
++  /**
++   * What the family is earned on: domestic deposits, client assets, trading assets. Where the filings give no volume
++   * (brokerage and insurance, mortgage banking) it is what the clients would have paid at the opening.
++   */
++  stock: Float64Array;
++  /** What the stock earns a year: at the opening the filed line, at the size the bank then has. Mortgage banking's is for a month of ordinary home lending. */
++  income: Float64Array;
++  /** The share of the family's usual costs this bank bears: under 1 where its filed costs could not hold them. */
++  load: Float64Array;
++  /** Its people, a year at the pay of the start. */
++  team: Float64Array;
++  /**
++   * A contested business's standing, in the units of its stock: what it held at the opening, grown as its places have. Clients
++   * who move choose among banks by standing and by how each is liked, never by what each holds by now, so that being liked a
++   * little more brings a little more business and not ever more of it. The player's own contests are drawn so (`nationalAdvisers`).
++   */
++  standing: Float64Array;
++  /** Contested family × place (every county, then the nation): the stock of the outside providers, and their standing. */
++  outside: Float64Array;
++  beside: Float64Array;
++  /** Home lending against its usual pace, and the banks' part of it, as the game opened. */
++  opened: Float64Array;
++}
++
++/** What the month's markets tell the contested families. */
++export interface IndustryContest {
++  /** The bank that holds each bank's offices now. */
++  readonly owner: ArrayLike<number>;
++  /** By county, a year: growth of incomes, which households' wealth and premiums follow; and of the value of homes and those who live in them. Null where counties stand still. */
++  readonly incomes: ArrayLike<number> | null;
++  readonly homes: ArrayLike<number> | null;
++  /** Home lending against its usual pace, and the banks' part of it against their usual. */
++  readonly lending: number;
++  readonly bankPart: number;
++  /** What the player's desks won in the month over what they lost: client assets, dollars; and by county commissions a year, dollars. Below zero, the others have it back. */
++  readonly clients: number;
++  readonly commissions: ReadonlyMap<number, number>;
++  /** The player's share of the month's home lending, by county and in the nation. */
++  readonly homeShare: ReadonlyMap<number, number>;
++  readonly homeShareNation: number;
++}
++
++/** Why a filed line stays in the rest. */
++export type RestReason = 'noColumnOfItsOwn' | 'noFullYear' | 'nothingEarned' | 'noVolumeFiled';
++/** One filed line of one bank: the family it is, or why it is none. Dollars a year as filed. */
++export interface PlacedLine {
++  readonly column: string;
++  readonly filed: number;
++  readonly family: IndustryFamily | null;
++  readonly reason: RestReason | null;
++}
++
++export interface BusinessParts {
++  readonly config: IndustryBusinessesConfig;
++  readonly service: ServiceConfig;
++  readonly markets: MarketModel | null;
++}
++
++export interface IndustryBusinesses {
++  /** Every filed fee line of a bank, each in one place. */
++  placed(bank: number): readonly PlacedLine[];
++  /** Bank × family: income a year over the bank's assets as filed; and the rest. Together they are the yield the bank is carried at. */
++  readonly rates: Float64Array;
++  readonly rest: Float64Array;
++  /** A state with no business yet. */
++  create(): BusinessState;
++  /** The opening of one bank: its lines at this size, and their costs out of `costs`, what its built costs but marketing come to a year. */
++  open(state: IndustryState, bank: number, assets: number, costs: number): void;
++  /** After every bank's opening: the outside providers beside them. */
++  settle(state: IndustryState, contest: IndustryContest | null): void;
++  /** The month's contest for clients, before any bank's month is reckoned. */
++  compete(state: IndustryState, contest: IndustryContest | null): void;
++  /** A month that follows a given economy, in a game that has the businesses: its fees are the filed yield's, and accounts and trading keep to the bank's balance sheet for the months to come. */
++  follow(state: IndustryState, bank: number): void;
++  /** A bank's fees this month but the rest, dollars, by family into `out` (length `FAMILIES`): once a month, after its deposits have moved. */
++  earn(state: IndustryState, bank: number, out: Float64Array): number;
++  /** What those fees cost this month: what is paid away, and people. */
++  spend(state: IndustryState, bank: number, fees: Float64Array): { paid: number; people: number };
++  /** The same for a year at the pace the bank's businesses stand at, for a read model. */
++  yearly(state: IndustryState, bank: number): { fees: number; paid: number; people: number };
++  /**
++   * A closed bank's lines, before its books are emptied and its offices change hands: `kept` of its
++   * accounts to the buyer of its deposits, everything to the buyer of the whole bank, and the clients
++   * of what nobody takes to the outside providers.
++   */
++  assume(state: IndustryState, failed: number, buyer: number, whole: boolean, kept: number, owner: ArrayLike<number> | null): void;
++}
++
++const appealOf = (state: IndustryState, bank: number) => ((state.category[bank] as number) > 0 ? 0 : Math.max(0, 1 + (state.satisfaction[bank] as number) / 100 + (state.brand[bank] as number)));
++
++export function createIndustryBusinesses(model: IndustryModel, { config, service, markets }: BusinessParts): IndustryBusinesses {
++  const n = model.count;
++  const { sheet } = model;
++  const L = sheet.count;
++  const F = FAMILIES;
++  const C = markets?.counties ?? 0;
++  const places = C + 1;
++  const { income } = model.config;
++  const lines = income.noninterestIncome;
++  const columns = lines.map(model.column);
++  const optional = (name: string) => model.seeds.columns[name] ?? null;
++  const familyOf = lines.map((name) => INDUSTRY_FAMILIES.findIndex((id) => config.families[id].column === name));
++  for (const id of INDUSTRY_FAMILIES) if (!lines.includes(config.families[id].column)) throw new RangeError(`industry/businesses.json: ${config.families[id].column} is no fee line of industry/books.json`);
++  const settings = INDUSTRY_FAMILIES.map((id) => config.families[id]);
++  const domestic = sheet.deposits.filter((entry) => entry.type !== 'foreign').map((entry) => entry.line);
++  const tradingLine = sheet.columns.indexOf(config.columns.tradingAssets);
++  const clientAssets = optional(config.columns.clientAssets);
++  const average = model.column(income.averageAssets);
++  const deposits = (state: IndustryState, b: number) => domestic.reduce((sum, line) => sum + Math.max(0, state.sheet[b * L + line] as number), 0);
++  const trading = (state: IndustryState, b: number) => (tradingLine < 0 ? 0 : Math.max(0, state.sheet[b * L + tradingLine] as number));
++  /** What a family is earned on as the bank filed it; null where the filings give no volume. */
++  const filedVolume = (b: number, k: number): number | null => {
++    if (k === ACCOUNTS) return domestic.reduce((sum, line) => sum + Math.max(0, model.column(sheet.columns[line] as string)[b] as number), 0);
++    if (k === TRUST) return Math.max(0, Number(clientAssets?.[b] ?? 0));
++    if (k === TRADING) return tradingLine < 0 ? 0 : Math.max(0, model.column(sheet.columns[tradingLine] as string)[b] as number);
++    return null;
++  };
++
++  // ---- Every filed line in one place ----
++  function placed(b: number): readonly PlacedLine[] {
++    const year = model.established[b] === 1 && (average[b] as number) > 0;
++    // A bank whose lines come to nothing or less is carried at no fees at all, and shows no business to run.
++    const earned = columns.reduce((sum, values) => sum + (values[b] as number), 0) > 0;
++    return lines.map((column, i) => {
++      const filed = columns[i]?.[b] as number;
++      const k = familyOf[i] as number;
++      const reason: RestReason | null = k < 0 ? 'noColumnOfItsOwn' : !year ? 'noFullYear' : !(filed > 0) || !earned ? 'nothingEarned' : filedVolume(b, k) === 0 ? 'noVolumeFiled' : null;
++      return { column, filed, family: reason === null ? (INDUSTRY_FAMILIES[k] as IndustryFamily) : null, reason };
++    });
++  }
++  const rates = new Float64Array(n * F);
++  const rest = new Float64Array(n);
++  for (let b = 0; b < n; b++) {
++    const carried = model.rates.noninterestIncome[b] as number;
++    const all = placed(b);
++    if (all.every((line) => line.family === null)) {
++      rest[b] = carried;
++      continue;
++    }
++    // The yield is held between nothing and all of the bank's assets: where that cuts it, every line is cut alike.
++    const total = all.reduce((sum, line) => sum + line.filed, 0);
++    for (const { filed, family } of all) {
++      const rate = (carried * filed) / total;
++      if (family) rates[b * F + FAMILY_AT[family]] = rate;
++      else rest[b] = (rest[b] as number) + rate;
++    }
++  }
++
++  // ---- Where the contested families' clients are ----
++  const fee = (id: string) => markets?.assets.loanTam.meta.fees.find((entry) => entry.id === id);
++  const table = markets?.assets.loanTam.table.columns;
++  const homeMarket = markets?.loanMarkets.find((market) => sheet.columns[model.books[market.book]?.line ?? -1] === config.columns.homeLoans);
++  const homeFlow = homeMarket && markets ? homeLendingOf(markets, homeMarket.id) : null;
++  const wealth = fee('wealth');
++  const insurance = fee('insurance');
++  /** By county: the share of the nation's pool. */
++  const poolShare = (values: ArrayLike<number> | null | undefined): Float64Array | null => {
++    if (!values) return null;
++    let total = 0;
++    for (let c = 0; c < C; c++) total += Math.max(0, values[c] as number);
++    return total > 0 ? Float64Array.from({ length: C }, (_, c) => Math.max(0, values[c] as number) / total) : null;
++  };
++  const wealthPool = poolShare(wealth && table?.[wealth.poolColumn]);
++  const premiumPool = poolShare(insurance && table?.[insurance.poolColumn]);
++  /** For each contested family: its counties' pools, the share of clients who move in a month, and the banks' share of the whole beside outside providers. Null where the markets do not give them, and its clients then stay. */
++  const arenas: readonly ({ readonly pool: Float64Array; readonly moves: number; readonly banks: number } | null)[] = [
++    wealth && wealthPool && wealth.nationalBanks ? { pool: wealthPool, moves: wealth.switchRate / MONTHS_PER_YEAR, banks: wealth.nationalBanks / wealth.national } : null,
++    // The filed line joins brokerage and insurance and does not say how much is either: a county counts by its half of each.
++    insurance && wealthPool && premiumPool ? { pool: wealthPool.map((value, c) => (value + (premiumPool[c] as number)) / 2), moves: insurance.switchRate / MONTHS_PER_YEAR, banks: service.pools.insurance.bankShare ?? 0 } : null,
++    homeMarket && homeFlow ? { pool: poolShare(homeFlow) ?? new Float64Array(C), moves: homeMarket.turnover / MONTHS_PER_YEAR, banks: homeMarket.bankShare } : null,
++  ].map((arena) => (arena && arena.banks > 0 && arena.banks < 1 ? arena : null));
++  /** By bank: the share of its home lending that is away from its offices, as it filed its loans; the nation's where it holds none and the filing cannot say. */
++  const homeLoans = optional(config.columns.homeLoans);
++  const homeAway = optional(config.columns.homeLoansAway);
++  const awayShare = Float64Array.from({ length: n }, (_, b) => (Number(homeLoans?.[b] ?? 0) > 0 ? Math.min(1, Math.max(0, Number(homeAway?.[b] ?? 0) / Number(homeLoans?.[b]))) : 1));
++  const P = markets?.pairs ?? 0;
++  /** By pair of a bank and a county: the weight of its offices there. */
++  const offices = Float64Array.from({ length: P }, (_, p) => {
++    const h = markets?.pairHolder[p] as number;
++    return markets ? (markets.fullService[h] as number) + markets.dynamics.entrant.limitedOfficeWeight * (markets.limited[h] as number) : 0;
++  });
++
++  // ---- Working values of the month ----
++  const spread = new Float64Array(n);
++  const local = new Float64Array(P);
++  const nation = new Float64Array(n);
++  const here = new Float64Array(places);
++  const pulls = new Float64Array(places);
++  const each = new Float64Array(places);
++  const keep = new Float64Array(places);
++  const grown = new Float64Array(places);
++  const next = new Float64Array(n);
++  const stands = new Float64Array(n);
++  /** By bank: what a month of home lending is of an ordinary one for it, with the player's part gone. */
++  const lent = new Float64Array(n).fill(1);
++
++  const holding = (state: IndustryState, b: number) => (state.closed[b] as number) < 0;
++  const ownerOf = (owner: ArrayLike<number>, p: number) => owner[markets?.pairBank[p] as number] as number;
++
++  /** Splits each bank's stock of contested family `j` over its counties and the nation: `local` by pair and `nation` by bank, adding to 1. */
++  function share(j: number, owner: ArrayLike<number>): void {
++    const arena = arenas[j];
++    spread.fill(0);
++    local.fill(0);
++    // Trust clients are held nationally: the filings place no client in a county.
++    const national = j === 0;
++    if (!national && arena && markets) for (let p = 0; p < P; p++) {
++      local[p] = (offices[p] as number) * (arena.pool[markets.pairCounty[p] as number] as number);
++      const b = ownerOf(owner, p);
++      spread[b] = (spread[b] as number) + (local[p] as number);
++    }
++    for (let b = 0; b < n; b++) nation[b] = (spread[b] as number) > 0 ? (j === 2 ? (awayShare[b] as number) : 0) : 1;
++    if (!national) for (let p = 0; p < P; p++) {
++      const b = ownerOf(owner, p);
++      local[p] = (spread[b] as number) > 0 ? ((local[p] as number) / (spread[b] as number)) * (1 - (nation[b] as number)) : 0;
++    }
++  }
++
++  function growthOf(j: number, contest: IndustryContest): void {
++    const pool = arenas[j]?.pool;
++    const yearly = j === 2 ? contest.homes : contest.incomes;
++    let whole = 0;
++    for (let c = 0; c < C; c++) {
++      const growth = yearly ? Math.max(-1, (yearly[c] as number) / MONTHS_PER_YEAR) : 0;
++      grown[c] = 1 + growth;
++      whole += growth * (pool?.[c] as number);
++    }
++    grown[C] = 1 + whole;
++  }
++
++  /** A month of contested family `j` in every place at once. `taken` is what the player's desk won there, in the units of the stock. */
++  function contestFor(state: IndustryState, book: BusinessState, j: number, contest: IndustryContest, taken: (place: number) => number): void {
++    const arena = arenas[j];
++    if (!arena) return;
++    const k = FAMILY_AT[CONTESTED[j] as IndustryFamily];
++    share(j, contest.owner);
++    growthOf(j, contest);
++    here.fill(0);
++    pulls.fill(0);
++    next.fill(0);
++    const visit = (of: Float64Array, visitor: (place: number, b: number, stock: number) => void) => {
++      for (let p = 0; p < P; p++) {
++        if (!((local[p] as number) > 0)) continue;
++        const b = ownerOf(contest.owner, p);
++        const place = markets?.pairCounty[p] as number;
++        const stock = (of[b * F + k] as number) * (local[p] as number) * (grown[place] as number);
++        if (stock > 0 && holding(state, b)) visitor(place, b, stock);
++      }
++      for (let b = 0; b < n; b++) {
++        const stock = (of[b * F + k] as number) * (nation[b] as number) * (grown[C] as number);
++        if (stock > 0 && holding(state, b)) visitor(C, b, stock);
++      }
++    };
++    visit(book.stock, (place, _, stock) => (here[place] = (here[place] as number) + stock));
++    visit(book.standing, (place, b, standing) => (pulls[place] = (pulls[place] as number) + standing * appealOf(state, b)));
++    for (let place = 0; place < places; place++) {
++      const at = j * places + place;
++      const others = (book.outside[at] as number) * (grown[place] as number);
++      const beside = (book.beside[at] as number) * (grown[place] as number);
++      const pull = (pulls[place] as number) + beside;
++      // Everyone who moves goes to somebody: with nobody to go to, nobody moves.
++      const moves = pull > 0 ? arena.moves : 0;
++      each[place] = pull > 0 ? (moves * ((here[place] as number) + others)) / pull : 0;
++      const banks = (here[place] as number) * (1 - moves) + (pulls[place] as number) * (each[place] as number);
++      const outside = others * (1 - moves) + beside * (each[place] as number);
++      // The banks lose their share of what the player won, and no more than they have; the outside providers the rest.
++      const won = Math.min(taken(place), banks + outside);
++      const theirs = banks > 0 ? (outside > 0 ? Math.min(banks, Math.max(won * arena.banks, won - outside)) : won) : 0;
++      keep[place] = banks > 0 ? 1 - theirs / banks : 1;
++      book.outside[at] = Math.max(0, outside - (won - theirs));
++      book.beside[at] = beside;
++    }
++    visit(book.stock, (place, b, stock) => {
++      const moves = each[place] === 0 ? 0 : arena.moves;
++      next[b] = (next[b] as number) + stock * (1 - moves) * (keep[place] as number);
++    });
++    stands.fill(0);
++    visit(book.standing, (place, b, standing) => {
++      next[b] = (next[b] as number) + standing * appealOf(state, b) * (each[place] as number) * (keep[place] as number);
++      stands[b] = (stands[b] as number) + standing;
++    });
++    for (let b = 0; b < n; b++) {
++      const at = b * F + k;
++      const before = book.stock[at] as number;
++      if (!(before > 0) || !holding(state, b)) continue;
++      book.income[at] = (book.income[at] as number) * ((next[b] as number) / before);
++      book.stock[at] = next[b] as number;
++      book.standing[at] = stands[b] as number;
++    }
++  }
++
++  function create(): BusinessState {
++    return { stock: new Float64Array(n * F), income: new Float64Array(n * F), load: new Float64Array(n * F), team: new Float64Array(n * F), standing: new Float64Array(n * F), outside: new Float64Array(CONTESTED.length * places), beside: new Float64Array(CONTESTED.length * places), opened: Float64Array.of(1, 1) };
++  }
++
++  function open(state: IndustryState, b: number, assets: number, costs: number): void {
++    const book = state.businesses as BusinessState;
++    let wanted = 0;
++    for (let k = 0; k < F; k++) {
++      const at = b * F + k;
++      const earned = (rates[at] as number) * assets;
++      if (!(earned > 0)) continue;
++      const volume = k === ACCOUNTS ? deposits(state, b) : k === TRADING ? trading(state, b) : (filedVolume(b, k) ?? earned);
++      // An account business with no deposit left, or a desk with no book, has nothing to earn on.
++      if (!(volume > 0)) continue;
++      book.income[at] = earned;
++      book.stock[at] = volume;
++      if (CONTESTED.includes(INDUSTRY_FAMILIES[k] as IndustryFamily)) book.standing[at] = volume;
++      wanted += earned * ((settings[k]?.payout as number) + (settings[k]?.people as number));
++    }
++    if (!(wanted > 0) || !(costs > 0)) return;
++    const taken = Math.min(config.costs.most * costs, wanted);
++    const load = taken / wanted;
++    for (let k = 0; k < F; k++) {
++      const at = b * F + k;
++      if (!((book.income[at] as number) > 0)) continue;
++      book.load[at] = load;
++      book.team[at] = ((book.income[at] as number) * (settings[k]?.people as number) * load) / (state.costIndex[COST_INDEX_AT.pay] as number);
++    }
++    // What the families cost leaves the bank's other costs, each part alike. The count of its people (`staffBase`) goes on being everyone's.
++    const left = 1 - taken / costs;
++    const parts = INDUSTRY_COST_PARTS.length;
++    for (let part = 0; part < parts; part++) state.costBase[b * parts + part] = (state.costBase[b * parts + part] as number) * left;
++  }
++
++  function settle(state: IndustryState, contest: IndustryContest | null): void {
++    const book = state.businesses as BusinessState;
++    if (!contest) return;
++    book.opened[0] = contest.lending;
++    book.opened[1] = contest.bankPart;
++    CONTESTED.forEach((family, j) => {
++      const arena = arenas[j];
++      if (!arena) return;
++      share(j, contest.owner);
++      const k = FAMILY_AT[family];
++      const beside = (1 - arena.banks) / arena.banks;
++      const add = (place: number, stock: number) => (book.outside[j * places + place] = (book.outside[j * places + place] as number) + stock * beside);
++      for (let p = 0; p < P; p++) add(markets?.pairCounty[p] as number, (book.stock[ownerOf(contest.owner, p) * F + k] as number) * (local[p] as number));
++      for (let b = 0; b < n; b++) add(C, (book.stock[b * F + k] as number) * (nation[b] as number));
++    });
++    book.beside.set(book.outside);
++  }
++
++  function compete(state: IndustryState, contest: IndustryContest | null): void {
++    lent.fill(1);
++    const book = state.businesses;
++    if (!book || !contest) return;
++    contestFor(state, book, 0, contest, (place) => (place === C ? contest.clients : 0));
++    contestFor(state, book, 1, contest, (place) => contest.commissions.get(place) ?? 0);
++    // Home lending is won anew every month: the player's share of it is the month's alone and leaves no mark on who lends next.
++    contestFor(state, book, 2, contest, () => 0);
++    const pace = (contest.lending * contest.bankPart) / ((book.opened[0] as number) * (book.opened[1] as number));
++    // `share` stands as the contest for home lending left it.
++    lent.fill(0);
++    if (!arenas[2]) lent.fill(1);
++    else {
++      for (let p = 0; p < P; p++) {
++        const b = ownerOf(contest.owner, p);
++        lent[b] = (lent[b] as number) + (local[p] as number) * (1 - (contest.homeShare.get(markets?.pairCounty[p] as number) ?? 0));
++      }
++      for (let b = 0; b < n; b++) lent[b] = (lent[b] as number) + (nation[b] as number) * (1 - contest.homeShareNation);
++    }
++    for (let b = 0; b < n; b++) lent[b] = (lent[b] as number) * pace;
++  }
++
++  /** Brings accounts, or a trading book, to what the bank holds now; returns what it earns a year on the average of then and now. */
++  function carry(state: IndustryState, book: BusinessState, b: number, k: number): number {
++    const at = b * F + k;
++    const before = book.stock[at] as number;
++    const income = book.income[at] as number;
++    if (!(before > 0)) return income;
++    const now = k === ACCOUNTS ? deposits(state, b) : trading(state, b);
++    book.income[at] = income * (now / before);
++    book.stock[at] = now;
++    return income * ((before + now) / 2 / before);
++  }
++
++  function follow(state: IndustryState, b: number): void {
++    if (!state.businesses) return;
++    carry(state, state.businesses, b, ACCOUNTS);
++    carry(state, state.businesses, b, TRADING);
++  }
++
++  function earn(state: IndustryState, b: number, out: Float64Array): number {
++    const book = state.businesses as BusinessState;
++    let total = 0;
++    for (let k = 0; k < F; k++) {
++      const at = b * F + k;
++      let earned = book.income[at] as number;
++      // Earned on the average of what was held as the month opened and as it closes.
++      if (k === ACCOUNTS || k === TRADING) earned = carry(state, book, b, k);
++      else if (k === MORTGAGE) earned *= lent[b] as number;
++      out[k] = earned / MONTHS_PER_YEAR;
++      total += out[k] as number;
++    }
++    return total;
++  }
++
++  function spend(state: IndustryState, b: number, fees: Float64Array): { paid: number; people: number } {
++    const book = state.businesses as BusinessState;
++    const pay = state.costIndex[COST_INDEX_AT.pay] as number;
++    let paid = 0;
++    let people = 0;
++    for (let k = 0; k < F; k++) {
++      const at = b * F + k;
++      paid += (fees[k] as number) * (settings[k]?.payout as number) * (book.load[at] as number);
++      people += ((book.team[at] as number) * pay) / MONTHS_PER_YEAR;
++    }
++    return { paid, people };
++  }
++
++  function yearly(state: IndustryState, b: number): { fees: number; paid: number; people: number } {
++    const book = state.businesses as BusinessState;
++    const pay = state.costIndex[COST_INDEX_AT.pay] as number;
++    let fees = 0;
++    let paid = 0;
++    let people = 0;
++    for (let k = 0; k < F; k++) {
++      const at = b * F + k;
++      fees += book.income[at] as number;
++      paid += (book.income[at] as number) * (settings[k]?.payout as number) * (book.load[at] as number);
++      people += (book.team[at] as number) * pay;
++    }
++    return { fees, paid, people };
++  }
++
++  /** Hands a stock of contested family `j` that nobody took to the outside providers, where the bank had its clients. */
++  function release(book: BusinessState, j: number, b: number, stock: number, owner: ArrayLike<number>): void {
++    if (!arenas[j] || !(stock > 0)) return;
++    share(j, owner);
++    for (let p = 0; p < P; p++) if ((local[p] as number) > 0 && ownerOf(owner, p) === b) {
++      const at = j * places + (markets?.pairCounty[p] as number);
++      book.outside[at] = (book.outside[at] as number) + stock * (local[p] as number);
++    }
++    book.outside[j * places + C] = (book.outside[j * places + C] as number) + stock * (nation[b] as number);
++  }
++
++  function assume(state: IndustryState, failed: number, buyer: number, whole: boolean, kept: number, owner: ArrayLike<number> | null): void {
++    const book = state.businesses;
++    if (!book) return;
++    for (let k = 0; k < F; k++) {
++      const from = failed * F + k;
++      // The buyer of the deposits alone has the accounts that came with them; a business with no buyer ends.
++      const part = buyer < 0 ? 0 : k === ACCOUNTS ? kept : whole ? 1 : 0;
++      const income = (book.income[from] as number) * part;
++      if (buyer >= 0 && income > 0) {
++        const into = buyer * F + k;
++        const own = book.income[into] as number;
++        // Each keeps the share of the usual costs it bore, so that the two cost together what they did apart.
++        book.load[into] = (own * (book.load[into] as number) + income * (book.load[from] as number)) / (own + income);
++        book.income[into] = own + income;
++        book.team[into] = (book.team[into] as number) + (book.team[from] as number) * part;
++        book.stock[into] = (book.stock[into] as number) + (book.stock[from] as number) * part;
++        book.standing[into] = (book.standing[into] as number) + (book.standing[from] as number) * part;
++      }
++      const j = CONTESTED.indexOf(INDUSTRY_FAMILIES[k] as IndustryFamily);
++      if (j >= 0 && part < 1 && owner) release(book, j, failed, (book.stock[from] as number) * (1 - part), owner);
++      for (const list of [book.stock, book.income, book.load, book.team, book.standing]) list[from] = 0;
++    }
++    // What was assumed is on the buyer's balance sheet now: accounts and a trading book are earned on what stands there.
++    if (buyer >= 0) for (const [k, now] of [[ACCOUNTS, deposits(state, buyer)], [TRADING, trading(state, buyer)]] as const) {
++      const at = buyer * F + k;
++      if ((book.income[at] as number) > 0) book.stock[at] = now;
++    }
++  }
++
++  return { placed, rates, rest, create, open, settle, compete, follow, earn, spend, yearly, assume };
++}
++
++/** By county: home loans lent in a year by every lender, as the pipeline has them; a market's stock times its turnover where it has no such column. */
++export function homeLendingOf(markets: MarketModel, id: string): ArrayLike<number> | null {
++  const market = markets.loanMarkets.find((entry) => entry.id === id);
++  if (!market) return null;
++  const { meta, table } = markets.assets.loanTam;
++  const column = meta.loans.find((entry) => entry.id === id)?.flow.column;
++  const filed = column ? table.columns[column] : undefined;
++  return filed ?? Float64Array.from({ length: markets.counties }, (_, c) => (market.stock[c] as number) * market.turnover);
++}
++
++/** Why the businesses of a saved industry cannot be played on this model, or null. `expected` says whether a game of this build and month has them. */
++export function businessesProblem(model: IndustryModel, config: IndustryBusinessesConfig, state: IndustryState, counties: number, expected: boolean): string | null {
++  const book = state.businesses;
++  const wrong = 'the businesses of the other banks in the save are not valid';
++  if (!book) return expected ? wrong : null;
++  if (!expected) return wrong;
++  const cells = model.count * FAMILIES;
++  const { stock, income, load, team, standing, outside, beside, opened } = book;
++  if (Object.keys(book).length !== 8) return wrong;
++  for (const [list, length] of [[stock, cells], [income, cells], [load, cells], [team, cells], [standing, cells], [outside, CONTESTED.length * (counties + 1)], [beside, CONTESTED.length * (counties + 1)], [opened, 2]] as const)
++    if (!(list instanceof Float64Array) || list.length !== length || !list.every((value) => Number.isFinite(value) && value >= 0)) return wrong;
++  if (!opened.every((value) => value > 0) || !load.every((value) => value <= 1 + 1e-12)) return wrong;
++  return businessFailures(model, config, state).length ? wrong : null;
++}
++
++/** What must hold of the businesses at every month end: a closed bank has none, income stands on a volume, and accounts and trading are earned on what the bank's own balance sheet carries. */
++export function businessFailures(model: IndustryModel, config: IndustryBusinessesConfig, state: IndustryState): string[] {
++  const book = state.businesses;
++  if (!book) return [];
++  const { sheet } = model;
++  const failures: string[] = [];
++  const line = sheet.columns.indexOf(config.columns.tradingAssets);
++  for (let b = 0; b < model.count && failures.length < 5; b++) {
++    for (let k = 0; k < FAMILIES; k++) {
++      const at = b * FAMILIES + k;
++      const [stock, income, load, team] = [book.stock[at], book.income[at], book.load[at], book.team[at]] as [number, number, number, number];
++      if (stock === 0 && income === 0 && load === 0 && team === 0) continue;
++      const fault = !(stock >= 0 && income >= 0 && load >= 0 && team >= 0) ? 'is under nothing' : (state.closed[b] as number) >= 0 ? 'outlived its bank' : income > 0 && !(stock > 0) ? 'earns on nothing' : null;
++      if (fault) failures.push(`bank ${b}: its ${INDUSTRY_FAMILIES[k]} business ${fault}`);
++    }
++    const held = sheet.deposits.reduce((sum, entry) => (entry.type === 'foreign' ? sum : sum + Math.max(0, state.sheet[b * sheet.count + entry.line] as number)), 0);
++    const accounts = book.stock[b * FAMILIES + ACCOUNTS] as number;
++    const desk = book.stock[b * FAMILIES + TRADING] as number;
++    if (accounts > 0 && !(Math.abs(accounts - held) < TIE_TOLERANCE + 1e-9 * held)) failures.push(`bank ${b}: its accounts are earned on $${accounts} of deposits and it has $${held}`);
++    if (desk > 0 && !(Math.abs(desk - (state.sheet[b * sheet.count + line] as number)) < TIE_TOLERANCE)) failures.push(`bank ${b}: its trading is earned on another book than its own`);
++  }
++  return failures;
++}
++
++/** One business of the other banks together, dollars a year at the pace it stands at. */
++export interface IndustryBusinessRow {
++  readonly family: IndustryFamily;
++  readonly banks: number;
++  readonly income: number;
++  readonly paid: number;
++  readonly people: number;
++  /** The same line in the year the banks filed. */
++  readonly filed: number;
++  /** The banks' share of the business beside outside providers; null where nobody is counted beside them. */
++  readonly share: number | null;
++}
++export interface IndustryBusinessesView {
++  readonly families: readonly IndustryBusinessRow[];
++  /** What the filings do not tell apart, at the banks' size now: a year of it, and its filed dollars by why it is no business. */
++  readonly rest: number;
++  readonly restFiled: Readonly<Record<RestReason, number>>;
++  readonly catalog: IndustryBusinessesConfig['catalog'];
++}
++
++/** Where the other banks' fee income comes from now. */
++export function industryBusinessesView(model: IndustryModel, { config }: BusinessParts, businesses: IndustryBusinesses, state: IndustryState): IndustryBusinessesView {
++  const book = state.businesses ?? businesses.create();
++  const { sheet } = model;
++  const L = sheet.count;
++  const pay = state.costIndex[COST_INDEX_AT.pay] as number;
++  const places = book.outside.length / CONTESTED.length;
++  const restFiled: Record<RestReason, number> = { noColumnOfItsOwn: 0, noFullYear: 0, nothingEarned: 0, noVolumeFiled: 0 };
++  const filed = new Float64Array(FAMILIES);
++  let rest = 0;
++  for (let b = 0; b < model.count; b++) {
++    for (const line of businesses.placed(b)) {
++      if (line.family) filed[FAMILY_AT[line.family]] = (filed[FAMILY_AT[line.family]] as number) + line.filed;
++      else if (line.reason) restFiled[line.reason] += line.filed;
++    }
++    if ((state.closed[b] as number) >= 0) continue;
++    let assets = 0;
++    for (let line = 0; line < L; line++) assets += (sheet.assetSign[line] as number) * (state.sheet[b * L + line] as number);
++    rest += (businesses.rest[b] as number) * assets;
++  }
++  const families = INDUSTRY_FAMILIES.map((family, k) => {
++    const { payout } = config.families[family];
++    let banks = 0;
++    let income = 0;
++    let stock = 0;
++    let paid = 0;
++    let people = 0;
++    for (let b = 0; b < model.count; b++) {
++      const at = b * FAMILIES + k;
++      if ((book.income[at] as number) > 0) banks += 1;
++      income += book.income[at] as number;
++      stock += book.stock[at] as number;
++      paid += (book.income[at] as number) * payout * (book.load[at] as number);
++      people += (book.team[at] as number) * pay;
++    }
++    const j = CONTESTED.indexOf(family);
++    let outside = 0;
++    if (j >= 0) for (let place = 0; place < places; place++) outside += book.outside[j * places + place] as number;
++    return { family, banks, income, paid, people, filed: filed[k] as number, share: outside > 0 ? stock / (stock + outside) : null };
++  });
++  return { families, rest, restFiled, catalog: config.catalog };
++}
+diff --git a/denovo/packages/sim/src/industry/costs.ts b/denovo/packages/sim/src/industry/costs.ts
+index f75bea30..c6b873d4 100644
+--- a/denovo/packages/sim/src/industry/costs.ts
++++ b/denovo/packages/sim/src/industry/costs.ts
+@@ -17,6 +17,7 @@
+  * A replay of the banks' past never builds them: every bank's costs keep their share of its assets
+  * as filed (`filedRate`).
+  */
++import type { IndustryBusinesses } from './businesses';
+ import { bankYear } from './selectors';
+ import type { IndustryCostsConfig } from '@denovo/config';
+ import { exp, log } from '../core/dmath';
+@@ -309,8 +310,8 @@ export interface IndustryCostsView {
+   readonly prices: number;
+ }
+ 
+-/** What the other banks spend, by size and in all. */
+-export function industryCostsView(model: IndustryModel, config: IndustryCostsConfig, costs: IndustryCosts, state: IndustryState): IndustryCostsView {
++/** What the other banks spend, by size and in all. What their businesses pay their people is among the salaries, and what they pay away among the rest. */
++export function industryCostsView(model: IndustryModel, config: IndustryCostsConfig, costs: IndustryCosts, state: IndustryState, businesses?: Pick<IndustryBusinesses, 'yearly'>): IndustryCostsView {
+   const n = model.count;
+   const built = costsBuilt(state);
+   const last = (((state.resultsAt - 1) % RESULT_MONTHS) + RESULT_MONTHS) % RESULT_MONTHS;
+@@ -349,14 +350,16 @@ export function industryCostsView(model: IndustryModel, config: IndustryCostsCon
+     if (!built) continue;
+     const posture = state.costPosture[b] as number;
+     const people = costParts(config, state, b, assets, parts) * posture;
+-    totals.salaries += (parts[0] as number) * posture;
++    const family = state.businesses && businesses ? businesses.yearly(state, b) : null;
++    const salaries = (parts[0] as number) * posture + (family?.people ?? 0);
++    totals.salaries += salaries;
+     totals.premises += (parts[1] as number) * posture;
+-    totals.other += (parts[2] as number) * posture;
++    totals.other += (parts[2] as number) * posture + (family?.paid ?? 0);
+     totals.employees += people;
+     entry.posture.push(posture);
+     if (people > 0) {
+       entry.staff.push(people / (assets / 1e6));
+-      entry.pay.push(((parts[0] as number) * posture) / people);
++      entry.pay.push(salaries / people);
+     }
+   }
+   const median = (values: number[]): number | null => {
+diff --git a/denovo/packages/sim/src/industry/month.ts b/denovo/packages/sim/src/industry/month.ts
+index bd840afe..2594b5a1 100644
+--- a/denovo/packages/sim/src/industry/month.ts
++++ b/denovo/packages/sim/src/industry/month.ts
+@@ -25,6 +25,7 @@ import { bunchingCap } from '../bank/thresholds';
+ import { createLoanFlows, createLoanProductParams } from '../kernels/loan-grid';
+ import { accrueOnAverage, ageSeasoning, beginMonth, loanTotals, originate, runoff } from '../kernels/loan-kernels';
+ import { capitalPlan, planHolds, type BankCapital } from './capital';
++import { createIndustryBusinesses, FAMILIES, type IndustryBusinesses, type IndustryContest } from './businesses';
+ import { createIndustryCosts, type IndustryCosts, type IndustryEconomy } from './costs';
+ import { approvedMix, createConcentrationMeasure, createIndustryCredit, standardsAt, type CreditConcentration, type IndustryCreditEnv, type Tightening } from './credit';
+ import type { LoanMatch } from './loan-bids';
+@@ -61,6 +62,8 @@ export interface IndustryMonthEnv {
+    */
+   readonly loanOriginations?: ArrayLike<number>;
+   readonly fiduciary?:ReadonlyMap<number,Replacement>;
++  /** What the month's markets tell the banks' own businesses, which take the place of `fiduciary` in a game. Their clients stay where they are when left out. */
++  readonly contest?: IndustryContest;
+   /** How far apart lenders' rates usually are: what a bank's pricing posture is counted in. Left out, posture does not move rates. */
+   readonly loanRateDispersion?: number;
+   /** True while the emergency facility is open (08 §8): the Federal Reserve lends against securities at what they cost. */
+@@ -111,6 +114,8 @@ export interface IndustryAccrual {
+   special: number;
+   assets: number;
+   earning: number;
++  /** Of the fees, each business's (`INDUSTRY_FAMILIES`); of the costs, what those paid away and what their people cost. Left out where the bank runs none. */
++  business?: { fees: readonly number[]; paid: number; people: number };
+   fees: number;
+   expense: number;
+   provision: number;
+@@ -199,6 +204,8 @@ export interface IndustryMonth {
+   readonly costs: IndustryCosts | null;
+   /** What the credit pass reads a bank's concentration with, for the pass over the loans it traded (`matched-credit.ts`). */
+   readonly concentration: CreditConcentration | null;
++  /** Where the banks' fee income comes from in a game; null where the month was built without it, and every bank's fees then keep their share of its assets as filed. */
++  readonly businesses: IndustryBusinesses | null;
+ }
+ 
+ /**
+@@ -306,7 +313,7 @@ export function createIndustryMonth(model: IndustryModel, funding?: IndustryFund
+   const securitiesBefore = new Float64Array(n);
+   const maturing = new Float64Array(n);
+   const earningOther = new Float64Array(n);
+-  const detail = observe ? new Array<Pick<IndustryAccrual, 'deposits' | 'loanIncome' | 'securityIncome' | 'cashIncome' | 'otherIncome' | 'depositCost' | 'timeCost' | 'special'>>(n) : null;
++  const detail = observe ? new Array<Pick<IndustryAccrual, 'deposits' | 'loanIncome' | 'securityIncome' | 'cashIncome' | 'otherIncome' | 'depositCost' | 'timeCost' | 'special' | 'business'>>(n) : null;
+   let ranOff: IndustryState | null = null;
+   let runoffSlot = -1;
+   let pending: OpenIndustryMonth | null = null;
+@@ -321,6 +328,9 @@ export function createIndustryMonth(model: IndustryModel, funding?: IndustryFund
+   const filedRate = costs ? costs.filedRate : Float32Array.from(model.rates.noninterestExpense);
+   /** True where this month's `decide` built the banks' costs: a game, with the costs' config. */
+   let built = false;
++  /** The banks' own businesses (`industry/businesses.ts`), run where their costs are built; none where the month was built without them, or built with them switched off. */
++  const businesses = costs && funding?.businesses?.config.on ? createIndustryBusinesses(model, funding.businesses) : null;
++  const familyFees = new Float64Array(FAMILIES);
+   const turnedBank = (state: IndustryState) => (b: number) => turned(state, b);
+   const newMix = new Float64Array(model.tiers);
+   const startLevel = model.column(config.parameters.standardsLevel);
+@@ -601,6 +611,11 @@ export function createIndustryMonth(model: IndustryModel, funding?: IndustryFund
+     const { titledProperty: property } = state;
+     const months = property ? property.length / n : 0;
+     let unsold = false;
++    // A game's first month is the opening: its fees and costs are the filed ones, and at its end each stands where it belongs.
++    const lines = built ? businesses : null;
++    const opening = lines !== null && state.businesses === undefined;
++    if (lines && opening) state.businesses = lines.create();
++    else lines?.compete(state, env.contest ?? null);
+     for (let b = 0; b < n; b++) {
+       const at = b * L;
+       const cashAt = at + sheet.cash;
+@@ -776,8 +791,11 @@ export function createIndustryMonth(model: IndustryModel, funding?: IndustryFund
+ 
+       // The rest of the income statement keeps its share of assets.
+       const annual=(model.rates.noninterestIncome[b] as number)*assets;
+-      const slice=env.fiduciary?.get(b);
+-      const fees=(slice?replaceYield(annual,assets,slice.rate,slice.income):annual) / MONTHS_PER_YEAR;
++      const slice=lines?undefined:env.fiduciary?.get(b);
++      const own=lines!==null&&!opening;
++      const fees=own?lines.earn(state,b,familyFees)+(lines.rest[b] as number)*assets/MONTHS_PER_YEAR
++        :(slice?replaceYield(annual,assets,slice.rate,slice.income):annual) / MONTHS_PER_YEAR;
++      if (!built) businesses?.follow(state, b);
+       // Its costs as built in a game, or at their share of its assets as filed in a replay of the banks' past, and what deposit insurance and the
+       // size thresholds it crosses add to what its filings held (10 §8-§9).
+       // Deposit insurance on its assets less its tangible equity as the month opened: the fund takes the whole, its costs move by the rate's change since the start.
+@@ -797,7 +815,10 @@ export function createIndustryMonth(model: IndustryModel, funding?: IndustryFund
+       state.assessed[b] = assessed + special;
+       const steps = (state.stepYearly[b] as number) / MONTHS_PER_YEAR + (state.stepDue[b] as number);
+       state.stepDue[b] = 0;
+-      const spent = (built && costs ? costs.yearly(state, b, assets) : (filedRate[b] as number) * assets) / MONTHS_PER_YEAR + insurance + special + steps;
++      const yearly = built && costs ? costs.yearly(state, b, assets) : (filedRate[b] as number) * assets;
++      const family = own ? lines.spend(state, b, familyFees) : null;
++      const spent = family ? yearly / MONTHS_PER_YEAR + family.paid + family.people + insurance + special + steps : yearly / MONTHS_PER_YEAR + insurance + special + steps;
++      if (lines && opening) lines.open(state, b, assets, yearly - (state.marketingRate[b] as number) * assets);
+       // Carry cash after principal, maturities and deposit movements. Apply
+       // ordinary earnings net of tax together at close, as in historical replay.
+       state.sheet[cashAt] = cash;
+@@ -808,8 +829,9 @@ export function createIndustryMonth(model: IndustryModel, funding?: IndustryFund
+       expense[b] = interestExpense;
+       feeIncome[b] = lostOnProperty > 0 ? fees - lostOnProperty : fees;
+       costsOf[b] = spent;
+-      if (detail) detail[b] = { deposits: depositsAfter, loanIncome, securityIncome, cashIncome, otherIncome, depositCost, timeCost, special };
++      if (detail) detail[b] = { deposits: depositsAfter, loanIncome, securityIncome, cashIncome, otherIncome, depositCost, timeCost, special, ...(family && { business: { fees: Array.from(familyFees), paid: family.paid, people: family.people } }) };
+     }
++    if (lines && opening) lines.settle(state, env.contest ?? null);
+     if (property && !unsold) delete state.titledProperty;
+   }
+ 
+@@ -959,7 +981,7 @@ export function createIndustryMonth(model: IndustryModel, funding?: IndustryFund
+       results[out + RESULT_AT.earningAssets] = earning;
+       const trace = detail?.[b];
+       if (observe && trace) {
+-        const { deposits, loanIncome, securityIncome, cashIncome, otherIncome, depositCost, timeCost, special } = trace;
++        const { deposits, loanIncome, securityIncome, cashIncome, otherIncome, depositCost, timeCost, special, business } = trace;
+         let time = 0;
+         let nib = 0;
+         let equity = 0;
+@@ -975,7 +997,7 @@ export function createIndustryMonth(model: IndustryModel, funding?: IndustryFund
+           bank: b, nco: creditClose[b] as number, reserveChange: creditClose[n + b] as number, loans: earning - other - debtAfter - cash, securities: debtAfter, cash, other,
+           deposits, time, nib, equity, borrowing, loanIncome, securityIncome, cashIncome,
+           otherIncome, depositCost, timeCost, borrowingCost: interestExpense - depositCost, maturing: due, special,
+-          assets: assetsEnd, earning, fees, expense: spent, provision, tax, dividends, net });
++          assets: assetsEnd, earning, fees, ...(business && { business }), expense: spent, provision, tax, dividends, net });
+         reportedPeak = true;
+       }
+     }
+@@ -1169,7 +1191,7 @@ export function createIndustryMonth(model: IndustryModel, funding?: IndustryFund
+     return tick.close(state);
+   }
+ 
+-  return { decide, runOff, open, resolve, runs, brokeredLeaving, payoutHeld, costs, concentration };
++  return { decide, runOff, open, resolve, runs, brokeredLeaving, payoutHeld, costs, concentration, businesses };
+ }
+ 
+ /** The filed coverage follows a share of the capped outlook (6.13.6).
+diff --git a/denovo/packages/sim/src/industry/resolution.ts b/denovo/packages/sim/src/industry/resolution.ts
+index b7db5e73..93b2a96b 100644
+--- a/denovo/packages/sim/src/industry/resolution.ts
++++ b/denovo/packages/sim/src/industry/resolution.ts
+@@ -41,6 +41,7 @@ import { LATE, LATE_SLOTS } from '../kernels/loan-grid';
+ import { BANK, CHANNEL, type MarketModel } from '../markets/model';
+ import type { MarketState } from '../markets/state';
+ import type { IndustryCapital } from './capital';
++import type { IndustryBusinesses } from './businesses';
+ import { mergeCosts } from './costs';
+ import { assumeMatchedLoan } from './matched-loans';
+ import type { IndustryModel } from './model';
+@@ -150,6 +151,8 @@ export interface ResolutionParts {
+   readonly peerLosses?: (state: IndustryState) => number;
+   /** How the banks' costs are built in a game: a buyer takes over the failed bank's people and what they cost (`mergeCosts`). Nothing is taken over where left out. */
+   readonly costs?: IndustryCostsConfig;
++  /** Where the banks' fee income comes from in a game: a failed bank's lines go to its buyer or end. Nothing is taken over where left out. */
++  readonly businesses?: IndustryBusinesses | null;
+ }
+ 
+ export function createIndustryResolution(model: IndustryModel, markets: MarketModel | null, parts: ResolutionParts): IndustryResolution {
+@@ -728,6 +731,8 @@ export function createIndustryResolution(model: IndustryModel, markets: MarketMo
+         const assumed = absorb(state, bank, buyer, keptShare, uninsuredKept, whole, discounts, choice.bid.premium * premiumBase);
+         // Its people and what they cost go with it: all of them with the whole bank, and with its deposits alone the share of its assets they came to.
+         if (parts.costs) mergeCosts(parts.costs, state, bank, buyer, whole ? 1 : Math.min(1, assumed / Math.max(1, failedAssets)), { failed: failedAssets, buyer: buyerAssets, after: assetsOf(state, buyer) });
++        // Its businesses too, once: with the whole bank all of them, and with its deposits the accounts that came along.
++        parts.businesses?.assume(state, bank, buyer, whole, keptShare, marketState ? marketState.owner : null);
+         if (marketState && markets) {
+           scaleHoldings(marketState, bank, keptShare);
+           const taken = marketDeposits(marketState, bank);
+@@ -742,6 +747,8 @@ export function createIndustryResolution(model: IndustryModel, markets: MarketMo
+         scaleHoldings(marketState, bank, keptShare);
+         releaseLoans(marketState, bank);
+       }
++      // With no buyer they end, and their clients go to others.
++      if (buyer < 0) parts.businesses?.assume(state, bank, -1, false, 0, marketState ? marketState.owner : null);
+       const record: FailedBank = {
+         month: env.month,
+         bank,
+diff --git a/denovo/packages/sim/src/industry/runs.ts b/denovo/packages/sim/src/industry/runs.ts
+index 6a8fe463..785884e5 100644
+--- a/denovo/packages/sim/src/industry/runs.ts
++++ b/denovo/packages/sim/src/industry/runs.ts
+@@ -16,6 +16,7 @@ import { industryConfidence } from './ratings';
+ import type { ThresholdLine } from '../bank/thresholds';
+ import { CAMELS_COMPONENTS, PCA_CATEGORIES, type BorrowingConfig, type CapitalConfig, type CreditConfig, type EnforcementConfig, type ExamsConfig, type IndustryCostsConfig, type LoanProduct, type ResolutionConfig, type RunsConfig } from '@denovo/config';
+ import { RATING_SLOTS } from '../bank/camels';
++import type { BusinessParts } from './businesses';
+ import { createIndustryCapital, type IndustryCapital } from './capital';
+ import { runScore, stepRun, type RunTraits } from '../bank/runs';
+ import type { Rng } from '../core/rng';
+@@ -39,6 +40,8 @@ export interface IndustryFundingParts {
+   readonly concentration?: { readonly guidance: CreditConfig['concentration']; readonly books: ExamsConfig['otherBanks'] };
+   /** How the banks' costs are built in a game (`industry/costs.ts`). Every bank's costs keep their share of its assets as filed where left out. */
+   readonly costs?: IndustryCostsConfig;
++  /** Where the banks' fee income comes from in a game (`industry/businesses.ts`). Every bank's fees keep their share of its assets as filed where left out. */
++  readonly businesses?: BusinessParts;
+   /** How property taken on loans held by title is sold (`propertySale`). It is kept where left out. */
+   readonly property?: PropertySale;
+ }
+diff --git a/denovo/packages/sim/src/industry/state.ts b/denovo/packages/sim/src/industry/state.ts
+index 1eede360..cff6b82b 100644
+--- a/denovo/packages/sim/src/industry/state.ts
++++ b/denovo/packages/sim/src/industry/state.ts
+@@ -4,6 +4,7 @@ import { divideParts } from '../businesses/syndication-book';
+ import { positionBalances, type LateFace, type MatchedLoan } from './matched-loans';
+ import type { Placement } from './placement';
+ import type { IndustryCoverage } from './ratings';
++import type { BusinessState } from './businesses';
+ /**
+  * The part of the industry that changes during play (01_architecture.md §4.1): every AI bank's
+  * balance sheet and loan cohorts as structure-of-arrays indexed by bank. Balances are dollars
+@@ -147,6 +148,8 @@ export interface IndustryState {
+   matched?: IndustryRights;
+   agency?: IndustryCoverage;
+   placements?: Placement[];
++  /** Where each bank's fee income comes from (`industry/businesses.ts`), from the end of a game's first month. */
++  businesses?: BusinessState;
+   /**
+    * Bank × month: property the bank took on loans it holds by title, whole cents, by the month it is sold in, the coming one
+    * first (`propertySale`). It is part of its line of other real estate; what a bank filed there is not in it, and stays. There
+diff --git a/denovo/packages/sim/src/save/save.ts b/denovo/packages/sim/src/save/save.ts
+index 44104547..be24580d 100644
+--- a/denovo/packages/sim/src/save/save.ts
++++ b/denovo/packages/sim/src/save/save.ts
+@@ -49,6 +49,8 @@ import type { Catalog } from '../bank/catalog';
+ import { fingerprint } from '../core/hash';
+ import type { GameState } from '../game/state';
+ import type { IndustryModel } from '../industry/model';
++import { businessesProblem } from '../industry/businesses';
++import { costsBuilt } from '../industry/costs';
+ import { industryFailures, industryStateProblem } from '../industry/state';
+ import { settingsProblem } from '../game/decisions';
+ import { programsProblem } from '../game/programs';
+@@ -303,6 +305,9 @@ function stateProblem(catalog: Catalog, header: SaveHeader, state: GameState, re
+     if (!industry) return { code: 'incompatible', message: 'this save has other banks in it, and the game was started here without their data' };
+     const wrong = industryStateProblem(industry, state.industry);
+     if (wrong) return { code: 'incompatible', message: wrong };
++    // A game that has built the banks' costs has had their businesses since the same month.
++    const business = businessesProblem(industry, catalog.config.industryBusinesses, state.industry, markets?.counties ?? 0, catalog.config.industryBusinesses.on && costsBuilt(state.industry));
++    if (business) return { code: 'corrupt', message: business };
+     const untied = industryFailures(industry, state.industry, 1);
+     if (untied.length > 0) return { code: 'corrupt', message: `the save does not tie out: ${untied[0]}` };
+   }
+diff --git a/denovo/packages/sim/test/industry-lines.test.ts b/denovo/packages/sim/test/industry-lines.test.ts
+new file mode 100644
+index 00000000..302fd208
+--- /dev/null
++++ b/denovo/packages/sim/test/industry-lines.test.ts
+@@ -0,0 +1,400 @@
++/**
++ * Where the other banks' fee income comes from (industry/businesses.ts; Phase 9 Stage 34, B1 to B3, B6 and
++ * B8): on invented banks, every filed dollar in one place, each business by hand, the contests tied,
++ * a player's desk taking from the same clients once, a closed bank's lines, the switch and saves.
++ */
++import { bankConfig, INDUSTRY_FAMILIES } from '@denovo/config';
++import { beforeAll, describe, expect, it } from 'vitest';
++import { bench, BANKS, CLIENTS, switched } from '../bin/industry-lines';
++import { setup } from '../bin/treasury';
++import { openAgency } from '../bin/agency';
++import { replaceYield } from '../src/businesses/demand';
++import {
++  businessFailures,
++  costParts,
++  createIndustryBusinesses,
++  createIndustryCapital,
++  createIndustryMonth,
++  createIndustryResolution,
++  createIndustryState,
++  FAMILIES,
++  FAMILY_AT,
++  industryFailures,
++  NO_CYCLE,
++  type GameState,
++  type IndustryContest,
++  type IndustryModel,
++  type IndustryState,
++} from '../src/index';
++import type { IndustryAccrual } from '../src/industry/month';
++import { consensusPath } from '../src/macro/outlook';
++
++const [ALDER, BIRCH, CEDAR, DOGWOOD, ELM] = [0, 1, 2, 3, 4];
++const { accounts: ACCOUNTS, trust: TRUST, brokerageInsurance: BROKERAGE, mortgageBanking: MORTGAGE, trading: TRADING } = FAMILY_AT;
++const M = 1e6;
++const cell = (bank: number, family: number) => bank * FAMILIES + family;
++const sum = (values: Iterable<number>) => [...values].reduce((total, value) => total + value, 0);
++
++const lines: IndustryAccrual[] = [];
++const engine = bench(bankConfig, { observeIndustry: (line) => { lines[line.bank] = line; } });
++const model = engine.industry as IndustryModel;
++const config = bankConfig.industryBusinesses;
++const businesses = createIndustryBusinesses(model, { config, service: bankConfig.service, markets: engine.markets });
++const C = engine.markets?.counties as number;
++const banksOf = (s: GameState) => s.industry as IndustryState;
++const bookOf = (s: GameState) => banksOf(s).businesses as NonNullable<IndustryState['businesses']>;
++const deposits = (state: IndustryState, b: number) => sum(model.sheet.deposits.map((entry) => (entry.type === 'foreign' ? 0 : (state.sheet[b * model.sheet.count + entry.line] as number))));
++
++/** A game one month old: its businesses stand as the first month left them. */
++let opened: Uint8Array;
++beforeAll(() => {
++  const s = engine.newGame(setup);
++  engine.advanceMonth(s);
++  opened = engine.save(s);
++});
++const fresh = () => engine.load(opened);
++const still = (over: Partial<IndustryContest> = {}): IndustryContest => ({ owner: Int32Array.from({ length: model.count }, (_, b) => b), incomes: null, homes: null, lending: 1, bankPart: 1, clients: 0, commissions: new Map(), homeShare: new Map(), homeShareNation: 0, ...over });
++
++describe('what the banks filed', () => {
++  it('is placed once, line by line, with the reason for each that is no business', () => {
++    const say = (b: number) => businesses.placed(b).map((line) => line.family ?? line.reason);
++    expect(say(ALDER)).toEqual(['accounts', 'noVolumeFiled', 'brokerageInsurance', 'mortgageBanking', 'nothingEarned', 'noColumnOfItsOwn']);
++    expect(say(BIRCH)).toEqual(['accounts', 'trust', 'brokerageInsurance', 'mortgageBanking', 'trading', 'noColumnOfItsOwn']);
++    expect(say(CEDAR).slice(0, 5)).toEqual(Array(5).fill('noFullYear'));
++    expect(say(DOGWOOD).slice(0, 5)).toEqual(Array(5).fill('noFullYear'));
++    for (let b = 0; b < model.count; b++) {
++      expect(sum(businesses.placed(b).map((line) => line.filed))).toBe(sum(model.config.income.noninterestIncome.map((name) => model.column(name)[b] as number)));
++      expect(sum(businesses.rates.subarray(b * FAMILIES, (b + 1) * FAMILIES)) + (businesses.rest[b] as number)).toBeCloseTo(model.rates.noninterestIncome[b] as number, 15);
++    }
++    // Birch filed $40 million of trust income on assets that averaged $9 billion; Alder's trust income and its loss on trading are in the rest.
++    expect(businesses.rates[cell(BIRCH, TRUST)]).toBeCloseTo(40 / 9000, 15);
++    expect(businesses.rest[ALDER]).toBeCloseTo((0.9 - 0.1 + 0.5) / 780, 15);
++  });
++
++  it('is what the first month earns and costs, to the last bit, beside the same game with the switch off', () => {
++    const flat: IndustryAccrual[] = [];
++    const off = bench(switched(false), { observeIndustry: (line) => { flat[line.bank] = line; } });
++    const s = engine.newGame(setup), t = off.newGame(setup);
++    engine.advanceMonth(s);
++    off.advanceMonth(t);
++    for (let b = 0; b < model.count; b++) for (const key of ['fees', 'expense', 'net', 'tax'] as const) expect(lines[b]?.[key]).toBe(flat[b]?.[key]);
++    expect(banksOf(t).businesses).toBeUndefined();
++    expect(Array.from(banksOf(s).sheet)).toEqual(Array.from(banksOf(t).sheet));
++    // The filed lines at the size the bank then has, and what they cost taken out of its built costs and put beside them.
++    const book = bookOf(s);
++    for (let b = 0; b < model.count; b++) {
++      const own = sum(book.income.subarray(b * FAMILIES, (b + 1) * FAMILIES));
++      const rest = (lines[b]?.fees as number) * 12 - own;
++      if (own > 0) expect(own / rest).toBeCloseTo(sum(businesses.rates.subarray(b * FAMILIES, (b + 1) * FAMILIES)) / (businesses.rest[b] as number), 9);
++      if (!(own > 0)) continue;
++      // The size its month was reckoned at, which is what its fees are a share of.
++      const assets = ((lines[b]?.fees as number) * 12) / (model.rates.noninterestIncome[b] as number);
++      const [mine, theirs] = [s, t].map((g) => { const parts = new Float64Array(3); costParts(bankConfig.industryCosts, banksOf(g), b, assets, parts); return sum(parts); }) as [number, number];
++      const { paid, people } = businesses.yearly(banksOf(s), b);
++      // Its posture is on the costs it is the measure of; the families' stand at what they were taken out at.
++      const posture = banksOf(t).costPosture[b] as number;
++      expect((mine * posture + paid + people) / (theirs * posture)).toBeCloseTo(1, 6);
++    }
++  });
++
++  it('bears its usual costs only as far as the bank filed them', () => {
++    const book = bookOf(fresh());
++    expect(book.load[cell(BIRCH, TRUST)]).toBe(1);
++    expect(book.team[cell(BIRCH, TRUST)]).toBeCloseTo((book.income[cell(BIRCH, TRUST)] as number) * config.families.trust.people, 6);
++    // Elm earns $60 million on homes and filed $20 million of costs: three quarters of them, and no more, are the desk's.
++    const load = book.load[cell(ELM, MORTGAGE)] as number;
++    expect(load).toBeGreaterThan(0.3);
++    expect(load).toBeLessThan(0.4);
++    expect(book.load[cell(ELM, ACCOUNTS)]).toBe(0);
++  });
++});
++
++describe('a month of each business', () => {
++  /** Birch's month by hand, from the state before it. */
++  it('earns on its own volume, and no longer on the bank’s size', () => {
++    const s = fresh();
++    const [before, held] = [structuredClone(bookOf(s)), deposits(banksOf(s), BIRCH)];
++    expect(before.stock[cell(BIRCH, ACCOUNTS)]).toBeCloseTo(held, 3);
++    expect(before.stock[cell(BIRCH, TRUST)]).toBe(CLIENTS[BIRCH]);
++    engine.advanceMonth(s);
++    const now = deposits(banksOf(s), BIRCH);
++    const family = lines[BIRCH]?.business?.fees as readonly number[];
++    const [i, a] = [before.income, bookOf(s).income];
++    expect(family[ACCOUNTS]).toBeCloseTo(((i[cell(BIRCH, ACCOUNTS)] as number) * (held + now)) / 2 / held / 12, 4);
++    // A year of it is at the same charge for each dollar, on what is held now.
++    expect((a[cell(BIRCH, ACCOUNTS)] as number) / now).toBeCloseTo((i[cell(BIRCH, ACCOUNTS)] as number) / held, 12);
++    expect(now).not.toBe(held);
++    expect(family[TRUST]).toBeCloseTo((a[cell(BIRCH, TRUST)] as number) / 12, 6);
++    // Its trading book has not moved, and neither has what it earns on it.
++    expect(family[TRADING]).toBe((i[cell(BIRCH, TRADING)] as number) / 12);
++    // Fees are the five and the rest; the rest is its filed share of assets still.
++    const assets = lines[BIRCH]?.assets as number;
++    expect((lines[BIRCH]?.fees as number) - sum(family)).toBeCloseTo(((businesses.rest[BIRCH] as number) * assets) / 12, -4);
++    // Paid away with the month's income, people at the pay of the day.
++    const b = lines[BIRCH]?.business;
++    expect(b?.paid).toBeCloseTo(sum(INDUSTRY_FAMILIES.map((id, k) => (family[k] as number) * config.families[id].payout)), 6);
++    expect(b?.people).toBeCloseTo(sum(before.team.subarray(cell(BIRCH, 0), cell(BIRCH, FAMILIES))) / 12, 6);
++  });
++
++  it('takes the place of the filed slice: $60 less $20 and $50 for it is $90', () => {
++    expect(replaceYield(60, 100, 0.2, 50)).toBe(90);
++    // The same with a business of the bank's own: Birch's trust line fallen from its filed level by half takes half the line and nothing else.
++    const s = fresh(), t = fresh();
++    for (const list of ['stock', 'income'] as const) bookOf(t)[list][cell(BIRCH, TRUST)] = (bookOf(t)[list][cell(BIRCH, TRUST)] as number) / 2;
++    const out = new Float64Array(FAMILIES);
++    const whole = businesses.earn(banksOf(s), BIRCH, out);
++    const line = out[TRUST] as number;
++    expect(whole - businesses.earn(banksOf(t), BIRCH, out)).toBeCloseTo(line / 2, 6);
++  });
++
++  it('wins trust clients nationally by how it is liked, and what it wins the outside advisers lose', () => {
++    const s = fresh(), state = banksOf(s), book = bookOf(s);
++    const moves = 0.12 / 12, held = book.stock[cell(BIRCH, TRUST)] as number, others = book.outside[C] as number;
++    // The pool gives the banks a tenth of the nation's clients.
++    expect(others / held).toBeCloseTo(9, 9);
++    state.satisfaction[BIRCH] = 10;
++    state.brand[BIRCH] = 0.1;
++    const like = 1 + Math.fround(10) / 100 + Math.fround(0.1);
++    const income = book.income[cell(BIRCH, TRUST)] as number;
++    businesses.compete(state, still({ incomes: [0.12, 0.12, 0.12] }));
++    const grown = 1.01, all = (held + others) * grown;
++    const expected = held * grown * (1 - moves) + (moves * all * held * like) / (held * like + others);
++    expect(book.stock[cell(BIRCH, TRUST)]).toBeCloseTo(expected, 2);
++    expect(expected).toBeGreaterThan(held * grown);
++    expect((book.stock[cell(BIRCH, TRUST)] as number) + (book.outside[C] as number)).toBeCloseTo(all, 2);
++    // It charges what it did for each dollar.
++    expect(book.income[cell(BIRCH, TRUST)]).toBeCloseTo((income * expected) / held, 4);
++  });
++
++  it('gains so much and no more from being liked, however long it is', () => {
++    const s = fresh(), state = banksOf(s), book = bookOf(s), at = cell(BIRCH, TRUST);
++    const held = book.stock[at] as number, others = book.outside[C] as number;
++    state.brand[BIRCH] = 0.25;
++    for (let month = 0; month < 1200; month++) businesses.compete(state, still());
++    // Its clients come to the share that its standing and a quarter more draws, and stay there.
++    expect((book.stock[at] as number) / held).toBeCloseTo((1.25 * (held + others)) / (1.25 * held + others), 4);
++    expect(book.standing[at]).toBe(held);
++  });
++
++  it('contests brokerage and home lending county by county, and every county ties', () => {
++    const s = fresh(), state = banksOf(s), book = bookOf(s);
++    const total = (family: number, j: number) => sum(BANKS.map((_, b) => book.stock[cell(b, family)] as number)) + sum(book.outside.subarray(j * (C + 1), (j + 1) * (C + 1)));
++    const before = [total(BROKERAGE, 1), total(MORTGAGE, 2)];
++    state.satisfaction[ALDER] = -20;
++    const alder = book.stock[cell(ALDER, BROKERAGE)] as number, birch = book.stock[cell(BIRCH, BROKERAGE)] as number;
++    businesses.compete(state, still());
++    expect(total(BROKERAGE, 1)).toBeCloseTo(before[0] as number, 4);
++    expect(total(MORTGAGE, 2)).toBeCloseTo(before[1] as number, 4);
++    expect(book.stock[cell(ALDER, BROKERAGE)]).toBeLessThan(alder);
++    expect(book.stock[cell(BIRCH, BROKERAGE)]).toBeGreaterThan(birch);
++  });
++
++  it('follows home lending in its own counties and in the nation, the player’s part gone', () => {
++    const s = fresh(), state = banksOf(s), out = new Float64Array(FAMILIES);
++    const usual = (b: number) => (bookOf(s).income[cell(b, MORTGAGE)] as number) / 12;
++    const share = new Map([[0, 0.25]]);
++    const at = bookOf(s).opened;
++    businesses.compete(state, still({ lending: (at[0] as number) * 0.5, bankPart: at[1] as number, homeShare: share, homeShareNation: 0.1 }));
++    businesses.earn(state, ELM, out);
++    // Elm holds no home loans, so nothing says where it lends: in the nation, at half the pace and less the player's tenth.
++    expect(out[MORTGAGE]).toBeCloseTo(usual(ELM) * 0.5 * 0.9, 3);
++    businesses.earn(state, ALDER, out);
++    // Alder's three offices are two in the first county, which lends 4,000 of the 5,500 its two counties do, and one and a drive-through in the second.
++    const [first, second] = [2 * 4000, (1 + bankConfig.marketDynamics.entrant.limitedOfficeWeight) * 1500];
++    expect(out[MORTGAGE]).toBeCloseTo(usual(ALDER) * 0.5 * (1 - (0.25 * first) / (first + second)), 3);
++  });
++
++  it('leaves a bank short of capital with the clients who do not move', () => {
++    const s = fresh(), state = banksOf(s), held = bookOf(s).stock[cell(BIRCH, TRUST)] as number;
++    state.category[BIRCH] = 1;
++    businesses.compete(state, still());
++    expect(bookOf(s).stock[cell(BIRCH, TRUST)]).toBeCloseTo(held * (1 - 0.12 / 12), 3);
++  });
++});
++
++describe('what the player’s desks win', () => {
++  it('comes off the banks and the outside providers once, in their shares', () => {
++    const s = fresh(), t = fresh();
++    const [a, b] = [bookOf(s), bookOf(t)];
++    businesses.compete(banksOf(s), still());
++    businesses.compete(banksOf(t), still({ clients: 100 * M, commissions: new Map([[0, 50_000]]) }));
++    const lost = (family: number, j: number) => [sum(BANKS.map((_, k) => (a.stock[cell(k, family)] as number) - (b.stock[cell(k, family)] as number))), sum(a.outside.subarray(j * (C + 1), (j + 1) * (C + 1))) - sum(b.outside.subarray(j * (C + 1), (j + 1) * (C + 1)))] as const;
++    const [banks, outside] = lost(TRUST, 0);
++    expect(banks).toBeCloseTo(10 * M, 1);
++    expect(outside).toBeCloseTo(90 * M, 1);
++    const [offices, firms] = lost(BROKERAGE, 1);
++    expect(offices).toBeCloseTo(5_000, 4);
++    expect(firms).toBeCloseTo(45_000, 4);
++    // Clients who leave the player go back the same way.
++    businesses.compete(banksOf(t), still({ clients: -100 * M }));
++    businesses.compete(banksOf(s), still());
++    expect(b.stock[cell(BIRCH, TRUST)]).toBeCloseTo(a.stock[cell(BIRCH, TRUST)] as number, -3);
++  });
++
++  it('is what an agency at work wins in its county, month by month, through the engine', () => {
++    const s = openAgency(undefined, undefined, undefined, engine);
++    let won = 0;
++    for (let month = 0; month < 6; month++) {
++      const before = structuredClone(bookOf(s));
++      const pools = () => s.entityBooks?.services?.markets.filter((p) => p.pool === 'insurance') ?? [];
++      const held = new Map(pools().map((p) => [p.county, sum(p.awards.map((w) => w.stock))]));
++      engine.advanceMonth(s);
++      // Commissions a year on a unit of premium, and the counties' growth of incomes this month.
++      const unit = (bankConfig.service.pools.insurance.fee * 12) / 100;
++      const growth = (c: number) => (s.regional ? (s.regional.growth[c] as number) / 12 : 0);
++      const j = C + 1;
++      let grown = 0;
++      for (let b = 0; b < model.count; b++) grown += before.stock[cell(b, BROKERAGE)] as number;
++      for (let place = 0; place < C + 1; place++) grown += before.outside[j + place] as number;
++      let taken = 0;
++      for (const p of pools()) taken += (sum(p.awards.map((w) => w.stock)) - (held.get(p.county) ?? 0) * (1 + growth(p.county))) * unit;
++      won += taken;
++      const after = sum(BANKS.map((_, b) => bookOf(s).stock[cell(b, BROKERAGE)] as number)) + sum(bookOf(s).outside.subarray(j, 2 * j));
++      // What everyone else holds is what they held, grown with the counties, less what the desk took. Growth differs by county, so it is held between the least and the most.
++      const rates = Array.from({ length: C }, (_, c) => growth(c));
++      expect(after + taken).toBeGreaterThanOrEqual(grown * (1 + Math.min(...rates, 0)) - 1);
++      expect(after + taken).toBeLessThanOrEqual(grown * (1 + Math.max(...rates, 0)) + 1);
++    }
++    expect(won).toBeGreaterThan(0);
++    expect(businessFailures(model, config, banksOf(s))).toEqual([]);
++  }, 60_000);
++});
++
++describe('a bank that is closed', () => {
++  const resolution = createIndustryResolution(model, engine.markets, { config: bankConfig.resolution, capital: createIndustryCapital(model, bankConfig.capital), loans: bankConfig.loanProducts, costs: bankConfig.industryCosts, businesses });
++  const total = (s: GameState, family: number) => sum(BANKS.map((_, b) => bookOf(s).income[cell(b, family)] as number));
++
++  it('hands every business to the buyer of the whole bank, once, with its people and what they cost', () => {
++    const s = fresh(), state = banksOf(s), before = structuredClone(bookOf(s));
++    const spent = [ALDER, BIRCH].map((b) => businesses.yearly(state, b)).reduce((n, x) => n + x.paid + x.people, 0);
++    businesses.assume(state, ALDER, BIRCH, true, 1, s.markets?.owner ?? null);
++    for (let k = 0; k < FAMILIES; k++) {
++      expect(total(s, k)).toBeCloseTo(sum(BANKS.map((_, b) => before.income[cell(b, k)] as number)), 6);
++      expect(bookOf(s).income[cell(ALDER, k)]).toBe(0);
++    }
++    const now = businesses.yearly(state, BIRCH);
++    expect(now.paid + now.people).toBeCloseTo(spent, 6);
++    expect(Array.from(bookOf(s).outside)).toEqual(Array.from(before.outside));
++  });
++
++  it('gives the buyer of its deposits the accounts that came along, and its other clients go to others', () => {
++    const s = fresh(), before = structuredClone(bookOf(s));
++    businesses.assume(banksOf(s), BIRCH, ALDER, false, 0.8, s.markets?.owner ?? null);
++    const book = bookOf(s);
++    expect(book.income[cell(ALDER, ACCOUNTS)]).toBeCloseTo((before.income[cell(ALDER, ACCOUNTS)] as number) + 0.8 * (before.income[cell(BIRCH, ACCOUNTS)] as number), 6);
++    expect(book.income[cell(ALDER, TRUST)]).toBe(0);
++    expect(book.outside[C]).toBeCloseTo((before.outside[C] as number) + (before.stock[cell(BIRCH, TRUST)] as number), 3);
++    const places = C + 1, beside = (b: typeof book) => sum(b.outside.subarray(places, 2 * places));
++    expect(beside(book) - beside(before)).toBeCloseTo(before.stock[cell(BIRCH, BROKERAGE)] as number, 4);
++    expect(sum(book.income.subarray(cell(BIRCH, 0), cell(BIRCH, FAMILIES)))).toBe(0);
++  });
++
++  it('ends its businesses in a payoff, and two that fail in one month leave the books tied', () => {
++    const s = fresh(), state = banksOf(s), L = model.sheet.count;
++    state.camels.fill(2);
++    // Alder and Elm lose their capital in the same month.
++    for (const b of [ALDER, ELM]) {
++      const equity = sum(model.sheet.equity.map((line) => state.sheet[b * L + line] as number));
++      const at = b * L + model.sheet.retainedEarnings;
++      state.sheet[at] = (state.sheet[at] as number) - equity - 1 * M;
++      const line = model.sheet.columns.indexOf('otherAssets');
++      const cash = b * L + model.sheet.cash;
++      state.sheet[cash] = (state.sheet[cash] as number) - equity - 1 * M;
++      expect(line).toBeGreaterThan(0);
++      if ((state.sheet[cash] as number) < 0) {
++        const plug = b * L + model.sheet.plugBorrowing;
++        state.sheet[plug] = (state.sheet[plug] as number) - (state.sheet[cash] as number);
++        state.sheet[cash] = 0;
++      }
++    }
++    const before = [0, 1, 2, 3, 4].map((k) => total(s, k));
++    const { closed } = resolution.step(state, s.markets ?? null, { month: 1, rng: null, alarm: 0, exceptionMonths: 0, exceptionDraw: null, fund: true, quarterEnd: false, playerUninsured: 0 });
++    expect(closed.map((entry) => entry.bank)).toEqual([ALDER, ELM]);
++    expect(businessFailures(model, config, state)).toEqual([]);
++    expect(industryFailures(model, state)).toEqual([]);
++    const whole = closed.every((entry) => entry.kind === 'wholeBank');
++    for (let k = 0; k < FAMILIES; k++) {
++      if (whole) expect(total(s, k)).toBeCloseTo(before[k] as number, 3);
++      else expect(total(s, k)).toBeLessThanOrEqual((before[k] as number) + 1e-6);
++    }
++    for (const b of [ALDER, ELM]) expect(sum(bookOf(s).team.subarray(cell(b, 0), cell(b, FAMILIES)))).toBe(0);
++  });
++});
++
++describe('the switch, replays and saves', () => {
++  it('off, no bank has a business and its fees are its filed share of assets', () => {
++    const flat: IndustryAccrual[] = [];
++    const off = bench(switched(false), { observeIndustry: (line) => { flat[line.bank] = line; } });
++    const s = off.newGame(setup);
++    off.advance(s, { target: { months: 5 }, stopOn: [] });
++    expect(banksOf(s).businesses).toBeUndefined();
++    expect(off.industryBusinesses(s)).toBeNull();
++    // A game of the other build is refused either way.
++    expect(() => engine.load(off.save(s))).toThrow();
++    expect(() => off.load(opened)).toThrow();
++  });
++
++  it('in a replay of the banks’ past every bank earns its filed share of assets, whatever the switch says', () => {
++    const rates = fresh().rates;
++    const month = createIndustryMonth(model, { runs: bankConfig.runs, borrowing: bankConfig.borrowing, capital: bankConfig.capital, loans: bankConfig.loanProducts, costs: bankConfig.industryCosts, businesses: { config, service: bankConfig.service, markets: engine.markets } }, (line) => { lines[line.bank] = line; });
++    const plain = createIndustryMonth(model, { runs: bankConfig.runs, borrowing: bankConfig.borrowing, capital: bankConfig.capital, loans: bankConfig.loanProducts, costs: bankConfig.industryCosts });
++    const [a, b] = [createIndustryState(model, rates), createIndustryState(model, rates)];
++    for (let i = 0; i < 4; i++) for (const [run, state] of [[month, a], [plain, b]] as const) {
++      run.decide(state, rates, undefined, null, false);
++      run.resolve(state, { rates, cycle: NO_CYCLE, daysInMonth: 30, quarterEnd: i === 2 });
++    }
++    expect(a.businesses).toBeUndefined();
++    expect(Array.from(a.results)).toEqual(Array.from(b.results));
++    expect(Array.from(a.sheet)).toEqual(Array.from(b.sheet));
++    expect(lines[BIRCH]?.business).toBeUndefined();
++  });
++
++  it('a month on a given economy earns the filed yield and leaves accounts and trading at what the bank holds', () => {
++    const s = fresh();
++    if (!s.macro) throw Error('Missing economy');
++    engine.playAlong(s, consensusPath(s.macro.outlook), 2);
++    expect(lines[BIRCH]?.business).toBeUndefined();
++    expect(businessFailures(model, config, banksOf(s))).toEqual([]);
++    expect(bookOf(s).stock[cell(BIRCH, ACCOUNTS)]).toBeCloseTo(deposits(banksOf(s), BIRCH), 0);
++    // And the game goes on from there with its businesses.
++    engine.advanceMonth(s);
++    expect(lines[BIRCH]?.business?.fees).toHaveLength(FAMILIES);
++  });
++
++  it('loads what it saved and plays on the same, and refuses an altered record', () => {
++    const s = fresh();
++    engine.advance(s, { target: { months: 3 }, stopOn: [] });
++    const t = engine.load(engine.save(s));
++    engine.advance(s, { target: { months: 3 }, stopOn: [] });
++    engine.advance(t, { target: { months: 3 }, stopOn: [] });
++    expect(engine.hash(t)).toBe(engine.hash(s));
++    const spoiled: ((g: GameState) => void)[] = [
++      (g) => { delete banksOf(g).businesses; },
++      (g) => { bookOf(g).stock[cell(BIRCH, ACCOUNTS)] = 1; },
++      (g) => { bookOf(g).stock[cell(BIRCH, TRADING)] = 1; },
++      (g) => { bookOf(g).stock[cell(BIRCH, TRUST)] = 0; },
++      (g) => { bookOf(g).income[cell(BIRCH, TRUST)] = -1; },
++      (g) => { bookOf(g).income[cell(BIRCH, TRUST)] = Number.NaN; },
++      (g) => { bookOf(g).load[cell(BIRCH, TRUST)] = 2; },
++      (g) => { bookOf(g).team = new Float64Array(3); },
++      (g) => { bookOf(g).outside = bookOf(g).outside.slice(1); },
++      (g) => { bookOf(g).standing[0] = -1; },
++      (g) => { bookOf(g).beside = bookOf(g).beside.slice(1); },
++      (g) => { bookOf(g).opened[0] = 0; },
++      (g) => { Object.assign(bookOf(g), { more: 1 }); },
++    ];
++    spoiled.forEach((spoil, i) => {
++      const g = engine.load(engine.save(s));
++      spoil(g);
++      const saved = engine.save(g);
++      expect(() => engine.load(saved), String(i)).toThrow();
++    });
++  }, 60_000);
++
++  it('says where the banks’ fees come from now', () => {
++    const view = engine.industryBusinesses(fresh());
++    expect(view?.families.map((row) => [row.family, row.banks])).toEqual([['accounts', 2], ['trust', 1], ['brokerageInsurance', 2], ['mortgageBanking', 3], ['trading', 1]]);
++    expect(view?.restFiled).toEqual({ noColumnOfItsOwn: 17.5 * M, noFullYear: 0, nothingEarned: -0.1 * M, noVolumeFiled: 0.9 * M });
++    expect(view?.families[1]?.share).toBeCloseTo(0.1, 9);
++  });
++});
