@@ -1,0 +1,2 @@
+# Owner's answer, 25 December 2026, 20:37 UTC, given in the chat of Stage 34's first-part session (read there by the coordinator)
+Asked: three kinds of desk with books of their own still lose missed interest when a borrower catches up (warehouse; securitized pools; asset-based, fund and bank-to-bank lending after nonaccrual); leave them for part 2? (recommended: yes). The owner: "Handle as recommended". So: mended in part 2 of Stage 34, with the other desk repairs.
