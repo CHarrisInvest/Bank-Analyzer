@@ -2,21 +2,21 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 822,
+  "sequence": 823,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-25T00:32:24.401Z"
+    "heartbeat": "2026-12-25T01:02:25.947Z"
   },
   "base": "cff85516bb486de277ca68ca6dad3b2e50778869",
-  "candidate": "4ca36cdadd486f4ecb0db9ee8bdd7fe706339ca2",
+  "candidate": "d03eb20d7e41a2565e0595dcf4d94f1dd2355df2",
   "files": [
     {
       "path": "denovo/README.md",
       "mode": "100644",
-      "blob": "f3a2e1014108047a731d60f0a364b5e506024233",
-      "bytes": 566035,
-      "sha256": "afb6152735beab3eb30d389692e523f5e5c271015abd1d2f68eb0488d871063e"
+      "blob": "3fa3a1a7ceeb734382ba4a036c6e2832023e357b",
+      "bytes": 566524,
+      "sha256": "c04091a20a8740dd28ba1abf35baadba04adac70e3a2ce79ed70736911f1de4b"
     },
     {
       "path": "denovo/packages/config/data/accounting/coa.json",
@@ -581,9 +581,9 @@
     {
       "path": "docs/spec/24_design_decisions_and_realism_notes.md",
       "mode": "100644",
-      "blob": "d4b17ff1972b0438266ebb9cffb3ea4ce66cec94",
-      "bytes": 1181095,
-      "sha256": "07583db6640bd16db2a0d4f7626f3f438bcd4547bd9f4b37aae7fe9ded63a8e3"
+      "blob": "481f19b7c72524360a7ea69ff5c321050fbe35dd",
+      "bytes": 1181343,
+      "sha256": "84f26e9157df7d2d91b35dee6efc6767045a4805efbf58e2b4462ef986834fba"
     },
     {
       "path": "docs/spec/OWNER_DECISIONS.md",
@@ -595,9 +595,9 @@
     {
       "path": "docs/spec/STATUS.md",
       "mode": "100644",
-      "blob": "ee9b453dcf6d6df77265bd0aabaee8beb29025b8",
-      "bytes": 274339,
-      "sha256": "5dc9a1b819ee64a7480c7c1f073602776a3363a5ff4658d2ebb3e2b4d4ecf1eb"
+      "blob": "f82a33c573498de55f0fc22785a0d1075db644fd",
+      "bytes": 274345,
+      "sha256": "ca64c01fa5d54b05df5bf1decbdf77bd4253ef20ca1f9961eebb4b4f227349f2"
     }
   ],
   "evidence": [
@@ -4179,6 +4179,20 @@
       "sha256": "9a49d0fece1cd51c54958f1be563f83521e2f64f192bded087f7bedc8c02b59c"
     },
     {
+      "path": "s29-verify-end.json",
+      "mode": "100644",
+      "blob": "460897d813cba8aafc854439f7b33c4ca653f66c",
+      "bytes": 459,
+      "sha256": "ab990cc9d5bb7242be082fc13ec9b78c1e9984f648ac13d223e98fad2fe17838"
+    },
+    {
+      "path": "s29-verify-summary.json",
+      "mode": "100644",
+      "blob": "5e7f4bedb78cf6a7bb33c8d99338dec20dddc5d5",
+      "bytes": 6524,
+      "sha256": "dd395f4c366613130bd70c02640837fe3b8ad5563d0e8dc35ed6b686c2edc3f2"
+    },
+    {
       "path": "s29-w1-report.md",
       "mode": "100644",
       "blob": "a0e5ee11469b5db6fd9f37bf6bb131dca58193dd",
@@ -4549,7 +4563,9 @@
       {
         "id": "s29-verify-1",
         "command": "pnpm verify",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s29-verify-end.json"
       }
     ],
     "decisions": [
@@ -4607,10 +4623,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "The chain once, through capture, on the final code and records; then its row in the README and the log; commit; publish; CI"
+    "nextAction": "Evidence rows filled; READY_TO_PUSH on this tree; commit; publish"
   },
-  "parent": "9ca45bb8d4f4121297047fe27f4f32932367de42",
+  "parent": "24bc3ddebd400d7bc3dc64a4eb96df82cb59fab6",
   "event": "save",
-  "nonce": "7648f4c9-4d73-4051-903b-a88b188e8285",
-  "recordedAt": "2026-12-25T00:32:24.401Z"
+  "nonce": "bf215a52-8ec3-4e9d-892f-5158f76653a3",
+  "recordedAt": "2026-12-25T01:02:25.947Z"
 }
