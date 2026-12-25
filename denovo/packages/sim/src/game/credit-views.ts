@@ -5,6 +5,7 @@
  * credit model expects as things stand and why; and each product's loans by tier and by the
  * quarter they were made, with each vintage's losses through its life.
  */
+import { lossesExpected } from '../businesses/community';
 import { annualized, ratio } from '../accounting/period';
 import { CREDIT_DRIVERS, type CreditDriver, type LoanFamily } from '@denovo/config';
 import type { Catalog } from '../bank/catalog';
@@ -240,6 +241,9 @@ export function creditQualityView(catalog: Catalog, regional: RegionalModel | nu
     behind.days30 += community.days30 / CENTS;
     behind.days60 += community.days60 / CENTS;
     behind.nonaccrual += community.late / CENTS;
+    const losses = lossesExpected(catalog, state);
+    expected += losses.now;
+    cycle += losses.plain;
   }
   const concentration = bankConcentration(catalog, state);
   const guidance = model.config.concentration;
@@ -258,7 +262,7 @@ export function creditQualityView(catalog: Catalog, regional: RegionalModel | nu
     expectedRate: ratio(expected, loans),
     overCycle: loans > 0 ? cycle / loans : 0,
     allowance: { begin: (sum(book.allowanceBegin) + (community ? community.allowance - community.provision + community.chargedOff - community.recovered : 0)) / CENTS, provision: (sum(book.provision) - forUnfunded + (community?.provision ?? 0)) / CENTS, chargedOff: chargedOff / CENTS, recovered: recovered / CENTS, end: (sum(book.allowance) + (community?.allowance ?? 0)) / CENTS },
-    unfunded: { reserve: sum(book.unfunded) / CENTS, provision: forUnfunded / CENTS, commitments: sum(undrawn) / CENTS, drawn: sum(book.drawn) / CENTS },
+    unfunded: { reserve: sum(book.unfunded) / CENTS, provision: forUnfunded / CENTS, commitments: (sum(undrawn) + (community?.unfunded ?? 0)) / CENTS, drawn: sum(book.drawn) / CENTS },
     settings: { ...state.settings.allowance },
     limits: { lowestOverlay: limits.lowestOverlay, highestOverlay: limits.highestOverlay, forecastQuarters: model.config.allowance.forecastQuarters, reversionQuarters: model.config.allowance.reversionQuarters },
     local,

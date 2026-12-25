@@ -70,6 +70,19 @@ describe('a share held',()=>{
   expect([balance(engine,s.bank.ledger,'1478'),s.bank.community?.funds]).toEqual([last(s).stock,last(s).stock]);
   expect(engine.hash(engine.load(engine.save(s)))).toBe(engine.hash(s));
  });
+ it('is an investment in the cash flows: its first payment and each installment, and nothing of it is operating',()=>{
+  const s=ready(),x=ready();
+  b.send(s,takes(...ask(s,[homes])));ask(x,[]);play(x);
+  const flows=(g:GameState)=>need(engine.statements(g,{scope:'bank',span:'month'})).cashFlow,[a,z]=[flows(x),flows(s)];
+  expect(z.detail.investing.securitiesAndPlacements-a.detail.investing.securitiesAndPlacements).toBe(-12500000);
+  expect(z.investing-a.investing).toBe(-12500000);
+  // Operating cash differs by the month's interest the money no longer earns, under half a percent of it.
+  expect(a.operating-z.operating).toBeGreaterThan(0);
+  expect(a.operating-z.operating).toBeLessThan(62500);
+  play(s,3);
+  expect(last(s).invested).toBe(12500000);
+  expect(need(s.closes.at(-1)).bank.flows.investing.securitiesAndPlacements).toBeLessThanOrEqual(-12500000);
+ });
  it('weighs whole, with its installments at a fifth, and has no rate',()=>{
   const s=hold(),book=last(s).book;
   expect(riskItems(q,book,'x',1.5)).toEqual([{id:'x:funds',exposure:62500000,weight:1},{id:'x:undrawn',exposure:7500000,weight:1,offBalance:true}]);
@@ -145,6 +158,12 @@ describe('community development the bank holds (7.5.10 as amended)',()=>{
    expect(cost(x,set)/plain,share+' '+set).toBeCloseTo(Math.max(0,set-share),6);
    expect(developmentLevel(c,x,set),share+' '+set).toBeCloseTo(Math.min(level.highest,Math.max(set,share)),6);
   }
+ });
+ it('is told on the act’s view at what is still paid for it, in the month’s dollars',()=>{
+  const expects=development.ofTier1*need(one().bank.capital).tier1,shown=(held:number)=>engine.cra(at(one(),Math.round(held*expects))).programs;
+  // The level set is the standard. A quarter of it held leaves three quarters of 2% a year of 5% of tier 1.
+  expect([0,.25,1,1.5].map(h=>shown(h).developmentCost/(expects*development.costRate/100))).toEqual([1,.75,0,0].map(x=>expect.closeTo(x,6) as number));
+  expect(shown(1.5)).toMatchObject({developmentBooked:Math.round(1.5*expects)/100,developmentLevel:expect.closeTo(1.5,6) as number});
  });
  it('with nothing held is what it was to the last bit',()=>{
   const s=ready(),t=Math.max(0,need(s.bank.capital).tier1)/100;

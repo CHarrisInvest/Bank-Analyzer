@@ -4,15 +4,20 @@ import {capitalPlan} from '../src/corporate/capital';
 import {capitalView} from '../src/game/capital-views';
 import {lateShares} from '../src/game/policy';
 import {monthlyHazard} from '../src/credit/losses';
+import {leafOf} from '../src/accounting/coa';
 import {periodRecord} from '../src/accounting/ledger';
 import {unusedCommitments} from '../src/bank/capital';
 import {liquidityMeasures} from '../src/bank/liquidity';
-import {netAssets} from '../src/bank/measures';
 import {ratePositions,RATE_LINES} from '../src/bank/rate-positions';
 import {fundingStandingOf} from '../src/game/sales';
 import {creditQualityView} from '../src/game/credit-views';
 import {reportingMonth} from '../src/game/reporting';
-import {ask,balance,bench,child,company,desk,last,need,sub,takes} from '../bin/community';
+import {createCalendar} from '../src/core/time';
+import {grossLoans,netAssets} from '../src/bank/measures';
+import {homeView} from '../src/game/views';
+import {playerExamFigures} from '../src/game/supervision';
+import {playerAssessmentFigures,playerPricing} from '../src/game/assessments';
+import {ask,balance,bench,child,company,desk,last,need,sub,takes,terms} from '../bin/community';
 import {bankConfig,type BankConfig,type BusinessTerms} from '@denovo/config';
 
 // Every reader of the bank's books, beside the same bank whose desk holds nothing (9.18.4, lessons 4).
@@ -183,4 +188,63 @@ it('on an economy that is given nobody fails and no one new asks: the usual loss
  const played=desk(drawn).history.slice(from);
  expect(played.every(x=>x.luck!==null)).toBe(true);
  expect(played.some(x=>x.work.failed.length>0)&&played.some(x=>x.offers.length>0)).toBe(true);
+});
+
+describe('the figures that say how good the loans are',()=>{
+ // Loans that mostly fail: some late, some charged off, and in time some of it recovered.
+ const hard:BankConfig={...bankConfig,community:{...q,loan:{...q.loan,failure:.9}}},e=bench(hard),k=e.engine.catalog,home=(s:GameState)=>homeView(k,createCalendar(bankConfig.game.startDate),s).credit;
+ const played=(t:BusinessTerms,funded:number)=>{
+  const s=e.working(t,funded,e.opening(true));
+  for(let i=0;i<3;i++){e.sign(s,e.order(s,takes(...ask(s,[{amount:50000000},{amount:50000000}]))));e.play(s);}
+  return s;
+ };
+ for(const [name,t,funded] of [['the bank',terms,0],['a corporation of the bank',sub,250000000],['a corporation of the holding company',company,250000000]] as const)it('of '+name+', on its own statement and the group’s, are the ledger’s',()=>{
+  const s=played(t,funded),own=t===terms;let late=0,lost=0,back=0;
+  for(let i=0;i<14||i<30&&!(late&&lost&&back);i++){
+   e.play(s);
+   const h=last(s),close=need(s.closes.at(-1)),was=(l:GameState['bank']['ledger'],code:string)=>Number(need(l.periods.at(-1)).closing[need(k.chart.leafByCode.get(code))]);
+   const behind=h.book.reduce((n,x)=>n+(x.kind==='loan'&&x.late>=3?x.balance:0),0),bank=close.bank.credit.reduce((n,p)=>n+p.nonaccrual,0);
+   const measures=(scope:'bank'|'consolidated')=>need(e.engine.statements(s,{scope,span:'month'}).measures);
+   for(const scope of ['bank','consolidated'] as const){
+    const more=own||scope==='consolidated',books=[s.bank.ledger,...(!own&&more?[child(s).ledger]:[])];
+    const loans=books.reduce((n,l)=>n+grossLoans(k,need(l.periods.at(-1)).closing),0),allowance=-books.reduce((n,l)=>n+was(l,'1490'),0),m=measures(scope);
+    expect(m.allowanceToLoans,scope).toBeCloseTo(allowance/loans,12);
+    if(bank+(more?behind:0))expect(m.allowanceToNonaccrual,scope).toBeCloseTo(allowance/(bank+(more?behind:0)),8);
+    // The bank's own equity is its ledger's; the group's measure takes the same two figures.
+    if(scope==='bank')expect(m.texasRatio).toBeCloseTo((need(m.noncurrentShare)*loans+Number(need(s.bank.ledger.periods.at(-1)).closing[leafOf(k.chart,k.roles.otherRealEstateOwned)]))/(netAssets(k,need(s.bank.ledger.periods.at(-1)).closing)+allowance),8);
+    expect(need(m.noncurrentShare)*loans,scope).toBeCloseTo(close.bank.credit.reduce((n,p)=>n+p.nonaccrual+p.days90,0)+(more?behind:0),0);
+   }
+   const products=(kind:'chargedOff'|'recovered')=>s.bank.loans[kind].reduce((n,x)=>n+x,0),c1=own?h.work.chargedOff:0,r1=own?h.work.recovered:0;
+   expect([Math.round(100*home(s).recovered),Math.round(100*home(s).chargeOffsLastMonth)]).toEqual([Math.round(products('recovered')+r1),Math.round(products('chargedOff')+c1)]);
+   late+=behind;lost+=h.work.chargedOff;back+=h.work.recovered;
+  }
+  expect([late>0,lost>0,back>0]).toEqual([true,true,true]);
+ });
+ it('reach the examiners, the insurance assessment, the credit rule and the outlook for losses',()=>{
+  const s=played(terms,0);
+  // One of the loans is still being drawn.
+  e.sign(s,e.order(s,takes(...ask(s,[{amount:50000000,draws:4}]))));e.play(s);
+  while(!need(s.bank.community).late)e.play(s);
+  expect(need(s.bank.community).unfunded).toBeGreaterThan(0);
+  const own=need(s.bank.community),plain={...s,bank:{...s.bank,community:undefined}} as unknown as GameState,m=s.meta.monthIndex;
+  const exam=[s,plain].map(x=>need(playerExamFigures(k,x,m))),fdic=[s,plain].map(x=>playerAssessmentFigures(k,x,playerPricing(k,x,m)));
+  const cap=need(s.bank.capital),allowance=-balance(e.engine,s.bank.ledger,'1490');
+  expect((Number(need(exam[0]).classified)-Number(need(exam[1]).classified))*(cap.tier1+allowance)).toBeCloseTo(own.late,0);
+  const gross=s.bank.ledger.balances.reduce((n,x,i)=>n+(k.chart.leaves[i]?.class==='asset'?x:0),0)+allowance;
+  expect((Number(need(fdic[0]).nonperforming)-Number(need(fdic[1]).nonperforming))*gross).toBeCloseTo(own.late,0);
+  // The losses examiners expect through the cycle are of every loan the losses they saw came from.
+  const lost=need(need(exam[0]).chargeOffs),without=need(need(exam[1]).chargeOffs);
+  expect(lost).toBeGreaterThan(0);expect(lost).toBeLessThan(without);
+  const v=creditQualityView(k,null,null,s),w=creditQualityView(k,null,null,plain);
+  expect(Math.round(100*(v.overCycle*v.loans-w.overCycle*w.loans))).toBe(Math.round(own.loans*.9*q.loan.severity));
+  expect(need(v.expectedRate)*v.loans).toBeGreaterThan(need(w.expectedRate)*w.loans);
+  expect(Math.round(100*(v.unfunded.commitments-w.unfunded.commitments))).toBe(own.unfunded);
+  // The rule on late loans reads the book as the last month left it.
+  e.play(s);
+  expect(s.governance.late).toBeGreaterThan(.9*own.late/need(s.summaries.at(-2)).loans);
+ });
+ it('and the schedule of loans by account adds up to the loans',()=>{
+  const x=need(engine.statements(held,{scope:'bank',span:'month'}).schedules).loansByAccount;
+  expect(x.reduce((n,r)=>n+r.amount,0)).toBe(grossLoans(c,held.bank.ledger.balances));
+ });
 });

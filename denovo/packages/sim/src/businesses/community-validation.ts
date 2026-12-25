@@ -17,9 +17,11 @@ import {acceptable,agreement,climateAt,costOf,figuresAt,creditFlows,fundRulesOf,
 const same=(a:unknown,b:unknown)=>JSON.stringify(a)===JSON.stringify(b);
 const whole=(...xs:unknown[])=>xs.every(n=>Number.isSafeInteger(n)&&Number(n)>=0);
 const recordOf=(l:Ledger,m:number)=>l.periods[m-(l.firstPeriod??OPENING_PERIOD)];
+const DESK=new Set<string>(['id','paid','expires','seats','policy','pending','hire','exit','completed','history'] satisfies (keyof Desk)[]);
+const CLOSE=new Set<string>(['month','seats','policy','order','review','finding','expires','payroll','cost','paid','unpaid','evidence','deals','refusals','cycle','luck','work','reserve','book','provision','drawn','lent','placed','invested','missed','failed','means','offers','stock','queue','rwa'] satisfies (keyof Close)[]);
 const REASONS=['','Documentation','Hiring','Funding interruption','Supervisory hold','Pre-action capital or supervision'];
 /** What the desk knew at lock, as far as the close before it and its owner's books still say it. */
-function invalidEvidence(c:Catalog,s:GameState,d:Desk,h:Close,prev:Close|undefined,out:boolean){
+function invalidEvidence(c:Catalog,s:GameState,d:Desk,h:Close,prev:Close|undefined,out:boolean,packet:boolean){
  const q=c.config.community,{b,route}=agreement(s,d.id),{evidence:e,policy:p,month:m}=h,holder=holderOf(b.terms.line),automatic=p.mode!=='manual',opening=prev?.book??[];
  const wanted=!!h.order?.takes||automatic&&p.total>0&&!out&&!!prev?.offers.length,r=e.reason;
  if(h.review!==(p.review||automatic&&p.mode==='delegated')||!h.finding&&(!h.review||!!prev?.unpaid||!!prev?.missed)||
@@ -34,7 +36,12 @@ function invalidEvidence(c:Catalog,s:GameState,d:Desk,h:Close,prev:Close|undefin
  if(child){
   if(holder==='parentSub'&&m-1>=(l.firstPeriod??0)&&e.total!==Math.max(0,netAssets(c,close.closing)))return true;
   const tax=child.history.find(x=>x.period===m-1)?.tax.payable;
-  return !!e.cash&&tax!==undefined&&e.cash!==at(cash)-tax+at(accruedExpenses)+at(accruedInterestPayable)-h.cost-promised(opening);
+  if(!e.cash||tax===undefined)return false;
+  const all=at(cash)-tax+at(accruedExpenses)+at(accruedInterestPayable)-h.cost-promised(opening);
+  if(packet)return e.cash>all;
+  // A dividend ordered for the month took its part first.
+  const asked=s.governance.minutes.flatMap(x=>{if(x.month!==m||!x.proposal.terms.includes('"entityOrder"'))return [];const o=(JSON.parse(x.proposal.terms) as {entityOrder:{id:number;action:string;amount:number}}).entityOrder;return o.id===d.id?[o]:[];});
+  return e.cash!==all-asked.reduce((n,o)=>o.action==='distribute'?n+o.amount:n,0);
  }
  // The bank's own floors are settings no close keeps: its desk never had more than the cash there was as decisions were locked.
  if(!e.cash||m<journalFrom(l))return false;
@@ -96,6 +103,8 @@ export function invalidCommunity(c:Catalog,s:GameState,packet:boolean,tick:boole
  for(const d of ds){
   const {b,t,route,part}=agreement(s,d.id),holder=holderOf(b.terms.line),partner=route.mode==='partner',child=s.entityBooks?.children.find(x=>x.scope===d.id),last=d.history.at(-1);
   const staff=staffOf(route),lag=partner?0:c.config.staffing.hiring.producerMonths;
+  // Nothing stands on a desk or in a close that the engine does not put there.
+  if(Object.keys(d).some(k=>!DESK.has(k))||d.history.some(h=>Object.keys(h).some(k=>!CLOSE.has(k))))return true;
   if(d.plan||!t.accepted||!t.approved||(holder==='bank')===!!child||b.effective===null||!whole(d.paid)||d.paid<=b.effective||d.paid>=next||!communityPolicy.safeParse(d.policy).success||
    d.seats!==0&&d.seats!==staff||!packet&&d.history.length!==(d.completed??next-1)-d.paid||(d.exit!==undefined)!==(b.status==='runoff')||
    d.completed!==undefined&&(d.exit===undefined||d.completed<d.exit||d.completed>=next||!last||last.month!==d.completed||!!last.book.length||!!last.unpaid||!!last.cost)||
@@ -130,7 +139,7 @@ export function invalidCommunity(c:Catalog,s:GameState,packet:boolean,tick:boole
    const costs=costOf(c,partner,h.seats,h.review,opening,!out?'open':m===d.exit?'exit':'after');
    if(h.cost!==costs.cost||h.payroll!==costs.payroll||h.unpaid!==(prev?.unpaid??0)+h.cost-h.paid||!child&&h.unpaid||
     h.expires!==(h.order?.renew?.expires??prev?.expires??t.expires)||h.order?.renew&&(h.order.renew.source!==t.source||h.order.renew.expires<=Math.max(prev?.expires??t.expires,m))||
-    h.luck!==null&&h.luck.length!==opening.length||out&&m>Number(d.exit)&&h.seats||!!prev?.seats&&!h.seats&&!out||invalidEvidence(c,s,d,h,prev,out))return true;
+    h.luck!==null&&h.luck.length!==opening.length||out&&m>Number(d.exit)&&h.seats||!!prev?.seats&&!h.seats&&!out||invalidEvidence(c,s,d,h,prev,out,packet))return true;
    const before=climateAt(c,s,m-1);
    if(before||h.policy.mode==='manual'){
     const signed=choose(q,{offers:out?[]:prev?.offers??[],book:opening,order:h.order,policy:h.policy,evidence:h.evidence,rates:before?.rates??s.rates,cycle:prev?.cycle??1,part});

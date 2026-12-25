@@ -12,6 +12,7 @@ import { bookPeriod, trailingYear } from '../accounting/period';
 import { CAMELS_COMPONENTS, FINDING_KINDS, RATE_RISK_MEASURES, type CamelsComponent, type Charter, type FindingKind } from '@denovo/config';
 import { ledgerBalance } from '../bank/bank';
 import { examCycle, judgeExam, ratingsFrom, RATING_SLOTS, scoreExam, storeRatings, type ExamFigures, type ExamScores, type Ratings } from '../bank/camels';
+import { lossesExpected } from '../businesses/community';
 import { pastDueByProduct } from '../bank/capital';
 import type { Catalog } from '../bank/catalog';
 import { liquidityMeasures } from '../bank/liquidity';
@@ -100,7 +101,7 @@ export function playerExamFigures(catalog: Catalog, state: GameState, month: num
   const allowance = Math.max(0, -ledgerBalance(catalog, bank.ledger, roles.allowance));
   const balances = new Float64Array(catalog.loans.length);
   loanBalances(bank.loans, balances);
-  const expected = catalog.loans.reduce((total, product, i) => total + (balances[i] as number) * product.credit.ttcNco, 0);
+  const expected = catalog.loans.reduce((total, product, i) => total + (balances[i] as number) * product.credit.ttcNco, 0) + lossesExpected(catalog, state).plain;
   const period = bookPeriod(year);
   const concentration = bankConcentration(catalog, state);
   const guidance = catalog.config.credit.concentration;

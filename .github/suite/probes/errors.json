@@ -38,8 +38,8 @@
  {
   "name": "corporation counted twice",
   "file": "packages/sim/src/businesses/community.ts",
-  "from": "  within+=Math.max(money,held);",
-  "to": "  within+=money+held;",
+  "from": "+(standing?x?.lent??0:0),held);",
+  "to": "+(standing?x?.lent??0:0))+held;",
   "tests": [
    "packages/sim/test/community-limit.test.ts"
   ]
@@ -642,7 +642,7 @@
   ]
  },
  {
-  "name": "credits on the bank’s tax row",
+  "name": "credits on the bank\u2019s tax row",
   "file": "packages/sim/src/businesses/profit.ts",
   "from": "    holder.incomeTax += expense;\n",
   "to": "",
@@ -679,7 +679,7 @@
   ]
  },
  {
-  "name": "taking back left with its desk’s credits",
+  "name": "taking back left with its desk\u2019s credits",
   "file": "packages/sim/src/bank/tax-credits.ts",
   "from": "n - (f?.taken.reduce((t, [y, a]) => (y === year ? t + a : t), 0) ?? 0)",
   "to": "n",
@@ -688,7 +688,7 @@
   ]
  },
  {
-  "name": "a year’s losses carried on by desk",
+  "name": "a year\u2019s losses carried on by desk",
   "file": "packages/sim/src/bank/tax-credits.ts",
   "from": "...(x.yearEnd ? { losses: 0, saved: 0 }",
   "to": "...(x.yearEnd ? { saved: 0 }",
@@ -733,15 +733,6 @@
   ]
  },
  {
-  "name": "break-even of loans without the right to repay early",
-  "file": "packages/sim/src/businesses/community-view.ts",
-  "from": " - c.config.profit.optionLoan",
-  "to": "",
-  "tests": [
-   "packages/sim/test/community-study.test.ts"
-  ]
- },
- {
   "name": "credits may lapse while watched",
   "file": "packages/config/src/tax-credits.ts",
   "from": "p.compliance < q.forward * MONTHS",
@@ -753,8 +744,8 @@
  {
   "name": "money for a runoff measured on the open month",
   "file": "packages/sim/src/businesses/community.ts",
-  "from": " return Math.max(0,promised(d.history.find(h=>h.month===month-1)?.book??[])-(at(cash)-tax+at(accruedExpenses)+at(accruedInterestPayable)));",
-  "to": " return Math.max(0,earmarked(s.entityBooks,id)-deskCash(c,s,{id}))+0*at(cash);",
+  "from": " const x=lastClose(c,s,id,month),d=s.entityBooks?.communities?.find(d=>d.id===id);\n if(!x||!d)return 0;",
+  "to": " const x=lastClose(c,s,id,month+1)??lastClose(c,s,id,month),d=s.entityBooks?.communities?.find(d=>d.id===id);\n if(!x||!d)return 0;",
   "tests": [
    "packages/sim/test/community-cash.test.ts"
   ]
@@ -841,15 +832,6 @@
   ]
  },
  {
-  "name": "restarted with a draw waiting",
-  "file": "packages/sim/src/businesses/lifecycle.ts",
-  "from": "last?.unpaid||last?.missed||state.incidents.tail",
-  "to": "last?.unpaid||state.incidents.tail",
-  "tests": [
-   "packages/sim/test/community-cash.test.ts"
-  ]
- },
- {
   "name": "closed with a bill unpaid",
   "file": "packages/sim/src/businesses/community.ts",
   "from": "!r.book.length&&!p.unpaid&&!p.cost",
@@ -881,6 +863,276 @@
   "file": "packages/sim/src/businesses/community.ts",
   "from": ".join(', ')||'nothing')",
   "to": ".join(', '))",
+  "tests": [
+   "packages/sim/test/community-cash.test.ts"
+  ]
+ },
+ {
+  "name": "act\u2019s view charges for what is held",
+  "file": "packages/sim/src/game/cra.ts",
+  "from": "developmentCost: (developmentPaid(catalog, state, levels.development) / standard)",
+  "to": "developmentCost: (levels.development / standard)",
+  "tests": [
+   "packages/sim/test/community-shares.test.ts"
+  ]
+ },
+ {
+  "name": "money into funds left out of investing cash flows",
+  "file": "packages/sim/src/corporate/history.ts",
+  "from": "'community.deposit','community.fund',",
+  "to": "'community.deposit',",
+  "tests": [
+   "packages/sim/test/community-shares.test.ts"
+  ]
+ },
+ {
+  "name": "study leaves out what the accounts add to the curve",
+  "file": "packages/sim/src/businesses/community-economics.ts",
+  "from": "Math.ceil(months/2))+overCurve(c);",
+  "to": "Math.ceil(months/2));",
+  "tests": [
+   "packages/sim/test/community-study.test.ts"
+  ]
+ },
+ {
+  "name": "break-even of loans without the right to repay early",
+  "file": "packages/sim/src/businesses/community-view.ts",
+  "from": "- overCurve(c) - (partner",
+  "to": "- (partner",
+  "tests": [
+   "packages/sim/test/community-study.test.ts"
+  ]
+ },
+ {
+  "name": "accounts stop charging for early repayment",
+  "file": "packages/sim/src/businesses/profit.ts",
+  "from": "carried(h.book.filter(x=>!x.late))*(match.curve(f.months)+c.config.profit.optionLoan)/12",
+  "to": "carried(h.book.filter(x=>!x.late))*match.curve(f.months)/12",
+  "tests": [
+   "packages/sim/test/community-study.test.ts"
+  ]
+ },
+ {
+  "name": "suspended may bring only what is lacking",
+  "file": "packages/sim/src/businesses/settle.ts",
+  "from": "return b.status==='suspended'||o.amount<=wanting(",
+  "to": "return o.amount<=wanting(",
+  "tests": [
+   "packages/sim/test/community-owner.test.ts"
+  ]
+ },
+ {
+  "name": "bills of two months left out of what is lacking",
+  "file": "packages/sim/src/businesses/community.ts",
+  "from": "+(waits?2*costOf(",
+  "to": "+(waits?0*costOf(",
+  "tests": [
+   "packages/sim/test/community-owner.test.ts"
+  ]
+ },
+ {
+  "name": "money for bills counts to the limit",
+  "file": "packages/sim/src/businesses/community.ts",
+  "from": "&&!mends(c,s,o)?n+paidIn(o):n,0);",
+  "to": "?n+paidIn(o):n,0);",
+  "tests": [
+   "packages/sim/test/community-owner.test.ts"
+  ]
+ },
+ {
+  "name": "dividend or advance signed on the way to a suspension",
+  "file": "packages/sim/src/businesses/settle.ts",
+  "from": "  if(ownerBar(c,s,o))return;\n",
+  "to": "",
+  "tests": [
+   "packages/sim/test/community-owner.test.ts"
+  ]
+ },
+ {
+  "name": "review dropped beside a dividend",
+  "file": "packages/sim/src/businesses/community.ts",
+  "from": "if(o.policy&&!o.policy.review&&o.policy.mode!=='delegated'&&s.entityBooks",
+  "to": "if(!o&&s.entityBooks",
+  "tests": [
+   "packages/sim/test/community-owner.test.ts"
+  ]
+ },
+ {
+  "name": "dividend lent out in the same month",
+  "file": "packages/sim/src/businesses/community.ts",
+  "from": "-costs.cost-promised(opening)-aside:",
+  "to": "-costs.cost-promised(opening):",
+  "tests": [
+   "packages/sim/test/community-owner.test.ts"
+  ]
+ },
+ {
+  "name": "restart with a finding",
+  "file": "packages/sim/src/businesses/lifecycle.ts",
+  "from": "if(d?!mayRestart(catalog,state,d):",
+  "to": "if(d?d.expires<=month:",
+  "tests": [
+   "packages/sim/test/community-owner.test.ts"
+  ]
+ },
+ {
+  "name": "late tax no finding",
+  "file": "packages/sim/src/businesses/community.ts",
+  "from": "||!!prior?.missed||taxLate(childOf(s.entityBooks,d.id),month-1)>0;",
+  "to": "||!!prior?.missed;",
+  "tests": [
+   "packages/sim/test/community-owner.test.ts"
+  ]
+ },
+ {
+  "name": "missed draw no finding",
+  "file": "packages/sim/src/businesses/community.ts",
+  "from": "||!!prior?.missed||taxLate(",
+  "to": "||taxLate(",
+  "tests": [
+   "packages/sim/test/community-owner.test.ts"
+  ]
+ },
+ {
+  "name": "ceiling nothing once wound down",
+  "file": "packages/sim/src/businesses/community.ts",
+  "from": "!discharged(s,b,monthIndex(month))?0:Math.max(0,x.free)",
+  "to": "!discharged(s,b,monthIndex(month))?0:0",
+  "tests": [
+   "packages/sim/test/community-owner.test.ts"
+  ]
+ },
+ {
+  "name": "statement leaves the allowance out",
+  "file": "packages/sim/src/corporate/reporting.ts",
+  "from": "p.allowance, 0) + (community?.allowance ?? 0);",
+  "to": "p.allowance, 0);",
+  "tests": [
+   "packages/sim/test/community-readers.test.ts"
+  ]
+ },
+ {
+  "name": "group leaves its corporations out",
+  "file": "packages/sim/src/corporate/reporting.ts",
+  "from": "more = combined && state.entityBooks?.communities ?",
+  "to": "more = !combined && state.entityBooks?.communities ?",
+  "tests": [
+   "packages/sim/test/community-readers.test.ts"
+  ]
+ },
+ {
+  "name": "Home leaves recoveries out",
+  "file": "packages/sim/src/game/views.ts",
+  "from": " + (bank.community?.recovered ?? 0) : 0;",
+  "to": " : 0;",
+  "tests": [
+   "packages/sim/test/community-readers.test.ts"
+  ]
+ },
+ {
+  "name": "credit rule leaves late loans out",
+  "file": "packages/sim/src/game/month/credit.ts",
+  "from": "            bad += state.bank.community.late;\n",
+  "to": "",
+  "tests": [
+   "packages/sim/test/community-readers.test.ts"
+  ]
+ },
+ {
+  "name": "examiners expect no loss of these loans",
+  "file": "packages/sim/src/game/supervision.ts",
+  "from": " + lossesExpected(catalog, state).plain;",
+  "to": ";",
+  "tests": [
+   "packages/sim/test/community-readers.test.ts"
+  ]
+ },
+ {
+  "name": "examiners leave late loans out",
+  "file": "packages/sim/src/game/supervision.ts",
+  "from": "value, 0) + (bank.community?.late ?? 0);",
+  "to": "value, 0);",
+  "tests": [
+   "packages/sim/test/community-readers.test.ts"
+  ]
+ },
+ {
+  "name": "assessment leaves late loans out",
+  "file": "packages/sim/src/game/assessments.ts",
+  "from": "value, 0) + (bank.community?.late ?? 0);",
+  "to": "value, 0);",
+  "tests": [
+   "packages/sim/test/community-readers.test.ts"
+  ]
+ },
+ {
+  "name": "credit screen leaves expected losses out",
+  "file": "packages/sim/src/game/credit-views.ts",
+  "from": "    expected += losses.now;\n    cycle += losses.plain;\n",
+  "to": "",
+  "tests": [
+   "packages/sim/test/community-readers.test.ts"
+  ]
+ },
+ {
+  "name": "credit screen leaves promises out",
+  "file": "packages/sim/src/game/credit-views.ts",
+  "from": "(sum(undrawn) + (community?.unfunded ?? 0))",
+  "to": "sum(undrawn)",
+  "tests": [
+   "packages/sim/test/community-readers.test.ts"
+  ]
+ },
+ {
+  "name": "schedule by account leaves the loans out",
+  "file": "packages/sim/src/corporate/reporting.ts",
+  "from": "1).filter(x => x.amount)]",
+  "to": "1).filter(() => false)]",
+  "tests": [
+   "packages/sim/test/community-readers.test.ts"
+  ]
+ },
+ {
+  "name": "set-up on an agreement about to end",
+  "file": "packages/sim/src/businesses/settle.ts",
+  "from": "b.terms.community.expires<=o.month+1||s",
+  "to": "b.terms.community.expires<=o.month||s",
+  "tests": [
+   "packages/sim/test/community-cash.test.ts"
+  ]
+ },
+ {
+  "name": "agreement date in an old close",
+  "file": "packages/sim/src/businesses/community-validation.ts",
+  "from": "    h.expires!==(h.order?.renew?.expires??prev?.expires??t.expires)||",
+  "to": "    ",
+  "tests": [
+   "packages/sim/test/community-cash.test.ts"
+  ]
+ },
+ {
+  "name": "unknown field on a desk loaded",
+  "file": "packages/sim/src/businesses/community-validation.ts",
+  "from": "Object.keys(d).some(k=>!DESK.has(k))||",
+  "to": "false||",
+  "tests": [
+   "packages/sim/test/community-cash.test.ts"
+  ]
+ },
+ {
+  "name": "unknown field on a close loaded",
+  "file": "packages/sim/src/businesses/community-validation.ts",
+  "from": "||d.history.some(h=>Object.keys(h).some(k=>!CLOSE.has(k)))",
+  "to": "",
+  "tests": [
+   "packages/sim/test/community-cash.test.ts"
+  ]
+ },
+ {
+  "name": "trial of the group forgets unpaid bills",
+  "file": "packages/sim/src/businesses/community.ts",
+  "from": "month,unpaid:d.plan.unpaid,book:",
+  "to": "month,book:",
   "tests": [
    "packages/sim/test/community-cash.test.ts"
   ]

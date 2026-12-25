@@ -230,7 +230,7 @@ export function homeView(catalog: Catalog, calendar: Calendar, state: GameState)
   const loans = last ? last.loans : 0;
   const deposits = last ? last.deposits : 0;
   const allowance = -leaf(roles.allowance);
-  const recovered = last ? bank.loans.recovered.reduce((sum, value) => sum + value, 0) : 0;
+  const recovered = last ? bank.loans.recovered.reduce((sum, value) => sum + value, 0) + (bank.community?.recovered ?? 0) : 0;
   const net = last?.netChargeOffs ?? 0;
   return {
     history,

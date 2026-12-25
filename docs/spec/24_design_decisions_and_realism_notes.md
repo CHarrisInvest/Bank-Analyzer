@@ -13728,7 +13728,7 @@ reviewers, nothing blocking.
 
 Row 30 of 9.P1 (catalog 37), after 18 and 29, in the
 [Phase 9 run](STATUS.md#phase-9-run-stages-2636). Base 204a2564.
-[Decisions 9.30.1–46](OWNER_DECISIONS.md#phase-9-stage-30--community-development).
+[Decisions 9.30.1–47](OWNER_DECISIONS.md#phase-9-stage-30--community-development).
 [Worked examples and evidence](../../denovo/README.md#community-development).
 Judgment figures, each with its reason, are in
 `config/data/businesses/community.json`; the rules of tax credits, all from
@@ -13752,22 +13752,21 @@ first $25,000 of tax the yearly limit spares, the poverty-rate test and
 interest on credits taken back are left out (9.30.4, 9.30.43). A lower limit
 that needs a supervisor's approval, as recalled, is not modeled (9.30.7).
 Screens: Stage 35. County disasters on funded projects: Stage 33. Other
-banks' investments: Stage 34. New open items 51–61, source checks first.
+banks' investments: Stage 34. New open items 51–63, source checks first.
 
 **Said plainly.**
 - The rules of tax credits are from memory. Nothing was looked up, and the
   owner's source check is owed on every figure in `credits.json`.
 - New markets funds yield 4.90% after tax at the middle price, under the
-  frozen 5% band. Failures doubled, 3.8%.
-- With the bank's common costs charged, every one of the study's 108 cases
-  breaks even above the $6–25M band. Loans alone need $134 million to
-  cover the desk's own costs.
+  frozen 5% band, and 72 of 108 cases miss it. Half of those are the dearest
+  price, which misses without any failure. The other half are failures, for
+  the most part what they take back.
+- With the bank's common costs charged, every one of the 108 cases breaks
+  even above the $6–25M band, and the base case at more than it can hold.
+  Loans alone need $133.8 million to cover the desk's own costs.
 - The builder had a rough sum of the break-even before its band was written.
-- The common costs in the study come from twelve months of which the desk
-  spent two winding down, so they are too low. On twelve working months the
-  base case cannot break even within what the bank's tax lets it hold, by
-  either method. Found while these records were written; the example is as
-  it was.
+- The study's first figures for common costs were measured over twelve months
+  that held two of a desk winding down, and were too low.
 - One failure can never write a housing fund down at the frozen figures: its
   cost is some seven tenths of its benefits and one failure takes a tenth.
 
@@ -13775,19 +13774,25 @@ banks' investments: Stage 34. New open items 51–61, source checks first.
 the pure functions of unit B were reviewed before they were wired in, and
 failed on two small faults: a change of owners held credits earned after it,
 and a December review supported credits that lapsed that night. Both were
-mended with a test each, and the recheck passed. The whole-stage review: to
-be filled by the coordinator.
+mended with a test each, and the recheck passed. The first whole candidate
+failed on the findings of its two reviewers and of the integration. After a
+conversion the credits of the old desk's funds were shown on the new one. The
+owner of a corporation winding down could not bring all it lacked. The
+community's view of the bank and a given economy had no test that held them,
+though both were right. And the study's common costs were mismeasured. One
+round so far mended them all, and put late community loans in every past-due
+figure. The full review is repeated, since what is saved changed.
+Final verdict: To be filled by the coordinator.
 
 **The study, misses kept** (own desk, middle prices, a bank of $3 billion):
 
 | | Own costs | With common costs, by revenue | By risk weight |
 |---|---|---|---|
-| Common costs a month, as printed | none | $40,278.00 | $44,686.91 |
-| Breaks even at, paid into funds | $18.7M | $52.5M | $56.2M |
+| Common costs a month | none | $48,029.84 | $52,076.27 |
+| Breaks even at, paid into funds | $18.7M | $59.0M | $62.4M |
 | What its tax lets it hold | $54.8M | $54.8M | $54.8M |
-| Earned back | in month 80 | not in 240 months | not in 240 months |
-| Of 108 cases, break even within that; earned back | 84; 84 | 38; 30 | 32; 26 |
-| On twelve working months: a month; breaks even at | the same | $48,029.84; $59.0M | $52,076.27; $62.4M |
+| Earned back | in month 80 | never | never |
+| Of 108 cases, break even within that; earned back | 84; 84 | 32; 25 | 28; 25 |
 
 | Measure | Result |
 |---|---|

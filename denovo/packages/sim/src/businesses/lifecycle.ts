@@ -5,6 +5,7 @@ import {agencyBars,creditFiles,terminated,annuityRoute,licenseExpiry} from './ag
 import {providerDue,wealthBars} from './wealth';
 import {officerReview,trustBars} from './trust-office';
 import {bankerBars} from './capital-markets';
+import {mayRestart} from './community';
 import {insurerBars,overdueTax,seizedAt} from './insurer';
 import {nameTaken} from './insurer-policies';
 import {issuerBars} from './mortgage';
@@ -172,8 +173,9 @@ export function submitBusiness(catalog: Catalog, regional: RegionalModel | null,
       if(d?.history.at(-1)?.unpaid||overdueTax(state,prior.id,month-1)||state.incidents.tail)return reject();
     }
     if(prior.terms.community&&request.action==='restart'){
-      const d=state.entityBooks?.communities?.find(x=>x.id===prior.id),last=d?.history.at(-1);
-      if((d?.expires??prior.terms.community.expires)<=month||last?.unpaid||last?.missed||state.incidents.tail)return reject();
+      // What would suspend it again at the next lock stops the order here.
+      const d=state.entityBooks?.communities?.find(x=>x.id===prior.id);
+      if(d?!mayRestart(catalog,state,d):prior.terms.community.expires<=month||state.incidents.tail)return reject();
     }
     if(prior.terms.swap&&request.action==='restart'){
       const d=state.entityBooks?.swaps?.find(x=>x.id===prior.id);
