@@ -2,7 +2,6 @@ import type {SwapOrder,UnderwriterOrder} from '@denovo/config';
 import type {InsurerOrder} from '@denovo/config';
 import type {CommunityOrder} from '@denovo/config';
 import type {TitleCompanyOrder} from '@denovo/config';
-import type {ServicesOrder} from '@denovo/config';
 import type {SyndicationOrder} from '@denovo/config';
 import type {AbsOrder} from '@denovo/config';
 import type {LeaseOrder} from "@denovo/config";
@@ -91,7 +90,6 @@ export interface DecisionPatch extends BoardPatch, ModePatch, DepositPatch, FeeP
   readonly insurer?:InsurerOrder;
   readonly community?:CommunityOrder;
   readonly titleCompany?:TitleCompanyOrder;
-  readonly dataServices?:ServicesOrder;
   readonly syndications?:SyndicationOrder;
   readonly securitization?:AbsOrder;
   readonly lease?:LeaseOrder;
