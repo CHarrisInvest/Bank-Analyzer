@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 901,
+  "sequence": 902,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-25T05:19:13.240Z"
+    "heartbeat": "2026-12-25T05:25:16.543Z"
   },
   "base": "204a2564c110d888860d9625e2e600e80d657f30",
-  "candidate": "440bea8c442cc8f79b0ad4b663c3c9554a75c179",
+  "candidate": "d1aa8d0a936959639f80b1ef4026111b65b65d19",
   "files": [
     {
       "path": "denovo/README.md",
@@ -476,9 +476,9 @@
     {
       "path": "denovo/packages/sim/test/community-shares.test.ts",
       "mode": "100644",
-      "blob": "f41d76ec5089187a920caa16018495b047196fbb",
-      "bytes": 14786,
-      "sha256": "823cc2afe72329cdeb1c3527ce68de25e78fe391647de7858ab53da6019077a3"
+      "blob": "ccae419054b26eeb0566cdb959e8cd5d562a3932",
+      "bytes": 16117,
+      "sha256": "c862a6c33b6f8140feeecace023e52ae3ef5f645affa7cf9f76f2440ee2ddf95"
     },
     {
       "path": "denovo/packages/sim/test/community-study.test.ts",
@@ -4340,6 +4340,13 @@
       "sha256": "b1fdc754b0fcfd48e048136c00595e5267f7b709032ec48dff196344ff5586f3"
     },
     {
+      "path": "s30-fix-w2.md",
+      "mode": "100644",
+      "blob": "20f1de59934ad9dcbd24c4077e83d64acfcbd118",
+      "bytes": 3732,
+      "sha256": "a7111d9d15155db4aea125b4c71e4558dd863044e68bc4d8723fece727b5bdd7"
+    },
+    {
       "path": "s30-fw1a-handoff.md",
       "mode": "100644",
       "blob": "d32b334b495290fcf3d35e4e0d13aec8d95ccff9",
@@ -4436,6 +4443,13 @@
       "blob": "ce3da4db9849bc260636f0d4bc3a56b632a56535",
       "bytes": 7299,
       "sha256": "308570fb9b030e6dd07067361d96e43d9b7870de6bce0e2b193e426dd195dd4a"
+    },
+    {
+      "path": "s30-q2-report.md",
+      "mode": "100644",
+      "blob": "e4de1f5129d41442d9709890d344a15d1f98e7e3",
+      "bytes": 10223,
+      "sha256": "33d0d09dd452f955b556e4f6d9f3322bafe2391d2e42aa576deb26c5129549d4"
     },
     {
       "path": "s30-rb0-report-2.md",
@@ -4869,9 +4883,9 @@
     "stage": 30,
     "stageBase": "204a2564c110d888860d9625e2e600e80d657f30",
     "lastApprovedStage": 29,
-    "status": "REVIEWING",
+    "status": "FIXING",
     "unit": "Whole stage",
-    "role": "reviewer",
+    "role": "builder",
     "completedUnits": [
       "a: routes, CDFI money, the 15% limit",
       "b: tax credits, impairment, CRA, brand, study"
@@ -4889,7 +4903,8 @@
       "Stage 31 round 1 handed in at 04:02 UTC (commit ce0f23e5, s31-fix-1-handoff.md): recheck by v1 and GitHub now; as it changes what is saved, the full review is repeated on the merged version after Stage 30, by a fresh reviewer, and covers the merge.",
       "Whole-stage correction round 1 of 2 of Stage 30 opened 25 December 2026, about 04:20 UTC, one batch, each original builder its own part (s30-fix-w1.md).",
       "Stage 31 round 1 rechecked by v1 on ce0f23e5: PASS, nothing new (s31-v1-report-2.md). Next for 31: GitHub's play, then the merge onto Stage 30 with a fresh full review.",
-      "Whole-stage round 1 of 2 of Stage 30 handed in READY by both builders (15 and 17 minutes; s30-fw1a-handoff.md, s30-fw1b-handoff.md). As it changes what is saved and the group's stress loss, the full review is repeated by two fresh reviewers q1, q2 on side copy w30c."
+      "Whole-stage round 1 of 2 of Stage 30 handed in READY by both builders (15 and 17 minutes; s30-fw1a-handoff.md, s30-fw1b-handoff.md). As it changes what is saved and the group's stress loss, the full review is repeated by two fresh reviewers q1, q2 on side copy w30c.",
+      "Whole-stage correction round 2 of 2 of Stage 30 opened 25 December 2026, about 05:15 UTC (s30-fix-w2.md). Default taken in place of 9.30.14: a suspended corporation may be brought any sum by its owner; what pays bills, tax and promised draws alone is not held by the 15%. fixAttemptsUsed counts at most two: the early round of unit b was the first."
     ],
     "assumptions": [],
     "reviewFindings": [
@@ -4898,7 +4913,8 @@
       "FAIL, whole stage of 30, reviewer p1 (money, tax, capital, study) on tree c4d155fa: F1, the tax effect of credits goes to the bank's last desk and not to the desk that holds the funds; five non-blocking. Books, return, capital and study tie to the cent. See s30-p1-report.md. The integration found the study's shared costs measured over two months of winding down.",
       "FAIL, whole stage of 30, reviewer p2 (authority, limit, lifecycle, saves, tests) on tree c4d155fa: B1, the same fault as p1's F1; B2, no test holds the community brand; B3, no test that a given economy draws nothing. 2,300 months of play, none bad. See s30-p2-report.md.",
       "p2's finished report has a fourth blocking finding, unit a: an owner's capital for all a corporation in runoff lacks is accepted and refused at settlement. Added to round 1 (s30-fix-w1b.md, s30-p2-report-2.md).",
-      "FAIL, whole stage of 30 after round 1, fresh reviewer q1 (money) on tree f2005aad: F1, two readers leave out part of the line (allowance in three statement ratios; recoveries on Home). 243,000 comparisons over 2,582 months, 0 differences elsewhere. See s30-q1-report.md."
+      "FAIL, whole stage of 30 after round 1, fresh reviewer q1 (money) on tree f2005aad: F1, two readers leave out part of the line (allowance in three statement ratios; recoveries on Home). 243,000 comparisons over 2,582 months, 0 differences elsewhere. See s30-q1-report.md.",
+      "FAIL, whole stage of 30 after round 1, fresh reviewer q2 (authority, limit, lifecycle, saves) on tree f2005aad: three findings, all of money an owner brings to a corporation short of cash (settle.ts:63, community.ts). See s30-q2-report.md."
     ],
     "openItems": [
       "Every open item of STATUS with the destination written there; for Stage 34: 31, 37, 42, 48, 49, 50.",
@@ -4911,10 +4927,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Full review of 30 (q1, q2), GitHub suite 30c, records; then W13, chain, commit; then merge Stage 31"
+    "nextAction": "Unit a and b builders on s30-fix-w2.md; then GitHub, full review; stop and go to the owner if it fails"
   },
-  "parent": "7a870321ec7119f8961c188ab8ea2bbdaaf75cc6",
+  "parent": "de5581fef75b56884fadd3223861aa7bb472224b",
   "event": "save",
-  "nonce": "b87fe089-f051-4fc0-953e-2326b7319d44",
-  "recordedAt": "2026-12-25T05:19:13.240Z"
+  "nonce": "55706329-635e-4863-9e3d-9fcacd7225c5",
+  "recordedAt": "2026-12-25T05:25:16.543Z"
 }
