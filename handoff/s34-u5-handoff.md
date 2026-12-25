@@ -45,4 +45,45 @@ New fields, each absent unless something is owed: `missed` on an asset-based fil
 - Deliberate errors: `errors.json`, 33. See the note at the end of this part.
 - Types and eslint clean.
 - `--securitization-example` and any example with a late borrower at these desks will move.
-- The error run, still going as this is handed in: 20 of 33 tried here, 18 caught at once, two that got through ("warehouse: paid twice", "bank: a failed one keeps its claim") each given a stronger test since. The rest and those two are being run here and the outcome is added below.
+- The error run was finished after this part was first handed in: 31 of 33 caught; two got through ("warehouse: paid twice", "bank: a failed one keeps its claim"), were given a stronger test, and are caught.
+
+# Part 2. Totals, rate reports, places, guards and the 42 lines
+
+| Row | What was built | Where | Test |
+|---|---|---|---|
+| Totals (inventory 29, 30, 43; items 67, 68, 73) | **One list of the loans that stand in no cohort and at no desk with positions:** the bank's own leases, and loans behind a securitization kept on its books, with what of them is late, their allowance, provision, losses and recoveries. Credit quality (and so Concentrations), Workouts, Loans kept one by one, the lending rule's late share, Home's charge-offs, the late-loan alert and the closes' credit detail read it | `businesses/held-apart.ts` | `group-totals.test.ts`: a bank with leases, car loans and leases behind trusts, and loans to other banks, 18 months, every figure against the ledger and the registers; the allowance's roll from the month before |
+| | **Examiners' classified loans and the insurance assessment's nonperforming loans** hold the late loans of the four desks (`pastDueByProduct`, where capital had added them itself). What leases and kept pools should lose, and the insurer's rate for each kind of loan, count them too | `bank/capital.ts`, `supervision.ts`, `assessments.ts` | the same, and `community-totals.test.ts` |
+| Rate gap and value (39, item 56 first part) | A leasing company's leases and a community corporation's loans and deposits are in the gap report, the year's interest, economic value, the board's limits, the rule that answers to them and the examiners' reading. No other company the bank may own earns a rate; a test asks that of every such line | `businesses/owned-rates.ts` | `owned-company-rates.test.ts`: every payment by hand, to a cent, with rates as they are and two points up |
+| Pacific places (31, item 78) | **No fault found.** A group with an insurer, an agency, a title company and an office there plays the same game, to the last figure, in each of the five as in a state that forecloses as its home does | tests only | `pacific-places.test.ts`; `probes/pacific.mts`: a bank of Guam on the supplied data with an office in all five, 16 months, 0 bad |
+| Guards (42, item 37 second part) | Six, each beside the same order without the fault: two for swaps, a discharged swap desk, a processor's renewal (runoff, held settlement), failure odds, two for report lines. The seventh, Treasury's row under zero, went with repair 4 | tests only | `untested-guards.test.ts` |
+| Seized insurer (38, item 42) | Kept. Two groups alike but for a storm's size: in every month between, their common equity differs by exactly what one company lacks more than the other; the bank's capital is the same; after both hand-overs nothing differs | test only | `seized-insurer-group.test.ts` |
+| 42 lines (B7; 11 to 15, 17, 19; items 55, 80, 87) | Each line's home at the other banks, with the reason, and which of the player's 60 lines it is; every filed fee column in one home; every book named | a table in the test | `industry-catalog.test.ts` |
+
+**The 42 lines and the industry session.** Its branch now has a table of its own in `industry/businesses.json`, by line and family. Mine is not a second source: it adds the player's lines and the loan books, and compares itself with that table once both are in the tree. I compared the two today (3587d7b7): the same family for all 42.
+
+## Defaults taken, with the other course
+7. A kept pool's late loans count as 30 days late and not as nonperforming, as the bank's statements have read them. *Other:* as nonperforming, as capital weighs them (150%). The pool does not say how long each has been late.
+8. What leases and kept pools are expected to lose is read off their allowance, as for the desks' lines.
+9. The lending rule's late share counts leases and kept pools: a game with either may tighten or loosen in another month.
+10. The bank may not hedge its companies' loans: what there is to hedge stays the bank's own. The tax outlook and the valuation do not look through, since they have the companies' earnings already.
+11. A loan in one of the five territories forecloses as the bank's home does. *Other:* five rows in `states.json`, from a source of law.
+
+## Older test changed
+`community-totals.test.ts`: the examiners' and the insurance figures now hold the four desks' late loans; the test said itself that these lines would change.
+
+## Not changed, for the coordinator
+- **Compliance costs** (`complianceDrivers`) count household loans without home loans behind a securitization kept on the books. It is a cost and no total, so I left it.
+- Items 50, 70 and 83 (altered saves of tax fields and of closed places) go to Phase 12, as the brief says.
+
+# For the landing
+- **Shared files**, small edits: `capital.ts`, `rate-positions.ts` (two blocks moved into functions), `history.ts`, `equipment.ts`, `policy.ts`, `supervision.ts`, `assessments.ts`, `credit-views.ts`, `workouts.ts`, `material-views.ts`, `views.ts`, `month/bank.ts`, `month/credit.ts`, `month/treasury.ts`, `rate-risk-views.ts`, `hedge-views.ts`, `config/src/servicing.ts`. No figure of config moved.
+- **Games without any of this are the same**: the four pinned games, three counties (60 months), home construction (36) and a bank with a community corporation (40) give the base's hash and every ledger close. The pinned hashes that fail on the base fail here with the same new hash.
+- **Tests run** (not the whole suite): some 75 files near the change, beside the base. The same failures with the same figures as the base, all in your list, but for the tests named here. With suppliers off, ten desk files pass whole, `abl` included, but for "posts actual sale…".
+- **Random play:** `desks.mts`, two or three seeds of most desks for 16 to 20 months, 0 bad. `play.txt` has 15 longer lines for GitHub.
+- **Deliberate errors:** `errors.json`, 73. Every one was caught here in at least one run; four of part 2 got through at first and each has a stronger test since. The list was not run again as a whole at the end.
+- Types clean in every package; eslint clean on `sim/src`, `config/src` and every test file named here.
+- **Speed**, three runs each, turn about, three invented counties after 36 months: a month 14.5 to 16.0 ms on the base and 15.3 to 16.5 here; a forecast of 24 months, fastest, 83.4 to 85.5 against 84.1 to 85.0; the save the same size. No desk or company of this unit is at work in that game.
+- **Records.** STATUS: close 42, 55, 56 (first part), 67, 68, 73, 78, 80, 87, and 37's second part; move 50, 70, 83 to Phase 12; `SAVE_VERSION`. Log: the two tables, the late fund's file, defaults 1 to 11. OWNER_DECISIONS: "Handle as recommended" as the owner's, defaults 1 to 11 as taken. README: nothing. CLAUDE.md could say: whatever adds up the bank's loans reads `heldApart` too; a new line a company of the bank may run joins `owned-rates.ts` or its test's list.
+
+## Open points
+None that waits on the owner.
