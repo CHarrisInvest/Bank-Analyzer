@@ -101,7 +101,6 @@ it('are the ledger’s and the registers’, month by month', () => {
     expect(insured.loanMix, label).toBeCloseTo(c.loans.reduce((n, p, k) => n + (held.get(p.id) ?? 0) * need(c.loanMixRate[k]), 0) / assets, 9);
     const year = s.summaries.slice(-12), expected = c.loans.reduce((n, p) => n + (held.get(p.id) ?? 0) * p.credit.ttcNco, 0);
     expect(exam.chargeOffs, label).toBeCloseTo(((year.reduce((n, x) => n + x.netChargeOffs, 0) / year.length) * 12) / expected, 6);
-    if (i) expect(s.governance.late).toBeGreaterThanOrEqual(0);
 
     seen.leases += need(bank.loans.equipment).investment ? 1 : 0; seen.leasesLate += leased(0) + leased(1) ? 1 : 0; seen.leasesBad += leased(2) ? 1 : 0;
     seen.trust += secured ? 1 : 0; seen.trustLate += poolLate ? 1 : 0; seen.trustLost += need(trusts.history.at(-1)).receipts.some((r) => r.flow.f.defaults) ? 1 : 0;
@@ -109,5 +108,19 @@ it('are the ledger’s and the registers’, month by month', () => {
     engine.load(engine.save(s));
   }
   expect(Object.entries(seen).filter(([, n]) => !n)).toEqual([]);
+});
+it('are what the alert on late loans is told by, as the last month left them', () => {
+  const s = group();
+  sign(s, { securitization: { id: 3, month: s.meta.monthIndex, issue: { ...ticket(s, 'auto_direct'), control: true, fundInstead: true } } });
+  play(s, 6);
+  // One figure put up before the month is played, and told by the share of late loans that the month then finds.
+  const told = (change: (x: GameState) => void) => { const x = engine.load(engine.save(s)); change(x); engine.advanceMonth(x); return x.governance.late; };
+  const more = 1_000_000, as = told(() => undefined), leases = (x: GameState) => need(x.bank.loans.equipment);
+  const late = told((x) => { leases(x).late += more; }), owed = more / (late - as);
+  // What a million cents more of late leases adds says how many loans there are; as many more leases, or pooled loans, thin the share by as much.
+  const grid = s.bank.loans.grid, all = grid.balance.reduce((n, y) => n + y, 0) + leases(s).investment + need(s.bank.trustPositions).reduce((n, x) => n + x.loan, 0) + need(need(desk0(s)).interbank).drawn;
+  expect(Math.abs(owed / all - 1)).toBeLessThan(0.05);
+  expect(told((x) => { leases(x).investment += 50 * more; }) / as).toBeCloseTo(owed / (owed + 50 * more), 6);
+  expect(told((x) => { need(x.bank.trustPositions?.[0]).loan += 50 * more; }) / as).toBeCloseTo(owed / (owed + 50 * more), 6);
 });
 const desk0 = (s: GameState) => s.entityBooks?.services?.desks[0]?.history.at(-1);

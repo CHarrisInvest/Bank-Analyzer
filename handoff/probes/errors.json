@@ -640,12 +640,21 @@
   ]
  },
  {
-  "name": "group: a seized insurer’s deficit left out",
-  "file": "packages/sim/src/corporate/capital.ts",
-  "from": "  const common = group.equity - (books.preferred??0)",
-  "to": "  const common = Math.max(group.equity, books.bank.equity) - (books.preferred??0)",
+  "name": "group: a parent that takes up no loss of a company worth less than nothing",
+  "file": "packages/sim/src/businesses/books.ts",
+  "from": "      [pickup, r.netIncome],\n",
+  "to": "      [pickup, classTotal(c, r.closing, 'equity') < 0 ? 0 : r.netIncome],\n",
   "tests": [
    "packages/sim/test/seized-insurer-group.test.ts"
+  ]
+ },
+ {
+  "name": "alert: leases and pools among all loans",
+  "file": "packages/sim/src/game/month/credit.ts",
+  "from": "(state.bank.loans.equipment?.investment ?? 0) + (state.bank.trustPositions?.reduce((n, p) => n + p.loan, 0) ?? 0)",
+  "to": "(state.bank.loans.equipment?.investment ?? 0)",
+  "tests": [
+   "packages/sim/test/group-totals.test.ts"
   ]
  }
 ]

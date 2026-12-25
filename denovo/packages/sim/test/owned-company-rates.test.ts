@@ -1,13 +1,15 @@
 /** The rate gap, a year's net interest income and the economic value of equity look through every company the bank itself owns (09 §4; 12 §4). What
  * its loans, deposits and leases add is worked out here payment by payment, beside the engine. */
-import { authority, bankConfig, type BusinessTerms } from '@denovo/config';
+import { authority, bankConfig, RATE_RISK_MEASURES, type BusinessTerms } from '@denovo/config';
 import { expect, it } from 'vitest';
 import { ask, bench, child, company, last, need, sub, take, terms } from '../bin/community';
 import { engine as leasing, lease, openLease, play as playLease, route } from '../bin/equipment';
 import { treasuryYield } from '../src/bank/market-rates';
-import { economicValue, gapReport, incomeWork, shockedRates, staticIncome } from '../src/bank/rate-risk';
+import { economicValue, gapReport, incomeWork, rateRiskStanding, shockedRates, staticIncome } from '../src/bank/rate-risk';
 import { hedgedItems, type Position } from '../src/bank/rate-positions';
 import { ownedPositions } from '../src/businesses/owned-rates';
+import { rateRiskSignals } from '../src/game/policy';
+import { playerExamFigures } from '../src/game/supervision';
 import { bankPositions, gamePositions, rateRiskView } from '../src/game/rate-risk-views';
 import type { Engine, GameState } from '../src/index';
 
@@ -114,6 +116,27 @@ it('sees the leases of a leasing company of the bank', () => {
     check(leasing, s, held);
   }
   expect(seen).toBeGreaterThan(5);
+});
+
+it('is what the board’s limits, the rule that answers to them and the examiners are judged on', () => {
+  const s = openLease({ line: 'leasing', route, lease } as BusinessTerms), c = leasing.catalog;
+  // The bank must have more deposits than equity before the limits are judged.
+  playLease(s, 13);
+  expect(leasing.submitDecisions(s, { modes: { rateRisk: 'manual' } }).ok).toBe(true);
+  const standing = (x: GameState, positions: Position[]) => rateRiskStanding(c, x.bank, positions, x.rates, x.settings.rateRiskLimits, x.entityBooks?.servicing);
+  const next = leasing.load(leasing.save(s)); playLease(next);
+  const all = standing(next, gamePositions(c, next)), own = standing(next, bankPositions(c, next)), at = RATE_RISK_MEASURES.indexOf('economicValue') * bankConfig.rateRisk.limits.shocks.length;
+  expect(all.judged).toBe(true);
+  // With the leases a rise of a point costs more than the bank's own balances say: a limit between the two is passed only with them.
+  const [worse, less] = [-need(all.change[at]), -need(own.change[at])];
+  expect(worse).toBeGreaterThan(less + 1e-5);
+  s.settings.rateRiskLimits.economicValue[0] = (worse + less) / 2;
+  playLease(s);
+  expect(s.bank.rateRisk.breached[at]).toBe(1);
+  const now = standing(s, gamePositions(c, s));
+  expect(rateRiskSignals(c, s, s.meta.monthIndex).figures.economicValue).toEqual({ base: now.value, up: now.up.slice(at), down: now.down.slice(at) });
+  const shocks = bankConfig.rateRisk.limits.shocks.length, limit = (i: number) => need((i < shocks ? s.settings.rateRiskLimits.netInterestIncome : s.settings.rateRiskLimits.economicValue)[i % shocks]);
+  expect(need(playerExamFigures(c, s, s.meta.monthIndex)).rateRiskUse).toBeCloseTo(Math.max(...now.change.map((x, i) => -x / limit(i))), 12);
 });
 
 it('asks every line a company of the bank may run what it earns interest on', () => {
