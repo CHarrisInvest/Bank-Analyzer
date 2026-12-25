@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 858,
+  "sequence": 859,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-25T02:11:59.585Z"
+    "heartbeat": "2026-12-25T02:12:58.481Z"
   },
   "base": "204a2564c110d888860d9625e2e600e80d657f30",
   "candidate": "721088178ef3e715ffee71cb9f03a30390717ae6",
@@ -4130,6 +4130,13 @@
       "sha256": "56852697e29a580f7b88f7209c756459ce3b636c1a64a22653aa4d8fee7aaef3"
     },
     {
+      "path": "s30-b0-handoff.md",
+      "mode": "100644",
+      "blob": "1134c5ef5e9c940898f2cbc7cdeb20a52f3aef08",
+      "bytes": 3806,
+      "sha256": "6884cc3481f8ce96fc73a4ed4f9271aa599ea1d5b6a8a9f930fb31418fdce0e2"
+    },
+    {
       "path": "s30-brief.md",
       "mode": "100644",
       "blob": "92e8acbaf21eeadf297477ee4a92cb44960a131d",
@@ -4149,6 +4156,13 @@
       "blob": "d9149a54c898173f2528740774f0727a0fe6690a",
       "bytes": 5926,
       "sha256": "c470959199852e9292994d03f21ad9a15843156af6965f10c57a8607a9f9b399"
+    },
+    {
+      "path": "s30-design-b.md",
+      "mode": "100644",
+      "blob": "ea5a6156e1f015c69f5ecece35d1f17ae564fad5",
+      "bytes": 7894,
+      "sha256": "321cb3232f9544672830858a617c7db81fb56b271b3ed34625a252ac790d12a4"
     },
     {
       "path": "s30-probes-a-errors.json",
@@ -4449,15 +4463,16 @@
     "stage": 30,
     "stageBase": "204a2564c110d888860d9625e2e600e80d657f30",
     "lastApprovedStage": 29,
-    "status": "BUILDING",
+    "status": "REVIEWING",
     "unit": "b: tax credits, CRA, study",
-    "role": "builder",
+    "role": "reviewer",
     "completedUnits": [],
     "fixAttemptsUsed": 0,
     "checks": [],
     "decisions": [
       "Owner, 24 December 2026: the bank holds tax-credit investments itself; the 15% limit covers the bank and its subsidiaries only; 7.5.10 amended (owner-answers-s30-s31.md). Stage 30 in two units; unit b has an early review. Stage 31 is built in a second session at the same time (s31-session.md).",
-      "Unit a of Stage 30 built (s30-a1-handoff.md), READY after 45 minutes; full suite and probes on GitHub. Unit b started on it by a new builder, with an early review of its tax design and pure schedule before they are wired in."
+      "Unit a of Stage 30 built (s30-a1-handoff.md), READY after 45 minutes; full suite and probes on GitHub. Unit b started on it by a new builder, with an early review of its tax design and pure schedule before they are wired in.",
+      "Unit b of Stage 30 at its first checkpoint (s30-b0-handoff.md, s30-design-b.md): early review of the tax design and the pure functions on side copy w30b0; the builder goes on with what touches no tax."
     ],
     "assumptions": [],
     "reviewFindings": [],
@@ -4472,10 +4487,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "GitHub suite of unit a; unit b builder to its first checkpoint, then the early review"
+    "nextAction": "Early review of unit b step 1; then its findings and the word to wire in"
   },
-  "parent": "edd31d1fb096e1b1d0cdb33624f5a960d0bb8e6a",
+  "parent": "7537bd594e24f95e942df2f1eb818c6dbb18c2ec",
   "event": "save",
-  "nonce": "16fa9a2b-fe10-4cfb-a85e-33cb4a305a78",
-  "recordedAt": "2026-12-25T02:11:59.585Z"
+  "nonce": "cec4493b-b372-41c2-b7c1-10cc71554ef3",
+  "recordedAt": "2026-12-25T02:12:58.481Z"
 }
