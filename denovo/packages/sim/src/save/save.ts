@@ -4,7 +4,8 @@ import { shocksProblem } from '../shocks/shocks-validation';
 import { businessProblem } from '../businesses/validation';
 import { coverOffered } from '../businesses/insurer';
 import { nearOf } from '../businesses/insurer-storms';
-import { createCalendar } from '../core/time';
+import { monthIndex } from '../core/ids';
+import { createCalendar, MONTHS_PER_YEAR } from '../core/time';
 import { stormProblem } from '../businesses/insurer-validation';
 import { outsideMarket } from '../businesses/insurer-policies';
 import { elsewhere } from '../businesses/title-company';
@@ -49,7 +50,7 @@ import type { Catalog } from '../bank/catalog';
 import { fingerprint } from '../core/hash';
 import type { GameState } from '../game/state';
 import type { IndustryModel } from '../industry/model';
-import { businessesProblem } from '../industry/businesses';
+import { createIndustryBusinesses, type BusinessParts, type IndustryBusinesses } from '../industry/businesses';
 import { costsBuilt } from '../industry/costs';
 import { industryFailures, industryStateProblem } from '../industry/state';
 import { settingsProblem } from '../game/decisions';
@@ -242,6 +243,16 @@ function layoutMismatch(saved: unknown, fresh: unknown, path: string): string | 
   return null;
 }
 
+/** The banks' businesses as filed are the model's: reckoned once for all the saves read on it. */
+const businesses = new WeakMap<IndustryModel, { markets: MarketModel | null; made: IndustryBusinesses }>();
+function businessesOf(model: IndustryModel, parts: BusinessParts): IndustryBusinesses {
+  const known = businesses.get(model);
+  if (known && known.markets === parts.markets) return known.made;
+  const made = createIndustryBusinesses(model, parts);
+  businesses.set(model, { markets: parts.markets, made });
+  return made;
+}
+
 /**
  * What a save's product ids cannot show: a product whose term, a security whose longest maturity,
  * or a tier or vintage count that has changed since the save was written, and a state whose own
@@ -306,7 +317,17 @@ function stateProblem(catalog: Catalog, header: SaveHeader, state: GameState, re
     const wrong = industryStateProblem(industry, state.industry);
     if (wrong) return { code: 'incompatible', message: wrong };
     // A game that has built the banks' costs has had their businesses since the same month.
-    const business = businessesProblem(industry, catalog.config.industryBusinesses, state.industry, markets?.counties ?? 0, catalog.config.industryBusinesses.on && costsBuilt(state.industry));
+    const { industryBusinesses, service, staffing, resolution, game } = catalog.config;
+    const calendar = createCalendar(game.startDate);
+    const january = calendar.nextOccurrence(monthIndex(0), 1);
+    const played = state.meta.monthIndex - january;
+    const business = businessesOf(industry, { config: industryBusinesses, service, markets, severanceMonths: staffing.hiring.severanceMonths }).problem(state.industry, {
+      expected: industryBusinesses.on && costsBuilt(state.industry),
+      months: state.meta.monthIndex,
+      januaries: played > 0 ? Math.floor((played - 1) / MONTHS_PER_YEAR) + 1 : 0,
+      sinceJanuary: played > 0 ? ((played - 1) % MONTHS_PER_YEAR) + 1 : 0,
+      failuresKept: resolution.historyKept,
+    });
     if (business) return { code: 'corrupt', message: business };
     const untied = industryFailures(industry, state.industry, 1);
     if (untied.length > 0) return { code: 'corrupt', message: `the save does not tie out: ${untied[0]}` };

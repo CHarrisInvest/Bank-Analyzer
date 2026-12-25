@@ -1,5 +1,6 @@
 import json,sys
-B='packages/sim/src/industry/businesses.ts';T=['packages/sim/test/industry-lines.test.ts','packages/sim/test/industry-lines-life.test.ts']
+B='packages/sim/src/industry/businesses.ts';T=['packages/sim/test/industry-lines.test.ts','packages/sim/test/industry-lines-life.test.ts','packages/sim/test/industry-lines-game.test.ts']
+G='packages/sim/src/game/contest.ts'
 L=[
 ("a family added and not replaced",B,"      if (family) rates[b * F + FAMILY_AT[family]] = rate;\n      else rest","      if (family) rates[b * F + FAMILY_AT[family]] = rate;\n      rest"),
 ("the residual counted in a family too",B,"      const rate = (carried * filed) / total;","      const rate = (carried * Math.abs(filed)) / total;"),
@@ -13,7 +14,7 @@ L=[
 ("outside providers left out",B,"const outside = others * (1 - moves) + (pull > 0 ? beside * (each[place] as number) : (leaving[place] as number));","const outside = others;"),
 ("liking counts for nothing",B,"+ stock * appeal(b)));","+ stock));"),
 ("clients choose by what each holds by now",B,"visit(standing, (place, b, stock) => (pulls","visit(held, (place, b, stock) => (pulls"),
-("the player's wins taken twice from the banks",B,"Math.max(won * arena.banks, won - outside)","Math.max(2 * won * arena.banks, won - outside)"),
+("the player's wins taken twice from the banks",B,"Math.max(won * part, won - outside)","Math.max(2 * won * part, won - outside)"),
 ("the player's wins taken from the banks alone",B,"book.outside[at] = Math.max(0, outside - (won - theirs)) * after;","book.outside[at] = Math.max(0, outside) * after;"),
 ("the wealth desk left out",B,"(place === C ? contest.clients : 0)","0"),
 ("the player's home loans left out",B,"(1 - (contest.homeShare.get(markets?.pairCounty[p] as number) ?? 0))","1"),
@@ -29,7 +30,7 @@ L=[
 ("businesses in a replay",'packages/sim/src/industry/month.ts',"const lines = built ? businesses : null;","const lines = businesses;"),
 ("a given economy leaves the accounts behind",'packages/sim/src/industry/month.ts',"      if (!built) businesses?.follow(state, b);\n",""),
 ("a payoff keeps the lines",'packages/sim/src/industry/resolution.ts',"if (buyer < 0) parts.businesses?.assume(","if (buyer < -1) parts.businesses?.assume("),
-("a save without its businesses",B,"if (!book) return expected ? wrong : null;","if (!book) return null;"),
+("a save without its businesses",B,"if (!book) return saved.expected ? wrong : null;","if (!book) return null;"),
 ("the player's own growth taken from others",'packages/sim/src/businesses/demand.ts',"row.stock - row.opening * Math.max(0, 1 + growth)","row.stock"),
 ("no end to overtime",B,"* (1 + config.capacity.overtime));","* 9);"),
 ("no overtime at all",B,"* (1 + config.capacity.overtime));",");"),
@@ -57,6 +58,38 @@ L=[
 ("a closed business leaves its record",B,"      if (gone) clear(book, at);",""),
 ("a buyer forgets that it was closing",B,"[book.load, book.ramp, book.closing, book.losing]) list[into]","[book.load, book.ramp, book.losing]) list[into]"),
 ("no January",'packages/sim/src/industry/month.ts',"    if (built && review) businesses?.review(state, review);\n",""),
+#review
+("the wealth desk's wins never told",G,"clients: work.taken?.clients ?? 0","clients: 0"),
+("the agency's wins never told",G,"commissions: work.taken?.commissions ?? new Map()","commissions: new Map()"),
+("the player's home loans not told by county",G,"        homeShare.set(c, all > 0 ? Math.min(1, lent / all) : 1);\n",""),
+("the player's home loans not told for the nation",G,"homeShareNation = whole > 0 ? Math.min(1, own / whole) : 0;","homeShareNation = 0;"),
+("a year of home lending taken for a month",G,"(work.loanDemand?.season[at] ?? 1)) / MONTHS_PER_YEAR;","(work.loanDemand?.season[at] ?? 1));"),
+("the season forgotten",G," * (work.loanDemand?.season[at] ?? 1))",")"),
+("the pace of home lending forgotten",G,"inputs && market ? demandMultiple(config.marketDynamics, market.id, inputs) : 1;","1;"),
+("other lenders never press harder",G,"nonbankMultiple(config.marketDynamics, market.id, inputs)) : 1;","1) : 1;"),
+("homes without the people in them",G,"growth(GROWTH_AT.housePrices, c) + growth(GROWTH_AT.population, c)","growth(GROWTH_AT.housePrices, c)"),
+("incomes read from another series",G,"counties.growth.slice(GROWTH_AT.income * C, (GROWTH_AT.income + 1) * C)","counties.growth.slice(GROWTH_AT.deposits * C, (GROWTH_AT.deposits + 1) * C)"),
+("homes at the start's prices",G,"((counties.housePriceIndex[c] as number) / 100) *","1 *"),
+("the contest never handed on",'packages/sim/src/game/month/markets.ts',"...(contest ? { contest } : {}),",""),
+("client assets in units",'packages/sim/src/businesses/demand.ts',"into.clients += won * t.unit;","into.clients += won;"),
+("failures without the businesses",'packages/sim/src/game/loop.ts',"costs: config.industryCosts, businesses: industryMonth.businesses,","costs: config.industryCosts,"),
+("the invariant gone",'packages/sim/src/game/loop.ts',"businessFailures(industry, config.industryBusinesses, state.industry)","[]"),
+("a buyer's offices still the failed bank's",B,"const ownerOf = (owner: ArrayLike<number>, p: number) => owner[markets?.pairBank[p] as number] as number;","const ownerOf = (_: ArrayLike<number>, p: number) => markets?.pairBank[p] as number;"),
+("standing that never grows",B,"      book.standing[at] = (stands[b] as number) + won;","      book.standing[at] = (book.standing[at] as number) + won;"),
+("a buyer without the standing",B,"        book.standing[into] = (book.standing[into] as number) + (book.standing[from] as number) * part;\n",""),
+("a buyer's share of costs not blended",B,"else if (own + income > 0) book.load[into] =","else if (own + income < 0) book.load[into] ="),
+("people paid at the start's pay",B,"let staff = (team * pay) / MONTHS_PER_YEAR;","let staff = team / MONTHS_PER_YEAR;"),
+("the families' people never paid",'packages/sim/src/industry/month.ts',"+ family.paid + family.people +","+ family.paid +"),
+("what is paid away never paid",'packages/sim/src/industry/month.ts',"+ family.paid + family.people +","+ family.people +"),
+("the costs' view without the businesses' people",'packages/sim/src/industry/costs.ts',"* posture + (family?.people ?? 0);","* posture;"),
+("the costs' view without what they pay away",'packages/sim/src/industry/costs.ts',"* posture + (family?.paid ?? 0);","* posture;"),
+("a county's agents sized from what banks filed",B,"        book.outside[at] = whole - Math.min(filed, whole * arena.banks);","        book.outside[at] = filed * beside;"),
+("clients given back whole where the banks lost fewer",B,"const part = banks > 0 ? Math.min(arena.banks, banks / (banks + outside)) : 0;","const part = arena.banks;"),
+("income without clients loads",B,"if ((k === BROKERAGE || k === MORTGAGE) && !(Math.abs(pays - held) <= 1e-9 * held)) return wrong;",""),
+("a business from nowhere loads",B,"if (!open || (known && !from[at])) return wrong;","if (!open) return wrong;"),
+("businesses emptied load",B,"if (open && own && now > 0 && (j < 0 || januaries <= config.exit.years)) return wrong;",""),
+("a bought business is refused",B,"for (let k = 0; k < F; k++) if (from[bank * F + k] && (k === ACCOUNTS || kind === 'wholeBank')) from[buyer * F + k] = 1;",""),
+("a second start's months are not reckoned",B,"grown < saved.sinceJanuary || grown > saved.sinceJanuary + MONTHS_PER_YEAR * (januaries - 1)","false"),
 ]
 R=sys.argv[1]; out=[]
 for n,f,a,b in L:

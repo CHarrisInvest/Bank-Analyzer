@@ -11,6 +11,7 @@ import type { IndustryAccrual } from '../src/industry/month';
 import { FIXTURE_BANKS, industryFixture, type FixtureBank } from '../test/industry-fixture';
 import { fixtureAssets } from '../test/macro-fixture';
 import { marketsFixture, OFFICES } from '../test/markets-fixture';
+import { regionalFixture } from '../test/regional-fixture';
 import { openAgency } from './agency';
 import { setup } from './treasury';
 
@@ -31,17 +32,18 @@ export const BANKS: readonly FixtureBank[] = [
     incLoans: 15 * M, incSecurities: 4 * M, incBalances: 2 * M, expSavings: 4 * M, expTime: 2 * M, incMortgageBanking: 60 * M, incOtherNoninterest: 2 * M, expSalaries: 14 * M, expOtherNoninterest: 6 * M, expTaxes: 13 * M, incNetIncome: 42 * M, incAverageAssets: 400 * M, employees: 90, secRepriceYears3: 1 } },
 ];
 
-export function assets() {
+/** With `regional`, the three counties live: incomes, homes and people move, each at its own pace. */
+export function assets(regional = false) {
   const markets = marketsFixture({ offices: [...OFFICES, [4, 1, 11, 300 * M]] });
   const industry = industryFixture({ banks: BANKS });
   Object.assign(industry.seeds.table.columns, { fiduciaryAssets: Float64Array.from(CLIENTS) });
   markets.loanTam.meta.fees = servicePools.map((id) => ({ id, label: id, unit: id === 'treasury' ? 'count' : 'dollars', poolColumn: id, national: 30000 * serviceConfig.pools[id].unit, nationalBanks: id === 'wealth' ? 3000 * 250000 : null, switchRate: 0.12 }));
   for (const id of servicePools) Object.assign(markets.loanTam.table.columns, { [id]: new Float64Array(3).fill(10000 * serviceConfig.pools[id].unit) });
-  return { ...fixtureAssets(), industry, markets };
+  return { ...fixtureAssets(), industry, markets, ...(regional && { regional: regionalFixture({ counties: 3 }) }) };
 }
 /** The same game with the banks' businesses on or off. */
 export const switched = (on: boolean): BankConfig => ({ ...bankConfig, industryBusinesses: { ...bankConfig.industryBusinesses, on } });
-export const bench = (config: BankConfig = bankConfig, options: Pick<EngineOptions, 'observeIndustry'> = {}) => createEngine(config, { ...options, checkInvariants: true, assets: assets() });
+export const bench = (config: BankConfig = bankConfig, options: Pick<EngineOptions, 'observeIndustry'> = {}, regional = false) => createEngine(config, { ...options, checkInvariants: true, assets: assets(regional) });
 
 type Businesses = ReturnType<typeof createIndustryBusinesses>;
 /** Elm's home lending through a year at half as much again and a year at half its usual pace, then an agency it starts, and Birch's trust business wound down. */
@@ -107,5 +109,5 @@ export function example() {
     engine.advanceMonth(desk);
     contest.push({ month: desk.meta.monthIndex - 1, player: { from: before.player, to: held(desk) }, banks: { from: before.banks, to: commissions(desk) }, outside: { from: before.outside, to: outside(desk) } });
   }
-  return { units: 'dollars; fees and costs a month, filed lines a year; the player’s clients in units of $2,000 of premium', filed, months, lives, contest, now: engine.industryBusinesses(s) };
+  return { units: 'dollars; fees and costs a month, filed lines a year; `now` and `asked` give home lending at its ordinary pace; the player’s clients in units of $2,000 of premium', filed, months, lives, contest, now: engine.industryBusinesses(s) };
 }

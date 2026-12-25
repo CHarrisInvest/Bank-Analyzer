@@ -31,7 +31,7 @@ import { COST_INDEX_AT, INDUSTRY_COST_PARTS, TIE_TOLERANCE, type IndustryState }
 
 export const FAMILIES = INDUSTRY_FAMILIES.length;
 export const FAMILY_AT = Object.fromEntries(INDUSTRY_FAMILIES.map((id, i) => [id, i])) as Readonly<Record<IndustryFamily, number>>;
-const { accounts: ACCOUNTS, trust: TRUST, mortgageBanking: MORTGAGE, trading: TRADING } = FAMILY_AT;
+const { accounts: ACCOUNTS, trust: TRUST, brokerageInsurance: BROKERAGE, mortgageBanking: MORTGAGE, trading: TRADING } = FAMILY_AT;
 /** The families whose clients banks and outside providers win from one another here, in the order `outside` keeps them. */
 export const CONTESTED: readonly IndustryFamily[] = ['trust', 'brokerageInsurance', 'mortgageBanking'];
 
@@ -51,7 +51,8 @@ export interface BusinessState {
   /**
    * A contested business's standing, in the units of its stock: what it held at the opening, grown as its places have. Clients
    * who move choose among banks by standing and by how each is liked, never by what each holds by now, so that being liked a
-   * little more brings a little more business and not ever more of it. The player's own contests are drawn so (`nationalAdvisers`).
+   * little more brings a little more business and not ever more of it. The national contest of advisers beside a wealth desk of the
+   * player's is drawn so (`nationalAdvisers`); the game's deposits and home loans are drawn by what each holds now.
    */
   standing: Float64Array;
   /** Contested family × place (every county, then the nation): the stock of the outside providers, and their standing. */
@@ -72,6 +73,18 @@ const OPENED_AT = { lending: 0, bankPart: 1, januaries: 2 } as const;
 export interface BusinessReview {
   /** A bank's own draws this January. */
   draw(bank: number): Rng;
+}
+
+/** What the rest of a save says of when it was made. */
+export interface SavedMonth {
+  /** Whether a game of this build and month has businesses at all. */
+  readonly expected: boolean;
+  /** Months played, the Januaries among them, and the months played since the last one began. */
+  readonly months: number;
+  readonly januaries: number;
+  readonly sinceJanuary: number;
+  /** The most failures the save keeps a record of. */
+  readonly failuresKept: number;
 }
 
 /** What the month's markets tell the contested families. */
@@ -126,6 +139,8 @@ export interface IndustryBusinesses {
   compete(state: IndustryState, contest: IndustryContest | null): void;
   /** A month that follows a given economy, in a game that has the businesses: its fees are the filed yield's, and accounts and trading keep to the bank's balance sheet for the months to come. */
   follow(state: IndustryState, bank: number): void;
+  /** Why the businesses of a saved industry cannot be played on this model, or null. */
+  problem(state: IndustryState, saved: SavedMonth): string | null;
   /** A bank's fees this month but the rest, dollars, by family into `out` (length `FAMILIES`): once a month, after its deposits have moved. */
   earn(state: IndustryState, bank: number, out: Float64Array): number;
   /** What those fees cost this month: what is paid away, and people with the severance of posts cut. At a quarter's end its people are then reviewed. */
@@ -134,7 +149,7 @@ export interface IndustryBusinesses {
   review(state: IndustryState, review: BusinessReview): void;
   /** The odds that a bank starts a business this January; 0 for one that may not or has it already. */
   odds(state: IndustryState, bank: number, family: IndustryFamily): number;
-  /** The same for a year at the pace the bank's businesses stand at, for a read model. */
+  /** The same for a year at the pace the bank's businesses stand at, for a read model: mortgage banking's is that of ordinary home lending, not of the month's. */
   yearly(state: IndustryState, bank: number): { fees: number; paid: number; people: number };
   /**
    * A closed bank's lines, before its books are emptied and its offices change hands: `kept` of its
@@ -218,6 +233,10 @@ export function createIndustryBusinesses(model: IndustryModel, { config, service
     for (let c = 0; c < C; c++) total += Math.max(0, values[c] as number);
     return total > 0 ? Float64Array.from({ length: C }, (_, c) => Math.max(0, values[c] as number) / total) : null;
   };
+  /** By county: what its insurance clients pay in commissions a year, dollars: the pool an agency of the player's competes for. */
+  const { insurance: agencies } = service.pools;
+  const premiums = insurance && table?.[insurance.poolColumn];
+  const commissions = premiums ? Float64Array.from({ length: C }, (_, c) => (Math.max(0, premiums[c] as number) * agencies.fee * MONTHS_PER_YEAR) / 100 / agencies.unit) : null;
   const wealthPool = poolShare(wealth && table?.[wealth.poolColumn]);
   const premiumPool = poolShare(insurance && table?.[insurance.poolColumn]);
   /** For each contested family: its counties' pools, the share of clients who move in a month, and the banks' share of the whole beside outside providers. Null where the markets do not give them, and its clients then stay. */
@@ -420,9 +439,11 @@ export function createIndustryBusinesses(model: IndustryModel, { config, service
       each[place] = pull > 0 ? (moves * ((still[place] as number) + others) + (leaving[place] as number)) / pull : 0;
       const banks = (still[place] as number) * (1 - moves) + (winding[place] as number) - (leaving[place] as number) + (pulls[place] as number) * (each[place] as number);
       const outside = others * (1 - moves) + (pull > 0 ? beside * (each[place] as number) : (leaving[place] as number));
-      // The banks lose their share of what the player won, and no more than they have; the outside providers the rest.
+      // The banks lose their share of what the player won: the pool's, or what they hold there where that is less. The outside providers lose
+      // the rest, and clients the player loses come back the same way. The last term keeps to what there is; the opening leaves nothing to it.
       const won = Math.min(taken(place), banks + outside);
-      const theirs = banks > 0 ? (outside > 0 ? Math.min(banks, Math.max(won * arena.banks, won - outside)) : won) : 0;
+      const part = banks > 0 ? Math.min(arena.banks, banks / (banks + outside)) : 0;
+      const theirs = Math.max(won * part, won - outside);
       const left = banks + outside - won;
       const joined = (joining[place] as number) > 0 ? Math.min(joining[place] as number, left) : 0;
       const after = left > 0 ? 1 - joined / left : 1;
@@ -454,6 +475,100 @@ export function createIndustryBusinesses(model: IndustryModel, { config, service
       book.standing[at] = (stands[b] as number) + won;
     }
     for (let b = 0; b < n; b++) if ((book.ramp[b * F + k] as number) > 0) book.ramp[b * F + k] = (book.ramp[b * F + k] as number) - 1;
+  }
+
+  /** Whether a bank's filing leaves room for it ever to have started this business. */
+  const mayStart = (b: number, k: number): boolean => {
+    const j = CONTESTED.indexOf(INDUSTRY_FAMILIES[k] as IndustryFamily);
+    return j >= 0 && !!arenas[j] && config.entry.families.includes(INDUSTRY_FAMILIES[k] as IndustryFamily) && model.filed[b] === 1 && model.established[b] === 1 && !shown[b * F + k] && (kindFor(b)?.rate[k] ?? 0) > 0 && (richness[j]?.[b] as number) > 0;
+  };
+
+  /**
+   * What the rest of the save proves of the businesses. It cannot prove how many clients each bank won: that takes every month's
+   * liking and growth, which are not kept. So of the contested stocks, the outside providers and the standings only the shape is
+   * held, and the prices the opening set at the size a bank then had (trust's and accounts' yield on their stock, the share of its
+   * costs a bank bears), its people and this year's earnings only within their bounds and against one another.
+   */
+  function problem(state: IndustryState, saved: SavedMonth): string | null {
+    const book = state.businesses;
+    const wrong = 'the businesses of the other banks in the save are not valid';
+    if (!book) return saved.expected ? wrong : null;
+    if (!saved.expected) return wrong;
+    const cells = n * F;
+    const { stock, income, load, team, standing, outside, beside, ramp, closing, losing, earned, opened } = book;
+    if (Object.keys(book).length !== 12) return wrong;
+    for (const [list, length] of [[stock, cells], [income, cells], [load, cells], [team, cells], [standing, cells], [outside, CONTESTED.length * places], [beside, CONTESTED.length * places], [opened, 3]] as const)
+      if (!(list instanceof Float64Array) || list.length !== length || !list.every((value) => Number.isFinite(value) && value >= 0)) return wrong;
+    if (!(earned instanceof Float64Array) || earned.length !== cells || !earned.every(Number.isFinite)) return wrong;
+    for (const list of [ramp, closing, losing]) if (!(list instanceof Uint8Array) || list.length !== cells) return wrong;
+
+    // The opening's economy, within what the loan markets can make of one; and one yearly choice for each January, but for months that followed a given economy.
+    const januaries = opened[OPENED_AT.januaries] as number;
+    const steady = state.costIndex[COST_INDEX_AT.months] === saved.months;
+    if (!Number.isInteger(januaries) || januaries > saved.januaries || (steady && januaries !== saved.januaries)) return wrong;
+    const loans = markets?.dynamics.loans;
+    const between = (value: number, low: number, high: number) => value >= low - 1e-12 && value <= high + 1e-12;
+    const part = (pull: number) => (homeMarket ? 1 / (1 - homeMarket.otherShare + homeMarket.otherShare * pull) : 1);
+    if (!between(opened[OPENED_AT.lending] as number, Math.min(1, loans?.demand.lowest ?? 1), Math.max(1, loans?.demand.highest ?? 1))) return wrong;
+    if (!between(opened[OPENED_AT.bankPart] as number, part(Math.max(1, loans?.nonbank.highest ?? 1)), part(Math.min(1, loans?.nonbank.lowest ?? 1)))) return wrong;
+
+    // Where each business can have come from: filed, started in a January, or bought with a failed bank.
+    const from = new Uint8Array(cells);
+    const bought = new Uint8Array(n);
+    for (let b = 0; b < n; b++) for (let k = 0; k < F; k++) from[b * F + k] = (rates[b * F + k] as number) > 0 || (januaries > 0 && mayStart(b, k)) ? 1 : 0;
+    for (const { bank, buyer, kind } of state.failures) {
+      if (buyer < 0) continue;
+      bought[buyer] = 1;
+      for (let k = 0; k < F; k++) if (from[bank * F + k] && (k === ACCOUNTS || kind === 'wholeBank')) from[buyer * F + k] = 1;
+    }
+    // Past what the save keeps of failures nothing says who bought what.
+    const known = state.failures.length < saved.failuresKept;
+
+    for (let b = 0; b < n; b++) {
+      const open = holding(state, b);
+      const settled = known && !bought[b];
+      let shared = -1;
+      for (let k = 0; k < F; k++) {
+        const at = b * F + k;
+        const j = CONTESTED.indexOf(INDUSTRY_FAMILIES[k] as IndustryFamily);
+        const [held, pays, bears, people] = [stock[at], income[at], load[at], team[at]] as [number, number, number, number];
+        const [growing, months, years] = [ramp[at], closing[at], losing[at]] as [number, number, number];
+        const own = (rates[at] as number) > 0;
+        const running = pays > 0 || people > 0 || growing > 0 || months > 0;
+        if (!running) {
+          if (held !== 0 || bears !== 0 || standing[at] !== 0 || earned[at] !== 0 || years !== 0) return wrong;
+          // What a bank filed it has, but for one it can have closed after its years of losses.
+          const now = k === ACCOUNTS ? deposits(state, b) : k === TRADING ? trading(state, b) : 1;
+          if (open && own && now > 0 && (j < 0 || januaries <= config.exit.years)) return wrong;
+          continue;
+        }
+        if (!open || (known && !from[at])) return wrong;
+        // Clients pay, and only clients do; where the filings gave no volume it is counted in what they pay.
+        if (held > 0 !== pays > 0) return wrong;
+        if ((k === BROKERAGE || k === MORTGAGE) && !(Math.abs(pays - held) <= 1e-9 * held)) return wrong;
+        if (j < 0 ? standing[at] !== 0 || earned[at] !== 0 || growing + months + years > 0 : held > 0 && !((standing[at] as number) > 0)) return wrong;
+        if (bears > 1 + 1e-12 || (bears === 0 && people > 0) || (bears > 0 && pays > 0 && (settings[k]?.people as number) > 0 !== people > 0)) return wrong;
+        // At the opening one share of its usual costs is a bank's for all it filed; what it starts bears them whole.
+        if (settled && own) {
+          if (shared >= 0 && Math.abs(bears - shared) > 1e-9) return wrong;
+          shared = bears;
+        } else if (settled && Math.abs(bears - 1) > 1e-9) return wrong;
+        // Growth and wind-down begin in a January and lose a month each month; a wind-down follows its years of losses, one counted a January after the first.
+        if (growing > config.entry.ramp || months > config.exit.months || (growing > 0 && (months > 0 || years > 0 || (settled && own)))) return wrong;
+        if (years > config.exit.years || years > Math.max(0, januaries - 1) || years === config.exit.years !== months > 0) return wrong;
+        const grown = config.entry.ramp - growing;
+        if (steady && growing > 0 && ((grown - saved.sinceJanuary) % MONTHS_PER_YEAR !== 0 || grown < saved.sinceJanuary || grown > saved.sinceJanuary + MONTHS_PER_YEAR * (januaries - 1))) return wrong;
+        if (steady && months > 0 && ((config.exit.months - months - saved.sinceJanuary) % MONTHS_PER_YEAR !== 0 || config.exit.months - months < saved.sinceJanuary)) return wrong;
+      }
+    }
+    for (let j = 0; j < CONTESTED.length; j++) {
+      const sum = (list: Float64Array) => list.subarray(j * places, (j + 1) * places).reduce((total, value) => total + value, 0);
+      const k = FAMILY_AT[CONTESTED[j] as IndustryFamily];
+      let filed = false;
+      for (let b = 0; b < n && !filed; b++) filed = (rates[b * F + k] as number) > 0;
+      if (!arenas[j] ? sum(outside) + sum(beside) !== 0 : filed && !(sum(outside) > 0 && sum(beside) > 0)) return wrong;
+    }
+    return businessFailures(model, config, state).length ? wrong : null;
   }
 
   function create(): BusinessState {
@@ -504,6 +619,13 @@ export function createIndustryBusinesses(model: IndustryModel, { config, service
       const add = (place: number, stock: number) => (book.outside[j * places + place] = (book.outside[j * places + place] as number) + stock * beside);
       for (let p = 0; p < P; p++) add(markets?.pairCounty[p] as number, (book.stock[ownerOf(contest.owner, p) * F + k] as number) * (local[p] as number));
       for (let b = 0; b < n; b++) add(C, (book.stock[b * F + k] as number) * (nation[b] as number));
+      // Beside the banks' brokerage and insurance a county has its own agents, whatever the banks there filed: they hold its commissions
+      // but the banks' part, which is what the banks filed there and no more than the pool gives them. So whoever wins a client there wins one from somebody.
+      if (family === 'brokerageInsurance' && commissions) for (let c = 0; c < C; c++) {
+        const at = j * places + c, whole = commissions[c] as number;
+        const filed = (book.outside[at] as number) / beside;
+        book.outside[at] = whole - Math.min(filed, whole * arena.banks);
+      }
     });
     book.beside.set(book.outside);
   }
@@ -716,7 +838,7 @@ export function createIndustryBusinesses(model: IndustryModel, { config, service
     }
   }
 
-  return { placed, rates, rest, create, open, settle, compete, follow, earn, spend, review, odds, yearly, assume };
+  return { placed, rates, rest, create, open, settle, compete, follow, problem, earn, spend, review, odds, yearly, assume };
 }
 
 /** By county: home loans lent in a year by every lender, as the pipeline has them; a market's stock times its turnover where it has no such column. */
@@ -727,31 +849,6 @@ export function homeLendingOf(markets: MarketModel, id: string): ArrayLike<numbe
   const column = meta.loans.find((entry) => entry.id === id)?.flow.column;
   const filed = column ? table.columns[column] : undefined;
   return filed ?? Float64Array.from({ length: markets.counties }, (_, c) => (market.stock[c] as number) * market.turnover);
-}
-
-/** Why the businesses of a saved industry cannot be played on this model, or null. `expected` says whether a game of this build and month has them. */
-export function businessesProblem(model: IndustryModel, config: IndustryBusinessesConfig, state: IndustryState, counties: number, expected: boolean): string | null {
-  const book = state.businesses;
-  const wrong = 'the businesses of the other banks in the save are not valid';
-  if (!book) return expected ? wrong : null;
-  if (!expected) return wrong;
-  const cells = model.count * FAMILIES;
-  const { stock, income, load, team, standing, outside, beside, ramp, closing, losing, earned, opened } = book;
-  if (Object.keys(book).length !== 12) return wrong;
-  for (const [list, length] of [[stock, cells], [income, cells], [load, cells], [team, cells], [standing, cells], [outside, CONTESTED.length * (counties + 1)], [beside, CONTESTED.length * (counties + 1)], [opened, 3]] as const)
-    if (!(list instanceof Float64Array) || list.length !== length || !list.every((value) => Number.isFinite(value) && value >= 0)) return wrong;
-  if (!(earned instanceof Float64Array) || earned.length !== cells || !earned.every(Number.isFinite)) return wrong;
-  for (const [list, most] of [[ramp, config.entry.ramp], [closing, config.exit.months], [losing, config.exit.years]] as const)
-    if (!(list instanceof Uint8Array) || list.length !== cells || !list.every((value) => value <= most)) return wrong;
-  if (!((opened[0] as number) > 0) || !((opened[1] as number) > 0) || !Number.isInteger(opened[2]) || !load.every((value) => value <= 1 + 1e-12)) return wrong;
-  for (let at = 0; at < cells; at++) {
-    const contested = CONTESTED.includes(INDUSTRY_FAMILIES[at % FAMILIES] as IndustryFamily);
-    const running = (income[at] as number) > 0 || (team[at] as number) > 0 || (load[at] as number) > 0;
-    // Only a contested business is started, judged or wound down, and none is both growing and closing.
-    if (((ramp[at] as number) > 0 || (closing[at] as number) > 0 || (losing[at] as number) > 0) && (!running || !contested || ((ramp[at] as number) > 0 && ((closing[at] as number) > 0 || (losing[at] as number) > 0)))) return wrong;
-    if (earned[at] !== 0 && (!contested || (!running && (stock[at] as number) === 0))) return wrong;
-  }
-  return businessFailures(model, config, state).length ? wrong : null;
 }
 
 /** What must hold of the businesses at every month end: a closed bank has none, income stands on a volume, and accounts and trading are earned on what the bank's own balance sheet carries. */
@@ -778,7 +875,7 @@ export function businessFailures(model: IndustryModel, config: IndustryBusinesse
   return failures;
 }
 
-/** One business of the other banks together, dollars a year at the pace it stands at. */
+/** One business of the other banks together, dollars a year at the pace it stands at; mortgage banking at the pace of ordinary home lending, which the month's own income stands above or below. */
 export interface IndustryBusinessRow {
   readonly family: IndustryFamily;
   readonly banks: number;

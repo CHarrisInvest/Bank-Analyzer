@@ -251,17 +251,17 @@ describe('a business that loses money', () => {
 describe('through the game', () => {
   it('Januaries come and go with every invariant held, saved and loaded in the middle', () => {
     const s = fresh();
-    engine.advance(s, { target: { months: 6 }, stopOn: [] });
-    expect(bookOf(s).opened[2]).toBe(1);
-    // One growing and one closing, put there by hand as January would: the game plays on, saves and loads the same.
+    engine.advance(s, { target: { months: 5 }, stopOn: [] });
+    // One growing, put there on January's eve as the engine's own January would: the game plays on, saves and loads the same.
     const book = bookOf(s);
     businesses.review(banksOf(s), { draw: (bank) => (bank === ELM ? sure : never) });
-    book.closing[cell(BIRCH, MORTGAGE)] = 4;
+    book.opened[2] = 0;
+    engine.advanceMonth(s);
+    expect(book.opened[2]).toBe(1);
     const t = engine.load(engine.save(s));
     engine.advance(s, { target: { months: 6 }, stopOn: [] });
     engine.advance(t, { target: { months: 6 }, stopOn: [] });
     expect(engine.hash(t)).toBe(engine.hash(s));
-    expect(bookOf(s).income[cell(BIRCH, MORTGAGE)]).toBe(0);
     expect(bookOf(s).income[cell(ELM, BROKERAGE)]).toBeGreaterThan(0);
     const view = engine.industryBusinesses(s);
     expect(view?.families.map((row) => [row.starting, row.closing])).toEqual(INDUSTRY_FAMILIES.map((id) => [id === 'brokerageInsurance' ? 1 : 0, 0]));
@@ -273,6 +273,12 @@ describe('through the game', () => {
       (b) => { b.ramp[cell(BIRCH, 0)] = 1; },
       (b) => { b.earned[cell(CEDAR, TRUST)] = 1; },
       (b) => { b.opened[2] = 0.5; },
+      (b) => { b.opened[2] = 0; },
+      (b) => { b.ramp[cell(ELM, BROKERAGE)] = 5; },
+      (b) => { b.load[cell(ELM, BROKERAGE)] = 0.5; },
+      // A year of losses before there has been one, and a wind-down without them.
+      (b) => { b.losing[cell(BIRCH, TRUST)] = 1; },
+      (b) => { b.closing[cell(BIRCH, TRUST)] = 11; },
     ];
     spoiled.forEach((spoil, i) => {
       const g = engine.load(engine.save(s));

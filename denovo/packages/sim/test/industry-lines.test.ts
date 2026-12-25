@@ -382,6 +382,29 @@ describe('the switch, replays and saves', () => {
       (g) => { bookOf(g).beside = bookOf(g).beside.slice(1); },
       (g) => { bookOf(g).opened[0] = 0; },
       (g) => { Object.assign(bookOf(g), { more: 1 }); },
+      // Income without its clients, or clients without what they pay.
+      (g) => { bookOf(g).income[cell(BIRCH, BROKERAGE)] = (bookOf(g).income[cell(BIRCH, BROKERAGE)] as number) * 1.01; },
+      (g) => { bookOf(g).stock[cell(ELM, MORTGAGE)] = (bookOf(g).stock[cell(ELM, MORTGAGE)] as number) * 0.9; },
+      // A business nobody filed, started or bought.
+      (g) => { const b = bookOf(g); for (const list of [b.stock, b.income, b.standing]) list[cell(ALDER, TRUST)] = 1 * M; },
+      (g) => { const b = bookOf(g); for (const list of [b.stock, b.income, b.standing]) list[cell(ELM, BROKERAGE)] = 1 * M; },
+      (g) => { const b = bookOf(g); b.stock[cell(ELM, ACCOUNTS)] = deposits(banksOf(g), ELM); b.income[cell(ELM, ACCOUNTS)] = 1; },
+      (g) => { bookOf(g).standing[cell(BIRCH, ACCOUNTS)] = 1; },
+      (g) => { bookOf(g).standing[cell(BIRCH, TRADING)] = 1; },
+      (g) => { bookOf(g).standing[cell(BIRCH, TRUST)] = 0; },
+      // One bank's business gone, and all of them.
+      (g) => { const b = bookOf(g); for (const list of [b.stock, b.income, b.standing, b.load, b.team, b.earned]) list[cell(BIRCH, BROKERAGE)] = 0; },
+      (g) => { const b = bookOf(g); for (const list of [b.stock, b.income, b.standing, b.load, b.team, b.earned]) list.fill(0); },
+      (g) => { bookOf(g).outside.fill(0); },
+      (g) => { bookOf(g).beside.fill(0); },
+      // Its share of the usual costs is one for all it filed, with people where people are due.
+      (g) => { bookOf(g).load[cell(BIRCH, TRUST)] = 0.5; },
+      (g) => { bookOf(g).team[cell(BIRCH, TRUST)] = 0; },
+      (g) => { bookOf(g).team[cell(BIRCH, ACCOUNTS)] = 1; },
+      (g) => { bookOf(g).earned[cell(BIRCH, ACCOUNTS)] = 1; },
+      (g) => { bookOf(g).opened[0] = 5; },
+      (g) => { bookOf(g).opened[1] = 5; },
+      (g) => { bookOf(g).opened[2] = 2; },
     ];
     spoiled.forEach((spoil, i) => {
       const g = engine.load(engine.save(s));
