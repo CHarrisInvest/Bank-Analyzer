@@ -15,6 +15,7 @@ import { issueMatchedLoans, serviceMatchedLoan, type MatchedLoan } from '../src/
 import { buildIndustryModel, industryCreditParts } from '../src/industry/model';
 import { createIndustryState } from '../src/industry/state';
 import { industryFixture } from './industry-fixture';
+import { engine as sbaEngine, launch as launchSba, play as playSba } from '../bin/sba';
 import { landlord, fileOf, parted, titleOf } from './loan-live-fixture';
 import { last, need } from './syndication-fixture';
 
@@ -61,7 +62,15 @@ function kept(over: Partial<MaterialLoan>, id = 'cre_nonowner_office') {
     closePeriod(c.chart, ledger);
     expect(checkBank(c, bank)).toEqual([]);
     month++;
-    expect(savedArrearsProblem(grid, material, month)).toBeNull();
+    const room = { moved: () => 0, firstReset: c.loanRules.firstResetQuarter };
+    expect(savedArrearsProblem(grid, material, month, room)).toBeNull();
+    // Its months are what its interest says: one more or fewer is refused.
+    const { arrears } = loan;
+    if (arrears && arrears.months > 0 && month > 12) for (const more of [-1, 1]) {
+      loan.arrears = { ...arrears, months: arrears.months + more };
+      expect(savedArrearsProblem(grid, material, month, room)).not.toBeNull();
+      loan.arrears = arrears;
+    }
     if (loan.stage !== PAYING && loan.stage !== LATE.liquidation) expect(loan.arrears?.interest).toBeCloseTo(own, 4);
     else { expect(loan.arrears).toBeUndefined(); own = 0; }
     return { paid, missed, events };
@@ -81,7 +90,8 @@ describe('a loan kept one by one', () => {
   describe.each(KINDS)('%s', (_, over) => {
     it.each([[30, 1], [30, 4], [60, 2], [60, 5], [90, 3], [90, 6]] as const)('that catches up from %i days after %i months pays every month it missed, once', (days, months) => {
       const x = kept(over);
-      x.play();
+      // Past the quarters in which other loans may have joined its cohort at other rates.
+      for (let m = 0; m < 12; m++) x.play();
       if (days === 30) x.set('late', 1); else x.loan.health = 99;
       x.play();
       expect(x.loan.stage).toBe(days === 30 ? LATE.missed : LATE.troubled);
@@ -186,12 +196,72 @@ describe('in the game', () => {
   });
 });
 
+describe('the investors in guaranteed loans', () => {
+  const { catalog: c } = sbaEngine, { credit } = c, p = c.loans.findIndex((l) => l.id === 'sba_7a'), OWN = 60_000_000;
+  const names = ['late', 'lateCure', 'roll60', 'cure60', 'roll90', 'cure90'] as const;
+  // Until the test has them fall behind, no guaranteed loan does.
+  const hazard = (level: number) => (credit.intercept as Float64Array).fill(level, p * c.tiers, (p + 1) * c.tiers);
+  const calmly = <X>(run: () => X): X => {
+    const levels = credit.intercept.slice(), late = need(credit.late[p]);
+    hazard(-30); (credit.late as Float64Array)[p] = 0;
+    try { return run(); } finally { (credit.intercept as Float64Array).set(levels); (credit.late as Float64Array)[p] = late; }
+  };
+  const ready = calmly(() => {
+    const s = launchSba();
+    playSba(s, 6);
+    s.bank.loans.material.forming[p] = s.bank.loans.material.pending[p] = OWN;
+    playSba(s);
+    expect(sbaEngine.submitDecisions(s, { modes: { creditAdministration: 'manual' }, loanOffered: { sba_7a: false }, workouts: { program: { sba_7a: 'none' } } }).ok).toBe(true);
+    playSba(s, 4);
+    return sbaEngine.save(s);
+  });
+  it.each([[30, 1], [30, 2], [30, 3], [30, 4], [30, 5], [60, 2], [60, 4], [60, 5], [90, 3], [90, 5]] as const)('are paid their share when the loans catch up from %i days after %i months, kept by themselves and in the pool, and the bank its fee', (days, months) => {
+    const s = sbaEngine.load(ready), was = names.map((name) => need(credit[name][p])), levels = credit.intercept.slice();
+    const set = (name: (typeof names)[number], value: number) => ((credit[name] as Float64Array)[p] = value);
+    const month = () => need(need(s.entityBooks?.sba?.[0]).history.at(-1)), positions = () => need(s.bank.loans.sba);
+    try {
+      hazard(-30);
+      for (const name of ['lateCure', 'cure60', 'cure90'] as const) set(name, 0);
+      set('roll90', 1e-12); set('roll60', days === 90 ? 1 : 0);
+      // Every loan falls behind at once: on a missed payment, or in trouble.
+      set('late', days === 30 ? 1 : 0);
+      if (days !== 30) { hazard(30); for (const loan of s.bank.loans.material.loans) loan.health = 30; }
+      playSba(s);
+      set('late', 0); hazard(-30);
+      expect(positions().every((x) => x.late === x.held)).toBe(true);
+      for (let m = 1; m < months; m++) { playSba(s); expect([month().servicing, month().collections]).toEqual([0, 0]); }
+      const before = structuredClone(positions()), stages = need(s.bank.loans.grid.late).slice();
+      expect(before.some((x) => x.loan) && before.some((x) => !x.loan)).toBe(true);
+      expect(stages.some((n) => n > 0)).toBe(true);
+      set(days === 30 ? 'lateCure' : days === 60 ? 'cure60' : 'cure90', 1);
+      if (days === 90) set('roll90', 1e-12);
+      playSba(s);
+      const h = month(), { grid } = s.bank.loans, quarter = s.bank.loans.material.quarter;
+      expect(positions().every((x) => x.late === 0)).toBe(true);
+      // By hand: every month missed at the loans' own rate, and half of this one, on what the investors hold.
+      const rate = (x: (typeof before)[number]) => need(grid.coupon[(p * c.tiers + x.tier) * grid.buckets + Math.min(grid.buckets - 1, quarter - x.quarter)]);
+      const owed = before.reduce((n, x) => n + (x.sold * (rate(x) * months + (s.rates.prime + x.spread) / 2)) / 12, 0);
+      const fee = before.reduce((n, x) => n + (x.sold * x.fee * (months + 0.5)) / 12, 0);
+      expect(h.scheduled + h.prepaid).toBe(0);
+      expect(Math.abs(h.collections - owed)).toBeLessThanOrEqual(before.length * 6);
+      expect(Math.abs(h.servicing - fee)).toBeLessThanOrEqual(before.length * 6);
+      // The bank's own part was paid the same months.
+      const own = before.reduce((n, x) => n + (x.held * rate(x) * months) / 12, 0);
+      expect(Math.abs(need(s.bank.loans.curedInterest[p]) - own)).toBeLessThanOrEqual(before.length * 6);
+      expect(s.bank.loans.guaranteedPaid).toBeUndefined();
+      expect(sbaEngine.hash(sbaEngine.load(sbaEngine.save(s)))).toBe(sbaEngine.hash(s));
+    } finally { names.forEach((name, i) => set(name, need(was[i]))); (credit.intercept as Float64Array).set(levels); }
+  });
+});
+
 describe('loans the bank sold whole, that their buyers service', () => {
-  it('earn their holder every month of interest but on what never catches up, whatever share is behind', () => {
+  it.each(['a missed payment', 'trouble that ends at sixty days'])('earn their holder every month of interest but on what never catches up, whatever share is behind: %s', (how) => {
     const c = buildCatalog(bankConfig), product = c.loans.findIndex((x) => x.id === 'auto_direct'), coupon = 0.0612, months = 24;
     // A fifth of what pays misses a payment each month and half of what is behind catches up; next to none of it is in trouble.
-    for (const [name, value] of [['late', 0.2], ['lateCure', 0.5], ['reaches', 1]] as const) (c.credit[name] as Float64Array)[product] = value;
-    (c.credit.intercept as Float64Array).fill(-30);
+    // Or a tenth or so falls into trouble, and catches up after two months.
+    const missing = how === 'a missed payment';
+    for (const [name, value] of [['late', missing ? 0.2 : 0], ['lateCure', 0.5], ['reaches', 1], ['roll60', 0], ['cure60', 1]] as const) (c.credit[name] as Float64Array)[product] = value;
+    (c.credit.intercept as Float64Array).fill(missing ? -30 : 2);
     const model = buildIndustryModel(bankConfig.industry, bankConfig.tiers, bankConfig.cohorts.aiSeasoningBucketMonths, industryFixture(), industryCreditParts(bankConfig), true);
     const rates = { fedFunds: 0.04, iorb: 0.04, sofr: 0.04, prime: 0.07, mortgage30y: 0.06, curveMonths: [3, 360], curveYields: [0.04, 0.04] }, s = createIndustryState(model, rates);
     const [sold] = issueMatchedLoans(0, [{ stock: 9e8, remaining: 47, match: { unfilled: 0, fills: [{ buyer: instId(1), principal: 9e8, price: 1, consideration: 9e8 }], listing: { month: 0, borrower: 'pool:player', right: 'whole' as const, monthlyLoss: 0, outside: true,
@@ -205,8 +275,8 @@ describe('loans the bank sold whole, that their buyers service', () => {
       // Had every dollar paid: a month on the average of what was owed at either end.
       due += (((loan.balance + next.balance) / 2) * coupon) / 12;
       interest += need(receipt).interest;
-      // What stands behind at the close has missed two months on average, less the half at each end.
-      owed = ((need(receipt).late?.early ?? 0) * coupon * 1.5) / 12;
+      // What stands behind at the close has missed two months on average, less the half at each end; in trouble, half are a month further on than the rest.
+      owed = ((need(receipt).late?.early ?? 0) * coupon * (missing ? 1.5 : 1)) / 12;
       loan = next;
     }
     expect(owed / due).toBeGreaterThan(0.005);

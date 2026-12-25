@@ -1,6 +1,8 @@
 import { savedArrearsProblem } from '../bank/arrears';
 import { commitmentsProblem } from '../bank/commitments';
+import type { MarketRates } from '../bank/market-rates';
 import { LATE } from '../kernels/loan-grid';
+import { pastRatesOf } from '../macro/rates';
 import { loanRecordsProblem } from './loan-records';
 import type { ShockModel } from '../shocks/disasters';
 import { shocksProblem } from '../shocks/shocks-validation';
@@ -243,6 +245,18 @@ function layoutMismatch(saved: unknown, fresh: unknown, path: string): string | 
   return null;
 }
 
+/** The furthest any market rate has stood from today's within so many months; no bound where the save's economy does not go back that far. */
+function ratesMoved(catalog: Catalog, { macro, rates }: GameState): (months: number) => number {
+  if (!macro) return () => 0;
+  const past = pastRatesOf(catalog.macro, macro), all = (r: MarketRates) => [r.fedFunds, r.iorb, r.sofr, r.prime, r.mortgage30y, ...r.curveYields], now = all(rates);
+  return (months) => {
+    if (months + 1 >= past.months) return Infinity;
+    let most = 0;
+    for (let ago = 0; ago <= months + 1; ago++) all(past.at(ago)).forEach((rate, i) => { most = Math.max(most, Math.abs(rate - (now[i] as number))); });
+    return most;
+  };
+}
+
 /**
  * What a save's product ids cannot show: a product whose term, a security whose longest maturity,
  * or a tier or vintage count that has changed since the save was written, and a state whose own
@@ -325,7 +339,7 @@ function stateProblem(catalog: Catalog, header: SaveHeader, state: GameState, re
   if (shocksWrong) return { code: 'corrupt', message: shocksWrong };
   const loansWrong = loanRecordsProblem(catalog, state, industry, markets, !!header.projection);
   if (loansWrong) return { code: 'corrupt', message: loansWrong };
-  const missedWrong = savedArrearsProblem(state.bank.loans.grid, state.bank.loans.material, state.meta.monthIndex);
+  const missedWrong = savedArrearsProblem(state.bank.loans.grid, state.bank.loans.material, state.meta.monthIndex, { moved: ratesMoved(catalog, state), firstReset: catalog.loanRules.firstResetQuarter });
   const drawnWrong = commitmentsProblem(catalog.credit, state.bank.loans.grid, state.bank.loans.material, state.meta.monthIndex, LATE.liquidation);
   if (drawnWrong) return { code: 'corrupt', message: drawnWrong };
   if (missedWrong) return { code: 'corrupt', message: missedWrong };

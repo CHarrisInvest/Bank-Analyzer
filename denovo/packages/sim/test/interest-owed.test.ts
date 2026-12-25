@@ -135,6 +135,21 @@ describe('interest missed', () => {
     }
   });
 
+  it('goes on being owed as the oldest cohort kept joins all that are older', () => {
+    const x = lent('auto_direct'), oldest = ((x.p * x.c.tiers + TIER) * x.grid.buckets + x.grid.buckets - 2) * LATE_SLOTS + LATE.missed, all = oldest + LATE_SLOTS;
+    x.play();
+    x.odds('late', 0.2); x.odds('lateCure', 0);
+    // Its loans repaid very little meanwhile, and all of them that missed a payment still behind.
+    while (need(x.grid.arrears)[oldest] === 0) { x.play(); x.odds('late', 0); }
+    while (need(x.grid.arrears)[oldest] !== 0) {
+      const before = sum(need(x.grid.arrears));
+      x.play();
+      expect(sum(need(x.grid.arrears))).toBeGreaterThan(before);
+      expect(sum(x.loans.arrears.begin)).toBe(before);
+    }
+    expect(need(x.grid.arrears)[all]).toBeGreaterThan(0);
+  });
+
   it('goes with a loan sold in default', () => {
     const x = lent('auto_direct');
     x.play();

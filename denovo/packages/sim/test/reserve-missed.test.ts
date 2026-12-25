@@ -12,14 +12,18 @@ import { instId } from '../src/core/ids';
 import { buildIndustryModel, industryCreditParts } from '../src/industry/model';
 import { createIndustryState } from '../src/industry/state';
 import { createMatchedCredit } from '../src/industry/matched-credit';
-import { issueMatchedLoans } from '../src/industry/matched-loans';
+import { issueMatchedLoans, serviceMatchedLoan } from '../src/industry/matched-loans';
 import { LATE, LATE_SLOTS } from '../src/kernels/loan-grid';
 import { industryFixture } from './industry-fixture';
 import { landlord } from './loan-live-fixture';
 import { engine } from './syndication-fixture';
 
 const c = engine.catalog, m = c.credit;
-const at = (id: string) => c.loans.findIndex((p) => p.id === id);
+const at = (id: string) => {
+  const p = c.loans.findIndex((x) => x.id === id);
+  if (p < 0) throw Error('No product ' + id);
+  return p;
+};
 const OWED = 1_000_000_00, TIER = 2, AGE = 3, RATE = 0.0625, MONTHS = 48;
 
 /** One cohort of a product, `late` cents of it in a stage, and what it should carry with no overlay. */
@@ -59,7 +63,8 @@ function byHand(p: number, { rates, cell }: ReturnType<typeof carried>) {
 }
 
 describe('the reserve on loans one payment behind', () => {
-  it.each(['auto_direct', 'ci_term', 'res_2nd_fixed'].map((id) => at(id)).filter((p) => p >= 0))('is a paying loan’s, by hand: product %i, none, some and all of it late', (p) => {
+  it.each(['auto_direct', 'ci_term', 'res_1st_fixed30', 'home_equity_closed'])('is a paying loan’s, by hand: %s, none, some and all of it late', (id) => {
+    const p = at(id);
     const paying = carried(p);
     expect(paying.acl).toBeGreaterThan(0);
     expect(Math.abs(paying.acl - byHand(p, paying))).toBeLessThanOrEqual(1);
@@ -70,10 +75,19 @@ describe('the reserve on loans one payment behind', () => {
     }
   });
 
-  it('is a paying card’s, and every product’s alike; the other stages keep their own odds', () => {
-    const card = c.loans.findIndex((p) => p.id.startsWith('credit_card_')), pay = 0.05;
-    const paying = carried(card, 0, LATE.missed, pay);
+  it('is a paying card’s, by hand, and every product’s alike; the other stages keep their own odds', () => {
+    const card = at('credit_card_consumer'), pay = 0.05, paying = carried(card, 0, LATE.missed, pay);
+    // The statement in hand alone: each month some default and lose what a default of the card does, and the rest pay down a twentieth.
+    const { forecastQuarters: ahead, reversionQuarters: back } = q.credit.allowance, { rates, cell } = paying;
+    let owed = 1, lost = 0;
+    for (let j = 0; j < MONTHS / 3; j++) {
+      const way = Math.min(1, Math.max(0, j - ahead + 1) / (back + 1));
+      const odds = Math.exp(need(rates.standing[cell])) * Math.exp(need(m.scale[card]) * need(m.longRun[card]) * way) * need(m.seasoningOdds[card * m.buckets + Math.min(AGE + j, m.buckets - 1)]);
+      const year = odds / (1 + odds), month = 1 - (1 - year * 0.25 * (1 + 0.375 * year)) ** (1 / 3), now = need(rates.lossGivenDefault[cell]), loss = now + (need(m.lgd[card]) - now) * way;
+      for (let k = 0; k < 3; k++) { lost += owed * month * loss; owed *= (1 - month) * (1 - pay); }
+    }
     expect(paying.acl).toBeGreaterThan(0);
+    expect(Math.abs(paying.acl - OWED * lost)).toBeLessThanOrEqual(1);
     for (const late of [OWED / 4, OWED]) expect(carried(card, late, LATE.missed, pay).acl).toBe(paying.acl);
     c.loans.forEach((product, p) => {
       if (product.id === 'equipment_lease') return;
@@ -100,17 +114,37 @@ describe('the reserve on loans one payment behind', () => {
     expect(required()).toBe(paying);
   });
 
-  it('of a title the player holds is a paying title’s', () => {
+  it('of a title the player holds is what the same title carries with every loan of it paying', () => {
     const model = buildIndustryModel(q.industry, q.tiers, q.cohorts.aiSeasoningBucketMonths, industryFixture(), industryCreditParts(q), true);
-    const rates = { fedFunds: 0.04, iorb: 0.04, sofr: 0.04, prime: 0.07, mortgage30y: 0.06, curveMonths: [3, 360], curveYields: [0.04, 0.04] };
-    const s = createIndustryState(model, rates), product = at('ci_term'), face = 4e8;
-    // Bought of the outside servicer a month ago, all of it one payment behind as it was joined, or none.
+    const rates = { fedFunds: 0.04, iorb: 0.04, sofr: 0.04, prime: 0.07, mortgage30y: 0.06, curveMonths: [3, 360], curveYields: [0.04, 0.04] }, past = { months: 240, at: () => rates };
+    const s = createIndustryState(model, rates), product = at('ci_term'), face = 4e8, book = model.books.findIndex((b) => b.id === 'ci');
+    const local = { conditions: createBookConditions(m), basis: ordinaryBasis(c) };
+    // None of the seller's loans is in trouble: all that is behind has missed a payment.
+    (model.credit.intercept as Float64Array).fill(-30);
+    s.startCycle.fill(0);
     const [issued] = issueMatchedLoans(0, [{ stock: face, remaining: 47, match: { unfilled: 0, fills: [{ buyer: 'player' as const, principal: face, price: 1, consideration: face }],
       listing: { month: 0, borrower: 'pool:0:ci', right: 'whole' as const, monthlyLoss: 0, outside: true,
         lot: { owner: instId(0), product, tier: TIER, bucket: 1, cell: 1, coupon: RATE, remaining: MONTHS, principal: face, whole: true, partial: 0 } } } }]);
-    const pass = createMatchedCredit(c, model, null).open(s, { month: 0, daysInMonth: 31, past: { months: 240, at: () => rates }, player: createBookConditions(m) });
-    const [row] = pass.assess({ issued: [need(issued)], serviced: [] }, { conditions: createBookConditions(m), basis: ordinaryBasis(c) });
-    expect(need(row).acl).toBeGreaterThan(0);
+    const after = (share: number) => {
+      (model.credit.late as Float64Array)[book] = share;
+      const pass = createMatchedCredit(c, model, null);
+      let loan = need(need(issued).loans[0]), row: ReturnType<ReturnType<typeof pass.open>['assess']>[number] | undefined, behind = 0;
+      for (let month = 1; month <= 3; month++) {
+        s.creditMonths = month;
+        const open = pass.open({ ...s, matched: { rights: [{ book, loan }], positions: [] } } as never, { month, daysInMonth: 30, past, player: local.conditions });
+        const [receipt] = open.receipts;
+        behind = need(receipt).late?.early ?? 0;
+        loan = serviceMatchedLoan(c.credit, loan, need(receipt)).loan;
+        row = open.assess({ issued: [], serviced: [{ loan }] }, local)[0];
+      }
+      return { acl: need(row).acl, balance: loan.balance, behind };
+    };
+    const [paying, missing] = [after(0), after(0.3)];
+    expect(paying.behind).toBe(0);
+    expect(missing.behind).toBeGreaterThan(missing.balance * 0.3);
+    expect(missing.balance).toBe(paying.balance);
+    expect(paying.acl).toBeGreaterThan(0);
+    expect(missing.acl).toBe(paying.acl);
   });
 
   it('closes the shortfall of a storm’s month, and the allowance rolls forward', () => {

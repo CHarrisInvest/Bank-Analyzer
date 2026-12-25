@@ -71,14 +71,13 @@ export function missInterest(grid: LoanGrid, book: MaterialBook, month: ArrearsM
   }
   const width = tiers * buckets;
   for (let p = 0; p < products; p++) {
-    let begin = 0, missed = 0;
+    let missed = 0;
     if (!grid.issuing?.[p]) for (let k = 0, cell = p * width; k < width; k++, cell++) {
       if (balance[cell] === 0) continue;
       const at = cell * LATE_SLOTS;
       for (let stage = 0; stage < LATE.liquidation; stage++) {
         let amount = late[at + stage] as number;
         const owed = arrears[at + stage] as number;
-        begin += owed;
         if (amount === 0) continue;
         const kept = own.size > 0 ? own.get(at + stage) : undefined;
         if (kept) amount -= kept.balance;
@@ -89,7 +88,8 @@ export function missInterest(grid: LoanGrid, book: MaterialBook, month: ArrearsM
       }
     }
     if (opening) {
-      month.begin[p] = begin;
+      // What the last month closed with, and not what the books show now: a quarter's roll that lost any of it would not tie.
+      month.begin[p] = (month.begin[p] as number) + (month.missed[p] as number) - (month.paid[p] as number) - (month.forgone[p] as number);
       month.missed[p] = missed;
       month.paid[p] = 0;
       month.forgone[p] = 0;
@@ -125,11 +125,23 @@ export function arrearsProblem(grid: LoanGrid, month: ArrearsMonth): string | nu
 /** The least months a loan has been behind at a month's end, by the stage it is in; one in trouble has been in it since this month, and no longer. */
 const LEAST_MONTHS = [0, 0, 1, 2];
 
+/** What a save's rates say of how far a loan's may have moved. */
+export interface RateRoom {
+  readonly moved: (months: number) => number;
+  readonly firstReset: ArrayLike<number>;
+}
+/** How far a cohort's rate may move by itself, as loans join it in its first quarters or are put on easier terms: a year's rate. */
+const COHORT_ROOM = 0.02;
+
+
 /**
  * What a save must also show, at a month's end: missed interest stands only against loans that may catch up; every loan behind has missed at least the half month just accrued, one
- * that fell behind this month that and no more, and none more than its months at a rate of 100% a year.
+ * that fell behind this month that and no more, and none more than its months at a rate of 100% a year. A loan kept one by
+ * one is held to its months, which set the fee on what others hold of it: what it has missed is that many months at its
+ * rate now, as far as its rate can have moved in them. `moved` gives the furthest any market rate has stood from today's
+ * in so many months; loans old enough to have had their rate set again (`firstReset`, by product) may have moved further.
  */
-export function savedArrearsProblem(grid: LoanGrid, book: MaterialBook, monthIndex: number): string | null {
+export function savedArrearsProblem(grid: LoanGrid, book: MaterialBook, monthIndex: number, room?: RateRoom): string | null {
   const { arrears, coupon, buckets } = grid;
   if (!arrears) return null;
   const wrong = 'the interest that loans behind have missed is not what they owe';
@@ -146,6 +158,11 @@ export function savedArrearsProblem(grid: LoanGrid, book: MaterialBook, monthInd
     if (!Number.isSafeInteger(months) || !Number.isFinite(interest)) return wrong;
     if (months < (LEAST_MONTHS[loan.stage] as number) || (loan.stage === LATE.troubled && months !== 0) || months >= monthIndex - loan.made) return wrong;
     if (interest < least || (months === 0 && interest !== least) || interest > most(loan.balance, months)) return wrong;
+    const age = book.quarter - loan.cohort, first = room ? (room.firstReset[loan.product] as number) : 0, year = coupon[cell] as number;
+    if (room && year > 0 && age < buckets - 1 && !(first > 0 && age >= first)) {
+      const own = room.moved(months) + (age * 3 <= months + 2 || (grid.modified?.[cell] as number) > 0 ? COHORT_ROOM : 0);
+      if (Math.abs(interest / (2 * half(loan.balance, year)) - months - 0.5) > 0.49 + ((months + 0.5) * own) / year) return wrong;
+    }
     const row = own.get(slot) ?? { balance: 0, interest: 0 };
     own.set(slot, { balance: row.balance + loan.balance, interest: row.interest + roundHalfAway(interest) });
   }

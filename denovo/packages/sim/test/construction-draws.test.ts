@@ -18,6 +18,7 @@ const params = loanParams(c, marketRatesFromMacro({ fedFundsEffective: 0.0363, i
 const still = { ...params, smm: new Float64Array(P) }, early = { ...params, smm: new Float64Array(P).fill(0.02) };
 const settings = { program: 0, houseLimitShare: 1, participate: true };
 const CAPITAL = $(88_500_000);
+const odds60 = [c.credit.roll60.slice(), c.credit.cure60.slice()] as const;
 
 /** A bank that closes the loans of `closes` month by month, each kept by itself where it is large enough, and nothing else. */
 function builder(prepays = false) {
@@ -160,6 +161,38 @@ describe('home construction loans kept one by one', () => {
     } finally { lists.forEach((l, i) => (l[p] = was[i] ?? 0)); }
   }));
 
+  it('of a cohort that comes due leave the one that is behind its own commitment', () => {
+    const { late, lateCure } = c.credit, was = [need(late[p]), need(lateCure[p])], x = builder();
+    try {
+      (late as Float64Array)[p] = 0; (lateCure as Float64Array)[p] = 0;
+      x.play({ closes: [$(1_200_000)], pool: $(120_000) });
+      x.play({ closes: [$(600_000)] });
+      for (let month = 2; month < 9; month++) x.play();
+      // The second loan alone falls behind, and draws no more; the rest of its cohort draws on and comes due.
+      const behind = need(x.material.loans[1]), owed = behind.balance, slot = cellOf(x.grid, x.material, behind) * LATE_SLOTS + LATE.troubled;
+      behind.stage = LATE.troubled;
+      need(x.grid.late)[slot] = owed;
+      (c.credit.roll60 as Float64Array)[p] = 0; (c.credit.cure60 as Float64Array)[p] = 0;
+      behind.arrears = { months: 0, interest: 0 };
+      for (let month = 9; month < 13; month++) x.play();
+      expect(x.material.loans).toEqual([behind]);
+      expect([x.held(), behind.balance]).toEqual([owed, owed]);
+      expect(Math.abs(x.undrawn() - (need(behind.committed) - owed))).toBeLessThan(1);
+    } finally { (late as Float64Array)[p] = was[0] ?? 0; (lateCure as Float64Array)[p] = was[1] ?? 0; (c.credit.roll60 as Float64Array).set(odds60[0]); (c.credit.cure60 as Float64Array).set(odds60[1]); }
+  });
+
+  it('past the most records a bank keeps, are kept by the size of their commitment', () => calmly(() => {
+    const { threshold } = c.config.material, most = threshold.most, x = builder();
+    try {
+      Object.assign(threshold, { most: 2 });
+      x.play({ closes: [$(600_000)] });
+      for (let month = 1; month < 5; month++) x.play();
+      // By then the first has drawn five of its twelve parts, and owes more than either of the two that close.
+      x.play({ closes: [$(700_000), $(650_000)] });
+      expect(x.material.loans.map((loan) => loan.lent)).toEqual([$(700_000), $(650_000)]);
+    } finally { Object.assign(threshold, { most }); }
+  }));
+
   it('sold, or sold in part, take what is still to be drawn with them', () => calmly(() => {
     const x = builder();
     // Made a month apart, so that neither has drawn its cohort's share.
@@ -214,6 +247,10 @@ describe('a bank that lends for home construction', () => {
     }
     expect(most).toBeGreaterThan(3);
     const loan = need(s.bank.loans.material.loans.find((l) => l.committed !== undefined));
+    // Its share of the legal limit is all the bank has agreed to lend, not what is out.
+    const view = engine.materialLoans(s), shown = need(view.loans.find((l) => l.id === loan.id));
+    expect(shown.balance).toBe(loan.balance / 100);
+    expect(shown.ofLimit).toBeCloseTo(need(loan.committed) / 100 / view.legalLimit, 6);
     const refused = (change: (loan: MaterialLoan, copy: GameState) => void) => {
       const copy = engine.load(engine.save(s));
       change(need(copy.bank.loans.material.loans.find((l) => l.id === loan.id)), copy);

@@ -330,5 +330,86 @@
   "tests": [
    "packages/sim/test/owned-company-bills.test.ts"
   ]
+ },
+ {
+  "name": "interest: investors in a guaranteed loan paid one month",
+  "file": "packages/sim/src/businesses/sba.ts",
+  "from": "{ interest: was.arrears.interest / was.held, months: was.arrears.months }",
+  "to": "{ interest: was.arrears.interest / was.held / was.arrears.months, months: 1 }",
+  "tests": [
+   "packages/sim/test/interest-holders.test.ts"
+  ]
+ },
+ {
+  "name": "interest: investors in the pool of guaranteed loans paid nothing",
+  "file": "packages/sim/src/businesses/sba.ts",
+  "from": "round((paying * (s.rates.prime + x.spread)) / 12 + after * back.interest)",
+  "to": "round((paying * (s.rates.prime + x.spread)) / 12 + (x.loan ? after * back.interest : 0))",
+  "tests": [
+   "packages/sim/test/interest-holders.test.ts"
+  ]
+ },
+ {
+  "name": "interest: the bank's fee on guaranteed loans for no month missed",
+  "file": "packages/sim/src/businesses/sba.ts",
+  "from": "(paying + after * back.months) * x.fee",
+  "to": "paying * x.fee",
+  "tests": [
+   "packages/sim/test/interest-holders.test.ts"
+  ]
+ },
+ {
+  "name": "interest: a save may count a loan's months as it likes",
+  "file": "packages/sim/src/bank/arrears.ts",
+  "from": "> 0.49 + ((months + 0.5) * own) / year) return wrong;",
+  "to": "> 1e9) return wrong;",
+  "tests": [
+   "packages/sim/test/interest-holders.test.ts"
+  ]
+ },
+ {
+  "name": "interest: the oldest cohort's lost as it joins the rest",
+  "file": "packages/sim/src/kernels/loan-kernels.ts",
+  "from": "        arrears[to * LATE_SLOTS + s] = (arrears[to * LATE_SLOTS + s] as number) + (arrears[from * LATE_SLOTS + s] as number);\n",
+  "to": "",
+  "tests": [
+   "packages/sim/test/interest-owed.test.ts"
+  ]
+ },
+ {
+  "name": "interest: a title's loans in trouble lose their first month",
+  "file": "packages/sim/src/industry/matched-credit.ts",
+  "from": "- (on + back60) * rate60 + troubled;",
+  "to": "- (on + back60) * rate60;",
+  "tests": [
+   "packages/sim/test/interest-holders.test.ts"
+  ]
+ },
+ {
+  "name": "construction: the pools read before the records' quarter turns",
+  "file": "packages/sim/src/bank/loan-book.ts",
+  "from": "openDraws(book.grid, book.material, 1)",
+  "to": "openDraws(book.grid, book.material)",
+  "tests": [
+   "packages/sim/test/construction-draws.test.ts"
+  ]
+ },
+ {
+  "name": "construction: records kept by what is drawn",
+  "file": "packages/sim/src/bank/material.ts",
+  "from": "committedOf(b) - committedOf(a)",
+  "to": "b.balance - a.balance",
+  "tests": [
+   "packages/sim/test/construction-draws.test.ts"
+  ]
+ },
+ {
+  "name": "construction: the view's share of the limit on what is drawn",
+  "file": "packages/sim/src/game/material-views.ts",
+  "from": "committedOf(loan) / legal",
+  "to": "loan.balance / legal",
+  "tests": [
+   "packages/sim/test/construction-draws.test.ts"
+  ]
  }
 ]

@@ -93,6 +93,8 @@ export interface LoanBook {
   /** The loans kept one by one (07 §10): records of single loans, each a slice of its cohort in the grid. */
   material: MaterialBook;
   sba?: SbaPosition[];
+  /** Within a month: what borrowers of guaranteed loans kept with their cohorts paid on catching up, by cell. Read and removed as their investors are paid (`businesses/sba.ts`); never in a saved game. */
+  guaranteedPaid?: Map<number, number>;
   /** Foreclosures under way, property taken in foreclosure, and how often modified loans fail again (07 §8.3, §8.4). */
   workouts: WorkoutBook;
   /** Loans held for sale, the month's sales, and fees paid to partners and not yet expensed (07 §11, §14). */
@@ -761,7 +763,7 @@ export function holdPropertyTaken(catalog: Catalog, book: LoanBook, ledger: Ledg
 export function chargeOffLoans(catalog: Catalog, book: LoanBook, ledger: Ledger, period: number, rates: LossRates = ordinaryRates(catalog, book), draws: Rng | null = null, plan: WorkoutPlan = ordinaryPlan(catalog)): void {
   const model = catalog.credit;
   const products = catalog.loans.length;
-  const flows = createDelinquencyFlows(products);
+  const flows = { ...createDelinquencyFlows(products), ...(book.sba?.length ? { paidByCell: new Map<number, number>() } : {}) };
   const { workouts } = book;
   const stock = inForeclosure(catalog, book.grid, new Float64Array(products));
   const workout = workoutOf(catalog, workouts, plan.settings, plan.pace, stock, plan.struck);
@@ -783,6 +785,7 @@ export function chargeOffLoans(catalog: Catalog, book: LoanBook, ledger: Ledger,
   closeDraws(book.grid, book.material, open);
   forgo(book, flows.forgone);
   book.arrears.paid.set(flows.arrearsPaid);
+  if (flows.paidByCell) book.guaranteedPaid = flows.paidByCell;
   settleWorkouts(catalog, book.grid, workouts, plan.settings, stock, taken, period);
   scheduleRecoveries(model, book.recoveries, flows, true);
   const off: PostingLine[] = [];

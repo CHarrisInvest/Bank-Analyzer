@@ -40,6 +40,8 @@ export interface DelinquencyFlows {
   /** Of what loans behind had missed (`LoanGrid.arrears`): what of `curedInterest` was paid out of it, and what will never be paid. */
   readonly arrearsPaid: Float64Array;
   readonly forgone: Float64Array;
+  /** Where the caller asks, for the product sold in guaranteed parts: `arrearsPaid` by cell, for the investors to be paid on the same. */
+  readonly paidByCell?: Map<number, number>;
   /** Principal that became 30 days late, and that caught up from any stage. */
   readonly entered: Float64Array;
   readonly cured: Float64Array;
@@ -128,7 +130,7 @@ export function stepDelinquency(model: CreditModel, grid: LoanGrid, bank: number
         const slot = cell * LATE_SLOTS;
         // Loans kept one by one move from stage to stage on their own: what moves here is the rest of the cohort.
         const kept = apart ? at * LATE_SLOTS : 0;
-        const behind = lateIn(late, cell);
+        const behind = lateIn(late, cell), paidBefore = arrearsPaid;
         // A card pays its months missed at the month's rate: nothing is kept against it, and what stood from before it had a statement of its own is given up.
         if (card && arrears && behind > 0) for (let s = 0; s < LATE_SLOTS; s++) {
           forgone += arrears[slot + s] as number;
@@ -340,6 +342,7 @@ export function stepDelinquency(model: CreditModel, grid: LoanGrid, bank: number
           }
         }
         balance[cell] = left;
+        if (p === guaranteed && arrearsPaid > paidBefore) flows.paidByCell?.set(cell, arrearsPaid - paidBefore);
       }
     }
     if (line?.called) throw Error('Unassigned collateral call');
