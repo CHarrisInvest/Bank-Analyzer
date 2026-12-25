@@ -1,13 +1,13 @@
 import {describe,expect,it} from 'vitest';
 import {bankConfig,type BankConfig} from '@denovo/config';
-import type {DecisionPatch,GameState} from '../src/index';
+import {createEngine,type DecisionPatch,type GameState} from '../src/index';
 import {credit,debit,post} from '../src/accounting/ledger';
 import {taxLate} from '../src/businesses/books';
 import {earmarked,wanting} from '../src/businesses/community';
 import {discharged} from '../src/businesses/agency-license';
 import {cents} from '../src/core/money';
 import {beforeCommunity} from './previous-books';
-import {ask,balance,bench,bounds,child,company,desk,last,need,partner,sub,takes,terms} from '../bin/community';
+import {ask,balance,bench,bounds,child,company,desk,last,need,partner,route,sub,takes,terms} from '../bin/community';
 
 const b=bench(),{engine,play,sign}=b,c=engine.catalog;
 const saver=(e:typeof engine)=><T>(make:()=>GameState)=>{let bytes:Uint8Array|undefined;return ()=>e.load(bytes??=e.save(make()));};
@@ -43,20 +43,25 @@ describe('a payment that falls due without the cash for it',()=>{
   // To the cent: the same month with one cent more pays it.
   expect(month(s2,'subsidiary',x=>{drain(x,25000000+cost);})).toMatchObject({drawn:25000000,missed:0});
  });
- it('income tax waits for cash as it falls due, is told apart from what is paid, and is paid first when cash comes',()=>{
-  // A corporation that puts every cent to work owes tax on interest it has lent out again.
-  const rich:BankConfig={...bankConfig,community:{...bankConfig.community,platform:{own:1,partner:1},review:1,monitor:1,team:{...bankConfig.community.team,officer:1,analyst:1},loan:{...bankConfig.community.loan,spread:[.03,.045]}}};
-  const e=bench(rich),s=e.working(sub,200000000);
-  let seen=0;
-  for(let m=0;m<30&&!seen;m++){
-   const cash=balance(e.engine,child(s).ledger,'1120');
-   if(cash>10000000&&status(s)==='effective')e.sign(s,e.order(s,takes(...ask(s,[{kind:'deposit',amount:10000000}]))));
-   e.play(s);
-   seen=taxLate(child(s),s.meta.monthIndex-1);
-   expect(balance(e.engine,child(s).ledger,'1120')).toBeGreaterThanOrEqual(0);
-   e.engine.load(e.engine.save(s));
-  }
-  expect(seen).toBeGreaterThan(0);
+ it('income tax waits for cash as it falls due, apart from what is paid, and comes first when cash does',()=>{
+  // A corporation that costs next to nothing owes tax on what its deposit pays. Its cash is taken away by hand, so this month's own checks are left out.
+  const q=bankConfig.community,rich:BankConfig={...bankConfig,community:{...q,platform:{own:1,partner:1},review:1,monitor:1,team:{...q.team,officer:1,analyst:1}}};
+  const e=bench(rich),loose=createEngine(rich,{checkInvariants:false}),s=e.working({...sub,route:{...route,platformCents:1}},200000000);
+  e.sign(s,e.order(s,takes(...ask(s,[{kind:'deposit',amount:100000000,months:36}]))));e.play(s,4);
+  while(s.meta.monthIndex%3)e.play(s);
+  const {federal,state}=need(child(s).history.at(-1)).tax,owed=child(s).tax.payable,interest=Math.round(100000000*need(last(s).book[0]).rate/12);
+  expect([owed>0,federal.unpaid+state.unpaid]).toEqual([true,owed]);
+  const month=()=>loose.advance(s,{target:{months:1},stopOn:[]}),bills=last(s).cost;
+  drain(s,1000-interest+bills);month();
+  // The federal part first, as far as the thousand cents go; the rest is told and stops intake.
+  expect(child(s).history.at(-1)).toMatchObject({late:{federal:federal.unpaid-1000,state:state.unpaid},settlement:{federal:{paid:1000},state:{paid:0}}});
+  expect(balance(loose,child(s).ledger,'1120')).toBe(0);
+  expect(taxLate(child(s),s.meta.monthIndex-1)).toBe(owed-1000);
+  month();
+  // A month that is no quarter's start pays what waited, and only that.
+  expect(child(s).history.at(-1)?.late).toBeUndefined();
+  expect(need(child(s).history.at(-1)).settlement).toMatchObject({federal:{paid:federal.unpaid-1000},state:{paid:state.unpaid}});
+  expect([last(s).finding,status(s)]).toEqual([true,'suspended']);
  });
  it('its owner may bring what it lacks once it is suspended or winding down, and no more',()=>{
   const s=cdc();
