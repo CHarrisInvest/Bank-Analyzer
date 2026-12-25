@@ -231,7 +231,7 @@
  {
   "name": "hires at once",
   "file": "packages/sim/src/businesses/title-company.ts",
-  "from": "partner?0:wanted<d.seats?hiring.staffMonths:hiring.producerMonths",
+  "from": "partner?0:wanted<seats?hiring.staffMonths:hiring.producerMonths",
   "to": "0",
   "tests": [
    "packages/sim/test/title-company-study.test.ts",
@@ -291,6 +291,213 @@
   "tests": [
    "packages/sim/test/title-company.test.ts",
    "packages/sim/test/title-company-study.test.ts"
+  ]
+ },
+ {
+  "name": "hiring freeze ignored",
+  "file": "packages/sim/src/businesses/title-company.ts",
+  "from": "if(wanted>seats&&frozen&&!partner)",
+  "to": "if(false)",
+  "tests": [
+   "packages/sim/test/title-company-people.test.ts"
+  ]
+ },
+ {
+  "name": "a hire a freeze holds is forgotten",
+  "file": "packages/sim/src/businesses/title-company.ts",
+  "from": "severed:0,...(old?{change:old}:{})}",
+  "to": "severed:0}",
+  "tests": [
+   "packages/sim/test/title-company-people.test.ts"
+  ]
+ },
+ {
+  "name": "a freeze keeps people from leaving",
+  "file": "packages/sim/src/businesses/title-company.ts",
+  "from": "if(wanted>seats&&frozen&&!partner)",
+  "to": "if(frozen&&!partner)",
+  "tests": [
+   "packages/sim/test/title-company-people.test.ts"
+  ]
+ },
+ {
+  "name": "a stopped company keeps its people",
+  "file": "packages/sim/src/businesses/title-company.ts",
+  "from": "if(stopped)return Math.min(seats,p.closers,p.mode==='manual'?seats:1);",
+  "to": "if(stopped)return seats;",
+  "tests": [
+   "packages/sim/test/title-company-people.test.ts"
+  ]
+ },
+ {
+  "name": "a stopped company hires",
+  "file": "packages/sim/src/businesses/title-company.ts",
+  "from": "Math.min(seats,p.closers,p.mode==='manual'?seats:1)",
+  "to": "Math.min(p.closers,p.mode==='manual'?p.closers:1)",
+  "tests": [
+   "packages/sim/test/title-company-people.test.ts"
+  ]
+ },
+ {
+  "name": "a rule keeps idle people",
+  "file": "packages/sim/src/businesses/title-company.ts",
+  "from": "p.mode==='manual'?seats:1)",
+  "to": "seats)",
+  "tests": [
+   "packages/sim/test/title-company-people.test.ts"
+  ]
+ },
+ {
+  "name": "people of a save not worked again",
+  "file": "packages/sim/src/businesses/title-company.ts",
+  "from": "if(!same([h.seats,h.severed,h.change],[staffing.seats,staffing.severed,staffing.change]))return true;",
+  "to": "",
+  "tests": [
+   "packages/sim/test/title-company-people.test.ts"
+  ]
+ },
+ {
+  "name": "hire under way not proved",
+  "file": "packages/sim/src/businesses/title-company.ts",
+  "from": "!same(d.change,last?.change)||",
+  "to": "",
+  "tests": [
+   "packages/sim/test/title-company-people.test.ts"
+  ]
+ },
+ {
+  "name": "freeze of a save not proved",
+  "file": "packages/sim/src/businesses/title-company.ts",
+  "from": "h.frozen!==s.decisions.staffing.hiringFreeze",
+  "to": "false",
+  "tests": [
+   "packages/sim/test/title-company-people.test.ts"
+  ]
+ },
+ {
+  "name": "unknown fields of a month load",
+  "file": "packages/sim/src/businesses/title-company.ts",
+  "from": "!only(h,ROW)||",
+  "to": "",
+  "tests": [
+   "packages/sim/test/title-company-people.test.ts"
+  ]
+ },
+ {
+  "name": "unknown fields of a company load",
+  "file": "packages/sim/src/businesses/title-company.ts",
+  "from": "!only(d,DESK)||",
+  "to": "",
+  "tests": [
+   "packages/sim/test/title-company-people.test.ts"
+  ]
+ },
+ {
+  "name": "an incident stops nothing",
+  "file": "packages/sim/src/businesses/title-company.ts",
+  "from": "!!s.incidents.tail||dueOf(s,d.id,month)>0;",
+  "to": "dueOf(s,d.id,month)>0;",
+  "tests": [
+   "packages/sim/test/title-company-people.test.ts"
+  ]
+ },
+ {
+  "name": "no ramp",
+  "file": "packages/sim/src/businesses/title-company.ts",
+  "from": "room:reason?0:Math.floor((partner?q.partner:seats*q.files)*ramp)",
+  "to": "room:reason?0:Math.floor(partner?q.partner:seats*q.files)",
+  "tests": [
+   "packages/sim/test/title-company-people.test.ts"
+  ]
+ },
+ {
+  "name": "license fee not asked in cash",
+  "file": "packages/sim/src/businesses/title-company.ts",
+  "from": "(!signing||deskCash(c,s,d)>=q.state.filing)",
+  "to": "true",
+  "tests": [
+   "packages/sim/test/title-company-people.test.ts"
+  ]
+ },
+ {
+  "name": "loan offices not counted",
+  "file": "packages/sim/src/businesses/title-company.ts",
+  "from": "+Number(guest.limited[k])+Number(guest.loanOffices[k])",
+  "to": "",
+  "tests": [
+   "packages/sim/test/title-company-people.test.ts"
+  ]
+ },
+ {
+  "name": "a forecast is refused every license",
+  "file": "packages/sim/src/businesses/title-company.ts",
+  "from": "draw()<odds:odds>0&&odds>=c.config.applications.odds.likely",
+  "to": "draw()<odds:false",
+  "tests": [
+   "packages/sim/test/title-company-people.test.ts"
+  ]
+ },
+ {
+  "name": "set up on a license about to end",
+  "file": "packages/sim/src/businesses/settle.ts",
+  "from": "titleCompanyBars(s,b).length>0||\n      // A license about to run out is no reason to form a company or to set it up.\n      licenseExpiry(b,o.month)<=o.month+1&&",
+  "to": "titleCompanyBars(s,b).length>0||\n      false&&",
+  "tests": [
+   "packages/sim/test/title-company-people.test.ts"
+  ]
+ },
+ {
+  "name": "what is owed shown as free",
+  "file": "packages/sim/src/businesses/selectors.ts",
+  "from": "?? owedAt(s.entityBooks, id, s.meta.monthIndex - 1);",
+  "to": "?? 0;",
+  "tests": [
+   "packages/sim/test/title-company-people.test.ts"
+  ]
+ },
+ {
+  "name": "who decides not carried over",
+  "file": "packages/sim/src/game/loop.ts",
+  "from": "titleCompanies:draft.entityBooks.titleCompanies.map(d=>d.exit!==undefined?d:",
+  "to": "titleCompanies:draft.entityBooks.titleCompanies.map(d=>d.id?d:",
+  "tests": [
+   "packages/sim/test/title-company-people.test.ts"
+  ]
+ },
+ {
+  "name": "closers not in the accounts",
+  "file": "packages/sim/src/businesses/profit.ts",
+  "from": "f.fte=closings.live||closings.ending?closings.seats:0;",
+  "to": "",
+  "tests": [
+   "packages/sim/test/title-company-people.test.ts"
+  ]
+ },
+ {
+  "name": "audits counted as saved",
+  "file": "packages/sim/src/businesses/title-company-economics.ts",
+  "from": "YEAR*(q.platform.partner+q.review)",
+  "to": "YEAR*q.platform.partner",
+  "tests": [
+   "packages/sim/test/title-company-people.test.ts"
+  ]
+ },
+ {
+  "name": "guidance promises the owner’s money",
+  "file": "packages/sim/src/businesses/selectors.ts",
+  "from": "nothing may be paid in, winding down included, until the standing is back",
+  "to": "it may still pay them in",
+  "tests": [
+   "packages/sim/test/title-company-people.test.ts"
+  ]
+ },
+ {
+  "name": "consent never runs out",
+  "file": "packages/sim/src/businesses/lifecycle.ts",
+  "from": "if (bars.length || !consent) {\n      c.status = 'expired';",
+  "to": "if (bars.length) {\n      c.status = 'expired';",
+  "tests": [
+   "packages/sim/test/title-company-authority.test.ts"
   ]
  }
 ]

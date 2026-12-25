@@ -50,12 +50,16 @@ describe('the wait (A3, D3)',()=>{
   if(line(s).status==='expired'){sign(s,b.act(s,'renew'));play(s);}
   expect(line(s).status).toBe('marketplace');expect(b.allowed(s,b.fund(s,'capitalize',60000000))).toBe(false);
  });
- it('last blocked and first working turn; a stale consent, a cancellation, a refusal by the title insurer',()=>{
+ it('last blocked and first working turn; a consent that runs out, a cancellation, a refusal by the title insurer',()=>{
   const s=ready();sign(s,b.launch(s));play(s,9);
   expect(line(s).status).toBe('building');if(!b.allowed(s,b.act(s,'cancel')))throw Error('No way out');
   sign(s,b.act(s,'renew'));play(s);expect(line(s)).toMatchObject({status:'effective',effective:month(s)-1});
-  const stale=ready();sign(stale,b.launch(stale));stale.governance.sentiment*=1;play(stale,3);sign(stale,b.act(stale,'cancel'));play(stale);
-  expect(line(stale).status).toBe('cancelled');expect(b.allowed(stale,b.launch(stale))).toBe(true);
+  const off=ready();sign(off,b.launch(off));play(off,3);sign(off,b.act(off,'cancel'));play(off);
+  expect(line(off).status).toBe('cancelled');expect(b.allowed(off,b.launch(off))).toBe(true);
+  // The board's word lasts eight months, and nobody asked for it again on the day.
+  const stale=ready();sign(stale,b.launch(stale));play(stale,10);
+  expect(line(stale)).toMatchObject({status:'expired',effective:null});expect(stale.businesses.events.at(-1)?.message).toContain('fresh consent required');sound(stale);
+  sign(stale,b.act(stale,'renew'));play(stale);expect(line(stale).status).toBe('effective');
   const no=ready();sign(no,b.launch(no,{...sells,titleCompany:{...mandate,accepted:false}}));play(no,10);
   expect(line(no).status).toBe('refused');expect(no.businesses.events.at(-1)?.message).toContain('Title insurer declined');sound(no);
  });

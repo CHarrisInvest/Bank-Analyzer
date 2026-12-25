@@ -8,6 +8,8 @@ const states:Record<string,()=>any>={
  working:()=>b.start(undefined,60000000,12),closings:()=>b.start(T.closes,60000000,12),partner:()=>b.start({...T.sells,route:T.partner},60000000,8),
  poor:()=>b.start(undefined,17000000,8),
  lapsed:()=>b.start({...T.sells,titleCompany:{...T.mandate,expires:36}},60000000,12),
+ third:()=>b.start(undefined,60000000,2),liftoutFirst:()=>b.start({...T.sells,route:T.liftout},60000000,1),partnerFirst:()=>b.start({...T.sells,route:T.partner},60000000,1),
+ stopped:()=>{const s=b.start(undefined,60000000,8);s.cra.ratings[0]=3;return b.play(s);},
  runoff:()=>{const s=b.start(undefined,60000000,10);b.sign(s,b.act(s,'runoff'));return b.play(s);},
  poorRunoff:()=>{const s=b.start(undefined,17000000,8);b.sign(s,b.act(s,'runoff'));return b.play(s,2);},
  closed:()=>{const s=b.start(undefined,60000000,8);b.sign(s,b.act(s,'runoff'));while(T.desk(s).completed===undefined)b.play(s);return b.play(s);},
