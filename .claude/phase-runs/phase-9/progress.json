@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 951,
+  "sequence": 952,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-25T11:05:21.180Z"
+    "heartbeat": "2026-12-25T11:09:28.361Z"
   },
   "base": "204a2564c110d888860d9625e2e600e80d657f30",
   "candidate": "dd7bb01a9abbc74e83911fa2ccb35555884dcda6",
@@ -4431,6 +4431,13 @@
       "sha256": "ce7a9c2ff5e938a3b1ca9a619aba27869aebfd1babea33444ec8c36de6d53fe2"
     },
     {
+      "path": "s30-fix-w3-b.md",
+      "mode": "100644",
+      "blob": "12c224f254379f88e63b0f001c23acc29be7b342",
+      "bytes": 4547,
+      "sha256": "cfe4741a75cc354e27abf4c0398fbc4b0dba5c65379dce7c1729b7abb147d823"
+    },
+    {
       "path": "s30-fix-w3.md",
       "mode": "100644",
       "blob": "68b6c2ff3c4f1494fedfaff3ab6b40a4d19d30e3",
@@ -4513,6 +4520,13 @@
       "blob": "ac2e2e7dc5363e8ef28c0751a9e3ac4450e5a767",
       "bytes": 9257,
       "sha256": "ad9421ac0f07cf65940b87a07e28637710410b34219a5cb351c32cec4df66bc5"
+    },
+    {
+      "path": "s30-point5.md",
+      "mode": "100644",
+      "blob": "e655ad618aa68ec8ad51c1af618008589d71b7cb",
+      "bytes": 3517,
+      "sha256": "f00a7495253fe7441d4fee2c5f1dde2f42d68c49702f463d5c82a3e0d3bfd9a0"
     },
     {
       "path": "s30-probes-a-errors.json",
@@ -4618,6 +4632,13 @@
       "blob": "7d9e9601944ae398a3a2ba4be939b6265f379f09",
       "bytes": 2197,
       "sha256": "1d4fd338daecaa0e6ed76cb066280544fe0138c23e311131f58863d3b794ba50"
+    },
+    {
+      "path": "s30-recheck-3b.md",
+      "mode": "100644",
+      "blob": "ea30e9fa5d0627042295883a6838647f66460d74",
+      "bytes": 2317,
+      "sha256": "1c8caabbd53d82c57d11ab4ae2f8eea6c393c0d1dccc9d176b644fe6edf2a992"
     },
     {
       "path": "s30-review-brief-2.md",
@@ -5150,7 +5171,8 @@
       "Every open item of STATUS with the destination written there; for Stage 34: 31, 37, 42, 48, 49, 50.",
       "Source checks with the owner: those carried from Stages 28 and 29; the tax credit rules of Stage 30.",
       "STATUS in the tree carries the verified Stage 29 receipt, the one pending edit at the stage boundary.",
-      "Stage 32 is built and waits in side/s32 for its full review after 30 and 31."
+      "Stage 32 is built and waits in side/s32 for its full review after 30 and 31.",
+      "Before the owner: Stage 30 point 5 (s30-point5.md): the load check alone now (A, recommended) and the capital figure in Stage 34, or the figure now (B)."
     ],
     "blockers": [],
     "wholeStagePass": false,
@@ -5159,8 +5181,8 @@
     "ciCheck": null,
     "nextAction": "Unit a's builder makes round 3 (s30-fix-w3.md); then GitHub, then r1 and r2 recheck the fixes and what they touch"
   },
-  "parent": "78169187297378d06ea5bb0df591ccf2f0dcba5b",
+  "parent": "5f0bd2b7f6709bd2e9d8a6a00dfeab8c5fcea965",
   "event": "save",
-  "nonce": "f68c9fcd-ddc3-464d-a047-7a960925f538",
-  "recordedAt": "2026-12-25T11:05:21.180Z"
+  "nonce": "ffcb6ac3-71b9-48db-bb2f-070a6bc0a812",
+  "recordedAt": "2026-12-25T11:09:28.361Z"
 }
