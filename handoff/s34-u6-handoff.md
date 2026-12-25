@@ -1,12 +1,13 @@
 # Stage 34, unit U6. Handoff
 
-Branch `claude/phase-9-stage-34-costs`; measured from 3f4ddab. Five parts, each its own section: capital (1), common costs (2), early repayment (3), the treasury (4), the loan market (5); then what they share (6 to 10).
+Branch `claude/phase-9-stage-34-costs`; measured from 3f4ddab. Six parts, each its own section: capital (1), common costs (2), early repayment (3), the treasury (4), promises on the lines (4b), the loan market (5); then what they share (6 to 10).
 
 | Part | Commits |
 |---|---|
 | 1 (a), (b), (c) | ca1bb77, d99c36d, 8fd18af |
 | 2, 3 | 4a2c325, ec8b9d8, and older tests in cd45a3f |
 | 4 | c1e6bae |
+| 4b | 0c7139d |
 | 5 | cd45a3f, bef597c |
 
 ## 1. Two points of capital (passed its early review; (c) is new since)
@@ -106,7 +107,32 @@ A desk of the bank itself with systems of its own (underwriting, community, trus
 - `fallingDue` (`businesses/community.ts`): the draws and installments of the bank's own desk that fall due within a quarter, the time from one draw to the next, and any that waits. The month's rule holds that much in cash beside its target before it buys securities or bills or lends overnight. It borrows nothing for it.
 - **Played on the default style.** Seed U6-A, months 27 on, spare cash put away down to the least the bank holds: on the base a draw of $125,000 found no cash in month 52; with the rule none waits. A forecast keeps back the same sum, and a saved packet the same as the game.
 - **Default:** one quarter ahead. *Other:* the whole promise, which leaves more idle; or this month's alone, too late, since a month's lending comes before its draws.
-- **Not closed by this rule, and yours to place.** The draws of a month are paid before the bank borrows for that month. A bank that lends up to its credit lines can stand near nothing at that moment, and a draw waits a month though the lines would have paid it. Seen once in 21 months of an early invented bank (month 23, $250,000), on the base and now alike. I recommend letting such a draw count on the same lines lending counts on; that is a changed rule, so it is the owner's.
+- What this left open, a draw that waited though the bank's lines would have paid it, is section 4b.
+
+## 4b. What is promised counts on the bank's credit lines (for an early review; 0c7139d, one test after it)
+The owner, 25 December 2026, about 23:22 UTC, in the main chat: "Yes to both as recommended", to "may it borrow on its credit lines to pay it?".
+
+### Built
+- **One rule with lending.** What the bank may lend was reckoned inside the lending step. It is now `moneyToLend` (`game/lending-room.ts`), moved and not changed: cash over its least, what it could sell, its lines, the board's limits on liquid assets and wholesale funding, and what a hold on its growth leaves. The lending step and the desk's settlement both ask it.
+- **At the settlement**, where cash after bills will not cover the draws and installments due or waiting, what the bank could lend beyond its cash is added, less the same unpaid bills. Each payment is made whole or waits. The month's funding step then borrows for it as for a loan.
+- **One room, the promise first.** New loans, new leases and a desk's own purchases have what is left once the month's promises are taken off. Money lent has left the cash by then, so nothing is counted twice.
+- **New holdings are paid for in cash alone**, as before.
+- **Still short: it waits**, and the event says which it is: the lines have too little room, or the board's limit on liquid assets or on wholesale funding holds.
+- A corporation, of the bank or of the holding company, is untouched.
+
+### The case of month 23
+Cash after bills was $48,695 under nothing when $250,000 fell due. Before: it waited, and the desk was suspended the month after. Now it is paid in its month. Borrowing at the end is $1,070,983 where it was $820,594: the draw and its interest. No draw waits in the 21 months.
+
+### Saves
+`means.lines` on the desk's month, only where cash would not do. A load refuses it on a corporation, at nothing, in part cents, or where no payment needed it, and works the payments out again with it. What a load cannot tell: a figure raised beyond what it was, since no close keeps the bank's lines; it changes nothing that was paid.
+
+### Defaults, with the other course
+1. What is promised comes before new loans. *Other:* loans first, by which a promise waits because of a loan made the same month.
+2. Bills unpaid are taken off the lines' room too. *Other:* as for loans, which set aside a share of last month's costs before the bills come.
+3. Swaps and securitizations settle after the desk. A draw on the lines can leave less cash for them that month, as a month's loans always could. *Other:* settle them first, a change to the order of the month.
+
+### Checks
+@@4B@@
 
 ## 5. The loan market beside the filings (item 27)
 - `bin/loan-market-filings.ts`: by kind of loan and by coupon, what the other banks sold one another and to investors, the price over face, gains and losses apart, by year, beside what they filed as mortgage banking income. Nothing in the game changes. `observeLoanJournal`, a hook for tools, now also hands over the sales as settled, since an investor's purchase leaves no title to count.
@@ -130,7 +156,7 @@ Agency, capital markets, community, dealer (its batch, beside other companies), 
 
 ## 8. Saves and shared files
 - Saves: `companyDebts.allowance` (new) and `owed` (debts alone); an office's people on its row of the accounts. Nothing else. The save version is yours to raise once for the stage.
-- Shared files, small edits: `bank/bank.ts`, `bank/capital.ts`, `businesses/books.ts`, `corporate/{books,capital,payout,supervision,validation}.ts`, `businesses/{profit,economics,community,selectors}.ts`, `game/month/{treasury,loans}.ts`, `game/loop.ts`.
+- Shared files, small edits: `bank/bank.ts`, `bank/capital.ts`, `businesses/books.ts`, `corporate/{books,capital,payout,supervision,validation}.ts`, `businesses/{profit,economics,community,selectors}.ts`, `game/month/{treasury,loans,lending,business}.ts`, `businesses/community-{book,validation}.ts`, `game/loop.ts`.
 
 ## 9. Checks
 - **Tests near the change:** 143 files, 2,206 tests: 18 failed. Fifteen fail on the base in the same way (its list, run 51853320946). The other three were mine, or hid one of the base's, and are mended:
@@ -140,13 +166,13 @@ Agency, capital markets, community, dealer (its batch, beside other companies), 
   - After these mends the seven files they touch were run again, not all 143.
 - `community-readers`, "credit quality", fails on the base too (nothing with a minus sign).
 - **Nothing of this in play:** four games of 24 and 120 months and one of 48 months in the invented counties end on the base's hashes. The pinned games of `save.test` and `economy-game.test` give what the base gives. No hash set again.
-- **Deliberate errors:** 28 in `probes/errors.json`, all caught.
+- **Deliberate errors:** 35 in `probes/errors.json`, all caught.
 - **Random play** (`probes/play.txt`, 22 lines): eight tried here, 8 to 36 months each, none bad. The rest is yours.
 - Types and eslint: clean on `packages/sim/src` and the files changed.
 - **Speed,** three runs each, turn about, base against now: a month 15.1, 16.2, 14.7 against 15.0, 15.8, 13.6 ms; a forecast's median 149, 127, 136 against 137, 129, 136 ms. No slower.
 - Not run here: the whole suite, games on the supplied data but the loan market's trial, calibrations, browser tests.
 
 ## 10. What the records need
-- STATUS: items 27 (after the long run), 32, 39, 61, 62, 65 and the charge in 52, 75, 89 closed by Stage 34; 95 stays, its price is not touched. New open items: the 1.25% excess, the shared platform's weight, the draw paid before the month's borrowing.
-- OWNER_DECISIONS: 9.28.39, 9.29.47, 9.30.42, 9.31.16 and 9.32.27 replaced by one rule (C5); the defaults of sections 1, 2 and 4; the owner's two points of capital.
+- STATUS: items 27 (after the long run), 32, 39, 61, 62, 65 and the charge in 52, 75, 89 closed by Stage 34; 95 stays, its price is not touched. New open items: the 1.25% excess, the shared platform's weight.
+- OWNER_DECISIONS: 9.28.39, 9.29.47, 9.30.42, 9.31.16 and 9.32.27 replaced by one rule (C5); the defaults of sections 1, 2, 4 and 4b; the owner's word on the lines; the owner's two points of capital.
 - README: the studies' paragraphs "What the accounts charge" and the names of the bases; the processing counts; the community base case; the new command.

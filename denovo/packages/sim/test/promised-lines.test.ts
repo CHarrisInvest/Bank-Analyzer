@@ -3,6 +3,7 @@ import {bankConfig,FUNDING_STEPS} from '@denovo/config';
 import {cashBalance} from '../src/bank/bank';
 import type * as Community from '../src/businesses/community';
 import {promisedBy} from '../src/businesses/community';
+import {trustCash} from '../src/businesses/securitization';
 import {settle,type Holding,type Means} from '../src/businesses/community-book';
 import {moneyToLend} from '../src/game/lending-room';
 import {decisionsOf} from '../src/game/month/parts';
@@ -16,7 +17,16 @@ import {setup} from '../bin/servicing';
  */
 // Set, new loans are told of nothing promised: what the month would lend if the draw had no place before them.
 let blind=false;
-vi.mock('../src/businesses/community',async load=>{const real=await load<typeof Community>();return {...real,promisedBy:(...x:Parameters<typeof real.promisedBy>)=>blind?0:real.promisedBy(...x)};});
+/** As the bank's own desk settles: its cash, its cash after its bills, and what it could lend; `most` puts another figure in the last one's place. */
+let at:{cash:number;raw:number;capacity:number}|undefined,most:((x:{cash:number;raw:number})=>number)|undefined;
+vi.mock('../src/businesses/community',async load=>{const real=await load<typeof Community>();return {...real,promisedBy:(...x:Parameters<typeof real.promisedBy>)=>blind?0:real.promisedBy(...x),
+ settleCommunity:(...x:Parameters<typeof real.settleCommunity>)=>{
+  const [c,s,,owner,,room]=x;
+  if(owner!=='bank'||!room)return real.settleCommunity(...x);
+  const cash=cashBalance(c,s.bank),raw=trustCash(c,s,0).cash,now=room();at={cash,raw,capacity:now.capacity};
+  x[5]=()=>most?{...now,capacity:most({cash,raw})}:now;
+  return real.settleCommunity(...x);
+ }};});
 const b=bench(),{engine:e,play}=b,c=e.catalog,M=100_000_000,HALF=25_000_000;
 let before:ReturnType<typeof e.save>,alike:ReturnType<typeof e.save>;
 /** The bank of the handoff, one month before its loans take its cash: three loans of $1,000,000, a quarter of each paid out. */
@@ -57,6 +67,20 @@ describe('a draw that falls due when the month’s loans have taken the cash',()
  });
 });
 describe('where the lines will not do',()=>{
+ it('is held to what the bank could lend, its cash counted once and its unpaid bills taken off, to the cent',()=>{
+  const s=eve();play(s);
+  const x=need(at),h=last(s);
+  expect(h.means.raw).toBe(x.raw);expect(x.cash).toBeGreaterThan(x.raw);
+  expect(h.means.raw+need(h.means.lines)).toBe(x.capacity-(x.cash-x.raw));
+  for(const [over,drawn] of [[0,HALF],[1,0]] as const){
+   const t=eve();
+   // Room for the draw and the bills, and a cent under it.
+   most=y=>HALF+(y.cash-y.raw)-over;
+   try{play(t);}finally{most=undefined;}
+   expect([last(t).drawn,last(t).missed]).toEqual([drawn,HALF-drawn]);
+   expect(e.hash(e.load(e.save(t)))).toBe(e.hash(t));
+  }
+ });
  it('waits while they are closed, and the player is told; then both are paid in one month beside new loans',()=>{
   // Lines shut, new loans leave the draw its cash. The player's own order of securities takes that.
   const probe=eve();b.sign(probe,closed);play(probe);expect([last(probe).drawn,last(probe).means.lines]).toEqual([HALF,undefined]);
