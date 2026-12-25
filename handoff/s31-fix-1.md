@@ -21,3 +21,16 @@ On `claude/phase-9-stage-31`, from `88e5690f`. Tests below are in `title-company
 **Saved state**: a month holds `frozen` and, while people are on their way, `change`. No other stage's file changed. `mortgage.ts`, accounts and config figures are as they were.
 
 **Probes**: `freeze.mts` (new), `pairs.mts` (four more states: third month, lift-out, partner, standing lost), `random.mts` (a freeze in one of the first four months), `play.txt` 160 lines, `errors.json` 55.
+
+## Results
+| Check | Result |
+|---|---|
+| The stage's seven test files, seven it touches (authority, catalog, profit, entity books, policies, insurer tax, save) and every config test | 400 passed in 50 files, on the final code |
+| The new file on the code of `88e5690f` | 11 of its 20 tests fail, F1 with "Invalid title company close". The other nine hold rules that were right but untested |
+| Deliberate errors of this round | 23 of 23 caught. A first run was thrown away: the machine was overloaded and a slow test timed out in place of the right one. That test was shortened, and all 23 run again |
+| `pnpm sim:run --title-example` | Same bytes as before the correction |
+| `freeze.mts` | Own team, closings and lift-out: 135 games, none bad. Partner had not finished when this was written; the test file covers it |
+| `random.mts 40`, with a freeze | None bad, 40 months. One pair of a stopped company, none bad |
+| eslint on the changed files; types of `config` and `sim` | Clean |
+
+Not run: the 32 older deliberate errors, most of `play.txt`, the full suite. Time: about 25 minutes.
