@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { need } from '../bin/insurer-market';
 import { shockBench } from '../bin/shocks';
 import { aidIn, aidOf, damageIn, depositAid, destroyed, fallBehind, hitsOf, incomeSwings, leavingSwings, rebuilding, rebuildingIn } from '../src/shocks/effects';
-import { createDepositClearing, createLoanClearing, type Struck } from '../src/index';
+import { createDepositClearing, createLoanClearing, DM, LMK, LOAN_MARKET, projectGuest, type Struck } from '../src/index';
 
 const at = (month: number, county: number, damage: number, value = 5_000_000_000): Struck => ({ month, county, hazard: 'hail', damage, value });
 const sum = (xs: Iterable<number>) => [...xs].reduce((a, b) => a + b, 0);
@@ -116,6 +116,43 @@ describe('the county markets with a storm in them (B2, B3)', () => {
     // The county has the money whoever took it.
     expect(held.county).toBeCloseTo(open.county, 2);
     expect(open.county - none.county).toBeCloseTo((0.1 * 5_000_000_000 * 0.4) / 9, 0);
+  });
+  it('lose what is drawn down though it is more than what moves in a month: every holder alike, in a county of the bank’s and in one that is not', () => {
+    for (const county of [0, 2]) {
+      const s = b.play(b.open(), 3);
+      const markets = need(s.markets);
+      const before = markets.segments.slice(county * b.segments, (county + 1) * b.segments);
+      const run = (aid: Float64Array | null) => {
+        const x = structuredClone(s);
+        clears.clear(need(x.markets), need(x.industry), null, { guest: need(x.franchise), rates: new Float64Array(b.segments).fill(0.02) }, undefined, undefined, aid);
+        return need(x.markets).segments.slice(county * b.segments, (county + 1) * b.segments);
+      };
+      const aid = new Float64Array(3 * b.segments);
+      for (let k = 0; k < b.segments; k++) aid[county * b.segments + k] = -0.3 * need(before[k]);
+      const [kept, plain] = [run(aid), run(null)];
+      for (let k = 0; k < b.segments; k++) if (need(before[k]) > 0) expect(need(kept[k]) - need(plain[k])).toBeCloseTo(-0.3 * need(before[k]), 0);
+    }
+  });
+  it('take the same into a projection: what does not come to the bank is the other holders’, and is no growth', () => {
+    const s = b.play(b.open(), 3);
+    const guest = structuredClone(need(s.franchise));
+    const plain = structuredClone(guest);
+    const [S, M] = [b.segments, b.loanMarkets];
+    const aid = new Float64Array(S);
+    const rebuilt = new Float64Array(M);
+    aid[0] = 5e6;
+    rebuilt[model.loanMarkets.findIndex((x) => x.id === 'ci')] = 2e6;
+    const postures = new Array<number>(M).fill(0);
+    projectGuest(bankConfig.marketDynamics, model.segments, M, guest, new Float64Array(S).fill(0.02), postures, undefined, undefined, undefined, undefined, undefined, undefined, aid, rebuilt);
+    projectGuest(bankConfig.marketDynamics, model.segments, M, plain, new Float64Array(S).fill(0.02), postures);
+    const more = (of: (g: typeof guest) => number) => of(guest) - of(plain);
+    const [bank, others] = [more((g) => need(g.depositGained[0])), more((g) => need(g.depositMarket[DM.total]))];
+    expect(bank).toBeGreaterThan(0);
+    expect(others).toBeGreaterThan(0);
+    expect(bank + others).toBeCloseTo(5e6, 0);
+    const m = model.loanMarkets.findIndex((x) => x.id === 'ci');
+    expect(more((g) => need(g.lending[m])) + more((g) => need(g.loanMarket[m * LOAN_MARKET.length + LMK.stock]))).toBeCloseTo(2e6, 0);
+    expect(guest.depositMarket[DM.growth]).toBe(plain.depositMarket[DM.growth]);
   });
   it('lend what is rebuilt on top of the rest, once: a market not named is as it was, and one with no lender lends none', () => {
     const industry = need(b.engine.industry);

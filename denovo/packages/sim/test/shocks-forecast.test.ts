@@ -7,7 +7,8 @@ import { DEPOSIT_MARKET, DM, LMK, LOAN_MARKET } from '../src/markets/guest';
 
 const b = shockBench();
 const quiet = (s: ReturnType<typeof b.open>) => {
-  // What the coming month decides from last month’s news is not what is shown here.
+  // What the coming month decides from last month’s news is not what is shown here, nor what its plan holds it to.
+  s.plan = null;
   expect(b.engine.submitDecisions(s, { modes: { marketing: 'manual', rateRisk: 'manual' }, marketing: { budget: 0 } } as never).ok).toBe(true);
   return s;
 };
@@ -15,7 +16,8 @@ const quiet = (s: ReturnType<typeof b.open>) => {
 it('a projection draws nothing, changes nothing and goes on with what has struck: the money that is to leave leaves, once', () => {
   const [hit, twin] = [quiet(b.open()), quiet(b.open())];
   b.play(hit, 2); b.play(twin, 2);
-  b.strike(hit, [0, 0.05]);
+  // Just under what shuts an office.
+  b.strike(hit, [0, 0.019]);
   b.play(hit, 9); b.play(twin, 9);
   const hash = b.engine.hash(hit);
   const more = (n: number) => {
@@ -27,7 +29,8 @@ it('a projection draws nothing, changes nothing and goes on with what has struck
   const now = (need(hit.summaries.at(-1)).deposits - need(twin.summaries.at(-1)).deposits) / 100;
   expect(now).toBeGreaterThan(0);
   // One more month of aid, then it leaves: it never grows on.
-  expect(Math.max(...path)).toBeLessThan(1.5 * now);
+  expect(Math.max(...path)).toBeLessThan(1.3 * now);
+  for (let k = 2; k < 12; k++) expect(need(path[k])).toBeLessThan(need(path[k - 1]));
   expect(need(path[27])).toBeLessThan(0.5 * now);
   // And what the game then does, on the same quiet counties, goes the same way.
   b.play(hit, 24); b.play(twin, 24);
