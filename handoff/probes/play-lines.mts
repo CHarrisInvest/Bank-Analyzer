@@ -10,12 +10,15 @@ const held = (s: any, pool: string) => new Map<number, number>((s.entityBooks?.s
 let last: any = null, checked = 0, closed = 0;
 const snap = (s: any) => ({ trust: total(s, 1, 0), offices: total(s, 2, 1), wealth: held(s, 'wealth'), insurance: held(s, 'insurance'), closed: s.industry.failures.length });
 const play = (s: any, k = 1) => { for (let i = 0; i < k && s.status === 'active'; i++) engine.advanceMonth(s); };
-let opened = 0, ended = 0;
+let opened = 0, ended = 0; const sales: Record<string, number> = {}; let was: any = null;
+const standing = (book: any, at: number) => (book.ramp[at] > 0 ? 'growing' : book.closing[at] > 0 ? 'closing' : book.team[at] > 0 ? 'has it' : 'none');
 const disturb = (s: any) => { const i = s.industry, book = i.businesses;
   // A year's losses where the dice say: with a config a hundred times as eager, the engine's own Januaries start and close.
   if (u() < 0.6) { const at = Math.floor(u() * n) * F + 1 + Math.floor(u() * 3); if (book.team[at] > 0) book.earned[at] = -1e9; }
   if (u() < 0.3) { const b = Math.floor(u() * n); i.satisfaction[b] = Math.round(u() * 60 - 30); i.brand[b] = u() - 0.5; }
-  if (u() < 0.04) { const b = Math.floor(u() * n); if (i.closed[b] < 0 && model.filed[b] === 1) { const at = b * W, eq = model.sheet.equity.reduce((t: number, l: number) => t + i.sheet[at + l], 0) + 1e6, cash = at + model.sheet.cash, plug = at + model.sheet.plugBorrowing; i.sheet[at + model.sheet.retainedEarnings] -= eq; i.sheet[cash] -= eq; if (i.sheet[cash] < 0) { i.sheet[plug] -= i.sheet[cash]; i.sheet[cash] = 0; } } } };
+  // Every bank kept rich enough to buy, whatever its size, one of them barred by an action, and one failing now and then.
+  for (let b = 0; b < n; b++) if (i.closed[b] < 0 && model.filed[b] === 1) { i.camels.fill(2, b * 7, b * 7 + 7); i.enforcement[b] = u() < 0.3 ? 5 : 0; const assets = model.sheet.assetSign.reduce((t: number, g: number, l: number) => t + g * i.sheet[b * W + l], 0); if (assets < 3e9) { i.sheet[b * W + model.sheet.retainedEarnings] += 3e9; i.sheet[b * W + model.sheet.cash] += 3e9; } }
+  if (u() < 0.08) { const b = Math.floor(u() * n); if (i.closed[b] < 0 && model.filed[b] === 1) { const at = b * W, eq = model.sheet.equity.reduce((t: number, l: number) => t + i.sheet[at + l], 0) + 1e6, cash = at + model.sheet.cash, plug = at + model.sheet.plugBorrowing; i.sheet[at + model.sheet.retainedEarnings] -= eq; i.sheet[cash] -= eq; if (i.sheet[cash] < 0) { i.sheet[plug] -= i.sheet[cash]; i.sheet[cash] = 0; } } } };
 const orders = { quiet: () => ({}), runoff: (s: any) => (u() < 0.05 ? { business: { action: 'runoff', id: 1, month: s.meta.monthIndex } } : {}), premium: () => ({ loanOffered: {} }) };
 random({ engine, play }, start, orders as any, { seed, months, chance: 0.3, after: (s: any) => {
   const now = snap(s);
@@ -26,7 +29,9 @@ random({ engine, play }, start, orders as any, { seed, months, chance: 0.3, afte
     for (const [name, key, w] of [['trust', 'trust', won('wealth', cfg.wealth.unit)], ['brokerage and insurance', 'offices', won('insurance', cfg.insurance.fee * 12 / 100)]] as const) { const got = (now as any)[key] + w, was = (last as any)[key]; if (got < was * low - 1 || got > was * high + 1) throw Error(`${name} does not tie: ${was} became ${(now as any)[key]} with ${w} won`); checked++; }
   } else if (last) closed += now.closed - last.closed;
   opened = Math.max(opened, s.industry.businesses.ramp.reduce((t: number, v: number) => t + (v > 0 ? 1 : 0), 0)); ended = Math.max(ended, s.industry.businesses.closing.reduce((t: number, v: number) => t + (v > 0 ? 1 : 0), 0));
+  // What each whole bank sold brought to what its buyer had, as the month before left them.
+  if (was) for (const f of s.industry.failures.slice(was.failures)) if (f.kind === 'wholeBank') for (let k = 1; k < 4; k++) { const key = `${standing(was.book, f.bank * F + k)} to ${standing(was.book, f.buyer * F + k)}`; if (!key.startsWith('none')) sales[key] = (sales[key] ?? 0) + 1; }
   const bad = [...sim.businessFailures(model, engine.catalog.config.industryBusinesses, s.industry), ...sim.industryFailures(model, s.industry)]; if (bad.length) throw Error(bad.join('; '));
-  disturb(s); last = snap(s);
+  disturb(s); last = snap(s); was = { failures: s.industry.failures.length, book: structuredClone(s.industry.businesses) };
 } });
-console.log(`PLAY seed ${seed}: ${checked} contests tied, ${closed} banks closed, at most ${opened} growing and ${ended} winding down at once`); process.exit(0);
+console.log('SOLD', JSON.stringify(sales)); console.log(`PLAY seed ${seed}: ${checked} contests tied, ${closed} banks closed, at most ${opened} growing and ${ended} winding down at once`); process.exit(0);

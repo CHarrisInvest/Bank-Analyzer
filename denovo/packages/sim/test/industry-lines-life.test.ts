@@ -233,6 +233,16 @@ describe('a kind of bank', () => {
     // The next January it may start the other.
     own.review(state, { draw: (bank) => (bank === at(10) ? sure : never) });
     expect(begun(at(10))).toEqual(['trust', 'mortgageBanking']);
+    // It earns on a dollar of client assets what its kind does: a save that says otherwise is refused.
+    const twin = world();
+    twin.own.review(twin.state, { draw: (bank) => (bank === at(10) ? sure : never) });
+    twin.own.compete(twin.state, still({ owner: Int32Array.from({ length: many.length }, (_, b) => b) }));
+    for (let b = 0; b < many.length; b++) twin.own.spend(twin.state, b, new Float64Array(FAMILIES), false);
+    twin.state.costIndex[3] = 7;
+    const when = { expected: true, months: 7, januaries: 1, sinceJanuary: 1, failuresKept: 100 }, its = cell(at(10), TRUST);
+    expect(twin.own.problem(twin.state, when)).toBeNull();
+    twin.book.income[its] = (twin.book.income[its] as number) * 1.001;
+    expect(twin.own.problem(twin.state, when)).toMatch(/not valid/);
     // Where its own kind cannot say, a business is of the size its size group's are.
     expect(begun(at(31))).toEqual(['trust']);
     expect(book.goal[cell(at(31), TRUST)]).toBeGreaterThan(0);
@@ -309,6 +319,93 @@ describe('a business still growing', () => {
     }
     expect(new Set(begun).size).toBe(2);
   }, 60_000);
+});
+
+describe('a bank sold with its businesses', () => {
+  type State = 'none' | 'standing' | 'losing' | 'growing' | 'closing';
+  /** Month 31, just after the third January: every state a business can be in. Alder filed brokerage; Elm can have started it. */
+  const when = { expected: true, months: 31, januaries: 3, sinceJanuary: 1, failuresKept: 100 };
+  function put(s: GameState, bank: number, as: State) {
+    const book = bookOf(s), at = cell(bank, BROKERAGE);
+    const lists = [book.stock, book.income, book.standing, book.load, book.team, book.goal, book.ramp, book.closing, book.losing, book.earned];
+    if (as === 'none') for (const list of lists) list[at] = 0;
+    else if (bank === ELM) {
+      for (const list of [book.stock, book.income, book.standing]) list[at] = 100_000;
+      book.load[at] = 1;
+      book.team[at] = 25_000;
+    }
+    if (as === 'growing') [book.goal[at], book.ramp[at]] = [200_000, entry.ramp - 13];
+    if (as === 'standing') book.earned[at] = 1_000;
+    if (as === 'losing') [book.losing[at], book.earned[at]] = [1, -1_000];
+    if (as === 'closing') [book.losing[at], book.closing[at], book.earned[at]] = [exit.years, exit.months - 1, -1_000];
+  }
+  const sold = (failed: number, buyer: number, kind: 'wholeBank' | 'allDeposits') => ({ month: 30, bank: failed, reason: 'capital', kind, buyer, lossShare: false, systemic: false, marketedMonths: 0, bids: 1, assets: 0, deposits: 0, uninsured: 0, cost: 0, payoffCost: 0 }) as const;
+  const states: readonly State[] = ['none', 'standing', 'losing', 'growing', 'closing'];
+  // One a bank filed it never has to grow.
+  const pairs = [[ELM, ALDER], [ALDER, ELM]].flatMap(([buyer, failed]) => states.flatMap((own) => states.filter((theirs) => !(buyer === ALDER ? own : theirs).startsWith('grow')).flatMap((theirs) => (['wholeBank', 'allDeposits'] as const).map((kind) => [buyer as number, own, failed as number, theirs, kind] as const))));
+
+  it.each(pairs)('to bank %i, its own %s, from bank %i, whose is %s, %s: what is written loads', (buyer, own, failed, theirs, kind) => {
+    const s = fresh(), state = banksOf(s), book = bookOf(s);
+    state.costIndex[3] = when.months;
+    book.opened[2] = when.januaries;
+    put(s, buyer, own);
+    put(s, failed, theirs);
+    expect(businesses.problem(state, when)).toBeNull();
+    const earned = [buyer, failed].map((b) => book.earned[cell(b, BROKERAGE)] as number) as [number, number];
+    businesses.assume(state, failed, buyer, kind === 'wholeBank', 0.9, s.markets?.owner ?? null);
+    state.closed[failed] = 30;
+    state.failures = [sold(failed, buyer, kind)];
+    expect(businesses.problem(state, when)).toBeNull();
+    const at = cell(buyer, BROKERAGE);
+    const goesOnAs = own !== 'none' || kind === 'allDeposits' ? own : theirs;
+    expect([(book.ramp[at] as number) > 0, (book.closing[at] as number) > 0, book.losing[at]]).toEqual([goesOnAs === 'growing', goesOnAs === 'closing', goesOnAs === 'closing' ? 2 : goesOnAs === 'losing' ? 1 : 0]);
+    // The year's earnings come along with the business, but not to one still growing.
+    expect(book.earned[at]).toBe(goesOnAs === 'growing' ? 0 : earned[0] + (kind === 'wholeBank' ? earned[1] : 0));
+    // And a month on, the calendar with it, they load still.
+    month(s, buyer, 1, true);
+    state.costIndex[3] = when.months + 1;
+    expect(businesses.problem(state, { ...when, months: when.months + 1, sinceJanuary: when.sinceJanuary + 1 })).toBeNull();
+  });
+
+  it('through the engine, to a bank still growing the same business: every save loads, and its first whole year is the first judged', () => {
+    const eager = { ...bankConfig, industryBusinesses: { ...config, entry: { ...entry, pace: 1 } } }, played = bench(eager), L = model.sheet.count;
+    let bought = 0;
+    for (let i = 0; i < 6 && bought < 2; i++) {
+      const s = played.newGame({ ...setup, seed: `SALE-${i}` }), at = cell(ELM, BROKERAGE);
+      played.advance(s, { target: { months: 9 }, stopOn: [] });
+      if (!((bookOf(s).ramp[at] as number) > 0)) continue;
+      const state = banksOf(s), equity = (b: number) => sum(model.sheet.equity.map((line) => state.sheet[b * L + line] as number));
+      const add = (b: number, amount: number) => {
+        for (const line of [model.sheet.retainedEarnings, model.sheet.cash]) state.sheet[b * L + line] = (state.sheet[b * L + line] as number) + amount;
+        const cash = b * L + model.sheet.cash, plug = b * L + model.sheet.plugBorrowing;
+        if ((state.sheet[cash] as number) < 0) { state.sheet[plug] = (state.sheet[plug] as number) - (state.sheet[cash] as number); state.sheet[cash] = 0; }
+      };
+      // Elm made large enough to buy, Birch barred by an action, and Alder's capital gone.
+      add(ELM, 1_500e6);
+      state.enforcement[BIRCH] = 5;
+      state.camels.fill(2, ELM * 7, ELM * 7 + 7);
+      add(ALDER, -equity(ALDER) - 20e6);
+      played.advanceMonth(s);
+      const failure = banksOf(s).failures.at(-1);
+      if (failure?.bank !== ALDER || failure.buyer !== ELM || failure.kind !== 'wholeBank') continue;
+      bought += 1;
+      expect(bookOf(s).ramp[at]).toBeGreaterThan(0);
+      expect(bookOf(s).earned[at]).toBe(0);
+      let judged = -1;
+      // To the January after its first whole year at full size.
+      while (s.meta.monthIndex < 44) {
+        expect(played.hash(played.load(played.save(s)))).toBe(played.hash(s));
+        // Nothing is counted while it grows; and it loses money in every month of its own.
+        if (s.meta.monthIndex <= 30) expect(bookOf(s).earned[at]).toBe(0);
+        else bookOf(s).earned[at] = -1e9;
+        played.advanceMonth(s);
+        if (judged < 0 && (bookOf(s).losing[at] as number) > 0) judged = s.meta.monthIndex - 1;
+      }
+      // Started in the seventh month, at its size after the thirtieth; the January of month 30 judges nothing, that of month 42 the first year.
+      expect(judged).toBe(42);
+    }
+    expect(bought).toBeGreaterThan(0);
+  }, 90_000);
 });
 
 describe('a business that loses money', () => {

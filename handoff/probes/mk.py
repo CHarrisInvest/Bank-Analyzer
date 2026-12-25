@@ -104,6 +104,10 @@ L=[
 ("a new business may shed its first people",B,"const floor = growing ? openingTeam(state, book.goal[at] as number, k) : 0;","const floor = 0;"),
 ("starts drawn on the credit's generator",'packages/sim/src/game/month/decide.ts',"ctx.rngFor('agents', INDUSTRY_STARTS + bank)","ctx.rngFor('agents', bank)"),
 ("any yield loads",B,"if (settled && held > 0 && own && (k === TRUST || k === TRADING)) {","if (settled && held < 0 && own && (k === TRUST || k === TRADING)) {"),
+#recheck
+("a year's earnings bought by a growing business",B,"if (!((book.ramp[into] as number) > 0)) book.earned[into]","book.earned[into]"),
+("a started business's yield is not held",B,"Math.abs(pays / held / (measured(b, k)?.yield[k] as number) - 1) > 1e-9) return wrong;","Math.abs(pays / held / (measured(b, k)?.yield[k] as number) - 1) > 1e9) return wrong;"),
+("the year's earnings lost in a sale",B,"(book.earned[into] as number) + (book.earned[from] as number) * part;","(book.earned[into] as number);"),
 ]
 R=sys.argv[1]; out=[]
 for n,f,a,b in L:

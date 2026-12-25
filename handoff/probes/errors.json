@@ -1098,5 +1098,38 @@
    "packages/sim/test/industry-lines-life.test.ts",
    "packages/sim/test/industry-lines-game.test.ts"
   ]
+ },
+ {
+  "name": "a year's earnings bought by a growing business",
+  "file": "packages/sim/src/industry/businesses.ts",
+  "from": "if (!((book.ramp[into] as number) > 0)) book.earned[into]",
+  "to": "book.earned[into]",
+  "tests": [
+   "packages/sim/test/industry-lines.test.ts",
+   "packages/sim/test/industry-lines-life.test.ts",
+   "packages/sim/test/industry-lines-game.test.ts"
+  ]
+ },
+ {
+  "name": "a started business's yield is not held",
+  "file": "packages/sim/src/industry/businesses.ts",
+  "from": "Math.abs(pays / held / (measured(b, k)?.yield[k] as number) - 1) > 1e-9) return wrong;",
+  "to": "Math.abs(pays / held / (measured(b, k)?.yield[k] as number) - 1) > 1e9) return wrong;",
+  "tests": [
+   "packages/sim/test/industry-lines.test.ts",
+   "packages/sim/test/industry-lines-life.test.ts",
+   "packages/sim/test/industry-lines-game.test.ts"
+  ]
+ },
+ {
+  "name": "the year's earnings lost in a sale",
+  "file": "packages/sim/src/industry/businesses.ts",
+  "from": "(book.earned[into] as number) + (book.earned[from] as number) * part;",
+  "to": "(book.earned[into] as number);",
+  "tests": [
+   "packages/sim/test/industry-lines.test.ts",
+   "packages/sim/test/industry-lines-life.test.ts",
+   "packages/sim/test/industry-lines-game.test.ts"
+  ]
  }
 ]

@@ -545,9 +545,9 @@ export function createIndustryBusinesses(model: IndustryModel, { config, service
         const running = pays > 0 || people > 0 || growing > 0 || months > 0;
         if (!running) {
           if (held !== 0 || bears !== 0 || standing[at] !== 0 || goal[at] !== 0 || earned[at] !== 0 || years !== 0) return wrong;
-          // What a bank filed it has, but for one it can have closed after its years of losses.
+          // What a bank filed it has, but for one it can have closed after its years of losses, and accounts it lost to the last dollar before it bought others.
           const now = k === ACCOUNTS ? deposits(state, b) : k === TRADING ? trading(state, b) : 1;
-          if (open && own && now > 0 && (j < 0 || januaries <= config.exit.years)) return wrong;
+          if (open && own && now > 0 && (j < 0 ? settled : januaries <= config.exit.years)) return wrong;
           continue;
         }
         if (!open || (known && !from[at])) return wrong;
@@ -555,7 +555,7 @@ export function createIndustryBusinesses(model: IndustryModel, { config, service
         if (held > 0 !== pays > 0) return wrong;
         if ((k === BROKERAGE || k === MORTGAGE) && !(Math.abs(pays - held) <= 1e-9 * held)) return wrong;
         if (j < 0 ? standing[at] !== 0 || earned[at] !== 0 || growing + months + years > 0 : held > 0 && !((standing[at] as number) > 0)) return wrong;
-        if (bears > 1 + 1e-12 || (bears === 0 && people > 0) || (bears > 0 && pays > 0 && (settings[k]?.people as number) > 0 !== people > 0)) return wrong;
+        if (bears > 1 + 1e-12 || (bears === 0 && people > 0) || (bears > 0 && pays > 0 && months === 0 && (settings[k]?.people as number) > 0 !== people > 0) || ((settings[k]?.people as number) === 0 && people > 0)) return wrong;
         // At the opening one share of its usual costs is a bank's for all it filed; what it starts bears them whole, and stands at its size only when its months of growth have passed.
         if (settled && own) {
           if (shared >= 0 && Math.abs(bears - shared) > 1e-9) return wrong;
@@ -676,6 +676,8 @@ export function createIndustryBusinesses(model: IndustryModel, { config, service
     const now = k === ACCOUNTS ? deposits(state, b) : trading(state, b);
     book.income[at] = income * (now / before);
     book.stock[at] = now;
+    // With nothing left to earn on the business is over.
+    if (now === 0) clear(book, at);
     return income * ((before + now) / 2 / before);
   }
 
@@ -844,7 +846,8 @@ export function createIndustryBusinesses(model: IndustryModel, { config, service
         if (!runs(book, into)) for (const list of [book.load, book.goal, book.ramp, book.closing, book.losing]) list[into] = list[from] as number;
         // Each keeps the share of the usual costs it bore, so that the two cost together what they did apart.
         else if (own + income > 0) book.load[into] = (own * (book.load[into] as number) + income * (book.load[from] as number)) / (own + income);
-        book.earned[into] = (book.earned[into] as number) + (book.earned[from] as number) * part;
+        // Months of growth count for nothing, with what is bought in them.
+        if (!((book.ramp[into] as number) > 0)) book.earned[into] = (book.earned[into] as number) + (book.earned[from] as number) * part;
         book.income[into] = own + income;
         book.team[into] = (book.team[into] as number) + (book.team[from] as number) * part;
         book.stock[into] = (book.stock[into] as number) + (book.stock[from] as number) * part;
