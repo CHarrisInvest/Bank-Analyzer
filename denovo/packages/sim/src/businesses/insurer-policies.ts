@@ -352,9 +352,9 @@ export function cashFor(x:{raw:number;coming:number;claims:number;cost:number;un
 /** Cash that comes and goes before claims are paid, beside premium: interest, bonds repaid, and what passes between it and its reinsurers. */
 export const passing=(x:{coupons:Pair;matured:number},w:Pick<Work,'cession'>)=>x.coupons[0]+x.coupons[1]+x.matured+(w.cession?w.cession.collected-w.cession.paid:0);
 /** What decides the trades of a month's end: the player's terms and the month's, what the company holds for policyholders, and the cash left once some months of its claims and costs are kept. */
-export function tradeFor(c:Catalog,x:{month:number;policy:InsurerPolicy;reason:string;cost:number;work:Work;was:Close|undefined;/** Its capital at the last close. */standing:Pick<Standing,'level'|'excess'>|null;spare:number}){
- const {policy,work:w,was}=x,warned=!!x.standing?.level,closing=x.reason==='runoff';
- return {own:policy.invest,terms:investing(policy,warned),changed:!!was&&JSON.stringify(policy.invest)!==JSON.stringify(was.policy.invest),over:closing&&!working(w),closing,
+export function tradeFor(c:Catalog,x:{month:number;policy:InsurerPolicy;reason:string;cost:number;work:Work;/** The bonds it was to hold before this month's order. */stood:Pick<InsurerPolicy,'invest'>|undefined;/** Its capital at the last close. */standing:Pick<Standing,'level'|'excess'>|null;spare:number}){
+ const {policy,work:w,stood}=x,warned=!!x.standing?.level,closing=x.reason==='runoff';
+ return {own:policy.invest,terms:investing(policy,warned),changed:!!stood&&JSON.stringify(policy.invest)!==JSON.stringify(stood.invest),over:closing&&!working(w),closing,
   float:floatOf({...w,recoverable:w.cession?.recoverable??0}),surplus:Math.max(0,x.standing?.excess??0),spare:x.spare-c.config.insurer.float.cushion*(w.paid[0]+w.paid[1]+x.cost)};
 }
 /**

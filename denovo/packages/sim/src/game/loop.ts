@@ -1,5 +1,5 @@
 import {submitSwaps} from '../businesses/swaps';
-import {handedTo,servicesConflict,submitDataServices} from '../businesses/data-services';
+import {servicesConflict,submitDataServices} from '../businesses/data-services';
 import {registerDataServices} from '../businesses/data-services-economics';
 import { buildShockModel, shocksIn } from '../shocks/disasters';
 import { incomeSwings, leavingSwings } from '../shocks/effects';
@@ -27,7 +27,9 @@ import { periodRecord } from '../accounting/ledger';
 import { leafOf } from '../accounting/coa';
 import { incomeTotals } from '../accounting/selectors';
 import { compactEntities, eliminate } from '../businesses/books';
-import { submitEntities } from '../businesses/settle';
+import { fundingProposal, submitEntities } from '../businesses/settle';
+import { handOver } from '../businesses/who-decides';
+import { undone } from '../businesses/intake';
 import { businessProblem, compactBusinesses } from '../businesses/validation';
 import { businessView, projectedBusinesses } from '../businesses/selectors';
 import { submitBusiness } from '../businesses/lifecycle';
@@ -420,6 +422,15 @@ export interface Engine {
   thresholds(state: GameState): ThresholdsView;
 }
 
+const decideBy = (draft: GameState, modes: GameState['settings']['modes']): null => {
+  draft.settings = { ...draft.settings, modes };
+  return null;
+};
+/** Orders for the businesses, and changes of who decides on them. */
+const signs = (p: DecisionPatch) => !!(p.style || p.modes || p.staffing || p.business || p.entityOrders || p.community || p.titleCompany || p.dataServices || p.underwriting || p.insurer || p.swaps || p.syndications || p.securitization);
+/** What may undo an order for a company's money signed for the same month, whichever was signed first. */
+const settlesWith = (p: DecisionPatch) => signs(p) || !!(p.lease || p.servicing || p.service || p.treasury || p.mortgage || p.dividend || p.common || p.instrument || p.filings);
+
 export function createEngine(config: BankConfig, options: EngineOptions): Engine {
   const catalog = buildCatalog(config);
   registerMortgages(config,catalog.chart);
@@ -726,6 +737,26 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
   };
   /** A path's first `months`. */
   const firstMonths = (path: MacroPath, months: number): MacroPath => (months >= path.months ? path : { start: path.start, months, values: path.values.subarray(0, months * catalog.macro.layout.count), inRecession: path.inRecession.subarray(0, months) });
+  /**
+   * Whether every order for a company's money signed for the coming month would settle, by what is known now: the month is
+   * played on a copy, on the consensus and with nothing drawn, by the same steps that will settle them, so that its own
+   * bills, tax and locks come off first and the batch draws on one purse in the order it settles in. What only the
+   * month can bring, a loss or a run, may still stop an order.
+   */
+  function settles(draft: GameState): boolean {
+    const month = draft.meta.monthIndex, orders = draft.entityBooks?.pending ?? [];
+    if (!orders.length) return true;
+    const wanted = orders.map((o) => {
+      const b = draft.businesses.cases.find((x) => x.id === o.id);
+      return b && JSON.stringify(fundingProposal(catalog, b, o));
+    });
+    const economy = draft.macro ? scenarioPath(catalog.macro, draft.macro, startOf(draft), pathMonths(draft, 1, 'consensus'), 'consensus') : null;
+    let done = false;
+    along(draft, economy, 1, (copy) => {
+      done = wanted.every((p) => copy.governance.minutes.some((m) => m.month === month && m.effective === month && JSON.stringify(m.proposal) === p));
+    });
+    return done;
+  }
   /** The business plan the regulator approves with the charter (10 §5): the projection on the consensus of the bank as it opens, quarter by quarter. */
   function approvePlan(state: GameState, onApproval?: (path: ForecastOutcome) => void) {
     return buildPlan(catalog, state, (month) => calendar.isQuarterEnd(monthIndex(month)), (months, observe) => {
@@ -833,40 +864,11 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
       if (barred) return { ok: false, issues: [barred] };
       startFromLastDecided(catalog, state.settings, settings, patch, state.decisions);
       const draft = { ...state };
-      if(draft.entityBooks?.syndications&&(patch.style||patch.modes?.staffing)){
-        draft.entityBooks={...draft.entityBooks,syndications:draft.entityBooks.syndications.map(d=>d.exit!==undefined?d:
-          {...d,policy:{...d.policy,mode:settings.modes.staffing}})};
-      }
-      if(draft.entityBooks?.dataServices&&(patch.style||patch.modes?.staffing)){
-        draft.entityBooks={...draft.entityBooks,dataServices:draft.entityBooks.dataServices.map(d=>d.exit!==undefined?d:
-          {...d,policy:handedTo(d,settings.modes.staffing)})};
-      }
-      if(draft.entityBooks?.underwriters&&(patch.style||patch.modes?.staffing)){
-        draft.entityBooks={...draft.entityBooks,underwriters:draft.entityBooks.underwriters.map(d=>d.exit!==undefined?d:
-          {...d,policy:{...d.policy,mode:settings.modes.staffing}})};
-      }
-      if(draft.entityBooks?.insurers&&(patch.style||patch.modes?.staffing)){
-        draft.entityBooks={...draft.entityBooks,insurers:draft.entityBooks.insurers.map(d=>d.exit!==undefined?d:
-          {...d,policy:{...d.policy,mode:settings.modes.staffing}})};
-      }
-      if(draft.entityBooks?.communities&&(patch.style||patch.modes?.staffing)){
-        draft.entityBooks={...draft.entityBooks,communities:draft.entityBooks.communities.map(d=>d.exit!==undefined?d:
-          {...d,policy:{...d.policy,mode:settings.modes.staffing}})};
-      }
-      if(draft.entityBooks?.titleCompanies&&(patch.style||patch.modes?.staffing)){
-        draft.entityBooks={...draft.entityBooks,titleCompanies:draft.entityBooks.titleCompanies.map(d=>d.exit!==undefined?d:
-          {...d,policy:{...d.policy,mode:settings.modes.staffing}})};
-      }
-      if(draft.entityBooks?.swaps&&(patch.style||patch.modes?.staffing)){
-        draft.entityBooks={...draft.entityBooks,swaps:draft.entityBooks.swaps.map(d=>d.exit!==undefined?d:
-          {...d,policy:{...d.policy,mode:settings.modes.staffing}})};
-      }
-
-      if(draft.entityBooks?.trusts&&(patch.style||patch.modes?.staffing)){
-        draft.entityBooks={...draft.entityBooks,trusts:draft.entityBooks.trusts.map(d=>d.exit!==undefined?d:
-          {...d,policy:{...d.policy,mode:settings.modes.staffing}})};
-      }
+      // One rule for every desk that a change of who decides on staffing reaches (`who-decides.ts`).
+      if (patch.style || patch.modes?.staffing) handOver(catalog, draft, settings.modes.staffing);
       const veto = submitBoard(catalog, markets, draft, settings, patch, calendar.isYearEnd(state.meta.monthIndex))
+        // Who decides from now on: the orders below are read under it.
+        ?? decideBy(draft, settings.modes)
         ?? (patch.business !== undefined ? submitBusiness(catalog,regional,draft,patch.business) : null)
         ?? (patch.entityOrders !== undefined ? submitEntities(catalog,regional,draft,patch.entityOrders) : null)
         ?? (patch.mortgage!==undefined?submitMortgage(catalog,draft,patch.mortgage):null)
@@ -877,7 +879,6 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
         ?? (patch.community!==undefined?submitCommunity(catalog,draft,patch.community):null)
         ?? (patch.titleCompany!==undefined?submitTitleCompany(catalog,draft,patch.titleCompany):null)
         ?? ((patch.dataServices||patch.entityOrders||patch.modes||patch.style||patch.staffing)&&draft.businesses.cases.some(b=>b.terms.dataServices)?servicesConflict({catalog,markets},draft):null)
-        ?? ((patch.titleCompany||patch.modes||patch.style)&&undoes(catalog,draft)?{ok:false as const,issues:[{control:'titleCompany',code:'notAllowed' as const}]}:null)
         ?? (patch.swaps!==undefined?submitSwaps(catalog,draft,patch.swaps):null)
         ?? (patch.securitization!==undefined?submitTrust(catalog,draft,patch.securitization):null)
         ?? (patch.lease!==undefined?submitLease(draft,patch.lease):null)
@@ -885,12 +886,16 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
         ?? (patch.servicing!==undefined?submitServicing(catalog,draft,patch.servicing):null)
         ?? editServices(draft,patch,settings.modes.staffing)
         ?? editTreasury(draft,patch,settings.modes.staffing)
+        // Nothing signed is undone by what is signed beside it: a restart, or something new, that the lock would stop.
+        ?? ((patch.titleCompany||patch.modes||patch.style)&&undoes(catalog,draft)?{ok:false as const,issues:[{control:'titleCompany',code:'notAllowed' as const}]}:null)
+        ?? (signs(patch)&&undone(catalog,draft)?{ok:false as const,issues:[{control:'business',code:'notAllowed' as const}]}:null)
         ?? submitAllocation(draft,patch)
         ?? (patch.disclosure!==undefined?disclose(catalog,draft,calendar,patch.disclosure):null)
         ?? (patch.common!==undefined?requestCommon(catalog,draft,patch.common):null)
         ?? (patch.instrument!==undefined?authorize(catalog,draft,industry,patch.instrument):null)
         ?? (patch.rating !== undefined ? requestRating(draft,patch.rating) : null)
-        ?? (patch.dividend !== undefined ? instruct(catalog,draft,patch.dividend) : null);
+        ?? (patch.dividend !== undefined ? instruct(catalog,draft,patch.dividend) : null)
+        ?? (settlesWith(patch)&&!settles({...draft,settings})?{ok:false as const,issues:[{control:'entityOrders',code:'notAllowed' as const}]}:null);
       if (veto) {
         const refusal = draft.governance.minutes.slice(state.governance.minutes.length).find(m => !m.accepted);
         if (refusal) state.governance = { ...state.governance, minutes:[...state.governance.minutes,refusal] };

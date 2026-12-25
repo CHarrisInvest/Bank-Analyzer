@@ -13,6 +13,7 @@ import type { MarketModel } from '../../markets/model';
 import { technologyRuleOf } from '../decisions/technology';
 import { networkRuleOf } from '../decisions/premises';
 import { policySignals } from '../policy';
+import { followHand } from '../../businesses/who-decides';
 import { stepPartnerActions } from '../programs';
 import { APPLICATION_DRAWS, decideApplications, fileMonthApplications, type ApplicationOutcome } from '../applications';
 import type { Alert, GameState } from '../state';
@@ -136,6 +137,8 @@ export function decideSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         if (next.depositRatesCapped) state.alerts.push({ kind: 'depositRatesCapped', severity: 'amber', month: ctx.month });
         // What Phase 7's department heads and policies flag and do not do (26 §2): a score near the floor on fees, branches that contribute too little. In the game alone.
         if (ctx.mode === 'stochastic') flagOperations(catalog, markets, state, ctx.month);
+        // An order that names a policy, signed in the month staffing is taken back by hand, is the hand's.
+        followHand(catalog, state);
         state.decisions = next;
         lockPrimary(parts, work, state, ctx);
         if (desk) decideIndustry();

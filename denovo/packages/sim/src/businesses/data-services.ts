@@ -28,6 +28,7 @@ import {parentCosts} from '../corporate/operations';
 import {annualFee,feeDue} from '../corporate/ratings';
 import {deskCash} from './service';
 import {safe} from './settle';
+import {takenBack} from './who-decides';
 
 /**
  * Catalog 40 (12 §3; 9.32): a holding company's subsidiary that keeps other banks' books. The player signs
@@ -53,10 +54,12 @@ export function servicesDesk(b:BusinessCase,paid:number,mode:ServicesPolicy['mod
  return {id:b.id,paid,policy:{mode,people,most:people,steps:0},history:[]};
 }
 /** Its standing terms once this mode decides. Taken back by hand they start from the team in force, the people on their way with it (26 §1: no reset). */
-export function handedTo(d:Pick<Desk,'policy'|'history'>,mode:ServicesPolicy['mode']):ServicesPolicy{
- const h=d.history.at(-1),was=h?.input.policy??d.policy;
- return {...was,mode,...(h&&mode==='manual'&&was.mode!=='manual'?{people:h.book.people+h.book.hires.reduce((n,x)=>n+x.people,0)}:{})};
+export function handedTo(d:Pick<Desk,'policy'|'history'>,mode:ServicesPolicy['mode'],terms?:ServicesPolicy):ServicesPolicy{
+ const h=d.history.at(-1),was=terms??h?.input.policy??d.policy;
+ return {...was,mode,...(h&&mode==='manual'&&was.mode!=='manual'?{people:Math.min(h.book.people+h.book.hires.reduce((n,x)=>n+x.people,0),terms?terms.most:Infinity)}:{})};
 }
+/** What the coming month runs on: the order signed for it, as the hand has it where staffing was taken back this month, or its standing terms. */
+const signedTerms=(s:GameState,d:Desk)=>{const p=d.pending?.policy;return !p?d.policy:p.mode!=='manual'&&takenBack(s)?handedTo(d,'manual',p):p;};
 export const bookOf=(d:Desk):Book=>d.history.at(-1)?.book??emptyBook();
 export const requestsOf=(d:Desk):Request[]=>d.completed===undefined&&d.exit===undefined?d.history.at(-1)?.offers??[]:[];
 function agreement(s:GameState,id:number){
@@ -87,8 +90,6 @@ export function servicesDebts(s:GameState,id:number){
  const h=s.entityBooks?.dataServices?.find(d=>d.id===id)?.history.at(-1);
  return h?h.unpaid+h.owed:0;
 }
-/** Whether its opening is paid for: a restart then asks its owner for nothing more, and no cash for it. */
-export const servicesOpened=(s:GameState,b:BusinessCase)=>!!b.terms.dataServices&&!!s.entityBooks?.children.some(x=>x.scope===b.id&&x.committed!==null);
 /** Clients' deposits it holds now: never its own to spend, whatever else is due, its tax included. */
 export const servicesHeld=(books:EntityBooks|undefined,id:number)=>books?.dataServices?.find(d=>d.id===id)?.history.at(-1)?.held??0;
 /** What was due and unpaid at the close before `month`: its suppliers, the bank and its income tax alike. An order signed for the month is judged by it all through the month. */
@@ -155,7 +156,7 @@ function acceptable(s:GameState,d:Desk,o:ServicesOrder){
 }
 /** What the lock would find if the month began now, with what is signed so far: the month as it will be worked but for its news. */
 function foresee(parts:Pick<EngineParts,'catalog'|'markets'>,s:GameState,d:Desk){
- const {b}=agreement(s,d.id),o=d.pending,policy=o?.policy??d.policy,input=inputOf(parts,s,d,o,policy,b.pending==='restart'?'effective':b.status==='effective'&&servicesBehind(s,d.id)?'suspended':b.status);
+ const {b}=agreement(s,d.id),o=d.pending,policy=signedTerms(s,d),input=inputOf(parts,s,d,o,policy,b.pending==='restart'?'effective':b.status==='effective'&&servicesBehind(s,d.id)?'suspended':b.status);
  return {input,month:work(parts.catalog.config,bookOf(d),input)};
 }
 /** The most the coming month can cost it before a dividend settles, but for an outage nobody knows of yet. */

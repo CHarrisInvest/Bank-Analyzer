@@ -62,7 +62,7 @@ export interface EntityClose {
   period: number;
   tax: ReturnSchedule;
   settlement: Record<'federal' | 'state', { paid: number; refunded: number }>;
-  /** Tax of an insurer, a community development corporation or a title company that was due and has to wait for cash, where there is any. */
+  /** Tax that was due and has to wait for cash, where there is any. */
   late?: TaxDue;
   flows: Flows;
   order: EntityOrder | null;

@@ -28,6 +28,7 @@ import {log} from './lifecycle';
 import {trustCash} from './securitization';
 import {deskCash} from './service';
 import {groupStands,safe} from './settle';
+import {takenBack} from './who-decides';
 
 /**
  * Community development (catalog 37; 12 §4.7; 9.30). A desk lends to community development funds and keeps
@@ -63,6 +64,13 @@ export function communityDesk(b:BusinessCase,paid:number,mode:CommunityPolicy['m
  // No bound is presumed: until the player sets them, a policy signs nothing.
  return {id:b.id,paid,expires:b.terms.community.expires,seats:0,policy:{mode,review:true,total:0,each:0,spread:0,loans:true,deposits:true},history:[]};
 }
+/** Its terms once `mode` decides (`who-decides.ts`): taken back by hand, a review that a department head had put on stays. */
+export function handedTo(_c:unknown,_s:unknown,d:Pick<Desk,'policy'|'history'>,mode:CommunityPolicy['mode'],terms?:CommunityPolicy):CommunityPolicy{
+ const h=d.history.at(-1),was=terms??h?.policy??d.policy;
+ return {...was,mode,...(h&&mode==='manual'&&was.mode!=='manual'?{review:was.review||h.review}:{})};
+}
+/** What the coming month runs on: the order signed for it, as the hand has it where staffing was taken back this month, or its standing terms. */
+const signedTerms=(c:Catalog,s:GameState,d:Desk)=>{const p=d.pending?.policy;return !p?d.policy:p.mode!=='manual'&&takenBack(s)?handedTo(c,s,d,'manual',p):p;};
 const rulesOf=(c:Catalog):Rules=>c.config.community;
 const fundRules=new WeakMap<Catalog,FundRules>();
 /** What a tax credit fund is judged by (17 §2), read once from the config. */
@@ -173,12 +181,14 @@ export function overWelfareLimit(c:Catalog,s:GameState,orders:readonly EntityOrd
 }
 /** What stops a desk at the next lock: no review, compliance or incidents short of the standard, a bill or a draw waiting, tax past its date, or an agreement run out. */
 export function finding(c:Catalog,s:GameState,d:Desk,month=s.meta.monthIndex){
- const policy=d.pending?.policy??d.policy,prior=d.history.findLast(h=>h.month<month);
+ const policy=signedTerms(c,s,d),prior=d.history.findLast(h=>h.month<month);
  return !(policy.review||policy.mode==='delegated')||!s.compliance.strength.every(x=>x>=c.config.service.compliance)||interrupted(s, d.id)||!!prior?.unpaid||!!prior?.missed||taxLate(childOf(s.entityBooks,d.id),month-1)>0;
 }
 const expired=(d:Desk,month:number)=>month>=(d.pending?.renew?.expires??d.expires);
 /** Whether an order to restart would last: with any of these it would be suspended again at the same lock. */
 export const mayRestart=(c:Catalog,s:GameState,d:Desk)=>!finding(c,s,d)&&!expired(d,s.meta.monthIndex);
+/** The same asked of any order signed beside it. */
+export function wouldStop(c:Catalog,s:GameState,id:number){const d=s.entityBooks?.communities?.find(x=>x.id===id);return !!d&&d.completed===undefined&&!mayRestart(c,s,d);}
 /** A corporation's cash at the last close over its bills and tax, less a month's full costs, what it has promised and what it is ordered to take on: what surely is still there at 11a. */
 function spareCash(c:Catalog,s:GameState,id:number,month:number){
  const x=lastClose(c,s,id,month),d=s.entityBooks?.communities?.find(d=>d.id===id),{route,part}=agreement(s,id),book=bookAt(s,id,month);

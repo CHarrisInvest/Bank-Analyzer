@@ -35,12 +35,15 @@ import type { EngineParts, MonthSteps } from './parts';
 export function businessSteps(parts: EngineParts, work: MonthWork): MonthSteps {
   const { catalog, regional, calendar } = parts;
   let plans: ReturnType<typeof lock> = [];
+  /** The rate the month opened on: an advance from the bank costs what it was signed at. */
+  let quote: number | undefined;
   const check = (state: GameState) => recheck(catalog, regional, state);
   return {
     lockDecisions: [
       (state, ctx) => {
         delete work.fiduciary;
         delete work.marketing.campaigns;delete work.marketing.programPrices;delete work.programs;delete work.clearPrograms;
+        quote = Number(state.rates[catalog.config.authority.books.benchmark]);
         lockAllocation(state);
         if (!state.businesses.cases.length) return;
         if(ctx.mode==='stochastic'&&state.entityBooks?.services?.desks.some(d=>d.pool==='wealth'))
@@ -163,7 +166,7 @@ export function businessSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         if(s.entityBooks?.insurers)settleInsurers(catalog,s);
         const found=s.entityBooks?.communities&&ctx.mode==='stochastic'&&!work.driven?ctx.rngFor('credit',COMMUNITY_OFFERS):null,finding=found?()=>found.uniform():null;
         const numbered=s.entityBooks?.communities?settleCommunity(catalog,s,finding,'subsidiary'):1;
-        settleEntities(catalog, regional, s, ctx);
+        settleEntities(catalog, regional, s, ctx, quote);
         settleLoanMonth(catalog, work, s, ctx);
         if(s.entityBooks?.underwriters)settleUnderwriting(catalog,s,ask,'bank',asked);
         if(s.entityBooks?.communities)settleCommunity(catalog,s,finding,'bank',numbered);
