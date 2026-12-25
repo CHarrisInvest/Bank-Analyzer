@@ -12,27 +12,33 @@ import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { incomeAssets } from './income-assets';
+import type { PublishLoans } from '../src/game/month/loans';
+import { marketBook } from '../src/industry/loan-market';
 import { createEngine, money, type EngineAssets, type GameState, type IndustryModel } from '../src/index';
 
-type Rights = NonNullable<NonNullable<GameState['industry']>['matched']>['rights'];
-/** One slice a bank sold in a month: what left it, and the price and cost of each buyer's piece. Cents. */
-export interface Sale { readonly month: number; readonly seller: number; readonly book: number; readonly coupon: number; readonly face: number; readonly paid: number; readonly outside: number }
+/** What one buyer took of a slice a bank sold in a month, and what it paid. Cents. */
+export interface Sale { readonly month: number; readonly slice: string; readonly seller: number; readonly book: number; readonly coupon: number; readonly face: number; readonly paid: number; readonly outside: number }
+type Sold = Parameters<PublishLoans>[1];
 
-/** What the other banks sold in `month`, one row a slice. A part stays with its seller but for what its buyers took; a loan led and placed at its signing is no sale, nor is anything the player sold. */
-export function salesOf(rights: Rights, month: number): Sale[] {
-  return rights.flatMap(({ book, loan }) => {
-    const { listing, shares } = loan, seller = listing.lot.owner;
-    if (listing.month !== month || seller === 'player' || loan.primary) return [];
-    const sold = listing.right === 'part' ? shares.slice(1) : shares, sum = (f: (s: (typeof shares)[number]) => number) => sold.reduce((n, s) => n + f(s), 0);
-    return [{ month, seller, book, coupon: listing.lot.coupon, face: sum((s) => s.face), paid: sum((s) => s.cost), outside: sum((s) => (s.original === 'outside' ? s.face : 0)) }];
+/** What the other banks sold, one row a buyer, from the sales as they settled: a bank buys and holds a title, an investor outside takes its piece whole and leaves none. Nothing the player sold is in it. */
+export function salesOf(sold: Sold, bookOf: (product: number) => number): Sale[] {
+  return sold.flatMap(({ listing: { month, lot }, fills }) => {
+    const seller = lot.owner;
+    return seller === 'player' ? [] : fills.map((f) => ({ month, slice: [month, seller, lot.cell, lot.tier].join(':'), seller, book: bookOf(lot.product), coupon: lot.coupon, face: f.principal, paid: f.consideration, outside: f.buyer === 'outside' ? f.principal : 0 }));
   });
 }
+/** The kind of loan on the banks' books that a product of the market stands for. */
+export const booksOf = (engine: ReturnType<typeof createEngine>) => (product: number) => {
+  const id = marketBook(engine.catalog, product), at = engine.industry?.books.findIndex((b) => b.id === id) ?? -1;
+  if (at < 0) throw new Error('A loan sold of no kind the banks hold');
+  return at;
+};
 /** Coupons under 4%, to 6% and over, where low-rate home loans show. */
 export const COUPONS = [[0, 0.04], [0.04, 0.06], [0.06, Infinity]] as const;
 export function tally(sales: readonly Sale[]) {
   const sum = (f: (s: Sale) => number) => sales.reduce((n, s) => n + f(s), 0), face = sum((s) => s.face), prices = sales.map((s) => s.paid / s.face);
   return {
-    slices: sales.length, sellers: new Set(sales.map((s) => s.seller)).size, face: face / 100, toOutside: sum((s) => s.outside) / 100,
+    slices: new Set(sales.map((s) => s.slice)).size, sellers: new Set(sales.map((s) => s.seller)).size, face: face / 100, toOutside: sum((s) => s.outside) / 100,
     /** The price over face, as a share of it: all together, and the dearest and the cheapest slice. */
     overFace: face ? sum((s) => s.paid) / face - 1 : null, least: prices.length ? Math.min(...prices) - 1 : null, most: prices.length ? Math.max(...prices) - 1 : null,
     /** Over face and under it apart: a gain and a loss do not hide each other. Before the allowance the seller lets go. */
@@ -59,15 +65,16 @@ export function filed(model: Pick<IndustryModel, 'count' | 'column'>, sales: rea
   }
   return { all, filers, sellers };
 }
-export function play(engine: ReturnType<typeof createEngine>, game: GameState, years: number) {
-  const sales: Sale[] = [];
-  for (let k = 0; k < years * 12; k++) {
-    const month = game.meta.monthIndex;
-    engine.advanceMonth(game);
-    sales.push(...salesOf(game.industry?.matched?.rights ?? [], month));
-    if (game.status !== 'active') throw new Error('The bank that lends nothing was closed in month ' + month);
-  }
-  return sales;
+/** An engine that hands over what is sold, and the months it is played for. */
+export function watched(options: { readonly assets: EngineAssets; readonly checkInvariants: boolean }) {
+  const sold: Sold[number][] = [], engine = createEngine(bankConfig, { ...options, observeLoanJournal: (_, now) => { sold.push(...now); } });
+  return { engine, play(game: GameState, years: number) {
+    for (let k = 0; k < years * 12; k++) {
+      engine.advanceMonth(game);
+      if (game.status !== 'active') throw new Error('The bank that lends nothing was closed');
+    }
+    return salesOf(sold, booksOf(engine));
+  } };
 }
 
 /** The data as shipped, as the game loads it. */
@@ -89,11 +96,11 @@ function shipped(): EngineAssets {
   };
 }
 export function report(years: number, seed: string) {
-  const engine = createEngine(bankConfig, { checkInvariants: false, assets: shipped() });
+  const { engine, play } = watched({ checkInvariants: false, assets: shipped() });
   const game = engine.newGame({ seed, bankName: 'Failure Check Bank', homeState: 'CA', countyDeposits: 2_000_000_000, commonStock: money.fromDollars(3_000_000), surplus: money.fromDollars(27_000_000), preOpeningCosts: money.fromDollars(1_500_000), style: 'chair' });
   const idle = engine.submitDecisions(game, { loanOffered: Object.fromEntries(engine.catalog.loans.map((p) => [p.id, false])) }), { industry } = engine;
   if (!idle.ok || !industry) throw new Error('The bank could not be set to lend nothing, or there are no other banks');
-  const sales = play(engine, game, years);
+  const sales = play(game, years);
   return { years, seed, hash: engine.hash(game), filedMortgageBanking: filed(industry, sales), all: tally(sales), kinds: table(industry, sales, years) };
 }
 const big = (v: number) => `$${(v / 1e6).toFixed(1)}M`, part = (v: number | null) => (v === null ? '-' : `${(100 * v).toFixed(2)}%`);

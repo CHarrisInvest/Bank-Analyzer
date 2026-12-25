@@ -132,7 +132,7 @@ import { advanceLoanMonth } from './loan-attempt';
 import { createMatchedCredit } from '../industry/matched-credit';
 import { followedProblem } from '../industry/followed-parts';
 import { loanOrderIssue } from './loan-sales';
-import { canTrade, hasLoanDesk, hasLoanOrders, loanPlans, type LoanJournal } from './month/loans';
+import { canTrade, hasLoanDesk, hasLoanOrders, loanPlans, type PublishLoans } from './month/loans';
 import { createMonthWork, type EngineParts } from './month/parts';
 import { buildPlan, businessPlanView, planCoverage, type BusinessPlanView } from './plan';
 import { enforcementView, restrictionsOf, type EnforcementView } from './enforcement';
@@ -226,7 +226,7 @@ export type FanFigure = (typeof FAN_FIGURES)[number];
 export interface EngineOptions {
   /** Calibration only. Receives no simulation references and is absent in a forecast. */
   /** Accepted AI loan entries in integer cents, detached from the panel. */
-  readonly observeLoanJournal?: (journal: LoanJournal) => void;
+  readonly observeLoanJournal?: PublishLoans;
   readonly observeIndustry?: (line: IndustryAccrual) => void;
   /** Assert every invariant at each month end: on in dev and test builds. */
   readonly checkInvariants: boolean;

@@ -79,5 +79,176 @@
   "tests": [
    "packages/sim/test/owned-company-tier2.test.ts"
   ]
+ },
+ {
+  "name": "the allowance back in both divisors",
+  "file": "packages/sim/src/businesses/books.ts",
+  "from": "owed += classTotal(c, closing, 'liability') - (order",
+  "to": "owed += classTotal(c, closing, 'liability') - Number(closing[leafOf(c.chart, c.roles.allowance)]) - (order",
+  "tests": [
+   "packages/sim/test/owned-company-tangible.test.ts"
+  ]
+ },
+ {
+  "name": "the companies' loans weighed after their allowance at the bank",
+  "file": "packages/sim/src/bank/capital.ts",
+  "from": "(companyDebts?.owed ?? 0) + (companyDebts?.allowance ?? 0)),",
+  "to": "companyDebts?.owed ?? 0),",
+  "tests": [
+   "packages/sim/test/owned-company-tangible.test.ts"
+  ]
+ },
+ {
+  "name": "companies weigh nothing",
+  "file": "packages/sim/src/businesses/profit.ts",
+  "from": "return weigh(r, d) + (company ?",
+  "to": "return weigh(r, d) + (company && r.line==='brokerDealer' ?",
+  "tests": [
+   "packages/sim/test/common-costs.test.ts"
+  ]
+ },
+ {
+  "name": "a company counted at the platform's cost",
+  "file": "packages/sim/src/businesses/profit.ts",
+  "from": "d === 'platform' ? Math.min(1, company.platform) : weigh(company, d)",
+  "to": "weigh(company, d)",
+  "tests": [
+   "packages/sim/test/common-costs.test.ts"
+  ]
+ },
+ {
+  "name": "a closed company that earns interest still carries costs",
+  "file": "packages/sim/src/businesses/profit.ts",
+  "from": "if (!works(company) && !works(carrier)) continue;",
+  "to": "",
+  "tests": [
+   "packages/sim/test/common-costs.test.ts"
+  ]
+ },
+ {
+  "name": "the bank's own row of the line stops weighing",
+  "file": "packages/sim/src/businesses/profit.ts",
+  "from": "return weigh(r, d) + (company ?",
+  "to": "return (company ? 0 : weigh(r, d)) + (company ?",
+  "tests": [
+   "packages/sim/test/common-costs.test.ts"
+  ]
+ },
+ {
+  "name": "two rows for a line that has one at the bank",
+  "file": "packages/sim/src/businesses/profit.ts",
+  "from": "let carrier = units.find((r) => r.line === company.line && r.product.endsWith(id));",
+  "to": "let carrier: (typeof out)[number] | undefined;",
+  "tests": [
+   "packages/sim/test/common-costs.test.ts"
+  ]
+ },
+ {
+  "name": "an office's people nowhere",
+  "file": "packages/sim/src/businesses/profit.ts",
+  "from": "if(office?.month===month)f.fte=office.seats;",
+  "to": "",
+  "tests": [
+   "packages/sim/test/common-costs.test.ts"
+  ]
+ },
+ {
+  "name": "a servicer's year counted by rows",
+  "file": "packages/sim/src/businesses/servicing-economics.ts",
+  "from": "history.filter((x) => s.management.history[x.month]).length",
+  "to": "facts.length",
+  "tests": [
+   "packages/sim/test/common-costs.test.ts"
+  ]
+ },
+ {
+  "name": "a merchant company's share left out of its economics",
+  "file": "packages/sim/src/businesses/economics.ts",
+  "from": "if(service&&carried){",
+  "to": "if(service&&carried&&d.bank){",
+  "tests": [
+   "packages/sim/test/common-costs.test.ts"
+  ]
+ },
+ {
+  "name": "early repayment charged on all a desk holds",
+  "file": "packages/sim/src/businesses/profit.ts",
+  "from": "carried(live,'loan')*c.config.profit.optionLoan",
+  "to": "carried(live)*c.config.profit.optionLoan",
+  "tests": [
+   "packages/sim/test/community-study.test.ts"
+  ]
+ },
+ {
+  "name": "early repayment charged on nothing",
+  "file": "packages/sim/src/businesses/profit.ts",
+  "from": "+carried(live,'loan')*c.config.profit.optionLoan",
+  "to": "",
+  "tests": [
+   "packages/sim/test/community-study.test.ts"
+  ]
+ },
+ {
+  "name": "the study charges a fund for early repayment",
+  "file": "packages/sim/src/businesses/community-economics.ts",
+  "from": "overCurve(c,'fund')",
+  "to": "overCurve(c,'loan')",
+  "tests": [
+   "packages/sim/test/community-study.test.ts"
+  ]
+ },
+ {
+  "name": "the study forgets it on loans",
+  "file": "packages/sim/src/businesses/community-economics.ts",
+  "from": "1-at)-overCurve(c,'loan')",
+  "to": "1-at)-overCurve(c,'fund')",
+  "tests": [
+   "packages/sim/test/community-study.test.ts"
+  ]
+ },
+ {
+  "name": "the treasury invests what is promised",
+  "file": "packages/sim/src/game/month/treasury.ts",
+  "from": " + fallingDue(catalog, state, ctx.month),",
+  "to": ",",
+  "tests": [
+   "packages/sim/test/treasury-promised.test.ts"
+  ]
+ },
+ {
+  "name": "only what is due today is kept",
+  "file": "packages/sim/src/businesses/community.ts",
+  "from": "due(q,h,month+q.loan.interval)",
+  "to": "due(q,h,month)",
+  "tests": [
+   "packages/sim/test/treasury-promised.test.ts"
+  ]
+ },
+ {
+  "name": "a corporation's promises kept in the bank's cash",
+  "file": "packages/sim/src/businesses/community.ts",
+  "from": ".filter(d=>!childOf(s.entityBooks,d.id)).reduce((n,d)=>n+bookOf(d).reduce((v,h)=>v+due(",
+  "to": ".reduce((n,d)=>n+bookOf(d).reduce((v,h)=>v+due(",
+  "tests": [
+   "packages/sim/test/treasury-promised.test.ts"
+  ]
+ },
+ {
+  "name": "a part's seller counted among its buyers",
+  "file": "packages/sim/bin/loan-market-filings.ts",
+  "from": "listing.right === 'part' ? shares.slice(1) : shares",
+  "to": "shares",
+  "tests": [
+   "packages/sim/test/loan-market-filings.test.ts"
+  ]
+ },
+ {
+  "name": "last month's sales counted again",
+  "file": "packages/sim/bin/loan-market-filings.ts",
+  "from": "listing.month !== month || ",
+  "to": "",
+  "tests": [
+   "packages/sim/test/loan-market-filings.test.ts"
+  ]
  }
 ]
