@@ -733,7 +733,8 @@ export function capture(
     }
     const closings=s.entityBooks?.titleCompanies?.find(d=>d.id===x.scope)?.history.at(-1);
     if(closings?.month===month){
-      f.fte=closings.live||closings.ending?closings.seats:0;f.transactions=closings.closed[0]+closings.closed[1];
+      // A partner's office pays its own people.
+      f.fte=s.businesses.cases.find(b=>b.id===x.scope)?.terms.route.mode!=='partner'&&(closings.live||closings.ending)?closings.seats:0;f.transactions=closings.closed[0]+closings.closed[1];
       f.platform=closings.cost;f.payout=closings.partner;
     }
     const company=statutoryAt(c,s.entityBooks,x.scope,month),insurer=s.entityBooks?.insurers?.find(d=>d.id===x.scope),office=insurer?.history.at(-1);

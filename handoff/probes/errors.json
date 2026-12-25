@@ -467,8 +467,8 @@
  {
   "name": "closers not in the accounts",
   "file": "packages/sim/src/businesses/profit.ts",
-  "from": "f.fte=closings.live||closings.ending?closings.seats:0;",
-  "to": "",
+  "from": "(closings.live||closings.ending)?closings.seats:0;",
+  "to": "false?closings.seats:0;",
   "tests": [
    "packages/sim/test/title-company-people.test.ts"
   ]
@@ -624,6 +624,159 @@
   "to": "",
   "tests": [
    "packages/sim/test/title-company-orders.test.ts"
+  ]
+ },
+ {
+  "name": "territory taken for no state",
+  "file": "packages/sim/src/businesses/title-company.ts",
+  "from": "/^[A-Z]{2}$/.test(x.state)&&",
+  "to": "Object.hasOwn(c.config.states.foreclosure,x.state)&&",
+  "tests": [
+   "packages/sim/test/title-company-beside.test.ts"
+  ]
+ },
+ {
+  "name": "a month names a place it lacks",
+  "file": "packages/sim/src/businesses/title-company.ts",
+  "from": "h.places.some(x=>!known(x.state))||",
+  "to": "",
+  "tests": [
+   "packages/sim/test/title-company-beside.test.ts"
+  ]
+ },
+ {
+  "name": "mistakes drawn on a given economy",
+  "file": "packages/sim/src/game/month/business.ts",
+  "from": "const drawn=ctx.mode==='stochastic'&&!work.driven,odds=drawn",
+  "to": "const drawn=ctx.mode==='stochastic',odds=drawn",
+  "tests": [
+   "packages/sim/test/title-company-people.test.ts"
+  ]
+ },
+ {
+  "name": "license drawn on a given economy",
+  "file": "packages/sim/src/game/month/business.ts",
+  "from": "if(state.entityBooks?.titleCompanies){const rng=ctx.mode==='stochastic'&&!work.driven?",
+  "to": "if(state.entityBooks?.titleCompanies){const rng=ctx.mode==='stochastic'?",
+  "tests": [
+   "packages/sim/test/title-company-beside.test.ts"
+  ]
+ },
+ {
+  "name": "no wait after a refusal",
+  "file": "packages/sim/src/businesses/title-company.ts",
+  "from": "month>=last.due+c.config.applications.reapplyMonths)",
+  "to": "true)",
+  "tests": [
+   "packages/sim/test/title-company-beside.test.ts"
+  ]
+ },
+ {
+  "name": "no longer wait for a warned bank",
+  "file": "packages/sim/src/businesses/title-company.ts",
+  "from": "const extra=restrictionsOf(c,s,month).action==='informal'?c.config.applications.odds.informal.months:0;",
+  "to": "const extra=0;",
+  "tests": [
+   "packages/sim/test/title-company-beside.test.ts"
+  ]
+ },
+ {
+  "name": "license fee not set aside",
+  "file": "packages/sim/src/businesses/title-company.ts",
+  "from": "(d.pending?.license?q.state.filing:0)+",
+  "to": "",
+  "tests": [
+   "packages/sim/test/title-company-orders.test.ts"
+  ]
+ },
+ {
+  "name": "closers on their way not set aside",
+  "file": "packages/sim/src/businesses/title-company.ts",
+  "from": "h?.change&&h.change.due<=month?h.change.target:now",
+  "to": "now",
+  "tests": [
+   "packages/sim/test/title-company-orders.test.ts"
+  ]
+ },
+ {
+  "name": "notice of those leaving not set aside",
+  "file": "packages/sim/src/businesses/title-company.ts",
+  "from": "severed:Math.max(0,now-seats),live:true",
+  "to": "severed:0,live:true",
+  "tests": [
+   "packages/sim/test/title-company-orders.test.ts"
+  ]
+ },
+ {
+  "name": "tax owed shown as its own",
+  "file": "packages/sim/src/businesses/title-company.ts",
+  "from": "return of(c.roles.cash)-x.tax.payable+",
+  "to": "return of(c.roles.cash)+",
+  "tests": [
+   "packages/sim/test/title-company-orders.test.ts"
+  ]
+ },
+ {
+  "name": "both kinds in a save",
+  "file": "packages/sim/src/businesses/title-company.ts",
+  "from": "!['cancelled','refused','marketplace'].includes(y.status)&&!discharged(s,y,x.signed)))return true;",
+  "to": "false))return true;",
+  "tests": [
+   "packages/sim/test/title-company-orders.test.ts"
+  ]
+ },
+ {
+  "name": "nobody chose who decides",
+  "file": "packages/sim/src/businesses/title-company.ts",
+  "from": "if(last&&d.policy.mode!==last.policy.mode&&d.policy.mode!==s.settings.modes.staffing)return true;",
+  "to": "",
+  "tests": [
+   "packages/sim/test/title-company-orders.test.ts"
+  ]
+ },
+ {
+  "name": "a style undoes an order",
+  "file": "packages/sim/src/game/loop.ts",
+  "from": "(patch.titleCompany||patch.modes||patch.style)&&undoes",
+  "to": "(patch.titleCompany||patch.modes)&&undoes",
+  "tests": [
+   "packages/sim/test/title-company-orders.test.ts"
+  ]
+ },
+ {
+  "name": "terms beside a signed end",
+  "file": "packages/sim/src/businesses/title-company.ts",
+  "from": "||agreement(s,d.id).b.pending||!acceptable",
+  "to": "||!acceptable",
+  "tests": [
+   "packages/sim/test/title-company-orders.test.ts"
+  ]
+ },
+ {
+  "name": "partner people counted",
+  "file": "packages/sim/src/businesses/profit.ts",
+  "from": "?.terms.route.mode!=='partner'&&(closings.live",
+  "to": "?.terms.route.mode!=='none'&&(closings.live",
+  "tests": [
+   "packages/sim/test/title-company-people.test.ts"
+  ]
+ },
+ {
+  "name": "guidance silent on handing over",
+  "file": "packages/sim/src/businesses/selectors.ts",
+  "from": "Terms you sign by hand in the month you hand staffing over leave the company run by hand until the next change. ",
+  "to": "",
+  "tests": [
+   "packages/sim/test/title-company-orders.test.ts"
+  ]
+ },
+ {
+  "name": "common costs a flat sum",
+  "file": "packages/sim/bin/title-company-study.ts",
+  "from": "return wouldShare(b as never,s,t.line);",
+  "to": "return {revenue:500000,rwa:500000};",
+  "tests": [
+   "packages/sim/test/title-company-study.test.ts"
   ]
  }
 ]

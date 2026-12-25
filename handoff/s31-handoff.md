@@ -39,14 +39,14 @@ A company of the holding company's that closes the bank's own first-lien home lo
 | 13 | A policy hires by the last three months' average and may charge one step more after a losing quarter; a department head by the busiest month, and two after a losing half-year | – |
 | 14 | 9.28.28 extended: once wound down it sends home all it has left | Leave the money in it |
 | 15 | 9.29.63 extended: its income tax waits for cash | Pay with cash it has not got |
-| 16 | No common cost charged, as 9.28.39; the study also stands on $5,000 a month of it | Charge it |
+| 16 | No common cost charged, as 9.28.39; the study also stands on what it would carry by revenue and by risk weight, measured on the example (`s31-fix-3.md`) | Charge it |
 | 17 | Mistakes are deducted for tax as they are booked | As they are paid, with a timing difference |
 | 18 | While the financial standing is lost its owner may add no money, unlike the insurer (9.29.41) | Extend the owner's answer |
 
 ## Measured
 Example, invented bank with ten times a small bank's home loans:
 - Study, 72 cases, each agreed with an independent worksheet: break-even inside the band in 54, above in 12, below in 6; payback inside in 25, soon in 6, late in 4, never in 37.
-- Base case (25 files, standard fee): with policies 8 files a month and earned back in 7 months. Closings alone 40 files, and never earned back at 25. With $5,000 of common cost, 11 and 49.
+- Base case (25 files, standard fee): with policies 8 files a month and earned back in 7 months. Closings alone 40 files, and never earned back at 25. With what one closer's company would carry of the bank's common costs, 24 to 25 and 146 to 148 (`s31-fix-3.md`).
 - **Closings alone lose money below about 40 files a month.** That is the only form open to a holding company without financial standing.
 - Rates down two points, then up three, half-years: refinancings 199 → 67 → 2 and result $127,860 → $16,090 → $30,035. The third closer leaves only in the last month of the rise.
 - Bank's ledger, loans, staff and mortgage desk identical to the cent with and without files.
