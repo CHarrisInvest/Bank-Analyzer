@@ -12,6 +12,7 @@ const again=(s:GameState)=>engine.load(engine.save(s)),at=(s:GameState)=>s.meta.
 const entity=(s:GameState)=>need(need(engine.businesses(s).cases[0]).entity),capacity=(s:GameState)=>need(need(engine.businesses(s).cases[0]).dataServices).free;
 const money=(s:GameState,action:'capitalize'|'commit'|'advance'|'distribute',amount:number)=>engine.submitDecisions(s,{entityOrders:[{id:1,month:at(s),action,amount}]}).ok;
 const close=(s:GameState,action:'runoff'|'restart')=>engine.submitDecisions(s,{business:{id:1,month:at(s),action}}).ok;
+type Tax=ReturnType<typeof child>['history'][number]['tax'];
 const due=(s:GameState)=>last(s).unpaid+last(s).owed;
 const settled=(s:GameState)=>s.entityBooks?.children.find(x=>x.scope===1)?.history.at(-1)?.order;
 
@@ -195,6 +196,8 @@ describe('income tax',()=>{
   for(const k of ['federalUnpaid','stateUnpaid'] as const)expect(bad(x=>{x.tax[k]-=1;}),k).toBe('refused');
   expect(bad(x=>{x.tax.federalUnpaid+=100;x.tax.stateUnpaid-=100;})).toBe('refused');
   expect(bad(x=>{need(x.history.at(-1)).late={federal:1,state:0};})).toBe('refused');
+  // Of any month, not its last alone: it has no forecast that would release its reserve, and no bonds.
+  for(const back of [-1,-2,-9])for(const f of [(t:Tax)=>{t.reserved=false;},(t:Tax)=>{t.carry=1;},(t:Tax)=>{t.premium=1;},(t:Tax)=>{t.federal.forecast=1;},...(['federal','state'] as const).flatMap(k=>[(t:Tax)=>{t[k].supportedLoss=1;},(t:Tax)=>{t[k].supportedTiming=1;}])])expect(bad(x=>{f(need(x.history.at(back)).tax);}),back+' '+String(f)).toBe('refused');
  });
 });
 it('stands in a home state no other table of the game lists',()=>{

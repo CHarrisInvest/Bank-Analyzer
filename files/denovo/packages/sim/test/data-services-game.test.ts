@@ -93,7 +93,7 @@ describe('authority and money',()=>{
 describe('a month on both books',()=>{
  it('ties a hand invoice to the postings and the balances, to the cent',()=>{
   const s=fresh(),before=child(s).ledger.balances.slice(),bank=balance(engine,s.bank.ledger,'1120');void bank;
-  const month=s.meta.monthIndex,raise=1.03**(Math.floor((month-desk(s).paid-1)/12)+Math.floor((desk(s).paid-need(s.businesses.cases[0]).signed)/12)),{staffing}=bankConfig,scale=(s.staff.assets/staffing.pay.reference)**staffing.pay.elasticity,head=(k:number)=>Number(s.staff.headcount[k]);
+  const month=s.meta.monthIndex,raise=1.03**Math.floor((month-need(s.businesses.cases[0]).signed)/12),{staffing}=bankConfig,scale=(s.staff.assets/staffing.pay.reference)**staffing.pay.elasticity,head=(k:number)=>Number(s.staff.headcount[k]);
   // By hand: operations are six tenths specialists and four tenths servicers, technology its own; salary, loading, size and raises.
   const salary=(id:string)=>need(staffing.roles[id]).salary*staffing.pay.loading*scale*s.staff.payIndex*100/12;
   const bankPay=Math.floor(head(4)*(.6*salary('opsSpecialist')+.4*salary('servicer'))+head(6)*salary('itSpecialist')),bankPeople=head(4)+head(6);

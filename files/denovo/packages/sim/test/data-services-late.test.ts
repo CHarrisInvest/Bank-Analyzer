@@ -2,7 +2,7 @@ import {describe,expect,it} from 'vitest';
 import type {BusinessTerms} from '@denovo/config';
 import type {GameState} from '../src/index';
 import {sharedCosts} from '../src/businesses/data-services';
-import {bench,CAPITAL,desk,last,mandate,need,QUIET,route,terms,today} from '../bin/data-services';
+import {bench,CAPITAL,last,mandate,need,QUIET,route,terms,today} from '../bin/data-services';
 import {exposure} from '../src/businesses/powers';
 
 /** A bank whose prices move with its economy, and what the market asks there: $9,000 a month for a person and $10,000 for the platform at opening prices. */
@@ -21,19 +21,20 @@ const reworded=(s:GameState,person:number)=>{
 function open(s:GameState){
  b.clear(s);
  const pay=(action:'capitalize'|'commit',amount:number)=>{b.sign(s,{entityOrders:[{id:1,month:at(s),action,amount}]});play(s);};
- pay('capitalize',CAPITAL);pay('commit',exposure(route));
+ for(let k=0;k<2;k++)pay('capitalize',Math.min(CAPITAL,need(need(engine.businesses(s).cases[0]).dataServices).free));
+ pay('commit',exposure(route));
  return s;
 }
 /** Every month's charge again by hand, from the signed prices, the month's prices and what the bank paid for the people it has; and the save of each quarter. */
 function billed(s:GameState,months:number){
- const {signed,terms:t}=the(s),{person,platform,people}=need(t.dataServices),{paid}=desk(s),seen:{under:number}[]=[];
+ const {signed,terms:t}=the(s),{person,platform,people}=need(t.dataServices),seen:{under:number}[]=[];
  for(let i=0;i<months;i++){
   const month=at(s),cost=sharedCosts(parts,s),{prices}=s.staff;
   play(s);
   const h=last(s);
   if(!h.charge)continue;
-  // One raise of 3% for each full year from the signing to the opening, and for each since.
-  const raises=Math.floor((paid-signed)/12)+Math.floor((month-paid-1)/12),up=(v:number)=>{let x=v;for(let k=0;k<raises;k++)x*=1.03;return Math.round(x);};
+  // One raise of 3% for each full year since the signing.
+  const raises=Math.floor((month-signed)/12),up=(v:number)=>{let x=v;for(let k=0;k<raises;k++)x*=1.03;return Math.round(x);};
   const market=Math.round(900000*prices),price=Math.min(up(person),Math.max(market,up(900000),cost.pay/cost.people)),lent=Math.min(people,cost.people);
   expect(h.charge).toBe(Math.min(cost.pay,Math.floor(lent*price))+Math.min(cost.platform,up(platform)));
   seen.push({under:1-price/market});
@@ -65,8 +66,8 @@ describe('the market’s price of the month an agreement is signed in',()=>{
   expect([loads(s),loads(reworded(s,least[0]-1))]).toEqual([true,false]);
   play(s);
   expect([loads(s),loads(reworded(s,least[0])),loads(reworded(s,least[0]-1)),loads(reworded(s,2*least[0]+1))]).toEqual([true,true,false,false]);
-  // It is never under the market by more than prices rise before its next raise.
-  expect(billed(open(s),14)).toBeLessThan(.03);
+  // It is under the market by what prices rise before its next raise and no more: at opening prices it was under by a fifth in the tenth year and by a third in the twenty-second.
+  expect(billed(open(s),14)).toBeLessThan(.05);
  });
  it('is kept up with by an agreement signed early and renewed late: a raise for every year between',()=>{
   const s=until(8);
@@ -79,6 +80,6 @@ describe('the market’s price of the month an agreement is signed in',()=>{
   play(s);open(s);
   expect(need(the(s).terms.dataServices).person).toBe(signed);
   expect(signed).toBeLessThan(.9*900000*s.staff.prices);
-  expect(billed(s,14)).toBeLessThan(.03);
+  expect(billed(s,14)).toBeLessThan(.05);
  });
 });

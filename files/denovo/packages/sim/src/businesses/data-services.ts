@@ -224,13 +224,11 @@ export function offMarket(c:Catalog,s:GameState,b:BusinessCase){
  const t=b.terms.dataServices,prices=t?pricesAt(c,s,b.signed):null;
  return !!t&&prices!==null&&!atMarket(c.config.dataServices,t,prices);
 }
-/** For how long its prices have been raised: every full year from the signing to the opening, and every one since. One renewed late opens at the prices it would have come to. */
-export const agreedFor=(b:BusinessCase,paid:number|undefined,month:number)=>(paid===undefined?0:month-paid-1)+YEAR*Math.floor(((paid??month)-b.signed)/YEAR);
 /**
- * The month's charge, a recovery of those two costs. Time is billed at the market's price of the month (the quote at today's prices, or
+ * The month's charge, a recovery of those two costs, `months` after the signing. Time is billed at the market's price of the month (the quote at today's prices, or
  * raised as the agreement is where that is more), or at what a person costs the bank where that is more still, and never over the signed
  * price: for no more people than agreed or than the bank has, and no more in all than it pays them. The platform at the signed price, and
- * no more than its fees. Signed prices are raised once a year.
+ * no more than its fees. Prices are raised for each full year since the agreement was signed: one renewed late has kept up.
  */
 export function shareOf(c:Catalog,t:ServicesMandate,months:number,cost:ReturnType<typeof sharedCosts>,prices:number){
  const q=c.config.dataServices,up=(v:number)=>raised(q,v,months),each=cost.people>0?cost.pay/cost.people:0,price=Math.min(up(t.person),Math.max(up(q.affiliate.person),servicesMarket(q,prices).person,each));
@@ -247,7 +245,7 @@ function inputOf(parts:Pick<EngineParts,'catalog'|'markets'>,s:GameState,d:Desk,
  const {mode}=policy,held=opening.steps+opening.building.length,wants=papers.length>0||!!o?.step||mode!=='manual'&&held<policy.steps&&spoken(q,opening.clients,month)>=q.automation[mode]*held*q.platform.accounts;
  const reason=runoff?'runoff':status!=='effective'?status:!people?'Hiring':s.enforcement.held?'Supervisory hold':wants&&!safe(c,s,month)?'Pre-action capital or supervision':'';
  const wage=wageOf(parts,s),{prices}=s.staff,launch=launchOf(c,b,d.paid,month,prices);
- const run=round(prices*(q.platform.monthly+opening.steps*q.platform.step))+round(wage*people)+launch.launch,cash=deskCash(c,s,d)-run,share=shareOf(c,t,agreedFor(b,d.paid,month),sharedCosts(parts,s),prices);
+ const run=round(prices*(q.platform.monthly+opening.steps*q.platform.step))+round(wage*people)+launch.launch,cash=deskCash(c,s,d)-run,share=shareOf(c,t,month-b.signed,sharedCosts(parts,s),prices);
  const {charge,lent}=lendable(opening)&&(!opening.short||cash>=share.charge)?share:{charge:0,lent:0};
  return {month,policy,reason,cash:Math.max(0,cash-charge),first:month===d.paid+1,runoff,freeze:!!decisionsOf(s).staffing.hiringFreeze,
   papers,step:!!o?.step,stop:o?.stop??[],...launch,wage,prices,stress:0,charge,lent,draws:null};
@@ -393,7 +391,7 @@ function invalidInput(c:Catalog,s:GameState,d:Desk,h:Close,prev:Close|undefined,
  if(!known)return false;
  const standing=prev?.input.policy??servicesDesk(b,d.paid,'manual').policy;
  if(!out&&(opening.unpaid||opening.charge||opening.short?i.reason!=='suspended':!people?!['suspended','Hiring'].includes(i.reason):i.reason==='Hiring')||!o?.policy&&!same(i.policy,handedTo({policy:standing,history:prev?[prev]:[]},i.policy.mode))||
-   (lendable(opening)&&(i.charge||opening.short)?i.charge>mostOf(c,s,t,month,agreedFor(b,d.paid,month)):lendable(opening)||i.charge!==0||i.lent!==0)||(i.lent>0)>(i.charge>0)||o?.signs?.some((p,k)=>!same(paperOf(i.papers[k] as Request),p)||!prev?.offers.some(r=>same(r,i.papers[k])))||
+   (lendable(opening)&&(i.charge||opening.short)?i.charge>mostOf(c,s,t,month,month-b.signed):lendable(opening)||i.charge!==0||i.lent!==0)||(i.lent>0)>(i.charge>0)||o?.signs?.some((p,k)=>!same(paperOf(i.papers[k] as Request),p)||!prev?.offers.some(r=>same(r,i.papers[k])))||
    o?.stop?.some(v=>!opening.clients.some(z=>z.client===v&&z.gone===null&&!z.leaves))||
    x&&(x.requests.length!==(q.flow.draws+i.portable)*REQUEST||x.slips.length!==n||x.clients.length!==n||x.late.length!==n||x.outage.length!==2||x.clients.some(y=>y.length!==2)||!unit([...x.requests,...x.slips,...x.late,...x.outage,...x.clients.flat()])))return true;
  // The cash it had for new work, from its own last close.
