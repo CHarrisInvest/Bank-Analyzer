@@ -58,44 +58,60 @@ function eachPooled(grid: LoanGrid, own: ReadonlyMap<number, { balance: number }
 
 /** Half a month's interest missed by every loan behind: as the month opens (`opening`, which also clears the month's figures), and as it accrues. */
 export function missInterest(grid: LoanGrid, book: MaterialBook, month: ArrearsMonth, opening: boolean): void {
-  const { arrears, coupon } = grid;
-  if (!arrears) return;
-  const width = grid.tiers * grid.buckets * LATE_SLOTS;
-  if (opening) {
-    for (const row of [month.begin, month.missed, month.paid, month.forgone]) row.fill(0);
-    for (let slot = 0; slot < arrears.length; slot++) {
-      const owed = arrears[slot] as number;
-      if (owed !== 0) month.begin[(slot / width) | 0] = (month.begin[(slot / width) | 0] as number) + owed;
-    }
-  }
-  const add = (product: number, slot: number, interest: number) => {
-    arrears[slot] = (arrears[slot] as number) + interest;
-    month.missed[product] = (month.missed[product] as number) + interest;
-  };
-  const own = new Map<number, { balance: number }>();
+  const { products, tiers, buckets, balance, arrears, late, coupon, securedLine: line } = grid;
+  if (!arrears || !late) return;
+  // The loans kept one by one first: each misses its own, to the fraction of a cent, and its cohort the cents that makes.
+  const own = new Map<number, { balance: number; cents: number }>();
   for (const loan of book.loans) {
     if (!mayCure(loan.stage) || grid.issuing?.[loan.product]) continue;
-    const cell = cellOf(grid, book, loan), slot = cell * LATE_SLOTS + loan.stage;
+    const cell = cellOf(grid, book, loan), slot = cell * LATE_SLOTS + loan.stage, row = own.get(slot) ?? { balance: 0, cents: 0 };
     const { months, interest } = loan.arrears ?? { months: 0, interest: 0 };
     loan.arrears = { months: months + (opening ? 1 : 0), interest: interest + half(loan.balance, coupon[cell] as number) };
-    add(loan.product, slot, roundHalfAway(loan.arrears.interest) - roundHalfAway(interest));
-    own.set(slot, { balance: (own.get(slot)?.balance ?? 0) + loan.balance });
+    own.set(slot, { balance: row.balance + loan.balance, cents: row.cents + roundHalfAway(loan.arrears.interest) - roundHalfAway(interest) });
   }
-  eachPooled(grid, own, (product, slot, amount, rate) => add(product, slot, roundHalfAway(half(amount, rate))));
+  const width = tiers * buckets;
+  for (let p = 0; p < products; p++) {
+    let begin = 0, missed = 0;
+    if (!grid.issuing?.[p]) for (let k = 0, cell = p * width; k < width; k++, cell++) {
+      if (balance[cell] === 0) continue;
+      const at = cell * LATE_SLOTS;
+      for (let stage = 0; stage < LATE.liquidation; stage++) {
+        let amount = late[at + stage] as number;
+        if (amount === 0) continue;
+        const owed = arrears[at + stage] as number, kept = own.size > 0 ? own.get(at + stage) : undefined;
+        if (kept) amount -= kept.balance;
+        if (line?.product === p) for (const call of line.deficiencies) if (call.cell === k && call.stage === stage) amount -= call.amount;
+        const cents = (amount > 0 ? roundHalfAway(half(amount, coupon[cell] as number)) : 0) + (kept ? kept.cents : 0);
+        begin += owed;
+        missed += cents;
+        arrears[at + stage] = owed + cents;
+      }
+    }
+    if (opening) {
+      month.begin[p] = begin;
+      month.missed[p] = missed;
+      month.paid[p] = 0;
+      month.forgone[p] = 0;
+    } else month.missed[p] = (month.missed[p] as number) + missed;
+  }
 }
 
 /** Why the interest missed does not tie out, or null: whole cents, which roll forward by product. */
 export function arrearsProblem(grid: LoanGrid, month: ArrearsMonth): string | null {
-  const { arrears } = grid;
+  const { arrears, balance, tiers, buckets } = grid;
   if (!arrears) return null;
   const whole = (n: unknown) => Number.isSafeInteger(n) && (n as number) >= 0;
-  const width = grid.tiers * grid.buckets * LATE_SLOTS;
+  const width = tiers * buckets;
   const owed = new Float64Array(grid.products);
-  for (let slot = 0; slot < arrears.length; slot++) {
-    const interest = arrears[slot] as number;
-    if (interest === 0) continue;
-    if (!whole(interest)) return `a cohort has missed ${interest} cents of interest`;
-    owed[(slot / width) | 0] = (owed[(slot / width) | 0] as number) + interest;
+  for (let cell = 0; cell < balance.length; cell++) {
+    // A cohort that owes nothing has missed nothing: what it held would not roll forward.
+    if (balance[cell] === 0) continue;
+    for (let slot = cell * LATE_SLOTS, end = slot + LATE_SLOTS; slot < end; slot++) {
+      const interest = arrears[slot] as number;
+      if (interest === 0) continue;
+      if (!whole(interest)) return `a cohort has missed ${interest} cents of interest`;
+      owed[(cell / width) | 0] = (owed[(cell / width) | 0] as number) + interest;
+    }
   }
   for (let p = 0; p < owed.length; p++) {
     if (![month.begin[p], month.missed[p], month.paid[p], month.forgone[p]].every(whole)) return 'missed interest is no whole number of cents';
