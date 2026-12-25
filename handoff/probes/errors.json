@@ -457,8 +457,8 @@
  {
   "name": "a closed line counted among those that rely",
   "file": "packages/sim/src/shocks/companies.ts",
-  "from": "    if (!COUNTED.includes(item.status)) continue;\n",
-  "to": "",
+  "from": "!COUNTED.includes(item.status) || openedIn",
+  "to": "openedIn",
   "tests": [
    "packages/sim/test/shocks-suppliers.test.ts"
   ]
@@ -574,8 +574,8 @@
  {
   "name": "a supplier drawn in a projection",
   "file": "packages/sim/src/game/month/economy.ts",
-  "from": "if (ctx.mode !== 'stochastic' || work.driven || !config.suppliers.drawn) return;",
-  "to": "if (work.driven || !config.suppliers.drawn) return;",
+  "from": "if (ctx.mode !== 'stochastic' || !config.suppliers.drawn) return;",
+  "to": "if (!config.suppliers.drawn) return;",
   "tests": [
    "packages/sim/test/shocks-suppliers.test.ts"
   ]
@@ -583,8 +583,8 @@
  {
   "name": "a supplier drawn on a given economy",
   "file": "packages/sim/src/game/month/economy.ts",
-  "from": "if (ctx.mode !== 'stochastic' || work.driven || !config.suppliers.drawn) return;",
-  "to": "if (ctx.mode !== 'stochastic' || !config.suppliers.drawn) return;",
+  "from": "        if (work.driven) {\n          state.shocks",
+  "to": "        if (false) {\n          state.shocks",
   "tests": [
    "packages/sim/test/shocks-suppliers.test.ts"
   ]
@@ -691,8 +691,8 @@
  {
   "name": "a failure left out of a save",
   "file": "packages/sim/src/shocks/shocks-validation.ts",
-  "from": "  return booked.some((y) => (until(y.name, y.month) ?? 0) > now - 1 && !rows.some((x) => x.month === y.month && x.name === y.name));",
-  "to": "  return false;",
+  "from": "  if (booked.some((y) => (until(y.name, y.month) ?? 0) > now - 1 && !rows.some((x) => x.month === y.month && x.name === y.name))) return true;\n",
+  "to": "",
   "tests": [
    "packages/sim/test/shocks-suppliers.test.ts"
   ]
@@ -754,7 +754,7 @@
  {
   "name": "a line suspended a month late",
   "file": "packages/sim/src/businesses/lifecycle.ts",
-  "from": "interrupted(state, c.id, state.meta.monthIndex + 1))bars.push('Settlement",
+  "from": "interrupted(state, c.id, at))bars.push('Settlement",
   "to": "interrupted(state, c.id))bars.push('Settlement",
   "tests": [
    "packages/sim/test/shocks-lines.test.ts"
@@ -767,6 +767,222 @@
   "to": ")) return reject();",
   "tests": [
    "packages/sim/test/shocks-lines.test.ts"
+  ]
+ },
+ {
+  "name": "a mortgage desk goes on",
+  "file": "packages/sim/src/businesses/mortgage.ts",
+  "from": "    else if (stopped(s, d.id)) h.reason = STOPPED;\n",
+  "to": "",
+  "tests": [
+   "packages/sim/test/shocks-lines.test.ts"
+  ]
+ },
+ {
+  "name": "an SBA desk goes on",
+  "file": "packages/sim/src/businesses/sba.ts",
+  "from": "    else if (stopped(s, d.id)) h.reason = STOPPED;\n",
+  "to": "",
+  "tests": [
+   "packages/sim/test/shocks-lines.test.ts"
+  ]
+ },
+ {
+  "name": "swaps go on",
+  "file": "packages/sim/src/businesses/swaps.ts",
+  "from": "x>=c.config.service.compliance)||interrupted(s, d.id)||\n",
+  "to": "x>=c.config.service.compliance)||\n",
+  "tests": [
+   "packages/sim/test/shocks-lines.test.ts"
+  ]
+ },
+ {
+  "name": "securitization goes on",
+  "file": "packages/sim/src/businesses/securitization.ts",
+  "from": "!!prior?.unpaid||interrupted(s, d.id);",
+  "to": "!!prior?.unpaid;",
+  "tests": [
+   "packages/sim/test/shocks-lines.test.ts"
+  ]
+ },
+ {
+  "name": "underwriters go on",
+  "file": "packages/sim/src/businesses/capital-markets.ts",
+  "from": "||interrupted(s, d.id)||",
+  "to": "||",
+  "tests": [
+   "packages/sim/test/shocks-lines.test.ts"
+  ]
+ },
+ {
+  "name": "the insurer goes on",
+  "file": "packages/sim/src/businesses/insurer.ts",
+  "from": "||interrupted(s, d.id)||",
+  "to": "||",
+  "tests": [
+   "packages/sim/test/shocks-lines.test.ts"
+  ]
+ },
+ {
+  "name": "a title company goes on",
+  "file": "packages/sim/src/businesses/title-company.ts",
+  "from": "||interrupted(s, d.id)||",
+  "to": "||",
+  "tests": [
+   "packages/sim/test/shocks-lines.test.ts"
+  ]
+ },
+ {
+  "name": "community development goes on",
+  "file": "packages/sim/src/businesses/community.ts",
+  "from": "||interrupted(s, d.id)||",
+  "to": "||",
+  "tests": [
+   "packages/sim/test/shocks-lines.test.ts"
+  ]
+ },
+ {
+  "name": "syndications go on",
+  "file": "packages/sim/src/businesses/syndications.ts",
+  "from": " || interrupted(s, d.id);",
+  "to": ";",
+  "tests": [
+   "packages/sim/test/shocks-lines.test.ts"
+  ]
+ },
+ {
+  "name": "trust goes on",
+  "file": "packages/sim/src/businesses/trust.ts",
+  "from": "const incident = interrupted(s, d.id);",
+  "to": "const incident = false;",
+  "tests": [
+   "packages/sim/test/shocks-lines.test.ts"
+  ]
+ },
+ {
+  "name": "wealth goes on",
+  "file": "packages/sim/src/businesses/wealth.ts",
+  "from": "const incident = interrupted(s, d.id),",
+  "to": "const incident = false,",
+  "tests": [
+   "packages/sim/test/shocks-lines.test.ts"
+  ]
+ },
+ {
+  "name": "treasury goes on",
+  "file": "packages/sim/src/businesses/treasury.ts",
+  "from": "  const incident = interrupted(s, d.id);",
+  "to": "  const incident = false;",
+  "tests": [
+   "packages/sim/test/shocks-lines.test.ts"
+  ]
+ },
+ {
+  "name": "merchants are taken on",
+  "file": "packages/sim/src/businesses/merchant.ts",
+  "from": "  if(interrupted(s, b.id)||x?.carry.held",
+  "to": "  if(x?.carry.held",
+  "tests": [
+   "packages/sim/test/shocks-lines.test.ts"
+  ]
+ },
+ {
+  "name": "a merchant line not suspended",
+  "file": "packages/sim/src/businesses/lifecycle.ts",
+  "from": "(interrupted(state, c.id, at)||merchantBar",
+  "to": "(merchantBar",
+  "tests": [
+   "packages/sim/test/shocks-lines.test.ts"
+  ]
+ },
+ {
+  "name": "the check of the month under way asks for the month to come",
+  "file": "packages/sim/src/game/month/business.ts",
+  "from": "  const check = (state: GameState) => recheck(catalog, regional, state, state.meta.monthIndex);",
+  "to": "  const check = (state: GameState) => recheck(catalog, regional, state, state.meta.monthIndex + 1);",
+  "tests": [
+   "packages/sim/test/shocks-lines.test.ts"
+  ]
+ },
+ {
+  "name": "the close asks for the month under way",
+  "file": "packages/sim/src/game/month/business.ts",
+  "from": "recheck(catalog, regional, state, state.meta.monthIndex + 1);",
+  "to": "recheck(catalog, regional, state, state.meta.monthIndex);",
+  "tests": [
+   "packages/sim/test/shocks-lines.test.ts"
+  ]
+ },
+ {
+  "name": "a line not opened yet relies on its company",
+  "file": "packages/sim/src/shocks/companies.ts",
+  "from": " || openedIn(state, item.id) === undefined) continue;",
+  "to": ") continue;",
+  "tests": [
+   "packages/sim/test/shocks-proof.test.ts"
+  ]
+ },
+ {
+  "name": "an agency’s other carrier forgotten",
+  "file": "packages/sim/src/shocks/companies.ts",
+  "from": "appointments(terms.agency, month).map((entry) => entry.carrier)",
+  "to": "[terms.agency.carrier]",
+  "tests": [
+   "packages/sim/test/shocks-suppliers.test.ts"
+  ]
+ },
+ {
+  "name": "a free failure left out of a save",
+  "file": "packages/sim/src/shocks/shocks-validation.ts",
+  "from": "      if (!down) return true;\n",
+  "to": "",
+  "tests": [
+   "packages/sim/test/shocks-proof.test.ts"
+  ]
+ },
+ {
+  "name": "a failure asked of a line not opened in time",
+  "file": "packages/sim/src/shocks/shocks-validation.ts",
+  "from": "(openedIn(state, item.id) ?? month) < month",
+  "to": "(openedIn(state, item.id) ?? 0) <= month",
+  "tests": [
+   "packages/sim/test/shocks-proof.test.ts"
+  ]
+ },
+ {
+  "name": "a company already down asked for again",
+  "file": "packages/sim/src/shocks/shocks-validation.ts",
+  "from": "      if (!down) return true;",
+  "to": "      return true;",
+  "tests": [
+   "packages/sim/test/shocks-proof.test.ts"
+  ]
+ },
+ {
+  "name": "a spared month asked for its failures",
+  "file": "packages/sim/src/shocks/shocks-validation.ts",
+  "from": "    if (spared.includes(month)) continue;\n",
+  "to": "",
+  "tests": [
+   "packages/sim/test/shocks-proof.test.ts"
+  ]
+ },
+ {
+  "name": "a given month not marked",
+  "file": "packages/sim/src/game/month/economy.ts",
+  "from": "spared: [...(state.shocks?.spared ?? []), ctx.month] };",
+  "to": "spared: state.shocks?.spared ?? [] };",
+  "tests": [
+   "packages/sim/test/shocks-proof.test.ts"
+  ]
+ },
+ {
+  "name": "a storm takes the processor down",
+  "file": "packages/sim/src/game/month/business.ts",
+  "from": "platformsDown(work.suppliers,catalog.config.dataServices.affiliate.platforms)",
+  "to": "platformsDown(work.suppliers,catalog.config.dataServices.affiliate.platforms)||!!work.storms?.length",
+  "tests": [
+   "packages/sim/test/shocks-table.test.ts"
   ]
  }
 ]

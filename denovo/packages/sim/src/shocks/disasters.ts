@@ -39,6 +39,8 @@ export interface Shocks {
   readonly struck: readonly Struck[];
   /** The months among those the record covers that followed a given economy, where storms would have struck: that economy has none, and the seed’s are set aside. */
   readonly given?: readonly number[];
+  /** The months lately on a given economy in which a company would have failed by its own draw: none does there. */
+  readonly spared?: readonly number[];
   /** The main office shut by a storm: the month it struck, and the first in which the head office's people are back at work. */
   readonly headOffice?: readonly { readonly month: number; readonly until: number }[];
   /** Outside companies that failed and are not replaced yet (`suppliers.ts`). */
@@ -166,9 +168,9 @@ export function buildShockModel(config: BankConfig, regional: RegionalModel | nu
 }
 
 /** The record with what is empty left out; nothing where all of it is. */
-export function kept({ struck, given = [], headOffice = [], suppliers = [] }: Shocks): Shocks | undefined {
-  if (!struck.length && !given.length && !headOffice.length && !suppliers.length) return undefined;
-  return { struck, ...(given.length ? { given } : {}), ...(headOffice.length ? { headOffice } : {}), ...(suppliers.length ? { suppliers } : {}) };
+export function kept({ struck, given = [], spared = [], headOffice = [], suppliers = [] }: Shocks): Shocks | undefined {
+  if (!struck.length && !given.length && !spared.length && !headOffice.length && !suppliers.length) return undefined;
+  return { struck, ...(given.length ? { given } : {}), ...(spared.length ? { spared } : {}), ...(headOffice.length ? { headOffice } : {}), ...(suppliers.length ? { suppliers } : {}) };
 }
 
 /** The month's rows, in the order the events were drawn. */
@@ -183,11 +185,10 @@ export function recordShocks(config: ShocksConfig, before: Shocks | undefined, m
   const struck = [...(before?.struck ?? []).filter((row) => row.month >= from), ...rows];
   const marks = [...(before?.given ?? []).filter((at) => at >= from), ...(given ? [month] : [])];
   const headOffice = [...(before?.headOffice ?? []).filter((row) => row.until > month), ...(shut > 0 ? [{ month, until: month + 1 + shut }] : [])];
-  return kept({ struck, given: marks, headOffice, suppliers: (before?.suppliers ?? []).filter((row) => row.until > month) });
+  return kept({ struck, given: marks, spared: (before?.spared ?? []).filter((at) => at + config.suppliers.months[1] + 1 > month), headOffice, suppliers: (before?.suppliers ?? []).filter((row) => row.until > month) });
 }
 
 /** The part of the record a projection needs: the counties it plays, and what is stopped. It draws nothing, and is not asked which months did. */
 export function shocksIn(shocks: Shocks | undefined, counties: ReadonlySet<number>): Shocks | undefined {
   return shocks && kept({ struck: shocks.struck.filter((row) => counties.has(row.county)), headOffice: shocks.headOffice ?? [], suppliers: shocks.suppliers ?? [] });
 }
-

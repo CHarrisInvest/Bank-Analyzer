@@ -142,9 +142,13 @@ export function failing(s: GameState, suppliers: { annual: number }, name: strin
   suppliers.annual = 0;
   for (let i = 0; i < 90; i++) {
     const month = s.meta.monthIndex;
-    const odds = register(s).map((relied) => ({ name: relied.name, at: derivedRng(parseSeed(s.meta.seed), 'events', supplierEntity(relied.name), month).uniform() }));
+    const drawn = (name: string, at: number) => derivedRng(parseSeed(s.meta.seed), 'events', supplierEntity(name), at).uniform();
+    const names = register(s, month).map((relied) => relied.name);
+    const odds = names.map((name) => ({ name, at: drawn(name, month) }));
+    // Where the odds stay for a save, none of the months just played may have had a failure by them either.
+    const lately = stay ? names.flatMap((name) => Array.from({ length: Math.min(8, month) }, (_, k) => drawn(name, month - 1 - k))) : [];
     const mine = need(odds.find((entry) => entry.name === name)).at;
-    const next = Math.min(0.31, ...odds.flatMap((entry) => (entry.name === name ? [] : [entry.at])));
+    const next = Math.min(0.31, ...lately, ...odds.flatMap((entry) => (entry.name === name ? [] : [entry.at])));
     if (mine < next) {
       suppliers.annual = 1 - (1 - (mine + next) / 2) ** 12;
       play(s);

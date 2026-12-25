@@ -1,3 +1,4 @@
+import { PLATFORMS } from '@denovo/config';
 import type { Calendar } from '../core/time';
 import { monthIndex } from '../core/ids';
 import { derivedRng, parseSeed } from '../core/rng';
@@ -5,6 +6,7 @@ import { DISASTERS } from '../game/month/parts';
 import type { GameState } from '../game/state';
 import { hitsOf } from './effects';
 import { shutFor } from './offices';
+import { COUNTED, companiesOf, openedIn, platformProvider } from './companies';
 import { fateOf, supplierEntity } from './suppliers';
 import { lastMonth, rowsOf, type ShockModel, type Struck } from './disasters';
 
@@ -26,15 +28,16 @@ export function shocksProblem(model: ShockModel | null, config: ShockModel['conf
   const from = Math.max(0, now - 1 - lastMonth(config));
   const wrong = 'the storms of the save are not those that struck';
   if (shocks !== undefined) {
-    if (shocks === null || typeof shocks !== 'object' || !only(shocks, 'struck', 'given', 'headOffice', 'suppliers') || !Array.isArray(shocks.struck)) return wrong;
+    if (shocks === null || typeof shocks !== 'object' || !only(shocks, 'struck', 'given', 'spared', 'headOffice', 'suppliers') || !Array.isArray(shocks.struck)) return wrong;
     if (!shocks.struck.every((x, i, all) => row(x, now, from) && (i === 0 || x.month >= (all[i - 1] as Struck).month))) return wrong;
-    const { given, headOffice, suppliers } = shocks;
+    const { given, spared, headOffice, suppliers } = shocks;
     if (given !== undefined && (projection || !Array.isArray(given) || !given.length || !given.every((month, i) => whole(month) && month >= from && month < now && (i === 0 || month > (given[i - 1] as number))))) return wrong;
+    if (spared !== undefined && (projection || !Array.isArray(spared) || !spared.length || !spared.every((month, i) => whole(month) && month < now && month + config.suppliers.months[1] + 1 > now - 1 && (i === 0 || month > (spared[i - 1] as number))))) return wrong;
     // What is over was dropped as the last month opened.
     const lasts = (x: { month: number; until: number }) => !!x && typeof x === 'object' && whole(x.month) && x.month < now && whole(x.until) && x.until > now - 1;
     if (headOffice !== undefined && (!Array.isArray(headOffice) || !headOffice.length || !headOffice.every((x) => lasts(x) && only(x, 'month', 'until')))) return wrong;
     if (suppliers !== undefined && (!Array.isArray(suppliers) || !suppliers.length || !suppliers.every((x) => lasts(x) && only(x, 'name', 'month', 'until', 'cost') && typeof x.name === 'string' && !!x.name && whole(x.cost)) || new Set(suppliers.map((x) => x.name)).size !== suppliers.length)) return wrong;
-    if (!shocks.struck.length && !given && !headOffice && !suppliers) return wrong;
+    if (!shocks.struck.length && !given && !spared && !headOffice && !suppliers) return wrong;
   }
   if (projection) return null;
   if (supplierProblem(config, state, now)) return 'the outside companies of the save did not fail as it says';
@@ -77,5 +80,26 @@ function supplierProblem(config: ShockModel['config']['shocks'], state: GameStat
   const oldest = journal[0]?.period ?? now;
   const booked = journal.flatMap((entry) => (entry.source === 'operations.suppliers' ? entry.lines.flatMap((line) => (line.amount > 0 && line.dims?.kind ? [{ month: entry.period, name: String(line.dims.kind), cost: line.amount }] : [])) : []));
   if (rows.some((x) => until(x.name, x.month) !== x.until || (x.month > oldest && x.cost !== (booked.find((y) => y.month === x.month && y.name === x.name)?.cost ?? 0)))) return true;
-  return booked.some((y) => (until(y.name, y.month) ?? 0) > now - 1 && !rows.some((x) => x.month === y.month && x.name === y.name));
+  if (booked.some((y) => (until(y.name, y.month) ?? 0) > now - 1 && !rows.some((x) => x.month === y.month && x.name === y.name))) return true;
+  // A failure that cost the bank nothing left no entry: the draw itself is asked, for the months that can still last.
+  const spared = state.shocks?.spared ?? [];
+  const lasts = config.suppliers.months[1] + 1;
+  const { cases } = state.businesses;
+  const platforms = PLATFORMS.map(platformProvider);
+  // A month said to have been spared had something to be spared: a company of some line there ever was, or a platform's; and none is booked in it.
+  const named = (month: number) => [...platforms, ...cases.flatMap((item) => companiesOf(state, item, month))];
+  if (spared.some((month) => booked.some((y) => y.month === month) || !named(month).some((name) => until(name, month) !== null))) return true;
+  if (!config.suppliers.drawn) return false;
+  for (let month = Math.max(0, now - lasts); month < now; month++) {
+    if (spared.includes(month)) continue;
+    // Whoever is relied on today by a line opened before the month was relied on in it; of any other nothing is asked.
+    const relied = cases.flatMap((item) => (COUNTED.includes(item.status) && (openedIn(state, item.id) ?? month) < month ? companiesOf(state, item, month) : []));
+    for (const name of new Set([...platforms, ...relied])) {
+      if ((until(name, month) ?? 0) <= now - 1 || rows.some((x) => x.name === name && x.month === month)) continue;
+      // One that was down already does not fail again: where an earlier draw may still have stood, the row may rightly be missing.
+      const down = Array.from({ length: Math.min(lasts, month) }, (_, k) => month - 1 - k).some((earlier) => !spared.includes(earlier) && (until(name, earlier) ?? 0) > month);
+      if (!down) return true;
+    }
+  }
+  return false;
 }
