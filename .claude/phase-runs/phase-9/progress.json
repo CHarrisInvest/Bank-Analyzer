@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1027,
+  "sequence": 1028,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-25T17:27:23.824Z"
+    "heartbeat": "2026-12-25T18:08:49.525Z"
   },
   "base": "7bb1b891d864332a275548a263a5be87ad85fd09",
   "candidate": "6587c2d3165da8e8902f5db02813a38bdeec3033",
@@ -4921,6 +4921,13 @@
       "sha256": "c665c3d7773872539f901b7940506057af9d358df8014a809efeae7e6cd624ea"
     },
     {
+      "path": "s31-verify-1-cut.md",
+      "mode": "100644",
+      "blob": "70620aecd83a484ec1de9242968f08e1695df0a0",
+      "bytes": 1716,
+      "sha256": "d0d05fb0bc89f6037929eba79b5662aaccd00293eebf02065f9313ba258fbe9a"
+    },
+    {
       "path": "s31-w13.md",
       "mode": "100644",
       "blob": "159b3497d1f4ed7e5f7ea10c45a452aa70a2276d",
@@ -5045,6 +5052,13 @@
       "blob": "7be8b12bec3854f5240bb96aa61b50e81956d197",
       "bytes": 305140,
       "sha256": "db6aa05e4f589a7d1372775790de6d0fedfb7beba05cd5c73af0ce50e1cb2b14"
+    },
+    {
+      "path": "s32-p1-report.md",
+      "mode": "100644",
+      "blob": "61c69038add304e5bfbc52fc67cb718461a171ab",
+      "bytes": 12518,
+      "sha256": "b6f73dcb07ec6022a5dac514e133d5da423d8a9f5c2fe620a5610d9f02b790be"
     },
     {
       "path": "s32-r1-report.md",
@@ -5257,6 +5271,13 @@
       "sha256": "21661d921499690991d9fa23e81c5369497f2d7ed75babdc5b9bb17c64f99041"
     },
     {
+      "path": "s33-review-early.md",
+      "mode": "100644",
+      "blob": "441f86dd8792009bb2aa740b10a7f6f58a1ef335",
+      "bytes": 3273,
+      "sha256": "1f0871ab44d10c3c9ba191217fabb40eab70c1cf1be6fa061104844efeee6a8e"
+    },
+    {
       "path": "s33-session-brief.md",
       "mode": "100644",
       "blob": "a1495cd551435ca69fa06f67de7ccd214e22b778",
@@ -5264,11 +5285,53 @@
       "sha256": "d2b117f3244c94a162aa573f7db7a6acdcf01404f8f42a674817a778edef44c9"
     },
     {
+      "path": "s33-suite-a-report.md",
+      "mode": "100644",
+      "blob": "b5e7ccee526091d38f036c4fbd6f301c18f6342d",
+      "bytes": 3634,
+      "sha256": "fcf1c8f56089e0261ce5bd70615ce138f64f215087667ef25f6b965286bab096"
+    },
+    {
+      "path": "s33-suite-a.md",
+      "mode": "100644",
+      "blob": "7f2c9fa7b57fd1483e4149eed5644c9917abd654",
+      "bytes": 4016,
+      "sha256": "32ad5059490815aec7e9c7ba317af687e097280c1078ae6a17feefa12e6216e2"
+    },
+    {
+      "path": "s33-suite-b.md",
+      "mode": "100644",
+      "blob": "96121a1954ea9712c7c06bd2e168eebf08b95d0c",
+      "bytes": 4507,
+      "sha256": "44dfe35e1ebda53801b4325835d8a3554c38b67a929dbf1de140e8ae5aa08d75"
+    },
+    {
       "path": "s33-u1-checkpoint.md",
       "mode": "100644",
       "blob": "9ca2b37dfe7e16127fb9c87ef483d821a955277f",
       "bytes": 10325,
       "sha256": "381da99b5ab0d207be9249b6016689cd6434e11db804a8633e2506a4cd65ccbe"
+    },
+    {
+      "path": "s33-u1-handoff.md",
+      "mode": "100644",
+      "blob": "47da71cd9c9922ef449df48a23960ab8ee10a685",
+      "bytes": 6702,
+      "sha256": "5b1c3f00c7bcf08439477beaee83c83bb64227bef1127f7dce44158be3f13c84"
+    },
+    {
+      "path": "s33-u12.patch.txt",
+      "mode": "100644",
+      "blob": "0cc7dd6dbe9f48930aa462076d33a669280e085f",
+      "bytes": 244826,
+      "sha256": "ad671337c16a21614565e7129f5bd4f746cf892f8f40a79619e7a5f01c1d2c97"
+    },
+    {
+      "path": "s33-u2-handoff.md",
+      "mode": "100644",
+      "blob": "c4c6fa182ef7562045f729afe99eaa6e81cfbf47",
+      "bytes": 7895,
+      "sha256": "6b668ee2d8e13e68bfeb7295f81d0ad752ac417a1c3e86a4c34855928117a97a"
     },
     {
       "path": "s33u1-251644.txt",
@@ -5391,6 +5454,13 @@
       {
         "id": "s31-verify-1",
         "command": "pnpm verify",
+        "result": "interrupted",
+        "exit": null,
+        "evidence": "s31-verify-1-cut.md"
+      },
+      {
+        "id": "s31-verify-2",
+        "command": "pnpm verify",
         "result": "running"
       }
     ],
@@ -5432,7 +5502,9 @@
       "Stage 33's units 1 and 2 moved to a session of their own on the owner's word (owner-answer-s33-session.md, s33-session-brief.md), branch claude/phase-9-stage-33, base a9a7ad6e, start 419ddb36. The builder here had written the config alone and its notes (s33-u1-checkpoint.md).",
       "Stage 32 joined onto Stage 31's landed version by its builder and searched for the faults of the last stages: READY (s32-m-handoff.md, s32-merged.patch.txt over 65b38b60, tree fd40256b); GitHub started (73b71ef8). Its full review (s32-review-brief.md) begins when Stage 31's last one has ended.",
       "Four tests added to Stage 31 after its final review, tests only (b4118a82, s31-fix-4.md). W13 passed: forecast 177 to 168 ms, preview 190 to 191 (s31-w13.md). Final chain started.",
-      "GitHub on Stage 32's tree fd40256b, run 51819444924: 4,706 tests, examples and 100 deliberate errors pass; five of 183 play runs fail, altered notes of tax on closed months that still load (s32-suite-m.md). For its next batch."
+      "GitHub on Stage 32's tree fd40256b, run 51819444924: 4,706 tests, examples and 100 deliberate errors pass; five of 183 play runs fail, altered notes of tax on closed months that still load (s32-suite-m.md). For its next batch.",
+      "Stage 31's first final chain was cut off by a restart of the container at 18:07 UTC, after its fourteenth step and before its verdict (s31-verify-1-cut.md). Not counted; run again.",
+      "Stage 33, units 1 and 2 handed in READY by their session (6540271a; s33-u1-handoff.md, s33-u2-handoff.md, s33-u12.patch.txt). GitHub: 4,612 of 4,615 tests, one failing on purpose, two timed out on one machine that ran everything 2.7 times slower; 39 deliberate errors caught (s33-suite-b.md). Early review begun (s33-review-early.md)."
     ],
     "assumptions": [],
     "reviewFindings": [
@@ -5453,7 +5525,8 @@
       "FAIL, Stage 31, second full review, reviewer t2 (authority, orders, saves, tests, merge) on tree 984e4259: F1, an office in one of five Pacific territories makes a title company's book invalid, so the month stops or the save is refused (title-company.ts:355). Eleven rules without a test; two small points. See s31-t2-report.md.",
       "PASS, Stage 31, recheck of round 2 by t1 (study, guidance, partner's office) on tree e418c63a: all eight shares and 72 cases on three bases agree with an outside worksheet; nothing moves in cost, capital, tax or ledger. See s31-t1-recheck.md.",
       "PASS, Stage 31, recheck of round 2 by t2 (Pacific places, new tests) on tree e418c63a: whole lives in all five places; 15 of 16 rules taken out were caught. R1 (an altered save of a closed company) and R2 (one line of test) non-blocking. See s31-t2-recheck.md.",
-      "PASS on the whole of Stage 31, fresh reviewer u1, tree e418c63a (every row of the checklist, games of 60 to 66 months, 32 months on supplied data in CA, NV and MP, 299 months of group capital by hand, 108 forecast months the same as played). Non-blocking: capital at the parent's very limit is signed and refused, short by its own bills of the month (Stage 34); three rules without a test (being added). See s31-u1-report.md."
+      "PASS on the whole of Stage 31, fresh reviewer u1, tree e418c63a (every row of the checklist, games of 60 to 66 months, 32 months on supplied data in CA, NV and MP, 299 months of group capital by hand, 108 forecast months the same as played). Non-blocking: capital at the parent's very limit is signed and refused, short by its own bills of the month (Stage 34); three rules without a test (being added). See s31-u1-report.md.",
+      "FAIL, Stage 32, full review, reviewer p1 (money, tax, study) on tree fd40256b: market quotes of a late launch stay at opening prices; two of the study's five bases count shared costs twice. Books to the cent over 3,000 months. See s32-p1-report.md."
     ],
     "openItems": [
       "Every open item of STATUS with the destination written there; for Stage 34: 31, 37, 42, 48, 49, 50.",
@@ -5478,8 +5551,8 @@
     "ciCheck": null,
     "nextAction": "Final chain s31-verify-1; fill the blanks; commit"
   },
-  "parent": "3af99a3b103291463ee589f72ed3832cdda7adf8",
+  "parent": "783171e217290e8c4c3752b9fa3e160eb55d950d",
   "event": "save",
-  "nonce": "07638c81-271d-4207-bca3-809c13fdfcce",
-  "recordedAt": "2026-12-25T17:27:23.824Z"
+  "nonce": "73edfca1-9d0d-4c4e-882d-6beca0c1f3da",
+  "recordedAt": "2026-12-25T18:08:49.525Z"
 }
