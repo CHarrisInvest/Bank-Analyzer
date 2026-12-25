@@ -21,6 +21,13 @@ describe('what a month does to a holding',()=>{
   // 60 equal payments: interest on 60, 59 ... 1 million at 5% a year.
   expect([book.length,paid,interest]).toEqual([0,60000000,Math.round(60*61/2*1000000*.05/12)]);
  });
+ it('asks for all that is left in the last month of the term and not before, whatever was drawn late',()=>{
+  const h=loan({balance:7000001});
+  // One month to go: half. The last month: the rest, and the holding is closed, with a promise nobody drew.
+  expect(service(q,[h],59,1,[.9])).toMatchObject({principal:3500001,book:[{balance:3500000}]});
+  expect(service(q,[{...h,amount:60000000,funded:45000000}],60,1,[.9])).toMatchObject({principal:7000001,book:[]});
+  expect(allowance(q,h,59,1)).toBe(Math.round(7000001*monthlyHazard(.01)*.4));
+ });
  it('takes interest alone until every draw is out, then spreads what is owed over the months left',()=>{
   const h=loan({draws:4,funded:60000000});
   expect(service(q,[h],9,1,[.9]).principal).toBe(0);

@@ -4,6 +4,8 @@ import type {GameState} from '../src/index';
 import {powers,profile,schedule} from '../src/businesses/powers';
 import {periodRecord} from '../src/accounting/ledger';
 import {allocate,unpack} from '../src/businesses/profit';
+import {costOf} from '../src/businesses/community';
+import type {Holding} from '../src/businesses/community-book';
 import {ask,balance,bench,bounds,child,company,desk,last,mandate,need,partner,route,sub,takes,terms} from '../bin/community';
 
 const b=bench(),{engine,play,sign}=b,c=engine.catalog;
@@ -155,6 +157,14 @@ describe('a corporation has only its own money',()=>{
    expect([r.interestIncome,r.balance,r.rwa,r.ftp]).toEqual([last(s).work.loanInterest+last(s).work.depositInterest,last(s).stock,last(s).rwa,0]);
   }
  });
+});
+it('pays its people while it is open, three months’ severance and a month’s notice as it closes, and nobody after, whatever the seats still say',()=>{
+ const left:Holding[]=[1,2].map(id=>({id,kind:'loan',opened:0,months:60,draws:1,amount:60000000,funded:60000000,balance:60000000,rate:.05,owed:0,late:0}));
+ // Two teams of an officer at $110,000 and an analyst at $70,000, each with a third more in taxes and benefits.
+ const pay=Math.round(2*18000000*1.32/12),outside=Math.round(120000000*.0025/12),stages=(partner:boolean,seats:number)=>(['open','exit','after'] as const).map(x=>costOf(c,partner,seats,true,left,x));
+ expect(stages(false,2)).toEqual([{payroll:pay,cost:pay+150000+100000+2*5000},{payroll:4*pay,cost:4*pay+150000+outside},{payroll:0,cost:outside}]);
+ const one=Math.round(7000000*1.32/12);
+ expect(stages(true,1)).toEqual([{payroll:one,cost:one+50000+100000+outside},{payroll:4*one,cost:4*one+50000+outside},{payroll:0,cost:outside}]);
 });
 it('keeps each kind of route in the signed terms alone',()=>{
  expect(businessCommandSchema.safeParse({month:1,id:1,action:'launch',terms:{...terms,route:{...route,producers:0}}}).success).toBe(false);

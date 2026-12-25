@@ -217,8 +217,9 @@ const moneyIn=(c:Catalog,s:GameState,id:number)=>{
  const x=childOf(s.entityBooks,id);
  return (x?Math.max(0,netAssets(c,x.ledger.balances)):0)+(s.entityBooks?.pending??[]).reduce((n,o)=>o.id===id?n+paidIn(o):n,0);
 };
+/** How a borrower or a fund is called: by its kind and its number, never a name. */
 const NAMES={loan:'community development fund ',deposit:'community development bank ',lihtc:'housing tax credit fund ',nmtc:'new markets tax credit fund '};
-const named=(o:Pick<Offer,'kind'|'offer'>)=>NAMES[o.kind]+o.offer;
+export const named=(o:Pick<Offer,'kind'|'offer'>)=>NAMES[o.kind]+o.offer;
 
 /** News of the month: how likely failures are, and for each holding whether its borrower fails, from a generator of its own. Nothing is booked before phase 9. */
 export function clearCommunity(c:Catalog,s:GameState,draw:(()=>number)|null){
@@ -251,7 +252,7 @@ export function bookCommunity(c:Catalog,s:GameState){
   j(phase,'recovered',[[cash,w.recovered],[reserve,-w.recovered]]);
   p.work=w;p.reserve=after;
   const {b}=agreement(s,d.id);
-  if(w.failed.length)log(s,b,'Stopped paying: '+w.failed.map(id=>named({offer:id,kind:p.work.book.find(h=>h.id===id)?.kind??'deposit'} as Offer)).join(', ')+'. Lost on deposits '+w.lost+' cents.',true);
+  if(w.failed.length)log(s,b,'Stopped paying: '+w.failed.map(id=>named({offer:id,kind:p.work.book.find(h=>h.id===id)?.kind??'deposit'})).join(', ')+'. Lost on deposits '+w.lost+' cents.',true);
  }
  publish(c,s,s.meta.monthIndex);
 }

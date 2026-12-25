@@ -371,7 +371,7 @@ function heldLevel(catalog: Catalog, state: GameState): number {
  * rest, and holdings past that lift it, to the highest level a bank could set.
  */
 export function developmentLevel(catalog: Catalog, state: GameState, set: number): number {
-  return Math.min(Math.max(set, catalog.config.cra.programs.level.highest), Math.max(set, heldLevel(catalog, state)));
+  return Math.min(catalog.config.cra.programs.level.highest, Math.max(set, heldLevel(catalog, state)));
 }
 
 /** Of the level set, what is still paid for: what is held already costs what it costs. */

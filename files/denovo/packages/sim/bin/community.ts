@@ -5,6 +5,8 @@
 import {bankConfig,CRA_RATINGS,type BankConfig,type BusinessTerms,type CommunityOrder,type CommunityPolicy,type EntityOrder} from '@denovo/config';
 import {createEngine,type DecisionPatch,type EngineAssets,type GameState} from '../src/index';
 import {ledgerBalance} from '../src/bank/bank';
+import {monthIndex} from '../src/core/ids';
+import {createCalendar} from '../src/core/time';
 import {treasuryYield} from '../src/bank/market-rates';
 import type {Offer} from '../src/businesses/community-book';
 import {bookOf,welfareCap,welfareCount} from '../src/businesses/community';
@@ -88,12 +90,18 @@ export type Bench=ReturnType<typeof bench>;
 export function ask(s:GameState,xs:Partial<Offer>[],i=0){
  const at=s.meta.monthIndex*1000+i*4;
  last(s,i).offers=xs.map((x,k)=>{
+  if(x.kind==='lihtc'||x.kind==='nmtc'){
+   const opened=s.meta.monthIndex,t=bankConfig.community.funds[x.kind],service=x.fund?.service??Number(t.service[0]),law=bankConfig.taxCredits[x.kind];
+   return {offer:at+k+1,amount:50000000,rate:0,months:service+law.compliance-1,draws:t.draws,...x,kind:x.kind,
+    fund:{price:.84,service,paper:{allocated:yearOf(opened+(x.kind==='lihtc'?service:0)),service:opened+service,income:.7,signed:opened-1},...x.fund}};
+  }
   const deposit=x.kind==='deposit',q=bankConfig.community[deposit?'deposit':'loan'],months=x.months??(deposit?12:60);
   const rate=Math.round(1e4*(rateOf(s,months)+(q.spread[0]+q.spread[1])/2))/1e4;
   return {offer:at+k+1,kind:'loan',amount:25000000,rate,months,draws:1,...x};
  });
  return last(s,i).offers;
 }
+const yearOf=(m:number)=>createCalendar(bankConfig.game.startDate).year(monthIndex(m));
 const rateOf=(s:GameState,months:number)=>treasuryYield(s.rates,months);
 export const take=(x:Offer)=>({...x,approved:true as const});
 export const takes=(...xs:Offer[])=>({takes:xs.map(take)});
@@ -101,7 +109,7 @@ export const balance=(e:Bench['engine'],l:Parameters<typeof ledgerBalance>[1],co
 /** The public welfare limit of the bank as it stands. */
 export function limits(b:Bench,s:GameState){const cap=welfareCap(b.engine.catalog,s.bank.capital?.totalCapital??0),count=welfareCount(b.engine.catalog,s);return {cap,count:count.total,room:cap-count.total};}
 
-const rowOf=(h:ReturnType<typeof last>)=>({month:h.month,offers:h.offers.length,signed:h.deals.map(x=>[x.offer.kind,x.amount,x.by]),paidOut:h.lent+h.placed+h.drawn,interest:h.work.loanInterest+h.work.depositInterest,
+const rowOf=(h:ReturnType<typeof last>)=>({month:h.month,offers:h.offers.length,signed:h.deals.map(x=>[x.offer.kind,x.amount,x.by]),paidOut:h.lent+h.placed+h.drawn+h.invested,interest:h.work.loanInterest+h.work.depositInterest,
  repaid:h.work.principal+h.work.returned,lost:h.work.chargedOff+h.work.lost-h.work.recovered,allowance:h.reserve,cost:h.cost,held:h.stock,...(h.missed?{missed:h.missed}:{}),...(h.failed?{failed:h.failed}:{}),...(h.evidence.reason?{reason:h.evidence.reason}:{})});
 /** Three owners, a year of their own bounds each, then a runoff, with what the bank and the group say of it. */
 export function example(){

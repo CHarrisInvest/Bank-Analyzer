@@ -23,7 +23,7 @@ describe('community development config',()=>{
  });
  it('has its accounts just before the insurer’s, and leaves the chart’s last ones where they were',()=>{
   const {accounts}=bankConfig.coa,at=(code:string)=>accounts.findIndex(a=>a.code===code);
-  expect([at('1132'),at('1476'),at('4142'),at('4216')].map(n=>n-at('1660'))).toEqual([-4,-3,-2,-1]);
+  expect([at('1132'),at('1476'),at('1478'),at('4142'),at('4216')].map(n=>n-at('1660'))).toEqual([-5,-4,-3,-2,-1]);
   expect(accounts.slice(-2).map(a=>a.code)).toEqual(['2377','7187']);
  });
  it('signs a launch only with its own agreement',()=>{

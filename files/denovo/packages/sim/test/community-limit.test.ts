@@ -86,6 +86,20 @@ describe('15% of capital and surplus',()=>{
   expect(overWelfareLimit(c,s,[{id:1,month:s.meta.monthIndex,action:'capitalize',amount:1e9}])).toBe(false);
   expect(developmentHeld(s)).toBe(0);
  });
+ it('does not bind the holding company’s corporation while the bank itself stands over it: signed, funded and paid for all the same (the owner, 24 December 2026)',()=>{
+  const s=b.working(terms,0,b.open(company,200000000,b.opening(true))),at=(line:string)=>need(s.entityBooks?.communities).findIndex(d=>s.businesses.cases.find(x=>x.id===d.id)?.terms.line===line);
+  const own=at('communityDesk'),far=at('cdcCompany'),id=desk(s,far).id;
+  sign(s,b.order(s,takes(...ask(s,[{amount:50000000}],own)),own));play(s);
+  set(s,40000000);
+  expect(welfareCount(c,s)).toMatchObject({within:0,total:last(s,own).stock});
+  expect(last(s,own).stock).toBeGreaterThan(40000000);
+  // The bank may take nothing more; its owner's corporation may.
+  expect(b.refused(s,b.order(s,takes(...ask(s,[{kind:'deposit',amount:10000000}],own)),own))).toBe(true);
+  expect(b.refused(s,b.order(s,takes(...ask(s,[{amount:100000000}],far)),far))).toBe(false);
+  expect(overWelfareLimit(c,s,[{id,month:s.meta.monthIndex,action:'capitalize',amount:50000000}])).toBe(false);
+  lockCommunity(c,s);clearCommunity(c,s,null);bookCommunity(c,s);costCommunity(c,s);settleCommunity(c,s,null,'subsidiary');
+  expect(last(s,far)).toMatchObject({evidence:{reason:'',room:null,each:null},means:{over:false},failed:'',lent:100000000});
+ });
  it('counts an advance to the corporation, and money that only pays for what was promised adds nothing',()=>{
   const s=cdc(),{total}=welfareCount(c,s);
   set(s,total+100);
