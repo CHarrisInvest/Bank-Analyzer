@@ -49,6 +49,8 @@ import type { Catalog } from '../bank/catalog';
 import { fingerprint } from '../core/hash';
 import type { GameState } from '../game/state';
 import type { IndustryModel } from '../industry/model';
+import { businessesProblem } from '../industry/businesses';
+import { costsBuilt } from '../industry/costs';
 import { industryFailures, industryStateProblem } from '../industry/state';
 import { settingsProblem } from '../game/decisions';
 import { programsProblem } from '../game/programs';
@@ -303,6 +305,9 @@ function stateProblem(catalog: Catalog, header: SaveHeader, state: GameState, re
     if (!industry) return { code: 'incompatible', message: 'this save has other banks in it, and the game was started here without their data' };
     const wrong = industryStateProblem(industry, state.industry);
     if (wrong) return { code: 'incompatible', message: wrong };
+    // A game that has built the banks' costs has had their businesses since the same month.
+    const business = businessesProblem(industry, catalog.config.industryBusinesses, state.industry, markets?.counties ?? 0, catalog.config.industryBusinesses.on && costsBuilt(state.industry));
+    if (business) return { code: 'corrupt', message: business };
     const untied = industryFailures(industry, state.industry, 1);
     if (untied.length > 0) return { code: 'corrupt', message: `the save does not tie out: ${untied[0]}` };
   }

@@ -25,6 +25,7 @@ import { bunchingCap } from '../bank/thresholds';
 import { createLoanFlows, createLoanProductParams } from '../kernels/loan-grid';
 import { accrueOnAverage, ageSeasoning, beginMonth, loanTotals, originate, runoff } from '../kernels/loan-kernels';
 import { capitalPlan, planHolds, type BankCapital } from './capital';
+import { createIndustryBusinesses, FAMILIES, type IndustryBusinesses, type IndustryContest } from './businesses';
 import { createIndustryCosts, type IndustryCosts, type IndustryEconomy } from './costs';
 import { approvedMix, createConcentrationMeasure, createIndustryCredit, standardsAt, type CreditConcentration, type IndustryCreditEnv, type Tightening } from './credit';
 import type { LoanMatch } from './loan-bids';
@@ -61,6 +62,8 @@ export interface IndustryMonthEnv {
    */
   readonly loanOriginations?: ArrayLike<number>;
   readonly fiduciary?:ReadonlyMap<number,Replacement>;
+  /** What the month's markets tell the banks' own businesses, which take the place of `fiduciary` in a game. Their clients stay where they are when left out. */
+  readonly contest?: IndustryContest;
   /** How far apart lenders' rates usually are: what a bank's pricing posture is counted in. Left out, posture does not move rates. */
   readonly loanRateDispersion?: number;
   /** True while the emergency facility is open (08 §8): the Federal Reserve lends against securities at what they cost. */
@@ -111,6 +114,8 @@ export interface IndustryAccrual {
   special: number;
   assets: number;
   earning: number;
+  /** Of the fees, each business's (`INDUSTRY_FAMILIES`); of the costs, what those paid away and what their people cost. Left out where the bank runs none. */
+  business?: { fees: readonly number[]; paid: number; people: number };
   fees: number;
   expense: number;
   provision: number;
@@ -199,6 +204,8 @@ export interface IndustryMonth {
   readonly costs: IndustryCosts | null;
   /** What the credit pass reads a bank's concentration with, for the pass over the loans it traded (`matched-credit.ts`). */
   readonly concentration: CreditConcentration | null;
+  /** Where the banks' fee income comes from in a game; null where the month was built without it, and every bank's fees then keep their share of its assets as filed. */
+  readonly businesses: IndustryBusinesses | null;
 }
 
 /**
@@ -306,7 +313,7 @@ export function createIndustryMonth(model: IndustryModel, funding?: IndustryFund
   const securitiesBefore = new Float64Array(n);
   const maturing = new Float64Array(n);
   const earningOther = new Float64Array(n);
-  const detail = observe ? new Array<Pick<IndustryAccrual, 'deposits' | 'loanIncome' | 'securityIncome' | 'cashIncome' | 'otherIncome' | 'depositCost' | 'timeCost' | 'special'>>(n) : null;
+  const detail = observe ? new Array<Pick<IndustryAccrual, 'deposits' | 'loanIncome' | 'securityIncome' | 'cashIncome' | 'otherIncome' | 'depositCost' | 'timeCost' | 'special' | 'business'>>(n) : null;
   let ranOff: IndustryState | null = null;
   let runoffSlot = -1;
   let pending: OpenIndustryMonth | null = null;
@@ -321,6 +328,9 @@ export function createIndustryMonth(model: IndustryModel, funding?: IndustryFund
   const filedRate = costs ? costs.filedRate : Float32Array.from(model.rates.noninterestExpense);
   /** True where this month's `decide` built the banks' costs: a game, with the costs' config. */
   let built = false;
+  /** The banks' own businesses (`industry/businesses.ts`), run where their costs are built; none where the month was built without them, or built with them switched off. */
+  const businesses = costs && funding?.businesses?.config.on ? createIndustryBusinesses(model, funding.businesses) : null;
+  const familyFees = new Float64Array(FAMILIES);
   const turnedBank = (state: IndustryState) => (b: number) => turned(state, b);
   const newMix = new Float64Array(model.tiers);
   const startLevel = model.column(config.parameters.standardsLevel);
@@ -601,6 +611,11 @@ export function createIndustryMonth(model: IndustryModel, funding?: IndustryFund
     const { titledProperty: property } = state;
     const months = property ? property.length / n : 0;
     let unsold = false;
+    // A game's first month is the opening: its fees and costs are the filed ones, and at its end each stands where it belongs.
+    const lines = built ? businesses : null;
+    const opening = lines !== null && state.businesses === undefined;
+    if (lines && opening) state.businesses = lines.create();
+    else lines?.compete(state, env.contest ?? null);
     for (let b = 0; b < n; b++) {
       const at = b * L;
       const cashAt = at + sheet.cash;
@@ -776,8 +791,10 @@ export function createIndustryMonth(model: IndustryModel, funding?: IndustryFund
 
       // The rest of the income statement keeps its share of assets.
       const annual=(model.rates.noninterestIncome[b] as number)*assets;
-      const slice=env.fiduciary?.get(b);
-      const fees=(slice?replaceYield(annual,assets,slice.rate,slice.income):annual) / MONTHS_PER_YEAR;
+      const slice=lines?undefined:env.fiduciary?.get(b);
+      const own=lines!==null&&!opening;
+      const fees=own?lines.earn(state,b,familyFees)+(lines.rest[b] as number)*assets/MONTHS_PER_YEAR
+        :(slice?replaceYield(annual,assets,slice.rate,slice.income):annual) / MONTHS_PER_YEAR;
       // Its costs as built in a game, or at their share of its assets as filed in a replay of the banks' past, and what deposit insurance and the
       // size thresholds it crosses add to what its filings held (10 §8-§9).
       // Deposit insurance on its assets less its tangible equity as the month opened: the fund takes the whole, its costs move by the rate's change since the start.
@@ -797,7 +814,10 @@ export function createIndustryMonth(model: IndustryModel, funding?: IndustryFund
       state.assessed[b] = assessed + special;
       const steps = (state.stepYearly[b] as number) / MONTHS_PER_YEAR + (state.stepDue[b] as number);
       state.stepDue[b] = 0;
-      const spent = (built && costs ? costs.yearly(state, b, assets) : (filedRate[b] as number) * assets) / MONTHS_PER_YEAR + insurance + special + steps;
+      const yearly = built && costs ? costs.yearly(state, b, assets) : (filedRate[b] as number) * assets;
+      const family = own ? lines.spend(state, b, familyFees) : null;
+      const spent = family ? yearly / MONTHS_PER_YEAR + family.paid + family.people + insurance + special + steps : yearly / MONTHS_PER_YEAR + insurance + special + steps;
+      if (lines && opening) lines.open(state, b, assets, yearly - (state.marketingRate[b] as number) * assets);
       // Carry cash after principal, maturities and deposit movements. Apply
       // ordinary earnings net of tax together at close, as in historical replay.
       state.sheet[cashAt] = cash;
@@ -808,8 +828,9 @@ export function createIndustryMonth(model: IndustryModel, funding?: IndustryFund
       expense[b] = interestExpense;
       feeIncome[b] = lostOnProperty > 0 ? fees - lostOnProperty : fees;
       costsOf[b] = spent;
-      if (detail) detail[b] = { deposits: depositsAfter, loanIncome, securityIncome, cashIncome, otherIncome, depositCost, timeCost, special };
+      if (detail) detail[b] = { deposits: depositsAfter, loanIncome, securityIncome, cashIncome, otherIncome, depositCost, timeCost, special, ...(family && { business: { fees: Array.from(familyFees), paid: family.paid, people: family.people } }) };
     }
+    if (lines && opening) lines.settle(state, env.contest ?? null);
     if (property && !unsold) delete state.titledProperty;
   }
 
@@ -959,7 +980,7 @@ export function createIndustryMonth(model: IndustryModel, funding?: IndustryFund
       results[out + RESULT_AT.earningAssets] = earning;
       const trace = detail?.[b];
       if (observe && trace) {
-        const { deposits, loanIncome, securityIncome, cashIncome, otherIncome, depositCost, timeCost, special } = trace;
+        const { deposits, loanIncome, securityIncome, cashIncome, otherIncome, depositCost, timeCost, special, business } = trace;
         let time = 0;
         let nib = 0;
         let equity = 0;
@@ -975,7 +996,7 @@ export function createIndustryMonth(model: IndustryModel, funding?: IndustryFund
           bank: b, nco: creditClose[b] as number, reserveChange: creditClose[n + b] as number, loans: earning - other - debtAfter - cash, securities: debtAfter, cash, other,
           deposits, time, nib, equity, borrowing, loanIncome, securityIncome, cashIncome,
           otherIncome, depositCost, timeCost, borrowingCost: interestExpense - depositCost, maturing: due, special,
-          assets: assetsEnd, earning, fees, expense: spent, provision, tax, dividends, net });
+          assets: assetsEnd, earning, fees, ...(business && { business }), expense: spent, provision, tax, dividends, net });
         reportedPeak = true;
       }
     }
@@ -1169,7 +1190,7 @@ export function createIndustryMonth(model: IndustryModel, funding?: IndustryFund
     return tick.close(state);
   }
 
-  return { decide, runOff, open, resolve, runs, brokeredLeaving, payoutHeld, costs, concentration };
+  return { decide, runOff, open, resolve, runs, brokeredLeaving, payoutHeld, costs, concentration, businesses };
 }
 
 /** The filed coverage follows a share of the capped outlook (6.13.6).

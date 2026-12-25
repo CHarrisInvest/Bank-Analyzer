@@ -1,6 +1,6 @@
 import type { LoanWork } from './loans';
 import type {ProgramClose} from '../../businesses/baas';
-import type {Replacement} from '../../businesses/demand';
+import type {Replacement,ServiceWins} from '../../businesses/demand';
 import type { ReturnSchedule } from '../../bank/tax';
 /**
  * What the steps of a month share. `EngineParts` is fixed for the engine's life: the catalog and
@@ -97,6 +97,8 @@ export interface MonthWork {
   programs?:Map<number,ProgramClose>;
   profitReport?: ((close: ProfitClose) => void) | undefined;
   fiduciary?:Map<number,Replacement>;
+  /** What the player's wealth and insurance desks won this month over what they lost (`ServiceWins`), for the other banks' businesses. */
+  taken?: ServiceWins;
   bankReturn: ReturnSchedule | null;
   groupBooks: Books | null;
   parentReturn: ReturnSchedule | null;
