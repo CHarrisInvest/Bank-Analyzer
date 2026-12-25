@@ -330,6 +330,10 @@ the general application display window.
   Restore powers only once all qualify. No automatic sale or dissolution.
   Future business and deal engines must consult these powers (12, 16).
 
+**9.31.1, 25 December 2026.** Of title business a holding company without this
+standing may own settlement services alone (the owner). Selling title insurance
+needs it, and no money goes into such a company while it is lost (9.31.18).
+
 ### 7.2 Parent remediation (8.4.4–6)
 
 At the funded close, request support for a surviving deficient bank against

@@ -1,4 +1,5 @@
 import {swapDesk} from './swaps';
+import {servicesCredit,servicesDesk,servicesHeld,servicesOrderBar,servicesSupport} from './data-services';
 import {underwritingDesk} from './capital-markets';
 import {isDealer} from './dealer';
 import {capitalBar,insurerBars,insurerDesk,seizedAt,shortfall,supports} from './insurer';
@@ -63,6 +64,8 @@ export function runoffFunding(c:Catalog,s:GameState,b:BusinessCase,o:EntityOrder
   // A community development corporation still owes its bills, its tax and the draws it promised: its owner may bring any sum while it is suspended, as an insurer's may, and in a runoff what it lacked at the last close.
   if(o.action==='capitalize'&&b.terms.community&&['suspended','runoff'].includes(b.status))return b.status==='suspended'||o.amount<=wanting(c,s,b.id,o.month);
   if(b.terms.titleCompany)return titleCompanySupport(s,b,o);
+  // A processor that is behind may be given capital while it is suspended, and one that winds down what it owes; that is paid the month after.
+  if(b.terms.dataServices)return servicesSupport(s,b,o);
   if(o.action!=='capitalize'||b.status!=='runoff'||!s.entityBooks?.children.some(x=>x.scope===b.id))return false;
   const desk=b.terms.underwriter?s.entityBooks.underwriters?.find(d=>d.id===b.id):b.terms.swap?s.entityBooks.swaps?.find(d=>d.id===b.id):b.terms.arranger?s.entityBooks.trusts?.find(d=>d.id===b.id):b.terms.lease?s.entityBooks.leases?.find(d=>d.id===b.id):
     b.terms.merchant||b.terms.agency||b.terms.wealth?.dealer?s.entityBooks.services?.desks.find(d=>d.id===b.id):undefined;
@@ -71,7 +74,7 @@ export function runoffFunding(c:Catalog,s:GameState,b:BusinessCase,o:EntityOrder
 }
 
 /**
- * What a capital markets subsidiary, an insurer, a community development corporation or a title company still has once it has wound down goes back to its owner:
+ * What a capital markets subsidiary, an insurer, a community development corporation, a title company or a processor still has once it has wound down goes back to its owner:
  * earnings kept and capital paid in alike, on a fresh order the board approves. By then it holds nothing,
  * owes nothing and works for nobody, so neither its registration nor a holding company's standing is asked
  * for again, and a broker-dealer has no net capital left to protect (9.17.4). Tax it owes stays behind.
@@ -80,7 +83,7 @@ export function homeward(s: GameState, b: BusinessCase, o: EntityOrder) {
   return (
     o.action === 'distribute' &&
     b.status === 'runoff' &&
-    (!!b.terms.underwriter || !!b.terms.insurer || !!b.terms.community || !!b.terms.titleCompany) &&
+    (!!b.terms.underwriter || !!b.terms.insurer || !!b.terms.community || !!b.terms.titleCompany || !!b.terms.dataServices) &&
     discharged(s, b, o.month) &&
     seizedAt(s, b.id) === undefined &&
     !!s.entityBooks?.children.some((x) => x.scope === b.id)
@@ -164,6 +167,7 @@ function permitted(c: Catalog, regional: RegionalModel | null, s: GameState, o: 
   if (o.action !== 'capitalize' && !x) return;
   if(!home&&capitalBar(c,s,b,o))return;
   if(signing&&titleOrderBar(c,s,b,o))return;
+  if(signing&&servicesOrderBar(c,s,b,o))return;
   if(ownerBar(c,s,o))return;
   if(isDealer(b.terms)&&!home){
     if(o.action==='advance'||o.action==='distribute')return;
@@ -278,7 +282,7 @@ export function safe(c: Catalog, s: GameState, month: number, register?: Covered
       try {
         checkCovered(
           cap.totalCapital,
-          register.filter((other) => other !== item),
+          [...register.filter((other) => other !== item), ...servicesCredit(s.entityBooks, month)],
           item,
         );
       } catch {
@@ -425,7 +429,8 @@ function apply(
       if (!(rate > 0) || fee <= 0 || available < fee) return 'No market quote or fee cover';
       const item = coverage(c, x, amount, available - fee);
       try {
-        checkCovered(capital, register, item);
+        // Charges the bank has not been paid count against what it may lend to affiliates.
+        checkCovered(capital, [...register, ...servicesCredit(s.entityBooks, o.month)], item);
       } catch {
         return 'Reg W collateral or limit';
       }
@@ -462,10 +467,10 @@ function stage(c: Catalog, s: GameState, month: number, x: Subsidiary) {
     );
   }
   // An insurer's cash may be out on claims its reinsurer has yet to pay, and a community development corporation's is lent: their tax waits, and is paid as cash comes.
-  // So does a title company's, which never pays it with the title insurer's premiums.
+  // So does a title company's, which never pays it with the title insurer's premiums, and a processor's, whose clients pay a month after they are billed and whose deposits are theirs.
   const waits = s.entityBooks?.insurers?.some((d) => d.id === x.scope) || s.entityBooks?.communities?.some((d) => d.id === x.scope) ||
-    s.entityBooks?.titleCompanies?.some((d) => d.id === x.scope);
-  const late = waits ? payTaxFromCash(c, x, month, taxDue(x, month), insurersMoney(s.entityBooks, x.scope)) : null;
+    s.entityBooks?.titleCompanies?.some((d) => d.id === x.scope) || s.entityBooks?.dataServices?.some((d) => d.id === x.scope);
+  const late = waits ? payTaxFromCash(c, x, month, taxDue(x, month), insurersMoney(s.entityBooks, x.scope) + servicesHeld(s.entityBooks, x.scope)) : null;
   if (!waits && month % 3 === 0) payIncomeTax(c, x, month);
   if (x.since < month && s.common.registers.at(-1)?.month === month && s.common.registers.at(-1)?.change)
     restrict(c, x.tax, month, Math.max(0, classTotal(c, x.ledger.balances, 'equity')));
@@ -546,6 +551,7 @@ export function settleEntities(
         if(b.terms.insurer)draft.insurers=(draft.insurers??[]).map(d=>d.id===b.id?{...d,paid:month}:d);
         if(b.terms.community)draft.communities=[...(draft.communities??[]),communityDesk(b,month,s.settings.modes.staffing)];
         if(b.terms.titleCompany)draft.titleCompanies=[...(draft.titleCompanies??[]),titleCompanyDesk(b,month,s.settings.modes.staffing,placesOf(null,c,s))];
+        if(b.terms.dataServices)draft.dataServices=[...(draft.dataServices??[]),servicesDesk(b,month,s.settings.modes.staffing)];
         if(b.terms.swap)draft.swaps=[...(draft.swaps??[]),swapDesk(b,month,s.settings.modes.staffing,c)];
         if(b.terms.arranger)draft.trusts=[...(draft.trusts??[]),trustDesk(b,month,s.settings.modes.staffing)];
         if(b.terms.lease)draft.leases=[...(draft.leases??[]),leaseDesk(b.id,month)];

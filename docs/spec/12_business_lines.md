@@ -168,6 +168,12 @@ subsidiary. "Rec." = recommendation note (soft), not a lock.
   reserves, reinsurance cost, investment income on float, statutory RBC capital in the insurance
   sub (not bank capital). Late-game, high-variance.
 
+**9.31.1–7 and 22, 25 December 2026 (title and settlement, ID 38).** A holding company
+without financial standing may own a company that closes files and sells no policy; selling
+title insurance needs a financial holding company (the owner). The company is the agent of
+an outside title insurer and closes the bank's own first-lien home loans alone. It needs a
+license in each state or territory it works in, and earns a fee and part of the premium at 5.l.
+
 ### 4.6 Capital markets (FHC unlocks most)
 
 M&A advisory (fees 1–3% of deal value for middle market), debt private placement, municipal

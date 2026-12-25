@@ -242,5 +242,11 @@ export const TITLE_LOSSES = 14;
 export const TITLE_LICENSES = 15;
 /** The one entity of the disasters stream: the storms, floods and fires of a month. */
 export const DISASTERS = 0;
+/** A processor for other banks (catalog 40), on the events stream: who asks for bids, conversions that slip, outages of its own, what its clients do and which pay late. */
+export const SERVICE_REQUESTS = 8;
+export const CONVERSIONS = 9;
+export const SERVICE_OUTAGES = 10;
+export const SERVICE_CLIENTS = 11;
+export const LATE_CLIENTS = 12;
 export const PARTNER_MONTH = 10_000;
 export const PARTNER_RECORD = 20_000_000;

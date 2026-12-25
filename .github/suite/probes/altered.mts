@@ -1,16 +1,10 @@
-import {args,T} from './kit.mts';
-/** altered.mts DENOVO PART OF KIND : one saved field of the company at a time made one more, or its opposite. LOADS names what is still taken; the known ones are in the handoff. */
-const part=Number(args[0]??0),of=Number(args[1]??1),wild={...T.busy,titleCompany:{...T.busy.titleCompany,errors:{...T.busy.titleCompany.errors,odds:.3}}},b=T.busyBench(args[2]==='erring'?wild:undefined),e=b.engine;
-const s0=b.start(undefined,300000000,args[2]==='erring'?9:7),bytes=e.save(s0),paths:(string|number)[][]=[];
-const walk=(x:any,at:(string|number)[])=>{if(x&&typeof x==='object')for(const k of Array.isArray(x)?x.keys():Object.keys(x))walk(x[k],[...at,k]);else paths.push(at);};
-walk(e.load(bytes).entityBooks.titleCompanies[0],[]);
-let n=0;const loads=new Set<string>();
-for(const [i,path] of paths.entries()){
- if(i%of!==part)continue;
- const s=e.load(bytes);let x=s.entityBooks.titleCompanies[0];
- for(const k of path.slice(0,-1))x=x[k];
- const k=path.at(-1)!,v=x[k];x[k]=typeof v==='number'?v+1:typeof v==='boolean'?!v:typeof v==='string'?v+'x':0;n++;
- try{e.load(e.save(s));loads.add(path.filter(p=>typeof p==='string').join('.'));}catch{/* refused */}
-}
-console.log('ALTERED',args[2]??'','tried',n);for(const p of loads)console.log('LOADS',p);
-process.exit(0);
+/** altered.mts DENOVO START WHAT : which changed fields a load still takes. Expected to load: draws, the hiring freeze and `stress` of a month they did not change; the split of the bank's charge inside its bounds; a policy’s mode; the tax rate, worked out again before it is used; pay while nobody is on it; the parent's agency flows on any subsidiary's record, which no line checks. */
+import {altered} from './probe.mts';
+import {args,starts} from './kit.mts';
+const [start='earning',what='last']=args,{b,saves}=starts(start),s=b.engine.load(saves[start]!),desk=(x:any)=>x.entityBooks.dataServices[0],child=(x:any)=>x.entityBooks.children[0];
+const paths:Record<string,(x:any)=>any>={last:x=>desk(x).history.at(-1),before:x=>desk(x).history.at(-2),desk:x=>({...desk(x),history:undefined}),tax:x=>child(x).tax,row:x=>child(x).history.at(-1),rowBefore:x=>child(x).history.at(-2)};
+if(what==='desk')paths.desk=x=>desk(x).policy;
+// What is known to load, and why it is harmless, is in s32/m-handoff.md.
+const known=/^(input\.(draws\..*|freeze|stress|lent)|mode|rate|flows\.agency)/,idle=!desk(s).history.at(-1).book.people,out=altered(b,s,paths[what]!).filter(x=>!known.test(x)&&!(idle&&x.startsWith('input.wage')));
+for(const x of out)console.log('BAD',x);
+process.exit(out.length?1:0);

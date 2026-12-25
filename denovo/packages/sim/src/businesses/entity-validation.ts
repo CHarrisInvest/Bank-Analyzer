@@ -1,3 +1,4 @@
+import {servicesCharges,servicesClaims,servicesCredit,servicesExpense,servicesOwed} from './data-services';
 import {exemptCoupons} from './capital-markets';
 import {isDealer} from './dealer';
 import {heldForPolicyholders} from './insurer-capital';
@@ -156,6 +157,11 @@ export function entityProblem(c: Catalog, s: GameState, packet = false, tick = f
     if(!b?.terms.titleCompany||!books.children.some(x=>x.scope===d.id&&x.committed===d.paid)||
       !packet&&!authorized({month:d.paid,id:d.id,action:'commit',amount:exposure(b.terms.route)},false))return invalid;
   }
+  // Its own check ties the desk to its subsidiary's commitment.
+  for(const d of books.dataServices??[]){
+    const b=s.businesses.cases.find(x=>x.id===d.id);
+    if(!b?.terms.dataServices||(!packet&&!authorized({month:d.paid,id:d.id,action:'commit',amount:exposure(b.terms.route)},false)))return invalid;
+  }
   for(const d of books.swaps??[]){
     const b=s.businesses.cases.find(x=>x.id===d.id);
     if(!b?.terms.swap||(!packet&&!authorized({month:d.paid,id:d.id,action:'commit',amount:exposure(b.terms.route)},false)))return invalid;
@@ -266,7 +272,7 @@ export function entityProblem(c: Catalog, s: GameState, packet = false, tick = f
     for (let m = tick ? next - 1 : Math.max(x.since, l.firstPeriod); m < next; m++) {
       const row = details(x, m);
       const o = row.order;
-      if (row.late !== undefined && !b.terms.insurer && !b.terms.community && !b.terms.titleCompany) return invalid;
+      if (row.late !== undefined && !b.terms.insurer && !b.terms.community && !b.terms.titleCompany && !b.terms.dataServices) return invalid;
       if (b.terms.community && x.history.some((h) => h.period === m - 1)) {
         // Its tax waits only for cash: what was due is paid or waits, and it waits only where it took the last cent there was, before any money its owner then brought.
         const due = taxDue(x, m), { federal, state } = row.late ?? { federal: 0, state: 0 }, end = Number(periodRecord(l, m).closing[at(roles.cash)]);
@@ -303,7 +309,8 @@ export function entityProblem(c: Catalog, s: GameState, packet = false, tick = f
       const insurer=books.insurers?.find(d=>d.id===x.scope)?.history.findLast(h=>h.month===m);
       const community=books.communities?.find(d=>d.id===x.scope)?.history.findLast(h=>h.month===m);
       const closings=books.titleCompanies?.find(d=>d.id===x.scope)?.history.findLast(h=>h.month===m);
-      const expense = (community?community.cost-community.payroll:0)+(closings?closings.cost-closings.payroll:0)+(insurer?insurer.cost-insurer.payroll:0)+(dealer?dealer.cost-dealer.payroll+dealer.execution:0)+(swaps?swaps.cost-swaps.payroll:0)+office+variable+row.fee + (o?.action === 'commit' ? o.amount : 0);
+      const expense = servicesExpense(books,x.scope,m)+
+        (community?community.cost-community.payroll:0)+(closings?closings.cost-closings.payroll:0)+(insurer?insurer.cost-insurer.payroll:0)+(dealer?dealer.cost-dealer.payroll+dealer.execution:0)+(swaps?swaps.cost-swaps.payroll:0)+office+variable+row.fee + (o?.action === 'commit' ? o.amount : 0);
       const service = books.services?.desks
         .find((d) => d.id === x.scope)
         ?.history.findLast((h) => h.month === m);
@@ -319,7 +326,7 @@ export function entityProblem(c: Catalog, s: GameState, packet = false, tick = f
         r.activity.length !== chart.leaves.length ||
         r.closing.some((v) => !Number.isSafeInteger(v)) ||
         r.activity.some((v) => !Number.isSafeInteger(v)) ||
-        r.closing[at(roles.accruedExpenses)] !== -loan - (community?.unpaid??0) - owedAt(books,x.scope,m) - (insurer?.unpaid??0) - (dealer?.unpaid??0) - (swaps?.unpaid??0) - (trust?.unpaid??0) - (service?.merchant?.restricted??0) - (lease?.unpaid??0) - (service?.unpaid ?? 0) - (books.servicing?.find(d=>d.id===x.scope)?.history.findLast(h=>h.month===m)?.unpaid??0) ||
+        r.closing[at(roles.accruedExpenses)] !== -loan - (community?.unpaid??0) - owedAt(books,x.scope,m) - servicesOwed(books,x.scope,m) - (insurer?.unpaid??0) - (dealer?.unpaid??0) - (swaps?.unpaid??0) - (trust?.unpaid??0) - (service?.merchant?.restricted??0) - (lease?.unpaid??0) - (service?.unpaid ?? 0) - (books.servicing?.find(d=>d.id===x.scope)?.history.findLast(h=>h.month===m)?.unpaid??0) ||
         Number(r.closing[at(roles.cash)]) < loan ||
         r.activity[at(codes.expense)] !== expense ||
         income.netIncome !== r.netIncome ||
@@ -373,11 +380,14 @@ export function entityProblem(c: Catalog, s: GameState, packet = false, tick = f
       s.mortgages?.reduce((v, d) => v + (d.history.findLast((r) => r.month === m)?.claim ?? 0), 0) ?? 0;
     if ((books.insuredReceivables?.findLast((r) => r.month === m)?.amount ?? 0) !== claim) return invalid;
     if (
-      bank.closing[at(codes.investment)] !== trustAssets(books,m)+(books.sba??[]).reduce((v,d)=>v+(d.history.findLast(x=>x.month===m)?.right??0),0) + heldByBank(books.services,m) + trustClaims(books.services,m) + cardReceivable(books.services,m) + servicingAssets(books.servicing,m) + basis.carrying + basis.claims + claim ||
-      bank.activity[at(codes.pickup)] !== -basis.pickup - basis.fee - external(books.services, m)-rentIncome(books.boxes,m)-leaseGain(books,m)
+      bank.closing[at(codes.investment)] !== servicesClaims(books,m) +
+        trustAssets(books,m)+(books.sba??[]).reduce((v,d)=>v+(d.history.findLast(x=>x.month===m)?.right??0),0) + heldByBank(books.services,m) + trustClaims(books.services,m) + cardReceivable(books.services,m) + servicingAssets(books.servicing,m) + basis.carrying + basis.claims + claim ||
+      bank.activity[at(codes.pickup)] !== -servicesCharges(books,m)
+        -basis.pickup - basis.fee - external(books.services, m)-rentIncome(books.boxes,m)-leaseGain(books,m)
     )
       return invalid;
-    const register: Covered[] = [];
+    // A processor's unpaid charge was counted first when an advance was tried (settle.ts).
+    const register: Covered[] = servicesCredit(books, m);
     // What a community development corporation has promised was kept out of its pledge.
     const pledged = (id: number, month: number) => promised(books.communities?.find((d) => d.id === id)?.history.findLast((h) => h.month === month)?.book ?? []);
     for (const x of books.children) {

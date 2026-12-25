@@ -13806,3 +13806,80 @@ test case and records were added after it.
 | Default game, 24 / 120 months | f83a3d6d581c357b / 993d6f234de26eb9. Without the seven empty accounts e9df0be84706ffab / 122d8105035a9bd9, Stage 29's; income, assets and CET1 as in Stage 29 to the cent |
 | W13 | Three pairs: forecast 159 → 168 ms (+5.7%), preview 182 → 195 (+7.1%), mean month 821 → 818, slowest quarter-end 1,078 → 1,098. All six runs, before and after, missed the strict 150 ms |
 | Chain, CI | One run, 14 of 14 in 2,480 s, a reviewer of Stage 31 working beside it. 4,391 unit and 88 browser cases exactly once. Forecast 207 ms, preview 246, save 26.5 MB. The ten-year hash holds. CI: see STATUS with the next stage |
+
+### 2026-12-25 — Phase 9 Stage 31 — Title
+
+Row 31 of 9.P1 (catalog 38), after 6, 15 and 29, in the
+[Phase 9 run](STATUS.md#phase-9-run-stages-2636). Base 7bb1b891. Built in a
+second session beside Stage 30 (9.29.64) and joined onto it.
+[Decisions 9.31.1–30](OWNER_DECISIONS.md#phase-9-stage-31--title).
+[Worked examples and evidence](../../denovo/README.md#title). Judgment
+figures, each with its reason, are in
+`config/data/businesses/title-company.json`.
+
+**Built.** A company of the holding company that closes the bank's own
+first-lien home loans. Any holding company may own one that closes files and
+nothing more. One with full financial standing may own one that also sells an
+outside title insurer's policies (the owner, 9.31.1). A file opens with the
+bank's application, closes with its loan and is cancelled with it. The
+company earns a fee and four fifths of the premium, answers for its own
+mistakes, and never bears an insured loss. The rest of the premium is the
+title insurer's, and nothing else is ever paid with it. It needs a license in
+each state it works in. Its people come and go with their lags, so that they
+stay a while when rates rise and refinancing dries up. The bank's books,
+loans and staff are the same to the cent with files and without.
+
+**Deviations and what is left.** Outside customers: the shipped data hold no
+title market (9.31.4). Joint shocks: Stage 33. Other banks' and outside title
+income: Stage 34. Screens: Stage 35. Buying a title company: Phase 10. New
+open items 74–81, a source check first. No game on the supplied data has
+opened one.
+
+**Said plainly.**
+- That a holding company without financial standing may offer settlement
+  services is from memory (12 CFR 225.28(b)(2)); the owner's source check is owed.
+- That form, closings alone, needs 40 files a month to cover its own costs,
+  and at the base case's 25 is never earned back.
+- With the bank's common costs charged no case is inside its band of files.
+  The base case with policies needs 24 or 25 files, where its own costs need 8.
+- The study first charged a flat $5,000 a month for those costs, with no
+  source. Measured, they are some $30,000 with one closer and $75,000 with three.
+- The example's own company loses $59,060 a year with policies and $239,060
+  without: its three closers wait on 13 to 15 files a month.
+
+**Reviews.** No early review, by the checklist. The first full review failed
+on two findings: a hiring freeze stopped the game while a closer was on the
+way, and an order on the closers of a stopped company was never carried out.
+Round 1 mended both and the recheck passed. The stage was then joined onto
+Stage 30 and followed that stage through its corrections. A small batch came before the
+second full review: three orders were accepted that settlement refused, a
+restart, an advance and a dividend (9.31.23). That review, of the joined tree
+by two fresh reviewers, failed on two findings: the study's common costs, and
+five Pacific territories, where an office of the bank stopped the game or left
+a save that would not load. Round 2 mended both. The recheck of the study,
+the guidance and a partner's office passed.
+The other half, and the final verdict: To be filled by the coordinator.
+
+**The study, misses kept** (25 files a month, the standard fee):
+
+| | Own costs, as charged | It would carry, by revenue | By risk weight |
+|---|---|---|---|
+| Common costs a month, one closer: policies / closings alone | none | $32,767.30 / $31,159.50 | $30,277.53 / $30,095.30 |
+| With policies: files to break even; earned back | 8; month 7 | 25; never | 24; month 73 |
+| Closings alone | 40; never | 148; never | 146; never |
+| Of 72 cases, inside the band of files; earned back in ten years | 54; 35 | 0; 5 | 0; 6 |
+
+Two limits. A case's share stays fixed while closers are added along its
+curve, which flatters sizes far over 25 files. And the curve ends at 200
+files: on the share of three closers closings alone show none, where the
+crossing lies at 313 by revenue and 299 by risk weight. With policies that
+share needs 54 and 49.
+
+| Measure | Result |
+|---|---|
+| Save 114, rule 57. No new account, no re-pin | The four golden hashes of `save.test.ts` and `economy-game.test.ts` hold as Stage 30 left them |
+| Sums outside the engine | The first review's, 258 months; the second's, 20 games of 850 months and 2,384 figures of the reports: no difference of a cent in the company, the parent or the group. The study's 72 cases on each basis agree with a worksheet that uses none of its formulas |
+| On GitHub before round 2, run 51795575796, tree 984e4259 | 4,549 tests, lint, types and every example passed. 201 runs of long play, none bad. All 93 deliberate errors caught |
+| The corrected version on GitHub | To be filled by the coordinator |
+| Default game, 24 / 120 months | To be filled by the coordinator |
+| W13, chain, CI | To be filled by the coordinator |
