@@ -20,7 +20,7 @@ export function appointments(t: AgencyContract, m: number) {
 export function licenseExpiry(b: Pick<BusinessCase, 'terms' | 'relicensing'>, month: number) {
   return (
     b.relicensing?.findLast((r) => r.granted && r.due <= month)?.evidence.expires ??
-    (b.terms.agency ?? b.terms.insurer)?.expires ??
+    (b.terms.agency ?? b.terms.insurer ?? b.terms.titleCompany)?.expires ??
     0
   );
 }

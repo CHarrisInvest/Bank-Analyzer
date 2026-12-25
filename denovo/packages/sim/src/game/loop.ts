@@ -1,6 +1,8 @@
 import {submitSwaps} from '../businesses/swaps';
 import {submitUnderwriting} from '../businesses/capital-markets';
 import {coverOffers,submitInsurer} from '../businesses/insurer';
+import {submitTitleCompany} from '../businesses/title-company';
+import {registerTitleCompanies} from '../businesses/catalog';
 import {nearOf} from '../businesses/insurer-storms';
 import {submitSyndications} from '../businesses/syndications';
 import {submitTrust} from '../businesses/securitization';
@@ -366,6 +368,7 @@ export interface Engine {
   previewInsurer(state:GameState,order:NonNullable<DecisionPatch['insurer']>,request?:ForecastRequest):ReturnType<Engine['previewService']>;
   /** What each reinsurer asks today for a year of cover of the insurer `id`: over this retention, up to this limit for each storm, cents. */
   insurerCover(state:GameState,id:number,layer:{retention:number;limit:number}):InsurerCover[];
+  previewTitleCompany(state:GameState,order:NonNullable<DecisionPatch['titleCompany']>,request?:ForecastRequest):ReturnType<Engine['previewService']>;
   previewSwaps(state:GameState,order:NonNullable<DecisionPatch['swaps']>,request?:ForecastRequest):ReturnType<Engine['previewService']>;
   previewSyndications(state:GameState,order:NonNullable<DecisionPatch['syndications']>,request?:ForecastRequest):ReturnType<Engine['previewService']>;
 
@@ -415,6 +418,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
   registerSwaps(config,catalog.chart);
   registerUnderwriters(config,catalog.chart);
   registerInsurers(config,catalog.chart);
+  registerTitleCompanies(config,catalog.chart);
   registerSyndications(config,catalog.chart);
   registerTrustPools(config,catalog.chart);
   registerMerchants(config,catalog.chart);
@@ -624,7 +628,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     // operating desk. Keep only the player's footprint in either projection.
     if(copy.entityBooks&&!copy.entityBooks.services&&copy.entityBooks.pending.some(o=>{
       const terms=copy.businesses.cases.find(x=>x.id===o.id)?.terms;
-      return o.action==='commit'&&!terms?.syndication&&!terms?.swap&&!terms?.arranger&&!terms?.lease&&!terms?.mortgage&&!terms?.servicing&&terms?.line!=='sba';
+      return o.action==='commit'&&!terms?.titleCompany&&!terms?.syndication&&!terms?.swap&&!terms?.arranger&&!terms?.lease&&!terms?.mortgage&&!terms?.servicing&&terms?.line!=='sba';
     })&&state.industry&&industry&&markets){
       const current=state.industry;
       copy.entityBooks.services={desks:[],markets:(copy.franchise?.counties??[]).flatMap(k=>countyPools(config.service,markets,industry,current,k))};
@@ -812,6 +816,10 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
         draft.entityBooks={...draft.entityBooks,insurers:draft.entityBooks.insurers.map(d=>d.exit!==undefined?d:
           {...d,policy:{...d.policy,mode:settings.modes.staffing}})};
       }
+      if(draft.entityBooks?.titleCompanies&&(patch.style||patch.modes?.staffing)){
+        draft.entityBooks={...draft.entityBooks,titleCompanies:draft.entityBooks.titleCompanies.map(d=>d.exit!==undefined?d:
+          {...d,policy:{...d.policy,mode:settings.modes.staffing}})};
+      }
       if(draft.entityBooks?.swaps&&(patch.style||patch.modes?.staffing)){
         draft.entityBooks={...draft.entityBooks,swaps:draft.entityBooks.swaps.map(d=>d.exit!==undefined?d:
           {...d,policy:{...d.policy,mode:settings.modes.staffing}})};
@@ -828,6 +836,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
         ?? (patch.syndications!==undefined?submitSyndications(catalog,draft,patch.syndications):null)
         ?? (patch.underwriting!==undefined?submitUnderwriting(catalog,draft,patch.underwriting):null)
         ?? (patch.insurer!==undefined?submitInsurer(catalog,regional,nearOf(markets),draft,patch.insurer):null)
+        ?? (patch.titleCompany!==undefined?submitTitleCompany(catalog,draft,patch.titleCompany):null)
         ?? (patch.swaps!==undefined?submitSwaps(catalog,draft,patch.swaps):null)
         ?? (patch.securitization!==undefined?submitTrust(catalog,draft,patch.securitization):null)
         ?? (patch.lease!==undefined?submitLease(draft,patch.lease):null)
@@ -968,6 +977,10 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     },
     previewInsurer(state,insurer,request={months:config.game.budgets.forecastMonths}){
       const copy={...state};const result=this.submitDecisions(copy,{insurer});
+      return result.ok?{result,baseline:forecast(state,request),forecast:forecast(copy,request)}:{result,baseline:null,forecast:null};
+    },
+    previewTitleCompany(state,titleCompany,request={months:config.game.budgets.forecastMonths}){
+      const copy={...state};const result=this.submitDecisions(copy,{titleCompany});
       return result.ok?{result,baseline:forecast(state,request),forecast:forecast(copy,request)}:{result,baseline:null,forecast:null};
     },
     previewSwaps(state,swaps,request={months:config.game.budgets.forecastMonths}){

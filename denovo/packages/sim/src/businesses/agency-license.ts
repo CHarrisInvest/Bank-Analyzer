@@ -43,7 +43,8 @@ function minute(c: Catalog, s: GameState, b: BusinessCase, r: Review) {
 }
 /** The state license a line holds: an agency's classes, or an insurer's one for property and casualty cover. */
 const licenseOf = (b: BusinessCase) =>
-  b.terms.agency ?? (b.terms.insurer && { licenses: ['casualty'] as const, expires: b.terms.insurer.expires });
+  b.terms.agency ?? (b.terms.insurer && { licenses: ['casualty'] as const, expires: b.terms.insurer.expires }) ??
+  (b.terms.titleCompany && { licenses: ['title'] as const, expires: b.terms.titleCompany.expires });
 /** An agency also needs a carrier to sell for. An insurer is one. */
 const represented = (b: BusinessCase, month: number) =>
   !b.terms.agency || !!appointments(b.terms.agency, month).length;
@@ -196,6 +197,10 @@ export function discharged(s: GameState, b: BusinessCase, month: number) {
   }
   if(b.terms.insurer&&b.status==='runoff'){
     const d=s.entityBooks?.insurers?.find(x=>x.id===b.id);
+    return d?d.completed!==undefined&&d.completed<month:b.effective!==null&&b.effective<month;
+  }
+  if(b.terms.titleCompany&&b.status==='runoff'){
+    const d=s.entityBooks?.titleCompanies?.find(x=>x.id===b.id);
     return d?d.completed!==undefined&&d.completed<month:b.effective!==null&&b.effective<month;
   }
   if(b.terms.swap&&b.status==='runoff'){

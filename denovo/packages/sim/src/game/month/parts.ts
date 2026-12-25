@@ -233,6 +233,10 @@ export const INSURER_ESTIMATES = 4;
 export const REINSURER_FAILURE = 5;
 export const INSURER_DISPUTE = 6;
 export const STORM_ESTIMATES = 7;
+/** Entities 13 to 15 of the same stream: which of a title company's closings went wrong, what each cost, and other states' answers to its license applications. */
+export const TITLE_ERRORS = 13;
+export const TITLE_LOSSES = 14;
+export const TITLE_LICENSES = 15;
 /** The one entity of the disasters stream: the storms, floods and fires of a month. */
 export const DISASTERS = 0;
 export const PARTNER_MONTH = 10_000;

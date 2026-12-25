@@ -1,6 +1,8 @@
 import type {Desk as SwapDesk} from './swaps';
 import type {Desk as UnderwritingDesk} from './capital-markets';
 import type {Desk as InsurerDesk} from './insurer';
+import type {Desk as TitleCompanyDesk} from './title-company';
+import {owedAt} from './title-company';
 import {INSURANCE} from './insurer-capital';
 import type {Desk as SyndicationDesk} from './syndications';
 import type {Desk as TrustDesk} from './securitization';
@@ -86,6 +88,7 @@ export interface EntityBooks {
   swaps?:SwapDesk[];
   underwriters?:UnderwritingDesk[];
   insurers?:InsurerDesk[];
+  titleCompanies?:TitleCompanyDesk[];
   syndications?:SyndicationDesk[];
   trusts?:TrustDesk[];
   leases?:LeaseDesk[];
@@ -119,6 +122,7 @@ export function compactEntities(b: EntityBooks, keep: number): EntityBooks {
     ...(b.swaps?{swaps:b.swaps.map(d=>({...d,history:d.history.slice(-keep)}))}:{}),
     ...(b.underwriters?{underwriters:b.underwriters.map(d=>({...d,history:d.history.slice(-keep)}))}:{}),
     ...(b.insurers?{insurers:b.insurers.map(d=>({...d,history:d.history.slice(-keep)}))}:{}),
+    ...(b.titleCompanies?{titleCompanies:b.titleCompanies.map(d=>({...d,history:d.history.slice(-keep)}))}:{}),
     ...(b.syndications?{syndications:b.syndications.map(d=>({...d,history:d.history.slice(-keep)}))}:{}),
     ...(b.trusts?{trusts:b.trusts.map(d=>({...d,history:d.history.slice(-keep)}))}:{}),
     ...(b.leases?{leases:b.leases.map(d=>({...d,history:d.history.slice(-keep),evidence:d.evidence.slice(-keep-101)}))}:{}),
@@ -287,7 +291,7 @@ export function eliminate(c: Catalog, record: PeriodRecord, books: EntityBooks |
     const loan = order?.action === 'advance' ? order.amount : 0;
     if (
       r.closing[at(c.roles.accruedExpenses)] !==
-        -loan - (books.insurers?.find(d=>d.id===x.scope)?.history.findLast(h=>h.month===record.period)?.unpaid??0) - (books.underwriters?.find(d=>d.id===x.scope)?.history.findLast(h=>h.month===record.period)?.unpaid??0) - (books.swaps?.find(d=>d.id===x.scope)?.history.findLast(h=>h.month===record.period)?.unpaid??0) - (books.trusts?.find(d=>d.id===x.scope)?.history.findLast(h=>h.month===record.period)?.unpaid??0) - (books.services?.desks.find(d=>d.id===x.scope)?.history.findLast(h=>h.month===record.period)?.merchant?.restricted??0) - (books.leases?.find(d=>d.id===x.scope)?.history.findLast(h=>h.month===record.period)?.unpaid??0) - (books.servicing?.find(d=>d.id===x.scope)?.history.findLast(h=>h.month===record.period)?.unpaid??0) -
+        -loan - owedAt(books, x.scope, record.period) - (books.insurers?.find(d=>d.id===x.scope)?.history.findLast(h=>h.month===record.period)?.unpaid??0) - (books.underwriters?.find(d=>d.id===x.scope)?.history.findLast(h=>h.month===record.period)?.unpaid??0) - (books.swaps?.find(d=>d.id===x.scope)?.history.findLast(h=>h.month===record.period)?.unpaid??0) - (books.trusts?.find(d=>d.id===x.scope)?.history.findLast(h=>h.month===record.period)?.unpaid??0) - (books.services?.desks.find(d=>d.id===x.scope)?.history.findLast(h=>h.month===record.period)?.merchant?.restricted??0) - (books.leases?.find(d=>d.id===x.scope)?.history.findLast(h=>h.month===record.period)?.unpaid??0) - (books.servicing?.find(d=>d.id===x.scope)?.history.findLast(h=>h.month===record.period)?.unpaid??0) -
           (books.services?.desks.find((d) => d.id === x.scope)?.history.findLast((h) => h.month === record.period)
             ?.unpaid ?? 0) ||
       Number(r.activity[at(expense)]) < fee

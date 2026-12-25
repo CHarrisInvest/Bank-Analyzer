@@ -731,6 +731,11 @@ export function capture(
       f.payout=h.payout;f.platform=h.cost;f.balance=h.inventory;f.rwa=h.rwa;
       if(f.line===bankingLine)f.deduction=statutory(c,h.book);
     }
+    const closings=s.entityBooks?.titleCompanies?.find(d=>d.id===x.scope)?.history.at(-1);
+    if(closings?.month===month){
+      f.fte=closings.live||closings.ending?closings.seats:0;f.transactions=closings.closed[0]+closings.closed[1];
+      f.platform=closings.cost;f.payout=closings.partner;
+    }
     const company=statutoryAt(c,s.entityBooks,x.scope,month),insurer=s.entityBooks?.insurers?.find(d=>d.id===x.scope),office=insurer?.history.at(-1);
     if(company){
       f.deduction=company.required;
@@ -1020,6 +1025,12 @@ export function managementProblem(c: Catalog, s: GameState, packet: boolean, tic
         // Interest and gains are its bonds' own, and no transfer price stands beside them.
         if(!f||f.deduction!==held.required||f.platform!==(a?.cost??0)||f.noninterestIncome!==(a?.work?.earned??0)-(a?.work?.cession?.cost??0)||f.interestIncome!==books.interestIncome||f.securitiesGains!==books.securitiesGains||f.ftp||
           f.noninterestExpense!==(a?.cost??0)+(a?.estate??0)+(a?.work?a.work.incurred[0]+a.work.incurred[1]+a.work.developed[0]+a.work.developed[1]+a.work.commission+a.work.tax-(a.work.cession?a.work.cession.borne-a.work.cession.lost:0):0)+(paid?.fee??0)+(paid?.order?.action==='commit'?paid.order.amount:0))return 'Invalid insurer attribution';
+      }
+      for(const d of s.entityBooks?.titleCompanies??[]){
+        const a=d.history[i-d.paid-1],own=s.entityBooks?.children.find(x=>x.scope===d.id),paid=own?.history.find(h=>h.period===i);
+        if(!a)continue;
+        const f=rows.find(f=>f.entity===own?.id&&f.product==='business.'+d.id);
+        if(!f||f.noninterestIncome!==a.income||f.noninterestExpense!==a.cost+a.incurred+(paid?.fee??0)||f.payout!==a.partner||f.platform!==a.cost||f.transactions!==a.closed[0]+a.closed[1]||f.ftp||f.deduction)return 'Invalid title company attribution';
       }
       for(const d of s.entityBooks?.sba??[]){
         const a=d.history[i-d.paid-1];

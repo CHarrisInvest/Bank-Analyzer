@@ -1,5 +1,6 @@
 import {bankerMandate,bankingLine,underwriterMandate,underwriterLines} from './capital-markets';
 import {insurerMandate,insurerLine} from './insurer';
+import {permitsTitleCompany,titleCompanyMandate,titleLine} from './title-company';
 import {syndicationMandate,syndicationLines} from './syndications';
 import {swapMandate,swapLines} from './swaps';
 import {arranger,absLines} from './securitization';
@@ -48,6 +49,8 @@ export const authoritySchema = versioned(1, {
   // 12 §3, row 31: only a financial holding company's subsidiary underwrites insurance, and it does nothing else.
   ((p.power === 'insurance') === (p.id === insurerLine)) &&
   (p.power !== 'insurance' || p.entity === 'fhc_sub') &&
+  // 12 §3, row 38, and the owner, 24 December 2026: selling title insurance needs a financial holding company.
+  (p.id !== titleLine || p.entity === 'fhc_sub') &&
   (p.entity !== 'fhc_sub' || p.power === 'agency' || p.power === 'registered' || p.power === 'insurance')
 ), 'Invalid business power, duplicate or unregistered prerequisite');
 export const authority = parseConfig('businesses/authority', authoritySchema, raw);
@@ -65,7 +68,9 @@ const route = z.discriminatedUnion('mode', [
 ]);
 import {cardContract} from './cards';
 const terms = z.strictObject({ line: id, route, underwriter:z.union([underwriterMandate,bankerMandate]).optional(), syndication:syndicationMandate.optional(), swap:swapMandate.optional(), arranger:arranger.optional(), merchant:acquiring.optional(), platform:platform.optional(), ndfi:ndfiContract.optional(), abl:ablContract.optional(), warehouse:warehouseContract.optional(), correspondent:agreement.optional(), lease:leaseContract.optional(), agency:agencyContract.optional(), wealth:wealthContract.optional(), trust:trustContract.optional(), issuing:processor.optional(), cards:cardContract.optional(), servicing:servicingMandate.optional(), mortgage:mortgageMandate.optional(),
-  insurer:insurerMandate.optional() }).refine(t=>
+  insurer:insurerMandate.optional(),
+  titleCompany:titleCompanyMandate.optional() }).refine(t=>
+  permitsTitleCompany(t.line,t.titleCompany,t.route) &&
   (t.line===insurerLine)===!!t.insurer && (!t.insurer||!("producers" in t.route)||t.route.producers<=500) &&
   underwriterLines.includes(t.line)===!!t.underwriter && (!t.underwriter||'sec' in t.underwriter===(t.line===bankingLine)) && (!t.underwriter||!("producers" in t.route)||t.route.producers<=500) &&
   syndicationLines.includes(t.line)===!!t.syndication && (!t.syndication||!("producers" in t.route)||t.route.producers<=500) &&

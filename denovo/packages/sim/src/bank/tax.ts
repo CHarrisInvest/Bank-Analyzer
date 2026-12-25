@@ -186,11 +186,11 @@ export type TaxDue = Record<'federal' | 'state', number>;
  * The same payment by a company whose cash may be out when it falls due: `due` as far as its cash goes, the
  * federal part first. Gives back what has to wait. No interest is charged on it.
  */
-export function payTaxFromCash(catalog: Catalog, bank: TaxBooks, period: number, due: TaxDue): TaxDue {
+export function payTaxFromCash(catalog: Catalog, bank: TaxBooks, period: number, due: TaxDue, held = 0): TaxDue {
   const { roles, chart } = catalog;
   const tax = bank.tax;
   collectRefund(catalog, bank, period);
-  const cash = Math.max(0, Number(bank.ledger.balances[leafOf(chart, roles.cash)]));
+  const cash = Math.max(0, Number(bank.ledger.balances[leafOf(chart, roles.cash)]) - held);
   const federal = Math.min(due.federal, cash), state = Math.min(due.state, cash - federal), paid = federal + state;
   if (paid > 0) post(chart, bank.ledger, { period, phase: 'tax', source: 'tax.paid', lines: [debit(roles.taxesPayable, cents(paid)), credit(roles.cash, cents(paid))] });
   tax.payable -= paid;
