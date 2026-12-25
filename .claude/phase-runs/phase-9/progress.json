@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1063,
+  "sequence": 1064,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-25T20:48:06.574Z"
+    "heartbeat": "2026-12-25T20:50:59.096Z"
   },
   "base": "06e7a26c436538de65400e2eaa087b21d2746f0b",
-  "candidate": "a9150b80bd3281446a4beb646d32bb2755d54f0b",
+  "candidate": "01e73e01fe96f7f4ac97689e4eb5a5663df63c70",
   "files": [
     {
       "path": "denovo/README.md",
@@ -350,9 +350,9 @@
     {
       "path": "docs/spec/OWNER_DECISIONS.md",
       "mode": "100644",
-      "blob": "cc9ee8b24bb96766ac4cd8e9b0230ed1c3a04d10",
-      "bytes": 650084,
-      "sha256": "28a55bfa667921812cc01076b3520b966c78aa2ae76147c5e15a71eed9bfe6b6"
+      "blob": "f0594d364163ac9f5ec88a49b96de31d82780ebe",
+      "bytes": 650158,
+      "sha256": "04e16ef293f074741fd22618d0e630d419351a3d2a3c918836b8a6858a1a606a"
     },
     {
       "path": "docs/spec/README.md",
@@ -5861,8 +5861,8 @@
     "ciCheck": null,
     "nextAction": "p1, p2 and v1 on tree 26a39761; GitHub; records; W13; chain on GitHub; commit"
   },
-  "parent": "be0166735c8151f39d8b51946b4877ce0c3e1de8",
+  "parent": "7a6b8175bfc78de4a1e55419a09e70ea9f0e9e0b",
   "event": "save",
-  "nonce": "aff64c9f-9753-4299-9bc5-4ec70e19d474",
-  "recordedAt": "2026-12-25T20:48:06.574Z"
+  "nonce": "d71e0de9-a6c0-442f-916a-bd515794838d",
+  "recordedAt": "2026-12-25T20:50:59.096Z"
 }
