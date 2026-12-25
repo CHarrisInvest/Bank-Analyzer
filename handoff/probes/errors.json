@@ -694,7 +694,7 @@
   "from": "  if (booked.some((y) => (until(y.name, y.month) ?? 0) > now - 1 && !rows.some((x) => x.month === y.month && x.name === y.name))) return true;\n",
   "to": "",
   "tests": [
-   "packages/sim/test/shocks-suppliers.test.ts"
+   "packages/sim/test/shocks-proof.test.ts"
   ]
  },
  {

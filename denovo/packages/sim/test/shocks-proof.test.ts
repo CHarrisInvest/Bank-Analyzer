@@ -37,9 +37,19 @@ describe('a line approved and not opened', () => {
     sign(s, { entityOrders: [{ action: 'commit', id: 1, amount: partner.setupCents, month: s.meta.monthIndex }] });
     play(s);
     expect(names(s)).toEqual(['shared']);
-    failing(s, suppliers, 'shared', (x) => play(x));
+    failing(s, suppliers, 'shared', (x) => play(x), true);
     // A quarter of what was paid.
     expect(s.shocks?.suppliers?.[0]).toMatchObject({ name: 'shared', cost: 2_000_000 });
+    // The line is closed, and its company still down: what the books show was lost is asked for all the same.
+    sign(s, { business: { id: 1, month: s.meta.monthIndex, action: 'runoff' } });
+    play(s);
+    expect(names(s)).toEqual([]);
+    expect(s.shocks?.suppliers).toHaveLength(1);
+    expect(engine.hash(engine.load(engine.save(s)))).toBe(engine.hash(s));
+    const cut: GameState = { ...s };
+    delete cut.shocks;
+    expect(() => engine.load(engine.save(cut))).toThrow('outside companies');
+    suppliers.annual = 0;
   }, 60_000);
 });
 

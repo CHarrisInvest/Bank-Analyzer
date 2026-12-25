@@ -2,6 +2,21 @@
 
 Branch `claude/phase-9-stage-33`; measured from f5e8101 (tree 096584692286b4a8163e3373b72e16d9537cc780). Read `s33-u1-handoff.md` and `s33-u2-handoff.md` first. The owner said "Start now" to unit 3 in this session's chat, 25 December 2026.
 
+## Correction round 1, 25 December 2026 (the full review of f040d11)
+No figure of `shocks.json` changed (sha256 as below).
+1. **A line approved and not opened relies on nobody.** The register counts a case once its opening is paid for (`openedIn`: its desk, or its place in the desk it is an add-on of). `shocks-proof`: approved and not opened, six months at the highest odds, nothing; opened, a quarter of what was paid.
+2. **The joint table** (`shocks-table`) has 18 rows of owners and 30 desk files that take nothing, each with its part or its reason; loans kept one by one, foreclosed property, led credits, titled parts and guaranteed parts stand by themselves. Five games are traced to the cent: the group; a reinsurer that bears something (the insurer is left what it keeps, to the cent); a processor at work (nothing moves, no outage); a credit led; the same with a part sold by title. A row no journal of these shows names the test that holds it, and the table checks that the test is there.
+3. **An agency's other carrier is in the register**, and each carrier counts while its appointment stands. Default 9 below: either one's failure stops the whole line.
+4. **A failure that cost nothing cannot be left out of a save.** For the platforms, and each company of a line in force and opened before the month, the draw itself is asked for the months that can still last. Months on a given economy say what they set aside (`shocks.spared`). `shocks-proof` plays 40 months at 70% a year in four games: two lines with one company signed, opened, renewed, closed and restarted at random, given months among them, a save and a load each month. What stays unproved: where an earlier draw may still have had the company down, a missing row is let pass (no good save may be refused); a company of a line closed since; and a month falsely marked as given, as with storms.
+5. **The month of the failure is worked.** The check at the lock and the calendar asks about the month under way, the close about the next. Merchant, sponsor bank, fund finance, asset-based and warehouse, each by a supplier and by the head office: the same revenue as the twin in the month, suspended at its close, and nothing left to suspend for after one month down.
+6. **Thirteen desks more in `shocks-lines`**, each beside its twin; an error for each. `equipment` is held by the rents it goes on collecting.
+7. **Words**: default 1, the alert and the insurer's line.
+8. A default to log: 10 below. 9. Blank lines at the ends of files gone.
+
+Deliberate errors: 24 new, 109 in all. The 24 and the eight whose line this round changed were run on this code: 30 were caught at once, and two after a test was made stronger (a merchant line's own standstill; a booked failure of a line closed since). The other 77 were not run again; each still finds its line.
+`probes/failing.mts` now begins to save in the tenth month after the odds are raised, since a save proves its failures by the odds: give it 20 months or more (22 if none is given).
+Off = base, run again: with both switches off, state hashes at four months and a 24-month forecast equal phase-9's (41129b2).
+
 ## What was built
 1. **One question for "is this line interrupted"** (commit 38a6595, by itself): `interrupted(s, id)` in place of 55 reads of `incidents.tail` in 24 files. All 30 `--*-example` outputs are the same bytes as on the base.
 2. **Who relies on whom** (`shocks/companies.ts`): read from signed terms every time, never kept. The bank's three platforms ("Core provider 1", "Digital banking provider 1", "Loan origination provider 1"), a partner's route on any line, and the company each line's own terms name. `reliance` places every one of the 60 lines of the catalog: names somebody, partner's route only, draws that failure itself, or nobody (with the reason). A test holds the whole catalog to it, so a new line without a place fails.
@@ -32,7 +47,7 @@ All by a supplier failing in the seed, and all pass with suppliers off:
 `--*-example`: 26 of the 30 move for the same reason (business, group, loan-market and mortgage do not).
 
 ## Defaults taken, with the other course
-1. **A line starts again by itself** when the successor is there, unless its own inherited rule suspends it on an interruption (sponsor-bank, fund finance, asset-based, warehouse, correspondent, merchant): those ask for a restart, refused while the company is down and possible the month after. Other course: every line asks for a restart.
+1. **Some lines start again by themselves** when the successor is there: mortgage, SBA, servicing, equipment, processing, treasury, cards, trust, wealth and the agency. The others are suspended by rules they had before, as by any interruption, and ask for a restart, refused while the company is down: sponsor bank, fund finance, asset-based, warehouse, correspondent, merchant (after its statement is settled too), insurer, underwriters, title and settlement, community development, syndications, swaps and securitization. Other course: every line starts again by itself.
 2. The digital and origination providers stop no line; they cost the bank, its customers' patience and, for digital, the processor's outage. Other course: origination stops the lending lines.
 3. A company only affiliates name costs the bank nothing and marks nothing; the lines stop. Other course: charge the affiliate.
 4. "A quarter's fees" of a line's company is a quarter of its set-up price: no contract states a running fee in one place. A company named without a price costs the least.
@@ -40,6 +55,8 @@ All by a supplier failing in the seed, and all pass with suppliers off:
 6. The licensor of the processor stops the processor; it is not its clients' outage (only the two shared platforms are).
 7. The alert is red whoever fails.
 8. Successors named in a run-off (a lease servicer, a trustee's successor) are not in the register: only what the line's terms name.
+9. An agency with two carriers stops whole when either fails. Other course: only what is placed with the one that failed stops, and the whole line when no carrier stands; it changes how policies are placed, renewed and checked, and is no small change.
+10. A platform that fails in month 0 costs the least, $10,000, since none of its fees has been paid yet. Other course: three months of the first month's fees ($18,163 for the core, the review's figure).
 
 ## Who takes nothing of a storm, and why
 Servicing and trusts' loans (others'), leases (through the credit cycle), community holdings and funds (insured to their lenders), trusts and wealth, swaps, title and mortgage (through closings). The test holds their files to reading nothing of a storm but `interrupted`; it is a check on the code and not a played game of each.

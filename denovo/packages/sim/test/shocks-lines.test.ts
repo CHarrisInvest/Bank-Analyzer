@@ -113,6 +113,8 @@ interface Desk {
   readonly takes: (s: GameState) => number | undefined;
   /** What it takes on while stopped, of what it would have: nothing, but where its own rule says otherwise. */
   readonly left?: number;
+  /** Whether it handles what it has: a merchant line's processing itself stands still. */
+  readonly works?: (s: GameState) => boolean | undefined;
   /** Whether its own rules then ask for a restart. */
   readonly restart: boolean;
 }
@@ -132,7 +134,7 @@ const DESKS: Readonly<Record<string, Desk>> = {
   wealth: { open: async () => { const s = (await import('../bin/wealth')).openWealth(); const engine = await treasury(); engine.advance(s, { target: { months: 3 }, stopOn: [] }); return { s, engine }; }, takes: (s) => service(s)?.won, restart: false },
   // Its rule for an outage: half of what it can handle.
   treasury: { open: async () => { const m = await import('../bin/treasury'); return { s: m.launch(), engine: m.engine }; }, takes: (s) => service(s)?.limit, left: 0.5, restart: false },
-  merchant: { open: async () => { const m = await import('../bin/ndfi'); const s = (await import('../bin/merchant')).install('own'); m.play(s, 3); return { s, engine: m.engine }; }, takes: (s) => service(s)?.won, restart: true },
+  merchant: { open: async () => { const m = await import('../bin/ndfi'); const s = (await import('../bin/merchant')).install('own'); m.play(s, 3); return { s, engine: m.engine }; }, takes: (s) => service(s)?.won, works: (s) => service(s)?.operational, restart: true },
 };
 const CORE = 'Core provider 1';
 /** A failure as it stands in the record, of any month: read by the lines as one drawn, and in no save. */
@@ -141,7 +143,7 @@ const failed = (s: GameState, month: number, until: number) => {
 };
 describe('a desk takes on nothing in a month its supplier is down', () => {
   it.each(Object.keys(DESKS))('%s', async (name) => {
-    const { open, takes, left = 0, restart } = DESKS[name] as Desk;
+    const { open, takes, left = 0, works, restart } = DESKS[name] as Desk;
     const { s, engine } = await open();
     const twin = structuredClone(s);
     const now = s.meta.monthIndex;
@@ -149,6 +151,7 @@ describe('a desk takes on nothing in a month its supplier is down', () => {
     for (const x of [s, twin]) engine.advance(x, { target: { months: 1 }, stopOn: [] });
     expect(need(takes(twin))).toBeGreaterThan(0);
     expect(takes(s)).toBe(left * need(takes(twin)));
+    if (works) expect([works(s), works(twin)]).toEqual([false, true]);
     expect(s.businesses.cases.some((item) => item.status === 'suspended')).toBe(restart);
     expect(twin.businesses.cases.some((item) => item.status === 'suspended')).toBe(false);
   }, 60_000);

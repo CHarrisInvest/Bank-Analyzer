@@ -1,7 +1,7 @@
 // failing.mts TREE LINE [ODDS] [MONTHS]: a line of business opened as its own worked example opens it, with no company failing; then outside companies fail this often in a
-// year, and the game plays on with every check of the books, a save and a load each month. In each month a company is down, each order there is is signed on a copy, and a copy
+// year, and the game plays on with every check of the books, a save and a load each month from the tenth (a save proves its failures by the odds, which moved when they were raised). In each month a company is down, each order there is is signed on a copy, and a copy
 // that took it plays three months on. Whatever it throws is a fault (BAD).
-const R=process.argv[2]!+'/packages/',name=process.argv[3]!,odds=Number(process.argv[4]??.6),months=Number(process.argv[5]??14);
+const R=process.argv[2]!+'/packages/',name=process.argv[3]!,odds=Number(process.argv[4]??.6),months=Number(process.argv[5]??22);
 const {bankConfig}=await import(R+'config/src/index.ts');
 const q=(bankConfig as any).shocks.suppliers;q.annual=0;
 const {createEngine}=await import(R+'sim/src/index.ts');
@@ -28,9 +28,9 @@ try{
    const y=structuredClone(game);
    if(!engine.submitDecisions(y,{business:{id:c.id,month:y.meta.monthIndex,action}} as any).ok)continue;
    const key=action+' '+c.status;orders[key]=(orders[key]??0)+1;
-   for(let k=0;k<3&&y.status==='active';k++){engine.advance(y,{target:{months:1},stopOn:[]});engine.load(engine.save(y));}
+   for(let k=0;k<3&&y.status==='active';k++){engine.advance(y,{target:{months:1},stopOn:[]});if(i>8)engine.load(engine.save(y));}
   }
-  engine.forecast(game,{months:3});const back=engine.load(engine.save(game));if(engine.hash(back)!==engine.hash(game))throw Error('a save comes back another game');game=back;
+  engine.forecast(game,{months:3});if(i<9)continue;const back=engine.load(engine.save(game));if(engine.hash(back)!==engine.hash(game))throw Error('a save comes back another game');game=back;
  }
  console.log('PLAY',name,'month',game.meta.monthIndex,'down',down,'stopped',stop,'cost',Math.round(cost/100),game.failed?'the bank failed':'',JSON.stringify(orders));
 }catch(e:any){console.log('BAD',name,String(e.message).slice(0,240),'\n',String(e.stack).split('\n').filter(l=>l.includes('/packages/')).slice(0,6).map(l=>l.trim().replace(R,'')).join('\n '));}
