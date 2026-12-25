@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 912,
+  "sequence": 913,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-25T06:08:39.899Z"
+    "heartbeat": "2026-12-25T06:11:41.925Z"
   },
   "base": "204a2564c110d888860d9625e2e600e80d657f30",
-  "candidate": "12fede6e925f6859c9c56dc7b8ec5875fea470a9",
+  "candidate": "8c0194d90b2093123f23ac8c5d85b63798ccca8c",
   "files": [
     {
       "path": "denovo/README.md",
@@ -574,9 +574,9 @@
     {
       "path": "docs/spec/12_business_lines.md",
       "mode": "100644",
-      "blob": "43d735d96bee90832fd7a923727973ded2db740f",
-      "bytes": 16551,
-      "sha256": "a9e12d55acb748d6a5eae1bf70616f271557176bf2cd61fc968b28692b0f40c7"
+      "blob": "2789af29ebc7004446fe5103dbe77b798310d4f7",
+      "bytes": 16638,
+      "sha256": "1c0453f3fc723520021c5cb799e885a5ebb7a944f5583404c01175af7422428b"
     },
     {
       "path": "docs/spec/17_tax.md",
@@ -5043,8 +5043,8 @@
     "ciCheck": null,
     "nextAction": "Full review of 30 (r1, r2), GitHub suite 30d, records; if it fails stop and go to the owner; then W13, chain, commit; then Stage 31 from m31"
   },
-  "parent": "eef205b5c6442289b9a4da8bbc7be0b1444d8689",
+  "parent": "a76455587cdc46316557b1b6a64adb94b260a5bc",
   "event": "save",
-  "nonce": "cc5abfeb-c7ff-4972-813d-b6b29acda946",
-  "recordedAt": "2026-12-25T06:08:39.899Z"
+  "nonce": "74b26e97-d2c5-44e3-a56c-050a58628f89",
+  "recordedAt": "2026-12-25T06:11:41.925Z"
 }
