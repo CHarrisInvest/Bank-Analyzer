@@ -33,10 +33,10 @@ export const BANKS: readonly FixtureBank[] = [
 ];
 
 /** With `regional`, the three counties live: incomes, homes and people move, each at its own pace. */
-export function assets(regional = false) {
+export function assets(regional = false, banks: readonly FixtureBank[] = BANKS, clients: readonly number[] = CLIENTS) {
   const markets = marketsFixture({ offices: [...OFFICES, [4, 1, 11, 300 * M]] });
-  const industry = industryFixture({ banks: BANKS });
-  Object.assign(industry.seeds.table.columns, { fiduciaryAssets: Float64Array.from(CLIENTS) });
+  const industry = industryFixture({ banks });
+  Object.assign(industry.seeds.table.columns, { fiduciaryAssets: Float64Array.from(clients) });
   markets.loanTam.meta.fees = servicePools.map((id) => ({ id, label: id, unit: id === 'treasury' ? 'count' : 'dollars', poolColumn: id, national: 30000 * serviceConfig.pools[id].unit, nationalBanks: id === 'wealth' ? 3000 * 250000 : null, switchRate: 0.12 }));
   for (const id of servicePools) Object.assign(markets.loanTam.table.columns, { [id]: new Float64Array(3).fill(10000 * serviceConfig.pools[id].unit) });
   return { ...fixtureAssets(), industry, markets, ...(regional && { regional: regionalFixture({ counties: 3 }) }) };

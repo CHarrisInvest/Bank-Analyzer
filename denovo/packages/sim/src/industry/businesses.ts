@@ -58,8 +58,10 @@ export interface BusinessState {
   /** Contested family × place (every county, then the nation): the stock of the outside providers, and their standing. */
   outside: Float64Array;
   beside: Float64Array;
-  /** Months left until a business the bank started stands at its full size, and until one it is winding down is gone; 0 for neither. */
+  /** What a business the bank started will earn a year at its full size, set the day it started, whoever comes to own it; and the months left until then. 0 for one that stands. */
+  goal: Float64Array;
   ramp: Uint8Array;
+  /** Months left until one it is winding down is gone; 0 for none. */
   closing: Uint8Array;
   /** Calendar years running in which it lost money, and what it has earned over what it cost since January. */
   losing: Uint8Array;
@@ -287,6 +289,12 @@ export function createIndustryBusinesses(model: IndustryModel, { config, service
   };
   const runs = (book: BusinessState, at: number) => (book.income[at] as number) > 0 || (book.team[at] as number) > 0 || (book.ramp[at] as number) > 0 || (book.closing[at] as number) > 0;
 
+  /** Businesses a bank's filing shows, whole or in part (such a one is in the rest): it has them, and cannot start them. */
+  const shown = new Uint8Array(n * F);
+  for (let b = 0; b < n; b++) placed(b).forEach((line, i) => {
+    const k = familyOf[i] as number;
+    if (k >= 0 && line.filed > 0) shown[b * F + k] = 1;
+  });
   // ---- Who starts what: how common each business is among banks of a kind, and what it earns them ----
   const middle = (values: number[]): number => {
     const sorted = [...values].sort((a, b) => a - b);
@@ -299,9 +307,10 @@ export function createIndustryBusinesses(model: IndustryModel, { config, service
     const rate = new Float64Array(F);
     const earns = new Float64Array(F);
     for (let k = 0; k < F; k++) {
+      // How common it is goes by who files the line; what it earns, by those whose filing gives it a volume.
+      common[k] = members.filter((b) => shown[b * F + k]).length / members.length;
       const having = members.filter((b) => (rates[b * F + k] as number) > 0);
       if (having.length === 0) continue;
-      common[k] = having.length / members.length;
       rate[k] = middle(having.map((b) => rates[b * F + k] as number));
       // What a dollar of the volume earns a year; 1 where the volume is counted in what it pays.
       earns[k] = k === TRUST ? middle(having.map((b) => ((rates[b * F + k] as number) * (average[b] as number)) / (filedVolume(b, k) as number))) : 1;
@@ -316,14 +325,13 @@ export function createIndustryBusinesses(model: IndustryModel, { config, service
   const sizes = new Map([...bySize].map(([id, members]) => [id, kindOf(members)]));
   const kinds = new Map([...byKind].filter(([, members]) => members.length > config.entry.fewest).map(([id, members]) => [id, kindOf(members)]));
   const kindFor = (b: number): Kind | undefined => kinds.get(kindId(b)) ?? sizes.get(model.peerGroup[b] as number);
+  /** What the business earns at such a bank, over its assets and for each dollar of volume: its size group's where nobody of its own kind can say. */
+  const measured = (b: number, k: number): Kind | undefined => {
+    const kind = kindFor(b);
+    return kind && (kind.rate[k] as number) > 0 ? kind : sizes.get(model.peerGroup[b] as number);
+  };
   /** What a business of this family earns a year at a bank of this kind and size. */
-  const sizeFor = (state: IndustryState, b: number, k: number) => (kindFor(b)?.rate[k] ?? 0) * assetsOf(state, b);
-  /** Businesses a bank's filing shows in part, which it cannot start: they are in the rest. */
-  const shown = new Uint8Array(n * F);
-  for (let b = 0; b < n; b++) placed(b).forEach((line, i) => {
-    const k = familyOf[i] as number;
-    if (k >= 0 && line.filed > 0) shown[b * F + k] = 1;
-  });
+  const sizeFor = (state: IndustryState, b: number, k: number) => (measured(b, k)?.rate[k] ?? 0) * assetsOf(state, b);
   /** How rich each bank's counties are in what a contested family sells, for each office of a bank there, against the nation: contested family × bank. */
   const richness = CONTESTED.map((__, j) => {
     const pool = arenas[j]?.pool;
@@ -382,6 +390,9 @@ export function createIndustryBusinesses(model: IndustryModel, { config, service
     grown[C] = 1 + whole;
   }
 
+  /** What a dollar of a growing business's volume earns a year: what it has earned so far, and before its first client what it earns at banks of its kind. */
+  const priceOf = (book: BusinessState, b: number, k: number): number => ((book.stock[b * F + k] as number) > 0 ? (book.income[b * F + k] as number) / (book.stock[b * F + k] as number) : (measured(b, k)?.yield[k] as number));
+
   /** A month of contested family `j` in every place at once. `taken` is what the player's desk won there, in the units of the stock. */
   function contestFor(state: IndustryState, book: BusinessState, j: number, contest: IndustryContest, taken: (place: number) => number): void {
     const arena = arenas[j];
@@ -419,12 +430,7 @@ export function createIndustryBusinesses(model: IndustryModel, { config, service
     const appeal = (b: number) => (monthsLeft(b) > 0 ? 0 : appealOf(state, b));
     visit(standing, (place, b, stock) => (pulls[place] = (pulls[place] as number) + stock * appeal(b)));
     // One still growing to its size wins an equal part of it each month, from everyone in its places alike.
-    const wanted = (b: number) => {
-      if (!((book.ramp[b * F + k] as number) > 0)) return 0;
-      const earns = kindFor(b)?.yield[k] as number;
-      // A half-grown business in the hands of a buyer whose kind has none grows no further.
-      return earns > 0 ? sizeFor(state, b, k) / config.entry.ramp / earns : 0;
-    };
+    const wanted = (b: number) => ((book.ramp[b * F + k] as number) > 0 ? (book.goal[b * F + k] as number) / config.entry.ramp / priceOf(book, b, k) : 0);
     let starting = false;
     for (let b = 0; b < n && !starting; b++) starting = (book.ramp[b * F + k] as number) > 0;
     if (starting) visit(wanted, (place, _, stock) => (joining[place] = (joining[place] as number) + stock));
@@ -469,25 +475,27 @@ export function createIndustryBusinesses(model: IndustryModel, { config, service
       const before = book.stock[at] as number;
       const won = gained[b] as number;
       if (!(before > 0) && !(won > 0)) continue;
-      book.income[at] = (before > 0 ? (book.income[at] as number) * ((next[b] as number) / before) : 0) + (won > 0 ? won * (kindFor(b)?.yield[k] as number) : 0);
+      const price = won > 0 ? priceOf(book, b, k) : 0;
+      book.income[at] = (before > 0 ? (book.income[at] as number) * ((next[b] as number) / before) : 0) + (won > 0 ? won * price : 0);
       book.stock[at] = (next[b] as number) + won;
       // What a new business has won is its standing: it had none before.
       book.standing[at] = (stands[b] as number) + won;
     }
-    for (let b = 0; b < n; b++) if ((book.ramp[b * F + k] as number) > 0) book.ramp[b * F + k] = (book.ramp[b * F + k] as number) - 1;
   }
 
   /** Whether a bank's filing leaves room for it ever to have started this business. */
   const mayStart = (b: number, k: number): boolean => {
     const j = CONTESTED.indexOf(INDUSTRY_FAMILIES[k] as IndustryFamily);
-    return j >= 0 && !!arenas[j] && config.entry.families.includes(INDUSTRY_FAMILIES[k] as IndustryFamily) && model.filed[b] === 1 && model.established[b] === 1 && !shown[b * F + k] && (kindFor(b)?.rate[k] ?? 0) > 0 && (richness[j]?.[b] as number) > 0;
+    return j >= 0 && !!arenas[j] && config.entry.families.includes(INDUSTRY_FAMILIES[k] as IndustryFamily) && model.filed[b] === 1 && model.established[b] === 1 && !shown[b * F + k] && (kindFor(b)?.common[k] ?? 0) > 0 && (measured(b, k)?.rate[k] ?? 0) > 0 && (richness[j]?.[b] as number) > 0;
   };
 
   /**
    * What the rest of the save proves of the businesses. It cannot prove how many clients each bank won: that takes every month's
    * liking and growth, which are not kept. So of the contested stocks, the outside providers and the standings only the shape is
-   * held, and the prices the opening set at the size a bank then had (trust's and accounts' yield on their stock, the share of its
-   * costs a bank bears), its people and this year's earnings only within their bounds and against one another.
+   * held. What trust and trading earn on a dollar was set at the opening's size: that is the size the costs were built at, moved by
+   * the first month's provisions alone, which can release no more than the allowance filed and add no more than the loans. What
+   * accounts earn on a dollar rests on the deposits at that month's end, which are not kept, and is not held; nor are the share of its
+   * costs a bank bears but against its other businesses, how many people it has, this year's earnings, and what a business was started for.
    */
   function problem(state: IndustryState, saved: SavedMonth): string | null {
     const book = state.businesses;
@@ -495,9 +503,9 @@ export function createIndustryBusinesses(model: IndustryModel, { config, service
     if (!book) return saved.expected ? wrong : null;
     if (!saved.expected) return wrong;
     const cells = n * F;
-    const { stock, income, load, team, standing, outside, beside, ramp, closing, losing, earned, opened } = book;
-    if (Object.keys(book).length !== 12) return wrong;
-    for (const [list, length] of [[stock, cells], [income, cells], [load, cells], [team, cells], [standing, cells], [outside, CONTESTED.length * places], [beside, CONTESTED.length * places], [opened, 3]] as const)
+    const { stock, income, load, team, standing, outside, beside, goal, ramp, closing, losing, earned, opened } = book;
+    if (Object.keys(book).length !== 13) return wrong;
+    for (const [list, length] of [[stock, cells], [income, cells], [load, cells], [team, cells], [standing, cells], [goal, cells], [outside, CONTESTED.length * places], [beside, CONTESTED.length * places], [opened, 3]] as const)
       if (!(list instanceof Float64Array) || list.length !== length || !list.every((value) => Number.isFinite(value) && value >= 0)) return wrong;
     if (!(earned instanceof Float64Array) || earned.length !== cells || !earned.every(Number.isFinite)) return wrong;
     for (const list of [ramp, closing, losing]) if (!(list instanceof Uint8Array) || list.length !== cells) return wrong;
@@ -536,7 +544,7 @@ export function createIndustryBusinesses(model: IndustryModel, { config, service
         const own = (rates[at] as number) > 0;
         const running = pays > 0 || people > 0 || growing > 0 || months > 0;
         if (!running) {
-          if (held !== 0 || bears !== 0 || standing[at] !== 0 || earned[at] !== 0 || years !== 0) return wrong;
+          if (held !== 0 || bears !== 0 || standing[at] !== 0 || goal[at] !== 0 || earned[at] !== 0 || years !== 0) return wrong;
           // What a bank filed it has, but for one it can have closed after its years of losses.
           const now = k === ACCOUNTS ? deposits(state, b) : k === TRADING ? trading(state, b) : 1;
           if (open && own && now > 0 && (j < 0 || januaries <= config.exit.years)) return wrong;
@@ -553,7 +561,14 @@ export function createIndustryBusinesses(model: IndustryModel, { config, service
           if (shared >= 0 && Math.abs(bears - shared) > 1e-9) return wrong;
           shared = bears;
         } else if (settled && (Math.abs(bears - 1) > 1e-9 || (steady && growing === 0 && saved.sinceJanuary + MONTHS_PER_YEAR * (januaries - 1) < config.entry.ramp))) return wrong;
+        if (settled && held > 0 && own && (k === TRUST || k === TRADING)) {
+          const size = state.costSize[b] as number, dollar = (rates[at] as number) / (filedVolume(b, k) as number);
+          const lent = model.books.reduce((total, book) => total + Math.max(0, model.column(sheet.columns[book.line] as string)[b] as number), 0);
+          const slack = 1 + 1e-6;
+          if (pays / held > dollar * (size + (model.column(sheet.columns[sheet.allowance] as string)[b] as number)) * slack || pays / held < (dollar * (size - lent)) / slack) return wrong;
+        } else if (settled && held > 0 && !own && Math.abs(pays / held / (measured(b, k)?.yield[k] as number) - 1) > 1e-9) return wrong;
         // Growth and wind-down begin in a January and lose a month each month; a wind-down follows its years of losses, one counted a January after the first.
+        if (growing > 0 !== (goal[at] as number) > 0 || (growing > 0 && earned[at] !== 0)) return wrong;
         if (growing > config.entry.ramp || months > config.exit.months || (growing > 0 && (months > 0 || years > 0 || (settled && own)))) return wrong;
         if (years > config.exit.years || years > Math.max(0, januaries - 1) || years === config.exit.years !== months > 0) return wrong;
         const grown = config.entry.ramp - growing;
@@ -572,7 +587,7 @@ export function createIndustryBusinesses(model: IndustryModel, { config, service
   }
 
   function create(): BusinessState {
-    return { stock: new Float64Array(n * F), income: new Float64Array(n * F), load: new Float64Array(n * F), team: new Float64Array(n * F), standing: new Float64Array(n * F), outside: new Float64Array(CONTESTED.length * places), beside: new Float64Array(CONTESTED.length * places), ramp: new Uint8Array(n * F), closing: new Uint8Array(n * F), losing: new Uint8Array(n * F), earned: new Float64Array(n * F), opened: Float64Array.of(1, 1, 0) };
+    return { stock: new Float64Array(n * F), income: new Float64Array(n * F), load: new Float64Array(n * F), team: new Float64Array(n * F), standing: new Float64Array(n * F), outside: new Float64Array(CONTESTED.length * places), beside: new Float64Array(CONTESTED.length * places), goal: new Float64Array(n * F), ramp: new Uint8Array(n * F), closing: new Uint8Array(n * F), losing: new Uint8Array(n * F), earned: new Float64Array(n * F), opened: Float64Array.of(1, 1, 0) };
   }
 
   function open(state: IndustryState, b: number, assets: number, costs: number): void {
@@ -704,6 +719,7 @@ export function createIndustryBusinesses(model: IndustryModel, { config, service
       const away = (fees[k] as number) * (settings[k]?.payout as number) * load;
       let staff = (team * pay) / MONTHS_PER_YEAR;
       const closing = book.closing[at] as number;
+      const growing = (book.ramp[at] as number) > 0;
       if (closing > 0) book.closing[at] = closing - 1;
       const gone = closing === 1;
       if (gone || quarterEnd) {
@@ -711,13 +727,17 @@ export function createIndustryBusinesses(model: IndustryModel, { config, service
         // In a closing's last month nothing is asked any more, and nobody is called for.
         const called = ((asked[k] as number) * each) / pay;
         // Until it stands at its size a new business keeps at least the people it opened with.
-        const floor = (book.ramp[at] as number) > 0 ? openingTeam(state, b, k) : 0;
+        const floor = growing ? openingTeam(state, book.goal[at] as number, k) : 0;
         const after = closing > 0 ? Math.min(team, called) : Math.max(floor, Math.min(team * (1 + hire), Math.max(team * (1 - cut), called)));
         staff += (Math.max(0, team - after) * pay * severanceMonths) / MONTHS_PER_YEAR;
         book.team[at] = after;
       }
-      // Kept of those that January judges.
-      if (CONTESTED.includes(INDUSTRY_FAMILIES[k] as IndustryFamily)) book.earned[at] = (book.earned[at] as number) + (fees[k] as number) - away - staff;
+      // Kept of those that January judges: a month of growth counts for nothing, so a year of it is no year of losses.
+      if (!growing && CONTESTED.includes(INDUSTRY_FAMILIES[k] as IndustryFamily)) book.earned[at] = (book.earned[at] as number) + (fees[k] as number) - away - staff;
+      if (growing) {
+        book.ramp[at] = (book.ramp[at] as number) - 1;
+        if (book.ramp[at] === 0) book.goal[at] = 0;
+      }
       if (gone) clear(book, at);
       paid += away;
       people += staff;
@@ -725,13 +745,13 @@ export function createIndustryBusinesses(model: IndustryModel, { config, service
     return { paid, people };
   }
 
-  /** The people a bank hires on the first day of a business, a year at the pay of the start. */
-  function openingTeam(state: IndustryState, b: number, k: number): number {
-    return (sizeFor(state, b, k) * (settings[k]?.people as number) * config.entry.team) / (state.costIndex[COST_INDEX_AT.pay] as number);
+  /** The people a bank hires on the first day of a business that will earn `goal` a year, a year at the pay of the start. */
+  function openingTeam(state: IndustryState, goal: number, k: number): number {
+    return (goal * (settings[k]?.people as number) * config.entry.team) / (state.costIndex[COST_INDEX_AT.pay] as number);
   }
 
   function clear(book: BusinessState, at: number): void {
-    for (const list of [book.stock, book.income, book.load, book.team, book.standing, book.ramp, book.closing, book.losing, book.earned]) list[at] = 0;
+    for (const list of [book.stock, book.income, book.load, book.team, book.standing, book.goal, book.ramp, book.closing, book.losing, book.earned]) list[at] = 0;
   }
 
   function odds(state: IndustryState, b: number, family: IndustryFamily): number {
@@ -743,7 +763,7 @@ export function createIndustryBusinesses(model: IndustryModel, { config, service
     if (!holding(state, b) || (state.marketed[b] as number) >= 0 || (state.category[b] as number) > 0 || (state.enforcement[b] as number) > 0) return 0;
     if (model.filed[b] !== 1 || model.established[b] !== 1 || shown[b * F + k] || runs(book, b * F + k)) return 0;
     const kind = kindFor(b);
-    return kind && (kind.rate[k] as number) > 0 ? config.entry.pace * (kind.common[k] as number) * (richness[j]?.[b] as number) : 0;
+    return kind && (measured(b, k)?.rate[k] ?? 0) > 0 ? config.entry.pace * (kind.common[k] as number) * (richness[j]?.[b] as number) : 0;
   }
 
   function review(state: IndustryState, { draw }: BusinessReview): void {
@@ -772,9 +792,12 @@ export function createIndustryBusinesses(model: IndustryModel, { config, service
         if (!rng.chance(chance)) continue;
         const k = FAMILY_AT[family];
         const at = b * F + k;
+        const goal = sizeFor(state, b, k);
+        if (!(goal > 0)) continue;
         book.load[at] = 1;
         book.ramp[at] = config.entry.ramp;
-        book.team[at] = openingTeam(state, b, k);
+        book.goal[at] = goal;
+        book.team[at] = openingTeam(state, goal, k);
         started += 1;
       }
     }
@@ -818,7 +841,7 @@ export function createIndustryBusinesses(model: IndustryModel, { config, service
         const into = buyer * F + k;
         const own = book.income[into] as number;
         // A business the buyer has none of goes on as it stood: growing, closing or at its size. Joined to one of the buyer's, it goes on as that does.
-        if (!runs(book, into)) for (const list of [book.load, book.ramp, book.closing, book.losing]) list[into] = list[from] as number;
+        if (!runs(book, into)) for (const list of [book.load, book.goal, book.ramp, book.closing, book.losing]) list[into] = list[from] as number;
         // Each keeps the share of the usual costs it bore, so that the two cost together what they did apart.
         else if (own + income > 0) book.load[into] = (own * (book.load[into] as number) + income * (book.load[from] as number)) / (own + income);
         book.earned[into] = (book.earned[into] as number) + (book.earned[from] as number) * part;

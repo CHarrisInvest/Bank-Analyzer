@@ -412,6 +412,11 @@ describe('the switch, replays and saves', () => {
       (g) => { bookOf(g).standing[cell(BIRCH, TRUST)] = 0; },
       // The same with its share of the costs and its people all in order.
       (g) => { const b = bookOf(g), at = cell(ELM, BROKERAGE); for (const list of [b.stock, b.income, b.standing]) list[at] = 1 * M; b.load[at] = 1; b.team[at] = 1; },
+      // Trust and trading that earn twice what the filing gave on a dollar, or a tenth.
+      (g) => { bookOf(g).income[cell(BIRCH, TRUST)] = 2 * (bookOf(g).income[cell(BIRCH, TRUST)] as number); },
+      (g) => { bookOf(g).income[cell(BIRCH, TRADING)] = 2 * (bookOf(g).income[cell(BIRCH, TRADING)] as number); },
+      (g) => { bookOf(g).income[cell(BIRCH, TRUST)] = (bookOf(g).income[cell(BIRCH, TRUST)] as number) / 10; },
+      (g) => { bookOf(g).goal[cell(BIRCH, TRUST)] = 1; },
       // One bank's business gone, and all of them.
       (g) => { const b = bookOf(g); for (const list of [b.stock, b.income, b.standing, b.load, b.team, b.earned]) list[cell(BIRCH, BROKERAGE)] = 0; },
       (g) => { const b = bookOf(g); for (const list of [b.stock, b.income, b.standing, b.load, b.team, b.earned]) list.fill(0); },

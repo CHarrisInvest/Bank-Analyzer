@@ -45,9 +45,9 @@ L=[
 ("odds without the kind",B,"config.entry.pace * (kind.common[k] as number) *","config.entry.pace *"),
 ("odds without the place",B,"* (richness[j]?.[b] as number) : 0;",": 0;"),
 ("a poor place is not held",B,"Math.max(config.entry.poor, ","Math.max(0, "),
-("a start with nobody hired",B,"        book.team[at] = openingTeam(state, b, k);",""),
+("a start with nobody hired",B,"        book.team[at] = openingTeam(state, goal, k);",""),
 ("a start's clients come from nowhere",B,"const after = left > 0 ? 1 - joined / left : 1;","const after = 1;"),
-("a start never ends its growth",B,"book.ramp[b * F + k] = (book.ramp[b * F + k] as number) - 1;",""),
+("a start never ends its growth",B,"        book.ramp[at] = (book.ramp[at] as number) - 1;",""),
 ("one bad year closes it",B,"(book.losing[at] as number) >= config.exit.years","(book.losing[at] as number) >= 1"),
 ("losses add up over good years",B,"? (book.losing[at] as number) + 1 : 0;","? (book.losing[at] as number) + 1 : (book.losing[at] as number);"),
 ("the half year before January is judged",B,"if (runs(book, at) && !first && ","if (runs(book, at) && "),
@@ -56,7 +56,7 @@ L=[
 ("a closing business still draws clients",B,"(monthsLeft(b) > 0 ? 0 : appealOf(state, b))","appealOf(state, b)"),
 ("a closing business goes at the usual pace",B,"months > 0 ? 1 - 1 / months : 1 -","months > 99 ? 1 - 1 / months : 1 -"),
 ("a closed business leaves its record",B,"      if (gone) clear(book, at);",""),
-("a buyer forgets that it was closing",B,"[book.load, book.ramp, book.closing, book.losing]) list[into]","[book.load, book.ramp, book.losing]) list[into]"),
+("a buyer forgets that it was closing",B,"[book.load, book.goal, book.ramp, book.closing, book.losing]) list[into]","[book.load, book.goal, book.ramp, book.losing]) list[into]"),
 ("no January",'packages/sim/src/industry/month.ts',"    if (built && review) businesses?.review(state, review);\n",""),
 #review
 ("the wealth desk's wins never told",G,"clients: work.taken?.clients ?? 0","clients: 0"),
@@ -91,6 +91,19 @@ L=[
 ("businesses emptied load",B,"if (open && own && now > 0 && (j < 0 || januaries <= config.exit.years)) return wrong;",""),
 ("a bought business is refused",B,"for (let k = 0; k < F; k++) if (from[bank * F + k] && (k === ACCOUNTS || kind === 'wholeBank')) from[buyer * F + k] = 1;",""),
 ("a second start's months are not reckoned",B,"grown < saved.sinceJanuary || grown > saved.sinceJanuary + MONTHS_PER_YEAR * (januaries - 1)","false"),
+#second review
+("a year of growth is judged",B,"if (!growing && CONTESTED","if (CONTESTED"),
+("only measured banks count for the kind",B,"members.filter((b) => shown[b * F + k]).length","members.filter((b) => (rates[b * F + k] as number) > 0).length"),
+("two starts in a January",B,"if (started >= config.entry.starts) break;",""),
+("the kind never speaks",B,"kinds.get(kindId(b)) ?? sizes.get(","sizes.get("),
+("a kind without its specialization",B,"(model.banks[b]?.specGroup ?? 0)","0"),
+("ten banks are a kind",B,"members.length > config.entry.fewest","members.length >= config.entry.fewest"),
+("a kind that cannot say its size starts nothing",B,"return kind && (kind.rate[k] as number) > 0 ? kind : sizes.get(model.peerGroup[b] as number);","return kind;"),
+("grown to the size of whoever owns it",B,"(book.goal[b * F + k] as number) / config.entry.ramp / priceOf","sizeFor(state, b, k) / config.entry.ramp / priceOf"),
+("a sale forgets what it was started for",B,"[book.load, book.goal, book.ramp,","[book.load, book.ramp,"),
+("a new business may shed its first people",B,"const floor = growing ? openingTeam(state, book.goal[at] as number, k) : 0;","const floor = 0;"),
+("starts drawn on the credit's generator",'packages/sim/src/game/month/decide.ts',"ctx.rngFor('agents', INDUSTRY_STARTS + bank)","ctx.rngFor('agents', bank)"),
+("any yield loads",B,"if (settled && held > 0 && own && (k === TRUST || k === TRADING)) {","if (settled && held < 0 && own && (k === TRUST || k === TRADING)) {"),
 ]
 R=sys.argv[1]; out=[]
 for n,f,a,b in L:

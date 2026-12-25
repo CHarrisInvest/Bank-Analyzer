@@ -475,7 +475,7 @@
  {
   "name": "a start with nobody hired",
   "file": "packages/sim/src/industry/businesses.ts",
-  "from": "        book.team[at] = openingTeam(state, b, k);",
+  "from": "        book.team[at] = openingTeam(state, goal, k);",
   "to": "",
   "tests": [
    "packages/sim/test/industry-lines.test.ts",
@@ -497,7 +497,7 @@
  {
   "name": "a start never ends its growth",
   "file": "packages/sim/src/industry/businesses.ts",
-  "from": "book.ramp[b * F + k] = (book.ramp[b * F + k] as number) - 1;",
+  "from": "        book.ramp[at] = (book.ramp[at] as number) - 1;",
   "to": "",
   "tests": [
    "packages/sim/test/industry-lines.test.ts",
@@ -596,8 +596,8 @@
  {
   "name": "a buyer forgets that it was closing",
   "file": "packages/sim/src/industry/businesses.ts",
-  "from": "[book.load, book.ramp, book.closing, book.losing]) list[into]",
-  "to": "[book.load, book.ramp, book.losing]) list[into]",
+  "from": "[book.load, book.goal, book.ramp, book.closing, book.losing]) list[into]",
+  "to": "[book.load, book.goal, book.ramp, book.losing]) list[into]",
   "tests": [
    "packages/sim/test/industry-lines.test.ts",
    "packages/sim/test/industry-lines-life.test.ts",
@@ -961,6 +961,138 @@
   "file": "packages/sim/src/industry/businesses.ts",
   "from": "grown < saved.sinceJanuary || grown > saved.sinceJanuary + MONTHS_PER_YEAR * (januaries - 1)",
   "to": "false",
+  "tests": [
+   "packages/sim/test/industry-lines.test.ts",
+   "packages/sim/test/industry-lines-life.test.ts",
+   "packages/sim/test/industry-lines-game.test.ts"
+  ]
+ },
+ {
+  "name": "a year of growth is judged",
+  "file": "packages/sim/src/industry/businesses.ts",
+  "from": "if (!growing && CONTESTED",
+  "to": "if (CONTESTED",
+  "tests": [
+   "packages/sim/test/industry-lines.test.ts",
+   "packages/sim/test/industry-lines-life.test.ts",
+   "packages/sim/test/industry-lines-game.test.ts"
+  ]
+ },
+ {
+  "name": "only measured banks count for the kind",
+  "file": "packages/sim/src/industry/businesses.ts",
+  "from": "members.filter((b) => shown[b * F + k]).length",
+  "to": "members.filter((b) => (rates[b * F + k] as number) > 0).length",
+  "tests": [
+   "packages/sim/test/industry-lines.test.ts",
+   "packages/sim/test/industry-lines-life.test.ts",
+   "packages/sim/test/industry-lines-game.test.ts"
+  ]
+ },
+ {
+  "name": "two starts in a January",
+  "file": "packages/sim/src/industry/businesses.ts",
+  "from": "if (started >= config.entry.starts) break;",
+  "to": "",
+  "tests": [
+   "packages/sim/test/industry-lines.test.ts",
+   "packages/sim/test/industry-lines-life.test.ts",
+   "packages/sim/test/industry-lines-game.test.ts"
+  ]
+ },
+ {
+  "name": "the kind never speaks",
+  "file": "packages/sim/src/industry/businesses.ts",
+  "from": "kinds.get(kindId(b)) ?? sizes.get(",
+  "to": "sizes.get(",
+  "tests": [
+   "packages/sim/test/industry-lines.test.ts",
+   "packages/sim/test/industry-lines-life.test.ts",
+   "packages/sim/test/industry-lines-game.test.ts"
+  ]
+ },
+ {
+  "name": "a kind without its specialization",
+  "file": "packages/sim/src/industry/businesses.ts",
+  "from": "(model.banks[b]?.specGroup ?? 0)",
+  "to": "0",
+  "tests": [
+   "packages/sim/test/industry-lines.test.ts",
+   "packages/sim/test/industry-lines-life.test.ts",
+   "packages/sim/test/industry-lines-game.test.ts"
+  ]
+ },
+ {
+  "name": "ten banks are a kind",
+  "file": "packages/sim/src/industry/businesses.ts",
+  "from": "members.length > config.entry.fewest",
+  "to": "members.length >= config.entry.fewest",
+  "tests": [
+   "packages/sim/test/industry-lines.test.ts",
+   "packages/sim/test/industry-lines-life.test.ts",
+   "packages/sim/test/industry-lines-game.test.ts"
+  ]
+ },
+ {
+  "name": "a kind that cannot say its size starts nothing",
+  "file": "packages/sim/src/industry/businesses.ts",
+  "from": "return kind && (kind.rate[k] as number) > 0 ? kind : sizes.get(model.peerGroup[b] as number);",
+  "to": "return kind;",
+  "tests": [
+   "packages/sim/test/industry-lines.test.ts",
+   "packages/sim/test/industry-lines-life.test.ts",
+   "packages/sim/test/industry-lines-game.test.ts"
+  ]
+ },
+ {
+  "name": "grown to the size of whoever owns it",
+  "file": "packages/sim/src/industry/businesses.ts",
+  "from": "(book.goal[b * F + k] as number) / config.entry.ramp / priceOf",
+  "to": "sizeFor(state, b, k) / config.entry.ramp / priceOf",
+  "tests": [
+   "packages/sim/test/industry-lines.test.ts",
+   "packages/sim/test/industry-lines-life.test.ts",
+   "packages/sim/test/industry-lines-game.test.ts"
+  ]
+ },
+ {
+  "name": "a sale forgets what it was started for",
+  "file": "packages/sim/src/industry/businesses.ts",
+  "from": "[book.load, book.goal, book.ramp,",
+  "to": "[book.load, book.ramp,",
+  "tests": [
+   "packages/sim/test/industry-lines.test.ts",
+   "packages/sim/test/industry-lines-life.test.ts",
+   "packages/sim/test/industry-lines-game.test.ts"
+  ]
+ },
+ {
+  "name": "a new business may shed its first people",
+  "file": "packages/sim/src/industry/businesses.ts",
+  "from": "const floor = growing ? openingTeam(state, book.goal[at] as number, k) : 0;",
+  "to": "const floor = 0;",
+  "tests": [
+   "packages/sim/test/industry-lines.test.ts",
+   "packages/sim/test/industry-lines-life.test.ts",
+   "packages/sim/test/industry-lines-game.test.ts"
+  ]
+ },
+ {
+  "name": "starts drawn on the credit's generator",
+  "file": "packages/sim/src/game/month/decide.ts",
+  "from": "ctx.rngFor('agents', INDUSTRY_STARTS + bank)",
+  "to": "ctx.rngFor('agents', bank)",
+  "tests": [
+   "packages/sim/test/industry-lines.test.ts",
+   "packages/sim/test/industry-lines-life.test.ts",
+   "packages/sim/test/industry-lines-game.test.ts"
+  ]
+ },
+ {
+  "name": "any yield loads",
+  "file": "packages/sim/src/industry/businesses.ts",
+  "from": "if (settled && held > 0 && own && (k === TRUST || k === TRADING)) {",
+  "to": "if (settled && held < 0 && own && (k === TRUST || k === TRADING)) {",
   "tests": [
    "packages/sim/test/industry-lines.test.ts",
    "packages/sim/test/industry-lines-life.test.ts",

@@ -5,11 +5,11 @@
  */
 import { bankConfig, INDUSTRY_FAMILIES, type IndustryFamily } from '@denovo/config';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { bench, BANKS } from '../bin/industry-lines';
+import { assets, bench, BANKS } from '../bin/industry-lines';
 import { setup } from '../bin/treasury';
 import { OFFICES } from './markets-fixture';
-import { Rng } from '../src/core/rng';
-import { businessFailures, createIndustryBusinesses, FAMILIES, FAMILY_AT, type GameState, type IndustryContest, type IndustryModel, type IndustryState } from '../src/index';
+import { derivedRng, parseSeed, Rng } from '../src/core/rng';
+import { businessFailures, createEngine, createIndustryBusinesses, FAMILIES, FAMILY_AT, type GameState, type IndustryContest, type IndustryModel, type IndustryState } from '../src/index';
 
 const [ALDER, BIRCH, CEDAR, , ELM] = [0, 1, 2, 3, 4];
 const { trust: TRUST, brokerageInsurance: BROKERAGE, mortgageBanking: MORTGAGE } = FAMILY_AT;
@@ -187,6 +187,128 @@ describe('a business started', () => {
     expect(book.income[at]).toBeLessThanOrEqual(size);
     expect(businessFailures(model, config, state)).toEqual([]);
   });
+});
+
+describe('a kind of bank', () => {
+  const M = 1e6;
+  /** Small banks alike but for what they file: eleven that the FDIC counts as consumer lenders, ten as mortgage lenders, eleven more of another kind, and none of them with an office. */
+  const plain = BANKS[ELM]?.values ?? {};
+  const small = (name: string, extra: Record<string, number> = {}) => ({ name, values: { ...plain, incMortgageBanking: 0, ...extra } });
+  const trust = { incFiduciary: 1 * M };
+  const kinds = [
+    ...Array.from({ length: 11 }, (_, i) => ({ spec: 6, clients: i < 2 ? 200 * M : 0, bank: small(`Consumer ${i}`, i < 4 ? trust : i < 7 ? { incMortgageBanking: 2 * M } : {}) })),
+    ...Array.from({ length: 10 }, (_, i) => ({ spec: 5, clients: i < 9 ? 300 * M : 0, bank: small(`Mortgage ${i}`, i < 9 ? trust : {}) })),
+    ...Array.from({ length: 11 }, (_, i) => ({ spec: 7, clients: 0, bank: small(`Other ${i}`, i < 2 ? trust : {}) })),
+  ];
+  const many = [...BANKS.slice(0, 4), ...kinds.map((entry) => entry.bank)];
+  const at = (index: number) => 4 + index;
+  const world = () => {
+    const given = assets(false, many, [...Array(4).fill(0), ...kinds.map((entry) => entry.clients)]);
+    kinds.forEach((entry, i) => Object.assign(given.industry.banks.banks[at(i)] as object, { specGroup: entry.spec }));
+    const peopled = createEngine(bankConfig, { checkInvariants: true, assets: given });
+    const s = peopled.newGame(setup);
+    peopled.advanceMonth(s);
+    const own = createIndustryBusinesses(peopled.industry as IndustryModel, { config, service: bankConfig.service, markets: peopled.markets, severanceMonths: 3 });
+    return { s, own, state: banksOf(s), book: bookOf(s) };
+  };
+  // Alder is of their size too, with a year of filings and a trust line without a balance.
+  const ofSize = kinds.length + 1;
+
+  it('speaks where more than ten banks are of it, and counts all that file the line, with client assets or without', () => {
+    const { own, state } = world();
+    // Four of the eleven consumer lenders file trust income, two of them without what it is earned on; three file mortgage banking.
+    expect(own.odds(state, at(10), 'trust')).toBeCloseTo((entry.pace * 4) / 11, 12);
+    expect(own.odds(state, at(10), 'mortgageBanking')).toBeCloseTo((entry.pace * 3) / 11, 12);
+    // None of those two that file it in the third kind can say what it earns: their share counts, and the size is their size group's.
+    expect(own.odds(state, at(31), 'trust')).toBeCloseTo((entry.pace * 2) / 11, 12);
+    // Ten are too few to be a kind: nine of ten file it, and their size group speaks for the tenth.
+    expect(own.odds(state, at(20), 'trust')).toBeCloseTo((entry.pace * (4 + 9 + 2 + 1)) / ofSize, 12);
+  });
+
+  it('starts one business in a January, though it could two', () => {
+    const { own, state, book } = world();
+    own.review(state, { draw: (bank) => (bank === at(10) || bank === at(31) ? sure : never) });
+    const begun = (bank: number) => INDUSTRY_FAMILIES.filter((_, k) => (book.ramp[cell(bank, k)] as number) > 0);
+    expect(begun(at(10))).toEqual(['trust']);
+    // The next January it may start the other.
+    own.review(state, { draw: (bank) => (bank === at(10) ? sure : never) });
+    expect(begun(at(10))).toEqual(['trust', 'mortgageBanking']);
+    // Where its own kind cannot say, a business is of the size its size group's are.
+    expect(begun(at(31))).toEqual(['trust']);
+    expect(book.goal[cell(at(31), TRUST)]).toBeGreaterThan(0);
+  });
+});
+
+describe('a business still growing', () => {
+  it('keeps the people it opened with however little it earns yet', () => {
+    const s = fresh(), book = bookOf(s), at = cell(ELM, BROKERAGE);
+    businesses.review(banksOf(s), { draw: (bank) => (bank === ELM ? sure : never) });
+    const first = book.team[at] as number;
+    for (let m = 0; m < 6; m++) {
+      const { people } = month(s, ELM, 1, m % 3 === 2);
+      expect(people).toBeGreaterThan(0);
+      expect(book.team[at]).toBe(first);
+    }
+  });
+
+  it('grows to the size it was started for, whoever buys it on the way', () => {
+    const s = fresh(), state = banksOf(s), book = bookOf(s), at = cell(ELM, BROKERAGE), into = cell(BIRCH, BROKERAGE);
+    // Birch, twenty times Elm's size, is given no such business of its own.
+    for (const list of [book.stock, book.income, book.standing, book.load, book.team]) list[into] = 0;
+    businesses.review(state, { draw: (bank) => (bank === ELM ? sure : never) });
+    const goal = book.goal[at] as number, first = book.team[at] as number;
+    for (let m = 0; m < 6; m++) month(s, ELM, 1, m % 3 === 2);
+    businesses.assume(state, ELM, BIRCH, true, 1, s.markets?.owner ?? null);
+    expect([book.goal[into], book.ramp[into], book.goal[at]]).toEqual([goal, entry.ramp - 6, 0]);
+    for (let m = 6; m < entry.ramp; m++) month(s, BIRCH, 1, m % 3 === 2);
+    expect([book.goal[into], book.ramp[into]]).toEqual([0, 0]);
+    expect(book.income[into]).toBeGreaterThan(goal * 0.8);
+    expect(book.income[into]).toBeLessThanOrEqual(goal * 1.0001);
+    expect(book.team[into]).toBeLessThan(first * 2);
+  });
+
+  it('is judged on no calendar year of its growth, played through the game', () => {
+    // A business that opens with all its people and pays them nearly all it earns: it loses money in both years of its growth, and after.
+    const { brokerageInsurance } = config.families;
+    const dear = { ...bankConfig, industryBusinesses: { ...config, families: { ...config.families, brokerageInsurance: { ...brokerageInsurance, payout: 0.35, people: 0.64 } }, entry: { ...entry, pace: 1, team: 1 } } };
+    const played = bench(dear), s = played.newGame(setup), at = cell(ELM, BROKERAGE);
+    let began = -1, counted = -1, lost = 0;
+    for (let m = 0; m < 60 && counted < 0; m++) {
+      const before = bookOf(s)?.ramp[at] as number;
+      played.advanceMonth(s);
+      const book = bookOf(s);
+      if (began < 0 && (book.ramp[at] as number) > 0) began = m;
+      if (before > 0) {
+        expect(book.earned[at]).toBe(0);
+        // The second year too: less comes in than is paid away and to its people.
+        if (before <= 12) lost += (book.income[at] as number) * 0.65 - (book.team[at] as number) * (banksOf(s).costIndex[0] as number);
+      }
+      if ((book.losing[at] as number) > 0) counted = m;
+    }
+    expect(began % 12).toBe(6);
+    expect(lost).toBeLessThan(0);
+    // Twenty-four months of growth, then a whole year of its own, and the January after that is the first that can count one against it.
+    if (counted >= 0) expect(counted - began).toBeGreaterThanOrEqual(36);
+    expect(bookOf(s).ramp[at]).toBe(0);
+  }, 60_000);
+
+  it('was drawn on a generator of its own, a million past the bank’s number', () => {
+    const eager = { ...bankConfig, industryBusinesses: { ...config, entry: { ...entry, pace: 1 } } }, played = bench(eager);
+    const own = createIndustryBusinesses(played.industry as IndustryModel, { config: eager.industryBusinesses, service: bankConfig.service, markets: played.markets, severanceMonths: 3 });
+    const begun: boolean[] = [];
+    for (let i = 0; i < 10; i++) {
+      const seed = `JANUARY-${i}`, s = played.newGame({ ...setup, seed });
+      played.advance(s, { target: { months: 6 }, stopOn: [] });
+      const chance = own.odds(banksOf(s), ELM, 'brokerageInsurance');
+      expect(chance).toBeGreaterThan(0.2);
+      expect(chance).toBeLessThan(0.8);
+      played.advanceMonth(s);
+      const now = (bookOf(s).ramp[cell(ELM, BROKERAGE)] as number) > 0;
+      expect(now, seed).toBe(derivedRng(parseSeed(seed), 'agents', 1_000_000 + ELM, 6).uniform() < chance);
+      begun.push(now);
+    }
+    expect(new Set(begun).size).toBe(2);
+  }, 60_000);
 });
 
 describe('a business that loses money', () => {
