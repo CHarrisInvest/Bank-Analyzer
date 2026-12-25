@@ -155,7 +155,7 @@ export function welfareCap(c:Catalog,total:number){
 const capOf=(c:Catalog,s:GameState)=>welfareCap(c,s.bank.capital?.totalCapital??0);
 /** Whether money for a corporation of the bank would take what counts over the limit. What `mends` it never does. */
 export function overWelfareLimit(c:Catalog,s:GameState,orders:readonly EntityOrder[]){
- if(!orders.some(o=>paidIn(o)&&!mends(c,s,o)&&s.businesses.cases.some(b=>b.id===o.id&&b.terms.line===communityLines[1])))return false;
+ if(!orders.some(o=>paidIn(o)&&s.businesses.cases.some(b=>b.id===o.id&&b.terms.line===communityLines[1])))return false;
  const before=welfareCount(c,s,[]).total,{total}=welfareCount(c,s,orders);
  return total>capOf(c,s)&&total>before;
 }

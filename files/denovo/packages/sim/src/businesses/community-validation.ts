@@ -11,14 +11,13 @@ import {monthIndex} from '../core/ids';
 import {roundHalfAway} from '../core/money';
 import {createCalendar} from '../core/time';
 import type {GameState} from '../game/state';
-import {carried,choose,committed,drawable,invested,promised,reserveOf,riskItems,service,settle,type Holding} from './community-book';
+import {carried,choose,committed,drawable,invested,promised,reserveOf,riskItems,service,settle} from './community-book';
 import {acceptable,agreement,climateAt,costOf,figuresAt,creditFlows,fundRulesOf,holderOf,publishedCommunity,slotsOf,staffOf,welfareCap,type Close,type Desk} from './community';
 
 const same=(a:unknown,b:unknown)=>JSON.stringify(a)===JSON.stringify(b);
 const whole=(...xs:unknown[])=>xs.every(n=>Number.isSafeInteger(n)&&Number(n)>=0);
 const recordOf=(l:Ledger,m:number)=>l.periods[m-(l.firstPeriod??OPENING_PERIOD)];
 const DESK=new Set<string>(['id','paid','expires','seats','policy','pending','hire','exit','completed','history'] satisfies (keyof Desk)[]);
-const HOLDING=new Set<string>(['id','kind','opened','months','draws','amount','funded','balance','rate','owed','late','fund'] satisfies (keyof Holding)[]);
 const CLOSE=new Set<string>(['month','seats','policy','order','review','finding','expires','payroll','cost','paid','unpaid','evidence','deals','refusals','cycle','luck','work','reserve','book','provision','drawn','lent','placed','invested','missed','failed','means','offers','stock','queue','rwa'] satisfies (keyof Close)[]);
 const REASONS=['','Documentation','Hiring','Funding interruption','Supervisory hold','Pre-action capital or supervision'];
 /** What the desk knew at lock, as far as the close before it and its owner's books still say it. */
@@ -105,7 +104,7 @@ export function invalidCommunity(c:Catalog,s:GameState,packet:boolean,tick:boole
   const {b,t,route,part}=agreement(s,d.id),holder=holderOf(b.terms.line),partner=route.mode==='partner',child=s.entityBooks?.children.find(x=>x.scope===d.id),last=d.history.at(-1);
   const staff=staffOf(route),lag=partner?0:c.config.staffing.hiring.producerMonths;
   // Nothing stands on a desk or in a close that the engine does not put there.
-  if(Object.keys(d).some(k=>!DESK.has(k))||d.history.some(h=>Object.keys(h).some(k=>!CLOSE.has(k))||h.book.some(x=>Object.keys(x).some(k=>!HOLDING.has(k)))))return true;
+  if(Object.keys(d).some(k=>!DESK.has(k))||d.history.some(h=>Object.keys(h).some(k=>!CLOSE.has(k))))return true;
   if(d.plan||!t.accepted||!t.approved||(holder==='bank')===!!child||b.effective===null||!whole(d.paid)||d.paid<=b.effective||d.paid>=next||!communityPolicy.safeParse(d.policy).success||
    d.seats!==0&&d.seats!==staff||!packet&&d.history.length!==(d.completed??next-1)-d.paid||(d.exit!==undefined)!==(b.status==='runoff')||
    d.completed!==undefined&&(d.exit===undefined||d.completed<d.exit||d.completed>=next||!last||last.month!==d.completed||!!last.book.length||!!last.unpaid||!!last.cost)||

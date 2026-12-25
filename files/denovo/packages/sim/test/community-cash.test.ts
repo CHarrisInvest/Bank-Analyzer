@@ -1,6 +1,7 @@
 import {describe,expect,it} from 'vitest';
 import {bankConfig,type BankConfig} from '@denovo/config';
 import {createEngine,type DecisionPatch,type GameState} from '../src/index';
+import {leafOf} from '../src/accounting/coa';
 import {credit,debit,post} from '../src/accounting/ledger';
 import {taxLate} from '../src/businesses/books';
 import {awaitingCommunity,earmarked,wanting} from '../src/businesses/community';
@@ -345,6 +346,9 @@ describe('a save',()=>{
   expect([row.settlement.federal.paid>5,balance(e.engine,kid.ledger,'1120')>5]).toEqual([true,true]);
   expect(entityProblem(k,s)).toBeFalsy();
   row.settlement.federal.paid-=5;row.late={federal:5,state:0};
+  row.tax.federal.unpaid+=5;kid.tax.payable+=5;
+  const move=(x:{[n:number]:number})=>{x[leafOf(k.chart,k.roles.cash)]=Number(x[leafOf(k.chart,k.roles.cash)])+5;};
+  move(kid.ledger.balances);move(need(kid.ledger.periods.at(-1)).closing);
   expect(entityProblem(k,s)).toBeTruthy();
  });
  it('with no desk has seven idle accounts and nothing else',()=>{

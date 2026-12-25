@@ -1,6 +1,9 @@
 import {describe,expect,it} from 'vitest';
 import {bankConfig,type BankConfig,type BusinessTerms,type EntityOrder} from '@denovo/config';
-import type {GameState} from '../src/index';
+import {createEngine,type GameState} from '../src/index';
+import {credit,debit,post} from '../src/accounting/ledger';
+import {cents} from '../src/core/money';
+import {taxLate} from '../src/businesses/books';
 import {netAssets} from '../src/bank/measures';
 import {finding,wanting} from '../src/businesses/community';
 import {ask,balance,bench,company,desk,last,limits,need,sub,takes,terms} from '../bin/community';
@@ -168,20 +171,27 @@ describe('a corporation that earns',()=>{
    e.load(e.save(s));
   }
  });
- it('is not started again while its tax is late',()=>{
+ it('whose tax waits may be given any sum, takes nothing home, and starts again once it is paid',()=>{
+  // Its cash is taken away by hand, so the checks of these months are left out.
+  const loose=createEngine(rich,{checkInvariants:false}),s=e.load(earning),go=()=>loose.advance(s,{target:{months:1},stopOn:[]}),c=e.catalog,status=()=>need(s.businesses.cases[0]).status;
+  while(s.meta.monthIndex%3)play(s);
+  // What is left, with the month's interest, is ten dollars.
+  const h=need(last(s).book[0]),cash=cents(balance(e,child(s).ledger,'1120')-1000+Math.round(h.balance*need(h.rate)/12));
+  post(c.chart,child(s).ledger,{period:s.meta.monthIndex,phase:'opex',source:'community.office',lines:[debit(c.roles.surplus,cash),credit('1120',cash)]});
+  go();
+  const late=()=>taxLate(child(s),s.meta.monthIndex-1);
+  if(!late())throw Error('Its tax was paid');
+  expect([ceiling(s),b.refused(s,b.fund(s,'distribute',1,1)),b.refused(s,b.fund(s,'advance',2000000,1)),b.refused(s,b.act(s,'restart',1))]).toEqual([0,true,true,true]);
+  sign(s,b.fund(s,'capitalize',LARGE,1));go();
+  expect([child(s).history.at(-1)?.order?.amount,status()]).toEqual([LARGE,'suspended']);
+  while(finding(c,s,desk(s))&&s.meta.monthIndex<60)go();
+  expect(late()).toBe(0);
+  sign(s,b.act(s,'restart',1));go();
+  expect(status()).toBe('effective');
+ });
+ it('takes nothing home in the month its agreement runs out',()=>{
   const s=e.load(earning);
-  need(s.businesses.cases[0]).status='suspended';
-  expect(b.refused(s,b.act(s,'restart',1))).toBe(false);
-  const row=need(child(s).history.at(-1));
-  row.tax.federal.unpaid=5;row.late={federal:5,state:0};
-  expect(finding(e.catalog,s,desk(s))).toBe(true);
-  expect(b.refused(s,b.act(s,'restart',1))).toBe(true);
-  // Its owner may still give it any sum, and takes nothing home.
-  expect([ceiling(s),b.refused(s,b.fund(s,'distribute',1,1)),b.refused(s,b.fund(s,'advance',2000000,1)),b.refused(s,b.fund(s,'capitalize',LARGE,1))]).toEqual([0,true,true,false]);
-  // Nor in the month its agreement runs out, which the lock would suspend it for.
-  const last=e.load(earning);
-  expect([ceiling(last)>0,b.refused(e.load(earning),b.fund(last,'distribute',1,1))]).toEqual([true,false]);
-  desk(last).expires=last.meta.monthIndex;
-  expect([ceiling(last),b.refused(last,b.fund(last,'distribute',1,1)),b.refused(last,b.fund(last,'advance',2000000,1))]).toEqual([0,true,true]);
+  desk(s).expires=s.meta.monthIndex;
+  expect([ceiling(s),b.refused(s,b.fund(s,'distribute',1,1)),b.refused(s,b.fund(s,'advance',2000000,1))]).toEqual([0,true,true]);
  });
 });

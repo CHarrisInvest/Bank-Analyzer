@@ -222,7 +222,10 @@ describe('the figures that say how good the loans are',()=>{
  });
  it('reach the examiners, the insurance assessment, the credit rule and the outlook for losses',()=>{
   const s=played(terms,0);
+  // One of the loans is still being drawn.
+  e.sign(s,e.order(s,takes(...ask(s,[{amount:50000000,draws:4}]))));e.play(s);
   while(!need(s.bank.community).late)e.play(s);
+  expect(need(s.bank.community).unfunded).toBeGreaterThan(0);
   const own=need(s.bank.community),plain={...s,bank:{...s.bank,community:undefined}} as unknown as GameState,m=s.meta.monthIndex;
   const exam=[s,plain].map(x=>need(playerExamFigures(k,x,m))),fdic=[s,plain].map(x=>playerAssessmentFigures(k,x,playerPricing(k,x,m)));
   const cap=need(s.bank.capital),allowance=-balance(e.engine,s.bank.ledger,'1490');
