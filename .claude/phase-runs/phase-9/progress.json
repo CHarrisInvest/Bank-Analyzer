@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1064,
+  "sequence": 1065,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-25T20:50:59.096Z"
+    "heartbeat": "2026-12-25T20:51:51.797Z"
   },
   "base": "06e7a26c436538de65400e2eaa087b21d2746f0b",
   "candidate": "01e73e01fe96f7f4ac97689e4eb5a5663df63c70",
@@ -5593,6 +5593,13 @@
       "sha256": "0802f6c4acc00b720441da52cd5505d24ec79f892ef3fb6a59ccaea8bbfce2ea"
     },
     {
+      "path": "s34-p1-review.md",
+      "mode": "100644",
+      "blob": "bb90a0c385fd9c64739a65c965851e34fddc70a9",
+      "bytes": 1078,
+      "sha256": "a990c543959e8da95e9c92abde2f962ed87da6de745ac13f9d848370b0c6ce61"
+    },
+    {
       "path": "s34-p1.patch.txt",
       "mode": "100644",
       "blob": "fea7e5dd9b0f80c1bda2a2bc39c4a4d060843139",
@@ -5812,7 +5819,8 @@
       "Stage 34 part 1: all four repairs built (43e35a56, 5dc45a77, 2a86ae14, 9e28188f), handoff being written. Games of the first two (s34-games1.md): quarter to month 36 $53,288, $53,383, $60,437; ten years $8.09M, $8.03M, $8.35M.",
       "Stage 34 part 1 handed in READY (3854e627; s34-p1-handoff.md, s34-p1.patch.txt); early review in a session of its own, GitHub started. Repairs 3 and 4 leave the standard game's hash as it was; the eight fixed checks pass with all four; construction loans offered: stopped at month 19 before, 36 months after (s34-games2.md). Owner: the three kinds of desk that still lose missed interest are mended in part 2 (owner-answer-three-desks.md).",
       "Stage 34 unit U3: early review FAIL on three small findings (s34-u3-review.md), one batch sent to its session. The contest rule changed after a result was seen goes to the owner.",
-      "Owner, 25 December 2026: the second version of the other banks' contest rule stays for all three kinds of business, its weakness and both sets of results recorded (owner-answer-contest-rule.md). Unit U7 handed in READY (ae297bc1; s34-u7-handoff.md); it closes no business in ten years on the supplied data with the frozen figures: logged for Phase 12."
+      "Owner, 25 December 2026: the second version of the other banks' contest rule stays for all three kinds of business, its weakness and both sets of results recorded (owner-answer-contest-rule.md). Unit U7 handed in READY (ae297bc1; s34-u7-handoff.md); it closes no business in ten years on the supplied data with the frozen figures: logged for Phase 12.",
+      "Stage 34 part 1: early review of 3854e627: construction and capital PASS; reserve FAIL for tests only; interest FAIL on the investors' part of SBA loans (s34-p1-review.md). One batch sent, with the older tests that move by the change alone to be set again on the owner's word, each with its old figure. Two small questions of capital go to the owner."
     ],
     "assumptions": [],
     "reviewFindings": [
@@ -5861,8 +5869,8 @@
     "ciCheck": null,
     "nextAction": "p1, p2 and v1 on tree 26a39761; GitHub; records; W13; chain on GitHub; commit"
   },
-  "parent": "7a6b8175bfc78de4a1e55419a09e70ea9f0e9e0b",
+  "parent": "644af02ddd3a25f4cac5651741e75e0e7ad9a89f",
   "event": "save",
-  "nonce": "d71e0de9-a6c0-442f-916a-bd515794838d",
-  "recordedAt": "2026-12-25T20:50:59.096Z"
+  "nonce": "1182550e-94d0-464d-9d44-dfe16fa0533e",
+  "recordedAt": "2026-12-25T20:51:51.797Z"
 }

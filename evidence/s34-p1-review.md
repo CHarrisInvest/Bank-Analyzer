@@ -1,0 +1,5 @@
+# Stage 34, part 1: early review of 3854e627 by an independent session, 25 December 2026
+Construction PASS. Capital PASS. Reserve FAIL, tests only (no home loan, card or held title worked by hand). Interest FAIL: SBA, a cure pays the investors' sold part one month, two from 60 days, however long the loan was behind (businesses/sba.ts 623-626), and the bank's fee with it.
+Held: a loan-by-loan ledger over seven games of 45 to 48 months; five kinds of owned company, 48 months each, 0 cents; each repair apart by hash to 120 months; every altered cent of missed interest refused.
+Not blocking: `arrears.months` of a named loan can be raised by one in a save; five rules without a test; home loans serviced for others earn no fee for months missed (to part 2); two of three construction loans come due a draw or two short (inherited, to be said).
+The owner's: whether the allowance on an owned company's loans joins the bank's Tier 2 (10 §2; it would move the group's too), and whether the tangible equity ratio's assets take in the companies' debts (10 §4; matters near 2%).
