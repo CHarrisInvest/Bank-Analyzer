@@ -2,15 +2,22 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1009,
+  "sequence": 1010,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-25T16:02:45.251Z"
+    "heartbeat": "2026-12-25T16:04:27.028Z"
   },
   "base": "7bb1b891d864332a275548a263a5be87ad85fd09",
-  "candidate": "e418c63a591b4c15ec19bfbea3a0c95d4ddc6e14",
+  "candidate": "65b38b608caf103f912f3b8eb0ec293ec6fef02f",
   "files": [
+    {
+      "path": "denovo/README.md",
+      "mode": "100644",
+      "blob": "df58b7443c4316cd8ed925e1de1058a147191474",
+      "bytes": 599801,
+      "sha256": "e26c0deb6e31dd77d45ab8971194327a18aae7b541bcfe9915fec05b8f46f6be"
+    },
     {
       "path": "denovo/packages/config/data/businesses/authority.json",
       "mode": "100644",
@@ -341,11 +348,60 @@
       "sha256": "826073033b62100b870b70fb286ab3323def1fa9c58f897392173a3f12e7112e"
     },
     {
+      "path": "docs/spec/06_entities_accounting_reporting.md",
+      "mode": "100644",
+      "blob": "f58eb06a45704313663e5cdfcd4109aa19513f9a",
+      "bytes": 24581,
+      "sha256": "89be8a2225f9a842867ab68e69775339125263f8dfad43dd3553564c36b79d5e"
+    },
+    {
+      "path": "docs/spec/10_capital_and_regulation.md",
+      "mode": "100644",
+      "blob": "3540a5ac71a7c14d424ed21157d04c602e8b3f08",
+      "bytes": 34285,
+      "sha256": "2a3259b0923a5ac2970ec83bdf6e7ac79ce901d769d31050e51592f671406792"
+    },
+    {
+      "path": "docs/spec/12_business_lines.md",
+      "mode": "100644",
+      "blob": "c8fb1683c6b7c8ee3e0ef1195432adb8202f8be3",
+      "bytes": 17158,
+      "sha256": "86cc66b291bd087096f3d1fdbd955031661b6b350222fdab2c5d4d8bf1674e24"
+    },
+    {
+      "path": "docs/spec/17_tax.md",
+      "mode": "100644",
+      "blob": "0a863216be736e2ac4c45afd22d64d7285fe5a6e",
+      "bytes": 18279,
+      "sha256": "0af888619525789e62d5e65d9f48b998dd069ff25fa46400d404ba376a66b051"
+    },
+    {
+      "path": "docs/spec/24_design_decisions_and_realism_notes.md",
+      "mode": "100644",
+      "blob": "b607ac7b28280caab06eab890d20f39b94b1b526",
+      "bytes": 1192399,
+      "sha256": "25ccd5d8b71eb071afb08c98a26e96bfd8b66391326c4e50cf8513e56a3e9184"
+    },
+    {
+      "path": "docs/spec/26_automation_and_delegation.md",
+      "mode": "100644",
+      "blob": "5485893830efc204431195e9d99a7953f83fa61f",
+      "bytes": 16664,
+      "sha256": "f6eb6a83c6d6611da8ba17eaacc5b23058fcbff172202548434397917e246c7b"
+    },
+    {
+      "path": "docs/spec/OWNER_DECISIONS.md",
+      "mode": "100644",
+      "blob": "225f38aa67de791d33778b4ac2ac48e0a524b099",
+      "bytes": 636283,
+      "sha256": "b524d10e359d83658f7656191c756f4ada954024f6cdf18c1492ce9168953f3a"
+    },
+    {
       "path": "docs/spec/STATUS.md",
       "mode": "100644",
-      "blob": "3dc96357b48ca2f715eff0217e0324a21ecb9bb1",
-      "bytes": 298502,
-      "sha256": "4f2465422d2607df587e81fef61403216fdc323e6e221c95675b1b0d473e0448"
+      "blob": "8c934f9c76846a502bd3c0d1ff14a58a787786c5",
+      "bytes": 308920,
+      "sha256": "737110cc786a0977f00e5c38fcce484e79b25a914651055939d66ae09bc7ac9b"
     }
   ],
   "evidence": [
@@ -5221,8 +5277,8 @@
     "ciCheck": null,
     "nextAction": "t1 and t2 on the fixes, then a fresh final reviewer; GitHub on e418c63a; records; supplied game; W13; chain; commit"
   },
-  "parent": "68673794ebb250a39c0e2da9ae1c4b5a0bfa16f7",
+  "parent": "940f8830040d1b27c157f4b2f8a3ea3df08c6b3f",
   "event": "save",
-  "nonce": "d433ce76-751b-4495-9d4e-fb1e504371eb",
-  "recordedAt": "2026-12-25T16:02:45.251Z"
+  "nonce": "d96dfb26-80ad-4a8c-9fed-15053c234639",
+  "recordedAt": "2026-12-25T16:04:27.028Z"
 }
