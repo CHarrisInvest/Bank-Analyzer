@@ -174,10 +174,17 @@ describe('home construction loans kept one by one', () => {
       need(x.grid.late)[slot] = owed;
       (c.credit.roll60 as Float64Array)[p] = 0; (c.credit.cure60 as Float64Array)[p] = 0;
       behind.arrears = { months: 0, interest: 0 };
-      for (let month = 9; month < 13; month++) x.play();
+      // Of the pool, a part misses a payment and is still behind when the rest comes due.
+      const waits = $(30_000), left = () => need(behind.committed) - owed;
+      need(x.grid.late)[slot - LATE.troubled + LATE.missed] = waits;
+      for (let month = 9; month < 12; month++) x.play();
+      const pool = x.held() - x.material.loans.reduce((n, loan) => n + loan.balance, 0), others = x.material.loans.reduce((n, loan) => n + (loan.committed ?? loan.balance) - loan.balance, 0);
+      const share = (x.undrawn() - others) / pool;
+      expect(share).toBeGreaterThan(0.01);
+      x.play();
       expect(x.material.loans).toEqual([behind]);
-      expect([x.held(), behind.balance]).toEqual([owed, owed]);
-      expect(Math.abs(x.undrawn() - (need(behind.committed) - owed))).toBeLessThan(1);
+      expect([x.held(), behind.balance]).toEqual([owed + waits, owed]);
+      expect(Math.abs(x.undrawn() - left() - waits * share)).toBeLessThanOrEqual(2);
     } finally { (late as Float64Array)[p] = was[0] ?? 0; (lateCure as Float64Array)[p] = was[1] ?? 0; (c.credit.roll60 as Float64Array).set(odds60[0]); (c.credit.cure60 as Float64Array).set(odds60[1]); }
   });
 

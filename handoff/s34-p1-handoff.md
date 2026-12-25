@@ -11,6 +11,17 @@ Branch `claude/phase-9-stage-34-repairs`. Measured from 0965846 (code of 5913ccd
 | +4 capital | 9e28188 | |
 | tests, probes | later ones | no rule in them |
 
+## Corrections after the early review (one batch, 25 December 2026)
+| Finding | Done |
+|---|---|
+| B1. Investors in guaranteed loans paid one or two months | `caughtUp` in `businesses/sba.ts`. A loan kept by itself: its own record's sum. The pool: what its cohort paid (`guaranteedPaid`, within the month only), each position by what it had behind. The fee is for the same months. Test: ten cases, 30, 60 and 90 days, one to five months, both kinds beside each other |
+| B2. Reserve tests | A 30-year home loan, a second-lien home loan and a card worked by hand; an unknown product now stops the test. A title three months old with a third of it one payment behind, against the same title all paying |
+| 1. Months of a named loan in a save | Held to its interest at the loan's rate, with room for what market rates did in those months, for a cohort that other loans joined, and for eased terms. Not held: loans past their first rate reset or in the last bucket |
+| 2. Rules no test held | A test and an error for each. The month's opening of missed interest is now the last month's close, so the monthly check sees a quarter's roll too |
+| 3. Said plainly | Below, defaults 4 |
+
+`errors.json` has 45 errors, all caught (the nine new ones run by themselves). Random play: seeds 1, 2, 4 to 8, 48 months, 0 bad. The pinned games end on the hashes of the table below. The older tests are not set again in this commit.
+
 ## What was built
 1. **Reserve.** A loan one payment behind goes through the lifetime pass with the loans that pay (`credit/allowance.ts`). Both callers follow: the bank, and titles it holds. The other late stages keep their odds.
 2. **Interest, the exact way.** `bank/arrears.ts`: by cohort and stage, whole cents, what each late loan would have earned; half a month at each end, at that month's rate, beside the accrual. It moves with its loans (`credit/delinquency.ts`, `loan-kernels.ts`). A cure pays all of it. Charge-off, new terms, foreclosure and a sale give it up. A named loan keeps its own months and sum on its record, unrounded, and pays the nearest cent. The cure event carries that sum: led credits, sold parts and titles are paid their share of it. Titles an outside servicer collects keep the months missed by stage (`matched-credit.ts`).
@@ -59,11 +70,12 @@ Invented games, `handoff/probes/steps.mts`; dollars; each column is the change f
 | Holding | Now | Evidence |
 |---|---|---|
 | Pool, by stage | all | `interest-owed.test.ts` |
-| Named, led, titled, SBA, bought | all, once, holders the same months | `interest-holders.test.ts`; `loan-market-closing.test.ts`, unchanged |
+| Named, led, titled, SBA (the investors' part since the review), bought | all, once, holders the same months | `interest-holders.test.ts`; `loan-market-closing.test.ts`, unchanged |
 | Loans sold whole, collected by others | all their months, at the rate of the month they catch up | `interest-holders.test.ts`, last |
 | Broker's securities line | all; failed calls never cure | pool; `eachPooled` in `arrears.ts` |
 | Own cards | already did: 1, 2 or 3 whole months | `delinquency.ts`, `if (card)`. Left alone |
 | Leases | already do: a late slice keeps its whole fee | `lease-book.ts` `take`, `join`. By reading |
+| Home loans serviced for others | the investors' own. The bank earns no fee for the months missed | `servicing-economics.ts` `collect`. Part 2, with the desks |
 | Community loans | never cure | `community-book.ts` 95–107 |
 | Asset-based, fund and bank-to-bank lending | all up to three months late. **From nonaccrual: not** | `abl.ts`, `ndfi.ts` (`f.arrears = 0`), `correspondent.ts` 353. By reading |
 | Warehouse parcels | **no**: a late parcel earns nothing and pays nothing on its cure | `warehouse.ts`, `if (!past)`. By reading |
@@ -78,7 +90,7 @@ By reading, all of these read the stored position, so all follow: prompt correct
 1. A sale of a late loan gives up its missed interest. *Other:* the buyer pays for it.
 2. A card table untouched, at the cure month's rate. *Other:* month by month.
 3. Forgiven debt and a part sold shrink what is still to be drawn by the same share, as the grid always did.
-4. Home construction loans made in a quarter's second or third month still come due with their quarter, a draw or two short of the whole. *Other:* a term by the month. Inherited; only the first month's loans reach twelve draws.
+4. **Against A5:** two of every three home construction loans never reach their whole commitment (82 of 120 in the reviewer's games). Those made in a quarter's second or third month come due with their quarter, a draw or two short. *Other:* a term by the month. Inherited; only the first month's loans reach twelve draws.
 5. The bank still sets aside cash for the whole commitment when it makes a loan (`spare`). *Other:* the first draw alone. Changing it would break the reconciliation of the month's formation (`primary-loans.ts`).
 6. The allowance on a company's loans is not added to the bank's Tier 2. The owner's words cover the assets.
 7. A financial subsidiary worth less than nothing: what it lacks is added back, so nothing of it is weighed.

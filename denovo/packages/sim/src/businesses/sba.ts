@@ -557,7 +557,8 @@ function caughtUp(c: Catalog, s: GameState, prior: NonNullable<ReturnType<typeof
       return pays && was.arrears ? { interest: was.arrears.interest / was.held, months: was.arrears.months } : none;
     }
     const cell = cellOf(x), all = behind.get(cell) ?? 0, rate = Number(grid.coupon[cell]);
-    const interest = all > 0 ? (Number(guaranteedPaid?.get(cell) ?? 0) * (was.late - was.liquidating)) / all / (was.held - was.liquidating) : 0;
+    const mine = was.late - was.liquidating;
+    const interest = mine > 0 ? (Number(guaranteedPaid?.get(cell) ?? 0) * mine) / all / (was.held - was.liquidating) : 0;
     return { interest, months: rate > 0 ? (interest * 12) / rate : 0 };
   };
 }
