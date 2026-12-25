@@ -1,12 +1,11 @@
 import {describe,expect,it} from 'vitest';
 import {bankConfig} from '@denovo/config';
 import {createEngine,type GameState} from '../src/index';
-import {periodRecord} from '../src/accounting/ledger';
+import {closePeriod,credit,debit,openPeriod,periodRecord,post} from '../src/accounting/ledger';
 import {carriedCredits,type CreditFlows,type CreditYear} from '../src/bank/tax-credits';
 import {restrict} from '../src/bank/limitations';
 import {accrueIncomeTax,accrueParentTax,payIncomeTax,type TaxMonth} from '../src/bank/tax';
 import {cents} from '../src/core/money';
-import {credit,debit,post} from '../src/accounting/ledger';
 import {creditFlows,lossesAhead} from '../src/businesses/community';
 import {setup} from '../bin/servicing';
 import {ask,balance,bench,last,need,takes} from '../bin/community';
@@ -18,17 +17,19 @@ function blank(){
  Object.assign(t,{nol:0,stateNol:0,nolAtYearStart:0,stateNolAtYearStart:0,ytdTaxableIncome:0,stateYtdTaxableIncome:0,dtaLossCarryforward:0,valuationAllowance:0,allowanceForLoansAtLastStep:0});
  bank.ledger.balances.fill(0);
  bank.loans.allowance.fill(0);bank.loans.unfunded.fill(0);
+ while(openPeriod(bank.ledger)<6)closePeriod(c.chart,bank.ledger);
  return bank;
 }
 const flows=(o:Partial<CreditFlows>={}):CreditFlows=>({earned:0,taken:[],losses:0,impaired:0,amortized:0,...o});
 const fee=c.roles.serviceCharges;
-/** A month of the return with this taxable income before funds, in cents. Income stands alone in its accounts, cleared each month as a close would. */
+/** A month of the return with this taxable income before funds, in cents, closed as the game closes it. */
 function step(bank:ReturnType<typeof blank>,m:number,base:number,credits?:CreditFlows,outlook?:TaxMonth['outlook']){
  const {chart}=c,cash=c.roles.cash;
- for(const a of chart.leaves)if(!['asset','liability','equity'].includes(a.class))bank.ledger.balances[a.leaf]=0;
  if(base)post(chart,bank.ledger,{period:m,phase:'tax',source:'test',lines:base>0?[debit(cash,cents(base)),credit(fee,cents(base))]:[credit(cash,cents(-base)),debit(fee,cents(-base))]});
  if(m%3===0)payIncomeTax(c,bank,m);
- return accrueIncomeTax(c,bank,m,{quarterEnd:m%3===2,yearEnd:m%12===5,...(credits?{credits}:{}),...(outlook?{outlook}:{})});
+ const r=accrueIncomeTax(c,bank,m,{quarterEnd:m%3===2,yearEnd:m%12===5,...(credits?{credits}:{}),...(outlook?{outlook}:{})});
+ closePeriod(chart,bank.ledger);
+ return r;
 }
 const at=(bank:ReturnType<typeof blank>,code:string)=>Number(bank.ledger.balances[c.chart.leafByCode.get(code)??-1]);
 
@@ -64,21 +65,23 @@ describe('credits on the bank’s return (17 §§2–4)',()=>{
   for(let m=18;m<july;m++)step(bank,m,-100000);
   const r=step(bank,july,-100000,flows({taken:[[2027,200000]]}));
   expect([r.federal.current,r.credits?.back,bank.tax.payable]).toEqual([200000,200000,200000]);
+  step(bank,july+1,-100000);
   const september=step(bank,july+2,-100000);
   expect([september.federal.current,september.credits?.back,september.current]).toEqual([200000,200000,0]);
   // October pays it.
   step(bank,july+3,-100000);
   expect([bank.tax.payable,bank.tax.federalUnpaid]).toEqual([0,0]);
+  step(bank,28,-100000);
   const december=step(bank,29,-100000);
   expect(december.credits).toMatchObject({back:200000,used:0});
   expect(bank.tax.credits).toMatchObject({back:0,losses:0,saved:0});
   const january=step(bank,30,0);
   expect([january.federal.current,january.credits?.back,january.current]).toEqual([0,0,0]);
+  step(bank,31,0);step(bank,32,0);
   expect([step(bank,33,0).federal.unpaid,bank.tax.receivable]).toEqual([0,0]);
  });
  it('the losses funds pass through lower both returns, and a write-off neither',()=>{
   const plain=blank(),bank=blank();
-  post(c.chart,bank.ledger,{period:6,phase:'tax',source:'test',lines:[debit(c.roles.cash,cents(0)),credit(fee,cents(0))]});
   const a=step(plain,6,1000000),z=step(bank,6,1000000,flows({losses:300000}));
   expect([z.federal.base-a.federal.base,z.state.base-a.state.base]).toEqual([-300000,-300000]);
   expect(z.credits).toMatchObject({losses:300000,saved:Math.round(300000*.21)+Math.round(300000*.06)});

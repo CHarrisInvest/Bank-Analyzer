@@ -1,6 +1,7 @@
 import type {BusinessCase} from '@denovo/config';
 import type {Catalog} from '../bank/catalog';
 import type {GameState} from '../game/state';
+import {communityValuation} from './community-economics';
 import {expected,isFund,unfit} from './community-funds';
 import {agreement,bookOf,costOf,developmentHeld,fundRulesOf,holderOf,named,offersOf,staffOf,team,welfareCap,welfareCount} from './community';
 import {committed,promised,share} from './community-book';
@@ -29,8 +30,9 @@ export function communityView(c: Catalog, s: GameState, b: BusinessCase) {
     limit: { cap, ...count, room: Math.max(0, cap - count.total), share: q.limit, binds: holder !== 'parentSub', basis: 'Total capital at the last close. Counts loans, deposits, shares of tax credit funds and promises at what they are carried at before any allowance, and the bank’s money in its corporation once. Under the rules as they stand some of this may not count: check with counsel.' },
     developmentHeld: developmentHeld(s), team: team(q, partner, d?.seats ?? 0),
     breakEven: { monthlyCost: fixed, margin, balance: margin > 0 ? Math.ceil((fixed * 12) / margin) : null },
+    valuation: communityValuation(c, s, b, d),
     guidance: 'Funds that lend in poor places ask for loans under a business borrower’s rate, and community banks for deposits a little under the Treasury’s. Each offer stands one month. Taking one is a promise: the money leaves at the end of the month, or in four quarterly draws, and no one buys it back early. ' +
-      (holder === 'bank' ? 'Now and then a tax credit fund offers a share, which only you can sign for. Read its paper: without a good one it brings no credits. ' : '') +
+      (holder === 'bank' ? 'Now and then a tax credit fund offers a share, which only you can sign for. Read its paper: without a good one it brings no credits. A housing fund pays its credits over ten years from the month its homes are in service, a new markets fund on seven yearly dates. They pay up to three quarters of the bank’s federal tax, and what is left is carried for twenty years, each with its year; until the bank’s own record supports it, it is reserved. The cost runs off in tax expense as the credits and losses come, so a yearly date takes a year’s cost at once while its credit may wait for tax to pay. If a fund fails its tests, credits already used are taken back; one failed building does not write a housing fund down, a new markets fund is lost whole. ' : '') +
       (holder === 'parentSub' ? 'This corporation is the holding company’s: it lends its own cash, and the bank’s 15% limit does not reach it. ' : 'What the bank and its own corporation hold, and what they have promised, may not pass 15% of the bank’s capital and surplus. An order over it is refused. If capital falls later nothing is sold and what was promised is still paid. ') +
       'The rates are low by design. ' + (margin > 0 ? 'At them, about $' + (Math.ceil((fixed * 12) / margin / 1e7) / 10).toFixed(1) + ' million of loans would cover the desk’s own costs. ' : 'At them no amount of lending covers the desk’s costs. ') +
       'Below any size nothing is locked.',
