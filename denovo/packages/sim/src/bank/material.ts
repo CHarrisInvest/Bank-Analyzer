@@ -60,7 +60,7 @@ export interface MaterialLoan {
   stage: number;
   /** The borrower's own fortunes, in the logit of its default probability; never shown. */
   health: number;
-  /** What multiplies the loss on its default: 1, less once more collateral or a guarantee is taken; and moved by a storm that took more, or less, of its collateral than of its cohort's. */
+  /** What multiplies the loss on its default: 1, less once more collateral or a guarantee is taken. */
   cover: number;
   /** The grade its last review gave it (the tiers, then the criticized grades), and the month of that review. */
   rating: number;
@@ -562,9 +562,6 @@ export function stepMaterial(catalog: Catalog, grid: LoanGrid, book: MaterialBoo
     const draw = rng ? rng.uniform() : Infinity;
     const add = (list: Float64Array, amount: number) => (list[p] = (list[p] as number) + amount);
     const forecloses = foreclosure !== undefined && foreclosure.workout.forecloses[p] === 1;
-    // Two draws for each loan in a month a storm struck, whatever becomes of it, so that one loan's course leaves the others' luck alone.
-    const storm = foreclosure?.workout.struck;
-    const [struck, deep] = storm?.draws ? [storm.draws.uniform(), storm.draws.uniform()] : [1, 1];
     // What happens to a piece kept of a led credit is told to its desk, which shares it with the participants. The holders of a part of another loan are told too, and what of a charge is still to be collected.
     const tell = (kind: AgentEvent['kind'], before: number, amount: number, months?: number, back = 0) => {
       if (loan.titled) book.titleEvents?.push({ loan: loan.id, kind, before, amount, ...(months === undefined ? {} : { months, monthly }), ...(back > 0 ? { back } : {}) });
@@ -586,9 +583,6 @@ export function stepMaterial(catalog: Catalog, grid: LoanGrid, book: MaterialBoo
           add(flows.entered, loan.balance);
         } else if (draw < trouble + (1 - trouble) * (model.late[p] as number)) {
           moveStage(grid, book, loan, LATE.missed);
-          add(flows.entered, loan.balance);
-        } else if (storm && struck < storm.single(loan)) {
-          moveStage(grid, book, loan, deep < storm.troubled ? LATE.troubled : LATE.missed);
           add(flows.entered, loan.balance);
         }
         break;

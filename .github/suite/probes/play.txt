@@ -1,21 +1,3 @@
-storms.mts play 0
-storms.mts play 1
-storms.mts play 2
-storms.mts play 3
-storms.mts play 4
-storms.mts play 5
-storms.mts play 6
-storms.mts play 7
-storms.mts play 8
-storms.mts play 9
-storms.mts play 10
-storms.mts play 11
-storms.mts pairs 0 8
-storms.mts pairs 1 8
-storms.mts pairs 2 8
-storms.mts pairs 3 8
-storms.mts pairs 4 8
-storms.mts pairs 5 8
-storms.mts pairs 6 8
-storms.mts pairs 7 8
-storms.mts altered 0
+game.mts 096584692286b4a8163e3373b72e16d9537cc780 base sim:run --months 120 --checkpoints --profit
+game.mts 43e35a565bd1762620915eb7cb0fc09f885cafd9 reserve sim:run --months 120 --checkpoints --profit
+game.mts 5dc45a7717c59c1fce5caccdd42ffe6f99ecb005 interest sim:run --months 120 --checkpoints --profit
