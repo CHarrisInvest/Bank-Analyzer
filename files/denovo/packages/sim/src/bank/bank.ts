@@ -216,6 +216,7 @@ export function checkLoanLedger(catalog: Catalog, bank: PlayerBank): string[] {
   tie('underwriting inventory',held(bank.underwriting?.positions??[]),'1350',1);
   tie('loans to community development funds',bank.community?.loans??0,catalog.config.community.accounts.loans,1);
   tie('deposits at community development banks',bank.community?.deposits??0,catalog.config.community.accounts.deposits,1);
+  tie('shares of tax credit funds',bank.community?.funds??0,catalog.config.community.accounts.funds,1);
   tie('trust debt',bank.trustPositions?.reduce((n,x)=>n+x.debt,0)??0,'2235',-1);
   tie('allowance for credit losses', (bank.trustPositions?.reduce((n,x)=>n+x.acl,0)??0)+total(loans.allowance)+(loans.equipment?.acl??0)+(bank.community?.allowance??0), catalog.roles.allowance, -1);
   tie('reserve for unfunded commitments', total(loans.unfunded), catalog.roles.unfundedReserve, -1);

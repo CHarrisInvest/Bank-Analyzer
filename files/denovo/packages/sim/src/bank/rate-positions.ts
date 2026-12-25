@@ -206,8 +206,9 @@ export function ratePositions(catalog: Catalog, bank: PlayerBank, rates: MarketR
   }
   // Community development: loans at a fixed rate, repaid evenly once drawn, and deposits to their date. What does not pay has no rate.
   for(const h of bank.community?.holdings??[]){
-    if(h.late)continue;
-    const {quiet,until}=runs(catalog.config.community,h,nextMonth),loan=h.kind==='loan',[low,high]=catalog.config.community[h.kind].spread,key=curveKey(until);
+    // A share of a tax credit fund pays no rate either.
+    if(h.late||h.fund)continue;
+    const {quiet,until}=runs(catalog.config.community,h,nextMonth),loan=h.kind==='loan',[low,high]=catalog.config.community[loan?'loan':'deposit'].spread,key=curveKey(until);
     const discount=Math.max(0,treasuryYield(rates,Math.max(1,until))+(low+high)/2);
     add({line:LINE[loan?'loans.specialty':'dueFrom'],amount:h.balance,rate:h.rate,payments:loan?Math.max(1,until-quiet):NONE,quiet:loan?quiet:0,smm:0,until,floats:false,
       reset:discount,key,passUp:1,passDown:1,floor:0,discount,discountKey:key,valued:true,cell:-1,assumed:false});

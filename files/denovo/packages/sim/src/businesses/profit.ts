@@ -1046,7 +1046,7 @@ export function managementProblem(c: Catalog, s: GameState, packet: boolean, tic
         const own=s.entityBooks?.children.find(x=>x.scope===d.id),f=rows.find(f=>f.entity===(own?.id??1)&&f.product==='business.'+d.id),w=a.work,paid=own?.history.find(h=>h.period===i);
         if(!f||f.balance!==a.stock||f.interestIncome!==w.loanInterest+w.depositInterest||f.noninterestIncome||f.provision!==a.provision||f.platform!==a.cost||f.originations!==a.lent+a.drawn||
           f.rwa!==round(a.rwa)||f.noninterestExpense!==a.cost+(paid?.fee??0)+(paid?.order?.action==='commit'?paid.order.amount:0)||
-          !own&&f.cash!==w.loanInterest+w.depositInterest+w.principal+w.returned+w.recovered-a.paid-a.drawn-a.lent-a.placed)return 'Invalid community development attribution';
+          !own&&f.cash!==w.loanInterest+w.depositInterest+w.principal+w.returned+w.recovered-a.paid-a.drawn-a.lent-a.placed-a.invested)return 'Invalid community development attribution';
       }
       for(const d of s.entityBooks?.insurers??[]){
         const own=s.entityBooks?.children.find(x=>x.scope===d.id),held=statutoryAt(c,s.entityBooks,d.id,i);

@@ -1,4 +1,4 @@
-import type {CreditProgram,TaxCreditsConfig} from '@denovo/config';
+import {FUND_KINDS,type communityConfig,type CreditProgram,type FundKind,type FundPaper,type FundTerms,type TaxCreditsConfig} from '@denovo/config';
 import {roundHalfAway as round} from '../core/money';
 import {MONTHS_PER_YEAR as YEAR} from '../core/time';
 
@@ -7,9 +7,9 @@ import {MONTHS_PER_YEAR as YEAR} from '../core/time';
  * what a month brings, what a failure takes back, when the investment is written down and how its cost runs
  * off in tax expense. A month is a function of the one before, so a save can work it again.
  */
-export type FundKind='lihtc'|'nmtc';
-/** What a fund shows for its credits: the year they were allocated, the month in service, the county's median income against its area's, and the month the paper was signed. */
-export interface Paper {allocated:number;service:number;income:number;signed:number}
+export const isFund=(kind:string):kind is FundKind=>FUND_KINDS.some(k=>k===kind);
+/** The rules of credits, the calendar year of a month, and the rate a dollar of losses saves tax at. */
+export interface FundRules {credits:TaxCreditsConfig;year:(month:number)=>number;rate:number}
 /**
  * `credits` and `losses` are what the fund should still pass to the bank, `got` the credits it has had by tax
  * year, less those of a share that failed. `amount` is what was promised, `funded` what is paid, `balance`
@@ -18,7 +18,7 @@ export interface Paper {allocated:number;service:number;income:number;signed:num
 export interface Fund {kind:FundKind;service:number;amount:number;funded:number;balance:number;credits:number;losses:number;got:[year:number,amount:number][]}
 
 /** Why a fund's credits are not good, or nothing. `opened` is the month it is signed and `year` gives a month's calendar year. */
-export function unfit(q:TaxCreditsConfig,kind:FundKind,p:Paper|null,opened:number,year:(month:number)=>number){
+export function unfit(q:TaxCreditsConfig,kind:FundKind,p:FundPaper|null,opened:number,year:(month:number)=>number){
  if(!p)return 'No evidence of an allocation';
  if(p.signed>opened||opened-p.signed>q.fresh)return 'Evidence out of date';
  if(year(kind==='lihtc'?p.service:opened)>p.allocated+q[kind].within)return 'Allocation lapsed';
@@ -82,4 +82,33 @@ export function fundMonth(q:TaxCreditsConfig,x:Fund,month:number,year:number,fai
  const fund:Fund={...x,amount,balance,credits,losses,got};
  const over=k>=p.compliance||!credits&&!losses&&!got.length;
  return {fund:over&&amount===x.funded&&!balance?null:fund,credit:paid.credit,loss:paid.loss,lostCredit,taken,impaired,amortized};
+}
+
+type Rules=typeof communityConfig;
+const span=(q:FundRules,kind:FundKind,service:number)=>service+q.credits[kind].compliance-1;
+const cent=(x:number)=>Math.round(100*x)/100;
+/**
+ * A fund's share on offer at the end of `month`, to be signed in the next: its size, its price and its paper. One
+ * paper in `bad` is missing, stale, of a lapsed allocation or, for a new markets fund, of a county too well off.
+ */
+export function offered(q:Rules,x:FundRules,month:number,u:()=>number){
+ const {funds:f}=q,kind:FundKind=u()<f.housing?'lihtc':'nmtc',t=f[kind],opened=month+1,law=x.credits[kind];
+ const pick=(n:number)=>Math.min(n-1,Math.floor(u()*n)),between=([a,b]:readonly [number,number])=>cent(a+(b-a)*u());
+ const amount=t.sizes[pick(t.sizes.length)] as number,service=t.service[pick(t.service.length)] as number,price=between(t.price);
+ const fault=u()<f.bad?1+pick(kind==='nmtc'?4:3):0,dated=x.year(kind==='lihtc'?opened+service:opened);
+ const paper:FundPaper={allocated:dated-(fault===3?law.within+1:pick(law.within+1)),service:opened+service,income:between(fault===4?f.income.bad:f.income.good),
+  signed:opened-(fault===2?x.credits.fresh:0)-1-pick(x.credits.fresh)};
+ return {kind,amount,rate:0,months:span(x,kind,service),draws:t.draws,fund:{price,service,paper:fault===1?null:paper} as FundTerms};
+}
+/** Whether a fund on offer is one that could have been. */
+export function possible(q:Rules,x:FundRules,month:number,o:{kind:FundKind;amount:number;rate:number;months:number;draws:number;fund?:FundTerms|undefined}){
+ const t=q.funds[o.kind],f=o.fund,p=f?.paper,opened=month+1,{good,bad}=q.funds.income,law=x.credits[o.kind],within=(n:number,[a,b]:readonly [number,number])=>n>=a&&n<=b&&cent(n)===n;
+ return !!f&&t.sizes.includes(o.amount)&&t.service.includes(f.service)&&within(f.price,t.price)&&o.rate===0&&o.draws===t.draws&&o.months===span(x,o.kind,f.service)&&
+  (!p||p.service===opened+f.service&&p.signed<opened&&p.signed>=opened-2*x.credits.fresh&&(within(p.income,good)||o.kind==='nmtc'&&within(p.income,bad))&&
+   within(x.year(o.kind==='lihtc'?p.service:opened)-p.allocated,[0,law.within+1])&&
+   Number(opened-p.signed>x.credits.fresh)+Number(x.year(o.kind==='lihtc'?p.service:opened)-p.allocated>law.within)+Number(!within(p.income,good))<=1);
+}
+/** What the bank is due from a share as it signs it: credits only on a good paper, losses on any. */
+export function expected(q:Rules,x:FundRules,kind:FundKind,f:FundTerms,amount:number,opened:number){
+ return {credits:unfit(x.credits,kind,f.paper,opened,x.year)?0:round(amount/f.price),losses:round(amount*q.funds[kind].losses)};
 }

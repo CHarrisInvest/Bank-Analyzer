@@ -328,7 +328,7 @@ export function riskWeightedItems(catalog: Catalog, bank: PlayerBank, deductedDt
   // Community development: the bank's own loans and deposits, and those of its corporations, whose money stands among the other assets.
   if(bank.community){
     items.push(...bank.community.items);
-    listed+=bank.community.loans+bank.community.deposits+bank.community.below;
+    listed+=bank.community.loans+bank.community.deposits+bank.community.funds+bank.community.below;
   }
   for(const {pair,value:v} of bank.clientSwaps??[]){
     if(!v)throw Error('Missing client valuation');

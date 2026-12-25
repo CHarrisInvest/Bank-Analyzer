@@ -5,8 +5,8 @@ import type {Catalog} from '../bank/catalog';
 import {lendingLimits} from '../bank/material';
 import {netAssets} from '../bank/measures';
 import type {GameState} from '../game/state';
-import {carried,choose,committed,drawable,promised,reserveOf,riskItems,service,settle} from './community-book';
-import {acceptable,agreement,climateAt,costOf,holderOf,publishedCommunity,slotsOf,staffOf,welfareCap,type Close,type Desk} from './community';
+import {carried,choose,committed,drawable,invested,promised,reserveOf,riskItems,service,settle} from './community-book';
+import {acceptable,agreement,climateAt,costOf,fundRulesOf,holderOf,publishedCommunity,slotsOf,staffOf,welfareCap,type Close,type Desk} from './community';
 
 const same=(a:unknown,b:unknown)=>JSON.stringify(a)===JSON.stringify(b);
 const whole=(...xs:unknown[])=>xs.every(n=>Number.isSafeInteger(n)&&Number(n)>=0);
@@ -64,13 +64,13 @@ export function invalidCommunity(c:Catalog,s:GameState,packet:boolean,tick:boole
    if(given?!same(h.policy,given):standing&&!same(terms(h.policy),terms(standing)))return true;
    standing=h.policy;
    const firstOffer=h.offers[0]?.offer??0;
-   if(h.offers.length>(out||!h.seats?0:q.flow.draws)||h.offers.some((x,k)=>{
-    const bad=seen.has(x.offer)||Math.floor(x.offer/1000)!==m+1||x.offer%1000<1||x.offer!==firstOffer+k||!drawable(q,at?.rates??null,x);
+   if(h.offers.length>(out||!h.seats?0:q.flow.draws+Number(holder==='bank'))||h.offers.filter(x=>x.fund).length>1||h.offers.some((x,k)=>{
+    const bad=seen.has(x.offer)||Math.floor(x.offer/1000)!==m+1||x.offer%1000<1||x.offer!==firstOffer+k||!drawable(q,at?.rates??null,x,m,holder==='bank'?fundRulesOf(c):undefined);
     seen.add(x.offer);
     return bad;
    }))return true;
-   asked.set(m,(asked.get(m)??0)+h.offers.length);
-   const w=h.work,key=(child?.id??1)+':'+m,row=sums.get(key)??[0,0,0,0,0],now=[carried(h.book,'loan'),carried(h.book,'deposit'),-w.loanInterest,-w.depositInterest,-h.reserve];
+   asked.set(m,(asked.get(m)??0)+h.offers.filter(x=>!x.fund).length);
+   const w=h.work,key=(child?.id??1)+':'+m,row=sums.get(key)??[0,0,0,0,0,0],now=[carried(h.book,'loan'),carried(h.book,'deposit'),-w.loanInterest,-w.depositInterest,invested(h.book),-h.reserve];
    sums.set(key,now.map((v,k)=>v+Number(row[k])));
    if(holder!=='parentSub'){
     const x=held.get(m)??{sum:0,signed:false,capital:h.evidence.capital};
@@ -86,8 +86,8 @@ export function invalidCommunity(c:Catalog,s:GameState,packet:boolean,tick:boole
     const signed=choose(q,{offers:out?[]:prev?.offers??[],book:opening,order:h.order,policy:h.policy,evidence:h.evidence,rates:before?.rates??s.rates,cycle:prev?.cycle??1,part});
     if(!same({deals:h.deals,refusals:h.refusals},signed))return true;
    }
-   const {book,...flows}=service(q,opening,m,h.cycle,h.luck),r=settle(q,book,h.deals,m,h.means),reserve=reserveOf(q,r.book,m,h.cycle);
-   if(!same(flows,w)||!same(r.book,h.book)||h.drawn!==r.drawn||h.lent!==r.lent||h.placed!==r.placed||h.missed!==r.missed||h.failed!==r.failed||h.reserve!==reserve||
+   const {book,...flows}=service(q,opening,m,h.cycle,h.luck),r=settle(q,book,h.deals,m,h.means,fundRulesOf(c)),reserve=reserveOf(q,r.book,m,h.cycle);
+   if(!same(flows,w)||!same(r.book,h.book)||h.drawn!==r.drawn||h.lent!==r.lent||h.placed!==r.placed||h.invested!==r.invested||h.missed!==r.missed||h.failed!==r.failed||h.reserve!==reserve||
     h.means.own!==!!child||h.means.over&&holder==='parentSub'||!h.deals.length&&(h.means.free||h.means.over||!h.means.stands)||child&&h.deals.length&&h.means.free!==h.means.raw||
     h.provision!==reserve-(prev?.reserve??0)+w.chargedOff+w.lost-w.recovered)return true;
   }
@@ -105,7 +105,7 @@ export function invalidCommunity(c:Catalog,s:GameState,packet:boolean,tick:boole
   if(!r&&packet)continue;
   if(!r)return true;
   const {accounts:a}=q;
-  if([a.loans,a.deposits,a.loanInterest,a.depositInterest,...(owner===1?[]:[c.roles.allowance])].some((code,i)=>Number((i===2||i===3?r.activity:r.closing)[leafOf(c.chart,code)])!==Number(want[i])+0))return true;
+  if([a.loans,a.deposits,a.loanInterest,a.depositInterest,a.funds,...(owner===1?[]:[c.roles.allowance])].some((code,i)=>Number((i===2||i===3?r.activity:r.closing)[leafOf(c.chart,code)])!==Number(want[i])+0))return true;
  }
  return !same(s.bank.community,publishedCommunity(c,s,next-1));
 }

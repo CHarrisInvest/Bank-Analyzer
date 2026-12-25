@@ -4,8 +4,10 @@ import type {RiskWeightedItem} from '../bank/capital';
 import type {Catalog} from '../bank/catalog';
 import {lendingLimits} from '../bank/material';
 import {netAssets} from '../bank/measures';
+import {taxRate} from '../bank/tax';
+import {monthIndex} from '../core/ids';
 import {cents} from '../core/money';
-import {MONTHS_PER_YEAR as YEAR} from '../core/time';
+import {createCalendar,MONTHS_PER_YEAR as YEAR} from '../core/time';
 import {workingCopy} from '../corporate/books';
 import type {ValidationResult} from '../game/decisions';
 import {decisionsOf} from '../game/month/parts';
@@ -15,8 +17,9 @@ import {past} from '../macro/state';
 import type {EntityBooks} from './books';
 import {taxLate} from './books';
 import {freeCash} from './capital-markets';
-import {carried,choose,committed,cycleOf,matches,overdue,promised,quietMonth,reserveOf,riskItems,service,settle,share,solicit,
+import {carried,choose,committed,cycleOf,first,invested,matches,overdue,promised,quietMonth,reserveOf,riskItems,service,settle,share,solicit,
  type Deal,type Evidence,type Holding,type Means,type Offer,type Refusal,type Rules,type Service} from './community-book';
+import type {FundRules} from './community-funds';
 import {log} from './lifecycle';
 import {trustCash} from './securitization';
 import {deskCash} from './service';
@@ -36,7 +39,7 @@ interface Plan {
  /** Set in the credit phases, from the close before. */work:Service;reserve:number;
 }
 export interface Close extends Omit<Plan,'work'> {
- work:Omit<Service,'book'>;book:Holding[];provision:number;drawn:number;lent:number;placed:number;missed:number;failed:string;means:Means;
+ work:Omit<Service,'book'>;book:Holding[];provision:number;drawn:number;lent:number;placed:number;invested:number;missed:number;failed:string;means:Means;
  offers:Offer[];stock:number;queue:number;rwa:number;
 }
 export interface Desk {
@@ -45,7 +48,7 @@ export interface Desk {
 }
 /** What the bank's own books read of its desks: a department's holdings, and the risk weights of those and of its corporations'. */
 export interface BankCommunity {
- loans:number;deposits:number;late:number;allowance:number;unfunded:number;/** The same of its corporations: promises alone. */promisedBelow:number;
+ loans:number;deposits:number;/** Shares of tax credit funds. */funds:number;late:number;allowance:number;unfunded:number;/** The same of its corporations: promises alone. */promisedBelow:number;
  chargedOff:number;recovered:number;provision:number;
  items:RiskWeightedItem[];/** What of `items` stands on the balance sheet of a corporation, not of the bank. */below:number;
  holdings:Holding[];
@@ -57,6 +60,16 @@ export function communityDesk(b:BusinessCase,paid:number,mode:CommunityPolicy['m
  return {id:b.id,paid,expires:b.terms.community.expires,seats:0,policy:{mode,review:true,total:0,each:0,spread:0,loans:true,deposits:true},history:[]};
 }
 const rulesOf=(c:Catalog):Rules=>c.config.community;
+const fundRules=new WeakMap<Catalog,FundRules>();
+/** What a tax credit fund is judged by (17 §2), read once from the config. */
+export function fundRulesOf(c:Catalog):FundRules{
+ let x=fundRules.get(c);
+ if(!x){
+  const calendar=createCalendar(c.config.game.startDate);
+  fundRules.set(c,x={credits:c.config.taxCredits,year:m=>calendar.year(monthIndex(m)),rate:taxRate(c)});
+ }
+ return x;
+}
 /** What the desk holds now: in the middle of a month, once its losses and repayments are in, that. */
 export const bookOf=(d:Desk):Holding[]=>d.plan?.work.book??d.history.at(-1)?.book??[];
 export const offersOf=(d:Desk):Offer[]=>d.completed===undefined&&d.exit===undefined?d.history.at(-1)?.offers??[]:[];
@@ -204,7 +217,8 @@ const moneyIn=(c:Catalog,s:GameState,id:number)=>{
  const x=childOf(s.entityBooks,id);
  return (x?Math.max(0,netAssets(c,x.ledger.balances)):0)+(s.entityBooks?.pending??[]).reduce((n,o)=>o.id===id?n+paidIn(o):n,0);
 };
-const named=(o:Offer)=>(o.kind==='loan'?'community development fund ':'community development bank ')+o.offer;
+const NAMES={loan:'community development fund ',deposit:'community development bank ',lihtc:'housing tax credit fund ',nmtc:'new markets tax credit fund '};
+const named=(o:Pick<Offer,'kind'|'offer'>)=>NAMES[o.kind]+o.offer;
 
 /** News of the month: how likely failures are, and for each holding whether its borrower fails, from a generator of its own. Nothing is booked before phase 9. */
 export function clearCommunity(c:Catalog,s:GameState,draw:(()=>number)|null){
@@ -252,11 +266,12 @@ export function costCommunity(c:Catalog,s:GameState){
    ['8110',p.payroll],[c.config.authority.books.expense,p.cost-p.payroll],[c.roles.cash,-p.paid],[c.roles.accruedExpenses,p.paid-p.cost]]);
  }
 }
-type Paid=Pick<Close,'drawn'|'lent'|'placed'>&{more:number};
+type Paid=Pick<Close,'drawn'|'lent'|'placed'|'invested'>&{more:number};
 function settleBooks(c:Catalog,l:Ledger,id:number,month:number,r:Paid){
- const j=journal(c,l,id,month),{cash,allowance:reserve,provision}=c.roles,{loans,deposits}=rulesOf(c).accounts;
+ const j=journal(c,l,id,month),{cash,allowance:reserve,provision}=c.roles,{loans,deposits,funds}=rulesOf(c).accounts;
  j('corporate','loan',[[loans,r.drawn+r.lent],[cash,-r.drawn-r.lent]]);
  j('corporate','deposit',[[deposits,r.placed],[cash,-r.placed]]);
+ j('corporate','fund',[[funds,r.invested],[cash,-r.invested]]);
  j('corporate','provision',[[provision,r.more],[reserve,-r.more]]);
 }
 /** The bank's own view of its desks at a point of `month`, afresh from them: every reader of the bank's books takes it from here. */
@@ -266,7 +281,7 @@ export function publishedCommunity(c:Catalog,s:GameState,month:number):BankCommu
  const own=desks.filter(x=>x.holder==='bank').map(x=>x.d),subs=desks.filter(x=>x.holder!=='bank').map(x=>x.d);
  const sum=(ds:Desk[],f:(d:Desk)=>number)=>ds.reduce((n,d)=>n+f(d),0),row=(f:(h:Close)=>number)=>sum(own,d=>{const h=d.history.at(-1);return h?.month===month?f(h):0;});
  const weigh=(d:Desk)=>riskItems(q,bookOf(d),'community:'+d.id,c.config.capital.riskWeights.pastDue);
- return {loans:sum(own,d=>carried(bookOf(d),'loan')),deposits:sum(own,d=>carried(bookOf(d),'deposit')),late:sum(own,d=>overdue(q,bookOf(d))),
+ return {loans:sum(own,d=>carried(bookOf(d),'loan')),deposits:sum(own,d=>carried(bookOf(d),'deposit')),funds:sum(own,d=>invested(bookOf(d))),late:sum(own,d=>overdue(q,bookOf(d))),
   allowance:sum(own,d=>d.plan?.reserve??d.history.at(-1)?.reserve??0),unfunded:sum(own,d=>promised(bookOf(d))),promisedBelow:sum(subs,d=>promised(bookOf(d))),
   chargedOff:row(h=>h.work.chargedOff+h.work.lost),recovered:row(h=>h.work.recovered),provision:row(h=>h.provision),
   items:desks.flatMap(x=>weigh(x.d)),below:sum(subs,d=>carried(bookOf(d))),holdings:own.flatMap(bookOf)};
@@ -300,12 +315,12 @@ export function settleCommunity(c:Catalog,s:GameState,draw:(()=>number)|null,own
   const {b}=agreement(s,d.id),holder=holderOf(b.terms.line),{work,...lock}=p,{book:held,...flows}=work;
   const raw=child?deskCash(c,s,d):trustCash(c,s,0).cash,signing=p.deals.length>0;
   const base:Means={raw,free:signing?child?raw:freeCash(c,s,d.id):0,own:!!child,over:signing&&holder!=='parentSub'&&welfareCount(c,s).total>capOf(c,s),stands:true};
-  const close=(x:Means)=>{const r=settle(q,held,p.deals,month,x),reserve=reserveOf(q,r.book,month,p.cycle);return {...r,reserve,more:reserve-p.reserve};};
+  const close=(x:Means)=>{const r=settle(q,held,p.deals,month,x,fundRulesOf(c)),reserve=reserveOf(q,r.book,month,p.cycle);return {...r,reserve,more:reserve-p.reserve};};
   let means=base,r=close(means);
   // A funded pro forma: capital must still stand with the new holdings on the books of whoever holds them.
   if(signing&&!r.failed&&!stands(c,s,d,month,holder,r)){means={...means,stands:false};r=close(means);}
   settleBooks(c,(child??s.bank).ledger,d.id,month,r);
-  const {more,...rest}=r,offers=draw&&working.includes(d)?solicit(q,s.rates,month,asked,draw,working.indexOf(d),working.length):[];
+  const {more,...rest}=r,offers=draw&&working.includes(d)?solicit(q,s.rates,month,asked,draw,working.indexOf(d),working.length,holder==='bank'?fundRulesOf(c):undefined):[];
   asked+=offers.length;
   delete d.plan;
   d.history.push({...lock,work:flows,...rest,provision:more+p.reserve-(d.history.at(-1)?.reserve??0)+flows.chargedOff+flows.lost-flows.recovered,means,offers,
@@ -313,7 +328,7 @@ export function settleCommunity(c:Catalog,s:GameState,draw:(()=>number)|null,own
    rwa:riskItems(q,r.book,'',c.config.capital.riskWeights.pastDue).reduce((n,x)=>n+x.exposure*x.weight,0)});
   if(r.missed)log(s,b,'Draws of '+r.missed+' cents wait for cash. Nothing new is taken on before they are paid.',true);
   if(r.failed)log(s,b,'New holdings not taken: '+r.failed+'.',true);
-  else if(signing)log(s,b,'Took '+p.deals.map(x=>named(x.offer)).join(', ')+'. Paid out '+(r.lent+r.placed)+' cents.');
+  else if(signing)log(s,b,'Took '+p.deals.map(x=>named(x.offer)).join(', ')+'. Paid out '+(r.lent+r.placed+p.deals.reduce((n,x)=>n+(x.offer.fund?first(x.amount,x.offer.draws):0),0))+' cents.');
   if(d.exit!==undefined&&!r.book.length&&!p.unpaid&&!p.cost)d.completed=month;
  }
  publish(c,s,month);

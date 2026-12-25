@@ -563,8 +563,8 @@ export function registerCommunity(bank:BankConfig,chart:ChartOfAccounts){
  });
  return businessCatalog(lines,bank,chart,{templates:new Map([['community',['financeOfficer','opsSpecialist']]]),approvals:[],macro:[],engines:new Map([['community',{family:'community',
   entities:['bank','bank_sub','bhc_sub'],modes:['partner','build','liftout','buy'],metric:'dollars',products:[],
-  accounts:{cash:'asset',loans:'asset',deposits:'asset',allowance:'asset',loanInterest:'interestIncome',depositInterest:'interestIncome'},effects:[],kpis,validate(line){
+  accounts:{cash:'asset',loans:'asset',deposits:'asset',funds:'asset',allowance:'asset',loanInterest:'interestIncome',depositInterest:'interestIncome'},effects:[],kpis,validate(line){
    const at=(code:string)=>bank.coa.accounts.find(a=>a.code===code)?.callReport?.line;
-   if(at(String(line.accounts.loans))!=='RC 4.b'||at(String(line.accounts.deposits))!=='RC 1.b'||at(String(line.accounts.loanInterest))!=='RI 1.a.(6)'||at(String(line.accounts.depositInterest))!=='RI 1.c')throw Error('Expected RC 4.b, RC 1.b, RI 1.a.(6) and RI 1.c');
+   if(at(String(line.accounts.loans))!=='RC 4.b'||at(String(line.accounts.deposits))!=='RC 1.b'||at(String(line.accounts.funds))!=='RC 11'||at(String(line.accounts.loanInterest))!=='RI 1.a.(6)'||at(String(line.accounts.depositInterest))!=='RI 1.c')throw Error('Expected RC 4.b, RC 1.b, RC 11, RI 1.a.(6) and RI 1.c');
   }}]])});
 }
