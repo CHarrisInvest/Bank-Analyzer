@@ -40,6 +40,7 @@ export function businessSteps(parts: EngineParts, work: MonthWork): MonthSteps {
     lockDecisions: [
       (state, ctx) => {
         delete work.fiduciary;
+        delete work.taken;
         delete work.marketing.campaigns;delete work.marketing.programPrices;delete work.programs;delete work.clearPrograms;
         lockAllocation(state);
         if (!state.businesses.cases.length) return;

@@ -28,7 +28,7 @@ import { technologyEffects } from '../game/technology';
 import type { GameState } from '../game/state';
 import { GROWTH_AT } from '../regional/state';
 import { countyCustomers } from '../game/customers';
-import { distribute, clearPool, countyPools, nationalAdvisers, replacements } from './demand';
+import { distribute, clearPool, countyPools, nationalAdvisers, noWins, recordWins, replacements } from './demand';
 import { deskCash, plan, serviceCosts, type ServiceClose, type Services } from './service';
 import type { Catalog } from '../bank/catalog';
 
@@ -257,6 +257,7 @@ export function compete(
     return [[d.id,x] as const];
   }));
   const media=new Map<number,number>();
+  const taken = work.taken = noWins();
   for (const p of book.markets) {
     const local = offices(p.county),
       share = network ? local / network : 0;
@@ -371,6 +372,7 @@ export function compete(
     Object.assign(p,p.pool==='cards'
       ?cardContest(c,market,bids,change,work.marketing.cardLeads?.get(p.county)??[],funnel,credit?.approval)
       :clearPool(market,bids,change));
+    recordWins(taken, cfg, p, change);
     if(p.pool==='merchant')for(const w of p.awards){
       const bid=relevant.find(l=>l.d.id===w.id);
       if(!bid?.b.terms.merchant)continue;
