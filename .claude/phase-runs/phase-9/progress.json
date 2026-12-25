@@ -2,21 +2,21 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 981,
+  "sequence": 982,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-25T13:33:33.609Z"
+    "heartbeat": "2026-12-25T13:35:17.096Z"
   },
   "base": "204a2564c110d888860d9625e2e600e80d657f30",
-  "candidate": "b3f904d200fb3fcaca0951e509bc934948108f18",
+  "candidate": "40bb4c36b83afc0a9789ab43653052a232ab441f",
   "files": [
     {
       "path": "denovo/README.md",
       "mode": "100644",
-      "blob": "de38fbb0b0cff21ca4c5b4ee417f704a53f6f199",
-      "bytes": 583387,
-      "sha256": "b789f5e16b1878ba4e9b75d5ffa64551a4a36a49082b19deb97bb20d91f1e28e"
+      "blob": "f302c4cc2d787843e85c2f439c082820bf6f2709",
+      "bytes": 584110,
+      "sha256": "d30c78cb1305a1df98ff98b0c4f9f8dc55e1b86880525955e96075b806dbdeb9"
     },
     {
       "path": "denovo/apps/web/src/labels.ts",
@@ -644,23 +644,23 @@
     {
       "path": "docs/spec/24_design_decisions_and_realism_notes.md",
       "mode": "100644",
-      "blob": "4e436cfa3367a3bfe9a94afaddf667ac607fc84d",
-      "bytes": 1186815,
-      "sha256": "98e0d93670d52b99bc4b4c4cb7b1fb210eda382ac249282ac94688d0e0dfa695"
+      "blob": "2c698f6721a69f2265e82d56df65435c5bcef7d7",
+      "bytes": 1187225,
+      "sha256": "8fbe8699f95160a9f76c26d570f43ba6bb3ff1d1bcc95ff8837c2bedf2a6b51c"
     },
     {
       "path": "docs/spec/OWNER_DECISIONS.md",
       "mode": "100644",
-      "blob": "417657c7a82791e1a51be5ee328611bcc596a2f7",
-      "bytes": 624185,
-      "sha256": "c9b91843ec94aee0a1a969f72a1f8a9f43aa35e3a04c5cfe98e8c22240f83ac9"
+      "blob": "10dc61fb4065eee0b2baca1152f6de385f63aaa0",
+      "bytes": 624599,
+      "sha256": "cb6c803fd17a6708e0cbf9c2502678f60c60348e724c58db162f19e215e293bb"
     },
     {
       "path": "docs/spec/STATUS.md",
       "mode": "100644",
-      "blob": "fd3699b853931bc5b0f1aba7dbcf87f35b00f988",
-      "bytes": 297651,
-      "sha256": "df5aa1c9462765ea2fda1f71a3ec0a682b63c7eb57a9e4f545f1e92000ff224b"
+      "blob": "c58bed64be50332ff2344298154cad43d7b01769",
+      "bytes": 298085,
+      "sha256": "9d08a53722da198199d13ac92b60ac3b3230ed3217cc1582f1ac0d4b16c44798"
     }
   ],
   "evidence": [
@@ -5349,8 +5349,8 @@
     "ciCheck": null,
     "nextAction": "Unit a's builder mends the load check (point 5, A); then GitHub, the recheck of point 5 by r1 and r2, records, chain, commit"
   },
-  "parent": "bddef6b7d581379e3fb024a42f6805b9aa59645f",
+  "parent": "d7624b699d2c06d7e65ee510e9503472ab2d45d8",
   "event": "save",
-  "nonce": "127806bc-fa1b-4a4d-878a-0c3622c9afab",
-  "recordedAt": "2026-12-25T13:33:33.609Z"
+  "nonce": "edbd53e2-b837-4794-b7a0-033e40b4527d",
+  "recordedAt": "2026-12-25T13:35:17.096Z"
 }
