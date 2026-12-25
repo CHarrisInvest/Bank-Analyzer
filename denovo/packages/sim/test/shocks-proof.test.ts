@@ -54,7 +54,7 @@ describe('a line approved and not opened', () => {
 });
 
 describe('a failure that cost the bank nothing', () => {
-  it('is known by its draw: a save without it is refused, and one that says the month was spared', async () => {
+  it('is known by its draw: a save without it is refused', async () => {
     suppliers.annual = 0;
     const m = await import('../bin/title-company');
     const b = m.busyBench();

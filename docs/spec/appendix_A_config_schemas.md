@@ -17,7 +17,7 @@ packages/config/
   game.json                     # global settings, difficulty presets, calendar (FOMC months, report timing)
   macro/model.json              # national model parameters, regimes, shocks
   macro/regional.json           # sector factor definitions, shrinkage settings
-  macro/disasters.json          # hazard mapping from NRI, seasonality, effect sizes
+  macro/shocks.json             # storms' effects, offices, outside companies that fail (hazards by county: macro/regional.json)
   macro/outlook.json            # consensus construction parameters, survey name
   markets/tam.json              # TAM flows, contestable fractions, seasonality
   markets/clearing.json         # logit coefficients by segment, partial adjustment

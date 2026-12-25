@@ -8173,6 +8173,9 @@ Cover does not save this company. It writes near $1M of premium a year, far unde
 such a shore cover costs over $2M a year. The storms cost more on its side because its capital lets it cover more.
 What cover does is carry it through the second storm above its minimum, and keep its state away.
 
+*Since Stage 33* the nation's storms are drawn once for everybody, and the same two are centered in the third county, over the border. Without cover they cost
+$634,748.42 and $1,744,904.44, and the company is not taken over: it ends with $7,089,220.66. With cover they cost $982,384.48 and $2,315,520.61, of which the reinsurer bears $67,327.54 and $939,822.18 at the close of each month.
+
 **The way out.** After 20 months a company's last twelve point to a price of $5,737,568.08 ($4,016,297.65 in a bad market), beside a
 surplus of $9,098,445.39 that is its own. It is offered, nobody buys and nothing is paid. The end is signed in month 52,
 the last claim is paid by 99, and $5,129,132.08 goes home.
@@ -8693,7 +8696,7 @@ Over that charge the bank's row bears $26,450.21 a month by revenue and $23,382.
 
 On its own costs the price decides: 170,465 accounts at 15% less, 129,321 at the usual price and 86,848 at 15% more. A new step may undo a profit: the second from 100,001 accounts to 104,890 at the high price, the third from 200,001 to 202,099 at the low one. Misses, kept:
 
-- **The base case itself, if the company's own people and work bear common costs by revenue: 251,877 accounts, 1,877 over the band.** By risk weight it is inside, at 238,417.
+- **The base case itself, if the company's own people and work bear common costs by revenue: 251,877 accounts, 1,877 over the band.** By risk weight it is inside, at 238,417. Since Stage 33 a supplier's failure in the game they are measured in makes the first 251,854.
 - **Above the band, 18 of 90, all on the two bases as they would weigh.** By revenue every case at the usual price and the low one, twelve; by risk weight every case at the low one, six. The band's estimate did not count such costs.
 - **Never recovered in ten years, 7 of 18 on own costs.** One in ordinary times, at the lowest price and the fewest requests. Six in the downturn: the lowest price at every pace, the usual price at 4 and 7 requests and the high one at 4. Six of the seven pay their way by the end, too late to recover the opening and early losses.
   In the other, the lowest price and pace in a downturn, too few clients come in ten years to fill the platform to its break-even.
@@ -8730,4 +8733,101 @@ pnpm sim:run --months 120 --industry --planning --profitability --span trailing 
 | The final version on GitHub, with the chain: from this stage its fourteen steps run there, on several machines, by the same commands and the same judgment (the owner, 25 December 2026; 9.32.41) | Passed, run 51847980199 on tree a65d0be6, in 22 minutes: 4,731 tests in 334 files and 88 browser tests, each exactly once, lint, types and every example; 195 runs of long play, none bad; all 126 deliberate errors caught; all fourteen steps. A run before it, 51845879727, passed the same on the version without the last five tests |
 | The timed ten-year game, by itself on the coordinator's machine | Passed. A forecast of 24 months 192 ms (a stage may take 225), a preview 238 (450), mean month 917 (2,250), slowest quarter-end 1,233 (4,500), the save 26.5 MB (40) |
 | Default game over ten years, no processor | `f83a3d6d581c357b` at 24 months, `993d6f234de26eb9` at 120: Stage 31's own hashes, so no pin moves and every figure is as there, $83,920.47 in the quarter to month 36 among them. Save 26,517,749 bytes |
+| Checks on GitHub | They run on the pushed commit, so the result is in the DONE record on `phase-9-checkpoints` and in STATUS with the next stage |
+
+## Shared shocks
+
+`pnpm sim:run --shocks-example` (about 7 seconds) puts one storm by hand on an invented bank's home county beside the same game without it,
+then a storm and a failed supplier in one month, each alone and both, and then plays two years of a stormy coast as the seed draws it. Three invented
+counties and four banks; nothing reads the shipped data. Dollars are in millions where the output says so, months counted from zero.
+
+| | |
+|---|---|
+| A storm | Drawn once a month for the nation, by the odds and sizes shipped for each county. One event may strike several counties, across a state line too |
+| Jobs and income | Half a point of unemployment and 1% of income for each 1% of buildings destroyed, at most 5 points and 10%. They fade as any swing of a county does |
+| Money | Half of what insurers pay and federal aid of a tenth of the damage come to accounts in the county over months 1 to 9, and leave over 10 to 36 |
+| Rebuilding | A quarter of the damage is borrowed over months 3 to 36 |
+| Loans on real property | Lose 40% of what was destroyed off their collateral. 3% fall behind for each 1% destroyed, other loans half that, a quarter at most; nine in ten catch up |
+| The bank's offices | Shut for one month from 2% destroyed and three from 20%. Repairs insurers do not pay, and $25,000 each to clear up |
+| A company that fails | One in a hundred a year. Down for one to three months from the month after. Three months of a platform's fees, or a quarter of what was paid to open with it, and $10,000 at the least |
+| Who takes nothing | Servicing, trusts' loans, community holdings, trusts and wealth, swaps; leases, title and mortgages feel it through jobs and closings |
+
+### Shared shocks worked examples
+
+**One storm.** A tenth of the home county's buildings, in month 6. The struck game less the same without the storm:
+
+| Months after | Unemployment | Income | County deposits | County business loans | The bank's deposits | The bank's loans | Other banks' loans behind |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 0 | +5.0 points | −10.0% | −$1.62M | +$7.70M | −$1.10M | −$0.19M | +$437.12M |
+| 3 | +4.4 | −8.1% | +$61.41M | +$0.13M | +$1.28M | −$8.60M | +$55.46M |
+| 9 | +3.4 | −5.3% | +$189.56M | +$5.48M | +$2.76M | −$7.05M | +$11.65M |
+| 24 | +1.8 | −1.8% | +$68.15M | +$12.98M | −$9.76M | −$2.72M | +$5.04M |
+| 36 | +1.1 | −0.8% | −$27.31M | +$28.04M | −$10.63M | −$0.89M | +$3.45M |
+
+The money comes for nine months and is gone by month 36. What stays under the calm game then is the people who left for want of jobs.
+
+**A storm and a supplier in one month.** A twentieth of the home county, and the provider of the bank's core, beside the game with neither:
+
+| Month 6 | Repairs and clearing up | The failure | Retail satisfaction | Marks against vendor risk | Net income of the year |
+|---|---:|---:|---:|---:|---:|
+| The storm | $45,670.01 | — | −2.98 | 0 | −$11,413 |
+| The supplier | — | $22,402.41 | −2.98 | 1 | −$17,815 |
+| Both | $45,670.01 | $22,402.41 | −5.96 | 1 | −$18,210 |
+
+Each is paid once, and the lines stop for one month and not two.
+
+**As drawn.** On the stormy coast six storms strike in 24 months, in months 1, 14 and 15, each taking 0.4% to 0.8% of the buildings of one to three counties. None is large enough to shut an office.
+
+### Shared shocks in the standard game
+
+The standard ten-year game's results move for the first time since Stage 27, on the owner's word (9.33.2). Storms strike a county of the bank in five months, and no company it relies on fails, so that
+switching suppliers on moves nothing in it.
+
+| | Before | With storms and suppliers |
+|---|---:|---:|
+| Hash at 24 months | `f83a3d6d581c357b` | `8e3a52ae74803e89` |
+| Hash at 120 months | `993d6f234de26eb9` | `be67fe331b72f21d` |
+| Net income, quarter to month 36 | $83,920.47 | $53,287.59 |
+| Release of the tax reserve, month 45 | $417,758.22 | $415,221.57 |
+| Net income of year 5 | $1,946,862.90 | $1,987,472.15 |
+| Provisions, ten years | $13,959,384.45 | $15,208,415.76 |
+| Net income, ten years | $9,215,924.10 | $8,093,531.53 |
+| Assets at the end | $383,685,392.32 | $391,990,116.34 |
+| Loans at the end | $205,978,040.85 | $208,840,824.05 |
+| CET1 at the end | $37,715,924.10 | $36,593,531.53 |
+| Alerts | 122 | 133 |
+
+These are the reviewed version's. After correction round 1: To be filled by the coordinator.
+
+**The older examples.** Nearly every `--*-example` run prints other figures than its section of this file, since these games share a seed in which a supplier fails in the first month. Those that do not are
+`--business-example`, `--group-example`, `--loan-market-example`, `--mortgage-example` and `--abl-example`, which plays with no company failing. The sections keep the figures of their own stages. With `suppliers.drawn` false all but the insurer's print them again.
+
+### Stage 33 verification
+
+Phase 9 Stage 33, 25 December 2026. Reproduce from `denovo/` with Node 24 and pnpm 12.26.0:
+
+```sh
+pnpm sim:run --shocks-example
+pnpm exec vitest run packages/config/test/shocks packages/sim/test/shocks
+pnpm exec vitest run packages/sim/test/save.test.ts packages/sim/test/economy-game.test.ts
+pnpm sim:run --months 120 --industry --planning --profitability --span trailing --checkpoints
+```
+
+| Check | Result |
+|---|---|
+| Switched off, the game before | The standard game at 24 and 120 months with the storms off, before suppliers were built: Stage 32's two hashes. On the joined version, both off: three seeds of 60 months on a stormy coast, a group with an insurer and an agency for 36, ten months on the supplied data, and their forecasts, all the same to the last bit |
+| Early review of units 1 and 2 | Failed on two findings, and found no wrong cent. No test struck a loan of which others hold a part: with a led credit's storm taken out all 46 tests passed. And interest missed was not all paid, 53% of it, which nobody had said. By hand: 300 years of storms at the shipped odds (295.2 county strikes a year against 298.8), 208 plays of orders on offices around a storm, the allowance rebuilt within 0.01%, and half the home county destroyed for 48 months. `evidence/s33-e1-report.md` on `phase-9-checkpoints` |
+| Its correction and recheck | Passed. Led, titled and SBA loans struck and followed to their end, the interest test exact, and a month marked as given refused where the journal shows a storm. 192 good saves opened, none refused. `evidence/s33-e1-recheck.md` on `phase-9-checkpoints` |
+| Joined onto Stage 32, on GitHub: run 51850523822, tree d41fdb67 | 4,843 tests in 349 files, 4,766 passed; the other 77 are figures moved by a supplier in the first month, and pass with suppliers off (run 51851674379, where 15 cases about suppliers themselves fail, as they must). 87 of 88 browser tests: one looked for the old sentence of the Disasters screen. 65 runs of long play, 44 of them lines whose companies fail at 60% a year, none bad. All 85 deliberate errors caught. Every fixed check passes, the profit by month 36 among them. `evidence/s33-suite-e.md` and `evidence/s33-suite-off.md` on `phase-9-checkpoints` |
+| Older tests set again, on the owner's word | 17 files, one cause, no assertion dropped. Beside them the asset-based lending bench plays with no company failing, one credit is asked at 4.99 times the bank's limit in place of 5, one test takes the size of a sum that rounded to −0, and the browser test looks for the new sentence. `evidence/s33-older-tests.md` on `phase-9-checkpoints` |
+| Full review, money, capital and "once" | Failed on two findings. A partner's line approved and never opened paid $20,000 for its company's failure. And the joint table had no row for the reinsurer, other banks, satisfaction, sold and led parts, the processor and rebuilding loans: a processor given an outage in every storm failed no test. By hand to the cent: a group's storm month on two seeds and three storms, the insurer's $253,270.64 and two storms of $419,352.08, three platforms' failures, the processor's credits and repair, and 70 months of a group with half its home county or more destroyed three times. `evidence/s33-q1-report.md` on `phase-9-checkpoints` |
+| Full review, who relies on whom, saves, forecasts, tests | Failed on four findings, none of which corrupts a book. An agency's second carrier was in no register. A failure that cost the bank nothing could be cut from a save. A merchant line stopped in the month of the failure, one month early. And the rule that stops a line could be taken out of 13 lines with no test failing. 18 kinds of line played through failures with every general order, and 576 good saves opened, none refused. `evidence/s33-q2-report.md` on `phase-9-checkpoints` |
+| Correction round 1 of 2 | All six mended. A line relies on nobody until its opening is paid. The joint table has 18 rows of owners and 30 desk files that take nothing, each with its part or its reason, and traces five games to the cent: the group, a reinsurer that bears something, a processor at work, a credit led, and the same with a part sold by title. Both of an agency's carriers are in the register. A save proves each failure by its draw, played for 40 months at 70% a year in four games, saved and loaded every month. The month of a failure is worked in the five lines that lost it. Thirteen more desks are stopped beside a twin that goes on. 24 new deliberate errors, 109 in all; these and eight whose lines changed were caught, two of them once a test was made stronger. Both switches off, the game is Stage 32's to the last bit still. No figure of `shocks.json` changed. `evidence/s33-u3-handoff-b.md` on `phase-9-checkpoints` |
+| Recheck of round 1, first half: money, the joint table, older tests | To be filled by the coordinator |
+| Recheck of round 1, second half: the register, saves, the month of a failure, the new tests | To be filled by the coordinator |
+| The corrected version on GitHub: every test, the examples, long play, 109 deliberate errors, the fixed checks | To be filled by the coordinator |
+| Final verdict, by a third who has read none of it | To be filled by the coordinator |
+| W13, three alternating pairs, on the coordinator's machine alone | To be filled by the coordinator |
+| The final version on GitHub, with the chain | To be filled by the coordinator |
+| The timed ten-year game, by itself on the coordinator's machine, with the slowest month of its first year, when the nation's table is worked out | To be filled by the coordinator |
 | Checks on GitHub | They run on the pushed commit, so the result is in the DONE record on `phase-9-checkpoints` and in STATUS with the next stage |

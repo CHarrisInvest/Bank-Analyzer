@@ -339,7 +339,7 @@ it('serves simultaneous trust, wealth, brokerage and insurance, carving annuitie
         ...need(example.annuity),
         agencyId: 1,
         carrier: mandate.carrier,
-        replacement: mandate.alternate?.carrier ?? 'second',
+        replacement: mandate.alternate?.carrier ?? 'other',
         arrangement: 'trail',
       },
     },
@@ -681,7 +681,7 @@ it.each(['upfront', 'trail'] as const)(
       ...need(example.annuity),
       agencyId: 1,
       carrier: 'first',
-      replacement: 'second',
+      replacement: 'other',
       arrangement,
     };
     openBroker({ ...example, annuity }, s);
@@ -706,7 +706,7 @@ it.each(['upfront', 'trail'] as const)(
         Math.round(0.01 * (prior.claim - prior.annuityClaim - prior.primaryClaim)),
     );
     expect(after.payout).toBe(Math.floor(((after.collected + after.immediate) * 35 + 50) / 100));
-    expect(flow.placing).toBe('second');
+    expect(flow.placing).toBe('other');
     expect(flow.primaryPrincipal).toBeGreaterThan(0);
     expect(flow.primaryPrincipal + flow.premium).toBe(flow.principal);
     if (arrangement === 'trail') {
@@ -854,7 +854,7 @@ it('refuses unnamed direct counterparties and reverses a failed $100 annuity fee
       annuity: {
         source: 2,
         carrier: 'first',
-        replacement: 'second',
+        replacement: 'other',
         placing: 'first',
         premium: 333333,
         principal: 333333,

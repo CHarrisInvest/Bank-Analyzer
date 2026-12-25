@@ -202,6 +202,9 @@ collateral_value_at_default = original_value × HPI/CRE index path (local) × di
 Unsecured LGD 75–90%; auto via used-vehicle index; ag via farmland values; C&I via collateral
 type. Recoveries for unsecured arrive over 6–24 months post charge-off.
 
+**9.33.11 and 34, 25 December 2026.** A storm takes 40% of the share destroyed off the collateral of loans on
+real property, a pool by the share of its loans in the county and a loan kept one by one in its own county.
+
 ### 7.3 Exposure at default
 
 Term loans: amortized balance. Revolvers: `drawn + CCF × undrawn` with CCF rising in stress
@@ -223,6 +226,11 @@ States: Current → 30–59 DPD → 60–89 DPD → 90+ DPD (accruing or nonaccr
 Foreclosure / OREO, with cure transitions back to current. Monthly roll rates derive from PD
 so that cumulative defaults match the hazard, with product-specific cure rates (higher for
 mortgages with forbearance; low for cards past 60 days).
+
+**9.33.13–14, 25 December 2026.** Of the loans still paying in a struck county some miss a payment: 3% of
+those on real property for each 1% destroyed, half that of others, a quarter at most. A tenth of them are in
+trouble; the rest catch up and pay one month's interest. Until Stage 34 a loan one payment behind carries no
+reserve, and what more it missed is not paid (9.33.5–6).
 
 ### 8.2 Charge-off timing (FFIEC retail policy, simplified)
 
