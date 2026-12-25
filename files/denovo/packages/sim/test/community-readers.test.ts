@@ -46,8 +46,8 @@ describe('what the bank holds in community development reaches every reader of i
   expect(need(item(held,'otherAssets')).exposure).toBe(need(item(without,'otherAssets')).exposure);
   expect(need(held.bank.capital).riskWeightedAssets-need(without.bank.capital).riskWeightedAssets).toBe(25000000+10000000+15000000);
   const on=need(held.bank.capital).items.reduce((n,x)=>n+(x.offBalance?0:x.exposure),0);
-  expect(on).toBe(need(held.bank.capital).totalAssets+held.bank.capitalBasis.allowance-held.bank.capitalBasis.excludedFromAssets-need(held.bank.capital).deductedLossCarryforwardDta-need(held.bank.capital).deductedTimingDta);
-  expect(held.bank.capitalBasis.allowance-without.bank.capitalBasis.allowance).toBe(last(held).reserve);
+  expect(on).toBe(need(held.bank.capital).totalAssets+need(held.bank.capitalBasis).allowance-need(held.bank.capitalBasis).excludedFromAssets-need(held.bank.capital).deductedLossCarryforwardDta-need(held.bank.capital).deductedTimingDta);
+  expect(need(held.bank.capitalBasis).allowance-need(without.bank.capitalBasis).allowance).toBe(last(held).reserve);
  });
  it('the leverage framework’s test of what is off the balance sheet',()=>{
   expect(unusedCommitments(c,held.bank)).toBe(unusedCommitments(c,without.bank));

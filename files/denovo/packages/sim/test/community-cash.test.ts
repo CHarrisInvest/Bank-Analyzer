@@ -49,14 +49,14 @@ describe('a payment that falls due without the cash for it',()=>{
   const e=bench(rich),s=e.working(sub,200000000);
   let seen=0;
   for(let m=0;m<30&&!seen;m++){
-   const cash=balance(e.engine,child(s).ledger,'1120')-s.bank.tax.payable*0;
+   const cash=balance(e.engine,child(s).ledger,'1120');
    if(cash>10000000&&status(s)==='effective')e.sign(s,e.order(s,takes(...ask(s,[{kind:'deposit',amount:10000000}]))));
    e.play(s);
    seen=taxLate(child(s),s.meta.monthIndex-1);
    expect(balance(e.engine,child(s).ledger,'1120')).toBeGreaterThanOrEqual(0);
    e.engine.load(e.engine.save(s));
   }
-  expect(child(s).history.every(h=>h.settlement.federal.paid>=0)).toBe(true);
+  expect(seen).toBeGreaterThan(0);
  });
  it('its owner may bring what it lacks once it is suspended or winding down, and no more',()=>{
   const s=cdc();
@@ -226,7 +226,7 @@ describe('a save',()=>{
   expect(p.result.ok).toBe(true);
   expect(engine.hash(s)).toBe(before);
   b.send(s,takes(...ask(s,[{amount:25000000}])));
-  const x=need(engine.businesses(s)[0]) as unknown as {community:{limit:{cap:number;total:number;room:number;binds:boolean};held:number;guidance:string;breakEven:{balance:number}}};
+  const x=need(engine.businesses(s).cases[0]) as unknown as {community:{limit:{cap:number;total:number;room:number;binds:boolean};held:number;guidance:string;breakEven:{balance:number}}};
   expect(x.community).toMatchObject({held:25000000,limit:{total:25000000,binds:true,room:x.community.limit.cap-25000000}});
   expect(x.community.guidance).toContain('15%');
   expect(x.community.breakEven.balance).toBeGreaterThan(1e9);
