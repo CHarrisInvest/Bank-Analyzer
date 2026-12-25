@@ -9,6 +9,9 @@ import {bears,estimate,factorOf,policiesOf,sum,ticketOf} from './insurer-book';
 import {inForce,labelOf} from './insurer-cover';
 import {bondMarket,floatOf,valueOf,yieldsOf} from './insurer-float';
 import {appointable,asReported,grossAndNet,premiumByCounty,ratios,yearlyCost,type Book,type Work} from './insurer-policies';
+import {processingLine} from '@denovo/config';
+import {servicesAhead,servicesBehind,servicesCeiling,servicesOwed} from './data-services';
+import {servicesQuote,servicesView} from './data-services-economics';
 import {underwritingValuation} from './capital-markets-economics';
 import {communityView} from './community-view';
 import {dividendRoom,earmarked} from './community';
@@ -80,7 +83,7 @@ export function mortgageClose(
   };
 }
 
-function subsidiary(c: Catalog, s: GameState, id: number) {
+function subsidiary(c: Catalog, s: GameState, id: number, markets?: MarketModel | null) {
   const x = s.entityBooks?.children.find((x) => x.scope === id);
   if (!x) return null;
   const row = x.history.at(-1);
@@ -89,10 +92,13 @@ function subsidiary(c: Catalog, s: GameState, id: number) {
   const retained = -Number(x.ledger.balances[c.chart.retainedEarnings]);
   const unpaid = s.entityBooks?.services?.desks.find((d) => d.id === id)?.history.at(-1)?.unpaid ?? s.entityBooks?.servicing?.find(d=>d.id===id)?.history.at(-1)?.unpaid ?? s.entityBooks?.underwriters?.find(d=>d.id===id)?.history.at(-1)?.unpaid ?? s.entityBooks?.insurers?.find(d=>d.id===id)?.history.at(-1)?.unpaid ?? s.entityBooks?.communities?.find(d=>d.id===id)?.history.at(-1)?.unpaid ??
     owedAt(s.entityBooks, id, s.meta.monthIndex - 1);
-  const available = Math.max(0, cash - x.tax.payable - due - unpaid - (row?.collateral ?? 0) - heldForPolicyholders(c, x.ledger.balances) - earmarked(s.entityBooks, id));
+  const processing = servicesOwed(s.entityBooks, id, s.meta.monthIndex - 1);
+  const available = Math.max(0, cash - x.tax.payable - due - unpaid - processing - (row?.collateral ?? 0) - heldForPolicyholders(c, x.ledger.balances) - earmarked(s.entityBooks, id));
   const community = s.businesses.cases.some(b=>b.id===id&&b.terms.community);
   const closings = s.businesses.cases.find((b) => b.id === id && b.terms.titleCompany);
   const company = standingOf(c, s.entityBooks, id), margin = s.entityBooks?.insurers?.find((d) => d.id === id)?.policy.margin ?? 1;
+  // A processor's room allows for the month ahead, once the markets are there to price its people by.
+  const processor = s.businesses.cases.find((b) => b.id === id && b.terms.dataServices), served = s.entityBooks?.dataServices?.find((d) => d.id === id);
   // An insurer pays out only what is over the player's own margin on its required minimum.
   const spare = company?.required ? Math.max(0, company.surplus - Math.ceil(margin * company.required)) : Infinity;
   return {
@@ -101,7 +107,7 @@ function subsidiary(c: Catalog, s: GameState, id: number) {
     due,
     retained,
     // A capital markets subsidiary or an insurer that has wound down gives back all it has; a broker-dealer at work, nothing.
-    distributionCeiling: community?dividendRoom(c,s,id):closings?dividendCeiling(c,s,closings):seizedAt(s,id)!==undefined?0:s.businesses.cases.some(b=>b.id===id&&(b.terms.underwriter||b.terms.insurer)&&b.status==='runoff'&&discharged(s,b,s.meta.monthIndex))?available:
+    distributionCeiling: community?dividendRoom(c,s,id):closings?dividendCeiling(c,s,closings):processor?servicesCeiling(c,s,processor,served&&markets!==undefined?servicesAhead({catalog:c,markets},s,served):0):seizedAt(s,id)!==undefined?0:s.businesses.cases.some(b=>b.id===id&&(b.terms.underwriter||b.terms.insurer)&&b.status==='runoff'&&discharged(s,b,s.meta.monthIndex))?available:
       s.businesses.cases.some(b=>b.id===id&&isDealer(b.terms))?0:Math.max(0, Math.min(available, retained, spare)),
     id: x.id,
     owner: x.owner,
@@ -252,6 +258,7 @@ export function projectedBusinesses(catalog: Catalog, s: GameState) {
       ...(c.terms.insurer?{insurer:asReported(s.entityBooks?.insurers?.find(d=>d.id===c.id)?.history.at(-1))??null,statutory:standingOf(catalog,s.entityBooks,c.id)}:{}),
       ...(c.terms.community?{community:s.entityBooks?.communities?.find(d=>d.id===c.id)?.history.at(-1)??null}:{}),
       ...(c.terms.titleCompany?{titleCompany:s.entityBooks?.titleCompanies?.find(d=>d.id===c.id)?.history.at(-1)??null}:{}),
+      ...(c.terms.dataServices?{dataServices:s.entityBooks?.dataServices?.find(d=>d.id===c.id&&(d.completed===undefined||d.completed>=s.meta.monthIndex-1))?.history.at(-1)??null}:{}),
       ...(c.terms.swap?{swaps:s.entityBooks?.swaps?.find(d=>d.id===c.id)?.history.at(-1)??null}:{}),
       ...(c.terms.arranger?{securitization:s.entityBooks?.trusts?.find(d=>d.id===c.id)?.history.at(-1)??null}:{}),
       interbank:s.entityBooks?.services?.desks.find(d=>d.id===c.id)?.history.at(-1)?.interbank??null,
@@ -347,7 +354,7 @@ export function businessView(
             ? catalog.config.authority.shortMonths
             : catalog.config.authority.newMonths,
       })),
-      breakEven: equipmentLines.includes(p.id)?leaseCurves(catalog,installation(catalog)):p.id==="sba"?sweep(catalog):p.id==="servicing"?servicingQuote(catalog.config.servicing):templateQuote(catalog, state, p, markets),
+      breakEven: p.id===processingLine?servicesQuote({catalog,markets},state):equipmentLines.includes(p.id)?leaseCurves(catalog,installation(catalog)):p.id==="sba"?sweep(catalog):p.id==="servicing"?servicingQuote(catalog.config.servicing):templateQuote(catalog, state, p, markets),
       basis:
         'If available, minimum team at local pay or reference partner, including a dedicated platform. Signed price, ramp, overhead and payback belong to the funded desk.',
     })),
@@ -358,7 +365,7 @@ export function businessView(
       const bars = powers(catalog, regional, state, p, c.terms.route.mode);
       bars.push(...agencyBars(state,c),...insurerBars(catalog,state,c),...wealthBars(catalog,state,c));
       if (providerDue(state,c)) bars.push('Outside provider will terminate at the next lock');
-      const entity = subsidiary(catalog, state, c.id);
+      const entity = subsidiary(catalog, state, c.id, markets);
 
       const constraints = readiness(c, cash);
       if((c.terms.merchant||c.terms.platform||c.terms.ndfi||c.terms.abl||c.terms.warehouse||c.terms.correspondent)&&!state.entityBooks?.services?.desks.some(d=>d.id===c.id))constraints.funding=false;
@@ -420,6 +427,15 @@ export function businessView(
         // Files it could open at the last lock.
         constraints.capacity=h?.room??0;
         constraints.intake=constraints.authority&&constraints.operational&&constraints.funding&&constraints.capacity>0;
+      }
+      const processor=state.entityBooks?.dataServices?.find(d=>d.id===c.id),service=c.terms.dataServices?servicesView({catalog,markets},state,c,processor):null;
+      if(service){
+        const h=processor?.history.at(-1);
+        constraints.funding=!!processor&&!servicesBehind(state,c.id);
+        constraints.staffing=!!h?.book.people;
+        constraints.operational=!!h&&!h.input.reason;
+        constraints.capacity=Math.max(0,service.capacity.accounts-service.capacity.spoken);
+        constraints.intake=constraints.authority&&constraints.operational&&constraints.funding&&constraints.staffing&&constraints.capacity>0;
       }
       const trust=state.entityBooks?.trusts?.find(d=>d.id===c.id);
       if(c.terms.arranger){
@@ -543,6 +559,7 @@ export function businessView(
             signed:(state.settings.participationOrders??[]).map(x=>({...x})),month:agent.history.at(-1)?.purchase??null,
             authority:'The rule advises. It orders nothing: each purchase needs the player’s own order for that part in that month, in every mode. It refuses nothing: an order the player signs outside the rule is carried out as signed, and the rule says which limit it lies outside.'}:null,
           guidance:'The desk leads a credit larger than the bank will hold. The bank keeps its hold out of the legal lending limit and the panel takes the rest at closing. The agent fee is earned once on what is placed. The piece kept stays a loan of the bank, with its allowance and capital. The desk collects for the participants and remits each month less the servicing fee. Losses are shared in proportion. A smaller hold places more and earns more fees on less balance sheet. Size advice and the customer derivatives link lock nothing. Renew the agreement separately and restart after a suspension. The purchase rule proposes terms for parts of other banks’ loans on offer, inside its limits: how much of one part, how weak a credit, how hard a look and how much in all. It proposes nothing while the desk is suspended or running off. Nothing is bought without an order for that part in that month, in any mode. The order is the player’s own: one outside the rule is carried out as signed, and the rule says which limit it lies outside. Forecasts lead no new credit and buy only what is already signed. A led credit that pays is projected repaid with its cohort. One that is behind is held where it stands: a forecast projects neither its cure nor its loss, and sells only collateral already awaiting sale. A forecast has no other banks in it: a part of another bank’s loan is bought only as the month is played, and one already held is projected to pay on its terms.'}}:{}),
+        ...(service?{dataServices:service}:{}),
         ...(c.terms.underwriter&&!isBanking(c.terms.line)?{underwriting:underwritingView(catalog,state,c,underwriter)}:{}),
         ...(isBanking(c.terms.line)?{banking:bankingView(catalog,state,c,underwriter)}:{}),
         ...(c.terms.insurer?{insurer:insurerWithOutlook(catalog,state,c,insurer)}:{}),

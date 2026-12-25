@@ -1,4 +1,6 @@
 import {submitSwaps} from '../businesses/swaps';
+import {handedTo,servicesConflict,submitDataServices} from '../businesses/data-services';
+import {registerDataServices} from '../businesses/data-services-economics';
 import {submitUnderwriting} from '../businesses/capital-markets';
 import {coverOffers,submitInsurer} from '../businesses/insurer';
 import {nearOf} from '../businesses/insurer-storms';
@@ -365,6 +367,7 @@ export interface Engine {
   distributions(state: GameState, amount?: number): ReturnType<typeof distributionView>;
   entityStatements(state: GameState,id:number,span?:Parameters<typeof entityStatements>[4],to?:number):ReturnType<typeof entityStatements>;
   profitability(state:GameState,request?:ProfitRequest):ReturnType<typeof profitability>;
+  previewDataServices(state:GameState,order:NonNullable<DecisionPatch['dataServices']>,request?:ForecastRequest):ReturnType<Engine['previewService']>;
   previewUnderwriting(state:GameState,order:NonNullable<DecisionPatch['underwriting']>,request?:ForecastRequest):ReturnType<Engine['previewService']>;
   previewInsurer(state:GameState,order:NonNullable<DecisionPatch['insurer']>,request?:ForecastRequest):ReturnType<Engine['previewService']>;
   /** What each reinsurer asks today for a year of cover of the insurer `id`: over this retention, up to this limit for each storm, cents. */
@@ -422,6 +425,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
   registerInsurers(config,catalog.chart);
   registerCommunity(config,catalog.chart);
   registerTitleCompanies(config,catalog.chart);
+  registerDataServices(config,catalog.chart);
   registerSyndications(config,catalog.chart);
   registerTrustPools(config,catalog.chart);
   registerMerchants(config,catalog.chart);
@@ -811,6 +815,10 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
         draft.entityBooks={...draft.entityBooks,syndications:draft.entityBooks.syndications.map(d=>d.exit!==undefined?d:
           {...d,policy:{...d.policy,mode:settings.modes.staffing}})};
       }
+      if(draft.entityBooks?.dataServices&&(patch.style||patch.modes?.staffing)){
+        draft.entityBooks={...draft.entityBooks,dataServices:draft.entityBooks.dataServices.map(d=>d.exit!==undefined?d:
+          {...d,policy:handedTo(d,settings.modes.staffing)})};
+      }
       if(draft.entityBooks?.underwriters&&(patch.style||patch.modes?.staffing)){
         draft.entityBooks={...draft.entityBooks,underwriters:draft.entityBooks.underwriters.map(d=>d.exit!==undefined?d:
           {...d,policy:{...d.policy,mode:settings.modes.staffing}})};
@@ -841,10 +849,12 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
         ?? (patch.entityOrders !== undefined ? submitEntities(catalog,regional,draft,patch.entityOrders) : null)
         ?? (patch.mortgage!==undefined?submitMortgage(catalog,draft,patch.mortgage):null)
         ?? (patch.syndications!==undefined?submitSyndications(catalog,draft,patch.syndications):null)
+        ?? (patch.dataServices!==undefined?submitDataServices(draft,patch.dataServices):null)
         ?? (patch.underwriting!==undefined?submitUnderwriting(catalog,draft,patch.underwriting):null)
         ?? (patch.insurer!==undefined?submitInsurer(catalog,regional,nearOf(markets),draft,patch.insurer):null)
         ?? (patch.community!==undefined?submitCommunity(catalog,draft,patch.community):null)
         ?? (patch.titleCompany!==undefined?submitTitleCompany(catalog,draft,patch.titleCompany):null)
+        ?? ((patch.dataServices||patch.entityOrders||patch.modes||patch.style||patch.staffing)&&draft.businesses.cases.some(b=>b.terms.dataServices)?servicesConflict({catalog,markets},draft):null)
         ?? ((patch.titleCompany||patch.modes||patch.style)&&undoes(catalog,draft)?{ok:false as const,issues:[{control:'titleCompany',code:'notAllowed' as const}]}:null)
         ?? (patch.swaps!==undefined?submitSwaps(catalog,draft,patch.swaps):null)
         ?? (patch.securitization!==undefined?submitTrust(catalog,draft,patch.securitization):null)
@@ -974,6 +984,10 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     },
     previewSyndications(state,syndications,request={months:config.game.budgets.forecastMonths}){
       const copy={...state};const result=this.submitDecisions(copy,{syndications});
+      return result.ok?{result,baseline:forecast(state,request),forecast:forecast(copy,request)}:{result,baseline:null,forecast:null};
+    },
+    previewDataServices(state,dataServices,request={months:config.game.budgets.forecastMonths}){
+      const copy={...state};const result=this.submitDecisions(copy,{dataServices});
       return result.ok?{result,baseline:forecast(state,request),forecast:forecast(copy,request)}:{result,baseline:null,forecast:null};
     },
     previewUnderwriting(state,underwriting,request={months:config.game.budgets.forecastMonths}){

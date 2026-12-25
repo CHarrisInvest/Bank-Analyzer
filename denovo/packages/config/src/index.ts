@@ -148,4 +148,5 @@ export * from './investment-bank';
 export * from './insurer';
 export * from './community';
 export * from './title-company';
+export * from './data-services';
 export * from './syndications';

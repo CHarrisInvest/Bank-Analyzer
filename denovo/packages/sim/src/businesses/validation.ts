@@ -4,6 +4,7 @@ import {invalidInsurers} from './insurer';
 import {invalidCommunity,invalidCredits} from './community-validation';
 import {invalidTitleCompanies} from './title-company';
 import {standingOf} from './insurer-capital';
+import {invalidDataServices,offMarket} from './data-services';
 import {invalidSyndications} from './syndications';
 import {invalidTrusts} from './securitization';
 import {dealerStanding} from './dealer';
@@ -45,6 +46,7 @@ export function businessProblem(catalog: Catalog, state: GameState, projection =
   if(invalidCommunity(catalog,state,projection,tick))return 'Invalid community development close';
   if(invalidCredits(catalog,state,projection,tick))return 'Invalid tax credits';
   if(invalidTitleCompanies(catalog,state,projection,tick))return 'Invalid title company close';
+  if(invalidDataServices(catalog,state,projection,tick))return 'Invalid processing close';
   if(invalidSwaps(catalog,state,projection,tick))return 'Invalid customer swap close';
   if(invalidTrusts(catalog,state,projection,tick))return 'Invalid trust assignment, placement or distribution';
   if(invalidEquipment(catalog,state,projection,tick))return 'Invalid lease schedules, settlement or mandate';
@@ -71,6 +73,7 @@ export function businessProblem(catalog: Catalog, state: GameState, projection =
       || c.jurisdiction !== state.setup.homeState || c.signed < 1 || c.consent < c.signed || c.consent > next
       || (c.pending && !available(c, c.pending, next))) return invalid;
     if(c.terms.agency&&c.terms.agency.state!==c.jurisdiction)return invalid;
+    if(offMarket(catalog,state,c))return invalid;
     if(c.terms.insurer&&c.terms.insurer.state!==c.jurisdiction)return invalid;
     if(c.relicensing&&invalidLicenses(catalog,state,c,next,ids))return invalid;
     if(c.terms.wealth?.dealer&&c.status==='effective'&&(dealerStanding(catalog,state,c.id)?.excess??0)<0)return invalid;
@@ -85,6 +88,7 @@ export function businessProblem(catalog: Catalog, state: GameState, projection =
     if (c.offer) {
       const desk = state.entityBooks?.communities?.find(d=>d.id===c.id)??
         state.entityBooks?.titleCompanies?.find(d=>d.id===c.id)??
+        state.entityBooks?.dataServices?.find(d=>d.id===c.id)??
         state.entityBooks?.services?.desks.find(d => d.id === c.id)??state.entityBooks?.syndications?.find(d=>d.id===c.id)??state.entityBooks?.underwriters?.find(d=>d.id===c.id)??state.entityBooks?.insurers?.find(d=>d.id===c.id)??state.entityBooks?.swaps?.find(d=>d.id===c.id)??state.entityBooks?.trusts?.find(d=>d.id===c.id)??state.entityBooks?.leases?.find(d=>d.id===c.id)??state.entityBooks?.sba?.find(d=>d.id===c.id)??state.mortgages?.find(d=>d.id===c.id)??state.entityBooks?.servicing?.find(d=>d.id===c.id);
       const o = c.offer;
       if (!desk || desk.paid === undefined || o.month <= desk.paid + 1 || o.month > next) return invalid;
@@ -110,6 +114,7 @@ export function businessProblem(catalog: Catalog, state: GameState, projection =
         held.expires<until||c.signed===next&&held.expires!==until))return invalid;
     }else if (lines.has(p.id)&&(!(c.terms.community||
       c.terms.titleCompany||
+      c.terms.dataServices||
       c.terms.syndication||c.terms.insurer||c.terms.underwriter||c.terms.swap||c.terms.arranger||c.terms.merchant||c.terms.platform||c.terms.agency||c.terms.ndfi||c.terms.abl||c.terms.warehouse||c.terms.lease||c.terms.correspondent)||b.cases.some(x=>x.id<c.id&&x.terms.line===p.id&&
       !['cancelled','refused'].includes(x.status)&&!discharged(state,x,c.signed)))) return invalid;
     if (!['cancelled','refused'].includes(c.status)) lines.add(p.id);
