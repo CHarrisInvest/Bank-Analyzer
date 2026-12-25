@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { bankConfig, COMPLIANCE_PROGRAMS, type BusinessCase, type BusinessTerms } from '@denovo/config';
 import { describe, expect, it } from 'vitest';
 import * as processing from '../bin/data-services';
@@ -18,6 +20,13 @@ const own = { mode: 'build', producers: 1, platformCents: 1_000_000, rampMonths:
 const line = (id: number, terms: object, status = 'effective') => ({ id, terms, status }) as unknown as BusinessCase;
 /** A game of these lines, each opened but those told not to be. */
 const withLines = (s: GameState, ...cases: BusinessCase[]): GameState => ({ ...s, businesses: { ...s.businesses, cases }, entityBooks: { ...s.entityBooks, sba: cases.map(({ id }) => ({ id, paid: 0 })) } as unknown as NonNullable<GameState['entityBooks']> });
+
+it('no line asks for the bank’s own incidents by itself: each asks the one question that knows of shocks too', () => {
+  const dir = join(import.meta.dirname, '../src/businesses');
+  const files = readdirSync(dir).filter((file) => file.endsWith('.ts'));
+  expect(files.filter((file) => /incidents\??\.tail/.test(readFileSync(join(dir, file), 'utf8')))).toEqual([]);
+  expect(files.filter((file) => /\b(interrupted|stopped)\(/.test(readFileSync(join(dir, file), 'utf8'))).length).toBeGreaterThan(24);
+});
 
 describe('who relies on whom (D1)', () => {
   it('says of every line of the catalog how it may come to rely on an outside company, or that it cannot', () => {

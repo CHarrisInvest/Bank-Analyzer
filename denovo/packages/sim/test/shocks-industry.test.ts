@@ -47,16 +47,18 @@ it('a tenth are in real trouble and the rest have missed a payment; nothing is c
   b.play(hit); b.play(twin);
   const [x, y] = [need(hit.industry), need(twin.industry)];
   const p = industry.books.findIndex((book) => book.id === 'mortgage');
-  let struck = 0;
+  let [struck, deep] = [0, 0];
   for (let bank = 0; bank < 4; bank++) {
     const at = (bank * B + p) * LATE_SLOTS;
     const more = (slot: number) => need(x.late[at + slot]) - need(y.late[at + slot]);
     const [missed, troubled] = [more(LATE.missed), more(LATE.troubled)];
     struck += missed + troubled;
-    if (missed > 1) expect(troubled / (missed + troubled)).toBeCloseTo(0.1, 6);
+    deep += troubled;
+    if (missed + troubled > 1) expect(troubled / (missed + troubled)).toBeCloseTo(0.1, 6);
     for (const slot of [LATE.days60, LATE.days90, LATE.liquidation]) expect(more(slot)).toBeCloseTo(0, 6);
   }
   expect(struck).toBeGreaterThan(1e6);
+  expect(deep / struck).toBeCloseTo(0.1, 6);
   expect(x.bookChargeOffs).toEqual(y.bookChargeOffs);
 });
 
