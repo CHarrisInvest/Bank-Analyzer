@@ -44,7 +44,7 @@ export interface PlayerBank {
   msrReserve?: number;
   financialInvestment?: number;
   operatingCash?: number;
-  /** What the companies the bank owns owe others, with the allowance on their loans, cents: at the close of `through` and of the two months before it, the latest first (`businesses/books.ts`, `companyDebts`). Absent where they owe nothing. `allowance` is that allowance alone at the close of `through`, which joins Tier 2 (10 §2); absent where there is none. */
+  /** What the companies the bank owns owe others, cents: at the close of `through` and of the two months before it, the latest first (`businesses/books.ts`, `companyDebts`). `allowance` is the allowance on their loans at the close of `through`, which joins Tier 2 (10 §2); absent where there is none. All of it is absent where they owe nothing and have none. */
   companyDebts?: { through: number; owed: number[]; allowance?: number };
   finance: Finance;
   name: string;

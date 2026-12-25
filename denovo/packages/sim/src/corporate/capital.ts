@@ -86,7 +86,7 @@ export function consolidatedCapital(catalog: Catalog, books: Books, bank: Capita
   const cash = group.cash - books.bank.cash - (bank.items.find(i => i.id === "operatingCash")?.exposure ?? 0);
   const financial = bank.items.find(i => i.id === "financialSubsidiaries")?.grossInvestment ?? 0;
   // What the bank's own companies owe is in the difference of the balance sheets already: what the bank's other assets add for it comes off (`businesses/books.ts`, `companyDebts`).
-  const other = financial + group.assets - bank.totalAssets - cash - parentDta.lossCarryforward - parentDta.timing - (bank.companyDebts?.owed ?? 0);
+  const other = financial + group.assets - bank.totalAssets - cash - parentDta.lossCarryforward - parentDta.timing - (bank.companyDebts?.owed ?? 0) - (bank.companyDebts?.allowance ?? 0);
   // A dealer subsidiary's unsold bonds, and an insurer's, come out of the other assets, where the difference of the balance sheets puts them.
   const unsold = [...(books.underwriting ?? []), ...insured, ...(books.community ?? [])], held = unsold.reduce((n, x) => n + ('offBalance' in x && x.offBalance ? 0 : x.exposure), 0) + unmarked;
   // The companies' allowance joins the bank's in Tier 2, and their loans are weighed before it, as the bank's are.

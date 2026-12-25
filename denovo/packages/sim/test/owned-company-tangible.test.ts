@@ -18,12 +18,12 @@ import {arranger,openDesk as openTrusts,route as trustRoute} from '../bin/securi
  * 10 §4.1), as the leverage ratio is. Worked here from both ledgers, close by close, on the five lines.
  */
 const b=bench(),c=b.engine.catalog,rules=bankConfig.capital,critical=rules.criticallyUndercapitalizedTangibleEquityRatio;
-/** The bank's assets at a close with all each company has, before the allowance on its loans, in place of what the bank carries it at. */
+/** The bank's assets at a close with all each company has, after the allowance on its loans as total assets are, in place of what the bank carries it at. */
 function through(s:GameState,m:number){
  let n=classTotal(c,periodRecord(s.bank.ledger,m).closing,'asset');
  for(const x of (s.entityBooks?.children??[]).filter(x=>x.owner===1&&x.since<=m)){
   const {closing}=periodRecord(x.ledger,m),{order}=details(x,m);
-  n+=classTotal(c,closing,'asset')-Number(closing[leafOf(c.chart,c.roles.allowance)])-classTotal(c,closing,'equity')-(order?.action==='advance'?order.amount:0);
+  n+=classTotal(c,closing,'asset')-classTotal(c,closing,'equity')-(order?.action==='advance'?order.amount:0);
  }
  return n;
 }
@@ -37,7 +37,9 @@ const lines:readonly (readonly [string,()=>GameState,(s:GameState)=>unknown])[]=
 describe('the tangible equity ratio of a bank that owns a company',()=>{
  it.each(lines)('%s: is measured against all the company has, month by month',(_,open,go)=>{
   const s=open();let owing=0;
-  for(let k=0;k<6||owing<2;k++){
+  // The corporation for community development pays its bills in the month: its bank's ratio is its own.
+  const pays=_==='community development';
+  for(let k=0;k<6||!pays&&owing<2;k++){
    expect(k).toBeLessThan(40);
    const cap=need(s.bank.capital),m=cap.period,assets=through(s,m),equity=classTotal(c,periodRecord(s.bank.ledger,m).closing,'equity');
    expect(cap.tangibleEquityRatio).toBe(equity/assets);
@@ -46,6 +48,21 @@ describe('the tangible equity ratio of a bank that owns a company',()=>{
    if(assets>cap.totalAssets){owing++;expect(cap.tangibleEquityRatio).toBeLessThan(equity/cap.totalAssets);}
    go(s);
   }
+  expect(owing>0).toBe(!pays);
+ });
+ it.each(lines.filter(([line])=>line==='leasing'||line==='community development'))('%s: the allowance on its loans is weighed, and stands in neither ratio’s assets',(_,open,go)=>{
+  const s=open();let seen=0;
+  for(let k=0;k<8;k++,go(s)){
+   const cap=need(s.bank.capital),m=cap.period,set=(s.entityBooks?.children??[]).filter(x=>x.owner===1&&x.since<=m).reduce((n,x)=>n-Number(periodRecord(x.ledger,m).closing[leafOf(c.chart,c.roles.allowance)]),0);
+   if(!set)continue;
+   seen++;
+   const deducted=cap.deductedLossCarryforwardDta+cap.deductedTimingDta+(cap.deductedInvestments??0),basis=need(s.bank.capitalBasis);
+   let sum=0;for(let j=0;j<cap.monthsIntoQuarter;j++)sum+=through(s,m-j);
+   expect(cap.leverageAssets).toBe(sum/cap.monthsIntoQuarter-deducted);
+   expect(measuredAssets(cap)).toBe(through(s,m));
+   expect(cap.items.reduce((n,x)=>n+(x.offBalance?0:x.exposure),0)).toBe(through(s,m)+set+basis.allowance-basis.excludedFromAssets-deducted);
+  }
+  expect(seen).toBeGreaterThan(2);
  });
  /** A position with debts of the bank's companies such that its tangible equity is `over` cents above, or below, the line of a critical shortfall. */
  function edge(over:number){

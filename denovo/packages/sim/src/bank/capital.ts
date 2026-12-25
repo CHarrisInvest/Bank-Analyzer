@@ -63,7 +63,7 @@ export interface CapitalPosition {
   readonly totalAssets: number;
   /** Average assets of the quarter so far, less amounts deducted from Tier 1. */
   readonly leverageAssets: number;
-  /** What companies the bank owns owe others, with the allowance on their loans, which the bank's balance sheet leaves out: cents at this close, weighed with its other assets and counted in the assets tangible equity is measured against, and the sum over the quarter's closes so far, which the average assets take in. Absent where there is none. */
+  /** What companies the bank owns owe others, which the bank's balance sheet leaves out: cents at this close, weighed with its other assets and counted in the assets tangible equity is measured against, and the sum over the quarter's closes so far, which the average assets take in. The allowance on their loans is weighed too, and in neither: total assets are after an allowance. Absent where there is none. */
   readonly companyDebts?: CompanyDebts;
   readonly tangibleEquity: number;
   /** Ratios, decimal. */
@@ -105,7 +105,7 @@ export interface CapitalPosition {
 export interface CompanyDebts {
   readonly owed: number;
   readonly quarter: number;
-  /** The allowance on their loans, part of `owed`: it counts in Tier 2 beside the bank's own, both under the one limit (10 §2). Absent where there is none. */
+  /** The allowance on their loans, no part of `owed`: it counts in Tier 2 beside the bank's own, both under the one limit (10 §2). Absent where there is none. */
   readonly allowance?: number;
 }
 
@@ -560,7 +560,7 @@ function debtsFor(bank: PlayerBank, period: number, months: number): CompanyDebt
   const at = (p: number) => companyDebts.owed[Math.max(0, companyDebts.through - p)] ?? 0;
   let quarter = 0;
   for (let k = 0; k < months; k++) quarter += at(period - k);
-  return at(period) || quarter ? { owed: at(period), quarter, ...(companyDebts.allowance ? { allowance: companyDebts.allowance } : {}) } : undefined;
+  return at(period) || quarter || companyDebts.allowance ? { owed: at(period), quarter, ...(companyDebts.allowance ? { allowance: companyDebts.allowance } : {}) } : undefined;
 }
 
 /** Measures capital for the month just closed and stores it on the bank. Call right after the close. */
@@ -577,7 +577,7 @@ export function measureCapital(catalog: Catalog, bank: PlayerBank, period: numbe
     { ...inputs, ...(companyDebts ? { companyDebts } : {}), offBalanceSheet: inputs.offBalanceSheet ?? unusedCommitments(catalog, bank, undrawn) + (bank.community ? bank.community.unfunded + bank.community.promisedBelow : 0), cblrElected: bank.cblrElected, cblrGraceQuartersUsed: bank.cblrGraceQuartersUsed, cblrGraceHistory: bank.cblrGraceHistory },
     dta,
     allowanceOf(bank),
-    (deducted, kept) => riskWeightedItems(catalog, bank, deducted, kept, undrawn, optOut, inputs.rates, companyDebts?.owed),
+    (deducted, kept) => riskWeightedItems(catalog, bank, deducted, kept, undrawn, optOut, inputs.rates, (companyDebts?.owed ?? 0) + (companyDebts?.allowance ?? 0)),
   );
   // A quarter spent in the grace range counts against the grace period and the window; a quarter back above the line ends the run of them.
   if (inputs.monthsIntoQuarter === MONTHS_PER_QUARTER) {
@@ -607,7 +607,7 @@ export function checkCapital(catalog: Catalog, bank: PlayerBank): string[] {
   if (debts?.owed !== stored.companyDebts?.owed || debts?.quarter !== stored.companyDebts?.quarter || debts?.allowance !== stored.companyDebts?.allowance) failures.push(`${bank.name}: what its own companies owe is not in its capital ratios as it stands in their books`);
   let exposures = 0;
   for (const item of stored.items) if (!item.offBalance) exposures += item.exposure;
-  const expected = stored.totalAssets + basis.allowance - basis.excludedFromAssets - stored.deductedLossCarryforwardDta - stored.deductedTimingDta - (stored.deductedInvestments??0) + (stored.companyDebts?.owed ?? 0);
+  const expected = stored.totalAssets + basis.allowance - basis.excludedFromAssets - stored.deductedLossCarryforwardDta - stored.deductedTimingDta - (stored.deductedInvestments??0) + (stored.companyDebts?.owed ?? 0) + (stored.companyDebts?.allowance ?? 0);
   if (exposures !== expected) failures.push(`${bank.name}: risk-weighted exposures add to ${exposures} cents, but the balance sheet gives ${expected}`);
   return failures;
 }
