@@ -332,7 +332,9 @@ export function settleSwaps(c:Catalog,s:GameState,regional:RegionalModel|null,ha
  const failed=new Set(ds.flatMap(d=>d.history.at(-1)?.tape.failed??[]));
  const names=new Set(ds.flatMap(d=>d.book.pairs.flatMap(x=>x.hedge?[x.hedge.party]:[])));
  const risk=q.dealerDefault*Math.min(q.stress,saleMarketOf(c,s.macro).stress);
- for(const name of names)if(draw&&draw()<risk)failed.add(name);
+ // One that is down already as another line's supplier has had its failure: it is drawn for, so that no other name's draw moves, and stands.
+ const down=new Set((s.shocks?.suppliers??[]).filter(x=>x.month<=m&&m<x.until).map(x=>x.name));
+ for(const name of names)if(draw&&draw()<risk&&!down.has(name))failed.add(name);
  const events=creditEvents(s,ds,hazards,failed,customerDraw);
  const booking=ds.some(d=>d.plan?.order?.tickets||d.plan?.order?.replace);
  const current=booking?existingRisk(c,s,ds,events):new Map<number,SwapPositions>();

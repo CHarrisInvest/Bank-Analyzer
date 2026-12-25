@@ -538,5 +538,59 @@
   "tests": [
    "packages/sim/test/community-orders.test.ts"
   ]
+ },
+ {
+  "name": "a swap dealer is a supplier of its line too",
+  "file": "packages/sim/src/shocks/companies.ts",
+  "from": "!own.has(name) && name !== terms.swap?.dealer",
+  "to": "!own.has(name)",
+  "tests": [
+   "packages/sim/test/shocks-suppliers.test.ts"
+  ]
+ },
+ {
+  "name": "a swap line’s partner is left out with its dealer",
+  "file": "packages/sim/src/shocks/companies.ts",
+  "from": "if (OWN_DRAW[terms.line] && !terms.swap) return [];",
+  "to": "if (OWN_DRAW[terms.line]) return [];",
+  "tests": [
+   "packages/sim/test/shocks-suppliers.test.ts"
+  ]
+ },
+ {
+  "name": "a dealer its own draw failed fails again as a supplier",
+  "file": "packages/sim/src/shocks/suppliers.ts",
+  "from": "    if (gone.has(relied.name)) return [];\n",
+  "to": "",
+  "tests": [
+   "packages/sim/test/shocks-dealer.test.ts"
+  ]
+ },
+ {
+  "name": "a dealer down as a supplier fails by its own draw too",
+  "file": "packages/sim/src/businesses/swaps.ts",
+  "from": "&&draw()<risk&&!down.has(name))",
+  "to": "&&draw()<risk)",
+  "tests": [
+   "packages/sim/test/shocks-dealer.test.ts"
+  ]
+ },
+ {
+  "name": "a failed dealer is shown as working",
+  "file": "packages/sim/src/shocks/selectors.ts",
+  "from": "? { failed: true as const } : {}",
+  "to": "? {} : {}",
+  "tests": [
+   "packages/sim/test/shocks-dealer.test.ts"
+  ]
+ },
+ {
+  "name": "a second failure loads",
+  "file": "packages/sim/src/shocks/shocks-validation.ts",
+  "from": "rows.some((x) => gone(x) || until(",
+  "to": "rows.some((x) => until(",
+  "tests": [
+   "packages/sim/test/shocks-dealer.test.ts"
+  ]
  }
 ]

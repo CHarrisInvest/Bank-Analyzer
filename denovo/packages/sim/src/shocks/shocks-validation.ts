@@ -76,6 +76,8 @@ function supplierProblem(config: ShockModel['config']['shocks'], state: GameStat
   const { journal } = state.bank.ledger;
   const oldest = journal[0]?.period ?? now;
   const booked = journal.flatMap((entry) => (entry.source === 'operations.suppliers' ? entry.lines.flatMap((line) => (line.amount > 0 && line.dims?.kind ? [{ month: entry.period, name: String(line.dims.kind), cost: line.amount }] : [])) : []));
-  if (rows.some((x) => until(x.name, x.month) !== x.until || (x.month > oldest && x.cost !== (booked.find((y) => y.month === x.month && y.name === x.name)?.cost ?? 0)))) return true;
+  // Nor does one fail again that a swap line had already seen fail.
+  const gone = (x: { name: string; month: number }) => state.entityBooks?.swaps?.some((desk) => desk.history.some((h) => h.month < x.month && h.tape.failed.includes(x.name))) === true;
+  if (rows.some((x) => gone(x) || until(x.name, x.month) !== x.until || (x.month > oldest && x.cost !== (booked.find((y) => y.month === x.month && y.name === x.name)?.cost ?? 0)))) return true;
   return booked.some((y) => (until(y.name, y.month) ?? 0) > now - 1 && !rows.some((x) => x.month === y.month && x.name === y.name));
 }

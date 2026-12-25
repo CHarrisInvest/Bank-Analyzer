@@ -41,7 +41,6 @@ describe('who relies on whom (D1)', () => {
       ['brokerDealer', { wealth: { dealer: { clearing: 'a' } } }, ['a']],
       ...['protection', 'limitedAgency', 'agency', 'localAgency'].map((id): [string, object, string[]] => [id, { agency: { carrier: 'a' } }, ['a']]),
       ...['securitization', 'securitizationOffice'].map((id): [string, object, string[]] => [id, { arranger: { trustee: 'a', servicer: 'b', rater: 'c' } }, ['a', 'b', 'c']]),
-      ...['customerSwaps', 'swapOffice'].map((id): [string, object, string[]] => [id, { swap: { dealer: 'a' } }, ['a']]),
       ...['muniDealer', 'muniDealerCompany', 'investmentBank'].map((id): [string, object, string[]] => [id, { underwriter: { clearing: 'a' } }, ['a']]),
       ...['communityDesk', 'cdc', 'cdcCompany'].map((id): [string, object, string[]] => [id, { community: { source: 'a' } }, ['a']]),
       ['title', { titleCompany: { insurer: 'a' } }, ['a']],
@@ -53,6 +52,8 @@ describe('who relies on whom (D1)', () => {
     }
     // Every line said to name somebody in its own terms is above.
     expect(profiles.filter((p) => reliance(bankConfig, p.id) === 'named').map((p) => p.id).sort()).toEqual(named.map(([id]) => id).sort());
+    // 2026-12-26, Stage 34 (U4): a swap line draws its dealer's failure itself, so only a partner who runs it is left. Until then the dealer was here too, and could fail twice.
+    for (const id of ['customerSwaps', 'swapOffice']) for (const [counterparty, names] of [['lead', ['lead']], ['a', []]] as const) expect(companiesOf(none, { terms: { line: id, route: partner(counterparty), swap: { dealer: 'a' } } as unknown as BusinessTerms }), id).toEqual(names);
     const group = withLines(none, line(1, { line: 'insurer', route: own, insurer: { company: 'a' } }));
     expect(companiesOf(group, { terms: { line: 'agency', route: own, agency: { carrier: 'a' } } as unknown as BusinessTerms })).toEqual([]);
   });

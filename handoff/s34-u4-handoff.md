@@ -71,3 +71,14 @@ All hold one of two rules now overturned; each has a dated note.
 ## Open points
 - The bank's service desks: what a rule holds back for a month (swept balances, credit against securities, a card tier, bids) still ends when staffing is taken by hand. Item 84 does not name them.
 - Not reached: a company that cannot be cured because it is too large was tested by its figures, not by years of play.
+
+## Added after the handoff: a swap dealer fails once (Stage 33, M11 and M12)
+Asked by the coordinator from Stage 33's last review, allowed by the owner in this session's chat on 26 December 2026. A commit of its own.
+- **Rule.** A line for customers' swaps draws its dealer's failure itself (`swaps.json`, unchanged), so the supplier's draw leaves the dealer out: both lines join `OWN_DRAW` in `shocks/companies.ts`. The core provider's failure and a shut head office stop them as before.
+- **Default beyond the request: the partner stays.** `OWN_DRAW` leaves out every company a line names. For a swap line that would also have ended the failure of a partner who runs the desk, which is another company and has no draw of its own. Only the dealer is left out. *Other:* leave both out.
+- **A dealer another line names too.** Failed by the swap line's draw, it is gone: it is not drawn for the other line, whose successor serves it without a stop, and `engine.shocks` shows it with `failed: true`. Failed as the other line's supplier, it does not fail for the swap line while it is down, and the swaps go on; its successor may fail later, once. *Other:* one failure stops or defaults every line that names it, a dearer event.
+- **Shown.** A dealer that only a swap line names is no longer among `engine.shocks`' suppliers, as a merchant's processor is not; the line's own months say that it failed.
+- **Saves.** A supplier's failure after the swap line had seen that company fail is refused. No field was added to a save.
+- **Files**: `shocks/{companies,suppliers,selectors,shocks-validation}.ts`, `businesses/swaps.ts` (`settleSwaps`).
+- **Tests**: new `shocks-dealer` (6). Inherited, changed: `shocks-suppliers`, "reads each company a line's own terms name": the rows of `customerSwaps` and `swapOffice` are gone, and both are asked with a partner in place of them. `shocks-lines` and `shocks-table` name no swap dealer and did not change.
+- **Deliberate errors**: six added to `errors.json`, each caught.
