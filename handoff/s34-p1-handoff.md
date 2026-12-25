@@ -106,7 +106,21 @@ By reading, all of these read the stored position, so all follow: prompt correct
 | `owned-company-bills.test.ts` | A row may stand below nothing |
 | `shocks-parts.test.ts`, "one kept by itself…" | No rule: it moves a loan's stage by hand and must move what it has missed too. **Please confirm** |
 
-### Left failing: results, not rules (20 tests)
+### Older results set again (the owner's word in chat, 25 Dec 2026)
+In a commit of their own. 34 of the 37 failures of run 51844556366; each has a dated comment with the old figure and the figure with repair 1 alone. The old tests were run on the base, at +1, at +2 and at 9434e605, every assertion of them: all pass on the base; the figures at +2 and at 9434e605 are the same to the last digit, so repairs 3 and 4 and the corrections move none (but the ten-year swaps office, repair 4). No input or tolerance moves, but in the two tests named below.
+
+| Largest | Cause |
+|---|---|
+| `warehouse-corrections`, replacement true, competing false: loss +$8,016 | At the staffing review of month 48 the last twelve months read +$5,626 where they read -$20,297. The bank does not run lean for one quarter, and the desk carries its share of the staff |
+| `warehouse-corrections`, cash +$5,073 | Interest borrowers behind now pay when they catch up; a little less tax on a larger provision |
+| `trading`, net of the sale -$3,011 | The bank is valued 0.02% lower, so investors ask for 943 fewer shares at the same offer |
+| `customer-derivatives`, net -$619 | $934 more provision, $308 more interest, the rest small. The office itself is unmoved |
+
+- `syndication-reconciliation`: the second credit asks 4.99 times the limit, not 5, in whole cents. No expected figure moves.
+- `desk-orders`, the swaps office of ten years: counted months below nothing. It now holds that no row is below nothing in any month while the office is, for more than 48 months, worth less than nothing; that less than nothing is refused in any row; and that Treasury has a return above nothing, where it had none.
+- Left for the coordinator: `save.test`, `economy-game.test` (hashes) and `insurer-catastrophe.test` (Stage 33's, by the coordinator's word; not looked into here).
+
+### As handed in first: results that failed (20 tests)
 Nothing was re-pinned. All pass on the base and fail from repair 1 on; the figures shown did not move with repairs 3 and 4. Only the first pin of each is shown: others may follow it. The coordinator's full suite may find more of the kind.
 
 | Test | Pinned | +1 | +2, +3, +4 |

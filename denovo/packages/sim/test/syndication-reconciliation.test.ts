@@ -28,7 +28,7 @@ const codeOf = (run: () => unknown) => {
 };
 const part = (id: number, amount: number): ParticipationOffer => ({ id, kind: 1, lead: 'nearby:0', borrower: 'Invented Borrower ' + id, industry: 0, product: BOUGHT, tier: 1, amount, share: 0.25, spread: 0.03, expires: 999, odds: 0.12, lemon: false });
 function lead(s: GameState, multiple = 4) {
-  ask(s, 'ci_term', multiple * legalOf(s));
+  ask(s, 'ci_term', Math.floor(multiple * legalOf(s)));
   play(s);
 }
 const SPANS = ['month', 'quarter', 'ytd', 'trailing'] as const, METHODS = ['revenue', 'rwa'] as const;
@@ -58,7 +58,9 @@ const grown = (() => {
   play(s, 2);
   lead(s, 3);
   play(s, 5);
-  lead(s, 5);
+  // 2026-12-25, Stage 34: a little under five times the limit. At five, the half limit the desk keeps is exactly the tenth an agent must,
+  // and the reserve on loans one payment behind (repair 1) left a limit of an odd number of cents, whose half is a cent too little.
+  lead(s, 4.99);
   return s;
 })();
 

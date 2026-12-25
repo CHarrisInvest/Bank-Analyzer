@@ -133,8 +133,11 @@ it.each(['otc', 'national', 'premier'] as const)(
     expect(first.liquidity?.sigma).toBe(r[tier].sigma);
     expect(first.liquidity?.speed).toBe(r[tier].speed);
     expect(s.access.find((x) => x.month === 26)?.evidence.float).toBeNull();
-    expect(s.common.orders[0]?.result?.net).toBe(1595894664);
-    expect(register.shares).toBe(14999670);
+    // 2026-12-25, Stage 34, repairs 1 and 2 (the reserve on loans one payment behind, all the interest a borrower owes): was 1595894664, 14999670; with
+    // repair 1 alone 1595560462, 14998623. The bank is valued 0.02% lower, on slightly lower earnings and capital, so investors ask for 943 fewer shares at
+    // the same offer.
+    expect(s.common.orders[0]?.result?.net).toBe(1595593658);
+    expect(register.shares).toBe(14998727);
     expect(s.access.at(-1)?.records).toBe(4088);
     const before = structuredClone(register);
     play(s, 8);
@@ -165,7 +168,9 @@ it('locks prior quarterly estimates before either future close and uses weighted
     other = structuredClone(s);
   const estimate = need(s.trading.rows.at(-2)?.consensus?.quarter);
   expect(estimate).toMatchObject({ formed: 28, filing: 26, through: 29 });
-  expect(s.trading.releases[0]?.quarter.weighted).toBe((2 * 10000000 + 14999670) / 3);
+  // 2026-12-25, Stage 34, repairs 1 and 2 (the reserve on loans one payment behind, all the interest a borrower owes): the shares sold were 14999670; with
+  // repair 1 alone 14998623.
+  expect(s.trading.releases[0]?.quarter.weighted).toBe((2 * 10000000 + 14998727) / 3);
   const window = need(other.valuation.window.at(-1));
   window.reported += 14999670;
   const fake = engine.forecast(other, { months: 1 }).trading?.[0];

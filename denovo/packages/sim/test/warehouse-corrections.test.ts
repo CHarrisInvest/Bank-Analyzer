@@ -126,7 +126,10 @@ it('rechecks eligibility and current marked advance before remittance', () => {
 it('rejects changed lock and capacity even with a refreshed input check and no change in awards', () => {
   const s = active();
   const x = current(s), u = x.input;
-  expect(u.cash).toBe(739526311);
+  // 2026-12-25, Stage 34, repairs 1 and 2 (the reserve on loans one payment behind, all the interest a borrower owes): was 739526311; with repair 1 alone
+  // 739636607. The bank has earned $5,073 more cash by month 20: interest that borrowers behind on their loans now pay when they catch up, and a little
+  // less tax on what it sets aside for losses.
+  expect(u.cash).toBe(740033613);
   for (const field of ['cash', 'capital', 'leverage', 'cet1', 'total', 'aggregate', 'single'] as const) {
     const v = u[field];
     u[field] = field === 'cash' ? 0 : v + 1;
@@ -147,11 +150,16 @@ it('rejects changed lock and capacity even with a refreshed input check and no c
 });
 // 2026-12-23, 9.27: the other banks now sell loans to one another, which moves the desk's allocated costs by up to $0.60.
 // With their listings off, the pins before stand: [139903990, 142573247] and [113559007, 116378106].
+// 2026-12-25, Stage 34, repairs 1 and 2 (the reserve on loans one payment behind, all the interest a borrower owes): was 1320664230 [135291412,
+// 138249825], 51555981 [134830931, 134830931], 1219644026 [139903930, 142573188], 1219123723 [113558954, 116378052]; with repair 1 alone 1320664103
+// [135290268, 138248679], 51555694 [134828963, 134828963], 1219643757 [139900952, 142570588], 1219123637 [113559474, 116378674]. The third moves most,
+// by about $8,000: at the staffing review of month 48 the bank's last twelve months now read a profit of $5,626 where they read a loss of $20,297, so
+// for a quarter it does not run lean and the desk carries its share of the staff.
 it.each([
-  { replace: false, competing: false, retain: true, stock: 13, peak: 1320664230, losses: [135291412, 138249825] },
-  { replace: false, competing: false, retain: false, stock: 0, peak: 51555981, losses: [134830931, 134830931] },
-  { replace: true, competing: false, retain: true, stock: 12, peak: 1219644026, losses: [139903930, 142573188] },
-  { replace: true, competing: true, retain: true, stock: 12, peak: 1219123723, losses: [113558954, 116378052] }
+  { replace: false, competing: false, retain: true, stock: 13, peak: 1320664219, losses: [135283881, 138249664] },
+  { replace: false, competing: false, retain: false, stock: 0, peak: 51555710, losses: [134829038, 134829038] },
+  { replace: true, competing: false, retain: true, stock: 12, peak: 1219645101, losses: [140705545, 143358356] },
+  { replace: true, competing: true, retain: true, stock: 12, peak: 1219124458, losses: [113559315, 116384880] }
 ])('ties actual installation, replacement $replace, competing $competing, retain $retain', args => {
   const x = installed(args.replace, args.competing, args.retain);
   expect(x.peak).toBe(args.peak);
