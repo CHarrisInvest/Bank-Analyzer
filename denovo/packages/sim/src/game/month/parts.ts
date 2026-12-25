@@ -208,6 +208,8 @@ export function decisionsOf(state: GameState): PlayerDecisions {
   return state.decisions;
 }
 
+/** The agents stream: the entity of a bank's draws on what it starts in a January. Under it stand the banks themselves, whose credit draws are by their own number. */
+export const INDUSTRY_STARTS = 1_000_000;
 /** The survey's own generator each month: its draws do not shift the economy's. */
 export const SURVEY = 1;
 /** Entities of the credit stream: the factors the nation's lenders share, and the areas' own. */

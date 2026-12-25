@@ -452,7 +452,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
   const regional = options.assets?.regional ? buildRegionalModel(config.regional, options.assets.regional, catalog.macro) : null;
   const industry = options.assets?.industry ? buildIndustryModel(config.industry, config.tiers, config.cohorts.aiSeasoningBucketMonths, options.assets.industry, industryCreditParts(config), config.cohorts.aiTiersMerged, config.depositBehavior.mixShift) : null;
   const markets = industry && options.assets?.markets ? buildMarketModel(config.markets, config.marketDynamics, industry, options.assets.markets) : null;
-  const industryFunding = { runs: config.runs, borrowing: config.borrowing, capital: config.capital, loans: config.loanProducts, enforcement: config.enforcement, thresholds: catalog.thresholds, resolution: config.resolution, concentration: { guidance: config.credit.concentration, books: config.exams.otherBanks }, costs: config.industryCosts, businesses: { config: config.industryBusinesses, service: config.service, markets }, property: propertySale(config) };
+  const industryFunding = { runs: config.runs, borrowing: config.borrowing, capital: config.capital, loans: config.loanProducts, enforcement: config.enforcement, thresholds: catalog.thresholds, resolution: config.resolution, concentration: { guidance: config.credit.concentration, books: config.exams.otherBanks }, costs: config.industryCosts, businesses: { config: config.industryBusinesses, service: config.service, markets, severanceMonths: config.staffing.hiring.severanceMonths }, property: propertySale(config) };
   /** A month still to be accepted holds its lines back until it is. */
   let observeLine = options.observeIndustry;
   const industryMonth = industry ? createIndustryMonth(industry, industryFunding, observeLine && (line => observeLine?.(line))) : null;
@@ -971,7 +971,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     runs: (state) => runsView(catalog, industry, state),
     failures: (state) => (industry && state.industry ? failuresView(industry, state.industry, state) : null),
     industryCosts: (state) => (industry && state.industry && industryMonth?.costs ? industryCostsView(industry, config.industryCosts, industryMonth.costs, state.industry, industryMonth.businesses ?? undefined) : null),
-    industryBusinesses: (state) => (industry && state.industry?.businesses && industryMonth?.businesses ? industryBusinessesView(industry, { config: config.industryBusinesses, service: config.service, markets }, industryMonth.businesses, state.industry) : null),
+    industryBusinesses: (state) => (industry && state.industry?.businesses && industryMonth?.businesses ? industryBusinessesView(industry, { config: config.industryBusinesses, service: config.service, markets, severanceMonths: config.staffing.hiring.severanceMonths }, industryMonth.businesses, state.industry) : null),
     postMortem: (state) => postMortemView(catalog, state),
     supervision: (state) => supervisionView(catalog, industry && supervision ? { model: industry, supervision } : null, state),
     compliance: (state) => complianceView(catalog, state),

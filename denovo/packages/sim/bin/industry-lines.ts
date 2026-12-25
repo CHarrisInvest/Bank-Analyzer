@@ -1,11 +1,12 @@
 /**
  * `pnpm sim:run --industry-lines-example`: where the other banks' fee income comes from (Phase 9
  * Stage 34, `industry/businesses.ts`), on invented banks: every filed line in its place, a year by
- * business beside the same game with the switch off, an insurance desk of the player's taking from
+ * business beside the same game with the switch off, a boom, a bust, a start and a wind-down, an insurance desk of the player's taking from
  * the same clients, and a bank closed with its lines gone to its buyer. Nothing here is shipped data.
  */
 import { bankConfig, servicePools, serviceConfig, INDUSTRY_FAMILIES, type BankConfig } from '@denovo/config';
 import { createEngine, createIndustryBusinesses, FAMILIES, type EngineOptions, type GameState } from '../src/index';
+import type { Rng } from '../src/core/rng';
 import type { IndustryAccrual } from '../src/industry/month';
 import { FIXTURE_BANKS, industryFixture, type FixtureBank } from '../test/industry-fixture';
 import { fixtureAssets } from '../test/macro-fixture';
@@ -42,12 +43,42 @@ export function assets() {
 export const switched = (on: boolean): BankConfig => ({ ...bankConfig, industryBusinesses: { ...bankConfig.industryBusinesses, on } });
 export const bench = (config: BankConfig = bankConfig, options: Pick<EngineOptions, 'observeIndustry'> = {}) => createEngine(config, { ...options, checkInvariants: true, assets: assets() });
 
+type Businesses = ReturnType<typeof createIndustryBusinesses>;
+/** Elm's home lending through a year at half as much again and a year at half its usual pace, then an agency it starts, and Birch's trust business wound down. */
+function life(engine: ReturnType<typeof bench>, businesses: Businesses) {
+  const run = (name: string, bank: number, family: number, months: number, pace: (month: number) => number, prepare: (s: GameState) => void) => {
+    const s = engine.newGame(setup);
+    engine.advanceMonth(s);
+    prepare(s);
+    const state = s.industry, book = state?.businesses;
+    if (!state || !book) throw Error('Missing businesses');
+    const at = bank * FAMILIES + family, rows = [];
+    for (let month = 0; month < months; month++) {
+      const fees = new Float64Array(FAMILIES);
+      businesses.compete(state, { owner: s.markets?.owner ?? [], incomes: null, homes: null, lending: (book.opened[0] as number) * pace(month), bankPart: book.opened[1] as number, clients: 0, commissions: new Map(), homeShare: new Map(), homeShareNation: 0 });
+      businesses.earn(state, bank, fees);
+      const usual = (book.income[at] as number) / 12, team = book.team[at] as number;
+      // Its other businesses cost nothing here, so that what is shown is this one's.
+      for (let k = 0; k < FAMILIES; k++) if (k !== family) { fees[k] = 0; book.team[bank * FAMILIES + k] = 0; }
+      const { paid, people } = businesses.spend(state, bank, fees, month % 3 === 2);
+      rows.push({ month, asked: usual * (family === 3 ? pace(month) : 1), earned: fees[family], paidAway: paid, people, ofThemSeverance: people - (team * (state.costIndex[0] as number)) / 12, clients: book.stock[at], teamAfter: book.team[at] });
+    }
+    return { name, bank: BANKS[bank]?.name, rows };
+  };
+  const chance = (yes: boolean) => ({ chance: () => yes }) as unknown as Rng;
+  return [
+    run('home lending: a year at half as much again, then a year at half', 4, 3, 24, (month) => (month < 12 ? 1.5 : 0.5), () => undefined),
+    run('brokerage and insurance started: two years to its size', 4, 2, 24, () => 1, (s) => s.industry && businesses.review(s.industry, { draw: (bank) => chance(bank === 4) })),
+    run('trust wound down over a year', 1, 1, 12, () => 1, (s) => { if (s.industry?.businesses) s.industry.businesses.closing[FAMILIES + 1] = bankConfig.industryBusinesses.exit.months; }),
+  ];
+}
+
 export function example() {
   const rows: IndustryAccrual[] = [];
   const engine = bench(bankConfig, { observeIndustry: (line) => { rows[line.bank] = line; } });
   const model = engine.industry;
   if (!model) throw Error('Missing banks');
-  const businesses = createIndustryBusinesses(model, { config: bankConfig.industryBusinesses, service: bankConfig.service, markets: engine.markets });
+  const businesses = createIndustryBusinesses(model, { config: bankConfig.industryBusinesses, service: bankConfig.service, markets: engine.markets, severanceMonths: bankConfig.staffing.hiring.severanceMonths });
   const filed = BANKS.map((bank, b) => ({ bank: bank.name, lines: businesses.placed(b), total: businesses.placed(b).reduce((sum, line) => sum + line.filed, 0) }));
 
   const flat: IndustryAccrual[] = [];
@@ -62,6 +93,9 @@ export function example() {
     months.push({ month, banks: rows.map((row, b) => ({ bank: BANKS[b]?.name, fees: row.fees, ...(row.business && { byBusiness: Object.fromEntries(INDUSTRY_FAMILIES.map((id, k) => [id, row.business?.fees[k]])), rest: row.fees - row.business.fees.reduce((sum, value) => sum + value, 0), paidAway: row.business.paid, people: row.business.people }), costs: row.expense, switchedOff: { fees: flat[b]?.fees, costs: flat[b]?.expense } })) });
   }
 
+  // A boom, a bust, a start and a wind-down of one bank's business each, month by month, with nothing else moving.
+  const lives = life(engine, businesses);
+
   // An insurance agency of the player's, beside the same game in which it stops at the door: what it wins comes off the others once.
   const desk = openAgency(undefined, undefined, undefined, engine);
   const commissions = (g: GameState) => BANKS.reduce((sum, _, b) => sum + (g.industry?.businesses?.income[b * FAMILIES + 2] ?? 0), 0);
@@ -73,5 +107,5 @@ export function example() {
     engine.advanceMonth(desk);
     contest.push({ month: desk.meta.monthIndex - 1, player: { from: before.player, to: held(desk) }, banks: { from: before.banks, to: commissions(desk) }, outside: { from: before.outside, to: outside(desk) } });
   }
-  return { units: 'dollars; fees and costs a month, filed lines a year; the player’s clients in units of $2,000 of premium', filed, months, contest, now: engine.industryBusinesses(s) };
+  return { units: 'dollars; fees and costs a month, filed lines a year; the player’s clients in units of $2,000 of premium', filed, months, lives, contest, now: engine.industryBusinesses(s) };
 }

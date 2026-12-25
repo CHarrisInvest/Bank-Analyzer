@@ -25,7 +25,7 @@ import { bunchingCap } from '../bank/thresholds';
 import { createLoanFlows, createLoanProductParams } from '../kernels/loan-grid';
 import { accrueOnAverage, ageSeasoning, beginMonth, loanTotals, originate, runoff } from '../kernels/loan-kernels';
 import { capitalPlan, planHolds, type BankCapital } from './capital';
-import { createIndustryBusinesses, FAMILIES, type IndustryBusinesses, type IndustryContest } from './businesses';
+import { createIndustryBusinesses, FAMILIES, type BusinessReview, type IndustryBusinesses, type IndustryContest } from './businesses';
 import { createIndustryCosts, type IndustryCosts, type IndustryEconomy } from './costs';
 import { approvedMix, createConcentrationMeasure, createIndustryCredit, standardsAt, type CreditConcentration, type IndustryCreditEnv, type Tightening } from './credit';
 import type { LoanMatch } from './loan-bids';
@@ -179,8 +179,9 @@ export interface IndustryMonth {
    * bank under its capital target holds its payout and then its growth, and where the month was
    * built with the costs' config every bank's costs are built (`industry/costs.ts`) on `economy`
    * (prices holding and no raise where it is left out); a replay of the banks' past passes false.
+   * With `review`, each January, a game's banks choose which businesses to start and close.
    */
-  decide(state: IndustryState, rates: MarketRates, fundingNeed?: FundingNeed, tightening?: Tightening | null, slowing?: boolean, economy?: IndustryEconomy): void;
+  decide(state: IndustryState, rates: MarketRates, fundingNeed?: FundingNeed, tightening?: Tightening | null, slowing?: boolean, economy?: IndustryEconomy, review?: BusinessReview): void;
   /**
    * The first part of the month: floating loans reset, every cohort pays down and is charged
    * off. `resolve` does this itself when it has not been done.
@@ -348,7 +349,7 @@ export function createIndustryMonth(model: IndustryModel, funding?: IndustryFund
   /** By bank, set by `decide`: the share of its payout as filed its capital plan lets it pay this month; 1 where it is not held. */
   const payoutHeld = new Float64Array(n).fill(1);
 
-  function decide(state: IndustryState, rates: MarketRates, fundingNeed?: FundingNeed, tightening: Tightening | null = null, slowing = true, economy: IndustryEconomy = { priceIndex: 0, raise: 0 }): void {
+  function decide(state: IndustryState, rates: MarketRates, fundingNeed?: FundingNeed, tightening: Tightening | null = null, slowing = true, economy: IndustryEconomy = { priceIndex: 0, raise: 0 }, review?: BusinessReview): void {
     if (pending || ranOff === state) throw new Error('Industry month already in progress');
     // A replacement state can start again after an interruption during clearing.
     ranOff = null;
@@ -428,6 +429,7 @@ export function createIndustryMonth(model: IndustryModel, funding?: IndustryFund
     // a replay of the banks' past leaves them as filed.
     built = costs !== null && slowing;
     if (costs && slowing) costs.decide(state, economy, turnaround ? turnedBank(state) : null, turnaround?.costsPerMonth ?? 0);
+    if (built && review) businesses?.review(state, review);
   }
 
   function runOff(state: IndustryState, env: Pick<IndustryMonthEnv, 'rates' | 'cycle' | 'credit'>): LoanRunoff {
@@ -816,7 +818,7 @@ export function createIndustryMonth(model: IndustryModel, funding?: IndustryFund
       const steps = (state.stepYearly[b] as number) / MONTHS_PER_YEAR + (state.stepDue[b] as number);
       state.stepDue[b] = 0;
       const yearly = built && costs ? costs.yearly(state, b, assets) : (filedRate[b] as number) * assets;
-      const family = own ? lines.spend(state, b, familyFees) : null;
+      const family = own ? lines.spend(state, b, familyFees, env.quarterEnd) : null;
       const spent = family ? yearly / MONTHS_PER_YEAR + family.paid + family.people + insurance + special + steps : yearly / MONTHS_PER_YEAR + insurance + special + steps;
       if (lines && opening) lines.open(state, b, assets, yearly - (state.marketingRate[b] as number) * assets);
       // Carry cash after principal, maturities and deposit movements. Apply
