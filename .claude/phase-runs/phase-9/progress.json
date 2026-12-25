@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 824,
+  "sequence": 825,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-25T01:02:44.470Z"
+    "heartbeat": "2026-12-25T01:03:08.628Z"
   },
   "base": "cff85516bb486de277ca68ca6dad3b2e50778869",
   "candidate": "218cc484f2dd9a19b60732867a8434d7d7075325",
@@ -4526,10 +4526,16 @@
     "stage": 29,
     "stageBase": "cff85516bb486de277ca68ca6dad3b2e50778869",
     "lastApprovedStage": 28,
-    "status": "VERIFYING",
+    "status": "READY_TO_PUSH",
     "unit": "Whole stage",
     "role": "coordinator",
-    "completedUnits": [],
+    "completedUnits": [
+      "A: the company, its license and statutory capital",
+      "B: policies, claims and the premium pool",
+      "C: reinsurance and the float",
+      "D: catastrophe, takeover and the study",
+      "Integration: re-pin and records"
+    ],
     "fixAttemptsUsed": 2,
     "checks": [
       {
@@ -4619,14 +4625,14 @@
       "Source checks with the owner for Stage 29: the 70% takeover line, and whether the group deduction is measured at the authorized level or at 200% of it (9.29.3)."
     ],
     "blockers": [],
-    "wholeStagePass": false,
-    "localGatesPass": false,
+    "wholeStagePass": true,
+    "localGatesPass": true,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Evidence rows filled; READY_TO_PUSH on this tree; commit; publish"
+    "nextAction": "Commit this exact tree as Phase 9, Stage 29: Underwriting; publish; then PENDING_CI"
   },
-  "parent": "4a777b2b648c3f0ccf6531ddded83febc16d10af",
+  "parent": "2009e6ae45038486e5c4ac16707fd236382082aa",
   "event": "save",
-  "nonce": "39f2494b-de96-4194-9572-42bbee8f02a5",
-  "recordedAt": "2026-12-25T01:02:44.470Z"
+  "nonce": "7114d000-6307-4fc9-94e9-5d6dd827abd0",
+  "recordedAt": "2026-12-25T01:03:08.628Z"
 }
