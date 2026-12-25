@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 973,
+  "sequence": 974,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-25T13:06:22.867Z"
+    "heartbeat": "2026-12-25T13:06:39.887Z"
   },
   "base": "204a2564c110d888860d9625e2e600e80d657f30",
   "candidate": "b3f904d200fb3fcaca0951e509bc934948108f18",
@@ -4522,6 +4522,13 @@
       "sha256": "f2c381dcaabf3d75891aee7f59b4151701b7a0644d0f1d4e1eceed344bac9d1d"
     },
     {
+      "path": "s30-i1-handoff-c.md",
+      "mode": "100644",
+      "blob": "4bd2c9ba510a84cf8cd7209f740c76833362466b",
+      "bytes": 7133,
+      "sha256": "eac325dce86b5c81045c15b949eb8705f8656f19d0cfb746856e74052dfb1870"
+    },
+    {
       "path": "s30-i1-handoff.md",
       "mode": "100644",
       "blob": "e324067af8fcbd4bd5156d7bce441c4af7f4f4ad",
@@ -5311,8 +5318,8 @@
     "ciCheck": null,
     "nextAction": "Owner's answer on point 5 (A: the load check now, the ratio in Stage 34; B: the ratio now), then GitHub, then the recheck by r1 and r2"
   },
-  "parent": "f69a2f0b1e50b65473f5535c5b723758613ebdee",
+  "parent": "27280260456d720d49d9f157b362dd68b4d6e7af",
   "event": "save",
-  "nonce": "86ba92b2-ecd1-44e4-8a76-3fec9660ffb0",
-  "recordedAt": "2026-12-25T13:06:22.867Z"
+  "nonce": "8d6b8c46-e510-47bb-8b08-9e249049bcfd",
+  "recordedAt": "2026-12-25T13:06:39.887Z"
 }
