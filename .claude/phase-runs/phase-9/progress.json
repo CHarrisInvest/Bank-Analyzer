@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 883,
+  "sequence": 884,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-25T03:44:53.065Z"
+    "heartbeat": "2026-12-25T03:45:29.679Z"
   },
   "base": "204a2564c110d888860d9625e2e600e80d657f30",
-  "candidate": "c4d155fa2a2f1a891a099de43f770f50f05092b2",
+  "candidate": "ee43b71ff8235a8b0924566265070c864790477e",
   "files": [
     {
       "path": "denovo/packages/config/data/accounting/coa.json",
@@ -474,11 +474,25 @@
       "sha256": "eebbead7da8fa4e3419e5d72d9065500923f0eacb991afa04a58e1c2cd554d86"
     },
     {
+      "path": "denovo/packages/sim/test/economy-game.test.ts",
+      "mode": "100644",
+      "blob": "d3250016b29e1ac6f77a0b854d0395524cac2b53",
+      "bytes": 33972,
+      "sha256": "6c40beec74760cc7ce7752487e198463c21da7b58404c5b2de39d775bebc30ca"
+    },
+    {
       "path": "denovo/packages/sim/test/previous-books.ts",
       "mode": "100644",
       "blob": "2c0725eb46e66cab41f4bfdc409ea33e4ba6a535",
       "bytes": 5647,
       "sha256": "25609847d35a615dd717b5359dbe680e23b79d1197239b744cab24275d8aa703"
+    },
+    {
+      "path": "denovo/packages/sim/test/save.test.ts",
+      "mode": "100644",
+      "blob": "1e904e72396ea4d32c5f27a19d1357c4a9ec8e2e",
+      "bytes": 51939,
+      "sha256": "92ecfd7b5eb92776ef2275aee418f8449d0c1b3e4759aac3574f973a6b362a5c"
     },
     {
       "path": "denovo/packages/sim/test/syndication-reconciliation.test.ts",
@@ -4695,8 +4709,8 @@
     "ciCheck": null,
     "nextAction": "Whole-stage review of 30 (p1, p2), GitHub suite 30b, records; Stage 31 round 1 in its session"
   },
-  "parent": "2f1eef527ee11416b989ceef17d97f0c18c8d8b5",
+  "parent": "a9f6fcd344094218d710170e3f674b087b129383",
   "event": "save",
-  "nonce": "48e0a322-056d-4cd5-80b4-d20563d9aba0",
-  "recordedAt": "2026-12-25T03:44:53.065Z"
+  "nonce": "f134ce48-88cb-43bc-8a2b-42c488354da1",
+  "recordedAt": "2026-12-25T03:45:29.679Z"
 }
