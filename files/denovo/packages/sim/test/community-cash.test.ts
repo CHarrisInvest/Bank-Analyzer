@@ -238,7 +238,7 @@ describe('a save',()=>{
    luck:s=>{row(s).luck=[0,0];},interest:s=>{row(s).work.loanInterest+=1;},cost:s=>{row(s).cost+=1;},reserve:s=>{row(s).reserve+=1;},cycle:s=>{row(s).cycle=3;},missed:s=>{row(s).missed=1;},
    offer:s=>{last(s).offers=[{offer:1,kind:'loan',amount:25000000,rate:.04,months:60,draws:1}];},paid:s=>{desk(s).paid-=1;},seats:s=>{desk(s).seats=2;},expires:s=>{desk(s).expires+=1;},exit:s=>{desk(s).exit=s.meta.monthIndex-1;},completed:s=>{desk(s).completed=s.meta.monthIndex-1;},
    dropped:s=>{desk(s).history.pop();},gone:s=>{delete need(s.entityBooks).communities;},twice:s=>{need(s.entityBooks?.communities).push(desk(s));},late_tax:s=>{need(child(s).history.at(-1)).late={federal:1,state:0};},
-   published:s=>{s.bank.community={loans:0,deposits:0,late:0,allowance:0,unfunded:0,promisedBelow:0,chargedOff:0,recovered:0,provision:0,items:[],below:0,holdings:[]};},
+   published:s=>{s.bank.community={loans:0,deposits:0,funds:0,late:0,allowance:0,unfunded:0,promisedBelow:0,chargedOff:0,recovered:0,provision:0,items:[],below:0,holdings:[]};},
    pending:s=>{desk(s).pending={id:1,month:s.meta.monthIndex,takes:takes({offer:9,kind:'loan',amount:25000000,rate:.04,months:60,draws:1}).takes};}};
   for(const [name,change] of Object.entries(changes))expect(broken(change),name).toBe('corrupt');
  });

@@ -65,7 +65,7 @@ export function invalidCommunity(c:Catalog,s:GameState,packet:boolean,tick:boole
    standing=h.policy;
    const firstOffer=h.offers[0]?.offer??0;
    if(h.offers.length>(out||!h.seats?0:q.flow.draws+Number(holder==='bank'))||h.offers.filter(x=>x.fund).length>1||h.offers.some((x,k)=>{
-    const bad=seen.has(x.offer)||Math.floor(x.offer/1000)!==m+1||x.offer%1000<1||x.offer!==firstOffer+k||!drawable(q,at?.rates??null,x,m,holder==='bank'?fundRulesOf(c):undefined);
+    const bad=seen.has(x.offer)||Math.floor(x.offer/1000)!==m+1||x.offer%1000<1||x.offer!==firstOffer+k||!drawable(q,at?.rates??null,x,holder==='bank'?{month:m,tax:fundRulesOf(c)}:undefined);
     seen.add(x.offer);
     return bad;
    }))return true;

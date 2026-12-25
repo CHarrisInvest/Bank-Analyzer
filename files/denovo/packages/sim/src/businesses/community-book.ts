@@ -208,10 +208,10 @@ export function solicit(q:Rules,rates:MarketRates,month:number,asked:number,u:()
  return out;
 }
 /** Whether an offer is one that could have been drawn at those rates. */
-export function drawable(q:Rules,rates:MarketRates|null,o:Offer,month:number,tax?:FundRules){
+export function drawable(q:Rules,rates:MarketRates|null,o:Offer,fund?:{month:number;tax:FundRules}){
  if(!COMMUNITY_KINDS.includes(o.kind))return false;
  const {kind}=o;
- if(isFund(kind))return !!tax&&possible(q,tax,month,{...o,kind});
+ if(isFund(kind))return !!fund&&possible(q,fund.tax,fund.month,{...o,kind});
  if(o.fund)return false;
  const {sizes,months,spread:[low,high]}=q[kind],base=rates&&treasuryYield(rates,o.months);
  return sizes.includes(o.amount)&&months.includes(o.months)&&(o.kind==='loan'?q.loan.draws.includes(o.draws):o.draws===1)&&

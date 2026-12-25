@@ -125,6 +125,6 @@ it('keeps the odds, sizes and rates of the config in every offer it draws',()=>{
  play(s,12);
  const offers=desk(s).history.flatMap(h=>h.offers);
  expect(offers.length).toBeGreaterThan(8);
- for(const x of offers){expect(q[x.kind].sizes).toContain(x.amount);expect(q[x.kind].months).toContain(x.months);}
+ for(const x of offers){const kind=x.fund?q.funds[x.kind as 'lihtc'|'nmtc']:q[x.kind as 'loan'|'deposit'];expect(kind.sizes).toContain(x.amount);if('months' in kind)expect(kind.months).toContain(x.months);}
  expect(new Set(offers.map(x=>x.offer)).size).toBe(offers.length);
 });

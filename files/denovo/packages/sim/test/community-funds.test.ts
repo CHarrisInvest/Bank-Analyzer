@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import {describe,expect,it} from 'vitest';
-import {taxCreditsConfig as q} from '@denovo/config';
-import {benefits,fundMonth,monthOf,takenBack,unfit,type Fund,type FundMonth,type Paper} from '../src/businesses/community-funds';
+import {taxCreditsConfig as q,type FundPaper as Paper} from '@denovo/config';
+import {benefits,fundMonth,monthOf,takenBack,unfit,type Fund,type FundMonth} from '../src/businesses/community-funds';
 
 /** Month 0 is July 2026, as in the game. */
 const year=(m:number)=>2026+Math.floor((m+6)/12);
