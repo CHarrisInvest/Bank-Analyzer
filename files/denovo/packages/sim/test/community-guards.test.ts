@@ -38,7 +38,7 @@ describe('what stops a new holding because of the bank’s own state',()=>{
   });
   it(name+': a supervisory hold on growth stops it at the lock',()=>{
    const s=start();
-   s.enforcement.held=true;
+   s.enforcement.held=1;
    expect(loan(s)).toMatchObject({evidence:{reason:'Supervisory hold'},deals:[],refusals:[{reason:'Supervisory hold'}],...none});
   });
  }
@@ -46,11 +46,11 @@ describe('what stops a new holding because of the bank’s own state',()=>{
 
 describe('money for bills in a month in which something new is taken on',()=>{
  // Shipped rules with lots down to a cent, so that the limit can be filled to it.
- const lots=[100000000,10000000,1000000,100000,10000,1000,100,10,1];
+ const lots=[1e8,1e7,1e6,1e5,1e4,1e3,100,10,1].flatMap(n=>n===1e8?[n]:[5*n,2*n,n]);
  const b=bench({...bankConfig,community:{...q,unit:1,deposit:{...q.deposit,sizes:[...lots].reverse()},flow:{...q.flow,draws:60},team:{...q.team,closes:60,span:200}}}),{engine:e,play,sign}=b;
  /** The bank's own desk, and a corporation of the bank with its first bill unpaid. */
  const start=saved(()=>{
-  const s=b.open({...sub,route:{mode:'build',producers:1,platformCents:10000000,rampMonths:2}},44000000,b.open(terms,0,b.opening(false,'SM-0')));
+  const s=b.open({...sub,route:{mode:'build',producers:1,platformCents:10000000,rampMonths:2}},44000000,b.open(terms,0,b.opening(false,'OWNER-0')));
   play(s);while(!last(s,1).unpaid)play(s);
   return s;
  },b);
@@ -97,7 +97,7 @@ describe('money for bills in a month in which something new is taken on',()=>{
  });
  for(const mode of ['policy','delegated'] as const)it('comes before what '+(mode==='policy'?'a policy':'a department head')+' would take, which has only the room it leaves',()=>{
   const {id,lacks,room,cap,adds}=measure(),s=fresh();
-  sign(s,b.order(s,{policy:{mode,review:true,total:1e11,each:1e9,spread:-1,loans:true,deposits:true}},0));play(s);
+  sign(s,b.order(s,{policy:{mode,review:true,total:1000000000,each:250000000,spread:0,loans:true,deposits:true}},0));play(s);
   // The month before took nothing: nothing was on offer.
   expect(last(s,0)).toMatchObject({policy:{mode},deals:[]});
   const now=wanting(e.catalog,s,id),left=limits(b,s).room;
@@ -117,6 +117,7 @@ describe('money for bills in a month in which something new is taken on',()=>{
  it('is not made to count by what a corporation of the holding company takes on, and is by the bank’s',()=>{
   // Three owners: the bank, its corporation with a bill to pay, and the holding company's corporation.
   const p=plain,s=p.open(terms,0,p.open(company,250000000,p.open(sub,48000000,p.opening(true))));
+  p.play(s);
   while(!last(s,0).unpaid)p.play(s);
   for(const i of [0,1,2])ask(s,[],i);
   const c=p.engine.catalog,id=desk(s,0).id,lacks=wanting(c,s,id),bytes=p.engine.save(s);
@@ -134,7 +135,7 @@ describe('money for bills in a month in which something new is taken on',()=>{
 
 describe('the tax record of a corporation',()=>{
  const rich=(deposit:Partial<typeof q.deposit>={}):BankConfig=>({...bankConfig,community:{...q,deposit:{...q.deposit,...deposit},platform:{own:1,partner:1},review:1,monitor:1,team:{...q.team,officer:1,analyst:1}}});
- const earning=(b:ReturnType<typeof bench>)=>{const s=b.working({...sub,route:{mode:'build',producers:1,platformCents:1,rampMonths:2}},200000000);b.send(s,takes(...ask(s,[{kind:'deposit',amount:100000000,months:36}])));return s;};
+ const earning=(b:ReturnType<typeof bench>,seed?:string)=>{const s=b.working({...sub,route:{mode:'build',producers:1,platformCents:1,rampMonths:2}},200000000,b.opening(false,seed));b.send(s,takes(...ask(s,[{kind:'deposit',amount:100000000,months:36}])));return s;};
  it('is refused on load where what is unpaid or due back is not what the last return left',()=>{
   const b=bench(rich()),e=b.engine,s=earning(b);
   b.play(s,4);while(s.meta.monthIndex%3||!child(s).tax.payable)b.play(s);
@@ -147,7 +148,7 @@ describe('the tax record of a corporation',()=>{
   for(const [name,change] of Object.entries(changes))expect(code(change),name).toBe('corrupt');
  });
  it('is never refused where the engine wrote it: at a year’s end, in a loss year, with a refund due, after a close, and in a forecast packet',()=>{
-  const b=bench(rich({failure:.6})),e=b.engine,s=earning(b),seen={yearEnd:0,loss:0,refund:0,closed:0};
+  const b=bench(rich({failure:.7})),e=b.engine,s=earning(b,'R0'),seen={yearEnd:0,loss:0,refund:0,closed:0};
   const month=()=>{
    b.play(s);
    const x=child(s),row=need(x.history.at(-1));

@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 948,
+  "sequence": 949,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-25T10:55:42.317Z"
+    "heartbeat": "2026-12-25T10:58:40.467Z"
   },
   "base": "204a2564c110d888860d9625e2e600e80d657f30",
-  "candidate": "0c65671a437e9781d516d0dda2d92a54a41d8253",
+  "candidate": "543b53c9b5a93d2fae283fe49c1b69840d9ada59",
   "files": [
     {
       "path": "denovo/README.md",
@@ -490,9 +490,9 @@
     {
       "path": "denovo/packages/sim/test/community-guards.test.ts",
       "mode": "100644",
-      "blob": "1c804d35ad804268b525852f330a64a27086252a",
-      "bytes": 11436,
-      "sha256": "190a8839ed7ad8658aaa0774439331a7f88e03fe8f4a0acdd5a5b2153660e431"
+      "blob": "c3996de06b6c6575e8c6e2af643aca1c951609b7",
+      "bytes": 11515,
+      "sha256": "0d2b643864c973c0b62ed4bd277a39a798a69dabe5882e95c9af2d7bb5624833"
     },
     {
       "path": "denovo/packages/sim/test/community-limit.test.ts",
@@ -542,6 +542,13 @@
       "blob": "a1d3a8ff4be4aca340fff74854da4680c0cbe112",
       "bytes": 25880,
       "sha256": "af68c518c378247328a93cb6b93c23088b0b254c9b302e09c03e52d3718bbe72"
+    },
+    {
+      "path": "denovo/packages/sim/test/community-totals.test.ts",
+      "mode": "100644",
+      "blob": "43d5bb4404bed56e9ab3f77657bf6d1b99624f46",
+      "bytes": 9588,
+      "sha256": "6761c17a16029f3e44177b65d3212716a251539a9b861e7a5ca9da6d96098018"
     },
     {
       "path": "denovo/packages/sim/test/economy-game.test.ts",
@@ -5130,8 +5137,8 @@
     "ciCheck": null,
     "nextAction": "Unit a's builder makes round 3 (s30-fix-w3.md); then GitHub, then r1 and r2 recheck the fixes and what they touch"
   },
-  "parent": "6f57e12bc3816ad56c80f9986cfd745872a830f1",
+  "parent": "dc0bcaa43d82d5e4dcc08b934c54934e1cfcd353",
   "event": "save",
-  "nonce": "e9a4854a-86c4-4af7-8a42-694dbb7a9677",
-  "recordedAt": "2026-12-25T10:55:42.317Z"
+  "nonce": "ac8251f0-4a2e-40a7-9cc3-c539c3df8b11",
+  "recordedAt": "2026-12-25T10:58:40.467Z"
 }
