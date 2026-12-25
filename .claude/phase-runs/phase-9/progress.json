@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1070,
+  "sequence": 1071,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-25T21:04:25.382Z"
+    "heartbeat": "2026-12-25T21:05:52.904Z"
   },
   "base": "06e7a26c436538de65400e2eaa087b21d2746f0b",
   "candidate": "a65d0be68051da47d6410471e516e88b91373fa3",
@@ -5607,6 +5607,20 @@
       "sha256": "e8e4b5b2776b8cc0218d5879b87ab2ce2e3632a819ba3ed6a6ada673c7ee524c"
     },
     {
+      "path": "s34-p1-b.patch.txt",
+      "mode": "100644",
+      "blob": "a7f7df7b20462f7b554804483373b5ae8e4b5fd0",
+      "bytes": 224207,
+      "sha256": "3f5741ac5a1915aab707c639d4ee4dcf3610aebd02e84cf0506a548e54b5bd7d"
+    },
+    {
+      "path": "s34-p1-handoff-b.md",
+      "mode": "100644",
+      "blob": "768f356ae6008362f6f2fb60f3f04ef067f62481",
+      "bytes": 16396,
+      "sha256": "969e7a6bdc01624d2bad114d809ef1e87cabfb7ac035a371825710dfc3d670fa"
+    },
+    {
       "path": "s34-p1-handoff.md",
       "mode": "100644",
       "blob": "d6b2ee10dcd838bcb388610c3465263c8f439cb8",
@@ -5857,7 +5871,8 @@
       "Owner, 25 December 2026: the second version of the other banks' contest rule stays for all three kinds of business, its weakness and both sets of results recorded (owner-answer-contest-rule.md). Unit U7 handed in READY (ae297bc1; s34-u7-handoff.md); it closes no business in ten years on the supplied data with the frozen figures: logged for Phase 12.",
       "Stage 34 part 1: early review of 3854e627: construction and capital PASS; reserve FAIL for tests only; interest FAIL on the investors' part of SBA loans (s34-p1-review.md). One batch sent, with the older tests that move by the change alone to be set again on the owner's word, each with its old figure. Two small questions of capital go to the owner.",
       "Owner, 25 December 2026: the tangible equity ratio and the companies' allowance in Tier 2 are both mended in part 2 of Stage 34 (owner-answer-tangible-tier2.md).",
-      "Stage 34 units U3 (corrected, 25 minutes) and U7 at ee9a8b74 (s34-u3-handoff-b.md, s34-u37.patch.txt): recheck and review by the same independent session."
+      "Stage 34 units U3 (corrected, 25 minutes) and U7 at ee9a8b74 (s34-u3-handoff-b.md, s34-u37.patch.txt): recheck and review by the same independent session.",
+      "Stage 34 part 1 corrected (9434e605, about 13 minutes; s34-p1-handoff-b.md, s34-p1-b.patch.txt); recheck by the same independent session. The older tests with pinned figures wait for the owner's word."
     ],
     "assumptions": [],
     "reviewFindings": [
@@ -5907,8 +5922,8 @@
     "ciCheck": null,
     "nextAction": "Five tests; W13; chain on GitHub on the final tree; records; commit Stage 32"
   },
-  "parent": "804752a944cce19b57734d0432efaeafa5e29bdb",
+  "parent": "db6fdacee6706af835ebe9f8e72376d16c7364d5",
   "event": "save",
-  "nonce": "b261fcc8-09bc-4102-889b-752950212454",
-  "recordedAt": "2026-12-25T21:04:25.382Z"
+  "nonce": "b995c583-ef0e-4d5f-a27f-2a8bad792e05",
+  "recordedAt": "2026-12-25T21:05:52.904Z"
 }
