@@ -93,6 +93,12 @@ describe('after a change of owners (17 §4)', () => {
     expect(july.limits).toEqual([{ year: 2028, held: 0, prior: 0, used: 0, rest: 0 }]);
     const november = useCredits(earnCredits(july.rows, 2028, 50_000), 75_000, july.limits, [0]);
     expect(november.used).toBe(50_000);
+    // The same through the return's own months.
+    const rules = { limit: 0.75, forward: 20 }, at = { year: 2028, yearEnd: false, earned: 0, taken: [], tax: 0, back: 0 };
+    const seven = creditMonth(held, [restrictCredits(held, 2028)], [0], { ...at, taken: [[2028, 50_000]] }, rules);
+    expect(creditMonth(seven.rows, seven.limits, [0], { ...at, earned: 50_000, tax: 100_000 }, rules)).toMatchObject({ used: 50_000, current: 50_000 });
+    const one = creditMonth(held, [restrictCredits(held, 2028)], [0], { ...at, earned: 50_000, taken: [[2028, 50_000]], tax: 100_000 }, rules);
+    expect([one.used, one.limits[0]?.held]).toEqual([50_000, 0]);
     // A part taken back comes first out of what was earned since the change.
     const mixed = takeBack([row(2028, 80_000)], [[2028, 40_000]], [{ year: 2028, held: 50_000, prior: 0, used: 0, rest: 50_000 }]);
     expect(mixed.limits[0]?.held).toBe(40_000);

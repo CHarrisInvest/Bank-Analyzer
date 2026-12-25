@@ -134,7 +134,8 @@ export function service(q:Rules,opening:readonly Holding[],month:number,cycle:nu
 export function due(q:Rules,h:Holding,month:number){
  if(h.late||!unfunded(h))return 0;
  const n=Math.min(h.draws,Math.floor((month-h.opened)/q.loan.interval)+1);
- return (n===h.draws?h.amount:n*first(h.amount,h.draws))-h.funded;
+ // Less than what is paid, once a part of a fund has failed: then the next payment makes it up.
+ return Math.max(0,(n===h.draws?h.amount:n*first(h.amount,h.draws))-h.funded);
 }
 /** What the holder had at 11a: the cash a draw may take, the part of it that new holdings may, and whether they fit the limit and capital. `own` is a corporation's: it has only its own money, and keeps what it has promised. */
 export interface Means {raw:number;free:number;own:boolean;over:boolean;stands:boolean}

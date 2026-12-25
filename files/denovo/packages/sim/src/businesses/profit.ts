@@ -4,7 +4,7 @@ import {bankingLine,insurerLine,merchantLines} from '@denovo/config';
 import {insurerTeam} from './insurer';
 import {statutoryAt} from './insurer-capital';
 import {communityLines} from '@denovo/config';
-import {agreement,team as communityTeam,type Close as CommunityClose} from './community';
+import {agreement,holderOf,team as communityTeam,type Close as CommunityClose} from './community';
 import {carried,life} from './community-book';
 import {commissions} from './books';
 import {dealerExpense} from './brokerage-books';
@@ -129,6 +129,8 @@ function fillCommunity(c:Catalog,s:GameState,f:Fact,id:number,h:CommunityClose){
  f.fte=h.seats&&h.evidence.reason!=='runoff'?communityTeam(c.config.community,agreement(s,id).route.mode==='partner',h.seats).reduce((n,x)=>n+x,0):0;
  f.months=life(c.config.community,h.book,h.month);
 }
+/** The bank's own desk that a month's tax credits are shown on: the last one that closed in it. */
+const creditDesk=(s:GameState,month:number)=>s.entityBooks?.communities?.findLast(d=>d.history.some(h=>h.month===month)&&holderOf(agreement(s,d.id).b.terms.line)==='bank')?.id;
 function derive(c: Catalog, rows: Fact[], target: number) {
   for (const f of rows) {
     f.space = f.fte * c.config.operations.headquarters.squareFeetPerSeat;
@@ -700,6 +702,13 @@ export function capture(
       f[k as (typeof flows)[number]] += value;
     }
   }
+  // What tax credits and the losses of funds did to the bank's tax belongs to the desk that holds them, beside the amortization of their cost (20 §5.3).
+  const credited = creditDesk(s, month), effect = b.tax.credits?.expense ?? 0;
+  const holder = credited === undefined ? undefined : products.get('business.' + credited);
+  if (holder && effect) {
+    holder.incomeTax += effect;
+    row('tax').incomeTax -= effect;
+  }
   const dealer=s.entityBooks?.services?.desks.find(d=>d.brokerage&&!d.bank);
   const sweep=dealer && rows.find(f=>f.line==='networking'&&f.product==='sweep_brokerage');
   if(dealer&&sweep){
@@ -1045,7 +1054,8 @@ export function managementProblem(c: Catalog, s: GameState, packet: boolean, tic
         if(!a)continue;
         const own=s.entityBooks?.children.find(x=>x.scope===d.id),f=rows.find(f=>f.entity===(own?.id??1)&&f.product==='business.'+d.id),w=a.work,paid=own?.history.find(h=>h.period===i);
         if(!f||f.balance!==a.stock||f.interestIncome!==w.loanInterest+w.depositInterest||f.noninterestIncome||f.provision!==a.provision||f.platform!==a.cost||f.originations!==a.lent+a.drawn||
-          f.rwa!==round(a.rwa)||f.noninterestExpense!==a.cost+(paid?.fee??0)+(paid?.order?.action==='commit'?paid.order.amount:0)||
+          f.rwa!==round(a.rwa)||f.noninterestExpense!==a.cost+w.impaired+(paid?.fee??0)+(paid?.order?.action==='commit'?paid.order.amount:0)||
+          !own&&f.incomeTax!==w.amortized+(d.id===creditDesk(s,i)?s.closes[i]?.bank.tax.credits?.expense??0:0)||
           !own&&f.cash!==w.loanInterest+w.depositInterest+w.principal+w.returned+w.recovered-a.paid-a.drawn-a.lent-a.placed-a.invested)return 'Invalid community development attribution';
       }
       for(const d of s.entityBooks?.insurers??[]){

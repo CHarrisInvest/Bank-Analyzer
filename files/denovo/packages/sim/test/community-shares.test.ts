@@ -1,7 +1,7 @@
 import {describe,expect,it} from 'vitest';
 import {bankConfig} from '@denovo/config';
 import type {GameState} from '../src/index';
-import {choose,drawable,riskItems,solicit,type Offer} from '../src/businesses/community-book';
+import {choose,drawable,riskItems,settle,solicit,type Offer} from '../src/businesses/community-book';
 import {fundRulesOf,holdingsOf,developmentHeld,welfareCap,welfareCount} from '../src/businesses/community';
 import {unfit} from '../src/businesses/community-funds';
 import {ratePositions,RATE_LINES} from '../src/bank/rate-positions';
@@ -97,11 +97,17 @@ describe('a share held',()=>{
   play(s);
   // Every dollar but one of the installment's has gone by 11a.
   const cash=c.chart.leafByCode.get(c.roles.cash)??-1;
-  lockCommunity(c,s);clearCommunity(c,s,null);bookCommunity(c,s);costCommunity(c,s);
+  lockCommunity(c,s);clearCommunity(c,s,()=>.99);bookCommunity(c,s);costCommunity(c,s);
   s.bank.ledger.balances[cash]=12499999;
   settleCommunity(c,s,null,'bank');
   expect(last(s)).toMatchObject({missed:12500000,invested:0});
   expect(last(s).book[0]).toMatchObject({funded:12500000,balance:12500000});
+ });
+ it('owes less once a part of it has failed, and never takes a payment back',()=>{
+  // A tenth of what was still owed goes: $462,500 in all, of which $125,000 is paid.
+  const h={...need(last(hold()).book[0]),amount:46250000},paid=[];
+  for(let m=h.opened,x=h;m<=h.opened+9;m++){const r=settle(q,[x],[],m,{raw:1e12,free:0,own:false,over:false,stands:true});paid.push(r.invested);x=need(r.book[0]);}
+  expect(paid).toEqual([0,0,0,10625000,0,0,11562500,0,0,11562500]);
  });
  it('may be signed on a bad paper, and then brings no credits',()=>{
   const s=ready(),[x]=ask(s,[homes]);
