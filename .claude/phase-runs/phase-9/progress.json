@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 905,
+  "sequence": 906,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-25T05:34:14.052Z"
+    "heartbeat": "2026-12-25T05:43:14.165Z"
   },
   "base": "204a2564c110d888860d9625e2e600e80d657f30",
   "candidate": "efb9cd3ea4489e6955594e21eaa59ddd936d2eb0",
@@ -4361,6 +4361,13 @@
       "sha256": "154248e13dd24cc4a1f248b3417556d7fb2aa90f7d05372cfd69adcdc9d550b7"
     },
     {
+      "path": "s30-fix-w2d.md",
+      "mode": "100644",
+      "blob": "dd43e67e8d4e89d81d0bc352ba3f26bbefa51b50",
+      "bytes": 4990,
+      "sha256": "ce7a9c2ff5e938a3b1ca9a619aba27869aebfd1babea33444ec8c36de6d53fe2"
+    },
+    {
       "path": "s30-fw1a-handoff.md",
       "mode": "100644",
       "blob": "d32b334b495290fcf3d35e4e0d13aec8d95ccff9",
@@ -4979,8 +4986,8 @@
     "ciCheck": null,
     "nextAction": "Unit a and b builders on s30-fix-w2.md; then GitHub, full review; stop and go to the owner if it fails"
   },
-  "parent": "51bbff0b604d0f2ebda12c215d245ecfbbbf1dee",
+  "parent": "7002d7a85f346f0f7b42085b856499d079f964b8",
   "event": "save",
-  "nonce": "305fa31f-1762-4b19-8dad-55d2fc174386",
-  "recordedAt": "2026-12-25T05:34:14.052Z"
+  "nonce": "4403c8a5-dd93-4096-9340-928d177ca0cc",
+  "recordedAt": "2026-12-25T05:43:14.165Z"
 }
