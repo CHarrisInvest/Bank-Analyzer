@@ -1,0 +1,254 @@
+[
+ {
+  "name": "a family added and not replaced",
+  "file": "packages/sim/src/industry/businesses.ts",
+  "from": "      if (family) rates[b * F + FAMILY_AT[family]] = rate;\n      else rest",
+  "to": "      if (family) rates[b * F + FAMILY_AT[family]] = rate;\n      rest",
+  "tests": [
+   "packages/sim/test/industry-lines.test.ts"
+  ]
+ },
+ {
+  "name": "the residual counted in a family too",
+  "file": "packages/sim/src/industry/businesses.ts",
+  "from": "      const rate = (carried * filed) / total;",
+  "to": "      const rate = (carried * Math.abs(filed)) / total;",
+  "tests": [
+   "packages/sim/test/industry-lines.test.ts"
+  ]
+ },
+ {
+  "name": "trust without a filed balance",
+  "file": "packages/sim/src/industry/businesses.ts",
+  "from": "filedVolume(b, k) === 0 ? 'noVolumeFiled' : null",
+  "to": "filedVolume(b, k) === -1 ? 'noVolumeFiled' : null",
+  "tests": [
+   "packages/sim/test/industry-lines.test.ts"
+  ]
+ },
+ {
+  "name": "a bank without a year of filings",
+  "file": "packages/sim/src/industry/businesses.ts",
+  "from": ": !year ? 'noFullYear' :",
+  "to": ": false ? 'noFullYear' :",
+  "tests": [
+   "packages/sim/test/industry-lines.test.ts"
+  ]
+ },
+ {
+  "name": "costs not taken out",
+  "file": "packages/sim/src/industry/businesses.ts",
+  "from": "(state.costBase[b * parts + part] as number) * left",
+  "to": "(state.costBase[b * parts + part] as number) * 1",
+  "tests": [
+   "packages/sim/test/industry-lines.test.ts"
+  ]
+ },
+ {
+  "name": "the cap on costs gone",
+  "file": "packages/sim/src/industry/businesses.ts",
+  "from": "Math.min(config.costs.most * costs, wanted)",
+  "to": "Math.min(costs, wanted)",
+  "tests": [
+   "packages/sim/test/industry-lines.test.ts"
+  ]
+ },
+ {
+  "name": "accounts on the month's end alone",
+  "file": "packages/sim/src/industry/businesses.ts",
+  "from": "earned = income * ((before + now) / 2 / before);",
+  "to": "earned = income * (now / before);",
+  "tests": [
+   "packages/sim/test/industry-lines.test.ts"
+  ]
+ },
+ {
+  "name": "accounts never move",
+  "file": "packages/sim/src/industry/businesses.ts",
+  "from": "        book.income[at] = income * (now / before);",
+  "to": "        book.income[at] = income;",
+  "tests": [
+   "packages/sim/test/industry-lines.test.ts"
+  ]
+ },
+ {
+  "name": "clients moving go nowhere",
+  "file": "packages/sim/src/industry/businesses.ts",
+  "from": "* (keep[place] as number);\n    });",
+  "to": "* (keep[place] as number) * (1 - moves);\n    });",
+  "tests": [
+   "packages/sim/test/industry-lines.test.ts"
+  ]
+ },
+ {
+  "name": "outside providers left out",
+  "file": "packages/sim/src/industry/businesses.ts",
+  "from": "const outside = others * (1 - moves) + others * (each[place] as number);",
+  "to": "const outside = others;",
+  "tests": [
+   "packages/sim/test/industry-lines.test.ts"
+  ]
+ },
+ {
+  "name": "liking counts for nothing",
+  "file": "packages/sim/src/industry/businesses.ts",
+  "from": "next[b] = (next[b] as number) + stock * (1 - moves + appealOf(state, b) * (each[place] as number))",
+  "to": "next[b] = (next[b] as number) + stock * (1 - moves + (each[place] as number))",
+  "tests": [
+   "packages/sim/test/industry-lines.test.ts"
+  ]
+ },
+ {
+  "name": "the player's wins taken twice from the banks",
+  "file": "packages/sim/src/industry/businesses.ts",
+  "from": "Math.max(won * arena.banks, won - outside)",
+  "to": "Math.max(2 * won * arena.banks, won - outside)",
+  "tests": [
+   "packages/sim/test/industry-lines.test.ts"
+  ]
+ },
+ {
+  "name": "the player's wins taken from the banks alone",
+  "file": "packages/sim/src/industry/businesses.ts",
+  "from": "book.outside[at] = Math.max(0, outside - (won - theirs));",
+  "to": "book.outside[at] = Math.max(0, outside);",
+  "tests": [
+   "packages/sim/test/industry-lines.test.ts"
+  ]
+ },
+ {
+  "name": "the wealth desk left out",
+  "file": "packages/sim/src/industry/businesses.ts",
+  "from": "(place === C ? contest.clients : 0)",
+  "to": "0",
+  "tests": [
+   "packages/sim/test/industry-lines.test.ts"
+  ]
+ },
+ {
+  "name": "the player's home loans left out",
+  "file": "packages/sim/src/industry/businesses.ts",
+  "from": "(1 - (contest.homeShare.get(markets?.pairCounty[p] as number) ?? 0))",
+  "to": "1",
+  "tests": [
+   "packages/sim/test/industry-lines.test.ts"
+  ]
+ },
+ {
+  "name": "the player's home loans left out in the nation",
+  "file": "packages/sim/src/industry/businesses.ts",
+  "from": "(nation[b] as number) * (1 - contest.homeShareNation)",
+  "to": "(nation[b] as number)",
+  "tests": [
+   "packages/sim/test/industry-lines.test.ts"
+  ]
+ },
+ {
+  "name": "home lending without its pace",
+  "file": "packages/sim/src/industry/businesses.ts",
+  "from": "for (let b = 0; b < n; b++) lent[b] = (lent[b] as number) * pace;",
+  "to": "",
+  "tests": [
+   "packages/sim/test/industry-lines.test.ts"
+  ]
+ },
+ {
+  "name": "a buyer paid twice",
+  "file": "packages/sim/src/industry/businesses.ts",
+  "from": "book.income[into] = own + income;",
+  "to": "book.income[into] = own + 2 * income;",
+  "tests": [
+   "packages/sim/test/industry-lines.test.ts"
+  ]
+ },
+ {
+  "name": "a buyer without the people",
+  "file": "packages/sim/src/industry/businesses.ts",
+  "from": "book.team[into] = (book.team[into] as number) + (book.team[from] as number) * part;",
+  "to": "",
+  "tests": [
+   "packages/sim/test/industry-lines.test.ts"
+  ]
+ },
+ {
+  "name": "a failed bank keeps its lines",
+  "file": "packages/sim/src/industry/businesses.ts",
+  "from": "for (const list of [book.stock, book.income, book.load, book.team]) list[from] = 0;",
+  "to": "",
+  "tests": [
+   "packages/sim/test/industry-lines.test.ts"
+  ]
+ },
+ {
+  "name": "trust sold with the deposits alone",
+  "file": "packages/sim/src/industry/businesses.ts",
+  "from": "k === ACCOUNTS ? kept : whole ? 1 : 0",
+  "to": "k === ACCOUNTS ? kept : 1",
+  "tests": [
+   "packages/sim/test/industry-lines.test.ts"
+  ]
+ },
+ {
+  "name": "the clients of a closed line vanish",
+  "file": "packages/sim/src/industry/businesses.ts",
+  "from": "if (j >= 0 && part < 1 && owner) release(",
+  "to": "if (j > 5 && part < 1 && owner) release(",
+  "tests": [
+   "packages/sim/test/industry-lines.test.ts"
+  ]
+ },
+ {
+  "name": "the paid-out share forgotten",
+  "file": "packages/sim/src/industry/businesses.ts",
+  "from": "      paid += (fees[k] as number) * (settings[k]?.payout as number) * (book.load[at] as number);",
+  "to": "",
+  "tests": [
+   "packages/sim/test/industry-lines.test.ts"
+  ]
+ },
+ {
+  "name": "the first month moved",
+  "file": "packages/sim/src/industry/month.ts",
+  "from": "const own=lines!==null&&!opening;",
+  "to": "const own=lines!==null;",
+  "tests": [
+   "packages/sim/test/industry-lines.test.ts"
+  ]
+ },
+ {
+  "name": "businesses in a replay",
+  "file": "packages/sim/src/industry/month.ts",
+  "from": "const lines = built ? businesses : null;",
+  "to": "const lines = businesses;",
+  "tests": [
+   "packages/sim/test/industry-lines.test.ts"
+  ]
+ },
+ {
+  "name": "a payoff keeps the lines",
+  "file": "packages/sim/src/industry/resolution.ts",
+  "from": "if (buyer < 0) parts.businesses?.assume(",
+  "to": "if (buyer < -1) parts.businesses?.assume(",
+  "tests": [
+   "packages/sim/test/industry-lines.test.ts"
+  ]
+ },
+ {
+  "name": "a save without its businesses",
+  "file": "packages/sim/src/industry/businesses.ts",
+  "from": "if (!book) return expected ? wrong : null;",
+  "to": "if (!book) return null;",
+  "tests": [
+   "packages/sim/test/industry-lines.test.ts"
+  ]
+ },
+ {
+  "name": "the player's own growth taken from others",
+  "file": "packages/sim/src/businesses/demand.ts",
+  "from": "row.stock - row.opening * Math.max(0, 1 + growth)",
+  "to": "row.stock",
+  "tests": [
+   "packages/sim/test/industry-lines.test.ts"
+  ]
+ }
+]

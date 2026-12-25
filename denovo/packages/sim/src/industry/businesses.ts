@@ -26,7 +26,7 @@ import { COST_INDEX_AT, INDUSTRY_COST_PARTS, TIE_TOLERANCE, type IndustryState }
 
 export const FAMILIES = INDUSTRY_FAMILIES.length;
 export const FAMILY_AT = Object.fromEntries(INDUSTRY_FAMILIES.map((id, i) => [id, i])) as Readonly<Record<IndustryFamily, number>>;
-const { accounts: ACCOUNTS, trust: TRUST, brokerageInsurance: BROKERAGE, mortgageBanking: MORTGAGE, trading: TRADING } = FAMILY_AT;
+const { accounts: ACCOUNTS, trust: TRUST, mortgageBanking: MORTGAGE, trading: TRADING } = FAMILY_AT;
 /** The families whose clients banks and outside providers win from one another here, in the order `outside` keeps them. */
 export const CONTESTED: readonly IndustryFamily[] = ['trust', 'brokerageInsurance', 'mortgageBanking'];
 

@@ -1,0 +1,27 @@
+/** play-lines.mts TREE seed [months]: random play on five invented banks: how they are liked, short of capital or not, capital lost so that they close, an agency of the player's hiring, pricing and winding down; every month the contests tied by a reckoning of its own, saved and loaded. */
+import { random } from './probe.mts';
+const tree = process.argv[2]!, seed = Number(process.argv[3] ?? 1), months = Number(process.argv[4] ?? 36), R = tree + '/packages/sim/';
+const L = await import(R + 'bin/industry-lines.ts'), A = await import(R + 'bin/agency.ts'), sim = await import(R + 'src/index.ts');
+const engine = L.bench(), model = engine.industry, n = model.count, F = sim.FAMILIES, C = engine.markets.counties, W = model.sheet.count;
+const start = A.openAgency(undefined, undefined, undefined, engine);
+let z = seed * 7919 + 17; const u = () => { z = (z * 48271) % 2147483647; return z / 2147483647; };
+const total = (s: any, k: number, j: number) => { const b = s.industry.businesses; let t = 0; for (let i = 0; i < n; i++) t += b.stock[i * F + k]; for (let p = 0; p <= C; p++) t += b.outside[j * (C + 1) + p]; return t; };
+const held = (s: any, pool: string) => new Map<number, number>((s.entityBooks?.services?.markets ?? []).filter((p: any) => p.pool === pool).map((p: any) => [p.county, p.awards.reduce((t: number, w: any) => t + w.stock, 0)]));
+let last: any = null, checked = 0, closed = 0;
+const snap = (s: any) => ({ trust: total(s, 1, 0), offices: total(s, 2, 1), wealth: held(s, 'wealth'), insurance: held(s, 'insurance'), closed: s.industry.failures.length });
+const play = (s: any, k = 1) => { for (let i = 0; i < k && s.status === 'active'; i++) engine.advanceMonth(s); };
+const disturb = (s: any) => { const i = s.industry; if (u() < 0.3) { const b = Math.floor(u() * n); i.satisfaction[b] = Math.round(u() * 60 - 30); i.brand[b] = u() - 0.5; }
+  if (u() < 0.04) { const b = Math.floor(u() * n); if (i.closed[b] < 0 && model.filed[b] === 1) { const at = b * W, eq = model.sheet.equity.reduce((t: number, l: number) => t + i.sheet[at + l], 0) + 1e6, cash = at + model.sheet.cash, plug = at + model.sheet.plugBorrowing; i.sheet[at + model.sheet.retainedEarnings] -= eq; i.sheet[cash] -= eq; if (i.sheet[cash] < 0) { i.sheet[plug] -= i.sheet[cash]; i.sheet[cash] = 0; } } } };
+const orders = { quiet: () => ({}), runoff: (s: any) => (u() < 0.05 ? { business: { action: 'runoff', id: 1, month: s.meta.monthIndex } } : {}), premium: () => ({ loanOffered: {} }) };
+random({ engine, play }, start, orders as any, { seed, months, chance: 0.3, after: (s: any) => {
+  const now = snap(s);
+  if (last && now.closed === last.closed) { // A closing moves clients between columns and off the list; the months without one are reckoned here.
+    const g = (c: number) => (s.regional ? s.regional.growth[c] / 12 : 0), rates = Array.from({ length: C }, (_, c) => g(c)), low = 1 + Math.min(0, ...rates), high = 1 + Math.max(0, ...rates);
+    const won = (pool: 'wealth' | 'insurance', each: number) => { let t = 0; for (const [c, q] of now[pool]) t += (q - (last[pool].get(c) ?? 0) * (1 + g(c))) * each; return t; };
+    const cfg = engine.catalog.config.service.pools;
+    for (const [name, key, w] of [['trust', 'trust', won('wealth', cfg.wealth.unit)], ['brokerage and insurance', 'offices', won('insurance', cfg.insurance.fee * 12 / 100)]] as const) { const got = (now as any)[key] + w, was = (last as any)[key]; if (got < was * low - 1 || got > was * high + 1) throw Error(`${name} does not tie: ${was} became ${(now as any)[key]} with ${w} won`); checked++; }
+  } else if (last) closed += now.closed - last.closed;
+  const bad = [...sim.businessFailures(model, engine.catalog.config.industryBusinesses, s.industry), ...sim.industryFailures(model, s.industry)]; if (bad.length) throw Error(bad.join('; '));
+  disturb(s); last = snap(s);
+} });
+console.log(`PLAY seed ${seed}: ${checked} contests tied, ${closed} banks closed`); process.exit(0);
