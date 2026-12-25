@@ -5,6 +5,7 @@ Every test here was run by itself with every expectation made soft, so that all 
 
 ## 1. Figures set again
 In all 17 files it is one event: every game there has the seed `APPLICATIONS-1`, and in it **"Loan origination provider 1" fails in month 0** and is replaced in month 2. No other company fails in any of them. It costs $10,000 (the least), and retail satisfaction falls by about 3 points as the bank opens. So fewer households and firms come in its first year, and the bank stays about 2% smaller for some years. Each test has a dated comment with its old figures.
+That the failure is the cause is shown for all (with suppliers off every one passes, run 51851674379, and the failures were logged game by game). The three largest are traced step by step; for the others the last column is read from the figures themselves and not traced further.
 
 | Test | Old → new | What the failure does to it |
 |---|---|---|
