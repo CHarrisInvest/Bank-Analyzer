@@ -1325,5 +1325,23 @@
   "tests": [
    "packages/sim/test/community-totals.test.ts"
   ]
+ },
+ {
+  "name": "treasury row held to what a company lacks, not what it owes",
+  "file": "packages/sim/src/businesses/profit.ts",
+  "from": "      const least = leastOther(c, s, i);\n",
+  "to": "      const least = -(s.entityBooks?.children ?? []).reduce((v, x) =>\n        x.owner === 1 && x.since <= i ? v + Math.max(0, -classTotal(c, periodRecord(x.ledger, i).closing, 'equity')) : v, 0);\n",
+  "tests": [
+   "packages/sim/test/owned-company-bills.test.ts"
+  ]
+ },
+ {
+  "name": "no bound on how far treasury row falls",
+  "file": "packages/sim/src/businesses/profit.ts",
+  "from": "      const least = leastOther(c, s, i);\n",
+  "to": "      const least = -Infinity;\n",
+  "tests": [
+   "packages/sim/test/owned-company-bills.test.ts"
+  ]
  }
 ]
