@@ -39,7 +39,7 @@ const lines: IndustryAccrual[] = [];
 const engine = bench(bankConfig, { observeIndustry: (line) => { lines[line.bank] = line; } });
 const model = engine.industry as IndustryModel;
 const config = bankConfig.industryBusinesses;
-const businesses = createIndustryBusinesses(model, { config, service: bankConfig.service, markets: engine.markets });
+const businesses = createIndustryBusinesses(model, { config, service: bankConfig.service, markets: engine.markets, severanceMonths: bankConfig.staffing.hiring.severanceMonths });
 const C = engine.markets?.counties as number;
 const banksOf = (s: GameState) => s.industry as IndustryState;
 const bookOf = (s: GameState) => banksOf(s).businesses as NonNullable<IndustryState['businesses']>;
@@ -336,7 +336,7 @@ describe('the switch, replays and saves', () => {
 
   it('in a replay of the banks’ past every bank earns its filed share of assets, whatever the switch says', () => {
     const rates = fresh().rates;
-    const month = createIndustryMonth(model, { runs: bankConfig.runs, borrowing: bankConfig.borrowing, capital: bankConfig.capital, loans: bankConfig.loanProducts, costs: bankConfig.industryCosts, businesses: { config, service: bankConfig.service, markets: engine.markets } }, (line) => { lines[line.bank] = line; });
+    const month = createIndustryMonth(model, { runs: bankConfig.runs, borrowing: bankConfig.borrowing, capital: bankConfig.capital, loans: bankConfig.loanProducts, costs: bankConfig.industryCosts, businesses: { config, service: bankConfig.service, markets: engine.markets, severanceMonths: bankConfig.staffing.hiring.severanceMonths } }, (line) => { lines[line.bank] = line; });
     const plain = createIndustryMonth(model, { runs: bankConfig.runs, borrowing: bankConfig.borrowing, capital: bankConfig.capital, loans: bankConfig.loanProducts, costs: bankConfig.industryCosts });
     const [a, b] = [createIndustryState(model, rates), createIndustryState(model, rates)];
     for (let i = 0; i < 4; i++) for (const [run, state] of [[month, a], [plain, b]] as const) {
