@@ -148,9 +148,9 @@
  },
  {
   "name": "restart with bills due",
-  "file": "packages/sim/src/businesses/lifecycle.ts",
-  "from": "(dueOf(state,prior.id,month)>0||state.incidents.tail)",
-  "to": "state.incidents.tail",
+  "file": "packages/sim/src/businesses/title-company.ts",
+  "from": "!!s.incidents.tail||dueOf(s,d.id,s.meta.monthIndex)>0;",
+  "to": "!!s.incidents.tail;",
   "tests": [
    "packages/sim/test/title-company-ends.test.ts",
    "packages/sim/test/title-company-tax.test.ts"
@@ -395,8 +395,8 @@
  {
   "name": "an incident stops nothing",
   "file": "packages/sim/src/businesses/title-company.ts",
-  "from": "!!s.incidents.tail||dueOf(s,d.id,month)>0;",
-  "to": "dueOf(s,d.id,month)>0;",
+  "from": "!!s.incidents.tail||dueOf(s,d.id,s.meta.monthIndex)>0;",
+  "to": "dueOf(s,d.id,s.meta.monthIndex)>0;",
   "tests": [
    "packages/sim/test/title-company-people.test.ts"
   ]
@@ -498,6 +498,132 @@
   "to": "if (bars.length) {\n      c.status = 'expired';",
   "tests": [
    "packages/sim/test/title-company-authority.test.ts"
+  ]
+ },
+ {
+  "name": "restart asked of bills alone",
+  "file": "packages/sim/src/businesses/lifecycle.ts",
+  "from": "(wouldStop(catalog,state,prior.id)||state.incidents.tail)",
+  "to": "(state.incidents.tail)",
+  "tests": [
+   "packages/sim/test/title-company-orders.test.ts"
+  ]
+ },
+ {
+  "name": "reviews signed beside an order not read",
+  "file": "packages/sim/src/businesses/title-company.ts",
+  "from": "stops(c,s,d,d.pending?.policy??d.policy);",
+  "to": "stops(c,s,d,d.policy);",
+  "tests": [
+   "packages/sim/test/title-company-orders.test.ts"
+  ]
+ },
+ {
+  "name": "order bars not asked at signing",
+  "file": "packages/sim/src/businesses/settle.ts",
+  "from": "  if(signing&&titleOrderBar(c,s,b,o))return;\n",
+  "to": "",
+  "tests": [
+   "packages/sim/test/title-company-orders.test.ts"
+  ]
+ },
+ {
+  "name": "dividend over its ceiling signed",
+  "file": "packages/sim/src/businesses/title-company.ts",
+  "from": "o.amount>dividendCeiling(c,s,b)?",
+  "to": "o.amount>dividendCeiling(c,s,b)+1?",
+  "tests": [
+   "packages/sim/test/title-company-orders.test.ts"
+  ]
+ },
+ {
+  "name": "loan signed as it is about to stop",
+  "file": "packages/sim/src/businesses/title-company.ts",
+  "from": "&&!(o.action==='capitalize'&&dueOf(s,b.id,o.month)>0)?",
+  "to": "&&o.action==='capitalize'&&!dueOf(s,b.id,o.month)?",
+  "tests": [
+   "packages/sim/test/title-company-orders.test.ts"
+  ]
+ },
+ {
+  "name": "no money for what is due",
+  "file": "packages/sim/src/businesses/title-company.ts",
+  "from": "&&!(o.action==='capitalize'&&dueOf(s,b.id,o.month)>0)?",
+  "to": "?",
+  "tests": [
+   "packages/sim/test/title-company-orders.test.ts"
+  ]
+ },
+ {
+  "name": "owner signs more than it has free",
+  "file": "packages/sim/src/businesses/title-company.ts",
+  "from": "o.amount>(s.organization.parent?.review?.capacity??0)",
+  "to": "false",
+  "tests": [
+   "packages/sim/test/title-company-orders.test.ts"
+  ]
+ },
+ {
+  "name": "commitment past its cash signed",
+  "file": "packages/sim/src/businesses/title-company.ts",
+  "from": "o.action==='commit'&&x&&o.amount>ownCash(c,s,x)",
+  "to": "false",
+  "tests": [
+   "packages/sim/test/title-company-orders.test.ts"
+  ]
+ },
+ {
+  "name": "bills ahead not set aside",
+  "file": "packages/sim/src/businesses/title-company.ts",
+  "from": "cash-(d?ahead(c,s,d):0)",
+  "to": "cash",
+  "tests": [
+   "packages/sim/test/title-company-orders.test.ts"
+  ]
+ },
+ {
+  "name": "ceiling while stopped or stopping",
+  "file": "packages/sim/src/businesses/title-company.ts",
+  "from": "||titleCompanyBars(s,b).length||wouldStop(c,s,b.id))return 0;",
+  "to": ")return 0;",
+  "tests": [
+   "packages/sim/test/title-company-orders.test.ts"
+  ]
+ },
+ {
+  "name": "ceiling in a runoff",
+  "file": "packages/sim/src/businesses/title-company.ts",
+  "from": "discharged(s,b,s.meta.monthIndex)?Math.max(0,cash):0;",
+  "to": "Math.max(0,cash);",
+  "tests": [
+   "packages/sim/test/title-company-orders.test.ts"
+  ]
+ },
+ {
+  "name": "later terms undo an order",
+  "file": "packages/sim/src/game/loop.ts",
+  "from": "&&undoes(catalog,draft)?",
+  "to": "&&false?",
+  "tests": [
+   "packages/sim/test/title-company-orders.test.ts"
+  ]
+ },
+ {
+  "name": "later terms undo a restart",
+  "file": "packages/sim/src/businesses/title-company.ts",
+  "from": "b.pending==='restart'&&wouldStop(c,s,d.id)||",
+  "to": "",
+  "tests": [
+   "packages/sim/test/title-company-orders.test.ts"
+  ]
+ },
+ {
+  "name": "view keeps a ceiling of its own",
+  "file": "packages/sim/src/businesses/selectors.ts",
+  "from": "closings?dividendCeiling(c,s,closings):",
+  "to": "",
+  "tests": [
+   "packages/sim/test/title-company-orders.test.ts"
   ]
  }
 ]

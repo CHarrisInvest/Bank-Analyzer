@@ -1,7 +1,7 @@
 import {submitSwaps} from '../businesses/swaps';
 import {submitUnderwriting} from '../businesses/capital-markets';
 import {coverOffers,submitInsurer} from '../businesses/insurer';
-import {submitTitleCompany} from '../businesses/title-company';
+import {submitTitleCompany,undoes} from '../businesses/title-company';
 import {registerTitleCompanies} from '../businesses/catalog';
 import {nearOf} from '../businesses/insurer-storms';
 import {submitSyndications} from '../businesses/syndications';
@@ -837,6 +837,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
         ?? (patch.underwriting!==undefined?submitUnderwriting(catalog,draft,patch.underwriting):null)
         ?? (patch.insurer!==undefined?submitInsurer(catalog,regional,nearOf(markets),draft,patch.insurer):null)
         ?? (patch.titleCompany!==undefined?submitTitleCompany(catalog,draft,patch.titleCompany):null)
+        ?? ((patch.titleCompany||patch.modes||patch.style)&&undoes(catalog,draft)?{ok:false as const,issues:[{control:'titleCompany',code:'notAllowed' as const}]}:null)
         ?? (patch.swaps!==undefined?submitSwaps(catalog,draft,patch.swaps):null)
         ?? (patch.securitization!==undefined?submitTrust(catalog,draft,patch.securitization):null)
         ?? (patch.lease!==undefined?submitLease(draft,patch.lease):null)

@@ -7,7 +7,7 @@ import {officerReview,trustBars} from './trust-office';
 import {bankerBars} from './capital-markets';
 import {insurerBars,overdueTax,seizedAt} from './insurer';
 import {nameTaken} from './insurer-policies';
-import {anotherAtWork,dueOf,titleCompanyBars} from './title-company';
+import {anotherAtWork,titleCompanyBars,wouldStop} from './title-company';
 import {issuerBars} from './mortgage';
 import { businessCommandSchema, type BusinessCase, type BusinessCommand } from '@denovo/config';
 import type { Catalog } from '../bank/catalog';
@@ -167,8 +167,8 @@ export function submitBusiness(catalog: Catalog, regional: RegionalModel | null,
       // Its license and its capital are asked for below, as at a launch.
       if(d?.history.at(-1)?.unpaid||overdueTax(state,prior.id,month-1)||state.incidents.tail)return reject();
     }
-    // Its license is asked for below, as at a launch.
-    if(prior.terms.titleCompany&&request.action==='restart'&&(dueOf(state,prior.id,month)>0||state.incidents.tail))return reject();
+    // Whatever would stop it again at the lock. Its license is asked for below, as at a launch.
+    if(prior.terms.titleCompany&&request.action==='restart'&&(wouldStop(catalog,state,prior.id)||state.incidents.tail))return reject();
     if(prior.terms.swap&&request.action==='restart'){
       const d=state.entityBooks?.swaps?.find(x=>x.id===prior.id);
       if((d?.expires??prior.terms.swap.expires)<=month||d?.history.at(-1)?.finding||state.incidents.tail)return reject();

@@ -3,7 +3,7 @@ import {underwritingDesk} from './capital-markets';
 import {isDealer} from './dealer';
 import {capitalBar,insurerBars,insurerDesk,seizedAt,shortfall,supports} from './insurer';
 import {heldForPolicyholders} from './insurer-capital';
-import {insurersMoney,keptFor,placesOf,titleCompanyBars,titleCompanyDesk,titleCompanySupport} from './title-company';
+import {insurersMoney,keptFor,placesOf,titleCompanyBars,titleCompanyDesk,titleCompanySupport,titleOrderBar} from './title-company';
 import {discharged} from './agency-license';
 import {syndicationDesk} from './syndications';
 import {trustDesk} from './securitization';
@@ -84,7 +84,7 @@ export function homeward(s: GameState, b: BusinessCase, o: EntityOrder) {
   );
 }
 
-function permitted(c: Catalog, regional: RegionalModel | null, s: GameState, o: EntityOrder) {
+function permitted(c: Catalog, regional: RegionalModel | null, s: GameState, o: EntityOrder, signing = false) {
   const b = s.businesses.cases.find((x) => x.id === o.id);
   const home=!!b&&homeward(s,b,o),cure=b&&(home||runoffFunding(c,s,b,o));
   if (
@@ -158,6 +158,7 @@ function permitted(c: Catalog, regional: RegionalModel | null, s: GameState, o: 
   const x = s.entityBooks?.children.find((x) => x.scope === o.id);
   if (o.action !== 'capitalize' && !x) return;
   if(!home&&capitalBar(c,s,b,o))return;
+  if(signing&&titleOrderBar(c,s,b,o))return;
   if(isDealer(b.terms)&&!home){
     if(o.action==='advance'||o.action==='distribute')return;
     const floor=c.config.dealer.minimum;
@@ -207,7 +208,7 @@ export function submitEntities(
     return reject;
   const minutes = s.governance.minutes.slice();
   for (const order of parsed.data) {
-    const b = permitted(c, regional, s, order);
+    const b = permitted(c, regional, s, order, true);
     if (!b) return reject;
     const m = deliberate(c, s, fundingProposal(c, b, order), true, relieves(c, s, b, order));
     if (!m.accepted) return reject;

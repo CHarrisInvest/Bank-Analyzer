@@ -12,7 +12,7 @@ import type {GameState} from '../game/state';
 import type {MarketModel} from '../markets/model';
 import {discharged} from './agency-license';
 import {licenseExpiry} from './agency';
-import type {EntityBooks} from './books';
+import type {EntityBooks,Subsidiary} from './books';
 import {invalidTax,overdueTax} from './insurer';
 import {answer,drawErrors,earn,emptyBook,lateOf,moveFiles,openFiles,partnerPart,reserveOf,sum,type Book,type Flow} from './title-company-book';
 import {log} from './lifecycle';
@@ -190,6 +190,52 @@ function standing(c:Catalog,partner:boolean,x:Pick<Plan,'seats'|'severed'|'live'
 const working=(xs:readonly License[],month:number)=>xs.filter(x=>x.granted&&month>=x.due&&month<Number(x.expires)).map(x=>x.state);
 /** Closers the month asks for: as they are in a runoff, a partner's one office while it is open, and otherwise what the terms call for. */
 const wantedOf=(c:Catalog,partner:boolean,p:TitleCompanyPolicy,seats:number,history:readonly Close[],out:boolean,stopped:boolean)=>out||partner&&stopped?seats:partner?1:closersOf(c,p,seats,history,stopped);
+const reviewed=(p:TitleCompanyPolicy)=>p.review||p.mode==='delegated';
+/** Whether the lock stops new files: no file reviews, a weak compliance program, an incident, or something due and unpaid. */
+const stops=(c:Catalog,s:GameState,d:Desk,p:TitleCompanyPolicy)=>!reviewed(p)||!s.compliance.strength.every(x=>x>=c.config.service.compliance)||!!s.incidents.tail||dueOf(s,d.id,s.meta.monthIndex)>0;
+/** The same asked as an order is signed, with the terms signed beside it: a company it is true of is stopped by the month's lock, before any money moves. */
+export function wouldStop(c:Catalog,s:GameState,id:number){
+ const d=deskOf(s,id);
+ return !!d&&d.completed===undefined&&stops(c,s,d,d.pending?.policy??d.policy);
+}
+/** The most the month ahead can cost it before a dividend settles, but for mistakes nobody knows of yet: its people with a move that falls due, its systems and audits, the fee of a license signed for, and a search for every file it has room for. */
+function ahead(c:Catalog,s:GameState,d:Desk){
+ const {route,partner}=agreement(s,d.id),q=c.config.titleCompany,month=s.meta.monthIndex,h=d.history.at(-1),now=h?.live?h.seats:0;
+ const seats=h?.change&&h.change.due<=month?h.change.target:now,ramp='rampMonths' in route?Math.min(1,(month-d.paid)/route.rampMonths):1;
+ const {payroll,fixed}=standing(c,partner,{seats,severed:Math.max(0,now-seats),live:true,ending:false,review:true});
+ return payroll+fixed+(d.pending?.license?q.state.filing:0)+(partner?0:Math.floor(seats*q.files*ramp)*q.search);
+}
+/** Its own cash at the last close: what is over tax, bills, mistakes, premiums held and an advance. */
+function ownCash(c:Catalog,s:GameState,x:Subsidiary){
+ const {closing}=periodRecord(x.ledger,s.meta.monthIndex-1),of=(code:string)=>Number(closing[leafOf(c.chart,code)]);
+ return of(c.roles.cash)-x.tax.payable+of(c.roles.accruedExpenses);
+}
+/** The most it may send home on an order signed now, to the cent: earnings kept, as far as cash goes after the month ahead; all its own cash once it has wound down; and nothing while it is stopped, about to be, or winding down. */
+export function dividendCeiling(c:Catalog,s:GameState,b:BusinessCase){
+ const x=childOf(s,b.id),d=deskOf(s,b.id);
+ if(!x||x.since>=s.meta.monthIndex||b.pending)return 0;
+ const cash=ownCash(c,s,x);
+ if(b.status==='runoff')return discharged(s,b,s.meta.monthIndex)?Math.max(0,cash):0;
+ if(b.status!=='effective'||titleCompanyBars(s,b).length||wouldStop(c,s,b.id))return 0;
+ return Math.max(0,Math.min(-Number(x.ledger.balances[c.chart.retainedEarnings]),cash-(d?ahead(c,s,d):0)));
+}
+/** Why an order for its money would come to nothing if it were signed, or nothing. Whether an advance is covered is asked as it settles, as for every line. */
+export function titleOrderBar(c:Catalog,s:GameState,b:BusinessCase,o:EntityOrder){
+ if(!b.terms.titleCompany)return '';
+ const x=childOf(s,b.id);
+ if(o.action==='distribute')return o.amount>dividendCeiling(c,s,b)?'Over what it may send home':'';
+ if(o.action==='capitalize'&&o.amount>(s.organization.parent?.review?.capacity??0))return 'Parent cash unavailable';
+ if(o.action==='commit'&&x&&o.amount>ownCash(c,s,x))return 'Unfunded commitment';
+ // Money for what is due goes in whether it is stopped or not.
+ return wouldStop(c,s,b.id)&&!(o.action==='capitalize'&&dueOf(s,b.id,o.month)>0)?'New files are about to stop':'';
+}
+/** Whether terms signed after a restart or an order for its money, or a change of who decides, would undo it at the lock. */
+export function undoes(c:Catalog,s:GameState){
+ return !!s.entityBooks?.titleCompanies?.some(d=>{
+  const {b}=agreement(s,d.id),o=s.entityBooks?.pending.find(o=>o.id===d.id);
+  return b.pending==='restart'&&wouldStop(c,s,d.id)||!!o&&!!titleOrderBar(c,s,b,o);
+ });
+}
 export function lockTitleCompanies(c:Catalog,s:GameState,draw:(()=>number)|null){
  const month=s.meta.monthIndex,q=c.config.titleCompany;
  for(const d of s.entityBooks?.titleCompanies??[]){
@@ -197,8 +243,7 @@ export function lockTitleCompanies(c:Catalog,s:GameState,draw:(()=>number)|null)
   const {b,route,partner}=agreement(s,d.id),prior=d.history.at(-1),o=d.pending;
   delete d.pending;
   d.policy=o?.policy??d.policy;
-  const {policy}=d,review=policy.review||policy.mode==='delegated';
-  const finding=!review||!s.compliance.strength.every(x=>x>=c.config.service.compliance)||!!s.incidents.tail||dueOf(s,d.id,month)>0;
+  const {policy}=d,review=reviewed(policy),finding=stops(c,s,d,policy);
   if(b.status==='effective'&&finding){
    b.status='suspended';log(s,b,'New files stopped. Resolve the review, compliance or what is due and unpaid, bills, mistakes or tax, before an explicit restart. Open files are finished.',true);
   }
