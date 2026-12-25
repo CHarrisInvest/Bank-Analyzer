@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1039,
+  "sequence": 1040,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-25T19:29:45.611Z"
+    "heartbeat": "2026-12-25T19:34:48.160Z"
   },
   "base": "06e7a26c436538de65400e2eaa087b21d2746f0b",
   "candidate": "fd8114cc1e9a044e54d9a12b0bcf728d94b4ec46",
@@ -4942,6 +4942,13 @@
       "sha256": "9a9a838e5c8d89b079ef7cbd3f086f7d4e7ff7e07a1331ce8007cb940123caba"
     },
     {
+      "path": "s32-fix-2.md",
+      "mode": "100644",
+      "blob": "86af74ab5282ba1593cfb7e933c346178523f12e",
+      "bytes": 4045,
+      "sha256": "d6dbea848c8cd6fc9d33bb256fa8d3dcbb7cd74fdc0cdd7173cba3f751ae469b"
+    },
+    {
       "path": "s32-fix1.md",
       "mode": "100644",
       "blob": "fcb849b808006a5d9aba392759be6b5da5f4575b",
@@ -4982,6 +4989,13 @@
       "blob": "61c69038add304e5bfbc52fc67cb718461a171ab",
       "bytes": 12518,
       "sha256": "b6f73dcb07ec6022a5dac514e133d5da423d8a9f5c2fe620a5610d9f02b790be"
+    },
+    {
+      "path": "s32-p2-report.md",
+      "mode": "100644",
+      "blob": "564d3f648aed93a20a83564775efa820c8514410",
+      "bytes": 8460,
+      "sha256": "5217438016fde6413397d8f10d3753cdc63700d61bb91334be0ee764750f131b"
     },
     {
       "path": "s32-r1-report.md",
@@ -5478,11 +5492,11 @@
     "stage": 32,
     "stageBase": "06e7a26c436538de65400e2eaa087b21d2746f0b",
     "lastApprovedStage": 31,
-    "status": "REVIEWING",
+    "status": "FIXING",
     "unit": "Whole stage",
-    "role": "reviewer",
+    "role": "builder",
     "completedUnits": [],
-    "fixAttemptsUsed": 0,
+    "fixAttemptsUsed": 1,
     "checks": [],
     "decisions": [
       "Owner, 24 December 2026: the bank holds tax-credit investments itself; the 15% limit covers the bank and its subsidiaries only; 7.5.10 amended (owner-answers-s30-s31.md). Stage 30 in two units; unit b has an early review. Stage 31 is built in a second session at the same time (s31-session.md).",
@@ -5530,7 +5544,8 @@
       "Stage 31 DONE at 06e7a26c (run 51833087952, six of six, attempt 1). Stage 32's joined version landed in the main tree. Full review under way: p1 FAIL (two findings), p2 at work.",
       "Owner, 25 December 2026: a borrower who catches up pays all interest missed, in every game, first in Stage 34 with the other repairs of losses (owner-answer-catch-up-interest.md). Stage 33's early review e1 FAIL on missing tests and that inherited rule (s33-e1-report.md); one batch sent to its session. Stage 34 being drafted on paper.",
       "Owner's answers for Stage 34, 25 December 2026: yes to all five, and further sessions and GitHub where they help (owner-answers-s34.md). Checklist frozen (s34-checklist.md). Units U3 and U7, the other banks' businesses, begun in a session of their own on claude/phase-9-stage-34-industry, base ee8aaa00: Stage 31 with 32 and 33 as they stand (s34-session-brief-a.md). Part 1, the four repairs, waits for Stage 33's corrected tree.",
-      "Stage 33 units 1 and 2 corrected (928458b9; s33-u2-handoff-c.md, s33-u12-c.patch.txt), 18 minutes; recheck by e1, GitHub started. Stage 34 part 1, the four repairs, begun in a session of its own on claude/phase-9-stage-34-repairs, base 09658469 (s34-session-brief-b.md)."
+      "Stage 33 units 1 and 2 corrected (928458b9; s33-u2-handoff-c.md, s33-u12-c.patch.txt), 18 minutes; recheck by e1, GitHub started. Stage 34 part 1, the four repairs, begun in a session of its own on claude/phase-9-stage-34-repairs, base 09658469 (s34-session-brief-b.md).",
+      "Stage 32, whole-stage correction round 1 of 2 after its full review: one batch to its builder (s32-fix-2.md), 25 December 2026."
     ],
     "assumptions": [],
     "reviewFindings": [
@@ -5552,7 +5567,8 @@
       "PASS, Stage 31, recheck of round 2 by t1 (study, guidance, partner's office) on tree e418c63a: all eight shares and 72 cases on three bases agree with an outside worksheet; nothing moves in cost, capital, tax or ledger. See s31-t1-recheck.md.",
       "PASS, Stage 31, recheck of round 2 by t2 (Pacific places, new tests) on tree e418c63a: whole lives in all five places; 15 of 16 rules taken out were caught. R1 (an altered save of a closed company) and R2 (one line of test) non-blocking. See s31-t2-recheck.md.",
       "PASS on the whole of Stage 31, fresh reviewer u1, tree e418c63a (every row of the checklist, games of 60 to 66 months, 32 months on supplied data in CA, NV and MP, 299 months of group capital by hand, 108 forecast months the same as played). Non-blocking: capital at the parent's very limit is signed and refused, short by its own bills of the month (Stage 34); three rules without a test (being added). See s31-u1-report.md.",
-      "FAIL, Stage 32, full review, reviewer p1 (money, tax, study) on tree fd40256b: market quotes of a late launch stay at opening prices; two of the study's five bases count shared costs twice. Books to the cent over 3,000 months. See s32-p1-report.md."
+      "FAIL, Stage 32, full review, reviewer p1 (money, tax, study) on tree fd40256b: market quotes of a late launch stay at opening prices; two of the study's five bases count shared costs twice. Books to the cent over 3,000 months. See s32-p1-report.md.",
+      "FAIL, Stage 32, full review, reviewer p2 (authority, contracts, lifecycle, saves, tests) on tree fd40256b: a restart refused by the board's limit on outlay though the opening is paid; switching staffing to manual lets go the team the policy hired. Five rules without a test. See s32-p2-report.md."
     ],
     "openItems": [
       "Every open item of STATUS with the destination written there; for Stage 34: 31, 37, 42, 48, 49, 50.",
@@ -5575,10 +5591,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Land the joined Stage 32 (s32-merged.patch.txt); second reviewer p2; one batch of corrections"
+    "nextAction": "Stage 32's builder mends the batch in the main tree; GitHub with the chain; recheck by p1 and p2; a fresh final reviewer; records; W13; commit"
   },
-  "parent": "8c4391bd31b452d38a2488ca8206072b0bc2c70a",
+  "parent": "f93902c5344bb532eb239ebdb3c3d5cb5c272cdd",
   "event": "save",
-  "nonce": "af2fa32c-73c6-41b5-bfb7-6d48244a4666",
-  "recordedAt": "2026-12-25T19:29:45.611Z"
+  "nonce": "e80d5a0b-1973-4f8e-8cfa-6f3a1ce1dff5",
+  "recordedAt": "2026-12-25T19:34:48.160Z"
 }
