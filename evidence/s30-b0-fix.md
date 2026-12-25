@@ -1,0 +1,4 @@
+# B1 and B2 mended (step 1, `packages/sim/`)
+B1. `src/bank/tax-credits.ts` `takeBack(rows, taken, limits)`: each limit of that year then holds at most what its row has open. `creditMonth` in the same file: December's lapse comes before anything measures the deferred asset or its support (B2). Design-b §2 and its last section say both.
+Tests, each failing without its repair: `test/tax-credits.test.ts`, "frees what is earned after the credits it held were taken back in the same year" and "counts nothing at a December review that lapses in that December". The eight lines that lived have tests there and in `test/community-funds.test.ts`.
+Your scripts: `rb0/credits-fixed.mts` 432,000 months, 0 differences, 0 room mismatches; the same with the limits `takeBack` returns (`s30/w/credits-b1.mts`) 0 and 0; `s30/w/cases-b1.mts` case 1 uses 50,000. Case 2 calls `supportedCredits` before the close by hand; the order now lies in `creditMonth`.

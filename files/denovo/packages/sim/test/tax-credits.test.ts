@@ -1,6 +1,6 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { carriedCredits, closeCreditYear, creditRoom, earnCredits, heldSupport, restrictCredits, roomInCredits, roomSpent, supportedCredits, takeBack, useCredits, usedNow, type CreditYear } from '../src/bank/tax-credits';
+import { carriedCredits, closeCreditYear, creditMonth, creditRoom, earnCredits, heldSupport, restrictCredits, roomInCredits, roomSpent, supportedCredits, takeBack, useCredits, usedNow, type CreditYear } from '../src/bank/tax-credits';
 
 const row = (year: number, earned: number, o: Partial<CreditYear> = {}): CreditYear => ({ year, earned, used: 0, now: 0, lost: 0, expired: 0, back: 0, ...o });
 const nows = (rows: readonly CreditYear[]) => rows.map((r) => r.now);
@@ -86,6 +86,18 @@ describe('after a change of owners (17 §4)', () => {
     const x = useCredits(later, 30_000, [limit], [21_000]);
     expect([x.used, nows(x.rows), x.limits[0]?.used, closeCreditYear(x.rows, 2028, 20, x.limits).spent]).toEqual([30_000, [30_000, 0], 30_000, [0]]);
   });
+  it('frees what is earned after the credits it held were taken back in the same year', () => {
+    // June: $500.00 held, none used. July takes it all back. November earns $500.00: it was never the old owners’.
+    const held = useCredits([row(2028, 50_000)], 0).rows;
+    const july = takeBack(held, [[2028, 50_000]], [restrictCredits(held, 2028)]);
+    expect(july.limits).toEqual([{ year: 2028, held: 0, prior: 0, used: 0, rest: 0 }]);
+    const november = useCredits(earnCredits(july.rows, 2028, 50_000), 75_000, july.limits, [0]);
+    expect(november.used).toBe(50_000);
+    // A part taken back comes first out of what was earned since the change.
+    const mixed = takeBack([row(2028, 80_000)], [[2028, 40_000]], [{ year: 2028, held: 50_000, prior: 0, used: 0, rest: 50_000 }]);
+    expect(mixed.limits[0]?.held).toBe(40_000);
+    expect(useCredits(earnCredits(mixed.rows, 2028, 10_000), 1e6, mixed.limits, [0]).used).toBe(10_000);
+  });
   it('spends two limits with one credit', () => {
     const rows = earnCredits([row(2028, 100_000, { used: 76_000 })], 2029, 10_000);
     const first = { year: 2028, held: 24_000, prior: 0, used: 0, rest: 24_000 };
@@ -106,8 +118,40 @@ describe('the support of next year’s tax (17 §4)', () => {
     expect(supportedCredits(rows, 1e9, 0.21, 0.75, [limit], [3_000])).toBe(13_000);
     expect(supportedCredits(rows, 50_000, 0.21, 0.75, [limit], [3_000])).toBe(7_875);
   });
+  it('counts nothing at a December review that lapses in that December', () => {
+    // $400.00 of 2027 is left in December 2047 and there is no tax to use it on; $50.00 of 2030 is carried on.
+    const old = [row(2027, 100_000, { used: 60_000 }), row(2030, 5_000)];
+    const month = (yearEnd: boolean) => creditMonth(old, [], [], { year: 2047, yearEnd, earned: 0, taken: [], tax: 0, back: 0 }, { limit: 0.75, forward: 20 });
+    const [november, december] = [month(false), month(true)];
+    expect([carriedCredits(november.rows), supportedCredits(november.rows, 1e9, 0.21, 0.75)]).toEqual([45_000, 45_000]);
+    expect([carriedCredits(december.rows), supportedCredits(december.rows, 1e9, 0.21, 0.75), december.rows[0]?.expired]).toEqual([5_000, 5_000, 40_000]);
+  });
   it('only falls between reviews', () => {
     expect([heldSupport(100, 300, 350), heldSupport(100, 300, 260), heldSupport(100, 300, 50), heldSupport(100, 300, 120)]).toEqual([100, 60, 0, 0]);
+  });
+});
+
+describe('a month of the return', () => {
+  const rules = { limit: 0.75, forward: 20 };
+  it('taxes what is taken back in full, in a year whose loss leaves no room for a credit', () => {
+    const rows = [row(2027, 100_000, { used: 100_000 }), row(2028, 40_000)];
+    const july = creditMonth(rows, [], [], { year: 2028, yearEnd: false, earned: 0, taken: [[2027, 20_000], [2028, 30_000]], tax: 0, back: 0 }, rules);
+    expect([july.used, july.back, july.current, carriedCredits(july.rows)]).toEqual([0, 20_000, 20_000, 10_000]);
+    // It stays in the year's tax each month after, and a credit is measured against the tax without it.
+    const december = creditMonth(july.rows, [], [], { year: 2028, yearEnd: true, earned: 0, taken: [], tax: 8_000, back: july.back }, rules);
+    expect([december.used, december.current, december.rows[1]?.used, december.rows[1]?.now]).toEqual([6_000, 22_000, 6_000, 0]);
+  });
+  it('gives back room and rounds against the bank, to the cent', () => {
+    // 21% of 104 cents is 21.84 and of 99 is 20.79; 21 cents of credit cover 100 cents of income, 22 cover 105.
+    expect([104, 99, 100, -5].map((n) => roomInCredits(n, 0.21))).toEqual([21, 20, 21, 0]);
+    expect([21, 22, 20, 0].map((n) => roomSpent(n, 0.21))).toEqual([100, 105, 96, 0]);
+  });
+  it('lets the narrowest of nested limits decide what is supported', () => {
+    const rows = [row(2028, 24_000), row(2029, 10_000)];
+    const limits = [{ year: 2028, held: 24_000, prior: 0, used: 0, rest: 24_000 }, { year: 2029, held: 10_000, prior: 0, used: 0, rest: 10_000 }];
+    // Both stand under the second: 5,000. The first alone would leave 10,000 free beside its 3,000.
+    expect(supportedCredits(rows, 1e9, 0.21, 0.75, limits, [3_000, 5_000])).toBe(5_000);
+    expect(supportedCredits(rows, 1e9, 0.21, 0.75, limits, [3_000, 30_000])).toBe(13_000);
   });
 });
 
@@ -120,8 +164,8 @@ it('accounts for every cent of every year under any order of events', () => {
       rows = earnCredits(rows, year, e.earned); earned += e.earned;
       const old = rows[0];
       if (old && e.back) {
-        const n = Math.floor((old.earned - old.lost - old.expired - old.back) * e.back / 100), x = takeBack(rows, [[old.year, n]]);
-        rows = x.rows; back += x.tax;
+        const n = Math.floor((old.earned - old.lost - old.expired - old.back) * e.back / 100), x = takeBack(rows, [[old.year, n]], limits);
+        ({ rows, limits } = x); back += x.tax;
       }
       const room = creditRoom(e.tax, 0.75), x = useCredits(rows, room, limits, limits.map(() => e.room));
       const free = useCredits(rows, room);

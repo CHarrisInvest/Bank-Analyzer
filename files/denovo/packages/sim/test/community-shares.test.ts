@@ -1,7 +1,7 @@
 import {describe,expect,it} from 'vitest';
 import {bankConfig} from '@denovo/config';
 import type {GameState} from '../src/index';
-import {drawable,riskItems,solicit,type Offer} from '../src/businesses/community-book';
+import {choose,drawable,riskItems,solicit,type Offer} from '../src/businesses/community-book';
 import {fundRulesOf,holdingsOf,developmentHeld,welfareCap,welfareCount} from '../src/businesses/community';
 import {unfit} from '../src/businesses/community-funds';
 import {ratePositions,RATE_LINES} from '../src/bank/rate-positions';
@@ -10,7 +10,7 @@ import {developmentLevel} from '../src/game/cra';
 import {priceLevel} from '../src/game/compliance';
 import {bookCommunity,clearCommunity,costCommunity,lockCommunity,settleCommunity} from '../src/businesses/community';
 import {setup} from '../bin/servicing';
-import {ask,balance,bench,bounds,company,desk,last,need,partner,sub,takes,terms} from '../bin/community';
+import {ask,balance,bench,bounds,company,desk,last,need,partner,sub,take,takes,terms} from '../bin/community';
 
 // Shares of tax credit funds in the register: who hears of them, what a paper says, and how they are paid for. What they do to the tax is tested apart.
 const b=bench(),{engine,play,sign}=b,c=engine.catalog,q=bankConfig.community,tax=fundRulesOf(c);
@@ -88,9 +88,9 @@ describe('a share held',()=>{
   }
  });
  it('is no loan to one borrower: the lending limit does not hold it',()=>{
-  const s=ready(),h=b.send(s,takes(...ask(s,[{...market,amount:250000000}])));
-  expect(need(h.evidence.each)).toBeLessThan(250000000);
-  expect([h.refusals,h.invested]).toEqual([[],250000000]);
+  const s=ready(),xs=ask(s,[market,{amount:25000000}]),evidence={reason:'',capital:1e10,room:1e9,each:1,total:1e9,cash:1e9,slots:2};
+  const pick=(o:Offer)=>choose(q,{offers:xs,book:[],order:{id:1,month:0,takes:[take(o)]},policy:{...bounds,mode:'manual'},evidence,rates:s.rates,cycle:1,part:1});
+  expect(xs.map(o=>[pick(o).deals.length,pick(o).refusals.map(r=>r.reason)])).toEqual([[1,[]],[0,['Lending limit for one borrower']]]);
  });
  it('waits whole for an installment the bank cannot pay, and takes on nothing meanwhile',()=>{
   const s=hold();

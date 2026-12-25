@@ -34,7 +34,7 @@ export const communitySchema=versioned(1,{
   * The break-even study: bank sizes, how much is on offer against `flow` and `funds`, prices from low to high as
   * shares of each range, what a bad case multiplies failures by and leaves of the tax to be saved, and the bands.
   */
- study:z.strictObject({assets:rising,volumes:z.array(z.number().positive()).min(1),prices:z.array(z.number().min(0).max(1)).length(3),stress:z.number().gt(1),tax:share,capital:share,horizon:pos,ramp:pos,
+ study:z.strictObject({assets:rising,volumes:z.array(z.number().positive()).min(1),prices:z.array(z.number().min(0).max(1)).length(3),stress:z.number().gt(1),tax:share,/** Pretax income a year, of assets. */income:share,capital:share,horizon:pos,ramp:pos,
   bands:z.strictObject({lihtc:z.tuple([share,share]),nmtc:z.tuple([share,share]),invested:z.tuple([pos,pos]),months:z.tuple([pos,pos])})}).refine(q=>q.ramp<q.horizon),
  /** At most `draws` offers a month, `monthly` of them on average, and the share that are deposits. */
  flow:z.strictObject({draws:pos.max(99),monthly:z.number().positive(),deposits:share}).refine(q=>q.monthly<=q.draws),

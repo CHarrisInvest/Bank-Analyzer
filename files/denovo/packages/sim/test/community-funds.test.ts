@@ -3,6 +3,7 @@ import {describe,expect,it} from 'vitest';
 import {taxCreditsConfig as q,type FundPaper as Paper} from '@denovo/config';
 import {benefits,fundMonth,monthOf,takenBack,unfit,type Fund,type FundMonth} from '../src/businesses/community-funds';
 
+const need=<T>(v:T|null|undefined):T=>{if(v===null||v===undefined)throw Error('Missing fund');return v;};
 /** Month 0 is July 2026, as in the game. */
 const year=(m:number)=>2026+Math.floor((m+6)/12);
 const rate=.27;
@@ -82,6 +83,12 @@ describe('what a failure takes',()=>{
   expect([0,1,120,121,150,179,180].map(m=>takenBack(q.lihtc,m,180000))).toEqual([60000,60000,60000,59000,30000,1000,0]);
   expect([0,83,84].map(m=>takenBack(q.nmtc,m,1500))).toEqual([1500,1500,0]);
  });
+ it('reads the months of service at the failure: the last watched month takes a hundred and eightieth, the next nothing',()=>{
+  const x=homes({funded:1011600,balance:0,credits:0,losses:0,got:[[2030,180000]]});
+  // Month 197 is the 180th of service, with 179 behind it. In the 150th, 149 are.
+  expect([166,167,197].map(m=>fundMonth(q,x,m,2040,1,false,rate).taken)).toEqual([[[2030,32000]],[[2030,31000]],[[2030,1000]]]);
+  expect(fundMonth(q,{...x,amount:1011601},198,2040,1,false,rate).taken).toEqual([]);
+ });
  it('takes each credit back once, by the year it was earned in',()=>{
   // Month 30 is January 2029: the tenth of 2028's $1,200 that failed is $120, a third of it $40.
   const [first,second]=play(homes(),18,{30:.1,31:.5}).filter(r=>r.taken.length);
@@ -110,6 +117,13 @@ describe('impairment',()=>{
   expect(two[1]?.impaired).toBeGreaterThan(0);
   expect(sum(two,r=>r.impaired+r.amortized)).toBe(1011600);
  });
+ it('takes no more than is carried, and counts what is still to pay',()=>{
+  // Three quarters are still owed when two thirds of the benefits are gone for good: the shortfall is more than was paid in.
+  const x=homes({funded:252900,balance:252900,credits:200000,losses:0});
+  expect(fundMonth(q,x,5,2026,0,false,rate)).toMatchObject({impaired:252900,fund:{balance:0,amount:1011600}});
+  // $6,000 is carried and $4,116 owed against $9,000 to come: $1,116 is written down.
+  expect(fundMonth(q,homes({funded:600000,balance:600000,credits:900000,losses:0}),5,2026,0,false,rate)).toMatchObject({impaired:111600});
+ });
  it('writes off a fund whose paper was bad, and keeps its losses’ worth',()=>{
   expect(fundMonth(q,market({credits:0}),1,2026,0,false,rate)).toMatchObject({impaired:3120,amortized:0,credit:0});
   const rows=play(homes({credits:0}),1);
@@ -118,6 +132,12 @@ describe('impairment',()=>{
 });
 
 describe('installments',()=>{
+ it('keeps a fund that is over until the last payment is made, and then writes that off',()=>{
+  const x=homes({funded:758700,balance:0,credits:0,losses:0});
+  const end=fundMonth(q,x,198,2043,0,false,rate);
+  expect(end.fund).toMatchObject({amount:1011600,funded:758700});
+  expect(fundMonth(q,{...need(end.fund),funded:1011600,balance:252900},199,2043,0,false,rate)).toMatchObject({impaired:252900,fund:null});
+ });
  it('counts what is still to pay against what is still to come, and cuts both with a failed share',()=>{
   const x=homes({funded:252900,balance:252900});
   expect(fundMonth(q,x,5,2026,0,false,rate)).toMatchObject({impaired:0,fund:{amount:1011600,balance:252900}});

@@ -43,8 +43,15 @@ export function earnCredits(rows: readonly CreditYear[], year: number, amount: n
   return [...rows.map((r) => ({ ...r })), { year, earned: amount, used: 0, now: 0, lost: 0, expired: 0, back: 0 }];
 }
 
-/** Credits a failure takes back, by year earned: first what their row has not used in a closed year, the rest as `tax` of this year. */
-export function takeBack(rows: readonly CreditYear[], taken: readonly (readonly [year: number, amount: number])[]) {
+/** Credits a failure takes back, by year earned. */
+export type Taken = readonly (readonly [year: number, amount: number])[];
+
+/**
+ * What a failure takes back: first what its row has not used in a closed year, the rest as `tax` of this
+ * year. Of a year in which the owners changed, credits earned since go first, and a limit never holds more
+ * of its year than is left of it: what is earned later is free of it.
+ */
+export function takeBack(rows: readonly CreditYear[], taken: Taken, limits: readonly CreditLimit[] = []) {
   const out = rows.map((r) => ({ ...r }));
   let tax = 0;
   for (const [year, amount] of taken) {
@@ -55,7 +62,15 @@ export function takeBack(rows: readonly CreditYear[], taken: readonly (readonly 
     r.back += amount - lost;
     tax += amount - lost;
   }
-  return { rows: out, tax };
+  return {
+    rows: out,
+    tax,
+    limits: limits.map((l) => {
+      const own = out.find((r) => r.year === l.year);
+      const held = own ? Math.min(l.held, open(own)) : 0;
+      return { ...l, held, rest: Math.min(l.rest, held) };
+    }),
+  };
 }
 
 /** The most of a year's federal tax that credits may pay, cents. */
@@ -64,7 +79,7 @@ export const creditRoom = (tax: number, limit: number) => roundHalfAway(Math.max
 /** Income that a limit on losses still allows, as the credits it covers, and back: whole cents, never over. */
 const TINY = 1e-6;
 export const roomInCredits = (income: number, rate: number) => Math.floor(Math.max(0, income) * rate + TINY);
-export const roomSpent = (credits: number, rate: number) => Math.ceil(credits / rate - TINY);
+export const roomSpent = (credits: number, rate: number) => Math.ceil(credits / rate - TINY) + 0;
 
 /** The credits held at a change of owners, from the rows as the year stands. */
 export function restrictCredits(rows: readonly CreditYear[], year: number): CreditLimit {
@@ -133,6 +148,30 @@ export function closeCreditYear(rows: readonly CreditYear[], year: number, forwa
     limits: limits.map((l) => ({ ...l, held: l.rest, prior: 0, used: 0 })),
     spent: limits.map((l) => Math.max(0, l.used - l.prior)),
   };
+}
+
+/** One month of the return's credits. `tax` is the year's federal tax so far after losses, `back` what was taken back as tax earlier this year. */
+export interface CreditMonth {
+  readonly year: number;
+  readonly yearEnd: boolean;
+  readonly earned: number;
+  readonly taken: Taken;
+  readonly tax: number;
+  readonly back: number;
+}
+
+/**
+ * The month in its order: what is taken back, what is earned, the year's use afresh, and in December the end
+ * of the year with what lapses in it. `rows` and `limits` are as they stand after all of it, so that whatever
+ * measures the deferred asset or its support counts no credit that has lapsed. `current` is the year's federal
+ * tax so far: credits pay at most their share of `tax`, and never what is taken back.
+ */
+export function creditMonth(rows: readonly CreditYear[], limits: readonly CreditLimit[], rooms: readonly number[], x: CreditMonth, rules: { readonly limit: number; readonly forward: number }) {
+  const gone = takeBack(rows, x.taken, limits);
+  const back = x.back + gone.tax;
+  const use = useCredits(earnCredits(gone.rows, x.year, x.earned), creditRoom(x.tax, rules.limit), gone.limits, rooms);
+  const end = x.yearEnd ? closeCreditYear(use.rows, x.year, rules.forward, use.limits) : { ...use, spent: [] };
+  return { rows: end.rows, limits: end.limits, spent: end.spent, used: use.used, back, current: x.tax - use.used + back };
 }
 
 /**
