@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1104,
+  "sequence": 1105,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-25T23:14:51.835Z"
+    "heartbeat": "2026-12-25T23:22:28.802Z"
   },
   "base": "41129b21476af8cee75165e01edf85c3249983b5",
   "candidate": "e79988e91774c5d987445ff3df93d6f3bd39cff3",
@@ -1104,6 +1104,13 @@
       "blob": "514459a27efb82aec832bbc5473173e6becff8a1",
       "bytes": 470,
       "sha256": "0bc211f3faf6004e7152d549cc07cc15fa18d93cd571722c7f9a39fa2b2acac2"
+    },
+    {
+      "path": "owner-answers-chain-and-draws.md",
+      "mode": "100644",
+      "blob": "0b4f57eb7e21258728a2e6406540fcbfe09d4c83",
+      "bytes": 844,
+      "sha256": "d6fe5b414fc3914a1b2fc6c4f6e4d865b16b4c9a9fbdb1255dd684fa73bc3efb"
     },
     {
       "path": "owner-answers-s28-s29.md",
@@ -6237,11 +6244,25 @@
       "sha256": "97b94557d7c28345bee10a3b04e84e75ea2c3d476337c8d1834de54a829aab9b"
     },
     {
+      "path": "s33-suite-i.md",
+      "mode": "100644",
+      "blob": "d998d45f96131e9914ace28f93088d2bf4d09af4",
+      "bytes": 9925,
+      "sha256": "215a481116d23f6499f736e02b162b7fac2a1bb43a586b8b149430283111e908"
+    },
+    {
       "path": "s33-suite-off.md",
       "mode": "100644",
       "blob": "54cdbec1c102515854800093693c66ca904c8e79",
       "bytes": 11788,
       "sha256": "1db3f7e2cc210fd16bae33f7dde1798a70f18307c28c51b273a2a4afaa1e3531"
+    },
+    {
+      "path": "s33-timed.md",
+      "mode": "100644",
+      "blob": "6033605ae7722191d23aa3c2946ae6acf404b3fd",
+      "bytes": 21694,
+      "sha256": "6d16cbc590af700a8a12f44d0c33fe6ecba613fa4cb0399226d973563051c3ff"
     },
     {
       "path": "s33-u1-checkpoint.md",
@@ -6321,6 +6342,13 @@
       "sha256": "3daae5352838e17c41bdf1aa874716261f77aefef07162fe6f30d6956dbb2654"
     },
     {
+      "path": "s33-w13.md",
+      "mode": "100644",
+      "blob": "5990192f5f7d8ad7de44babde68618eb768e1a1e",
+      "bytes": 3007,
+      "sha256": "399b678f10d24fb0daf3146090e3f3447044a4db3d4d3037b5d5788ebc66525c"
+    },
+    {
       "path": "s33u1-251644.txt",
       "mode": "100644",
       "blob": "68275cbc102f09609e8c349878b6c4840dbc87fb",
@@ -6347,6 +6375,13 @@
       "blob": "8514ce7c888b11092c2b5aef3ab43fe0696dfe2e",
       "bytes": 15710,
       "sha256": "25da9f7460d08a4e228efc87fd29fb58de6f7db20b124a615079a6ef1512053e"
+    },
+    {
+      "path": "s34-checklist-d.md",
+      "mode": "100644",
+      "blob": "c1d5ac59df865c20270dd6fe0b059465d75d73b7",
+      "bytes": 16003,
+      "sha256": "23a828d281ca69a8f0cb41c91ca2fa150b10fbfce998ff9b482a666625adb5a1"
     },
     {
       "path": "s34-checklist-draft.md",
@@ -6615,6 +6650,20 @@
       "sha256": "546ae37c944df7df29c495902724e2e5d04823081420b07c8fc0ebd31fe02866"
     },
     {
+      "path": "s34-u6-handoff.md",
+      "mode": "100644",
+      "blob": "0aba796189354200f1a728a9adea7518ecdbeefe",
+      "bytes": 16959,
+      "sha256": "25e6b0a8ae364213c30978267d69f1f258d14592e270b5ab1190b83438d95c62"
+    },
+    {
+      "path": "s34-u6.patch.txt",
+      "mode": "100644",
+      "blob": "038ad414976964d3388cff9bfd72add4959172a5",
+      "bytes": 186065,
+      "sha256": "8984abdf4ad666845fc1d8fd6ed97df7e33f606890f3857ab60002feecd62dfb"
+    },
+    {
       "path": "s34-u7-handoff-b.md",
       "mode": "100644",
       "blob": "fc0f252687e3c33880881194a64384a9d4c63100",
@@ -6814,7 +6863,8 @@
       "Stage 34 U5 missed interest PASS at 9440a9f0 (s34-u5-interest-review.md); three tests to add.",
       "Stage 33 correction round 1 handed in at 670b799d (about 45 minutes with the older tests; s33-u3-handoff-b.md, s33-round-1.patch.txt), tree 1c62d6b6; rechecks by q1 and q2, whole run on GitHub.",
       "Stage 34 U6 step (c), 8fd18af: PASS by the same independent session, 25 December 2026, 23:01 UTC: both ratios exact in every month on five lines; weights, Tier 2 and the group unmoved; 4 of 4 errors caught.",
-      "Owner, 25 December 2026, about 23:02 UTC: the agency bench's second carrier may be renamed (owner-answer-agency-carrier.md). The open item asked at 22:53 is closed."
+      "Owner, 25 December 2026, about 23:02 UTC: the agency bench's second carrier may be renamed (owner-answer-agency-carrier.md). The open item asked at 22:53 is closed.",
+      "Owner, 25 December 2026, about 23:25 UTC: no second chain where only tests or records changed after it passed, by script; and promised draws may use the bank's credit lines, in Stage 34 (owner-answers-chain-and-draws.md)."
     ],
     "assumptions": [],
     "reviewFindings": [
@@ -6874,8 +6924,8 @@
     "ciCheck": null,
     "nextAction": "Fresh last review of Stage 33 (session of its own); W13; chain on GitHub; records; commit"
   },
-  "parent": "a97aa6b69ef0c037c0afbc2a4a9a3e32dd56facf",
+  "parent": "1e76f5da2e885c38aa018f65512c8745bcc0c033",
   "event": "save",
-  "nonce": "8f404638-e3c5-498c-bbb7-be413e3c5ad3",
-  "recordedAt": "2026-12-25T23:14:51.835Z"
+  "nonce": "b398d24b-2612-4f67-9b84-72a4912e0590",
+  "recordedAt": "2026-12-25T23:22:28.802Z"
 }
