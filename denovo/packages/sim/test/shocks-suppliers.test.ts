@@ -52,7 +52,7 @@ describe('who relies on whom (D1)', () => {
     }
     // Every line said to name somebody in its own terms is above.
     expect(profiles.filter((p) => reliance(bankConfig, p.id) === 'named').map((p) => p.id).sort()).toEqual(named.map(([id]) => id).sort());
-    // 2026-12-26, Stage 34 (U4): a swap line draws its dealer's failure itself, so only a partner who runs it is left. Until then the dealer was here too, and could fail twice.
+    // 2026-12-25, Stage 34 (U4): a swap line draws its dealer's failure itself, so only a partner who runs it is left. Until then the dealer was here too, and could fail twice.
     for (const id of ['customerSwaps', 'swapOffice']) for (const [counterparty, names] of [['lead', ['lead']], ['a', []]] as const) expect(companiesOf(none, { terms: { line: id, route: partner(counterparty), swap: { dealer: 'a' } } as unknown as BusinessTerms }), id).toEqual(names);
     const group = withLines(none, line(1, { line: 'insurer', route: own, insurer: { company: 'a' } }));
     expect(companiesOf(group, { terms: { line: 'agency', route: own, agency: { carrier: 'a' } } as unknown as BusinessTerms })).toEqual([]);
