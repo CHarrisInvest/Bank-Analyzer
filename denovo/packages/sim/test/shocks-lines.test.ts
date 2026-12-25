@@ -198,3 +198,27 @@ describe('a line that asks for a restart works in the month of the failure, is s
     }
   }, 60_000);
 });
+
+describe('a desk that is suspended for it does nothing itself either while the company is down', () => {
+  const four: Readonly<Record<string, () => Promise<{ readonly s: GameState; readonly engine: Engine }>>> = {
+    'sponsor bank': need(SUSPENDED['sponsor bank']),
+    'fund finance': need(SUSPENDED['fund finance']),
+    'asset-based': need(SUSPENDED['asset-based']),
+    warehouse: need(SUSPENDED['warehouse']),
+    correspondent: async () => { const m = await import('../bin/correspondent'); return { s: m.opening(), engine: m.engine }; },
+  };
+  it.each(Object.keys(four))('%s', async (name) => {
+    const { s, engine } = await need(four[name])();
+    for (let i = 0; i < 6; i++) engine.advance(s, { target: { months: 1 }, stopOn: [] });
+    const twin = structuredClone(s);
+    const now = s.meta.monthIndex;
+    failed(s, now - 1, now + 1);
+    for (const x of [s, twin]) engine.advance(x, { target: { months: 1 }, stopOn: [] });
+    const [mine, theirs] = [need(service(s)), need(service(twin))];
+    expect(theirs.limit).toBeGreaterThan(0);
+    expect(theirs.operational).toBe(true);
+    // A sponsor bank's people go on; its programs' payments wait.
+    if (name === 'sponsor bank') expect([need(mine.program).input.interrupted, need(theirs.program).input.interrupted]).toEqual([true, false]);
+    else expect([mine.limit, mine.operational]).toEqual([0, false]);
+  }, 60_000);
+});
