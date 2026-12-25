@@ -43,16 +43,9 @@ function billed(s:GameState,months:number){
  expect(seen.length).toBeGreaterThan(months/2);
  return Math.max(...seen.map(x=>x.under));
 }
-const start=b.opening(),later=new Map<number,GameState>([[at(start),again(start)]]);
-/** The one bank in its tenth and its twenty-second year. */
-function until(month:number){
- const kept=later.get(month);
- if(kept)return again(kept);
- const from=need([...later].filter(([m])=>m<month).sort(([x],[y])=>y-x)[0])[1],s=again(from);
- while(at(s)<month&&s.status==='active')play(s);
- later.set(month,s);
- return again(s);
-}
+/** The one bank in its first, tenth and twenty-second year. It is played there once, before any test. */
+const s0=b.opening(),later=new Map([8,117,262].map(month=>{while(at(s0)<month)play(s0);return [month,engine.save(s0)] as const;}));
+const until=(month:number)=>engine.load(need(later.get(month)));
 
 describe('the market’s price of the month an agreement is signed in',()=>{
  it.each([['first',8,1],['tenth',117,1.15],['twenty-second',262,1.4]] as const)('is the least that may be signed, billed and loaded in the %s year',(_,month,dearer)=>{

@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1050,
+  "sequence": 1051,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-25T19:59:47.998Z"
+    "heartbeat": "2026-12-25T20:05:47.937Z"
   },
   "base": "06e7a26c436538de65400e2eaa087b21d2746f0b",
-  "candidate": "282b347554ab06ef786db8d4eb39a21e8c79e414",
+  "candidate": "28299220849e2ef6f6af6de269157f3e9541df1b",
   "files": [
     {
       "path": "denovo/README.md",
@@ -245,16 +245,16 @@
     {
       "path": "denovo/packages/sim/test/data-services-late.test.ts",
       "mode": "100644",
-      "blob": "fe4d55a0bf11c9070fa985a758db0692cac9df0d",
-      "bytes": 5458,
-      "sha256": "a2fd84d8a4d028b1013442bf2757547e939e11b55fa04275fd1eee036b03afc1"
+      "blob": "b5a366eafd083ff19039c7ab7974fc54cf5d46c5",
+      "bytes": 5342,
+      "sha256": "35896b6921a1fdfd5ab04bc3f7e11d99c7cc0dfa2030a235770ad731a74394a3"
     },
     {
       "path": "denovo/packages/sim/test/data-services-orders.test.ts",
       "mode": "100644",
-      "blob": "7cce1a82a39b42505c8b1a9033aeb78ab6afb273",
-      "bytes": 19220,
-      "sha256": "58c6bcf879b9918d04bf3a80588c48d49f0033e2037aeef5f8892d731e871c3f"
+      "blob": "1bd527fe5f22074197bfc4830d98476d843b7f68",
+      "bytes": 19372,
+      "sha256": "8281424a5dfe4f3c02bd16f39d7939b7027047fc3943e8c6e04d91772901ad90"
     },
     {
       "path": "denovo/packages/sim/test/data-services-play.test.ts",
@@ -5735,8 +5735,8 @@
     "ciCheck": null,
     "nextAction": "Stage 32's builder mends the batch in the main tree; GitHub with the chain; recheck by p1 and p2; a fresh final reviewer; records; W13; commit"
   },
-  "parent": "286c32f772eb7abd5b8b6eea9be6c48b2f083f3a",
+  "parent": "b4c886bd74072cc2f8979f134c44da9a03ac23d8",
   "event": "save",
-  "nonce": "417a01a3-c21a-4991-9fb8-1a2eb061e094",
-  "recordedAt": "2026-12-25T19:59:47.998Z"
+  "nonce": "9f10fd10-1bb7-4521-a30c-2ebcf79ad4f5",
+  "recordedAt": "2026-12-25T20:05:47.937Z"
 }

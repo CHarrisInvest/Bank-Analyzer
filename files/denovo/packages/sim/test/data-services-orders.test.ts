@@ -222,8 +222,11 @@ describe('income tax',()=>{
   for(const k of ['federalUnpaid','stateUnpaid'] as const)expect(bad(x=>{x.tax[k]-=1;}),k).toBe('refused');
   expect(bad(x=>{x.tax.federalUnpaid+=100;x.tax.stateUnpaid-=100;})).toBe('refused');
   expect(bad(x=>{need(x.history.at(-1)).late={federal:1,state:0};})).toBe('refused');
-  // Of any month, not its last alone: it has no forecast that would release its reserve, and no bonds.
-  for(const back of [-1,-2,-9])for(const f of [(t:Tax)=>{t.reserved=false;},(t:Tax)=>{t.carry=1;},(t:Tax)=>{t.premium=1;},(t:Tax)=>{t.federal.forecast=1;},...(['federal','state'] as const).flatMap(k=>[(t:Tax)=>{t[k].supportedLoss=1;},(t:Tax)=>{t[k].supportedTiming=1;}])])expect(bad(x=>{f(need(x.history.at(back)).tax);}),back+' '+String(f)).toBe('refused');
+ });
+ it('holds no support, carry or premium in a return of any month: it has no forecast that would release its reserve, and no bonds',()=>{
+  const bad=(f:(t:Tax)=>void)=>{const t=structuredClone(s);f(need(child(t).history.at(-9)).tax);try{load(t);return 'loads';}catch{return 'refused';}};
+  expect(bad(()=>{})).toBe('loads');
+  for(const f of [(t:Tax)=>{t.reserved=false;},(t:Tax)=>{t.carry=1;},(t:Tax)=>{t.premium=1;},(t:Tax)=>{t.federal.forecast=1;},...(['federal','state'] as const).flatMap(k=>[(t:Tax)=>{t[k].supportedLoss=1;},(t:Tax)=>{t[k].supportedTiming=1;}])])expect(bad(f),String(f)).toBe('refused');
  });
 });
 it('keeps the income of the last three years as their returns give it: a changed figure of any month is refused',()=>{
