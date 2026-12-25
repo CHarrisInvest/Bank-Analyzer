@@ -1,4 +1,5 @@
 import {team} from './capital-markets';
+import {servicesBills,servicesCharge,servicesClaim,servicesExpense} from './data-services';
 import {netCapitalOf,type Position} from './capital-markets-book';
 import {bankingLine,insurerLine,merchantLines} from '@denovo/config';
 import {insurerTeam} from './insurer';
@@ -533,6 +534,14 @@ export function capture(
     alm.rwa-=h.rwa;
     f.ftp-=round(carried(h.book.filter(x=>!x.late))*(match.curve(f.months)+c.config.profit.optionLoan)/12);
   }
+  // The bank's side of a processor's charge: income for people and platform it shares, and their part of its shared costs.
+  for(const d of s.entityBooks?.dataServices??[]){
+    const f=row(named(s,d.id),'affiliate.'+d.id),h=d.history.at(-1);
+    products.set('business.'+d.id,f);
+    if(!h||h.month!==month)continue;
+    f.fte=h.input.lent*Number(h.charge>0);
+    f.balance=h.owed;f.rwa=h.owed*c.config.capital.riskWeights.otherAssets;alm.rwa-=f.rwa;
+  }
   for(const d of s.entityBooks?.swaps??[]){
     const f=row(named(s,d.id),'business.'+d.id),h=d.history.at(-1);
     products.set(f.product,f);
@@ -783,8 +792,14 @@ export function capture(
       const {commission}=commissions({pending:[],children:[],insurers:s.entityBooks?.insurers?.filter(d=>d.id===x.scope)??[]},month);
       if(commission)rows.push({...fact('eliminations',f.product,'commissions',0),noninterestIncome:-commission,noninterestExpense:-commission});
     }
+    const processor=s.entityBooks?.dataServices?.find(d=>d.id===x.scope)?.history.at(-1);
+    if(processor&&processor.month===month){
+      const h=processor;
+      f.transactions=h.transactions;f.accounts=h.accounts;f.fte=h.book.people+h.cuts;f.platform=h.cost;
+      f.balance=h.bills;f.rwa=f.balance*c.config.capital.riskWeights.otherAssets;
+    }
     rows.push(f);
-    const fee = x.history.at(-1)?.fee ?? 0;
+    const fee = (x.history.at(-1)?.fee ?? 0) + servicesCharge(s.entityBooks,x.scope,month);
     rows.push({
       ...fact('eliminations', f.product, '', 0),
       noninterestIncome: -periodRecord(x.ledger, month).netIncome - fee,
@@ -1094,6 +1109,14 @@ export function managementProblem(c: Catalog, s: GameState, packet: boolean, tic
         if(!f||f.deduction!==held.required||f.platform!==(a?.cost??0)||f.noninterestIncome!==(a?.work?.earned??0)-(a?.work?.cession?.cost??0)||f.interestIncome!==books.interestIncome||f.securitiesGains!==books.securitiesGains||f.ftp||
           f.noninterestExpense!==(a?.cost??0)+(a?.estate??0)+(a?.work?a.work.incurred[0]+a.work.incurred[1]+a.work.developed[0]+a.work.developed[1]+a.work.commission+a.work.tax-(a.work.cession?a.work.cession.borne-a.work.cession.lost:0):0)+(paid?.fee??0)+(paid?.order?.action==='commit'?paid.order.amount:0))return 'Invalid insurer attribution';
       }
+      for(const d of s.entityBooks?.dataServices??[]){
+        const a=d.history[i-d.paid-1];
+        if(!a)continue;
+        const own=s.entityBooks?.children.find(x=>x.scope===d.id),f=rows.find(f=>f.entity===own?.id&&f.product==='business.'+d.id),shared=rows.find(f=>f.entity===1&&f.product==='affiliate.'+d.id);
+        const fee=own?.history.find(h=>h.period===i)?.fee??0;
+        if(!f||f.noninterestIncome!==a.gross-a.credit+a.fees||f.noninterestExpense!==a.costs.payroll+a.costs.severance+servicesExpense(s.entityBooks,d.id,i)+fee||f.balance!==a.bills||f.transactions!==a.transactions||
+          !shared||shared.noninterestIncome!==a.charge-a.struck||shared.fte!==a.input.lent*Number(a.charge>0)||shared.cash!==a.settled||shared.balance!==servicesClaim(s.entityBooks,d.id,i))return 'Invalid processing attribution';
+      }
       for(const d of s.entityBooks?.sba??[]){
         const a=d.history[i-d.paid-1];
         if(!a)continue;
@@ -1252,7 +1275,7 @@ export function managementProblem(c: Catalog, s: GameState, packet: boolean, tic
         const child=s.entityBooks?.children.find(x=>x.id===r.entity);
         const desk=s.entityBooks?.services?.desks.find(d=>d.id===child?.scope)?.history[i-(child?.committed??i)-1];
         const claim=child&&r.product==='business.'+child.scope?
-          desk?.merchant?.restricted??desk?.agency?.claim??(desk?.wealth?desk.wealth.claim+(desk.dealer?.margin??0):undefined)??s.entityBooks?.leases?.find(d=>d.id===child.scope)?.history.find(h=>h.month===i)?.stock:0;
+          desk?.merchant?.restricted??desk?.agency?.claim??(desk?.wealth?desk.wealth.claim+(desk.dealer?.margin??0):undefined)??s.entityBooks?.leases?.find(d=>d.id===child.scope)?.history.find(h=>h.month===i)?.stock??servicesBills(s.entityBooks,child.scope,i):0;
         const dealt=child&&r.product==='business.'+child.scope?s.entityBooks?.underwriters?.find(d=>d.id===child.scope)?.history.find(h=>h.month===i)??
           s.entityBooks?.communities?.find(d=>d.id===child.scope)?.history.find(h=>h.month===i):undefined;
         if (r.driver !== null || r.ftp || r.rwa!==(dealt?round(dealt.rwa):round((claim??0)*c.config.capital.riskWeights.otherAssets)) || (r.provision && !r.entity))
@@ -1295,7 +1318,7 @@ export function managementProblem(c: Catalog, s: GameState, packet: boolean, tic
           );
           pickup += sub.netIncome;
           oci += sub.otherComprehensiveIncome;
-          fee += x.history[i - x.since]?.fee ?? 0;
+          fee += (x.history[i - x.since]?.fee ?? 0) + servicesCharge(s.entityBooks,x.scope,i);
         }
       const elim = rows.filter((r) => !r.entity);
       if (

@@ -40,7 +40,7 @@
     {"id":"privateBanking","entity":"bank","modes":["build","liftout","buy"],"power":"ordinary","note":"25. Nonfiduciary advice. $100M AUM advisory only. Distribution via separate networking agreement."},
     {"id":"ria","entity":"bhc_sub","modes":["build","liftout","buy"],"power":"registered","note":"25. Registered adviser under holding company. Internal funds and models only through registered subsidiaries."},
     { "id": "advisory", "entity": "financial_sub", "modes": ["build","liftout","buy"], "power": "advisory", "note": "National bank financial subsidiary. 25. Registered advisory only. No underwriting, merchant banking or development." },
-    { "id": "processing", "entity": "bhc_sub", "modes": ["build","buy"], "power": "ordinary", "note": "Typically $10B of assets. Review platform costs before hiring." },
+    { "id": "processing", "entity": "bhc_sub", "modes": ["build","liftout","buy"], "power": "ordinary", "note": "Typically $10B of assets. Review platform costs before hiring." },
     {"id":"protection","entity":"bank","power":"ordinary","modes":["partner","build"],"note":"29. Voluntary bank credit insurance or externally backed debt protection only on retained loan files. No portable or purchased borrower consent."},
     {"id":"limitedAgency","entity":"bhc_sub","power":"registered","modes":["partner","build","liftout","buy"],"note":"30. Limited holding company agency. Only licensed credit coverage tied to existing borrowers."},
     { "id": "agency", "entity": "fhc_sub", "modes": ["partner","build","liftout","buy"], "power": "agency", "note": "Full agency. Typically $3M of premiums placed. Requires a home-state license." },
