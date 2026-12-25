@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 874,
+  "sequence": 875,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-25T02:56:29.238Z"
+    "heartbeat": "2026-12-25T02:59:33.162Z"
   },
   "base": "204a2564c110d888860d9625e2e600e80d657f30",
-  "candidate": "3dbac536f99b5cce9623c3b3ae8131b1fa8fc17c",
+  "candidate": "eb5b618bcf48e69dd0b1344dd87f728e9865ae8e",
   "files": [
     {
       "path": "denovo/packages/config/data/accounting/coa.json",
@@ -217,9 +217,9 @@
     {
       "path": "denovo/packages/sim/src/businesses/community-funds.ts",
       "mode": "100644",
-      "blob": "da8e8d803cf7d1fe13725b1979e2ad23144b5da8",
-      "bytes": 8466,
-      "sha256": "eb0c5ae427d8a64ee9d40c668411bea1f541baf627e3734d1bd55f0d0652a019"
+      "blob": "8fb8143fe2f0e812fdae1cbc1117449bf2f5f803",
+      "bytes": 8663,
+      "sha256": "031766d553a5d9e18c78c9e5bd1945910082a94d4fe1e7b5b3fb3cac061543d0"
     },
     {
       "path": "denovo/packages/sim/src/businesses/community-validation.ts",
@@ -469,9 +469,9 @@
     {
       "path": "denovo/packages/sim/test/community-tax.test.ts",
       "mode": "100644",
-      "blob": "379f058190924d45ea85e3e09eaa9f1fbdc090d6",
-      "bytes": 22381,
-      "sha256": "3e517a6760f7099571c5a1b25def0d5f3a8795e7029a0e46d8dd1b8fd7603ef4"
+      "blob": "b738de2d095b63f773dc21b18aecd53cd614b9d4",
+      "bytes": 22357,
+      "sha256": "30f9091aa994d9c042932a635fa550ab86b33941138f9d3d00661fd2921fa97c"
     },
     {
       "path": "denovo/packages/sim/test/previous-books.ts",
@@ -4606,8 +4606,8 @@
     "ciCheck": null,
     "nextAction": "Unit b builder wires the credits in and ends the stage's build; then GitHub suite, whole-stage review"
   },
-  "parent": "71351ca94415d2646803f14303f07970b37fa4b6",
+  "parent": "e60ba73360db392a1e5879e4d2a1d40fd1e46214",
   "event": "save",
-  "nonce": "7d7d4da9-392b-4d8c-8a3b-67a6233678ee",
-  "recordedAt": "2026-12-25T02:56:29.238Z"
+  "nonce": "baa604fc-7587-4f2a-988d-6f2c5b67e08d",
+  "recordedAt": "2026-12-25T02:59:33.162Z"
 }

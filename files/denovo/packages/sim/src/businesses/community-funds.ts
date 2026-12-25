@@ -27,9 +27,11 @@ export function unfit(q:TaxCreditsConfig,kind:FundKind,p:FundPaper|null,opened:n
 
 /** What the credit year of month `k` of service (the first is 1) weighs, or nothing in a month without a credit. */
 const weight=(p:CreditProgram,k:number)=>k<1||!p.monthly&&(k-1)%YEAR?0:p.years[Math.floor((k-1)/YEAR)]??0;
+/** The same of month `k` and all after it, by whole years. */
 function weightLeft(p:CreditProgram,k:number){
- let n=0;
- for(let j=Math.max(1,k);j<=p.years.length*YEAR;j++)n+=weight(p,j);
+ const at=Math.max(1,k)-1,year=Math.floor(at/YEAR),past=at%YEAR,own=p.years[year]??0;
+ let n=p.monthly?own*(YEAR-past):past?0:own;
+ for(let y=year+1;y<p.years.length;y++)n+=Number(p.years[y])*(p.monthly?YEAR:1);
  return n;
 }
 /** `of` × `n` ÷ `d` in whole cents, half up, with no loss in the product. */

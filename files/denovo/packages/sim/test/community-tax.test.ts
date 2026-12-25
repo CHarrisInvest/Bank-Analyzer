@@ -200,7 +200,7 @@ describe('a bank that holds two funds',()=>{
  it('goes on in a forecast, takes no new fund there and shows the write-off it should expect',()=>{
   const s=hold(),before=engine.hash(s),f=engine.forecast(s,{months:12});
   expect(engine.hash(s)).toBe(before);
-  const closes=f.businesses.map(x=>need(x.cases.find(y=>'community' in y&&y.community)?.community));
+  const closes=f.businesses.map(x=>need(x.find(y=>y.community)?.community));
   expect(closes).toHaveLength(12);
   expect(closes.every(h=>!h.offers.length&&!h.deals.length&&!h.work.failed.length)).toBe(true);
   expect(closes.every(h=>h.work.impaired>0&&h.work.amortized>0)).toBe(true);
