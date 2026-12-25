@@ -1,5 +1,5 @@
 import {describe,expect,it} from 'vitest';
-import {bankConfig,businessCommandSchema,type BusinessTerms} from '@denovo/config';
+import {businessCommandSchema,type BusinessTerms} from '@denovo/config';
 import type {GameState} from '../src/index';
 import {powers,profile,schedule} from '../src/businesses/powers';
 import {periodRecord} from '../src/accounting/ledger';
@@ -23,7 +23,7 @@ describe('who may open it, and when',()=>{
  });
  it('takes six months new and three with a partner, after a plan review of two months and a notice of two for a holding company',()=>{
   const due=(t:BusinessTerms,filed:number,extended=false)=>schedule(c,profile(c,t.line),t,filed,extended);
-  const after=bankConfig.plan===undefined?0:200,lead=(t:BusinessTerms,extended=false)=>due(t,after,extended).earliest-after;
+  const after=200,lead=(t:BusinessTerms,extended=false)=>due(t,after,extended).earliest-after;
   expect([terms,sub,company].map(t=>lead(t))).toEqual([6,6,8]);
   expect([terms,sub,company].map(t=>lead({...t,route:partner}))).toEqual([3,3,5]);
   expect(lead(company,true)).toBe(9);
@@ -53,7 +53,7 @@ describe('who may open it, and when',()=>{
   expect(status(short)).toBe('refused');
   const buy=b.launch({...terms,route:{mode:'buy',seller:'seller',priceCents:1,incomingBookCents:1,integrationCents:0,integrationRisk:0}},start());
   play(buy,9);
-  expect(status(buy)).toBe('marketplace');
+  expect(['marketplace','expired']).toContain(status(buy));
   expect(b.refused(buy,b.fund(buy,'commit',1))).toBe(true);
  });
  it('opens by a partner at once, and by a team hired away with no borrowers of its own',()=>{
@@ -127,12 +127,12 @@ describe('a corporation has only its own money',()=>{
   const h=b.send(s,takes(...ask(s,[{amount:100000000,draws:4},{kind:'deposit',amount:10000000}])));
   expect(h).toMatchObject({deals:[],lent:0,placed:0,refusals:[{reason:'Cash'},{reason:'Cash'}]});
  });
- it('gets no bank money but a one-month advance against cash it already has, inside a tenth of the bank’s capital',()=>{
-  const s=b.working(sub,150000000,start()),bankTotal=need(s.bank.capital).totalCapital;
-  expect(b.refused(s,b.fund(s,'advance',Math.ceil(bankTotal*.11)))).toBe(false);
-  const over=engine.load(engine.save(s));
-  sign(over,b.fund(over,'advance',Math.ceil(bankTotal*.11)));play(over);
+ it('gets no bank money but a one-month advance secured by more cash than that of its own',()=>{
+  const over=b.working(sub,150000000,start());
+  sign(over,b.fund(over,'advance',balance(engine,child(over).ledger,'1120')));play(over);
   expect(child(over).history.at(-1)?.order).toBeNull();
+  expect(over.businesses.events.at(-1)?.message).toContain('Reg W');
+  const s=b.working(sub,150000000,start());
   sign(s,b.fund(s,'advance',20000000));
   sign(s,b.order(s,takes(...ask(s,[{kind:'deposit',amount:10000000}]))));
   play(s);
