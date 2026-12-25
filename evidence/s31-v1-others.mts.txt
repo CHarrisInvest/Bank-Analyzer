@@ -1,0 +1,10 @@
+import {resolve} from 'node:path';import {pathToFileURL} from 'node:url';
+const root=resolve(process.argv[2]),at=(p:string)=>import(pathToFileURL(resolve(root,'packages/sim',p)).href);
+const IN=await at('bin/insurer.ts'),IB=await at('bin/investment-bank.ts'),CM=await at('bin/capital-markets.ts'),T=await at('bin/title-company.ts');
+const one=(name:string,b:any,s:any,seats:(x:any)=>any)=>{const bytes=b.engine.save(s);for(let wait=1;wait<4;wait++){const x=b.engine.load(bytes);try{b.play(x,wait);b.sign(x,{modes:{staffing:'manual'},staffing:{hiringFreeze:true}});b.play(x,5);const during=seats(x);b.engine.load(b.engine.save(x));b.sign(x,{staffing:{hiringFreeze:false}});b.play(x,4);console.log(name,'freeze after',wait,'plays on; seats',during,'then',seats(x));}catch(e:any){console.log(name,'freeze after',wait,'STOPS',x.meta.monthIndex,String(e.message).split('\n').slice(0,2).join(' '));}}};
+{const b=T.busyBench();one('title',b,b.start(),x=>T.last(x).seats);}
+{const b=IN.insurerBench();one('insurer',b,b.open(),x=>IN.last(x).seats);}
+{const b=CM.bench();one('muniDealer',b,b.open(),x=>CM.last(x).seats);}
+{const b=IB.bankBench();one('investmentBank',b,b.open(),x=>CM.last(x).seats);}
+{const b=T.busyBench(),s=b.opening(true),id=s.businesses.next;b.sign(s,b.launch(s,{line:'mortgage',mortgage:{product:'res_1st_fixed30',agency:'aggregator',rural:false},route:{mode:'build',producers:20,rampMonths:1,platformCents:1000000}}));b.play(s);b.clear(s);b.sign(s,b.fund(s,'commit',1000000,id));b.play(s);one('mortgage',b,s,x=>x.mortgages[0].processors);}
+process.exit(0);

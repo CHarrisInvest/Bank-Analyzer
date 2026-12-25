@@ -1,0 +1,5 @@
+#!/bin/bash
+export PATH=/opt/node24/bin:$PATH
+cd ${TREE:-/tmp/claude-0/s/672673455311/scratchpad/side/w31}/denovo/packages/sim
+f=$1; shift
+timeout ${LIMIT:-280} pnpm exec tsx /tmp/claude-0/s/672673455311/scratchpad/s31/v1/$f ${TREE:-/tmp/claude-0/s/672673455311/scratchpad/side/w31}/denovo "$@" 2>&1

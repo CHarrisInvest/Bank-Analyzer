@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 877,
+  "sequence": 878,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-25T03:08:30.210Z"
+    "heartbeat": "2026-12-25T03:08:55.127Z"
   },
   "base": "204a2564c110d888860d9625e2e600e80d657f30",
   "candidate": "c4d155fa2a2f1a891a099de43f770f50f05092b2",
@@ -4270,6 +4270,13 @@
       "sha256": "2b78d5ceb58191d0b4d43fa10a485e2d58ca404514c9f73b49675c9e605c7940"
     },
     {
+      "path": "s31-fix-1.md",
+      "mode": "100644",
+      "blob": "6d2c36bc6ebdf5322dc0c5e5253f1a06f705a40c",
+      "bytes": 2262,
+      "sha256": "777e9a7be96488b8578a92fb3577121b5c2ce41b40ab576dfdbdda42f2ef8d2a"
+    },
+    {
       "path": "s31-handoff.md",
       "mode": "100644",
       "blob": "16f0b6b25f111a8fa1e50b7231a131defd9fcc97",
@@ -4310,6 +4317,41 @@
       "blob": "1b4fe00d038bdc365c8428acdd701cfd53a50257",
       "bytes": 15187,
       "sha256": "9acd2260dbcb90c6cd46b12a668744d301a93af586e1e2ac183a72b6b212dcfe"
+    },
+    {
+      "path": "s31-v1-freeze.mts.txt",
+      "mode": "100644",
+      "blob": "dd86be3e4972b68961493427926527771cf4ba0e",
+      "bytes": 1162,
+      "sha256": "70c3b7ae1064f210fd4600a08918fa562f8d3a34b11f7f6ddc100f8f3c18ecb4"
+    },
+    {
+      "path": "s31-v1-others.mts.txt",
+      "mode": "100644",
+      "blob": "1fd18db8cba4f7eed8046086f4365442291c0646",
+      "bytes": 1570,
+      "sha256": "feca3a54e884a6bb4da802432eb81d94060f55135ca5a0dcf5401bf99615fbf9"
+    },
+    {
+      "path": "s31-v1-report.md",
+      "mode": "100644",
+      "blob": "fed0bc4b8a128d45bb1c5d22295bcc14c5d57a06",
+      "bytes": 10259,
+      "sha256": "f5e30b432cd48721a2ccb3e99824d94b25bd938f5fd02757e10e8a35a90acb67"
+    },
+    {
+      "path": "s31-v1-run.sh.txt",
+      "mode": "100644",
+      "blob": "73f9c1e5b5ec629a607a7b802f29e86771d368ad",
+      "bytes": 300,
+      "sha256": "cab1e1cb409d6487c2ac60c0ccfdebb9be3627c64c83387ebdc95f6fd12dc96c"
+    },
+    {
+      "path": "s31-v1-staff.mts.txt",
+      "mode": "100644",
+      "blob": "66fbb435ab09f4c9bd82c6cd96b7828eff67d869",
+      "bytes": 1963,
+      "sha256": "c665c3d7773872539f901b7940506057af9d358df8014a809efeae7e6cd624ea"
     },
     {
       "path": "s32-b1-handoff.md",
@@ -4586,7 +4628,8 @@
       "Unit a of Stage 30 built (s30-a1-handoff.md), READY after 45 minutes; full suite and probes on GitHub. Unit b started on it by a new builder, with an early review of its tax design and pure schedule before they are wired in.",
       "Unit b of Stage 30 at its first checkpoint (s30-b0-handoff.md, s30-design-b.md): early review of the tax design and the pure functions on side copy w30b0; the builder goes on with what touches no tax.",
       "Unit a of Stage 30 on GitHub (run 51706216919): 4,216 of 4,218 tests, the two failures the golden hashes; 40 inherited examples unchanged but for empty rows; 6,284 pairs and 30 random games of 90 months, none bad; 27 of 30 deliberate errors caught, three tests asked of its builder.",
-      "Stage 31 built in the second session, READY at 02:03 UTC on 25 December 2026 (commit 88e5690f of claude/phase-9-stage-31, s31-handoff.md). Its tree without the handoff folder, 1981b6c9, on GitHub; its full review begun on its own base while Stage 30 unit b is built. The merge is reviewed after Stage 30."
+      "Stage 31 built in the second session, READY at 02:03 UTC on 25 December 2026 (commit 88e5690f of claude/phase-9-stage-31, s31-handoff.md). Its tree without the handoff folder, 1981b6c9, on GitHub; its full review begun on its own base while Stage 30 unit b is built. The merge is reviewed after Stage 30.",
+      "Stage 31, full review v1 on 88e5690f: FAIL on two findings in lockTitleCompanies (a hiring freeze stops the game; an order on closers given while stopped is accepted and never carried out); all else passes. Round 1 of 2 sent to the session that built it (s31-fix-1.md), 25 December 2026."
     ],
     "assumptions": [],
     "reviewFindings": [
@@ -4606,8 +4649,8 @@
     "ciCheck": null,
     "nextAction": "Unit b builder wires the credits in and ends the stage's build; then GitHub suite, whole-stage review"
   },
-  "parent": "1431628fc54906c8dfd60fc4709e9496ab978d51",
+  "parent": "886162fe56253c5c9dd3827f424a558cd94016ec",
   "event": "save",
-  "nonce": "3666e0d2-2c54-447e-9349-424c6aea46c5",
-  "recordedAt": "2026-12-25T03:08:30.210Z"
+  "nonce": "5276c2c0-7c26-4ec4-a347-93775c0d7459",
+  "recordedAt": "2026-12-25T03:08:55.127Z"
 }
