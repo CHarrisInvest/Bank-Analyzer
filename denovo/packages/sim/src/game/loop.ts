@@ -917,7 +917,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     network: (state) => networkView(catalog, markets, state),
     officeQuote: (state, county, kind) => (markets && state.franchise ? officeQuote(catalog, markets, state, county, kind) : null),
     incidents: (state) => incidentsView(catalog, state),
-    shocks: (state) => shocksView(shocks, config, state),
+    shocks: (state) => shocksView(shocks, catalog, state),
     materialLoans: (state) => materialLoansView(catalog, calendar, markets, state, sellersFor(state.setup.homeState)),
     workouts: (state) => workoutsView(catalog, calendar, markets, processes, franchise, state),
     loanSales: (state) => loanSalesView(catalog, regional, franchise, state),

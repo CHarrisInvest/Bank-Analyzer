@@ -29,7 +29,7 @@ import { MONTHS_PER_YEAR } from '../core/time';
 import { marketingFactors } from '../industry/marketing';
 import type { IndustryModel } from '../industry/model';
 import type { IndustryState } from '../industry/state';
-import { addCounty, contraction, countyBring, DEPOSIT_MARKET, depositOffices, DM, guestDepositPull, guestLoanPull, lendingOffices, LMK, LOAN_MARKET, marketLoans, officeWeight, type Guest, type GuestPull, type GuestTerms } from './guest';
+import { addCounty, contraction, countyBring, DEPOSIT_MARKET, depositOffices, DM, guestDepositPull, guestLoanPull, lendingOffices, LMK, LOAN_MARKET, marketLoans, officesShut, officeWeight, type Guest, type GuestPull, type GuestTerms } from './guest';
 import type { LoanDemand } from './loan-demand';
 import { BANK, CHANNEL, CREDIT_UNION, type MarketModel } from './model';
 import type { MarketState } from './state';
@@ -1121,7 +1121,8 @@ export function createLoanClearing(dynamics: MarketDynamicsConfig, model: Market
             const ownStock = guest.loans[k * M + m] as number;
             const marketed = visitor.county;
             const brought = (guestHeld && visitor.bring ? countyBring(guest, M, guestHeld, visitor.bring, k, m) : 0) + (marketed ? (marketed.loans[k * M + m] as number) : 0);
-            ownPull = guestLoanPull(dynamics, faced, at, ownStock, posture, lendingOffices(guest, k, dynamics.entrant), guestLocal[k] as number, brought, (visitor.appeal ? (visitor.appeal[m] as number) : 1) * (marketed ? (marketed.pull[k] as number) : 1), rebuilt);
+            // Its borrowers there look elsewhere while a storm has all its offices shut.
+            ownPull = officesShut(guest, k) ? 0 : guestLoanPull(dynamics, faced, at, ownStock, posture, lendingOffices(guest, k, dynamics.entrant), guestLocal[k] as number, brought, (visitor.appeal ? (visitor.appeal[m] as number) : 1) * (marketed ? (marketed.pull[k] as number) : 1), rebuilt);
             demand += ownStock * others;
             stock += ownStock;
             pulls += ownPull;

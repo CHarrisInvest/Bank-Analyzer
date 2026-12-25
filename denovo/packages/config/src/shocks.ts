@@ -29,6 +29,12 @@ export const shocksConfigSchema = versioned(1, {
   rebuilding: z.strictObject({ borrowed: share, months, markets: z.record(z.string().min(1), share).refine(summing, 'the loan markets must take the whole between them'), source }),
   /** Paying loans that fall behind for each unit of buildings destroyed, on real property and other; the most of them; and of those, the share in real trouble. `realProperty`: the collateral of loan products that is land and buildings. */
   late: z.strictObject({ property: z.number().min(0).max(20), other: z.number().min(0).max(20), most: share, troubled: share, realProperty: z.array(z.string().min(1)).min(1), source }),
+  /** The bank's offices: from which share of a county's buildings destroyed they shut, and for how many months with the strike's own; and what each that shuts costs to clear, dollars at opening prices. */
+  offices: z.strictObject({
+    closed: z.array(z.strictObject({ from: share, months: z.number().int().min(1).max(24) })).min(1).refine((steps) => steps.every((step, i) => i === 0 || (step.from > (steps[i - 1]?.from ?? 0) && step.months >= (steps[i - 1]?.months ?? 0))), 'the steps must rise'),
+    cleanUp: z.number().min(0),
+    source,
+  }),
 });
 export type ShocksConfig = z.infer<typeof shocksConfigSchema>;
 

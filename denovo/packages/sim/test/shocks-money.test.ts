@@ -77,8 +77,9 @@ describe('loans that fall behind', () => {
 describe('the county markets with a storm in them (B2, B3)', () => {
   it('take the money in and let it go again: the county’s deposits stand higher by it, and the bank has its cleared share', () => {
     const [hit, twin, away] = [b.play(b.open(), 2), b.play(b.open(), 2), b.play(b.open(), 2)];
-    b.strike(hit, [0, 0.02]);
-    b.strike(away, [2, 0.02]);
+    // Just under what shuts an office: the bank wins customers as ever.
+    b.strike(hit, [0, 0.019]);
+    b.strike(away, [2, 0.019]);
     const peak = { county: 0, bank: 0 };
     let last = 0;
     for (let k = 0; k <= 37; k++) {
@@ -88,7 +89,7 @@ describe('the county markets with a storm in them (B2, B3)', () => {
       if (k === 9) { peak.county = more; peak.bank = own; }
       last = more;
     }
-    const all = 0.02 * 80e6 * 0.45 * 140 * 0.4;
+    const all = 0.019 * 80e6 * 0.45 * 140 * 0.4;
     // People who left take a little with them; what the aid grew by with the county stays.
     expect(peak.county / all).toBeGreaterThan(0.85);
     expect(peak.county / all).toBeLessThan(1.05);

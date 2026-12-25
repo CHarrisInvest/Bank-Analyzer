@@ -5,6 +5,7 @@ import { updateOutlook } from '../../macro/outlook';
 import { followPath } from '../../macro/path';
 import { marketRatesOf } from '../../macro/rates';
 import { stepRegional } from '../../regional/step';
+import { syncGuest } from '../premises';
 import { recordShocks, rowsOf } from '../../shocks/disasters';
 import { joltOf } from '../../shocks/effects';
 import { shocksAlert } from '../../shocks/selectors';
@@ -40,7 +41,11 @@ export function economySteps(parts: EngineParts, work: MonthWork): MonthSteps {
         if (record) state.shocks = record;
         else delete state.shocks;
         const alert = work.storms && shocksAlert(state, ctx.month);
-        if (alert) state.alerts.push(alert);
+        if (alert) {
+          state.alerts.push(alert);
+          // Offices in a county struck hard are shut before the month's markets are sized.
+          syncGuest(catalog, state, ctx.month);
+        }
         // The counties follow the nation's month. A projection carries no counties (see `along`).
         if (state.regional && regional) stepRegional(regional, catalog.macro, state.regional, state.macro, ctx.mode === 'stochastic' ? ctx.rng('regional') : null, work.storms && joltOf(config, regional.count, record, ctx.month));
         // What lenders share beyond the economy's drivers of default; in a projection it only fades.

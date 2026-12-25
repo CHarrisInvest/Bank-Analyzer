@@ -376,6 +376,10 @@ export function alertText(alert: Alert): string {
       const counties = alert.assumed ?? 1;
       return `${kinds.map((kind, k) => (k === 0 ? kind.charAt(0).toUpperCase() + kind.slice(1) : kind)).join(' and ')} struck ${counties === 1 ? 'a county' : `${String(counties)} counties`} where the bank has an office, and destroyed ${money(alert.amount)} of buildings, ${ratio(alert.ratio)} of all there${counties === 1 ? '' : ' in the county hit worst'}. Money from insurers and federal aid comes to accounts there over nine months and leaves again as people rebuild.`;
     }
+    case 'officesStruck': {
+      const shut = alert.ratio ?? 0;
+      return `The storm cost the bank’s own offices ${money(alert.amount)} in repairs insurers do not pay and in clearing up.${shut > 0 ? ` ${shut === 1 ? 'One office is' : `${String(shut)} offices are`} shut for ${(alert.assumed ?? 1) === 1 ? 'the month' : `${String(alert.assumed)} months`}, and ${shut === 1 ? 'wins' : 'win'} no customers until then.` : ''}`;
+    }
     case 'feesAtRisk':
       return `${SCORE_PHRASES[alert.policy ?? ''] ?? 'Customers’'} satisfaction stands at ${(alert.ratio ?? 0).toFixed(0)}, ${(alert.ratio ?? 0) < (alert.assumed ?? 0) ? 'under' : 'near'} the floor of ${(alert.assumed ?? 0).toFixed(0)} the department head holds fees to. It keeps the fees as they are: lower them, or set fees by policy, to win the customers back.`;
     case 'branchesShort': {
@@ -616,6 +620,7 @@ export const STOP_TEXT: Record<StopCondition | 'removal' | 'failure', string> = 
   platformAging: 'Stopped because one of the bank’s platforms has grown old.',
   operationalIncident: 'Stopped because the bank met an operational incident.',
   disasterStruck: 'Stopped because a storm, flood or fire struck a county where the bank has an office.',
+  officesStruck: 'Stopped because a storm damaged the bank’s own offices.',
   feesAtRisk: 'Stopped because customers’ satisfaction stands near the floor the department head holds fees to.',
   branchesShort: 'Stopped because branches contribute less than they should.',
   planDeparture: 'Stopped because the bank departed from its de novo business plan.',

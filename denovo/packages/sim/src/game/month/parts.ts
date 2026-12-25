@@ -154,6 +154,8 @@ export interface MonthWork {
   readonly premises: PremisesWork;
   /** What strikes the nation this month: one list for every reader. Null where nothing is drawn (a projection, a given economy, no counties). */
   storms: Event[] | null;
+  /** What the month's storms cost the bank's offices, cents: posted with its operational losses. */
+  stormLoss: number;
 }
 
 export function createMonthWork(parts: EngineParts): MonthWork {
@@ -194,6 +196,7 @@ export function createMonthWork(parts: EngineParts): MonthWork {
     marketing: createMarketingMonth(),
     premises: createPremisesWork(),
     storms: null,
+    stormLoss: 0,
   };
 }
 
@@ -233,6 +236,8 @@ export const ISSUER_FAILURES = 22;
 /** Community development (catalog 37): which funds and banks ask about the next month, and whether those that hold a desk's money fail. */
 export const COMMUNITY_OFFERS = 23;
 export const COMMUNITY_FAILURES = 24;
+/** Which of the loans kept one by one fall behind in a month a storm struck their county, and which of those are in trouble. */
+export const STRUCK_LOANS = 25;
 /**
  * Entities 3 to 7 of the events stream: the claims of an insurer's month, how far its first estimate of them
  * misses, whether a reinsurer fails, whether a hired team's old company keeps their customers, and how far

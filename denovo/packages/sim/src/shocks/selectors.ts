@@ -1,5 +1,7 @@
 import type { Alert, GameState } from '../game/state';
+import type { Catalog } from '../bank/catalog';
 import type { ShockModel } from './disasters';
+import { officeDamage, shutOffices } from './offices';
 import { aidIn, aidOf, destroyed, dipOf, hitsOf, rebuildingIn } from './effects';
 
 const CENTS = 100;
@@ -49,23 +51,31 @@ export interface ShocksView {
   readonly strikes: number;
   /** The bank's own counties, latest first. */
   readonly own: readonly StruckView[];
+  /** The bank's offices still shut in the coming month, and the month each opens again; and what the last month's storms cost its offices, dollars. */
+  readonly shut: readonly { readonly office: number; readonly opens: number }[];
+  readonly officeCost: number;
 }
 
-export function shocksView(model: ShockModel | null, config: ShockModel['config'], state: GameState): ShocksView {
-  const last = state.meta.monthIndex - 1;
+const last = (state: GameState) => state.meta.monthIndex - 1;
+
+export function shocksView(model: ShockModel | null, catalog: Catalog, state: GameState): ShocksView {
+  const { config } = catalog;
+  const offices = last(state) >= 0 ? officeDamage(catalog, state, last(state)) : null;
   const hits = hitsOf(state.shocks);
-  const now = hits.filter((hit) => hit.month === last);
+  const now = hits.filter((hit) => hit.month === last(state));
   const counties = state.franchise?.counties ?? [];
   return {
     drawn: model !== null && state.regional !== null,
     nation: { counties: now.length, destroyed: now.reduce((sum, hit) => sum + destroyed(hit), 0) },
     strikes: hits.length,
+    shut: [...shutOffices(config.shocks, state, state.meta.monthIndex)].map(([office, opens]) => ({ office, opens })),
+    officeCost: offices ? (offices.repairs + offices.cleanUp) / CENTS : 0,
     own: hits
       .filter((hit) => counties.includes(hit.county))
       .reverse()
       .map((hit) => {
         const dip = dipOf(config.shocks, hit.damage);
-        const played = Array.from({ length: Math.max(0, last - hit.month) }, (_, k) => hit.month + 1 + k);
+        const played = Array.from({ length: Math.max(0, last(state) - hit.month) }, (_, k) => hit.month + 1 + k);
         const flows = played.map((month) => aidIn(config, hit, month));
         return {
           month: hit.month,

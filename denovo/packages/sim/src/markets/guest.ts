@@ -122,6 +122,9 @@ export function depositOffices(guest: Guest, k: number, limitedWeight: number): 
   return ((guest.branches[k] as number) + limitedWeight * (guest.limited[k] as number)) * (guest.condition[k] as number);
 }
 
+/** Whether a storm has shut every office it has in a county (`game/premises.ts`, `syncGuest`): nothing else makes them worth nothing. */
+export const officesShut = (guest: Guest, k: number): boolean => guest.condition[k] === 0;
+
 /** The same for its loan markets: a loan production office at its weight too. */
 export function lendingOffices(guest: Guest, k: number, entrant: { readonly limitedOfficeWeight: number; readonly loanOfficeWeight: number }): number {
   return ((guest.branches[k] as number) + entrant.loanOfficeWeight * (guest.loanOffices[k] as number) + entrant.limitedOfficeWeight * (guest.limited[k] as number)) * (guest.condition[k] as number);
@@ -368,7 +371,7 @@ export function projectGuest(dynamics: MarketDynamicsConfig, segments: readonly 
       const bring = (loanBring && loansHeld ? countyBring(guest, loanMarkets, loansHeld, loanBring, k, m) : 0) + (marketing ? (marketing.loans[k * loanMarkets + m] as number) : 0);
       const appeal = (loanAppeal ? (loanAppeal[m] as number) : 1) * (marketing ? (marketing.pull[k] as number) : 1);
       const rebuilt = rebuilding ? (rebuilding[k * loanMarkets + m] as number) : 0;
-      const ownPull = posture === null || posture === undefined ? 0 : guestLoanPull(dynamics, guest.loanMarket, at, stock, posture, lendingOffices(guest, k, dynamics.entrant), countyLocal, bring, appeal, rebuilt);
+      const ownPull = posture === null || posture === undefined || officesShut(guest, k) ? 0 : guestLoanPull(dynamics, guest.loanMarket, at, stock, posture, lendingOffices(guest, k, dynamics.entrant), countyLocal, bring, appeal, rebuilt);
       guest.lending[k * loanMarkets + m] = posture === null || posture === undefined ? 0 : guestLending(guest.loanMarket, at, stock, ownPull, rebuilt);
       const grown = 1 + (guest.loanMarket[at + LMK.growth] as number) / MONTHS_PER_YEAR + othersPart(rebuilt, guest.loanMarket[at + LMK.pulls] as number, ownPull, guest.loanMarket[at + LMK.stock] as number);
       for (const field of [LMK.demand, LMK.pulls, LMK.stock, LMK.localStock]) guest.loanMarket[at + field] = (guest.loanMarket[at + field] as number) * grown;

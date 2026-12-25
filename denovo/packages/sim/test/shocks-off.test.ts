@@ -12,7 +12,7 @@ it('with the storms switched off a stormy coast is the calm one, and nothing is 
   expect(x.shocks).toBeUndefined();
   expect(y.shocks).toBeUndefined();
   expect(a.engine.hash(x)).toBe(c.engine.hash(y));
-  expect(a.engine.shocks(x)).toEqual({ drawn: false, nation: { counties: 0, destroyed: 0 }, strikes: 0, own: [] });
+  expect(a.engine.shocks(x)).toEqual({ drawn: false, nation: { counties: 0, destroyed: 0 }, strikes: 0, own: [], shut: [], officeCost: 0 });
 }, 60_000);
 
 it('with them on the bank hears of what strikes its own counties, and sees what is to come of it', () => {
