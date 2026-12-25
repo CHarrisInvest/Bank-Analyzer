@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 988,
+  "sequence": 989,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-25T13:56:21.107Z"
+    "heartbeat": "2026-12-25T14:03:45.821Z"
   },
   "base": "204a2564c110d888860d9625e2e600e80d657f30",
   "candidate": "0518cc72f07ea6c3eff1de0a4780dabf309a370f",
@@ -4746,6 +4746,13 @@
       "sha256": "b658bcad6761bb65d6212f3239e156280922cd92341d4537ae02be575fbacb70"
     },
     {
+      "path": "s30-s1-report-p5.md",
+      "mode": "100644",
+      "blob": "2063e952acd825236e104130561fb072280ab741",
+      "bytes": 4656,
+      "sha256": "3e542ed13b7fcc80b45382d696003f079c6c32c522fce9607706f18ee077327b"
+    },
+    {
       "path": "s30-s1-report.md",
       "mode": "100644",
       "blob": "087a9a79598e0f6831d658b5c0da9df245059211",
@@ -5387,7 +5394,8 @@
       "FAIL, whole stage of 30 after round 2, fresh reviewer r1 (money, readers, study) on tree de008b69: F1, two display figures leave the line out (nonperforming assets on Workouts; draws of the month on the credit screen). No cash, tax, capital, rule or decision. 88,000 book figures and 27,600 display figures tie. See s30-r1-report.md.",
       "FAIL, whole stage of 30 after round 2, fresh reviewer r2 (authority, limit, lifecycle, saves) on tree de008b69: B1, no test holds four guards on the bank's own state before a new holding; the code is right. N1: bills' money and a new holding in one month leave the bank over 15% by $22,268 to $398,487. See s30-r2-report.md.",
       "PASS, recheck of Stage 30's round 3, reviewer r2 (four guards, the 15% in the same month, tax records) on tree 9254b0fd; two non-blocking gaps of a cent in saves altered by hand. Word on the whole stage waits for point 5. See s30-s2-report.md.",
-      "PASS, recheck of Stage 30's round 3, reviewer r1 (totals on screens, books unmoved, tax records against good saves) on tree 9254b0fd; three non-blocking points. Word on the whole stage waits for point 5. See s30-s1-report.md."
+      "PASS, recheck of Stage 30's round 3, reviewer r1 (totals on screens, books unmoved, tax records against good saves) on tree 9254b0fd; three non-blocking points. Word on the whole stage waits for point 5. See s30-s1-report.md.",
+      "PASS, Stage 30, reviewer r1, on point 5 and on the whole stage for its part, tree 0518cc72; one non-blocking point for Stage 34 (the bound takes the bank's own other assets never to fall below nothing). See s30-s1-report-p5.md."
     ],
     "openItems": [
       "Every open item of STATUS with the destination written there; for Stage 34: 31, 37, 42, 48, 49, 50.",
@@ -5407,8 +5415,8 @@
     "ciCheck": null,
     "nextAction": "r1 and r2 on point 5 and the whole stage; GitHub on tree 0518cc72; then speed, records, chain, commit"
   },
-  "parent": "e049d6bc203a57dfa75391a1ce0abb25f737795d",
+  "parent": "264770200cfcb71c4a656c4aa65527471a2a1a63",
   "event": "save",
-  "nonce": "ee26933e-b05f-459f-bf40-3107c4f8a134",
-  "recordedAt": "2026-12-25T13:56:21.107Z"
+  "nonce": "7dd167db-453a-4ce9-9755-eccc0aa75647",
+  "recordedAt": "2026-12-25T14:03:45.821Z"
 }
