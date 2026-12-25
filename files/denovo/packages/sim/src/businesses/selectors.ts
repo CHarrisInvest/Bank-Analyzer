@@ -11,6 +11,7 @@ import {bondMarket,floatOf,valueOf,yieldsOf} from './insurer-float';
 import {appointable,asReported,grossAndNet,premiumByCounty,ratios,yearlyCost,type Book,type Work} from './insurer-policies';
 import {underwritingValuation} from './capital-markets-economics';
 import {communityView} from './community-view';
+import {dividendRoom,earmarked} from './community';
 import {discharged} from './agency-license';
 import {allotment,feeOf,permits} from './capital-markets-book';
 import {retainedPieces,purchaseProposals,purchaseBounds,governingDesk} from './syndications';
@@ -83,8 +84,9 @@ function subsidiary(c: Catalog, s: GameState, id: number) {
   const cash = Number(x.ledger.balances[leafOf(c.chart, c.roles.cash)]);
   const due = row?.order?.action === 'advance' ? row.order.amount : 0;
   const retained = -Number(x.ledger.balances[c.chart.retainedEarnings]);
-  const unpaid = s.entityBooks?.services?.desks.find((d) => d.id === id)?.history.at(-1)?.unpaid ?? s.entityBooks?.servicing?.find(d=>d.id===id)?.history.at(-1)?.unpaid ?? s.entityBooks?.underwriters?.find(d=>d.id===id)?.history.at(-1)?.unpaid ?? s.entityBooks?.insurers?.find(d=>d.id===id)?.history.at(-1)?.unpaid ?? 0;
-  const available = Math.max(0, cash - x.tax.payable - due - unpaid - (row?.collateral ?? 0) - heldForPolicyholders(c, x.ledger.balances));
+  const unpaid = s.entityBooks?.services?.desks.find((d) => d.id === id)?.history.at(-1)?.unpaid ?? s.entityBooks?.servicing?.find(d=>d.id===id)?.history.at(-1)?.unpaid ?? s.entityBooks?.underwriters?.find(d=>d.id===id)?.history.at(-1)?.unpaid ?? s.entityBooks?.insurers?.find(d=>d.id===id)?.history.at(-1)?.unpaid ?? s.entityBooks?.communities?.find(d=>d.id===id)?.history.at(-1)?.unpaid ?? 0;
+  const available = Math.max(0, cash - x.tax.payable - due - unpaid - (row?.collateral ?? 0) - heldForPolicyholders(c, x.ledger.balances) - earmarked(s.entityBooks, id));
+  const community = s.businesses.cases.some(b=>b.id===id&&b.terms.community);
   const company = standingOf(c, s.entityBooks, id), margin = s.entityBooks?.insurers?.find((d) => d.id === id)?.policy.margin ?? 1;
   // An insurer pays out only what is over the player's own margin on its required minimum.
   const spare = company?.required ? Math.max(0, company.surplus - Math.ceil(margin * company.required)) : Infinity;
@@ -94,7 +96,7 @@ function subsidiary(c: Catalog, s: GameState, id: number) {
     due,
     retained,
     // A capital markets subsidiary or an insurer that has wound down gives back all it has; a broker-dealer at work, nothing.
-    distributionCeiling: seizedAt(s,id)!==undefined?0:s.businesses.cases.some(b=>b.id===id&&(b.terms.underwriter||b.terms.insurer)&&b.status==='runoff'&&discharged(s,b,s.meta.monthIndex))?available:
+    distributionCeiling: community?dividendRoom(c,s,id):seizedAt(s,id)!==undefined?0:s.businesses.cases.some(b=>b.id===id&&(b.terms.underwriter||b.terms.insurer)&&b.status==='runoff'&&discharged(s,b,s.meta.monthIndex))?available:
       s.businesses.cases.some(b=>b.id===id&&isDealer(b.terms))?0:Math.max(0, Math.min(available, retained, spare)),
     id: x.id,
     owner: x.owner,

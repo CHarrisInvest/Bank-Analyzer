@@ -3,8 +3,10 @@ import {bankConfig,type BankConfig} from '@denovo/config';
 import {createEngine,type DecisionPatch,type GameState} from '../src/index';
 import {credit,debit,post} from '../src/accounting/ledger';
 import {taxLate} from '../src/businesses/books';
-import {earmarked,wanting} from '../src/businesses/community';
+import {awaitingCommunity,earmarked,wanting} from '../src/businesses/community';
 import {discharged} from '../src/businesses/agency-license';
+import {entityProblem} from '../src/businesses/entity-validation';
+import {exposure} from '../src/businesses/powers';
 import {cents} from '../src/core/money';
 import {beforeCommunity} from './previous-books';
 import {ask,balance,bench,bounds,child,company,desk,last,need,partner,route,sub,takes,terms} from '../bin/community';
@@ -297,6 +299,21 @@ describe('what holds a desk back',()=>{
  });
 });
 
+it('may not be set up on an agreement about to end',()=>{
+ // Its authority takes effect in month 11, the month its costs may first be signed for.
+ for(const [expires,refused] of [[12,true],[13,false]] as const){
+  const s=b.clear(b.launch({...terms,community:{...need(terms.community),expires}}));
+  expect(s.meta.monthIndex).toBe(11);
+  expect(b.refused(s,b.fund(s,'commit',exposure(terms.route)))).toBe(refused);
+ }
+});
+it('stands in a trial of the group with the bills the month leaves unpaid',()=>{
+ const d=desk(cdc()),h=last(cdc());
+ const plan={unpaid:123,work:{book:h.book}} as unknown as NonNullable<typeof d.plan>;
+ expect(need(awaitingCommunity({...d,plan},h.month+1).history.at(-1))).toMatchObject({month:h.month+1,unpaid:123});
+ expect(awaitingCommunity(d,h.month+1)).toBe(d);
+});
+
 describe('a save',()=>{
  const base=saved(()=>{const s=parent();b.send(s,takes(...ask(s,[{amount:50000000,draws:4},{kind:'deposit',amount:10000000}])));play(s,2);return s;});
  const broken=(change:(s:GameState)=>void)=>{const s=base();change(s);let code='';try{engine.load(engine.save(s));}catch(error){code=String((error as {code?:string}).code??error);}return code;};
@@ -311,6 +328,24 @@ describe('a save',()=>{
    published:s=>{s.bank.community={loans:0,deposits:0,funds:0,late:0,days30:0,days60:0,allowance:0,unfunded:0,promisedBelow:0,chargedOff:0,recovered:0,provision:0,items:[],below:0,holdings:[]};},
    pending:s=>{desk(s).pending={id:1,month:s.meta.monthIndex,takes:takes({offer:9,kind:'loan',amount:25000000,rate:.04,months:60,draws:1}).takes};}};
   for(const [name,change] of Object.entries(changes))expect(broken(change),name).toBe('corrupt');
+ });
+ it('is refused where a desk, a close or a holding carries a field nobody wrote, or the agreement’s date in an older close was moved',()=>{
+  const changes:Record<string,(s:GameState)=>void>={
+   desk:s=>{Object.assign(desk(s),{note:1});},close:s=>{Object.assign(need(desk(s).history.at(-2)),{note:1});},last:s=>{Object.assign(last(s),{note:undefined});},holding:s=>{Object.assign(need(last(s).book[0]),{note:1});},
+   expires:s=>{need(desk(s).history.at(-2)).expires+=1;}};
+  for(const [name,change] of Object.entries(changes))expect(broken(change),name).toBe(name==='last'?'':'corrupt');
+ });
+ it('is refused where tax is said to wait while there is cash for it',()=>{
+  // A corporation that owes tax and has the cash: five cents of it are moved from paid to waiting, on every book that says so.
+  const q=bankConfig.community,rich:BankConfig={...bankConfig,community:{...q,platform:{own:1,partner:1},review:1,monitor:1,team:{...q.team,officer:1,analyst:1}}},e=bench(rich);
+  const s=e.working({...sub,route:{...route,platformCents:1}},200000000);
+  e.sign(s,e.order(s,takes(...ask(s,[{kind:'deposit',amount:100000000,months:36}]))));e.play(s,4);
+  while(!need(child(s).history.at(-1)).settlement.federal.paid)e.play(s);
+  const kid=child(s),row=need(kid.history.at(-1)),k=e.engine.catalog;
+  expect([row.settlement.federal.paid>5,balance(e.engine,kid.ledger,'1120')>5]).toEqual([true,true]);
+  expect(entityProblem(k,s)).toBeFalsy();
+  row.settlement.federal.paid-=5;row.late={federal:5,state:0};
+  expect(entityProblem(k,s)).toBeTruthy();
  });
  it('with no desk has seven idle accounts and nothing else',()=>{
   const s=b.opening();
