@@ -143,7 +143,8 @@ describe('the agency in a struck county (M10)', () => {
     const terms = need(hit.businesses.cases.find((item) => item.id === desk.id)?.terms.agency);
     expect(close.inputs.struck).toEqual([0, 1, 2].filter((k) => close.inputs.counties.some((c) => c.county === k)));
     const again = (struck?: number[]) => {
-      const { struck: _, ...inputs } = close.inputs;
+      const inputs = { ...close.inputs };
+      delete inputs.struck;
       return insuranceClose(base, terms, h, need(desk.history.at(-2)).agency, struck ? { ...inputs, struck } : inputs, 1);
     };
     const [none, one, all] = [again(), again([0]), again(close.inputs.struck)];

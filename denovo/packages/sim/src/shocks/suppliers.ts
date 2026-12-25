@@ -17,7 +17,7 @@ import type { Failed } from './disasters';
  */
 const CENTS = 100;
 /** A company's own generator hangs on its name alone, so that a new line moves nobody else's draw: above every small number of the stream. */
-const FIRST = 2 ** 31;
+const FIRST = 0x80000000;
 export const supplierEntity = (name: string): number => FIRST + Number(hashString(name) & 0x7fffffffn);
 
 /** What a failure costs the bank, cents: three months of a platform's fees, or a share of what its own lines paid to open with the company; nothing where only affiliates rely on it, whose months the bank does not pay for. */
