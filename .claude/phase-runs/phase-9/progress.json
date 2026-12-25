@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1048,
+  "sequence": 1049,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-25T19:50:55.282Z"
+    "heartbeat": "2026-12-25T19:53:43.728Z"
   },
   "base": "06e7a26c436538de65400e2eaa087b21d2746f0b",
-  "candidate": "0ed024dbe6ae01a7cf99c82887183e80b6a427c9",
+  "candidate": "826a10272bfa20f953e9c0ab75d99b4a36dccffd",
   "files": [
     {
       "path": "denovo/README.md",
@@ -252,9 +252,9 @@
     {
       "path": "denovo/packages/sim/test/data-services-orders.test.ts",
       "mode": "100644",
-      "blob": "05cd9d6fed83e1d68f84a8c0ac35338e887ecb77",
-      "bytes": 18214,
-      "sha256": "35b30c3b98f537ec6dd29b564456019e027f8797185c0901af0291794feaf7b7"
+      "blob": "28cd050359ea64d6c0e3d7ac0441c7cee725b1c9",
+      "bytes": 18232,
+      "sha256": "923945788fc7a32572892eb3c8d83d3bedcf4f558dace409fc8b840ec47904c6"
     },
     {
       "path": "denovo/packages/sim/test/data-services-play.test.ts",
@@ -5735,8 +5735,8 @@
     "ciCheck": null,
     "nextAction": "Stage 32's builder mends the batch in the main tree; GitHub with the chain; recheck by p1 and p2; a fresh final reviewer; records; W13; commit"
   },
-  "parent": "f2abc8ff5f054ea43a79ec60fb43598b96ea0a45",
+  "parent": "3092823abe3665013e8c60bc739526c160d298a4",
   "event": "save",
-  "nonce": "bd2f9038-6d98-47ed-99b6-efc5bdca0531",
-  "recordedAt": "2026-12-25T19:50:55.282Z"
+  "nonce": "a075c0c6-b1f9-44c1-b100-0f5646ebc4d8",
+  "recordedAt": "2026-12-25T19:53:43.728Z"
 }

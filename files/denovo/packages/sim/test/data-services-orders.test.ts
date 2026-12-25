@@ -1,6 +1,6 @@
 import {describe,expect,it} from 'vitest';
 import {CRA_RATINGS} from '@denovo/config';
-import {money,type GameState} from '../src/index';
+import {money as currency,type GameState} from '../src/index';
 import {servicesBehind} from '../src/businesses/data-services';
 import {exposure} from '../src/businesses/powers';
 import {periodRecord} from '../src/accounting/ledger';
@@ -100,7 +100,7 @@ describe('the cure of a stop',()=>{
  });
  it('is judged by the board without the opening it has paid, where that is over a tenth of the parent’s equity, and by nothing less',()=>{
   // A bank of $16 million and its holding company, which sells shares: over $20 million as it launches, under it once the opening and the first losses are gone.
-  const x=bench(QUIET),s=x.engine.newGame({...setup,charter:'national',commonStock:money.fromDollars(2000000),surplus:money.fromDollars(14000000)}),month=()=>s.meta.monthIndex;
+  const x=bench(QUIET),s=x.engine.newGame({...setup,charter:'national',commonStock:currency.fromDollars(2000000),surplus:currency.fromDollars(14000000)}),month=()=>s.meta.monthIndex;
   x.sign(s,{modes:{securities:'manual',funding:'manual',staffing:'manual'},spareCash:'reserves',securitiesPolicy:{targetCashShareOfAssets:.25},filings:{bhc:true}});x.play(s,4);
   const price=need(x.engine.common(s).prices.find(p=>p.action==='placement')?.quote).price;
   x.sign(s,{common:{action:'placement',authorized:true,issuer:2,shares:12000000,price,minimum:1,settle:month()+2}});x.play(s,4);
