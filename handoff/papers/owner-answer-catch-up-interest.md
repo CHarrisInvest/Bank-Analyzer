@@ -1,0 +1,2 @@
+# Owner's answer, 25 December 2026, about 19:15 UTC: interest missed is paid on catching up
+Asked: "should borrowers who catch up pay all the interest they missed, in every game?" (recommended: yes, first thing in Stage 34, with the reserve on loans one payment behind and the repair of home construction loans; one review and one reset of the standard game's results, each change shown separately). The owner: "Yes, proceed as recommended".

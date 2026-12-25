@@ -1,0 +1,4 @@
+# Owner's answer, 25 December 2026, 18:15 UTC, given in the chat of Stage 33's session (read there by the coordinator)
+Asked whether loans one payment behind should carry a loss reserve in every game, as a change of its own (recommended: yes), the owner: "Handle as recommended. Can this be added in a later stage or is now better?"
+Advised there: later, right after Stage 33 lands and before Stage 34's long games; not inside Stage 33, which must match the base to the cent with storms off.
+Placed by the coordinator, told to the owner in the main chat: the first work of Stage 34, before its long games, together with the repair of home construction loans recorded at their whole size, since both change losses: one review of money, the standard game's results set again once for both, with a before and after table that shows each apart.
