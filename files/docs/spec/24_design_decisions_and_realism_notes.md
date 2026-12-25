@@ -13902,13 +13902,16 @@ credit. A client is converted over seven months or more at the company's cost
 before it pays its first bill. The platform is rented in steps of 100,000
 accounts, and people come with their lags. Accounts nobody can work wait, are
 not billed and give their client cause to leave. An outage earns credits up
-to a cap. The bank lends people and platform and recovers what they cost it,
-on both books and in none of the group's. The bank's own systems, incidents
-and staff are apart. With no agreement signed the line is what it was.
+to a cap. The bank lends people and platform. Their time is billed at the
+highest of the market's price that month, the opening price raised 3% a year
+since the signing, and their cost to the bank. The bill is never over the
+signed price raised the same way, nor in all over what the bank pays its people
+and platforms, and it is in none of the group's figures (9.32.15, 9.32.35).
+The bank's own systems, incidents and staff are apart. With no agreement signed the line is what it was.
 
 **Deviations and what is left.** The clients are invented, and no bank of the
 game is billed (9.32.5): Stage 34. A vendor's failure and joint events: Stage
-33. Screens: Stage 35. Buying a processor: Phase 10. New open items 84–96.
+33. Screens: Stage 35. Buying a processor: Phase 10. New open items 84–97.
 With this commit come [how Phase 9 was run](RUNNING_A_PHASE.md), its
 [tools](RUNNING_A_PHASE_TOOLS.md) and [lessons for builders](LESSONS_FOR_BUILDERS.md), at the owner's request.
 
@@ -13937,9 +13940,11 @@ idle months in a study among them. The full review, by two reviewers, failed
 on four small findings: the bank's quotes stayed at 2026 prices for a late
 launch, two bases of the study counted shared costs twice, a restart was
 refused for an opening already paid, and staffing taken back by hand let go
-the team a policy had hired. Round 1 of 2 mended all four. Since it changed
-how a bill is reckoned, the same two reviewers recheck it and a third reviews
-the whole stage afresh. Both verdicts: To be filled by the coordinator.
+the team a policy had hired. Round 1 mended all four, and both reviewers
+passed the recheck.
+Final verdict: PASS on the whole stage by a fresh third reviewer, on tree
+26a39761. After it came the guidance's sentence on what is billed and eight
+tests of rules the reviews had found untested or half tested. No arithmetic moved.
 
 **The study, misses kept** (usual price and pace):
 
@@ -13954,7 +13959,7 @@ the whole stage afresh. Both verdicts: To be filled by the coordinator.
 | Save 115, rule 58. No new account, no re-pin | The four golden hashes of `save.test.ts` and `economy-game.test.ts` hold as Stage 30 left them |
 | Sums outside the engine | The early review's, 475 months, and the full review's, some 3,200 months in 34 games and more: bills, credits, deposits, fees, tax, group and capital to the cent |
 | On GitHub before the correction, run 51819444924, tree fd40256b | 4,706 tests, lint, types and every example passed, and all 100 deliberate errors caught. 183 runs of long play: five of altered saves failed, on tax support figures of a closed month that still loaded; the rest none bad |
-| The corrected version on GitHub | To be filled by the coordinator |
+| The version the final review passed on GitHub, run 51841653141, tree 26a39761 | 4,723 tests, lint, types and every example passed. 195 runs of long play, none bad. All 118 deliberate errors caught |
 | Default game, 24 / 120 months | To be filled by the coordinator |
 | W13, on this machine alone | To be filled by the coordinator |
-| Chain on GitHub, its fourteen steps on several machines; the timed ten-year game here; CI | To be filled by the coordinator |
+| The final version on GitHub with the chain, its fourteen steps on several machines; the timed ten-year game here; CI | To be filled by the coordinator |

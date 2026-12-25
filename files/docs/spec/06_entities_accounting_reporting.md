@@ -267,7 +267,8 @@ insurer are owed (2320), no income, no security for an advance and no cash for t
 bills or a dividend. Its fees and its part of premiums are HI 5.l.
 
 **9.32.14–15 and 28, 25 December 2026.** What the bank bills a processor for its people
-and platforms recovers what they cost it and no more, at market terms, and is eliminated.
+and platforms is at market terms or better for the bank (9.32.35), never more in all than it
+pays for them, and is eliminated.
 Left unpaid it is a covered credit, inside the limits above and at 130% of that month's
 bills to outside clients. The rest comes off both books in the same month.
 
