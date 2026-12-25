@@ -43,15 +43,14 @@ describe('15% of capital and surplus',()=>{
   expect(holdingsOf(s)).toMatchObject([{desk:1,holder:'bankSub',kind:'loan',balance:50000000}]);
  });
  it('counts an order for the bank and one for its corporation in the same month together, either way round',()=>{
-  const both=saved(()=>b.open(terms,0,cdc())),money=(s:GameState)=>welfareCount(c,s).within,put=60000000,lend=25000000;
-  for(const first of ['take','fund'])for(const [spare,ok] of [[put+lend,true],[put+lend-1,false]] as const){
+  const both=saved(()=>b.open(terms,0,cdc())),lend=25000000;
+  for(const first of ['take','fund'])for(const [over,ok] of [[0,true],[1,false]] as const){
    const s=both();
    play(s,5);
-   const cap=money(s)+spare;
-   set(s,cap);
+   const put=limits(b,s).room-lend+over;
    const take=b.order(s,takes(...ask(s,[{amount:lend}],1)),1),fund=b.fund(s,'capitalize',put,1);
    sign(s,first==='take'?take:fund);
-   expect(b.refused(s,first==='take'?fund:take),first+spare).toBe(!ok);
+   expect(b.refused(s,first==='take'?fund:take),first+over).toBe(!ok);
    if(!ok)continue;
    play(s);
    expect([last(s,1).lent,last(s,1).failed,child(s).history.at(-1)?.order?.amount]).toEqual([lend,'',put]);
@@ -59,29 +58,26 @@ describe('15% of capital and surplus',()=>{
  });
  it('asks again as the money moves: a fall in capital between the signature and 11a leaves the new holdings out, and what is held stays',()=>{
   const run=(cap:number)=>{
-   const s=bank(),xs=ask(s,lots);
+   const s=bank(),xs=ask(s,lots.slice(1));
    sign(s,b.order(s,takes(...xs)));
    lockCommunity(c,s);clearCommunity(c,s,null);bookCommunity(c,s);costCommunity(c,s);
    set(s,cap);
    settleCommunity(c,s,null,'bank');
    return last(s);
   };
-  expect(run(85000000)).toMatchObject({failed:'',lent:37500000,placed:10000000});
-  expect(run(84999999)).toMatchObject({failed:'Public welfare limit',lent:0,placed:0,book:[]});
+  expect(run(60000000)).toMatchObject({failed:'',lent:12500000,placed:10000000});
+  expect(run(59999999)).toMatchObject({failed:'Public welfare limit',lent:0,placed:0,book:[]});
  });
  it('sells nothing when capital falls later and still pays the draws it promised, but takes on nothing new',()=>{
   const s=bank();
   b.send(s,takes(...ask(s,[{amount:100000000,draws:4}])));
-  const {capital}=s.bank;
-  for(let k=0;k<3;k++){
-   set(s,1000);
-   expect(b.refused(s,b.order(s,takes(...ask(s,[{kind:'deposit',amount:10000000}]))))).toBe(true);
-   lockCommunity(c,s);clearCommunity(c,s,null);bookCommunity(c,s);costCommunity(c,s);settleCommunity(c,s,null,'bank');
-   s.meta.monthIndex=(s.meta.monthIndex+1) as typeof s.meta.monthIndex;
-  }
-  expect(last(s)).toMatchObject({drawn:25000000,missed:0});
+  play(s,2);
+  set(s,1000);
+  expect(b.refused(s,b.order(s,takes(...ask(s,[{kind:'deposit',amount:10000000}]))))).toBe(true);
+  lockCommunity(c,s);clearCommunity(c,s,null);bookCommunity(c,s);costCommunity(c,s);settleCommunity(c,s,null,'bank');
+  expect(last(s)).toMatchObject({drawn:25000000,missed:0,deals:[]});
+  expect(last(s).evidence.room).toBe(0);
   expect(need(last(s).book[0]).funded).toBe(50000000);
-  s.bank.capital=capital;
  });
  it('does not reach a corporation of the holding company, which is shown and refused nothing for it',()=>{
   const s=set(parent(),1000);
