@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1086,
+  "sequence": 1087,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-25T21:49:32.807Z"
+    "heartbeat": "2026-12-25T21:49:56.335Z"
   },
   "base": "41129b21476af8cee75165e01edf85c3249983b5",
   "candidate": "3546650d66b784b8706e6932090b02677e8e4e5b",
@@ -5587,53 +5587,15 @@
     }
   ],
   "progress": {
-    "stage": 32,
-    "stageBase": "06e7a26c436538de65400e2eaa087b21d2746f0b",
+    "stage": 33,
+    "stageBase": "41129b21476af8cee75165e01edf85c3249983b5",
     "lastApprovedStage": 32,
-    "status": "DONE",
+    "status": "PLANNED",
     "unit": "Whole stage",
     "role": "coordinator",
-    "completedUnits": [
-      "whole stage: data processing company"
-    ],
-    "fixAttemptsUsed": 1,
-    "checks": [
-      {
-        "id": "s32-github-suite",
-        "command": "suite.sh push 26a39761 (run 51841653141): every test, lint, types, examples, 195 plays, 118 errors",
-        "result": "passed",
-        "exit": 0,
-        "evidence": "s32-suite-d.md"
-      },
-      {
-        "id": "s32-chain-first",
-        "command": "suite.sh push a9150b80, CHAIN=yes (run 51845879727), 14 steps",
-        "result": "passed",
-        "exit": 0,
-        "evidence": "s32-suite-g.md"
-      },
-      {
-        "id": "s32-chain",
-        "command": "suite.sh push a65d0be6, CHAIN=yes (run 51847980199), 14 steps, 4,731 + 88 tests, 195 plays, 126 errors",
-        "result": "passed",
-        "exit": 0,
-        "evidence": "s32-suite-h.md"
-      },
-      {
-        "id": "s32-w13",
-        "command": "w13.sh, three alternating pairs of sim:run --months 120 --budgets --strict",
-        "result": "passed",
-        "exit": 0,
-        "evidence": "s32-w13.md"
-      },
-      {
-        "id": "s32-timed",
-        "command": "pnpm sim:run --months 120 --industry --checkpoints --profit --budgets",
-        "result": "passed",
-        "exit": 0,
-        "evidence": "s32-timed.md"
-      }
-    ],
+    "completedUnits": [],
+    "fixAttemptsUsed": 0,
+    "checks": [],
     "decisions": [
       "Owner, 24 December 2026: the bank holds tax-credit investments itself; the 15% limit covers the bank and its subsidiaries only; 7.5.10 amended (owner-answers-s30-s31.md). Stage 30 in two units; unit b has an early review. Stage 31 is built in a second session at the same time (s31-session.md).",
       "Unit a of Stage 30 built (s30-a1-handoff.md), READY after 45 minutes; full suite and probes on GitHub. Unit b started on it by a new builder, with an early review of its tax design and pure schedule before they are wired in.",
@@ -5738,14 +5700,14 @@
       "For Stage 34, from u1: a title company's signing check takes the parent's free cash without the parent's bills of the month; an order within some $4,400 of all of it is signed and then refused at settlement. With the batches of capital."
     ],
     "blockers": [],
-    "wholeStagePass": true,
-    "localGatesPass": true,
-    "ciRun": "51851446076",
-    "ciCheck": "160309663128",
-    "nextAction": "Stage 33 Shared shocks: second reviewer, one batch of corrections, land"
+    "wholeStagePass": false,
+    "localGatesPass": false,
+    "ciRun": null,
+    "ciCheck": null,
+    "nextAction": "Land the joined Stage 33, second reviewer, one batch of corrections"
   },
-  "parent": "f94ba7a86ecfe3726d7f9c6f5273f6c06e15c481",
+  "parent": "8de9f0f2a8a1878c3d0e19f0191872c88951eb5a",
   "event": "save",
-  "nonce": "eaebb504-bb90-4103-9f16-3f4f5dd93ece",
-  "recordedAt": "2026-12-25T21:49:32.807Z"
+  "nonce": "478d7849-1220-41aa-9e7e-0595cdb0852e",
+  "recordedAt": "2026-12-25T21:49:56.335Z"
 }
