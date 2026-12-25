@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest';
 import * as processing from '../bin/data-services';
 import { need } from '../bin/insurer-market';
 import { failing as failNext, noneFailing, shockBench } from '../bin/shocks';
-import type { GameState } from '../src/index';
+import { createEngine, type GameState } from '../src/index';
+import { setup } from '../bin/servicing';
 import { consensusPath } from '../src/macro/outlook';
 import { companiesOf, ON_NOBODY, OWN_DRAW, platformProvider, register, reliance } from '../src/shocks/companies';
 import { interrupted } from '../src/shocks/interrupted';
@@ -174,6 +175,15 @@ describe('what stands of a failure (F2, F5, G2)', () => {
     suppliers.annual = 0.99;
     expect(engine.forecast(s, { months: 8 })).toEqual(quiet);
     expect(engine.hash(s)).toBe(before);
+    suppliers.annual = 0;
+    // Nor where rates stand still and there is no economy to follow, though such a game has its suppliers too.
+    const still = createEngine(config, { checkInvariants: true });
+    const x = still.newGame(setup);
+    const calm = still.forecast(x, { months: 8 });
+    suppliers.annual = 0.99;
+    expect(still.forecast(x, { months: 8 })).toEqual(calm);
+    still.advance(x, { target: { months: 3 }, stopOn: [] });
+    expect(x.shocks?.suppliers?.length).toBeGreaterThan(0);
     suppliers.annual = 0;
     // On a given economy no company fails either; one that is down comes back when it is due.
     const driven = b.play(b.open(), 3);

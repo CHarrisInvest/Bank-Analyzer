@@ -77,3 +77,22 @@ it.each(Object.keys(CASES))('%s', async (name) => {
   expect(line().status).toBe('effective');
   expect(fresh(s), 'takes up its work again').toBeGreaterThan(0);
 }, 90_000);
+
+it('a line whose own rules ask for a restart is suspended at the close of the month of the failure, refused one while the company is down, and may have it when it is not', async () => {
+  const m = await import('../bin/ndfi');
+  const s = m.opening();
+  const { engine, play } = m;
+  const status = () => s.businesses.cases[0]?.status;
+  expect(status()).toBe('effective');
+  failing(s, suppliers, 'Core provider 1', (x) => play(x));
+  const until = need(s.shocks?.suppliers?.[0]).until;
+  const restart = () => engine.submitDecisions(s, { business: { id: 1, month: s.meta.monthIndex, action: 'restart' } }).ok;
+  while (s.meta.monthIndex < until) {
+    expect(status()).toBe('suspended');
+    expect(restart()).toBe(false);
+    play(s);
+  }
+  expect(restart()).toBe(true);
+  play(s);
+  expect(status()).toBe('effective');
+}, 60_000);

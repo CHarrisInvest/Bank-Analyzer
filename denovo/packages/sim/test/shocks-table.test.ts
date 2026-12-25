@@ -160,9 +160,11 @@ describe('the agency in a struck county (M10)', () => {
     if (!later.shocks?.struck.some((row) => row.month === month + 1)) expect(need(agencyDesk(later).history.at(-1)?.agency).bonus).toBeGreaterThanOrEqual(0);
   });
   it('a save holds it to the record', () => {
-    const { engine } = stormy;
-    const s = stormy.withAgency(stormy.writer());
-    while (!agencyDesk(s).history.at(-1)?.agency?.inputs.struck) stormy.play(s);
+    // With the shipped threshold no carrier owes this agency a contingent commission, so that only the record can tell.
+    const shipped = marketBench({ ...base, agency: bankConfig.agency }, assets);
+    const { engine } = shipped;
+    const s = shipped.withAgency(shipped.writer());
+    while (!agencyDesk(s).history.at(-1)?.agency?.inputs.struck) shipped.play(s);
     expect(engine.hash(engine.load(engine.save(s)))).toBe(engine.hash(s));
     const cut = structuredClone(s);
     const inputs = need(agencyDesk(cut).history.at(-1)?.agency).inputs;

@@ -750,5 +750,23 @@
   "tests": [
    "packages/sim/test/shocks-save.test.ts"
   ]
+ },
+ {
+  "name": "a line suspended a month late",
+  "file": "packages/sim/src/businesses/lifecycle.ts",
+  "from": "interrupted(state, c.id, state.meta.monthIndex + 1))bars.push('Settlement",
+  "to": "interrupted(state, c.id))bars.push('Settlement",
+  "tests": [
+   "packages/sim/test/shocks-lines.test.ts"
+  ]
+ },
+ {
+  "name": "a restart taken while the company is down",
+  "file": "packages/sim/src/businesses/lifecycle.ts",
+  "from": " || stopped(state, prior.id))) return reject();",
+  "to": ")) return reject();",
+  "tests": [
+   "packages/sim/test/shocks-lines.test.ts"
+  ]
  }
 ]

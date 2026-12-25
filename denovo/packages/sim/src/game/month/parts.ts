@@ -257,6 +257,7 @@ export const TITLE_LOSSES = 14;
 export const TITLE_LICENSES = 15;
 /** The one entity of the disasters stream: the storms, floods and fires of a month, drawn once for the nation. */
 export const DISASTERS = 0;
+// Outside companies that may fail draw on the events stream too, each at an entity made of its name, from 2^31 up (`shocks/suppliers.ts`): no small number is ever one of theirs.
 /** A processor for other banks (catalog 40), on the events stream: who asks for bids, conversions that slip, outages of its own, what its clients do and which pay late. */
 export const SERVICE_REQUESTS = 8;
 export const CONVERSIONS = 9;
