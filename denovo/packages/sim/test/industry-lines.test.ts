@@ -27,6 +27,7 @@ import {
   type IndustryState,
 } from '../src/index';
 import type { IndustryAccrual } from '../src/industry/month';
+import { consensusPath } from '../src/macro/outlook';
 
 const [ALDER, BIRCH, CEDAR, DOGWOOD, ELM] = [0, 1, 2, 3, 4];
 const { accounts: ACCOUNTS, trust: TRUST, brokerageInsurance: BROKERAGE, mortgageBanking: MORTGAGE, trading: TRADING } = FAMILY_AT;
@@ -120,6 +121,9 @@ describe('a month of each business', () => {
     const family = lines[BIRCH]?.business?.fees as readonly number[];
     const [i, a] = [before.income, bookOf(s).income];
     expect(family[ACCOUNTS]).toBeCloseTo(((i[cell(BIRCH, ACCOUNTS)] as number) * (held + now)) / 2 / held / 12, 4);
+    // A year of it is at the same charge for each dollar, on what is held now.
+    expect((a[cell(BIRCH, ACCOUNTS)] as number) / now).toBeCloseTo((i[cell(BIRCH, ACCOUNTS)] as number) / held, 12);
+    expect(now).not.toBe(held);
     expect(family[TRUST]).toBeCloseTo((a[cell(BIRCH, TRUST)] as number) / 12, 6);
     // Its trading book has not moved, and neither has what it earns on it.
     expect(family[TRADING]).toBe((i[cell(BIRCH, TRADING)] as number) / 12);
@@ -343,6 +347,18 @@ describe('the switch, replays and saves', () => {
     expect(Array.from(a.results)).toEqual(Array.from(b.results));
     expect(Array.from(a.sheet)).toEqual(Array.from(b.sheet));
     expect(lines[BIRCH]?.business).toBeUndefined();
+  });
+
+  it('a month on a given economy earns the filed yield and leaves accounts and trading at what the bank holds', () => {
+    const s = fresh();
+    if (!s.macro) throw Error('Missing economy');
+    engine.playAlong(s, consensusPath(s.macro.outlook), 2);
+    expect(lines[BIRCH]?.business).toBeUndefined();
+    expect(businessFailures(model, config, banksOf(s))).toEqual([]);
+    expect(bookOf(s).stock[cell(BIRCH, ACCOUNTS)]).toBeCloseTo(deposits(banksOf(s), BIRCH), 0);
+    // And the game goes on from there with its businesses.
+    engine.advanceMonth(s);
+    expect(lines[BIRCH]?.business?.fees).toHaveLength(FAMILIES);
   });
 
   it('loads what it saved and plays on the same, and refuses an altered record', () => {

@@ -56,8 +56,8 @@
  {
   "name": "accounts on the month's end alone",
   "file": "packages/sim/src/industry/businesses.ts",
-  "from": "earned = income * ((before + now) / 2 / before);",
-  "to": "earned = income * (now / before);",
+  "from": "return income * ((before + now) / 2 / before);",
+  "to": "return income * (now / before);",
   "tests": [
    "packages/sim/test/industry-lines.test.ts"
   ]
@@ -65,8 +65,8 @@
  {
   "name": "accounts never move",
   "file": "packages/sim/src/industry/businesses.ts",
-  "from": "        book.income[at] = income * (now / before);",
-  "to": "        book.income[at] = income;",
+  "from": "    book.income[at] = income * (now / before);",
+  "to": "    book.income[at] = income;",
   "tests": [
    "packages/sim/test/industry-lines.test.ts"
   ]
@@ -74,8 +74,8 @@
  {
   "name": "clients moving go nowhere",
   "file": "packages/sim/src/industry/businesses.ts",
-  "from": "* (keep[place] as number);\n    });",
-  "to": "* (keep[place] as number) * (1 - moves);\n    });",
+  "from": "+ standing * appealOf(state, b) * (each[place] as number) * (keep[place] as number);",
+  "to": "+ 0 * standing;",
   "tests": [
    "packages/sim/test/industry-lines.test.ts"
   ]
@@ -83,7 +83,7 @@
  {
   "name": "outside providers left out",
   "file": "packages/sim/src/industry/businesses.ts",
-  "from": "const outside = others * (1 - moves) + others * (each[place] as number);",
+  "from": "const outside = others * (1 - moves) + beside * (each[place] as number);",
   "to": "const outside = others;",
   "tests": [
    "packages/sim/test/industry-lines.test.ts"
@@ -92,8 +92,17 @@
  {
   "name": "liking counts for nothing",
   "file": "packages/sim/src/industry/businesses.ts",
-  "from": "next[b] = (next[b] as number) + stock * (1 - moves + appealOf(state, b) * (each[place] as number))",
-  "to": "next[b] = (next[b] as number) + stock * (1 - moves + (each[place] as number))",
+  "from": "+ standing * appealOf(state, b)));",
+  "to": "+ standing));",
+  "tests": [
+   "packages/sim/test/industry-lines.test.ts"
+  ]
+ },
+ {
+  "name": "clients choose by what each holds by now",
+  "file": "packages/sim/src/industry/businesses.ts",
+  "from": "visit(book.standing, (place, b, standing) => (pulls",
+  "to": "visit(book.stock, (place, b, standing) => (pulls",
   "tests": [
    "packages/sim/test/industry-lines.test.ts"
   ]
@@ -173,7 +182,7 @@
  {
   "name": "a failed bank keeps its lines",
   "file": "packages/sim/src/industry/businesses.ts",
-  "from": "for (const list of [book.stock, book.income, book.load, book.team]) list[from] = 0;",
+  "from": "for (const list of [book.stock, book.income, book.load, book.team, book.standing]) list[from] = 0;",
   "to": "",
   "tests": [
    "packages/sim/test/industry-lines.test.ts"
@@ -220,6 +229,15 @@
   "file": "packages/sim/src/industry/month.ts",
   "from": "const lines = built ? businesses : null;",
   "to": "const lines = businesses;",
+  "tests": [
+   "packages/sim/test/industry-lines.test.ts"
+  ]
+ },
+ {
+  "name": "a given economy leaves the accounts behind",
+  "file": "packages/sim/src/industry/month.ts",
+  "from": "      if (!built) businesses?.follow(state, b);\n",
+  "to": "",
   "tests": [
    "packages/sim/test/industry-lines.test.ts"
   ]
