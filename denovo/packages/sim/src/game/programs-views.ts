@@ -1,3 +1,4 @@
+import { committedOf } from '../bank/commitments';
 import {supervisedPrograms} from './compliance';
 /**
  * Read models for Lending > Programs and Lending > Participations (07_lending_and_credit.md
@@ -371,7 +372,7 @@ export function participationsView(catalog: Catalog, leads: LeadBanks, state: Ga
       balance: dollars(loan.balance),
       rate: grid.coupon[cellOf(grid, book, loan)] as number,
       rating: gradeName(loan.product, loan.rating),
-      ofLimit: legal > 0 ? loan.balance / legal : 0,
+      ofLimit: legal > 0 ? committedOf(loan) / legal : 0,
       price: Math.max(0, 1 - Math.min(catalog.config.sales.market.highestDiscount, (material.actions.sale.discount[loan.rating] ?? 0) * stress)),
       queued: settings.loanActions.findLast((entry) => entry.loan === loan.id && entry.action === 'participate')?.share ?? 0,
     });

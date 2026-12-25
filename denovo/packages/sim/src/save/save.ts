@@ -1,4 +1,6 @@
 import { savedArrearsProblem } from '../bank/arrears';
+import { commitmentsProblem } from '../bank/commitments';
+import { LATE } from '../kernels/loan-grid';
 import { loanRecordsProblem } from './loan-records';
 import type { ShockModel } from '../shocks/disasters';
 import { shocksProblem } from '../shocks/shocks-validation';
@@ -324,6 +326,8 @@ function stateProblem(catalog: Catalog, header: SaveHeader, state: GameState, re
   const loansWrong = loanRecordsProblem(catalog, state, industry, markets, !!header.projection);
   if (loansWrong) return { code: 'corrupt', message: loansWrong };
   const missedWrong = savedArrearsProblem(state.bank.loans.grid, state.bank.loans.material, state.meta.monthIndex);
+  const drawnWrong = commitmentsProblem(catalog.credit, state.bank.loans.grid, state.bank.loans.material, state.meta.monthIndex, LATE.liquidation);
+  if (drawnWrong) return { code: 'corrupt', message: drawnWrong };
   if (missedWrong) return { code: 'corrupt', message: missedWrong };
   if (state.franchise) {
     if (!markets) return { code: 'incompatible', message: 'this save has the bank in the county markets, and the game was started here without their data' };
