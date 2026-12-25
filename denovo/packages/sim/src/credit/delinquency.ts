@@ -366,7 +366,7 @@ export function collectRecoveries(model: CreditModel, ring: Float64Array, out: F
   }
 }
 
-/** The share of a loan in each stage that goes on to be charged off, by slot of `LATE`: nothing for a missed payment or for collateral awaiting sale. */
+/** The share of a loan in each stage that goes on to be charged off from there, by slot of `LATE`: nothing for a missed payment (it catches up, and is reserved with the loans that pay: `credit/allowance.ts`) or for collateral awaiting sale. */
 export function chargeOffOdds(model: CreditModel, product: number, out: Float64Array): Float64Array {
   const from90 = (model.roll90[product] as number) / ((model.roll90[product] as number) + (model.cure90[product] as number));
   out[LATE.missed] = 0;
