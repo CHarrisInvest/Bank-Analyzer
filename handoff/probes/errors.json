@@ -234,19 +234,19 @@
   ]
  },
  {
-  "name": "a part's seller counted among its buyers",
+  "name": "what investors bought left out of the table",
   "file": "packages/sim/bin/loan-market-filings.ts",
-  "from": "listing.right === 'part' ? shares.slice(1) : shares",
-  "to": "shares",
+  "from": "fills.map((f) =>",
+  "to": "fills.filter((f) => f.buyer !== 'outside').map((f) =>",
   "tests": [
    "packages/sim/test/loan-market-filings.test.ts"
   ]
  },
  {
-  "name": "last month's sales counted again",
+  "name": "the price read as the gain",
   "file": "packages/sim/bin/loan-market-filings.ts",
-  "from": "listing.month !== month || ",
-  "to": "",
+  "from": "gain: sum((s) => s.paid - s.face) / 100",
+  "to": "gain: sum((s) => s.paid) / 100",
   "tests": [
    "packages/sim/test/loan-market-filings.test.ts"
   ]
