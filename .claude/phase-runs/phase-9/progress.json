@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 816,
+  "sequence": 817,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-24T23:51:51.886Z"
+    "heartbeat": "2026-12-25T00:03:51.257Z"
   },
   "base": "cff85516bb486de277ca68ca6dad3b2e50778869",
   "candidate": "fbd13a85bb29c7c2beae61bdf61a6e940846edfc",
@@ -4144,6 +4144,20 @@
       "sha256": "f0f4bf3deea4a342e10411cd4699ea3a10f8e959203bd5bdb6f4acde52d7544b"
     },
     {
+      "path": "s29-suite-g-storms.txt",
+      "mode": "100644",
+      "blob": "2c9f4113a6af25647da5da7118ee61be0075860b",
+      "bytes": 74,
+      "sha256": "890a94c3cd3c96f85866c534dd20ad03bc7e85290e8359e4239a105f8c768c33"
+    },
+    {
+      "path": "s29-suite-g.md",
+      "mode": "100644",
+      "blob": "597d88adcfc1b8cbf4bbfab2bbf4946b089b549f",
+      "bytes": 24627,
+      "sha256": "680eed729abf8f37f6c688e99f19d55c3b1e51f27feac23533c6a70d703eec3b"
+    },
+    {
       "path": "s29-supplied-1.txt",
       "mode": "100644",
       "blob": "bd2019d868ff3e6aacf25939413b9aed5c5244f1",
@@ -4198,6 +4212,13 @@
       "blob": "0a5fd623e61c0a58463694661b07cd4e19651a8d",
       "bytes": 10626,
       "sha256": "afc8701628a551547141e5188bb6cf07b7c01ee2b1f118de3b716a35e63284a7"
+    },
+    {
+      "path": "s29-y1-report.md",
+      "mode": "100644",
+      "blob": "b2676cf74eac879e1e8123bc6bef6eb1d53bb6f1",
+      "bytes": 7570,
+      "sha256": "9e39a6047756663eba96c9b48033dfa92255c2d72be5721f07bb4339dfde6699"
     },
     {
       "path": "s31-lessons.md",
@@ -4543,7 +4564,8 @@
       "FAIL, whole stage of 29, reviewer w2 (authority, lifecycle, saves, pool, tests) on tree 52855f66: one blocking finding, no test that a company under its state ends once all is paid; the code is right. 530 own pairs none bad. Six non-blocking. See s29-w2-report.md.",
       "FAIL, whole stage of 29, fresh reviewer w3 on tree 3ee48ad0: F1, the game stops when a state takes over a company already winding down that had a bill unpaid the month before (missed by both full reviews); F2, support goes in under a consent order when the bank is also undercapitalized (from round 1). Everything else of the round holds. See s29-w3-report.md.",
       "PASS, whole stage of 29, fresh reviewer x1 (money, capital, catastrophe, study) on tree 3e44e437: 0 cents of difference over about 2,300 months. Non-blocking: a company its state ends keeps an income tax refund due to it, which the group goes on counting; the group carries a taken-over company deficit until the hand-over. See s29-x1-report.md.",
-      "FAIL, whole stage of 29, fresh reviewer x2 on tree 3e44e437: F1, the game stops when a solvent insurer owes a quarterly tax while its cash is out on claims its reinsurer has yet to pay (settle.ts:448); F2, support settles though the bank is undercapitalized by the settlement's own measure (settle.ts:276). See s29-x2-report.md."
+      "FAIL, whole stage of 29, fresh reviewer x2 on tree 3e44e437: F1, the game stops when a solvent insurer owes a quarterly tax while its cash is out on claims its reinsurer has yet to pay (settle.ts:448); F2, support settles though the bank is undercapitalized by the settlement's own measure (settle.ts:276). See s29-x2-report.md.",
+      "PASS, whole stage of 29 after round 3, fresh reviewer y1 (money, capital, catastrophe, study) on tree c5ad64de: 42 games, 3,170 months, 0 cents. Three non-blocking: one save check with no test that needs it (insurer.ts:319), the storm probe's window, a stale sentence in STATUS item 42. See s29-y1-report.md."
     ],
     "openItems": [
       "Carried from Stage 28: every open item of STATUS (2-11, 13-16, 19, 21, 23, 25-29, 31-34, 37) with the destination written there. Items 30, 35 and 36 are closed.",
@@ -4559,8 +4581,8 @@
     "ciCheck": null,
     "nextAction": "Two fresh reviewers y1, y2 on side copy w29d; GitHub suite with probes on the same tree; records agent. If either fails on a blocking finding, stop and go back to the owner. Then W13, chain, commit; then the second session for Stage 31 and Stage 30 here"
   },
-  "parent": "c5cf2fbdb1344cd67a1a7a770d15156c142239da",
+  "parent": "f37d2d1f8aac794d6320cb6590643128ca7b23bf",
   "event": "save",
-  "nonce": "b2ee864f-dd91-4119-bec6-aed9909bf9ef",
-  "recordedAt": "2026-12-24T23:51:51.886Z"
+  "nonce": "d4aba9f1-459d-4ce3-96e2-c0abc362d798",
+  "recordedAt": "2026-12-25T00:03:51.257Z"
 }
