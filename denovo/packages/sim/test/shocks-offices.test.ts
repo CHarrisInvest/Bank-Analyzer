@@ -166,15 +166,19 @@ describe('the bank’s own offices (C6)', () => {
     expect(at(one).customers).toBeCloseTo(need(held[guest.counties.indexOf(2)]) / held.reduce((x, y) => x + y, 0), 12);
     const quiet = load();
     b.play(both); b.play(quiet);
-    const { retail } = bankConfig.incidents.kinds.outage.satisfaction;
-    const fall = need(quiet.satisfaction.score[0]) - need(both.satisfaction.score[0]);
-    expect(fall).toBeGreaterThan(0.5 * retail);
-    expect(fall).toBeLessThan(1.5 * retail);
+    const { retail, commercial } = bankConfig.incidents.kinds.outage.satisfaction;
+    // Households mind it as they mind an outage, and businesses in their own measure.
+    const falls = [retail, commercial].map((most, k) => {
+      const fall = need(quiet.satisfaction.score[k]) - need(both.satisfaction.score[k]);
+      expect(fall).toBeGreaterThan(0.5 * most);
+      expect(fall).toBeLessThan(1.5 * most);
+      return fall;
+    });
     // Struck in one county alone, by that county's part.
     const part = at(one).customers;
     expect(part).toBeLessThan(0.9);
     b.play(one);
-    expect((need(quiet.satisfaction.score[0]) - need(one.satisfaction.score[0])) / fall).toBeCloseTo(part, 1);
+    for (const k of [0, 1]) expect((need(quiet.satisfaction.score[k]) - need(one.satisfaction.score[k])) / need(falls[k])).toBeCloseTo(part, 1);
   });
   it('cost nothing more in convenience while they are shut: the bank keeps what its offices are worth to customers, no more and no less', () => {
     const [hit, twin] = [load(), load()];

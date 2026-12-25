@@ -1,9 +1,11 @@
-import { bankConfig, type BankConfig } from '@denovo/config';
+import { bankConfig, type BankConfig, type BusinessTerms } from '@denovo/config';
 import { describe, expect, it } from 'vitest';
 import { need } from '../bin/insurer-market';
 import { noneFailing, shockBench } from '../bin/shocks';
 import type { GameState } from '../src/index';
 import { DEPOSIT_MARKET, DM, LMK, LOAN_MARKET } from '../src/markets/guest';
+import { buyer, open, quiet } from './loan-live-fixture';
+import { commitment, mandate } from './syndication-fixture';
 
 /** What a projection goes on with after a storm, each part by itself and reckoned here by hand. A projection of a struck game stands beside one of the same game with its record of storms taken away. */
 const Q = bankConfig.shocks;
@@ -72,8 +74,8 @@ describe('a projection after a storm goes on with', () => {
     expect(out).toHaveLength(27);
     expect(Math.abs(path.reduce((x, y) => x + y, 0))).toBeLessThan(0.1 * share * 9 * month);
   }, 60_000);
-  it('the loans to rebuild: a thirty-fourth of a quarter of the damage a month from the third, the bank with its share of those it makes', () => {
-    const { b, s, bare } = scene('rebuilding');
+  it('the loans to rebuild: a thirty-fourth of a quarter of the damage a month from the third, the bank with its share of those it makes, and the county with all of them', () => {
+    const { b, s, calm, bare } = scene('rebuilding');
     // Of its markets the bank lends to businesses alone, a fifth of what is borrowed.
     const month = (LOST * 0.25 * 0.2) / 34;
     const guest = need(s.franchise);
@@ -87,6 +89,14 @@ describe('a projection after a storm goes on with', () => {
     const ten = need(path[15]) - need(path[5]);
     expect(ten / (10 * share * month)).toBeGreaterThan(0.5);
     expect(ten / (10 * share * month)).toBeLessThan(1.5);
+    // In the game itself the county's businesses borrow all of it, from whoever lends there.
+    const lent = () => b.loans(s, 0, 'ci') - b.loans(calm, 0, 'ci');
+    b.play(s, 2);
+    b.play(calm, 2);
+    expect(lent()).toBeCloseTo(0, 0);
+    b.play(s, 4);
+    b.play(calm, 4);
+    expect(lent() / (4 * month)).toBeCloseTo(1, 1);
   }, 60_000);
   it('neither the lost jobs nor the lost income of a county it is about to enter: that county grows as it did', () => {
     const b = shockBench({ config: only('jobs') });
@@ -132,3 +142,44 @@ describe('a projection after a storm goes on with', () => {
     expect(need(path[6])).toBeGreaterThan(100_000);
   }, 60_000);
 });
+
+/** Banks that have sold loans to one another, banks that never do, and a bank with a desk to lead credits that has led none: three roads by which a county's loans are cleared. */
+it.each(['parts of loans held by others', 'none', 'none, and a desk for them'] as const)('a county rebuilds as it does whoever holds its loans: %s', (held) => {
+  const config = only('rebuilding');
+  const x = held === 'parts of loans held by others' ? buyer({ config }) : open({ config: quiet(config) });
+  const { engine, s, go } = x;
+  if (held === 'none') go(4);
+  if (held === 'none, and a desk for them') {
+    const terms: BusinessTerms = { line: 'syndications', syndication: mandate, route: { mode: 'partner', counterparty: 'agentPartner', bankShare: 0.6, setupCents: 500_000 } };
+    x.submit({ modes: { securities: 'manual' } });
+    go();
+    x.submit({ business: { month: 1, id: 1, action: 'launch', terms } });
+    for (let i = 0; i < 30 && s.businesses.cases[0]?.status !== 'effective'; i++) {
+      if (s.businesses.cases[0]?.status === 'expired') x.submit({ business: { month: s.meta.monthIndex, id: 1, action: 'renew' } });
+      go();
+    }
+    x.submit({ entityOrders: [{ id: 1, action: 'commit', month: s.meta.monthIndex, amount: commitment(terms) }] });
+    go();
+    expect(s.entityBooks?.syndications).toHaveLength(1);
+  }
+  expect(x.rights().length > 0).toBe(held === 'parts of loans held by others');
+  const calm = structuredClone(s);
+  const month = s.meta.monthIndex;
+  s.shocks = { struck: [{ month, county: 0, hazard: 'hurricane', damage: DAMAGE, value: 5e9 }] };
+  const model = need(engine.markets);
+  const [M, m] = [model.loanMarkets.length, model.loanMarkets.findIndex((market) => market.id === 'ci')];
+  const lent = (g: GameState) => {
+    const held = need(g.markets);
+    let sum = need(held.loanRemote[m]) + need(held.loanCreditUnions[m]) + need(held.loanOther[m]);
+    for (let h = need(model.countyStart[0]); h < need(model.countyStart[1]); h++) if (need(model.holderPair[h]) >= 0) sum += need(held.loanLocal[need(model.holderPair[h]) * M + m]);
+    const k = need(g.franchise).counties.indexOf(0);
+    return sum + (k >= 0 ? need(need(g.franchise).loans[k * M + m]) : 0);
+  };
+  go(3);
+  go(3, calm);
+  // But for a few dollars of what the storm cost the bank.
+  expect(Math.abs(lent(s) - lent(calm))).toBeLessThan(1_000);
+  go(2);
+  go(2, calm);
+  expect((lent(s) - lent(calm)) / ((2 * DAMAGE * 5e9 * 0.25 * 0.2) / 34)).toBeCloseTo(1, 1);
+}, 60_000);

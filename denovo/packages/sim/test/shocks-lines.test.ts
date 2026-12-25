@@ -151,7 +151,13 @@ describe('a desk takes on nothing in a month its supplier is down', () => {
     const twin = structuredClone(s);
     const now = s.meta.monthIndex;
     failed(s, now - 1, now + 1);
+    // As the month opens the player is told so already.
+    const told = [s, twin].map((x) => engine.businesses(x).cases.map((item) => item.constraints.operational));
     for (const x of [s, twin]) engine.advance(x, { target: { months: 1 }, stopOn: [] });
+    if (restart && !works) {
+      const at = s.businesses.cases.findIndex((item) => item.status === 'suspended');
+      expect(told.map((list) => list[at])).toEqual([false, true]);
+    }
     expect(need(takes(twin))).toBeGreaterThan(0);
     expect(takes(s)).toBe(left * need(takes(twin)));
     if (works) expect([works(s), works(twin)]).toEqual([false, true]);

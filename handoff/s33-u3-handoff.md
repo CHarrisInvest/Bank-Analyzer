@@ -2,6 +2,29 @@
 
 Branch `claude/phase-9-stage-33`; measured from f5e8101 (tree 096584692286b4a8163e3373b72e16d9537cc780). Read `s33-u1-handoff.md` and `s33-u2-handoff.md` first. The owner said "Start now" to unit 3 in this session's chat, 25 December 2026.
 
+## Correction round 2, 25 December 2026: tests only
+Measured from 87d371ad. No source, config or figure changed. The title in `shocks-proof` is the coordinator's.
+
+**The eight points**, each with an error of its own in `errors.json`, seen caught with its rule alone taken out:
+1. `shocks-projection` (new, 7 cases): the money comes in ninths and goes in twenty-sevenths, the bank with its share; the loans to rebuild, a thirty-fourth of a quarter of the damage a month, the bank with its share. The money and the loans of the county are reckoned by hand from the damage; the bank's share is measured apart from the projection, on the game's own cleared markets.
+2. The same file: a struck county the bank is about to enter grows as the calm twin's, but for the county's part in the nation; deposits and loans after 34 months within 0.5% below and 5% above.
+3. The same file: a bank shut for three months lends nobody anything in a projection until it opens, held beside the same bank with every product closed.
+4. `shocks-offices`: seed `DRAWN-1`, months 13 and 38: shut, and nothing asked, in the very month.
+5. 6. `shocks-offices`: a cash machine repaired and not cleared; a county with a loan office alone.
+7. `shocks-credit`: a loan, and a property, in a county where the bank is not.
+8. `shocks-lines`: sponsor bank, fund finance, asset-based, warehouse and correspondent, each beside its twin.
+
+**Every line changed outside `src/shocks/`, taken out alone.** 84 more errors, by what the line does:
+- money and loans of a storm in the clearing, in the clearing of shared loans, in the projection (24 with those above): eight got through at first and have tests now: rebuilding loans in the game's own clearing and on both roads for shared loans (three); what marketing brings in a month with a storm's money or loans in it (four); a drawdown larger than what moves, in a projection.
+- the bank's own loans, offices, losses, satisfaction, alerts; the regional step; the economy's step; saves; the agency; the insurer: two got through and have tests now: businesses' satisfaction when offices shut, and the other banks' missed payments (the test asked only where there were any).
+- the 37 places that ask `interrupted` and had no error of their own, each put back to the bank's own incidents: held by one test that no file of `src/businesses` reads `incidents.tail`. It shows that each asks the one question, not what each then does; what each desk does is in `shocks-lines`.
+- four that no test can tell apart, and are not in `errors.json`: `mayStrike` (saves drawing in months where nothing can strike); the storms' model handed to the check of a worker's copy, which is not asked for them; and the count of loans newly behind, in the pool and one by one, which nothing in the game reads.
+Not tried: declarations and types, comments, and the inside of the rewritten `eachStrike` but for its kept index (compared bit for bit with the old one in unit 1).
+
+`errors.json`: 208 in all, 99 new, each finding its line. All 99 were seen caught on the code as it stands, ten of them after a test was added or made stronger; the 109 older ones were not run again.
+Run: seven of the eight `shocks` files changed (all pass; in the eighth, `shocks-proof`, one title alone changed), types and lint. Not run: the other files, since no source changed.
+Logged for Stage 34, not mended: a swap dealer can fail by its own draw and again as a supplier (`customerSwaps`, `swapOffice` are not in `OWN_DRAW`).
+
 ## Correction round 1, 25 December 2026 (the full review of f040d11)
 No figure of `shocks.json` changed (sha256 as below).
 1. **A line approved and not opened relies on nobody.** The register counts a case once its opening is paid for (`openedIn`: its desk, or its place in the desk it is an add-on of). `shocks-proof`: approved and not opened, six months at the highest odds, nothing; opened, a quarter of what was paid.
