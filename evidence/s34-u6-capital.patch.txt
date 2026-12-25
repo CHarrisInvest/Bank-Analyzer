@@ -1,0 +1,464 @@
+diff --git a/denovo/packages/sim/src/bank/bank.ts b/denovo/packages/sim/src/bank/bank.ts
+index 2b5722ca..f074917f 100644
+--- a/denovo/packages/sim/src/bank/bank.ts
++++ b/denovo/packages/sim/src/bank/bank.ts
+@@ -44,8 +44,8 @@ export interface PlayerBank {
+   msrReserve?: number;
+   financialInvestment?: number;
+   operatingCash?: number;
+-  /** What the companies the bank owns owe others, with the allowance on their loans, cents: at the close of `through` and of the two months before it, the latest first (`businesses/books.ts`, `companyDebts`). Absent where they owe nothing. */
+-  companyDebts?: { through: number; owed: number[] };
++  /** What the companies the bank owns owe others, with the allowance on their loans, cents: at the close of `through` and of the two months before it, the latest first (`businesses/books.ts`, `companyDebts`). Absent where they owe nothing. `allowance` is that allowance alone at the close of `through`, which joins Tier 2 (10 §2); absent where there is none. */
++  companyDebts?: { through: number; owed: number[]; allowance?: number };
+   finance: Finance;
+   name: string;
+   ledger: Ledger;
+diff --git a/denovo/packages/sim/src/bank/capital.ts b/denovo/packages/sim/src/bank/capital.ts
+index 74479da8..1197ce2e 100644
+--- a/denovo/packages/sim/src/bank/capital.ts
++++ b/denovo/packages/sim/src/bank/capital.ts
+@@ -63,7 +63,7 @@ export interface CapitalPosition {
+   readonly totalAssets: number;
+   /** Average assets of the quarter so far, less amounts deducted from Tier 1. */
+   readonly leverageAssets: number;
+-  /** What companies the bank owns owe others, with the allowance on their loans, which the bank's balance sheet leaves out: cents at this close, weighed with its other assets, and the sum over the quarter's closes so far, which the average assets take in. Absent where there is none. */
++  /** What companies the bank owns owe others, with the allowance on their loans, which the bank's balance sheet leaves out: cents at this close, weighed with its other assets and counted in the assets tangible equity is measured against, and the sum over the quarter's closes so far, which the average assets take in. Absent where there is none. */
+   readonly companyDebts?: CompanyDebts;
+   readonly tangibleEquity: number;
+   /** Ratios, decimal. */
+@@ -105,6 +105,8 @@ export interface CapitalPosition {
+ export interface CompanyDebts {
+   readonly owed: number;
+   readonly quarter: number;
++  /** The allowance on their loans, part of `owed`: it counts in Tier 2 beside the bank's own, both under the one limit (10 §2). Absent where there is none. */
++  readonly allowance?: number;
+ }
+ 
+ export interface CapitalInputs {
+@@ -122,6 +124,9 @@ export interface CapitalInputs {
+   readonly directive?: boolean;
+ }
+ 
++/** The assets tangible equity is measured against (10 §4.1), cents: the bank's own, with what the companies it owns owe, as the leverage ratio's average has it. */
++export const measuredAssets = (position: Pick<CapitalPosition, 'totalAssets' | 'companyDebts'>): number => position.totalAssets + (position.companyDebts?.owed ?? 0);
++
+ const ratio = (numerator: number, denominator: number) => (denominator > 0 ? numerator / denominator : 0);
+ 
+ /** The ratios the bank sets its own targets for (10 §4.5). */
+@@ -438,7 +443,7 @@ export function capitalFrom(
+   const accumulatedOciIncluded = rules.aociOptOut && !inputs.mandatoryOci ? 0 : accumulatedOci;
+ 
+   const { deductedInvestments,deductedTimingDta, cet1, tier1, deducted, items, riskWeightedAssets, tier2, totalCapital } =
+-    regulatoryBase(rules, commonStockAndSurplus + retainedEarnings + accumulatedOciIncluded, dta, allowance, itemsFor,-leaf('3130'),-leaf('2240'),catalog.config.instruments.aggregate);
++    regulatoryBase(rules, commonStockAndSurplus + retainedEarnings + accumulatedOciIncluded, dta, allowance + (inputs.companyDebts?.allowance ?? 0), itemsFor,-leaf('3130'),-leaf('2240'),catalog.config.instruments.aggregate);
+ 
+   let assets = 0;
+   for (let p = period, n = 0; n < inputs.monthsIntoQuarter; p--, n++) assets += totalAssets(catalog, periodRecord(bank.ledger, p).closing);
+@@ -450,7 +455,8 @@ export function capitalFrom(
+   const tier1Ratio = ratio(tier1, riskWeightedAssets);
+   const totalRatio = ratio(totalCapital, riskWeightedAssets);
+   const leverageRatio = ratio(tier1, leverageAssets);
+-  const tangibleEquityRatio = ratio(tangibleEquity, total);
++  const measured = measuredAssets({ totalAssets: total, ...(inputs.companyDebts ? { companyDebts: inputs.companyDebts } : {}) });
++  const tangibleEquityRatio = ratio(tangibleEquity, measured);
+   // With nothing at risk the risk-based ratios have no denominator; the leverage ratio decides.
+   const riskBased = riskWeightedAssets > 0 ? { cet1: cet1Ratio, tier1: tier1Ratio, total: totalRatio } : { cet1: Infinity, tier1: Infinity, total: Infinity };
+   const category = pcaCategory(catalog, { ...riskBased, leverage: leverageRatio, tangible: tangibleEquityRatio });
+@@ -522,13 +528,14 @@ export function capitalFrom(
+     cet1AllIn,
+     cet1AllInRatio: ratio(cet1AllIn, riskWeightedAssets),
+     tangibleEquityAllIn,
+-    tangibleEquityAllInRatio: ratio(tangibleEquityAllIn, total + afterTax),
++    tangibleEquityAllInRatio: ratio(tangibleEquityAllIn, measured + afterTax),
+   };
+ }
+ 
+ /** What a stored position was measured from, kept so it can be recomputed. */
+ export interface CapitalBasis {
+   readonly dta: { readonly lossCarryforward: number; readonly timing: number };
++  /** On what the bank itself holds, cents. */
+   readonly allowance: number;
+   /** Unrealized securities gains and their deferred tax, left out of exposures when accumulated OCI is left out of capital. */
+   readonly excludedFromAssets: number;
+@@ -553,7 +560,7 @@ function debtsFor(bank: PlayerBank, period: number, months: number): CompanyDebt
+   const at = (p: number) => companyDebts.owed[Math.max(0, companyDebts.through - p)] ?? 0;
+   let quarter = 0;
+   for (let k = 0; k < months; k++) quarter += at(period - k);
+-  return at(period) || quarter ? { owed: at(period), quarter } : undefined;
++  return at(period) || quarter ? { owed: at(period), quarter, ...(companyDebts.allowance ? { allowance: companyDebts.allowance } : {}) } : undefined;
+ }
+ 
+ /** Measures capital for the month just closed and stores it on the bank. Call right after the close. */
+@@ -597,7 +604,7 @@ export function checkCapital(catalog: Catalog, bank: PlayerBank): string[] {
+     if (again[key] !== stored[key]) failures.push(`${bank.name}: stored ${key} ${String(stored[key])} does not reconcile with ${String(again[key])} from its components`);
+   }
+   const debts = debtsFor(bank, stored.period, stored.monthsIntoQuarter);
+-  if (debts?.owed !== stored.companyDebts?.owed || debts?.quarter !== stored.companyDebts?.quarter) failures.push(`${bank.name}: what its own companies owe is not in its capital ratios as it stands in their books`);
++  if (debts?.owed !== stored.companyDebts?.owed || debts?.quarter !== stored.companyDebts?.quarter || debts?.allowance !== stored.companyDebts?.allowance) failures.push(`${bank.name}: what its own companies owe is not in its capital ratios as it stands in their books`);
+   let exposures = 0;
+   for (const item of stored.items) if (!item.offBalance) exposures += item.exposure;
+   const expected = stored.totalAssets + basis.allowance - basis.excludedFromAssets - stored.deductedLossCarryforwardDta - stored.deductedTimingDta - (stored.deductedInvestments??0) + (stored.companyDebts?.owed ?? 0);
+diff --git a/denovo/packages/sim/src/businesses/books.ts b/denovo/packages/sim/src/businesses/books.ts
+index e0ad2ea4..c9afe14f 100644
+--- a/denovo/packages/sim/src/businesses/books.ts
++++ b/denovo/packages/sim/src/businesses/books.ts
+@@ -279,10 +279,23 @@ export function companyDebts(c: Catalog, books: EntityBooks | undefined, period:
+   }
+   return owed;
+ }
+-/** The same at the last three closes, which a quarter's average assets may need; undefined where none of them owed anything. */
++/**
++ * The allowance on the loans of the companies the group owns, at the close of `period`, cents: it joins Tier 2 under the limit (10 §2) at
++ * the bank for the companies the bank owns, and in the group's capital for all of them. A financial subsidiary is no part of the bank's.
++ */
++export function companyAllowance(c: Catalog, books: EntityBooks | undefined, period: number, scope: 'bank' | 'group'): number {
++  let set = 0;
++  for (const x of books?.children ?? []) {
++    if (x.since > period || (scope === 'bank' && (x.owner !== 1 || x.kind === 'financial_sub'))) continue;
++    set -= Number(periodRecord(x.ledger, period).closing[leafOf(c.chart, c.roles.allowance)]);
++  }
++  return set;
++}
++/** What they owed at the last three closes, which a quarter's average assets may need; undefined where none of them owed anything. */
+ export function recentDebts(c: Catalog, books: EntityBooks | undefined, through: number): GameState['bank']['companyDebts'] {
+   const owed = Array.from({ length: Math.min(MONTHS_PER_QUARTER, through + 1) }, (_, k) => companyDebts(c, books, through - k));
+-  return owed.some((n) => n !== 0) ? { through, owed } : undefined;
++  const allowance = companyAllowance(c, books, through, 'bank');
++  return owed.some((n) => n !== 0) ? { through, owed, ...(allowance ? { allowance } : {}) } : undefined;
+ }
+ 
+ export function interests(c: Catalog, books: EntityBooks | undefined, period: number, owner: 1 | 2) {
+diff --git a/denovo/packages/sim/src/corporate/books.ts b/denovo/packages/sim/src/corporate/books.ts
+index c798ffd5..139e0150 100644
+--- a/denovo/packages/sim/src/corporate/books.ts
++++ b/denovo/packages/sim/src/corporate/books.ts
+@@ -1,7 +1,7 @@
+ import { childInventory } from '../businesses/capital-markets';
+ import { insurerBonds, requiredOf } from '../businesses/insurer-capital';
+ import { childCommunity } from '../businesses/community';
+-import { eliminate, interests, type EntityBooks } from '../businesses/books';
++import { companyAllowance, eliminate, interests, type EntityBooks } from '../businesses/books';
+ import type { GameState } from '../game/state';
+ /** H4, 06 §4. One wholly owned bank. No group cash account or writable group ledger. */
+ import { coaConfigSchema, groupConfig as g, type BankConfig } from '@denovo/config';
+@@ -168,7 +168,9 @@ export function consolidatedClose(catalog: Catalog, bank: Ledger, parent: Ledger
+   const insurance = requiredOf(bankCatalog, children, period);
+   // Their bonds, by risk, and the marks on them, which follow the bank's own choice to keep marks out of capital.
+   const bonds = insurerBonds(bankCatalog, children, period);
+-  return { record, totals: { ...(underwriting.length ? { underwriting } : {}), ...(community.length ? { community } : {}), ...(insurance ? { insurance } : {}), ...(bonds.items.length || bonds.oci ? { bonds } : {}), bank: subsidiary, parent: owner, consolidated, investment, due, debt, advance, preferred, bankPreferred, subordinated, adjustment:amount(p,'2246'),
++  // The allowance on its companies' loans, which joins Tier 2 with the bank's own.
++  const allowance = companyAllowance(bankCatalog, children, period, 'group');
++  return { record, totals: { ...(allowance ? { allowance } : {}), ...(underwriting.length ? { underwriting } : {}), ...(community.length ? { community } : {}), ...(insurance ? { insurance } : {}), ...(bonds.items.length || bonds.oci ? { bonds } : {}), bank: subsidiary, parent: owner, consolidated, investment, due, debt, advance, preferred, bankPreferred, subordinated, adjustment:amount(p,'2246'),
+     doubleLeverage: owner.equity > 0 ? (investment + direct) / owner.equity : null,
+     debtToEquity: owner.equity > 0 ? debt / owner.equity : null } };
+ }
+diff --git a/denovo/packages/sim/src/corporate/capital.ts b/denovo/packages/sim/src/corporate/capital.ts
+index d3870c4f..18987d66 100644
+--- a/denovo/packages/sim/src/corporate/capital.ts
++++ b/denovo/packages/sim/src/corporate/capital.ts
+@@ -89,12 +89,14 @@ export function consolidatedCapital(catalog: Catalog, books: Books, bank: Capita
+   const other = financial + group.assets - bank.totalAssets - cash - parentDta.lossCarryforward - parentDta.timing - (bank.companyDebts?.owed ?? 0);
+   // A dealer subsidiary's unsold bonds, and an insurer's, come out of the other assets, where the difference of the balance sheets puts them.
+   const unsold = [...(books.underwriting ?? []), ...insured, ...(books.community ?? [])], held = unsold.reduce((n, x) => n + ('offBalance' in x && x.offBalance ? 0 : x.exposure), 0) + unmarked;
+-  const base = regulatoryBase(rules, common, dta, basis.allowance, (_, kept) => [...bank.items.filter(item => item.id !== "financialSubsidiaries").map(item => {
++  // The companies' allowance joins the bank's in Tier 2, and their loans are weighed before it, as the bank's are.
++  const below = books.allowance ?? 0, allowance = basis.allowance + below;
++  const base = regulatoryBase(rules, common, dta, allowance, (_, kept) => [...bank.items.filter(item => item.id !== "financialSubsidiaries").map(item => {
+     if (item.id === 'deferredTaxAssets') return { ...item, exposure: kept };
+     if (item.id === 'cash') return { ...item, exposure: item.exposure + cash };
+     // The bank carried affiliate advances in other assets. The external balance
+     // delta already removes the whole receivable on consolidation.
+-    if (item.id === 'otherAssets') return { ...item, exposure: item.exposure + other - held };
++    if (item.id === 'otherAssets') return { ...item, exposure: item.exposure + other + below - held };
+     return item;
+   }), ...unsold],books.preferred,books.subordinated,catalog.config.instruments.aggregate);
+   const { items, riskWeightedAssets: rwa, deducted, deductedTimingDta } = base;
+@@ -103,7 +105,7 @@ export function consolidatedCapital(catalog: Catalog, books: Books, bank: Capita
+   // The insurers' own assets stay in the exposures and are weighed like any others. What leaves Tier 1 leaves the leverage ratio's assets too.
+   const leverageAssets = averageAssets - deducted - insurance.tier1;
+   const exposures = items.reduce((sum,i) => sum + (i.offBalance ? 0 : i.exposure),0);
+-  if (exposures !== group.assets + basis.allowance - basis.excludedFromAssets - unmarked - deducted ||
++  if (exposures !== group.assets + allowance - basis.excludedFromAssets - unmarked - deducted ||
+       group.equity !== books.parent.equity+(books.bankPreferred??0) || advance < 0) throw new Error('HC-R does not reconcile');
+   const cet1Ratio = rwa > 0 ? cet1 / rwa : null;
+   const tier1Ratio = rwa > 0 ? tier1 / rwa : null;
+@@ -117,7 +119,7 @@ export function consolidatedCapital(catalog: Catalog, books: Books, bank: Capita
+     (id === 'leverage' ? leverageRatio : id === 'cet1' ? cet1Ratio ?? Infinity : totalRatio ?? Infinity) < targets[id]);
+   return { period: bank.period, totalAssets: group.assets, tangibleEquity: group.equity,
+     tangibleEquityRatio: group.assets > 0 ? group.equity / group.assets : null, common, accumulatedOciIncluded: bank.accumulatedOciIncluded,
+-    deductedLossCarryforwardDta: dta.lossCarryforward, deductedTimingDta, ...(base.deductedInvestments?{deductedInvestments:base.deductedInvestments}:{}), ...(insurance.required?{insurance}:{}), ...(unsettled?{subsidiaryOci:unsettled}:{}), allowance: basis.allowance,
++    deductedLossCarryforwardDta: dta.lossCarryforward, deductedTimingDta, ...(base.deductedInvestments?{deductedInvestments:base.deductedInvestments}:{}), ...(insurance.required?{insurance}:{}), ...(unsettled?{subsidiaryOci:unsettled}:{}), allowance,
+     cet1, tier1, tier2, totalCapital, items, riskWeightedAssets: rwa, leverageAssets, cet1Ratio, tier1Ratio, totalRatio, leverageRatio,
+     buffer, minimumMet: (buffer === null || buffer >= 0) && leverageRatio >= minimum.leverage, targets, missed };
+ }
+diff --git a/denovo/packages/sim/src/corporate/payout.ts b/denovo/packages/sim/src/corporate/payout.ts
+index a3b9dd5a..ca86f5c5 100644
+--- a/denovo/packages/sim/src/corporate/payout.ts
++++ b/denovo/packages/sim/src/corporate/payout.ts
+@@ -15,6 +15,7 @@ import { monthIndex } from '../core/ids';
+ import { heldToMaturityGain } from '../bank/securities-book';
+ import { fundingMix } from '../bank/liquidity';
+ import { collateralPosition } from '../bank/pledging';
++import { companyAllowance } from '../businesses/books';
+ import { requiredOf } from '../businesses/insurer-capital';
+ import { restrictionsOf, underCapitalDirective } from '../game/enforcement';
+ import type { GameState } from '../game/state';
+@@ -110,9 +111,10 @@ export function trial(c: Catalog, s: GameState, month: number, d: Delivery, paym
+   const size = requirements(c, last.window);
+   const quarter = month % Q ? last.quarter : [];
+   const average = (quarter.reduce((v,n) => v+n,0) + books.consolidated.assets) / (quarter.length + 1);
+-  // A trial that leaves the subsidiaries' books closed still owes their states' minimums, as of the last close.
++  // A trial that leaves the subsidiaries' books closed still owes their states' minimums, and has the allowance on their loans, as of the last close.
+   const insurance = funded ? 0 : requiredOf(c, s.entityBooks, month - 1);
+-  const capital = consolidatedCapital(c, insurance ? { ...books, insurance } : books, cap, bank.capitalBasis, { lossCarryforward: 0, timing: 0 },
++  const allowance = funded ? 0 : companyAllowance(c, s.entityBooks, month - 1, 'group');
++  const capital = consolidatedCapital(c, { ...books, ...(insurance ? { insurance } : {}), ...(allowance ? { allowance } : {}) }, cap, bank.capitalBasis, { lossCarryforward: 0, timing: 0 },
+     average, s.settings.capitalTargets);
+   return { cap, group: { capital, plan: capitalPlan(c, size, capital, last.plan.stress),
+     debt: debtGuidance(books, size.small, month, last.debt.since), size } };
+diff --git a/denovo/packages/sim/src/corporate/supervision.ts b/denovo/packages/sim/src/corporate/supervision.ts
+index 79f252e0..1a8db63e 100644
+--- a/denovo/packages/sim/src/corporate/supervision.ts
++++ b/denovo/packages/sim/src/corporate/supervision.ts
+@@ -1,6 +1,6 @@
+ /** 8.4. Pure monthly transition. Neither a notice nor an approval is a posting. */
+ import { groupConfig } from '@denovo/config';
+-import type { CapitalBasis, CapitalPosition } from '../bank/capital';
++import { measuredAssets, type CapitalBasis, type CapitalPosition } from '../bank/capital';
+ import type { Catalog } from '../bank/catalog';
+ import { cents } from '../core/money';
+ import { MONTHS_PER_QUARTER } from '../core/time';
+@@ -34,7 +34,7 @@ export function supportNeed(catalog: Catalog, bank: CapitalPosition) {
+     Math.max(minimum.cet1 * rwa - bank.cet1, minimum.tier1 * rwa - bank.tier1, total * rwa - bank.totalCapital);
+   const tangible = catalog.config.capital.criticallyUndercapitalizedTangibleEquityRatio;
+   const critical = bank.category === 'criticallyUndercapitalized' ?
+-    Math.floor((bank.totalAssets * tangible - bank.tangibleEquity) / (1 - tangible)) + 1 : 0;
++    Math.floor((measuredAssets(bank) * tangible - bank.tangibleEquity) / (1 - tangible)) + 1 : 0;
+   return cents(Math.max(0, critical, Math.ceil(risk), Math.ceil((leverage * bank.leverageAssets - bank.tier1) / (1 - leverage))));
+ }
+ 
+diff --git a/denovo/packages/sim/src/corporate/validation.ts b/denovo/packages/sim/src/corporate/validation.ts
+index 524568c0..0570635c 100644
+--- a/denovo/packages/sim/src/corporate/validation.ts
++++ b/denovo/packages/sim/src/corporate/validation.ts
+@@ -1,4 +1,4 @@
+-import { companyDebts, interests } from '../businesses/books';
++import { companyAllowance, companyDebts, interests } from '../businesses/books';
+ import { commonFlow } from './common';
+ import { factor,ownersAt,sharesAt } from './register';
+ import { usage } from '../bank/limitations';
+@@ -249,7 +249,7 @@ export function organizationProblem(catalog: Catalog, state: GameState, projecti
+         CAPITAL_TARGETS.some(id => !(input.targets[id] >= lowest && input.targets[id] <= highest))) return invalid;
+     const optOut = catalog.config.capital.aociOptOut && !cap.mandatoryOci;
+     const debts = Array.from({ length: cap.monthsIntoQuarter }, (_, k) => companyDebts(catalog, state.entityBooks, period - k)), quarter = debts.reduce((v, n) => v + n, 0);
+-    if ((cap.companyDebts?.owed ?? 0) !== debts[0] || (cap.companyDebts?.quarter ?? 0) !== quarter ||
++    if ((cap.companyDebts?.owed ?? 0) !== debts[0] || (cap.companyDebts?.quarter ?? 0) !== quarter || (cap.companyDebts?.allowance ?? 0) !== companyAllowance(catalog, state.entityBooks, period, 'bank') ||
+         basis.allowance !== row.bank.credit.reduce((v,c) => v+c.allowance,0)+(row.bank.community?.allowance??0) ||
+         basis.dta.lossCarryforward + basis.dta.timing !== row.bank.tax.lossAsset + row.bank.tax.timingAsset + (row.bank.tax.credits?.carried ?? 0) - row.bank.tax.allowance + (optOut ? 0 : row.bank.tax.ociAsset) ||
+         !equal(cap,capitalFrom(catalog,state.bank,period,cap,basis.dta,basis.allowance,() => cap.items))) return invalid;
+diff --git a/denovo/packages/sim/test/owned-company-capital.test.ts b/denovo/packages/sim/test/owned-company-capital.test.ts
+index 1f8a3752..5c2af775 100644
+--- a/denovo/packages/sim/test/owned-company-capital.test.ts
++++ b/denovo/packages/sim/test/owned-company-capital.test.ts
+@@ -136,7 +136,7 @@ describe('a community development corporation that cannot pay its bills',()=>{
+   const {capitalTargets}=s.settings,[now,then]=[cap,blind].map(x=>capitalRoom(x,capitalTargets).byTarget);
+   for(const k of ['cet1','total','leverage'] as const)expect(need(now)[k],k).toBeLessThan(need(then)[k]);
+   // Capital itself, and what the bank has, are what they were.
+-  for(const k of ['cet1','tier1','totalAssets','tangibleEquityRatio'] as const)expect(cap[k],k).toBe(blind[k]);
++  for(const k of ['cet1','tier1','totalAssets','tangibleEquity'] as const)expect(cap[k],k).toBe(blind[k]);
+  });
+  it('is refused in a save where the debts are left out, or are other than its books show',()=>{
+   const {s}=start();
+diff --git a/denovo/packages/sim/test/owned-company-tangible.test.ts b/denovo/packages/sim/test/owned-company-tangible.test.ts
+new file mode 100644
+index 00000000..d7887a4d
+--- /dev/null
++++ b/denovo/packages/sim/test/owned-company-tangible.test.ts
+@@ -0,0 +1,74 @@
++import {describe,expect,it} from 'vitest';
++import {bankConfig} from '@denovo/config';
++import {leafOf} from '../src/accounting/coa';
++import {periodRecord} from '../src/accounting/ledger';
++import {capitalFrom,measuredAssets,type CapitalPosition} from '../src/bank/capital';
++import {classTotal} from '../src/bank/measures';
++import {details} from '../src/businesses/books';
++import {supportNeed} from '../src/corporate/supervision';
++import type {GameState} from '../src/index';
++import {ask,bench,need,sub,takes} from '../bin/community';
++import {openDesk as openSwaps,play as playSwaps,route as swapRoute,swap} from '../bin/customer-derivatives';
++import {lease,openLease,play as playLease,route as leaseRoute} from '../bin/equipment';
++import {competing,play as playMerchant} from '../bin/merchant';
++import {arranger,openDesk as openTrusts,route as trustRoute} from '../bin/securitization';
++
++/**
++ * The bank's tangible equity is measured against its assets with what the companies it owns owe (the owner, 25 December 2026: Stage 34;
++ * 10 §4.1), as the leverage ratio is. Worked here from both ledgers, close by close, on the five lines.
++ */
++const b=bench(),c=b.engine.catalog,rules=bankConfig.capital,critical=rules.criticallyUndercapitalizedTangibleEquityRatio;
++/** The bank's assets at a close with all each company has, before the allowance on its loans, in place of what the bank carries it at. */
++function through(s:GameState,m:number){
++ let n=classTotal(c,periodRecord(s.bank.ledger,m).closing,'asset');
++ for(const x of (s.entityBooks?.children??[]).filter(x=>x.owner===1&&x.since<=m)){
++  const {closing}=periodRecord(x.ledger,m),{order}=details(x,m);
++  n+=classTotal(c,closing,'asset')-Number(closing[leafOf(c.chart,c.roles.allowance)])-classTotal(c,closing,'equity')-(order?.action==='advance'?order.amount:0);
++ }
++ return n;
++}
++const lines:readonly (readonly [string,()=>GameState,(s:GameState)=>unknown])[]=[
++ ['merchant services',()=>competing(false),playMerchant],
++ ['leasing',()=>openLease({line:'leasing',lease,route:leaseRoute}),playLease],
++ ['the securitization office',()=>openTrusts({line:'securitizationOffice',arranger,route:trustRoute}),b.play],
++ ['swaps',()=>openSwaps({line:'swapOffice',swap,route:swapRoute}),playSwaps],
++ ['community development',()=>{const s=b.working(sub,200000000);b.send(s,takes(...ask(s,[{amount:25000000,months:60}])));return s;},b.play],
++];
++describe('the tangible equity ratio of a bank that owns a company',()=>{
++ it.each(lines)('%s: is measured against all the company has, month by month',(_,open,go)=>{
++  const s=open();let owing=0;
++  for(let k=0;k<6||owing<2;k++){
++   expect(k).toBeLessThan(40);
++   const cap=need(s.bank.capital),m=cap.period,assets=through(s,m),equity=classTotal(c,periodRecord(s.bank.ledger,m).closing,'equity');
++   expect(cap.tangibleEquityRatio).toBe(equity/assets);
++   const marks=Math.round(cap.heldToMaturityGain*(1-cap.taxRate));
++   expect(cap.tangibleEquityAllInRatio).toBe((equity+marks)/(assets+marks));
++   if(assets>cap.totalAssets){owing++;expect(cap.tangibleEquityRatio).toBeLessThan(equity/cap.totalAssets);}
++   go(s);
++  }
++ });
++ /** A position with debts of the bank's companies such that its tangible equity is `over` cents above, or below, the line of a critical shortfall. */
++ function edge(over:number){
++  const s=b.opening(),cap=need(s.bank.capital),basis=need(s.bank.capitalBasis),owed=Math.round(cap.tangibleEquity/critical)-cap.totalAssets-over;
++  const of=(debts?:number)=>capitalFrom(c,s.bank,cap.period,{...cap,...(debts===undefined?{}:{companyDebts:{owed:debts,quarter:debts*cap.monthsIntoQuarter}})},basis.dta,basis.allowance,()=>cap.items);
++  return {alone:of(),with:of(owed),owed};
++ }
++ it('decides the critical category, on the line and a cent over it',()=>{
++  expect(edge(0).alone.category).not.toBe('criticallyUndercapitalized');
++  expect(edge(-50).with.category).toBe('criticallyUndercapitalized');
++  expect(edge(50).with.category).not.toBe('criticallyUndercapitalized');
++ });
++ it('decides what capital the parent is asked for: enough to pass the line, and not a dollar more',()=>{
++  const cap=edge(-100000000000).with;
++  // Only the tangible line is short here: the others are put out of the way.
++  const alone:CapitalPosition={...cap,tier1:1e12,cet1:1e12,totalCapital:1e12},ask=supportNeed(c,alone);
++  const after=(n:number)=>(cap.tangibleEquity+n)/(measuredAssets(cap)+n);
++  expect(after(ask)).toBeGreaterThan(critical);
++  expect(after(ask-100)).toBeLessThanOrEqual(critical);
++ });
++ it('of a bank that owns no company is what it was',()=>{
++  const cap=need(b.opening().bank.capital);
++  expect(cap.companyDebts).toBeUndefined();
++  expect(cap.tangibleEquityRatio).toBe(cap.tangibleEquity/cap.totalAssets);
++ });
++});
+diff --git a/denovo/packages/sim/test/owned-company-tier2.test.ts b/denovo/packages/sim/test/owned-company-tier2.test.ts
+new file mode 100644
+index 00000000..373f4d25
+--- /dev/null
++++ b/denovo/packages/sim/test/owned-company-tier2.test.ts
+@@ -0,0 +1,107 @@
++import {describe,expect,it} from 'vitest';
++import {bankConfig,type BankConfig} from '@denovo/config';
++import {leafOf} from '../src/accounting/coa';
++import {periodRecord} from '../src/accounting/ledger';
++import {capitalFrom} from '../src/bank/capital';
++import {classTotal} from '../src/bank/measures';
++import {companyAllowance} from '../src/businesses/books';
++import {externalPayable,groupStatements,parentCatalog} from '../src/corporate/books';
++import {trial} from '../src/corporate/payout';
++import type {GameState} from '../src/index';
++import {ask,bench,company,need,sub,takes} from '../bin/community';
++import {openDesk as openSwaps,play as playSwaps,route as swapRoute,swap} from '../bin/customer-derivatives';
++import {lease,openLease,play as playLease,route as leaseRoute} from '../bin/equipment';
++import {competing,play as playMerchant} from '../bin/merchant';
++import {arranger,openDesk as openTrusts,route as trustRoute} from '../bin/securitization';
++
++/**
++ * The allowance on the loans of the companies the bank owns joins the bank's Tier 2, under the one limit of 1.25% of risk-weighted
++ * assets (10 §2), and the group's by the same rule for every company of the group (the owner, 25 December 2026: Stage 34). Worked here
++ * from the ledgers.
++ */
++const LIMIT=.0125,b=bench(),c=b.engine.catalog;
++/** The same bank under a limit that does not bind, so that what joins is seen whole. */
++const wide=bench({...bankConfig,capital:{...bankConfig.capital,tier2AllowanceCapShareOfRwa:.2}} as BankConfig);
++const reserve=(l:GameState['bank']['ledger'],m:number)=>0-Number(periodRecord(l,m).closing[leafOf(c.chart,'1490')]);
++const set=(s:GameState,m:number,owners:readonly number[])=>(s.entityBooks?.children??[]).filter(x=>owners.includes(x.owner)&&x.since<=m).reduce((n,x)=>n+reserve(x.ledger,m),0);
++const weights=(items:readonly {exposure:number;weight:number}[])=>items.reduce((n,x)=>n+x.exposure*x.weight,0);
++const lent=(x:typeof b,t:typeof sub|typeof company,s=x.opening(t===company))=>{x.working(t,200000000,s);x.send(s,takes(...ask(s,[{amount:25000000,months:60}])));return s;};
++const lines:readonly (readonly [string,boolean,()=>GameState,(s:GameState)=>unknown])[]=[
++ ['merchant services',false,()=>competing(false),playMerchant],
++ ['leasing',true,()=>openLease({line:'leasing',lease,route:leaseRoute}),playLease],
++ ['the securitization office',false,()=>openTrusts({line:'securitizationOffice',arranger,route:trustRoute}),b.play],
++ ['swaps',false,()=>openSwaps({line:'swapOffice',swap,route:swapRoute}),playSwaps],
++ ['community development',true,()=>lent(b,sub),b.play],
++];
++describe('the allowance of a company the bank owns, in the bank’s Tier 2',()=>{
++ it.each(lines)('%s: is counted once beside the bank’s own, up to the limit',(_,lends,open,go)=>{
++  const s=open();let seen=0;
++  for(let k=0;k<8;k++,go(s)){
++   const cap=need(s.bank.capital),basis=need(s.bank.capitalBasis),m=cap.period,own=reserve(s.bank.ledger,m),below=set(s,m,[1]);
++   if(below)seen++;
++   expect(basis.allowance).toBe(own);
++   expect(cap.companyDebts?.allowance??0).toBe(below);
++   expect(cap.tier2).toBe(Math.min(own+below,Math.round(weights(cap.items)*LIMIT)));
++   expect(cap.totalCapital).toBe(cap.tier1+cap.tier2);
++   // With little set aside by the bank itself there is room: a cent over what the company's needs, exactly that, and a cent under.
++   for(const over of [1,0,-1]){
++    const most=Math.round(weights(cap.items)*LIMIT),mine=most-below-over;
++    expect(capitalFrom(c,s.bank,m,cap,basis.dta,mine,()=>cap.items).tier2).toBe(Math.min(most,mine+below));
++   }
++  }
++  // Three of the five lines lend nothing, and their banks' Tier 2 is what it was.
++  expect(seen>0).toBe(lends);
++ });
++ it('comes whole where the limit leaves room, played: Tier 2 is the bank’s own allowance and the company’s, to the cent',()=>{
++  const s=lent(wide,sub);let seen=0;
++  for(let k=0;k<6;k++,wide.play(s)){
++   const cap=need(s.bank.capital),below=set(s,cap.period,[1]);
++   if(below)seen++;
++   expect(cap.tier2).toBe(reserve(s.bank.ledger,cap.period)+below);
++  }
++  expect(seen).toBeGreaterThan(3);
++ });
++ it('leaves out a financial subsidiary’s, which is taken out of the bank’s capital whole, but not from the group’s',()=>{
++  const s=lent(b,sub),m=s.meta.monthIndex-1,books=need(s.entityBooks),as={...books,children:books.children.map(x=>({...x,kind:'financial_sub' as const}))};
++  expect(companyAllowance(c,books,m,'bank')).toBeGreaterThan(0);
++  expect(companyAllowance(c,as,m,'bank')).toBe(0);
++  expect(companyAllowance(c,as,m,'group')).toBe(set(s,m,[1]));
++ });
++ it('is refused in a save where it is left out, or is other than the company’s books show',()=>{
++  const s=lent(b,sub),e=b.engine;
++  expect(e.hash(e.load(e.save(s)))).toBe(e.hash(s));
++  for(const by of [1,-1]){
++   const copy=e.load(e.save(s)),debts=need(copy.bank.companyDebts);debts.allowance=need(debts.allowance)+by;
++   expect(()=>e.load(e.save(copy))).toThrow();
++  }
++  const bare=e.load(e.save(s)),{owed,through}=need(bare.bank.companyDebts);bare.bank.companyDebts={owed,through};
++  expect(()=>e.load(e.save(bare))).toThrow();
++ });
++});
++describe('the group’s Tier 2',()=>{
++ it.each([['a company of the bank',sub],['a company of the holding company',company]] as const)('%s: takes in its allowance, and weighs its loans before it',(_,terms)=>{
++  const s=lent(wide,terms,wide.opening(true));let seen=0;
++  for(let k=0;k<4;k++,wide.play(s)){
++   const parent=need(s.organization.parent),cap=need(need(parent.review).capital),m=cap.period,own=reserve(s.bank.ledger,m),all=set(s,m,[1,2]);
++   if(all)seen++;
++   expect(cap.allowance).toBe(own+all);
++   expect(cap.tier2).toBe(own+all);
++   const books=groupStatements(parentCatalog(wide.engine.catalog),s.bank.ledger,parent.ledger,m,wide.engine.catalog,externalPayable(s,m),s.entityBooks),basis=need(s.bank.capitalBasis);
++   const listed=cap.items.reduce((n,x)=>n+('offBalance' in x&&x.offBalance?0:x.exposure),0),deducted=cap.deductedLossCarryforwardDta+cap.deductedTimingDta+(cap.deductedInvestments??0);
++   // The group's assets are after every allowance; what is weighed is before them.
++   expect(listed).toBe(books.consolidated.assets+own+all-basis.excludedFromAssets-deducted);
++   // The bank's own capital takes in what the bank owns and no more.
++   const bank=need(s.bank.capital);
++   expect(bank.tier2).toBe(own+set(s,m,[1]));
++   expect(classTotal(c,periodRecord(s.bank.ledger,m).closing,'asset')).toBe(bank.totalAssets);
++  }
++  expect(seen).toBeGreaterThan(2);
++ });
++ it('has it in a trial of a payout too, which leaves the companies’ books closed, as of the last close',()=>{
++  const s=lent(wide,company,wide.opening(true)),{catalog}=wide.engine,m=s.meta.monthIndex,twin=structuredClone(s);
++  const {group}=trial(catalog,s,m,{entity:2,amount:0,internal:false},false,false,false);
++  expect(set(s,m-1,[2])).toBeGreaterThan(0);
++  expect(need(group).capital.allowance).toBe(reserve(s.bank.ledger,m-1)+set(s,m-1,[2]));
++  expect(s.bank.ledger.balances).toEqual(twin.bank.ledger.balances);
++ });
++});
