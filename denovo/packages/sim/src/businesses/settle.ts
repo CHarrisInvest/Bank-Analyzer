@@ -573,7 +573,10 @@ export function settleEntities(
   });
   function attempt() {
     const relief = votes.every(({ o, b }) => relieves(c, s, b, o));
-    if (!safe(c, s, month, undefined, relief)) return 'Pre-action capital or supervisory restriction';
+    // As an order is signed, the month's own results are nobody's knowledge: it is refused for what the holding company's standing already bars,
+    // and for what the order itself would do to capital, never because the month is expected to bring the bank or the group under a line.
+    const stands = safe(c, s, month, undefined, relief);
+    if (purse ? parentBars(s, relief).length : !stands) return 'Pre-action capital or supervisory restriction';
     if (overWelfareLimit(c, s, books?.pending ?? [])) return 'Public welfare limit';
     for (const { o, b, p, m } of votes) {
       const held = m && !homeward(s, b, o) && capitalBar(c, s, b, o, quote);
@@ -657,7 +660,7 @@ export function settleEntities(
       entityBooks: awaiting(structuredClone(draft), month),
     };
     closeEntities(c, test, ctx.calendar, month);
-    if (!safe(c, test, month, register, relief)) return 'Funded capital restriction';
+    if ((!purse || stands) && !safe(c, test, month, register, relief)) return 'Funded capital restriction';
     return null;
   }
   const failure = attempt();

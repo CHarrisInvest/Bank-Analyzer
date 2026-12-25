@@ -83,3 +83,15 @@ describe('two orders of one month',()=>{
   b.sign(s,{minimumCashShareOfDeposits:.2});b.play(s);expect(b.child(s,at).committed).toBe(month(s)-1);
  });
 });
+
+it('is not refused for what the month is only expected to bring: a bank on the very line of its capital', () => {
+ const s=engine.load(start),at=need(b.authorize(s,lineOf('settlement'))[0]);
+ // The line is drawn a hair under its ratio at the last close, so that any loss of the month takes it under.
+ const ratio=need(s.bank.capital).leverageRatio,line=engine.catalog.config.capital.pca.find(x=>x.category==='wellCapitalized');
+ if(!line)throw Error('No line');
+ const tight=companyBench({...b.c.config,capital:{...b.c.config.capital,pca:b.c.config.capital.pca.map(x=>x===line?{...x,leverage:ratio-1e-9}:x)}} as Parameters<typeof companyBench>[0]);
+ const order=b.batch(s,[at,'capitalize',10_000_000]);
+ expect(tight.engine.submitDecisions(structuredClone(s),order).ok).toBe(true);
+ // One the holding company's own standing bars is refused at once.
+ const x=structuredClone(s);need(x.organization.parent?.review).debt.late=true;expect(b.allowed(x,order)).toBe(false);
+});

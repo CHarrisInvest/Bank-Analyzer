@@ -77,7 +77,8 @@ describe('money kept apart from the bank’s (A5)',()=>{
   if(month%3===0)throw Error('A month without a tax payment is meant');
   const lent=(change:(x:GameState)=>void)=>{
    const x=structuredClone(s);
-   change(x);sign(x,b.fund(x,'advance',amount));
+   // 2026-12-25, Stage 34 (U4): signed on the books as they are, and changed before it settles. An order over the limit is refused as it is signed now, and the rule asked here is settlement's own.
+   sign(x,b.fund(x,'advance',amount));change(x);
    settleEntities(c,null,x,{phase:'corporate',month,calendar:createCalendar(c.config.game.startDate)});
    const row=need(child(x).history.at(-1));
    return row.order?'lent':need(x.businesses.events.at(-1)).message.replace('insurer #1 advance '+amount+' cents ','');

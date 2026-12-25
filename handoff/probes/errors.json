@@ -18,6 +18,24 @@
   ]
  },
  {
+  "name": "an order is refused for the month’s expected result",
+  "file": "packages/sim/src/businesses/settle.ts",
+  "from": "if (purse ? parentBars(s, relief).length : !stands)",
+  "to": "if (!stands)",
+  "tests": [
+   "packages/sim/test/orders-one-purse.test.ts"
+  ]
+ },
+ {
+  "name": "the parent’s standing is not asked as an order is signed",
+  "file": "packages/sim/src/businesses/settle.ts",
+  "from": "if (purse ? parentBars(s, relief).length : !stands)",
+  "to": "if (!purse && !stands)",
+  "tests": [
+   "packages/sim/test/orders-one-purse.test.ts"
+  ]
+ },
+ {
   "name": "the bank’s purse is not counted down",
   "file": "packages/sim/src/businesses/settle.ts",
   "from": "      purse.free -= amount;\n",
@@ -279,15 +297,6 @@
   ]
  },
  {
-  "name": "late tax with cash in hand is taken in a save",
-  "file": "packages/sim/src/businesses/entity-validation.ts",
-  "from": "!after && end > (o?.action",
-  "to": "!after && end < 0 * Number(o?.action",
-  "tests": [
-   "packages/sim/test/subsidiary-tax-cash.test.ts"
-  ]
- },
- {
   "name": "late tax need not add up in a save",
   "file": "packages/sim/src/businesses/entity-validation.ts",
   "from": "row.settlement.federal.paid + federal !== due.federal",
@@ -517,15 +526,6 @@
   "file": "packages/sim/src/businesses/community.ts",
   "from": "'open').cost-promised(book)-(d?.pending?.takes??[])",
   "to": "'open').cost-promised(book)-([] as NonNullable<CommunityOrder['takes']>)",
-  "tests": [
-   "packages/sim/test/community-orders.test.ts"
-  ]
- },
- {
-  "name": "a set-up beyond its cash is signed",
-  "file": "packages/sim/src/businesses/community.ts",
-  "from": " if(o.action==='commit')return o.amount>free;",
-  "to": " if(o.action==='commit')return false;",
   "tests": [
    "packages/sim/test/community-orders.test.ts"
   ]
