@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1052,
+  "sequence": 1053,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-25T20:08:50.468Z"
+    "heartbeat": "2026-12-25T20:12:32.414Z"
   },
   "base": "06e7a26c436538de65400e2eaa087b21d2746f0b",
   "candidate": "26a397615ebc1452d376a614c9d9e267a1f3dba6",
@@ -5054,6 +5054,13 @@
       "sha256": "9a9a838e5c8d89b079ef7cbd3f086f7d4e7ff7e07a1331ce8007cb940123caba"
     },
     {
+      "path": "s32-f2-handoff.md",
+      "mode": "100644",
+      "blob": "f10fd693eaa3e529996ae46fd1cb57d80841d1ca",
+      "bytes": 11258,
+      "sha256": "8c3d32f3524a7895a92b0d31aa8d6b442db8189ca51e2d6162a3e5a6ac9fef53"
+    },
+    {
       "path": "s32-fix-2.md",
       "mode": "100644",
       "blob": "86af74ab5282ba1593cfb7e933c346178523f12e",
@@ -5115,6 +5122,13 @@
       "blob": "88ee32f1437745f83780ead02f95fdcb2ac7f654",
       "bytes": 13241,
       "sha256": "6aa7c2e7f1f65adc336c9b1ab5d1f48743c2fe865fada6b3526e4527b7e2a3eb"
+    },
+    {
+      "path": "s32-recheck-1.md",
+      "mode": "100644",
+      "blob": "8cbab20097f53e2c8a86244cb689323851a18dfa",
+      "bytes": 2699,
+      "sha256": "4f727efbeb25f109a68be6e5b573e7fa9aa4b5654fd03f23484d9f217e463583"
     },
     {
       "path": "s32-review-brief-b.md",
@@ -5632,9 +5646,9 @@
     "stage": 32,
     "stageBase": "06e7a26c436538de65400e2eaa087b21d2746f0b",
     "lastApprovedStage": 31,
-    "status": "FIXING",
+    "status": "REVIEWING",
     "unit": "Whole stage",
-    "role": "builder",
+    "role": "reviewer",
     "completedUnits": [],
     "fixAttemptsUsed": 1,
     "checks": [],
@@ -5687,7 +5701,8 @@
       "Stage 33 units 1 and 2 corrected (928458b9; s33-u2-handoff-c.md, s33-u12-c.patch.txt), 18 minutes; recheck by e1, GitHub started. Stage 34 part 1, the four repairs, begun in a session of its own on claude/phase-9-stage-34-repairs, base 09658469 (s34-session-brief-b.md).",
       "Stage 32, whole-stage correction round 1 of 2 after its full review: one batch to its builder (s32-fix-2.md), 25 December 2026.",
       "Stage 33 units 1 and 2: early review PASS on the recheck by e1 (d112a4c0; s33-e1-recheck.md), GitHub 4,632 of 4,633, the known one (s33-suite-d.md). Unit 3 given to the same session on the combined version 09658469, on the owner's word that further sessions be used where they help.",
-      "The final chain on GitHub tried on Stage 32's landed tree fd8114cc (run 51836224293): all fourteen steps by the same commands and judgment, the same hashes and marked lines as the local chain, 88 browser cases exactly once, 20 minutes (s32-suite-c-chain-trial.md)."
+      "The final chain on GitHub tried on Stage 32's landed tree fd8114cc (run 51836224293): all fourteen steps by the same commands and judgment, the same hashes and marked lines as the local chain, 88 browser cases exactly once, 20 minutes (s32-suite-c-chain-trial.md).",
+      "Stage 32 round 1 of 2 handed in READY (37 minutes; s32-f2-handoff.md), tree 26a39761. The study misses its band at the base case by revenue, 251,877 accounts for 250,000: kept. GitHub started (b87d8a30). Recheck by p1 and p2, and a fresh full review by v1, since a fix changed how a bill is reckoned (s32-recheck-1.md)."
     ],
     "assumptions": [],
     "reviewFindings": [
@@ -5733,10 +5748,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Stage 32's builder mends the batch in the main tree; GitHub with the chain; recheck by p1 and p2; a fresh final reviewer; records; W13; commit"
+    "nextAction": "p1, p2 and v1 on tree 26a39761; GitHub; records; W13; chain on GitHub; commit"
   },
-  "parent": "c50d8f72f7b6197548f5ae58f117bda1e74ae62a",
+  "parent": "255e801c820c3ac69598b84d7d153d4954b38531",
   "event": "save",
-  "nonce": "ce666584-3414-4b8c-aa9e-adf8644a225f",
-  "recordedAt": "2026-12-25T20:08:50.468Z"
+  "nonce": "4420ed5f-c091-4c1d-8af4-70f973c635e0",
+  "recordedAt": "2026-12-25T20:12:32.414Z"
 }
