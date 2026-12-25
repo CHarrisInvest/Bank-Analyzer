@@ -107,7 +107,7 @@ const rowOf=(h:ReturnType<typeof last>)=>({month:h.month,offers:h.offers.length,
 export function example(){
  const b=bench(),out=[];
  for(const t of [terms,sub,company]){
-  const s=b.working(t,600000000);
+  const s=b.working(t,250000000);
   b.sign(s,{modes:{staffing:'policy'}});
   const start=limits(b,s);
   b.send(s,{policy:t.line==='communityDesk'?{...bounds,total:start.cap}:bounds});
