@@ -91,6 +91,9 @@ export function schedule(catalog: Catalog, p: AuthorityProfile, terms: BusinessT
   } else if (terms.insurer) {
     // The state looks at a new insurer longer than at an agency: its plan, its actuary's opinion and its officers.
     filings.push({kind:'license',due:filed+catalog.config.insurer.license.months+extra,cost:catalog.config.insurer.license.filing/100});
+  } else if (terms.titleCompany) {
+    // Its home state's license (12 §3, row 38). Other states are filed for once it works.
+    filings.push({kind:'license',due:filed+catalog.config.titleCompany.state.months+extra,cost:catalog.config.titleCompany.state.filing/100});
   } else if (terms.line === bankingLine) {
     // A broker-dealer of its own (12 §3, row 32), registered like the group's other one (row 27).
     filings.push({kind:'license',due:filed+cfg.licenseMonths+extra,cost:0});

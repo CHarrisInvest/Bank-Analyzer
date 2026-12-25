@@ -262,6 +262,10 @@ parent advances and full repayment. Eliminate the matching receivable and
 payable only after testing limits. Exclude advance proceeds from independent
 downstream capacity. Live books have no affiliate lending program.
 
+**9.31.15 and 29, 25 December 2026.** Premiums a title company holds for its title
+insurer are owed (2320), no income, no security for an advance and no cash for tax,
+bills or a dividend. Its fees and its part of premiums are HI 5.l.
+
 ### 4.5 Governance and posting authority (8.5, 16 December 2026)
 
 Keep minutes separately from legal books. Approval, vote, counter,
