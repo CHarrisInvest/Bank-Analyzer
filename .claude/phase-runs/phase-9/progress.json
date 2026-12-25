@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1033,
+  "sequence": 1034,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-25T19:16:04.316Z"
+    "heartbeat": "2026-12-25T19:16:26.561Z"
   },
   "base": "06e7a26c436538de65400e2eaa087b21d2746f0b",
   "candidate": "06f6915e201c9e951a004cc1494d13386a9b5f24",
@@ -5146,53 +5146,15 @@
     }
   ],
   "progress": {
-    "stage": 31,
-    "stageBase": "7bb1b891d864332a275548a263a5be87ad85fd09",
+    "stage": 32,
+    "stageBase": "06e7a26c436538de65400e2eaa087b21d2746f0b",
     "lastApprovedStage": 31,
-    "status": "DONE",
+    "status": "PLANNED",
     "unit": "Whole stage",
     "role": "coordinator",
-    "completedUnits": [
-      "whole stage: title company"
-    ],
-    "fixAttemptsUsed": 2,
-    "checks": [
-      {
-        "id": "s31-verify-1",
-        "command": "pnpm verify",
-        "result": "interrupted",
-        "exit": null,
-        "evidence": "s31-verify-1-cut.md"
-      },
-      {
-        "id": "s31-verify-2",
-        "command": "pnpm verify",
-        "result": "passed",
-        "exit": 0,
-        "evidence": "s31-verify-summary.json"
-      },
-      {
-        "id": "s31-github-suite",
-        "command": "suite.sh push e418c63a (run 51810931789)",
-        "result": "passed",
-        "exit": 0,
-        "evidence": "s31-suite-n.md"
-      },
-      {
-        "id": "s31-w13",
-        "command": "w13.sh, three alternating pairs of sim:run --months 120 --budgets --strict",
-        "result": "passed",
-        "exit": 0,
-        "evidence": "s31-w13.md"
-      },
-      {
-        "id": "s31-supplied-1",
-        "command": "pnpm sim:run --months 120 --checkpoints",
-        "result": "passed",
-        "exit": 0,
-        "evidence": "s31-supplied-1.md"
-      }
-    ],
+    "completedUnits": [],
+    "fixAttemptsUsed": 0,
+    "checks": [],
     "decisions": [
       "Owner, 24 December 2026: the bank holds tax-credit investments itself; the 15% limit covers the bank and its subsidiaries only; 7.5.10 amended (owner-answers-s30-s31.md). Stage 30 in two units; unit b has an early review. Stage 31 is built in a second session at the same time (s31-session.md).",
       "Unit a of Stage 30 built (s30-a1-handoff.md), READY after 45 minutes; full suite and probes on GitHub. Unit b started on it by a new builder, with an early review of its tax design and pure schedule before they are wired in.",
@@ -5276,14 +5238,14 @@
       "For Stage 34, from u1: a title company's signing check takes the parent's free cash without the parent's bills of the month; an order within some $4,400 of all of it is signed and then refused at settlement. With the batches of capital."
     ],
     "blockers": [],
-    "wholeStagePass": true,
-    "localGatesPass": true,
-    "ciRun": "51833087952",
-    "ciCheck": "160252059336",
-    "nextAction": "Stage 32 Processing: second reviewer, one batch of corrections, land"
+    "wholeStagePass": false,
+    "localGatesPass": false,
+    "ciRun": null,
+    "ciCheck": null,
+    "nextAction": "Land the joined Stage 32 (s32-merged.patch.txt); second reviewer p2; one batch of corrections"
   },
-  "parent": "57676b7f7941c3e7b62aa0d6e0d19250bebe8da4",
+  "parent": "3a326ee8c706a9ab77e8e5800aa29b35eb906fec",
   "event": "save",
-  "nonce": "a3e9ad52-e267-404d-bddc-40c4b992a0d2",
-  "recordedAt": "2026-12-25T19:16:04.316Z"
+  "nonce": "2bbd3651-a9e4-418d-a5d6-f84c974923fe",
+  "recordedAt": "2026-12-25T19:16:26.561Z"
 }
