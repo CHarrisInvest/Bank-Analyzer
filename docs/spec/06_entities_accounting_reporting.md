@@ -266,11 +266,6 @@ downstream capacity. Live books have no affiliate lending program.
 insurer are owed (2320), no income, no security for an advance and no cash for tax,
 bills or a dividend. Its fees and its part of premiums are HI 5.l.
 
-**9.32.14–15 and 28, 25 December 2026.** What the bank bills a processor for its people
-and platforms recovers what they cost it and no more, at market terms, and is eliminated.
-Left unpaid it is a covered credit, inside the limits above and at 130% of that month's
-bills to outside clients. The rest comes off both books in the same month.
-
 ### 4.5 Governance and posting authority (8.5, 16 December 2026)
 
 Keep minutes separately from legal books. Approval, vote, counter,

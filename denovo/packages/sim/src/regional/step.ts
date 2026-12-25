@@ -9,12 +9,14 @@
  *
  * Random draws come from one generator in a fixed order: for each of the three variables its
  * areas then its counties, then commercial property, deposits and population by county. Without
- * a generator nothing is drawn and every term only fades.
+ * a generator nothing is drawn and every term only fades. What a storm does to a county's jobs and
+ * income is added to its own terms, and fades as they do.
  */
 import { exp, log } from '../core/dmath';
 import type { Rng } from '../core/rng';
 import { MONTHS_PER_YEAR } from '../core/time';
 import { past, type MacroModel, type MacroState } from '../macro/state';
+import type { Jolt } from '../shocks/effects';
 import { TERM_AT, TERM_VARIABLES, YEARLY_SERIES, type RegionalModel, type VariableModel } from './model';
 import { driverOf, employmentOf, GROWTH_AT, sectorEffect, YEARLY_AT, type RegionalState } from './state';
 
@@ -28,7 +30,7 @@ function nationalGrowth(macro: MacroModel, national: MacroState, series: number)
   return now > 0 && before > 0 ? MONTHS_PER_YEAR * log(now / before) : 0;
 }
 
-export function stepRegional(model: RegionalModel, macro: MacroModel, state: RegionalState, national: MacroState, rng: Rng | null): void {
+export function stepRegional(model: RegionalModel, macro: MacroModel, state: RegionalState, national: MacroState, rng: Rng | null, jolt: Jolt | null = null): void {
   const { count, areaCount, areaOf, config } = model;
   const draw = rng ? () => rng.normal() : () => 0;
   model.sectors.forEach((sector, k) => {
@@ -57,10 +59,12 @@ export function stepRegional(model: RegionalModel, macro: MacroModel, state: Reg
         state.housingLevel[a] = (state.housingLevel[a] as number) + (state.areaTerm[i] as number) / MONTHS_PER_YEAR;
       }
     }
+    const struck = jolt?.[v];
     for (let c = 0; c < count; c++) {
       const i = v * count + c;
       const before = state.countyTerm[i] as number;
-      const now = variable.countyPersistence * before + (variable.countyShock[c] as number) * draw();
+      let now = variable.countyPersistence * before + (variable.countyShock[c] as number) * draw();
+      if (struck && struck[c]) now += struck[c] as number;
       state.countyTerm[i] = now;
       own[i] = variable.countyKind === 'deviation' ? MONTHS_PER_YEAR * (now - before) : now;
     }

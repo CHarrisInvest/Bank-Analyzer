@@ -20,6 +20,8 @@ function check(ok: unknown): asserts ok {
   if (!ok) throw new RangeError('Invalid retained runoff evidence');
 }
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+/** A file as the credit pass left it: what it goes on missing is added after, when the month's interest accrues. */
+const settled = (file: MaterialLoan | undefined) => file && { ...file, arrears: undefined };
 
 type Observed = {
   title: LedTitle;
@@ -179,7 +181,7 @@ export function openRetainedRunoff(c: Catalog, s: GameState, titles: readonly Le
         current('closed');
         const index = rows.findIndex(x => x.title.loan.id === title.loan.id);
         const row = rows[index], sealed = evidence[index];
-        check(row && sealed && same(terminal[index], material.loans.find(x => x.id === row.runoff.loan)) &&
+        check(row && sealed && same(settled(terminal[index]), settled(material.loans.find(x => x.id === row.runoff.loan))) &&
           same(read(row), sealed) && same(title, sealed.title) && same(receipt, sealed.receipt));
         // Keep even nested terms in the returned loan separate from the
         // private evidence in case the same close is read again.

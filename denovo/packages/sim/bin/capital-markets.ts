@@ -140,14 +140,13 @@ export function shared(b:Bench,s:GameState,line:string){
  * What a subsidiary of the holding company would carry of the bank's common costs a month, over the last twelve, if its own people and work
  * weighed the bank's pools as those of catalog 27's broker-dealer do (9.17.9). The accounts charge it nothing (9.28.39): this is for the study
  * alone. `allocate` puts a dealer's weights in the place of its distribution row at the bank, so the line stands in for that dealer here.
- * `beside` names a row of the bank's own for the line, taken from the same split: with the subsidiary weighing the pools it bears less.
  */
-export function wouldShare(b:Bench,s:GameState,line:string,beside?:string){
+export function wouldShare(b:Bench,s:GameState,line:string){
  return Object.fromEntries((['revenue','rwa'] as const).map(method=>[method,Math.round(s.management.history.slice(-12).reduce((n,h)=>{
   const rows=unpack(b.engine.catalog,h),own=need(rows.find(f=>f.line===line&&f.entity>2));
   if(rows.some(f=>f.line==='brokerDealer'))throw Error('The group has a broker-dealer of catalog 27');
-  const split=allocate([...rows.map(f=>f===own?{...f,line:'brokerDealer'}:f),fact('brokerDealer','referrals.study')],method);
-  return split.filter((f,k)=>k===split.length-1||f.product===beside).reduce((v,f)=>v+f.allocated+f.overhead,n);
+  const charged=need(allocate([...rows.map(f=>f===own?{...f,line:'brokerDealer'}:f),fact('brokerDealer','referrals.study')],method).at(-1));
+  return n+charged.allocated+charged.overhead;
  },0)/12)])) as {revenue:number;rwa:number};
 }
 /** A sweep of the study in a few lines, on the desk's own costs and with the bank's shared by either method: those it is charged, or those it would carry. */

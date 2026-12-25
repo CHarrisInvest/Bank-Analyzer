@@ -4,7 +4,7 @@ import {invalidInsurers} from './insurer';
 import {invalidCommunity,invalidCredits} from './community-validation';
 import {invalidTitleCompanies} from './title-company';
 import {standingOf} from './insurer-capital';
-import {invalidDataServices,offMarket} from './data-services';
+import {invalidDataServices} from './data-services';
 import {invalidSyndications} from './syndications';
 import {invalidTrusts} from './securitization';
 import {dealerStanding} from './dealer';
@@ -73,7 +73,6 @@ export function businessProblem(catalog: Catalog, state: GameState, projection =
       || c.jurisdiction !== state.setup.homeState || c.signed < 1 || c.consent < c.signed || c.consent > next
       || (c.pending && !available(c, c.pending, next))) return invalid;
     if(c.terms.agency&&c.terms.agency.state!==c.jurisdiction)return invalid;
-    if(offMarket(catalog,state,c))return invalid;
     if(c.terms.insurer&&c.terms.insurer.state!==c.jurisdiction)return invalid;
     if(c.relicensing&&invalidLicenses(catalog,state,c,next,ids))return invalid;
     if(c.terms.wealth?.dealer&&c.status==='effective'&&(dealerStanding(catalog,state,c.id)?.excess??0)<0)return invalid;

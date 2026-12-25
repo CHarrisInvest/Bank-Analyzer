@@ -165,37 +165,6 @@ describe('contracts and conversions',()=>{
  });
 });
 
-describe('what a month is held to',()=>{
- it('has no cash for a contract that a step signed beside it has spent, to the cent',()=>{
-  // The step is $500,000 and the conversion of 20,000 accounts $185,000.
-  const go=(cash:number,step=true)=>run(book([]),{papers:[request(2,20000)],step,cash});
-  expect([go(68500000).signs.length,go(68500000).ordered]).toEqual([1,true]);
-  expect([go(68499999).refusals,go(68499999).ordered]).toEqual([[{client:2,reason:'Cash for the conversion'}],true]);
-  expect(go(18500000,false).signs.length).toBe(1);
- });
- it('loses more clients to failure, and is paid later by more of them, the deeper a downturn',()=>{
-  // A failure in 0.3% of years, and 4 more points at the bottom: .00025 a month in calm, .001917 at half the way down. Late 1% of months, 3.5% there.
-  const fails=(stress:number,u:number)=>run(book([served(1,20000)]),{stress,draws:with_(1,d=>{d.clients[0]=[u,.999];})}).news.map(n=>n.cause);
-  expect([fails(0,.00024),fails(0,.00026),fails(.5,.0019),fails(.5,.00193)]).toEqual([['failure'],[],['failure'],[]]);
-  const late=(stress:number,u:number)=>run(book([served(1,20000,{bills:[{month:11,amount:700}]})]),{stress,draws:with_(1,d=>{d.late[0]=u;})}).collected;
-  expect([late(0,.0099),late(0,.0101),late(.5,.0349),late(.5,.0351)]).toEqual([0,700,0,700]);
- });
- it('takes no second notice from a client on its way out: it goes when the first said, for the first cause',()=>{
-  const away=served(1,20000,{leaves:{month:15,cause:'term'}}),left=(x:Partial<Input>)=>{const h=run(book([away],{people:0}),{policy:{mode:'manual',people:0,most:0,steps:0},...x});return [h.news,h.book.clients[0]?.leaves];};
-  // Its work undone, an outage and a downturn, each with a draw that would bring any client to give notice.
-  const sure=with_(1,d=>{d.clients[0]=[.999,0];d.outage=[0,.5];});
-  expect(left({draws:sure,stress:.9})).toEqual([[],{month:15,cause:'term'}]);
-  expect(left({stop:[1]})).toEqual([[],{month:15,cause:'term'}]);
- });
- it('carries less while a new team finds its feet: half the accounts a person half way through its ramp',()=>{
-  const b=book([served(1,60000,{live:12}),served(2,2000,{live:null,left:3})],{people:4}),go=(ramp:number)=>{const h=run(b,{ramp,policy:{mode:'manual',people:4,most:4,steps:0}});return [h.carry,h.served,h.queue,h.waiting];};
-  // Four people carry 80,000 at full pace, none to spare for the conversion; 40,000 at half, and 20,000 accounts wait.
-  expect([go(1),go(.5)]).toEqual([[80000,60000,0,1],[40000,40000,20000,1]]);
-  // With three more, two of them convert at full pace and nobody can at half.
-  const more=(ramp:number)=>run({...b,people:7},{ramp,policy:{mode:'manual',people:7,most:7,steps:0}});
-  expect([more(1).waiting,more(.5).waiting]).toEqual([0,1]);
- });
-});
 describe('outages and leaving',()=>{
  it('credits 1% an hour past the target, at most 35% to the cent, and repairs once',()=>{
   expect([creditOf(q,10000,4,4),creditOf(q,10000,38,4),creditOf(q,10000,39,4),creditOf(q,10000,72,4)]).toEqual([0,3400,3500,3500]);

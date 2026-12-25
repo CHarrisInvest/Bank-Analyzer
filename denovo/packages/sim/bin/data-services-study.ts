@@ -58,12 +58,12 @@ export function agree(c:Catalog,r:Resources,x:ServiceQuote){
  return {z,bands};
 }
 export type Basis='own'|'revenue'|'rwa'|'wouldRevenue'|'wouldRwa';
-/** What a month at work bears of the bank's common costs beyond the charge it pays, cents: by the accounts as they are kept, and as they would be if the subsidiary's own people and work weighed the bank's pools too, the bank's row and its own together. */
+/** What a month at work bears of the bank's common costs beyond the charge it pays, cents: by the accounts as they are kept, and as they would be if the subsidiary's own people and work weighed the bank's pools too. */
 export interface Shared {readonly kept:{revenue:number;rwa:number};readonly would:{revenue:number;rwa:number};readonly charge:number}
-/** A processor of the study: its pay as it opens, the charge of the months the common costs are measured in, and those costs on one basis. On its own books it bears the charge alone. */
-export function installed(costs:Shared,basis:Basis,wage:number,least:number):Resources{
+/** A processor of the study: its pay and charge as it opens, and the common costs on one basis. On its own books it bears the charge alone. */
+export function installed(costs:Shared,basis:Basis,wage:number,charge:number,least:number):Resources{
  const by=basis==='revenue'||basis==='wouldRevenue'?'revenue' as const:'rwa' as const;
- return {wage,prices:1,charge:costs.charge,shared:basis==='own'?0:costs[basis==='revenue'||basis==='rwa'?'kept':'would'][by],setup:2_000_000*$,least};
+ return {wage,prices:1,charge,shared:basis==='own'?0:costs.kept[by]+(basis==='revenue'||basis==='rwa'?0:costs.would[by]),setup:2_000_000*$,least};
 }
 export const BASES=['own','revenue','rwa','wouldRevenue','wouldRwa'] as const;
 export type Row={basis:Basis;z:Study;bands:ReturnType<typeof againstBands>};

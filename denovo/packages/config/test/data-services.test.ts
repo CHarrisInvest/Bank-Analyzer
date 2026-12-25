@@ -1,6 +1,6 @@
 import {expect,it} from 'vitest';
 import raw from '../data/businesses/data-services.json' with {type:'json'};
-import {atMarket,businessCommandSchema,dataServices,dataServicesSchema,servicesMandate,servicesOrder,type BusinessTerms} from '../src/index';
+import {businessCommandSchema,dataServices,dataServicesSchema,servicesMandate,servicesOrder,type BusinessTerms} from '../src/index';
 
 const mandate={licensor:'Licensor',people:2,person:900000,platform:1000000,accepted:true,approved:true} as const;
 const launch=(terms:unknown)=>businessCommandSchema.safeParse({month:1,id:1,action:'launch',terms}).success;
@@ -25,11 +25,7 @@ it('names no bank: a client is a number',()=>{
 });
 it('takes the agreement at the market’s price or up to twice it, with this line alone',()=>{
  expect(servicesMandate.safeParse(mandate).success).toBe(true);
- // To the cent at opening prices, and where prices have risen by three tenths: $11,700 and $13,000.
- const at=(prices:number,x:object={})=>atMarket(dataServices,{...mandate,...x},prices);
- for(const x of [{person:899999},{person:1800001},{platform:999999},{platform:2000001}])expect(at(1,x),JSON.stringify(x)).toBe(false);
- expect([at(1),at(1,{person:1800000,platform:2000000}),at(1.3),at(1.3,{person:1170000}),at(1.3,{person:1170000,platform:1300000}),at(1.3,{person:1169999,platform:1300000}),at(1.3,{person:2340000,platform:2600000}),at(1.3,{person:2340001,platform:2600000})]).toEqual([true,true,false,false,true,false,true,false]);
- for(const x of [{people:0},{accepted:false},{approved:false},{licensor:' '}])expect(servicesMandate.safeParse({...mandate,...x}).success,JSON.stringify(x)).toBe(false);
+ for(const x of [{person:899999},{person:1800001},{platform:999999},{platform:2000001},{people:0},{accepted:false},{approved:false},{licensor:' '}])expect(servicesMandate.safeParse({...mandate,...x}).success,JSON.stringify(x)).toBe(false);
  expect(launch({line:'processing',route:build,dataServices:mandate})).toBe(true);
  expect(launch({line:'processing',route:{...build,platformCents:build.platformCents-1},dataServices:mandate})).toBe(false);
  expect(launch({line:'processing',route:{...build,producers:501},dataServices:mandate})).toBe(false);
