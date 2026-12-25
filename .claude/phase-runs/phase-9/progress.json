@@ -2,21 +2,21 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 894,
+  "sequence": 895,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-25T04:32:26.577Z"
+    "heartbeat": "2026-12-25T04:38:27.932Z"
   },
   "base": "204a2564c110d888860d9625e2e600e80d657f30",
-  "candidate": "f2005aad1392c0baccced0b955a7789d694ba135",
+  "candidate": "440bea8c442cc8f79b0ad4b663c3c9554a75c179",
   "files": [
     {
       "path": "denovo/README.md",
       "mode": "100644",
-      "blob": "7323638c4ab39be9aa0c10565880a0df01c63a94",
-      "bytes": 579688,
-      "sha256": "de2319a81a068a78bcbaad275af4c7a1f86fc4b611eb65176848e55f1debb4a3"
+      "blob": "47a7415fbdc00e507b557e9dedb5b2457b5f87f5",
+      "bytes": 580673,
+      "sha256": "24a3f55be10c3839e66143cacc74ebee2f0fe646fecb5ab0dbfdb5bba2476d98"
     },
     {
       "path": "denovo/packages/config/data/accounting/coa.json",
@@ -567,23 +567,23 @@
     {
       "path": "docs/spec/24_design_decisions_and_realism_notes.md",
       "mode": "100644",
-      "blob": "c8b18bd0e9afa31c102a7ae8c91b35871772d605",
-      "bytes": 1186236,
-      "sha256": "84ef60028ef549f5bba6e3ebdfcee084ef96c1b831615b6a61bdab0cfea20d34"
+      "blob": "a8f8f9571dd1d859d49e5ec086059548db58e1e7",
+      "bytes": 1186643,
+      "sha256": "11c6d4d54ca392c7650c897271492420167e04f3d4547e0da0e15eda06093191"
     },
     {
       "path": "docs/spec/OWNER_DECISIONS.md",
       "mode": "100644",
-      "blob": "c2ff4daa4bb79a0c7495f6f292a2c99e2720571d",
-      "bytes": 618740,
-      "sha256": "f730c15981a721e08f0b07bb5f5892d3ff3d1952f005eef2c8b92391a00c9d0d"
+      "blob": "aeaf32f26b7b7770af5bb59338035c82b70d3ff3",
+      "bytes": 620230,
+      "sha256": "83dbbeda86f0307e40522c2b6f490b3a60e8c6ea9519968670fd5c0ebfb254f7"
     },
     {
       "path": "docs/spec/STATUS.md",
       "mode": "100644",
-      "blob": "c21f2274e9e73e3aabab98a22a9977bd1e0ee91e",
-      "bytes": 287003,
-      "sha256": "804d25c45770f8f1a9b9b190712868015bf29b3401f068fa033f82fec961f53e"
+      "blob": "1b99fec3b2439c422e2dd29b392641b451bb07e5",
+      "bytes": 289058,
+      "sha256": "7546bd727379e96c36c74dc5678fce5f286f581d314bc288bb1221d370f6f545"
     }
   ],
   "evidence": [
@@ -4340,6 +4340,20 @@
       "sha256": "b1fdc754b0fcfd48e048136c00595e5267f7b709032ec48dff196344ff5586f3"
     },
     {
+      "path": "s30-fw1a-handoff.md",
+      "mode": "100644",
+      "blob": "d32b334b495290fcf3d35e4e0d13aec8d95ccff9",
+      "bytes": 3864,
+      "sha256": "d18efab0097690389dd5683f0660b6387e6ede3c7bd50956b591483e02a4a8cb"
+    },
+    {
+      "path": "s30-fw1b-handoff.md",
+      "mode": "100644",
+      "blob": "9208d346df7d08c9ed11ee5b61a7e830ade74d4e",
+      "bytes": 5008,
+      "sha256": "13e6a51f3540b50719245deab316f9c1debbd43f0e9594cab3fe699f76f2fdc1"
+    },
+    {
       "path": "s30-i-brief.md",
       "mode": "100644",
       "blob": "90880507fd53000b6c233edbc42b56efc950bb17",
@@ -4403,6 +4417,20 @@
       "sha256": "ee11365e5bdb5bfec0cddb217e05143bcf5b12e6751690e49a9579d20d86106e"
     },
     {
+      "path": "s30-probes-c-errors.json",
+      "mode": "100644",
+      "blob": "d137e14532a61f77002b7cdc783bb78efe159229",
+      "bytes": 26003,
+      "sha256": "49529bfb4c9838fb68d42d8029e8733d59be72726a68d8478ff51b74c29a1487"
+    },
+    {
+      "path": "s30-probes-c-play.txt",
+      "mode": "100644",
+      "blob": "92ebd8bb8512654804adc36490fa1e3057f594f8",
+      "bytes": 2865,
+      "sha256": "ee11365e5bdb5bfec0cddb217e05143bcf5b12e6751690e49a9579d20d86106e"
+    },
+    {
       "path": "s30-rb0-report-2.md",
       "mode": "100644",
       "blob": "1e4259843b4eb5260dcca2a6d9c117b828ae507c",
@@ -4415,6 +4443,13 @@
       "blob": "149d185407464e613c86056c02c04ef35b7189c7",
       "bytes": 8242,
       "sha256": "158e9ac17774fec615669ac4ebc179f45c41c35a564f5d285fae35d1bbd9a36f"
+    },
+    {
+      "path": "s30-review-brief-2.md",
+      "mode": "100644",
+      "blob": "0e70e2477b03f2d4eff355fad16802069c4c72c4",
+      "bytes": 1780,
+      "sha256": "eeb00e55db626ff490e23517898435cf60c841dfca1300510bdc4bf362472440"
     },
     {
       "path": "s30-review-brief.md",
@@ -4799,9 +4834,9 @@
     "stage": 30,
     "stageBase": "204a2564c110d888860d9625e2e600e80d657f30",
     "lastApprovedStage": 29,
-    "status": "FIXING",
+    "status": "REVIEWING",
     "unit": "Whole stage",
-    "role": "builder",
+    "role": "reviewer",
     "completedUnits": [
       "a: routes, CDFI money, the 15% limit",
       "b: tax credits, impairment, CRA, brand, study"
@@ -4818,7 +4853,8 @@
       "Unit b of Stage 30 built and handed in READY (s30-b1-handoff.md), tree c4d155fa: full suite and probes on GitHub; whole-stage review by two fresh reviewers p1, p2 on side copy w30; integration records begun. Whole-stage correction rounds used: 0 of 2.",
       "Stage 31 round 1 handed in at 04:02 UTC (commit ce0f23e5, s31-fix-1-handoff.md): recheck by v1 and GitHub now; as it changes what is saved, the full review is repeated on the merged version after Stage 30, by a fresh reviewer, and covers the merge.",
       "Whole-stage correction round 1 of 2 of Stage 30 opened 25 December 2026, about 04:20 UTC, one batch, each original builder its own part (s30-fix-w1.md).",
-      "Stage 31 round 1 rechecked by v1 on ce0f23e5: PASS, nothing new (s31-v1-report-2.md). Next for 31: GitHub's play, then the merge onto Stage 30 with a fresh full review."
+      "Stage 31 round 1 rechecked by v1 on ce0f23e5: PASS, nothing new (s31-v1-report-2.md). Next for 31: GitHub's play, then the merge onto Stage 30 with a fresh full review.",
+      "Whole-stage round 1 of 2 of Stage 30 handed in READY by both builders (15 and 17 minutes; s30-fw1a-handoff.md, s30-fw1b-handoff.md). As it changes what is saved and the group's stress loss, the full review is repeated by two fresh reviewers q1, q2 on side copy w30c."
     ],
     "assumptions": [],
     "reviewFindings": [
@@ -4839,10 +4875,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Unit a and unit b builders at work on s30-fix-w1.md; then GitHub, recheck; Stage 31 recheck by v1"
+    "nextAction": "Full review of 30 (q1, q2), GitHub suite 30c, records; then W13, chain, commit; then merge Stage 31"
   },
-  "parent": "76787c022be0a94a9ec369f563e29bfd444288e4",
+  "parent": "346bb771602bbfd1bd2e868b7782352531f2ba51",
   "event": "save",
-  "nonce": "04fefc23-3a5e-4397-a783-a84c084907bd",
-  "recordedAt": "2026-12-25T04:32:26.577Z"
+  "nonce": "89297392-e6d1-4b3e-8a97-357aaf82579a",
+  "recordedAt": "2026-12-25T04:38:27.932Z"
 }
