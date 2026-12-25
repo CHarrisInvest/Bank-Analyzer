@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 832,
+  "sequence": 833,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-25T01:24:48.048Z"
+    "heartbeat": "2026-12-25T01:26:47.592Z"
   },
   "base": "204a2564c110d888860d9625e2e600e80d657f30",
-  "candidate": "ee8fc90e668a7b1604638a663b1286e9af1d49fd",
+  "candidate": "842af935d2e85ef5abb0b7ca257d4dccc0b48025",
   "files": [
     {
       "path": "denovo/packages/config/data/accounting/coa.json",
@@ -66,6 +66,13 @@
       "blob": "f76eebf8b36b56bb8bfbb5f09b75c37e31a5685f",
       "bytes": 1986,
       "sha256": "8b0bc475935c32c1f9889e986c65ebb7a4ea22f2c33318930405195fb7be342f"
+    },
+    {
+      "path": "denovo/packages/sim/src/businesses/community-book.ts",
+      "mode": "100644",
+      "blob": "801ef86d8a3b9da3350d20ac84da502fe4d7e92f",
+      "bytes": 13894,
+      "sha256": "c14bab673ec8fda22ea0529b9f0dcb2cee21c8c6c870947124187a20dc8f2795"
     },
     {
       "path": "denovo/packages/sim/src/save/identity.ts",
@@ -4067,8 +4074,8 @@
     "ciCheck": null,
     "nextAction": "Builder of unit a on the main tree (s30-brief.md, s30-a-orders.md)"
   },
-  "parent": "db16c2acd8e693b987fd619db9574432e89fbe7c",
+  "parent": "0321df6d432771258f1127cea2a5183b8100b131",
   "event": "save",
-  "nonce": "6f2dbe86-b723-40e5-a916-978a22ca2ac2",
-  "recordedAt": "2026-12-25T01:24:48.048Z"
+  "nonce": "1e5dfffe-659a-400f-b30a-ccaa8a66ce4f",
+  "recordedAt": "2026-12-25T01:26:47.592Z"
 }
