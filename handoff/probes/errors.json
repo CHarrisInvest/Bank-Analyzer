@@ -130,7 +130,7 @@
  {
   "name": "a mark on a quiet month",
   "file": "packages/sim/src/shocks/shocks-validation.ts",
-  "from": "if (!events.length) return wrong;",
+  "from": "!events.length || ",
   "to": "",
   "tests": [
    "packages/sim/test/shocks-save.test.ts"

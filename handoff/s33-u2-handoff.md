@@ -2,8 +2,25 @@
 
 Branch `claude/phase-9-stage-33`; measured from a9a7ad6e. Read `s33-u1-handoff.md` first: the record, the draw and the off switch are there.
 
+## Correction round, 25 December 2026 (the early review of c91cf601)
+**B1. Loans of which others hold a part** (`shocks-parts.test.ts`, 6 tests). A credit the bank leads on an office building; the same with a part sold on by title, which is a titled part on real property; a part of a business loan the bank made alone; and SBA files with their covered part sold, pooled and one kept by itself. Each is struck in its month and followed to its end; what the holders are told is reckoned in the test in whole cents, once. A part of a loan made *alone* on real property could not be had: no bank of the invented county market took one, so the led credit's titled part stands for it. In the SBA bench the bank is in no county market, so the storm is handed to it by a mock of `bankDamage` alone; everything after that is the engine's.
+The tenth in trouble has a test of its own (4,000 named loans). Both errors are in `errors.json` and seen caught. No code had to change for B1.
+
+**B2. Interest missed is not all paid.** Checklist C2 says "interest missed = paid"; that is **not so**, and my first test hid it behind a wide band. A loan that has missed a payment pays one month's interest when it catches up, however many months it was behind (`curedInterest`, `back(1)`): the inherited rule, not changed here. So of all the interest struck loans miss, only the share that catches up in a month is ever paid (50% of real property loans, 55% to 60% of most others); your reckoning on the whole book gave 53%. The test is now exact on that: one month's interest for each cure, and the total missed and not paid. `shocks.json` now says so in words.
+
+**Not blocking**
+1. `given` is refused on a month whose journal holds `operations.storms`. Tested both ways. What is left of the limit in unit 1's default 1: a month in which storms struck only other banks' counties, or too lightly to cost the offices a cent.
+2. A county whose offices are all shut keeps the convenience its offices had when open (`openWorth`), so the shock to satisfaction is the storm's one effect there. It moves nothing with storms off.
+3. Tests and errors added for loans on securities and for a queued office's county.
+4. The unreachable SBA branch in `damage.ts` is gone. The office alert speaks of clearing up only where an office shut.
+5. The reason for the 3x late share no longer names a closed employer. Words only, two sentences: `shocks.json` is now sha256 e353d13d476a639715675e49cfcf00daeaab986286e20c904561a6c8214ada89. No figure changed.
+6. Added to the defaults below as 9 to 11.
+
+`errors.json` has 47 errors; one had to be reworded for the new check on `given`. The six new ones and that one were run on this code and are caught; the other 40 were caught on earlier commits and not run again.
+Run on this code: all ten `shocks` files; `config/test/shocks`; and satisfaction, premises, customers, credit-game, sba, led-agent, loan-led-basis, loan-parts-live. All pass. Off = base to the last bit, again. Types and lint clean.
+
 ## Config
-One block added to `macro/shocks.json`, **before any result of this unit was seen**: `offices`. File sha256 a607b42465c03b2c21c00dbb7e3c10cdade242e3f01fa0756e14933b07eff27b. Nothing in unit 1's figures changed, and nothing has been changed since.
+One block added to `macro/shocks.json`, **before any result of this unit was seen**: `offices`. File sha256 then a607b424…; now e353d13d… after the correction round's change of words. No figure has changed since either unit froze its own.
 Offices shut one month from 2% destroyed and three from 20% (the strike's own month among them); $25,000 at opening prices to clear up each that shuts. Three figures are read where they already stand: the owners' 40% (`insurer.json`), the shock to satisfaction (an outage's, `incidents.json`), prices (`opex.json`).
 
 ## How a loss is now reckoned (what the review should look at first)
@@ -61,6 +78,9 @@ The inherited allowance holds nothing against a loan that has only missed a paym
 6. The head office's fit-out is struck with the main office's county.
 7. The storm's cost is not put in `incidents.tail`, which would stop every desk; it does join the year of losses examiners and the screen read.
 8. An office opened in the month of the storm is struck; one closed that month is not.
+9. A named loan's `cover` is fixed on the day of the storm and drifts as prices move (the review: at 20% destroyed and prices then down 25%, a struck home loan loses 65.8% where 64.1% is right). Other course: keep the damage with the loan and reckon it each month.
+10. A named loan's *odds* of default still follow its cohort's collateral, so one in an untouched county has odds 3% to 8% higher at 20% destroyed (the review's figures). This departs from M3; only its loss on a default is put right.
+11. Named loans have their county by the number of the bank's offices when made, while the pool is struck by each county's share of the market's loans: the two need not agree.
 
 ## Seams for unit 3
 `headOfficeShut(config, state, month)`; `work.stormLoss` (cents, the month's); credit stream entity 25 is taken (`STRUCK_LOANS`); `shutOffices` for anything that asks which offices are open.
