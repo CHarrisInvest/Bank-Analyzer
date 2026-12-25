@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 991,
+  "sequence": 992,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-25T14:05:23.611Z"
+    "heartbeat": "2026-12-25T14:09:26.525Z"
   },
   "base": "204a2564c110d888860d9625e2e600e80d657f30",
-  "candidate": "2e1e15cf13f1be76df7a50ef24df27d4a4b9c337",
+  "candidate": "83986d82ce5d94de711a021f08912f28099035f9",
   "files": [
     {
       "path": "denovo/README.md",
@@ -574,9 +574,9 @@
     {
       "path": "denovo/packages/sim/test/owned-company-bills.test.ts",
       "mode": "100644",
-      "blob": "d25344306ecbcb625eb3a57348b88af6e749170d",
-      "bytes": 7831,
-      "sha256": "655551ef3c2aec7cea16160e98121b30abd526a646dfd31aefe3c733e63d4c8f"
+      "blob": "955394e2f0177346e796d2c4d1c9155e70e87b9c",
+      "bytes": 7852,
+      "sha256": "8c05f8a2b24479b561e09cf3217de94b28c0cf0117ce3fe1807f6379c5e559e7"
     },
     {
       "path": "denovo/packages/sim/test/previous-books.ts",
@@ -665,9 +665,9 @@
     {
       "path": "docs/spec/STATUS.md",
       "mode": "100644",
-      "blob": "a08fc480e14ccc938665989036c9d550e02ae3a6",
-      "bytes": 298313,
-      "sha256": "45d1234344722e26b26a58ae1f6a66c48bea2eb64c5adbf1e40ff932df79d52d"
+      "blob": "7ddb72fcaa6403fd706e777a1f3799b7d4119f8b",
+      "bytes": 298301,
+      "sha256": "8e7eca79f9da87dcecd8293d655b9f900a890f799b92e326b66cd492813984cb"
     }
   ],
   "evidence": [
@@ -4536,6 +4536,13 @@
       "sha256": "2fa55c5521a42b0c93d90014a03f49548c7c3d40a5e8aa61b8bd5e8b52d97898"
     },
     {
+      "path": "s30-fw3a-handoff-d.md",
+      "mode": "100644",
+      "blob": "3e7bd73df68156c3c0c216996ad47556efcb0fd9",
+      "bytes": 11959,
+      "sha256": "588fef8deaae2ea6118323a06d34c8755438f978d85b5dadced05de08271603f"
+    },
+    {
       "path": "s30-fw3a-handoff.md",
       "mode": "100644",
       "blob": "e28bf85b30e1d42d5f4c6fcac52d8f1fcb8015c2",
@@ -4555,6 +4562,13 @@
       "blob": "4bd2c9ba510a84cf8cd7209f740c76833362466b",
       "bytes": 7133,
       "sha256": "eac325dce86b5c81045c15b949eb8705f8656f19d0cfb746856e74052dfb1870"
+    },
+    {
+      "path": "s30-i1-handoff-d.md",
+      "mode": "100644",
+      "blob": "f452e972d21d91029b85fae30d5931a8b761dfac",
+      "bytes": 9791,
+      "sha256": "0d9d3db70c0564d1863888bbe9326f4c6be2b9f2a48f79085738e78ec053174b"
     },
     {
       "path": "s30-i1-handoff.md",
@@ -5352,15 +5366,21 @@
     "stage": 30,
     "stageBase": "204a2564c110d888860d9625e2e600e80d657f30",
     "lastApprovedStage": 29,
-    "status": "FIXING",
-    "unit": "Whole stage, round 3",
-    "role": "reviewer",
+    "status": "VERIFYING",
+    "unit": "Whole stage",
+    "role": "coordinator",
     "completedUnits": [
       "a: routes, CDFI money, the 15% limit",
       "b: tax credits, impairment, CRA, brand, study"
     ],
     "fixAttemptsUsed": 2,
-    "checks": [],
+    "checks": [
+      {
+        "id": "s30-verify-1",
+        "command": "pnpm verify",
+        "result": "running"
+      }
+    ],
     "decisions": [
       "Owner, 24 December 2026: the bank holds tax-credit investments itself; the 15% limit covers the bank and its subsidiaries only; 7.5.10 amended (owner-answers-s30-s31.md). Stage 30 in two units; unit b has an early review. Stage 31 is built in a second session at the same time (s31-session.md).",
       "Unit a of Stage 30 built (s30-a1-handoff.md), READY after 45 minutes; full suite and probes on GitHub. Unit b started on it by a new builder, with an early review of its tax design and pure schedule before they are wired in.",
@@ -5387,7 +5407,8 @@
       "Stage 30 round 3, tree 9254b0fd: GitHub run 51787757624 PASS (4,384 tests, 104 play runs, 147 deliberate errors; s30-suite-e.md). Speed against Stage 29 measured, three pairs (s30-w13.md).",
       "Owner's answer on Stage 30 point 5, 25 December 2026: A. The load check alone now; the capital ratio of the bank's own companies in Stage 34 (owner-answer-s30-point5.md).",
       "Stage 30 point 5 mended in the load check alone (17 minutes; s30-fw3a-handoff-c.md): Treasury's row may stand below nothing by exactly what the bank's own companies take off its other assets, what they owe and the allowance on a cdc's loans. Tree 0518cc72 frozen (side copy w30f), GitHub started (81c6a00a), recheck's second part to r1 and r2 (s30-recheck-p5.md).",
-      "Stage 31 joined onto Stage 30's final version with point 5: tree 984e4259 (s31-merged-5.patch.txt over 0518cc72), frozen in side copy w31c; GitHub started (78913a82); its full review by two reviewers (s31-review-brief-2.md) begins when Stage 30's have finished."
+      "Stage 31 joined onto Stage 30's final version with point 5: tree 984e4259 (s31-merged-5.patch.txt over 0518cc72), frozen in side copy w31c; GitHub started (78913a82); its full review by two reviewers (s31-review-brief-2.md) begins when Stage 30's have finished.",
+      "One test case and two deliberate errors added after the final reviews (r2's N1), tests only (s30-fw3a-handoff-d.md); records finished but for GitHub, chain and CI (s30-i1-handoff-d.md). Final chain started, two workers, one light reviewer of Stage 31 on the machine."
     ],
     "assumptions": [],
     "reviewFindings": [
@@ -5421,10 +5442,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "One test case added by unit a's builder (tests only); GitHub's result on 0518cc72; records; chain; commit"
+    "nextAction": "Final chain s30-verify-1; GitHub's result on 0518cc72; fill the blanks; commit"
   },
-  "parent": "51d749a3cab0c2a5de2da46c69719cf87a615ae8",
+  "parent": "6e79d5257c65602639e468090e93bb77599d6ff8",
   "event": "save",
-  "nonce": "da4d9adc-b417-4b3c-a2b6-a1574d8e4bf3",
-  "recordedAt": "2026-12-25T14:05:23.611Z"
+  "nonce": "10bfe8b3-50f3-498d-8a70-8b3e829c71b2",
+  "recordedAt": "2026-12-25T14:09:26.525Z"
 }

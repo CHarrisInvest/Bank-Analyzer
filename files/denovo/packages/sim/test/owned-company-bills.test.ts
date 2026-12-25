@@ -99,12 +99,7 @@ describe('a cdc of 10 teams that holds $1.5 million of loans, with bills beyond 
   while(!desk(s).seats)play(s);
   sign(s,b.order(s,takes(...ask(s,[1,2,3].map(()=>({amount:50000000,months:120}))))));play(s);
   expect(last(s).lent).toBe(150000000);
-  // An advance of the bank's stands on both books: it is a debt of the company's that takes nothing off, and the bound is no lower for it.
-  const lent=e.load(e.save(s)),amount=2000000,m=lent.meta.monthIndex;
-  sign(lent,b.fund(lent,'advance',amount,id));play(lent);
-  expect(kid(lent).history.at(-1)?.order).toMatchObject({action:'advance',amount});
-  expect(altered(lent,m,'alm',bound(lent,m)+amount)).toBeNull();
-  expect(altered(lent,m,'alm',bound(lent,m)+amount-1)).toBe('Invalid management dimension');
+  const early=e.save(s);
   let needed=0,money=0;
   for(let k=0;k<26&&!(needed>2&&money);k++){
    const owed=bills(s,s.meta.monthIndex-1),before=e.save(s),pays=owed>120000000&&!money;
@@ -122,5 +117,11 @@ describe('a cdc of 10 teams that holds $1.5 million of loans, with bills beyond 
   }
   expect([needed>2,money>0]).toEqual([true,true]);
   expect(holds(s,s.meta.monthIndex-1)).toBeGreaterThan(120000000);
+  // An advance of the bank's stands on both books: it is a debt of the company's that takes nothing off, and the bound is no lower for it.
+  const lent=e.load(early),amount=2000000,m=lent.meta.monthIndex;
+  sign(lent,b.fund(lent,'advance',amount,id));play(lent);
+  expect(kid(lent).history.at(-1)?.order).toMatchObject({action:'advance',amount});
+  expect(altered(lent,m,'alm',bound(lent,m)+amount)).toBeNull();
+  expect(altered(lent,m,'alm',bound(lent,m)+amount-1)).toBe('Invalid management dimension');
  });
 });
