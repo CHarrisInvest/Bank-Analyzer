@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1036,
+  "sequence": 1037,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-25T19:20:38.437Z"
+    "heartbeat": "2026-12-25T19:24:54.436Z"
   },
   "base": "06e7a26c436538de65400e2eaa087b21d2746f0b",
   "candidate": "fd8114cc1e9a044e54d9a12b0bcf728d94b4ec46",
@@ -439,6 +439,13 @@
       "blob": "3863ad64adf2f785a43cea7161c2944c1b80c74f",
       "bytes": 1089,
       "sha256": "a3884229c89e98a7c211e864615a4b4c00716ca391f90b19e311ea296099091d"
+    },
+    {
+      "path": "owner-answers-s34.md",
+      "mode": "100644",
+      "blob": "55df051ed8206b8047da7955f2a714867bfc33ab",
+      "bytes": 1466,
+      "sha256": "3bd6b2d9864554a8766ffc13e40c9c99ed3e8d404649a3c0fcb0225f1fb699e0"
     },
     {
       "path": "owner-answers-takeover-rechecks.md",
@@ -5320,6 +5327,13 @@
       "sha256": "b4226a434ad86a4e48031f3a28bd018079bc206afcd44d2eda68cdd13f98e3be"
     },
     {
+      "path": "s34-checklist.md",
+      "mode": "100644",
+      "blob": "3941bcad4febb832f6f51f3e005337e1538dcbc9",
+      "bytes": 14443,
+      "sha256": "658041acef0cf7a65cadca645cf703a1b61fb8ef3243c8eb47a7bb5c9b7d1a02"
+    },
+    {
       "path": "s34-design-draft.md",
       "mode": "100644",
       "blob": "3d5e38cafe3b6f056c690803142b8f4a8f6b1c83",
@@ -5332,6 +5346,13 @@
       "blob": "07ee6a8d066cecab6a63e8b9785c328c6a867850",
       "bytes": 13302,
       "sha256": "e8e4b5b2776b8cc0218d5879b87ab2ce2e3632a819ba3ed6a6ada673c7ee524c"
+    },
+    {
+      "path": "s34-session-brief-a.md",
+      "mode": "100644",
+      "blob": "349d9a74aa1d487954ae222bbf17428f65da92e7",
+      "bytes": 5674,
+      "sha256": "8e2ad1f3576afb790fa8254eced83712a5c31912c184381307ef0ad8f34f2638"
     },
     {
       "path": "tool-clock.sh.txt",
@@ -5486,7 +5507,8 @@
       "Owner, 25 December 2026, in the chat of Stage 33's session: loans one payment behind carry a reserve in every game, later, as recommended (owner-answer-reserve.md). Placed first in Stage 34 with the repair of construction loans.",
       "Stage 33, supplied games 1 and 2 (GitHub run of 2f1d58ce): storms off gives Stage 31's hashes; storms on the standard bank earns $53,288 in the quarter to month 36 (off $83,920) and $8.09M in ten years (off $9.22M); all fixed checks tried pass (s33-game-1-summary.md). Newer handoff c91cf601 (s33-u12-b.patch.txt).",
       "Stage 31 DONE at 06e7a26c (run 51833087952, six of six, attempt 1). Stage 32's joined version landed in the main tree. Full review under way: p1 FAIL (two findings), p2 at work.",
-      "Owner, 25 December 2026: a borrower who catches up pays all interest missed, in every game, first in Stage 34 with the other repairs of losses (owner-answer-catch-up-interest.md). Stage 33's early review e1 FAIL on missing tests and that inherited rule (s33-e1-report.md); one batch sent to its session. Stage 34 being drafted on paper."
+      "Owner, 25 December 2026: a borrower who catches up pays all interest missed, in every game, first in Stage 34 with the other repairs of losses (owner-answer-catch-up-interest.md). Stage 33's early review e1 FAIL on missing tests and that inherited rule (s33-e1-report.md); one batch sent to its session. Stage 34 being drafted on paper.",
+      "Owner's answers for Stage 34, 25 December 2026: yes to all five, and further sessions and GitHub where they help (owner-answers-s34.md). Checklist frozen (s34-checklist.md). Units U3 and U7, the other banks' businesses, begun in a session of their own on claude/phase-9-stage-34-industry, base ee8aaa00: Stage 31 with 32 and 33 as they stand (s34-session-brief-a.md). Part 1, the four repairs, waits for Stage 33's corrected tree."
     ],
     "assumptions": [],
     "reviewFindings": [
@@ -5533,8 +5555,8 @@
     "ciCheck": null,
     "nextAction": "Land the joined Stage 32 (s32-merged.patch.txt); second reviewer p2; one batch of corrections"
   },
-  "parent": "eaa979d989165f6d533815cf681696a9e9b76908",
+  "parent": "a22f5ab77191d160d70220b5571a64d544055d2d",
   "event": "save",
-  "nonce": "0750eb80-f314-4529-b4f8-97fffe6203b0",
-  "recordedAt": "2026-12-25T19:20:38.437Z"
+  "nonce": "85d53ac8-bd92-41fd-8891-581e3f64a945",
+  "recordedAt": "2026-12-25T19:24:54.436Z"
 }
