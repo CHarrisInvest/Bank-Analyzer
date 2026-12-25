@@ -2,15 +2,22 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1092,
+  "sequence": 1093,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-25T22:14:40.661Z"
+    "heartbeat": "2026-12-25T22:17:44.730Z"
   },
   "base": "41129b21476af8cee75165e01edf85c3249983b5",
-  "candidate": "503552085af79876290cf0b531a88890cee122bb",
+  "candidate": "d049f7697017f30d89b5786f58dc0c852d6f0945",
   "files": [
+    {
+      "path": "denovo/README.md",
+      "mode": "100644",
+      "blob": "0daa7fbb597a695f14341276eebc0cec629c6685",
+      "bytes": 628598,
+      "sha256": "fe06735ee7a8e951574d53c1aefac9cc3cdfe5ff7604c71b5fd81811b5351af3"
+    },
     {
       "path": "denovo/apps/web/src/labels.ts",
       "mode": "100644",
@@ -663,11 +670,88 @@
       "sha256": "e325a77445f0f1fff31d45fb703a28808cd414a90a9fee8b7a1d3c88652f47eb"
     },
     {
+      "path": "docs/spec/03_time_and_turn_loop.md",
+      "mode": "100644",
+      "blob": "1203a28ef08ec820648cfd063b3544f5869fe5ca",
+      "bytes": 21727,
+      "sha256": "9141eec5f55fc948d41634758d4850644a8c0ce7d05f32ac58def3f71546bbe3"
+    },
+    {
+      "path": "docs/spec/04_macro_economy.md",
+      "mode": "100644",
+      "blob": "2b74b8dcb5468cf7cf1278053fb1f0434f86c586",
+      "bytes": 13933,
+      "sha256": "8b0647ed4b02f3dbe42e2690177f1eab36f7716c0bc8b1893e66a19c8e8d380a"
+    },
+    {
+      "path": "docs/spec/05_markets_and_geography.md",
+      "mode": "100644",
+      "blob": "4551219d10f254b0564d17b104aa8b0ea94c3700",
+      "bytes": 15302,
+      "sha256": "e0064ce46bcc298a9fd71be98410c6f0296940a7daeaf8609f30854e977c57f6"
+    },
+    {
+      "path": "docs/spec/07_lending_and_credit.md",
+      "mode": "100644",
+      "blob": "8deb0708c1b5f94f2cc162978d1ff0dc176d1cb6",
+      "bytes": 25814,
+      "sha256": "a8bcf56b7f5c83aa477cc3af6337ed4e0c060b591df373339bac75f82bc46239"
+    },
+    {
+      "path": "docs/spec/12_business_lines.md",
+      "mode": "100644",
+      "blob": "64ff9359906d2195ae443a1569539cbda5540d6a",
+      "bytes": 18573,
+      "sha256": "b96046fc350a75d43d739c6e355db2a97adef63ab7c7ccd375fc9268ce2ca66d"
+    },
+    {
+      "path": "docs/spec/13_costs_staffing_operations.md",
+      "mode": "100644",
+      "blob": "cc3e81a064c89d507b6eafa5f164cd06dca03894",
+      "bytes": 14366,
+      "sha256": "6d1ff9a72ced104f1f42b4af1363606b47e6b3b52b876f84026572b418b89a0f"
+    },
+    {
+      "path": "docs/spec/18_events_board_inbox_log.md",
+      "mode": "100644",
+      "blob": "ebbfc477b29fc6ef87aedd95118782d9ea6b6442",
+      "bytes": 14507,
+      "sha256": "a293e2f770c62607baf37ef19244f99696916e99043dc692cad9f324122e817e"
+    },
+    {
+      "path": "docs/spec/24_design_decisions_and_realism_notes.md",
+      "mode": "100644",
+      "blob": "4e90cccbe9032e8a438b6fecc4d58998e86a85ea",
+      "bytes": 1204084,
+      "sha256": "c569c696f4c962e4109f9f32a186352c0372817288a50ce1b32b54c45b7ccc73"
+    },
+    {
+      "path": "docs/spec/OWNER_DECISIONS.md",
+      "mode": "100644",
+      "blob": "f79fbac0b2ec6aa69c7afcb6642f5efa901b6df6",
+      "bytes": 664515,
+      "sha256": "eba32d9df0aa3cf43e75954d59aa5df2d389f5619ccb01586d559b9773636805"
+    },
+    {
       "path": "docs/spec/STATUS.md",
       "mode": "100644",
-      "blob": "62601ff6f13433e88bf6f9217efcdadbddcf0c03",
-      "bytes": 327227,
-      "sha256": "f667a0f6003f88756fa7ef35cadd450b7f2dd0f4355bb1af51a831bfc5c00ab7"
+      "blob": "2cbf763ed997a582b49f9440db8b047bb6164b4e",
+      "bytes": 338581,
+      "sha256": "29e5e5ee4996b8d66d2f64335e770af4a6fd9f67f7e9a80c3aefeb38956139c6"
+    },
+    {
+      "path": "docs/spec/appendix_A_config_schemas.md",
+      "mode": "100644",
+      "blob": "344dab1c23af42add9ef5461d4a90b5129e692f0",
+      "bytes": 14449,
+      "sha256": "2bb540008e7aa917f4012042ce6aaa29a0b60c31d59bcf0d2cbbf4f122934f28"
+    },
+    {
+      "path": "docs/spec/appendix_B_parameter_tables.md",
+      "mode": "100644",
+      "blob": "04774054cf45f20bea9fad11047143706331798f",
+      "bytes": 23518,
+      "sha256": "a8d9634ddc3bdc094bcad45e4ff4176af17824870223ec7d5b623fe9070df9d9"
     }
   ],
   "evidence": [
@@ -6452,8 +6536,8 @@
     "ciCheck": null,
     "nextAction": "Stage 33 correction round 1, rechecks, fresh full review"
   },
-  "parent": "de3bbe5459e28568a29f2f435d9a0b76b21b6067",
+  "parent": "130369b2b1e5d6b86af17e3c844d69cabfcee286",
   "event": "save",
-  "nonce": "41737b52-3394-4852-a1af-614edd3339f8",
-  "recordedAt": "2026-12-25T22:14:40.661Z"
+  "nonce": "e730726d-241d-459e-ad79-1fbeea2ccb36",
+  "recordedAt": "2026-12-25T22:17:44.730Z"
 }
