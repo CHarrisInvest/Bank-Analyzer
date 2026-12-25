@@ -17,7 +17,7 @@ import {INSURANCE,netStorm,riskCapital,risksOf,surplusOf,type Standing} from './
 import type {Close,Desk} from './insurer';
 import {stormsOf} from './insurer-catastrophe';
 import {ceded,failureOdds,forsaken,inForce,labelOf,openPart,reliedOn,type Cession,type Cover} from './insurer-cover';
-import {layerOf,perilsFrom,strikesFor,worstShare} from './insurer-storms';
+import {layerOf,perilsFrom,strikesFor,worstShare,type Event} from './insurer-storms';
 import {bondMarket,comingDue,floatOf,holds,investing,sell,yieldsOf,parOf,type Bond,type Float} from './insurer-float';
 import {log} from './lifecycle';
 import {deskCash} from './service';
@@ -220,7 +220,7 @@ const total=(xs:ArrayLike<number>)=>{let n=0;for(let i=0;i<xs.length;i++)n+=Numb
 function spread(amount:number,weights:Float64Array,pool:Float64Array,out:Float64Array){
  if(amount&&apportion(amount,weights,0,weights.length,out,0)&&apportion(amount,pool,0,pool.length,out,0))throw Error('No county to place a policy in');
 }
-export interface Draws {luck:Rng;error:Rng;dispute:Rng;failure:Rng;storms:{events:()=>Rng;miss:Rng}}
+export interface Draws {luck:Rng;error:Rng;dispute:Rng;failure:Rng;storms:{events:()=>Rng;miss:Rng;struck?:readonly Event[]|null}}
 /**
  * The month's customers and claims, once the agencies of its counties have been cleared. Nothing is booked.
  * Without draws the claims are those to be expected; a projection also takes the open ones at what is

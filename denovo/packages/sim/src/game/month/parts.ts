@@ -45,6 +45,8 @@ import { noHold, type MonthHold } from '../enforcement';
 import type { SegmentSatisfaction } from '../satisfaction';
 import type { Close as ProfitClose } from '../../businesses/profit';
 import type { Books } from '../../corporate/capital';
+import type { Event } from '../../businesses/insurer-storms';
+import type { ShockModel } from '../../shocks/disasters';
 import type { GameState } from '../state';
 
 /** The steps one area adds to the month, by phase. */
@@ -85,6 +87,8 @@ export interface EngineParts {
   /** The media markets marketing is bought in, and the other banks' budgets; null in a game without the county markets, or without the other banks. */
   readonly media: MediaModel | null;
   readonly industryMarketing: IndustryMarketing | null;
+  /** The nation's storms, floods and fires; null in a game without the counties, or with none drawn. */
+  readonly shocks?: ShockModel | null;
 }
 
 export interface MonthWork {
@@ -148,6 +152,8 @@ export interface MonthWork {
   readonly marketing: MarketingMonth;
   /** What the month's office actions hand the markets (`game/premises.ts`): the customers of offices closed or moved who leave, and the deposits of branches sold, to their buyers. Set as decisions are locked. */
   readonly premises: PremisesWork;
+  /** What strikes the nation this month: one list for every reader. Null where nothing is drawn (a projection, a given economy, no counties). */
+  storms: Event[] | null;
 }
 
 export function createMonthWork(parts: EngineParts): MonthWork {
@@ -187,6 +193,7 @@ export function createMonthWork(parts: EngineParts): MonthWork {
     satisfied: null,
     marketing: createMarketingMonth(),
     premises: createPremisesWork(),
+    storms: null,
   };
 }
 
@@ -240,7 +247,7 @@ export const STORM_ESTIMATES = 7;
 export const TITLE_ERRORS = 13;
 export const TITLE_LOSSES = 14;
 export const TITLE_LICENSES = 15;
-/** The one entity of the disasters stream: the storms, floods and fires of a month. */
+/** The one entity of the disasters stream: the storms, floods and fires of a month, drawn once for the nation. */
 export const DISASTERS = 0;
 export const PARTNER_MONTH = 10_000;
 export const PARTNER_RECORD = 20_000_000;

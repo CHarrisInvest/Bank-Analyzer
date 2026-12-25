@@ -1,4 +1,7 @@
 import {submitSwaps} from '../businesses/swaps';
+import { buildShockModel, shocksIn } from '../shocks/disasters';
+import { incomeSwings, leavingSwings } from '../shocks/effects';
+import { shocksView, type ShocksView } from '../shocks/selectors';
 import {submitUnderwriting} from '../businesses/capital-markets';
 import {coverOffers,submitInsurer} from '../businesses/insurer';
 import {nearOf} from '../businesses/insurer-storms';
@@ -115,7 +118,7 @@ import { buildMediaModel } from '../markets/media';
 import { createIndustryMarketing, peerMarketing } from '../industry/marketing';
 import { marketingView, openingPrices, type MarketingParts, type MarketingView } from './marketing';
 import { totalAssets } from '../bank/measures';
-import { DEPOSIT_MARKET } from '../markets/guest';
+import { DEPOSIT_MARKET, DM } from '../markets/guest';
 import { networkView, officeLimits, officeQuote, type NetworkView, type OfficeQuote } from './network';
 import { buildFranchiseModel, segmentLags } from './franchise';
 import { buildMarketModel, type MarketModel } from '../markets/model';
@@ -302,6 +305,8 @@ export interface Engine {
   officeQuote(state: GameState, county: number, kind: OfficeKind): OfficeQuote | null;
   /** Operations > Incidents: the base operational losses, each kind of incident's odds and those met, and what examiners read of staffing and the back office (13 §9). */
   incidents(state: GameState): IncidentsView;
+  /** Economy > Disasters: what storms, floods and fires struck the nation in the last month and the bank's counties over the last three years, the money they bring and take, and what is borrowed to rebuild (04 §5). */
+  shocks(state: GameState): ShocksView;
   /** Lending > Workouts and OREO: loans in foreclosure and on modified terms, the property the bank holds, and how each is worked out. */
   workouts(state: GameState): WorkoutsView;
   /** What the policies of lending and credit would read if the coming month were decided now (26 §10). */
@@ -462,7 +467,8 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
   /** The other banks' deposit insurance and size thresholds, and the Deposit Insurance Fund. */
   const industryResolution = industry && industryMonth?.runs ? createIndustryResolution(industry, markets, { config: config.resolution, capital: industryMonth.runs.capital, loans: config.loanProducts, costs: config.industryCosts, ...(supervision ? { peerLosses: (state: IndustryState) => supervision.peerLosses(state) } : {}) }) : null;
   const industryAssessments = industry && industryMonth?.runs ? createIndustryAssessments(industry, industryMonth.runs.capital, config.assessments, catalog.thresholds, config.exams, config.credit.concentration, config.loanProducts) : null;
-  const parts: EngineParts = { config, catalog, calendar, regional, industry, industryMonth, matchedCredit, markets, depositClearing, loanClearing, fundingNeed, franchise, processes, supervision, incomeAreas, industryCra, craProducts: craProducts(catalog), industryAssessments, industryResolution, media, industryMarketing };
+  const shocks = buildShockModel(config, regional, markets, industry, catalog.macro, options.assets?.macro);
+  const parts: EngineParts = { config, catalog, calendar, regional, industry, industryMonth, matchedCredit, markets, depositClearing, loanClearing, fundingNeed, franchise, processes, supervision, incomeAreas, industryCra, craProducts: craProducts(catalog), industryAssessments, industryResolution, media, industryMarketing, shocks };
   const marketingParts: MarketingParts = { catalog, media, markets, franchise, incomeAreas };
   const sellers = new Map<string, LeadBanks>();
   const sellersFor = (homeState: string): LeadBanks => {
@@ -597,12 +603,13 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     if (state.macro && months > longest) throw new RangeError(`a forecast runs at most ${longest} months ahead, got ${months}`);
     return months;
   };
-  /** A county's yearly growth of deposits and of lending, as the regional economy last had it. */
+  /** A county's yearly growth of deposits and of lending, as the regional economy last had it, without what a storm did to it: a projection holds it for years. */
   const countyGrowth = (state: GameState, county: number) => {
     const known = state.regional && regional && markets && regional.count === markets.counties;
+    const swing = (of: typeof incomeSwings) => (known && regional && state.shocks ? (of(config.shocks, regional, state.shocks, state.meta.monthIndex - 1).get(county) ?? 0) : 0);
     return {
-      deposits: known && state.regional ? (state.regional.growth[GROWTH_AT.deposits * (regional?.count ?? 0) + county] as number) : config.marketDynamics.deposits.fallbackGrowth,
-      loans: known && state.regional ? (state.regional.growth[GROWTH_AT.income * (regional?.count ?? 0) + county] as number) : config.marketDynamics.loans.fallbackGrowth,
+      deposits: known && state.regional ? (state.regional.growth[GROWTH_AT.deposits * (regional?.count ?? 0) + county] as number) - swing(leavingSwings) : config.marketDynamics.deposits.fallbackGrowth,
+      loans: known && state.regional ? (state.regional.growth[GROWTH_AT.income * (regional?.count ?? 0) + county] as number) - swing(incomeSwings) : config.marketDynamics.loans.fallbackGrowth,
     };
   };
   // No parent lookback beyond the last closing balances. Keep absolute ledger dates.
@@ -626,6 +633,10 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     delete detached.loanMandates;
     delete detached.participantPairs;
     delete detached.loanResults;
+    // What has struck goes on in the counties it plays: money leaves, and rebuilding ends.
+    const struck = shocksIn(state.shocks, new Set([...(state.franchise?.counties ?? []), ...state.settings.offices.map((order) => order.county)]));
+    if (struck) detached.shocks = struck;
+    else delete detached.shocks;
     const copy = structuredClone({ ...detached, bank:{...state.bank,finance:compactFinance(state.bank.finance,state.meta.monthIndex)}, regional: null, industry: null, markets: null, credit: { ...state.credit, area: null } });
     // Pending service commitments need the same frozen competitors as an
     // operating desk. Keep only the player's footprint in either projection.
@@ -650,6 +661,17 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     if (copy.franchise && markets && industry && state.markets && state.industry) {
       // What the survey of its counties will be once each branch under way, or queued, has opened: taken before the queued counties are added.
       const month = state.meta.monthIndex;
+      // The counties' growth is held for the whole projection: not what a storm that will pass does to it.
+      if (struck && state.regional && regional) {
+        const S = markets.segments.length;
+        for (const [county, swing] of leavingSwings(config.shocks, regional, struck, month - 1)) {
+          const k: number = copy.franchise.counties.indexOf(county);
+          for (let s = 0; k >= 0 && s < S; s++) {
+            const at = (k * S + s) * DEPOSIT_MARKET.length + DM.growth;
+            copy.franchise.depositMarket[at] = (copy.franchise.depositMarket[at] as number) - swing / MONTHS_PER_YEAR;
+          }
+        }
+      }
       copy.franchise.surveyAhead = surveysAhead(markets, industry, state.markets, state.industry, copy.franchise, [...copy.franchise.opening, ...state.settings.offices.map((order) => ({ county: order.county, kind: order.kind, opens: month + (config.offices.kinds[order.kind].tenures[order.tenure ?? 'lease'] ?? config.offices.kinds[order.kind].tenures.lease).leadMonths }))]);
       // What cuts have left the banks of its counties to unwind, which the projection goes on unwinding as they would.
       if (franchise) {
@@ -895,6 +917,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     network: (state) => networkView(catalog, markets, state),
     officeQuote: (state, county, kind) => (markets && state.franchise ? officeQuote(catalog, markets, state, county, kind) : null),
     incidents: (state) => incidentsView(catalog, state),
+    shocks: (state) => shocksView(shocks, config, state),
     materialLoans: (state) => materialLoansView(catalog, calendar, markets, state, sellersFor(state.setup.homeState)),
     workouts: (state) => workoutsView(catalog, calendar, markets, processes, franchise, state),
     loanSales: (state) => loanSalesView(catalog, regional, franchise, state),
@@ -1133,9 +1156,9 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
       const copy = forecastState({ ...withoutParentHistory(state), bank: { ...state.bank, ledger: compact } });
       return encodeSave(catalog, copy, null, identity(), true);
     },
-    loadForecast: bytes => decodeSave(catalog, bytes, regional, industry, markets, identity(), true),
+    loadForecast: bytes => decodeSave(catalog, bytes, regional, industry, markets, identity(), true, shocks),
     save: (state, savedAt = null) => encodeSave(catalog, state, savedAt, identity()),
-    load: (bytes) => decodeSave(catalog, bytes, regional, industry, markets, identity()),
+    load: (bytes) => decodeSave(catalog, bytes, regional, industry, markets, identity(), false, shocks),
     hash: (state) => stateHash(state),
     project: (state, months) => forecast(state, { months }).months,
     forecast,

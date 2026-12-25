@@ -96,7 +96,7 @@ export function businessSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         // An insurer finds its customers among the premium its counties' agents have just been cleared for.
         if(s.entityBooks?.insurers)clearInsurers(parts,s,ctx.mode==='stochastic'&&!work.driven?
           {luck:ctx.rngFor('events',INSURED_CLAIMS),error:ctx.rngFor('events',INSURER_ESTIMATES),dispute:ctx.rngFor('events',INSURER_DISPUTE),failure:ctx.rngFor('events',REINSURER_FAILURE),
-           storms:{events:()=>ctx.rngFor('disasters',DISASTERS),miss:ctx.rngFor('events',STORM_ESTIMATES)}}:null,ctx.mode==='expectation');
+           storms:{events:()=>ctx.rngFor('disasters',DISASTERS),miss:ctx.rngFor('events',STORM_ESTIMATES),struck:work.storms}}:null,ctx.mode==='expectation');
       },
     ],
     feesAndCustomers: [
