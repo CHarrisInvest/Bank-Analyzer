@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1060,
+  "sequence": 1061,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-25T20:40:17.686Z"
+    "heartbeat": "2026-12-25T20:41:29.250Z"
   },
   "base": "06e7a26c436538de65400e2eaa087b21d2746f0b",
   "candidate": "bc717199275df2d935dec36700ae2bcd88dd3ef0",
@@ -5131,6 +5131,13 @@
       "sha256": "b6f73dcb07ec6022a5dac514e133d5da423d8a9f5c2fe620a5610d9f02b790be"
     },
     {
+      "path": "s32-p2-recheck.md",
+      "mode": "100644",
+      "blob": "d7317773369b22d67b69a491ef4a1c36787eed58",
+      "bytes": 4040,
+      "sha256": "0e89fc8fde279cbce24c00260f18edf4bea36a68c6c9015a1ef7c6b04d176d62"
+    },
+    {
       "path": "s32-p2-report.md",
       "mode": "100644",
       "blob": "564d3f648aed93a20a83564775efa820c8514410",
@@ -5814,7 +5821,8 @@
       "PASS, Stage 31, recheck of round 2 by t2 (Pacific places, new tests) on tree e418c63a: whole lives in all five places; 15 of 16 rules taken out were caught. R1 (an altered save of a closed company) and R2 (one line of test) non-blocking. See s31-t2-recheck.md.",
       "PASS on the whole of Stage 31, fresh reviewer u1, tree e418c63a (every row of the checklist, games of 60 to 66 months, 32 months on supplied data in CA, NV and MP, 299 months of group capital by hand, 108 forecast months the same as played). Non-blocking: capital at the parent's very limit is signed and refused, short by its own bills of the month (Stage 34); three rules without a test (being added). See s31-u1-report.md.",
       "FAIL, Stage 32, full review, reviewer p1 (money, tax, study) on tree fd40256b: market quotes of a late launch stay at opening prices; two of the study's five bases count shared costs twice. Books to the cent over 3,000 months. See s32-p1-report.md.",
-      "FAIL, Stage 32, full review, reviewer p2 (authority, contracts, lifecycle, saves, tests) on tree fd40256b: a restart refused by the board's limit on outlay though the opening is paid; switching staffing to manual lets go the team the policy hired. Five rules without a test. See s32-p2-report.md."
+      "FAIL, Stage 32, full review, reviewer p2 (authority, contracts, lifecycle, saves, tests) on tree fd40256b: a restart refused by the board's limit on outlay though the opening is paid; switching staffing to manual lets go the team the policy hired. Five rules without a test. See s32-p2-report.md.",
+      "PASS, Stage 32, recheck of round 1 by p1 (money, study) and p2 (restart, staffing, saves, tests) on tree 26a39761 (s32-p1-recheck.md, s32-p2-recheck.md): words of the guidance and three test lines to finish; an order naming a policy beside staffing taken back in the same month goes to Stage 34. GitHub PASS on the same tree: 4,723 tests, 195 play runs, 118 deliberate errors (s32-suite-d.md)."
     ],
     "openItems": [
       "Every open item of STATUS with the destination written there; for Stage 34: 31, 37, 42, 48, 49, 50.",
@@ -5839,8 +5847,8 @@
     "ciCheck": null,
     "nextAction": "p1, p2 and v1 on tree 26a39761; GitHub; records; W13; chain on GitHub; commit"
   },
-  "parent": "4f7a2350e87d0d29320850a5c6cda78a171b59e0",
+  "parent": "0c8427f3a3a1c76f393ff1ef5f7350c378de73ae",
   "event": "save",
-  "nonce": "29b24292-1dd9-40db-b253-6c7103c46e97",
-  "recordedAt": "2026-12-25T20:40:17.686Z"
+  "nonce": "cb17edb0-1e7d-4d5a-998b-062fc622c6ff",
+  "recordedAt": "2026-12-25T20:41:29.250Z"
 }
