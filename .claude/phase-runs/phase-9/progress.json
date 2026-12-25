@@ -2,15 +2,23 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1084,
+  "sequence": 1085,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-25T21:40:43.820Z"
+    "heartbeat": "2026-12-25T21:49:14.642Z"
   },
   "base": "41129b21476af8cee75165e01edf85c3249983b5",
-  "candidate": "4956299887f6c6e5ebb972784c1b401c3cb1a731",
-  "files": [],
+  "candidate": "3546650d66b784b8706e6932090b02677e8e4e5b",
+  "files": [
+    {
+      "path": "docs/spec/STATUS.md",
+      "mode": "100644",
+      "blob": "62601ff6f13433e88bf6f9217efcdadbddcf0c03",
+      "bytes": 327227,
+      "sha256": "f667a0f6003f88756fa7ef35cadd450b7f2dd0f4355bb1af51a831bfc5c00ab7"
+    }
+  ],
   "evidence": [
     {
       "path": "builder-lessons.md",
@@ -4689,6 +4697,13 @@
       "sha256": "54975bec6ed57337d8d41d1f198ef2871dec0a7fc27cd3fb9f077f91557fa03f"
     },
     {
+      "path": "s32-ci.md",
+      "mode": "100644",
+      "blob": "6baafa870c5fba3dbd7a8cbc9c9065e44ac1271d",
+      "bytes": 1371,
+      "sha256": "78e2f5bc7091265633a61e5840be5d6325e3c3343ff6b2856a9612b0d337bbcd"
+    },
+    {
       "path": "s32-design.md",
       "mode": "100644",
       "blob": "b8f9bdd70883f0080ba1be3c0686730a91b26409",
@@ -5123,6 +5138,13 @@
       "sha256": "21661d921499690991d9fa23e81c5369497f2d7ed75babdc5b9bb17c64f99041"
     },
     {
+      "path": "s33-q1-report.md",
+      "mode": "100644",
+      "blob": "c096f8845939da5e0d09e3cce73ed4233d5a4f7d",
+      "bytes": 8046,
+      "sha256": "d63ce1b336a1f5c1888cfc2e366319ba42e01ac1c74f1ce617a56afa8d007cc0"
+    },
+    {
       "path": "s33-review-early-b.md",
       "mode": "100644",
       "blob": "01fc06798eb8478de5e0d945850a155199a516e4",
@@ -5177,6 +5199,13 @@
       "blob": "60ca9c812c3c8f3b56c70e9560111194d8c1e40a",
       "bytes": 58089,
       "sha256": "baa1b60b5ebb8e6f2991ceef20c0c42f423b11a537120236e8725666007c7921"
+    },
+    {
+      "path": "s33-suite-off.md",
+      "mode": "100644",
+      "blob": "54cdbec1c102515854800093693c66ca904c8e79",
+      "bytes": 11788,
+      "sha256": "1db3f7e2cc210fd16bae33f7dde1798a70f18307c28c51b273a2a4afaa1e3531"
     },
     {
       "path": "s33-u1-checkpoint.md",
@@ -5319,6 +5348,13 @@
       "sha256": "3f5741ac5a1915aab707c639d4ee4dcf3610aebd02e84cf0506a548e54b5bd7d"
     },
     {
+      "path": "s34-p1-c.patch.txt",
+      "mode": "100644",
+      "blob": "e61a0ed8ead27b8cd2a1e098ae984c676a7a1ea6",
+      "bytes": 253981,
+      "sha256": "7efe1e003854fab43b3780824ac02009e20932878d3e74b7d25b02f41a48e4fa"
+    },
+    {
       "path": "s34-p1-handoff-b.md",
       "mode": "100644",
       "blob": "768f356ae6008362f6f2fb60f3f04ef067f62481",
@@ -5331,6 +5367,13 @@
       "blob": "2924cd4edbcee831cb21ba4dd87b4cd264a10822",
       "bytes": 18249,
       "sha256": "47a081f1ff910c0afb3c32a68d51bad5a7112f3d1f0d2950e7f3ead9f77b77ca"
+    },
+    {
+      "path": "s34-p1-handoff-d.md",
+      "mode": "100644",
+      "blob": "f58d533eac7065358f358bc6c29cdc6dc3b1d807",
+      "bytes": 31290,
+      "sha256": "803d173317b30684793825956f7baf85fda8f24445e43dd22971d0ecd02ed393"
     },
     {
       "path": "s34-p1-handoff.md",
@@ -5410,6 +5453,13 @@
       "sha256": "481659cc72cfea8bf4890bca73b9606ce6464842b6a07d04eb26ae3798937236"
     },
     {
+      "path": "s34-u37-b.patch.txt",
+      "mode": "100644",
+      "blob": "2651968486c54c00f0833e0ac34cdd4465193600",
+      "bytes": 222924,
+      "sha256": "118dd03689646b4e7f43d42e58ef2c47eea1567148b3400a7d3cf61cfcbb08ae"
+    },
+    {
       "path": "s34-u37-review.md",
       "mode": "100644",
       "blob": "d37cbfcc8489d6704299fd2d23b1ce16a8e91ab8",
@@ -5422,6 +5472,13 @@
       "blob": "918d585ae6baeb489c6defdbfbb95dc510fd8488",
       "bytes": 211811,
       "sha256": "594a686951d798a19ef64173bbbbe02956937092a9a914a73e9760688199e553"
+    },
+    {
+      "path": "s34-u7-handoff-b.md",
+      "mode": "100644",
+      "blob": "fc0f252687e3c33880881194a64384a9d4c63100",
+      "bytes": 11027,
+      "sha256": "e5b4f0ce47963b4912d3e2562cffdcdd0d2ac09493a286986895be476f7aa242"
     },
     {
       "path": "s34-u7-handoff.md",
@@ -5532,8 +5589,8 @@
   "progress": {
     "stage": 32,
     "stageBase": "06e7a26c436538de65400e2eaa087b21d2746f0b",
-    "lastApprovedStage": 31,
-    "status": "PENDING_CI",
+    "lastApprovedStage": 32,
+    "status": "DONE",
     "unit": "Whole stage",
     "role": "coordinator",
     "completedUnits": [
@@ -5636,7 +5693,8 @@
       "Stage 34 part 1: early review of 3854e627: construction and capital PASS; reserve FAIL for tests only; interest FAIL on the investors' part of SBA loans (s34-p1-review.md). One batch sent, with the older tests that move by the change alone to be set again on the owner's word, each with its old figure. Two small questions of capital go to the owner.",
       "Owner, 25 December 2026: the tangible equity ratio and the companies' allowance in Tier 2 are both mended in part 2 of Stage 34 (owner-answer-tangible-tier2.md).",
       "Stage 34 units U3 (corrected, 25 minutes) and U7 at ee9a8b74 (s34-u3-handoff-b.md, s34-u37.patch.txt): recheck and review by the same independent session.",
-      "Stage 34 part 1 corrected (9434e605, about 13 minutes; s34-p1-handoff-b.md, s34-p1-b.patch.txt); recheck by the same independent session. The older tests with pinned figures wait for the owner's word."
+      "Stage 34 part 1 corrected (9434e605, about 13 minutes; s34-p1-handoff-b.md, s34-p1-b.patch.txt); recheck by the same independent session. The older tests with pinned figures wait for the owner's word.",
+      "Stage 34: part 1 after its second early round at c95da682 (the check of a save removed; 34 older tests set again on the owner's word), and U7 corrected at 322674c6, both with their reviewers again (s34-p1-c.patch.txt, s34-u37-b.patch.txt)."
     ],
     "assumptions": [],
     "reviewFindings": [
@@ -5683,11 +5741,11 @@
     "wholeStagePass": true,
     "localGatesPass": true,
     "ciRun": "51851446076",
-    "ciCheck": null,
-    "nextAction": "Watch the six jobs of run 51851446076, then DONE and Stage 33"
+    "ciCheck": "160309663128",
+    "nextAction": "Stage 33 Shared shocks: second reviewer, one batch of corrections, land"
   },
-  "parent": "9b209b0d2e705e410514708e121b2861004a68b4",
+  "parent": "ccc25f0056d9be7825d68993b261389907e526eb",
   "event": "save",
-  "nonce": "5ccf0a48-44e4-4b0f-bd97-5d81232aab03",
-  "recordedAt": "2026-12-25T21:40:43.820Z"
+  "nonce": "9420d727-7aff-4cec-98ae-4d0431abe7a5",
+  "recordedAt": "2026-12-25T21:49:14.642Z"
 }
