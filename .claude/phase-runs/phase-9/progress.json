@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 882,
+  "sequence": 883,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-25T03:33:30.075Z"
+    "heartbeat": "2026-12-25T03:44:53.065Z"
   },
   "base": "204a2564c110d888860d9625e2e600e80d657f30",
   "candidate": "c4d155fa2a2f1a891a099de43f770f50f05092b2",
@@ -4200,6 +4200,13 @@
       "sha256": "6884cc3481f8ce96fc73a4ed4f9271aa599ea1d5b6a8a9f930fb31418fdce0e2"
     },
     {
+      "path": "s30-b1-handoff.md",
+      "mode": "100644",
+      "blob": "690b59ebe040fab2bc73b4340ee6b67378a55493",
+      "bytes": 9461,
+      "sha256": "98868788c2a86b0403cb7e23206181b62b5b8d01aaaa99048b2cb63f58d7cc1a"
+    },
+    {
       "path": "s30-brief.md",
       "mode": "100644",
       "blob": "92e8acbaf21eeadf297477ee4a92cb44960a131d",
@@ -4228,11 +4235,25 @@
       "sha256": "321cb3232f9544672830858a617c7db81fb56b271b3ed34625a252ac790d12a4"
     },
     {
+      "path": "s30-design-b2.md",
+      "mode": "100644",
+      "blob": "e60401e0a1d138eaeb16d66cc1526715269c53dc",
+      "bytes": 9804,
+      "sha256": "8edd9c59ce6364965bea86b3d69bf74c4855dcd1a1ef6126043e5e514ff6a68a"
+    },
+    {
       "path": "s30-fix-b0.md",
       "mode": "100644",
       "blob": "58f9ea2a39a770b2cefabc5c7e4e226a6ffe5475",
       "bytes": 1524,
       "sha256": "5a5f9aaef5c745228d747299dc1eb98e0dffe56c3fa438a4c1019010d35f7ce8"
+    },
+    {
+      "path": "s30-i-brief.md",
+      "mode": "100644",
+      "blob": "90880507fd53000b6c233edbc42b56efc950bb17",
+      "bytes": 2290,
+      "sha256": "f2c381dcaabf3d75891aee7f59b4151701b7a0644d0f1d4e1eceed344bac9d1d"
     },
     {
       "path": "s30-probes-a-errors.json",
@@ -4249,6 +4270,20 @@
       "sha256": "5db331f43c42a14e9026e9d2329f104cc49e3caa938ec4f6383658099c649352"
     },
     {
+      "path": "s30-probes-b-errors.json",
+      "mode": "100644",
+      "blob": "10e8a246f34f7892428775646fb70c119530e471",
+      "bytes": 19033,
+      "sha256": "4a84c2591811752d63384a01763d897d28892d69af53b00113d5f26fd31c244d"
+    },
+    {
+      "path": "s30-probes-b-play.txt",
+      "mode": "100644",
+      "blob": "92ebd8bb8512654804adc36490fa1e3057f594f8",
+      "bytes": 2865,
+      "sha256": "ee11365e5bdb5bfec0cddb217e05143bcf5b12e6751690e49a9579d20d86106e"
+    },
+    {
       "path": "s30-rb0-report-2.md",
       "mode": "100644",
       "blob": "1e4259843b4eb5260dcca2a6d9c117b828ae507c",
@@ -4261,6 +4296,13 @@
       "blob": "149d185407464e613c86056c02c04ef35b7189c7",
       "bytes": 8242,
       "sha256": "158e9ac17774fec615669ac4ebc179f45c41c35a564f5d285fae35d1bbd9a36f"
+    },
+    {
+      "path": "s30-review-brief.md",
+      "mode": "100644",
+      "blob": "4da9d8279cbaa417c2e22bd20397210508f72cf4",
+      "bytes": 1839,
+      "sha256": "b658bcad6761bb65d6212f3239e156280922cd92341d4537ae02be575fbacb70"
     },
     {
       "path": "s30-suite-a.md",
@@ -4617,10 +4659,13 @@
     "stage": 30,
     "stageBase": "204a2564c110d888860d9625e2e600e80d657f30",
     "lastApprovedStage": 29,
-    "status": "BUILDING",
-    "unit": "b: tax credits, CRA, study",
-    "role": "builder",
-    "completedUnits": [],
+    "status": "REVIEWING",
+    "unit": "Whole stage",
+    "role": "reviewer",
+    "completedUnits": [
+      "a: routes, CDFI money, the 15% limit",
+      "b: tax credits, impairment, CRA, brand, study"
+    ],
     "fixAttemptsUsed": 1,
     "checks": [],
     "decisions": [
@@ -4629,7 +4674,8 @@
       "Unit b of Stage 30 at its first checkpoint (s30-b0-handoff.md, s30-design-b.md): early review of the tax design and the pure functions on side copy w30b0; the builder goes on with what touches no tax.",
       "Unit a of Stage 30 on GitHub (run 51706216919): 4,216 of 4,218 tests, the two failures the golden hashes; 40 inherited examples unchanged but for empty rows; 6,284 pairs and 30 random games of 90 months, none bad; 27 of 30 deliberate errors caught, three tests asked of its builder.",
       "Stage 31 built in the second session, READY at 02:03 UTC on 25 December 2026 (commit 88e5690f of claude/phase-9-stage-31, s31-handoff.md). Its tree without the handoff folder, 1981b6c9, on GitHub; its full review begun on its own base while Stage 30 unit b is built. The merge is reviewed after Stage 30.",
-      "Stage 31, full review v1 on 88e5690f: FAIL on two findings in lockTitleCompanies (a hiring freeze stops the game; an order on closers given while stopped is accepted and never carried out); all else passes. Round 1 of 2 sent to the session that built it (s31-fix-1.md), 25 December 2026."
+      "Stage 31, full review v1 on 88e5690f: FAIL on two findings in lockTitleCompanies (a hiring freeze stops the game; an order on closers given while stopped is accepted and never carried out); all else passes. Round 1 of 2 sent to the session that built it (s31-fix-1.md), 25 December 2026.",
+      "Unit b of Stage 30 built and handed in READY (s30-b1-handoff.md), tree c4d155fa: full suite and probes on GitHub; whole-stage review by two fresh reviewers p1, p2 on side copy w30; integration records begun. Whole-stage correction rounds used: 0 of 2."
     ],
     "assumptions": [],
     "reviewFindings": [
@@ -4647,10 +4693,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Unit b builder wires the credits in and ends the stage's build; then GitHub suite, whole-stage review"
+    "nextAction": "Whole-stage review of 30 (p1, p2), GitHub suite 30b, records; Stage 31 round 1 in its session"
   },
-  "parent": "331aa87ac8e85e62870080f3e9f521d6f7d7af4d",
+  "parent": "2f1eef527ee11416b989ceef17d97f0c18c8d8b5",
   "event": "save",
-  "nonce": "6d2da2ba-41d3-44d1-897c-247849eccf1b",
-  "recordedAt": "2026-12-25T03:33:30.075Z"
+  "nonce": "48e0a322-056d-4cd5-80b4-d20563d9aba0",
+  "recordedAt": "2026-12-25T03:44:53.065Z"
 }
