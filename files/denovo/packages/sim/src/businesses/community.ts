@@ -95,6 +95,11 @@ export function lossesExpected(c:Catalog,s:GameState){
  const {failure,severity}=rulesOf(c).loan,paying=(s.bank.community?.holdings??[]).reduce((n,h)=>h.kind==='loan'&&!h.late?n+h.balance:n,0);
  return {now:paying*Math.min(1,failure*(climateAt(c,s,s.meta.monthIndex-1)?.cycle??1))*severity,plain:(s.bank.community?.loans??0)*failure*severity};
 }
+/** What borrowers of the bank's own desks may still draw, and what they drew on such promises in the last month, cents. An installment the bank owes a tax credit fund is drawn by no borrower. */
+export function drawnByFunds(s:GameState){
+ const own=(s.entityBooks?.communities??[]).filter(d=>holderOf(agreement(s,d.id).b.terms.line)==='bank');
+ return {undrawn:promised((s.bank.community?.holdings??[]).filter(h=>!h.fund)),drawn:own.reduce((n,d)=>{const h=d.history.at(-1);return h?.month===s.meta.monthIndex-1?n+h.drawn:n;},0)};
+}
 /** What meets the community development level the bank answers for: cash at work in holdings of the bank and its own subsidiaries, less what is written off. Promises count once they are paid out, and nothing of the holding company's. */
 export const developmentHeld=(s:GameState)=>holdingsOf(s).reduce((n,h)=>h.holder==='parentSub'?n:n+h.balance,0);
 
@@ -127,9 +132,10 @@ export function wanting(c:Catalog,s:GameState,id:number,month:number=s.meta.mont
  * itself, so that no dollar counts twice and no promise is left out. Everything signed counts from its signature.
  * The bank's money is read at the last close with what the month's own order adds, so that the figure an order was
  * signed on is the one it settles on. Capital that only pays what the corporation lacks is no new investment and
- * does not count (`wanting`). `standing` is for a reader between two months: an advance then still stands.
+ * does not count (`wanting`), but in a month in which anything new is signed or settled, `fresh`: then it counts like
+ * any other. `standing` is for a reader between two months: an advance then still stands.
  */
-export function welfareCount(c:Catalog,s:GameState,orders:readonly EntityOrder[]=s.entityBooks?.pending??[],standing=false){
+export function welfareCount(c:Catalog,s:GameState,orders:readonly EntityOrder[]=s.entityBooks?.pending??[],standing=false,fresh=takingOn(s)){
  const desks=s.entityBooks?.communities??[],month=s.meta.monthIndex;
  let direct=0,within=0;
  for(const b of s.businesses.cases){
@@ -138,11 +144,16 @@ export function welfareCount(c:Catalog,s:GameState,orders:readonly EntityOrder[]
   const held=d?committed(bookOf(d))+(d.plan?.deals??[]).reduce((n,x)=>n+x.amount,0)+(d.pending?.takes??[]).reduce((n,t)=>n+share(rulesOf(c),t.amount,part),0):0;
   if(b.terms.line===communityLines[0]){direct+=held;continue;}
   const x=lastClose(c,s,b.id,month),row=childOf(s.entityBooks,b.id)?.history.at(-1),settled=row?.period===month&&row.order?[row.order]:[];
-  const added=[...settled,...orders].reduce((n,o)=>o.id===b.id&&!mends(c,s,o)?n+paidIn(o):n,0);
+  const added=[...settled,...orders].reduce((n,o)=>o.id===b.id&&(fresh||!mends(c,s,o))?n+paidIn(o):n,0);
   within+=Math.max(0,(x?.worth??0)+added+(standing?x?.lent??0:0),held);
  }
  return {direct,within,total:direct+within};
 }
+/** Whether the bank or a corporation of its own takes on a holding this month: ordered, signed at the lock, or settled. */
+const takingOn=(s:GameState)=>(s.entityBooks?.communities??[]).some(d=>{
+ const h=d.history.at(-1);
+ return (d.pending?.takes?.length||d.plan?.deals.length||h?.month===s.meta.monthIndex&&h.deals.length&&!h.failed)&&holderOf(agreement(s,d.id).b.terms.line)!=='parentSub';
+});
 /** Whether an order only brings a corporation what it lacks. */
 const mends=(c:Catalog,s:GameState,o:EntityOrder)=>o.action==='capitalize'&&o.amount<=wanting(c,s,o.id,o.month);
 /** 15% of capital and surplus, read as total capital at the last close, as the lending limit reads the same words (05 §4.4). */
@@ -261,12 +272,13 @@ export function lockCommunity(c:Catalog,s:GameState){
    if(month>=d.hire){d.seats=staffOf(route);delete d.hire;}
   }
   const seats=d.seats,costs=costOf(c,partner,seats,review,opening,d.exit===undefined?'open':d.exit===month?'exit':'after');
-  const offers=offersOf(d),total=s.bank.capital?.totalCapital??0,cap=capOf(c,s),count=welfareCount(c,s);
+  const offers=offersOf(d),total=s.bank.capital?.totalCapital??0,cap=capOf(c,s),count=welfareCount(c,s,undefined,false,true);
   const wanted=!!o?.takes||automatic&&policy.total>0&&!!offers.length;
   const reason=d.exit!==undefined?'runoff':b.status!=='effective'?b.status:!t.accepted||!t.approved?'Documentation':!seats?'Hiring':
    s.runs.player.months?'Funding interruption':s.enforcement.held?'Supervisory hold':wanted&&!safe(c,s,month)?'Pre-action capital or supervision':'';
+  // The room is for something new, so money for bills counts here: what a policy would take gives way to it.
   // A corporation may lend out what the bank has put into it: that counts already.
-  const moneyIn=holder==='bankSub'?count.within-welfareCount(c,{...s,businesses:{...s.businesses,cases:s.businesses.cases.filter(x=>x.id!==d.id)}}).within:0;
+  const moneyIn=holder==='bankSub'?count.within-welfareCount(c,{...s,businesses:{...s.businesses,cases:s.businesses.cases.filter(x=>x.id!==d.id)}},undefined,false,true).within:0;
   const own=holder==='bankSub'?Math.max(0,cap-count.total)+Math.max(0,moneyIn-committed(opening)):Math.max(0,cap-count.total);
   // Cash its owner is to take home this month is not there to lend.
   const aside=child?(s.entityBooks?.pending??[]).reduce((n,o)=>o.id===d.id&&o.action==='distribute'?n+o.amount:n,0):0;

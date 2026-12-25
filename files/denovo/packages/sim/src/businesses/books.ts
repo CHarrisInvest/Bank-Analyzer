@@ -180,6 +180,12 @@ export function taxDue(x: Subsidiary, m: number, quarter = m % MONTHS_PER_QUARTE
 }
 /** Tax that stood unpaid past its due date at the close of `m`. */
 export const taxLate = (x: Subsidiary | undefined, m: number) => { const due = x && taxDue(x, m + 1, false); return due ? due.federal + due.state : 0; };
+/** Whether what a subsidiary's next payment starts from is other than its last return left: at a year's end a claim on either authority becomes one refund. */
+export function taxMoved(x: Subsidiary, yearEnd: boolean) {
+  const end = x.history.at(-1), { federalUnpaid, stateUnpaid, refundDue } = x.tax;
+  return !!end && ([[federalUnpaid, end.tax.federal.unpaid], [stateUnpaid, end.tax.state.unpaid]].some(([now, was]) => now !== (yearEnd ? Math.max(0, Number(was)) : was)) ||
+    refundDue !== end.tax.receivable + Math.min(0, federalUnpaid) + Math.min(0, stateUnpaid));
+}
 /** Whether its state has ended this insurer: its refund went with all it had, and none comes any more. */
 const refundGone = (b: EntityBooks, scope: number) => b.insurers?.find((d) => d.id === scope)?.history.at(-1)?.estate !== undefined;
 

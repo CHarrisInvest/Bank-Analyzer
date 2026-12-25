@@ -26,7 +26,7 @@ import { createCalendar } from '../core/time';
 import { monthIndex } from '../core/ids';
 import type { GameState } from '../game/state';
 import {rentIncome,moduleName} from './treasury';
-import { coverage, details, estateIn, interests, taxDue } from './books';
+import { coverage, details, estateIn, interests, taxDue, taxMoved } from './books';
 import { exposure, isParent, profile } from './powers';
 import { duplicateProgram, fundingProposal, homeward, runoffFunding } from './settle';
 
@@ -236,6 +236,7 @@ export function entityProblem(c: Catalog, s: GameState, packet = false, tick = f
       t.dtaLossCarryforward !== last.lossAsset ||
       t.dtaTimingDifferences !== last.timingAsset ||
       t.receivable !== last.receivable ||
+      b.terms.community && taxMoved(x, calendar.isYearEnd(monthIndex(next - 1))) ||
       t.federalEvidence.history.length !== c.config.tax.valuationAllowance.lookbackMonths ||
       t.stateEvidence.history.length !== t.federalEvidence.history.length
     )

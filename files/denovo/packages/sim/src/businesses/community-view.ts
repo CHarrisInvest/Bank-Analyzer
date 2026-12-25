@@ -29,7 +29,7 @@ export function communityView(c: Catalog, s: GameState, b: BusinessCase) {
       // Of a fund: what the bank's share should bring, and what is wrong with its paper if it is signed this month.
       return { ...x, part: mine, ...(x.fund && isFund(x.kind) ? { ...expected(q, tax, x.kind, x.fund, mine, at), fault: unfit(tax.credits, x.kind, x.fund.paper, at, tax.year) } : {}) };
     }),
-    limit: { cap, ...count, room: Math.max(0, cap - count.total), share: q.limit, binds: holder !== 'parentSub', basis: 'Total capital at the last close. Counts loans, deposits, shares of tax credit funds and promises at what they are carried at before any allowance, and the bank’s money in its corporation once. Under the rules as they stand some of this may not count: check with counsel.' },
+    limit: { cap, ...count, room: Math.max(0, cap - welfareCount(c, s, undefined, true, true).total), share: q.limit, binds: holder !== 'parentSub', basis: 'Total capital at the last close. Counts loans, deposits, shares of tax credit funds and promises at what they are carried at before any allowance, and the bank’s money in its corporation once. Under the rules as they stand some of this may not count: check with counsel.' },
     developmentHeld: developmentHeld(s), team: team(q, partner, d?.seats ?? 0),
     breakEven: { monthlyCost: fixed, margin, balance: margin > 0 ? Math.ceil((fixed * 12) / margin) : null },
     valuation: communityValuation(c, s, b, d),
