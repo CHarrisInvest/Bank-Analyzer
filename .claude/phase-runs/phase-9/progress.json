@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1102,
+  "sequence": 1103,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-25T23:05:50.192Z"
+    "heartbeat": "2026-12-25T23:08:53.278Z"
   },
   "base": "41129b21476af8cee75165e01edf85c3249983b5",
   "candidate": "e79988e91774c5d987445ff3df93d6f3bd39cff3",
@@ -6174,6 +6174,13 @@
       "sha256": "00cdcd4978885f0b208807aa6607a0625e1df1f63758d73975fb0236def7f741"
     },
     {
+      "path": "s33-standard-off.md",
+      "mode": "100644",
+      "blob": "22ab790c4040eb82caa65bbd2fb08e40893d66c5",
+      "bytes": 20873,
+      "sha256": "a11e850499ce4f3fdb5a1e69e6c8c3964cdc32bf93c18ab0bcd8b5d2ec307059"
+    },
+    {
       "path": "s33-suite-a-report.md",
       "mode": "100644",
       "blob": "b5e7ccee526091d38f036c4fbd6f301c18f6342d",
@@ -6717,7 +6724,7 @@
     "stage": 33,
     "stageBase": "41129b21476af8cee75165e01edf85c3249983b5",
     "lastApprovedStage": 32,
-    "status": "FIXING",
+    "status": "REVIEWING",
     "unit": "Whole stage",
     "role": "coordinator",
     "completedUnits": [],
@@ -6821,7 +6828,8 @@
       "PASS on the whole of Stage 32, fresh full review v1, tree 26a39761 (ten years on supplied data, 44 clients, 1,885 bills by hand; 744 of 756 forecast figures to the cent). Five rules without a test, being added; two small points to Stage 34. See s32-v1-report.md.",
       "Full review of Stage 33 on tree d41fdb67, two reviewers: FAIL, two findings by q1 and four by q2, all small, no wrong cent (s33-q1-report.md, s33-q2-report.md). One batch to the builder, correction round 1 of 2.",
       "Stage 33 recheck q1: both findings mended, every cent right; FAIL only on four older tests of 670b799d, mended since at cf08abaf by a renamed invented carrier, which is before the owner (s33-q1-recheck.md, s33-older-tests-b.md).",
-      "Stage 33 recheck q1: PASS on tree da7a7c05 (s33-q1-recheck-b.md)."
+      "Stage 33 recheck q1: PASS on tree da7a7c05 (s33-q1-recheck-b.md).",
+      "Stage 33 recheck q2: PASS, all four findings; 2,240 good saves, none refused; 307 altered, all refused (s33-q2-recheck.md)."
     ],
     "openItems": [
       "Every open item of STATUS with the destination written there; for Stage 34: 31, 37, 42, 48, 49, 50.",
@@ -6848,10 +6856,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Rechecks of round 1; fresh full review; records; final chain; commit Stage 33"
+    "nextAction": "Fresh last review of Stage 33 (session of its own); W13; chain on GitHub; records; commit"
   },
-  "parent": "3b88b00bd57da67e0f43fc8547257cbabbf79ca8",
+  "parent": "ce7239481b0d8572326d2c3cfac1caf9d241ddc7",
   "event": "save",
-  "nonce": "5a453ddc-8e90-4849-8b5e-f2befadec26f",
-  "recordedAt": "2026-12-25T23:05:50.192Z"
+  "nonce": "27ace144-7363-4e85-a1a8-36de12e192ef",
+  "recordedAt": "2026-12-25T23:08:53.278Z"
 }
