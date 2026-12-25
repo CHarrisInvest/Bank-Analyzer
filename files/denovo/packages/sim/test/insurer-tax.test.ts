@@ -83,6 +83,8 @@ describe('tax that falls due while the cash is out on claims (E4; the owner, 24 
   refused(y=>{delete row(y).late;});refused(y=>{row(y,month(y)-2).late={federal:1,state:0};});refused(y=>{row(y,month(y)-2).late={federal:0,state:0};});
   refused(y=>{const x=row(y).settlement;x.federal.paid-=1;x.state.paid+=1;});
   refused(y=>{const x=row(y).tax;x.federal.unpaid-=1;x.state.unpaid+=1;});
+  // So too in a month long closed, from which nothing starts any more.
+  for(const k of ['federal','state'] as const)refused(y=>{row(y,month(y)-3).tax[k].unpaid+=1;});
   // One cent paid to the state before the federal part was, in every place that says so.
   refused(y=>{const {late,settlement,tax}=row(y),z=child(y).tax,l=need(late);l.federal++;l.state--;settlement.federal.paid--;settlement.state.paid++;tax.federal.unpaid++;tax.state.unpaid--;z.federalUnpaid++;z.stateUnpaid--;});
   refused(y=>{const {tax}=child(y);tax.federalUnpaid++;tax.stateUnpaid--;});refused(y=>{child(y).tax.refundDue=1;});
