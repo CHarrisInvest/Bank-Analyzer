@@ -1,0 +1,7 @@
+# Stage 34, unit U3: early review of 052419f8 by an independent session, 25 December 2026: FAIL, three findings
+1. In many counties what the player's agency wins comes off nobody, and is given back when it leaves (industry/businesses.ts:301). 1,521 of 3,241 counties hold a pool under 5% of the county's real commissions.
+2. The link from the engine to the contest and parts of the rule have no test: 19 of 22 deliberate errors survived.
+3. 21 of 23 altered records load; those the save can prove wrong are to be refused.
+Held: every filed dollar placed once by the reviewer's own sums; off = base to month 120; replays unmoved; 34.356% again; saves over 60 months; speed.
+On the rule changed after a result was seen: for trust the first rule was wrong in itself (the design names `nationalAdvisers`, which draws by filed balance); for brokerage it is supported by the player's county contests; for home lending it was a choice, since the game's own deposit and home-loan contests draw by what each bank holds now. The second rule is sound, ties and settles; its limit: a bank is chosen for twenty years by its size of 2026 and by how it is liked. Five banks at year 20: 82.3% before, 40.4% with the first rule, 34.4% with the second. "The run is what drew attention to it."
+Not blocking: the read models show mortgage banking at an ordinary month's pace; trading income flat for twenty years is a fair default to log, for Phase 12.

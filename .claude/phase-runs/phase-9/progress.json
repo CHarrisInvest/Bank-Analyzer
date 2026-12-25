@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1058,
+  "sequence": 1059,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-25T20:38:25.041Z"
+    "heartbeat": "2026-12-25T20:39:07.828Z"
   },
   "base": "06e7a26c436538de65400e2eaa087b21d2746f0b",
   "candidate": "bc717199275df2d935dec36700ae2bcd88dd3ef0",
@@ -5600,6 +5600,13 @@
       "sha256": "1f30202d651bfa6704d2eb22814e5e5a84d9c91c032b06884fe0841f5de73881"
     },
     {
+      "path": "s34-u3-review.md",
+      "mode": "100644",
+      "blob": "d0d92c860d1077bfa2e8bda6103926564fc0314c",
+      "bytes": 1433,
+      "sha256": "32534f995bdd98764aeb74d32d39e61c3128ceec06743c6446255351c54c3e83"
+    },
+    {
       "path": "s34-u3.patch.txt",
       "mode": "100644",
       "blob": "bb90145692df3ed986eab9af6a05fe1f7cefac5b",
@@ -5768,7 +5775,8 @@
       "Stage 32 round 1 of 2 handed in READY (37 minutes; s32-f2-handoff.md), tree 26a39761. The study misses its band at the base case by revenue, 251,877 accounts for 250,000: kept. GitHub started (b87d8a30). Recheck by p1 and p2, and a fresh full review by v1, since a fix changed how a bill is reckoned (s32-recheck-1.md).",
       "Stage 34 unit U3, the other banks' businesses, handed in READY (052419f8; s34-u3-handoff.md, s34-u3.patch.txt). A rule of the contest was changed after a 20-year result had been seen, said openly by the builder: put to an independent reviewer in a session of its own, and to be told to the owner. U7 goes on.",
       "Stage 34 part 1: all four repairs built (43e35a56, 5dc45a77, 2a86ae14, 9e28188f), handoff being written. Games of the first two (s34-games1.md): quarter to month 36 $53,288, $53,383, $60,437; ten years $8.09M, $8.03M, $8.35M.",
-      "Stage 34 part 1 handed in READY (3854e627; s34-p1-handoff.md, s34-p1.patch.txt); early review in a session of its own, GitHub started. Repairs 3 and 4 leave the standard game's hash as it was; the eight fixed checks pass with all four; construction loans offered: stopped at month 19 before, 36 months after (s34-games2.md). Owner: the three kinds of desk that still lose missed interest are mended in part 2 (owner-answer-three-desks.md)."
+      "Stage 34 part 1 handed in READY (3854e627; s34-p1-handoff.md, s34-p1.patch.txt); early review in a session of its own, GitHub started. Repairs 3 and 4 leave the standard game's hash as it was; the eight fixed checks pass with all four; construction loans offered: stopped at month 19 before, 36 months after (s34-games2.md). Owner: the three kinds of desk that still lose missed interest are mended in part 2 (owner-answer-three-desks.md).",
+      "Stage 34 unit U3: early review FAIL on three small findings (s34-u3-review.md), one batch sent to its session. The contest rule changed after a result was seen goes to the owner."
     ],
     "assumptions": [],
     "reviewFindings": [
@@ -5816,8 +5824,8 @@
     "ciCheck": null,
     "nextAction": "p1, p2 and v1 on tree 26a39761; GitHub; records; W13; chain on GitHub; commit"
   },
-  "parent": "2b3db38afb2779cecbf23f6376f89259cb2b098e",
+  "parent": "3ec3eeb3640a0d01b5524af0359b5f44f3211e79",
   "event": "save",
-  "nonce": "fa5ebaa5-6ae5-4392-b555-08ad3a54b2c3",
-  "recordedAt": "2026-12-25T20:38:25.041Z"
+  "nonce": "48284699-5971-4a0b-b7fa-39ded4a5753c",
+  "recordedAt": "2026-12-25T20:39:07.828Z"
 }
