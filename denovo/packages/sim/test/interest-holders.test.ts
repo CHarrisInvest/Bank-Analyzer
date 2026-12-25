@@ -3,7 +3,7 @@
 import { bankConfig } from '@denovo/config';
 import { describe, expect, it } from 'vitest';
 import {
-  accrueLoanInterest, actOnMaterialLoans, assessLoans, beginLoanMonth, buildCatalog, capitalize, cellOf, chargeOffLoans, checkBank, closePeriod, createLossRates, createPlayerBank, defaultWorkoutSettings, LATE,
+  accrueLoanInterest, actOnMaterialLoans, assessLoans, beginLoanMonth, buildCatalog, capitalize, cellOf, chargeOffLoans, checkBank, closePeriod, createEngine, createLossRates, createPlayerBank, defaultWorkoutSettings, LATE,
   loanParams, marketRatesFromMacro, money, originateLoans, provideForLoans, Rng, type MaterialLoan,
 } from '../src/index';
 import { savedArrearsProblem } from '../src/bank/arrears';
@@ -15,6 +15,7 @@ import { issueMatchedLoans, serviceMatchedLoan, type MatchedLoan } from '../src/
 import { buildIndustryModel, industryCreditParts } from '../src/industry/model';
 import { createIndustryState } from '../src/industry/state';
 import { industryFixture } from './industry-fixture';
+import { setup } from '../bin/servicing';
 import { engine as sbaEngine, launch as launchSba, play as playSba } from '../bin/sba';
 import { landlord, fileOf, parted, titleOf } from './loan-live-fixture';
 import { last, need } from './syndication-fixture';
@@ -62,15 +63,7 @@ function kept(over: Partial<MaterialLoan>, id = 'cre_nonowner_office') {
     closePeriod(c.chart, ledger);
     expect(checkBank(c, bank)).toEqual([]);
     month++;
-    const room = { moved: () => 0, firstReset: c.loanRules.firstResetQuarter };
-    expect(savedArrearsProblem(grid, material, month, room)).toBeNull();
-    // Its months are what its interest says: one more or fewer is refused.
-    const { arrears } = loan;
-    if (arrears && arrears.months > 0 && month > 12) for (const more of [-1, 1]) {
-      loan.arrears = { ...arrears, months: arrears.months + more };
-      expect(savedArrearsProblem(grid, material, month, room)).not.toBeNull();
-      loan.arrears = arrears;
-    }
+    expect(savedArrearsProblem(grid, material, month)).toBeNull();
     if (loan.stage !== PAYING && loan.stage !== LATE.liquidation) expect(loan.arrears?.interest).toBeCloseTo(own, 4);
     else { expect(loan.arrears).toBeUndefined(); own = 0; }
     return { paid, missed, events };
@@ -90,7 +83,6 @@ describe('a loan kept one by one', () => {
   describe.each(KINDS)('%s', (_, over) => {
     it.each([[30, 1], [30, 4], [60, 2], [60, 5], [90, 3], [90, 6]] as const)('that catches up from %i days after %i months pays every month it missed, once', (days, months) => {
       const x = kept(over);
-      // Past the quarters in which other loans may have joined its cohort at other rates.
       for (let m = 0; m < 12; m++) x.play();
       if (days === 30) x.set('late', 1); else x.loan.health = 99;
       x.play();
@@ -110,6 +102,33 @@ describe('a loan kept one by one', () => {
       if (told) expect(done.events[0]?.interest).toBeCloseTo(done.missed, 4);
       expect(x.play().paid).toBe(0);
     });
+  });
+
+  it.each(['rateReduction', 'extension', 'forgiveness', 'forbearance'])('stays behind through every save when a larger loan of its cohort is put on the %s program', (program) => {
+    const engine = createEngine(bankConfig, { checkInvariants: true }), { credit, loans } = engine.catalog, p = loans.findIndex((x) => x.id === 'ci_term');
+    const s = engine.newGame({ ...setup, seed: '1', commonStock: $(3_000_000) }), { grid, material } = s.bank.loans, set = (name: 'late' | 'lateCure', value: number) => ((credit[name] as Float64Array)[p] = value);
+    const file = (id: number) => material.loans.find((x) => x.id === id);
+    expect(engine.submitDecisions(s, { modes: { creditAdministration: 'manual' } }).ok).toBe(true);
+    for (let m = 0; m < 39; m++) engine.advanceMonth(s);
+    // Two of one cohort, a year old, of which they are most: both miss a payment, and neither catches up by itself.
+    const large = need(file(9)), small = need(file(11)), cell = cellOf(grid, material, small);
+    expect([cellOf(grid, material, large), large.stage, small.stage]).toEqual([cell, PAYING, PAYING]);
+    set('lateCure', 0); set('late', 1);
+    engine.advanceMonth(s);
+    set('late', 0);
+    expect([large.stage, small.stage]).toEqual([LATE.missed, LATE.missed]);
+    for (let m = 0; m < 5; m++) engine.advanceMonth(s);
+    const before = need(grid.coupon[cellOf(grid, material, small)]), owed = need(small.arrears).interest;
+    expect(engine.submitDecisions(s, { loanActions: [{ loan: 9, action: 'restructure', program }] }).issues).toEqual([]);
+    for (let m = 1; m <= 6; m++) {
+      engine.advanceMonth(s);
+      expect(small.arrears?.months).toBe(5 + m);
+      expect(engine.hash(engine.load(engine.save(s)))).toBe(engine.hash(s));
+    }
+    expect(large.modified).toBe(true);
+    expect(need(small.arrears).interest).toBeGreaterThan(owed);
+    // The cohort's rate falls by the larger loan's part of the cut, and the smaller one's months were missed at both rates.
+    if (program === 'rateReduction') expect(need(grid.coupon[cellOf(grid, material, small)])).toBeLessThan(before - 0.006);
   });
 
   it('never pays it once restructured, sold or written down', () => {

@@ -359,10 +359,10 @@
   ]
  },
  {
-  "name": "interest: a save may count a loan's months as it likes",
+  "name": "interest: a save holds a loan's months to its interest at today's rate",
   "file": "packages/sim/src/bank/arrears.ts",
-  "from": "> 0.49 + ((months + 0.5) * own) / year) return wrong;",
-  "to": "> 1e9) return wrong;",
+  "from": "    const row = own.get(slot) ?? { balance: 0, interest: 0 };",
+  "to": "    if (book.quarter - loan.cohort < buckets - 1 && Math.abs(interest / (2 * half(loan.balance, coupon[cell] as number)) - months - 0.5) > 0.49 + ((months + 0.5) * (((book.quarter - loan.cohort) * 3 <= months + 2 || (grid.modified?.[cell] as number) > 0) ? 0.02 : 0)) / (coupon[cell] as number)) return wrong;\n    const row = own.get(slot) ?? { balance: 0, interest: 0 };",
   "tests": [
    "packages/sim/test/interest-holders.test.ts"
   ]
