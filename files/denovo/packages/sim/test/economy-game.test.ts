@@ -344,7 +344,7 @@ describe('golden hashes, with an economy', () => {
     expect(engine.hash(beforeInsurance(beforeCommunity(state)))).toBe('babd537e526ea01c');
     // 2026-12-25 9.30. Before the seven empty community development columns (1132, 1476, 1478, 8391, 9030, 4142, 4216), retain the Stage 29 pin.
     expect(engine.hash(beforeCommunity(state))).toBe('bbf081638fd178b7');
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"bbf081638fd178b7"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"885125328318501d"`);
     engine.advance(state, { target: { months: 96 }, stopOn: [] });
     expect(state.meta.monthIndex).toBe(120);
     // 2026-12-17, v65. Empty schedules and seven unused leaves only.
@@ -398,7 +398,7 @@ describe('golden hashes, with an economy', () => {
     expect(engine.hash(beforeInsurance(beforeCommunity(state)))).toBe('53a984cba11f6664');
     // 2026-12-25 9.30. Before the seven empty community development columns (1132, 1476, 1478, 8391, 9030, 4142, 4216), retain the Stage 29 pin.
     expect(engine.hash(beforeCommunity(state))).toBe('c26b748352bd86fb');
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"c26b748352bd86fb"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"9a2acb4835fd29df"`);
   });
 });
 

@@ -495,7 +495,7 @@ describe('golden hashes', () => {
     expect(engine.hash(beforeInsurance(beforeCommunity(state)))).toBe('c62f3c57eb6ef05e');
     // 2026-12-25 9.30. Before the seven empty community development columns (1132, 1476, 1478, 8391, 9030, 4142, 4216), retain the Stage 29 pin.
     expect(engine.hash(beforeCommunity(state))).toBe('a1724084f4318e47');
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"a1724084f4318e47"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"845a033c7f1eeedd"`);
     engine.submitDecisions(state, { orders: [{ kind: 'sell', classIndex: 1, share: 0.25 }], securitiesPolicy: { maturityMonths: 60 } });
     engine.advance(state, { target: { months: 96 }, stopOn: [] });
     expect(state.meta.monthIndex).toBe(120);
@@ -554,7 +554,7 @@ describe('golden hashes', () => {
     expect(engine.hash(beforeInsurance(beforeCommunity(state)))).toBe('a6519f3edd973694');
     // 2026-12-25 9.30. Before the seven empty community development columns (1132, 1476, 1478, 8391, 9030, 4142, 4216), retain the Stage 29 pin.
     expect(engine.hash(beforeCommunity(state))).toBe('5d95e3c5b3f433b7');
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"5d95e3c5b3f433b7"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"4feb01eb8ba3b910"`);
   });
 });
 

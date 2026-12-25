@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 884,
+  "sequence": 885,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-25T03:45:29.679Z"
+    "heartbeat": "2026-12-25T03:48:33.153Z"
   },
   "base": "204a2564c110d888860d9625e2e600e80d657f30",
-  "candidate": "ee43b71ff8235a8b0924566265070c864790477e",
+  "candidate": "9cbb5c11ab459b4bb212ad5155d3432161765f47",
   "files": [
     {
       "path": "denovo/packages/config/data/accounting/coa.json",
@@ -476,9 +476,9 @@
     {
       "path": "denovo/packages/sim/test/economy-game.test.ts",
       "mode": "100644",
-      "blob": "d3250016b29e1ac6f77a0b854d0395524cac2b53",
+      "blob": "839e17576c67e046d0b92e7f68a3659def2e7aef",
       "bytes": 33972,
-      "sha256": "6c40beec74760cc7ce7752487e198463c21da7b58404c5b2de39d775bebc30ca"
+      "sha256": "ba9cd21b63b9b5441944c610e6495bd98d0e4b63e585cbe2815bf3fd0da16e0b"
     },
     {
       "path": "denovo/packages/sim/test/previous-books.ts",
@@ -490,9 +490,9 @@
     {
       "path": "denovo/packages/sim/test/save.test.ts",
       "mode": "100644",
-      "blob": "1e904e72396ea4d32c5f27a19d1357c4a9ec8e2e",
+      "blob": "0889d8b248104e6fd2a52f0c0de88d283b5ba4be",
       "bytes": 51939,
-      "sha256": "92ecfd7b5eb92776ef2275aee418f8449d0c1b3e4759aac3574f973a6b362a5c"
+      "sha256": "1b2b0bdc91736c0581c9ce7d6361617e285b5cfa1a0b979f275ce5634380ee24"
     },
     {
       "path": "denovo/packages/sim/test/syndication-reconciliation.test.ts",
@@ -4709,8 +4709,8 @@
     "ciCheck": null,
     "nextAction": "Whole-stage review of 30 (p1, p2), GitHub suite 30b, records; Stage 31 round 1 in its session"
   },
-  "parent": "a9f6fcd344094218d710170e3f674b087b129383",
+  "parent": "e0e062c59d6e481e35f99e1c83bde57ce0230580",
   "event": "save",
-  "nonce": "f134ce48-88cb-43bc-8a2b-42c488354da1",
-  "recordedAt": "2026-12-25T03:45:29.679Z"
+  "nonce": "7ac83613-8479-41e4-b888-cb67019ffad4",
+  "recordedAt": "2026-12-25T03:48:33.153Z"
 }
