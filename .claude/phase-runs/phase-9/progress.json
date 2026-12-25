@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 995,
+  "sequence": 996,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-25T14:52:07.492Z"
+    "heartbeat": "2026-12-25T14:52:35.352Z"
   },
   "base": "7bb1b891d864332a275548a263a5be87ad85fd09",
   "candidate": "bc7dfb9bf503d5b4d8585fbbae2e0280a0d9eb5e",
@@ -4825,12 +4825,12 @@
     "blockers": [],
     "wholeStagePass": true,
     "localGatesPass": true,
-    "ciRun": null,
+    "ciRun": "51802644062",
     "ciCheck": null,
-    "nextAction": "Find the exact-SHA CI run that the push started. Verify all six jobs and consolidated coverage"
+    "nextAction": "Watch run 51802644062: build, two unit shards, two browser shards, check; read exact counts; then DONE"
   },
-  "parent": "1ea692b91ad4f4f43dcd694c604a9f2cc4499c0b",
-  "event": "publish",
-  "nonce": "00cd9541-2c63-4802-a61c-9368a5161759",
-  "recordedAt": "2026-12-25T14:52:07.492Z"
+  "parent": "ace084836a456fa24e0d3c9ad727428df6ccba69",
+  "event": "save",
+  "nonce": "76905c5b-ef22-4257-8075-3aa876459a54",
+  "recordedAt": "2026-12-25T14:52:35.352Z"
 }
