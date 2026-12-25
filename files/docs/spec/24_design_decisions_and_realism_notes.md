@@ -13752,7 +13752,7 @@ first $25,000 of tax the yearly limit spares, the poverty-rate test and
 interest on credits taken back are left out (9.30.4, 9.30.43). A lower limit
 that needs a supervisor's approval, as recalled, is not modeled (9.30.7).
 Screens: Stage 35. County disasters on funded projects: Stage 33. Other
-banks' investments: Stage 34. New open items 51–63, source checks first.
+banks' investments: Stage 34. New open items 51–65, source checks first.
 
 **Said plainly.**
 - The rules of tax credits are from memory. Nothing was looked up, and the
@@ -13763,25 +13763,25 @@ banks' investments: Stage 34. New open items 51–63, source checks first.
   the most part what they take back.
 - With the bank's common costs charged, every one of the 108 cases breaks
   even above the $6–25M band, and the base case at more than it can hold.
-  Loans alone need $133.8 million to cover the desk's own costs.
+  At middle prices no amount of loans alone covers a desk.
 - The builder had a rough sum of the break-even before its band was written.
-- The study's first figures for common costs were measured over twelve months
-  that held two of a desk winding down, and were too low.
+- The study's first figures left out the half point the accounts charge for
+  funding, and took common costs from months of a desk winding down.
 - One failure can never write a housing fund down at the frozen figures: its
   cost is some seven tenths of its benefits and one failure takes a tenth.
 
 **Reviews.** Unit A had no early review, by the checklist. The tax design and
-the pure functions of unit B were reviewed before they were wired in, and
-failed on two small faults: a change of owners held credits earned after it,
-and a December review supported credits that lapsed that night. Both were
-mended with a test each, and the recheck passed. The first whole candidate
-failed on the findings of its two reviewers and of the integration. After a
-conversion the credits of the old desk's funds were shown on the new one. The
-owner of a corporation winding down could not bring all it lacked. The
-community's view of the bank and a given economy had no test that held them,
-though both were right. And the study's common costs were mismeasured. One
-round so far mended them all, and put late community loans in every past-due
-figure. The full review is repeated, since what is saved changed.
+the pure functions of unit B had one, which failed on two small faults and
+passed on the recheck. The first whole candidate failed on the findings of
+two reviewers and of the integration: the credits of a converted desk shown
+on the new one, money refused to a corporation winding down, two missing
+tests and the study's common costs. The second failed on the findings of two
+fresh reviewers. Three ratios and Home's recoveries left out this line's
+allowance or recoveries. And money for a corporation short of cash was
+accepted and then refused, could never be enough for a restart, or was held
+by the 15%. The builders then listed every reader of the line and every sum
+an owner may bring in every state (9.30.14, 9.30.47). Both rounds are used,
+and the full review is repeated.
 Final verdict: To be filled by the coordinator.
 
 **The study, misses kept** (own desk, middle prices, a bank of $3 billion):
@@ -13789,10 +13789,10 @@ Final verdict: To be filled by the coordinator.
 | | Own costs | With common costs, by revenue | By risk weight |
 |---|---|---|---|
 | Common costs a month | none | $48,029.84 | $52,076.27 |
-| Breaks even at, paid into funds | $18.7M | $59.0M | $62.4M |
+| Breaks even at, paid into funds | $21.9M | $69.1M | $73.1M |
 | What its tax lets it hold | $54.8M | $54.8M | $54.8M |
-| Earned back | in month 80 | never | never |
-| Of 108 cases, break even within that; earned back | 84; 84 | 32; 25 | 28; 25 |
+| Earned back | in month 94 | never | never |
+| Of 108 cases, break even within that; earned back | 77; 68 | 23; 16 | 23; 14 |
 
 | Measure | Result |
 |---|---|

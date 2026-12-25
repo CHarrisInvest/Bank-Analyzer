@@ -8311,7 +8311,7 @@ decimals, months counted from zero (July 2026). Nothing reads the shipped data, 
 | Offers | Two a month on average and four at most for the whole group, and a fund every three months. An offer stands one month |
 | Who signs | A policy or a department head may take loans and deposits inside the player's bounds. Only the player signs for a fund |
 | Credits | On the bank's own federal return, at most three quarters of the year's tax, the rest carried 20 years. Reserved until next year's tax supports them; the supported part leaves CET1 in full |
-| Short of cash | A draw or an installment waits whole and nothing new is taken. A month that opens with a fund's installment overdue loses its credits |
+| Short of cash | A draw or an installment waits whole and nothing new is taken. A month that opens with a fund's installment overdue loses its credits. An owner may bring a suspended corporation any sum, and one winding down what it is lacking |
 
 **The rules of tax credits are from memory.** Nothing was looked up. They stand in one file, `packages/config/data/tax/credits.json`, and
 the owner's source check is owed on every figure in it ([STATUS](../docs/spec/STATUS.md#open-items), item 51).
@@ -8382,7 +8382,7 @@ by a sheet that uses none of its formulas, and stops the example where they diff
 twice the offers, an own desk and a partner's, and ordinary and bad times, in which failures double and income halves.
 
 **What the accounts charge.** The bank's own desk carries its share of the bank's common costs, by revenue or by risk weight. The two sums are those of twelve working months of the example's small invented bank, and are used at every size.
-The first figures were measured over twelve months that held two of a desk winding down, and were too low.
+What the desk holds is charged half a point over the Treasury curve for its funding, as the accounts have it. The first figures left that half point out, and took common costs from months of a desk winding down.
 
 The base case is an own desk, middle prices, the usual offers and ordinary times at a bank of $3 billion.
 
@@ -8390,25 +8390,24 @@ The base case is an own desk, middle prices, the usual offers and ordinary times
 |---|---:|---:|---:|
 | Common costs a month | none | $48,029.84 | $52,076.27 |
 | Costs a year, after tax | $195,348.00 | $616,089.40 | $651,536.13 |
-| Breaks even at, paid into funds | $18.7M | $59.0M | $62.4M |
+| Breaks even at, paid into funds | $21.9M | $69.1M | $73.1M |
 | The most it can hold: its tax takes no more credits | $54.8M | $54.8M | $54.8M |
-| A year at that | $376,453.65 | $44,287.75 short | $79,734.48 short |
-| Lost on the way at the most | $1.6M | $3.2M, and not made up | $3.4M, and not made up |
-| Earned back | in month 80 | never | never |
-| In bad times: breaks even at, where it can hold $27.4M | $24.2M | $76.3M | $80.7M |
-| A partner's desk: breaks even at / earned back | $8.2M / month 74 | $50.8M / not in 240 months | $54.4M / not in 240 months |
-| Loans alone would have to be | $133.8M | $422.0M | $446.3M |
-| Of 108 cases, break even within what can be held | 84 | 32 | 28 |
-| Of 54 ordinary / 54 bad ones | 48 / 36 | 22 / 10 | 18 / 10 |
-| Earned back in 240 months | 84 | 25 | 25 |
-| Break-even below the $6–25M band / in it / above | 9 / 81 / 18 | 0 / 0 / 108 | 0 / 0 / 108 |
-| Earned back in 24–120 months / later / never | 66 / 18 / 24 | 17 / 8 / 83 | 16 / 9 / 83 |
-| At banks of $1 / $3 / $10 billion, of 36 each | 15 / 33 / 36 | 0 / 9 / 23 | 0 / 8 / 20 |
-| By an own desk / a partner's, of 54 each | 36 / 48 | 13 / 19 | 13 / 15 |
+| A year at that | $292,702.26 | $128,039.14 short | $163,485.87 short |
+| Lost on the way at the most | $2.0M | $4.5M, and not made up | $5.2M, and not made up |
+| Earned back | in month 94 | never | never |
+| In bad times: breaks even at, where it can hold $27.4M | $29.8M | $94.0M | $99.4M |
+| A partner's desk: breaks even at / earned back | $9.7M / month 85 | $60.1M / never | $64.4M / never |
+| Of 108 cases, break even within what can be held | 77 | 23 | 23 |
+| Of 54 ordinary / 54 bad ones | 48 / 29 | 16 / 7 | 16 / 7 |
+| Earned back in 240 months | 68 | 16 | 14 |
+| Break-even below the $6–25M band / in it / above | 0 / 72 / 36 | 0 / 0 / 108 | 0 / 0 / 108 |
+| Earned back in 24–120 months / later / never | 44 / 24 / 40 | 8 / 8 / 92 | 8 / 6 / 94 |
+| At banks of $1 / $3 / $10 billion, of 36 each | 15 / 27 / 35 | 0 / 6 / 17 | 0 / 6 / 17 |
+| By an own desk / a partner's, of 54 each | 32 / 45 | 10 / 13 | 10 / 13 |
 
-With the costs the accounts share out, no own desk at a $3 billion bank covers itself at middle prices.
+With the costs the accounts share out, no desk at a $3 billion bank covers itself at middle prices, its own or a partner's.
 
-What each kind of fund yields after tax, with every credit used, the usual failures taken and no cost of the desk's:
+What each kind of fund yields after tax, with every credit used, the usual failures taken, and no funding or cost of the desk's:
 
 | | Cheapest | Middle | Dearest |
 |---|---:|---:|---:|
@@ -8419,16 +8418,15 @@ Every miss, of the 108 cases of each basis:
 
 - **New markets funds under their 5% band, 72 cases on every basis**, all but those at the cheapest price. Half of them, at the dearest price, miss by the price: it yields 4.81% with no
   failure at all. The other half, at the middle price, miss by failures: 5.99% without them, 4.90% with them, and more than half of that loss is what a failure takes back. No housing fund misses its band.
-- **Above $25 million, 18 on own costs and all 108 with common costs charged.** On own costs, every own desk at the dearest price. With common costs
-  the least break-even is $35.4M by revenue and $37.9M by risk weight.
-- **Below $6 million, 9 on own costs.** A partner's desk at the cheapest price in ordinary times, at $5.7M.
-- **No break-even within what can be held, 24, 76 and 80.** On own costs 21 are banks of $1 billion and 3 own desks of $3 billion in bad times, all for want of tax. With common
-  costs, no bank of $1 billion, no bank of $3 billion in bad times and 9 and 10 cases of one in ordinary times, and 13 and 16 cases of one of $10 billion.
-- **Breaks even and is not earned back in 240 months, none, 7 and 3.** A year that just covers its costs does not make up the start.
-- **Later than 120 months, 18, 8 and 9.** On own costs, bad times or dear prices. With common costs, thin margins at banks of $3 and $10 billion.
-- **A profit undone by hiring, none, 4 and 2.** At $10 billion, where a second team comes before there is enough to pay for it.
-- **Loans alone need $133.8 million** in the base case on own costs. They earn a fifth of a point over their funding and losses, against a desk of $267,600 a year. In bad times or
-  at a partner's no amount is enough.
+- **Above $25 million, 36 on own costs and all 108 with common costs charged.** On own costs, every own desk at the dearest price, and in bad times own desks at the middle price and
+  partners' at the dearest. With common costs the least break-even is $39.7M by revenue and $42.5M by risk weight. None is under $6 million.
+- **No break-even within what can be held, 31, 85 and 85.** On own costs 21 are banks of $1 billion, 9 of $3 billion in bad times and one of $10 billion in bad times, all but the last for want of tax. With common
+  costs, by either method, no bank of $1 billion, no bank of $3 billion in bad times and 12 cases of one in ordinary times, and 19 cases of one of $10 billion.
+- **Breaks even and is not earned back in 240 months, 9, 7 and 9.** A year that just covers its costs does not make up the start. On own costs all are banks of $1 billion.
+- **Later than 120 months, 24, 8 and 6.** Thin margins: on own costs dear prices or bad times for the most part, with common costs banks of $3 and $10 billion.
+- **A profit undone by hiring, 2, 3 and 5.** At $10 billion, where a second team comes before there is enough to pay for it.
+- **Loans alone cover no desk at the middle price.** Three quarters of a point over the Treasury curve, less 0.4 of losses and half a point of funding, is 0.15 points short. Only at the most a fund offers to pay is there a
+  margin, and then $76.5 million would have to be lent. Deposits alone never cover one.
 
 **One failure never writes a housing fund down** at the frozen figures: its cost is some seven tenths of its benefits, and a failure takes a tenth of it. A bad paper does, or about 29% of it
 lost. So the example shows a new markets fund fail. No figure was changed after the study was run.
@@ -8451,7 +8449,9 @@ pnpm sim:run --months 120 --industry --planning --profitability --span trailing 
 | Early review of the tax design and the pure functions | Failed on two small faults, mended with a test each, and passed on the recheck. Its own sums: every cent of credit followed through 432,000 months, and 4,000 funds through 541,000, no difference |
 | Builder's own play of unit B, on invented banks | Pairs of 76 orders and 180 months of random games, none bad. All 42 deliberate errors of the unit caught, before the last edits |
 | Whole-stage review, first candidate | Failed on the findings of both reviewers and of the integration. After a conversion the new desk was shown the credits of the old one's funds. The owner of a corporation winding down could not bring all it lacked. No test held the community's view of the bank, or that a given economy draws nothing, though both were right. The study's common costs were mismeasured. The reviewers' own sums found no cent out in 4,320 months of invented returns, 392 months of played games and the 324 cases of the study, and nothing stopped in some 2,500 months of random and long play |
-| Correction round 1 | All findings in one batch. Late community loans are in every past-due figure and in the group's stress loss, and the figures beside each close are proved when a save is loaded. 27 deliberate errors, for the repairs and for guards that had no test, all caught. No pinned hash moved. The full review is repeated, since what is saved changed |
+| Correction round 1 | All findings in one batch. Late community loans are in every past-due figure and in the group's stress loss, and the figures beside each close are proved when a save is loaded. 27 deliberate errors, for the repairs and for guards that had no test, all caught. No pinned hash moved. |
+| Full review, second candidate | Failed on the findings of two fresh reviewers. The statements' allowance ratios and Texas ratio left out this line's allowance, and Home its recoveries. Capital for a corporation short of cash was accepted and then refused in the first month after an unpaid bill, could never be enough for a restart, and was refused while the bank stood at its 15%. The trial merge with Stage 31 found the same of a waiting draw. The reviewers' own sums, some 243,000 in 27 games of 2,582 months, found no cent out in the books, the return, capital or the study's arithmetic, and some 2,400 months of random play stopped nowhere |
+| Correction round 2, the last | Every reader of loans, losses, allowance, promises and deposits listed, and what left this line out mended (9.30.47). Every state of a corporation set against every sum its owner may bring or take, in one table and one test, played through the month, saved and loaded (9.30.14). The study counts the funding the accounts charge. 30 deliberate errors caught; one guard, on tax marked late with cash in hand, is not proved by itself (STATUS open item 59). No pinned hash moved |
 | The corrected version on GitHub: every test, the examples, long play, deliberate errors | To be filled by the coordinator |
 | Full review, final verdict | To be filled by the coordinator |
 | W13, three alternating pairs | To be filled by the coordinator |
