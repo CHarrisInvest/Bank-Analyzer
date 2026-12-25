@@ -141,7 +141,9 @@ it('reserves the worse current file once and carries only the basic and sweep ma
     expect(last(s).wealth?.inputs.broker?.existing).toBeNull();
     return value;
   });
-  expect(insured).toEqual([3287012, 5589147, 8142792]);
+  // 2026-12-25, Stage 34, repairs 1 and 2 (the reserve on loans one payment behind, all the interest a borrower owes): was 3287012, 5589147; with repair 1
+  // alone 3287008, 5589145.
+  expect(insured).toEqual([3287019, 5589150, 8142792]);
 });
 
 it('funds sales out of proprietary resources net of obligations and catches a forged capital lock', () => {
@@ -218,9 +220,11 @@ it('preserves both stressed lien pools through recovery, reload and a qualified 
   shock(s, -0.95);
   const h = last(s),
     x = need(h.dealer);
-  expect(x).toMatchObject({ paid: 25216957, charged: 54686328, liquidated: 25216957, interest: 0 });
+  // 2026-12-25, Stage 34, repairs 1 and 2 (the reserve on loans one payment behind, all the interest a borrower owes): was 25216957 twice and 2521695;
+  // with repair 1 alone 25217123 and 2521712.
+  expect(x).toMatchObject({ paid: 25216854, charged: 54686328, liquidated: 25216854, interest: 0 });
   expect(x.paid + x.charged).toBe(open);
-  expect(need(h.wealth).rows.reduce((n, r) => n + need(r.lot?.exitSale), 0)).toBe(2521695);
+  expect(need(h.wealth).rows.reduce((n, r) => n + need(r.lot?.exitSale), 0)).toBe(2521685);
   const month = s.meta.monthIndex;
   const release = {
     month,

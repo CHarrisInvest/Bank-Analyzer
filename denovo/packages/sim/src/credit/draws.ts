@@ -9,13 +9,17 @@ import { roundHalfAway } from '../core/money';
 import { lateIn, type LoanGrid } from '../kernels/loan-grid';
 import type { CreditModel } from './model';
 
+/** By cell of a bank's grid: cohorts holding loans kept one by one that draw on commitments of their own (`bank/commitments.ts`). What those of them that pay owe and draw this month; and what the rest of the cohort owes, and is committed for. */
+export type OwnDraws = ReadonlyMap<number, { readonly paying: number; readonly draws: number; readonly balance: number; readonly commitment: number }>;
+
 /**
  * A month of draws on one bank's commitments. `stress` is how hard lines are drawn on, 0 in
  * ordinary times to 1 in a severe recession. `out` takes what each product's borrowers drew
  * (below zero where they paid their lines down). Loans made this month and loans that are
- * behind draw nothing.
+ * behind draw nothing. In the cohorts of `own` the loans kept one by one draw as it says, and
+ * only the rest by the cohort's share; the caller then sets that share again.
  */
-export function drawCommitments(model: CreditModel, grid: LoanGrid, bank: number, stress: number, out: Float64Array): void {
+export function drawCommitments(model: CreditModel, grid: LoanGrid, bank: number, stress: number, out: Float64Array, own?: OwnDraws): void {
   const { products, tiers, buckets, balance, fresh, late, made, used, quantized } = grid;
   out.fill(0);
   if (!used) return;
@@ -34,6 +38,18 @@ export function drawCommitments(model: CreditModel, grid: LoanGrid, bank: number
         const held = balance[cell] as number;
         if (held === 0) continue;
         const share = used[cell] as number;
+        const apart = own?.get(cell);
+        if (apart && months > 0) {
+          const able = held - (late ? lateIn(late, cell) : 0) - (k === 0 ? (fresh[row] as number) : 0) - apart.paying;
+          // What rounding leaves of the last part goes with it.
+          const share = apart.commitment > 0 ? apart.balance / apart.commitment + 1 / months : 0, next = share > 1 - 1e-6 ? 1 : share;
+          const pool = able > 0 && apart.commitment > apart.balance ? able * ((next * apart.commitment) / apart.balance - 1) : 0;
+          const delta = apart.draws + (quantized ? roundHalfAway(pool) : pool);
+          balance[cell] = held + delta;
+          if (made && delta > 0) made[cell] = (made[cell] as number) + delta;
+          drawn += delta;
+          continue;
+        }
         // Nothing left to draw.
         if (!(share > 0)) continue;
         const able = held - (late ? lateIn(late, cell) : 0) - (k === 0 ? (fresh[row] as number) : 0);

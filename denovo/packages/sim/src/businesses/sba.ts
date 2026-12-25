@@ -5,7 +5,7 @@ import { cashBalance } from '../bank/bank';
 import type { Catalog } from '../bank/catalog';
 import type { LoanPlan } from '../bank/demand';
 import type { Closings } from '../bank/loan-book';
-import { PAYING } from '../bank/material';
+import { PAYING, type MaterialLoan } from '../bank/material';
 import { cents, roundHalfAway as round } from '../core/money';
 import type { ValidationResult } from '../game/decisions';
 import { decisionsOf } from '../game/month/parts';
@@ -393,7 +393,8 @@ function balances(c: Catalog, s: GameState, before?: Map<SbaPosition, { individu
         liquidating: number;
         nonaccrual: number;
         individual: boolean;
-        sixty: number;
+        /** What a loan kept one by one has missed, while it may catch up. */
+        arrears?: MaterialLoan['arrears'];
       }
     >();
   for (const x of sba ?? []) {
@@ -408,16 +409,15 @@ function balances(c: Catalog, s: GameState, before?: Map<SbaPosition, { individu
       late = grid.late ? lateIn(grid.late, cell) : 0;
     let liq = Number(grid.late?.[cell * LATE_SLOTS + LATE.liquidation] ?? 0);
     let bad = Number(grid.late?.[cell * LATE_SLOTS + LATE.days90] ?? 0);
-    let days60 = Number(grid.late?.[cell * LATE_SLOTS + LATE.days60] ?? 0);
     const rest = [];
     for (const x of xs) {
       const loan = x.loan && material.loans.find((l) => l.id === x.loan);
       if (!loan) {
         if (before?.get(x)?.individual) {
           // A disappearing individual loan is discharged, not pooled.
-          out.set(x, { held: 0, late: 0, liquidating: 0, nonaccrual: 0, individual: true, sixty: 0 });
+          out.set(x, { held: 0, late: 0, liquidating: 0, nonaccrual: 0, individual: true });
         } else if (x.month === s.meta.monthIndex) {
-          out.set(x, { held: x.held, late: 0, liquidating: 0, nonaccrual: 0, individual: false, sixty: 0 });
+          out.set(x, { held: x.held, late: 0, liquidating: 0, nonaccrual: 0, individual: false });
           amount -= x.held;
         } else rest.push(x);
         continue;
@@ -425,11 +425,9 @@ function balances(c: Catalog, s: GameState, before?: Map<SbaPosition, { individu
       const behind = loan.stage === PAYING ? 0 : loan.balance;
       const liquidating = loan.stage === LATE.liquidation ? behind : 0;
       const ninety = loan.stage === LATE.days90 ? behind : 0;
-      const sixty = loan.stage === LATE.days60 ? behind : 0;
-      days60 -= sixty;
       out.set(x, {
         individual: true,
-        sixty,
+        ...(loan.arrears && { arrears: loan.arrears }),
         held: loan.balance,
         late: behind,
         liquidating,
@@ -447,17 +445,8 @@ function balances(c: Catalog, s: GameState, before?: Map<SbaPosition, { individu
       const liquidating = late ? Math.min(behind, round((liq * behind) / late)) : 0;
       const ninety =
         late > liq ? Math.min(behind - liquidating, round((bad * (behind - liquidating)) / (late - liq))) : 0;
-      const sixty =
-        late > liq + bad
-          ? Math.min(
-              behind - liquidating - ninety,
-              round((days60 * (behind - liquidating - ninety)) / (late - liq - bad)),
-            )
-          : 0;
-      days60 -= sixty;
       out.set(x, {
         individual: false,
-        sixty,
         held,
         late: behind,
         liquidating,
@@ -554,6 +543,28 @@ function settleTransfer(s: GameState, d: SbaDesk) {
   h.stock = 0;
 }
 
+/** What a dollar the bank holds of each loan behind was paid as its borrower caught up this month: its interest, and the months it covers, by position. */
+function caughtUp(c: Catalog, s: GameState, prior: NonNullable<ReturnType<typeof beforeCredit>>) {
+  const { grid, material, guaranteedPaid } = s.bank.loans, p = seven(c);
+  delete s.bank.loans.guaranteedPaid;
+  const cellOf = (x: SbaPosition) => (p * c.tiers + x.tier) * grid.buckets + Math.min(grid.buckets - 1, material.quarter - x.quarter);
+  // Those of a cohort are behind in one proportion, so each is paid on what it had behind.
+  const behind = new Map<number, number>();
+  for (const [x, a] of prior) if (!a.individual) behind.set(cellOf(x), (behind.get(cellOf(x)) ?? 0) + a.late - a.liquidating);
+  return (x: SbaPosition) => {
+    const was = prior.get(x), none = { interest: 0, months: 0 };
+    if (!was?.held) return none;
+    if (was.individual) {
+      const pays = was.arrears && material.loans.find((l) => l.id === x.loan)?.stage === PAYING;
+      return pays && was.arrears ? { interest: was.arrears.interest / was.held, months: was.arrears.months } : none;
+    }
+    const cell = cellOf(x), all = behind.get(cell) ?? 0, rate = Number(grid.coupon[cell]);
+    const mine = was.late - was.liquidating;
+    const interest = mine > 0 ? (Number(guaranteedPaid?.get(cell) ?? 0) * mine) / all / (was.held - was.liquidating) : 0;
+    return { interest, months: rate > 0 ? (interest * 12) / rate : 0 };
+  };
+}
+
 export function serviceSba(c: Catalog, s: GameState, prior: ReturnType<typeof beforeCredit> | undefined) {
   const book = s.bank.loans,
     p = seven(c);
@@ -563,6 +574,7 @@ export function serviceSba(c: Catalog, s: GameState, prior: ReturnType<typeof be
     pooledCover = 0,
     pooledPrincipal = 0;
   let lossRoom = Number(book.chargedOff[p]);
+  const caught = prior && caughtUp(c, s, prior);
   for (const [x, a] of balances(c, s, prior)) {
     const run = prior?.get(x) ?? a;
     const d = desks.find((y) => y.id === x.desk);
@@ -622,10 +634,10 @@ export function serviceSba(c: Catalog, s: GameState, prior: ReturnType<typeof be
         const opening =
           x.month === h.month ? 0 : x.sold - (live ? round((x.sold * (x.late - x.liquidating)) / live) : 0);
         const paying = (opening + sold - late) / 2;
-        const cured = Math.max(0, run.late - run.liquidating - (a.late - a.liquidating) - entering);
-        const catchup = live ? ((cured + Math.min(cured, run.sixty)) * x.sold) / live : 0;
-        const interest = round(((paying + catchup) * (s.rates.prime + x.spread)) / 12);
-        const fee = Math.min(interest, round(((paying + catchup) * x.fee) / 12));
+        // Investors are paid their share of all the borrower had missed, and the bank its fee for the same months.
+        const back = live && caught ? caught(x) : { interest: 0, months: 0 };
+        const interest = round((paying * (s.rates.prime + x.spread)) / 12 + after * back.interest);
+        const fee = Math.min(interest, round(((paying + after * back.months) * x.fee) / 12));
         h.servicing += fee;
         h.collections += interest;
         h.defaulted += after - sold;

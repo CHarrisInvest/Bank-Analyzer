@@ -141,7 +141,8 @@ describe('loans that fall behind (C2)', () => {
     }
     tied(hit);
   });
-  it('catch up paying one month’s interest however long they were behind, as any loan that missed a payment does: what else they missed is never paid', () => {
+  // 2026-12-25, Stage 34: a borrower who catches up no longer pays one month's interest whatever it missed, but all of it (the owner; `interest-owed.test.ts`).
+  it('catch up paying all the interest they missed while they were behind', () => {
     // The storm's loans alone: what the struck bank has beyond the same bank without the storm, none of them in trouble.
     const [hit, twin] = [lent([CI]), lent([CI])];
     pass(hit, damageOf([[0, 0.05]], 0, 0.075), 1, undefined, undefined, 0);
@@ -149,29 +150,24 @@ describe('loans that fall behind (C2)', () => {
     const struck = late(hit, CI, LATE.missed) - late(twin, CI, LATE.missed);
     expect(struck).toBeGreaterThan($(700_000));
     expect(late(hit, CI, LATE.troubled)).toBe(late(twin, CI, LATE.troubled));
-    const monthly = need(hit.loans.grid.coupon[cell(hit, CI)]) / 12;
-    const program = bankConfig.workouts.programs[need(defaultWorkoutSettings(catalog).program[CI])];
-    const stays = Math.round(late(hit, CI, LATE.missed) * need(program).induced);
-    const back = Math.round((late(hit, CI, LATE.missed) - stays) * need(catalog.credit.lateCure[CI]));
-    const loans = [hit, twin].map((bank) => bank.loans.grid.balance[cell(bank, CI)]);
-    expect(loans[0]).toBe(loans[1]);
-    let paid = 0;
-    let missed = 0;
-    for (let month = 2; month < 40; month++) {
-      missed += (late(hit, CI, LATE.missed) - late(twin, CI, LATE.missed)) * monthly;
-      closePeriod(catalog.chart, hit.ledger); closePeriod(catalog.chart, twin.ledger);
-      pass(hit, null, month); pass(twin, null, month);
-      if (month === 2 && stays === 0) expect(hit.loans.curedInterest[CI]).toBe(Math.round(back * monthly));
-      paid += need(hit.loans.curedInterest[CI]) - need(twin.loans.curedInterest[CI]);
+    expect(hit.loans.grid.balance[cell(hit, CI)]).toBe(twin.loans.grid.balance[cell(twin, CI)]);
+    let [paid, missed, halves, last] = [0, 0, 0, 0];
+    const extra = () => [LATE.missed, LATE.troubled, LATE.days60, LATE.days90].reduce<number>((n, stage) => n + late(hit, CI, stage) - late(twin, CI, stage), 0) * (need(hit.loans.grid.coupon[cell(hit, CI)]) / 24);
+    for (let month = 1; month < 40; month++) {
+      if (month > 1) {
+        missed += extra(); halves++;
+        pass(hit, null, month); pass(twin, null, month);
+        paid += need(hit.loans.curedInterest[CI]) - need(twin.loans.curedInterest[CI]) + need(hit.loans.arrears.forgone[CI]) - need(twin.loans.arrears.forgone[CI]);
+      }
+      missed += extra(); halves++;
+      last = extra();
+      for (const bank of [hit, twin]) { accrueLoanInterest(catalog, bank.loans, bank.ledger, month); closePeriod(catalog.chart, bank.ledger); }
     }
-    // One month's interest on each loan struck, less only what falls behind again in the ordinary way; and of all they missed that is the share that catches up in a month.
-    const cure = need(catalog.credit.lateCure[CI]);
-    expect(stays).toBe(0);
-    expect(paid / (struck * monthly)).toBeCloseTo(1, 1);
-    expect(paid / missed).toBeCloseTo(cure, 2);
-    expect(cure).toBeLessThan(0.7);
-    expect((missed - paid) / (struck * monthly)).toBeCloseTo(1 / cure - 1, 1);
-    tied(hit);
+    // They stayed about two months, and all of it came in: to the cent a month that rounding leaves on two banks' books.
+    expect(missed / (struck * (need(hit.loans.grid.coupon[cell(hit, CI)]) / 12))).toBeGreaterThan(1.5);
+    expect(Math.abs(paid + last - missed)).toBeLessThanOrEqual(4 * halves);
+    expect(Math.abs(last)).toBeLessThan(missed / 1000);
+    expect(checkBank(catalog, hit)).toEqual([]);
   });
   it('go the usual way where they are in trouble, and one behind already is not struck again', () => {
     const hit = lent([CI]);
