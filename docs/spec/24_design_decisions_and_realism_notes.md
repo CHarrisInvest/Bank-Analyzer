@@ -13993,7 +13993,7 @@ Stage 32. One table says what each owner takes of a storm, or why nothing.
 however long it was behind, and no reserve stands on a loan one payment behind:
 both are rules of every game, and change first in Stage 34 (the owner, 9.33.5–6).
 Storms do no damage to other banks' offices and collateral, and their suppliers do
-not fail: Phase 12. Screens: Stage 35. New open items 98–107; 41, 54 and 88 close.
+not fail: Phase 12. Screens: Stage 35. New open items 98–108; 41, 54 and 88 close.
 
 **Said plainly.**
 - The standard game changes for a real reason, the first time since Stage 27.
@@ -14017,16 +14017,17 @@ storm and failed on six findings. Round 1 of 2 mended all six:
 - A merchant line, and four more, were suspended a month early: the month of the failure is worked.
 - The rule that stops a line could be taken out of 13 desks and no test failed: each has a test beside its twin.
 
-Rechecks and final verdict: To be filled by the coordinator.
+Both reviewers passed the recheck, the first after an invented carrier of the agency's bench was renamed (9.33.8). The last
+review of the whole, by a fresh session, found no fault in the code and failed it on missing tests alone. Round 2 of 2 is tests only:
+eight points of that review, and a sweep of every line changed outside `src/shocks`, each taken out alone, which found ten more.
+Final verdict: PASS for the whole stage, on 054e0f5a, by the fresh reviewer: 13 rules taken out one by one and nine together, each caught by the test meant for it.
 
 **Older tests set again, once.** Every older test that moved is in a game of one
 seed, in which the provider of the lending platform fails in the first month: $10,000,
 some 3 points of satisfaction, and a bank about 2% smaller for some years.
 17 files, no assertion dropped, on the owner's word (9.33.7–8). The three largest, traced:
-- `equipment`: SBA loans at month 150, $262,249 → $192,109. The bank closes four
-  loans in a year where six keep a preferred lender's standing.
-- `warehouse-corrections`: a desk's losses, $1.40M → $1.60M. The bank earns where it
-  lost, so it no longer runs lean, and hires two lenders where one had done.
+- `equipment`: SBA loans at month 150, $262,249 → $192,109. The bank closes four loans in a year where six keep a preferred lender's standing.
+- `warehouse-corrections`: a desk's losses, $1.40M → $1.60M. The bank earns where it lost, so it no longer runs lean, and hires two lenders where one had done.
 - `warehouse-corrections`: cash at the lock, $7.40M → $6.89M, on fewer deposits.
 
 | Standard game | Before | With storms and suppliers |
@@ -14038,7 +14039,9 @@ some 3 points of satisfaction, and a bank about 2% smaller for some years.
 
 | Measure | Result |
 |---|---|
-| Save 116, rule 59, no new account | Storms off, before suppliers were built: the standard game's two hashes hold. Both off, on the joined version: five games and their forecasts the same to the last bit |
+| Save 116, rule 59, no new account | With both switched off the final code gives Stage 32's two hashes of the standard game and every figure of it. The reviewed version gave five other games and their forecasts to the last bit |
 | The reviewed version on GitHub, run 51850523822, tree d41fdb67 | 4,843 tests: 77 moved figures, all passing with suppliers off (run 51851674379). 65 runs of long play, none bad; 85 deliberate errors caught; every fixed check passes |
-| Standard game and `save.test.ts` after round 1, set again | To be filled by the coordinator |
-| W13; the final version on GitHub with the chain; the timed ten-year game; CI | To be filled by the coordinator |
+| `save.test.ts` at 24 / 120 months | `845a033c7f1eeedd`, as before / `f033610a4e648451`. With no company failing 120 months give `4feb01eb8ba3b910` as before, and every older body under it. `economy-game.test.ts` does not move |
+| W13, on this machine alone | Forecast 184 → 186 ms (+1.1%), preview 199 → 201, mean month 837 → 864 (+3.3%), slowest quarter-end 1,142 → 1,205 (+5.5%). The strict 150 ms is missed before as after (STATUS open item 6) |
+| The version with the pins set, on GitHub with the chain, run 51861739507, tree e79988e9; the timed ten-year game here | 4,887 tests and 88 browser tests, 43 runs of long play, 109 deliberate errors, all 14 steps passed. Timed: forecast 202 ms and preview 233 ms, within the stage's 225 and 450 |
+| The final version on GitHub, tests alone added since (9.33.48): every unit test, types, lint, 208 deliberate errors; CI | To be filled by the coordinator |
