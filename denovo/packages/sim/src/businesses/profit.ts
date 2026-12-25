@@ -766,6 +766,12 @@ export function capture(
     }
     const community=s.entityBooks?.communities?.find(d=>d.id===x.scope)?.history.at(-1);
     if(community?.month===month)fillCommunity(c,s,f,x.scope,community);
+    const closings=s.entityBooks?.titleCompanies?.find(d=>d.id===x.scope)?.history.at(-1);
+    if(closings?.month===month){
+      // A partner's office pays its own people.
+      f.fte=s.businesses.cases.find(b=>b.id===x.scope)?.terms.route.mode!=='partner'&&(closings.live||closings.ending)?closings.seats:0;f.transactions=closings.closed[0]+closings.closed[1];
+      f.platform=closings.cost;f.payout=closings.partner;
+    }
     const company=statutoryAt(c,s.entityBooks,x.scope,month),insurer=s.entityBooks?.insurers?.find(d=>d.id===x.scope),office=insurer?.history.at(-1);
     if(company){
       f.deduction=company.required;
@@ -1073,6 +1079,12 @@ export function managementProblem(c: Catalog, s: GameState, packet: boolean, tic
           f.rwa!==round(a.rwa)||f.noninterestExpense!==a.cost+w.impaired+(paid?.fee??0)+(paid?.order?.action==='commit'?paid.order.amount:0)||
           !own&&f.incomeTax!==w.amortized+(s.closes[i]?.bank.tax.credits?.desks.find(x=>x[0]===d.id)?.[1]??0)||
           !own&&f.cash!==w.loanInterest+w.depositInterest+w.principal+w.returned+w.recovered-a.paid-a.drawn-a.lent-a.placed-a.invested)return 'Invalid community development attribution';
+      }
+      for(const d of s.entityBooks?.titleCompanies??[]){
+        const a=d.history[i-d.paid-1],own=s.entityBooks?.children.find(x=>x.scope===d.id),paid=own?.history.find(h=>h.period===i);
+        if(!a)continue;
+        const f=rows.find(f=>f.entity===own?.id&&f.product==='business.'+d.id);
+        if(!f||f.noninterestIncome!==a.income||f.noninterestExpense!==a.cost+a.incurred+(paid?.fee??0)||f.payout!==a.partner||f.platform!==a.cost||f.transactions!==a.closed[0]+a.closed[1]||f.ftp||f.deduction)return 'Invalid title company attribution';
       }
       for(const d of s.entityBooks?.insurers??[]){
         const own=s.entityBooks?.children.find(x=>x.scope===d.id),held=statutoryAt(c,s.entityBooks,d.id,i);

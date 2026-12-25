@@ -8461,3 +8461,152 @@ pnpm sim:run --months 120 --industry --planning --profitability --span trailing 
 | `pnpm verify` | One run, 25 December 2026, two Vitest workers, a reviewer of the next stage working beside it: 14 of 14 steps in 2,480 s. 4,391 Vitest cases in 316 files and 88 Playwright cases, each passed. Both backtests and all eight layers passed. Mean month 943 ms, slowest quarter 1,366 ms, forecast 207 ms and preview 246 ms over five runs (held to 225 and 450 at a stage), slower than W13’s because of that; save 26.5 MB. The ordered hash of ten years held on this code. Slowest file `desk-orders`, 153.9 s; slowest case 13.8 s of 20. Marked lines as in Stage 29: two at the start of the industry, six of the failure layer and four of the operations layer |
 | Default game over ten years, no desk | `f83a3d6d581c357b` at 24 months, `993d6f234de26eb9` at 120. Without the seven empty accounts, `e9df0be84706ffab` / `122d8105035a9bd9`, Stage 29's. Net income $9,215,924.10, assets $383,685,392.32, CET1 $37,715,924.10, the quarter to month 36 $83,920.47 and the release in month 45 $417,758.22, each as in Stage 29. Save 26,517,749 bytes |
 | Checks on GitHub | They run on the pushed commit, so the result is in the DONE record on `phase-9-checkpoints` and in STATUS with the next stage |
+
+## Title
+
+`pnpm sim:run --title-example` (about 15 seconds) follows a company that closes its bank's own home loans (catalog 38)
+through the real month runner, on invented banks with every invariant checked: one that sells an outside title insurer's
+policies and one that only closes, a year at work each; one left short of cash and paid in; one wound down to nothing; one taken
+through a fall and a rise in rates beside a mortgage desk; and last the break-even study beside its worksheet. Amounts
+are cents, rates annual decimals, months counted from zero. Nothing reads the shipped data, and the title insurer is a number, never a name.
+
+| | |
+|---|---|
+| Owner | A holding company, for closings alone (`settlement`). A financial holding company in good standing, for closings and policies (`title`). One at work for a group |
+| Files | The bank's own first-lien home loans that it closes itself, one for each $400,000. A file opens with the application, closes with the loan and is cancelled with it |
+| Turns to open, after its reviews | 6 to build or to hire a rival's team, 3 with a partner. A purchase is a proposal only |
+| License | The home state's at launch: 3 months, $2,500. Another state's or territory's, where the bank has an office, on the player's order: the same, for two years |
+| Earns | $900 a closing at the standard fee. With policies also 80% of a premium of $5.00 a thousand on a purchase and $2.50 on a refinancing. The rest is the title insurer's |
+| Costs | $62,000 a year for a closer, before the 32% on top, for each 25 files a month; $7,500 a month of systems and audits; $300 a file |
+| Mistakes | One closing in 250, $15,000 on average. The company bears the first $10,000 where it sold the policy and all of it where it sold none, six months after |
+| Short of cash | Mistakes first, then bills, then tax. What waits stops new files. The title insurer's money is never touched |
+| Without financial standing | A company that sells policies stops, finishes what is open, and its owner may pay nothing in until the standing is back |
+
+That a holding company without financial standing may offer settlement services is **from memory**, and the owner's source check
+is owed ([STATUS](../docs/spec/STATUS.md#open-items), item 74).
+
+### Title worked examples
+
+**One file by hand**, $400,000 at the standard fee:
+
+| | Purchase | Refinancing |
+|---|---:|---:|
+| Fee | $900.00 | $900.00 |
+| Premium / the company's 80% / the title insurer's | $2,000 / $1,600 / $400 | $1,000 / $800 / $200 |
+| Search and closing | $300.00 | $300.00 |
+| Mistakes, on average, with a policy sold | $29.19 | $29.19 |
+| Left before people and systems | $2,170.81 | $1,370.81 |
+
+Where it sells no policy a file leaves $540: $900 less $300 and $60 of mistakes. With one file in three a refinancing, a company with policies has $1,907.
+
+**Ten months at work** for each kind, on a bank that makes ten times a small bank's home loans, with three closers:
+
+| | With policies, months 31–40 | Closings alone, months 29–38 |
+|---|---:|---:|
+| Files opened / closed | 139 / 137 | 135 / 131 |
+| Fees | $123,300.00 | $117,900.00 |
+| Premiums / its part / the title insurer's | $221,000.00 / $176,800.00 / $44,200.00 | none |
+| Costs | $321,100.00 | $319,700.00 |
+| Result | −$21,000.00 | −$201,800.00 |
+| The last twelve months, with the wait for its closers | −$59,060.00 | −$239,060.00 |
+
+Both lose money, since three closers wait on 13 to 15 files a month where one would do. Setup was $75,000 of the $600,000 paid in. No mistake was found in either. The bank's ledger
+is the same to the cent as with a company that takes no file, or the example stops.
+
+**Short of cash.** With $120,000 paid in, its bills outrun it in month 30 by $8,060. It stops in 31 and owes $64,740 after 33. Its owner pays in $264,740
+in 34, and it is restarted in 36. Had this one's owner lost its financial standing, nothing could have gone in.
+
+**The way out**, with one closing in five made to go wrong. The end is signed in month 37 and the last file closes in it. Its three closers are paid off in 38, $87,840 with the last vendor's bill.
+The last mistake is paid in 43, and $1,169,887.38 goes home by a vote, with nothing left behind.
+
+**A fall in rates and a rise**, by half-years, run by a policy beside the bank's mortgage desk. A loan is $100,000 here, so that a small bank's lending is work for more than one closer:
+
+| | Rates fall, 6.32% to 4.32% | Low | Rates rise, to 7.32% | High |
+|---|---:|---:|---:|---:|
+| Months | 42–47 | 48–53 | 54–59 | 60–65 |
+| Files opened / refinancings among them | 423 / 198 | 372 / 199 | 237 / 67 | 192 / 2 |
+| Closed / cancelled | 162 / 186 | 335 / 60 | 223 / 39 | 155 / 28 |
+| Closers at the end | 3 | 3 | 2 | 2 |
+| Pay, notice included | $122,760.00 | $122,760.00 | $136,400.00 | $81,840.00 |
+| Result | −$45,489.57 | $127,859.70 | $16,089.53 | $30,034.78 |
+
+Refinancings go from 199 to 67 to 2, and the third closer leaves only in the last month of the rise, with three months' pay. The result falls by seven eighths. Two of the six months of the rise lose money.
+
+### Title break-even study
+
+The study's points and its bands were frozen in `title-company.json` before it was run: 8–16 files a month to break even with policies and 20–45 for closings alone,
+and 6 to 36 months to be earned back. `src/businesses/title-company-economics.ts` works each case. `bin/title-company-study.ts` works it again by a sheet that uses none of its
+formulas and stops the example where they differ: 72 cases on three bases, 216, agree. The cases are both kinds of company, three fees, 10, 25 and 60 files a month, one and two
+refinancings in three, and ordinary and bad times, in which files halve and mistakes double.
+
+**What the accounts charge.** The management accounts charge this company none of the bank's common costs (9.31.16), so its own costs are what it is charged. The other two bases are **what it would carry, and not what the accounts charge**: its
+people and work weighed in the bank's pools as those of catalog 27's broker-dealer are (9.17.9). They are measured on the example's company, over twelve months at work that a rule fixed beforehand, for one closer and for three. Each case bears the share of a
+company of its kind and staff, one closer for 25 files.
+**The first study charged a flat $5,000 a month, which had no source.** The stage's second full review found it, and every figure of the two shared bases was replaced. The own-cost figures did not change.
+
+| Common costs a month | By revenue | By risk weight |
+|---|---:|---:|
+| With policies, one closer / three | $32,767.30 / $74,751.69 | $30,277.53 / $72,261.91 |
+| Closings alone, one closer / three | $31,159.50 / $72,754.63 | $30,095.30 / $71,690.42 |
+
+The base case has 25 files a month, one in three of them a refinancing, the standard fee and ordinary times.
+
+| | Own costs, as charged | Would carry, by revenue | Would carry, by risk weight |
+|---|---:|---:|---:|
+| With policies: files to break even | 8 | 25 | 24 |
+| A year at 25 files, before tax | $400,202 | $6,994 | $36,871 |
+| Put in by its owner at the most | $81,375 | $191,261 | $178,812 |
+| Earned back | in month 7 | not in ten years | in month 73 |
+| The same with the share of three closers: files / earned back | the same | 54 / never | 49 / never |
+| Closings alone: files to break even | 40 | 148 | 146 |
+| A year at 25 files, before tax | $9,840 short | $383,754 short | $370,984 short |
+| Earned back | never | never | never |
+| The same with the share of three closers: files | the same | none up to 200; 313 beyond it | none up to 200; 299 beyond it |
+| Of 72 cases: files below the band / in it / above / never | 6 / 54 / 12 / 0 | 0 / 0 / 56 / 16 | 0 / 0 / 56 / 16 |
+| Earned back sooner than 6 months / in 6–36 / later / never | 6 / 25 / 4 / 37 | 0 / 2 / 3 / 67 | 0 / 4 / 2 / 66 |
+| With policies, of 36: least and most files / earned back | 7–10 / 29 | 23–71 / 5 | 22–69 / 6 |
+| Closings alone, of 36: least and most files / earned back | 20–147 / 6 | 90–199, 16 never / none | 88–197, 16 never / none |
+
+"Never" for files means at no size up to 200 a month, and for money not in ten years. **With the bank's common costs no case is inside its band of files**, and no company that only closes is ever earned back. Every miss:
+
+- **Below 8 files, 6, on own costs alone.** Policies at the dearest fee with one refinancing in three: 7 files.
+- **Above the band, 12 on own costs.** Closings alone at the cheapest fee: 72 files in ordinary times and 147 in bad ones. With common costs, all 36 with policies and 20 of the 36 without.
+- **Never within 200 files, 16 on each shared basis.** Closings alone at the cheapest fee, and at the standard fee with three closers' share.
+- **Sooner than 6 months, 6, on own costs alone.** Policies at 60 files in ordinary times.
+- **Later than 36 months, 4, 3 and 2.** With policies: small or cheap ones on own costs, and with common costs at 25 or 60 files in ordinary times.
+- **Not earned back in ten years, 37, 67 and 66.** On own costs 30 of the 36 that only close, and 7 with policies at 10 files a month, six of them in bad times. With common costs every case in bad times, every one of 10 files and every one that only closes.
+- **A profit undone by one closer more.** The curve crosses more than once, and the least size is the first crossing: the base case that only closes pays from 40 files, loses with its second closer at 51 and pays again from 52.
+
+**Two limits of these results.** The share of the bank's common costs stays fixed while closers are added along a case's curve, so sizes far over 25 files look better than they would be. And the curve ends at 200 files:
+"none" for closings alone on the share of three closers is a crossing further out, at 313 files by revenue and 299 by risk weight, as a reviewer's sheet has it. Also, the example's bank gives it 13 to 15 files a month however many closers wait, so the share of three closers is that of an idle team.
+The study sets losses against tax in full, where 17 §1 allows 80% a year; a reviewer worked it both ways and no month moves. No figure was changed after the study was run.
+
+### Stage 31 verification
+
+Phase 9 Stage 31, 25 December 2026. Reproduce from `denovo/` with Node 24 and pnpm 12.26.0:
+
+```sh
+pnpm sim:run --title-example
+pnpm exec vitest run packages/sim/test/title-company
+pnpm exec vitest run packages/sim/test/save.test.ts packages/sim/test/economy-game.test.ts
+pnpm sim:run --months 120 --industry --planning --profitability --span trailing --checkpoints
+```
+
+| Check | Result |
+|---|---|
+| Two pinned games of invented banks, each at 24 and 120 months | No new account, no re-pin: the four hashes Stage 30 left hold with the stage on top |
+| First full review, on its own base | Failed on two findings. A hiring freeze given while a closer was on the way stopped the game in the month the hire fell due; no test gave a freeze, and GitHub's random play found the same. And an order on the closers of a stopped company was accepted and never carried out. Its own sums, 258 months of six games from the bank's loans to the group, found no cent out |
+| Correction round 1, and its recheck | Both mended, eleven rules that no test held given one each, and a hire, a layoff and a freeze proved when a save is loaded. Passed by the same reviewer: 100 games of freezes and 118 of stops, none bad |
+| Joined onto Stage 30 | Line by line in the shared files, with every word of both changes counted. Six tests of one group with an insurer, a title company, two community development corporations and an agency |
+| Small batch before the second full review | A restart, an advance and a dividend that could be signed and then came to nothing are refused at the signature, and so are two more found on the way (9.31.23). Eleven states of the company against five orders, played, saved and loaded |
+| On GitHub before round 2, run 51795575796, tree 984e4259 | 4,549 tests, lint, types and every inherited example passed. 201 runs of order pairs, random games and altered saves, none bad. All 93 deliberate errors caught. None had an office in a Pacific territory |
+| Second full review, of the joined tree, by two fresh reviewers | Failed on two findings. The study's common costs were a flat figure with no source. And an office in one of five Pacific territories stopped the game of a bank with a title company; in the player's build, which runs without the monthly checks, its save was refused when opened again. The money: 20 games of 850 months and 2,384 figures of the reports worked again, no difference of a cent. At the dividend ceiling 515 orders settled or were refused at once, and a cent more was refused each of 57 times |
+| Correction round 2, the last | The two shares measured and every case worked on them. A place is read from the bank's own counties, and all five territories were licensed and worked in on invented counties. The rules the review found untested given a test each, a partner's people out of the management accounts, and three sentences of guidance. 18 deliberate errors caught. No saved field, config figure or pin changed |
+| The corrected version on GitHub: every test, the examples, long play, deliberate errors | Run 51810931789, on tree e418c63a, the version the final review passed: 4,563 tests, lint, types and every example passed. 202 runs of order pairs, random games and altered saves, none bad. All 110 deliberate errors caught |
+| Recheck of round 2, first half: the study, the guidance, a partner's office | Passed. All eight shares worked again to the cent from the company's own monthly record and the bank's pools; 216 cases, none differs. Moving the year measured between months 16 and 24 moves a one-closer share by $831 at most. A partner's office moved nothing but its people and floor space in 1,552,981 recorded values. `evidence/s31-t1-recheck.md` on `phase-9-checkpoints` |
+| Recheck of round 2, second half: the Pacific places and the new tests | Passed. A company's whole life in each of the five places, office first and company first, and from a bank at home in Guam, saved and loaded every month: none bad. An invented place is refused in every field of a company at work or winding down; one that has closed may still name one in an altered save (STATUS open item 83). 15 of 16 rules taken out alone fail their own test. `evidence/s31-t2-recheck.md` on `phase-9-checkpoints` |
+| Final verdict | PASS on the whole stage by a fresh third reviewer, on tree e418c63a: every row of the checklist met but the coordinator's own, which it did not judge, and nothing blocking. Three games of 60 to 66 months with a mortgage desk, 32 months on the supplied data, a forecast beside the same months played (108 months, every figure the same), and the group's capital by hand over 299 months. Four small findings: capital of all the owner has free, less than its bills of the month, is signed and then refused (item 76), and three rules without a test. Four tests were added afterwards, no line of the engine: a license in a place without a county of the bank's, the carry of a closing rounded down, late tax alone stopping new files, and money refused in the month the home license ends. It also found that home construction loans stop the game, on Stage 30's commit and not by this stage (item 82). `evidence/s31-u1-report.md` on `phase-9-checkpoints` |
+| W13, three alternating pairs | Passed. Forecast 181, 177 and 166 ms before, 185, 168 and 166 after: median 177 → 168 (−5.1%). Preview 196, 188 and 190 before, 203, 187 and 191 after: 190 → 191. Mean month 906 → 838 ms, slowest quarter-end 1,307 → 1,239. All six runs missed the strict 150 ms, before the stage as after it (STATUS open item 6) |
+| `pnpm verify` | 25 December 2026, two Vitest workers, two reviewers of later stages working beside it: 14 of 14 steps in 2,998 s. 4,567 Vitest cases in 325 files and 88 Playwright cases, each passed. Both backtests and all eight layers passed. Mean month 947 ms, slowest quarter 1,373 ms, forecast 188 ms and preview 218 ms over five runs (held to 225 and 450 at a stage); save 26.5 MB. The ordered hash of ten years held on this code. Slowest file `desk-orders`, 226.4 s. Marked lines as in Stage 30. It is the second run: a restart of the machine cut the first off after its last step and before its verdict, so it does not count, though every step of it had passed |
+| Default game over ten years, no title company | `f83a3d6d581c357b` at 24 months, `993d6f234de26eb9` at 120: Stage 30's own hashes, so no pin moves. Net income $9,215,924.10, assets $383,685,392.32, CET1 $37,715,924.10, the quarter to month 36 $83,920.47 and the release in month 45 $417,758.22, each as in Stage 30. Save 26,517,749 bytes |
+| Checks on GitHub | They run on the pushed commit, so the result is in the DONE record on `phase-9-checkpoints` and in STATUS with the next stage |
