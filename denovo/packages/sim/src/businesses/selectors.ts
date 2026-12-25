@@ -10,6 +10,8 @@ import {inForce,labelOf} from './insurer-cover';
 import {bondMarket,floatOf,valueOf,yieldsOf} from './insurer-float';
 import {appointable,asReported,grossAndNet,premiumByCounty,ratios,yearlyCost,type Book,type Work} from './insurer-policies';
 import {underwritingValuation} from './capital-markets-economics';
+import {communityView} from './community-view';
+import {dividendRoom,earmarked} from './community';
 import {discharged} from './agency-license';
 import {allotment,feeOf,permits} from './capital-markets-book';
 import {retainedPieces,purchaseProposals,purchaseBounds,governingDesk} from './syndications';
@@ -82,8 +84,9 @@ function subsidiary(c: Catalog, s: GameState, id: number) {
   const cash = Number(x.ledger.balances[leafOf(c.chart, c.roles.cash)]);
   const due = row?.order?.action === 'advance' ? row.order.amount : 0;
   const retained = -Number(x.ledger.balances[c.chart.retainedEarnings]);
-  const unpaid = s.entityBooks?.services?.desks.find((d) => d.id === id)?.history.at(-1)?.unpaid ?? s.entityBooks?.servicing?.find(d=>d.id===id)?.history.at(-1)?.unpaid ?? s.entityBooks?.underwriters?.find(d=>d.id===id)?.history.at(-1)?.unpaid ?? s.entityBooks?.insurers?.find(d=>d.id===id)?.history.at(-1)?.unpaid ?? 0;
-  const available = Math.max(0, cash - x.tax.payable - due - unpaid - (row?.collateral ?? 0) - heldForPolicyholders(c, x.ledger.balances));
+  const unpaid = s.entityBooks?.services?.desks.find((d) => d.id === id)?.history.at(-1)?.unpaid ?? s.entityBooks?.servicing?.find(d=>d.id===id)?.history.at(-1)?.unpaid ?? s.entityBooks?.underwriters?.find(d=>d.id===id)?.history.at(-1)?.unpaid ?? s.entityBooks?.insurers?.find(d=>d.id===id)?.history.at(-1)?.unpaid ?? s.entityBooks?.communities?.find(d=>d.id===id)?.history.at(-1)?.unpaid ?? 0;
+  const available = Math.max(0, cash - x.tax.payable - due - unpaid - (row?.collateral ?? 0) - heldForPolicyholders(c, x.ledger.balances) - earmarked(s.entityBooks, id));
+  const community = s.businesses.cases.some(b=>b.id===id&&b.terms.community);
   const company = standingOf(c, s.entityBooks, id), margin = s.entityBooks?.insurers?.find((d) => d.id === id)?.policy.margin ?? 1;
   // An insurer pays out only what is over the player's own margin on its required minimum.
   const spare = company?.required ? Math.max(0, company.surplus - Math.ceil(margin * company.required)) : Infinity;
@@ -93,7 +96,7 @@ function subsidiary(c: Catalog, s: GameState, id: number) {
     due,
     retained,
     // A capital markets subsidiary or an insurer that has wound down gives back all it has; a broker-dealer at work, nothing.
-    distributionCeiling: seizedAt(s,id)!==undefined?0:s.businesses.cases.some(b=>b.id===id&&(b.terms.underwriter||b.terms.insurer)&&b.status==='runoff'&&discharged(s,b,s.meta.monthIndex))?available:
+    distributionCeiling: community?dividendRoom(c,s,id):seizedAt(s,id)!==undefined?0:s.businesses.cases.some(b=>b.id===id&&(b.terms.underwriter||b.terms.insurer)&&b.status==='runoff'&&discharged(s,b,s.meta.monthIndex))?available:
       s.businesses.cases.some(b=>b.id===id&&isDealer(b.terms))?0:Math.max(0, Math.min(available, retained, spare)),
     id: x.id,
     owner: x.owner,
@@ -229,6 +232,7 @@ export function projectedBusinesses(catalog: Catalog, s: GameState) {
       ...(c.terms.syndication?{syndications:s.entityBooks?.syndications?.find(d=>d.id===c.id)?.history.at(-1)??null}:{}),
       ...(c.terms.underwriter?{underwriting:s.entityBooks?.underwriters?.find(d=>d.id===c.id)?.history.at(-1)??null}:{}),
       ...(c.terms.insurer?{insurer:asReported(s.entityBooks?.insurers?.find(d=>d.id===c.id)?.history.at(-1))??null,statutory:standingOf(catalog,s.entityBooks,c.id)}:{}),
+      ...(c.terms.community?{community:s.entityBooks?.communities?.find(d=>d.id===c.id)?.history.at(-1)??null}:{}),
       ...(c.terms.swap?{swaps:s.entityBooks?.swaps?.find(d=>d.id===c.id)?.history.at(-1)??null}:{}),
       ...(c.terms.arranger?{securitization:s.entityBooks?.trusts?.find(d=>d.id===c.id)?.history.at(-1)??null}:{}),
       interbank:s.entityBooks?.services?.desks.find(d=>d.id===c.id)?.history.at(-1)?.interbank??null,
@@ -379,6 +383,15 @@ export function businessView(
         constraints.capacity=h?.work?policiesOf(catalog.config,h.work.room/factorOf(catalog.config,h.work.price)):0;
         constraints.intake=constraints.authority&&constraints.operational&&constraints.funding&&constraints.capacity>0;
       }
+      const community=state.entityBooks?.communities?.find(d=>d.id===c.id);
+      if(c.terms.community){
+        const h=community?.history.at(-1);
+        constraints.funding=!!community&&!h?.unpaid&&!h?.missed;
+        constraints.staffing=!!h?.seats;
+        constraints.operational=!!h&&!h.evidence.reason&&!state.incidents.tail;
+        constraints.capacity=h?.evidence.slots??0;
+        constraints.intake=constraints.authority&&constraints.operational&&constraints.funding&&constraints.capacity>0;
+      }
       const trust=state.entityBooks?.trusts?.find(d=>d.id===c.id);
       if(c.terms.arranger){
         const h=trust?.history.at(-1);
@@ -504,6 +517,7 @@ export function businessView(
         ...(c.terms.underwriter&&!isBanking(c.terms.line)?{underwriting:underwritingView(catalog,state,c,underwriter)}:{}),
         ...(isBanking(c.terms.line)?{banking:bankingView(catalog,state,c,underwriter)}:{}),
         ...(c.terms.insurer?{insurer:insurerWithOutlook(catalog,state,c,insurer)}:{}),
+        ...(c.terms.community?{community:communityView(catalog,state,c)}:{}),
         ...(c.terms.swap?{swaps:{current:swaps?.history.at(-1),valuation:swapValue(),
           recommended:totalAssets(catalog,state.bank.ledger.balances)>=catalog.config.swaps.advice,policy:swaps?.policy,book:swaps?.book,
           inventory:swapInventory(catalog,state),advice:catalog.config.swaps.advice,

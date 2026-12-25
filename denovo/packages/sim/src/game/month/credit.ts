@@ -85,6 +85,11 @@ export function creditSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         if (grid.late) {
           let owed = 0;
           let bad = 0;
+          // Loans to community development funds, as the last month left them: their own month comes later.
+          if (state.bank.community) {
+            owed += state.bank.community.loans;
+            bad += state.bank.community.late;
+          }
           for (let cell = 0; cell < grid.cells; cell++) {
             const held = grid.balance[cell] as number;
             if (held === 0) continue;

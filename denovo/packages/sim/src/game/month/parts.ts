@@ -223,6 +223,9 @@ export const BANK_ORDERS = 20;
 export const BANK_MANDATES = 21;
 /** Whether an issuer whose securities a capital markets desk still holds fails. */
 export const ISSUER_FAILURES = 22;
+/** Community development (catalog 37): which funds and banks ask about the next month, and whether those that hold a desk's money fail. */
+export const COMMUNITY_OFFERS = 23;
+export const COMMUNITY_FAILURES = 24;
 /**
  * Entities 3 to 7 of the events stream: the claims of an insurer's month, how far its first estimate of them
  * misses, whether a reinsurer fails, whether a hired team's old company keeps their customers, and how far

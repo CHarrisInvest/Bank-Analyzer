@@ -179,6 +179,8 @@ export function materialLoansView(catalog: Catalog, calendar: Calendar, markets:
   let allLoans = 0;
   for (let cell = 0; cell < grid.cells; cell++) allLoans += grid.balance[cell] as number;
   for (let p = 0; p < catalog.loans.length; p++) allLoans += titledLoans(state.bank.loans, p).owed;
+  for (const desk of [grid.ndfi, grid.abl, grid.warehouse, grid.interbank]) allLoans += desk?.balance ?? 0;
+  allLoans += state.bank.community?.loans ?? 0;
   const programs = config.review.programs;
   return {
     loans,

@@ -46,6 +46,9 @@ The OCI DTL stays with that mark. All-in capital restores after-tax AOCI
 and adds the unbooked HTM difference after tax at the closing combined rate.
 Current tax receivables remain in other assets.
 
+**9.30.31, 25 December 2026.** Recognized tax credit carryforwards are deducted
+in full with the loss assets, at the bank and in the group.
+
 ## 3. Risk-weighted assets (standardized approach)
 
 Defaults (config table): cash 0%; U.S. Treasuries 0%; balances at Fed 0%; GSE debt/MBS 20%;

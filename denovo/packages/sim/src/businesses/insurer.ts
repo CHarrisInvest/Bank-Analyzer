@@ -10,7 +10,7 @@ import {decisionsOf,type EngineParts} from '../game/month/parts';
 import type {GameState} from '../game/state';
 import type {RegionalModel} from '../regional/model';
 import {licenseExpiry} from './agency';
-import {taxDue,taxLate,type Subsidiary} from './books';
+import {taxDue,taxLate,taxMoved,type Subsidiary} from './books';
 import {ending,factorOf,policiesOf,renewable} from './insurer-book';
 import {holds} from './insurer-float';
 import type {Near} from './insurer-storms';
@@ -304,9 +304,8 @@ const whole=(...xs:number[])=>xs.every(n=>Number.isSafeInteger(n)&&n>=0);
  */
 function invalidTax(c:Catalog,x:Subsidiary,d:Desk,tick:boolean){
  const ended=d.history.at(-1)?.estate!==undefined?d.completed:undefined,cash=leafOf(c.chart,c.roles.cash),calendar=createCalendar(c.config.game.startDate);
- // What its next payment starts from is what its last return left: at a year's end a claim on either authority becomes one refund.
- const end=x.history.at(-1),{federalUnpaid,stateUnpaid,refundDue}=x.tax,turned=!!end&&calendar.isYearEnd(monthIndex(end.period));
- if(end&&([[federalUnpaid,end.tax.federal.unpaid],[stateUnpaid,end.tax.state.unpaid]].some(([now,was])=>now!==(turned?Math.max(0,Number(was)):was))||refundDue!==end.tax.receivable+Math.min(0,federalUnpaid)+Math.min(0,stateUnpaid)))return true;
+ const end=x.history.at(-1);
+ if(end&&taxMoved(x,calendar.isYearEnd(monthIndex(end.period))))return true;
  return (tick?x.history.slice(-1):x.history).some(row=>{
   const m=row.period,prev=x.history.find(h=>h.period===m-1),{late}=row,over=(late?.federal??0)+(late?.state??0),gone=ended!==undefined&&m>=ended,january=calendar.monthOfYear(monthIndex(m))===1;
   if(late&&(!whole(late.federal,late.state)||!over||Number(periodRecord(x.ledger,m).closing[cash])!==(row.order?.action==='capitalize'?row.order.amount:0))||gone&&row.tax.receivable)return true;

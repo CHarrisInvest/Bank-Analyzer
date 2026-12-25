@@ -81,6 +81,7 @@ use the same CoA but post aggregated monthly journal summaries rather than line-
 - MSRs: amortization method (default) or fair value election.
 - BOLI: cash surrender value increases in noninterest income.
 - Equity method / proportional amortization for LIHTC investments.
+  Built for LIHTC and NMTC funds as proportional amortization in tax expense (9.30.27–28, 25 December 2026).
 - Stock-based compensation (simple: expense spread over vesting) for executive grants.
 
 ## 3. Financial statements produced

@@ -1,9 +1,8 @@
-import { LOAN_FAMILIES, type LoanFamily } from '@denovo/config';
 import type { CapitalView, ComplianceView, CreditQualityView, DecisionsView, FundingView } from '@denovo/sim';
 import { Figure, Figures, Panel, cx, formatMoney } from '@denovo/ui';
 import { NOTED } from '../../components/noted';
 import { dollarsOf, share, shareOrNone } from '../../figures';
-import { LOAN_FAMILY_NAMES } from '../../labels';
+import { LOAN_KIND_NAMES } from '../../labels';
 import { TARGET_NAMES } from '../../regulation';
 import { useView } from '../../state/use-view';
 import table from '../decision-table.module.css';
@@ -22,9 +21,8 @@ function Concentrations({ compliance, decisions, credit, capital, funding }: Vie
   const lending = decisions.policies.lending;
   const gate = lending.gate;
   const totalCapital = capital.components.totalCapital;
-  const loans = credit.products.reduce((total, product) => total + product.balance, 0);
-  const byFamily = LOAN_FAMILIES.map((family: LoanFamily) => ({ family, balance: credit.products.filter((product) => product.family === family).reduce((total, product) => total + product.balance, 0) })).filter((row) => row.balance > 0.5);
-  const largest = byFamily.reduce((top, row) => (row.balance > top ? row.balance : top), 0);
+  const { loans, byKind } = credit;
+  const largest = byKind.reduce((top, row) => (row.balance > top ? row.balance : top), 0);
   return (
     <div className={styles.page}>
       <Panel title="Commercial real estate against the supervisors’ guidance" flush>
@@ -101,7 +99,7 @@ function Concentrations({ compliance, decisions, credit, capital, funding }: Vie
       </Panel>
 
       <Panel title="Loans by kind" flush>
-        {byFamily.length > 0 ? (
+        {byKind.length > 0 ? (
           <div className={table.scroll}>
             <table className={table.table}>
               <thead>
@@ -119,9 +117,9 @@ function Concentrations({ compliance, decisions, credit, capital, funding }: Vie
                 </tr>
               </thead>
               <tbody>
-                {byFamily.map((row) => (
-                  <tr key={row.family}>
-                    <th scope="row">{LOAN_FAMILY_NAMES[row.family]}</th>
+                {byKind.map((row) => (
+                  <tr key={row.kind}>
+                    <th scope="row">{LOAN_KIND_NAMES[row.kind]}</th>
                     <td className={table.num}>{formatMoney(row.balance)}</td>
                     <td className={table.num}>{share(loans > 0 ? row.balance / loans : 0)}</td>
                     <td className={table.num}>{totalCapital > 0 ? share(row.balance / totalCapital) : ''}</td>
@@ -131,7 +129,7 @@ function Concentrations({ compliance, decisions, credit, capital, funding }: Vie
             </table>
           </div>
         ) : null}
-        <p className={table.note}>{byFamily.length > 0 ? `The largest kind is ${share(loans > 0 ? largest / loans : 0)} of the bank’s loans.` : 'The bank has made no loans yet.'}</p>
+        <p className={table.note}>{byKind.length > 0 ? `The largest kind is ${share(loans > 0 ? largest / loans : 0)} of the bank’s loans.` : 'The bank has made no loans yet.'}</p>
       </Panel>
 
       <div className={table.pair}>

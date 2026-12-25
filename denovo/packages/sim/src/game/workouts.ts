@@ -271,6 +271,13 @@ export function workoutsView(catalog: Catalog, calendar: Calendar, markets: Mark
     return total;
   };
   const carrying = propertyCarried(book);
+  // Loans kept outside the cohorts are no product's row here, and count among all loans: the desks' of earlier lines, and those to community development funds.
+  for (const desk of [grid.ndfi, grid.abl, grid.warehouse, grid.interbank]) if (desk) {
+    loans += desk.balance;
+    for (const position of desk.positions) if (!position.performing) bad += position.amount;
+  }
+  loans += state.bank.community?.loans ?? 0;
+  bad += state.bank.community?.late ?? 0;
   const inForeclosureAll = sum(stock);
   const process = catalog.config.states.foreclosure[state.setup.homeState] ?? 'nonJudicial';
   return {

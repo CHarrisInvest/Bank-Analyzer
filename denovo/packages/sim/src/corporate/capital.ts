@@ -1,4 +1,5 @@
 /** HC-R. The parent owns the common equity. Only external claims survive. */
+import { itemPart } from '../businesses/community-book';
 import { groupConfig } from '@denovo/config';
 import { conservationBuffer, regulatoryBase, type CapitalBasis, type CapitalPosition, type CapitalTarget } from '../bank/capital';
 import { periodRecord, type Ledger } from '../accounting/ledger';
@@ -86,7 +87,7 @@ export function consolidatedCapital(catalog: Catalog, books: Books, bank: Capita
   const financial = bank.items.find(i => i.id === "financialSubsidiaries")?.grossInvestment ?? 0;
   const other = financial + group.assets - bank.totalAssets - cash - parentDta.lossCarryforward - parentDta.timing;
   // A dealer subsidiary's unsold bonds, and an insurer's, come out of the other assets, where the difference of the balance sheets puts them.
-  const unsold = [...(books.underwriting ?? []), ...insured], held = unsold.reduce((n, x) => n + x.exposure, 0) + unmarked;
+  const unsold = [...(books.underwriting ?? []), ...insured, ...(books.community ?? [])], held = unsold.reduce((n, x) => n + ('offBalance' in x && x.offBalance ? 0 : x.exposure), 0) + unmarked;
   const base = regulatoryBase(rules, common, dta, basis.allowance, (_, kept) => [...bank.items.filter(item => item.id !== "financialSubsidiaries").map(item => {
     if (item.id === 'deferredTaxAssets') return { ...item, exposure: kept };
     if (item.id === 'cash') return { ...item, exposure: item.exposure + cash };
@@ -142,7 +143,7 @@ export function capitalPlan(catalog: Catalog, size: ReturnType<typeof sizeRules>
   let stress = interval ? prior : null;
   if (interval && (!stress || capital.period >= stress.next || stress.next - stress.month !== interval)) {
     const rwa = capital.riskWeightedAssets;
-    const late = capital.items.reduce((v,i) => v + (i.id.startsWith('pastDue:') ? i.exposure : 0),0);
+    const late = capital.items.reduce((v,i) => v + (i.id.startsWith('pastDue:') || itemPart(i.id) === 'late' ? i.exposure : 0),0);
     const losses = Math.round(rwa * r.stressLoss + late * r.stressLate);
     const trough = rwa > 0 ? (capital.cet1 - losses) / (rwa * (1 + r.stressRwaGrowth)) : null;
     const decline = (capital.cet1Ratio ?? 0) - (trough ?? 0);

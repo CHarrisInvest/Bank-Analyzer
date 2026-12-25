@@ -23,6 +23,7 @@ import type { Catalog } from '../bank/catalog';
 import { craCycle, craRatingsFrom, craSize, CRA_SLOTS, rateCra, storeCra, type CraFigures, type CraRatings, type CraResult } from '../bank/cra';
 import type { Closings } from '../bank/loan-book';
 import type { AddedCosts } from '../bank/opex';
+import { developmentHeld } from '../businesses/community';
 import { countyHouseholds, countyLowModerate, type IncomeAreas } from '../markets/income-areas';
 import type { MarketModel } from '../markets/model';
 import type { Guest } from '../markets/guest';
@@ -249,7 +250,8 @@ export function recordCraMonth(catalog: Catalog, parts: CraParts, state: GameSta
   add('consumerLowModerate', consumer.lowModerate * lean);
   add('consumerBenchmark', consumer.inArea * benchmark);
   add('consumerBorrower', consumer.borrower * lean);
-  add('development', levels.development / standard);
+  // What it holds and what it pays for, each dollar of the level once.
+  add('development', developmentLevel(catalog, state, levels.development) / standard);
   add('services', (levels.outreach + levels.development) / 2 / standard);
 }
 
@@ -355,9 +357,30 @@ function reinvestmentNeeds(catalog: Catalog, state: GameState, prices: number): 
   return { outreach: outreach.fixed + (outreach.perLoans * countedLoans(catalog, state)) / CENTS / prices, development: (development.ofTier1 * development.costRate * tier1) / prices };
 }
 
+/** What the community development held by the bank and its own corporations is of what the standard expects (7.5.10 as amended in 9.30), as a level. */
+function heldLevel(catalog: Catalog, state: GameState): number {
+  const held = developmentHeld(state);
+  const { level, development } = catalog.config.cra.programs;
+  const expected = development.ofTier1 * Math.max(0, state.bank.capital?.tier1 ?? 0);
+  // Without capital nothing is expected: what is held is all there could be.
+  return held > 0 ? (expected > 0 ? level.standard * (held / expected) : level.highest) : 0;
+}
+
+/**
+ * The level of community development the bank stands at: what it holds counts first, the level it set covers the
+ * rest, and holdings past that lift it, to the highest level a bank could set.
+ */
+export function developmentLevel(catalog: Catalog, state: GameState, set: number): number {
+  return Math.min(catalog.config.cra.programs.level.highest, Math.max(set, heldLevel(catalog, state)));
+}
+
+/** Of the level set, what is still paid for: what is held already costs what it costs. */
+const developmentPaid = (catalog: Catalog, state: GameState, set: number) => Math.max(0, set - heldLevel(catalog, state));
+
 /**
  * The month's spending on outreach and community development, by line, as the lines take added
- * costs (a year, at opening prices): each its level's share of what the standard costs. The lines
+ * costs (a year, at opening prices): each its level's share of what the standard costs, community
+ * development less what the bank holds of it. The lines
  * held the standard until Phase 7 built them from what the bank runs on and does (7.5).
  */
 export function craCosts(catalog: Catalog, state: GameState, levels: Readonly<ReinvestmentLevels>, month: number): AddedCosts | undefined {
@@ -369,7 +392,7 @@ export function craCosts(catalog: Catalog, state: GameState, levels: Readonly<Re
     if (amount !== 0) annual[line] = (annual[line] ?? 0) + amount;
   };
   add(programs.outreach.line, (levels.outreach / standard) * needs.outreach);
-  add(programs.development.line, (levels.development / standard) * needs.development);
+  add(programs.development.line, (developmentPaid(catalog, state, levels.development) / standard) * needs.development);
   return Object.keys(annual).length > 0 ? { annual, oneTime: {} } : undefined;
 }
 
@@ -412,6 +435,9 @@ export interface CraView {
     readonly developmentCost: number;
     readonly lean: number;
     readonly developmentHeld: number;
+    /** Of it, community development loans, deposits and tax credit funds on the books of the bank and its corporations, and the level all of it comes to. */
+    readonly developmentBooked: number;
+    readonly developmentLevel: number;
   };
   readonly history: readonly { readonly month: number; readonly size: CraSize; readonly ratings: CraRatings }[];
   /** The other banks' ratings, which are public: how many at each; null in a game without them. */
@@ -463,9 +489,11 @@ export function craView(catalog: Catalog, parts: CraParts, state: GameState, ind
       lowest: config.programs.level.lowest,
       highest: config.programs.level.highest,
       outreachCost: (levels.outreach / standard) * needs.outreach * prices,
-      developmentCost: (levels.development / standard) * needs.development * prices,
+      developmentCost: (developmentPaid(catalog, state, levels.development) / standard) * needs.development * prices,
       lean: outreachLean(catalog, levels.outreach),
-      developmentHeld: (levels.development / standard) * config.programs.development.ofTier1 * tier1,
+      developmentHeld: Math.max((levels.development / standard) * config.programs.development.ofTier1 * tier1, developmentHeld(state) / CENTS),
+      developmentBooked: developmentHeld(state) / CENTS,
+      developmentLevel: developmentLevel(catalog, state, levels.development),
     },
     history: cra.history.map((entry) => ({ month: entry.month, size: CRA_SIZES[entry.size] as CraSize, ratings: craRatingsFrom(entry.ratings) as CraRatings })),
     industry,

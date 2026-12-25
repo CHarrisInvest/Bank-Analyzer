@@ -1,5 +1,6 @@
 import { commissions, details, eliminate, interests } from '../businesses/books';
 import { insurerBonds } from '../businesses/insurer-capital';
+import { corporationFigures } from '../businesses/community';
 import { adjustedShares,dividendScale } from './register';
 import {preferredCost} from './terms';
 import { shares } from './dividends';
@@ -68,11 +69,18 @@ function companyLedger(catalog: Catalog, state: GameState, from: number, to: num
   return ledger;
 }
 
-function management(catalog: Catalog, ledger: Ledger, rows: Close[], parentOnly: boolean, state: GameState) {
+/** Community development beside a close: the bank's own, and in a view that takes in the subsidiaries' books their corporations' too. */
+function communityOf(catalog: Catalog, state: GameState, row: Close, combined: boolean) {
+  const own = row.bank.community, more = combined && state.entityBooks?.communities ? corporationFigures(catalog, state, row.period) : undefined;
+  if (!own || !more) return own ?? more;
+  return Object.fromEntries((Object.keys(more) as (keyof typeof more)[]).map(k => [k, own[k] + more[k]])) as typeof more;
+}
+function management(catalog: Catalog, ledger: Ledger, rows: Close[], parentOnly: boolean, state: GameState, combined: boolean) {
   const { chart } = catalog;
   const securities = catalog.config.securities.ledger;
   let equity = 0;
-  const months = rows.map(({ period, bank }) => {
+  const months = rows.map((row) => {
+    const { period, bank } = row, community = parentOnly ? undefined : communityOf(catalog, state, row, combined);
     const { closing, activity } = periodRecord(ledger, period);
     const balance = (code: string) => closing[leafOf(chart, code)] as number;
     const income = incomeTotals(chart, activity);
@@ -84,7 +92,7 @@ function management(catalog: Catalog, ledger: Ledger, rows: Close[], parentOnly:
     return reportingMonth(catalog, ledger, {
       month: period, ...income, totalAssets: totalAssets(catalog, closing),
       cash: balance(catalog.roles.cash), loans: grossLoans(catalog, closing), deposits: totalDeposits(catalog, closing),
-      netChargeOffs: parentOnly ? 0 : bank.credit.reduce((total,p) => total + p.chargedOff - p.recovered, 0),
+      netChargeOffs: parentOnly ? 0 : bank.credit.reduce((total,p) => total + p.chargedOff - p.recovered, 0) + (community ? community.chargedOff - community.recovered : 0),
       securities: balance('1330')+balance('1335')+balance(securities.availableForSale) + balance(securities.heldToMaturity) +
         balance(securities.unrealized) + balance(securities.transferred),
     }, benefit);
@@ -97,9 +105,10 @@ function management(catalog: Catalog, ledger: Ledger, rows: Close[], parentOnly:
   const closingEquity = classTotal(catalog, end, 'equity');
   const oreo = end[leafOf(chart, catalog.roles.otherRealEstateOwned)] as number;
   const loanDetail = parentOnly ? [] : row.bank.credit;
-  const nonaccrual = loanDetail.reduce((v,p) => v + p.nonaccrual, 0);
+  const community = parentOnly ? undefined : communityOf(catalog, state, row, combined);
+  const nonaccrual = loanDetail.reduce((v,p) => v + p.nonaccrual, 0) + (community?.late ?? 0);
   const noncurrent = nonaccrual + loanDetail.reduce((v,p) => v + p.days90, 0);
-  const acl = loanDetail.reduce((v,p) => v + p.allowance, 0);
+  const acl = loanDetail.reduce((v,p) => v + p.allowance, 0) + (community?.allowance ?? 0);
   const averageEquity = equity / months.length;
   return { ...result, averageEquity, returnOnEquity: ratio(annualized(result.netIncome, months.length), averageEquity),
     averageDeposits: months.reduce((v,m) => v + m.deposits, 0) / months.length,
@@ -243,8 +252,9 @@ function schedules(state:GameState,catalog: Catalog, ledger: Ledger, rows: Close
     detail.push({...account,name:'Mortgage servicing assets',line,detail:prefix+'-M',amount:cents(rights)});
   }
   return { form, from: first.period, to: last.period, averages, averageMonths: observations.length,
-    loansByAccount: byAccount(catalog.loans, 1), depositsByAccount: byAccount(catalog.deposits, -1),
-    lines,detail,credit,...(hasWealth?{wealth}:{}),...(hasTrust?{fiduciary,rcT:consolidated?null:fiduciary}:{}),
+    // Loans to community development funds are no product's: an account of their own, where there are any.
+    loansByAccount: [...byAccount(catalog.loans, 1), ...byAccount([{ id: 'community', ledger: { balance: catalog.config.community.accounts.loans } }], 1).filter(x => x.amount)], depositsByAccount: byAccount(catalog.deposits, -1),
+    lines,detail,credit,...(communityOf(catalog,state,last,combined)?{community:{...communityOf(catalog,state,last,combined),...Object.fromEntries((['chargedOff','recovered','provision'] as const).map(k=>[k,rows.reduce((n,r)=>n+(communityOf(catalog,state,r,combined)?.[k]??0),0)]))}}:{}),...(hasWealth?{wealth}:{}),...(hasTrust?{fiduciary,rcT:consolidated?null:fiduciary}:{}),
     servicing:{rights,deducted:rights-(item?.exposure??0),weighted:(item?.exposure??0)*(item?.weight??0)},
     equity: equityRollForward(chart, ledger, first.period, last.period),
     securities: combined ? withInsurers(catalog, state, last) : last.bank.holdings, hedges: last.bank.hedges,
@@ -346,10 +356,10 @@ export function statements(bank: Catalog, calendar: Calendar, state: GameState, 
   const investing = sum(flows.investing);
   const financing = sum(flows.financing);
   if (opening + operating + investing + financing !== closing || balance.totalAssets !== balance.totalLiabilities + balance.totalEquity ||
-    returns.reduce((v,r) => v + r.current + r.deferred, 0) !== income.totals.incomeTax ||
+    returns.reduce((v,r) => v + r.current + r.deferred + (r.credits?.amortized ?? 0), 0) !== income.totals.incomeTax ||
     equity.rows.slice(0,-1).reduce((v,r) => v + r.total, 0) !== balance.totalEquity)
     throw new Error('Statement reconciliation failed');
-  const measures = management(catalog, ledger, rows, parentOnly, state);
+  const measures = management(catalog, ledger, rows, parentOnly, state, combined);
   const schedulesForPeriod = parentOnly ? null : schedules(state,catalog, ledger, rows, group,false,combined);
   const filing = !parentOnly && calendar.isQuarterEnd(end);
   const fileFrom = Math.max(group ? since : 0, to-offset);

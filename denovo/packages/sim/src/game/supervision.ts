@@ -12,6 +12,7 @@ import { bookPeriod, trailingYear } from '../accounting/period';
 import { CAMELS_COMPONENTS, FINDING_KINDS, RATE_RISK_MEASURES, type CamelsComponent, type Charter, type FindingKind } from '@denovo/config';
 import { ledgerBalance } from '../bank/bank';
 import { examCycle, judgeExam, ratingsFrom, RATING_SLOTS, scoreExam, storeRatings, type ExamFigures, type ExamScores, type Ratings } from '../bank/camels';
+import { lossesExpected } from '../businesses/community';
 import { pastDueByProduct } from '../bank/capital';
 import type { Catalog } from '../bank/catalog';
 import { liquidityMeasures } from '../bank/liquidity';
@@ -95,12 +96,12 @@ export function playerExamFigures(catalog: Catalog, state: GameState, month: num
   const coverage = state.governance.fees === 0 && month > 0 ? 0 : Math.min(1, state.governance.seats / catalog.config.operations.board.directors);
   const deNovo = month < exams.cycle.deNovoMonths && !capital.deNovoLeverageShortfall && capital.wellCapitalized;
   // Asset quality: what is past due and the property taken, against tier 1 and the allowance; charge-offs against what the bank's own loans lose through the cycle.
-  const pastDue = pastDueByProduct(catalog, bank).reduce((total, value) => total + value, 0);
+  const pastDue = pastDueByProduct(catalog, bank).reduce((total, value) => total + value, 0) + (bank.community?.late ?? 0);
   const oreo = Math.max(0, ledgerBalance(catalog, bank.ledger, roles.otherRealEstateOwned));
   const allowance = Math.max(0, -ledgerBalance(catalog, bank.ledger, roles.allowance));
   const balances = new Float64Array(catalog.loans.length);
   loanBalances(bank.loans, balances);
-  const expected = catalog.loans.reduce((total, product, i) => total + (balances[i] as number) * product.credit.ttcNco, 0);
+  const expected = catalog.loans.reduce((total, product, i) => total + (balances[i] as number) * product.credit.ttcNco, 0) + lossesExpected(catalog, state).plain;
   const period = bookPeriod(year);
   const concentration = bankConcentration(catalog, state);
   const guidance = catalog.config.credit.concentration;

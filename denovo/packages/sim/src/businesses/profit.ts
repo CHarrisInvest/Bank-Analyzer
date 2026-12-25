@@ -3,14 +3,17 @@ import {netCapitalOf,type Position} from './capital-markets-book';
 import {bankingLine,insurerLine,merchantLines} from '@denovo/config';
 import {insurerTeam} from './insurer';
 import {statutoryAt} from './insurer-capital';
-import {commissions} from './books';
+import {communityLines} from '@denovo/config';
+import {agreement,team as communityTeam,type Close as CommunityClose} from './community';
+import {carried,life} from './community-book';
+import {commissions,details} from './books';
 import {dealerExpense} from './brokerage-books';
 import {performing} from './lease-book';
 import {equipmentLines} from '@denovo/config';
 import {programs} from './sba-economics';
 import {servicingNet} from './servicing';
 import { allocationOrder, STAFFED_FUNCTIONS, type AllocationOrder } from '@denovo/config';
-import { isBalanceSheetClass, naturalSign } from '../accounting/coa';
+import { isBalanceSheetClass, leafOf, naturalSign } from '../accounting/coa';
 import { periodRecord, openPeriod, type PeriodRecord } from '../accounting/ledger';
 import { incomeTotals } from '../accounting/selectors';
 import { loanTotals } from '../kernels/loan-kernels';
@@ -120,6 +123,12 @@ function headcount(c:Catalog,s:GameState,id:number,seats:number){
 /** Broker-dealers hold the larger of the economic charge and what their net capital rule takes. An insurer holds what its state requires (20 §5.3), and nothing beside it. */
 const STATUTORY=['brokerDealer',bankingLine,insurerLine];
 const statutory=(c:Catalog,book:readonly Position[])=>{const n=netCapitalOf(c,0,book);return n.required+n.haircut;};
+/** A community development desk on its own row: what it holds, its people and its weight. Expected losses are a memo on what it paid out. */
+function fillCommunity(c:Catalog,s:GameState,f:Fact,id:number,h:CommunityClose){
+ f.balance=h.stock;f.rwa=h.rwa;f.platform=h.cost;f.originations=h.lent+h.drawn;f.transactions=h.failed?0:h.deals.length;
+ f.fte=h.seats&&h.evidence.reason!=='runoff'?communityTeam(c.config.community,agreement(s,id).route.mode==='partner',h.seats).reduce((n,x)=>n+x,0):0;
+ f.months=life(c.config.community,h.book,h.month);
+}
 function derive(c: Catalog, rows: Fact[], target: number) {
   for (const f of rows) {
     f.space = f.fte * c.config.operations.headquarters.squareFeetPerSeat;
@@ -135,6 +144,8 @@ function derive(c: Catalog, rows: Fact[], target: number) {
       f.expected=round(f.balance*(c.loans.find(p=>p.id===f.product)?.credit.ttcNco??0)/12);
     else if(f.line==='brokerDealer'&&f.product.startsWith('business.'))
       f.expected=round(f.originations*c.config.dealer.loss);
+    else if(communityLines.includes(f.line)&&f.product.startsWith('business.'))
+      f.expected=round(f.originations*c.config.community.loan.failure*c.config.community.loan.severity);
     else if(equipmentLines.includes(f.line)&&f.product.startsWith('business.'))
       f.expected=round(f.originations*(c.loans.find(p=>p.id==='equipment_lease')?.credit.ttcNco??0));
     else if((f.line==='ownCards'&&f.product.startsWith('credit_card_'))||(f.line==='networking'&&f.product==='securities_based'))
@@ -508,6 +519,20 @@ export function capture(
     f.rwa=h.rwa;alm.rwa-=h.rwa;f.balance=h.inventory;
     f.ftp-=round(h.inventory*match.overnight/12);
   }
+  for(const d of s.entityBooks?.communities??[]){
+    const h=d.history.at(-1);
+    if(s.entityBooks?.children.some(x=>x.scope===d.id)){
+      // The bank's capital weighs what its corporation holds one by one: that weight is on the corporation's own row.
+      if(h?.month===month&&b.community?.items.some(x=>x.id.startsWith('community:'+d.id+':')))alm.rwa-=h.rwa;
+      continue;
+    }
+    const f=row(named(s,d.id),'business.'+d.id);
+    products.set(f.product,f);
+    if(!h||h.month!==month)continue;
+    fillCommunity(c,s,f,d.id,h);
+    alm.rwa-=h.rwa;
+    f.ftp-=round(carried(h.book.filter(x=>!x.late))*(match.curve(f.months)+c.config.profit.optionLoan)/12);
+  }
   for(const d of s.entityBooks?.swaps??[]){
     const f=row(named(s,d.id),'business.'+d.id),h=d.history.at(-1);
     products.set(f.product,f);
@@ -675,6 +700,14 @@ export function capture(
       f[k as (typeof flows)[number]] += value;
     }
   }
+  // What tax credits and the losses of funds did to the bank's tax belongs to the desks whose funds brought them, beside the amortization of their cost (20 §5.3).
+  // Of a desk that has closed for good, what is still carried stays with the bank's tax.
+  for (const { id, expense } of b.tax.credits?.desks ?? []) {
+    const holder = products.get('business.' + id);
+    if (!holder || !expense || !s.entityBooks?.communities?.some((d) => d.id === id && d.history.at(-1)?.month === month)) continue;
+    holder.incomeTax += expense;
+    row('tax').incomeTax -= expense;
+  }
   const dealer=s.entityBooks?.services?.desks.find(d=>d.brokerage&&!d.bank);
   const sweep=dealer && rows.find(f=>f.line==='networking'&&f.product==='sweep_brokerage');
   if(dealer&&sweep){
@@ -731,6 +764,8 @@ export function capture(
       f.payout=h.payout;f.platform=h.cost;f.balance=h.inventory;f.rwa=h.rwa;
       if(f.line===bankingLine)f.deduction=statutory(c,h.book);
     }
+    const community=s.entityBooks?.communities?.find(d=>d.id===x.scope)?.history.at(-1);
+    if(community?.month===month)fillCommunity(c,s,f,x.scope,community);
     const company=statutoryAt(c,s.entityBooks,x.scope,month),insurer=s.entityBooks?.insurers?.find(d=>d.id===x.scope),office=insurer?.history.at(-1);
     if(company){
       f.deduction=company.required;
@@ -944,6 +979,23 @@ export function allocate(rows: Fact[], method: Method) {
   }
   return out;
 }
+/**
+ * The least the bank's other assets can weigh at the close of `month`, cents: nothing, or as far below it as the companies
+ * the bank owns put them. The capital figure takes a company's cash and community holdings out of them whole, but the
+ * bank carries the company at its worth, which is less by what it owes and by the allowance on what it holds. An
+ * advance is on both books, and cancels. A financial subsidiary is taken out at its worth, and leaves only what it
+ * lacks. All of it is read from the ledgers of that close.
+ */
+function leastOther(c: Catalog, s: GameState, month: number) {
+  const { loans, deposits, funds } = c.config.community.accounts, apart = [c.roles.cash, loans, deposits, funds].map((code) => leafOf(c.chart, code));
+  let left = 0;
+  for (const x of s.entityBooks?.children ?? []) {
+    if (x.owner !== 1 || x.since > month) continue;
+    const { closing } = periodRecord(x.ledger, month), worth = classTotal(c, closing, 'equity'), { order } = details(x, month);
+    left += (x.kind === 'financial_sub' ? Math.min(0, worth) : apart.reduce((v, leaf) => v - Number(closing[leaf]), worth)) + (order?.action === 'advance' ? order.amount : 0);
+  }
+  return Math.min(0, Math.floor(left * c.config.capital.riskWeights.otherAssets));
+}
 export function managementProblem(c: Catalog, s: GameState, packet: boolean, tick: boolean) {
   const m = s.management,
     n = openPeriod(s.bank.ledger);
@@ -1012,6 +1064,15 @@ export function managementProblem(c: Catalog, s: GameState, packet: boolean, tic
         const fee=own?.history.find(h=>h.period===i)?.fee??0;
         if(!f||f.deduction!==(f.line===bankingLine?statutory(c,a.book):0)||f.interestIncome!==a.interest||f.noninterestIncome!==a.fee+a.trading||f.balance!==a.inventory||f.payout!==a.payout||
           f.noninterestExpense!==a.cost+a.execution+a.payout+fee||!own&&f.cash!==a.cash-a.cost)return 'Invalid underwriting attribution';
+      }
+      for(const d of s.entityBooks?.communities??[]){
+        const a=d.history.find(h=>h.month===i);
+        if(!a)continue;
+        const own=s.entityBooks?.children.find(x=>x.scope===d.id),f=rows.find(f=>f.entity===(own?.id??1)&&f.product==='business.'+d.id),w=a.work,paid=own?.history.find(h=>h.period===i);
+        if(!f||f.balance!==a.stock||f.interestIncome!==w.loanInterest+w.depositInterest||f.noninterestIncome||f.provision!==a.provision||f.platform!==a.cost||f.originations!==a.lent+a.drawn||
+          f.rwa!==round(a.rwa)||f.noninterestExpense!==a.cost+w.impaired+(paid?.fee??0)+(paid?.order?.action==='commit'?paid.order.amount:0)||
+          !own&&f.incomeTax!==w.amortized+(s.closes[i]?.bank.tax.credits?.desks.find(x=>x[0]===d.id)?.[1]??0)||
+          !own&&f.cash!==w.loanInterest+w.depositInterest+w.principal+w.returned+w.recovered-a.paid-a.drawn-a.lent-a.placed-a.invested)return 'Invalid community development attribution';
       }
       for(const d of s.entityBooks?.insurers??[]){
         const own=s.entityBooks?.children.find(x=>x.scope===d.id),held=statutoryAt(c,s.entityBooks,d.id,i);
@@ -1154,10 +1215,9 @@ export function managementProblem(c: Catalog, s: GameState, packet: boolean, tic
             return 'Invalid agent compensation, expense or settlement';
         }
       }
-      // A subsidiary that owes more than it has stands below nothing among the bank's other assets, which Treasury carries: its weight may fall under nothing by as much, and no other row's by any.
-      const owing = (s.entityBooks?.children ?? []).reduce((v, x) =>
-        x.owner === 1 && x.since <= i ? v + Math.max(0, -classTotal(c, periodRecord(x.ledger, i).closing, 'equity')) : v, 0);
-      const least = owing ? -Math.ceil(owing * c.config.capital.riskWeights.otherAssets) - rows.length : 0;
+      // Treasury's row may stand below nothing by what the bank's own companies take off its other assets (`leastOther`), and no other row by any.
+      // Stage 34 mends that figure (`bank/capital.ts`, other assets), and this returns to its plain form: no row below nothing.
+      const least = leastOther(c, s, i);
       const ids = [0, 1, 2, ...(s.entityBooks?.children ?? []).filter((x) => x.since <= i).map((x) => x.id)];
       if (
         new Set(h.keys).size !== h.keys.length ||
@@ -1181,7 +1241,8 @@ export function managementProblem(c: Catalog, s: GameState, packet: boolean, tic
         const desk=s.entityBooks?.services?.desks.find(d=>d.id===child?.scope)?.history[i-(child?.committed??i)-1];
         const claim=child&&r.product==='business.'+child.scope?
           desk?.merchant?.restricted??desk?.agency?.claim??(desk?.wealth?desk.wealth.claim+(desk.dealer?.margin??0):undefined)??s.entityBooks?.leases?.find(d=>d.id===child.scope)?.history.find(h=>h.month===i)?.stock:0;
-        const dealt=child&&r.product==='business.'+child.scope?s.entityBooks?.underwriters?.find(d=>d.id===child.scope)?.history.find(h=>h.month===i):undefined;
+        const dealt=child&&r.product==='business.'+child.scope?s.entityBooks?.underwriters?.find(d=>d.id===child.scope)?.history.find(h=>h.month===i)??
+          s.entityBooks?.communities?.find(d=>d.id===child.scope)?.history.find(h=>h.month===i):undefined;
         if (r.driver !== null || r.ftp || r.rwa!==(dealt?round(dealt.rwa):round((claim??0)*c.config.capital.riskWeights.otherAssets)) || (r.provision && !r.entity))
           return 'Unexpected allocation outside bank';
         if (!r.entity) {
