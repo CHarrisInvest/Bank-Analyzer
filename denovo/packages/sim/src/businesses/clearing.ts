@@ -1,3 +1,5 @@
+import { struckOf } from '../shocks/effects';
+import { interrupted } from '../shocks/interrupted';
 import {lockMerchant,closeMerchant,riskInput,heldByBank} from './merchant';
 import {lockProgram,placeProgram} from './baas';
 import type {Rng} from '../core/rng';
@@ -121,7 +123,7 @@ export function lock(parts: EngineParts, s: GameState, book: Services, month: nu
       reservedRisk+=room;
     }
     const banks=b.terms.correspondent?lockBanks(c,s,d,b,a,available-later,hasSecuredDesk?reservedRisk+later:0):null;
-    const release=d.release,incident=!!s.incidents.tail;
+    const release=d.release,incident=interrupted(s, d.id);
     const files=b.terms.agency?creditFiles(s,b.terms.agency):[];
     if(d.pool==='insurance'){
       const cost=lockAgency(c.config,s,d,a,b,available);
@@ -132,7 +134,7 @@ export function lock(parts: EngineParts, s: GameState, book: Services, month: nu
     const wealth=b.terms.wealth?lockWealth(c,s,d,a,b.terms.wealth,available):null;
     if(wealth&&d.bank)reserved+=wealth.reserve;
     if(trust)reserved+=trust.reserve;
-    const disrupted=d.pool==='cards' && s.incidents.tail>0;
+    const disrupted=d.pool==='cards' && interrupted(s, d.id);
     const policy=d.issuing&&lockIssue(c,d.issuing,a.policy.mode,a.price,last);
     if(policy){
       const q=c.config.issuing;
@@ -554,7 +556,8 @@ export function compete(
     const route=b.terms.route;
     const counties=book.markets.flatMap(p=>p.awards.filter(w=>w.id===d.id).map(w=>({county:p.county,won:w.won,stock:w.stock})));
     const company=companyFor(s,d.id);
-    const x=insuranceClose(config,t,h,last?.agency,{files,counties,...(h.handoff?{release}:{}),...(company?{company}:{}),interrupted:incident,
+    const struck=struckOf(s,h.month,counties);
+    const x=insuranceClose(config,t,h,last?.agency,{files,counties,...(h.handoff?{release}:{}),...(company?{company}:{}),...(struck.length?{struck}:{}),interrupted:incident,
       leads:media.get(d.id)??0,media:campaign?campaign.media+campaign.disclosure:0,
       annuity:source&&broker?{source:source.d.id,premium:broker.premium,principal:broker.annuity,gross:broker.direct,
         carrier:t.carrier,replacement:election?.replacement??null,

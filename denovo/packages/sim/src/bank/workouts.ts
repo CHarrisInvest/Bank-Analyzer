@@ -19,7 +19,7 @@ import { credit, debit, post, type Ledger, type PostingLine } from '../accountin
 import { cents, roundHalfAway } from '../core/money';
 import type { Rng } from '../core/rng';
 import { MONTHS_PER_YEAR } from '../core/time';
-import { createModificationTerms, createWorkoutFlows, failAgainRate, type Workout, type WorkoutFlows } from '../credit/workout';
+import { createModificationTerms, createWorkoutFlows, failAgainRate, type StruckBook, type Workout, type WorkoutFlows } from '../credit/workout';
 import { LATE, LATE_SLOTS, lateIn, type LoanGrid } from '../kernels/loan-grid';
 import type { Catalog } from './catalog';
 import type { AddedCosts } from './opex';
@@ -171,7 +171,7 @@ export function ordinaryPace(catalog: Catalog): ForeclosurePace {
  * and from what stands in foreclosure (`stock`, from `inForeclosure`, before the pass). The
  * pass writes what it did into the book's `done`.
  */
-export function workoutOf(catalog: Catalog, book: WorkoutBook, settings: WorkoutSettings, pace: ForeclosurePace, stock: ArrayLike<number>): Workout {
+export function workoutOf(catalog: Catalog, book: WorkoutBook, settings: WorkoutSettings, pace: ForeclosurePace, stock: ArrayLike<number>, struck?: StruckBook): Workout {
   const products = catalog.loans.length;
   const config = catalog.config.workouts;
   const terms = createModificationTerms(products);
@@ -193,7 +193,7 @@ export function workoutOf(catalog: Catalog, book: WorkoutBook, settings: Workout
     terms.extendMonths[p] = program.extendMonths;
     terms.induced[p] = program.induced;
   }
-  return { forecloses, completes: Float64Array.from(pace.completes), worth, terms, failAgain, seasoned: 1 / config.seasoningMonths, done: book.done };
+  return { forecloses, completes: Float64Array.from(pace.completes), worth, terms, failAgain, seasoned: 1 / config.seasoningMonths, done: book.done, ...(struck ? { struck } : {}) };
 }
 
 /**
