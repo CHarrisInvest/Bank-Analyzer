@@ -49,3 +49,6 @@ In the test. The view's five figures are in dollars and none is −0; their sum 
 
 ## Run
 The 17 files, abl, abl-corrections, community-totals, syndication-reconciliation, community-readers, and the one browser test: all pass. Types and lint clean. Not run: the rest of the suite. Not touched: the golden hashes of save.test and economy-game.test, `verification/pins.ts`.
+
+## After correction round 1
+An agency's other carrier can fail now. In seed `APPLICATIONS-1` the one called `second` fails in month 35 and is replaced in month 39. That stopped the agency in the middle of three cases of `agency.test.ts` (no annuities placed, no restart, no book to audit) and moved one of `equipment.test.ts` (unpaid at the end of the runoff). `bin/agency.ts` now calls that invented carrier `other`, whose draw comes up in none of the first 200 months; the test's four strings follow. Every figure is what the table above says; none was set again. The other 15 files pass as they were.

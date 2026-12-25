@@ -43,7 +43,10 @@ const CASES: Readonly<Record<string, Case>> = {
     served: (s) => service(s)?.agency?.premium ?? NaN,
   },
   'agency, by the carrier that takes a part of what it places': {
-    open: async () => ({ s: (await import('../bin/agency')).openAgency(), engine: (await import('../bin/treasury')).engine }),
+    open: async () => {
+      const m = await import('../bin/agency');
+      return { s: m.openAgency({ ...m.mandate, alternate: { carrier: 'second', share: 0.25, end: 170 } }), engine: (await import('../bin/treasury')).engine };
+    },
     company: 'second',
     fresh: (s) => service(s)?.won ?? NaN,
     served: (s) => service(s)?.agency?.premium ?? NaN,
