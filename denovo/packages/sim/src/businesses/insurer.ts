@@ -1,3 +1,4 @@
+import { interrupted } from '../shocks/interrupted';
 import {insurerOrder,insurerPolicy,type BusinessCase,type EntityOrder,type InsurerAppointment,type InsurerCover,type InsurerOrder,type InsurerPolicy} from '@denovo/config';
 import {leafOf} from '../accounting/coa';
 import {credit,debit,OPENING_PERIOD,openPeriod,periodRecord,post} from '../accounting/ledger';
@@ -164,7 +165,7 @@ export function lockInsurers(c:Catalog,s:GameState){
   // A company its state has taken over ends once it cannot pay what is due, or has nothing left to do and its people are paid off.
   const over=d.seized!==undefined&&(broke(prior)||paidOff(d.exit,prior,d.history.at(-2)));
   const {policy}=d,review=policy.review||policy.mode==='delegated';
-  const finding=!review||!s.compliance.strength.every(x=>x>=c.config.service.compliance)||!!s.incidents.tail||!!prior?.unpaid||!!overdueTax(s,d.id,month-1);
+  const finding=!review||!s.compliance.strength.every(x=>x>=c.config.service.compliance)||interrupted(s, d.id)||!!prior?.unpaid||!!overdueTax(s,d.id,month-1);
   if(b.status==='effective'&&finding){
    b.status='suspended';log(s,b,'New policies stopped. Resolve the review, compliance, unpaid costs or overdue tax before an explicit restart.',true);
   }
