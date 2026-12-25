@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "storms": {
+    "drawn": true,
+    "source": "The owner, 25 December 2026 (Stage 33, Q1): storms strike in every game, the standard one included, and every bank in a struck county. `drawn` false draws none for the nation, and an insurer then draws its own state's as before Stage 33. It is there to prove that nothing else changed and is no choice of the player's. How often and how hard each county is struck is the shipped data's (macro/regional.json, hazards); how far a storm reaches, what buildings are worth for each dollar of property premium (140) and the share of a loss that insurers pay (0.6) stand once, in businesses/insurer.json, catastrophe, for every owner."
+  },
+  "jobs": {
+    "unemployment": { "perShare": 0.5, "most": 0.05 },
+    "income": { "perShare": 1, "most": 0.1 },
+    "source": "04 §5: local employment and income dip, no figures given. Judgment, first values. Half a point of unemployment and 1% of income for each 1% of the value of buildings destroyed: a county that loses a tenth of its buildings sees about what the counties hit hardest by Gulf hurricanes saw (unemployment up five to ten points for some months, most of it by people laid off while businesses were shut), and most storms destroy under 1%. The caps are for the month's storms together, since past a tenth of the buildings people leave and rebuilding hires. The dip fades at the pace the data pipeline fitted for a county's own departures (markets/regional.json: 0.96 of it left after a month for unemployment, 0.93 for income), as any other departure of a county does. House prices and commercial property prices are left alone: 04 §5 says they may rise, which would hide the damage in the same index."
+  },
+  "aid": {
+    "throughAccounts": 0.5,
+    "federal": 0.1,
+    "in": [1, 9],
+    "out": [10, 36],
+    "segments": ["consumerTransaction", "consumerSavings", "smallBusiness"],
+    "source": "04 §5 and the roadmap's Stage 33 give the months in (1 to 9) and a drawdown as rebuilding spends the money; the rest is judgment, first values. Half of what insurers pay passes through accounts in the county and the other half goes straight to builders, landlords elsewhere and mortgage lenders. Federal aid to households and small businesses is a tenth of the damage: grants and disaster loans after large hurricanes came to about that against total losses, the rest of federal spending going to public works. The money comes in equal parts over months 1 to 9 after the strike and leaves in equal parts over months 10 to 36, when rebuilding ends, to nothing: equal parts because no source here says how it is bunched. It goes to households' everyday and savings accounts and to small businesses' by what each kind of account holds in the county: a claim payment about to be spent is not put in a certificate, and large companies, governments and the wealthy hold theirs outside the county's branches."
+  },
+  "rebuilding": {
+    "borrowed": 0.25,
+    "months": [3, 36],
+    "markets": { "homeEquity": 0.35, "construction1to4": 0.25, "landDevelopment": 0.15, "ci": 0.2, "leases": 0.05 },
+    "source": "04 §5: rebuilding drives construction, home improvement and equipment loan demand for 12 to 36 months. Judgment, first values. A quarter of the damage is borrowed: insurers pay 60% and federal aid 10%, which leaves 30%, some of it paid from savings and some never rebuilt. In equal parts from month 3, once claims are settled and permits given, to month 36. By loan market: 60% for homes, which carry most property premium (improvement and repair through home equity 35%, houses built anew 25%), and 40% for businesses (other construction 15%, equipment and stock through business loans 20%, leases 5%)."
+  },
+  "late": {
+    "property": 3,
+    "other": 1.5,
+    "most": 0.25,
+    "troubled": 0.1,
+    "realProperty": ["residential1to4", "residentialJunior", "ownerOccupied", "incomePropertyOffice", "incomePropertyRetail", "incomePropertyIndustrial", "incomePropertyHotel", "incomePropertyOther", "multifamily", "construction", "land", "farmland"],
+    "source": "04 §5: delinquency spikes, forbearance is common, so defaults lag and many cure. Judgment, first values. For each 1% of the value of buildings destroyed 3% of the loans on real property that were paying miss a payment, since damage short of destruction stops payments too: a home to be repaired, rent that does not come, a shop that cannot open; and half that of other loans; never more than a quarter of what was paying, the storms of the month together. About one mortgage in ten to one in five fell behind in the areas flooded worst by the hurricanes of 2005 and 2017. A tenth of those struck are in real trouble and go the usual way of a loan in trouble, stage by stage; the rest have missed a payment and catch up, paying one month's interest when they do, as the credit model has every loan that missed a payment, however many months it was behind. Lost jobs are not counted here: they raise the odds of default through the county's unemployment. `realProperty` is the collateral, as the loan products name it, that is land and buildings: what a storm may destroy and what falls behind at the higher rate."
+  },
+  "offices": {
+    "closed": [{ "from": 0.02, "months": 1 }, { "from": 0.2, "months": 3 }],
+    "cleanUp": 25000,
+    "source": "04 §5: a storm damages the bank's own premises and shuts its offices. Judgment, first values, set before any result of the bank's own part was seen. Offices shut for the month of the strike where 2% or more of the value of a county's buildings is destroyed, and for three months, the strike's among them, where 20% is: power and roads are back within weeks after most hurricanes and floods, and a branch flooded or unroofed takes a season to fit out again. A shut office wins no deposits and no loans; the customers it has stay unless they would have left. What was destroyed of the bank's own building and fit-out, at today's prices, is repaired and expensed, for the 40% that insurers do not pay (`insurer.json`, `catastrophe.insured`, the one figure for every owner); a leased office's building is its landlord's. Each office that shuts, but for a cash machine's site, costs $25,000 at opening prices to clear, dry and make safe: a crew, generators and a trailer for some weeks. A shut office costs satisfaction once, as an outage of the bank's systems does (`costs/incidents.json`, `outage`), by the struck counties' part of the bank's deposits."
+  },
+  "suppliers": {
+    "drawn": true,
+    "annual": 0.01,
+    "months": [1, 3],
+    "platformMonths": 3,
+    "ofSetup": 0.25,
+    "least": 10000,
+    "source": "The owner, 25 December 2026 (Stage 33, Q1): failing suppliers are part of every game. `drawn` false draws none; it is there to prove that nothing else changed and is no choice of the player's. Judgment, first values, set before any result with a supplier in it was seen. A supplier here is one of the providers of the bank's three platforms, or an outside company that a business line names in the terms it signed; one name is one company wherever it is signed. One in a hundred fails in a year, a quarter of the odds of an outage in appendix B §13 (4%), which most outages are not: a vendor that closes, is seized or loses its systems for weeks. Its work stops for one to three months, each as likely, the time a receiver or a successor took to take over in the failures of processors and servicers of the last twenty years. A successor then takes the contract over on the same terms, and nothing is signed for the player. It costs the bank a quarter of a year's fees once, for workarounds and moving the work: three months of what a platform is paid; for a line's company, whose running fees no contract states in one place, a quarter of what the bank paid to open with it, and $10,000 at opening prices at the least, some weeks of a team's time. Customers mind once, as they mind an outage of the bank's systems (`costs/incidents.json`, `outage`), and examiners count it once against third-party risk."
+  }
+}
