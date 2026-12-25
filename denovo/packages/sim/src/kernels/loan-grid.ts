@@ -86,8 +86,6 @@ export interface LoanGrid extends LoanGridShape {
    * the part of `balance` in each slot of `LATE`. What is not in any of them is performing.
    */
   readonly late?: Float64Array;
-  /** In step with `late`: the interest those loans have missed and will pay when they catch up (`bank/arrears.ts`). Nothing stands against `liquidation`. */
-  readonly arrears?: Float64Array;
   /** Per cell, on vintage grids only: everything ever lent in the cohort, and what it has lost so far (net of what is expected back), for following a vintage through its life. */
   readonly made?: Float64Array;
   readonly lost?: Float64Array;
@@ -182,7 +180,7 @@ export function createLoanGrid(shape: LoanGridShape): LoanGrid {
     spread: new Float32Array(cells),
     remTerm: new Float32Array(cells),
     fresh: new Float64Array(rows),
-    ...(shape.scheme.kind === 'vintage' ? { firstCoupon: new Float32Array(cells), value: new Float32Array(cells), risk: new Float32Array(cells), severity: new Float32Array(cells), late: new Float64Array(cells * LATE_SLOTS), arrears: new Float64Array(cells * LATE_SLOTS), made: new Float64Array(cells), lost: new Float64Array(cells), used: new Float64Array(cells), modified: new Float64Array(cells), amort: new Float32Array(cells), floor: new Float32Array(cells), floating: new Float32Array(cells), penalty: new Float32Array(cells) } : {}),
+    ...(shape.scheme.kind === 'vintage' ? { firstCoupon: new Float32Array(cells), value: new Float32Array(cells), risk: new Float32Array(cells), severity: new Float32Array(cells), late: new Float64Array(cells * LATE_SLOTS), made: new Float64Array(cells), lost: new Float64Array(cells), used: new Float64Array(cells), modified: new Float64Array(cells), amort: new Float32Array(cells), floor: new Float32Array(cells), floating: new Float32Array(cells), penalty: new Float32Array(cells) } : {}),
   };
 }
 

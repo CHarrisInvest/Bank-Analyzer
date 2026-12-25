@@ -7,18 +7,19 @@ import {statutoryAt} from './insurer-capital';
 import {communityLines} from '@denovo/config';
 import {agreement,team as communityTeam,type Close as CommunityClose} from './community';
 import {carried,life} from './community-book';
-import {commissions} from './books';
+import {commissions,details} from './books';
 import {dealerExpense} from './brokerage-books';
 import {performing} from './lease-book';
 import {equipmentLines} from '@denovo/config';
 import {programs} from './sba-economics';
 import {servicingNet} from './servicing';
 import { allocationOrder, STAFFED_FUNCTIONS, type AllocationOrder } from '@denovo/config';
-import { isBalanceSheetClass, naturalSign } from '../accounting/coa';
+import { isBalanceSheetClass, leafOf, naturalSign } from '../accounting/coa';
 import { periodRecord, openPeriod, type PeriodRecord } from '../accounting/ledger';
 import { incomeTotals } from '../accounting/selectors';
 import { loanTotals } from '../kernels/loan-kernels';
 import type { Catalog } from '../bank/catalog';
+import { classTotal } from '../bank/measures';
 import { parentCatalog } from '../corporate/books';
 import { roundHalfAway as round } from '../core/money';
 import type { GameState } from '../game/state';
@@ -999,6 +1000,23 @@ export function allocate(rows: Fact[], method: Method) {
   }
   return out;
 }
+/**
+ * The least the bank's other assets can weigh at the close of `month`, cents: nothing, or as far below it as the companies
+ * the bank owns put them. The capital figure takes a company's cash and community holdings out of them whole, but the
+ * bank carries the company at its worth, which is less by what it owes and by the allowance on what it holds. An
+ * advance is on both books, and cancels. A financial subsidiary is taken out at its worth, and leaves only what it
+ * lacks. All of it is read from the ledgers of that close.
+ */
+function leastOther(c: Catalog, s: GameState, month: number) {
+  const { loans, deposits, funds } = c.config.community.accounts, apart = [c.roles.cash, loans, deposits, funds].map((code) => leafOf(c.chart, code));
+  let left = 0;
+  for (const x of s.entityBooks?.children ?? []) {
+    if (x.owner !== 1 || x.since > month) continue;
+    const { closing } = periodRecord(x.ledger, month), worth = classTotal(c, closing, 'equity'), { order } = details(x, month);
+    left += (x.kind === 'financial_sub' ? Math.min(0, worth) : apart.reduce((v, leaf) => v - Number(closing[leaf]), worth)) + (order?.action === 'advance' ? order.amount : 0);
+  }
+  return Math.min(0, Math.floor(left * c.config.capital.riskWeights.otherAssets));
+}
 export function managementProblem(c: Catalog, s: GameState, packet: boolean, tick: boolean) {
   const m = s.management,
     n = openPeriod(s.bank.ledger);
@@ -1232,6 +1250,9 @@ export function managementProblem(c: Catalog, s: GameState, packet: boolean, tic
             return 'Invalid agent compensation, expense or settlement';
         }
       }
+      // Treasury's row may stand below nothing by what the bank's own companies take off its other assets (`leastOther`), and no other row by any.
+      // Stage 34 mends that figure (`bank/capital.ts`, other assets), and this returns to its plain form: no row below nothing.
+      const least = leastOther(c, s, i);
       const ids = [0, 1, 2, ...(s.entityBooks?.children ?? []).filter((x) => x.since <= i).map((x) => x.id)];
       if (
         new Set(h.keys).size !== h.keys.length ||
@@ -1244,7 +1265,7 @@ export function managementProblem(c: Catalog, s: GameState, packet: boolean, tic
             r.payout < 0 ||
             r.fte < 0 ||
             r.space < 0 ||
-            r.capital < 0 ||
+            (r.capital < 0 && !(r.entity === 1 && r.line === 'alm' && r.rwa >= least)) ||
             r.platform < 0,
         )
       )

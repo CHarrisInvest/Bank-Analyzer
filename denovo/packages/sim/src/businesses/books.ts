@@ -253,36 +253,6 @@ export function closeEntities(c: Catalog, s: GameState, calendar: Calendar, m: n
   }
   if (operating || s.bank.operatingCash) s.bank.operatingCash = operating;
   if (deduction || s.bank.financialInvestment) s.bank.financialInvestment = deduction;
-  const debts = recentDebts(c, s.entityBooks, m);
-  if (debts) s.bank.companyDebts = debts;
-  else delete s.bank.companyDebts;
-}
-
-/**
- * What the bank's own books leave out of the assets its capital ratios are measured against, at the close of `period`, cents. The
- * bank carries a company it owns at its worth: its assets, less what it owes and less the allowance on its loans. Both are added
- * back, so that all the company holds is weighed as if the bank held it (12 CFR 324.32, 324.10(b)(4)). An advance of the bank's own is
- * an asset of the bank's already, and is not counted again. A financial subsidiary is taken out at its worth and nothing of it is
- * weighed: what it lacks, where it is worth less than nothing, comes back.
- */
-export function companyDebts(c: Catalog, books: EntityBooks | undefined, period: number): number {
-  let owed = 0;
-  for (const x of books?.children ?? []) {
-    if (x.owner !== 1 || x.since > period) continue;
-    const { closing } = periodRecord(x.ledger, period);
-    if (x.kind === 'financial_sub') {
-      owed += Math.max(0, -classTotal(c, closing, 'equity'));
-      continue;
-    }
-    const { order } = details(x, period);
-    owed += classTotal(c, closing, 'liability') - Number(closing[leafOf(c.chart, c.roles.allowance)]) - (order?.action === 'advance' ? order.amount : 0);
-  }
-  return owed;
-}
-/** The same at the last three closes, which a quarter's average assets may need; undefined where none of them owed anything. */
-export function recentDebts(c: Catalog, books: EntityBooks | undefined, through: number): GameState['bank']['companyDebts'] {
-  const owed = Array.from({ length: Math.min(MONTHS_PER_QUARTER, through + 1) }, (_, k) => companyDebts(c, books, through - k));
-  return owed.some((n) => n !== 0) ? { through, owed } : undefined;
 }
 
 export function interests(c: Catalog, books: EntityBooks | undefined, period: number, owner: 1 | 2) {

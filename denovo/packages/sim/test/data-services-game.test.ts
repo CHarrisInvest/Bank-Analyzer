@@ -93,7 +93,7 @@ describe('authority and money',()=>{
 describe('a month on both books',()=>{
  it('ties a hand invoice to the postings and the balances, to the cent',()=>{
   const s=fresh(),before=child(s).ledger.balances.slice(),bank=balance(engine,s.bank.ledger,'1120');void bank;
-  const month=s.meta.monthIndex,raise=month-desk(s).paid-1>=12?1.03:1,{staffing}=bankConfig,scale=(s.staff.assets/staffing.pay.reference)**staffing.pay.elasticity,head=(k:number)=>Number(s.staff.headcount[k]);
+  const month=s.meta.monthIndex,raise=1.03**Math.floor((month-need(s.businesses.cases[0]).signed)/12),{staffing}=bankConfig,scale=(s.staff.assets/staffing.pay.reference)**staffing.pay.elasticity,head=(k:number)=>Number(s.staff.headcount[k]);
   // By hand: operations are six tenths specialists and four tenths servicers, technology its own; salary, loading, size and raises.
   const salary=(id:string)=>need(staffing.roles[id]).salary*staffing.pay.loading*scale*s.staff.payIndex*100/12;
   const bankPay=Math.floor(head(4)*(.6*salary('opsSpecialist')+.4*salary('servicer'))+head(6)*salary('itSpecialist')),bankPeople=head(4)+head(6);
@@ -247,14 +247,18 @@ describe('a month on both books',()=>{
   }
   // By hand. Three people who cost $7,000 each: two at the market's $9,000; at the signed price if that is less than they cost; a person's price is his cost where that is more.
   const cost=(people:number,each:number,platform=1500000)=>({people,pay:people*each,platform}),t={...mandate,people:2};
-  expect(shareOf(c,t,0,cost(3,700000))).toEqual({people:1800000,platform:1000000,charge:2800000,lent:2});
-  expect(shareOf(c,{...t,person:1200000},0,cost(3,1000000)).people).toBe(2000000);
-  expect(shareOf(c,{...t,person:1200000},0,cost(3,1300000)).people).toBe(2400000);
+  expect(shareOf(c,t,0,cost(3,700000),1)).toEqual({people:1800000,platform:1000000,charge:2800000,lent:2});
+  expect(shareOf(c,{...t,person:1200000},0,cost(3,1000000),1).people).toBe(2000000);
+  expect(shareOf(c,{...t,person:1200000},0,cost(3,1300000),1).people).toBe(2400000);
   // Never more in all than it pays them, so fewer hours: 1.4 million is 1.555 people at $9,000. Nor more than its platforms cost it.
-  expect(shareOf(c,t,0,cost(2,700000,999999))).toEqual({people:1400000,platform:999999,charge:2399999,lent:1.555});
-  expect(shareOf(c,{...t,people:200},0,cost(1.5,1000000)).lent).toBe(1.5);
+  expect(shareOf(c,t,0,cost(2,700000,999999),1)).toEqual({people:1400000,platform:999999,charge:2399999,lent:1.555});
+  expect(shareOf(c,{...t,people:200},0,cost(1.5,1000000),1).lent).toBe(1.5);
   // A year on every price is 3% higher, the signed one with them.
-  expect(shareOf(c,t,12,cost(3,1000000))).toMatchObject({people:1854000,platform:1030000});
+  expect(shareOf(c,t,12,cost(3,1000000),1)).toMatchObject({people:1854000,platform:1030000});
+  // Where prices have risen by a quarter the market asks $11,250, and more than the agreement's own raise does: what was signed is billed up to that, and no more than was signed.
+  expect(shareOf(c,{...t,person:1200000},0,cost(3,700000),1.25)).toMatchObject({people:2100000,lent:1.866});
+  expect(shareOf(c,{...t,person:1200000},0,cost(9,900000),1.25)).toMatchObject({people:2250000,lent:2});
+  expect(shareOf(c,{...t,person:1125000},12,cost(9,900000),1.4)).toMatchObject({people:2317500,lent:2});
   // More people than were agreed are refused on load.
   const bad=again(s);last(bad).input.lent=201;
   expect([invalidDataServices(c,s,false,false),invalidDataServices(c,bad,false,false)]).toEqual([false,true]);
@@ -397,6 +401,15 @@ describe('contracts and orders',()=>{
   const drawn=desk(free).history.slice(n);
   expect(drawn.every(h=>!!h.input.draws)).toBe(true);expect(drawn.slice(0,3).every(h=>h.offers.length>0)).toBe(true);expect(drawn.some(h=>h.hours>0)).toBe(true);expect(drawn.some(h=>h.slips>0)).toBe(true);
  });
+ it('refuses a second notice to a client on its way out as it is signed, and still takes one for another',()=>{
+  const s=fresh(),[x,y]=last(s).book.clients.map(z=>z.client),stop=(client:number)=>({dataServices:{id:1,month:s.meta.monthIndex,stop:[client]}});
+  sign(s,stop(need(x)));play(s);
+  expect(last(s).book.clients.map(z=>z.leaves?.cause)).toEqual(['stopped',undefined]);
+  expect([x,y].map(z=>engine.submitDecisions(again(s),stop(need(z))).ok)).toEqual([false,true]);
+ });
+ it('gives a built team its feet over the ramp of its launch: half in the first month after the opening, whole from the second',()=>{
+  expect(desk(base).history.slice(0,3).map(h=>[h.month-desk(base).paid,h.input.ramp])).toEqual([[1,.5],[2,1],[3,1]]);
+ });
  it('opens with a hired team: its platform paid for in the first month, its clients asking once',()=>{
   const s=b.open({...terms,route:lifted}),n=Math.floor(3*.8*.9);
   play(s);
@@ -447,6 +460,13 @@ describe('exit, forecasts and saves',()=>{
   expect(again(s).entityBooks).toEqual(s.entityBooks);
   // The line may open again as a new case.
   expect(engine.submitDecisions(s,{business:{id:2,month:s.meta.monthIndex,action:'launch',terms}}).ok).toBe(true);
+ });
+ it('is in a forecast up to the month it closes in, and not again after it',()=>{
+  const s=fresh();
+  sign(s,{business:{id:1,month:s.meta.monthIndex,action:'runoff'}});
+  const from=s.meta.monthIndex,rows=engine.forecast(s,{months:12}).businesses.map((m,k)=>[from+k,m[0]?.dataServices?.month??null] as const),done=need(rows.findLast(x=>x[1]!==null))[0];
+  expect(done).toBeLessThan(from+11);
+  expect(rows).toEqual(rows.map(([month])=>[month,month<=done?month:null]));
  });
  it('counts no client’s deposit as cash of its own, and sends a suspended business that owes nobody no capital',()=>{
   const s=fresh(base);

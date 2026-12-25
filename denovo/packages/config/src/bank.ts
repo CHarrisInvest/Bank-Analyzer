@@ -86,7 +86,6 @@ import { satisfactionConfig, type SatisfactionConfig } from './satisfaction';
 import { marketingConfig, type MarketingConfig } from './marketing';
 import { technologyConfig, type TechnologyConfig } from './technology';
 import { incidentsConfig, type IncidentsConfig } from './incidents';
-import { shocksConfig, type ShocksConfig } from './shocks';
 import { standinConfig, type StandinConfig } from './standin';
 import { wholesaleDepositsConfig, type WholesaleDepositsConfig } from './wholesale-deposits';
 import { statesConfig, workoutsConfig, type StatesConfig, type WorkoutsConfig } from './workouts';
@@ -217,8 +216,6 @@ export interface BankConfig {
   readonly outlook: OutlookConfig;
   /** The regional economy and disaster odds; used when the engine is given regional data. */
   readonly regional: RegionalModelConfig;
-  /** Storms, floods and fires that strike counties: what each does to jobs, deposits, lending and loans there. */
-  readonly shocks: ShocksConfig;
   /** How AI banks' books are carried; used when the engine is given the banks' starting data. */
   readonly industry: IndustryConfig;
   readonly loanMarket: LoanMarketConfig;
@@ -322,7 +319,6 @@ export const bankConfig: BankConfig = {
   macro: macroModelConfig,
   outlook: outlookConfig,
   regional: regionalModelConfig,
-  shocks: shocksConfig,
   industry: industryConfig,
   loanMarket,
   industryCosts: industryCostsConfig,

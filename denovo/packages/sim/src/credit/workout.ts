@@ -4,7 +4,6 @@
  * property it forecloses on, how fast its foreclosures run, and the modification program each
  * product is on. The pass writes what it did into `done`.
  */
-import type { Rng } from '../core/rng';
 import type { LoanGrid } from '../kernels/loan-grid';
 
 /** By product, in the grid's units: what the month's foreclosures and modifications came to. */
@@ -44,19 +43,6 @@ export function createModificationTerms(products: number): ModificationTerms {
   return { takeUp: each(), forgiven: each(), recovered: each(), rateCut: each(), extendMonths: each(), induced: each() };
 }
 
-/** What a storm does to one bank's loans in the month's pass (`shocks/damage.ts`). */
-export interface StruckBook {
-  /** Per product: the share of its cohorts' paying loans that miss a payment, beside the month's others. */
-  readonly late: Float64Array;
-  /** Of those, the share in real trouble; the rest catch up. */
-  readonly troubled: number;
-  /** The same share for a loan kept one by one, by its own county; and how its own loss on a default now stands to its cohort's. */
-  single(loan: { readonly id: number; readonly county: number; readonly product: number }): number;
-  cover(loan: { readonly id: number }): number;
-  /** Draws which of the loans kept one by one fall behind. */
-  readonly draws: Rng | null;
-}
-
 export interface Workout {
   /** Per product: 1 where what is left of a written-down loan waits for a foreclosure, and its collateral is then taken. */
   readonly forecloses: Uint8Array;
@@ -69,8 +55,6 @@ export interface Workout {
   readonly failAgain: Float64Array;
   readonly seasoned: number;
   readonly done: WorkoutFlows;
-  /** The month's storms, where any struck the bank's loans. */
-  readonly struck?: StruckBook;
 }
 
 /**

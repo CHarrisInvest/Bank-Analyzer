@@ -11,10 +11,8 @@ import {swap} from '../bin/customer-derivatives';
 
 /**
  * A company the bank owns, with a large team, goes four months without paying its bills; then the bank brings the money.
- * In that month its cash and its bills stand side by side. Until Stage 34 what it owes came off the bank's other assets,
- * which Treasury's row carries, and the row fell below nothing: the check of a save let it, by so much and no more.
- * 2026-12-25, Stage 34, repair 4 (the owner): what it owes is added back (`owned-company-capital.test.ts`), the row
- * stays above nothing, and the check is plain again: no row may stand below nothing. The game must load, as before.
+ * In that month its cash and its bills stand side by side, and what it owes comes off the bank's other assets, which
+ * Treasury's row carries: the row falls below nothing. The game must load. (Stage 34 mends the figure.)
  */
 const b=bench(),{engine:e,play,sign}=b,c=e.catalog,weight=12,width=19;
 const kid=(s:GameState)=>need(s.entityBooks?.children[0]);
@@ -23,7 +21,7 @@ const lines:readonly (readonly [string,BusinessTerms,number])[]=[
  ['swapOffice',{line:'swapOffice',swap,route:{mode:'build',producers:20,platformCents:1000000,rampMonths:2}},50000000]];
 /** What the company owes, but for an advance of the bank's own. */
 const bills=(s:GameState,m:number)=>-periodRecord(kid(s).ledger,m).closing.reduce((n,x,i)=>n+(c.chart.leaves[i]?.class==='liability'?x:0),0);
-/** By hand, from the company's ledger: its worth, less the cash and the holdings that are weighed apart: what the row held for it before Stage 34, and the least the check then let it be. */
+/** By hand, from the company's ledger: its worth, less the cash and the holdings that are weighed apart. */
 const bound=(s:GameState,m:number)=>{
  const {closing}=periodRecord(kid(s).ledger,m),at=(code:string)=>Number(closing[leafOf(c.chart,code)]),q=bankConfig.community.accounts;
  return Math.min(0,classTotal(c,closing,'equity')-at('1120')-at(q.loans)-at(q.deposits));
@@ -52,18 +50,17 @@ for(const [name,terms,capital] of lines)describe(name+', 20 teams, four months o
    return made={s,month:s.meta.monthIndex-1};
   };
  })();
- it('leaves Treasury’s row what the bank’s own other assets make it, and the save loads',()=>{
+ it('leaves Treasury’s row below nothing by no more than its bills, and the save loads',()=>{
   const {s:start,month}=played();
-  // The state in question: money in hand, a company worth something, its bills still there, which would have put Treasury's row below nothing.
+  // The state in question: money in hand, a company worth something, its bills still there, and Treasury's row below nothing by less than they come to.
   expect(balance(e,kid(start).ledger,'1120')).toBeGreaterThan(0);
   expect(classTotal(c,kid(start).ledger.balances,'equity')).toBeGreaterThan(0);
   const row=treasury(start,month);
-  expect(row.rwa).toBeGreaterThan(0);expect(row.capital).toBeGreaterThan(0);
-  expect(row.rwa-bills(start,month)).toBeLessThan(0);
+  expect(row.rwa).toBeLessThan(0);expect(row.capital).toBeLessThan(0);
   expect(bound(start,month)).toBe(-bills(start,month));
-  // It is the bank's own other assets: the same, within its month's changes, as before the money came.
-  const [was,now]=[month-1,month].map(m=>treasury(start,m).rwa);
-  expect(Math.abs(need(now)/need(was)-1)).toBeLessThan(.05);
+  // What is over the bound is the bank's own other assets: the same, within its month's changes, as before the money came.
+  const own=[month-1,month].map(m=>treasury(start,m).rwa-bound(start,m));
+  expect(Math.min(...own)).toBeGreaterThanOrEqual(0);
   expect(e.hash(e.load(e.save(start)))).toBe(e.hash(start));
   e.loadForecast(e.forecastPacket(start));
  });
@@ -79,14 +76,13 @@ for(const [name,terms,capital] of lines)describe(name+', 20 teams, four months o
   }
   e.loadForecast(e.forecastPacket(s));
  });
- it('is refused with any row below nothing, Treasury’s among them, whatever the company owes',()=>{
+ it('is refused a cent below what the company’s books explain, and so is any other row below nothing',()=>{
   const {s,month}=played(),least=bound(s,month);
   expect(altered(s,month,'alm',treasury(s,month).rwa)).toBeNull();
-  expect(least).toBeLessThan(-1000);
-  expect(altered(s,month,'alm',least)).toBe('Invalid management dimension');
-  expect(altered(s,month,'alm',-1000)).toBe('Invalid management dimension');
+  expect(altered(s,month,'alm',least)).toBeNull();
+  expect(altered(s,month,'alm',least-1)).toBe('Invalid management dimension');
   expect(altered(s,month,'legacy',-1000)).toBe('Invalid management dimension');
-  // To the cent: the check asks of the row's capital, in whole cents, so the least weight it can hold is the first that rounds to one.
+  // An ordinary month, with nothing owed: the check asks of the row's capital, in whole cents, so the least weight it can hold is the first that rounds to one.
   const m=s.management.history.findIndex((_,k)=>k>12&&treasury(s,k).rwa>0&&(kid(s).since>k||!bills(s,k))),{target}=need(s.management.history[m]);
   expect(m).toBeGreaterThan(12);
   const first=Math.ceil(.5/target);
@@ -98,33 +94,34 @@ for(const [name,terms,capital] of lines)describe(name+', 20 teams, four months o
 
 describe('a cdc of 10 teams that holds $1.5 million of loans, with bills beyond the bank’s own other assets',()=>{
  const holds=(s:GameState,m:number)=>{const {closing}=periodRecord(kid(s).ledger,m),q=bankConfig.community.accounts;return Number(closing[leafOf(c.chart,q.loans)])+Number(closing[leafOf(c.chart,q.deposits)]);};
- it('is saved, loaded and played on alike, in the months its bills and the reserve on its loans would have put the row below nothing',()=>{
+ it('is saved, loaded and played on alike, in the months the loans’ part of the bound is needed too',()=>{
   const s=b.open({...sub,route:{mode:'build',producers:10,platformCents:1000000,rampMonths:2}},230000000,b.opening(false,'OWNER-0')),{id}=desk(s);
   while(!desk(s).seats)play(s);
   sign(s,b.order(s,takes(...ask(s,[1,2,3].map(()=>({amount:50000000,months:120}))))));play(s);
   expect(last(s).lent).toBe(150000000);
   const early=e.save(s);
-  let owing=0,money=0;
-  for(let k=0;k<26&&!(owing>2&&money);k++){
+  let needed=0,money=0;
+  for(let k=0;k<26&&!(needed>2&&money);k++){
    const owed=bills(s,s.meta.monthIndex-1),before=e.save(s),pays=owed>120000000&&!money;
    if(pays){sign(s,b.fund(s,'capitalize',Math.round(1.1*owed),id));money=s.meta.monthIndex;}
    play(s);
-   const now=s.meta.monthIndex-1,row=treasury(s,now).rwa;
-   expect(row,String(now)).toBeGreaterThan(0);
-   if(row+bound(s,now)<0)owing++;
+   const now=s.meta.monthIndex-1,row=treasury(s,now).rwa,least=bound(s,now);
+   expect(row,String(now)).toBeGreaterThanOrEqual(least);
+   // Below what the company's worth and cash alone would explain: only its loans account for the rest.
+   if(row<Math.min(0,least+holds(s,now)))needed++;
    const loaded=e.load(e.save(s)),other=e.load(before);
    expect(e.hash(loaded),String(now)).toBe(e.hash(s));
    if(pays)sign(other,b.fund(other,'capitalize',Math.round(1.1*owed),id));
    play(other);
    expect(e.hash(other),String(now)).toBe(e.hash(s));
   }
-  expect([owing>2,money>0]).toEqual([true,true]);
+  expect([needed>2,money>0]).toEqual([true,true]);
   expect(holds(s,s.meta.monthIndex-1)).toBeGreaterThan(120000000);
-  // Nor with an advance of the bank's on both books.
+  // An advance of the bank's stands on both books: it is a debt of the company's that takes nothing off, and the bound is no lower for it.
   const lent=e.load(early),amount=2000000,m=lent.meta.monthIndex;
   sign(lent,b.fund(lent,'advance',amount,id));play(lent);
   expect(kid(lent).history.at(-1)?.order).toMatchObject({action:'advance',amount});
-  expect(altered(lent,m,'alm',treasury(lent,m).rwa)).toBeNull();
-  expect(altered(lent,m,'alm',bound(lent,m)+amount)).toBe('Invalid management dimension');
+  expect(altered(lent,m,'alm',bound(lent,m)+amount)).toBeNull();
+  expect(altered(lent,m,'alm',bound(lent,m)+amount-1)).toBe('Invalid management dimension');
  });
 });

@@ -1,4 +1,4 @@
-import {COMPLIANCE_PROGRAMS,groupConfig,PLATFORMS,servicesOrder,servicesPolicy,STAFFED_FUNCTIONS,type BusinessCase,type ComplianceProgram,type ServicesMandate,type ServicesOrder,type ServicesPaper,type ServicesPolicy} from '@denovo/config';
+import {atMarket,COMPLIANCE_PROGRAMS,groupConfig,PLATFORMS,servicesMarket,servicesOrder,servicesPolicy,STAFFED_FUNCTIONS,type BusinessCase,type ComplianceProgram,type ServicesMandate,type ServicesOrder,type ServicesPaper,type ServicesPolicy} from '@denovo/config';
 import type {EntityOrder} from '@denovo/config';
 import {leafOf} from '../accounting/coa';
 import {credit,debit,entriesBetween,journalFrom,openPeriod,OPENING_PERIOD,periodRecord,post,type Ledger} from '../accounting/ledger';
@@ -50,6 +50,11 @@ export function servicesDesk(b:BusinessCase,paid:number,mode:ServicesPolicy['mod
  const people='producers' in b.terms.route?b.terms.route.producers:0;
  // No bound is presumed: until the player sets them a policy keeps the team it opened with and rents nothing.
  return {id:b.id,paid,policy:{mode,people,most:people,steps:0},history:[]};
+}
+/** Its standing terms once this mode decides. Taken back by hand they start from the team in force, the people on their way with it (26 §1: no reset). */
+export function handedTo(d:Pick<Desk,'policy'|'history'>,mode:ServicesPolicy['mode']):ServicesPolicy{
+ const h=d.history.at(-1),was=h?.input.policy??d.policy;
+ return {...was,mode,...(h&&mode==='manual'&&was.mode!=='manual'?{people:h.book.people+h.book.hires.reduce((n,x)=>n+x.people,0)}:{})};
 }
 export const bookOf=(d:Desk):Book=>d.history.at(-1)?.book??emptyBook();
 export const requestsOf=(d:Desk):Request[]=>d.completed===undefined&&d.exit===undefined?d.history.at(-1)?.offers??[]:[];
@@ -208,13 +213,25 @@ export function sharedCosts(parts:Pick<EngineParts,'catalog'|'markets'>,s:GameSt
  const {catalog:c,markets}=parts,q=c.config.dataServices.affiliate,at=q.functions.map(f=>STAFFED_FUNCTIONS.indexOf(f)),year=annualPay(c,s,wageIndexes(c.config.staffing,markets,s)).byFunction;
  return {people:at.reduce((n,k)=>n+Number(s.staff.headcount[k]),0),pay:Math.floor(at.reduce((n,k)=>n+Number(year[k]),0)*100/YEAR),platform:PLATFORMS.filter(p=>q.platforms.includes(p)).reduce((n,p)=>n+Number(s.operations.month[COST_PARTS.indexOf(p)]),0)};
 }
+/** The price level an order signed for this month was given at; null where the economy's record no longer goes back so far. */
+function pricesAt(c:Catalog,s:GameState,month:number){
+ const {macro:m}=s,{layout}=c.macro,row=m?month-1-m.historyFirstMonth:0;
+ if(month>=openPeriod(s.bank.ledger))return s.staff.prices;
+ return !m?1:row<0||row>=m.historyRows?null:Number(m.history[row*layout.count+layout.at.consumerPriceIndex])/s.bank.fees.priceReference;
+}
+/** Whether its agreement was signed at the market's price of that month. One signed before the record begins was judged as it was signed. */
+export function offMarket(c:Catalog,s:GameState,b:BusinessCase){
+ const t=b.terms.dataServices,prices=t?pricesAt(c,s,b.signed):null;
+ return !!t&&prices!==null&&!atMarket(c.config.dataServices,t,prices);
+}
 /**
- * The month's charge, a recovery of those two costs. Time is billed at the market's price, or at what a person costs the bank where
- * that is more, and never over the signed price: for no more people than agreed or than the bank has, and no more in all than it pays
- * them. The platform at the signed price, and no more than its fees. Prices are raised once a year.
+ * The month's charge, a recovery of those two costs, `months` after the signing. Time is billed at the highest of the market's
+ * price of the month, the quote at opening prices raised as the agreement is (after many years well over the market's), and what a person
+ * costs the bank, and never over the signed price: for no more people than agreed or than the bank has, and no more in all than it pays them. The platform at the signed price, and
+ * no more than its fees. Prices are raised for each full year since the agreement was signed: one renewed late has kept up.
  */
-export function shareOf(c:Catalog,t:ServicesMandate,months:number,cost:ReturnType<typeof sharedCosts>){
- const q=c.config.dataServices,up=(v:number)=>raised(q,v,months),each=cost.people>0?cost.pay/cost.people:0,price=Math.min(up(t.person),Math.max(up(q.affiliate.person),each));
+export function shareOf(c:Catalog,t:ServicesMandate,months:number,cost:ReturnType<typeof sharedCosts>,prices:number){
+ const q=c.config.dataServices,up=(v:number)=>raised(q,v,months),each=cost.people>0?cost.pay/cost.people:0,price=Math.min(up(t.person),Math.max(up(q.affiliate.person),servicesMarket(q,prices).person,each));
  const people=Math.min(cost.pay,Math.floor(Math.min(t.people,cost.people)*price));
  return {people,platform:Math.min(cost.platform,up(t.platform)),charge:people+Math.min(cost.platform,up(t.platform)),lent:Math.floor(1000*people/price)/1000};
 }
@@ -228,7 +245,7 @@ function inputOf(parts:Pick<EngineParts,'catalog'|'markets'>,s:GameState,d:Desk,
  const {mode}=policy,held=opening.steps+opening.building.length,wants=papers.length>0||!!o?.step||mode!=='manual'&&held<policy.steps&&spoken(q,opening.clients,month)>=q.automation[mode]*held*q.platform.accounts;
  const reason=runoff?'runoff':status!=='effective'?status:!people?'Hiring':s.enforcement.held?'Supervisory hold':wants&&!safe(c,s,month)?'Pre-action capital or supervision':'';
  const wage=wageOf(parts,s),{prices}=s.staff,launch=launchOf(c,b,d.paid,month,prices);
- const run=round(prices*(q.platform.monthly+opening.steps*q.platform.step))+round(wage*people)+launch.launch,cash=deskCash(c,s,d)-run,share=shareOf(c,t,month-d.paid-1,sharedCosts(parts,s));
+ const run=round(prices*(q.platform.monthly+opening.steps*q.platform.step))+round(wage*people)+launch.launch,cash=deskCash(c,s,d)-run,share=shareOf(c,t,month-b.signed,sharedCosts(parts,s),prices);
  const {charge,lent}=lendable(opening)&&(!opening.short||cash>=share.charge)?share:{charge:0,lent:0};
  return {month,policy,reason,cash:Math.max(0,cash-charge),first:month===d.paid+1,runoff,freeze:!!decisionsOf(s).staffing.hiringFreeze,
   papers,step:!!o?.step,stop:o?.stop??[],...launch,wage,prices,stress:0,charge,lent,draws:null};
@@ -373,8 +390,8 @@ function invalidInput(c:Catalog,s:GameState,d:Desk,h:Close,prev:Close|undefined,
    i.step!==!!o?.step||!same(i.stop,o?.stop??[])||i.papers.length!==(o?.signs?.length??0)||o?.policy&&!same(i.policy,o.policy))return true;
  if(!known)return false;
  const standing=prev?.input.policy??servicesDesk(b,d.paid,'manual').policy;
- if(!out&&(opening.unpaid||opening.charge||opening.short?i.reason!=='suspended':!people?!['suspended','Hiring'].includes(i.reason):i.reason==='Hiring')||!o?.policy&&!same({...i.policy,mode:''},{...standing,mode:''})||
-   (lendable(opening)&&(i.charge||opening.short)?i.charge>mostOf(c,s,t,month,month-d.paid-1):lendable(opening)||i.charge!==0||i.lent!==0)||(i.lent>0)>(i.charge>0)||o?.signs?.some((p,k)=>!same(paperOf(i.papers[k] as Request),p)||!prev?.offers.some(r=>same(r,i.papers[k])))||
+ if(!out&&(opening.unpaid||opening.charge||opening.short?i.reason!=='suspended':!people?!['suspended','Hiring'].includes(i.reason):i.reason==='Hiring')||!o?.policy&&!same(i.policy,handedTo({policy:standing,history:prev?[prev]:[]},i.policy.mode))||
+   (lendable(opening)&&(i.charge||opening.short)?i.charge>mostOf(c,s,t,month,month-b.signed):lendable(opening)||i.charge!==0||i.lent!==0)||(i.lent>0)>(i.charge>0)||o?.signs?.some((p,k)=>!same(paperOf(i.papers[k] as Request),p)||!prev?.offers.some(r=>same(r,i.papers[k])))||
    o?.stop?.some(v=>!opening.clients.some(z=>z.client===v&&z.gone===null&&!z.leaves))||
    x&&(x.requests.length!==(q.flow.draws+i.portable)*REQUEST||x.slips.length!==n||x.clients.length!==n||x.late.length!==n||x.outage.length!==2||x.clients.some(y=>y.length!==2)||!unit([...x.requests,...x.slips,...x.late,...x.outage,...x.clients.flat()])))return true;
  // The cash it had for new work, from its own last close.
@@ -383,6 +400,17 @@ function invalidInput(c:Catalog,s:GameState,d:Desk,h:Close,prev:Close|undefined,
  const of=(code:string)=>Number(close.closing[leafOf(c.chart,code)]),{cash,accruedExpenses,accruedInterestPayable}=c.roles;
  const run=round(i.prices*(q.platform.monthly+opening.steps*q.platform.step))+round(i.wage*people)+i.charge+i.launch;
  return i.cash!==Math.max(0,of(cash)-row.tax.payable+of(accruedExpenses)+of(accruedInterestPayable)-run);
+}
+/**
+ * Whether the return of a kept month says what none of its can: it has no forecast to release its reserve on, and no bonds to cost a carry or a
+ * premium. The income of the years looked back on is the sum of their returns, taken at a quarter's end once there are so many and kept until the next.
+ */
+function unsupported(c:Catalog,x:Subsidiary,k:number){
+ const n=c.config.tax.valuationAllowance.lookbackMonths,row=x.history[k];
+ if(!row)return true;
+ const {period:m,tax:t}=row,quarter=createCalendar(c.config.game.startDate).isQuarterEnd(monthIndex(m)),young=m-x.since+1<n;
+ const trailing=young?null:!quarter?x.history[k-1]?.tax.trailing:k+1>=n?x.history.slice(k+1-n,k+1).reduce((v,r)=>v+r.tax.federal.base,0):undefined;
+ return !t.reserved||!!t.carry||!!t.premium||[t.federal,t.state].some(y=>!!y.supportedLoss||!!y.supportedTiming||y.forecast!==null)||trailing!==undefined&&t.trailing!==trailing;
 }
 /**
  * Its tax record as the next month starts from it: every figure is its last return's, or at a year's end that return rolled into the new year.
@@ -417,11 +445,12 @@ export function invalidDataServices(c:Catalog,s:GameState,packet:boolean,tick:bo
     !packet&&d.history.length!==(d.completed??next-1)-d.paid||packet&&!d.history.length&&d.paid!==next-1&&d.completed===undefined||
     d.pending&&(!servicesOrder.safeParse(d.pending).success||!acceptable(s,d,d.pending))||
     invalidReturn(c,child,next-1)||
+    child.history.some((_,k)=>(!tick||k===child.history.length-1)&&unsupported(c,child,k))||
     // Its tax, month by month, as an insurer's and a title company's is: it waits only where nothing but clients' deposits was left.
     invalidTax(c,child,{history:[]},tick,month=>at(s.entityBooks,d.id,month)?.held??0))return true;
   const done=!!last&&d.exit!==undefined&&last.month>=d.exit&&!last.book.open&&!last.book.clients.length&&!last.unpaid&&!last.owed;
   if(last&&(d.completed!==undefined)!==done||d.completed!==undefined&&(!last||d.completed!==last.month))return true;
-  if(last&&!same({...d.policy,mode:''},{...last.input.policy,mode:''}))return true;
+  if(last&&!same(d.policy,handedTo(d,d.policy.mode)))return true;
   const rows=tick?d.history.slice(-2):d.history;
   for(const [k,h] of rows.entries()){
    const m=h.month,prev=rows[k-1],known=!!prev||m===d.paid+1,opening=prev?.book??emptyBook();

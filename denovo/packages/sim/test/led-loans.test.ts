@@ -79,7 +79,7 @@ describe('funded primary servicing on one matched right', () => {
     const late = run(miss.loan, read(40000, false));
     expect(late.rows.map((r) => r.cash)).toEqual([0, 0, 0]);
     const cure = run(late.loan, read(40000, true, 0.18),
-      [{ loan: 7, kind: 'cured', before: 40000, amount: 0, interest: 800, months: 2 }]);
+      [{ loan: 7, kind: 'cured', before: 40000, amount: 0, monthly: 0.01, months: 2 }]);
     expect(cure.desk).toMatchObject({ accrual: 450, catchUp: 1200,
       row: { interest: 1650, skim: 30, remitted: [540, 1080] } });
     expect(cure.rows[0]).toMatchObject({ interest: 1100, cash: 830 });

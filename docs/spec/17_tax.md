@@ -204,6 +204,8 @@ ledger's current and deferred balances, including separate tax on OCI.
 **9.31.15 and 17, 25 December 2026.** A title company's own mistakes are deducted as
 they are booked. Its tax waits where it has no cash of its own, as an insurer's does
 (9.29.63) and a community development corporation's (9.30.13), without interest.
+A processor's waits likewise and never takes its clients' deposits (9.32.32). What its
+conversions and platform steps cost is deducted as it is spent (9.32.6–7).
 
 Deduct ordinary parent operating costs when incurred. Exclude subsidiary
 income and OCI by calculating parent returns before pickup. Use the same

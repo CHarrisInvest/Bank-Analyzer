@@ -1,9 +1,11 @@
 import {describe,expect,it} from 'vitest';
-import type {GameState} from '../src/index';
+import {CRA_RATINGS} from '@denovo/config';
+import {money as currency,type GameState} from '../src/index';
 import {servicesBehind} from '../src/businesses/data-services';
 import {exposure} from '../src/businesses/powers';
 import {periodRecord} from '../src/accounting/ledger';
-import {asking,bench,CAPITAL,child,desk,last,need,paper,rent,route,terms,windDown,with_} from '../bin/data-services';
+import {asking,bench,CAPITAL,child,desk,last,need,paper,QUIET,rent,route,terms,windDown,with_} from '../bin/data-services';
+import {setup} from '../bin/servicing';
 
 /** A processor paid ten times the usual price, so that it soon earns, in a world where nothing goes wrong but what the test does. */
 const quiet={convert:{slip:1e-12},outage:{annual:1e-12},leave:{cause:1e-12,term:1e-12,recession:1e-12},failure:{annual:1e-12,stress:1e-12}} as const;
@@ -12,6 +14,7 @@ const again=(s:GameState)=>engine.load(engine.save(s)),at=(s:GameState)=>s.meta.
 const entity=(s:GameState)=>need(need(engine.businesses(s).cases[0]).entity),capacity=(s:GameState)=>need(need(engine.businesses(s).cases[0]).dataServices).free;
 const money=(s:GameState,action:'capitalize'|'commit'|'advance'|'distribute',amount:number)=>engine.submitDecisions(s,{entityOrders:[{id:1,month:at(s),action,amount}]}).ok;
 const close=(s:GameState,action:'runoff'|'restart')=>engine.submitDecisions(s,{business:{id:1,month:at(s),action}}).ok;
+type Tax=ReturnType<typeof child>['history'][number]['tax'];
 const due=(s:GameState)=>last(s).unpaid+last(s).owed;
 const settled=(s:GameState)=>s.entityBooks?.children.find(x=>x.scope===1)?.history.at(-1)?.order;
 
@@ -94,6 +97,30 @@ describe('the cure of a stop',()=>{
   const kept=again(s);play(s);play(kept);
   expect([s.businesses.cases[0]?.status,last(s).input.reason]).toEqual(['effective','']);
   expect(engine.hash(kept)).toBe(engine.hash(s));
+ });
+ it('is judged by the board without the opening it has paid, where that is over a tenth of the parent’s equity, and by nothing less',()=>{
+  // A bank of $16 million and its holding company, which sells shares: over $20 million as it launches, under it once the opening and the first losses are gone.
+  const x=bench(QUIET),s=x.engine.newGame({...setup,charter:'national',commonStock:currency.fromDollars(2000000),surplus:currency.fromDollars(14000000)}),month=()=>s.meta.monthIndex;
+  x.sign(s,{modes:{securities:'manual',funding:'manual',staffing:'manual'},spareCash:'reserves',securitiesPolicy:{targetCashShareOfAssets:.25},filings:{bhc:true}});x.play(s,4);
+  const price=need(x.engine.common(s).prices.find(p=>p.action==='placement')?.quote).price;
+  x.sign(s,{common:{action:'placement',authorized:true,issuer:2,shares:12000000,price,minimum:1,settle:month()+2}});x.play(s,4);
+  s.supervision.ratings.fill(1);s.cra.ratings[0]=CRA_RATINGS.indexOf('outstanding')+1;s.supervision.nextExam=200;s.supervision.reportDue=-1;
+  x.sign(s,{business:{id:1,month:month(),action:'launch',terms}});x.play(s);x.clear(s);
+  const free=()=>need(need(x.engine.businesses(s).cases[0]).dataServices).free,pay=(action:'capitalize'|'commit',amount:number)=>{x.sign(s,{entityOrders:[{id:1,month:month(),action,amount}]});x.play(s);};
+  pay('capitalize',Math.min(200000000,free()));pay('capitalize',Math.min(200000000,free()));pay('commit',exposure(route));
+  while(s.businesses.cases[0]?.status==='effective')x.play(s);
+  for(let i=0;servicesBehind(s,1);i++){if(i>9)throw Error('No cure');pay('capitalize',Math.min(free(),60000000));}
+  const load=()=>x.engine.load(x.engine.save(s)),restart=(t:GameState)=>x.engine.submitDecisions(t,{business:{id:1,month:month(),action:'restart'}}).ok;
+  // The board's own confidence still counts: with none it refuses.
+  const doubted=load();doubted.governance.sentiment=0;
+  expect(restart(doubted)).toBe(false);
+  expect(restart(s)).toBe(true);
+  const minute=need(s.governance.minutes.at(-1));
+  expect(minute.equity).toBeLessThan(10*exposure(route));
+  // What it costs is told as it was, and the limit is a tenth of the parent's equity.
+  expect([minute.proposal.cost,minute.decision,minute.accepted]).toEqual([exposure(route),'approved',true]);
+  const kept=load();x.play(s);x.play(kept);
+  expect([s.businesses.cases[0]?.status,x.engine.hash(kept)]).toEqual(['effective',x.engine.hash(s)]);
  });
 });
 
@@ -196,6 +223,23 @@ describe('income tax',()=>{
   expect(bad(x=>{x.tax.federalUnpaid+=100;x.tax.stateUnpaid-=100;})).toBe('refused');
   expect(bad(x=>{need(x.history.at(-1)).late={federal:1,state:0};})).toBe('refused');
  });
+ it('holds no support, carry or premium in a return of any month: it has no forecast that would release its reserve, and no bonds',()=>{
+  const bad=(f:(t:Tax)=>void)=>{const t=structuredClone(s);f(need(child(t).history.at(-9)).tax);try{load(t);return 'loads';}catch{return 'refused';}};
+  expect(bad(()=>{})).toBe('loads');
+  for(const f of [(t:Tax)=>{t.reserved=false;},(t:Tax)=>{t.carry=1;},(t:Tax)=>{t.premium=1;},(t:Tax)=>{t.federal.forecast=1;},...(['federal','state'] as const).flatMap(k=>[(t:Tax)=>{t[k].supportedLoss=1;},(t:Tax)=>{t[k].supportedTiming=1;}])])expect(bad(f),String(f)).toBe('refused');
+ });
+});
+it('keeps the income of the last three years as their returns give it: a changed figure of any month is refused',()=>{
+ const s=again(working);
+ while(child(s).history.length<41)play(s);
+ const rows=child(s).history,looked=rows.flatMap((r,k)=>r.tax.trailing===null?[]:[k]);
+ // None before the 36th close, then the sum of 36 returns, taken at each quarter's end.
+ expect(looked[0]).toBeGreaterThanOrEqual(35);
+ for(const k of looked){const end=rows.findLastIndex((r,i)=>i<=k&&r.period%3===2);expect(need(rows[k]).tax.trailing).toBe(rows.slice(end-35,end+1).reduce((n,r)=>n+r.tax.federal.base,0));}
+ const bad=(k:number)=>{const t=structuredClone(s),{tax}=need(child(t).history[k]);tax.trailing=(tax.trailing??0)+1;try{again(t);return 'loads';}catch{return 'refused';}};
+ expect([20,...looked].map(bad)).toEqual([20,...looked].map(()=>'refused'));
+ expect(engine.hash(again(s))).toBe(engine.hash(s));
+ expect(engine.loadForecast(engine.forecastPacket(s)).meta.monthIndex).toBe(at(s));
 });
 it('stands in a home state no other table of the game lists',()=>{
  const x=bench(with_(quiet)),s=x.opening();

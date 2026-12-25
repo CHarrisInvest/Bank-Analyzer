@@ -28,7 +28,7 @@ import { createCalendar } from '../core/time';
 import { monthIndex } from '../core/ids';
 import type { GameState } from '../game/state';
 import {rentIncome,moduleName} from './treasury';
-import { coverage, details, estateIn, interests, recentDebts, taxDue, taxMoved } from './books';
+import { coverage, details, estateIn, interests, taxDue, taxMoved } from './books';
 import { exposure, isParent, profile } from './powers';
 import { duplicateProgram, fundingProposal, homeward, runoffFunding } from './settle';
 
@@ -53,7 +53,6 @@ export function entityProblem(c: Catalog, s: GameState, packet = false, tick = f
       s.bank.msr || s.bank.msrReserve ||
       s.bank.financialInvestment ||
       s.bank.operatingCash ||
-      s.bank.companyDebts ||
       s.bank.ledger.balances[at(codes.investment)]
       ? invalid
       : null;
@@ -371,7 +370,6 @@ export function entityProblem(c: Catalog, s: GameState, packet = false, tick = f
   if (
     operating !== (s.bank.operatingCash ?? 0) ||
     financial !== (s.bank.financialInvestment ?? 0) ||
-    !same(recentDebts(c, books, next - 1), s.bank.companyDebts) ||
     (!tick && !packet && count !== minutes.length)
   )
     return invalid;

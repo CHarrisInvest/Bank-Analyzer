@@ -228,7 +228,7 @@ function blendInto(grid: LoanGrid, from: number, to: number, amount: number): vo
 
 /** Everything a cohort carries beyond its balance and rates goes with it into the cohort it joins: what is behind, what was lent and what was lost. */
 function joinHistory(grid: LoanGrid, from: number, to: number): void {
-  const { late, arrears, made, lost, modified } = grid;
+  const { late, made, lost, modified } = grid;
   if (modified) {
     modified[to] = (modified[to] as number) + (modified[from] as number);
     modified[from] = 0;
@@ -237,10 +237,6 @@ function joinHistory(grid: LoanGrid, from: number, to: number): void {
     for (let s = 0; s < LATE_SLOTS; s++) {
       late[to * LATE_SLOTS + s] = (late[to * LATE_SLOTS + s] as number) + (late[from * LATE_SLOTS + s] as number);
       late[from * LATE_SLOTS + s] = 0;
-      if (arrears) {
-        arrears[to * LATE_SLOTS + s] = (arrears[to * LATE_SLOTS + s] as number) + (arrears[from * LATE_SLOTS + s] as number);
-        arrears[from * LATE_SLOTS + s] = 0;
-      }
     }
   }
   if (made && lost) {
@@ -317,7 +313,7 @@ export function ageSeasoning(grid: LoanGrid, resets?: SeasoningResets): void {
  */
 export function rollVintages(grid: LoanGrid): void {
   if (grid.scheme.kind !== 'vintage') throw new TypeError('rollVintages needs a vintage grid');
-  const { rows, buckets, balance, coupon, spread, remTerm, firstCoupon, value, risk, severity, late, arrears, made, lost, used, modified } = grid;
+  const { rows, buckets, balance, coupon, spread, remTerm, firstCoupon, value, risk, severity, late, made, lost, used, modified } = grid;
   const last = buckets - 1;
   if (grid.securedLine) {
     for (const call of grid.securedLine.deficiencies) {
@@ -341,10 +337,6 @@ export function rollVintages(grid: LoanGrid): void {
     if (late) {
       late.copyWithin((base + 1) * LATE_SLOTS, base * LATE_SLOTS, oldest * LATE_SLOTS);
       late.fill(0, base * LATE_SLOTS, (base + 1) * LATE_SLOTS);
-    }
-    if (arrears) {
-      arrears.copyWithin((base + 1) * LATE_SLOTS, base * LATE_SLOTS, oldest * LATE_SLOTS);
-      arrears.fill(0, base * LATE_SLOTS, (base + 1) * LATE_SLOTS);
     }
     if (made && lost) {
       made.copyWithin(base + 1, base, oldest);

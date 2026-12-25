@@ -74,7 +74,7 @@ const holding = record({ month: count, rights: count, products: list(record({ fa
     resets: record({ ages: v => list(part)(v) && Math.abs((v as number[]).reduce((a, b) => a + b, 0) - 1) < 1e-9, first: number, margin: number }) })) });
 
 const reading = record({ loan: some, balance: count, paying: flag, rate });
-const seen = record({ reading, stage: whole, modified: flag }, { arrears: record({ months: some, interest: rate }) });
+const seen = record({ reading, stage: whole, modified: flag });
 const fill = record({ buyer: holder, principal: some, price: positive, consideration: some });
 const result = record({ side: only('buy', 'sell'), borrower: text, product: count, asked: count, filled: count, cash: count, banks: count, look: count, reason: only(...LOAN_RESULT_REASONS) });
 const look = record({ offer: some, cost: count, declined: flag });

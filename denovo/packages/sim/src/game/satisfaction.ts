@@ -28,11 +28,11 @@ import { surveyedDepositRate } from '../bank/demand';
 import { exp, log } from '../core/dmath';
 import { MONTHS_PER_YEAR } from '../core/time';
 import { ACTION_UNSEEN, type IndustryState } from '../industry/state';
-import { DEPOSIT_MARKET, depositOffices, DM, officesShut, officeWeight, type Guest } from '../markets/guest';
+import { DEPOSIT_MARKET, depositOffices, DM, officeWeight, type Guest } from '../markets/guest';
 import { BANK, type MarketModel } from '../markets/model';
 import { craRatingsFrom } from '../bank/cra';
 import { brandBeyond } from './marketing';
-import { atmSites, openWorth } from './premises';
+import { atmSites } from './premises';
 import { technologyEffects, tierOf } from './technology';
 import type { PlayerDecisions } from './decisions';
 import type { Alert, GameState } from './state';
@@ -374,9 +374,7 @@ export function measureSatisfaction(catalog: Catalog, markets: MarketModel | nul
     let sum = 0;
     guest.counties.forEach((county, k) => {
       // Its offices that take deposits as they have aged, and its ATM sites at their small weight.
-      // Those a storm has shut count as when they were open: what a shut office costs is one shock, and leaving its county out would flatter a bank that has few there.
-      const offices = officesShut(guest, k) ? openWorth(catalog, state, county, state.meta.monthIndex) : depositOffices(guest, k, entrant.limitedOfficeWeight);
-      const own = officeWeight(entrant, offices + catalog.config.offices.atmWeight * atmSites(state, county), 0);
+      const own = officeWeight(entrant, depositOffices(guest, k, entrant.limitedOfficeWeight) + catalog.config.offices.atmWeight * atmSites(state, county), 0);
       const usual = average[county] as number;
       if (!(own > 0) || !(usual > 0)) return;
       let money = 0;
