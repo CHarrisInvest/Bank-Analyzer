@@ -14,7 +14,8 @@ import {regionalFixture} from './regional-fixture';
 
 // Two hurricanes every five years in each county, from June to November, each destroying at least two thousandths of its buildings.
 const assets=stormAssets(1.2,.004),b=marketBench(bankConfig,assets),{engine,sign,c}=b,M=100_000_000,month=(s:GameState)=>s.meta.monthIndex;
-const still=marketBench(bankConfig,{...marketAssets(),regional:regionalFixture({counties:3,columns:Object.fromEntries(['hurricane','hail','earthquake'].flatMap(h=>[[h+'Frequency',[0,0,0]],[h+'LossRate',[0,0,0]]]))})} as never);
+const stillAssets={...marketAssets(),regional:regionalFixture({counties:3,columns:Object.fromEntries(['hurricane','hail','earthquake'].flatMap(h=>[[h+'Frequency',[0,0,0]],[h+'LossRate',[0,0,0]]]))})} as never;
+const still=marketBench(bankConfig,stillAssets);
 const play=(s:GameState,n=1,bench=b)=>{for(let i=0;i<n;i++){s.compliance.strength.fill(.95);bench.play(s);}return s;};
 const spoil=(from:GameState,f:(s:GameState)=>void,why?:string)=>{const s=structuredClone(from);f(s);expect(()=>engine.load(engine.save(s)),f.toString()).toThrow(why);};
 /** From a set-up company with $10,000,000 more than its first capital: a year and a half, a storm season in it. */
@@ -140,7 +141,9 @@ function chance(p:{least:number;most:number;shape:number;more?:{least:number;mos
 
 describe('bank, insurer, parent and group through storms (D3, D4)',()=>{
  it('leave the bank as it is with no storm at all: its books, its capital, its own incidents, its loans and its offices',()=>{
-  const calm=start(still);play(calm,25,still);
+  // The nation's storms strike the bank too (Stage 33): switched off by config, an insurer's own state still draws its storms, and they are its alone.
+  const alone={...bankConfig,shocks:{...bankConfig.shocks,storms:{...bankConfig.shocks.storms,drawn:false}}},stormy=marketBench(alone,assets),quiet=marketBench(alone,stillAssets);
+  const run=start(stormy);play(run,25,stormy);const calm=start(quiet);play(calm,25,quiet);
   expect(desk(run).history.some(h=>h.work?.storms)).toBe(true);expect(desk(calm).history.some(h=>h.work?.storms)).toBe(false);
   expect(month(calm)).toBe(month(run));
   expect(run.bank.ledger.balances).toEqual(calm.bank.ledger.balances);

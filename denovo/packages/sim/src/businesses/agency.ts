@@ -115,6 +115,8 @@ export interface InsuranceInput {
   files: ReturnType<typeof creditFiles>;
   counties: { county: number; won: number; stock: number }[];
   interrupted: boolean;
+  /** The counties a storm struck this month, in order, where it struck any: their customers claim, and the carriers owe no contingent commission on what is placed there. */
+  struck?: number[];
   media: number;
   leads: number;
   // The group's own insurer, once it has appointed this agency: its share of the
@@ -286,7 +288,7 @@ export function insuranceClose(
       ownBase += commission;
       left -= premium;
     }
-    received.set(r.carrier, (received.get(r.carrier) ?? 0) + premium);
+    if (!x.struck?.includes(r.county)) received.set(r.carrier, (received.get(r.carrier) ?? 0) + premium);
     rows.push({ ...r, units, premium, commission, effective: h.month });
   };
   for (const k of x.counties) {

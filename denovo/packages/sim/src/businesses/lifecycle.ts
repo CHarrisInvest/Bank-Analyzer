@@ -1,4 +1,4 @@
-import { interrupted } from '../shocks/interrupted';
+import { interrupted, stopped } from '../shocks/interrupted';
 import {brokerProgram} from '@denovo/config';
 import {withdrawn} from './equipment';
 import {discharged,submitLicense,reviewLicense} from './agency-license';
@@ -204,7 +204,7 @@ export function submitBusiness(catalog: Catalog, regional: RegionalModel | null,
     if(prior.terms.warehouse&&request.action==='restart'&&prior.terms.warehouse.expires<=month)return reject();
     if(prior.terms.correspondent&&request.action==='restart'&&prior.terms.correspondent.expires<=month)return reject();
     if(prior.terms.merchant&&request.action==='restart'&&(merchantBar(state,prior,month)||interrupted(state, prior.id)))return reject();
-    if (request.action === 'restart' && providerDue(state,prior)) return reject();
+    if (request.action === 'restart' && (providerDue(state,prior) || stopped(state, prior.id))) return reject();
     if (request.action === 'renew' && prior.status === 'building' &&
       prior.consent + catalog.config.governance.expires > month) return reject();
     c = { ...prior, pending: request.action };
@@ -397,11 +397,11 @@ export function recheck(catalog: Catalog, regional: RegionalModel | null, state:
   for (const c of state.businesses.cases) {
     if (c.status !== 'effective') continue;
     const bars = powers(catalog, regional, state, profile(catalog, c.terms.line));
-    if(c.terms.merchant&&(interrupted(state, c.id)||merchantBar(state,c,state.meta.monthIndex)))bars.push('Processor suspended. Reconcile or renew and request restart.');
+    if(c.terms.merchant&&(interrupted(state, c.id, state.meta.monthIndex + 1)||merchantBar(state,c,state.meta.monthIndex)))bars.push('Processor suspended. Reconcile or renew and request restart.');
     if(c.terms.ndfi&&c.terms.ndfi.expires<=state.meta.monthIndex)bars.push('NDFI agreement expired');
     if(c.terms.abl&&c.terms.abl.expires<=state.meta.monthIndex)bars.push('ABL agreement expired');
     if(c.terms.warehouse&&c.terms.warehouse.expires<=state.meta.monthIndex)bars.push('Warehouse agreement expired');
-    if((c.terms.platform||c.terms.ndfi||c.terms.abl||c.terms.warehouse||c.terms.correspondent)&&interrupted(state, c.id))bars.push('Settlement interrupted. Review before restarting.');
+    if((c.terms.platform||c.terms.ndfi||c.terms.abl||c.terms.warehouse||c.terms.correspondent)&&interrupted(state, c.id, state.meta.monthIndex + 1))bars.push('Settlement interrupted. Review before restarting.');
     if(c.terms.correspondent&&c.terms.correspondent.expires<=state.meta.monthIndex)bars.push("Correspondent agreement expired");
     bars.push(...titleCompanyBars(state,c));
     bars.push(...agencyBars(state,c),...issuerBars(catalog,state,c),...trustBars(catalog,state,c),...wealthBars(catalog,state,c),...bankerBars(catalog,state,c),...insurerBars(catalog,state,c));

@@ -442,6 +442,8 @@ export { buildMediaModel, mediaPrices, type MediaModel } from './markets/media';
 export { attractionEffect, complaintsAt, createSatisfactionState, crossSellEffect, decidedFeeEffects, loanAppeal, loanRetention, loanRetentionEffect, measureSatisfaction, retentionEffect, runEffect, satisfactionStateProblem, satisfactionView, scoreMap, segmentSatisfaction, sensitivityEffect, shockSatisfaction, shockSatisfactionBy, stepOtherBanks, stepSatisfaction, targetFrom, type SatisfactionInputs, type SatisfactionState, type SatisfactionView, type SegmentSatisfaction } from './game/satisfaction';
 export { agingCost, agingHazard, conversionCost, createTechnologyState, openTechnologyMonth, pullThroughByProduct, technologyEffects, technologyStateProblem, technologyView, tierOf, upgradeCost, upgradesMonth, type TechnologyEffects, type TechnologyState, type TechnologyView } from './game/technology';
 export { shocksView, type ShocksView, type StruckView } from './shocks/selectors';
+export { companiesOf, platformProvider, register, reliance, type Relied } from './shocks/companies';
+export { interrupted } from './shocks/interrupted';
 export { lastMonth, ownersShare, type ShockModel, type Shocks, type Struck } from './shocks/disasters';
 export { aidIn, aidOf, damageIn, dipOf, fallBehind, hitsOf, rebuildingIn, type Hit } from './shocks/effects';
 export { averageShortfall, booksShort, clearIncidentHits, controlsFigure, createIncidentsState, errorFactor, expectedBaseLoss, growthFactor, incidentFindingOdds, incidentOdds, incidentsStateProblem, incidentsView, monthlyOdds, recordIncidentsMonth, sizeFactor, staffingFigure, stepIncidents, type Incident, type IncidentDraws, type IncidentOdds, type IncidentsState, type IncidentsView } from './game/incidents';

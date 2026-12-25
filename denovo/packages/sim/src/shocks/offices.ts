@@ -1,4 +1,5 @@
 import type { ShocksConfig } from '@denovo/config';
+import type { Event } from '../businesses/insurer-storms';
 import type { Catalog } from '../bank/catalog';
 import { roundHalfAway } from '../core/money';
 import { priceLevel } from '../game/compliance';
@@ -18,6 +19,9 @@ const HEAD_OFFICE = -1;
 /** For how many months, the strike's own among them, the offices of a county so struck are shut. */
 export const shutFor = ({ offices }: ShocksConfig, damage: number): number => offices.closed.reduce((months, step) => (damage >= step.from ? step.months : months), 0);
 
+/** The share of a county's buildings a month's events destroy together. */
+export const damageOf = (events: readonly Event[], county: number): number => Math.min(1, events.reduce((sum, event) => sum + event.damage.reduce((n, [at, share]) => n + (at === county ? share : 0), 0), 0));
+
 /** The offices shut in a month, and the month each opens again. One that opened after the storm is not among them. */
 export function shutOffices(config: ShocksConfig, state: Pick<GameState, 'premises' | 'shocks'>, month: number): Map<number, number> {
   const shut = new Map<number, number>();
@@ -30,7 +34,7 @@ export function shutOffices(config: ShocksConfig, state: Pick<GameState, 'premis
   return shut;
 }
 
-/** Whether the main office, and the head office's people with it, is shut. */
+/** Whether the main office is shut in a month, and the head office's people with it. What that stops is in the record, `headOffice`, since the main office may be moved meanwhile. */
 export function headOfficeShut(config: ShocksConfig, state: Pick<GameState, 'premises' | 'shocks'>, month: number): boolean {
   const main = state.premises.offices.find((office) => office.main);
   return main !== undefined && shutOffices(config, state, month).has(main.id);

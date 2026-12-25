@@ -35,6 +35,8 @@ export const shocksConfigSchema = versioned(1, {
     cleanUp: z.number().min(0),
     source,
   }),
+  /** Outside companies that fail. `drawn` false: none is drawn, for proof. The odds of one in a year; for how many months its work stops, each as likely; and what it costs: so many months of a platform's fees, or a share of what a line paid to open with it, and dollars at opening prices at the least. */
+  suppliers: z.strictObject({ drawn: z.boolean(), annual: share, months: z.tuple([z.number().int().min(1), z.number().int().max(24)]).refine(([least, most]) => least <= most, 'the least must not be over the most'), platformMonths: z.number().min(0).max(24), ofSetup: share, least: z.number().min(0), source }),
 });
 export type ShocksConfig = z.infer<typeof shocksConfigSchema>;
 

@@ -46,7 +46,7 @@ import type { SegmentSatisfaction } from '../satisfaction';
 import type { Close as ProfitClose } from '../../businesses/profit';
 import type { Books } from '../../corporate/capital';
 import type { Event } from '../../businesses/insurer-storms';
-import type { ShockModel } from '../../shocks/disasters';
+import type { Failed, ShockModel } from '../../shocks/disasters';
 import type { GameState } from '../state';
 
 /** The steps one area adds to the month, by phase. */
@@ -156,6 +156,8 @@ export interface MonthWork {
   storms: Event[] | null;
   /** What the month's storms cost the bank's offices, cents: posted with its operational losses. */
   stormLoss: number;
+  /** The outside companies that failed this month. */
+  suppliers: readonly Failed[];
 }
 
 export function createMonthWork(parts: EngineParts): MonthWork {
@@ -197,6 +199,7 @@ export function createMonthWork(parts: EngineParts): MonthWork {
     premises: createPremisesWork(),
     storms: null,
     stormLoss: 0,
+    suppliers: [],
   };
 }
 

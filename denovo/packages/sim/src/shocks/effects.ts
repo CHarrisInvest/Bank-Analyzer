@@ -24,6 +24,10 @@ export interface Hit {
   readonly value: number;
 }
 
+/** Which of some counties were struck in a month, in order. */
+export const struckOf = (state: { readonly shocks?: Shocks | undefined }, month: number, counties: readonly { readonly county: number }[]): number[] =>
+  !state.shocks ? [] : hitsOf(state.shocks).flatMap((hit) => (hit.month === month && counties.some((c) => c.county === hit.county) ? [hit.county] : []));
+
 /** The record by county and month. */
 export function hitsOf(shocks: Shocks | undefined): Hit[] {
   const hits: Hit[] = [];

@@ -3,6 +3,9 @@ import { monthIndex } from '../core/ids';
 import { derivedRng, parseSeed } from '../core/rng';
 import { DISASTERS } from '../game/month/parts';
 import type { GameState } from '../game/state';
+import { hitsOf } from './effects';
+import { shutFor } from './offices';
+import { fateOf, supplierEntity } from './suppliers';
 import { lastMonth, rowsOf, type ShockModel, type Struck } from './disasters';
 
 const whole = (x: unknown): x is number => Number.isSafeInteger(x) && Number(x) >= 0;
@@ -23,14 +26,27 @@ export function shocksProblem(model: ShockModel | null, config: ShockModel['conf
   const from = Math.max(0, now - 1 - lastMonth(config));
   const wrong = 'the storms of the save are not those that struck';
   if (shocks !== undefined) {
-    if (shocks === null || typeof shocks !== 'object' || !only(shocks, 'struck', 'given') || !Array.isArray(shocks.struck)) return wrong;
+    if (shocks === null || typeof shocks !== 'object' || !only(shocks, 'struck', 'given', 'headOffice', 'suppliers') || !Array.isArray(shocks.struck)) return wrong;
     if (!shocks.struck.every((x, i, all) => row(x, now, from) && (i === 0 || x.month >= (all[i - 1] as Struck).month))) return wrong;
-    const { given } = shocks;
+    const { given, headOffice, suppliers } = shocks;
     if (given !== undefined && (projection || !Array.isArray(given) || !given.length || !given.every((month, i) => whole(month) && month >= from && month < now && (i === 0 || month > (given[i - 1] as number))))) return wrong;
-    if (!shocks.struck.length && !given) return wrong;
+    // What is over was dropped as the last month opened.
+    const lasts = (x: { month: number; until: number }) => !!x && typeof x === 'object' && whole(x.month) && x.month < now && whole(x.until) && x.until > now - 1;
+    if (headOffice !== undefined && (!Array.isArray(headOffice) || !headOffice.length || !headOffice.every((x) => lasts(x) && only(x, 'month', 'until')))) return wrong;
+    if (suppliers !== undefined && (!Array.isArray(suppliers) || !suppliers.length || !suppliers.every((x) => lasts(x) && only(x, 'name', 'month', 'until', 'cost') && typeof x.name === 'string' && !!x.name && whole(x.cost)) || new Set(suppliers.map((x) => x.name)).size !== suppliers.length)) return wrong;
+    if (!shocks.struck.length && !given && !headOffice && !suppliers) return wrong;
   }
   if (projection) return null;
-  if (!model || !state.regional || !state.macro) return shocks === undefined ? null : wrong;
+  if (supplierProblem(config, state, now)) return 'the outside companies of the save did not fail as it says';
+  if (!model || !state.regional || !state.macro) return shocks?.struck.length || shocks?.given || shocks?.headOffice ? wrong : null;
+  // The main office was shut where its county was struck hard; one that has moved since says only when.
+  const main = state.premises.offices.find((office) => office.main);
+  const shut = (shocks?.headOffice ?? []).map((x) => ({ ...x }));
+  for (const hit of hitsOf(shocks)) {
+    const until = hit.month + 1 + shutFor(config, hit.damage);
+    if (main && main.county === hit.county && main.opened <= hit.month && until > hit.month + 1 && until > now - 1 && !shut.some((x) => x.month === hit.month && x.until === until)) return wrong;
+  }
+  if (!shut.every((x, i) => (i === 0 || x.month > (shut[i - 1]?.month ?? 0)) && x.until > x.month + 1 && hitsOf(shocks).some((hit) => hit.month === x.month && hit.month + 1 + shutFor(config, hit.damage) === x.until))) return wrong;
   const seed = parseSeed(state.meta.seed);
   const struck = shocks?.struck ?? [];
   let at = 0;
@@ -50,4 +66,16 @@ export function shocksProblem(model: ShockModel | null, config: ShockModel['conf
     }
   }
   return at === struck.length ? null : wrong;
+}
+
+/** Each company said to have failed did so by its own draw, and cost what the bank's books show; and each failure the books show that still lasts is there. */
+function supplierProblem(config: ShockModel['config']['shocks'], state: GameState, now: number): boolean {
+  const rows = state.shocks?.suppliers ?? [];
+  const seed = parseSeed(state.meta.seed);
+  const until = (name: string, month: number) => fateOf(config, month, derivedRng(seed, 'events', supplierEntity(name), month));
+  const { journal } = state.bank.ledger;
+  const oldest = journal[0]?.period ?? now;
+  const booked = journal.flatMap((entry) => (entry.source === 'operations.suppliers' ? entry.lines.flatMap((line) => (line.amount > 0 && line.dims?.kind ? [{ month: entry.period, name: String(line.dims.kind), cost: line.amount }] : [])) : []));
+  if (rows.some((x) => until(x.name, x.month) !== x.until || (x.month > oldest && x.cost !== (booked.find((y) => y.month === x.month && y.name === x.name)?.cost ?? 0)))) return true;
+  return booked.some((y) => (until(y.name, y.month) ?? 0) > now - 1 && !rows.some((x) => x.month === y.month && x.name === y.name));
 }

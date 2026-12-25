@@ -1,3 +1,4 @@
+import { struckOf } from '../shocks/effects';
 import { interrupted } from '../shocks/interrupted';
 import {lockMerchant,closeMerchant,riskInput,heldByBank} from './merchant';
 import {lockProgram,placeProgram} from './baas';
@@ -555,7 +556,8 @@ export function compete(
     const route=b.terms.route;
     const counties=book.markets.flatMap(p=>p.awards.filter(w=>w.id===d.id).map(w=>({county:p.county,won:w.won,stock:w.stock})));
     const company=companyFor(s,d.id);
-    const x=insuranceClose(config,t,h,last?.agency,{files,counties,...(h.handoff?{release}:{}),...(company?{company}:{}),interrupted:incident,
+    const struck=struckOf(s,h.month,counties);
+    const x=insuranceClose(config,t,h,last?.agency,{files,counties,...(h.handoff?{release}:{}),...(company?{company}:{}),...(struck.length?{struck}:{}),interrupted:incident,
       leads:media.get(d.id)??0,media:campaign?campaign.media+campaign.disclosure:0,
       annuity:source&&broker?{source:source.d.id,premium:broker.premium,principal:broker.annuity,gross:broker.direct,
         carrier:t.carrier,replacement:election?.replacement??null,

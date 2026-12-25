@@ -3,16 +3,16 @@ import { expect, it } from 'vitest';
 import { need, stormAssets } from '../bin/insurer-market';
 import { calm, PREMIUM, shockBench } from '../bin/shocks';
 
-const off = { ...bankConfig, shocks: { ...bankConfig.shocks, storms: { ...bankConfig.shocks.storms, drawn: false } } };
+const off = { ...bankConfig, shocks: { ...bankConfig.shocks, storms: { ...bankConfig.shocks.storms, drawn: false }, suppliers: { ...bankConfig.shocks.suppliers, drawn: false } } };
 
 it('with the storms switched off a stormy coast is the calm one, and nothing is recorded (G2)', () => {
   // The same draws and the same data but for the hazards, which nothing else reads.
-  const [a, c] = [shockBench({ config: off, assets: stormAssets(1.2, 0.02, PREMIUM) }), shockBench({ assets: calm() })];
+  const [a, c] = [shockBench({ config: off, assets: stormAssets(1.2, 0.02, PREMIUM) }), shockBench({ config: off, assets: calm() })];
   const [x, y] = [a.play(a.open(), 16), c.play(c.open(), 16)];
   expect(x.shocks).toBeUndefined();
   expect(y.shocks).toBeUndefined();
   expect(a.engine.hash(x)).toBe(c.engine.hash(y));
-  expect(a.engine.shocks(x)).toEqual({ drawn: false, nation: { counties: 0, destroyed: 0 }, strikes: 0, own: [], shut: [], officeCost: 0 });
+  expect(a.engine.shocks(x)).toMatchObject({ drawn: false, nation: { counties: 0, destroyed: 0 }, strikes: 0, own: [], shut: [], officeCost: 0 });
 }, 60_000);
 
 it('with them on the bank hears of what strikes its own counties, and sees what is to come of it', () => {

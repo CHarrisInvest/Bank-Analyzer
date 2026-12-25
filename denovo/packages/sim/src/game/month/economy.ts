@@ -7,6 +7,8 @@ import { marketRatesOf } from '../../macro/rates';
 import { stepRegional } from '../../regional/step';
 import { syncGuest } from '../premises';
 import { recordShocks, rowsOf } from '../../shocks/disasters';
+import { failing } from '../../shocks/suppliers';
+import { damageOf, shutFor } from '../../shocks/offices';
 import { joltOf } from '../../shocks/effects';
 import { shocksAlert } from '../../shocks/selectors';
 import { CREDIT_AREAS, CREDIT_NATION, DISASTERS, SURVEY, type EngineParts, type MonthSteps, type MonthWork } from './parts';
@@ -37,7 +39,8 @@ export function economySteps(parts: EngineParts, work: MonthWork): MonthSteps {
         const monthOfYear = calendar.monthOfYear(ctx.month);
         const strikes = live && shocks.mayStrike(monthOfYear) ? shocks.draw(monthOfYear, ctx.rngFor('disasters', DISASTERS)) : [];
         if (live && !work.driven) work.storms = strikes;
-        const record = recordShocks(config, state.shocks, ctx.month, work.storms && shocks ? rowsOf(shocks, work.storms, ctx.month, state.macro) : [], !!work.driven && strikes.length > 0);
+        const record = recordShocks(config, state.shocks, ctx.month, work.storms && shocks ? rowsOf(shocks, work.storms, ctx.month, state.macro) : [], !!work.driven && strikes.length > 0,
+          work.storms ? shutFor(config, damageOf(work.storms, state.premises.offices.find((office) => office.main)?.county ?? -1)) : 0);
         if (record) state.shocks = record;
         else delete state.shocks;
         const alert = work.storms && shocksAlert(state, ctx.month);
@@ -50,6 +53,20 @@ export function economySteps(parts: EngineParts, work: MonthWork): MonthSteps {
         if (state.regional && regional) stepRegional(regional, catalog.macro, state.regional, state.macro, ctx.mode === 'stochastic' ? ctx.rng('regional') : null, work.storms && joltOf(config, regional.count, record, ctx.month));
         // What lenders share beyond the economy's drivers of default; in a projection it only fades.
         stepCredit(catalog.credit, state.credit, ctx.mode === 'stochastic' && !work.driven ? { nation: ctx.rngFor('credit', CREDIT_NATION), areas: ctx.rngFor('credit', CREDIT_AREAS) } : null, ctx.mode !== 'stochastic');
+      },
+      // An outside company the bank or a line relies on may fail, each by its own draw, in the game alone: with no economy of its own to run a game has its suppliers all the same.
+      (state, ctx) => {
+        work.suppliers = [];
+        // What a successor has taken over by now is forgotten; without an economy the step above has not run.
+        const record = recordShocks(config, state.shocks, ctx.month);
+        if (record) state.shocks = record;
+        else delete state.shocks;
+        if (ctx.mode !== 'stochastic' || work.driven || !config.suppliers.drawn) return;
+        const failed = failing(catalog, state, ctx.month, (entity) => ctx.rngFor('events', entity));
+        if (!failed.length) return;
+        work.suppliers = failed;
+        state.shocks = { struck: [], ...state.shocks, suppliers: [...(state.shocks?.suppliers ?? []), ...failed] };
+        for (const row of failed) state.alerts.push({ kind: 'supplierFailed', severity: 'red', month: ctx.month, policy: row.name, amount: row.cost, ratio: row.until - row.month - 1 });
       },
     ],
   };

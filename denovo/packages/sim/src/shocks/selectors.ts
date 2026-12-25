@@ -2,6 +2,7 @@ import type { Alert, GameState } from '../game/state';
 import type { Catalog } from '../bank/catalog';
 import type { ShockModel } from './disasters';
 import { officeDamage, shutOffices } from './offices';
+import { register } from './companies';
 import { aidIn, aidOf, destroyed, dipOf, hitsOf, rebuildingIn } from './effects';
 
 const CENTS = 100;
@@ -54,6 +55,8 @@ export interface ShocksView {
   /** The bank's offices still shut in the coming month, and the month each opens again; and what the last month's storms cost its offices, dollars. */
   readonly shut: readonly { readonly office: number; readonly opens: number }[];
   readonly officeCost: number;
+  /** Who the bank and its open lines rely on, which lines, and the month a company that failed is replaced (null while it works). */
+  readonly suppliers: readonly { readonly name: string; readonly platform: string | null; readonly lines: readonly number[]; readonly back: number | null }[];
 }
 
 const last = (state: GameState) => state.meta.monthIndex - 1;
@@ -69,6 +72,7 @@ export function shocksView(model: ShockModel | null, catalog: Catalog, state: Ga
     nation: { counties: now.length, destroyed: now.reduce((sum, hit) => sum + destroyed(hit), 0) },
     strikes: hits.length,
     shut: [...shutOffices(config.shocks, state, state.meta.monthIndex)].map(([office, opens]) => ({ office, opens })),
+    suppliers: register(state).map(({ name, platform, lines }) => ({ name, platform, lines, back: state.shocks?.suppliers?.find((row) => row.name === name && state.meta.monthIndex < row.until)?.until ?? null })),
     officeCost: offices ? (offices.repairs + offices.cleanUp) / CENTS : 0,
     own: hits
       .filter((hit) => counties.includes(hit.county))

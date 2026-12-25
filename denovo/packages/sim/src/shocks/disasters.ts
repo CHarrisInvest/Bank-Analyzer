@@ -24,12 +24,25 @@ export interface Struck {
   readonly value: number;
 }
 
+/** An outside company that failed: what it does is stopped from the month after, until `until`, when a successor has taken over. */
+export interface Failed {
+  readonly name: string;
+  readonly month: number;
+  readonly until: number;
+  /** What it cost the bank, cents. */
+  readonly cost: number;
+}
+
 /** Absent from a game until something has happened in it. */
 export interface Shocks {
   /** Every strike that still does something, oldest first. */
   readonly struck: readonly Struck[];
   /** The months among those the record covers that followed a given economy, where storms would have struck: that economy has none, and the seed’s are set aside. */
   readonly given?: readonly number[];
+  /** The main office shut by a storm: the month it struck, and the first in which the head office's people are back at work. */
+  readonly headOffice?: readonly { readonly month: number; readonly until: number }[];
+  /** Outside companies that failed and are not replaced yet (`suppliers.ts`). */
+  readonly suppliers?: readonly Failed[];
 }
 
 type Config = Pick<BankConfig, 'shocks' | 'insurer'>;
@@ -152,23 +165,29 @@ export function buildShockModel(config: BankConfig, regional: RegionalModel | nu
   };
 }
 
+/** The record with what is empty left out; nothing where all of it is. */
+export function kept({ struck, given = [], headOffice = [], suppliers = [] }: Shocks): Shocks | undefined {
+  if (!struck.length && !given.length && !headOffice.length && !suppliers.length) return undefined;
+  return { struck, ...(given.length ? { given } : {}), ...(headOffice.length ? { headOffice } : {}), ...(suppliers.length ? { suppliers } : {}) };
+}
+
 /** The month's rows, in the order the events were drawn. */
 export function rowsOf(model: ShockModel, events: readonly Event[], month: number, macro: MacroState, monthsAgo = 0): Struck[] {
   return events.flatMap(({ hazard, damage }) => damage.map(([county, share]) => ({ month, county, hazard, damage: share, value: model.valueOf(county, macro, monthsAgo) })));
 }
 
 /** The record as a month opens: what no longer does anything dropped, what has just struck added. A new record each time, since a month may be played on a copy that shares the old one. */
-export function recordShocks(config: ShocksConfig, before: Shocks | undefined, month: number, rows: readonly Struck[] = [], given = false): Shocks | undefined {
+export function recordShocks(config: ShocksConfig, before: Shocks | undefined, month: number, rows: readonly Struck[] = [], given = false, shut = 0): Shocks | undefined {
   if (!before && !rows.length && !given) return undefined;
   const from = month - lastMonth(config);
   const struck = [...(before?.struck ?? []).filter((row) => row.month >= from), ...rows];
   const marks = [...(before?.given ?? []).filter((at) => at >= from), ...(given ? [month] : [])];
-  return struck.length || marks.length ? { struck, ...(marks.length ? { given: marks } : {}) } : undefined;
+  const headOffice = [...(before?.headOffice ?? []).filter((row) => row.until > month), ...(shut > 0 ? [{ month, until: month + 1 + shut }] : [])];
+  return kept({ struck, given: marks, headOffice, suppliers: (before?.suppliers ?? []).filter((row) => row.until > month) });
 }
 
-/** The part of the record a projection needs: the counties it plays. It draws nothing, and is not asked which months did. */
+/** The part of the record a projection needs: the counties it plays, and what is stopped. It draws nothing, and is not asked which months did. */
 export function shocksIn(shocks: Shocks | undefined, counties: ReadonlySet<number>): Shocks | undefined {
-  const struck = shocks?.struck.filter((row) => counties.has(row.county)) ?? [];
-  return struck.length ? { struck } : undefined;
+  return shocks && kept({ struck: shocks.struck.filter((row) => counties.has(row.county)), headOffice: shocks.headOffice ?? [], suppliers: shocks.suppliers ?? [] });
 }
 
