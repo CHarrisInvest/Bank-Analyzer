@@ -1,4 +1,3 @@
-import { interrupted } from '../shocks/interrupted';
 import {underwriterOrder,underwriterPolicy,type BusinessCase,type UnderwriterOrder,type UnderwriterPolicy} from '@denovo/config';
 import {credit,debit,entriesBetween,journalFrom,openPeriod,OPENING_PERIOD,periodRecord,post,type Ledger} from '../accounting/ledger';
 import {leafOf} from '../accounting/coa';
@@ -170,7 +169,7 @@ export function lockUnderwriting(c:Catalog,s:GameState){
   if(!policy.override)d.policy=policy;
   const {mode,override}=policy,automatic=mode!=='manual'&&!override;
   const review=policy.review||automatic&&mode==='delegated';
-  const finding=!review||!s.compliance.strength.every(x=>x>=c.config.service.compliance)||interrupted(s, d.id)||!!prior?.unpaid||!!prior?.failed;
+  const finding=!review||!s.compliance.strength.every(x=>x>=c.config.service.compliance)||!!s.incidents.tail||!!prior?.unpaid||!!prior?.failed;
   if(b.status==='effective'&&(finding||month>=d.expires)){
    b.status='suspended';log(s,b,'Intake suspended. Resolve monitoring, cash and term findings before explicit restart.',true);
   }

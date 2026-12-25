@@ -20,7 +20,6 @@
 import type { CreditConfig, ExamsConfig } from '@denovo/config';
 import type { Rng } from '../core/rng';
 import { exp, pow } from '../core/dmath';
-import type { StruckLoans } from '../shocks/effects';
 import { MONTHS_PER_YEAR } from '../core/time';
 import { balanceLeft, COLLATERAL_AT } from '../credit/model';
 import { createBookConditions, ordinaryConditions, SERIES, type BookConditions, type SeriesSource } from '../credit/conditions';
@@ -40,8 +39,6 @@ export interface IndustryCreditEnv {
   readonly areaFactor?: ArrayLike<number>;
   /** A generator for one bank's draws this month. Without it every book takes its expected figure. */
   readonly rng?: (bank: number) => Rng;
-  /** Loans in counties a storm struck this month, which fall behind beside the month's others. */
-  readonly struck?: StruckLoans;
 }
 
 /** What lenders everywhere are doing with their standards: the net share tightening, by kind of loan. */
@@ -507,13 +504,7 @@ export function createIndustryCredit(model: IndustryModel, concentration: Credit
               troubled = Math.min(performing, poisson(expected, rng.uniform()) * size);
             }
           }
-          let missed = (performing - troubled) * (credit.late[p] as number);
-          // Of the loans still paying in counties struck this month, most miss a payment and catch up and some are in trouble: nothing is charged off here.
-          if (env.struck) {
-            const hit = (performing - troubled - missed) * (env.struck.share[bp] as number);
-            troubled += hit * env.struck.troubled;
-            missed += hit * (1 - env.struck.troubled);
-          }
+          const missed = (performing - troubled) * (credit.late[p] as number);
           state.late[at + LATE.troubled] = troubled;
           state.late[at + LATE.missed] = (state.late[at + LATE.missed] as number) + missed;
         }

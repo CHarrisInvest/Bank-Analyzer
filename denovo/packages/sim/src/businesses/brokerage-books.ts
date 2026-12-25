@@ -1,4 +1,3 @@
-import { interrupted } from '../shocks/interrupted';
 import {deskCash} from './service';
 import {dealerStanding,checkDealer} from './dealer';
 import {brokerProgram} from '@denovo/config';
@@ -456,7 +455,7 @@ export function brokerAvailable(s: GameState, product: 'credit' | 'sweep') {
     !withdraws &&
     b?.status === 'effective' &&
     !b.pending &&
-    !interrupted(s, b.id) &&
+    !s.incidents.tail &&
     s.meta.monthIndex < (b.terms.wealth?.expires ?? 0) &&
     (product !== 'credit' || (!h?.custody?.deficiency && !h?.wealth?.broker?.bankCalls)) &&
     (product !== 'sweep' || h?.wealth?.inputs.broker?.eligible) &&

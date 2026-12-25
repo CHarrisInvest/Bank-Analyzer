@@ -1,4 +1,3 @@
-import { STOPPED, stopped } from '../shocks/interrupted';
 import { sbaOrder, sbaRow, type SbaDesk, type SbaPosition, type SbaOrder } from '@denovo/config';
 import { credit, debit, post } from '../accounting/ledger';
 import { cashBalance } from '../bank/bank';
@@ -101,7 +100,6 @@ export function lockSba(c: Catalog, s: GameState, forecast = false) {
       )
     )
       h.reason = 'Commercial lending';
-    else if (stopped(s, d.id)) h.reason = STOPPED;
     else if (!h.seats) h.reason = 'Awaiting team';
     else if (
       !s.bank.capital?.wellCapitalized ||

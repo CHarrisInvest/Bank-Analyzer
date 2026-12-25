@@ -15,8 +15,7 @@ import { createLossRates } from '../../credit/losses';
 import { allowanceBasis, bankConcentration, playerConditions } from '../credit';
 import { playerPace } from '../workouts';
 import { MONTHS_PER_YEAR } from '../../core/time';
-import { bankDamage, damageCollateral, struckBook } from '../../shocks/damage';
-import { MATERIAL_MONTH, PROPERTY_SALES, STRUCK_LOANS, decisionsOf, type EngineParts, type MonthSteps, type MonthWork } from './parts';
+import { MATERIAL_MONTH, PROPERTY_SALES, decisionsOf, type EngineParts, type MonthSteps, type MonthWork } from './parts';
 
 export function creditSteps(parts: EngineParts, work: MonthWork): MonthSteps {
   const { config, catalog, calendar, regional, franchise, processes } = parts;
@@ -41,9 +40,6 @@ export function creditSteps(parts: EngineParts, work: MonthWork): MonthSteps {
           writeOffPlacement(catalog,state);
         }
         if(state.entityBooks?.leases)serviceEquipment(catalog,state,conditions);
-        // What the month's storms destroyed of the collateral, before the loans are assessed on it.
-        const damage = bankDamage(catalog, franchise, state, ctx.month);
-        const covers = damage && damageCollateral(catalog, state.bank.loans, damage);
         assessLoans(catalog, state.bank.loans, conditions, lossRates);
         // Loans the bank decided to sell out of its portfolio go at what the month's market pays for them (07 §11).
         const sales = decisionsOf(state).poolSales.filter(x => !work.loans.sales?.pool(x));
@@ -73,7 +69,7 @@ export function creditSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         }
         holdPropertyTaken(catalog, state.bank.loans, state.bank.ledger, ctx.month, conditions, chosen.workouts, chosen.propertyActions, drawn ? ctx.rngFor('credit', PROPERTY_SALES) : null);
         const draws = drawn ? ctx.rngFor('credit', MATERIAL_MONTH) : null;
-        const plan = { settings: chosen.workouts, pace: playerPace(catalog, processes, franchise, state), ...(damage && covers ? { struck: struckBook(catalog, state.bank.loans, damage, covers, drawn ? ctx.rngFor('credit', STRUCK_LOANS) : null) } : {}) };
+        const plan = { settings: chosen.workouts, pace: playerPace(catalog, processes, franchise, state) };
         const { retained } = work.loans;
         if (retained?.act) retained.close = retained.act.credit(lossRates, draws, plan);
         else chargeOffLoans(catalog, state.bank.loans, state.bank.ledger, ctx.month, lossRates, draws, plan);

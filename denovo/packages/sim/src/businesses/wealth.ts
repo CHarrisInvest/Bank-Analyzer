@@ -1,4 +1,3 @@
-import { interrupted } from '../shocks/interrupted';
 import {dealerStanding,dealerRoom} from './dealer';
 import {brokerProgram} from '@denovo/config';
 import { brokerMonth, commissioning, type BrokerInputs, type BrokerLot } from './brokerage';
@@ -87,7 +86,7 @@ function supervision(c: BankConfig, t: WealthContract, prices: number) {
   );
 }
 export function lockWealth(c: Catalog, s: GameState, d: Desk, a: Plan, t: WealthContract, available: number) {
-  const incident = interrupted(s, d.id),
+  const incident = !!s.incidents.tail,
     departure = d.departed === a.month;
   const program=brokerProgram(t);
   const overhead = a.fixed

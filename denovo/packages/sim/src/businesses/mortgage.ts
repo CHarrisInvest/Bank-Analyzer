@@ -1,4 +1,3 @@
-import { STOPPED, stopped } from '../shocks/interrupted';
 import {
   mortgageBook,
   mortgageOrder,
@@ -185,7 +184,6 @@ export function lockMortgage(c: Catalog, s: GameState) {
     if (!live) h.reason = b.status;
     else if (!chosen.loanOffered[p]) h.reason = 'Product closed';
     else if (constrained) h.reason = 'Capital or run';
-    else if (stopped(s, d.id)) h.reason = STOPPED;
     else if (!h.processors) h.reason = 'Waiting for processing';
     else if (pol.channel === 'correspondent' && (!request?.purchase || h.sell !== 1))
       h.reason = 'Dated purchase and sale authority required';

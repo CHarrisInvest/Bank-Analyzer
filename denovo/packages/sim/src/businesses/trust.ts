@@ -1,4 +1,3 @@
-import { interrupted } from '../shocks/interrupted';
 import type { TrustRelease } from '@denovo/config';
 import type { TrustConfig, TrustContract, TrustModule, BusinessCase, ServicePolicy } from '@denovo/config';
 import type { Catalog } from '../bank/catalog';
@@ -50,7 +49,7 @@ export function tenYear(c: Catalog, s: GameState) {
 }
 export function lockTrust(c: Catalog, s: GameState, d: Desk, a: Plan, available: number) {
   const q = c.config.trust;
-  const incident = interrupted(s, d.id);
+  const incident = !!s.incidents.tail;
   const departure = d.departed === a.month;
   const modules = d.fiduciary ?? [];
   const enabled = modules

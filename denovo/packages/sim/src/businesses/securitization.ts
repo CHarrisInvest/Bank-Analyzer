@@ -1,4 +1,3 @@
-import { interrupted } from '../shocks/interrupted';
 import {totalDeposits} from '../bank/measures';
 import {serviceTrust,type Rights} from './trust-service';
 import {absOrder,absPolicy,poolOrder,type AbsOrder,type BusinessCase,type PoolOrder} from '@denovo/config';
@@ -81,7 +80,7 @@ export function lockTrusts(c:Catalog,s:GameState){
   }
   const review=mode==='delegated'&&!override||d.policy.review;
   const oversight=s.compliance.strength.length&&s.compliance.strength.every(x=>x>=c.config.service.compliance);
-  const finding=!review||!oversight||!!prior?.unpaid||interrupted(s, d.id);
+  const finding=!review||!oversight||!!prior?.unpaid||!!s.incidents.tail;
   if((finding||month>=d.expires)&&b.status==='effective'){
    b.status='suspended';log(s,b,'Trust intake suspended. Remedy monitoring or renew the mandate and restart explicitly.',true);
   }
@@ -252,7 +251,7 @@ export function trustCash(c:Catalog,s:GameState,share:number){
 }
 function execute(c:Catalog,s:GameState,d:Desk,h:Close,o:PoolOrder,market:Market){
  const q=c.config.securitization,b=contract(s,d),route=b.terms.route;
- if(h.reason||h.unpaid||interrupted(s, d.id)||s.runs.player.months||b.status!=='effective')return h.reason||'Interrupted';
+ if(h.reason||h.unpaid||s.incidents.tail||s.runs.player.months||b.status!=='effective')return h.reason||'Interrupted';
  const a=assemble(c,s,o,true);
  if(!a)return 'Collateral changed';
  if(a.t.amount>h.capacity){h.queue=a.t.amount-h.capacity;return 'Capacity';}
@@ -310,7 +309,7 @@ export function settleTrusts(c:Catalog,s:GameState,draw:(()=>number)|null){
   const active:Deal[]=[];
   for(const x of d.deals){
    const market={stress,base,noise:0},p=x.pool;
-   const stop=!!h.reason||!!d.exit||!!h.unpaid||interrupted(s, d.id);
+   const stop=!!h.reason||!!d.exit||!!h.unpaid||!!s.incidents.tail;
    const f=collections(q,p,market);
    const a=p.revolving&&!stop?replenish(c,s,x,f.scheduled+f.prepaid):undefined;
    const flow=waterfall(q,p,market,a?.t.amount,stop);

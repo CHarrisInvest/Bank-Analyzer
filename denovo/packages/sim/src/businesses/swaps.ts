@@ -1,4 +1,3 @@
-import { interrupted } from '../shocks/interrupted';
 import {swapOrder,swapPolicy,type BusinessCase,type SwapOrder,type SwapMandate} from '@denovo/config';
 import type {Catalog} from '../bank/catalog';
 import type {GameState} from '../game/state';
@@ -90,7 +89,7 @@ export function lockSwaps(c:Catalog,s:GameState){
   if(!policy.override)d.policy=policy;
   const {mode,override}=policy,automatic=mode!=='manual'&&!override;
   const review=policy.review||automatic&&mode==='delegated';
-  const finding=!review||!s.compliance.strength.every(x=>x>=c.config.service.compliance)||interrupted(s, d.id)||
+  const finding=!review||!s.compliance.strength.every(x=>x>=c.config.service.compliance)||!!s.incidents.tail||
    !!prior?.unpaid||!!prior?.gap||!!d.book.arrears;
   if(b.status==='effective'&&(finding||month>=d.expires)){
    b.status='suspended';log(s,b,'Intake suspended. Resolve monitoring, cash and term findings before explicit restart.',true);
@@ -330,7 +329,7 @@ export function settleSwaps(c:Catalog,s:GameState,regional:RegionalModel|null,ha
    loans:p.order?.tickets?inventory(c,s,all,hazards).filter(x=>p.order?.tickets?.some(a=>a.loan===x.loan)):[],
    observations:events.observations.filter(a=>d.book.pairs.some(x=>x.ticket.loan===a.loan))};
   const permitted=b.status==='effective'||(p.order?.replace?.dealer.reset===1&&['suspended','runoff'].includes(b.status));
-  if((p.order?.tickets||p.order?.replace)&&(!safe(c,s,m)||s.enforcement.held||interrupted(s, d.id)||!permitted||
+  if((p.order?.tickets||p.order?.replace)&&(!safe(c,s,m)||s.enforcement.held||s.incidents.tail||!permitted||
     b.jurisdiction!==s.setup.homeState||powers(c,regional,s,profile(c,b.terms.line),b.terms.route.mode).length))
    p.reason='Supervision or interruption';
   const settle=()=>({...p,tape,...execute(c,p,tape,t,b.terms.route.mode==='partner'?b.terms.route.bankShare:1,d.book,prior??zero,history)});

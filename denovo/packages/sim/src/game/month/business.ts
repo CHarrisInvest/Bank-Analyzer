@@ -1,5 +1,4 @@
 import { settleLoanMonth } from './loans';
-import { platformsDown } from '../../shocks/suppliers';
 import { clearPrimaryLoans } from '../primary-loans';
 import {clearUnderwriting,lockUnderwriting,costUnderwriting,settleUnderwriting} from '../../businesses/capital-markets';
 import {costInsurers,lockInsurers,openInsurers,reviewInsurers,settleInsurers} from '../../businesses/insurer';
@@ -93,7 +92,7 @@ export function businessSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         if(s.entityBooks?.dataServices){
           const news=(entity:number)=>{const rng=ctx.rngFor('events',entity);return ()=>rng.uniform();};
           clearDataServices(catalog,s,Math.min(1-1e-9,Math.max(0,1-work.cycle.demandMultiple)),ctx.mode==='stochastic'&&!work.driven?
-            {requests:news(SERVICE_REQUESTS),slips:news(CONVERSIONS),outage:news(SERVICE_OUTAGES),clients:news(SERVICE_CLIENTS),late:news(LATE_CLIENTS)}:null,platformsDown(work.suppliers,catalog.config.dataServices.affiliate.platforms));
+            {requests:news(SERVICE_REQUESTS),slips:news(CONVERSIONS),outage:news(SERVICE_OUTAGES),clients:news(SERVICE_CLIENTS),late:news(LATE_CLIENTS)}:null);
         }
         const book = s.entityBooks?.services;
         if (book?.desks.length) compete(parts, work, s, book, plans,
@@ -105,7 +104,7 @@ export function businessSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         // An insurer finds its customers among the premium its counties' agents have just been cleared for.
         if(s.entityBooks?.insurers)clearInsurers(parts,s,ctx.mode==='stochastic'&&!work.driven?
           {luck:ctx.rngFor('events',INSURED_CLAIMS),error:ctx.rngFor('events',INSURER_ESTIMATES),dispute:ctx.rngFor('events',INSURER_DISPUTE),failure:ctx.rngFor('events',REINSURER_FAILURE),
-           storms:{events:()=>ctx.rngFor('disasters',DISASTERS),miss:ctx.rngFor('events',STORM_ESTIMATES),struck:work.storms}}:null,ctx.mode==='expectation');
+           storms:{events:()=>ctx.rngFor('disasters',DISASTERS),miss:ctx.rngFor('events',STORM_ESTIMATES)}}:null,ctx.mode==='expectation');
       },
     ],
     feesAndCustomers: [

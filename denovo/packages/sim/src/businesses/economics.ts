@@ -1,4 +1,3 @@
-import { interrupted } from '../shocks/interrupted';
 import {merchantCurves,outlook} from './merchant-economics';
 import {programCurves} from './baas-economics';
 import {interchangePerPurchase} from '../bank/fees';
@@ -227,7 +226,7 @@ export function deskEconomics(c: Catalog, s: GameState, d: Desk, sensitivity?:'r
       funds:h.interbank.input.funds,ftp:closingMatch(c,s).overnight,deposit:c.config.correspondent.deposit,
       placement:b.terms.correspondent.placement,commitment:b.terms.correspondent.limit,usage:c.config.correspondent.usage,fee:1,
       months:Math.max(0,b.terms.correspondent.expires-h.month-1),pace:Math.min(h.growth,c.config.correspondent.contacts/(1+c.config.service.outsideWeight))
-    }):h.agency&&b.terms.agency?insuranceCurves(c.config,model,{t:{...b.terms.agency,expires:licenseExpiry(b,h.month)},h,active:b.status==='effective'&&!b.pending&&!interrupted(s, b.id),expense:last.noninterestExpense+overhead,ftp:last.ftp}):h.wealth&&b.terms.wealth?wealthCurves(c.config,model,{paid:d.paid,h,w:h.wealth,terms:b.terms.wealth,...(h.dealer&&opening?{close:h,opening,dealerNet:last.interestIncome-last.interestExpense-last.provision}:h.custody?{close:h,bank:{...h.custody,net:last.interestIncome-last.interestExpense-last.provision}}:{}),expense:last.noninterestExpense+overhead,ftp:last.ftp,active:b.status==='effective'&&!b.pending&&!interrupted(s, b.id)}):h.trust && b.terms.trust ? liveTrust(c.config,model,b.terms.trust,h,h.trust,last.ftp,
+    }):h.agency&&b.terms.agency?insuranceCurves(c.config,model,{t:{...b.terms.agency,expires:licenseExpiry(b,h.month)},h,active:b.status==='effective'&&!b.pending&&!s.incidents.tail,expense:last.noninterestExpense+overhead,ftp:last.ftp}):h.wealth&&b.terms.wealth?wealthCurves(c.config,model,{paid:d.paid,h,w:h.wealth,terms:b.terms.wealth,...(h.dealer&&opening?{close:h,opening,dealerNet:last.interestIncome-last.interestExpense-last.provision}:h.custody?{close:h,bank:{...h.custody,net:last.interestIncome-last.interestExpense-last.provision}}:{}),expense:last.noninterestExpense+overhead,ftp:last.ftp,active:b.status==='effective'&&!b.pending&&!s.incidents.tail}):h.trust && b.terms.trust ? liveTrust(c.config,model,b.terms.trust,h,h.trust,last.ftp,
         last.noninterestExpense+overhead, b.status==='effective' && !b.pending,
         (d.fiduciary??[]).filter(m=>s.businesses.cases.some(x=>x.id===m.id && x.status==='effective' && !x.pending)).map(m=>m.name)):h.issuing?issueCurves(c,model,assumptions(c,b.terms.issuing,h.issuing)): h.cards ? cardCurves(c.config,model,b.terms.cards,h.cards,last.ftp) : h.treasury
       ? liveTreasuryCurves(c, model, h.treasury, h.done, last.ftp, c.config.service.pricing[h.price])

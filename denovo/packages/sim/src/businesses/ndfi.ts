@@ -1,4 +1,3 @@
-import { interrupted } from '../shocks/interrupted';
 import { type BusinessCase, type NdfiInput, type NdfiOrders } from '@denovo/config';
 import type { Catalog } from '../bank/catalog';
 import { basis, afterHaircut } from './abl';
@@ -59,7 +58,7 @@ export function lockNdfi(parts: EngineParts, s: GameState, d: Desk, b: BusinessC
   const value = cap?.totalCapital ?? 0;
   const single = Math.floor(value * Math.min(q.house, c.config.material.lendingLimit.shareOfCapital * chosen.material.houseLimitShare));
   const prior = d.history.at(-1)?.ndfi;
-  const disrupted = interrupted(s, d.id);
+  const disrupted = !!s.incidents.tail;
   const authorized = !!(a.authority && a.operational && a.staffing && a.funding && t.reviewed && t.accepted &&
     a.month < t.expires && !disrupted && !s.runs.player.months && cap?.wellCapitalized && !cap.deNovoLeverageShortfall &&
     !s.enforcement.held && s.compliance.strength.length && !(group && (group.restricted || group.plan.deficient || (!group.size.small && !group.capital.minimumMet))) &&

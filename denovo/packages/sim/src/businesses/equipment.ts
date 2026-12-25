@@ -1,4 +1,3 @@
-import { interrupted } from '../shocks/interrupted';
 import { technologyEffects } from '../game/technology';
 import { leaseOrder, type LeaseOrder, type BusinessCase } from '@denovo/config';
 import { debit, credit, post } from '../accounting/ledger';
@@ -167,7 +166,7 @@ export function lockEquipment(c: Catalog, s: GameState) {
       !s.compliance.strength.every((x) => x >= c.config.service.compliance)
     )
       h.reason = 'Oversight';
-    else if (interrupted(s, d.id) || s.runs.player.months || prior?.unpaid) h.reason = 'Service interruption';
+    else if (s.incidents.tail || s.runs.player.months || prior?.unpaid) h.reason = 'Service interruption';
     else if (
       !capital?.wellCapitalized ||
       capital.deNovoLeverageShortfall ||

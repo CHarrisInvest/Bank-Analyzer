@@ -1,4 +1,3 @@
-import { STOPPED, stopped } from '../shocks/interrupted';
 import {atMarket,COMPLIANCE_PROGRAMS,groupConfig,PLATFORMS,servicesMarket,servicesOrder,servicesPolicy,STAFFED_FUNCTIONS,type BusinessCase,type ComplianceProgram,type ServicesMandate,type ServicesOrder,type ServicesPaper,type ServicesPolicy} from '@denovo/config';
 import type {EntityOrder} from '@denovo/config';
 import {leafOf} from '../accounting/coa';
@@ -244,7 +243,7 @@ function inputOf(parts:Pick<EngineParts,'catalog'|'markets'>,s:GameState,d:Desk,
  const papers=(o?.signs??[]).flatMap(p=>requestsOf(d).filter(x=>x.client===p.client)),people=opening.people+opening.hires.reduce((n,h)=>n+(h.due<=month?h.people:0),0);
  // Capital is tried on copies only in a month that may take something on.
  const {mode}=policy,held=opening.steps+opening.building.length,wants=papers.length>0||!!o?.step||mode!=='manual'&&held<policy.steps&&spoken(q,opening.clients,month)>=q.automation[mode]*held*q.platform.accounts;
- const reason=runoff?'runoff':status!=='effective'?status:!people?'Hiring':stopped(s,d.id)?STOPPED:s.enforcement.held?'Supervisory hold':wants&&!safe(c,s,month)?'Pre-action capital or supervision':'';
+ const reason=runoff?'runoff':status!=='effective'?status:!people?'Hiring':s.enforcement.held?'Supervisory hold':wants&&!safe(c,s,month)?'Pre-action capital or supervision':'';
  const wage=wageOf(parts,s),{prices}=s.staff,launch=launchOf(c,b,d.paid,month,prices);
  const run=round(prices*(q.platform.monthly+opening.steps*q.platform.step))+round(wage*people)+launch.launch,cash=deskCash(c,s,d)-run,share=shareOf(c,t,month-b.signed,sharedCosts(parts,s),prices);
  const {charge,lent}=lendable(opening)&&(!opening.short||cash>=share.charge)?share:{charge:0,lent:0};
@@ -282,8 +281,8 @@ function warn(c:Catalog,s:GameState,b:BusinessCase){
  if(!weak.length&&told)log(s,b,WARNING+'The bank’s compliance programs are all back over the line.');
 }
 export type Sources={requests:()=>number;slips:()=>number;outage:()=>number;clients:()=>number;late:()=>number};
-/** The month's news is known: its clients' requests, conversions, outages, notices and payments. `down`: a platform it shares with the bank failed this month, which is its outage of the month in place of its own draw. The close is worked and kept; what it pays waits for its costs. */
-export function clearDataServices(c:Catalog,s:GameState,stress:number,draw:Sources|null,down=false){
+/** The month's news is known: its clients' requests, conversions, outages, notices and payments. The close is worked and kept; what it pays waits for its costs. */
+export function clearDataServices(c:Catalog,s:GameState,stress:number,draw:Sources|null){
  const q=c.config.dataServices;
  for(const d of s.entityBooks?.dataServices??[]){
   if(!d.plan)continue;
@@ -291,7 +290,6 @@ export function clearDataServices(c:Catalog,s:GameState,stress:number,draw:Sourc
   delete d.plan;
   input.stress=stress;
   if(draw)input.draws={requests:times((q.flow.draws+input.portable)*REQUEST,draw.requests),slips:times(n,draw.slips),outage:[draw.outage(),draw.outage()],clients:times(n,()=>[draw.clients(),draw.clients()] as [number,number]),late:times(n,draw.late)} satisfies Draws;
-  if(down&&input.draws)input.draws.outage[0]=0;
   const r=work(c.config,opening,input),before=d.history.at(-1),{b}=agreement(s,d.id);
   const h:Close={...r,month:input.month,input,...(order?{order}:{}),paid:0,settled:0,unpaid:opening.unpaid,owed:opening.charge,struck:0,stock:r.accounts,queue:r.queue};
   d.history.push(h);
@@ -371,7 +369,7 @@ export function settleDataServices(c:Catalog,s:GameState){
 
 const whole=(...xs:number[])=>xs.every(n=>Number.isSafeInteger(n)&&n>=0),unit=(xs:readonly number[])=>xs.every(x=>x>=0&&x<1);
 const recordOf=(l:Ledger,m:number)=>l.periods[m-(l.firstPeriod??OPENING_PERIOD)];
-const REASONS=['suspended','Hiring',STOPPED,'Supervisory hold','Pre-action capital or supervision'];
+const REASONS=['suspended','Hiring','Supervisory hold','Pre-action capital or supervision'];
 // Nothing is kept beyond these: a field the engine did not write is refused.
 const only=(o:object,keys:readonly string[])=>Object.keys(o).every(k=>keys.includes(k));
 const DESK=['id','paid','policy','pending','exit','completed','history'],CLOSE=['month','input','order','paid','settled','struck','unpaid','owed','stock','queue'],DRAWS=['requests','slips','outage','clients','late'],

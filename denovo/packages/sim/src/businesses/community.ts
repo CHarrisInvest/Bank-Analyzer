@@ -1,4 +1,3 @@
-import { interrupted } from '../shocks/interrupted';
 import {communityLines,communityOrder,type BusinessCase,type CommunityOrder,type CommunityPolicy,type EntityOrder} from '@denovo/config';
 import {leafOf} from '../accounting/coa';
 import {credit,debit,periodRecord,post,type Ledger} from '../accounting/ledger';
@@ -174,7 +173,7 @@ export function overWelfareLimit(c:Catalog,s:GameState,orders:readonly EntityOrd
 /** What stops a desk at the next lock: no review, compliance or incidents short of the standard, a bill or a draw waiting, tax past its date, or an agreement run out. */
 export function finding(c:Catalog,s:GameState,d:Desk,month=s.meta.monthIndex){
  const policy=d.pending?.policy??d.policy,prior=d.history.findLast(h=>h.month<month);
- return !(policy.review||policy.mode==='delegated')||!s.compliance.strength.every(x=>x>=c.config.service.compliance)||interrupted(s, d.id)||!!prior?.unpaid||!!prior?.missed||taxLate(childOf(s.entityBooks,d.id),month-1)>0;
+ return !(policy.review||policy.mode==='delegated')||!s.compliance.strength.every(x=>x>=c.config.service.compliance)||!!s.incidents.tail||!!prior?.unpaid||!!prior?.missed||taxLate(childOf(s.entityBooks,d.id),month-1)>0;
 }
 const expired=(d:Desk,month:number)=>month>=(d.pending?.renew?.expires??d.expires);
 /** Whether an order to restart would last: with any of these it would be suspended again at the same lock. */

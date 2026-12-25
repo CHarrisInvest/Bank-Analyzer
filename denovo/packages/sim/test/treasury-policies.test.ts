@@ -133,7 +133,7 @@ describe('who decides the treasury', () => {
     expect(refused(frozen, game, patch)).toEqual([]);
     frozen.advance(game, { target: { months: 3 }, stopOn: [] });
     const reopened = frozen.load(frozen.save(game));
-    expect(SAVE_VERSION).toBe(116); // 2026-12-25 9.33 Shared shocks: struck counties and offices, loans the storm made late, companies that failed. No account is new.
+    expect(SAVE_VERSION).toBe(115); // 2026-12-25 9.32 Data processing: contracts, people, platform, bills and the bank’s charge by close. No account is new.
     expect(frozen.hash(reopened)).toBe(frozen.hash(game));
     expect(reopened.settings.depositPolicy).toEqual(game.settings.depositPolicy);
     expect(reopened.settings).toMatchObject({ fundingPolicy: { joinHomeLoanBank: false, useNetwork: policiesConfig.funding.house.useNetwork, bidForPublicFunds: true }, rateRiskPolicy: { hedgeBand: { low: 0.1, high: 0.5 }, swapMonths: 60 }, securitiesPolicy: { targetShareOfAssets: 0.3, heldToMaturityShare: 0.25 } });

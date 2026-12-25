@@ -1,4 +1,3 @@
-import { interrupted, stopped } from '../shocks/interrupted';
 import {brokerProgram} from '@denovo/config';
 import {withdrawn} from './equipment';
 import {discharged,submitLicense,reviewLicense} from './agency-license';
@@ -173,39 +172,39 @@ export function submitBusiness(catalog: Catalog, regional: RegionalModel | null,
     if (state.entityBooks?.pending.some(o=>o.id===request.id) || !prior || prior.pending || !available(prior, request.action, month)) return reject();
     if(prior.terms.syndication&&request.action==='restart'){
       const d=state.entityBooks?.syndications?.find(x=>x.id===prior.id);
-      if((d?.expires??prior.terms.syndication.expires)<=month||d?.history.at(-1)?.finding||interrupted(state, prior.id))return reject();
+      if((d?.expires??prior.terms.syndication.expires)<=month||d?.history.at(-1)?.finding||state.incidents.tail)return reject();
     }
     if(prior.terms.underwriter&&request.action==='restart'){
       const d=state.entityBooks?.underwriters?.find(x=>x.id===prior.id),last=d?.history.at(-1);
-      if((d?.expires??prior.terms.underwriter.expires)<=month||last?.unpaid||last?.failed||interrupted(state, prior.id)||bankerBars(catalog,state,prior).length)return reject();
+      if((d?.expires??prior.terms.underwriter.expires)<=month||last?.unpaid||last?.failed||state.incidents.tail||bankerBars(catalog,state,prior).length)return reject();
     }
     if(prior.terms.insurer&&request.action==='restart'){
       const d=state.entityBooks?.insurers?.find(x=>x.id===prior.id);
       // Its license and its capital are asked for below, as at a launch.
-      if(d?.history.at(-1)?.unpaid||overdueTax(state,prior.id,month-1)||interrupted(state, prior.id))return reject();
+      if(d?.history.at(-1)?.unpaid||overdueTax(state,prior.id,month-1)||state.incidents.tail)return reject();
     }
     if(prior.terms.community&&request.action==='restart'){
       // What would suspend it again at the next lock stops the order here.
       const d=state.entityBooks?.communities?.find(x=>x.id===prior.id);
-      if(d?!mayRestart(catalog,state,d):prior.terms.community.expires<=month||interrupted(state, prior.id))return reject();
+      if(d?!mayRestart(catalog,state,d):prior.terms.community.expires<=month||state.incidents.tail)return reject();
     }
     // Whatever would stop it again at the lock. Its license is asked for below, as at a launch.
-    if(prior.terms.titleCompany&&request.action==='restart'&&(wouldStop(catalog,state,prior.id)||interrupted(state, prior.id)))return reject();
+    if(prior.terms.titleCompany&&request.action==='restart'&&(wouldStop(catalog,state,prior.id)||state.incidents.tail))return reject();
     if(prior.terms.swap&&request.action==='restart'){
       const d=state.entityBooks?.swaps?.find(x=>x.id===prior.id);
-      if((d?.expires??prior.terms.swap.expires)<=month||d?.history.at(-1)?.finding||interrupted(state, prior.id))return reject();
+      if((d?.expires??prior.terms.swap.expires)<=month||d?.history.at(-1)?.finding||state.incidents.tail)return reject();
     }
     if(prior.terms.arranger&&request.action==='restart'){
       const d=state.entityBooks?.trusts?.find(x=>x.id===prior.id);
-      if(!d||d.expires<=month||d.history.at(-1)?.finding||interrupted(state, prior.id))return reject();
+      if(!d||d.expires<=month||d.history.at(-1)?.finding||state.incidents.tail)return reject();
     }
     if(prior.terms.dataServices&&request.action==='restart'&&servicesBehind(state,prior.id))return reject();
     if(prior.terms.ndfi&&request.action==='restart'&&prior.terms.ndfi.expires<=month)return reject();
     if(prior.terms.abl&&request.action==='restart'&&prior.terms.abl.expires<=month)return reject();
     if(prior.terms.warehouse&&request.action==='restart'&&prior.terms.warehouse.expires<=month)return reject();
     if(prior.terms.correspondent&&request.action==='restart'&&prior.terms.correspondent.expires<=month)return reject();
-    if(prior.terms.merchant&&request.action==='restart'&&(merchantBar(state,prior,month)||interrupted(state, prior.id)))return reject();
-    if (request.action === 'restart' && (providerDue(state,prior) || stopped(state, prior.id))) return reject();
+    if(prior.terms.merchant&&request.action==='restart'&&(merchantBar(state,prior,month)||state.incidents.tail))return reject();
+    if (request.action === 'restart' && providerDue(state,prior)) return reject();
     if (request.action === 'renew' && prior.status === 'building' &&
       prior.consent + catalog.config.governance.expires > month) return reject();
     c = { ...prior, pending: request.action };
@@ -398,11 +397,11 @@ export function recheck(catalog: Catalog, regional: RegionalModel | null, state:
   for (const c of state.businesses.cases) {
     if (c.status !== 'effective') continue;
     const bars = powers(catalog, regional, state, profile(catalog, c.terms.line));
-    if(c.terms.merchant&&(interrupted(state, c.id, state.meta.monthIndex + 1)||merchantBar(state,c,state.meta.monthIndex)))bars.push('Processor suspended. Reconcile or renew and request restart.');
+    if(c.terms.merchant&&(state.incidents.tail||merchantBar(state,c,state.meta.monthIndex)))bars.push('Processor suspended. Reconcile or renew and request restart.');
     if(c.terms.ndfi&&c.terms.ndfi.expires<=state.meta.monthIndex)bars.push('NDFI agreement expired');
     if(c.terms.abl&&c.terms.abl.expires<=state.meta.monthIndex)bars.push('ABL agreement expired');
     if(c.terms.warehouse&&c.terms.warehouse.expires<=state.meta.monthIndex)bars.push('Warehouse agreement expired');
-    if((c.terms.platform||c.terms.ndfi||c.terms.abl||c.terms.warehouse||c.terms.correspondent)&&interrupted(state, c.id, state.meta.monthIndex + 1))bars.push('Settlement interrupted. Review before restarting.');
+    if((c.terms.platform||c.terms.ndfi||c.terms.abl||c.terms.warehouse||c.terms.correspondent)&&state.incidents.tail)bars.push('Settlement interrupted. Review before restarting.');
     if(c.terms.correspondent&&c.terms.correspondent.expires<=state.meta.monthIndex)bars.push("Correspondent agreement expired");
     bars.push(...titleCompanyBars(state,c));
     bars.push(...agencyBars(state,c),...issuerBars(catalog,state,c),...trustBars(catalog,state,c),...wealthBars(catalog,state,c),...bankerBars(catalog,state,c),...insurerBars(catalog,state,c));

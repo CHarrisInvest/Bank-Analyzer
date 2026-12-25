@@ -1,4 +1,3 @@
-import { interrupted } from '../shocks/interrupted';
 import {hashString,hex64} from '../core/hash';
 import type {lock} from './clearing';
 import {capitalRoom} from '../bank/capital';
@@ -238,7 +237,7 @@ export function clearPrograms(parts:EngineParts,s:GameState,work:MonthWork,plans
      free:platform.free,cash:platform.cash,leverage:platform.leverage,depositRoom,
      month:a.month,counties,room:a.room,exit:d.exit!==undefined,
      stopped:!a.authority||!a.funding||!a.operational||!a.staffing||!depositRoom,
-     interrupted:interrupted(s, d.id),permitted:brokeredAllowed(c,s.bank.capital,waiverHeld(s,a.month)),
+     interrupted:!!s.incidents.tail,permitted:brokeredAllowed(c,s.bank.capital,waiverHeld(s,a.month)),
      coverage:parts.calendar.monthOfYear(monthIndex(a.month))===rule.fromMonthOfYear?s.bank.fees.yearEndAssets>=rule.fromAssets*100:coverage,
      rate:s.runs.player.rate,adverse:Math.max(0,Math.min(1,work.cycle.demandMultiple)),
      efficiency:platform.efficiency,capacity:Math.max(0,Math.floor(a.limit-a.backlog)),portable:Math.floor(a.portable),

@@ -1,4 +1,3 @@
-import { interrupted } from '../shocks/interrupted';
 import type {
   AgencyContract,
   BrokerageContract,
@@ -78,7 +77,7 @@ export function lockAgency(
   // An authority-only case from Stage 2 can hold capital but cannot write a policy.
   const last = d.history.at(-1);
   const cost = a.fixed && t ? round(c.agency.oversight * a.prices) : 0;
-  if (!t || interrupted(s, b.id) || agencyBars(s, b).length) a.operational = false;
+  if (!t || s.incidents.tail || agencyBars(s, b).length) a.operational = false;
   const team = c.service.pools.insurance;
   const mandatory =
     cost +
@@ -93,7 +92,7 @@ export function lockAgency(
     a.room = a.portable = 0;
     a.transferred = !!last?.transferred;
   }
-  if (interrupted(s, b.id)) a.limit = 0;
+  if (s.incidents.tail) a.limit = 0;
   return cost;
 }
 export interface Policy {
@@ -115,8 +114,6 @@ export interface InsuranceInput {
   files: ReturnType<typeof creditFiles>;
   counties: { county: number; won: number; stock: number }[];
   interrupted: boolean;
-  /** The counties a storm struck this month, in order, where it struck any: their customers claim, and the carriers owe no contingent commission on what is placed there. */
-  struck?: number[];
   media: number;
   leads: number;
   // The group's own insurer, once it has appointed this agency: its share of the
@@ -288,7 +285,7 @@ export function insuranceClose(
       ownBase += commission;
       left -= premium;
     }
-    if (!x.struck?.includes(r.county)) received.set(r.carrier, (received.get(r.carrier) ?? 0) + premium);
+    received.set(r.carrier, (received.get(r.carrier) ?? 0) + premium);
     rows.push({ ...r, units, premium, commission, effective: h.month });
   };
   for (const k of x.counties) {

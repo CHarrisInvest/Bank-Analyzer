@@ -289,10 +289,10 @@ export function stepIncidents(catalog: Catalog, state: GameState, decided: Playe
 }
 
 /** Month end, in the game: the month's losses join the year's, and how far each function stood short of its work joins what examiners read. */
-export function recordIncidentsMonth(state: GameState, storms = 0): void {
+export function recordIncidentsMonth(state: GameState): void {
   const record = state.incidents;
   const staff = state.staff;
-  record.year[record.at] = record.base + record.tail + storms;
+  record.year[record.at] = record.base + record.tail;
   for (let k = 0; k < F; k++) {
     const need = staff.required[k] as number;
     record.shortfall[k * MONTHS_PER_YEAR + record.at] = staff.opened && need > 0 ? Math.max(0, 1 - (staff.headcount[k] as number) / need) : 0;

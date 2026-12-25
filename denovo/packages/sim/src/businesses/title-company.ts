@@ -1,4 +1,3 @@
-import { interrupted } from '../shocks/interrupted';
 import {CLOSING_PRICES,titleCompanyLines,titleCompanyOrder,titleCompanyPolicy,type BusinessCase,type ClosingPrice,type EntityOrder,type TitleCompanyOrder,type TitleCompanyPolicy} from '@denovo/config';
 import {leafOf} from '../accounting/coa';
 import {credit,debit,OPENING_PERIOD,openPeriod,periodRecord,post,type Ledger} from '../accounting/ledger';
@@ -193,7 +192,7 @@ const working=(xs:readonly License[],month:number)=>xs.filter(x=>x.granted&&mont
 const wantedOf=(c:Catalog,partner:boolean,p:TitleCompanyPolicy,seats:number,history:readonly Close[],out:boolean,stopped:boolean)=>out||partner&&stopped?seats:partner?1:closersOf(c,p,seats,history,stopped);
 const reviewed=(p:TitleCompanyPolicy)=>p.review||p.mode==='delegated';
 /** Whether the lock stops new files: no file reviews, a weak compliance program, an incident, or something due and unpaid. */
-const stops=(c:Catalog,s:GameState,d:Desk,p:TitleCompanyPolicy)=>!reviewed(p)||!s.compliance.strength.every(x=>x>=c.config.service.compliance)||interrupted(s, d.id)||dueOf(s,d.id,s.meta.monthIndex)>0;
+const stops=(c:Catalog,s:GameState,d:Desk,p:TitleCompanyPolicy)=>!reviewed(p)||!s.compliance.strength.every(x=>x>=c.config.service.compliance)||!!s.incidents.tail||dueOf(s,d.id,s.meta.monthIndex)>0;
 /** The same asked as an order is signed, with the terms signed beside it: a company it is true of is stopped by the month's lock, before any money moves. */
 export function wouldStop(c:Catalog,s:GameState,id:number){
  const d=deskOf(s,id);

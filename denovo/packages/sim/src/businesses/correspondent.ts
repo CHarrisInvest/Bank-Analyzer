@@ -1,4 +1,3 @@
-import { interrupted } from '../shocks/interrupted';
 import { cashBalance } from '../bank/bank';
 import { fundingRoom } from '../bank/funding';
 import { fundingStandingOf } from '../game/sales';
@@ -75,7 +74,7 @@ export function lockBanks(c: Catalog, s: GameState, d: Desk, b: BusinessCase, a:
     Math.min(q.house, c.config.material.lendingLimit.shareOfCapital * chosen.material.houseLimitShare),
   );
   const prior = d.history.at(-1)?.interbank;
-  const disrupted = interrupted(s, d.id);
+  const disrupted = !!s.incidents.tail;
   const renew = !!(
     a.authority &&
     a.operational &&
