@@ -1,0 +1,542 @@
+[
+ {
+  "name": "orders are not tried as they are signed",
+  "file": "packages/sim/src/game/loop.ts",
+  "from": "(settlesWith(patch)&&!settles({...draft,settings})?",
+  "to": "(false&&settlesWith(patch)&&!settles({...draft,settings})?",
+  "tests": [
+   "packages/sim/test/orders-one-purse.test.ts"
+  ]
+ },
+ {
+  "name": "who decides does not try the orders again",
+  "file": "packages/sim/src/game/loop.ts",
+  "from": "signs(p) || !!(p.lease",
+  "to": "!!p.entityOrders || !!(p.lease",
+  "tests": [
+   "packages/sim/test/orders-one-purse.test.ts"
+  ]
+ },
+ {
+  "name": "the bank’s purse is not counted down",
+  "file": "packages/sim/src/businesses/settle.ts",
+  "from": "      purse.free -= amount;\n",
+  "to": "",
+  "tests": [
+   "packages/sim/test/orders-bank-purse.test.ts"
+  ]
+ },
+ {
+  "name": "the bank’s purse is not read",
+  "file": "packages/sim/src/businesses/settle.ts",
+  "from": "      if (purse.free < amount) return 'Cash reserved or insufficient';\n",
+  "to": "",
+  "tests": [
+   "packages/sim/test/orders-bank-purse.test.ts"
+  ]
+ },
+ {
+  "name": "a bank desk’s setup is not taken off the purse",
+  "file": "packages/sim/src/businesses/settle.ts",
+  "from": "            if (purse) purse.free -= o.amount;\n",
+  "to": "",
+  "tests": [
+   "packages/sim/test/orders-bank-purse.test.ts"
+  ]
+ },
+ {
+  "name": "an advance costs the rate of the month it settles in",
+  "file": "packages/sim/src/game/month/business.ts",
+  "from": "settleEntities(catalog, regional, s, ctx, quote, work.purse);",
+  "to": "settleEntities(catalog, regional, s, ctx, undefined, work.purse);",
+  "tests": [
+   "packages/sim/test/orders-one-purse.test.ts"
+  ]
+ },
+ {
+  "name": "a trust renewed late stops the game",
+  "file": "packages/sim/src/businesses/validation.ts",
+  "from": "c.effective===null&&c.terms.arranger.expires<=Math.max(c.consent,expected.earliest)&&c.consent<next",
+  "to": "c.terms.arranger.expires<=expected.earliest",
+  "tests": [
+   "packages/sim/test/trust-renewal.test.ts"
+  ]
+ },
+ {
+  "name": "a trust may open after its date",
+  "file": "packages/sim/src/businesses/validation.ts",
+  "from": "    if(c.terms.arranger&&c.effective!==null&&c.terms.arranger.expires<=c.effective)return invalid;\n",
+  "to": "",
+  "tests": [
+   "packages/sim/test/trust-renewal.test.ts"
+  ]
+ },
+ {
+  "name": "a trust renewed by another trustee",
+  "file": "packages/sim/src/businesses/securitization.ts",
+  "from": "(o.renew.trustee!==trustee||o.renew.expires<=Math.max(o.month,expires))",
+  "to": "(o.renew.expires<=Math.max(o.month,expires))",
+  "tests": [
+   "packages/sim/test/trust-renewal.test.ts"
+  ]
+ },
+ {
+  "name": "a trust renewed to an earlier date",
+  "file": "packages/sim/src/businesses/securitization.ts",
+  "from": "(o.renew.trustee!==trustee||o.renew.expires<=Math.max(o.month,expires))",
+  "to": "(o.renew.trustee!==trustee)",
+  "tests": [
+   "packages/sim/test/trust-renewal.test.ts"
+  ]
+ },
+ {
+  "name": "a trust’s renewal in a closed month is not read",
+  "file": "packages/sim/src/businesses/securitization.ts",
+  "from": "      h.order&&badRenewal(t.trustee,h.order,prev?.expires??t.expires)||",
+  "to": "      ",
+  "tests": [
+   "packages/sim/test/trust-renewal.test.ts"
+  ]
+ },
+ {
+  "name": "an order for a policy wins over the hand",
+  "file": "packages/sim/src/game/month/decide.ts",
+  "from": "        followHand(catalog, state);\n",
+  "to": "",
+  "tests": [
+   "packages/sim/test/desk-policy-by-hand.test.ts"
+  ]
+ },
+ {
+  "name": "staffing changes no desk",
+  "file": "packages/sim/src/game/loop.ts",
+  "from": "handOver(catalog, draft, settings.modes.staffing);",
+  "to": "void handOver;",
+  "tests": [
+   "packages/sim/test/desk-policy-by-hand.test.ts"
+  ]
+ },
+ {
+  "name": "closers go back to the bound",
+  "file": "packages/sim/src/businesses/title-company.ts",
+  "from": "closers:Math.min(was.closers,Math.max(1,",
+  "to": "closers:Math.max(was.closers,Math.max(1,",
+  "tests": [
+   "packages/sim/test/desk-policy-by-hand.test.ts"
+  ]
+ },
+ {
+  "name": "a raised price is dropped",
+  "file": "packages/sim/src/businesses/title-company.ts",
+  "from": "const step=CLOSING_PRICES.indexOf(h.price)-CLOSING_PRICES.indexOf(h.policy.price),",
+  "to": "const step=0,",
+  "tests": [
+   "packages/sim/test/desk-policy-by-hand.test.ts"
+  ]
+ },
+ {
+  "name": "a title company’s reviews are dropped",
+  "file": "packages/sim/src/businesses/title-company.ts",
+  "from": "return {...was,mode,review:was.review||h.review,price,",
+  "to": "return {...was,mode,price,",
+  "tests": [
+   "packages/sim/test/desk-policy-by-hand.test.ts"
+  ]
+ },
+ {
+  "name": "a community desk’s review is dropped",
+  "file": "packages/sim/src/businesses/community.ts",
+  "from": "was.mode!=='manual'?{review:was.review||h.review}:{}",
+  "to": "was.mode!=='manual'?{}:{}",
+  "tests": [
+   "packages/sim/test/desk-policy-by-hand.test.ts"
+  ]
+ },
+ {
+  "name": "an underwriter’s review is dropped",
+  "file": "packages/sim/src/businesses/capital-markets.ts",
+  "from": "was.mode!=='manual'?{review:was.review||h.review}:{}",
+  "to": "was.mode!=='manual'?{}:{}",
+  "tests": [
+   "packages/sim/test/desk-policy-by-hand.test.ts"
+  ]
+ },
+ {
+  "name": "an insurer’s review is dropped",
+  "file": "packages/sim/src/businesses/insurer.ts",
+  "from": "{...was,mode,review:was.review||h.review,...drawnIn(c,s,d,h,was)}",
+  "to": "{...was,mode,...drawnIn(c,s,d,h,was)}",
+  "tests": [
+   "packages/sim/test/desk-policy-by-hand.test.ts"
+  ]
+ },
+ {
+  "name": "an insurer buys again",
+  "file": "packages/sim/src/businesses/insurer.ts",
+  "from": "invest=investing({...was,mode:h.policy.mode},warnedAt(c,s,d.id,h.month-1))",
+  "to": "invest=was.invest",
+  "tests": [
+   "packages/sim/test/desk-policy-by-hand.test.ts"
+  ]
+ },
+ {
+  "name": "swaps go back to the full pace",
+  "file": "packages/sim/src/businesses/swaps.ts",
+  "from": "utilization:paceOf(c,ran,impairedBy(",
+  "to": "utilization:was.utilization||paceOf(c,ran,impairedBy(",
+  "tests": [
+   "packages/sim/test/desk-policy-by-hand.test.ts"
+  ]
+ },
+ {
+  "name": "swaps drop the review",
+  "file": "packages/sim/src/businesses/swaps.ts",
+  "from": "fee:feeOf(c,ran),review:was.review||h.review",
+  "to": "fee:feeOf(c,ran)",
+  "tests": [
+   "packages/sim/test/desk-policy-by-hand.test.ts"
+  ]
+ },
+ {
+  "name": "securitization goes back to the full pace",
+  "file": "packages/sim/src/businesses/securitization.ts",
+  "from": "utilization:h.policy.override?was.utilization:paceOf(",
+  "to": "utilization:h.policy.override||was.utilization?was.utilization:paceOf(",
+  "tests": [
+   "packages/sim/test/desk-policy-by-hand.test.ts"
+  ]
+ },
+ {
+  "name": "securitization drops the review",
+  "file": "packages/sim/src/businesses/securitization.ts",
+  "from": ",review:was.review||h.policy.mode==='delegated'&&!h.policy.override};",
+  "to": "};",
+  "tests": [
+   "packages/sim/test/desk-policy-by-hand.test.ts"
+  ]
+ },
+ {
+  "name": "syndications go back to their own hold",
+  "file": "packages/sim/src/businesses/syndications.ts",
+  "from": ": h.policy), mode };",
+  "to": ": d.policy), mode };",
+  "tests": [
+   "packages/sim/test/desk-policy-by-hand.test.ts"
+  ]
+ },
+ {
+  "name": "syndications forget the player’s terms",
+  "file": "packages/sim/src/businesses/syndications.ts",
+  "from": "d.policy.mode === 'manual' ? ownTerms(c, d) : d.policy",
+  "to": "d.policy",
+  "tests": [
+   "packages/sim/test/desk-policy-by-hand.test.ts"
+  ]
+ },
+ {
+  "name": "a processor hires over an order’s most",
+  "file": "packages/sim/src/businesses/data-services.ts",
+  "from": ",terms?terms.most:Infinity)",
+  "to": ",Infinity)",
+  "tests": [
+   "packages/sim/test/desk-policy-by-hand.test.ts"
+  ]
+ },
+ {
+  "name": "a lean posture ends with the rule",
+  "file": "packages/sim/src/businesses/who-decides.ts",
+  "from": "?{posture:'lean' as const}:{}",
+  "to": "?{}:{}",
+  "tests": [
+   "packages/sim/test/desk-policy-by-hand.test.ts"
+  ]
+ },
+ {
+  "name": "a stop on growth ends with the rule",
+  "file": "packages/sim/src/businesses/who-decides.ts",
+  "from": "&&!h.growth?{growth:0}:{}",
+  "to": "&&!h.growth?{}:{}",
+  "tests": [
+   "packages/sim/test/desk-policy-by-hand.test.ts"
+  ]
+ },
+ {
+  "name": "an exact number of people is dropped by hand",
+  "file": "packages/sim/src/businesses/who-decides.ts",
+  "from": " if(mode===terms.mode)return terms;\n",
+  "to": "",
+  "tests": [
+   "packages/sim/test/desk-policy-by-hand.test.ts"
+  ]
+ },
+ {
+  "name": "tax takes cash that is not there",
+  "file": "packages/sim/src/businesses/settle.ts",
+  "from": "payTaxFromCash(c, x, month, taxDue(x, month), insurersMoney",
+  "to": "payTaxFromCash(c, x, month, taxDue(x, month), -1e12 + insurersMoney",
+  "tests": [
+   "packages/sim/test/subsidiary-tax-cash.test.ts"
+  ]
+ },
+ {
+  "name": "late tax with cash in hand is taken in a save",
+  "file": "packages/sim/src/businesses/entity-validation.ts",
+  "from": "!after && end > (o?.action",
+  "to": "!after && end < 0 * Number(o?.action",
+  "tests": [
+   "packages/sim/test/subsidiary-tax-cash.test.ts"
+  ]
+ },
+ {
+  "name": "late tax need not add up in a save",
+  "file": "packages/sim/src/businesses/entity-validation.ts",
+  "from": "row.settlement.federal.paid + federal !== due.federal",
+  "to": "row.settlement.federal.paid + federal < 0",
+  "tests": [
+   "packages/sim/test/subsidiary-tax-cash.test.ts"
+  ]
+ },
+ {
+  "name": "tax may not be brought in a runoff",
+  "file": "packages/sim/src/businesses/companies.ts",
+  "from": "+taxLate(childOf(s.entityBooks,id),month-1);",
+  "to": "+0*taxLate(childOf(s.entityBooks,id),month-1);",
+  "tests": [
+   "packages/sim/test/subsidiary-tax-cash.test.ts"
+  ]
+ },
+ {
+  "name": "a stopped office is refused money",
+  "file": "packages/sim/src/businesses/settle.ts",
+  "from": "return due>0&&(b.status==='suspended'||o.amount<=due);",
+  "to": "return due>0&&b.status!=='suspended'&&o.amount<=due;",
+  "tests": [
+   "packages/sim/test/office-cured.test.ts"
+  ]
+ },
+ {
+  "name": "a runoff takes any sum",
+  "file": "packages/sim/src/businesses/settle.ts",
+  "from": "return due>0&&(b.status==='suspended'||o.amount<=due);",
+  "to": "return due>0;",
+  "tests": [
+   "packages/sim/test/subsidiary-tax-cash.test.ts"
+  ]
+ },
+ {
+  "name": "a restart pays its opening again",
+  "file": "packages/sim/src/businesses/companies.ts",
+  "from": " if(child)return child.committed!==null;",
+  "to": " if(child)return false;",
+  "tests": [
+   "packages/sim/test/office-cured.test.ts"
+  ]
+ },
+ {
+  "name": "no opening is ever asked for",
+  "file": "packages/sim/src/businesses/companies.ts",
+  "from": " if(child)return child.committed!==null;",
+  "to": " if(child)return true;",
+  "tests": [
+   "packages/sim/test/office-cured.test.ts"
+  ]
+ },
+ {
+  "name": "a restart that the lock stops is taken",
+  "file": "packages/sim/src/businesses/lifecycle.ts",
+  "from": "(wouldStop(catalog,state,prior)||",
+  "to": "(",
+  "tests": [
+   "packages/sim/test/office-cured.test.ts"
+  ]
+ },
+ {
+  "name": "a processor lets everybody go at once",
+  "file": "packages/sim/src/businesses/data-services-book.ts",
+  "from": "covered=i.policy.mode==='manual'||runoff||!notice?people:",
+  "to": "covered=i.policy.mode!=='policy!'||runoff||!notice?people:",
+  "tests": [
+   "packages/sim/test/layoffs-and-cash.test.ts"
+  ]
+ },
+ {
+  "name": "a processor counts no step of the platform",
+  "file": "packages/sim/src/businesses/data-services-book.ts",
+  "from": "i.cash-converted-service-repair-(ordered?price:0)",
+  "to": "i.cash-converted-service-repair",
+  "tests": [
+   "packages/sim/test/layoffs-and-cash.test.ts"
+  ]
+ },
+ {
+  "name": "a title company lets everybody go at once",
+  "file": "packages/sim/src/businesses/title-company.ts",
+  "from": " const severed=Math.min(most,Math.max(0,seats-wanted));",
+  "to": " const severed=Math.max(0,seats-wanted);",
+  "tests": [
+   "packages/sim/test/layoffs-and-cash.test.ts"
+  ]
+ },
+ {
+  "name": "a title company counts no search",
+  "file": "packages/sim/src/businesses/title-company.ts",
+  "from": "-x.filing-Math.floor(x.seats*q.files*x.ramp)*q.search)",
+  "to": "-x.filing)",
+  "tests": [
+   "packages/sim/test/layoffs-and-cash.test.ts"
+  ]
+ },
+ {
+  "name": "a service desk lets everybody go at once",
+  "file": "packages/sim/src/businesses/service.ts",
+  "from": "  if (!d.bank && p.mode !== 'manual' && authority",
+  "to": "  if (d.bank && p.mode !== 'manual' && authority",
+  "tests": [
+   "packages/sim/test/layoffs-and-cash.test.ts"
+  ]
+ },
+ {
+  "name": "money stays in a company that has wound down",
+  "file": "packages/sim/src/businesses/settle.ts",
+  "from": "    woundDown(s, b, o.month) &&",
+  "to": "    woundDown(s, b, o.month) && !!b.terms.insurer &&",
+  "tests": [
+   "packages/sim/test/exits-all-lines.test.ts"
+  ]
+ },
+ {
+  "name": "a mortgage office never winds down",
+  "file": "packages/sim/src/businesses/companies.ts",
+  "from": " if(office){\n",
+  "to": " if(office)return false;\n if(office){\n",
+  "tests": [
+   "packages/sim/test/exits-all-lines.test.ts"
+  ]
+ },
+ {
+  "name": "a servicing office never winds down",
+  "file": "packages/sim/src/businesses/companies.ts",
+  "from": " if(servicer){\n",
+  "to": " if(servicer)return false;\n if(servicer){\n",
+  "tests": [
+   "packages/sim/test/exits-all-lines.test.ts"
+  ]
+ },
+ {
+  "name": "one never set up never winds down",
+  "file": "packages/sim/src/businesses/companies.ts",
+  "from": " if(child.committed===null)return b.effective!==null",
+  "to": " if(child.committed===null)return b.effective===null",
+  "tests": [
+   "packages/sim/test/exits-all-lines.test.ts"
+  ]
+ },
+ {
+  "name": "the ceiling does not say the bank is short",
+  "file": "packages/sim/src/businesses/settle.ts",
+  "from": "  if (cap && (!cap.wellCapitalized || cap.deNovoLeverageShortfall)) return",
+  "to": "  if (cap && cap.deNovoLeverageShortfall) return",
+  "tests": [
+   "packages/sim/test/exits-all-lines.test.ts"
+  ]
+ },
+ {
+  "name": "the ceiling does not name a default",
+  "file": "packages/sim/src/businesses/settle.ts",
+  "from": "review.input.overdue ? 'The holding",
+  "to": "review.input.failed ? 'The holding",
+  "tests": [
+   "packages/sim/test/exits-all-lines.test.ts"
+  ]
+ },
+ {
+  "name": "the board’s most forgets the parent’s own bills",
+  "file": "packages/sim/src/businesses/settle.ts",
+  "from": "m.equity - (parent ? ownerBills(c, s) : 0)",
+  "to": "m.equity",
+  "tests": [
+   "packages/sim/test/exits-all-lines.test.ts"
+  ]
+ },
+ {
+  "name": "a company nobody rescues is not told of",
+  "file": "packages/sim/src/businesses/selectors.ts",
+  "from": "b.status === 'suspended' ? 'Nobody closes it for you:",
+  "to": "b.status === 'runoff' ? 'Nobody closes it for you:",
+  "tests": [
+   "packages/sim/test/exits-all-lines.test.ts"
+  ]
+ },
+ {
+  "name": "something new is taken for a stopped desk",
+  "file": "packages/sim/src/businesses/intake.ts",
+  "from": "||b.status==='effective'&&!b.pending&&takesOn(s,b.id)",
+  "to": "",
+  "tests": [
+   "packages/sim/test/community-orders.test.ts"
+  ]
+ },
+ {
+  "name": "the room is short by an advance",
+  "file": "packages/sim/src/businesses/community-view.ts",
+  "from": "welfareCount(c, s, undefined, false, true).total)",
+  "to": "welfareCount(c, s, undefined, true, true).total)",
+  "tests": [
+   "packages/sim/test/community-orders.test.ts"
+  ]
+ },
+ {
+  "name": "weak compliance is no finding",
+  "file": "packages/sim/src/businesses/community.ts",
+  "from": "||!s.compliance.strength.every(x=>x>=c.config.service.compliance)||interrupted(s, d.id)||!!prior?.unpaid||!!prior?.missed",
+  "to": "||interrupted(s, d.id)||!!prior?.unpaid||!!prior?.missed",
+  "tests": [
+   "packages/sim/test/community-orders.test.ts"
+  ]
+ },
+ {
+  "name": "an incident is no finding",
+  "file": "packages/sim/src/businesses/community.ts",
+  "from": "||interrupted(s, d.id)||!!prior?.unpaid||!!prior?.missed",
+  "to": "||!!prior?.unpaid||!!prior?.missed",
+  "tests": [
+   "packages/sim/test/community-orders.test.ts"
+  ]
+ },
+ {
+  "name": "promises are left out of a dividend",
+  "file": "packages/sim/src/businesses/community.ts",
+  "from": "'open').cost-promised(book)-(d?.pending",
+  "to": "'open').cost-(d?.pending",
+  "tests": [
+   "packages/sim/test/community-orders.test.ts"
+  ]
+ },
+ {
+  "name": "orders are left out of a dividend",
+  "file": "packages/sim/src/businesses/community.ts",
+  "from": "'open').cost-promised(book)-(d?.pending?.takes??[])",
+  "to": "'open').cost-promised(book)-([] as NonNullable<CommunityOrder['takes']>)",
+  "tests": [
+   "packages/sim/test/community-orders.test.ts"
+  ]
+ },
+ {
+  "name": "a set-up beyond its cash is signed",
+  "file": "packages/sim/src/businesses/community.ts",
+  "from": " if(o.action==='commit')return o.amount>free;",
+  "to": " if(o.action==='commit')return false;",
+  "tests": [
+   "packages/sim/test/community-orders.test.ts"
+  ]
+ },
+ {
+  "name": "tax is left out of what it lacks",
+  "file": "packages/sim/src/businesses/community.ts",
+  "from": "free:at(cash)-row.tax.payable+at",
+  "to": "free:at(cash)+at",
+  "tests": [
+   "packages/sim/test/community-orders.test.ts"
+  ]
+ }
+]
