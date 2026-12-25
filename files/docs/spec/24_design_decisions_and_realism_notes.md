@@ -13883,4 +13883,4 @@ share needs 54 and 49.
 | On GitHub before round 2, run 51795575796, tree 984e4259 | 4,549 tests, lint, types and every example passed. 201 runs of long play, none bad. All 93 deliberate errors caught |
 | The corrected version on GitHub, run 51810931789, tree e418c63a | 4,563 tests, lint, types and every example passed. 202 runs of long play, none bad. All 110 deliberate errors caught |
 | Default game, 24 / 120 months | f83a3d6d581c357b / 993d6f234de26eb9, Stage 30's own. No pin moves |
-| W13, chain, CI | To be filled by the coordinator |
+| W13, chain, CI | Three pairs: forecast 177 → 168 ms (−5.1%), preview 190 → 191, mean month 906 → 838; all six runs, before and after, missed the strict 150 ms. Chain 14 of 14 in 2,998 s with two reviewers beside it, after a first run that a restart of the machine cut off past its last step; 4,567 unit and 88 browser cases. The ten-year hash holds. CI: see STATUS with the next stage |

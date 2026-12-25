@@ -1,0 +1,187 @@
+{
+  "environment": {
+    "revision": "7bb1b891d864332a275548a263a5be87ad85fd09",
+    "dirty": true,
+    "platform": "linux",
+    "arch": "x64",
+    "node": "v24.24.0",
+    "tools": "pnpm/12.26.0 npm/? node/? linux x64",
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+    "cores": 4,
+    "memory": 14338224128,
+    "data": "2026-06-30-ba8e91da0b"
+  },
+  "flags": [],
+  "seconds": 2997.762,
+  "results": [
+    {
+      "id": "lint",
+      "label": "Lint",
+      "command": "pnpm lint",
+      "diagnostics": [],
+      "ok": true,
+      "seconds": 66.949,
+      "note": ""
+    },
+    {
+      "id": "typecheck",
+      "label": "Typecheck",
+      "command": "pnpm typecheck",
+      "diagnostics": [],
+      "ok": true,
+      "seconds": 110.206,
+      "note": ""
+    },
+    {
+      "id": "unit",
+      "label": "Unit and property tests",
+      "command": "pnpm test --reporter=default --reporter=json --outputFile.json=.verify/unit.json",
+      "diagnostics": [],
+      "ok": true,
+      "seconds": 2453.382,
+      "note": "4567 passed (4567), files 325 passed (325)"
+    },
+    {
+      "id": "backtest",
+      "label": "Backtest of the other banks",
+      "command": "pnpm sim:calibrate --layer agents --markets",
+      "diagnostics": [],
+      "ok": true,
+      "seconds": 30.477,
+      "note": "every figure and total meets the rule"
+    },
+    {
+      "id": "industry",
+      "label": "Industry at the start",
+      "command": "pnpm sim:calibrate --layer industry",
+      "diagnostics": [
+        "MISS  Net interest margin, community banks          3.66%   published 3.81%, within 0.15%",
+        "MISS  Return on assets, without one-time items      1.27%   published 1.37%, within 0.10%"
+      ],
+      "ok": true,
+      "seconds": 6.171,
+      "note": "first simulated quarter margin 3.26%"
+    },
+    {
+      "id": "stress",
+      "label": "Severe recession, every bank",
+      "command": "pnpm sim:calibrate --layer stress --markets",
+      "diagnostics": [],
+      "ok": true,
+      "seconds": 26.876,
+      "note": "3.12% of loans a year at the worst"
+    },
+    {
+      "id": "credit",
+      "label": "Credit model against the record",
+      "command": "pnpm sim:calibrate --layer credit",
+      "diagnostics": [],
+      "ok": true,
+      "seconds": 37.952,
+      "note": "every product and kind of loan in its band"
+    },
+    {
+      "id": "deposits",
+      "label": "Deposit betas against the record",
+      "command": "pnpm sim:calibrate --layer deposits --markets",
+      "diagnostics": [],
+      "ok": true,
+      "seconds": 22.404,
+      "note": "middle bank 0.39 rising (filings 0.36), 0.24 falling (0.20)"
+    },
+    {
+      "id": "runs",
+      "label": "Deposit runs, forced",
+      "command": "pnpm sim:calibrate --layer runs --markets",
+      "diagnostics": [],
+      "ok": true,
+      "seconds": 248.103,
+      "note": "forced, runs fall on 19 banks with $565B of deposits; the bank built to the pattern of 2023 runs out of liquidity"
+    },
+    {
+      "id": "failures",
+      "label": "Failures in the game's economy",
+      "command": "pnpm sim:calibrate --layer failures --markets",
+      "diagnostics": [
+        "FAILURES-1      3                    0     $0.0B         $0.0B (-)   3.74%    1.56%*        0.66%        38   4243",
+        "FAILURES-1      6    (after)         2     $1.1B      $0.0B (2.4%)   3.84%    1.64%*        0.74%        18   4238",
+        "FAILURES-1      9    (after)         0     $0.0B         $0.0B (-)   3.72%    1.64%*        0.56%        10   4233",
+        "FAILURES-1     10    (after)         0     $0.0B         $0.0B (-)   3.75%    1.57%*        0.40%        19   4233",
+        "FAILURES-3      5    (after)         0     $0.0B         $0.0B (-)   3.58%    1.57%*        0.47%        44   4239",
+        "9                         78.6%*        66.5%         62.7%         61.2%         58.1%         56.6%         56.9%         56.1% "
+      ],
+      "ok": true,
+      "seconds": 762.384,
+      "note": "13 years clear of a recession averaging 2.0 failures"
+    },
+    {
+      "id": "operations",
+      "label": "Customers won and costs against peers",
+      "command": "pnpm sim:calibrate --layer operations --markets",
+      "diagnostics": [
+        "  December 2030      $191M  $100 million to $300 million      75.5%*  56.4%-74.8%    56.8%-73.6%      3.38%* 2.20%-3.17%",
+        "  December 2032      $454M  $300 million to $1 billion        71.5%*  54.8%-71.1%    56.2%-74.3%      2.83%  2.18%-2.99%",
+        "  December 2030      $120M  $100 million to $300 million      72.9%   56.4%-74.8%    56.8%-73.6%      3.47%* 2.20%-3.17%",
+        "  December 2031      $134M  $100 million to $300 million      64.4%   56.4%-74.8%    55.4%-73.8%      3.30%* 2.20%-3.17%"
+      ],
+      "ok": true,
+      "seconds": 515.065,
+      "note": "the default bank wins each kind of customer within appendix B's anchors; its efficiency between its size's quartiles in 7 of 7 years"
+    },
+    {
+      "id": "run",
+      "label": "Ten-year game, invariants, budgets, profit",
+      "command": "pnpm sim:run --seed DE-NOVO --months 120 --industry --checkpoints --profit --budgets",
+      "diagnostics": [],
+      "replay": {
+        "checks": [
+          {
+            "seed": "DE-NOVO",
+            "data": "2026-06-30-ba8e91da0b",
+            "months": 24,
+            "hash": "f83a3d6d581c357b",
+            "ok": true
+          },
+          {
+            "seed": "DE-NOVO",
+            "data": "2026-06-30-ba8e91da0b",
+            "months": 120,
+            "hash": "993d6f234de26eb9",
+            "ok": true
+          }
+        ],
+        "ok": true
+      },
+      "measurements": {
+        "meanMonthMs": 947.18,
+        "slowestQuarterEndMs": 1373,
+        "runsPerMedian": 5,
+        "forecastMedianMs": 188,
+        "previewMedianMs": 218,
+        "saveMB": 26.5,
+        "saveBytes": 26517749
+      },
+      "ok": true,
+      "seconds": 126.191,
+      "note": "947 ms mean month, hash 993d6f234de26eb9; slowest quarter-end 1373 ms, medians (5 runs) forecast 188 ms, preview 218 ms, save 26.5 MB; $0.08M earned in the quarter to June 2029"
+    },
+    {
+      "id": "web-build",
+      "label": "Web build",
+      "command": "pnpm web:build",
+      "diagnostics": [],
+      "ok": true,
+      "seconds": 4.779,
+      "note": ""
+    },
+    {
+      "id": "e2e",
+      "label": "Browser tests",
+      "command": "pnpm e2e --reporter=list,json --workers=3",
+      "diagnostics": [],
+      "ok": true,
+      "seconds": 303.185,
+      "note": "88 passed (5.0m)"
+    }
+  ]
+}
