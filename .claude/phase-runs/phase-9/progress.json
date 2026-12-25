@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1088,
+  "sequence": 1089,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-25T21:50:21.478Z"
+    "heartbeat": "2026-12-25T21:53:40.244Z"
   },
   "base": "41129b21476af8cee75165e01edf85c3249983b5",
   "candidate": "503552085af79876290cf0b531a88890cee122bb",
@@ -5936,6 +5936,13 @@
       "sha256": "916716fdcaee4d4b4951097ed6720ecab86655ca2add271d2cffcdf019012a65"
     },
     {
+      "path": "s34-briefs-u456.md",
+      "mode": "100644",
+      "blob": "d16c76aeeb534b534e22f2ca4d6094c6c55813a5",
+      "bytes": 21513,
+      "sha256": "d0a713a4f24e8d8bec2af9181c3540376c60fe91606ce325c4d589f8a096bd5a"
+    },
+    {
       "path": "s34-checklist-b.md",
       "mode": "100644",
       "blob": "bbfc49df5af7a58e230b73806c408a81d27f3889",
@@ -5990,6 +5997,13 @@
       "blob": "07ee6a8d066cecab6a63e8b9785c328c6a867850",
       "bytes": 13302,
       "sha256": "e8e4b5b2776b8cc0218d5879b87ab2ce2e3632a819ba3ed6a6ada673c7ee524c"
+    },
+    {
+      "path": "s34-j.patch.txt",
+      "mode": "100644",
+      "blob": "05339370909de09fe1638cea92bdf3e8d935d3d2",
+      "bytes": 253981,
+      "sha256": "ac72186628bbc01e85e62c154626af557aef0aafb22d60101254d92893060d87"
     },
     {
       "path": "s34-p1-b.patch.txt",
@@ -6053,6 +6067,13 @@
       "blob": "fea7e5dd9b0f80c1bda2a2bc39c4a4d060843139",
       "bytes": 201382,
       "sha256": "aea54e0375507fb57842d362a6cdbf59855aaebfa321c951dbb2ce48fae536fe"
+    },
+    {
+      "path": "s34-rechecks-2.md",
+      "mode": "100644",
+      "blob": "fa0e839eb5e4fee2df51676272bd8b65538652db",
+      "bytes": 836,
+      "sha256": "e4dc90f1f6c4f7d9cf7c8f2b14af1d698bc3fb7955d8e383d36e0b74cf19f0c6"
     },
     {
       "path": "s34-session-brief-a.md",
@@ -6307,7 +6328,9 @@
       "Owner, 25 December 2026: the tangible equity ratio and the companies' allowance in Tier 2 are both mended in part 2 of Stage 34 (owner-answer-tangible-tier2.md).",
       "Stage 34 units U3 (corrected, 25 minutes) and U7 at ee9a8b74 (s34-u3-handoff-b.md, s34-u37.patch.txt): recheck and review by the same independent session.",
       "Stage 34 part 1 corrected (9434e605, about 13 minutes; s34-p1-handoff-b.md, s34-p1-b.patch.txt); recheck by the same independent session. The older tests with pinned figures wait for the owner's word.",
-      "Stage 34: part 1 after its second early round at c95da682 (the check of a save removed; 34 older tests set again on the owner's word), and U7 corrected at 322674c6, both with their reviewers again (s34-p1-c.patch.txt, s34-u37-b.patch.txt)."
+      "Stage 34: part 1 after its second early round at c95da682 (the check of a save removed; 34 older tests set again on the owner's word), and U7 corrected at 322674c6, both with their reviewers again (s34-p1-c.patch.txt, s34-u37-b.patch.txt).",
+      "Stage 34 part 1 at c95da682 PASS on the whole after two early rounds; U7 at 322674c6 FAIL on one refused save, second early round sent (s34-rechecks-2.md).",
+      "Stage 34 part 2: units U4, U5 and U6 begun in three sessions on the owner's leave of 25 December to use further sessions, from Stage 33 in review with the four repairs joined (s34-briefs-u456.md, s34-j.patch.txt)."
     ],
     "assumptions": [],
     "reviewFindings": [
@@ -6357,8 +6380,8 @@
     "ciCheck": null,
     "nextAction": "Land the joined Stage 33, second reviewer, one batch of corrections"
   },
-  "parent": "8485bf864ea42aa3d20d97d78c8d98b7687d9fee",
+  "parent": "1b0981d4b0d43284d07df4d2a6c3d07b2aec8aaa",
   "event": "save",
-  "nonce": "0c1178fc-74b7-4b30-80ef-53aef59e9a2f",
-  "recordedAt": "2026-12-25T21:50:21.478Z"
+  "nonce": "ebea6bf4-96d8-42a8-8380-b9c3fef7212b",
+  "recordedAt": "2026-12-25T21:53:40.244Z"
 }
