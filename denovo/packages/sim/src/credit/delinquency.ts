@@ -16,8 +16,9 @@
  *   caller says how its foreclosures run, until the property is taken (07 §8.3), or
  * - charged off whole, with what is expected back coming in over the months of `recoveries`.
  *
- * A loan that is behind pays nothing and earns nothing. When it catches up it pays the interest
- * it missed, which is income then.
+ * A loan that is behind pays nothing and earns nothing. When it catches up it pays all the
+ * interest it missed (`LoanGrid.arrears`, which moves from stage to stage with its loans), and
+ * that is income then. One that is charged off or put on modified terms never pays it.
  */
 import { MONTHS_PER_YEAR } from '../core/time';
 import { roundHalfAway } from '../core/money';
@@ -36,6 +37,9 @@ export interface DelinquencyFlows {
   readonly liquidated: Float64Array;
   /** Interest paid by loans that caught up, for the months they missed. */
   readonly curedInterest: Float64Array;
+  /** Of what loans behind had missed (`LoanGrid.arrears`): what of `curedInterest` was paid out of it, and what will never be paid. */
+  readonly arrearsPaid: Float64Array;
+  readonly forgone: Float64Array;
   /** Principal that became 30 days late, and that caught up from any stage. */
   readonly entered: Float64Array;
   readonly cured: Float64Array;
@@ -43,7 +47,7 @@ export interface DelinquencyFlows {
 
 export function createDelinquencyFlows(products: number): DelinquencyFlows {
   const each = () => new Float64Array(products);
-  return { chargedOff: each(), recoverable: each(), liquidated: each(), curedInterest: each(), entered: each(), cured: each() };
+  return { chargedOff: each(), recoverable: each(), liquidated: each(), curedInterest: each(), arrearsPaid: each(), forgone: each(), entered: each(), cured: each() };
 }
 
 /**
@@ -54,6 +58,8 @@ export function createDelinquencyFlows(products: number): DelinquencyFlows {
 export interface LoansApart {
   readonly paying: ArrayLike<number>;
   readonly late: ArrayLike<number>;
+  /** What of each stage's missed interest is theirs. */
+  readonly arrears?: ArrayLike<number>;
 }
 
 /**
@@ -64,11 +70,20 @@ export interface LoansApart {
  * program; and modified loans fail again or are seasoned.
  */
 export function stepDelinquency(model: CreditModel, grid: LoanGrid, bank: number, rates: LossRates, flows: DelinquencyFlows, apart?: LoansApart, workout?: Workout, guaranteed = -1): void {
-  const { products, tiers, buckets, quantized, balance, coupon, fresh, late, lost, modified } = grid;
+  const { products, tiers, buckets, quantized, balance, coupon, fresh, late, arrears, lost, modified } = grid;
   if (!late) throw new TypeError('stepDelinquency needs a grid that keeps what is behind');
   const whole = (amount: number) => (quantized ? roundHalfAway(amount) : amount);
   const first = bank * products * tiers * buckets;
   let at = 0;
+  /** Takes out of a stage the interest missed by `amount` of the `held` cents of the rest of the cohort in it, in proportion; the last of them takes all that is left. */
+  const missed = (slot: number, kept: number, amount: number, held: number): number => {
+    if (!arrears || !(amount > 0)) return 0;
+    const owed = (arrears[slot] as number) - (apart?.arrears ? (apart.arrears[kept] as number) : 0);
+    if (!(owed > 0)) return 0;
+    const interest = amount >= held ? owed : Math.min(owed, whole((owed * amount) / held));
+    arrears[slot] = (arrears[slot] as number) - interest;
+    return interest;
+  };
   for (let p = 0; p < products; p++) {
     const card=grid.issuing?.[p];
     const line = grid.securedLine?.product === p ? grid.securedLine : undefined;
@@ -94,6 +109,8 @@ export function stepDelinquency(model: CreditModel, grid: LoanGrid, bank: number
     let recoverable = 0;
     let liquidated = 0;
     let curedInterest = 0;
+    let arrearsPaid = 0;
+    let forgone = 0;
     let entered = 0;
     let cured = 0;
     let awaiting = 0;
@@ -112,6 +129,11 @@ export function stepDelinquency(model: CreditModel, grid: LoanGrid, bank: number
         // Loans kept one by one move from stage to stage on their own: what moves here is the rest of the cohort.
         const kept = apart ? at * LATE_SLOTS : 0;
         const behind = lateIn(late, cell);
+        // A card pays its months missed at the month's rate: nothing is kept against it, and what stood from before it had a statement of its own is given up.
+        if (card && arrears && behind > 0) for (let s = 0; s < LATE_SLOTS; s++) {
+          forgone += arrears[slot + s] as number;
+          arrears[slot + s] = 0;
+        }
         // Loans on modified terms have their own odds: they fail again, or pay until they are loans like any other.
         const eased = modified ? (modified[cell] as number) : 0;
         // A loan made this month has had no time to miss a payment.
@@ -182,7 +204,11 @@ export function stepDelinquency(model: CreditModel, grid: LoanGrid, bank: number
             }
             late[slot + LATE.days90] = (late[slot + LATE.days90] as number) - off - back;
             cured += back;
-            curedInterest += back * monthly * 3;
+            if (card) curedInterest += back * monthly * 3;
+            else {
+              forgone += missed(slot + LATE.days90, kept + LATE.days90, off, at90);
+              arrearsPaid += missed(slot + LATE.days90, kept + LATE.days90, back, at90 - off);
+            }
           }
         }
         if (eased > 0 && workout && modified) {
@@ -229,6 +255,7 @@ export function stepDelinquency(model: CreditModel, grid: LoanGrid, bank: number
               const written = whole(eases * (terms.forgiven[p] as number));
               const goesOn = eases - written;
               late[slot + LATE.days60] = (late[slot + LATE.days60] as number) - eases;
+              forgone += missed(slot + LATE.days60, kept + LATE.days60, eases, at60);
               at60 -= eases;
               if (written > 0) {
                 const back = collections ? 0 : whole(written * (terms.recovered[p] as number));
@@ -251,24 +278,35 @@ export function stepDelinquency(model: CreditModel, grid: LoanGrid, bank: number
             late[slot + LATE.days60] = (late[slot + LATE.days60] as number) - on - back;
             late[slot + LATE.days90] = (late[slot + LATE.days90] as number) + on;
             cured += back;
-            curedInterest += back * monthly * 2;
+            if (card) curedInterest += back * monthly * 2;
+            else {
+              const further = missed(slot + LATE.days60, kept + LATE.days60, on, at60);
+              if (arrears) arrears[slot + LATE.days90] = (arrears[slot + LATE.days90] as number) + further;
+              arrearsPaid += missed(slot + LATE.days60, kept + LATE.days60, back, at60 - on);
+            }
           }
           // 30 days late and in trouble: 60 days late now.
           const troubled = (late[slot + LATE.troubled] as number) - (apart ? (apart.late[kept + LATE.troubled] as number) : 0);
           if (troubled > 0) {
             late[slot + LATE.days60] = (late[slot + LATE.days60] as number) + troubled;
             late[slot + LATE.troubled] = (late[slot + LATE.troubled] as number) - troubled;
+            if (arrears && !card) arrears[slot + LATE.days60] = (arrears[slot + LATE.days60] as number) + missed(slot + LATE.troubled, kept + LATE.troubled, troubled, troubled);
           }
           // 30 days late for a missed payment: some catch up.
-          const missed = (late[slot + LATE.missed] as number) - (apart ? (apart.late[kept + LATE.missed] as number) : 0);
-          if (missed > 0) {
+          const missedNow = (late[slot + LATE.missed] as number) - (apart ? (apart.late[kept + LATE.missed] as number) : 0);
+          if (missedNow > 0) {
             // Where a program is on offer, some who would have caught up stay behind to be offered it (07 §8.4): they are 60 days late now.
-            const stays = induced > 0 ? whole(missed * induced) : 0;
+            const stays = induced > 0 ? whole(missedNow * induced) : 0;
             if (stays > 0) late[slot + LATE.days60] = (late[slot + LATE.days60] as number) + stays;
-            const back = card?missed:whole((missed - stays) * lateCure);
+            const back = card?missedNow:whole((missedNow - stays) * lateCure);
             late[slot + LATE.missed] = (late[slot + LATE.missed] as number) - back - stays;
             cured += back;
-            curedInterest += back * monthly;
+            if (card) curedInterest += back * monthly;
+            else {
+              const waits = missed(slot + LATE.missed, kept + LATE.missed, stays, missedNow);
+              if (arrears) arrears[slot + LATE.days60] = (arrears[slot + LATE.days60] as number) + waits;
+              arrearsPaid += missed(slot + LATE.missed, kept + LATE.missed, back, missedNow - stays);
+            }
           }
         }
         // Performing loans that fall behind this month: those in trouble, and of the rest those who only miss a payment.
@@ -308,7 +346,9 @@ export function stepDelinquency(model: CreditModel, grid: LoanGrid, bank: number
     flows.chargedOff[p] = chargedOff;
     flows.recoverable[p] = recoverable;
     flows.liquidated[p] = liquidated;
-    flows.curedInterest[p] = whole(curedInterest);
+    flows.curedInterest[p] = whole(curedInterest) + arrearsPaid;
+    flows.arrearsPaid[p] = arrearsPaid;
+    flows.forgone[p] = forgone;
     flows.entered[p] = entered;
     flows.cured[p] = cured;
     if (workout) {

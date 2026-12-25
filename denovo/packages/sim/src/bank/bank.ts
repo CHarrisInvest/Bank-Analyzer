@@ -20,6 +20,7 @@ import type { Catalog } from './catalog';
 import { createDepositBook, type DepositBook } from './deposit-book';
 import { createFeeState, type FeeState } from './fees';
 import { createLoanBook, type LoanBook } from './loan-book';
+import { arrearsProblem } from './arrears';
 import { materialProblem } from './material';
 import { propertyCarried, workoutProblem } from './workouts';
 import { heldForSale } from './sales';
@@ -291,6 +292,8 @@ export function checkBank(catalog: Catalog, bank: PlayerBank, projection=false):
   // Each loan kept one by one is a part of its cohort.
   const apart = materialProblem(catalog, grid, loans.material, failures.length===0);
   if (apart) failures.push(`${bank.name}: ${apart}`);
+  const missed = arrearsProblem(grid, loans.arrears);
+  if (missed) failures.push(`${bank.name}: ${missed}`);
   // Property taken in foreclosure is carried in its own account; what is in foreclosure and on modified terms is a part of its cohort.
   tie('other real estate owned', propertyCarried(loans.workouts), catalog.roles.otherRealEstateOwned, 1);
   const worked = workoutProblem(catalog, grid, loans.workouts);
