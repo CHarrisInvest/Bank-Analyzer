@@ -8,12 +8,12 @@ import {ratePositions,RATE_LINES} from '../src/bank/rate-positions';
 import {fundingStandingOf} from '../src/game/sales';
 import {creditQualityView} from '../src/game/credit-views';
 import {reportingMonth} from '../src/game/reporting';
-import {ask,balance,bench,child,company,desk,last,need,sub,takes,terms} from '../bin/community';
-import {bankConfig} from '@denovo/config';
+import {ask,balance,bench,child,company,desk,last,need,sub,takes} from '../bin/community';
+import {bankConfig,type BusinessTerms} from '@denovo/config';
 
 // Every reader of the bank's books, beside the same bank whose desk holds nothing (9.18.4, lessons 4).
 const b=bench(),{engine,play,sign}=b,c=engine.catalog,q=bankConfig.community;
-const saved=<T>(make:()=>GameState)=>{let bytes:Uint8Array|undefined;return ()=>engine.load(bytes??=engine.save(make()));};
+const saved=(make:()=>GameState)=>{let bytes:Uint8Array|undefined;return ()=>engine.load(bytes??=engine.save(make()));};
 const xs=[{amount:100000000,draws:4,months:60},{kind:'deposit' as const,amount:50000000,months:24}];
 const idle=saved(()=>b.working()),ready=saved(()=>{const s=b.working();sign(s,b.order(s,takes(...ask(s,xs))));return s;});
 const pair=saved(()=>{const s=ready();play(s,2);return s;}),plain=saved(()=>{const s=idle();ask(s,[]);play(s,2);return s;});
@@ -99,7 +99,7 @@ describe('what the bank holds in community development reaches every reader of i
 });
 
 describe('a corporation’s holdings',()=>{
- const run=(t:typeof terms,funded:number,parent:boolean)=>{const s=b.working(t,funded,parent?b.opening(true):undefined);b.send(s,takes(...ask(s,xs)));return s;};
+ const run=(t:BusinessTerms,funded:number,parent:boolean)=>{const s=b.working(t,funded,parent?b.opening(true):undefined);b.send(s,takes(...ask(s,xs)));return s;};
  it('of the bank: looked through for risk weights, inside the investment on its books',()=>{
   const s=run(sub,200000000,false),items=need(s.bank.capital).items,own=netAssets(c,child(s).ledger.balances);
   expect(balance(engine,s.bank.ledger,'1476')).toBe(0);

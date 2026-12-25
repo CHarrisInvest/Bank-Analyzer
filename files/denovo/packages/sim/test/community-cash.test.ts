@@ -10,13 +10,13 @@ import {beforeCommunity} from './previous-books';
 import {ask,balance,bench,bounds,child,company,desk,last,need,partner,route,sub,takes,terms} from '../bin/community';
 
 const b=bench(),{engine,play,sign}=b,c=engine.catalog;
-const saver=(e:typeof engine)=><T>(make:()=>GameState)=>{let bytes:Uint8Array|undefined;return ()=>e.load(bytes??=e.save(make()));};
+const saver=(e:typeof engine)=>(make:()=>GameState)=>{let bytes:Uint8Array|undefined;return ()=>e.load(bytes??=e.save(make()));};
 const saved=saver(engine),status=(s:GameState,i=0)=>need(s.businesses.cases[i]).status;
 const bank=saved(()=>b.working()),cdc=saved(()=>b.working(sub,200000000)),parent=saved(()=>b.working(company,250000000));
-/** Money leaves the corporation outside the engine's own steps, as a bill of its first month might have taken it, so that `left` cents remain. Its books stay whole: the cost is this month's. */
+/** Money leaves the corporation outside the engine's own steps, straight out of its capital, so that `left` cents remain. No cost, and no tax on it. */
 function drain(s:GameState,left:number){
  const x=child(s),n=cents(balance(engine,x.ledger,'1120')-left);
- if(n>0)post(c.chart,x.ledger,{period:s.meta.monthIndex,phase:'opex',source:'community.office',lines:[debit('8390',n),credit('1120',n)]});
+ if(n>0)post(c.chart,x.ledger,{period:s.meta.monthIndex,phase:'opex',source:'community.office',lines:[debit(c.roles.surplus,n),credit('1120',n)]});
  return s;
 }
 /** The month's steps of the desk by hand, for a case the engine's own play reaches only after years. */
@@ -51,8 +51,10 @@ describe('a payment that falls due without the cash for it',()=>{
   while(s.meta.monthIndex%3)e.play(s);
   const {federal,state}=need(child(s).history.at(-1)).tax,owed=child(s).tax.payable,interest=Math.round(100000000*need(last(s).book[0]).rate/12);
   expect([owed>0,federal.unpaid+state.unpaid]).toEqual([true,owed]);
-  const month=()=>loose.advance(s,{target:{months:1},stopOn:[]}),bills=last(s).cost;
-  drain(s,1000-interest+bills);month();
+  const month=()=>loose.advance(s,{target:{months:1},stopOn:[]});
+  drain(s,1000-interest);month();
+  // Its bills yield to the tax already owed.
+  expect(last(s)).toMatchObject({paid:0,unpaid:last(s).cost});
   // The federal part first, as far as the thousand cents go; the rest is told and stops intake.
   expect(child(s).history.at(-1)).toMatchObject({late:{federal:federal.unpaid-1000,state:state.unpaid},settlement:{federal:{paid:1000},state:{paid:0}}});
   expect(balance(loose,child(s).ledger,'1120')).toBe(0);
@@ -92,7 +94,8 @@ describe('failures',()=>{
  it('are lost once, booked against the allowance, and end with the register, the ledger and the reports agreeing',()=>{
   const s=e.working(terms);
   e.sign(s,e.order(s,takes(...ask(s,[{amount:100000000,draws:4},{kind:'deposit',amount:50000000}]))));
-  let off=0,back=0,provision=0,cash=0,from=s.meta.monthIndex;
+  let off=0,back=0,cash=0;
+  const from=s.meta.monthIndex;
   e.play(s);
   for(let m=0;m<40&&last(s).book.length;m++){
    const stay=e.engine.load(e.engine.save(s));
@@ -104,7 +107,7 @@ describe('failures',()=>{
    if(h.book.some(x=>x.kind==='loan'&&x.late>=3))expect(need(s.bank.capital).items.find(x=>x.id==='community:1:late')).toMatchObject({weight:1.5,exposure:need(s.bank.community).late});
    if(h.book.some(x=>x.kind==='deposit'&&x.late))expect(need(s.bank.capital).items.find(x=>x.id==='community:1:claims')).toMatchObject({weight:1});
   }
-  provision=desk(s).history.filter(h=>h.month>=from).reduce((n,h)=>n+h.provision,0);
+  const provision=desk(s).history.filter(h=>h.month>=from).reduce((n,h)=>n+h.provision,0);
   expect(last(s).book).toEqual([]);
   expect(off).toBeGreaterThan(0);
   // Everything paid out came back or was lost, once, and every loss was provided for.

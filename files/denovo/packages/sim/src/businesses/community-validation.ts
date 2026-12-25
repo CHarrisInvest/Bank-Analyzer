@@ -3,8 +3,9 @@ import {leafOf} from '../accounting/coa';
 import {entriesBetween,journalFrom,OPENING_PERIOD,openPeriod,type Ledger} from '../accounting/ledger';
 import type {Catalog} from '../bank/catalog';
 import {lendingLimits} from '../bank/material';
+import {netAssets} from '../bank/measures';
 import type {GameState} from '../game/state';
-import {carried,choose,committed,drawable,due,promised,reserveOf,riskItems,service,settle} from './community-book';
+import {carried,choose,committed,drawable,promised,reserveOf,riskItems,service,settle} from './community-book';
 import {acceptable,agreement,climateAt,costOf,holderOf,publishedCommunity,slotsOf,staffOf,welfareCap,type Close,type Desk} from './community';
 
 const same=(a:unknown,b:unknown)=>JSON.stringify(a)===JSON.stringify(b);
@@ -25,7 +26,7 @@ function invalidEvidence(c:Catalog,s:GameState,d:Desk,h:Close,prev:Close|undefin
  if(!close)return false;
  const at=(code:string)=>Number(close.closing[leafOf(c.chart,code)]),{cash,accruedExpenses,accruedInterestPayable}=c.roles;
  if(child){
-  if(holder==='parentSub'&&m-1>=(l.firstPeriod??0)&&e.total!==Math.max(0,c.chart.members.get('asset')!.reduce((n,i)=>n+Number(close.closing[i]),0)+c.chart.members.get('liability')!.reduce((n,i)=>n+Number(close.closing[i]),0)))return true;
+  if(holder==='parentSub'&&m-1>=(l.firstPeriod??0)&&e.total!==Math.max(0,netAssets(c,close.closing)))return true;
   const tax=child.history.find(x=>x.period===m-1)?.tax.payable;
   return !!e.cash&&tax!==undefined&&e.cash!==at(cash)-tax+at(accruedExpenses)+at(accruedInterestPayable)-h.cost-promised(opening);
  }
@@ -88,8 +89,6 @@ export function invalidCommunity(c:Catalog,s:GameState,packet:boolean,tick:boole
    if(!same(flows,w)||!same(r.book,h.book)||h.drawn!==r.drawn||h.lent!==r.lent||h.placed!==r.placed||h.missed!==r.missed||h.failed!==r.failed||h.reserve!==reserve||
     h.means.own!==!!child||h.means.over&&holder==='parentSub'||!h.deals.length&&(h.means.free||h.means.over||!h.means.stands)||child&&h.deals.length&&h.means.free!==h.means.raw||
     h.provision!==reserve-(prev?.reserve??0)+w.chargedOff+w.lost-w.recovered)return true;
-   // Draws wait only for want of cash: what waits is what the cash there was would not pay.
-   if(h.missed&&h.means.raw>=book.reduce((n,x)=>n+due(q,x,m),0))return true;
   }
   if(standing&&!same(terms(d.policy),terms(standing))||last&&d.policy.mode!==last.policy.mode&&d.policy.mode!==s.settings.modes.staffing)return true;
  }

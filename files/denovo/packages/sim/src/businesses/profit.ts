@@ -5,7 +5,7 @@ import {insurerTeam} from './insurer';
 import {statutoryAt} from './insurer-capital';
 import {communityLines} from '@denovo/config';
 import {agreement,team as communityTeam,type Close as CommunityClose} from './community';
-import {carried,life,riskItems} from './community-book';
+import {carried,life} from './community-book';
 import {commissions} from './books';
 import {dealerExpense} from './brokerage-books';
 import {performing} from './lease-book';

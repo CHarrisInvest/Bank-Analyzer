@@ -7,7 +7,7 @@ import {netAssets} from '../src/bank/measures';
 import {ask,balance,bench,child,company,desk,last,limits,need,partner,sub,takes,terms} from '../bin/community';
 
 const b=bench(),{engine,play,sign}=b,c=engine.catalog;
-const saved=<T>(make:()=>GameState)=>{let bytes:Uint8Array|undefined;return ()=>engine.load(bytes??=engine.save(make()));};
+const saved=(make:()=>GameState)=>{let bytes:Uint8Array|undefined;return ()=>engine.load(bytes??=engine.save(make()));};
 const bank=saved(()=>b.working()),cdc=saved(()=>b.working(sub,150000000)),parent=saved(()=>b.working(company,250000000));
 /** Total capital whose limit is exactly this many cents, and one cent of limit less. */
 const capitalFor=(cap:number)=>Math.ceil(cap/.15);

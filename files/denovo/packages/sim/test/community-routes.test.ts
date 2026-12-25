@@ -7,7 +7,7 @@ import {allocate,unpack} from '../src/businesses/profit';
 import {ask,balance,bench,bounds,child,company,desk,last,mandate,need,partner,route,sub,takes,terms} from '../bin/community';
 
 const b=bench(),{engine,play,sign}=b,c=engine.catalog;
-const saved=<T>(make:()=>GameState)=>{let bytes:Uint8Array|undefined;return ()=>engine.load(bytes??=engine.save(make()));};
+const saved=(make:()=>GameState)=>{let bytes:Uint8Array|undefined;return ()=>engine.load(bytes??=engine.save(make()));};
 const start=saved(()=>b.opening()),holding=saved(()=>b.opening(true));
 const status=(s:GameState)=>need(s.businesses.cases.at(-1)).status;
 const launch=(s:GameState,t:BusinessTerms)=>({business:{id:s.businesses.next,month:s.meta.monthIndex,action:'launch' as const,terms:t}});
