@@ -2,21 +2,21 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1076,
+  "sequence": 1077,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-25T21:24:55.986Z"
+    "heartbeat": "2026-12-25T21:31:01.139Z"
   },
   "base": "06e7a26c436538de65400e2eaa087b21d2746f0b",
-  "candidate": "a65d0be68051da47d6410471e516e88b91373fa3",
+  "candidate": "9030fbfcb2a7cf5adce1513c183b0a4f22a9bc5e",
   "files": [
     {
       "path": "denovo/README.md",
       "mode": "100644",
-      "blob": "c6996140419146747bdbcf4bb67d7f3d0ecbd603",
-      "bytes": 617739,
-      "sha256": "31b577c18a5ec8a4a9a856756837f3a40516440350b1b6ad65bb43a3e9936e07"
+      "blob": "423defd22c12e2b7e0317baf6f2f7254f698d4ac",
+      "bytes": 618645,
+      "sha256": "9f41cd759c8b31f0ab5d922a4d8021a10484e2ef77f3ac2efb744642c0682916"
     },
     {
       "path": "denovo/packages/config/data/businesses/authority.json",
@@ -329,9 +329,9 @@
     {
       "path": "docs/spec/24_design_decisions_and_realism_notes.md",
       "mode": "100644",
-      "blob": "eec6663aa0e078cc80d6b2c29433c69be9d151e6",
-      "bytes": 1198474,
-      "sha256": "6e3d07d7304be67860a42d86bd41151158c9b15d4dc91e4c66ab09276b8142ec"
+      "blob": "4d32640395fe61406b6da8880e4b12b2e6ed1d2c",
+      "bytes": 1198900,
+      "sha256": "93e90b2015866b49d6a2fdb799762af420e3ac3fcfb2372623723581f4149c60"
     },
     {
       "path": "docs/spec/26_automation_and_delegation.md",
@@ -343,9 +343,9 @@
     {
       "path": "docs/spec/LESSONS_FOR_BUILDERS.md",
       "mode": "100644",
-      "blob": "ec0ae81246d9bf12e397dbc883067d0f8df1f7d9",
-      "bytes": 8626,
-      "sha256": "3d44bbdf0d72c9b6e7d21702ca646a466f97576f2481f652e96375b03075ae6d"
+      "blob": "b69ab72de64cd28bffa7b9c22f68bd7c15e8d565",
+      "bytes": 8916,
+      "sha256": "b1af7667f3c58077caea80e8be9d272fdf1b988c7b3634cbd4a7dcd9f2c967ee"
     },
     {
       "path": "docs/spec/OWNER_DECISIONS.md",
@@ -5404,6 +5404,13 @@
       "sha256": "29c064325b6e3ad38ebf526deea0c8e926ca4091c5e5082dd7a4c52fd26f1a27"
     },
     {
+      "path": "s33-e.patch.txt",
+      "mode": "100644",
+      "blob": "a008254a9e7cb08647d22b70148a774d028b8e86",
+      "bytes": 415411,
+      "sha256": "9740be5e6c4b5a29f9be0230a37d78411d6f6244beffb335b04605fe7f5a17a7"
+    },
+    {
       "path": "s33-e1-recheck.md",
       "mode": "100644",
       "blob": "715298c705a634d81e72a19e3dddd8e981757638",
@@ -5950,8 +5957,8 @@
     "ciCheck": null,
     "nextAction": "Five tests; W13; chain on GitHub on the final tree; records; commit Stage 32"
   },
-  "parent": "690d2f1f109515f28bfd972efdfce55a89903829",
+  "parent": "338b9ceb721f1b4e3981f30aed21892a9434129a",
   "event": "save",
-  "nonce": "6f8ac1a3-3f17-455c-bfd1-4a8dafab2c73",
-  "recordedAt": "2026-12-25T21:24:55.986Z"
+  "nonce": "5c38f757-ba08-44d4-b2b9-97453739d8bc",
+  "recordedAt": "2026-12-25T21:31:01.139Z"
 }

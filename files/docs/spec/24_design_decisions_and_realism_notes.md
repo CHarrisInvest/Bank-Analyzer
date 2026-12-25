@@ -13960,6 +13960,6 @@ tests of rules the reviews had found untested or half tested. No arithmetic move
 | Sums outside the engine | The early review's, 475 months, and the full review's, some 3,200 months in 34 games and more: bills, credits, deposits, fees, tax, group and capital to the cent |
 | On GitHub before the correction, run 51819444924, tree fd40256b | 4,706 tests, lint, types and every example passed, and all 100 deliberate errors caught. 183 runs of long play: five of altered saves failed, on tax support figures of a closed month that still loaded; the rest none bad |
 | The version the final review passed on GitHub, run 51841653141, tree 26a39761 | 4,723 tests, lint, types and every example passed. 195 runs of long play, none bad. All 118 deliberate errors caught |
-| Default game, 24 / 120 months | To be filled by the coordinator |
-| W13, on this machine alone | To be filled by the coordinator |
-| The final version on GitHub with the chain, its fourteen steps on several machines; the timed ten-year game here; CI | To be filled by the coordinator |
+| Default game, 24 / 120 months | `f83a3d6d581c357b` / `993d6f234de26eb9`, Stage 31’s, so no pin moves; $83,920.47 in the quarter to month 36 |
+| W13, on this machine alone | Forecast 176 → 174 ms (−1.1%), preview 197 → 204, mean month 884 → 926, slowest quarter-end 1,268 → 1,316. The strict 150 ms is missed before as after (STATUS open item 6) |
+| The final version on GitHub with the chain, its fourteen steps on several machines; the timed ten-year game here; CI | Run 51847980199, tree a65d0be6: 4,731 tests and 88 browser tests, 195 runs of long play, 126 deliberate errors, all 14 steps passed. Timed: forecast 192 ms and preview 238 ms, within the stage’s 225 and 450. CI: the DONE record |

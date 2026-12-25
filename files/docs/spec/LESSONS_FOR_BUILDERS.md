@@ -52,3 +52,4 @@ start printed, after looking at that id with `ps -p`. On 24 December 2026 a comp
 27. (25 December 2026) Every kind of holding a rule touches has a test: the bank's own, led, titled, SBA, held one by one, in a desk's own book. Stage 33 was right in all and tested in some.
 28. (25 December 2026) An inherited rule a new stage makes show is reported with its size and left alone; it goes to the owner, never into the stage, where "off = base" would be lost.
 29. (25 December 2026) A test's report (`.vitest/`) or any other file a tool leaves in the tree stops the recovery tool's saves: look at `git status` before handing over.
+30. (25 December 2026) A run of long play that the clock cut off prints nothing, and no news is not good news: count the runs that gave a result, and play the others to their end before saying "none bad". Five of Stage 32 were read as sound that way for two versions, until the last count.
