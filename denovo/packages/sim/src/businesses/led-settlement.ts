@@ -23,7 +23,8 @@ import type { Book, Plan, Tape } from './syndications';
 type Settlement = ReturnType<OpenIndustryMonth['settle']>;
 type Funded = Extract<ReturnType<typeof subscribeLoan>, { funded: true }>;
 type Delivery = IndustrySettlement['deliveries'][number];
-type Observation = { reading: LeadReading; stage: number; modified: boolean };
+/** `arrears`, of a piece behind as the month opened: what it had missed, all of which it pays if it catches up. */
+type Observation = { reading: LeadReading; stage: number; modified: boolean; arrears?: MaterialLoan['arrears'] };
 export interface LedTitle { loan: LedRight; stage: number }
 interface Sale { readonly file: MaterialLoan; readonly match: LoanMatch }
 export interface LedTape {
@@ -70,7 +71,7 @@ export function readLedOpening(s: GameState, rights: readonly { loan: LedRight }
       file.balance > 0 && file.balance <= primary.balance && !file.lead && !file.sbaSold);
     else check(primary.paying || !primary.balance);
     seen.add(primary.loan);
-    return [{ loan: structuredClone(loan), begin: observe(s, primary.loan, primary.rate) }];
+    return [{ loan: structuredClone(loan), begin: { ...observe(s, primary.loan, primary.rate), ...(file?.arrears && { arrears: file.arrears }) } }];
   });
 }
 
@@ -109,8 +110,8 @@ function receipt(tape: Tape, title: LedTitle, i: number, month: number): LedRece
   } else if (first) {
     check(first.before === begin.reading.balance && events.length <= 2);
     if (first.kind === 'cured') {
-      const missed = begin.stage === LATE.missed ? 1 : begin.stage === LATE.days60 ? 2 : begin.stage === LATE.days90 ? 3 : 0;
-      check(missed && first.months === missed && first.monthly === close.reading.rate / 12 &&
+      const least = begin.stage === LATE.missed ? 1 : begin.stage === LATE.days60 ? 2 : begin.stage === LATE.days90 ? 3 : Infinity;
+      check(begin.arrears && begin.arrears.months >= least && first.months === begin.arrears.months && first.interest === begin.arrears.interest &&
         events.length === 1 && close.reading.paying);
     } else {
       check((waiting || (begin.stage === LATE.days90 && first.kind === 'charged')) &&

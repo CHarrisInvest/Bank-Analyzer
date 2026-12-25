@@ -155,7 +155,7 @@ describe('real participant books at 11a', () => {
     expect(service(40000, false).journal[0]).toMatchObject({ cash: 0, interest: 0 });
     // 1,200 catch-up less 25 plus 294 at the paying endpoint.
     expect(service(40000, true, [{ loan: 7, kind: 'cured', before: 40000, amount: 0, months: 2,
-      monthly: 0.01 }]).journal[0]).toMatchObject({ cash: 1469, interest: 1469 });
+      interest: 800 }]).journal[0]).toMatchObject({ cash: 1469, interest: 1469 });
     expect(service(30000, true).journal[0]).toMatchObject({ cash: 15514, interest: 514 });
     service(30000, false);
     expect(service(21000, false, [{ loan: 7, kind: 'charged', before: 30000, amount: 9000 }])

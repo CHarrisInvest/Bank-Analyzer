@@ -198,7 +198,7 @@ describe('retained positions at close and at the next lock', () => {
     const missed = step(assumed, 30000, false);
     expect(panel(missed.loan).positions[key]).toMatchObject({ face: 50000, basis: 100 });
     const cure = step(missed.loan, 30000, true,
-      [{ loan: 7, kind: 'cured', before: 30000, amount: 0, months: 1, monthly: 0.01 }]);
+      [{ loan: 7, kind: 'cured', before: 30000, amount: 0, months: 1, interest: 300 }]);
     expect(panel(cure.loan).positions[key]).toMatchObject({ face: 50000, basis: 67 });
     const cut = step(missed.loan, 15000, false, [{ loan: 7, kind: 'charged', before: 30000, amount: 15000 }]);
     const held = panel(cut.loan);

@@ -17,6 +17,7 @@
  * in any mode, and it neither refuses nor changes the player's own order, which is carried out
  * exactly as it is for a bank with no desk.
  */
+import { interrupted } from '../shocks/interrupted';
 import { purchaseRule, syndicationOrder, syndicationPolicy, type BusinessCase, type PurchaseRule, type SyndicationMandate, type SyndicationOrder, type SyndicationPolicy } from '@denovo/config';
 import { judgeOrders, proposeTerms, ruleInForce, type BuyBounds, type BuyFacts, type BuyRule, type JudgedOrder, type KnownOffer, type ProposedTerms } from '../agents/syndication-policy';
 import { credit, debit, openPeriod, periodRecord, post, type Ledger } from '../accounting/ledger';
@@ -253,7 +254,7 @@ export function lockSyndications(c: Catalog, s: GameState, traded = true) {
     if (o?.renew) d.expires = o.renew.expires;
     if (o?.policy) d.policy = o.policy;
     const policy = policyInForce(c, s, d.policy);
-    const finding = !s.compliance.strength.every((x) => x >= c.config.service.compliance) || !!s.incidents.tail;
+    const finding = !s.compliance.strength.every((x) => x >= c.config.service.compliance) || interrupted(s, d.id);
     if (b.status === 'effective' && (finding || month >= d.expires)) {
       b.status = 'suspended';
       log(s, b, 'Leading suspended. Servicing continues. Renew the agreement and clear findings before an explicit restart.', true);
