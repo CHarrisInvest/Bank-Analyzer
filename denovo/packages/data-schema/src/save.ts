@@ -10,8 +10,8 @@ const identitySchema = z.strictObject({
 });
 export type SaveIdentity = z.infer<typeof identitySchema>;
 
-/** Layout 114 adds the title company: its files by month, people, other states’ licenses, mistakes, the title insurer’s money and closes. No account is new. */
-export const SAVE_VERSION = 114;
+/** Layout 113 adds community development: desks, their loans to funds and deposits at banks by close, shares of tax credit funds with their credits by year, and seven accounts. */
+export const SAVE_VERSION = 113;
 export const SAVE_FORMAT = 'denovo-save';
 
 /**

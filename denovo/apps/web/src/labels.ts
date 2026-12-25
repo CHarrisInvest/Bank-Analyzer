@@ -45,6 +45,9 @@ export const LOAN_FAMILY_NAMES: Record<LoanFamily, string> = {
   specialty: 'Other lending',
 };
 
+/** Kinds of lending as the bank's loans are counted: its products' and, apart from them, its loans to community development funds. */
+export const LOAN_KIND_NAMES: Record<LoanFamily | 'community', string> = { ...LOAN_FAMILY_NAMES, community: 'Community development funds' };
+
 /** The market rates a loan is priced from, as they read in a sentence. */
 export const BENCHMARK_NAMES: Record<BenchmarkId, string> = {
   fedFunds: 'the federal funds rate',

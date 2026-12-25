@@ -2,8 +2,6 @@ import type {Desk as SwapDesk} from './swaps';
 import type {Desk as UnderwritingDesk} from './capital-markets';
 import type {Desk as InsurerDesk} from './insurer';
 import type {Desk as CommunityDesk} from './community';
-import type {Desk as TitleCompanyDesk} from './title-company';
-import {owedAt} from './title-company';
 import {INSURANCE} from './insurer-capital';
 import type {Desk as SyndicationDesk} from './syndications';
 import type {Desk as TrustDesk} from './securitization';
@@ -61,7 +59,7 @@ export interface EntityClose {
   period: number;
   tax: ReturnSchedule;
   settlement: Record<'federal' | 'state', { paid: number; refunded: number }>;
-  /** Tax of an insurer, a community development corporation or a title company that was due and has to wait for cash, where there is any. */
+  /** Tax of an insurer or a community development corporation that was due and has to wait for cash, where there is any. */
   late?: TaxDue;
   flows: Flows;
   order: EntityOrder | null;
@@ -90,7 +88,6 @@ export interface EntityBooks {
   underwriters?:UnderwritingDesk[];
   insurers?:InsurerDesk[];
   communities?:CommunityDesk[];
-  titleCompanies?:TitleCompanyDesk[];
   syndications?:SyndicationDesk[];
   trusts?:TrustDesk[];
   leases?:LeaseDesk[];
@@ -125,7 +122,6 @@ export function compactEntities(b: EntityBooks, keep: number): EntityBooks {
     ...(b.underwriters?{underwriters:b.underwriters.map(d=>({...d,history:d.history.slice(-keep)}))}:{}),
     ...(b.insurers?{insurers:b.insurers.map(d=>({...d,history:d.history.slice(-keep)}))}:{}),
     ...(b.communities?{communities:b.communities.map(d=>({...d,history:d.history.slice(-keep)}))}:{}),
-    ...(b.titleCompanies?{titleCompanies:b.titleCompanies.map(d=>({...d,history:d.history.slice(-keep)}))}:{}),
     ...(b.syndications?{syndications:b.syndications.map(d=>({...d,history:d.history.slice(-keep)}))}:{}),
     ...(b.trusts?{trusts:b.trusts.map(d=>({...d,history:d.history.slice(-keep)}))}:{}),
     ...(b.leases?{leases:b.leases.map(d=>({...d,history:d.history.slice(-keep),evidence:d.evidence.slice(-keep-101)}))}:{}),
@@ -184,6 +180,12 @@ export function taxDue(x: Subsidiary, m: number, quarter = m % MONTHS_PER_QUARTE
 }
 /** Tax that stood unpaid past its due date at the close of `m`. */
 export const taxLate = (x: Subsidiary | undefined, m: number) => { const due = x && taxDue(x, m + 1, false); return due ? due.federal + due.state : 0; };
+/** Whether what a subsidiary's next payment starts from is other than its last return left: at a year's end a claim on either authority becomes one refund. */
+export function taxMoved(x: Subsidiary, yearEnd: boolean) {
+  const end = x.history.at(-1), { federalUnpaid, stateUnpaid, refundDue } = x.tax;
+  return !!end && ([[federalUnpaid, end.tax.federal.unpaid], [stateUnpaid, end.tax.state.unpaid]].some(([now, was]) => now !== (yearEnd ? Math.max(0, Number(was)) : was)) ||
+    refundDue !== end.tax.receivable + Math.min(0, federalUnpaid) + Math.min(0, stateUnpaid));
+}
 /** Whether its state has ended this insurer: its refund went with all it had, and none comes any more. */
 const refundGone = (b: EntityBooks, scope: number) => b.insurers?.find((d) => d.id === scope)?.history.at(-1)?.estate !== undefined;
 
@@ -295,7 +297,6 @@ export function eliminate(c: Catalog, record: PeriodRecord, books: EntityBooks |
     if (
       r.closing[at(c.roles.accruedExpenses)] !==
         -loan - (books.communities?.find(d=>d.id===x.scope)?.history.findLast(h=>h.month===record.period)?.unpaid??0) -
-          owedAt(books, x.scope, record.period) -
           (books.insurers?.find(d=>d.id===x.scope)?.history.findLast(h=>h.month===record.period)?.unpaid??0) - (books.underwriters?.find(d=>d.id===x.scope)?.history.findLast(h=>h.month===record.period)?.unpaid??0) - (books.swaps?.find(d=>d.id===x.scope)?.history.findLast(h=>h.month===record.period)?.unpaid??0) - (books.trusts?.find(d=>d.id===x.scope)?.history.findLast(h=>h.month===record.period)?.unpaid??0) - (books.services?.desks.find(d=>d.id===x.scope)?.history.findLast(h=>h.month===record.period)?.merchant?.restricted??0) - (books.leases?.find(d=>d.id===x.scope)?.history.findLast(h=>h.month===record.period)?.unpaid??0) - (books.servicing?.find(d=>d.id===x.scope)?.history.findLast(h=>h.month===record.period)?.unpaid??0) -
           (books.services?.desks.find((d) => d.id === x.scope)?.history.findLast((h) => h.month === record.period)
             ?.unpaid ?? 0) ||

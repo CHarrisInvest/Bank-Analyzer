@@ -2,7 +2,6 @@ import {invalidSwaps} from './swaps';
 import {bankerBars,invalidUnderwriting} from './capital-markets';
 import {invalidInsurers} from './insurer';
 import {invalidCommunity,invalidCredits} from './community-validation';
-import {invalidTitleCompanies} from './title-company';
 import {standingOf} from './insurer-capital';
 import {invalidSyndications} from './syndications';
 import {invalidTrusts} from './securitization';
@@ -44,7 +43,6 @@ export function businessProblem(catalog: Catalog, state: GameState, projection =
   if(invalidInsurers(catalog,state,projection,tick))return 'Invalid insurer close';
   if(invalidCommunity(catalog,state,projection,tick))return 'Invalid community development close';
   if(invalidCredits(catalog,state,projection,tick))return 'Invalid tax credits';
-  if(invalidTitleCompanies(catalog,state,projection,tick))return 'Invalid title company close';
   if(invalidSwaps(catalog,state,projection,tick))return 'Invalid customer swap close';
   if(invalidTrusts(catalog,state,projection,tick))return 'Invalid trust assignment, placement or distribution';
   if(invalidEquipment(catalog,state,projection,tick))return 'Invalid lease schedules, settlement or mandate';
@@ -84,7 +82,6 @@ export function businessProblem(catalog: Catalog, state: GameState, projection =
     last = c.id;
     if (c.offer) {
       const desk = state.entityBooks?.communities?.find(d=>d.id===c.id)??
-        state.entityBooks?.titleCompanies?.find(d=>d.id===c.id)??
         state.entityBooks?.services?.desks.find(d => d.id === c.id)??state.entityBooks?.syndications?.find(d=>d.id===c.id)??state.entityBooks?.underwriters?.find(d=>d.id===c.id)??state.entityBooks?.insurers?.find(d=>d.id===c.id)??state.entityBooks?.swaps?.find(d=>d.id===c.id)??state.entityBooks?.trusts?.find(d=>d.id===c.id)??state.entityBooks?.leases?.find(d=>d.id===c.id)??state.entityBooks?.sba?.find(d=>d.id===c.id)??state.mortgages?.find(d=>d.id===c.id)??state.entityBooks?.servicing?.find(d=>d.id===c.id);
       const o = c.offer;
       if (!desk || desk.paid === undefined || o.month <= desk.paid + 1 || o.month > next) return invalid;
@@ -101,7 +98,6 @@ export function businessProblem(catalog: Catalog, state: GameState, projection =
         source.terms.merchant?.model!==(c.terms.merchant?.model==='iso'?'referral':'iso')))return invalid;
       if(!source||source.id>=c.id||(source.terms.line!==p.id&&!(source.terms.line==='privateBanking'&&p.id==='networking'&&!lines.has(p.id)))||(!upgrade&&(source.terms.route.mode==='partner'||c.terms.route.mode!=='partner'||(source.terms.merchant&&c.terms.merchant?.model!=='referral')))||
         ![...(state.entityBooks?.communities??[]),
-          ...(state.entityBooks?.titleCompanies??[]),
           ...(state.entityBooks?.services?.desks.filter(d=>d.bank||source.terms.merchant||source.terms.agency)??[]),...(state.entityBooks?.syndications??[]),...(state.entityBooks?.underwriters??[]),...(state.entityBooks?.insurers??[]),...(state.entityBooks?.swaps??[]),...(state.entityBooks?.trusts??[]),...(state.entityBooks?.leases??[]),...(state.entityBooks?.sba??[]),...(state.mortgages??[]),...(state.entityBooks?.servicing??[])].some(d=>d.id===source.id&&(d.exit===c.signed||source.pending==='runoff'&&c.signed===next))||
         b.cases.some(other=>other.id<c.id&&other.converts===source.id))return invalid;
       // The partner's application carries the desk's agreement as it stood: a renewal given in the month of the conversion is seen only until that month is played.
@@ -109,7 +105,6 @@ export function businessProblem(catalog: Catalog, state: GameState, projection =
       if(from&&(!held||JSON.stringify({...held,expires:0})!==JSON.stringify({...from,expires:0})||
         held.expires<until||c.signed===next&&held.expires!==until))return invalid;
     }else if (lines.has(p.id)&&(!(c.terms.community||
-      c.terms.titleCompany||
       c.terms.syndication||c.terms.insurer||c.terms.underwriter||c.terms.swap||c.terms.arranger||c.terms.merchant||c.terms.platform||c.terms.agency||c.terms.ndfi||c.terms.abl||c.terms.warehouse||c.terms.lease||c.terms.correspondent)||b.cases.some(x=>x.id<c.id&&x.terms.line===p.id&&
       !['cancelled','refused'].includes(x.status)&&!discharged(state,x,c.signed)))) return invalid;
     if (!['cancelled','refused'].includes(c.status)) lines.add(p.id);
@@ -128,7 +123,6 @@ export function businessProblem(catalog: Catalog, state: GameState, projection =
       }
       const failed = c.reviews.some(r => r.granted === false) ||
         (((!!c.terms.community&&(!c.terms.community.accepted||!c.terms.community.approved||c.effective===null&&c.terms.community.expires<=Math.max(c.consent,expected.earliest)&&c.consent<next))||
-          (!!c.terms.titleCompany&&!c.terms.titleCompany.accepted)||
           (!!c.terms.syndication&&(!c.terms.syndication.accepted||!c.terms.syndication.approved||c.effective===null&&c.terms.syndication.expires<=Math.max(c.consent,expected.earliest)&&c.consent<next))||(!!c.terms.underwriter&&(!c.terms.underwriter.accepted||!c.terms.underwriter.approved||c.effective===null&&c.terms.underwriter.expires<=Math.max(c.consent,expected.earliest)&&c.consent<next))||(!!c.terms.swap&&(!c.terms.swap.accepted||!c.terms.swap.approved||c.effective===null&&c.terms.swap.expires<=Math.max(c.consent,expected.earliest)&&c.consent<next))||(!!c.terms.arranger&&(!c.terms.arranger.accepted||!c.terms.arranger.approved||c.terms.arranger.expires<=expected.earliest))||(!!c.terms.merchant&&!c.terms.merchant.accepted)||(!!c.terms.platform&&!c.terms.platform.accepted)||(!!c.terms.ndfi&&!c.terms.ndfi.accepted)||(!!c.terms.abl&&!c.terms.abl.accepted)||(!!c.terms.warehouse&&!c.terms.warehouse.accepted)||(!!c.terms.correspondent&&!c.terms.correspondent.accepted)||(!!c.terms.lease?.vendor&&(!c.terms.lease.vendor.accepted||c.effective===null&&c.terms.lease.vendor.expires<=Math.max(c.consent,expected.earliest)&&c.consent<next))||(!!c.terms.agency&&!c.terms.agency.accepted)||(!!c.terms.insurer&&!c.terms.insurer.accepted)||(!!c.terms.wealth?.dealer&&!c.terms.wealth.dealer.accepted)||(!!c.terms.wealth?.network&&!c.terms.wealth.network.accepted)||(!!c.terms.issuing&&!c.terms.issuing.accepted)||(!!c.terms.cards && !c.terms.cards.accepted)) && expected.earliest<next && c.status!=='cancelled');
       if (failed !== (c.status === 'refused')) return invalid;
       if (!failed && c.status !== 'cancelled') {

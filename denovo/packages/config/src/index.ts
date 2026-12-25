@@ -147,5 +147,4 @@ export * from './capital-markets';
 export * from './investment-bank';
 export * from './insurer';
 export * from './community';
-export * from './title-company';
 export * from './syndications';

@@ -5,9 +5,9 @@
  * credit model expects as things stand and why; and each product's loans by tier and by the
  * quarter they were made, with each vintage's losses through its life.
  */
-import { lossesExpected } from '../businesses/community';
+import { drawnByFunds, lossesExpected } from '../businesses/community';
 import { annualized, ratio } from '../accounting/period';
-import { CREDIT_DRIVERS, type CreditDriver, type LoanFamily } from '@denovo/config';
+import { CREDIT_DRIVERS, LOAN_FAMILIES, type CreditDriver, type LoanFamily } from '@denovo/config';
 import type { Catalog } from '../bank/catalog';
 import { titledLoans } from '../bank/loan-book';
 import { benchmarkRate } from '../bank/market-rates';
@@ -75,6 +75,8 @@ export interface CreditProductView extends PastDueView {
 export interface CreditQualityView extends PastDueView {
   /** Dollars. */
   readonly loans: number;
+  /** The same by kind of lending, dollars, adding up to them: loans to community development funds are no product's and a kind of their own. A kind the bank holds none of is left out. */
+  readonly byKind: readonly { readonly kind: LoanFamily | 'community'; readonly balance: number }[];
   readonly chargedOff: number;
   readonly recovered: number;
   readonly netChargeOffs: number;
@@ -245,6 +247,7 @@ export function creditQualityView(catalog: Catalog, regional: RegionalModel | nu
     expected += losses.now;
     cycle += losses.plain;
   }
+  const lending = drawnByFunds(state);
   const concentration = bankConcentration(catalog, state);
   const guidance = model.config.concentration;
   const sum = (values: Float64Array) => values.reduce((total, amount) => total + amount, 0);
@@ -252,8 +255,10 @@ export function creditQualityView(catalog: Catalog, regional: RegionalModel | nu
   const recovered = sum(book.recovered) + (community?.recovered ?? 0);
   const forUnfunded = sum(book.provisionUnfunded);
   const limits = catalog.config.player.allowance;
+  const kinds = LOAN_FAMILIES.map((kind) => ({ kind, balance: products.reduce((total, product) => total + (product.family === kind ? product.balance : 0), 0) }));
   return {
     loans: loans / CENTS,
+    byKind: [...kinds, { kind: 'community' as const, balance: (community?.loans ?? 0) / CENTS }].filter((row) => row.balance > 0),
     chargedOff: chargedOff / CENTS,
     recovered: recovered / CENTS,
     ...behind,
@@ -262,7 +267,7 @@ export function creditQualityView(catalog: Catalog, regional: RegionalModel | nu
     expectedRate: ratio(expected, loans),
     overCycle: loans > 0 ? cycle / loans : 0,
     allowance: { begin: (sum(book.allowanceBegin) + (community ? community.allowance - community.provision + community.chargedOff - community.recovered : 0)) / CENTS, provision: (sum(book.provision) - forUnfunded + (community?.provision ?? 0)) / CENTS, chargedOff: chargedOff / CENTS, recovered: recovered / CENTS, end: (sum(book.allowance) + (community?.allowance ?? 0)) / CENTS },
-    unfunded: { reserve: sum(book.unfunded) / CENTS, provision: forUnfunded / CENTS, commitments: (sum(undrawn) + (community?.unfunded ?? 0)) / CENTS, drawn: sum(book.drawn) / CENTS },
+    unfunded: { reserve: sum(book.unfunded) / CENTS, provision: forUnfunded / CENTS, commitments: (sum(undrawn) + lending.undrawn) / CENTS, drawn: (sum(book.drawn) + lending.drawn) / CENTS },
     settings: { ...state.settings.allowance },
     limits: { lowestOverlay: limits.lowestOverlay, highestOverlay: limits.highestOverlay, forecastQuarters: model.config.allowance.forecastQuarters, reversionQuarters: model.config.allowance.reversionQuarters },
     local,
