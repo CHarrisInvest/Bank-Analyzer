@@ -778,5 +778,41 @@
   "tests": [
    "packages/sim/test/title-company-study.test.ts"
   ]
+ },
+ {
+  "name": "license in a place it lacks",
+  "file": "packages/sim/src/businesses/title-company.ts",
+  "from": "if(!known(x.state)||x.state===b.jurisdiction||",
+  "to": "if(x.state===b.jurisdiction||",
+  "tests": [
+   "packages/sim/test/title-company-beside.test.ts"
+  ]
+ },
+ {
+  "name": "part of a closing not carried",
+  "file": "packages/sim/src/businesses/title-company-book.ts",
+  "from": "through[k]=Math.max(0,n-closed[k]);",
+  "to": "through[k]=0;",
+  "tests": [
+   "packages/sim/test/title-company.test.ts"
+  ]
+ },
+ {
+  "name": "late tax alone stops nothing",
+  "file": "packages/sim/src/businesses/title-company.ts",
+  "from": "+overdueTax(s,id,month-1):0;",
+  "to": ":0;",
+  "tests": [
+   "packages/sim/test/title-company-tax.test.ts"
+  ]
+ },
+ {
+  "name": "money in after the home license",
+  "file": "packages/sim/src/businesses/settle.ts",
+  "from": "titleCompanyBars(s,b).length>0||\n",
+  "to": "",
+  "tests": [
+   "packages/sim/test/title-company-authority.test.ts"
+  ]
  }
 ]
