@@ -24,7 +24,7 @@ import {advice,team} from './wealth';
 export {need};
 export interface Line {id:string;terms:BusinessTerms;/** What it is formed on, cents: enough for its setup and some months' costs. */capital:number}
 /** Credit insurance alone, tied to loans: all a bank holding company's agency may sell. */
-const {alternate:_,annuities:__,...rest}=agency,credit={...rest,licenses:['credit'],mix:[{product:'credit',share:1}]} as BusinessTerms['agency'];
+const credit=Object.fromEntries(Object.entries({...agency,licenses:['credit'],mix:[{product:'credit',share:1}]}).filter(([k])=>k!=='alternate'&&k!=='annuities')) as unknown as BusinessTerms['agency'];
 const small={mode:'build',producers:1,rampMonths:1,platformCents:1000000} as const;
 export const LINES:readonly Line[]=[
  {id:'merchantSub',terms:merchant('iso','merchantSub'),capital:200000000},{id:'merchantCompany',terms:merchant('iso','merchantCompany'),capital:200000000},

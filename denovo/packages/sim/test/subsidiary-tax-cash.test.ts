@@ -47,6 +47,9 @@ describe('tax with no cash',()=>{
   const spoil=(f:(t:GameState)=>void)=>{const t=structuredClone(s);f(t);expect(()=>engine.load(engine.save(t)),f.toString()).toThrow();};
   spoil(t=>{delete row(t,at).late;});spoil(t=>{need(row(t,at).late).federal-=1;});spoil(t=>{need(row(t,at).late).state+=1;});
   spoil(t=>{row(t,at).settlement.federal.paid+=1;need(row(t,at).late).federal-=1;});
+  // Paid in full with cash to spare: no part of it can have waited.
+  const paid=spent('leasing');b.play(paid.s);expect(row(paid.s,paid.at).settlement.federal.paid).toBeGreaterThan(5);
+  const t=structuredClone(paid.s);row(t,paid.at).settlement.federal.paid-=5;row(t,paid.at).late={federal:5,state:0};expect(()=>engine.load(engine.save(t))).toThrow();
  });
  it('may be brought by its owner while it winds down, what waits and not a cent more, and then what is left goes home',()=>{
   const {s,at}=spent('ria');

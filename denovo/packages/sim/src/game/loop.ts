@@ -752,11 +752,11 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
       const b = draft.businesses.cases.find((x) => x.id === o.id);
       return b && JSON.stringify(fundingProposal(catalog, b, o));
     });
-    const economy = draft.macro ? scenarioPath(catalog.macro, draft.macro, startOf(draft), pathMonths(draft, 1, 'consensus'), 'consensus') : null;
     // Its income tax goes out before any order, in the month it is due.
     const { cash, liquid } = bankFree(catalog, draft, month % MONTHS_PER_QUARTER === 0 ? draft.bank.tax.payable : 0);
     let done = false;
     try {
+      const economy = draft.macro ? scenarioPath(catalog.macro, draft.macro, startOf(draft), pathMonths(draft, 1, 'consensus'), 'consensus') : null;
       along(draft, economy, 1, (copy) => {
         done = wanted.every((p) => copy.governance.minutes.some((m) => m.month === month && m.effective === month && JSON.stringify(m.proposal) === p));
       }, undefined, { free: Math.min(cash, liquid) });

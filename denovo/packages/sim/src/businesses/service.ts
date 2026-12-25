@@ -270,7 +270,8 @@ export function plan(
     outsourced || !running
       ? 0
       : b.status === 'runoff'
-        ? Math.max(b.terms.wealth?minimum:1, d.team.producers)
+        // Those a rule was only keeping until it could pay them off go now.
+        ? Math.max(b.terms.wealth?minimum:1, last && last.goal < last.team.producers ? Math.min(last.goal, d.team.producers) : d.team.producers)
         : authority
           ? target
           : Math.max(d.team.producers, target);
@@ -288,7 +289,7 @@ export function plan(
     );
   const fixed = running ? roundHalfAway(t.fixed * (partner ? cfg.partnerCost : 1) * s.staff.prices) : 0;
   const crew = (n: number): Team => ({ producers: n, support: n * t.supportRatio, managers: n * t.managerRatio });
-  // By a rule a company lets nobody go whose severance its own cash does not cover beside the month's people and systems: they are kept until it does.
+  // By a rule a company lets nobody go whose severance its own cash does not cover beside the month's people and systems: they are kept until it does. `goal` still says how many it calls for.
   let staffedAt = goal,
     wanted = crew(goal);
   if (!d.bank && p.mode !== 'manual' && authority && running && !outsourced) {

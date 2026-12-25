@@ -21,7 +21,6 @@ import {homeBar,mostAtOnce} from './settle';
 import {closersOf,dividendCeiling,dueOf,owedAt,titleCompanyBars,type Desk as TitleCompanyDesk} from './title-company';
 import {openFiles,sum as total} from './title-company-book';
 import {studyTitleCompany,titleValuation} from './title-company-economics';
-import {discharged} from './agency-license';
 import {allotment,feeOf,permits} from './capital-markets-book';
 import {retainedPieces,purchaseProposals,purchaseBounds,governingDesk} from './syndications';
 import {syndicationRoutes,syndicationValuation} from './syndication-routes';
@@ -119,7 +118,7 @@ function subsidiary(c: Catalog, s: GameState, id: number, markets?: MarketModel 
   const ahead = b?.status === 'effective' ? costAt(s.entityBooks, id) : 0;
   // A company that has wound down gives back all it has; a broker-dealer at work, nothing.
   const spareNow = community ? dividendRoom(c, s, id) : closings ? dividendCeiling(c, s, closings) : processor ? servicesCeiling(c, s, processor, served && markets !== undefined ? servicesAhead({ catalog: c, markets }, s, served) : 0) :
-    !b || seized || b.pending || x.since >= month ? 0 : wound ? available : b.status !== 'effective' || isDealer(b.terms) ? 0 : Math.max(0, Math.min(available - ahead, retained, spare));
+    !b || seized || b.pending || x.since >= month ? 0 : wound ? available : b.status !== 'effective' || isDealer(b.terms) ? 0 : Math.max(0, Math.min(available - ahead, retained, spare - ahead));
   const homeBound = spareNow > 0 && b ? homeBar(c, s, b) : '';
   const why = seized ? 'Its state has taken it over: nothing comes home.' : b?.status === 'runoff' && !wound ? 'It is winding down. What is left goes home once nobody is served, nothing is owed and its people are paid off.' :
     b?.status === 'suspended' ? 'It is suspended: it keeps its cash until it starts again or has wound down.' : isDealer(b?.terms) && !wound ? 'A broker-dealer at work keeps its capital.' :

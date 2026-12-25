@@ -2,6 +2,7 @@ import {describe,expect,it} from 'vitest';
 import {bankConfig,type ServicePolicy} from '@denovo/config';
 import type {GameState} from '../src/index';
 import {emptyBook,work,type Input} from '../src/businesses/data-services-book';
+import {plan} from '../src/businesses/service';
 import {companyBench,lineOf,need} from '../bin/company-lines';
 import {busyBench,closes,last,desk} from '../bin/title-company';
 
@@ -57,6 +58,11 @@ describe('a company of the shared service desks',()=>{
   expect(rich.team.producers).toBeLessThan(5);expect(rich.severance).toBeGreaterThan(0);
   expect([poor.team.producers,poor.severance]).toEqual([5,0]);
   expect(between.team.producers).toBeGreaterThan(rich.team.producers);expect(between.team.producers).toBeLessThan(5);expect(between.severance).toBeGreaterThan(0);
+  // Told to close, it keeps nobody it was only holding on to: they go in its first month, paid for or not.
+  const t=engine.load(bytes);b.sign(t,policy(t,{mode:'policy',producers:null}));spend(t,rich.payroll+rich.fixed);b.play(t);expect(row(t).goal).toBe(rich.team.producers);
+  const leaving=(goal:number)=>{const x=structuredClone(t);b.caseOf(x,at).status='runoff';Object.assign(row(x),{stock:10,goal});return plan(b.c,null,x,of(x),b.caseOf(x,at),x.meta.monthIndex,1e9).team.producers;};
+  // One whose clients are still served keeps the team it had by right.
+  expect([leaving(rich.goal),leaving(5)]).toEqual([rich.goal,5]);
   expect(between.severance+between.payroll+between.fixed).toBeLessThanOrEqual(rich.payroll+rich.fixed+Math.round(rich.severance*.7));
  });
 });

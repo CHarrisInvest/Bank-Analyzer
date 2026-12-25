@@ -25,7 +25,7 @@ function states(x:S){
  return {id,out};
 }
 for(const [i,x] of LINES.entries()){
- if(only?!only.includes(x.id):i%parts!==part)continue;
+ if(only?.[0]?!only.includes(x.id):i%parts!==part)continue;
  let made;try{made=states(x);}catch(e:any){say(x.id+' states: '+String(e.stack).slice(0,400));continue;}
  const {id,out}=made,money=(f:(s:S)=>number,action:string)=>(s:S)=>{const n=Math.floor(f(s));return n>0||action==='commit'?b.batch(s,[id,action,Math.max(0,n)]):null;};
  const child=(s:S)=>s.entityBooks?.children.find((y:S)=>y.scope===id),cash=(s:S)=>child(s)?b.cash(s,id):0,view=(s:S)=>child(s)?b.entity(s,id):null;

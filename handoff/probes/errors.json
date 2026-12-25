@@ -342,12 +342,12 @@
   ]
  },
  {
-  "name": "a restart that the lock stops is taken",
-  "file": "packages/sim/src/businesses/lifecycle.ts",
-  "from": "(wouldStop(catalog,state,prior)||",
-  "to": "(",
+  "name": "a team held for want of cash stays through a runoff",
+  "file": "packages/sim/src/businesses/service.ts",
+  "from": "last && last.goal < last.team.producers ? Math.min(last.goal, d.team.producers) : d.team.producers)",
+  "to": "d.team.producers)",
   "tests": [
-   "packages/sim/test/office-cured.test.ts"
+   "packages/sim/test/layoffs-and-cash.test.ts"
   ]
  },
  {
