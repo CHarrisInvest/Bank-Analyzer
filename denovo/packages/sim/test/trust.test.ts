@@ -165,16 +165,11 @@ it('delivers every service once, separates collective interests, and discharges 
   expect(r.study.unattainable).toBe(150);
   expect(r.study.recoveries).toBe(7);
   const after = need(r.closes?.find((x) => x.month === 51)?.trust);
-  // 2026-12-25, Stage 34, repairs 1 and 2 (the reserve on loans one payment behind, all the interest a borrower owes): was 1306537601, 4443169178; with
-  // repair 1 alone 1306537843, 4443169625.
+  // 2026-12-25, Stage 34, repairs 1 and 2 (the reserve on loans one payment behind, all the interest a borrower owes): was 1305893937, 4442927867; with
+  // repair 1 alone 1305894203, 4442928397.
   expect(after).toMatchObject({
-<<<<<<< 9803f736c6099098c28fbc0dd4240c76cffa085e
-    collective: 1306537330,
-    total: 4443168427,
-=======
-    collective: 1305893937,
-    total: 4442927867,
->>>>>>> 25fecacddf65d208aa7c8a1c01c9ee5af72bc36b
+    collective: 1305893707,
+    total: 4442927212,
     gross: 0,
     income: -755,
     claim: 0,
@@ -182,25 +177,15 @@ it('delivers every service once, separates collective interests, and discharges 
   const live = need(r.view?.economics);
   for (const curve of live.curves) {
     assertTrustCurve(curve);
-<<<<<<< 9803f736c6099098c28fbc0dd4240c76cffa085e
-    // 2026-12-25, Stage 34, repairs 1 and 2 (the reserve on loans one payment behind, all the interest a borrower owes): was 146.0369155578192, 5035690749,
-    // 1481219891, 3779696, 3778915, -11779259; with repair 1 alone 146.03694943566578, 5035691248, 1481220165, 3779697, 3778916, -11779145.
-    expect(curve.accountsPerUnit * h.stock).toBeCloseTo(146.03688308199875, 9);
+    // 2026-12-25, Stage 34, repairs 1 and 2 (the reserve on loans one payment behind, all the interest a borrower owes): was 145.9213587850433, 5035436147,
+    // 1480487857, 3777289, 3776509, -11502810; with repair 1 alone 145.92139560330074, 5035436738, 1480488159, 3777290, 3776510, -11502663.
+    expect(curve.accountsPerUnit * h.stock).toBeCloseTo(145.92133142370395, 9);
     expect(curve.observed).toMatchObject({
-      aum: 5035689902,
-      collective: 1481219582,
-      billed: 3779694,
-      income: 3778913,
-      pretax: -11779608,
-=======
-    expect(curve.accountsPerUnit * h.stock).toBeCloseTo(145.9213587850433, 9);
-    expect(curve.observed).toMatchObject({
-      aum: 5035436147,
-      collective: 1480487857,
-      billed: 3777289,
-      income: 3776509,
-      pretax: -11502810,
->>>>>>> 25fecacddf65d208aa7c8a1c01c9ee5af72bc36b
+      aum: 5035435408,
+      collective: 1480487595,
+      billed: 3777288,
+      income: 3776508,
+      pretax: -11502241,
     });
     if (curve.cost === 1) expect(curve.contribution).toBe(curve.observed.pretax);
     expect(curve.attainable).toBe(false);
@@ -392,13 +377,9 @@ it('carries invested collective interests through an outage, recovery, runoff an
   const s = engine.load(initial);
   attach(s, 'collective');
   play(s, 4);
-<<<<<<< 9803f736c6099098c28fbc0dd4240c76cffa085e
-  // 2026-12-25, Stage 34, repairs 1 and 2 (the reserve on loans one payment behind, all the interest a borrower owes): was 898590090; with repair 1 alone
-  // 898590132.
-  expect(record(s).collective).toBe(898590107);
-=======
-  expect(record(s).collective).toBe(898062302);
->>>>>>> 25fecacddf65d208aa7c8a1c01c9ee5af72bc36b
+  // 2026-12-25, Stage 34, repairs 1 and 2 (the reserve on loans one payment behind, all the interest a borrower owes): was 898062302; with repair 1 alone
+  // 898062337.
+  expect(record(s).collective).toBe(898062317);
   const partial = { ...last(s), served: last(s).stock / 2 };
   const firstFund = statement(c, partial, contract, 1, desk(s).history.at(-2)?.trust, {
     ...record(s).inputs,

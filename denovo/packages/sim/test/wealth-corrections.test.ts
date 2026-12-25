@@ -23,15 +23,10 @@ it.each([0, 0.5, 1])('denominates six portable clients in households with large 
   expect(h.moved).toBeCloseTo(6 / density, 8);
   expect(w.cross).toBeCloseTo(h.cross * density, 8);
   // Identical household sources in each uncapped contest.
-<<<<<<< 9803f736c6099098c28fbc0dd4240c76cffa085e
-  // 2026-12-25, Stage 34, repairs 1 and 2 (the reserve on loans one payment behind, all the interest a borrower owes): was 21.42427337, 0.02827078; with
-  // repair 1 alone 21.42425997, 0.02826952.
-  expect(w.cross).toBeCloseTo(21.42421944, 6);
-  expect(w.marketingWins).toBeCloseTo(0.02826955, 6);
-=======
-  expect(w.cross).toBeCloseTo(20.75205005, 6);
-  expect(w.marketingWins).toBeCloseTo(0.02799626, 6);
->>>>>>> 25fecacddf65d208aa7c8a1c01c9ee5af72bc36b
+  // 2026-12-25, Stage 34, repairs 1 and 2 (the reserve on loans one payment behind, all the interest a borrower owes): was 20.75205005, 0.02799626; with
+  // repair 1 alone 20.75203656, 0.02799505.
+  expect(w.cross).toBeCloseTo(20.7519978, 6);
+  expect(w.marketingWins).toBeCloseTo(0.02799508, 6);
   expect(w.attorney + w.cpa).toBeCloseTo(0.16201877, 6);
   expect(w.attorney + w.cpa + w.marketingWins).toBeCloseTo(h.referrals * density, 8);
   expect(w.newClients).toBeCloseTo(h.won * density, 8);

@@ -119,13 +119,9 @@ it('rebuilds day weights and matches actual principal, deferred fees, FTP, RWA a
   expect(s.bank.loans.sales.cost[i]).toBe(0);
   expect(s.bank.loans.grid.interbank).toBeUndefined();
   expect(engine.profitability(s, { span: 'month', method: 'revenue' }).health.find(f => f.name === line)).toMatchObject({
-<<<<<<< 9803f736c6099098c28fbc0dd4240c76cffa085e
-    // 2026-12-25, Stage 34, repairs 1 and 2 (the reserve on loans one payment behind, all the interest a borrower owes): pretax was -13561010; with repair 1
-    // alone -13560907.
-    ftp: -3284825, interestIncome: 6289244, fees: 0, rwa: 797565838, provision: -16483, pretax: -13560443, operational: 11320639
-=======
-    ftp: -3284825, interestIncome: 6289244, fees: 0, rwa: 797565838, provision: -16483, pretax: -13514292, operational: 11320639
->>>>>>> 25fecacddf65d208aa7c8a1c01c9ee5af72bc36b
+    // 2026-12-25, Stage 34, repairs 1 and 2 (the reserve on loans one payment behind, all the interest a borrower owes): pretax was -13514292; with repair 1
+    // alone -13514195.
+    ftp: -3284825, interestIncome: 6289244, fees: 0, rwa: 797565838, provision: -16483, pretax: -13513732, operational: 11320639
   });
 });
 it('conserves rival demand, unique pledged pools and simultaneous opening and takeout capacity', () => {

@@ -92,17 +92,11 @@ it('posts actual sale, ACL, retained, next secured and overlapping monthly distr
  expect(record.closing[at('2235')]).toBe(0);
  const entries=ledger.journal.filter(x=>x.period===17&&x.lines.some(y=>y.dims?.line==='business.1'));
  const sum=(source:string,code:string)=>entries.filter(x=>x.source===source).flatMap(x=>x.lines).reduce((n,l)=>l.account===at(code)?n+l.amount:n,0);
-<<<<<<< 9803f736c6099098c28fbc0dd4240c76cffa085e
- expect(sum('trust.sale',engine.catalog.roles.cash)).toBe(11474116);
- // 2026-12-25, Stage 34, repairs 1 and 2 (the reserve on loans one payment behind, all the interest a borrower owes): was 218703; repair 1 alone moves
- // it.
- expect(sum('loans.provision',engine.catalog.roles.allowance)).toBe(222085);
- expect(sum('trust.execution',engine.catalog.roles.cash)).toBe(-100011943);
-=======
  expect(sum('trust.sale',engine.catalog.roles.cash)).toBe(11455428);
- expect(sum('loans.provision',engine.catalog.roles.allowance)).toBe(218336);
+ // 2026-12-25, Stage 34, repairs 1 and 2 (the reserve on loans one payment behind, all the interest a borrower owes): was 218336; repair 1 alone moves
+ // it.
+ expect(sum('loans.provision',engine.catalog.roles.allowance)).toBe(221711);
  expect(sum('trust.execution',engine.catalog.roles.cash)).toBe(-100011924);
->>>>>>> 25fecacddf65d208aa7c8a1c01c9ee5af72bc36b
  const b=issue(s,{...ticket(s),control:true,fundInstead:true});
  expect(need(b.placed).result).toMatchObject({gain:0,proceeds:13391355});
  expect(need(s.bank.ledger.periods.at(-1)).closing[at('2235')]).toBe(-13391355);
@@ -357,13 +351,9 @@ import {equipmentFunding} from '../bin/securitization';
 it('reserves competing cash at 11a and cannot use hoped-for proceeds to pay execution',()=>{
  const blocked=equipmentFunding(false);
  expect(blocked.close.reason).toBe('Pre-funding or capital');
-<<<<<<< 9803f736c6099098c28fbc0dd4240c76cffa085e
- // 2026-12-25, Stage 34, repairs 1 and 2 (the reserve on loans one payment behind, all the interest a borrower owes): was 130936931, 100638972, 69702438;
- // with repair 1 alone 130947070, 100640207, 69693534.
- expect(blocked.close.funding).toEqual({cash:130995836,reserved:100639111,required:100000397,gap:69643672});
-=======
- expect(blocked.close.funding).toEqual({cash:130762021,reserved:100512354,required:100000397,gap:69750730});
->>>>>>> 25fecacddf65d208aa7c8a1c01c9ee5af72bc36b
+ // 2026-12-25, Stage 34, repairs 1 and 2 (the reserve on loans one payment behind, all the interest a borrower owes): was 130762021, 100512354, 69750730;
+ // with repair 1 alone 130772175, 100513591, 69741813.
+ expect(blocked.close.funding).toEqual({cash:130820901,reserved:100512492,required:100000397,gap:69691988});
  expect(blocked.outstanding).toEqual([]);
  expect(blocked.close.placed).toBeUndefined();
 });

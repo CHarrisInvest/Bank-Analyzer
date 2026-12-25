@@ -444,33 +444,19 @@ it('caps payables-only checking, earnings credit, billing and relationship value
   const s = payablesFixture();
   const h = need(s.entityBooks?.services?.desks[0]?.history.at(-1));
   const t = need(h.treasury);
-<<<<<<< 9803f736c6099098c28fbc0dd4240c76cffa085e
-  // 2026-12-25, Stage 34, repairs 1 and 2 (the reserve on loans one payment behind, all the interest a borrower owes): was 1.48985203175, 2.56383145147,
-  // 173373848, 173373848, 156036463; with repair 1 alone 1.48985211943, 2.56381144629, 173373858, 173373858, 156036472.
-  expect(h.commercialCards).toBeCloseTo(1.48985206662, 9);
+  // 2026-12-25, Stage 34, repairs 1 and 2 (the reserve on loans one payment behind, all the interest a borrower owes): was 1.48800793624, 2.50334618499,
+  // 173159251, 173159251, 155843326; with repair 1 alone 1.48800801669, 2.50332625715, 173159260, 173159260, 155843334.
+  expect(h.commercialCards).toBeCloseTo(1.4880079672, 9);
   expect(t.clients).toBe(h.commercialCards);
-  expect(t.payablesBase?.accounts).toBeCloseTo(2.56382812587, 9);
+  expect(t.payablesBase?.accounts).toBeCloseTo(2.50334185397, 9);
   expect(t.basis).toBe(Math.round((298352665 * t.clients) / 2.563831451472402));
   expect(t).toMatchObject({
-    basis: 173373852,
-    retained: 173373852,
-    eligible: 156036467,
-    credit: 214810,
-    basic: 9535,
-    offset: 9530,
-=======
-  expect(h.commercialCards).toBeCloseTo(1.48800793624, 9);
-  expect(t.clients).toBe(h.commercialCards);
-  expect(t.payablesBase?.accounts).toBeCloseTo(2.50334618499, 9);
-  expect(t.basis).toBe(Math.round((298352665 * t.clients) / 2.563831451472402));
-  expect(t).toMatchObject({
-    basis: 173159251,
-    retained: 173159251,
-    eligible: 155843326,
+    basis: 173159254,
+    retained: 173159254,
+    eligible: 155843329,
     credit: 214544,
     basic: 9523,
     offset: 9518,
->>>>>>> 25fecacddf65d208aa7c8a1c01c9ee5af72bc36b
     basicNet: 5,
     collected: 3720,
     processing: 809,
@@ -493,17 +479,11 @@ it('keeps non-card ACH attachment and weights only the delivered commercial-card
   expect(t.clients).toBeGreaterThan(cards);
   expect(t.uses[0]?.units).toBeCloseTo(cards * 100, 9);
   expect(t.uses[1]?.units).toBeCloseTo(t.clients * 200, 9);
-<<<<<<< 9803f736c6099098c28fbc0dd4240c76cffa085e
-  // 2026-12-25, Stage 34, repairs 1 and 2 (the reserve on loans one payment behind, all the interest a borrower owes): was 298352656, 369659,
-  // 0.006220099590103659; with repair 1 alone 298350327, 369656, 0.006220045407530.
-  expect(t.basis).toBe(298352267);
-  expect(t.credit).toBe(369658);
-  expect(t.value).toBeCloseTo((0.006220090533266 * (1 + cards / t.clients)) / 2, 11);
-=======
-  expect(t.basis).toBe(291313992);
-  expect(t.credit).toBe(360938);
-  expect(t.value).toBeCloseTo((0.006058702777991751 * (1 + cards / t.clients)) / 2, 11);
->>>>>>> 25fecacddf65d208aa7c8a1c01c9ee5af72bc36b
+  // 2026-12-25, Stage 34, repairs 1 and 2 (the reserve on loans one payment behind, all the interest a borrower owes): was 291313992, 360938,
+  // 0.006058702777991751; with repair 1 alone 291311673, 360935, 0.006058648893997.
+  expect(t.basis).toBe(291313490);
+  expect(t.credit).toBe(360937);
+  expect(t.value).toBeCloseTo((0.006058691110097 * (1 + cards / t.clients)) / 2, 11);
   const copy = engine.load(engine.save(s));
   sign(copy, { business: { action: 'runoff', id: 2, month: 33 } });
   play(copy);
@@ -537,16 +517,11 @@ it('rejects erased, shifted or overstated grace in either product and preserves 
   play(s);
   play(copy);
   expect(engine.hash(copy)).toBe(engine.hash(s));
-  // 2026-12-25, Stage 34, repairs 1 and 2 (the reserve on loans one payment behind, all the interest a borrower owes): was 7540857; with repair 1 alone
-  // 7540860.
+  // 2026-12-25, Stage 34, repairs 1 and 2 (the reserve on loans one payment behind, all the interest a borrower owes): the second was 3668471, and with
+  // repair 1 alone still is; with repair 1 alone the first is 7335940.
   expect(row(copy).books.map((b) => [b.interest, b.payments])).toEqual([
-<<<<<<< 9803f736c6099098c28fbc0dd4240c76cffa085e
-    [148668, 7540859],
-    [67187, 3770946],
-=======
     [144633, 7335938],
-    [65365, 3668471],
->>>>>>> 25fecacddf65d208aa7c8a1c01c9ee5af72bc36b
+    [65365, 3668472],
   ]);
 });
 
