@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 980,
+  "sequence": 981,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-25T13:32:14.954Z"
+    "heartbeat": "2026-12-25T13:33:33.609Z"
   },
   "base": "204a2564c110d888860d9625e2e600e80d657f30",
   "candidate": "b3f904d200fb3fcaca0951e509bc934948108f18",
@@ -733,6 +733,13 @@
       "blob": "d87af803241deeee88bbae3ab01a2074b0593dd7",
       "bytes": 911,
       "sha256": "d7980fa6b145d191f6c210c998f86ecbc1165a90b07fad5211ee959ad2f39090"
+    },
+    {
+      "path": "owner-answer-s30-point5.md",
+      "mode": "100644",
+      "blob": "c87bda16bd88f3a0951820fda2720998288a28a7",
+      "bytes": 597,
+      "sha256": "3d7769f4efb0fa22f249e983d86e536efbf4b29eab9fcb9c4bc5772585c97439"
     },
     {
       "path": "owner-answer-s30-third-round.md",
@@ -4459,6 +4466,13 @@
       "sha256": "cfe4741a75cc354e27abf4c0398fbc4b0dba5c65379dce7c1729b7abb147d823"
     },
     {
+      "path": "s30-fix-w3-c.md",
+      "mode": "100644",
+      "blob": "991562f2cb27692f081478f8947834788bc3b9ba",
+      "bytes": 4734,
+      "sha256": "5aaad2e50abb830577a581c753971bda937a7906af16a0ace16022f273d5a634"
+    },
+    {
       "path": "s30-fix-w3.md",
       "mode": "100644",
       "blob": "68b6c2ff3c4f1494fedfaff3ab6b40a4d19d30e3",
@@ -5270,7 +5284,7 @@
     "lastApprovedStage": 29,
     "status": "FIXING",
     "unit": "Whole stage, round 3",
-    "role": "reviewer",
+    "role": "builder",
     "completedUnits": [
       "a: routes, CDFI money, the 15% limit",
       "b: tax credits, impairment, CRA, brand, study"
@@ -5300,7 +5314,8 @@
       "Stage 30 round 3, point 1 finished: the Concentrations screen's rows add up to all loans, tested against the ledger and looked at in the browser (s30-fw3a-handoff-b.md). All four points READY; point 5 waits for the owner.",
       "Stage 30 round 3 frozen as tree 9254b0fd (side copy w30e): GitHub's checks started (commit 4bc949bc of the temporary branch) and the recheck of the four points by r1 and r2 begun; point 5 follows as a second part (s30-recheck-3c.md).",
       "Stage 30's supplied game 1 of 6, ten years: f83a3d6d581c357b / 993d6f234de26eb9; without the seven new accounts exactly Stage 29's e9df0be84706ffab / 122d8105035a9bd9 (s30-supplied-1.md). pins.ts re-pinned.",
-      "Stage 30 round 3, tree 9254b0fd: GitHub run 51787757624 PASS (4,384 tests, 104 play runs, 147 deliberate errors; s30-suite-e.md). Speed against Stage 29 measured, three pairs (s30-w13.md)."
+      "Stage 30 round 3, tree 9254b0fd: GitHub run 51787757624 PASS (4,384 tests, 104 play runs, 147 deliberate errors; s30-suite-e.md). Speed against Stage 29 measured, three pairs (s30-w13.md).",
+      "Owner's answer on Stage 30 point 5, 25 December 2026: A. The load check alone now; the capital ratio of the bank's own companies in Stage 34 (owner-answer-s30-point5.md)."
     ],
     "assumptions": [],
     "reviewFindings": [
@@ -5324,17 +5339,18 @@
       "Before the owner: Stage 30 point 5 (s30-point5.md): the load check alone now (A, recommended) and the capital figure in Stage 34, or the figure now (B).",
       "For Stage 34, all from before Stage 30, found in its round 3: the examiners' classified loans and the assessment's nonperforming loans leave out late loans of the fund, asset-based and warehouse desks; leases are in none of Workouts, Credit quality and Loans kept one by one (by reading); a suspended securitization office with a bill unpaid was refused its owner's money in every run (seen, not traced); swapOffice reaches the refused save of point 5 too.",
       "For Stage 34, from r2's recheck: a December refund figure altered by a cent still loads and stops the game in April (taxMoved, insurers alike); at a small bank with twenty teams the board's shared limit on size can refuse what long-unpaid bills need, so only a runoff is left.",
-      "For Stage 34, from r1's recheck, shown in play: leases are missing from the loan totals of the credit screen, Workouts and Loans kept one by one (Home $43.47M, the others $40.32M with a lease desk); loans behind a securitization kept on the books look the same by reading. The test bank of community-totals holds no loans to other banks."
+      "For Stage 34, from r1's recheck, shown in play: leases are missing from the loan totals of the credit screen, Workouts and Loans kept one by one (Home $43.47M, the others $40.32M with a lease desk); loans behind a securitization kept on the books look the same by reading. The test bank of community-totals holds no loans to other banks.",
+      "For Stage 34, the owner's decision: what a company the bank itself owns owes is added back to the bank's risk-weighted assets, for merchantSub, leasing, securitizationOffice, swapOffice and cdc at once; the load check then returns to its plain form."
     ],
     "blockers": [],
     "wholeStagePass": false,
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Owner's answer on point 5 (A: the load check now, the ratio in Stage 34; B: the ratio now), then GitHub, then the recheck by r1 and r2"
+    "nextAction": "Unit a's builder mends the load check (point 5, A); then GitHub, the recheck of point 5 by r1 and r2, records, chain, commit"
   },
-  "parent": "8972d277d263087b640961145291408bb42b44f4",
+  "parent": "bddef6b7d581379e3fb024a42f6805b9aa59645f",
   "event": "save",
-  "nonce": "e9bf60fa-043e-4d51-81e1-84cc1be303c3",
-  "recordedAt": "2026-12-25T13:32:14.954Z"
+  "nonce": "127806bc-fa1b-4a4d-878a-0c3622c9afab",
+  "recordedAt": "2026-12-25T13:33:33.609Z"
 }
