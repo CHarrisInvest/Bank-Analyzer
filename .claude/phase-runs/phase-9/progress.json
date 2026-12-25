@@ -2,15 +2,23 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1032,
+  "sequence": 1033,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-25T19:00:30.765Z"
+    "heartbeat": "2026-12-25T19:16:04.316Z"
   },
   "base": "06e7a26c436538de65400e2eaa087b21d2746f0b",
-  "candidate": "54f3457f6d8266353ad76ae4411fd2d73dc1488f",
-  "files": [],
+  "candidate": "06f6915e201c9e951a004cc1494d13386a9b5f24",
+  "files": [
+    {
+      "path": "docs/spec/STATUS.md",
+      "mode": "100644",
+      "blob": "f4b7d7f4b064ad10e7b08341f26938b700e720ee",
+      "bytes": 311556,
+      "sha256": "a82f0971b98992bb63593c215b61984222fb03d964ef86ac5acb61af1da15066"
+    }
+  ],
   "evidence": [
     {
       "path": "builder-lessons.md",
@@ -74,6 +82,20 @@
       "blob": "a907bec172e3416643c4bbb5417cd56c246f7abb",
       "bytes": 6013,
       "sha256": "bfb831a483d74e984d0205f14e2be314ab1cadd7d97b153467648458f5028458"
+    },
+    {
+      "path": "lessons-29.md",
+      "mode": "100644",
+      "blob": "1ce8e3ac2d178d9eb973fd4c8d941e19480f2b6c",
+      "bytes": 8361,
+      "sha256": "b5d737e3d992d07364ff5d5d88caf0f00463d9c58f6d3835cda9f6a8eb02b07f"
+    },
+    {
+      "path": "owner-answer-catch-up-interest.md",
+      "mode": "100644",
+      "blob": "e35613d763d64d9404b8222db233925372de4593",
+      "bytes": 442,
+      "sha256": "4d2246bd9a3f79f4e3c06e235075194cbae87d30df854385b7e2313ecd6106eb"
     },
     {
       "path": "owner-answer-fhc-support.md",
@@ -4248,6 +4270,13 @@
       "sha256": "dd5ec99173b51df4beca068b28add37df18b8d66066e3f39eacd909ac4d6420b"
     },
     {
+      "path": "s31-ci.md",
+      "mode": "100644",
+      "blob": "3a981979310f6ca6718726dd422df6497378b894",
+      "bytes": 659,
+      "sha256": "09d70c23bd48e2efbf1e2080464b81c642a65db24ef9b62fc03c1b79dfa90641"
+    },
+    {
       "path": "s31-fix-1-handoff.md",
       "mode": "100644",
       "blob": "c9758870481e3464a29de75951aee5257ef8582e",
@@ -4892,6 +4921,13 @@
       "sha256": "29c064325b6e3ad38ebf526deea0c8e926ca4091c5e5082dd7a4c52fd26f1a27"
     },
     {
+      "path": "s33-e1-report.md",
+      "mode": "100644",
+      "blob": "c577619d330aa095efe3e19c00e3d78f2a26171b",
+      "bytes": 12147,
+      "sha256": "9e0fc508cfa54d3463b890926d6e81b86829fb29d91e20afd15226d5cca86ece"
+    },
+    {
       "path": "s33-game-1-summary.md",
       "mode": "100644",
       "blob": "f2328262d97b4ba7331a904c9bff605f4bb15a55",
@@ -5112,8 +5148,8 @@
   "progress": {
     "stage": 31,
     "stageBase": "7bb1b891d864332a275548a263a5be87ad85fd09",
-    "lastApprovedStage": 30,
-    "status": "PENDING_CI",
+    "lastApprovedStage": 31,
+    "status": "DONE",
     "unit": "Whole stage",
     "role": "coordinator",
     "completedUnits": [
@@ -5243,11 +5279,11 @@
     "wholeStagePass": true,
     "localGatesPass": true,
     "ciRun": "51833087952",
-    "ciCheck": null,
-    "nextAction": "Watch run 51833087952; read exact counts; then DONE"
+    "ciCheck": "160252059336",
+    "nextAction": "Stage 32 Processing: second reviewer, one batch of corrections, land"
   },
-  "parent": "eaecb2d355cf990a91c1c8fc9c1f1b8653953a9d",
+  "parent": "57676b7f7941c3e7b62aa0d6e0d19250bebe8da4",
   "event": "save",
-  "nonce": "70ff8136-9319-4e95-a133-5f01939fc539",
-  "recordedAt": "2026-12-25T19:00:30.765Z"
+  "nonce": "a3e9ad52-e267-404d-bddc-40c4b992a0d2",
+  "recordedAt": "2026-12-25T19:16:04.316Z"
 }
