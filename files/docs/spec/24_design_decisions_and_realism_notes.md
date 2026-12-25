@@ -14020,7 +14020,7 @@ storm and failed on six findings. Round 1 of 2 mended all six:
 Both reviewers passed the recheck, the first after an invented carrier of the agency's bench was renamed (9.33.8). The last
 review of the whole, by a fresh session, found no fault in the code and failed it on missing tests alone. Round 2 of 2 is tests only:
 eight points of that review, and a sweep of every line changed outside `src/shocks`, each taken out alone, which found ten more.
-Final verdict: To be filled by the coordinator.
+Final verdict: PASS for the whole stage, on 054e0f5a, by the fresh reviewer: 13 rules taken out one by one and nine together, each caught by the test meant for it.
 
 **Older tests set again, once.** Every older test that moved is in a game of one
 seed, in which the provider of the lending platform fails in the first month: $10,000,

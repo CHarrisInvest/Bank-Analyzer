@@ -2,21 +2,21 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1111,
+  "sequence": 1112,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-25T23:49:02.452Z"
+    "heartbeat": "2026-12-25T23:55:03.417Z"
   },
   "base": "41129b21476af8cee75165e01edf85c3249983b5",
-  "candidate": "9dca18cdafee4cfa9017ac85283313cfc3ffe8c2",
+  "candidate": "1c8049513ff98e3ee59c38ff5a9606b4b51c377c",
   "files": [
     {
       "path": "denovo/README.md",
       "mode": "100644",
-      "blob": "c80182063001feddc0a5d84d651b5022882c6904",
-      "bytes": 633259,
-      "sha256": "f211868eebb4991f0ec659a31b6e5e4415d71f71d6c0e067567a05bdb4313ae0"
+      "blob": "78015e1c713ad6257a1243cf2808c5ffd158f42a",
+      "bytes": 633767,
+      "sha256": "d76f9a6d96a9b1dc1d9f5aba8451bd919142164f242242a64a3b88a6e0a3cffb"
     },
     {
       "path": "denovo/apps/web/e2e/game.spec.ts",
@@ -903,9 +903,9 @@
     {
       "path": "docs/spec/24_design_decisions_and_realism_notes.md",
       "mode": "100644",
-      "blob": "c2052c38e9bb6f7c4ef35d1312d6020797d68ef6",
-      "bytes": 1205596,
-      "sha256": "4bd5d42cdd7c68c4281c53ff8a442341cac03142aa3549c496fbda32edda998f"
+      "blob": "580ec5e18b069c466c97d2a4a206ae1d79fdd210",
+      "bytes": 1205712,
+      "sha256": "0633f4aafff5b744e75133377b3928451c707d5ed9d246ba984c41d160348c35"
     },
     {
       "path": "docs/spec/OWNER_DECISIONS.md",
@@ -6076,6 +6076,13 @@
       "sha256": "cb9140bb0b6507606e7e84b7a81a9e18b6f364da5e5db06e60c8d8ecc01372a6"
     },
     {
+      "path": "s33-final-review-2.md",
+      "mode": "100644",
+      "blob": "081f302d8e3628e9277af6cdb853162b6790ee89",
+      "bytes": 763,
+      "sha256": "25197fe673835c0bf0fb906249099ecceb3d5f69c8de7e125403e09633de7339"
+    },
+    {
       "path": "s33-final-review-brief.md",
       "mode": "100644",
       "blob": "c86271c84576dc9b77e0616381282b9addf4071a",
@@ -6706,6 +6713,20 @@
       "sha256": "25e6b0a8ae364213c30978267d69f1f258d14592e270b5ab1190b83438d95c62"
     },
     {
+      "path": "s34-u6-promises-review-b.md",
+      "mode": "100644",
+      "blob": "621e89481d411477280160433336c928ed3eaca6",
+      "bytes": 154,
+      "sha256": "353a6f9557590626b55f542bae8e82a612836054aa7db52590566035a45e9be3"
+    },
+    {
+      "path": "s34-u6-promises-review.md",
+      "mode": "100644",
+      "blob": "18166ee29935028bb5a341fce179b7f06438f70b",
+      "bytes": 631,
+      "sha256": "ac9c26024ea1d3dfff973821cec41652bfb7129c0faeb912cd9b7fea839d96d5"
+    },
+    {
       "path": "s34-u6-promises.patch.txt",
       "mode": "100644",
       "blob": "c8d6f90ee29c9daf082d0941205ef127063395b4",
@@ -6922,7 +6943,8 @@
       "Owner, 25 December 2026, about 23:02 UTC: the agency bench's second carrier may be renamed (owner-answer-agency-carrier.md). The open item asked at 22:53 is closed.",
       "Owner, 25 December 2026, about 23:25 UTC: no second chain where only tests or records changed after it passed, by script; and promised draws may use the bank's credit lines, in Stage 34 (owner-answers-chain-and-draws.md).",
       "Stage 34 U4 whole at 9a4cf44d and U6 whole at 752ca16 (s34-u4-handoff.md, s34-u6-handoff.md and their patches); the swap dealer's double failure to U4, promised draws on the credit lines to U6.",
-      "Stage 34 U6, promised draws on the credit lines, 8f37e7b, in early review (s34-u6-promises.patch.txt)."
+      "Stage 34 U6, promised draws on the credit lines, 8f37e7b, in early review (s34-u6-promises.patch.txt).",
+      "Stage 34 U6 promised payments PASS at 8f37e7b (s34-u6-promises-review.md); two small mends asked."
     ],
     "assumptions": [],
     "reviewFindings": [
@@ -6952,7 +6974,8 @@
       "Stage 33 recheck q1: both findings mended, every cent right; FAIL only on four older tests of 670b799d, mended since at cf08abaf by a renamed invented carrier, which is before the owner (s33-q1-recheck.md, s33-older-tests-b.md).",
       "Stage 33 recheck q1: PASS on tree da7a7c05 (s33-q1-recheck-b.md).",
       "Stage 33 recheck q2: PASS, all four findings; 2,240 good saves, none refused; 307 altered, all refused (s33-q2-recheck.md).",
-      "Last review of the whole of Stage 33: FAIL on missing tests only, no fault in the code (s33-final-review-1.md). Correction round 2 of 2, tests only."
+      "Last review of the whole of Stage 33: FAIL on missing tests only, no fault in the code (s33-final-review-1.md). Correction round 2 of 2, tests only.",
+      "Stage 33: PASS for the whole by a fresh reviewer, on 054e0f5a (s33-final-review-2.md)."
     ],
     "openItems": [
       "Every open item of STATUS with the destination written there; for Stage 34: 31, 37, 42, 48, 49, 50.",
@@ -6973,7 +6996,8 @@
       "Source check for the owner, Phase 12: the loan loss allowance over 1.25% of risk-weighted assets does not come off those assets, at the bank or the group; 10 §2 is silent; it errs on the strict side.",
       "To ask the owner before Stage 34 part 2 lands: which older tests with exact figures it moves beyond those named (the two pins, community-totals, five studies): so far merchant 3 (the other banks' businesses), securitization and servicing (missed interest). The list comes with the joined version.",
       "Before the owner, asked 25 December 2026 about 22:53 UTC: may the agency test bench rename its invented second carrier (`second` to `other`), a third change of scene beyond the two the owner approved?",
-      "Stage 34, U4: a swap dealer draws its own default (swaps.ts 306-316) and may fail again as a supplier: customerSwaps and swapOffice belong in OWN_DRAW (shocks/companies.ts), or two events by a decision; from the last review of Stage 33."
+      "Stage 34, U4: a swap dealer draws its own default (swaps.ts 306-316) and may fail again as a supplier: customerSwaps and swapOffice belong in OWN_DRAW (shocks/companies.ts), or two events by a decision; from the last review of Stage 33.",
+      "Stage 35, from the last review of Stage 33: test on the screens what the player is shown while a company is down (views and restart checks that ask `interrupted`)."
     ],
     "blockers": [],
     "wholeStagePass": false,
@@ -6982,8 +7006,8 @@
     "ciCheck": null,
     "nextAction": "Fresh last review of Stage 33 (session of its own); W13; chain on GitHub; records; commit"
   },
-  "parent": "4fdf515d05d238e213358d7dbae5bed4bcfd3eac",
+  "parent": "7e0541d5351bcce8ee8859346831afb014ba5e9f",
   "event": "save",
-  "nonce": "9d0d1797-23f7-484e-8dbc-ece3681f529d",
-  "recordedAt": "2026-12-25T23:49:02.452Z"
+  "nonce": "c93fc50a-8c22-4e78-bacd-7b86492aa7a9",
+  "recordedAt": "2026-12-25T23:55:03.417Z"
 }
