@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1089,
+  "sequence": 1090,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-25T21:53:40.244Z"
+    "heartbeat": "2026-12-25T21:59:16.071Z"
   },
   "base": "41129b21476af8cee75165e01edf85c3249983b5",
   "candidate": "503552085af79876290cf0b531a88890cee122bb",
@@ -5796,6 +5796,13 @@
       "sha256": "d63ce1b336a1f5c1888cfc2e366319ba42e01ac1c74f1ce617a56afa8d007cc0"
     },
     {
+      "path": "s33-q2-report.md",
+      "mode": "100644",
+      "blob": "2e39544804d4d9bac0d16977d064f2ce9a1b0c55",
+      "bytes": 8291,
+      "sha256": "056b0698624d41ff262387d22e99a5247a18f55701004beef5728ec6a972ff72"
+    },
+    {
       "path": "s33-review-early-b.md",
       "mode": "100644",
       "blob": "01fc06798eb8478de5e0d945850a155199a516e4",
@@ -6090,6 +6097,13 @@
       "sha256": "ae3fc7c19057a2b95a567d6055868d170768d60a2b5d0e3ca15d0c01e2a42eea"
     },
     {
+      "path": "s34-suite-j.md",
+      "mode": "100644",
+      "blob": "22700cbb955d8404a36cf8b48533d861b4b71cc5",
+      "bytes": 50745,
+      "sha256": "2f6ea4c69d3b1f167d9aaac3a0a2112e69300fc857080843aab840ab86f37ae4"
+    },
+    {
       "path": "s34-suite-p1.md",
       "mode": "100644",
       "blob": "3204da2262b296b1c03a9c4331d8601087567ab7",
@@ -6262,7 +6276,7 @@
     "stage": 33,
     "stageBase": "41129b21476af8cee75165e01edf85c3249983b5",
     "lastApprovedStage": 32,
-    "status": "BUILDING",
+    "status": "REVIEW_FAILED",
     "unit": "Whole stage",
     "role": "coordinator",
     "completedUnits": [],
@@ -6355,7 +6369,8 @@
       "FAIL, Stage 32, full review, reviewer p1 (money, tax, study) on tree fd40256b: market quotes of a late launch stay at opening prices; two of the study's five bases count shared costs twice. Books to the cent over 3,000 months. See s32-p1-report.md.",
       "FAIL, Stage 32, full review, reviewer p2 (authority, contracts, lifecycle, saves, tests) on tree fd40256b: a restart refused by the board's limit on outlay though the opening is paid; switching staffing to manual lets go the team the policy hired. Five rules without a test. See s32-p2-report.md.",
       "PASS, Stage 32, recheck of round 1 by p1 (money, study) and p2 (restart, staffing, saves, tests) on tree 26a39761 (s32-p1-recheck.md, s32-p2-recheck.md): words of the guidance and three test lines to finish; an order naming a policy beside staffing taken back in the same month goes to Stage 34. GitHub PASS on the same tree: 4,723 tests, 195 play runs, 118 deliberate errors (s32-suite-d.md).",
-      "PASS on the whole of Stage 32, fresh full review v1, tree 26a39761 (ten years on supplied data, 44 clients, 1,885 bills by hand; 744 of 756 forecast figures to the cent). Five rules without a test, being added; two small points to Stage 34. See s32-v1-report.md."
+      "PASS on the whole of Stage 32, fresh full review v1, tree 26a39761 (ten years on supplied data, 44 clients, 1,885 bills by hand; 744 of 756 forecast figures to the cent). Five rules without a test, being added; two small points to Stage 34. See s32-v1-report.md.",
+      "Full review of Stage 33 on tree d41fdb67, two reviewers: FAIL, two findings by q1 and four by q2, all small, no wrong cent (s33-q1-report.md, s33-q2-report.md). One batch to the builder, correction round 1 of 2."
     ],
     "openItems": [
       "Every open item of STATUS with the destination written there; for Stage 34: 31, 37, 42, 48, 49, 50.",
@@ -6378,10 +6393,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Land the joined Stage 33, second reviewer, one batch of corrections"
+    "nextAction": "Stage 33 correction round 1, rechecks, fresh full review"
   },
-  "parent": "1b0981d4b0d43284d07df4d2a6c3d07b2aec8aaa",
+  "parent": "29bc281aa76dd69d0a6406b10fc6cb63e9ce85f9",
   "event": "save",
-  "nonce": "ebea6bf4-96d8-42a8-8380-b9c3fef7212b",
-  "recordedAt": "2026-12-25T21:53:40.244Z"
+  "nonce": "cd7482bb-5d29-4a13-8b23-c8ebd55349c2",
+  "recordedAt": "2026-12-25T21:59:16.071Z"
 }
