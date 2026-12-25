@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 917,
+  "sequence": 918,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-25T06:41:50.291Z"
+    "heartbeat": "2026-12-25T06:53:27.139Z"
   },
   "base": "204a2564c110d888860d9625e2e600e80d657f30",
   "candidate": "8c0194d90b2093123f23ac8c5d85b63798ccca8c",
@@ -4543,6 +4543,13 @@
       "sha256": "9b594aeb64c7c73dc104cfba7d476c3ec9b0bf518c76ddd529effa20e56cf36f"
     },
     {
+      "path": "s30-r2-report.md",
+      "mode": "100644",
+      "blob": "9a0d97ab980897aedae04bf1c0391385b06b77c2",
+      "bytes": 9547,
+      "sha256": "872fc21776fcb990509de59967061dd0b93b620622ce78551d09254fcb27a954"
+    },
+    {
       "path": "s30-rb0-report-2.md",
       "mode": "100644",
       "blob": "1e4259843b4eb5260dcca2a6d9c117b828ae507c",
@@ -5057,7 +5064,8 @@
       "p2's finished report has a fourth blocking finding, unit a: an owner's capital for all a corporation in runoff lacks is accepted and refused at settlement. Added to round 1 (s30-fix-w1b.md, s30-p2-report-2.md).",
       "FAIL, whole stage of 30 after round 1, fresh reviewer q1 (money) on tree f2005aad: F1, two readers leave out part of the line (allowance in three statement ratios; recoveries on Home). 243,000 comparisons over 2,582 months, 0 differences elsewhere. See s30-q1-report.md.",
       "FAIL, whole stage of 30 after round 1, fresh reviewer q2 (authority, limit, lifecycle, saves) on tree f2005aad: three findings, all of money an owner brings to a corporation short of cash (settle.ts:63, community.ts). See s30-q2-report.md.",
-      "FAIL, whole stage of 30 after round 2, fresh reviewer r1 (money, readers, study) on tree de008b69: F1, two display figures leave the line out (nonperforming assets on Workouts; draws of the month on the credit screen). No cash, tax, capital, rule or decision. 88,000 book figures and 27,600 display figures tie. See s30-r1-report.md."
+      "FAIL, whole stage of 30 after round 2, fresh reviewer r1 (money, readers, study) on tree de008b69: F1, two display figures leave the line out (nonperforming assets on Workouts; draws of the month on the credit screen). No cash, tax, capital, rule or decision. 88,000 book figures and 27,600 display figures tie. See s30-r1-report.md.",
+      "FAIL, whole stage of 30 after round 2, fresh reviewer r2 (authority, limit, lifecycle, saves) on tree de008b69: B1, no test holds four guards on the bank's own state before a new holding; the code is right. N1: bills' money and a new holding in one month leave the bank over 15% by $22,268 to $398,487. See s30-r2-report.md."
     ],
     "openItems": [
       "Every open item of STATUS with the destination written there; for Stage 34: 31, 37, 42, 48, 49, 50.",
@@ -5066,16 +5074,16 @@
       "Stage 32 is built and waits in side/s32 for its full review after 30 and 31."
     ],
     "blockers": [
-      "Stage 30: both whole-stage correction rounds used and the full review after them failed (r1). By the owner's rule the stage stops and goes to the owner, once r2 is in."
+      "Stage 30: both whole-stage correction rounds used; the full review after them failed on two display figures (r1) and four missing tests (r2). Before the owner: a third round, N1 of the 15% limit, and how it is rechecked."
     ],
     "wholeStagePass": false,
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Wait for r2; then put both reports to the owner with a recommendation. No engine edit until the owner has answered"
+    "nextAction": "Owner's answer on a third round for Stage 30 and on the 15% question (r2 N1). No engine edit until then"
   },
-  "parent": "7ffb93b3cd48ea699cae5217d0a0351784b7bda4",
+  "parent": "8da8ee6bc059b867af6c0fe90cb5efca90b7efcf",
   "event": "save",
-  "nonce": "b3ffc16d-a80d-4c20-bcad-46d8deb151dd",
-  "recordedAt": "2026-12-25T06:41:50.291Z"
+  "nonce": "abc57793-d268-4d96-8d79-44d21a0ee93f",
+  "recordedAt": "2026-12-25T06:53:27.139Z"
 }
