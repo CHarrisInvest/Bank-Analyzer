@@ -548,11 +548,11 @@ export function createIndustryBusinesses(model: IndustryModel, { config, service
         if ((k === BROKERAGE || k === MORTGAGE) && !(Math.abs(pays - held) <= 1e-9 * held)) return wrong;
         if (j < 0 ? standing[at] !== 0 || earned[at] !== 0 || growing + months + years > 0 : held > 0 && !((standing[at] as number) > 0)) return wrong;
         if (bears > 1 + 1e-12 || (bears === 0 && people > 0) || (bears > 0 && pays > 0 && (settings[k]?.people as number) > 0 !== people > 0)) return wrong;
-        // At the opening one share of its usual costs is a bank's for all it filed; what it starts bears them whole.
+        // At the opening one share of its usual costs is a bank's for all it filed; what it starts bears them whole, and stands at its size only when its months of growth have passed.
         if (settled && own) {
           if (shared >= 0 && Math.abs(bears - shared) > 1e-9) return wrong;
           shared = bears;
-        } else if (settled && Math.abs(bears - 1) > 1e-9) return wrong;
+        } else if (settled && (Math.abs(bears - 1) > 1e-9 || (steady && growing === 0 && saved.sinceJanuary + MONTHS_PER_YEAR * (januaries - 1) < config.entry.ramp))) return wrong;
         // Growth and wind-down begin in a January and lose a month each month; a wind-down follows its years of losses, one counted a January after the first.
         if (growing > config.entry.ramp || months > config.exit.months || (growing > 0 && (months > 0 || years > 0 || (settled && own)))) return wrong;
         if (years > config.exit.years || years > Math.max(0, januaries - 1) || years === config.exit.years !== months > 0) return wrong;
