@@ -201,6 +201,14 @@ Effects (realistic, both negative and positive):
 - Insurance businesses (agency/underwriting) see claims and premium changes.
 - Island territories carry elevated hurricane/typhoon exposure and higher operating costs.
 
+**9.33.1, 11–19 and 29, 25 December 2026 (as built in Stage 33).** Storms strike in every game, drawn
+once a month for the nation, and every bank in a struck county feels them. House prices do not rise.
+Aid leaves in full over months 10 to 36, and rebuilding loans are asked for over months 3 to 36. Three
+causes reach loans, each once: the damage owners bear (40%, one figure for every owner), late payers, and
+lost jobs. An agency earns no contingent commission on a struck county that month. Community development
+holdings take nothing, and the other banks' offices and collateral take nothing yet. Forecasts draw no
+storm and go on with what has struck. Figures: `macro/shocks.json`.
+
 ## 6. Seasonality
 
 Monthly seasonal indices for: purchase mortgage applications, home sales, auto sales, card spend

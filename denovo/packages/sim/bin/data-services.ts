@@ -3,7 +3,7 @@
  * banks' books, opened through the month runner. No shipped data and no real bank.
  */
 import {bankConfig,CRA_RATINGS,type BankConfig,type BusinessTerms,type ServicesOrder,type ServicesPolicy} from '@denovo/config';
-import {createEngine,type DecisionPatch,type GameState} from '../src/index';
+import {createEngine,type EngineAssets,type DecisionPatch,type GameState} from '../src/index';
 import {ledgerBalance} from '../src/bank/bank';
 import type {Close} from '../src/businesses/data-services';
 import type {Request} from '../src/businesses/data-services-book';
@@ -17,6 +17,8 @@ import {fixtureAssets} from '../test/macro-fixture';
 
 export const q=bankConfig.dataServices;
 export const mandate={licensor:'Example core licensor',people:2,person:900000,platform:1000000,accepted:true,approved:true} as const;
+/** Terms written at opening prices, as they are asked for today. */
+export const today=(s:Pick<GameState,'staff'>,t:BusinessTerms):BusinessTerms=>t.dataServices?{...t,dataServices:{...t.dataServices,person:Math.round(t.dataServices.person*s.staff.prices),platform:Math.round(t.dataServices.platform*s.staff.prices)}}:t;
 export const route={mode:'build',producers:2,platformCents:200000000,rampMonths:2} as const;
 export const lifted={mode:'liftout',producers:4,rampMonths:1,signingCents:30000000,guaranteesCents:20000000,portableClients:3,disputeRisk:.1,attrition:.2} as const;
 export const terms:BusinessTerms={line:'processing',dataServices:mandate,route};
@@ -29,8 +31,8 @@ export const child=(s:GameState)=>need(s.entityBooks?.children.find(x=>x.scope==
 export const paper=(x:Request)=>({client:x.client,accounts:x.accounts,transactions:x.transactions,price:x.price,minimum:x.minimum,term:x.term,notice:x.notice,target:x.target,deposit:x.deposit,approved:true as const});
 export const balance=(e:ReturnType<typeof bench>['engine'],l:Parameters<typeof ledgerBalance>[1],code:string)=>ledgerBalance(e.catalog,l,code);
 
-export function bench(config:BankConfig=bankConfig,moving=false){
- const engine=createEngine(config,{...(moving?{assets:fixtureAssets()}:{}),checkInvariants:true});
+export function bench(config:BankConfig=bankConfig,moving=false,assets:EngineAssets=fixtureAssets()){
+ const engine=createEngine(config,{...(moving?{assets}:{}),checkInvariants:true});
  const play=(s:GameState,months=1)=>engine.advance(s,{target:{months},stopOn:[]});
  function sign(s:GameState,o:DecisionPatch){
   const r=engine.submitDecisions(s,o);
@@ -53,7 +55,7 @@ export function bench(config:BankConfig=bankConfig,moving=false){
  }
  function launch(t:BusinessTerms=terms,seed=setup.seed){
   const s=opening(seed);
-  sign(s,{business:{id:s.businesses.next,month:s.meta.monthIndex,action:'launch',terms:t}});
+  sign(s,{business:{id:s.businesses.next,month:s.meta.monthIndex,action:'launch',terms:today(s,t)}});
   play(s);
   return s;
  }
@@ -116,8 +118,9 @@ export const row=(h:Close)=>({month:h.month,accounts:h.accounts,transactions:h.t
  * The study's common costs, measured on a processor at work and written down nowhere (9.32.27). The rule, set before it was run: the twelve
  * months from the first in which it serves the accounts on which the usual price breaks even on its own costs, as near as four clients of the flow
  * come to them, with the two steps of platform and the seven people that number calls for, nobody converting and nobody idle. By revenue and by
- * risk weight: what the accounts charge the bank's own row of the line, and what the subsidiary would carry beside it if its people and
- * work weighed the pools as those of catalog 27's broker-dealer do.
+ * risk weight: what the accounts charge the bank's own row of the line, and what that row and the subsidiary would bear together if the
+ * subsidiary's people and work weighed the pools as those of catalog 27's broker-dealer do. Both rows come of one split, in which the bank's
+ * bears less. Each is what is over the charge of the same twelve months.
  */
 export const BREAK_EVEN=[85200,33600,5300,2000] as const;
 export function measured(watch?:(s:GameState)=>void):Shared{
@@ -128,7 +131,8 @@ export function measured(watch?:(s:GameState)=>void):Shared{
  b.send(s,{policy:policy(7)});b.play(s,12);
  watch?.(s);
  const months=desk(s).history.slice(-12),by=(f:(method:'revenue'|'rwa')=>number)=>({revenue:f('revenue'),rwa:f('rwa')});
- return {kept:by(m=>sharedCost(b.engine.catalog,s,1,m)),would:wouldShare(b as never,s,'processing'),charge:Math.round(months.reduce((n,h)=>n+h.charge,0)/12)};
+ const charge=Math.round(months.reduce((n,h)=>n+h.charge,0)/12),all=wouldShare(b as never,s,'processing','affiliate.1');
+ return {kept:by(m=>sharedCost(b.engine.catalog,s,1,m)),would:by(m=>all[m]-charge),charge};
 }
 /** From the launch to the last dollar sent home, with each kind of month on the way. */
 export function example(){
@@ -158,7 +162,7 @@ export function example(){
  const hard=bench(with_({outage:{annual:.99},failure:{annual:.3},late:{monthly:.4}})),t=hard.working();
  hard.send(t,{signs:ask(t,{accounts:60000,price:300},{accounts:40000,price:300}).map(paper),policy:{mode:'policy',people:7,most:12,steps:2}});hard.play(t,18);
  out.push({case:'adverse',months:desk(t).history.slice(-12).map(row),news:desk(t).history.flatMap(h=>h.news.map(n=>({month:h.month,...n}))),outages:desk(t).history.filter(h=>h.hours).map(h=>({month:h.month,hours:h.hours,credit:h.credit,repair:h.costs.repair}))});
- const a=bench(),k=last(a.working()),costs=measured(),of=(basis:Basis)=>installed(costs,basis,k.input.wage,k.charge,2),rows=sweep(a.engine.catalog,of);
+ const a=bench(),k=last(a.working()),costs=measured(),of=(basis:Basis)=>installed(costs,basis,k.input.wage,2),rows=sweep(a.engine.catalog,of);
  out.push({case:'study',measured:costs,resources:of('own'),tally:tally(rows),misses:misses(rows),base:rows.filter(x=>x.z.x.requests===7&&!x.z.x.stress).map(x=>({basis:x.basis,...x.z}))});
  return out;
 }

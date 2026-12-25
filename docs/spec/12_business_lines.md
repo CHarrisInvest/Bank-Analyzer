@@ -168,6 +168,9 @@ subsidiary. "Rec." = recommendation note (soft), not a lock.
   reserves, reinsurance cost, investment income on float, statutory RBC capital in the insurance
   sub (not bank capital). Late-game, high-variance.
 
+**9.33.19, 25 December 2026.** An insurer takes the nation's storms and draws none of its own. An
+agency earns no contingent commission on what it places in a county struck that month.
+
 **9.31.1–7 and 22, 25 December 2026 (title and settlement, ID 38).** A holding company
 without financial standing may own a company that closes files and sells no policy; selling
 title insurance needs a financial holding company (the owner). The company is the agent of
@@ -193,6 +196,21 @@ count. Money that only pays a corporation's bills, tax and promised draws counts
 month in which something new is taken on (the owner, 9.30.48). The bank alone holds tax
 credit funds. What is held counts first against the
 level of community development set under the act (9.30.3, amending 7.5.10).
+
+**9.32.2–17, 25 December 2026 (data processing for other banks, ID 40).** A holding company
+needs no license and no financial standing, and $10B is advice. Clients are outside banks under
+$10B, and none of their accounts becomes the bank's. The player signs each contract. A client is
+converted at the company's cost before its first bill. Its outages, credits and capacity are
+apart from the bank's own technology (13 §4). The bank bills the time of the people it lends at
+the highest of three prices: the market's that month, the market's as the game opened raised 3%
+for each full year since the signing, and what the person costs the bank. It is never billed over
+the signed price, raised the same way (9.32.35).
+
+**9.33.20–21 and 36–43, 25 December 2026 (companies a line relies on).** A line whose signed terms name an
+outside company stops when that company fails, for one to three months, with every other line that names it.
+The provider of the bank's core stops them all, and so does a main office shut by a storm. Merchant
+processing and sponsor-bank programs keep their own draw. When the provider of the core or the digital
+platform fails, that month is an outage of the processor (ID 40), by its contracts.
 
 ## 5. Add-on trees (examples)
 

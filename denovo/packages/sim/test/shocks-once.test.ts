@@ -17,6 +17,7 @@ function only(...parts: readonly Part[]): BankConfig {
     insurer: on('collateral') ? insurer : { ...insurer, catastrophe: { ...insurer.catastrophe, insured: 1 } },
     shocks: {
       ...q,
+      suppliers: { ...q.suppliers, drawn: false },
       jobs: on('jobs') ? q.jobs : { ...q.jobs, unemployment: { ...q.jobs.unemployment, perShare: 0 }, income: { ...q.jobs.income, perShare: 0 } },
       late: on('late') ? q.late : { ...q.late, property: 0, other: 0 },
       // Insurers' payments are held to the 60% of the shipped figure, whatever stands above.

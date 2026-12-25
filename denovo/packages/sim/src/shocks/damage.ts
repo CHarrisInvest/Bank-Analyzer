@@ -138,4 +138,3 @@ export function struckBook(catalog: Catalog, book: LoanBook, damage: BankDamage,
     draws,
   };
 }
-

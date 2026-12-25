@@ -55,7 +55,7 @@ function voters(state: GameState, kind: Action) {
   return entity;
 }
 /** `relief` is money for an insurer's policyholders up to its legal minimum (9.29.41): the bank's own want of capital, which is what cost the holding company its standing, does not stop it. */
-/** `paid`: what the proposal costs has been paid already, so nobody has to have it in cash again. */
+/** `paid`: what the proposal costs has been paid already, so nobody has to have it in cash again, and no equity is put at risk by it. */
 export function deliberate(catalog: Catalog, state: GameState, p: Proposal, authorized: boolean, relief = false, paid = false) {
   const r = catalog.config.governance;
   const month = state.meta.monthIndex;
@@ -81,7 +81,7 @@ export function deliberate(catalog: Catalog, state: GameState, p: Proposal, auth
   const major = requiresBoard(catalog, p, equity);
   const corrective = kind === 'engagement' || (kind === 'disclosure' && p.amount === 0) || (kind === "dividendPolicy" && p.amount === 0) || kind === 'appetite' || kind === 'budget' || kind === 'support';
   const stressed = !!state.bank.capital && (!state.bank.capital.wellCapitalized || state.bank.capital.deNovoLeverageShortfall);
-  const exposure = cost / Math.max(1, equity);
+  const exposure = paid ? 0 : cost / Math.max(1, equity);
   const quality = sentiment - (r.remove * exposure) / r.costLimit;
   const hurdle = corrective ? 0 : r.review;
   let decision: 'approved' | 'counter' | 'refused' = 'approved',

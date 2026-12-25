@@ -1,3 +1,4 @@
+import { interrupted } from '../shocks/interrupted';
 import {inventory as swapInventory,registration} from './swap-book';
 import {volumes} from './swaps';
 import {bankerStanding,bookOf,engagementsOf,offersOf,team,capitalOf,type Desk as UnderwritingDesk} from './capital-markets';
@@ -258,7 +259,7 @@ export function projectedBusinesses(catalog: Catalog, s: GameState) {
       ...(c.terms.insurer?{insurer:asReported(s.entityBooks?.insurers?.find(d=>d.id===c.id)?.history.at(-1))??null,statutory:standingOf(catalog,s.entityBooks,c.id)}:{}),
       ...(c.terms.community?{community:s.entityBooks?.communities?.find(d=>d.id===c.id)?.history.at(-1)??null}:{}),
       ...(c.terms.titleCompany?{titleCompany:s.entityBooks?.titleCompanies?.find(d=>d.id===c.id)?.history.at(-1)??null}:{}),
-      ...(c.terms.dataServices?{dataServices:s.entityBooks?.dataServices?.find(d=>d.id===c.id)?.history.at(-1)??null}:{}),
+      ...(c.terms.dataServices?{dataServices:s.entityBooks?.dataServices?.find(d=>d.id===c.id&&(d.completed===undefined||d.completed>=s.meta.monthIndex-1))?.history.at(-1)??null}:{}),
       ...(c.terms.swap?{swaps:s.entityBooks?.swaps?.find(d=>d.id===c.id)?.history.at(-1)??null}:{}),
       ...(c.terms.arranger?{securitization:s.entityBooks?.trusts?.find(d=>d.id===c.id)?.history.at(-1)??null}:{}),
       interbank:s.entityBooks?.services?.desks.find(d=>d.id===c.id)?.history.at(-1)?.interbank??null,
@@ -375,7 +376,7 @@ export function businessView(
         const h=agent?.history.at(-1);
         constraints.funding=!!agent;
         constraints.staffing=!!h?.seats;
-        constraints.operational=!!h&&!h.reason&&!state.incidents.tail;
+        constraints.operational=!!h&&!h.reason&&!interrupted(state, c.id);
         // Credits the desk can still take on: the month's leading capacity as last locked, inside the room its seats have left
         // to administer after what that month led. Nothing while it may not lead.
         constraints.capacity=h&&agent&&!h.reason?Math.max(0,Math.min(h.capacity,h.seats*catalog.config.syndications.span-agent.book.credits.length)):0;
@@ -386,7 +387,7 @@ export function businessView(
         const h=swaps?.history.at(-1);
         constraints.funding=!!h&&!h.unpaid&&!h.gap&&!h.arrears&&h.tape.cash>0;
         constraints.staffing=!!h?.seats;
-        constraints.operational=!!h&&!h.reason&&!state.incidents.tail;
+        constraints.operational=!!h&&!h.reason&&!interrupted(state, c.id);
         constraints.capacity=h?.capacity??0;
         constraints.intake=constraints.authority&&constraints.operational&&constraints.funding&&constraints.capacity>0;
       }
@@ -395,7 +396,7 @@ export function businessView(
         const h=underwriter?.history.at(-1);
         constraints.funding=!!underwriter&&!h?.unpaid&&!h?.failed;
         constraints.staffing=!!h?.seats;
-        constraints.operational=!!h&&!h.evidence.reason&&!state.incidents.tail;
+        constraints.operational=!!h&&!h.evidence.reason&&!interrupted(state, c.id);
         constraints.capacity=h?.evidence.slots??0;
         constraints.intake=constraints.authority&&constraints.operational&&constraints.funding&&constraints.capacity>0;
       }
@@ -404,7 +405,7 @@ export function businessView(
         const h=insurer?.history.at(-1);
         constraints.funding=insurer?.paid!==undefined&&!h?.unpaid&&!overdueTax(state,c.id,state.meta.monthIndex-1)&&(standingOf(catalog,state.entityBooks,c.id)?.excess??-1)>=0;
         constraints.staffing=!!h?.seats;
-        constraints.operational=!!h&&!h.reason&&!state.incidents.tail;
+        constraints.operational=!!h&&!h.reason&&!interrupted(state, c.id);
         // Premium it could still take on at the last lock, in policies.
         constraints.capacity=h?.work?policiesOf(catalog.config,h.work.room/factorOf(catalog.config,h.work.price)):0;
         constraints.intake=constraints.authority&&constraints.operational&&constraints.funding&&constraints.capacity>0;
@@ -414,7 +415,7 @@ export function businessView(
         const h=community?.history.at(-1);
         constraints.funding=!!community&&!h?.unpaid&&!h?.missed;
         constraints.staffing=!!h?.seats;
-        constraints.operational=!!h&&!h.evidence.reason&&!state.incidents.tail;
+        constraints.operational=!!h&&!h.evidence.reason&&!interrupted(state, c.id);
         constraints.capacity=h?.evidence.slots??0;
         constraints.intake=constraints.authority&&constraints.operational&&constraints.funding&&constraints.capacity>0;
       }
@@ -423,7 +424,7 @@ export function businessView(
         const h=closings?.history.at(-1);
         constraints.funding=!!closings&&!dueOf(state,c.id,state.meta.monthIndex);
         constraints.staffing=!!h?.seats;
-        constraints.operational=!!h&&!h.reason&&!state.incidents.tail;
+        constraints.operational=!!h&&!h.reason&&!interrupted(state, c.id);
         // Files it could open at the last lock.
         constraints.capacity=h?.room??0;
         constraints.intake=constraints.authority&&constraints.operational&&constraints.funding&&constraints.capacity>0;
@@ -442,7 +443,7 @@ export function businessView(
         const h=trust?.history.at(-1);
         constraints.funding=!!trust&&!h?.unpaid;
         constraints.staffing=!!h?.seats;
-        constraints.operational=!!h&&!h.reason&&!state.incidents.tail;
+        constraints.operational=!!h&&!h.reason&&!interrupted(state, c.id);
         constraints.capacity=h?.capacity??0;
         constraints.intake=constraints.authority&&constraints.operational&&constraints.funding&&constraints.capacity>0;
       }
@@ -451,7 +452,7 @@ export function businessView(
         const h=lease?.history.at(-1);
         constraints.funding=!!lease&&!h?.unpaid;
         constraints.staffing=!!h?.seats;
-        constraints.operational=!!h&&!h.reason&&!state.incidents.tail;
+        constraints.operational=!!h&&!h.reason&&!interrupted(state, c.id);
         constraints.capacity=h?.capacity??0;
         constraints.intake=constraints.authority&&constraints.operational&&constraints.funding&&constraints.capacity>0&&!c.pending;
       }
@@ -524,7 +525,7 @@ export function businessView(
         constraints.operational = h?.operational ?? false;
         constraints.capacity = h?.limit ?? 0;
         constraints.intake = constraints.authority && !bars.length && (h?.room ?? 0) > 0;
-        if(h?.program)constraints.intake=constraints.intake&&!h.program.input.stopped&&!state.incidents.tail&&
+        if(h?.program)constraints.intake=constraints.intake&&!h.program.input.stopped&&!interrupted(state, c.id)&&
           h.program.book.programs.some(p=>!p.held&&!p.leaving&&(!p.brokered||h.program?.input.permitted));
         if(h?.ndfi){
           constraints.funding=h.funding&&h.ndfi.input.cash>=(c.terms.ndfi?.limit??0);
@@ -538,7 +539,7 @@ export function businessView(
           constraints.funding=h.funding&&h.warehouse.input.cash>=(c.terms.warehouse?.limit??0);
           constraints.intake=constraints.intake&&h.warehouse.input.eligible&&h.warehouse.input.flow>0;
         }
-        if ((c.terms.merchant||c.terms.ndfi||c.terms.abl||c.terms.warehouse||c.terms.agency||c.terms.wealth) && (state.incidents.tail||bars.length||!constraints.authority)){
+        if ((c.terms.merchant||c.terms.ndfi||c.terms.abl||c.terms.warehouse||c.terms.agency||c.terms.wealth) && (interrupted(state, c.id)||bars.length||!constraints.authority)){
           constraints.intake=false;
           constraints.operational=false;
           constraints.capacity=0;
@@ -623,7 +624,7 @@ export function businessView(
         }:null,
         cards: c.terms.cards ? {
           conversion:'Separate own-issuer authority and customer consent required. No credit transfers.',
-          transferable: c.status==='runoff'&&!!desk?.history.at(-1)?.stock&&!desk.history.at(-1)?.queue&&!state.incidents.tail&&!state.runs.player.months,
+          transferable: c.status==='runoff'&&!!desk?.history.at(-1)?.stock&&!desk.history.at(-1)?.queue&&!interrupted(state, c.id)&&!state.runs.player.months,
           evidence:'Combined RI 5.l cannot establish agent volumes or pricing. Unmatched filing income retained.',
           years:cardYears(catalog.config.cards,desk?.history??[])
         }:null,

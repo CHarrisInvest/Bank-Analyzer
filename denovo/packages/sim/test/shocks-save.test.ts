@@ -66,4 +66,19 @@ describe('the record in a save (F5)', () => {
     expect(need(driven.shocks).given).toContain(month);
     expect(engine.hash(engine.load(engine.save(driven)))).toBe(engine.hash(driven));
   }, 60_000);
+  it('holds a head office said to be shut to the storm that shut it, and to its end', () => {
+    const x = shockBench({ assets: stormAssets(1.2, 0.04, PREMIUM) });
+    const s = x.play(x.open('SAVES'), 1);
+    for (let i = 0; i < 40 && !s.shocks?.headOffice; i++) x.play(s);
+    const [row] = need(need(s.shocks).headOffice);
+    expect(need(row).until).toBeGreaterThan(need(row).month + 1);
+    expect(x.engine.hash(x.engine.load(x.engine.save(s)))).toBe(x.engine.hash(s));
+    const rest: Shocks = { ...need(s.shocks) };
+    Reflect.deleteProperty(rest, 'headOffice');
+    for (const shocks of [rest, { ...rest, headOffice: [{ ...need(row), until: need(row).until + 1 }] }, { ...rest, headOffice: [need(row), need(row)] }, { ...rest, headOffice: [{ ...need(row), month: need(row).month - 1 }] }]) {
+      expect(() => x.engine.load(x.engine.save({ ...s, shocks } as GameState))).toThrow('storms');
+    }
+    while (s.meta.monthIndex <= need(row).until) x.play(s);
+    expect(s.shocks?.headOffice?.some((later) => later.month === need(row).month) ?? false).toBe(false);
+  }, 60_000);
 });

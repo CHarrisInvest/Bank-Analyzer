@@ -367,6 +367,7 @@ it('limits the three awarded programs together, with no sale authority on first 
   place(c, s, closing, [], true);
   expect(last(s)).toMatchObject({ first: 50000000, usda: 50000000, sold: 0, gain: 0 });
 });
+// 2026-12-25, Stage 33: the loan origination provider fails in this seed's first month: $10,000, and customers put out. Before: 1100496, 171880141.
 it('keeps the first sale in service when the signed surrender encounters new arrears', () => {
   const s = start();
   play(s);
@@ -382,15 +383,16 @@ it('keeps the first sale in service when the signed surrender encounters new arr
     late: 23806,
     transferred: 0,
     exitCost: 0,
-    right: 1100496,
+    right: 1100448,
   });
-  expect(last(s).stock).toBe(171880141);
+  expect(last(s).stock).toBe(171872733);
   expect(s.changes.some((x) => String(x.to).includes('transfer refused for arrears'))).toBe(true);
   expect(engine.submitDecisions(s, { sba: { id: 1, month: 20, transfer: true } }).ok).toBe(false);
   play(s);
   expect(last(s).remitted).toBeGreaterThan(0);
   expect(last(s).servicing).toBeGreaterThan(0);
 });
+// 2026-12-25, Stage 33: the loan origination provider fails in this seed's first month: $10,000, and customers put out. Before: 205187, 32047016, 31597490.
 it('surrenders performing servicing for zero while the bank retains credit and payments to the guarantor', () => {
   const s = start();
   sign(s, { sba: { id: 1, month: 18, policy: { fee: 0.0125, share: 0, utilization: 1 } } });
@@ -399,7 +401,7 @@ it('surrenders performing servicing for zero while the bank retains credit and p
   play(s);
   sign(s, { business: { id: 1, month: 20, action: 'runoff' } });
   play(s);
-  expect(last(s)).toMatchObject({ stock: 32047016, late: 0, claim: 0, right: 205187 });
+  expect(last(s)).toMatchObject({ stock: 32045711, late: 0, claim: 0, right: 205179 });
   sign(s, { sba: { id: 1, month: 21, transfer: true } });
   const copy = engine.load(engine.save(s));
   play(s);
@@ -413,8 +415,8 @@ it('surrenders performing servicing for zero while the bank retains credit and p
     transfer: true,
     refusal: '',
     exitCost: 50000,
-    transferred: 31597490,
-    amortization: 205187,
+    transferred: 31594988,
+    amortization: 205179,
   });
   expect(last(s).discount).toBeGreaterThan(0);
   expect(last(s).remitted).toBeGreaterThan(0);

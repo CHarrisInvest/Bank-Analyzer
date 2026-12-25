@@ -92,6 +92,10 @@ heads may **recommend** these (inbox item with a pro forma), never execute them.
 **9.31.7, 25 December 2026.** Applying for a title company's license in another state
 is asked of the player in every mode, as its launch, money and exit are.
 
+**9.32.16 and 36, 25 December 2026.** A processor's contracts are signed by the player in
+every mode. Taking its staffing back by hand starts from the team in force, with those on
+their way (§1).
+
 **8.10, 17 December 2026.** Every private common instruction,
 including rights, employee or director purchases, holder repurchases
 and cancellations, requires explicit player authorization in every mode.

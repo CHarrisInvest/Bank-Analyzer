@@ -5,6 +5,10 @@
 import { bankConfig, type BankConfig } from '@denovo/config';
 import { createEngine, type EngineAssets, type GameState, type Struck } from '../src/index';
 import { GROWTH_AT } from '../src/regional/state';
+import { derivedRng, parseSeed } from '../src/core/rng';
+import { platformProvider, register } from '../src/shocks/companies';
+import { shutFor } from '../src/shocks/offices';
+import { supplierEntity } from '../src/shocks/suppliers';
 import { need } from './capital-markets';
 import { stormAssets } from './insurer-market';
 import { setup } from './servicing';
@@ -34,7 +38,10 @@ export function shockBench({ config = bankConfig, assets = calm() }: ShockBench 
     const month = s.meta.monthIndex;
     const value = (county: number) => Math.round(need(PREMIUM[county]) * config.insurer.policies.mix.property * config.insurer.catastrophe.values);
     const struck: Struck[] = hits.map(([county, damage]) => ({ month, county, hazard: 'hurricane', damage, value: value(county) }));
-    s.shocks = { ...s.shocks, struck: [...(s.shocks?.struck ?? []), ...struck] };
+    const main = s.premises.offices.find((office) => office.main)?.county;
+    const shut = shutFor(config.shocks, Math.min(1, struck.reduce((sum, row) => sum + (row.county === main ? row.damage : 0), 0)));
+    const headOffice = [...(s.shocks?.headOffice ?? []), ...(shut > 0 ? [{ month, until: month + 1 + shut }] : [])];
+    s.shocks = { ...s.shocks, struck: [...(s.shocks?.struck ?? []), ...struck], ...(headOffice.length ? { headOffice } : {}) };
     return s;
   };
   const S = engine.markets?.segments.length ?? 0;
@@ -64,6 +71,39 @@ export function shockBench({ config = bankConfig, assets = calm() }: ShockBench 
 
 const millions = (x: number) => Math.round(x / 1e4) / 100;
 
+/** The storm of a twentieth of the home county and the failure of the core's provider in one month: each alone, both, and neither, for a year. Dollars beside the game with neither. */
+export function together() {
+  const { config, suppliers } = noneFailing();
+  const b = shockBench({ config });
+  const core = platformProvider('core');
+  const played: Record<string, GameState> = {};
+  let at = 0;
+  failing(b.play(b.open(), 6), suppliers, core, (s) => {
+    if (suppliers.annual === 0) return b.play(s);
+    at = s.meta.monthIndex;
+    const odds = suppliers.annual;
+    for (const [name, storm, supplier] of [['neither', false, false], ['storm', true, false], ['supplier', false, true], ['both', true, true]] as const) {
+      const game = structuredClone(s);
+      if (storm) b.strike(game, [0, 0.05]);
+      suppliers.annual = supplier ? odds : 0;
+      played[name] = b.play(game);
+    }
+    suppliers.annual = 0;
+    return s;
+  });
+  const cents = (s: GameState, source: string) => s.bank.ledger.journal.reduce((n, entry) => n + (entry.period === at && entry.source === source ? entry.lines.reduce((x, line) => x + Math.max(0, line.amount), 0) : 0), 0) / 100;
+  const calmGame = need(played['neither']);
+  const rows = (['storm', 'supplier', 'both'] as const).map((name) => {
+    const s = need(played[name]);
+    const month = { repairs: cents(s, 'operations.storms'), supplier: cents(s, 'operations.suppliers'), retailSatisfaction: need(s.satisfaction.score[0]) - need(calmGame.satisfaction.score[0]), marks: s.incidents.hits.reduce((n, x) => n + x, 0) - calmGame.incidents.hits.reduce((n, x) => n + x, 0) };
+    const lines = Math.max(at + 1, ...(s.shocks?.suppliers ?? []).map((row) => row.until), ...(s.shocks?.headOffice ?? []).map((row) => row.until)) - at - 1;
+    return { name, ...month, monthsLinesStop: lines };
+  });
+  for (const s of Object.values(played)) b.play(s, 11);
+  const year = (s: GameState) => s.summaries.slice(-12).reduce((n, x) => n + x.netIncome, 0) / 100;
+  return { month: at, rows: rows.map((row) => ({ ...row, yearsIncome: Math.round(year(need(played[row.name])) - year(calmGame)) })) };
+}
+
 /** One storm by hand, a tenth of the home county's buildings, beside the same game without it; then two years of a stormy coast as drawn. */
 export function example() {
   const b = shockBench();
@@ -89,5 +129,33 @@ export function example() {
   }
   const c = shockBench({ assets: stormAssets(1.2, 0.004, PREMIUM) });
   const drawn = c.play(c.open(), 24);
-  return { basis: 'Invented counties. Dollars in millions, the struck game less the same without the storm.', oneStorm: months, view: b.engine.shocks(struck), drawn: { struck: drawn.shocks?.struck, own: c.engine.shocks(drawn).own.length } };
+  return { basis: 'Invented counties. Dollars in millions, the struck game less the same without the storm.', oneStorm: months, together: together(), view: b.engine.shocks(struck), drawn: { struck: drawn.shocks?.struck, own: c.engine.shocks(drawn).own.length } };
+}
+
+/** Figures under which no outside company fails until `failing` has one do so. */
+export function noneFailing(config: BankConfig = bankConfig) {
+  const suppliers = { ...config.shocks.suppliers, annual: 0 };
+  return { config: { ...config, shocks: { ...config.shocks, suppliers } }, suppliers };
+}
+/** Plays to the first month whose own draws let this company fail and no other, sets the odds between the two, and plays that month: the seed draws it as it would in any game. Odds of none are put back unless they are to stay, for a save. */
+export function failing(s: GameState, suppliers: { annual: number }, name: string, play: (s: GameState) => unknown, stay = false): number {
+  suppliers.annual = 0;
+  for (let i = 0; i < 90; i++) {
+    const month = s.meta.monthIndex;
+    const drawn = (name: string, at: number) => derivedRng(parseSeed(s.meta.seed), 'events', supplierEntity(name), at).uniform();
+    const names = register(s, month).map((relied) => relied.name);
+    const odds = names.map((name) => ({ name, at: drawn(name, month) }));
+    // Where the odds stay for a save, none of the months just played may have had a failure by them either.
+    const lately = stay ? names.flatMap((name) => Array.from({ length: Math.min(8, month) }, (_, k) => drawn(name, month - 1 - k))) : [];
+    const mine = need(odds.find((entry) => entry.name === name)).at;
+    const next = Math.min(0.31, ...lately, ...odds.flatMap((entry) => (entry.name === name ? [] : [entry.at])));
+    if (mine < next) {
+      suppliers.annual = 1 - (1 - (mine + next) / 2) ** 12;
+      play(s);
+      if (!stay) suppliers.annual = 0;
+      return month;
+    }
+    play(s);
+  }
+  throw new Error(`${name} never fails alone`);
 }

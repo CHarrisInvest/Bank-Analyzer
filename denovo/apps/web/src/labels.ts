@@ -380,6 +380,10 @@ export function alertText(alert: Alert): string {
       const shut = alert.ratio ?? 0;
       return `The storm cost the bank’s own offices ${money(alert.amount)} in repairs insurers do not pay${shut > 0 ? ' and in clearing up' : ''}.${shut > 0 ? ` ${shut === 1 ? 'One office is' : `${String(shut)} offices are`} shut for ${(alert.assumed ?? 1) === 1 ? 'the month' : `${String(alert.assumed)} months`}, and ${shut === 1 ? 'wins' : 'win'} no customers until then.` : ''}`;
     }
+    case 'supplierFailed': {
+      const months = alert.ratio ?? 1;
+      return `${alert.policy ?? 'A supplier'} has failed. Its work stops for ${months === 1 ? 'a month' : `${String(months)} months`}, and every line that relies on it takes on nothing new until a successor is in place. Some lines must then be restarted${(alert.amount ?? 0) > 0 ? `. Working around it cost the bank ${money(alert.amount)}` : ''}.`;
+    }
     case 'feesAtRisk':
       return `${SCORE_PHRASES[alert.policy ?? ''] ?? 'Customers’'} satisfaction stands at ${(alert.ratio ?? 0).toFixed(0)}, ${(alert.ratio ?? 0) < (alert.assumed ?? 0) ? 'under' : 'near'} the floor of ${(alert.assumed ?? 0).toFixed(0)} the department head holds fees to. It keeps the fees as they are: lower them, or set fees by policy, to win the customers back.`;
     case 'branchesShort': {
@@ -621,6 +625,7 @@ export const STOP_TEXT: Record<StopCondition | 'removal' | 'failure', string> = 
   operationalIncident: 'Stopped because the bank met an operational incident.',
   disasterStruck: 'Stopped because a storm, flood or fire struck a county where the bank has an office.',
   officesStruck: 'Stopped because a storm damaged the bank’s own offices.',
+  supplierFailed: 'Stopped because a company the bank relies on failed.',
   feesAtRisk: 'Stopped because customers’ satisfaction stands near the floor the department head holds fees to.',
   branchesShort: 'Stopped because branches contribute less than they should.',
   planDeparture: 'Stopped because the bank departed from its de novo business plan.',

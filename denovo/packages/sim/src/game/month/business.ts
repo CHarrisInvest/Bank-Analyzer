@@ -1,4 +1,5 @@
 import { settleLoanMonth } from './loans';
+import { platformsDown } from '../../shocks/suppliers';
 import { clearPrimaryLoans } from '../primary-loans';
 import {clearUnderwriting,lockUnderwriting,costUnderwriting,settleUnderwriting} from '../../businesses/capital-markets';
 import {costInsurers,lockInsurers,openInsurers,reviewInsurers,settleInsurers} from '../../businesses/insurer';
@@ -34,7 +35,9 @@ import type { EngineParts, MonthSteps } from './parts';
 export function businessSteps(parts: EngineParts, work: MonthWork): MonthSteps {
   const { catalog, regional, calendar } = parts;
   let plans: ReturnType<typeof lock> = [];
-  const check = (state: GameState) => recheck(catalog, regional, state);
+  /** By what stands this month; at the close, by what stands in the month to come. */
+  const check = (state: GameState) => recheck(catalog, regional, state, state.meta.monthIndex);
+  const close = (state: GameState) => recheck(catalog, regional, state, state.meta.monthIndex + 1);
   return {
     lockDecisions: [
       (state, ctx) => {
@@ -92,7 +95,7 @@ export function businessSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         if(s.entityBooks?.dataServices){
           const news=(entity:number)=>{const rng=ctx.rngFor('events',entity);return ()=>rng.uniform();};
           clearDataServices(catalog,s,Math.min(1-1e-9,Math.max(0,1-work.cycle.demandMultiple)),ctx.mode==='stochastic'&&!work.driven?
-            {requests:news(SERVICE_REQUESTS),slips:news(CONVERSIONS),outage:news(SERVICE_OUTAGES),clients:news(SERVICE_CLIENTS),late:news(LATE_CLIENTS)}:null);
+            {requests:news(SERVICE_REQUESTS),slips:news(CONVERSIONS),outage:news(SERVICE_OUTAGES),clients:news(SERVICE_CLIENTS),late:news(LATE_CLIENTS)}:null,platformsDown(work.suppliers,catalog.config.dataServices.affiliate.platforms));
         }
         const book = s.entityBooks?.services;
         if (book?.desks.length) compete(parts, work, s, book, plans,
@@ -181,7 +184,7 @@ export function businessSteps(parts: EngineParts, work: MonthWork): MonthSteps {
     ],
     tax: [(s, ctx) => closeEntities(catalog, s, calendar, ctx.month)],
     regulatoryCalendar: [check],
-    reports: [check, (s, ctx) => { if(s.entityBooks?.insurers){openInsurers(parts,s);reviewInsurers(catalog,s,ctx.month);} },
+    reports: [close, (s, ctx) => { if(s.entityBooks?.insurers){openInsurers(parts,s);reviewInsurers(catalog,s,ctx.month);} },
       (s) => { if(s.entityBooks?.titleCompanies)placeTitleCompanies(parts.markets,catalog,s); },
       (s, ctx) => archiveTrustBasis(catalog, s, ctx.month)],
   };

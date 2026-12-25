@@ -260,6 +260,7 @@ describe('issuer engagement and completed closes', () => {
     expect(s.organization.parent?.review?.capacity).toBe(0);
     reload(s);
   });
+  // 2026-12-25, Stage 33: the loan origination provider fails in this seed's first month: $10,000, and customers put out. Before: -4275.
   it('isolates issuer expenses, payable, taxes and equity in paired games', () => {
     const a = engine.newGame(setup),
       b = structuredClone(a);
@@ -270,9 +271,9 @@ describe('issuer engagement and completed closes', () => {
       control = required(a.summaries[0]);
     expect(first.noninterestExpense - control.noninterestExpense).toBe(annualFee);
     // The fee also removes earning cash before the half-month funding close.
-    expect(first.netInterestIncome - control.netInterestIncome).toBe(-4275);
-    expect(first.pretaxIncome - control.pretaxIncome).toBe(-annualFee - 4275);
-    expect(b.bank.tax.nol - a.bank.tax.nol).toBe(annualFee + 4275);
+    expect(first.netInterestIncome - control.netInterestIncome).toBe(-4274);
+    expect(first.pretaxIncome - control.pretaxIncome).toBe(-annualFee - 4274);
+    expect(b.bank.tax.nol - a.bank.tax.nol).toBe(annualFee + 4274);
     const group = engine.newGame(setup);
     expect(file(group, 'bhc')).toBe(true);
     play(group, 4);

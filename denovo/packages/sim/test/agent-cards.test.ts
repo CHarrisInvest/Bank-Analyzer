@@ -111,33 +111,34 @@ it('does not open accounts or book spend on an unfunded or inactive program', ()
   expect(projected).toEqual(engine.forecast(engine.loadForecast(engine.forecastPacket(a)), request));
   expect(projected.businesses.at(-1)?.[0]?.service?.cards?.earned).toBeGreaterThan(0);
 });
+// 2026-12-25, Stage 33: the loan origination provider fails in this seed's first month: $10,000, and customers put out. Before: 68.62788, 44.72912, 40.2562, 32.20496, 8.05124, 13675, 241537, 246418, 292655, 35376, 4881, -246418, -918, 397692, 443552.
 it('ties approvals and spend to one household holding, fee claim, service journal and both allocations', () => {
   const s = start();
   play(s);
   const h = last(s),
     r = row(s);
-  expect(r.applications).toBeCloseTo(68.62788, 4);
-  expect(r.approvals).toBeCloseTo(44.72912, 4);
-  expect(h.won).toBeCloseTo(40.2562, 4);
-  expect(r.active).toBeCloseTo(32.20496, 4);
-  expect(r.inactive).toBeCloseTo(8.05124, 4);
+  expect(r.applications).toBeCloseTo(67.16006, 4);
+  expect(r.approvals).toBeCloseTo(43.77475, 4);
+  expect(h.won).toBeCloseTo(39.3973, 4);
+  expect(r.active).toBeCloseTo(31.51782, 4);
+  expect(r.inactive).toBeCloseTo(7.87946, 4);
   expect(r.attributed).toBeGreaterThan(r.incremental);
   expect(s.marketing.organic[9]).toBeCloseTo(r.baseline);
   expect(s.customers.holders[CUSTOMER_KINDS.indexOf('households') * HOLDINGS.length + 9]).toBe(h.stock);
   expect(r).toMatchObject({
-    earned: 246418,
-    share: 4881,
-    bounty: 241537,
+    earned: 241161,
+    share: 4777,
+    bounty: 236384,
     settled: 0,
     media: 200000,
-    review: 35376,
-    commission: 13675,
+    review: 34620,
+    commission: 13643,
     disclosure: 19450,
-    acquisition: 292655,
+    acquisition: 291351,
   });
   const record = periodRecord(s.bank.ledger, 12);
-  expect(record.activity[leafOf(c.chart, '7190')]).toBe(-246418);
-  expect(record.closing[leafOf(c.chart, '1690')]).toBe(246418);
+  expect(record.activity[leafOf(c.chart, '7190')]).toBe(-241161);
+  expect(record.closing[leafOf(c.chart, '1690')]).toBe(241161);
   for (const method of ['rwa', 'revenue'] as const) {
     const report = engine.profitability(s, { method, span: 'month' });
     expect(report.totals.ftp).toBe(0);
@@ -148,12 +149,12 @@ it('ties approvals and spend to one household holding, fee claim, service journa
       interestIncome: 0,
       interestExpense: 0,
       originations: 0,
-      fees: 246418,
-      operational: 443552,
-      averageBalance: 246418,
-      rwa: 246418,
-      ftp: -918,
-      direct: 397692,
+      fees: 241161,
+      operational: 434090,
+      averageBalance: 241161,
+      rwa: 241161,
+      ftp: -898,
+      direct: 396347,
     });
   }
   play(s);
@@ -224,9 +225,10 @@ it('keeps expired contracts servicing and runs the remaining stock to discharge'
   expect(desk(s).completed).toBeDefined();
   expect(row(s).receivable).toBe(0);
 });
+// 2026-12-25, Stage 33: the loan origination provider fails in this seed's first month: $10,000, and customers put out. Before: 431.32.
 it('measures a complete second year, refuses excess cash and discharges only after settlement', () => {
   const x = cardsExample();
-  expect(x.years?.[0]?.cac).toBeCloseTo(431.32, 2);
+  expect(x.years?.[0]?.cac).toBeCloseTo(428.73, 2);
   expect(x.completed).toBe(27);
   expect(x.closes?.at(-3)?.stock).toBeGreaterThan(0);
   expect(x.closes?.at(-2)?.handoff?.cost).toBe(12000);

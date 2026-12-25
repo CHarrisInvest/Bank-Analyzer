@@ -297,7 +297,7 @@ test('shows the economy as published, with what is driving it, by keyboard as we
 
   await page.getByRole('link', { name: 'Disasters', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Across the country in November' })).toBeVisible();
-  await expect(page.getByText('These are odds only.')).toBeVisible();
+  await expect(page.getByText('These are odds. When one strikes a county')).toBeVisible();
   await page.getByRole('combobox', { name: 'Month' }).click();
   await page.getByRole('option', { name: 'September' }).click();
   await expect(page.getByRole('heading', { name: 'Across the country in September' })).toBeVisible();

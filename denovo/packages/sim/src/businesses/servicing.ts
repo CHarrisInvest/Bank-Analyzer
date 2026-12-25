@@ -1,3 +1,4 @@
+import { STOPPED, stopped } from '../shocks/interrupted';
 import { obligations } from './trust-service';
 import {
   servicingOrder,
@@ -100,6 +101,7 @@ export function lockServicing(c: Catalog, s: GameState) {
       group = s.organization.parent?.review;
     const delegated = mode === 'delegated';
     if (b.status !== 'effective') h.reason = b.status;
+    else if (stopped(s, d.id)) h.reason = STOPPED;
     else if (!d.seats) h.reason = 'Awaiting team';
     else if (
       !capital?.wellCapitalized ||
