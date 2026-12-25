@@ -14003,23 +14003,26 @@ not fail: Phase 12. Screens: Stage 35. New open items 98–107; 41, 54 and 88 cl
 - In a bad storm the allowance is late: with a tenth of the home county gone, a
   fifth of it is missing in the month of the storm.
 - A line that names a company may be stopped for one to three months by luck
-  alone. Many ask for a restart afterwards (9.33.37).
+  alone. Thirteen kinds of line ask for a restart afterwards (9.33.37).
 
 **Reviews.** The early review of units 1 and 2 failed on two findings: no test
 struck a loan of which others hold a part, and "interest missed is paid" was
 not true and nobody had said so. One round mended both, and the recheck passed.
-The full review, by two reviewers on tree d41fdb67, failed on six. On money: a
-line approved and never opened paid for its company's failure, and the joint
-table was silent on six owners. On the rest: an agency's second carrier was in
-no register, a failure that cost the bank nothing could be cut from a save, a
-merchant line stopped a month early, and 13 of 13 lines tried could lose the
-rule that stops them without a test failing. No wrong cent was found in a storm.
-Round 1 of 2, its recheck and the final verdict: To be filled by the coordinator.
+The full review, by two reviewers on tree d41fdb67, found no wrong cent in a
+storm and failed on six findings. Round 1 of 2 mended all six:
+- A line approved and never opened paid for its company's failure: it relies on nobody until its opening is paid.
+- The joint table was silent on six owners: it has 18 rows and 30 desk files that take nothing, with five games traced to the cent.
+- An agency's second carrier was in no register: either one's failure stops the whole line, a default (9.33.44).
+- A failure that cost the bank nothing could be cut from a save: a save proves each company's failure by asking its draw. Three gaps are open item 101.
+- A merchant line, and four more, were suspended a month early: the month of the failure is worked.
+- The rule that stops a line could be taken out of 13 desks and no test failed: each has a test beside its twin.
+
+Rechecks and final verdict: To be filled by the coordinator.
 
 **Older tests set again, once.** Every older test that moved is in a game of one
 seed, in which the provider of the lending platform fails in the first month: $10,000,
 some 3 points of satisfaction, and a bank about 2% smaller for some years.
-17 files, no assertion dropped (9.33.7). The three largest, traced:
+17 files, no assertion dropped, on the owner's word (9.33.7–8). The three largest, traced:
 - `equipment`: SBA loans at month 150, $262,249 → $192,109. The bank closes four
   loans in a year where six keep a preferred lender's standing.
 - `warehouse-corrections`: a desk's losses, $1.40M → $1.60M. The bank earns where it
@@ -14035,7 +14038,7 @@ some 3 points of satisfaction, and a bank about 2% smaller for some years.
 
 | Measure | Result |
 |---|---|
-| Save 116, rule 59, no new account | Storms off, before suppliers were built: the standard game's two hashes hold. Both off, on the joined version: seven games and their forecasts the same to the last bit |
+| Save 116, rule 59, no new account | Storms off, before suppliers were built: the standard game's two hashes hold. Both off, on the joined version: five games and their forecasts the same to the last bit |
 | The reviewed version on GitHub, run 51850523822, tree d41fdb67 | 4,843 tests: 77 moved figures, all passing with suppliers off (run 51851674379). 65 runs of long play, none bad; 85 deliberate errors caught; every fixed check passes |
 | Standard game and `save.test.ts` after round 1, set again | To be filled by the coordinator |
 | W13; the final version on GitHub with the chain; the timed ten-year game; CI | To be filled by the coordinator |

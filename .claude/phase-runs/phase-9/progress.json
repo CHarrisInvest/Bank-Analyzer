@@ -2,21 +2,21 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1097,
+  "sequence": 1098,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-25T22:38:45.026Z"
+    "heartbeat": "2026-12-25T22:47:54.232Z"
   },
   "base": "41129b21476af8cee75165e01edf85c3249983b5",
-  "candidate": "1d356aa7559d325797d2c790fa30e055712d856b",
+  "candidate": "37d16988c693cfce7d2a7d32a455514c13d924b6",
   "files": [
     {
       "path": "denovo/README.md",
       "mode": "100644",
-      "blob": "0daa7fbb597a695f14341276eebc0cec629c6685",
-      "bytes": 628598,
-      "sha256": "fe06735ee7a8e951574d53c1aefac9cc3cdfe5ff7604c71b5fd81811b5351af3"
+      "blob": "3d99228ef3bd620f8df94b8ee0e805d825de4677",
+      "bytes": 629812,
+      "sha256": "2c54ec6d73f4d15be3928fe39eb04ae56c7e9abf4210e5826583753737807a8b"
     },
     {
       "path": "denovo/apps/web/src/labels.ts",
@@ -721,23 +721,23 @@
     {
       "path": "docs/spec/24_design_decisions_and_realism_notes.md",
       "mode": "100644",
-      "blob": "4e90cccbe9032e8a438b6fecc4d58998e86a85ea",
-      "bytes": 1204084,
-      "sha256": "c569c696f4c962e4109f9f32a186352c0372817288a50ce1b32b54c45b7ccc73"
+      "blob": "3155ebeeb8b41f03a1fa97879f109d9aba45d620",
+      "bytes": 1204499,
+      "sha256": "8d6556d3ac017e613c733a141ecef313a82a4823455b370a82b59ac9adbb013e"
     },
     {
       "path": "docs/spec/OWNER_DECISIONS.md",
       "mode": "100644",
-      "blob": "5783a53fb4349b1c0a1977fc3f95623510ec26f5",
-      "bytes": 664489,
-      "sha256": "8795e49d9b953eaab3568bc0cbea6299dc09dad20aded2b72680e713ba05ca4d"
+      "blob": "ae5515de90a9e5ad037652b779eedb2e8aca12ad",
+      "bytes": 664900,
+      "sha256": "32fa055b04cb405a3150c6c2fd5cb984bec40a0a4c5304e902fcc63513c6493a"
     },
     {
       "path": "docs/spec/STATUS.md",
       "mode": "100644",
-      "blob": "2cbf763ed997a582b49f9440db8b047bb6164b4e",
-      "bytes": 338581,
-      "sha256": "29e5e5ee4996b8d66d2f64335e770af4a6fd9f67f7e9a80c3aefeb38956139c6"
+      "blob": "b249a5b472ac913bd861bc8e1ad404ab76a70db7",
+      "bytes": 339211,
+      "sha256": "c9f261337a64e6cbc6acafb87b147d9d220f7f3528e6390f2a71497d375aedfa"
     },
     {
       "path": "docs/spec/appendix_A_config_schemas.md",
@@ -5859,6 +5859,13 @@
       "sha256": "9e0fc508cfa54d3463b890926d6e81b86829fb29d91e20afd15226d5cca86ece"
     },
     {
+      "path": "s33-final-review-brief.md",
+      "mode": "100644",
+      "blob": "c86271c84576dc9b77e0616381282b9addf4071a",
+      "bytes": 3745,
+      "sha256": "90a49643d583c3c1b3feae55acdef0b8878c6412c54b5973cf81f1f9c2453c7c"
+    },
+    {
       "path": "s33-game-1-summary.md",
       "mode": "100644",
       "blob": "f2328262d97b4ba7331a904c9bff605f4bb15a55",
@@ -5908,6 +5915,13 @@
       "sha256": "056b0698624d41ff262387d22e99a5247a18f55701004beef5728ec6a972ff72"
     },
     {
+      "path": "s33-recheck-1-brief.md",
+      "mode": "100644",
+      "blob": "9fb8647fc3d344adc4fee841c594a15bc9e0e82b",
+      "bytes": 2635,
+      "sha256": "ac758edf3e538e30560a5fbf93dc8f9a159cb578bd0b8d5928af007cf63a2e09"
+    },
+    {
       "path": "s33-review-early-b.md",
       "mode": "100644",
       "blob": "01fc06798eb8478de5e0d945850a155199a516e4",
@@ -5920,6 +5934,13 @@
       "blob": "441f86dd8792009bb2aa740b10a7f6f58a1ef335",
       "bytes": 3273,
       "sha256": "1f0871ab44d10c3c9ba191217fabb40eab70c1cf1be6fa061104844efeee6a8e"
+    },
+    {
+      "path": "s33-round-1.patch.txt",
+      "mode": "100644",
+      "blob": "54f985f1257725e5601ce784adeb9d553661c907",
+      "bytes": 121054,
+      "sha256": "ce8baa99090730555ee78d7ea105bb6b5bf200c4c89e44834558315587543332"
     },
     {
       "path": "s33-session-brief.md",
@@ -6039,6 +6060,13 @@
       "blob": "c4c6fa182ef7562045f729afe99eaa6e81cfbf47",
       "bytes": 7895,
       "sha256": "6b668ee2d8e13e68bfeb7295f81d0ad752ac417a1c3e86a4c34855928117a97a"
+    },
+    {
+      "path": "s33-u3-handoff-b.md",
+      "mode": "100644",
+      "blob": "24ee0c6ca62d31428dc2729eff7ab13ddf9934f0",
+      "bytes": 13852,
+      "sha256": "9adfbd3e3976bf99989a1fb611dc2906cdb0b09fc9c3e816ed8d08e0441060ee"
     },
     {
       "path": "s33-u3-handoff.md",
@@ -6286,6 +6314,13 @@
       "sha256": "594a686951d798a19ef64173bbbbe02956937092a9a914a73e9760688199e553"
     },
     {
+      "path": "s34-u5-handoff.md",
+      "mode": "100644",
+      "blob": "d6267ad20d203b5e5d34c7c1fd628e5ed7cc2e29",
+      "bytes": 12865,
+      "sha256": "7af963474f8ceb5d46382a654111772e8196c662482456d5f0e4fd41f9b0f8e9"
+    },
+    {
       "path": "s34-u5-interest-handoff.md",
       "mode": "100644",
       "blob": "b602273e3725c5bd0675704355b75bf61d3f6a7f",
@@ -6305,6 +6340,13 @@
       "blob": "dd397b958eea4c270b081e093f32a8689693c2cf",
       "bytes": 46122,
       "sha256": "461f9045c1a67ff1665dd362319e5b923ab6066d19a190811b51339bdb190cd3"
+    },
+    {
+      "path": "s34-u5.patch.txt",
+      "mode": "100644",
+      "blob": "5499879c2638ca03f03189cf74287fc166578873",
+      "bytes": 133984,
+      "sha256": "b0628073f3c94e73ec11e542417e83189c72ed495d56e8d7b27d2daa91ab19bf"
     },
     {
       "path": "s34-u6-capital-handoff.md",
@@ -6451,11 +6493,11 @@
     "stage": 33,
     "stageBase": "41129b21476af8cee75165e01edf85c3249983b5",
     "lastApprovedStage": 32,
-    "status": "REVIEW_FAILED",
+    "status": "FIXING",
     "unit": "Whole stage",
     "role": "coordinator",
     "completedUnits": [],
-    "fixAttemptsUsed": 0,
+    "fixAttemptsUsed": 1,
     "checks": [],
     "decisions": [
       "Owner, 24 December 2026: the bank holds tax-credit investments itself; the 15% limit covers the bank and its subsidiaries only; 7.5.10 amended (owner-answers-s30-s31.md). Stage 30 in two units; unit b has an early review. Stage 31 is built in a second session at the same time (s31-session.md).",
@@ -6524,7 +6566,8 @@
       "Stage 34 U5 part 1, missed interest at the desks, 9440a9f0, in early review (s34-u5-interest-handoff.md, s34-u5-interest.patch.txt).",
       "Owner, 25 December 2026, about 22:20 UTC: Stage 33 sets its 17 older test files again, with the asset-based bench and the syndication scene, and what the corrections still move, on the same terms (owner-answer-s33-older-tests.md). The open item asked at 22:16 is closed.",
       "Stage 34 U6 capital PASS at 5b9ae41 (s34-u6-capital-review.md); step (c), the allowance out of two divisors, taken by default to match the owner's words (debts).",
-      "Stage 34 U5 missed interest PASS at 9440a9f0 (s34-u5-interest-review.md); three tests to add."
+      "Stage 34 U5 missed interest PASS at 9440a9f0 (s34-u5-interest-review.md); three tests to add.",
+      "Stage 33 correction round 1 handed in at 670b799d (about 45 minutes with the older tests; s33-u3-handoff-b.md, s33-round-1.patch.txt), tree 1c62d6b6; rechecks by q1 and q2, whole run on GitHub."
     ],
     "assumptions": [],
     "reviewFindings": [
@@ -6576,10 +6619,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Stage 33 correction round 1, rechecks, fresh full review"
+    "nextAction": "Rechecks of round 1; fresh full review; records; final chain; commit Stage 33"
   },
-  "parent": "d1e9bac2c9cbde44187da30927a9fc34704d4c32",
+  "parent": "172766c092c572c4ec0e374fd2a0090a449a10c4",
   "event": "save",
-  "nonce": "fc9dd2c7-b682-46bb-8a3a-0fc2eeac334e",
-  "recordedAt": "2026-12-25T22:38:45.026Z"
+  "nonce": "c180a8ad-3ca4-4d4c-a3c9-4bd493bb1513",
+  "recordedAt": "2026-12-25T22:47:54.232Z"
 }

@@ -1,0 +1,1982 @@
+diff --git a/denovo/packages/config/src/servicing.ts b/denovo/packages/config/src/servicing.ts
+index c0251c2f..fce50d1d 100644
+--- a/denovo/packages/config/src/servicing.ts
++++ b/denovo/packages/config/src/servicing.ts
+@@ -78,6 +78,8 @@ const cohort = z.strictObject({
+   trouble: n,
+   sixty: n,
+   ninety: n,
++  // Principal times the months missed, in cents, of the loans in each late stage. Absent when nobody has missed a month.
++  missed: z.tuple([n, n, n, n]).optional(),
+   basis: n,
+   right: n,
+   value: n,
+diff --git a/denovo/packages/sim/src/bank/capital.ts b/denovo/packages/sim/src/bank/capital.ts
+index 74479da8..d8a23a5a 100644
+--- a/denovo/packages/sim/src/bank/capital.ts
++++ b/denovo/packages/sim/src/bank/capital.ts
+@@ -215,6 +215,8 @@ export function pastDueByProduct(catalog: Catalog, bank: PlayerBank, held?: Arra
+     for (let cell = i * perProduct, end = cell + perProduct; cell < end; cell++) behind += (late[cell * LATE_SLOTS + LATE.days90] as number) + (late[cell * LATE_SLOTS + LATE.liquidation] as number);
+     out[i] = behind + titledLoans(bank.loans, i).late + (bank.loans.equipment&&catalog.loans[i]?.id==='equipment_lease'?bank.loans.equipment.late:0);
+   }
++  // The desks for funds, asset-based lending, warehouse lines and other banks keep their loans outside the cohorts.
++  for (const desk of [grid.ndfi, grid.abl, grid.warehouse, grid.interbank]) if (desk) out[desk.product] = (out[desk.product] as number) + desk.positions.reduce((n, p) => n + (p.performing ? 0 : p.amount), 0);
+   return out;
+ }
+ 
+@@ -255,15 +257,7 @@ export function riskWeightedItems(catalog: Catalog, bank: PlayerBank, deductedDt
+     items.push({id:'interbankInterest',exposure:respondent.receivable,weight:catalog.config.correspondent.weight});
+     listed+=respondent.receivable;
+   }
+-  const ndfi=bank.loans.grid.ndfi;
+-  if(ndfi)pastDue[ndfi.product]=ndfi.positions.reduce((n,p)=>n+(p.performing?0:p.amount),0);
+-  const abl=bank.loans.grid.abl;
+-  if(abl)pastDue[abl.product]=abl.positions.reduce((n,p)=>n+(p.performing?0:p.amount),0);
+-  const w=bank.loans.grid.warehouse;
+-  if(w)pastDue[w.product]=w.positions.reduce((n,p)=>n+(p.performing?0:p.amount),0);
+-  if(respondent){
+-    pastDue[respondent.product]=respondent.positions.reduce((n,p)=>n+(p.performing?0:p.amount),0);
+-  }
++  const { ndfi, abl } = bank.loans.grid;
+   catalog.loans.forEach((p, i) => {
+     // A loan is carried net of the fees taken on it and not yet earned, and with what was paid a partner for it and not yet expensed.
+     const m = bank.loans.matched?.products[i];
+diff --git a/denovo/packages/sim/src/bank/rate-positions.ts b/denovo/packages/sim/src/bank/rate-positions.ts
+index 58fa7fc5..143bb2c4 100644
+--- a/denovo/packages/sim/src/bank/rate-positions.ts
++++ b/denovo/packages/sim/src/bank/rate-positions.ts
+@@ -204,15 +204,7 @@ export function ratePositions(catalog: Catalog, bank: PlayerBank, rates: MarketR
+     add({line:LINE.securities,amount:x.par,rate:x.coupon,payments:NONE,quiet:0,smm:0,until,floats:false,reset:marketYield(catalog,rates,x,Math.max(1,until)),
+       key,passUp:pass,passDown:pass,floor:0,discount:0,discountKey:key,valued:false,cell:-1,assumed:false,exempt:true});
+   }
+-  // Community development: loans at a fixed rate, repaid evenly once drawn, and deposits to their date. What does not pay has no rate.
+-  for(const h of bank.community?.holdings??[]){
+-    // A share of a tax credit fund pays no rate either.
+-    if(h.late||h.fund)continue;
+-    const {quiet,until}=runs(catalog.config.community,h,nextMonth),loan=h.kind==='loan',[low,high]=catalog.config.community[loan?'loan':'deposit'].spread,key=curveKey(until);
+-    const discount=Math.max(0,treasuryYield(rates,Math.max(1,until))+(low+high)/2);
+-    add({line:LINE[loan?'loans.specialty':'dueFrom'],amount:h.balance,rate:h.rate,payments:loan?Math.max(1,until-quiet):NONE,quiet:loan?quiet:0,smm:0,until,floats:false,
+-      reset:discount,key,passUp:1,passDown:1,floor:0,discount,discountKey:key,valued:true,cell:-1,assumed:false});
+-  }
++  addCommunity(catalog, bank.community?.holdings ?? [], rates, nextMonth, add);
+   // Named AFS exposure is low-liquidity and carries its own market mark.
+   for(const h of bank.finance.holdings){
+     const until=Math.max(0,h.due-nextMonth+1);
+@@ -234,18 +226,7 @@ export function ratePositions(catalog: Catalog, bank: PlayerBank, rates: MarketR
+     add(p);
+     observeLoan(p, product, vintage);
+   } : add);
+-  // Net investment split between amortizing rents and the residual bullet.
+-  // Management matches the desk separately, outside the loan grid.
+-  if(bank.loans.equipment?.positions.length){
+-    const p=catalog.loans.find(x=>x.id==='equipment_lease');
+-    if(!p)throw Error('Missing equipment product');
+-    const key=benchmarkKey(p.rate.benchmark),reset=benchmarkRate(rates,p.rate.benchmark)+p.rate.spread;
+-    for(const x of bank.loans.equipment.positions)for(const bullet of [false,true]){
+-      const amount=bullet?x.residual:x.amount-x.residual;
+-      if(amount)add({line:LINE['loans.specialty'],amount,rate:x.rate,payments:bullet?NONE:x.months,
+-       quiet:0,smm:0,until:x.months,floats:false,reset,key,passUp:1,passDown:1,floor:0,discount:reset,discountKey:key,valued:true,cell:-1,assumed:false});
+-    }
+-  }
++  addLeases(catalog, bank.loans.equipment?.positions ?? [], rates, add);
+   for(const r of bank.loans.grid.ndfi?.positions??[])if(r.performing){
+     const key=benchmarkKey('sofr');
+     add({line:LINE['loans.specialty'],amount:r.amount,rate:r.rate,payments:NONE,
+@@ -308,6 +289,31 @@ export function ratePositions(catalog: Catalog, bank: PlayerBank, rates: MarketR
+   return positions;
+ }
+ 
++/** Community development: loans at a fixed rate, repaid evenly once drawn, and deposits to their date. What does not pay has no rate. */
++export function addCommunity(catalog: Catalog, holdings: NonNullable<PlayerBank['community']>['holdings'], rates: MarketRates, nextMonth: number, add: (position: Position) => void): void {
++  for (const h of holdings) {
++    // A share of a tax credit fund pays no rate either.
++    if (h.late || h.fund) continue;
++    const { quiet, until } = runs(catalog.config.community, h, nextMonth), loan = h.kind === 'loan', [low, high] = catalog.config.community[loan ? 'loan' : 'deposit'].spread, key = curveKey(until);
++    const discount = Math.max(0, treasuryYield(rates, Math.max(1, until)) + (low + high) / 2);
++    add({ line: LINE[loan ? 'loans.specialty' : 'dueFrom'], amount: h.balance, rate: h.rate, payments: loan ? Math.max(1, until - quiet) : NONE, quiet: loan ? quiet : 0, smm: 0, until, floats: false,
++      reset: discount, key, passUp: 1, passDown: 1, floor: 0, discount, discountKey: key, valued: true, cell: -1, assumed: false });
++  }
++}
++
++/** Leases that pay: their net investment, split between the rents, which run down, and the residual, which comes at the end. */
++export function addLeases(catalog: Catalog, leases: NonNullable<PlayerBank['loans']['equipment']>['positions'], rates: MarketRates, add: (position: Position) => void): void {
++  if (!leases.length) return;
++  const p = catalog.loans.find((x) => x.id === 'equipment_lease');
++  if (!p) throw Error('Missing equipment product');
++  const key = benchmarkKey(p.rate.benchmark), reset = benchmarkRate(rates, p.rate.benchmark) + p.rate.spread;
++  for (const x of leases) for (const bullet of [false, true]) {
++    const amount = bullet ? x.residual : x.amount - x.residual;
++    if (amount) add({ line: LINE['loans.specialty'], amount, rate: x.rate, payments: bullet ? NONE : x.months,
++      quiet: 0, smm: 0, until: x.months, floats: false, reset, key, passUp: 1, passDown: 1, floor: 0, discount: reset, discountKey: key, valued: true, cell: -1, assumed: false });
++  }
++}
++
+ /**
+  * The bank's hedges (09 §6). None is valued here: what they are worth at any rates is reckoned by
+  * their own book (`hedges.ts`). A hedge that comes to its end is taken to be written again for the
+diff --git a/denovo/packages/sim/src/businesses/abl.ts b/denovo/packages/sim/src/businesses/abl.ts
+index 5a0d88a9..2fc8db1e 100644
+--- a/denovo/packages/sim/src/businesses/abl.ts
++++ b/denovo/packages/sim/src/businesses/abl.ts
+@@ -22,6 +22,8 @@ interface Facility {
+   id: number; borrower: string; pledge: string; expires: number; limit: number; spread: number;
+   ar: number[]; inventory: number; mark: number; defect: string; certificate: number; audited: number;
+   funded: number; pending: number; deferred: number; late: number; deficiency: number; arrears: number;
++  /** Interest missed since the file stopped accruing, in cents. No asset: it is income when the borrower catches up, and never if the file fails. */
++  missed?: number;
+   opened: number; material: boolean; watch: boolean;
+   failedAt?: number; estate: number; releaseAt?: number;
+   verificationAt?: number; cureAt?: number; proceedsAt?: number; proceeds?: number;
+@@ -250,7 +252,7 @@ export function clearAbl(c: Catalog, b: BusinessCase, a: Plan, old: Book, input:
+     }
+     if (failure) {
+       delete f.cureAt;
+-      f.failedAt = month; f.estate = f.funded; charged += f.funded; f.funded = 0; f.arrears = 0;
++      f.failedAt = month; f.estate = f.funded; charged += f.funded; f.funded = 0; f.arrears = 0; delete f.missed;
+       yieldFee = f.deferred; f.deferred = 0;
+     }
+     if (f.failedAt !== undefined) {
+@@ -294,9 +296,13 @@ export function clearAbl(c: Catalog, b: BusinessCase, a: Plan, old: Book, input:
+         performing += f.funded;
+         yieldFee = Math.min(f.deferred, round(f.deferred / Math.max(1, f.expires - month)));
+       }
+-      if (!accrues) f.arrears = 0;
++      if (!accrues) {
++        // What was accrued comes off income, and joins what the borrower still has to pay before the file is current.
++        f.missed = (f.missed ?? 0) + f.arrears + round(f.funded * rate / 12);
++        f.arrears = 0;
++      }
+       if (!held && !f.late && f.cureAt === undefined) {
+-        coupon = f.arrears; f.arrears = 0;
++        coupon = f.arrears + (f.missed ?? 0); f.arrears = 0; delete f.missed;
+         receipt = !live ? f.funded : Math.min(f.funded, Math.max(collected, curing ? f.funded - pool.available : 0));
+         if (!live) refinanced += round(receipt * p.term.refinancedShare);
+         f.funded -= receipt;
+diff --git a/denovo/packages/sim/src/businesses/correspondent.ts b/denovo/packages/sim/src/businesses/correspondent.ts
+index 0744ce16..da05cbdf 100644
+--- a/denovo/packages/sim/src/businesses/correspondent.ts
++++ b/denovo/packages/sim/src/businesses/correspondent.ts
+@@ -45,6 +45,8 @@ export interface Respondent {
+   pending: number;
+   accrued: number;
+   loanDue: number;
++  /** Interest on the loan missed since it stopped accruing, in cents: income when the bank catches up, and never if it fails. */
++  missed?: number;
+   placementDue: number;
+   claim: number;
+ }
+@@ -351,11 +353,15 @@ export function clearBanks(c: Catalog, b: BusinessCase, a: Plan, old: Respondent
+     if (x.blocked) blocked += x.drawn + x.dueFrom;
+     // Accrue on funded balances only. Carry unremitted coupons gross.
+     // Reverse unpaid income on failure or a supported nonaccrual.
+-    const loanIncome = x.failed || x.nonaccrual ? -r.loanDue : round(x.drawn * lending / 12);
++    const coming = round(x.drawn * lending / 12), pays = !x.blocked && !x.late && !x.nonaccrual;
++    const caught = pays ? x.missed ?? 0 : 0;
++    const loanIncome = x.failed || x.nonaccrual ? -r.loanDue : coming + caught;
++    if (x.failed || pays) delete x.missed;
++    else if (x.nonaccrual) x.missed = (x.missed ?? 0) + r.loanDue + coming;
+     const placementIncome = x.failed ? -r.placementDue : round(x.dueFrom * placement / 12);
+     x.loanDue += loanIncome;
+     x.placementDue += placementIncome;
+-    const collected = !x.blocked && !x.late && !x.nonaccrual ? x.loanDue : 0;
++    const collected = pays ? x.loanDue : 0;
+     const receivedInterest = !x.blocked && !review ? x.placementDue : 0;
+     x.loanDue -= collected;
+     x.placementDue -= receivedInterest;
+diff --git a/denovo/packages/sim/src/businesses/equipment.ts b/denovo/packages/sim/src/businesses/equipment.ts
+index cb7227d5..8ac60903 100644
+--- a/denovo/packages/sim/src/businesses/equipment.ts
++++ b/denovo/packages/sim/src/businesses/equipment.ts
+@@ -390,6 +390,13 @@ export function serviceEquipment(c: Catalog, s: GameState, conditions: BookCondi
+     if (d.exit === h.month) d.seats = 0;
+   }
+ }
++/** What of a desk's leases pays, by vintage: the net investment, the residual in it, the rate it earns and the months left. */
++export function payingLeases(d: LeaseDesk): NonNullable<GameState['bank']['loans']['equipment']>['positions'] {
++  return d.cohorts.flatMap((x) => {
++    const { basis: amount, residual } = performing(x);
++    return amount ? [{ amount, rate: x.rate, months: Math.max(1, x.remaining), residual }] : [];
++  });
++}
+ export function postEquipment(c: Catalog, s: GameState, phase: 'feesAndCustomers' | 'opex') {
+   const loan = c.loans[product(c)];
+   if (!loan) throw Error('Missing lease');
+@@ -411,15 +418,8 @@ export function postEquipment(c: Catalog, s: GameState, phase: 'feesAndCustomers
+       feeBasis += h.face + h.returned - h.stock;
+       for (const x of d.cohorts) {
+         late += x.late[2] ?? 0;
+-        const { basis: amount, residual } = performing(x);
+-        if (amount)
+-          positions.push({
+-            amount,
+-            rate: x.rate,
+-            months: Math.max(1, x.remaining),
+-            residual,
+-          });
+       }
++      positions.push(...payingLeases(d));
+     }
+     const entry = (dr: string, cr: string, n: number, source = 'equipment.' + d.id) => {
+       if (!n) return;
+diff --git a/denovo/packages/sim/src/businesses/held-apart.ts b/denovo/packages/sim/src/businesses/held-apart.ts
+new file mode 100644
+index 00000000..6793f8cb
+--- /dev/null
++++ b/denovo/packages/sim/src/businesses/held-apart.ts
+@@ -0,0 +1,51 @@
++/**
++ * Loans on the bank's ledger that stand in no cohort and among no desk's positions: the leases of its own desks, and the loans behind a
++ * securitization it kept on its books. Whatever adds up the bank's loans, those behind, their losses or the allowance adds these, once
++ * (`credit-views.ts`, `workouts.ts`, `history.ts` and the rest). A company the bank owns keeps its own on its own books.
++ */
++import type { Catalog } from '../bank/catalog';
++import type { GameState } from '../game/state';
++import { exposure } from './trust-pool';
++
++/** Cents. A lease is late at 30 and 60 days, and off accrual at 90. A trust reports its late loans in one figure, most of them a month or two behind: they are read as 30 days late, as the statements read them, and those that go no further are written off within it. */
++export interface HeldApart {
++  readonly product: number;
++  readonly balance: number;
++  readonly days30: number;
++  readonly days60: number;
++  readonly nonaccrual: number;
++  readonly allowance: number;
++  readonly provision: number;
++  readonly chargedOff: number;
++  readonly recovered: number;
++}
++
++/** One row for each lease book and each kept pool; flows are those of `month`, the month being closed or the last one closed. */
++export function heldApart(catalog: Catalog, state: GameState, month: number): HeldApart[] {
++  const out: HeldApart[] = [], at = (id: string) => catalog.loans.findIndex((p) => p.id === id);
++  const { bank, entityBooks: books } = state, leases = bank.loans.equipment;
++  if (leases) {
++    const desks = books?.leases?.filter((d) => !books.children.some((x) => x.scope === d.id)) ?? [];
++    const late = (stage: number) => desks.reduce((n, d) => n + d.cohorts.reduce((m, x) => m + Number(x.late[stage]), 0), 0);
++    const sum = (key: 'chargeOff' | 'recovered' | 'provision') => desks.reduce((n, d) => n + (d.history.at(-1)?.[key] ?? 0), 0);
++    out.push({ product: at('equipment_lease'), balance: leases.investment, days30: late(0), days60: late(1), nonaccrual: late(2), allowance: leases.acl, provision: sum('provision'), chargedOff: sum('chargeOff'), recovered: sum('recovered') });
++  }
++  for (const d of books?.trusts ?? []) {
++    const h = d.history.at(-1);
++    if (!h || h.month !== month) continue;
++    const add = (product: string, balance: number, allowance: number, late: number, provision: number, chargedOff = 0, recovered = 0) =>
++      out.push({ product: at(product), balance, days30: late, days60: 0, nonaccrual: 0, allowance, provision, chargedOff, recovered });
++    const placed = h.placed?.result.pool;
++    if (placed && !placed.sale) add(placed.t.product, exposure(placed).balance, placed.acl, 0, placed.acl);
++    for (const { flow } of h.receipts) if (!flow.pool.sale)
++      add(flow.pool.t.product, exposure(flow.pool).balance, flow.pool.acl, flow.pool.late, flow.provision, flow.f.defaults, flow.f.recovery);
++  }
++  return out;
++}
++
++/** The same loans by product at the last close, cents, added to `out`. */
++export function addHeldApart(catalog: Catalog, bank: GameState['bank'], out: Float64Array): void {
++  const add = (id: string, amount: number) => { if (amount) { const p = catalog.loans.findIndex((x) => x.id === id); out[p] = (out[p] as number) + amount; } };
++  add('equipment_lease', bank.loans.equipment?.investment ?? 0);
++  for (const x of bank.trustPositions ?? []) add(x.product, x.loan);
++}
+diff --git a/denovo/packages/sim/src/businesses/ndfi.ts b/denovo/packages/sim/src/businesses/ndfi.ts
+index 4bf9aaec..86e6d883 100644
+--- a/denovo/packages/sim/src/businesses/ndfi.ts
++++ b/denovo/packages/sim/src/businesses/ndfi.ts
+@@ -27,6 +27,8 @@ interface Facility {
+   spread: number; specialty: boolean; investors: Investor[]; enforceable: boolean;
+   funded: number; pending: number; late: number; arrears: number; deferred: number;
+   deficiency: number; material: boolean; audited: number; estate: number;
++  /** Interest missed since the file stopped accruing, in cents: income when the borrower catches up, and never if it fails. */
++  missed?: number;
+   callOrder?: { month: number; amount: number }; failedAt?: number; releaseAt?: number; cureAt?: number; proceeds?: number; proceedsAt?: number;
+ }
+ export interface Book { next: number; lines: Facility[]; successor?: string; commonDefault?: true; commonExcluded?: true; failedSponsors?: number[] }
+@@ -197,7 +199,7 @@ export function clearNdfi(c: Catalog, b: BusinessCase, a: Plan, old: Book, input
+     const releasing=f.releaseAt!==undefined;
+     if (releasing && !held) { discharged+=f.pending; f.pending=0; delete f.releaseAt; }
+     if (failure) {
+-      delete f.callOrder; delete f.cureAt; f.failedAt=month; f.estate=f.funded; charged+=f.funded; f.funded=0; f.arrears=0;
++      delete f.callOrder; delete f.cureAt; f.failedAt=month; f.estate=f.funded; charged+=f.funded; f.funded=0; f.arrears=0; delete f.missed;
+       yieldFee=f.deferred; f.deferred=0;
+     }
+     let available=0;
+@@ -230,15 +232,19 @@ export function clearNdfi(c: Catalog, b: BusinessCase, a: Plan, old: Book, input
+       if (!held && !f.late && f.pending && f.pending+f.funded<=available) {
+         advance=f.pending; draw+=advance; f.funded+=advance; f.pending=0;
+       } else blocked+=f.pending;
++      const coming=round(f.funded*Math.max(0,input.sofr+f.spread)/12);
+       if (f.late<q.stopAfter) {
+         performing+=f.funded;
+-        f.arrears+=round(f.funded*Math.max(0,input.sofr+f.spread)/12);
++        f.arrears+=coming;
+         yieldFee=Math.min(f.deferred,round(f.deferred/Math.max(1,f.expires-month)));
+-      } else f.arrears=0;
++      } else {
++        // Off income, and owed by the borrower until it catches up.
++        f.missed=(f.missed??0)+f.arrears+coming; f.arrears=0;
++      }
+       // Sweep collected LP cash once. The fund itself owes the balloon.
+       receipt=Math.min(collected,f.funded);
+       if (!held && !f.late) {
+-        coupon=f.arrears; f.arrears=0;
++        coupon=f.arrears+(f.missed??0); f.arrears=0; delete f.missed;
+         if (!live) {
+           if (!f.specialty) refinanced+=round((f.funded-receipt)*(p.term.refinancedShare??0));
+           receipt=f.funded;
+@@ -275,7 +281,8 @@ export function clearNdfi(c: Catalog, b: BusinessCase, a: Plan, old: Book, input
+     received+=coupon; receivable+=f.arrears; interest+=coupon+f.arrears-prior.arrears;
+     earned+=yieldFee; pending+=f.pending; estate+=f.estate;
+     calls+=called; collections+=collected; failedCalls+=failed;
+-    if ((f.failedAt===undefined && month<f.expires)||f.funded||f.pending||f.estate) lines.push(f);
++    // Capital calls may repay a late fund's principal. Its file stays open for the interest it still owes.
++    if ((f.failedAt===undefined && month<f.expires)||f.funded||f.pending||f.estate||f.arrears||f.missed) lines.push(f);
+     tape.push({id:f.id, specialty:f.specialty, sponsor:f.sponsor, audit, held, stale, available, called, collected, failed,
+       advance, receipt, coupon, fee, yieldFee, liquidated, renew:status==='renew' && f.expires>month});
+   }
+diff --git a/denovo/packages/sim/src/businesses/owned-rates.ts b/denovo/packages/sim/src/businesses/owned-rates.ts
+new file mode 100644
+index 00000000..f93db7ee
+--- /dev/null
++++ b/denovo/packages/sim/src/businesses/owned-rates.ts
+@@ -0,0 +1,25 @@
++/**
++ * What the companies the bank itself owns earn interest on, as the bank's interest-rate risk sees it (09 §4): looked through, as their assets are in
++ * its risk weights (`books.ts`, `companyDebts`). A leasing company's leases and a community development corporation's loans and deposits are the only
++ * balances of theirs that pay a rate: the offices for card settlement, securitization and swaps hold cash, which earns them nothing, and what they
++ * arrange stands on the bank's own books; an investment adviser holds no loan. None of them owes a debt that pays interest but to the bank.
++ *
++ * These are read for the gap report, the simulation of net interest income and the economic value of equity, and for the board's limits on both.
++ * They are no part of what the bank may hedge, nor of its own income: the tax outlook and the valuation have the companies' earnings already.
++ */
++import type { Catalog } from '../bank/catalog';
++import { addCommunity, addLeases, type Position } from '../bank/rate-positions';
++import type { GameState } from '../game/state';
++import { bookOf } from './community';
++import { payingLeases } from './equipment';
++
++export function ownedPositions(catalog: Catalog, state: Pick<GameState, 'entityBooks' | 'rates'>, nextMonth: number): Position[] {
++  const out: Position[] = [], { entityBooks: books, rates } = state;
++  const add = (position: Position) => { if (position.amount > 0) out.push(position); };
++  for (const child of books?.children ?? []) {
++    if (child.owner !== 1) continue;
++    for (const d of books?.leases ?? []) if (d.id === child.scope) addLeases(catalog, payingLeases(d), rates, add);
++    for (const d of books?.communities ?? []) if (d.id === child.scope) addCommunity(catalog, bookOf(d), rates, nextMonth, add);
++  }
++  return out;
++}
+diff --git a/denovo/packages/sim/src/businesses/reciprocal.ts b/denovo/packages/sim/src/businesses/reciprocal.ts
+index ca4bc9a7..994a7a79 100644
+--- a/denovo/packages/sim/src/businesses/reciprocal.ts
++++ b/denovo/packages/sim/src/businesses/reciprocal.ts
+@@ -42,11 +42,15 @@ export function reciprocal(tape: Ticket[], rate: number, lending: number, placem
+     const cumulative = Math.round((before * rate + after * rate) * (1 / 12 / 2));
+     const accrual = o.accrued + cumulative - expense - f.coupon;
+     expense = cumulative;
+-    const due = (end?.nonaccrual || f.defaulted ? 0 : o.loanDue + Math.round(loan * lending / 12)) - f.collected;
++    const coming = Math.round(loan * lending / 12);
++    // What it stopped paying is owed in full until it pays, and is due for as long as it has not failed.
++    const missed = f.defaulted || o.failed ? 0 : (o.missed ?? 0) + (end?.nonaccrual ? o.loanDue + coming : 0);
++    const caught = f.collected ? missed : 0;
++    const due = (end?.nonaccrual || f.defaulted ? 0 : o.loanDue + coming) + caught - f.collected;
+     const coupon = (f.defaulted ? 0 : o.placementDue + Math.round(placed * placement / 12)) - f.receivedInterest;
+     if (f.id !== o.id || balance !== (end?.dueTo ?? 0) || placed !== (end?.dueFrom ?? 0) || loan !== (end?.drawn ?? 0) ||
+       wait !== (end?.pending ?? 0) || limit !== (end?.limit ?? 0) || accrual !== (end?.accrued ?? 0) ||
+-      coupon !== (end?.placementDue ?? 0) || due !== (end?.loanDue ?? 0) ||
++      coupon !== (end?.placementDue ?? 0) || due !== (end?.loanDue ?? 0) || missed - caught !== (end?.missed ?? 0) ||
+       (o.placementClaim + (f.defaulted ? o.dueFrom : 0) - f.placementReceipt) !== (end?.placementClaim ?? 0) ||
+       (o.claim + (f.defaulted ? o.drawn : 0) - f.receipt) !== (end?.claim ?? 0) ||
+       Math.min(wait, balance, placed, loan, limit - loan - wait, coupon, due, accrual) < 0)
+diff --git a/denovo/packages/sim/src/businesses/servicing-economics.ts b/denovo/packages/sim/src/businesses/servicing-economics.ts
+index 289f1e41..b4c6a1d5 100644
+--- a/denovo/packages/sim/src/businesses/servicing-economics.ts
++++ b/denovo/packages/sim/src/businesses/servicing-economics.ts
+@@ -138,6 +138,23 @@ export function collect(
+   const cure90 = round(x.ninety * Number(a.cure90[p]));
+   const roll = Math.min(x.sixty - cure60, round(x.sixty * Number(a.roll60[p])));
+   const defaults = Math.min(x.ninety - cure90, round(x.ninety * Number(a.roll90[p])));
++  // A loan late as the month opens pays nothing in it. What it has missed, principal times months, moves with it by stage: one that catches up
++  // pays all of it, one that defaults never does.
++  const portion = (n: number, part: number, whole: number) => (part ? round((n * part) / whole) : 0);
++  const old = x.missed ?? [0, 0, 0, 0];
++  let miss = old[0] + x.miss,
++    sixty = old[2] + x.sixty,
++    ninety = old[3] + x.ninety;
++  const paid30 = portion(miss, cure30, x.miss),
++    paid60 = portion(sixty, cure60, x.sixty),
++    paid90 = portion(ninety, cure90, x.ninety);
++  miss -= paid30;
++  sixty -= paid60;
++  ninety -= paid90;
++  const rolled = portion(sixty, roll, x.sixty - cure60);
++  sixty += old[1] + x.trouble - rolled;
++  ninety += rolled - portion(ninety, defaults, x.ninety - cure90);
++  let caught = paid30 + paid60 + paid90;
+   x.ninety += roll - cure90 - defaults;
+   x.sixty += x.trouble - roll - cure60;
+   x.miss += missed - cure30;
+@@ -148,6 +165,10 @@ export function collect(
+   x.par -= scheduled + prepaid + defaults + early;
+   const balloon = age === term ? x.par : 0;
+   x.par -= balloon;
++  // What is paid off at maturity pays what it missed too.
++  if (balloon) caught += miss + sixty + ninety;
++  if (x.par && miss + sixty + ninety) x.missed = [miss, 0, sixty, ninety];
++  else delete x.missed;
+   h.scheduled += scheduled + balloon;
+   h.prepaid += prepaid;
+   const bought = x.ginnie ? defaults + early : 0;
+@@ -163,12 +184,15 @@ export function collect(
+   const interest = round((paying * x.coupon) / 12);
+   const collected = scheduled + prepaid + balloon + interest;
+   const advance = external ? 0 : round((late * (x.coupon + q.escrow)) / 12);
+-  h.collections += collected;
++  // The investors were advanced their part month by month (`advance`), so only the fee is new to the servicer. Loans another party services
++  // for a fee per file have had no advance: all their interest goes on to the investors.
++  const back = round((caught * (external ? x.coupon : x.ginnie ? q.ginnie : q.conventional)) / 12);
++  h.collections += collected + back;
+   h.advanced += advance;
+-  h.remitted += collected + advance - (external ? 0 : fee);
++  h.remitted += collected + advance - (external ? -back : fee);
+   if (external) h.contractFees += round((x.files * q.subfee) / 12);
+   else {
+-    h.fees += fee;
++    h.fees += fee + back;
+     h.ancillary += round((x.files * (1 - late / before) * q.ancillary) / 12);
+     h.float += round((x.escrow * Math.max(0, overnight) * q.floatShare) / 12);
+   }
+@@ -184,6 +208,7 @@ export function collect(
+     h.transferred += x.par;
+     h.escrowOut += x.escrow;
+     x.escrow = x.par = x.files = x.miss = x.trouble = x.sixty = x.ninety = 0;
++    delete x.missed;
+   }
+   if (external) return;
+   const prior = x.right,
+diff --git a/denovo/packages/sim/src/businesses/servicing-validation.ts b/denovo/packages/sim/src/businesses/servicing-validation.ts
+index cc4b755d..7aec80ef 100644
+--- a/denovo/packages/sim/src/businesses/servicing-validation.ts
++++ b/denovo/packages/sim/src/businesses/servicing-validation.ts
+@@ -1,11 +1,24 @@
+ import { obligations } from './trust-service';
+ import { roundHalfAway as round } from '../core/money';
+-import { servicingBook } from '@denovo/config';
++import { servicingBook, type ServicingCohort } from '@denovo/config';
+ import { openPeriod } from '../accounting/ledger';
+ import type { Catalog } from '../bank/catalog';
+ import type { GameState } from '../game/state';
+ import { arrears, fixed } from './servicing-economics';
+ 
++// The least months a loan in each late stage has missed by a close, and the most: it can first fall behind the month after its delivery.
++function missedFits(x: ServicingCohort, next: number) {
++  const months = next - x.month - 2;
++  return (
++    !!x.missed?.some((n) => n) &&
++    [x.miss, x.trouble, x.sixty, x.ninety].every((amount, i) => {
++      const missed = x.missed?.[i] ?? 0;
++      return i === 1 ? !missed : missed <= amount * months && missed >= amount * (LEAST[i] ?? 0);
++    })
++  );
++}
++const LEAST = [0, 0, 1, 2];
++
+ export function servicingProblem(c: Catalog, s: GameState, packet: boolean, tick: boolean) {
+   const ds = s.entityBooks?.servicing,
+     next = openPeriod(s.bank.ledger);
+@@ -69,6 +82,7 @@ export function servicingProblem(c: Catalog, s: GameState, packet: boolean, tick
+         !c.loanSale[x.product] ||
+         x.month + Number(c.loanTermMonths[x.product]) < next ||
+         arrears(x) > x.par ||
++        (!!x.missed && !missedFits(x, next)) ||
+         x.right !== Math.min(x.value, x.basis) ||
+         (x.channel === 'external'
+           ? x.right || x.value || x.basis || x.ginnie
+diff --git a/denovo/packages/sim/src/businesses/trust-pool.ts b/denovo/packages/sim/src/businesses/trust-pool.ts
+index 744aeb37..5ffc9895 100644
+--- a/denovo/packages/sim/src/businesses/trust-pool.ts
++++ b/denovo/packages/sim/src/businesses/trust-pool.ts
+@@ -70,7 +70,8 @@ export function originate(q:Rules,t:Tape,o:PoolOrder,m:Market){
+  const gain=sale&&!reason?proceeds+sum(notes.map(x=>x.value))-basis:0;
+  return {pool,reason,demand,sold,quote,proceeds,cost,gain,basis};
+ }
+-export type Pool=ReturnType<typeof originate>['pool'];
++// `missed`: interest the late loans have not paid, in cents. No asset of the trust: it is distributed when they catch up.
++export type Pool=ReturnType<typeof originate>['pool']&{missed?:number};
+ export function exposure(p:Pool){
+  const value=p.sale?sum(p.notes.map(x=>x.value)):0;
+  const debt=p.sale?0:sum(p.notes.map(x=>x.par-x.held));
+@@ -124,7 +125,12 @@ export function collections(q:Rules,p:Pool,m:Market){
+  const scheduled=final?current:round(current*(p.t.kind==='card'?q.arrears:1/p.remaining));
+  const prepaid=final?0:Math.min(current-scheduled,round((current-scheduled)*p.t.prepay/12/m.stress));
+  const recovery=round(defaults*Math.max(0,1-p.t.severity*m.stress));
+- return {scheduled,prepaid,cured,missed,defaults,recovery,received:p.due,interest:round(current*p.t.coupon/12)};
++ // Loans that catch up pay every month they missed; those that default never do. The late loans are one stock, so each part takes its share.
++ const owed=p.missed??0,caught=p.late?round(owed*cured/p.late):0;
++ const rest=owed-caught,lost=p.late-cured?round(rest*defaults/(p.late-cured)):0;
++ const behind=p.late+missed-cured-defaults;
++ return {scheduled,prepaid,cured,missed,defaults,recovery,received:p.due,interest:round(current*p.t.coupon/12)+caught,
++  owed:rest-lost+round(behind*p.t.coupon/12)};
+ }
+ function distribute(q:Rules,p:Pool,m:Market,available:number,terminate:boolean){
+  const f=collections(q,p,m);
+@@ -135,6 +141,7 @@ function distribute(q:Rules,p:Pool,m:Market,available:number,terminate:boolean){
+  const refill=p.revolving?gross:0;
+  p.stock-=gross-refill+f.defaults;
+  p.late+=f.missed-f.cured-f.defaults;
++ if(f.owed)p.missed=f.owed;else delete p.missed;
+  p.due=f.recovery;
+  p.age++;p.remaining=Math.max(0,p.remaining-1);
+  const out=p.notes.map(x=>({rank:x.rank,interest:0,principal:0,loss:0,keptInterest:0,keptPrincipal:0,keptLoss:0,short:0}));
+diff --git a/denovo/packages/sim/src/businesses/warehouse.ts b/denovo/packages/sim/src/businesses/warehouse.ts
+index b9e3b4b9..7f43b8b3 100644
+--- a/denovo/packages/sim/src/businesses/warehouse.ts
++++ b/denovo/packages/sim/src/businesses/warehouse.ts
+@@ -19,6 +19,8 @@ const product = (c: Catalog) => c.loans.findIndex(p => p.id === warehouseProduct
+ interface Parcel {
+   id: string; face: number; amount: number; age: number; days: number; spread: number;
+   pending: boolean; waiting: number; ineligible?: true; releaseAt?: number; late: number; deferred: number;
++  /** Interest missed while late, in cents: income when the takeout is made good, and never if the line fails. */
++  missed?: number;
+ }
+ interface Facility {
+   id: number; expires: number; failedAt?: number; parcels: Parcel[]; estate: number; collateral: number;
+@@ -197,7 +199,8 @@ export function clearWarehouse(c: Catalog, b: BusinessCase, a: Plan, old: Book,
+         const takeout = !held && !past && status !== 'delay' && due <= monthDays - start;
+         days = takeout ? due : monthDays - start;
+         exposureDays += r.amount * days;
+-        if (!past) { coupon = round(r.amount * rate * days / 360); performingDays += r.amount * days; }
++        const owed = round(r.amount * rate * days / 360), missed = r.missed ?? 0;
++        if (!past) { coupon = owed + missed; performingDays += r.amount * days; }
+         interest += coupon;
+         const unearned = r.deferred + fee;
+         yieldFee = takeout ? unearned : past ? 0 : Math.min(unearned, round(unearned * days / Math.max(1, due)));
+@@ -205,7 +208,8 @@ export function clearWarehouse(c: Catalog, b: BusinessCase, a: Plan, old: Book,
+           action = funding ? 'turn' : 'repay'; paid += r.amount; released += r.face;
+         } else {
+           action = funding ? 'draw' : past ? 'delinquent' : 'carry';
+-          const end = { ...r, pending: false, age: r.age + days, late: past ? r.late + 1 : 0, deferred: unearned - yieldFee };
++          const end: Parcel = { ...r, pending: false, age: r.age + days, late: past ? r.late + 1 : 0, deferred: unearned - yieldFee };
++          if (past) end.missed = missed + owed; else delete end.missed;
+           out.parcels.push(end);
+           deferred += end.deferred;
+           if (end.late) late += r.amount;
+diff --git a/denovo/packages/sim/src/corporate/history.ts b/denovo/packages/sim/src/corporate/history.ts
+index 59365871..7bc860f6 100644
+--- a/denovo/packages/sim/src/corporate/history.ts
++++ b/denovo/packages/sim/src/corporate/history.ts
+@@ -13,6 +13,7 @@ import type { GameState } from '../game/state';
+ import { LATE, LATE_SLOTS } from '../kernels/loan-grid';
+ import { parentCatalog } from './books';
+ import { communityFigures } from '../businesses/community';
++import { heldApart } from '../businesses/held-apart';
+ 
+ const loanInvestment = new Set(['community.loan','community.recovered',
+   'trust.sale','trust.principal','equipment.invest','loans.matured', 'loans.originated', 'loans.drawn', 'loans.principalRepaid',
+@@ -113,13 +114,6 @@ function bankDetail(catalog: Catalog, state: GameState) {
+   const { grid } = loans;
+   const undrawn = undrawnByProduct(grid, 0, new Float64Array(catalog.loans.length));
+   const credit = catalog.loans.map((p,i) => {
+-    if(loans.equipment&&p.id==='equipment_lease'){
+-      const desks=state.entityBooks?.leases?.filter(d=>!state.entityBooks?.children.some(x=>x.scope===d.id))??[];
+-      const late=(i:number)=>desks.reduce((v,d)=>v+d.cohorts.reduce((w,x)=>w+Number(x.late[i]),0),0);
+-      const sum=(key:'chargeOff'|'recovered'|'provision')=>desks.reduce((v,d)=>v+(d.history.at(-1)?.[key]??0),0);
+-      return {id:p.id,days30:late(0),days60:late(1),days90:0,nonaccrual:late(2),undrawn:0,
+-       chargedOff:sum('chargeOff'),recovered:sum('recovered'),provision:sum('provision'),allowance:loans.equipment.acl,unfunded:0};
+-    }
+     const stages = new Float64Array(LATE_SLOTS);
+     const width = grid.tiers * grid.buckets;
+     if (grid.late) for (let cell = i * width; cell < (i+1) * width; cell++) {
+@@ -140,21 +134,12 @@ function bankDetail(catalog: Catalog, state: GameState) {
+       undrawn: undrawn[i] as number, chargedOff: loans.chargedOff[i] as number, recovered: loans.recovered[i] as number,
+       provision: loans.provision[i] as number, allowance: loans.allowance[i] as number, unfunded: loans.unfunded[i] as number };
+   });
+-  // Segregated collateral backing debt remains bank credit. Sold pools
++  // Leases, and collateral that backs a trust's debt, remain bank credit. Sold pools
+   // contribute no loan arrears or ACL, even without capital relief.
+-  for(const d of state.entityBooks?.trusts??[]){
+-    const h=d.history.at(-1);
+-    if(!h||h.month!==state.meta.monthIndex)continue;
+-    const add=(id:string,acl:number,late:number,provision:number,charged=0,recovered=0)=>{
+-      const row=credit.find(x=>x.id===id);
+-      if(!row)throw Error('Missing pool product');
+-      row.days30+=late;row.allowance+=acl;row.provision+=provision;
+-      row.chargedOff+=charged;row.recovered+=recovered;
+-    };
+-    const p=h.placed?.result.pool;
+-    if(p&&!p.sale)add(p.t.product,p.acl,0,p.acl);
+-    for(const {flow:f} of h.receipts)if(!f.pool.sale)
+-      add(f.pool.t.product,f.pool.acl,f.pool.late,f.provision,f.f.defaults,f.f.recovery);
++  for (const x of heldApart(catalog, state, state.meta.monthIndex)) {
++    const row = credit[x.product];
++    if (!row) throw Error('Missing pool product');
++    for (const key of ['days30', 'days60', 'nonaccrual', 'chargedOff', 'recovered', 'provision', 'allowance'] as const) row[key] += x[key];
+   }
+   // summarize has already totaled the closing ladders.
+   const holdings = catalog.securities.map((s,i) => ({ id: s.id, afs: securities.par[securityLadder(i,'afs')] as number,
+diff --git a/denovo/packages/sim/src/game/assessments.ts b/denovo/packages/sim/src/game/assessments.ts
+index 2824e65c..d42ccd99 100644
+--- a/denovo/packages/sim/src/game/assessments.ts
++++ b/denovo/packages/sim/src/game/assessments.ts
+@@ -17,6 +17,7 @@ import { ASSESSMENT_PRICINGS, type AssessmentPricing } from '@denovo/config';
+ import { priceAssessment, restoring, scheduleOf, type AssessmentFigures, type AssessmentResult } from '../bank/assessment';
+ import { ledgerBalance } from '../bank/bank';
+ import { pastDueByProduct } from '../bank/capital';
++import { addHeldApart } from '../businesses/held-apart';
+ import type { Catalog } from '../bank/catalog';
+ import { uninsuredDeposits } from '../bank/deposit-book';
+ import { loanBalances } from '../bank/loan-book';
+@@ -108,6 +109,7 @@ export function playerAssessmentFigures(catalog: Catalog, state: GameState, pric
+   const back = (quarters: number) => (record.quarters > quarters && (record.quarterAssets[quarters] as number) > 0 ? (record.quarterAssets[0] as number) / (record.quarterAssets[quarters] as number) - 1 : null);
+   const held = new Float64Array(catalog.loans.length);
+   loanBalances(bank.loans, held);
++  addHeldApart(catalog, bank, held);
+   let mix = 0;
+   for (let i = 0; i < catalog.loans.length; i++) mix += Math.max(0, held[i] as number) * (catalog.loanMixRate[i] as number);
+   const concentration = bankConcentration(catalog, state);
+diff --git a/denovo/packages/sim/src/game/credit-views.ts b/denovo/packages/sim/src/game/credit-views.ts
+index 29467aad..a594fba1 100644
+--- a/denovo/packages/sim/src/game/credit-views.ts
++++ b/denovo/packages/sim/src/game/credit-views.ts
+@@ -6,6 +6,7 @@
+  * quarter they were made, with each vintage's losses through its life.
+  */
+ import { drawnByFunds, lossesExpected } from '../businesses/community';
++import { heldApart } from '../businesses/held-apart';
+ import { annualized, ratio } from '../accounting/period';
+ import { CREDIT_DRIVERS, LOAN_FAMILIES, type CreditDriver, type LoanFamily } from '@denovo/config';
+ import type { Catalog } from '../bank/catalog';
+@@ -121,6 +122,7 @@ export function creditQualityView(catalog: Catalog, regional: RegionalModel | nu
+   const undrawn = undrawnByProduct(grid, 0, new Float64Array(catalog.loans.length));
+ 
+   const { tiers, buckets, late } = grid;
++  const apart = heldApart(catalog, state, state.meta.monthIndex - 1);
+   const products: CreditProductView[] = [];
+   let loans = 0;
+   let expected = 0;
+@@ -171,7 +173,20 @@ export function creditQualityView(catalog: Catalog, regional: RegionalModel | nu
+       probability += year / p.credit.lgd;
+       lossGivenDefault += titled.owed * p.credit.lgd;
+     }
+-    if (!(owed > 0) && !(x?.product===i&&x.unused) && !book.chargedOff[i] && !book.recovered[i]) return;
++    // Leases, and loans behind a securitization kept on the books: what they are expected to lose is their allowance, as for the desks' lines.
++    const others = apart.filter((row) => row.product === i);
++    const also = (key: 'chargedOff' | 'recovered' | 'allowance') => others.reduce((n, row) => n + row[key], 0);
++    for (const row of others) {
++      owed += row.balance;
++      stage[LATE.missed] = (stage[LATE.missed] as number) + row.days30;
++      stage[LATE.days60] = (stage[LATE.days60] as number) + row.days60;
++      stage[LATE.liquidation] = (stage[LATE.liquidation] as number) + row.nonaccrual;
++      lost += row.allowance / MONTHS_PER_YEAR;
++      probability += row.allowance / p.credit.lgd;
++      lossGivenDefault += row.balance * p.credit.lgd;
++    }
++    const chargedOff = (book.chargedOff[i] as number) + also('chargedOff'), recovered = (book.recovered[i] as number) + also('recovered');
++    if (!(owed > 0) && !(x?.product===i&&x.unused) && !chargedOff && !recovered) return;
+     // A loan 90 days late is carried as accruing or not by its kind; what is left of a written-down loan never accrues.
+     const stops = model.nonaccrualAt90[i] === 1;
+     const pastDue = {
+@@ -192,9 +207,9 @@ export function creditQualityView(catalog: Catalog, regional: RegionalModel | nu
+       name: p.name,
+       family: p.family,
+       balance: owed / CENTS,
+-      chargedOff: (book.chargedOff[i] as number) / CENTS,
+-      recovered: (book.recovered[i] as number) / CENTS,
+-      allowance: (book.allowance[i] as number) / CENTS,
++      chargedOff: chargedOff / CENTS,
++      recovered: recovered / CENTS,
++      allowance: ((book.allowance[i] as number) + also('allowance')) / CENTS,
+       unfunded: (book.unfunded[i] as number) / CENTS,
+       undrawn: (undrawn[i] as number) / CENTS,
+       drawn: (book.drawn[i] as number) / CENTS,
+@@ -251,8 +266,9 @@ export function creditQualityView(catalog: Catalog, regional: RegionalModel | nu
+   const concentration = bankConcentration(catalog, state);
+   const guidance = model.config.concentration;
+   const sum = (values: Float64Array) => values.reduce((total, amount) => total + amount, 0);
+-  const chargedOff = sum(book.chargedOff) + (community?.chargedOff ?? 0);
+-  const recovered = sum(book.recovered) + (community?.recovered ?? 0);
++  const also = (key: 'chargedOff' | 'recovered' | 'allowance' | 'provision') => apart.reduce((n, row) => n + row[key], 0) + (community?.[key] ?? 0);
++  const chargedOff = sum(book.chargedOff) + also('chargedOff');
++  const recovered = sum(book.recovered) + also('recovered');
+   const forUnfunded = sum(book.provisionUnfunded);
+   const limits = catalog.config.player.allowance;
+   const kinds = LOAN_FAMILIES.map((kind) => ({ kind, balance: products.reduce((total, product) => total + (product.family === kind ? product.balance : 0), 0) }));
+@@ -266,7 +282,7 @@ export function creditQualityView(catalog: Catalog, regional: RegionalModel | nu
+     chargeOffRate: ratio(annualized(chargedOff - recovered, 1), loans),
+     expectedRate: ratio(expected, loans),
+     overCycle: loans > 0 ? cycle / loans : 0,
+-    allowance: { begin: (sum(book.allowanceBegin) + (community ? community.allowance - community.provision + community.chargedOff - community.recovered : 0)) / CENTS, provision: (sum(book.provision) - forUnfunded + (community?.provision ?? 0)) / CENTS, chargedOff: chargedOff / CENTS, recovered: recovered / CENTS, end: (sum(book.allowance) + (community?.allowance ?? 0)) / CENTS },
++    allowance: { begin: (sum(book.allowanceBegin) + also('allowance') - also('provision') + also('chargedOff') - also('recovered')) / CENTS, provision: (sum(book.provision) - forUnfunded + also('provision')) / CENTS, chargedOff: chargedOff / CENTS, recovered: recovered / CENTS, end: (sum(book.allowance) + also('allowance')) / CENTS },
+     unfunded: { reserve: sum(book.unfunded) / CENTS, provision: forUnfunded / CENTS, commitments: (sum(undrawn) + lending.undrawn) / CENTS, drawn: (sum(book.drawn) + lending.drawn) / CENTS },
+     settings: { ...state.settings.allowance },
+     limits: { lowestOverlay: limits.lowestOverlay, highestOverlay: limits.highestOverlay, forecastQuarters: model.config.allowance.forecastQuarters, reversionQuarters: model.config.allowance.reversionQuarters },
+diff --git a/denovo/packages/sim/src/game/hedge-views.ts b/denovo/packages/sim/src/game/hedge-views.ts
+index 14ebb59a..6c020eb8 100644
+--- a/denovo/packages/sim/src/game/hedge-views.ts
++++ b/denovo/packages/sim/src/game/hedge-views.ts
+@@ -13,7 +13,7 @@ import { totalAssets } from '../bank/measures';
+ import { hedgedItems } from '../bank/rate-positions';
+ import { MONTHS_PER_YEAR } from '../core/time';
+ import type { HedgeOrder } from './decisions';
+-import { gamePositions } from './rate-risk-views';
++import { bankPositions } from './rate-risk-views';
+ import { fundingStandingOf } from './sales';
+ import type { GameState } from './state';
+ 
+@@ -147,7 +147,7 @@ export function hedgesView(catalog: Catalog, state: Pick<GameState, 'bank' | 'ra
+   const assets = totalAssets(catalog, bank.ledger.balances);
+   const index = benchmarkRate(rates, config.index);
+   const totals = hedgeTotals(book);
+-  const items = hedgedItems(catalog, bank, gamePositions(catalog, state));
++  const items = hedgedItems(catalog, bank, bankPositions(catalog, state));
+   /** What a hedge pays over a year with the index where it is, less a year of its premium, cents. */
+   const year = (hedge: (typeof book.held)[number]) => hedgeSettlement(hedge, index) * MONTHS_PER_YEAR - (hedge.premium / hedge.termMonths) * MONTHS_PER_YEAR;
+   const hedges = book.held.map((hedge): HedgeView => ({
+diff --git a/denovo/packages/sim/src/game/material-views.ts b/denovo/packages/sim/src/game/material-views.ts
+index e0bf6bb2..4c3a7271 100644
+--- a/denovo/packages/sim/src/game/material-views.ts
++++ b/denovo/packages/sim/src/game/material-views.ts
+@@ -7,6 +7,7 @@ import { committedOf } from '../bank/commitments';
+ import type { LoanFamily } from '@denovo/config';
+ import type { Catalog } from '../bank/catalog';
+ import { titledLoans } from '../bank/loan-book';
++import { heldApart } from '../businesses/held-apart';
+ import { cellOf, lendingLimits, materialThreshold, PAYING, type LoanActionKind, type MaterialLoan } from '../bank/material';
+ import { leadName, type LeadBanks } from './programs';
+ import { netAssets } from '../bank/measures';
+@@ -181,6 +182,7 @@ export function materialLoansView(catalog: Catalog, calendar: Calendar, markets:
+   for (let cell = 0; cell < grid.cells; cell++) allLoans += grid.balance[cell] as number;
+   for (let p = 0; p < catalog.loans.length; p++) allLoans += titledLoans(state.bank.loans, p).owed;
+   for (const desk of [grid.ndfi, grid.abl, grid.warehouse, grid.interbank]) allLoans += desk?.balance ?? 0;
++  for (const row of heldApart(catalog, state, state.meta.monthIndex - 1)) allLoans += row.balance;
+   allLoans += state.bank.community?.loans ?? 0;
+   const programs = config.review.programs;
+   return {
+diff --git a/denovo/packages/sim/src/game/month/bank.ts b/denovo/packages/sim/src/game/month/bank.ts
+index 1fa3e210..f3039587 100644
+--- a/denovo/packages/sim/src/game/month/bank.ts
++++ b/denovo/packages/sim/src/game/month/bank.ts
+@@ -1,3 +1,4 @@
++import { heldApart } from '../../businesses/held-apart';
+ import {postNdfi} from '../../businesses/ndfi';
+ import {postAbl} from '../../businesses/abl';
+ import {postWarehouse} from '../../businesses/warehouse';
+@@ -115,7 +116,7 @@ export function bankSteps(parts: EngineParts, work: MonthWork): MonthSteps {
+       wellCapitalized: capital.wellCapitalized,
+       cet1Ratio: capital.cet1Ratio,
+       totalRatio: capital.totalRatio,
+-      netChargeOffs: bank.loans.chargedOff.reduce((total, value) => total + value, 0) - bank.loans.recovered.reduce((total, value) => total + value, 0) + (bank.community ? bank.community.chargedOff - bank.community.recovered : 0),
++      netChargeOffs: bank.loans.chargedOff.reduce((total, value) => total + value, 0) - bank.loans.recovered.reduce((total, value) => total + value, 0) + (bank.community ? bank.community.chargedOff - bank.community.recovered : 0) + heldApart(catalog, state, month).reduce((total, x) => total + x.chargedOff - x.recovered, 0),
+     };
+   }
+ 
+diff --git a/denovo/packages/sim/src/game/month/credit.ts b/denovo/packages/sim/src/game/month/credit.ts
+index a9fdf026..b6909678 100644
+--- a/denovo/packages/sim/src/game/month/credit.ts
++++ b/denovo/packages/sim/src/game/month/credit.ts
+@@ -106,6 +106,9 @@ export function creditSteps(parts: EngineParts, work: MonthWork): MonthSteps {
+             owed += titled.owed;
+             bad += titled.late;
+           }
++          // Leases, and loans behind a securitization kept on the books, as the last month left them.
++          owed += (state.bank.loans.equipment?.investment ?? 0) + (state.bank.trustPositions?.reduce((n, p) => n + p.loan, 0) ?? 0);
++          bad += state.bank.loans.equipment?.late ?? 0;
+           if(ndfi){
+             owed+=ndfi.balance;
+             for(const p of ndfi.positions)if(!p.performing)bad+=p.amount;
+diff --git a/denovo/packages/sim/src/game/month/treasury.ts b/denovo/packages/sim/src/game/month/treasury.ts
+index 91eda427..1e33df6a 100644
+--- a/denovo/packages/sim/src/game/month/treasury.ts
++++ b/denovo/packages/sim/src/game/month/treasury.ts
+@@ -12,6 +12,7 @@ import { brokeredAllowed, planWholesale } from '../../bank/wholesale';
+ import { closeHedge, HEDGE_ITEM, hedgeTotals, hedgingOpen, markHedges, openHedge, settleCollateral, settleHedges, undesignateHedges } from '../../bank/hedges';
+ import { hedgedItems, ratePositions } from '../../bank/rate-positions';
+ import { ASSUMPTIONS, checkAssumptions, rateLimitIds, rateRiskStanding } from '../../bank/rate-risk';
++import { ownedPositions } from '../../businesses/owned-rates';
+ import { roundHalfAway } from '../../core/money';
+ import { payReserveDividend, settleReserveStock } from '../charter';
+ import { productWeights } from '../franchise';
+@@ -263,7 +264,7 @@ export function treasurySteps(parts: EngineParts, work: MonthWork): MonthSteps {
+         const { bank } = state;
+         const decisions = decisionsOf(state);
+         const positions = ratePositions(catalog, bank, state.rates, ctx.month + 1, decisions.depositAssumptions, decisions.autoInvest?.maturityMonths ?? catalog.config.player.securitiesPolicy.maturityMonths);
+-        const standing = rateRiskStanding(catalog, bank, positions, state.rates, decisions.rateRiskLimits,state.entityBooks?.servicing);
++        const standing = rateRiskStanding(catalog, bank, [...positions, ...ownedPositions(catalog, state, ctx.month + 1)], state.rates, decisions.rateRiskLimits,state.entityBooks?.servicing);
+         standing.outside.forEach((outside, at) => {
+           if (outside && !bank.rateRisk.breached[at]) state.alerts.push({ kind: 'rateRiskLimitBreached', severity: 'amber', month: ctx.month, policy: rateLimits[at] ?? '', ratio: standing.change[at] ?? 0 });
+           bank.rateRisk.breached[at] = outside ? 1 : 0;
+diff --git a/denovo/packages/sim/src/game/policy.ts b/denovo/packages/sim/src/game/policy.ts
+index e9651be0..d5c6939c 100644
+--- a/denovo/packages/sim/src/game/policy.ts
++++ b/denovo/packages/sim/src/game/policy.ts
+@@ -23,6 +23,8 @@ import { partnerYear } from './compliance';
+ import { advanceLimit, advancesOwed, homeLoanBankOpen } from '../bank/borrowing';
+ import type { Catalog } from '../bank/catalog';
+ import { titledLoans } from '../bank/loan-book';
++import { ownedPositions } from '../businesses/owned-rates';
++import { heldApart } from '../businesses/held-apart';
+ import { hedgeTotals, hedgingOpen, isSwap } from '../bank/hedges';
+ import { limitMeasure, liquidityMeasures, survivalShortfall } from '../bank/liquidity';
+ import { totalAssets } from '../bank/measures';
+@@ -101,7 +103,7 @@ export function rateRiskSignals(catalog: Catalog, state: GameState, month: numbe
+   const { limits, shocks } = { limits: settings.rateRiskLimits, shocks: catalog.config.rateRisk.limits.shocks };
+   const reinvest = decideAutoInvest(catalog, settings.modes.securities, settings)?.maturityMonths ?? catalog.config.player.securitiesPolicy.maturityMonths;
+   const positions = ratePositions(catalog, bank, state.rates, month, settings.depositAssumptions, reinvest);
+-  const standing = rateRiskStanding(catalog, bank, positions, state.rates, limits,state.entityBooks?.servicing);
++  const standing = rateRiskStanding(catalog, bank, [...positions, ...ownedPositions(catalog, state, month)], state.rates, limits,state.entityBooks?.servicing);
+   const assets = totalAssets(catalog, bank.ledger.balances);
+   const rule = rateRiskRuleOf(catalog, settings.modes.rateRisk, settings);
+   const term = rule.swapMonths;
+@@ -236,6 +238,11 @@ export function lateShares(catalog: Catalog, state: GameState): { readonly byFam
+     owed[family] = Number(owed[family]) + x.balance;
+     for (const r of x.positions) if (r.late||r.nonaccrual) behind[family] = Number(behind[family]) + r.amount;
+   }
++  for (const row of heldApart(catalog, state, state.meta.monthIndex - 1)) {
++    const family = Number(catalog.loanFamily[row.product]);
++    owed[family] = Number(owed[family]) + row.balance;
++    behind[family] = Number(behind[family]) + row.days30 + row.days60 + row.nonaccrual;
++  }
+   // Loans to community development funds are of no family: they are in the share of all loans alone.
+   const x = state.bank.community, total = owed.reduce((sum, value) => sum + value, 0) + (x?.loans ?? 0), late30 = x ? x.days30 + x.days60 + x.late : 0;
+   return { byFamily: owed.map((value, f) => (value > 0 ? (behind[f] as number) / value : 0)), all: total > 0 ? (behind.reduce((sum, value) => sum + value, 0) + late30) / total : 0 };
+diff --git a/denovo/packages/sim/src/game/rate-risk-views.ts b/denovo/packages/sim/src/game/rate-risk-views.ts
+index d0a985c1..25f7e020 100644
+--- a/denovo/packages/sim/src/game/rate-risk-views.ts
++++ b/denovo/packages/sim/src/game/rate-risk-views.ts
+@@ -11,6 +11,7 @@ import type { Catalog } from '../bank/catalog';
+ import { netAssets, totalAssets } from '../bank/measures';
+ import { houseDepositAssumptions, lineIsAsset, lineIsHedge, rateMoneyAssumptions, ratePositions, RATE_LINES, type Position, type RateLine } from '../bank/rate-positions';
+ import { checkAssumptions, economicValue, gapReport, incomeWork, rateLimitIds, rateRiskStanding, repricingWithin, staticIncome, type GapReport } from '../bank/rate-risk';
++import { ownedPositions } from '../businesses/owned-rates';
+ import { MONTHS_PER_YEAR } from '../core/time';
+ import type { GameState } from './state';
+ 
+@@ -148,11 +149,16 @@ function gapView(report: GapReport, assets: number): GapView {
+   return { assets: dollars(report.assets), liabilities: dollars(report.liabilities), gap: dollars(report.gap), cumulative: dollars(report.cumulative), cumulativeShare: Array.from(report.cumulative, (value) => (assets > 0 ? value / assets : 0)) };
+ }
+ 
+-/** The positions of a game as it stands, on the assumptions in its settings. */
+-export function gamePositions(catalog: Catalog, state: Pick<GameState, 'bank' | 'rates' | 'settings' | 'decisions' | 'meta'>): Position[] {
++/** The bank's own positions as the game stands, on the assumptions in its settings: what it may hedge. */
++export function bankPositions(catalog: Catalog, state: Pick<GameState, 'bank' | 'rates' | 'settings' | 'decisions' | 'meta'>): Position[] {
+   return ratePositions(catalog, state.bank, state.rates, state.meta.monthIndex, state.settings.depositAssumptions, reinvestMonths(catalog, state));
+ }
+ 
++/** The same with those of the companies the bank owns: what its interest-rate risk is measured on. */
++export function gamePositions(catalog: Catalog, state: Pick<GameState, 'entityBooks' | 'bank' | 'rates' | 'settings' | 'decisions' | 'meta'>): Position[] {
++  return [...bankPositions(catalog, state), ...ownedPositions(catalog, state, state.meta.monthIndex)];
++}
++
+ export function rateRiskView(catalog: Catalog, state: Pick<GameState, 'entityBooks' | 'bank' | 'rates' | 'settings' | 'decisions' | 'meta'>): RateRiskView {
+   const config = catalog.config.rateRisk;
+   const { bank, rates, settings } = state;
+diff --git a/denovo/packages/sim/src/game/supervision.ts b/denovo/packages/sim/src/game/supervision.ts
+index 3bc1bb4a..c1ef23f9 100644
+--- a/denovo/packages/sim/src/game/supervision.ts
++++ b/denovo/packages/sim/src/game/supervision.ts
+@@ -14,6 +14,8 @@ import { ledgerBalance } from '../bank/bank';
+ import { examCycle, judgeExam, ratingsFrom, RATING_SLOTS, scoreExam, storeRatings, type ExamFigures, type ExamScores, type Ratings } from '../bank/camels';
+ import { lossesExpected } from '../businesses/community';
+ import { pastDueByProduct } from '../bank/capital';
++import { ownedPositions } from '../businesses/owned-rates';
++import { addHeldApart } from '../businesses/held-apart';
+ import type { Catalog } from '../bank/catalog';
+ import { liquidityMeasures } from '../bank/liquidity';
+ import { loanBalances } from '../bank/loan-book';
+@@ -101,6 +103,7 @@ export function playerExamFigures(catalog: Catalog, state: GameState, month: num
+   const allowance = Math.max(0, -ledgerBalance(catalog, bank.ledger, roles.allowance));
+   const balances = new Float64Array(catalog.loans.length);
+   loanBalances(bank.loans, balances);
++  addHeldApart(catalog, bank, balances);
+   const expected = catalog.loans.reduce((total, product, i) => total + (balances[i] as number) * product.credit.ttcNco, 0) + lossesExpected(catalog, state).plain;
+   const period = bookPeriod(year);
+   const concentration = bankConcentration(catalog, state);
+@@ -112,7 +115,7 @@ export function playerExamFigures(catalog: Catalog, state: GameState, month: num
+   const measures = liquidityMeasures(catalog, bank, state.rates, fundingStandingOf(catalog, state), decisions.waterfall, true);
+   // Sensitivity: how much of each of the board's limits on interest-rate risk the worst move takes, while they are judged; and what the marks take of capital.
+   const positions = ratePositions(catalog, bank, state.rates, month, decisions.depositAssumptions, decisions.autoInvest?.maturityMonths ?? catalog.config.player.securitiesPolicy.maturityMonths);
+-  const standing = rateRiskStanding(catalog, bank, positions, state.rates, decisions.rateRiskLimits,state.entityBooks?.servicing);
++  const standing = rateRiskStanding(catalog, bank, [...positions, ...ownedPositions(catalog, state, month)], state.rates, decisions.rateRiskLimits,state.entityBooks?.servicing);
+   const { shocks } = catalog.config.rateRisk.limits;
+   let use = 0;
+   RATE_RISK_MEASURES.forEach((measure, m) =>
+diff --git a/denovo/packages/sim/src/game/views.ts b/denovo/packages/sim/src/game/views.ts
+index 9649ab8d..310fcc21 100644
+--- a/denovo/packages/sim/src/game/views.ts
++++ b/denovo/packages/sim/src/game/views.ts
+@@ -1,3 +1,4 @@
++import { heldApart } from '../businesses/held-apart';
+ import {brokerAvailable} from '../businesses/brokerage-books';
+ /**
+  * Read models for the screens (01_architecture.md §5): compact, already aggregated, with money
+@@ -230,7 +231,7 @@ export function homeView(catalog: Catalog, calendar: Calendar, state: GameState)
+   const loans = last ? last.loans : 0;
+   const deposits = last ? last.deposits : 0;
+   const allowance = -leaf(roles.allowance);
+-  const recovered = last ? bank.loans.recovered.reduce((sum, value) => sum + value, 0) + (bank.community?.recovered ?? 0) : 0;
++  const recovered = last ? bank.loans.recovered.reduce((sum, value) => sum + value, 0) + (bank.community?.recovered ?? 0) + heldApart(catalog, state, state.meta.monthIndex - 1).reduce((sum, x) => sum + x.recovered, 0) : 0;
+   const net = last?.netChargeOffs ?? 0;
+   return {
+     history,
+diff --git a/denovo/packages/sim/src/game/workouts.ts b/denovo/packages/sim/src/game/workouts.ts
+index d2644642..8026a90c 100644
+--- a/denovo/packages/sim/src/game/workouts.ts
++++ b/denovo/packages/sim/src/game/workouts.ts
+@@ -6,6 +6,7 @@
+ import type { ForeclosureProcess, LoanFamily } from '@denovo/config';
+ import type { Catalog } from '../bank/catalog';
+ import { titledLoans } from '../bank/loan-book';
++import { heldApart } from '../businesses/held-apart';
+ import { completionRate, foreclosurePace, inForeclosure, modifiedLoans, propertyCarried, type ForeclosurePace } from '../bank/workouts';
+ import { monthIndex } from '../core/ids';
+ import type { Calendar } from '../core/time';
+@@ -276,6 +277,11 @@ export function workoutsView(catalog: Catalog, calendar: Calendar, markets: Mark
+     loans += desk.balance;
+     for (const position of desk.positions) if (!position.performing) bad += position.amount;
+   }
++  // Leases, and loans behind a securitization kept on the books.
++  for (const row of heldApart(catalog, state, state.meta.monthIndex - 1)) {
++    loans += row.balance;
++    bad += row.nonaccrual;
++  }
+   loans += state.bank.community?.loans ?? 0;
+   bad += state.bank.community?.late ?? 0;
+   const inForeclosureAll = sum(stock);
+diff --git a/denovo/packages/sim/test/community-totals.test.ts b/denovo/packages/sim/test/community-totals.test.ts
+index 82dab230..a7c5c2d9 100644
+--- a/denovo/packages/sim/test/community-totals.test.ts
++++ b/denovo/packages/sim/test/community-totals.test.ts
+@@ -113,11 +113,11 @@ it('every total of loans and of late loans on a screen is the ledger’s and the
+    const row=e.businessPlan(s).quarters.find(y=>y.endsAt===s.meta.monthIndex-1);
+    if(row?.actual){is('plan',row.actual.loans,all);seen.quarter+=1;}
+   }
+-  // The examiners and the assessment, with the property taken. Both leave out the earlier desks' late loans (from before this line, reported on 25 December 2026 and kept for a later stage): what they do say is held here.
+-  const taken=Math.max(0,Number(ledger.balances[leafOf(c.chart,c.roles.otherRealEstateOwned)])),capital=need(s.bank.capital),allowance=-at('1490'),theirs=bad-desks.reduce((n,p)=>n+(p.performing?0:p.amount),0);
+-  is('examiners',Number(need(playerExamFigures(c,s,s.meta.monthIndex)).classified)*(capital.tier1+allowance)/100,theirs+taken);
++  // The examiners and the assessment, with the property taken. 2026-12-25, Stage 34, unit U5: the earlier desks' late loans, left out until now, are in both.
++  const taken=Math.max(0,Number(ledger.balances[leafOf(c.chart,c.roles.otherRealEstateOwned)])),capital=need(s.bank.capital),allowance=-at('1490');
++  is('examiners',Number(need(playerExamFigures(c,s,s.meta.monthIndex)).classified)*(capital.tier1+allowance)/100,bad+taken);
+   const gross=ledger.balances.reduce((n,y,k)=>n+(c.chart.leaves[k]?.class==='asset'?y:0),0)+allowance;
+-  is('assessment',Number(playerAssessmentFigures(c,s,playerPricing(c,s,s.meta.monthIndex)).nonperforming)*gross/100,theirs+taken);
++  is('assessment',Number(playerAssessmentFigures(c,s,playerPricing(c,s,s.meta.monthIndex)).nonperforming)*gross/100,bad+taken);
+   seen.ndfi+=g.ndfi?.balance?1:0;seen.abl+=g.abl?.balance?1:0;seen.warehouse+=g.warehouse?.balance?1:0;seen.late+=community?.late?1:0;seen.drawn+=last(s).drawn?1:0;
+   seen.owed+=own.some(y=>y.fund&&y.funded<y.amount)?1:0;seen.paid+=i>3&&last(s).invested?1:0;seen.undrawn+=borrowers.some(y=>y.funded<y.amount)?1:0;seen.earlier+=desks.some(p=>!p.performing)&&community?.late?1:0;seen.arrears+=desks.some(p=>p.performing&&p.late)?1:0;
+   expect(desk(s).id).toBe(4);
+diff --git a/denovo/packages/sim/test/group-totals.test.ts b/denovo/packages/sim/test/group-totals.test.ts
+new file mode 100644
+index 00000000..806065d0
+--- /dev/null
++++ b/denovo/packages/sim/test/group-totals.test.ts
+@@ -0,0 +1,126 @@
++/** Leases, loans behind a securitization kept on the books, and loans to another bank, in every total of the bank's loans, of those behind and of the
++ * allowance: beside the ledger and the desks' own registers (12 §4, 19 §3). `community-totals.test.ts` does the same with the other desks. */
++import { bankConfig, type BusinessTerms } from '@denovo/config';
++import { expect, it } from 'vitest';
++import { terms as respondents } from '../bin/correspondent';
++import { engine, lease, play, route, sign } from '../bin/equipment';
++import { arranger, reserves, ticket } from '../bin/securitization';
++import { setup } from '../bin/servicing';
++import { exposure } from '../src/businesses/powers';
++import { playerAssessmentFigures, playerPricing } from '../src/game/assessments';
++import { lateShares } from '../src/game/policy';
++import { playerExamFigures } from '../src/game/supervision';
++import { homeView } from '../src/game/views';
++import { createCalendar } from '../src/core/time';
++import { leafOf, type GameState } from '../src/index';
++import { LATE, LATE_SLOTS } from '../src/kernels/loan-grid';
++
++const need = <T>(x: T | null | undefined): T => { if (x === null || x === undefined) throw Error('Missing fixture'); return x; };
++const c = engine.catalog, calendar = createCalendar(bankConfig.game.startDate);
++
++/** One bank that leases equipment, lends to other banks, and borrows against car loans through a trust that stays on its books. */
++function group() {
++  const s = engine.newGame({ ...setup, surplus: need(setup.surplus) * 4 as typeof setup.surplus });
++  sign(s, { ...reserves, modes: { ...reserves.modes, loanPricing: 'manual' } });
++  play(s);
++  s.supervision.nextExam = 200; s.supervision.reportDue = -1;
++  for (const terms of [{ line: 'equipment', lease, route }, respondents, { line: 'securitization', arranger, route: { mode: 'build', producers: 1, rampMonths: 2, platformCents: 1000000 } }] as BusinessTerms[]) {
++    sign(s, { business: { id: s.businesses.next, month: s.meta.monthIndex, action: 'launch', terms } });
++    play(s);
++  }
++  const books = () => s.entityBooks, open = (id: number) => [...(books()?.leases ?? []), ...(books()?.trusts ?? []), ...(books()?.services?.desks ?? [])].some((d) => d.id === id);
++  for (let k = 0; k < 20 && !s.businesses.cases.every((b) => open(b.id)); k++) {
++    for (const b of s.businesses.cases) if (b.status === 'expired') sign(s, { business: { id: b.id, month: s.meta.monthIndex, action: 'renew' } });
++    const now = s.businesses.cases.filter((b) => b.status === 'effective' && !open(b.id) && need(b.effective) < s.meta.monthIndex);
++    if (now.length) sign(s, { entityOrders: now.map((b) => ({ id: b.id, month: s.meta.monthIndex, action: 'commit' as const, amount: exposure(b.terms.route) })) });
++    play(s);
++  }
++  sign(s, { lease: { month: s.meta.monthIndex, id: 1, policy: { review: true, utilization: 1, modify: true } } });
++  play(s, 7);
++  return s;
++}
++
++it('are the ledger’s and the registers’, month by month', () => {
++  const s = group(), seen = { leases: 0, leasesLate: 0, leasesBad: 0, trust: 0, trustLate: 0, trustLost: 0, bank: 0, bankBad: 0, released: 0 };
++  const at = (code: string) => need(s.bank.ledger.balances[leafOf(c.chart, code)]);
++  let allowance = -at('1490');
++  for (let i = 0; i < 18; i++) {
++    const month = s.meta.monthIndex;
++    // A trust the bank controls is no sale: the car loans, and then some leases, stay on its books and back its debt.
++    if (i === 0 || i === 3) sign(s, { securitization: { id: 3, month, issue: { ...ticket(s, i ? 'equipment_lease' : 'auto_direct'), ...(i ? { picks: ticket(s, 'equipment_lease').picks.slice(0, 1) } : {}), control: true, fundInstead: true } } });
++    // A bank it lends to misses its payments for four months, and then pays.
++    const desk = need(s.entityBooks?.services?.desks[0]);
++    if (i === 2 || i === 7) sign(s, { service: { month, lines: [{ id: 2, policy: desk.policy, interbank: { recall: false, notices: [{ id: 1, status: i === 2 ? 'missed' : 'current' }] } }] } });
++    play(s);
++    const label = `month ${month}`, { bank } = s, g = bank.loans.grid;
++    const accounts = [...new Set(c.loans.map((p) => p.ledger.balance))], all = accounts.reduce((n, code) => n + at(code), 0);
++    const stage = (k: number) => { let n = 0; for (let cell = 0; cell < g.cells; cell++) n += need(g.late?.[cell * LATE_SLOTS + k]); return n; };
++    const leased = (k: number) => need(s.entityBooks?.leases?.[0]).cohorts.reduce((n, x) => n + need(x.late[k]), 0);
++    const trusts = need(s.entityBooks?.trusts?.[0]), pools = trusts.deals.map((d) => d.pool), lent = need(need(desk0(s)).interbank).banks;
++    expect(pools.every((p) => !p.sale)).toBe(true);
++    const secured = pools.reduce((n, p) => n + p.stock + p.due - p.fees + p.costs, 0), poolLate = pools.reduce((n, p) => n + p.late, 0);
++    const banks = (f: (x: (typeof lent)[number]) => boolean) => lent.reduce((n, x) => n + (f(x) ? x.drawn : 0), 0);
++    const bad = stage(LATE.days90) + stage(LATE.liquidation) + leased(2) + banks((x) => x.nonaccrual);
++    const days30 = stage(LATE.missed) + stage(LATE.troubled) + leased(0) + poolLate + banks((x) => !x.nonaccrual && x.late === 1);
++    const days60 = stage(LATE.days60) + leased(1) + banks((x) => !x.nonaccrual && x.late === 2);
++    const is = (name: string, dollars: number, cents: number) => expect(Math.abs(100 * dollars - cents), `${name}, ${label}: ${100 * dollars} for ${cents}`).toBeLessThan(2);
++
++    const home = homeView(c, calendar, s), credit = engine.creditQuality(s), works = engine.workouts(s).totals, one = engine.materialLoans(s);
++    is('home', need(home.history.at(-1)).loans, all);
++    is('credit quality', credit.loans, all);
++    is('concentrations', credit.byKind.reduce((n, x) => n + x.balance, 0), all);
++    is('credit quality, its products', credit.products.reduce((n, x) => n + x.balance, 0), all);
++    is('workouts', works.loans, all);
++    if (one.total) expect(one.shareOfLoans, label).toBeCloseTo((100 * one.total) / all, 9);
++    is('30 days', credit.days30, days30);
++    is('60 days', credit.days60, days60);
++    is('90 days', credit.days90 + credit.nonaccrual, bad);
++    is('workouts, nonperforming', works.nonperformingLoans, bad);
++    is('statement, noncurrent', (need(need(engine.statements(s, { scope: 'bank', span: 'month' }).measures).noncurrentShare) * all) / 100, bad);
++    expect(lateShares(c, s).all, label).toBeCloseTo((days30 + days60 + bad) / all, 9);
++
++    // The allowance rolls from the last month's in the ledger to this one's, by what was provided, lost and recovered.
++    const { begin, provision, chargedOff, recovered, end } = credit.allowance;
++    is('allowance, begun', begin, allowance);
++    allowance = -at('1490');
++    is('allowance, now', end, allowance);
++    is('allowance, its products', credit.products.reduce((n, x) => n + x.allowance, 0), allowance);
++    is('allowance, rolled', begin + provision - chargedOff + recovered, allowance);
++    is('home, charge-offs', home.credit.netChargeOffs, 100 * (chargedOff - recovered));
++    is('home, recovered', home.credit.recovered, 100 * recovered);
++    const row = need(s.closes.at(-1)).bank.credit;
++    is('statement, charge-offs', row.reduce((n, x) => n + x.chargedOff - x.recovered, 0) / 100, 100 * (chargedOff - recovered));
++
++    const taken = Math.max(0, at(c.roles.otherRealEstateOwned)), capital = need(bank.capital);
++    const exam = need(playerExamFigures(c, s, s.meta.monthIndex)), insured = playerAssessmentFigures(c, s, playerPricing(c, s, s.meta.monthIndex));
++    is('examiners', (Number(exam.classified) * (capital.tier1 + allowance)) / 100, bad + taken);
++    const assets = bank.ledger.balances.reduce((n, y, k) => n + (c.chart.leaves[k]?.class === 'asset' ? y : 0), 0);
++    is('insurance', (insured.nonperforming * (assets + allowance)) / 100, bad + taken);
++    // What the loans of each kind are expected to lose through the cycle, and the insurer's rate for each kind, read the same loans.
++    const held = new Map(credit.products.map((x) => [x.id, x.balance * 100]));
++    expect(insured.loanMix, label).toBeCloseTo(c.loans.reduce((n, p, k) => n + (held.get(p.id) ?? 0) * need(c.loanMixRate[k]), 0) / assets, 9);
++    const year = s.summaries.slice(-12), expected = c.loans.reduce((n, p) => n + (held.get(p.id) ?? 0) * p.credit.ttcNco, 0);
++    expect(exam.chargeOffs, label).toBeCloseTo(((year.reduce((n, x) => n + x.netChargeOffs, 0) / year.length) * 12) / expected, 6);
++
++    seen.leases += need(bank.loans.equipment).investment ? 1 : 0; seen.leasesLate += leased(0) + leased(1) ? 1 : 0; seen.leasesBad += leased(2) ? 1 : 0;
++    seen.trust += secured ? 1 : 0; seen.trustLate += poolLate ? 1 : 0; seen.trustLost += need(trusts.history.at(-1)).receipts.some((r) => r.flow.f.defaults) ? 1 : 0;
++    seen.bank += banks(() => true) ? 1 : 0; seen.bankBad += banks((x) => x.nonaccrual) ? 1 : 0; seen.released += pools.length > 1 ? 1 : 0;
++    engine.load(engine.save(s));
++  }
++  expect(Object.entries(seen).filter(([, n]) => !n)).toEqual([]);
++});
++it('are what the alert on late loans is told by, as the last month left them', () => {
++  const s = group();
++  sign(s, { securitization: { id: 3, month: s.meta.monthIndex, issue: { ...ticket(s, 'auto_direct'), control: true, fundInstead: true } } });
++  play(s, 6);
++  // One figure put up before the month is played, and told by the share of late loans that the month then finds.
++  const told = (change: (x: GameState) => void) => { const x = engine.load(engine.save(s)); change(x); engine.advanceMonth(x); return x.governance.late; };
++  const more = 1_000_000, as = told(() => undefined), leases = (x: GameState) => need(x.bank.loans.equipment);
++  const late = told((x) => { leases(x).late += more; }), owed = more / (late - as);
++  // What a million cents more of late leases adds says how many loans there are; as many more leases, or pooled loans, thin the share by as much.
++  const grid = s.bank.loans.grid, all = grid.balance.reduce((n, y) => n + y, 0) + leases(s).investment + need(s.bank.trustPositions).reduce((n, x) => n + x.loan, 0) + need(need(desk0(s)).interbank).drawn;
++  expect(Math.abs(owed / all - 1)).toBeLessThan(0.05);
++  expect(told((x) => { leases(x).investment += 50 * more; }) / as).toBeCloseTo(owed / (owed + 50 * more), 6);
++  expect(told((x) => { need(x.bank.trustPositions?.[0]).loan += 50 * more; }) / as).toBeCloseTo(owed / (owed + 50 * more), 6);
++});
++const desk0 = (s: GameState) => s.entityBooks?.services?.desks[0]?.history.at(-1);
+diff --git a/denovo/packages/sim/test/industry-catalog.test.ts b/denovo/packages/sim/test/industry-catalog.test.ts
+new file mode 100644
+index 00000000..5d795645
+--- /dev/null
++++ b/denovo/packages/sim/test/industry-catalog.test.ts
+@@ -0,0 +1,96 @@
++/**
++ * Where each of the catalog's 42 lines (12 §3) stands at the other banks: a business of its own family, a book of loans, or the rest of what they filed,
++ * with the reason; and which of the player's lines it is (Stage 34, B7; STATUS, items 55, 80 and 87). One row for each, no line of the player's left out or
++ * in two, and no filed dollar in two homes. The five families are the other session's (`industry/businesses.json`): where its table is here, the two agree.
++ */
++import * as config from '@denovo/config';
++import { authority, industryConfig as books } from '@denovo/config';
++import { expect, it } from 'vitest';
++
++type Family = 'accounts' | 'trust' | 'brokerageInsurance' | 'mortgageBanking' | 'trading';
++/** `rest`: inside a filed line that names several businesses, which grows with the bank's assets as filed. `outside`: no filing of a bank shows it. */
++type Home = { family: Family } | { books: string[] } | { rest: string } | { outside: string };
++const COLUMNS: Record<Family, string> = { accounts: 'incServiceCharges', trust: 'incFiduciary', brokerageInsurance: 'incBrokerageInsurance', mortgageBanking: 'incMortgageBanking', trading: 'incTrading' };
++const OTHER = 'incOtherNoninterest';
++const property = ['creOwnerOccupied', 'creOffice', 'creRetail', 'creIndustrial', 'creHotel', 'creOther'];
++
++/** Line, its home, and the player's lines that it is; none where the game has it without a business to launch, or not at all. */
++const TABLE: readonly [number, Home, string[]][] = [
++  [1, { family: 'accounts' }, []],
++  [2, { family: 'accounts' }, []],
++  [3, { family: 'accounts' }, ['treasury', 'lockbox', 'achOrigin', 'remoteCapture', 'positivePay', 'domesticWire', 'internationalWire', 'reconciliation', 'sweep', 'integratedPayables']],
++  [4, { rest: 'one figure with card and program fees' }, ['merchant', 'merchantSub', 'merchantCompany']],
++  [5, { rest: 'a share of revenue, not told apart from other card income' }, ['agentCards']],
++  [6, { books: ['card'] }, ['ownCards']],
++  [7, { books: ['auto', 'personal'] }, []],
++  [8, { books: ['auto'] }, []],
++  [9, { books: ['mortgage', 'homeEquity'] }, []],
++  [10, { family: 'mortgageBanking' }, ['mortgage', 'mortgageOffice']],
++  [11, { family: 'mortgageBanking' }, ['servicing', 'servicingOffice']],
++  [12, { family: 'mortgageBanking' }, []],
++  [13, { books: ['mortgageWarehouse'] }, ['warehouse_lending']],
++  [14, { books: ['ci', ...property, 'multifamily', 'construction1to4', 'landDevelopment'] }, []],
++  [15, { books: ['ci', 'creOwnerOccupied'] }, ['sba']],
++  [16, { books: ['farmland', 'agProduction'] }, []],
++  [17, { books: ['ci'] }, ['abl']],
++  [18, { books: ['leases'] }, ['equipment', 'leasingCompany', 'leasing']],
++  [19, { books: ['fundFinance', 'otherNonbankFinancial'] }, ['fund_finance']],
++  [20, { rest: 'agents’ fees, with every other fee that has no line' }, ['syndications']],
++  [21, { rest: 'filed with other fees or with trading, at the bank’s choice' }, ['customerSwaps', 'swapOffice']],
++  [22, { books: ['municipal'] }, []],
++  [23, { rest: 'fees of banks that serve banks; their loans stand in the book for other loans' }, ['correspondent_banking']],
++  [24, { family: 'trust' }, ['trust', 'estate', 'custody', 'institutional', 'retirement', 'collective']],
++  [25, { family: 'trust' }, ['privateBanking', 'ria', 'advisory']],
++  [26, { family: 'brokerageInsurance' }, ['networking']],
++  [27, { family: 'brokerageInsurance' }, ['brokerDealer']],
++  [28, { family: 'brokerageInsurance' }, []],
++  [29, { family: 'brokerageInsurance' }, ['protection']],
++  [30, { family: 'brokerageInsurance' }, ['limitedAgency', 'agency', 'localAgency']],
++  [31, { outside: 'an insurer is a company beside the bank, and files elsewhere' }, ['insurer']],
++  [32, { outside: 'a dealer beside the bank files elsewhere' }, ['investmentBank']],
++  [33, { rest: 'filed with other securities fees and trading; no column says who is registered' }, ['muniDealer', 'muniDealerCompany']],
++  [34, { rest: 'gains and servicing inside other lines' }, ['securitization', 'securitizationOffice']],
++  [35, { rest: 'program fees, with card and other fees' }, ['baas_sponsor']],
++  [36, { rest: 'card and custody fees, with every other' }, ['prepaid_payroll', 'hsa_custodian']],
++  // Item 55: nothing is taken from the offers the player sees, and no demand is counted twice.
++  [37, { outside: 'no column shows a community investment: it is within other assets' }, ['communityDesk', 'cdc', 'cdcCompany']],
++  // Item 80: the player's company closes its own bank's loans, so nobody else's files are taken.
++  [38, { rest: 'what a bank earned on closings has no line of its own' }, ['settlement', 'title']],
++  [39, { outside: 'no column, and the game has no such line' }, []],
++  // Item 87: the player's clients are banks outside the game, so no bank in it saves a cost or loses a client.
++  [40, { outside: 'no filing says who runs or buys the service' }, ['processing']],
++  [41, { rest: 'earnings on policies, with every other' }, []],
++  [42, { rest: 'box rent, checks and surcharges, with every other' }, []],
++];
++
++it('gives each of the 42 lines one home at the other banks, and each of the player’s lines one row', () => {
++  expect(TABLE.map(([id]) => id)).toEqual(Array.from({ length: 42 }, (_, i) => i + 1));
++  const mine = TABLE.flatMap(([, , ids]) => ids);
++  expect(new Set(mine).size).toBe(mine.length);
++  expect(mine.toSorted()).toEqual(authority.profiles.map((p) => p.id).toSorted());
++  // Where a line's power is a catalog number in the authority table, it is this one.
++  for (const p of authority.profiles) { const n = /^(\d+)\./.exec(p.note)?.[1]; if (n) expect(TABLE.find(([, , ids]) => ids.includes(p.id))?.[0], p.id).toBe(Number(n)); }
++});
++
++it('leaves no filed fee without a home, nor in two', () => {
++  const families = [...new Set(TABLE.flatMap(([, home]) => ('family' in home ? [home.family] : [])))];
++  // Trading is filed and no line of the catalog: customers' swaps and dealers' bonds are in it untold.
++  expect(families.toSorted()).toEqual(['accounts', 'brokerageInsurance', 'mortgageBanking', 'trust']);
++  const homes = [...Object.values(COLUMNS), OTHER];
++  expect(new Set(homes).size).toBe(homes.length);
++  expect(homes.toSorted()).toEqual([...books.income.noninterestIncome].toSorted());
++});
++
++it('names a book that is there for every line that is lending, and no book without a line', () => {
++  const named = TABLE.flatMap(([, home]) => ('books' in home ? home.books : [])), known = Object.keys(books.books);
++  expect(named.filter((id) => !known.includes(id))).toEqual([]);
++  // Lines on securities, loans to other banks with those that fit no kind, and loans abroad: as filed, and no line of the catalog by itself.
++  expect(known.filter((id) => !named.includes(id))).toEqual(['securitiesBased', 'otherLoans', 'foreignOffice']);
++});
++
++it('agrees with the families the other banks’ businesses are built from, once both are in the game', () => {
++  const theirs = (config as unknown as { industryBusinessesConfig?: { families: Record<string, { column: string }>; catalog: { id: number; family: string | null }[] } }).industryBusinessesConfig;
++  if (!theirs) return;
++  expect(theirs.catalog.map((row) => [row.id, row.family])).toEqual(TABLE.map(([id, home]) => [id, 'family' in home ? home.family : null]));
++  expect(Object.fromEntries(Object.entries(theirs.families).map(([id, x]) => [id, x.column]))).toEqual(COLUMNS);
++});
+diff --git a/denovo/packages/sim/test/interest-desks.test.ts b/denovo/packages/sim/test/interest-desks.test.ts
+new file mode 100644
+index 00000000..d3a8e9cf
+--- /dev/null
++++ b/denovo/packages/sim/test/interest-desks.test.ts
+@@ -0,0 +1,394 @@
++/** The desks with books of their own (07 §8.1; the owner, 25 December 2026, "Handle as recommended"): a borrower who catches up pays every month it
++ * missed, also after the loan stopped accruing. Each month's interest is reckoned here loan by loan, from the loan's balance and that month's rate. */
++import { bankConfig, servicingRow, type BusinessTerms, type PoolOrder, type ServicingCohort } from '@denovo/config';
++import { describe, expect, it } from 'vitest';
++import * as abl from '../bin/abl';
++import * as banks from '../bin/correspondent';
++import * as funds from '../bin/ndfi';
++import * as trusts from '../bin/securitization';
++import * as serviced from '../bin/servicing';
++import { markets as template, setup } from '../bin/treasury';
++import * as lines from '../bin/warehouse';
++import { collect, newPool } from '../src/businesses/servicing-economics';
++import { originate, waterfall, type Pool, type Tape } from '../src/businesses/trust-pool';
++import { entriesBetween } from '../src/accounting/ledger';
++import { buildCatalog, createEngine, leafOf, type Engine, type GameState } from '../src/index';
++import { fixtureAssets } from './macro-fixture';
++import { industryFixture } from './industry-fixture';
++
++const need = <T>(x: T | null | undefined): T => { if (x === null || x === undefined) throw Error('Missing fixture'); return x; };
++const kinds = (n: number) => Array.from({ length: n }, (_, i) => i + 1);
++
++/** What the month's journal shows of one product on one account, in cents. */
++function booked(engine: Engine, s: GameState, product: string, code: string, line = false) {
++  const month = s.meta.monthIndex - 1, account = leafOf(engine.catalog.chart, code);
++  return entriesBetween(s.bank.ledger, month, month).flatMap((e) => e.lines).filter((l) => (line ? l.dims?.line : l.dims?.product) === product && l.account === account).reduce((n, l) => n + l.amount, 0);
++}
++/** Saved, loaded and carried on, and projected from its packet: the same game. */
++function sound(engine: Engine, s: GameState) {
++  const copy = engine.load(engine.save(s));
++  expect(engine.hash(copy)).toBe(engine.hash(s));
++  expect(engine.forecast(engine.loadForecast(engine.forecastPacket(s)), { months: 2 })).toEqual(engine.forecast(s, { months: 2 }));
++  engine.advance(copy, { target: { months: 1 }, stopOn: [] });
++  const next = engine.load(engine.save(s));
++  engine.advance(next, { target: { months: 1 }, stopOn: [] });
++  expect(engine.hash(next)).toBe(engine.hash(copy));
++}
++
++describe('asset-based lending', () => {
++  // The desk's own example with no outside company failing in its first month, whose cost would leave it unfunded.
++  const markets = structuredClone(template), commercial = need(markets.loanTam.meta.loans.find((x) => x.id === 'ci'));
++  commercial.flow.turnover = 1;
++  commercial.products = ['ci_term', 'ci_line', 'abl', 'sba_7a', 'credit_card_business'];
++  const engine = createEngine({ ...bankConfig, shocks: { ...bankConfig.shocks, suppliers: { ...bankConfig.shocks.suppliers, drawn: false } } },
++    { assets: { ...fixtureAssets(), industry: industryFixture(), markets }, checkInvariants: true });
++  const play = (s: GameState, months = 1) => engine.advance(s, { target: { months }, stopOn: [] });
++  const sign = (s: GameState, p: Parameters<Engine['submitDecisions']>[1]) => expect(engine.submitDecisions(s, p)).toMatchObject({ ok: true });
++  let saved: ReturnType<Engine['save']> | undefined;
++  function active() {
++    if (!saved) {
++      const s = engine.newGame(setup);
++      sign(s, { modes: { securities: 'manual' } }); play(s);
++      sign(s, { business: { month: 1, id: 1, action: 'launch', terms: abl.terms as BusinessTerms } }); play(s, 9);
++      if (s.businesses.cases[0]?.status === 'expired') sign(s, { business: { month: 10, id: 1, action: 'renew' } });
++      play(s);
++      sign(s, { entityOrders: [{ month: 11, id: 1, action: 'commit', amount: 1000000 }] });
++      play(s, 17);
++      saved = engine.save(s);
++    }
++    return engine.load(saved);
++  }
++  const notice = (s: GameState, n: object) => { sign(s, { service: { month: s.meta.monthIndex, lines: [{ id: 1, policy: need(abl.desk(s)).policy, abl: { notices: [{ id: 1, ...n }] } }] } } as never); play(s); };
++  const file = (s: GameState) => abl.row(s)?.abl?.book.lines.find((f) => f.id === 1);
++  const month = (s: GameState, funded: number) => Math.round((funded * Math.max(0, s.rates.sofr + need(file(s)).spread)) / 12);
++
++  it.each(kinds(5))('pays all it missed over %i months when it catches up', (months) => {
++    const s = active(), funded = need(file(s)).funded;
++    expect(funded).toBeGreaterThan(0);
++    let owed = 0, income = 0;
++    for (let m = 0; m < months; m++) {
++      // Five months take one in which nothing could be settled: it counts nothing towards the charge-off, and interest runs on.
++      notice(s, m === 0 ? { status: 'missed' } : { status: 'normal', ...(m === 1 && months === 5 ? { hold: true } : {}) });
++      const x = need(abl.row(s)?.abl), f = need(file(s));
++      expect(f.funded).toBe(funded);
++      owed += month(s, funded);
++      income += need(x.tape.find((t) => t.id === 1)).coupon;
++      const stopped = f.late >= bankConfig.abl.stopAfter;
++      expect([f.arrears, f.missed ?? 0]).toEqual(stopped ? [0, owed] : [owed, 0]);
++      sound(engine, s);
++    }
++    expect(income).toBe(0);
++    const before = need(abl.row(s)?.abl).receivable;
++    notice(s, { status: 'cure', verified: true });
++    const x = need(abl.row(s)?.abl), f = need(file(s)), row = need(x.tape.find((t) => t.id === 1));
++    expect(f).toMatchObject({ late: 0, arrears: 0 });
++    expect(f.missed).toBeUndefined();
++    // The draw that waited for it goes out in the same month, and earns from then.
++    expect(row.coupon).toBe(owed + month(s, funded + row.advance));
++    // Cash comes in whole, and what was reversed is income again.
++    const received = x.tape.reduce((n, t) => n + t.coupon, 0);
++    expect(booked(engine, s, 'abl', '4120')).toBe(-(received - before + x.receivable) - x.earned);
++    sound(engine, s);
++    const open = f.funded;
++    play(s);
++    const next = need(abl.row(s)?.abl?.tape.find((t) => t.id === 1));
++    expect(next.coupon).toBe(month(s, open + next.advance));
++  });
++  it('pays nothing it missed when it fails, nor when its collateral is sold', () => {
++    const s = active();
++    notice(s, { status: 'missed' }); play(s, 2);
++    expect(need(file(s)).missed).toBeGreaterThan(0);
++    notice(s, { status: 'failed' });
++    expect(file(s)).toMatchObject({ arrears: 0, funded: 0 });
++    expect(file(s)?.missed).toBeUndefined();
++    expect(need(abl.row(s)?.abl?.tape.find((t) => t.id === 1)).coupon).toBe(0);
++    sound(engine, s);
++  });
++});
++
++describe('fund finance', () => {
++  const { engine, play, desk, row, notices } = funds;
++  const open = (segment: 'fund' | 'specialty', months = 5) => { const s = funds.opening({ ...funds.terms, ndfi: { ...funds.contract, segment } }); play(s, months); return s; };
++  const file = (s: GameState) => row(s)?.ndfi?.book.lines.find((f) => f.id === 1);
++  const month = (s: GameState, funded: number) => Math.round((funded * Math.max(0, s.rates.sofr + need(file(s)).spread)) / 12);
++
++  it.each(kinds(5))('pays all it missed over %i months when it catches up', (months) => {
++    const s = open('specialty'), funded = need(file(s)).funded;
++    expect(funded).toBeGreaterThan(0);
++    let owed = 0;
++    for (let m = 0; m < months; m++) {
++      notices(s, { notices: [m === 0 ? { id: 1, status: 'missed' } : { id: 1, status: 'normal', ...(m === 1 && months === 5 ? { hold: true } : {}) }] });
++      const f = need(file(s));
++      expect(f.funded).toBe(funded);
++      owed += month(s, funded);
++      expect([f.arrears, f.missed ?? 0]).toEqual(f.late >= bankConfig.ndfi.stopAfter ? [0, owed] : [owed, 0]);
++      sound(engine, s);
++    }
++    notices(s, { notices: [{ id: 1, status: 'cure', verified: true }] });
++    const x = need(row(s)?.ndfi);
++    expect(need(x.tape.find((t) => t.id === 1)).coupon).toBe(owed + month(s, funded));
++    expect(file(s)?.missed).toBeUndefined();
++    expect(booked(engine, s, 'ndfi_fund_finance', '4140')).toBe(-x.interest - x.earned);
++    sound(engine, s);
++  });
++  it('pays nothing it missed when it fails', () => {
++    const s = open('specialty');
++    notices(s, { notices: [{ id: 1, status: 'missed' }] }); play(s, 2);
++    expect(need(file(s)).missed).toBeGreaterThan(0);
++    notices(s, { notices: [{ id: 1, status: 'failed' }] });
++    expect(file(s)?.missed).toBeUndefined();
++    expect(need(row(s)?.ndfi?.tape.find((t) => t.id === 1)).coupon).toBe(0);
++    sound(engine, s);
++    expect(desk(s)?.id).toBe(1);
++  });
++  it.each(['cure', 'charge-off'])('keeps the file of a late fund whose investors repaid its principal at maturity open until %s', (end) => {
++    const s = open('fund'), called = () => need(file(s)).investors.filter((i) => i.called);
++    const play1 = (o: object) => notices(s, { notices: [{ id: 1, status: 'normal' }], ...o } as never);
++    while (s.meta.monthIndex < need(file(s)).expires - 2) play(s);
++    // The investors called two months before maturity pay as it matures, and the fund misses that month's interest.
++    for (let m = 0; m < 2; m++) { expect(called().length).toBeGreaterThan(0); play1({ delayed: called().map((i) => i.id) }); }
++    notices(s, { notices: [{ id: 1, status: 'missed' }] });
++    const owed = need(file(s)).arrears;
++    expect(file(s)).toMatchObject({ funded: 0, late: 1 });
++    expect(owed).toBeGreaterThan(0);
++    sound(engine, s);
++    play(s, 2);
++    expect(file(s)).toMatchObject({ funded: 0, arrears: 0, missed: owed });
++    sound(engine, s);
++    if (end === 'cure') {
++      notices(s, { notices: [{ id: 1, status: 'cure', verified: true }] });
++      expect(need(row(s)?.ndfi?.tape.find((t) => t.id === 1)).coupon).toBe(owed);
++    } else {
++      play(s, 2);
++      expect(need(row(s)?.ndfi)).toMatchObject({ charged: 0 });
++    }
++    expect(file(s)).toBeUndefined();
++    sound(engine, s);
++  });
++});
++
++describe('warehouse lines', () => {
++  const { engine, play, row, notices } = lines;
++  const active = () => { const s = lines.opening(); play(s, 10); return s; };
++  const late = (s: GameState) => need(row(s)?.warehouse?.book.lines.find((f) => f.id === 1)).parcels.filter((r) => r.late);
++
++  it.each(kinds(3))('pays all it missed over %i months when it catches up, at each month’s rate', (months) => {
++    const s = active(), owed = new Map<string, number>();
++    for (let m = 0; m < months; m++) {
++      notices(s, { notices: [{ id: 1, status: 'missed' }] });
++      const tape = need(row(s)?.warehouse).tape.filter((r) => r.owner === 1 && r.action === 'delinquent');
++      expect(tape.length).toBeGreaterThan(0);
++      for (const r of late(s)) {
++        // A late loan is out the whole month: thirty days at the month's SOFR and its own spread.
++        owed.set(r.id, (owed.get(r.id) ?? 0) + Math.round((r.amount * (s.rates.sofr + r.spread) * 30) / 360));
++        expect(r.missed).toBe(owed.get(r.id));
++      }
++      expect(tape.every((r) => r.interest === 0)).toBe(true);
++      sound(engine, s);
++    }
++    const spread = new Map(late(s).map((r) => [r.id, r.spread]));
++    notices(s, { notices: [{ id: 1, status: 'cure' }] });
++    const x = need(row(s)?.warehouse), paid = x.tape.filter((r) => owed.has(r.id));
++    expect(paid.length).toBe(owed.size);
++    for (const r of paid) expect(r.interest).toBe(need(owed.get(r.id)) + Math.round((r.amount * (s.rates.sofr + need(spread.get(r.id))) * r.days) / 360));
++    expect(booked(engine, s, 'ndfi_warehouse', '4140')).toBe(-x.tape.reduce((n, r) => n + r.interest, 0) - x.earned);
++    expect(late(s)).toEqual([]);
++    expect(x.book.lines.flatMap((f) => f.parcels).some((r) => r.missed !== undefined)).toBe(false);
++    sound(engine, s);
++  });
++  it('pays it once, where the loan itself cannot be settled in the month it catches up', () => {
++    const s = active();
++    notices(s, { notices: [{ id: 1, status: 'missed' }] });
++    const owed = new Map(late(s).map((r) => [r.id, need(r.missed)]));
++    expect(owed.size).toBeGreaterThan(0);
++    s.incidents.tail = 1;
++    notices(s, { notices: [{ id: 1, status: 'cure' }] });
++    const month = (id: string) => { const r = need(row(s)?.warehouse?.tape.find((t) => t.id === id)); return { ...r, own: Math.round((r.amount * r.rate * r.days) / 360) }; };
++    for (const [id, missed] of owed) expect(month(id)).toMatchObject({ action: 'carry', interest: month(id).own + missed });
++    s.incidents.tail = 0;
++    play(s);
++    for (const id of owed.keys()) expect(month(id).interest).toBe(month(id).own);
++    sound(engine, s);
++  });
++  it('pays nothing it missed when the line fails', () => {
++    const s = active();
++    notices(s, { notices: [{ id: 1, status: 'missed' }] });
++    expect(late(s).length).toBeGreaterThan(0);
++    notices(s, { notices: [{ id: 1, status: 'failed' }] });
++    expect(need(row(s)?.warehouse).tape.filter((r) => r.owner === 1 && r.action === 'charge').every((r) => r.interest === 0)).toBe(true);
++    sound(engine, s);
++  });
++});
++
++describe('loans to other banks', () => {
++  const { engine, play, row, notices } = banks;
++  const first = (s: GameState) => need(row(s)?.interbank?.banks.find((x) => x.id === 1));
++  const notice = (s: GameState, status: string) => notices(s, { recall: false, notices: [{ id: 1, status }] } as never);
++  const month = (s: GameState) => Math.round((first(s).drawn * need(row(s)?.interbank).lending) / 12);
++
++  it.each(['missed', 'nonaccrual'].flatMap((how) => kinds(5).map((n) => [how, n] as const)))('after %s, pays all of %i months when it catches up', (how, months) => {
++    const s = banks.opening(); play(s, 4);
++    let owed = 0;
++    for (let m = 0; m < months; m++) {
++      if (m === 0) notice(s, how); else play(s);
++      owed += month(s);
++      const x = first(s);
++      expect([x.loanDue, x.missed ?? 0]).toEqual(x.nonaccrual ? [0, owed] : [owed, 0]);
++      sound(engine, s);
++    }
++    notice(s, 'current');
++    const x = need(row(s)?.interbank);
++    expect(need(x.tape.find((t) => t.id === 1)).collected).toBe(owed + month(s));
++    expect(first(s)).toMatchObject({ loanDue: 0, late: 0, nonaccrual: false });
++    expect(first(s).missed).toBeUndefined();
++    expect(booked(engine, s, 'business.1', '4140', true)).toBe(-x.interest);
++    sound(engine, s);
++  });
++  it('keeps what it owes while nothing can be settled, and pays nothing of it if it fails', () => {
++    const s = banks.opening(); play(s, 4);
++    notice(s, 'nonaccrual');
++    const owed = first(s).missed;
++    expect(owed).toBe(month(s));
++    s.incidents.tail = 1;
++    notice(s, 'current');
++    // Back on accrual, and nothing paid: what it missed stays off income until it is.
++    expect(first(s)).toMatchObject({ missed: owed, loanDue: month(s), blocked: true });
++    sound(engine, s);
++    s.incidents.tail = 0;
++    const paid = engine.load(engine.save(s)), due = first(s).loanDue;
++    play(paid);
++    expect(need(row(paid)?.interbank?.tape.find((t) => t.id === 1)).collected).toBe(need(owed) + due + month(paid));
++    const stopped = engine.load(engine.save(s));
++    stopped.incidents.tail = 1;
++    notice(stopped, 'failed');
++    expect(first(stopped)).toMatchObject({ failed: true, blocked: true, loanDue: 0 });
++    expect(first(stopped).missed).toBeUndefined();
++    notice(s, 'failed');
++    expect(first(s).missed).toBeUndefined();
++    expect(need(row(s)?.interbank).tape.find((t) => t.id === 1)).toMatchObject({ collected: 0, defaulted: true });
++    sound(engine, s);
++  });
++});
++
++describe('securitized loans', () => {
++  const q = bankConfig.securitization, market = { base: 0.04, stress: 1, noise: 0 };
++  const tape: Tape = { product: 'auto_direct', kind: 'auto', amount: 1e10, weight: 1, severity: 0.5, coupon: 0.08, loss: 0.03, remaining: 48, weak: 0, prepay: 0.1, fees: 0, costs: 0, acl: 1e8 };
++  const order: PoolOrder = { product: tape.product, senior: 0.8, mezzanine: 0.1, retain: 0.05, limit: 0.15, isolated: true, exchange: true, control: false, fundInstead: false,
++    bid: 1e11, trustee: 'trustee', rating: 'A', servicing: 'retained', picks: [{ tier: 1, vintage: 0, amount: tape.amount }] };
++
++  it.each([false, true])('pay what they missed into the trust, kept on the books %s, and its holders have their share', (kept) => {
++    let p: Pool = originate(q, tape, { ...order, control: kept, fundInstead: kept }, market).pool, total = 0;
++    // The late loans by the months each has missed. Those that catch up and those that default are drawn alike from all of them.
++    let behind: number[] = [];
++    for (let month = 1; p.stock + p.due; month++) {
++      const f = waterfall(q, p, market), cure = p.late ? f.f.cured / p.late : 0, gone = p.late ? f.f.defaults / p.late : 0;
++      const paid = behind.reduce((n, amount, i) => n + (amount * cure * (i + 1) * tape.coupon) / 12, 0);
++      const paying = p.stock - p.late + f.f.cured - f.f.missed;
++      expect(Math.abs(f.f.interest - Math.round((paying * tape.coupon) / 12) - paid)).toBeLessThan(3);
++      total += paid;
++      behind = [f.f.missed, ...behind.map((amount) => amount * (1 - cure - gone))];
++      const owed = behind.reduce((n, amount, i) => n + (amount * (i + 1) * tape.coupon) / 12, 0);
++      expect(Math.abs((f.pool.missed ?? 0) - owed)).toBeLessThan(3);
++      // All of it is distributed: the servicer's fee, the promised coupons, then the residual, each holder by what it holds.
++      expect(f.out.reduce((n, x) => n + x.interest, 0) + f.fee).toBe(f.f.interest);
++      f.out.forEach((x, i) => expect(x.keptInterest).toBe(need(p.notes[i]).par ? Math.round((x.interest * need(p.notes[i]).held) / need(p.notes[i]).par) : 0));
++      p = f.pool;
++    }
++    expect(p.missed).toBeUndefined();
++    expect(total).toBeGreaterThan(1e6);
++  });
++  it('are worth what they will pay, and a pool in a game saves, loads and pays it in cash', () => {
++    const { engine, play } = serviced, s = trusts.openDesk();
++    expect(trusts.issue(s, trusts.ticket(s)).reason).toBe('');
++    let caught = 0;
++    for (let m = 0; m < 10; m++) {
++      play(s);
++      const r = need(need(s.entityBooks?.trusts?.[0]?.history.at(-1)).receipts[0]), { pool } = r.opening, { f } = r.flow;
++      caught += f.interest - Math.round(((pool.stock - pool.late + f.cured - f.missed) * pool.t.coupon) / 12);
++      expect(booked(engine, s, 'business.1', '4226', true)).toBe(-r.flow.earned);
++      if (m % 3 === 0) sound(engine, s);
++    }
++    expect(caught).toBeGreaterThan(0);
++  });
++});
++
++describe('home loans serviced for others', () => {
++  const stages = [['30 days', 'miss'], ['60 days', 'sixty'], ['90 days', 'ninety']] as const;
++  const q = bankConfig.servicing;
++  /** $200,000 delivered in month 0, on a catalog whose odds a test sets. Half falls behind in month 1 (30 days), or some is in trouble. */
++  function lent(ginnie: boolean, external = false) {
++    const c = buildCatalog(bankConfig), p = c.loans.findIndex((x) => x.id === (ginnie ? 'res_fha_va' : 'res_1st_fixed30'));
++    const x: ServicingCohort = newPool(c, 0, p, external ? 'external' : 'direct', ginnie, 0.06, 20000000);
++    const odds = (o: Partial<Record<'late' | 'lateCure' | 'cure60' | 'roll60' | 'cure90' | 'roll90', number>>) => { for (const [k, v] of Object.entries(o)) (c.credit[k as 'late'] as Float64Array)[p] = v; };
++    let month = 0;
++    const play = (stress = 0) => { const h = servicingRow(++month); collect(c, x, h, 0.06, 0.04, stress, false); expect(h.collections + h.advanced - h.fees).toBe(h.remitted); return h; };
++    odds({ late: 0, lateCure: 0, cure60: 0, roll60: 0, cure90: 0, roll90: 0 });
++    return { x, odds, play, behind: () => x.miss + x.trouble + x.sixty + x.ninety };
++  }
++  it.each(stages.flatMap(([name, stage]) => kinds(5).flatMap((months) => [false, true].map((ginnie) => [name, stage, months, ginnie] as const))).filter(([, stage, months]) => months >= { miss: 1, sixty: 2, ninety: 3 }[stage]))(
++    'at %s (%s) for %i months earn the fee of each month missed, government %s', (_, stage, months, ginnie) => {
++      const { x, odds, play, behind } = lent(ginnie), strip = ginnie ? q.ginnie : q.conventional;
++      if (stage === 'miss') odds({ late: 0.5 });
++      play(stage === 'miss' ? 0 : 40);
++      odds({ late: 0 });
++      const amount = behind();
++      expect(amount).toBeGreaterThan(100000);
++      // The month it catches up is the last it does not pay: it was late as that month opened.
++      for (let m = 1; m <= months; m++) {
++        if (stage === 'ninety' && m === 2) odds({ roll60: 1 });
++        if (stage === 'ninety' && m === 3) odds({ roll60: 0 });
++        if (m === months) odds({ lateCure: 1, cure60: stage === 'sixty' ? 1 : 0, cure90: 1 });
++        // Trouble is one month from sixty days, and two from ninety.
++        const paying = x.par - behind(), h = play();
++        const cured = h.cured;
++        expect(cured).toBe(m === months ? amount : 0);
++        expect(h.fees).toBe(Math.round((paying * strip) / 12) + (cured ? Math.round((amount * months * strip) / 12) : 0));
++      }
++    });
++  it('earn nothing on those that default, and all of it on those paid off at the end', () => {
++    const { x, odds, play } = lent(false);
++    odds({ late: 0.5 }); play(); odds({ late: 0 });
++    const amount = x.miss;
++    for (let m = 2; m < 360; m++) play();
++    const paying = x.par - x.miss, h = play();
++    expect(x.par).toBe(0);
++    expect(h.fees).toBe(Math.round((paying * q.conventional) / 12) + Math.round((amount * 359 * q.conventional) / 12));
++    const y = lent(false);
++    y.play(40); y.play(); y.odds({ roll60: 1 }); y.play();
++    expect(y.x.ninety).toBeGreaterThan(0);
++    y.odds({ roll90: 1 });
++    const left = y.x.par - y.behind(), gone = y.play();
++    expect(gone.defaults).toBeGreaterThan(0);
++    expect(gone.fees).toBe(Math.round((left * q.conventional) / 12));
++    expect(y.x.missed).toBeUndefined();
++  });
++  it('for a fee per file bring the servicer no more, and the investors their interest', () => {
++    const { x, odds, play } = lent(false, true);
++    odds({ late: 0.5 }); play(); odds({ late: 0 }); play();
++    odds({ lateCure: 1 });
++    const amount = x.miss, before = x.par - amount, h = play();
++    expect(h.fees).toBe(0);
++    expect(h.collections - h.scheduled - h.prepaid).toBe(Math.round((before * 0.06) / 12) + Math.round((amount * 2 * 0.06) / 12));
++  });
++  it('are kept by a save and refused where they cannot be', () => {
++    const { engine, funded, play } = serviced, s = funded();
++    let seen = 0;
++    for (let m = 0; m < 12; m++) {
++      play(s);
++      const copy = engine.load(engine.save(s));
++      seen += need(s.entityBooks?.servicing?.[0]).cohorts.filter((x) => x.missed).length;
++      expect(engine.hash(copy)).toBe(engine.hash(s));
++    }
++    expect(seen).toBeGreaterThan(0);
++    for (const spoil of [
++      (x: ServicingCohort) => { need(x.missed)[1] = 1; },
++      (x: ServicingCohort) => { need(x.missed)[0] = x.miss * 400; },
++      (x: ServicingCohort) => { need(x.missed)[2] = Math.max(0, x.sixty - 1); },
++      (x: ServicingCohort) => { need(x.missed)[0] = 0.5; },
++    ]) {
++      const bad = structuredClone(s), x = need(need(bad.entityBooks?.servicing?.[0]).cohorts.find((y) => y.missed && y.sixty));
++      spoil(x);
++      expect(() => engine.load(engine.save(bad))).toThrow();
++    }
++  });
++});
+diff --git a/denovo/packages/sim/test/owned-company-rates.test.ts b/denovo/packages/sim/test/owned-company-rates.test.ts
+new file mode 100644
+index 00000000..d4fa36aa
+--- /dev/null
++++ b/denovo/packages/sim/test/owned-company-rates.test.ts
+@@ -0,0 +1,147 @@
++/** The rate gap, a year's net interest income and the economic value of equity look through every company the bank itself owns (09 §4; 12 §4). What
++ * its loans, deposits and leases add is worked out here payment by payment, beside the engine. */
++import { authority, bankConfig, RATE_RISK_MEASURES, type BusinessTerms } from '@denovo/config';
++import { expect, it } from 'vitest';
++import { ask, bench, child, company, last, need, sub, take, terms } from '../bin/community';
++import { engine as leasing, lease, openLease, play as playLease, route } from '../bin/equipment';
++import { treasuryYield } from '../src/bank/market-rates';
++import { economicValue, gapReport, incomeWork, rateRiskStanding, shockedRates, staticIncome } from '../src/bank/rate-risk';
++import { hedgedItems, type Position } from '../src/bank/rate-positions';
++import { ownedPositions } from '../src/businesses/owned-rates';
++import { rateRiskSignals } from '../src/game/policy';
++import { playerExamFigures } from '../src/game/supervision';
++import { bankPositions, gamePositions, rateRiskView } from '../src/game/rate-risk-views';
++import type { Engine, GameState } from '../src/index';
++
++const YEAR = 12, { buckets, scenarios } = bankConfig.rateRisk;
++const up = need(scenarios.find((x) => x.kind === 'parallel' && Math.abs(x.shift - 0.02) < 1e-9)) as Extract<(typeof scenarios)[number], { kind: 'parallel' }>;
++
++/** One balance by hand: level payments after `quiet` months of interest alone, or all of it at the end. */
++interface Balance { amount: number; rate: number; quiet: number; payments: number; until: number; market: number }
++/** What is still owed at the end of each month. */
++function left(x: Balance) {
++  const out = [x.amount], m = x.rate / YEAR;
++  for (let k = 1; k <= x.until; k++) {
++    const owed = need(out.at(-1)), n = x.payments - (k - 1 - x.quiet);
++    out.push(k >= x.until && !x.payments ? 0 : !x.payments || k <= x.quiet ? owed : n <= 1 ? 0 : m ? owed - (owed * m) / ((1 + m) ** n - 1) : owed - owed / n);
++  }
++  return out;
++}
++/** What it is worth to a buyer who asks `market`, less what is owed: every payment discounted. */
++function gain(x: Balance, market: number) {
++  const owed = left(x);
++  let worth = 0;
++  for (let k = 1; k < owed.length; k++) worth += (need(owed[k - 1]) * (1 + x.rate / YEAR) - need(owed[k])) / (1 + market / YEAR) ** k;
++  return (x.until ? worth : x.amount) - x.amount;
++}
++/** A year's interest, with what is repaid lent again at the market's rate from the next month. */
++function income(x: Balance, market: number) {
++  const owed = left(x);
++  let n = 0;
++  for (let k = 0; k < YEAR; k++) { const still = owed[k] ?? 0; n += (still * x.rate + (x.amount - still) * market) / YEAR; }
++  return n;
++}
++/** By bucket of the gap report, what is repaid in it. */
++function repaid(x: Balance) {
++  const owed = left(x), at = (m: number) => owed[Math.min(m, owed.length - 1)] ?? 0;
++  let from = x.amount;
++  return buckets.map((b) => { const to = b.toMonths === null ? 0 : x.until ? at(b.toMonths) : 0, n = from - to; from = to; return n; });
++}
++
++function check(engine: Engine, s: GameState, held: Balance[]) {
++  const c = engine.catalog, own = bankPositions(c, s), all = gamePositions(c, s), view = rateRiskView(c, s), sum = (f: (x: Balance) => number) => held.reduce((n, x) => n + f(x), 0);
++  expect(held.length).toBeGreaterThan(0);
++  expect(ownedPositions(c, s, s.meta.monthIndex).reduce((n, x) => n + x.amount, 0)).toBe(sum((x) => x.amount));
++  const near = (name: string, got: number, want: number) => expect(Math.abs(got - want), `${name}: ${got} for ${want}`).toBeLessThan(1);
++  // The gap report, bucket by bucket.
++  const before = gapReport(c, own, true), want = held.map(repaid);
++  buckets.forEach((b, i) => near('gap ' + b.id, 100 * need(view.gap.assets[i]) - need(before.assets[i]), want.reduce((n, x) => n + need(x[i]), 0)));
++  // A year's net interest income, and economic value, with rates as they are and two points higher.
++  const value = (positions: Position[], shift: typeof up | null) => economicValue(c, s.bank, positions, s.rates, shift, s.entityBooks?.servicing);
++  const year = (positions: Position[], shift: typeof up | null) => staticIncome(c, positions, incomeWork(positions, YEAR), s.rates, YEAR, shift);
++  const moved = shockedRates(c, s.rates, up), by = (x: Balance) => treasuryYield(moved, Math.max(1, x.until)) - treasuryYield(s.rates, Math.max(1, x.until));
++  near('income', year(all, null) - year(own, null), sum((x) => income(x, x.market)));
++  near('income, higher', year(all, up) - year(own, up), sum((x) => income(x, x.market + by(x))));
++  near('value', value(all, null) - value(own, null), sum((x) => gain(x, x.market)));
++  near('value, higher', value(all, up) - value(own, up), sum((x) => gain(x, x.market + by(x))));
++  near('value on the screen', 100 * view.base.value, value(all, null));
++  near('income on the screen', 100 * need(view.base.income[view.horizons.indexOf(YEAR)]), year(all, null));
++  // The board's limits are judged on the same.
++  expect(s.bank.rateRisk.breached).toEqual(Uint8Array.from(view.limits.map((x) => Number(x.outside))));
++  // It is not the bank's to hedge.
++  expect(hedgedItems(c, s.bank, bankPositions(c, s)).amounts).toEqual(engine.hedges(s).items.map((x) => Math.round(100 * x.amount)));
++}
++
++it('sees the loans and deposits of a community development corporation of the bank, and a late one no longer', () => {
++  const b = bench(), s = b.working(sub, 200000000), q = bankConfig.community;
++  // A loan repaid evenly, one drawn in four parts, three months apart, and then repaid, and a deposit to its date.
++  // Its team signs two in a month.
++  const signs = (...offers: Parameters<typeof ask>[1]) => { b.sign(s, b.order(s, { takes: ask(s, offers).map(take) })); b.play(s); };
++  signs({ amount: 50000000, months: 84 }, { kind: 'deposit', amount: 25000000, months: 24 });
++  const held = () => need(last(s).book).filter((h) => !h.late).map((h): Balance => {
++    const loan = h.kind === 'loan', [low, high] = q[loan ? 'loan' : 'deposit'].spread, until = h.opened + h.months - s.meta.monthIndex + 1;
++    // Nothing is repaid while it is being drawn.
++    const quiet = loan ? Math.max(0, h.opened + (h.draws - 1) * q.loan.interval - s.meta.monthIndex + 1) : 0;
++    return { amount: h.balance, rate: h.rate, quiet, payments: loan ? until - quiet : 0, until, market: treasuryYield(s.rates, until) + (low + high) / 2 };
++  });
++  for (let m = 0; m < 14; m++) { if (m) b.play(s); else signs({ amount: 50000000, draws: 4 }); check(b.engine, s, held()); expect(s.bank.community?.loans ?? 0).toBe(0); }
++  need(last(s).book.find((h) => h.kind === 'loan')).late = 1;
++  expect(ownedPositions(b.engine.catalog, s, s.meta.monthIndex).length).toBe(2);
++  // The same loans at the bank's own desk are its own positions, and at a company of the holding company's no business of the bank's.
++  const direct = bench(), d = direct.working(terms);
++  direct.sign(d, direct.order(d, { takes: ask(d, [{ amount: 50000000 }]).map(take) })); direct.play(d);
++  expect(ownedPositions(direct.engine.catalog, d, d.meta.monthIndex)).toEqual([]);
++  const above = bench(), g = above.working(company, 200000000);
++  above.sign(g, above.order(g, { takes: ask(g, [{ amount: 50000000 }]).map(take) })); above.play(g);
++  expect(last(g).stock).toBeGreaterThan(0);
++  expect(child(g).owner).toBe(2);
++  expect(ownedPositions(above.engine.catalog, g, g.meta.monthIndex)).toEqual([]);
++});
++
++it('sees the leases of a leasing company of the bank', () => {
++  const s = openLease({ line: 'leasing', route, lease } as BusinessTerms), p = need(leasing.catalog.loans.find((x) => x.id === 'equipment_lease'));
++  let seen = 0;
++  for (let m = 0; m < 12; m++) {
++    playLease(s);
++    const book = need(s.entityBooks?.leases?.[0]);
++    // What pays: the net investment less the late slices; the rents run down over the months left, and the residual comes at the end.
++    const held = book.cohorts.flatMap((x): Balance[] => {
++      const paying = x.investment - x.arrears.reduce((n, a) => n + a.basis, 0), residual = x.residual - x.arrears.reduce((n, a) => n + a.residual, 0), until = Math.max(1, x.remaining);
++      const market = treasuryYield(s.rates, 36) + p.rate.spread;
++      return paying ? [{ amount: paying - residual, rate: x.rate, quiet: 0, payments: until, until, market }, { amount: residual, rate: x.rate, quiet: 0, payments: 0, until, market }].filter((y) => y.amount) : [];
++    });
++    if (!held.length) continue;
++    seen++;
++    expect(s.bank.loans.equipment).toMatchObject({ investment: 0 });
++    check(leasing, s, held);
++  }
++  expect(seen).toBeGreaterThan(5);
++});
++
++it('is what the board’s limits, the rule that answers to them and the examiners are judged on', () => {
++  const s = openLease({ line: 'leasing', route, lease } as BusinessTerms), c = leasing.catalog;
++  // The bank must have more deposits than equity before the limits are judged.
++  playLease(s, 13);
++  expect(leasing.submitDecisions(s, { modes: { rateRisk: 'manual' } }).ok).toBe(true);
++  const standing = (x: GameState, positions: Position[]) => rateRiskStanding(c, x.bank, positions, x.rates, x.settings.rateRiskLimits, x.entityBooks?.servicing);
++  const next = leasing.load(leasing.save(s)); playLease(next);
++  const all = standing(next, gamePositions(c, next)), own = standing(next, bankPositions(c, next)), at = RATE_RISK_MEASURES.indexOf('economicValue') * bankConfig.rateRisk.limits.shocks.length;
++  expect(all.judged).toBe(true);
++  // With the leases a rise of a point costs more than the bank's own balances say: a limit between the two is passed only with them.
++  const [worse, less] = [-need(all.change[at]), -need(own.change[at])];
++  expect(worse).toBeGreaterThan(less + 1e-5);
++  s.settings.rateRiskLimits.economicValue[0] = (worse + less) / 2;
++  playLease(s);
++  expect(s.bank.rateRisk.breached[at]).toBe(1);
++  const now = standing(s, gamePositions(c, s));
++  expect(rateRiskSignals(c, s, s.meta.monthIndex).figures.economicValue).toEqual({ base: now.value, up: now.up.slice(at), down: now.down.slice(at) });
++  const shocks = bankConfig.rateRisk.limits.shocks.length, limit = (i: number) => need((i < shocks ? s.settings.rateRiskLimits.netInterestIncome : s.settings.rateRiskLimits.economicValue)[i % shocks]);
++  expect(need(playerExamFigures(c, s, s.meta.monthIndex)).rateRiskUse).toBeCloseTo(Math.max(...now.change.map((x, i) => -x / limit(i))), 12);
++});
++
++it('asks every line a company of the bank may run what it earns interest on', () => {
++  // A line added here must be looked through, or be seen to hold nothing that pays a rate.
++  const none = { merchantSub: 'cash and settlement', securitizationOffice: 'its trusts stand on the bank’s own books', swapOffice: 'the bank signs as principal', advisory: 'advice alone' };
++  const lines = authority.profiles.filter((x) => x.entity === 'bank_sub' || x.entity === 'financial_sub').map((x) => x.id);
++  expect(lines.toSorted()).toEqual([...Object.keys(none), 'leasing', 'cdc'].toSorted());
++});
+diff --git a/denovo/packages/sim/test/pacific-places.test.ts b/denovo/packages/sim/test/pacific-places.test.ts
+new file mode 100644
+index 00000000..5180b5e0
+--- /dev/null
++++ b/denovo/packages/sim/test/pacific-places.test.ts
+@@ -0,0 +1,64 @@
++/** The five Pacific territories that the table of foreclosures does not name, in which 15 supplied counties lie (`docs/spec/STATUS.md`, item 78). No line
++ * may take that table for the list of all places: a group at work there plays the very game it would in a state that forecloses as its home does. */
++import { bankConfig, type BusinessTerms } from '@denovo/config';
++import { describe, expect, it } from 'vitest';
++import { marketAssets, marketBench } from '../bin/insurer-market';
++import { mandate, route } from '../bin/title-company';
++import { exposure } from '../src/businesses/powers';
++import type { GameState } from '../src/index';
++import { countyProcesses } from '../src/game/workouts';
++
++const need = <T>(x: T | null | undefined): T => { if (x === null || x === undefined) throw Error('Missing fixture'); return x; };
++const TERRITORIES = ['MP', 'AS', 'FM', 'MH', 'PW'];
++
++/** The three invented counties, the third in the place named: two are in California. */
++function assetsAt(place: string) {
++  const assets = marketAssets(), second = need(assets.markets.states?.states[1]);
++  second.abbr = place; second.name = place;
++  return assets;
++}
++/** An insurer, an agency and a title company of one group, with a branch and a lending office over the border. */
++function group(place: string, months = 14) {
++  const b = marketBench(bankConfig, assetsAt(place)), { engine, play, sign } = b;
++  const s = b.withAgency(b.writer());
++  const id = s.businesses.next;
++  sign(s, b.launch(s, { line: 'title', titleCompany: mandate, route } as BusinessTerms)); play(s); b.clear(s);
++  sign(s, b.fund(s, 'capitalize', 60000000, id)); play(s);
++  sign(s, b.fund(s, 'commit', exposure(route), id)); play(s);
++  sign(s, { offices: [{ county: 2, kind: 'lpo' }] });
++  for (let m = 0; m < months; m++) {
++    const d = need(s.entityBooks?.titleCompanies?.[0]), license = { titleCompany: { id: d.id, month: s.meta.monthIndex, license: place } };
++    if (engine.submitDecisions({ ...s }, license).ok) sign(s, license);
++    play(s);
++    if (m % 5 === 0) {
++      const copy = engine.load(engine.save(s));
++      expect(engine.hash(copy)).toBe(engine.hash(s));
++      expect(engine.forecast(engine.loadForecast(engine.forecastPacket(s)), { months: 2 })).toEqual(engine.forecast(s, { months: 2 }));
++    }
++  }
++  return { b, s };
++}
++/** The whole of a game, with the name of the place read as any other's. The title company lists its places by name: here the home comes first whatever the other is called. */
++const read = (s: GameState, place: string) => JSON.stringify(s, (key, v: unknown) => (ArrayBuffer.isView(v) ? [...(v as Float64Array)] : key === 'places' ? (v as { state: string }[]).toSorted((a, b) => Number(a.state === place) - Number(b.state === place)) : v)).replaceAll(`"${place}"`, '"here"').replaceAll(` ${place}`, ' here');
++
++describe('a group at work in a Pacific territory', () => {
++  const state = group('NV'), want = read(state.s, 'NV');
++  it('is there in every line that reads a place', () => {
++    const { s } = state, title = need(need(s.entityBooks?.titleCompanies?.[0]).history.at(-1)), guest = need(s.franchise);
++    const k = guest.counties.indexOf(2);
++    expect(need(guest.loanOffices[k])).toBeGreaterThan(0);
++    expect(guest.loans.reduce((n, x, i) => (Math.floor(i / (guest.loans.length / guest.counties.length)) === k ? n + x : n), 0)).toBeGreaterThan(0);
++    expect(title.states).toContain('NV');
++    expect(need(title.places.find((x) => x.state === 'NV')).share).toBeGreaterThan(0);
++    // An insurer and an agency are licensed at home: what is over the border is not theirs.
++    expect(need(s.entityBooks?.insurers?.[0]).book?.counties).toEqual([0, 1]);
++    expect(need(s.entityBooks?.services?.markets.find((p) => p.pool === 'insurance' && p.county === 2)).awards.every((x) => !x.stock)).toBe(true);
++  });
++  it.each(TERRITORIES)('%s plays the game of a state that forecloses as its home does, under its own name', (place) => {
++    expect(Object.keys(bankConfig.states.foreclosure)).not.toContain(place);
++    const { b, s } = group(place), { engine } = b;
++    expect(read(s, place) === want).toBe(true);
++    expect([...need(countyProcesses(engine.catalog, { assets: assetsAt(place).markets } as never))]).toEqual([0, 0, 2]);
++    expect(need(engine.network(s)).counties.some((x) => x.label.endsWith(', ' + place))).toBe(true);
++  });
++});
+diff --git a/denovo/packages/sim/test/securitization.test.ts b/denovo/packages/sim/test/securitization.test.ts
+index 03cf9d95..1f2f64ae 100644
+--- a/denovo/packages/sim/test/securitization.test.ts
++++ b/denovo/packages/sim/test/securitization.test.ts
+@@ -321,11 +321,13 @@ it('reconstructs annual contribution from gross retained cash, checks adjacent c
+  expect(refused.attainable).toBe(0);
+  expect(refused.binding).toContain('Rated cash shortfall');
+  expect(refused.attempt.proceeds).toBe(0);
+- expect(x.points.filter(p=>Math.abs(p.amount-3e10)<2).map(p=>p.net)).toEqual([-806111513,-806111514,-826511514]);
++ // 2026-12-25, Stage 34, unit U5: was -806111513, -806111514, -826511514. Borrowers who catch up now pay all they missed.
++ expect(x.points.filter(p=>Math.abs(p.amount-3e10)<2).map(p=>p.net)).toEqual([-788877664,-788877664,-809277665]);
+  // Outside the frozen study, an invented higher coupon exercises both reversals.
+- const high=economics(q,'mortgage',.0935,1,r);
++ // It is 9.30%, where it was 9.35%: with that missed interest paid, 9.35% crosses once and shows no reversal.
++ const high=economics(q,'mortgage',.093,1,r);
+  expect(high.crossings.map(a=>[a.lo.amount,a.hi.amount,a.lo.net,a.hi.net])).toEqual([
+-  [28469059870,28469059871,-1,0],[30000000000,30000000001,11278534,-9121467],[31238141308,31238141309,-1,0]]);
++  [28562321609,28562321610,-1,1],[30000000000,30000000001,10556880,-9843121],[31340473789,31340473790,-3,0]]);
+  for(const a of high.crossings){
+   expect(a.attainable).toBe(false);
+   for(const p of [a.lo,a.hi]){
+diff --git a/denovo/packages/sim/test/seized-insurer-group.test.ts b/denovo/packages/sim/test/seized-insurer-group.test.ts
+new file mode 100644
+index 00000000..0c6f2dea
+--- /dev/null
++++ b/denovo/packages/sim/test/seized-insurer-group.test.ts
+@@ -0,0 +1,46 @@
++/** The group carries the whole deficit of an insurer its state has taken over until the hand-over, though its parent owes none of it (STATUS, item 42; the
++ * owner, 24 December 2026: kept). Two groups alike but for the size of one storm are set beside each other month by month. */
++import { beforeEach, expect, it, vi } from 'vitest';
++import { child, desk, last, partner, terms } from '../bin/insurer';
++import { marketBench, need } from '../bin/insurer-market';
++import type { Pair } from '../src/businesses/insurer-book';
++import { classTotal } from '../src/bank/measures';
++import type { GameState } from '../src/index';
++
++// Storms written by hand, as in `insurer-support`.
++let storms: Record<number, Pair[]> = {};
++vi.mock('../src/businesses/insurer-catastrophe', () => ({ stormsOf: (_p: unknown, _s: unknown, _d: unknown, month: number, draws: unknown) => (draws ? storms[month] ?? [] : []) }));
++beforeEach(() => { storms = {}; });
++
++const M = 100_000_000, b = marketBench(), { engine, c } = b;
++const play = (s: GameState) => { s.compliance.strength.fill(0.95); s.supervision.ratings.fill(1); s.supervision.nextExam = 400; s.supervision.reportDue = -1; s.cra.ratings[0] = 1; b.play(s); return s; };
++const worth = (s: GameState) => classTotal(c, child(s).ledger.balances, 'equity');
++const group = (s: GameState) => need(s.organization.parent?.review).capital;
++/** The group's common equity before it leaves out, for as long as it has the insurer, the capital the state asks of it (9.29): that ends with the company, whatever it lacked. */
++const own = (s: GameState) => group(s).cet1 + (group(s).insurance?.tier1 ?? 0);
++
++it('all of it counts against the group’s common equity in the months between, none against the bank, and it is gone with the company', () => {
++  const start = b.writer({ ...terms, route: partner }, 200 * M / 100, { premium: 8 * M }, { mode: 'manual' });
++  for (let m = 0; m < 4; m++) play(start);
++  const from = start.meta.monthIndex, saved = engine.save(start);
++  const after = (loss: number) => { const s = engine.load(saved); storms = { [from]: [[loss, loss]] }; return play(s); };
++  const some = after(12 * M), more = after(13 * M);
++  const seen = { between: 0, handedOver: 0 };
++  for (let m = 0; m < 60; m++) {
++    const open = [some, more].filter((s) => desk(s).completed === undefined);
++    if (!open.length) break;
++    for (const s of open) expect(worth(s)).toBeLessThan(0);
++    // To the cent: what one company lacks more than the other is what its group's common equity is lower by, whoever owes it; and once one is handed
++    // over, the whole of the other's.
++    expect(own(some) - own(more)).toBe(worth(some) - worth(more));
++    if (open.length === 2) { expect(worth(more)).toBeLessThan(worth(some)); expect([desk(some).seized, desk(more).seized]).toEqual([from, from]); seen.between++; } else seen.handedOver++;
++    // The bank's own capital knows nothing of it.
++    expect(need(more.bank.capital).cet1).toBe(need(some.bank.capital).cet1);
++    expect(need(more.bank.capital).riskWeightedAssets).toBe(need(some.bank.capital).riskWeightedAssets);
++    play(some); play(more);
++  }
++  expect(seen.between).toBeGreaterThan(1);
++  expect(seen.handedOver).toBeGreaterThan(0);
++  for (const s of [some, more]) { expect(desk(s).completed).toBeDefined(); expect(last(s).estate).toBeDefined(); expect(worth(s)).toBe(0); engine.load(engine.save(s)); }
++  expect(group(more).cet1).toBe(group(some).cet1);
++});
+diff --git a/denovo/packages/sim/test/servicing.test.ts b/denovo/packages/sim/test/servicing.test.ts
+index b6ea12c5..15a63523 100644
+--- a/denovo/packages/sim/test/servicing.test.ts
++++ b/denovo/packages/sim/test/servicing.test.ts
+@@ -81,7 +81,8 @@ it('keeps one insured principal purchase separate from P&I advances', () => {
+   x.ninety = 10000000;
+   const h = servicingRow(4);
+   collect(c, x, h, 0.06, 0.04, 2, false);
+-  expect(h.fees).toBe(3667);
++  // 2026-12-25, Stage 34, unit U5: was 3667, the fee on what pays alone. A borrower who catches up now pays the fee of the month it missed too.
++  expect(h.fees).toBe(3667 + Math.round((h.cured * 0.0044) / 12));
+   expect(h.advanced).toBe(60000);
+   expect(h.buyout).toBeGreaterThan(0);
+   expect(h.buyout).toEqual(h.defaults);
+diff --git a/denovo/packages/sim/test/untested-guards.test.ts b/denovo/packages/sim/test/untested-guards.test.ts
+new file mode 100644
+index 00000000..2bbe2516
+--- /dev/null
++++ b/denovo/packages/sim/test/untested-guards.test.ts
+@@ -0,0 +1,73 @@
++/** Guards that were right and that no test held (STATUS, item 37): each is asked for the one thing it refuses, beside the same order without that fault. */
++import { bankConfig, capitalMarketsSchema, type SwapOrder } from '@denovo/config';
++import { describe, expect, it } from 'vitest';
++import * as cards from '../bin/merchant';
++import { engine, openDesk, play, sign, swap, tickets } from '../bin/customer-derivatives';
++import { badOrder } from '../src/businesses/merchant';
++import { registerUnderwriters } from '../src/businesses/catalog';
++import type { GameState } from '../src/index';
++
++const need = <T>(x: T | null | undefined): T => { if (x === null || x === undefined) throw Error('Missing fixture'); return x; };
++
++describe('a swap desk', () => {
++  const opened = engine.save(openDesk()), taken = (s: GameState, o: Omit<SwapOrder, 'id' | 'month'>) => engine.submitDecisions({ ...s }, { swaps: { id: 1, month: s.meta.monthIndex, ...o } as SwapOrder }).ok;
++  it('takes no ticket on a loan that may not be swapped, whose borrower, size and months are all in order', () => {
++    const s = engine.load(opened), ticket = need(tickets(s)[0]), loan = need(s.bank.loans.material.loans.find((x) => x.id === ticket.loan));
++    expect(taken(s, { tickets: [ticket] })).toBe(true);
++    loan.watch = true;
++    expect(taken(s, { tickets: [ticket] })).toBe(false);
++    loan.watch = false;
++    expect(taken(s, { tickets: [ticket] })).toBe(true);
++  });
++  it('replaces a hedge that is gone, and none that is there', () => {
++    const s = engine.load(opened), ticket = need(tickets(s)[0]);
++    sign(s, { swaps: { id: 1, month: s.meta.monthIndex, tickets: [ticket] } }); play(s);
++    const replace = { replace: { loan: ticket.loan, dealer: { ...swap, dealer: 'reserve' } } }, pair = need(s.entityBooks?.swaps?.[0]?.book.pairs[0]);
++    expect(pair.hedge).toBeTruthy();
++    expect(taken(s, replace)).toBe(false);
++    const hedge = pair.hedge;
++    (pair as { hedge: unknown }).hedge = null;
++    expect(taken(s, replace)).toBe(true);
++    (pair as { hedge: unknown }).hedge = hedge;
++  });
++  it('that has been discharged takes no order, though its last one is still in order', () => {
++    const s = engine.load(opened);
++    const review = { policy: { ...need(s.entityBooks?.swaps?.[0]).policy, review: true } };
++    sign(s, { business: { id: 1, month: s.meta.monthIndex, action: 'runoff' } }); play(s, 4);
++    const desk = need(s.entityBooks?.swaps?.[0]);
++    expect(desk.completed).toBeDefined();
++    // A review asked for by hand is the order a desk that winds down may still be given.
++    desk.policy = { ...desk.policy, review: false };
++    expect(taken(s, review)).toBe(false);
++    delete desk.completed;
++    expect(taken(s, review)).toBe(true);
++  });
++});
++
++it('a processor is not renewed while its desk runs off, nor while a settlement is held', () => {
++  const s = cards.install('own'); cards.play(s, 9);
++  const b = need(s.businesses.cases[0]), d = need(cards.desk(s)), x = need(d.history.at(-1)?.merchant), month = s.meta.monthIndex;
++  const renew = { action: 'renew', processor: need(b.terms.merchant).processor, expires: x.carry.expires + 24, verified: true } as const;
++  expect(badOrder(b, d, renew, month)).toBe(false);
++  expect(badOrder(b, { ...d, exit: month - 1 }, renew, month)).toBe(true);
++  const held = structuredClone(d); need(held.history.at(-1)?.merchant).carry.held = true;
++  expect(badOrder(b, held, renew, month)).toBe(true);
++  expect(badOrder(b, d, { ...renew, expires: x.carry.expires }, month)).toBe(true);
++  // As the player meets it: the desk signs its runoff, plays a month of it, and is refused.
++  cards.sign(s, { business: { id: 1, month, action: 'runoff' } }); cards.play(s);
++  expect(() => cards.order(s, renew)).toThrow();
++});
++
++it('a town’s own promise is never likelier to fail than a project’s', () => {
++  const q = bankConfig.capitalMarkets, at = (go: number, revenue: number) => capitalMarketsSchema.safeParse({ ...q, failure: { ...q.failure, go, revenue } }).success;
++  expect([at(0.001, 0.002), at(0.002, 0.002), at(0.0021, 0.002)]).toEqual([true, true, false]);
++});
++
++it('a desk that sells bonds for clients is registered only on accounts the reports show as its own', () => {
++  const { chart } = engine.catalog;
++  const as = (code: string, line: string) => () => registerUnderwriters({ ...bankConfig, coa: { ...bankConfig.coa, accounts: bankConfig.coa.accounts.map((a) => (a.code === code ? { ...a, callReport: { ...a.callReport, line } } : a)) } } as typeof bankConfig, chart);
++  expect(registerUnderwriters(bankConfig, chart).length).toBeGreaterThan(1);
++  expect(as('7188', 'RI 5.l')).toThrow('Expected RI 5.d.(2) and RC 5');
++  expect(as('1350', 'RC 11')).toThrow('Expected RI 5.d.(2) and RC 5');
++  expect(as('4228', 'RI 1.d')).toThrow('Expected RI 5.d.(2) and RI 1.e');
++});

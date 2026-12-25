@@ -1,0 +1,1755 @@
+diff --git a/denovo/apps/web/e2e/game.spec.ts b/denovo/apps/web/e2e/game.spec.ts
+index 455be41b..d8932203 100644
+--- a/denovo/apps/web/e2e/game.spec.ts
++++ b/denovo/apps/web/e2e/game.spec.ts
+@@ -297,7 +297,7 @@ test('shows the economy as published, with what is driving it, by keyboard as we
+ 
+   await page.getByRole('link', { name: 'Disasters', exact: true }).click();
+   await expect(page.getByRole('heading', { name: 'Across the country in November' })).toBeVisible();
+-  await expect(page.getByText('These are odds only.')).toBeVisible();
++  await expect(page.getByText('These are odds. When one strikes a county')).toBeVisible();
+   await page.getByRole('combobox', { name: 'Month' }).click();
+   await page.getByRole('option', { name: 'September' }).click();
+   await expect(page.getByRole('heading', { name: 'Across the country in September' })).toBeVisible();
+diff --git a/denovo/apps/web/src/labels.ts b/denovo/apps/web/src/labels.ts
+index b8619706..e46c4abb 100644
+--- a/denovo/apps/web/src/labels.ts
++++ b/denovo/apps/web/src/labels.ts
+@@ -382,7 +382,7 @@ export function alertText(alert: Alert): string {
+     }
+     case 'supplierFailed': {
+       const months = alert.ratio ?? 1;
+-      return `${alert.policy ?? 'A supplier'} has failed. Its work stops for ${months === 1 ? 'a month' : `${String(months)} months`}, and every line that relies on it takes on nothing new until a successor is in place${(alert.amount ?? 0) > 0 ? `. Working around it cost the bank ${money(alert.amount)}` : ''}.`;
++      return `${alert.policy ?? 'A supplier'} has failed. Its work stops for ${months === 1 ? 'a month' : `${String(months)} months`}, and every line that relies on it takes on nothing new until a successor is in place. Some lines must then be restarted${(alert.amount ?? 0) > 0 ? `. Working around it cost the bank ${money(alert.amount)}` : ''}.`;
+     }
+     case 'feesAtRisk':
+       return `${SCORE_PHRASES[alert.policy ?? ''] ?? 'Customers’'} satisfaction stands at ${(alert.ratio ?? 0).toFixed(0)}, ${(alert.ratio ?? 0) < (alert.assumed ?? 0) ? 'under' : 'near'} the floor of ${(alert.assumed ?? 0).toFixed(0)} the department head holds fees to. It keeps the fees as they are: lower them, or set fees by policy, to win the customers back.`;
+diff --git a/denovo/packages/sim/bin/abl.ts b/denovo/packages/sim/bin/abl.ts
+index c2ae382a..32e6a260 100644
+--- a/denovo/packages/sim/bin/abl.ts
++++ b/denovo/packages/sim/bin/abl.ts
+@@ -14,7 +14,9 @@ const commercial = markets.loanTam.meta.loans.find(x => x.id === 'ci');
+ if (!commercial) throw Error('Missing commercial market');
+ commercial.flow.turnover = 1;
+ commercial.products = ['ci_term', 'ci_line', 'abl', 'sba_7a', 'credit_card_business'];
+-export const engine = createEngine(bankConfig, { assets: { ...fixtureAssets(), industry: industryFixture(), markets }, checkInvariants: true });
++// No outside company fails here (2026-12-25, Stage 33): one that failed in the first month of this seed took $10,000 from a bank that has only just the cash to launch the line.
++const config = { ...bankConfig, shocks: { ...bankConfig.shocks, suppliers: { ...bankConfig.shocks.suppliers, drawn: false } } };
++export const engine = createEngine(config, { assets: { ...fixtureAssets(), industry: industryFixture(), markets }, checkInvariants: true });
+ export const line = 'abl';
+ export const contract = { owned: true, firstLien: true, perfected: true, reviewed: true, accepted: true, limit: 200000000, receivable: 0.8, inventory: 0.5, expires: 180 } as const;
+ export const terms: BusinessTerms = { line, route: { mode: 'build', platformCents: 1000000, rampMonths: 3, producers: 1 }, abl: contract };
+diff --git a/denovo/packages/sim/bin/data-services.ts b/denovo/packages/sim/bin/data-services.ts
+index 1bed40cc..e2ddfdf9 100644
+--- a/denovo/packages/sim/bin/data-services.ts
++++ b/denovo/packages/sim/bin/data-services.ts
+@@ -3,7 +3,7 @@
+  * banks' books, opened through the month runner. No shipped data and no real bank.
+  */
+ import {bankConfig,CRA_RATINGS,type BankConfig,type BusinessTerms,type ServicesOrder,type ServicesPolicy} from '@denovo/config';
+-import {createEngine,type DecisionPatch,type GameState} from '../src/index';
++import {createEngine,type EngineAssets,type DecisionPatch,type GameState} from '../src/index';
+ import {ledgerBalance} from '../src/bank/bank';
+ import type {Close} from '../src/businesses/data-services';
+ import type {Request} from '../src/businesses/data-services-book';
+@@ -31,8 +31,8 @@ export const child=(s:GameState)=>need(s.entityBooks?.children.find(x=>x.scope==
+ export const paper=(x:Request)=>({client:x.client,accounts:x.accounts,transactions:x.transactions,price:x.price,minimum:x.minimum,term:x.term,notice:x.notice,target:x.target,deposit:x.deposit,approved:true as const});
+ export const balance=(e:ReturnType<typeof bench>['engine'],l:Parameters<typeof ledgerBalance>[1],code:string)=>ledgerBalance(e.catalog,l,code);
+ 
+-export function bench(config:BankConfig=bankConfig,moving=false){
+- const engine=createEngine(config,{...(moving?{assets:fixtureAssets()}:{}),checkInvariants:true});
++export function bench(config:BankConfig=bankConfig,moving=false,assets:EngineAssets=fixtureAssets()){
++ const engine=createEngine(config,{...(moving?{assets}:{}),checkInvariants:true});
+  const play=(s:GameState,months=1)=>engine.advance(s,{target:{months},stopOn:[]});
+  function sign(s:GameState,o:DecisionPatch){
+   const r=engine.submitDecisions(s,o);
+diff --git a/denovo/packages/sim/bin/shocks.ts b/denovo/packages/sim/bin/shocks.ts
+index edfb95ff..1a1c5e07 100644
+--- a/denovo/packages/sim/bin/shocks.ts
++++ b/denovo/packages/sim/bin/shocks.ts
+@@ -142,9 +142,13 @@ export function failing(s: GameState, suppliers: { annual: number }, name: strin
+   suppliers.annual = 0;
+   for (let i = 0; i < 90; i++) {
+     const month = s.meta.monthIndex;
+-    const odds = register(s).map((relied) => ({ name: relied.name, at: derivedRng(parseSeed(s.meta.seed), 'events', supplierEntity(relied.name), month).uniform() }));
++    const drawn = (name: string, at: number) => derivedRng(parseSeed(s.meta.seed), 'events', supplierEntity(name), at).uniform();
++    const names = register(s, month).map((relied) => relied.name);
++    const odds = names.map((name) => ({ name, at: drawn(name, month) }));
++    // Where the odds stay for a save, none of the months just played may have had a failure by them either.
++    const lately = stay ? names.flatMap((name) => Array.from({ length: Math.min(8, month) }, (_, k) => drawn(name, month - 1 - k))) : [];
+     const mine = need(odds.find((entry) => entry.name === name)).at;
+-    const next = Math.min(0.31, ...odds.flatMap((entry) => (entry.name === name ? [] : [entry.at])));
++    const next = Math.min(0.31, ...lately, ...odds.flatMap((entry) => (entry.name === name ? [] : [entry.at])));
+     if (mine < next) {
+       suppliers.annual = 1 - (1 - (mine + next) / 2) ** 12;
+       play(s);
+diff --git a/denovo/packages/sim/src/businesses/insurer.ts b/denovo/packages/sim/src/businesses/insurer.ts
+index 1abf722c..9c7a7ca2 100644
+--- a/denovo/packages/sim/src/businesses/insurer.ts
++++ b/denovo/packages/sim/src/businesses/insurer.ts
+@@ -167,7 +167,7 @@ export function lockInsurers(c:Catalog,s:GameState){
+   const {policy}=d,review=policy.review||policy.mode==='delegated';
+   const finding=!review||!s.compliance.strength.every(x=>x>=c.config.service.compliance)||interrupted(s, d.id)||!!prior?.unpaid||!!overdueTax(s,d.id,month-1);
+   if(b.status==='effective'&&finding){
+-   b.status='suspended';log(s,b,'New policies stopped. Resolve the review, compliance, unpaid costs or overdue tax before an explicit restart.',true);
++   b.status='suspended';log(s,b,'New policies stopped. Resolve the review, compliance, an interruption, unpaid costs or overdue tax before an explicit restart.',true);
+   }
+   if(over){
+    d.officers=d.seats=0;
+diff --git a/denovo/packages/sim/src/businesses/lifecycle.ts b/denovo/packages/sim/src/businesses/lifecycle.ts
+index 3dac346f..9a5d882e 100644
+--- a/denovo/packages/sim/src/businesses/lifecycle.ts
++++ b/denovo/packages/sim/src/businesses/lifecycle.ts
+@@ -393,16 +393,16 @@ function merchantBar(s:GameState,b:BusinessCase,month:number){
+ export function suspendedIn(state: GameState, c: BusinessCase, month: number) {
+   return c.status === 'suspended' && state.businesses.events.some(e => e.id === c.id && e.month === month && e.message.startsWith(c.terms.line + ' #' + c.id + ' suspended. '));
+ }
+-export function recheck(catalog: Catalog, regional: RegionalModel | null, state: GameState) {
++export function recheck(catalog: Catalog, regional: RegionalModel | null, state: GameState, at: number = state.meta.monthIndex) {
+   if (!state.businesses.cases.length) return;
+   for (const c of state.businesses.cases) {
+     if (c.status !== 'effective') continue;
+     const bars = powers(catalog, regional, state, profile(catalog, c.terms.line));
+-    if(c.terms.merchant&&(interrupted(state, c.id, state.meta.monthIndex + 1)||merchantBar(state,c,state.meta.monthIndex)))bars.push('Processor suspended. Reconcile or renew and request restart.');
++    if(c.terms.merchant&&(interrupted(state, c.id, at)||merchantBar(state,c,state.meta.monthIndex)))bars.push('Processor suspended. Reconcile or renew and request restart.');
+     if(c.terms.ndfi&&c.terms.ndfi.expires<=state.meta.monthIndex)bars.push('NDFI agreement expired');
+     if(c.terms.abl&&c.terms.abl.expires<=state.meta.monthIndex)bars.push('ABL agreement expired');
+     if(c.terms.warehouse&&c.terms.warehouse.expires<=state.meta.monthIndex)bars.push('Warehouse agreement expired');
+-    if((c.terms.platform||c.terms.ndfi||c.terms.abl||c.terms.warehouse||c.terms.correspondent)&&interrupted(state, c.id, state.meta.monthIndex + 1))bars.push('Settlement interrupted. Review before restarting.');
++    if((c.terms.platform||c.terms.ndfi||c.terms.abl||c.terms.warehouse||c.terms.correspondent)&&interrupted(state, c.id, at))bars.push('Settlement interrupted. Review before restarting.');
+     if(c.terms.correspondent&&c.terms.correspondent.expires<=state.meta.monthIndex)bars.push("Correspondent agreement expired");
+     bars.push(...titleCompanyBars(state,c));
+     bars.push(...agencyBars(state,c),...issuerBars(catalog,state,c),...trustBars(catalog,state,c),...wealthBars(catalog,state,c),...bankerBars(catalog,state,c),...insurerBars(catalog,state,c));
+diff --git a/denovo/packages/sim/src/game/month/business.ts b/denovo/packages/sim/src/game/month/business.ts
+index e6b7e7ab..0cdedaad 100644
+--- a/denovo/packages/sim/src/game/month/business.ts
++++ b/denovo/packages/sim/src/game/month/business.ts
+@@ -35,7 +35,9 @@ import type { EngineParts, MonthSteps } from './parts';
+ export function businessSteps(parts: EngineParts, work: MonthWork): MonthSteps {
+   const { catalog, regional, calendar } = parts;
+   let plans: ReturnType<typeof lock> = [];
+-  const check = (state: GameState) => recheck(catalog, regional, state);
++  /** By what stands this month; at the close, by what stands in the month to come. */
++  const check = (state: GameState) => recheck(catalog, regional, state, state.meta.monthIndex);
++  const close = (state: GameState) => recheck(catalog, regional, state, state.meta.monthIndex + 1);
+   return {
+     lockDecisions: [
+       (state, ctx) => {
+@@ -182,7 +184,7 @@ export function businessSteps(parts: EngineParts, work: MonthWork): MonthSteps {
+     ],
+     tax: [(s, ctx) => closeEntities(catalog, s, calendar, ctx.month)],
+     regulatoryCalendar: [check],
+-    reports: [check, (s, ctx) => { if(s.entityBooks?.insurers){openInsurers(parts,s);reviewInsurers(catalog,s,ctx.month);} },
++    reports: [close, (s, ctx) => { if(s.entityBooks?.insurers){openInsurers(parts,s);reviewInsurers(catalog,s,ctx.month);} },
+       (s) => { if(s.entityBooks?.titleCompanies)placeTitleCompanies(parts.markets,catalog,s); },
+       (s, ctx) => archiveTrustBasis(catalog, s, ctx.month)],
+   };
+diff --git a/denovo/packages/sim/src/game/month/economy.ts b/denovo/packages/sim/src/game/month/economy.ts
+index 2853a1ec..651a7e31 100644
+--- a/denovo/packages/sim/src/game/month/economy.ts
++++ b/denovo/packages/sim/src/game/month/economy.ts
+@@ -61,9 +61,14 @@ export function economySteps(parts: EngineParts, work: MonthWork): MonthSteps {
+         const record = recordShocks(config, state.shocks, ctx.month);
+         if (record) state.shocks = record;
+         else delete state.shocks;
+-        if (ctx.mode !== 'stochastic' || work.driven || !config.suppliers.drawn) return;
++        if (ctx.mode !== 'stochastic' || !config.suppliers.drawn) return;
+         const failed = failing(catalog, state, ctx.month, (entity) => ctx.rngFor('events', entity));
+         if (!failed.length) return;
++        // A given economy has none, and says so, as it does of the nation's storms.
++        if (work.driven) {
++          state.shocks = { struck: [], ...state.shocks, spared: [...(state.shocks?.spared ?? []), ctx.month] };
++          return;
++        }
+         work.suppliers = failed;
+         state.shocks = { struck: [], ...state.shocks, suppliers: [...(state.shocks?.suppliers ?? []), ...failed] };
+         for (const row of failed) state.alerts.push({ kind: 'supplierFailed', severity: 'red', month: ctx.month, policy: row.name, amount: row.cost, ratio: row.until - row.month - 1 });
+diff --git a/denovo/packages/sim/src/shocks/companies.ts b/denovo/packages/sim/src/shocks/companies.ts
+index 5f20e6a3..de4647d8 100644
+--- a/denovo/packages/sim/src/shocks/companies.ts
++++ b/denovo/packages/sim/src/shocks/companies.ts
+@@ -1,4 +1,5 @@
+ import { PLATFORMS, type BankConfig, type BusinessCase, type BusinessTerms, type Platform } from '@denovo/config';
++import { appointments } from '../businesses/agency';
+ import type { GameState } from '../game/state';
+ 
+ /**
+@@ -9,20 +10,23 @@ import type { GameState } from '../game/state';
+ const LABELS: Readonly<Record<Platform, string>> = { core: 'Core provider 1', digital: 'Digital banking provider 1', origination: 'Loan origination provider 1' };
+ /** The company behind one of the bank's own platforms: by label and number, since no real one is named. */
+ export const platformProvider = (platform: Platform): string => LABELS[platform];
+-const COUNTED = ['effective', 'suspended'];
++export const COUNTED = ['effective', 'suspended'];
++
++/** An agency's carriers, while each one's appointment stands: its own, and the one that takes part of what it places. */
++const carriers = (terms: BusinessTerms, month: number) => (terms.agency ? appointments(terms.agency, month).map((entry) => entry.carrier) : []);
+ 
+ /** The terms of a line that name an outside company, beside a partner's route, which any line may sign. */
+-const NAMED: Readonly<Record<string, (terms: BusinessTerms) => readonly (string | undefined)[]>> = {
++const NAMED: Readonly<Record<string, (terms: BusinessTerms, month: number) => readonly (string | undefined)[]>> = {
+   agentCards: (t) => [t.cards?.issuer],
+   ownCards: (t) => [t.issuing?.processor],
+   equipment: (t) => [t.lease?.vendor?.name],
+   leasing: (t) => [t.lease?.vendor?.name],
+   leasingCompany: (t) => [t.lease?.vendor?.name],
+   brokerDealer: (t) => [t.wealth?.dealer?.clearing],
+-  protection: (t) => [t.agency?.carrier],
+-  limitedAgency: (t) => [t.agency?.carrier],
+-  agency: (t) => [t.agency?.carrier],
+-  localAgency: (t) => [t.agency?.carrier],
++  protection: carriers,
++  limitedAgency: carriers,
++  agency: carriers,
++  localAgency: carriers,
+   securitization: (t) => [t.arranger?.trustee, t.arranger?.servicer, t.arranger?.rater],
+   securitizationOffice: (t) => [t.arranger?.trustee, t.arranger?.servicer, t.arranger?.rater],
+   customerSwaps: (t) => [t.swap?.dealer],
+@@ -66,15 +70,36 @@ export function reliance(config: Pick<BankConfig, 'authority'>, line: string): '
+   return config.authority.profiles.find((profile) => profile.id === line)?.modes.includes('partner') ? 'partner' : undefined;
+ }
+ 
+-/** The outside companies a line's signed terms name, each once; an insurer of the bank's own group is none. */
+-export function companiesOf(state: Pick<GameState, 'businesses'>, item: Pick<BusinessCase, 'terms'>): string[] {
++/** The outside companies a line's signed terms name in a month, each once; an insurer of the bank's own group is none. */
++export function companiesOf(state: Pick<GameState, 'businesses'>, item: Pick<BusinessCase, 'terms'>, month: number): string[] {
+   const { terms } = item;
+   if (OWN_DRAW[terms.line]) return [];
+   const own = new Set(state.businesses.cases.flatMap((other) => (other.terms.insurer ? [other.terms.insurer.company] : [])));
+-  const names = [terms.route.mode === 'partner' ? terms.route.counterparty : undefined, ...(NAMED[terms.line]?.(terms) ?? [])];
++  const names = [terms.route.mode === 'partner' ? terms.route.counterparty : undefined, ...(NAMED[terms.line]?.(terms, month) ?? [])];
+   return [...new Set(names.filter((name): name is string => !!name && !own.has(name)))];
+ }
+ 
++/** The month a line's opening was paid for, or undefined for one approved, licensed or funded and not opened: it has nobody at work and nothing to stop. Its desk says so, or its place in the desk it is an add-on of. */
++export function openedIn(state: Pick<GameState, 'entityBooks' | 'mortgages'>, id: number): number | undefined {
++  const books = state.entityBooks;
++  const desks: readonly { readonly id: number; readonly paid?: number | null }[] = [
++    ...(state.mortgages ?? []),
++    ...(books?.syndications ?? []),
++    ...(books?.underwriters ?? []),
++    ...(books?.insurers ?? []),
++    ...(books?.communities ?? []),
++    ...(books?.titleCompanies ?? []),
++    ...(books?.dataServices ?? []),
++    ...(books?.swaps ?? []),
++    ...(books?.trusts ?? []),
++    ...(books?.leases ?? []),
++    ...(books?.sba ?? []),
++    ...(books?.servicing ?? []),
++    ...(books?.services?.desks.flatMap((desk) => [desk, ...(desk.modules ?? []), ...(desk.fiduciary ?? [])]) ?? []),
++  ];
++  return desks.find((desk) => desk.id === id)?.paid ?? undefined;
++}
++
+ export interface Relied {
+   readonly name: string;
+   /** The bank's platform it provides, or null. */
+@@ -83,11 +108,11 @@ export interface Relied {
+   readonly lines: readonly number[];
+ }
+ /** Everybody the bank and its open lines rely on, as signed today: the platforms' providers first, then each company in the order it was first signed. */
+-export function register(state: Pick<GameState, 'businesses'>): Relied[] {
++export function register(state: Pick<GameState, 'businesses' | 'entityBooks' | 'mortgages'>, month: number): Relied[] {
+   const relied = new Map<string, { name: string; platform: Platform | null; lines: number[] }>(PLATFORMS.map((platform) => [platformProvider(platform), { name: platformProvider(platform), platform, lines: [] }]));
+   for (const item of state.businesses.cases) {
+-    if (!COUNTED.includes(item.status)) continue;
+-    for (const name of companiesOf(state, item)) {
++    if (!COUNTED.includes(item.status) || openedIn(state, item.id) === undefined) continue;
++    for (const name of companiesOf(state, item, month)) {
+       const known = relied.get(name);
+       if (known) known.lines.push(item.id);
+       else relied.set(name, { name, platform: null, lines: [item.id] });
+diff --git a/denovo/packages/sim/src/shocks/damage.ts b/denovo/packages/sim/src/shocks/damage.ts
+index 976c4c5a..53a66d9d 100644
+--- a/denovo/packages/sim/src/shocks/damage.ts
++++ b/denovo/packages/sim/src/shocks/damage.ts
+@@ -138,4 +138,3 @@ export function struckBook(catalog: Catalog, book: LoanBook, damage: BankDamage,
+     draws,
+   };
+ }
+-
+diff --git a/denovo/packages/sim/src/shocks/disasters.ts b/denovo/packages/sim/src/shocks/disasters.ts
+index 043e3556..9782053c 100644
+--- a/denovo/packages/sim/src/shocks/disasters.ts
++++ b/denovo/packages/sim/src/shocks/disasters.ts
+@@ -39,6 +39,8 @@ export interface Shocks {
+   readonly struck: readonly Struck[];
+   /** The months among those the record covers that followed a given economy, where storms would have struck: that economy has none, and the seed’s are set aside. */
+   readonly given?: readonly number[];
++  /** The months lately on a given economy in which a company would have failed by its own draw: none does there. */
++  readonly spared?: readonly number[];
+   /** The main office shut by a storm: the month it struck, and the first in which the head office's people are back at work. */
+   readonly headOffice?: readonly { readonly month: number; readonly until: number }[];
+   /** Outside companies that failed and are not replaced yet (`suppliers.ts`). */
+@@ -166,9 +168,9 @@ export function buildShockModel(config: BankConfig, regional: RegionalModel | nu
+ }
+ 
+ /** The record with what is empty left out; nothing where all of it is. */
+-export function kept({ struck, given = [], headOffice = [], suppliers = [] }: Shocks): Shocks | undefined {
+-  if (!struck.length && !given.length && !headOffice.length && !suppliers.length) return undefined;
+-  return { struck, ...(given.length ? { given } : {}), ...(headOffice.length ? { headOffice } : {}), ...(suppliers.length ? { suppliers } : {}) };
++export function kept({ struck, given = [], spared = [], headOffice = [], suppliers = [] }: Shocks): Shocks | undefined {
++  if (!struck.length && !given.length && !spared.length && !headOffice.length && !suppliers.length) return undefined;
++  return { struck, ...(given.length ? { given } : {}), ...(spared.length ? { spared } : {}), ...(headOffice.length ? { headOffice } : {}), ...(suppliers.length ? { suppliers } : {}) };
+ }
+ 
+ /** The month's rows, in the order the events were drawn. */
+@@ -183,11 +185,10 @@ export function recordShocks(config: ShocksConfig, before: Shocks | undefined, m
+   const struck = [...(before?.struck ?? []).filter((row) => row.month >= from), ...rows];
+   const marks = [...(before?.given ?? []).filter((at) => at >= from), ...(given ? [month] : [])];
+   const headOffice = [...(before?.headOffice ?? []).filter((row) => row.until > month), ...(shut > 0 ? [{ month, until: month + 1 + shut }] : [])];
+-  return kept({ struck, given: marks, headOffice, suppliers: (before?.suppliers ?? []).filter((row) => row.until > month) });
++  return kept({ struck, given: marks, spared: (before?.spared ?? []).filter((at) => at + config.suppliers.months[1] + 1 > month), headOffice, suppliers: (before?.suppliers ?? []).filter((row) => row.until > month) });
+ }
+ 
+ /** The part of the record a projection needs: the counties it plays, and what is stopped. It draws nothing, and is not asked which months did. */
+ export function shocksIn(shocks: Shocks | undefined, counties: ReadonlySet<number>): Shocks | undefined {
+   return shocks && kept({ struck: shocks.struck.filter((row) => counties.has(row.county)), headOffice: shocks.headOffice ?? [], suppliers: shocks.suppliers ?? [] });
+ }
+-
+diff --git a/denovo/packages/sim/src/shocks/effects.ts b/denovo/packages/sim/src/shocks/effects.ts
+index ee28c438..9e6b279b 100644
+--- a/denovo/packages/sim/src/shocks/effects.ts
++++ b/denovo/packages/sim/src/shocks/effects.ts
+@@ -223,4 +223,3 @@ export function industryStruck(shocks: ShockModel, record: Shocks | undefined, m
+   }
+   return { share: out, troubled: shocks.config.shocks.late.troubled };
+ }
+-
+diff --git a/denovo/packages/sim/src/shocks/interrupted.ts b/denovo/packages/sim/src/shocks/interrupted.ts
+index 355f2d77..49536da4 100644
+--- a/denovo/packages/sim/src/shocks/interrupted.ts
++++ b/denovo/packages/sim/src/shocks/interrupted.ts
+@@ -10,7 +10,7 @@ export function downFor(state: State, id: number, at: number = state.meta.monthI
+   const failed = state.shocks?.suppliers?.filter((row) => stands(row, at)) ?? [];
+   if (!failed.length) return [];
+   const item = state.businesses.cases.find((entry) => entry.id === id);
+-  const names = new Set([platformProvider('core'), ...(item ? companiesOf(state, item) : [])]);
++  const names = new Set([platformProvider('core'), ...(item ? companiesOf(state, item, at) : [])]);
+   return failed.flatMap((row) => (names.has(row.name) ? [row.name] : []));
+ }
+ /** Whether a shock stops a line this month: a company it relies on is down, which stops no other line; or the head office is shut, which stops them all. */
+diff --git a/denovo/packages/sim/src/shocks/selectors.ts b/denovo/packages/sim/src/shocks/selectors.ts
+index 77e37d4a..89bfa813 100644
+--- a/denovo/packages/sim/src/shocks/selectors.ts
++++ b/denovo/packages/sim/src/shocks/selectors.ts
+@@ -72,7 +72,7 @@ export function shocksView(model: ShockModel | null, catalog: Catalog, state: Ga
+     nation: { counties: now.length, destroyed: now.reduce((sum, hit) => sum + destroyed(hit), 0) },
+     strikes: hits.length,
+     shut: [...shutOffices(config.shocks, state, state.meta.monthIndex)].map(([office, opens]) => ({ office, opens })),
+-    suppliers: register(state).map(({ name, platform, lines }) => ({ name, platform, lines, back: state.shocks?.suppliers?.find((row) => row.name === name && state.meta.monthIndex < row.until)?.until ?? null })),
++    suppliers: register(state, state.meta.monthIndex).map(({ name, platform, lines }) => ({ name, platform, lines, back: state.shocks?.suppliers?.find((row) => row.name === name && state.meta.monthIndex < row.until)?.until ?? null })),
+     officeCost: offices ? (offices.repairs + offices.cleanUp) / CENTS : 0,
+     own: hits
+       .filter((hit) => counties.includes(hit.county))
+diff --git a/denovo/packages/sim/src/shocks/shocks-validation.ts b/denovo/packages/sim/src/shocks/shocks-validation.ts
+index 51332bdf..f8531c2f 100644
+--- a/denovo/packages/sim/src/shocks/shocks-validation.ts
++++ b/denovo/packages/sim/src/shocks/shocks-validation.ts
+@@ -1,3 +1,4 @@
++import { PLATFORMS } from '@denovo/config';
+ import type { Calendar } from '../core/time';
+ import { monthIndex } from '../core/ids';
+ import { derivedRng, parseSeed } from '../core/rng';
+@@ -5,6 +6,7 @@ import { DISASTERS } from '../game/month/parts';
+ import type { GameState } from '../game/state';
+ import { hitsOf } from './effects';
+ import { shutFor } from './offices';
++import { COUNTED, companiesOf, openedIn, platformProvider } from './companies';
+ import { fateOf, supplierEntity } from './suppliers';
+ import { lastMonth, rowsOf, type ShockModel, type Struck } from './disasters';
+ 
+@@ -26,15 +28,16 @@ export function shocksProblem(model: ShockModel | null, config: ShockModel['conf
+   const from = Math.max(0, now - 1 - lastMonth(config));
+   const wrong = 'the storms of the save are not those that struck';
+   if (shocks !== undefined) {
+-    if (shocks === null || typeof shocks !== 'object' || !only(shocks, 'struck', 'given', 'headOffice', 'suppliers') || !Array.isArray(shocks.struck)) return wrong;
++    if (shocks === null || typeof shocks !== 'object' || !only(shocks, 'struck', 'given', 'spared', 'headOffice', 'suppliers') || !Array.isArray(shocks.struck)) return wrong;
+     if (!shocks.struck.every((x, i, all) => row(x, now, from) && (i === 0 || x.month >= (all[i - 1] as Struck).month))) return wrong;
+-    const { given, headOffice, suppliers } = shocks;
++    const { given, spared, headOffice, suppliers } = shocks;
+     if (given !== undefined && (projection || !Array.isArray(given) || !given.length || !given.every((month, i) => whole(month) && month >= from && month < now && (i === 0 || month > (given[i - 1] as number))))) return wrong;
++    if (spared !== undefined && (projection || !Array.isArray(spared) || !spared.length || !spared.every((month, i) => whole(month) && month < now && month + config.suppliers.months[1] + 1 > now - 1 && (i === 0 || month > (spared[i - 1] as number))))) return wrong;
+     // What is over was dropped as the last month opened.
+     const lasts = (x: { month: number; until: number }) => !!x && typeof x === 'object' && whole(x.month) && x.month < now && whole(x.until) && x.until > now - 1;
+     if (headOffice !== undefined && (!Array.isArray(headOffice) || !headOffice.length || !headOffice.every((x) => lasts(x) && only(x, 'month', 'until')))) return wrong;
+     if (suppliers !== undefined && (!Array.isArray(suppliers) || !suppliers.length || !suppliers.every((x) => lasts(x) && only(x, 'name', 'month', 'until', 'cost') && typeof x.name === 'string' && !!x.name && whole(x.cost)) || new Set(suppliers.map((x) => x.name)).size !== suppliers.length)) return wrong;
+-    if (!shocks.struck.length && !given && !headOffice && !suppliers) return wrong;
++    if (!shocks.struck.length && !given && !spared && !headOffice && !suppliers) return wrong;
+   }
+   if (projection) return null;
+   if (supplierProblem(config, state, now)) return 'the outside companies of the save did not fail as it says';
+@@ -77,5 +80,26 @@ function supplierProblem(config: ShockModel['config']['shocks'], state: GameStat
+   const oldest = journal[0]?.period ?? now;
+   const booked = journal.flatMap((entry) => (entry.source === 'operations.suppliers' ? entry.lines.flatMap((line) => (line.amount > 0 && line.dims?.kind ? [{ month: entry.period, name: String(line.dims.kind), cost: line.amount }] : [])) : []));
+   if (rows.some((x) => until(x.name, x.month) !== x.until || (x.month > oldest && x.cost !== (booked.find((y) => y.month === x.month && y.name === x.name)?.cost ?? 0)))) return true;
+-  return booked.some((y) => (until(y.name, y.month) ?? 0) > now - 1 && !rows.some((x) => x.month === y.month && x.name === y.name));
++  if (booked.some((y) => (until(y.name, y.month) ?? 0) > now - 1 && !rows.some((x) => x.month === y.month && x.name === y.name))) return true;
++  // A failure that cost the bank nothing left no entry: the draw itself is asked, for the months that can still last.
++  const spared = state.shocks?.spared ?? [];
++  const lasts = config.suppliers.months[1] + 1;
++  const { cases } = state.businesses;
++  const platforms = PLATFORMS.map(platformProvider);
++  // A month said to have been spared had something to be spared: a company of some line there ever was, or a platform's; and none is booked in it.
++  const named = (month: number) => [...platforms, ...cases.flatMap((item) => companiesOf(state, item, month))];
++  if (spared.some((month) => booked.some((y) => y.month === month) || !named(month).some((name) => until(name, month) !== null))) return true;
++  if (!config.suppliers.drawn) return false;
++  for (let month = Math.max(0, now - lasts); month < now; month++) {
++    if (spared.includes(month)) continue;
++    // Whoever is relied on today by a line opened before the month was relied on in it; of any other nothing is asked.
++    const relied = cases.flatMap((item) => (COUNTED.includes(item.status) && (openedIn(state, item.id) ?? month) < month ? companiesOf(state, item, month) : []));
++    for (const name of new Set([...platforms, ...relied])) {
++      if ((until(name, month) ?? 0) <= now - 1 || rows.some((x) => x.name === name && x.month === month)) continue;
++      // One that was down already does not fail again: where an earlier draw may still have stood, the row may rightly be missing.
++      const down = Array.from({ length: Math.min(lasts, month) }, (_, k) => month - 1 - k).some((earlier) => !spared.includes(earlier) && (until(name, earlier) ?? 0) > month);
++      if (!down) return true;
++    }
++  }
++  return false;
+ }
+diff --git a/denovo/packages/sim/src/shocks/suppliers.ts b/denovo/packages/sim/src/shocks/suppliers.ts
+index 36e591e8..73fc5965 100644
+--- a/denovo/packages/sim/src/shocks/suppliers.ts
++++ b/denovo/packages/sim/src/shocks/suppliers.ts
+@@ -44,7 +44,7 @@ export function fateOf(config: ShocksConfig, month: number, rng: Rng): number |
+ 
+ /** Who fails this month of those the bank and its lines rely on and who still work, each by its own draw. */
+ export function failing(catalog: Catalog, state: GameState, month: number, draws: (entity: number) => Rng): Failed[] {
+-  return register(state).flatMap((relied) => {
++  return register(state, month).flatMap((relied) => {
+     const until = fateOf(catalog.config.shocks, month, draws(supplierEntity(relied.name)));
+     if (until === null || state.shocks?.suppliers?.some((row) => row.name === relied.name && month < row.until)) return [];
+     return [{ name: relied.name, month, until, cost: costOf(catalog, state, relied, month) }];
+@@ -53,4 +53,3 @@ export function failing(catalog: Catalog, state: GameState, month: number, draws
+ 
+ /** Whether a company that failed took a platform with it that the bank lends to its processor (12 §3, 40). */
+ export const platformsDown = (failed: readonly Failed[], platforms: readonly Platform[]): boolean => failed.some((row) => platforms.some((platform) => platformProvider(platform) === row.name));
+-
+diff --git a/denovo/packages/sim/test/agency.test.ts b/denovo/packages/sim/test/agency.test.ts
+index b4c9a5b9..c90886f0 100644
+--- a/denovo/packages/sim/test/agency.test.ts
++++ b/denovo/packages/sim/test/agency.test.ts
+@@ -750,20 +750,21 @@ it.each(['upfront', 'trail'] as const)(
+   30000,
+ );
+ 
++// 2026-12-25, Stage 33: the loan origination provider fails in this seed's first month: $10,000, and customers put out. Before: -815455, 172051, 20729, 2074540, -1048890, -1049155, -1049479, -1451903, -1452233, -1452638.
+ it('independently reconciles every quote and the actual cohort acquisition and closed costs', () => {
+   const s = openAgency(mandate, { ...team, producers: 1 });
+   play(s, 19);
+   const v = auditAgency(s);
+   expect(v.admitted).toBeCloseTo(19.90277778);
+   expect(v).toMatchObject({
+-    perPolicy: 172051,
+-    paid25: 20729,
+-    closingCost: 2074540,
+-    closingCash: -815455,
+-    closingProfit: -815455,
++    perPolicy: 168813,
++    paid25: 20318,
++    closingCost: 2072298,
++    closingCash: -813213,
++    closingProfit: -813213,
+   });
+   expect(v.audit.map((q) => q.contribution)).toEqual([
+-    -1049479, -1452638, -1049155, -1452233, -1048890, -1451903,
++    -1047583, -1450269, -1047266, -1449873, -1047007, -1449548,
+   ]);
+   for (const q of v.audit) {
+     expect(q.crossings).toEqual([]);
+diff --git a/denovo/packages/sim/test/agent-cards.test.ts b/denovo/packages/sim/test/agent-cards.test.ts
+index 5ce9ea55..f46c424c 100644
+--- a/denovo/packages/sim/test/agent-cards.test.ts
++++ b/denovo/packages/sim/test/agent-cards.test.ts
+@@ -111,33 +111,34 @@ it('does not open accounts or book spend on an unfunded or inactive program', ()
+   expect(projected).toEqual(engine.forecast(engine.loadForecast(engine.forecastPacket(a)), request));
+   expect(projected.businesses.at(-1)?.[0]?.service?.cards?.earned).toBeGreaterThan(0);
+ });
++// 2026-12-25, Stage 33: the loan origination provider fails in this seed's first month: $10,000, and customers put out. Before: 68.62788, 44.72912, 40.2562, 32.20496, 8.05124, 13675, 241537, 246418, 292655, 35376, 4881, -246418, -918, 397692, 443552.
+ it('ties approvals and spend to one household holding, fee claim, service journal and both allocations', () => {
+   const s = start();
+   play(s);
+   const h = last(s),
+     r = row(s);
+-  expect(r.applications).toBeCloseTo(68.62788, 4);
+-  expect(r.approvals).toBeCloseTo(44.72912, 4);
+-  expect(h.won).toBeCloseTo(40.2562, 4);
+-  expect(r.active).toBeCloseTo(32.20496, 4);
+-  expect(r.inactive).toBeCloseTo(8.05124, 4);
++  expect(r.applications).toBeCloseTo(67.16006, 4);
++  expect(r.approvals).toBeCloseTo(43.77475, 4);
++  expect(h.won).toBeCloseTo(39.3973, 4);
++  expect(r.active).toBeCloseTo(31.51782, 4);
++  expect(r.inactive).toBeCloseTo(7.87946, 4);
+   expect(r.attributed).toBeGreaterThan(r.incremental);
+   expect(s.marketing.organic[9]).toBeCloseTo(r.baseline);
+   expect(s.customers.holders[CUSTOMER_KINDS.indexOf('households') * HOLDINGS.length + 9]).toBe(h.stock);
+   expect(r).toMatchObject({
+-    earned: 246418,
+-    share: 4881,
+-    bounty: 241537,
++    earned: 241161,
++    share: 4777,
++    bounty: 236384,
+     settled: 0,
+     media: 200000,
+-    review: 35376,
+-    commission: 13675,
++    review: 34620,
++    commission: 13643,
+     disclosure: 19450,
+-    acquisition: 292655,
++    acquisition: 291351,
+   });
+   const record = periodRecord(s.bank.ledger, 12);
+-  expect(record.activity[leafOf(c.chart, '7190')]).toBe(-246418);
+-  expect(record.closing[leafOf(c.chart, '1690')]).toBe(246418);
++  expect(record.activity[leafOf(c.chart, '7190')]).toBe(-241161);
++  expect(record.closing[leafOf(c.chart, '1690')]).toBe(241161);
+   for (const method of ['rwa', 'revenue'] as const) {
+     const report = engine.profitability(s, { method, span: 'month' });
+     expect(report.totals.ftp).toBe(0);
+@@ -148,12 +149,12 @@ it('ties approvals and spend to one household holding, fee claim, service journa
+       interestIncome: 0,
+       interestExpense: 0,
+       originations: 0,
+-      fees: 246418,
+-      operational: 443552,
+-      averageBalance: 246418,
+-      rwa: 246418,
+-      ftp: -918,
+-      direct: 397692,
++      fees: 241161,
++      operational: 434090,
++      averageBalance: 241161,
++      rwa: 241161,
++      ftp: -898,
++      direct: 396347,
+     });
+   }
+   play(s);
+@@ -224,9 +225,10 @@ it('keeps expired contracts servicing and runs the remaining stock to discharge'
+   expect(desk(s).completed).toBeDefined();
+   expect(row(s).receivable).toBe(0);
+ });
++// 2026-12-25, Stage 33: the loan origination provider fails in this seed's first month: $10,000, and customers put out. Before: 431.32.
+ it('measures a complete second year, refuses excess cash and discharges only after settlement', () => {
+   const x = cardsExample();
+-  expect(x.years?.[0]?.cac).toBeCloseTo(431.32, 2);
++  expect(x.years?.[0]?.cac).toBeCloseTo(428.73, 2);
+   expect(x.completed).toBe(27);
+   expect(x.closes?.at(-3)?.stock).toBeGreaterThan(0);
+   expect(x.closes?.at(-2)?.handoff?.cost).toBe(12000);
+diff --git a/denovo/packages/sim/test/business-service.test.ts b/denovo/packages/sim/test/business-service.test.ts
+index 00e814a4..d03433b4 100644
+--- a/denovo/packages/sim/test/business-service.test.ts
++++ b/denovo/packages/sim/test/business-service.test.ts
+@@ -323,6 +323,7 @@ it.each(['consumer', 'commercial'] as const)(
+     expect(engine.hash(s)).toBe(hash);
+   },
+ );
++// 2026-12-25, Stage 33: the loan origination provider fails in this seed's first month: $10,000, and customers put out. Before: 4781.
+ it('pays staff, steps, platform, payouts and Phase 7 incident losses only once', () => {
+   const s = open(build);
+   play(s, 4);
+@@ -330,9 +331,9 @@ it('pays staff, steps, platform, payouts and Phase 7 incident losses only once',
+   const a = periodRecord(s.bank.ledger, h.month).activity;
+   const at = (code: string) => Number(a[leafOf(engine.catalog.chart, code)]);
+   expect(at('8395')).toBe(s.incidents.base + s.incidents.tail);
+-  // $47.81 of existing workout administration also posts to RI 7.a.
++  // $46.48 of existing workout administration also posts to RI 7.a.
+   expect(at('8110')).toBe(
+-    4781 +
++    4648 +
+       s.staff.month.pay +
+       s.staff.month.commission +
+       s.staff.month.severance +
+diff --git a/denovo/packages/sim/test/community-readers.test.ts b/denovo/packages/sim/test/community-readers.test.ts
+index 3d80df12..7371281c 100644
+--- a/denovo/packages/sim/test/community-readers.test.ts
++++ b/denovo/packages/sim/test/community-readers.test.ts
+@@ -83,7 +83,8 @@ describe('what the bank holds in community development reaches every reader of i
+   const v=creditQualityView(c,null,null,held),w=creditQualityView(c,null,null,without);
+   expect(Math.round(100*(v.loans-w.loans))).toBe(25000000);
+   expect(Math.round(100*(v.allowance.end-w.allowance.end))).toBe(last(held).reserve);
+-  expect(Math.round(100*(v.allowance.begin+v.allowance.provision-v.allowance.chargedOff+v.allowance.recovered-v.allowance.end))).toBe(0);
++  // The sum of dollars may come to a hair under nothing, which rounds to -0.
++  expect(Math.abs(Math.round(100*(v.allowance.begin+v.allowance.provision-v.allowance.chargedOff+v.allowance.recovered-v.allowance.end)))).toBe(0);
+   expect(v.products).toEqual(w.products);
+  });
+  it('income tax: the allowance is the only difference in time, and nothing else of the return moves',()=>{
+diff --git a/denovo/packages/sim/test/customer-derivatives.test.ts b/denovo/packages/sim/test/customer-derivatives.test.ts
+index f4012a71..aab2fab1 100644
+--- a/denovo/packages/sim/test/customer-derivatives.test.ts
++++ b/denovo/packages/sim/test/customer-derivatives.test.ts
+@@ -346,6 +346,7 @@ it('requires explicit cash to cure an unpaid operating subsidiary and a separate
+  engine.load(engine.save(copy));
+ });
+ 
++// 2026-12-25, Stage 33: the loan origination provider fails in this seed's first month: $10,000, and customers put out. Before: 862798, -18049375, -18470610.
+ it('consolidates the funded office once through holding-company formation, including the 5.l pickup elimination',()=>{
+  const s=openDesk({line:'swapOffice',route,swap});
+  sign(s,{filings:{bhc:true},swaps:{month:18,id:1,tickets:tickets(s).slice(0,2)}});
+@@ -367,8 +368,8 @@ it('consolidates the funded office once through holding-company formation, inclu
+    expect(line('C 5')).toBe(h.assets);
+    expect(line('C 15')).toBe(h.liabilities);
+    expect(form.detail.filter(x=>x.account==='1645')).toMatchObject([{line:prefix+'C 11',amount:h.margin}]);
+-   expect(line('I 5.l')).toBe(862798+h.revenue-(scope==='bank'?h.cost:0));
+-   expect(r.totals.net).toBe(scope==='bank'?-18049375:-18470610);
++   expect(line('I 5.l')).toBe(862005+h.revenue-(scope==='bank'?h.cost:0));
++   expect(r.totals.net).toBe(scope==='bank'?-18056207:-18477442);
+   }
+   const office=engine.profitability(s,{entity:child.id,method,span,dimension:'product'});
+   expect(office.totals.net).toBe(office.statement.income.totals.netIncome);
+diff --git a/denovo/packages/sim/test/data-services-study.test.ts b/denovo/packages/sim/test/data-services-study.test.ts
+index e9b40647..6679b9c9 100644
+--- a/denovo/packages/sim/test/data-services-study.test.ts
++++ b/denovo/packages/sim/test/data-services-study.test.ts
+@@ -74,6 +74,7 @@ it('undoes a profit at a dearer platform step where the price is low or high, an
+  expect(x.crossings[1]).toBe(100001);
+  expect(x.crossings[2]).toBeGreaterThan(100001);
+ });
++// 2026-12-25, Stage 33: the loan origination provider fails in this seed's first month: $10,000, and customers put out. Before: 251877.
+ it('keeps each miss of the bands with its cause',()=>{
+  const t=tally(rows),m=misses(rows);
+  expect(t).toMatchObject({cases:90,breakEven:90,reached:79,sustained:43,accounts:{within:72,above:18},months:{within:43,none:47}});
+@@ -89,10 +90,10 @@ it('keeps each miss of the bands with its cause',()=>{
+  }
+  // They are the slowest pace, or a low price, or both under stress. The usual pace at the usual price recovers.
+  expect(kept.filter(x=>!x.stress).every(x=>x.price===.85&&x.requests===4)).toBe(true);
+- // One miss there: with the subsidiary weighing the pools too, by revenue, it needs 251,877 accounts, 1,877 over the band. By risk weight it is inside.
++ // One miss there: with the subsidiary weighing the pools too, by revenue, it needs 251,854 accounts, 1,854 over the band. By risk weight it is inside.
+  const base=rows.filter(r=>r.z.x.price===1&&r.z.x.requests===7&&!r.z.x.stress);
+  expect(base.map(r=>[r.basis,r.bands.accounts,r.bands.months])).toEqual([['own','within','within'],['revenue','within','within'],['rwa','within','within'],['wouldRevenue','above','within'],['wouldRwa','within','within']]);
+- expect(need(base[3]).z.first).toBe(251877);
++ expect(need(base[3]).z.first).toBe(251854);
+ });
+ it('answers at an unattainable price that no volume pays',()=>{
+  const r=of('own'),poor={...c,config:{...c.config,dataServices:{...c.config.dataServices,price:{...c.config.dataServices.price,account:80}}}},z=studyServices(poor,r,{price:.85,requests:7,stress:true});
+diff --git a/denovo/packages/sim/test/dealer-corrections.test.ts b/denovo/packages/sim/test/dealer-corrections.test.ts
+index a5ee22a1..5bc7b4cd 100644
+--- a/denovo/packages/sim/test/dealer-corrections.test.ts
++++ b/denovo/packages/sim/test/dealer-corrections.test.ts
+@@ -100,6 +100,7 @@ it('separates conditional economic payback from funding exhaustion', () => {
+   expect(positive.every((p) => p.cases.at(-1)?.payback === 20)).toBe(true);
+ });
+ 
++// 2026-12-25, Stage 33: the loan origination provider fails in this seed's first month: $10,000, and customers put out. Before: 3287012, 5589147.
+ it('reserves the worse current file once and carries only the basic and sweep mandates', () => {
+   const saved = prepared();
+   const insured = ([null, 24000000, 0] as const).map((existing) => {
+@@ -141,7 +142,7 @@ it('reserves the worse current file once and carries only the basic and sweep ma
+     expect(last(s).wealth?.inputs.broker?.existing).toBeNull();
+     return value;
+   });
+-  expect(insured).toEqual([3287012, 5589147, 8142792]);
++  expect(insured).toEqual([3350518, 5622545, 8142792]);
+ });
+ 
+ it('funds sales out of proprietary resources net of obligations and catches a forged capital lock', () => {
+@@ -210,6 +211,7 @@ it('separates a conditional recovery from a funded one even when profit later re
+   });
+ });
+ 
++// 2026-12-25, Stage 33: the loan origination provider fails in this seed's first month: $10,000, and customers put out. Before: 25216957, 2521695.
+ it('preserves both stressed lien pools through recovery, reload and a qualified exit', () => {
+   const s = openDealer();
+   play(s, 14);
+@@ -218,9 +220,9 @@ it('preserves both stressed lien pools through recovery, reload and a qualified
+   shock(s, -0.95);
+   const h = last(s),
+     x = need(h.dealer);
+-  expect(x).toMatchObject({ paid: 25216957, charged: 54686328, liquidated: 25216957, interest: 0 });
++  expect(x).toMatchObject({ paid: 25257720, charged: 54686328, liquidated: 25257720, interest: 0 });
+   expect(x.paid + x.charged).toBe(open);
+-  expect(need(h.wealth).rows.reduce((n, r) => n + need(r.lot?.exitSale), 0)).toBe(2521695);
++  expect(need(h.wealth).rows.reduce((n, r) => n + need(r.lot?.exitSale), 0)).toBe(2525772);
+   const month = s.meta.monthIndex;
+   const release = {
+     month,
+diff --git a/denovo/packages/sim/test/equipment.test.ts b/denovo/packages/sim/test/equipment.test.ts
+index 2884e414..2a250da8 100644
+--- a/denovo/packages/sim/test/equipment.test.ts
++++ b/denovo/packages/sim/test/equipment.test.ts
+@@ -267,12 +267,13 @@ it('reconciles all Batch A lines under common capacity and interruption', () =>
+   for (const stage of [x.active, x.interruption, x.independent]) reconcileBatch(stage);
+   expect(x.active.facilities.specialists).toBe(5);
+ });
++// 2026-12-25, Stage 33: the loan origination provider fails in this seed's first month: $10,000, and customers put out. Before: 25176231, 26224882.
+ it('reconciles Batch A through runoff, an unfunded obligation and its cure', () => {
+   const x = batchTo('cured');
+   for (const stage of [x.unfunded, x.cured]) reconcileBatch(stage);
+-  expect(x.unfunded.duties[0]).toMatchObject({ stock: 0, completed: null, unpaid: 25176231 });
+-  expect(x.unfunded.sba?.held).toBe(26224882);
+-  expect(x.cured.runoffEquity).toEqual([25176231]);
++  expect(x.unfunded.duties[0]).toMatchObject({ stock: 0, completed: null, unpaid: 25049499 });
++  expect(x.unfunded.sba?.held).toBe(19210857);
++  expect(x.cured.runoffEquity).toEqual([25049499]);
+   expect(x.cured.duties[0]).toMatchObject({ completed: 152, unpaid: 0 });
+ });
+ it('reconciles Batch A to the last guaranteed loan and a full exit', () => {
+diff --git a/denovo/packages/sim/test/issuing.test.ts b/denovo/packages/sim/test/issuing.test.ts
+index e968cd12..6b82aaeb 100644
+--- a/denovo/packages/sim/test/issuing.test.ts
++++ b/denovo/packages/sim/test/issuing.test.ts
+@@ -401,11 +401,12 @@ it('refuses a processor decline and prices Buy without creating receivables', ()
+   }
+ });
+ 
++// 2026-12-25, Stage 33: the loan origination provider fails in this seed's first month: $10,000, and customers put out. Before: 135252, 145688, 74457.
+ it.each([true, false])('ends renewals, keeps earned fees and pays prior rewards (expiry %s)', (expiry) => {
+   const s = feeExit(expiry);
+   const history = desk(s).history;
+-  expect(history.slice(0, 2).map((h) => h.issuing?.annual)).toEqual([135252, 145688]);
+-  expect(history[2]?.issuing?.settled).toBe(74457);
++  expect(history.slice(0, 2).map((h) => h.issuing?.annual)).toEqual([131698, 141750]);
++  expect(history[2]?.issuing?.settled).toBe(72449);
+   expect(s.businesses.cases[0]?.status).toBe(expiry ? 'suspended' : 'runoff');
+   for (const h of history.slice(2)) {
+     expect(h.authority).toBe(false);
+@@ -438,26 +439,27 @@ it('skips a disrupted renewal without later catch-up or losing the prior payable
+   expect(row(s).annual).toBe(Math.round(need(row(s).anniversaries[1]) * 5000));
+ });
+ 
++// 2026-12-25, Stage 33: the loan origination provider fails in this seed's first month: $10,000, and customers put out. Before: 1.48985203175, 2.56383145147, 156036463, 173373848, 214810, 3725, 810, 9530, 9535, 0.001045178955.
+ it('caps payables-only checking, earnings credit, billing and relationship value at active business cards', () => {
+   const s = payablesFixture();
+   const h = need(s.entityBooks?.services?.desks[0]?.history.at(-1));
+   const t = need(h.treasury);
+-  expect(h.commercialCards).toBeCloseTo(1.48985203175, 9);
++  expect(h.commercialCards).toBeCloseTo(1.48800793624, 9);
+   expect(t.clients).toBe(h.commercialCards);
+-  expect(t.payablesBase?.accounts).toBeCloseTo(2.56383145147, 9);
++  expect(t.payablesBase?.accounts).toBeCloseTo(2.50334618499, 9);
+   expect(t.basis).toBe(Math.round((298352665 * t.clients) / 2.563831451472402));
+   expect(t).toMatchObject({
+-    basis: 173373848,
+-    retained: 173373848,
+-    eligible: 156036463,
+-    credit: 214810,
+-    basic: 9535,
+-    offset: 9530,
++    basis: 173159251,
++    retained: 173159251,
++    eligible: 155843326,
++    credit: 214544,
++    basic: 9523,
++    offset: 9518,
+     basicNet: 5,
+-    collected: 3725,
+-    processing: 810,
++    collected: 3720,
++    processing: 809,
+   });
+-  expect(t.value).toBeCloseTo(0.001045178955, 10);
++  expect(t.value).toBeCloseTo(0.001044106138, 10);
+   expect(t.uses[0]?.units).toBeCloseTo(t.clients * 100, 9);
+   const loaded = engine.load(engine.save(s));
+   const packet = engine.loadForecast(engine.forecastPacket(loaded));
+@@ -466,6 +468,7 @@ it('caps payables-only checking, earnings credit, billing and relationship value
+   expect(() => engine.load(engine.save(s))).toThrow();
+ });
+ 
++// 2026-12-25, Stage 33: the loan origination provider fails in this seed's first month: $10,000, and customers put out. Before: 298352656, 369659, 0.006220099590103659.
+ it('keeps non-card ACH attachment and weights only the delivered commercial-card share', () => {
+   const s = payablesFixture(true);
+   const h = need(s.entityBooks?.services?.desks[0]?.history.at(-1));
+@@ -474,9 +477,9 @@ it('keeps non-card ACH attachment and weights only the delivered commercial-card
+   expect(t.clients).toBeGreaterThan(cards);
+   expect(t.uses[0]?.units).toBeCloseTo(cards * 100, 9);
+   expect(t.uses[1]?.units).toBeCloseTo(t.clients * 200, 9);
+-  expect(t.basis).toBe(298352656);
+-  expect(t.credit).toBe(369659);
+-  expect(t.value).toBeCloseTo((0.006220099590103659 * (1 + cards / t.clients)) / 2, 11);
++  expect(t.basis).toBe(291313992);
++  expect(t.credit).toBe(360938);
++  expect(t.value).toBeCloseTo((0.006058702777991751 * (1 + cards / t.clients)) / 2, 11);
+   const copy = engine.load(engine.save(s));
+   sign(copy, { business: { action: 'runoff', id: 2, month: 33 } });
+   play(copy);
+@@ -486,6 +489,7 @@ it('keeps non-card ACH attachment and weights only the delivered commercial-card
+   expect(after.interfaces).toBe(20000);
+ });
+ 
++// 2026-12-25, Stage 33: the loan origination provider fails in this seed's first month: $10,000, and customers put out. Before: 148668, 3770946, 67187, 7540857.
+ it('rejects erased, shifted or overstated grace in either product and preserves valid payments', () => {
+   const s = start();
+   play(s, 4);
+@@ -510,8 +514,8 @@ it('rejects erased, shifted or overstated grace in either product and preserves
+   play(copy);
+   expect(engine.hash(copy)).toBe(engine.hash(s));
+   expect(row(copy).books.map((b) => [b.interest, b.payments])).toEqual([
+-    [148668, 7540857],
+-    [67187, 3770946],
++    [144633, 7335938],
++    [65365, 3668471],
+   ]);
+ });
+ 
+diff --git a/denovo/packages/sim/test/ratings.test.ts b/denovo/packages/sim/test/ratings.test.ts
+index 9047239a..102a0649 100644
+--- a/denovo/packages/sim/test/ratings.test.ts
++++ b/denovo/packages/sim/test/ratings.test.ts
+@@ -260,6 +260,7 @@ describe('issuer engagement and completed closes', () => {
+     expect(s.organization.parent?.review?.capacity).toBe(0);
+     reload(s);
+   });
++  // 2026-12-25, Stage 33: the loan origination provider fails in this seed's first month: $10,000, and customers put out. Before: -4275.
+   it('isolates issuer expenses, payable, taxes and equity in paired games', () => {
+     const a = engine.newGame(setup),
+       b = structuredClone(a);
+@@ -270,9 +271,9 @@ describe('issuer engagement and completed closes', () => {
+       control = required(a.summaries[0]);
+     expect(first.noninterestExpense - control.noninterestExpense).toBe(annualFee);
+     // The fee also removes earning cash before the half-month funding close.
+-    expect(first.netInterestIncome - control.netInterestIncome).toBe(-4275);
+-    expect(first.pretaxIncome - control.pretaxIncome).toBe(-annualFee - 4275);
+-    expect(b.bank.tax.nol - a.bank.tax.nol).toBe(annualFee + 4275);
++    expect(first.netInterestIncome - control.netInterestIncome).toBe(-4274);
++    expect(first.pretaxIncome - control.pretaxIncome).toBe(-annualFee - 4274);
++    expect(b.bank.tax.nol - a.bank.tax.nol).toBe(annualFee + 4274);
+     const group = engine.newGame(setup);
+     expect(file(group, 'bhc')).toBe(true);
+     play(group, 4);
+diff --git a/denovo/packages/sim/test/sba.test.ts b/denovo/packages/sim/test/sba.test.ts
+index 8e687a84..6048b80e 100644
+--- a/denovo/packages/sim/test/sba.test.ts
++++ b/denovo/packages/sim/test/sba.test.ts
+@@ -367,6 +367,7 @@ it('limits the three awarded programs together, with no sale authority on first
+   place(c, s, closing, [], true);
+   expect(last(s)).toMatchObject({ first: 50000000, usda: 50000000, sold: 0, gain: 0 });
+ });
++// 2026-12-25, Stage 33: the loan origination provider fails in this seed's first month: $10,000, and customers put out. Before: 1100496, 171880141.
+ it('keeps the first sale in service when the signed surrender encounters new arrears', () => {
+   const s = start();
+   play(s);
+@@ -382,15 +383,16 @@ it('keeps the first sale in service when the signed surrender encounters new arr
+     late: 23806,
+     transferred: 0,
+     exitCost: 0,
+-    right: 1100496,
++    right: 1100448,
+   });
+-  expect(last(s).stock).toBe(171880141);
++  expect(last(s).stock).toBe(171872733);
+   expect(s.changes.some((x) => String(x.to).includes('transfer refused for arrears'))).toBe(true);
+   expect(engine.submitDecisions(s, { sba: { id: 1, month: 20, transfer: true } }).ok).toBe(false);
+   play(s);
+   expect(last(s).remitted).toBeGreaterThan(0);
+   expect(last(s).servicing).toBeGreaterThan(0);
+ });
++// 2026-12-25, Stage 33: the loan origination provider fails in this seed's first month: $10,000, and customers put out. Before: 205187, 32047016, 31597490.
+ it('surrenders performing servicing for zero while the bank retains credit and payments to the guarantor', () => {
+   const s = start();
+   sign(s, { sba: { id: 1, month: 18, policy: { fee: 0.0125, share: 0, utilization: 1 } } });
+@@ -399,7 +401,7 @@ it('surrenders performing servicing for zero while the bank retains credit and p
+   play(s);
+   sign(s, { business: { id: 1, month: 20, action: 'runoff' } });
+   play(s);
+-  expect(last(s)).toMatchObject({ stock: 32047016, late: 0, claim: 0, right: 205187 });
++  expect(last(s)).toMatchObject({ stock: 32045711, late: 0, claim: 0, right: 205179 });
+   sign(s, { sba: { id: 1, month: 21, transfer: true } });
+   const copy = engine.load(engine.save(s));
+   play(s);
+@@ -413,8 +415,8 @@ it('surrenders performing servicing for zero while the bank retains credit and p
+     transfer: true,
+     refusal: '',
+     exitCost: 50000,
+-    transferred: 31597490,
+-    amortization: 205187,
++    transferred: 31594988,
++    amortization: 205179,
+   });
+   expect(last(s).discount).toBeGreaterThan(0);
+   expect(last(s).remitted).toBeGreaterThan(0);
+diff --git a/denovo/packages/sim/test/securitization.test.ts b/denovo/packages/sim/test/securitization.test.ts
+index a83308ea..0db319a9 100644
+--- a/denovo/packages/sim/test/securitization.test.ts
++++ b/denovo/packages/sim/test/securitization.test.ts
+@@ -82,21 +82,22 @@ it('conserves cents at attachment boundaries including the last remittance',()=>
+  }));
+ });
+ const at=(code:string)=>leafOf(engine.catalog.chart,code);
++// 2026-12-25, Stage 33: the loan origination provider fails in this seed's first month: $10,000, and customers put out. Before: -494012, 100011943, 11474116, 12572036, 603908, 494012, 218703, -100011943, 13408139, -13408139.
+ it('posts actual sale, ACL, retained, next secured and overlapping monthly distributions',()=>{
+  const s=openDesk(),a=issue(s,ticket(s)),sale=need(a.placed).result;
+- expect(sale).toMatchObject({proceeds:11474116,cost:100011943,gain:-494012,basis:12572036});
++ expect(sale).toMatchObject({proceeds:11455428,cost:100011924,gain:-493208,basis:12551551});
+  const ledger=s.bank.ledger,record=need(ledger.periods.at(-1));
+- expect(record.closing[at('1340')]).toBe(603908);
+- expect(record.activity[at('7185')]).toBe(494012);
++ expect(record.closing[at('1340')]).toBe(602915);
++ expect(record.activity[at('7185')]).toBe(493208);
+  expect(record.closing[at('2235')]).toBe(0);
+  const entries=ledger.journal.filter(x=>x.period===17&&x.lines.some(y=>y.dims?.line==='business.1'));
+  const sum=(source:string,code:string)=>entries.filter(x=>x.source===source).flatMap(x=>x.lines).reduce((n,l)=>l.account===at(code)?n+l.amount:n,0);
+- expect(sum('trust.sale',engine.catalog.roles.cash)).toBe(11474116);
+- expect(sum('loans.provision',engine.catalog.roles.allowance)).toBe(218703);
+- expect(sum('trust.execution',engine.catalog.roles.cash)).toBe(-100011943);
++ expect(sum('trust.sale',engine.catalog.roles.cash)).toBe(11455428);
++ expect(sum('loans.provision',engine.catalog.roles.allowance)).toBe(218336);
++ expect(sum('trust.execution',engine.catalog.roles.cash)).toBe(-100011924);
+  const b=issue(s,{...ticket(s),control:true,fundInstead:true});
+- expect(need(b.placed).result).toMatchObject({gain:0,proceeds:13408139});
+- expect(need(s.bank.ledger.periods.at(-1)).closing[at('2235')]).toBe(-13408139);
++ expect(need(b.placed).result).toMatchObject({gain:0,proceeds:13391355});
++ expect(need(s.bank.ledger.periods.at(-1)).closing[at('2235')]).toBe(-13391355);
+  play(s,3);
+  const live=need(need(need(need(s.entityBooks).trusts)[0]).history.at(-1));
+  expect(live.receipts.length).toBe(2);
+@@ -344,10 +345,11 @@ it('reconstructs annual contribution from gross retained cash, checks adjacent c
+ });
+ 
+ import {equipmentFunding} from '../bin/securitization';
++// 2026-12-25, Stage 33: the loan origination provider fails in this seed's first month: $10,000, and customers put out. Before: 100638972, 130936931, 69702438.
+ it('reserves competing cash at 11a and cannot use hoped-for proceeds to pay execution',()=>{
+  const blocked=equipmentFunding(false);
+  expect(blocked.close.reason).toBe('Pre-funding or capital');
+- expect(blocked.close.funding).toEqual({cash:130936931,reserved:100638972,required:100000397,gap:69702438});
++ expect(blocked.close.funding).toEqual({cash:130762021,reserved:100512354,required:100000397,gap:69750730});
+  expect(blocked.outstanding).toEqual([]);
+  expect(blocked.close.placed).toBeUndefined();
+ });
+@@ -390,6 +392,7 @@ it('reconciles a declined live rated bid and rejects invented proceeds on reload
+  expect(copy.bank.trustPositions).toEqual([]);
+ });
+ 
++// 2026-12-25, Stage 33: the loan origination provider fails in this seed's first month: $10,000, and customers put out. Before: 101427001, 96723, 100596510, 1194622, 21131, 99771961, 1182469.
+ it('retains the host through interruption, verified handoff and delayed advance recovery',()=>{
+  const s=retained();
+  play(s,5);
+@@ -402,22 +405,22 @@ it('retains the host through interruption, verified handoff and delayed advance
+  const posted=(m:number,source:string,code:string)=>s.bank.ledger.journal.filter(x=>x.period===m&&x.source===source)
+   .flatMap(x=>x.lines).reduce((n,l)=>n+(l.account===at(code)?l.amount:0),0);
+  const cash=engine.catalog.roles.cash;
+- expect(close()).toMatchObject({month:39,stock:0,queue:0,seats:2,cost:2300000,trust:{stock:101427001,late:96723,advances:1137}});
++ expect(close()).toMatchObject({month:39,stock:0,queue:0,seats:2,cost:2300000,trust:{stock:101421202,late:96718,advances:1137}});
+  expect(host().seats).toBe(2);
+- expect(receipt().flow.pool.stock).toBe(100596510);
+- expect(receipt().rights).toMatchObject({right:1194622,advances:1127,transferred:false});
++ expect(receipt().flow.pool.stock).toBe(100590759);
++ expect(receipt().rights).toMatchObject({right:1194554,advances:1127,transferred:false});
+  expect(posted(39,'servicing.2',cash)).toBe(-2300000);
+- expect(posted(39,'trust.service',cash)).toBe(21131);
++ expect(posted(39,'trust.service',cash)).toBe(21129);
+  expect(discharges()).toEqual([]);
+  expect(engine.submitDecisions(s,{servicing:{month:40,id:2,transfer:true}}).ok).toBe(false);
+  sign(s,{business:{month:40,id:3,action:'runoff'}});play(s);
+  const successor={name:'buyer',acceptsArrears:true,verified:true} as const;
+  expect(engine.submitDecisions(s,{securitization:{month:41,id:3,successor:{...successor,acceptsArrears:false}}}).ok).toBe(false);
+  sign(s,{securitization:{month:41,id:3,successor}});play(s);
+- expect(close()).toMatchObject({exitCost:12471,cost:2312471,trust:{transferring:99771961}});
++ expect(close()).toMatchObject({exitCost:12471,cost:2312471,trust:{transferring:99766258}});
+  expect(receipt().rights).toMatchObject({transferred:true,right:0,escrow:0,paid:533,writeoff:28,advances:557});
+  expect(posted(41,'trust.service',cash)).toBe(0);
+- expect(posted(41,'trust.servicingRight','7160')).toBe(1182469);
++ expect(posted(41,'trust.servicingRight','7160')).toBe(1182401);
+  expect(posted(41,'trust.advance',cash)).toBe(533);
+  expect(posted(41,'servicing.2',cash)).toBe(-2312471);
+  expect(discharges()).toEqual([]);
+diff --git a/denovo/packages/sim/test/shocks-lines.test.ts b/denovo/packages/sim/test/shocks-lines.test.ts
+index dfd07bf1..72fa1e4f 100644
+--- a/denovo/packages/sim/test/shocks-lines.test.ts
++++ b/denovo/packages/sim/test/shocks-lines.test.ts
+@@ -1,5 +1,5 @@
+ import { bankConfig } from '@denovo/config';
+-import { expect, it } from 'vitest';
++import { describe, expect, it } from 'vitest';
+ import { need } from '../bin/insurer-market';
+ import { failing } from '../bin/shocks';
+ import { type createEngine, type GameState } from '../src/index';
+@@ -26,11 +26,15 @@ const CASES: Readonly<Record<string, Case>> = {
+   equipment: {
+     open: async () => {
+       const m = await import('../bin/equipment');
+-      return { s: m.openLease(), engine: m.engine };
++      const s = m.openLease();
++      // Until it has leases of its own.
++      for (let i = 0; i < 12; i++) m.play(s);
++      return { s, engine: m.engine };
+     },
+     company: 'dealer',
+     fresh: (s) => s.entityBooks?.leases?.[0]?.history.at(-1)?.capacity ?? NaN,
+-    served: () => 1,
++    // The leases it has go on paying their rent.
++    served: (s) => s.entityBooks?.leases?.[0]?.history.at(-1)?.rents ?? NaN,
+   },
+   agency: {
+     open: async () => ({ s: (await import('../bin/agency')).openAgency(), engine: (await import('../bin/treasury')).engine }),
+@@ -38,6 +42,12 @@ const CASES: Readonly<Record<string, Case>> = {
+     fresh: (s) => service(s)?.won ?? NaN,
+     served: (s) => service(s)?.agency?.premium ?? NaN,
+   },
++  'agency, by the carrier that takes a part of what it places': {
++    open: async () => ({ s: (await import('../bin/agency')).openAgency(), engine: (await import('../bin/treasury')).engine }),
++    company: 'second',
++    fresh: (s) => service(s)?.won ?? NaN,
++    served: (s) => service(s)?.agency?.premium ?? NaN,
++  },
+   cards: {
+     open: async () => ({ s: (await import('../bin/cards')).launchCards(), engine: (await import('../bin/treasury')).engine }),
+     company: 'issuer',
+@@ -58,7 +68,7 @@ it.each(Object.keys(CASES))('%s', async (name) => {
+   const { open, company, fresh, served } = CASES[name] as Case;
+   const { s, engine } = await open();
+   const play = (x: GameState) => engine.advance(x, { target: { months: 1 }, stopOn: [] });
+-  const line = () => need(s.businesses.cases.find((item) => companiesOf(s, item).includes(company)));
++  const line = () => need(s.businesses.cases.find((item) => companiesOf(s, item, s.meta.monthIndex).includes(company)));
+   const { id } = line();
+   const month = failing(s, suppliers, company, play, true);
+   const until = s.shocks?.suppliers?.find((row) => row.name === company)?.until ?? 0;
+@@ -96,3 +106,92 @@ it('a line whose own rules ask for a restart is suspended at the close of the mo
+   play(s);
+   expect(status()).toBe('effective');
+ }, 60_000);
++
++/** Every other desk with a rule of its own for a stop: what it may take on, or took on, in a month with the core's provider down, beside the same month without. */
++interface Desk {
++  readonly open: () => Promise<{ readonly s: GameState; readonly engine: Engine }>;
++  readonly takes: (s: GameState) => number | undefined;
++  /** What it takes on while stopped, of what it would have: nothing, but where its own rule says otherwise. */
++  readonly left?: number;
++  /** Whether it handles what it has: a merchant line's processing itself stands still. */
++  readonly works?: (s: GameState) => boolean | undefined;
++  /** Whether its own rules then ask for a restart. */
++  readonly restart: boolean;
++}
++const books = (s: GameState) => need(s.entityBooks);
++const treasury = async () => (await import('../bin/treasury')).engine;
++const DESKS: Readonly<Record<string, Desk>> = {
++  mortgage: { open: async () => { const m = await import('../bin/servicing'); const s = m.funded(); m.play(s, 3); return { s, engine: m.engine }; }, takes: (s) => s.mortgages?.[0]?.history.at(-1)?.capacity, restart: false },
++  sba: { open: async () => { const m = await import('../bin/sba'); const s = m.launch(); m.play(s, 3); return { s, engine: m.engine }; }, takes: (s) => books(s).sba?.[0]?.history.at(-1)?.files, restart: false },
++  swaps: { open: async () => { const m = await import('../bin/customer-derivatives'); const s = m.openDesk(); m.play(s, 3); return { s, engine: m.engine }; }, takes: (s) => books(s).swaps?.[0]?.history.at(-1)?.capacity, restart: true },
++  securitization: { open: async () => { const m = await import('../bin/customer-derivatives'); const s = (await import('../bin/securitization')).openDesk(); m.play(s, 3); return { s, engine: m.engine }; }, takes: (s) => books(s).trusts?.[0]?.history.at(-1)?.capacity, restart: true },
++  underwriters: { open: async () => { const b = (await import('../bin/capital-markets')).bench(); return { s: b.working(), engine: b.engine }; }, takes: (s) => books(s).underwriters?.[0]?.history.at(-1)?.evidence.slots, restart: true },
++  insurer: { open: async () => { const b = (await import('../bin/insurer-market')).marketBench(); const s = b.writer(); b.play(s, 8); return { s, engine: b.engine }; }, takes: (s) => books(s).insurers?.[0]?.history.at(-1)?.work?.won, restart: true },
++  'title company': { open: async () => { const m = await import('../bin/title-company'); const b = m.busyBench(); return { s: b.start(m.sells, undefined, 8), engine: b.engine }; }, takes: (s) => books(s).titleCompanies?.[0]?.history.at(-1)?.stock, restart: true },
++  community: { open: async () => { const b = (await import('../bin/community')).bench(); return { s: b.working(), engine: b.engine }; }, takes: (s) => books(s).communities?.[0]?.history.at(-1)?.evidence.slots, restart: true },
++  syndications: { open: async () => { const m = await import('../bin/syndications'); const s = m.openDesk(); m.play(s, 8); return { s, engine: m.engine }; }, takes: (s) => books(s).syndications?.[0]?.history.at(-1)?.fee, restart: true },
++  trust: { open: async () => { const s = (await import('../bin/trust')).openTrust(); const engine = await treasury(); engine.advance(s, { target: { months: 3 }, stopOn: [] }); return { s, engine }; }, takes: (s) => service(s)?.won, restart: false },
++  wealth: { open: async () => { const s = (await import('../bin/wealth')).openWealth(); const engine = await treasury(); engine.advance(s, { target: { months: 3 }, stopOn: [] }); return { s, engine }; }, takes: (s) => service(s)?.won, restart: false },
++  // Its rule for an outage: half of what it can handle.
++  treasury: { open: async () => { const m = await import('../bin/treasury'); return { s: m.launch(), engine: m.engine }; }, takes: (s) => service(s)?.limit, left: 0.5, restart: false },
++  merchant: { open: async () => { const m = await import('../bin/ndfi'); const s = (await import('../bin/merchant')).install('own'); m.play(s, 3); return { s, engine: m.engine }; }, takes: (s) => service(s)?.won, works: (s) => service(s)?.operational, restart: true },
++};
++const CORE = 'Core provider 1';
++/** A failure as it stands in the record, of any month: read by the lines as one drawn, and in no save. */
++const failed = (s: GameState, month: number, until: number) => {
++  s.shocks = { struck: [], suppliers: [{ name: CORE, month, until, cost: 0 }] };
++};
++describe('a desk takes on nothing in a month its supplier is down', () => {
++  it.each(Object.keys(DESKS))('%s', async (name) => {
++    const { open, takes, left = 0, works, restart } = DESKS[name] as Desk;
++    const { s, engine } = await open();
++    const twin = structuredClone(s);
++    const now = s.meta.monthIndex;
++    failed(s, now - 1, now + 1);
++    for (const x of [s, twin]) engine.advance(x, { target: { months: 1 }, stopOn: [] });
++    expect(need(takes(twin))).toBeGreaterThan(0);
++    expect(takes(s)).toBe(left * need(takes(twin)));
++    if (works) expect([works(s), works(twin)]).toEqual([false, true]);
++    expect(s.businesses.cases.some((item) => item.status === 'suspended')).toBe(restart);
++    expect(twin.businesses.cases.some((item) => item.status === 'suspended')).toBe(false);
++  }, 60_000);
++});
++
++/** Lines that the month's checks themselves suspend. */
++const SUSPENDED: Readonly<Record<string, () => Promise<{ readonly s: GameState; readonly engine: Engine }>>> = {
++  merchant: need(DESKS['merchant']).open,
++  'sponsor bank': async () => ({ s: (await import('../bin/baas')).opening(), engine: (await import('../bin/ndfi')).engine }),
++  'fund finance': async () => { const m = await import('../bin/ndfi'); return { s: m.opening(), engine: m.engine }; },
++  'asset-based': async () => { const m = await import('../bin/abl'); return { s: m.opening(), engine: m.engine }; },
++  warehouse: async () => { const m = await import('../bin/warehouse'); return { s: m.opening(), engine: m.engine }; },
++};
++describe('a line that asks for a restart works in the month of the failure, is suspended at its close, and once more only', () => {
++  it.each(Object.keys(SUSPENDED).flatMap((name) => (['a supplier', 'the head office'] as const).map((what) => [name, what] as const)))('%s, by %s', async (name, what) => {
++    const { s, engine } = await need(SUSPENDED[name])();
++    const play = (x: GameState) => engine.advance(x, { target: { months: 1 }, stopOn: [] });
++    for (let i = 0; i < 2; i++) play(s);
++    const twin = structuredClone(s);
++    const now = s.meta.monthIndex;
++    const status = () => s.businesses.cases[0]?.status;
++    expect(status()).toBe('effective');
++    if (what === 'a supplier') failed(s, now, now + 2);
++    else s.shocks = { struck: [], headOffice: [{ month: now, until: now + 2 }] };
++    play(s);
++    play(twin);
++    const [mine, theirs] = [need(service(s)), need(service(twin))];
++    expect([mine.authority, mine.operational, mine.revenue, mine.won]).toEqual([theirs.authority, theirs.operational, theirs.revenue, theirs.won]);
++    expect(mine.authority).toBe(true);
++    expect(status()).toBe('suspended');
++    expect(twin.businesses.cases[0]?.status).toBe('effective');
++    const restart = () => engine.submitDecisions(s, { business: { id: 1, month: s.meta.monthIndex, action: 'restart' } }).ok;
++    expect(restart()).toBe(false);
++    play(s);
++    // One month down, and at its close there is nothing left to suspend it for.
++    expect(interrupted(s, 1)).toBe(false);
++    if (name !== 'merchant') {
++      expect(restart()).toBe(true);
++      play(s);
++      expect(status()).toBe('effective');
++    }
++  }, 60_000);
++});
+diff --git a/denovo/packages/sim/test/shocks-proof.test.ts b/denovo/packages/sim/test/shocks-proof.test.ts
+new file mode 100644
+index 00000000..2bfd57a9
+--- /dev/null
++++ b/denovo/packages/sim/test/shocks-proof.test.ts
+@@ -0,0 +1,114 @@
++import { bankConfig, type BusinessTerms } from '@denovo/config';
++import { describe, expect, it } from 'vitest';
++import { need } from '../bin/insurer-market';
++import { failing } from '../bin/shocks';
++import { createEngine, type DecisionPatch, type GameState } from '../src/index';
++import { consensusPath } from '../src/macro/outlook';
++import { openedIn, register } from '../src/shocks/companies';
++import { fixtureAssets } from './macro-fixture';
++
++/** The register and the record of failures against lines in every state they pass through. The odds are moved here and in no other file. */
++const { suppliers } = bankConfig.shocks as { suppliers: { annual: number } };
++const names = (s: GameState) => register(s, s.meta.monthIndex).map((relied) => relied.name).slice(3);
++const partner = { mode: 'partner', counterparty: 'shared', bankShare: 0.6, setupCents: 8_000_000 } as const;
++const SBA: BusinessTerms = { line: 'sba', route: partner };
++const CARDS: BusinessTerms = { line: 'agentCards', route: { ...partner, bankShare: 0.0015, setupCents: 1_000_000 }, cards: { issuer: 'shared', accepted: true, bps: 15, bounty: 7500, expires: 120 } };
++
++describe('a line approved and not opened', () => {
++  it('relies on nobody yet: its company’s failure costs nothing, until its opening is paid for', async () => {
++    suppliers.annual = 0;
++    const { engine, play, sign } = await import('../bin/sba');
++    const s = engine.newGame((await import('../bin/servicing')).setup);
++    sign(s, { approvals: ['sbaLender'] });
++    play(s);
++    sign(s, { business: { id: 1, month: 1, action: 'launch', terms: SBA }, modes: { loanPricing: 'manual' } });
++    play(s, 9);
++    if (s.businesses.cases[0]?.status === 'expired') sign(s, { business: { id: 1, month: 10, action: 'renew' } });
++    play(s);
++    expect(s.businesses.cases[0]?.status).toBe('effective');
++    expect(openedIn(s, 1)).toBeUndefined();
++    expect(names(s)).toEqual([]);
++    // It cannot fail for the bank, whatever the odds.
++    suppliers.annual = 0.99;
++    const waiting = structuredClone(s);
++    for (let i = 0; i < 6; i++) play(waiting);
++    expect(waiting.bank.ledger.journal.some((entry) => entry.source === 'operations.suppliers' && entry.lines.some((line) => line.dims?.kind === 'shared'))).toBe(false);
++    suppliers.annual = 0;
++    sign(s, { entityOrders: [{ action: 'commit', id: 1, amount: partner.setupCents, month: s.meta.monthIndex }] });
++    play(s);
++    expect(names(s)).toEqual(['shared']);
++    failing(s, suppliers, 'shared', (x) => play(x), true);
++    // A quarter of what was paid.
++    expect(s.shocks?.suppliers?.[0]).toMatchObject({ name: 'shared', cost: 2_000_000 });
++    // The line is closed, and its company still down: what the books show was lost is asked for all the same.
++    sign(s, { business: { id: 1, month: s.meta.monthIndex, action: 'runoff' } });
++    play(s);
++    expect(names(s)).toEqual([]);
++    expect(s.shocks?.suppliers).toHaveLength(1);
++    expect(engine.hash(engine.load(engine.save(s)))).toBe(engine.hash(s));
++    const cut: GameState = { ...s };
++    delete cut.shocks;
++    expect(() => engine.load(engine.save(cut))).toThrow('outside companies');
++    suppliers.annual = 0;
++  }, 60_000);
++});
++
++describe('a failure that cost the bank nothing', () => {
++  it('is known by its draw: a save without it is refused, and one that says the month was spared', async () => {
++    suppliers.annual = 0;
++    const m = await import('../bin/title-company');
++    const b = m.busyBench();
++    const s = b.start({ ...m.closes, route: m.partner }, undefined, 6);
++    expect(names(s)).toEqual(['closer']);
++    const month = failing(s, suppliers, 'closer', (x) => b.play(x), true);
++    expect(s.shocks?.suppliers).toMatchObject([{ name: 'closer', month, cost: 0 }]);
++    expect(s.bank.ledger.journal.some((entry) => entry.source === 'operations.suppliers')).toBe(false);
++    expect(b.engine.hash(b.engine.load(b.engine.save(s)))).toBe(b.engine.hash(s));
++    const cut = { ...s } as GameState;
++    delete cut.shocks;
++    expect(() => b.engine.load(b.engine.save(cut))).toThrow('outside companies');
++    suppliers.annual = 0;
++  }, 60_000);
++});
++
++describe('no good save is refused', () => {
++  const setup = { bankName: 'Proof Bank', homeState: 'CA', countyDeposits: 2_000_000_000, commonStock: 300_000_000, surplus: 6_000_000_000, preOpeningCosts: 150_000_000 };
++  it.each([0, 1, 3, 4])('lines signed, opened, renewed, stopped and closed at random, two of them with one company, months on a given economy among them (%i)', (k) => {
++    suppliers.annual = 0.7;
++    const engine = createEngine(bankConfig, { checkInvariants: true, assets: fixtureAssets() });
++    const s = engine.newGame({ ...setup, seed: `PROOF-${k}` } as never);
++    s.plan = null;
++    let state = 1 + 7 * k;
++    const next = (n: number) => (state = (state * 48271) % 2147483647) % n;
++    const send = (p: object) => engine.submitDecisions(s, p as DecisionPatch).ok;
++    send({ approvals: ['sbaLender'], modes: { loanPricing: 'manual' } });
++    const seen = { rows: 0, spared: 0, opened: 0, closed: 0 };
++    for (let i = 0; i < 40 && s.status === 'active'; i++) {
++      const month = s.meta.monthIndex;
++      const { cases } = s.businesses;
++      if (i > 0 && cases.length < 2) send({ business: { id: s.businesses.next, month, action: 'launch', terms: cases.length ? CARDS : SBA } });
++      for (const item of cases) {
++        if (item.status === 'expired' || item.status === 'building') send({ business: { id: item.id, month, action: 'renew' } });
++        if (item.status === 'effective' && openedIn(s, item.id) === undefined && next(3) === 0) send({ entityOrders: [{ action: 'commit', id: item.id, amount: (item.terms.route as typeof partner).setupCents, month }] });
++        if (item.status === 'suspended') send({ business: { id: item.id, month, action: 'restart' } });
++        if (openedIn(s, item.id) !== undefined && next(12) === 0) send({ business: { id: item.id, month, action: 'runoff' } });
++      }
++      if (next(5) === 0) engine.playAlong(s, consensusPath(need(s.macro).outlook), 1);
++      else engine.advance(s, { target: { months: 1 }, stopOn: [] });
++      expect(engine.hash(engine.load(engine.save(s)))).toBe(engine.hash(s));
++      engine.loadForecast(engine.forecastPacket(s));
++      seen.rows += s.shocks?.suppliers?.length ?? 0;
++      seen.spared += s.shocks?.spared?.length ?? 0;
++      seen.opened = Math.max(seen.opened, names(s).length);
++      seen.closed += s.businesses.cases.filter((item) => item.status === 'runoff').length;
++      // Nor may any row that stands be left out, but where the company may have been down already.
++      if (s.shocks?.suppliers?.length && Object.keys(s.shocks).length === 2) {
++        const cut: GameState = { ...s };
++        delete cut.shocks;
++        expect(() => engine.load(engine.save(cut))).toThrow('outside companies');
++      }
++    }
++    expect(Math.min(seen.rows, seen.spared, s.meta.monthIndex - 20)).toBeGreaterThan(0);
++    suppliers.annual = 0;
++  }, 60_000);
++});
+diff --git a/denovo/packages/sim/test/shocks-suppliers.test.ts b/denovo/packages/sim/test/shocks-suppliers.test.ts
+index 8f5f30cc..afa2c50f 100644
+--- a/denovo/packages/sim/test/shocks-suppliers.test.ts
++++ b/denovo/packages/sim/test/shocks-suppliers.test.ts
+@@ -16,7 +16,8 @@ const partner = (counterparty: string, setupCents = 8_000_000) => ({ mode: 'part
+ const own = { mode: 'build', producers: 1, platformCents: 1_000_000, rampMonths: 2 } as const;
+ /** A line of the books by its signed terms alone. */
+ const line = (id: number, terms: object, status = 'effective') => ({ id, terms, status }) as unknown as BusinessCase;
+-const withLines = (s: GameState, ...cases: BusinessCase[]): GameState => ({ ...s, businesses: { ...s.businesses, cases } });
++/** A game of these lines, each opened but those told not to be. */
++const withLines = (s: GameState, ...cases: BusinessCase[]): GameState => ({ ...s, businesses: { ...s.businesses, cases }, entityBooks: { ...s.entityBooks, sba: cases.map(({ id }) => ({ id, paid: 0 })) } as unknown as NonNullable<GameState['entityBooks']> });
+ 
+ describe('who relies on whom (D1)', () => {
+   it('says of every line of the catalog how it may come to rely on an outside company, or that it cannot', () => {
+@@ -25,11 +26,16 @@ describe('who relies on whom (D1)', () => {
+       expect(how, id).toBeDefined();
+       if (how === 'nobody') expect(modes, id).not.toContain('partner');
+       // A partner's route names its company whatever the line, unless the line draws that failure itself.
+-      expect(companiesOf(withLines({ businesses: {} } as GameState), { terms: { line: id, route: partner('Outside company 1') } as BusinessTerms }), id).toEqual(how === 'ownDraw' ? [] : ['Outside company 1']);
+-      expect(companiesOf(withLines({ businesses: {} } as GameState), { terms: { line: id, route: own } as BusinessTerms }), id).toEqual([]);
++      expect(companiesOf(withLines({ businesses: {} } as GameState), { terms: { line: id, route: partner('Outside company 1') } as BusinessTerms }, 1), id).toEqual(how === 'ownDraw' ? [] : ['Outside company 1']);
++      expect(companiesOf(withLines({ businesses: {} } as GameState), { terms: { line: id, route: own } as BusinessTerms }, 1), id).toEqual([]);
+     }
+     for (const id of [...Object.keys(ON_NOBODY), ...Object.keys(OWN_DRAW)]) expect(profiles.some((p) => p.id === id), id).toBe(true);
+   });
++  it('counts a carrier of an agency while its appointment stands', () => {
++    const none = withLines({ businesses: {} } as GameState);
++    const terms = { line: 'agency', route: own, agency: { carrier: 'a', appointmentEnd: 5, alternate: { carrier: 'b', share: 0.25, end: 8 } } } as unknown as BusinessTerms;
++    expect([4, 5, 7, 8].map((month) => companiesOf(none, { terms }, month))).toEqual([['a', 'b'], ['b'], ['b'], []]);
++  });
+   it('reads each company a line’s own terms name, once, and leaves out the insurer of the bank’s own group', () => {
+     const none = withLines({ businesses: {} } as GameState);
+     const named: readonly [string, object, string[]][] = [
+@@ -39,7 +45,7 @@ describe('who relies on whom (D1)', () => {
+       ['leasing', { lease: { vendor: { name: 'a' } } }, ['a']],
+       ['leasingCompany', { lease: { vendor: { name: 'a' } } }, ['a']],
+       ['brokerDealer', { wealth: { dealer: { clearing: 'a' } } }, ['a']],
+-      ...['protection', 'limitedAgency', 'agency', 'localAgency'].map((id): [string, object, string[]] => [id, { agency: { carrier: 'a' } }, ['a']]),
++      ...['protection', 'limitedAgency', 'agency', 'localAgency'].map((id): [string, object, string[]] => [id, { agency: { carrier: 'a', appointmentEnd: 9, alternate: { carrier: 'b', share: 0.25, end: 9 } } }, ['a', 'b']]),
+       ...['securitization', 'securitizationOffice'].map((id): [string, object, string[]] => [id, { arranger: { trustee: 'a', servicer: 'b', rater: 'c' } }, ['a', 'b', 'c']]),
+       ...['customerSwaps', 'swapOffice'].map((id): [string, object, string[]] => [id, { swap: { dealer: 'a' } }, ['a']]),
+       ...['muniDealer', 'muniDealerCompany', 'investmentBank'].map((id): [string, object, string[]] => [id, { underwriter: { clearing: 'a' } }, ['a']]),
+@@ -48,13 +54,13 @@ describe('who relies on whom (D1)', () => {
+       ['processing', { dataServices: { licensor: 'a' } }, ['a']],
+     ];
+     for (const [id, terms, names] of named) {
+-      expect(companiesOf(none, { terms: { line: id, route: own, ...terms } as BusinessTerms }), id).toEqual(names);
+-      expect(companiesOf(none, { terms: { line: id, route: partner('a'), ...terms } as BusinessTerms }), id).toEqual(names);
++      expect(companiesOf(none, { terms: { line: id, route: own, ...terms } as BusinessTerms }, 1), id).toEqual(names);
++      expect(companiesOf(none, { terms: { line: id, route: partner('a'), ...terms } as BusinessTerms }, 1), id).toEqual(names);
+     }
+     // Every line said to name somebody in its own terms is above.
+     expect(profiles.filter((p) => reliance(bankConfig, p.id) === 'named').map((p) => p.id).sort()).toEqual(named.map(([id]) => id).sort());
+     const group = withLines(none, line(1, { line: 'insurer', route: own, insurer: { company: 'a' } }));
+-    expect(companiesOf(group, { terms: { line: 'agency', route: own, agency: { carrier: 'a' } } as unknown as BusinessTerms })).toEqual([]);
++    expect(companiesOf(group, { terms: { line: 'agency', route: own, agency: { carrier: 'a', appointmentEnd: 9 } } as unknown as BusinessTerms }, 1)).toEqual([]);
+   });
+ });
+ 
+@@ -67,13 +73,13 @@ describe('one failure (D2)', () => {
+   const always = { ...b.engine.catalog, config: { ...b.engine.catalog.config, shocks: { ...bankConfig.shocks, suppliers: { ...bankConfig.shocks.suppliers, annual: 0.05 } } } };
+   /** The draw of one name comes up; everybody else's does not. */
+   const only = (name: string) => {
+-    const entity = need(new Map(register(three).map((r) => [r.name, r])).get(name));
++    const entity = need(new Map(register(three, 1).map((r) => [r.name, r])).get(name));
+     let at = 0;
+-    const order = register(three).map((r) => r.name);
++    const order = register(three, 1).map((r) => r.name);
+     return failing(always, three, 1, () => ({ uniform: () => (order[Math.floor(at++ / 2)] === entity.name ? 0 : 0.999) }) as never);
+   };
+   it('is one row and one cost for a company three lines share, and stops those lines and no other', () => {
+-    expect(register(three).map(({ name, platform, lines }) => [name, platform, lines])).toEqual([[CORE, 'core', []], [platformProvider('digital'), 'digital', []], [platformProvider('origination'), 'origination', []], ['Shared', null, [1, 2]], ['Issuer', null, [2]]]);
++    expect(register(three, 1).map(({ name, platform, lines }) => [name, platform, lines])).toEqual([[CORE, 'core', []], [platformProvider('digital'), 'digital', []], [platformProvider('origination'), 'origination', []], ['Shared', null, [1, 2]], ['Issuer', null, [2]]]);
+     const rows = only('Shared');
+     // A quarter of what the two lines paid to open with it.
+     expect(rows).toEqual([{ name: 'Shared', month: 1, until: 3, cost: 3_000_000 }]);
+diff --git a/denovo/packages/sim/test/shocks-table.test.ts b/denovo/packages/sim/test/shocks-table.test.ts
+index 7ebffaed..bc6defe4 100644
+--- a/denovo/packages/sim/test/shocks-table.test.ts
++++ b/denovo/packages/sim/test/shocks-table.test.ts
+@@ -2,43 +2,79 @@ import { readdirSync, readFileSync } from 'node:fs';
+ import { join } from 'node:path';
+ import { bankConfig, type BankConfig } from '@denovo/config';
+ import { describe, expect, it } from 'vitest';
++import * as processing from '../bin/data-services';
+ import { agencyDesk, marketBench, need, stormAssets } from '../bin/insurer-market';
++import { leafOf } from '../src/accounting/coa';
++import { PAYING } from '../src/bank/material';
+ import { insuranceClose } from '../src/businesses/agency';
+ import type { GameState } from '../src/index';
++import { LATE } from '../src/kernels/loan-grid';
++import { landlord } from './loan-live-fixture';
++import { propertyConfig } from './syndication-fixture';
+ 
+ /**
+- * Who takes what of a storm (E1): every owner's part, the postings that carry it, and nothing beside them.
+- * `posts` are the sources of the journal a part shows in; a part of nothing says why.
++ * Who takes what of a storm (E1): every owner's part, and what shows it. `posts` are the sources of the journal it
++ * shows in, in one of the games below; `test` names the test that holds a part no journal of these games shows; a
++ * part of nothing says why.
+  */
+-const TABLE: readonly { readonly owner: string; readonly takes: string; readonly posts: readonly string[] }[] = [
+-  { owner: 'depositors', takes: 'the county’s money moves: income lost, then insurers’ and federal money in and out, and what an office shut wins no more', posts: ['deposits.flows', 'deposits.feesCollected', 'deposits.feesPaid', 'deposits.interestAccrued', 'depositInsurance.accrued', 'cash.interestEarned'] },
+-  { owner: 'the bank’s loans', takes: '40% of what was destroyed off the collateral, and loans that fall behind: the allowance, the interest they miss, and the sale or charge-off of property already in hand', posts: ['loans.provision', 'loans.interestAccrued', 'loans.chargedOff', 'property.costs', 'property.sold'] },
+-  { owner: 'lending', takes: 'nothing is lent from an office that is shut, and what sells loans to others sells fewer', posts: ['loans.feesEarned', 'loans.servicingFees'] },
++interface Row {
++  readonly owner: string;
++  readonly takes: string;
++  readonly posts?: readonly string[];
++  readonly test?: readonly [file: string, title: string];
++}
++const TABLE: readonly Row[] = [
++  { owner: 'depositors', takes: 'the county’s money moves: income lost, then insurers’ and federal money in and out, and what an office shut wins no more', posts: ['deposits.flows', 'deposits.movedBetweenAccounts', 'deposits.feesCollected', 'deposits.feesPaid', 'deposits.interestAccrued', 'depositInsurance.accrued', 'cash.interestEarned'] },
++  { owner: 'the bank’s loans in the pool', takes: '40% of what was destroyed off the collateral, and loans that fall behind: the allowance, and the interest they miss', posts: ['loans.provision', 'loans.interestAccrued', 'loans.chargedOff'] },
++  { owner: 'loans kept one by one', takes: 'the same, each by its own county and its own draw, and out of the pool’s part', test: ['shocks-credit', 'are struck in their own county and nowhere else, each by its own draw, out of the pool’s part'] },
++  { owner: 'foreclosed property', takes: '40% of what was destroyed off what stands behind it or was taken for it, written down once', posts: ['property.costs', 'property.sold', 'property.writtenDown', 'loans.foreclosed'] },
++  { owner: 'credits led with others', takes: 'the payment the borrower misses is theirs to miss too, and after it their share of every cent of the loss; the bank its own piece alone', posts: ['syndications.collected', 'syndications.remitted', 'syndications.servicing'], test: ['shocks-parts', 'is struck with its county, and its participants bear their share of every cent of it, once'] },
++  { owner: 'buyers of a part by title', takes: 'their exact share of the bank’s file, every month to its end', test: ['shocks-parts', 'is struck once with the bank’s own file, and holds its exact share of it every month to the end'] },
++  { owner: 'investors in guaranteed parts', takes: 'nothing on a default: it is bought back once, and the guarantor pays', test: ['shocks-parts', 'are struck by the whole file, the investors’ part and the bank’s: what defaults of theirs is bought back once'] },
++  { owner: 'lending', takes: 'nothing is lent from an office that is shut, so less is made, paid off and sold', posts: ['loans.feesEarned', 'loans.servicingFees', 'loans.originated', 'loans.principalRepaid'] },
++  { owner: 'rebuilding loans', takes: 'a quarter of the damage is borrowed in the county over thirty-four months, once, from whoever lends there', test: ['shocks-money', 'lend what is rebuilt on top of the rest, once: a market not named is as it was, and one with no lender lends none'] },
+   { owner: 'offices', takes: '40% of what was destroyed of its own, and clearing up', posts: ['operations.storms'] },
++  { owner: 'satisfaction', takes: 'one shock, by the struck counties’ part of the bank’s deposits, where offices shut', test: ['shocks-offices', 'cost satisfaction once, by the struck counties’ part of the bank’s deposits'] },
+   { owner: 'the bank’s running costs', takes: 'what its month costs by its size and its branches’ work, as in any month', posts: ['opex.paid', 'operations.paid', 'operations.losses'] },
++  { owner: 'other banks', takes: 'their loans in the county fall behind, by what each lends there; their deposits and lending move with the county', test: ['shocks-industry', 'the other banks’ loans fall behind by what each lends in the struck county, from its offices there or from elsewhere (B4, M8)'] },
++  { owner: 'the group’s insurer', takes: 'its policyholders’ insured losses, from the one draw', posts: ['insurer.claims', 'insurer.settlement'] },
++  { owner: 'the reinsurer', takes: 'what a storm costs the insurer over what it keeps, to the limit of the cover', posts: ['insurer.borne'] },
+   { owner: 'the group’s agency', takes: 'no contingent commission on what it places in a struck county that month, and the policies its shut and shaken counties do not bring', posts: ['business.insurance'] },
+   { owner: 'taxes', takes: 'their share of all of it', posts: ['tax.current', 'tax.deferred'] },
+   { owner: 'the parent', takes: 'its companies’ months, once, at its own equity', posts: ['entity.pickup', 'parent.equityMethod'] },
+ ];
+-/** Owners who take nothing of their own, and why. Their files read of a storm only whether a line is interrupted. */
++/** Owners who take nothing of their own, by the desk's file, and why. Their files read of a storm only whether a line is interrupted. */
+ const NOTHING: Readonly<Record<string, string>> = {
+   servicing: 'the loans are others’: what falls behind is advanced as in any month',
+   securitization: 'the trusts’ loans are others’; what the bank keeps of a pool is loans of its own',
+   equipment: 'leases fall behind through the credit cycle, which a storm moves by the county’s jobs',
+   'lease-book': 'as above',
++  warehouse: 'its borrowers are lenders elsewhere, and what they pledge is theirs to insure',
++  abl: 'its borrowers’ receivables and stock are no buildings, and are counted anew each month',
++  ndfi: 'its borrowers are funds and lenders, secured on their own books',
++  correspondent: 'its customers are banks of other places',
+   community: 'holdings are at cost, and their projects are insured to their lenders',
+   'community-book': 'as above',
+   'community-funds': 'as above',
+   'title-company': 'files come from closings, which stop with the office',
+   'title-company-book': 'as above',
++  'data-services-book': 'its clients are banks of other places; no storm is an outage of its platform',
+   trust: 'clients’ assets are not in the county’s buildings',
+   brokerage: 'as above',
+   'brokerage-books': 'as above',
+   wealth: 'as above',
++  dealer: 'as above',
++  'capital-markets': 'issuers’ securities are priced by the markets, not by a county',
++  'capital-markets-book': 'as above',
+   swaps: 'rates alone move them',
+   'swap-book': 'as above',
+   mortgage: 'closings come through the counties’ markets',
+   sba: 'as above; its loans are the bank’s loans',
++  treasury: 'customers and their balances come through the counties’ markets',
++  cards: 'as above',
++  issuing: 'as above; its loans are the bank’s loans, and on no property',
++  merchant: 'its merchants come through the counties’ markets',
++  baas: 'programs are not of a county',
+ };
+ 
+ const Q = bankConfig.shocks;
+@@ -73,14 +109,16 @@ const bySource = (ledger: Ledger, at: number) => {
+   }
+   return all;
+ };
+-const LEDGERS: Readonly<Record<string, (s: GameState) => Ledger>> = {
+-  bank: (s) => s.bank.ledger,
+-  insurer: (s) => need(s.entityBooks?.children[0]).ledger,
+-  agency: (s) => need(s.entityBooks?.children[1]).ledger,
+-  parent: (s) => need(s.organization.parent).ledger,
+-};
+-/** Each ledger's differences of the month, account by account, for the sources asked for. */
+-function differences(of: (s: GameState) => Ledger, wanted: (source: string) => boolean) {
++type Of = (s: GameState) => Ledger;
++/** One month with a storm in it beside the same month without. */
++interface Scene {
++  readonly hit: GameState;
++  readonly twin: GameState;
++  readonly month: number;
++  readonly ledgers: Readonly<Record<string, Of>>;
++}
++/** A ledger's differences of the month, account by account, for the sources asked for. */
++function differences({ hit, twin, month }: Scene, of: Of, wanted: (source: string) => boolean = () => true) {
+   const [a, b] = [bySource(of(hit), month), bySource(of(twin), month)];
+   const sums = new Map<number, number>();
+   const moved: string[] = [];
+@@ -99,38 +137,131 @@ function differences(of: (s: GameState) => Ledger, wanted: (source: string) => b
+ }
+ /** Closing the month carries the income accounts into retained earnings: no owner of anything. */
+ const CLOSE = 'close.netIncome';
+-/** Whether a table accounts for every cent of difference in every ledger of the group. */
+-function traced(table: typeof TABLE): boolean {
+-  const known = new Set([CLOSE, ...table.flatMap((row) => row.posts)]);
+-  return Object.values(LEDGERS).every((of) => {
+-    const { sums } = differences(of, (source) => known.has(source));
+-    return of(hit).balances.every((value, i) => value - need(of(twin).balances[i]) === (sums.get(i) ?? 0));
++/** Whether a table accounts for every cent of difference in every ledger of a scene. */
++function traced(table: readonly Row[], scene: Scene): boolean {
++  const known = new Set([CLOSE, ...table.flatMap((row) => row.posts ?? [])]);
++  return Object.values(scene.ledgers).every((of) => {
++    const { sums } = differences(scene, of, (source) => known.has(source));
++    return of(scene.hit).balances.every((value, i) => value - need(of(scene.twin).balances[i]) === (sums.get(i) ?? 0));
+   });
+ }
++const child = (i: number): Of => (s) => need(s.entityBooks?.children[i]).ledger;
++const bank: Of = (s) => s.bank.ledger;
++const parent: Of = (s) => need(s.organization.parent).ledger;
++const group: Scene = { hit, twin, month, ledgers: { bank, insurer: child(0), agency: child(1), parent } };
++
++/** An insurer whose reinsurer bears something, beside the same company on a coast without storms. */
++const reinsured: Scene = (() => {
++  const [coast, still] = [marketBench(base, stormAssets(0.6, 0.05)), marketBench(base, stormAssets(0, 0.05))];
++  const s = coast.writer(undefined, 700_000_000);
++  const book = () => need(s.entityBooks?.insurers?.[0]);
++  for (let i = 0; i < 30; i++) {
++    s.compliance.strength.fill(0.95);
++    const offer = book().cover ? undefined : coast.engine.insurerCover(s, 1, { retention: 50_000_000, limit: 800_000_000 })[1];
++    if (offer) coast.engine.submitDecisions(s, { insurer: { id: 1, month: s.meta.monthIndex, cover: offer } });
++    const calmly = structuredClone(s);
++    coast.play(s);
++    if (!book().history.at(-1)?.work?.cession?.borne) continue;
++    still.play(calmly);
++    return { hit: s, twin: calmly, month: s.meta.monthIndex - 1, ledgers: { bank, insurer: child(0), parent } };
++  }
++  throw new Error('no storm the reinsurer bore a part of');
++})();
++/** A processor for other banks at work, in a month a storm strikes. */
++const served: Scene = (() => {
++  const [still, coast] = [calmConfig, base].map((config) => processing.bench({ ...config, dataServices: processing.QUIET.dataServices }, true, assets)) as [ReturnType<typeof processing.bench>, ReturnType<typeof processing.bench>];
++  const s = still.working();
++  still.send(s, { signs: processing.ask(s, { accounts: 5300 }, { accounts: 2000 }).map(processing.paper) });
++  still.play(s, 6);
++  for (let i = 0; i < 24; i++) {
++    const at = s.meta.monthIndex;
++    const x = structuredClone(s);
++    coast.play(x);
++    still.play(s);
++    if (x.shocks?.struck.some((row) => row.month === at)) return { hit: x, twin: s, month: at, ledgers: { bank, processor: child(0), parent } };
++  }
++  throw new Error('no storm');
++})();
++/** A credit the bank leads on an office building, by itself and with a part sold on by title: struck in its own county. */
++const shared = (sold: boolean): Scene & { readonly parts: (s: GameState) => { mine: number; theirs: number; stage: number } } => {
++  const x = landlord({ ...propertyConfig, shocks: { ...base.shocks, late: { ...Q.late, property: 10, other: 10, most: 1, troubled: 1 } } });
++  if (sold) {
++    x.selldown();
++    x.submit({ loanActions: [] });
++  }
++  const right = need(sold ? x.led().find((entry) => entry.loan.placements?.length) : x.led()[0]);
++  const id = need(right.loan.primary).loan;
++  const file = (s: GameState) => need(s.bank.loans.material.loans.find((loan) => loan.id === id));
++  const { s } = x;
++  const at = s.meta.monthIndex;
++  const calmly = structuredClone(s);
++  s.shocks = { struck: [{ month: at, county: file(s).county, hazard: 'hurricane', damage: 0.3, value: 5e9 }] };
++  x.go();
++  x.go(1, calmly);
++  const parts = (g: GameState) => ({ mine: file(g).balance, theirs: need(x.led(g).find((entry) => entry.loan.id === right.loan.id)).loan.balance - file(g).balance, stage: file(g).stage });
++  return { hit: s, twin: calmly, month: at, ledgers: { bank }, parts };
++};
++const [led, titled] = [shared(false), shared(true)];
++const SCENES: Readonly<Record<string, Scene>> = { 'an insurer, an agency and a parent': group, 'a reinsurer that bears a part': reinsured, 'a processor at work': served, 'a credit led with others': led, 'and a part of it sold by title': titled };
+ 
+ describe('one storm, every owner’s part once (E1)', () => {
+-  it('traces every cent by which the group’s books differ from the same month without it to one row of the table', () => {
+-    expect(traced(TABLE)).toBe(true);
+-    const posts = TABLE.flatMap((row) => row.posts);
++  it.each(Object.keys(SCENES))('traces every cent by which the books differ from the same month without it to one row: %s', (name) => {
++    const scene = need(SCENES[name]);
++    const known = new Set([CLOSE, ...TABLE.flatMap((row) => row.posts ?? [])]);
++    expect(Object.values(scene.ledgers).flatMap((of) => differences(scene, of).moved.filter((source) => !known.has(source)))).toEqual([]);
++    expect(traced(TABLE, scene)).toBe(true);
++  });
++  it('gives each posting to one owner, and says of each owner what it posts or which test holds its part', () => {
++    const posts = TABLE.flatMap((row) => row.posts ?? []);
+     expect(new Set(posts).size).toBe(posts.length);
++    for (const row of TABLE) expect(!!row.posts || !!row.test, row.owner).toBe(true);
++    const dir = import.meta.dirname;
++    for (const { owner, test } of TABLE) if (test) expect(readFileSync(join(dir, `${test[0]}.test.ts`), 'utf8').includes(`it('${test[1]}'`), owner).toBe(true);
+   });
+-  it.each(TABLE.map((row) => row.owner))('fails without %s', (owner) => {
+-    expect(traced(TABLE.filter((row) => row.owner !== owner))).toBe(false);
++  it.each(TABLE.flatMap((row) => (row.posts ? [row.owner] : [])))('fails without %s', (owner) => {
++    const less = TABLE.filter((row) => row.owner !== owner);
++    expect(Object.values(SCENES).every((scene) => traced(less, scene))).toBe(false);
+   });
+   it('books the bank’s own repairs once, and nothing for them in any company of the group', () => {
+-    const storms = (of: (s: GameState) => Ledger, s: GameState) => of(s).journal.filter((entry) => entry.period === month && entry.source === 'operations.storms').length;
+-    expect(Object.values(LEDGERS).map((of) => storms(of, hit))).toEqual([1, 0, 0, 0]);
+-    expect(Object.values(LEDGERS).map((of) => storms(of, twin))).toEqual([0, 0, 0, 0]);
++    const storms = (of: Of, s: GameState) => of(s).journal.filter((entry) => entry.period === month && entry.source === 'operations.storms').length;
++    expect(Object.values(group.ledgers).map((of) => storms(of, hit))).toEqual([1, 0, 0, 0]);
++    expect(Object.values(group.ledgers).map((of) => storms(of, twin))).toEqual([0, 0, 0, 0]);
+   });
+   it('is the insurer’s from the one draw: its month is the same whether the nation’s storms are drawn or its state’s alone', () => {
+-    expect(differences(LEDGERS['insurer'] as (s: GameState) => Ledger, () => true).moved).toEqual([]);
++    expect(differences(group, child(0)).moved).toEqual([]);
+     expect(need(hit.entityBooks?.insurers?.[0]?.history.at(-1)?.work).storms).toBeTruthy();
+   });
++  it('leaves the insurer what it keeps of a storm and the reinsurer the rest, once', () => {
++    const { chart } = stormy.engine.catalog;
++    const work = (s: GameState) => need(s.entityBooks?.insurers?.[0]?.history.at(-1)?.work);
++    const borne = need(work(reinsured.hit).cession).borne;
++    expect(borne).toBeGreaterThan(0);
++    const { sums } = differences(reinsured, child(0), (source) => source !== CLOSE);
++    const claims = need(sums.get(leafOf(chart, '8396')));
++    expect(sums.get(leafOf(chart, '8397'))).toBe(-borne);
++    expect(claims - borne).toBe(need(need(reinsured.hit.entityBooks?.insurers?.[0]).cover).retention);
++    expect(need(work(reinsured.twin).cession).borne).toBe(0);
++  });
++  it('is no outage of the processor: its month, its clients’ and its bills are the same', () => {
++    const last = (s: GameState) => processing.last(s);
++    expect(last(served.hit).accounts).toBeGreaterThan(0);
++    expect(last(served.hit)).toEqual(last(served.twin));
++    expect(last(served.hit).hours).toBe(0);
++  });
++  it('moves no cent between the bank and those who hold parts of a credit in the month it strikes: the file falls behind whole', () => {
++    for (const scene of [led, titled]) {
++      const [a, b] = [scene.parts(scene.hit), scene.parts(scene.twin)];
++      expect([a.mine, a.theirs]).toEqual([b.mine, b.theirs]);
++      expect(a.theirs).toBeGreaterThan(a.mine);
++      expect([a.stage, b.stage]).toEqual([LATE.troubled, PAYING]);
++    }
++  });
+   it('leaves those who take nothing of their own out of it: they read no storm', () => {
+     const dir = join(import.meta.dirname, '../src/businesses');
+     const reads = readdirSync(dir).filter((file) => /from '\.\.\/shocks\/(?!interrupted')/.test(readFileSync(join(dir, file), 'utf8')));
+-    // The agency's struck counties, the processor's platforms, and the insurer's storms (whose own model the nation's is).
++    for (const name of Object.keys(NOTHING)) expect(readdirSync(dir), name).toContain(`${name}.ts`);
+     for (const name of Object.keys(NOTHING)) expect(reads, name).not.toContain(`${name}.ts`);
++    // The agency's struck counties alone, and the insurer's storms, whose own model the nation's is.
+     expect(reads).toEqual(expect.arrayContaining(['agency-validation.ts', 'clearing.ts']));
+   });
+ });
+diff --git a/denovo/packages/sim/test/syndication-conditions.test.ts b/denovo/packages/sim/test/syndication-conditions.test.ts
+index 9b247dd2..5cf5abf3 100644
+--- a/denovo/packages/sim/test/syndication-conditions.test.ts
++++ b/denovo/packages/sim/test/syndication-conditions.test.ts
+@@ -138,6 +138,7 @@ describe('the room the desk has left', () => {
+ });
+ 
+ describe('projections of a bank with a desk', () => {
++  // 2026-12-25, Stage 33: the loan origination provider fails in this seed's first month: $10,000, and customers put out. Before: 0.
+   it('reconciles the six earnings effects and the capital path of a wind-down on the common months', () => {
+     // The producer has joined and nothing is led: a runoff pays notice and termination once and then nothing.
+     const s = clone(staffed);
+@@ -147,7 +148,7 @@ describe('projections of a bank with a desk', () => {
+     expect(v.result.ok).toBe(true);
+     expect(engine.hash(s)).toBe(before);
+     const base = need(v.baseline), draft = need(v.forecast), impact = impactBetween(base, draft);
+-    expect(impact).toMatchObject({ months: 6, closesBank: false, driver: 'noninterestExpense', provision: 0, noninterestIncome: 0, securitiesGains: 0 });
++    expect(impact).toMatchObject({ months: 6, closesBank: false, driver: 'noninterestExpense', provision: 0, noninterestIncome: 0.01, securitiesGains: 0 });
+     // Net income moves by the six effects and nothing else, to the cent.
+     const sixth = impact.netInterestIncome - impact.provision + impact.noninterestIncome + impact.securitiesGains - impact.noninterestExpense - impact.incomeTax;
+     expect(Math.round(impact.netIncome * 100)).toBe(Math.round(sixth * 100));
+diff --git a/denovo/packages/sim/test/syndication-reconciliation.test.ts b/denovo/packages/sim/test/syndication-reconciliation.test.ts
+index abbf5994..549bf783 100644
+--- a/denovo/packages/sim/test/syndication-reconciliation.test.ts
++++ b/denovo/packages/sim/test/syndication-reconciliation.test.ts
+@@ -28,7 +28,7 @@ const codeOf = (run: () => unknown) => {
+ };
+ const part = (id: number, amount: number): ParticipationOffer => ({ id, kind: 1, lead: 'nearby:0', borrower: 'Invented Borrower ' + id, industry: 0, product: BOUGHT, tier: 1, amount, share: 0.25, spread: 0.03, expires: 999, odds: 0.12, lemon: false });
+ function lead(s: GameState, multiple = 4) {
+-  ask(s, 'ci_term', multiple * legalOf(s));
++  ask(s, 'ci_term', Math.floor(multiple * legalOf(s)));
+   play(s);
+ }
+ const SPANS = ['month', 'quarter', 'ytd', 'trailing'] as const, METHODS = ['revenue', 'rwa'] as const;
+@@ -58,7 +58,8 @@ const grown = (() => {
+   play(s, 2);
+   lead(s, 3);
+   play(s, 5);
+-  lead(s, 5);
++  // 2026-12-25, Stage 33: 4.99 in place of 5. At five times its limit the half of the limit the bank holds is a tenth of the credit, the least an agent may, and a cent's rounding decides whether it leads.
++  lead(s, 4.99);
+   return s;
+ })();
+ 
+diff --git a/denovo/packages/sim/test/title-company-study.test.ts b/denovo/packages/sim/test/title-company-study.test.ts
+index a42942f7..3c5ac435 100644
+--- a/denovo/packages/sim/test/title-company-study.test.ts
++++ b/denovo/packages/sim/test/title-company-study.test.ts
+@@ -10,6 +10,7 @@ import {allocate,fact,unpack} from '../src/businesses/profit';
+ type Fact=ReturnType<typeof allocate>[number];
+ 
+ const {catalog:c}=createEngine(bankConfig,{checkInvariants:false});
++// 2026-12-25, Stage 33: the loan origination provider fails in this seed's first month: $10,000, and customers put out. Before: 3009530, 3027753, 3115950, 3276730, 7169042, 7226191, 7275463, 7475169.
+ it('agrees with a worksheet of its own on every case, keeps its bands, and tells every miss (C5)',()=>{
+  expect({title:titleCompanyConfig.bands.title,settlement:titleCompanyConfig.bands.settlement,months:titleCompanyConfig.bands.months}).toEqual(BANDS);
+  const z=study(c),own=z.ownCosts,both=[z.wouldCarryByRevenue,z.wouldCarryByRiskWeight];
+@@ -21,7 +22,7 @@ it('agrees with a worksheet of its own on every case, keeps its bands, and tells
+  expect(both.map(inShort)).toEqual([[[25,[25,26,29],null,'above','never'],[148,[148,151,160],null,'above','never']],[[24,[24,26,27],73,'above','late'],[146,[146,151,159],null,'above','never']]]);
+  expect(both.map(x=>[x.files,x.months])).toEqual([[{above:56,never:16},{late:3,never:67,within:2}],[{above:56,never:16},{late:2,never:66,within:4}]]);
+  expect(both.map(x=>x.baseWithThreeClosersShare?.map(r=>r?.breakEven))).toEqual([[54,null],[49,null]]);expect(both.every(x=>x.each.length===72)).toBe(true);
+- expect(z.commonCostsAMonth).toEqual([{kind:'policies',closers:1,revenue:3276730,rwa:3027753},{kind:'policies',closers:3,revenue:7475169,rwa:7226191},{kind:'closings',closers:1,revenue:3115950,rwa:3009530},{kind:'closings',closers:3,revenue:7275463,rwa:7169042}]);
++ expect(z.commonCostsAMonth).toEqual([{kind:'policies',closers:1,revenue:3276368,rwa:3027359},{kind:'policies',closers:3,revenue:7474149,rwa:7225140},{kind:'closings',closers:1,revenue:3115601,rwa:3009165},{kind:'closings',closers:3,revenue:7274500,rwa:7168065}]);
+ });
+ it('takes the common costs from the management accounts, which charge the company none and would share out the same sum (C4, C5)',()=>{
+  for(const [closers,sellsPolicies] of [[1,true],[3,true],[1,false]] as const){
+diff --git a/denovo/packages/sim/test/trust.test.ts b/denovo/packages/sim/test/trust.test.ts
+index 9420b008..9049bbc3 100644
+--- a/denovo/packages/sim/test/trust.test.ts
++++ b/denovo/packages/sim/test/trust.test.ts
+@@ -119,6 +119,7 @@ it('collects half a monthly minimum for 25 admissions, reverses the uncollected
+   expect(last(s).queue).toBeGreaterThan(0);
+   expect(last(s).won).toBe(0);
+ });
++// 2026-12-25, Stage 33: the loan origination provider fails in this seed's first month: $10,000, and customers put out. Before: -756, 1306537601, 4443169178, 146.0369155578192, -11779259, 1481219891, 3778915, 3779696, 5035690749.
+ it('delivers every service once, separates collective interests, and discharges duties after runoff', () => {
+   const r = trustExample();
+   const h = need(r.closes?.find((x) => x.month === 50));
+@@ -165,22 +166,22 @@ it('delivers every service once, separates collective interests, and discharges
+   expect(r.study.recoveries).toBe(7);
+   const after = need(r.closes?.find((x) => x.month === 51)?.trust);
+   expect(after).toMatchObject({
+-    collective: 1306537601,
+-    total: 4443169178,
++    collective: 1305893937,
++    total: 4442927867,
+     gross: 0,
+-    income: -756,
++    income: -755,
+     claim: 0,
+   });
+   const live = need(r.view?.economics);
+   for (const curve of live.curves) {
+     assertTrustCurve(curve);
+-    expect(curve.accountsPerUnit * h.stock).toBeCloseTo(146.0369155578192, 9);
++    expect(curve.accountsPerUnit * h.stock).toBeCloseTo(145.9213587850433, 9);
+     expect(curve.observed).toMatchObject({
+-      aum: 5035690749,
+-      collective: 1481219891,
+-      billed: 3779696,
+-      income: 3778915,
+-      pretax: -11779259,
++      aum: 5035436147,
++      collective: 1480487857,
++      billed: 3777289,
++      income: 3776509,
++      pretax: -11502810,
+     });
+     if (curve.cost === 1) expect(curve.contribution).toBe(curve.observed.pretax);
+     expect(curve.attainable).toBe(false);
+@@ -367,11 +368,12 @@ it('caps lift-out wins at consented portable relationships and charges signing o
+   expect(record(s).accounts).toBeCloseTo(last(s).stock);
+ });
+ 
++// 2026-12-25, Stage 33: the loan origination provider fails in this seed's first month: $10,000, and customers put out. Before: 898590090.
+ it('carries invested collective interests through an outage, recovery, runoff and signed transfer', () => {
+   const s = engine.load(initial);
+   attach(s, 'collective');
+   play(s, 4);
+-  expect(record(s).collective).toBe(898590090);
++  expect(record(s).collective).toBe(898062302);
+   const partial = { ...last(s), served: last(s).stock / 2 };
+   const firstFund = statement(c, partial, contract, 1, desk(s).history.at(-2)?.trust, {
+     ...record(s).inputs,
+diff --git a/denovo/packages/sim/test/warehouse-corrections.test.ts b/denovo/packages/sim/test/warehouse-corrections.test.ts
+index c0c62e58..5583bea8 100644
+--- a/denovo/packages/sim/test/warehouse-corrections.test.ts
++++ b/denovo/packages/sim/test/warehouse-corrections.test.ts
+@@ -123,10 +123,11 @@ it('rechecks eligibility and current marked advance before remittance', () => {
+     expect(p.fee).toBe(Math.round(p.amount / 800));
+   }
+ });
++// 2026-12-25, Stage 33: the loan origination provider fails in this seed's first month: $10,000, and customers put out. Before: 739526311.
+ it('rejects changed lock and capacity even with a refreshed input check and no change in awards', () => {
+   const s = active();
+   const x = current(s), u = x.input;
+-  expect(u.cash).toBe(739526311);
++  expect(u.cash).toBe(689499424);
+   for (const field of ['cash', 'capital', 'leverage', 'cet1', 'total', 'aggregate', 'single'] as const) {
+     const v = u[field];
+     u[field] = field === 'cash' ? 0 : v + 1;
+@@ -147,11 +148,13 @@ it('rejects changed lock and capacity even with a refreshed input check and no c
+ });
+ // 2026-12-23, 9.27: the other banks now sell loans to one another, which moves the desk's allocated costs by up to $0.60.
+ // With their listings off, the pins before stand: [139903990, 142573247] and [113559007, 116378106].
++// 2026-12-25, Stage 33: the loan origination provider fails in this seed's first month: $10,000, and customers put out. Before: peaks 1320664230, 51555981, 1219644026, 1219123723;
++// losses [135291412, 138249825], [134830931, 134830931], [139903930, 142573188], [113558954, 116378052]. In the third the bank no longer runs lean when the desk hires, and it takes both lenders at once.
+ it.each([
+-  { replace: false, competing: false, retain: true, stock: 13, peak: 1320664230, losses: [135291412, 138249825] },
+-  { replace: false, competing: false, retain: false, stock: 0, peak: 51555981, losses: [134830931, 134830931] },
+-  { replace: true, competing: false, retain: true, stock: 12, peak: 1219644026, losses: [139903930, 142573188] },
+-  { replace: true, competing: true, retain: true, stock: 12, peak: 1219123723, losses: [113558954, 116378052] }
++  { replace: false, competing: false, retain: true, stock: 13, peak: 1320611885, losses: [134922015, 137907857] },
++  { replace: false, competing: false, retain: false, stock: 0, peak: 51502227, losses: [134569687, 134569687] },
++  { replace: true, competing: false, retain: true, stock: 12, peak: 1227239582, losses: [159794253, 162451960] },
++  { replace: true, competing: true, retain: true, stock: 12, peak: 1219061192, losses: [114485766, 117300348] }
+ ])('ties actual installation, replacement $replace, competing $competing, retain $retain', args => {
+   const x = installed(args.replace, args.competing, args.retain);
+   expect(x.peak).toBe(args.peak);
+diff --git a/denovo/packages/sim/test/warehouse.test.ts b/denovo/packages/sim/test/warehouse.test.ts
+index 8acc09ba..23b7d2c7 100644
+--- a/denovo/packages/sim/test/warehouse.test.ts
++++ b/denovo/packages/sim/test/warehouse.test.ts
+@@ -87,6 +87,7 @@ it.each(['partner', 'liftout'] as const)('uses the %s agreement once and retains
+     expect(x.partner).toBeGreaterThan(0);
+   } else expect(desk(s)?.history.reduce((v, h) => v + h.moved, 0)).toBe(6);
+ });
++// 2026-12-25, Stage 33: the loan origination provider fails in this seed's first month: $10,000, and customers put out. Before: -13561010.
+ it('rebuilds day weights and matches actual principal, deferred fees, FTP, RWA and both reserve legs', () => {
+   const s = active(), x = statement(s), h = need(row(s)), prior = need(desk(s)?.history.at(-2));
+   const r = periodRecord(s.bank.ledger, 21);
+@@ -118,7 +119,7 @@ it('rebuilds day weights and matches actual principal, deferred fees, FTP, RWA a
+   expect(s.bank.loans.sales.cost[i]).toBe(0);
+   expect(s.bank.loans.grid.interbank).toBeUndefined();
+   expect(engine.profitability(s, { span: 'month', method: 'revenue' }).health.find(f => f.name === line)).toMatchObject({
+-    ftp: -3284825, interestIncome: 6289244, fees: 0, rwa: 797565838, provision: -16483, pretax: -13561010, operational: 11320639
++    ftp: -3284825, interestIncome: 6289244, fees: 0, rwa: 797565838, provision: -16483, pretax: -13514292, operational: 11320639
+   });
+ });
+ it('conserves rival demand, unique pledged pools and simultaneous opening and takeout capacity', () => {
+diff --git a/denovo/packages/sim/test/wealth-corrections.test.ts b/denovo/packages/sim/test/wealth-corrections.test.ts
+index e06dbca4..bc78423f 100644
+--- a/denovo/packages/sim/test/wealth-corrections.test.ts
++++ b/denovo/packages/sim/test/wealth-corrections.test.ts
+@@ -10,6 +10,7 @@ function need<T>(v: T | undefined | null) {
+   if (v === null || v === undefined) throw Error('Missing close');
+   return v;
+ }
++// 2026-12-25, Stage 33: the loan origination provider fails in this seed's first month: $10,000, and customers put out. Before: 21.42427337, 0.02827078.
+ it.each([0, 0.5, 1])('denominates six portable clients in households with large dollar share %s', (large) => {
+   const s = portableBook(large, true);
+   const d = need(s.entityBooks?.services?.desks[0]);
+@@ -22,8 +23,8 @@ it.each([0, 0.5, 1])('denominates six portable clients in households with large
+   expect(h.moved).toBeCloseTo(6 / density, 8);
+   expect(w.cross).toBeCloseTo(h.cross * density, 8);
+   // Identical household sources in each uncapped contest.
+-  expect(w.cross).toBeCloseTo(21.42427337, 6);
+-  expect(w.marketingWins).toBeCloseTo(0.02827078, 6);
++  expect(w.cross).toBeCloseTo(20.75205005, 6);
++  expect(w.marketingWins).toBeCloseTo(0.02799626, 6);
+   expect(w.attorney + w.cpa).toBeCloseTo(0.16201877, 6);
+   expect(w.attorney + w.cpa + w.marketingWins).toBeCloseTo(h.referrals * density, 8);
+   expect(w.newClients).toBeCloseTo(h.won * density, 8);
