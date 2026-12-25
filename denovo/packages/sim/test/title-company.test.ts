@@ -38,6 +38,8 @@ describe('files follow the bank’s own closings (B1, B3, B5, B7)',()=>{
   expect([first.opened,first.closed,first.cancelled,first.open]).toEqual([[10,0],[0,0],[10,0],[0,0]]);
   const on=moveFiles(bankConfig,5,plan,{lots:lots(20*T,.5),closed:0,left:20*T},emptyBook(),0),book={...emptyBook(),...on};
   expect(on.open).toEqual([5,5]);
+  // One loan of twenty closes: no whole file of ten has yet left with it.
+  expect(moveFiles(bankConfig,6,plan,{lots:[],closed:T,left:19*T},book,0)).toMatchObject({closed:[0,0],open:[5,5]});
   // Of the bank's twenty, eight close, eight fall through and four wait.
   const next=moveFiles(bankConfig,6,plan,{lots:[],closed:8*T,left:4*T},book,0);
   expect([next.closed,next.cancelled,next.open]).toEqual([[2,2],[2,2],[1,1]]);

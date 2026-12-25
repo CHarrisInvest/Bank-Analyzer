@@ -74,8 +74,10 @@ describe('the wait (A3, D3)',()=>{
 describe('losing the standing or the license (A4)',()=>{
  it('stops new files of a company that sells policies, finishes the open ones, and restarts only when asked after a cure',()=>{
   const s=fresh(),open=last(s).stock;failing(s);play(s);
-  expect(line(s).status).toBe('suspended');play(s);sound(s);
-  expect(last(s).opened).toEqual([0,0]);expect(sum(last(s).closed)).toBeGreaterThan(0);expect(open).toBeGreaterThan(0);
+  expect(line(s).status).toBe('suspended');sound(s);expect(open).toBeGreaterThan(0);
+  // The files that were open closed with their loans in that month, and none opened.
+  expect(last(s).opened).toEqual([0,0]);expect(sum(last(s).closed)+sum(last(s).cancelled)+last(s).stock).toBe(open);expect(sum(last(s).closed)).toBeGreaterThan(0);
+  play(s);sound(s);expect(last(s).opened).toEqual([0,0]);
   expect(b.allowed(s,b.act(s,'restart'))).toBe(false);
   failing(s,false);play(s);expect(line(s).status).toBe('suspended');
   sign(s,b.act(s,'restart'));play(s);sound(s);expect(sum(last(s).opened)).toBeGreaterThan(0);

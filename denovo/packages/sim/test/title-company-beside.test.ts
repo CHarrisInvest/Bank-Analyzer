@@ -62,6 +62,19 @@ describe('by state (A2)',()=>{
   while(s.meta.monthIndex<filed+27){expect(last(s).states).toHaveLength(2);play(s);}
   play(s);expect(last(s).states).toEqual(['CA']);sound(s);expect(s.businesses.events.some(e=>e.message.includes('License in NV has run out'))).toBe(true);
  },40_000);
+ it('starts an early renewal where the old license ends, and files none signed in the month the company is wound down',()=>{
+  const ends:number[]=[];
+  for(let wait=0;wait<4&&!ends.length;wait++){
+   const s=engine.load(both);play(s,wait);sign(s,b.license(s,'NV'));play(s,4);
+   const first=need(desk(s).licenses[0]);if(!first.granted)continue;
+   while(s.meta.monthIndex<Number(first.expires)-q.state.months-1)play(s);
+   sign(s,b.license(s,'NV'));play(s,4);const next=need(desk(s).licenses[1]);
+   expect(next.due).toBe(Number(first.expires)-1);if(next.granted)ends.push(Number(next.expires)-Number(first.expires));
+  }
+  expect(ends).toEqual([q.state.life]);
+  const s=engine.load(both);sign(s,b.license(s,'NV'));sign(s,b.act(s,'runoff'));sound(s);play(s);sound(s);
+  expect(desk(s).licenses).toEqual([]);expect(last(s).filing).toBe(0);
+ },40_000);
  it('takes a refusal, and waits six months before asking again',()=>{
   const s=engine.load(both);sign(s,b.license(s,'NV'));play(s,3);
   // Nothing is likely to be granted to a bank under a formal agreement.
