@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1022,
+  "sequence": 1023,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-25T17:08:44.917Z"
+    "heartbeat": "2026-12-25T17:14:45.527Z"
   },
   "base": "7bb1b891d864332a275548a263a5be87ad85fd09",
   "candidate": "65b38b608caf103f912f3b8eb0ec293ec6fef02f",
@@ -4858,6 +4858,13 @@
       "sha256": "76734f2bdd0b66f7ac27898b60aff292d5bcbcea0d5e00d4fc89323d33096f3a"
     },
     {
+      "path": "s31-u1-report.md",
+      "mode": "100644",
+      "blob": "39edbfd7ff0dbcc3be7fa18491b2d79fd55b2f60",
+      "bytes": 12503,
+      "sha256": "dc19b3b279289b416be123f3c4b444c47a921c0ce9a4f2ca4ce32c9c9da60e0b"
+    },
+    {
       "path": "s31-v1-freeze.mts.txt",
       "mode": "100644",
       "blob": "dd86be3e4972b68961493427926527771cf4ba0e",
@@ -5407,7 +5414,8 @@
       "FAIL, Stage 31, second full review, reviewer t1 (money, tax, reports, study) on tree 984e4259: F1, the break-even study's common costs are a flat $5,000 a month with no source, where the measured share is $30,000 to $75,000. Books, tax and reports right to the cent in 20 games of 850 months. F2 non-blocking: a partner's office counts one employee. See s31-t1-report.md.",
       "FAIL, Stage 31, second full review, reviewer t2 (authority, orders, saves, tests, merge) on tree 984e4259: F1, an office in one of five Pacific territories makes a title company's book invalid, so the month stops or the save is refused (title-company.ts:355). Eleven rules without a test; two small points. See s31-t2-report.md.",
       "PASS, Stage 31, recheck of round 2 by t1 (study, guidance, partner's office) on tree e418c63a: all eight shares and 72 cases on three bases agree with an outside worksheet; nothing moves in cost, capital, tax or ledger. See s31-t1-recheck.md.",
-      "PASS, Stage 31, recheck of round 2 by t2 (Pacific places, new tests) on tree e418c63a: whole lives in all five places; 15 of 16 rules taken out were caught. R1 (an altered save of a closed company) and R2 (one line of test) non-blocking. See s31-t2-recheck.md."
+      "PASS, Stage 31, recheck of round 2 by t2 (Pacific places, new tests) on tree e418c63a: whole lives in all five places; 15 of 16 rules taken out were caught. R1 (an altered save of a closed company) and R2 (one line of test) non-blocking. See s31-t2-recheck.md.",
+      "PASS on the whole of Stage 31, fresh reviewer u1, tree e418c63a (every row of the checklist, games of 60 to 66 months, 32 months on supplied data in CA, NV and MP, 299 months of group capital by hand, 108 forecast months the same as played). Non-blocking: capital at the parent's very limit is signed and refused, short by its own bills of the month (Stage 34); three rules without a test (being added). See s31-u1-report.md."
     ],
     "openItems": [
       "Every open item of STATUS with the destination written there; for Stage 34: 31, 37, 42, 48, 49, 50.",
@@ -5421,17 +5429,19 @@
       "For Stage 34, the owner's decision: what a company the bank itself owns owes is added back to the bank's risk-weighted assets, for merchantSub, leasing, securitizationOffice, swapOffice and cdc at once; the load check then returns to its plain form.",
       "For Stage 34, from t2: a batch of capital orders, each within the holding company's free cash and together over it, is signed and refused whole at settlement, in every line.",
       "Before the owner, Stage 33: Q1, storms and failing suppliers in every game, the standard one included, with its two pins set again once; Q2, three units instead of four, the first two begun before Stages 31 and 32 are committed.",
-      "For Stage 34, from t2's recheck of Stage 31: an altered save can name an invented place for a title company that has closed (title-company.ts:109); nothing comes of it."
+      "For Stage 34, from t2's recheck of Stage 31: an altered save can name an invented place for a title company that has closed (title-company.ts:109); nothing comes of it.",
+      "For Stage 34, first: home construction loans kept one by one are recorded at their whole size while a twelfth is lent as they close (bank/material.ts formLoans against bank/loan-book.ts originateLoans; useAtClosing). From Phase 4 stage 7, 46c685c8. With the monthly checks on, a bank that offers construction_1to4 stops within months; in the player's build it plays on with a wrong record. No other product is drawn in steps. Not in the default game nor the chain. A repair moves losses, so it is reviewed as money.",
+      "For Stage 34, from u1: a title company's signing check takes the parent's free cash without the parent's bills of the month; an order within some $4,400 of all of it is signed and then refused at settlement. With the batches of capital."
     ],
     "blockers": [],
     "wholeStagePass": false,
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "t1 and t2 on the fixes, then a fresh final reviewer; GitHub on e418c63a; records; supplied game; W13; chain; commit"
+    "nextAction": "Four tests from the second session; W13; records; chain; commit Stage 31. Then Stage 32's full review"
   },
-  "parent": "27e3c6a1fa800fe179a1e1a79e5c7ee803be5d89",
+  "parent": "3c224808e461bb014a98f04136cc3e1c963db86f",
   "event": "save",
-  "nonce": "f2fbd4a7-7cbc-4e7c-94a1-0a25384f5d58",
-  "recordedAt": "2026-12-25T17:08:44.917Z"
+  "nonce": "4a7d7a77-1c93-4b3d-a094-97cdfa2c7359",
+  "recordedAt": "2026-12-25T17:14:45.527Z"
 }
