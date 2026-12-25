@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1107,
+  "sequence": 1108,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-25T23:26:57.795Z"
+    "heartbeat": "2026-12-25T23:39:00.272Z"
   },
   "base": "41129b21476af8cee75165e01edf85c3249983b5",
   "candidate": "29945d8ebb9d99e0313343c4ffeca3f79088bcbf",
@@ -6601,6 +6601,20 @@
       "sha256": "594a686951d798a19ef64173bbbbe02956937092a9a914a73e9760688199e553"
     },
     {
+      "path": "s34-u4-handoff.md",
+      "mode": "100644",
+      "blob": "e008e902620e930037fcebf4a1f74e89d848a500",
+      "bytes": 10388,
+      "sha256": "a447ffd9e9184607996f30ff8826bafa19ef3f8b3df0aaf8e1d48f433af3173e"
+    },
+    {
+      "path": "s34-u4.patch.txt",
+      "mode": "100644",
+      "blob": "930f3be6bcfe5d3a459c46e06bc8cc78f186db69",
+      "bytes": 257592,
+      "sha256": "30f6638bce34e0f61853691d5a0b160d5af4dc5901ede7384230ae0af10bda58"
+    },
+    {
       "path": "s34-u5-handoff.md",
       "mode": "100644",
       "blob": "d6267ad20d203b5e5d34c7c1fd628e5ed7cc2e29",
@@ -6871,7 +6885,8 @@
       "Stage 33 correction round 1 handed in at 670b799d (about 45 minutes with the older tests; s33-u3-handoff-b.md, s33-round-1.patch.txt), tree 1c62d6b6; rechecks by q1 and q2, whole run on GitHub.",
       "Stage 34 U6 step (c), 8fd18af: PASS by the same independent session, 25 December 2026, 23:01 UTC: both ratios exact in every month on five lines; weights, Tier 2 and the group unmoved; 4 of 4 errors caught.",
       "Owner, 25 December 2026, about 23:02 UTC: the agency bench's second carrier may be renamed (owner-answer-agency-carrier.md). The open item asked at 22:53 is closed.",
-      "Owner, 25 December 2026, about 23:25 UTC: no second chain where only tests or records changed after it passed, by script; and promised draws may use the bank's credit lines, in Stage 34 (owner-answers-chain-and-draws.md)."
+      "Owner, 25 December 2026, about 23:25 UTC: no second chain where only tests or records changed after it passed, by script; and promised draws may use the bank's credit lines, in Stage 34 (owner-answers-chain-and-draws.md).",
+      "Stage 34 U4 whole at 9a4cf44d and U6 whole at 752ca16 (s34-u4-handoff.md, s34-u6-handoff.md and their patches); the swap dealer's double failure to U4, promised draws on the credit lines to U6."
     ],
     "assumptions": [],
     "reviewFindings": [
@@ -6931,8 +6946,8 @@
     "ciCheck": null,
     "nextAction": "Fresh last review of Stage 33 (session of its own); W13; chain on GitHub; records; commit"
   },
-  "parent": "39a925aceff248c10dda0a0c5880f54b55f0b7a3",
+  "parent": "40ddacc1b45ee6215ff2f50c34560444ef2c1c25",
   "event": "save",
-  "nonce": "94a963a1-71ab-4da6-9c11-c96d39fbd636",
-  "recordedAt": "2026-12-25T23:26:57.795Z"
+  "nonce": "10584503-414e-4267-a97a-e95f7e87f55a",
+  "recordedAt": "2026-12-25T23:39:00.272Z"
 }
