@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1046,
+  "sequence": 1047,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-25T19:50:08.813Z"
+    "heartbeat": "2026-12-25T19:50:39.698Z"
   },
   "base": "06e7a26c436538de65400e2eaa087b21d2746f0b",
-  "candidate": "f56e89a3bd5fba0b2256bafa4cd58f8bf94bd359",
+  "candidate": "0ed024dbe6ae01a7cf99c82887183e80b6a427c9",
   "files": [
     {
       "path": "denovo/README.md",
@@ -355,11 +355,18 @@
       "sha256": "9a35452d6446db4f86b42abddfb183a288798644e682b70f81a3d7269621d445"
     },
     {
+      "path": "docs/spec/README.md",
+      "mode": "100644",
+      "blob": "61960da45e09d3b8f94faf14f9004275a426ba97",
+      "bytes": 7779,
+      "sha256": "a7517cbd7edfd0b7dd62961a9666c7012b195540966d060bb2aba7a005e5a542"
+    },
+    {
       "path": "docs/spec/RUNNING_A_PHASE.md",
       "mode": "100644",
-      "blob": "e402b7ba7a80484f221a5793bc37d62db8259729",
-      "bytes": 10091,
-      "sha256": "d1fc8421ab205ea5c30d83656a9ef1bdebb8951fe5e5e9b50173c124ff7f95f7"
+      "blob": "8b77e014454a9688b7fbac68752c53d2c10a00cc",
+      "bytes": 10169,
+      "sha256": "95f1bae09ccae151e51ffd1fff06f9ad558ea277a95cc529bebcdda89e368522"
     },
     {
       "path": "docs/spec/RUNNING_A_PHASE_TOOLS.md",
@@ -371,9 +378,9 @@
     {
       "path": "docs/spec/STATUS.md",
       "mode": "100644",
-      "blob": "b6b9a194f7e38dc9ca12d76c7fdcb4d72f5b4dd6",
-      "bytes": 324028,
-      "sha256": "01e9a8a983c8c6d0be0d7617968f3a14bb35f34c6390628ce85a2d34c4dd8800"
+      "blob": "f1a2e32e3cdd8d27caad2d0074aa88a60f42bfff",
+      "bytes": 324411,
+      "sha256": "d55fb4ff9a6efc401af1fad68fc9e569ba819cbdde7a201d1a5ed590f9dd428b"
     }
   ],
   "evidence": [
@@ -602,11 +609,25 @@
       "sha256": "9b7097405631eaf21f05a007d5ea69ee8420c762dbb28a3ab1acefb06a6e67fc"
     },
     {
+      "path": "owner-request-phase-10-note.md",
+      "mode": "100644",
+      "blob": "adca57a8da27f44f4d9ecf8c17d610516d0c9e4f",
+      "bytes": 421,
+      "sha256": "ce1ce3b4302ca83a7f47515e0c5735b43347a9a6cdc0066e401d15af220586fa"
+    },
+    {
       "path": "owner-round-three.md",
       "mode": "100644",
       "blob": "6dd00051dfb442aad05a2eed5975eaffabfd9fee",
       "bytes": 331,
       "sha256": "d57b993f61a6023ced537e7b7d6b32341c9779a9f8fb39f23c80235b753549b2"
+    },
+    {
+      "path": "running-a-phase.md",
+      "mode": "100644",
+      "blob": "8b77e014454a9688b7fbac68752c53d2c10a00cc",
+      "bytes": 10169,
+      "sha256": "95f1bae09ccae151e51ffd1fff06f9ad558ea277a95cc529bebcdda89e368522"
     },
     {
       "path": "s26-attempt-1.txt",
@@ -5714,8 +5735,8 @@
     "ciCheck": null,
     "nextAction": "Stage 32's builder mends the batch in the main tree; GitHub with the chain; recheck by p1 and p2; a fresh final reviewer; records; W13; commit"
   },
-  "parent": "93abcbeb8bbd6acf15f78b1ab67e88e1ac514669",
+  "parent": "bbf4f74960d92b9ddea51297a1689949d52b2f41",
   "event": "save",
-  "nonce": "994f21b1-9e12-4aba-8b93-d2c400571465",
-  "recordedAt": "2026-12-25T19:50:08.813Z"
+  "nonce": "72bd48ad-6de5-44e2-95dc-587e71812e2f",
+  "recordedAt": "2026-12-25T19:50:39.698Z"
 }

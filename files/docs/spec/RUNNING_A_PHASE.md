@@ -58,15 +58,15 @@ Reviews that found nothing were rare: of the full reviews of Stages 29 to 32 eve
 |---|---|
 | Final chain here, beside a reviewer | 41 to 50 minutes |
 | The same chain on GitHub, beside other runs | 20 minutes |
-| Whole suite with long play on GitHub | 9 to 45 minutes; long play sets it |
-| A builder's correction in one batch | 9 to 24 minutes |
+| Whole suite with long play on GitHub | 5 to 47 minutes; long play and the queue set it |
+| A builder's correction in one batch | 9 to 24 minutes, once 42 |
 | A full review by two | 20 to 105 minutes; deliberate errors one after another take longest |
-| Joining a stage onto another | 10 to 20 minutes |
+| Joining a stage onto another | 10 to 20 minutes; Stage 32 took 90 with the search for known faults |
 | Two stages in two sessions | Each at its own pace; the reviews and commits stay in line |
 What holds a stage up is building and reviewing, not GitHub.
 
 ## What went wrong, and what is done about it
-- **The container restarts**, four times in one day. Agents are resumed by their number and lose little if they write long results to files. A chain that is cut off has no verdict and is run again, whatever its steps had printed. That is one more reason for GitHub.
+- **The container restarts**, three times on 25 December. Agents are resumed by their number and lose little if they write long results to files. A chain that is cut off has no verdict and is run again, whatever its steps had printed. That is one more reason for GitHub.
 - **A command that needs a permission stops an agent** until the owner answers: `rm -rf` cost 38 minutes. Agents make a new folder instead, and never use `kill`, `pkill` or `killall`.
 - **Too many at work on four cores** makes tests time out and speeds mean nothing. At most two processes an agent, one while something is timed.
 - **Saves of the record** collide if two run at once (the timed one tries again), and stop at any file a tool leaves in the tree.

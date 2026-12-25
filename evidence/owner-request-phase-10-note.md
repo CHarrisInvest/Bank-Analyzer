@@ -1,0 +1,2 @@
+# Owner's request, 25 December 2026, about 19:50 UTC
+"Note the current setup for sessions and github to assist in completion of phase 10 in the future". Written: docs/spec/RUNNING_A_PHASE.md, RUNNING_A_PHASE_TOOLS.md (23 scripts, unpacked and compared), LESSONS_FOR_BUILDERS.md; linked from STATUS and the spec's README. Committed with Stage 32. Nothing of Phase 10 is started, and CLAUDE.md and .claude/ are not edited.

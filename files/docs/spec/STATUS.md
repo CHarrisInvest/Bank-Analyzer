@@ -9,6 +9,8 @@ Under 8.15.11 the outstanding Windows Edge and accelerated Chrome checks
 move to Phase 12 before release-candidate sign-off and launch. The
 owner confirmed [Phase 9](#next) and separately authorized Stages 1–25 and the Stage 8, 9, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 24 and 25 corrective passes.
 
+**For whoever runs Phase 10.** [Running a phase with several sessions and GitHub](RUNNING_A_PHASE.md) says how Stages 28 to 34 were run, with [the tools](RUNNING_A_PHASE_TOOLS.md) and [the lessons](LESSONS_FOR_BUILDERS.md). The owner's rules in it were given for Phase 9 and are confirmed again with the plan of Phase 10, which also needs a runner and a recovery branch of its own.
+
 **Phase 9 in Codex.** The Stage 25 stop is historical. The [run table and Stage 26 handoff](#phase-9-run-stages-2636) replace it.
 The owner requested completion through Stage 26 only and a merge to `de-novo` after verification.
 **Stage 27 is done** ([handoff](#stage-27-handoff), [correction](#stage-27-correction)) and is on `phase-9`,
