@@ -13728,7 +13728,7 @@ reviewers, nothing blocking.
 
 Row 30 of 9.P1 (catalog 37), after 18 and 29, in the
 [Phase 9 run](STATUS.md#phase-9-run-stages-2636). Base 204a2564.
-[Decisions 9.30.1–47](OWNER_DECISIONS.md#phase-9-stage-30--community-development).
+[Decisions 9.30.1–50](OWNER_DECISIONS.md#phase-9-stage-30--community-development).
 [Worked examples and evidence](../../denovo/README.md#community-development).
 Judgment figures, each with its reason, are in
 `config/data/businesses/community.json`; the rules of tax credits, all from
@@ -13739,7 +13739,8 @@ deposits with community development banks: at the bank, in a corporation of
 the bank or in one of its holding company. What the bank and its own
 corporations hold and have promised stays within 15% of the bank's capital
 and surplus, tested to the cent as an order is signed and again as the money
-moves. The bank's own desk may also sign for shares of housing (LIHTC) and
+moves. In a month in which anything new is taken on, money for a
+corporation's bills counts too (the owner, 9.30.48). The bank's own desk may also sign for shares of housing (LIHTC) and
 new markets (NMTC) tax credit funds. Their credits lower the bank's federal
 tax, each once and by the year it was earned, and are taken back if a fund
 fails. The cost runs off inside income tax expense, and an investment that
@@ -13752,7 +13753,9 @@ first $25,000 of tax the yearly limit spares, the poverty-rate test and
 interest on credits taken back are left out (9.30.4, 9.30.43). A lower limit
 that needs a supervisor's approval, as recalled, is not modeled (9.30.7).
 Screens: Stage 35. County disasters on funded projects: Stage 33. Other
-banks' investments: Stage 34. New open items 51–65, source checks first.
+banks' investments: Stage 34. New open items 51–73, source checks first.
+**Not decided:** what a company the bank owns owes comes off the bank's
+risk-weighted assets, and one rare save does not load (9.30.50, item 66).
 
 **Said plainly.**
 - The rules of tax credits are from memory. Nothing was looked up, and the
@@ -13770,18 +13773,17 @@ banks' investments: Stage 34. New open items 51–65, source checks first.
 - One failure can never write a housing fund down at the frozen figures: its
   cost is some seven tenths of its benefits and one failure takes a tenth.
 
-**Reviews.** Unit A had no early review, by the checklist. The tax design and
-the pure functions of unit B had one, which failed on two small faults and
-passed on the recheck. The first whole candidate failed on the findings of
-two reviewers and of the integration: the credits of a converted desk shown
-on the new one, money refused to a corporation winding down, two missing
-tests and the study's common costs. The second failed on the findings of two
-fresh reviewers. Three ratios and Home's recoveries left out this line's
-allowance or recoveries. And money for a corporation short of cash was
-accepted and then refused, could never be enough for a restart, or was held
-by the 15%. The builders then listed every reader of the line and every sum
-an owner may bring in every state (9.30.14, 9.30.47). Both rounds are used,
-and the full review is repeated.
+**Reviews.** Unit B's tax design had an early review, which failed on two
+small faults and passed on the recheck; unit A had none, by the checklist.
+Three whole candidates failed, each on two reviewers' findings. The first:
+the credits of a converted desk shown on the new one, money refused to a
+corporation winding down, two missing tests, the study's common costs. The
+second: ratios that left this line out, and money for a corporation short of
+cash accepted and then refused, or never enough (9.30.14, 9.30.47). The
+third: two figures on screens that still left it out, and no test of what
+stops a new holding when the bank itself is in trouble. The owner allowed the
+third correction round, and a recheck by the same two reviewers of the fixes
+and what they touch (9.30.49). Both passed its four points.
 Final verdict: To be filled by the coordinator.
 
 **The study, misses kept** (own desk, middle prices, a bank of $3 billion):
