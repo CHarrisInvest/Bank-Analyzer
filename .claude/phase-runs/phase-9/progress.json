@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 856,
+  "sequence": 857,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-25T02:06:53.331Z"
+    "heartbeat": "2026-12-25T02:09:56.286Z"
   },
   "base": "204a2564c110d888860d9625e2e600e80d657f30",
-  "candidate": "3f0147cbcf56582e211aa17773b7bd2379d87ef0",
+  "candidate": "01aafa3ba5d73d20495bfad83c0d163c214ce9fa",
   "files": [
     {
       "path": "denovo/packages/config/data/accounting/coa.json",
@@ -31,6 +31,13 @@
       "blob": "287d4b7a4f20cc155ffdfa1cc9f404135ef3917f",
       "bytes": 3384,
       "sha256": "5ce35858e3f1099246b22b9b5094c7f6c8d5720f8c25b7411af8609c05eabc5b"
+    },
+    {
+      "path": "denovo/packages/config/data/tax/credits.json",
+      "mode": "100644",
+      "blob": "27cd1dd34d4c5ee7d1c0fbd4e323b5c29102170c",
+      "bytes": 1665,
+      "sha256": "0f8c408778f234265e33c3d3ad742e22b4e814716bce5ea2c9b0ac7662a0626e"
     },
     {
       "path": "denovo/packages/config/src/authority.ts",
@@ -56,9 +63,16 @@
     {
       "path": "denovo/packages/config/src/index.ts",
       "mode": "100644",
-      "blob": "3305d00564aded72bd29a74a85c62764b8549e7e",
-      "bytes": 9791,
-      "sha256": "c9e671c490c2b5e267b36477854e13f2857e5da1ffd8c7c2a502164dabfbf18e"
+      "blob": "c2a8b37b227f4d07705ace639bcb8c3fbb2c4304",
+      "bytes": 9908,
+      "sha256": "b049cb3f08948a694802173a61224c6b4eff0e38952c9e653226de1128cf6eee"
+    },
+    {
+      "path": "denovo/packages/config/src/tax-credits.ts",
+      "mode": "100644",
+      "blob": "87a5d86ebba23347c0ab93bc0d296d5f8403f86d",
+      "bytes": 1788,
+      "sha256": "30bfbfebe154a82573c89a3aa44cf0cce22bcdefa7e35e6e022198de2aee4b15"
     },
     {
       "path": "denovo/packages/config/test/community.test.ts",
@@ -124,6 +138,13 @@
       "sha256": "8aba288c0dfcbff1928dadccc05e797e32024838efd754746bba90b3ccd0271f"
     },
     {
+      "path": "denovo/packages/sim/src/bank/tax-credits.ts",
+      "mode": "100644",
+      "blob": "5cf403631ad84a3890750b30be21d3b58068817a",
+      "bytes": 7478,
+      "sha256": "9eb061b1286072dcfc32d70ebd93f90ff729293279e41856b773e9662e629eb5"
+    },
+    {
       "path": "denovo/packages/sim/src/bank/tax.ts",
       "mode": "100644",
       "blob": "c0e21230f7a28636ea327a4cba5edef0cb930109",
@@ -164,6 +185,13 @@
       "blob": "83c53460806ab6c7d3a4dd8bb75f52eed18f0deb",
       "bytes": 14200,
       "sha256": "8f15fd5393b346513a0a00202410c5f1b111ead8592234b344a7ea14ac317cc0"
+    },
+    {
+      "path": "denovo/packages/sim/src/businesses/community-funds.ts",
+      "mode": "100644",
+      "blob": "712b5bb291f057972fdc3908aed38fb6e636da02",
+      "bytes": 5339,
+      "sha256": "0591965df8d78e090a520626ffd3c4ae217336ab497e9b69b345c811691177f1"
     },
     {
       "path": "denovo/packages/sim/src/businesses/community-validation.ts",
@@ -4425,8 +4453,8 @@
     "ciCheck": null,
     "nextAction": "GitHub suite of unit a; unit b builder to its first checkpoint, then the early review"
   },
-  "parent": "8fc5462bbc2a4c9e7a0d203f007eb1e6feb01aed",
+  "parent": "ebc6a655a4148746766d00f7aad04e1aef598c4c",
   "event": "save",
-  "nonce": "a7cf95ad-a443-4f43-ac5e-bfa91b94f9ce",
-  "recordedAt": "2026-12-25T02:06:53.331Z"
+  "nonce": "a76620fc-56aa-44ef-8d81-d120755faaf9",
+  "recordedAt": "2026-12-25T02:09:56.286Z"
 }

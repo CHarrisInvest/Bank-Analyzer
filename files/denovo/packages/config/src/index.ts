@@ -79,6 +79,7 @@ export {
   type PcaCategory,
   type TaxConfig,
 } from './finance';
+export { taxCreditsConfig, taxCreditsConfigSchema, type CreditProgram, type TaxCreditsConfig } from './tax-credits';
 export {
   CONTROL_MODES,
   DECISION_AREAS,
