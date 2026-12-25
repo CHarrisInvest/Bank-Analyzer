@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 977,
+  "sequence": 978,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-25T13:11:10.171Z"
+    "heartbeat": "2026-12-25T13:18:01.825Z"
   },
   "base": "204a2564c110d888860d9625e2e600e80d657f30",
   "candidate": "b3f904d200fb3fcaca0951e509bc934948108f18",
@@ -4753,11 +4753,25 @@
       "sha256": "e0cdd34a72ef90f33120f2490157deb5f67f34ce04caacd07056b5a5d7fd60a9"
     },
     {
+      "path": "s30-suite-e.md",
+      "mode": "100644",
+      "blob": "87bf30352e3d5b096605e362d18b468a8c832677",
+      "bytes": 2151,
+      "sha256": "cfa43925e96fe36c4255c1f026daf31ce268d60c586247a6a749e17af32c3196"
+    },
+    {
       "path": "s30-supplied-1.md",
       "mode": "100644",
       "blob": "54cfd244820ad0ca6ab51273db61ce53872c4e94",
       "bytes": 7979,
       "sha256": "a9a01cb46210824754301196a4b64a7e510917eb1074b3509858ede96b334080"
+    },
+    {
+      "path": "s30-w13.md",
+      "mode": "100644",
+      "blob": "f5b3a46008066e9a6c45656d7d1f92bcc2c0890d",
+      "bytes": 2276,
+      "sha256": "6330172fcf640a0470f46256ecabc89f6f675fb0d5fdaa3d2026750bbf9df408"
     },
     {
       "path": "s31-250519.txt",
@@ -5285,7 +5299,8 @@
       "Stage 31's small batch joined onto Stage 30's round 2: READY (s31-merged-3.patch.txt, tree 91c1c42c, s31-m2-handoff-b.md); 754 related tests pass. GitHub's checks started on it ahead of time, commit 25b642d9 of the temporary branch.",
       "Stage 30 round 3, point 1 finished: the Concentrations screen's rows add up to all loans, tested against the ledger and looked at in the browser (s30-fw3a-handoff-b.md). All four points READY; point 5 waits for the owner.",
       "Stage 30 round 3 frozen as tree 9254b0fd (side copy w30e): GitHub's checks started (commit 4bc949bc of the temporary branch) and the recheck of the four points by r1 and r2 begun; point 5 follows as a second part (s30-recheck-3c.md).",
-      "Stage 30's supplied game 1 of 6, ten years: f83a3d6d581c357b / 993d6f234de26eb9; without the seven new accounts exactly Stage 29's e9df0be84706ffab / 122d8105035a9bd9 (s30-supplied-1.md). pins.ts re-pinned."
+      "Stage 30's supplied game 1 of 6, ten years: f83a3d6d581c357b / 993d6f234de26eb9; without the seven new accounts exactly Stage 29's e9df0be84706ffab / 122d8105035a9bd9 (s30-supplied-1.md). pins.ts re-pinned.",
+      "Stage 30 round 3, tree 9254b0fd: GitHub run 51787757624 PASS (4,384 tests, 104 play runs, 147 deliberate errors; s30-suite-e.md). Speed against Stage 29 measured, three pairs (s30-w13.md)."
     ],
     "assumptions": [],
     "reviewFindings": [
@@ -5318,8 +5333,8 @@
     "ciCheck": null,
     "nextAction": "Owner's answer on point 5 (A: the load check now, the ratio in Stage 34; B: the ratio now), then GitHub, then the recheck by r1 and r2"
   },
-  "parent": "d7065abc8c80d68badca0284d85f92a6253f8794",
+  "parent": "885faf4272144e40f45688934289a5cb7eab746b",
   "event": "save",
-  "nonce": "22a75ee2-c33b-4199-be3f-d7802e773503",
-  "recordedAt": "2026-12-25T13:11:10.171Z"
+  "nonce": "46a5478f-6e24-4022-b01a-457802b46c16",
+  "recordedAt": "2026-12-25T13:18:01.825Z"
 }
