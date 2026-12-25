@@ -13802,7 +13802,7 @@ test case and records were added after it.
 | Save 113, rule 56. One re-pin | `save.test.ts` a1724084f4318e47 / 5d95e3c5b3f433b7 → 845a033c7f1eeedd / 4feb01eb8ba3b910; `economy-game.test.ts` bbf081638fd178b7 / c26b748352bd86fb → 885125328318501d / 9a2acb4835fd29df. Without the seven empty accounts all four old hashes return, and every older one |
 | Sums outside the engine | The early review's: credits followed cent by cent for 432,000 months and 4,000 funds over 541,000 months, no difference. The study's 324 cases agree with a worksheet that uses none of its formulas |
 | Unit A on GitHub, run 51706216919 | 4,218 tests: all but the two golden-hash cases passed. 6,284 orders alone and in pairs, 2,700 months of random games, none bad. 27 of 30 deliberate errors caught; a test was added for each of the other three |
-| The whole stage on GitHub: tests, examples, long play, deliberate errors | To be filled by the coordinator |
+| The whole stage on GitHub, run 51795044260, tree 0518cc72 | 4,390 tests, lint, types and every example passed. 106 runs of long play, none bad. All 149 deliberate errors caught |
 | Default game, 24 / 120 months | f83a3d6d581c357b / 993d6f234de26eb9. Without the seven empty accounts e9df0be84706ffab / 122d8105035a9bd9, Stage 29's; income, assets and CET1 as in Stage 29 to the cent |
 | W13 | Three pairs: forecast 159 → 168 ms (+5.7%), preview 182 → 195 (+7.1%), mean month 821 → 818, slowest quarter-end 1,078 → 1,098. All six runs, before and after, missed the strict 150 ms |
-| Chain, CI | To be filled by the coordinator |
+| Chain, CI | One run, 14 of 14 in 2,480 s, a reviewer of Stage 31 working beside it. 4,391 unit and 88 browser cases exactly once. Forecast 207 ms, preview 246, save 26.5 MB. The ten-year hash holds. CI: see STATUS with the next stage |

@@ -2,21 +2,21 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 992,
+  "sequence": 993,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-25T14:09:26.525Z"
+    "heartbeat": "2026-12-25T14:51:38.309Z"
   },
   "base": "204a2564c110d888860d9625e2e600e80d657f30",
-  "candidate": "83986d82ce5d94de711a021f08912f28099035f9",
+  "candidate": "bc7dfb9bf503d5b4d8585fbbae2e0280a0d9eb5e",
   "files": [
     {
       "path": "denovo/README.md",
       "mode": "100644",
-      "blob": "2cc895c7d7ef1d803a98360a4970b8a4a3a24200",
-      "bytes": 584656,
-      "sha256": "2572da01d480f88db5d0f38d4bd367fea9012a47756be4682307a60321e6fc4b"
+      "blob": "a2e4d99367e965b3dfc9d00a6e6caa340417b05f",
+      "bytes": 585519,
+      "sha256": "fdfdb666429bc1c31414644597729dc38fb513902a0696041bfea40f215c7b7e"
     },
     {
       "path": "denovo/apps/web/src/labels.ts",
@@ -651,9 +651,9 @@
     {
       "path": "docs/spec/24_design_decisions_and_realism_notes.md",
       "mode": "100644",
-      "blob": "4aa077eaa906bf083148d7f15bc7411713cee117",
-      "bytes": 1187226,
-      "sha256": "5d25d65c63bd698fac8f5ce53886aaf20440f97e515b8559e446c18d90ee800e"
+      "blob": "031ffa4f856d79ff5c1114ed41518c829c462a03",
+      "bytes": 1187486,
+      "sha256": "3e41de29ebf3152870a864ffcf8affaa5897392d8175677d5599303d5b94c282"
     },
     {
       "path": "docs/spec/OWNER_DECISIONS.md",
@@ -665,9 +665,9 @@
     {
       "path": "docs/spec/STATUS.md",
       "mode": "100644",
-      "blob": "7ddb72fcaa6403fd706e777a1f3799b7d4119f8b",
-      "bytes": 298301,
-      "sha256": "8e7eca79f9da87dcecd8293d655b9f900a890f799b92e326b66cd492813984cb"
+      "blob": "2fc41ce2b8b394cca8cfb2eaf47ff5d505777ca8",
+      "bytes": 298351,
+      "sha256": "4c9c41ef1264704ebf7d9a9b91cb3320f7c12169ec15a9a0b9ab0ac226fc50b9"
     }
   ],
   "evidence": [
@@ -4823,11 +4823,25 @@
       "sha256": "cfa43925e96fe36c4255c1f026daf31ce268d60c586247a6a749e17af32c3196"
     },
     {
+      "path": "s30-suite-f.md",
+      "mode": "100644",
+      "blob": "232306b6dfb4ded73dad58d6114eee5dee24e7e3",
+      "bytes": 2151,
+      "sha256": "6231878c0550088f229d55a827eba8215bbe30abadeafeefe3e85a02249901c6"
+    },
+    {
       "path": "s30-supplied-1.md",
       "mode": "100644",
       "blob": "54cfd244820ad0ca6ab51273db61ce53872c4e94",
       "bytes": 7979,
       "sha256": "a9a01cb46210824754301196a4b64a7e510917eb1074b3509858ede96b334080"
+    },
+    {
+      "path": "s30-verify-summary.json",
+      "mode": "100644",
+      "blob": "2e17667d5d3bc028051b9eca6d2780eb8d294ef4",
+      "bytes": 6525,
+      "sha256": "7f41d34302e0e25d1dd15c847f7d9011ee5a533948a1f02ab6262b3fa3f65675"
     },
     {
       "path": "s30-w13.md",
@@ -5017,6 +5031,13 @@
       "blob": "4f3b65d0ff71326085d4dc3c4321de5f35d92aa0",
       "bytes": 2192,
       "sha256": "1c7953f088f1d17394948d873ad22571e2e8dd66802432f7b8cadaae3fa153e2"
+    },
+    {
+      "path": "s31-t1-report.md",
+      "mode": "100644",
+      "blob": "63edced21d8f43c1447a930d432c276ebb2f67ad",
+      "bytes": 7752,
+      "sha256": "bec4691206705857acd05f31654fe1bb71d57b4695d0ec665be74c6ec7b5f6f0"
     },
     {
       "path": "s31-v1-freeze.mts.txt",
@@ -5378,7 +5399,30 @@
       {
         "id": "s30-verify-1",
         "command": "pnpm verify",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s30-verify-summary.json"
+      },
+      {
+        "id": "s30-github-suite",
+        "command": "suite.sh push 0518cc72 (run 51795044260)",
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s30-suite-f.md"
+      },
+      {
+        "id": "s30-w13",
+        "command": "w13.sh, three alternating pairs of sim:run --months 120 --budgets --strict",
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s30-w13.md"
+      },
+      {
+        "id": "s30-supplied-1",
+        "command": "pnpm sim:run --months 120 --checkpoints",
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s30-supplied-1.md"
       }
     ],
     "decisions": [
@@ -5442,10 +5486,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Final chain s30-verify-1; GitHub's result on 0518cc72; fill the blanks; commit"
+    "nextAction": "Commit and publish Stage 30"
   },
-  "parent": "6e79d5257c65602639e468090e93bb77599d6ff8",
+  "parent": "3a52237285d49f32b5a7ba44efafff20da5624e6",
   "event": "save",
-  "nonce": "10bfe8b3-50f3-498d-8a70-8b3e829c71b2",
-  "recordedAt": "2026-12-25T14:09:26.525Z"
+  "nonce": "fa915c04-f57a-467d-a84a-954f6e205701",
+  "recordedAt": "2026-12-25T14:51:38.309Z"
 }
