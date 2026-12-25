@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1065,
+  "sequence": 1066,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-25T20:51:51.797Z"
+    "heartbeat": "2026-12-25T20:53:03.199Z"
   },
   "base": "06e7a26c436538de65400e2eaa087b21d2746f0b",
   "candidate": "01e73e01fe96f7f4ac97689e4eb5a5663df63c70",
@@ -516,6 +516,13 @@
       "blob": "e666376e4ca3c7045f17727832be3e0079f09fb7",
       "bytes": 699,
       "sha256": "97f82a895cbcbe48483b0b8b42fe747ff04cede3eb560df6f38d439a2ccc81a9"
+    },
+    {
+      "path": "owner-answer-tangible-tier2.md",
+      "mode": "100644",
+      "blob": "be014403ff03d9995fc318ecdf2b418d2006aa6e",
+      "bytes": 583,
+      "sha256": "94e5956ae0c371d8dac5fbfc1d1be5c02cc34e28ec8743822ef113aae41861a6"
     },
     {
       "path": "owner-answer-third-round.md",
@@ -5544,6 +5551,13 @@
       "sha256": "44d01b8ae67ef9845e47df1f138de6f6a20102410086061c7c3784807b65c6d7"
     },
     {
+      "path": "s34-checklist-c.md",
+      "mode": "100644",
+      "blob": "8514ce7c888b11092c2b5aef3ab43fe0696dfe2e",
+      "bytes": 15710,
+      "sha256": "25da9f7460d08a4e228efc87fd29fb58de6f7db20b124a615079a6ef1512053e"
+    },
+    {
       "path": "s34-checklist-draft.md",
       "mode": "100644",
       "blob": "fcecfe3f86abd6d1d9e6b0b9661c80b3265d2f04",
@@ -5820,7 +5834,8 @@
       "Stage 34 part 1 handed in READY (3854e627; s34-p1-handoff.md, s34-p1.patch.txt); early review in a session of its own, GitHub started. Repairs 3 and 4 leave the standard game's hash as it was; the eight fixed checks pass with all four; construction loans offered: stopped at month 19 before, 36 months after (s34-games2.md). Owner: the three kinds of desk that still lose missed interest are mended in part 2 (owner-answer-three-desks.md).",
       "Stage 34 unit U3: early review FAIL on three small findings (s34-u3-review.md), one batch sent to its session. The contest rule changed after a result was seen goes to the owner.",
       "Owner, 25 December 2026: the second version of the other banks' contest rule stays for all three kinds of business, its weakness and both sets of results recorded (owner-answer-contest-rule.md). Unit U7 handed in READY (ae297bc1; s34-u7-handoff.md); it closes no business in ten years on the supplied data with the frozen figures: logged for Phase 12.",
-      "Stage 34 part 1: early review of 3854e627: construction and capital PASS; reserve FAIL for tests only; interest FAIL on the investors' part of SBA loans (s34-p1-review.md). One batch sent, with the older tests that move by the change alone to be set again on the owner's word, each with its old figure. Two small questions of capital go to the owner."
+      "Stage 34 part 1: early review of 3854e627: construction and capital PASS; reserve FAIL for tests only; interest FAIL on the investors' part of SBA loans (s34-p1-review.md). One batch sent, with the older tests that move by the change alone to be set again on the owner's word, each with its old figure. Two small questions of capital go to the owner.",
+      "Owner, 25 December 2026: the tangible equity ratio and the companies' allowance in Tier 2 are both mended in part 2 of Stage 34 (owner-answer-tangible-tier2.md)."
     ],
     "assumptions": [],
     "reviewFindings": [
@@ -5869,8 +5884,8 @@
     "ciCheck": null,
     "nextAction": "p1, p2 and v1 on tree 26a39761; GitHub; records; W13; chain on GitHub; commit"
   },
-  "parent": "644af02ddd3a25f4cac5651741e75e0e7ad9a89f",
+  "parent": "186d1417e5640885c1ea6726c0b553120c67b194",
   "event": "save",
-  "nonce": "1182550e-94d0-464d-9d44-dfe16fa0533e",
-  "recordedAt": "2026-12-25T20:51:51.797Z"
+  "nonce": "27523cef-1636-4595-a871-7c20c4899bae",
+  "recordedAt": "2026-12-25T20:53:03.199Z"
 }
