@@ -26,7 +26,7 @@ import { createCalendar } from '../core/time';
 import { monthIndex } from '../core/ids';
 import type { GameState } from '../game/state';
 import {rentIncome,moduleName} from './treasury';
-import { coverage, details, estateIn, interests } from './books';
+import { coverage, details, estateIn, interests, taxDue } from './books';
 import { exposure, isParent, profile } from './powers';
 import { duplicateProgram, fundingProposal, homeward, runoffFunding } from './settle';
 
@@ -259,6 +259,12 @@ export function entityProblem(c: Catalog, s: GameState, packet = false, tick = f
       const row = details(x, m);
       const o = row.order;
       if (row.late !== undefined && !b.terms.insurer && !b.terms.community) return invalid;
+      if (b.terms.community && x.history.some((h) => h.period === m - 1)) {
+        // Its tax waits only for cash: what was due is paid or waits, and it waits only where it took the last cent there was, before any money its owner then brought.
+        const due = taxDue(x, m), { federal, state } = row.late ?? { federal: 0, state: 0 }, end = Number(periodRecord(l, m).closing[at(roles.cash)]);
+        if (federal < 0 || state < 0 || row.settlement.federal.paid + federal !== due.federal || row.settlement.state.paid + state !== due.state || row.late && (!(federal + state > 0) || end > (o?.action === 'capitalize' || o?.action === 'advance' ? o.amount : 0)))
+          return invalid;
+      }
       if (o) {
         if (
           !entityOrder.safeParse(o).success ||
