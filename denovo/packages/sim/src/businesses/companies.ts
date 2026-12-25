@@ -4,16 +4,24 @@ import {discharged} from './agency-license';
 import {taxLate,type EntityBooks,type Subsidiary} from './books';
 
 /** What holds of every company of the group and of every desk, whatever its line. */
-interface Row {month:number;unpaid?:number}
+/** `owed`: a processor's debt to the bank, beside its bills. */
+interface Row {month:number;unpaid?:number;owed?:number}
 interface Desk {id:number;exit?:number|undefined;completed?:number|undefined;history:readonly Row[]}
 const desksOf=(e:EntityBooks):Desk[]=>[...(e.services?.desks??[]),...(e.communities??[]),...(e.titleCompanies??[]),...(e.dataServices??[]),...(e.syndications??[]),...(e.underwriters??[]),
  ...(e.insurers??[]),...(e.swaps??[]),...(e.trusts??[]),...(e.leases??[]),...(e.sba??[]),...(e.servicing??[])] as Desk[];
 export const deskAt=(e:EntityBooks|undefined,id:number)=>e&&desksOf(e).find(d=>d.id===id);
 const childOf=(e:EntityBooks|undefined,id:number):Subsidiary|undefined=>e?.children.find(x=>x.scope===id);
 
+/** What the last month cost a company's office, cents: its people, systems and work. */
+export function costAt(e:EntityBooks|undefined,id:number){
+ const h=deskAt(e,id)?.history.at(-1) as (Row&Partial<Record<(typeof PARTS)[number]|'cost',number>>)|undefined;
+ return !h?0:h.cost??PARTS.reduce((n,k)=>n+(h[k]??0),0);
+}
+const PARTS=['payroll','severance','fixed','termination','unitCost','shared','step'] as const;
 /** What a company had not paid at the close before `month`: its bills, and income tax past its date. */
 export function owedBefore(s:Pick<GameState,'entityBooks'>,id:number,month:number){
- return (deskAt(s.entityBooks,id)?.history.findLast(h=>h.month<month)?.unpaid??0)+taxLate(childOf(s.entityBooks,id),month-1);
+ const h=deskAt(s.entityBooks,id)?.history.findLast(h=>h.month<month);
+ return (h?.unpaid??0)+(h?.owed??0)+taxLate(childOf(s.entityBooks,id),month-1);
 }
 /** Whether its opening is paid for: a restart then asks its owner for nothing more, and no cash for it. A company's is paid as it is committed; one of the bank's own desks, or an addition to one, is there once it is. */
 export function openingPaid(s:Pick<GameState,'entityBooks'|'mortgages'>,b:Pick<BusinessCase,'id'>){

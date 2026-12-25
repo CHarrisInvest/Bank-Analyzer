@@ -1,5 +1,5 @@
 import {swapDesk} from './swaps';
-import {servicesCredit,servicesDesk,servicesHeld,servicesOrderBar,servicesSupport} from './data-services';
+import {ownerFree,servicesCredit,servicesDesk,servicesHeld,servicesOrderBar,servicesSupport} from './data-services';
 import {underwritingDesk} from './capital-markets';
 import {isDealer} from './dealer';
 import {capitalBar,insurerBars,insurerDesk,seizedAt,shortfall,supports} from './insurer';
@@ -252,20 +252,39 @@ function entry(
 const relieves = (c: Catalog, s: GameState, b: BusinessCase, o: EntityOrder) =>
   standingBars(c, s).length > 0 && supports(c, s, b, o);
 
-export function safe(c: Catalog, s: GameState, month: number, register?: Covered[], relief = false) {
+/** What of the holding company's standing at the last close stops every order between it, the bank and their companies, in plain words. */
+export function parentBars(s: GameState, relief = false): string[] {
   const review = s.organization.parent?.review;
-  if (
-    review &&
+  if (!review) return [];
+  return [
+    ...(review.restricted ? [review.input.overdue ? 'The holding company has bills or debts past their date and is restricted until they are paid' : 'The Federal Reserve restricts the holding company'] : []),
     // A bank short of capital has always asked its parent for support by then: that alone is no restriction on the parent.
-    ((!relief && review.request) ||
-      review.restricted ||
-      review.debt.excessive ||
-      review.debt.late ||
-      review.liquidityShort ||
-      review.bankLiquidityShort ||
-      review.plan.deficient)
-  )
-    return false;
+    ...(!relief && review.request ? ['The bank is short of capital, and the Federal Reserve has asked the holding company to support it'] : []),
+    ...(review.plan.deficient ? ['The group is short of capital'] : []),
+    ...(review.debt.excessive || review.debt.late ? ['The holding company owes more than the Federal Reserve’s guidance allows'] : []),
+    ...(review.liquidityShort || review.bankLiquidityShort ? ['The group is short of liquid assets'] : []),
+  ];
+}
+/** Why money a company could spare would not be let go home now, or nothing: the standing of the holding company and of the bank, and the board. */
+export function homeBar(c: Catalog, s: GameState, b: BusinessCase): string {
+  const [group] = parentBars(s), cap = s.bank.capital;
+  if (group) return group + '. The money waits in the company and goes home once that is cured.';
+  if (cap && (!cap.wellCapitalized || cap.deNovoLeverageShortfall)) return 'The bank is under well capitalized. The money waits in the company and goes home once the bank is back.';
+  const m = deliberate(c, s, fundingProposal(c, b, { month: s.meta.monthIndex, id: b.id, action: 'distribute', amount: 1 }), true);
+  return m.accepted ? '' : 'The board does not consent: ' + m.reason + '.';
+}
+/**
+ * The most the board lets a company's owner put into it in one order now (its rule on size and on its own confidence), and the
+ * owner's free cash. A company that lacks more than that each month can only be closed.
+ */
+export function mostAtOnce(c: Catalog, s: GameState, b: BusinessCase) {
+  const { costLimit, concern, remove } = c.config.governance, parent = isParent(profile(c, b.terms.line));
+  const m = deliberate(c, s, fundingProposal(c, b, { month: s.meta.monthIndex, id: b.id, action: 'capitalize', amount: 1 }), true);
+  const share = m.accepted ? Math.max(0, Math.min(costLimit, (costLimit * (m.sentiment - concern)) / remove)) : 0;
+  return { board: Math.floor(m.equity * share), cash: parent ? ownerFree(c, s) : Math.max(0, m.cash) };
+}
+export function safe(c: Catalog, s: GameState, month: number, register?: Covered[], relief = false) {
+  if (parentBars(s, relief).length) return false;
   const { cap, group } = trial(
     c,
     s,
@@ -361,6 +380,21 @@ export function groupStands(c: Catalog, s: GameState, month: number, change: (co
   );
 }
 
+/**
+ * What the bank can pay out for its businesses in a month: cash over what it owes, and over the board's floor on liquid assets.
+ * Settlement reads it on the books of the day. As an order is signed it is read on the last close, for the whole batch:
+ * nobody knows yet what the month's customers will pay in, draw or borrow.
+ */
+export interface Purse {free:number}
+export function bankFree(c: Catalog, s: Pick<GameState, 'bank' | 'rates' | 'settings'>, tax = 0): { cash: number; liquid: number } {
+  const balance = (code: string) => ledgerBalance(c, s.bank.ledger, code), mix = fundingMix(c, s.bank, s.rates, collateralPosition(c, s.bank, s.rates));
+  return {
+    cash: balance(c.roles.cash) + balance(groupConfig.dividendPayable) + balance(c.roles.accruedInterestPayable) + balance(c.roles.accruedExpenses) + (s.bank.merchantPayable ?? 0) - tax,
+    // A bank still funded by its capital is not held to the limits on its mix of funding.
+    liquid: mix.mixJudged ? mix.liquidAssets - mix.totalAssets * s.settings.liquidityLimits.liquidity : Infinity,
+  };
+}
+
 function apply(
   c: Catalog,
   s: GameState,
@@ -371,6 +405,7 @@ function apply(
   home: boolean,
   /** The rate as the month opened, on which the order was signed: a move since then is not the borrower's to pay. */
   rate: number,
+  purse: Purse | undefined,
 ) {
   const { investment, pickup, expense } = c.config.authority.books;
   const { cash, accruedExpenses } = c.roles;
@@ -386,21 +421,19 @@ function apply(
     entry(chart, own.ledger, x.id, 'entity.invest', dr, cr, amount);
   if (action === 'capitalize' || action === 'advance') {
     const fromBank = action === 'advance' || x.owner === 1;
-    const source = fromBank ? s.bank.ledger : own.ledger;
-    const balance = (code: string) => ledgerBalance(c, source, code);
-    if (
-      balance(cash) +
-        balance(groupConfig.dividendPayable) +
-        balance(c.roles.accruedInterestPayable) +
-        balance(accruedExpenses) + (fromBank?s.bank.merchantPayable??0:0) <
-      amount
-    )
-      return 'Cash reserved or insufficient';
-    if (fromBank) {
-      const mix = fundingMix(c, s.bank, s.rates, collateralPosition(c, s.bank, s.rates));
-      if (mix.mixJudged && mix.liquidAssets - amount < mix.totalAssets * s.settings.liquidityLimits.liquidity)
-        return 'Bank liquidity floor';
-    } else if ((s.organization.parent?.review?.capacity ?? 0) < amount) return 'Parent cash unavailable';
+    if (fromBank && purse) {
+      if (purse.free < amount) return 'Cash reserved or insufficient';
+      purse.free -= amount;
+    } else if (fromBank) {
+      const free = bankFree(c, s);
+      if (free.cash < amount) return 'Cash reserved or insufficient';
+      if (free.liquid < amount) return 'Bank liquidity floor';
+    } else {
+      const balance = (code: string) => ledgerBalance(c, own.ledger, code);
+      if (balance(cash) + balance(groupConfig.dividendPayable) + balance(c.roles.accruedInterestPayable) + balance(accruedExpenses) < amount)
+        return 'Cash reserved or insufficient';
+      if ((s.organization.parent?.review?.capacity ?? 0) < amount) return 'Parent cash unavailable';
+    }
   }
   switch (action) {
     case 'capitalize':
@@ -494,6 +527,8 @@ export function settleEntities(
   ctx: Pick<TickCtx<Catalog>, 'phase' | 'month' | 'calendar'>,
   /** The benchmark rate as the month opened. */
   quote = Number(s.rates[c.config.authority.books.benchmark]),
+  /** Set only where an order is tried as it is signed. */
+  purse?: Purse,
 ) {
   const books = s.entityBooks;
   if (!books) return;
@@ -578,19 +613,9 @@ export function settleEntities(
               desks: [...(draft.services?.desks ?? []), d],
             };
           if (!d || d.bank) {
-            const balance = (code: string) => ledgerBalance(c, copy.bank.ledger, code);
-            const mix = fundingMix(c, copy.bank, copy.rates, collateralPosition(c, copy.bank, copy.rates));
-            if (
-              balance(c.roles.cash) +
-                balance(groupConfig.dividendPayable) +
-                balance(c.roles.accruedInterestPayable) +
-                balance(c.roles.accruedExpenses) + (copy.bank.merchantPayable??0) -
-                copy.bank.tax.payable <
-                o.amount ||
-              (mix.mixJudged &&
-                mix.liquidAssets - o.amount < mix.totalAssets * s.settings.liquidityLimits.liquidity)
-            )
-              return 'Insufficient free cash';
+            const free = purse ?? bankFree(c, copy, copy.bank.tax.payable);
+            if ('cash' in free ? Math.min(free.cash, free.liquid) < o.amount : free.free < o.amount) return 'Insufficient free cash';
+            if (purse) purse.free -= o.amount;
             if (o.amount)
               entry(
                 c,
@@ -615,7 +640,7 @@ export function settleEntities(
         // Its state counts it from the day it has capital, before anybody works there.
         if(b.terms.insurer)draft.insurers=[...(draft.insurers??[]),insurerDesk(c,b.id,s.settings.modes.staffing)];
       }
-      const reason = apply(c, copy, x, o, register, s.bank.capital?.totalCapital ?? 0, homeward(s, b, o), quote);
+      const reason = apply(c, copy, x, o, register, s.bank.capital?.totalCapital ?? 0, homeward(s, b, o), quote, purse);
       if (reason) return reason;
     }
     const test = {

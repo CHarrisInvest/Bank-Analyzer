@@ -7,7 +7,7 @@ import {providerDue,wealthBars} from './wealth';
 import {officerReview,trustBars} from './trust-office';
 import {offMarket} from './data-services';
 import {wouldStop} from './intake';
-import {openingPaid} from './companies';
+import {deskAt,openingPaid} from './companies';
 import {bankerBars} from './capital-markets';
 import {insurerBars,seizedAt} from './insurer';
 import {nameTaken} from './insurer-policies';
@@ -174,7 +174,9 @@ export function submitBusiness(catalog: Catalog, regional: RegionalModel | null,
     if (state.entityBooks?.pending.some(o=>o.id===request.id) || !prior || prior.pending || !available(prior, request.action, month)) return reject();
     // What would stop it again at the lock stops the order here, on every line. A license and capital are asked for below, as at a launch.
     const {community,titleCompany,syndication,underwriter,insurer,swap,arranger}=prior.terms,signed=community??syndication??underwriter??swap??arranger;
-    if(request.action==='restart'&&(wouldStop(catalog,state,prior)||signed&&agreedUntil(state,prior)<=month||
+    // A renewal is locked with the month: but for a corporation's, a restart waits for it.
+    const until=!signed||community?agreedUntil(state,prior):(deskAt(state.entityBooks,prior.id) as {expires?:number}|undefined)?.expires??signed.expires;
+    if(request.action==='restart'&&(wouldStop(catalog,state,prior)||signed&&until<=month||
       (signed||titleCompany||insurer)&&interrupted(state, prior.id)||underwriter&&bankerBars(catalog,state,prior).length))return reject();
     if(prior.terms.ndfi&&request.action==='restart'&&prior.terms.ndfi.expires<=month)return reject();
     if(prior.terms.abl&&request.action==='restart'&&prior.terms.abl.expires<=month)return reject();

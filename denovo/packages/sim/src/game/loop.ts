@@ -27,7 +27,7 @@ import { periodRecord } from '../accounting/ledger';
 import { leafOf } from '../accounting/coa';
 import { incomeTotals } from '../accounting/selectors';
 import { compactEntities, eliminate } from '../businesses/books';
-import { fundingProposal, submitEntities } from '../businesses/settle';
+import { bankFree, fundingProposal, submitEntities, type Purse } from '../businesses/settle';
 import { handOver } from '../businesses/who-decides';
 import { undone } from '../businesses/intake';
 import { businessProblem, compactBusinesses } from '../businesses/validation';
@@ -581,7 +581,9 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
         }
       },
       /** Makes the economy follow `path` for the months that follow, or simulates it again when null. With `runs`, depositors' runs are drawn along it as in a game; with `failures`, the other banks are closed and resolved along it. */
-      drive(path: MacroPath | null, runs = false, failures = false, profitReport?: (close: ProfitClose) => void) {
+      drive(path: MacroPath | null, runs = false, failures = false, profitReport?: (close: ProfitClose) => void, purse?: Purse) {
+        if (purse) work.purse = purse;
+        else delete work.purse;
         work.profitReport = profitReport;
         work.driven = path;
         work.drivenRuns = path !== null && runs;
@@ -706,7 +708,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     }
     return copy;
   }
-  function along(state: GameState, economy: MacroPath | null, months: number, observe?: (copy: GameState, month: number) => void, profitReport?: (close: ProfitClose) => void): Projection {
+  function along(state: GameState, economy: MacroPath | null, months: number, observe?: (copy: GameState, month: number) => void, profitReport?: (close: ProfitClose) => void, purse?: Purse): Projection {
     // Only this synchronous, private simulation can borrow closed records. They
     // are append-only. Keep all lookbacks, own the list and every writable balance.
     // Public forecastState snapshots still deep-copy all records and typed arrays.
@@ -715,7 +717,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     const copy = forecastState({ ...withoutParentHistory(state), bank: { ...state.bank, ledger: opening } });
     copy.bank.ledger.periods = ledger.periods.slice();
     const projected: MonthSummary[] = [];
-    projector.drive(economy, false, false, profitReport);
+    projector.drive(economy, false, false, profitReport, purse);
     try {
       for (let i = 0; i < months && copy.status === 'active'; i++) {
         const played = projector.advanceMonth(copy);
@@ -740,8 +742,8 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
   /**
    * Whether every order for a company's money signed for the coming month would settle, by what is known now: the month is
    * played on a copy, on the consensus and with nothing drawn, by the same steps that will settle them, so that its own
-   * bills, tax and locks come off first and the batch draws on one purse in the order it settles in. What only the
-   * month can bring, a loss or a run, may still stop an order.
+   * bills, tax and locks come off first and the batch draws on one purse in the order it settles in. The bank's own purse is
+   * its last close's. What only the month can bring, a loss or a run, may still stop an order.
    */
   function settles(draft: GameState): boolean {
     const month = draft.meta.monthIndex, orders = draft.entityBooks?.pending ?? [];
@@ -751,10 +753,17 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
       return b && JSON.stringify(fundingProposal(catalog, b, o));
     });
     const economy = draft.macro ? scenarioPath(catalog.macro, draft.macro, startOf(draft), pathMonths(draft, 1, 'consensus'), 'consensus') : null;
+    // Its income tax goes out before any order, in the month it is due.
+    const { cash, liquid } = bankFree(catalog, draft, month % MONTHS_PER_QUARTER === 0 ? draft.bank.tax.payable : 0);
     let done = false;
-    along(draft, economy, 1, (copy) => {
-      done = wanted.every((p) => copy.governance.minutes.some((m) => m.month === month && m.effective === month && JSON.stringify(m.proposal) === p));
-    });
+    try {
+      along(draft, economy, 1, (copy) => {
+        done = wanted.every((p) => copy.governance.minutes.some((m) => m.month === month && m.effective === month && JSON.stringify(m.proposal) === p));
+      }, undefined, { free: Math.min(cash, liquid) });
+    } catch {
+      // Books that cannot be played forward say nothing of the order: the month itself judges it, and tells what is wrong with them.
+      return true;
+    }
     return done;
   }
   /** The business plan the regulator approves with the charter (10 §5): the projection on the consensus of the bank as it opens, quarter by quarter. */

@@ -166,7 +166,7 @@ export function businessSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         if(s.entityBooks?.insurers)settleInsurers(catalog,s);
         const found=s.entityBooks?.communities&&ctx.mode==='stochastic'&&!work.driven?ctx.rngFor('credit',COMMUNITY_OFFERS):null,finding=found?()=>found.uniform():null;
         const numbered=s.entityBooks?.communities?settleCommunity(catalog,s,finding,'subsidiary'):1;
-        settleEntities(catalog, regional, s, ctx, quote);
+        settleEntities(catalog, regional, s, ctx, quote, work.purse);
         settleLoanMonth(catalog, work, s, ctx);
         if(s.entityBooks?.underwriters)settleUnderwriting(catalog,s,ask,'bank',asked);
         if(s.entityBooks?.communities)settleCommunity(catalog,s,finding,'bank',numbered);

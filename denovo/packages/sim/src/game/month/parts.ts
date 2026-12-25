@@ -48,6 +48,7 @@ import type { Books } from '../../corporate/capital';
 import type { Event } from '../../businesses/insurer-storms';
 import type { Failed, ShockModel } from '../../shocks/disasters';
 import type { GameState } from '../state';
+import type { Purse } from '../../businesses/settle';
 
 /** The steps one area adds to the month, by phase. */
 export type MonthSteps = Partial<Record<PhaseId, PhaseStep<GameState, BankConfig>[]>>;
@@ -92,6 +93,8 @@ export interface EngineParts {
 }
 
 export interface MonthWork {
+  /** What the bank has for its businesses' orders where a batch is tried as it is signed (`settle.ts`). */
+  purse?: Purse;
   loans: LoanWork;
   clearPrograms?:(remaining:number)=>void;
   programs?:Map<number,ProgramClose>;
