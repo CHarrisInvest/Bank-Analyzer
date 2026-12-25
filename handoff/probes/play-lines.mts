@@ -1,4 +1,4 @@
-/** play-lines.mts TREE seed [months]: random play on five invented banks: how they are liked, short of capital or not, capital lost so that they close, an agency of the player's hiring, pricing and winding down; every month the contests tied by a reckoning of its own, saved and loaded. */
+/** play-lines.mts TREE seed [months]: random play on five invented banks: how they are liked, short of capital or not, capital lost so that they close, businesses started and wound down, an agency of the player's hiring, pricing and winding down; every month the contests tied by a reckoning of its own, saved and loaded. */
 import { random } from './probe.mts';
 const tree = process.argv[2]!, seed = Number(process.argv[3] ?? 1), months = Number(process.argv[4] ?? 36), R = tree + '/packages/sim/';
 const L = await import(R + 'bin/industry-lines.ts'), A = await import(R + 'bin/agency.ts'), sim = await import(R + 'src/index.ts');
@@ -10,7 +10,13 @@ const held = (s: any, pool: string) => new Map<number, number>((s.entityBooks?.s
 let last: any = null, checked = 0, closed = 0;
 const snap = (s: any) => ({ trust: total(s, 1, 0), offices: total(s, 2, 1), wealth: held(s, 'wealth'), insurance: held(s, 'insurance'), closed: s.industry.failures.length });
 const play = (s: any, k = 1) => { for (let i = 0; i < k && s.status === 'active'; i++) engine.advanceMonth(s); };
-const disturb = (s: any) => { const i = s.industry; if (u() < 0.3) { const b = Math.floor(u() * n); i.satisfaction[b] = Math.round(u() * 60 - 30); i.brand[b] = u() - 0.5; }
+const own = sim.createIndustryBusinesses(model, { config: engine.catalog.config.industryBusinesses, service: engine.catalog.config.service, markets: engine.markets, severanceMonths: engine.catalog.config.staffing.hiring.severanceMonths });
+let opened = 0, ended = 0;
+const disturb = (s: any) => { const i = s.industry, book = i.businesses;
+  // Januaries of its own, a hundred times as eager; a year's losses and a wind-down where the dice say.
+  if (u() < 0.15) { const before = book.ramp.reduce((t: number, v: number) => t + (v > 0 ? 1 : 0), 0); own.review(i, { draw: () => ({ chance: (p: number) => u() < 100 * p }) }); opened += book.ramp.reduce((t: number, v: number) => t + (v > 0 ? 1 : 0), 0) - before; }
+  if (u() < 0.2) { const at = Math.floor(u() * n) * F + 1 + Math.floor(u() * 3); if (book.team[at] > 0 && !book.ramp[at] && !book.closing[at]) { if (u() < 0.5) book.earned[at] = -1; else { book.closing[at] = 1 + Math.floor(u() * 12); ended++; } } }
+  if (u() < 0.3) { const b = Math.floor(u() * n); i.satisfaction[b] = Math.round(u() * 60 - 30); i.brand[b] = u() - 0.5; }
   if (u() < 0.04) { const b = Math.floor(u() * n); if (i.closed[b] < 0 && model.filed[b] === 1) { const at = b * W, eq = model.sheet.equity.reduce((t: number, l: number) => t + i.sheet[at + l], 0) + 1e6, cash = at + model.sheet.cash, plug = at + model.sheet.plugBorrowing; i.sheet[at + model.sheet.retainedEarnings] -= eq; i.sheet[cash] -= eq; if (i.sheet[cash] < 0) { i.sheet[plug] -= i.sheet[cash]; i.sheet[cash] = 0; } } } };
 const orders = { quiet: () => ({}), runoff: (s: any) => (u() < 0.05 ? { business: { action: 'runoff', id: 1, month: s.meta.monthIndex } } : {}), premium: () => ({ loanOffered: {} }) };
 random({ engine, play }, start, orders as any, { seed, months, chance: 0.3, after: (s: any) => {
@@ -24,4 +30,4 @@ random({ engine, play }, start, orders as any, { seed, months, chance: 0.3, afte
   const bad = [...sim.businessFailures(model, engine.catalog.config.industryBusinesses, s.industry), ...sim.industryFailures(model, s.industry)]; if (bad.length) throw Error(bad.join('; '));
   disturb(s); last = snap(s);
 } });
-console.log(`PLAY seed ${seed}: ${checked} contests tied, ${closed} banks closed`); process.exit(0);
+console.log(`PLAY seed ${seed}: ${checked} contests tied, ${closed} banks closed, ${opened} businesses started, ${ended} wound down`); process.exit(0);
