@@ -225,9 +225,9 @@ export function offMarket(c:Catalog,s:GameState,b:BusinessCase){
  return !!t&&prices!==null&&!atMarket(c.config.dataServices,t,prices);
 }
 /**
- * The month's charge, a recovery of those two costs, `months` after the signing. Time is billed at the market's price of the month (the quote at today's prices, or
- * raised as the agreement is where that is more), or at what a person costs the bank where that is more still, and never over the signed
- * price: for no more people than agreed or than the bank has, and no more in all than it pays them. The platform at the signed price, and
+ * The month's charge, a recovery of those two costs, `months` after the signing. Time is billed at the highest of the market's
+ * price of the month, the quote at opening prices raised as the agreement is (after many years well over the market's), and what a person
+ * costs the bank, and never over the signed price: for no more people than agreed or than the bank has, and no more in all than it pays them. The platform at the signed price, and
  * no more than its fees. Prices are raised for each full year since the agreement was signed: one renewed late has kept up.
  */
 export function shareOf(c:Catalog,t:ServicesMandate,months:number,cost:ReturnType<typeof sharedCosts>,prices:number){

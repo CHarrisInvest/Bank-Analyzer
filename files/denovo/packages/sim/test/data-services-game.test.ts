@@ -401,6 +401,15 @@ describe('contracts and orders',()=>{
   const drawn=desk(free).history.slice(n);
   expect(drawn.every(h=>!!h.input.draws)).toBe(true);expect(drawn.slice(0,3).every(h=>h.offers.length>0)).toBe(true);expect(drawn.some(h=>h.hours>0)).toBe(true);expect(drawn.some(h=>h.slips>0)).toBe(true);
  });
+ it('refuses a second notice to a client on its way out as it is signed, and still takes one for another',()=>{
+  const s=fresh(),[x,y]=last(s).book.clients.map(z=>z.client),stop=(client:number)=>({dataServices:{id:1,month:s.meta.monthIndex,stop:[client]}});
+  sign(s,stop(need(x)));play(s);
+  expect(last(s).book.clients.map(z=>z.leaves?.cause)).toEqual(['stopped',undefined]);
+  expect([x,y].map(z=>engine.submitDecisions(again(s),stop(need(z))).ok)).toEqual([false,true]);
+ });
+ it('gives a built team its feet over the ramp of its launch: half in the first month after the opening, whole from the second',()=>{
+  expect(desk(base).history.slice(0,3).map(h=>[h.month-desk(base).paid,h.input.ramp])).toEqual([[1,.5],[2,1],[3,1]]);
+ });
  it('opens with a hired team: its platform paid for in the first month, its clients asking once',()=>{
   const s=b.open({...terms,route:lifted}),n=Math.floor(3*.8*.9);
   play(s);

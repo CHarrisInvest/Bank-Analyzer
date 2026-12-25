@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1061,
+  "sequence": 1062,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-25T20:41:29.250Z"
+    "heartbeat": "2026-12-25T20:41:56.323Z"
   },
   "base": "06e7a26c436538de65400e2eaa087b21d2746f0b",
-  "candidate": "bc717199275df2d935dec36700ae2bcd88dd3ef0",
+  "candidate": "6b4fd27809131afc1c974c82f91dd6686980cb37",
   "files": [
     {
       "path": "denovo/README.md",
@@ -126,16 +126,16 @@
     {
       "path": "denovo/packages/sim/src/businesses/data-services-economics.ts",
       "mode": "100644",
-      "blob": "e1ed9d3b983e4a9d684b3c3ebceaaab2938cf473",
-      "bytes": 19124,
-      "sha256": "ef2e1926471e5b2ad74314407e283e7dd3552cb9bae76096d78b253ba486fa20"
+      "blob": "53ebda22850d2d421dfa6c6f780a6d977661c7c0",
+      "bytes": 19362,
+      "sha256": "77a99dfaf1c2a79b05c2715a029658d17dde8dfb0ed9038e5a777c6ddec04cb8"
     },
     {
       "path": "denovo/packages/sim/src/businesses/data-services.ts",
       "mode": "100644",
-      "blob": "1fd22c697cc406dc176a3e17e34c85d13f2fdcf7",
-      "bytes": 43331,
-      "sha256": "92eab3d5e295aaec16a52bec684a1cd5f1964d05d4c0a918448040d567c54bff"
+      "blob": "4714970f4f9790bea88c2184acbc8ed0852d9a84",
+      "bytes": 43337,
+      "sha256": "f3095e484632bb4be9b6b7d005f59233207589ddfe344a079722fee0ff7710c9"
     },
     {
       "path": "denovo/packages/sim/src/businesses/entity-validation.ts",
@@ -231,16 +231,16 @@
     {
       "path": "denovo/packages/sim/test/data-services-game.test.ts",
       "mode": "100644",
-      "blob": "650b4a445648a56e0357b66a33d7aafe3c10431f",
-      "bytes": 40080,
-      "sha256": "49c476d79d51373e9f0a5f8349c46296e789a9001665ac5d1f11d27076ed801e"
+      "blob": "a4b3d5e99315626806d58816a4162e9d47481284",
+      "bytes": 40818,
+      "sha256": "b1f8da1c9228d7bfac5187586405b8fb961ed610e183e82146e845ef5754b45a"
     },
     {
       "path": "denovo/packages/sim/test/data-services-group.test.ts",
       "mode": "100644",
-      "blob": "f7b82dd17b594841b459d456867489ee0ab316bb",
-      "bytes": 16487,
-      "sha256": "3e1929553bbd749ad45c58729e14d18bdee2c6de7ca3ca49dfcca85e7ddfcb79"
+      "blob": "2ae5a0ca999533b3ef5127cd89e72d0c37480570",
+      "bytes": 17342,
+      "sha256": "9a6da78fc6b6e5870a4d13f8e8a1d526462f5585d3490e51f5e6c8e87346c3af"
     },
     {
       "path": "denovo/packages/sim/test/data-services-late.test.ts",
@@ -5847,8 +5847,8 @@
     "ciCheck": null,
     "nextAction": "p1, p2 and v1 on tree 26a39761; GitHub; records; W13; chain on GitHub; commit"
   },
-  "parent": "0c8427f3a3a1c76f393ff1ef5f7350c378de73ae",
+  "parent": "2bb0dfd6f786ad1ff9bfed9e8b73445c74fa4b17",
   "event": "save",
-  "nonce": "cb17edb0-1e7d-4d5a-998b-062fc622c6ff",
-  "recordedAt": "2026-12-25T20:41:29.250Z"
+  "nonce": "b25d9449-45f1-4beb-89e3-6d1aed55b9cd",
+  "recordedAt": "2026-12-25T20:41:56.323Z"
 }

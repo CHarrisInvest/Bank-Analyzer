@@ -154,6 +154,13 @@ describe('who decides',()=>{
   const bad=again(s);sign(bad,{modes:{staffing:'manual'}});desk(bad).policy={...desk(bad).policy,people:5};
   expect(()=>again(bad)).toThrow();
  });
+ it('holds the terms of each month to those of the month before, where no order changed them',()=>{
+  // Under a policy the hand's figure moves nothing in the month's work: changed in the desk and in its last close alike, only the close before says so.
+  const s=b.working();
+  sign(s,{dataServices:{id:1,month:s.meta.monthIndex,policy:{mode:'policy',people:2,most:12,steps:0}}});play(s,2);
+  const put=(people:number)=>{const t=again(s);desk(t).policy={...desk(t).policy,people};last(t).input.policy={...last(t).input.policy,people};return ()=>again(t);};
+  expect(put(2)).not.toThrow();expect(put(3)).toThrow('Invalid processing close');
+ });
  it('shows funding, people, platform and readiness each on its own',()=>{
   const s=b.open(),seen=()=>need(engine.businesses(s).cases[0]).constraints as unknown as Record<string,unknown>;
   expect(seen()).toMatchObject({authority:true,funding:true,staffing:false,intake:false});
@@ -165,7 +172,7 @@ describe('who decides',()=>{
   expect(v.affiliate).toMatchObject({agreed:2,charged:last(s).charge,lent:last(s).input.lent,owed:0,takenBack:0,limit:Math.floor(need(s.bank.capital).totalCapital/10)});
   expect(need(v.affiliate).now.charge).toBeLessThanOrEqual(need(v.affiliate).has.pay+need(v.affiliate).has.platform);
   // Every thing that stops new clients is named, and the warning that does not.
-  for(const word of ['a bill left unpaid','a hold by the bank’s supervisors','capital that would not pass','no people yet','warns and stops nothing','6 months or more','holds 100,000 accounts','takes 4 months','at least $9,000 a month for a person and $10,000 for the platform, and at most 2 times that','leaves it a gain on the hours it lends'])expect(v.guidance).toContain(word);
+  for(const word of ['a bill left unpaid','a hold by the bank’s supervisors','capital that would not pass','no people yet','warns and stops nothing','6 months or more','holds 100,000 accounts','takes 4 months','at least $9,000 a month for a person and $10,000 for the platform, and at most 2 times that','the highest of three prices: the market’s today, the market’s as the game opened raised 3% for each full year since you signed, and what the person costs the bank','never billed over the price you signed','leaves it a gain on the hours it lends'])expect(v.guidance).toContain(word);
   // A paper on the desk shows its conversion at the month’s prices.
   const asked=ask(s,{accounts:33600});s.staff.prices=1.34;
   expect(engine.businesses(s).cases[0]?.dataServices?.requests[0]).toMatchObject({client:need(asked[0]).client,conversion:conversionDue(engine.catalog.config.dataServices,33600,1.34),fits:true});
