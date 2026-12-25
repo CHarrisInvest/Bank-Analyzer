@@ -136,7 +136,7 @@ describe('a community development corporation that cannot pay its bills',()=>{
   const {capitalTargets}=s.settings,[now,then]=[cap,blind].map(x=>capitalRoom(x,capitalTargets).byTarget);
   for(const k of ['cet1','total','leverage'] as const)expect(need(now)[k],k).toBeLessThan(need(then)[k]);
   // Capital itself, and what the bank has, are what they were.
-  for(const k of ['cet1','tier1','totalAssets','tangibleEquityRatio'] as const)expect(cap[k],k).toBe(blind[k]);
+  for(const k of ['cet1','tier1','totalAssets','tangibleEquity'] as const)expect(cap[k],k).toBe(blind[k]);
  });
  it('is refused in a save where the debts are left out, or are other than its books show',()=>{
   const {s}=start();

@@ -63,7 +63,7 @@ export interface CapitalPosition {
   readonly totalAssets: number;
   /** Average assets of the quarter so far, less amounts deducted from Tier 1. */
   readonly leverageAssets: number;
-  /** What companies the bank owns owe others, with the allowance on their loans, which the bank's balance sheet leaves out: cents at this close, weighed with its other assets, and the sum over the quarter's closes so far, which the average assets take in. Absent where there is none. */
+  /** What companies the bank owns owe others, with the allowance on their loans, which the bank's balance sheet leaves out: cents at this close, weighed with its other assets and counted in the assets tangible equity is measured against, and the sum over the quarter's closes so far, which the average assets take in. Absent where there is none. */
   readonly companyDebts?: CompanyDebts;
   readonly tangibleEquity: number;
   /** Ratios, decimal. */
@@ -121,6 +121,9 @@ export interface CapitalInputs {
   /** Under an order to keep a set level of capital: at best adequately capitalized. None where left out. */
   readonly directive?: boolean;
 }
+
+/** The assets tangible equity is measured against (10 §4.1), cents: the bank's own, with what the companies it owns owe, as the leverage ratio's average has it. */
+export const measuredAssets = (position: Pick<CapitalPosition, 'totalAssets' | 'companyDebts'>): number => position.totalAssets + (position.companyDebts?.owed ?? 0);
 
 const ratio = (numerator: number, denominator: number) => (denominator > 0 ? numerator / denominator : 0);
 
@@ -450,7 +453,8 @@ export function capitalFrom(
   const tier1Ratio = ratio(tier1, riskWeightedAssets);
   const totalRatio = ratio(totalCapital, riskWeightedAssets);
   const leverageRatio = ratio(tier1, leverageAssets);
-  const tangibleEquityRatio = ratio(tangibleEquity, total);
+  const measured = measuredAssets({ totalAssets: total, ...(inputs.companyDebts ? { companyDebts: inputs.companyDebts } : {}) });
+  const tangibleEquityRatio = ratio(tangibleEquity, measured);
   // With nothing at risk the risk-based ratios have no denominator; the leverage ratio decides.
   const riskBased = riskWeightedAssets > 0 ? { cet1: cet1Ratio, tier1: tier1Ratio, total: totalRatio } : { cet1: Infinity, tier1: Infinity, total: Infinity };
   const category = pcaCategory(catalog, { ...riskBased, leverage: leverageRatio, tangible: tangibleEquityRatio });
@@ -522,7 +526,7 @@ export function capitalFrom(
     cet1AllIn,
     cet1AllInRatio: ratio(cet1AllIn, riskWeightedAssets),
     tangibleEquityAllIn,
-    tangibleEquityAllInRatio: ratio(tangibleEquityAllIn, total + afterTax),
+    tangibleEquityAllInRatio: ratio(tangibleEquityAllIn, measured + afterTax),
   };
 }
 
