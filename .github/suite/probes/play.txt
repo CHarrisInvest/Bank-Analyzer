@@ -1,3 +1,12 @@
-game.mts 096584692286b4a8163e3373b72e16d9537cc780 base sim:run --months 120 --checkpoints --profit
-game.mts 43e35a565bd1762620915eb7cb0fc09f885cafd9 reserve sim:run --months 120 --checkpoints --profit
-game.mts 5dc45a7717c59c1fce5caccdd42ffe6f99ecb005 interest sim:run --months 120 --checkpoints --profit
+game.mts 2a86ae1409f28e6f2881c0a3302fca448b78b6ad construction sim:run --months 120 --checkpoints --profit
+game.mts 9e28188fee1649e877ac3245264c2487be13330e capital sim:run --months 120 --checkpoints --profit
+game.mts 096584692286b4a8163e3373b72e16d9537cc780 offers-before --filter @denovo/sim exec tsx @HERE/construct.mts @TREE commercial,consumer
+game.mts 9e28188fee1649e877ac3245264c2487be13330e offers-after --filter @denovo/sim exec tsx @HERE/construct.mts @TREE commercial,consumer
+game.mts 9e28188fee1649e877ac3245264c2487be13330e all4 sim:calibrate --layer failures --markets
+game.mts 9e28188fee1649e877ac3245264c2487be13330e all4 sim:calibrate --layer operations --markets
+game.mts 9e28188fee1649e877ac3245264c2487be13330e all4 sim:calibrate --layer agents --markets
+game.mts 9e28188fee1649e877ac3245264c2487be13330e all4 sim:calibrate --layer deposits --markets
+game.mts 9e28188fee1649e877ac3245264c2487be13330e all4 sim:calibrate --layer runs --markets
+game.mts 9e28188fee1649e877ac3245264c2487be13330e all4 sim:calibrate --layer stress --markets
+game.mts 9e28188fee1649e877ac3245264c2487be13330e all4 sim:calibrate --layer industry
+game.mts 9e28188fee1649e877ac3245264c2487be13330e all4 sim:calibrate --layer credit
