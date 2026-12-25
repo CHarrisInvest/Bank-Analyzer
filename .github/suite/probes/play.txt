@@ -1,8 +1,0 @@
-chain.mts on sim:run --months 120 --checkpoints --profit
-chain.mts off sim:run --months 120 --checkpoints --profit
-chain.mts on sim:calibrate --layer failures --markets
-chain.mts on sim:calibrate --layer operations --markets
-chain.mts on sim:calibrate --layer agents --markets
-chain.mts on sim:calibrate --layer deposits --markets
-chain.mts on sim:calibrate --layer runs --markets
-chain.mts on sim:calibrate --layer stress --markets

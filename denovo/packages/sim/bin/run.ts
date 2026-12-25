@@ -197,6 +197,7 @@ const USAGE = [
   "  --insurer-example forms, licenses and funds an insurer of a financial holding company, takes it under its required capital and back, and closes it; then writes three years of policies on an invented market and pays the last claim, and two years with cover against storms and the float in bonds; then the same shore with and without cover, a company its state takes over, a sale nobody makes and a way out, and the break-even study on its own costs and with the bank’s shared by either method.",
   "  --community-example opens a community development desk at a bank, a corporation of the bank and one of its holding company, gives each a year on the player’s bounds inside the 15% limit and winds it down, with what the accounts say of it. Then a bank with tax to pay holds shares of tax credit funds through a failure, and the break-even study stands beside its worksheet.",
   "  --title-example forms a company that closes its bank’s own home loans, with and without an outside title insurer’s policies; leaves it short of cash and pays it in; closes it; takes it through a fall and a rise in rates; and works its break-even study.",
+  "  --processing-example runs a processor for other banks through signing, conversion, billing, overload, outages and exit, with its break-even study.",
   "  --customer-derivatives-corrections checks participations, joint limits, defaults and replacement.",
   "  --shocks-example strikes an invented county with one storm and sets it beside the same game without it, month by month for three years: jobs, income, deposits, loans and the other banks' late loans; then two years of a stormy coast as drawn.",
   "  --customer-derivatives-example reconciles paired commercial swaps, margin and dealer exposure.",
@@ -410,6 +411,7 @@ const { values: args } = parseArgs({
     "insurer-example":{type:"boolean",default:false},
     "community-example":{type:"boolean",default:false},
     "title-example":{type:"boolean",default:false},
+    "processing-example":{type:"boolean",default:false},
     "customer-derivatives-corrections":{type:"boolean",default:false},
     "shocks-example":{type:"boolean",default:false},
     "customer-derivatives-example":{type:"boolean",default:false},
@@ -502,6 +504,7 @@ if(args["capital-markets-example"]){const [{example},bank]=await Promise.all([im
 if(args["insurer-example"]){const {example}=await import("./insurer"),{reinsured,written}=await import("./insurer-market"),{example:disaster}=await import("./insurer-disaster");console.log(JSON.stringify({...example(),policies:written(),cover:reinsured(),storms:disaster()}));process.exit(0);}
 if(args["community-example"]){const {example}=await import("./community");console.log(JSON.stringify(example()));process.exit(0);}
 if(args["title-example"]){const {example}=await import("./title-company-example");console.log(JSON.stringify(example()));process.exit(0);}
+if(args["processing-example"]){const {example}=await import("./data-services");console.log(JSON.stringify(example()));process.exit(0);}
 if(args["shocks-example"]){const {example}=await import("./shocks");console.log(JSON.stringify(example()));process.exit(0);}
 if(args["customer-derivatives-corrections"]){const {corrections}=await import("./swap-corrections");console.log(JSON.stringify(corrections()));process.exit(0);}
 if(args["customer-derivatives-example"]){const {example}=await import("./customer-derivatives");console.log(JSON.stringify(example()));process.exit(0);}
