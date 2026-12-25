@@ -132,7 +132,11 @@ Cash after bills was $48,695 under nothing when $250,000 fell due. Before: it wa
 3. Swaps and securitizations settle after the desk. A draw on the lines can leave less cash for them that month, as a month's loans always could. *Other:* settle them first, a change to the order of the month.
 
 ### Checks
-@@4B@@
+- New: `promised-lines.test.ts` (11): month 23; the room to the cent and a cent under it, in play and on paper; two draws and one room; lines closed, then a waiting draw and the next one paid in one month beside new loans; the board's limit; growth held; the promise before new loans, to the dollar; nothing new on the lines; a forecast and its packet; altered saves.
+- Related files: 121, 1,711 tests. 51 fail, each on the coordinator's list for the base and with the same message; no other. The run began a few minutes before the last edits to the new test file alone.
+- Seven deliberate errors added, all caught; one got through at first and has the test "is held to what the bank could lend".
+- Five plain games end on the base's hashes, and the pinned games of `save.test` and `economy-game.test` give what the base gives. Types and eslint clean.
+- Speed was not timed again turn about: with nothing promised the month does the same reckoning as before. The full suite and long play are yours.
 
 ## 5. The loan market beside the filings (item 27)
 - `bin/loan-market-filings.ts`: by kind of loan and by coupon, what the other banks sold one another and to investors, the price over face, gains and losses apart, by year, beside what they filed as mortgage banking income. Nothing in the game changes. `observeLoanJournal`, a hook for tools, now also hands over the sales as settled, since an investor's purchase leaves no title to count.
