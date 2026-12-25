@@ -13908,7 +13908,7 @@ and staff are apart. With no agreement signed the line is what it was.
 
 **Deviations and what is left.** The clients are invented, and no bank of the
 game is billed (9.32.5): Stage 34. A vendor's failure and joint events: Stage
-33. Screens: Stage 35. Buying a processor: Phase 10. New open items 84–95.
+33. Screens: Stage 35. Buying a processor: Phase 10. New open items 84–96.
 With this commit come [how Phase 9 was run](RUNNING_A_PHASE.md), its
 [tools](RUNNING_A_PHASE_TOOLS.md) and [lessons for builders](LESSONS_FOR_BUILDERS.md), at the owner's request.
 

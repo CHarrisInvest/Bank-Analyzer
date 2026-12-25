@@ -2,21 +2,21 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1054,
+  "sequence": 1055,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-25T20:14:52.306Z"
+    "heartbeat": "2026-12-25T20:17:51.453Z"
   },
   "base": "06e7a26c436538de65400e2eaa087b21d2746f0b",
-  "candidate": "3fa9deb10973bef4fffc705ebb76d90c4bb4cf78",
+  "candidate": "bc717199275df2d935dec36700ae2bcd88dd3ef0",
   "files": [
     {
       "path": "denovo/README.md",
       "mode": "100644",
-      "blob": "2dc4d1ebc72ca0d1bc87081f5986c3071294a59d",
-      "bytes": 615282,
-      "sha256": "6ff48fc97835da45a298b3823e203b8dcc0b2073857b8530f5664cef2d0d4368"
+      "blob": "5912d5646efbf86a893b7278749455ec40be82f1",
+      "bytes": 615379,
+      "sha256": "1932cc341ff0cb02f42d36eb123b0bf32d5b04827594646b44560245a85cbcbc"
     },
     {
       "path": "denovo/packages/config/data/businesses/authority.json",
@@ -329,9 +329,9 @@
     {
       "path": "docs/spec/24_design_decisions_and_realism_notes.md",
       "mode": "100644",
-      "blob": "e25ea32d0b3e40e2b842c45c9f324613f133cd6d",
+      "blob": "5b8580242074830ad264fc41b61ca1052ae18379",
       "bytes": 1197954,
-      "sha256": "fe444c11068f6628605d5f778de058a27206b12f6b06f2bc552afc0e624e6406"
+      "sha256": "f1fe3b77a35aa1427d391f248c5076387a29846b5a94056747e8d0d7151ad32e"
     },
     {
       "path": "docs/spec/26_automation_and_delegation.md",
@@ -378,9 +378,9 @@
     {
       "path": "docs/spec/STATUS.md",
       "mode": "100644",
-      "blob": "3a7eb73235888f3aba52957e25445ea2f63d2d1e",
-      "bytes": 325654,
-      "sha256": "fb8bb6b692fc7461d3b4f3fbe1d97319c8e68463f883d2e2361adf416d825bf9"
+      "blob": "f97abde32c557216d8d12715ff05f81184926f6e",
+      "bytes": 325799,
+      "sha256": "8d0be44cbbb0158909bb022089e0918eb0449a5920b9ea6586a1e0434b52d38d"
     }
   ],
   "evidence": [
@@ -5750,8 +5750,8 @@
     "ciCheck": null,
     "nextAction": "p1, p2 and v1 on tree 26a39761; GitHub; records; W13; chain on GitHub; commit"
   },
-  "parent": "9bd672f0a278e5153f1dc15f4084072f78b6866c",
+  "parent": "218051970b608f88a2b7cd9e048be1e9fbbc499d",
   "event": "save",
-  "nonce": "2da13612-110e-4236-8af5-a37c4fb63b1a",
-  "recordedAt": "2026-12-25T20:14:52.306Z"
+  "nonce": "b7289e84-5f4a-4917-9a6b-506492ac7443",
+  "recordedAt": "2026-12-25T20:17:51.453Z"
 }
