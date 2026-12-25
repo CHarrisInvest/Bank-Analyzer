@@ -15,7 +15,6 @@ import {regionalFixture} from './regional-fixture';
 // Two hurricanes every five years in each county, from June to November, each destroying at least two thousandths of its buildings.
 const assets=stormAssets(1.2,.004),b=marketBench(bankConfig,assets),{engine,sign,c}=b,M=100_000_000,month=(s:GameState)=>s.meta.monthIndex;
 const stillAssets={...marketAssets(),regional:regionalFixture({counties:3,columns:Object.fromEntries(['hurricane','hail','earthquake'].flatMap(h=>[[h+'Frequency',[0,0,0]],[h+'LossRate',[0,0,0]]]))})} as never;
-const still=marketBench(bankConfig,stillAssets);
 const play=(s:GameState,n=1,bench=b)=>{for(let i=0;i<n;i++){s.compliance.strength.fill(.95);bench.play(s);}return s;};
 const spoil=(from:GameState,f:(s:GameState)=>void,why?:string)=>{const s=structuredClone(from);f(s);expect(()=>engine.load(engine.save(s)),f.toString()).toThrow(why);};
 /** From a set-up company with $10,000,000 more than its first capital: a year and a half, a storm season in it. */
