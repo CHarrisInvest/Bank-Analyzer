@@ -1,5 +1,10 @@
 import { loanRecordsProblem } from './loan-records';
 import { businessProblem } from '../businesses/validation';
+import { coverOffered } from '../businesses/insurer';
+import { nearOf } from '../businesses/insurer-storms';
+import { createCalendar } from '../core/time';
+import { stormProblem } from '../businesses/insurer-validation';
+import { outsideMarket } from '../businesses/insurer-policies';
 import { commonProblem } from '../corporate/common-validation';
 import { valuationProblem } from '../corporate/valuation-validation';
 import {financeProblem} from '../corporate/instrument-validation';
@@ -306,6 +311,9 @@ function stateProblem(catalog: Catalog, header: SaveHeader, state: GameState, re
     const untied = marketFailures(markets, industry, state.markets, state.industry, 1, state.franchise);
     if (untied.length > 0) return { code: 'corrupt', message: `the save does not tie out: ${untied[0]}` };
   }
+  if (!header.projection && outsideMarket(markets?.assets, state)) return { code: 'corrupt', message: 'the insurer of the save covers another market' };
+  if (state.entityBooks?.insurers?.some((d) => d.pending?.cover && !coverOffered(catalog, regional, nearOf(markets), state, d, d.pending.cover))) return { code: 'corrupt', message: 'the insurer of the save has signed a cover nobody offers' };
+  if (stormProblem({ config: catalog.config, regional, markets, calendar: createCalendar(catalog.config.game.startDate) }, state)) return { code: 'corrupt', message: 'the insurer of the save faces other storms than its counties have' };
   const loansWrong = loanRecordsProblem(catalog, state, industry, markets, !!header.projection);
   if (loansWrong) return { code: 'corrupt', message: loansWrong };
   if (state.franchise) {

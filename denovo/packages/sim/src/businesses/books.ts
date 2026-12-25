@@ -1,5 +1,7 @@
 import type {Desk as SwapDesk} from './swaps';
 import type {Desk as UnderwritingDesk} from './capital-markets';
+import type {Desk as InsurerDesk} from './insurer';
+import {INSURANCE} from './insurer-capital';
 import type {Desk as SyndicationDesk} from './syndications';
 import type {Desk as TrustDesk} from './securitization';
 import {exemptCoupons} from './capital-markets';
@@ -44,7 +46,7 @@ import {
 } from '../accounting/ledger';
 import type { Catalog } from '../bank/catalog';
 import { classTotal } from '../bank/measures';
-import { accrueEntityTax, createTaxState, type ReturnSchedule, type TaxState } from '../bank/tax';
+import { accrueEntityTax, createTaxState, type ReturnSchedule, type TaxDue, type TaxState } from '../bank/tax';
 import { cents, roundHalfAway } from '../core/money';
 import { MONTHS_PER_QUARTER, type Calendar } from '../core/time';
 import { monthIndex } from '../core/ids';
@@ -56,6 +58,8 @@ export interface EntityClose {
   period: number;
   tax: ReturnSchedule;
   settlement: Record<'federal' | 'state', { paid: number; refunded: number }>;
+  /** An insurer's tax that was due and has to wait for cash, where there is any. */
+  late?: TaxDue;
   flows: Flows;
   order: EntityOrder | null;
   rate: number;
@@ -81,6 +85,7 @@ export interface EntityBooks {
   servicing?: Servicer[];
   swaps?:SwapDesk[];
   underwriters?:UnderwritingDesk[];
+  insurers?:InsurerDesk[];
   syndications?:SyndicationDesk[];
   trusts?:TrustDesk[];
   leases?:LeaseDesk[];
@@ -113,6 +118,7 @@ export function compactEntities(b: EntityBooks, keep: number): EntityBooks {
     ...(b.boxes?{boxes:b.boxes.map(x=>({...x,history:x.history.slice(-keep)}))}:{}),
     ...(b.swaps?{swaps:b.swaps.map(d=>({...d,history:d.history.slice(-keep)}))}:{}),
     ...(b.underwriters?{underwriters:b.underwriters.map(d=>({...d,history:d.history.slice(-keep)}))}:{}),
+    ...(b.insurers?{insurers:b.insurers.map(d=>({...d,history:d.history.slice(-keep)}))}:{}),
     ...(b.syndications?{syndications:b.syndications.map(d=>({...d,history:d.history.slice(-keep)}))}:{}),
     ...(b.trusts?{trusts:b.trusts.map(d=>({...d,history:d.history.slice(-keep)}))}:{}),
     ...(b.leases?{leases:b.leases.map(d=>({...d,history:d.history.slice(-keep),evidence:d.evidence.slice(-keep-101)}))}:{}),
@@ -163,6 +169,17 @@ export function details(x: Subsidiary, m: number) {
   return row;
 }
 
+/** The tax a subsidiary has to pay in month `m`: at the start of a quarter all it owes, in the other months what had to wait. */
+export function taxDue(x: Subsidiary, m: number, quarter = m % MONTHS_PER_QUARTER === 0): TaxDue {
+  const row = m > x.since ? x.history.find((h) => h.period === m - 1) : undefined;
+  const of = (key: 'federal' | 'state') => row ? Math.min(quarter ? Infinity : (row.late?.[key] ?? 0), Math.max(0, row.tax[key].unpaid)) : 0;
+  return { federal: of('federal'), state: of('state') };
+}
+/** Tax that stood unpaid past its due date at the close of `m`. */
+export const taxLate = (x: Subsidiary | undefined, m: number) => { const due = x && taxDue(x, m + 1, false); return due ? due.federal + due.state : 0; };
+/** Whether its state has ended this insurer: its refund went with all it had, and none comes any more. */
+const refundGone = (b: EntityBooks, scope: number) => b.insurers?.find((d) => d.id === scope)?.history.at(-1)?.estate !== undefined;
+
 export function closeEntities(c: Catalog, s: GameState, calendar: Calendar, m: number) {
   if (!s.entityBooks) return;
   const { investment, pickup, mark } = c.config.authority.books;
@@ -172,12 +189,12 @@ export function closeEntities(c: Catalog, s: GameState, calendar: Calendar, m: n
     const month = monthIndex(m);
     const row = details(x, m);
     const n = calendar.monthOfYear(month);
+    const due = taxDue(x, m), gone = refundGone(s.entityBooks, x.scope);
     for (const key of ['federal', 'state'] as const) {
-      const prior = m > x.since ? details(x, m - 1).tax[key] : null;
       const december = m - n >= x.since ? details(x, m - n).tax[key] : null;
       row.settlement[key] = {
-        paid: prior && (n - 1) % MONTHS_PER_QUARTER === 0 ? Math.max(0, prior.unpaid) : 0,
-        refunded: december && n === c.config.tax.refundMonth ? Math.max(0, -december.unpaid) : 0,
+        paid: due[key] - (row.late?.[key] ?? 0),
+        refunded: december && !gone && n === c.config.tax.refundMonth ? Math.max(0, -december.unpaid) : 0,
       };
     }
     const balance = (code: string) => Number(x.ledger.balances[leafOf(c.chart, code)]);
@@ -189,6 +206,7 @@ export function closeEntities(c: Catalog, s: GameState, calendar: Calendar, m: n
       leaseTiming(s.entityBooks,x.scope,m)-balance(c.roles.allowance) - balance(c.roles.unfundedReserve),
       balance(c.config.securities.ledger.unrealized),
       exemptCoupons(s.entityBooks,x.scope,m),
+      estateIn(s.entityBooks,x.scope,m),
     );
     closePeriod(c.chart, x.ledger);
     const r = periodRecord(x.ledger, m);
@@ -269,7 +287,7 @@ export function eliminate(c: Catalog, record: PeriodRecord, books: EntityBooks |
     const loan = order?.action === 'advance' ? order.amount : 0;
     if (
       r.closing[at(c.roles.accruedExpenses)] !==
-        -loan - (books.underwriters?.find(d=>d.id===x.scope)?.history.findLast(h=>h.month===record.period)?.unpaid??0) - (books.swaps?.find(d=>d.id===x.scope)?.history.findLast(h=>h.month===record.period)?.unpaid??0) - (books.trusts?.find(d=>d.id===x.scope)?.history.findLast(h=>h.month===record.period)?.unpaid??0) - (books.services?.desks.find(d=>d.id===x.scope)?.history.findLast(h=>h.month===record.period)?.merchant?.restricted??0) - (books.leases?.find(d=>d.id===x.scope)?.history.findLast(h=>h.month===record.period)?.unpaid??0) - (books.servicing?.find(d=>d.id===x.scope)?.history.findLast(h=>h.month===record.period)?.unpaid??0) -
+        -loan - (books.insurers?.find(d=>d.id===x.scope)?.history.findLast(h=>h.month===record.period)?.unpaid??0) - (books.underwriters?.find(d=>d.id===x.scope)?.history.findLast(h=>h.month===record.period)?.unpaid??0) - (books.swaps?.find(d=>d.id===x.scope)?.history.findLast(h=>h.month===record.period)?.unpaid??0) - (books.trusts?.find(d=>d.id===x.scope)?.history.findLast(h=>h.month===record.period)?.unpaid??0) - (books.services?.desks.find(d=>d.id===x.scope)?.history.findLast(h=>h.month===record.period)?.merchant?.restricted??0) - (books.leases?.find(d=>d.id===x.scope)?.history.findLast(h=>h.month===record.period)?.unpaid??0) - (books.servicing?.find(d=>d.id===x.scope)?.history.findLast(h=>h.month===record.period)?.unpaid??0) -
           (books.services?.desks.find((d) => d.id === x.scope)?.history.findLast((h) => h.month === record.period)
             ?.unpaid ?? 0) ||
       Number(r.activity[at(expense)]) < fee
@@ -301,7 +319,32 @@ export function eliminate(c: Catalog, record: PeriodRecord, books: EntityBooks |
     adjust(activity, expense, -fee);
     adjust(activity, mark, r.otherComprehensiveIncome);
   }
+  // The commission the group's insurer pays the group's agency is nobody's income and nobody's cost, and what it still owes is no claim on anybody outside.
+  const { commission, claim } = commissions(books, record.period);
+  const shift = (values: Float64Array, code: string, amount: number) => {
+    values[at(code)] = cents(Number(values[at(code)]) + amount);
+  };
+  if (commission) {
+    shift(activity, pickup, commission);
+    shift(activity, INSURANCE.commissions, -commission);
+  }
+  if (claim) {
+    shift(closing, investment, -claim);
+    shift(closing, INSURANCE.due, claim);
+  }
   return { ...record, closing, activity };
+}
+
+/** What the group's insurers paid the group's agencies in a month, and what of it is still owed at its end. */
+export function commissions(books: EntityBooks | undefined, period: number) {
+  let commission = 0,
+    claim = 0;
+  for (const d of books?.insurers ?? []) {
+    const w = d.history.findLast((h) => h.month === period)?.work;
+    commission += w?.group.commission ?? 0;
+    claim += w?.group.claim ?? 0;
+  }
+  return { commission, claim };
 }
 
 export function bankPickup(b: EntityBooks | undefined, m: number) {
@@ -311,6 +354,11 @@ export function bankPickup(b: EntityBooks | undefined, m: number) {
       0,
     ) ?? 0
   );
+}
+
+/** What handing an insurer over to its state came to: neither a cost nor an income of its tax returns. */
+export function estateIn(books: EntityBooks | undefined, scope: number, month: number) {
+  return books?.insurers?.find((d) => d.id === scope)?.history.findLast((h) => h.month === month)?.estate ?? 0;
 }
 
 export function coverage(c: Catalog, x: Subsidiary, amount: number, collateral: number): Covered {

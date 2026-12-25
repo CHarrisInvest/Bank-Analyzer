@@ -3,7 +3,7 @@ import { CHARTERS, type AuthorityProfile, type BusinessCase, type BusinessTerms 
 import type { Catalog } from '../bank/catalog';
 import { cashBalance, ledgerBalance } from '../bank/bank';
 import { parentCatalog } from '../corporate/books';
-import { fhcEligibility, insuredStanding, subsidiaryBar } from '../corporate/organization';
+import { fhcEligibility, insuredStanding, STANDING_LOST, subsidiaryBar } from '../corporate/organization';
 import { restrictionsOf } from '../game/enforcement';
 import { needsBusinessReview } from '../game/plan';
 import type { GameState } from '../game/state';
@@ -62,6 +62,17 @@ export function powers(catalog: Catalog, regional: RegionalModel | null, state: 
   return bars;
 }
 
+/**
+ * What `powers` says of a financial holding company that has lost its standing: the loss itself, and the cause of it
+ * where money for its insurer's policyholders goes in all the same. Of the bars on the bank only a formal agreement is
+ * such a cause (the owner, 24 December 2026). A consent order is none, nor is a bank that is undercapitalized or worse,
+ * whichever of the two is named; a bank that has only slipped to adequately capitalized has no bar of its own.
+ */
+export function standingBars(catalog: Catalog, state: GameState) {
+  const bar = restrictionsOf(catalog, state, state.meta.monthIndex).activitiesBarredBy;
+  return state.organization.fhcSince === null || fhcEligibility(insuredStanding(catalog, state, state.meta.monthIndex), state.organization.parent).eligible && state.organization.restrictedSince === null ? [] : [STANDING_LOST, ...(bar === 'formal' ? [bar] : [])];
+}
+
 const isRegistered=(p:AuthorityProfile)=>p.power==='registered'||p.power==='advisory';
 export function schedule(catalog: Catalog, p: AuthorityProfile, terms: BusinessTerms, filed: number, extended: boolean) {
   const cfg = catalog.config.authority;
@@ -77,6 +88,9 @@ export function schedule(catalog: Catalog, p: AuthorityProfile, terms: BusinessT
   } else if(terms.agency){
     const classes=terms.agency.licenses.filter(l=>l!=='contract');
     if(classes.length)filings.push({kind:'license',due:filed+cfg.licenseMonths+extra,cost:catalog.config.agency.filing*classes.length});
+  } else if (terms.insurer) {
+    // The state looks at a new insurer longer than at an agency: its plan, its actuary's opinion and its officers.
+    filings.push({kind:'license',due:filed+catalog.config.insurer.license.months+extra,cost:catalog.config.insurer.license.filing/100});
   } else if (terms.line === bankingLine) {
     // A broker-dealer of its own (12 §3, row 32), registered like the group's other one (row 27).
     filings.push({kind:'license',due:filed+cfg.licenseMonths+extra,cost:0});

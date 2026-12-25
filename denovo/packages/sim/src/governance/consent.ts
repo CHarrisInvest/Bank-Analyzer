@@ -54,7 +54,8 @@ function voters(state: GameState, kind: Action) {
   if (!entity) throw Error('Missing voting register');
   return entity;
 }
-export function deliberate(catalog: Catalog, state: GameState, p: Proposal, authorized: boolean) {
+/** `relief` is money for an insurer's policyholders up to its legal minimum (9.29.41): the bank's own want of capital, which is what cost the holding company its standing, does not stop it. */
+export function deliberate(catalog: Catalog, state: GameState, p: Proposal, authorized: boolean, relief = false) {
   const r = catalog.config.governance;
   const month = state.meta.monthIndex;
   const { kind, cost } = p;
@@ -91,7 +92,7 @@ export function deliberate(catalog: Catalog, state: GameState, p: Proposal, auth
   } else if (kind === 'support' && (p.amount ?? 0) > (review?.capacity ?? 0)) {
     decision = 'refused';
     reason = 'Lacks unencumbered parent cash';
-  } else if (!corrective && ((!p.common || kind!=='raise') && ((stressed && kind !== 'bhc') || review?.restricted) || sentiment < hurdle || cost > capacity)) {
+  } else if (!corrective && ((!p.common || kind!=='raise') && ((stressed && kind !== 'bhc' && !relief) || review?.restricted) || sentiment < hurdle || cost > capacity)) {
     decision = 'refused';
     reason = 'Restore capital, cash or board confidence before expanding';
   } else if (major && !corrective && (quality < r.concern || exposure > r.costLimit || (p.earnBack ?? 0) > r.earnBack)) {
@@ -137,7 +138,7 @@ export function deliberate(catalog: Catalog, state: GameState, p: Proposal, auth
 }
 export type Minute = ReturnType<typeof deliberate> & { effective: number | null; withdrawn: boolean };
 
-export function currentConsent(catalog: Catalog, state: GameState, m: Minute, p: Proposal) {
+export function currentConsent(catalog: Catalog, state: GameState, m: Minute, p: Proposal, relief = false) {
   if (
     !m.accepted ||
     m.decision !== 'approved' ||
@@ -149,7 +150,7 @@ export function currentConsent(catalog: Catalog, state: GameState, m: Minute, p:
     JSON.stringify(m.proposal) !== JSON.stringify(p)
   )
     return false;
-  const now = deliberate(catalog, state, p, true);
+  const now = deliberate(catalog, state, p, true, relief);
   return (
     now.accepted &&
     !!m.vote === !!now.vote &&

@@ -144,4 +144,5 @@ export * from './securitization';
 export * from './swaps';
 export * from './capital-markets';
 export * from './investment-bank';
+export * from './insurer';
 export * from './syndications';

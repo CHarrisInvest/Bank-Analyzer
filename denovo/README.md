@@ -8081,3 +8081,215 @@ C3 preview 195.99, 197.66, 223.59, 204.09, 202.28, 224.66, 218.23, 222.69, 233.3
 
 `--checkpoints` prints the default game's hash with and without the five accounts. Without them it is
 Stage 27's: `e5b95f701d1799dd` at 24 months and `d4e85be4d48a7fac` at 120.
+
+## Underwriting
+
+`pnpm sim:run --insurer-example` (about 25 seconds) follows an insurer of a financial holding company
+(catalog 31) through the real month runner, on invented banks and invented counties with every invariant
+checked. It forms, licenses and funds the company, takes it under its required capital and back, and closes
+it; writes three years of policies and pays the last claim; buys cover against storms and puts the float in
+bonds; plays one shore with cover and without; and ends with the break-even study on its own costs and
+with the bank's shared by either method. Amounts are cents, rates annual decimals, months counted from
+zero. Nothing reads the shipped data, and reinsurers are numbers, never names.
+
+| | |
+|---|---|
+| Owner | A subsidiary of a financial holding company, and no other entity |
+| Covers | Property and casualty in the bank's home state. Life and health are explained as unavailable |
+| Permission | The board's vote, notice, a plan review while the bank is new, and a state license: 6 months, $25,000 |
+| Turns to open, after its reviews | 6 to build or to hire a rival's team, 3 with a partner. A purchase is a proposal only |
+| Capital a state asks | Half the root of the squares of asset, credit, reserve, premium and storm risk, and never under $5,000,000 |
+| Under it | Nobody new until capital comes and the player restarts it. The levels above it warn and lock nothing |
+| Under 70% of the authorized control level, which is that half | Its state takes it over for good: claims are paid out and no money comes home |
+| In the group's capital | The required minimum is deducted, half from Tier 1 and half from Tier 2, on a line of its own |
+| Short of cash | Claims are paid first, then income tax, then its people. What it cannot pay waits, without interest, and nobody new is covered until it is paid |
+| Money from and to the bank | A secured advance inside the limits on affiliates. Premiums and reserves are no deposits and no liquidity |
+
+**The least group that can form one.** The first payment is the minimum surplus and the setup, in one sum,
+and the board turns down a payment over a tenth of the holding company's equity. On the example's terms
+that is $5.5M and $55.0M of equity to build, $5.4M and $54.0M to hire a team, and $5.1M and $51.0M with a
+partner; more while the board's confidence is under 65. It is the board's own rule and no condition of the
+license (9.29.7). To carry the study's base case out of spare cash and capital takes a group of about $0.5
+billion with 12% of capital. 12 §3 advises "very large".
+
+### Underwriting worked examples
+
+**The company.** Filed in month 14, licensed in 20, in force in 27, formed in 28 with $8,000,000 and set up in
+29 for $500,000. It then has $7,500,000 against a required $5,000,000. The group's own capital gives up those
+$5,000,000: $300,972.12 is all its Tier 2 has, and $4,699,027.88 comes from Tier 1. With nobody covered its
+people and systems cost $128,600 a month, and $147,300 once its first team is there. In month 47 it stands at
+$4,904,700, which is $95,300 short, and stops. The parent pays in $3,095,300 in month 48, the player restarts it in 49 and
+ends it in 50. Severance and the last vendor's bill are paid once, and $7,290,200 goes home by a vote, with nothing left behind.
+
+**One policy**, by hand: $2,000 for a year. Claims take 58% of the 45% that is property and 74% of the 55%
+that is casualty, $1,336; commission of 14% takes $280 and premium tax of 2% takes $40. That leaves $344 before storms,
+cover and interest, and $363 a year with them in the study's base case.
+
+**Three years of policies** on an invented market of two counties, with outside agents and an agency of the group. No
+storm, cover or bond is in them.
+
+| | First year | Second | Third |
+|---|---:|---:|---:|
+| Written | $10,094,721.80 | $10,094,676.08 | $2,110,359.09 |
+| Earned | $8,551,649.59 | $9,981,682.47 | $6,288,472.88 |
+| Claims as first estimated | $3,841,668.76 | $6,918,249.65 | $3,718,850.36 |
+| Corrections of earlier estimates | $119,434.28 | $194,652.84 | $122,666.41 |
+| Claims paid | $2,513,859.03 | $4,619,354.53 | $5,198,613.73 |
+| Losses / expenses / both, of premium earned | 46.3% / 39.4% / 85.7% | 71.3% / 33.7% / 105.0% | 61.1% / 33.3% / 94.4% |
+| Commission between the two companies, eliminated | $28,806.26 | $63,280.68 | $16,378.29 |
+
+Its one team is full from the first year. In month 71 an incident at the bank stops new policies, and nobody
+restarts the company. It ends in month 80 and pays $4,050,643.41 of claims from then to month 118.
+
+**One storm under cover.** It comes to $3,000,000, is first put at $3,300,000, and the company keeps $2,000,000 of
+it. The claim stays whole; what the reinsurer bears stands beside it.
+
+| Months after | Claims paid | Still reserved | Reinsurer bears | Reinsurer pays | Reinsurer owes |
+|---|---:|---:|---:|---:|---:|
+| 0 | $1,050,000 | $2,055,000 | $1,105,000 | none | $1,105,000 |
+| 1 | $555,000 | $1,459,500 | $40,500 less | none | $1,064,500 |
+| 3 | $200,000 | $658,000 | $6,000 less | $160,000 | $858,000 |
+| 6 | $40,000 | $200,000 | $6,000 less | $200,000 | $240,000 |
+| 12 | none | none | none | $40,000 | none |
+
+**Bonds and cover.** For $500,000 kept and $5,000,000 borne, three reinsurers ask $75,000, $100,000 and $125,000
+a year, the dearer the sounder. Over the two years that follow the bonds pay $99,264.79 and $228,492.68.
+At the end $5,730,000 of them are worth $5,762,051.16, and the group's capital leaves the gain out, $23,397.35 after tax, as the bank's own marks are left out.
+
+**One shore, with cover and without.** The same group for three years where a hurricane strikes each county once in five years
+and takes a twentieth of its buildings at the least.
+
+| | No cover | With cover, $1,000,000 kept and $8,000,000 borne |
+|---|---:|---:|
+| Month 38: the storm costs / the reinsurer bears | $2,458,322.36 / none | $3,835,868.84 / $3,167,541.86 |
+| Month 49: the storm costs / the reinsurer bears | $5,753,889.62 / none | $9,947,932.47 / $7,333,858.05 |
+| Surplus after the second | $4,315,604.69, under its minimum | $6,820,781.01 |
+| Afterwards | Taken over in month 53, at $3,071,149.40 where the floor is $3,219,620.35 | Suspended in month 54, not taken over |
+| Paid for cover / collected in all | none | $5,569,614.71 / $10,835,868.84 |
+| Surplus at the end | $1,288,938.67 | $1,092,511.51 |
+| The bank's common equity | $23,060,044.65 | $23,060,044.65 |
+
+Cover does not save this company. It writes near $1M of premium a year, far under what pays for its people, and on
+such a shore cover costs over $2M a year. The storms cost more on its side because its capital lets it cover more.
+What cover does is carry it through the second storm above its minimum, and keep its state away.
+
+**The way out.** After 20 months a company's last twelve point to a price of $5,737,568.08 ($4,016,297.65 in a bad market), beside a
+surplus of $9,098,445.39 that is its own. It is offered, nobody buys and nothing is paid. The end is signed in month 52,
+the last claim is paid by 99, and $5,129,132.08 goes home.
+
+### Underwriting break-even study
+
+The study's points and its two bands, $8 to $25 million of premium a year to break even and 24 to 84 months to be earned back,
+were frozen in `insurer.json` before it was run. Two things were known when they were written: the shipped hazard figures of the states,
+which chose the three storm points, and a rough sum in the builder's head that put the base case near $12 million. The bands are meant to
+come from like companies and not from that sum, but the reader should know of it (9.29.49).
+
+`src/businesses/insurer-economics.ts` follows a policy through the engine's own month to its last claim, then the year at every fifty
+policies and the path from the setup. `bin/insurer-study.ts` works each case again by hand, and stops the example on a difference of more than a dollar in an
+amount or of any in a count: 486 cases on three bases, 1,458, agree. The cases are groups of $1, $3 and $10 billion, three prices, half, the
+usual and twice the customers, three climates of storms, one to three teams, and an ordinary and an adverse market. It follows Build.
+
+**What the accounts charge.** The management accounts charge an insurer none of the bank's common costs, by either method (`allocate` in
+`businesses/profit.ts`; 9.29.47, after 9.28.39). So its own costs are what it is charged. The other two columns are **what it would carry, and not
+what the accounts charge**: its people and work weighed in the bank's pools as those of catalog 27's broker-dealer are (9.17.9). The study is before tax but for the return on capital.
+
+The two sums a month are the average of twelve months of a company at work beside the example's small invented bank, and are used at every size: two
+teams, run by hand at standard rates, no storm, the first twelve closes in a row with nine tenths of what its teams can look after in force and the company open in all of them.
+**The first figures for these two bases were wrong.** They were taken from the covered company of the shore example, which had been suspended and had no premium in most of
+those months. The stage's review found it, the rule above was fixed in words before it was run, and every figure of the two columns was replaced. The own-cost column did not change.
+
+The base case has two teams, standard rates, the usual customers and storms, and cover over a tenth of property premium up to the storm of a hundred years.
+
+| 486 cases | Own costs, as charged | Would carry, by revenue | Would carry, by risk weight |
+|---|---:|---:|---:|
+| Shared costs a month | none | $172,130.27 | $130,596.44 |
+| Fixed cost a year, two teams | $1,992,000 | $4,057,563.24 | $3,559,157.28 |
+| Base case breaks even at, policies / premium | 5,500 / $11.0M | at no size two teams can see to | 9,650 / $19.3M |
+| Base case, a year at the 10,000 policies two teams can see to | $1,711,385 | $354,178.24 short | $144,227.72 |
+| That year after tax, on the capital it needs | 18.8% | −3.9% | 1.6% |
+| Lost on the way / put in by its owner at the most | $3.3M / $9.8M | $10.1M / $16.7M | $6.2M / $12.8M |
+| Base case earned back | in 47 months | not in ten years | not in ten years |
+| Cases that break even within what the teams can do | 297 | 126 | 153 |
+| Of those, below the premium band / in it / above | 27 / 261 / 9 | 0 / 108 / 18 | 0 / 135 / 18 |
+| Cases earned back in ten years / with the money for it | 204 / 204 | 66 / 65 | 81 / 81 |
+| Of those, sooner than 24 months / in 24–84 / later | 6 / 171 / 27 | 0 / 42 / 24 | 0 / 60 / 21 |
+| Of 243 ordinary cases, break even / earned back | 180 / 141 | 81 / 54 | 99 / 66 |
+| Of 243 adverse cases, break even / earned back | 117 / 63 | 45 / 12 | 54 / 15 |
+| With one team / two / three, break even | 63 / 108 / 126 | 0 / 45 / 81 | 0 / 63 / 90 |
+| Changes of sign with the teams fixed / with teams hired as it grows | 297 / 486 | 126 / 297 | 153 / 324 |
+
+The three sizes give the same counts, since the $20M a group of $1 billion can spare is enough for every case that is earned back but one, at that size and by revenue. So the larger two test nothing more.
+
+**Corners of the base case**, one thing changed at a time:
+
+| | Own costs: breaks even at / earned back in months | Would carry, by revenue | By risk weight |
+|---|---|---|---|
+| One team | $9.8M / never | never / never | never / never |
+| Three teams | $12.3M / 34 | $23.0M / 84 | $20.5M / 62 |
+| A tenth cheaper | never / never | never / never | never / never |
+| A tenth dearer | $8.25M / 40 | $16.7M / 100 | $14.7M / 74 |
+| Half the customers; twice | $11.0M / 66; 39 | never / never; never | $19.3M / never; never |
+| Quiet storms | $10.3M / 41 | never / never | $18.2M / never |
+| An exposed shore | $13.9M / 72 | never / never | never / never |
+| The adverse market | $16.9M / never | never / never | never / never |
+| No cover | $10.9M / 45 | never / never | $19.1M / never |
+| All the worst together | never / never | never / never | never / never |
+| All the best together | $8.8M / 23 | $16.8M / 34 | $15.0M / 30 |
+
+"Never" means at no size its teams can see to, or not in ten years.
+
+**With shared costs one team never breaks even, and nor does any company that sells a tenth cheaper.** On its own costs an insurer pays its way from
+about $11 million of premium. With the bank's common costs the base case would need $19.3 million by risk weight and could not do it with two teams by revenue. Every miss, counted in the 162 cases of one group size:
+
+- **No break-even on own costs, 63.** 45 of the 54 cheap ones: a tenth off the price for the same claims leaves $192 of a policy
+  where standard rates leave $363. 15 at standard rates: one team in the adverse market or on an exposed shore, since 5,000 policies cannot
+  carry three officers there, and two teams under both at once. 3 dear ones: one team under both.
+- **No break-even with shared costs, 120 by revenue and 111 by risk weight.** On both, all 54 cheap ones and the 36 others with one team. By revenue 30 more: 27 at standard rates, which are
+  every company of two teams and those of three in the adverse market, and 3 dear ones, two teams in the adverse market on an exposed shore. By risk weight 21 more: the same but for
+  two teams in ordinary markets with quiet or usual storms, and three in the adverse market with quiet ones.
+- **Breaks even and is not earned back in ten years, 31 on own costs, 20 by revenue and 24 by risk weight.** A year that just covers its costs cannot make up a start that costs several million.
+- **Below $8 million, 9, on own costs alone.** Dear policies in quiet or usual storms with one or two teams.
+- **Above $25 million, 3 on own costs and 6 on each of the others.** All with three teams: at standard rates in the adverse market on an exposed shore on own costs; on an exposed shore, ordinary market at standard
+  rates and adverse at dear ones, by revenue; at standard rates on an exposed shore, or in the adverse market with quiet storms, by risk weight.
+- **Sooner than 24 months, 2, on own costs alone.** Dear policies, twice the customers and three teams.
+- **Later than 84 months, 9, 8 and 7.** Thin margins, or half the customers.
+- **A profit undone, 54 of all 486 on own costs, the base case among them.** With teams hired as the book grows it pays from 4,900 policies, loses with its second
+  team at 5,050 and pays again from 5,500. With shared costs 27, by either method: by risk weight the base case is one, paying from 9,650, losing at 10,050 with a third team and paying again from 10,250.
+
+Storms that take under a quarter of a percent of a county's buildings are never drawn, in the game or here. In the states' shipped figures they come to a median 8.2 points of property premium a year, up to 17, against 5.1 for those
+that are drawn, and are meant to be in the 58% that usual claims take. The study's storms are averages but for one storm of a hundred years in the adverse case, and its capital keeps premium within three times surplus, though a player may pass that by hand.
+No judgment figure was changed after the study was run.
+
+### Stage 29 verification
+
+Phase 9 Stage 29, 24 December 2026. Reproduce from `denovo/` with Node 24 and pnpm 12.26.0:
+
+```sh
+pnpm sim:run --insurer-example
+pnpm exec vitest run packages/config/test/insurer packages/sim/test/insurer
+pnpm exec vitest run packages/sim/test/save.test.ts packages/sim/test/economy-game.test.ts
+pnpm sim:run --months 120 --industry --planning --profitability --span trailing --checkpoints
+```
+
+| Check | Result |
+|---|---|
+| Two pinned games of invented banks, each at 24 and 120 months | Four new hashes, set once. Without the eleven empty accounts 1660, 1662, 1664, 2380, 2382, 2384, 7192, 7193, 8396, 8397 and 8398 the four of Stage 28 return, and every older one (`beforeInsurance`) |
+| 39 inherited examples beside `cff85516`, on GitHub, first candidate | All exit 0. 34 match byte for byte; `abl`, `brokerage`, `correspondent`, `ndfi` and `warehouse` gain only empty rows of the new accounts and lines |
+| Every test, lint and types on GitHub, first candidate, before the re-pin | Only the two golden-hash cases failed, as they had to |
+| Sums outside the engine | One company through three storms, cover, bonds and tax, 35 months and 945 figures: no difference of a cent. The review's of policies written for two years, to the last claim, 75 months and 2,200 figures: none either. The last review's own books of the company, and of the group beside an agency: none |
+| The tail of the storms, by a recursion of its own | Two counties struck twice in five years each. Struck apart, a year in a hundred takes 15.8% of a county's buildings; with nine storms in ten shared, 18.0%, on the same average of 1.46% |
+| Breaking the code on purpose, on GitHub, first candidate | 72 lines of cover, bonds, storms, takeover and the second correction, 68 caught. Four live: three are proved first by another check, and one hides a figure that is nothing by then |
+| Early reviews | Units A and B, each failed on two points and mended in one round. Units C and D were reviewed with the whole stage, by the owner's word of 24 December |
+| Save | 2.01 MB after twenty years with cover, bonds and storms on an invented bank, 1.1 s to load |
+| Whole-stage review, first candidate | Failed by both reviewers, on three findings between them. In a runoff a parent could pay a solvent insurer's unpaid bills and not its claims, which a slow reinsurer can leave due with surplus to spare. The study's shared costs came from a suspended company. And no test held that a company under its state ends once it has paid everything, which it does. No book was a cent out in 780 and 336 bank-months of the reviewers' own play |
+| Correction round 1 | One batch: the three findings, support without the standing where the bank itself is short of capital, and an assertion for each of seven lines no test held. `insurer-support.test.ts` is new. Each of the 16 repairs taken out again fails a test |
+| Recheck, second candidate | Failed on two findings. The game stopped, and its saves were refused, when a state took over a company that was already winding down with a bill unpaid: 30 of 48 invented games on a hard shore. And with a consent order and an undercapitalized bank at once, support went in where the consent order alone had stopped it. Everything else rechecked held, the two shared-cost bases to the cent |
+| Correction round 2 | Both mended, with the owner's three blocks of 24 December (9.29.41). The builder's own search found one more stop: a tax grown past the cash in the month a state ends a company. The guaranty fund's part now covers it. What the last record of an ended company holds is proved. 334 games and 5,528 months of ends, bills and takeovers in many orders: that one fault, mended and played again. Each repair taken out again fails a test |
+| Full review, third candidate | Money, capital, storms and study passed: about 85,000 figures of the company and 193,000 of the group, worked again in 2,320 months from decisions and draws alone, with no difference of a cent. Failed on two findings of the other half. The game stopped, and its saves were refused, when a quarter's tax fell due while a solvent insurer's cash was out on claims. And support settled although the bank had become undercapitalized in the month itself |
+| Correction round 3, the last, by the owner's leave | Every payment out of an insurer's cash was listed and tried with none. Tax waits for cash (9.29.63), the bank is measured again as the money moves, and a state takes a tax refund due too (9.29.39). `insurer-tax.test.ts` is new. 425 games with a storm placed month by month, none bad; each of 16 repairs taken out again fails a test. No figure of another subsidiary, of a pinned game or of the example moved |
+| Full review by fresh reviewers, final verdict | Passed by both. Money: 42 games of 3,170 months worked again outside the engine, 131,818 figures of the company and 267,521 of the group, no difference of a cent. Authority, life and saves: some 400 games of about 6,000 months with storms, none stopped; 27,886 altered fields, of which only harmless ones and inherited tax fields load. Nothing blocking. Three tests were added afterwards, no line of the engine |
+| The corrected version on GitHub: every test, the examples, long random games, order pairs, altered saves and deliberate errors | Run 51684046175, on the version the review passed: 4,141 tests, lint, types and 39 examples passed. 2,608 pairs of orders, 980 months of random games and every altered save, none bad. A storm in each month to 60, ten runs clean; two more began before anyone was insured and tested nothing. 111 of 116 deliberate errors caught: four known since unit D, the fifth a cent on tax still owed in an old month, for which a test was added |
+| W13, three alternating pairs | Passed. Forecast 151, 153 and 154 ms before, 149, 174 and 140 after: median 153 → 149 (−2.6%). Preview 182, 171 and 182 before, 165, 185 and 160 after: 182 → 165 (−9.3%). Mean month 897 → 898 ms. All three runs before and one of three after missed the strict 150 ms |
+| `pnpm verify` | One run, 25 December 2026, two Vitest workers: 14 of 14 steps in 1,735 s. 4,141 Vitest cases in 300 files and 88 Playwright cases, each passed. Both backtests and all eight layers passed. Mean month 729 ms, slowest quarter 929 ms, forecast 147 ms and preview 172 ms over five runs (held to 225 and 450 at a stage), save 26.5 MB. The ordered hash of ten years held on this code. Slowest file `desk-orders`, 139.5 s. Marked lines: two at the start of the industry, six of the failure layer and four of the operations layer |
+| Default game over ten years, no insurer | `e9df0be84706ffab` at 24 months, `122d8105035a9bd9` at 120. Without the eleven empty accounts, `c289618f4252b11b` / `4ca22b92c2ac768f`, Stage 28's. Net income $9,215,924.10, assets $383,685,392.32, CET1 $37,715,924.10, the quarter to month 36 $83,920.47 and the release in month 45 $417,758.22, each as in Stage 28 |
+| Checks on GitHub | They run on the pushed commit, so the result is in the DONE record on `phase-9-checkpoints` and in STATUS with the next stage |

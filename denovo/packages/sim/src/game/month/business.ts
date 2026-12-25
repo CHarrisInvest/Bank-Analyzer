@@ -1,6 +1,8 @@
 import { settleLoanMonth } from './loans';
 import { clearPrimaryLoans } from '../primary-loans';
 import {clearUnderwriting,lockUnderwriting,costUnderwriting,settleUnderwriting} from '../../businesses/capital-markets';
+import {costInsurers,lockInsurers,openInsurers,reviewInsurers,settleInsurers} from '../../businesses/insurer';
+import {bookInsurers,clearInsurers} from '../../businesses/insurer-policies';
 import {clearSwaps,lockSwaps,costSwaps,settleSwaps} from '../../businesses/swaps';
 import {clearSyndications,lockSyndications,costSyndications} from '../../businesses/syndications';
 import {lockTrusts,costTrusts,settleTrusts} from '../../businesses/securitization';
@@ -16,7 +18,7 @@ import {lockServicing,postServicing} from '../../businesses/servicing';
 import {lockMortgage,mortgageCosts} from '../../businesses/mortgage';
 import {lockAllocation} from '../../businesses/profit';
 import { lock, compete, postService, refresh } from '../../businesses/clearing';
-import { BANK_MANDATES, BANK_ORDERS, ISSUER_FAILURES, MANDATES, ORDER_BOOK, NDFI, ABL, WAREHOUSE, RESPONDENTS,type MonthWork } from './parts';
+import { BANK_MANDATES, BANK_ORDERS, ISSUER_FAILURES, INSURED_CLAIMS, INSURER_ESTIMATES, REINSURER_FAILURE, INSURER_DISPUTE, STORM_ESTIMATES, DISASTERS, MANDATES, ORDER_BOOK, NDFI, ABL, WAREHOUSE, RESPONDENTS,type MonthWork } from './parts';
 import { closeEntities } from '../../businesses/books';
 import { settleEntities } from '../../businesses/settle';
 import type { GameState } from '../state';
@@ -46,6 +48,7 @@ export function businessSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         check(state);
         if(state.entityBooks?.syndications)lockSyndications(catalog,state,ctx.mode==='stochastic'&&!work.driven);
         if(state.entityBooks?.underwriters)lockUnderwriting(catalog,state);
+        if(state.entityBooks?.insurers)lockInsurers(catalog,state);
         if(state.entityBooks?.swaps)lockSwaps(catalog,state);
         if(state.entityBooks?.trusts)lockTrusts(catalog,state);
         if(state.entityBooks?.leases)lockEquipment(catalog,state);
@@ -81,6 +84,10 @@ export function businessSteps(parts: EngineParts, work: MonthWork): MonthSteps {
           ctx.mode==='stochastic'&&!work.driven&&book.desks.some(d=>d.pool==='abl')?ctx.rngFor('credit',ABL):null,
           ctx.mode==='stochastic'&&!work.driven&&book.desks.some(d=>d.pool==='ndfi')?ctx.rngFor('credit',NDFI):null,
           ctx.mode==='stochastic'&&!work.driven&&book.desks.some(d=>d.pool==='merchant')?ctx.rngFor('credit',NDFI+2):null);
+        // An insurer finds its customers among the premium its counties' agents have just been cleared for.
+        if(s.entityBooks?.insurers)clearInsurers(parts,s,ctx.mode==='stochastic'&&!work.driven?
+          {luck:ctx.rngFor('events',INSURED_CLAIMS),error:ctx.rngFor('events',INSURER_ESTIMATES),dispute:ctx.rngFor('events',INSURER_DISPUTE),failure:ctx.rngFor('events',REINSURER_FAILURE),
+           storms:{events:()=>ctx.rngFor('disasters',DISASTERS),miss:ctx.rngFor('events',STORM_ESTIMATES)}}:null,ctx.mode==='expectation');
       },
     ],
     feesAndCustomers: [
@@ -90,12 +97,14 @@ export function businessSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         if(s.entityBooks?.sba)postSba(catalog,s);
         if(s.entityBooks?.servicing)postServicing(catalog,s,'feesAndCustomers');
         if (s.entityBooks?.services) postService(catalog, s, ctx.month, 'feesAndCustomers');
+        if(s.entityBooks?.insurers)bookInsurers(catalog,s);
       },
     ],
     opex: [
       (s, ctx) => {
         if(s.entityBooks?.syndications)costSyndications(catalog,s);
         if(s.entityBooks?.underwriters)costUnderwriting(catalog,s);
+        if(s.entityBooks?.insurers)costInsurers(catalog,s);
         if(s.entityBooks?.swaps)costSwaps(catalog,s);
         if(s.entityBooks?.trusts)costTrusts(catalog,s);
         if(s.entityBooks?.services)linkAccounts(catalog,s,work.depositPlan.inflow);
@@ -122,6 +131,7 @@ export function businessSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         const asking=(key:number)=>{const rng=s.entityBooks?.underwriters&&ctx.mode==='stochastic'&&!work.driven?ctx.rngFor('credit',key):null;return rng?()=>rng.uniform():null;};
         const ask=asking(MANDATES);
         const asked=s.entityBooks?.underwriters?settleUnderwriting(catalog,s,ask,'subsidiary',1,asking(BANK_MANDATES)):1;
+        if(s.entityBooks?.insurers)settleInsurers(catalog,s);
         settleEntities(catalog, regional, s, ctx);
         settleLoanMonth(catalog, work, s, ctx);
         if(s.entityBooks?.underwriters)settleUnderwriting(catalog,s,ask,'bank',asked);
@@ -140,6 +150,6 @@ export function businessSteps(parts: EngineParts, work: MonthWork): MonthSteps {
     ],
     tax: [(s, ctx) => closeEntities(catalog, s, calendar, ctx.month)],
     regulatoryCalendar: [check],
-    reports: [check, (s, ctx) => archiveTrustBasis(catalog, s, ctx.month)],
+    reports: [check, (s, ctx) => { if(s.entityBooks?.insurers){openInsurers(parts,s);reviewInsurers(catalog,s,ctx.month);} }, (s, ctx) => archiveTrustBasis(catalog, s, ctx.month)],
   };
 }
