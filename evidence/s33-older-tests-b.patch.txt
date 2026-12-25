@@ -1,0 +1,70 @@
+diff --git a/denovo/packages/sim/bin/agency.ts b/denovo/packages/sim/bin/agency.ts
+index 5ee0583f..4419a8c8 100644
+--- a/denovo/packages/sim/bin/agency.ts
++++ b/denovo/packages/sim/bin/agency.ts
+@@ -20,7 +20,8 @@ export const mandate: AgencyContract = {
+   disclosures: true,
+   accepted: true,
+   annuities: true,
+-  alternate: { carrier: 'second', share: 0.25, end: 170 },
++  // Its name is its draw (2026-12-25, Stage 33): `second` fails in month 35 of this seed, in the middle of the scenes that need it; `other` in none of 200 months.
++  alternate: { carrier: 'other', share: 0.25, end: 170 },
+   mix: [
+     { product: 'personal', share: 0.4 },
+     { product: 'commercial', share: 0.3 },
+diff --git a/denovo/packages/sim/test/agency.test.ts b/denovo/packages/sim/test/agency.test.ts
+index c90886f0..77e14268 100644
+--- a/denovo/packages/sim/test/agency.test.ts
++++ b/denovo/packages/sim/test/agency.test.ts
+@@ -339,7 +339,7 @@ it('serves simultaneous trust, wealth, brokerage and insurance, carving annuitie
+         ...need(example.annuity),
+         agencyId: 1,
+         carrier: mandate.carrier,
+-        replacement: mandate.alternate?.carrier ?? 'second',
++        replacement: mandate.alternate?.carrier ?? 'other',
+         arrangement: 'trail',
+       },
+     },
+@@ -681,7 +681,7 @@ it.each(['upfront', 'trail'] as const)(
+       ...need(example.annuity),
+       agencyId: 1,
+       carrier: 'first',
+-      replacement: 'second',
++      replacement: 'other',
+       arrangement,
+     };
+     openBroker({ ...example, annuity }, s);
+@@ -706,7 +706,7 @@ it.each(['upfront', 'trail'] as const)(
+         Math.round(0.01 * (prior.claim - prior.annuityClaim - prior.primaryClaim)),
+     );
+     expect(after.payout).toBe(Math.floor(((after.collected + after.immediate) * 35 + 50) / 100));
+-    expect(flow.placing).toBe('second');
++    expect(flow.placing).toBe('other');
+     expect(flow.primaryPrincipal).toBeGreaterThan(0);
+     expect(flow.primaryPrincipal + flow.premium).toBe(flow.principal);
+     if (arrangement === 'trail') {
+@@ -854,7 +854,7 @@ it('refuses unnamed direct counterparties and reverses a failed $100 annuity fee
+       annuity: {
+         source: 2,
+         carrier: 'first',
+-        replacement: 'second',
++        replacement: 'other',
+         placing: 'first',
+         premium: 333333,
+         principal: 333333,
+diff --git a/denovo/packages/sim/test/shocks-lines.test.ts b/denovo/packages/sim/test/shocks-lines.test.ts
+index 72fa1e4f..933d0293 100644
+--- a/denovo/packages/sim/test/shocks-lines.test.ts
++++ b/denovo/packages/sim/test/shocks-lines.test.ts
+@@ -43,7 +43,10 @@ const CASES: Readonly<Record<string, Case>> = {
+     served: (s) => service(s)?.agency?.premium ?? NaN,
+   },
+   'agency, by the carrier that takes a part of what it places': {
+-    open: async () => ({ s: (await import('../bin/agency')).openAgency(), engine: (await import('../bin/treasury')).engine }),
++    open: async () => {
++      const m = await import('../bin/agency');
++      return { s: m.openAgency({ ...m.mandate, alternate: { carrier: 'second', share: 0.25, end: 170 } }), engine: (await import('../bin/treasury')).engine };
++    },
+     company: 'second',
+     fresh: (s) => service(s)?.won ?? NaN,
+     served: (s) => service(s)?.agency?.premium ?? NaN,

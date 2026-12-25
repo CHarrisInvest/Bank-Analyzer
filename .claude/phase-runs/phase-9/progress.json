@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1099,
+  "sequence": 1100,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-25T22:50:49.343Z"
+    "heartbeat": "2026-12-25T23:02:38.571Z"
   },
   "base": "41129b21476af8cee75165e01edf85c3249983b5",
-  "candidate": "37d16988c693cfce7d2a7d32a455514c13d924b6",
+  "candidate": "6bd6cf77309cfd320c9103a23dd8aa2135f9bef9",
   "files": [
     {
       "path": "denovo/README.md",
@@ -728,9 +728,9 @@
     {
       "path": "docs/spec/OWNER_DECISIONS.md",
       "mode": "100644",
-      "blob": "ae5515de90a9e5ad037652b779eedb2e8aca12ad",
-      "bytes": 664900,
-      "sha256": "32fa055b04cb405a3150c6c2fd5cb984bec40a0a4c5304e902fcc63513c6493a"
+      "blob": "1941907eb97c6bd5dc07c1701310e158ab8d3903",
+      "bytes": 665140,
+      "sha256": "3abebe48a0546b3021f7272a63094b75ed5dce187d5f5973cdca207e81647d3d"
     },
     {
       "path": "docs/spec/STATUS.md",
@@ -824,6 +824,13 @@
       "blob": "1ce8e3ac2d178d9eb973fd4c8d941e19480f2b6c",
       "bytes": 8361,
       "sha256": "b5d737e3d992d07364ff5d5d88caf0f00463d9c58f6d3835cda9f6a8eb02b07f"
+    },
+    {
+      "path": "owner-answer-agency-carrier.md",
+      "mode": "100644",
+      "blob": "a9f1918b646b10ce88b70df291999ae8c8ff0f71",
+      "bytes": 475,
+      "sha256": "6597f583847c23fcd6bf4f9c80db0cad132db7bcb4fced7c17cb2aeaacaa4159"
     },
     {
       "path": "owner-answer-catch-up-interest.md",
@@ -5880,6 +5887,20 @@
       "sha256": "3e750b218b44d3a5b51d049a9d86c1b0821d492d088ed17e8a6727af2397a7ab"
     },
     {
+      "path": "s33-older-tests-b.md",
+      "mode": "100644",
+      "blob": "267b81b5ac0bfc7ef7bb7bd933279eee70d4064f",
+      "bytes": 9879,
+      "sha256": "9cc1f0c5f032d09e2f9d75fe1e46f9e031f8adfbe1f75f11168acbba624e37a5"
+    },
+    {
+      "path": "s33-older-tests-b.patch.txt",
+      "mode": "100644",
+      "blob": "b8d8e43035426fea76942df7e60ffb3d614bfcde",
+      "bytes": 3288,
+      "sha256": "272b69c402ea1e741fd09e19c0fbac226a7909b47197bc32ff4670cf0864f482"
+    },
+    {
       "path": "s33-older-tests.md",
       "mode": "100644",
       "blob": "51ebcd18d4d4b606d3a2ccafed72e2a6e8da67a0",
@@ -5899,6 +5920,13 @@
       "blob": "fd07bb6402487efbc53d606fb7bd2badddca8efa",
       "bytes": 3574,
       "sha256": "21661d921499690991d9fa23e81c5369497f2d7ed75babdc5b9bb17c64f99041"
+    },
+    {
+      "path": "s33-q1-recheck.md",
+      "mode": "100644",
+      "blob": "4073000679770bba2db5aa195f0acfaef0fde4f6",
+      "bytes": 6496,
+      "sha256": "d770bab0d3d32ff531910ecf2adbbce53f1cb13ed8e40a7dea9557de48799bed"
     },
     {
       "path": "s33-q1-report.md",
@@ -5990,6 +6018,13 @@
       "blob": "60ca9c812c3c8f3b56c70e9560111194d8c1e40a",
       "bytes": 58089,
       "sha256": "baa1b60b5ebb8e6f2991ceef20c0c42f423b11a537120236e8725666007c7921"
+    },
+    {
+      "path": "s33-suite-g.md",
+      "mode": "100644",
+      "blob": "17b920c2f997baf2401382d5842283fb12dab382",
+      "bytes": 12569,
+      "sha256": "97b94557d7c28345bee10a3b04e84e75ea2c3d476337c8d1834de54a829aab9b"
     },
     {
       "path": "s33-suite-off.md",
@@ -6567,7 +6602,9 @@
       "Owner, 25 December 2026, about 22:20 UTC: Stage 33 sets its 17 older test files again, with the asset-based bench and the syndication scene, and what the corrections still move, on the same terms (owner-answer-s33-older-tests.md). The open item asked at 22:16 is closed.",
       "Stage 34 U6 capital PASS at 5b9ae41 (s34-u6-capital-review.md); step (c), the allowance out of two divisors, taken by default to match the owner's words (debts).",
       "Stage 34 U5 missed interest PASS at 9440a9f0 (s34-u5-interest-review.md); three tests to add.",
-      "Stage 33 correction round 1 handed in at 670b799d (about 45 minutes with the older tests; s33-u3-handoff-b.md, s33-round-1.patch.txt), tree 1c62d6b6; rechecks by q1 and q2, whole run on GitHub."
+      "Stage 33 correction round 1 handed in at 670b799d (about 45 minutes with the older tests; s33-u3-handoff-b.md, s33-round-1.patch.txt), tree 1c62d6b6; rechecks by q1 and q2, whole run on GitHub.",
+      "Stage 34 U6 step (c), 8fd18af: PASS by the same independent session, 25 December 2026, 23:01 UTC: both ratios exact in every month on five lines; weights, Tier 2 and the group unmoved; 4 of 4 errors caught.",
+      "Owner, 25 December 2026, about 23:02 UTC: the agency bench's second carrier may be renamed (owner-answer-agency-carrier.md). The open item asked at 22:53 is closed."
     ],
     "assumptions": [],
     "reviewFindings": [
@@ -6593,7 +6630,8 @@
       "FAIL, Stage 32, full review, reviewer p2 (authority, contracts, lifecycle, saves, tests) on tree fd40256b: a restart refused by the board's limit on outlay though the opening is paid; switching staffing to manual lets go the team the policy hired. Five rules without a test. See s32-p2-report.md.",
       "PASS, Stage 32, recheck of round 1 by p1 (money, study) and p2 (restart, staffing, saves, tests) on tree 26a39761 (s32-p1-recheck.md, s32-p2-recheck.md): words of the guidance and three test lines to finish; an order naming a policy beside staffing taken back in the same month goes to Stage 34. GitHub PASS on the same tree: 4,723 tests, 195 play runs, 118 deliberate errors (s32-suite-d.md).",
       "PASS on the whole of Stage 32, fresh full review v1, tree 26a39761 (ten years on supplied data, 44 clients, 1,885 bills by hand; 744 of 756 forecast figures to the cent). Five rules without a test, being added; two small points to Stage 34. See s32-v1-report.md.",
-      "Full review of Stage 33 on tree d41fdb67, two reviewers: FAIL, two findings by q1 and four by q2, all small, no wrong cent (s33-q1-report.md, s33-q2-report.md). One batch to the builder, correction round 1 of 2."
+      "Full review of Stage 33 on tree d41fdb67, two reviewers: FAIL, two findings by q1 and four by q2, all small, no wrong cent (s33-q1-report.md, s33-q2-report.md). One batch to the builder, correction round 1 of 2.",
+      "Stage 33 recheck q1: both findings mended, every cent right; FAIL only on four older tests of 670b799d, mended since at cf08abaf by a renamed invented carrier, which is before the owner (s33-q1-recheck.md, s33-older-tests-b.md)."
     ],
     "openItems": [
       "Every open item of STATUS with the destination written there; for Stage 34: 31, 37, 42, 48, 49, 50.",
@@ -6612,7 +6650,8 @@
       "For Stage 34, from u1: a title company's signing check takes the parent's free cash without the parent's bills of the month; an order within some $4,400 of all of it is signed and then refused at settlement. With the batches of capital.",
       "Before the owner, asked 25 December 2026 about 22:16 UTC: may Stage 33 set its 17 older test files again (suppliers), with the asset-based bench without failing companies and the syndication scene at 4.99? The coordinator had wrongly told the builder it was approved; the owner's leave covered the standard game's two pins and Stage 34's tests. Nothing committed.",
       "Source check for the owner, Phase 12: the loan loss allowance over 1.25% of risk-weighted assets does not come off those assets, at the bank or the group; 10 §2 is silent; it errs on the strict side.",
-      "To ask the owner before Stage 34 part 2 lands: which older tests with exact figures it moves beyond those named (the two pins, community-totals, five studies): so far merchant 3 (the other banks' businesses), securitization and servicing (missed interest). The list comes with the joined version."
+      "To ask the owner before Stage 34 part 2 lands: which older tests with exact figures it moves beyond those named (the two pins, community-totals, five studies): so far merchant 3 (the other banks' businesses), securitization and servicing (missed interest). The list comes with the joined version.",
+      "Before the owner, asked 25 December 2026 about 22:53 UTC: may the agency test bench rename its invented second carrier (`second` to `other`), a third change of scene beyond the two the owner approved?"
     ],
     "blockers": [],
     "wholeStagePass": false,
@@ -6621,8 +6660,8 @@
     "ciCheck": null,
     "nextAction": "Rechecks of round 1; fresh full review; records; final chain; commit Stage 33"
   },
-  "parent": "4a76ba291b9e73a7bd580be37407cdbe5c94143f",
+  "parent": "6f1bee830306e39de3c2ea2200ee4d994dc6d667",
   "event": "save",
-  "nonce": "f7f5e927-4232-4c22-b4de-f892f9c6e246",
-  "recordedAt": "2026-12-25T22:50:49.343Z"
+  "nonce": "4d9a2e2e-dc42-4c08-b6e3-860c7298ee6e",
+  "recordedAt": "2026-12-25T23:02:38.571Z"
 }

@@ -1,0 +1,2 @@
+# Owner's answer, 25 December 2026, about 23:02 UTC: a third change of scene in Stage 33's older tests
+Asked: may a made-up insurance company in one test game (the insurance agency's second carrier) be renamed from "second" to "other", so that it doesn't fail partway through? No expected figure changes, supplier failures stay on in that game, and a separate test still proves that when "second" fails the agency stops. Recommended: yes. The owner: "Handle as recommended".
