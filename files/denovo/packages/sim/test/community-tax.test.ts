@@ -223,11 +223,13 @@ function taxed(k:number){
 }
 describe('a group with a desk at the bank, one in its corporation and one in the holding company’s',()=>{
  it('ties by month, quarter, year and trailing year, with every credit on the bank’s own return',()=>{
-  // The odd seed whose reviews grant all three.
-  const build=()=>{for(let k=0;k<9;k++)try{return b.open(company,250000000,b.open(sub,100000000,b.open(terms,0,b.opening(true,'GROUP-'+k))));}catch{/* a review refused one: another game */}throw Error('No game with all three');};
+  // A seed whose reviews grant all three.
+  const build=()=>b.open(company,250000000,b.open(sub,100000000,b.open(terms,0,b.opening(true,'GROUP-2'))));
   const s=build(),at=(line:string)=>need(s.businesses.cases.find(x=>x.terms.line===line&&x.status==='effective')).id;
   play(s,5);
   const i=need(s.entityBooks?.communities).findIndex(d=>d.id===at('communityDesk'));
+  // One list a month for the group: the others hear nothing in this one.
+  for(const k of [0,1,2])ask(s,[],k);
   b.sign(s,b.order(s,takes(...ask(s,[{kind:'nmtc',amount:50000000}],i)),i));
   play(s,14);
   const m=s.meta.monthIndex-1;

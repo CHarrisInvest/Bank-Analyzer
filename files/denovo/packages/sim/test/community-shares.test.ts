@@ -14,7 +14,7 @@ import {setup} from '../bin/servicing';
 import {ask,balance,bench,bounds,company,desk,last,need,partner,sub,take,takes,terms} from '../bin/community';
 
 // Shares of tax credit funds in the register: who hears of them, what a paper says, and how they are paid for. What they do to the tax is tested apart.
-const b=bench(),{engine,play,sign}=b,c=engine.catalog,q=bankConfig.community,tax=fundRulesOf(c);
+const b=bench(),{engine,play}=b,c=engine.catalog,q=bankConfig.community,tax=fundRulesOf(c);
 const saved=(make:()=>GameState)=>{let bytes:Uint8Array|undefined;return ()=>engine.load(bytes??=engine.save(make()));};
 const ready=saved(()=>b.working()),rates=need(setup.rates);
 const homes={kind:'lihtc' as const,amount:50000000},market={kind:'nmtc' as const,amount:50000000};
@@ -166,14 +166,16 @@ describe('community development the bank holds (7.5.10 as amended)',()=>{
   expect(much?.[1]).toBe(none?.[1]);
  });
  it('moves a rating by size: a small bank’s holdings lift a satisfactory record and no worse one',()=>{
-  const {cra}=c.config,figures=(lending:number,held:number)=>({loanToDeposit:.8,inArea:.8,geographic:lending,borrower:lending,development:held,branches:1,services:1});
-  const at=(size:'small'|'intermediate'|'large',lending:number,held:number)=>rateCra(cra,size,figures(lending,held))?.rating;
-  // By hand, scores from 1 for the best band: a good lender with no community development, and with one and a half times what is expected.
-  expect([at('small',1,0),at('small',1,1.5)]).toEqual(['satisfactory','outstanding']);
-  expect([at('small',.4,0),at('small',.4,1.5)].every(r=>r!=='satisfactory'&&r!=='outstanding')).toBe(true);
-  expect([at('intermediate',1,0),at('intermediate',1,1)]).toEqual(['needsToImprove','satisfactory']);
-  const large=[at('large',1,0),at('large',1,1.5)];
-  expect(large[0]).not.toBe(large[1]);
+  const {cra}=c.config,rating=(size:'small'|'intermediate'|'large',lending:number,development:number)=>rateCra(cra,size,{loanToDeposit:1,inArea:.86,geographic:lending,borrower:lending,development,branches:1,services:1})?.rating;
+  // A good lender scores 1.5, 1.7, 1.5 and 1.5: 1.55 on average, 1.6 leaning to the worst, which is a 2. Twice the development expected is a 1 and a quarter of the whole: 1.45.
+  expect([rating('small',1.2,0),rating('small',1.2,1),rating('small',1.2,2)]).toEqual(['satisfactory','satisfactory','outstanding']);
+  // Lending at 0.4 of the area's is a 4.9: 3.7 in all, and nothing held lifts it.
+  expect([rating('small',.4,0),rating('small',.4,2)]).toEqual(['needsToImprove','needsToImprove']);
+  // The next size must be satisfactory at both.
+  expect([rating('intermediate',1.2,0),rating('intermediate',1.2,1)]).toEqual(['needsToImprove','satisfactory']);
+  // A large bank has 12 or 9 points for lending, 6 to 0 for investment and 4 or 3 for service.
+  const points=(held:number)=>rateCra(cra,'large',{loanToDeposit:1,inArea:.86,geographic:1.2,borrower:1.2,development:held,branches:1,services:1})?.points;
+  expect(Number(points(2))-Number(points(0))).toBeGreaterThanOrEqual(6);
  });
  it('leaves out what a corporation of the holding company holds',()=>{
   const s=b.working(company,250000000);
