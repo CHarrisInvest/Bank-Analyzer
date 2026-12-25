@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1093,
+  "sequence": 1094,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-25T22:17:44.730Z"
+    "heartbeat": "2026-12-25T22:19:45.703Z"
   },
   "base": "41129b21476af8cee75165e01edf85c3249983b5",
-  "candidate": "d049f7697017f30d89b5786f58dc0c852d6f0945",
+  "candidate": "1d356aa7559d325797d2c790fa30e055712d856b",
   "files": [
     {
       "path": "denovo/README.md",
@@ -728,9 +728,9 @@
     {
       "path": "docs/spec/OWNER_DECISIONS.md",
       "mode": "100644",
-      "blob": "f79fbac0b2ec6aa69c7afcb6642f5efa901b6df6",
-      "bytes": 664515,
-      "sha256": "eba32d9df0aa3cf43e75954d59aa5df2d389f5619ccb01586d559b9773636805"
+      "blob": "5783a53fb4349b1c0a1977fc3f95623510ec26f5",
+      "bytes": 664489,
+      "sha256": "8795e49d9b953eaab3568bc0cbea6299dc09dad20aded2b72680e713ba05ca4d"
     },
     {
       "path": "docs/spec/STATUS.md",
@@ -873,6 +873,13 @@
       "blob": "0566ec029eda40930f116af3f2d3b9e81b40a3d2",
       "bytes": 901,
       "sha256": "e19f106c6198ea1b45fae794a226b068ad8ad99f60e617ccb3b98e3a066c3685"
+    },
+    {
+      "path": "owner-answer-s33-older-tests.md",
+      "mode": "100644",
+      "blob": "1704ac1e6da672be9effa4873d61d0a88ea61fcd",
+      "bytes": 738,
+      "sha256": "3e18e4ef651980fc3572302846d10d8c7d4ef452bd8cae212ce5aff1036b3027"
     },
     {
       "path": "owner-answer-s33-session.md",
@@ -6279,6 +6286,20 @@
       "sha256": "594a686951d798a19ef64173bbbbe02956937092a9a914a73e9760688199e553"
     },
     {
+      "path": "s34-u5-interest-handoff.md",
+      "mode": "100644",
+      "blob": "b602273e3725c5bd0675704355b75bf61d3f6a7f",
+      "bytes": 6071,
+      "sha256": "5c73e489fa7e4a49ba270513a23cc7b71fafe5c7e732c0a4fc72ea3c8515332e"
+    },
+    {
+      "path": "s34-u5-interest.patch.txt",
+      "mode": "100644",
+      "blob": "dd397b958eea4c270b081e093f32a8689693c2cf",
+      "bytes": 46122,
+      "sha256": "461f9045c1a67ff1665dd362319e5b923ab6066d19a190811b51339bdb190cd3"
+    },
+    {
       "path": "s34-u6-capital-handoff.md",
       "mode": "100644",
       "blob": "351605739217ccb20eea271d945cde1d7adbc08c",
@@ -6485,7 +6506,9 @@
       "Stage 34: part 1 after its second early round at c95da682 (the check of a save removed; 34 older tests set again on the owner's word), and U7 corrected at 322674c6, both with their reviewers again (s34-p1-c.patch.txt, s34-u37-b.patch.txt).",
       "Stage 34 part 1 at c95da682 PASS on the whole after two early rounds; U7 at 322674c6 FAIL on one refused save, second early round sent (s34-rechecks-2.md).",
       "Stage 34 part 2: units U4, U5 and U6 begun in three sessions on the owner's leave of 25 December to use further sessions, from Stage 33 in review with the four repairs joined (s34-briefs-u456.md, s34-j.patch.txt).",
-      "Stage 34: U3 and U7 PASS at 3587d7b7 (s34-u37-pass.md). U6's two points of capital at 5b9ae41 in early review (s34-u6-capital-handoff.md, s34-u6-capital.patch.txt)."
+      "Stage 34: U3 and U7 PASS at 3587d7b7 (s34-u37-pass.md). U6's two points of capital at 5b9ae41 in early review (s34-u6-capital-handoff.md, s34-u6-capital.patch.txt).",
+      "Stage 34 U5 part 1, missed interest at the desks, 9440a9f0, in early review (s34-u5-interest-handoff.md, s34-u5-interest.patch.txt).",
+      "Owner, 25 December 2026, about 22:20 UTC: Stage 33 sets its 17 older test files again, with the asset-based bench and the syndication scene, and what the corrections still move, on the same terms (owner-answer-s33-older-tests.md). The open item asked at 22:16 is closed."
     ],
     "assumptions": [],
     "reviewFindings": [
@@ -6527,7 +6550,8 @@
       "Before the owner, Stage 33: Q1, storms and failing suppliers in every game, the standard one included, with its two pins set again once; Q2, three units instead of four, the first two begun before Stages 31 and 32 are committed.",
       "For Stage 34, from t2's recheck of Stage 31: an altered save can name an invented place for a title company that has closed (title-company.ts:109); nothing comes of it.",
       "For Stage 34, first: home construction loans kept one by one are recorded at their whole size while a twelfth is lent as they close (bank/material.ts formLoans against bank/loan-book.ts originateLoans; useAtClosing). From Phase 4 stage 7, 46c685c8. With the monthly checks on, a bank that offers construction_1to4 stops within months; in the player's build it plays on with a wrong record. No other product is drawn in steps. Not in the default game nor the chain. A repair moves losses, so it is reviewed as money.",
-      "For Stage 34, from u1: a title company's signing check takes the parent's free cash without the parent's bills of the month; an order within some $4,400 of all of it is signed and then refused at settlement. With the batches of capital."
+      "For Stage 34, from u1: a title company's signing check takes the parent's free cash without the parent's bills of the month; an order within some $4,400 of all of it is signed and then refused at settlement. With the batches of capital.",
+      "Before the owner, asked 25 December 2026 about 22:16 UTC: may Stage 33 set its 17 older test files again (suppliers), with the asset-based bench without failing companies and the syndication scene at 4.99? The coordinator had wrongly told the builder it was approved; the owner's leave covered the standard game's two pins and Stage 34's tests. Nothing committed."
     ],
     "blockers": [],
     "wholeStagePass": false,
@@ -6536,8 +6560,8 @@
     "ciCheck": null,
     "nextAction": "Stage 33 correction round 1, rechecks, fresh full review"
   },
-  "parent": "130369b2b1e5d6b86af17e3c844d69cabfcee286",
+  "parent": "c678d9c8130841b0f8945237f6cba14cc9cfe1ed",
   "event": "save",
-  "nonce": "e730726d-241d-459e-ad79-1fbeea2ccb36",
-  "recordedAt": "2026-12-25T22:17:44.730Z"
+  "nonce": "52d2a8a4-0420-4ad4-af81-cf812e6602ad",
+  "recordedAt": "2026-12-25T22:19:45.703Z"
 }

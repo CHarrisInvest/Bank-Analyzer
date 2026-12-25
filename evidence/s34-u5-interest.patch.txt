@@ -1,0 +1,767 @@
+diff --git a/denovo/packages/config/src/servicing.ts b/denovo/packages/config/src/servicing.ts
+index c0251c2f..fce50d1d 100644
+--- a/denovo/packages/config/src/servicing.ts
++++ b/denovo/packages/config/src/servicing.ts
+@@ -78,6 +78,8 @@ const cohort = z.strictObject({
+   trouble: n,
+   sixty: n,
+   ninety: n,
++  // Principal times the months missed, in cents, of the loans in each late stage. Absent when nobody has missed a month.
++  missed: z.tuple([n, n, n, n]).optional(),
+   basis: n,
+   right: n,
+   value: n,
+diff --git a/denovo/packages/sim/src/businesses/abl.ts b/denovo/packages/sim/src/businesses/abl.ts
+index 5a0d88a9..2fc8db1e 100644
+--- a/denovo/packages/sim/src/businesses/abl.ts
++++ b/denovo/packages/sim/src/businesses/abl.ts
+@@ -22,6 +22,8 @@ interface Facility {
+   id: number; borrower: string; pledge: string; expires: number; limit: number; spread: number;
+   ar: number[]; inventory: number; mark: number; defect: string; certificate: number; audited: number;
+   funded: number; pending: number; deferred: number; late: number; deficiency: number; arrears: number;
++  /** Interest missed since the file stopped accruing, in cents. No asset: it is income when the borrower catches up, and never if the file fails. */
++  missed?: number;
+   opened: number; material: boolean; watch: boolean;
+   failedAt?: number; estate: number; releaseAt?: number;
+   verificationAt?: number; cureAt?: number; proceedsAt?: number; proceeds?: number;
+@@ -250,7 +252,7 @@ export function clearAbl(c: Catalog, b: BusinessCase, a: Plan, old: Book, input:
+     }
+     if (failure) {
+       delete f.cureAt;
+-      f.failedAt = month; f.estate = f.funded; charged += f.funded; f.funded = 0; f.arrears = 0;
++      f.failedAt = month; f.estate = f.funded; charged += f.funded; f.funded = 0; f.arrears = 0; delete f.missed;
+       yieldFee = f.deferred; f.deferred = 0;
+     }
+     if (f.failedAt !== undefined) {
+@@ -294,9 +296,13 @@ export function clearAbl(c: Catalog, b: BusinessCase, a: Plan, old: Book, input:
+         performing += f.funded;
+         yieldFee = Math.min(f.deferred, round(f.deferred / Math.max(1, f.expires - month)));
+       }
+-      if (!accrues) f.arrears = 0;
++      if (!accrues) {
++        // What was accrued comes off income, and joins what the borrower still has to pay before the file is current.
++        f.missed = (f.missed ?? 0) + f.arrears + round(f.funded * rate / 12);
++        f.arrears = 0;
++      }
+       if (!held && !f.late && f.cureAt === undefined) {
+-        coupon = f.arrears; f.arrears = 0;
++        coupon = f.arrears + (f.missed ?? 0); f.arrears = 0; delete f.missed;
+         receipt = !live ? f.funded : Math.min(f.funded, Math.max(collected, curing ? f.funded - pool.available : 0));
+         if (!live) refinanced += round(receipt * p.term.refinancedShare);
+         f.funded -= receipt;
+diff --git a/denovo/packages/sim/src/businesses/correspondent.ts b/denovo/packages/sim/src/businesses/correspondent.ts
+index 0744ce16..da05cbdf 100644
+--- a/denovo/packages/sim/src/businesses/correspondent.ts
++++ b/denovo/packages/sim/src/businesses/correspondent.ts
+@@ -45,6 +45,8 @@ export interface Respondent {
+   pending: number;
+   accrued: number;
+   loanDue: number;
++  /** Interest on the loan missed since it stopped accruing, in cents: income when the bank catches up, and never if it fails. */
++  missed?: number;
+   placementDue: number;
+   claim: number;
+ }
+@@ -351,11 +353,15 @@ export function clearBanks(c: Catalog, b: BusinessCase, a: Plan, old: Respondent
+     if (x.blocked) blocked += x.drawn + x.dueFrom;
+     // Accrue on funded balances only. Carry unremitted coupons gross.
+     // Reverse unpaid income on failure or a supported nonaccrual.
+-    const loanIncome = x.failed || x.nonaccrual ? -r.loanDue : round(x.drawn * lending / 12);
++    const coming = round(x.drawn * lending / 12), pays = !x.blocked && !x.late && !x.nonaccrual;
++    const caught = pays ? x.missed ?? 0 : 0;
++    const loanIncome = x.failed || x.nonaccrual ? -r.loanDue : coming + caught;
++    if (x.failed || pays) delete x.missed;
++    else if (x.nonaccrual) x.missed = (x.missed ?? 0) + r.loanDue + coming;
+     const placementIncome = x.failed ? -r.placementDue : round(x.dueFrom * placement / 12);
+     x.loanDue += loanIncome;
+     x.placementDue += placementIncome;
+-    const collected = !x.blocked && !x.late && !x.nonaccrual ? x.loanDue : 0;
++    const collected = pays ? x.loanDue : 0;
+     const receivedInterest = !x.blocked && !review ? x.placementDue : 0;
+     x.loanDue -= collected;
+     x.placementDue -= receivedInterest;
+diff --git a/denovo/packages/sim/src/businesses/ndfi.ts b/denovo/packages/sim/src/businesses/ndfi.ts
+index 4bf9aaec..86e6d883 100644
+--- a/denovo/packages/sim/src/businesses/ndfi.ts
++++ b/denovo/packages/sim/src/businesses/ndfi.ts
+@@ -27,6 +27,8 @@ interface Facility {
+   spread: number; specialty: boolean; investors: Investor[]; enforceable: boolean;
+   funded: number; pending: number; late: number; arrears: number; deferred: number;
+   deficiency: number; material: boolean; audited: number; estate: number;
++  /** Interest missed since the file stopped accruing, in cents: income when the borrower catches up, and never if it fails. */
++  missed?: number;
+   callOrder?: { month: number; amount: number }; failedAt?: number; releaseAt?: number; cureAt?: number; proceeds?: number; proceedsAt?: number;
+ }
+ export interface Book { next: number; lines: Facility[]; successor?: string; commonDefault?: true; commonExcluded?: true; failedSponsors?: number[] }
+@@ -197,7 +199,7 @@ export function clearNdfi(c: Catalog, b: BusinessCase, a: Plan, old: Book, input
+     const releasing=f.releaseAt!==undefined;
+     if (releasing && !held) { discharged+=f.pending; f.pending=0; delete f.releaseAt; }
+     if (failure) {
+-      delete f.callOrder; delete f.cureAt; f.failedAt=month; f.estate=f.funded; charged+=f.funded; f.funded=0; f.arrears=0;
++      delete f.callOrder; delete f.cureAt; f.failedAt=month; f.estate=f.funded; charged+=f.funded; f.funded=0; f.arrears=0; delete f.missed;
+       yieldFee=f.deferred; f.deferred=0;
+     }
+     let available=0;
+@@ -230,15 +232,19 @@ export function clearNdfi(c: Catalog, b: BusinessCase, a: Plan, old: Book, input
+       if (!held && !f.late && f.pending && f.pending+f.funded<=available) {
+         advance=f.pending; draw+=advance; f.funded+=advance; f.pending=0;
+       } else blocked+=f.pending;
++      const coming=round(f.funded*Math.max(0,input.sofr+f.spread)/12);
+       if (f.late<q.stopAfter) {
+         performing+=f.funded;
+-        f.arrears+=round(f.funded*Math.max(0,input.sofr+f.spread)/12);
++        f.arrears+=coming;
+         yieldFee=Math.min(f.deferred,round(f.deferred/Math.max(1,f.expires-month)));
+-      } else f.arrears=0;
++      } else {
++        // Off income, and owed by the borrower until it catches up.
++        f.missed=(f.missed??0)+f.arrears+coming; f.arrears=0;
++      }
+       // Sweep collected LP cash once. The fund itself owes the balloon.
+       receipt=Math.min(collected,f.funded);
+       if (!held && !f.late) {
+-        coupon=f.arrears; f.arrears=0;
++        coupon=f.arrears+(f.missed??0); f.arrears=0; delete f.missed;
+         if (!live) {
+           if (!f.specialty) refinanced+=round((f.funded-receipt)*(p.term.refinancedShare??0));
+           receipt=f.funded;
+@@ -275,7 +281,8 @@ export function clearNdfi(c: Catalog, b: BusinessCase, a: Plan, old: Book, input
+     received+=coupon; receivable+=f.arrears; interest+=coupon+f.arrears-prior.arrears;
+     earned+=yieldFee; pending+=f.pending; estate+=f.estate;
+     calls+=called; collections+=collected; failedCalls+=failed;
+-    if ((f.failedAt===undefined && month<f.expires)||f.funded||f.pending||f.estate) lines.push(f);
++    // Capital calls may repay a late fund's principal. Its file stays open for the interest it still owes.
++    if ((f.failedAt===undefined && month<f.expires)||f.funded||f.pending||f.estate||f.arrears||f.missed) lines.push(f);
+     tape.push({id:f.id, specialty:f.specialty, sponsor:f.sponsor, audit, held, stale, available, called, collected, failed,
+       advance, receipt, coupon, fee, yieldFee, liquidated, renew:status==='renew' && f.expires>month});
+   }
+diff --git a/denovo/packages/sim/src/businesses/reciprocal.ts b/denovo/packages/sim/src/businesses/reciprocal.ts
+index ca4bc9a7..994a7a79 100644
+--- a/denovo/packages/sim/src/businesses/reciprocal.ts
++++ b/denovo/packages/sim/src/businesses/reciprocal.ts
+@@ -42,11 +42,15 @@ export function reciprocal(tape: Ticket[], rate: number, lending: number, placem
+     const cumulative = Math.round((before * rate + after * rate) * (1 / 12 / 2));
+     const accrual = o.accrued + cumulative - expense - f.coupon;
+     expense = cumulative;
+-    const due = (end?.nonaccrual || f.defaulted ? 0 : o.loanDue + Math.round(loan * lending / 12)) - f.collected;
++    const coming = Math.round(loan * lending / 12);
++    // What it stopped paying is owed in full until it pays, and is due for as long as it has not failed.
++    const missed = f.defaulted || o.failed ? 0 : (o.missed ?? 0) + (end?.nonaccrual ? o.loanDue + coming : 0);
++    const caught = f.collected ? missed : 0;
++    const due = (end?.nonaccrual || f.defaulted ? 0 : o.loanDue + coming) + caught - f.collected;
+     const coupon = (f.defaulted ? 0 : o.placementDue + Math.round(placed * placement / 12)) - f.receivedInterest;
+     if (f.id !== o.id || balance !== (end?.dueTo ?? 0) || placed !== (end?.dueFrom ?? 0) || loan !== (end?.drawn ?? 0) ||
+       wait !== (end?.pending ?? 0) || limit !== (end?.limit ?? 0) || accrual !== (end?.accrued ?? 0) ||
+-      coupon !== (end?.placementDue ?? 0) || due !== (end?.loanDue ?? 0) ||
++      coupon !== (end?.placementDue ?? 0) || due !== (end?.loanDue ?? 0) || missed - caught !== (end?.missed ?? 0) ||
+       (o.placementClaim + (f.defaulted ? o.dueFrom : 0) - f.placementReceipt) !== (end?.placementClaim ?? 0) ||
+       (o.claim + (f.defaulted ? o.drawn : 0) - f.receipt) !== (end?.claim ?? 0) ||
+       Math.min(wait, balance, placed, loan, limit - loan - wait, coupon, due, accrual) < 0)
+diff --git a/denovo/packages/sim/src/businesses/servicing-economics.ts b/denovo/packages/sim/src/businesses/servicing-economics.ts
+index 289f1e41..b4c6a1d5 100644
+--- a/denovo/packages/sim/src/businesses/servicing-economics.ts
++++ b/denovo/packages/sim/src/businesses/servicing-economics.ts
+@@ -138,6 +138,23 @@ export function collect(
+   const cure90 = round(x.ninety * Number(a.cure90[p]));
+   const roll = Math.min(x.sixty - cure60, round(x.sixty * Number(a.roll60[p])));
+   const defaults = Math.min(x.ninety - cure90, round(x.ninety * Number(a.roll90[p])));
++  // A loan late as the month opens pays nothing in it. What it has missed, principal times months, moves with it by stage: one that catches up
++  // pays all of it, one that defaults never does.
++  const portion = (n: number, part: number, whole: number) => (part ? round((n * part) / whole) : 0);
++  const old = x.missed ?? [0, 0, 0, 0];
++  let miss = old[0] + x.miss,
++    sixty = old[2] + x.sixty,
++    ninety = old[3] + x.ninety;
++  const paid30 = portion(miss, cure30, x.miss),
++    paid60 = portion(sixty, cure60, x.sixty),
++    paid90 = portion(ninety, cure90, x.ninety);
++  miss -= paid30;
++  sixty -= paid60;
++  ninety -= paid90;
++  const rolled = portion(sixty, roll, x.sixty - cure60);
++  sixty += old[1] + x.trouble - rolled;
++  ninety += rolled - portion(ninety, defaults, x.ninety - cure90);
++  let caught = paid30 + paid60 + paid90;
+   x.ninety += roll - cure90 - defaults;
+   x.sixty += x.trouble - roll - cure60;
+   x.miss += missed - cure30;
+@@ -148,6 +165,10 @@ export function collect(
+   x.par -= scheduled + prepaid + defaults + early;
+   const balloon = age === term ? x.par : 0;
+   x.par -= balloon;
++  // What is paid off at maturity pays what it missed too.
++  if (balloon) caught += miss + sixty + ninety;
++  if (x.par && miss + sixty + ninety) x.missed = [miss, 0, sixty, ninety];
++  else delete x.missed;
+   h.scheduled += scheduled + balloon;
+   h.prepaid += prepaid;
+   const bought = x.ginnie ? defaults + early : 0;
+@@ -163,12 +184,15 @@ export function collect(
+   const interest = round((paying * x.coupon) / 12);
+   const collected = scheduled + prepaid + balloon + interest;
+   const advance = external ? 0 : round((late * (x.coupon + q.escrow)) / 12);
+-  h.collections += collected;
++  // The investors were advanced their part month by month (`advance`), so only the fee is new to the servicer. Loans another party services
++  // for a fee per file have had no advance: all their interest goes on to the investors.
++  const back = round((caught * (external ? x.coupon : x.ginnie ? q.ginnie : q.conventional)) / 12);
++  h.collections += collected + back;
+   h.advanced += advance;
+-  h.remitted += collected + advance - (external ? 0 : fee);
++  h.remitted += collected + advance - (external ? -back : fee);
+   if (external) h.contractFees += round((x.files * q.subfee) / 12);
+   else {
+-    h.fees += fee;
++    h.fees += fee + back;
+     h.ancillary += round((x.files * (1 - late / before) * q.ancillary) / 12);
+     h.float += round((x.escrow * Math.max(0, overnight) * q.floatShare) / 12);
+   }
+@@ -184,6 +208,7 @@ export function collect(
+     h.transferred += x.par;
+     h.escrowOut += x.escrow;
+     x.escrow = x.par = x.files = x.miss = x.trouble = x.sixty = x.ninety = 0;
++    delete x.missed;
+   }
+   if (external) return;
+   const prior = x.right,
+diff --git a/denovo/packages/sim/src/businesses/servicing-validation.ts b/denovo/packages/sim/src/businesses/servicing-validation.ts
+index cc4b755d..7aec80ef 100644
+--- a/denovo/packages/sim/src/businesses/servicing-validation.ts
++++ b/denovo/packages/sim/src/businesses/servicing-validation.ts
+@@ -1,11 +1,24 @@
+ import { obligations } from './trust-service';
+ import { roundHalfAway as round } from '../core/money';
+-import { servicingBook } from '@denovo/config';
++import { servicingBook, type ServicingCohort } from '@denovo/config';
+ import { openPeriod } from '../accounting/ledger';
+ import type { Catalog } from '../bank/catalog';
+ import type { GameState } from '../game/state';
+ import { arrears, fixed } from './servicing-economics';
+ 
++// The least months a loan in each late stage has missed by a close, and the most: it can first fall behind the month after its delivery.
++function missedFits(x: ServicingCohort, next: number) {
++  const months = next - x.month - 2;
++  return (
++    !!x.missed?.some((n) => n) &&
++    [x.miss, x.trouble, x.sixty, x.ninety].every((amount, i) => {
++      const missed = x.missed?.[i] ?? 0;
++      return i === 1 ? !missed : missed <= amount * months && missed >= amount * (LEAST[i] ?? 0);
++    })
++  );
++}
++const LEAST = [0, 0, 1, 2];
++
+ export function servicingProblem(c: Catalog, s: GameState, packet: boolean, tick: boolean) {
+   const ds = s.entityBooks?.servicing,
+     next = openPeriod(s.bank.ledger);
+@@ -69,6 +82,7 @@ export function servicingProblem(c: Catalog, s: GameState, packet: boolean, tick
+         !c.loanSale[x.product] ||
+         x.month + Number(c.loanTermMonths[x.product]) < next ||
+         arrears(x) > x.par ||
++        (!!x.missed && !missedFits(x, next)) ||
+         x.right !== Math.min(x.value, x.basis) ||
+         (x.channel === 'external'
+           ? x.right || x.value || x.basis || x.ginnie
+diff --git a/denovo/packages/sim/src/businesses/trust-pool.ts b/denovo/packages/sim/src/businesses/trust-pool.ts
+index 744aeb37..5ffc9895 100644
+--- a/denovo/packages/sim/src/businesses/trust-pool.ts
++++ b/denovo/packages/sim/src/businesses/trust-pool.ts
+@@ -70,7 +70,8 @@ export function originate(q:Rules,t:Tape,o:PoolOrder,m:Market){
+  const gain=sale&&!reason?proceeds+sum(notes.map(x=>x.value))-basis:0;
+  return {pool,reason,demand,sold,quote,proceeds,cost,gain,basis};
+ }
+-export type Pool=ReturnType<typeof originate>['pool'];
++// `missed`: interest the late loans have not paid, in cents. No asset of the trust: it is distributed when they catch up.
++export type Pool=ReturnType<typeof originate>['pool']&{missed?:number};
+ export function exposure(p:Pool){
+  const value=p.sale?sum(p.notes.map(x=>x.value)):0;
+  const debt=p.sale?0:sum(p.notes.map(x=>x.par-x.held));
+@@ -124,7 +125,12 @@ export function collections(q:Rules,p:Pool,m:Market){
+  const scheduled=final?current:round(current*(p.t.kind==='card'?q.arrears:1/p.remaining));
+  const prepaid=final?0:Math.min(current-scheduled,round((current-scheduled)*p.t.prepay/12/m.stress));
+  const recovery=round(defaults*Math.max(0,1-p.t.severity*m.stress));
+- return {scheduled,prepaid,cured,missed,defaults,recovery,received:p.due,interest:round(current*p.t.coupon/12)};
++ // Loans that catch up pay every month they missed; those that default never do. The late loans are one stock, so each part takes its share.
++ const owed=p.missed??0,caught=p.late?round(owed*cured/p.late):0;
++ const rest=owed-caught,lost=p.late-cured?round(rest*defaults/(p.late-cured)):0;
++ const behind=p.late+missed-cured-defaults;
++ return {scheduled,prepaid,cured,missed,defaults,recovery,received:p.due,interest:round(current*p.t.coupon/12)+caught,
++  owed:rest-lost+round(behind*p.t.coupon/12)};
+ }
+ function distribute(q:Rules,p:Pool,m:Market,available:number,terminate:boolean){
+  const f=collections(q,p,m);
+@@ -135,6 +141,7 @@ function distribute(q:Rules,p:Pool,m:Market,available:number,terminate:boolean){
+  const refill=p.revolving?gross:0;
+  p.stock-=gross-refill+f.defaults;
+  p.late+=f.missed-f.cured-f.defaults;
++ if(f.owed)p.missed=f.owed;else delete p.missed;
+  p.due=f.recovery;
+  p.age++;p.remaining=Math.max(0,p.remaining-1);
+  const out=p.notes.map(x=>({rank:x.rank,interest:0,principal:0,loss:0,keptInterest:0,keptPrincipal:0,keptLoss:0,short:0}));
+diff --git a/denovo/packages/sim/src/businesses/warehouse.ts b/denovo/packages/sim/src/businesses/warehouse.ts
+index b9e3b4b9..7f43b8b3 100644
+--- a/denovo/packages/sim/src/businesses/warehouse.ts
++++ b/denovo/packages/sim/src/businesses/warehouse.ts
+@@ -19,6 +19,8 @@ const product = (c: Catalog) => c.loans.findIndex(p => p.id === warehouseProduct
+ interface Parcel {
+   id: string; face: number; amount: number; age: number; days: number; spread: number;
+   pending: boolean; waiting: number; ineligible?: true; releaseAt?: number; late: number; deferred: number;
++  /** Interest missed while late, in cents: income when the takeout is made good, and never if the line fails. */
++  missed?: number;
+ }
+ interface Facility {
+   id: number; expires: number; failedAt?: number; parcels: Parcel[]; estate: number; collateral: number;
+@@ -197,7 +199,8 @@ export function clearWarehouse(c: Catalog, b: BusinessCase, a: Plan, old: Book,
+         const takeout = !held && !past && status !== 'delay' && due <= monthDays - start;
+         days = takeout ? due : monthDays - start;
+         exposureDays += r.amount * days;
+-        if (!past) { coupon = round(r.amount * rate * days / 360); performingDays += r.amount * days; }
++        const owed = round(r.amount * rate * days / 360), missed = r.missed ?? 0;
++        if (!past) { coupon = owed + missed; performingDays += r.amount * days; }
+         interest += coupon;
+         const unearned = r.deferred + fee;
+         yieldFee = takeout ? unearned : past ? 0 : Math.min(unearned, round(unearned * days / Math.max(1, due)));
+@@ -205,7 +208,8 @@ export function clearWarehouse(c: Catalog, b: BusinessCase, a: Plan, old: Book,
+           action = funding ? 'turn' : 'repay'; paid += r.amount; released += r.face;
+         } else {
+           action = funding ? 'draw' : past ? 'delinquent' : 'carry';
+-          const end = { ...r, pending: false, age: r.age + days, late: past ? r.late + 1 : 0, deferred: unearned - yieldFee };
++          const end: Parcel = { ...r, pending: false, age: r.age + days, late: past ? r.late + 1 : 0, deferred: unearned - yieldFee };
++          if (past) end.missed = missed + owed; else delete end.missed;
+           out.parcels.push(end);
+           deferred += end.deferred;
+           if (end.late) late += r.amount;
+diff --git a/denovo/packages/sim/test/interest-desks.test.ts b/denovo/packages/sim/test/interest-desks.test.ts
+new file mode 100644
+index 00000000..d3a8e9cf
+--- /dev/null
++++ b/denovo/packages/sim/test/interest-desks.test.ts
+@@ -0,0 +1,394 @@
++/** The desks with books of their own (07 §8.1; the owner, 25 December 2026, "Handle as recommended"): a borrower who catches up pays every month it
++ * missed, also after the loan stopped accruing. Each month's interest is reckoned here loan by loan, from the loan's balance and that month's rate. */
++import { bankConfig, servicingRow, type BusinessTerms, type PoolOrder, type ServicingCohort } from '@denovo/config';
++import { describe, expect, it } from 'vitest';
++import * as abl from '../bin/abl';
++import * as banks from '../bin/correspondent';
++import * as funds from '../bin/ndfi';
++import * as trusts from '../bin/securitization';
++import * as serviced from '../bin/servicing';
++import { markets as template, setup } from '../bin/treasury';
++import * as lines from '../bin/warehouse';
++import { collect, newPool } from '../src/businesses/servicing-economics';
++import { originate, waterfall, type Pool, type Tape } from '../src/businesses/trust-pool';
++import { entriesBetween } from '../src/accounting/ledger';
++import { buildCatalog, createEngine, leafOf, type Engine, type GameState } from '../src/index';
++import { fixtureAssets } from './macro-fixture';
++import { industryFixture } from './industry-fixture';
++
++const need = <T>(x: T | null | undefined): T => { if (x === null || x === undefined) throw Error('Missing fixture'); return x; };
++const kinds = (n: number) => Array.from({ length: n }, (_, i) => i + 1);
++
++/** What the month's journal shows of one product on one account, in cents. */
++function booked(engine: Engine, s: GameState, product: string, code: string, line = false) {
++  const month = s.meta.monthIndex - 1, account = leafOf(engine.catalog.chart, code);
++  return entriesBetween(s.bank.ledger, month, month).flatMap((e) => e.lines).filter((l) => (line ? l.dims?.line : l.dims?.product) === product && l.account === account).reduce((n, l) => n + l.amount, 0);
++}
++/** Saved, loaded and carried on, and projected from its packet: the same game. */
++function sound(engine: Engine, s: GameState) {
++  const copy = engine.load(engine.save(s));
++  expect(engine.hash(copy)).toBe(engine.hash(s));
++  expect(engine.forecast(engine.loadForecast(engine.forecastPacket(s)), { months: 2 })).toEqual(engine.forecast(s, { months: 2 }));
++  engine.advance(copy, { target: { months: 1 }, stopOn: [] });
++  const next = engine.load(engine.save(s));
++  engine.advance(next, { target: { months: 1 }, stopOn: [] });
++  expect(engine.hash(next)).toBe(engine.hash(copy));
++}
++
++describe('asset-based lending', () => {
++  // The desk's own example with no outside company failing in its first month, whose cost would leave it unfunded.
++  const markets = structuredClone(template), commercial = need(markets.loanTam.meta.loans.find((x) => x.id === 'ci'));
++  commercial.flow.turnover = 1;
++  commercial.products = ['ci_term', 'ci_line', 'abl', 'sba_7a', 'credit_card_business'];
++  const engine = createEngine({ ...bankConfig, shocks: { ...bankConfig.shocks, suppliers: { ...bankConfig.shocks.suppliers, drawn: false } } },
++    { assets: { ...fixtureAssets(), industry: industryFixture(), markets }, checkInvariants: true });
++  const play = (s: GameState, months = 1) => engine.advance(s, { target: { months }, stopOn: [] });
++  const sign = (s: GameState, p: Parameters<Engine['submitDecisions']>[1]) => expect(engine.submitDecisions(s, p)).toMatchObject({ ok: true });
++  let saved: ReturnType<Engine['save']> | undefined;
++  function active() {
++    if (!saved) {
++      const s = engine.newGame(setup);
++      sign(s, { modes: { securities: 'manual' } }); play(s);
++      sign(s, { business: { month: 1, id: 1, action: 'launch', terms: abl.terms as BusinessTerms } }); play(s, 9);
++      if (s.businesses.cases[0]?.status === 'expired') sign(s, { business: { month: 10, id: 1, action: 'renew' } });
++      play(s);
++      sign(s, { entityOrders: [{ month: 11, id: 1, action: 'commit', amount: 1000000 }] });
++      play(s, 17);
++      saved = engine.save(s);
++    }
++    return engine.load(saved);
++  }
++  const notice = (s: GameState, n: object) => { sign(s, { service: { month: s.meta.monthIndex, lines: [{ id: 1, policy: need(abl.desk(s)).policy, abl: { notices: [{ id: 1, ...n }] } }] } } as never); play(s); };
++  const file = (s: GameState) => abl.row(s)?.abl?.book.lines.find((f) => f.id === 1);
++  const month = (s: GameState, funded: number) => Math.round((funded * Math.max(0, s.rates.sofr + need(file(s)).spread)) / 12);
++
++  it.each(kinds(5))('pays all it missed over %i months when it catches up', (months) => {
++    const s = active(), funded = need(file(s)).funded;
++    expect(funded).toBeGreaterThan(0);
++    let owed = 0, income = 0;
++    for (let m = 0; m < months; m++) {
++      // Five months take one in which nothing could be settled: it counts nothing towards the charge-off, and interest runs on.
++      notice(s, m === 0 ? { status: 'missed' } : { status: 'normal', ...(m === 1 && months === 5 ? { hold: true } : {}) });
++      const x = need(abl.row(s)?.abl), f = need(file(s));
++      expect(f.funded).toBe(funded);
++      owed += month(s, funded);
++      income += need(x.tape.find((t) => t.id === 1)).coupon;
++      const stopped = f.late >= bankConfig.abl.stopAfter;
++      expect([f.arrears, f.missed ?? 0]).toEqual(stopped ? [0, owed] : [owed, 0]);
++      sound(engine, s);
++    }
++    expect(income).toBe(0);
++    const before = need(abl.row(s)?.abl).receivable;
++    notice(s, { status: 'cure', verified: true });
++    const x = need(abl.row(s)?.abl), f = need(file(s)), row = need(x.tape.find((t) => t.id === 1));
++    expect(f).toMatchObject({ late: 0, arrears: 0 });
++    expect(f.missed).toBeUndefined();
++    // The draw that waited for it goes out in the same month, and earns from then.
++    expect(row.coupon).toBe(owed + month(s, funded + row.advance));
++    // Cash comes in whole, and what was reversed is income again.
++    const received = x.tape.reduce((n, t) => n + t.coupon, 0);
++    expect(booked(engine, s, 'abl', '4120')).toBe(-(received - before + x.receivable) - x.earned);
++    sound(engine, s);
++    const open = f.funded;
++    play(s);
++    const next = need(abl.row(s)?.abl?.tape.find((t) => t.id === 1));
++    expect(next.coupon).toBe(month(s, open + next.advance));
++  });
++  it('pays nothing it missed when it fails, nor when its collateral is sold', () => {
++    const s = active();
++    notice(s, { status: 'missed' }); play(s, 2);
++    expect(need(file(s)).missed).toBeGreaterThan(0);
++    notice(s, { status: 'failed' });
++    expect(file(s)).toMatchObject({ arrears: 0, funded: 0 });
++    expect(file(s)?.missed).toBeUndefined();
++    expect(need(abl.row(s)?.abl?.tape.find((t) => t.id === 1)).coupon).toBe(0);
++    sound(engine, s);
++  });
++});
++
++describe('fund finance', () => {
++  const { engine, play, desk, row, notices } = funds;
++  const open = (segment: 'fund' | 'specialty', months = 5) => { const s = funds.opening({ ...funds.terms, ndfi: { ...funds.contract, segment } }); play(s, months); return s; };
++  const file = (s: GameState) => row(s)?.ndfi?.book.lines.find((f) => f.id === 1);
++  const month = (s: GameState, funded: number) => Math.round((funded * Math.max(0, s.rates.sofr + need(file(s)).spread)) / 12);
++
++  it.each(kinds(5))('pays all it missed over %i months when it catches up', (months) => {
++    const s = open('specialty'), funded = need(file(s)).funded;
++    expect(funded).toBeGreaterThan(0);
++    let owed = 0;
++    for (let m = 0; m < months; m++) {
++      notices(s, { notices: [m === 0 ? { id: 1, status: 'missed' } : { id: 1, status: 'normal', ...(m === 1 && months === 5 ? { hold: true } : {}) }] });
++      const f = need(file(s));
++      expect(f.funded).toBe(funded);
++      owed += month(s, funded);
++      expect([f.arrears, f.missed ?? 0]).toEqual(f.late >= bankConfig.ndfi.stopAfter ? [0, owed] : [owed, 0]);
++      sound(engine, s);
++    }
++    notices(s, { notices: [{ id: 1, status: 'cure', verified: true }] });
++    const x = need(row(s)?.ndfi);
++    expect(need(x.tape.find((t) => t.id === 1)).coupon).toBe(owed + month(s, funded));
++    expect(file(s)?.missed).toBeUndefined();
++    expect(booked(engine, s, 'ndfi_fund_finance', '4140')).toBe(-x.interest - x.earned);
++    sound(engine, s);
++  });
++  it('pays nothing it missed when it fails', () => {
++    const s = open('specialty');
++    notices(s, { notices: [{ id: 1, status: 'missed' }] }); play(s, 2);
++    expect(need(file(s)).missed).toBeGreaterThan(0);
++    notices(s, { notices: [{ id: 1, status: 'failed' }] });
++    expect(file(s)?.missed).toBeUndefined();
++    expect(need(row(s)?.ndfi?.tape.find((t) => t.id === 1)).coupon).toBe(0);
++    sound(engine, s);
++    expect(desk(s)?.id).toBe(1);
++  });
++  it.each(['cure', 'charge-off'])('keeps the file of a late fund whose investors repaid its principal at maturity open until %s', (end) => {
++    const s = open('fund'), called = () => need(file(s)).investors.filter((i) => i.called);
++    const play1 = (o: object) => notices(s, { notices: [{ id: 1, status: 'normal' }], ...o } as never);
++    while (s.meta.monthIndex < need(file(s)).expires - 2) play(s);
++    // The investors called two months before maturity pay as it matures, and the fund misses that month's interest.
++    for (let m = 0; m < 2; m++) { expect(called().length).toBeGreaterThan(0); play1({ delayed: called().map((i) => i.id) }); }
++    notices(s, { notices: [{ id: 1, status: 'missed' }] });
++    const owed = need(file(s)).arrears;
++    expect(file(s)).toMatchObject({ funded: 0, late: 1 });
++    expect(owed).toBeGreaterThan(0);
++    sound(engine, s);
++    play(s, 2);
++    expect(file(s)).toMatchObject({ funded: 0, arrears: 0, missed: owed });
++    sound(engine, s);
++    if (end === 'cure') {
++      notices(s, { notices: [{ id: 1, status: 'cure', verified: true }] });
++      expect(need(row(s)?.ndfi?.tape.find((t) => t.id === 1)).coupon).toBe(owed);
++    } else {
++      play(s, 2);
++      expect(need(row(s)?.ndfi)).toMatchObject({ charged: 0 });
++    }
++    expect(file(s)).toBeUndefined();
++    sound(engine, s);
++  });
++});
++
++describe('warehouse lines', () => {
++  const { engine, play, row, notices } = lines;
++  const active = () => { const s = lines.opening(); play(s, 10); return s; };
++  const late = (s: GameState) => need(row(s)?.warehouse?.book.lines.find((f) => f.id === 1)).parcels.filter((r) => r.late);
++
++  it.each(kinds(3))('pays all it missed over %i months when it catches up, at each month’s rate', (months) => {
++    const s = active(), owed = new Map<string, number>();
++    for (let m = 0; m < months; m++) {
++      notices(s, { notices: [{ id: 1, status: 'missed' }] });
++      const tape = need(row(s)?.warehouse).tape.filter((r) => r.owner === 1 && r.action === 'delinquent');
++      expect(tape.length).toBeGreaterThan(0);
++      for (const r of late(s)) {
++        // A late loan is out the whole month: thirty days at the month's SOFR and its own spread.
++        owed.set(r.id, (owed.get(r.id) ?? 0) + Math.round((r.amount * (s.rates.sofr + r.spread) * 30) / 360));
++        expect(r.missed).toBe(owed.get(r.id));
++      }
++      expect(tape.every((r) => r.interest === 0)).toBe(true);
++      sound(engine, s);
++    }
++    const spread = new Map(late(s).map((r) => [r.id, r.spread]));
++    notices(s, { notices: [{ id: 1, status: 'cure' }] });
++    const x = need(row(s)?.warehouse), paid = x.tape.filter((r) => owed.has(r.id));
++    expect(paid.length).toBe(owed.size);
++    for (const r of paid) expect(r.interest).toBe(need(owed.get(r.id)) + Math.round((r.amount * (s.rates.sofr + need(spread.get(r.id))) * r.days) / 360));
++    expect(booked(engine, s, 'ndfi_warehouse', '4140')).toBe(-x.tape.reduce((n, r) => n + r.interest, 0) - x.earned);
++    expect(late(s)).toEqual([]);
++    expect(x.book.lines.flatMap((f) => f.parcels).some((r) => r.missed !== undefined)).toBe(false);
++    sound(engine, s);
++  });
++  it('pays it once, where the loan itself cannot be settled in the month it catches up', () => {
++    const s = active();
++    notices(s, { notices: [{ id: 1, status: 'missed' }] });
++    const owed = new Map(late(s).map((r) => [r.id, need(r.missed)]));
++    expect(owed.size).toBeGreaterThan(0);
++    s.incidents.tail = 1;
++    notices(s, { notices: [{ id: 1, status: 'cure' }] });
++    const month = (id: string) => { const r = need(row(s)?.warehouse?.tape.find((t) => t.id === id)); return { ...r, own: Math.round((r.amount * r.rate * r.days) / 360) }; };
++    for (const [id, missed] of owed) expect(month(id)).toMatchObject({ action: 'carry', interest: month(id).own + missed });
++    s.incidents.tail = 0;
++    play(s);
++    for (const id of owed.keys()) expect(month(id).interest).toBe(month(id).own);
++    sound(engine, s);
++  });
++  it('pays nothing it missed when the line fails', () => {
++    const s = active();
++    notices(s, { notices: [{ id: 1, status: 'missed' }] });
++    expect(late(s).length).toBeGreaterThan(0);
++    notices(s, { notices: [{ id: 1, status: 'failed' }] });
++    expect(need(row(s)?.warehouse).tape.filter((r) => r.owner === 1 && r.action === 'charge').every((r) => r.interest === 0)).toBe(true);
++    sound(engine, s);
++  });
++});
++
++describe('loans to other banks', () => {
++  const { engine, play, row, notices } = banks;
++  const first = (s: GameState) => need(row(s)?.interbank?.banks.find((x) => x.id === 1));
++  const notice = (s: GameState, status: string) => notices(s, { recall: false, notices: [{ id: 1, status }] } as never);
++  const month = (s: GameState) => Math.round((first(s).drawn * need(row(s)?.interbank).lending) / 12);
++
++  it.each(['missed', 'nonaccrual'].flatMap((how) => kinds(5).map((n) => [how, n] as const)))('after %s, pays all of %i months when it catches up', (how, months) => {
++    const s = banks.opening(); play(s, 4);
++    let owed = 0;
++    for (let m = 0; m < months; m++) {
++      if (m === 0) notice(s, how); else play(s);
++      owed += month(s);
++      const x = first(s);
++      expect([x.loanDue, x.missed ?? 0]).toEqual(x.nonaccrual ? [0, owed] : [owed, 0]);
++      sound(engine, s);
++    }
++    notice(s, 'current');
++    const x = need(row(s)?.interbank);
++    expect(need(x.tape.find((t) => t.id === 1)).collected).toBe(owed + month(s));
++    expect(first(s)).toMatchObject({ loanDue: 0, late: 0, nonaccrual: false });
++    expect(first(s).missed).toBeUndefined();
++    expect(booked(engine, s, 'business.1', '4140', true)).toBe(-x.interest);
++    sound(engine, s);
++  });
++  it('keeps what it owes while nothing can be settled, and pays nothing of it if it fails', () => {
++    const s = banks.opening(); play(s, 4);
++    notice(s, 'nonaccrual');
++    const owed = first(s).missed;
++    expect(owed).toBe(month(s));
++    s.incidents.tail = 1;
++    notice(s, 'current');
++    // Back on accrual, and nothing paid: what it missed stays off income until it is.
++    expect(first(s)).toMatchObject({ missed: owed, loanDue: month(s), blocked: true });
++    sound(engine, s);
++    s.incidents.tail = 0;
++    const paid = engine.load(engine.save(s)), due = first(s).loanDue;
++    play(paid);
++    expect(need(row(paid)?.interbank?.tape.find((t) => t.id === 1)).collected).toBe(need(owed) + due + month(paid));
++    const stopped = engine.load(engine.save(s));
++    stopped.incidents.tail = 1;
++    notice(stopped, 'failed');
++    expect(first(stopped)).toMatchObject({ failed: true, blocked: true, loanDue: 0 });
++    expect(first(stopped).missed).toBeUndefined();
++    notice(s, 'failed');
++    expect(first(s).missed).toBeUndefined();
++    expect(need(row(s)?.interbank).tape.find((t) => t.id === 1)).toMatchObject({ collected: 0, defaulted: true });
++    sound(engine, s);
++  });
++});
++
++describe('securitized loans', () => {
++  const q = bankConfig.securitization, market = { base: 0.04, stress: 1, noise: 0 };
++  const tape: Tape = { product: 'auto_direct', kind: 'auto', amount: 1e10, weight: 1, severity: 0.5, coupon: 0.08, loss: 0.03, remaining: 48, weak: 0, prepay: 0.1, fees: 0, costs: 0, acl: 1e8 };
++  const order: PoolOrder = { product: tape.product, senior: 0.8, mezzanine: 0.1, retain: 0.05, limit: 0.15, isolated: true, exchange: true, control: false, fundInstead: false,
++    bid: 1e11, trustee: 'trustee', rating: 'A', servicing: 'retained', picks: [{ tier: 1, vintage: 0, amount: tape.amount }] };
++
++  it.each([false, true])('pay what they missed into the trust, kept on the books %s, and its holders have their share', (kept) => {
++    let p: Pool = originate(q, tape, { ...order, control: kept, fundInstead: kept }, market).pool, total = 0;
++    // The late loans by the months each has missed. Those that catch up and those that default are drawn alike from all of them.
++    let behind: number[] = [];
++    for (let month = 1; p.stock + p.due; month++) {
++      const f = waterfall(q, p, market), cure = p.late ? f.f.cured / p.late : 0, gone = p.late ? f.f.defaults / p.late : 0;
++      const paid = behind.reduce((n, amount, i) => n + (amount * cure * (i + 1) * tape.coupon) / 12, 0);
++      const paying = p.stock - p.late + f.f.cured - f.f.missed;
++      expect(Math.abs(f.f.interest - Math.round((paying * tape.coupon) / 12) - paid)).toBeLessThan(3);
++      total += paid;
++      behind = [f.f.missed, ...behind.map((amount) => amount * (1 - cure - gone))];
++      const owed = behind.reduce((n, amount, i) => n + (amount * (i + 1) * tape.coupon) / 12, 0);
++      expect(Math.abs((f.pool.missed ?? 0) - owed)).toBeLessThan(3);
++      // All of it is distributed: the servicer's fee, the promised coupons, then the residual, each holder by what it holds.
++      expect(f.out.reduce((n, x) => n + x.interest, 0) + f.fee).toBe(f.f.interest);
++      f.out.forEach((x, i) => expect(x.keptInterest).toBe(need(p.notes[i]).par ? Math.round((x.interest * need(p.notes[i]).held) / need(p.notes[i]).par) : 0));
++      p = f.pool;
++    }
++    expect(p.missed).toBeUndefined();
++    expect(total).toBeGreaterThan(1e6);
++  });
++  it('are worth what they will pay, and a pool in a game saves, loads and pays it in cash', () => {
++    const { engine, play } = serviced, s = trusts.openDesk();
++    expect(trusts.issue(s, trusts.ticket(s)).reason).toBe('');
++    let caught = 0;
++    for (let m = 0; m < 10; m++) {
++      play(s);
++      const r = need(need(s.entityBooks?.trusts?.[0]?.history.at(-1)).receipts[0]), { pool } = r.opening, { f } = r.flow;
++      caught += f.interest - Math.round(((pool.stock - pool.late + f.cured - f.missed) * pool.t.coupon) / 12);
++      expect(booked(engine, s, 'business.1', '4226', true)).toBe(-r.flow.earned);
++      if (m % 3 === 0) sound(engine, s);
++    }
++    expect(caught).toBeGreaterThan(0);
++  });
++});
++
++describe('home loans serviced for others', () => {
++  const stages = [['30 days', 'miss'], ['60 days', 'sixty'], ['90 days', 'ninety']] as const;
++  const q = bankConfig.servicing;
++  /** $200,000 delivered in month 0, on a catalog whose odds a test sets. Half falls behind in month 1 (30 days), or some is in trouble. */
++  function lent(ginnie: boolean, external = false) {
++    const c = buildCatalog(bankConfig), p = c.loans.findIndex((x) => x.id === (ginnie ? 'res_fha_va' : 'res_1st_fixed30'));
++    const x: ServicingCohort = newPool(c, 0, p, external ? 'external' : 'direct', ginnie, 0.06, 20000000);
++    const odds = (o: Partial<Record<'late' | 'lateCure' | 'cure60' | 'roll60' | 'cure90' | 'roll90', number>>) => { for (const [k, v] of Object.entries(o)) (c.credit[k as 'late'] as Float64Array)[p] = v; };
++    let month = 0;
++    const play = (stress = 0) => { const h = servicingRow(++month); collect(c, x, h, 0.06, 0.04, stress, false); expect(h.collections + h.advanced - h.fees).toBe(h.remitted); return h; };
++    odds({ late: 0, lateCure: 0, cure60: 0, roll60: 0, cure90: 0, roll90: 0 });
++    return { x, odds, play, behind: () => x.miss + x.trouble + x.sixty + x.ninety };
++  }
++  it.each(stages.flatMap(([name, stage]) => kinds(5).flatMap((months) => [false, true].map((ginnie) => [name, stage, months, ginnie] as const))).filter(([, stage, months]) => months >= { miss: 1, sixty: 2, ninety: 3 }[stage]))(
++    'at %s (%s) for %i months earn the fee of each month missed, government %s', (_, stage, months, ginnie) => {
++      const { x, odds, play, behind } = lent(ginnie), strip = ginnie ? q.ginnie : q.conventional;
++      if (stage === 'miss') odds({ late: 0.5 });
++      play(stage === 'miss' ? 0 : 40);
++      odds({ late: 0 });
++      const amount = behind();
++      expect(amount).toBeGreaterThan(100000);
++      // The month it catches up is the last it does not pay: it was late as that month opened.
++      for (let m = 1; m <= months; m++) {
++        if (stage === 'ninety' && m === 2) odds({ roll60: 1 });
++        if (stage === 'ninety' && m === 3) odds({ roll60: 0 });
++        if (m === months) odds({ lateCure: 1, cure60: stage === 'sixty' ? 1 : 0, cure90: 1 });
++        // Trouble is one month from sixty days, and two from ninety.
++        const paying = x.par - behind(), h = play();
++        const cured = h.cured;
++        expect(cured).toBe(m === months ? amount : 0);
++        expect(h.fees).toBe(Math.round((paying * strip) / 12) + (cured ? Math.round((amount * months * strip) / 12) : 0));
++      }
++    });
++  it('earn nothing on those that default, and all of it on those paid off at the end', () => {
++    const { x, odds, play } = lent(false);
++    odds({ late: 0.5 }); play(); odds({ late: 0 });
++    const amount = x.miss;
++    for (let m = 2; m < 360; m++) play();
++    const paying = x.par - x.miss, h = play();
++    expect(x.par).toBe(0);
++    expect(h.fees).toBe(Math.round((paying * q.conventional) / 12) + Math.round((amount * 359 * q.conventional) / 12));
++    const y = lent(false);
++    y.play(40); y.play(); y.odds({ roll60: 1 }); y.play();
++    expect(y.x.ninety).toBeGreaterThan(0);
++    y.odds({ roll90: 1 });
++    const left = y.x.par - y.behind(), gone = y.play();
++    expect(gone.defaults).toBeGreaterThan(0);
++    expect(gone.fees).toBe(Math.round((left * q.conventional) / 12));
++    expect(y.x.missed).toBeUndefined();
++  });
++  it('for a fee per file bring the servicer no more, and the investors their interest', () => {
++    const { x, odds, play } = lent(false, true);
++    odds({ late: 0.5 }); play(); odds({ late: 0 }); play();
++    odds({ lateCure: 1 });
++    const amount = x.miss, before = x.par - amount, h = play();
++    expect(h.fees).toBe(0);
++    expect(h.collections - h.scheduled - h.prepaid).toBe(Math.round((before * 0.06) / 12) + Math.round((amount * 2 * 0.06) / 12));
++  });
++  it('are kept by a save and refused where they cannot be', () => {
++    const { engine, funded, play } = serviced, s = funded();
++    let seen = 0;
++    for (let m = 0; m < 12; m++) {
++      play(s);
++      const copy = engine.load(engine.save(s));
++      seen += need(s.entityBooks?.servicing?.[0]).cohorts.filter((x) => x.missed).length;
++      expect(engine.hash(copy)).toBe(engine.hash(s));
++    }
++    expect(seen).toBeGreaterThan(0);
++    for (const spoil of [
++      (x: ServicingCohort) => { need(x.missed)[1] = 1; },
++      (x: ServicingCohort) => { need(x.missed)[0] = x.miss * 400; },
++      (x: ServicingCohort) => { need(x.missed)[2] = Math.max(0, x.sixty - 1); },
++      (x: ServicingCohort) => { need(x.missed)[0] = 0.5; },
++    ]) {
++      const bad = structuredClone(s), x = need(need(bad.entityBooks?.servicing?.[0]).cohorts.find((y) => y.missed && y.sixty));
++      spoil(x);
++      expect(() => engine.load(engine.save(bad))).toThrow();
++    }
++  });
++});
+diff --git a/denovo/packages/sim/test/securitization.test.ts b/denovo/packages/sim/test/securitization.test.ts
+index 03cf9d95..1f2f64ae 100644
+--- a/denovo/packages/sim/test/securitization.test.ts
++++ b/denovo/packages/sim/test/securitization.test.ts
+@@ -321,11 +321,13 @@ it('reconstructs annual contribution from gross retained cash, checks adjacent c
+  expect(refused.attainable).toBe(0);
+  expect(refused.binding).toContain('Rated cash shortfall');
+  expect(refused.attempt.proceeds).toBe(0);
+- expect(x.points.filter(p=>Math.abs(p.amount-3e10)<2).map(p=>p.net)).toEqual([-806111513,-806111514,-826511514]);
++ // 2026-12-25, Stage 34, unit U5: was -806111513, -806111514, -826511514. Borrowers who catch up now pay all they missed.
++ expect(x.points.filter(p=>Math.abs(p.amount-3e10)<2).map(p=>p.net)).toEqual([-788877664,-788877664,-809277665]);
+  // Outside the frozen study, an invented higher coupon exercises both reversals.
+- const high=economics(q,'mortgage',.0935,1,r);
++ // It is 9.30%, where it was 9.35%: with that missed interest paid, 9.35% crosses once and shows no reversal.
++ const high=economics(q,'mortgage',.093,1,r);
+  expect(high.crossings.map(a=>[a.lo.amount,a.hi.amount,a.lo.net,a.hi.net])).toEqual([
+-  [28469059870,28469059871,-1,0],[30000000000,30000000001,11278534,-9121467],[31238141308,31238141309,-1,0]]);
++  [28562321609,28562321610,-1,1],[30000000000,30000000001,10556880,-9843121],[31340473789,31340473790,-3,0]]);
+  for(const a of high.crossings){
+   expect(a.attainable).toBe(false);
+   for(const p of [a.lo,a.hi]){
+diff --git a/denovo/packages/sim/test/servicing.test.ts b/denovo/packages/sim/test/servicing.test.ts
+index b6ea12c5..15a63523 100644
+--- a/denovo/packages/sim/test/servicing.test.ts
++++ b/denovo/packages/sim/test/servicing.test.ts
+@@ -81,7 +81,8 @@ it('keeps one insured principal purchase separate from P&I advances', () => {
+   x.ninety = 10000000;
+   const h = servicingRow(4);
+   collect(c, x, h, 0.06, 0.04, 2, false);
+-  expect(h.fees).toBe(3667);
++  // 2026-12-25, Stage 34, unit U5: was 3667, the fee on what pays alone. A borrower who catches up now pays the fee of the month it missed too.
++  expect(h.fees).toBe(3667 + Math.round((h.cured * 0.0044) / 12));
+   expect(h.advanced).toBe(60000);
+   expect(h.buyout).toBeGreaterThan(0);
+   expect(h.buyout).toEqual(h.defaults);
