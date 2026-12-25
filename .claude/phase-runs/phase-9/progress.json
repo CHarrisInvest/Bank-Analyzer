@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1021,
+  "sequence": 1022,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-25T17:08:25.004Z"
+    "heartbeat": "2026-12-25T17:08:44.917Z"
   },
   "base": "7bb1b891d864332a275548a263a5be87ad85fd09",
   "candidate": "65b38b608caf103f912f3b8eb0ec293ec6fef02f",
@@ -5026,6 +5026,13 @@
       "sha256": "6aa7c2e7f1f65adc336c9b1ab5d1f48743c2fe865fada6b3526e4527b7e2a3eb"
     },
     {
+      "path": "s32-review-brief-b.md",
+      "mode": "100644",
+      "blob": "079517079fc3a0e0b89d5943151211b164f02883",
+      "bytes": 3229,
+      "sha256": "ca5e28d8feee526b815cf0b32478f75f8a5f15c609d134a7270cb7d36c8ea499"
+    },
+    {
       "path": "s32-review-brief.md",
       "mode": "100644",
       "blob": "6a6d8d1458b2aa087ca55cf1567ad2baf174a9b8",
@@ -5423,8 +5430,8 @@
     "ciCheck": null,
     "nextAction": "t1 and t2 on the fixes, then a fresh final reviewer; GitHub on e418c63a; records; supplied game; W13; chain; commit"
   },
-  "parent": "b2f85f8345646e81e91f2c04fc17e2d3d0c24de7",
+  "parent": "27e3c6a1fa800fe179a1e1a79e5c7ee803be5d89",
   "event": "save",
-  "nonce": "86a64521-f7ad-4a8b-b620-f65b43e1f93e",
-  "recordedAt": "2026-12-25T17:08:25.004Z"
+  "nonce": "f2fbd4a7-7cbc-4e7c-94a1-0a25384f5d58",
+  "recordedAt": "2026-12-25T17:08:44.917Z"
 }
