@@ -302,14 +302,14 @@ const whole=(...xs:number[])=>xs.every(n=>Number.isSafeInteger(n)&&n>=0);
  * The company's tax month by month: what was due, the part cash did not reach, what stayed owed after the month's own.
  * Tax waits only where nothing was left: what is there at that close came with an order. A company its state has ended has no refund to come.
  */
-function invalidTax(c:Catalog,x:Subsidiary,d:Desk,tick:boolean){
+export function invalidTax(c:Catalog,x:Subsidiary,d:{history:{estate?:number}[];completed?:number},tick:boolean,/** Cash of the month's close that belongs to others. */held:(month:number)=>number=()=>0){
  const ended=d.history.at(-1)?.estate!==undefined?d.completed:undefined,cash=leafOf(c.chart,c.roles.cash),calendar=createCalendar(c.config.game.startDate);
  // What its next payment starts from is what its last return left: at a year's end a claim on either authority becomes one refund.
  const end=x.history.at(-1),{federalUnpaid,stateUnpaid,refundDue}=x.tax,turned=!!end&&calendar.isYearEnd(monthIndex(end.period));
  if(end&&([[federalUnpaid,end.tax.federal.unpaid],[stateUnpaid,end.tax.state.unpaid]].some(([now,was])=>now!==(turned?Math.max(0,Number(was)):was))||refundDue!==end.tax.receivable+Math.min(0,federalUnpaid)+Math.min(0,stateUnpaid)))return true;
  return (tick?x.history.slice(-1):x.history).some(row=>{
   const m=row.period,prev=x.history.find(h=>h.period===m-1),{late}=row,over=(late?.federal??0)+(late?.state??0),gone=ended!==undefined&&m>=ended,january=calendar.monthOfYear(monthIndex(m))===1;
-  if(late&&(!whole(late.federal,late.state)||!over||Number(periodRecord(x.ledger,m).closing[cash])!==(row.order?.action==='capitalize'?row.order.amount:0))||gone&&row.tax.receivable)return true;
+  if(late&&(!whole(late.federal,late.state)||!over||Number(periodRecord(x.ledger,m).closing[cash])!==(row.order?.action==='capitalize'?row.order.amount:0)+held(m))||gone&&row.tax.receivable)return true;
   if(!prev)return !!late&&m===x.since;
   const due=taxDue(x,m);
   if(late?.federal&&row.settlement.state.paid)return true;

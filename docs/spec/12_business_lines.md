@@ -183,7 +183,8 @@ brand. Proportional amortization of LIHTC.
 
 **9.30.1–8, 25 December 2026.** The limit covers the bank and its own subsidiaries,
 and not a holding company's corporation. Loans, deposits, fund shares and promises
-count. The bank alone holds tax credit funds. What is held counts first against the
+count. Money that only pays a corporation's bills, tax and promised draws does not
+(9.30.14). The bank alone holds tax credit funds. What is held counts first against the
 level of community development set under the act (9.30.3, amending 7.5.10).
 
 ## 5. Add-on trees (examples)
