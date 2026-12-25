@@ -29,7 +29,8 @@ export function auditAgency(s: GameState) {
     h.payroll + h.fixed + h.shared + h.step + h.unitCost + x.inputs.media + x.administration + h.payout;
   const closingCash = x.immediate + x.collected - x.clawback - closingCost;
   const closingProfit = closingCash + x.claim - x.due;
-  if (closingProfit !== pnl.pretax || closingCost !== pnl.direct || closingCash !== pnl.cash)
+  // Its own result: the share of the bank's common costs stands on its line at the bank (Stage 34, C5).
+  if (closingProfit !== pnl.pretax + pnl.allocated + pnl.overhead || closingCost !== pnl.direct || closingCash !== pnl.cash)
     throw Error('Unreconciled agency close');
   const audit = view.economics.curves.map((curve) => {
     const multiplier = curve.price === 'standard' ? 1 : curve.price === 'discount' ? 0.9 : 1.1;

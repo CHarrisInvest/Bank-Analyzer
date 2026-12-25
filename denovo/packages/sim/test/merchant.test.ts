@@ -23,7 +23,12 @@ it.each([true,false])('competes with parent route %s',parent=>{
       expect(r.totals.net).toBe(r.statement.income.totals.netIncome);
       expect(r.totals.ftp).toBe(0);
       const child=r.health.find(f=>f.name===(parent?'merchantCompany':'merchantSub'));
-      if(scope==='bank'||scope==='parent')expect(child).toBeUndefined();
+      // 2026-12-25, Stage 34 (C5): at the bank there was nothing of it. Now its line has a row there that bears its share of the common costs, and earns and spends nothing.
+      if(scope==='parent')expect(child).toBeUndefined();
+      else if(scope==='bank'){
+        expect(child).toMatchObject({fees:0,direct:0,provision:0,ftp:0,rwa:0});
+        expect(child?.allocated).toBeGreaterThan(0);
+      }
       else expect(child?.fees).toBe(need(d[1]).history.filter(h=>h.month>=r.from&&h.month<=r.to).reduce((v,h)=>v+h.revenue,0));
     }
     const r=engine.profitability(s,{entity:need(s.entityBooks?.children[0]).id,method,span,dimension:'product'});
