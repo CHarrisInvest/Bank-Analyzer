@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 970,
+  "sequence": 971,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-25T13:03:45.861Z"
+    "heartbeat": "2026-12-25T13:04:04.554Z"
   },
   "base": "204a2564c110d888860d9625e2e600e80d657f30",
   "candidate": "9254b0fd9c2797709a67d672f648fc8cf9b6987d",
@@ -4697,6 +4697,13 @@
       "sha256": "b658bcad6761bb65d6212f3239e156280922cd92341d4537ae02be575fbacb70"
     },
     {
+      "path": "s30-s1-report.md",
+      "mode": "100644",
+      "blob": "087a9a79598e0f6831d658b5c0da9df245059211",
+      "bytes": 4947,
+      "sha256": "335b1b5022f23338597a924aa2f31907b895f9bc833e8b23e43094f88a244d8a"
+    },
+    {
       "path": "s30-s2-report.md",
       "mode": "100644",
       "blob": "34f54561cc163c289b2edf85eeaaa1d118270112",
@@ -5269,7 +5276,8 @@
       "FAIL, whole stage of 30 after round 1, fresh reviewer q2 (authority, limit, lifecycle, saves) on tree f2005aad: three findings, all of money an owner brings to a corporation short of cash (settle.ts:63, community.ts). See s30-q2-report.md.",
       "FAIL, whole stage of 30 after round 2, fresh reviewer r1 (money, readers, study) on tree de008b69: F1, two display figures leave the line out (nonperforming assets on Workouts; draws of the month on the credit screen). No cash, tax, capital, rule or decision. 88,000 book figures and 27,600 display figures tie. See s30-r1-report.md.",
       "FAIL, whole stage of 30 after round 2, fresh reviewer r2 (authority, limit, lifecycle, saves) on tree de008b69: B1, no test holds four guards on the bank's own state before a new holding; the code is right. N1: bills' money and a new holding in one month leave the bank over 15% by $22,268 to $398,487. See s30-r2-report.md.",
-      "PASS, recheck of Stage 30's round 3, reviewer r2 (four guards, the 15% in the same month, tax records) on tree 9254b0fd; two non-blocking gaps of a cent in saves altered by hand. Word on the whole stage waits for point 5. See s30-s2-report.md."
+      "PASS, recheck of Stage 30's round 3, reviewer r2 (four guards, the 15% in the same month, tax records) on tree 9254b0fd; two non-blocking gaps of a cent in saves altered by hand. Word on the whole stage waits for point 5. See s30-s2-report.md.",
+      "PASS, recheck of Stage 30's round 3, reviewer r1 (totals on screens, books unmoved, tax records against good saves) on tree 9254b0fd; three non-blocking points. Word on the whole stage waits for point 5. See s30-s1-report.md."
     ],
     "openItems": [
       "Every open item of STATUS with the destination written there; for Stage 34: 31, 37, 42, 48, 49, 50.",
@@ -5278,7 +5286,8 @@
       "Stage 32 is built and waits in side/s32 for its full review after 30 and 31.",
       "Before the owner: Stage 30 point 5 (s30-point5.md): the load check alone now (A, recommended) and the capital figure in Stage 34, or the figure now (B).",
       "For Stage 34, all from before Stage 30, found in its round 3: the examiners' classified loans and the assessment's nonperforming loans leave out late loans of the fund, asset-based and warehouse desks; leases are in none of Workouts, Credit quality and Loans kept one by one (by reading); a suspended securitization office with a bill unpaid was refused its owner's money in every run (seen, not traced); swapOffice reaches the refused save of point 5 too.",
-      "For Stage 34, from r2's recheck: a December refund figure altered by a cent still loads and stops the game in April (taxMoved, insurers alike); at a small bank with twenty teams the board's shared limit on size can refuse what long-unpaid bills need, so only a runoff is left."
+      "For Stage 34, from r2's recheck: a December refund figure altered by a cent still loads and stops the game in April (taxMoved, insurers alike); at a small bank with twenty teams the board's shared limit on size can refuse what long-unpaid bills need, so only a runoff is left.",
+      "For Stage 34, from r1's recheck, shown in play: leases are missing from the loan totals of the credit screen, Workouts and Loans kept one by one (Home $43.47M, the others $40.32M with a lease desk); loans behind a securitization kept on the books look the same by reading. The test bank of community-totals holds no loans to other banks."
     ],
     "blockers": [],
     "wholeStagePass": false,
@@ -5287,8 +5296,8 @@
     "ciCheck": null,
     "nextAction": "Owner's answer on point 5 (A: the load check now, the ratio in Stage 34; B: the ratio now), then GitHub, then the recheck by r1 and r2"
   },
-  "parent": "13c64f8a282f75593fe464b86c5fda51fa2e8025",
+  "parent": "59def3744dbbe2ba882415ea4b7c82acabbf9fbd",
   "event": "save",
-  "nonce": "8901f9f6-a68d-48e0-8a8d-6c05acec1cbc",
-  "recordedAt": "2026-12-25T13:03:45.861Z"
+  "nonce": "a5830bcf-5543-413e-acf1-68235ea62071",
+  "recordedAt": "2026-12-25T13:04:04.554Z"
 }
