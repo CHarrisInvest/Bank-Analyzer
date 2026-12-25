@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1029,
+  "sequence": 1030,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-25T18:59:44.815Z"
+    "heartbeat": "2026-12-25T18:59:57.784Z"
   },
   "base": "7bb1b891d864332a275548a263a5be87ad85fd09",
   "candidate": "54f3457f6d8266353ad76ae4411fd2d73dc1488f",
@@ -5506,7 +5506,7 @@
     "stage": 31,
     "stageBase": "7bb1b891d864332a275548a263a5be87ad85fd09",
     "lastApprovedStage": 30,
-    "status": "VERIFYING",
+    "status": "READY_TO_PUSH",
     "unit": "Whole stage",
     "role": "coordinator",
     "completedUnits": [
@@ -5634,13 +5634,13 @@
     ],
     "blockers": [],
     "wholeStagePass": true,
-    "localGatesPass": false,
+    "localGatesPass": true,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Commit and publish Stage 31"
+    "nextAction": "Commit and publish Stage 31, then the six jobs of De Novo checks"
   },
-  "parent": "4fae916c184a4014bb7a15db5631a1dff062d80f",
+  "parent": "0cf136560f6b6ce040b304fec0b293cc870faf75",
   "event": "save",
-  "nonce": "3bd3dfdc-9812-462f-b872-e8495f0d1c3a",
-  "recordedAt": "2026-12-25T18:59:44.815Z"
+  "nonce": "0b6f63c8-d254-425f-b5b5-1b1ee07fa239",
+  "recordedAt": "2026-12-25T18:59:57.784Z"
 }
