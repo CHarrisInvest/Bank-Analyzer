@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1073,
+  "sequence": 1074,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-25T21:06:30.699Z"
+    "heartbeat": "2026-12-25T21:09:39.921Z"
   },
   "base": "06e7a26c436538de65400e2eaa087b21d2746f0b",
   "candidate": "a65d0be68051da47d6410471e516e88b91373fa3",
@@ -474,6 +474,13 @@
       "blob": "d87af803241deeee88bbae3ab01a2074b0593dd7",
       "bytes": 911,
       "sha256": "d7980fa6b145d191f6c210c998f86ecbc1165a90b07fad5211ee959ad2f39090"
+    },
+    {
+      "path": "owner-answer-older-tests.md",
+      "mode": "100644",
+      "blob": "b2fd764894ab761e18b3888656d79838520c2832",
+      "bytes": 779,
+      "sha256": "344d81ab32beac67c639da8cb41a7fd1857eedfa6b6e039eaf81523cdc4b5c4e"
     },
     {
       "path": "owner-answer-reserve.md",
@@ -5544,6 +5551,13 @@
       "sha256": "6b668ee2d8e13e68bfeb7295f81d0ad752ac417a1c3e86a4c34855928117a97a"
     },
     {
+      "path": "s33-u3-handoff.md",
+      "mode": "100644",
+      "blob": "b6950534739cdf9e83d56d3896b9578be1d7ab71",
+      "bytes": 10028,
+      "sha256": "3daae5352838e17c41bdf1aa874716261f77aefef07162fe6f30d6956dbb2654"
+    },
+    {
       "path": "s33u1-251644.txt",
       "mode": "100644",
       "blob": "68275cbc102f09609e8c349878b6c4840dbc87fb",
@@ -5922,8 +5936,8 @@
     "ciCheck": null,
     "nextAction": "Five tests; W13; chain on GitHub on the final tree; records; commit Stage 32"
   },
-  "parent": "e1cd62551af5db9bb1683d0d6f81ae06921869c0",
+  "parent": "f452eb1e1126bb0544f9ebc1bc70a6eef68e2ecb",
   "event": "save",
-  "nonce": "066252e2-c466-4502-98ef-61a7f6036819",
-  "recordedAt": "2026-12-25T21:06:30.699Z"
+  "nonce": "6a4937ec-0f5b-4f2a-a3bb-1714e8d13048",
+  "recordedAt": "2026-12-25T21:09:39.921Z"
 }
