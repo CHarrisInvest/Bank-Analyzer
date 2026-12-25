@@ -656,5 +656,41 @@
   "tests": [
    "packages/sim/test/group-totals.test.ts"
   ]
+ },
+ {
+  "name": "abl: a month held after it stopped accruing is not counted",
+  "file": "packages/sim/src/businesses/abl.ts",
+  "from": "f.missed = (f.missed ?? 0) + f.arrears + round(f.funded * rate / 12);",
+  "to": "f.missed = (f.missed ?? 0) + f.arrears + (held ? 0 : round(f.funded * rate / 12));",
+  "tests": [
+   "packages/sim/test/interest-desks.test.ts"
+  ]
+ },
+ {
+  "name": "fund: a month held after it stopped accruing is not counted",
+  "file": "packages/sim/src/businesses/ndfi.ts",
+  "from": "f.missed=(f.missed??0)+f.arrears+coming;",
+  "to": "f.missed=(f.missed??0)+f.arrears+(held?0:coming);",
+  "tests": [
+   "packages/sim/test/interest-desks.test.ts"
+  ]
+ },
+ {
+  "name": "bank: a month held after it stopped accruing is not counted",
+  "file": "packages/sim/src/businesses/correspondent.ts",
+  "from": "else if (x.nonaccrual) x.missed",
+  "to": "else if (x.nonaccrual && !x.blocked) x.missed",
+  "tests": [
+   "packages/sim/test/interest-desks.test.ts"
+  ]
+ },
+ {
+  "name": "bank: the other bank’s own reckoning not asked",
+  "file": "packages/sim/src/businesses/reciprocal.ts",
+  "from": " || missed - caught !== (end?.missed ?? 0) ||",
+  "to": " ||",
+  "tests": [
+   "packages/sim/test/interest-desks.test.ts"
+  ]
  }
 ]

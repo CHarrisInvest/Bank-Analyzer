@@ -9,6 +9,7 @@ import * as trusts from '../bin/securitization';
 import * as serviced from '../bin/servicing';
 import { markets as template, setup } from '../bin/treasury';
 import * as lines from '../bin/warehouse';
+import { reciprocal } from '../src/businesses/reciprocal';
 import { collect, newPool } from '../src/businesses/servicing-economics';
 import { originate, waterfall, type Pool, type Tape } from '../src/businesses/trust-pool';
 import { entriesBetween } from '../src/accounting/ledger';
@@ -94,6 +95,19 @@ describe('asset-based lending', () => {
     const next = need(abl.row(s)?.abl?.tape.find((t) => t.id === 1));
     expect(next.coupon).toBe(month(s, open + next.advance));
   });
+  it('counts a month in which nothing could be settled after it stopped accruing', () => {
+    const s = active(), funded = need(file(s)).funded;
+    let owed = 0;
+    for (let m = 0; m < 4; m++) {
+      notice(s, { status: m ? 'normal' : 'missed', ...(m === 3 ? { hold: true } : {}) });
+      owed += month(s, funded);
+    }
+    expect(file(s)).toMatchObject({ late: 3, arrears: 0, missed: owed });
+    sound(engine, s);
+    notice(s, { status: 'cure', verified: true });
+    const row = need(abl.row(s)?.abl?.tape.find((t) => t.id === 1));
+    expect(row.coupon).toBe(owed + month(s, funded + row.advance));
+  });
   it('pays nothing it missed when it fails, nor when its collateral is sold', () => {
     const s = active();
     notice(s, { status: 'missed' }); play(s, 2);
@@ -130,6 +144,18 @@ describe('fund finance', () => {
     expect(file(s)?.missed).toBeUndefined();
     expect(booked(engine, s, 'ndfi_fund_finance', '4140')).toBe(-x.interest - x.earned);
     sound(engine, s);
+  });
+  it('counts a month in which nothing could be settled after it stopped accruing', () => {
+    const s = open('specialty'), funded = need(file(s)).funded;
+    let owed = 0;
+    for (let m = 0; m < 4; m++) {
+      notices(s, { notices: [{ id: 1, status: m ? 'normal' : 'missed', ...(m === 3 ? { hold: true } : {}) }] });
+      owed += month(s, funded);
+    }
+    expect(file(s)).toMatchObject({ late: 3, arrears: 0, missed: owed });
+    sound(engine, s);
+    notices(s, { notices: [{ id: 1, status: 'cure', verified: true }] });
+    expect(need(row(s)?.ndfi?.tape.find((t) => t.id === 1)).coupon).toBe(owed + month(s, funded));
   });
   it('pays nothing it missed when it fails', () => {
     const s = open('specialty');
@@ -243,6 +269,26 @@ describe('loans to other banks', () => {
     expect(first(s).missed).toBeUndefined();
     expect(booked(engine, s, 'business.1', '4140', true)).toBe(-x.interest);
     sound(engine, s);
+  });
+  it('counts a month in which nothing could be settled after it stopped accruing', () => {
+    const s = banks.opening(); play(s, 4);
+    notice(s, 'nonaccrual');
+    let owed = month(s);
+    notice(s, 'blocked');
+    owed += month(s);
+    expect(first(s)).toMatchObject({ blocked: true, nonaccrual: true, loanDue: 0, missed: owed });
+    sound(engine, s);
+    notice(s, 'current');
+    expect(need(row(s)?.interbank?.tape.find((t) => t.id === 1)).collected).toBe(owed + month(s));
+  });
+  it('are held to the other bank’s own reckoning of what it missed', () => {
+    const s = banks.opening(); play(s, 4);
+    notice(s, 'nonaccrual');
+    const x = need(row(s)?.interbank), at = s.meta.monthIndex - 1;
+    const by = (more: number) => () => reciprocal(x.tape, x.rate, x.lending, x.placement, x.fees, at, x.banks.map((r) => (r.id === 1 ? { ...r, missed: need(r.missed) + more } : r)));
+    expect(by(0)()).toEqual(x.mirror);
+    expect(by(1)).toThrow('Unreconciled respondent 1');
+    expect(by(-1)).toThrow('Unreconciled respondent 1');
   });
   it('keeps what it owes while nothing can be settled, and pays nothing of it if it fails', () => {
     const s = banks.opening(); play(s, 4);
