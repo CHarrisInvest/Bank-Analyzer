@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 892,
+  "sequence": 893,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-25T04:23:31.446Z"
+    "heartbeat": "2026-12-25T04:26:35.721Z"
   },
   "base": "204a2564c110d888860d9625e2e600e80d657f30",
-  "candidate": "6efcefe28b99258b764fb6e09093b8fdeaa9beb0",
+  "candidate": "f2005aad1392c0baccced0b955a7789d694ba135",
   "files": [
     {
       "path": "denovo/README.md",
@@ -441,9 +441,9 @@
     {
       "path": "denovo/packages/sim/test/community-cash.test.ts",
       "mode": "100644",
-      "blob": "3d2d7e9085bdcfee6ac1f7b40c2c10865d36a084",
-      "bytes": 22302,
-      "sha256": "dca19c28485f7edf94608756edf89b8870d6f40761de2fb4d44596f25bddc7af"
+      "blob": "8332d54d495f9561609584201143e7b0f3544bf6",
+      "bytes": 22024,
+      "sha256": "cfcb799211cac9968bf56e231cf38184e5dfa54488e64d8420558afa55e75b33"
     },
     {
       "path": "denovo/packages/sim/test/community-funds.test.ts",
@@ -476,23 +476,23 @@
     {
       "path": "denovo/packages/sim/test/community-shares.test.ts",
       "mode": "100644",
-      "blob": "73dedd6f9fdec99d94261b9b7e213b7c39d2c57f",
-      "bytes": 14758,
-      "sha256": "3364b364228b76a1d5def484142e6df1f795aa8f82366ae533c8e8779075db1f"
+      "blob": "f41d76ec5089187a920caa16018495b047196fbb",
+      "bytes": 14786,
+      "sha256": "823cc2afe72329cdeb1c3527ce68de25e78fe391647de7858ab53da6019077a3"
     },
     {
       "path": "denovo/packages/sim/test/community-study.test.ts",
       "mode": "100644",
-      "blob": "59157d02905f6152697f0713655f7d60a303f08b",
+      "blob": "a509ed20a8b7a7dc12bcfefc251983da6f2f7992",
       "bytes": 5286,
-      "sha256": "275225da06e214ff325820d8fc82321f3fdfd039780b0e0789bfee3225af572c"
+      "sha256": "0804dac3762ec68aa15e88892ace4e6ff6b2c5f2d99701a6bd54b11d1b6c297d"
     },
     {
       "path": "denovo/packages/sim/test/community-tax.test.ts",
       "mode": "100644",
-      "blob": "0c6cbe04bd77c082523f5cbb0ce1bd6a233e8dc3",
-      "bytes": 26064,
-      "sha256": "755f90e8c2ea821833a8f281ce2ff27b34a627dbed36b875d2f7535b5f99ad77"
+      "blob": "a1d3a8ff4be4aca340fff74854da4680c0cbe112",
+      "bytes": 25880,
+      "sha256": "af68c518c378247328a93cb6b93c23088b0b254c9b302e09c03e52d3718bbe72"
     },
     {
       "path": "denovo/packages/sim/test/economy-game.test.ts",
@@ -4833,8 +4833,8 @@
     "ciCheck": null,
     "nextAction": "Unit a and unit b builders at work on s30-fix-w1.md; then GitHub, recheck; Stage 31 recheck by v1"
   },
-  "parent": "11db2bb3b552e8fbf8badbf2441f5fad257c55c4",
+  "parent": "cc4861f0617d958bfa50a228f55ab2ea1b0e5fd8",
   "event": "save",
-  "nonce": "9f485654-cc06-4893-83a3-3d08dd5a0d89",
-  "recordedAt": "2026-12-25T04:23:31.446Z"
+  "nonce": "223eaa2c-13d1-47d2-9f35-72052b46c253",
+  "recordedAt": "2026-12-25T04:26:35.721Z"
 }

@@ -186,7 +186,7 @@ describe('community development the bank holds (7.5.10 as amended)',()=>{
  });
  it('lifts satisfaction through the community driver by what is held over the standard, once and never past its cap',()=>{
   const {community}=c.config.satisfaction.drivers,place=SATISFACTION_DRIVERS.indexOf('community');
-  const run=(amount:number,set:number)=>{const s=ready();sign(s,{communityReinvestment:{development:set}});if(amount)b.send(s,takes(...ask(s,[{...market,amount}])));else{ask(s,[]);play(s);}play(s,2);return s;};
+  const run=(amount:number,set:number)=>{const s=ready();sign(s,{modes:{compliance:'manual'},communityReinvestment:{development:set}});if(amount)b.send(s,takes(...ask(s,[{...market,amount}])));else{ask(s,[]);play(s);}play(s,2);return s;};
   const driver=(s:GameState)=>Number(s.satisfaction.drivers[place]);
   // Half a point for each level over the standard, since outreach stands at the standard beside it; a sixtieth of a point for each month open.
   const [without,held]=[run(0,1),run(250000000,1)],level=heldOf(held);

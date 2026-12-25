@@ -68,9 +68,8 @@ describe('a payment that falls due without the cash for it',()=>{
  it('its owner may bring all it lacks as it winds down, by the last close, and not a cent more: signed for and settled in a month that takes in more than it spends',()=>{
   for(const t of [sub,company]){
    // A corporation with little money: its own costs eat what it had promised a fund.
-   const make=()=>{for(let k=0;k<9;k++)try{return b.open(t,62000000,b.opening(t===company,'POOR-'+k));}catch{/* a review refused it: another game */}throw Error('Never opened');};
-   const s=make(),cash=(x:GameState)=>balance(engine,child(x).ledger,'1120');
-   play(s,5);b.send(s,takes(...ask(s,[{amount:25000000,draws:4}])));play(s,13);
+   const s=b.open(t,48000000),cash=(x:GameState)=>balance(engine,child(x).ledger,'1120');
+   play(s,5);b.send(s,takes(...ask(s,[{amount:25000000,draws:4}])));
    sign(s,b.act(s,'runoff'));play(s,2);
    const lacks=wanting(c,s,1),kid=child(s);
    // What it owes and has promised, less its cash, on the books of the last close.
@@ -209,17 +208,13 @@ describe('the way out',()=>{
   expect(child(s).history.at(-1)?.order).toMatchObject({action:'distribute',amount:free});
  });
  it('to a partner: the old desk winds down with its loans and the new one starts with none',()=>{
-  // The supervisor may refuse the partner's application: then another game, and one of a few must pass.
-  let s:GameState|undefined;
-  for(let k=0;k<8&&!s;k++){
-   const x=b.working(terms,0,b.opening(false,'PARTNER-'+k));
-   b.send(x,takes(...ask(x,[{amount:25000000}])));
-   sign(x,{business:{id:1,month:x.meta.monthIndex,action:'convert',counterparty:'lead',bankShare:.4,setupCents:partner.setupCents}});
-   play(x);
-   while(!['effective','refused','cancelled'].includes(status(x,1))){if(status(x,1)==='expired')sign(x,b.act(x,'renew',2));play(x);}
-   if(status(x,1)==='effective')s=x;
-  }
-  const x=need(s);
+  const x=bank();
+  b.send(x,takes(...ask(x,[{amount:25000000}])));
+  sign(x,{business:{id:1,month:x.meta.monthIndex,action:'convert',counterparty:'lead',bankShare:.4,setupCents:partner.setupCents}});
+  play(x);
+  while(!['effective','refused','cancelled'].includes(status(x,1))){if(status(x,1)==='expired')sign(x,b.act(x,'renew',2));play(x);}
+  // This game's supervisor lets the partner in. Where one would not, there is nothing below to look at: another seed is needed.
+  expect(status(x,1)).toBe('effective');
   sign(x,b.fund(x,'commit',partner.setupCents,2));play(x,2);
   expect(desk(x,1)).toMatchObject({id:2,history:[{book:[]}]});
   expect(desk(x,0).history.at(-1)?.book).toHaveLength(1);

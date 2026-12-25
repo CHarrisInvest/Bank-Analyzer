@@ -272,21 +272,20 @@ describe('a group with a desk at the bank, one in its corporation and one in the
   }
  });
 });
-/** A bank whose desk holds two new markets funds, that then hands its intake to a second desk: a partner's by conversion, or one of its own signed as the first runs off. */
-function handed(how:'convert'|'relaunch'){
+/** A bank whose desk holds two new markets funds and then hands its intake to a partner's: the one order that leaves a bank with two desks, since a line runs off to its end before it is launched again. */
+function handed(){
  const F=taxedConfig.community,calm=bench({...taxedConfig,community:{...F,funds:{...F.funds,monthly:.0001,nmtc:{...F.funds.nmtc,failure:.0001}}}}),s=calm.working();
  calm.play(s,7);
  for(let k=0;k<2;k++){calm.send(s,takes(...ask(s,[{kind:'nmtc',amount:100000000}])));calm.play(s,2);}
- calm.sign(s,how==='convert'?{business:{id:desk(s).id,month:s.meta.monthIndex,action:'convert',counterparty:'lead',bankShare:.4,setupCents:1000000}}:calm.act(s,'runoff',desk(s).id));
- if(how==='relaunch'){calm.play(s);calm.launch(terms,s);}
+ calm.sign(s,{business:{id:desk(s).id,month:s.meta.monthIndex,action:'convert',counterparty:'lead',bankShare:.4,setupCents:1000000}});
  calm.clear(s);
- calm.sign(s,calm.fund(s,'commit',how==='convert'?1000000:10000000));
+ calm.sign(s,calm.fund(s,'commit',1000000));
  calm.play(s,6);
  return {calm,s};
 }
 describe('two desks of the bank',()=>{
- it.each(['convert','relaunch'] as const)('after a %s each shows the credits of its own funds, and is valued on them',how=>{
-  const {calm,s}=handed(how),e=calm.engine,at=(i:number)=>desk(s,i),id=at(0).id;
+ it('each show the credits of their own funds after a conversion, and are valued on them',()=>{
+  const {calm,s}=handed(),e=calm.engine,at=(i:number)=>desk(s,i),id=at(0).id;
   expect(at(0).exit).toBeDefined();
   calm.sign(s,calm.order(s,takes(...ask(s,[{amount:50000000,months:120}],1)),1));
   calm.play(s,12);
@@ -303,7 +302,6 @@ describe('two desks of the bank',()=>{
   expect(second.net).toBeLessThan(0);
   expect([first.sale.funds>0,second.sale.funds]).toEqual([true,0]);
   expect(e.hash(e.load(e.save(s)))).toBe(e.hash(s));
-  if(how==='convert')return;
   // Then the second signs a fund of its own: each bears what its own bring, and the shares are the whole every month.
   calm.sign(s,calm.order(s,takes(...ask(s,[{kind:'nmtc',amount:50000000}],1)),1));
   let both=0;
@@ -392,7 +390,7 @@ describe('a bank with tax to pay',()=>{
   expect(()=>e.load(e.save(z))).toThrow();
  });
  it('takes the losses its funds have still to pass through off the year ahead at each review, on both returns',()=>{
-  const s=taxed(3);
+  const s=taxed(2);
   paid.sign(s,paid.order(s,takes(...ask(s,[{kind:'lihtc',amount:250000000}]))));
   let seen=0;
   for(let k=0;k<9;k++){

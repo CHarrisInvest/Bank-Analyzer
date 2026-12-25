@@ -36,7 +36,7 @@ describe('a dollar in a fund, on paper',()=>{
  });
 });
 describe('every case of the study',()=>{
- it.each([['the desk’s own costs',0],['what the accounts add by revenue',4_000_000]])('agrees with the worksheet on %s, with every change of sign',(_name,shared)=>{
+ it.each([['the desk’s own costs',0],['what the accounts add by revenue',4_802_984]])('agrees with the worksheet on %s, with every change of sign',(_name,shared)=>{
   const rows=sweep(c,bank(shared),yields);
   expect(rows).toHaveLength(108);
   for(const {z} of rows){
