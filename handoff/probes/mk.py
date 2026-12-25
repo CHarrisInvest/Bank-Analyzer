@@ -109,6 +109,7 @@ L=[
 ("a started business's yield is not held",B,"Math.abs(pays / held / (measured(b, k)?.yield[k] as number) - 1) > 1e-9) return wrong;","Math.abs(pays / held / (measured(b, k)?.yield[k] as number) - 1) > 1e9) return wrong;"),
 ("the year's earnings lost in a sale",B,"(book.earned[into] as number) + (book.earned[from] as number) * part;","(book.earned[into] as number);"),
 ("accounts with no deposit left go on",B,"    if (now === 0) clear(book, at);\n",""),
+("a wind-down with nobody left is refused",B,"bears > 0 && pays > 0 && months === 0 &&","bears > 0 && pays > 0 &&"),
 ]
 R=sys.argv[1]; out=[]
 for n,f,a,b in L:

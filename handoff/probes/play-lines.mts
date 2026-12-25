@@ -14,7 +14,7 @@ let opened = 0, ended = 0; const sales: Record<string, number> = {}; let was: an
 const standing = (book: any, at: number) => (book.ramp[at] > 0 ? 'growing' : book.closing[at] > 0 ? 'closing' : book.team[at] > 0 ? 'has it' : 'none');
 const disturb = (s: any) => { const i = s.industry, book = i.businesses;
   // A year's losses where the dice say: with a config a hundred times as eager, the engine's own Januaries start and close.
-  if (u() < 0.6) { const at = Math.floor(u() * n) * F + 1 + Math.floor(u() * 3); if (book.team[at] > 0) book.earned[at] = -1e9; }
+  if (u() < 0.6) { const at = Math.floor(u() * n) * F + 1 + Math.floor(u() * 3); if (book.team[at] > 0 && !(book.ramp[at] > 0)) book.earned[at] = -1e9; }
   if (u() < 0.3) { const b = Math.floor(u() * n); i.satisfaction[b] = Math.round(u() * 60 - 30); i.brand[b] = u() - 0.5; }
   // Every bank kept rich enough to buy, whatever its size, one of them barred by an action, and one failing now and then.
   for (let b = 0; b < n; b++) if (i.closed[b] < 0 && model.filed[b] === 1) { i.camels.fill(2, b * 7, b * 7 + 7); i.enforcement[b] = u() < 0.3 ? 5 : 0; const assets = model.sheet.assetSign.reduce((t: number, g: number, l: number) => t + g * i.sheet[b * W + l], 0); if (assets < 3e9) { i.sheet[b * W + model.sheet.retainedEarnings] += 3e9; i.sheet[b * W + model.sheet.cash] += 3e9; } }

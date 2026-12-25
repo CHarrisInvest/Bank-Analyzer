@@ -367,6 +367,19 @@ describe('a bank sold with its businesses', () => {
     expect(businesses.problem(state, { ...when, months: when.months + 1, sinceJanuary: when.sinceJanuary + 1 })).toBeNull();
   });
 
+  it('has nobody left in a wind-down where nothing was asked at a quarter’s end, and still loads; at its size it may not', () => {
+    const left = (as: State) => {
+      const s = fresh(), state = banksOf(s);
+      state.costIndex[3] = when.months;
+      bookOf(s).opened[2] = when.januaries;
+      put(s, ELM, as);
+      bookOf(s).team[cell(ELM, BROKERAGE)] = 0;
+      return businesses.problem(state, when);
+    };
+    expect(left('closing')).toBeNull();
+    expect(left('standing')).toMatch(/not valid/);
+  });
+
   it('through the engine, to a bank still growing the same business: every save loads, and its first whole year is the first judged', () => {
     const eager = { ...bankConfig, industryBusinesses: { ...config, entry: { ...entry, pace: 1 } } }, played = bench(eager), L = model.sheet.count;
     let bought = 0;

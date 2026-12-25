@@ -1142,5 +1142,16 @@
    "packages/sim/test/industry-lines-life.test.ts",
    "packages/sim/test/industry-lines-game.test.ts"
   ]
+ },
+ {
+  "name": "a wind-down with nobody left is refused",
+  "file": "packages/sim/src/industry/businesses.ts",
+  "from": "bears > 0 && pays > 0 && months === 0 &&",
+  "to": "bears > 0 && pays > 0 &&",
+  "tests": [
+   "packages/sim/test/industry-lines.test.ts",
+   "packages/sim/test/industry-lines-life.test.ts",
+   "packages/sim/test/industry-lines-game.test.ts"
+  ]
  }
 ]
