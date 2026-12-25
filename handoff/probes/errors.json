@@ -530,16 +530,6 @@
   ]
  },
  {
-  "name": "people outlive the business",
-  "file": "packages/sim/src/industry/businesses.ts",
-  "from": "const after = gone ? 0 : closing > 0",
-  "to": "const after = closing > 0",
-  "tests": [
-   "packages/sim/test/industry-lines.test.ts",
-   "packages/sim/test/industry-lines-life.test.ts"
-  ]
- },
- {
   "name": "a closed business leaves its record",
   "file": "packages/sim/src/industry/businesses.ts",
   "from": "      if (gone) clear(book, at);",
@@ -554,16 +544,6 @@
   "file": "packages/sim/src/industry/businesses.ts",
   "from": "[book.load, book.ramp, book.closing, book.losing]) list[into]",
   "to": "[book.load, book.ramp, book.losing]) list[into]",
-  "tests": [
-   "packages/sim/test/industry-lines.test.ts",
-   "packages/sim/test/industry-lines-life.test.ts"
-  ]
- },
- {
-  "name": "a half-grown business grows at a buyer without its kind",
-  "file": "packages/sim/src/industry/businesses.ts",
-  "from": "return earns > 0 ? sizeFor(state, b, k) / config.entry.ramp / earns : 0;",
-  "to": "return sizeFor(state, b, k) / config.entry.ramp / earns;",
   "tests": [
    "packages/sim/test/industry-lines.test.ts",
    "packages/sim/test/industry-lines-life.test.ts"

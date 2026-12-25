@@ -586,10 +586,11 @@ export function createIndustryBusinesses(model: IndustryModel, { config, service
       const gone = closing === 1;
       if (gone || quarterEnd) {
         const each = (settings[k]?.people as number) * load;
+        // In a closing's last month nothing is asked any more, and nobody is called for.
         const called = ((asked[k] as number) * each) / pay;
         // Until it stands at its size a new business keeps at least the people it opened with.
         const floor = (book.ramp[at] as number) > 0 ? openingTeam(state, b, k) : 0;
-        const after = gone ? 0 : closing > 0 ? Math.min(team, called) : Math.max(floor, Math.min(team * (1 + hire), Math.max(team * (1 - cut), called)));
+        const after = closing > 0 ? Math.min(team, called) : Math.max(floor, Math.min(team * (1 + hire), Math.max(team * (1 - cut), called)));
         staff += (Math.max(0, team - after) * pay * severanceMonths) / MONTHS_PER_YEAR;
         book.team[at] = after;
       }

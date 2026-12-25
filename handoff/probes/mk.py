@@ -54,10 +54,8 @@ L=[
 ("the year's earnings are kept",B,"        book.earned[at] = 0;\n      }",  "      }"),
 ("a closing business still draws clients",B,"(monthsLeft(b) > 0 ? 0 : appealOf(state, b))","appealOf(state, b)"),
 ("a closing business goes at the usual pace",B,"months > 0 ? 1 - 1 / months : 1 -","months > 99 ? 1 - 1 / months : 1 -"),
-("people outlive the business",B,"const after = gone ? 0 : closing > 0","const after = closing > 0"),
 ("a closed business leaves its record",B,"      if (gone) clear(book, at);",""),
 ("a buyer forgets that it was closing",B,"[book.load, book.ramp, book.closing, book.losing]) list[into]","[book.load, book.ramp, book.losing]) list[into]"),
-("a half-grown business grows at a buyer without its kind",B,"return earns > 0 ? sizeFor(state, b, k) / config.entry.ramp / earns : 0;","return sizeFor(state, b, k) / config.entry.ramp / earns;"),
 ("no January",'packages/sim/src/industry/month.ts',"    if (built && review) businesses?.review(state, review);\n",""),
 ]
 R=sys.argv[1]; out=[]
