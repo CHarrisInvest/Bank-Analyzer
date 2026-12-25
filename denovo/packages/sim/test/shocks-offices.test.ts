@@ -1,4 +1,4 @@
-import { bankConfig } from '@denovo/config';
+import { bankConfig, SATISFACTION_DRIVERS } from '@denovo/config';
 import { describe, expect, it } from 'vitest';
 import { need } from '../bin/insurer-market';
 import { shockBench } from '../bin/shocks';
@@ -126,6 +126,16 @@ describe('the bank’s own offices (C6)', () => {
     expect(part).toBeLessThan(0.9);
     b.play(one);
     expect((need(quiet.satisfaction.score[0]) - need(one.satisfaction.score[0])) / fall).toBeCloseTo(part, 1);
+  });
+  it('cost nothing more in convenience while they are shut: the bank keeps what its offices are worth to customers, no more and no less', () => {
+    const [hit, twin] = [load(), load()];
+    b.strike(hit, [0, 0.25], [2, 0.25]);
+    b.play(hit); b.play(twin);
+    expect(need(hit.franchise).condition).toEqual([0, 0]);
+    const at = SATISFACTION_DRIVERS.indexOf('convenience');
+    const of = (s: GameState, score: number) => need(s.satisfaction.drivers[score * SATISFACTION_DRIVERS.length + at]);
+    expect(of(twin, 0)).not.toBe(0);
+    for (const score of [0, 1]) expect(Math.abs(of(hit, score) - of(twin, score))).toBeLessThan(0.02);
   });
   it('are repaired by a bank short of cash too, and an office closed that month is not', () => {
     const s = load();

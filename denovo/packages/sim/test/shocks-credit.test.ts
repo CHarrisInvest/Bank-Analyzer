@@ -116,10 +116,12 @@ const plan = (bank: PlayerBank, damage: BankDamage | null, covers = new Map<numb
   pace: { completes: new Float64Array(P), completesIn: () => 0 },
   ...(damage ? { struck: struckBook(catalog, bank.loans, damage, covers, derivedRng(seed, 'credit', 25, month)) } : {}),
 });
-function pass(bank: PlayerBank, damage: BankDamage | null, month = 1, covers = new Map<number, number>(), seed = 1n) {
+function pass(bank: PlayerBank, damage: BankDamage | null, month = 1, covers = new Map<number, number>(), seed = 1n, troubled = bankConfig.shocks.late.troubled) {
   const met = quiet(bank);
+  const course = plan(bank, damage, covers, seed, month);
+  const set = course.struck ? { ...course, struck: { ...course.struck, troubled } } : course;
   beginLoanMonth(catalog, bank.loans, bank.ledger, month, false, params);
-  chargeOffLoans(catalog, bank.loans, bank.ledger, month, met, derivedRng(seed, 'credit', 3, month), plan(bank, damage, covers, seed, month));
+  chargeOffLoans(catalog, bank.loans, bank.ledger, month, met, derivedRng(seed, 'credit', 3, month), set);
   provideForLoans(catalog, bank.loans, bank.ledger, month, met);
   return met;
 }
@@ -139,24 +141,63 @@ describe('loans that fall behind (C2)', () => {
     }
     tied(hit);
   });
-  it('catch up with the interest they missed, the others go the usual way, and one behind already is not struck again', () => {
+  it('catch up paying one month’s interest however long they were behind, as any loan that missed a payment does: what else they missed is never paid', () => {
+    // The storm's loans alone: what the struck bank has beyond the same bank without the storm, none of them in trouble.
     const [hit, twin] = [lent([CI]), lent([CI])];
+    pass(hit, damageOf([[0, 0.05]], 0, 0.075), 1, undefined, undefined, 0);
+    pass(twin, null);
+    const struck = late(hit, CI, LATE.missed) - late(twin, CI, LATE.missed);
+    expect(struck).toBeGreaterThan($(700_000));
+    expect(late(hit, CI, LATE.troubled)).toBe(late(twin, CI, LATE.troubled));
+    const monthly = need(hit.loans.grid.coupon[cell(hit, CI)]) / 12;
+    const program = bankConfig.workouts.programs[need(defaultWorkoutSettings(catalog).program[CI])];
+    const stays = Math.round(late(hit, CI, LATE.missed) * need(program).induced);
+    const back = Math.round((late(hit, CI, LATE.missed) - stays) * need(catalog.credit.lateCure[CI]));
+    const loans = [hit, twin].map((bank) => bank.loans.grid.balance[cell(bank, CI)]);
+    expect(loans[0]).toBe(loans[1]);
+    let paid = 0;
+    let missed = 0;
+    for (let month = 2; month < 40; month++) {
+      missed += (late(hit, CI, LATE.missed) - late(twin, CI, LATE.missed)) * monthly;
+      closePeriod(catalog.chart, hit.ledger); closePeriod(catalog.chart, twin.ledger);
+      pass(hit, null, month); pass(twin, null, month);
+      if (month === 2 && stays === 0) expect(hit.loans.curedInterest[CI]).toBe(Math.round(back * monthly));
+      paid += need(hit.loans.curedInterest[CI]) - need(twin.loans.curedInterest[CI]);
+    }
+    // One month's interest on each loan struck, less only what falls behind again in the ordinary way; and of all they missed that is the share that catches up in a month.
+    const cure = need(catalog.credit.lateCure[CI]);
+    expect(stays).toBe(0);
+    expect(paid / (struck * monthly)).toBeCloseTo(1, 1);
+    expect(paid / missed).toBeCloseTo(cure, 2);
+    expect(cure).toBeLessThan(0.7);
+    expect((missed - paid) / (struck * monthly)).toBeCloseTo(1 / cure - 1, 1);
+    tied(hit);
+  });
+  it('go the usual way where they are in trouble, and one behind already is not struck again', () => {
+    const hit = lent([CI]);
     const storm = damageOf([[0, 0.05]], 0.05, 0.075);
-    pass(hit, storm); pass(twin, null);
-    closePeriod(catalog.chart, hit.ledger); closePeriod(catalog.chart, twin.ledger);
+    pass(hit, storm);
+    closePeriod(catalog.chart, hit.ledger);
     const [missed, troubled] = [late(hit, CI, LATE.missed), late(hit, CI, LATE.troubled)];
     // Struck again the month after: only of those still paying.
     pass(hit, storm, 2);
-    const cure = need(catalog.credit.lateCure[CI]);
     expect(late(hit, CI, LATE.days60)).toBeGreaterThanOrEqual(troubled);
-    const back = need(hit.loans.curedInterest[CI]);
-    const coupon = need(hit.loans.grid.coupon[cell(hit, CI)]);
-    expect(back).toBeGreaterThan(0);
-    expect(Math.abs(back - (missed * cure * coupon) / 12)).toBeLessThan(0.35 * back);
     const all = [LATE.missed, LATE.troubled, LATE.days60, LATE.days90, LATE.liquidation].reduce<number>((n, slot) => n + late(hit, CI, slot), 0);
     expect(all).toBeLessThan(2 * (missed + troubled));
     expect(all).toBeLessThanOrEqual(need(hit.loans.grid.balance[cell(hit, CI)]));
     tied(hit);
+  });
+  it('are not those on securities, which are called when prices fall (default 2)', () => {
+    const bank = lent([CI]);
+    const covers = new Map<number, number>();
+    const damage = damageOf([[0, 0.05]], 0, 0.075);
+    expect(struckBook(catalog, bank.loans, damage, covers, null).late[AUTO]).toBe(0.075);
+    const line = { ...bank.loans, grid: { ...bank.loans.grid, securedLine: { product: AUTO } } } as never;
+    const struck = struckBook(catalog, line, damage, covers, null);
+    expect(struck.late[AUTO]).toBe(0);
+    expect(struck.late[CI]).toBe(0.075);
+    // And it is taken from the month's copy alone.
+    expect(damage.late[AUTO]).toBe(0.075);
   });
   it('are not those made in the month, nor those on modified terms, nor more than there are', () => {
     const bank = lent([CI]);
@@ -187,6 +228,19 @@ describe('loans kept one by one (C3)', () => {
     const slots = LATE_SLOTS;
     const total = (x: PlayerBank) => Array.from({ length: slots }, (_, slot) => late(x, OFFICE, slot)).reduce((n, v) => n + v, 0);
     expect(total(bank) - total(twin)).toBe(fell.length * $(100_000));
+    tied(bank);
+  });
+  it('are in real trouble one in ten, and the rest a payment behind', () => {
+    const bank = lent([OFFICE]);
+    for (let id = 1; id <= 4000; id++) single(bank, id, 0, 2_000);
+    // A quarter of a thousandfold: some thousand struck.
+    pass(bank, damageOf([[0, 1]], 0, 0));
+    const stages = bank.loans.material.loans.map((loan) => loan.stage);
+    const [missed, troubled] = [LATE.missed, LATE.troubled].map((slot) => stages.filter((stage) => stage === slot).length);
+    const struck = need(missed) + need(troubled);
+    // A quarter at the most, and five standard deviations of each count.
+    expect(Math.abs(struck - 1000)).toBeLessThan(5 * Math.sqrt(4000 * 0.25 * 0.75) + 4000 * need(catalog.credit.late[OFFICE]));
+    expect(Math.abs(need(troubled) - 0.1 * struck)).toBeLessThan(5 * Math.sqrt(struck * 0.09));
     tied(bank);
   });
   it('lose on a default what their own collateral says, whatever became of their cohort’s', () => {

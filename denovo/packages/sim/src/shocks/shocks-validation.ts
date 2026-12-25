@@ -39,7 +39,8 @@ export function shocksProblem(model: ShockModel | null, config: ShockModel['conf
     const given = shocks?.given?.includes(month) === true;
     const events = model.mayStrike(monthOfYear) ? model.draw(monthOfYear, derivedRng(seed, 'disasters', DISASTERS, month)) : [];
     if (given) {
-      if (!events.length) return wrong;
+      // Nor may a month say it met none whose books still show what a storm did to the bank's offices.
+      if (!events.length || state.bank.ledger.journal.some((entry) => entry.period === month && entry.source === 'operations.storms')) return wrong;
       continue;
     }
     const expected = rowsOf(model, events, month, state.macro, now - 1 - month);

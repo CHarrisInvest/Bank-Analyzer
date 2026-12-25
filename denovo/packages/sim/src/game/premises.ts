@@ -247,6 +247,12 @@ export function syncGuest(catalog: Catalog, state: Pick<GameState, 'premises' | 
   for (let k = 0; k < K; k++) guest.condition[k] = (weights[k] as number) > 0 ? (worth[k] as number) / (weights[k] as number) : (guest.loanOffices[k] as number) > 0 ? (lending[k] as number) / (guest.loanOffices[k] as number) : 1;
 }
 
+/** What a county's offices that take deposits are worth to customers as they have aged, whether or not a storm has shut them (as `depositOffices` counts them). */
+export function openWorth(catalog: Catalog, state: Pick<GameState, 'premises'>, county: number, month: number): number {
+  const { limitedOfficeWeight } = catalog.config.marketDynamics.entrant;
+  return state.premises.offices.reduce((sum, office) => sum + (office.county === county && takesDeposits(office.kind) ? (office.kind === 'branch' ? 1 : limitedOfficeWeight) * conditionOf(catalog.config.offices, office, month) : 0), 0);
+}
+
 /** Opens an office: its record, kept in the order of ids. Its county is among the bank's already, from the month it was decided. */
 export function addOffice(catalog: Catalog, premises: PremisesState, office: Omit<Office, 'leaseEnds' | 'freshened' | 'remodelDone' | 'closes' | 'modularUntil'> & Partial<Pick<Office, 'modularUntil'>>, month: number): Office {
   const record: Office = { ...office, leaseEnds: office.tenure === 'lease' ? month + catalog.config.offices.leaseMonths : -1, freshened: month, remodelDone: -1, closes: -1, modularUntil: office.modularUntil ?? -1 };

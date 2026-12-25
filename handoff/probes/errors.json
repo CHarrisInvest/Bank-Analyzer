@@ -371,5 +371,60 @@
   "tests": [
    "packages/sim/test/shocks-once.test.ts"
   ]
+ },
+ {
+  "name": "the path of led and titled loans is given no storm",
+  "file": "packages/sim/src/game/month/credit.ts",
+  "from": "retained.act.credit(lossRates, draws, plan)",
+  "to": "retained.act.credit(lossRates, draws, { settings: plan.settings, pace: plan.pace })",
+  "tests": [
+   "packages/sim/test/shocks-parts.test.ts"
+  ]
+ },
+ {
+  "name": "every named loan struck goes to real trouble",
+  "file": "packages/sim/src/bank/material.ts",
+  "from": "deep < storm.troubled ? LATE.troubled : LATE.missed",
+  "to": "LATE.troubled",
+  "tests": [
+   "packages/sim/test/shocks-credit.test.ts",
+   "packages/sim/test/shocks-parts.test.ts"
+  ]
+ },
+ {
+  "name": "loans on securities struck",
+  "file": "packages/sim/src/shocks/damage.ts",
+  "from": "late[book.grid.securedLine.product] = 0;",
+  "to": "late[book.grid.securedLine.product] = 1;",
+  "tests": [
+   "packages/sim/test/shocks-credit.test.ts"
+  ]
+ },
+ {
+  "name": "a queued office’s county dropped from a projection",
+  "file": "packages/sim/src/game/loop.ts",
+  "from": "...state.settings.offices.map((order) => order.county)]));\n    if (struck)",
+  "to": "...[]]));\n    if (struck)",
+  "tests": [
+   "packages/sim/test/shocks-forecast.test.ts"
+  ]
+ },
+ {
+  "name": "a mark on a month the books show was struck",
+  "file": "packages/sim/src/shocks/shocks-validation.ts",
+  "from": " || state.bank.ledger.journal.some((entry) => entry.period === month && entry.source === 'operations.storms')",
+  "to": "",
+  "tests": [
+   "packages/sim/test/shocks-save.test.ts"
+  ]
+ },
+ {
+  "name": "a shut county left out of convenience",
+  "file": "packages/sim/src/game/satisfaction.ts",
+  "from": "officesShut(guest, k) ? openWorth(catalog, state, county, state.meta.monthIndex) : ",
+  "to": "",
+  "tests": [
+   "packages/sim/test/shocks-offices.test.ts"
+  ]
  }
 ]

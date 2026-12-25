@@ -102,8 +102,7 @@ export function damageCollateral(catalog: Catalog, book: LoanBook, damage: BankD
       if (!(left > 0) || !(before > 0)) continue;
       const loss = (worth: number) => lossGivenCover(model.recovery[p] as number, model.elasticity[p] as number, model.floor[p] as number, worth / left);
       for (const loan of own) {
-        // A guaranteed loan sold in part keeps a loss of its own, which its cohort's collateral does not move.
-        const cohort = loss(loan.sbaSeverity === undefined ? (value[cell] as number) : before);
+        const cohort = loss(value[cell] as number);
         if (cohort > 0) covers.set(loan.id, loss(before * (1 - uninsured * inCounty(loan.county))) / cohort);
       }
     }

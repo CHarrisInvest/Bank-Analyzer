@@ -378,7 +378,7 @@ export function alertText(alert: Alert): string {
     }
     case 'officesStruck': {
       const shut = alert.ratio ?? 0;
-      return `The storm cost the bank’s own offices ${money(alert.amount)} in repairs insurers do not pay and in clearing up.${shut > 0 ? ` ${shut === 1 ? 'One office is' : `${String(shut)} offices are`} shut for ${(alert.assumed ?? 1) === 1 ? 'the month' : `${String(alert.assumed)} months`}, and ${shut === 1 ? 'wins' : 'win'} no customers until then.` : ''}`;
+      return `The storm cost the bank’s own offices ${money(alert.amount)} in repairs insurers do not pay${shut > 0 ? ' and in clearing up' : ''}.${shut > 0 ? ` ${shut === 1 ? 'One office is' : `${String(shut)} offices are`} shut for ${(alert.assumed ?? 1) === 1 ? 'the month' : `${String(alert.assumed)} months`}, and ${shut === 1 ? 'wins' : 'win'} no customers until then.` : ''}`;
     }
     case 'feesAtRisk':
       return `${SCORE_PHRASES[alert.policy ?? ''] ?? 'Customers’'} satisfaction stands at ${(alert.ratio ?? 0).toFixed(0)}, ${(alert.ratio ?? 0) < (alert.assumed ?? 0) ? 'under' : 'near'} the floor of ${(alert.assumed ?? 0).toFixed(0)} the department head holds fees to. It keeps the fees as they are: lower them, or set fees by policy, to win the customers back.`;

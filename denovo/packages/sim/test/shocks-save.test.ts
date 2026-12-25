@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { need, stormAssets } from '../bin/insurer-market';
 import { PREMIUM, shockBench } from '../bin/shocks';
 import type { GameState, Shocks } from '../src/index';
+import { consensusPath } from '../src/macro/outlook';
 import { lastMonth } from '../src/shocks/disasters';
 
 const b = shockBench({ assets: stormAssets(1.2, 0.01, PREMIUM) });
@@ -47,5 +48,22 @@ describe('the record in a save (F5)', () => {
     refused(null);
     refused(7);
     refused(undefined);
+  }, 60_000);
+  it('refuses a month that says it met no storm while the bank’s books show its offices were hit; a month that truly met none opens', () => {
+    const s = b.play(b.open('SAVES'), 30);
+    const struck = need(s.shocks).struck;
+    const month = need(struck.find((x) => x.county === 0)).month;
+    expect(s.bank.ledger.journal.some((x) => x.period === month && x.source === 'operations.storms')).toBe(true);
+    const cut = (from: GameState) => ({ ...from, shocks: { struck: struck.filter((x) => x.month !== month), given: [month] } }) as GameState;
+    expect(() => engine.load(engine.save(cut(s)))).toThrow('storms');
+    // Without the entry there is nothing left to prove it by: the limit the handoff states.
+    const wiped = cut(s);
+    wiped.bank = { ...s.bank, ledger: { ...s.bank.ledger, journal: s.bank.ledger.journal.map((x) => (x.source === 'operations.storms' ? { ...x, source: 'operations.losses' } : x)) } };
+    expect(() => engine.load(engine.save(wiped))).not.toThrow();
+    // The true case: the same months on a given economy.
+    const driven = b.play(b.open('SAVES'), month);
+    engine.playAlong(driven, consensusPath(need(driven.macro).outlook), 1);
+    expect(need(driven.shocks).given).toContain(month);
+    expect(engine.hash(engine.load(engine.save(driven)))).toBe(engine.hash(driven));
   }, 60_000);
 });

@@ -78,3 +78,16 @@ it('a given economy draws none and says so; what struck before goes on', () => {
   c.play(s, 3);
   expect(c.engine.hash(c.engine.load(c.engine.save(s)))).toBe(c.engine.hash(s));
 }, 60_000);
+
+it('a projection takes with it the storms of a county the bank has queued an office in and not entered', () => {
+  const s = b.play(b.open(), 3);
+  b.strike(s, [2, 0.1], [1, 0.1]);
+  b.play(s);
+  expect(need(s.franchise).counties).toEqual([0]);
+  expect(b.engine.forecastState(s).shocks).toBeUndefined();
+  expect(b.engine.submitDecisions(s, { offices: [{ county: 2, kind: 'branch', tenure: 'lease' }] } as never).ok).toBe(true);
+  expect(need(s.franchise).counties).toEqual([0]);
+  const copy = b.engine.forecastState(s);
+  expect(need(copy.franchise).counties).toEqual([0, 2]);
+  expect(need(copy.shocks).struck.map((x) => x.county)).toEqual([2]);
+});
