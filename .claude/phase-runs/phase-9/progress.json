@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 986,
+  "sequence": 987,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-25T13:50:33.401Z"
+    "heartbeat": "2026-12-25T13:54:52.311Z"
   },
   "base": "204a2564c110d888860d9625e2e600e80d657f30",
   "candidate": "0518cc72f07ea6c3eff1de0a4780dabf309a370f",
@@ -4893,6 +4893,13 @@
       "sha256": "a5e6c229128a0159d11ab9d573c919fc15335143357ff6eec7bf7cd90533fac2"
     },
     {
+      "path": "s31-m2-handoff-c.md",
+      "mode": "100644",
+      "blob": "9f232a37dac31cc5daa72517e6b6f76426379836",
+      "bytes": 11724,
+      "sha256": "dced31e4f3b7cefe020c575e172dfd4b2158ca95824b50af670e2f1167a9a3ca"
+    },
+    {
       "path": "s31-m2-handoff.md",
       "mode": "100644",
       "blob": "c3a51d3fd1523b807713b3157cf32fc43fc777e7",
@@ -4921,11 +4928,25 @@
       "sha256": "d50a9e599ea3ac916f2136318de289910ab288d35a0138dacaaeea3e598f4d2d"
     },
     {
+      "path": "s31-merged-5.patch.txt",
+      "mode": "100644",
+      "blob": "bcc8c617d8279562d959953733820a9a52682f5b",
+      "bytes": 262148,
+      "sha256": "767f6235326694f959551968ce259933e54da328370755b7bb9d6842edbc1f14"
+    },
+    {
       "path": "s31-merged.patch.txt",
       "mode": "100644",
       "blob": "c86a281e67e8efa5fd6558a289f6b8ddad619234",
       "bytes": 237441,
       "sha256": "e2e227c52da41118284cb3fdca4447f60aec0ffe6a255958f6f476d4ceb278e2"
+    },
+    {
+      "path": "s31-review-brief-2.md",
+      "mode": "100644",
+      "blob": "9857e2464ecdca0b0dddb0a823fc0ff75211d52f",
+      "bytes": 3382,
+      "sha256": "d4133a747a1438ae5f381e9b394dc8476ad5a44d9c26dc38317ad86566d8e9e4"
     },
     {
       "path": "s31-review-brief.md",
@@ -5344,7 +5365,8 @@
       "Stage 30's supplied game 1 of 6, ten years: f83a3d6d581c357b / 993d6f234de26eb9; without the seven new accounts exactly Stage 29's e9df0be84706ffab / 122d8105035a9bd9 (s30-supplied-1.md). pins.ts re-pinned.",
       "Stage 30 round 3, tree 9254b0fd: GitHub run 51787757624 PASS (4,384 tests, 104 play runs, 147 deliberate errors; s30-suite-e.md). Speed against Stage 29 measured, three pairs (s30-w13.md).",
       "Owner's answer on Stage 30 point 5, 25 December 2026: A. The load check alone now; the capital ratio of the bank's own companies in Stage 34 (owner-answer-s30-point5.md).",
-      "Stage 30 point 5 mended in the load check alone (17 minutes; s30-fw3a-handoff-c.md): Treasury's row may stand below nothing by exactly what the bank's own companies take off its other assets, what they owe and the allowance on a cdc's loans. Tree 0518cc72 frozen (side copy w30f), GitHub started (81c6a00a), recheck's second part to r1 and r2 (s30-recheck-p5.md)."
+      "Stage 30 point 5 mended in the load check alone (17 minutes; s30-fw3a-handoff-c.md): Treasury's row may stand below nothing by exactly what the bank's own companies take off its other assets, what they owe and the allowance on a cdc's loans. Tree 0518cc72 frozen (side copy w30f), GitHub started (81c6a00a), recheck's second part to r1 and r2 (s30-recheck-p5.md).",
+      "Stage 31 joined onto Stage 30's final version with point 5: tree 984e4259 (s31-merged-5.patch.txt over 0518cc72), frozen in side copy w31c; GitHub started (78913a82); its full review by two reviewers (s31-review-brief-2.md) begins when Stage 30's have finished."
     ],
     "assumptions": [],
     "reviewFindings": [
@@ -5378,8 +5400,8 @@
     "ciCheck": null,
     "nextAction": "r1 and r2 on point 5 and the whole stage; GitHub on tree 0518cc72; then speed, records, chain, commit"
   },
-  "parent": "df543a178bae630ea2da16fe944ea5b17d0cc713",
+  "parent": "70d847f1525c1b7a6ae19adedfc406386a2120d6",
   "event": "save",
-  "nonce": "64cdeb71-83e8-49ad-9c75-ba427f00a4a3",
-  "recordedAt": "2026-12-25T13:50:33.401Z"
+  "nonce": "1ce477dd-dfa2-4f6a-8cf5-b9f6737c5982",
+  "recordedAt": "2026-12-25T13:54:52.311Z"
 }
