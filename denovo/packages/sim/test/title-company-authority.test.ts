@@ -102,6 +102,12 @@ describe('losing the standing or the license (A4)',()=>{
 });
 
 describe('its money (A5)',()=>{
+ it('comes until the month before its home license ends, and not in the month it ends',()=>{
+  const s=b.start({...sells,titleCompany:{...mandate,expires:36}},undefined,1);while(month(s)<35)play(s);
+  sign(s,b.fund(s,'capitalize',1_000_000));play(s);expect(s.businesses.events.at(-1)?.message).toContain('settled');
+  // Still open for files as the month begins; its license is not good for this one.
+  expect(month(s)).toBe(36);expect(line(s).status).toBe('effective');expect(b.allowed(s,b.fund(s,'capitalize',1_000_000))).toBe(false);
+ });
  it('comes from the holding company’s settled cash and never from the bank’s',()=>{
   const s=b.licensed(),same=engine.load(engine.save(s));
   sign(s,b.fund(s,'capitalize',60000000));play(s);sign(s,b.fund(s,'commit',7500000));play(s,8);play(same,9);
