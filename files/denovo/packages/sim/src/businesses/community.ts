@@ -100,7 +100,12 @@ export function welfareCount(c:Catalog,s:GameState,orders:readonly EntityOrder[]
  return {direct,within,total:direct+within};
 }
 /** 15% of capital and surplus, read as total capital at the last close, as the lending limit reads the same words (05 §4.4). */
-export const welfareCap=(c:Catalog,total:number)=>Math.max(0,Math.floor(total*rulesOf(c).limit));
+export function welfareCap(c:Catalog,total:number){
+ if(!(total>0))return 0;
+ // In whole cents and basis points: 15% as a binary fraction can land a cent short.
+ const bps=Math.round(rulesOf(c).limit*1e4),lots=Math.floor(total/1e4);
+ return lots*bps+Math.floor((total-lots*1e4)*bps/1e4);
+}
 const capOf=(c:Catalog,s:GameState)=>welfareCap(c,s.bank.capital?.totalCapital??0);
 /** Whether money for a corporation of the bank would take what counts over the limit. Money that only covers what was signed already adds nothing to it. */
 export function overWelfareLimit(c:Catalog,s:GameState,orders:readonly EntityOrder[]){

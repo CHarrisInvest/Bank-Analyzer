@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 843,
+  "sequence": 844,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-25T01:42:48.179Z"
+    "heartbeat": "2026-12-25T01:44:56.636Z"
   },
   "base": "204a2564c110d888860d9625e2e600e80d657f30",
-  "candidate": "f0b2603d68561692465319a661111fb2c25b61f4",
+  "candidate": "34433c34e8873641061ec45fa19ec7e5c554369d",
   "files": [
     {
       "path": "denovo/packages/config/data/accounting/coa.json",
@@ -59,6 +59,13 @@
       "blob": "3305d00564aded72bd29a74a85c62764b8549e7e",
       "bytes": 9791,
       "sha256": "c9e671c490c2b5e267b36477854e13f2857e5da1ffd8c7c2a502164dabfbf18e"
+    },
+    {
+      "path": "denovo/packages/config/test/community.test.ts",
+      "mode": "100644",
+      "blob": "92ef0151382dcbae81df178abbf470697926589c",
+      "bytes": 3285,
+      "sha256": "1be9277d04e00d81af3104088e199297dfb5dd2d4d554dfcf920f2fcb1f83fbc"
     },
     {
       "path": "denovo/packages/data-schema/src/save.ts",
@@ -175,9 +182,9 @@
     {
       "path": "denovo/packages/sim/src/businesses/community.ts",
       "mode": "100644",
-      "blob": "1e938bb28c5b3dd293ef4d41c27ad412a913aec7",
-      "bytes": 24893,
-      "sha256": "ef4ff7ff9a1a32708553dc32f817141af0a5c990d786a15ef881ede4d81ec7e1"
+      "blob": "5965cb678f510a3817d11ace8c9da6a1454ab7f3",
+      "bytes": 25086,
+      "sha256": "a0e402d808e77dfaf2a3bfc88848605c02d8561eb562c031c329c2bc9ee18afc"
     },
     {
       "path": "denovo/packages/sim/src/businesses/entity-validation.ts",
@@ -325,6 +332,20 @@
       "blob": "62333a84586ea537977df3bdb44c3a022a4afbae",
       "bytes": 2464,
       "sha256": "8fd89b263c73d1ae87925d94938f6b29f613270c88bb61e43a7a437edc3f3612"
+    },
+    {
+      "path": "denovo/packages/sim/test/community-book.test.ts",
+      "mode": "100644",
+      "blob": "44361d3d0c7fdba4190859d930d5b02003c9abf8",
+      "bytes": 12577,
+      "sha256": "fef34775fb054b1d26ea26247d91d5888fa234d4ab80baaeb18c69ebb997cef8"
+    },
+    {
+      "path": "denovo/packages/sim/test/community-limit.test.ts",
+      "mode": "100644",
+      "blob": "2bfd6fd07638df46414c355b5effbacc9cba2b35",
+      "bytes": 7544,
+      "sha256": "03dbb8e04b529c73fd97756f274e865b3facd2dd2e3aa1ad76b6f88b820b235b"
     },
     {
       "path": "denovo/packages/sim/test/previous-books.ts",
@@ -4326,8 +4347,8 @@
     "ciCheck": null,
     "nextAction": "Builder of unit a on the main tree (s30-brief.md, s30-a-orders.md)"
   },
-  "parent": "c0a29da2370b57c437b152caa5f9c2e010c6632e",
+  "parent": "03fb0b44cf7545b233f628ac16592147752a80eb",
   "event": "save",
-  "nonce": "7b1d8f20-5039-4361-bbbd-3d78621c0f7e",
-  "recordedAt": "2026-12-25T01:42:48.179Z"
+  "nonce": "8b54f548-6b71-41d0-82fa-0040c57af43c",
+  "recordedAt": "2026-12-25T01:44:56.636Z"
 }
