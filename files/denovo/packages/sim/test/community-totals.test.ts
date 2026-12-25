@@ -20,7 +20,7 @@ import {fixtureAssets} from './macro-fixture';
 /**
  * Every total of loans, and of late or nonperforming loans, that a read model gives a screen, beside the ledger and the
  * registers of the desks. The list is of the views and screens as searched on 25 December 2026: the monthly summary
- * (Home, Forecast, the recap, the strip at the top), Credit quality, Workouts, Loans kept one by one, Capital, Funding,
+ * (Home, Forecast, the recap, the strip at the top), Credit quality, Concentrations, Workouts, Loans kept one by one, Capital, Funding,
  * the bank's statements, the business plan, the examiners' figures and the assessment's. A view that gains a total joins it.
  */
 const q=bankConfig.community;
@@ -59,6 +59,9 @@ function fail(s:GameState):Lines{
 it('every total of loans and of late loans on a screen is the ledger’s and the registers’',()=>{
  const {b,s}=lender(),{engine:e,play,sign}=b,c=e.catalog,seen={ndfi:0,abl:0,warehouse:0,late:0,drawn:0,undrawn:0,owed:0,paid:0,earlier:0,arrears:0,quarter:0};
  const calendar=createCalendar(bankConfig.game.startDate);
+ // A bank that holds none of these loans has no row for them.
+ expect(e.creditQuality(s).byKind.map(x=>x.kind)).not.toContain('community');
+ expect(e.creditQuality(s).byKind.length).toBeGreaterThan(1);
  let told=0;
  for(let i=0;i<24;i++){
   // Loans in three months, and then a share in a housing fund: its installments are the bank's own debt, and no borrower's to draw.
@@ -80,7 +83,9 @@ it('every total of loans and of late loans on a screen is the ledger’s and the
   is('home, allowance',need(homeView(c,calendar,s).credit.allowanceToLoans)*all/100,-at('1490'));
   // Credit quality.
   const credit=e.creditQuality(s);
-  is('credit',credit.loans,all);is('credit, 30 days',credit.days30,days30);is('credit, 60 days',credit.days60,days60);is('credit, 90 days',credit.days90+credit.nonaccrual,bad);
+  is('credit',credit.loans,all);is('concentrations, by kind',credit.byKind.reduce((n,x)=>n+x.balance,0),all);
+  is('concentrations, this line',credit.byKind.find(x=>x.kind==='community')?.balance??0,at(q.accounts.loans));expect(credit.byKind.every(x=>x.balance>0),label).toBe(true);
+  is('credit, 30 days',credit.days30,days30);is('credit, 60 days',credit.days60,days60);is('credit, 90 days',credit.days90+credit.nonaccrual,bad);
   const borrowers=own.filter(x=>x.kind==='loan'),undrawn=c.loans.reduce((n,_,p)=>n+Number(e.creditQuality(s).products.find(x=>x.id===c.loans[p]?.id)?.undrawn??0),0);
   is('credit, promised',credit.unfunded.commitments,100*undrawn+borrowers.reduce((n,x)=>n+x.amount-x.funded,0));
   is('credit, drawn',credit.unfunded.drawn,book.drawn.reduce((n,x)=>n+x,0)+last(s).drawn);

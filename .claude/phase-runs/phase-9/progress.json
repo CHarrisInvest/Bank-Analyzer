@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 953,
+  "sequence": 954,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-25T11:12:11.673Z"
+    "heartbeat": "2026-12-25T11:14:28.798Z"
   },
   "base": "204a2564c110d888860d9625e2e600e80d657f30",
-  "candidate": "dd7bb01a9abbc74e83911fa2ccb35555884dcda6",
+  "candidate": "9254b0fd9c2797709a67d672f648fc8cf9b6987d",
   "files": [
     {
       "path": "denovo/README.md",
@@ -17,6 +17,20 @@
       "blob": "9bfbacf2384754bcb197ffb86aa42a943364a36e",
       "bytes": 582095,
       "sha256": "b0958cd185a14214a8ef2f47ebc71654f44e3313f8b87d4331b43ef7ecb4152e"
+    },
+    {
+      "path": "denovo/apps/web/src/labels.ts",
+      "mode": "100644",
+      "blob": "5474cb65057c8966ae6ec8508b5c69223e913724",
+      "bytes": 101005,
+      "sha256": "ded2d7037a6f55d486d7b3645a3dfdbaffbdbbee0106262b4180e68a6dd1bd5a"
+    },
+    {
+      "path": "denovo/apps/web/src/screens/risk/Concentrations.tsx",
+      "mode": "100644",
+      "blob": "444f077016b8624b29bedc65e16b7dea0402f53f",
+      "bytes": 10690,
+      "sha256": "dbd4bb869eaa685f10a5224b1e62ff25f840e2cb09e2910d208917c2b770028f"
     },
     {
       "path": "denovo/packages/config/data/accounting/coa.json",
@@ -364,9 +378,9 @@
     {
       "path": "denovo/packages/sim/src/game/credit-views.ts",
       "mode": "100644",
-      "blob": "f0150ec967bf1fc75d41b40a30e638e98b70f995",
-      "bytes": 23404,
-      "sha256": "c1131344743eea3555013c38d8cbf2707de9b2d28629878a558bbda794dabf19"
+      "blob": "29467aada591b9038d39b567001845bf3673008c",
+      "bytes": 24002,
+      "sha256": "69f2d45fd6895c62b02a2aad81f348b5f6759fa108d7a77eb9c2676a7c604837"
     },
     {
       "path": "denovo/packages/sim/src/game/decisions/index.ts",
@@ -546,9 +560,9 @@
     {
       "path": "denovo/packages/sim/test/community-totals.test.ts",
       "mode": "100644",
-      "blob": "47243852ec0c84b648810db8e70d53a591cee481",
-      "bytes": 10540,
-      "sha256": "506a522c5511e239b33fc3e055578751e928956c2b2b2ad99d975e35c9bcc72b"
+      "blob": "82dab230864dc6d190c45f7e4403746bbd34fc5f",
+      "bytes": 11012,
+      "sha256": "9b460e2d211f4afe940e314bf0e31e1c511665e08952bfb2e59a6528458722d9"
     },
     {
       "path": "denovo/packages/sim/test/economy-game.test.ts",
@@ -4872,6 +4886,13 @@
       "sha256": "7c28539bf7ef5be0167fce2f7ecbd4563b677aecca181ea38590584883455ce7"
     },
     {
+      "path": "s31b-251114.txt",
+      "mode": "100644",
+      "blob": "034de8ab1f4f69363419a0ab86b66843c6dff91c",
+      "bytes": 238634,
+      "sha256": "4f79a61462bd53b915f0057ba4dcd1dc4164fc7376d418d2648e54d067b93d25"
+    },
+    {
       "path": "s32-b1-handoff.md",
       "mode": "100644",
       "blob": "e0eec0b74a860a67ae7c7df6cc20903ba17ca679",
@@ -5190,8 +5211,8 @@
     "ciCheck": null,
     "nextAction": "Unit a's builder makes round 3 (s30-fix-w3.md); then GitHub, then r1 and r2 recheck the fixes and what they touch"
   },
-  "parent": "1860ceefe9285c3d49a6eabf61adb6de242f8025",
+  "parent": "d5a05e91e2582bf4d88f9cf8daec46b99ec9908a",
   "event": "save",
-  "nonce": "b85c27a1-9042-4ae7-a618-31af9e643ea8",
-  "recordedAt": "2026-12-25T11:12:11.673Z"
+  "nonce": "537f687b-e4a7-44f4-ae86-2840956fa126",
+  "recordedAt": "2026-12-25T11:14:28.798Z"
 }

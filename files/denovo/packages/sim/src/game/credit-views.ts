@@ -7,7 +7,7 @@
  */
 import { drawnByFunds, lossesExpected } from '../businesses/community';
 import { annualized, ratio } from '../accounting/period';
-import { CREDIT_DRIVERS, type CreditDriver, type LoanFamily } from '@denovo/config';
+import { CREDIT_DRIVERS, LOAN_FAMILIES, type CreditDriver, type LoanFamily } from '@denovo/config';
 import type { Catalog } from '../bank/catalog';
 import { titledLoans } from '../bank/loan-book';
 import { benchmarkRate } from '../bank/market-rates';
@@ -75,6 +75,8 @@ export interface CreditProductView extends PastDueView {
 export interface CreditQualityView extends PastDueView {
   /** Dollars. */
   readonly loans: number;
+  /** The same by kind of lending, dollars, adding up to them: loans to community development funds are no product's and a kind of their own. A kind the bank holds none of is left out. */
+  readonly byKind: readonly { readonly kind: LoanFamily | 'community'; readonly balance: number }[];
   readonly chargedOff: number;
   readonly recovered: number;
   readonly netChargeOffs: number;
@@ -253,8 +255,10 @@ export function creditQualityView(catalog: Catalog, regional: RegionalModel | nu
   const recovered = sum(book.recovered) + (community?.recovered ?? 0);
   const forUnfunded = sum(book.provisionUnfunded);
   const limits = catalog.config.player.allowance;
+  const kinds = LOAN_FAMILIES.map((kind) => ({ kind, balance: products.reduce((total, product) => total + (product.family === kind ? product.balance : 0), 0) }));
   return {
     loans: loans / CENTS,
+    byKind: [...kinds, { kind: 'community' as const, balance: (community?.loans ?? 0) / CENTS }].filter((row) => row.balance > 0),
     chargedOff: chargedOff / CENTS,
     recovered: recovered / CENTS,
     ...behind,
