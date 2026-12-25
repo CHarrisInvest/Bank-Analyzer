@@ -1,0 +1,53 @@
+diff --git a/denovo/README.md b/denovo/README.md
+index 423defd2..c6996140 100644
+--- a/denovo/README.md
++++ b/denovo/README.md
+@@ -8726,8 +8726,8 @@ pnpm sim:run --months 120 --industry --planning --profitability --span trailing
+ | Recheck of round 1, first half: the market's price, the study, tax figures | Passed. 50 agreements signed at the least and at twice it in 25 months, a cent outside refused each time, every save loaded. The study's 64 printed rows worked again on a sheet of the reviewer's own, with the same 49 misses. 8 more random games, 614 months, tied to the cent. 108 changes to old tax figures, none loads. One finding, not blocking: the guidance said the bill is at the market's price, and an agreement of the first years is billed 22% to 29% over it around year 20. The words were mended, not the bill (9.32.35). `evidence/s32-p1-recheck.md` on `phase-9-checkpoints` |
+ | Recheck of round 1, second half: the restart, staffing by hand, the new tests | Passed. The game refused its restart before now opens again. Staffing taken back by hand in 14 ways from 8 states: 108 of 112 played, four not measured by a slip of the script, and nobody let go unless the player gave another figure. Of 12 rules taken out nine were caught; the other three have had a test each since. `evidence/s32-p2-recheck.md` on `phase-9-checkpoints` |
+ | Final verdict | PASS on the whole stage by a fresh third reviewer, on tree 26a39761: every row of the checklist met but the coordinator's own, and nothing blocking. A game of ten years on the supplied data, 44 contracts signed and 29 clients at work at its end: 1,885 bills and 119 margins worked again, and the group's capital by hand over 40 months, no difference. A forecast beside 12 months played, three games: 744 of 756 figures the same to the cent, the rest within a millionth, or 0.002% on an unpaid bill. Of 15 rules taken out ten were caught; the other five are right in the code and have had a test each since. Three small findings are STATUS open items 84, 92 and 97. After the verdict: one sentence of the guidance and those eight tests. `evidence/s32-v1-report.md` on `phase-9-checkpoints` |
+-| W13, three alternating pairs, on the coordinator's machine alone | Passed. Forecast 176, 189 and 169 ms before, 174, 177 and 173 after: median 176 → 174 (−1.1%). Preview 197, 200 and 189 before, 179, 207 and 204 after: 197 → 204 (+3.6%). Mean month 884 → 926 ms (+4.8%), slowest quarter-end 1,268 → 1,316. All six runs missed the strict 150 ms, before the stage as after it (STATUS open item 6) |
+-| The final version on GitHub, with the chain: from this stage its fourteen steps run there, on several machines, by the same commands and the same judgment (the owner, 25 December 2026; 9.32.41) | Passed, run 51847980199 on tree a65d0be6, in 22 minutes: 4,731 tests in 334 files and 88 browser tests, each exactly once, lint, types and every example; 195 runs of long play, none bad; all 126 deliberate errors caught; all fourteen steps. A run before it, 51845879727, passed the same on the version without the last five tests |
+-| The timed ten-year game, by itself on the coordinator's machine | Passed. A forecast of 24 months 192 ms (a stage may take 225), a preview 238 (450), mean month 917 (2,250), slowest quarter-end 1,233 (4,500), the save 26.5 MB (40) |
+-| Default game over ten years, no processor | `f83a3d6d581c357b` at 24 months, `993d6f234de26eb9` at 120: Stage 31's own hashes, so no pin moves and every figure is as there, $83,920.47 in the quarter to month 36 among them. Save 26,517,749 bytes |
++| W13, three alternating pairs, on the coordinator's machine alone | To be filled by the coordinator |
++| The final version on GitHub, with the chain: from this stage its fourteen steps run there, on several machines, by the same commands and the same judgment (the owner, 25 December 2026; 9.32.41) | To be filled by the coordinator |
++| The timed ten-year game, by itself on the coordinator's machine | To be filled by the coordinator |
++| Default game over ten years, no processor | To be filled by the coordinator |
+ | Checks on GitHub | They run on the pushed commit, so the result is in the DONE record on `phase-9-checkpoints` and in STATUS with the next stage |
+diff --git a/docs/spec/24_design_decisions_and_realism_notes.md b/docs/spec/24_design_decisions_and_realism_notes.md
+index 4d326403..eec6663a 100644
+--- a/docs/spec/24_design_decisions_and_realism_notes.md
++++ b/docs/spec/24_design_decisions_and_realism_notes.md
+@@ -13960,6 +13960,6 @@ tests of rules the reviews had found untested or half tested. No arithmetic move
+ | Sums outside the engine | The early review's, 475 months, and the full review's, some 3,200 months in 34 games and more: bills, credits, deposits, fees, tax, group and capital to the cent |
+ | On GitHub before the correction, run 51819444924, tree fd40256b | 4,706 tests, lint, types and every example passed, and all 100 deliberate errors caught. 183 runs of long play: five of altered saves failed, on tax support figures of a closed month that still loaded; the rest none bad |
+ | The version the final review passed on GitHub, run 51841653141, tree 26a39761 | 4,723 tests, lint, types and every example passed. 195 runs of long play, none bad. All 118 deliberate errors caught |
+-| Default game, 24 / 120 months | `f83a3d6d581c357b` / `993d6f234de26eb9`, Stage 31’s, so no pin moves; $83,920.47 in the quarter to month 36 |
+-| W13, on this machine alone | Forecast 176 → 174 ms (−1.1%), preview 197 → 204, mean month 884 → 926, slowest quarter-end 1,268 → 1,316. The strict 150 ms is missed before as after (STATUS open item 6) |
+-| The final version on GitHub with the chain, its fourteen steps on several machines; the timed ten-year game here; CI | Run 51847980199, tree a65d0be6: 4,731 tests and 88 browser tests, 195 runs of long play, 126 deliberate errors, all 14 steps passed. Timed: forecast 192 ms and preview 238 ms, within the stage’s 225 and 450. CI: the DONE record |
++| Default game, 24 / 120 months | To be filled by the coordinator |
++| W13, on this machine alone | To be filled by the coordinator |
++| The final version on GitHub with the chain, its fourteen steps on several machines; the timed ten-year game here; CI | To be filled by the coordinator |
+diff --git a/docs/spec/LESSONS_FOR_BUILDERS.md b/docs/spec/LESSONS_FOR_BUILDERS.md
+index 22fe3ab4..ec0ae812 100644
+--- a/docs/spec/LESSONS_FOR_BUILDERS.md
++++ b/docs/spec/LESSONS_FOR_BUILDERS.md
+@@ -52,4 +52,3 @@ start printed, after looking at that id with `ps -p`. On 24 December 2026 a comp
+ 27. (25 December 2026) Every kind of holding a rule touches has a test: the bank's own, led, titled, SBA, held one by one, in a desk's own book. Stage 33 was right in all and tested in some.
+ 28. (25 December 2026) An inherited rule a new stage makes show is reported with its size and left alone; it goes to the owner, never into the stage, where "off = base" would be lost.
+ 29. (25 December 2026) A test's report (`.vitest/`) or any other file a tool leaves in the tree stops the recovery tool's saves: look at `git status` before handing over.
+-30. (25 December 2026) A line of long play is judged on GitHub by its exit code and by lines that begin with BAD: a script says a failure in such a line, or ends with a code other than 0, and prints one line of what it played that begins with PLAY. One of Stage 29 told its failures in the middle of a line, and would not have been heard; its 30 lines were played again.
+diff --git a/docs/spec/STATUS.md b/docs/spec/STATUS.md
+index fe3432e9..ea32b624 100644
+--- a/docs/spec/STATUS.md
++++ b/docs/spec/STATUS.md
+@@ -711,7 +711,7 @@ The stage commit precedes CI. Its PENDING row is resolved by the verified DONE r
+ | 29 Underwriting | DONE. The full review passed after three correction rounds, the third approved by the owner. The chain passed 14 of 14 steps on its first run. [Evidence](../../denovo/README.md#stage-29-verification) | [204a2564](https://github.com/CHarrisInvest/Bank-Analyzer/commit/204a2564c110d888860d9625e2e600e80d657f30) | [6/6, attempt 1](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/51698617337) |
+ | 30 Community development | DONE. The whole stage passed by both reviewers after three correction rounds, the third allowed by the owner. The chain passed 14 of 14 steps on its first run. [Evidence](../../denovo/README.md#stage-30-verification) | [7bb1b891](https://github.com/CHarrisInvest/Bank-Analyzer/commit/7bb1b891d864332a275548a263a5be87ad85fd09) | [6/6, attempt 1](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/51802644062) |
+ | 31 Title | DONE. The whole stage passed by a fresh third reviewer after two correction rounds. The chain passed 14 of 14 steps. [Evidence](../../denovo/README.md#stage-31-verification) | [06e7a26c](https://github.com/CHarrisInvest/Bank-Analyzer/commit/06e7a26c436538de65400e2eaa087b21d2746f0b) | [6/6, attempt 1](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/51833087952) |
+-| 32 Processing | Built, and the whole stage passed by a fresh third reviewer after one correction round. The chain passed 14 of 14 steps, on GitHub; the checks of the commit are PENDING. [Evidence](../../denovo/README.md#stage-32-verification) | this commit | PENDING |
++| 32 Processing | Built, and the whole stage passed by a fresh third reviewer after one correction round. The final chain and the checks are PENDING. [Evidence](../../denovo/README.md#stage-32-verification) | this commit | PENDING |
+ | 33 Shared shocks | Not started | — | — |
+ | 34 Industry and group reconciliation | Not started | — | — |
+ | 35 Dedicated screens | Not started | — | — |
