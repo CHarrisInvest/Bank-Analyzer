@@ -17,7 +17,7 @@ Base ee8aaa00. Branch `claude/phase-9-stage-34-industry`. Config `denovo/package
 1. **Trust in the player's counties.** The design takes the change of the pool's own column of banks (`p.ai`). That column drifts toward the banks wherever there are many offices (outside providers weigh 2, the banks their offices), at up to half again a year, which would have paid the banks clients nobody lost. I take the player's net wins instead, borne at the pool's opening shares. `p.ai` stays what it was: how hard the banks compete with the desk.
 2. **Base figures at the opening size.** The base carries a filed line at the bank's size now over its average size in the year. I keep that, so that the opening month is the base's. The filed dollars themselves are in `placed()` and add up exactly.
 3. **State** is in double precision, not single, or the contests would not tie.
-4. **Clients choose by standing, not by what a bank holds by now.** My first version used what each holds. The first 20-year run showed small lasting differences compounding without end (one bank's home lending ×6, another's ÷6). The player's own contests draw by filed balance times liking (`nationalAdvisers`), so I brought mine to that rule. I saw a result before making this change, and say so; it is a rule, no figure was touched. The first rule's run is below for comparison.
+4. **Clients choose by standing, not by what a bank holds by now.** My first version used what each holds. The first 20-year run showed small lasting differences compounding without end (one bank's home lending ×6, another's ÷6). The national contest of advisers beside a wealth desk of the player's draws by filed balance times liking (`nationalAdvisers`), so I brought all three families to that rule. (The game's deposits and home loans are drawn by what each holds now: for brokerage and home lending this is a choice, and stands among the defaults below.) I saw a result before making this change, and say so; it is a rule, no figure was touched. The first rule's run is below for comparison.
 
 ## Defaults taken, with the other course
 | Taken | Other course |
@@ -28,6 +28,8 @@ Base ee8aaa00. Branch `claude/phase-9-stage-34-industry`. Config `denovo/package
 | Home lending of a bank that holds no home loans is the nation's | Its office's county |
 | A wealth desk of the player's comes off trust only, an agency off brokerage and insurance only | Splitting a desk's wins over two filed lines: counted twice or guessed |
 | No season in home lending's income | The season of the loan market: the yearly line is unchanged by it |
+| Clients choose by standing: apart from takeovers and its counties' growth, a bank is chosen for twenty years by its standing of 2026 and by how it is liked | By what each holds now, as the game's deposits and home loans are drawn: small lasting differences compound (the first rule; both tables below). With the owner |
+| A county's own agents hold what the county pays in commissions, less the banks' part of the pool (or what the banks filed there, if less) | Nine times what the banks filed there: nothing where nobody filed |
 | Trading stands still, since nothing in the game moves a bank's trading book | Growing with assets, as before: the fault this stage mends |
 
 ## Shared files touched
@@ -75,6 +77,24 @@ The other banks' earnings move their marketing, that moves how hard they compete
 With the first contest rule (see 4 above) the same table read 40.438%, $34.8B, 1.932%.
 
 For the coordinator's long games: `play.txt`. The four-economy comparison should show returns of all banks a little lower late in the game (trading stands still) and the $1B to $3B group's near the others'.
+
+
+## Corrections after the early review (one round)
+The corrections stand on U7, so what is measured here is both parts together. No figure of the config moved.
+
+1. **A county's own agents.** Outside providers of brokerage and insurance in a county are now sized from what the county pays in commissions ($300 a year on each $2,000 of premium, the pool's own fee), less the banks' part: what the banks filed there, and no more than the pool's tenth. So banks and agents together hold at least all that a desk can compete for, and nothing won is dropped. What the banks lose is the pool's share, or their own where they hold less, and it comes back the same way. Shipped data: of 3,241 counties none has less than nine tenths of its commissions with its own agents, and 175 where no bank filed the business have it all there. By hand: a county with no filer, won for six months and run off for six, ends where it began; an agency through the engine, won and wound down, is reckoned to the dollar each month.
+2. **Tests of the link** (`industry-lines-game`, 10 new): each month of a game is reckoned again from the state alone (counties' growth, pace and season of home lending, how hard other lenders press, the player's home loans, wealth clients, commissions) and set beside what the engine did, stocks, standings, people, fees and costs, for every bank. A bank closed, a start and a wind-down happen through the engine. Standing under growth, a buyer's offices, standing and share of costs are by hand. All the errors your message names, and more, are in `errors.json`: 31 new, all caught. Five got through my first tests, which I then made stricter. Of the 56 older ones all are caught again.
+3. **Saves** are held to what they prove: income equal to its clients where the filing gave no volume; a business only where one was filed, bought (by the record of failures, with the deposits alone only the accounts) or can have been started in a January that has passed; no filed business missing before one could have closed; standing where there are clients and nowhere else; one share of costs for all a bank filed; people where they are due; growth, wind-down and years of losses in step with the calendar. 33 altered records are refused in `industry-lines`, 12 in `industry-lines-life`. What cannot be proved is said at `problem()`: how many clients each bank won, the outside providers' totals, the yield set at the opening's size, and the level of people and of the year's earnings. No good save refused: shipped banks, four years with starts fifty times as likely and losses put on one business in seven, 8 banks closed, hundreds of starts and closings, 15 saves loaded alike (`saves.mts`; longer in `play.txt`).
+Also: read models say that home lending is shown at its ordinary pace. A business started in U7 gets its standing as it wins its clients.
+
+| After the corrections, both parts | |
+|---|---|
+| Off = base at 24 months; `industry` | the same hash; byte for byte |
+| `agents`, `deposits`, `stress` | the line of timings alone |
+| `failures`, `operations` | PASS (49 failures) |
+| Standard game, month 36 | $0.05M |
+| Five banks, year 20 | 32.596% (32.594% before) |
+| Inherited tests | the same six cases move, no other of the seventeen files I ran |
 
 
 ## What the records need

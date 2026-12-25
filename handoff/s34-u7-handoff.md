@@ -1,6 +1,6 @@
 # Stage 34, U7: how the other banks' businesses hire, start and close
 
-On top of U3 (`handoff/s34-u3-handoff.md`, commit 052419f). Same branch, same base (ee8aaa00). Config `industry/businesses.json` unchanged since U3 was frozen: sha256 `1937c5f6ed4053c5acce7d7d78be64e635a96f88e5f9496419d3b880ed9936e4`; its `capacity`, `entry` and `exit` are read from now on.
+On top of U3 (`handoff/s34-u3-handoff.md`, commit 052419f). U3's corrections were made on top of this part; what they changed and measured is in U3's handoff. Same branch, same base (ee8aaa00). Config `industry/businesses.json` unchanged since U3 was frozen: sha256 `1937c5f6ed4053c5acce7d7d78be64e635a96f88e5f9496419d3b880ed9936e4`; its `capacity`, `entry` and `exit` are read from now on.
 
 ## What was built (all in `industry/businesses.ts`)
 - **People, by the quarter.** Each business's people are what it filed for at the opening. Between quarters they can do 15% over their usual work; what is asked beyond it goes to other providers and earns nothing. At a quarter's end they move toward what its income calls for at the pay of the day, a tenth up or down at most; a post cut costs three months' pay (the player's own severance). What is paid away still moves at once.
@@ -37,7 +37,7 @@ On this session's machine, Node 24. "U3" is commit 052419f.
 | Month, one process | base 721, 705 ms; this 726, 722, 647 ms |
 | Save after 21 months | 25,695,552 (base) → 26,187,207 bytes (+1.9% for both parts) |
 | Tests | `industry-lines` 20, `industry-lines-life` 12, config 4: pass. Neighbours: the same six cases of `wealth-corrections`, `agency` and `trust` move as at U3, and no other of those I ran (listed below) |
-| Deliberate errors | 58 tried in all: 56 caught. Two changed nothing that can be seen (a second way of saying nobody is called for; a guard on nothing times nothing); the first was taken out of the code, both off the list. `errors.json` holds the 56 |
+| Deliberate errors | 58 tried in all: 56 caught. Two changed nothing that can be seen (a second way of saying nobody is called for; a guard on nothing times nothing); the first was taken out of the code, both off the list. `errors.json` held the 56; 31 more came with U3's corrections |
 | Random play | seeds 1 and 2 for fourteen months, with starts, wind-downs and closed banks: tied. Longer play in `play.txt` |
 
 Neighbours run: `industry`, `industry-costs`, `industry-credit`, `industry-split`, `resolution`, `runs`, `economy-game`, `save`, `community-totals`, `shocks-industry`, `loan-market-live`, `trust`, `agency`, `wealth-corrections`. At U3 also `business-service`, `wealth`, `brokerage`, `satisfaction`, `marketing`, `loan-saves`, `credit-game`, `matched-*`, the other loan market tests.
