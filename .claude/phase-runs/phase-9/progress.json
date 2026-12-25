@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1013,
+  "sequence": 1014,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-25T16:19:38.317Z"
+    "heartbeat": "2026-12-25T16:31:28.382Z"
   },
   "base": "7bb1b891d864332a275548a263a5be87ad85fd09",
   "candidate": "65b38b608caf103f912f3b8eb0ec293ec6fef02f",
@@ -4823,6 +4823,13 @@
       "sha256": "bec4691206705857acd05f31654fe1bb71d57b4695d0ec665be74c6ec7b5f6f0"
     },
     {
+      "path": "s31-t2-recheck.md",
+      "mode": "100644",
+      "blob": "9242d60e919d942a351238fa04f1083c7ddd9dcb",
+      "bytes": 4096,
+      "sha256": "39e9a7852c1201280e4579e08a12f4660daec2bd247c3f3559788f478b4c3f09"
+    },
+    {
       "path": "s31-t2-report.md",
       "mode": "100644",
       "blob": "020a3ecd793d24f7656453e0e79f40d85808b742",
@@ -5110,6 +5117,13 @@
       "sha256": "f5eb6b23c61ba036cd48ee550b9de82f9c050d7fc1e25765875e699f9fc4a50b"
     },
     {
+      "path": "s32m-251631.txt",
+      "mode": "100644",
+      "blob": "1e6d7a2471a8e856c73fff41e093b01d64eb2aee",
+      "bytes": 301884,
+      "sha256": "8965c7ede0918fbc638479f9ec7e21ff56af7ccb53f7fd8671f21d0f8a469fd2"
+    },
+    {
       "path": "s33-checklist-draft.md",
       "mode": "100644",
       "blob": "a66be3fcd44040915f676fed83bdc15538b62b93",
@@ -5284,7 +5298,8 @@
       "PASS, Stage 30, reviewer r2, on point 5 and on the whole stage across its parts, tree 0518cc72; N1 non-blocking: parts of the load check's bound have no test. One case with loans is being added, tests only. See s30-s2-report-p5.md.",
       "FAIL, Stage 31, second full review, reviewer t1 (money, tax, reports, study) on tree 984e4259: F1, the break-even study's common costs are a flat $5,000 a month with no source, where the measured share is $30,000 to $75,000. Books, tax and reports right to the cent in 20 games of 850 months. F2 non-blocking: a partner's office counts one employee. See s31-t1-report.md.",
       "FAIL, Stage 31, second full review, reviewer t2 (authority, orders, saves, tests, merge) on tree 984e4259: F1, an office in one of five Pacific territories makes a title company's book invalid, so the month stops or the save is refused (title-company.ts:355). Eleven rules without a test; two small points. See s31-t2-report.md.",
-      "PASS, Stage 31, recheck of round 2 by t1 (study, guidance, partner's office) on tree e418c63a: all eight shares and 72 cases on three bases agree with an outside worksheet; nothing moves in cost, capital, tax or ledger. See s31-t1-recheck.md."
+      "PASS, Stage 31, recheck of round 2 by t1 (study, guidance, partner's office) on tree e418c63a: all eight shares and 72 cases on three bases agree with an outside worksheet; nothing moves in cost, capital, tax or ledger. See s31-t1-recheck.md.",
+      "PASS, Stage 31, recheck of round 2 by t2 (Pacific places, new tests) on tree e418c63a: whole lives in all five places; 15 of 16 rules taken out were caught. R1 (an altered save of a closed company) and R2 (one line of test) non-blocking. See s31-t2-recheck.md."
     ],
     "openItems": [
       "Every open item of STATUS with the destination written there; for Stage 34: 31, 37, 42, 48, 49, 50.",
@@ -5297,7 +5312,8 @@
       "For Stage 34, from r1's recheck, shown in play: leases are missing from the loan totals of the credit screen, Workouts and Loans kept one by one (Home $43.47M, the others $40.32M with a lease desk); loans behind a securitization kept on the books look the same by reading. The test bank of community-totals holds no loans to other banks.",
       "For Stage 34, the owner's decision: what a company the bank itself owns owes is added back to the bank's risk-weighted assets, for merchantSub, leasing, securitizationOffice, swapOffice and cdc at once; the load check then returns to its plain form.",
       "For Stage 34, from t2: a batch of capital orders, each within the holding company's free cash and together over it, is signed and refused whole at settlement, in every line.",
-      "Before the owner, Stage 33: Q1, storms and failing suppliers in every game, the standard one included, with its two pins set again once; Q2, three units instead of four, the first two begun before Stages 31 and 32 are committed."
+      "Before the owner, Stage 33: Q1, storms and failing suppliers in every game, the standard one included, with its two pins set again once; Q2, three units instead of four, the first two begun before Stages 31 and 32 are committed.",
+      "For Stage 34, from t2's recheck of Stage 31: an altered save can name an invented place for a title company that has closed (title-company.ts:109); nothing comes of it."
     ],
     "blockers": [],
     "wholeStagePass": false,
@@ -5306,8 +5322,8 @@
     "ciCheck": null,
     "nextAction": "t1 and t2 on the fixes, then a fresh final reviewer; GitHub on e418c63a; records; supplied game; W13; chain; commit"
   },
-  "parent": "41a734123385edacd884fc95959493eb073ea9db",
+  "parent": "f93c11568fc5a96b36381c1eac7981a75c6588d3",
   "event": "save",
-  "nonce": "42c826de-2368-4394-b1e8-f0c1ddf00afe",
-  "recordedAt": "2026-12-25T16:19:38.317Z"
+  "nonce": "7242b298-4bfe-449d-beff-5cb00fbb2e66",
+  "recordedAt": "2026-12-25T16:31:28.382Z"
 }
