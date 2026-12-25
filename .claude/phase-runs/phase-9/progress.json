@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1004,
+  "sequence": 1005,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-25T15:43:20.013Z"
+    "heartbeat": "2026-12-25T15:48:13.250Z"
   },
   "base": "7bb1b891d864332a275548a263a5be87ad85fd09",
   "candidate": "ecf3964f21cd384e9cd725bba6a0d5e0c74ac396",
@@ -4991,6 +4991,20 @@
       "sha256": "1460a3382b5cf745c01b4ebe2950110d44beef9d66cd234151591a976c833159"
     },
     {
+      "path": "s33-checklist-draft.md",
+      "mode": "100644",
+      "blob": "a66be3fcd44040915f676fed83bdc15538b62b93",
+      "bytes": 14637,
+      "sha256": "22406807d0efa000fdeaf4bd09949c6f66711be46734fca59a5ce6cdf7405816"
+    },
+    {
+      "path": "s33-design-draft.md",
+      "mode": "100644",
+      "blob": "799a8878a2f3a5e658f0e8e092231c474dc2ead7",
+      "bytes": 9730,
+      "sha256": "29c064325b6e3ad38ebf526deea0c8e926ca4091c5e5082dd7a4c52fd26f1a27"
+    },
+    {
       "path": "tool-clock.sh.txt",
       "mode": "100644",
       "blob": "3038d3fa6a94ae5305db9424b40b90fe919e0333",
@@ -5129,7 +5143,8 @@
       "One test case and two deliberate errors added after the final reviews (r2's N1), tests only (s30-fw3a-handoff-d.md); records finished but for GitHub, chain and CI (s30-i1-handoff-d.md). Final chain started, two workers, one light reviewer of Stage 31 on the machine.",
       "Stage 30 DONE at 7bb1b891 (run 51802644062, six of six, attempt 1). Stage 31's joined version landed in the main tree. One of its two whole-stage correction rounds was used after its first review; the batch of 25 December before the second review was no review's.",
       "GitHub on Stage 31's tree 984e4259, run 51795575796: PASS, 4,549 tests, 93 deliberate errors.",
-      "Stage 31, whole-stage correction round 2 of 2, sent in one batch to its builder (the second session) on 25 December 2026: the study's common costs measured, the five territories, tests for the untested rules, a partner's office without staff, one sentence of guidance. A batch of capital orders over the owner's free cash is left to Stage 34, the shared rule of all lines."
+      "Stage 31, whole-stage correction round 2 of 2, sent in one batch to its builder (the second session) on 25 December 2026: the study's common costs measured, the five territories, tests for the untested rules, a partner's office without staff, one sentence of guidance. A batch of capital orders over the owner's free cash is left to Stage 34, the shared rule of all lines.",
+      "Stage 33's checklist and design drafted ahead of time, papers only (s33-checklist-draft.md, s33-design-draft.md). Not frozen: two questions are before the owner."
     ],
     "assumptions": [],
     "reviewFindings": [
@@ -5159,7 +5174,8 @@
       "For Stage 34, from r2's recheck: a December refund figure altered by a cent still loads and stops the game in April (taxMoved, insurers alike); at a small bank with twenty teams the board's shared limit on size can refuse what long-unpaid bills need, so only a runoff is left.",
       "For Stage 34, from r1's recheck, shown in play: leases are missing from the loan totals of the credit screen, Workouts and Loans kept one by one (Home $43.47M, the others $40.32M with a lease desk); loans behind a securitization kept on the books look the same by reading. The test bank of community-totals holds no loans to other banks.",
       "For Stage 34, the owner's decision: what a company the bank itself owns owes is added back to the bank's risk-weighted assets, for merchantSub, leasing, securitizationOffice, swapOffice and cdc at once; the load check then returns to its plain form.",
-      "For Stage 34, from t2: a batch of capital orders, each within the holding company's free cash and together over it, is signed and refused whole at settlement, in every line."
+      "For Stage 34, from t2: a batch of capital orders, each within the holding company's free cash and together over it, is signed and refused whole at settlement, in every line.",
+      "Before the owner, Stage 33: Q1, storms and failing suppliers in every game, the standard one included, with its two pins set again once; Q2, three units instead of four, the first two begun before Stages 31 and 32 are committed."
     ],
     "blockers": [],
     "wholeStagePass": false,
@@ -5168,8 +5184,8 @@
     "ciCheck": null,
     "nextAction": "The second session hands in Stage 31's round 2; join it, GitHub, then the same two reviewers on the fixes and a final word on the whole stage"
   },
-  "parent": "678f0a53af7de3323b4926990547f07f8ade2bf1",
+  "parent": "15b4cc1e3357816d376e421f728d03e872b9da41",
   "event": "save",
-  "nonce": "e4a8d8dd-2e62-4160-b15d-bc148092963d",
-  "recordedAt": "2026-12-25T15:43:20.013Z"
+  "nonce": "05c4644b-7e29-41fb-96ca-1459e66c7f31",
+  "recordedAt": "2026-12-25T15:48:13.250Z"
 }
