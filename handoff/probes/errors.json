@@ -1,0 +1,83 @@
+[
+ {
+  "name": "tangible equity against the bank's own assets alone",
+  "file": "packages/sim/src/bank/capital.ts",
+  "from": "ratio(tangibleEquity, measured);",
+  "to": "ratio(tangibleEquity, total);",
+  "tests": [
+   "packages/sim/test/owned-company-tangible.test.ts"
+  ]
+ },
+ {
+  "name": "tangible equity with every mark, against the bank's own assets alone",
+  "file": "packages/sim/src/bank/capital.ts",
+  "from": "ratio(tangibleEquityAllIn, measured + afterTax)",
+  "to": "ratio(tangibleEquityAllIn, total + afterTax)",
+  "tests": [
+   "packages/sim/test/owned-company-tangible.test.ts"
+  ]
+ },
+ {
+  "name": "the parent asked for too little",
+  "file": "packages/sim/src/corporate/supervision.ts",
+  "from": "(measuredAssets(bank) * tangible",
+  "to": "(bank.totalAssets * tangible",
+  "tests": [
+   "packages/sim/test/owned-company-tangible.test.ts"
+  ]
+ },
+ {
+  "name": "a company's allowance left out of the bank's Tier 2",
+  "file": "packages/sim/src/bank/capital.ts",
+  "from": "allowance + (inputs.companyDebts?.allowance ?? 0), itemsFor",
+  "to": "allowance, itemsFor",
+  "tests": [
+   "packages/sim/test/owned-company-tier2.test.ts"
+  ]
+ },
+ {
+  "name": "a financial subsidiary's allowance in the bank's Tier 2",
+  "file": "packages/sim/src/businesses/books.ts",
+  "from": "|| x.kind === 'financial_sub'))",
+  "to": "))",
+  "tests": [
+   "packages/sim/test/owned-company-tier2.test.ts"
+  ]
+ },
+ {
+  "name": "the parent's companies in the bank's Tier 2",
+  "file": "packages/sim/src/businesses/books.ts",
+  "from": "(x.owner !== 1 || x.kind === 'financial_sub')",
+  "to": "(x.kind === 'financial_sub')",
+  "tests": [
+   "packages/sim/test/owned-company-tier2.test.ts"
+  ]
+ },
+ {
+  "name": "a company's allowance left out of the group's Tier 2",
+  "file": "packages/sim/src/corporate/capital.ts",
+  "from": "const below = books.allowance ?? 0",
+  "to": "const below = 0",
+  "tests": [
+   "packages/sim/test/owned-company-tier2.test.ts"
+  ]
+ },
+ {
+  "name": "the group's loans weighed after their allowance",
+  "file": "packages/sim/src/corporate/capital.ts",
+  "from": "+ other + below - held",
+  "to": "+ other - held",
+  "tests": [
+   "packages/sim/test/owned-company-tier2.test.ts"
+  ]
+ },
+ {
+  "name": "a trial of a payout without the allowance",
+  "file": "packages/sim/src/corporate/payout.ts",
+  "from": "const allowance = funded ? 0 : companyAllowance(c, s.entityBooks, month - 1, 'group');",
+  "to": "const allowance = 0;",
+  "tests": [
+   "packages/sim/test/owned-company-tier2.test.ts"
+  ]
+ }
+]
