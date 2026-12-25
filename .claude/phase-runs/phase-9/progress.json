@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1001,
+  "sequence": 1002,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-25T15:19:15.072Z"
+    "heartbeat": "2026-12-25T15:31:17.336Z"
   },
   "base": "7bb1b891d864332a275548a263a5be87ad85fd09",
   "candidate": "ecf3964f21cd384e9cd725bba6a0d5e0c74ac396",
@@ -4725,6 +4725,13 @@
       "sha256": "bec4691206705857acd05f31654fe1bb71d57b4695d0ec665be74c6ec7b5f6f0"
     },
     {
+      "path": "s31-t2-report.md",
+      "mode": "100644",
+      "blob": "020a3ecd793d24f7656453e0e79f40d85808b742",
+      "bytes": 8908,
+      "sha256": "76734f2bdd0b66f7ac27898b60aff292d5bcbcea0d5e00d4fc89323d33096f3a"
+    },
+    {
       "path": "s31-v1-freeze.mts.txt",
       "mode": "100644",
       "blob": "dd86be3e4972b68961493427926527771cf4ba0e",
@@ -5144,8 +5151,8 @@
     "ciCheck": null,
     "nextAction": "Land the joined Stage 31 (s31-merged-5.patch.txt); second reviewer t2; one batch of corrections"
   },
-  "parent": "bc5138bacc3e13605279ce3960a10f95890510b4",
+  "parent": "0b8bdaeb634512504153032cc29991aed683285c",
   "event": "save",
-  "nonce": "3751b22c-cf67-42d9-8f49-00c21c909cb9",
-  "recordedAt": "2026-12-25T15:19:15.072Z"
+  "nonce": "807fc424-a748-4daf-b4ff-dc2e6c0ca903",
+  "recordedAt": "2026-12-25T15:31:17.336Z"
 }
