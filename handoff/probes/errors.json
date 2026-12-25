@@ -295,5 +295,357 @@
   "tests": [
    "packages/sim/test/interest-desks.test.ts"
   ]
+ },
+ {
+  "name": "totals: leases left out",
+  "file": "packages/sim/src/businesses/held-apart.ts",
+  "from": "  if (leases) {",
+  "to": "  if (leases && Number(month) < 0) {",
+  "tests": [
+   "packages/sim/test/group-totals.test.ts"
+  ]
+ },
+ {
+  "name": "totals: kept pools left out",
+  "file": "packages/sim/src/businesses/held-apart.ts",
+  "from": "if (!flow.pool.sale)",
+  "to": "if (flow.pool.sale)",
+  "tests": [
+   "packages/sim/test/group-totals.test.ts"
+  ]
+ },
+ {
+  "name": "totals: a pool counted twice in its first month",
+  "file": "packages/sim/src/businesses/held-apart.ts",
+  "from": "if (placed && !placed.sale)",
+  "to": "if (placed && !placed.sale && !add(placed.t.product, 1, 0, 0, 0))",
+  "tests": [
+   "packages/sim/test/group-totals.test.ts"
+  ]
+ },
+ {
+  "name": "credit quality: balances of leases and pools",
+  "file": "packages/sim/src/game/credit-views.ts",
+  "from": "      owed += row.balance;\n",
+  "to": "",
+  "tests": [
+   "packages/sim/test/group-totals.test.ts"
+  ]
+ },
+ {
+  "name": "credit quality: late leases",
+  "file": "packages/sim/src/game/credit-views.ts",
+  "from": "      stage[LATE.liquidation] = (stage[LATE.liquidation] as number) + row.nonaccrual;\n",
+  "to": "",
+  "tests": [
+   "packages/sim/test/group-totals.test.ts"
+  ]
+ },
+ {
+  "name": "credit quality: late pools",
+  "file": "packages/sim/src/game/credit-views.ts",
+  "from": "      stage[LATE.missed] = (stage[LATE.missed] as number) + row.days30;\n",
+  "to": "",
+  "tests": [
+   "packages/sim/test/group-totals.test.ts"
+  ]
+ },
+ {
+  "name": "credit quality: allowance of leases and pools",
+  "file": "packages/sim/src/game/credit-views.ts",
+  "from": "end: (sum(book.allowance) + also('allowance')) / CENTS",
+  "to": "end: (sum(book.allowance) + (community?.allowance ?? 0)) / CENTS",
+  "tests": [
+   "packages/sim/test/group-totals.test.ts"
+  ]
+ },
+ {
+  "name": "credit quality: allowance it began with",
+  "file": "packages/sim/src/game/credit-views.ts",
+  "from": "+ also('allowance') - also('provision') + also('chargedOff') - also('recovered')",
+  "to": "",
+  "tests": [
+   "packages/sim/test/group-totals.test.ts"
+  ]
+ },
+ {
+  "name": "workouts: balances",
+  "file": "packages/sim/src/game/workouts.ts",
+  "from": "    loans += row.balance;\n",
+  "to": "",
+  "tests": [
+   "packages/sim/test/group-totals.test.ts"
+  ]
+ },
+ {
+  "name": "workouts: late",
+  "file": "packages/sim/src/game/workouts.ts",
+  "from": "    bad += row.nonaccrual;\n",
+  "to": "",
+  "tests": [
+   "packages/sim/test/group-totals.test.ts"
+  ]
+ },
+ {
+  "name": "loans one by one: their share",
+  "file": "packages/sim/src/game/material-views.ts",
+  "from": "  for (const row of heldApart(catalog, state, state.meta.monthIndex - 1)) allLoans += row.balance;\n",
+  "to": "",
+  "tests": [
+   "packages/sim/test/group-totals.test.ts"
+  ]
+ },
+ {
+  "name": "late share the lending rule reads",
+  "file": "packages/sim/src/game/policy.ts",
+  "from": "    behind[family] = Number(behind[family]) + row.days30 + row.days60 + row.nonaccrual;\n",
+  "to": "",
+  "tests": [
+   "packages/sim/test/group-totals.test.ts"
+  ]
+ },
+ {
+  "name": "examiners and insurance: the four desks",
+  "file": "packages/sim/src/bank/capital.ts",
+  "from": "for (const desk of [grid.ndfi, grid.abl, grid.warehouse, grid.interbank]) if (desk) out[desk.product]",
+  "to": "for (const desk of [grid.ndfi]) if (desk) out[desk.product]",
+  "tests": [
+   "packages/sim/test/community-totals.test.ts",
+   "packages/sim/test/group-totals.test.ts"
+  ]
+ },
+ {
+  "name": "examiners: a loan to another bank",
+  "file": "packages/sim/src/bank/capital.ts",
+  "from": "for (const desk of [grid.ndfi, grid.abl, grid.warehouse, grid.interbank]) if (desk) out[desk.product]",
+  "to": "for (const desk of [grid.ndfi, grid.abl, grid.warehouse]) if (desk) out[desk.product]",
+  "tests": [
+   "packages/sim/test/group-totals.test.ts"
+  ]
+ },
+ {
+  "name": "workouts: a loan to another bank",
+  "file": "packages/sim/src/game/workouts.ts",
+  "from": "for (const desk of [grid.ndfi, grid.abl, grid.warehouse, grid.interbank]) if (desk) {",
+  "to": "for (const desk of [grid.ndfi, grid.abl, grid.warehouse]) if (desk) {",
+  "tests": [
+   "packages/sim/test/group-totals.test.ts"
+  ]
+ },
+ {
+  "name": "examiners: what leases are expected to lose",
+  "file": "packages/sim/src/game/supervision.ts",
+  "from": "  addHeldApart(catalog, bank, balances);\n",
+  "to": "",
+  "tests": [
+   "packages/sim/test/group-totals.test.ts"
+  ]
+ },
+ {
+  "name": "insurance: the mix of loans",
+  "file": "packages/sim/src/game/assessments.ts",
+  "from": "  addHeldApart(catalog, bank, held);\n",
+  "to": "",
+  "tests": [
+   "packages/sim/test/group-totals.test.ts"
+  ]
+ },
+ {
+  "name": "home: charge-offs of leases and pools",
+  "file": "packages/sim/src/game/month/bank.ts",
+  "from": " + heldApart(catalog, state, month).reduce((total, x) => total + x.chargedOff - x.recovered, 0)",
+  "to": "",
+  "tests": [
+   "packages/sim/test/group-totals.test.ts"
+  ]
+ },
+ {
+  "name": "home: recoveries",
+  "file": "packages/sim/src/game/views.ts",
+  "from": " + heldApart(catalog, state, state.meta.monthIndex - 1).reduce((sum, x) => sum + x.recovered, 0)",
+  "to": "",
+  "tests": [
+   "packages/sim/test/group-totals.test.ts"
+  ]
+ },
+ {
+  "name": "statements: late leases",
+  "file": "packages/sim/src/corporate/history.ts",
+  "from": "for (const key of ['days30', 'days60', 'nonaccrual',",
+  "to": "for (const key of ['days30', 'days60',",
+  "tests": [
+   "packages/sim/test/group-totals.test.ts"
+  ]
+ },
+ {
+  "name": "alert: late loans against all of them",
+  "file": "packages/sim/src/game/month/credit.ts",
+  "from": "          bad += state.bank.loans.equipment?.late ?? 0;\n",
+  "to": "",
+  "tests": [
+   "packages/sim/test/group-totals.test.ts"
+  ]
+ },
+ {
+  "name": "rates: a company of the holding company looked through",
+  "file": "packages/sim/src/businesses/owned-rates.ts",
+  "from": "    if (child.owner !== 1) continue;\n",
+  "to": "",
+  "tests": [
+   "packages/sim/test/owned-company-rates.test.ts"
+  ]
+ },
+ {
+  "name": "rates: leases not looked through",
+  "file": "packages/sim/src/businesses/owned-rates.ts",
+  "from": "    for (const d of books?.leases ?? []) if (d.id === child.scope) addLeases(catalog, payingLeases(d), rates, add);\n",
+  "to": "",
+  "tests": [
+   "packages/sim/test/owned-company-rates.test.ts"
+  ]
+ },
+ {
+  "name": "rates: a corporation not looked through",
+  "file": "packages/sim/src/businesses/owned-rates.ts",
+  "from": "    for (const d of books?.communities ?? []) if (d.id === child.scope) addCommunity(catalog, bookOf(d), rates, nextMonth, add);\n",
+  "to": "",
+  "tests": [
+   "packages/sim/test/owned-company-rates.test.ts"
+  ]
+ },
+ {
+  "name": "rates: hedges offered on a company’s loans",
+  "file": "packages/sim/src/game/hedge-views.ts",
+  "from": "hedgedItems(catalog, bank, bankPositions(catalog, state))",
+  "to": "hedgedItems(catalog, bank, [...bankPositions(catalog, state), ...bankPositions(catalog, state).slice(0, 1)])",
+  "tests": [
+   "packages/sim/test/owned-company-rates.test.ts"
+  ]
+ },
+ {
+  "name": "rates: the board’s limits judged without them",
+  "file": "packages/sim/src/game/month/treasury.ts",
+  "from": "[...positions, ...ownedPositions(catalog, state, ctx.month + 1)]",
+  "to": "positions",
+  "tests": [
+   "packages/sim/test/owned-company-rates.test.ts"
+  ]
+ },
+ {
+  "name": "rates: the rule judged without them",
+  "file": "packages/sim/src/game/policy.ts",
+  "from": "[...positions, ...ownedPositions(catalog, state, month)]",
+  "to": "positions",
+  "tests": [
+   "packages/sim/test/owned-company-rates.test.ts"
+  ]
+ },
+ {
+  "name": "rates: examiners without them",
+  "file": "packages/sim/src/game/supervision.ts",
+  "from": "[...positions, ...ownedPositions(catalog, state, month)]",
+  "to": "positions",
+  "tests": [
+   "packages/sim/test/owned-company-rates.test.ts"
+  ]
+ },
+ {
+  "name": "place: the table of foreclosures taken for all places",
+  "file": "packages/sim/src/game/network.ts",
+  "from": "  return abbr ? `${entry.name}, ${abbr}` : entry.name;",
+  "to": "  return abbr && !['MP', 'AS', 'FM', 'MH', 'PW'].includes(abbr) ? `${entry.name}, ${abbr}` : entry.name;",
+  "tests": [
+   "packages/sim/test/pacific-places.test.ts"
+  ]
+ },
+ {
+  "name": "place: unknown foreclosure read as by the courts",
+  "file": "packages/sim/src/game/workouts.ts",
+  "from": "process === 'judicial' ? JUDICIAL : process === 'nonJudicial' ? BY_SALE : UNKNOWN;",
+  "to": "process === 'nonJudicial' ? BY_SALE : JUDICIAL;",
+  "tests": [
+   "packages/sim/test/pacific-places.test.ts"
+  ]
+ },
+ {
+  "name": "guard: a ticket on a loan that may not be swapped",
+  "file": "packages/sim/src/businesses/swaps.ts",
+  "from": "   if(!l?.eligible||l.borrower",
+  "to": "   if(!l||l.borrower",
+  "tests": [
+   "packages/sim/test/untested-guards.test.ts"
+  ]
+ },
+ {
+  "name": "guard: a hedge that is there replaced",
+  "file": "packages/sim/src/businesses/swaps.ts",
+  "from": " if(o.replace&&!d.book.pairs.some(x=>x.ticket.loan===o.replace?.loan&&!x.hedge))return false;\n",
+  "to": "",
+  "tests": [
+   "packages/sim/test/untested-guards.test.ts"
+  ]
+ },
+ {
+  "name": "guard: a discharged swap desk",
+  "file": "packages/sim/src/businesses/swaps.ts",
+  "from": " if(d.completed!==undefined||o.id!==d.id||o.month",
+  "to": " if(o.id!==d.id||o.month",
+  "tests": [
+   "packages/sim/test/untested-guards.test.ts"
+  ]
+ },
+ {
+  "name": "guard: a processor renewed in a runoff",
+  "file": "packages/sim/src/businesses/merchant.ts",
+  "from": "  return d.exit!==undefined||x.carry.held||o.expires",
+  "to": "  return x.carry.held||o.expires",
+  "tests": [
+   "packages/sim/test/untested-guards.test.ts"
+  ]
+ },
+ {
+  "name": "guard: a processor renewed over a held settlement",
+  "file": "packages/sim/src/businesses/merchant.ts",
+  "from": "  return d.exit!==undefined||x.carry.held||o.expires",
+  "to": "  return d.exit!==undefined||o.expires",
+  "tests": [
+   "packages/sim/test/untested-guards.test.ts"
+  ]
+ },
+ {
+  "name": "guard: a town likelier to fail than a project",
+  "file": "packages/config/src/capital-markets.ts",
+  "from": ".refine(f=>f.go<=f.revenue)",
+  "to": "",
+  "tests": [
+   "packages/sim/test/untested-guards.test.ts"
+  ]
+ },
+ {
+  "name": "guard: a dealer’s report lines",
+  "file": "packages/sim/src/businesses/catalog.ts",
+  "from": "   if(at(String(line.accounts.fees))!=='RI 5.d.(2)'||at(String(line.accounts.inventory))!=='RC 5')throw Error('Expected RI 5.d.(2) and RC 5');\n",
+  "to": "",
+  "tests": [
+   "packages/sim/test/untested-guards.test.ts"
+  ]
+ },
+ {
+  "name": "guard: a broker-dealer’s report lines",
+  "file": "packages/sim/src/businesses/catalog.ts",
+  "from": "   if(at(String(line.accounts.fees))!=='RI 5.d.(2)'||at(String(line.accounts.coupons))!=='RI 1.e')throw Error('Expected RI 5.d.(2) and RI 1.e');\n",
+  "to": "",
+  "tests": [
+   "packages/sim/test/untested-guards.test.ts"
+  ]
+ },
+ {
+  "name": "group: a seized insurer’s deficit left out",
+  "file": "packages/sim/src/corporate/capital.ts",
+  "from": "  const common = group.equity - (books.preferred??0)",
+  "to": "  const common = Math.max(group.equity, books.bank.equity) - (books.preferred??0)",
+  "tests": [
+   "packages/sim/test/seized-insurer-group.test.ts"
+  ]
  }
 ]
