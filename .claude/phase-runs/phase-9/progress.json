@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 863,
+  "sequence": 864,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-25T02:16:48.528Z"
+    "heartbeat": "2026-12-25T02:17:02.915Z"
   },
   "base": "204a2564c110d888860d9625e2e600e80d657f30",
   "candidate": "bf5ffa057956739468c452177835207eb3f0a084",
@@ -4493,7 +4493,8 @@
     "decisions": [
       "Owner, 24 December 2026: the bank holds tax-credit investments itself; the 15% limit covers the bank and its subsidiaries only; 7.5.10 amended (owner-answers-s30-s31.md). Stage 30 in two units; unit b has an early review. Stage 31 is built in a second session at the same time (s31-session.md).",
       "Unit a of Stage 30 built (s30-a1-handoff.md), READY after 45 minutes; full suite and probes on GitHub. Unit b started on it by a new builder, with an early review of its tax design and pure schedule before they are wired in.",
-      "Unit b of Stage 30 at its first checkpoint (s30-b0-handoff.md, s30-design-b.md): early review of the tax design and the pure functions on side copy w30b0; the builder goes on with what touches no tax."
+      "Unit b of Stage 30 at its first checkpoint (s30-b0-handoff.md, s30-design-b.md): early review of the tax design and the pure functions on side copy w30b0; the builder goes on with what touches no tax.",
+      "Unit a of Stage 30 on GitHub (run 51706216919): 4,216 of 4,218 tests, the two failures the golden hashes; 40 inherited examples unchanged but for empty rows; 6,284 pairs and 30 random games of 90 months, none bad; 27 of 30 deliberate errors caught, three tests asked of its builder."
     ],
     "assumptions": [],
     "reviewFindings": [],
@@ -4510,8 +4511,8 @@
     "ciCheck": null,
     "nextAction": "Early review of unit b step 1; then its findings and the word to wire in"
   },
-  "parent": "9f0efd68e8c534136c8e8c320ef7831aaa315849",
+  "parent": "f18fbb77c8df4de4f3a5545cab5c805284a8c3a8",
   "event": "save",
-  "nonce": "3d703eea-4fc5-4d93-9d8d-047992305ade",
-  "recordedAt": "2026-12-25T02:16:48.528Z"
+  "nonce": "2b52142d-6df0-4008-a45e-420d2c16db00",
+  "recordedAt": "2026-12-25T02:17:02.915Z"
 }
