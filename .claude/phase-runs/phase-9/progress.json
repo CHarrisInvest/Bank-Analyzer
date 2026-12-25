@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1103,
+  "sequence": 1104,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-25T23:08:53.278Z"
+    "heartbeat": "2026-12-25T23:14:51.835Z"
   },
   "base": "41129b21476af8cee75165e01edf85c3249983b5",
   "candidate": "e79988e91774c5d987445ff3df93d6f3bd39cff3",
@@ -6041,6 +6041,20 @@
       "sha256": "9e0fc508cfa54d3463b890926d6e81b86829fb29d91e20afd15226d5cca86ece"
     },
     {
+      "path": "s33-final-review-1-correction.md",
+      "mode": "100644",
+      "blob": "9c8e12353d95f15483b9fceb533f55c584648c81",
+      "bytes": 355,
+      "sha256": "47574500720e9a9efdf2619a999221d1d731ace57d05b7d75bda197beadbdc07"
+    },
+    {
+      "path": "s33-final-review-1.md",
+      "mode": "100644",
+      "blob": "a8d7a5f733ea62504f00cbe05b62ec4b4a176f53",
+      "bytes": 1249,
+      "sha256": "cb9140bb0b6507606e7e84b7a81a9e18b6f364da5e5db06e60c8d8ecc01372a6"
+    },
+    {
       "path": "s33-final-review-brief.md",
       "mode": "100644",
       "blob": "c86271c84576dc9b77e0616381282b9addf4071a",
@@ -6724,11 +6738,11 @@
     "stage": 33,
     "stageBase": "41129b21476af8cee75165e01edf85c3249983b5",
     "lastApprovedStage": 32,
-    "status": "REVIEWING",
+    "status": "FIXING",
     "unit": "Whole stage",
     "role": "coordinator",
     "completedUnits": [],
-    "fixAttemptsUsed": 1,
+    "fixAttemptsUsed": 2,
     "checks": [],
     "decisions": [
       "Owner, 24 December 2026: the bank holds tax-credit investments itself; the 15% limit covers the bank and its subsidiaries only; 7.5.10 amended (owner-answers-s30-s31.md). Stage 30 in two units; unit b has an early review. Stage 31 is built in a second session at the same time (s31-session.md).",
@@ -6829,7 +6843,8 @@
       "Full review of Stage 33 on tree d41fdb67, two reviewers: FAIL, two findings by q1 and four by q2, all small, no wrong cent (s33-q1-report.md, s33-q2-report.md). One batch to the builder, correction round 1 of 2.",
       "Stage 33 recheck q1: both findings mended, every cent right; FAIL only on four older tests of 670b799d, mended since at cf08abaf by a renamed invented carrier, which is before the owner (s33-q1-recheck.md, s33-older-tests-b.md).",
       "Stage 33 recheck q1: PASS on tree da7a7c05 (s33-q1-recheck-b.md).",
-      "Stage 33 recheck q2: PASS, all four findings; 2,240 good saves, none refused; 307 altered, all refused (s33-q2-recheck.md)."
+      "Stage 33 recheck q2: PASS, all four findings; 2,240 good saves, none refused; 307 altered, all refused (s33-q2-recheck.md).",
+      "Last review of the whole of Stage 33: FAIL on missing tests only, no fault in the code (s33-final-review-1.md). Correction round 2 of 2, tests only."
     ],
     "openItems": [
       "Every open item of STATUS with the destination written there; for Stage 34: 31, 37, 42, 48, 49, 50.",
@@ -6849,7 +6864,8 @@
       "Before the owner, asked 25 December 2026 about 22:16 UTC: may Stage 33 set its 17 older test files again (suppliers), with the asset-based bench without failing companies and the syndication scene at 4.99? The coordinator had wrongly told the builder it was approved; the owner's leave covered the standard game's two pins and Stage 34's tests. Nothing committed.",
       "Source check for the owner, Phase 12: the loan loss allowance over 1.25% of risk-weighted assets does not come off those assets, at the bank or the group; 10 §2 is silent; it errs on the strict side.",
       "To ask the owner before Stage 34 part 2 lands: which older tests with exact figures it moves beyond those named (the two pins, community-totals, five studies): so far merchant 3 (the other banks' businesses), securitization and servicing (missed interest). The list comes with the joined version.",
-      "Before the owner, asked 25 December 2026 about 22:53 UTC: may the agency test bench rename its invented second carrier (`second` to `other`), a third change of scene beyond the two the owner approved?"
+      "Before the owner, asked 25 December 2026 about 22:53 UTC: may the agency test bench rename its invented second carrier (`second` to `other`), a third change of scene beyond the two the owner approved?",
+      "Stage 34, U4: a swap dealer draws its own default (swaps.ts 306-316) and may fail again as a supplier: customerSwaps and swapOffice belong in OWN_DRAW (shocks/companies.ts), or two events by a decision; from the last review of Stage 33."
     ],
     "blockers": [],
     "wholeStagePass": false,
@@ -6858,8 +6874,8 @@
     "ciCheck": null,
     "nextAction": "Fresh last review of Stage 33 (session of its own); W13; chain on GitHub; records; commit"
   },
-  "parent": "ce7239481b0d8572326d2c3cfac1caf9d241ddc7",
+  "parent": "a97aa6b69ef0c037c0afbc2a4a9a3e32dd56facf",
   "event": "save",
-  "nonce": "27ace144-7363-4e85-a1a8-36de12e192ef",
-  "recordedAt": "2026-12-25T23:08:53.278Z"
+  "nonce": "8f404638-e3c5-498c-bbb7-be413e3c5ad3",
+  "recordedAt": "2026-12-25T23:14:51.835Z"
 }
