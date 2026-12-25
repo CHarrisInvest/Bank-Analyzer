@@ -41,10 +41,9 @@ export function monthOf(p:CreditProgram,k:number,credits:number,losses:number){
  const w=weight(p,k);
  return {credit:w?part(credits,w,weightLeft(p,k)):0,loss:p.losses&&k>=1&&k<=p.compliance?part(losses,1,p.compliance-k+1):0};
 }
-/** Of the credits claimed after `m` whole months of service, the share a failure takes back. */
-export function takenShare(p:CreditProgram,m:number){
- if(m>=p.compliance)return 0;
- return p.takenBack==='all'?1:1-Math.max(m/p.compliance,p.years.length*YEAR/p.compliance);
+/** Of credits claimed on a share that fails after `m` whole months of service, what is taken back: all, or what was claimed ahead of an even pace over the months watched. */
+export function takenBack(p:CreditProgram,m:number,claimed:number){
+ return m>=p.compliance?0:p.takenBack==='all'?claimed:part(claimed,p.compliance-Math.max(m,p.years.length*YEAR),p.compliance);
 }
 /** What the investment should still bring, cents: credits at face, and losses at the rate they save tax. */
 export const benefits=(credits:number,losses:number,rate:number)=>credits+round(losses*rate);
@@ -59,15 +58,16 @@ export interface FundMonth {
  * A month of a fund: the share `failed` of it goes first (all or nothing of a share in the game, what is
  * usual where nothing is drawn), then the investment is written down to what it can still bring, then the
  * month's benefits come and its cost runs off with them. With an installment overdue (`behind`) the month's
- * benefits are lost. The fund is done when its last month is past and nothing is owed to it.
+ * benefits are lost. A fund is done once its last month is past, or nothing is left of it to come or to be
+ * taken back, and the bank owes it nothing.
  */
 export function fundMonth(q:TaxCreditsConfig,x:Fund,month:number,year:number,failed:number,behind:boolean,rate:number):FundMonth{
  const p=q[x.kind],k=month-x.service+1,watched=k<=p.compliance?failed:0,cut=(n:number)=>round(n*watched);
- const unpaid=x.amount-x.funded,back=takenShare(p,Math.max(0,k-1));
+ const unpaid=x.amount-x.funded;
  let credits=x.credits-cut(x.credits),losses=x.losses-cut(x.losses),lostCredit=cut(x.credits);
  const amount=x.amount-cut(unpaid),taken:FundMonth['taken']=[];
  let got=x.got.map(([y,n])=>{
-  const gone=cut(n),owed=round(gone*back);
+  const gone=cut(n),owed=takenBack(p,Math.max(0,k-1),gone);
   if(owed)taken.push([y,owed]);
   return [y,n-gone] as [number,number];
  }).filter(g=>g[1]);
@@ -80,5 +80,6 @@ export function fundMonth(q:TaxCreditsConfig,x:Fund,month:number,year:number,fai
  balance-=amortized;
  if(paid.credit)got=got.at(-1)?.[0]===year?got.map((g,i)=>i===got.length-1?[year,g[1]+paid.credit]:g):[...got,[year,paid.credit]];
  const fund:Fund={...x,amount,balance,credits,losses,got};
- return {fund:k>=p.compliance&&amount===x.funded&&!balance?null:fund,credit:paid.credit,loss:paid.loss,lostCredit,taken,impaired,amortized};
+ const over=k>=p.compliance||!credits&&!losses&&!got.length;
+ return {fund:over&&amount===x.funded&&!balance?null:fund,credit:paid.credit,loss:paid.loss,lostCredit,taken,impaired,amortized};
 }
