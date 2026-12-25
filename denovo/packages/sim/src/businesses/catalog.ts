@@ -546,3 +546,25 @@ export function registerInsurers(bank:BankConfig,chart:ChartOfAccounts){
    if(at(String(line.accounts.earned))!=='HI 5.d.(4)'||at(String(line.accounts.claims))!=='HI 7.d')throw Error('Expected HI 5.d.(4) and HI 7.d');
   }}]])});
 }
+import {communityLines} from '@denovo/config';
+/** Catalog 37. Loans to community development funds and deposits at community development banks, at the bank or in a corporation. Any scale. The public welfare limit is the one legal gate, and it is the bank's. */
+export function registerCommunity(bank:BankConfig,chart:ChartOfAccounts){
+ const q=bank.community,kpis=['held','promised','yield','lossRate','toLimit'],accounts={cash:bank.coa.roles.cash,...q.accounts,allowance:bank.coa.roles.allowance};
+ const lines=communityLines.map(id=>{
+  const p=bank.authority.profiles.find(p=>p.id===id);
+  if(!p||p.power!=='ordinary')throw Error('Missing community development authority');
+  return {schemaVersion:1,id,name:'Community development',family:'community',entity:p.entity,
+   legalGates:p.entity==='bhc_sub'?[]:[{kind:'structure',value:'publicWelfare',message:'Public welfare investments within '+Math.round(100*q.limit)+'% of capital and surplus'}],approvals:[],licenses:[],
+   recommendation:{note:p.note},launchModes:Object.fromEntries(p.modes.map(mode=>[mode,{oneTimeCost:0,
+   delayMonths:mode==='partner'?bank.authority.shortMonths:bank.authority.newMonths,rampMonths:0}])),
+   products:[],accounts,volumeMetric:'dollars',revenueModel:{engine:'community',params:{limit:q.limit}},
+   staffing:{templateId:'community'},costs:{fixed:{desk:q.platform.own/100},perUnit:{holding:q.monitor/100},steps:[]},
+   capital:{method:'rwa',riskWeight:1},macroFactors:[],synergies:[],addons:[],kpis,exit:{valuationBasis:'book',cycleSensitivity:bank.profit.cycleDiscount}};
+ });
+ return businessCatalog(lines,bank,chart,{templates:new Map([['community',['financeOfficer','opsSpecialist']]]),approvals:[],macro:[],engines:new Map([['community',{family:'community',
+  entities:['bank','bank_sub','bhc_sub'],modes:['partner','build','liftout','buy'],metric:'dollars',products:[],
+  accounts:{cash:'asset',loans:'asset',deposits:'asset',allowance:'asset',loanInterest:'interestIncome',depositInterest:'interestIncome'},effects:[],kpis,validate(line){
+   const at=(code:string)=>bank.coa.accounts.find(a=>a.code===code)?.callReport?.line;
+   if(at(String(line.accounts.loans))!=='RC 4.b'||at(String(line.accounts.deposits))!=='RC 1.b'||at(String(line.accounts.loanInterest))!=='RI 1.a.(6)'||at(String(line.accounts.depositInterest))!=='RI 1.c')throw Error('Expected RC 4.b, RC 1.b, RI 1.a.(6) and RI 1.c');
+  }}]])});
+}

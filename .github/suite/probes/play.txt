@@ -1,135 +1,73 @@
-pairs.mts build 0 4
-pairs.mts build 1 4
-pairs.mts build 2 4
-pairs.mts build 3 4
-pairs.mts liftout 0 4
-pairs.mts liftout 1 4
-pairs.mts liftout 2 4
-pairs.mts liftout 3 4
-pairs.mts partner 0 4
-pairs.mts partner 1 4
-pairs.mts partner 2 4
-pairs.mts partner 3 4
-play.mts 1 60 build
-play.mts 2 60 liftout
-play.mts 3 60 partner
-play.mts 4 60 build
-play.mts 5 60 liftout
-play.mts 6 60 partner
-play.mts 7 60 build
-play.mts 8 60 liftout
-play.mts 9 60 partner
-play.mts 10 60 build
-play.mts 11 60 liftout
-play.mts 12 60 partner
-play.mts 13 60 build
-play.mts 14 60 liftout
-year.mts .6 .01
-year.mts 1.2 .004
-year.mts .8 .015
-year.mts .4 .006
-altered.mts build 0 1 month|at.once
-altered.mts build 0 4 at.work|suspended|its.standing
-altered.mts build 1 4 at.work|suspended|its.standing
-altered.mts build 2 4 at.work|suspended|its.standing
-altered.mts build 3 4 at.work|suspended|its.standing
-altered.mts build 0 2 winding.down.[14]|under.its.minimum$
-altered.mts build 1 2 winding.down.[14]|under.its.minimum$
-altered.mts build 0 2 taken.over|under.its.state|ended|closed|converted
-altered.mts build 1 2 taken.over|under.its.state|ended|closed|converted
-altered.mts liftout 0 1 month|at.once
-altered.mts liftout 0 4 at.work|suspended|its.standing
-altered.mts liftout 1 4 at.work|suspended|its.standing
-altered.mts liftout 2 4 at.work|suspended|its.standing
-altered.mts liftout 3 4 at.work|suspended|its.standing
-altered.mts liftout 0 2 winding.down.[14]|under.its.minimum$
-altered.mts liftout 1 2 winding.down.[14]|under.its.minimum$
-altered.mts liftout 0 2 taken.over|under.its.state|ended|closed|converted
-altered.mts liftout 1 2 taken.over|under.its.state|ended|closed|converted
-altered.mts partner 0 1 month|at.once
-altered.mts partner 0 4 at.work|suspended|its.standing
-altered.mts partner 1 4 at.work|suspended|its.standing
-altered.mts partner 2 4 at.work|suspended|its.standing
-altered.mts partner 3 4 at.work|suspended|its.standing
-altered.mts partner 0 2 winding.down.[14]|under.its.minimum$
-altered.mts partner 1 2 winding.down.[14]|under.its.minimum$
-altered.mts partner 0 2 taken.over|under.its.state|ended|closed|converted
-altered.mts partner 1 2 taken.over|under.its.state|ended|closed|converted
-crash.mts 1 2
-crash.mts 3 4
-crash.mts 5 6
-crash.mts 7 8
-crash.mts 9 10
-crash.mts 11 12
-crash.mts 13 14
-crash.mts 15 16
-crash.mts 17 18
-crash.mts 19 20
-crash.mts 21 22
-crash.mts 23 24
-crash.mts 1 4 north
-crash.mts 5 8 north
-crash.mts 9 12 north
-crash.mts 13 16 north
-crash.mts 17 20 north
-crash.mts 21 24 north
-crash.mts 1 4 south
-crash.mts 5 8 south
-crash.mts 9 12 south
-crash.mts 13 16 south
-crash.mts 17 20 south
-crash.mts 21 24 south
-crash.mts 1 4 east
-crash.mts 5 8 east
-crash.mts 9 12 east
-crash.mts 13 16 east
-crash.mts 17 20 east
-crash.mts 21 24 east
-months.mts build 1 0 2 420
-months.mts build 1 1 2 420
-months.mts build 2 0 2 420
-months.mts build 2 1 2 420
-months.mts build 3 0 2 420
-months.mts build 3 1 2 420
-months.mts build 4 0 2 420
-months.mts build 4 1 2 420
-months.mts build 7 0 2 420
-months.mts build 7 1 2 420
-months.mts build 8 0 2 420
-months.mts build 8 1 2 420
-months.mts liftout 1 0 2 420
-months.mts liftout 1 1 2 420
-months.mts liftout 2 0 2 420
-months.mts liftout 2 1 2 420
-months.mts liftout 3 0 2 420
-months.mts liftout 3 1 2 420
-months.mts liftout 4 0 2 420
-months.mts liftout 4 1 2 420
-months.mts liftout 7 0 2 420
-months.mts liftout 7 1 2 420
-months.mts liftout 8 0 2 420
-months.mts liftout 8 1 2 420
-months.mts partner 1 0 2 420
-months.mts partner 1 1 2 420
-months.mts partner 2 0 2 420
-months.mts partner 2 1 2 420
-months.mts partner 3 0 2 420
-months.mts partner 3 1 2 420
-months.mts partner 4 0 2 420
-months.mts partner 4 1 2 420
-months.mts partner 7 0 2 420
-months.mts partner 7 1 2 420
-months.mts partner 8 0 2 420
-months.mts partner 8 1 2 420
-storms.mts build 25 33
-storms.mts build 34 42
-storms.mts build 43 51
-storms.mts build 52 60
-storms.mts liftout 25 33
-storms.mts liftout 34 42
-storms.mts liftout 43 51
-storms.mts liftout 52 60
-storms.mts partner 25 33
-storms.mts partner 34 42
-storms.mts partner 43 51
-storms.mts partner 52 60
+community.mts pairs bank 0 4
+community.mts pairs bank 1 4
+community.mts pairs bank 2 4
+community.mts pairs bank 3 4
+community.mts play bank 10 90
+community.mts play bank 11 90
+community.mts play bank 12 90
+community.mts play bank 13 90
+community.mts play bank 14 90
+community.mts play bank 15 90
+community.mts pairs cdc 0 8
+community.mts pairs cdc 1 8
+community.mts pairs cdc 2 8
+community.mts pairs cdc 3 8
+community.mts pairs cdc 4 8
+community.mts pairs cdc 5 8
+community.mts pairs cdc 6 8
+community.mts pairs cdc 7 8
+community.mts play cdc 10 90
+community.mts play cdc 11 90
+community.mts play cdc 12 90
+community.mts play cdc 13 90
+community.mts play cdc 14 90
+community.mts play cdc 15 90
+community.mts pairs company 0 8
+community.mts pairs company 1 8
+community.mts pairs company 2 8
+community.mts pairs company 3 8
+community.mts pairs company 4 8
+community.mts pairs company 5 8
+community.mts pairs company 6 8
+community.mts pairs company 7 8
+community.mts play company 10 90
+community.mts play company 11 90
+community.mts play company 12 90
+community.mts play company 13 90
+community.mts play company 14 90
+community.mts play company 15 90
+community.mts pairs both 0 10
+community.mts pairs both 1 10
+community.mts pairs both 2 10
+community.mts pairs both 3 10
+community.mts pairs both 4 10
+community.mts pairs both 5 10
+community.mts pairs both 6 10
+community.mts pairs both 7 10
+community.mts pairs both 8 10
+community.mts pairs both 9 10
+community.mts play both 10 90
+community.mts play both 11 90
+community.mts play both 12 90
+community.mts play both 13 90
+community.mts play both 14 90
+community.mts play both 15 90
+community.mts pairs group 0 10
+community.mts pairs group 1 10
+community.mts pairs group 2 10
+community.mts pairs group 3 10
+community.mts pairs group 4 10
+community.mts pairs group 5 10
+community.mts pairs group 6 10
+community.mts pairs group 7 10
+community.mts pairs group 8 10
+community.mts pairs group 9 10
+community.mts play group 10 90
+community.mts play group 11 90
+community.mts play group 12 90
+community.mts play group 13 90
+community.mts play group 14 90
+community.mts play group 15 90
+community.mts altered bank
+community.mts altered cdc
+community.mts altered company

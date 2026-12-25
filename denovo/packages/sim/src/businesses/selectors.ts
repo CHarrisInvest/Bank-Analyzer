@@ -10,6 +10,7 @@ import {inForce,labelOf} from './insurer-cover';
 import {bondMarket,floatOf,valueOf,yieldsOf} from './insurer-float';
 import {appointable,asReported,grossAndNet,premiumByCounty,ratios,yearlyCost,type Book,type Work} from './insurer-policies';
 import {underwritingValuation} from './capital-markets-economics';
+import {communityView} from './community-view';
 import {discharged} from './agency-license';
 import {allotment,feeOf,permits} from './capital-markets-book';
 import {retainedPieces,purchaseProposals,purchaseBounds,governingDesk} from './syndications';
@@ -229,6 +230,7 @@ export function projectedBusinesses(catalog: Catalog, s: GameState) {
       ...(c.terms.syndication?{syndications:s.entityBooks?.syndications?.find(d=>d.id===c.id)?.history.at(-1)??null}:{}),
       ...(c.terms.underwriter?{underwriting:s.entityBooks?.underwriters?.find(d=>d.id===c.id)?.history.at(-1)??null}:{}),
       ...(c.terms.insurer?{insurer:asReported(s.entityBooks?.insurers?.find(d=>d.id===c.id)?.history.at(-1))??null,statutory:standingOf(catalog,s.entityBooks,c.id)}:{}),
+      ...(c.terms.community?{community:s.entityBooks?.communities?.find(d=>d.id===c.id)?.history.at(-1)??null}:{}),
       ...(c.terms.swap?{swaps:s.entityBooks?.swaps?.find(d=>d.id===c.id)?.history.at(-1)??null}:{}),
       ...(c.terms.arranger?{securitization:s.entityBooks?.trusts?.find(d=>d.id===c.id)?.history.at(-1)??null}:{}),
       interbank:s.entityBooks?.services?.desks.find(d=>d.id===c.id)?.history.at(-1)?.interbank??null,
@@ -379,6 +381,15 @@ export function businessView(
         constraints.capacity=h?.work?policiesOf(catalog.config,h.work.room/factorOf(catalog.config,h.work.price)):0;
         constraints.intake=constraints.authority&&constraints.operational&&constraints.funding&&constraints.capacity>0;
       }
+      const community=state.entityBooks?.communities?.find(d=>d.id===c.id);
+      if(c.terms.community){
+        const h=community?.history.at(-1);
+        constraints.funding=!!community&&!h?.unpaid&&!h?.missed;
+        constraints.staffing=!!h?.seats;
+        constraints.operational=!!h&&!h.evidence.reason&&!state.incidents.tail;
+        constraints.capacity=h?.evidence.slots??0;
+        constraints.intake=constraints.authority&&constraints.operational&&constraints.funding&&constraints.capacity>0;
+      }
       const trust=state.entityBooks?.trusts?.find(d=>d.id===c.id);
       if(c.terms.arranger){
         const h=trust?.history.at(-1);
@@ -504,6 +515,7 @@ export function businessView(
         ...(c.terms.underwriter&&!isBanking(c.terms.line)?{underwriting:underwritingView(catalog,state,c,underwriter)}:{}),
         ...(isBanking(c.terms.line)?{banking:bankingView(catalog,state,c,underwriter)}:{}),
         ...(c.terms.insurer?{insurer:insurerWithOutlook(catalog,state,c,insurer)}:{}),
+        ...(c.terms.community?{community:communityView(catalog,state,c)}:{}),
         ...(c.terms.swap?{swaps:{current:swaps?.history.at(-1),valuation:swapValue(),
           recommended:totalAssets(catalog,state.bank.ledger.balances)>=catalog.config.swaps.advice,policy:swaps?.policy,book:swaps?.book,
           inventory:swapInventory(catalog,state),advice:catalog.config.swaps.advice,

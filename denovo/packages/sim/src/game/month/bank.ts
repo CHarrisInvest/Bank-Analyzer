@@ -107,7 +107,7 @@ export function bankSteps(parts: EngineParts, work: MonthWork): MonthSteps {
       wellCapitalized: capital.wellCapitalized,
       cet1Ratio: capital.cet1Ratio,
       totalRatio: capital.totalRatio,
-      netChargeOffs: bank.loans.chargedOff.reduce((total, value) => total + value, 0) - bank.loans.recovered.reduce((total, value) => total + value, 0),
+      netChargeOffs: bank.loans.chargedOff.reduce((total, value) => total + value, 0) - bank.loans.recovered.reduce((total, value) => total + value, 0) + (bank.community ? bank.community.chargedOff - bank.community.recovered : 0),
     };
   }
 

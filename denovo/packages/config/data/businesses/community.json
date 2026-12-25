@@ -1,0 +1,18 @@
+{
+ "schemaVersion": 1,
+ "source": "12 ID 37 and §4.7, 10 §§3, 13 and 15, 05 §4.4, 9.P1 row 30. Cents, shares and decimal annual rates; salaries by the year, other costs by the month. Judgment (W8) for a desk that lends to community development funds (CDFIs) and keeps deposits with community development banks, set once and frozen on 25 December 2026 before any result was observed. Limit: 15% of capital and surplus (10 §15), read as total capital at the last close, as the lending limit reads the same words. Offers: a regional market is thin, so two a month on average and four at most, a third of them deposits; funds borrow in lots of $250,000 to $2.5 million for five to ten years, at once or in four quarterly draws, and small community development banks take $100,000 to $1 million for one to three years. An offer stands one month. Rates: a loan pays the Treasury yield of its term and a quarter to one and a quarter points, where banks ask a business about three, and a deposit a quarter to three quarters of a point under it: that is the concession. Credit: these funds have lost under half a point a year, so one in a hundred fails in a year and loses 40%, give or take a quarter of that; three payments are missed before the loan is written down to what should come back, and it comes a year later. An insured bank fails far more rarely: four in a thousand a year; $250,000 is paid at once, and of the rest a quarter is lost and the remainder comes six months later without interest, near what receiverships have paid. Odds follow the output gap: three points of slack nearly double them, held between three quarters and four times; the allowance uses the month's odds for two years and plain ones after. Team: one officer and one analyst, near appendix B's pay for lenders and analysts; a partner that brings the offers needs one analyst at the bank. A team closes two holdings a month and looks after forty. The desk's systems cost $1,500 a month, a partner's reports $500; independent review $1,000; a holding $50 a month to follow, or a quarter point a year of what is lent where a partner, or after an exit an outsider, does it. House rules bind a department head: half the limit, a tenth of it for one holding, and nothing new while the odds stand at one and a half times or more. A commitment drawn within a year counts at 20% (10 §3).",
+ "limit": 0.15,
+ "accounts": { "loans": "1476", "deposits": "1132", "loanInterest": "4142", "depositInterest": "4216" },
+ "loan": { "sizes": [25000000, 50000000, 100000000, 250000000], "months": [60, 84, 120], "draws": [1, 4], "interval": 3, "spread": [0.0025, 0.0125], "failure": 0.01, "severity": 0.4, "error": 0.25, "late": 3, "workout": 12, "outlook": 24 },
+ "deposit": { "sizes": [10000000, 25000000, 50000000, 100000000], "months": [12, 24, 36], "spread": [-0.0075, -0.0025], "failure": 0.004, "insured": 25000000, "severity": 0.25, "workout": 6 },
+ "flow": { "draws": 4, "monthly": 2, "deposits": 0.35 },
+ "cycle": { "response": 30, "least": 0.75, "most": 4 },
+ "team": { "officer": 11000000, "analyst": 7000000, "own": [1, 1], "partner": [0, 1], "closes": 2, "span": 40 },
+ "platform": { "own": 150000, "partner": 50000 },
+ "review": 100000,
+ "monitor": 5000,
+ "service": 0.0025,
+ "unit": 100000,
+ "house": { "share": 0.5, "each": 0.1, "odds": 1.5 },
+ "weights": { "deposit": 0.2, "claim": 1, "undrawn": 0.2 }
+}

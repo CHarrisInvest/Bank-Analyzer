@@ -235,6 +235,9 @@ describe('losing the right to write policies, and getting it back (A3)',()=>{
   expect(line(s).status).toBe('effective');
   s.compliance.strength.fill(.5);play(s);
   expect(line(s).status).toBe('suspended');
+  // Nor does it take on anybody while an incident at the bank is unresolved.
+  const struck=fresh();struck.incidents.tail=1;play(struck);
+  expect([line(struck).status,last(struck).finding]).toEqual(['suspended',true]);
   // The bank's own hold on growth, and a run on it, are not the insurer's.
   const x=fresh();
   x.enforcement.held=1 as never;play(x);

@@ -13647,7 +13647,7 @@ short on its own costs into about $18,000 earned.
 
 Row 29 of 9.P1 (catalog 31), after 15, 22 and 23, in the
 [Phase 9 run](STATUS.md#phase-9-run-stages-2636). Base cff85516.
-[Decisions 9.29.1–62](OWNER_DECISIONS.md#phase-9-stage-29--underwriting).
+[Decisions 9.29.1–64](OWNER_DECISIONS.md#phase-9-stage-29--underwriting).
 [Worked examples and evidence](../../denovo/README.md#underwriting).
 Judgment figures, each with its reason, are in
 `config/data/businesses/insurer.json`.
@@ -13672,10 +13672,12 @@ and category are the same to the cent with the insurer and without.
 **Deviations and what is left.** The takeover is an act 12 §3 does not
 name; the owner approved it. One floor stands where the owner had been
 told of the authorized level alone: the greater of it and $5M (9.29.1).
-Screens: Stage 35. New open items 38–47 in STATUS, source checks first.
+Screens: Stage 35. New open items 38–48 in STATUS, source checks first.
 With the standing lost the parent may still help its insurer, but not while
 the bank is under a consent order or undercapitalized, or the parent is
-restricted (the owner, 9.29.41).
+restricted (the owner, 9.29.41). Tax it has no cash for waits (the owner,
+9.29.63). Until its state winds it up the group carries a taken-over
+company's whole deficit, which may hold CET1 down for months (STATUS 42).
 
 **Said plainly.**
 - The premium a cover is priced on was changed after a first print-out, which
@@ -13689,20 +13691,18 @@ restricted (the owner, 9.29.41).
 - The accounts charge an insurer no common cost of the bank's (9.29.47).
 
 **Reviews and rounds.** Units A to D, each by a fresh builder. Early reviews
-failed unit A on two points (an end signed in the month after the setup
-stopped the game; capital signed in time was refused at 11a) and unit B on
-two (a company that had hired a rival's team could not be ended; a save
-could be given another size of market). A round each mended them. Units C
-and D had no review of their own, by the owner's word of 24 December.
-The whole stage's first candidate failed on three findings: a parent could
-not pay a solvent insurer's claims in a runoff, the study's shared costs,
-and no test that a company under its state ends once all is paid. The second
-failed on two: the game stopped when a state took over a company that was
-winding down with a bill unpaid, and support went in under a consent order
-if the bank was undercapitalized too. The builder's own search found one
-more stop, a tax grown past the cash at the hand-over. Both rounds are
-used. The full review is repeated, since the last one changed what is
-saved. Final verdict: to be filled by the coordinator.
+failed A (an early end stopped the game; capital signed in time was refused)
+and B (a company with a hired team could not be ended; a save could change
+the market's size), and a round each mended them. C and D had none, by the
+owner's word. The whole stage failed three times. First, on a parent that
+could not pay a solvent insurer's claims, the study's shared costs and a
+missing test. Second, on a takeover with a bill unpaid, which stopped the
+game, and support under a consent order. Third, on a quarter's tax due while
+cash was out on claims, which stopped it too, and support settled for a bank
+undercapitalized by then. The cause common to all three: an insurer short of cash. In the
+third round, by the owner's leave, every payment was listed and tried with
+no cash. Three rounds, the last. Final verdict: passed by two fresh
+reviewers, nothing blocking.
 
 **The study, misses kept.** Base case, two teams at standard rates:
 
@@ -13720,6 +13720,6 @@ saved. Final verdict: to be filled by the coordinator.
 | Inherited examples, first candidate | 39 exit 0. 34 byte for byte; `abl`, `brokerage`, `correspondent`, `ndfi` and `warehouse` gain only empty rows |
 | Sums outside the engine | One company through storms, 35 months, 945 figures; the review's of two years of policies to the last claim, 2,200; and the last review's of every book: largest difference 0 cents. The study's 1,458 cases within a dollar |
 | Random play on invented banks | Builders and reviews of units A and B about 3,540 bank-months, unit C 660, unit D 13 games of 45 months, the whole stage's reviewers 1,116 and two games of 130 months, round 2's builder 5,528 |
-| Runs on GitHub of the corrected version: tests, examples, long play, deliberate errors | To be filled by the coordinator |
-| Default game, 24 / 120 months | To be filled by the coordinator |
-| W13, chain, CI | To be filled by the coordinator |
+| Runs on GitHub of the corrected version: tests, examples, long play, deliberate errors | Run 51684046175, on the version the review passed: 4,141 tests, lint, types and 39 examples passed. 2,608 pairs of orders, 980 months of random games and every altered save, none bad. A storm in each month to 60, ten runs clean; two more began before anyone was insured and tested nothing. 111 of 116 deliberate errors caught: four known since unit D, the fifth a cent on tax still owed in an old month, for which a test was added |
+| Default game, 24 / 120 months | e9df0be84706ffab / 122d8105035a9bd9. Without the empty accounts c289618f4252b11b / 4ca22b92c2ac768f, Stage 28's; income, assets and CET1 as in Stage 28 to the cent |
+| W13, chain, CI | Three pairs: forecast 153 → 149 ms (−2.6%), preview 182 → 165 (−9.3%), mean month 897 → 898; three of three runs before and one of three after missed the strict 150 ms. Chain 14 of 14 in 1,735 s, 4,141 unit and 88 browser cases. CI is told in STATUS with the next stage |

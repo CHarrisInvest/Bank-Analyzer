@@ -13,9 +13,11 @@ import type { GameState } from '../game/state';
 import { LATE, LATE_SLOTS } from '../kernels/loan-grid';
 import { parentCatalog } from './books';
 
-const loanInvestment = new Set(['trust.sale','trust.principal','equipment.invest','loans.matured', 'loans.originated', 'loans.drawn', 'loans.principalRepaid',
+const loanInvestment = new Set(['community.loan','community.recovered',
+  'trust.sale','trust.principal','equipment.invest','loans.matured', 'loans.originated', 'loans.drawn', 'loans.principalRepaid',
   'loans.sold', 'loans.matchedPurchase', 'loans.recovered', 'loans.collateralSold', 'loans.poolSold', 'loans.soldInDefault', 'property.sold']);
-const investments = new Set(['trust.distribution','correspondent.placement', 'securities.purchased', 'securities.sold', 'securities.matured', 'securities.principalRepaid',
+const investments = new Set(['community.deposit',
+  'trust.distribution','correspondent.placement', 'securities.purchased', 'securities.sold', 'securities.matured', 'securities.principalRepaid',
   'fedFundsSold.lent', 'fedFundsSold.returned', 'homeLoanBank.joined', 'homeLoanBank.stockBought',
   'homeLoanBank.stockRedeemed', 'reserveBank.stockBought', 'reserveBank.stockRedeemed']);
 const facilities = new Set(['premises.bought', 'software.bought', 'premises.sold', 'premises.closed']);
@@ -82,7 +84,7 @@ export function cashMovements(catalog: Catalog, ledger: Ledger, period: number) 
     } else if (funding.has(source) || source.endsWith('.borrowed') || source.endsWith('.repaid')) financing.borrowings += money;
     else if (equity.has(source) || source === 'entity.equity') financing.capitalAndDistributions += money;
     else {
-      if (source === 'loans.provision' || source === 'loans.matchedProvision' || source === 'equipment.provision'||source==='trust.provision') adj.provision += operating;
+      if (source === 'loans.provision' || source === 'loans.matchedProvision' || source === 'equipment.provision'||source==='trust.provision'||source==='community.provision') adj.provision += operating;
       else if (source === 'operations.paid') adj.depreciation += operating;
       else if (source === 'tax.deferred') adj.deferred += operating;
       else if (source === 'parent.equityMethod' || source === 'entity.pickup') adj.equityMethod += operating;
@@ -158,7 +160,10 @@ function bankDetail(catalog: Catalog, state: GameState) {
     htm: securities.par[securityLadder(i,'htm')] as number }));
   const face=state.bank.finance.holdings.reduce((v,h)=>v+h.par,0);
   if(face)holdings.push({id:'sub_debt_banks',afs:face,htm:0});
-  return { credit, holdings, hedges: hedgeTotals(hedges), capital: structuredClone(capital), assessment: state.insurance.monthAssessed };
+  // What the bank itself holds in community development stands beside the products: it is none of them.
+  const x = state.bank.community;
+  const community = x && { loans: x.loans, deposits: x.deposits, late: x.late, allowance: x.allowance, unfunded: x.unfunded, chargedOff: x.chargedOff, recovered: x.recovered, provision: x.provision };
+  return { ...(community ? { community } : {}), credit, holdings, hedges: hedgeTotals(hedges), capital: structuredClone(capital), assessment: state.insurance.monthAssessed };
 }
 
 /** Settlement belongs to the prior estimate. April also clears frozen December

@@ -195,6 +195,7 @@ const USAGE = [
   "  --syndications-example leads, services, buys and winds down an invented agent desk, with its break-even study.",
   "  --capital-markets-example signs, prices and carries municipal issues at a bank's department and a holding company's dealer, then works a client of each kind at an investment bank; for each line a recession beside an ordinary three years, a loss, the exit and the break-even study.",
   "  --insurer-example forms, licenses and funds an insurer of a financial holding company, takes it under its required capital and back, and closes it; then writes three years of policies on an invented market and pays the last claim, and two years with cover against storms and the float in bonds; then the same shore with and without cover, a company its state takes over, a sale nobody makes and a way out, and the break-even study on its own costs and with the bank’s shared by either method.",
+  "  --community-example opens a community development desk at a bank, a corporation of the bank and one of its holding company, takes loans and deposits to the cent of the 15% limit, misses a draw, sees a fund and a bank fail, and winds down; with what the bank and the group report of it.",
   "  --customer-derivatives-corrections checks participations, joint limits, defaults and replacement.",
   "  --customer-derivatives-example reconciles paired commercial swaps, margin and dealer exposure.",
   "  --securitization-example follows bank-owned pools through placement and runoff.",
@@ -405,6 +406,7 @@ const { values: args } = parseArgs({
     "syndications-example":{type:"boolean",default:false},
     "capital-markets-example":{type:"boolean",default:false},
     "insurer-example":{type:"boolean",default:false},
+    "community-example":{type:"boolean",default:false},
     "customer-derivatives-corrections":{type:"boolean",default:false},
     "customer-derivatives-example":{type:"boolean",default:false},
     "securitization-example":{type:"boolean",default:false},
@@ -494,6 +496,7 @@ if(args["loan-market-example"]||args["loan-market-history"]!==undefined){
 if(args["syndications-example"]){const {example}=await import("./syndications");console.log(JSON.stringify(example()));process.exit(0);}
 if(args["capital-markets-example"]){const [{example},bank]=await Promise.all([import("./capital-markets"),import("./investment-bank")]);console.log(JSON.stringify([...example(),...bank.example()]));process.exit(0);}
 if(args["insurer-example"]){const {example}=await import("./insurer"),{reinsured,written}=await import("./insurer-market"),{example:disaster}=await import("./insurer-disaster");console.log(JSON.stringify({...example(),policies:written(),cover:reinsured(),storms:disaster()}));process.exit(0);}
+if(args["community-example"]){const {example}=await import("./community");console.log(JSON.stringify(example()));process.exit(0);}
 if(args["customer-derivatives-corrections"]){const {corrections}=await import("./swap-corrections");console.log(JSON.stringify(corrections()));process.exit(0);}
 if(args["customer-derivatives-example"]){const {example}=await import("./customer-derivatives");console.log(JSON.stringify(example()));process.exit(0);}
 if(args["securitization-example"]){const {example}=await import("./securitization");console.log(JSON.stringify(example()));process.exit(0);}
@@ -1198,8 +1201,10 @@ while (ran < months && state.status === 'active') {
     const start = performance.now();
     console.log(`Replay ${state.meta.seed} ${assets.dataVersion} ${ran} ${engine.hash(state)}`);
     if(!state.businesses.cases.length) {
-      const {beforeInsurance,beforeUnderwriting,beforeSyndications,beforeSwaps,beforeTrust}=await import("../test/previous-books");
-      const uninsured=beforeInsurance(state);
+      const {beforeCommunity,beforeInsurance,beforeUnderwriting,beforeSyndications,beforeSwaps,beforeTrust}=await import("../test/previous-books");
+      const plain=beforeCommunity(state);
+      console.log("Without community development accounts",ran,engine.hash(plain));
+      const uninsured=beforeInsurance(plain);
       console.log("Without insurance accounts",ran,engine.hash(uninsured));
       const prior=beforeUnderwriting(uninsured);
       console.log("Without underwriting accounts",ran,engine.hash(prior));

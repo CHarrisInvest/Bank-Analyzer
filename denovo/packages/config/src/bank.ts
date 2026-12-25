@@ -4,6 +4,7 @@ import {swaps} from './swaps';
 import {capitalMarkets} from './capital-markets';
 import {investmentBank} from './investment-bank';
 import {insurerConfig} from './insurer';
+import {communityConfig} from './community';
 import {securitization} from './securitization';
 import {merchant} from './merchant';
 import {baas} from './baas';
@@ -147,6 +148,8 @@ export interface BankConfig {
   readonly investmentBank:typeof investmentBank;
   /** Catalog 31: an insurer of a financial holding company, its license, statutory capital and team. */
   readonly insurer:typeof insurerConfig;
+  /** Catalog 37: loans to community development funds, deposits at community development banks, and the public welfare limit. */
+  readonly community:typeof communityConfig;
   readonly syndications:typeof syndications;
   readonly securitization:typeof securitization;
   readonly equipment:typeof equipmentConfig;
@@ -263,6 +266,7 @@ export const bankConfig: BankConfig = {
   capitalMarkets,
   investmentBank,
   insurer:insurerConfig,
+  community:communityConfig,
   syndications,
   securitization,
   equipment:equipmentConfig,

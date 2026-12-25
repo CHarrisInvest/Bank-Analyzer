@@ -95,7 +95,7 @@ export function playerExamFigures(catalog: Catalog, state: GameState, month: num
   const coverage = state.governance.fees === 0 && month > 0 ? 0 : Math.min(1, state.governance.seats / catalog.config.operations.board.directors);
   const deNovo = month < exams.cycle.deNovoMonths && !capital.deNovoLeverageShortfall && capital.wellCapitalized;
   // Asset quality: what is past due and the property taken, against tier 1 and the allowance; charge-offs against what the bank's own loans lose through the cycle.
-  const pastDue = pastDueByProduct(catalog, bank).reduce((total, value) => total + value, 0);
+  const pastDue = pastDueByProduct(catalog, bank).reduce((total, value) => total + value, 0) + (bank.community?.late ?? 0);
   const oreo = Math.max(0, ledgerBalance(catalog, bank.ledger, roles.otherRealEstateOwned));
   const allowance = Math.max(0, -ledgerBalance(catalog, bank.ledger, roles.allowance));
   const balances = new Float64Array(catalog.loans.length);

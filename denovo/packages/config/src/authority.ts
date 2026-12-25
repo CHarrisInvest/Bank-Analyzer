@@ -1,5 +1,6 @@
 import {bankerMandate,bankingLine,underwriterMandate,underwriterLines} from './capital-markets';
 import {insurerMandate,insurerLine} from './insurer';
+import {communityMandate,communityLines} from './community';
 import {syndicationMandate,syndicationLines} from './syndications';
 import {swapMandate,swapLines} from './swaps';
 import {arranger,absLines} from './securitization';
@@ -65,8 +66,10 @@ const route = z.discriminatedUnion('mode', [
 ]);
 import {cardContract} from './cards';
 const terms = z.strictObject({ line: id, route, underwriter:z.union([underwriterMandate,bankerMandate]).optional(), syndication:syndicationMandate.optional(), swap:swapMandate.optional(), arranger:arranger.optional(), merchant:acquiring.optional(), platform:platform.optional(), ndfi:ndfiContract.optional(), abl:ablContract.optional(), warehouse:warehouseContract.optional(), correspondent:agreement.optional(), lease:leaseContract.optional(), agency:agencyContract.optional(), wealth:wealthContract.optional(), trust:trustContract.optional(), issuing:processor.optional(), cards:cardContract.optional(), servicing:servicingMandate.optional(), mortgage:mortgageMandate.optional(),
-  insurer:insurerMandate.optional() }).refine(t=>
+  insurer:insurerMandate.optional(),
+  community:communityMandate.optional() }).refine(t=>
   (t.line===insurerLine)===!!t.insurer && (!t.insurer||!("producers" in t.route)||t.route.producers<=500) &&
+  communityLines.includes(t.line)===!!t.community && (!t.community||!("producers" in t.route)||t.route.producers<=500) &&
   underwriterLines.includes(t.line)===!!t.underwriter && (!t.underwriter||'sec' in t.underwriter===(t.line===bankingLine)) && (!t.underwriter||!("producers" in t.route)||t.route.producers<=500) &&
   syndicationLines.includes(t.line)===!!t.syndication && (!t.syndication||!("producers" in t.route)||t.route.producers<=500) &&
   swapLines.includes(t.line)===!!t.swap && (!t.swap||!("producers" in t.route)||t.route.producers<=500) &&

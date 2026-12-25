@@ -1,118 +1,274 @@
 [
-{"name": "reach ignored", "file": "packages/sim/src/businesses/insurer-storms.ts", "from": "const n=wide*(", "to": "const n=1*(", "tests": ["packages/sim/test/insurer-storms.test.ts"]},
-{"name": "own odds kept", "file": "packages/sim/src/businesses/insurer-storms.ts", "from": "for(const x of hits)x.alone-=n;", "to": "", "tests": ["packages/sim/test/insurer-storms.test.ts"]},
-{"name": "centers shared", "file": "packages/sim/src/businesses/insurer-storms.ts", "from": "level=x.rate/centers.length", "to": "level=x.rate", "tests": ["packages/sim/test/insurer-storms.test.ts"]},
-{"name": "no more than all", "file": "packages/sim/src/businesses/insurer-storms.ts", "from": "Math.min(1,least*up)", "to": "least*up", "tests": ["packages/sim/test/insurer-storms.test.ts", "packages/sim/test/insurer-catastrophe.test.ts"]},
-{"name": "one event a month at least", "file": "packages/sim/src/businesses/insurer-storms.ts", "from": "if(t>=all)break;", "to": "if(t>=all&&events.length)break;", "tests": ["packages/sim/test/insurer-storms.test.ts"]},
-{"name": "insured share", "file": "packages/sim/src/businesses/insurer-storms.ts", "from": "*property(county),0)*values*insured)", "to": "*property(county),0)*values)", "tests": ["packages/sim/test/insurer-storms.test.ts"]},
-{"name": "odds as a rate", "file": "packages/sim/src/businesses/insurer-storms.ts", "from": "const rare=-log(1-odds)", "to": "const rare=odds", "tests": ["packages/sim/test/insurer-storms.test.ts", "packages/sim/test/insurer-catastrophe.test.ts"]},
-{"name": "estimate off on average", "file": "packages/sim/src/businesses/insurer-storms.ts", "from": "exp(error*z-error*error/2)", "to": "exp(error*z)", "tests": ["packages/sim/test/insurer-storms.test.ts"]},
-{"name": "weights not shares", "file": "packages/sim/src/businesses/insurer-storms.ts", "from": "Array.from(weights,w=>w/all)", "to": "Array.from(weights,w=>w)", "tests": ["packages/sim/test/insurer-catastrophe.test.ts"]},
-{"name": "season ignored", "file": "packages/sim/src/businesses/insurer-storms.ts", "from": "h.seasons[Number(h.season[county])]?.months[month-1]??0", "to": "1/12", "tests": ["packages/sim/test/insurer-storms.test.ts"]},
-{"name": "cover not in the average", "file": "packages/sim/src/businesses/insurer-policies.ts", "from": "(cover?layerOf(xs,cover.retention,cover.retention+cover.limit):0)", "to": "0", "tests": ["packages/sim/test/insurer-catastrophe.test.ts"]},
-{"name": "cheap policies stand for less", "file": "packages/sim/src/businesses/insurer-policies.ts", "from": "x=>x*q.policies.mix.property*(force?base/force:1)", "to": "x=>x*q.policies.mix.property", "tests": ["packages/sim/test/insurer-catastrophe.test.ts"]},
-{"name": "empty company has no storm", "file": "packages/sim/src/businesses/insurer-policies.ts", "from": "total(places)?places:b.pool", "to": "places", "tests": ["packages/sim/test/insurer-catastrophe.test.ts"]},
-{"name": "storm not in the room", "file": "packages/sim/src/businesses/insurer-policies.ts", "from": "catastrophe:netStorm(c,x.worst,x.cover,premium)", "to": "catastrophe:0", "tests": ["packages/sim/test/insurer-catastrophe.test.ts"]},
-{"name": "cover not in the room", "file": "packages/sim/src/businesses/insurer-policies.ts", "from": "netStorm(c,x.worst,x.cover,premium)", "to": "netStorm(c,x.worst,undefined,premium)", "tests": ["packages/sim/test/insurer-catastrophe.test.ts"]},
-{"name": "waiting in cents", "file": "packages/sim/src/businesses/insurer-policies.ts", "from": ":Math.round(prior.waiting/factorOf(c.config,prior.price)*factorOf(c.config,price));", "to": ":prior.waiting;", "tests": ["packages/sim/test/insurer-stress.test.ts"]},
-{"name": "tax handed over", "file": "packages/sim/src/businesses/insurer-policies.ts", "from": "at(cash)-tax+at(accruedExpenses)", "to": "at(cash)+at(accruedExpenses)", "tests": ["packages/sim/test/insurer-stress.test.ts"]},
-{"name": "bills stay", "file": "packages/sim/src/businesses/insurer-policies.ts", "from": "[accruedExpenses,unpaid]", "to": "[accruedExpenses,0]", "tests": ["packages/sim/test/insurer-stress.test.ts"]},
-{"name": "takeover of the minimum", "file": "packages/sim/src/businesses/insurer-capital.ts", "from": "c.config.insurer.capital.takeover*authorized", "to": "c.config.insurer.capital.takeover*Math.max(c.config.insurer.license.surplus,authorized)", "tests": ["packages/sim/test/insurer-stress.test.ts"]},
-{"name": "takeover at the level", "file": "packages/sim/src/businesses/insurer-capital.ts", "from": "lost:!released&&surplus<floor", "to": "lost:!released&&surplus<=floor+40", "tests": ["packages/sim/test/insurer-stress.test.ts"]},
-{"name": "cure without its own cash", "file": "packages/sim/src/businesses/insurer-capital.ts", "from": "paid-=excess;balances[cash]=Number(balances[cash])-excess;", "to": "return paid-excess;", "tests": ["packages/sim/test/insurer-stress.test.ts"]},
-{"name": "storm not in the formula", "file": "packages/sim/src/businesses/insurer-capital.ts", "from": "catastrophe:netStorm(c,w?.worst?.[1],x?.cover,force)", "to": "catastrophe:0", "tests": ["packages/sim/test/insurer-catastrophe.test.ts"]},
-{"name": "waits with bills", "file": "packages/sim/src/businesses/insurer.ts", "from": "!!h?.unpaid&&!holds(h.work?.float)", "to": "!!h?.work?.late&&!holds(h.work?.float)", "tests": ["packages/sim/test/insurer-authority.test.ts"]},
-{"name": "no bar once taken over", "file": "packages/sim/src/businesses/insurer.ts", "from": "seizedAt(s,b.id)===undefined?[]:['Taken over by its state']", "to": "[]", "tests": ["packages/sim/test/insurer-stress.test.ts"]},
-{"name": "support a cent over", "file": "packages/sim/src/businesses/insurer.ts", "from": "o.amount<=cureOf(c,s.entityBooks,b.id,o.month-1)", "to": "o.amount<=cureOf(c,s.entityBooks,b.id,o.month-1)+1", "tests": ["packages/sim/test/insurer-stress.test.ts"]},
-{"name": "orders after a takeover", "file": "packages/sim/src/businesses/insurer.ts", "from": "d.paid!==undefined&&d.seized===undefined&&(o.cover", "to": "d.paid!==undefined&&(o.cover", "tests": ["packages/sim/test/insurer-stress.test.ts"]},
-{"name": "takeover unproved", "file": "packages/sim/src/businesses/insurer.ts", "from": "!!statutoryAt(c,books,d.id,m)?.lost!==(m===d.seized)", "to": "false", "tests": ["packages/sim/test/insurer-stress.test.ts"]},
-{"name": "estate unproved", "file": "packages/sim/src/businesses/insurer.ts", "from": "if((h.estate!==undefined)!==ends&&(before||m<=d.paid+2||h.estate!==undefined))return true;", "to": "", "tests": ["packages/sim/test/insurer-stress.test.ts"]},
-{"name": "estate amount unproved", "file": "packages/sim/src/businesses/insurer-validation.ts", "from": "estateOf(c,prior,tax,prev?.unpaid??0).net!==h.estate", "to": "false", "tests": ["packages/sim/test/insurer-stress.test.ts"]},
-{"name": "appointment left", "file": "packages/sim/src/businesses/insurer.ts", "from": "if(close.estate!==undefined||!stillAppointed", "to": "if(!stillAppointed", "tests": ["packages/sim/test/insurer-stress.test.ts"]},
-{"name": "business orders after", "file": "packages/sim/src/businesses/lifecycle.ts", "from": "if(parsed.data.action!=='launch'&&seizedAt(state,parsed.data.id)!==undefined)return reject();", "to": "", "tests": ["packages/sim/test/insurer-stress.test.ts"]},
-{"name": "no runoff by its state", "file": "packages/sim/src/businesses/lifecycle.ts", "from": "const taken = c.status!=='runoff'&&seizedAt(state,c.id)!==undefined;", "to": "const taken = false;", "tests": ["packages/sim/test/insurer-stress.test.ts"]},
-{"name": "money home", "file": "packages/sim/src/businesses/settle.ts", "from": "    seizedAt(s, b.id) === undefined &&\n", "to": "", "tests": ["packages/sim/test/insurer-stress.test.ts"]},
-{"name": "money in", "file": "packages/sim/src/businesses/settle.ts", "from": "if(b.terms.insurer&&seizedAt(s,b.id)!==undefined)return false;", "to": "", "tests": ["packages/sim/test/insurer-stress.test.ts"]},
-{"name": "support closed", "file": "packages/sim/src/businesses/settle.ts", "from": "!(standingBars(c, s).includes(bar) && supports(c, s, b, o))", "to": "true", "tests": ["packages/sim/test/insurer-stress.test.ts"]},
-{"name": "support for all", "file": "packages/sim/src/businesses/settle.ts", "from": "standingBars(c, s).includes(bar) && supports(c, s, b, o)", "to": "standingBars(c, s).includes(bar)", "tests": ["packages/sim/test/insurer-stress.test.ts"]},
-{"name": "estate taxed", "file": "packages/sim/src/businesses/books.ts", "from": "      estateIn(s.entityBooks,x.scope,m),\n", "to": "", "tests": ["packages/sim/test/insurer-stress.test.ts"]},
-{"name": "ceiling shown", "file": "packages/sim/src/businesses/selectors.ts", "from": "seizedAt(s,id)!==undefined?0:s.businesses", "to": "s.businesses", "tests": ["packages/sim/test/insurer-stress.test.ts"]},
-{"name": "storm of a save", "file": "packages/sim/src/save/save.ts", "from": "if (stormProblem(", "to": "if (false && stormProblem(", "tests": ["packages/sim/test/insurer-catastrophe.test.ts"]},
-{"name": "chain of storms", "file": "packages/sim/src/businesses/insurer-validation.ts", "from": "before&&(w.worst?.[0]??0)!==(before.worst?.[1]??0)||", "to": "", "tests": ["packages/sim/test/insurer-catastrophe.test.ts"]},
-{"name": "average beside a storm", "file": "packages/sim/src/businesses/insurer-validation.ts", "from": "!w.expected||!!w.storms", "to": "!w.expected", "tests": ["packages/sim/test/insurer-catastrophe.test.ts"]},
-{"name": "own surplus left out", "file": "packages/sim/src/businesses/insurer-float.ts", "from": "+(q.own??0)*(x.surplus??0)", "to": "", "tests": ["packages/sim/test/insurer-stress.test.ts"]},
-{"name": "department head buys with it", "file": "packages/sim/src/businesses/insurer-float.ts", "from": "...(own.own?{own:0}:{})", "to": "", "tests": ["packages/sim/test/insurer-stress.test.ts"]},
-{"name": "no adverse storm", "file": "packages/sim/src/businesses/insurer-economics.ts", "from": "if(x.stress&&m===study.strike)", "to": "if(false)", "tests": ["packages/sim/test/insurer-study.test.ts"]},
-{"name": "quality", "file": "packages/sim/src/businesses/insurer-economics.ts", "from": "!statutoryAt(c,s.entityBooks,b.id,h.month)?.level", "to": "true", "tests": ["packages/sim/test/insurer-stress.test.ts"]},
-{"name": "storms of a forecast", "file": "packages/sim/src/businesses/insurer-policies.ts", "from": "draws?.storms??null", "to": "null", "tests": ["packages/sim/test/insurer-catastrophe.test.ts"]},
-{"name": "average in the game", "file": "packages/sim/src/businesses/insurer-policies.ts", "from": "expected=draws?0:expectedOf", "to": "expected=expectedOf", "tests": ["packages/sim/test/insurer-catastrophe.test.ts"]},
-{"name": "retention off by a cent", "file": "packages/sim/src/businesses/insurer-book.ts", "from": "loss-x.retention,x.limit", "to": "loss-x.retention+1,x.limit", "tests": ["packages/sim/test/insurer-cover.test.ts"]},
-{"name": "cover a month longer", "file": "packages/sim/src/businesses/insurer-cover.ts", "from": "month<x.from+YEAR", "to": "month<=x.from+YEAR", "tests": ["packages/sim/test/insurer-cover.test.ts"]},
-{"name": "no charge over the basis", "file": "packages/sim/src/businesses/insurer-cover.ts", "from": "Math.max(1,property/x.basis)", "to": "1", "tests": ["packages/sim/test/insurer-cover.test.ts"]},
-{"name": "recovery a month early", "file": "packages/sim/src/businesses/insurer-cover.ts", "from": "month>=a.month+c.insurer.cover.delay", "to": "month>=a.month+c.insurer.cover.delay-1", "tests": ["packages/sim/test/insurer-cover.test.ts"]},
-{"name": "lost twice", "file": "packages/sim/src/businesses/insurer-cover.ts", "from": "lost+=heldOf(c,a,month-1);", "to": "lost+=2*heldOf(c,a,month-1);", "tests": ["packages/sim/test/insurer-cover.test.ts"]},
-{"name": "load left out", "file": "packages/sim/src/businesses/insurer-cover.ts", "from": "Math.max(r.least*limit,r.load*expected)", "to": "Math.max(r.least*limit,expected)", "tests": ["packages/sim/test/insurer-cover.test.ts"]},
-{"name": "quarter not ahead", "file": "packages/sim/src/businesses/insurer-cover.ts", "from": "ahead=k-k%QUARTER+QUARTER", "to": "ahead=k+1", "tests": ["packages/sim/test/insurer-cover.test.ts"]},
-{"name": "premium of cover in capital", "file": "packages/sim/src/businesses/insurer-capital.ts", "from": "force*mix.property-(x?.cover?.premium??0)", "to": "force*mix.property", "tests": ["packages/sim/test/insurer-cover.test.ts"]},
-{"name": "open recoveries in reserves", "file": "packages/sim/src/businesses/insurer-capital.ts", "from": "(w?.reserves[0]??0)-(x?.open??0)", "to": "(w?.reserves[0]??0)", "tests": ["packages/sim/test/insurer-cover.test.ts"]},
-{"name": "recoverables weigh nothing", "file": "packages/sim/src/businesses/insurer-capital.ts", "from": "+at(INSURANCE.prepaid)", "to": "", "tests": ["packages/sim/test/insurer-cover.test.ts"]},
-{"name": "tax assets are surplus", "file": "packages/sim/src/businesses/insurer-capital.ts", "from": "-Math.max(0,at(deferredTaxAsset)", "to": "-0*Math.max(0,at(deferredTaxAsset)", "tests": ["packages/sim/test/insurer-capital.test.ts", "packages/sim/test/insurer-float.test.ts", "packages/sim/test/insurer-stress.test.ts"]},
-{"name": "tax on gains is surplus", "file": "packages/sim/src/businesses/insurer-capital.ts", "from": "-at(deferredTaxLiability)", "to": "", "tests": ["packages/sim/test/insurer-capital.test.ts", "packages/sim/test/insurer-float.test.ts"]},
-{"name": "marks in surplus", "file": "packages/sim/src/businesses/insurer-capital.ts", "from": "netAssets(c,balances)-at(c.config.securities.ledger.unrealized)", "to": "netAssets(c,balances)", "tests": ["packages/sim/test/insurer-float.test.ts"]},
-{"name": "bonds free no cash", "file": "packages/sim/src/businesses/insurer-capital.ts", "from": "-at(availableForSale)-at(unrealized)", "to": "", "tests": ["packages/sim/test/insurer-float.test.ts"]},
-{"name": "coupon on what matured late", "file": "packages/sim/src/businesses/insurer-float.ts", "from": "b.due===month?b.par:0", "to": "b.due===month+1?b.par:0", "tests": ["packages/sim/test/insurer-float.test.ts"]},
-{"name": "part of a lot", "file": "packages/sim/src/businesses/insurer-float.ts", "from": "Math.floor(n/lot)", "to": "Math.round(n/lot)", "tests": ["packages/sim/test/insurer-float.test.ts"]},
-{"name": "sells the longest first", "file": "packages/sim/src/businesses/insurer-float.ts", "from": "a.due-z.due", "to": "z.due-a.due", "tests": ["packages/sim/test/insurer-float.test.ts"]},
-{"name": "policy buys companies’ bonds", "file": "packages/sim/src/businesses/insurer-float.ts", "from": "policy.mode==='policy'?{other:0}", "to": "policy.mode==='policy'?{}", "tests": ["packages/sim/test/insurer-stress.test.ts", "packages/sim/test/insurer-float.test.ts"]},
-{"name": "cushion left out", "file": "packages/sim/src/businesses/insurer-policies.ts", "from": "c.config.insurer.float.cushion*", "to": "0*", "tests": ["packages/sim/test/insurer-float.test.ts"]},
-{"name": "due and recoverable in the float", "file": "packages/sim/src/businesses/insurer-float.ts", "from": "-x.due-x.recoverable", "to": "", "tests": ["packages/sim/test/insurer-float.test.ts"]},
-{"name": "three times surplus by hand", "file": "packages/sim/src/businesses/insurer-policies.ts", "from": "policy.mode==='manual'?bounds.filter(([by])=>by!=='its surplus'):bounds", "to": "bounds", "tests": ["packages/sim/test/insurer-ends.test.ts"]},
-{"name": "three times surplus for nobody", "file": "packages/sim/src/businesses/insurer-policies.ts", "from": "policy.mode==='manual'?bounds.filter(([by])=>by!=='its surplus'):bounds", "to": "bounds.filter(([by])=>by!=='its surplus')", "tests": ["packages/sim/test/insurer-policies.test.ts"]},
-{"name": "underwriters stay", "file": "packages/sim/src/businesses/insurer.ts", "from": "ended?0:underwriters*seats", "to": "underwriters*seats", "tests": ["packages/sim/test/insurer-ends.test.ts"]},
-{"name": "size of the market believed", "file": "packages/sim/src/businesses/insurer-validation.ts", "from": "otherSize(c,s,d,", "to": "false&&otherSize(c,s,d,", "tests": ["packages/sim/test/insurer-ends.test.ts"]},
-{"name": "a hired team forgotten", "file": "packages/sim/src/businesses/insurer-policies.ts", "from": "const hire=d.hire??d.history?.find(h=>h.seats)?.month;", "to": "const hire=d.hire;", "tests": ["packages/sim/test/insurer-ends.test.ts"]},
-{"name": "1 claims due left out", "file": "packages/sim/src/businesses/insurer.ts", "tests": ["packages/sim/test/insurer-support.test.ts"], "from": "(h?.unpaid??0)+(h?.work?.late??0)", "to": "(h?.unpaid??0)"},
-{"name": "1 a cent more", "file": "packages/sim/src/businesses/insurer.ts", "tests": ["packages/sim/test/insurer-support.test.ts"], "from": "(h?.unpaid??0)+(h?.work?.late??0)", "to": "(h?.unpaid??0)+(h?.work?.late??0)+1"},
-{"name": "3 never ends with money left", "file": "packages/sim/src/businesses/insurer.ts", "tests": ["packages/sim/test/insurer-support.test.ts"], "from": "(broke(prior)||paidOff(d.exit,prior,d.history.at(-2)))", "to": "broke(prior)"},
-{"name": "3 and its twin in the save", "file": "packages/sim/src/businesses/insurer.ts", "tests": ["packages/sim/test/insurer-support.test.ts"], "from": "(broke(prev)||paidOff(d.exit,prev,before))", "to": "broke(prev)"},
-{"name": "4 board stops it", "file": "packages/sim/src/governance/consent.ts", "tests": ["packages/sim/test/insurer-support.test.ts"], "from": "&& !relief)", "to": ")"},
-{"name": "4 the request stops it", "file": "packages/sim/src/businesses/settle.ts", "tests": ["packages/sim/test/insurer-support.test.ts"], "from": "(!relief && review.request)", "to": "review.request"},
-{"name": "6 moved", "file": "packages/sim/src/businesses/insurer-validation.ts", "tests": ["packages/sim/test/insurer-ends.test.ts"], "from": "-ending(policies.outside,m)-w.cancelled+w.renewed", "to": "+w.renewed"},
-{"name": "7b marks in the valuation", "file": "packages/sim/src/corporate/valuation.ts", "tests": ["packages/sim/test/insurer-float.test.ts"], "from": "+ insured + htm", "to": "+ htm"},
-{"name": "7c reinsurers’ money", "file": "packages/sim/src/businesses/insurer-capital.ts", "tests": ["packages/sim/test/insurer-capital.test.ts"], "from": "-at(INSURANCE.payable)-at(availableForSale)", "to": "-at(availableForSale)"},
-{"name": "7d failed reinsurer", "file": "packages/sim/src/businesses/insurer-validation.ts", "tests": ["packages/sim/test/insurer-cover.test.ts"], "from": "if(signedCover&&!reinsurers(c.config,failuresBefore(s,m)).includes(signedCover.reinsurer))return true;", "to": ""},
-{"name": "7e cover for nobody", "file": "packages/sim/src/businesses/insurer.ts", "tests": ["packages/sim/test/insurer-support.test.ts"], "from": "(d.exit===undefined||!!d.history.at(-1)?.work?.force)", "to": "true"},
-{"name": "7f expected", "file": "packages/sim/src/businesses/insurer-validation.ts", "tests": ["packages/sim/test/insurer-catastrophe.test.ts"], "from": "!!w.expected&&!!h&&", "to": "false&&!!w.expected&&!!h&&"},
-{"name": "7g estate in the trial", "file": "packages/sim/src/businesses/settle.ts", "tests": ["packages/sim/test/insurer-beside.test.ts"], "from": ", ...(d.plan.estate === undefined ? {} : { estate: d.plan.estate, work: undefined })", "to": ""},
-{"name": "fw2 ends with the takeover", "file": "packages/sim/src/businesses/insurer.ts", "tests": ["packages/sim/test/insurer-support.test.ts", "-t", "in every order"], "from": "d.seized!==undefined&&m>d.seized&&m>=Number(d.exit)&&", "to": "d.seized!==undefined&&m>=Number(d.exit)&&"},
-{"name": "fw2 a storm for nobody, in the engine", "file": "packages/sim/src/businesses/insurer-policies.ts", "tests": ["packages/sim/test/insurer-support.test.ts", "-t", "last records"], "from": "p.reason==='runoff'&&!force?0:worstAt(", "to": "worstAt("},
-{"name": "fw2 a storm for nobody, in a save", "file": "packages/sim/src/businesses/insurer-validation.ts", "tests": ["packages/sim/test/insurer-support.test.ts", "-t", "last records"], "from": "  if(h.reason==='runoff'&&!w.force&&w.worst?.[1])return true;\n", "to": ""},
-{"name": "fw2 policies in the last record", "file": "packages/sim/src/businesses/insurer.ts", "tests": ["packages/sim/test/insurer-support.test.ts", "-t", "last records"], "from": "h.unpaid,h.stock,h.queue,h.order,h.work],[0,0,0,0,0,0,0,0,", "to": "h.unpaid,h.order,h.work],[0,0,0,0,0,0,"},
-{"name": "fw2 places of another total", "file": "packages/sim/src/businesses/insurer-validation.ts", "tests": ["packages/sim/test/insurer-support.test.ts", "-t", "last records"], "from": "||sum(h.places,x=>x)!==before.force:", "to": "||false:"},
-{"name": "fw2 places left out", "file": "packages/sim/src/businesses/insurer-validation.ts", "tests": ["packages/sim/test/insurer-support.test.ts", "-t", "last records"], "from": "before.force?!h.places||!whole(...h.places)||sum(h.places,x=>x)!==before.force:", "to": "before.force?!!h.places&&sum(h.places,x=>x)!==before.force:"},
-{"name": "fw2 places on a working month", "file": "packages/sim/src/businesses/insurer-validation.ts", "tests": ["packages/sim/test/insurer-support.test.ts", "-t", "last records"], "from": "if(!w||h.places||malformed(w)", "to": "if(!w||malformed(w)"},
-{"name": "fw2 last storm unproved", "file": "packages/sim/src/businesses/insurer-validation.ts", "tests": ["packages/sim/test/insurer-support.test.ts", "-t", "last records"], "from": "return h.places.length!==counties.length||(ended.worst?.[1]??0)!==worstAt(", "to": "return h.places.length!==counties.length||!worstAt("},
-{"name": "fw2 places of other counties", "file": "packages/sim/src/businesses/insurer-validation.ts", "tests": ["packages/sim/test/insurer-support.test.ts", "-t", "last records"], "from": "return h.places.length!==counties.length||", "to": "return "},
-{"name": "fw2 ground: undercapitalized let through", "file": "packages/sim/src/businesses/powers.ts", "tests": ["packages/sim/test/insurer-support.test.ts", "-t", "support without"], "from": "...(bar === 'formal' ? [bar] : [])]", "to": "...(bar === 'formal' || bar === 'pca' ? [bar] : [])]"},
-{"name": "fw2 ground: consent order let through", "file": "packages/sim/src/businesses/powers.ts", "tests": ["packages/sim/test/insurer-support.test.ts", "-t", "support without"], "from": "...(bar === 'formal' ? [bar] : [])]", "to": "...(bar === 'formal' || bar === 'consent' ? [bar] : [])]"},
-{"name": "fw2 ground: formal agreement refused", "file": "packages/sim/src/businesses/powers.ts", "tests": ["packages/sim/test/insurer-support.test.ts", "-t", "support without"], "from": "...(bar === 'formal' ? [bar] : [])]", "to": "]"},
-{"name": "fw2 ground: no bar let through", "file": "packages/sim/src/businesses/powers.ts", "tests": ["packages/sim/test/insurer-support.test.ts", "-t", "support without"], "from": "? [] : [STANDING_LOST, ...(bar === 'formal'", "to": "? [] : [...(bar === 'formal'"},
-{"name": "fw2 ground: restricted parent let through", "file": "packages/sim/src/businesses/powers.ts", "tests": ["packages/sim/test/insurer-support.test.ts", "-t", "support without"], "from": "? [] : [STANDING_LOST, ...(bar === 'formal'", "to": "? [] : [STANDING_LOST, 'Parent restricted', ...(bar === 'formal'"},
-{"name": "fw2 tax past its cash at the hand-over", "file": "packages/sim/src/businesses/insurer-policies.ts", "tests": ["packages/sim/test/insurer-support.test.ts", "-t", "grew past its cash"], "from": "[cash,0-(at(cash)-tax+at(accruedExpenses)+unpaid)]]", "to": "[cash,0-Math.max(0,at(cash)-tax+at(accruedExpenses)+unpaid)]]"},
-{"name": "fw3 tax paid with cash that is not there", "file": "packages/sim/src/businesses/settle.ts", "tests": ["packages/sim/test/insurer-tax.test.ts", "-t", "while the cash is out"], "from": "const insurer = s.entityBooks?.insurers?.some((d) => d.id === x.scope);", "to": "const insurer = false as boolean;"},
-{"name": "fw3 late tax forgotten", "file": "packages/sim/src/businesses/settle.ts", "tests": ["packages/sim/test/insurer-tax.test.ts", "-t", "while the cash is out"], "from": "    ...(late && late.federal + late.state > 0 ? { late } : {}),\n", "to": ""},
-{"name": "fw3 state before federal", "file": "packages/sim/src/bank/tax.ts", "tests": ["packages/sim/test/insurer-tax.test.ts", "-t", "while the cash is out"], "from": "const federal = Math.min(due.federal, cash), state = Math.min(due.state, cash - federal), paid", "to": "const state = Math.min(due.state, cash), federal = Math.min(due.federal, cash - state), paid"},
-{"name": "fw3 late tax waits for the quarter", "file": "packages/sim/src/businesses/books.ts", "tests": ["packages/sim/test/insurer-tax.test.ts", "-t", "while the cash is out"], "from": "quarter ? Infinity : (row.late?.[key] ?? 0)", "to": "quarter ? Infinity : 0"},
-{"name": "fw3 the whole year’s tax a month on", "file": "packages/sim/src/businesses/books.ts", "tests": ["packages/sim/test/insurer-tax.test.ts", "-t", "while the cash is out"], "from": "quarter ? Infinity : (row.late?.[key] ?? 0)", "to": "quarter || row.late ? Infinity : 0"},
-{"name": "fw3 parent may not pay the tax", "file": "packages/sim/src/businesses/insurer.ts", "tests": ["packages/sim/test/insurer-tax.test.ts", "-t", "while the cash is out"], "from": "+overdueTax(s,id,month-1),", "to": "+0,"},
-{"name": "fw3 restart with a bill unpaid", "file": "packages/sim/src/businesses/lifecycle.ts", "tests": ["packages/sim/test/insurer-tax.test.ts", "-t", "opened again"], "from": "if(d?.history.at(-1)?.unpaid||overdueTax(state,prior.id,month-1)||state", "to": "if(overdueTax(state,prior.id,month-1)||state"},
-{"name": "fw3 tax proof gone", "file": "packages/sim/src/businesses/insurer.ts", "tests": ["packages/sim/test/insurer-tax.test.ts"], "from": " if(invalidTax(c,child,d,tick))return true;\n", "to": ""},
-{"name": "fw3 state paid before federal, in a save", "file": "packages/sim/src/businesses/insurer.ts", "tests": ["packages/sim/test/insurer-tax.test.ts", "-t", "proved in a save"], "from": "  if(late?.federal&&row.settlement.state.paid)return true;\n", "to": ""},
-{"name": "fw3 what stayed owed, in a save", "file": "packages/sim/src/businesses/insurer.ts", "tests": ["packages/sim/test/insurer-tax.test.ts", "-t", "proved in a save"], "from": "    row.tax[k].unpaid!==(january", "to": "    false&&row.tax[k].unpaid!==(january"},
-{"name": "fw3 refund kept", "file": "packages/sim/src/businesses/insurer-policies.ts", "tests": ["packages/sim/test/insurer-tax.test.ts", "-t", "refund still"], "from": "[accruedExpenses,unpaid],[taxesReceivable,0-at(taxesReceivable)],", "to": "[accruedExpenses,unpaid],"},
-{"name": "fw3 refund still to come", "file": "packages/sim/src/businesses/insurer-policies.ts", "tests": ["packages/sim/test/insurer-tax.test.ts", "-t", "refund still"], "from": "   tax.receivable=tax.refundDue=0;", "to": "   "},
-{"name": "fw3 refund booked for an ended company", "file": "packages/sim/src/businesses/books.ts", "tests": ["packages/sim/test/insurer-tax.test.ts", "-t", "refund still"], "from": "refunded: december && !gone &&", "to": "refunded: december &&"},
-{"name": "fw3 support past any capital", "file": "packages/sim/src/businesses/settle.ts", "tests": ["packages/sim/test/insurer-support.test.ts", "-t", "support without"], "from": "(relief ? cap.wellCapitalized || cap.category === 'adequatelyCapitalized' :", "to": "(relief ? true :"},
-{"name": "fw3 support for a well capitalized bank only", "file": "packages/sim/src/businesses/settle.ts", "tests": ["packages/sim/test/insurer-support.test.ts", "-t", "support without"], "from": "(relief ? cap.wellCapitalized || cap.category === 'adequatelyCapitalized' :", "to": "(relief ? cap.wellCapitalized :"},
-{"name": "fw3 what the next payment starts from, in a save", "file": "packages/sim/src/businesses/insurer.ts", "tests": ["packages/sim/test/insurer-tax.test.ts", "-t", "proved in a save"], "from": " if(end&&([[federalUnpaid,", "to": " if(false&&end&&([[federalUnpaid,"}
+ {
+  "name": "limit a cent loose",
+  "file": "packages/sim/src/businesses/community.ts",
+  "from": " return holderOf(b.terms.line)==='parentSub'||welfareCount(c,copy).total<=capOf(c,s);",
+  "to": " return holderOf(b.terms.line)==='parentSub'||welfareCount(c,copy).total<=capOf(c,s)+1;",
+  "tests": [
+   "packages/sim/test/community-limit.test.ts"
+  ]
+ },
+ {
+  "name": "limit binds the holding company",
+  "file": "packages/sim/src/businesses/community.ts",
+  "from": " return holderOf(b.terms.line)==='parentSub'||welfareCount",
+  "to": " return welfareCount",
+  "tests": [
+   "packages/sim/test/community-limit.test.ts"
+  ]
+ },
+ {
+  "name": "limit not asked again at 11a",
+  "file": "packages/sim/src/businesses/community.ts",
+  "from": "over:signing&&holder!=='parentSub'&&welfareCount(c,s).total>capOf(c,s)",
+  "to": "over:false",
+  "tests": [
+   "packages/sim/test/community-limit.test.ts"
+  ]
+ },
+ {
+  "name": "corporation counted twice",
+  "file": "packages/sim/src/businesses/community.ts",
+  "from": "  within+=Math.max(money,held);",
+  "to": "  within+=money+held;",
+  "tests": [
+   "packages/sim/test/community-limit.test.ts"
+  ]
+ },
+ {
+  "name": "promises left out of the count",
+  "file": "packages/sim/src/businesses/community-book.ts",
+  "from": "export const committed=(book:readonly Holding[])=>add(book,h=>h.balance+unfunded(h));",
+  "to": "export const committed=(book:readonly Holding[])=>add(book,h=>h.balance);",
+  "tests": [
+   "packages/sim/test/community-book.test.ts",
+   "packages/sim/test/community-limit.test.ts"
+  ]
+ },
+ {
+  "name": "money for the corporation past the limit",
+  "file": "packages/sim/src/businesses/community.ts",
+  "from": " return total>capOf(c,s)&&total>before;",
+  "to": " return false;",
+  "tests": [
+   "packages/sim/test/community-limit.test.ts"
+  ]
+ },
+ {
+  "name": "money that only pays for promises refused",
+  "file": "packages/sim/src/businesses/community.ts",
+  "from": " return total>capOf(c,s)&&total>before;",
+  "to": " return total>capOf(c,s);",
+  "tests": [
+   "packages/sim/test/community-limit.test.ts"
+  ]
+ },
+ {
+  "name": "cap rounded",
+  "file": "packages/sim/src/businesses/community.ts",
+  "from": " return lots*bps+Math.floor((total-lots*1e4)*bps/1e4);",
+  "to": " return lots*bps+Math.round((total-lots*1e4)*bps/1e4);",
+  "tests": [
+   "packages/sim/test/community-limit.test.ts"
+  ]
+ },
+ {
+  "name": "loan never matures",
+  "file": "packages/sim/src/businesses/community-book.ts",
+  "from": "age>=h.months?balance:",
+  "to": "age>h.months?balance:",
+  "tests": [
+   "packages/sim/test/community-book.test.ts"
+  ]
+ },
+ {
+  "name": "principal during the draws",
+  "file": "packages/sim/src/businesses/community-book.ts",
+  "from": "=>age<=quiet(q,h)?0:",
+  "to": "=>age<quiet(q,h)?0:",
+  "tests": [
+   "packages/sim/test/community-book.test.ts"
+  ]
+ },
+ {
+  "name": "interest from a failed fund",
+  "file": "packages/sim/src/businesses/community-book.ts",
+  "from": "   if(h.late||h.owed){",
+  "to": "   if(h.late){",
+  "tests": [
+   "packages/sim/test/community-book.test.ts"
+  ]
+ },
+ {
+  "name": "charge-off twice",
+  "file": "packages/sim/src/businesses/community-book.ts",
+  "from": "    if(h.late===late){const gone",
+  "to": "    if(h.late>=late){const gone",
+  "tests": [
+   "packages/sim/test/community-book.test.ts"
+  ]
+ },
+ {
+  "name": "insured part lost",
+  "file": "packages/sim/src/businesses/community-book.ts",
+  "from": "const paid=Math.min(insured,h.balance)",
+  "to": "const paid=0*Math.min(insured,h.balance)",
+  "tests": [
+   "packages/sim/test/community-book.test.ts"
+  ]
+ },
+ {
+  "name": "failed deposit back a month early",
+  "file": "packages/sim/src/businesses/community-book.ts",
+  "from": "    if(h.late>workout){",
+  "to": "    if(h.late>=workout){",
+  "tests": [
+   "packages/sim/test/community-book.test.ts"
+  ]
+ },
+ {
+  "name": "draw a month early",
+  "file": "packages/sim/src/businesses/community-book.ts",
+  "from": "Math.floor((month-h.opened)/q.loan.interval)+1);",
+  "to": "Math.floor((month-h.opened+1)/q.loan.interval)+1);",
+  "tests": [
+   "packages/sim/test/community-book.test.ts"
+  ]
+ },
+ {
+  "name": "draw without the cash",
+  "file": "packages/sim/src/businesses/community-book.ts",
+  "from": "  if(n>raw){missed+=n;return h;}",
+  "to": "",
+  "tests": [
+   "packages/sim/test/community-book.test.ts"
+  ]
+ },
+ {
+  "name": "new holdings while a draw waits",
+  "file": "packages/sim/src/businesses/community-book.ts",
+  "from": "missed?'Draws waiting for cash':",
+  "to": "",
+  "tests": [
+   "packages/sim/test/community-book.test.ts"
+  ]
+ },
+ {
+  "name": "corporation promises more than it has",
+  "file": "packages/sim/src/businesses/community-book.ts",
+  "from": "const firsts=add(deals,d=>first(d.amount,d.offer.draws)),needs=x.own?",
+  "to": "const firsts=add(deals,d=>first(d.amount,d.offer.draws)),needs=!x.own?",
+  "tests": [
+   "packages/sim/test/community-book.test.ts"
+  ]
+ },
+ {
+  "name": "part of an order taken",
+  "file": "packages/sim/src/businesses/community-book.ts",
+  "from": "  if(why||!o)refusals.push({offer:t.offer,by:'order',reason:why});",
+  "to": "  if(!o)refusals.push({offer:t.offer,by:'order',reason:why});",
+  "tests": [
+   "packages/sim/test/community-book.test.ts"
+  ]
+ },
+ {
+  "name": "promised cash taken home",
+  "file": "packages/sim/src/businesses/settle.ts",
+  "from": " - earmarked(s.entityBooks, x.scope);",
+  "to": ";",
+  "tests": [
+   "packages/sim/test/community-cash.test.ts"
+  ]
+ },
+ {
+  "name": "severance every month",
+  "file": "packages/sim/src/businesses/community.ts",
+  "from": " const payroll=stage==='after'?0:",
+  "to": " const payroll=stage==='after'?wages:",
+  "tests": [
+   "packages/sim/test/community-cash.test.ts"
+  ]
+ },
+ {
+  "name": "allowance not in the tax difference",
+  "file": "packages/sim/src/bank/tax.ts",
+  "from": "(bank.community?.allowance??0)+propertyWrittenDown",
+  "to": "propertyWrittenDown",
+  "tests": [
+   "packages/sim/test/community-readers.test.ts"
+  ]
+ },
+ {
+  "name": "deposits weighed whole",
+  "file": "packages/sim/src/businesses/community-book.ts",
+  "from": "weight:q.weights.deposit}",
+  "to": "weight:1}",
+  "tests": [
+   "packages/sim/test/community-book.test.ts",
+   "packages/sim/test/community-readers.test.ts"
+  ]
+ },
+ {
+  "name": "group misses the corporation",
+  "file": "packages/sim/src/corporate/capital.ts",
+  "from": ", ...(books.community ?? [])]",
+  "to": "]",
+  "tests": [
+   "packages/sim/test/community-readers.test.ts"
+  ]
+ },
+ {
+  "name": "undrawn missing from the leverage test",
+  "file": "packages/sim/src/bank/capital.ts",
+  "from": " + (bank.community ? bank.community.unfunded + bank.community.promisedBelow : 0)",
+  "to": "",
+  "tests": [
+   "packages/sim/test/community-readers.test.ts"
+  ]
+ },
+ {
+  "name": "deposits no earning asset",
+  "file": "packages/sim/src/game/reporting.ts",
+  "from": "\n    + balance(catalog.config.community.accounts.deposits);",
+  "to": ";",
+  "tests": [
+   "packages/sim/test/community-readers.test.ts"
+  ]
+ },
+ {
+  "name": "late loans missing from the group check",
+  "file": "packages/sim/src/corporate/validation.ts",
+  "from": "+(row.bank.community?.allowance??0) ||",
+  "to": " ||",
+  "tests": [
+   "packages/sim/test/community-cash.test.ts"
+  ]
+ },
+ {
+  "name": "tax paid without cash",
+  "file": "packages/sim/src/businesses/settle.ts",
+  "from": " || s.entityBooks?.communities?.some((d) => d.id === x.scope);",
+  "to": ";",
+  "tests": [
+   "packages/sim/test/community-cash.test.ts"
+  ]
+ },
+ {
+  "name": "register not checked on load",
+  "file": "packages/sim/src/businesses/community-validation.ts",
+  "from": "!same(r.book,h.book)||",
+  "to": "",
+  "tests": [
+   "packages/sim/test/community-cash.test.ts"
+  ]
+ },
+ {
+  "name": "offers taken twice by two desks",
+  "file": "packages/sim/src/businesses/community-book.ts",
+  "from": "  if(i%desks!==desk||u()",
+  "to": "  if(u()",
+  "tests": [
+   "packages/sim/test/community-book.test.ts"
+  ]
+ }
 ]

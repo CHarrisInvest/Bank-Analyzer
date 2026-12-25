@@ -233,11 +233,17 @@ export function creditQualityView(catalog: Catalog, regional: RegionalModel | nu
       return { id, nation, bank };
     });
   }
+  // Loans to community development funds are no product's: they join the totals here.
+  const community = state.bank.community;
+  if (community) {
+    loans += community.loans;
+    behind.nonaccrual += community.late / CENTS;
+  }
   const concentration = bankConcentration(catalog, state);
   const guidance = model.config.concentration;
   const sum = (values: Float64Array) => values.reduce((total, amount) => total + amount, 0);
-  const chargedOff = sum(book.chargedOff);
-  const recovered = sum(book.recovered);
+  const chargedOff = sum(book.chargedOff) + (community?.chargedOff ?? 0);
+  const recovered = sum(book.recovered) + (community?.recovered ?? 0);
   const forUnfunded = sum(book.provisionUnfunded);
   const limits = catalog.config.player.allowance;
   return {
@@ -249,7 +255,7 @@ export function creditQualityView(catalog: Catalog, regional: RegionalModel | nu
     chargeOffRate: ratio(annualized(chargedOff - recovered, 1), loans),
     expectedRate: ratio(expected, loans),
     overCycle: loans > 0 ? cycle / loans : 0,
-    allowance: { begin: sum(book.allowanceBegin) / CENTS, provision: (sum(book.provision) - forUnfunded) / CENTS, chargedOff: chargedOff / CENTS, recovered: recovered / CENTS, end: sum(book.allowance) / CENTS },
+    allowance: { begin: (sum(book.allowanceBegin) + (community ? community.allowance - community.provision + community.chargedOff - community.recovered : 0)) / CENTS, provision: (sum(book.provision) - forUnfunded + (community?.provision ?? 0)) / CENTS, chargedOff: chargedOff / CENTS, recovered: recovered / CENTS, end: (sum(book.allowance) + (community?.allowance ?? 0)) / CENTS },
     unfunded: { reserve: sum(book.unfunded) / CENTS, provision: forUnfunded / CENTS, commitments: sum(undrawn) / CENTS, drawn: sum(book.drawn) / CENTS },
     settings: { ...state.settings.allowance },
     limits: { lowestOverlay: limits.lowestOverlay, highestOverlay: limits.highestOverlay, forecastQuarters: model.config.allowance.forecastQuarters, reversionQuarters: model.config.allowance.reversionQuarters },
