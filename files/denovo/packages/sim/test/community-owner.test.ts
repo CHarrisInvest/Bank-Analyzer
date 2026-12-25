@@ -176,5 +176,12 @@ describe('a corporation that earns',()=>{
   row.tax.federal.unpaid=5;row.late={federal:5,state:0};
   expect(finding(e.catalog,s,desk(s))).toBe(true);
   expect(b.refused(s,b.act(s,'restart',1))).toBe(true);
+  // Its owner may still give it any sum, and takes nothing home.
+  expect([ceiling(s),b.refused(s,b.fund(s,'distribute',1,1)),b.refused(s,b.fund(s,'advance',2000000,1)),b.refused(s,b.fund(s,'capitalize',LARGE,1))]).toEqual([0,true,true,false]);
+  // Nor in the month its agreement runs out, which the lock would suspend it for.
+  const last=e.load(earning);
+  expect([ceiling(last)>0,b.refused(e.load(earning),b.fund(last,'distribute',1,1))]).toEqual([true,false]);
+  desk(last).expires=last.meta.monthIndex;
+  expect([ceiling(last),b.refused(last,b.fund(last,'distribute',1,1)),b.refused(last,b.fund(last,'advance',2000000,1))]).toEqual([0,true,true]);
  });
 });
