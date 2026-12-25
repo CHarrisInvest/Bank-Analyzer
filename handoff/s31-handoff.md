@@ -73,9 +73,9 @@ In every chain the new name stands beside `insurer`.
 | The four golden hashes | Unchanged, on versions 112 / 55 |
 | eslint on every changed file; types of `config`, `sim` and `web` | Clean |
 | `pnpm sim:run --title-example` twice | Same bytes |
-| Deliberate errors | 32: 26 caught at first. Six lived for want of a test; each now has one and is caught |
+| Deliberate errors | 32: 24 caught at first. Eight lived for want of a test; each now has one and is caught |
 | Random play | 38 seeds, 40 to 70 months, a save and reload each month: none bad. Cash, files and loans reckoned again by the probe |
-| Pairs | A sample only: 39 taken, none bad. The whole set is for GitHub (78 of the lines of `play.txt`) |
+| Pairs | A sample only: 35 taken, none bad. The whole set is for GitHub (78 of the lines of `play.txt`) |
 | Altered fields | A third and a quarter of the fields: only the known limit loads |
 
 Not run: the full suite, other stages' examples, the insurer's other test files, `pnpm verify`, W13, any game on the supplied data, most of `play.txt`.
