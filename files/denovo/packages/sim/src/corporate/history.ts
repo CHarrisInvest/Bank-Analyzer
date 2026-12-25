@@ -12,6 +12,7 @@ import { undrawnByProduct } from '../credit/draws';
 import type { GameState } from '../game/state';
 import { LATE, LATE_SLOTS } from '../kernels/loan-grid';
 import { parentCatalog } from './books';
+import type { BankCommunity } from '../businesses/community';
 
 const loanInvestment = new Set(['community.loan','community.recovered',
   'trust.sale','trust.principal','equipment.invest','loans.matured', 'loans.originated', 'loans.drawn', 'loans.principalRepaid',
@@ -160,7 +161,9 @@ function bankDetail(catalog: Catalog, state: GameState) {
     htm: securities.par[securityLadder(i,'htm')] as number }));
   const face=state.bank.finance.holdings.reduce((v,h)=>v+h.par,0);
   if(face)holdings.push({id:'sub_debt_banks',afs:face,htm:0});
-  return { credit, holdings, hedges: hedgeTotals(hedges), capital: structuredClone(capital), assessment: state.insurance.monthAssessed };
+  // What the bank itself holds in community development stands beside the products: it is none of them.
+  const { items: _items, holdings: _holdings, ...community } = state.bank.community ?? { items: [], holdings: [] };
+  return { ...(state.bank.community ? { community: community as Omit<BankCommunity, 'items' | 'holdings'> } : {}), credit, holdings, hedges: hedgeTotals(hedges), capital: structuredClone(capital), assessment: state.insurance.monthAssessed };
 }
 
 /** Settlement belongs to the prior estimate. April also clears frozen December

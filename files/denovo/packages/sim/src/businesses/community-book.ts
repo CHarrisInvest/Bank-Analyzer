@@ -1,4 +1,5 @@
 import {COMMUNITY_KINDS,type communityConfig,type CommunityKind,type CommunityOrder,type CommunityPolicy,type CommunityTake} from '@denovo/config';
+import type {RiskWeightedItem} from '../bank/capital';
 import {treasuryYield,type MarketRates} from '../bank/market-rates';
 import {roundHalfAway as round} from '../core/money';
 import {MONTHS_PER_YEAR as YEAR} from '../core/time';
@@ -193,11 +194,11 @@ export function drawable(q:Rules,rates:MarketRates|null,o:Offer){
 }
 
 /** What the register weighs (10 §3): loans at their own weight, more once three months late, deposits as claims on a bank, a claim on a failed one like any other asset, and promises at what counts of them. */
-export function riskItems(q:Rules,book:readonly Holding[],id:string,late:number){
+export function riskItems(q:Rules,book:readonly Holding[],id:string,late:number):RiskWeightedItem[]{
  const past=overdue(q,book),claim=add(book,h=>h.kind==='deposit'&&h.late?h.balance:0),open=round(promised(book)*q.weights.undrawn);
  return [{id:id+':loans',exposure:carried(book,'loan')-past,weight:1},{id:id+':late',exposure:past,weight:late},
   {id:id+':deposits',exposure:carried(book,'deposit')-claim,weight:q.weights.deposit},{id:id+':claims',exposure:claim,weight:q.weights.claim},
-  {id:id+':undrawn',exposure:open,weight:1,offBalance:true}].filter(x=>x.exposure);
+  {id:id+':undrawn',exposure:open,weight:1,offBalance:true as const}].filter(x=>x.exposure);
 }
 /** Months of interest only that a paying loan still has, and months until it or a deposit is repaid, counted from the start of `month`. */
 export const runs=(q:Rules,h:Holding,month:number)=>({quiet:Math.max(0,h.opened+quiet(q,h)-month+1),until:Math.max(0,h.opened+h.months-month+1)});

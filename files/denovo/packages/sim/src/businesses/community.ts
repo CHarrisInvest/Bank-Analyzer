@@ -1,5 +1,6 @@
 import {communityLines,communityOrder,type BusinessCase,type CommunityOrder,type CommunityPolicy,type EntityOrder} from '@denovo/config';
 import {credit,debit,post,type Ledger} from '../accounting/ledger';
+import type {RiskWeightedItem} from '../bank/capital';
 import type {Catalog} from '../bank/catalog';
 import {lendingLimits} from '../bank/material';
 import {netAssets} from '../bank/measures';
@@ -46,7 +47,7 @@ export interface Desk {
 export interface BankCommunity {
  loans:number;deposits:number;late:number;allowance:number;unfunded:number;/** The same of its corporations: promises alone. */promisedBelow:number;
  chargedOff:number;recovered:number;provision:number;
- items:{id:string;exposure:number;weight:number;offBalance?:boolean}[];/** What of `items` stands on the balance sheet of a corporation, not of the bank. */below:number;
+ items:RiskWeightedItem[];/** What of `items` stands on the balance sheet of a corporation, not of the bank. */below:number;
  holdings:Holding[];
 }
 
@@ -84,7 +85,7 @@ const paidIn=(o:EntityOrder)=>o.action==='capitalize'||o.action==='advance'?o.am
  * itself, so that no dollar counts twice and no promise is left out. Everything signed counts from its signature.
  * An advance counts in the month `lent`: it is repaid before the next one's orders.
  */
-export function welfareCount(c:Catalog,s:GameState,orders:readonly EntityOrder[]=s.entityBooks?.pending??[],lent=s.meta.monthIndex){
+export function welfareCount(c:Catalog,s:GameState,orders:readonly EntityOrder[]=s.entityBooks?.pending??[],lent:number=s.meta.monthIndex){
  const desks=s.entityBooks?.communities??[];
  let direct=0,within=0;
  for(const b of s.businesses.cases){
@@ -314,7 +315,7 @@ export function settleCommunity(c:Catalog,s:GameState,draw:(()=>number)|null,own
  return asked;
 }
 function stands(c:Catalog,s:GameState,d:Desk,month:number,holder:ReturnType<typeof holderOf>,r:Paid&{book:Holding[];reserve:number}){
- const held=(copy:GameState):GameState=>({...copy,entityBooks:copy.entityBooks&&{...copy.entityBooks,communities:(copy.entityBooks.communities??[]).map(x=>
+ const held=(copy:GameState):GameState=>({...copy,entityBooks:{...(copy.entityBooks as EntityBooks),communities:(copy.entityBooks?.communities??[]).map(x=>
   x.id===d.id&&x.plan?{...x,plan:{...x.plan,reserve:r.reserve,deals:[],work:{...x.plan.work,book:r.book}}}:x)}});
  if(holder!=='parentSub'){
   const ledger=workingCopy(s.bank.ledger),copy=held({...s,bank:{...s.bank,ledger}});

@@ -1,5 +1,6 @@
 import type {SwapPositions} from '../businesses/swaps';
 import type {BankInventory} from '../businesses/capital-markets';
+import type {BankCommunity} from '../businesses/community';
 import {held} from '../businesses/capital-markets-book';
 import type {position} from '../businesses/securitization';
 import {openingFinance,type Finance} from '../corporate/terms';
