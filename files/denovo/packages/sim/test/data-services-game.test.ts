@@ -452,6 +452,13 @@ describe('exit, forecasts and saves',()=>{
   // The line may open again as a new case.
   expect(engine.submitDecisions(s,{business:{id:2,month:s.meta.monthIndex,action:'launch',terms}}).ok).toBe(true);
  });
+ it('is in a forecast up to the month it closes in, and not again after it',()=>{
+  const s=fresh();
+  sign(s,{business:{id:1,month:s.meta.monthIndex,action:'runoff'}});
+  const from=s.meta.monthIndex,rows=engine.forecast(s,{months:12}).businesses.map((m,k)=>[from+k,m[0]?.dataServices?.month??null] as const),done=need(rows.findLast(x=>x[1]!==null))[0];
+  expect(done).toBeLessThan(from+11);
+  expect(rows).toEqual(rows.map(([month])=>[month,month<=done?month:null]));
+ });
  it('counts no client’s deposit as cash of its own, and sends a suspended business that owes nobody no capital',()=>{
   const s=fresh(base);
   send(s,{signs:ask(s,{accounts:33600}).map(paper)});

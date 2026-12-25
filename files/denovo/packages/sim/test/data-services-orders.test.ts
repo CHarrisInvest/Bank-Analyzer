@@ -1,9 +1,11 @@
 import {describe,expect,it} from 'vitest';
-import type {GameState} from '../src/index';
+import {CRA_RATINGS} from '@denovo/config';
+import {money,type GameState} from '../src/index';
 import {servicesBehind} from '../src/businesses/data-services';
 import {exposure} from '../src/businesses/powers';
 import {periodRecord} from '../src/accounting/ledger';
-import {asking,bench,CAPITAL,child,desk,last,need,paper,rent,route,terms,windDown,with_} from '../bin/data-services';
+import {asking,bench,CAPITAL,child,desk,last,need,paper,QUIET,rent,route,terms,windDown,with_} from '../bin/data-services';
+import {setup} from '../bin/servicing';
 
 /** A processor paid ten times the usual price, so that it soon earns, in a world where nothing goes wrong but what the test does. */
 const quiet={convert:{slip:1e-12},outage:{annual:1e-12},leave:{cause:1e-12,term:1e-12,recession:1e-12},failure:{annual:1e-12,stress:1e-12}} as const;
@@ -95,6 +97,30 @@ describe('the cure of a stop',()=>{
   const kept=again(s);play(s);play(kept);
   expect([s.businesses.cases[0]?.status,last(s).input.reason]).toEqual(['effective','']);
   expect(engine.hash(kept)).toBe(engine.hash(s));
+ });
+ it('is judged by the board without the opening it has paid, where that is over a tenth of the parent’s equity, and by nothing less',()=>{
+  // A bank of $16 million and its holding company, which sells shares: over $20 million as it launches, under it once the opening and the first losses are gone.
+  const x=bench(QUIET),s=x.engine.newGame({...setup,charter:'national',commonStock:money.fromDollars(2000000),surplus:money.fromDollars(14000000)}),month=()=>s.meta.monthIndex;
+  x.sign(s,{modes:{securities:'manual',funding:'manual',staffing:'manual'},spareCash:'reserves',securitiesPolicy:{targetCashShareOfAssets:.25},filings:{bhc:true}});x.play(s,4);
+  const price=need(x.engine.common(s).prices.find(p=>p.action==='placement')?.quote).price;
+  x.sign(s,{common:{action:'placement',authorized:true,issuer:2,shares:12000000,price,minimum:1,settle:month()+2}});x.play(s,4);
+  s.supervision.ratings.fill(1);s.cra.ratings[0]=CRA_RATINGS.indexOf('outstanding')+1;s.supervision.nextExam=200;s.supervision.reportDue=-1;
+  x.sign(s,{business:{id:1,month:month(),action:'launch',terms}});x.play(s);x.clear(s);
+  const free=()=>need(need(x.engine.businesses(s).cases[0]).dataServices).free,pay=(action:'capitalize'|'commit',amount:number)=>{x.sign(s,{entityOrders:[{id:1,month:month(),action,amount}]});x.play(s);};
+  pay('capitalize',Math.min(200000000,free()));pay('capitalize',Math.min(200000000,free()));pay('commit',exposure(route));
+  while(s.businesses.cases[0]?.status==='effective')x.play(s);
+  for(let i=0;servicesBehind(s,1);i++){if(i>9)throw Error('No cure');pay('capitalize',Math.min(free(),60000000));}
+  const load=()=>x.engine.load(x.engine.save(s)),restart=(t:GameState)=>x.engine.submitDecisions(t,{business:{id:1,month:month(),action:'restart'}}).ok;
+  // The board's own confidence still counts: with none it refuses.
+  const doubted=load();doubted.governance.sentiment=0;
+  expect(restart(doubted)).toBe(false);
+  expect(restart(s)).toBe(true);
+  const minute=need(s.governance.minutes.at(-1));
+  expect(minute.equity).toBeLessThan(10*exposure(route));
+  // What it costs is told as it was, and the limit is a tenth of the parent's equity.
+  expect([minute.proposal.cost,minute.decision,minute.accepted]).toEqual([exposure(route),'approved',true]);
+  const kept=load();x.play(s);x.play(kept);
+  expect([s.businesses.cases[0]?.status,x.engine.hash(kept)]).toEqual(['effective',x.engine.hash(s)]);
  });
 });
 
