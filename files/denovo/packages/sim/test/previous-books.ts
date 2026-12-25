@@ -104,13 +104,13 @@ export function beforeInsurance(s: GameState) {
     periods:ledger.periods.map(p=>({...p,activity:shrink(p.activity),closing:shrink(p.closing)}))}}};
 }
 
-// 25 December 2026, 9.30. Prove the four community development columns idle: deposits at such banks, loans to such funds, and the interest on each.
+// 25 December 2026, 9.30. Prove the five community development columns idle: deposits at such banks, loans to such funds, shares of tax credit funds, and the interest on the first two.
 // They stand just before the eleven of the insurer: apply this first.
 export function beforeCommunity(s: GameState) {
   const shrink=(v:Float64Array)=>{
-    const at=v.length-22,out=new Float64Array(v.length-4);
-    if(v.slice(at,at+4).some(n=>n!==0))throw Error('Nonzero community development ledger');
-    out.set(v.slice(0,at));out.set(v.slice(at+4),at);
+    const at=v.length-23,out=new Float64Array(v.length-5);
+    if(v.slice(at,at+5).some(n=>n!==0))throw Error('Nonzero community development ledger');
+    out.set(v.slice(0,at));out.set(v.slice(at+5),at);
     return out;
   };
   if(s.entityBooks?.communities||s.bank.community)throw Error('Unexpected community development desk');

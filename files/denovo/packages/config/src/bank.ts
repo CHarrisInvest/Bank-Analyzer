@@ -5,6 +5,7 @@ import {capitalMarkets} from './capital-markets';
 import {investmentBank} from './investment-bank';
 import {insurerConfig} from './insurer';
 import {communityConfig} from './community';
+import {taxCreditsConfig,type TaxCreditsConfig} from './tax-credits';
 import {securitization} from './securitization';
 import {merchant} from './merchant';
 import {baas} from './baas';
@@ -150,6 +151,8 @@ export interface BankConfig {
   readonly insurer:typeof insurerConfig;
   /** Catalog 37: loans to community development funds, deposits at community development banks, and the public welfare limit. */
   readonly community:typeof communityConfig;
+  /** Federal rules of the credits such funds bring (17 §2). */
+  readonly taxCredits:TaxCreditsConfig;
   readonly syndications:typeof syndications;
   readonly securitization:typeof securitization;
   readonly equipment:typeof equipmentConfig;
@@ -267,6 +270,7 @@ export const bankConfig: BankConfig = {
   investmentBank,
   insurer:insurerConfig,
   community:communityConfig,
+  taxCredits:taxCreditsConfig,
   syndications,
   securitization,
   equipment:equipmentConfig,
