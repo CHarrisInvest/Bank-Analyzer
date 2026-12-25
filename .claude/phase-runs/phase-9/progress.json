@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1059,
+  "sequence": 1060,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-25T20:39:07.828Z"
+    "heartbeat": "2026-12-25T20:40:17.686Z"
   },
   "base": "06e7a26c436538de65400e2eaa087b21d2746f0b",
   "candidate": "bc717199275df2d935dec36700ae2bcd88dd3ef0",
@@ -460,6 +460,13 @@
       "blob": "e35613d763d64d9404b8222db233925372de4593",
       "bytes": 442,
       "sha256": "4d2246bd9a3f79f4e3c06e235075194cbae87d30df854385b7e2313ecd6106eb"
+    },
+    {
+      "path": "owner-answer-contest-rule.md",
+      "mode": "100644",
+      "blob": "9cdcac70716178abbd65692cf51b5b092af77da0",
+      "bytes": 928,
+      "sha256": "773f96e69c26f2e2d062071950cc1d27ccb18ebf28beb5f4c0e6b0b9d431f16e"
     },
     {
       "path": "owner-answer-fhc-support.md",
@@ -5614,6 +5621,13 @@
       "sha256": "481659cc72cfea8bf4890bca73b9606ce6464842b6a07d04eb26ae3798937236"
     },
     {
+      "path": "s34-u7-handoff.md",
+      "mode": "100644",
+      "blob": "ee0b3fd92b1caadd552d0dd02d487e63d6182050",
+      "bytes": 7544,
+      "sha256": "d2eb075679423d02759a99b7e04c6ddd365f1982f3cfabfadb59f9369ab64087"
+    },
+    {
       "path": "tool-clock.sh.txt",
       "mode": "100644",
       "blob": "3038d3fa6a94ae5305db9424b40b90fe919e0333",
@@ -5776,7 +5790,8 @@
       "Stage 34 unit U3, the other banks' businesses, handed in READY (052419f8; s34-u3-handoff.md, s34-u3.patch.txt). A rule of the contest was changed after a 20-year result had been seen, said openly by the builder: put to an independent reviewer in a session of its own, and to be told to the owner. U7 goes on.",
       "Stage 34 part 1: all four repairs built (43e35a56, 5dc45a77, 2a86ae14, 9e28188f), handoff being written. Games of the first two (s34-games1.md): quarter to month 36 $53,288, $53,383, $60,437; ten years $8.09M, $8.03M, $8.35M.",
       "Stage 34 part 1 handed in READY (3854e627; s34-p1-handoff.md, s34-p1.patch.txt); early review in a session of its own, GitHub started. Repairs 3 and 4 leave the standard game's hash as it was; the eight fixed checks pass with all four; construction loans offered: stopped at month 19 before, 36 months after (s34-games2.md). Owner: the three kinds of desk that still lose missed interest are mended in part 2 (owner-answer-three-desks.md).",
-      "Stage 34 unit U3: early review FAIL on three small findings (s34-u3-review.md), one batch sent to its session. The contest rule changed after a result was seen goes to the owner."
+      "Stage 34 unit U3: early review FAIL on three small findings (s34-u3-review.md), one batch sent to its session. The contest rule changed after a result was seen goes to the owner.",
+      "Owner, 25 December 2026: the second version of the other banks' contest rule stays for all three kinds of business, its weakness and both sets of results recorded (owner-answer-contest-rule.md). Unit U7 handed in READY (ae297bc1; s34-u7-handoff.md); it closes no business in ten years on the supplied data with the frozen figures: logged for Phase 12."
     ],
     "assumptions": [],
     "reviewFindings": [
@@ -5824,8 +5839,8 @@
     "ciCheck": null,
     "nextAction": "p1, p2 and v1 on tree 26a39761; GitHub; records; W13; chain on GitHub; commit"
   },
-  "parent": "3ec3eeb3640a0d01b5524af0359b5f44f3211e79",
+  "parent": "4f7a2350e87d0d29320850a5c6cda78a171b59e0",
   "event": "save",
-  "nonce": "48284699-5971-4a0b-b7fa-39ded4a5753c",
-  "recordedAt": "2026-12-25T20:39:07.828Z"
+  "nonce": "29b24292-1dd9-40db-b253-6c7103c46e97",
+  "recordedAt": "2026-12-25T20:40:17.686Z"
 }

@@ -1,0 +1,4 @@
+# Owner's answer, 25 December 2026, about 20:45 UTC: how clients choose among the other banks (Stage 34, U3)
+Told: the builder changed a rule of the contest after seeing a 20-year result (no figure was changed); an independent reviewer found the first version wrong in itself for trust, the second in line with the player's contests for brokerage and insurance, and a real choice for home lending; five banks' share at year 20: 82.3% before the work, 40.4% with the first version, 34.4% with the second; the second's weakness, that a bank which grows a lot is still chosen partly by its size of 2026.
+Asked: keep the second version? Recommended: yes, for all three, with the weakness and both sets of results recorded. The owner: "Handle as recommended".
+Also told, to be logged for Phase 12: with the frozen figures no other bank closed a business in ten years on the supplied data (U7); trading income stands flat in dollars.
