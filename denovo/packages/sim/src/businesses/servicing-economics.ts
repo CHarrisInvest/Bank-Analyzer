@@ -276,7 +276,7 @@ export function servicingEconomics(c: Catalog, s: GameState, b: BusinessCase, d?
       ? allocate(unpack(c, a), a.method).filter((f) => f.entity > 0 && f.product === 'business.' + b.id)
       : [];
   });
-  const annual = 12 / Math.max(1, facts.length);
+  const annual = 12 / Math.max(1, history.filter((x) => s.management.history[x.month]).length);
   const revenue = round(annual * facts.reduce((n, f) => n + f.noninterestIncome, 0));
   const profit = round(annual * facts.reduce((n, f) => n + f.pretax, 0));
   const quality = h?.stock ? 1 - h.late / h.stock : 0,

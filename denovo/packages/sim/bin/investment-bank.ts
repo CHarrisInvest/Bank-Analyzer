@@ -6,7 +6,7 @@ import {bankConfig,CRA_RATINGS,type BankConfig,type BankerMandate,type BusinessT
 import type {EngineAssets,GameState} from '../src/index';
 import type {Mandate} from '../src/businesses/capital-markets-book';
 import {exposure} from '../src/businesses/powers';
-import {bench,cycle,desk,exit,health,last,loss,need,rowOf,studied,wouldShare} from './capital-markets';
+import {bench,commonShare,cycle,desk,exit,health,last,loss,need,rowOf,studied} from './capital-markets';
 import {agreeMandate,bankOf,inShort,kindsAlone,MANDATES,free,sweepMandates,tally} from './capital-markets-study';
 import {setup} from './servicing';
 
@@ -74,13 +74,13 @@ export function example(){
  b.sign(s,order(s,{policy:bounds}));
  const through=cycle(b,s,line);
  b.play(s,24);
- const view=need(b.engine.businesses(s).cases[0]?.banking),costs=wouldShare(b,s,line),c=b.engine.catalog,rates=need(setup.rates),dealer=bankConfig.dealer;
+ const view=need(b.engine.businesses(s).cases[0]?.banking),costs=commonShare(b,s,line),c=b.engine.catalog,rates=need(setup.rates),dealer=bankConfig.dealer;
  const bank=(assets:number,more:number)=>bankOf(assets,{cash:free(b.engine.catalog,assets),headroom:free(b.engine.catalog,assets),shared:more,setup:route.platformCents+dealer.filing,funding:0,rates});
  const base={mandates:Number(MANDATES.mandates[1]),fees:1,unsold:Number(MANDATES.unsold[1]),bankers:1,stress:false};
  return [{line,capital:need(s.bank.capital).cet1Ratio,signed:{deals:signed.deals,placed:signed.placed,inventory:signed.inventory,engagements:signed.engagements,fee:signed.fee,trading:signed.trading},
   months:desk(s).history.slice(-24).map(rowOf),health:health(b,s,line),netCapital:view.netCapital,ownCapital:view.capital,valuation:view.valuation,cycle:through,
   loss:(()=>{const x=still.working();return loss(still,x,()=>ask(x,{ask:'corporate'},{ask:'equity'}).map(take));})(),exit:exit(b,s),
-  study:{...studied(costs,more=>({...tally(sweepMandates(c,assets=>bank(assets,more))),base:inShort(agreeMandate(c,bank(Number(MANDATES.assets[1]),more),base))}),false),
+  study:{...studied(costs,more=>({...tally(sweepMandates(c,assets=>bank(assets,more))),base:inShort(agreeMandate(c,bank(Number(MANDATES.assets[1]),more),base))})),
    cases:MANDATES.mandates.flatMap(mandates=>MANDATES.fees.map(fees=>{const {z,bands}=agreeMandate(c,bank(Number(MANDATES.assets[1]),0),{...base,mandates,fees});return {mandates,fees,contribution:Math.round(z.unit.contribution),first:z.first,feesToBreakEven:z.breakEven===null?null:Math.round(z.breakEven),atOffer:z.atOffer,payback:z.sustained,hiring:z.stepped.crossings,...{annual:bands.annual,months:bands.months}};})),
    eachKindAlone:kindsAlone(c,bank(Number(MANDATES.assets[1]),0))}}];
 }
