@@ -64,3 +64,22 @@ In every chain the new name stands beside `insurer`.
 - Records: rows above; STATUS items 31 (money home) and 48 (tax that waits) now cover this company too.
 - To 33: joint shocks. 34: other banks' and outside title income. 35: screens. Phase 10: buying a title company.
 - Source check for the owner: 12 CFR 225.28(b)(2) on settlement services is recalled, not read.
+
+## Results
+| Check | Result |
+|---|---|
+| Stage's six test files and every config test | 224 passed in 42 files, on the final code |
+| 25 test files of what it touches (authority, profit, entity books, organization, holding capital, reporting, save, economy-game, mortgage, servicing, agency, four of the insurer's, tax geography) with all config tests | 634 of 635. The one failure was a test of this stage that looked a month late; it is mended and passes. No engine or config line has changed since |
+| The four golden hashes | Unchanged, on versions 112 / 55 |
+| eslint on every changed file; types of `config`, `sim` and `web` | Clean |
+| `pnpm sim:run --title-example` twice | Same bytes |
+| Deliberate errors | 32: 26 caught at first. Six lived for want of a test; each now has one and is caught |
+| Random play | 38 seeds, 40 to 70 months, a save and reload each month: none bad. Cash, files and loans reckoned again by the probe |
+| Pairs | A sample only: 39 taken, none bad. The whole set is for GitHub (78 of the lines of `play.txt`) |
+| Altered fields | A third and a quarter of the fields: only the known limit loads |
+
+Not run: the full suite, other stages' examples, the insurer's other test files, `pnpm verify`, W13, any game on the supplied data, most of `play.txt`.
+
+**Weak spots for a reviewer**: a file's date of closing follows the bank's loans oldest first, which is a reading where loans have waited; months before the last are proved against a mortgage desk's record and the company's ledger, but without a desk nothing else in a save holds them; an agency's `title` class is refused only because no agency contract can hold it.
+
+**Time**, about an hour: reading 15 minutes, code 15, tests and probes 25, waiting 5.

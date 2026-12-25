@@ -3,6 +3,7 @@ import {bankConfig,marketDynamicsConfig} from '@denovo/config';
 import type {GameState} from '../src/index';
 import {marketAssets} from '../bin/insurer-market';
 import {busyBench,desk,last,need,sells,titleBench} from '../bin/title-company';
+import {flowOf} from '../src/businesses/title-company';
 import {openMortgageDesk} from '../bin/title-company-cycle';
 
 const sum=(xs:readonly number[])=>xs.reduce((a,x)=>a+x,0),q=bankConfig.titleCompany;
@@ -26,7 +27,7 @@ describe('beside the bank’s mortgage desk (B1, B3)',()=>{
   // The desk stops taking applications, so that it may buy.
   sign(s,order(s,{limit:0}));play(s,2);expect(office(s).locked).toBe(0);
   sign(s,order(s,{channel:'correspondent',limit:400_000_000},{purchase:400_000_000}));play(s);
-  const h=last(s);expect(office(s).bought).toBeGreaterThan(0);expect([sum(h.opened),h.flow.closed,h.flow.lots]).toEqual([0,0,[]]);sound(s);
+  const h=last(s);expect(office(s).bought).toBeGreaterThan(0);expect([sum(h.opened),h.flow.closed,h.flow.lots]).toEqual([0,0,[]]);expect(flowOf(b.c,s,h.month).closed).toBe(0);sound(s);
   play(s);sound(s);expect(sum(last(s).closed)).toBe(0);
  });
  it('costs the desk nothing: its months are the same with and without the company’s files',()=>{

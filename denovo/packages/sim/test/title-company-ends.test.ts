@@ -105,6 +105,8 @@ it('refuses a save whose record was altered',()=>{
   (s:GameState)=>{d(s).seats=1;},(s:GameState)=>{d(s).book.held++;},(s:GameState)=>{need(d(s).book.claims[0]).due++;},(s:GameState)=>{d(s).paid--;},(s:GameState)=>{d(s).completed=20;},(s:GameState)=>{d(s).exit=20;},(s:GameState)=>{d(s).history.pop();},
   (s:GameState)=>{d(s).places=[{state:'NV',share:1}];},(s:GameState)=>{d(s).places.push({state:'NV',share:0});},(s:GameState)=>{d(s).licenses.push({state:'NV',filed:28,due:31,odds:1,granted:true,expires:55});},(s:GameState)=>{d(s).policy={...d(s).policy,share:.4};},
   (s:GameState)=>{need(s.entityBooks).titleCompanies=[];},(s:GameState)=>{delete need(s.entityBooks).titleCompanies;},(s:GameState)=>{need(last(s)).flow.left++;},
+  // What the bank's own books say of the last month, though it changes no file.
+  (s:GameState)=>{need(last(s).flow.lots[0]).refi+=1e-12;},
  ])expect(change(f),String(f)).toBe(false);
 });
 it('keeps a partner’s office and a company without policies whole over three years',()=>{

@@ -171,7 +171,7 @@
   "from": "if(closings){closings.exit=month;delete closings.pending;delete closings.change;}",
   "to": "if(closings)closings.exit=month;",
   "tests": [
-   "packages/sim/test/title-company-ends.test.ts"
+   "packages/sim/test/title-company-beside.test.ts"
   ]
  },
  {

@@ -1,12 +1,13 @@
 import {beforeEach,describe,expect,it,vi} from 'vitest';
 import type {GameState} from '../src/index';
-import {busyBench,child,desk,last,line,need,route,sells} from '../bin/title-company';
+import {busy,busyBench,child,desk,last,line,need,route,sells} from '../bin/title-company';
 import {dueOf} from '../src/businesses/title-company';
 
 // The month's mistakes written by hand: each at its whole size.
 let next:number[]=[];
 vi.mock('../src/businesses/title-company-book',async original=>({...await original<object>(),drawErrors:(_:unknown,closed:number)=>{const now=next.slice(0,closed);next=[];return now;}}));
 beforeEach(()=>{next=[];});
+const sum=(xs:readonly number[])=>xs.reduce((n,x)=>n+x,0);
 const b=busyBench(),{engine,play,sign}=b,month=(s:GameState)=>s.meta.monthIndex,cash=(s:GameState)=>b.balance(child(s).ledger,'1120'),row=(s:GameState)=>need(child(s).history.at(-1));
 const sound=(s:GameState)=>{
  const copy=engine.load(engine.save(s));expect(engine.hash(copy)).toBe(engine.hash(s));
@@ -39,6 +40,19 @@ describe('income tax that falls due with the cash gone',()=>{
   play(s);sound(s);expect(row(s).late).toBeUndefined();expect(dueOf(s,1,month(s))).toBe(0);
   sign(s,b.act(s,'restart'));play(s);sound(s);expect(line(s).status).toBe('effective');
  });
+ it('leaves the title insurer’s premiums whole when both fall in one month',()=>{
+  // Twice and a half the loans. In June it takes hardly a file, so that July's one closing brings less than the tax on June.
+  const l=busy.standin.loans,x=busyBench({...busy,standin:{...busy.standin,loans:{...l,annualDemandShareOfDeposits:{...l.annualDemandShareOfDeposits,res_1st_fixed30:2.5}}}});
+  const s=x.start({...sells,route:{...route,producers:2,platformCents:2_000_000}},8_000_000,6);
+  while(month(s)%12!==2)x.play(s);
+  for(const n of [18,18,18,40]){next=Array.from({length:n},()=>1_000_000);x.play(s);}
+  while(month(s)%12!==11)x.play(s);
+  x.sign(s,x.policy(s,{share:.004}));x.play(s,2);
+  const h=last(s),{late}=row(s);
+  expect(sum(h.closed)).toBe(1);expect(h.held).toBeGreaterThan(0);expect(late).toBeTruthy();
+  expect(x.balance(child(s).ledger,'1120')).toBe(h.held);expect(need(late).federal+need(late).state).toBeGreaterThan(0);
+  expect(x.engine.hash(x.engine.load(x.engine.save(s)))).toBe(x.engine.hash(s));x.play(s);expect(last(s).remitted).toBe(h.held);
+ },40_000);
  it('waits in a company that winds down, which closes only when it is paid or its bills are',()=>{
   const s=engine.load(struck);sign(s,b.act(s,'runoff'));play(s,2);sound(s);
   const due=dueOf(s,1,month(s));expect(due).toBeGreaterThan(0);

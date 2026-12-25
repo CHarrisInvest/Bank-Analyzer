@@ -1,7 +1,6 @@
 import {describe,expect,it} from 'vitest';
 import {bankConfig,titleCompanyMandate} from '@denovo/config';
 import type {BusinessTerms} from '@denovo/config';
-import type {GameState} from '../src/index';
 import {busy,busyBench,child,closes,desk,last,line,need,sells} from '../bin/title-company';
 import {emptyBook,moveFiles,openFiles,answer,earn,meanPart} from '../src/businesses/title-company-book';
 import {closersOf,flowOf,priceOf,type Close} from '../src/businesses/title-company';
@@ -55,6 +54,15 @@ describe('files follow the bank’s own closings (B1, B3, B5, B7)',()=>{
   sign(few,b.policy(few,{closers:0}));play(s,4);play(few,4);
   expect(last(few).opened).toEqual([0,0]);expect(sum(last(s).opened)).toBeGreaterThan(10);
   expect(few.bank.ledger.balances).toEqual(s.bank.ledger.balances);
+ });
+ it('leaves out what a partner of the bank made: those loans had their closing elsewhere',()=>{
+  const s=fresh();play(s);const p=c.loans.findIndex(x=>x.id==='res_1st_fixed30'),{closed}=flowOf(c,s,last(s).month);
+  s.bank.loans.sales.month.partnerLent[p]=10*T;expect(flowOf(c,s,last(s).month).closed).toBe(closed-10*T);
+ });
+ it('closes the files of the loans that were taken on first',()=>{
+  const old=moveFiles(bankConfig,5,plan,{lots:lots(20*T),closed:0,left:20*T},emptyBook(),0),both=moveFiles(bankConfig,6,{...plan,share:.2},{lots:lots(20*T),closed:0,left:40*T},{...emptyBook(),...old},0);
+  expect(both.open).toEqual([14,0]);
+  expect(moveFiles(bankConfig,7,plan,{lots:[],closed:20*T,left:20*T},{...emptyBook(),...both},0)).toMatchObject({closed:[10,0],open:[4,0]});
  });
  it('gives nothing to files of loans that were under way before it opened',()=>{
   const m=moveFiles(bankConfig,5,plan,{lots:[],closed:30*T,left:0},undefined,30*T);
