@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 893,
+  "sequence": 894,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-25T04:26:35.721Z"
+    "heartbeat": "2026-12-25T04:32:26.577Z"
   },
   "base": "204a2564c110d888860d9625e2e600e80d657f30",
   "candidate": "f2005aad1392c0baccced0b955a7789d694ba135",
@@ -4508,6 +4508,13 @@
       "sha256": "feca3a54e884a6bb4da802432eb81d94060f55135ca5a0dcf5401bf99615fbf9"
     },
     {
+      "path": "s31-v1-report-2.md",
+      "mode": "100644",
+      "blob": "653131c31381e03eeeb9b84e6b9a741ae5ad66b5",
+      "bytes": 13008,
+      "sha256": "9f95a91c636836dbd9237ac20f3e17713e469c5b434db0558e1219d4e3a570d4"
+    },
+    {
       "path": "s31-v1-report.md",
       "mode": "100644",
       "blob": "fed0bc4b8a128d45bb1c5d22295bcc14c5d57a06",
@@ -4810,7 +4817,8 @@
       "Stage 31, full review v1 on 88e5690f: FAIL on two findings in lockTitleCompanies (a hiring freeze stops the game; an order on closers given while stopped is accepted and never carried out); all else passes. Round 1 of 2 sent to the session that built it (s31-fix-1.md), 25 December 2026.",
       "Unit b of Stage 30 built and handed in READY (s30-b1-handoff.md), tree c4d155fa: full suite and probes on GitHub; whole-stage review by two fresh reviewers p1, p2 on side copy w30; integration records begun. Whole-stage correction rounds used: 0 of 2.",
       "Stage 31 round 1 handed in at 04:02 UTC (commit ce0f23e5, s31-fix-1-handoff.md): recheck by v1 and GitHub now; as it changes what is saved, the full review is repeated on the merged version after Stage 30, by a fresh reviewer, and covers the merge.",
-      "Whole-stage correction round 1 of 2 of Stage 30 opened 25 December 2026, about 04:20 UTC, one batch, each original builder its own part (s30-fix-w1.md)."
+      "Whole-stage correction round 1 of 2 of Stage 30 opened 25 December 2026, about 04:20 UTC, one batch, each original builder its own part (s30-fix-w1.md).",
+      "Stage 31 round 1 rechecked by v1 on ce0f23e5: PASS, nothing new (s31-v1-report-2.md). Next for 31: GitHub's play, then the merge onto Stage 30 with a fresh full review."
     ],
     "assumptions": [],
     "reviewFindings": [
@@ -4833,8 +4841,8 @@
     "ciCheck": null,
     "nextAction": "Unit a and unit b builders at work on s30-fix-w1.md; then GitHub, recheck; Stage 31 recheck by v1"
   },
-  "parent": "cc4861f0617d958bfa50a228f55ab2ea1b0e5fd8",
+  "parent": "76787c022be0a94a9ec369f563e29bfd444288e4",
   "event": "save",
-  "nonce": "223eaa2c-13d1-47d2-9f35-72052b46c253",
-  "recordedAt": "2026-12-25T04:26:35.721Z"
+  "nonce": "04fefc23-3a5e-4397-a783-a84c084907bd",
+  "recordedAt": "2026-12-25T04:32:26.577Z"
 }
