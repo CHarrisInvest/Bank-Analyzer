@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1069,
+  "sequence": 1070,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-25T21:02:58.419Z"
+    "heartbeat": "2026-12-25T21:04:25.382Z"
   },
   "base": "06e7a26c436538de65400e2eaa087b21d2746f0b",
   "candidate": "a65d0be68051da47d6410471e516e88b91373fa3",
@@ -5649,6 +5649,13 @@
       "sha256": "2de6142a4837337cdff6c8497b425244140544a73c1c142cad1b5f734d6f9575"
     },
     {
+      "path": "s34-u3-handoff-b.md",
+      "mode": "100644",
+      "blob": "29ae56ec59bc049168c464ce9c83aee99372ddea",
+      "bytes": 13543,
+      "sha256": "a3c4d8c1c44ec4afc39032f5d353c33e7b4005836e6efe5f5c517fd597b3ed73"
+    },
+    {
       "path": "s34-u3-handoff.md",
       "mode": "100644",
       "blob": "7bc440201339d461c8a7a74bf379e0cb65c48013",
@@ -5668,6 +5675,13 @@
       "blob": "bb90145692df3ed986eab9af6a05fe1f7cefac5b",
       "bytes": 135475,
       "sha256": "481659cc72cfea8bf4890bca73b9606ce6464842b6a07d04eb26ae3798937236"
+    },
+    {
+      "path": "s34-u37.patch.txt",
+      "mode": "100644",
+      "blob": "918d585ae6baeb489c6defdbfbb95dc510fd8488",
+      "bytes": 211811,
+      "sha256": "594a686951d798a19ef64173bbbbe02956937092a9a914a73e9760688199e553"
     },
     {
       "path": "s34-u7-handoff.md",
@@ -5842,7 +5856,8 @@
       "Stage 34 unit U3: early review FAIL on three small findings (s34-u3-review.md), one batch sent to its session. The contest rule changed after a result was seen goes to the owner.",
       "Owner, 25 December 2026: the second version of the other banks' contest rule stays for all three kinds of business, its weakness and both sets of results recorded (owner-answer-contest-rule.md). Unit U7 handed in READY (ae297bc1; s34-u7-handoff.md); it closes no business in ten years on the supplied data with the frozen figures: logged for Phase 12.",
       "Stage 34 part 1: early review of 3854e627: construction and capital PASS; reserve FAIL for tests only; interest FAIL on the investors' part of SBA loans (s34-p1-review.md). One batch sent, with the older tests that move by the change alone to be set again on the owner's word, each with its old figure. Two small questions of capital go to the owner.",
-      "Owner, 25 December 2026: the tangible equity ratio and the companies' allowance in Tier 2 are both mended in part 2 of Stage 34 (owner-answer-tangible-tier2.md)."
+      "Owner, 25 December 2026: the tangible equity ratio and the companies' allowance in Tier 2 are both mended in part 2 of Stage 34 (owner-answer-tangible-tier2.md).",
+      "Stage 34 units U3 (corrected, 25 minutes) and U7 at ee9a8b74 (s34-u3-handoff-b.md, s34-u37.patch.txt): recheck and review by the same independent session."
     ],
     "assumptions": [],
     "reviewFindings": [
@@ -5892,8 +5907,8 @@
     "ciCheck": null,
     "nextAction": "Five tests; W13; chain on GitHub on the final tree; records; commit Stage 32"
   },
-  "parent": "935745caf134ebd6bde4042b288febbefd76dc4f",
+  "parent": "804752a944cce19b57734d0432efaeafa5e29bdb",
   "event": "save",
-  "nonce": "46e89d4d-b3e7-46fd-b2d9-63c1b9120e65",
-  "recordedAt": "2026-12-25T21:02:58.419Z"
+  "nonce": "b261fcc8-09bc-4102-889b-752950212454",
+  "recordedAt": "2026-12-25T21:04:25.382Z"
 }
