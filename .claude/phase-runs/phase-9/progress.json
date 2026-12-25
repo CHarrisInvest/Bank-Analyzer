@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1108,
+  "sequence": 1109,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-25T23:39:00.272Z"
+    "heartbeat": "2026-12-25T23:42:41.336Z"
   },
   "base": "41129b21476af8cee75165e01edf85c3249983b5",
   "candidate": "29945d8ebb9d99e0313343c4ffeca3f79088bcbf",
@@ -6671,11 +6671,25 @@
       "sha256": "546ae37c944df7df29c495902724e2e5d04823081420b07c8fc0ebd31fe02866"
     },
     {
+      "path": "s34-u6-handoff-b.md",
+      "mode": "100644",
+      "blob": "e1362144dc55343aabae19394ed096e7188683b0",
+      "bytes": 20269,
+      "sha256": "ea34987d0be267925a9656584452fd73c80f32830e400ffa01e1faeffff1de25"
+    },
+    {
       "path": "s34-u6-handoff.md",
       "mode": "100644",
       "blob": "0aba796189354200f1a728a9adea7518ecdbeefe",
       "bytes": 16959,
       "sha256": "25e6b0a8ae364213c30978267d69f1f258d14592e270b5ab1190b83438d95c62"
+    },
+    {
+      "path": "s34-u6-promises.patch.txt",
+      "mode": "100644",
+      "blob": "c8d6f90ee29c9daf082d0941205ef127063395b4",
+      "bytes": 31307,
+      "sha256": "ab00dfb36fe5b70a1eb4c51fc0e466cdffbe2bc1fcd8014ece99982af846d6d9"
     },
     {
       "path": "s34-u6.patch.txt",
@@ -6886,7 +6900,8 @@
       "Stage 34 U6 step (c), 8fd18af: PASS by the same independent session, 25 December 2026, 23:01 UTC: both ratios exact in every month on five lines; weights, Tier 2 and the group unmoved; 4 of 4 errors caught.",
       "Owner, 25 December 2026, about 23:02 UTC: the agency bench's second carrier may be renamed (owner-answer-agency-carrier.md). The open item asked at 22:53 is closed.",
       "Owner, 25 December 2026, about 23:25 UTC: no second chain where only tests or records changed after it passed, by script; and promised draws may use the bank's credit lines, in Stage 34 (owner-answers-chain-and-draws.md).",
-      "Stage 34 U4 whole at 9a4cf44d and U6 whole at 752ca16 (s34-u4-handoff.md, s34-u6-handoff.md and their patches); the swap dealer's double failure to U4, promised draws on the credit lines to U6."
+      "Stage 34 U4 whole at 9a4cf44d and U6 whole at 752ca16 (s34-u4-handoff.md, s34-u6-handoff.md and their patches); the swap dealer's double failure to U4, promised draws on the credit lines to U6.",
+      "Stage 34 U6, promised draws on the credit lines, 8f37e7b, in early review (s34-u6-promises.patch.txt)."
     ],
     "assumptions": [],
     "reviewFindings": [
@@ -6946,8 +6961,8 @@
     "ciCheck": null,
     "nextAction": "Fresh last review of Stage 33 (session of its own); W13; chain on GitHub; records; commit"
   },
-  "parent": "40ddacc1b45ee6215ff2f50c34560444ef2c1c25",
+  "parent": "bf6bd803ca3a982af8890a5e2aa60548a71b99cd",
   "event": "save",
-  "nonce": "10584503-414e-4267-a97a-e95f7e87f55a",
-  "recordedAt": "2026-12-25T23:39:00.272Z"
+  "nonce": "fb60222b-f9b6-4908-97aa-3c30f17ef902",
+  "recordedAt": "2026-12-25T23:42:41.336Z"
 }
