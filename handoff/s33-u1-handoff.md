@@ -49,13 +49,13 @@ Figures: as the checklist's silent figures; those chosen beyond them are in `pap
 - **One inherited test fails, deliberately:** `insurer-catastrophe.test.ts`, "leave the bank as it is with no storm at all": it holds that a storm changes nothing at the bank but its insurer. That is what the stage changes. Not edited. The checkpoint's trap 1 (the test that draws storms again from the insurer's state) did not fail.
 - Expected and not run here: `failures`, `operations` calibrations, the ten-year game and its two pins.
 
-## Speed (this machine, Node 22, one process, invented market of three counties, turn about, three runs)
+## Speed (this machine, Node 22, one process, invented market of three counties, turn about)
 | | Base | This |
 |---|---|---|
-| A month, median | 37.4, 37.3, 37.9 ms | 37.4, 40.2, 39.1 ms |
-| A 36-month forecast, median | 490, 449, 551 ms | 538, 524, 538 ms |
+| A month, median, nothing else running (two runs each, units 1 and 2 together) | 33.3, 31.9 ms | 29.6, 29.7 ms |
+| A 36-month forecast, median, same runs | 445, 428 ms | 434, 400 ms |
 
-The forecast's runs overlap (the base's own spread is 20%), but the mean is about 7% higher: W13 on the real data should decide.
+No slower. An earlier set of three, taken while tests ran beside it, showed the forecast 7% slower (490, 449, 551 against 538, 524, 538 ms); that is the figure my first message gave, and it was the load. W13 on the real data is still yours to run.
 Working out a calendar month's table for all 3,241 counties takes 80 to 170 ms, once an engine, so each of a game's first twelve months carries that; after it a draw takes 0.1 ms. **Opening a save needs all twelve: about 1.3 seconds more for the first save an engine opens.** I recommend leaving it; the other course is to prove only the last months.
 Not measured: the slowest first-year month of a game on the supplied data (yours to play).
 

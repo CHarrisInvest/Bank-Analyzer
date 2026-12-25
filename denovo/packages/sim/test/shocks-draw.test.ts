@@ -8,6 +8,7 @@ import { eventsOf, strikesOf, type Near } from '../src/businesses/insurer-storms
 import { derivedRng } from '../src/core/rng';
 import { buildCatalog, buildRegionalModel } from '../src/index';
 import { buildShockModel } from '../src/shocks/disasters';
+import { past } from '../src/macro/state';
 import { macroFixture } from './macro-fixture';
 import { regionalFixture } from './regional-fixture';
 
@@ -139,6 +140,13 @@ describe('what strikes a county (A3, A4)', () => {
     const s = b.play(b.open(), 24);
     const struck = need(s.shocks).struck;
     // Of one draw of the tail, on counties of one law: the same share destroyed.
+    // What was there to be struck: $140 for each dollar of the 45% of premium that is on property, grown with the nation's income since the start.
+    const macro = need(s.macro);
+    const { layout } = b.engine.catalog.macro;
+    const income = (month: number) => past(layout, macro, need(layout.index.disposableIncome), s.meta.monthIndex - 1 - month);
+    const last = need(struck.at(-1));
+    expect(last.month).toBeGreaterThan(3);
+    expect(last.value).toBe(Math.round(need([900e6, 300e6, 500e6][last.county]) * 0.45 * 140 * (income(last.month) / income(-1))));
     const both = struck.filter((x) => x.county === 1 && struck.some((y) => y.county === 2 && y.month === x.month && y.hazard === x.hazard && y.damage === x.damage));
     expect(both.length).toBeGreaterThan(0);
   });

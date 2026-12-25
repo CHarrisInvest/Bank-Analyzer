@@ -121,6 +121,11 @@ describe('the bank’s own offices (C6)', () => {
     const fall = need(quiet.satisfaction.score[0]) - need(both.satisfaction.score[0]);
     expect(fall).toBeGreaterThan(0.5 * retail);
     expect(fall).toBeLessThan(1.5 * retail);
+    // Struck in one county alone, by that county's part.
+    const part = at(one).customers;
+    expect(part).toBeLessThan(0.9);
+    b.play(one);
+    expect((need(quiet.satisfaction.score[0]) - need(one.satisfaction.score[0])) / fall).toBeCloseTo(part, 1);
   });
   it('are repaired by a bank short of cash too, and an office closed that month is not', () => {
     const s = load();

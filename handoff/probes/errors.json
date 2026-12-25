@@ -106,7 +106,6 @@
   "from": "(then / opening)",
   "to": "(1)",
   "tests": [
-   "packages/sim/test/shocks-save.test.ts",
    "packages/sim/test/shocks-draw.test.ts"
   ]
  },
@@ -174,16 +173,16 @@
   ]
  },
  {
-  "name": "aid is no growth in a projection",
+  "name": "the others’ part of aid in a projection",
   "file": "packages/sim/src/markets/guest.ts",
   "from": "return amount !== 0 && others > 0",
   "to": "return amount === 0 && others > 0",
   "tests": [
-   "packages/sim/test/shocks-forecast.test.ts"
+   "packages/sim/test/shocks-money.test.ts"
   ]
  },
  {
-  "name": "a held bank refuses aid",
+  "name": "a drawdown past what moves in a month",
   "file": "packages/sim/src/markets/clearing.ts",
   "from": "const grown = total * (1 + growth) + extraMoney;",
   "to": "const grown = total * (1 + growth);",
