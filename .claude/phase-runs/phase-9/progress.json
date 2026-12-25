@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 834,
+  "sequence": 835,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-25T01:27:50.566Z"
+    "heartbeat": "2026-12-25T01:29:49.709Z"
   },
   "base": "204a2564c110d888860d9625e2e600e80d657f30",
-  "candidate": "842af935d2e85ef5abb0b7ca257d4dccc0b48025",
+  "candidate": "b1331c0aa51e4b535c4e37519730cedfcb938f16",
   "files": [
     {
       "path": "denovo/packages/config/data/accounting/coa.json",
@@ -68,11 +68,32 @@
       "sha256": "8b0bc475935c32c1f9889e986c65ebb7a4ea22f2c33318930405195fb7be342f"
     },
     {
+      "path": "denovo/packages/sim/src/businesses/capital-markets.ts",
+      "mode": "100644",
+      "blob": "108348f6eb009b27fc535ab05fa03edd65309140",
+      "bytes": 35387,
+      "sha256": "16260dabd1e04d08753ee9542a81ccace0a9560a5c9b9bacf2bc0ca156a70a9a"
+    },
+    {
       "path": "denovo/packages/sim/src/businesses/community-book.ts",
       "mode": "100644",
-      "blob": "801ef86d8a3b9da3350d20ac84da502fe4d7e92f",
-      "bytes": 13894,
-      "sha256": "c14bab673ec8fda22ea0529b9f0dcb2cee21c8c6c870947124187a20dc8f2795"
+      "blob": "e81006562acc43b266278abefa300a85e326f525",
+      "bytes": 13995,
+      "sha256": "6f6056a23ac4545ab3006f3d31db57c85ceb8527e3cacbd98b6c96784db83f40"
+    },
+    {
+      "path": "denovo/packages/sim/src/businesses/community-validation.ts",
+      "mode": "100644",
+      "blob": "101cb7035f92cffd2074fc851f09d35126a79304",
+      "bytes": 9964,
+      "sha256": "bd1c38f4c625d5fe7ef12c8c4b3fab405d1f208c7ea785a6e97bf9d43f2a57ac"
+    },
+    {
+      "path": "denovo/packages/sim/src/businesses/community.ts",
+      "mode": "100644",
+      "blob": "a131bbc9a596a61178b4c3baa1e32fef6eac49c5",
+      "bytes": 24876,
+      "sha256": "7ec28b28aa250706d95c3eea966e5a00dd3d036e3a3524f318965b8445eb39d7"
     },
     {
       "path": "denovo/packages/sim/src/save/identity.ts",
@@ -4074,8 +4095,8 @@
     "ciCheck": null,
     "nextAction": "Builder of unit a on the main tree (s30-brief.md, s30-a-orders.md)"
   },
-  "parent": "03d73a6afc018dab05b3ad11054082f96159c506",
+  "parent": "b62449730106f59a62a0e60e2accf6e131dce359",
   "event": "save",
-  "nonce": "7bd550f8-44c4-46e8-b19b-b530ac1b412c",
-  "recordedAt": "2026-12-25T01:27:50.566Z"
+  "nonce": "1f88664e-041a-45da-a8d9-fd852b13f8a6",
+  "recordedAt": "2026-12-25T01:29:49.709Z"
 }

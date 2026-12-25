@@ -61,13 +61,15 @@ export interface Service {
  book:Holding[];loanInterest:number;depositInterest:number;principal:number;returned:number;
  /** Written off loans, and lost on deposits at a failed bank. */chargedOff:number;lost:number;recovered:number;failed:number[];
 }
+/** A month nothing has happened in yet. */
+export const quietMonth=(book:Holding[]):Service=>({book,loanInterest:0,depositInterest:0,principal:0,returned:0,chargedOff:0,lost:0,recovered:0,failed:[]});
 /**
  * A month of what was held as it opened: what came in, what went bad and what was lost. `luck` is one
  * figure for each holding, between nothing and one; without any (a forecast, or an economy that is given)
  * nobody fails and the losses expected are taken bit by bit.
  */
 export function service(q:Rules,opening:readonly Holding[],month:number,cycle:number,luck:readonly number[]|null):Service {
- const out:Service={book:[],loanInterest:0,depositInterest:0,principal:0,returned:0,chargedOff:0,lost:0,recovered:0,failed:[]};
+ const out=quietMonth([]);
  for(const [i,x] of opening.entries()){
   const h={...x},age=month-h.opened,u=luck?Number(luck[i]):null;
   if(h.kind==='loan'){

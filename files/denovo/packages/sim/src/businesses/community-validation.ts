@@ -1,0 +1,109 @@
+import {communityOrder,communityPolicy} from '@denovo/config';
+import {leafOf} from '../accounting/coa';
+import {entriesBetween,journalFrom,OPENING_PERIOD,openPeriod,type Ledger} from '../accounting/ledger';
+import type {Catalog} from '../bank/catalog';
+import {lendingLimits} from '../bank/material';
+import type {GameState} from '../game/state';
+import {carried,choose,committed,drawable,due,promised,reserveOf,riskItems,service,settle} from './community-book';
+import {acceptable,agreement,climateAt,costOf,holderOf,publishedCommunity,slotsOf,staffOf,welfareCap,type Close,type Desk} from './community';
+
+const same=(a:unknown,b:unknown)=>JSON.stringify(a)===JSON.stringify(b);
+const whole=(...xs:unknown[])=>xs.every(n=>Number.isSafeInteger(n)&&Number(n)>=0);
+const recordOf=(l:Ledger,m:number)=>l.periods[m-(l.firstPeriod??OPENING_PERIOD)];
+const REASONS=['','Documentation','Hiring','Funding interruption','Supervisory hold','Pre-action capital or supervision'];
+/** What the desk knew at lock, as far as the close before it and its owner's books still say it. */
+function invalidEvidence(c:Catalog,s:GameState,d:Desk,h:Close,prev:Close|undefined,out:boolean){
+ const q=c.config.community,{b,route}=agreement(s,d.id),{evidence:e,policy:p,month:m}=h,holder=holderOf(b.terms.line),automatic=p.mode!=='manual',opening=prev?.book??[];
+ const wanted=!!h.order?.takes||automatic&&p.total>0&&!out&&!!prev?.offers.length,r=e.reason;
+ if(h.review!==(p.review||automatic&&p.mode==='delegated')||!h.finding&&(!h.review||!!prev?.unpaid||!!prev?.missed)||
+  out!==(r==='runoff')||!out&&(r!=='suspended'&&(!REASONS.includes(r)||h.finding||m>=h.expires||(r==='Hiring')===!!h.seats))||
+  r==='Pre-action capital or supervision'&&!wanted||(!wanted||r)&&e.cash||e.slots!==(r?0:slotsOf(q,route,d,m,h.seats,opening.length)))return true;
+ const child=s.entityBooks?.children.find(x=>x.scope===d.id),l=child?.ledger??s.bank.ledger,close=recordOf(l,m-1),capital=s.closes[m-1]?.bank.capital.totalCapital;
+ if(capital!==undefined&&e.capital!==capital)return true;
+ const cap=welfareCap(c,e.capital),{legal}=lendingLimits(c.config.material,e.capital,{...s.settings.material,houseLimitShare:1});
+ if(holder==='parentSub'?e.room!==null||e.each!==null:e.room===null||!whole(e.room)||e.room>cap||e.each===null||!whole(e.each)||e.each>legal||e.total!==cap)return true;
+ if(!close)return false;
+ const at=(code:string)=>Number(close.closing[leafOf(c.chart,code)]),{cash,accruedExpenses,accruedInterestPayable}=c.roles;
+ if(child){
+  if(holder==='parentSub'&&m-1>=(l.firstPeriod??0)&&e.total!==Math.max(0,c.chart.members.get('asset')!.reduce((n,i)=>n+Number(close.closing[i]),0)+c.chart.members.get('liability')!.reduce((n,i)=>n+Number(close.closing[i]),0)))return true;
+  const tax=child.history.find(x=>x.period===m-1)?.tax.payable;
+  return !!e.cash&&tax!==undefined&&e.cash!==at(cash)-tax+at(accruedExpenses)+at(accruedInterestPayable)-h.cost-promised(opening);
+ }
+ // The bank's own floors are settings no close keeps: its desk never had more than the cash there was as decisions were locked.
+ if(!e.cash||m<journalFrom(l))return false;
+ const leaf=leafOf(c.chart,cash),moved=entriesBetween(l,m,m).reduce((n,x)=>x.phase==='lockDecisions'?x.lines.reduce((v,y)=>y.account===leaf?v+y.amount:v,n):n,0);
+ return e.cash>at(cash)+moved-h.cost;
+}
+/** The terms in force run from order to order: between them only who decides may change. */
+const terms=(p:Close['policy'])=>({...p,mode:''});
+/** Every close is worked again from the one before and from what it recorded, and tied to the ledger of the entity that holds it. A bounded packet starts at its first row. */
+export function invalidCommunity(c:Catalog,s:GameState,packet:boolean,tick:boolean){
+ const ds=s.entityBooks?.communities,next=openPeriod(s.bank.ledger),q=c.config.community;
+ if(!ds)return !!s.bank.community;
+ if(!ds.length||new Set(ds.map(x=>x.id)).size!==ds.length)return true;
+ const seen=new Set<number>(),sums=new Map<string,number[]>(),held=new Map<number,{sum:number;signed:boolean;capital:number}>();
+ for(const d of ds){
+  const {b,t,route,part}=agreement(s,d.id),holder=holderOf(b.terms.line),partner=route.mode==='partner',child=s.entityBooks?.children.find(x=>x.scope===d.id),last=d.history.at(-1);
+  const staff=staffOf(route),lag=partner?0:c.config.staffing.hiring.producerMonths;
+  if(d.plan||!t.accepted||!t.approved||(holder==='bank')===!!child||b.effective===null||!whole(d.paid)||d.paid<=b.effective||d.paid>=next||!communityPolicy.safeParse(d.policy).success||
+   d.seats!==0&&d.seats!==staff||!packet&&d.history.length!==(d.completed??next-1)-d.paid||(d.exit!==undefined)!==(b.status==='runoff')||
+   d.completed!==undefined&&(d.exit===undefined||d.completed<d.exit||d.completed>=next||!last||last.month!==d.completed||!!last.book.length||!!last.unpaid||!!last.cost)||
+   d.exit!==undefined&&(!whole(d.exit)||d.exit<=d.paid||d.exit>=next||d.hire!==undefined||d.seats!==0||d.completed===undefined&&!!last&&last.month>=d.exit&&!last.book.length&&!last.unpaid&&!last.cost)||
+   d.hire!==undefined&&(!whole(d.hire)||!!d.seats||d.hire-lag<=d.paid||d.hire-lag>=next)||d.exit===undefined&&d.seats!==(last?.seats??0)||
+   d.expires!==(last?.expires??t.expires)||d.pending&&(!communityOrder.safeParse(d.pending).success||!acceptable(c,s,d,d.pending)))return true;
+  const rows=tick?d.history.slice(-2):d.history;
+  let standing=rows[0]?.month===d.paid+1?{mode:d.policy.mode,review:true,total:0,each:0,spread:0,loans:true,deposits:true} as Close['policy']:undefined;
+  for(const [i,h] of rows.entries()){
+   const m=h.month,prev=rows[i-1],opening=prev?.book??[],out=d.exit!==undefined&&m>=d.exit,given=h.order?.policy,at=climateAt(c,s,m);
+   if(m!==(d.completed??next-1)+i+1-rows.length||!communityPolicy.safeParse(h.policy).success||h.order&&(!communityOrder.safeParse(h.order).success||h.order.id!==d.id||h.order.month!==m)||
+    !whole(h.seats,h.payroll,h.cost,h.paid,h.unpaid,h.stock,h.queue,h.reserve,h.evidence.slots,h.evidence.cash,h.evidence.total)||!Number.isSafeInteger(h.means.raw)||!Number.isSafeInteger(h.means.free)||
+    h.seats!==0&&h.seats!==staff||h.queue!==h.refusals.filter(x=>x.reason==='Team capacity').length||h.stock!==carried(h.book)||
+    h.rwa!==riskItems(q,h.book,'',c.config.capital.riskWeights.pastDue).reduce((n,x)=>n+x.exposure*x.weight,0)||
+    h.luck!==null&&h.luck.some(x=>!(x>=0&&x<=1))||(at?h.cycle!==at.cycle:!(h.cycle>=q.cycle.least&&h.cycle<=q.cycle.most)))return true;
+   if(given?!same(h.policy,given):standing&&!same(terms(h.policy),terms(standing)))return true;
+   standing=h.policy;
+   const firstOffer=h.offers[0]?.offer??0;
+   if(h.offers.length>(out||!h.seats?0:q.flow.draws)||h.offers.some((x,k)=>{
+    const bad=seen.has(x.offer)||Math.floor(x.offer/1000)!==m+1||x.offer%1000<1||x.offer!==firstOffer+k||!drawable(q,at?.rates??null,x);
+    seen.add(x.offer);
+    return bad;
+   }))return true;
+   const w=h.work,key=(child?.id??1)+':'+m,row=sums.get(key)??[0,0,0,0,0],now=[carried(h.book,'loan'),carried(h.book,'deposit'),-w.loanInterest,-w.depositInterest,-h.reserve];
+   sums.set(key,now.map((v,k)=>v+Number(row[k])));
+   if(holder!=='parentSub'){
+    const x=held.get(m)??{sum:0,signed:false,capital:h.evidence.capital};
+    held.set(m,{...x,sum:x.sum+committed(h.book),signed:x.signed||h.deals.length>0&&!h.failed});
+   }
+   if(!prev&&m!==d.paid+1)continue;
+   const costs=costOf(c,partner,h.seats,h.review,opening,!out?'open':m===d.exit?'exit':'after');
+   if(h.cost!==costs.cost||h.payroll!==costs.payroll||h.unpaid!==(prev?.unpaid??0)+h.cost-h.paid||!child&&h.unpaid||
+    h.expires!==(h.order?.renew?.expires??prev?.expires??t.expires)||h.order?.renew&&(h.order.renew.source!==t.source||h.order.renew.expires<=Math.max(prev?.expires??t.expires,m))||
+    h.luck!==null&&h.luck.length!==opening.length||out&&m>Number(d.exit)&&h.seats||!!prev?.seats&&!h.seats&&!out||invalidEvidence(c,s,d,h,prev,out))return true;
+   const before=climateAt(c,s,m-1);
+   if(before||h.policy.mode==='manual'){
+    const signed=choose(q,{offers:out?[]:prev?.offers??[],book:opening,order:h.order,policy:h.policy,evidence:h.evidence,rates:before?.rates??s.rates,cycle:prev?.cycle??1,part});
+    if(!same({deals:h.deals,refusals:h.refusals},signed))return true;
+   }
+   const {book,...flows}=service(q,opening,m,h.cycle,h.luck),r=settle(q,book,h.deals,m,h.means),reserve=reserveOf(q,r.book,m,h.cycle);
+   if(!same(flows,w)||!same(r.book,h.book)||h.drawn!==r.drawn||h.lent!==r.lent||h.placed!==r.placed||h.missed!==r.missed||h.failed!==r.failed||h.reserve!==reserve||
+    h.means.own!==!!child||h.means.over&&holder==='parentSub'||!h.deals.length&&(h.means.free||h.means.over||!h.means.stands)||child&&h.deals.length&&h.means.free!==h.means.raw||
+    h.provision!==reserve-(prev?.reserve??0)+w.chargedOff+w.lost-w.recovered)return true;
+   // Draws wait only for want of cash: what waits is what the cash there was would not pay.
+   if(h.missed&&h.means.raw>=book.reduce((n,x)=>n+due(q,x,m),0))return true;
+  }
+  if(standing&&!same(terms(d.policy),terms(standing))||last&&d.policy.mode!==last.policy.mode&&d.policy.mode!==s.settings.modes.staffing)return true;
+ }
+ // What the bank and its corporations hold stayed inside the limit in every month they signed for more.
+ for(const x of held.values())if(x.signed&&x.sum>welfareCap(c,x.capital))return true;
+ for(const [key,want] of sums){
+  const [owner,m]=key.split(':').map(Number) as [number,number],l=owner===1?s.bank.ledger:s.entityBooks?.children.find(x=>x.id===owner)?.ledger;
+  if(!l)return true;
+  if(m<(l.firstPeriod??0)||tick&&m!==next-1)continue;
+  const r=recordOf(l,m);
+  if(!r&&packet)continue;
+  if(!r)return true;
+  const {accounts:a}=q;
+  if([a.loans,a.deposits,a.loanInterest,a.depositInterest,...(owner===1?[]:[c.roles.allowance])].some((code,i)=>Number((i===2||i===3?r.activity:r.closing)[leafOf(c.chart,code)])!==Number(want[i])+0))return true;
+ }
+ return !same(s.bank.community,publishedCommunity(c,s,next-1));
+}
