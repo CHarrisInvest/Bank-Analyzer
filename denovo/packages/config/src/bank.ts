@@ -7,6 +7,7 @@ import {insurerConfig} from './insurer';
 import {communityConfig} from './community';
 import {taxCreditsConfig,type TaxCreditsConfig} from './tax-credits';
 import {titleCompanyConfig} from './title-company';
+import {dataServices} from './data-services';
 import {securitization} from './securitization';
 import {merchant} from './merchant';
 import {baas} from './baas';
@@ -156,6 +157,8 @@ export interface BankConfig {
   readonly taxCredits:TaxCreditsConfig;
   /** Catalog 38: a company that closes the bank's own home loans, and what it charges, pays and gets wrong. */
   readonly titleCompany:typeof titleCompanyConfig;
+  /** Catalog 40: a subsidiary that keeps other banks' books. */
+  readonly dataServices:typeof dataServices;
   readonly syndications:typeof syndications;
   readonly securitization:typeof securitization;
   readonly equipment:typeof equipmentConfig;
@@ -275,6 +278,7 @@ export const bankConfig: BankConfig = {
   community:communityConfig,
   taxCredits:taxCreditsConfig,
   titleCompany:titleCompanyConfig,
+  dataServices,
   syndications,
   securitization,
   equipment:equipmentConfig,

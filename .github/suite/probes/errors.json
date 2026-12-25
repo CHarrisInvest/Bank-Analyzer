@@ -1,0 +1,1123 @@
+[
+{
+"name": "people not bounded by the bank",
+"file": "packages/sim/src/businesses/data-services.ts",
+"from": "Math.min(t.people,cost.people)*price",
+"to": "t.people*price",
+"tests": [
+"packages/sim/test/data-services-game.test.ts"
+]
+},
+{
+"name": "not bounded by pay",
+"file": "packages/sim/src/businesses/data-services.ts",
+"from": "const people=Math.min(cost.pay,Math.floor(",
+"to": "const people=Math.min(Infinity,Math.floor(",
+"tests": [
+"packages/sim/test/data-services-game.test.ts"
+]
+},
+{
+"name": "platform not bounded",
+"file": "packages/sim/src/businesses/data-services.ts",
+"from": "platform:Math.min(cost.platform,up(t.platform)),charge:people+Math.min(cost.platform,up(t.platform))",
+"to": "platform:up(t.platform),charge:people+up(t.platform)",
+"tests": [
+"packages/sim/test/data-services-game.test.ts"
+]
+},
+{
+"name": "signed price billed as signed",
+"file": "packages/sim/src/businesses/data-services.ts",
+"from": "Math.min(up(t.person),Math.max(up(q.affiliate.person),servicesMarket(q,prices).person,each))",
+"to": "up(t.person)",
+"tests": [
+"packages/sim/test/data-services-game.test.ts"
+]
+},
+{
+"name": "service goes on while owed",
+"file": "packages/sim/src/businesses/data-services.ts",
+"from": "b.open&&!b.unpaid&&!b.charge",
+"to": "b.open",
+"tests": [
+"packages/sim/test/data-services-game.test.ts"
+]
+},
+{
+"name": "nothing taken back",
+"file": "packages/sim/src/businesses/data-services.ts",
+"from": "h.struck=h.owed-coverOf(",
+"to": "h.struck=0*coverOf(",
+"tests": [
+"packages/sim/test/data-services-game.test.ts"
+]
+},
+{
+"name": "no Reg W limit on the claim",
+"file": "packages/sim/src/businesses/data-services.ts",
+"from": "affiliateRoom(capital,others,affiliate).remaining,",
+"to": "",
+"tests": [
+"packages/sim/test/data-services-game.test.ts"
+]
+},
+{
+"name": "no cover",
+"file": "packages/sim/src/businesses/data-services.ts",
+"from": "Math.floor(value*100/Math.round(groupConfig.supervision.collateral[type]*100))",
+"to": "Infinity",
+"tests": [
+"packages/sim/test/data-services-game.test.ts"
+]
+},
+{
+"name": "late bills cover",
+"file": "packages/sim/src/businesses/data-services.ts",
+"from": "(b.month===h.month?b.amount:0)",
+"to": "b.amount",
+"tests": [
+"packages/sim/test/data-services-game.test.ts"
+]
+},
+{
+"name": "short forgotten",
+"file": "packages/sim/src/businesses/data-services.ts",
+"from": "h.book.short=h.struck>0||h.book.short&&!h.charge;",
+"to": "h.book.short=false;",
+"tests": [
+"packages/sim/test/data-services-game.test.ts"
+]
+},
+{
+"name": "lent again without cash",
+"file": "packages/sim/src/businesses/data-services.ts",
+"from": "(!opening.short||cash>=share.charge)",
+"to": "true",
+"tests": [
+"packages/sim/test/data-services-game.test.ts"
+]
+},
+{
+"name": "restart while short",
+"file": "packages/sim/src/businesses/lifecycle.ts",
+"from": "servicesBehind(state,prior.id))",
+"to": "false)",
+"tests": [
+"packages/sim/test/data-services-game.test.ts"
+]
+},
+{
+"name": "claims not counted for loans",
+"file": "packages/sim/src/businesses/settle.ts",
+"from": "checkCovered(capital, [...register, ...servicesCredit(s.entityBooks, o.month)], item);",
+"to": "checkCovered(capital, register, item);",
+"tests": [
+"packages/sim/test/data-services-group.test.ts"
+]
+},
+{
+"name": "fte as signed",
+"file": "packages/sim/src/businesses/profit.ts",
+"from": "f.fte=h.input.lent*Number(h.charge>0);",
+"to": "f.fte=2;",
+"tests": [
+"packages/sim/test/data-services-game.test.ts"
+]
+},
+{
+"name": "load: claim over limit",
+"file": "packages/sim/src/businesses/data-services.ts",
+"from": "&&capital!==undefined&&h.owed!==coverOf(",
+"to": "&&false&&h.owed!==coverOf(",
+"tests": [
+"packages/sim/test/data-services-game.test.ts"
+]
+},
+{
+"name": "load: lent over agreed",
+"file": "packages/sim/src/businesses/data-services.ts",
+"from": "&&i.lent<=t.people&&",
+"to": "&&",
+"tests": [
+"packages/sim/test/data-services-game.test.ts"
+]
+},
+{
+"name": "fee past the term",
+"file": "packages/sim/src/businesses/data-services-book.ts",
+"from": "Math.max(0,end-month)",
+"to": "(month-x.live)%x.term?x.term-(month-x.live)%x.term:0",
+"tests": [
+"packages/sim/test/data-services.test.ts"
+]
+},
+{
+"name": "fee in a closing",
+"file": "packages/sim/src/businesses/data-services-book.ts",
+"from": "&&x.live!==null&&!runoff){",
+"to": "&&x.live!==null){",
+"tests": [
+"packages/sim/test/data-services.test.ts"
+]
+},
+{
+"name": "lift size",
+"file": "packages/config/src/data-services.ts",
+"from": "Math.min(lift.most,Number(r.producers)*lift.clients)",
+"to": "lift.most",
+"tests": [
+"packages/config/test/data-services.test.ts"
+]
+},
+{
+"name": "lift most",
+"file": "packages/config/src/data-services.ts",
+"from": "Math.min(lift.most,Number(r.producers)*lift.clients)",
+"to": "Number(r.producers)*lift.clients",
+"tests": [
+"packages/config/test/data-services.test.ts"
+]
+},
+{
+"name": "lift price",
+"file": "packages/config/src/data-services.ts",
+"from": "Number(r.signingCents)+Number(r.guaranteesCents)>=Number(r.portableClients)*lift.price",
+"to": "true",
+"tests": [
+"packages/config/test/data-services.test.ts"
+]
+},
+{
+"name": "lift without agreement",
+"file": "packages/config/src/data-services.ts",
+"from": "return t.line!==processingLine||r.mode!=='liftout';",
+"to": "return true;",
+"tests": [
+"packages/config/test/data-services.test.ts"
+]
+},
+{
+"name": "numbers repeat",
+"file": "packages/sim/src/businesses/data-services-book.ts",
+"from": "asked:opening.asked+offers.length",
+"to": "asked:(i.month+1)*100",
+"tests": [
+"packages/sim/test/data-services.test.ts"
+]
+},
+{
+"name": "compliance bars",
+"file": "packages/sim/src/businesses/data-services.ts",
+"from": "const owing=servicesBehind(s,d.id);",
+"to": "const owing=servicesBehind(s,d.id)||weakPrograms(c,s).length>0;",
+"tests": [
+"packages/sim/test/data-services-game.test.ts"
+]
+},
+{
+"name": "no warning",
+"file": "packages/sim/src/businesses/data-services.ts",
+"from": "if(b.status==='effective')warn(c,s,b);",
+"to": "",
+"tests": [
+"packages/sim/test/data-services-game.test.ts"
+]
+},
+{
+"name": "warned each month",
+"file": "packages/sim/src/businesses/data-services.ts",
+"from": "if(weak[0]&&!told)",
+"to": "if(weak[0])",
+"tests": [
+"packages/sim/test/data-services-game.test.ts"
+]
+},
+{
+"name": "driven draws",
+"file": "packages/sim/src/game/month/business.ts",
+"from": "clearDataServices(catalog,s,Math.min(1-1e-9,Math.max(0,1-work.cycle.demandMultiple)),ctx.mode==='stochastic'&&!work.driven?",
+"to": "clearDataServices(catalog,s,Math.min(1-1e-9,Math.max(0,1-work.cycle.demandMultiple)),ctx.mode==='stochastic'?",
+"tests": [
+"packages/sim/test/data-services-game.test.ts"
+]
+},
+{
+"name": "pre-action",
+"file": "packages/sim/src/businesses/data-services.ts",
+"from": "wants&&!safe(c,s,month)?'Pre-action capital or supervision':''",
+"to": "''",
+"tests": [
+"packages/sim/test/data-services-game.test.ts"
+]
+},
+{
+"name": "hold",
+"file": "packages/sim/src/businesses/data-services.ts",
+"from": "s.enforcement.held?'Supervisory hold':",
+"to": "",
+"tests": [
+"packages/sim/test/data-services-game.test.ts"
+]
+},
+{
+"name": "growth ceil",
+"file": "packages/sim/src/businesses/data-services-book.ts",
+"from": "x.accounts+Math.floor(x.accounts*q.growth",
+"to": "x.accounts+Math.ceil(x.accounts*q.growth",
+"tests": [
+"packages/sim/test/data-services.test.ts"
+]
+},
+{
+"name": "conv price billed",
+"file": "packages/sim/src/businesses/data-services-book.ts",
+"from": "cost=conversionMonth(q,x.accounts,prices)",
+"to": "cost=conversionMonth(q,x.accounts,1)",
+"tests": [
+"packages/sim/test/data-services.test.ts"
+]
+},
+{
+"name": "conv price checked",
+"file": "packages/sim/src/businesses/data-services-book.ts",
+"from": "const cost=conversionDue(q,x.accounts,prices);",
+"to": "const cost=conversionDue(q,x.accounts,1);",
+"tests": [
+"packages/sim/test/data-services.test.ts"
+]
+},
+{
+"name": "conversions under way",
+"file": "packages/sim/src/businesses/data-services-book.ts",
+"from": "free=cash-sum(clients.filter(converting),x=>x.left*conversionMonth(q,x.accounts,prices));",
+"to": "free=cash;",
+"tests": [
+"packages/sim/test/data-services.test.ts"
+]
+},
+{
+"name": "floor prices",
+"file": "packages/sim/src/businesses/data-services-book.ts",
+"from": "round(q.price.floor*prices)",
+"to": "q.price.floor",
+"tests": [
+"packages/sim/test/data-services.test.ts"
+]
+},
+{
+"name": "outage without platform",
+"file": "packages/sim/src/businesses/data-services-book.ts",
+"from": "up=open&&steps>0",
+"to": "up=open",
+"tests": [
+"packages/sim/test/data-services.test.ts"
+]
+},
+{
+"name": "outage after the end",
+"file": "packages/sim/src/businesses/data-services-book.ts",
+"from": "up=open&&steps>0",
+"to": "up=steps>0",
+"tests": [
+"packages/sim/test/data-services.test.ts"
+]
+},
+{
+"name": "opening never opened",
+"file": "packages/sim/src/businesses/data-services-book.ts",
+"from": "(never?0:i.launch)",
+"to": "i.launch",
+"tests": [
+"packages/sim/test/data-services.test.ts"
+]
+},
+{
+"name": "termination never opened",
+"file": "packages/sim/src/businesses/data-services-book.ts",
+"from": "ends&&!never?",
+"to": "ends?",
+"tests": [
+"packages/sim/test/data-services.test.ts"
+]
+},
+{
+"name": "minimum for work not done",
+"file": "packages/sim/src/businesses/data-services-book.ts",
+"from": "n*price)*served/n)",
+"to": "n*price)-(n-served)*price)",
+"tests": [
+"packages/sim/test/data-services.test.ts"
+]
+},
+{
+"name": "discharged early",
+"file": "packages/sim/src/businesses/agency-license.ts",
+"from": "dataServices?.find(x=>x.id===b.id);\n    return d?d.completed!==undefined&&d.completed<month",
+"to": "dataServices?.find(x=>x.id===b.id);\n    return d?d.exit!==undefined&&d.exit<month",
+"tests": [
+"packages/sim/test/data-services-game.test.ts"
+]
+},
+{
+"name": "avail",
+"file": "packages/sim/src/businesses/selectors.ts",
+"from": "due - unpaid - processing -",
+"to": "due - unpaid -",
+"tests": [
+"packages/sim/test/data-services-game.test.ts"
+]
+},
+{
+"name": "waiting first",
+"file": "packages/sim/src/businesses/data-services-book.ts",
+"from": "people-Math.ceil(accounts/each)",
+"to": "people",
+"tests": [
+"packages/sim/test/data-services.test.ts"
+]
+},
+{
+"name": "extra desk key",
+"file": "packages/sim/src/businesses/data-services.ts",
+"from": "!only(d,DESK)||",
+"to": "",
+"tests": [
+"packages/sim/test/data-services-game.test.ts"
+]
+},
+{
+"name": "extra close key",
+"file": "packages/sim/src/businesses/data-services.ts",
+"from": "!only(h,[...CLOSE,...Object.keys(r)])||",
+"to": "",
+"tests": [
+"packages/sim/test/data-services-game.test.ts"
+]
+},
+{
+"name": "extra input key",
+"file": "packages/sim/src/businesses/data-services.ts",
+"from": "!only(i,INPUT)||",
+"to": "",
+"tests": [
+"packages/sim/test/data-services-game.test.ts"
+]
+},
+{
+"name": "extra draws key",
+"file": "packages/sim/src/businesses/data-services.ts",
+"from": "x&&!only(x,DRAWS)||",
+"to": "",
+"tests": [
+"packages/sim/test/data-services-game.test.ts"
+]
+},
+{
+"name": "b1 0 if(x.accounts>room)",
+"file": "packages/sim/src/businesses/data-services-book.ts",
+"from": "if(x.accounts>room)",
+"to": "if(x.accounts>=room)",
+"tests": [
+"packages/sim/test/data-services.test.ts",
+"packages/sim/test/data-services-group.test.ts",
+"packages/sim/test/data-services-game.test.ts"
+]
+},
+{
+"name": "b1 1 else if(cost>free)",
+"file": "packages/sim/src/businesses/data-services-book.ts",
+"from": "else if(cost>free)",
+"to": "else if(cost>=free)",
+"tests": [
+"packages/sim/test/data-services.test.ts",
+"packages/sim/test/data-services-group.test.ts",
+"packages/sim/test/data-services-game.test.ts"
+]
+},
+{
+"name": "b1 2 Math.min(o.cap,",
+"file": "packages/sim/src/businesses/data-services-book.ts",
+"from": "Math.min(o.cap,",
+"to": "Math.min(1,",
+"tests": [
+"packages/sim/test/data-services.test.ts",
+"packages/sim/test/data-services-group.test.ts",
+"packages/sim/test/data-services-game.test.ts"
+]
+},
+{
+"name": "b1 3 Math.max(0,hours-target)",
+"file": "packages/sim/src/businesses/data-services-book.ts",
+"from": "Math.max(0,hours-target)",
+"to": "Math.max(0,hours)",
+"tests": [
+"packages/sim/test/data-services.test.ts",
+"packages/sim/test/data-services-group.test.ts",
+"packages/sim/test/data-services-game.test.ts"
+]
+},
+{
+"name": "b1 5 m>month-q.late.lost",
+"file": "packages/sim/src/businesses/data-services-book.ts",
+"from": "m>month-q.late.lost",
+"to": "m>=month-q.late.lost",
+"tests": [
+"packages/sim/test/data-services.test.ts",
+"packages/sim/test/data-services-group.test.ts",
+"packages/sim/test/data-services-game.test.ts"
+]
+},
+{
+"name": "b1 6 x.live=month+1;",
+"file": "packages/sim/src/businesses/data-services-book.ts",
+"from": "x.live=month+1;",
+"to": "x.live=month;",
+"tests": [
+"packages/sim/test/data-services.test.ts",
+"packages/sim/test/data-services-group.test.ts",
+"packages/sim/test/data-services-game.test.ts"
+]
+},
+{
+"name": "b1 7 if(months)x.claim=",
+"file": "packages/sim/src/businesses/data-services-book.ts",
+"from": "if(months)x.claim=",
+"to": "if(false)x.claim=",
+"tests": [
+"packages/sim/test/data-services.test.ts",
+"packages/sim/test/data-services-group.test.ts",
+"packages/sim/test/data-services-game.test.ts"
+]
+},
+{
+"name": "b1 8 x.bills=[];x.leaves={month,cau",
+"file": "packages/sim/src/businesses/data-services-book.ts",
+"from": "x.bills=[];x.leaves={month,cause:'failure'}",
+"to": "x.leaves={month,cause:'failure'}",
+"tests": [
+"packages/sim/test/data-services.test.ts",
+"packages/sim/test/data-services-group.test.ts",
+"packages/sim/test/data-services-game.test.ts"
+]
+},
+{
+"name": "b1 9 ends=opening.open&&runoff&&!du",
+"file": "packages/sim/src/businesses/data-services-book.ts",
+"from": "ends=opening.open&&runoff&&!duties",
+"to": "ends=runoff&&!duties",
+"tests": [
+"packages/sim/test/data-services.test.ts",
+"packages/sim/test/data-services-group.test.ts",
+"packages/sim/test/data-services-game.test.ts"
+]
+},
+{
+"name": "b1 10 people*i.wage*Number(open)",
+"file": "packages/sim/src/businesses/data-services-book.ts",
+"from": "people*i.wage*Number(open)",
+"to": "kept*i.wage*Number(open)",
+"tests": [
+"packages/sim/test/data-services.test.ts",
+"packages/sim/test/data-services-group.test.ts",
+"packages/sim/test/data-services-game.test.ts"
+]
+},
+{
+"name": "b1 12 x.held-=own;applied+=own;",
+"file": "packages/sim/src/businesses/data-services-book.ts",
+"from": "x.held-=own;applied+=own;",
+"to": "applied+=own;",
+"tests": [
+"packages/sim/test/data-services.test.ts",
+"packages/sim/test/data-services-group.test.ts",
+"packages/sim/test/data-services-game.test.ts"
+]
+},
+{
+"name": "b1 13 outages.length>1?q.leave.again",
+"file": "packages/sim/src/businesses/data-services-book.ts",
+"from": "outages.length>1?q.leave.again:1",
+"to": "1",
+"tests": [
+"packages/sim/test/data-services.test.ts",
+"packages/sim/test/data-services-group.test.ts",
+"packages/sim/test/data-services-game.test.ts"
+]
+},
+{
+"name": "b1 14 opening.brought?0:i.portable",
+"file": "packages/sim/src/businesses/data-services-book.ts",
+"from": "opening.brought?0:i.portable",
+"to": "i.portable",
+"tests": [
+"packages/sim/test/data-services.test.ts",
+"packages/sim/test/data-services-group.test.ts",
+"packages/sim/test/data-services-game.test.ts"
+]
+},
+{
+"name": "b1 15 Math.min(most,Math.max(i.least",
+"file": "packages/sim/src/businesses/data-services-book.ts",
+"from": "Math.min(most,Math.max(i.least,need))",
+"to": "Math.max(i.least,need)",
+"tests": [
+"packages/sim/test/data-services.test.ts",
+"packages/sim/test/data-services-group.test.ts",
+"packages/sim/test/data-services-game.test.ts"
+]
+},
+{
+"name": "b1 16 charge:open?i.charge:0",
+"file": "packages/sim/src/businesses/data-services-book.ts",
+"from": "charge:open?i.charge:0",
+"to": "charge:i.charge",
+"tests": [
+"packages/sim/test/data-services.test.ts",
+"packages/sim/test/data-services-group.test.ts",
+"packages/sim/test/data-services-game.test.ts"
+]
+},
+{
+"name": "b1 17 refunded+=x.held;news.push",
+"file": "packages/sim/src/businesses/data-services-book.ts",
+"from": "refunded+=x.held;news.push",
+"to": "news.push",
+"tests": [
+"packages/sim/test/data-services.test.ts",
+"packages/sim/test/data-services-group.test.ts",
+"packages/sim/test/data-services-game.test.ts"
+]
+},
+{
+"name": "b1 19 Math.min(h.owed,Math.max(0,des",
+"file": "packages/sim/src/businesses/data-services.ts",
+"from": "Math.min(h.owed,Math.max(0,deskCash(c,s,d)+h.owed))",
+"to": "h.owed",
+"tests": [
+"packages/sim/test/data-services.test.ts",
+"packages/sim/test/data-services-group.test.ts",
+"packages/sim/test/data-services-game.test.ts"
+]
+},
+{
+"name": "b1 24 loan - claim)",
+"file": "packages/sim/src/businesses/books.ts",
+"from": "loan - claim)",
+"to": "loan)",
+"tests": [
+"packages/sim/test/data-services.test.ts",
+"packages/sim/test/data-services-group.test.ts",
+"packages/sim/test/data-services-game.test.ts"
+]
+},
+{
+"name": "b1 25 r.netIncome + fee + charge)",
+"file": "packages/sim/src/businesses/books.ts",
+"from": "r.netIncome + fee + charge)",
+"to": "r.netIncome + fee)",
+"tests": [
+"packages/sim/test/data-services.test.ts",
+"packages/sim/test/data-services-group.test.ts",
+"packages/sim/test/data-services-game.test.ts"
+]
+},
+{
+"name": "b1 30 f.rwa=h.owed*c.config.capital.",
+"file": "packages/sim/src/businesses/profit.ts",
+"from": "f.rwa=h.owed*c.config.capital.riskWeights.otherAssets;alm.rwa-=f.rwa;",
+"to": "",
+"tests": [
+"packages/sim/test/data-services.test.ts",
+"packages/sim/test/data-services-group.test.ts",
+"packages/sim/test/data-services-game.test.ts"
+]
+},
+{
+"name": "b1 31 f.platform=h.cost;       f.bal",
+"file": "packages/sim/src/businesses/profit.ts",
+"from": "f.platform=h.cost;\n      f.balance=h.bills",
+"to": "f.balance=h.bills",
+"tests": [
+"packages/sim/test/data-services.test.ts",
+"packages/sim/test/data-services-group.test.ts",
+"packages/sim/test/data-services-game.test.ts"
+]
+},
+{
+"name": "b1 32         if(s.entityBooks?.data",
+"file": "packages/sim/src/game/month/business.ts",
+"from": "        if(s.entityBooks?.dataServices)settleDataServices(catalog,s);\n        const asking",
+"to": "        const asking",
+"tests": [
+"packages/sim/test/data-services.test.ts",
+"packages/sim/test/data-services-group.test.ts",
+"packages/sim/test/data-services-game.test.ts"
+]
+},
+{
+"name": "b1 33 h.gross+h.fees-h.credit-h.cost",
+"file": "packages/sim/src/businesses/data-services-economics.ts",
+"from": "h.gross+h.fees-h.credit-h.cost-h.lost,charge",
+"to": "h.gross+h.fees-h.credit-h.cost-h.lost-h.charge,charge",
+"tests": [
+"packages/sim/test/data-services.test.ts",
+"packages/sim/test/data-services-group.test.ts",
+"packages/sim/test/data-services-game.test.ts"
+]
+},
+{
+"name": "b1 34 news.push({client:x.client,cau",
+"file": "packages/sim/src/businesses/data-services-book.ts",
+"from": "news.push({client:x.client,cause:'slip',amount:cost});continue;",
+"to": "news.push({client:x.client,cause:'slip',amount:cost});",
+"tests": [
+"packages/sim/test/data-services.test.ts",
+"packages/sim/test/data-services-group.test.ts",
+"packages/sim/test/data-services-game.test.ts"
+]
+},
+{
+"name": "b1 35 x.live<month)departed",
+"file": "packages/sim/src/businesses/data-services-book.ts",
+"from": "x.live<month)departed",
+"to": "x.live<=month)departed",
+"tests": [
+"packages/sim/test/data-services.test.ts",
+"packages/sim/test/data-services-group.test.ts",
+"packages/sim/test/data-services-game.test.ts"
+]
+},
+{
+"name": "b1 36 leaves={month:month+x.notice,c",
+"file": "packages/sim/src/businesses/data-services-book.ts",
+"from": "leaves={month:month+x.notice,cause}",
+"to": "leaves={month:month+x.notice+1,cause}",
+"tests": [
+"packages/sim/test/data-services.test.ts",
+"packages/sim/test/data-services-group.test.ts",
+"packages/sim/test/data-services-game.test.ts"
+]
+},
+{
+"name": "b1 37 due:month+hiring.staffMonths",
+"file": "packages/sim/src/businesses/data-services-book.ts",
+"from": "due:month+hiring.staffMonths",
+"to": "due:month+hiring.staffMonths-1",
+"tests": [
+"packages/sim/test/data-services.test.ts",
+"packages/sim/test/data-services-group.test.ts",
+"packages/sim/test/data-services-game.test.ts"
+]
+},
+{
+"name": "b1 38 ||d.pending||",
+"file": "packages/sim/src/businesses/data-services.ts",
+"from": "||d.pending||",
+"to": "||",
+"tests": [
+"packages/sim/test/data-services.test.ts",
+"packages/sim/test/data-services-group.test.ts",
+"packages/sim/test/data-services-game.test.ts"
+]
+},
+{
+"name": "b1 41 if(d.exit!==undefined&&!h.book",
+"file": "packages/sim/src/businesses/data-services.ts",
+"from": "if(d.exit!==undefined&&!h.book.open&&!h.book.clients.length&&!h.unpaid&&!h.owed)",
+"to": "if(d.exit!==undefined&&!h.book.open&&!h.unpaid&&!h.owed)",
+"tests": [
+"packages/sim/test/data-services.test.ts",
+"packages/sim/test/data-services-group.test.ts",
+"packages/sim/test/data-services-game.test.ts"
+]
+},
+{
+"name": "refund waits for tax",
+"file": "packages/sim/src/businesses/data-services.ts",
+"from": "  h.paid=h.refunded+Math.min(due,Math.max(0,free));",
+"to": "  h.paid=Math.min(due+h.refunded,Math.max(0,free+h.refunded));",
+"tests": [
+"packages/sim/test/data-services-orders.test.ts"
+]
+},
+{
+"name": "tax does not wait",
+"file": "packages/sim/src/businesses/settle.ts",
+"from": " || s.entityBooks?.dataServices?.some((d) => d.id === x.scope);",
+"to": ";",
+"tests": [
+"packages/sim/test/data-services-orders.test.ts"
+]
+},
+{
+"name": "tax takes deposits",
+"file": "packages/sim/src/businesses/settle.ts",
+"from": " + servicesHeld(s.entityBooks, x.scope)",
+"to": "",
+"tests": [
+"packages/sim/test/data-services-orders.test.ts"
+]
+},
+{
+"name": "tax record not checked",
+"file": "packages/sim/src/businesses/data-services.ts",
+"from": "    invalidReturn(c,child,next-1)||\n",
+"to": "",
+"tests": [
+"packages/sim/test/data-services-orders.test.ts"
+]
+},
+{
+"name": "tax months not checked",
+"file": "packages/sim/src/businesses/data-services.ts",
+"from": "    invalidTax(c,child,{history:[]},tick,month=>at(s.entityBooks,d.id,month)?.held??0))return true;",
+"to": "    false)return true;",
+"tests": [
+"packages/sim/test/data-services-orders.test.ts"
+]
+},
+{
+"name": "late tax refused on load",
+"file": "packages/sim/src/businesses/entity-validation.ts",
+"from": "&& !b.terms.titleCompany && !b.terms.dataServices)",
+"to": "&& !b.terms.titleCompany)",
+"tests": [
+"packages/sim/test/data-services-orders.test.ts"
+]
+},
+{
+"name": "late tax is no debt",
+"file": "packages/sim/src/businesses/data-services.ts",
+"from": "h.unpaid+h.owed+overdueTax(s,id,month-1):0",
+"to": "h.unpaid+h.owed:0",
+"tests": [
+"packages/sim/test/data-services-orders.test.ts"
+]
+},
+{
+"name": "cure judged at settlement",
+"file": "packages/sim/src/businesses/data-services.ts",
+"from": "findLast(h=>h.month<month)?.book.short",
+"to": "at(-1)?.book.short",
+"tests": [
+"packages/sim/test/data-services-orders.test.ts"
+]
+},
+{
+"name": "restart pays again",
+"file": "packages/sim/src/businesses/lifecycle.ts",
+"from": "proposal(catalog, c), true, false, servicesOpened(state, c))",
+"to": "proposal(catalog, c), true)",
+"tests": [
+"packages/sim/test/data-services-orders.test.ts"
+]
+},
+{
+"name": "restart pays again at the lock",
+"file": "packages/sim/src/businesses/lifecycle.ts",
+"from": "proposal(catalog, c), false, servicesOpened(state, c))",
+"to": "proposal(catalog, c))",
+"tests": [
+"packages/sim/test/data-services-orders.test.ts"
+]
+},
+{
+"name": "no bar at signing",
+"file": "packages/sim/src/businesses/settle.ts",
+"from": "  if(signing&&servicesOrderBar(c,s,b,o))return;\n",
+"to": "",
+"tests": [
+"packages/sim/test/data-services-orders.test.ts"
+]
+},
+{
+"name": "owner’s own bills",
+"file": "packages/sim/src/businesses/data-services.ts",
+"from": "-parentCosts(parentCatalog(c),month,false,fee,s.access.at(-1)).reduce((n,x)=>n+x.amount,0)",
+"to": "",
+"tests": [
+"packages/sim/test/data-services-orders.test.ts"
+]
+},
+{
+"name": "loan over deposits signed",
+"file": "packages/sim/src/businesses/data-services.ts",
+"from": "h?.held?'Holds clients’ deposits':''",
+"to": "''",
+"tests": [
+"packages/sim/test/data-services-game.test.ts"
+]
+},
+{
+"name": "loan beside a deposit",
+"file": "packages/sim/src/businesses/data-services.ts",
+"from": "   if(o?.signs?.some(x=>x.deposit))return refuse('dataServices');\n",
+"to": "",
+"tests": [
+"packages/sim/test/data-services-orders.test.ts"
+]
+},
+{
+"name": "loan it is too short for",
+"file": "packages/sim/src/businesses/data-services.ts",
+"from": "month.cost+month.refunded+input.charge)return refuse('entityOrders');\n  }",
+"to": "0)return refuse('entityOrders');\n  }",
+"tests": [
+"packages/sim/test/data-services-game.test.ts"
+]
+},
+{
+"name": "dividend before the month’s costs",
+"file": "packages/sim/src/businesses/data-services.ts",
+"from": "servicesCeiling(parts.catalog,s,b,servicesAhead(parts,s,d))",
+"to": "servicesCeiling(parts.catalog,s,b)",
+"tests": [
+"packages/sim/test/data-services-orders.test.ts"
+]
+},
+{
+"name": "contract refused later",
+"file": "packages/sim/src/businesses/data-services.ts",
+"from": "   if(input.reason||month.refusals.length||o.step&&!month.ordered)return refuse('dataServices');\n",
+"to": "",
+"tests": [
+"packages/sim/test/data-services-orders.test.ts"
+]
+},
+{
+"name": "signs while behind",
+"file": "packages/sim/src/businesses/data-services.ts",
+"from": "(b.status!=='effective'||servicesBehind(s,d.id))",
+"to": "(b.status!=='effective')",
+"tests": [
+"packages/sim/test/data-services-orders.test.ts"
+]
+},
+{
+"name": "conflicts not asked",
+"file": "packages/sim/src/game/loop.ts",
+"from": "?servicesConflict({catalog,markets},draft):null)",
+"to": "?null:null)",
+"tests": [
+"packages/sim/test/data-services-orders.test.ts"
+]
+},
+{
+"name": "view ceiling without the month",
+"file": "packages/sim/src/businesses/selectors.ts",
+"from": "servicesAhead({catalog:c,markets},s,served)",
+"to": "0",
+"tests": [
+"packages/sim/test/data-services-orders.test.ts"
+]
+},
+{
+"name": "would-carry left out",
+"file": "packages/sim/bin/data-services-study.ts",
+"from": "costs[basis==='revenue'||basis==='rwa'?'kept':'would'][by]",
+"to": "costs.kept[by]",
+"tests": [
+"packages/sim/test/data-services-study.test.ts"
+]
+},
+{
+"name": "measured idle",
+"file": "packages/sim/bin/data-services.ts",
+"from": " b.send(s,{policy:policy(7)});b.play(s,12);",
+"to": " b.send(s,{policy:policy(8)});b.play(s,12);",
+"tests": [
+"packages/sim/test/data-services-study.test.ts"
+]
+},
+{
+"name": "agreement left out of terms",
+"file": "packages/config/src/authority.ts",
+"from": "  servicesTerms(t) &&\n",
+"to": "",
+"tests": [
+"packages/config/test/data-services.test.ts"
+]
+},
+{
+"name": "processor owed left out",
+"file": "packages/sim/src/businesses/books.ts",
+"from": "          servicesOwed(books, x.scope, record.period) -\n",
+"to": "",
+"tests": [
+"packages/sim/test/data-services-game.test.ts"
+]
+},
+{
+"name": "eliminate charge",
+"file": "packages/sim/src/businesses/books.ts",
+"from": "servicesCharges(books,record.period)",
+"to": "0",
+"tests": [
+"packages/sim/test/data-services-game.test.ts"
+]
+},
+{
+"name": "late launch at opening prices",
+"file": "packages/sim/src/businesses/lifecycle.ts",
+"from": "    if (offMarket(catalog, state, c)) return reject();\n",
+"to": "",
+"tests": [
+"packages/sim/test/data-services-late.test.ts"
+]
+},
+{
+"name": "late price not checked on load",
+"file": "packages/sim/src/businesses/validation.ts",
+"from": "    if(offMarket(catalog,state,c))return invalid;\n",
+"to": "",
+"tests": [
+"packages/sim/test/data-services-late.test.ts"
+]
+},
+{
+"name": "market stays at opening prices",
+"file": "packages/sim/src/businesses/data-services.ts",
+"from": "Math.max(up(q.affiliate.person),servicesMarket(q,prices).person,each)",
+"to": "Math.max(up(q.affiliate.person),each)",
+"tests": [
+"packages/sim/test/data-services-late.test.ts",
+"packages/sim/test/data-services-game.test.ts"
+]
+},
+{
+"name": "raised from the opening alone",
+"file": "packages/sim/src/businesses/data-services.ts",
+"from": "shareOf(c,t,month-b.signed,",
+"to": "shareOf(c,t,month-d.paid-1,",
+"tests": [
+"packages/sim/test/data-services-late.test.ts"
+]
+},
+{
+"name": "two rows of two splits",
+"file": "packages/sim/bin/data-services.ts",
+"from": "wouldShare(b as never,s,'processing','affiliate.1')",
+"to": "wouldShare(b as never,s,'processing')",
+"tests": [
+"packages/sim/test/data-services-study.test.ts"
+]
+},
+{
+"name": "charge of another month",
+"file": "packages/sim/bin/data-services-study.ts",
+"from": "charge:costs.charge,shared",
+"to": "charge:2353634,shared",
+"tests": [
+"packages/sim/test/data-services-study.test.ts"
+]
+},
+{
+"name": "restart risks the opening again",
+"file": "packages/sim/src/governance/consent.ts",
+"from": "const exposure = paid ? 0 : cost / Math.max(1, equity);",
+"to": "const exposure = cost / Math.max(1, equity);",
+"tests": [
+"packages/sim/test/data-services-orders.test.ts"
+]
+},
+{
+"name": "taken back by hand and reset",
+"file": "packages/sim/src/businesses/data-services.ts",
+"from": "...(h&&mode==='manual'&&was.mode!=='manual'?{people:h.book.people+h.book.hires.reduce((n,x)=>n+x.people,0)}:{})",
+"to": "",
+"tests": [
+"packages/sim/test/data-services-group.test.ts"
+]
+},
+{
+"name": "those on their way let go",
+"file": "packages/sim/src/businesses/data-services.ts",
+"from": "{people:h.book.people+h.book.hires.reduce((n,x)=>n+x.people,0)}",
+"to": "{people:h.book.people}",
+"tests": [
+"packages/sim/test/data-services-group.test.ts"
+]
+},
+{
+"name": "terms not held to the last close",
+"file": "packages/sim/src/businesses/data-services.ts",
+"from": "  if(last&&!same(d.policy,handedTo(d,d.policy.mode)))return true;\n",
+"to": "",
+"tests": [
+"packages/sim/test/data-services-group.test.ts"
+]
+},
+{
+"name": "step’s cash spent twice",
+"file": "packages/sim/src/businesses/data-services-book.ts",
+"from": "i.cash-(ordered?price:0),prices)",
+"to": "i.cash,prices)",
+"tests": [
+"packages/sim/test/data-services.test.ts"
+]
+},
+{
+"name": "failures ignore a downturn",
+"file": "packages/sim/src/businesses/data-services-book.ts",
+"from": "(q.failure.annual+q.failure.stress*stress)/YEAR",
+"to": "q.failure.annual/YEAR",
+"tests": [
+"packages/sim/test/data-services.test.ts"
+]
+},
+{
+"name": "payers ignore a downturn",
+"file": "packages/sim/src/businesses/data-services-book.ts",
+"from": "q.late.monthly+q.late.stress*stress",
+"to": "q.late.monthly",
+"tests": [
+"packages/sim/test/data-services.test.ts"
+]
+},
+{
+"name": "second notice",
+"file": "packages/sim/src/businesses/data-services-book.ts",
+"from": "live(x,month)&&x.live!==null&&!x.leaves)",
+"to": "live(x,month)&&x.live!==null)",
+"tests": [
+"packages/sim/test/data-services.test.ts"
+]
+},
+{
+"name": "no ramp",
+"file": "packages/sim/src/businesses/data-services-book.ts",
+"from": "each=q.people.accounts*i.ramp",
+"to": "each=q.people.accounts",
+"tests": [
+"packages/sim/test/data-services.test.ts"
+]
+},
+{
+"name": "tax support of an old month",
+"file": "packages/sim/src/businesses/data-services.ts",
+"from": "    child.history.some((_,k)=>(!tick||k===child.history.length-1)&&unsupported(c,child,k))||\n",
+"to": "",
+"tests": [
+"packages/sim/test/data-services-orders.test.ts"
+]
+},
+{
+"name": "look back of an old month",
+"file": "packages/sim/src/businesses/data-services.ts",
+"from": "||trailing!==undefined&&t.trailing!==trailing;",
+"to": ";",
+"tests": [
+"packages/sim/test/data-services-orders.test.ts"
+]
+},
+{
+"name": "closed and still forecast",
+"file": "packages/sim/src/businesses/selectors.ts",
+"from": "d.id===c.id&&(d.completed===undefined||d.completed>=s.meta.monthIndex-1)",
+"to": "d.id===c.id",
+"tests": [
+"packages/sim/test/data-services-game.test.ts"
+]
+}
+]

@@ -13884,3 +13884,73 @@ share needs 54 and 49.
 | The corrected version on GitHub, run 51810931789, tree e418c63a | 4,563 tests, lint, types and every example passed. 202 runs of long play, none bad. All 110 deliberate errors caught |
 | Default game, 24 / 120 months | f83a3d6d581c357b / 993d6f234de26eb9, Stage 30's own. No pin moves |
 | W13, chain, CI | Three pairs: forecast 177 → 168 ms (−5.1%), preview 190 → 191, mean month 906 → 838; all six runs, before and after, missed the strict 150 ms. Chain 14 of 14 in 2,998 s with two reviewers beside it, after a first run that a restart of the machine cut off past its last step; 4,567 unit and 88 browser cases. The ten-year hash holds. CI: see STATUS with the next stage |
+
+### 2026-12-25 — Phase 9 Stage 32 — Processing
+
+Row 32 of 9.P1 (catalog 40), after 18, 22 and 23, in the
+[Phase 9 run](STATUS.md#phase-9-run-stages-2636). Base 06e7a26c. Built in a
+side copy beside Stage 29 (9.28.38) and joined onto Stage 31.
+[Decisions 9.32.1–41](OWNER_DECISIONS.md#phase-9-stage-32--processing).
+[Worked examples and evidence](../../denovo/README.md#processing). Judgment
+figures, each with its reason, are in
+`config/data/businesses/data-services.json`.
+
+**Built.** A company of the holding company that runs the accounts of other
+banks. They ask for a processor, a few each year, and the player signs each
+contract: its price, minimum, term, notice and hours of outage without a
+credit. A client is converted over seven months or more at the company's cost
+before it pays its first bill. The platform is rented in steps of 100,000
+accounts, and people come with their lags. Accounts nobody can work wait, are
+not billed and give their client cause to leave. An outage earns credits up
+to a cap. The bank lends people and platform and recovers what they cost it,
+on both books and in none of the group's. The bank's own systems, incidents
+and staff are apart. With no agreement signed the line is what it was.
+
+**Deviations and what is left.** The clients are invented, and no bank of the
+game is billed (9.32.5): Stage 34. A vendor's failure and joint events: Stage
+33. Screens: Stage 35. Buying a processor: Phase 10. New open items 84–95.
+
+**Said plainly.**
+- Outside suppliers are paid before the bank (9.32.13), and the bank lends a
+  processor nothing while it holds a client's deposit (9.32.14). Both are
+  defaults told to the owner.
+- The board asks no cash for an opening paid long ago when this line restarts
+  (9.32.31), as it still does of every other line. Told to the owner too.
+- A processor nobody rescues or closes never ends, and its debts grow (9.32.38).
+- On its own costs the base case needs 126,264 accounts and ten million
+  dollars before it pays; 7 of its 18 cases never earn that back in ten years.
+- The hand estimate behind the band of months put opening costs and early
+  losses at $2.5M. The study's deepest hole is four times that. The band stands.
+
+**Reviews.** An early review of the side copy failed on five findings: the
+bank could bill people it does not have and count the unpaid bills as capital,
+a fee ran past a term's end, a lift-out brought any number of clients for a
+cent, a compliance program was a hard gate, and two rules had no test. One
+correction mended them. The stage was then joined onto Stage 31, and searched
+for the faults the reviews of Stages 29 to 31 had found: orders signed and
+refused later, a stop with no cure, tax without cash, altered tax records and
+idle months in a study among them. The full review, by two reviewers, failed
+on four small findings: the bank's quotes stayed at 2026 prices for a late
+launch, two bases of the study counted shared costs twice, a restart was
+refused for an opening already paid, and staffing taken back by hand let go
+the team a policy had hired. Correction round 1 of 2:
+Its results, the recheck and the final verdict: To be filled by the coordinator.
+
+**The study, misses kept** (usual price and pace; the last four columns to be
+checked against f2-handoff.md):
+
+| | Own costs | Kept, by revenue | Kept, by risk weight | Would carry, by revenue | Would carry, by risk weight |
+|---|---|---|---|---|---|
+| Accounts to break even | 126,264 | 144,945 | 139,782 | 249,253 | 235,803 |
+| Recovered in month | 74 | 78 | 77 | 104 | 99 |
+| Of 18 cases, above the band of accounts | 0 | 0 | 0 | 6 | 6 |
+
+| Measure | Result |
+|---|---|
+| Save 115, rule 58. No new account, no re-pin | The four golden hashes of `save.test.ts` and `economy-game.test.ts` hold as Stage 30 left them |
+| Sums outside the engine | The early review's, 475 months, and the full review's, some 3,200 months in 34 games and more: bills, credits, deposits, fees, tax, group and capital to the cent |
+| On GitHub before the correction, run 51819444924, tree fd40256b | 4,706 tests, lint, types and every example passed, and all 100 deliberate errors caught. 183 runs of long play: five of altered saves failed, on tax support figures of a closed month that still loaded; the rest none bad |
+| The corrected version on GitHub | To be filled by the coordinator |
+| Default game, 24 / 120 months | To be filled by the coordinator |
+| W13, on this machine alone | To be filled by the coordinator |
+| Chain on GitHub, its fourteen steps on several machines; the timed ten-year game here; CI | To be filled by the coordinator |

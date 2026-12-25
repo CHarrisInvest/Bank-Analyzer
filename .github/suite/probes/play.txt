@@ -1,12 +1,195 @@
-game.mts 2a86ae1409f28e6f2881c0a3302fca448b78b6ad construction sim:run --months 120 --checkpoints --profit
-game.mts 9e28188fee1649e877ac3245264c2487be13330e capital sim:run --months 120 --checkpoints --profit
-game.mts 096584692286b4a8163e3373b72e16d9537cc780 offers-before --filter @denovo/sim exec tsx @HERE/construct.mts @TREE commercial,consumer
-game.mts 9e28188fee1649e877ac3245264c2487be13330e offers-after --filter @denovo/sim exec tsx @HERE/construct.mts @TREE commercial,consumer
-game.mts 9e28188fee1649e877ac3245264c2487be13330e all4 sim:calibrate --layer failures --markets
-game.mts 9e28188fee1649e877ac3245264c2487be13330e all4 sim:calibrate --layer operations --markets
-game.mts 9e28188fee1649e877ac3245264c2487be13330e all4 sim:calibrate --layer agents --markets
-game.mts 9e28188fee1649e877ac3245264c2487be13330e all4 sim:calibrate --layer deposits --markets
-game.mts 9e28188fee1649e877ac3245264c2487be13330e all4 sim:calibrate --layer runs --markets
-game.mts 9e28188fee1649e877ac3245264c2487be13330e all4 sim:calibrate --layer stress --markets
-game.mts 9e28188fee1649e877ac3245264c2487be13330e all4 sim:calibrate --layer industry
-game.mts 9e28188fee1649e877ac3245264c2487be13330e all4 sim:calibrate --layer credit
+pairs.mts formed 0 3
+pairs.mts formed 1 3
+pairs.mts formed 2 3
+pairs.mts first 0 4
+pairs.mts first 1 4
+pairs.mts first 2 4
+pairs.mts first 3 4
+pairs.mts second 0 4
+pairs.mts second 1 4
+pairs.mts second 2 4
+pairs.mts second 3 4
+pairs.mts third 0 4
+pairs.mts third 1 4
+pairs.mts third 2 4
+pairs.mts third 3 4
+pairs.mts hired 0 4
+pairs.mts hired 1 4
+pairs.mts hired 2 4
+pairs.mts hired 3 4
+pairs.mts working 0 6
+pairs.mts working 1 6
+pairs.mts working 2 6
+pairs.mts working 3 6
+pairs.mts working 4 6
+pairs.mts working 5 6
+pairs.mts earning 0 6
+pairs.mts earning 1 6
+pairs.mts earning 2 6
+pairs.mts earning 3 6
+pairs.mts earning 4 6
+pairs.mts earning 5 6
+pairs.mts unpaid 0 3
+pairs.mts unpaid 1 3
+pairs.mts unpaid 2 3
+pairs.mts stopped 0 3
+pairs.mts stopped 1 3
+pairs.mts stopped 2 3
+pairs.mts cured 0 3
+pairs.mts cured 1 3
+pairs.mts cured 2 3
+pairs.mts closing 0 3
+pairs.mts closing 1 3
+pairs.mts closing 2 3
+pairs.mts leaving 0 3
+pairs.mts leaving 1 3
+pairs.mts leaving 2 3
+pairs.mts closed 0 3
+pairs.mts closed 1 3
+pairs.mts closed 2 3
+random.mts 1 90
+random.mts 2 90
+random.mts 3 90
+random.mts 4 90
+random.mts 5 90
+random.mts 6 90
+random.mts 7 90
+random.mts 8 90
+random.mts 9 90
+random.mts 10 90
+random.mts 11 90
+random.mts 12 90
+random.mts 13 90
+random.mts 14 90
+random.mts 15 90
+random.mts 16 90
+random.mts 17 90
+random.mts 18 90
+random.mts 19 90
+random.mts 20 90
+random.mts 21 90
+random.mts 22 90
+random.mts 23 90
+random.mts 24 90
+random.mts 25 90
+random.mts 26 90
+random.mts 27 90
+random.mts 28 90
+random.mts 29 90
+random.mts 30 90
+random.mts 31 90
+random.mts 32 90
+random.mts 33 90
+random.mts 34 90
+random.mts 35 90
+random.mts 36 90
+random.mts 37 90
+random.mts 38 90
+random.mts 39 90
+random.mts 40 90
+random.mts 41 90
+random.mts 42 90
+random.mts 43 90
+random.mts 44 90
+random.mts 45 90
+random.mts 46 90
+random.mts 47 90
+random.mts 48 90
+random.mts 49 90
+random.mts 50 90
+random.mts 51 90
+random.mts 52 90
+random.mts 53 90
+random.mts 54 90
+random.mts 55 90
+random.mts 56 90
+random.mts 57 90
+random.mts 58 90
+random.mts 59 90
+random.mts 60 90
+random.mts 61 60 moving
+random.mts 62 60 moving
+random.mts 63 60 moving
+random.mts 64 60 moving
+random.mts 65 60 moving
+random.mts 66 60 moving
+random.mts 67 60 moving
+random.mts 68 60 moving
+random.mts 69 60 moving
+random.mts 70 60 moving
+random.mts 71 60 moving
+random.mts 72 60 moving
+random.mts 73 60 moving
+random.mts 74 60 moving
+random.mts 75 60 moving
+random.mts 76 60 moving
+random.mts 77 60 moving
+random.mts 78 60 moving
+random.mts 79 60 moving
+random.mts 80 60 moving
+altered.mts third last
+altered.mts third before
+altered.mts third desk
+altered.mts third tax
+altered.mts third row
+altered.mts third rowBefore
+altered.mts earning last
+altered.mts earning before
+altered.mts earning desk
+altered.mts earning tax
+altered.mts earning row
+altered.mts earning rowBefore
+altered.mts stopped last
+altered.mts stopped before
+altered.mts stopped desk
+altered.mts stopped tax
+altered.mts stopped row
+altered.mts stopped rowBefore
+altered.mts leaving last
+altered.mts leaving before
+altered.mts leaving desk
+altered.mts leaving tax
+altered.mts leaving row
+altered.mts leaving rowBefore
+altered.mts closed last
+altered.mts closed before
+altered.mts closed desk
+altered.mts closed tax
+altered.mts closed row
+altered.mts closed rowBefore
+joint.mts pairs 0 12
+joint.mts pairs 1 12
+joint.mts pairs 2 12
+joint.mts pairs 3 12
+joint.mts pairs 4 12
+joint.mts pairs 5 12
+joint.mts pairs 6 12
+joint.mts pairs 7 12
+joint.mts pairs 8 12
+joint.mts pairs 9 12
+joint.mts pairs 10 12
+joint.mts pairs 11 12
+joint.mts random 1 40
+joint.mts random 2 40
+joint.mts random 3 40
+joint.mts random 4 40
+joint.mts random 5 40
+joint.mts random 6 40
+joint.mts random 7 40
+joint.mts random 8 40
+joint.mts random 9 40
+joint.mts random 10 40
+joint.mts random 11 40
+joint.mts random 12 40
+late.mts 0
+late.mts 109
+late.mts 180
+late.mts 254
+late.mts 60 renewed
+late.mts 160 renewed
+altered.mts old last
+altered.mts old before
+altered.mts old desk
+altered.mts old tax
+altered.mts old row
+altered.mts old rowBefore

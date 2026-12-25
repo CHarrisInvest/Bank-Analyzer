@@ -4,6 +4,7 @@ import {discharged,submitLicense,reviewLicense} from './agency-license';
 import {agencyBars,creditFiles,terminated,annuityRoute,licenseExpiry} from './agency';
 import {providerDue,wealthBars} from './wealth';
 import {officerReview,trustBars} from './trust-office';
+import {offMarket,servicesBehind,servicesOpened} from './data-services';
 import {bankerBars} from './capital-markets';
 import {mayRestart} from './community';
 import {insurerBars,overdueTax,seizedAt} from './insurer';
@@ -83,6 +84,7 @@ export function submitBusiness(catalog: Catalog, regional: RegionalModel | null,
     const prior = state.businesses.cases.find(b => b.id === id);
     const h = (state.entityBooks?.communities?.find(d=>d.id===id)??
       state.entityBooks?.titleCompanies?.find(d=>d.id===id)??
+      state.entityBooks?.dataServices?.find(d=>d.id===id)??
       state.entityBooks?.services?.desks.find(d => d.id === id)??state.entityBooks?.syndications?.find(d=>d.id===id)??state.entityBooks?.underwriters?.find(d=>d.id===id)??state.entityBooks?.insurers?.find(d=>d.id===id)??state.entityBooks?.swaps?.find(d=>d.id===id)??state.entityBooks?.trusts?.find(d=>d.id===id)??state.entityBooks?.leases?.find(d=>d.id===id)??state.entityBooks?.sba?.find(d=>d.id===id)??state.mortgages?.find(d=>d.id===id)??state.entityBooks?.servicing?.find(d=>d.id===id))?.history.at(-1);
     if (!prior || prior.pending || !available(prior, 'offer', month) || !h || h.month !== month - 1 || !h.stock) return reject();
     const offer = { month, share, askingCents, stock: h.stock, queue: h.queue, unpaid: h.unpaid };
@@ -159,10 +161,12 @@ export function submitBusiness(catalog: Catalog, regional: RegionalModel | null,
     if (id !== book.next || !p?.modes.includes(terms.route.mode)) return reject();
     if (book.cases.some(other => other.id!==priorDesk?.id && !(priorDesk?.terms.merchant&&other.status==='runoff') && other.terms.line === terms.line && !((terms.community||
       terms.titleCompany||
+      terms.dataServices||
       terms.syndication||terms.insurer||terms.underwriter||terms.swap||terms.arranger||terms.merchant||terms.platform||insurance||terms.ndfi||terms.abl||terms.warehouse||terms.lease||terms.correspondent)&&discharged(state,other,month)) && other.status !== 'cancelled' &&
       (other.status !== 'refused' || other.reviews.some(r => r.granted === false && month < r.due + catalog.config.applications.reapplyMonths)))) return reject();
     c = { id, terms,...(priorDesk?{converts:priorDesk.id}:{}), jurisdiction: state.setup.homeState, vote: false, signed: month, consent: month, filed: null,
       earliest: null, effective: null, reviews: [], extended: false, status: 'queued', pending: null };
+    if (offMarket(catalog, state, c)) return reject();
   } else {
     const prior = book.cases.find(x => x.id === request.id);
     if (state.entityBooks?.pending.some(o=>o.id===request.id) || !prior || prior.pending || !available(prior, request.action, month)) return reject();
@@ -194,6 +198,7 @@ export function submitBusiness(catalog: Catalog, regional: RegionalModel | null,
       const d=state.entityBooks?.trusts?.find(x=>x.id===prior.id);
       if(!d||d.expires<=month||d.history.at(-1)?.finding||state.incidents.tail)return reject();
     }
+    if(prior.terms.dataServices&&request.action==='restart'&&servicesBehind(state,prior.id))return reject();
     if(prior.terms.ndfi&&request.action==='restart'&&prior.terms.ndfi.expires<=month)return reject();
     if(prior.terms.abl&&request.action==='restart'&&prior.terms.abl.expires<=month)return reject();
     if(prior.terms.warehouse&&request.action==='restart'&&prior.terms.warehouse.expires<=month)return reject();
@@ -211,7 +216,7 @@ export function submitBusiness(catalog: Catalog, regional: RegionalModel | null,
       agencyBars(state,c).length || insurerBars(catalog,state,c).length || issuerBars(catalog,state,c).length || powers(catalog, regional, state, p, c.terms.route.mode).length || state.setup.homeState !== c.jurisdiction) return reject('business.powers');
     c.vote = needsVote(state, c);
     c.consent = month;
-    const m = deliberate(catalog, state, proposal(catalog, c), true);
+    const m = deliberate(catalog, state, proposal(catalog, c), true, false, servicesOpened(state, c));
     const g = state.governance;
     state.governance = { ...g, minutes: [...g.minutes, { ...m, effective: null, withdrawn: false }] };
     if (!m.accepted) return reject('board.' + m.proposal.kind);
@@ -264,6 +269,8 @@ export function step(catalog: Catalog, regional: RegionalModel | null, state: Ga
       if(community){community.exit=month;delete community.pending;delete community.hire;}
       const closings=state.entityBooks?.titleCompanies?.find(d=>d.id===c.id);
       if(closings){closings.exit=month;delete closings.pending;delete closings.change;}
+      const processor=state.entityBooks?.dataServices?.find(d=>d.id===c.id);
+      if(processor){processor.exit=month;delete processor.pending;}
       const swap=state.entityBooks?.swaps?.find(d=>d.id===c.id);
       if(swap){swap.exit=month;delete swap.pending;delete swap.hire;}
       const trust=state.entityBooks?.trusts?.find(d=>d.id===c.id);
@@ -289,7 +296,7 @@ export function step(catalog: Catalog, regional: RegionalModel | null, state: Ga
     const bars = [...powers(catalog, regional, state, p, c.terms.route.mode),...agencyBars(state,c),...issuerBars(catalog,state,c),
       ...titleCompanyBars(state,c)];
     const m = mandate(catalog, state, c);
-    const consent = m && currentConsent(catalog, state, m, proposal(catalog, c)) &&
+    const consent = m && currentConsent(catalog, state, m, proposal(catalog, c), false, servicesOpened(state, c)) &&
       c.vote === needsVote(state, c) && c.jurisdiction === state.setup.homeState;
     if(c.terms.merchant&&merchantBar(state,c,month))bars.push('Processor unavailable or statement unresolved');
     if(c.terms.ndfi&&month>=c.terms.ndfi.expires)bars.push('NDFI agreement expired');
