@@ -60,7 +60,7 @@ export function runoffFunding(c:Catalog,s:GameState,b:BusinessCase,o:EntityOrder
     (b.status==='suspended'||b.status==='runoff'&&o.amount<=shortfall(c,s,b.id,o.month)))return true;
   if(o.action==='capitalize'&&(isDealer(b.terms)||b.terms.underwriter&&s.entityBooks?.underwriters?.some(d=>d.id===b.id&&d.history.at(-1)?.unpaid)||b.terms.swap&&s.entityBooks?.swaps?.some(d=>d.id===b.id&&d.history.at(-1)?.unpaid))&&b.status==='suspended'&&s.entityBooks?.children.some(x=>x.scope===b.id))return true;
   // A community development corporation still owes its bills, its tax and the draws it promised.
-  if(o.action==='capitalize'&&b.terms.community&&['suspended','runoff'].includes(b.status))return o.amount<=wanting(c,s,b.id);
+  if(o.action==='capitalize'&&b.terms.community&&['suspended','runoff'].includes(b.status))return o.amount<=wanting(c,s,b.id,o.month);
   if(o.action!=='capitalize'||b.status!=='runoff'||!s.entityBooks?.children.some(x=>x.scope===b.id))return false;
   const desk=b.terms.underwriter?s.entityBooks.underwriters?.find(d=>d.id===b.id):b.terms.swap?s.entityBooks.swaps?.find(d=>d.id===b.id):b.terms.arranger?s.entityBooks.trusts?.find(d=>d.id===b.id):b.terms.lease?s.entityBooks.leases?.find(d=>d.id===b.id):
     b.terms.merchant||b.terms.agency||b.terms.wealth?.dealer?s.entityBooks.services?.desks.find(d=>d.id===b.id):undefined;

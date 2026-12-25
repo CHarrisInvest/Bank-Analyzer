@@ -4,7 +4,7 @@
  * is worked again every month from the year's start, as use of losses is, so a later loss gives
  * credits back to their own row. No state is changed here: each function returns what follows.
  */
-import { roundHalfAway } from '../core/money';
+import { allocate, cents, roundHalfAway } from '../core/money';
 
 export interface CreditYear {
   /** Calendar year earned. Rows run from the oldest. */
@@ -39,6 +39,23 @@ export interface CreditFlows {
   readonly losses: number;
   readonly impaired: number;
   readonly amortized: number;
+  /** The same by desk, for whose row of the accounts bears what (20 §5.3). */
+  readonly desks?: readonly DeskFlows[];
+}
+export interface DeskFlows {
+  readonly id: number;
+  readonly earned: number;
+  readonly taken: Taken;
+  readonly losses: number;
+}
+/** What of the return's credits a desk's own funds brought: by year earned, less what was taken back, and the losses of this tax year. `value` is what of them has been used or is recognized, `saved` what its losses saved this year, `expense` what it all did to last month's tax expense. */
+export interface DeskCredits {
+  id: number;
+  rows: [year: number, amount: number][];
+  losses: number;
+  value: number;
+  saved: number;
+  expense: number;
 }
 
 /**
@@ -54,6 +71,8 @@ export interface CreditBook {
   support: number;
   /** What credits and those losses did to the last month's tax expense, beside the amortization of their cost. */
   expense: number;
+  /** The same by desk: they add up to `expense` whenever the flows came by desk. */
+  desks: DeskCredits[];
 }
 
 /** What a row has for this tax year, before this year's use. */
@@ -75,7 +94,8 @@ export type Taken = readonly (readonly [year: number, amount: number])[];
 /**
  * What a failure takes back: first what its row has not used in a closed year, the rest as `tax` of this
  * year. Of a year in which the owners changed, credits earned since go first, and a limit never holds more
- * of its year than is left of it: what is earned later is free of it.
+ * of its year than is left of it: what is earned later is free of it. No lapsed credit is ever taken back: the
+ * config keeps the months a fund is watched under the years a credit is carried.
  */
 export function takeBack(rows: readonly CreditYear[], taken: Taken, limits: readonly CreditLimit[] = []) {
   const out = rows.map((r) => ({ ...r }));
@@ -225,3 +245,34 @@ export function withinLimits(support: number, rows: readonly CreditYear[], limit
 
 /** Between reviews support only falls, with what has left the pool. */
 export const heldSupport = (support: number, before: number, carried: number) => Math.min(carried, Math.max(0, support - Math.max(0, before - carried)));
+
+const split = (total: number, weights: readonly number[]) => (total && weights.some((w) => w > 0) ? allocate(cents(total), weights).map(Number) : weights.map(() => 0));
+/**
+ * The month's tax effect by desk. What a year's credits have paid, net of what was taken back, is shared by what
+ * of that year each desk's funds brought and kept; what is recognized of the carried ones by what each still has
+ * waiting; and what losses saved by the year's losses. A desk whose funds brought nothing bears nothing, and the
+ * shares add up to the return's own figure to the cent. `rows` are the table after the month.
+ */
+export function shareCredits(desks: readonly DeskCredits[], flows: readonly DeskFlows[], x: { readonly year: number; readonly yearEnd: boolean; readonly rows: readonly CreditYear[]; readonly support: number; readonly saved: number }): DeskCredits[] {
+  const next = [...desks, ...flows.filter((f) => !desks.some((d) => d.id === f.id)).map((f) => ({ id: f.id, rows: [], losses: 0, value: 0, saved: 0, expense: 0 }))].map((d) => {
+    const f = flows.find((y) => y.id === d.id);
+    const rows = d.rows.map(([year, n]) => [year, n - (f?.taken.reduce((t, [y, a]) => (y === year ? t + a : t), 0) ?? 0)] as [number, number]);
+    const own = rows.find(([year]) => year === x.year);
+    if (own) own[1] += f?.earned ?? 0;
+    else if (f?.earned) rows.push([x.year, f.earned]);
+    return { ...d, rows: rows.filter(([, n]) => n > 0), losses: d.losses + (f?.losses ?? 0) };
+  });
+  const value = next.map(() => 0);
+  const waiting = next.map(() => 0);
+  for (const r of x.rows) {
+    const brought = next.map((d) => d.rows.find(([year]) => year === r.year)?.[1] ?? 0);
+    split(r.used + r.now - r.back, brought).forEach((n, i) => (value[i] = (value[i] as number) + n));
+    split(open(r) - r.now, brought).forEach((n, i) => (waiting[i] = (waiting[i] as number) + n));
+  }
+  split(x.support, waiting).forEach((n, i) => (value[i] = (value[i] as number) + n));
+  const saved = split(x.saved, next.map((d) => d.losses));
+  return next.map((d, i) => ({
+    ...d, value: value[i] as number, expense: d.value - (value[i] as number) + d.saved - (saved[i] as number),
+    ...(x.yearEnd ? { losses: 0, saved: 0 } : { saved: saved[i] as number }),
+  }));
+}

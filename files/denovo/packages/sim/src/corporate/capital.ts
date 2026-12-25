@@ -1,4 +1,5 @@
 /** HC-R. The parent owns the common equity. Only external claims survive. */
+import { itemPart } from '../businesses/community-book';
 import { groupConfig } from '@denovo/config';
 import { conservationBuffer, regulatoryBase, type CapitalBasis, type CapitalPosition, type CapitalTarget } from '../bank/capital';
 import { periodRecord, type Ledger } from '../accounting/ledger';
@@ -142,7 +143,7 @@ export function capitalPlan(catalog: Catalog, size: ReturnType<typeof sizeRules>
   let stress = interval ? prior : null;
   if (interval && (!stress || capital.period >= stress.next || stress.next - stress.month !== interval)) {
     const rwa = capital.riskWeightedAssets;
-    const late = capital.items.reduce((v,i) => v + (i.id.startsWith('pastDue:') ? i.exposure : 0),0);
+    const late = capital.items.reduce((v,i) => v + (i.id.startsWith('pastDue:') || itemPart(i.id) === 'late' ? i.exposure : 0),0);
     const losses = Math.round(rwa * r.stressLoss + late * r.stressLate);
     const trough = rwa > 0 ? (capital.cet1 - losses) / (rwa * (1 + r.stressRwaGrowth)) : null;
     const decline = (capital.cet1Ratio ?? 0) - (trough ?? 0);

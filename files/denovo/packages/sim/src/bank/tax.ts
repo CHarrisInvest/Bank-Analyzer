@@ -1,5 +1,5 @@
 import { builtIn, roll, usage, type Limit } from './limitations';
-import { carriedCredits, creditMonth, heldSupport, roomInCredits, roomSpent, supportedCredits, usedNow, withinLimits, type CreditBook, type CreditFlows } from './tax-credits';
+import { carriedCredits, creditMonth, heldSupport, roomInCredits, roomSpent, shareCredits, supportedCredits, usedNow, withinLimits, type CreditBook, type CreditFlows } from './tax-credits';
 /**
  * Income tax (17_tax.md): current tax on year-to-date taxable income with loss carryforwards,
  * deferred tax on timing differences, and a valuation allowance until the bank is durably
@@ -297,7 +297,7 @@ export function accrueParentTax(catalog: Catalog, parent: TaxBooks, period: numb
  */
 function accrueCredits(catalog: Catalog, tax: TaxState, period: number, month: TaxMonth, due: number, saved: number) {
   const { taxCredits: rules, tax: { federalRate } } = catalog.config;
-  const book = tax.credits ?? { rows: [], back: 0, losses: 0, saved: 0, support: 0, expense: 0 };
+  const book = tax.credits ?? { rows: [], back: 0, losses: 0, saved: 0, support: 0, expense: 0, desks: [] };
   const before = { carried: carriedCredits(book.rows), used: usedNow(book.rows), back: book.back, saved: book.saved, support: book.support };
   const limits = tax.limits ?? [];
   // Earlier losses have first claim on a year's room; what they used before the change was never under it.
@@ -451,9 +451,10 @@ function accrueReturns(catalog: Catalog, bank: TaxBooks, period: number, month: 
   // Capture December before clearing the YTD accumulators. Do not retain mutable evidence.
   const own = tax.credits, was = credits?.before;
   if (own && credits && was) own.expense = was.used - credits.used + own.back - was.back + was.support - support + was.saved - own.saved;
+  if (own) own.desks = shareCredits(own.desks, month.credits?.desks ?? [], { year: createCalendar(catalog.config.game.startDate).year(monthIndex(period)), yearEnd: month.yearEnd, rows: own.rows, support, saved: own.saved });
   const schedule = returnSchedule(tax, credits && own && was ? {
     earned: month.credits?.earned ?? 0, used: credits.used, back: own.back, losses: own.losses, saved: own.saved, carried: credits.carried, support, amortized: month.credits?.amortized ?? 0,
-    expense: own.expense,
+    expense: own.expense, desks: own.desks.map((d) => [d.id, d.expense]),
   } : undefined);
   if (month.yearEnd) {
     roll(tax);
@@ -472,8 +473,8 @@ function accrueReturns(catalog: Catalog, bank: TaxBooks, period: number, month: 
   return schedule;
 }
 
-/** Of the return's credits, for the year so far: used, taken back as tax, losses passed through and the tax they saved; what is carried and supported; and for the month what was earned, what ran off of the funds' cost, and `expense`, what credits and losses did to tax expense beside that. */
-export type CreditSchedule = Record<'earned' | 'used' | 'back' | 'losses' | 'saved' | 'carried' | 'support' | 'amortized' | 'expense', number>;
+/** Of the return's credits, for the year so far: used, taken back as tax, losses passed through and the tax they saved; what is carried and supported; and for the month what was earned, what ran off of the funds' cost, and `expense`, what credits and losses did to tax expense beside that, whole and by desk. */
+export type CreditSchedule = Record<'earned' | 'used' | 'back' | 'losses' | 'saved' | 'carried' | 'support' | 'amortized' | 'expense', number> & { desks: [id: number, expense: number][] };
 export function returnSchedule(t: TaxState, credits?: CreditSchedule) {
   function row(base: number, ytd: number, opening: number, loss: number, current: number, unpaid: number, evidence: ReturnEvidence) {
     return { base, ytd, opening, used: opening - loss - Math.min(0, ytd), loss, current, unpaid,

@@ -126,8 +126,10 @@ export function example(){
   b.play(s,11);
   const at=s.meta.monthIndex-1,view=b.engine.profitability(s,{method:'revenue',span:'trailing'}).health.find(x=>x.name===t.line);
   const working={...limits(b,s),book:bookOf(desk(s)),items:s.bank.community?.items??[]};
-  b.sign(s,b.act(s,'runoff'));b.play(s,2);
+  // The months the study's shared costs are taken from, by rule: the twelve closes from the first on the player's bounds to the last before the runoff is signed, all of a desk at work.
   const rows=(['revenue','rwa'] as const).map(method=>b.engine.profitability(s,{method,span:'trailing'}).health.find(x=>x.name===t.line));
+  if(desk(s).history.slice(-12).some(h=>h.evidence.reason==='runoff'||!h.seats))throw Error('Shared costs of a desk not at work');
+  b.sign(s,b.act(s,'runoff'));b.play(s,2);
   out.push({line:t.line,limit:start,shared:rows.map(x=>Math.round(((x?.allocated??0)+(x?.overhead??0))/12)),year:desk(s).history.filter(h=>h.month>at-12&&h.month<=at).map(rowOf),working,
    contribution:view&&{pretax:view.pretax,net:view.net,capital:view.capital,rwa:view.rwa,ftp:view.ftp},runoff:desk(s).history.slice(-2).map(rowOf)});
  }

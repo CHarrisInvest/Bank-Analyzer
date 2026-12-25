@@ -32,7 +32,9 @@ export const taxCreditsConfigSchema = versioned(1, {
   lowIncome: z.number().positive().max(1),
   lihtc: program,
   nmtc: program,
-});
+})
+  // A failure can take back only what is still used or carried: no credit may lapse while its fund is watched.
+  .refine((q) => [q.lihtc, q.nmtc].every((p) => p.compliance < q.forward * MONTHS), 'funds are watched for less than credits are carried');
 export type TaxCreditsConfig = z.infer<typeof taxCreditsConfigSchema>;
 export type CreditProgram = z.infer<typeof program>;
 export const taxCreditsConfig: TaxCreditsConfig = parseConfig('tax/credits.json', taxCreditsConfigSchema, raw);

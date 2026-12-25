@@ -12,6 +12,7 @@ import { undrawnByProduct } from '../credit/draws';
 import type { GameState } from '../game/state';
 import { LATE, LATE_SLOTS } from '../kernels/loan-grid';
 import { parentCatalog } from './books';
+import { communityFigures } from '../businesses/community';
 
 const loanInvestment = new Set(['community.loan','community.recovered',
   'trust.sale','trust.principal','equipment.invest','loans.matured', 'loans.originated', 'loans.drawn', 'loans.principalRepaid',
@@ -162,7 +163,7 @@ function bankDetail(catalog: Catalog, state: GameState) {
   if(face)holdings.push({id:'sub_debt_banks',afs:face,htm:0});
   // What the bank itself holds in community development stands beside the products: it is none of them.
   const x = state.bank.community;
-  const community = x && { loans: x.loans, deposits: x.deposits, funds: x.funds, late: x.late, allowance: x.allowance, unfunded: x.unfunded, chargedOff: x.chargedOff, recovered: x.recovered, provision: x.provision };
+  const community = x && communityFigures(x);
   return { ...(community ? { community } : {}), credit, holdings, hedges: hedgeTotals(hedges), capital: structuredClone(capital), assessment: state.insurance.monthAssessed };
 }
 

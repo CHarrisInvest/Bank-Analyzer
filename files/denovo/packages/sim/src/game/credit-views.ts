@@ -237,6 +237,8 @@ export function creditQualityView(catalog: Catalog, regional: RegionalModel | nu
   const community = state.bank.community;
   if (community) {
     loans += community.loans;
+    behind.days30 += community.days30 / CENTS;
+    behind.days60 += community.days60 / CENTS;
     behind.nonaccrual += community.late / CENTS;
   }
   const concentration = bankConcentration(catalog, state);

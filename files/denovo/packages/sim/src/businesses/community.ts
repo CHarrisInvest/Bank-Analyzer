@@ -1,5 +1,6 @@
 import {communityLines,communityOrder,type BusinessCase,type CommunityOrder,type CommunityPolicy,type EntityOrder} from '@denovo/config';
-import {credit,debit,post,type Ledger} from '../accounting/ledger';
+import {leafOf} from '../accounting/coa';
+import {credit,debit,periodRecord,post,type Ledger} from '../accounting/ledger';
 import type {RiskWeightedItem} from '../bank/capital';
 import type {Catalog} from '../bank/catalog';
 import {lendingLimits} from '../bank/material';
@@ -18,7 +19,7 @@ import {past} from '../macro/state';
 import type {EntityBooks} from './books';
 import {taxLate} from './books';
 import {freeCash} from './capital-markets';
-import {carried,choose,committed,cycleOf,first,invested,matches,overdue,promised,quietMonth,reserveOf,riskItems,service,settle,share,solicit,
+import {arrears,carried,choose,committed,cycleOf,first,invested,matches,overdue,promised,quietMonth,reserveOf,riskItems,service,settle,share,solicit,
  type Deal,type Evidence,type Holding,type Means,type Offer,type Refusal,type Rules,type Service} from './community-book';
 import {isFund,monthOf,type FundRules} from './community-funds';
 import {log} from './lifecycle';
@@ -49,7 +50,7 @@ export interface Desk {
 }
 /** What the bank's own books read of its desks: a department's holdings, and the risk weights of those and of its corporations'. */
 export interface BankCommunity {
- loans:number;deposits:number;/** Shares of tax credit funds. */funds:number;late:number;allowance:number;unfunded:number;/** The same of its corporations: promises alone. */promisedBelow:number;
+ loans:number;deposits:number;/** Shares of tax credit funds. */funds:number;late:number;/** Behind, and not yet three payments: 30 and 60 days late. */days30:number;days60:number;allowance:number;unfunded:number;/** The same of its corporations: promises alone. */promisedBelow:number;
  chargedOff:number;recovered:number;provision:number;
  items:RiskWeightedItem[];/** What of `items` stands on the balance sheet of a corporation, not of the bank. */below:number;
  holdings:Holding[];
@@ -209,7 +210,7 @@ export function lockCommunity(c:Catalog,s:GameState){
   if(d.exit!==undefined)d.seats=0;
   if(o||signed.deals.length||prior?.evidence.reason!==reason||policy.mode!==prior?.policy.mode||prior?.finding!==finding)
    s.changes.push({month,area:'corporate',mode:policy.mode,kind:'action',control:'business.community.'+d.id,
-    to:(reason||'Inside the player’s bounds')+'. Signed '+signed.deals.map(x=>named(x.offer)+' for '+x.amount+' cents ('+x.by+')').join(', ')+
+    to:(reason||'Inside the player’s bounds')+'. Signed '+(signed.deals.map(x=>named(x.offer)+' for '+x.amount+' cents ('+x.by+')').join(', ')||'nothing')+
      (signed.refusals.length?'. Left '+signed.refusals.map(x=>x.offer+': '+x.reason).join(', '):''),unit:'text'});
  }
 }
@@ -261,10 +262,11 @@ export function bookCommunity(c:Catalog,s:GameState){
 }
 /** What the bank's own funds bring its return in a month that has settled, or nothing where they bring nothing. */
 export function creditFlows(s:Pick<GameState,'businesses'|'entityBooks'>,month:number):CreditFlows|undefined{
- const works=(s.entityBooks?.communities??[]).filter(d=>holderOf(agreement(s,d.id).b.terms.line)==='bank').flatMap(d=>d.history.findLast(h=>h.month===month)?.work??[]);
+ const own=(s.entityBooks?.communities??[]).filter(d=>holderOf(agreement(s,d.id).b.terms.line)==='bank').flatMap(d=>{const w=d.history.findLast(h=>h.month===month)?.work;return w?[{id:d.id,w}]:[];}),works=own.map(x=>x.w);
  const sum=(f:(w:Close['work'])=>number)=>works.reduce((n,w)=>n+f(w),0),taken=new Map<number,number>();
  for(const w of works)for(const [y,n] of w.taken)taken.set(y,(taken.get(y)??0)+n);
- const x={earned:sum(w=>w.credits),losses:sum(w=>w.losses),impaired:sum(w=>w.impaired),amortized:sum(w=>w.amortized),taken:[...taken].sort((a,z)=>a[0]-z[0])};
+ const x={earned:sum(w=>w.credits),losses:sum(w=>w.losses),impaired:sum(w=>w.impaired),amortized:sum(w=>w.amortized),taken:[...taken].sort((a,z)=>a[0]-z[0]),
+  desks:own.filter(({w})=>w.credits||w.losses||w.taken.length).map(({id,w})=>({id,earned:w.credits,taken:w.taken,losses:w.losses}))};
  return x.earned||x.losses||x.impaired||x.amortized||x.taken.length?x:undefined;
 }
 /** Tax losses the bank's funds will pass through in the `months` after `month`, as they stand: none twice, and none of a fund not signed. */
@@ -304,9 +306,20 @@ export function publishedCommunity(c:Catalog,s:GameState,month:number):BankCommu
  const sum=(ds:Desk[],f:(d:Desk)=>number)=>ds.reduce((n,d)=>n+f(d),0),row=(f:(h:Close)=>number)=>sum(own,d=>{const h=d.history.at(-1);return h?.month===month?f(h):0;});
  const weigh=(d:Desk)=>riskItems(q,bookOf(d),'community:'+d.id,c.config.capital.riskWeights.pastDue);
  return {loans:sum(own,d=>carried(bookOf(d),'loan')),deposits:sum(own,d=>carried(bookOf(d),'deposit')),funds:sum(own,d=>invested(bookOf(d))),late:sum(own,d=>overdue(q,bookOf(d))),
-  allowance:sum(own,d=>d.plan?.reserve??d.history.at(-1)?.reserve??0),unfunded:sum(own,d=>promised(bookOf(d))),promisedBelow:sum(subs,d=>promised(bookOf(d))),
+  days30:sum(own,d=>arrears(q,bookOf(d)).days30),days60:sum(own,d=>arrears(q,bookOf(d)).days60),allowance:sum(own,d=>d.plan?.reserve??d.history.at(-1)?.reserve??0),unfunded:sum(own,d=>promised(bookOf(d))),promisedBelow:sum(subs,d=>promised(bookOf(d))),
   chargedOff:row(h=>h.work.chargedOff+h.work.lost),recovered:row(h=>h.work.recovered),provision:row(h=>h.provision),
   items:desks.flatMap(x=>weigh(x.d)),below:sum(subs,d=>carried(bookOf(d))),holdings:own.flatMap(bookOf)};
+}
+/** The figures of it that a month's close keeps beside the bank's loan products. */
+export const communityFigures=(x:BankCommunity)=>({loans:x.loans,deposits:x.deposits,funds:x.funds,late:x.late,days30:x.days30,days60:x.days60,allowance:x.allowance,unfunded:x.unfunded,chargedOff:x.chargedOff,recovered:x.recovered,provision:x.provision});
+/** The same figures for any month gone by, from the closes of the desks alone; nothing before the bank or a corporation of its own had a desk. */
+export function figuresAt(c:Catalog,s:Pick<GameState,'businesses'|'entityBooks'>,month:number):ReturnType<typeof communityFigures>|undefined{
+ const q=rulesOf(c),desks=(s.entityBooks?.communities??[]).filter(d=>d.paid<=month).map(d=>({d,holder:holderOf(agreement(s,d.id).b.terms.line)})).filter(x=>x.holder!=='parentSub');
+ if(!desks.length)return;
+ const rows=desks.filter(x=>x.holder==='bank').flatMap(x=>x.d.history.find(h=>h.month===month)??[]),sum=(f:(h:Close)=>number)=>rows.reduce((n,h)=>n+f(h),0);
+ return {loans:sum(h=>carried(h.book,'loan')),deposits:sum(h=>carried(h.book,'deposit')),funds:sum(h=>invested(h.book)),late:sum(h=>overdue(q,h.book)),
+  days30:sum(h=>arrears(q,h.book).days30),days60:sum(h=>arrears(q,h.book).days60),allowance:sum(h=>h.reserve),unfunded:sum(h=>promised(h.book)),
+  chargedOff:sum(h=>h.work.chargedOff+h.work.lost),recovered:sum(h=>h.work.recovered),provision:sum(h=>h.provision)};
 }
 function publish(c:Catalog,s:GameState,month:number){
  const x=publishedCommunity(c,s,month);
@@ -319,9 +332,16 @@ export function childCommunity(c:Catalog,books:EntityBooks|undefined,month:numbe
 }
 /** What a corporation has promised funds and not yet paid out: no order may take the cash for it. */
 export const earmarked=(books:EntityBooks|undefined,id:number)=>{const d=books?.communities?.find(x=>x.id===id);return d?promised(bookOf(d)):0;};
-/** What a corporation lacks to pay what it owes and has promised: bills, tax and draws, less its cash. Its owner may bring that much once it is suspended or winding down. */
-export function wanting(c:Catalog,s:GameState,id:number){
- return childOf(s.entityBooks,id)&&s.entityBooks?.communities?.some(d=>d.id===id)?Math.max(0,earmarked(s.entityBooks,id)-deskCash(c,s,{id})):0;
+/**
+ * What a corporation lacks to pay what it owes and has promised: bills, tax and draws, less its cash, all as they
+ * stood at the last close before `month`. Its owner may bring that much once it is suspended or winding down. The
+ * month's own repayments do not change it, so that a sum signed for is the sum that settles.
+ */
+export function wanting(c:Catalog,s:GameState,id:number,month:number=s.meta.monthIndex){
+ const x=childOf(s.entityBooks,id),d=s.entityBooks?.communities?.find(d=>d.id===id),tax=x?.history.find(h=>h.period===month-1)?.tax.payable;
+ if(!x||!d||tax===undefined)return 0;
+ const {closing}=periodRecord(x.ledger,month-1),at=(code:string)=>Number(closing[leafOf(c.chart,code)]),{cash,accruedExpenses,accruedInterestPayable}=c.roles;
+ return Math.max(0,promised(d.history.find(h=>h.month===month-1)?.book??[])-(at(cash)-tax+at(accruedExpenses)+at(accruedInterestPayable)));
 }
 
 /**

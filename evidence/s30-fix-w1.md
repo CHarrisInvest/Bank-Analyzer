@@ -1,0 +1,19 @@
+# Stage 30, whole-stage correction round 1 of 2 — one batch, each builder its own part, both on the main tree
+From the integration (`i1-handoff.md`):
+I1. `bin/community.ts`: the shared costs of the study are measured over twelve months, two of them of a desk winding down. Working months give $48,029.84 (revenue) and $52,076.27 (risk weight) in place of $40,278.00 and $44,686.91; the base case then breaks even by neither within the $54.8M it can hold. The same mistake as Stage 29's: a rule for the months fixed before it is run.
+I2. Guidance: about $76.5M of loans to cover the desk; the study says $133.8M. I3. The usage line of `--community-example` promises events its output does not show. I4. Two comments say four new accounts; there are seven. I5. The game's text names neither the credits that are not offered nor the lower approval limit.
+From the money review (`p1-report.md`, FAIL on F1 alone; every book, the return, capital and the study tie to the cent):
+F1 BLOCKING, unit b (`businesses/profit.ts:133`, `:706-710`, `:1058`): the whole tax effect of the credits goes to the bank's last desk while amortization stays with the desk that holds the funds. Each desk bears the credits, losses and taking back of the funds it holds, and the total is unmoved. Tests: conversion, and relaunch beside a desk running off, with valuations.
+N1 unit a: loans one and two payments behind are in no past-due figure: put them in 30 and 60 days late everywhere the bank's other loans are. N2 unit a: the group's stress loss leaves out the line's late loans, and the capital screen puts the line under other assets. N3 unit b: the act's service test reads the level set even where holdings already pay for it: say it in the guidance (the
+row for 7.5.10 says it too). N4 records: the new markets miss is half the price, half the taking back. N5 unit b: taking back a lapsed credit would stop the game: guard it, or a comment why it cannot be.
+From the review of authority and saves (`p2-report.md`, FAIL on three; nothing it played stopped the game or refused a good save):
+B1 = F1. B2 unit b: the community brand has no test that holds it: the driver by hand with and without holdings, and at its cap. B3 unit a: no test that a given economy (`playAlong`) draws nothing.
+Its non-blocking 1 to 7 are in the report.
+
+## Who does what
+**Unit b's builder:** I1 (by a rule for the months written before the run; bands and figures do not move), I2, I3, I4, I5; F1/B1; B2; p2's 1 (two joins) and 7; N3; N5; of p2's 4 the guard `cra.ts:366`. Files: `profit.ts`, `community-economics.ts`, `community-funds.ts`, `bank/tax-credits.ts`, `bin/community*.ts`, `cra` and `customers` tests, guidance of the funds and the study.
+**Unit a's builder:** B3; N1 and N2 (late loans in every past-due figure, in the group's stress loss, and under loans on the capital screen's read model); p2's 2 (the eight figures beside a close proved from the desk's closes), 4 (five guards), 6. Files: `community.ts`, `community-book.ts`, `community-validation.ts`, `corporate/{history,capital}.ts`, `game/{credit,capital}-views.ts`.
+Each keeps to its files; where one must enter the other's, one small edit, named in the handoff.
+**Left, for the records:** p2's 3 (the treasury's rule does not hold back a draw the bank has promised: a miss is paid the month after; Stage 34) and 5 (a sibling rule for all lines; later stage); N4.
+Rules: only related tests, types and lint, each with a time limit; one test for each fault, shown to fail without its repair on the last version of the test; no whole suite, no long play; records, pins and README are another agent's and are written already: leave them. Aim under 30 minutes; at 45 the owner is told what takes the time. Hand in `s30/fw1a-handoff.md` and
+`s30/fw1b-handoff.md`: each point, its test, sentences and figures for the records; `probes/errors.json` gains the repairs.

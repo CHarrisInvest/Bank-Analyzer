@@ -37,6 +37,8 @@ export const carried=(book:readonly Holding[],kind?:CommunityKind)=>add(book,h=>
 export const invested=(book:readonly Holding[])=>add(book,h=>h.fund?h.balance:0);
 /** Loans three payments behind, or written down and waiting for what is left. */
 export const overdue=(q:Rules,book:readonly Holding[])=>add(book,h=>h.kind==='loan'&&h.late>=q.loan.late?h.balance:0);
+/** Loans one payment behind, and those further behind but not yet `overdue`: 30 and 60 days late. */
+export const arrears=(q:Rules,book:readonly Holding[])=>({days30:add(book,h=>h.kind==='loan'&&h.late===1&&h.late<q.loan.late?h.balance:0),days60:add(book,h=>h.kind==='loan'&&h.late>1&&h.late<q.loan.late?h.balance:0)});
 /** Months of interest only: until every draw is out. */
 const quiet=(q:Rules,h:Pick<Holding,'draws'>)=>(h.draws-1)*q.loan.interval;
 export const share=(q:Rules,amount:number,part:number)=>part===1?amount:Math.floor(amount*part/q.unit+1e-9)*q.unit;
@@ -231,6 +233,8 @@ export function drawable(q:Rules,rates:MarketRates|null,o:Offer,fund?:{month:num
   (base===null?o.rate>=0&&o.rate<1&&kept(o.rate)===o.rate:o.rate>=kept(base+low)&&o.rate<=kept(base+high)&&kept(o.rate)===o.rate);
 }
 
+/** Which part of the register a risk-weighted item is, or nothing where it is none of it. */
+export const itemPart=(id:string)=>/^community:\d+:(loans|late|deposits|claims|funds|undrawn)$/.exec(id)?.[1];
 /** What the register weighs (10 §3): loans at their own weight, more once three months late, deposits as claims on a bank, a claim on a failed one and a share of a fund like any other asset, and promises at what counts of them. */
 export function riskItems(q:Rules,book:readonly Holding[],id:string,late:number):RiskWeightedItem[]{
  const past=overdue(q,book),claim=add(book,h=>h.kind==='deposit'&&h.late?h.balance:0),open=round(promised(book)*q.weights.undrawn);
