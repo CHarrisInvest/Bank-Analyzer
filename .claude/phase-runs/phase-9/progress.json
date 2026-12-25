@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 826,
+  "sequence": 827,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-25T01:03:16.601Z"
+    "heartbeat": "2026-12-25T01:03:46.555Z"
   },
   "base": "204a2564c110d888860d9625e2e600e80d657f30",
   "candidate": "218cc484f2dd9a19b60732867a8434d7d7075325",
@@ -4038,12 +4038,12 @@
     "blockers": [],
     "wholeStagePass": true,
     "localGatesPass": true,
-    "ciRun": null,
+    "ciRun": "51698617337",
     "ciCheck": null,
-    "nextAction": "Find the exact-SHA CI run that the push started. Verify all six jobs and consolidated coverage"
+    "nextAction": "Watch GitHub run 51698617337 for 204a2564 to its end: six jobs, counts; then DONE. Then the second session for Stage 31 from that commit, and Stage 30 unit a here"
   },
-  "parent": "db3e51b2204ae1e79d1b102151af3844a9059ed4",
-  "event": "publish",
-  "nonce": "bb30dd6d-3a03-4762-9416-29730475e8ea",
-  "recordedAt": "2026-12-25T01:03:16.601Z"
+  "parent": "b6b0eb1bfa17dadeda3e78e25feb2424fe6b1e1d",
+  "event": "save",
+  "nonce": "02f1302e-b649-4d4d-9994-136c4ab70208",
+  "recordedAt": "2026-12-25T01:03:46.555Z"
 }
