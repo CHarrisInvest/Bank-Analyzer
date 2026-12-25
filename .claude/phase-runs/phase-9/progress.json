@@ -2,21 +2,21 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 990,
+  "sequence": 991,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-25T14:04:22.368Z"
+    "heartbeat": "2026-12-25T14:05:23.611Z"
   },
   "base": "204a2564c110d888860d9625e2e600e80d657f30",
-  "candidate": "0518cc72f07ea6c3eff1de0a4780dabf309a370f",
+  "candidate": "2e1e15cf13f1be76df7a50ef24df27d4a4b9c337",
   "files": [
     {
       "path": "denovo/README.md",
       "mode": "100644",
-      "blob": "f302c4cc2d787843e85c2f439c082820bf6f2709",
-      "bytes": 584110,
-      "sha256": "d30c78cb1305a1df98ff98b0c4f9f8dc55e1b86880525955e96075b806dbdeb9"
+      "blob": "2cc895c7d7ef1d803a98360a4970b8a4a3a24200",
+      "bytes": 584656,
+      "sha256": "2572da01d480f88db5d0f38d4bd367fea9012a47756be4682307a60321e6fc4b"
     },
     {
       "path": "denovo/apps/web/src/labels.ts",
@@ -574,9 +574,9 @@
     {
       "path": "denovo/packages/sim/test/owned-company-bills.test.ts",
       "mode": "100644",
-      "blob": "865d8a5191bf34b8489ad30f826d610e609ab74c",
-      "bytes": 5609,
-      "sha256": "2ddd85943a75d878fedbbecbb79f5f513b6bd71889fe96b3e9ae4090c64134c4"
+      "blob": "d25344306ecbcb625eb3a57348b88af6e749170d",
+      "bytes": 7831,
+      "sha256": "655551ef3c2aec7cea16160e98121b30abd526a646dfd31aefe3c733e63d4c8f"
     },
     {
       "path": "denovo/packages/sim/test/previous-books.ts",
@@ -651,23 +651,23 @@
     {
       "path": "docs/spec/24_design_decisions_and_realism_notes.md",
       "mode": "100644",
-      "blob": "2c698f6721a69f2265e82d56df65435c5bcef7d7",
-      "bytes": 1187225,
-      "sha256": "8fbe8699f95160a9f76c26d570f43ba6bb3ff1d1bcc95ff8837c2bedf2a6b51c"
+      "blob": "4aa077eaa906bf083148d7f15bc7411713cee117",
+      "bytes": 1187226,
+      "sha256": "5d25d65c63bd698fac8f5ce53886aaf20440f97e515b8559e446c18d90ee800e"
     },
     {
       "path": "docs/spec/OWNER_DECISIONS.md",
       "mode": "100644",
-      "blob": "10dc61fb4065eee0b2baca1152f6de385f63aaa0",
-      "bytes": 624599,
-      "sha256": "cb6c803fd17a6708e0cbf9c2502678f60c60348e724c58db162f19e215e293bb"
+      "blob": "090001de4b99135133d2fa9fa6c88afb4f8d8359",
+      "bytes": 624927,
+      "sha256": "eb6eb6e67015cd662ed1691dda762c05641ac5c5f7341dccad79441113def178"
     },
     {
       "path": "docs/spec/STATUS.md",
       "mode": "100644",
-      "blob": "c58bed64be50332ff2344298154cad43d7b01769",
-      "bytes": 298085,
-      "sha256": "9d08a53722da198199d13ac92b60ac3b3230ed3217cc1582f1ac0d4b16c44798"
+      "blob": "a08fc480e14ccc938665989036c9d550e02ae3a6",
+      "bytes": 298313,
+      "sha256": "45d1234344722e26b26a58ae1f6a66c48bea2eb64c5adbf1e40ff932df79d52d"
     }
   ],
   "evidence": [
@@ -5423,8 +5423,8 @@
     "ciCheck": null,
     "nextAction": "One test case added by unit a's builder (tests only); GitHub's result on 0518cc72; records; chain; commit"
   },
-  "parent": "5f9ed3bd14cba6c8f1f4d74f341dcdd2e7d4b172",
+  "parent": "51d749a3cab0c2a5de2da46c69719cf87a615ae8",
   "event": "save",
-  "nonce": "bd5a1910-c688-4b8a-ac84-1e1404192e5f",
-  "recordedAt": "2026-12-25T14:04:22.368Z"
+  "nonce": "da4d9adc-b417-4b3c-a2b6-a1574d8e4bf3",
+  "recordedAt": "2026-12-25T14:05:23.611Z"
 }

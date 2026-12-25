@@ -13754,9 +13754,9 @@ interest on credits taken back are left out (9.30.4, 9.30.43). A lower limit
 that needs a supervisor's approval, as recalled, is not modeled (9.30.7).
 Screens: Stage 35. County disasters on funded projects: Stage 33. Other
 banks' investments: Stage 34. New open items 51–73, source checks first.
-**Left for Stage 34 by the owner:** what a company the bank owns owes comes
-off its risk-weighted assets, so its ratio stands slightly too high until
-then. The check of a save allows for it meanwhile (9.30.50, item 66).
+**Left for Stage 34 by the owner:** what its own companies owe, and their
+allowance, come off a bank's risk-weighted assets, so its ratio stands a
+little high; the check of a save allows for it (9.30.50, item 66).
 
 **Said plainly.**
 - The rules of tax credits are from memory. Nothing was looked up, and the
@@ -13781,11 +13781,11 @@ the credits of a converted desk shown on the new one, money refused to a
 corporation winding down, two missing tests, the study's common costs. The
 second: ratios that left this line out, and money for a corporation short of
 cash accepted and then refused, or never enough (9.30.14, 9.30.47). The
-third: two figures on screens that still left it out, and no test of what
-stops a new holding when the bank itself is in trouble. The owner allowed the
-third correction round, and a recheck by the same two reviewers of the fixes
-and what they touch (9.30.49). Both passed its four points.
-Final verdict: To be filled by the coordinator.
+third: two figures on screens, and no test of what stops a new holding when
+the bank itself is in trouble. The owner allowed the third round, and a
+recheck by the same two reviewers of the fixes and what they touch (9.30.49).
+Final verdict: PASS on the whole stage by both, on tree 0518cc72. Only one
+test case and records were added after it.
 
 **The study, misses kept** (own desk, middle prices, a bank of $3 billion):
 
