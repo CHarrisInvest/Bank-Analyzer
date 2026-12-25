@@ -41,17 +41,28 @@ export function strikesOf(c:Config,regional:RegionalModel|null,counties:readonly
  });
  return out;
 }
+/** By county an event centers on, whether or not it is one of these: whom it may reach, and where each center's own begin in one list. The map never changes, so a caller that asks month after month with the same lists has it once. */
+interface Around {near:Near;centers:number[][];last:number;count:Int32Array}
+const reached=new WeakMap<readonly number[],Around>();
+function aroundOf(counties:readonly number[],near:Near):Around{
+ const known=reached.get(counties);
+ if(known?.near===near)return known;
+ const centers=counties.map(county=>[county,...near(county)]),last=centers.reduce((n,xs)=>xs.reduce((m,x)=>Math.max(m,x),n),-1);
+ const count=new Int32Array(last+2);
+ for(const xs of centers)for(const o of xs)count[o+1]=Number(count[o+1])+1;
+ for(let o=0;o<=last;o++)count[o+1]=Number(count[o+1])+Number(count[o]);
+ const found={near,centers,last,count};
+ reached.set(counties,found);
+ return found;
+}
 /** The same, one at a time and in the same order: `hits` and `least` hold the counties struck from `from` up to `to`, until the next. The nation has too many ways to be struck to keep each as an object. */
 export function eachStrike(c:Config,regional:RegionalModel|null,counties:readonly number[],near:Near,month:number|undefined,
  strike:(hazard:string,rate:number,shape:number,hits:ArrayLike<number>,least:ArrayLike<number>,from:number,to:number)=>void){
  if(!regional)return;
  const {reach}=c.insurer.catastrophe,{damagingLossShare,tailShape}=regional.config.hazards,size=counties.length;
  const rate=new Float64Array(size),alone=new Float64Array(size),least=new Float64Array(size),level=new Float64Array(size);
- const centers=counties.map(county=>[county,...near(county)]),last=centers.reduce((n,xs)=>xs.reduce((m,x)=>Math.max(m,x),n),-1);
- // By the county an event centers on, whether or not it is one of these: who it may reach, the most exposed first.
- const count=new Int32Array(last+2);
- for(const xs of centers)for(const o of xs)count[o+1]=Number(count[o+1])+1;
- for(let o=0;o<=last;o++)count[o+1]=Number(count[o+1])+Number(count[o]);
+ const {centers,last,count}=aroundOf(counties,near);
+ // Those an event centered on each county may reach, the most exposed first.
  const list=new Int32Array(Number(count[last+1])),filled=new Int32Array(last+1);
  for(const h of regional.hazards){
   const shape=Number(tailShape[h.id]),wide=reach[h.id]??0;

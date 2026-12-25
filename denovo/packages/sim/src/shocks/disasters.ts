@@ -85,26 +85,48 @@ export function buildShockModel(config: BankConfig, regional: RegionalModel | nu
   });
 
   const tables: (Table | undefined)[] = [];
+  const START = 1024;
+  let ends = new Float64Array(START);
+  let hazard = new Uint8Array(START);
+  let from = new Int32Array(START + 1);
+  let county = new Int32Array(START);
+  let least = new Float64Array(START);
+  function grow<T extends Float64Array | Int32Array | Uint8Array>(list: T): T {
+    const next = new (list.constructor as new (length: number) => T)(2 * list.length);
+    next.set(list);
+    return next;
+  }
   function table(monthOfYear: number): Table {
     const known = tables[monthOfYear];
     if (known) return known;
     const ids = regional?.hazards.map((hazard) => hazard.id as string) ?? [];
-    const ends: number[] = [];
-    const hazard: number[] = [];
-    const from = [0];
-    const county: number[] = [];
-    const least: number[] = [];
+    // Written into lists that grow and are kept for the next month's table: the nation has some hundred thousand ways to be struck.
+    let strikes = 0;
+    let size = 0;
     let rate = 0;
-    eachStrike(config, regional, every, near, monthOfYear, (id, often, _shape, hits, low, first, last) => {
-      ends.push((rate += often));
-      hazard.push(ids.indexOf(id));
-      for (let i = first; i < last; i++) {
-        county.push(hits[i] as number);
-        least.push(low[i] as number);
+    let id = '';
+    let at = 0;
+    from[0] = 0;
+    eachStrike(config, regional, every, near, monthOfYear, (name, often, _shape, hits, low, first, last) => {
+      if (name !== id) at = ids.indexOf((id = name));
+      if (strikes === ends.length) {
+        ends = grow(ends);
+        hazard = grow(hazard);
+        from = grow(from);
       }
-      from.push(county.length);
+      while (size + last - first > county.length) {
+        county = grow(county);
+        least = grow(least);
+      }
+      ends[strikes] = rate += often;
+      hazard[strikes++] = at;
+      for (let i = first; i < last; i++) {
+        county[size] = hits[i] as number;
+        least[size++] = low[i] as number;
+      }
+      from[strikes] = size;
     });
-    const built: Table = { ends: Float64Array.from(ends), hazard: Uint8Array.from(hazard), start: Int32Array.from(from), county: Int32Array.from(county), least: Float64Array.from(least) };
+    const built: Table = { ends: ends.slice(0, strikes), hazard: hazard.slice(0, strikes), start: from.slice(0, strikes + 1), county: county.slice(0, size), least: least.slice(0, size) };
     return (tables[monthOfYear] = built);
   }
   return {

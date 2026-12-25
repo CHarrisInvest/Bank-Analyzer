@@ -56,7 +56,7 @@ Figures: as the checklist's silent figures; those chosen beyond them are in `pap
 | A 36-month forecast, median, same runs | 445, 428 ms | 434, 400 ms |
 
 No slower. An earlier set of three, taken while tests ran beside it, showed the forecast 7% slower (490, 449, 551 against 538, 524, 538 ms); that is the figure my first message gave, and it was the load. W13 on the real data is still yours to run.
-Working out a calendar month's table for all 3,241 counties takes 80 to 170 ms, once an engine, so each of a game's first twelve months carries that; after it a draw takes 0.1 ms. **Opening a save needs all twelve: about 1.3 seconds more for the first save an engine opens.** I recommend leaving it; the other course is to prove only the last months.
+Working out a calendar month's table for all 3,241 counties takes 40 to 190 ms (about 80 on average), once an engine, so each of a game's first twelve months carries that; after it a draw takes 0.1 ms. Opening a save needs those its record covers, all twelve at most: about 1 second for the first save an engine opens (`s33-u2-handoff.md`, answer 4).
 Not measured: the slowest first-year month of a game on the supplied data (yours to play).
 
 ## Checks

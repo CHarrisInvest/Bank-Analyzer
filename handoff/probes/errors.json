@@ -353,5 +353,23 @@
   "tests": [
    "packages/sim/test/shocks-offices.test.ts"
   ]
+ },
+ {
+  "name": "a held bank refuses aid (B2)",
+  "file": "packages/sim/src/markets/clearing.ts",
+  "from": "Math.min(eligible, Math.max(0, roomLeft))",
+  "to": "eligible",
+  "tests": [
+   "packages/sim/test/shocks-money.test.ts"
+  ]
+ },
+ {
+  "name": "storms add to the collateral’s own fall twice",
+  "file": "packages/sim/src/shocks/damage.ts",
+  "from": "value[cell] = before * (1 - lost);",
+  "to": "value[cell] = before * (1 - lost) * (1 - lost);",
+  "tests": [
+   "packages/sim/test/shocks-once.test.ts"
+  ]
  }
 ]
