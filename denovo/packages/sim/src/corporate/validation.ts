@@ -122,7 +122,7 @@ export function organizationProblem(catalog: Catalog, state: GameState, projecti
     if (!latestOnly && (!returnContinuity(catalog, state, m, 'bank') ||
         (close.parent && !returnContinuity(catalog, state, m, 'parent')))) return invalid;
     if (close.parent && (!org.parent || close.parent.id !== issuer.id ||
-        close.parent.flows.agencyPaid !== close.bank.flows.paid || close.parent.flows.agencyRefunded !== close.bank.flows.refunded ||
+        close.parent.tax.credits || close.parent.flows.agencyPaid !== close.bank.flows.paid || close.parent.flows.agencyRefunded !== close.bank.flows.refunded ||
         !validSchedule(parentCatalog(catalog), org.parent.ledger, m, close.parent))) return invalid;
   }
   if (formed === null) return null;
@@ -143,7 +143,7 @@ export function organizationProblem(catalog: Catalog, state: GameState, projecti
       p.balances.some((v,i) => v !== p.periods.at(-1)?.closing[i])) return invalid;
   const tax = parent.tax;
   if (!tax || tax.federalEvidence.history.length !== catalog.config.tax.valuationAllowance.lookbackMonths ||
-      tax.stateEvidence.history.length !== tax.federalEvidence.history.length || tax.recognizedLoss || tax.recognizedTiming ||
+      tax.stateEvidence.history.length !== tax.federalEvidence.history.length || tax.recognizedLoss || tax.recognizedTiming || tax.credits ||
       tax.payable || tax.receivable || tax.refundDue || tax.nol !== tax.stateNol || tax.ytdTaxableIncome !== tax.stateYtdTaxableIncome ||
       tax.nol !== tax.nolAtYearStart - tax.ytdTaxableIncome || tax.stateNolAtYearStart !== tax.nolAtYearStart) return invalid;
   const investment = leafOf(chart, groupConfig.investment.code);
@@ -248,8 +248,8 @@ export function organizationProblem(catalog: Catalog, state: GameState, projecti
         [input.bankLcr,input.bankNsfr,input.lcr,input.nsfr].some(n => n !== null && !Number.isFinite(n)) ||
         CAPITAL_TARGETS.some(id => !(input.targets[id] >= lowest && input.targets[id] <= highest))) return invalid;
     const optOut = catalog.config.capital.aociOptOut && !cap.mandatoryOci;
-    if (basis.allowance !== row.bank.credit.reduce((v,c) => v+c.allowance,0) ||
-        basis.dta.lossCarryforward + basis.dta.timing !== row.bank.tax.lossAsset + row.bank.tax.timingAsset - row.bank.tax.allowance + (optOut ? 0 : row.bank.tax.ociAsset) ||
+    if (basis.allowance !== row.bank.credit.reduce((v,c) => v+c.allowance,0)+(row.bank.community?.allowance??0) ||
+        basis.dta.lossCarryforward + basis.dta.timing !== row.bank.tax.lossAsset + row.bank.tax.timingAsset + (row.bank.tax.credits?.carried ?? 0) - row.bank.tax.allowance + (optOut ? 0 : row.bank.tax.ociAsset) ||
         !equal(cap,capitalFrom(catalog,state.bank,period,cap,basis.dta,basis.allowance,() => cap.items))) return invalid;
     const previousReview = state.closes[period-1]?.parent?.review ?? null;
     const calendar = createCalendar(catalog.config.game.startDate);
@@ -277,7 +277,9 @@ export function validSchedule(catalog: Catalog, ledger: GameState['bank']['ledge
       roundHalfAway(Math.max(0,row.ytd)*config.nolUsageLimit)):row.opening;
     const expected = liability(row.ytd, row.opening, config.nolUsageLimit,
       row === tax.federal ? config.federalRate : config.stateRate,cap);
-    if (row.loss !== expected.nol || row.current !== expected.current ||
+    // Credits pay part of the federal tax, and what is taken back is added to it (17 §2).
+    const paid = row === tax.federal && tax.credits ? tax.credits.used - tax.credits.back : 0;
+    if (row.loss !== expected.nol || row.current !== expected.current - paid ||
         !Object.values(row).every(v => v === null || Number.isSafeInteger(v))) return false;
     if (row.loss !== row.opening - row.used - Math.min(0, row.ytd) || row.used < 0 ||
       row.used > row.opening || row.supportedLoss > row.loss || row.supportedLoss < 0 || row.supportedTiming < 0) return false;
@@ -287,7 +289,7 @@ export function validSchedule(catalog: Catalog, ledger: GameState['bank']['ledge
     activity(roles.currentTax) === tax.current && activity(roles.deferredTax) === tax.deferred &&
     balance(roles.taxesPayable) === -tax.payable && balance(roles.taxesReceivable) === tax.receivable &&
     balance(roles.deferredTaxValuationAllowance) === -tax.allowance && balance(roles.deferredTaxLiability) === -tax.ociLiability &&
-    balance(roles.deferredTaxAsset) === tax.lossAsset + tax.timingAsset + tax.ociAsset;
+    balance(roles.deferredTaxAsset) === tax.lossAsset + tax.timingAsset + (tax.credits?.carried ?? 0) + tax.ociAsset;
 }
 
 /** On load, check the original jurisdictions, even if a transfer between

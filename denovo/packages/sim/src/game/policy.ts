@@ -236,8 +236,9 @@ export function lateShares(catalog: Catalog, state: GameState): { readonly byFam
     owed[family] = Number(owed[family]) + x.balance;
     for (const r of x.positions) if (r.late||r.nonaccrual) behind[family] = Number(behind[family]) + r.amount;
   }
-  const total = owed.reduce((sum, value) => sum + value, 0);
-  return { byFamily: owed.map((value, f) => (value > 0 ? (behind[f] as number) / value : 0)), all: total > 0 ? behind.reduce((sum, value) => sum + value, 0) / total : 0 };
+  // Loans to community development funds are of no family: they are in the share of all loans alone.
+  const x = state.bank.community, total = owed.reduce((sum, value) => sum + value, 0) + (x?.loans ?? 0), late30 = x ? x.days30 + x.days60 + x.late : 0;
+  return { byFamily: owed.map((value, f) => (value > 0 ? (behind[f] as number) / value : 0)), all: total > 0 ? (behind.reduce((sum, value) => sum + value, 0) + late30) / total : 0 };
 }
 
 /** By kind of loan: approved loans waiting past the month they were due to close, in months of what the bank's offices close. */

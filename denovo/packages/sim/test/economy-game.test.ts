@@ -1,5 +1,5 @@
 import {beforeCards} from './pre-card-layout';
-import {beforeInsurance,beforeUnderwriting,beforeSyndications,beforeSwaps,beforeTrust,beforeCorrespondent,previousBooks} from './previous-books';
+import {beforeCommunity,beforeInsurance,beforeUnderwriting,beforeSyndications,beforeSwaps,beforeTrust,beforeCorrespondent,previousBooks} from './previous-books';
 import { bankConfig, macroModelConfig, standinConfig } from '@denovo/config';
 import { describe, expect, it } from 'vitest';
 import { credit, debit, post, impactBetween, createEngine, cycleEffects, marketDepositRate, marketRatesFromMacro, marketRatesOf, money, NO_CYCLE, readSaveHeader, type GameState, type NewGameSetup } from '../src/index';
@@ -299,8 +299,8 @@ describe('golden hashes, with an economy', () => {
     // 2026-12-19 9.10, v81. Only appended marketing and holding positions.
     // 2026-12-20 v96, 9.18. Remove just the unused settlement leaves to recover v95.
     // 2026-12-20 9.24, exact prior payload without three unused leaves.
-    expect(engine.hash(beforeTrust(beforeSwaps(beforeSyndications(beforeUnderwriting(beforeInsurance(state))))))).toBe('443c4ac310a51528');
-    const v95at24=beforeCorrespondent(beforeTrust(beforeSwaps(beforeSyndications(beforeUnderwriting(beforeInsurance(state))))));
+    expect(engine.hash(beforeTrust(beforeSwaps(beforeSyndications(beforeUnderwriting(beforeInsurance(beforeCommunity(state)))))))).toBe('443c4ac310a51528');
+    const v95at24=beforeCorrespondent(beforeTrust(beforeSwaps(beforeSyndications(beforeUnderwriting(beforeInsurance(beforeCommunity(state)))))));
     expect(engine.hash(v95at24)).toBe('ac55b6b3e9439ff5');
     const v65at24 = beforeCards(v95at24);
     expect(engine.hash(v65at24)).toBe('697710a90a4f77f2');
@@ -335,14 +335,16 @@ describe('golden hashes, with an economy', () => {
     Reflect.deleteProperty(prior24, 'organization');
     expect(engine.hash(prior24)).toBe('ee05e50148507a99');
     // 2026-12-21. Before the four empty customer trading columns, retain the Stage 24 pin.
-    expect(engine.hash(beforeSwaps(beforeSyndications(beforeUnderwriting(beforeInsurance(state)))))).toBe('29f46ab9a9e11f49');
+    expect(engine.hash(beforeSwaps(beforeSyndications(beforeUnderwriting(beforeInsurance(beforeCommunity(state))))))).toBe('29f46ab9a9e11f49');
     // 2026-12-21 9.26. Before the two empty syndication columns (2377, 7187), retain the Stage 25 pin.
-    expect(engine.hash(beforeSyndications(beforeUnderwriting(beforeInsurance(state))))).toBe('af493b8d9fe27a7f');
+    expect(engine.hash(beforeSyndications(beforeUnderwriting(beforeInsurance(beforeCommunity(state)))))).toBe('af493b8d9fe27a7f');
     // 2026-12-24 9.28. Before the five empty underwriting columns (1350, 4227, 4228, 7188, 7189), retain the Stage 26 pin.
-    expect(engine.hash(beforeUnderwriting(beforeInsurance(state)))).toBe('fc170f0174f421b5');
+    expect(engine.hash(beforeUnderwriting(beforeInsurance(beforeCommunity(state))))).toBe('fc170f0174f421b5');
     // 2026-12-24 9.29. Before the eleven empty insurance columns (1660, 1662, 1664, 2380, 2382, 2384, 7192, 7193, 8396, 8397, 8398), retain the Stage 28 pin.
-    expect(engine.hash(beforeInsurance(state))).toBe('babd537e526ea01c');
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"bbf081638fd178b7"`);
+    expect(engine.hash(beforeInsurance(beforeCommunity(state)))).toBe('babd537e526ea01c');
+    // 2026-12-25 9.30. Before the seven empty community development columns (1132, 1476, 1478, 8391, 9030, 4142, 4216), retain the Stage 29 pin.
+    expect(engine.hash(beforeCommunity(state))).toBe('bbf081638fd178b7');
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"885125328318501d"`);
     engine.advance(state, { target: { months: 96 }, stopOn: [] });
     expect(state.meta.monthIndex).toBe(120);
     // 2026-12-17, v65. Empty schedules and seven unused leaves only.
@@ -351,8 +353,8 @@ describe('golden hashes, with an economy', () => {
     // 2026-12-19 9.10, v81. Only appended marketing and holding positions.
     // 2026-12-20 v96, 9.18. Remove just the unused settlement leaves to recover v95.
     // 2026-12-20 9.24, exact prior payload without three unused leaves.
-    expect(engine.hash(beforeTrust(beforeSwaps(beforeSyndications(beforeUnderwriting(beforeInsurance(state))))))).toBe('6c666d5cec736fb9');
-    const v95at120=beforeCorrespondent(beforeTrust(beforeSwaps(beforeSyndications(beforeUnderwriting(beforeInsurance(state))))));
+    expect(engine.hash(beforeTrust(beforeSwaps(beforeSyndications(beforeUnderwriting(beforeInsurance(beforeCommunity(state)))))))).toBe('6c666d5cec736fb9');
+    const v95at120=beforeCorrespondent(beforeTrust(beforeSwaps(beforeSyndications(beforeUnderwriting(beforeInsurance(beforeCommunity(state)))))));
     expect(engine.hash(v95at120)).toBe('4ae6e0022eca71d5');
     const v65at120 = beforeCards(v95at120);
     expect(engine.hash(v65at120)).toBe('7ab1e770a601a958');
@@ -387,14 +389,16 @@ describe('golden hashes, with an economy', () => {
     Reflect.deleteProperty(prior120, 'organization');
     expect(engine.hash(prior120)).toBe('9db34d538795c85d');
     // 2026-12-21. Before the four empty customer trading columns, retain the Stage 24 pin.
-    expect(engine.hash(beforeSwaps(beforeSyndications(beforeUnderwriting(beforeInsurance(state)))))).toBe('59be3dbec5abde9a');
+    expect(engine.hash(beforeSwaps(beforeSyndications(beforeUnderwriting(beforeInsurance(beforeCommunity(state))))))).toBe('59be3dbec5abde9a');
     // 2026-12-21 9.26. Before the two empty syndication columns (2377, 7187), retain the Stage 25 pin.
-    expect(engine.hash(beforeSyndications(beforeUnderwriting(beforeInsurance(state))))).toBe('4081e8d364565b8f');
+    expect(engine.hash(beforeSyndications(beforeUnderwriting(beforeInsurance(beforeCommunity(state)))))).toBe('4081e8d364565b8f');
     // 2026-12-24 9.28. Before the five empty underwriting columns (1350, 4227, 4228, 7188, 7189), retain the Stage 26 pin.
-    expect(engine.hash(beforeUnderwriting(beforeInsurance(state)))).toBe('cd4a03b81043b99f');
+    expect(engine.hash(beforeUnderwriting(beforeInsurance(beforeCommunity(state))))).toBe('cd4a03b81043b99f');
     // 2026-12-24 9.29. Before the eleven empty insurance columns (1660, 1662, 1664, 2380, 2382, 2384, 7192, 7193, 8396, 8397, 8398), retain the Stage 28 pin.
-    expect(engine.hash(beforeInsurance(state))).toBe('53a984cba11f6664');
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"c26b748352bd86fb"`);
+    expect(engine.hash(beforeInsurance(beforeCommunity(state)))).toBe('53a984cba11f6664');
+    // 2026-12-25 9.30. Before the seven empty community development columns (1132, 1476, 1478, 8391, 9030, 4142, 4216), retain the Stage 29 pin.
+    expect(engine.hash(beforeCommunity(state))).toBe('c26b748352bd86fb');
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"9a2acb4835fd29df"`);
   });
 });
 

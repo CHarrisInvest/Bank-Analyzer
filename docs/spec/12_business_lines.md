@@ -181,6 +181,11 @@ CDC subsidiary or direct public welfare investments (LIHTC funds, NMTC, CDFI dep
 up to 15% of capital and surplus; benefits: tax credits (`17_tax.md`), CRA performance, community
 brand. Proportional amortization of LIHTC.
 
+**9.30.1–8, 25 December 2026.** The limit covers the bank and its own subsidiaries,
+and not a holding company's corporation. Loans, deposits, fund shares and promises
+count. The bank alone holds tax credit funds. What is held counts first against the
+level of community development set under the act (9.30.3, amending 7.5.10).
+
 ## 5. Add-on trees (examples)
 
 ```

@@ -8293,3 +8293,169 @@ pnpm sim:run --months 120 --industry --planning --profitability --span trailing 
 | `pnpm verify` | One run, 25 December 2026, two Vitest workers: 14 of 14 steps in 1,735 s. 4,141 Vitest cases in 300 files and 88 Playwright cases, each passed. Both backtests and all eight layers passed. Mean month 729 ms, slowest quarter 929 ms, forecast 147 ms and preview 172 ms over five runs (held to 225 and 450 at a stage), save 26.5 MB. The ordered hash of ten years held on this code. Slowest file `desk-orders`, 139.5 s. Marked lines: two at the start of the industry, six of the failure layer and four of the operations layer |
 | Default game over ten years, no insurer | `e9df0be84706ffab` at 24 months, `122d8105035a9bd9` at 120. Without the eleven empty accounts, `c289618f4252b11b` / `4ca22b92c2ac768f`, Stage 28's. Net income $9,215,924.10, assets $383,685,392.32, CET1 $37,715,924.10, the quarter to month 36 $83,920.47 and the release in month 45 $417,758.22, each as in Stage 28 |
 | Checks on GitHub | They run on the pushed commit, so the result is in the DONE record on `phase-9-checkpoints` and in STATUS with the next stage |
+
+## Community development
+
+`pnpm sim:run --community-example` (about 10 seconds) follows a community development desk (catalog 37)
+through the real month runner, on invented banks with every invariant checked: a year and a runoff at the bank,
+in a corporation of the bank and in one of its holding company; then a bank with tax to pay that holds tax
+credit funds through a failure; and last the break-even study beside its worksheet. Amounts are cents, rates annual
+decimals, months counted from zero (July 2026). Nothing reads the shipped data, and funds and banks are numbers, never names.
+
+| | |
+|---|---|
+| Owner | The bank itself, a corporation of the bank, or a corporation of the holding company. No financial holding company and no license |
+| Holds | Loans to community development funds and deposits at community development banks. At the bank alone, shares of housing (LIHTC) and new markets (NMTC) tax credit funds |
+| Turns to open, after its reviews | 6 to build or to hire a rival's team, 3 with a partner. A purchase is a proposal only |
+| Limit | 15% of the bank's total capital at the last close, over all the bank and its own corporations hold and have promised. Nothing is refused to a holding company's corporation for it |
+| Offers | Two a month on average and four at most for the whole group, and a fund every three months. An offer stands one month |
+| Who signs | A policy or a department head may take loans and deposits inside the player's bounds. Only the player signs for a fund |
+| Credits | On the bank's own federal return, at most three quarters of the year's tax, the rest carried 20 years. Reserved until next year's tax supports them; the supported part leaves CET1 in full |
+| Short of cash | A draw or an installment waits whole and nothing new is taken. A month that opens with a fund's installment overdue loses its credits |
+
+**The rules of tax credits are from memory.** Nothing was looked up. They stand in one file, `packages/config/data/tax/credits.json`, and
+the owner's source check is owed on every figure in it ([STATUS](../docs/spec/STATUS.md#open-items), item 51).
+
+### Community development worked examples
+
+**A year at three owners**, a team of two each, on banks of about $26 million of capital:
+
+| | The bank | Its corporation | The holding company's |
+|---|---:|---:|---:|
+| Months | 17–28 | 18–29 | 25–36 |
+| 15% limit at the start | $3,884,220.16 | $3,859,115.24 | does not bind |
+| Taken / paid out | 5 / $3,625,000.00 | 3 / $2,250,000.00 | 6 / $2,200,000.00 |
+| Interest / repaid | $100,748.99 / $175,675.71 | $79,336.39 / $201,351.39 | $66,485.94 / $23,809.52 |
+| Held at the end | $3,449,324.29 | $2,048,648.61 | $2,176,190.48 |
+| Counts to the limit then / the limit | $3,574,324.29 / $3,659,071.23 | $2,133,937.17 / $3,638,318.13 | none / $3,645,262.22 |
+| Desk's costs in the year | $270,000.00 | $269,000.00 | $270,250.00 |
+| Result in the management accounts | −$891,712.57 | −$213,962.83 | −$206,620.13 |
+| First month of the runoff: costs | $81,418.61 | $81,126.80 | $81,153.37 |
+
+The bank's desk counts $125,000 more than it holds, which it has still to pay out. Its corporation counts at the bank's money in it, $2,133,937.17, which
+is more than it holds. The bank's row is so much worse because it alone is charged the bank's common costs. A corporation
+is charged none (9.30.42). None of the three comes near paying its way: the rates are low by design, and a desk needs far more than banks this small may hold.
+
+**One new markets fund by hand.** $500,000 is paid at 84 cents for each dollar of credits, so $595,238.10 of them are due: 5 parts
+of 39 in each of the first three years, $76,312.58, then 6 parts in each of four, $91,575.09. The cost runs off in the same proportions, $64,102.57
+in month 25, which leaves $435,897.43. With the fourth credit in month 61 it is down to $230,769.22. In month 71 the fund fails:
+
+| | |
+|---|---:|
+| Written off, not deductible | $230,769.22 |
+| Credits taken back | $320,512.83 |
+| Of them still unused, of 2031, lost without tax | $91,575.09 |
+| The rest, added to the year's federal tax | $228,937.74 |
+
+**The bank's table of credits in June 2033**, with a fund signed in each of four summers, 2028 to 2031. To have tax to pay and a failure to
+show, this bank's people are paid far less than usual, and a new markets fund fails with odds of 25% a year instead of 0.5%.
+
+| Year earned | Earned | Used | Lost unused | Of what was used, taken back |
+|---|---:|---:|---:|---:|
+| 2028 | $76,312.58 | $76,312.58 | none | $76,312.58 |
+| 2029 | $76,312.58 | $76,312.58 | none | $76,312.58 |
+| 2030 | $182,387.08 | $182,387.08 | none | $76,312.58 |
+| 2031 | $227,411.51 | $135,836.42 | $91,575.09 | none |
+| 2032 | $165,598.34 | $165,598.34 | none | none |
+| 2033, to June | $59,523.84 | $59,523.84 | none | none |
+
+*Three quarters of the tax.* In the half year to June 2031 the bank had $1,096,769.91 of taxable income and $4,811.27 of old losses to set against it.
+21% of the rest is $229,311.31. Credits pay $171,983.48 of it, and $57,327.83 is left to pay. $100,763.82 of credits is carried on.
+All of it is supported by then, so there is no reserve, and all of it leaves CET1. Two years before, in June 2029, $57,845.43 was carried and all of it reserved.
+
+*The act.* At the end the bank holds $1,120,017.06 where the standard expects $1,710,993.24. So it pays $11,819.52 a year for the rest,
+where the whole level would cost $34,219.86.
+
+*What the desk might fetch.* Nothing: it lost money over its last twelve months. The three shares beside it are carried at $1,120,017.06 and
+stay the bank's.
+
+### Community development break-even study
+
+The study's points and its bands were frozen in `community.json` before it was run: an after-tax yield of 4–7% on housing funds and 5–9% on
+new markets funds at the middle price, a break-even of $6–25 million paid into funds, and 24 to 120 months to be earned back.
+**One thing was known first.** The builder had made a rough sum of the break-even in the head before the band of $6–25 million was
+written: a desk of some $250,000 a year against two to three points of margin on half of what was paid (9.30.41). The base case came out inside that band on its own costs. Read
+that as weak evidence.
+
+`src/businesses/community-economics.ts` follows a share of each fund through the engine's own month. `bin/community-study.ts` works each case again
+by a sheet that uses none of its formulas, and stops the example where they differ: 108 cases on three bases, 324, agree. The cases are banks of $1, $3 and $10 billion, three prices, half, the usual and
+twice the offers, an own desk and a partner's, and ordinary and bad times, in which failures double and income halves.
+
+**What the accounts charge.** The bank's own desk carries its share of the bank's common costs, by revenue or by risk weight. The two sums are those of the example's small invented bank and are used at every size.
+**Both are too low as printed.** The example reads the last twelve months after two of winding down, in which the desk is charged almost nothing. Twelve working months of the same desk give the second table. This
+was found while these records were written. The example is unchanged, and correcting it is STATUS open item 52.
+
+The base case is an own desk, middle prices, the usual offers and ordinary times at a bank of $3 billion.
+
+| As the example prints it | Own costs | With common costs, by revenue | By risk weight |
+|---|---:|---:|---:|
+| Common costs a month | none | $40,278.00 | $44,686.91 |
+| Costs a year, after tax | $195,348.00 | $548,183.28 | $586,805.33 |
+| Breaks even at, paid into funds | $18.7M | $52.5M | $56.2M |
+| The most it can hold: its tax takes no more credits | $54.8M | $54.8M | $54.8M |
+| A year at that | $376,453.65 | $23,618.37 | $15,003.68 short |
+| Lost on the way at the most | $1.6M | $2.9M | $3.0M |
+| Earned back | in month 80 | not in 240 months | not in 240 months |
+| Loans alone would have to be | $133.8M | $375.5M | $401.9M |
+| Of 108 cases, break even within what can be held | 84 | 38 | 32 |
+| Of 54 ordinary / 54 bad ones | 48 / 36 | 28 / 10 | 22 / 10 |
+| Earned back in 240 months | 84 | 30 | 26 |
+| Break-even below the $6–25M band / in it / above | 9 / 81 / 18 | 0 / 0 / 108 | 0 / 0 / 108 |
+| Earned back in 24–120 months / later / never | 66 / 18 / 24 | 23 / 7 / 78 | 21 / 5 / 82 |
+| At banks of $1 / $3 / $10 billion, of 36 each | 15 / 33 / 36 | 0 / 12 / 26 | 0 / 9 / 23 |
+| By an own desk / a partner's, of 54 each | 36 / 48 | 19 / 19 | 13 / 19 |
+
+| On twelve working months | By revenue | By risk weight |
+|---|---:|---:|
+| Common costs a month | $48,029.84 | $52,076.27 |
+| Base case breaks even at | $59.0M, more than it can hold | $62.4M, more than it can hold |
+| Break even within what can be held / earned back, of 108 | 32 / 25 | 28 / 25 |
+
+What each kind of fund yields after tax, with every credit used, the usual failures taken and no cost of the desk's:
+
+| | Cheapest | Middle | Dearest |
+|---|---:|---:|---:|
+| Housing, ordinary / bad times | 5.98% / 5.85% | 5.33% / 5.19% | 4.72% / 4.58% |
+| New markets, ordinary / bad times | 6.14% / 5.03% | 4.90% / 3.78% | 3.72% / 2.61% |
+
+Every miss, of the 108 cases of each basis:
+
+- **New markets funds under their 5% band, 72 cases on every basis.** All but those at the cheapest price. The base case misses by a tenth of a point: a
+  failure takes the whole fund and all its credits. No housing fund misses its band.
+- **Above $25 million, 18 on own costs and all 108 with common costs charged.** On own costs, every own desk at the dearest price. With common costs
+  the least break-even is $30.6M by revenue and $33.4M by risk weight.
+- **Below $6 million, 9 on own costs.** A partner's desk at the cheapest price in ordinary times, at $5.7M.
+- **No break-even within what can be held, 24, 70 and 76.** On own costs 21 are banks of $1 billion and 3 own desks of $3 billion in bad times, all for want of tax. With common
+  costs, no bank of $1 billion, no bank of $3 billion in bad times, and on 10 and 13 cases not even one of $10 billion.
+- **Breaks even and is not earned back in 240 months, none, 8 and 6.** A year that just covers its costs does not make up the start.
+- **Later than 120 months, 18, 7 and 5.** On own costs, bad times or dear prices. With common costs, thin margins at banks of $3 and $10 billion.
+- **A profit undone by hiring, none, 2 and 4.** At $10 billion, where a second team comes before there is enough to pay for it.
+- **Loans alone need $133.8 million** in the base case on own costs. They earn a fifth of a point over their funding and losses, against a desk of $267,600 a year. In bad times or
+  at a partner's no amount is enough.
+
+**One failure never writes a housing fund down** at the frozen figures: its cost is some seven tenths of its benefits, and a failure takes a tenth of it. A bad paper does, or about 29% of it
+lost. So the example shows a new markets fund fail. No figure was changed after the study was run.
+
+### Stage 30 verification
+
+Phase 9 Stage 30, 25 December 2026. Reproduce from `denovo/` with Node 24 and pnpm 12.26.0:
+
+```sh
+pnpm sim:run --community-example
+pnpm exec vitest run packages/config/test/community packages/config/test/tax-credits packages/sim/test/community packages/sim/test/tax-credits
+pnpm exec vitest run packages/sim/test/save.test.ts packages/sim/test/economy-game.test.ts
+pnpm sim:run --months 120 --industry --planning --profitability --span trailing --checkpoints
+```
+
+| Check | Result |
+|---|---|
+| Two pinned games of invented banks, each at 24 and 120 months | Four new hashes, set once. Without the seven empty accounts 1132, 1476, 1478, 8391, 9030, 4142 and 4216 the four of Stage 29 return, and every older one (`beforeCommunity`) |
+| Unit A on GitHub, run 51706216919 | 4,218 tests, all passed but the two golden-hash cases, as they had to before the re-pin. Lint, types and every inherited example passed; `abl`, `ndfi`, `warehouse` and `correspondent` gain only empty rows. 6,284 orders alone and in pairs and 2,700 months of random games, none bad. 27 of 30 deliberate errors caught, and a test added for each of the other three |
+| Early review of the tax design and the pure functions | Failed on two small faults, mended with a test each, and passed on the recheck. Its own sums: every cent of credit followed through 432,000 months, and 4,000 funds through 541,000, no difference |
+| Builder's own play of unit B, on invented banks | Pairs of 76 orders and 180 months of random games, none bad. All 42 deliberate errors of the unit caught, before the last edits |
+| The whole stage on GitHub: every test, the examples, 94 runs of play, 73 deliberate errors | To be filled by the coordinator |
+| Whole-stage review | To be filled by the coordinator |
+| W13, three alternating pairs | To be filled by the coordinator |
+| `pnpm verify` | To be filled by the coordinator |
+| Default game over ten years, no desk | To be filled by the coordinator |
+| Checks on GitHub | They run on the pushed commit, so the result is in the DONE record on `phase-9-checkpoints` and in STATUS with the next stage |

@@ -37,6 +37,10 @@ and $90,000 state paid in October. If YTD then turns negative, debit receivable
 $405,000 and credit tax expense. A new year's liability can coexist with that claim.
 See 06 §3.1 for accounts. The closed ledger retains December flows after reset.
 
+**9.30.21–22, 25 December 2026.** On the bank's return alone, tax credits then
+reduce the year's federal tax after losses, by three quarters of it at most.
+Estimates follow. State tax does not move. What a failure takes back is added.
+
 ## 2. Permanent differences (tax-exempt or non-deductible items)
 
 **In play.** Remove municipal securities and municipal loan interest from the
@@ -55,6 +59,11 @@ At $30B half the assessment is disallowed.
 **Broader design.** Do not infer credits or exemptions for the remaining items
 below without modeled instruments and eligibility. In particular, farmland and
 rural products lack §139L qualification and refinancing provenance.
+
+**9.30.1–4 and 23–28, 25 December 2026.** LIHTC and NMTC are modeled for
+funds the bank itself holds (12 §4.7), with their rules in `tax/credits.json`.
+The cost runs off in tax expense. A write-off is a noninterest expense and not
+deductible. Losses passed through lower both bases. Renewable credits are not modeled.
 
 | Item | Treatment |
 |---|---|
@@ -107,6 +116,10 @@ accounting; purchase accounting marks; cash-flow hedge marks; NOL and credit car
   await review. Missing or deteriorating evidence restores the unsupported
   portion at review. Net operating DTA changes can produce either sign of tax
   expense. Deduct recognized loss assets from CET1 (10 §2).
+- **Credits (9.30.29–32, 25 December 2026).** Unused credits are carried 20 years
+  by the year earned and reserved until the margin left after timing and losses
+  supports them. After a change of owners they use what the annual limit leaves
+  after losses, at 21%.
 
 - **Section 382 (modeled below)**: after an ownership change (> 50 percentage-point shift among 5% holders over
   3 years — e.g., large IPO/issuances or being acquired), annual NOL use is limited to equity

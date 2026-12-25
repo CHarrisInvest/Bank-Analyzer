@@ -325,6 +325,11 @@ export function riskWeightedItems(catalog: Catalog, bank: PlayerBank, deductedDt
     items.push({id:'underwriting:'+x.issuer,exposure:x.value,weight:riskWeight(catalog,x)});
     listed+=x.value;
   }
+  // Community development: the bank's own loans and deposits, and those of its corporations, whose money stands among the other assets.
+  if(bank.community){
+    items.push(...bank.community.items);
+    listed+=bank.community.loans+bank.community.deposits+bank.community.funds+bank.community.below;
+  }
   for(const {pair,value:v} of bank.clientSwaps??[]){
     if(!v)throw Error('Missing client valuation');
     const key='swap:'+pair.ticket.loan+':';
@@ -521,14 +526,14 @@ export interface CapitalBasis {
   readonly excludedFromAssets: number;
 }
 
-/** Deferred tax assets net of the return-specific valuation allowances. */
+/** Deferred tax assets net of the return-specific valuation allowances. Losses and credits carried forward are one deduction (10 §2). */
 function netDta(bank: PlayerBank, optOut: boolean): { lossCarryforward: number; timing: number } {
   const { tax } = bank;
-  return { lossCarryforward: tax.recognizedLoss, timing: tax.recognizedTiming + (optOut ? 0 : tax.dtaUnrealizedLosses) };
+  return { lossCarryforward: tax.recognizedLoss + (tax.credits?.support ?? 0), timing: tax.recognizedTiming + (optOut ? 0 : tax.dtaUnrealizedLosses) };
 }
 
 function allowanceOf(bank: PlayerBank): number {
-  let total = (bank.trustPositions?.reduce((n,x)=>n+x.acl,0)??0)+(bank.loans.equipment?.acl??0);
+  let total = (bank.trustPositions?.reduce((n,x)=>n+x.acl,0)??0)+(bank.loans.equipment?.acl??0)+(bank.community?.allowance??0);
   for (let i = 0; i < bank.loans.allowance.length; i++) total += bank.loans.allowance[i] as number;
   return total;
 }
@@ -543,7 +548,7 @@ export function measureCapital(catalog: Catalog, bank: PlayerBank, period: numbe
     catalog,
     bank,
     period,
-    { ...inputs, offBalanceSheet: inputs.offBalanceSheet ?? unusedCommitments(catalog, bank, undrawn), cblrElected: bank.cblrElected, cblrGraceQuartersUsed: bank.cblrGraceQuartersUsed, cblrGraceHistory: bank.cblrGraceHistory },
+    { ...inputs, offBalanceSheet: inputs.offBalanceSheet ?? unusedCommitments(catalog, bank, undrawn) + (bank.community ? bank.community.unfunded + bank.community.promisedBelow : 0), cblrElected: bank.cblrElected, cblrGraceQuartersUsed: bank.cblrGraceQuartersUsed, cblrGraceHistory: bank.cblrGraceHistory },
     dta,
     allowanceOf(bank),
     (deducted, kept) => riskWeightedItems(catalog, bank, deducted, kept, undrawn, optOut, inputs.rates),

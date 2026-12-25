@@ -13723,3 +13723,77 @@ reviewers, nothing blocking.
 | Runs on GitHub of the corrected version: tests, examples, long play, deliberate errors | Run 51684046175, on the version the review passed: 4,141 tests, lint, types and 39 examples passed. 2,608 pairs of orders, 980 months of random games and every altered save, none bad. A storm in each month to 60, ten runs clean; two more began before anyone was insured and tested nothing. 111 of 116 deliberate errors caught: four known since unit D, the fifth a cent on tax still owed in an old month, for which a test was added |
 | Default game, 24 / 120 months | e9df0be84706ffab / 122d8105035a9bd9. Without the empty accounts c289618f4252b11b / 4ca22b92c2ac768f, Stage 28's; income, assets and CET1 as in Stage 28 to the cent |
 | W13, chain, CI | Three pairs: forecast 153 → 149 ms (−2.6%), preview 182 → 165 (−9.3%), mean month 897 → 898; three of three runs before and one of three after missed the strict 150 ms. Chain 14 of 14 in 1,735 s, 4,141 unit and 88 browser cases. CI is told in STATUS with the next stage |
+
+### 2026-12-25 — Phase 9 Stage 30 — Community development
+
+Row 30 of 9.P1 (catalog 37), after 18 and 29, in the
+[Phase 9 run](STATUS.md#phase-9-run-stages-2636). Base 204a2564.
+[Decisions 9.30.1–46](OWNER_DECISIONS.md#phase-9-stage-30--community-development).
+[Worked examples and evidence](../../denovo/README.md#community-development).
+Judgment figures, each with its reason, are in
+`config/data/businesses/community.json`; the rules of tax credits, all from
+memory, in `config/data/tax/credits.json`.
+
+**Built.** A desk that lends to community development funds and keeps
+deposits with community development banks: at the bank, in a corporation of
+the bank or in one of its holding company. What the bank and its own
+corporations hold and have promised stays within 15% of the bank's capital
+and surplus, tested to the cent as an order is signed and again as the money
+moves. The bank's own desk may also sign for shares of housing (LIHTC) and
+new markets (NMTC) tax credit funds. Their credits lower the bank's federal
+tax, each once and by the year it was earned, and are taken back if a fund
+fails. The cost runs off inside income tax expense, and an investment that
+can no longer bring back its cost is written down. What is held counts
+first against the community development the act expects of the bank, and
+through it moves its rating and its standing in the community.
+
+**Deviations and what is left.** Renewable credits, the credit year back, the
+first $25,000 of tax the yearly limit spares, the poverty-rate test and
+interest on credits taken back are left out (9.30.4, 9.30.43). A lower limit
+that needs a supervisor's approval, as recalled, is not modeled (9.30.7).
+Screens: Stage 35. County disasters on funded projects: Stage 33. Other
+banks' investments: Stage 34. New open items 51–61, source checks first.
+
+**Said plainly.**
+- The rules of tax credits are from memory. Nothing was looked up, and the
+  owner's source check is owed on every figure in `credits.json`.
+- New markets funds yield 4.90% after tax at the middle price, under the
+  frozen 5% band. Failures doubled, 3.8%.
+- With the bank's common costs charged, every one of the study's 108 cases
+  breaks even above the $6–25M band. Loans alone need $134 million to
+  cover the desk's own costs.
+- The builder had a rough sum of the break-even before its band was written.
+- The common costs in the study come from twelve months of which the desk
+  spent two winding down, so they are too low. On twelve working months the
+  base case cannot break even within what the bank's tax lets it hold, by
+  either method. Found while these records were written; the example is as
+  it was.
+- One failure can never write a housing fund down at the frozen figures: its
+  cost is some seven tenths of its benefits and one failure takes a tenth.
+
+**Reviews.** Unit A had no early review, by the checklist. The tax design and
+the pure functions of unit B were reviewed before they were wired in, and
+failed on two small faults: a change of owners held credits earned after it,
+and a December review supported credits that lapsed that night. Both were
+mended with a test each, and the recheck passed. The whole-stage review: to
+be filled by the coordinator.
+
+**The study, misses kept** (own desk, middle prices, a bank of $3 billion):
+
+| | Own costs | With common costs, by revenue | By risk weight |
+|---|---|---|---|
+| Common costs a month, as printed | none | $40,278.00 | $44,686.91 |
+| Breaks even at, paid into funds | $18.7M | $52.5M | $56.2M |
+| What its tax lets it hold | $54.8M | $54.8M | $54.8M |
+| Earned back | in month 80 | not in 240 months | not in 240 months |
+| Of 108 cases, break even within that; earned back | 84; 84 | 38; 30 | 32; 26 |
+| On twelve working months: a month; breaks even at | the same | $48,029.84; $59.0M | $52,076.27; $62.4M |
+
+| Measure | Result |
+|---|---|
+| Save 113, rule 56. One re-pin | `save.test.ts` a1724084f4318e47 / 5d95e3c5b3f433b7 → 845a033c7f1eeedd / 4feb01eb8ba3b910; `economy-game.test.ts` bbf081638fd178b7 / c26b748352bd86fb → 885125328318501d / 9a2acb4835fd29df. Without the seven empty accounts all four old hashes return, and every older one |
+| Sums outside the engine | The early review's: credits followed cent by cent for 432,000 months and 4,000 funds over 541,000 months, no difference. The study's 324 cases agree with a worksheet that uses none of its formulas |
+| Unit A on GitHub, run 51706216919 | 4,218 tests: all but the two golden-hash cases passed. 6,284 orders alone and in pairs, 2,700 months of random games, none bad. 27 of 30 deliberate errors caught; a test was added for each of the other three |
+| The whole stage on GitHub: tests, examples, long play, deliberate errors | To be filled by the coordinator |
+| Default game, 24 / 120 months | To be filled by the coordinator |
+| W13, chain, CI | To be filled by the coordinator |

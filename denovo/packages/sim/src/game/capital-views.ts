@@ -6,6 +6,7 @@
  * condition, the bank's own targets and how far it could grow before one binds; and how the
  * other banks stand. Dollars; ratios decimal.
  */
+import { itemPart } from '../businesses/community-book';
 import { PCA_CATEGORIES, type PcaCategory } from '@denovo/config';
 import type { Catalog } from '../bank/catalog';
 import { CAPITAL_TARGETS, capitalRoom, targetRatio, targetsMissed, type CapitalTarget, type CblrStatus } from '../bank/capital';
@@ -90,6 +91,11 @@ function groupOf(id: string): RiskGroup {
   if (id.startsWith('security:')) return 'securities';
   if (id.startsWith('commitment:')) return 'commitments';
   if (id === 'hedgeAddOn') return 'hedgeAddOn';
+  // Loans to community development funds are loans, late ones past due, and what is promised a commitment. Deposits there, claims and funds are other assets.
+  const part = itemPart(id);
+  if (part === 'loans') return 'loans';
+  if (part === 'late') return 'pastDue';
+  if (part === 'undrawn') return 'commitments';
   return 'otherOnBalance';
 }
 
