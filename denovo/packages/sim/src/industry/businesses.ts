@@ -8,8 +8,8 @@
  *
  * Accounts and trading follow the bank's own balance sheet, which the deposit markets already
  * clear. The other three are contested every month: a share of every provider's clients move, all
- * go again to the banks and to outside providers by what each holds and how it is liked, and what
- * the player's desks have won comes off them, so that what one wins the others lose.
+ * go again to the banks and to outside providers by the standing each opened with and how it is
+ * liked, and what the player's desks have won comes off them, so that what one wins the others lose.
  *
  * Its costs come out of what the bank filed: at the opening they are taken from its built costs
  * (`industry/costs.ts`) and reckoned beside them, so the bank spends what it did. A paid-out share
@@ -43,8 +43,15 @@ export interface BusinessState {
   load: Float64Array;
   /** Its people, a year at the pay of the start. */
   team: Float64Array;
-  /** Contested family × place (every county, then the nation): the stock of the outside providers. */
+  /**
+   * A contested business's standing, in the units of its stock: what it held at the opening, grown as its places have. Clients
+   * who move choose among banks by standing and by how each is liked, never by what each holds by now, so that being liked a
+   * little more brings a little more business and not ever more of it. The player's own contests are drawn so (`nationalAdvisers`).
+   */
+  standing: Float64Array;
+  /** Contested family × place (every county, then the nation): the stock of the outside providers, and their standing. */
   outside: Float64Array;
+  beside: Float64Array;
   /** Home lending against its usual pace, and the banks' part of it, as the game opened. */
   opened: Float64Array;
 }
@@ -217,6 +224,7 @@ export function createIndustryBusinesses(model: IndustryModel, { config, service
   const keep = new Float64Array(places);
   const grown = new Float64Array(places);
   const next = new Float64Array(n);
+  const stands = new Float64Array(n);
   /** By bank: what a month of home lending is of an ordinary one for it, with the player's part gone. */
   const lent = new Float64Array(n).fill(1);
 
@@ -264,41 +272,46 @@ export function createIndustryBusinesses(model: IndustryModel, { config, service
     here.fill(0);
     pulls.fill(0);
     next.fill(0);
-    const visit = (visitor: (place: number, b: number, stock: number) => void) => {
+    const visit = (of: Float64Array, visitor: (place: number, b: number, stock: number) => void) => {
       for (let p = 0; p < P; p++) {
         if (!((local[p] as number) > 0)) continue;
         const b = ownerOf(contest.owner, p);
         const place = markets?.pairCounty[p] as number;
-        const stock = (book.stock[b * F + k] as number) * (local[p] as number) * (grown[place] as number);
+        const stock = (of[b * F + k] as number) * (local[p] as number) * (grown[place] as number);
         if (stock > 0 && holding(state, b)) visitor(place, b, stock);
       }
       for (let b = 0; b < n; b++) {
-        const stock = (book.stock[b * F + k] as number) * (nation[b] as number) * (grown[C] as number);
+        const stock = (of[b * F + k] as number) * (nation[b] as number) * (grown[C] as number);
         if (stock > 0 && holding(state, b)) visitor(C, b, stock);
       }
     };
-    visit((place, b, stock) => {
-      here[place] = (here[place] as number) + stock;
-      pulls[place] = (pulls[place] as number) + stock * appealOf(state, b);
-    });
+    visit(book.stock, (place, _, stock) => (here[place] = (here[place] as number) + stock));
+    visit(book.standing, (place, b, standing) => (pulls[place] = (pulls[place] as number) + standing * appealOf(state, b)));
     for (let place = 0; place < places; place++) {
       const at = j * places + place;
       const others = (book.outside[at] as number) * (grown[place] as number);
-      const pull = (pulls[place] as number) + others;
+      const beside = (book.beside[at] as number) * (grown[place] as number);
+      const pull = (pulls[place] as number) + beside;
       // Everyone who moves goes to somebody: with nobody to go to, nobody moves.
       const moves = pull > 0 ? arena.moves : 0;
       each[place] = pull > 0 ? (moves * ((here[place] as number) + others)) / pull : 0;
       const banks = (here[place] as number) * (1 - moves) + (pulls[place] as number) * (each[place] as number);
-      const outside = others * (1 - moves) + others * (each[place] as number);
+      const outside = others * (1 - moves) + beside * (each[place] as number);
       // The banks lose their share of what the player won, and no more than they have; the outside providers the rest.
       const won = Math.min(taken(place), banks + outside);
       const theirs = banks > 0 ? (outside > 0 ? Math.min(banks, Math.max(won * arena.banks, won - outside)) : won) : 0;
       keep[place] = banks > 0 ? 1 - theirs / banks : 1;
       book.outside[at] = Math.max(0, outside - (won - theirs));
+      book.beside[at] = beside;
     }
-    visit((place, b, stock) => {
+    visit(book.stock, (place, b, stock) => {
       const moves = each[place] === 0 ? 0 : arena.moves;
-      next[b] = (next[b] as number) + stock * (1 - moves + appealOf(state, b) * (each[place] as number)) * (keep[place] as number);
+      next[b] = (next[b] as number) + stock * (1 - moves) * (keep[place] as number);
+    });
+    stands.fill(0);
+    visit(book.standing, (place, b, standing) => {
+      next[b] = (next[b] as number) + standing * appealOf(state, b) * (each[place] as number) * (keep[place] as number);
+      stands[b] = (stands[b] as number) + standing;
     });
     for (let b = 0; b < n; b++) {
       const at = b * F + k;
@@ -306,11 +319,12 @@ export function createIndustryBusinesses(model: IndustryModel, { config, service
       if (!(before > 0) || !holding(state, b)) continue;
       book.income[at] = (book.income[at] as number) * ((next[b] as number) / before);
       book.stock[at] = next[b] as number;
+      book.standing[at] = stands[b] as number;
     }
   }
 
   function create(): BusinessState {
-    return { stock: new Float64Array(n * F), income: new Float64Array(n * F), load: new Float64Array(n * F), team: new Float64Array(n * F), outside: new Float64Array(CONTESTED.length * places), opened: Float64Array.of(1, 1) };
+    return { stock: new Float64Array(n * F), income: new Float64Array(n * F), load: new Float64Array(n * F), team: new Float64Array(n * F), standing: new Float64Array(n * F), outside: new Float64Array(CONTESTED.length * places), beside: new Float64Array(CONTESTED.length * places), opened: Float64Array.of(1, 1) };
   }
 
   function open(state: IndustryState, b: number, assets: number, costs: number): void {
@@ -325,6 +339,7 @@ export function createIndustryBusinesses(model: IndustryModel, { config, service
       if (!(volume > 0)) continue;
       book.income[at] = earned;
       book.stock[at] = volume;
+      if (CONTESTED.includes(INDUSTRY_FAMILIES[k] as IndustryFamily)) book.standing[at] = volume;
       wanted += earned * ((settings[k]?.payout as number) + (settings[k]?.people as number));
     }
     if (!(wanted > 0) || !(costs > 0)) return;
@@ -357,6 +372,7 @@ export function createIndustryBusinesses(model: IndustryModel, { config, service
       for (let p = 0; p < P; p++) add(markets?.pairCounty[p] as number, (book.stock[ownerOf(contest.owner, p) * F + k] as number) * (local[p] as number));
       for (let b = 0; b < n; b++) add(C, (book.stock[b * F + k] as number) * (nation[b] as number));
     });
+    book.beside.set(book.outside);
   }
 
   function compete(state: IndustryState, contest: IndustryContest | null): void {
@@ -469,10 +485,11 @@ export function createIndustryBusinesses(model: IndustryModel, { config, service
         book.income[into] = own + income;
         book.team[into] = (book.team[into] as number) + (book.team[from] as number) * part;
         book.stock[into] = (book.stock[into] as number) + (book.stock[from] as number) * part;
+        book.standing[into] = (book.standing[into] as number) + (book.standing[from] as number) * part;
       }
       const j = CONTESTED.indexOf(INDUSTRY_FAMILIES[k] as IndustryFamily);
       if (j >= 0 && part < 1 && owner) release(book, j, failed, (book.stock[from] as number) * (1 - part), owner);
-      for (const list of [book.stock, book.income, book.load, book.team]) list[from] = 0;
+      for (const list of [book.stock, book.income, book.load, book.team, book.standing]) list[from] = 0;
     }
     // What was assumed is on the buyer's balance sheet now: accounts and a trading book are earned on what stands there.
     if (buyer >= 0) for (const [k, now] of [[ACCOUNTS, deposits(state, buyer)], [TRADING, trading(state, buyer)]] as const) {
@@ -501,9 +518,9 @@ export function businessesProblem(model: IndustryModel, config: IndustryBusiness
   if (!book) return expected ? wrong : null;
   if (!expected) return wrong;
   const cells = model.count * FAMILIES;
-  const { stock, income, load, team, outside, opened } = book;
-  if (Object.keys(book).length !== 6) return wrong;
-  for (const [list, length] of [[stock, cells], [income, cells], [load, cells], [team, cells], [outside, CONTESTED.length * (counties + 1)], [opened, 2]] as const)
+  const { stock, income, load, team, standing, outside, beside, opened } = book;
+  if (Object.keys(book).length !== 8) return wrong;
+  for (const [list, length] of [[stock, cells], [income, cells], [load, cells], [team, cells], [standing, cells], [outside, CONTESTED.length * (counties + 1)], [beside, CONTESTED.length * (counties + 1)], [opened, 2]] as const)
     if (!(list instanceof Float64Array) || list.length !== length || !list.every((value) => Number.isFinite(value) && value >= 0)) return wrong;
   if (!opened.every((value) => value > 0) || !load.every((value) => value <= 1 + 1e-12)) return wrong;
   return businessFailures(model, config, state).length ? wrong : null;

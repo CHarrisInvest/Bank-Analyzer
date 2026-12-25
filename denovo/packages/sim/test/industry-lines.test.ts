@@ -162,6 +162,16 @@ describe('a month of each business', () => {
     expect(book.income[cell(BIRCH, TRUST)]).toBeCloseTo((income * expected) / held, 4);
   });
 
+  it('gains so much and no more from being liked, however long it is', () => {
+    const s = fresh(), state = banksOf(s), book = bookOf(s), at = cell(BIRCH, TRUST);
+    const held = book.stock[at] as number, others = book.outside[C] as number;
+    state.brand[BIRCH] = 0.25;
+    for (let month = 0; month < 1200; month++) businesses.compete(state, still());
+    // Its clients come to the share that its standing and a quarter more draws, and stay there.
+    expect((book.stock[at] as number) / held).toBeCloseTo((1.25 * (held + others)) / (1.25 * held + others), 4);
+    expect(book.standing[at]).toBe(held);
+  });
+
   it('contests brokerage and home lending county by county, and every county ties', () => {
     const s = fresh(), state = banksOf(s), book = bookOf(s);
     const total = (family: number, j: number) => sum(BANKS.map((_, b) => book.stock[cell(b, family)] as number)) + sum(book.outside.subarray(j * (C + 1), (j + 1) * (C + 1)));
@@ -352,6 +362,8 @@ describe('the switch, replays and saves', () => {
       (g) => { bookOf(g).load[cell(BIRCH, TRUST)] = 2; },
       (g) => { bookOf(g).team = new Float64Array(3); },
       (g) => { bookOf(g).outside = bookOf(g).outside.slice(1); },
+      (g) => { bookOf(g).standing[0] = -1; },
+      (g) => { bookOf(g).beside = bookOf(g).beside.slice(1); },
       (g) => { bookOf(g).opened[0] = 0; },
       (g) => { Object.assign(bookOf(g), { more: 1 }); },
     ];
