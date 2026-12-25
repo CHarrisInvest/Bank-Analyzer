@@ -4,7 +4,7 @@ import {createEngine,type GameState} from '../src/index';
 import {credit,debit,post} from '../src/accounting/ledger';
 import {netAssets} from '../src/bank/measures';
 import {taxLate,taxMoved} from '../src/businesses/books';
-import {wanting,welfareCap} from '../src/businesses/community';
+import {bookCommunity,clearCommunity,costCommunity,lockCommunity,overWelfareLimit,settleCommunity,wanting,welfareCap,welfareCount} from '../src/businesses/community';
 import {cents} from '../src/core/money';
 import {ask,balance,bench,child,company,desk,last,limits,need,sub,takes,terms} from '../bin/community';
 
@@ -84,6 +84,16 @@ describe('money for bills in a month in which something new is taken on',()=>{
    expect(count,label).toBeLessThanOrEqual(cap);
    expect(e.hash(e.load(e.save(s))),label).toBe(e.hash(s));
   }
+ });
+ it('counts the same as it is signed, at the lock and once the holding has settled',()=>{
+  const {id,lacks,room,cap,adds}=measure(),s=fresh(),c=e.catalog,count=()=>welfareCount(c,s).total;
+  sign(s,b.order(s,takes(...fill(s,room-adds)),0));sign(s,b.fund(s,'capitalize',lacks,id));
+  expect(count()).toBe(cap);
+  lockCommunity(c,s);
+  expect([count(),overWelfareLimit(c,s,need(s.entityBooks).pending)]).toEqual([cap,false]);
+  clearCommunity(c,s,null);bookCommunity(c,s);costCommunity(c,s);settleCommunity(c,s,null,'subsidiary');settleCommunity(c,s,null,'bank');
+  expect(last(s,0)).toMatchObject({month:s.meta.monthIndex,failed:''});
+  expect(count()).toBe(cap);
  });
  it('does not count in a month with nothing new, though the limit is full',()=>{
   const s=fresh(),{room,id}=measure();
