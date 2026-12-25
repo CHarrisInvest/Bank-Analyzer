@@ -401,8 +401,17 @@ function invalidInput(c:Catalog,s:GameState,d:Desk,h:Close,prev:Close|undefined,
  const run=round(i.prices*(q.platform.monthly+opening.steps*q.platform.step))+round(i.wage*people)+i.charge+i.launch;
  return i.cash!==Math.max(0,of(cash)-row.tax.payable+of(accruedExpenses)+of(accruedInterestPayable)-run);
 }
-/** What no return of it can hold: it has no forecast to release its reserve on, and no bonds to cost a carry or a premium. */
-const unsupported=({tax:t}:Subsidiary['history'][number])=>!t.reserved||!!t.carry||!!t.premium||[t.federal,t.state].some(x=>!!x.supportedLoss||!!x.supportedTiming||x.forecast!==null);
+/**
+ * Whether the return of a kept month says what none of its can: it has no forecast to release its reserve on, and no bonds to cost a carry or a
+ * premium. The income of the years looked back on is the sum of their returns, taken at a quarter's end once there are so many and kept until the next.
+ */
+function unsupported(c:Catalog,x:Subsidiary,k:number){
+ const n=c.config.tax.valuationAllowance.lookbackMonths,row=x.history[k];
+ if(!row)return true;
+ const {period:m,tax:t}=row,quarter=createCalendar(c.config.game.startDate).isQuarterEnd(monthIndex(m)),young=m-x.since+1<n;
+ const trailing=young?null:!quarter?x.history[k-1]?.tax.trailing:k+1>=n?x.history.slice(k+1-n,k+1).reduce((v,r)=>v+r.tax.federal.base,0):undefined;
+ return !t.reserved||!!t.carry||!!t.premium||[t.federal,t.state].some(y=>!!y.supportedLoss||!!y.supportedTiming||y.forecast!==null)||trailing!==undefined&&t.trailing!==trailing;
+}
 /**
  * Its tax record as the next month starts from it: every figure is its last return's, or at a year's end that return rolled into the new year.
  * What it owes and what is to come back are the shared rule's (`taxMoved`). The rate alone is not kept there: it is worked out again before it is used.
@@ -436,7 +445,7 @@ export function invalidDataServices(c:Catalog,s:GameState,packet:boolean,tick:bo
     !packet&&d.history.length!==(d.completed??next-1)-d.paid||packet&&!d.history.length&&d.paid!==next-1&&d.completed===undefined||
     d.pending&&(!servicesOrder.safeParse(d.pending).success||!acceptable(s,d,d.pending))||
     invalidReturn(c,child,next-1)||
-    (tick?child.history.slice(-1):child.history).some(unsupported)||
+    child.history.some((_,k)=>(!tick||k===child.history.length-1)&&unsupported(c,child,k))||
     // Its tax, month by month, as an insurer's and a title company's is: it waits only where nothing but clients' deposits was left.
     invalidTax(c,child,{history:[]},tick,month=>at(s.entityBooks,d.id,month)?.held??0))return true;
   const done=!!last&&d.exit!==undefined&&last.month>=d.exit&&!last.book.open&&!last.book.clients.length&&!last.unpaid&&!last.owed;

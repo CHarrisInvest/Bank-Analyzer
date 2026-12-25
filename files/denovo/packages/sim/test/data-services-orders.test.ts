@@ -226,6 +226,18 @@ describe('income tax',()=>{
   for(const back of [-1,-2,-9])for(const f of [(t:Tax)=>{t.reserved=false;},(t:Tax)=>{t.carry=1;},(t:Tax)=>{t.premium=1;},(t:Tax)=>{t.federal.forecast=1;},...(['federal','state'] as const).flatMap(k=>[(t:Tax)=>{t[k].supportedLoss=1;},(t:Tax)=>{t[k].supportedTiming=1;}])])expect(bad(x=>{f(need(x.history.at(back)).tax);}),back+' '+String(f)).toBe('refused');
  });
 });
+it('keeps the income of the last three years as their returns give it: a changed figure of any month is refused',()=>{
+ const s=again(working);
+ while(child(s).history.length<41)play(s);
+ const rows=child(s).history,looked=rows.flatMap((r,k)=>r.tax.trailing===null?[]:[k]);
+ // None before the 36th close, then the sum of 36 returns, taken at each quarter's end.
+ expect(looked[0]).toBeGreaterThanOrEqual(35);
+ for(const k of looked){const end=rows.findLastIndex((r,i)=>i<=k&&r.period%3===2);expect(need(rows[k]).tax.trailing).toBe(rows.slice(end-35,end+1).reduce((n,r)=>n+r.tax.federal.base,0));}
+ const bad=(k:number)=>{const t=structuredClone(s),{tax}=need(child(t).history[k]);tax.trailing=(tax.trailing??0)+1;try{again(t);return 'loads';}catch{return 'refused';}};
+ expect([20,...looked].map(bad)).toEqual([20,...looked].map(()=>'refused'));
+ expect(engine.hash(again(s))).toBe(engine.hash(s));
+ expect(engine.loadForecast(engine.forecastPacket(s)).meta.monthIndex).toBe(at(s));
+});
 it('stands in a home state no other table of the game lists',()=>{
  const x=bench(with_(quiet)),s=x.opening();
  s.setup.homeState='PW';
