@@ -5,7 +5,7 @@ import {discharged,submitLicense,reviewLicense} from './agency-license';
 import {agencyBars,creditFiles,terminated,annuityRoute,licenseExpiry} from './agency';
 import {providerDue,wealthBars} from './wealth';
 import {officerReview,trustBars} from './trust-office';
-import {servicesBehind,servicesOpened} from './data-services';
+import {offMarket,servicesBehind,servicesOpened} from './data-services';
 import {bankerBars} from './capital-markets';
 import {mayRestart} from './community';
 import {insurerBars,overdueTax,seizedAt} from './insurer';
@@ -167,6 +167,7 @@ export function submitBusiness(catalog: Catalog, regional: RegionalModel | null,
       (other.status !== 'refused' || other.reviews.some(r => r.granted === false && month < r.due + catalog.config.applications.reapplyMonths)))) return reject();
     c = { id, terms,...(priorDesk?{converts:priorDesk.id}:{}), jurisdiction: state.setup.homeState, vote: false, signed: month, consent: month, filed: null,
       earliest: null, effective: null, reviews: [], extended: false, status: 'queued', pending: null };
+    if (offMarket(catalog, state, c)) return reject();
   } else {
     const prior = book.cases.find(x => x.id === request.id);
     if (state.entityBooks?.pending.some(o=>o.id===request.id) || !prior || prior.pending || !available(prior, request.action, month)) return reject();

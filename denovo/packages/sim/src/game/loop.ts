@@ -1,5 +1,5 @@
 import {submitSwaps} from '../businesses/swaps';
-import {servicesConflict,submitDataServices} from '../businesses/data-services';
+import {handedTo,servicesConflict,submitDataServices} from '../businesses/data-services';
 import {registerDataServices} from '../businesses/data-services-economics';
 import { buildShockModel, shocksIn } from '../shocks/disasters';
 import { incomeSwings, leavingSwings } from '../shocks/effects';
@@ -839,7 +839,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
       }
       if(draft.entityBooks?.dataServices&&(patch.style||patch.modes?.staffing)){
         draft.entityBooks={...draft.entityBooks,dataServices:draft.entityBooks.dataServices.map(d=>d.exit!==undefined?d:
-          {...d,policy:{...d.policy,mode:settings.modes.staffing}})};
+          {...d,policy:handedTo(d,settings.modes.staffing)})};
       }
       if(draft.entityBooks?.underwriters&&(patch.style||patch.modes?.staffing)){
         draft.entityBooks={...draft.entityBooks,underwriters:draft.entityBooks.underwriters.map(d=>d.exit!==undefined?d:

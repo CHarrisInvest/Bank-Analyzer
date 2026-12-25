@@ -1,5 +1,5 @@
 import {describe,expect,it} from 'vitest';
-import type {BusinessTerms} from '@denovo/config';
+import type {BusinessTerms,ServicesPolicy} from '@denovo/config';
 import type {GameState} from '../src/index';
 import {unpack} from '../src/businesses/profit';
 import {conversionDue} from '../src/businesses/data-services-book';
@@ -119,6 +119,48 @@ describe('who decides',()=>{
   sign(s,{modes:{staffing:'delegated'}});
   expect(desk(s).policy).toEqual({mode:'delegated',people:6,most:6,steps:0});
  });
+ it('starts the hand’s setting from the team in force when staffing is taken back, by the area or by a style, and lets nobody go',()=>{
+  const s=b.working(),policy=(p:ServicesPolicy)=>({dataServices:{id:1,month:s.meta.monthIndex,policy:p}});
+  sign(s,{modes:{staffing:'policy'}});sign(s,policy({mode:'policy',people:2,most:12,steps:2}));play(s);
+  for(const accounts of [33600,33600]){sign(s,{dataServices:{id:1,month:s.meta.monthIndex,signs:ask(s,{accounts}).map(paper)}});play(s);}
+  play(s,14);
+  // Four people: the policy's, not the two last set by hand.
+  const h=last(s);
+  expect([h.book.people,h.book.hires,h.queue,desk(s).policy.people]).toEqual([4,[],0,2]);
+  for(const patch of [{modes:{staffing:'manual' as const}},{style:'handsOn' as const}]){
+   const t=again(s);
+   sign(t,patch);
+   expect(desk(t).policy).toEqual({mode:'manual',people:4,most:12,steps:2});
+   const kept=again(t);
+   play(t);play(kept);
+   expect(last(t)).toMatchObject({cuts:0,queue:0,target:4,book:{people:4}});expect(last(t).costs.severance).toBe(0);
+   expect(engine.hash(kept)).toBe(engine.hash(t));
+   // It then stands until it is changed, whatever the accounts come to.
+   play(t,3);expect(last(again(t)).input.policy).toEqual({mode:'manual',people:4,most:12,steps:2});
+  }
+  // Given back in the same month, the figure is what it was. What is said in the patch or after it holds.
+  const t=again(s);
+  sign(t,{modes:{staffing:'manual'}});sign(t,{modes:{staffing:'policy'}});expect(desk(t).policy).toEqual(desk(s).policy);again(t);
+  const said=again(s);
+  sign(said,{modes:{staffing:'manual'},...policy({mode:'manual',people:3,most:12,steps:2})});play(said);
+  expect([last(said).target,last(said).cuts]).toEqual([3,1]);
+  // People on their way count: they were hired already.
+  const more=again(s);
+  sign(more,{dataServices:{id:1,month:more.meta.monthIndex,signs:ask(more,{accounts:5300}).map(paper)}});play(more,2);
+  const {people,hires}=last(more).book,team=people+hires.reduce((n,x)=>n+x.people,0);
+  expect(hires.length).toBeGreaterThan(0);
+  sign(more,{modes:{staffing:'manual'}});expect(desk(more).policy.people).toBe(team);play(more);expect(last(more).cuts).toBe(0);
+  // Another figure than those is no such switch, and is refused on load.
+  const bad=again(s);sign(bad,{modes:{staffing:'manual'}});desk(bad).policy={...desk(bad).policy,people:5};
+  expect(()=>again(bad)).toThrow();
+ });
+ it('holds the terms of each month to those of the month before, where no order changed them',()=>{
+  // Under a policy the hand's figure moves nothing in the month's work: changed in the desk and in its last close alike, only the close before says so.
+  const s=b.working();
+  sign(s,{dataServices:{id:1,month:s.meta.monthIndex,policy:{mode:'policy',people:2,most:12,steps:0}}});play(s,2);
+  const put=(people:number)=>{const t=again(s);desk(t).policy={...desk(t).policy,people};last(t).input.policy={...last(t).input.policy,people};return ()=>again(t);};
+  expect(put(2)).not.toThrow();expect(put(3)).toThrow('Invalid processing close');
+ });
  it('shows funding, people, platform and readiness each on its own',()=>{
   const s=b.open(),seen=()=>need(engine.businesses(s).cases[0]).constraints as unknown as Record<string,unknown>;
   expect(seen()).toMatchObject({authority:true,funding:true,staffing:false,intake:false});
@@ -130,7 +172,7 @@ describe('who decides',()=>{
   expect(v.affiliate).toMatchObject({agreed:2,charged:last(s).charge,lent:last(s).input.lent,owed:0,takenBack:0,limit:Math.floor(need(s.bank.capital).totalCapital/10)});
   expect(need(v.affiliate).now.charge).toBeLessThanOrEqual(need(v.affiliate).has.pay+need(v.affiliate).has.platform);
   // Every thing that stops new clients is named, and the warning that does not.
-  for(const word of ['a bill left unpaid','a hold by the bank’s supervisors','capital that would not pass','no people yet','warns and stops nothing','6 months or more','holds 100,000 accounts','takes 4 months'])expect(v.guidance).toContain(word);
+  for(const word of ['a bill left unpaid','a hold by the bank’s supervisors','capital that would not pass','no people yet','warns and stops nothing','6 months or more','holds 100,000 accounts','takes 4 months','at least $9,000 a month for a person and $10,000 for the platform, and at most 2 times that','the highest of three prices: the market’s today, the market’s as the game opened raised 3% for each full year since you signed, and what the person costs the bank','never billed over the price you signed','leaves it a gain on the hours it lends'])expect(v.guidance).toContain(word);
   // A paper on the desk shows its conversion at the month’s prices.
   const asked=ask(s,{accounts:33600});s.staff.prices=1.34;
   expect(engine.businesses(s).cases[0]?.dataServices?.requests[0]).toMatchObject({client:need(asked[0]).client,conversion:conversionDue(engine.catalog.config.dataServices,33600,1.34),fits:true});

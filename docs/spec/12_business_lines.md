@@ -194,6 +194,15 @@ month in which something new is taken on (the owner, 9.30.48). The bank alone ho
 credit funds. What is held counts first against the
 level of community development set under the act (9.30.3, amending 7.5.10).
 
+**9.32.2–17, 25 December 2026 (data processing for other banks, ID 40).** A holding company
+needs no license and no financial standing, and $10B is advice. Clients are outside banks under
+$10B, and none of their accounts becomes the bank's. The player signs each contract. A client is
+converted at the company's cost before its first bill. Its outages, credits and capacity are
+apart from the bank's own technology (13 §4). The bank bills the time of the people it lends at
+the highest of three prices: the market's that month, the market's as the game opened raised 3%
+for each full year since the signing, and what the person costs the bank. It is never billed over
+the signed price, raised the same way (9.32.35).
+
 ## 5. Add-on trees (examples)
 
 ```

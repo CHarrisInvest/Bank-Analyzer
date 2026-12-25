@@ -38,12 +38,16 @@ export const processingLine='processing';
 
 /**
  * The signed services agreement with the bank: how many of its people the subsidiary shares and what it
- * pays for them and for its place on the bank's platform. At the market's price or over it, before the
- * two books are added up (06 §4.4). It says what may be billed at most: a month's bill recovers no more
- * than the bank has and pays for (`shareOf`). With no agreement the line has no contracts and no desk.
+ * pays for them and for its place on the bank's platform. At the market's price of the month it is signed
+ * in or over it (`atMarket`), before the two books are added up (06 §4.4). It says what may be billed at
+ * most: a month's bill recovers no more than the bank has and pays for (`shareOf`). With no agreement the
+ * line has no contracts and no desk.
  */
-export const servicesMandate=z.strictObject({licensor:z.string().trim().min(1).max(80),people:pos.max(200),person:pos,platform:pos,accepted:z.literal(true),approved:z.literal(true)})
- .refine(t=>([[t.person,dataServices.affiliate.person],[t.platform,dataServices.affiliate.platform]] as const).every(([v,q])=>v>=q&&v<=q*dataServices.affiliate.most),'Outside market terms');
+export const servicesMandate=z.strictObject({licensor:z.string().trim().min(1).max(80),people:pos.max(200),person:pos,platform:pos,accepted:z.literal(true),approved:z.literal(true)});
+/** The market's quotes at a price level: opening prices raised with it, as every other price of the line is. */
+export const servicesMarket=({affiliate:q}:DataServicesConfig,prices:number)=>({person:Math.round(q.person*prices),platform:Math.round(q.platform*prices)});
+/** Whether an agreement signed at this price level is on market terms: at the quotes or over them, up to so many times. */
+export const atMarket=(q:DataServicesConfig,t:ServicesMandate,prices:number)=>{const m=servicesMarket(q,prices);return ([[t.person,m.person],[t.platform,m.platform]] as const).every(([v,least])=>v>=least&&v<=least*q.affiliate.most);};
 /** The desk's standing terms. `people` is what the player sets by hand; `most` and `steps` bound what a policy or a department head may hire and rent. */
 export const servicesPolicy=z.strictObject({mode:z.enum(['manual','policy','delegated']),people:count.max(500),most:count.max(500),steps:count.max(100)});
 /** One client's contract, word for word as it asked for it: a changed term is another contract. */
