@@ -74,6 +74,7 @@ it('undoes a profit at a dearer platform step where the price is low or high, an
  expect(x.crossings[1]).toBe(100001);
  expect(x.crossings[2]).toBeGreaterThan(100001);
 });
+// 2026-12-25, Stage 33: the loan origination provider fails in this seed's first month: $10,000, and customers put out. Before: 251877.
 it('keeps each miss of the bands with its cause',()=>{
  const t=tally(rows),m=misses(rows);
  expect(t).toMatchObject({cases:90,breakEven:90,reached:79,sustained:43,accounts:{within:72,above:18},months:{within:43,none:47}});
@@ -89,10 +90,10 @@ it('keeps each miss of the bands with its cause',()=>{
  }
  // They are the slowest pace, or a low price, or both under stress. The usual pace at the usual price recovers.
  expect(kept.filter(x=>!x.stress).every(x=>x.price===.85&&x.requests===4)).toBe(true);
- // One miss there: with the subsidiary weighing the pools too, by revenue, it needs 251,877 accounts, 1,877 over the band. By risk weight it is inside.
+ // One miss there: with the subsidiary weighing the pools too, by revenue, it needs 251,854 accounts, 1,854 over the band. By risk weight it is inside.
  const base=rows.filter(r=>r.z.x.price===1&&r.z.x.requests===7&&!r.z.x.stress);
  expect(base.map(r=>[r.basis,r.bands.accounts,r.bands.months])).toEqual([['own','within','within'],['revenue','within','within'],['rwa','within','within'],['wouldRevenue','above','within'],['wouldRwa','within','within']]);
- expect(need(base[3]).z.first).toBe(251877);
+ expect(need(base[3]).z.first).toBe(251854);
 });
 it('answers at an unattainable price that no volume pays',()=>{
  const r=of('own'),poor={...c,config:{...c.config,dataServices:{...c.config.dataServices,price:{...c.config.dataServices.price,account:80}}}},z=studyServices(poor,r,{price:.85,requests:7,stress:true});

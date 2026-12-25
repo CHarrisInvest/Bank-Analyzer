@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { need } from '../bin/insurer-market';
 import { shockBench } from '../bin/shocks';
 import type { GameState } from '../src/index';
-import { LATE_SLOTS } from '../src/kernels/loan-grid';
+import { LATE, LATE_SLOTS } from '../src/kernels/loan-grid';
 
 /** One storm in the home county, each of its parts by itself: a game with that part alone beside the same game with no storm. */
 type Part = 'collateral' | 'late' | 'jobs' | 'aid' | 'rebuilding' | 'offices';
@@ -35,11 +35,23 @@ function read(b: ReturnType<typeof shockBench>, s: GameState) {
   const real = b.engine.catalog.loans.map((p) => bankConfig.shocks.late.realProperty.includes(p.collateral));
   const per = grid.tiers * grid.buckets;
   let worth = 0;
+  // The inherited allowance holds nothing against a loan that has missed one payment, since every one catches up (`chargeOffOdds`): what the like of them that pay carry.
+  let unreserved = 0;
+  for (let p = 0; p < grid.products; p++) {
+    let [owed, behind, missed] = [0, 0, 0];
+    for (let cell = p * per; cell < (p + 1) * per; cell++) {
+      owed += need(grid.balance[cell]);
+      behind += sum(need(grid.late).slice(cell * LATE_SLOTS, (cell + 1) * LATE_SLOTS));
+      missed += need(grid.late?.[cell * LATE_SLOTS + LATE.missed]);
+    }
+    if (owed > behind) unreserved += (missed * need(allowance[p])) / (owed - behind);
+  }
   for (let cell = 0; cell < grid.cells; cell++) if (real[Math.floor(cell / per)]) worth += need(grid.value?.[cell]) * need(grid.balance[cell]);
   return {
     worth,
     behind: sum(need(grid.late)),
     allowance: sum(allowance),
+    reserve: sum(allowance) + unreserved,
     chargedOff: need(s.summaries.at(-1)).netChargeOffs,
     unemployment: need(need(s.regional).unemployment[0]),
     county: b.deposits(s, 0),
@@ -125,8 +137,8 @@ describe('one storm, each of its parts once (M4, E1 as far as the bank’s own l
   }, 110_000);
   it('together they come to what they are one by one, but for how they work on each other', () => {
     const whole = game(...PARTS);
-    const rise = (x: ReturnType<typeof twins>, of: 'allowance' | 'behind') => x.now[of] - x.plain[of];
-    for (const of of ['allowance', 'behind'] as const) {
+    const rise = (x: ReturnType<typeof twins>, of: 'reserve' | 'behind') => x.now[of] - x.plain[of];
+    for (const of of ['reserve', 'behind'] as const) {
       const parts = (['collateral', 'late', 'jobs'] as const).reduce((n, part) => n + rise(game(part), of), 0);
       expect(rise(whole, of) / parts, of).toBeGreaterThan(0.9);
       expect(rise(whole, of) / parts, of).toBeLessThan(1.25);

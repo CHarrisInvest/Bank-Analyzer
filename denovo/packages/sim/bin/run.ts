@@ -192,7 +192,6 @@ const USAGE = [
   "  --warehouse-corrections reconciles installed and replacement warehouse books.",
   "  --loan-market-example follows one loan bought from another invented bank from the tape to its discharge, both books side by side.",
   "  --loan-market-history <years> plays the same banks for years: how many titles there are, and their share of the save.",
-  "  --industry-lines-example puts every filed fee line of five invented banks in its place, plays two years by business beside the same game switched off, and lets an insurance agency of the player's take from the same clients.",
   "  --syndications-example leads, services, buys and winds down an invented agent desk, with its break-even study.",
   "  --capital-markets-example signs, prices and carries municipal issues at a bank's department and a holding company's dealer, then works a client of each kind at an investment bank; for each line a recession beside an ordinary three years, a loss, the exit and the break-even study.",
   "  --insurer-example forms, licenses and funds an insurer of a financial holding company, takes it under its required capital and back, and closes it; then writes three years of policies on an invented market and pays the last claim, and two years with cover against storms and the float in bonds; then the same shore with and without cover, a company its state takes over, a sale nobody makes and a way out, and the break-even study on its own costs and with the bank’s shared by either method.",
@@ -405,7 +404,6 @@ const { values: args } = parseArgs({
     "dealer-corrections":{type:"boolean",default:false},
     "correspondent-corrections":{type:"boolean",default:false},
     "warehouse-corrections":{type:"boolean",default:false},
-    "industry-lines-example":{type:"boolean",default:false},
     "loan-market-example":{type:"boolean",default:false},
     "loan-market-history":{type:"string"},
     "syndications-example":{type:"boolean",default:false},
@@ -501,7 +499,6 @@ if(args["loan-market-example"]||args["loan-market-history"]!==undefined){
   if(!args["loan-market-example"]&&!(Number.isInteger(years)&&years>0&&years<=100))throw Error("--loan-market-history takes a whole number of years, 1 to 100");
   console.log(JSON.stringify(args["loan-market-example"]?example():history(years),null,1));process.exit(0);
 }
-if(args["industry-lines-example"]){const {example}=await import("./industry-lines");console.log(JSON.stringify(example(),null,1));process.exit(0);}
 if(args["syndications-example"]){const {example}=await import("./syndications");console.log(JSON.stringify(example()));process.exit(0);}
 if(args["capital-markets-example"]){const [{example},bank]=await Promise.all([import("./capital-markets"),import("./investment-bank")]);console.log(JSON.stringify([...example(),...bank.example()]));process.exit(0);}
 if(args["insurer-example"]){const {example}=await import("./insurer"),{reinsured,written}=await import("./insurer-market"),{example:disaster}=await import("./insurer-disaster");console.log(JSON.stringify({...example(),policies:written(),cover:reinsured(),storms:disaster()}));process.exit(0);}

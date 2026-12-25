@@ -119,6 +119,7 @@ it('collects half a monthly minimum for 25 admissions, reverses the uncollected 
   expect(last(s).queue).toBeGreaterThan(0);
   expect(last(s).won).toBe(0);
 });
+// 2026-12-25, Stage 33: the loan origination provider fails in this seed's first month: $10,000, and customers put out. Before: -756, 1306537601, 4443169178, 146.0369155578192, -11779259, 1481219891, 3778915, 3779696, 5035690749.
 it('delivers every service once, separates collective interests, and discharges duties after runoff', () => {
   const r = trustExample();
   const h = need(r.closes?.find((x) => x.month === 50));
@@ -164,27 +165,23 @@ it('delivers every service once, separates collective interests, and discharges 
   expect(r.study.unattainable).toBe(150);
   expect(r.study.recoveries).toBe(7);
   const after = need(r.closes?.find((x) => x.month === 51)?.trust);
-  // 2026-12-25, Stage 34, repairs 1 and 2 (the reserve on loans one payment behind, all the interest a borrower owes): was 1306537601, 4443169178; with
-  // repair 1 alone 1306537843, 4443169625.
   expect(after).toMatchObject({
-    collective: 1306537330,
-    total: 4443168427,
+    collective: 1305893937,
+    total: 4442927867,
     gross: 0,
-    income: -756,
+    income: -755,
     claim: 0,
   });
   const live = need(r.view?.economics);
   for (const curve of live.curves) {
     assertTrustCurve(curve);
-    // 2026-12-25, Stage 34, repairs 1 and 2 (the reserve on loans one payment behind, all the interest a borrower owes): was 146.0369155578192, 5035690749,
-    // 1481219891, 3779696, 3778915, -11779259; with repair 1 alone 146.03694943566578, 5035691248, 1481220165, 3779697, 3778916, -11779145.
-    expect(curve.accountsPerUnit * h.stock).toBeCloseTo(146.03688308199875, 9);
+    expect(curve.accountsPerUnit * h.stock).toBeCloseTo(145.9213587850433, 9);
     expect(curve.observed).toMatchObject({
-      aum: 5035689902,
-      collective: 1481219582,
-      billed: 3779694,
-      income: 3778913,
-      pretax: -11779608,
+      aum: 5035436147,
+      collective: 1480487857,
+      billed: 3777289,
+      income: 3776509,
+      pretax: -11502810,
     });
     if (curve.cost === 1) expect(curve.contribution).toBe(curve.observed.pretax);
     expect(curve.attainable).toBe(false);
@@ -371,13 +368,12 @@ it('caps lift-out wins at consented portable relationships and charges signing o
   expect(record(s).accounts).toBeCloseTo(last(s).stock);
 });
 
+// 2026-12-25, Stage 33: the loan origination provider fails in this seed's first month: $10,000, and customers put out. Before: 898590090.
 it('carries invested collective interests through an outage, recovery, runoff and signed transfer', () => {
   const s = engine.load(initial);
   attach(s, 'collective');
   play(s, 4);
-  // 2026-12-25, Stage 34, repairs 1 and 2 (the reserve on loans one payment behind, all the interest a borrower owes): was 898590090; with repair 1 alone
-  // 898590132.
-  expect(record(s).collective).toBe(898590107);
+  expect(record(s).collective).toBe(898062302);
   const partial = { ...last(s), served: last(s).stock / 2 };
   const firstFund = statement(c, partial, contract, 1, desk(s).history.at(-2)?.trust, {
     ...record(s).inputs,

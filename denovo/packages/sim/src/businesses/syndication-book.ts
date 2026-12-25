@@ -63,8 +63,8 @@ export interface AgentEvent {
   readonly before: number;
   readonly amount: number;
   readonly months?: number;
-  /** The interest the piece missed in them and paid on catching up, in cents not yet rounded. */
-  readonly interest?: number;
+  /** The monthly rate missed interest is caught up at. */
+  readonly monthly?: number;
   /** For `forgiven`: what of the amount written off the piece the bank still expects to collect (the second note of an A/B split). */
   readonly back?: number;
 }
@@ -368,11 +368,10 @@ export function service(credit: Credit, events: readonly AgentEvent[], close: { 
     if (e.before < balance) move(e.before, 'principal', true);
     else if (e.before > balance) throw new RangeError('A retained piece grew');
     if (e.kind === 'cured') {
-      // The borrower paid the bank all its piece had missed: the parts are paid the same on every dollar they hold.
-      const theirs = holding.reduce((a, b) => a + b, 0);
-      const paid = round(theirs * ((e.interest ?? 0) / e.before));
+      const base = (holding.reduce((a, b) => a + b, 0) * (e.months ?? 0)) / 12;
+      const paid = round(base * (e.monthly ?? 0) * 12);
       interest += paid;
-      skim += Math.min(paid, round(((theirs * (e.months ?? 0)) / 12) * servicingFee));
+      skim += Math.min(paid, round(base * servicingFee));
       caughtUp = true;
     } else move(e.before - e.amount, e.kind === 'charged' ? 'loss' : e.kind === 'forgiven' ? 'forgiven' : e.kind === 'sold' ? 'proceeds' : 'inKind', e.kind === 'sold');
     if (e.kind === 'forgiven') {

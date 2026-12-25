@@ -3,7 +3,7 @@
  * banks' books, opened through the month runner. No shipped data and no real bank.
  */
 import {bankConfig,CRA_RATINGS,type BankConfig,type BusinessTerms,type ServicesOrder,type ServicesPolicy} from '@denovo/config';
-import {createEngine,type DecisionPatch,type GameState} from '../src/index';
+import {createEngine,type EngineAssets,type DecisionPatch,type GameState} from '../src/index';
 import {ledgerBalance} from '../src/bank/bank';
 import type {Close} from '../src/businesses/data-services';
 import type {Request} from '../src/businesses/data-services-book';
@@ -31,8 +31,8 @@ export const child=(s:GameState)=>need(s.entityBooks?.children.find(x=>x.scope==
 export const paper=(x:Request)=>({client:x.client,accounts:x.accounts,transactions:x.transactions,price:x.price,minimum:x.minimum,term:x.term,notice:x.notice,target:x.target,deposit:x.deposit,approved:true as const});
 export const balance=(e:ReturnType<typeof bench>['engine'],l:Parameters<typeof ledgerBalance>[1],code:string)=>ledgerBalance(e.catalog,l,code);
 
-export function bench(config:BankConfig=bankConfig,moving=false){
- const engine=createEngine(config,{...(moving?{assets:fixtureAssets()}:{}),checkInvariants:true});
+export function bench(config:BankConfig=bankConfig,moving=false,assets:EngineAssets=fixtureAssets()){
+ const engine=createEngine(config,{...(moving?{assets}:{}),checkInvariants:true});
  const play=(s:GameState,months=1)=>engine.advance(s,{target:{months},stopOn:[]});
  function sign(s:GameState,o:DecisionPatch){
   const r=engine.submitDecisions(s,o);

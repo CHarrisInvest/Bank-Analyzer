@@ -220,10 +220,6 @@ describe('guaranteed loans whose covered part is sold (SBA)', () => {
         const late = need(s.bank.loans.grid.late);
         late[slot + LATE.missed] = need(late[slot + LATE.missed]) - loan.balance;
         late[slot + LATE.troubled] = need(late[slot + LATE.troubled]) + loan.balance;
-        // What it has missed goes with it.
-        const arrears = need(s.bank.loans.grid.arrears), missed = Math.round(need(loan.arrears).interest);
-        arrears[slot + LATE.missed] = need(arrears[slot + LATE.missed]) - missed;
-        arrears[slot + LATE.troubled] = need(arrears[slot + LATE.troubled]) + missed;
         loan.stage = LATE.troubled;
       }
       const before = total(s, 'defaulted');

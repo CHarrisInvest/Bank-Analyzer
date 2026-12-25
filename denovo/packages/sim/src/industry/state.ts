@@ -4,7 +4,6 @@ import { divideParts } from '../businesses/syndication-book';
 import { positionBalances, type LateFace, type MatchedLoan } from './matched-loans';
 import type { Placement } from './placement';
 import type { IndustryCoverage } from './ratings';
-import type { BusinessState } from './businesses';
 /**
  * The part of the industry that changes during play (01_architecture.md §4.1): every AI bank's
  * balance sheet and loan cohorts as structure-of-arrays indexed by bank. Balances are dollars
@@ -148,8 +147,6 @@ export interface IndustryState {
   matched?: IndustryRights;
   agency?: IndustryCoverage;
   placements?: Placement[];
-  /** Where each bank's fee income comes from (`industry/businesses.ts`), from the end of a game's first month. */
-  businesses?: BusinessState;
   /**
    * Bank × month: property the bank took on loans it holds by title, whole cents, by the month it is sold in, the coming one
    * first (`propertySale`). It is part of its line of other real estate; what a bank filed there is not in it, and stays. There

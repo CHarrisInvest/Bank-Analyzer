@@ -76,8 +76,8 @@ function servicePrimary(c: Catalog, loan: LedRight, receipt: LedReceipt) {
   } else if (events.length) {
     check(first && !begin.paying && first.before === begin.balance && events.length <= 2);
     if (first.kind === 'cured') {
-      check(!waiting && !second && close.paying && Number.isSafeInteger(first.months) && Number(first.months) > 0 &&
-        Number.isFinite(first.interest) && Number(first.interest) >= 0);
+      check(!waiting && !second && close.paying && first.monthly === close.rate / 12 &&
+        (first.months === 1 || first.months === 2 || first.months === 3));
     } else if (first.kind === 'forgiven') {
       check(!waiting && !second && first.amount > 0 && c.config.workouts.programs.some((p, i) =>
         c.programApplies[i]?.[loan.listing.lot.product] && p.takeUp > 0 &&

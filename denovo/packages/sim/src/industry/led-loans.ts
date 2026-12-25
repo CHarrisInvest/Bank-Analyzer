@@ -231,7 +231,7 @@ type Rows = ReturnType<typeof ledger>;
 
 // Match the grid's weighted endpoints, rounding the aggregate participant
 // accrual once. Attribute each endpoint's cents to actual holders there.
-// Cure cash is additional: the holders' share of what the material event says the piece paid.
+// Cure cash is additional, at the precise monthly rate of the material event.
 function income(credit: Credit, rows: Rows, begin: LeadReading, close: LeadReading,
   servicingFee: number, cure?: AgentEvent) {
   rate(servicingFee);
@@ -261,13 +261,13 @@ function income(credit: Credit, rows: Rows, begin: LeadReading, close: LeadReadi
   let catchUp = 0;
   if (cure) {
     const base = alongside(credit, cure.before);
-    const months = amount(Number(cure.months)), interest = rate(Number(cure.interest));
+    const months = amount(Number(cure.months)), monthly = rate(Number(cure.monthly));
     check(months > 0);
-    catchUp = amount(roundHalfAway(base * (interest / cure.before)));
+    catchUp = amount(roundHalfAway(base * monthly * months));
     const fee = Math.min(catchUp, amount(roundHalfAway(base * months / 12 * servicingFee)));
     pay(cure.before, catchUp - fee);
     lead.fee = amount(lead.fee + fee);
-    lead.interest = amount(lead.interest + roundHalfAway(interest));
+    lead.interest = amount(lead.interest + amount(roundHalfAway(cure.before * monthly * months)));
   }
   for (const r of rows) {
     // The bank's ordinary accrual remains receivable until next month's
@@ -451,7 +451,7 @@ function closeLedMonth(model: CreditModel, loan: MatchedLoan, receipt: LeadMonth
       cure = e;
     } else {
       check((e.kind === 'charged' || e.kind === 'sold' || e.kind === 'taken' || e.kind === 'forgiven') &&
-        e.months === undefined && e.interest === undefined);
+        e.months === undefined && e.monthly === undefined);
       move(e.before - e.amount, e.kind, e.back, event);
     }
   }

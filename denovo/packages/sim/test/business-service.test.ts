@@ -323,6 +323,7 @@ it.each(['consumer', 'commercial'] as const)(
     expect(engine.hash(s)).toBe(hash);
   },
 );
+// 2026-12-25, Stage 33: the loan origination provider fails in this seed's first month: $10,000, and customers put out. Before: 4781.
 it('pays staff, steps, platform, payouts and Phase 7 incident losses only once', () => {
   const s = open(build);
   play(s, 4);
@@ -330,9 +331,9 @@ it('pays staff, steps, platform, payouts and Phase 7 incident losses only once',
   const a = periodRecord(s.bank.ledger, h.month).activity;
   const at = (code: string) => Number(a[leafOf(engine.catalog.chart, code)]);
   expect(at('8395')).toBe(s.incidents.base + s.incidents.tail);
-  // $47.81 of existing workout administration also posts to RI 7.a.
+  // $46.48 of existing workout administration also posts to RI 7.a.
   expect(at('8110')).toBe(
-    4781 +
+    4648 +
       s.staff.month.pay +
       s.staff.month.commission +
       s.staff.month.severance +

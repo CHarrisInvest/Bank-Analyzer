@@ -80,7 +80,7 @@ describe('one material servicing pass through later sales', () => {
     expect(miss.desk.row).toMatchObject({ interest: 350, skim: 7 });
     expect(miss.rows.map(r => r.basis)).toEqual([0, 0, 0, -150, 225]);
     const cure = step(miss.loan, 30000, true, [
-      { loan: 7, kind: 'cured', before: 30000, amount: 0, months: 2, interest: 600 },
+      { loan: 7, kind: 'cured', before: 30000, amount: 0, months: 2, monthly: 0.01 },
     ]);
     expect(cure.desk).toMatchObject({ fee: 0, catchUp: 1400, accrual: 350, row: { skim: 36 } });
     expect(sum(cure.desk.row.remitted)).toBe(1714);

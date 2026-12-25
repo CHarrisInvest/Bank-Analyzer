@@ -44,7 +44,7 @@ export function fateOf(config: ShocksConfig, month: number, rng: Rng): number | 
 
 /** Who fails this month of those the bank and its lines rely on and who still work, each by its own draw. */
 export function failing(catalog: Catalog, state: GameState, month: number, draws: (entity: number) => Rng): Failed[] {
-  return register(state).flatMap((relied) => {
+  return register(state, month).flatMap((relied) => {
     const until = fateOf(catalog.config.shocks, month, draws(supplierEntity(relied.name)));
     if (until === null || state.shocks?.suppliers?.some((row) => row.name === relied.name && month < row.until)) return [];
     return [{ name: relied.name, month, until, cost: costOf(catalog, state, relied, month) }];
@@ -53,4 +53,3 @@ export function failing(catalog: Catalog, state: GameState, month: number, draws
 
 /** Whether a company that failed took a platform with it that the bank lends to its processor (12 §3, 40). */
 export const platformsDown = (failed: readonly Failed[], platforms: readonly Platform[]): boolean => failed.some((row) => platforms.some((platform) => platformProvider(platform) === row.name));
-

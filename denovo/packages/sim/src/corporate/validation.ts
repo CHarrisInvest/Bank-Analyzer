@@ -1,4 +1,4 @@
-import { companyDebts, interests } from '../businesses/books';
+import { interests } from '../businesses/books';
 import { commonFlow } from './common';
 import { factor,ownersAt,sharesAt } from './register';
 import { usage } from '../bank/limitations';
@@ -248,9 +248,7 @@ export function organizationProblem(catalog: Catalog, state: GameState, projecti
         [input.bankLcr,input.bankNsfr,input.lcr,input.nsfr].some(n => n !== null && !Number.isFinite(n)) ||
         CAPITAL_TARGETS.some(id => !(input.targets[id] >= lowest && input.targets[id] <= highest))) return invalid;
     const optOut = catalog.config.capital.aociOptOut && !cap.mandatoryOci;
-    const debts = Array.from({ length: cap.monthsIntoQuarter }, (_, k) => companyDebts(catalog, state.entityBooks, period - k)), quarter = debts.reduce((v, n) => v + n, 0);
-    if ((cap.companyDebts?.owed ?? 0) !== debts[0] || (cap.companyDebts?.quarter ?? 0) !== quarter ||
-        basis.allowance !== row.bank.credit.reduce((v,c) => v+c.allowance,0)+(row.bank.community?.allowance??0) ||
+    if (basis.allowance !== row.bank.credit.reduce((v,c) => v+c.allowance,0)+(row.bank.community?.allowance??0) ||
         basis.dta.lossCarryforward + basis.dta.timing !== row.bank.tax.lossAsset + row.bank.tax.timingAsset + (row.bank.tax.credits?.carried ?? 0) - row.bank.tax.allowance + (optOut ? 0 : row.bank.tax.ociAsset) ||
         !equal(cap,capitalFrom(catalog,state.bank,period,cap,basis.dta,basis.allowance,() => cap.items))) return invalid;
     const previousReview = state.closes[period-1]?.parent?.review ?? null;

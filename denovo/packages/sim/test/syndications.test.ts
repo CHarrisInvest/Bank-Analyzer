@@ -311,7 +311,7 @@ describe('what the participants hold and are paid', () => {
   it('pays what was missed when a loan catches up, and nothing while it is behind', () => {
     const late = { ...credit, balance: 245_000_000, paying: false };
     expect(service(late, [], { balance: 245_000_000, paying: false, rate: 0.06 }, FEE)).toMatchObject({ interest: 0, skim: 0, principal: 0, outstanding: 980_000_000 });
-    const cured = service(late, [{ loan: 5, kind: 'cured', before: 245_000_000, amount: 0, months: 2, interest: 2_450_000 }], { balance: 245_000_000, paying: true, rate: 0.06 }, FEE);
+    const cured = service(late, [{ loan: 5, kind: 'cured', before: 245_000_000, amount: 0, months: 2, monthly: 0.005 }], { balance: 245_000_000, paying: true, rate: 0.06 }, FEE);
     // Two months at 0.5% a month on 980,000,000; the fee on two months at 0.25% a year.
     expect(cured.interest).toBe(9_800_000);
     expect(cured.skim).toBe(408_333);

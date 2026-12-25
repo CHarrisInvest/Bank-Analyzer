@@ -27,7 +27,6 @@ import { decidedFeeEffects, loanAppeal, segmentSatisfaction } from '../satisfact
 import { type GameState } from '../state';
 import { pullThroughByProduct } from '../technology';
 import { depositAid, guestAid, incomeSwings, industryStruck, rebuilding } from '../../shocks/effects';
-import { industryContest } from '../contest';
 import { readTitles } from './loans';
 import { decisionsOf, type EngineParts, type MonthSteps, type MonthWork } from './parts';
 
@@ -183,11 +182,8 @@ export function marketSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         const credit = industryCreditEnv(parts, work, state, ctx);
         // With no county markets the banks' loans run off only now.
         if (state.industry.creditMonths === ctx.month) readTitles(parts, work, state, ctx, credit);
-        // In a game the banks' own businesses take the place of the filed yield, and of the wealth desk's replacement in it.
-        const contest = industryMonth.businesses && work.driven === null ? industryContest(parts, work, state) : null;
         const env = {
           ...(work.fiduciary?{fiduciary:work.fiduciary}:{}),
-          ...(contest ? { contest } : {}),
           rates: state.rates,
           cycle: work.cycle,
           credit,

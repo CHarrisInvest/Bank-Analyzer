@@ -1,6 +1,5 @@
 /** Quarterly concentration decisions (14 §4.2). Only unused AI authority
  * survives a close. Rebuild current exposures from the books every month. */
-import { committedOf } from '../bank/commitments';
 import type { Catalog } from '../bank/catalog';
 import { PAYING, type MaterialBook } from '../bank/material';
 import { cents, roundHalfAway } from '../core/money';
@@ -50,8 +49,7 @@ export function openingLoanExposure(month: number, material: Pick<MaterialBook, 
   check(files.size === material.loans.length);
   for (const file of material.loans) {
     check(amount(file.id) > 0 && amount(file.made) < month);
-    // A loan drawn in steps counts for all the bank has agreed to lend.
-    add(rows, 'player', file.borrower, committedOf(file));
+    add(rows, 'player', file.borrower, file.balance);
   }
   const retained = new Set<number>();
   for (const { book, loan } of rights) {

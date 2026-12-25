@@ -58,8 +58,7 @@ const grown = (() => {
   play(s, 2);
   lead(s, 3);
   play(s, 5);
-  // 2026-12-25, Stage 34: a little under five times the limit. At five, the half limit the desk keeps is exactly the tenth an agent must,
-  // and the reserve on loans one payment behind (repair 1) left a limit of an odd number of cents, whose half is a cent too little.
+  // 2026-12-25, Stage 33: 4.99 in place of 5. At five times its limit the half of the limit the bank holds is a tenth of the credit, the least an agent may, and a cent's rounding decides whether it leads.
   lead(s, 4.99);
   return s;
 })();

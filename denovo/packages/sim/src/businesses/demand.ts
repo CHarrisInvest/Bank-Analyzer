@@ -194,22 +194,6 @@ export function countyPools(cfg: ServiceConfig, m: MarketModel, i: IndustryModel
   return pools;
 }
 
-/** What the player's desks won in a month over what they lost: client assets in dollars, and commissions a year by county, dollars. */
-export interface ServiceWins {
-  clients: number;
-  readonly commissions: Map<number, number>;
-}
-export const noWins = (): ServiceWins => ({ clients: 0, commissions: new Map() });
-/** Adds what a county's pool gave the player's desks this month. Its own clients' growth is won from nobody. */
-export function recordWins(into: ServiceWins, cfg: ServiceConfig, p: CountyPool, growth: number) {
-  if (p.pool !== 'wealth' && p.pool !== 'insurance') return;
-  const won = p.awards.reduce((sum, row) => sum + row.stock - row.opening * Math.max(0, 1 + growth), 0);
-  if (!won) return;
-  const t = cfg.pools[p.pool];
-  if (p.pool === 'wealth') into.clients += won * t.unit;
-  else into.commissions.set(p.county, (into.commissions.get(p.county) ?? 0) + (won * t.fee * MONTHS_PER_YEAR) / 100);
-}
-
 function appeal(s: IndustryState, b: number) {
   return Math.max(0, 1 + Number(s.satisfaction[b]) / 100 + Number(s.brand[b]));
 }

@@ -20,7 +20,6 @@ import type { Catalog } from './catalog';
 import { createDepositBook, type DepositBook } from './deposit-book';
 import { createFeeState, type FeeState } from './fees';
 import { createLoanBook, type LoanBook } from './loan-book';
-import { arrearsProblem } from './arrears';
 import { materialProblem } from './material';
 import { propertyCarried, workoutProblem } from './workouts';
 import { heldForSale } from './sales';
@@ -44,8 +43,6 @@ export interface PlayerBank {
   msrReserve?: number;
   financialInvestment?: number;
   operatingCash?: number;
-  /** What the companies the bank owns owe others, with the allowance on their loans, cents: at the close of `through` and of the two months before it, the latest first (`businesses/books.ts`, `companyDebts`). Absent where they owe nothing. */
-  companyDebts?: { through: number; owed: number[] };
   finance: Finance;
   name: string;
   ledger: Ledger;
@@ -294,8 +291,6 @@ export function checkBank(catalog: Catalog, bank: PlayerBank, projection=false):
   // Each loan kept one by one is a part of its cohort.
   const apart = materialProblem(catalog, grid, loans.material, failures.length===0);
   if (apart) failures.push(`${bank.name}: ${apart}`);
-  const missed = arrearsProblem(grid, loans.arrears);
-  if (missed) failures.push(`${bank.name}: ${missed}`);
   // Property taken in foreclosure is carried in its own account; what is in foreclosure and on modified terms is a part of its cohort.
   tie('other real estate owned', propertyCarried(loans.workouts), catalog.roles.otherRealEstateOwned, 1);
   const worked = workoutProblem(catalog, grid, loans.workouts);

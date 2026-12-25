@@ -88,7 +88,7 @@ function example() {
       file.stage = step === 'miss' ? LATE.missed : PAYING;
       need(grid.late)[cell * LATE_SLOTS + LATE.missed] = step === 'miss' ? 40000 : 0;
       if (step === 'cure') need(material.agentEvents).push({ kind: 'cured', loan: file.id,
-        before: 40000, amount: 0, months: 1, interest: 40000 * Number(grid.coupon[cell]) / 12 });
+        before: 40000, amount: 0, months: 1, monthly: Number(grid.coupon[cell]) / 12 });
       if (step === 'modify') {
         workouts.push(file.id);
         file.modified = true;

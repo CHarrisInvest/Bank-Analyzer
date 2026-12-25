@@ -138,6 +138,7 @@ describe('the room the desk has left', () => {
 });
 
 describe('projections of a bank with a desk', () => {
+  // 2026-12-25, Stage 33: the loan origination provider fails in this seed's first month: $10,000, and customers put out. Before: 0.
   it('reconciles the six earnings effects and the capital path of a wind-down on the common months', () => {
     // The producer has joined and nothing is led: a runoff pays notice and termination once and then nothing.
     const s = clone(staffed);
@@ -147,7 +148,7 @@ describe('projections of a bank with a desk', () => {
     expect(v.result.ok).toBe(true);
     expect(engine.hash(s)).toBe(before);
     const base = need(v.baseline), draft = need(v.forecast), impact = impactBetween(base, draft);
-    expect(impact).toMatchObject({ months: 6, closesBank: false, driver: 'noninterestExpense', provision: 0, noninterestIncome: 0, securitiesGains: 0 });
+    expect(impact).toMatchObject({ months: 6, closesBank: false, driver: 'noninterestExpense', provision: 0, noninterestIncome: 0.01, securitiesGains: 0 });
     // Net income moves by the six effects and nothing else, to the cent.
     const sixth = impact.netInterestIncome - impact.provision + impact.noninterestIncome + impact.securitiesGains - impact.noninterestExpense - impact.incomeTax;
     expect(Math.round(impact.netIncome * 100)).toBe(Math.round(sixth * 100));

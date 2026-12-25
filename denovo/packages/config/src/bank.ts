@@ -60,7 +60,6 @@ import { gameConfig, type GameConfig } from './game';
 import { hedgesConfig, type HedgesConfig } from './hedges';
 import { industryConfig, type IndustryConfig } from './industry';
 import { industryCostsConfig, type IndustryCostsConfig } from './industry-costs';
-import { industryBusinessesConfig, type IndustryBusinessesConfig } from './industry-businesses';
 import { investmentConfig, type InvestmentConfig } from './investment';
 import { rateRiskConfig, type RateRiskConfig } from './rate-risk';
 import { macroModelConfig, type MacroModelConfig } from './macro';
@@ -225,7 +224,6 @@ export interface BankConfig {
   readonly loanMarket: LoanMarketConfig;
   /** How the other banks' costs are built in a game: what each part moves with, and the spending posture that follows each bank's efficiency. */
   readonly industryCosts: IndustryCostsConfig;
-  readonly industryBusinesses: IndustryBusinessesConfig;
   /** How the county markets are laid out; used when the engine is given the market data. */
   readonly markets: MarketStructureConfig;
   /** How deposits move among a county's holders each month. */
@@ -328,7 +326,6 @@ export const bankConfig: BankConfig = {
   industry: industryConfig,
   loanMarket,
   industryCosts: industryCostsConfig,
-  industryBusinesses: industryBusinessesConfig,
   markets: marketStructureConfig,
   marketDynamics: marketDynamicsConfig,
   offices: officesConfig,

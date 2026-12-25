@@ -750,24 +750,21 @@ it.each(['upfront', 'trail'] as const)(
   30000,
 );
 
+// 2026-12-25, Stage 33: the loan origination provider fails in this seed's first month: $10,000, and customers put out. Before: -815455, 172051, 20729, 2074540, -1048890, -1049155, -1049479, -1451903, -1452233, -1452638.
 it('independently reconciles every quote and the actual cohort acquisition and closed costs', () => {
   const s = openAgency(mandate, { ...team, producers: 1 });
   play(s, 19);
   const v = auditAgency(s);
   expect(v.admitted).toBeCloseTo(19.90277778);
-  // 2026-12-25, Stage 34, repairs 1 and 2 (the reserve on loans one payment behind, all the interest a borrower owes): was 172051, 20729, 2074540,
-  // -815455, -815455; with repair 1 alone 172051, 20727, 2074533, -815448, -815448.
   expect(v).toMatchObject({
-    perPolicy: 172072,
-    paid25: 20733,
-    closingCost: 2074558,
-    closingCash: -815473,
-    closingProfit: -815473,
+    perPolicy: 168813,
+    paid25: 20318,
+    closingCost: 2072298,
+    closingCash: -813213,
+    closingProfit: -813213,
   });
-  // 2026-12-25, Stage 34, repairs 1 and 2 (the reserve on loans one payment behind, all the interest a borrower owes): was -1049479, -1452638, -1049155,
-  // -1452233, -1048890, -1451903; with repair 1 alone each is $0.05 to $0.07 higher than that.
   expect(v.audit.map((q) => q.contribution)).toEqual([
-    -1049493, -1452656, -1049170, -1452252, -1048905, -1451921,
+    -1047583, -1450269, -1047266, -1449873, -1047007, -1449548,
   ]);
   for (const q of v.audit) {
     expect(q.crossings).toEqual([]);

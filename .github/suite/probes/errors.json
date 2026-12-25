@@ -1,1146 +1,988 @@
 [
  {
-  "name": "a family added and not replaced",
-  "file": "packages/sim/src/industry/businesses.ts",
-  "from": "      if (family) rates[b * F + FAMILY_AT[family]] = rate;\n      else rest",
-  "to": "      if (family) rates[b * F + FAMILY_AT[family]] = rate;\n      rest",
+  "name": "caps of a month together",
+  "file": "packages/sim/src/shocks/effects.ts",
+  "from": "damage: Math.min(1, (hits[known] as Hit).damage + damage)",
+  "to": "damage: (hits[known] as Hit).damage + damage",
   "tests": [
-   "packages/sim/test/industry-lines.test.ts",
-   "packages/sim/test/industry-lines-life.test.ts",
-   "packages/sim/test/industry-lines-game.test.ts"
+   "packages/sim/test/shocks-money.test.ts"
   ]
  },
  {
-  "name": "the residual counted in a family too",
-  "file": "packages/sim/src/industry/businesses.ts",
-  "from": "      const rate = (carried * filed) / total;",
-  "to": "      const rate = (carried * Math.abs(filed)) / total;",
+  "name": "jobs cap",
+  "file": "packages/sim/src/shocks/effects.ts",
+  "from": "Math.min(jobs.unemployment.most, jobs.unemployment.perShare * damage)",
+  "to": "jobs.unemployment.perShare * damage",
   "tests": [
-   "packages/sim/test/industry-lines.test.ts",
-   "packages/sim/test/industry-lines-life.test.ts",
-   "packages/sim/test/industry-lines-game.test.ts"
+   "packages/sim/test/shocks-draw.test.ts"
   ]
  },
  {
-  "name": "trust without a filed balance",
-  "file": "packages/sim/src/industry/businesses.ts",
-  "from": "filedVolume(b, k) === 0 ? 'noVolumeFiled' : null",
-  "to": "filedVolume(b, k) === -1 ? 'noVolumeFiled' : null",
+  "name": "income dip in logs",
+  "file": "packages/sim/src/shocks/effects.ts",
+  "from": "log1p(-Math.min(jobs.income.most",
+  "to": "(-Math.min(jobs.income.most",
   "tests": [
-   "packages/sim/test/industry-lines.test.ts",
-   "packages/sim/test/industry-lines-life.test.ts",
-   "packages/sim/test/industry-lines-game.test.ts"
+   "packages/sim/test/shocks-draw.test.ts"
   ]
  },
  {
-  "name": "a bank without a year of filings",
-  "file": "packages/sim/src/industry/businesses.ts",
-  "from": ": !year ? 'noFullYear' :",
-  "to": ": false ? 'noFullYear' :",
+  "name": "last month of aid",
+  "file": "packages/sim/src/shocks/effects.ts",
+  "from": "k >= first && k <= last ? 1",
+  "to": "k >= first && k < last ? 1",
   "tests": [
-   "packages/sim/test/industry-lines.test.ts",
-   "packages/sim/test/industry-lines-life.test.ts",
-   "packages/sim/test/industry-lines-game.test.ts"
+   "packages/sim/test/shocks-money.test.ts"
   ]
  },
  {
-  "name": "costs not taken out",
-  "file": "packages/sim/src/industry/businesses.ts",
-  "from": "(state.costBase[b * parts + part] as number) * left",
-  "to": "(state.costBase[b * parts + part] as number) * 1",
+  "name": "aid leaves",
+  "file": "packages/sim/src/shocks/effects.ts",
+  "from": "part(aid.in) - part(aid.out)",
+  "to": "part(aid.in)",
   "tests": [
-   "packages/sim/test/industry-lines.test.ts",
-   "packages/sim/test/industry-lines-life.test.ts",
-   "packages/sim/test/industry-lines-game.test.ts"
+   "packages/sim/test/shocks-money.test.ts",
+   "packages/sim/test/shocks-forecast.test.ts"
   ]
  },
  {
-  "name": "the cap on costs gone",
-  "file": "packages/sim/src/industry/businesses.ts",
-  "from": "Math.min(config.costs.most * costs, wanted)",
-  "to": "Math.min(costs, wanted)",
+  "name": "no more leaves than is held",
+  "file": "packages/sim/src/shocks/effects.ts",
+  "from": "Math.max(-1, dollars / total)",
+  "to": "dollars / total",
   "tests": [
-   "packages/sim/test/industry-lines.test.ts",
-   "packages/sim/test/industry-lines-life.test.ts",
-   "packages/sim/test/industry-lines-game.test.ts"
+   "packages/sim/test/shocks-money.test.ts"
   ]
  },
  {
-  "name": "accounts on the month's end alone",
-  "file": "packages/sim/src/industry/businesses.ts",
-  "from": "return income * ((before + now) / 2 / before);",
-  "to": "return income * (now / before);",
+  "name": "last month of rebuilding",
+  "file": "packages/sim/src/shocks/effects.ts",
+  "from": "k >= months[0] && k <= months[1] ?",
+  "to": "k >= months[0] && k < months[1] ?",
   "tests": [
-   "packages/sim/test/industry-lines.test.ts",
-   "packages/sim/test/industry-lines-life.test.ts",
-   "packages/sim/test/industry-lines-game.test.ts"
+   "packages/sim/test/shocks-money.test.ts"
   ]
  },
  {
-  "name": "accounts never move",
-  "file": "packages/sim/src/industry/businesses.ts",
-  "from": "    book.income[at] = income * (now / before);",
-  "to": "    book.income[at] = income;",
+  "name": "way back from the dip",
+  "file": "packages/sim/src/shocks/effects.ts",
+  "from": "- (k > 0 ? pow(kept, k - 1) : 0)",
+  "to": "",
   "tests": [
-   "packages/sim/test/industry-lines.test.ts",
-   "packages/sim/test/industry-lines-life.test.ts",
-   "packages/sim/test/industry-lines-game.test.ts"
+   "packages/sim/test/shocks-money.test.ts",
+   "packages/sim/test/shocks-forecast.test.ts"
   ]
  },
  {
-  "name": "clients moving go nowhere",
-  "file": "packages/sim/src/industry/businesses.ts",
-  "from": "+ stock * appeal(b) * (each[place] as number) * (keep[place] as number);",
-  "to": "+ 0 * stock;",
+  "name": "most that fall behind",
+  "file": "packages/sim/src/shocks/effects.ts",
+  "from": "Math.min(late.most, damage * (realProperty",
+  "to": "(damage * (realProperty",
   "tests": [
-   "packages/sim/test/industry-lines.test.ts",
-   "packages/sim/test/industry-lines-life.test.ts",
-   "packages/sim/test/industry-lines-game.test.ts"
+   "packages/sim/test/shocks-money.test.ts"
   ]
  },
  {
-  "name": "outside providers left out",
-  "file": "packages/sim/src/industry/businesses.ts",
-  "from": "const outside = others * (1 - moves) + (pull > 0 ? beside * (each[place] as number) : (leaving[place] as number));",
-  "to": "const outside = others;",
+  "name": "remote loans of other banks",
+  "file": "packages/sim/src/shocks/effects.ts",
+  "from": "+ (state.remoteShare[b * M + m] as number) * (away[m] as number)",
+  "to": "",
   "tests": [
-   "packages/sim/test/industry-lines.test.ts",
-   "packages/sim/test/industry-lines-life.test.ts",
-   "packages/sim/test/industry-lines-game.test.ts"
+   "packages/sim/test/shocks-industry.test.ts"
   ]
  },
  {
-  "name": "liking counts for nothing",
-  "file": "packages/sim/src/industry/businesses.ts",
-  "from": "+ stock * appeal(b)));",
-  "to": "+ stock));",
+  "name": "rows kept to the last month",
+  "file": "packages/sim/src/shocks/disasters.ts",
+  "from": "row.month >= from)",
+  "to": "row.month > from)",
   "tests": [
-   "packages/sim/test/industry-lines.test.ts",
-   "packages/sim/test/industry-lines-life.test.ts",
-   "packages/sim/test/industry-lines-game.test.ts"
+   "packages/sim/test/shocks-save.test.ts"
   ]
  },
  {
-  "name": "clients choose by what each holds by now",
-  "file": "packages/sim/src/industry/businesses.ts",
-  "from": "visit(standing, (place, b, stock) => (pulls",
-  "to": "visit(held, (place, b, stock) => (pulls",
+  "name": "buildings grow with income",
+  "file": "packages/sim/src/shocks/disasters.ts",
+  "from": "(then / opening)",
+  "to": "(1)",
   "tests": [
-   "packages/sim/test/industry-lines.test.ts",
-   "packages/sim/test/industry-lines-life.test.ts",
-   "packages/sim/test/industry-lines-game.test.ts"
+   "packages/sim/test/shocks-draw.test.ts"
   ]
  },
  {
-  "name": "the player's wins taken twice from the banks",
-  "file": "packages/sim/src/industry/businesses.ts",
-  "from": "Math.max(won * part, won - outside)",
-  "to": "Math.max(2 * won * part, won - outside)",
+  "name": "a forecast keeps its own counties",
+  "file": "packages/sim/src/shocks/disasters.ts",
+  "from": "counties.has(row.county)",
+  "to": "row.county >= 0",
   "tests": [
-   "packages/sim/test/industry-lines.test.ts",
-   "packages/sim/test/industry-lines-life.test.ts",
-   "packages/sim/test/industry-lines-game.test.ts"
+   "packages/sim/test/shocks-forecast.test.ts"
   ]
  },
  {
-  "name": "the player's wins taken from the banks alone",
-  "file": "packages/sim/src/industry/businesses.ts",
-  "from": "book.outside[at] = Math.max(0, outside - (won - theirs)) * after;",
-  "to": "book.outside[at] = Math.max(0, outside) * after;",
+  "name": "a record too long",
+  "file": "packages/sim/src/shocks/shocks-validation.ts",
+  "from": "return at === struck.length ? null : wrong;",
+  "to": "return null;",
   "tests": [
-   "packages/sim/test/industry-lines.test.ts",
-   "packages/sim/test/industry-lines-life.test.ts",
-   "packages/sim/test/industry-lines-game.test.ts"
+   "packages/sim/test/shocks-save.test.ts"
   ]
  },
  {
-  "name": "the wealth desk left out",
-  "file": "packages/sim/src/industry/businesses.ts",
-  "from": "(place === C ? contest.clients : 0)",
-  "to": "0",
+  "name": "a mark on a quiet month",
+  "file": "packages/sim/src/shocks/shocks-validation.ts",
+  "from": "!events.length || ",
+  "to": "",
   "tests": [
-   "packages/sim/test/industry-lines.test.ts",
-   "packages/sim/test/industry-lines-life.test.ts",
-   "packages/sim/test/industry-lines-game.test.ts"
+   "packages/sim/test/shocks-save.test.ts"
   ]
  },
  {
-  "name": "the player's home loans left out",
-  "file": "packages/sim/src/industry/businesses.ts",
-  "from": "(1 - (contest.homeShare.get(markets?.pairCounty[p] as number) ?? 0))",
+  "name": "value checked",
+  "file": "packages/sim/src/shocks/shocks-validation.ts",
+  "from": " && a.value === b.value",
+  "to": "",
+  "tests": [
+   "packages/sim/test/shocks-save.test.ts"
+  ]
+ },
+ {
+  "name": "no draw on a given economy",
+  "file": "packages/sim/src/game/month/economy.ts",
+  "from": "if (live && !work.driven) work.storms = strikes;",
+  "to": "if (live) work.storms = strikes;",
+  "tests": [
+   "packages/sim/test/shocks-forecast.test.ts"
+  ]
+ },
+ {
+  "name": "lending does not see the dip",
+  "file": "packages/sim/src/game/month/markets.ts",
+  "from": "steady[county] = (steady[county] as number) - swing",
+  "to": "steady[county] = (steady[county] as number)",
+  "tests": [
+   "packages/sim/test/shocks-forecast.test.ts"
+  ]
+ },
+ {
+  "name": "a tenth in trouble, other banks",
+  "file": "packages/sim/src/industry/credit.ts",
+  "from": "troubled += hit * env.struck.troubled;",
+  "to": "troubled += hit;",
+  "tests": [
+   "packages/sim/test/shocks-industry.test.ts"
+  ]
+ },
+ {
+  "name": "the others’ part of aid in a projection",
+  "file": "packages/sim/src/markets/guest.ts",
+  "from": "return amount !== 0 && others > 0",
+  "to": "return amount === 0 && others > 0",
+  "tests": [
+   "packages/sim/test/shocks-money.test.ts"
+  ]
+ },
+ {
+  "name": "a drawdown past what moves in a month",
+  "file": "packages/sim/src/markets/clearing.ts",
+  "from": "const grown = total * (1 + growth) + extraMoney;",
+  "to": "const grown = total * (1 + growth);",
+  "tests": [
+   "packages/sim/test/shocks-money.test.ts",
+   "packages/sim/test/shocks-industry.test.ts"
+  ]
+ },
+ {
+  "name": "rebuilding is lent",
+  "file": "packages/sim/src/markets/clearing.ts",
+  "from": "* season + rebuilt;",
+  "to": "* season;",
+  "tests": [
+   "packages/sim/test/shocks-money.test.ts"
+  ]
+ },
+ {
+  "name": "owners bear 40%",
+  "file": "packages/sim/src/shocks/disasters.ts",
+  "from": "1 - config.insurer.catastrophe.insured",
   "to": "1",
   "tests": [
-   "packages/sim/test/industry-lines.test.ts",
-   "packages/sim/test/industry-lines-life.test.ts",
-   "packages/sim/test/industry-lines-game.test.ts"
+   "packages/sim/test/shocks-credit.test.ts",
+   "packages/sim/test/shocks-offices.test.ts"
   ]
  },
  {
-  "name": "the player's home loans left out in the nation",
-  "file": "packages/sim/src/industry/businesses.ts",
-  "from": "(nation[b] as number) * (1 - contest.homeShareNation)",
-  "to": "(nation[b] as number)",
+  "name": "real property alone",
+  "file": "packages/sim/src/shocks/damage.ts",
+  "from": "if (!value || real[p] !== 1 ||",
+  "to": "if (!value ||",
   "tests": [
-   "packages/sim/test/industry-lines.test.ts",
-   "packages/sim/test/industry-lines-life.test.ts",
-   "packages/sim/test/industry-lines-game.test.ts"
+   "packages/sim/test/shocks-credit.test.ts"
   ]
  },
  {
-  "name": "home lending without its pace",
-  "file": "packages/sim/src/industry/businesses.ts",
-  "from": "for (let b = 0; b < n; b++) lent[b] = (lent[b] as number) * pace;",
-  "to": "",
+  "name": "own loan by its own county",
+  "file": "packages/sim/src/shocks/damage.ts",
+  "from": "before * (1 - uninsured * inCounty(loan.county))",
+  "to": "before",
   "tests": [
-   "packages/sim/test/industry-lines.test.ts",
-   "packages/sim/test/industry-lines-life.test.ts",
-   "packages/sim/test/industry-lines-game.test.ts"
+   "packages/sim/test/shocks-credit.test.ts"
   ]
  },
  {
-  "name": "a buyer paid twice",
-  "file": "packages/sim/src/industry/businesses.ts",
-  "from": "book.income[into] = own + income;",
-  "to": "book.income[into] = own + 2 * income;",
+  "name": "foreclosing falls",
+  "file": "packages/sim/src/shocks/damage.ts",
+  "from": "(workouts.foreclosing[p] as number) * (1 - lost)",
+  "to": "(workouts.foreclosing[p] as number)",
   "tests": [
-   "packages/sim/test/industry-lines.test.ts",
-   "packages/sim/test/industry-lines-life.test.ts",
-   "packages/sim/test/industry-lines-game.test.ts"
+   "packages/sim/test/shocks-credit.test.ts"
   ]
  },
  {
-  "name": "a buyer without the people",
-  "file": "packages/sim/src/industry/businesses.ts",
-  "from": "book.team[into] = (book.team[into] as number) + (book.team[from] as number) * part;",
-  "to": "",
+  "name": "property of its own",
+  "file": "packages/sim/src/shocks/damage.ts",
+  "from": "property.value * (1 - uninsured * inCounty(property.county))",
+  "to": "property.value",
   "tests": [
-   "packages/sim/test/industry-lines.test.ts",
-   "packages/sim/test/industry-lines-life.test.ts",
-   "packages/sim/test/industry-lines-game.test.ts"
+   "packages/sim/test/shocks-credit.test.ts"
   ]
  },
  {
-  "name": "a failed bank keeps its lines",
-  "file": "packages/sim/src/industry/businesses.ts",
-  "from": "      clear(book, from);",
-  "to": "",
+  "name": "pool of property",
+  "file": "packages/sim/src/shocks/damage.ts",
+  "from": "(1 - uninsured * (damage.destroyed[p] as number))",
+  "to": "1",
   "tests": [
-   "packages/sim/test/industry-lines.test.ts",
-   "packages/sim/test/industry-lines-life.test.ts",
-   "packages/sim/test/industry-lines-game.test.ts"
+   "packages/sim/test/shocks-credit.test.ts"
   ]
  },
  {
-  "name": "trust sold with the deposits alone",
-  "file": "packages/sim/src/industry/businesses.ts",
-  "from": "k === ACCOUNTS ? kept : whole ? 1 : 0",
-  "to": "k === ACCOUNTS ? kept : 1",
+  "name": "single loan struck",
+  "file": "packages/sim/src/bank/material.ts",
+  "from": "} else if (storm && struck < storm.single(loan)) {",
+  "to": "} else if (storm && struck < 0) {",
   "tests": [
-   "packages/sim/test/industry-lines.test.ts",
-   "packages/sim/test/industry-lines-life.test.ts",
-   "packages/sim/test/industry-lines-game.test.ts"
+   "packages/sim/test/shocks-credit.test.ts"
   ]
  },
  {
-  "name": "the clients of a closed line vanish",
-  "file": "packages/sim/src/industry/businesses.ts",
-  "from": "if (j >= 0 && part < 1 && owner) release(",
-  "to": "if (j > 5 && part < 1 && owner) release(",
+  "name": "cover moved",
+  "file": "packages/sim/src/bank/loan-book.ts",
+  "from": "loan.cover *= plan.struck.cover(loan);",
+  "to": "loan.cover *= 1;",
   "tests": [
-   "packages/sim/test/industry-lines.test.ts",
-   "packages/sim/test/industry-lines-life.test.ts",
-   "packages/sim/test/industry-lines-game.test.ts"
+   "packages/sim/test/shocks-credit.test.ts"
   ]
  },
  {
-  "name": "the paid-out share forgotten",
-  "file": "packages/sim/src/industry/businesses.ts",
-  "from": "      paid += away;",
-  "to": "",
+  "name": "struck share of the paying",
+  "file": "packages/sim/src/credit/delinquency.ts",
+  "from": "whole((performing - trouble - miss) * struck)",
+  "to": "whole(held * struck)",
   "tests": [
-   "packages/sim/test/industry-lines.test.ts",
-   "packages/sim/test/industry-lines-life.test.ts",
-   "packages/sim/test/industry-lines-game.test.ts"
+   "packages/sim/test/shocks-credit.test.ts"
   ]
  },
  {
-  "name": "the first month moved",
-  "file": "packages/sim/src/industry/month.ts",
-  "from": "const own=lines!==null&&!opening;",
-  "to": "const own=lines!==null;",
+  "name": "troubled share",
+  "file": "packages/sim/src/credit/delinquency.ts",
+  "from": "whole(hit * workout.struck.troubled)",
+  "to": "whole(hit)",
   "tests": [
-   "packages/sim/test/industry-lines.test.ts",
-   "packages/sim/test/industry-lines-life.test.ts",
-   "packages/sim/test/industry-lines-game.test.ts"
+   "packages/sim/test/shocks-credit.test.ts"
   ]
  },
  {
-  "name": "businesses in a replay",
-  "file": "packages/sim/src/industry/month.ts",
-  "from": "const lines = built ? businesses : null;",
-  "to": "const lines = businesses;",
+  "name": "shut offices",
+  "file": "packages/sim/src/game/premises.ts",
+  "from": "if (!shut.has(office.id)) worth[k]",
+  "to": "worth[k]",
   "tests": [
-   "packages/sim/test/industry-lines.test.ts",
-   "packages/sim/test/industry-lines-life.test.ts",
-   "packages/sim/test/industry-lines-game.test.ts"
+   "packages/sim/test/shocks-offices.test.ts"
   ]
  },
  {
-  "name": "a given economy leaves the accounts behind",
-  "file": "packages/sim/src/industry/month.ts",
-  "from": "      if (!built) businesses?.follow(state, b);\n",
-  "to": "",
+  "name": "no renewals at a shut office",
+  "file": "packages/sim/src/markets/clearing.ts",
+  "from": "officesShut(guest, k) ? 0 : guestLoanPull",
+  "to": "guestLoanPull",
   "tests": [
-   "packages/sim/test/industry-lines.test.ts",
-   "packages/sim/test/industry-lines-life.test.ts",
-   "packages/sim/test/industry-lines-game.test.ts"
+   "packages/sim/test/shocks-offices.test.ts"
   ]
  },
  {
-  "name": "a payoff keeps the lines",
-  "file": "packages/sim/src/industry/resolution.ts",
-  "from": "if (buyer < 0) parts.businesses?.assume(",
-  "to": "if (buyer < -1) parts.businesses?.assume(",
+  "name": "month it opens again",
+  "file": "packages/sim/src/shocks/offices.ts",
+  "from": "month >= until) continue",
+  "to": "month > until) continue",
   "tests": [
-   "packages/sim/test/industry-lines.test.ts",
-   "packages/sim/test/industry-lines-life.test.ts",
-   "packages/sim/test/industry-lines-game.test.ts"
+   "packages/sim/test/shocks-offices.test.ts"
   ]
  },
  {
-  "name": "a save without its businesses",
-  "file": "packages/sim/src/industry/businesses.ts",
-  "from": "if (!book) return saved.expected ? wrong : null;",
-  "to": "if (!book) return null;",
+  "name": "office opened after",
+  "file": "packages/sim/src/shocks/offices.ts",
+  "from": "&& office.opened <= hit.month) shut",
+  "to": "&& office.opened <= month) shut",
   "tests": [
-   "packages/sim/test/industry-lines.test.ts",
-   "packages/sim/test/industry-lines-life.test.ts",
-   "packages/sim/test/industry-lines-game.test.ts"
+   "packages/sim/test/shocks-offices.test.ts"
   ]
  },
  {
-  "name": "the player's own growth taken from others",
-  "file": "packages/sim/src/businesses/demand.ts",
-  "from": "row.stock - row.opening * Math.max(0, 1 + growth)",
-  "to": "row.stock",
+  "name": "repairs at the bank’s part",
+  "file": "packages/sim/src/shocks/offices.ts",
+  "from": "* damage * uninsured);",
+  "to": "* damage);",
   "tests": [
-   "packages/sim/test/industry-lines.test.ts",
-   "packages/sim/test/industry-lines-life.test.ts",
-   "packages/sim/test/industry-lines-game.test.ts"
+   "packages/sim/test/shocks-offices.test.ts"
   ]
  },
  {
-  "name": "no end to overtime",
-  "file": "packages/sim/src/industry/businesses.ts",
-  "from": "* (1 + config.capacity.overtime));",
-  "to": "* 9);",
+  "name": "satisfaction by part of deposits",
+  "file": "packages/sim/src/game/month/incidents.ts",
+  "from": "retail * offices.customers",
+  "to": "retail",
   "tests": [
-   "packages/sim/test/industry-lines.test.ts",
-   "packages/sim/test/industry-lines-life.test.ts",
-   "packages/sim/test/industry-lines-game.test.ts"
+   "packages/sim/test/shocks-offices.test.ts"
   ]
  },
  {
-  "name": "no overtime at all",
-  "file": "packages/sim/src/industry/businesses.ts",
-  "from": "* (1 + config.capacity.overtime));",
-  "to": ");",
+  "name": "year of losses",
+  "file": "packages/sim/src/game/incidents.ts",
+  "from": "record.base + record.tail + storms",
+  "to": "record.base + record.tail",
   "tests": [
-   "packages/sim/test/industry-lines.test.ts",
-   "packages/sim/test/industry-lines-life.test.ts",
-   "packages/sim/test/industry-lines-game.test.ts"
+   "packages/sim/test/shocks-offices.test.ts"
   ]
  },
  {
-  "name": "people follow at once",
-  "file": "packages/sim/src/industry/businesses.ts",
-  "from": "      if (gone || quarterEnd) {",
-  "to": "      if (gone || !quarterEnd) {",
+  "name": "a held bank refuses aid (B2)",
+  "file": "packages/sim/src/markets/clearing.ts",
+  "from": "Math.min(eligible, Math.max(0, roomLeft))",
+  "to": "eligible",
   "tests": [
-   "packages/sim/test/industry-lines.test.ts",
-   "packages/sim/test/industry-lines-life.test.ts",
-   "packages/sim/test/industry-lines-game.test.ts"
+   "packages/sim/test/shocks-money.test.ts"
   ]
  },
  {
-  "name": "hiring without a step",
-  "file": "packages/sim/src/industry/businesses.ts",
-  "from": "Math.min(team * (1 + hire), Math.max(team * (1 - cut), called))",
-  "to": "Math.max(team * (1 - cut), called)",
+  "name": "storms add to the collateral’s own fall twice",
+  "file": "packages/sim/src/shocks/damage.ts",
+  "from": "value[cell] = before * (1 - lost);",
+  "to": "value[cell] = before * (1 - lost) * (1 - lost);",
   "tests": [
-   "packages/sim/test/industry-lines.test.ts",
-   "packages/sim/test/industry-lines-life.test.ts",
-   "packages/sim/test/industry-lines-game.test.ts"
+   "packages/sim/test/shocks-once.test.ts"
   ]
  },
  {
-  "name": "cuts without a step",
-  "file": "packages/sim/src/industry/businesses.ts",
-  "from": "Math.min(team * (1 + hire), Math.max(team * (1 - cut), called))",
-  "to": "Math.min(team * (1 + hire), called)",
+  "name": "the path of led and titled loans is given no storm",
+  "file": "packages/sim/src/game/month/credit.ts",
+  "from": "retained.act.credit(lossRates, draws, plan)",
+  "to": "retained.act.credit(lossRates, draws, { settings: plan.settings, pace: plan.pace })",
   "tests": [
-   "packages/sim/test/industry-lines.test.ts",
-   "packages/sim/test/industry-lines-life.test.ts",
-   "packages/sim/test/industry-lines-game.test.ts"
+   "packages/sim/test/shocks-parts.test.ts"
   ]
  },
  {
-  "name": "no severance",
-  "file": "packages/sim/src/industry/businesses.ts",
-  "from": "* pay * severanceMonths) / MONTHS_PER_YEAR;",
-  "to": "* 0);",
+  "name": "every named loan struck goes to real trouble",
+  "file": "packages/sim/src/bank/material.ts",
+  "from": "deep < storm.troubled ? LATE.troubled : LATE.missed",
+  "to": "LATE.troubled",
   "tests": [
-   "packages/sim/test/industry-lines.test.ts",
-   "packages/sim/test/industry-lines-life.test.ts",
-   "packages/sim/test/industry-lines-game.test.ts"
+   "packages/sim/test/shocks-credit.test.ts",
+   "packages/sim/test/shocks-parts.test.ts"
   ]
  },
  {
-  "name": "a raise calls for more people",
-  "file": "packages/sim/src/industry/businesses.ts",
-  "from": "const called = ((asked[k] as number) * each) / pay;",
-  "to": "const called = (asked[k] as number) * each;",
+  "name": "loans on securities struck",
+  "file": "packages/sim/src/shocks/damage.ts",
+  "from": "late[book.grid.securedLine.product] = 0;",
+  "to": "late[book.grid.securedLine.product] = 1;",
   "tests": [
-   "packages/sim/test/industry-lines.test.ts",
-   "packages/sim/test/industry-lines-life.test.ts",
-   "packages/sim/test/industry-lines-game.test.ts"
+   "packages/sim/test/shocks-credit.test.ts"
   ]
  },
  {
-  "name": "a barred bank starts",
-  "file": "packages/sim/src/industry/businesses.ts",
-  "from": "|| (state.enforcement[b] as number) > 0) return 0;",
-  "to": ") return 0;",
-  "tests": [
-   "packages/sim/test/industry-lines.test.ts",
-   "packages/sim/test/industry-lines-life.test.ts",
-   "packages/sim/test/industry-lines-game.test.ts"
-  ]
- },
- {
-  "name": "a bank short of capital starts",
-  "file": "packages/sim/src/industry/businesses.ts",
-  "from": "(state.category[b] as number) > 0 || (state.enforcement",
-  "to": "(state.enforcement",
-  "tests": [
-   "packages/sim/test/industry-lines.test.ts",
-   "packages/sim/test/industry-lines-life.test.ts",
-   "packages/sim/test/industry-lines-game.test.ts"
-  ]
- },
- {
-  "name": "a bank starts what it filed",
-  "file": "packages/sim/src/industry/businesses.ts",
-  "from": "|| shown[b * F + k] || runs(",
-  "to": "|| runs(",
-  "tests": [
-   "packages/sim/test/industry-lines.test.ts",
-   "packages/sim/test/industry-lines-life.test.ts",
-   "packages/sim/test/industry-lines-game.test.ts"
-  ]
- },
- {
-  "name": "odds without the kind",
-  "file": "packages/sim/src/industry/businesses.ts",
-  "from": "config.entry.pace * (kind.common[k] as number) *",
-  "to": "config.entry.pace *",
-  "tests": [
-   "packages/sim/test/industry-lines.test.ts",
-   "packages/sim/test/industry-lines-life.test.ts",
-   "packages/sim/test/industry-lines-game.test.ts"
-  ]
- },
- {
-  "name": "odds without the place",
-  "file": "packages/sim/src/industry/businesses.ts",
-  "from": "* (richness[j]?.[b] as number) : 0;",
-  "to": ": 0;",
-  "tests": [
-   "packages/sim/test/industry-lines.test.ts",
-   "packages/sim/test/industry-lines-life.test.ts",
-   "packages/sim/test/industry-lines-game.test.ts"
-  ]
- },
- {
-  "name": "a poor place is not held",
-  "file": "packages/sim/src/industry/businesses.ts",
-  "from": "Math.max(config.entry.poor, ",
-  "to": "Math.max(0, ",
-  "tests": [
-   "packages/sim/test/industry-lines.test.ts",
-   "packages/sim/test/industry-lines-life.test.ts",
-   "packages/sim/test/industry-lines-game.test.ts"
-  ]
- },
- {
-  "name": "a start with nobody hired",
-  "file": "packages/sim/src/industry/businesses.ts",
-  "from": "        book.team[at] = openingTeam(state, goal, k);",
-  "to": "",
-  "tests": [
-   "packages/sim/test/industry-lines.test.ts",
-   "packages/sim/test/industry-lines-life.test.ts",
-   "packages/sim/test/industry-lines-game.test.ts"
-  ]
- },
- {
-  "name": "a start's clients come from nowhere",
-  "file": "packages/sim/src/industry/businesses.ts",
-  "from": "const after = left > 0 ? 1 - joined / left : 1;",
-  "to": "const after = 1;",
-  "tests": [
-   "packages/sim/test/industry-lines.test.ts",
-   "packages/sim/test/industry-lines-life.test.ts",
-   "packages/sim/test/industry-lines-game.test.ts"
-  ]
- },
- {
-  "name": "a start never ends its growth",
-  "file": "packages/sim/src/industry/businesses.ts",
-  "from": "        book.ramp[at] = (book.ramp[at] as number) - 1;",
-  "to": "",
-  "tests": [
-   "packages/sim/test/industry-lines.test.ts",
-   "packages/sim/test/industry-lines-life.test.ts",
-   "packages/sim/test/industry-lines-game.test.ts"
-  ]
- },
- {
-  "name": "one bad year closes it",
-  "file": "packages/sim/src/industry/businesses.ts",
-  "from": "(book.losing[at] as number) >= config.exit.years",
-  "to": "(book.losing[at] as number) >= 1",
-  "tests": [
-   "packages/sim/test/industry-lines.test.ts",
-   "packages/sim/test/industry-lines-life.test.ts",
-   "packages/sim/test/industry-lines-game.test.ts"
-  ]
- },
- {
-  "name": "losses add up over good years",
-  "file": "packages/sim/src/industry/businesses.ts",
-  "from": "? (book.losing[at] as number) + 1 : 0;",
-  "to": "? (book.losing[at] as number) + 1 : (book.losing[at] as number);",
-  "tests": [
-   "packages/sim/test/industry-lines.test.ts",
-   "packages/sim/test/industry-lines-life.test.ts",
-   "packages/sim/test/industry-lines-game.test.ts"
-  ]
- },
- {
-  "name": "the half year before January is judged",
-  "file": "packages/sim/src/industry/businesses.ts",
-  "from": "if (runs(book, at) && !first && ",
-  "to": "if (runs(book, at) && ",
-  "tests": [
-   "packages/sim/test/industry-lines.test.ts",
-   "packages/sim/test/industry-lines-life.test.ts",
-   "packages/sim/test/industry-lines-game.test.ts"
-  ]
- },
- {
-  "name": "a growing business is judged",
-  "file": "packages/sim/src/industry/businesses.ts",
-  "from": "&& !first && !((book.ramp[at] as number) > 0)",
-  "to": "&& !first",
-  "tests": [
-   "packages/sim/test/industry-lines.test.ts",
-   "packages/sim/test/industry-lines-life.test.ts",
-   "packages/sim/test/industry-lines-game.test.ts"
-  ]
- },
- {
-  "name": "the year's earnings are kept",
-  "file": "packages/sim/src/industry/businesses.ts",
-  "from": "        book.earned[at] = 0;\n      }",
-  "to": "      }",
-  "tests": [
-   "packages/sim/test/industry-lines.test.ts",
-   "packages/sim/test/industry-lines-life.test.ts",
-   "packages/sim/test/industry-lines-game.test.ts"
-  ]
- },
- {
-  "name": "a closing business still draws clients",
-  "file": "packages/sim/src/industry/businesses.ts",
-  "from": "(monthsLeft(b) > 0 ? 0 : appealOf(state, b))",
-  "to": "appealOf(state, b)",
-  "tests": [
-   "packages/sim/test/industry-lines.test.ts",
-   "packages/sim/test/industry-lines-life.test.ts",
-   "packages/sim/test/industry-lines-game.test.ts"
-  ]
- },
- {
-  "name": "a closing business goes at the usual pace",
-  "file": "packages/sim/src/industry/businesses.ts",
-  "from": "months > 0 ? 1 - 1 / months : 1 -",
-  "to": "months > 99 ? 1 - 1 / months : 1 -",
-  "tests": [
-   "packages/sim/test/industry-lines.test.ts",
-   "packages/sim/test/industry-lines-life.test.ts",
-   "packages/sim/test/industry-lines-game.test.ts"
-  ]
- },
- {
-  "name": "a closed business leaves its record",
-  "file": "packages/sim/src/industry/businesses.ts",
-  "from": "      if (gone) clear(book, at);",
-  "to": "",
-  "tests": [
-   "packages/sim/test/industry-lines.test.ts",
-   "packages/sim/test/industry-lines-life.test.ts",
-   "packages/sim/test/industry-lines-game.test.ts"
-  ]
- },
- {
-  "name": "a buyer forgets that it was closing",
-  "file": "packages/sim/src/industry/businesses.ts",
-  "from": "[book.load, book.goal, book.ramp, book.closing, book.losing]) list[into]",
-  "to": "[book.load, book.goal, book.ramp, book.losing]) list[into]",
-  "tests": [
-   "packages/sim/test/industry-lines.test.ts",
-   "packages/sim/test/industry-lines-life.test.ts",
-   "packages/sim/test/industry-lines-game.test.ts"
-  ]
- },
- {
-  "name": "no January",
-  "file": "packages/sim/src/industry/month.ts",
-  "from": "    if (built && review) businesses?.review(state, review);\n",
-  "to": "",
-  "tests": [
-   "packages/sim/test/industry-lines.test.ts",
-   "packages/sim/test/industry-lines-life.test.ts",
-   "packages/sim/test/industry-lines-game.test.ts"
-  ]
- },
- {
-  "name": "the wealth desk's wins never told",
-  "file": "packages/sim/src/game/contest.ts",
-  "from": "clients: work.taken?.clients ?? 0",
-  "to": "clients: 0",
-  "tests": [
-   "packages/sim/test/industry-lines.test.ts",
-   "packages/sim/test/industry-lines-life.test.ts",
-   "packages/sim/test/industry-lines-game.test.ts"
-  ]
- },
- {
-  "name": "the agency's wins never told",
-  "file": "packages/sim/src/game/contest.ts",
-  "from": "commissions: work.taken?.commissions ?? new Map()",
-  "to": "commissions: new Map()",
-  "tests": [
-   "packages/sim/test/industry-lines.test.ts",
-   "packages/sim/test/industry-lines-life.test.ts",
-   "packages/sim/test/industry-lines-game.test.ts"
-  ]
- },
- {
-  "name": "the player's home loans not told by county",
-  "file": "packages/sim/src/game/contest.ts",
-  "from": "        homeShare.set(c, all > 0 ? Math.min(1, lent / all) : 1);\n",
-  "to": "",
-  "tests": [
-   "packages/sim/test/industry-lines.test.ts",
-   "packages/sim/test/industry-lines-life.test.ts",
-   "packages/sim/test/industry-lines-game.test.ts"
-  ]
- },
- {
-  "name": "the player's home loans not told for the nation",
-  "file": "packages/sim/src/game/contest.ts",
-  "from": "homeShareNation = whole > 0 ? Math.min(1, own / whole) : 0;",
-  "to": "homeShareNation = 0;",
-  "tests": [
-   "packages/sim/test/industry-lines.test.ts",
-   "packages/sim/test/industry-lines-life.test.ts",
-   "packages/sim/test/industry-lines-game.test.ts"
-  ]
- },
- {
-  "name": "a year of home lending taken for a month",
-  "file": "packages/sim/src/game/contest.ts",
-  "from": "(work.loanDemand?.season[at] ?? 1)) / MONTHS_PER_YEAR;",
-  "to": "(work.loanDemand?.season[at] ?? 1));",
-  "tests": [
-   "packages/sim/test/industry-lines.test.ts",
-   "packages/sim/test/industry-lines-life.test.ts",
-   "packages/sim/test/industry-lines-game.test.ts"
-  ]
- },
- {
-  "name": "the season forgotten",
-  "file": "packages/sim/src/game/contest.ts",
-  "from": " * (work.loanDemand?.season[at] ?? 1))",
-  "to": ")",
-  "tests": [
-   "packages/sim/test/industry-lines.test.ts",
-   "packages/sim/test/industry-lines-life.test.ts",
-   "packages/sim/test/industry-lines-game.test.ts"
-  ]
- },
- {
-  "name": "the pace of home lending forgotten",
-  "file": "packages/sim/src/game/contest.ts",
-  "from": "inputs && market ? demandMultiple(config.marketDynamics, market.id, inputs) : 1;",
-  "to": "1;",
-  "tests": [
-   "packages/sim/test/industry-lines.test.ts",
-   "packages/sim/test/industry-lines-life.test.ts",
-   "packages/sim/test/industry-lines-game.test.ts"
-  ]
- },
- {
-  "name": "other lenders never press harder",
-  "file": "packages/sim/src/game/contest.ts",
-  "from": "nonbankMultiple(config.marketDynamics, market.id, inputs)) : 1;",
-  "to": "1) : 1;",
-  "tests": [
-   "packages/sim/test/industry-lines.test.ts",
-   "packages/sim/test/industry-lines-life.test.ts",
-   "packages/sim/test/industry-lines-game.test.ts"
-  ]
- },
- {
-  "name": "homes without the people in them",
-  "file": "packages/sim/src/game/contest.ts",
-  "from": "growth(GROWTH_AT.housePrices, c) + growth(GROWTH_AT.population, c)",
-  "to": "growth(GROWTH_AT.housePrices, c)",
-  "tests": [
-   "packages/sim/test/industry-lines.test.ts",
-   "packages/sim/test/industry-lines-life.test.ts",
-   "packages/sim/test/industry-lines-game.test.ts"
-  ]
- },
- {
-  "name": "incomes read from another series",
-  "file": "packages/sim/src/game/contest.ts",
-  "from": "counties.growth.slice(GROWTH_AT.income * C, (GROWTH_AT.income + 1) * C)",
-  "to": "counties.growth.slice(GROWTH_AT.deposits * C, (GROWTH_AT.deposits + 1) * C)",
-  "tests": [
-   "packages/sim/test/industry-lines.test.ts",
-   "packages/sim/test/industry-lines-life.test.ts",
-   "packages/sim/test/industry-lines-game.test.ts"
-  ]
- },
- {
-  "name": "homes at the start's prices",
-  "file": "packages/sim/src/game/contest.ts",
-  "from": "((counties.housePriceIndex[c] as number) / 100) *",
-  "to": "1 *",
-  "tests": [
-   "packages/sim/test/industry-lines.test.ts",
-   "packages/sim/test/industry-lines-life.test.ts",
-   "packages/sim/test/industry-lines-game.test.ts"
-  ]
- },
- {
-  "name": "the contest never handed on",
-  "file": "packages/sim/src/game/month/markets.ts",
-  "from": "...(contest ? { contest } : {}),",
-  "to": "",
-  "tests": [
-   "packages/sim/test/industry-lines.test.ts",
-   "packages/sim/test/industry-lines-life.test.ts",
-   "packages/sim/test/industry-lines-game.test.ts"
-  ]
- },
- {
-  "name": "client assets in units",
-  "file": "packages/sim/src/businesses/demand.ts",
-  "from": "into.clients += won * t.unit;",
-  "to": "into.clients += won;",
-  "tests": [
-   "packages/sim/test/industry-lines.test.ts",
-   "packages/sim/test/industry-lines-life.test.ts",
-   "packages/sim/test/industry-lines-game.test.ts"
-  ]
- },
- {
-  "name": "failures without the businesses",
+  "name": "a queued office’s county dropped from a projection",
   "file": "packages/sim/src/game/loop.ts",
-  "from": "costs: config.industryCosts, businesses: industryMonth.businesses,",
-  "to": "costs: config.industryCosts,",
+  "from": "...state.settings.offices.map((order) => order.county)]));\n    if (struck)",
+  "to": "...[]]));\n    if (struck)",
   "tests": [
-   "packages/sim/test/industry-lines.test.ts",
-   "packages/sim/test/industry-lines-life.test.ts",
-   "packages/sim/test/industry-lines-game.test.ts"
+   "packages/sim/test/shocks-forecast.test.ts"
   ]
  },
  {
-  "name": "the invariant gone",
-  "file": "packages/sim/src/game/loop.ts",
-  "from": "businessFailures(industry, config.industryBusinesses, state.industry)",
-  "to": "[]",
-  "tests": [
-   "packages/sim/test/industry-lines.test.ts",
-   "packages/sim/test/industry-lines-life.test.ts",
-   "packages/sim/test/industry-lines-game.test.ts"
-  ]
- },
- {
-  "name": "a buyer's offices still the failed bank's",
-  "file": "packages/sim/src/industry/businesses.ts",
-  "from": "const ownerOf = (owner: ArrayLike<number>, p: number) => owner[markets?.pairBank[p] as number] as number;",
-  "to": "const ownerOf = (_: ArrayLike<number>, p: number) => markets?.pairBank[p] as number;",
-  "tests": [
-   "packages/sim/test/industry-lines.test.ts",
-   "packages/sim/test/industry-lines-life.test.ts",
-   "packages/sim/test/industry-lines-game.test.ts"
-  ]
- },
- {
-  "name": "standing that never grows",
-  "file": "packages/sim/src/industry/businesses.ts",
-  "from": "      book.standing[at] = (stands[b] as number) + won;",
-  "to": "      book.standing[at] = (book.standing[at] as number) + won;",
-  "tests": [
-   "packages/sim/test/industry-lines.test.ts",
-   "packages/sim/test/industry-lines-life.test.ts",
-   "packages/sim/test/industry-lines-game.test.ts"
-  ]
- },
- {
-  "name": "a start without a standing",
-  "file": "packages/sim/src/industry/businesses.ts",
-  "from": "      book.standing[at] = (stands[b] as number) + won;",
-  "to": "      book.standing[at] = stands[b] as number;",
-  "tests": [
-   "packages/sim/test/industry-lines.test.ts",
-   "packages/sim/test/industry-lines-life.test.ts",
-   "packages/sim/test/industry-lines-game.test.ts"
-  ]
- },
- {
-  "name": "a buyer without the standing",
-  "file": "packages/sim/src/industry/businesses.ts",
-  "from": "        book.standing[into] = (book.standing[into] as number) + (book.standing[from] as number) * part;\n",
+  "name": "a mark on a month the books show was struck",
+  "file": "packages/sim/src/shocks/shocks-validation.ts",
+  "from": " || state.bank.ledger.journal.some((entry) => entry.period === month && entry.source === 'operations.storms')",
   "to": "",
   "tests": [
-   "packages/sim/test/industry-lines.test.ts",
-   "packages/sim/test/industry-lines-life.test.ts",
-   "packages/sim/test/industry-lines-game.test.ts"
+   "packages/sim/test/shocks-save.test.ts"
   ]
  },
  {
-  "name": "a buyer's share of costs not blended",
-  "file": "packages/sim/src/industry/businesses.ts",
-  "from": "else if (own + income > 0) book.load[into] =",
-  "to": "else if (own + income < 0) book.load[into] =",
-  "tests": [
-   "packages/sim/test/industry-lines.test.ts",
-   "packages/sim/test/industry-lines-life.test.ts",
-   "packages/sim/test/industry-lines-game.test.ts"
-  ]
- },
- {
-  "name": "people paid at the start's pay",
-  "file": "packages/sim/src/industry/businesses.ts",
-  "from": "let staff = (team * pay) / MONTHS_PER_YEAR;",
-  "to": "let staff = team / MONTHS_PER_YEAR;",
-  "tests": [
-   "packages/sim/test/industry-lines.test.ts",
-   "packages/sim/test/industry-lines-life.test.ts",
-   "packages/sim/test/industry-lines-game.test.ts"
-  ]
- },
- {
-  "name": "the families' people never paid",
-  "file": "packages/sim/src/industry/month.ts",
-  "from": "+ family.paid + family.people +",
-  "to": "+ family.paid +",
-  "tests": [
-   "packages/sim/test/industry-lines.test.ts",
-   "packages/sim/test/industry-lines-life.test.ts",
-   "packages/sim/test/industry-lines-game.test.ts"
-  ]
- },
- {
-  "name": "what is paid away never paid",
-  "file": "packages/sim/src/industry/month.ts",
-  "from": "+ family.paid + family.people +",
-  "to": "+ family.people +",
-  "tests": [
-   "packages/sim/test/industry-lines.test.ts",
-   "packages/sim/test/industry-lines-life.test.ts",
-   "packages/sim/test/industry-lines-game.test.ts"
-  ]
- },
- {
-  "name": "the costs' view without the businesses' people",
-  "file": "packages/sim/src/industry/costs.ts",
-  "from": "* posture + (family?.people ?? 0);",
-  "to": "* posture;",
-  "tests": [
-   "packages/sim/test/industry-lines.test.ts",
-   "packages/sim/test/industry-lines-life.test.ts",
-   "packages/sim/test/industry-lines-game.test.ts"
-  ]
- },
- {
-  "name": "the costs' view without what they pay away",
-  "file": "packages/sim/src/industry/costs.ts",
-  "from": "* posture + (family?.paid ?? 0);",
-  "to": "* posture;",
-  "tests": [
-   "packages/sim/test/industry-lines.test.ts",
-   "packages/sim/test/industry-lines-life.test.ts",
-   "packages/sim/test/industry-lines-game.test.ts"
-  ]
- },
- {
-  "name": "a county's agents sized from what banks filed",
-  "file": "packages/sim/src/industry/businesses.ts",
-  "from": "        book.outside[at] = whole - Math.min(filed, whole * arena.banks);",
-  "to": "        book.outside[at] = filed * beside;",
-  "tests": [
-   "packages/sim/test/industry-lines.test.ts",
-   "packages/sim/test/industry-lines-life.test.ts",
-   "packages/sim/test/industry-lines-game.test.ts"
-  ]
- },
- {
-  "name": "clients given back whole where the banks lost fewer",
-  "file": "packages/sim/src/industry/businesses.ts",
-  "from": "const part = banks > 0 ? Math.min(arena.banks, banks / (banks + outside)) : 0;",
-  "to": "const part = arena.banks;",
-  "tests": [
-   "packages/sim/test/industry-lines.test.ts",
-   "packages/sim/test/industry-lines-life.test.ts",
-   "packages/sim/test/industry-lines-game.test.ts"
-  ]
- },
- {
-  "name": "income without clients loads",
-  "file": "packages/sim/src/industry/businesses.ts",
-  "from": "if ((k === BROKERAGE || k === MORTGAGE) && !(Math.abs(pays - held) <= 1e-9 * held)) return wrong;",
+  "name": "a shut county left out of convenience",
+  "file": "packages/sim/src/game/satisfaction.ts",
+  "from": "shut.has(county) ? openWorth(catalog, state, county, state.meta.monthIndex) : ",
   "to": "",
   "tests": [
-   "packages/sim/test/industry-lines.test.ts",
-   "packages/sim/test/industry-lines-life.test.ts",
-   "packages/sim/test/industry-lines-game.test.ts"
+   "packages/sim/test/shocks-offices.test.ts"
   ]
  },
  {
-  "name": "a business from nowhere loads",
-  "file": "packages/sim/src/industry/businesses.ts",
-  "from": "if (!open || (known && !from[at])) return wrong;",
-  "to": "if (!open) return wrong;",
+  "name": "the bank's own insurer taken for an outside company",
+  "file": "packages/sim/src/shocks/companies.ts",
+  "from": "!!name && !own.has(name)",
+  "to": "!!name",
   "tests": [
-   "packages/sim/test/industry-lines.test.ts",
-   "packages/sim/test/industry-lines-life.test.ts",
-   "packages/sim/test/industry-lines-game.test.ts"
+   "packages/sim/test/shocks-suppliers.test.ts"
   ]
  },
  {
-  "name": "businesses emptied load",
-  "file": "packages/sim/src/industry/businesses.ts",
-  "from": "if (open && own && now > 0 && (j < 0 ? settled : januaries <= config.exit.years)) return wrong;",
+  "name": "a partner's company left out",
+  "file": "packages/sim/src/shocks/companies.ts",
+  "from": "terms.route.mode === 'partner' ? terms.route.counterparty : undefined",
+  "to": "undefined",
+  "tests": [
+   "packages/sim/test/shocks-suppliers.test.ts"
+  ]
+ },
+ {
+  "name": "a line with its own draw drawn twice",
+  "file": "packages/sim/src/shocks/companies.ts",
+  "from": "  if (OWN_DRAW[terms.line]) return [];\n",
   "to": "",
   "tests": [
-   "packages/sim/test/industry-lines.test.ts",
-   "packages/sim/test/industry-lines-life.test.ts",
-   "packages/sim/test/industry-lines-game.test.ts"
+   "packages/sim/test/shocks-suppliers.test.ts"
   ]
  },
  {
-  "name": "a bought business is refused",
-  "file": "packages/sim/src/industry/businesses.ts",
-  "from": "for (let k = 0; k < F; k++) if (from[bank * F + k] && (k === ACCOUNTS || kind === 'wholeBank')) from[buyer * F + k] = 1;",
+  "name": "a closed line counted among those that rely",
+  "file": "packages/sim/src/shocks/companies.ts",
+  "from": "!COUNTED.includes(item.status) || openedIn",
+  "to": "openedIn",
+  "tests": [
+   "packages/sim/test/shocks-suppliers.test.ts"
+  ]
+ },
+ {
+  "name": "a shared company listed once a line",
+  "file": "packages/sim/src/shocks/companies.ts",
+  "from": "      if (known) known.lines.push(item.id);\n      else ",
+  "to": "      ",
+  "tests": [
+   "packages/sim/test/shocks-suppliers.test.ts"
+  ]
+ },
+ {
+  "name": "a processor's licensor forgotten",
+  "file": "packages/sim/src/shocks/companies.ts",
+  "from": "  processing: (t) => [t.dataServices?.licensor],\n",
   "to": "",
   "tests": [
-   "packages/sim/test/industry-lines.test.ts",
-   "packages/sim/test/industry-lines-life.test.ts",
-   "packages/sim/test/industry-lines-game.test.ts"
+   "packages/sim/test/shocks-suppliers.test.ts"
   ]
  },
  {
-  "name": "a second start's months are not reckoned",
-  "file": "packages/sim/src/industry/businesses.ts",
-  "from": "grown < saved.sinceJanuary || grown > saved.sinceJanuary + MONTHS_PER_YEAR * (januaries - 1)",
+  "name": "suppliers drawn by their place in the list",
+  "file": "packages/sim/src/shocks/suppliers.ts",
+  "from": "supplierEntity(relied.name))",
+  "to": "FIRST + register(state).length)",
+  "tests": [
+   "packages/sim/test/shocks-suppliers.test.ts"
+  ]
+ },
+ {
+  "name": "a company down fails again",
+  "file": "packages/sim/src/shocks/suppliers.ts",
+  "from": "until === null || state.shocks?.suppliers?.some((row) => row.name === relied.name && month < row.until)",
+  "to": "until === null",
+  "tests": [
+   "packages/sim/test/shocks-together.test.ts"
+  ]
+ },
+ {
+  "name": "the bank pays for its affiliates' companies",
+  "file": "packages/sim/src/shocks/suppliers.ts",
+  "from": "terms && profile?.entity === 'bank' ?",
+  "to": "terms ?",
+  "tests": [
+   "packages/sim/test/shocks-suppliers.test.ts"
+  ]
+ },
+ {
+  "name": "a platform's fees taken for dollars",
+  "file": "packages/sim/src/shocks/suppliers.ts",
+  "from": "* suppliers.platformMonths)",
+  "to": "* suppliers.platformMonths * 100)",
+  "tests": [
+   "packages/sim/test/shocks-suppliers.test.ts"
+  ]
+ },
+ {
+  "name": "the least left out",
+  "file": "packages/sim/src/shocks/suppliers.ts",
+  "from": "Math.max(least, fees",
+  "to": "Math.max(0, fees",
+  "tests": [
+   "packages/sim/test/shocks-suppliers.test.ts"
+  ]
+ },
+ {
+  "name": "a stop in the month of the failure",
+  "file": "packages/sim/src/shocks/interrupted.ts",
+  "from": "row.month < now &&",
+  "to": "row.month <= now &&",
+  "tests": [
+   "packages/sim/test/shocks-suppliers.test.ts"
+  ]
+ },
+ {
+  "name": "a stop a month too long",
+  "file": "packages/sim/src/shocks/interrupted.ts",
+  "from": "&& now < row.until;",
+  "to": "&& now <= row.until;",
+  "tests": [
+   "packages/sim/test/shocks-suppliers.test.ts"
+  ]
+ },
+ {
+  "name": "the core stops nobody",
+  "file": "packages/sim/src/shocks/interrupted.ts",
+  "from": "new Set([platformProvider('core'), ...",
+  "to": "new Set([...",
+  "tests": [
+   "packages/sim/test/shocks-suppliers.test.ts"
+  ]
+ },
+ {
+  "name": "the head office shut stops nobody",
+  "file": "packages/sim/src/shocks/interrupted.ts",
+  "from": "!!state.shocks.headOffice?.some((row) => stands(row, at)) || ",
+  "to": "",
+  "tests": [
+   "packages/sim/test/shocks-together.test.ts"
+  ]
+ },
+ {
+  "name": "one company down stops every line",
+  "file": "packages/sim/src/shocks/interrupted.ts",
+  "from": "names.has(row.name) ? [row.name] : []",
+  "to": "[row.name]",
+  "tests": [
+   "packages/sim/test/shocks-suppliers.test.ts"
+  ]
+ },
+ {
+  "name": "a supplier drawn in a projection",
+  "file": "packages/sim/src/game/month/economy.ts",
+  "from": "if (ctx.mode !== 'stochastic' || !config.suppliers.drawn) return;",
+  "to": "if (!config.suppliers.drawn) return;",
+  "tests": [
+   "packages/sim/test/shocks-suppliers.test.ts"
+  ]
+ },
+ {
+  "name": "a supplier drawn on a given economy",
+  "file": "packages/sim/src/game/month/economy.ts",
+  "from": "        if (work.driven) {\n          state.shocks",
+  "to": "        if (false) {\n          state.shocks",
+  "tests": [
+   "packages/sim/test/shocks-suppliers.test.ts"
+  ]
+ },
+ {
+  "name": "the switch does nothing",
+  "file": "packages/sim/src/game/month/economy.ts",
+  "from": " || !config.suppliers.drawn) return;",
+  "to": ") return;",
+  "tests": [
+   "packages/sim/test/shocks-suppliers.test.ts"
+  ]
+ },
+ {
+  "name": "the loss booked twice",
+  "file": "packages/sim/src/game/month/incidents.ts",
+  "from": "          state.incidents.hits[thirdParty] =",
+  "to": "          post(catalog.chart, state.bank.ledger, { period: ctx.month, phase: 'opex', source: 'operations.suppliers', lines: [debit(catalog.roles.operationalLosses, cents(cost), { kind: name }), credit(catalog.roles.cash, cents(cost))] });\n          state.incidents.hits[thirdParty] =",
+  "tests": [
+   "packages/sim/test/shocks-suppliers.test.ts"
+  ]
+ },
+ {
+  "name": "no mark against third-party risk",
+  "file": "packages/sim/src/game/month/incidents.ts",
+  "from": "state.incidents.hits[thirdParty] = (state.incidents.hits[thirdParty] as number) + 1;",
+  "to": "",
+  "tests": [
+   "packages/sim/test/shocks-suppliers.test.ts"
+  ]
+ },
+ {
+  "name": "customers do not mind",
+  "file": "packages/sim/src/game/month/incidents.ts",
+  "from": "          shockSatisfactionBy(catalog, state.satisfaction, retail, commercial);\n        }\n        // What",
+  "to": "        }\n        // What",
+  "tests": [
+   "packages/sim/test/shocks-suppliers.test.ts"
+  ]
+ },
+ {
+  "name": "the loss left out of the year's",
+  "file": "packages/sim/src/game/month/incidents.ts",
+  "from": "work.stormLoss + work.suppliers.reduce((sum, row) => sum + row.cost, 0)",
+  "to": "work.stormLoss",
+  "tests": [
+   "packages/sim/test/shocks-suppliers.test.ts"
+  ]
+ },
+ {
+  "name": "the processor stands though its platform failed",
+  "file": "packages/sim/src/businesses/data-services.ts",
+  "from": "  if(down&&input.draws)input.draws.outage[0]=0;\n",
+  "to": "",
+  "tests": [
+   "packages/sim/test/shocks-suppliers.test.ts"
+  ]
+ },
+ {
+  "name": "the processor goes on without the core",
+  "file": "packages/sim/src/businesses/data-services.ts",
+  "from": ":stopped(s,d.id)?STOPPED:",
+  "to": ":",
+  "tests": [
+   "packages/sim/test/shocks-suppliers.test.ts"
+  ]
+ },
+ {
+  "name": "servicing goes on without its partner",
+  "file": "packages/sim/src/businesses/servicing.ts",
+  "from": "    else if (stopped(s, d.id)) h.reason = STOPPED;\n",
+  "to": "",
+  "tests": [
+   "packages/sim/test/shocks-lines.test.ts"
+  ]
+ },
+ {
+  "name": "a struck county earns the bonus",
+  "file": "packages/sim/src/businesses/agency.ts",
+  "from": "if (!x.struck?.includes(r.county)) received",
+  "to": "received",
+  "tests": [
+   "packages/sim/test/shocks-table.test.ts"
+  ]
+ },
+ {
+  "name": "a save that hides the struck counties",
+  "file": "packages/sim/src/businesses/agency-validation.ts",
+  "from": "struckOf(s, h.month, x.counties).join() !== (x.struck ?? []).join()",
   "to": "false",
   "tests": [
-   "packages/sim/test/industry-lines.test.ts",
-   "packages/sim/test/industry-lines-life.test.ts",
-   "packages/sim/test/industry-lines-game.test.ts"
+   "packages/sim/test/shocks-table.test.ts"
   ]
  },
  {
-  "name": "a year of growth is judged",
-  "file": "packages/sim/src/industry/businesses.ts",
-  "from": "if (!growing && CONTESTED",
-  "to": "if (CONTESTED",
-  "tests": [
-   "packages/sim/test/industry-lines.test.ts",
-   "packages/sim/test/industry-lines-life.test.ts",
-   "packages/sim/test/industry-lines-game.test.ts"
-  ]
- },
- {
-  "name": "only measured banks count for the kind",
-  "file": "packages/sim/src/industry/businesses.ts",
-  "from": "members.filter((b) => shown[b * F + k]).length",
-  "to": "members.filter((b) => (rates[b * F + k] as number) > 0).length",
-  "tests": [
-   "packages/sim/test/industry-lines.test.ts",
-   "packages/sim/test/industry-lines-life.test.ts",
-   "packages/sim/test/industry-lines-game.test.ts"
-  ]
- },
- {
-  "name": "two starts in a January",
-  "file": "packages/sim/src/industry/businesses.ts",
-  "from": "if (started >= config.entry.starts) break;",
+  "name": "a save's failures not proved",
+  "file": "packages/sim/src/shocks/shocks-validation.ts",
+  "from": "  if (supplierProblem(config, state, now)) return 'the outside companies of the save did not fail as it says';\n",
   "to": "",
   "tests": [
-   "packages/sim/test/industry-lines.test.ts",
-   "packages/sim/test/industry-lines-life.test.ts",
-   "packages/sim/test/industry-lines-game.test.ts"
+   "packages/sim/test/shocks-suppliers.test.ts"
   ]
  },
  {
-  "name": "the kind never speaks",
-  "file": "packages/sim/src/industry/businesses.ts",
-  "from": "kinds.get(kindId(b)) ?? sizes.get(",
-  "to": "sizes.get(",
-  "tests": [
-   "packages/sim/test/industry-lines.test.ts",
-   "packages/sim/test/industry-lines-life.test.ts",
-   "packages/sim/test/industry-lines-game.test.ts"
-  ]
- },
- {
-  "name": "a kind without its specialization",
-  "file": "packages/sim/src/industry/businesses.ts",
-  "from": "(model.banks[b]?.specGroup ?? 0)",
-  "to": "0",
-  "tests": [
-   "packages/sim/test/industry-lines.test.ts",
-   "packages/sim/test/industry-lines-life.test.ts",
-   "packages/sim/test/industry-lines-game.test.ts"
-  ]
- },
- {
-  "name": "ten banks are a kind",
-  "file": "packages/sim/src/industry/businesses.ts",
-  "from": "members.length > config.entry.fewest",
-  "to": "members.length >= config.entry.fewest",
-  "tests": [
-   "packages/sim/test/industry-lines.test.ts",
-   "packages/sim/test/industry-lines-life.test.ts",
-   "packages/sim/test/industry-lines-game.test.ts"
-  ]
- },
- {
-  "name": "a kind that cannot say its size starts nothing",
-  "file": "packages/sim/src/industry/businesses.ts",
-  "from": "return kind && (kind.rate[k] as number) > 0 ? kind : sizes.get(model.peerGroup[b] as number);",
-  "to": "return kind;",
-  "tests": [
-   "packages/sim/test/industry-lines.test.ts",
-   "packages/sim/test/industry-lines-life.test.ts",
-   "packages/sim/test/industry-lines-game.test.ts"
-  ]
- },
- {
-  "name": "grown to the size of whoever owns it",
-  "file": "packages/sim/src/industry/businesses.ts",
-  "from": "(book.goal[b * F + k] as number) / config.entry.ramp / priceOf",
-  "to": "sizeFor(state, b, k) / config.entry.ramp / priceOf",
-  "tests": [
-   "packages/sim/test/industry-lines.test.ts",
-   "packages/sim/test/industry-lines-life.test.ts",
-   "packages/sim/test/industry-lines-game.test.ts"
-  ]
- },
- {
-  "name": "a sale forgets what it was started for",
-  "file": "packages/sim/src/industry/businesses.ts",
-  "from": "[book.load, book.goal, book.ramp,",
-  "to": "[book.load, book.ramp,",
-  "tests": [
-   "packages/sim/test/industry-lines.test.ts",
-   "packages/sim/test/industry-lines-life.test.ts",
-   "packages/sim/test/industry-lines-game.test.ts"
-  ]
- },
- {
-  "name": "a new business may shed its first people",
-  "file": "packages/sim/src/industry/businesses.ts",
-  "from": "const floor = growing ? openingTeam(state, book.goal[at] as number, k) : 0;",
-  "to": "const floor = 0;",
-  "tests": [
-   "packages/sim/test/industry-lines.test.ts",
-   "packages/sim/test/industry-lines-life.test.ts",
-   "packages/sim/test/industry-lines-game.test.ts"
-  ]
- },
- {
-  "name": "starts drawn on the credit's generator",
-  "file": "packages/sim/src/game/month/decide.ts",
-  "from": "ctx.rngFor('agents', INDUSTRY_STARTS + bank)",
-  "to": "ctx.rngFor('agents', bank)",
-  "tests": [
-   "packages/sim/test/industry-lines.test.ts",
-   "packages/sim/test/industry-lines-life.test.ts",
-   "packages/sim/test/industry-lines-game.test.ts"
-  ]
- },
- {
-  "name": "any yield loads",
-  "file": "packages/sim/src/industry/businesses.ts",
-  "from": "if (settled && held > 0 && own && (k === TRUST || k === TRADING)) {",
-  "to": "if (settled && held < 0 && own && (k === TRUST || k === TRADING)) {",
-  "tests": [
-   "packages/sim/test/industry-lines.test.ts",
-   "packages/sim/test/industry-lines-life.test.ts",
-   "packages/sim/test/industry-lines-game.test.ts"
-  ]
- },
- {
-  "name": "a year's earnings bought by a growing business",
-  "file": "packages/sim/src/industry/businesses.ts",
-  "from": "if (!((book.ramp[into] as number) > 0)) book.earned[into]",
-  "to": "book.earned[into]",
-  "tests": [
-   "packages/sim/test/industry-lines.test.ts",
-   "packages/sim/test/industry-lines-life.test.ts",
-   "packages/sim/test/industry-lines-game.test.ts"
-  ]
- },
- {
-  "name": "a started business's yield is not held",
-  "file": "packages/sim/src/industry/businesses.ts",
-  "from": "Math.abs(pays / held / (measured(b, k)?.yield[k] as number) - 1) > 1e-9) return wrong;",
-  "to": "Math.abs(pays / held / (measured(b, k)?.yield[k] as number) - 1) > 1e9) return wrong;",
-  "tests": [
-   "packages/sim/test/industry-lines.test.ts",
-   "packages/sim/test/industry-lines-life.test.ts",
-   "packages/sim/test/industry-lines-game.test.ts"
-  ]
- },
- {
-  "name": "the year's earnings lost in a sale",
-  "file": "packages/sim/src/industry/businesses.ts",
-  "from": "(book.earned[into] as number) + (book.earned[from] as number) * part;",
-  "to": "(book.earned[into] as number);",
-  "tests": [
-   "packages/sim/test/industry-lines.test.ts",
-   "packages/sim/test/industry-lines-life.test.ts",
-   "packages/sim/test/industry-lines-game.test.ts"
-  ]
- },
- {
-  "name": "accounts with no deposit left go on",
-  "file": "packages/sim/src/industry/businesses.ts",
-  "from": "    if (now === 0) clear(book, at);\n",
+  "name": "a failure left out of a save",
+  "file": "packages/sim/src/shocks/shocks-validation.ts",
+  "from": "  if (booked.some((y) => (until(y.name, y.month) ?? 0) > now - 1 && !rows.some((x) => x.month === y.month && x.name === y.name))) return true;\n",
   "to": "",
   "tests": [
-   "packages/sim/test/industry-lines.test.ts",
-   "packages/sim/test/industry-lines-life.test.ts",
-   "packages/sim/test/industry-lines-game.test.ts"
+   "packages/sim/test/shocks-proof.test.ts"
+  ]
+ },
+ {
+  "name": "a cost not held to the books",
+  "file": "packages/sim/src/shocks/shocks-validation.ts",
+  "from": "(x.month > oldest && x.cost !== ",
+  "to": "(false && x.cost !== ",
+  "tests": [
+   "packages/sim/test/shocks-suppliers.test.ts"
+  ]
+ },
+ {
+  "name": "a head office said to be shut",
+  "file": "packages/sim/src/shocks/shocks-validation.ts",
+  "from": "  if (!shut.every((x, i) =>",
+  "to": "  if (false && !shut.every((x, i) =>",
+  "tests": [
+   "packages/sim/test/shocks-save.test.ts"
+  ]
+ },
+ {
+  "name": "a head office's stop left out of a save",
+  "file": "packages/sim/src/shocks/shocks-validation.ts",
+  "from": "&& !shut.some((x) => x.month === hit.month && x.until === until)) return wrong;",
+  "to": "&& false) return wrong;",
+  "tests": [
+   "packages/sim/test/shocks-save.test.ts"
+  ]
+ },
+ {
+  "name": "a new office in place of those shut",
+  "file": "packages/sim/src/game/satisfaction.ts",
+  "from": "shut.has(county) ? openWorth(",
+  "to": "guest.branches[k] === 0 ? openWorth(",
+  "tests": [
+   "packages/sim/test/shocks-offices.test.ts"
+  ]
+ },
+ {
+  "name": "a successor never comes",
+  "file": "packages/sim/src/shocks/disasters.ts",
+  "from": "suppliers: (before?.suppliers ?? []).filter((row) => row.until > month) });",
+  "to": "suppliers: before?.suppliers ?? [] });",
+  "tests": [
+   "packages/sim/test/shocks-suppliers.test.ts"
+  ]
+ },
+ {
+  "name": "the head office never reopens",
+  "file": "packages/sim/src/shocks/disasters.ts",
+  "from": "(before?.headOffice ?? []).filter((row) => row.until > month)",
+  "to": "(before?.headOffice ?? [])",
+  "tests": [
+   "packages/sim/test/shocks-save.test.ts"
+  ]
+ },
+ {
+  "name": "a line suspended a month late",
+  "file": "packages/sim/src/businesses/lifecycle.ts",
+  "from": "interrupted(state, c.id, at))bars.push('Settlement",
+  "to": "interrupted(state, c.id))bars.push('Settlement",
+  "tests": [
+   "packages/sim/test/shocks-lines.test.ts"
+  ]
+ },
+ {
+  "name": "a restart taken while the company is down",
+  "file": "packages/sim/src/businesses/lifecycle.ts",
+  "from": " || stopped(state, prior.id))) return reject();",
+  "to": ")) return reject();",
+  "tests": [
+   "packages/sim/test/shocks-lines.test.ts"
+  ]
+ },
+ {
+  "name": "a mortgage desk goes on",
+  "file": "packages/sim/src/businesses/mortgage.ts",
+  "from": "    else if (stopped(s, d.id)) h.reason = STOPPED;\n",
+  "to": "",
+  "tests": [
+   "packages/sim/test/shocks-lines.test.ts"
+  ]
+ },
+ {
+  "name": "an SBA desk goes on",
+  "file": "packages/sim/src/businesses/sba.ts",
+  "from": "    else if (stopped(s, d.id)) h.reason = STOPPED;\n",
+  "to": "",
+  "tests": [
+   "packages/sim/test/shocks-lines.test.ts"
+  ]
+ },
+ {
+  "name": "swaps go on",
+  "file": "packages/sim/src/businesses/swaps.ts",
+  "from": "x>=c.config.service.compliance)||interrupted(s, d.id)||\n",
+  "to": "x>=c.config.service.compliance)||\n",
+  "tests": [
+   "packages/sim/test/shocks-lines.test.ts"
+  ]
+ },
+ {
+  "name": "securitization goes on",
+  "file": "packages/sim/src/businesses/securitization.ts",
+  "from": "!!prior?.unpaid||interrupted(s, d.id);",
+  "to": "!!prior?.unpaid;",
+  "tests": [
+   "packages/sim/test/shocks-lines.test.ts"
+  ]
+ },
+ {
+  "name": "underwriters go on",
+  "file": "packages/sim/src/businesses/capital-markets.ts",
+  "from": "||interrupted(s, d.id)||",
+  "to": "||",
+  "tests": [
+   "packages/sim/test/shocks-lines.test.ts"
+  ]
+ },
+ {
+  "name": "the insurer goes on",
+  "file": "packages/sim/src/businesses/insurer.ts",
+  "from": "||interrupted(s, d.id)||",
+  "to": "||",
+  "tests": [
+   "packages/sim/test/shocks-lines.test.ts"
+  ]
+ },
+ {
+  "name": "a title company goes on",
+  "file": "packages/sim/src/businesses/title-company.ts",
+  "from": "||interrupted(s, d.id)||",
+  "to": "||",
+  "tests": [
+   "packages/sim/test/shocks-lines.test.ts"
+  ]
+ },
+ {
+  "name": "community development goes on",
+  "file": "packages/sim/src/businesses/community.ts",
+  "from": "||interrupted(s, d.id)||",
+  "to": "||",
+  "tests": [
+   "packages/sim/test/shocks-lines.test.ts"
+  ]
+ },
+ {
+  "name": "syndications go on",
+  "file": "packages/sim/src/businesses/syndications.ts",
+  "from": " || interrupted(s, d.id);",
+  "to": ";",
+  "tests": [
+   "packages/sim/test/shocks-lines.test.ts"
+  ]
+ },
+ {
+  "name": "trust goes on",
+  "file": "packages/sim/src/businesses/trust.ts",
+  "from": "const incident = interrupted(s, d.id);",
+  "to": "const incident = false;",
+  "tests": [
+   "packages/sim/test/shocks-lines.test.ts"
+  ]
+ },
+ {
+  "name": "wealth goes on",
+  "file": "packages/sim/src/businesses/wealth.ts",
+  "from": "const incident = interrupted(s, d.id),",
+  "to": "const incident = false,",
+  "tests": [
+   "packages/sim/test/shocks-lines.test.ts"
+  ]
+ },
+ {
+  "name": "treasury goes on",
+  "file": "packages/sim/src/businesses/treasury.ts",
+  "from": "  const incident = interrupted(s, d.id);",
+  "to": "  const incident = false;",
+  "tests": [
+   "packages/sim/test/shocks-lines.test.ts"
+  ]
+ },
+ {
+  "name": "merchants are taken on",
+  "file": "packages/sim/src/businesses/merchant.ts",
+  "from": "  if(interrupted(s, b.id)||x?.carry.held",
+  "to": "  if(x?.carry.held",
+  "tests": [
+   "packages/sim/test/shocks-lines.test.ts"
+  ]
+ },
+ {
+  "name": "a merchant line not suspended",
+  "file": "packages/sim/src/businesses/lifecycle.ts",
+  "from": "(interrupted(state, c.id, at)||merchantBar",
+  "to": "(merchantBar",
+  "tests": [
+   "packages/sim/test/shocks-lines.test.ts"
+  ]
+ },
+ {
+  "name": "the check of the month under way asks for the month to come",
+  "file": "packages/sim/src/game/month/business.ts",
+  "from": "  const check = (state: GameState) => recheck(catalog, regional, state, state.meta.monthIndex);",
+  "to": "  const check = (state: GameState) => recheck(catalog, regional, state, state.meta.monthIndex + 1);",
+  "tests": [
+   "packages/sim/test/shocks-lines.test.ts"
+  ]
+ },
+ {
+  "name": "the close asks for the month under way",
+  "file": "packages/sim/src/game/month/business.ts",
+  "from": "recheck(catalog, regional, state, state.meta.monthIndex + 1);",
+  "to": "recheck(catalog, regional, state, state.meta.monthIndex);",
+  "tests": [
+   "packages/sim/test/shocks-lines.test.ts"
+  ]
+ },
+ {
+  "name": "a line not opened yet relies on its company",
+  "file": "packages/sim/src/shocks/companies.ts",
+  "from": " || openedIn(state, item.id) === undefined) continue;",
+  "to": ") continue;",
+  "tests": [
+   "packages/sim/test/shocks-proof.test.ts"
+  ]
+ },
+ {
+  "name": "an agency’s other carrier forgotten",
+  "file": "packages/sim/src/shocks/companies.ts",
+  "from": "appointments(terms.agency, month).map((entry) => entry.carrier)",
+  "to": "[terms.agency.carrier]",
+  "tests": [
+   "packages/sim/test/shocks-suppliers.test.ts"
+  ]
+ },
+ {
+  "name": "a free failure left out of a save",
+  "file": "packages/sim/src/shocks/shocks-validation.ts",
+  "from": "      if (!down) return true;\n",
+  "to": "",
+  "tests": [
+   "packages/sim/test/shocks-proof.test.ts"
+  ]
+ },
+ {
+  "name": "a failure asked of a line not opened in time",
+  "file": "packages/sim/src/shocks/shocks-validation.ts",
+  "from": "(openedIn(state, item.id) ?? month) < month",
+  "to": "(openedIn(state, item.id) ?? 0) <= month",
+  "tests": [
+   "packages/sim/test/shocks-proof.test.ts"
+  ]
+ },
+ {
+  "name": "a company already down asked for again",
+  "file": "packages/sim/src/shocks/shocks-validation.ts",
+  "from": "      if (!down) return true;",
+  "to": "      return true;",
+  "tests": [
+   "packages/sim/test/shocks-proof.test.ts"
+  ]
+ },
+ {
+  "name": "a spared month asked for its failures",
+  "file": "packages/sim/src/shocks/shocks-validation.ts",
+  "from": "    if (spared.includes(month)) continue;\n",
+  "to": "",
+  "tests": [
+   "packages/sim/test/shocks-proof.test.ts"
+  ]
+ },
+ {
+  "name": "a given month not marked",
+  "file": "packages/sim/src/game/month/economy.ts",
+  "from": "spared: [...(state.shocks?.spared ?? []), ctx.month] };",
+  "to": "spared: state.shocks?.spared ?? [] };",
+  "tests": [
+   "packages/sim/test/shocks-proof.test.ts"
+  ]
+ },
+ {
+  "name": "a storm takes the processor down",
+  "file": "packages/sim/src/game/month/business.ts",
+  "from": "platformsDown(work.suppliers,catalog.config.dataServices.affiliate.platforms)",
+  "to": "platformsDown(work.suppliers,catalog.config.dataServices.affiliate.platforms)||!!work.storms?.length",
+  "tests": [
+   "packages/sim/test/shocks-table.test.ts"
   ]
  }
 ]
