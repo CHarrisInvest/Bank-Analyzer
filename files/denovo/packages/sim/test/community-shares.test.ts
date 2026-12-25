@@ -6,6 +6,7 @@ import {fundRulesOf,holdingsOf,developmentHeld,welfareCap,welfareCount} from '..
 import {unfit} from '../src/businesses/community-funds';
 import {ratePositions,RATE_LINES} from '../src/bank/rate-positions';
 import {craCosts,recordCraMonth,CRA_SUMS,craProducts} from '../src/index';
+import {rateCra} from '../src/bank/cra';
 import {developmentLevel} from '../src/game/cra';
 import {priceLevel} from '../src/game/compliance';
 import {bookCommunity,clearCommunity,costCommunity,lockCommunity,settleCommunity} from '../src/businesses/community';
@@ -163,6 +164,16 @@ describe('community development the bank holds (7.5.10 as amended)',()=>{
   expect(much?.[0]).toBeCloseTo(1.5,6);
   // Services are what is paid for: holdings are none.
   expect(much?.[1]).toBe(none?.[1]);
+ });
+ it('moves a rating by size: a small bank’s holdings lift a satisfactory record and no worse one',()=>{
+  const {cra}=c.config,figures=(lending:number,held:number)=>({loanToDeposit:.8,inArea:.8,geographic:lending,borrower:lending,development:held,branches:1,services:1});
+  const at=(size:'small'|'intermediate'|'large',lending:number,held:number)=>rateCra(cra,size,figures(lending,held))?.rating;
+  // By hand, scores from 1 for the best band: a good lender with no community development, and with one and a half times what is expected.
+  expect([at('small',1,0),at('small',1,1.5)]).toEqual(['satisfactory','outstanding']);
+  expect([at('small',.4,0),at('small',.4,1.5)].every(r=>r!=='satisfactory'&&r!=='outstanding')).toBe(true);
+  expect([at('intermediate',1,0),at('intermediate',1,1)]).toEqual(['needsToImprove','satisfactory']);
+  const large=[at('large',1,0),at('large',1,1.5)];
+  expect(large[0]).not.toBe(large[1]);
  });
  it('leaves out what a corporation of the holding company holds',()=>{
   const s=b.working(company,250000000);

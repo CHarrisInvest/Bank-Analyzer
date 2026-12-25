@@ -8,7 +8,7 @@ import {accrueIncomeTax,accrueParentTax,payIncomeTax,type TaxMonth} from '../src
 import {cents} from '../src/core/money';
 import {creditFlows,lossesAhead} from '../src/businesses/community';
 import {setup} from '../bin/servicing';
-import {ask,balance,bench,last,need,takes} from '../bin/community';
+import {ask,balance,bench,company,last,need,sub,takes,taxedConfig,terms} from '../bin/community';
 
 const c=createEngine(bankConfig,{checkInvariants:false}).catalog,rate=.21;
 /** A bank's books at rest, its return cleared, so that every base below is given by hand. The game opens in July: month 6 is January 2027. */
@@ -210,8 +210,7 @@ describe('a bank that holds two funds',()=>{
  });
 });
 
-// A bank that earns enough to be taxed: its people cost a quarter of the usual. New markets funds fail often enough to see one go.
-const paid=bench({...bankConfig,staffing:{...bankConfig.staffing,pay:{...bankConfig.staffing.pay,loading:.35}},community:{...bankConfig.community,funds:{...bankConfig.community.funds,nmtc:{...bankConfig.community.funds.nmtc,failure:.25}}}});
+const paid=bench(taxedConfig);
 let years:Uint8Array[]|undefined;
 /** The bank at the end of June of each of four years, a new markets fund signed each July from 2028. */
 function taxed(k:number){
@@ -222,6 +221,42 @@ function taxed(k:number){
  }
  return paid.engine.load(years[k] as Uint8Array);
 }
+describe('a group with a desk at the bank, one in its corporation and one in the holding company’s',()=>{
+ it('ties by month, quarter, year and trailing year, with every credit on the bank’s own return',()=>{
+  // The odd seed whose reviews grant all three.
+  const build=()=>{for(let k=0;k<9;k++)try{return b.open(company,250000000,b.open(sub,100000000,b.open(terms,0,b.opening(true,'GROUP-'+k))));}catch{/* a review refused one: another game */}throw Error('No game with all three');};
+  const s=build(),at=(line:string)=>need(s.businesses.cases.find(x=>x.terms.line===line&&x.status==='effective')).id;
+  play(s,5);
+  const i=need(s.entityBooks?.communities).findIndex(d=>d.id===at('communityDesk'));
+  b.sign(s,b.order(s,takes(...ask(s,[{kind:'nmtc',amount:50000000}],i)),i));
+  play(s,14);
+  const m=s.meta.monthIndex-1;
+  expect(need(s.closes[m]).bank.tax.credits?.carried).toBeGreaterThan(0);
+  expect(need(s.closes[m]).parent?.tax.credits).toBeUndefined();
+  for(const x of need(s.entityBooks).children){expect(x.tax.credits).toBeUndefined();expect(x.history.every(h=>!h.tax.credits)).toBe(true);}
+  for(const scope of ['bank','parent','consolidated'] as const)for(const span of ['month','quarter','ytd','trailing'] as const){
+   const r=engine.statements(s,{scope,span}),returns=r.returns.reduce((n,t)=>n+t.current+t.deferred+(t.credits?.amortized??0),0);
+   expect(returns,scope+span).toBe(r.income.totals.incomeTax);
+   expect(r.balance.totalAssets).toBe(r.balance.totalLiabilities+r.balance.totalEquity);
+  }
+  const bank=engine.statements(s,{scope:'bank',span:'month'}),group=engine.statements(s,{scope:'consolidated',span:'month'});
+  const line=(r:typeof bank,name:string)=>need(need(r.schedules).lines.find(x=>x.line===name)).amount;
+  expect(line(group,'HI 9')).toBe(group.income.totals.incomeTax);
+  expect(line(bank,'RI 9')).toBe(bank.income.totals.incomeTax);
+  // Both ways of sharing overhead leave the entity’s own totals alone.
+  for(const method of ['revenue','rwa'] as const)expect(engine.profitability(s,{method,span:'month'}).health.length).toBeGreaterThan(3);
+  expect(engine.hash(engine.load(engine.save(s)))).toBe(engine.hash(s));
+  const review=need(s.organization.parent?.review),basis=need(s.bank.capitalBasis);
+  expect(review.capital.deductedLossCarryforwardDta).toBeGreaterThanOrEqual(basis.dta.lossCarryforward);
+  // The same credit on another return is refused.
+  const bytes=engine.save(s);
+  for(const move of [(x:GameState)=>{need(x.organization.parent).tax.credits=need(x.bank.tax.credits);},(x:GameState)=>{need(need(x.entityBooks).children[0]).tax.credits=need(x.bank.tax.credits);},
+   (x:GameState)=>{const t=need(need(x.closes[m]).parent).tax as {credits?:unknown};t.credits=need(x.closes[m]).bank.tax.credits;}]){
+   const x=engine.load(bytes);move(x);
+   expect(()=>engine.load(engine.save(x)),move.toString()).toThrow();
+  }
+ });
+});
 describe('a bank with tax to pay',()=>{
  it('recognizes what its record supports, takes it out of CET1 in full at the bank, and out of risk weights and leverage',()=>{
   let seen=0;

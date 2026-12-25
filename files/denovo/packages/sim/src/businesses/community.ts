@@ -242,7 +242,7 @@ export function bookCommunity(c:Catalog,s:GameState){
  for(const d of s.entityBooks?.communities??[]){
   const p=d.plan;
   if(!p)continue;
-  const w=service(q,p.work.book,p.month,p.cycle,p.luck,fundRulesOf(c)),before=p.reserve,after=reserveOf(q,w.book,p.month,p.cycle);
+  const opening=p.work.book,w=service(q,opening,p.month,p.cycle,p.luck,fundRulesOf(c)),before=p.reserve,after=reserveOf(q,w.book,p.month,p.cycle);
   const j=journal(c,(childOf(s.entityBooks,d.id)??s.bank).ledger,d.id,p.month),phase='feesAndCustomers';
   j(phase,'interest',[[cash,w.loanInterest+w.depositInterest],[loanInterest,-w.loanInterest],[depositInterest,-w.depositInterest]]);
   j(phase,'loan',[[cash,w.principal],[loans,-w.principal]]);
@@ -255,7 +255,7 @@ export function bookCommunity(c:Catalog,s:GameState){
   j(phase,'amortized',[[amortization,w.amortized],[funds,-w.amortized]]);
   p.work=w;p.reserve=after;
   const {b}=agreement(s,d.id);
-  if(w.failed.length)log(s,b,'Failed: '+w.failed.map(id=>named({offer:id,kind:p.work.book.find(h=>h.id===id)?.kind??'deposit'})).join(', ')+'. Lost on deposits '+w.lost+' cents.'+(w.impaired||w.taken.length?' Tax credit funds: '+w.impaired+' cents written off, '+w.taken.reduce((n,t)=>n+t[1],0)+' cents of credits taken back.':''),true);
+  if(w.failed.length)log(s,b,'Failed: '+w.failed.map(id=>named({offer:id,kind:opening.find(h=>h.id===id)?.kind??'deposit'})).join(', ')+'. Lost on deposits '+w.lost+' cents.'+(w.impaired||w.taken.length?' Tax credit funds: '+w.impaired+' cents written off, '+w.taken.reduce((n,t)=>n+t[1],0)+' cents of credits taken back.':''),true);
  }
  publish(c,s,s.meta.monthIndex);
 }
