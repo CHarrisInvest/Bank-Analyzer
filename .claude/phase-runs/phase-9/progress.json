@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 952,
+  "sequence": 953,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-25T11:09:28.361Z"
+    "heartbeat": "2026-12-25T11:12:11.673Z"
   },
   "base": "204a2564c110d888860d9625e2e600e80d657f30",
   "candidate": "dd7bb01a9abbc74e83911fa2ccb35555884dcda6",
@@ -4480,6 +4480,13 @@
       "sha256": "18822e90c5c54327ecd6502c7983d50a3318148db4c306d99df91d62c791d080"
     },
     {
+      "path": "s30-fw3a-handoff.md",
+      "mode": "100644",
+      "blob": "e28bf85b30e1d42d5f4c6fcac52d8f1fcb8015c2",
+      "bytes": 5996,
+      "sha256": "96827bd06941cfc728fb86c8cfe125255b02f03850fd21f5864b8ef24c9ed37d"
+    },
+    {
       "path": "s30-i-brief.md",
       "mode": "100644",
       "blob": "90880507fd53000b6c233edbc42b56efc950bb17",
@@ -5153,7 +5160,8 @@
       "Stage 31 brought onto Stage 30 after its round 1 in side copy m31, ahead of time: READY (s31-m1-handoff.md; tree 9b65de7d; versions 114 and 57; golden hashes hold). To be carried onto Stage 30's commit. It found a wrong ceiling on a view of Stage 30, added to round 2.",
       "Whole-stage round 2 of 2 of Stage 30 handed in READY (unit a 42 minutes, unit b 9; s30-fw2a-handoff.md, s30-fw2b-handoff-2.md). Study now charges what the accounts charge: base case $21.9M, with shared costs $69.1M or $73.1M. Full review by two fresh reviewers r1, r2 on side copy w30d; if it fails, stop and go to the owner.",
       "The owner allowed a third whole-stage correction round for Stage 30 on 25 December 2026, with a recheck limited to the fixes by the same reviewers r1 and r2 (owner-answer-s30-third-round.md, s30-fix-w3.md). In a month with a new holding, money for bills counts to the 15%. fixAttemptsUsed stays at 2, the most the record can hold.",
-      "Stage 31 joined onto Stage 30's round 2 ahead of time: READY (s31-m2-handoff.md, s31-merged-2.patch.txt, on tree 8c0194d9). The joining found three orders on a title company accepted at signing and refused later; sent to its builder (the second session) before its full review, 25 December 2026, 11:01 UTC."
+      "Stage 31 joined onto Stage 30's round 2 ahead of time: READY (s31-m2-handoff.md, s31-merged-2.patch.txt, on tree 8c0194d9). The joining found three orders on a title company accepted at signing and refused later; sent to its builder (the second session) before its full review, 25 December 2026, 11:01 UTC.",
+      "Stage 30 round 3: the four points handed in READY at 11:12 UTC, 24 minutes with the restart inside (s30-fw3a-handoff.md). The Concentrations screen's total, reported there, sent back as part of point 1."
     ],
     "assumptions": [],
     "reviewFindings": [
@@ -5172,7 +5180,8 @@
       "Source checks with the owner: those carried from Stages 28 and 29; the tax credit rules of Stage 30.",
       "STATUS in the tree carries the verified Stage 29 receipt, the one pending edit at the stage boundary.",
       "Stage 32 is built and waits in side/s32 for its full review after 30 and 31.",
-      "Before the owner: Stage 30 point 5 (s30-point5.md): the load check alone now (A, recommended) and the capital figure in Stage 34, or the figure now (B)."
+      "Before the owner: Stage 30 point 5 (s30-point5.md): the load check alone now (A, recommended) and the capital figure in Stage 34, or the figure now (B).",
+      "For Stage 34, all from before Stage 30, found in its round 3: the examiners' classified loans and the assessment's nonperforming loans leave out late loans of the fund, asset-based and warehouse desks; leases are in none of Workouts, Credit quality and Loans kept one by one (by reading); a suspended securitization office with a bill unpaid was refused its owner's money in every run (seen, not traced); swapOffice reaches the refused save of point 5 too."
     ],
     "blockers": [],
     "wholeStagePass": false,
@@ -5181,8 +5190,8 @@
     "ciCheck": null,
     "nextAction": "Unit a's builder makes round 3 (s30-fix-w3.md); then GitHub, then r1 and r2 recheck the fixes and what they touch"
   },
-  "parent": "5f0bd2b7f6709bd2e9d8a6a00dfeab8c5fcea965",
+  "parent": "1860ceefe9285c3d49a6eabf61adb6de242f8025",
   "event": "save",
-  "nonce": "ffcb6ac3-71b9-48db-bb2f-070a6bc0a812",
-  "recordedAt": "2026-12-25T11:09:28.361Z"
+  "nonce": "b85c27a1-9042-4ae7-a618-31af9e643ea8",
+  "recordedAt": "2026-12-25T11:12:11.673Z"
 }
