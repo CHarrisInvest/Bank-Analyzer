@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1083,
+  "sequence": 1084,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-25T21:35:55.599Z"
+    "heartbeat": "2026-12-25T21:40:43.820Z"
   },
   "base": "41129b21476af8cee75165e01edf85c3249983b5",
   "candidate": "4956299887f6c6e5ebb972784c1b401c3cb1a731",
@@ -3219,6 +3219,13 @@
       "sha256": "2fe34abd0440eebdc19c7e29bfb79e30b0df1d7c40ea2340eba48ff43f80963d"
     },
     {
+      "path": "s29-crash-again.md",
+      "mode": "100644",
+      "blob": "a58007abfb7140751434df2132ef033d9fd94684",
+      "bytes": 1307,
+      "sha256": "fc39382b5c9ce858b6861ef7d7fa50d9bb27f485c5ab48e0db164932027ce724"
+    },
+    {
       "path": "s29-d-brief.md",
       "mode": "100644",
       "blob": "8824c7a1cc19f2437b2bd4ed5b3996fb0ac71462",
@@ -5165,6 +5172,13 @@
       "sha256": "666f89c3b9afcbfdb1b2473dd66791b7d33a1727b1629423cb5707613f054889"
     },
     {
+      "path": "s33-suite-e.md",
+      "mode": "100644",
+      "blob": "60ca9c812c3c8f3b56c70e9560111194d8c1e40a",
+      "bytes": 58089,
+      "sha256": "baa1b60b5ebb8e6f2991ceef20c0c42f423b11a537120236e8725666007c7921"
+    },
+    {
       "path": "s33-u1-checkpoint.md",
       "mode": "100644",
       "blob": "9ca2b37dfe7e16127fb9c87ef483d821a955277f",
@@ -5310,6 +5324,13 @@
       "blob": "768f356ae6008362f6f2fb60f3f04ef067f62481",
       "bytes": 16396,
       "sha256": "969e7a6bdc01624d2bad114d809ef1e87cabfb7ac035a371825710dfc3d670fa"
+    },
+    {
+      "path": "s34-p1-handoff-c.md",
+      "mode": "100644",
+      "blob": "2924cd4edbcee831cb21ba4dd87b4cd264a10822",
+      "bytes": 18249,
+      "sha256": "47a081f1ff910c0afb3c32a68d51bad5a7112f3d1f0d2950e7f3ead9f77b77ca"
     },
     {
       "path": "s34-p1-handoff.md",
@@ -5665,8 +5686,8 @@
     "ciCheck": null,
     "nextAction": "Watch the six jobs of run 51851446076, then DONE and Stage 33"
   },
-  "parent": "4170e54c68a101339b64db538e48007643d4eba7",
+  "parent": "9b209b0d2e705e410514708e121b2861004a68b4",
   "event": "save",
-  "nonce": "42c6c165-b98f-445a-a5f4-d033c66eacf0",
-  "recordedAt": "2026-12-25T21:35:55.599Z"
+  "nonce": "5ccf0a48-44e4-4b0f-bd97-5d81232aab03",
+  "recordedAt": "2026-12-25T21:40:43.820Z"
 }
