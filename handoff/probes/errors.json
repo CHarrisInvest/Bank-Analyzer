@@ -1,0 +1,358 @@
+[
+ {
+  "name": "caps of a month together",
+  "file": "packages/sim/src/shocks/effects.ts",
+  "from": "damage: Math.min(1, (hits[known] as Hit).damage + damage)",
+  "to": "damage: (hits[known] as Hit).damage + damage",
+  "tests": [
+   "packages/sim/test/shocks-money.test.ts"
+  ]
+ },
+ {
+  "name": "jobs cap",
+  "file": "packages/sim/src/shocks/effects.ts",
+  "from": "Math.min(jobs.unemployment.most, jobs.unemployment.perShare * damage)",
+  "to": "jobs.unemployment.perShare * damage",
+  "tests": [
+   "packages/sim/test/shocks-draw.test.ts"
+  ]
+ },
+ {
+  "name": "income dip in logs",
+  "file": "packages/sim/src/shocks/effects.ts",
+  "from": "log1p(-Math.min(jobs.income.most",
+  "to": "(-Math.min(jobs.income.most",
+  "tests": [
+   "packages/sim/test/shocks-draw.test.ts"
+  ]
+ },
+ {
+  "name": "last month of aid",
+  "file": "packages/sim/src/shocks/effects.ts",
+  "from": "k >= first && k <= last ? 1",
+  "to": "k >= first && k < last ? 1",
+  "tests": [
+   "packages/sim/test/shocks-money.test.ts"
+  ]
+ },
+ {
+  "name": "aid leaves",
+  "file": "packages/sim/src/shocks/effects.ts",
+  "from": "part(aid.in) - part(aid.out)",
+  "to": "part(aid.in)",
+  "tests": [
+   "packages/sim/test/shocks-money.test.ts",
+   "packages/sim/test/shocks-forecast.test.ts"
+  ]
+ },
+ {
+  "name": "no more leaves than is held",
+  "file": "packages/sim/src/shocks/effects.ts",
+  "from": "Math.max(-1, dollars / total)",
+  "to": "dollars / total",
+  "tests": [
+   "packages/sim/test/shocks-money.test.ts"
+  ]
+ },
+ {
+  "name": "last month of rebuilding",
+  "file": "packages/sim/src/shocks/effects.ts",
+  "from": "k >= months[0] && k <= months[1] ?",
+  "to": "k >= months[0] && k < months[1] ?",
+  "tests": [
+   "packages/sim/test/shocks-money.test.ts"
+  ]
+ },
+ {
+  "name": "way back from the dip",
+  "file": "packages/sim/src/shocks/effects.ts",
+  "from": "- (k > 0 ? pow(kept, k - 1) : 0)",
+  "to": "",
+  "tests": [
+   "packages/sim/test/shocks-money.test.ts",
+   "packages/sim/test/shocks-forecast.test.ts"
+  ]
+ },
+ {
+  "name": "most that fall behind",
+  "file": "packages/sim/src/shocks/effects.ts",
+  "from": "Math.min(late.most, damage * (realProperty",
+  "to": "(damage * (realProperty",
+  "tests": [
+   "packages/sim/test/shocks-money.test.ts"
+  ]
+ },
+ {
+  "name": "remote loans of other banks",
+  "file": "packages/sim/src/shocks/effects.ts",
+  "from": "+ (state.remoteShare[b * M + m] as number) * (away[m] as number)",
+  "to": "",
+  "tests": [
+   "packages/sim/test/shocks-industry.test.ts"
+  ]
+ },
+ {
+  "name": "rows kept to the last month",
+  "file": "packages/sim/src/shocks/disasters.ts",
+  "from": "row.month >= from)",
+  "to": "row.month > from)",
+  "tests": [
+   "packages/sim/test/shocks-save.test.ts"
+  ]
+ },
+ {
+  "name": "buildings grow with income",
+  "file": "packages/sim/src/shocks/disasters.ts",
+  "from": "(then / opening)",
+  "to": "(1)",
+  "tests": [
+   "packages/sim/test/shocks-save.test.ts",
+   "packages/sim/test/shocks-draw.test.ts"
+  ]
+ },
+ {
+  "name": "a forecast keeps its own counties",
+  "file": "packages/sim/src/shocks/disasters.ts",
+  "from": "counties.has(row.county)",
+  "to": "row.county >= 0",
+  "tests": [
+   "packages/sim/test/shocks-forecast.test.ts"
+  ]
+ },
+ {
+  "name": "a record too long",
+  "file": "packages/sim/src/shocks/shocks-validation.ts",
+  "from": "return at === struck.length ? null : wrong;",
+  "to": "return null;",
+  "tests": [
+   "packages/sim/test/shocks-save.test.ts"
+  ]
+ },
+ {
+  "name": "a mark on a quiet month",
+  "file": "packages/sim/src/shocks/shocks-validation.ts",
+  "from": "if (!events.length) return wrong;",
+  "to": "",
+  "tests": [
+   "packages/sim/test/shocks-save.test.ts"
+  ]
+ },
+ {
+  "name": "value checked",
+  "file": "packages/sim/src/shocks/shocks-validation.ts",
+  "from": " && a.value === b.value",
+  "to": "",
+  "tests": [
+   "packages/sim/test/shocks-save.test.ts"
+  ]
+ },
+ {
+  "name": "no draw on a given economy",
+  "file": "packages/sim/src/game/month/economy.ts",
+  "from": "if (live && !work.driven) work.storms = strikes;",
+  "to": "if (live) work.storms = strikes;",
+  "tests": [
+   "packages/sim/test/shocks-forecast.test.ts"
+  ]
+ },
+ {
+  "name": "lending does not see the dip",
+  "file": "packages/sim/src/game/month/markets.ts",
+  "from": "steady[county] = (steady[county] as number) - swing",
+  "to": "steady[county] = (steady[county] as number)",
+  "tests": [
+   "packages/sim/test/shocks-forecast.test.ts"
+  ]
+ },
+ {
+  "name": "a tenth in trouble, other banks",
+  "file": "packages/sim/src/industry/credit.ts",
+  "from": "troubled += hit * env.struck.troubled;",
+  "to": "troubled += hit;",
+  "tests": [
+   "packages/sim/test/shocks-industry.test.ts"
+  ]
+ },
+ {
+  "name": "aid is no growth in a projection",
+  "file": "packages/sim/src/markets/guest.ts",
+  "from": "return amount !== 0 && others > 0",
+  "to": "return amount === 0 && others > 0",
+  "tests": [
+   "packages/sim/test/shocks-forecast.test.ts"
+  ]
+ },
+ {
+  "name": "a held bank refuses aid",
+  "file": "packages/sim/src/markets/clearing.ts",
+  "from": "const grown = total * (1 + growth) + extraMoney;",
+  "to": "const grown = total * (1 + growth);",
+  "tests": [
+   "packages/sim/test/shocks-money.test.ts",
+   "packages/sim/test/shocks-industry.test.ts"
+  ]
+ },
+ {
+  "name": "rebuilding is lent",
+  "file": "packages/sim/src/markets/clearing.ts",
+  "from": "* season + rebuilt;",
+  "to": "* season;",
+  "tests": [
+   "packages/sim/test/shocks-money.test.ts"
+  ]
+ },
+ {
+  "name": "owners bear 40%",
+  "file": "packages/sim/src/shocks/disasters.ts",
+  "from": "1 - config.insurer.catastrophe.insured",
+  "to": "1",
+  "tests": [
+   "packages/sim/test/shocks-credit.test.ts",
+   "packages/sim/test/shocks-offices.test.ts"
+  ]
+ },
+ {
+  "name": "real property alone",
+  "file": "packages/sim/src/shocks/damage.ts",
+  "from": "if (!value || real[p] !== 1 ||",
+  "to": "if (!value ||",
+  "tests": [
+   "packages/sim/test/shocks-credit.test.ts"
+  ]
+ },
+ {
+  "name": "own loan by its own county",
+  "file": "packages/sim/src/shocks/damage.ts",
+  "from": "before * (1 - uninsured * inCounty(loan.county))",
+  "to": "before",
+  "tests": [
+   "packages/sim/test/shocks-credit.test.ts"
+  ]
+ },
+ {
+  "name": "foreclosing falls",
+  "file": "packages/sim/src/shocks/damage.ts",
+  "from": "(workouts.foreclosing[p] as number) * (1 - lost)",
+  "to": "(workouts.foreclosing[p] as number)",
+  "tests": [
+   "packages/sim/test/shocks-credit.test.ts"
+  ]
+ },
+ {
+  "name": "property of its own",
+  "file": "packages/sim/src/shocks/damage.ts",
+  "from": "property.value * (1 - uninsured * inCounty(property.county))",
+  "to": "property.value",
+  "tests": [
+   "packages/sim/test/shocks-credit.test.ts"
+  ]
+ },
+ {
+  "name": "pool of property",
+  "file": "packages/sim/src/shocks/damage.ts",
+  "from": "(1 - uninsured * (damage.destroyed[p] as number))",
+  "to": "1",
+  "tests": [
+   "packages/sim/test/shocks-credit.test.ts"
+  ]
+ },
+ {
+  "name": "single loan struck",
+  "file": "packages/sim/src/bank/material.ts",
+  "from": "} else if (storm && struck < storm.single(loan)) {",
+  "to": "} else if (storm && struck < 0) {",
+  "tests": [
+   "packages/sim/test/shocks-credit.test.ts"
+  ]
+ },
+ {
+  "name": "cover moved",
+  "file": "packages/sim/src/bank/loan-book.ts",
+  "from": "loan.cover *= plan.struck.cover(loan);",
+  "to": "loan.cover *= 1;",
+  "tests": [
+   "packages/sim/test/shocks-credit.test.ts"
+  ]
+ },
+ {
+  "name": "struck share of the paying",
+  "file": "packages/sim/src/credit/delinquency.ts",
+  "from": "whole((performing - trouble - miss) * struck)",
+  "to": "whole(held * struck)",
+  "tests": [
+   "packages/sim/test/shocks-credit.test.ts"
+  ]
+ },
+ {
+  "name": "troubled share",
+  "file": "packages/sim/src/credit/delinquency.ts",
+  "from": "whole(hit * workout.struck.troubled)",
+  "to": "whole(hit)",
+  "tests": [
+   "packages/sim/test/shocks-credit.test.ts"
+  ]
+ },
+ {
+  "name": "shut offices",
+  "file": "packages/sim/src/game/premises.ts",
+  "from": "if (!shut.has(office.id)) worth[k]",
+  "to": "worth[k]",
+  "tests": [
+   "packages/sim/test/shocks-offices.test.ts"
+  ]
+ },
+ {
+  "name": "no renewals at a shut office",
+  "file": "packages/sim/src/markets/clearing.ts",
+  "from": "officesShut(guest, k) ? 0 : guestLoanPull",
+  "to": "guestLoanPull",
+  "tests": [
+   "packages/sim/test/shocks-offices.test.ts"
+  ]
+ },
+ {
+  "name": "month it opens again",
+  "file": "packages/sim/src/shocks/offices.ts",
+  "from": "month >= until) continue",
+  "to": "month > until) continue",
+  "tests": [
+   "packages/sim/test/shocks-offices.test.ts"
+  ]
+ },
+ {
+  "name": "office opened after",
+  "file": "packages/sim/src/shocks/offices.ts",
+  "from": "&& office.opened <= hit.month) shut",
+  "to": "&& office.opened <= month) shut",
+  "tests": [
+   "packages/sim/test/shocks-offices.test.ts"
+  ]
+ },
+ {
+  "name": "repairs at the bank’s part",
+  "file": "packages/sim/src/shocks/offices.ts",
+  "from": "* damage * uninsured);",
+  "to": "* damage);",
+  "tests": [
+   "packages/sim/test/shocks-offices.test.ts"
+  ]
+ },
+ {
+  "name": "satisfaction by part of deposits",
+  "file": "packages/sim/src/game/month/incidents.ts",
+  "from": "retail * offices.customers",
+  "to": "retail",
+  "tests": [
+   "packages/sim/test/shocks-offices.test.ts"
+  ]
+ },
+ {
+  "name": "year of losses",
+  "file": "packages/sim/src/game/incidents.ts",
+  "from": "record.base + record.tail + storms",
+  "to": "record.base + record.tail",
+  "tests": [
+   "packages/sim/test/shocks-offices.test.ts"
+  ]
+ }
+]
