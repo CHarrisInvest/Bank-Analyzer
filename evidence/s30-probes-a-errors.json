@@ -1,0 +1,274 @@
+[
+ {
+  "name": "limit a cent loose",
+  "file": "packages/sim/src/businesses/community.ts",
+  "from": " return holderOf(b.terms.line)==='parentSub'||welfareCount(c,copy).total<=capOf(c,s);",
+  "to": " return holderOf(b.terms.line)==='parentSub'||welfareCount(c,copy).total<=capOf(c,s)+1;",
+  "tests": [
+   "packages/sim/test/community-limit.test.ts"
+  ]
+ },
+ {
+  "name": "limit binds the holding company",
+  "file": "packages/sim/src/businesses/community.ts",
+  "from": " return holderOf(b.terms.line)==='parentSub'||welfareCount",
+  "to": " return welfareCount",
+  "tests": [
+   "packages/sim/test/community-limit.test.ts"
+  ]
+ },
+ {
+  "name": "limit not asked again at 11a",
+  "file": "packages/sim/src/businesses/community.ts",
+  "from": "over:signing&&holder!=='parentSub'&&welfareCount(c,s).total>capOf(c,s)",
+  "to": "over:false",
+  "tests": [
+   "packages/sim/test/community-limit.test.ts"
+  ]
+ },
+ {
+  "name": "corporation counted twice",
+  "file": "packages/sim/src/businesses/community.ts",
+  "from": "  within+=Math.max(money,held);",
+  "to": "  within+=money+held;",
+  "tests": [
+   "packages/sim/test/community-limit.test.ts"
+  ]
+ },
+ {
+  "name": "promises left out of the count",
+  "file": "packages/sim/src/businesses/community-book.ts",
+  "from": "export const committed=(book:readonly Holding[])=>add(book,h=>h.balance+unfunded(h));",
+  "to": "export const committed=(book:readonly Holding[])=>add(book,h=>h.balance);",
+  "tests": [
+   "packages/sim/test/community-book.test.ts",
+   "packages/sim/test/community-limit.test.ts"
+  ]
+ },
+ {
+  "name": "money for the corporation past the limit",
+  "file": "packages/sim/src/businesses/community.ts",
+  "from": " return total>capOf(c,s)&&total>before;",
+  "to": " return false;",
+  "tests": [
+   "packages/sim/test/community-limit.test.ts"
+  ]
+ },
+ {
+  "name": "money that only pays for promises refused",
+  "file": "packages/sim/src/businesses/community.ts",
+  "from": " return total>capOf(c,s)&&total>before;",
+  "to": " return total>capOf(c,s);",
+  "tests": [
+   "packages/sim/test/community-limit.test.ts"
+  ]
+ },
+ {
+  "name": "cap rounded",
+  "file": "packages/sim/src/businesses/community.ts",
+  "from": " return lots*bps+Math.floor((total-lots*1e4)*bps/1e4);",
+  "to": " return lots*bps+Math.round((total-lots*1e4)*bps/1e4);",
+  "tests": [
+   "packages/sim/test/community-limit.test.ts"
+  ]
+ },
+ {
+  "name": "loan never matures",
+  "file": "packages/sim/src/businesses/community-book.ts",
+  "from": "age>=h.months?balance:",
+  "to": "age>h.months?balance:",
+  "tests": [
+   "packages/sim/test/community-book.test.ts"
+  ]
+ },
+ {
+  "name": "principal during the draws",
+  "file": "packages/sim/src/businesses/community-book.ts",
+  "from": "=>age<=quiet(q,h)?0:",
+  "to": "=>age<quiet(q,h)?0:",
+  "tests": [
+   "packages/sim/test/community-book.test.ts"
+  ]
+ },
+ {
+  "name": "interest from a failed fund",
+  "file": "packages/sim/src/businesses/community-book.ts",
+  "from": "   if(h.late||h.owed){",
+  "to": "   if(h.late){",
+  "tests": [
+   "packages/sim/test/community-book.test.ts"
+  ]
+ },
+ {
+  "name": "charge-off twice",
+  "file": "packages/sim/src/businesses/community-book.ts",
+  "from": "    if(h.late===late){const gone",
+  "to": "    if(h.late>=late){const gone",
+  "tests": [
+   "packages/sim/test/community-book.test.ts"
+  ]
+ },
+ {
+  "name": "insured part lost",
+  "file": "packages/sim/src/businesses/community-book.ts",
+  "from": "const paid=Math.min(insured,h.balance)",
+  "to": "const paid=0*Math.min(insured,h.balance)",
+  "tests": [
+   "packages/sim/test/community-book.test.ts"
+  ]
+ },
+ {
+  "name": "failed deposit back a month early",
+  "file": "packages/sim/src/businesses/community-book.ts",
+  "from": "    if(h.late>workout){",
+  "to": "    if(h.late>=workout){",
+  "tests": [
+   "packages/sim/test/community-book.test.ts"
+  ]
+ },
+ {
+  "name": "draw a month early",
+  "file": "packages/sim/src/businesses/community-book.ts",
+  "from": "Math.floor((month-h.opened)/q.loan.interval)+1);",
+  "to": "Math.floor((month-h.opened+1)/q.loan.interval)+1);",
+  "tests": [
+   "packages/sim/test/community-book.test.ts"
+  ]
+ },
+ {
+  "name": "draw without the cash",
+  "file": "packages/sim/src/businesses/community-book.ts",
+  "from": "  if(n>raw){missed+=n;return h;}",
+  "to": "",
+  "tests": [
+   "packages/sim/test/community-book.test.ts"
+  ]
+ },
+ {
+  "name": "new holdings while a draw waits",
+  "file": "packages/sim/src/businesses/community-book.ts",
+  "from": "missed?'Draws waiting for cash':",
+  "to": "",
+  "tests": [
+   "packages/sim/test/community-book.test.ts"
+  ]
+ },
+ {
+  "name": "corporation promises more than it has",
+  "file": "packages/sim/src/businesses/community-book.ts",
+  "from": "const firsts=add(deals,d=>first(d.amount,d.offer.draws)),needs=x.own?",
+  "to": "const firsts=add(deals,d=>first(d.amount,d.offer.draws)),needs=!x.own?",
+  "tests": [
+   "packages/sim/test/community-book.test.ts"
+  ]
+ },
+ {
+  "name": "part of an order taken",
+  "file": "packages/sim/src/businesses/community-book.ts",
+  "from": "  if(why||!o)refusals.push({offer:t.offer,by:'order',reason:why});",
+  "to": "  if(!o)refusals.push({offer:t.offer,by:'order',reason:why});",
+  "tests": [
+   "packages/sim/test/community-book.test.ts"
+  ]
+ },
+ {
+  "name": "promised cash taken home",
+  "file": "packages/sim/src/businesses/settle.ts",
+  "from": " - earmarked(s.entityBooks, x.scope);",
+  "to": ";",
+  "tests": [
+   "packages/sim/test/community-cash.test.ts"
+  ]
+ },
+ {
+  "name": "severance every month",
+  "file": "packages/sim/src/businesses/community.ts",
+  "from": " const payroll=stage==='after'?0:",
+  "to": " const payroll=stage==='after'?wages:",
+  "tests": [
+   "packages/sim/test/community-cash.test.ts"
+  ]
+ },
+ {
+  "name": "allowance not in the tax difference",
+  "file": "packages/sim/src/bank/tax.ts",
+  "from": "(bank.community?.allowance??0)+propertyWrittenDown",
+  "to": "propertyWrittenDown",
+  "tests": [
+   "packages/sim/test/community-readers.test.ts"
+  ]
+ },
+ {
+  "name": "deposits weighed whole",
+  "file": "packages/sim/src/businesses/community-book.ts",
+  "from": "weight:q.weights.deposit}",
+  "to": "weight:1}",
+  "tests": [
+   "packages/sim/test/community-book.test.ts",
+   "packages/sim/test/community-readers.test.ts"
+  ]
+ },
+ {
+  "name": "group misses the corporation",
+  "file": "packages/sim/src/corporate/capital.ts",
+  "from": ", ...(books.community ?? [])]",
+  "to": "]",
+  "tests": [
+   "packages/sim/test/community-readers.test.ts"
+  ]
+ },
+ {
+  "name": "undrawn missing from the leverage test",
+  "file": "packages/sim/src/bank/capital.ts",
+  "from": " + (bank.community ? bank.community.unfunded + bank.community.promisedBelow : 0)",
+  "to": "",
+  "tests": [
+   "packages/sim/test/community-readers.test.ts"
+  ]
+ },
+ {
+  "name": "deposits no earning asset",
+  "file": "packages/sim/src/game/reporting.ts",
+  "from": "\n    + balance(catalog.config.community.accounts.deposits);",
+  "to": ";",
+  "tests": [
+   "packages/sim/test/community-readers.test.ts"
+  ]
+ },
+ {
+  "name": "late loans missing from the group check",
+  "file": "packages/sim/src/corporate/validation.ts",
+  "from": "+(row.bank.community?.allowance??0) ||",
+  "to": " ||",
+  "tests": [
+   "packages/sim/test/community-cash.test.ts"
+  ]
+ },
+ {
+  "name": "tax paid without cash",
+  "file": "packages/sim/src/businesses/settle.ts",
+  "from": " || s.entityBooks?.communities?.some((d) => d.id === x.scope);",
+  "to": ";",
+  "tests": [
+   "packages/sim/test/community-cash.test.ts"
+  ]
+ },
+ {
+  "name": "register not checked on load",
+  "file": "packages/sim/src/businesses/community-validation.ts",
+  "from": "!same(r.book,h.book)||",
+  "to": "",
+  "tests": [
+   "packages/sim/test/community-cash.test.ts"
+  ]
+ },
+ {
+  "name": "offers taken twice by two desks",
+  "file": "packages/sim/src/businesses/community-book.ts",
+  "from": "  if(i%desks!==desk||u()",
+  "to": "  if(u()",
+  "tests": [
+   "packages/sim/test/community-book.test.ts"
+  ]
+ }
+]

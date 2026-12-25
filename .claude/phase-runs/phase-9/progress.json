@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 854,
+  "sequence": 855,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-25T02:00:55.774Z"
+    "heartbeat": "2026-12-25T02:05:55.729Z"
   },
   "base": "204a2564c110d888860d9625e2e600e80d657f30",
   "candidate": "3f0147cbcf56582e211aa17773b7bd2379d87ef0",
@@ -4067,6 +4067,20 @@
       "sha256": "7e2133f4e14af23e22d1475485db5bf0a4d214ad0593f1af87ab48880097ec5f"
     },
     {
+      "path": "s30-a1-handoff.md",
+      "mode": "100644",
+      "blob": "4d6be99f4cecfcf087c3971db656638063f97968",
+      "bytes": 10925,
+      "sha256": "cb8ef4be1726d39690ea5a1381ce35a3ff085b81570367968198cb9bbd981d73"
+    },
+    {
+      "path": "s30-b-orders.md",
+      "mode": "100644",
+      "blob": "dce03063e9955f13ec8bbf0b47aa6e54171bde70",
+      "bytes": 1934,
+      "sha256": "56852697e29a580f7b88f7209c756459ce3b636c1a64a22653aa4d8fee7aaef3"
+    },
+    {
       "path": "s30-brief.md",
       "mode": "100644",
       "blob": "92e8acbaf21eeadf297477ee4a92cb44960a131d",
@@ -4079,6 +4093,27 @@
       "blob": "2662756196dfad8beb95825a6ae587e58f79b87f",
       "bytes": 14085,
       "sha256": "b5dc01e79de4c6fe77a5c6a332835dd55891ad2d1ada675b07599d53de2a5ae0"
+    },
+    {
+      "path": "s30-design-a.md",
+      "mode": "100644",
+      "blob": "d9149a54c898173f2528740774f0727a0fe6690a",
+      "bytes": 5926,
+      "sha256": "c470959199852e9292994d03f21ad9a15843156af6965f10c57a8607a9f9b399"
+    },
+    {
+      "path": "s30-probes-a-errors.json",
+      "mode": "100644",
+      "blob": "f4773551839efd782e0e96c4a51d87fc41c2d539",
+      "bytes": 7926,
+      "sha256": "3af50513f5a0bed9446c93fe0fef62d5f8f6db8e25c1500711824293b26d9a7a"
+    },
+    {
+      "path": "s30-probes-a-play.txt",
+      "mode": "100644",
+      "blob": "1c2e018cd6d679ed4c72e9fda4ba99f00f92d898",
+      "bytes": 2207,
+      "sha256": "5db331f43c42a14e9026e9d2329f104cc49e3caa938ec4f6383658099c649352"
     },
     {
       "path": "s31-lessons.md",
@@ -4365,14 +4400,15 @@
     "stage": 30,
     "stageBase": "204a2564c110d888860d9625e2e600e80d657f30",
     "lastApprovedStage": 29,
-    "status": "PLANNED",
-    "unit": "a: routes, CDFI money, the 15% limit",
+    "status": "BUILDING",
+    "unit": "b: tax credits, CRA, study",
     "role": "builder",
     "completedUnits": [],
     "fixAttemptsUsed": 0,
     "checks": [],
     "decisions": [
-      "Owner, 24 December 2026: the bank holds tax-credit investments itself; the 15% limit covers the bank and its subsidiaries only; 7.5.10 amended (owner-answers-s30-s31.md). Stage 30 in two units; unit b has an early review. Stage 31 is built in a second session at the same time (s31-session.md)."
+      "Owner, 24 December 2026: the bank holds tax-credit investments itself; the 15% limit covers the bank and its subsidiaries only; 7.5.10 amended (owner-answers-s30-s31.md). Stage 30 in two units; unit b has an early review. Stage 31 is built in a second session at the same time (s31-session.md).",
+      "Unit a of Stage 30 built (s30-a1-handoff.md), READY after 45 minutes; full suite and probes on GitHub. Unit b started on it by a new builder, with an early review of its tax design and pure schedule before they are wired in."
     ],
     "assumptions": [],
     "reviewFindings": [],
@@ -4387,10 +4423,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Builder of unit a on the main tree (s30-brief.md, s30-a-orders.md)"
+    "nextAction": "GitHub suite of unit a; unit b builder to its first checkpoint, then the early review"
   },
-  "parent": "86c925cb5520992faf49ab2afe29eb84faa76981",
+  "parent": "9a8c7f68af4d9f2a6416e5964183cd6bffd7f2c7",
   "event": "save",
-  "nonce": "fff1dcc9-7049-4438-a6fb-49eb032f3899",
-  "recordedAt": "2026-12-25T02:00:55.774Z"
+  "nonce": "bd95a632-d2fa-4a54-94dc-1eaab6a3d24f",
+  "recordedAt": "2026-12-25T02:05:55.729Z"
 }

@@ -1,0 +1,9 @@
+# Stage 30, unit b: tax-credit investments (LIHTC, NMTC), and everything the stage still owes
+Checklist sections B and C and every row not met by unit a (`a1-handoff.md`, "Seams for [b]" and "Left to [b]"). The owner's answers at the checklist's foot stand over the rest: the bank itself holds these investments, on its own return; nothing passes between returns; 7.5.10 amended so that real holdings count first and nothing is paid twice.
+1. First, and in this order: (a) `s30/design-b.md`, two pages at most: the credit schedule, how a credit is used once (year earned, yearly limit, carried forward with its year, lapse, recapture), proportional amortization inside tax expense, the passed-through losses, impairment, what is deferred, the capital deduction for carried credits,
+   each new balance in each reader, what the save must prove; every silent figure with its reason, fixed before any result. (b) The schedule and the use of credits as pure functions with their tests, worked by hand to the cent, wired into nothing. (c) Then write `s30/b0-handoff.md`, stop and say CHECKPOINT: an early review reads
+   these two before they touch the shared tax calculation.
+2. After my word: wire it in. `accrueReturns` and what every return shares must come out the same to the cent for a bank that holds no credit, and for every other entity always.
+3. Then impairment, compliance failure, the CRA level, the community brand, sale and conversion values, the study with its bands (reasons and bands frozen before the first run; misses kept), group reconciliation, exits, and `--community-example` with all of it.
+Lessons of Stage 29 in lessons 17 and 18: every payment with no cash, a tax or a recapture that falls due then among them; events in one month and a month apart; unit a found by searching no game in which a CDC's tax waited: try to reach it by play, not by hand.
+Hand over `s30/b1-handoff.md` and the whole `s30/probes/`.
