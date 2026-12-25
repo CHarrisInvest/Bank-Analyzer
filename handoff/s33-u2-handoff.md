@@ -42,7 +42,9 @@ The inherited allowance holds nothing against a loan that has only missed a paym
 | 3% | 6% | 5% | 1%, as usual |
 | 10% | 24% | 17% | 2% |
 
-(An upper estimate, on the invented market.) The allowance still rises, but in a bad storm by less than it should. **I left it as it is**: the rule belongs to every game, and changing it would move games that must match the base. My recommendation: reserve such loans like paying ones, for every game, as a change of its own that the owner approves; the other course is to do so only for storm months. Until then a severe storm shows its full reserve about two months late.
+(An upper estimate, on the invented market.) The allowance still rises, but in a bad storm by less than it should. **It is left as it is in this stage**: the rule belongs to every game, and changing it here would break the proof that Stage 33 with storms off is the base to the cent.
+
+**The owner's decision, 25 December 2026** (asked in this session's chat; “Handle as recommended”): loans one payment behind are to be reserved like paying ones, in every game, as a separate change with its own before and after comparison. The owner also asked whether now or later is better. The builder's advice: not in Stage 33, but directly after it lands and before Stage 34, whose long games with combined shocks should be measured on the corrected reserve. It moves every game with loans, so it needs its own re-pins, `RULE_VERSION`, and the fixed checks and calibrations run again. Which stage or commit carries it is the coordinator's to place. For OWNER_DECISIONS and STATUS at landing.
 
 ## Offices (`shocks/offices.ts`, `game/premises.ts`, `game/month/incidents.ts`)
 - Which offices are shut is worked out from the record; nothing is kept. `syncGuest` counts a shut office as worth nothing; where all in a county are shut the bank wins no deposits and no loans there. A test found that existing borrowers still renewed at a shut office; the engine was corrected (`officesShut`).
