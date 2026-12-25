@@ -361,15 +361,15 @@ describe('a swaps office left owing its bill for ten years',()=>{
  // 2026-12-25, Stage 34, repair 4 (the owner): what the office owes is back in the bank's risk-weighted assets, so Treasury's row no longer
  // falls below nothing, as it did here for more than 48 months. What the repair promises is held in its place: no row is ever below nothing.
  it('loads every month, the accounts by line still tie, and no row is ever below nothing',()=>{
-  let s=owing(),lacking=0;
+  let s=owing();const debts:number[]=[];
   while(month(s)<132){
    play(s);
    if(month(s)%12===0)s=swaps.load(swaps.save(s));else expect(businessProblem(c,s)).toBeNull();
-   if(classTotal(c,need(s.entityBooks?.children[0]).ledger.balances,'equity')<0)lacking++;
+   debts[month(s)-1]=Math.max(0,-classTotal(c,need(s.entityBooks?.children[0]).ledger.balances,'equity'));
   }
   const rows=(m:number)=>unpack(c,need(s.management.history[m])),treasury=(m:number)=>need(rows(m).find(r=>r.line==='alm'));
-  // The office is worth less than nothing for years, and every row stands at nothing or above it throughout.
-  expect(lacking).toBeGreaterThan(48);
+  // It is still the scene meant: for years Treasury's row would be below nothing without what the office owes. With it, every row stands at nothing or above.
+  expect(debts.filter((owed,m)=>treasury(m).rwa-owed<0).length).toBeGreaterThan(48);
   for(let m=13;m<132;m++)expect(rows(m).filter(r=>r.capital<0||r.rwa<0),String(m)).toEqual([]);
   const child=need(s.entityBooks?.children[0]),last=need(s.entityBooks?.swaps?.[0]?.history.at(-1));
   expect(-Number(child.ledger.balances[leafOf(c.chart,c.roles.accruedExpenses)])).toBe(last.unpaid);
