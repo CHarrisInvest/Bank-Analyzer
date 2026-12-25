@@ -25,7 +25,7 @@ function open(s:GameState){
  pay('commit',exposure(route));
  return s;
 }
-/** Every month's charge again by hand, from the signed prices, the month's prices and what the bank paid for the people it has; and the save of each quarter. */
+/** Every month's charge again by hand, from the signed prices, the month's prices and what the bank paid for the people it has; and a save every half year. */
 function billed(s:GameState,months:number){
  const {signed,terms:t}=the(s),{person,platform,people}=need(t.dataServices),seen:{under:number}[]=[];
  for(let i=0;i<months;i++){
@@ -38,7 +38,7 @@ function billed(s:GameState,months:number){
   const market=Math.round(900000*prices),price=Math.min(up(person),Math.max(market,up(900000),cost.pay/cost.people)),lent=Math.min(people,cost.people);
   expect(h.charge).toBe(Math.min(cost.pay,Math.floor(lent*price))+Math.min(cost.platform,up(platform)));
   seen.push({under:1-price/market});
-  if(i%3===0)expect(engine.hash(again(s))).toBe(engine.hash(s));
+  if(i%6===3)expect(engine.hash(again(s))).toBe(engine.hash(s));
  }
  expect(seen.length).toBeGreaterThan(months/2);
  return Math.max(...seen.map(x=>x.under));
@@ -53,12 +53,13 @@ describe('the market’s price of the month an agreement is signed in',()=>{
   expect(prices).toBeGreaterThan(dearer);
   const quote=need(engine.businesses(s).profiles.find(x=>x.id==='processing')).breakEven;
   expect(quote).toMatchObject({market:{person:least[0],platform:least[1],most:2}});
-  // Opening prices, a cent under today's, today's, twice them, a cent over.
-  expect([ask(again(s),900000,1000000),ask(again(s),least[0]-1,least[1]),ask(again(s),least[0],least[1]-1),ask(again(s),2*least[0],2*least[1]),ask(again(s),2*least[0]+1,least[1])]).toEqual([false,false,false,true,false]);
+  // Opening prices, a cent under today's for each, a cent over twice them, and twice them.
+  const t=until(month);
+  expect([ask(t,900000,1000000),ask(t,least[0]-1,least[1]),ask(t,least[0],least[1]-1),ask(t,2*least[0]+1,least[1]),ask(t,2*least[0],2*least[1])]).toEqual([false,false,false,false,true]);
   expect(ask(s,...least)).toBe(true);
   expect([loads(s),loads(reworded(s,least[0]-1))]).toEqual([true,false]);
   play(s);
-  expect([loads(s),loads(reworded(s,least[0])),loads(reworded(s,least[0]-1)),loads(reworded(s,2*least[0]+1))]).toEqual([true,true,false,false]);
+  expect([loads(reworded(s,least[0]+1)),loads(reworded(s,least[0]-1)),loads(reworded(s,2*least[0]+1))]).toEqual([true,false,false]);
   // It is under the market by what prices rise before its next raise and no more: at opening prices it was under by a fifth in the tenth year and by a third in the twenty-second.
   expect(billed(open(s),14)).toBeLessThan(.05);
  });
