@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1026,
+  "sequence": 1027,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-25T17:27:06.084Z"
+    "heartbeat": "2026-12-25T17:27:23.824Z"
   },
   "base": "7bb1b891d864332a275548a263a5be87ad85fd09",
   "candidate": "6587c2d3165da8e8902f5db02813a38bdeec3033",
@@ -5380,12 +5380,20 @@
     "stage": 31,
     "stageBase": "7bb1b891d864332a275548a263a5be87ad85fd09",
     "lastApprovedStage": 30,
-    "status": "REVIEWING",
+    "status": "VERIFYING",
     "unit": "Whole stage",
-    "role": "reviewer",
-    "completedUnits": [],
+    "role": "coordinator",
+    "completedUnits": [
+      "whole stage: title company"
+    ],
     "fixAttemptsUsed": 2,
-    "checks": [],
+    "checks": [
+      {
+        "id": "s31-verify-1",
+        "command": "pnpm verify",
+        "result": "running"
+      }
+    ],
     "decisions": [
       "Owner, 24 December 2026: the bank holds tax-credit investments itself; the 15% limit covers the bank and its subsidiaries only; 7.5.10 amended (owner-answers-s30-s31.md). Stage 30 in two units; unit b has an early review. Stage 31 is built in a second session at the same time (s31-session.md).",
       "Unit a of Stage 30 built (s30-a1-handoff.md), READY after 45 minutes; full suite and probes on GitHub. Unit b started on it by a new builder, with an early review of its tax design and pure schedule before they are wired in.",
@@ -5422,7 +5430,9 @@
       "Stage 31's records written (s31-i-handoff.md). Supplied game 1 of 6, ten years, on the landed version: see s31-supplied-1.md.",
       "Owner's answers for Stage 33, 25 December 2026: yes to both (owner-answers-s33.md). Checklist frozen (s33-checklist.md). Unit 1 begins now in a copy of its own, on Stage 31's landed tree.",
       "Stage 33's units 1 and 2 moved to a session of their own on the owner's word (owner-answer-s33-session.md, s33-session-brief.md), branch claude/phase-9-stage-33, base a9a7ad6e, start 419ddb36. The builder here had written the config alone and its notes (s33-u1-checkpoint.md).",
-      "Stage 32 joined onto Stage 31's landed version by its builder and searched for the faults of the last stages: READY (s32-m-handoff.md, s32-merged.patch.txt over 65b38b60, tree fd40256b); GitHub started (73b71ef8). Its full review (s32-review-brief.md) begins when Stage 31's last one has ended."
+      "Stage 32 joined onto Stage 31's landed version by its builder and searched for the faults of the last stages: READY (s32-m-handoff.md, s32-merged.patch.txt over 65b38b60, tree fd40256b); GitHub started (73b71ef8). Its full review (s32-review-brief.md) begins when Stage 31's last one has ended.",
+      "Four tests added to Stage 31 after its final review, tests only (b4118a82, s31-fix-4.md). W13 passed: forecast 177 to 168 ms, preview 190 to 191 (s31-w13.md). Final chain started.",
+      "GitHub on Stage 32's tree fd40256b, run 51819444924: 4,706 tests, examples and 100 deliberate errors pass; five of 183 play runs fail, altered notes of tax on closed months that still load (s32-suite-m.md). For its next batch."
     ],
     "assumptions": [],
     "reviewFindings": [
@@ -5466,10 +5476,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Four tests from the second session; W13; records; chain; commit Stage 31. Then Stage 32's full review"
+    "nextAction": "Final chain s31-verify-1; fill the blanks; commit"
   },
-  "parent": "cf646ef89fd92d684976552919803dcce3779de0",
+  "parent": "3af99a3b103291463ee589f72ed3832cdda7adf8",
   "event": "save",
-  "nonce": "c79a5321-2332-4d4d-b8bb-1ec5d8f5cd1f",
-  "recordedAt": "2026-12-25T17:27:06.084Z"
+  "nonce": "07638c81-271d-4207-bca3-809c13fdfcce",
+  "recordedAt": "2026-12-25T17:27:23.824Z"
 }
