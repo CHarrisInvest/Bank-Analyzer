@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 897,
+  "sequence": 898,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-25T04:56:39.481Z"
+    "heartbeat": "2026-12-25T05:06:27.357Z"
   },
   "base": "204a2564c110d888860d9625e2e600e80d657f30",
   "candidate": "440bea8c442cc8f79b0ad4b663c3c9554a75c179",
@@ -4431,6 +4431,13 @@
       "sha256": "ee11365e5bdb5bfec0cddb217e05143bcf5b12e6751690e49a9579d20d86106e"
     },
     {
+      "path": "s30-q1-report.md",
+      "mode": "100644",
+      "blob": "ce3da4db9849bc260636f0d4bc3a56b632a56535",
+      "bytes": 7299,
+      "sha256": "308570fb9b030e6dd07067361d96e43d9b7870de6bce0e2b193e426dd195dd4a"
+    },
+    {
       "path": "s30-rb0-report-2.md",
       "mode": "100644",
       "blob": "1e4259843b4eb5260dcca2a6d9c117b828ae507c",
@@ -4883,7 +4890,8 @@
       "PASS, recheck of B1 and B2 of Stage 30 unit b step 1 (rb0). One untested line and two reasons owed in credits.json, passed to the builder. See s30-rb0-report-2.md.",
       "FAIL, whole stage of 30, reviewer p1 (money, tax, capital, study) on tree c4d155fa: F1, the tax effect of credits goes to the bank's last desk and not to the desk that holds the funds; five non-blocking. Books, return, capital and study tie to the cent. See s30-p1-report.md. The integration found the study's shared costs measured over two months of winding down.",
       "FAIL, whole stage of 30, reviewer p2 (authority, limit, lifecycle, saves, tests) on tree c4d155fa: B1, the same fault as p1's F1; B2, no test holds the community brand; B3, no test that a given economy draws nothing. 2,300 months of play, none bad. See s30-p2-report.md.",
-      "p2's finished report has a fourth blocking finding, unit a: an owner's capital for all a corporation in runoff lacks is accepted and refused at settlement. Added to round 1 (s30-fix-w1b.md, s30-p2-report-2.md)."
+      "p2's finished report has a fourth blocking finding, unit a: an owner's capital for all a corporation in runoff lacks is accepted and refused at settlement. Added to round 1 (s30-fix-w1b.md, s30-p2-report-2.md).",
+      "FAIL, whole stage of 30 after round 1, fresh reviewer q1 (money) on tree f2005aad: F1, two readers leave out part of the line (allowance in three statement ratios; recoveries on Home). 243,000 comparisons over 2,582 months, 0 differences elsewhere. See s30-q1-report.md."
     ],
     "openItems": [
       "Every open item of STATUS with the destination written there; for Stage 34: 31, 37, 42, 48, 49, 50.",
@@ -4898,8 +4906,8 @@
     "ciCheck": null,
     "nextAction": "Full review of 30 (q1, q2), GitHub suite 30c, records; then W13, chain, commit; then merge Stage 31"
   },
-  "parent": "004f46ff09d2a14c5224dde7397173594db9a754",
+  "parent": "bec10878cbf7cbbd92b91402a8d43612559d41e6",
   "event": "save",
-  "nonce": "4f179c8b-7c1d-437c-90bb-56d2bbe989fa",
-  "recordedAt": "2026-12-25T04:56:39.481Z"
+  "nonce": "d1cf27eb-1ab7-4a38-99e5-af1c9d29599c",
+  "recordedAt": "2026-12-25T05:06:27.357Z"
 }
