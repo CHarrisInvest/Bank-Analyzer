@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 819,
+  "sequence": 820,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-25T00:15:53.115Z"
+    "heartbeat": "2026-12-25T00:18:52.803Z"
   },
   "base": "cff85516bb486de277ca68ca6dad3b2e50778869",
-  "candidate": "c527f63095098180123b98094c4ed5b87892985f",
+  "candidate": "1659585ac16b613637d2efb144533647775c03b5",
   "files": [
     {
       "path": "denovo/README.md",
@@ -497,9 +497,9 @@
     {
       "path": "denovo/packages/sim/test/insurer-pool.test.ts",
       "mode": "100644",
-      "blob": "7248dddf19222e4ac5eca462f96c0f2d4b2e94bc",
-      "bytes": 15242,
-      "sha256": "cba3dd2f42b04a91aa6c34f930024002568e5a458668d94e687ddc4b05da0364"
+      "blob": "6d14c28534384ce5521f4f9b38d04d9901eed913",
+      "bytes": 15326,
+      "sha256": "55f1c92117131546679e9cd6a53f604cbb8fa4c9dc308635c5132bc19af88dfc"
     },
     {
       "path": "denovo/packages/sim/test/insurer-storms.test.ts",
@@ -4590,8 +4590,8 @@
     "ciCheck": null,
     "nextAction": "Test lines by the unit D builder; prove that only tests and records differ from tree c5ad64de; W13; chain; records; commit Phase 9, Stage 29: Underwriting; publish; CI"
   },
-  "parent": "7387f76e4edf6eb8f20e79ba55573cb76bb2975a",
+  "parent": "cfb8152bccfa7babae27a3f4460d37e9d1a4f53f",
   "event": "save",
-  "nonce": "f0d097da-72ca-4733-8c79-de28f1bbf953",
-  "recordedAt": "2026-12-25T00:15:53.115Z"
+  "nonce": "aff3edbd-eac5-4ffd-9519-4d638036abcd",
+  "recordedAt": "2026-12-25T00:18:52.803Z"
 }

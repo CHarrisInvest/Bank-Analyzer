@@ -198,8 +198,9 @@ describe('the group’s own agency as its agent (B4)',()=>{
   const again=engine.load(plain),t={...need(engine.load(idle).businesses.cases.find(y=>y.id===id)).terms};
   expect(b.allowed(again,b.launch(again,t))).toBe(true);
   expect(b.allowed(again,b.launch(again,{...t,agency:{...need(t.agency),carrier:'Example Insurance'}}))).toBe(false);
-  const called=(company:string)=>b.allowed(s,b.launch(s,{...insurer,insurer:{...need(insurer.insurer),company}}));
-  expect([called('Second Insurance'),called('First outside carrier'),called('Second outside carrier')]).toEqual([true,false,false]);
+  const first=b.opening(true);sign(first,b.launch(first,t));b.play(first);
+  const called=(company:string)=>b.allowed(first,b.launch(first,{...insurer,insurer:{...need(insurer.insurer),company}}));
+  expect([called('Example Insurance'),called('First outside carrier'),called('Second outside carrier')]).toEqual([true,false,false]);
   // The order lasts one month, and one is enough.
   sign(s,b.appoint(s,.5));expect(b.allowed(s,b.appoint(s,.6))).toBe(false);
   play(s);expect(last(s).order?.appointment).toEqual({agency:id,share:.5});
