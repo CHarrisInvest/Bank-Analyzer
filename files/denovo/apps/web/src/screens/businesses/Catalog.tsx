@@ -10,6 +10,13 @@ import { lineName, pageLink, stageOf, type Business, type BusinessesView, type L
 
 const { families, lines, owners, routes } = businessesUi;
 
+/** Brings a row to the middle of the panel it scrolls in, and moves nothing round that panel: `scrollIntoView` would shift the shell too. */
+function center(row: HTMLElement) {
+  let box = row.parentElement;
+  while (box && !(box.scrollHeight > box.clientHeight && /auto|scroll/.test(getComputedStyle(box).overflowY))) box = box.parentElement;
+  box?.scrollBy({ top: row.getBoundingClientRect().top - box.getBoundingClientRect().top - (box.clientHeight - row.offsetHeight) / 2 });
+}
+
 /** The business the bank has in a line: the one at work or on its way, or none once it is refused, withdrawn or closed. */
 const standingIn = (cases: readonly Business[], line: string) => cases.findLast((c) => c.terms.line === line && !c.standing.finished);
 
@@ -18,7 +25,7 @@ function Row({ line, own, asked }: { readonly line: Line; readonly own: Business
   useEffect(() => {
     if (!asked) return;
     heading.current?.focus({ preventScroll: true });
-    heading.current?.scrollIntoView({ block: 'center' });
+    if (heading.current) center(heading.current);
   }, [asked]);
   return (
     <tr className={cx(asked && styles.asked)}>
@@ -36,7 +43,7 @@ function Row({ line, own, asked }: { readonly line: Line; readonly own: Business
         {own ? (
           <a className={styles.link} href={pageLink(own.id)}>
             {stageOf(own).name}
-            <span className="sr-only">{`: ${lineName(line.id)}`}</span>
+            <span className="sr-only">{`, ${lineName(line.id)}`}</span>
           </a>
         ) : (
           <span className={table.under}>None</span>

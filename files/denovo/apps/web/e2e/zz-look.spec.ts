@@ -35,6 +35,9 @@ for (const theme of ['vault', 'ledger'] as const)
       await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; location.hash = '#/play/businesses/line/1'; });
       await expect(page.getByText('Before tax')).toBeVisible();
       await snap('page-200');
+      await page.evaluate(() => { location.hash = '#/play/businesses/catalog'; });
+      await expect(page.getByRole('heading', { name: 'Lines of business' })).toBeVisible();
+      await snap('catalog-200');
     });
 test('empty and link', async ({ browser }) => {
   const page = await (await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 })).newPage();

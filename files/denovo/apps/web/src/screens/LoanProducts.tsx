@@ -56,7 +56,11 @@ function standing(product: Product, adding: boolean, stopping: boolean): ReactNo
     case 'available':
       return 'Not offered';
     case 'business':
-      return <OpensWith product={product.id}>{`Opens with the ${product.waitsFor ?? ''} business`}</OpensWith>;
+      return (
+        <>
+          Opens with the <OpensWith product={product.id} name={product.waitsFor ?? ''} /> business
+        </>
+      );
     case 'program':
       return `Comes through ${product.waitsFor ?? 'a partner'}, under Programs`;
     case 'approval':

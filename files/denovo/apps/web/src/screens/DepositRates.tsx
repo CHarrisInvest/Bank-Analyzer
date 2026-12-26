@@ -525,7 +525,7 @@ function Editor({ view, deposits, wholesale }: { readonly view: DecisionsView; r
               {waiting.map((p) => (
                 <tr key={p.id}>
                   <th scope="row" className={table.wrap}>{p.name}</th>
-                  <td>{p.held.business ? <OpensWith product={p.id}>{`Opens with ${p.held.business}`}</OpensWith> : 'Not open to the bank'}</td>
+                  <td>{p.held.business ? <>Opens with <OpensWith product={p.id} name={p.held.business} /></> : 'Not open to the bank'}</td>
                   <td className={table.num}>{formatMoney(p.balance)}</td>
                   <td className={cx(table.prose, table.muted)}>{p.held.description}</td>
                 </tr>

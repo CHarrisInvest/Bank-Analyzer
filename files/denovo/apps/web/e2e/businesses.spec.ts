@@ -1,7 +1,8 @@
 import { expect, test } from '@playwright/test';
-import { businessesUi } from '@denovo/config';
+import { bankConfig, businessesUi } from '@denovo/config';
+import { bench } from '../../../packages/sim/bin/capital-markets';
 import { existingBank } from './opening';
-import { rail, walkSection } from './support';
+import { fixtureAssets, openSave, prepare, rail, walkSection } from './support';
 
 const { lines } = businessesUi;
 
@@ -29,18 +30,43 @@ test('walks the section by keyboard, and lists every line of business with what 
 test('leads from a product that opens with a business to its line in the catalog', async ({ page }) => {
   await existingBank(page);
   await rail(page, 'Lending').click();
-  await page.getByRole('link', { name: 'Opens with the Mortgage warehouse lending business' }).press('Enter');
+  await page.getByRole('link', { name: 'Mortgage warehouse lending', exact: true }).press('Enter');
   await expect(page).toHaveTitle(/^Catalog, Businesses/);
   const asked = page.getByRole('rowheader', { name: new RegExp(`^${lines['warehouse_lending']?.name}`) });
   await expect(asked).toBeFocused();
   await expect(asked).toBeInViewport();
   await expect(asked).toHaveAttribute('aria-current', 'true');
+  // Only the list has moved: the bar over it stays whole.
+  await expect(page.getByRole('banner')).toBeInViewport({ ratio: 1 });
   await page.goBack();
   await expect(page).toHaveTitle(/^Products, Lending/);
 
   await rail(page, 'Deposits').click();
-  await page.getByRole('link', { name: 'Opens with Health savings custody' }).click();
+  await page.getByRole('link', { name: 'Health savings custody', exact: true }).click();
   await expect(page.getByRole('rowheader', { name: /^Health savings custody/ })).toBeFocused();
+});
+
+test('gives a business at work its own page, from the list and from the catalog', async ({ page }) => {
+  test.setTimeout(60_000);
+  const b = bench(bankConfig, true, await fixtureAssets());
+  const game = b.working();
+  const id = game.businesses.cases[0]?.id ?? 0;
+  const name = lines['muniDealer']?.name ?? '';
+  await prepare(page);
+  await openSave(page, Buffer.from(b.engine.save(game, '2026-12-16T00:00:00.000Z')));
+  await rail(page, 'Businesses').click();
+  await page.getByRole('row', { name: new RegExp(`^${name}`) }).getByRole('link', { name: new RegExp(`^Open.*${name}$`) }).press('Enter');
+  await expect(page).toHaveTitle(`${name}, Businesses – ${game.setup.bankName} – De Novo`);
+  await expect(page.getByRole('heading', { level: 2, name })).toBeVisible();
+  const answers = page.getByRole('region', { name: 'Can it do business' });
+  for (const asks of ['Allowed', 'Funded', 'Staffed', 'Working', 'Room for more']) await expect(answers.getByRole('row', { name: new RegExp(`^${asks} Yes `) })).toBeVisible();
+  // The month's result is the engine's own, in dollars.
+  const row = b.engine.profitability(game, { dimension: 'line', span: 'month' }).health.find((entry) => entry.name === 'muniDealer');
+  const pretax = Math.abs(Math.round((row?.pretax ?? NaN) / 100)).toLocaleString('en-US');
+  await expect(page.getByRole('region', { name: /^Its last month closed: / }).getByRole('definition').filter({ hasText: `$${pretax}` }).first()).toBeVisible();
+  await expect(page.getByRole('region', { name: 'What waits' })).toContainText('Its agreement runs out');
+  await page.getByRole('link', { name: 'All of the bank’s businesses' }).press('Enter');
+  await expect(page.getByRole('link', { name, exact: true })).toHaveAttribute('href', `#/play/businesses/line/${id}`);
 });
 
 test('says so where there is no such business, and leads back', async ({ page }) => {

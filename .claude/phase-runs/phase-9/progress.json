@@ -2,21 +2,21 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1174,
+  "sequence": 1175,
   "lock": {
     "id": "130ab93b2f18ab1f2b197e96e46d66fd035fe32b57210bdb3a0eebb4c19bdb4f",
     "started": "2026-12-26T06:13:20.031Z",
-    "heartbeat": "2026-12-26T06:36:24.540Z"
+    "heartbeat": "2026-12-26T06:48:37.587Z"
   },
   "base": "a6495dfd7da819d6c1111b7294f601475a7d0639",
-  "candidate": "34b600a9dd941b44c140f85ee52c2d04337b976d",
+  "candidate": "1ac13a1580ac485a79f7075dbfeb607c54c85924",
   "files": [
     {
       "path": "denovo/apps/web/e2e/businesses.spec.ts",
       "mode": "100644",
-      "blob": "68838462822a59e641d3e1273d031cda11ebe25c",
-      "bytes": 3499,
-      "sha256": "ac4cb8db26224bccf00f8d9811e72ebcd70e781648ad2067401ad19eed49b761"
+      "blob": "f964c82f9da74dbe5d9fc3a1333220e061ba05be",
+      "bytes": 5526,
+      "sha256": "566cd09353ecad620f9f2157744d9c1a28f39c6a53fcb3a420d4a52962630e7e"
     },
     {
       "path": "denovo/apps/web/e2e/game.spec.ts",
@@ -28,9 +28,9 @@
     {
       "path": "denovo/apps/web/e2e/zz-look.spec.ts",
       "mode": "100644",
-      "blob": "ca1e4218edc5ab2f358530991618d8660aa1584a",
-      "bytes": 3169,
-      "sha256": "6f27d9e77e00dc234925c6ba3b7aed101d64506a32a6f551e1a84a13ed29dfc5"
+      "blob": "6e50e09419cf9a1a46b0398b150fd6a518b1398b",
+      "bytes": 3377,
+      "sha256": "61d7655f05532ced61e1734cc437057b5c2a1955d7d5572e8b16e2ec3299cb4c"
     },
     {
       "path": "denovo/apps/web/src/engine/api.ts",
@@ -56,16 +56,16 @@
     {
       "path": "denovo/apps/web/src/screens/DepositRates.tsx",
       "mode": "100644",
-      "blob": "4ecc4c06b54f3b5c61f4dbe6b9f91a6c0b05a0f5",
-      "bytes": 36419,
-      "sha256": "5c4b011cbb9cbb0183945a3a78902ecdf497f6148fbda3ed48763cdbcdf3b3e7"
+      "blob": "8bba3a5b7969af4b6ab6117d25d42464c97b5bfd",
+      "bytes": 36415,
+      "sha256": "7749b6e8eb3326a26271db2ab105deea66fbd90f7a25729ff47af209f8a874c1"
     },
     {
       "path": "denovo/apps/web/src/screens/LoanProducts.tsx",
       "mode": "100644",
-      "blob": "15336b987be7bbe559d69a6e2af65d8b758be156",
-      "bytes": 9814,
-      "sha256": "60829a69c33e7ccf6663d22778c2182545ad90f862352655a8690f7d7a2ff34a"
+      "blob": "156fa622be2786dfa0ab10eded7c2d5c67fd3744",
+      "bytes": 9848,
+      "sha256": "18c2d723d80c6b97e3272523cf8bd58f6e7cb1f1bde3ee2701381b58dae2ec1e"
     },
     {
       "path": "denovo/apps/web/src/screens/Shell.tsx",
@@ -91,23 +91,23 @@
     {
       "path": "denovo/apps/web/src/screens/businesses/Businesses.module.css",
       "mode": "100644",
-      "blob": "a044509e28f8db70083b71cee74214be1b3e0705",
-      "bytes": 1647,
-      "sha256": "5f5bf820e583a4ca6000896e346ba295ce9494f564a6c5e46b92ad0742942b91"
+      "blob": "c993bcc5dc6f2b3e55a9917505956bc6c128362a",
+      "bytes": 1702,
+      "sha256": "7a5120197a51237a236100f4f778e52bc3204b59ef98f5c5af244a0b51268bf1"
     },
     {
       "path": "denovo/apps/web/src/screens/businesses/Catalog.tsx",
       "mode": "100644",
-      "blob": "18d3e7fd481ddd83415dcf351905f32f0bf94ea3",
-      "bytes": 3960,
-      "sha256": "977ce4c0eeff0105fd311adbe3c41495cdc8deb025067f7aef5a4f0ee3f663a9"
+      "blob": "70e184eb0d7d51935a971b394fabfdaeae96d633",
+      "bytes": 4437,
+      "sha256": "f86ba31513348b196a58b7a6bae8125870de94f2caa7516c7866708cbeb805b2"
     },
     {
       "path": "denovo/apps/web/src/screens/businesses/OpensWith.tsx",
       "mode": "100644",
-      "blob": "6e9e89652795f954a4564b162ed1339560de77ae",
-      "bytes": 468,
-      "sha256": "d44f8066b023a3522a27cd6676de3c19fc1502ebd9f81debec708204d39e2136"
+      "blob": "dedd188e203252fbfead9a8f022028eab256c75a",
+      "bytes": 477,
+      "sha256": "370d0deca1ed2415dbe7de70a052defa91b19106b3367b033b5067a11bb5ff79"
     },
     {
       "path": "denovo/apps/web/src/screens/businesses/families.ts",
@@ -6994,8 +6994,8 @@
     "ciCheck": null,
     "nextAction": "Build unit A1 by s35-brief-A1.md with a fresh builder; the frozen checklist is s35-checklist.md."
   },
-  "parent": "9727a5a7a206ccd095629d5976c98f7244188b07",
+  "parent": "25043a8dbb2d43ee3d227bfdf48ca5e40a72b06e",
   "event": "save",
-  "nonce": "1d6dd074-5dd2-4958-bb13-92c2a17b4756",
-  "recordedAt": "2026-12-26T06:36:24.540Z"
+  "nonce": "7540a60c-ca3f-4e01-b070-fdb9eed1eff0",
+  "recordedAt": "2026-12-26T06:48:37.587Z"
 }
