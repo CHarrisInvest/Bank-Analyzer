@@ -69,10 +69,11 @@ export function FamilyTrend({ label, now, months, series, children }: {
   );
 }
 
-/** How far a business has to go to cover its costs, in the words of Business health. */
+const COUNTED = ' It counts the business’s part of the bank’s common costs, and what money costs or earns the bank. The figures below leave both out.';
+/** How far a business has to go to cover its costs, in the words of Business health, and what that counts beside the figures it stands over. */
 function BreakEven({ business, now }: { readonly business: number; readonly now: MonthRef }) {
   const rows = useAsk((engine) => engine.breakEvens(), `${String(business)}.${String(now.period)}`, 0).value, row = rows?.find((one) => one.id === business), far = row ? distanceShort(row) : null;
-  return far ? <p>{`Break-even: ${far.says}${far.unit ? `, in ${far.unit.replace(/^./, (first) => first.toLowerCase())}` : ''}.`}</p> : null;
+  return far ? <p>{`Break-even: ${far.says}${far.unit ? `, in ${far.unit.replace(/^./, (first) => first.toLowerCase())}` : ''}.${row?.common ? COUNTED : ''}`}</p> : null;
 }
 /** "Its figures" of a service desk: its trend, its break-even while it works, and the table. `series`: income first, then costs; what is left is drawn from them. Nothing before its first close. */
 export function FiguresPanel({ business, now, months, income, costs, rows, over, children }: {
