@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1161,
+  "sequence": 1162,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-26T04:27:14.755Z"
+    "heartbeat": "2026-12-26T04:29:15.701Z"
   },
   "base": "ff19040720e0e5f45a95ecc6f028a99a3c8effe5",
   "candidate": "2ec58c38a4e985f810d971faeac9d4b8877dbe1f",
@@ -6482,6 +6482,13 @@
       "sha256": "20bcbaf924b9c04fa375e0f0a3719a036bd5c32cb0cf1762c26d7e8b5594e33a"
     },
     {
+      "path": "s34-rest-260429.txt",
+      "mode": "100644",
+      "blob": "fcdc9513e67a0a0b44380d9915758e72b895e229",
+      "bytes": 337765,
+      "sha256": "d72ab10ca7bf7031b3e2b2ff22c8240b2ddc46e73ba85e75892abbb5d4fae2f4"
+    },
+    {
       "path": "s34-rest-examples.md",
       "mode": "100644",
       "blob": "5872d0ed789e5a5ac746b2e802af227819e1a8db",
@@ -7202,8 +7209,8 @@
     "ciCheck": null,
     "nextAction": "Two reviewers; GitHub; the owner on the older tests; one batch of corrections; fresh last review; final checks; two commits; STOP. Stage 35 is not begun."
   },
-  "parent": "cca0a93907b182c2393ac112cdffb56ac2268805",
+  "parent": "cf16ebf6414ea486455a3eec1a1a401477070c08",
   "event": "save",
-  "nonce": "bbafd73a-96aa-4413-8eea-ff00f9059803",
-  "recordedAt": "2026-12-26T04:27:14.755Z"
+  "nonce": "a45a9031-f5ad-429c-b453-d2da38f81d68",
+  "recordedAt": "2026-12-26T04:29:15.701Z"
 }
