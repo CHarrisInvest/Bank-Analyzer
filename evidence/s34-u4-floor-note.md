@@ -1,0 +1,2 @@
+# Stage 34, U4's builder on the bank under the board's floor on liquid assets, 26 December 2026, 01:36 UTC
+abl.test, months 31 to 47: under the floor at the last close in 15 of 17 months ($0.8M to $5.3M), refused at the signature; in months 39 and 47 over it, signed, and refused at settlement by the month's own flows. Its view: right, the test holds the older rule. Points: money out of the bank is not set aside at the signature (a rule, the owner's); the refusal does not name the floor as its reason. Passed to reviewer R2.

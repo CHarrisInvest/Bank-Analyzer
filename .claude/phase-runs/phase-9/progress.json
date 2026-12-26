@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1137,
+  "sequence": 1138,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-26T01:35:23.976Z"
+    "heartbeat": "2026-12-26T01:46:56.569Z"
   },
   "base": "ff19040720e0e5f45a95ecc6f028a99a3c8effe5",
   "candidate": "2ec58c38a4e985f810d971faeac9d4b8877dbe1f",
@@ -740,6 +740,13 @@
       "blob": "514459a27efb82aec832bbc5473173e6becff8a1",
       "bytes": 470,
       "sha256": "0bc211f3faf6004e7152d549cc07cc15fa18d93cd571722c7f9a39fa2b2acac2"
+    },
+    {
+      "path": "owner-answer-u8.md",
+      "mode": "100644",
+      "blob": "7fe7596f69547aee2b91278c18be02665b6cc653",
+      "bytes": 288,
+      "sha256": "cb40e03352ee161c3810d740a6f40031a58e4a801f2a26d784ce3ed27cc9c4cb"
     },
     {
       "path": "owner-answers-chain-and-draws.md",
@@ -6419,6 +6426,13 @@
       "sha256": "594a686951d798a19ef64173bbbbe02956937092a9a914a73e9760688199e553"
     },
     {
+      "path": "s34-u4-floor-note.md",
+      "mode": "100644",
+      "blob": "bc99b4ce8ca2e6e2614bb5facfd813534bd809e2",
+      "bytes": 529,
+      "sha256": "4484ebd71ce68c0275a911e205e75e5bf3e0b2209aad00791ece5e52df1620d0"
+    },
+    {
       "path": "s34-u4-handoff-b.md",
       "mode": "100644",
       "blob": "18464af8730ed0eb06bdc71fb4fe116820696d65",
@@ -6761,7 +6775,8 @@
       "Stage 34: every unit built. U4 at 05e82d5d with the swap dealer that fails once (s34-u4-last.patch.txt), on the owner's yes in its chat; U6 at e93b36f; U5 at 3426ecff; U3 and U7 at 95351706. Part 1 PASS on the version to be committed (s34-p1-last-look.md).",
       "Owner, 26 December 2026, about 00:27 UTC: Stage 34's two commits are pushed at the end, the four repairs as the stage's commit and the rest as its follow-up (\"Phase 9, Stage 34 correction: ...\"), then the record is reconciled (owner-approval-two-commits-34.md).",
       "Owner, 26 December 2026, about 00:26 UTC: syndication-lifecycle's marked-down price is held to what rounding can explain, 0.85 of a cent (owner-answer-rounding-test.md).",
-      "Stage 34, the rest: joined (tree 36733b50; s34-join-handoff.md), full review begun by two fresh sessions on 7d4d7610 (s34-full-review-brief.md); group-shocks and the long run built beside it by U4's session; whole run on GitHub (suite 5366556a). 89 figures and one list of older tests wait for the owner's word (s34-rest-older-tests.md)."
+      "Stage 34, the rest: joined (tree 36733b50; s34-join-handoff.md), full review begun by two fresh sessions on 7d4d7610 (s34-full-review-brief.md); group-shocks and the long run built beside it by U4's session; whole run on GitHub (suite 5366556a). 89 figures and one list of older tests wait for the owner's word (s34-rest-older-tests.md).",
+      "Owner, 26 December 2026, about 01:40 UTC: U4's session writes unit U8 (owner-answer-u8.md)."
     ],
     "assumptions": [],
     "reviewFindings": [
@@ -6824,8 +6839,8 @@
     "ciCheck": null,
     "nextAction": "Two reviewers; GitHub; the owner on the older tests; one batch of corrections; fresh last review; final checks; two commits; STOP. Stage 35 is not begun."
   },
-  "parent": "8cb93e8fff3ec18635e430ec6983abaa793c97a0",
+  "parent": "143ec250cb334f5391bddb9897dfc4ffa08b66a9",
   "event": "save",
-  "nonce": "a9ac686c-b44b-455c-b300-e0b9681091b3",
-  "recordedAt": "2026-12-26T01:35:23.976Z"
+  "nonce": "9076b8e3-47dc-48fb-8c9e-dc37763d971d",
+  "recordedAt": "2026-12-26T01:46:56.569Z"
 }
