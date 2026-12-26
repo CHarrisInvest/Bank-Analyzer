@@ -37,6 +37,9 @@ Lines trust, estate, custody, institutional, retirement, collective; networking,
 - Model portfolios earn nothing in the game and cost $3,500 a month; the page says so. For Phase 12.
 - **Left out**: selling annuities through the group's own agency (`annuity.agencyId`, `agency.annuities`). The game takes it at a launch; no form offers it.
 
+## Afterwards ("E7, look")
+"At no size it can reach" is right: the trust study adds the bank's common costs, some $38,000 a month in the game looked at, to own costs that are nearly covered. The line now says so in lane A's sentence, on the pages of E7, E8, E4 and processing.
+
 ## Existing tests changed
 `add-ons.test.tsx`: a brokerage step leads into the launch, where it led to the catalog. Types alone in E10's tests. `business-games.ts` gains `fiduciary`, with a row.
 

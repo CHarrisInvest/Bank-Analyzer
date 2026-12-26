@@ -32,7 +32,10 @@ Lines brokerDealer, protection, localAgency, limitedAgency, agency. Built. No mo
 ## What a reader should know
 - A license cannot be renewed ahead: every agency stops for some months when it runs out. An agency that is closed without one cannot hand its policies on. Both are the game's rules, told on the page.
 - An agency of one person loses money at any size it can reach on the proposed terms, as the launch's study says. For Phase 12.
-- **Left out**: `receipt`, what is recovered of a margin loss: the last close shows the loss and nothing to recover (the owner's answer 3). Annuities through the group's agency, as in E7. The order that appoints the group's own insurer is E11's.
+- **Left out**: `receipt`, what is recovered of a margin loss: the last close shows the loss and nothing to recover (the owner's answer 3). Annuities through the group's agency: some 0.04% of what clients bring in a year (about $1,900 on $5M), for a form that has to name an agency at work, its insurers and its life license. The launch says instead that such an agency takes no part. The order that appoints the group's own insurer is E11's.
+
+## Afterwards ("E8, look")
+The reasons at the head of a stopped agency's page, and under "Not open now", link to "File for a new license", which takes the focus: `restart-words.ts` (one line, for agencies alone), `words.ts` (`licenseLink`, one line of `placeOf`), `use-chosen.ts` (the key `order`).
 
 ## Existing tests changed
 `business-games.ts` gains `brokers` and `licensed`, each with a row. None else.
