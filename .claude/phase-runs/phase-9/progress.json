@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1227,
+  "sequence": 1228,
   "lock": {
     "id": "130ab93b2f18ab1f2b197e96e46d66fd035fe32b57210bdb3a0eebb4c19bdb4f",
     "started": "2026-12-26T06:13:20.031Z",
-    "heartbeat": "2026-12-26T11:25:56.588Z"
+    "heartbeat": "2026-12-26T11:30:12.217Z"
   },
   "base": "a6495dfd7da819d6c1111b7294f601475a7d0639",
-  "candidate": "a6c7a10a8febc45fcd12e105af5f0cd1041634e6",
+  "candidate": "2c3bd6536ba719aa46eb10b4db6c4c8a9e77e300",
   "files": [
     {
       "path": "denovo/apps/web/e2e/business-saves.ts",
@@ -38,13 +38,6 @@
       "blob": "b969a27ca81b94a1781946e0a00d248599c9cc09",
       "bytes": 12891,
       "sha256": "fe18c6d03b5693f8e7a5676733d04a81256d3b882b323a2b868fb4d824819e0e"
-    },
-    {
-      "path": "denovo/apps/web/e2e/zz-look.spec.ts",
-      "mode": "100644",
-      "blob": "60eedd81cf71baa3ccb283f2b89d2a72b3b68919",
-      "bytes": 1712,
-      "sha256": "d793812aa23ec43448cb7122efc94a3aec5909fa6e6906a56ab53c11f41512b6"
     },
     {
       "path": "denovo/apps/web/src/business-words.ts",
@@ -175,9 +168,9 @@
     {
       "path": "denovo/apps/web/src/screens/businesses/Businesses.module.css",
       "mode": "100644",
-      "blob": "9078878f43969db6b8568992ae180d1088e7cf32",
-      "bytes": 7137,
-      "sha256": "342b33982fee59a2f3deaf0b37f2747bd6a846410b55ed7eb125214549d16d68"
+      "blob": "be4c2c4cfe5f410e2362c807256a13cca9456146",
+      "bytes": 7387,
+      "sha256": "8a0054fd2871231203a5ce6e41c163de5c4105fcf6b0192faa96708d9b79370c"
     },
     {
       "path": "denovo/apps/web/src/screens/businesses/Catalog.tsx",
@@ -210,9 +203,9 @@
     {
       "path": "denovo/apps/web/src/screens/businesses/StartBusiness.tsx",
       "mode": "100644",
-      "blob": "9c1775a3f98ade46a8820148118cddc0ec1cd079",
-      "bytes": 28933,
-      "sha256": "605bf329fa18e50b43a5ef79c5257a282998af7e82e206e28db5d6ec944f06a2"
+      "blob": "312688c9faa2759a88c0f97ed6cf72ae6030ac71",
+      "bytes": 28984,
+      "sha256": "bbef5695a5fac2d76202004be8744286014816b4937a1bd21debc2602b2345b2"
     },
     {
       "path": "denovo/apps/web/src/screens/businesses/TermFields.tsx",
@@ -238,9 +231,9 @@
     {
       "path": "denovo/apps/web/src/screens/businesses/launch-words.ts",
       "mode": "100644",
-      "blob": "77c381f5409fa683207a1fc5f724a559ef229213",
-      "bytes": 9807,
-      "sha256": "18085aa4244ce95c2361e7cad1fd43653d9bd20e0312d7c1adadeb3f49f2f1ac"
+      "blob": "4d1eb903c00ba41c4081f1a024f3dd6a0e7f50a7",
+      "bytes": 9805,
+      "sha256": "8b3a8e0e5f3a92c21d5516b01ac1389e7cb9caf2e7968ec73af48e6dc1b10153"
     },
     {
       "path": "denovo/apps/web/src/screens/businesses/words.ts",
@@ -360,6 +353,13 @@
       "blob": "49f37fd2d03946d04ac08acc33161f5163305c48",
       "bytes": 1139,
       "sha256": "2175038969c6cc0a92b7b240d38398e3b4da16b6686d7f79c8694eba777280df"
+    },
+    {
+      "path": "denovo/apps/web/test/start-business.test.tsx",
+      "mode": "100644",
+      "blob": "77e44f88c561db28adedc7f57ae72db48e775839",
+      "bytes": 11690,
+      "sha256": "2ea740d16d5e3050516bb523599ec758338290c1d02e59a8a5f09489381ab141"
     },
     {
       "path": "denovo/packages/config/data/ui/business-catalog.json",
@@ -532,9 +532,9 @@
     {
       "path": "denovo/packages/sim/src/businesses/launch-ahead.ts",
       "mode": "100644",
-      "blob": "7b9c224189eae2e2921647526da50770e95d771e",
-      "bytes": 7996,
-      "sha256": "828108c12d89584ef10ee13e1c1222c50d2a501b11fe2f6be140f8f3af400498"
+      "blob": "0bab0de6cf683f042c2535af5e8055fc2cbc54ec",
+      "bytes": 8113,
+      "sha256": "0df2a9f57c7760b05e9b184a352a8258f41c87cf7be8bbe0c5220ae1bfedc12b"
     },
     {
       "path": "denovo/packages/sim/src/businesses/lifecycle.ts",
@@ -7634,8 +7634,8 @@
     "ciCheck": null,
     "nextAction": "B2b (the launch in steps) is being built from s35-brief-B2b.md; a fresh reviewer reads B2a's withdrawal in a side copy; the owner is asked about the five kinds of order that cannot be restored"
   },
-  "parent": "f68e2d1d1a7d6b02aed58dde830fc05ae5bbb4ad",
+  "parent": "5d6fc3d6d6b769a8db6610e0b7dbe4ba2071e294",
   "event": "save",
-  "nonce": "923eec33-207f-4b16-88c1-26a87765c3fb",
-  "recordedAt": "2026-12-26T11:25:56.588Z"
+  "nonce": "cf909772-8483-47f3-b78c-88d687bffc42",
+  "recordedAt": "2026-12-26T11:30:12.217Z"
 }

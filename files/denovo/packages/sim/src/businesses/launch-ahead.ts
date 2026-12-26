@@ -77,7 +77,8 @@ export function launchAhead(c: Catalog, regional: RegionalModel | null, id: numb
       }
       sign({ what: 'setup', month, amount: cost }, submitEntities(c, regional, s, [{ action: 'commit', id, month, amount: cost }]));
     },
-    told: () => ({ orders: [...orders], opens, refused, stops }),
+    // What is signed for the month after the last one played is not in the figures.
+    told: () => ({ orders: orders.filter((order) => order !== waiting), opens, refused, stops }),
   };
 }
 

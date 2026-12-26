@@ -39,8 +39,8 @@ export function readable({ kind, choices, decimals = 0 }: LaunchField, value: un
   }
 }
 
-const bound = ({ kind, decimals = 0 }: LaunchField, value: number): string =>
-  kind === 'money' ? formatMoney(value / 100) : kind === 'percent' ? formatPercent(value, { kind: 'ratio', decimals }) : value.toLocaleString('en-US');
+const bound = ({ kind }: LaunchField, value: number): string =>
+  kind === 'money' ? (value < 1e8 ? dollars(value) : formatMoney(value / 100)) : kind === 'percent' ? `${asPercent(value)}%` : value.toLocaleString('en-US');
 /** What may be typed: "Between 10% and 25%". */
 export const rangeText = (field: LaunchField): string => (field.min === undefined || field.max === undefined ? '' : `Between ${bound(field, field.min)} and ${bound(field, field.max)}`);
 export const suffixOf = ({ kind }: LaunchField): string | undefined => ({ percent: '%', months: 'months', until: 'months', multiple: 'times', bps: 'bps' } as Partial<Record<LaunchField['kind'], string>>)[kind];
@@ -111,7 +111,7 @@ export function reachedText(launch: Launch, line: string, now: MonthRef): string
   const { opens, stops, approval, refused, months: covered } = launch, name = lineName(line);
   if (approval?.ends === 'refused') return `As the bank stands, ${approval.reviews.filter((review) => !review.granted).map((review) => reviewName(line, review.kind).replace(/^./, (first) => first.toLowerCase())).join(' and ')} would be refused. It would not open.`;
   if (approval?.ends === 'marketplace') return 'It would be approved and stand as a proposal. No purchase is completed in this game, so it earns nothing.';
-  if (opens === null) return refused ? `It does not open within these ${months(covered)}: an order it needs would be refused. ${stopOf(refused).says}` : `It does not open within these ${months(covered)}, so what it would earn is not in them.`;
+  if (opens === null) return refused ? `It does not open within these ${months(covered)}: an order it needs would be refused. ${stopOf(refused).says}` : `It does not open within these ${months(covered)}, so only what its approval costs is in them.`;
   const stopped = stops ? ` In ${monthNameAt(now, stops.month)} it would stop, and take nothing new until it is started again: ${eventText(stops.event).replace(`${name}: `, '')}` : '';
   return `It is set up in ${monthNameAt(now, opens)} and works from the month after.${stopped}`;
 }

@@ -1,0 +1,141 @@
+import { authority, bankConfig, businessesUi, factsOf, fieldsOf, launchForm, termAt, type BusinessTerms } from '@denovo/config';
+import type { LaunchReview, OpeningMoney } from '@denovo/sim';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it } from 'vitest';
+import { companyBench, need } from '../../../packages/sim/bin/company-lines';
+import { stormAssets } from '../../../packages/sim/bin/insurer-market';
+import { createForecastHost } from '../src/engine/host';
+import { AGENCY_PRODUCTS, boardText, factText, grantedText, rangeText, readTerm, readable, reachedText, takenFor, typed, type Launch } from '../src/screens/businesses/launch-words';
+import { OpeningOrders } from '../src/screens/businesses/Opening';
+import { drawUp } from '../src/screens/businesses/TermFields';
+import { placeOf } from '../src/screens/businesses/words';
+
+/** What the steps of a launch say, over the terms the game proposes for every line and way (Stage 35, B2). */
+const now = { year: 2030, monthOfYear: 5, period: 46 };
+const assets = stormAssets(0.02, 0.01), b = companyBench(bankConfig, true, assets);
+const strong = b.opening(), month = { ...now, period: strong.meta.monthIndex };
+const proposals = authority.profiles.flatMap((p) => p.modes.map((mode) => [`${p.id} ${mode}`, need(b.engine.launchProposal(strong, p.id, mode)).terms] as const));
+const of = (id: string): BusinessTerms => need(proposals.find(([name]) => name === id))[1];
+const plain = (text: string) => expect(text).not.toMatch(/[·→_{}]|undefined|null|NaN|\bcents\b|\b[a-z]+[A-Z]\w*/);
+
+describe('the terms of a launch in words', () => {
+  it.each(proposals)('are typed, read back the same and read plainly: %s', (_, terms) => {
+    for (const field of fieldsOf(terms)) {
+      const value = termAt(terms, field.path), text = typed(field, value, month.period);
+      if (typeof value === 'number' && !field.choices) {
+        expect([field.path, readTerm(field, text, month.period)]).toEqual([field.path, { value }]);
+        expect(rangeText(field)).toMatch(/^Between .+ and .+$/);
+      }
+      const shown = readable(field, value, month);
+      expect([field.path, shown]).not.toEqual([field.path, '']);
+      for (const words of [shown, field.label, field.what, ...field.affects, field.risks ?? '', rangeText(field)]) plain(words);
+    }
+    for (const fact of factsOf(terms)) plain(factText(fact, month));
+    // Nothing changed is the proposal itself.
+    expect(drawUp(terms, {}, month.period)).toEqual({ terms, problems: {} });
+  });
+
+  it('take a figure as people type it, and say what is wrong with one outside its bounds', () => {
+    const field = (path: string, id = 'treasury build') => need(fieldsOf(of(id)).find((one) => one.path === path));
+    expect(readTerm(field('route.platformCents'), '$1,250,000.50', 0)).toEqual({ value: 125_000_050 });
+    expect(readTerm(field('route.producers'), '2.5', 0)).toEqual({ problem: 'Enter a whole number between 1 and 500.' });
+    expect(readTerm(field('route.producers'), '', 0)).toEqual({ problem: 'Enter a whole number between 1 and 500.' });
+    expect(readTerm(field('route.platformCents'), 'a lot', 0)).toEqual({ problem: 'Enter an amount between $0 and $100M.' });
+    // An agreement is typed by the months it runs, and kept by the month it ends in.
+    const until = field('syndication.expires', 'syndications build');
+    expect([typed(until, 70, 10), readTerm(until, '24', 10), readable(until, 58, now)]).toEqual(['60', { value: 34 }, 'Until May 2031']);
+    expect(readable(field('cards.bps', 'agentCards partner'), 15, now)).toBe('15 hundredths of a percent');
+  });
+
+  it('keep what was proposed where a figure is wrong, and drop a change whose field has gone', () => {
+    const terms = of('ownCards build');
+    const wrong = drawUp(terms, { 'route.producers': '0', 'issuing.policy.annual': '95' }, 10);
+    expect(Object.keys(wrong.problems)).toEqual(['route.producers']);
+    expect(wrong.terms.route).toEqual(terms.route);
+    expect(wrong.terms.issuing?.policy.annual).toBe(9500);
+    const none = drawUp(terms, { 'issuing.policy.reward.kind': 'none', 'issuing.policy.reward.rate': '1.5' }, 10);
+    expect(none).toMatchObject({ problems: {}, terms: { issuing: { policy: { reward: { kind: 'none' } } } } });
+    expect(drawUp(terms, { 'issuing.policy.reward.rate': '1.5' }, 10).terms.issuing?.policy.reward).toEqual({ kind: 'cash', rate: 0.015 });
+  });
+
+  it('name every product of an agency, and every page a remedy leads to', () => {
+    expect(AGENCY_PRODUCTS.filter((product) => !launchForm.mix[product])).toEqual([]);
+    for (const { to } of [...businessesUi.bars, ...businessesUi.refusals]) if (to) expect([to, placeOf(`#${to}`)]).not.toEqual([to, 'that page']);
+    expect(placeOf('#/play/businesses/catalog?line=trust')).toBe('Trust department');
+    expect(placeOf('#/play/risk/applications')).toBe('Applications under Risk');
+  });
+});
+
+describe('what a launch takes for granted, beside its figures', () => {
+  const approval = { id: 3, line: 'settlement', reviews: [{ kind: 'notice' as const, due: 48, granted: true }, { kind: 'license' as const, due: 49, granted: true }], allowed: 52, ends: 'effective' as const, paid: false };
+  const base: Launch = { orders: [{ what: 'renew', month: 52, amount: 0 }, { what: 'capital', month: 53, amount: 60_000_000 }, { what: 'setup', month: 54, amount: 7_500_000 }], opens: 54, refused: null, stops: null, approval, months: 60, from: 46 };
+
+  it('tells each answer and each order still to be signed, in the order they fall due', () => {
+    expect(takenFor(base, 'settlement').map(({ what, month: at, whose }) => [what, at, whose])).toEqual([
+      ['The notice to the regulator is granted', 48, 'answer'],
+      ['The state license to close home loans is granted', 49, 'answer'],
+      ['You renew the board’s approval, which has run out by then', 52, 'order'],
+      ['The holding company pays $600,000 of capital into its company', 53, 'order'],
+      ['The company pays $75,000 to set it up', 54, 'order'],
+    ]);
+    expect(grantedText(base, 'settlement', now)).toBe('This takes for granted that the 2 reviews it waits for are granted. It counts what you have yet to sign: in November 2030 you renew the board’s approval, which has run out by then; in December 2030 the holding company pays $600,000 of capital into its company; in January 2031 the company pays $75,000 to set it up.');
+    expect(grantedText({ ...base, orders: [], approval: null }, 'settlement', now)).toBe('');
+  });
+
+  it.each<[string, Partial<Launch>, string]>([
+    ['open', {}, 'It is set up in January 2031 and works from the month after.'],
+    ['open and stopped', { stops: { month: 70, event: 'settlement #3 suspended. Title license missing or expired' } }, 'It is set up in January 2031 and works from the month after. In May 2032 it would stop, and take nothing new until it is started again:'],
+    ['beyond the months shown', { opens: null, orders: [], months: 12 }, 'It does not open within these 12 months, so only what its approval costs is in them.'],
+    ['without the money', { opens: null, refused: 'Risk exceeds mandate' }, 'It does not open within these 60 months: an order it needs would be refused. The board says it is too large for the bank'],
+    ['likely refused', { opens: null, orders: [], approval: { ...approval, reviews: [{ kind: 'license', due: 49, granted: false }], ends: 'refused' } }, 'As the bank stands, the state license to close home loans would be refused. It would not open.'],
+    ['a purchase', { opens: null, orders: [], approval: { ...approval, ends: 'marketplace' } }, 'No purchase is completed in this game, so it earns nothing.'],
+  ])('says how far the projection carries it: %s', (_, change, expected) => {
+    const text = reachedText({ ...base, ...change }, 'settlement', now);
+    expect(text).toContain(expected);
+    plain(text);
+  });
+
+  it('says what the board weighs, for a line of the bank’s and one of the holding company’s', () => {
+    const review = b.engine.launchReview(strong, of('settlement build'));
+    expect(boardText(review)).toMatch(/^The board would approve it\. Setting it up costs \$75,000\. That is [\d.]+% of the equity of the holding company, of which the board lets no more than 10% go into one proposal, and the holding company has \$[\d,]+ in cash\.$/);
+    expect(boardText({ ...review, owner: 'bank', board: { ...need(review.board), accepted: false } } satisfies LaunchReview)).toMatch(/^The board would not approve it\. .* the bank has /);
+    expect(boardText({ ...review, board: null })).toContain('does not reach the board');
+  });
+});
+
+describe('what a business’s page says opens it', () => {
+  const page = (money: OpeningMoney, line = 'settlement') => renderToStaticMarkup(<OpeningOrders money={money} business={{ terms: of(`${line} build`) }} now={now} />).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ');
+  const forming: OpeningMoney = { company: true, least: 7_500_000, proposed: 60_000_000, setup: 7_500_000, from: 47, next: { action: 'capitalize', amount: 60_000_000, signed: false, why: 'It was approved this month.' } };
+  it('names each payment, its amount and the first month it may be signed in', () => {
+    const text = page(forming);
+    expect(text).toContain('The holding company forms the company on its first capital At least $75,000. $600,000 would also carry its first months. From June 2030');
+    expect(text).toContain('The company pays to set it up $75,000, exactly as signed The month after its capital');
+    // It is only the month that is early: nothing has to be mended.
+    expect(text).not.toContain('would be refused');
+    plain(text);
+  });
+  it('says what would stop the next one, and that one is signed', () => {
+    expect(page({ ...forming, from: 46, next: { ...forming.next, why: 'Risk exceeds mandate' } })).toContain('The first capital would be refused in May 2030. The board says it is too large for the bank');
+    const desk: OpeningMoney = { company: false, least: 0, proposed: 0, setup: 1_000_000, from: 40, next: { action: 'commit', amount: 1_000_000, signed: true, why: null } };
+    expect(page(desk, 'treasury')).toContain('One payment opens it. Nobody is hired and nothing is earned before. Payment Amount When The bank pays to set it up $10,000, exactly as signed Signed for May 2030');
+  });
+});
+
+describe('a launch asked of the forecast worker', () => {
+  it('answers with the bank’s figures, the line’s own and what they take for granted, and refuses with the reason', () => {
+    const worker = createForecastHost();
+    worker.setStartingData(need(assets.macro), need(assets.industry), need(assets.markets));
+    worker.setGame(b.engine.forecastPacket(strong), 1);
+    const terms = of('abl partner'), rivals = b.engine.launchRivals(strong, terms);
+    const answer = worker.previewLaunch({ terms, capital: 0 }, 1, rivals);
+    expect(answer.issues).toEqual([]);
+    expect(answer.launch).toMatchObject({ months: 12, from: strong.meta.monthIndex, refused: null, approval: { line: 'abl' } });
+    expect(answer.businesses?.lines[0]).toMatchObject({ line: 'abl', before: 0 });
+    // The launch itself is told by `launch`, and not once more as a business that nobody has paid for.
+    expect(answer.businesses?.ahead).toEqual([]);
+    expect(worker.previewLaunch({ terms, capital: 0 }, 5, rivals).launch?.months).toBe(60);
+    const dear = worker.previewLaunch({ terms: { ...terms, route: { ...terms.route, setupCents: 9_000_000_000 } as BusinessTerms['route'] }, capital: 0 }, 1, rivals);
+    expect(dear).toMatchObject({ impact: null, businesses: null, launch: null });
+    expect(dear.issues[0]?.reason).toBeTruthy();
+  });
+});

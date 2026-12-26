@@ -72,8 +72,8 @@ function Ways({ line, way, onChoose }: { readonly line: CatalogLine; readonly wa
               <dd>{keepsText(line.id, one)}</dd>
               <dt>People</dt>
               <dd>{teamText(one)}</dd>
-              <dt>May open in</dt>
-              <dd>{one.proposal ? 'It does not close' : monthsText(one.months)}</dd>
+              <dt>{one.proposal ? 'Completed' : 'May open in'}</dt>
+              <dd>{one.proposal ? 'Not in this game' : monthsText(one.months)}</dd>
             </dl>
             {one.open ? null : <Stops stops={stopsOf(one.bars)} />}
           </div>
@@ -310,7 +310,7 @@ function Review({ terms, proposed, now, review, launch }: { readonly terms: Busi
               {isCompany(terms.line) ? `${payerOf(terms.line)} then pays the first capital into its company, and the company pays ${dollars(review.setup)} to set it up: two orders of their own, a month apart.` : `The bank then pays ${dollars(review.setup)} to set it up: an order of its own.`}
             </p>
           ) : null}
-          {launch ? <p>{reachedText(launch, terms.line, now)}</p> : null}
+          {launch ? <p>{`As projected: ${reachedText(launch, terms.line, now)}`}</p> : null}
           <p>This decision is yours in every way of running the bank: no policy or department head signs it.</p>
           {review && !review.open ? (
             <>

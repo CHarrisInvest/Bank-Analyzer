@@ -361,9 +361,22 @@
 /* The terms, two fields to a row where there is room. */
 .terms {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16em), 1fr));
   gap: var(--space-6) var(--space-7);
   align-items: start;
+}
+
+.terms > * {
+  min-width: 0;
+}
+
+/* A long choice stays within its column, on a second line if need be. */
+.terms [role='combobox'] {
+  max-width: 100%;
+  height: auto;
+  min-height: var(--control-height);
+  text-align: left;
+  white-space: normal;
 }
 
 .barNote {
