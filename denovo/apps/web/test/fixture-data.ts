@@ -222,9 +222,10 @@ export const MARKET_FIXTURE_VERSION = '2026-06-30-0123456790';
  * counties and four banks the engine's own tests use. A bank founded on it competes in its
  * county and can open offices in the others.
  */
-/** `clients`: the counties have clients for the businesses that serve them for a fee (wealth, insurance, treasury management, card sales), as the engine's own worked examples do; without it such a business finds nobody. `industry`: the other banks, where a test needs more than the four. */
-export function buildMarketFixtureData(clients = false, industry = industryFixture()): Map<string, FixtureFile> {
+/** `clients`: the counties have clients for the businesses that serve them for a fee (wealth, insurance, treasury management, card sales), as the engine's own worked examples do; without it such a business finds nobody. `industry`: the other banks, where a test needs more than the four. `change` alters the counties' markets first. */
+export function buildMarketFixtureData(clients = false, industry = industryFixture(), change?: (markets: ReturnType<typeof marketsFixture>) => void): Map<string, FixtureFile> {
   const markets = marketsFixture();
+  change?.(markets);
   if (clients) {
     const { loanTam } = markets, unit = (id: (typeof servicePools)[number]) => serviceConfig.pools[id].unit;
     loanTam.meta.fees = servicePools.map((id) => ({ id, label: id, unit: id === 'treasury' ? 'count' : 'dollars', poolColumn: id, national: 30_000 * unit(id), nationalBanks: id === 'wealth' ? 3_000 * unit(id) : null, switchRate: 0.12 }));

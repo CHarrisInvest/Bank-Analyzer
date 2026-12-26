@@ -51,7 +51,7 @@
     "fees": { "name": "Fees", "how": "Paid by customers as their swaps are signed." },
     "partner": { "name": "Kept by the outside company", "how": "Its part of the fees." },
     "execution": { "name": "Cost of new swaps", "how": "What carrying them out and their papers cost." },
-    "moves": { "name": "Won or lost on open swaps", "how": "What they changed in worth, with what was settled on them. The two sides nearly cancel out." },
+    "moves": { "name": "Won or lost on open swaps", "how": "What they changed in worth, with what was settled on them. The two sides nearly cancel out while no dealer or customer fails." },
     "losses": { "name": "Lost on those that failed", "how": "Claims on customers and dealers that failed. It is in the line above already." },
     "people": { "name": "Its people", "how": "Salaries." },
     "running": { "name": "Systems and watching", "how": "The desk’s systems, the monthly review, and watching each swap." },

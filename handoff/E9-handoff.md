@@ -33,3 +33,11 @@ None in what they assert. `business-games.ts` gains `swapping`, with a row.
 
 ## Records needed
 OWNER_DECISIONS rows for the choices; the design log. Committed screenshots: none.
+
+## Added after: "E9, look"
+- **Swaps in the browser** (`e2e/borrowers.spec.ts`): signs swaps and finds the size and fees foretold in what the month signed; a dealer that failed, and another found. `test/loan-games.ts` gives the counties lines of credit at a floating rate and equipment leases through their own market tables; no rule is changed but the odds of a dealer failing, for one month.
+- **swapOffice, leasing, leasingCompany, securitizationOffice** each opened with its headings and one figure. Leases are now signed in the browser's game.
+- **Found by looking, and mended**: a swap as large as its loan was refused where the balance came out a cent lower, as the lines with four months left did (it is now made out for a dollar less); the dealer that failed was offered as its own replacement; "the two sides nearly cancel out" stood beside a loss from a failed dealer.
+- Looked at: signing, signed and failed, leasing and the securitization office, dark at 1440 or light at 1280. Images `swaps-signed.png`, `swaps-dealer-failed.png` (taken before the last word was changed). The pictures of swapOffice and leasingCompany were made and not studied; their tests pass.
+- Checks: web swaps 9, family-swaps, web syndications, config (227 together); Playwright borrowers 6, swaps, syndications, pools (14 together); types of web, eslint: pass.
+- What was said above of the browser having no swaps no longer holds.
