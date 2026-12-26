@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1320,
+  "sequence": 1321,
   "lock": {
     "id": "130ab93b2f18ab1f2b197e96e46d66fd035fe32b57210bdb3a0eebb4c19bdb4f",
     "started": "2026-12-26T06:13:20.031Z",
-    "heartbeat": "2026-12-26T18:40:38.055Z"
+    "heartbeat": "2026-12-26T18:44:55.426Z"
   },
   "base": "a6495dfd7da819d6c1111b7294f601475a7d0639",
-  "candidate": "64ce7011af13eba6d075f39869d1923416a3626d",
+  "candidate": "f49ff50be08cd80c27bda410e6593135446b6fba",
   "files": [
     {
       "path": "denovo/apps/web/e2e/active-businesses.spec.ts",
@@ -1274,9 +1274,9 @@
     {
       "path": "denovo/packages/sim/test/pay-in.test.ts",
       "mode": "100644",
-      "blob": "799546c8f5785cf0eaf169142b8f2a6c138f6db0",
-      "bytes": 7884,
-      "sha256": "e30929f9439c6138ea4bb963fc27644ab1c153f70f824216ae71acf3f58799ca"
+      "blob": "c6e2200f9812f717575d746a06529c5d9e8a4d06",
+      "bytes": 7893,
+      "sha256": "fe330990f035a2676080cfbf60af2685291a4da05d2cf22bb87d6cbdc6d1f98e"
     },
     {
       "path": "denovo/packages/sim/test/performance.test.ts",
@@ -1288,9 +1288,9 @@
     {
       "path": "denovo/packages/sim/test/restart.test.ts",
       "mode": "100644",
-      "blob": "c23b3cd18f0f9b441019c6c920726b6bf5838a61",
-      "bytes": 11938,
-      "sha256": "a9b87a556221cd3ba01edfd269f3cf03fb2f5a55c8e175e2653d68dca5ed03e1"
+      "blob": "7f85f704bbb016cfdb87ffaae1251e911dca9f24",
+      "bytes": 11921,
+      "sha256": "020949926918fcf7e32f2a273e5e012b203a51fab54cb9b91ff92e7537f14b93"
     },
     {
       "path": "denovo/packages/sim/test/service-lane.test.ts",
@@ -8127,6 +8127,13 @@
       "sha256": "6a4f5931572d6ad30ce248b2fd23594f28254d26e56e0a2aa4051a2c6f347e38"
     },
     {
+      "path": "s35-E10-handoff.md",
+      "mode": "100644",
+      "blob": "7daf66ff8d1ea32ab81e59f8d0a8391f9933eb74",
+      "bytes": 5249,
+      "sha256": "5dfe9ecea731c21b14bc6cfbb5e261676c09c2fef38358f96be770717bdd0914"
+    },
+    {
       "path": "s35-bounds-suite.txt",
       "mode": "100644",
       "blob": "109f8c05f2a999b0b5f7fd0e84fde39b7f73147a",
@@ -8419,6 +8426,27 @@
       "blob": "ec8a3c7a104ce641c3199b0369a3ed4204d35ff7",
       "bytes": 5254,
       "sha256": "fe3e2ad960e1da4cbfba59bec57e966b7be6ec2f5eab9846e3fbc5edb67a86cd"
+    },
+    {
+      "path": "s35-family-pattern.md",
+      "mode": "100644",
+      "blob": "2a0eb3e8d08ecad28017b9828b00a06eb6c919a2",
+      "bytes": 4925,
+      "sha256": "a5f4a614bdacca126f2e31c16eb1e85e3c4bc467cde06e68e0bdc647f8e973b9"
+    },
+    {
+      "path": "s35-lane-A-brief.md",
+      "mode": "100644",
+      "blob": "5dbb7d0f874ef9b296c15a05623304076d876b93",
+      "bytes": 4572,
+      "sha256": "3727fb8671fff5c3860f07bd8c66f25a5f9de552ff74d185f576aa35e4cb6042"
+    },
+    {
+      "path": "s35-lane-B-brief.md",
+      "mode": "100644",
+      "blob": "ac99cf1cdf29366e5b911bb99eb2341fa0e89bfc",
+      "bytes": 5447,
+      "sha256": "6bf4388871912a47bd8b6ef05498b953d2d969f623764be82d5fecec3c35e316"
     },
     {
       "path": "s35-lanes-E.md",
@@ -8772,7 +8800,8 @@
       "26 December 2026, coordinator, defaults in correction round 1: of the launch form's free fields, measured at both ends over 54 months, three more are held at the usual (interest and share of business cards of the bank's own cards, interest on brokerage clients' idle cash) and the yearly card fee is a fact; no card rewards, all advisory assets in own funds and all assets in shares stay free, since each has a cost or a risk. The team proposed for a service of a treasury desk at work follows the desk's customers.",
       "26 December 2026, coordinator: in run 51984156389 all 8,737 unit tests, 144 of 145 browser tests, the examples and the other thirteen steps passed, both pins unmoved. Two causes of the mark: six tests of restart-words shared names, now numbered; and a browser test of the launch page, taken between two edits of its builder (the panel's title and its test), whole in the version after.",
       "26 December 2026, coordinator: the first extra session for part E (lane A, session_01LWh2jNENPYBQXxu7S7Joat) is started on its temporary branch claude/s35-lane-a, whose first commit d7250c44 is the version under last review (tree abe31b3b) and whose second d8c32597 adds its papers. It builds E10 alone and then waits.",
-      "26 December 2026, the owner: \"proceed as recommended\", after the pass of reviewer 1 and with round 2 under way: the course as told is kept (repair of the pay-in form, last word, recheck of the last fixes, one more chain, commit). It is no leave for a third round."
+      "26 December 2026, the owner: \"proceed as recommended\", after the pass of reviewer 1 and with round 2 under way: the course as told is kept (repair of the pay-in form, last word, recheck of the last fixes, one more chain, commit). It is no leave for a third round.",
+      "26 December 2026, coordinator: E10 (capital markets) handed in by lane A at 5d79b947 on claude/s35-lane-a, read and accepted with the frame and its pattern (s35-family-pattern.md). Lane A goes on with E1, E2, E3, E5. Lane B is started on claude/s35-lane-b (base 9b984fd4 = the version under last review with E10; papers 50053f3d) with E7, E8, E4, E12. Neither is in the main tree before the first commit."
     ],
     "assumptions": [],
     "reviewFindings": [
@@ -8801,8 +8830,8 @@
     "ciCheck": null,
     "nextAction": "Round 2, the last: B3's builder R1 to R6, L3, L4, L6; B2b's builder L1, L2, L5 (done: its four of recheck 1). Then the fixes are seen again by reviewer 2 (R1 to R6), the last reviewer (L1 to L6), chain, records (drafts s35-draft-*), commit"
   },
-  "parent": "df127261db736a9a73513c97a48518474704e2cf",
+  "parent": "472b5fa9359e736f4c9d252f4b909623998801a0",
   "event": "save",
-  "nonce": "6ea03ba8-134c-45af-abf3-7cfd908ffb09",
-  "recordedAt": "2026-12-26T18:40:38.055Z"
+  "nonce": "28d52dc1-fcf5-48c7-b339-e18abe8398f6",
+  "recordedAt": "2026-12-26T18:44:55.426Z"
 }

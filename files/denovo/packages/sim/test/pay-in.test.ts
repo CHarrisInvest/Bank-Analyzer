@@ -52,9 +52,9 @@ describe('what a company lacks, paid in once', () => {
     const paid = after(s, id, pay.proposed, until);
     expect(paid.done, line).toBe(true);
     expect(paid.early, line).not.toContain(true);
-    // The months of this bench are the projection's to the cent, but for a processor's clients, who move a month's cost a little.
-    const least = line === 'processing' ? Math.ceil(0.01 * pay.burns) : 1;
-    if (line !== 'processing') expect(after(s, id, pay.amount, until).done, line).toBe(true);
+    // The months of this bench are the projection's to the cent, but where clients move a month’s cost a little.
+    const moved = ['processing', 'brokerDealer'].includes(line), least = moved ? Math.ceil(0.01 * pay.burns) : 1;
+    if (!moved) expect(after(s, id, pay.amount, until).done, line).toBe(true);
     expect(after(s, id, pay.amount - least, until).done, line).toBe(false);
   }, 60_000);
 
