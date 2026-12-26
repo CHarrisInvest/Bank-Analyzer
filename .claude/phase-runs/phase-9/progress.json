@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1357,
+  "sequence": 1358,
   "lock": {
     "id": "130ab93b2f18ab1f2b197e96e46d66fd035fe32b57210bdb3a0eebb4c19bdb4f",
     "started": "2026-12-26T06:13:20.031Z",
-    "heartbeat": "2026-12-26T22:06:33.910Z"
+    "heartbeat": "2026-12-26T22:12:50.806Z"
   },
   "base": "ee5d21300c7d468210b0f7e24fd8757e2674c3f3",
   "candidate": "24cf46573005fc2c31b66f14e4c217444d5c16d5",
@@ -6810,11 +6810,25 @@
       "sha256": "55e054153f05b8c2da0332fd6ea81c1294000584776773b73483ddadd8f3879e"
     },
     {
+      "path": "s35-E-findings-4.md",
+      "mode": "100644",
+      "blob": "45873adc4c45a193268e0a5c6742ed539084577b",
+      "bytes": 8899,
+      "sha256": "1d53124245f5128b6eaac22469c7622c9b216b4ae4816194aae498cfc134cd9c"
+    },
+    {
       "path": "s35-E-review-1a.md",
       "mode": "100644",
       "blob": "236a7c977184bf8fc4ed68ddccf64e5856096479",
       "bytes": 9022,
       "sha256": "b7568ee5f8409e2c6805ab9f7854992764a886bd89d515ad3e49688df36c0580"
+    },
+    {
+      "path": "s35-E-review-1b.md",
+      "mode": "100644",
+      "blob": "b5747d94412b6f83b4075df97dec453ab8e75bb7",
+      "bytes": 13493,
+      "sha256": "ca887573e29e9a5e801bff8995f5f2bf20ad24986deec5ff70b15cbec4effbe2"
     },
     {
       "path": "s35-E-review-2a.md",
@@ -7900,7 +7914,8 @@
       "Reviewer 3, second part (insurer, title, and what was left; tree 673a6b97): FAIL, 8 more blocking findings (15 to 22): words of a seized or stopped insurer that are not so, money left in a closed company that the page calls nothing, a refused order that reads as being worked out. Report: s35-E-review-3b.md.",
       "Reviewer 2 of part E (use, first half; tree 673a6b97, without syndications): FAIL so far, ten blocking findings (B1 to B10), wrong words or small screen faults; one of them (B3) a business approved that can never be set up. Report: s35-E-review-2a.md.",
       "Reviewer 1 of part E (figures and orders; tree 673a6b97, without syndications): FAIL so far on five mends: two families' results leave out a cost, a swap's fee may be set far over the usual, figures typed in words, and 28 of 42 deliberate errors passed the families' unit tests. Nothing in part E can move a game: 28,652 orders as at HEAD. Report: s35-E-review-1a.md.",
-      "Reviewer 2, second part (syndications, participations, swap pages, the companies' pages; tree 220f97a0): FAIL, four more blocking findings (B11 to B14), all of them words. Report: s35-E-review-2b.md."
+      "Reviewer 2, second part (syndications, participations, swap pages, the companies' pages; tree 220f97a0): FAIL, four more blocking findings (B11 to B14), all of them words. Report: s35-E-review-2b.md.",
+      "Reviewer 1, second part (syndications, loan market, swaps; tree 220f97a0): FAIL on two points: the fee for leading may be set over the house's usual for nothing ($478,017 more equity in 24 months), and 10 of 15 deliberate errors passed the unit tests. Nothing in it can move a game: 4,956 orders as at HEAD. Report: s35-E-review-1b.md. The full review of part E is complete: 43 blocking findings, sorted by builder in s35-E-findings-4.md."
     ],
     "openItems": [
       "Every open item of STATUS with the destination written there; Stage 35: 13, 25, 44, 46, 57, 79, 91, 96, 100, 119 and the second half of 56; Stage 36: 120.",
@@ -7917,10 +7932,10 @@
     "localGatesPass": true,
     "ciRun": "51996083961",
     "ciCheck": null,
-    "nextAction": "Reviews of part E: 3 goes on with insurer and title (side/rev-e3b); 1 and 2 get syndications in side/rev-e1b, rev-e2b (tree 507e693d) once their first part is in. Corrections only on the owner's word that E has rounds of its own. Lane A adds a browser journey for swaps"
+    "nextAction": "Await the owner's word on correction rounds for E (and F to H). On yes: round 1 of part E in one batch, from s35/E-findings.md: lane A, lane B, and here (frame, E11: agent a0c599aa11fe0cfe3 for E11, a35aa0197cf2b9d58 for the frame); base tree 220f97a0. Then join, suite, recheck by the three reviewers (agents a2ef8c6f1794ccc78, a762a1b2015f954bc, a3f2b33d32b9670b2), a fresh last word, chain, W13 if the month changed, records, commit 2 as 'Phase 9, Stage 35 correction: ...'"
   },
-  "parent": "6195013e746802f9e12d3974ce1d82af691f0439",
+  "parent": "0ae6bbc21fcd595e8a5df39c71c5163149cbd224",
   "event": "save",
-  "nonce": "978d5c1a-d0d7-479f-9417-da78f71abd39",
-  "recordedAt": "2026-12-26T22:06:33.910Z"
+  "nonce": "6d7d9680-2f98-40c8-a1ba-50f57a492e47",
+  "recordedAt": "2026-12-26T22:12:50.806Z"
 }
