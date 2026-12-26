@@ -1,9 +1,10 @@
 /** What the screens of customers' swaps say, and the orders they draw up (`ui/families/swaps.json`; Stage 35, E9). Pure, so that each is tested. */
-import { bankConfig, swapsUi, tiersConfig, type SwapOrder } from '@denovo/config';
+import { bankConfig, companiesLike, companyKey, swapsUi, tiersConfig, type SwapOrder } from '@denovo/config';
 import type { MonthAhead, MonthRef, SwapLoan, SwapMonth, SwapPairRow, SwapsView } from '@denovo/sim';
 import { why } from '../../../business-words';
 import { readPercent } from '../../../components/NumberField';
 import type { FamilyFigure } from '../FamilyFigures';
+import { nameOf } from '../partnership-words';
 import { count, rowsOf, short } from './rows';
 
 const words = swapsUi, { figures } = words, { study, execution } = bankConfig.swaps;
@@ -13,9 +14,11 @@ export const gradeName = (grade: number): string => tiersConfig.commercial.names
 export const FEES = { least: study.fees[0], most: study.fees[2] };
 
 type Ticket = NonNullable<SwapOrder['tickets']>[number];
+/** A swap may be no larger than its loan as the month closes, and a balance can come out a cent lower by rounding alone: a dollar is left. */
+const LEFT = 100;
 /** One swap as it is signed: as long as its loan, at no more than customers usually pay and a little over the rate of today. */
 export const ticketFor = (view: Pick<SwapsView, 'dealer' | 'most'>, loan: SwapLoan, part: number): Ticket => ({
-  loan: loan.loan, borrower: loan.borrower, notional: Math.max(1, Math.floor(loan.owed * part)), months: loan.left, creditLimit: Math.max(1, view.most), approved: true, ecp: true, confirmed: true, isda: true, special: false,
+  loan: loan.loan, borrower: loan.borrower, notional: Math.max(1, Math.min(Math.floor(loan.owed * part), loan.owed - LEFT)), months: loan.left, creditLimit: Math.max(1, view.most), approved: true, ecp: true, confirmed: true, isda: true, special: false,
   maxFee: FEES.most, maxFixed: loan.fixed + words.give, dealer: view.dealer, firm: true,
 });
 export interface SignDraft { readonly loans?: readonly number[]; readonly part?: string; readonly alone?: boolean }
@@ -39,6 +42,8 @@ export function planTerms(policy: SwapPolicy, draft: TermsDraft): { readonly pol
     problems: { ...(fee === null ? { fee: `Enter a figure from ${typed(FEES.least)}% to ${typed(FEES.most)}%, what customers usually pay.` } : {}), ...(utilization === null ? { utilization: 'Enter a figure from 0% to 100%.' } : {}) },
   };
 }
+/** The dealers who could take a swap over: any but the desk's own, whether the agreement names it or its key. */
+export const otherDealers = (own: string) => companiesLike(companyKey(`${words.dealer} 1`)).filter((one) => one.label !== nameOf(own));
 /** A dealer for a swap that has lost its own: on the terms of the agreement, with its rate set anew every month. */
 export const replacement = (view: Pick<SwapsView, 'id' | 'mandate' | 'expires'>, loan: number, dealer: string, now: MonthRef) => ({ id: view.id, replace: { loan, dealer: { ...view.mandate, dealer, expires: Math.max(view.expires, now.period + 12), accepted: true, approved: true, isda: true, csa: true, reset: 1 as const } } });
 

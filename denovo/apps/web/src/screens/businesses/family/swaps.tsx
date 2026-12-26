@@ -1,5 +1,5 @@
 /** Customers' swaps (12_business_lines.md §4.3; Stage 35, E9): the loans that can carry one with what the month would make of each, the swaps there are with both their sides, the collateral, the desk's limits and its figures. */
-import { companiesLike, companyKey, swapsUi, type SWAP_ORDERS, type SWAP_TOPICS } from '@denovo/config';
+import { swapsUi, type SWAP_ORDERS, type SWAP_TOPICS } from '@denovo/config';
 import type { MonthRef, SwapLoan, SwapPairRow, SwapsView } from '@denovo/sim';
 import { Button, Checkbox, Field, Figure, Figures, Panel, Select, cx } from '@denovo/ui';
 import { Fragment, useEffect, useState, type ReactNode } from 'react';
@@ -18,7 +18,7 @@ import { MonthOrder, useMonthAhead } from '../MonthOrder';
 import { nameOf, partnershipsPath } from '../partnership-words';
 import { useFamily } from '../use-family';
 import { count, short } from './rows';
-import { FEES, gradeName, heldText, owedText, planSwaps, planTerms, replacement, shownFee, swapCosts, swapIncome, swapRows, swapsAhead, verdictOf, type SignDraft, type TermsDraft } from './swaps-words';
+import { FEES, gradeName, heldText, otherDealers, owedText, planSwaps, planTerms, replacement, shownFee, swapCosts, swapIncome, swapRows, swapsAhead, verdictOf, type SignDraft, type TermsDraft } from './swaps-words';
 
 const words = swapsUi, { orders: named, topics } = words;
 type Kind = (typeof SWAP_ORDERS)[number];
@@ -74,12 +74,12 @@ const pairName = (pair: SwapPairRow) => `${pair.borrower}, ${short(pair.notional
 
 export function SwapOrders({ business, now }: FamilyProps) {
   const view = useFamily('swaps', business.id), rows = useView((engine) => engine.deskTerms(), []), [picked, setKind] = useState<Kind>('sign'), [topic, setTopic] = useState<Topic>('loans'), [draft, setDraft] = useState<SignDraft>({}), [terms, setTerms] = useState<TermsDraft>({});
-  const dealers = companiesLike(companyKey(`${words.dealer} 1`)), [ended, setEnded] = useState<string | null>(null), [dealer, setDealer] = useState<string | null>(null);
+  const [ended, setEnded] = useState<string | null>(null), [dealer, setDealer] = useState<string | null>(null);
   const reset = () => { setDraft({}); setTerms({}); setEnded(null); };
   useEffect(reset, [now.period]);
   const open = view?.pairs.filter((pair) => pair.dealer === null) ?? [], kinds = !view || view.closed !== null ? [] : (['sign', 'terms', 'close', 'replace'] as const).filter((id) => ({ sign: view.signClosed === null, terms: view.termsClosed === null, close: view.pairs.length > 0, replace: open.length > 0 })[id]);
   const kind: Kind = kinds.includes(picked) ? picked : (kinds[0] ?? 'terms'), plan = view ? planSwaps(view, draft) : null, set = view ? planTerms(view.policy, terms) : null, changed = view !== null && set !== null && JSON.stringify(set.policy) !== JSON.stringify({ ...view.policy, override: false });
-  const bar = rows?.find((row) => row.id === business.id)?.takes.mode ?? null, from = kind === 'replace' ? open : (view?.pairs ?? []), pair = from.find((one) => String(one.loan) === ended) ?? from[0], others = dealers.filter((one) => one.value !== view?.dealer), to = dealer ?? others[0]?.value ?? '';
+  const bar = rows?.find((row) => row.id === business.id)?.takes.mode ?? null, from = kind === 'replace' ? open : (view?.pairs ?? []), pair = from.find((one) => String(one.loan) === ended) ?? from[0], others = view ? otherDealers(view.dealer) : [], to = dealer ?? others[0]?.value ?? '';
   const wrong = set ? (Object.values(set.problems)[0] ?? (view && set.policy.mode !== view.policy.mode ? bar : null)) : null;
   let order: UndatedOrders | null = null;
   if (view && plan && set) {
@@ -105,7 +105,7 @@ export function SwapOrders({ business, now }: FamilyProps) {
           </At>
           <div className={table.noteBlock}>
             <At topic="part" explain={setTopic}>
-              <NumberField label={topics.part.label} suffix="%" value={draft.part ?? '100'} onChange={(part) => setDraft((all) => ({ ...all, part }))} hint="Of what is owed on each loan chosen." error={plan.problem ?? undefined} />
+              <NumberField label={topics.part.label} suffix="%" value={draft.part ?? '100'} onChange={(part) => setDraft((all) => ({ ...all, part }))} hint="Of what is owed on each loan chosen, less a dollar: a swap larger than its loan is refused." error={plan.problem ?? undefined} />
             </At>
             {view.policy.mode === 'manual' ? null : (
               <At topic="alone" explain={setTopic}>

@@ -4,22 +4,16 @@ import { LATE } from '../../../packages/sim/src/kernels/loan-grid';
 import type { GameState } from '@denovo/sim';
 import { loanFiles, loanGame, thinned } from '../test/loan-games';
 import { goToBusiness } from './business-saves';
-import { openSave, prepare, walkPage } from './support';
+import { openOn } from './loan-saves';
+import { walkPage } from './support';
 
 /** Loans led with other banks, the rule for buying parts of loans, and the loan market, by the screens alone (Stage 35, E9; the checks STATUS items 13, 23 and 25 ask for). */
 const words = syndicationsUi;
 let made: ReturnType<typeof loanGame> | null = null;
 /** Opens the game among seven banks, on their data: `change` alters a copy first. */
-export async function openLoans(page: Page, change?: (game: GameState, engine: Awaited<ReturnType<typeof loanGame>>['engine']) => GameState): Promise<GameState> {
+async function openLoans(page: Page, change?: (game: GameState, engine: Awaited<ReturnType<typeof loanGame>>['engine']) => GameState): Promise<GameState> {
   const { engine, game: kept } = await (made ??= loanGame()), files = loanFiles(), copy = engine.load(engine.save(kept)), game = change?.(copy, engine) ?? copy;
-  await prepare(page, { markets: true });
-  // Over the data of `prepare`: the same three counties with three more banks.
-  await page.route('**/game/de-novo/data/**', (route) => {
-    const file = files.get(new URL(route.request().url()).pathname.split('/game/de-novo/data/')[1] ?? '');
-    return file ? route.fulfill({ status: 200, contentType: file.contentType, body: Buffer.from(file.body) }) : route.fulfill({ status: 404, body: '' });
-  });
-  await openSave(page, Buffer.from(engine.save(game, '2026-12-26T00:00:00.000Z')));
-  await expect(page.getByRole('navigation', { name: 'Sections' })).toBeVisible();
+  await openOn(page, files, engine, game);
   return game;
 }
 const plain = async (page: Page) => expect(await page.getByRole('main').innerText()).not.toMatch(/[·→_{}]|undefined|NaN|Infinity|\bcents\b|\b[a-z]+[A-Z]\w*/);

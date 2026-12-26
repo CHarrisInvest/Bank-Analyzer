@@ -6,7 +6,7 @@ import { engine, openDesk, play, sign } from '../../../packages/sim/bin/customer
 import { failedDealer } from '../../../packages/sim/bin/swap-corrections';
 import { FAMILY_ORDERS, FAMILY_PANELS } from '../src/screens/businesses/families';
 import { SwapLimits, SwapLoans, SwapPairs } from '../src/screens/businesses/family/swaps';
-import { planSwaps, planTerms, replacement, swapRows, swapsAhead, verdictOf } from '../src/screens/businesses/family/swaps-words';
+import { otherDealers, planSwaps, planTerms, replacement, swapRows, swapsAhead, verdictOf } from '../src/screens/businesses/family/swaps-words';
 
 /** What the screens of customers' swaps say and would sign (Stage 35, E9). */
 const need = <T,>(value: T | null | undefined): T => { if (value === null || value === undefined) throw new Error('missing'); return value; };
@@ -33,6 +33,12 @@ describe('the swaps drafted', () => {
     const done = need(x.entityBooks?.swaps?.[0]?.history.at(-1));
     expect([done.signed, done.fee, done.refusals]).toEqual([told.signed, told.fee, told.refusals]);
     expect(done.signed).toBeGreaterThan(0);
+  });
+  it('leave a dollar of each loan, so that a cent repaid does not undo them', () => {
+    for (const ticket of need(planSwaps(view, { loans, part: '100' }).order).tickets) expect(need(view.loans.find((loan) => loan.loan === ticket.loan)).owed - ticket.notional).toBe(100);
+  });
+  it('go to another dealer than the desk’s own, by its name or by its key', () => {
+    for (const own of ['Swap dealer 1', 'swapDealer1']) expect(otherDealers(own).map((one) => one.label)).toEqual(['Swap dealer 2', 'Swap dealer 3', 'Swap dealer 4', 'Swap dealer 5']);
   });
   it('are none while nothing is chosen or the part is wrong', () => {
     expect(planSwaps(view, {}).order).toBeNull();

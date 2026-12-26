@@ -1,6 +1,9 @@
 import { bankConfig, type BusinessTerms } from '@denovo/config';
 import { createEngine, credit, debit, money, post, type DecisionPatch, type Engine, type EngineAssets, type GameState } from '@denovo/sim';
+import { companyBench, lineOf } from '../../../packages/sim/bin/company-lines';
 import { mandate } from '../../../packages/sim/bin/syndications';
+import { exposure } from '../../../packages/sim/src/businesses/powers';
+import { inventory } from '../../../packages/sim/src/businesses/swap-book';
 import { setup } from '../../../packages/sim/bin/treasury';
 import { lockTermPipeline, participantIndustry } from '../../../packages/sim/test/syndication-funding';
 import { loadGameData } from '../src/data/assets';
@@ -13,8 +16,9 @@ import { buildMarketFixtureData } from './fixture-data';
  * other browser games have nothing to sell.
  */
 export const loanFiles = () => buildMarketFixtureData(false, participantIndustry());
-export async function loanAssets(): Promise<EngineAssets> {
-  const files = loanFiles(), data = await loadGameData((path) => {
+export const loanAssets = (): Promise<EngineAssets> => assetsOf(loanFiles());
+async function assetsOf(files: ReturnType<typeof loanFiles>): Promise<EngineAssets> {
+  const data = await loadGameData((path) => {
     const file = files.get(path);
     if (!file) throw new Error(path);
     return Promise.resolve(new Response(file.body.slice().buffer, { headers: { 'content-type': file.contentType } }));
@@ -71,4 +75,33 @@ export function thinned(engine: Engine, game: GameState): GameState {
     if (!need(s.bank.capital).wellCapitalized && need(s.businesses.cases[0]).status === 'effective') return s;
   }
   throw new Error('its capital never came out thin');
+}
+
+/**
+ * The three counties with borrowers the other browser games lack: businesses that draw a line of credit at a floating rate, which
+ * can carry a swap, and businesses that lease equipment. No bank there leases yet.
+ */
+export const borrowerFiles = () => buildMarketFixtureData(false, undefined, ({ loanTam: { meta, table } }) => {
+  const market = (id: string) => need(meta.loans.find((one) => one.id === id)), leases = market('leases'), each = 40e6, stock = 3 * each;
+  market('ci').products.push('ci_line');
+  Object.assign(leases, { products: ['equipment_lease'], otherShare: 1, national: { banks: 0, creditUnions: 0, other: stock, stock }, flow: { ...leases.flow, national: stock * leases.flow.turnover } });
+  need(table.columns[leases.stockColumn]).fill(each);
+});
+/** A group whose bank lends on lines of credit at a floating rate, with a business of each of these lines set up one after the other. */
+export async function officesGame(...lines: readonly string[]) {
+  const b = companyBench(bankConfig, true, await assetsOf(borrowerFiles())), s = b.opening();
+  b.sign(s, { loanOffered: { ci_line: true } });
+  for (const line of lines) {
+    const own = b.owner(line) === 'bank', [id = 0] = b.authorize(s, own ? { id: line, terms: need(b.engine.launchProposal(s, line, 'build')).terms, capital: 0 } : lineOf(line));
+    if (own) { b.sign(s, b.batch(s, [id, 'commit', exposure(b.caseOf(s, id).terms.route)])); b.play(s); }
+    else { b.form(s, id); b.open(s, id); }
+  }
+  return { engine: b.engine, play: b.play, game: s };
+}
+export const floating = (engine: Engine, s: GameState) => inventory(engine.catalog, s).filter((loan) => loan.eligible && loan.left > 1);
+/** The same month played by rules under which every dealer fails: what the engine's own correction tests do. */
+export function dealerFails(engine: Engine, s: GameState): GameState {
+  const { config } = engine.catalog, copy = engine.load(engine.save(s));
+  createEngine({ ...config, swaps: { ...config.swaps, dealerDefault: 0.99999999 } }, { checkInvariants: true }).advance(copy, { target: { months: 1 }, stopOn: [] });
+  return copy;
 }
