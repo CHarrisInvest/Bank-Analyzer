@@ -2,6 +2,7 @@ import * as config from '@denovo/config';
 import type { SignedOrder } from '@denovo/sim';
 import { describe, expect, it } from 'vitest';
 import { companyBench, lineOf } from '../../../packages/sim/bin/company-lines';
+import { createHost } from '../src/engine/host';
 import { orderText, withdrawalText } from '../src/order-words';
 
 const { orders } = config.businessesUi;
@@ -60,5 +61,22 @@ describe('an order signed for the month about to be played, in the player’s wo
     expect(say({ key: 'treasury', action: 'boxes', line: null, patch: {} })).toEqual({ about: 'Safe boxes', says: orders.says['treasury.boxes'] });
     expect(say({ key: 'swaps', line: 'customerSwaps', patch: { swaps: { id, month, close: { loan: 1, customerConsent: true, dealerConsent: true } } } }).says).toBe('End a swap.');
     expect(say({ key: 'service', patch: { service: { month, lines: [{ id, policy: config.serviceConfig.defaults, ndfi: { notices: [] }, digital: 5 }] } } as SignedOrder['patch'] }).says).toBe('Set its terms and give orders for its files.');
+  });
+});
+
+describe('the engine as the screens ask it', () => {
+  it('takes a signed order back from the game as it was opened, and moves the game only where it did', () => {
+    const b = companyBench(), s = b.opening();
+    const never = b.engine.hash(s), next = s.businesses.next;
+    b.sign(s, b.launch(s, lineOf('swapOffice').terms));
+    b.sign(s, b.launch(s, lineOf('cdcCompany').terms));
+    const host = createHost({ checkInvariants: true });
+    const opened = host.loadGame(b.engine.save(s));
+    if (!opened.ok) throw new Error('not opened');
+    const { revision } = opened.value;
+    const refused = host.withdraw({ key: 'business', action: 'launch', id: next });
+    expect([refused.result.ok, refused.result.first?.id, refused.snapshot.revision]).toEqual([false, next + 1, revision]);
+    for (const [k, order] of [...host.signedOrders()].reverse().entries()) expect(host.withdraw(order)).toMatchObject({ result: { ok: true }, snapshot: { revision: revision + k + 1 } });
+    expect([host.signedOrders(), host.saveGame('x').stateHash]).toEqual([[], never]);
   });
 });

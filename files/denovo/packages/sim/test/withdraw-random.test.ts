@@ -36,8 +36,10 @@ function play(engine: Engine, bytes: Uint8Array, pool: Pool, months: readonly (r
   return everyWithdrawal(engine, engine.save(s), (months.at(-1) ?? []).map(make));
 }
 const natural = fc.nat({ max: 1_000_000 });
-const drawn = (size: number) => fc.array(fc.tuple(fc.nat({ max: 63 }), fc.nat({ max: 4 }), natural, natural), { minLength: size, maxLength: 5 });
-const months = fc.tuple(drawn(0), drawn(0), drawn(1));
+const drawn = (least: number, most: number) => fc.array(fc.tuple(natural, fc.nat({ max: 4 }), natural, natural), { minLength: least, maxLength: most });
+const months = fc.tuple(drawn(0, 3), drawn(0, 3), drawn(5, 9));
+/** Every kind of order as likely as another: the library would else begin each number near nothing. */
+const RUNS = { numRuns: 20, noBias: true };
 
 describe('any orders of any month can be taken back one by one, each to the game that never signed it, or are refused for cause', () => {
   it('of a group with companies at work, one approved and one proposed', () => {
@@ -53,14 +55,14 @@ describe('any orders of any month can be taken back one by one, each to the game
       (x, w, a, n) => ({ entityOrders: [money(x, w, a, n)] }),
       (x, w, a, n) => ({ entityOrders: [money(x, w, a, n), money(x, (w + 1) % 5, n, a)] }),
       (x, w, a) => ({ business: { id: x.businesses.next, month: month(x), action: 'launch', terms: lineOf(pick(['title', 'cdcCompany', 'swapOffice', 'settlement', 'muniDealerCompany'], w + a)).terms } }),
-      (x, w, a) => ({ titleCompany: { id: 2, month: month(x), policy: { mode: pick(MODES, w), review: a % 2 === 0, closers: 1 + (a % 3), price: 'standard' } } as never }),
+      (x, w, a) => ({ titleCompany: { id: 2, month: month(x), policy: { ...x.entityBooks?.titleCompanies?.[0]?.policy, mode: pick(MODES, w), review: a % 2 === 0, closers: 1 + (a % 3) } } as never }),
       (x, _w, a) => ({ swaps: { id: 1, month: month(x), policy: { mode: 'manual', fee: 0.003, utilization: 1 / (1 + (a % 3)), review: a % 2 === 0, override: false } } }),
       (x, _w, a) => ({ swaps: { id: 1, month: month(x), renew: { dealer: 'dealer', expires: 250 + (a % 9), accepted: true } } }),
     ];
     const bytes = engine.save(s), back = { taken: 0, refused: 0 };
     fc.assert(fc.property(months, (all) => {
       for (const { why } of play(engine, bytes, pool, all)) back[why === null ? 'taken' : 'refused']++;
-    }), { numRuns: 14 });
+    }), RUNS);
     expect(back.taken).toBeGreaterThan(back.refused);
   }, 120_000);
   it('of a treasury desk with its services, run by hand and by rules by turns', () => {
@@ -77,7 +79,7 @@ describe('any orders of any month can be taken back one by one, each to the game
     let taken = 0;
     fc.assert(fc.property(months, (all) => {
       for (const { why } of play(treasury, opened, pool, all)) if (why === null) taken++;
-    }), { numRuns: 14 });
+    }), RUNS);
     expect(taken).toBeGreaterThan(0);
   }, 120_000);
 });
