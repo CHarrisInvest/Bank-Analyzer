@@ -255,6 +255,8 @@ test('names the order to withdraw first where one stands on another, and takes b
     await signed.getByRole('button', { name: `Withdraw the order for ${name}: Start it.` }).press('Enter');
     await asks.getByRole('button', { name: 'Withdraw the order' }).press('Enter');
     await expect(signed.getByRole('status')).toHaveText(`Withdrawn. ${name}: Start it.`);
+    // The window that asked is gone, and the message has the focus: a key now is for the change list.
+    await expect(signed.getByRole('status')).toBeFocused();
   }
   await page.keyboard.press('Escape');
   await expect(changes).toHaveCount(0);

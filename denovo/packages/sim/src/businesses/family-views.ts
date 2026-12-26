@@ -16,11 +16,13 @@ import { underwritingDetail, underwritingTeam, type UnderwritingTeam, type Under
 import { cardsDetail, merchantDetail, type CardsView, type MerchantView } from './cards-view';
 import { correspondentDetail, type CorrespondentView } from './correspondent-view';
 import { filesDetail, type FilesView } from './files-view';
+import { leasesDetail, type LeasesView } from './leases-view';
+import { poolsDetail, type PoolsView } from './pools-view';
 import { sponsorDetail, type SponsorView } from './sponsor-view';
 import { treasuryDetail, type TreasuryView } from './treasury-view';
 
 /** Each told from the rest by `family`. */
-export type FamilyView = UnderwritingView | TreasuryView | CardsView | MerchantView | SponsorView | CorrespondentView | TrustView | WealthView | AgencyView | LendingDeskView | FilesView;
+export type FamilyView = UnderwritingView | TreasuryView | CardsView | MerchantView | SponsorView | CorrespondentView | TrustView | WealthView | AgencyView | LendingDeskView | FilesView | LeasesView | PoolsView;
 export type FamilyTeam = UnderwritingTeam | TrustTeam | WealthTeam | AgencyTeam | LendingTeam;
 
 type Detail = (c: Catalog, s: GameState, b: BusinessCase, markets: MarketModel | null, regional: RegionalModel | null) => FamilyView | null;
@@ -31,6 +33,7 @@ const DETAILS: Readonly<Partial<Record<string, Detail>>> = {
   agentCards: cardsDetail, ownCards: cardsDetail, merchant: merchantDetail, merchantSub: merchantDetail, merchantCompany: merchantDetail,
   baas_sponsor: sponsorDetail, prepaid_payroll: sponsorDetail, hsa_custodian: sponsorDetail, correspondent_banking: correspondentDetail,
   fund_finance: filesDetail, abl: filesDetail, warehouse_lending: filesDetail,
+  equipment: leasesDetail, leasing: leasesDetail, leasingCompany: leasesDetail, securitization: poolsDetail, securitizationOffice: poolsDetail,
   ...Object.fromEntries(['treasury', ...treasuryModules, 'integratedPayables'].map((line) => [line, treasuryDetail])),
   trust: trustDetail, estate: trustDetail, custody: trustDetail, institutional: trustDetail, retirement: trustDetail, collective: trustDetail,
   networking: wealthDetail, privateBanking: wealthDetail, ria: wealthDetail, advisory: wealthDetail, brokerDealer: wealthDetail,

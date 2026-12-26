@@ -162,6 +162,7 @@ describe('the team of a launch', () => {
       expect(beside.people).toBe(2);
       expect(beside.payroll).toBeLessThan(told.payroll);
     }
-    expect(muni.engine.familyTeam(game('muniDealer').s, { ...terms, line: 'sba' })).toBeNull();
+    // A line whose launch has nothing of its own to tell of its people.
+    expect(muni.engine.familyTeam(game('muniDealer').s, { ...terms, line: 'treasury' })).toBeNull();
   });
 });
