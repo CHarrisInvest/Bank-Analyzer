@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1353,
+  "sequence": 1354,
   "lock": {
     "id": "130ab93b2f18ab1f2b197e96e46d66fd035fe32b57210bdb3a0eebb4c19bdb4f",
     "started": "2026-12-26T06:13:20.031Z",
-    "heartbeat": "2026-12-26T21:41:28.105Z"
+    "heartbeat": "2026-12-26T21:47:45.613Z"
   },
   "base": "ee5d21300c7d468210b0f7e24fd8757e2674c3f3",
   "candidate": "24cf46573005fc2c31b66f14e4c217444d5c16d5",
@@ -7258,6 +7258,13 @@
       "sha256": "31bb1066a0edeb36ac3a24193aabb64ef3823e54a8be8b22f0491623af8e496d"
     },
     {
+      "path": "s35-joinE14-suite.txt",
+      "mode": "100644",
+      "blob": "4471f199e051bac105dc3facfd158d9a4d13cf37",
+      "bytes": 3025,
+      "sha256": "a3560ccc2d5b80331bd93a0434b7807008d84acb2bc89d074eb93e2afaf16f00"
+    },
+    {
       "path": "s35-joinE2-suite.txt",
       "mode": "100644",
       "blob": "a6687230478aba897c55e362b27d2cb67a92be81",
@@ -7796,6 +7803,13 @@
         "result": "passed",
         "exit": 0,
         "evidence": "s35-joinE12-suite.txt"
+      },
+      {
+        "id": "s35-joinE-13",
+        "command": "Suite on GitHub, run 52010229784, the whole of part E (tree 507e693d): 9,551 unit, 204 browser, 45 examples",
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s35-joinE13-suite.txt"
       }
     ],
     "decisions": [
@@ -7860,8 +7874,8 @@
     "ciCheck": null,
     "nextAction": "Reviews of part E: 3 goes on with insurer and title (side/rev-e3b); 1 and 2 get syndications in side/rev-e1b, rev-e2b (tree 507e693d) once their first part is in. Corrections only on the owner's word that E has rounds of its own. Lane A adds a browser journey for swaps"
   },
-  "parent": "98aa50f35c1942cf614c52e52a98bf0d74b047ff",
+  "parent": "515bd2d962b0bbf281a046b3c572c1716e37ef39",
   "event": "save",
-  "nonce": "a7d64764-f143-4cbb-a0d6-946cd62ca95d",
-  "recordedAt": "2026-12-26T21:41:28.105Z"
+  "nonce": "c88e0fa7-3208-445b-a127-528ea15e5c3f",
+  "recordedAt": "2026-12-26T21:47:45.613Z"
 }

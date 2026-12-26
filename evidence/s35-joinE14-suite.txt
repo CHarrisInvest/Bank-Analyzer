@@ -1,0 +1,33 @@
+run 52011551534	completed	success
+plan=success:3s examples (1)=success:153s static (lint)=success:49s static (typecheck)=success:92s static (list)=success:325s examples (0)=success:160s chain (browser-list)=success:40s unit (6)=success:426s chain (web-build)=success:30s chain (e2e3of4)=success:195s chain (e2e1of4)=success:252s unit (4)=success:556s examples (2)=success:255s chain (e2e2of4)=success:231s chain (e2e4of4)=success:209s unit (2)=success:325s unit (1)=success:294s unit (7)=success:583s unit (3)=success:324s unit (5)=success:367s unit (8)=success:352s play=skipped:0s errors=skipped:0s summary=success:20s
+wall 620 s
+SUITE 220f97a0522ae0388a9449cd9143884a657d79aa Stage 35, part E whole, swaps looked at
+TESTS 9553 in 462 files, passed 9553, failed 0 (0 expected), not run exactly once 0
+SLOWEST 43.1s ver signed it, in every order of signing: closed, with its price asked and money beside it | 41.6s r are refused for cause > of a group with companies at work, one approved and one proposed | 32.5s growth, a price asked for it, its closing, its first boxes, and the way overhead is shared | 28.9s ned it: > one order of a batch of the group’s money, or all of it, and the books it opened | 28.3s lone and beside its closing, its sale and its money: > an insurer and a processing company | 26.1s  page says and sums that add up, from its setup over a storm under cover to its last claim | 24.6s s the game that never signed it: > orders for the files and clients of asset-based lending
+JOB plan success
+JOB static success
+JOB unit success
+JOB examples success
+JOB play skipped
+JOB errors skipped
+JOB chain success
+TESTS browser 210 of 210, passed 210, each once: true
+RESULT PASS
+CHAINMARK browser-list clients.spec.ts:46:1 › merchant companies of the bank and of the holding company pass on card sales, and one hands its merchants over
+CHAINMARK browser-list sponsor.spec.ts:22:1 › bids for a program within what its company takes, spends on finding customers, ends a program and hands one over
+CHAIN browser-list ok exit 0 16 s, 2 marked: pnpm --filter @denovo/web exec playwright test --list --reporter=json
+CHAIN web-build ok exit 0 4 s, 0 marked: pnpm web:build
+CHAINLINE e2e3of4 52 passed (2.9m)
+CHAIN e2e3of4 ok exit 0 173 s, 0 marked: pnpm e2e --shard=3/4 --reporter=list,json
+CHAINLINE e2e1of4 53 passed (3.7m)
+CHAIN e2e1of4 ok exit 0 224 s, 0 marked: pnpm e2e --shard=1/4 --reporter=list,json
+CHAINLINE e2e2of4 53 passed (3.4m)
+CHAIN e2e2of4 ok exit 0 207 s, 0 marked: pnpm e2e --shard=2/4 --reporter=list,json
+CHAINLINE e2e4of4 52 passed (3.1m)
+CHAIN e2e4of4 ok exit 0 185 s, 0 marked: pnpm e2e --shard=4/4 --reporter=list,json
+ Post job cleanup.
+ [command]/usr/bin/git version
+ EXAMPLE wealth-example only empty rows {"zeroRows":0,"zeroKeys":0,"named":3}
+ EXAMPLE trust-example only empty rows {"zeroRows":0,"zeroKeys":0,"named":1}
+ EXAMPLE dealer-example only empty rows {"zeroRows":0,"zeroKeys":0,"named":1}
+ EXAMPLE community-example only empty rows {"zeroRows":0,"zeroKeys":0,"named":2}
