@@ -346,6 +346,7 @@ it('requires explicit cash to cure an unpaid operating subsidiary and a separate
  engine.load(engine.save(copy));
 });
 
+// 2026-12-25, Stage 33: the loan origination provider fails in this seed's first month: $10,000, and customers put out. Before: 862798, -18049375, -18470610.
 it('consolidates the funded office once through holding-company formation, including the 5.l pickup elimination',()=>{
  const s=openDesk({line:'swapOffice',route,swap});
  sign(s,{filings:{bhc:true},swaps:{month:18,id:1,tickets:tickets(s).slice(0,2)}});
@@ -367,8 +368,8 @@ it('consolidates the funded office once through holding-company formation, inclu
    expect(line('C 5')).toBe(h.assets);
    expect(line('C 15')).toBe(h.liabilities);
    expect(form.detail.filter(x=>x.account==='1645')).toMatchObject([{line:prefix+'C 11',amount:h.margin}]);
-   expect(line('I 5.l')).toBe(862798+h.revenue-(scope==='bank'?h.cost:0));
-   expect(r.totals.net).toBe(scope==='bank'?-18049375:-18470610);
+   expect(line('I 5.l')).toBe(862005+h.revenue-(scope==='bank'?h.cost:0));
+   expect(r.totals.net).toBe(scope==='bank'?-18056207:-18477442);
   }
   const office=engine.profitability(s,{entity:child.id,method,span,dimension:'product'});
   expect(office.totals.net).toBe(office.statement.income.totals.netIncome);

@@ -339,7 +339,7 @@ it('serves simultaneous trust, wealth, brokerage and insurance, carving annuitie
         ...need(example.annuity),
         agencyId: 1,
         carrier: mandate.carrier,
-        replacement: mandate.alternate?.carrier ?? 'second',
+        replacement: mandate.alternate?.carrier ?? 'other',
         arrangement: 'trail',
       },
     },
@@ -681,7 +681,7 @@ it.each(['upfront', 'trail'] as const)(
       ...need(example.annuity),
       agencyId: 1,
       carrier: 'first',
-      replacement: 'second',
+      replacement: 'other',
       arrangement,
     };
     openBroker({ ...example, annuity }, s);
@@ -706,7 +706,7 @@ it.each(['upfront', 'trail'] as const)(
         Math.round(0.01 * (prior.claim - prior.annuityClaim - prior.primaryClaim)),
     );
     expect(after.payout).toBe(Math.floor(((after.collected + after.immediate) * 35 + 50) / 100));
-    expect(flow.placing).toBe('second');
+    expect(flow.placing).toBe('other');
     expect(flow.primaryPrincipal).toBeGreaterThan(0);
     expect(flow.primaryPrincipal + flow.premium).toBe(flow.principal);
     if (arrangement === 'trail') {
@@ -750,20 +750,21 @@ it.each(['upfront', 'trail'] as const)(
   30000,
 );
 
+// 2026-12-25, Stage 33: the loan origination provider fails in this seed's first month: $10,000, and customers put out. Before: -815455, 172051, 20729, 2074540, -1048890, -1049155, -1049479, -1451903, -1452233, -1452638.
 it('independently reconciles every quote and the actual cohort acquisition and closed costs', () => {
   const s = openAgency(mandate, { ...team, producers: 1 });
   play(s, 19);
   const v = auditAgency(s);
   expect(v.admitted).toBeCloseTo(19.90277778);
   expect(v).toMatchObject({
-    perPolicy: 172051,
-    paid25: 20729,
-    closingCost: 2074540,
-    closingCash: -815455,
-    closingProfit: -815455,
+    perPolicy: 168813,
+    paid25: 20318,
+    closingCost: 2072298,
+    closingCash: -813213,
+    closingProfit: -813213,
   });
   expect(v.audit.map((q) => q.contribution)).toEqual([
-    -1049479, -1452638, -1049155, -1452233, -1048890, -1451903,
+    -1047583, -1450269, -1047266, -1449873, -1047007, -1449548,
   ]);
   for (const q of v.audit) {
     expect(q.crossings).toEqual([]);
@@ -853,7 +854,7 @@ it('refuses unnamed direct counterparties and reverses a failed $100 annuity fee
       annuity: {
         source: 2,
         carrier: 'first',
-        replacement: 'second',
+        replacement: 'other',
         placing: 'first',
         premium: 333333,
         principal: 333333,

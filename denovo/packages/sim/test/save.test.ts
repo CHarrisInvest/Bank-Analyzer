@@ -440,8 +440,10 @@ describe('golden hashes', () => {
   // 2026-12-16 8.3, v60. Only retained reporting schedules change standalone state.
   // 2026-12-16 8.5, v62. Removing governance must reproduce the v61 hash exactly.
   // Verify both earlier bodies, including every ledger period, alongside the new layout.
+  // 2026-12-25 9.33, v116. With no company failing, every body of Stage 32 and before it, to the last bit. The game as it is played is pinned below.
   it('reproduces the same state from the same seed and decisions at 24 and 120 months', () => {
-    const state = played(0);
+    const engine = createEngine({ ...config, shocks: { ...config.shocks, suppliers: { ...config.shocks.suppliers, drawn: false } } }, { checkInvariants: true });
+    const state = engine.newGame(setup());
     engine.submitDecisions(state, { modes: { depositPricing: 'manual' }, depositRates: { mmda: 0.03, cd_12m: 0.041 }, loanPricingLevel: { ci_term: 2 }, loanStandardsLevel: { auto_direct: 4 }, cblrElected: true });
     engine.advance(state, { target: { months: 24 }, stopOn: [] });
     // 2026-12-17, v65. Empty schedules and seven unused leaves only.
@@ -555,6 +557,18 @@ describe('golden hashes', () => {
     // 2026-12-25 9.30. Before the seven empty community development columns (1132, 1476, 1478, 8391, 9030, 4142, 4216), retain the Stage 29 pin.
     expect(engine.hash(beforeCommunity(state))).toBe('5d95e3c5b3f433b7');
     expect(engine.hash(state)).toMatchInlineSnapshot(`"4feb01eb8ba3b910"`);
+  });
+  // 2026-12-25 9.33. The same game with companies that fail, as every game has: the same at 24 months, and another once a company the bank relies on has failed.
+  it('reproduces the same game with companies that fail', () => {
+    const state = played(0);
+    engine.submitDecisions(state, { modes: { depositPricing: 'manual' }, depositRates: { mmda: 0.03, cd_12m: 0.041 }, loanPricingLevel: { ci_term: 2 }, loanStandardsLevel: { auto_direct: 4 }, cblrElected: true });
+    engine.advance(state, { target: { months: 24 }, stopOn: [] });
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"845a033c7f1eeedd"`);
+    engine.submitDecisions(state, { orders: [{ kind: 'sell', classIndex: 1, share: 0.25 }], securitiesPolicy: { maturityMonths: 60 } });
+    engine.advance(state, { target: { months: 96 }, stopOn: [] });
+    expect(state.meta.monthIndex).toBe(120);
+    expect(state.status).toBe('active');
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"f033610a4e648451"`);
   });
 });
 

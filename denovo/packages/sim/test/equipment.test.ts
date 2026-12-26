@@ -267,12 +267,13 @@ it('reconciles all Batch A lines under common capacity and interruption', () => 
   for (const stage of [x.active, x.interruption, x.independent]) reconcileBatch(stage);
   expect(x.active.facilities.specialists).toBe(5);
 });
+// 2026-12-25, Stage 33: the loan origination provider fails in this seed's first month: $10,000, and customers put out. Before: 25176231, 26224882.
 it('reconciles Batch A through runoff, an unfunded obligation and its cure', () => {
   const x = batchTo('cured');
   for (const stage of [x.unfunded, x.cured]) reconcileBatch(stage);
-  expect(x.unfunded.duties[0]).toMatchObject({ stock: 0, completed: null, unpaid: 25176231 });
-  expect(x.unfunded.sba?.held).toBe(26224882);
-  expect(x.cured.runoffEquity).toEqual([25176231]);
+  expect(x.unfunded.duties[0]).toMatchObject({ stock: 0, completed: null, unpaid: 25049499 });
+  expect(x.unfunded.sba?.held).toBe(19210857);
+  expect(x.cured.runoffEquity).toEqual([25049499]);
   expect(x.cured.duties[0]).toMatchObject({ completed: 152, unpaid: 0 });
 });
 it('reconciles Batch A to the last guaranteed loan and a full exit', () => {

@@ -1,3 +1,4 @@
+import { interrupted } from '../shocks/interrupted';
 import {capitalRoom} from '../bank/capital';
 import {totalDeposits,classTotal} from '../bank/measures';
 import {merchantAction,type MerchantAction,type BusinessCase,type BankConfig} from '@denovo/config';
@@ -121,7 +122,7 @@ export function lockMerchant(c:Catalog,d:Desk,a:Plan,b:BusinessCase,s:GameState,
   const q=c.config.merchant,x=d.history.at(-1)?.merchant;
   const t=b.terms.merchant,own=t?.model==='own';
   const expires=x?.carry.expires??t?.expires??Infinity;
-  if(s.incidents.tail||x?.carry.held||a.month>=expires){
+  if(interrupted(s, b.id)||x?.carry.held||a.month>=expires){
     a.operational=false;a.room=0;
   }
   const extra=own&&a.fixed?q.pci:0;
@@ -148,7 +149,7 @@ export function lockMerchant(c:Catalog,d:Desk,a:Plan,b:BusinessCase,s:GameState,
   if(!a.room){a.portable=0;a.transferred=!!d.history.at(-1)?.transferred;}
   if(d.merchant?.action==='transfer'){
     const o=d.merchant;
-    if(!s.incidents.tail&&!s.runs.player.months&&!a.backlog&&!d.history.at(-1)?.unpaid&&o.cost<=funds)
+    if(!interrupted(s, b.id)&&!s.runs.player.months&&!a.backlog&&!d.history.at(-1)?.unpaid&&o.cost<=funds)
       a.handoff={...o,id:d.id,month:a.month};
   }
   return needed+round(a.room*(q.monitor+q.review)*a.prices)+(a.handoff?.cost??0);

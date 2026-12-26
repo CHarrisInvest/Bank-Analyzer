@@ -36,9 +36,12 @@
 // 2026-12-17 8.13 v70. With only AI placements disabled, the candidate reproduced
 // c2faae664e472de0 and 5c532650ce4975a3, including 4,229 survivors and $9,096,352.74 NI.
 // 243 funded attempts raised $15,266,201,546 net. 4,230 survivors and $9,100,942.66 NI.
+// 2026-12-25 9.33, v116. The nation's storms strike every bank's counties, in every game (the owner, 25 December 2026). With storms and
+// failing companies off the candidate reproduced f83a3d6d581c357b and 993d6f234de26eb9. Quarter to month 36 $83,920.47 to $53,287.59;
+// ten-year net income $9,215,924.10 to $8,093,531.53. No company fails in these ten years.
 export const pinned = {
   seed: 'DE-NOVO', data: '2026-06-30-ba8e91da0b', months: 120,
-  early: 'f83a3d6d581c357b', final: '993d6f234de26eb9',
+  early: '8e3a52ae74803e89', final: 'be67fe331b72f21d',
 };
 
 export function inspectRun(output: string) {

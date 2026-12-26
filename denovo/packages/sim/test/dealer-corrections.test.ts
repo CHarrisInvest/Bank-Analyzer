@@ -100,6 +100,7 @@ it('separates conditional economic payback from funding exhaustion', () => {
   expect(positive.every((p) => p.cases.at(-1)?.payback === 20)).toBe(true);
 });
 
+// 2026-12-25, Stage 33: the loan origination provider fails in this seed's first month: $10,000, and customers put out. Before: 3287012, 5589147.
 it('reserves the worse current file once and carries only the basic and sweep mandates', () => {
   const saved = prepared();
   const insured = ([null, 24000000, 0] as const).map((existing) => {
@@ -141,7 +142,7 @@ it('reserves the worse current file once and carries only the basic and sweep ma
     expect(last(s).wealth?.inputs.broker?.existing).toBeNull();
     return value;
   });
-  expect(insured).toEqual([3287012, 5589147, 8142792]);
+  expect(insured).toEqual([3350518, 5622545, 8142792]);
 });
 
 it('funds sales out of proprietary resources net of obligations and catches a forged capital lock', () => {
@@ -210,6 +211,7 @@ it('separates a conditional recovery from a funded one even when profit later re
   });
 });
 
+// 2026-12-25, Stage 33: the loan origination provider fails in this seed's first month: $10,000, and customers put out. Before: 25216957, 2521695.
 it('preserves both stressed lien pools through recovery, reload and a qualified exit', () => {
   const s = openDealer();
   play(s, 14);
@@ -218,9 +220,9 @@ it('preserves both stressed lien pools through recovery, reload and a qualified 
   shock(s, -0.95);
   const h = last(s),
     x = need(h.dealer);
-  expect(x).toMatchObject({ paid: 25216957, charged: 54686328, liquidated: 25216957, interest: 0 });
+  expect(x).toMatchObject({ paid: 25257720, charged: 54686328, liquidated: 25257720, interest: 0 });
   expect(x.paid + x.charged).toBe(open);
-  expect(need(h.wealth).rows.reduce((n, r) => n + need(r.lot?.exitSale), 0)).toBe(2521695);
+  expect(need(h.wealth).rows.reduce((n, r) => n + need(r.lot?.exitSale), 0)).toBe(2525772);
   const month = s.meta.monthIndex;
   const release = {
     month,

@@ -1,3 +1,4 @@
+import { interrupted } from '../shocks/interrupted';
 import {
   trustRelease,treasuryModules,
   treasuryOrder,
@@ -160,7 +161,7 @@ export function editTreasury(s: GameState, p: DecisionPatch, mode: BoxTerms['mod
   if (o.action === 'transfer') {
     const h = d.history.at(-1);
     if(p.agencyTransfer&&(!b.terms.agency||b.terms.agency.loans||h?.agency?.claim))return reject;
-    if ((b.terms.wealth?.dealer&&(h?.dealer?.pending||h?.dealer?.margin||h?.dealer?.sweep||h?.dealer?.charged))||(trust&&(s.incidents.tail>0|| (!!b.terms.wealth?.network&&(!b.terms.wealth.network.brokerage||h?.custody?.outstanding||o.counterparty=== (b.terms.route.mode==="partner"?b.terms.route.counterparty:"")))))||(b.terms.issuing&&(b.terms.issuing.processor!==o.counterparty||h?.issuing?.outstanding)) || (b.terms.cards && b.terms.cards.issuer!==o.counterparty) || b.status !== 'runoff' || !h?.stock || h.queue || h.unpaid || h.treasury?.repo || h.treasury?.fund)
+    if ((b.terms.wealth?.dealer&&(h?.dealer?.pending||h?.dealer?.margin||h?.dealer?.sweep||h?.dealer?.charged))||(trust&&(interrupted(s, d.id)|| (!!b.terms.wealth?.network&&(!b.terms.wealth.network.brokerage||h?.custody?.outstanding||o.counterparty=== (b.terms.route.mode==="partner"?b.terms.route.counterparty:"")))))||(b.terms.issuing&&(b.terms.issuing.processor!==o.counterparty||h?.issuing?.outstanding)) || (b.terms.cards && b.terms.cards.issuer!==o.counterparty) || b.status !== 'runoff' || !h?.stock || h.queue || h.unpaid || h.treasury?.repo || h.treasury?.fund)
       return reject;
   } else if (
     b.status !== 'effective' ||
@@ -202,11 +203,11 @@ export function lockHandoff(s: GameState, d: Desk, a: Plan, available: number, c
       a.opening > 0 &&
       !a.backlog &&
       !last?.unpaid &&
-      (!last?.cards || (!s.incidents.tail &&
+      (!last?.cards || (!interrupted(s, d.id) &&
         s.businesses.cases.some(b=>b.id===d.id&&b.terms.cards?.issuer===d.transfer?.counterparty))) &&
-      (!last?.issuing||(!last.issuing.outstanding&&!s.incidents.tail&&s.businesses.cases.some(b=>b.id===d.id&&b.terms.issuing?.processor===d.transfer?.counterparty)))&&
-      (d.pool!=='insurance'||(!s.incidents.tail&&d.release?.month===a.month&&a.staffing&&a.operational&&!last?.agency?.claim))&&
-      (d.pool!=='wealth'||(!s.incidents.tail&&d.release?.month===a.month&&a.staffing&&a.operational))&&
+      (!last?.issuing||(!last.issuing.outstanding&&!interrupted(s, d.id)&&s.businesses.cases.some(b=>b.id===d.id&&b.terms.issuing?.processor===d.transfer?.counterparty)))&&
+      (d.pool!=='insurance'||(!interrupted(s, d.id)&&d.release?.month===a.month&&a.staffing&&a.operational&&!last?.agency?.claim))&&
+      (d.pool!=='wealth'||(!interrupted(s, d.id)&&d.release?.month===a.month&&a.staffing&&a.operational))&&
       !last?.treasury?.repo &&
       !last?.treasury?.fund &&
       d.transfer.cost <= available - fixed &&
@@ -260,7 +261,7 @@ export function lockTreasury(c: Catalog, s: GameState, d: Desk, a: Plan, availab
     spread: 0,
     fraction: 0,
   };
-  const incident = s.incidents.tail > 0;
+  const incident = interrupted(s, d.id);
   const safe = s.compliance.strength.every((v) => v >= cfg.controls);
   const working = a.fixed > 0;
   // The desk can restart before its interfaces. Until every contracted

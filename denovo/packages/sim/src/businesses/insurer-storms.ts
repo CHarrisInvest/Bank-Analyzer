@@ -13,8 +13,8 @@ import type {RegionalModel} from '../regional/model';
  * bad event is bad everywhere it reaches. That changes no county's own odds or average, and makes the
  * worst year of a state worse than the same storms would be one county at a time.
  *
- * Stage 33 draws the nation's events once and passes them to `lossOf` in this shape: `eventsOf` is then
- * asked for every county instead of a state's.
+ * The nation's events are drawn once a month in this shape (`shocks/disasters.ts`) and passed to every
+ * reader, an insurer's `lossOf` among them.
  */
 /** One event: its kind, and the share of the value of buildings destroyed in each county it reaches. */
 export interface Event {hazard:string;damage:[county:number,share:number][]}
@@ -33,33 +33,74 @@ export const nearOf=(markets:Pick<MarketModel,'assets'>|null|undefined):Near=>co
  * neighborhood each time and the others some of the time, so that a county's own rate is what it was.
  */
 export function strikesOf(c:Config,regional:RegionalModel|null,counties:readonly number[],near:Near,month?:number):Strike[]{
- if(!regional)return [];
- const {reach}=c.insurer.catastrophe,{damagingLossShare,tailShape}=regional.config.hazards,at=new Map(counties.map((county,k)=>[county,k] as const));
- return regional.hazards.flatMap(h=>{
-  const shape=Number(tailShape[h.id]),wide=reach[h.id]??0,rate=(county:number)=>Number(h.damagingPerYear[county]??0)*(month===undefined?1:h.seasons[Number(h.season[county])]?.months[month-1]??0);
-  const struck=counties.flatMap(county=>{
-   const n=rate(county),smallest=Number(h.lossRate[county])/Number(h.frequency[county])*(shape-1)/shape;
-   return n>0?[{county,rate:n,alone:n,least:Math.min(1,Math.max(damagingLossShare,smallest))}]:[];
-  });
-  // By the county an event centers on, whether or not it is one of these: who it may reach.
-  const around=new Map<number,{x:(typeof struck)[number];level:number}[]>();
-  if(wide)for(const x of struck){
-   const centers=[x.county,...near(x.county)],level=x.rate/centers.length;
-   for(const o of centers){const list=around.get(o);if(list)list.push({x,level});else around.set(o,[{x,level}]);}
+ const out:Strike[]=[];
+ eachStrike(c,regional,counties,near,month,(hazard,rate,shape,hits,least,from,to)=>{
+  const at:Strike['hits']=[];
+  for(let i=from;i<to;i++)at.push({county:Number(hits[i]),least:Number(least[i])});
+  out.push({hazard,rate,shape,hits:at});
+ });
+ return out;
+}
+/** By county an event centers on, whether or not it is one of these: whom it may reach, and where each center's own begin in one list. The map never changes, so a caller that asks month after month with the same lists has it once. */
+interface Around {near:Near;centers:number[][];last:number;count:Int32Array}
+const reached=new WeakMap<readonly number[],Around>();
+function aroundOf(counties:readonly number[],near:Near):Around{
+ const known=reached.get(counties);
+ if(known?.near===near)return known;
+ const centers=counties.map(county=>[county,...near(county)]),last=centers.reduce((n,xs)=>xs.reduce((m,x)=>Math.max(m,x),n),-1);
+ const count=new Int32Array(last+2);
+ for(const xs of centers)for(const o of xs)count[o+1]=Number(count[o+1])+1;
+ for(let o=0;o<=last;o++)count[o+1]=Number(count[o+1])+Number(count[o]);
+ const found={near,centers,last,count};
+ reached.set(counties,found);
+ return found;
+}
+/** The same, one at a time and in the same order: `hits` and `least` hold the counties struck from `from` up to `to`, until the next. The nation has too many ways to be struck to keep each as an object. */
+export function eachStrike(c:Config,regional:RegionalModel|null,counties:readonly number[],near:Near,month:number|undefined,
+ strike:(hazard:string,rate:number,shape:number,hits:ArrayLike<number>,least:ArrayLike<number>,from:number,to:number)=>void){
+ if(!regional)return;
+ const {reach}=c.insurer.catastrophe,{damagingLossShare,tailShape}=regional.config.hazards,size=counties.length;
+ const rate=new Float64Array(size),alone=new Float64Array(size),least=new Float64Array(size),level=new Float64Array(size);
+ const {centers,last,count}=aroundOf(counties,near);
+ // Those an event centered on each county may reach, the most exposed first.
+ const list=new Int32Array(Number(count[last+1])),filled=new Int32Array(last+1);
+ for(const h of regional.hazards){
+  const shape=Number(tailShape[h.id]),wide=reach[h.id]??0;
+  let any=false;
+  for(let k=0;k<size;k++){
+   const county=Number(counties[k]),n=Number(h.damagingPerYear[county]??0)*(month===undefined?1:h.seasons[Number(h.season[county])]?.months[month-1]??0);
+   rate[k]=alone[k]=n>0?n:0;
+   if(!(n>0))continue;
+   any=true;
+   level[k]=n/Number(centers[k]?.length);
+   least[k]=Math.min(1,Math.max(damagingLossShare,Number(h.lossRate[county])/Number(h.frequency[county])*(shape-1)/shape));
   }
-  const together:Strike[]=[];
-  for(const [,list] of [...around].sort((a,b)=>a[0]-b[0])){
-   list.sort((a,b)=>b.level-a.level||Number(at.get(a.x.county))-Number(at.get(b.x.county)));
-   for(let k=1;k<list.length;k++){
-    const n=wide*(Number(list[k]?.level)-(list[k+1]?.level??0));
-    if(!(n>0))continue;
-    const hits=list.slice(0,k+1).map(({x})=>x);
-    for(const x of hits)x.alone-=n;
-    together.push({hazard:h.id,rate:n,shape,hits:hits.map(({county,least})=>({county,least}))});
+  if(!any)continue;
+  // The strikes that reach several counties, in turn: how often, and where each ends among those it hits.
+  const rates:number[]=[],ends:number[]=[],hit:number[]=[],low:number[]=[];
+  if(wide){
+   filled.fill(0);
+   for(let k=0;k<size;k++)if(Number(rate[k])>0)for(const o of centers[k] as number[]){
+    // In order as it goes in: those of one level stay as `counties` has them.
+    const from=Number(count[o]),x=Number(level[k]);
+    let at=from+Number(filled[o]);
+    filled[o]=Number(filled[o])+1;
+    for(;at>from&&Number(level[Number(list[at-1])])<x;at--)list[at]=Number(list[at-1]);
+    list[at]=k;
+   }
+   for(let o=0;o<=last;o++){
+    const from=Number(count[o]),to=from+Number(filled[o]);
+    for(let i=from+1;i<to;i++){
+     const n=wide*(Number(level[Number(list[i])])-(i+1<to?Number(level[Number(list[i+1])]):0));
+     if(!(n>0))continue;
+     for(let j=from;j<=i;j++){const k=Number(list[j]);alone[k]=Number(alone[k])-n;hit.push(Number(counties[k]));low.push(Number(least[k]));}
+     rates.push(n);ends.push(hit.length);
+    }
    }
   }
-  return [...struck.flatMap(({county,alone,least})=>alone>0?[{hazard:h.id,rate:alone,shape,hits:[{county,least}]}]:[]),...together];
- });
+  for(let k=0;k<size;k++)if(Number(rate[k])>0&&Number(alone[k])>0)strike(h.id,Number(alone[k]),shape,counties,least,k,k+1);
+  for(let i=0;i<rates.length;i++)strike(h.id,Number(rates[i]),shape,hit,low,Number(ends[i-1]??0),Number(ends[i]));
+ }
 }
 const known=new WeakMap<object,Map<string,Strike[]>>();
 /** The same, worked out once for an engine: neither the map nor the law ever changes. `apart` takes each county by itself, which is enough where only what storms cost in all is asked. */
@@ -75,14 +116,18 @@ export function eventsOf(strikes:readonly Strike[],draw:Rng):Event[]{
  const ends:number[]=[];
  let all=0;
  for(const x of strikes)ends.push(all+=x.rate);
- const events:Event[]=[];
+ return drawEvents(ends,draw,k=>strikes[k] as Strike);
+}
+/** The same from strikes kept in another form: `ends` holds the rates up to and with each, and `strike` reads one. */
+export function drawEvents(ends:ArrayLike<number>,draw:Rng,strike:(k:number)=>Omit<Strike,'rate'>):Event[]{
+ const all=ends.length?Number(ends[ends.length-1]):0,events:Event[]=[];
  for(let t=0;all>0;){
   t-=log(1-draw.uniform());
   if(t>=all)break;
   const which=draw.uniform()*all;
   let low=0,high=ends.length-1;
   while(low<high){const mid=(low+high)>>1;if(which<Number(ends[mid]))high=mid;else low=mid+1;}
-  const x=strikes[low] as Strike,up=pow(1-draw.uniform(),-1/x.shape);
+  const x=strike(low),up=pow(1-draw.uniform(),-1/x.shape);
   events.push({hazard:x.hazard,damage:x.hits.map(({county,least})=>[county,Math.min(1,least*up)])});
  }
  return events;
