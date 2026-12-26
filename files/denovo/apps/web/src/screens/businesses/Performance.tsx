@@ -9,7 +9,7 @@ import { useGame } from '../../state/game';
 import { useAsk } from '../../state/use-ask';
 import table from '../decision-table.module.css';
 import styles from './Businesses.module.css';
-import { booksName, countText, exact, figureLines, gapText, kindText, methodText, missingText, periodText, pointsText, priceText, returnText, rowName, seenText, unavailableText } from './performance-words';
+import { booksName, countText, exact, figureLines, gapText, kindText, methodText, missingText, periodText, pointsText, priceText, returnText, rowNames, seenText, unavailableText } from './performance-words';
 import { center, show } from './use-chosen';
 import { lineName, pageLink } from './words';
 
@@ -212,7 +212,10 @@ export function Beside({ view, now }: { readonly view: Pick<PerformanceView, 'pe
 function Parts({ view, now, books, period, arranged, onArrange }: { readonly view: PerformanceView; readonly now: MonthRef; readonly books: PerformanceRequest['books']; readonly period: string; readonly arranged: TableView; readonly onArrange: (next: TableView) => void }) {
   const [chosen, setChosen] = useState<string | null>(null);
   const list = useRef<HTMLDivElement>(null), detail = useRef<HTMLDivElement>(null);
-  const rows = useMemo(() => view.rows.map((row): Named => ({ ...row, name: rowName(row, view, now) })), [view, now]);
+  const rows = useMemo(() => {
+    const names = rowNames(view, now);
+    return view.rows.map((row, i): Named => ({ ...row, name: names[i] ?? '' }));
+  }, [view, now]);
   const columns = useMemo(() => columnsOf(view), [view]);
   const rowId = useCallback((row: Named) => row.key, []);
   const row = rows.find((one) => one.key === chosen) ?? null;

@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { besideText } from '../src/components/BusinessEffect';
 import { Beside, columnsOf, FIRST_VIEW, PartDetail, ServicesApart } from '../src/screens/businesses/Performance';
-import { booksName, figureLines, gapText, kindText, methodText, missingText, periodText, pointsText, priceText, returnText, rowName, seenText, unavailableText } from '../src/screens/businesses/performance-words';
+import { booksName, figureLines, gapText, kindText, methodText, missingText, periodText, pointsText, priceText, returnText, rowName, rowNames, seenText, unavailableText } from '../src/screens/businesses/performance-words';
 import { BUSINESS_GAMES, marketAssets, type BusinessGame } from './business-games';
 
 const CUTS = Object.keys(performanceUi.cuts) as PerformanceCut[], SPANS = Object.keys(performanceUi.spans) as PerformanceSpan[];
@@ -32,29 +32,28 @@ const shown = (engine: Engine, game: GameState, request: Partial<PerformanceRequ
 const played = (name: BusinessGame) => need(games.find((one) => one.name === name));
 
 describe('the parts of the company as the screen has them', () => {
-  it('add up to the statement in every game, cut, scope and period, each part under a name of its own', () => {
-    for (const { name, engine, game } of games) {
-      const now = monthOf(game), companies = shown(engine, game, {}).companies.map((one) => (one.entity === 2 ? ('parent' as const) : one.entity));
-      for (const books of ['company', 'bank', ...companies] as const) for (const span of SPANS) for (const cut of CUTS) {
-        const view = shown(engine, game, { books, span, cut }), at = [name, books, span, cut].join(' ');
-        expect(view.rows.reduce((sum, row) => sum + row.figures.net, 0), at).toBe(view.statement);
-        const names = view.rows.map((row) => rowName(row, view, now));
-        for (const one of names) expect(one, at).not.toMatch(CODE);
-        expect(names, at).not.toContain(performanceUi.unknown);
-        expect(new Set(names).size, `${at}: ${names.join(', ')}`).toBe(names.length);
-        for (const row of view.rows) {
-          seen.add(row.kind);
-          expect(kindText(row, cut)).not.toMatch(CODE);
-          for (const line of figureLines(row.figures, view)) expect(`${line.label} ${line.value} ${line.how} ${line.inputs ?? ''}`, `${at} ${row.key}`).not.toMatch(CODE);
-          expect(seenText(row, view, now) ?? '').not.toMatch(CODE);
-        }
-        expect(periodText(view, span, now)).not.toMatch(CODE);
-        expect(unavailableText(view.unavailable)).toHaveLength(view.unavailable.length);
+  it.each(Object.keys(BUSINESS_GAMES) as BusinessGame[])('add up to the statement in every cut, scope and period, each part under a name of its own: %s', (name) => {
+    const { engine, game } = played(name), now = monthOf(game), companies = shown(engine, game, {}).companies.map((one) => (one.entity === 2 ? ('parent' as const) : one.entity));
+    for (const books of ['company', 'bank', ...companies] as const) for (const span of SPANS) for (const cut of CUTS) {
+      const view = shown(engine, game, { books, span, cut }), at = [books, span, cut].join(' ');
+      expect(view.rows.reduce((sum, row) => sum + row.figures.net, 0), at).toBe(view.statement);
+      const names = rowNames(view, now);
+      for (const one of names) expect(one, at).not.toMatch(CODE);
+      expect(names, at).not.toContain(performanceUi.unknown);
+      expect(new Set(names).size, `${at}: ${names.join(', ')}`).toBe(names.length);
+      for (const row of view.rows) {
+        seen.add(row.kind);
+        expect(kindText(row, cut)).not.toMatch(CODE);
+        const said = figureLines(row.figures, view).map((line) => `${line.label} ${line.value} ${line.how} ${line.inputs ?? ''}`).join(' ');
+        expect(`${said} ${seenText(row, view, now) ?? ''}`, `${at} ${row.key}`).not.toMatch(CODE);
       }
+      expect(periodText(view, span, now)).not.toMatch(CODE);
+      expect(unavailableText(view.unavailable)).toHaveLength(view.unavailable.length);
     }
-    // Every kind of row there is, but the channel of home loans, which these banks do not make for sale.
-    expect([...seen].sort()).toEqual((Object.keys(performanceUi.kinds) as PerformanceKind[]).filter((kind) => kind !== 'channel').sort());
   }, 60_000);
+  it('were of every kind there is, but the channel of home loans, which these banks do not make for sale', () => {
+    expect([...seen].sort()).toEqual((Object.keys(performanceUi.kinds) as PerformanceKind[]).filter((kind) => kind !== 'channel').sort());
+  });
 
   it('names a channel, a borrower, a depositor and each side of a business', () => {
     const { engine, game } = played('processing'), view = shown(engine, game, { cut: 'product', span: 'trailing' }), now = monthOf(game);
@@ -67,6 +66,14 @@ describe('the parts of the company as the screen has them', () => {
     // What nobody foresaw is told plainly, never by its key.
     for (const kind of ['product', 'segment', 'channel', 'unassigned'] as const) expect(name({ kind, key: 'newThing_1' })).toBe(performanceUi.unknown);
     expect(view.rows.map((one) => rowName(one, view, now))).toEqual(expect.arrayContaining(['Processing for other banks', 'Processing for other banks, the bank’s side', 'Common costs, by people', 'Debit cards and cash machines']));
+  });
+
+  it('tells a business from one of the same line that was closed before it', () => {
+    const { engine, game } = played('processing'), view = shown(engine, game, { cut: 'product' }), now = monthOf(game);
+    const own = need(view.rows.find((row) => row.kind === 'business' && row.part === null)), rows = [{ ...own, key: 'business.9', business: 9 }, own];
+    const name = rowName(own, view, now);
+    expect(rowNames({ ...view, rows }, now)).toEqual([`${name}, second`, `${name}, first`]);
+    expect(rowNames({ ...view, rows: [own] }, now)).toEqual([name]);
   });
 
   it('tells two companies of one line apart by when they were formed', () => {
@@ -133,7 +140,7 @@ describe('a figure that is missing', () => {
 
 describe('how a figure is reckoned', () => {
   it('writes out the amounts that went into it, and they come to it', () => {
-    const { engine, game } = played('partnered'), view = shown(engine, game, { span: 'quarter' }), f = view.totals;
+    const { engine, game } = played('desks'), view = shown(engine, game, { span: 'ytd' }), f = view.totals;
     const line = (id: string) => need(figureLines(f, view).find((one) => one.id === id));
     const amounts = (said: string | null) => [...(said ?? '').matchAll(/(−?)\$([\d,]+\.\d\d)/g)].map(([, sign, digits]) => Math.round(Number((digits ?? '').replace(/,/g, '')) * 100) * (sign ? -1 : 1));
     const [earned = 0, paid = 0, ...more] = amounts(line('revenue').inputs);
