@@ -1,7 +1,7 @@
 /** Businesses > Active businesses: each business of the bank and its group, where it stands, what it earns and the terms it works on, with one change of terms made to several of them at once (26_automation_and_delegation.md §8). */
 import { businessesUi, businessOrdersUi, type ControlMode, type ServicePolicy } from '@denovo/config';
 import type { ChangedLine, DeskTerms, LineResult, MonthRef, TermsChange } from '@denovo/sim';
-import { DataTable, formatMoney, formatMoneyFull, Panel, Select, Sparkline, tableHeight, useUi, type DataColumn, type SelectOption } from '@denovo/ui';
+import { DataTable, formatMoney, formatMoneyFull, Panel, Select, Sparkline, cx, type DataColumn, type SelectOption } from '@denovo/ui';
 import { useCallback, useMemo, useState } from 'react';
 import { DecisionPage } from '../../components/DecisionPage';
 import { NumberField } from '../../components/NumberField';
@@ -97,12 +97,12 @@ export function rowsOf(view: BusinessesView, terms: readonly DeskTerms[], result
 const amount = (value: unknown) => (typeof value === 'number' ? formatMoney(value) : '—');
 const full = (value: unknown) => (typeof value === 'number' ? formatMoneyFull(value, { cents: false }) : undefined);
 const COLUMNS: readonly DataColumn<BusinessRow>[] = [
-  { id: 'name', header: 'Business', value: (row) => row.name, width: 260, render: (row) => <a className={styles.link} href={pageLink(Number(row.id))}>{row.name}</a> },
-  { id: 'stage', header: 'Where it stands', value: (row) => row.stage, width: 150 },
+  { id: 'name', header: 'Business', value: (row) => row.name, width: 220, render: (row) => <a className={cx(styles.link, styles.whole)} href={pageLink(Number(row.id))}>{row.name}</a> },
+  { id: 'stage', header: 'Where it stands', value: (row) => row.stage, width: 125 },
   { id: 'month', header: 'Last month', unit: '$', description: 'What its line earned after tax in the month last closed, with its share of the bank’s common costs', kind: 'number', value: (row) => row.month, format: amount, title: full },
   { id: 'year', header: '12 months', unit: '$', description: 'The same over the last 12 months, or since it opened', kind: 'number', value: (row) => row.year, format: amount, title: full },
   {
-    id: 'trend', header: 'Trend', description: 'The last month against the one before, beside the months of the last year', kind: 'number', value: (row) => row.trend, format: (value) => (typeof value === 'number' ? formatMoney(value, { signed: true }) : '—'), title: full, width: 170,
+    id: 'trend', header: 'Trend', description: 'The last month against the one before, beside the months of the last year', kind: 'number', value: (row) => row.trend, format: (value) => (typeof value === 'number' ? formatMoney(value, { signed: true }) : '—'), title: full, width: 150,
     render: (row) => (
       <span className={styles.trend}>
         {row.path.length > 1 ? <Sparkline values={row.path} baseline={0} width={64} /> : null}
@@ -110,7 +110,7 @@ const COLUMNS: readonly DataColumn<BusinessRow>[] = [
       </span>
     ),
   },
-  { id: 'mode', header: 'Decided by', value: (row) => decidedBy(row.terms) || '—', width: 130 },
+  { id: 'mode', header: 'Decided by', value: (row) => decidedBy(row.terms) || '—', width: 105 },
   { id: 'pricing', header: 'Price', value: (row) => forceText('pricing', row.terms) || '—', width: 120 },
   { id: 'growth', header: 'New a month', description: 'The most new customers it takes in a month, each kind of business in its own count', value: (row) => forceText('growth', row.terms) || '—', width: 130 },
   { id: 'posture', header: 'People kept', value: (row) => forceText('posture', row.terms) || '—', width: 150 },
@@ -191,7 +191,6 @@ export function ChangePlan({ lines }: { readonly lines: readonly ChangedLine[] }
 }
 
 function List({ view, now }: { readonly view: BusinessesView; readonly now: MonthRef }) {
-  const { density } = useUi();
   const terms = useView((engine) => engine.deskTerms(), []);
   const results = useView((engine) => engine.lineResults(), []);
   const [chosen, setChosen] = useState<ReadonlySet<string>>(new Set());
@@ -207,7 +206,7 @@ function List({ view, now }: { readonly view: BusinessesView; readonly now: Mont
   const drafted = draft !== EMPTY && (change !== null || wrong !== null);
   const problem = !drafted ? null : wrong ?? (ids.length === 0 ? 'Choose the businesses to change in the list.' : plan.failed ? 'What would change could not be read. Choose again.' : plan.value && !patch ? 'Nothing would change: see why beside each business.' : null);
   const decision = useDecision(patch, reset, { problem, dirty: drafted, fiveYears: true });
-  const put = (part: Draft) => setDraft((all) => {
+  const put = (part: { readonly [K in keyof Draft]?: Draft[K] | undefined }) => setDraft((all) => {
     const next = Object.fromEntries(Object.entries({ ...all, ...part }).filter(([, value]) => value !== undefined)) as Draft;
     return Object.keys(next).length === 0 || (next.figure !== undefined && Object.keys(next).length === 1) ? EMPTY : next;
   });
@@ -221,7 +220,7 @@ function List({ view, now }: { readonly view: BusinessesView; readonly now: Mont
           onSelect={(id) => {
             location.hash = pageLink(Number(id));
           }}
-          height={tableHeight(rows.length, density)} exportName="businesses" filterPlaceholder="Filter businesses" emptyText="No business matches."
+          height="auto" exportName="businesses" filterPlaceholder="Filter businesses" emptyText="No business matches."
         />
         <p className={table.note}>Choose rows with a click or the space bar to change their terms together below. Enter or a business’s name opens its page. Results are by line of business; those of a service that is part of another business are with that one.</p>
       </Panel>
@@ -231,16 +230,16 @@ function List({ view, now }: { readonly view: BusinessesView; readonly now: Mont
           <div className={styles.change}>
             <div onFocus={() => setTopic('businessMode')}>
               <span className={table.fieldLabel}>{words.terms.mode}</span>
-              <Select aria-label={words.terms.mode} className={table.select} value={draft.mode ?? KEEP} onValueChange={(value) => put({ mode: picked(value) } as Draft)} options={kept(MODE_OPTIONS)} />
+              <Select aria-label={words.terms.mode} className={cx(table.select)} value={draft.mode ?? KEEP} onValueChange={(value) => put({ mode: picked(value) })} options={kept(MODE_OPTIONS)} />
             </div>
             <div onFocus={() => setTopic('businessPrice')}>
               <span className={table.fieldLabel}>{words.terms.pricing}</span>
-              <Select aria-label={words.terms.pricing} className={table.select} value={draft.pricing ?? KEEP} onValueChange={(value) => put({ pricing: picked(value) } as Draft)} options={kept(PRICE_OPTIONS)} />
+              <Select aria-label={words.terms.pricing} className={cx(table.select)} value={draft.pricing ?? KEEP} onValueChange={(value) => put({ pricing: picked(value) })} options={kept(PRICE_OPTIONS)} />
             </div>
             <div onFocus={() => setTopic('businessGrowth')} className={table.stack}>
               <div>
                 <span className={table.fieldLabel}>{words.terms.growth}</span>
-                <Select aria-label={words.terms.growth} className={table.select} value={draft.growth ?? KEEP} onValueChange={(value) => put({ growth: picked(value), figure: undefined } as Draft)} options={GROWTH} />
+                <Select aria-label={words.terms.growth} className={cx(table.select)} value={draft.growth ?? KEEP} onValueChange={(value) => put({ growth: picked(value), figure: undefined })} options={GROWTH} />
               </div>
               {draft.growth === 'to' || draft.growth === 'by' ? (
                 <NumberField label={draft.growth === 'to' ? 'New customers a month' : 'Change in percent'} {...(draft.growth === 'by' ? { suffix: '%' } : {})} inputMode={draft.growth === 'to' ? 'numeric' : 'decimal'} value={draft.figure ?? ''} onChange={(figure) => put({ figure })} error={draft.figure !== undefined && wrong ? wrong : undefined} />
@@ -248,7 +247,7 @@ function List({ view, now }: { readonly view: BusinessesView; readonly now: Mont
             </div>
             <div onFocus={() => setTopic('businessPosture')}>
               <span className={table.fieldLabel}>{words.terms.posture}</span>
-              <Select aria-label={words.terms.posture} className={table.select} value={draft.posture ?? KEEP} onValueChange={(value) => put({ posture: picked(value) } as Draft)} options={kept(POSTURE_OPTIONS)} />
+              <Select aria-label={words.terms.posture} className={cx(table.select)} value={draft.posture ?? KEEP} onValueChange={(value) => put({ posture: picked(value) })} options={kept(POSTURE_OPTIONS)} />
             </div>
           </div>
         </div>

@@ -8,7 +8,7 @@ describe('the words of the orders of a business', () => {
   it('say what a closing leaves to serve for every family of lines, and what every kind of desk counts', () => {
     expect(Object.keys(businessOrdersUi.closing.families).sort()).toEqual(businessesUi.families.map((family) => family.id).sort());
     expect(Object.keys(businessOrdersUi.counted).sort()).toEqual([...deskPools].sort());
-    const { insurer: _, ...families } = raw.closing.families;
+    const families = Object.fromEntries(Object.entries(raw.closing.families).filter(([id]) => id !== 'insurer'));
     expect(() => businessOrdersUiFrom(bankConfig, { ...raw, closing: { ...raw.closing, families } })).toThrow(/insurer does not say what a closing leaves to serve/);
   });
 

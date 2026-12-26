@@ -434,7 +434,7 @@
   list-style: none;
 }
 
-.acts li {
+.acts > li {
   border-bottom: 1px solid var(--rule);
 }
 
@@ -512,6 +512,19 @@
 
 .unstated {
   color: var(--ink-muted);
+}
+
+/* One reason in a cell of a table is no list to look at. */
+.reason ul {
+  padding: 0;
+  list-style: none;
+}
+
+/* A name that keeps to its row in the list of businesses. */
+.whole {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .changing {

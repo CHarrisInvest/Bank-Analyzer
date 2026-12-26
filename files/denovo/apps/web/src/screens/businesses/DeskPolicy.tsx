@@ -5,7 +5,7 @@
  */
 import { businessOrdersUi, type ControlMode, type ServicePolicy } from '@denovo/config';
 import type { DeskTerms, MonthRef } from '@denovo/sim';
-import { Panel, Select, TextField } from '@denovo/ui';
+import { Panel, Select, TextField, cx } from '@denovo/ui';
 import { useId, useMemo, type ReactNode } from 'react';
 import { DecisionPage } from '../../components/DecisionPage';
 import { ModeControl } from '../../components/ModeControl';
@@ -145,7 +145,7 @@ function Editor({ row, service, now }: { readonly row: DeskTerms; readonly servi
             <tbody>
               <Row label={TOPICS.businessPrice} force={inForce.pricing ? termText('pricing', inForce.pricing) : ''}>
                 <div onFocus={() => setTopic('businessPrice')}>
-                  <Select aria-label={TOPICS.businessPrice} className={table.select} value={policy.pricing} onValueChange={(pricing) => put({ pricing })} options={PRICE_OPTIONS} />
+                  <Select aria-label={TOPICS.businessPrice} className={cx(table.select)} value={policy.pricing} onValueChange={(pricing) => put({ pricing })} options={PRICE_OPTIONS} />
                 </div>
               </Row>
               <Row
@@ -173,14 +173,14 @@ function Editor({ row, service, now }: { readonly row: DeskTerms; readonly servi
                     }
                   >
                     <div onFocus={() => setTopic('businessPosture')}>
-                      <Select aria-label={TOPICS.businessPosture} className={table.select} value={policy.posture} onValueChange={(posture) => put({ posture })} options={POSTURE_OPTIONS} />
+                      <Select aria-label={TOPICS.businessPosture} className={cx(table.select)} value={policy.posture} onValueChange={(posture) => put({ posture })} options={POSTURE_OPTIONS} />
                     </div>
                   </Row>
                   <Row label={TOPICS.businessPeople} force={teamText(service, now)}>
                     <div onFocus={() => setTopic('businessPeople')} className={table.stacked}>
                       {policy.mode === 'manual' ? (
                         <>
-                          <Select aria-label={TOPICS.businessPeople} className={table.select} value={exact ? 'exact' : 'work'} onValueChange={(next) => put({ exact: next === 'exact' })} options={[{ value: 'work', label: 'As the work calls for' }, { value: 'exact', label: 'An exact number' }]} />
+                          <Select aria-label={TOPICS.businessPeople} className={cx(table.select)} value={exact ? 'exact' : 'work'} onValueChange={(next) => put({ exact: next === 'exact' })} options={[{ value: 'work', label: 'As the work calls for' }, { value: 'exact', label: 'An exact number' }]} />
                           {exact ? <Typed label="Exact number" value={draft.producers ?? String(policy.producers ?? service.team.producers)} onChange={(producers) => put({ producers })} error={problems.producers} /> : null}
                         </>
                       ) : (

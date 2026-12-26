@@ -2,7 +2,8 @@ import { bankConfig } from '@denovo/config';
 import type { Engine, EngineAssets, GameState } from '@denovo/sim';
 import { bench, terms as muniDealer } from '../../../packages/sim/bin/capital-markets';
 import { terms as communityDesk } from '../../../packages/sim/bin/community';
-import { companyBench, lineOf } from '../../../packages/sim/bin/company-lines';
+import { companyBench, lineOf, need } from '../../../packages/sim/bin/company-lines';
+import { exposure } from '../../../packages/sim/src/businesses/powers';
 import { loadGameData } from '../src/data/assets';
 import { buildMarketFixtureData } from './fixture-data';
 
@@ -43,6 +44,20 @@ export const BUSINESS_GAMES = {
   /** A financial holding company with a swap company of the bank's and a settlement company of its own at work, and a corporation that has its capital and is not set up yet. */
   group: (assets) => {
     const { b, s } = group(assets);
+    return { engine: b.engine, game: s };
+  },
+  /** A group with two desks that serve clients for fees, an adviser's of its own and the bank's treasury management, beside its settlement company, and an asset-based lending desk approved and not paid for. */
+  desks: (assets) => {
+    const b = companyBench(bankConfig, true, assets);
+    const s = b.opening();
+    const line = (id: string) => ({ id, terms: need(b.engine.launchProposal(s, id, 'build')).terms, capital: 0 });
+    const [adviser = 0, closings = 0, treasury = 0] = b.authorize(s, lineOf('ria'), lineOf('settlement'), line('treasury'), line('abl'));
+    for (const id of [adviser, closings]) {
+      b.form(s, id);
+      b.open(s, id);
+    }
+    b.sign(s, b.batch(s, [treasury, 'commit', exposure(b.caseOf(s, treasury).terms.route)]));
+    b.play(s, 6);
     return { engine: b.engine, game: s };
   },
   /** The same group, its settlement company stopped: its terms were changed to go without a review. */

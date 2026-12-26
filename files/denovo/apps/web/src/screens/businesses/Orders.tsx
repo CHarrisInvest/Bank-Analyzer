@@ -1,7 +1,7 @@
 /** What the player may order for a business, on its own page: each order that is open now with its words, what follows from it, its projection and its signing; and why the rest are not open. */
 import { businessOrdersUi, guidanceConfig, handoverFields, handoverHolds, handoverOf, launchForm, type LaunchField } from '@denovo/config';
 import type { BusinessAct, OrdersOpen } from '@denovo/sim';
-import { Button, Panel } from '@denovo/ui';
+import { Button, Panel, cx } from '@denovo/ui';
 import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { stopOf } from '../../business-words';
 import { NumberField } from '../../components/NumberField';
@@ -22,14 +22,14 @@ const words = businessOrdersUi;
 const acts = Object.keys(words.acts) as BusinessAct[];
 
 /** The words of a topic of the guidance config, set where the control stands: what it is, what it affects, and what it risks. */
-export function TopicWords({ topic }: { readonly topic: string }) {
+export function TopicWords({ topic, risks = true }: { readonly topic: string; /** Left out where what follows is told beside it for this very business. */ readonly risks?: boolean }) {
   const told = guidanceConfig.controls[topic];
   if (!told) return null;
   return (
     <>
       <p>{told.what}</p>
       <p>{`What it affects: ${told.affects.map((text) => text.replace(/^./, (first) => first.toLowerCase())).join(', ')}.`}</p>
-      <p className={table.muted}>{told.risks}</p>
+      {risks ? <p className={table.muted}>{told.risks}</p> : null}
       <p className={table.muted}>{told.peers}</p>
     </>
   );
@@ -108,7 +108,6 @@ function Handover({ business, open, onSigned }: FormProps) {
   const fits = handoverHolds(terms);
   return (
     <>
-      <p>{words.handover}</p>
       <TermFields terms={terms} fields={handoverFields(terms)} changes={changes} problems={problems} now={now} set={(path, value) => setChanges((all) => ({ ...all, [path]: value }))} explain={setTold} />
       {told ? <p className={table.muted}>{`${told.label}. ${told.what} ${told.risks ?? ''}`.trim()}</p> : null}
       {fits ? null : (
@@ -160,7 +159,7 @@ export function NotOpen({ open }: { readonly open: OrdersOpen }) {
                 </span>
               ))}
             </th>
-            <td className={table.prose}>
+            <td className={cx(table.prose, styles.reason)}>
               <Stops stops={[stopOf(why)]} />
             </td>
           </tr>
@@ -210,7 +209,7 @@ export function BusinessOrders({ view, business }: { readonly view: BusinessesVi
               </button>
               {chosen === action ? (
                 <div className={styles.actBody}>
-                  <TopicWords topic={words.acts[action].topic} />
+                  <TopicWords topic={words.acts[action].topic} risks={action !== 'runoff' && action !== 'offer'} />
                   {body[action]}
                 </div>
               ) : null}

@@ -15,7 +15,7 @@ import { deskAt, deskDone } from './companies';
 import { profitability } from './health';
 import { profile } from './powers';
 import { proposedTerms } from './proposed-terms';
-import { isOutsourced, isStressed, type Desk, type Team } from './service';
+import { isOutsourced, isStressed, type Team } from './service';
 import { hostOf } from './standing';
 import { priceOf, type Desk as TitleDesk } from './title-company';
 import { handed, LINES, serviceHanded, type Line } from './who-decides';

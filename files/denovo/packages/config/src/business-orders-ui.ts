@@ -12,7 +12,7 @@ const sentence = z.string().min(1);
 
 /**
  * The words of what the player may do with a business the bank has (Businesses > Active businesses and a business's page):
- * its orders, what follows a closing for each family of lines, a sale and a handover, and the terms its desk works on.
+ * its orders, what follows a closing for each family of lines, a sale, and the terms its desk works on.
  * A figure a config file holds is not typed: `{months:staffing.hiring.severanceMonths}` stands for it (`fillText`).
  * No save digests this file.
  */
@@ -31,7 +31,6 @@ export const businessOrdersUiSchema = versioned(1, {
   }),
   /** `{likely}` and `{weak}` are what it is indicated to be worth. */
   sale: z.strictObject({ buyer: sentence, worth: sentence.includes('{likely}').includes('{weak}'), unknown: sentence }),
-  handover: sentence,
   terms: z.strictObject({ mode: sentence, pricing: sentence, growth: sentence, posture: sentence }),
   /** What each mode does with a service desk, and with a business whose terms are of its own kind. */
   modes: z.record(z.enum(CONTROL_MODES), sentence),
