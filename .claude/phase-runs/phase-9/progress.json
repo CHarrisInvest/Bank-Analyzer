@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1115,
+  "sequence": 1116,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-26T00:05:16.008Z"
+    "heartbeat": "2026-12-26T00:05:31.619Z"
   },
   "base": "41129b21476af8cee75165e01edf85c3249983b5",
   "candidate": "25ef1781c15bc6d39f58d16222e8fdfae6a013cc",
@@ -6906,10 +6906,14 @@
     "stage": 33,
     "stageBase": "41129b21476af8cee75165e01edf85c3249983b5",
     "lastApprovedStage": 32,
-    "status": "VERIFYING",
+    "status": "READY_TO_PUSH",
     "unit": "Whole stage",
     "role": "coordinator",
-    "completedUnits": [],
+    "completedUnits": [
+      "storms",
+      "loans and offices",
+      "suppliers and the joint table"
+    ],
     "fixAttemptsUsed": 2,
     "checks": [
       {
@@ -7079,14 +7083,14 @@
       "Before the owner, asked 26 December 2026 about 00:05 UTC: may the four repairs of Stage 34 reset the 86 recorded hashes of save.test.ts and economy-game.test.ts (all pass on Stage 33, all move by repairs 1 and 2; old, +1, +2 and final kept in s34-p1-golden-on-33.txt)?"
     ],
     "blockers": [],
-    "wholeStagePass": false,
-    "localGatesPass": false,
+    "wholeStagePass": true,
+    "localGatesPass": true,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "READY_TO_PUSH, commit Stage 33, publish"
+    "nextAction": "Commit Stage 33 and publish"
   },
-  "parent": "d389eb29ef23659701f36f3ff1a9eacca5d2eef8",
+  "parent": "561fefdd21f31a1b6086b62ff19e253df366299b",
   "event": "save",
-  "nonce": "42dccfd3-a3a4-4a3e-98ec-5da4f14171a1",
-  "recordedAt": "2026-12-26T00:05:16.008Z"
+  "nonce": "13aabebf-5981-4bab-a5ef-f56c79a5e55a",
+  "recordedAt": "2026-12-26T00:05:31.619Z"
 }
