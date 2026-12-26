@@ -26,7 +26,7 @@
     "ownOnly": "It would no longer cover its share of the common costs."
   },
   "change": {
-    "says": "Volume is what more or less business brought at the prices of the months before. Price is what the change of prices brought on the business there is now. What is neither has its own line.",
+    "says": "Volume is what more or less business brought at the prices of the months before. Price is what the change of prices brought on the business there is now. What is neither stands apart.",
     "untold": "Not told apart",
     "none": "Nothing before",
     "noBefore": "The books do not reach back far enough for as many months before these. Choose a shorter period to see a trend.",
@@ -57,12 +57,14 @@
   "breakEven": {
     "reached": "Reached",
     "book": "A book of the bank",
+    "over": { "short": "Closed", "says": "It has closed, and has no size left to reach." },
     "more": "{amount} more",
     "says": "Reckoned by each line’s own study on the business as its last month left it: its people, its price, what its customers bring, and its part of the common costs as they are shared now.",
     "before": "Before a launch the catalog reckons the same study for the usual size and price and, for most lines, without the common costs. A business at work therefore often has further to go than the catalog said.",
     "month": "The study is for a month like the last one, all year. A single month may still show a gain or a loss where costs or payments fall in it alone.",
     "service": "A service of the treasury desk is told by its own fees and costs alone. One of the trust department has the department’s people and customers, and so its figures.",
     "pace": "At the pace of its {months}, as a year.",
+    "average": "The average of its {months}.",
     "carry": "The most the people it has can carry."
   },
   "why": {

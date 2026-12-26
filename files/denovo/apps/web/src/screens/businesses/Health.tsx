@@ -5,6 +5,7 @@ import { Button, cx, Field, Figure, Figures, formatMoney, Panel, SegmentedContro
 import { useMemo, useRef, useState } from 'react';
 import { NOTED } from '../../components/noted';
 import { SignedOrders } from '../../components/SignedOrders';
+import { TableScroll } from '../../components/TableScroll';
 import { monthName } from '../../labels';
 import { useGame } from '../../state/game';
 import { useAsk, type Answer } from '../../state/use-ask';
@@ -42,7 +43,7 @@ const Money = ({ cents, signed }: { readonly cents: number; readonly signed?: bo
 /** The change of a line and what of it is volume, price and neither. */
 function Change({ row }: { readonly row: HealthRow }) {
   const { change } = row;
-  if (!change) return <td colSpan={4} className={cx(table.prose, styles.unstated)}>{words.change.none}</td>;
+  if (!change) return <td colSpan={4} className={cx(table.prose, styles.unstated, styles.aside, styles.words)}>{words.change.none}</td>;
   return (
     <>
       <Money cents={change.pretax} signed />
@@ -65,8 +66,8 @@ function Change({ row }: { readonly row: HealthRow }) {
 export function Lines({ view, rows, by, chosen, pending, onChoose }: { readonly view: HealthView; readonly rows: readonly Named[]; readonly by: Sorting; readonly chosen: string | null; /** Whether the break-evens are still being worked out. */ readonly pending: boolean; readonly onChoose: (key: string) => void }) {
   const { totals } = view, order = (one: Sorting) => (by === one ? { 'aria-sort': 'descending' as const } : {});
   return (
-    <div className={table.scroll} role="region" aria-label="The lines and their results" tabIndex={0}>
-      <table className={cx(table.table, table.wrapHead, styles.catalog, styles.partners, styles.health)}>
+    <TableScroll label="The lines, sideways">
+      <table aria-label="The lines and their results" className={cx(table.table, table.wrapHead, styles.catalog, styles.partners, styles.health)}>
         <thead>
           <tr>
             <th scope="col" className={styles.name}>Line</th>
@@ -76,7 +77,7 @@ export function Lines({ view, rows, by, chosen, pending, onChoose }: { readonly 
             <th scope="col" className={table.num}>Of it volume</th>
             <th scope="col" className={table.num}>Of it price</th>
             <th scope="col" className={table.num}>Neither</th>
-            <th scope="col">To cover its costs</th>
+            <th scope="col" className={cx(styles.toGo, styles.aside)}>To cover its costs</th>
           </tr>
         </thead>
         <tbody>
@@ -93,14 +94,14 @@ export function Lines({ view, rows, by, chosen, pending, onChoose }: { readonly 
                 <Money cents={f.pretax} />
                 <Money cents={f.net} />
                 <Change row={row} />
-                <td className={table.prose}>
+                <td className={cx(table.prose, styles.aside)}>
                   {!line ? '' : pending && row.kind === 'business' ? (
                     'Being worked out'
                   ) : row.kind === 'business' && !row.breakEven ? (
-                    words.why.closing.short
+                    words.breakEven.over.short
                   ) : (
                     <>
-                      {far.says}
+                      <span className={cx(row.kind === 'book' && styles.unstated)}>{far.says}</span>
                       {far.unit ? <span className={cx(styles.said, styles.unstated)}>{far.unit}</span> : null}
                     </>
                   )}
@@ -122,13 +123,13 @@ export function Lines({ view, rows, by, chosen, pending, onChoose }: { readonly 
                 <Money cents={totals.change.pretax - (totals.change.volume ?? 0) - (totals.change.price ?? 0)} signed />
               </>
             ) : (
-              <td colSpan={4} className={cx(table.prose, styles.unstated)}>{words.change.none}</td>
+              <td colSpan={4} className={cx(table.prose, styles.unstated, styles.aside, styles.words)}>{words.change.none}</td>
             )}
             <td />
           </tr>
         </tfoot>
       </table>
-    </div>
+    </TableScroll>
   );
 }
 
@@ -164,7 +165,7 @@ export function LineHealth({ row, view, now, pending, onBack }: { readonly row: 
   const { change } = row, line = isLine(row), came = cameOrWent(row), business = row.breakEven?.id ?? row.business;
   return (
     <Panel title={row.name} flush actions={<Button variant="quiet" onClick={onBack}>Back to the list</Button>}>
-      <div className={table.noteBlock}>
+      <div className={cx(table.noteBlock, styles.reading)}>
         <p>{line ? readingText(row) : `${kindText(row, 'line')}. It is no line of business, and stands here so that the lines add up to the company.`}</p>
         <p className={styles.links}>
           {business !== null && row.line !== null ? (
@@ -214,7 +215,7 @@ export function LineHealth({ row, view, now, pending, onBack }: { readonly row: 
               </tbody>
             </table>
           </div>
-          <p className={table.note}>{[words.change.says, came, view.methods.length > 1 && change.parts.some((part) => part.what === 'overhead') ? words.change.shared : null].filter(Boolean).join(' ')}</p>
+          {came || view.methods.length > 1 ? <p className={table.note}>{[came, view.methods.length > 1 && change.parts.some((part) => part.what === 'overhead') ? words.change.shared : null].filter(Boolean).join(' ')}</p> : null}
         </>
       ) : (
         <p className={table.note}>{againstText(view, now)}</p>
@@ -222,7 +223,7 @@ export function LineHealth({ row, view, now, pending, onBack }: { readonly row: 
       {row.kind === 'business' ? (
         <div className={cx(table.noteBlock, styles.distance)}>
           <h4 className={styles.caption}>How far it is from covering its costs</h4>
-          {row.breakEven ? <Distance row={row.breakEven} /> : <p role="status">{pending ? 'Being worked out.' : words.why.closing.says}</p>}
+          {row.breakEven ? <Distance row={row.breakEven} /> : <p role="status">{pending ? 'Being worked out.' : words.breakEven.over.says}</p>}
         </div>
       ) : null}
     </Panel>
@@ -244,12 +245,12 @@ export function Distances({ rows }: { readonly rows: readonly BreakEvenRow[] }) 
   const served = rows.some((row) => row.host !== null);
   return (
     <Panel title="How far each business is from covering its costs" flush>
-      <div className={table.scroll} role="region" aria-label="How far each business is from covering its costs" tabIndex={0}>
-        <table className={cx(table.table, table.wrapHead, styles.catalog, styles.partners)}>
+      <TableScroll label="How far each business is, sideways">
+        <table aria-label="How far each business is from covering its costs" className={cx(table.table, table.wrapHead, styles.catalog, styles.partners, styles.health)}>
           <thead>
             <tr>
               <th scope="col" className={styles.name}>Business</th>
-              <th scope="col">Counted in</th>
+              <th scope="col" className={styles.counted}>Counted in</th>
               <th scope="col" className={table.num}>Now</th>
               <th scope="col" className={table.num}>Covers its costs at</th>
               <th scope="col" className={table.num}>Still to go</th>
@@ -282,7 +283,7 @@ export function Distances({ rows }: { readonly rows: readonly BreakEvenRow[] }) 
                           {cell(row.reached ? [breakEven.reached] : volumeLines(row, row.distance, ''))}
                         </>
                       ) : (
-                        <td colSpan={2} className={table.prose}>
+                        <td colSpan={2} className={cx(table.prose, styles.aside)}>
                           {why[row.why].short}
                         </td>
                       )}
@@ -294,7 +295,7 @@ export function Distances({ rows }: { readonly rows: readonly BreakEvenRow[] }) 
             })}
           </tbody>
         </table>
-      </div>
+      </TableScroll>
       <ul className={cx(table.noteBlock, styles.notes)}>
         {[breakEven.says, breakEven.before, breakEven.month, served ? breakEven.service : null, ...[...new Set(rows.flatMap((row) => (row.measure !== null && row.why !== null ? [row.why] : [])))].map((one) => `${why[one].short}: ${why[one].says.replace(/^./, (letter) => letter.toLowerCase())}`)]
           .filter((says) => says !== null)
@@ -316,14 +317,14 @@ export function SharingOf({ view, rows, now, period }: { readonly view: HealthVi
   const lower = (one: Sharing) => sharing.ways[one].name.replace(/^./, (letter) => letter.toLowerCase());
   return (
     <Panel title="How overhead is shared" flush>
-      <div className={table.noteBlock}>
+      <div className={cx(table.noteBlock, styles.reading)}>
         <p>{sharing.says}</p>
         <p>
           <strong>{sharing.money}</strong>
         </p>
       </div>
-      <div className={table.scroll} role="region" aria-label="Both ways of sharing overhead" tabIndex={0}>
-        <table className={cx(table.table, table.wrapHead, styles.catalog, styles.partners)}>
+      <TableScroll label="Both ways of sharing overhead, sideways">
+        <table aria-label="Both ways of sharing overhead" className={cx(table.table, table.wrapHead, styles.catalog, styles.partners, styles.health)}>
           <caption className={cx(styles.caption, styles.inset)}>{`Income before tax, ${period}`}</caption>
           <thead>
             <tr>
@@ -335,7 +336,7 @@ export function SharingOf({ view, rows, now, period }: { readonly view: HealthVi
                 </th>
               ))}
               <th scope="col" className={table.num}>The other way less this one</th>
-              <th scope="col">What would read otherwise</th>
+              <th scope="col" className={styles.aside}>What would read otherwise</th>
             </tr>
           </thead>
           <tbody>
@@ -345,7 +346,7 @@ export function SharingOf({ view, rows, now, period }: { readonly view: HealthVi
                 <Money cents={row.either[method]} />
                 <Money cents={row.either[other]} />
                 <Money cents={row.either[other] - row.either[method]} signed />
-                <td className={table.prose}>{isLine(row) ? (flipText(row, method, other) ?? <span className={styles.unstated}>Nothing</span>) : ''}</td>
+                <td className={cx(table.prose, styles.aside)}>{isLine(row) ? (flipText(row, method, other) ?? <span className={styles.unstated}>Nothing</span>) : ''}</td>
               </tr>
             ))}
           </tbody>
@@ -355,12 +356,12 @@ export function SharingOf({ view, rows, now, period }: { readonly view: HealthVi
               <Money cents={view.totals.pretax} />
               <Money cents={view.totals.pretax} />
               <Money cents={0} />
-              <td className={table.prose}>The same either way</td>
+              <td className={cx(table.prose, styles.words, styles.aside)}>The same either way</td>
             </tr>
           </tfoot>
         </table>
-      </div>
-      <div className={cx(table.noteBlock, table.stack)}>
+      </TableScroll>
+      <div className={cx(table.noteBlock, table.stack, styles.reading)}>
         {[...new Set(view.methods)].some((one) => one !== method) ? <p>{sharing.unshared}</p> : null}
         <TopicWords topic="businessAllocation" />
         {signed === null && active ? (

@@ -56,7 +56,7 @@ export interface BreakEvenRow {
   /** The most its people can carry. */
   readonly most: Volume | null;
   readonly why: NoBreakEven | null;
-  /** For a volume that is a pace, the closes it is taken from: up to a year of them, put at a year's pace. Null for one that is counted as it stands. */
+  /** For a volume that is a pace, the closes it is taken from, up to a year of them: put at a year's pace, or a month's for one counted by the month. Null for one that is counted as it stands. */
   readonly over: number | null;
   /** Whether its part of the bank's common costs is in it. */
   readonly common: boolean;

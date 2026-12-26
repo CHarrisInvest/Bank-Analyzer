@@ -26,7 +26,7 @@ export const businessHealthUiSchema = versioned(1, {
   change: words('says', 'untold', 'none', 'noBefore', 'first', 'shared', 'began', 'ended'),
   groups: words('volume', 'price', 'rest'),
   parts: z.strictObject({ balances: named, work: named, rate: named, fee: named, interest: named, fees: named, gains: named, ftp: named, provision: named, direct: named, allocated: named, overhead: named }),
-  breakEven: z.strictObject({ ...words('reached', 'book', 'says', 'before', 'month', 'service', 'carry').shape, more: holding('amount'), pace: holding('months') }),
+  breakEven: z.strictObject({ ...words('reached', 'book', 'says', 'before', 'month', 'service', 'carry').shape, over: why, more: holding('amount'), pace: holding('months'), average: holding('months') }),
   why: z.strictObject({ early: why, closing: why, idle: why, empty: why, never: why, unknown: why }),
   sharing: z.strictObject({
     ...words('says', 'money', 'when', 'unshared').shape,

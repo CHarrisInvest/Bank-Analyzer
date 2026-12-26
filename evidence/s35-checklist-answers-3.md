@@ -1,0 +1,5 @@
+# The owner's further answers, 26 December 2026 ("Handle as recommended")
+8. Every signed order can be withdrawn before Continue, the five kinds that replace a standing value as well: the old value is kept as a row of `state.changes` until the month locks.
+9. The launch form takes no less than the usual cost, and what a player cannot decide (customers who follow, are lost or in dispute) is shown as a fact. The form alone: no rule of the game, no bound of the schema changes. E1 to E12 keep to it in their own forms.
+10. (For after Stage 35, not for any unit of it.) Cards, trust and wealth get an order that renews their agreement, and closed lines a way to start again: a small piece of its own between Stage 35 and Stage 36. Units of Stage 35 tell the limits as they stand today, from the engine, so that the words follow when the rule changes.
+11. Part E is built in three lanes: this session and two extra sessions, after the first commit and one small family that tests the frame. Each extra session has one temporary branch of its own and pushes nowhere else. Parts F to H stay one unit at a time.

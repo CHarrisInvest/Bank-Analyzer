@@ -73,4 +73,5 @@ export function distanceShort(row: BreakEvenRow | undefined): { readonly says: s
 }
 /** Each volume of a row as its catalog counts it, by lines; what is said where there is none. */
 export const volumeLines = (row: BreakEvenRow, volume: Volume | null, none: string): string[] => (row.measure === null || volume === null ? [none] : volumeText(row.measure, volume));
-export const paceText = (row: BreakEvenRow): string | null => (row.over === null ? null : words.breakEven.pace.replace('{months}', row.over === 12 ? 'last 12 months' : row.over === 1 ? 'first month' : `first ${termText(row.over)}`));
+/** What a pace is taken from: a year's, or the average month of a line that is counted by the month. */
+export const paceText = (row: BreakEvenRow): string | null => (row.over === null ? null : words.breakEven[row.measure === 'closings' ? 'average' : 'pace'].replace('{months}', row.over === 12 ? 'last 12 months' : row.over === 1 ? 'first month' : `first ${termText(row.over)}`));

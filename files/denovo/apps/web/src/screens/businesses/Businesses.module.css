@@ -660,8 +660,38 @@
 }
 
 /* The lines and how each does: its name with a sentence, then figures. */
+.health {
+  min-width: 60em;
+}
+
 .health .name {
-  width: 30%;
+  width: 27%;
+}
+
+/* Its edges are the panel's, and words beside a figure stand clear of it. */
+.health.health.health tr > :first-child {
+  padding-left: var(--pad-x);
+}
+
+.health.health.health tr > :last-child {
+  padding-right: var(--pad-x);
+}
+
+.health.health.health tr > .aside {
+  padding-left: var(--space-6);
+}
+
+/* The name stays as the rest is scrolled under it, and keeps the wash of the line chosen. */
+.health.health.health .asked > th:first-child {
+  background: var(--selection);
+}
+
+.health .counted {
+  width: 26%;
+}
+
+.health .toGo {
+  width: 13%;
 }
 
 .health tfoot > tr > *,
@@ -669,8 +699,14 @@
   text-align: right;
 }
 
-.partners tfoot > tr > th {
+.partners tfoot > tr > th,
+.partners tfoot > tr > td.words,
+.health tfoot > tr > td.words {
   text-align: left;
+}
+
+.reading > p {
+  max-width: 75ch;
 }
 
 /* The caption of a table that has a panel to itself. */

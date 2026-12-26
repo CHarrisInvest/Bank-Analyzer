@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1277,
+  "sequence": 1278,
   "lock": {
     "id": "130ab93b2f18ab1f2b197e96e46d66fd035fe32b57210bdb3a0eebb4c19bdb4f",
     "started": "2026-12-26T06:13:20.031Z",
-    "heartbeat": "2026-12-26T15:10:41.756Z"
+    "heartbeat": "2026-12-26T15:14:59.408Z"
   },
   "base": "a6495dfd7da819d6c1111b7294f601475a7d0639",
-  "candidate": "531cd48b72084a16b9c246db46d8cc135422fa8d",
+  "candidate": "b147166e06bafd0b7da2a8e7e4f5c8e2d1a90846",
   "files": [
     {
       "path": "denovo/apps/web/e2e/active-businesses.spec.ts",
@@ -66,6 +66,13 @@
       "blob": "fe506641ec36023e30b6c2f03dc28723f6da98df",
       "bytes": 9783,
       "sha256": "d1d4315b1af3409e6bf20e04caee6a8ff66bcdb24a999b547da45b82c3261210"
+    },
+    {
+      "path": "denovo/apps/web/e2e/zz-look.spec.ts",
+      "mode": "100644",
+      "blob": "c045c9d10cd9d842d74324d1cf2dc26a7e5057c3",
+      "bytes": 2893,
+      "sha256": "0e86c7af9e4d68fadcbfae6c3fb55d66e39d6217c3fd3bb8870966c0d47b20a9"
     },
     {
       "path": "denovo/apps/web/src/business-words.ts",
@@ -217,9 +224,9 @@
     {
       "path": "denovo/apps/web/src/screens/businesses/Businesses.module.css",
       "mode": "100644",
-      "blob": "6ae16601296bc7f4d7133bf65d781b751a79e79a",
-      "bytes": 12153,
-      "sha256": "de09bdb4b90db2bf0cb6fe4e965a9bf14f1dd3e9878e21487359dcb76fab8e65"
+      "blob": "28c13c62ce25e1fbcf056915db70c7a12c02aa28",
+      "bytes": 12831,
+      "sha256": "a0c77f9cd171d026634b97df06783b8ef3d8693a033d4d066559aa88457456be"
     },
     {
       "path": "denovo/apps/web/src/screens/businesses/Catalog.tsx",
@@ -238,9 +245,9 @@
     {
       "path": "denovo/apps/web/src/screens/businesses/Health.tsx",
       "mode": "100644",
-      "blob": "86f7795c2f947203c72a0ebf923e938e8f63c8ba",
-      "bytes": 24084,
-      "sha256": "07cea25118a6c2802b196abfc5ffdb2c2707e08b28a0ce737ee889c142ed773a"
+      "blob": "328c75099bccc2a330a5c3f37290f46e3baac0e4",
+      "bytes": 24575,
+      "sha256": "ed635ab0ba5493b6bcafb4e4c4fd4412c47e0efaba80538e019f50f12f067c9f"
     },
     {
       "path": "denovo/apps/web/src/screens/businesses/LineDetail.tsx",
@@ -322,9 +329,9 @@
     {
       "path": "denovo/apps/web/src/screens/businesses/health-words.ts",
       "mode": "100644",
-      "blob": "882e918a6537b5126439800c633ae1ea6da5dda3",
-      "bytes": 6191,
-      "sha256": "29149ed259262cb873067ddefb41e1b90c5742cb169579a52fa6ab56aaec812e"
+      "blob": "9b1d66bece0cad524a7dc2c79718f5f52450c0a4",
+      "bytes": 6340,
+      "sha256": "abf188e4e1d04a93cff5ba0a962a51cd3247e9809bb8af517d6c4a7a7cda29cd"
     },
     {
       "path": "denovo/apps/web/src/screens/businesses/launch-words.ts",
@@ -539,9 +546,9 @@
     {
       "path": "denovo/packages/config/data/ui/business-health.json",
       "mode": "100644",
-      "blob": "ab372e14a22f9e377243ae98f5d069755d6f9c2f",
-      "bytes": 6165,
-      "sha256": "33cb16bf65edaf44113cbca0bbfb183aa3082734966be707948d78fa733f9abf"
+      "blob": "db25e6cb41cb223f24514e252531a2c340fc4fac",
+      "bytes": 6300,
+      "sha256": "fd368c979e0cdb3f20d2307d80e9fe31098b6efde14cbceed8d28e4e89ab4ca1"
     },
     {
       "path": "denovo/packages/config/data/ui/business-orders.json",
@@ -609,9 +616,9 @@
     {
       "path": "denovo/packages/config/src/business-health-ui.ts",
       "mode": "100644",
-      "blob": "2b6f35ccd3383ec048d96869fb058e2daedb48d5",
-      "bytes": 2551,
-      "sha256": "074d9d5878a24dee93f396544cd4791f307b6d0d9c4350e1206b796e77ee6b3b"
+      "blob": "70c19a01374e99967ec52d9d607a628178269018",
+      "bytes": 2590,
+      "sha256": "7ca5c5c2e7dd9a3bdc0a71a2548ee9370e7cd7ab219b851ba393a4cc248ab422"
     },
     {
       "path": "denovo/packages/config/src/business-orders-ui.ts",
@@ -749,9 +756,9 @@
     {
       "path": "denovo/packages/sim/src/businesses/break-even.ts",
       "mode": "100644",
-      "blob": "c0008b9ef3304363288483ee98a66173147d026e",
-      "bytes": 19946,
-      "sha256": "16810a2b017f08e744e737b5b1a2885e14723d874e7b1b40666bdb9bff7fe5fe"
+      "blob": "633ea2659ef7667369dc8a0b7ea5f913ab1cfbf0",
+      "bytes": 19989,
+      "sha256": "30d27b729d6c3496a561f3fa30586bf658d5d50142f9db4b3e0aab7f00afa0b3"
     },
     {
       "path": "denovo/packages/sim/src/businesses/business-health.ts",
@@ -8043,6 +8050,13 @@
       "sha256": "1366985458b8d49efa346eb8815ecbc465e5230a8307982e3cde549a0a272d37"
     },
     {
+      "path": "s35-checklist-answers-3.md",
+      "mode": "100644",
+      "blob": "83ce00c412dc545ce2e7a2f25c63cbd7e85b171a",
+      "bytes": 1108,
+      "sha256": "39d3e3cced9ea7eae55c2d5ce421d7a4a9ba30b626eb4159067ae5808b26c8c9"
+    },
+    {
       "path": "s35-checklist-answers.md",
       "mode": "100644",
       "blob": "b457078c022e79f225910fe017e107a3b42b0361",
@@ -8062,6 +8076,13 @@
       "blob": "4860a5ae2fea6b67270472b1a70f160ed30378d4",
       "bytes": 3396,
       "sha256": "7110a78037403021809abd11494258c4b6aea0205c17d2499cc71605cd8bb903"
+    },
+    {
+      "path": "s35-lanes-E.md",
+      "mode": "100644",
+      "blob": "c52a283cfcfc0821c7ab9437a8af06dae2b869f9",
+      "bytes": 1534,
+      "sha256": "18c0487d808a02fd8964a934f7de2c14752e61d4d855382eaeee2cba04875a4a"
     },
     {
       "path": "s35-launch-bounds-patch.txt",
@@ -8333,7 +8354,8 @@
       "26 December 2026, the owner, in their own words: \"Handle as recommended\", to both questions put by the coordinator. (1) The five kinds of signed order that could not be withdrawn become so: on signing, the old value is kept as a row of state.changes until the month locks; no new saved field, no SAVE_VERSION, no month changed. (2) The launch form takes no less than the usual cost and shows as facts what the player cannot decide (customers who follow, are lost or in dispute); the form alone, no rule of the game or bound of the schema.",
       "26 December 2026, coordinator, defaults taken with the owner's bounds of the launch form (to be listed in OWNER_DECISIONS): the bank's share, a shorter ramp, card and merchant income above the usual are held as well, since the game asks no price for them; the size of a lease is held at the usual; each further person of a treasury service costs $5,000 more to set up. The form alone; the table of every field is in s35-B2b-handoff-2.md.",
       "26 December 2026, coordinator: in run 51952815918 all 7,242 unit tests and 115 of 116 browser tests passed. The one that failed (active-businesses, who decides on one business alone) looked for a button whose name contains 'Set its terms' and met two, since a change of terms is now listed as an order with a button to withdraw it. The test names its button exactly; nothing it checks changed. The browser tests run again on that version.",
-      "26 December 2026, the owner: \"Handle as recommended\", to the question on lines that have one life. Cards, trust and wealth get an order that renews their agreement, and closed lines a way to be started again, as a small piece of its own after Stage 35 and before the acceptance of Stage 36, since it changes the game's rules. Not part of Stage 35: nothing of it is built in this run, which stops after Stage 35 for the owner's word. Until then the screens tell the limits as they are."
+      "26 December 2026, the owner: \"Handle as recommended\", to the question on lines that have one life. Cards, trust and wealth get an order that renews their agreement, and closed lines a way to be started again, as a small piece of its own after Stage 35 and before the acceptance of Stage 36, since it changes the game's rules. Not part of Stage 35: nothing of it is built in this run, which stops after Stage 35 for the owner's word. Until then the screens tell the limits as they are.",
+      "26 December 2026, the owner: \"Yes, use two extra sessions for part E\", to the coordinator's proposal: after D2, the review of parts A to D and the first commit, one small family is built alone to test the frame; then the other twelve units of part E in three lanes, this session and two extra ones, each on a machine of its own. Each extra session pushes only to one temporary branch of its own, never to phase-9, phase-9-checkpoints, de-novo or main; no pull request, no merge, no deployment. The coordinator joins, checks and commits. This replaces 'one unit at a time' for part E alone; parts F to H stay one at a time."
     ],
     "assumptions": [],
     "reviewFindings": [
@@ -8356,8 +8378,8 @@
     "ciCheck": null,
     "nextAction": "Unit D1 built and read; its suite runs on GitHub. Build D2 (business health) from s35-brief-D2.md. Then the full review of parts A to D by two fresh reviewers"
   },
-  "parent": "ea7868c88f0608c50c960b70fd4ff46f1d2d41a4",
+  "parent": "1d3236644122bd2fbc555ba4c9179751c60a3bed",
   "event": "save",
-  "nonce": "35054273-65d8-47eb-bccc-80f92bdd6713",
-  "recordedAt": "2026-12-26T15:10:41.756Z"
+  "nonce": "af13489a-8ca7-43a2-8953-1cad54d67c4b",
+  "recordedAt": "2026-12-26T15:14:59.408Z"
 }
