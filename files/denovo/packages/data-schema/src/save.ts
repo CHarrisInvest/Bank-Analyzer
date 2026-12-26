@@ -1,0 +1,48 @@
+import { z } from 'zod';
+
+const digest = z.string().regex(/^[0-9a-f]{16}$/);
+const identitySchema = z.strictObject({
+  rules: z.number().int().positive(),
+  config: digest,
+  dataVersion: z.string().nullable(),
+  economy: digest,
+  markets: digest,
+});
+export type SaveIdentity = z.infer<typeof identitySchema>;
+
+/** Layout 115 adds data processing for other banks: contracts, conversions, people, platform steps, bills, deposits held and the bank’s charge by close. No account is new. */
+/** Layout 117 (2026-12-26, Stage 34) adds the interest that loans behind have missed, what of a home construction loan is still to be drawn, and what companies the bank owns owe. No account is new. */
+export const SAVE_VERSION = 117;
+export const SAVE_FORMAT = 'denovo-save';
+
+/**
+ * The uncompressed header at the front of a save file: enough to list saves and to decide
+ * whether one can be opened, without inflating the game state behind it.
+ */
+export const saveHeaderSchema = z.strictObject({
+  format: z.literal(SAVE_FORMAT),
+  /** Version of the save. Pre-beta builds refuse earlier files. */
+  saveVersion: z.number().int().nonnegative(),
+  // Optional for reading older headers only. Never open a file without an identity.
+  identity: identitySchema.optional(),
+  projection: z.literal(true).optional(),
+  bankName: z.string().min(1),
+  seed: z.string(),
+  /** The month about to be played (MonthIndex 0 is the first month of play). */
+  monthIndex: z.number().int().nonnegative(),
+  status: z.enum(['active', 'failed', 'removed']),
+  /** When the save was written, as the host supplied it; the engine itself has no clock. */
+  savedAt: z.string().nullable(),
+  /** Fingerprint of the uncompressed state, checked on load. */
+  stateHash: z.string().regex(/^[0-9a-f]{16}$/),
+  /** The product catalog the state was built on: a save opens only on the same one. */
+  catalog: z.strictObject({
+    loans: z.array(z.string()),
+    deposits: z.array(z.string()),
+    securities: z.array(z.string()),
+    accounts: z.array(z.string()),
+    /** The economy's series, in order. Absent in saves from before the economy was simulated. */
+    macro: z.array(z.string()).optional(),
+  }),
+});
+export type SaveHeader = z.infer<typeof saveHeaderSchema>;
