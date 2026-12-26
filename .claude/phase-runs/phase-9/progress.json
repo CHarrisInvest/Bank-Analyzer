@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1160,
+  "sequence": 1161,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-26T04:17:10.001Z"
+    "heartbeat": "2026-12-26T04:27:14.755Z"
   },
   "base": "ff19040720e0e5f45a95ecc6f028a99a3c8effe5",
   "candidate": "2ec58c38a4e985f810d971faeac9d4b8877dbe1f",
@@ -6265,6 +6265,20 @@
       "sha256": "88c08a6eb9bc4354daac4626f9b795d1826c245416931d37ccd4790eba554ff0"
     },
     {
+      "path": "s34-long-games-summary.md",
+      "mode": "100644",
+      "blob": "e95b1c7841c36b08bceb3935038926bfebc846e1",
+      "bytes": 1026,
+      "sha256": "077e2b10408a0d5da4e397c82f400e851ed39c0839d5ca0a0071b86c71ec3b57"
+    },
+    {
+      "path": "s34-long-games-yearly.txt",
+      "mode": "100644",
+      "blob": "482039d8618137760a7b5005614ff7f9d3eb1a3e",
+      "bytes": 28713,
+      "sha256": "d18e6f082aff400b50bfff09269eb531da4b4b41c019ea91f4145c29efc99075"
+    },
+    {
       "path": "s34-long-games.txt",
       "mode": "100644",
       "blob": "8c66df018e481a8ff9c2f3676b6c54f978f4625c",
@@ -7188,8 +7202,8 @@
     "ciCheck": null,
     "nextAction": "Two reviewers; GitHub; the owner on the older tests; one batch of corrections; fresh last review; final checks; two commits; STOP. Stage 35 is not begun."
   },
-  "parent": "f946b5121f5ac2d071540884bfc3ec5741b58556",
+  "parent": "cca0a93907b182c2393ac112cdffb56ac2268805",
   "event": "save",
-  "nonce": "86e8d942-8e3d-46b9-973c-2138e9a3eebe",
-  "recordedAt": "2026-12-26T04:17:10.001Z"
+  "nonce": "bbafd73a-96aa-4413-8eea-ff00f9059803",
+  "recordedAt": "2026-12-26T04:27:14.755Z"
 }

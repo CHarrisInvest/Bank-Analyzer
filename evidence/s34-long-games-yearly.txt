@@ -1,0 +1,156 @@
+PROBE long-run.mts 1 240
+PLAY month 12: assets $193.7M, parent’s cash $0.0M, equipment building
+PLAY month 24: assets $233.2M, parent’s cash $24.5M, settlement review, ria review, processing building, muniDealerCompany review, customerSwaps building, equipment effective*
+PLAY month 36: assets $293.4M, parent’s cash $42.3M, cdcCompany effective*, settlement effective*, ria effective, agency building, insurer review, processing effective, muniDealerCompany effective, customerSwaps effective*, equipment effective*
+PLAY month 48: assets $301.7M, parent’s cash $30.3M, cdcCompany effective*, settlement effective*, ria effective*, agency effective*, insurer effective*, processing effective*, muniDealerCompany effective*, customerSwaps effective*, equipment effective*
+PLAY month 60: assets $382.6M, parent’s cash $28.7M, cdcCompany effective*, settlement effective*, ria effective*, agency effective*, insurer effective*, processing effective*, muniDealerCompany effective*, customerSwaps effective*, equipment effective*
+PLAY month 72: assets $484.9M, parent’s cash $47.3M, cdcCompany effective*, settlement effective*, ria effective*, agency effective*, insurer effective*, processing effective*, muniDealerCompany effective*, customerSwaps effective*, equipment effective*
+PLAY month 84: assets $604.2M, parent’s cash $40.2M, cdcCompany effective*, settlement effective*, ria effective*, agency suspended*, insurer suspended*, processing effective*, muniDealerCompany effective*, customerSwaps effective*, equipment effective*
+PLAY   suspended for: FHC powers require capital, management and CRA clearance
+PLAY forecast of month 84 beside the year played: assets $860.7M beside $741.5M, deposits $638.4M beside $520.9M, income $15.24M beside $10.85M
+PLAY month 96: assets $741.5M, parent’s cash $37.6M, cdcCompany effective*, settlement effective*, ria effective*, agency suspended*, insurer suspended*, processing effective*, muniDealerCompany effective*, customerSwaps effective*, equipment effective*
+PLAY   suspended for: FHC powers require capital, management and CRA clearance
+PLAY month 108: assets $949.0M, parent’s cash $29.7M, cdcCompany effective*, settlement effective*, ria effective*, agency suspended*, insurer suspended*, processing effective*, muniDealerCompany effective*, customerSwaps effective*, equipment runoff*
+PLAY   suspended for: FHC powers require capital, management and CRA clearance
+PLAY month 120: assets $1246.1M, parent’s cash $49.4M, cdcCompany effective*, settlement effective*, ria effective*, agency suspended*, insurer suspended*, processing effective*, muniDealerCompany effective*, customerSwaps effective*, equipment runoff*
+PLAY   suspended for: FHC powers require capital, management and CRA clearance
+PLAY at month 120: a month 1484 ms, the slowest of 24 1900 ms (budget 1500); a forecast of 24 months 415 ms (budget 150); the save 28.52 MB (budget 40)
+PLAY month 132: assets $1491.4M, parent’s cash $45.2M, cdcCompany effective*, settlement effective*, ria effective*, agency suspended*, insurer suspended*, processing effective*, muniDealerCompany effective*, customerSwaps effective*, equipment runoff*
+PLAY   suspended for: FHC powers require capital, management and CRA clearance
+PLAY month 144: assets $1988.6M, parent’s cash $36.1M, cdcCompany effective*, settlement effective*, ria effective*, agency suspended*, insurer suspended*, processing effective*, muniDealerCompany effective*, customerSwaps effective*, equipment runoff*
+PLAY   suspended for: FHC powers require capital, management and CRA clearance
+PLAY month 156: assets $2188.5M, parent’s cash $55.3M, cdcCompany suspended*, settlement suspended*, ria effective*, agency suspended*, insurer suspended*, processing effective*, muniDealerCompany suspended*, customerSwaps suspended*, equipment runoff*
+PLAY   suspended for: Resolve monitoring, cash and term findings before explicit restart. | ? | FHC powers require capital, management and CRA clearance
+PLAY month 168: assets $2292.6M, parent’s cash $53.1M, cdcCompany suspended*, settlement suspended*, ria suspended*, agency suspended*, insurer suspended*, processing suspended*, muniDealerCompany suspended*, customerSwaps suspended*, equipment runoff*
+PLAY   suspended for: formal | FHC powers require capital, management and CRA clearance
+PLAY month 180: assets $2183.8M, parent’s cash $52.6M, cdcCompany suspended*, settlement suspended*, ria suspended*, agency suspended*, insurer suspended*, processing suspended*, muniDealerCompany suspended*, customerSwaps suspended*, equipment runoff*
+PLAY   suspended for: formal | FHC powers require capital, management and CRA clearance
+PLAY month 192: assets $2126.5M, parent’s cash $52.6M, cdcCompany suspended*, settlement suspended*, ria suspended*, agency suspended*, insurer suspended*, processing suspended*, muniDealerCompany suspended*, customerSwaps suspended*, equipment runoff*
+PLAY   suspended for: formal | FHC powers require capital, management and CRA clearance
+PLAY forecast of month 191 beside the year played: assets $2100.1M beside $2087.9M, deposits $1588.2M beside $1573.8M, income $45.77M beside $50.06M
+PLAY month 204: assets $2095.8M, parent’s cash $52.5M, cdcCompany suspended*, settlement suspended*, ria suspended*, agency suspended*, insurer runoff*, processing suspended*, muniDealerCompany suspended*, customerSwaps suspended*, equipment runoff*
+PLAY   suspended for: formal | FHC powers require capital, management and CRA clearance
+PLAY month 216: assets $2058.2M, parent’s cash $52.4M, cdcCompany suspended*, settlement suspended*, ria suspended*, agency suspended*, insurer runoff*, processing suspended*, muniDealerCompany suspended*, customerSwaps suspended*, equipment runoff*
+PLAY   suspended for: formal | FHC powers require capital, management and CRA clearance
+PLAY month 228: assets $2031.2M, parent’s cash $52.3M, cdcCompany suspended*, settlement suspended*, ria suspended*, agency suspended*, insurer runoff*, processing suspended*, muniDealerCompany suspended*, customerSwaps suspended*, equipment runoff*
+PLAY   suspended for: formal | FHC powers require capital, management and CRA clearance
+PLAY month 240: assets $2015.5M, parent’s cash $52.2M, cdcCompany suspended*, settlement suspended*, ria suspended*, agency suspended*, insurer runoff*, processing suspended*, muniDealerCompany suspended*, customerSwaps suspended*, equipment runoff*
+PLAY   suspended for: formal | FHC powers require capital, management and CRA clearance
+PLAY at month 240: a month 1571 ms, the slowest of 24 2202 ms (budget 1500); a forecast of 24 months 335 ms (budget 150); the save 30.14 MB (budget 40)
+PLAY long-run seed 1: 240 of 240 months, active, 9 lines opened, 0 bad {"ok ceiling on loans to deposits":1,"ok holding company":1,"no holding company":1,"no launch agency":6,"ok launch customerSwaps":2,"no launch cdcCompany":4,"no launch insurer":6,"ok launch equipment":1,"no launch settlement":3,"no launch processing":3,"no financial holding company":38,"no launch ria":3,"no launch muniDealerCompany":3,"no launch customerSwaps":1,"ok renew":9,"ok shares":5,"money signed":82,"ok launch settleme
+PROBE long-run.mts 3 240
+PLAY month 12: assets $183.2M, parent’s cash $0.0M, customerSwaps building
+PLAY month 24: assets $226.2M, parent’s cash $28.9M, settlement review, ria review, processing refused, muniDealerCompany review, customerSwaps effective*, equipment building
+PLAY month 36: assets $274.8M, parent’s cash $26.7M, cdcCompany effective*, settlement effective*, insurer review, processing building, muniDealerCompany effective, customerSwaps effective*, equipment effective*
+PLAY month 48: assets $290.3M, parent’s cash $36.6M, cdcCompany effective*, settlement effective*, ria expired, agency building, insurer effective*, processing effective*, muniDealerCompany effective*, customerSwaps effective*, equipment effective*
+PLAY month 60: assets $375.6M, parent’s cash $33.6M, cdcCompany effective*, settlement effective*, ria effective*, agency effective*, insurer effective*, processing effective*, muniDealerCompany effective*, customerSwaps effective*, equipment effective*
+PLAY month 72: assets $427.6M, parent’s cash $33.6M, cdcCompany effective*, settlement effective*, ria effective*, agency effective*, insurer effective*, processing effective*, muniDealerCompany effective*, customerSwaps effective*, equipment effective*
+PLAY month 84: assets $461.6M, parent’s cash $32.0M, cdcCompany suspended*, settlement suspended*, ria suspended*, agency suspended*, insurer suspended*, processing suspended*, muniDealerCompany suspended*, customerSwaps suspended*, equipment suspended*
+PLAY   suspended for: formal | FHC powers require capital, management and CRA clearance
+PLAY forecast of month 84 beside the year played: assets $453.4M beside $453.0M, deposits $325.2M beside $324.5M, income $1.90M beside $2.66M
+PLAY month 96: assets $453.0M, parent’s cash $31.9M, cdcCompany suspended*, settlement suspended*, ria suspended*, agency suspended*, insurer suspended*, processing suspended*, muniDealerCompany suspended*, customerSwaps suspended*, equipment suspended*
+PLAY   suspended for: formal | FHC powers require capital, management and CRA clearance
+PLAY month 108: assets $458.0M, parent’s cash $30.3M, cdcCompany suspended*, settlement suspended*, ria suspended*, agency suspended*, insurer suspended*, processing suspended*, muniDealerCompany suspended*, customerSwaps suspended*, equipment runoff*
+PLAY   suspended for: formal | FHC powers require capital, management and CRA clearance
+PLAY month 120: assets $552.7M, parent’s cash $21.4M, cdcCompany suspended*, settlement suspended*, ria suspended*, agency suspended*, insurer suspended*, processing suspended*, muniDealerCompany suspended*, customerSwaps suspended*, equipment runoff*
+PLAY   suspended for: formal | FHC powers require capital, management and CRA clearance
+PLAY at month 120: a month 1743 ms, the slowest of 24 2228 ms (budget 1500); a forecast of 24 months 364 ms (budget 150); the save 28.84 MB (budget 40)
+PLAY month 132: assets $565.8M, parent’s cash $19.7M, cdcCompany suspended*, settlement suspended*, ria suspended*, agency suspended*, insurer suspended*, processing suspended*, muniDealerCompany suspended*, customerSwaps suspended*, equipment runoff*
+PLAY   suspended for: formal | FHC powers require capital, management and CRA clearance
+PLAY month 144: assets $583.8M, parent’s cash $18.0M, cdcCompany suspended*, settlement suspended*, ria suspended*, agency suspended*, insurer suspended*, processing suspended*, muniDealerCompany suspended*, customerSwaps suspended*, equipment runoff*
+PLAY   suspended for: formal | FHC powers require capital, management and CRA clearance
+PLAY month 156: assets $674.3M, parent’s cash $14.5M, cdcCompany effective*, settlement effective*, ria effective*, agency effective*, insurer suspended*, processing suspended*, muniDealerCompany suspended*, customerSwaps effective*, equipment runoff*
+PLAY   suspended for: FHC powers require capital, management and CRA clearance | formal
+PLAY month 168: assets $909.5M, parent’s cash $37.7M, cdcCompany effective*, settlement effective*, ria effective*, agency effective*, insurer suspended*, processing suspended*, muniDealerCompany suspended*, customerSwaps effective*, equipment runoff*
+PLAY   suspended for: FHC powers require capital, management and CRA clearance | formal
+PLAY month 180: assets $1157.4M, parent’s cash $26.2M, cdcCompany effective*, settlement effective*, ria effective*, agency suspended*, insurer effective*, processing suspended*, muniDealerCompany suspended*, customerSwaps effective*, equipment runoff*
+PLAY   suspended for: No appointed carrier | formal
+PLAY month 192: assets $1488.1M, parent’s cash $44.0M, cdcCompany effective*, settlement effective*, ria effective*, agency suspended*, insurer suspended*, processing effective*, muniDealerCompany suspended*, customerSwaps effective*, equipment runoff*
+PLAY   suspended for: No appointed carrier | FHC powers require capital, management and CRA clearance | formal
+PLAY forecast of month 191 beside the year played: assets $2031.7M beside $2247.1M, deposits $1605.4M beside $1933.7M, income $28.27M beside $16.07M
+PLAY month 204: assets $2309.3M, parent’s cash $33.9M, cdcCompany effective*, settlement effective*, ria effective*, agency suspended*, insurer suspended*, processing effective*, muniDealerCompany suspended*, customerSwaps effective*, equipment runoff*
+PLAY   suspended for: No appointed carrier | FHC powers require capital, management and CRA clearance | formal
+PLAY month 216: assets $2935.2M, parent’s cash $24.3M, cdcCompany effective*, settlement effective*, ria effective*, agency suspended*, insurer suspended*, processing effective*, muniDealerCompany effective*, customerSwaps effective*, equipment runoff*
+PLAY   suspended for: No appointed carrier | FHC powers require capital, management and CRA clearance
+PLAY month 228: assets $3834.1M, parent’s cash $43.3M, cdcCompany effective*, settlement effective*, ria effective*, agency suspended*, insurer suspended*, processing effective*, muniDealerCompany effective*, customerSwaps effective*, equipment runoff*
+PLAY   suspended for: No appointed carrier | FHC powers require capital, management and CRA clearance
+PLAY month 240: assets $4651.0M, parent’s cash $38.1M, cdcCompany effective*, settlement effective*, ria effective*, agency suspended*, insurer suspended*, processing effective*, muniDealerCompany effective*, customerSwaps effective*, equipment runoff*
+PLAY   suspended for: No appointed carrier | FHC powers require capital, management and CRA clearance
+PLAY at month 240: a month 5288 ms, the slowest of 24 6345 ms (budget 1500); a forecast of 24 months 412 ms (budget 150); the save 37.36 MB (budget 40)
+PLAY long-run seed 3: 240 of 240 months, active, 9 lines opened, 0 bad {"ok ceiling on loans to deposits":1,"ok holding company":1,"no holding company":1,"no launch agency":7,"ok launch customerSwaps":1,"no launch cdcCompany":4,"no launch insurer":6,"ok launch equipment":2,"no launch settlement":3,"no launch processing":4,"no financial holding company":38,"no launch ria":5,"no launch muniDealerCompany":3,"no launch equipment":1,"ok renew":9,"money signed":119,"ok shares":7,"ok launch settlement"
+PROBE long-run.mts 4 240
+PLAY month 12: assets $175.3M, parent’s cash $0.0M, customerSwaps building, equipment building
+PLAY month 24: assets $211.9M, parent’s cash $25.9M, settlement review, ria review, processing building, muniDealerCompany review, customerSwaps effective*, equipment effective*
+PLAY month 36: assets $270.9M, parent’s cash $42.5M, cdcCompany effective*, settlement effective*, ria effective, insurer review, processing effective, muniDealerCompany effective, customerSwaps effective*, equipment effective*
+PLAY month 48: assets $294.0M, parent’s cash $39.5M, cdcCompany effective*, settlement effective*, ria effective*, processing effective*, muniDealerCompany effective*, customerSwaps effective*, equipment effective*
+PLAY month 60: assets $372.9M, parent’s cash $37.9M, cdcCompany effective*, settlement effective*, ria effective*, agency review, insurer review, processing effective*, muniDealerCompany effective*, customerSwaps effective*, equipment effective*
+PLAY month 72: assets $465.9M, parent’s cash $30.6M, cdcCompany effective*, settlement effective*, ria effective*, agency effective*, insurer effective, processing effective*, muniDealerCompany effective*, customerSwaps effective*, equipment effective*
+PLAY month 84: assets $603.3M, parent’s cash $44.5M, cdcCompany effective*, settlement effective*, ria effective*, agency effective*, insurer effective*, processing effective*, muniDealerCompany effective*, customerSwaps effective*, equipment effective*
+PLAY forecast of month 84 beside the year played: assets $821.8M beside $764.8M, deposits $636.9M beside $620.7M, income $8.28M beside $-42.00M
+PLAY month 96: assets $764.8M, parent’s cash $37.8M, cdcCompany effective*, settlement effective*, ria effective*, agency effective*, insurer effective*, processing effective*, muniDealerCompany effective*, customerSwaps effective*, equipment effective*
+PLAY month 108: assets $942.3M, parent’s cash $30.3M, cdcCompany effective*, settlement effective*, ria effective*, agency effective*, insurer effective*, processing effective*, muniDealerCompany effective*, customerSwaps effective*, equipment runoff*
+PLAY month 120: assets $1175.8M, parent’s cash $44.0M, cdcCompany effective*, settlement effective*, ria effective*, agency suspended*, insurer suspended*, processing effective*, muniDealerCompany effective*, customerSwaps effective*, equipment runoff*
+PLAY   suspended for: FHC powers require capital, management and CRA clearance
+PLAY at month 120: a month 1027 ms, the slowest of 24 1265 ms (budget 1500); a forecast of 24 months 296 ms (budget 150); the save 28.69 MB (budget 40)
+PLAY month 132: assets $1482.6M, parent’s cash $40.8M, cdcCompany effective*, settlement effective*, ria effective*, agency suspended*, insurer suspended*, processing effective*, muniDealerCompany effective*, customerSwaps effective*, equipment runoff*
+PLAY   suspended for: FHC powers require capital, management and CRA clearance
+PLAY month 144: assets $1768.4M, parent’s cash $32.4M, cdcCompany suspended*, settlement suspended*, ria suspended*, agency suspended*, insurer suspended*, processing suspended*, muniDealerCompany suspended*, customerSwaps suspended*, equipment runoff*
+PLAY   suspended for: formal | FHC powers require capital, management and CRA clearance
+PLAY month 156: assets $1801.8M, parent’s cash $30.7M, cdcCompany suspended*, settlement suspended*, ria suspended*, agency suspended*, insurer suspended*, processing suspended*, muniDealerCompany suspended*, customerSwaps suspended*, equipment runoff*
+PLAY   suspended for: formal | FHC powers require capital, management and CRA clearance
+PLAY month 168: assets $2362.9M, parent’s cash $49.3M, cdcCompany effective*, settlement effective*, ria effective*, agency suspended*, insurer suspended*, processing effective*, muniDealerCompany suspended*, customerSwaps effective*, equipment runoff*
+PLAY   suspended for: FHC powers require capital, management and CRA clearance | formal
+PLAY month 180: assets $2941.5M, parent’s cash $37.2M, cdcCompany effective*, settlement effective*, ria effective*, agency suspended*, insurer suspended*, processing effective*, muniDealerCompany suspended*, customerSwaps effective*, equipment runoff*
+PLAY   suspended for: FHC powers require capital, management and CRA clearance | Resolve monitoring, cash and term findings before explicit restart.
+PLAY month 192: assets $3882.5M, parent’s cash $27.7M, cdcCompany effective*, settlement effective*, ria effective*, agency suspended*, insurer suspended*, processing effective*, muniDealerCompany effective*, customerSwaps suspended*, equipment runoff*
+PLAY   suspended for: FHC powers require capital, management and CRA clearance | Resolve monitoring, cash and term findings before explicit restart.
+PLAY forecast of month 191 beside the year played: assets $4815.9M beside $4607.4M, deposits $4402.7M beside $4200.7M, income $60.17M beside $59.95M
+PLAY month 204: assets $4566.7M, parent’s cash $47.0M, cdcCompany suspended*, settlement suspended*, ria effective*, agency suspended*, insurer suspended*, processing effective*, muniDealerCompany suspended*, customerSwaps suspended*, equipment runoff*
+PLAY   suspended for: Resolve monitoring, cash and term findings before explicit restart. | formal | FHC powers require capital, management and CRA clearance
+PLAY month 216: assets $5962.0M, parent’s cash $38.9M, cdcCompany effective*, settlement effective*, ria effective*, agency suspended*, insurer suspended*, processing effective*, muniDealerCompany suspended*, customerSwaps suspended*, equipment runoff*
+PLAY   suspended for: FHC powers require capital, management and CRA clearance | Resolve monitoring, cash and term findings before explicit restart.
+PLAY month 228: assets $7157.6M, parent’s cash $32.0M, cdcCompany effective*, settlement effective*, ria effective*, agency suspended*, insurer suspended*, processing effective*, muniDealerCompany effective*, customerSwaps suspended*, equipment runoff*
+PLAY   suspended for: FHC powers require capital, management and CRA clearance | Resolve monitoring, cash and term findings before explicit restart.
+PLAY month 240: assets $8651.9M, parent’s cash $51.2M, cdcCompany effective*, settlement effective*, ria effective*, agency suspended*, insurer suspended*, processing effective*, muniDealerCompany effective*, customerSwaps suspended*, equipment runoff*
+PLAY   suspended for: FHC powers require capital, management and CRA clearance | Resolve monitoring, cash and term findings before explicit restart.
+PLAY at month 240: a month 3671 ms, the slowest of 24 4195 ms (budget 1500); a forecast of 24 months 269 ms (budget 150); the save 37.51 MB (budget 40)
+PLAY long-run seed 4: 240 of 240 months, active, 9 lines opened, 0 bad {"ok ceiling on loans to deposits":1,"ok holding company":1,"no holding company":1,"no launch agency":12,"ok launch customerSwaps":1,"no launch cdcCompany":4,"no launch insurer":9,"ok launch equipment":1,"no launch settlement":3,"no launch processing":3,"no financial holding company":38,"no launch ria":3,"no launch muniDealerCompany":3,"ok renew":9,"money signed":123,"ok shares":7,"ok launch settlement":1,"ok launch processin
+PROBE long-run.mts 2 240
+PLAY month 12: assets $173.7M, parent’s cash $0.0M, customerSwaps building, equipment building
+PLAY month 24: assets $217.5M, parent’s cash $28.9M, settlement review, ria review, processing building, muniDealerCompany review, customerSwaps effective*, equipment effective*
+PLAY month 36: assets $252.5M, parent’s cash $17.7M, cdcCompany effective*, settlement effective*, ria effective, agency building, insurer review, processing effective, muniDealerCompany effective, customerSwaps effective*, equipment effective*
+PLAY month 48: assets $311.5M, parent’s cash $25.7M, cdcCompany effective*, settlement effective*, ria effective*, agency effective*, insurer effective*, processing effective*, muniDealerCompany effective*, customerSwaps effective*, equipment effective*
+PLAY month 60: assets $356.3M, parent’s cash $24.2M, cdcCompany effective*, settlement effective*, ria effective*, agency effective*, insurer effective*, processing effective*, muniDealerCompany effective*, customerSwaps effective*, equipment effective*
+PLAY month 72: assets $417.3M, parent’s cash $13.8M, cdcCompany effective*, settlement effective*, ria effective*, agency effective*, insurer effective*, processing effective*, muniDealerCompany effective*, customerSwaps effective*, equipment effective*
+PLAY month 84: assets $529.1M, parent’s cash $36.2M, cdcCompany effective*, settlement effective*, ria effective*, agency suspended*, insurer suspended*, processing effective*, muniDealerCompany effective*, customerSwaps effective*, equipment effective*
+PLAY   suspended for: FHC powers require capital, management and CRA clearance
+PLAY forecast of month 84 beside the year played: assets $665.0M beside $694.5M, deposits $481.2M beside $512.6M, income $9.49M beside $8.26M
+PLAY month 96: assets $694.5M, parent’s cash $33.6M, cdcCompany effective*, settlement effective*, ria effective*, agency suspended*, insurer suspended*, processing effective*, muniDealerCompany effective*, customerSwaps effective*, equipment effective*
+PLAY   suspended for: FHC powers require capital, management and CRA clearance
+PLAY month 108: assets $936.0M, parent’s cash $50.6M, cdcCompany effective*, settlement effective*, ria effective*, agency effective*, insurer effective*, processing effective*, muniDealerCompany effective*, customerSwaps effective*, equipment runoff*
+PLAY month 120: assets $1272.0M, parent’s cash $42.5M, cdcCompany effective*, settlement effective*, ria effective*, agency suspended*, insurer suspended*, processing effective*, muniDealerCompany effective*, customerSwaps effective*, equipment runoff*
+PLAY   suspended for: FHC powers require capital, management and CRA clearance
+PLAY at month 120: a month 2077 ms, the slowest of 24 2534 ms (budget 1500); a forecast of 24 months 388 ms (budget 150); the save 30.54 MB (budget 40)
+PLAY month 132: assets $1696.3M, parent’s cash $39.6M, cdcCompany effective*, settlement effective*, ria effective*, agency suspended*, insurer suspended*, processing effective*, muniDealerCompany effective*, customerSwaps effective*, equipment runoff*
+PLAY   suspended for: FHC powers require capital, management and CRA clearance
+PLAY month 144: assets $2104.8M, parent’s cash $32.0M, cdcCompany suspended*, settlement suspended*, ria suspended*, agency suspended*, insurer suspended*, processing suspended*, muniDealerCompany suspended*, customerSwaps suspended*, equipment runoff*
+PLAY   suspended for: formal | FHC powers require capital, management and CRA clearance
+PLAY month 156: assets $2589.8M, parent’s cash $21.9M, cdcCompany effective*, settlement effective*, ria effective*, agency suspended*, insurer suspended*, processing effective*, muniDealerCompany effective*, customerSwaps effective*, equipment runoff*
+PLAY   suspended for: FHC powers require capital, management and CRA clearance
+PLAY month 168: assets $3476.3M, parent’s cash $37.3M, cdcCompany effective*, settlement effective*, ria effective*, agency suspended*, insurer suspended*, processing effective*, muniDealerCompany effective*, customerSwaps effective*, equipment runoff*
+PLAY   suspended for: FHC powers require capital, management and CRA clearance
+PLAY month 180: assets $4069.8M, parent’s cash $33.2M, cdcCompany suspended*, settlement suspended*, ria suspended*, agency suspended*, insurer suspended*, processing suspended*, muniDealerCompany suspended*, customerSwaps suspended*, equipment runoff*
+PLAY   suspended for: formal | FHC powers require capital, management and CRA clearance
+PLAY month 192: assets $4018.7M, parent’s cash $31.5M, cdcCompany suspended*, settlement suspended*, ria suspended*, agency suspended*, insurer suspended*, processing suspended*, muniDealerCompany suspended*, customerSwaps suspended*, equipment runoff*
+PLAY   suspended for: formal | FHC powers require capital, management and CRA clearance
+PLAY forecast of month 191 beside the year played: assets $3911.0M beside $4267.1M, deposits $3293.7M beside $3735.5M, income $29.28M beside $34.01M
+PLAY month 204: assets $4208.6M, parent’s cash $18.4M, cdcCompany suspended*, settlement suspended*, ria suspended*, agency suspended*, insurer suspended*, processing suspended*, muniDealerCompany suspended*, customerSwaps suspended*, equipment runoff*
+PLAY   suspended for: formal | FHC powers require capital, management and CRA clearance
+PLAY month 216: assets $4210.2M, parent’s cash $33.6M, cdcCompany suspended*, settlement suspended*, ria suspended*, agency suspended*, insurer suspended*, processing suspended*, muniDealerCompany suspended*, customerSwaps suspended*, equipment runoff*
+PLAY   suspended for: formal | FHC powers require capital, management and CRA clearance
+PLAY month 228: assets $5241.4M, parent’s cash $23.2M, cdcCompany effective*, settlement effective*, ria effective*, agency suspended*, insurer suspended*, processing effective*, muniDealerCompany suspended*, customerSwaps suspended*, equipment runoff*
+PLAY   suspended for: FHC powers require capital, management and CRA clearance | formal
+PLAY month 240: assets $5716.1M, parent’s cash $13.2M, cdcCompany suspended*, settlement suspended*, ria suspended*, agency suspended*, insurer suspended*, processing suspended*, muniDealerCompany suspended*, customerSwaps suspended*, equipment runoff*
+PLAY   suspended for: formal | FHC powers require capital, management and CRA clearance
+PLAY at month 240: a month 5217 ms, the slowest of 24 5710 ms (budget 1500); a forecast of 24 months 355 ms (budget 150); the save 38.57 MB (budget 40)
+PLAY long-run seed 2: 240 of 240 months, active, 9 lines opened, 0 bad {"ok ceiling on loans to deposits":1,"ok holding company":1,"no holding company":1,"no launch agency":6,"ok launch customerSwaps":1,"no launch cdcCompany":4,"no launch insurer":6,"ok launch equipment":1,"no launch settlement":3,"no launch processing":3,"no financial holding company":38,"no launch ria":3,"no launch muniDealerCompany":3,"ok renew":9,"money signed":118,"ok shares":9,"ok launch settlement":1,"ok launch processing
