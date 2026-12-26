@@ -96,11 +96,12 @@ export { businessesUi, businessesUiSchema, type BusinessesUiConfig } from './bus
 export { businessOrdersUi, businessOrdersUiFrom, businessOrdersUiSchema, type BusinessOrdersUi } from './business-orders-ui';
 export { addOnsUi, addOnsUiFrom, addOnsUiSchema, type AddOnsUi } from './add-ons-ui';
 export { partnershipsUi, partnershipsUiFrom, partnershipsUiSchema, type PartnershipsUi } from './partnerships-ui';
+export { performanceUi, performanceUiSchema, type PerformanceUi } from './performance-ui';
 export { bidFor, declineProgram, renewAgreement, renewProgram, RENEWALS, type AgreementOrder, type ProgramOrder, type ProgramTerms } from './partner-orders';
 export { businessCatalogUi, businessCatalogUiFrom, businessCatalogUiSchema, type BusinessCatalogUi, type SizeAdvice } from './business-catalog-ui';
 export { companyKey, companyName, launchTerms, launchTermsSchema, type LaunchTermsConfig } from './launch-terms';
 export { leastTeam, usualRoute, type LaunchRoute } from './launch-usual';
-export { beyondUsual, companiesLike, factsOf, fieldsOf, handoverFacts, handoverFields, handoverHolds, handoverOf, launchFieldsFrom, launchFieldsSchema, launchForm, termAt, termsHold, usualAt, withTerm, type LaunchField, type TermValue } from './launch-fields';
+export { beyondUsual, companiesLike, endOf, factsOf, fieldsOf, handoverFacts, handoverFields, handoverHolds, handoverOf, launchFieldsFrom, launchFieldsSchema, launchForm, termAt, termsHold, usualAt, withTerm, type LaunchField, type TermValue } from './launch-fields';
 export { figureAt, fillText, guidanceConfig, guidanceConfigSchema, guidanceFrom, type GuidanceConfig, type GuidanceTopic } from './guidance';
 export {
   ECONOMIC_VOLATILITIES,

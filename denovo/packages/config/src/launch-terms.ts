@@ -21,6 +21,8 @@ export const launchTermsSchema = versioned(1, {
   source: z.string().min(1),
   /** How long an outside agreement or a license runs, from the month it is signed. */
   agreementMonths: positive,
+  /** The same where the end of the agreement is the end of the business for good (`ending` of `ui/launch-fields.json`). */
+  onceMonths: positive,
   /** A team hired away, by the person: what it signs for and is promised, cents; and what may be lost of its customers. */
   hired: z.strictObject({ signing: count, guarantee: count, ramp: positive, dispute: share, attrition: share }),
   /** A company bought: a proposal only. Cents. */

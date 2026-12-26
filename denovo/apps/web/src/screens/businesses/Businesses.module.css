@@ -110,6 +110,20 @@
   overflow: auto;
 }
 
+/* A long title wraps beside the way back to the list, which keeps its place at the right. */
+.chosen > section > header {
+  flex-wrap: nowrap;
+}
+
+.chosen > section > header > h3 {
+  flex: 1;
+  min-width: 0;
+}
+
+.chosen > section > header > h3 + div {
+  flex: none;
+}
+
 .finder {
   display: flex;
   flex-wrap: wrap;
@@ -598,4 +612,49 @@
 .partners .asked .what,
 .partners .asked .unstated {
   color: var(--ink);
+}
+
+/* Each figure of a part of the company, with how it is reckoned beside it. */
+.reckoned th[scope='row'],
+.reckoned td {
+  padding-top: var(--space-3);
+  padding-bottom: var(--space-3);
+  vertical-align: top;
+}
+
+.reckoned th[scope='row'] {
+  white-space: normal;
+}
+
+.reckoned tbody td.prose {
+  font-weight: 400;
+}
+
+.reckoned .prose > * {
+  display: block;
+  max-width: 78ch;
+}
+
+.reckoned .what {
+  overflow-wrap: anywhere;
+}
+
+/* It takes the focus so that a reader is brought here; the panel in it shows where that is. */
+.told {
+  scroll-margin-block: var(--space-4);
+}
+
+.told:focus {
+  outline: none;
+}
+
+/* What to know of a table's rows, one thing to a line. */
+.notes {
+  margin: 0;
+  list-style: none;
+  color: var(--ink-muted);
+}
+
+.notes > li {
+  max-width: 100ch;
 }

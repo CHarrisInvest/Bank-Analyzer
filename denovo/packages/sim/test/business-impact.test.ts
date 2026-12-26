@@ -63,6 +63,30 @@ describe('the effect of a change on lines of business', () => {
     expect(project(open, {}).impact).toEqual({ months: 12, lines: [], ahead: [] });
   });
 
+  it('sets the lines beside the company’s income: the lines and the other books add up to it, and the common costs that changed hands are told', () => {
+    for (const [game, patch] of [[s, b.batch(s, [id, 'commit', b.view(s, id).exposure])], [s, { modes: { depositPricing: 'manual' } }]] as const) {
+      const { before, after, impact, draft } = project(game, patch, 24);
+      const net = (forecast: typeof before) => forecast.profitability.flat().reduce((sum, row) => sum + row.net, 0);
+      const change = (net(after) - net(before)) / 100;
+      // The rows of a projection are the whole company's income, as the panel's headline has it.
+      expect(change).toBeCloseTo(after.reports.reduce((sum, month) => sum + month.netIncome, 0) / 100 - before.reports.reduce((sum, month) => sum + month.netIncome, 0) / 100, 6);
+      if (impact.lines.length === 0) {
+        expect(impact.whole).toBeUndefined();
+        continue;
+      }
+      const lines = impact.lines.reduce((sum, line) => sum + line.net - line.before, 0), { total, taken } = need(impact.whole);
+      expect(total).toBeCloseTo(change, 6);
+      // The line loses more than the company does, since it takes a part of costs the bank had without it.
+      expect(lines).toBeLessThan(total);
+      expect(taken).toBeGreaterThan(0);
+      const costs = (forecast: typeof before, mine: boolean) => forecast.profitability.flat().filter((row) => row.driver === null && (row.line === 'swapOffice') === mine).reduce((sum, row) => sum + row.allocated + row.overhead, 0) / 100;
+      const grown = costs(after, true) + costs(after, false) - costs(before, true) - costs(before, false);
+      expect(taken).toBeCloseTo(costs(after, true) - costs(before, true) - grown, 6);
+      expect(taken).toBeCloseTo(costs(before, false) - costs(after, false), 6);
+      expect(draft).not.toBe(game);
+    }
+  });
+
   it('is empty for a bank with no business', () => {
     expect(project(b.opening(), { modes: { depositPricing: 'manual' } }).impact).toEqual({ months: 12, lines: [], ahead: [] });
   });

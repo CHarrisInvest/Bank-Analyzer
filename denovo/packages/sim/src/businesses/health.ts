@@ -11,10 +11,16 @@ import { vintageBalances } from './transfer';
 type Row = ReturnType<typeof allocate>[number];
 export interface ProfitRequest extends ReportRequest {
   entity?: number;
-  dimension?: 'line' | 'entity' | 'segment' | 'product' | 'channel';
+  dimension?: 'line' | 'entity' | 'segment' | 'product' | 'channel' | 'partner';
   method?: Method;
   sort?: 'pretax' | 'trend' | 'net' | 'raroc';
 }
+/** What the management accounts say where a month's rows do not add up to its statements: nothing of that span may then be shown. */
+export class UntiedError extends Error {}
+type Case = GameState['businesses']['cases'][number];
+/** Whether a row is work an outside company runs for the bank under this agreement. */
+const through = (b: Case, r: Row) =>
+  r.entity > 0 && (r.product === 'business.' + b.id || (b.terms.platform&&r.line===b.terms.line&&['hsa','baas_program'].includes(r.product)) || (b.terms.ndfi&&r.product==='ndfi_fund_finance') || (b.terms.abl&&r.product==='abl') || (b.terms.warehouse&&r.product==='ndfi_warehouse') || (b.terms.correspondent&&r.line===b.terms.line&&['correspondent_due_to','loans_to_depositories'].includes(r.product)) || (b.terms.wealth?.network?.brokerage&&r.line==='networking'&&['sweep_brokerage','securities_based'].includes(r.product)));
 export function contribution(rows: Row[], months: number, coe: number | null) {
   const sum = (key: keyof Row) => rows.reduce((v, r) => v + Number(r[key]), 0);
   const net = sum('net'),
@@ -77,7 +83,7 @@ function branchBridge(parts: EngineParts, s: GameState, rows: Row[]) {
   const expenses = costs - ((p.direct + p.allocated + p.overhead) * 12) / 100;
   const loaded = (p.pretax * 12) / 100;
   if (Math.abs(office + pricing + charges + expenses - loaded) > 0.005)
-    throw Error('Branch attribution mismatch');
+    throw new UntiedError('Branch attribution mismatch');
   // A current management estimate. The county stock identifies deposit shares,
   // not individual customer homes. Leave an unlocated amount when no weight exists.
   const weights = offices.map((o) => o.deposits);
@@ -129,7 +135,7 @@ function branchBridge(parts: EngineParts, s: GameState, rows: Row[]) {
   });
   const unlocated = located ? null : p;
   if (counties.reduce((v, r) => v + r.net, unlocated?.net ?? 0) !== p.net)
-    throw Error('County income mismatch');
+    throw new UntiedError('County income mismatch');
   return {
     byOffice,
     counties,
@@ -164,12 +170,19 @@ export function profitability(parts: EngineParts, s: GameState, request: ProfitR
         : scope === 'parent'
           ? r.entity === 2
           : true;
-  const key = (r: Row) =>
-    dimension === 'channel'
-      ? r.line === 'mortgage' && r.segment
-        ? r.segment
-        : 'unassigned'
-      : String(r[dimension] || r.line);
+  const partnered = s.businesses.cases.filter((b) => b.terms.route.mode === 'partner' && b.signed <= to);
+  // What is taken out so that nothing counts twice stands by itself in every cut: beside its company's own product it would cancel that company's result.
+  const key = (r: Row) => {
+    if (r.entity === 0) return 'eliminations';
+    if (dimension === 'partner') {
+      const b = partnered.find((x) => through(x, r));
+      return b ? 'partner.' + b.id : 'unassigned';
+    }
+    if (dimension === 'channel') return r.line === 'mortgage' && r.segment ? r.segment : 'unassigned';
+    // Home loans made for sale keep their channel where other rows keep the borrower's segment.
+    if (dimension === 'segment' && r.line === 'mortgage') return c.loans.find((p) => p.id === r.product)?.segment ?? r.line;
+    return String(r[dimension] || r.line);
+  };
   const series = s.management.history.slice(from, to + 1).map((h) => {
     const facts = unpack(c, h);
     const revenue = allocate(facts, 'revenue').filter(relevant);
@@ -212,7 +225,7 @@ export function profitability(parts: EngineParts, s: GameState, request: ProfitR
       ),
     )
   )
-    throw Error('Management close does not tie to statements');
+    throw new UntiedError('Management close does not tie to statements');
   const prior = s.management.history[from - 1];
   const previous = prior ? allocate(unpack(c, prior), request.method ?? prior.method).filter(relevant) : [];
   const health = Array.from(new Set(rows.map(key)), (name) => {
@@ -358,10 +371,9 @@ export function profitability(parts: EngineParts, s: GameState, request: ProfitR
             observedDefaultRatio: p.seen || null,
           }))
         : null,
-    partners: s.businesses.cases.flatMap((b) => {
-      if (b.terms.route.mode !== 'partner' || b.signed > to) return [];
-      const records = rows.filter((r) => r.entity > 0 && (r.product === 'business.' + b.id || (b.terms.platform&&r.line===b.terms.line&&['hsa','baas_program'].includes(r.product)) || (b.terms.ndfi&&r.product==='ndfi_fund_finance') || (b.terms.abl&&r.product==='abl') || (b.terms.warehouse&&r.product==='ndfi_warehouse') || (b.terms.correspondent&&r.line===b.terms.line&&['correspondent_due_to','loans_to_depositories'].includes(r.product)) || (b.terms.wealth?.network?.brokerage&&r.line==='networking'&&['sweep_brokerage','securities_based'].includes(r.product))));
-      return records.length
+    partners: partnered.flatMap((b) => {
+      const records = rows.filter((r) => through(b, r));
+      return records.length && b.terms.route.mode === 'partner'
         ? [{ id: b.id, counterparty: b.terms.route.counterparty, ...contribution(records, months, coe) }]
         : [];
     }),

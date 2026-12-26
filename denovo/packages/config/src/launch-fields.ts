@@ -34,10 +34,12 @@ const fieldSchema = z.strictObject({
   hold: z.enum(['least', 'most', 'team']).optional(),
   because: sentence.optional(),
   decimals: z.int().min(0).max(3).optional(),
+  /** What the end of an agreement means for its line: an order renews it; or the line may be started again once it is wound down; or neither. */
+  ending: z.enum(['renewed', 'again', 'once']).optional(),
   /** By value of the terms, what the player reads. */
   choices: z.record(z.string().min(1), sentence).optional(),
   ...scope,
-}).refine((field) => !!field.hold === !!field.because, 'A side held at the usual says what that is').refine((field) => (field.kind === 'choice') === !!field.choices && ['choice', 'yesNo', 'company'].includes(field.kind) === (field.min === undefined || field.max === undefined), 'A choice has its words, and a figure its bounds');
+}).refine((field) => !!field.hold === !!field.because, 'A side held at the usual says what that is').refine((field) => (field.kind === 'until') === !!field.ending, 'An agreement says what its end means').refine((field) => (field.kind === 'choice') === !!field.choices && ['choice', 'yesNo', 'company'].includes(field.kind) === (field.min === undefined || field.max === undefined), 'A choice has its words, and a figure its bounds');
 
 /**
  * The terms of a launch as a form (12_business_lines.md §1; Stage 35, B2): which parts of a proposal the player may change,
@@ -63,6 +65,8 @@ export const launchFieldsSchema = versioned(1, {
   hidden: z.array(path),
   /** What an agency sells, by product. */
   mix: z.record(line, sentence),
+  /** What is said of the end of an agreement, by its `ending`: at the field, in the guidance and in the review. */
+  endings: z.strictObject({ renewed: sentence, again: sentence, once: sentence }),
   /** What is said of terms better than the usual, which no field of the form allows. */
   beyond: sentence,
   /** What is said where each term is within its bounds and the schema still refuses them together. */
@@ -87,7 +91,7 @@ export function launchFieldsFrom(config: BankConfig, source: unknown = raw): For
     if (figure === undefined) throw new ConfigError('ui/launch-fields.json', [`${value} is no figure of the config`]);
     return figure;
   };
-  return { ...parsed, fields: parsed.fields.flatMap(({ paths, min, max, ...field }) => paths.map((one): LaunchField => ({ ...field, path: one, ...(min === undefined ? {} : { min: at(min) }), ...(max === undefined ? {} : { max: at(max) }) }))) };
+  return { ...parsed, fields: parsed.fields.flatMap(({ paths, min, max, ...field }) => paths.map((one): LaunchField => ({ ...field, ...(field.ending ? { risks: `${field.risks ?? ''} ${parsed.endings[field.ending]}`.trim() } : {}), path: one, ...(min === undefined ? {} : { min: at(min) }), ...(max === undefined ? {} : { max: at(max) }) }))) };
 }
 export const launchForm = launchFieldsFrom(bankConfig);
 
@@ -97,6 +101,8 @@ export type TermValue = string | number | boolean;
 export function termAt(terms: BusinessTerms, at: string): unknown {
   return at.split('.').reduce<unknown>((tree, key) => (tree !== null && typeof tree === 'object' && Object.hasOwn(tree, key) ? (tree as Tree)[key] : undefined), terms);
 }
+/** Where the terms say until when their agreement with outside companies runs, and what its end means for the line; undefined where they name no end. */
+export const endOf = (terms: BusinessTerms): LaunchField | undefined => launchForm.fields.find((field) => field.kind === 'until' && termAt(terms, field.path) !== undefined);
 const put = (tree: Tree, [key = '', ...rest]: readonly string[], value: unknown): Tree => ({ ...tree, [key]: rest.length ? put(tree[key] as Tree, rest, value) : value });
 
 const teamOf = ({ route }: BusinessTerms): number | undefined => ('producers' in route ? route.producers : undefined);

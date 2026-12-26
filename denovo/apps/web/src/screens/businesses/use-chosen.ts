@@ -9,7 +9,7 @@ function scrollerOf(of: HTMLElement) {
   return box;
 }
 /** Brings what is told in full into view where it stands over the list, on a narrow screen. Beside the list it is in view already. */
-function show(detail: HTMLElement) {
+export function show(detail: HTMLElement) {
   const box = scrollerOf(detail);
   const away = box ? detail.getBoundingClientRect().top - box.getBoundingClientRect().top : 0;
   if (box && (away < 0 || away > box.clientHeight / 2)) box.scrollBy({ top: away });

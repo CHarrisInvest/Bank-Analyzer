@@ -38,6 +38,12 @@ export interface BusinessImpact {
   readonly months: number;
   /** The lines the change moves, the most moved first. */
   readonly lines: readonly LineEffect[];
+  /**
+   * What sets the lines beside the company's own income, where any line moves: `total` is the change in its net income, which the
+   * lines and every other book add up to; `taken` the common costs, before tax, that the lines carry with the change and those
+   * other books carried before it: costs that only changed hands, and are no cost of the change.
+   */
+  readonly whole?: { readonly total: number; readonly taken: number };
   readonly ahead: readonly LineAhead[];
 }
 
@@ -70,6 +76,19 @@ export function businessImpact(catalog: Catalog, now: GameState, state: GameStat
     })
     .filter((line) => Math.abs(line.net - line.before) >= 1)
     .sort((a, b) => Math.abs(b.net - b.before) - Math.abs(a.net - a.before) || (a.line < b.line ? -1 : 1));
+  /** Net income of all the books, and the common costs shared out: over the lines of the catalog, and over everything. The pools' own rows are what is shared, not a share. */
+  const whole = (forecast: Forecast) => {
+    const sum = { net: 0, lines: 0, all: 0 };
+    for (const row of forecast.profitability.slice(0, months).flat()) {
+      sum.net += row.net;
+      if (row.driver !== null) continue;
+      const shared = row.allocated + row.overhead;
+      sum.all += shared;
+      if (known.has(row.line)) sum.lines += shared;
+    }
+    return sum;
+  };
+  const [earlier, later] = [whole(before), whole(after)];
   const reached = after.businesses[months - 1] ?? [];
   const commits = (game: GameState) => new Set((game.entityBooks?.pending ?? []).filter((order) => order.action === 'commit').map((order) => order.id));
   const [signed, already] = [commits(state), commits(now)];
@@ -89,5 +108,8 @@ export function businessImpact(catalog: Catalog, now: GameState, state: GameStat
         paid: signed.has(c.id),
       };
     });
-  return { months, lines, ahead };
+  return {
+    months, lines, ahead,
+    ...(lines.length > 0 ? { whole: { total: (later.net - earlier.net) / DOLLARS, taken: (later.lines - earlier.lines - (later.all - earlier.all)) / DOLLARS } } : {}),
+  };
 }

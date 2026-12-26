@@ -1,12 +1,14 @@
-import { authority, bankConfig, businessesUi, factsOf, fieldsOf, launchForm, termAt, type BusinessTerms } from '@denovo/config';
+import { authority, bankConfig, businessesUi, endOf, factsOf, fieldsOf, launchForm, termAt, type BusinessTerms } from '@denovo/config';
 import type { LaunchReview, OpeningMoney } from '@denovo/sim';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { companyBench, need } from '../../../packages/sim/bin/company-lines';
 import { stormAssets } from '../../../packages/sim/bin/insurer-market';
 import { createForecastHost } from '../src/engine/host';
-import { AGENCY_PRODUCTS, boardText, factText, grantedText, rangeText, readTerm, readable, reachedText, takenFor, typed, type Launch } from '../src/screens/businesses/launch-words';
+import { monthNameAt } from '../src/figures';
+import { AGENCY_PRODUCTS, boardText, factText, grantedText, hintText, rangeText, readTerm, readable, reachedText, takenFor, typed, type Launch } from '../src/screens/businesses/launch-words';
 import { OpeningOrders } from '../src/screens/businesses/Opening';
+import { Review } from '../src/screens/businesses/StartBusiness';
 import { drawUp } from '../src/screens/businesses/TermFields';
 import { placeOf } from '../src/screens/businesses/words';
 
@@ -45,6 +47,18 @@ describe('the terms of a launch in words', () => {
     const until = field('syndication.expires', 'syndications build');
     expect([typed(until, 70, 10), readTerm(until, '24', 10), readable(until, 58, now)]).toEqual(['60', { value: 34 }, 'Until May 2031']);
     expect(readable(field('cards.bps', 'agentCards partner'), 15, now)).toBe('15 hundredths of a percent');
+  });
+
+  it.each(proposals)('say at the field what the end of the agreement means, and before signing where it is the end for good: %s', (_, terms) => {
+    const end = endOf(terms), review = b.engine.launchReview(strong, terms);
+    const signs = renderToStaticMarkup(<Review terms={terms} proposed={terms} now={month} review={review} launch={null} />).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ');
+    if (end) {
+      expect(hintText(end)).toBe(`Between 12 and 120. ${launchForm.endings[need(end.ending)]}`);
+      expect(end.risks).toBe(`It has to last beyond the opening. ${launchForm.endings[need(end.ending)]}`);
+    }
+    const last = end?.ending === 'once' && terms.route.mode !== 'buy';
+    expect(signs.includes(launchForm.endings.once)).toBe(last);
+    if (last) expect(signs).toContain(`The agreement runs until ${monthNameAt(month, Number(termAt(terms, end.path)))}.`);
   });
 
   it('keep what was proposed where a figure is wrong, and drop a change whose field has gone', () => {

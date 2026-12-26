@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "source": "The terms of a launch as the screen shows them (Stage 35, B2): each part of a proposal is a field the player may change, a fact that signing it states, or is left out because another part fixes it. Bounds are those of businesses/authority.json's schema where it has them. Where it has none they are first judgments wide enough for any bank of the game: 500 people, five years to full pace, $100 million of setup, agreements of one to ten years. The owner, 26 December 2026: nobody pays less than is usual or claims more than is usual where the game asks no price for it. `hold` says which side of a field stands at the usual, which the proposal and `ui/launch-terms.json` give for the team chosen: `least` for a cost or a delay, `most` for what others pay the bank, `team` for the smallest team a desk opens with. A fact with `given` is not the player's to decide and always stands at the usual. A team of more than 40 is studied as 40, since the studies reckon each customer by itself.",
+  "source": "The terms of a launch as the screen shows them (Stage 35, B2): each part of a proposal is a field the player may change, a fact that signing it states, or is left out because another part fixes it. Bounds are those of businesses/authority.json's schema where it has them. Where it has none they are first judgments wide enough for any bank of the game: 500 people, five years to full pace, $100 million of setup, agreements of one to ten years. The owner, 26 December 2026: nobody pays less than is usual or claims more than is usual where the game asks no price for it. `hold` says which side of a field stands at the usual, which the proposal and `ui/launch-terms.json` give for the team chosen: `least` for a cost or a delay, `most` for what others pay the bank, `team` for the smallest team a desk opens with. A fact with `given` is not the player's to decide and always stands at the usual. A team of more than 40 is studied as 40, since the studies reckon each customer by itself. `ending` says what the end of an agreement means for its line, as the game's own rules have it: an order renews it, or the line may be started again once it is wound down, or neither.",
   "companies": 5,
   "studiedTeam": 40,
   "studied": "A larger team is reckoned as one of {count}, the most the study reads.",
@@ -372,30 +372,59 @@
     },
     {
       "paths": [
-        "cards.expires",
-        "issuing.expires",
         "merchant.expires",
+        "arranger.expires",
+        "swap.expires",
+        "syndication.expires",
+        "underwriter.expires",
+        "community.expires"
+      ],
+      "kind": "until",
+      "label": "How long the agreement runs",
+      "what": "How many months the agreement with the outside companies it relies on runs, from the month to be played.",
+      "affects": [
+        "How long the business may take new customers"
+      ],
+      "risks": "It has to last beyond the opening.",
+      "ending": "renewed",
+      "min": 12,
+      "max": 120
+    },
+    {
+      "paths": [
         "ndfi.expires",
         "abl.expires",
         "warehouse.expires",
         "correspondent.expires",
         "lease.vendor.expires",
-        "wealth.expires",
-        "trust.expires",
-        "arranger.expires",
-        "swap.expires",
-        "syndication.expires",
-        "underwriter.expires",
-        "community.expires",
         "agency.appointmentEnd"
       ],
       "kind": "until",
       "label": "How long the agreement runs",
       "what": "How many months the agreement with the outside companies it relies on runs, from the month to be played.",
       "affects": [
-        "How long the business may work before it is renewed"
+        "How long the business may take new customers"
       ],
-      "risks": "It has to last beyond the opening. A business whose agreement runs out stops taking anything new, so renew it in time.",
+      "risks": "It has to last beyond the opening.",
+      "ending": "again",
+      "min": 12,
+      "max": 120
+    },
+    {
+      "paths": [
+        "cards.expires",
+        "issuing.expires",
+        "wealth.expires",
+        "trust.expires"
+      ],
+      "kind": "until",
+      "label": "How long the agreement runs",
+      "what": "How many months the agreement with the outside companies it relies on runs, from the month to be played.",
+      "affects": [
+        "How long the business may take new customers"
+      ],
+      "risks": "It has to last beyond the opening.",
+      "ending": "once",
       "min": 12,
       "max": 120
     },
@@ -1681,6 +1710,11 @@
     "benefits": "employee benefits",
     "credit": "credit insurance",
     "debt": "debt cancellation"
+  },
+  "endings": {
+    "renewed": "Once the business is at work, an order can make the agreement longer in any month. If none does, the business takes nothing new when it ends.",
+    "again": "It cannot be renewed. When it ends the business takes nothing new, and all that is left is to wind it down. Once its last customer has been served, the line can be started again on a new agreement.",
+    "once": "It cannot be renewed. When it ends the business takes nothing new, and all that is left is to wind it down. The bank can never start this line again, so that is the end of it for good."
   },
   "beyond": "A term is better than is usual, and nobody would sign it. Start again from the terms proposed.",
   "together": "These terms do not go together. Look at the one changed last, or start again from the terms proposed."

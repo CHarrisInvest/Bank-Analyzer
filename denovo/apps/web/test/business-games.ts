@@ -3,6 +3,7 @@ import type { Engine, EngineAssets, GameState } from '@denovo/sim';
 import { bench, terms as muniDealer } from '../../../packages/sim/bin/capital-markets';
 import { terms as communityDesk } from '../../../packages/sim/bin/community';
 import { companyBench, lineOf, need } from '../../../packages/sim/bin/company-lines';
+import { paper } from '../../../packages/sim/bin/data-services';
 import { exposure } from '../../../packages/sim/src/businesses/powers';
 import { loadGameData } from '../src/data/assets';
 import { buildMarketFixtureData } from './fixture-data';
@@ -113,6 +114,29 @@ export const BUSINESS_GAMES = {
       if (month > 12) throw new Error('the clearing firm never failed');
       b.play(s);
     }
+    return { engine: b.engine, game: s };
+  },
+  /**
+   * A group whose processor has clients of its own, beside a card program an outside company runs and a settlement company opened and wound
+   * down again within the year: accounts with a line there for a part of the time, one closed, and a charge within the group.
+   */
+  processing: (assets) => {
+    const b = companyBench(bankConfig, true, assets);
+    const s = b.opening();
+    const cards = { id: 'agentCards', terms: need(b.engine.launchProposal(s, 'agentCards', 'partner')).terms, capital: 0 };
+    const [processor = 0, closings = 0, issuer = 0] = b.authorize(s, lineOf('processing'), lineOf('settlement'), cards);
+    for (const id of [processor, closings]) b.form(s, id);
+    b.open(s, processor);
+    b.sign(s, b.batch(s, [issuer, 'commit', exposure(b.caseOf(s, issuer).terms.route)]));
+    // It takes each bank that asks and that it has room for, until one is served.
+    for (let month = 0; !s.entityBooks?.dataServices?.some((desk) => (desk.history.at(-1)?.accounts ?? 0) > 0); month++) {
+      if (month > 24) throw new Error('no client was ever served');
+      const [asked] = s.entityBooks?.dataServices?.[0]?.history.at(-1)?.offers ?? [];
+      if (asked) b.engine.submitDecisions(s, { dataServices: { id: processor, month: s.meta.monthIndex, signs: [paper(asked)] } });
+      b.play(s);
+    }
+    b.open(s, closings);
+    b.wind(s, closings);
     return { engine: b.engine, game: s };
   },
   /** The group again, its settlement company stopped: its terms were changed to go without a review. */

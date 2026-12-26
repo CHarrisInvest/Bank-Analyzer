@@ -48,6 +48,8 @@ export function rangeText(field: LaunchField): string {
   if (!hold) return `Between ${bound(field, min)} and ${bound(field, max)}`;
   return hold === 'most' ? `From ${bound(field, min)} to ${bound(field, max)}, ${because ?? ''}` : `From ${bound(field, min)}, ${because ?? ''}, to ${bound(field, max)}`;
 }
+/** What stands under a field: what may be typed, and of an agreement what its end means for the line. */
+export const hintText = (field: LaunchField): string => `${rangeText(field)}${field.ending ? `. ${launchForm.endings[field.ending]}` : ''}`;
 export const suffixOf = ({ kind }: LaunchField): string | undefined => ({ percent: '%', months: 'months', until: 'months', multiple: 'times', bps: 'bps' } as Partial<Record<LaunchField['kind'], string>>)[kind];
 
 /** What a field holds, as the terms write it, or what is wrong with it. */

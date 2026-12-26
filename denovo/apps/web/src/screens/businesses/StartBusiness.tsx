@@ -1,5 +1,5 @@
 /** Businesses > Catalog > starting one (12_business_lines.md §1): the way into the line, its terms, who must approve it and when, what it would come to, and signing it. */
-import { beyondUsual, businessCatalogUi, businessesUi, factsOf, fieldsOf, launchForm, termAt, termsHold, usualAt, type BusinessTerms, type GuidanceTopic, type LaunchField, type TermValue } from '@denovo/config';
+import { beyondUsual, businessCatalogUi, businessesUi, endOf, factsOf, fieldsOf, launchForm, termAt, termsHold, usualAt, type BusinessTerms, type GuidanceTopic, type LaunchField, type TermValue } from '@denovo/config';
 import type { CatalogLine, LaunchReview, MonthRef, WayStudy } from '@denovo/sim';
 import { Button, Figure, Figures, Panel, cx, formatMoney } from '@denovo/ui';
 import { useParams, useRouterState } from '@tanstack/react-router';
@@ -263,7 +263,9 @@ function Projected({ launch, impact, line, now }: { readonly launch: Launch | nu
   );
 }
 
-function Review({ terms, proposed, now, review, launch }: { readonly terms: BusinessTerms; readonly proposed: BusinessTerms; readonly now: MonthRef; readonly review: LaunchReview | null; readonly launch: Launch | null }) {
+/** What is signed, and what signing does. Pure, so that its words are tested on every line. */
+export function Review({ terms, proposed, now, review, launch }: { readonly terms: BusinessTerms; readonly proposed: BusinessTerms; readonly now: MonthRef; readonly review: LaunchReview | null; readonly launch: Launch | null }) {
+  const end = endOf(terms);
   return (
     <>
       <Panel title="What you sign" flush>
@@ -310,6 +312,11 @@ function Review({ terms, proposed, now, review, launch }: { readonly terms: Busi
             <p>
               {`No money is signed for here. It is approved to open in ${monthNameAt(now, now.period + review.months)} at the soonest. `}
               {isCompany(terms.line) ? `${payerOf(terms.line)} then pays the first capital into its company, and the company pays ${dollars(review.setup)} to set it up: two orders of their own, a month apart.` : `The bank then pays ${dollars(review.setup)} to set it up: an order of its own.`}
+            </p>
+          ) : null}
+          {end?.ending === 'once' && terms.route.mode !== 'buy' ? (
+            <p>
+              <strong>{`The agreement runs until ${monthNameAt(now, Number(termAt(terms, end.path)))}.`}</strong> {launchForm.endings.once}
             </p>
           ) : null}
           {launch ? <p>{`As projected: ${reachedText(launch, terms.line, now)}`}</p> : null}

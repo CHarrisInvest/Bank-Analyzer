@@ -1,5 +1,5 @@
-import { businessesUi } from '@denovo/config';
-import type { BusinessImpact, LineAhead } from '@denovo/sim';
+import { businessesUi, performanceUi } from '@denovo/config';
+import type { BusinessImpact, LineAhead, LineEffect } from '@denovo/sim';
 import { formatMoney } from '@denovo/ui';
 import { Fragment } from 'react';
 import { monthOfGame } from '../business-words';
@@ -21,6 +21,20 @@ export function aheadText({ line, reviews, allowed, ends, paid }: LineAhead): st
       : ends === 'expired' ? ' The board’s approval runs out before it may open, and is then to be renewed.' : ' It does not open within these months.';
   const money = paid ? '' : ' What it would earn is not counted: its owner has not signed to pay for setting it up.';
   return `${name} is not open yet.${waits}${when}${money}`;
+}
+
+/**
+ * The lines beside the company's income, which they need not move by as much: what the books not listed change by, and the common
+ * costs that only went from the one to the other. `listed`: the lines named above it. Their changes and the rest are the whole.
+ */
+export function besideText({ whole }: BusinessImpact, listed: readonly LineEffect[]): string[] {
+  if (!whole || listed.length === 0) return [];
+  const { rest, taken, left } = performanceUi.effect, signed = (value: number) => formatMoney(value, { signed: true });
+  const others = whole.total - listed.reduce((sum, line) => sum + line.net - line.before, 0);
+  return [
+    ...(Math.abs(others) >= businessesUi.effect.least ? [rest.replace('{rest}', signed(others)).replace('{total}', signed(whole.total))] : []),
+    ...(Math.abs(whole.taken) >= businessesUi.effect.least ? [(whole.taken > 0 ? taken : left).replace('{amount}', formatMoney(Math.abs(whole.taken)))] : []),
+  ];
 }
 
 /** What a draft does to the lines of business themselves, under what it does to the bank: each line's own result, and what is conditional. */
@@ -57,6 +71,9 @@ export function BusinessEffect({ impact, launch = null }: { readonly impact: Bus
             ))}
           </dl>
           {lines.length > most ? <p className={styles.muted}>{`${lines.length - most} more move less.`}</p> : null}
+          {besideText(impact, shown).map((says) => (
+            <p key={says}>{says}</p>
+          ))}
         </>
       ) : null}
       {launch && started && now ? (

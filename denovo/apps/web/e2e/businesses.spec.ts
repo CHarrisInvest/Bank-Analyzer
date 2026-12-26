@@ -9,7 +9,7 @@ const { lines } = businessesUi;
 
 test('walks the section by keyboard, and lists every line of business with what the bank has of it', async ({ page }) => {
   await existingBank(page);
-  await walkSection(page, 'Businesses', ['Catalog', 'Add-ons', 'Partnerships', 'Active businesses'], ['Catalog', 'Add-ons', 'Partnerships', 'Active businesses']);
+  await walkSection(page, 'Businesses', ['Catalog', 'Add-ons', 'Partnerships', 'Performance', 'Active businesses'], ['Catalog', 'Add-ons', 'Partnerships', 'Performance', 'Active businesses']);
   // After Treasury in the rail, with who decides on staff beside it.
   const sections = await page.getByRole('navigation', { name: 'Sections' }).getByRole('link').allTextContents();
   const at = sections.findIndex((name) => name.startsWith('Businesses'));
