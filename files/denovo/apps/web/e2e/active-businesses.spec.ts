@@ -44,7 +44,7 @@ test('changes the terms of several businesses at once, with those that cannot ta
   // Every name and heading is whole, in every density, and it is told that more stands to the right.
   for (const density of ['compact', 'comfortable', 'touch']) {
     await page.evaluate((to) => { document.documentElement.dataset.density = to; }, density);
-    for (const link of [...(await list.getByRole('link').all()), ...(await list.getByRole('columnheader').all())]) expect(await link.evaluate((el) => el.scrollWidth <= el.clientWidth + 1), density).toBe(true);
+    for (const link of [...(await list.getByRole('link').all()), ...(await list.getByRole('columnheader').all())]) expect(await link.evaluate((el) => [el, ...el.querySelectorAll('*')].every((one) => getComputedStyle(one).overflowX === 'visible' || one.scrollWidth <= one.clientWidth + 1)), density).toBe(true);
   }
   await page.evaluate(() => { document.documentElement.dataset.density = 'comfortable'; });
   await expect(page.getByText(/^More columns stand to the right: /)).toBeVisible();
