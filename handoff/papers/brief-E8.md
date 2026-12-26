@@ -1,0 +1,2 @@
+# E8: broker-dealer and insurance agencies
+Read /tmp/claude-0/s/549235183359/scratchpad/s35/brief-E.md first. Lines: brokerDealer, protection, localAgency, limitedAgency, agency. Dealer: net capital and what follows when it is short, client money apart, margin, sweeps, delivery and receipt of accounts, membership process. Agencies: carriers, products, split of commission, contingent commission, licenses with their dates and relicense (`business` relicense), appointments, small-place evidence, `agencyTransfer`; credit insurance tied to loans.

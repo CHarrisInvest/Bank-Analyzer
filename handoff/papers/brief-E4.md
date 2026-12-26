@@ -1,0 +1,2 @@
+# E4: mortgage banking, servicing, guaranteed lending
+Read /tmp/claude-0/s/549235183359/scratchpad/s35/brief-E.md first. Lines: mortgage, mortgageOffice, servicing, servicingOffice, sba. Channels, delivery (cash or swap), hedge, commission, monthly purchase; approvals of the agencies; servicing rights, advances, contracts taken for others, transfer; guaranteed parts sold, price, servicing kept, track record, transfer; approvals on Lending > Programs are linked, not copied. Rate cycle and what falling rates do to the rights.
