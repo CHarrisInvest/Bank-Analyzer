@@ -1,5 +1,5 @@
 /** A fault found by long-run.mts (seed 2, month 73) on a small invented bank: a regulator's report suspends an agency after the month is locked, in a month in which policies come up for renewal, and the month stops the game.
- *  agency-report.mts TREE  — BAD and code 1 until it is mended; not in play.txt for that reason. */
+ *  agency-report.mts TREE  — mended since: BAD and code 1 if it comes back. */
 const R=process.argv[2]!+'/packages/sim/';const {marketBench}=await import(R+'bin/insurer-market.ts');
 type S=any;const b=marketBench(),{engine}=b,s:S=b.withAgency(b.opening(true));
 const calm=()=>{s.compliance.strength.fill(.95);s.supervision.nextExam=900;s.supervision.reportDue=-1;s.incidents.tail=0;},rows=(x:S)=>x.entityBooks.services.desks.at(-1).history.at(-1)?.agency?.rows??[],due=(x:S)=>rows(x).filter((r:S)=>r.effective+12===x.meta.monthIndex);

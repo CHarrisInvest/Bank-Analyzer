@@ -745,5 +745,14 @@
   "tests": [
    "packages/sim/test/orders-bank-purse.test.ts"
   ]
+ },
+ {
+  "name": "an agency suspended after the lock still renews its policies",
+  "file": "packages/sim/src/businesses/clearing.ts",
+  "from": "const insured=t?survival(config,t,a,previous,files,p.county):null;",
+  "to": "const insured=t?survival(config,t,{...a,authority:true},previous,files,p.county):null;",
+  "tests": [
+   "packages/sim/test/report-after-lock.test.ts"
+  ]
  }
 ]

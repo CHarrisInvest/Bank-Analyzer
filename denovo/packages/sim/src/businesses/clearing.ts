@@ -289,6 +289,11 @@ export function compete(
       const stock = p.awards.find((r) => r.id === d.id)?.stock ?? 0;
       const t=b.terms.agency;
       const previous=last?.agency;
+      // The month's report may have taken its standing away since the month was locked: that is settled before its policies are asked who stays.
+      if (b.status !== 'effective' || b.pending) {
+        a.authority = false;
+        a.room = 0;
+      }
       const insured=t?survival(config,t,a,previous,files,p.county):null;
       const geography=parts.markets?.assets;
       const home=geography?.states?.states[geography.geo.counties[p.county]?.state??-1]?.abbr;
@@ -297,10 +302,6 @@ export function compete(
       const score=t?previous?.score??config.satisfaction.start:b.terms.wealth?last?.wealth?.score??config.satisfaction.start:bankScore;
       const pull=attractionEffect(config.satisfaction,score);
       const service = b.terms.wealth?1:last?.trust&&!last.operational?0:last?.workload ? last.done / last.workload : 1;
-      if (b.status !== 'effective' || b.pending) {
-        a.authority = false;
-        a.room = 0;
-      }
       const appeal=b.terms.issuing&&own?.policy?
         config.issuing.lift*(Number(!!b.terms.issuing.coBrand)+Number(own.policy.reward.kind!=='none')-own.policy.annual/config.issuing.income[0]-(own.policy.spread/config.issuing.premiumPrice-1)*config.issuing.step):0;
       const value=last?.treasury?.value??0;
