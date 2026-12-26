@@ -57,6 +57,7 @@ export interface LineHeld {
 const WHY = {
   atWork: 'The bank already has this business.',
   proposed: 'The bank has proposed this business already. Go on with that proposal, or withdraw it first.',
+  purchase: 'The bank has proposed to buy this business, and no purchase is completed in this game. Withdraw that proposal first.',
   closing: 'The business the bank had in this line is still winding down. It may be proposed again once nothing is left of it.',
   once: 'The bank has closed this business for good, and can never start it again.',
 } as const;
@@ -91,7 +92,7 @@ export function heldBy(c: Catalog, s: GameState, terms: BusinessTerms, own?: Bus
       if (status === 'refused') {
         const refusal = refusalOf(c, s, b);
         if (refusal && month < refusal.again) add(b, 'refused', `It was refused in month ${String(Math.max(...refusal.reviews.map((r) => r.month)))}. It may be proposed again from month ${String(refusal.again)}.`, refusal);
-      } else if (status !== 'runoff') add(b, stage(b), WHY[stage(b)]);
+      } else if (status !== 'runoff') add(b, stage(b), WHY[stage(b) === 'proposed' && t.route.mode === 'buy' ? 'purchase' : stage(b)]);
       else if (closesForGood(s, b)) add(b, 'once', WHY.once);
       else if (!discharged(s, b, month)) add(b, 'closing', WHY.closing);
       continue;

@@ -1,7 +1,7 @@
 import { authority, bankConfig, launchForm, withTerm, type BusinessTerms } from '@denovo/config';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { GameState } from '../src/index';
-import { launchAhead } from '../src/businesses/launch-ahead';
+import { launchAhead, renewable } from '../src/businesses/launch-ahead';
 import { profile } from '../src/businesses/powers';
 import { mostAtOnce } from '../src/businesses/settle';
 import { companyBench, need } from '../bin/company-lines';
@@ -47,6 +47,24 @@ describe('a launch projected to its opening', () => {
     // It earns or costs something from its opening on, and nothing before.
     const net = need(forecast).profitability.map((rows) => rows.filter((row) => row.line === line).reduce((sum, row) => sum + row.net, 0));
     expect(net.slice(need(opens) - from + 1).every((amount) => amount !== 0)).toBe(true);
+  }, 60_000);
+
+  it('renews in the very month the approval ends, where that is the month it could open, and not a month after', () => {
+    // Its reviews and its setting up take just as long as the approval stands.
+    const way = need(engine.businessCatalog(strong).lines.flatMap((line) => line.ways.map((one) => ({ line: line.id, ...one }))).find((one) => one.open && !one.proposal && one.months === c.config.governance.expires));
+    const { terms, capital } = drawn(strong, way.line, way.mode), { ahead, id } = engine.previewLaunch(strong, { terms, capital }, { months: 24 }), ends = from + c.config.governance.expires;
+    expect(need(ahead).orders[0]).toEqual({ what: 'renew', month: ends, amount: 0 });
+    const s = copy(strong);
+    b.sign(s, { business: { action: 'launch', id, month: from, terms } });
+    while (s.meta.monthIndex < ends) {
+      expect(renewable(c, b.caseOf(s, id), s.meta.monthIndex)).toBe(false);
+      b.play(s);
+    }
+    expect([b.caseOf(s, id).status, b.caseOf(s, id).earliest, renewable(c, b.caseOf(s, id), ends)]).toEqual(['building', ends, true]);
+    // The game takes it, and it is effective that month: a month later the approval would have run out first.
+    b.sign(s, b.act(s, 'renew', id));
+    b.play(s);
+    expect(b.caseOf(s, id)).toMatchObject({ status: 'effective', effective: ends });
   }, 60_000);
 
   it('leaves the months before the opening as they are with nothing more signed', () => {
@@ -129,6 +147,20 @@ describe('what a launch as drafted would meet', () => {
   });
 });
 
+describe('whether a line may be had once', () => {
+  it('is told of a launch as the closing form tells it of the business, for every line', () => {
+    const onces = authority.profiles.filter((p) => {
+      const { terms } = need(p.modes.map((mode) => engine.launchProposal(strong, p.id, mode)).find((one) => one !== null)), { once } = engine.launchReview(strong, terms), s = { ...strong };
+      s.businesses = { ...s.businesses, next: 2, cases: [{ id: 1, terms, jurisdiction: s.setup.homeState, vote: false, signed: from, consent: from, filed: null, earliest: null, effective: null, reviews: [], extended: false, status: 'queued', pending: null }] };
+      expect([p.id, once]).toEqual([p.id, !need(engine.businesses(s).cases[0]).standing.again]);
+      return once;
+    }).map((p) => p.id);
+    expect(onces).toEqual(expect.arrayContaining(['treasury', 'mortgage', 'servicing', 'sba', 'baas_sponsor', 'lockbox', 'trust', 'agentCards']));
+    expect(onces).not.toContain('abl');
+    expect(engine.launchReview(strong, drawn(strong, 'mortgage', 'buy').terms).once).toBe(false);
+  });
+});
+
 describe('the odds of a launch’s reviews', () => {
   it('are those of Risk, Applications for the same kinds, on every line and way', () => {
     const { kinds } = engine.applications(strong), seen = new Set<string>();
@@ -192,7 +224,7 @@ describe('the money an approved business waits for', () => {
     // The dealer's legal minimum beside its setup.
     expect(least).toBe(setup + bankConfig.dealer.minimum);
     expect(proposed).toBeGreaterThanOrEqual(least);
-    expect(rest).toEqual({ company: true, from: effective + 1, next: { action: 'capitalize', amount: proposed, signed: false, why: null } });
+    expect(rest).toEqual({ company: true, held: null, from: effective + 1, next: { action: 'capitalize', amount: proposed, signed: false, why: null } });
     const month = s.meta.monthIndex;
     b.sign(s, { entityOrders: [{ id, month, action: 'capitalize', amount: proposed }] });
     expect(need(engine.openingMoney(s, id)).next).toEqual({ action: 'capitalize', amount: proposed, signed: true, why: null });

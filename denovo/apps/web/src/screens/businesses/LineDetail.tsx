@@ -10,7 +10,7 @@ import table from '../decision-table.module.css';
 import styles from './Businesses.module.css';
 import { NEVER, keepsText, measureText, monthsText, notOffered, ownerText, permitsOf, reviewsOf, sizeText, stopsOf, stopsOfWay, teamText, volumeText } from './catalog-words';
 import { heldTexts } from './restart-words';
-import { catalogLink, dollars, lineName, pageLink, placeOf, stageOf, startLink, stepLink, type Business, type Line } from './words';
+import { catalogLink, dollars, hasText, isPurchase, lineName, pageLink, placeOf, stageOf, startLink, stepLink, type Business, type Line } from './words';
 
 const { owners, routes } = businessesUi;
 const { basis, ways: likes } = businessCatalogUi;
@@ -54,7 +54,9 @@ export function Stops({ stops }: { readonly stops: readonly Stop[] }) {
 /** Why the bank cannot propose a line: its own past in it first, with who refused it and from when it may be asked again, or that it is closed for good; then what is to be mended. */
 export function Closed({ line, heading = true }: { readonly line: Pick<CatalogLine, 'bars' | 'held'>; /** Left out where the panel round it says it. */ readonly heading?: boolean }) {
   const now = useGame((s) => s.shell?.month.period) ?? 0;
-  const { held } = line, stops = stopsOf(line.bars.filter((bar) => bar !== held?.why)), final = stops.some((stop) => stop.final);
+  const { held } = line, all = stopsOf(line.bars.filter((bar) => bar !== held?.why)), final = all.some((stop) => stop.final);
+  // Where one thing closes it for good, nothing else is left to mend.
+  const stops = final ? all.filter((stop) => stop.final) : all;
   const past = held && heldTexts(held, now), waits = past || final ? 'This stands in the way as well.' : 'This must be mended first.';
   return (
     <>
@@ -83,9 +85,9 @@ function Standing({ line, own }: DetailProps) {
   if (own)
     return (
       <p>
-        <strong>The bank has this business.</strong> {stageOf(own).says}{' '}
+        <strong>{`${hasText(own)}.`}</strong> {stageOf(own).says}{' '}
         <a className={styles.link} href={pageLink(own.id)}>
-          Go to its page
+          {isPurchase(own) ? businessesUi.purchase.leads : 'Go to its page'}
         </a>
       </p>
     );

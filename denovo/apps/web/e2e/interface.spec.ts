@@ -76,6 +76,21 @@ test('keyboard grid focus stays in view, including at double text size', async (
   }
 });
 
+test('the cell in use stays in view as the text grows', async ({ page }) => {
+  await existingBank(page, { markets: true });
+  await rail(page, 'Industry').click();
+  const grid = page.getByRole('grid', { name: 'Banks', exact: true });
+  await grid.getByRole('rowheader').first().focus();
+  await page.keyboard.press('End');
+  const last = grid.getByRole('row').nth(1).getByRole('gridcell').last();
+  await expect(last).toBeInViewport({ ratio: 0.98 });
+  // Nothing is pressed after it: the table brings the cell back by itself.
+  await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+  await expect.poll(() => grid.evaluate((box) => box.scrollWidth)).toBeGreaterThan(3000);
+  await expect(last).toBeInViewport({ ratio: 0.98 });
+  await expect(last).toBeFocused();
+});
+
 test('long name, reduced motion, dialog return and chart alternative at double text size', async ({ page }) => {
   await prepare(page, { theme: 'ledger', density: 'touch' });
   await page.emulateMedia({ reducedMotion: 'reduce' });

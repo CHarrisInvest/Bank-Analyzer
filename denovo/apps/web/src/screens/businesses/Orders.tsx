@@ -1,6 +1,6 @@
 /** What the player may order for a business, on its own page: each order that is open now with its words, what follows from it, its projection and its signing; and why the rest are not open. */
 import { beyondUsual, businessOrdersUi, guidanceConfig, handoverFacts, handoverFields, handoverHolds, handoverOf, launchForm, type LaunchField } from '@denovo/config';
-import type { BusinessAct, OrdersOpen } from '@denovo/sim';
+import type { BusinessAct, OrdersOpen, PayIn } from '@denovo/sim';
 import { Button, Panel, cx } from '@denovo/ui';
 import { useMemo, useState, type ReactNode } from 'react';
 import { stopOf, type Stop } from '../../business-words';
@@ -15,15 +15,14 @@ import table from '../decision-table.module.css';
 import styles from './Businesses.module.css';
 import { Stops } from './LineDetail';
 import { drawUp, Facts, TermFields, type Changes } from './TermFields';
-import { standsOf, wantsCapital } from './restart-words';
+import { payTexts, standsOf } from './restart-words';
 import { useSaid } from './use-said';
 import { closingTexts, worthOf, worthText } from './terms-words';
-import { dollars, type Business, type BusinessesView } from './words';
+import type { Business, BusinessesView } from './words';
 
 const words = businessOrdersUi;
 const acts = Object.keys(words.acts) as BusinessAct[];
 const NO_MONTH = { year: 0, monthOfYear: 1, period: -1 };
-const PAY_IN = 'Pay in what it lacks';
 
 /** The words of a topic of the guidance config, set where the control stands: what it is, what it affects, and what it risks. */
 export function TopicWords({ topic, risks = true }: { readonly topic: string; /** Left out where what follows is told beside it for this very business. */ readonly risks?: boolean }) {
@@ -138,14 +137,25 @@ function Handover({ business, open, onSigned }: FormProps) {
   );
 }
 
-/** What a stopped company lacks, paid in by its owner as capital. */
-function PayIn({ business, owed, onSigned }: { readonly business: Business; readonly owed: number; readonly onSigned: () => void }) {
-  const [typed, setTyped] = useState(owed > 0 ? Math.ceil(owed / 100).toLocaleString('en-US') : '');
+/** What a company lacks, when money paid in works, and what it does. Pure, so that its words are tested. */
+export function PayTexts({ pay, stopped }: { readonly pay: PayIn; readonly stopped: boolean }) {
+  return (
+    <ul className={styles.stops}>
+      {payTexts(pay, stopped).map((text) => (
+        <li key={text}>{text}</li>
+      ))}
+    </ul>
+  );
+}
+/** What a company lacks, paid in by its owner as capital. */
+function PayInForm({ business, pay, onSigned }: { readonly business: Business; readonly pay: PayIn; readonly onSigned: () => void }) {
+  const [typed, setTyped] = useState((pay.proposed / 100).toLocaleString('en-US', { maximumFractionDigits: 2 }));
   const amount = amountOf(typed);
   return (
     <>
-      <NumberField label="Capital paid in" prefix="$" value={typed} onChange={setTyped} hint={owed > 0 ? `It owes ${dollars(owed)}.` : 'As much as it lacks.'} error={typed !== '' && amount === null ? 'Enter an amount of $1 or more.' : undefined} />
-      <SignOrder order={amount === null ? null : { entityOrders: [{ action: 'capitalize', id: business.id, amount }] }} sign="Pay it in" onSigned={onSigned} />
+      <PayTexts pay={pay} stopped={business.status === 'suspended'} />
+      <NumberField label="Capital paid in" prefix="$" value={typed} onChange={setTyped} error={typed !== '' && amount === null ? 'Enter an amount of $1 or more.' : undefined} />
+      <SignOrder order={amount === null ? null : { entityOrders: [{ action: 'capitalize', id: business.id, amount }] }} sign={words.payIn.sign} onSigned={onSigned} />
     </>
   );
 }
@@ -190,7 +200,7 @@ export function NotOpen({ open, stands = [] }: { readonly open: OrdersOpen; /** 
               ))}
             </th>
             <td className={cx(table.prose, styles.reason)}>
-              <Stops stops={stands.length > 0 && shut.some((act) => act.action === 'restart' && act.why === why) ? stands : [stopOf(why)]} />
+              <Stops stops={stands.length > 0 && shut.every((act) => (act.action === 'restart') === (act.why === why)) ? stands : [stopOf(why)]} />
             </td>
           </tr>
         ))}
@@ -199,7 +209,7 @@ export function NotOpen({ open, stands = [] }: { readonly open: OrdersOpen; /** 
   );
 }
 
-export function BusinessOrders({ view, business }: { readonly view: BusinessesView; readonly business: Business }) {
+export function BusinessOrders({ view, business, pay }: { readonly view: BusinessesView; readonly business: Business; /** What a company short of money lacks. */ readonly pay: PayIn | null }) {
   const open = useView((engine) => engine.ordersOpen(business.id), [business.id]);
   const month = useGame((s) => s.shell?.month);
   const [chosen, setChosen] = useState<BusinessAct | 'payIn' | null>(null);
@@ -208,7 +218,7 @@ export function BusinessOrders({ view, business }: { readonly view: BusinessesVi
   if (!open || !month || business.standing.finished) return null;
   // An approval to be renewed has a panel of its own over this one.
   const offered = acts.filter((action) => action !== 'renew' && open.acts.some((act) => act.action === action && act.why === null));
-  const lacks = wantsCapital(business);
+  const payable = pay !== null && !pay.busy && pay.amount > 0;
   const onSigned = (name: string) => () => {
     setChosen(null);
     say(`${name}.`);
@@ -226,17 +236,23 @@ export function BusinessOrders({ view, business }: { readonly view: BusinessesVi
   return (
     <Panel title="Orders for this business" flush>
       <div className={done === null ? undefined : styles.signedNote}>{line}</div>
-      {offered.length > 0 || lacks !== null ? (
+      {offered.length > 0 || pay !== null ? (
         <ul className={styles.acts}>
-          {lacks !== null ? (
+          {pay && !payable ? (
+            <li className={styles.actBody}>
+              <p>{words.payIn.name}</p>
+              <PayTexts pay={pay} stopped={business.status === 'suspended'} />
+            </li>
+          ) : null}
+          {payable ? (
             <li>
               <button type="button" className={styles.act} aria-expanded={chosen === 'payIn'} onClick={() => setChosen(chosen === 'payIn' ? null : 'payIn')}>
-                {PAY_IN}
+                {words.payIn.name}
               </button>
               {chosen === 'payIn' ? (
                 <div className={styles.actBody}>
                   <TopicWords topic="businessCapital" />
-                  <PayIn business={business} owed={lacks} onSigned={onSigned(PAY_IN)} />
+                  <PayInForm key={pay.proposed} business={business} pay={pay} onSigned={onSigned(words.payIn.name)} />
                 </div>
               ) : null}
             </li>
@@ -256,7 +272,7 @@ export function BusinessOrders({ view, business }: { readonly view: BusinessesVi
           ))}
         </ul>
       ) : null}
-      <NotOpen open={open} stands={standsOf(business)} />
+      <NotOpen open={open} stands={standsOf(business, pay)} />
     </Panel>
   );
 }

@@ -34,6 +34,14 @@ export const businessOrdersUiSchema = versioned(1, {
     /** By family of `ui/businesses.json`: whether its people stay to the end, and what must be served until then. */
     families: z.record(z.string(), z.strictObject({ people: z.enum(['stay', 'leave']), serves: sentence })),
   }),
+  /** Of a company short of money: what it lacks, when money works, and what follows. `cushion`: what is proposed over the least that does it, as a share of a month's cost, and the step it is rounded up to, cents. */
+  payIn: z.strictObject({
+    source: sentence, cushion: z.strictObject({ over: z.number().min(0).max(1), unit: z.int().positive() }), name: sentence, sign: sentence,
+    owes: sentence.includes('{owes}').includes('{holds}'), under: sentence.includes('{holds}'), burns: sentence.includes('{burns}'), works: sentence.includes('{works}'), enough: sentence,
+    one: sentence.includes('{amount}'), over: sentence, after: sentence.includes('{burns}'), board: sentence.includes('{amount}').includes('{payments}'), cash: sentence.includes('{amount}').includes('{payments}'),
+    never: sentence.includes('{amount}'), none: sentence, signed: sentence.includes('{signed}'), signedShort: sentence.includes('{signed}'), busy: sentence,
+    again: sentence.includes('{clears}'), stopsFirst: sentence.includes('{clears}'), clear: sentence.includes('{clears}'), others: sentence.includes('{clears}'),
+  }),
   /** `{likely}` and `{weak}` are what it is indicated to be worth. */
   sale: z.strictObject({ buyer: sentence, worth: sentence.includes('{likely}').includes('{weak}'), unknown: sentence }),
   terms: z.strictObject({ mode: sentence, pricing: sentence, growth: sentence, posture: sentence }),

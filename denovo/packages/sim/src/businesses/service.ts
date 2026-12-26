@@ -1,15 +1,15 @@
-import {badOrder,type MerchantClose} from './merchant';
+import {badOrder,merchantBar,type MerchantClose} from './merchant';
 import type {MerchantAction} from '@denovo/config';
-import {conflict,type ProgramClose} from './baas';
+import {conflict,conflictBar,type ProgramClose} from './baas';
 import type {ProgramAction} from '@denovo/config';
-import {invalidNdfiOrders,type Ndfi} from './ndfi';
-import {invalidAblOrders,type Abl} from './abl';
+import {invalidNdfiOrders,ndfiBar,type Ndfi} from './ndfi';
+import {ablBar,invalidAblOrders,type Abl} from './abl';
 import type {Instructions} from '@denovo/config';
-import {conflictingRenewal,invalidOrders,type Warehouse} from './warehouse';
+import {conflictingRenewal,invalidOrders,warehouseBar,type Warehouse} from './warehouse';
 import type {NdfiOrders} from '@denovo/config';
 import type {AblOrders} from '@denovo/config';
 import type {WarehouseOrders} from '@denovo/config';
-import {invalidNotice,type Interbank} from './correspondent';
+import {invalidNotice,noticeBar,type Interbank} from './correspondent';
 import type {dealerFlows,Movement} from './dealer';
 import {type Delivery,type DealerReceipt,brokerProgram} from '@denovo/config';
 import type {AgencyClose} from './agency';
@@ -24,6 +24,7 @@ import {
   groupConfig,
   PLATFORM_TIERS,
   serviceEdits,
+  type ServiceEdits,
   serviceRoutes,
   type BusinessCase,
   type ServiceConfig,
@@ -116,8 +117,56 @@ export function startDesk(c: Catalog, b: BusinessCase, month: number, mode: Serv
   };
 }
 
+type ServiceLines = ServiceEdits['lines'];
 const NOT_THAT_FILE = 'One of its files is not open to that order now, or orders for its files are signed this month.';
 
+/** Why the first order for a card processor's agreement that is refused is refused. */
+function merchantWhy(s: GameState, desks: readonly Desk[] | undefined, lines: ServiceLines, month: number): string {
+  for (const { id, merchant: o } of lines) {
+    const d = desks?.find((x) => x.id === id), b = s.businesses.cases.find((x) => x.id === id);
+    if (!o) continue;
+    const why = !b || !d ? 'The bank has no such business set up.' : d.merchant ? 'An order for its agreement with the processor is signed this month already. Withdraw that one to give another.' : b.pending ? 'It is to be closed, raised or started again this month, and takes no other order beside that.' : merchantBar(b, d, o, month);
+    if (why) return why;
+  }
+  return NOT_FILLED_IN;
+}
+export const PROGRAM_SIGNED = 'An order for one of its programs is signed this month already. Withdraw that one to give another.';
+/** The same of an order for an outside program, or of what is spent on finding its customers. */
+function programWhy(s: GameState, desks: readonly Desk[] | undefined, lines: ServiceLines): string {
+  for (const { id, program: o, digital } of lines) {
+    if (!o && digital === undefined) continue;
+    const d = desks?.find((x) => x.id === id);
+    const why = d?.pool !== 'programs' ? 'The program is not open to that order now, or an order for it is signed this month.' : d.completed !== undefined ? 'It has wound down for good.' : !o ? null : d.order ? PROGRAM_SIGNED : conflictBar(s, d, o);
+    if (why) return why;
+  }
+  return NOT_FILLED_IN;
+}
+export const BANKS_SIGNED = 'An order for its client banks is signed this month already. Withdraw that one to give another.';
+/** The same of orders for the client banks. */
+function banksWhy(desks: readonly Desk[] | undefined, lines: ServiceLines, month: number): string {
+  for (const { id, interbank: x } of lines) {
+    if (!x) continue;
+    const d = desks?.find((y) => y.id === id), banks = d?.history.at(-1)?.interbank?.banks;
+    const why = d?.pool !== 'correspondent' ? 'One of the client banks is not open to that order now, or orders for them are signed this month.' : d.instructions ? BANKS_SIGNED : d.completed !== undefined ? 'It has wound down for good.'
+      : x.successor && d.exit === undefined ? 'Its client banks are handed over only while it winds down. Close it first.' : x.notices.map((n) => noticeBar(banks?.find((v) => v.id === n.id), n, month, x.recall)).find((one) => one !== null);
+    if (why) return why;
+  }
+  return NOT_FILLED_IN;
+}
+export const FILES_SIGNED = 'Orders for its borrowers are signed this month already. Withdraw those to give others.';
+/** The same of orders for the borrowers of a lending desk, in the order the three kinds of desk are checked in. */
+function filesWhy(s: GameState, desks: readonly Desk[] | undefined, lines: ServiceLines, month: number): string {
+  for (const pool of ['ndfi', 'abl', 'warehouse'] as const)
+    for (const line of lines) {
+      const o = line[pool], d = desks?.find((x) => x.id === line.id);
+      if (!o) continue;
+      const last = d?.history.at(-1), exit = d?.exit !== undefined;
+      const why = d?.pool !== pool ? NOT_THAT_FILE : d.ndfiOrders ?? d.ablOrders ?? d.warehouseOrders ? FILES_SIGNED : d.completed !== undefined ? 'It has wound down for good.' : conflictingRenewal(s, line.id, o) ? 'The business is to be closed this month and renews no line.'
+        : line.ndfi && pool === 'ndfi' ? ndfiBar(line.ndfi, last?.ndfi?.book, month, exit) : line.abl && pool === 'abl' ? ablBar(line.abl, last?.abl?.book, month, exit) : line.warehouse ? warehouseBar(line.warehouse, last?.warehouse?.book, month, exit) : null;
+      if (why) return why;
+    }
+  return NOT_FILLED_IN;
+}
 export function editServices(s: GameState, p: DecisionPatch, mode: ServicePolicy['mode']): ValidationResult | null {
   const desks = s.entityBooks?.services?.desks;
   if (desks?.some(d=>d.order&&conflict(s,d,d.order))||desks?.some(d=>d.ndfiOrders&&conflictingRenewal(s,d.id,d.ndfiOrders)) || desks?.some(d=>d.ablOrders&&conflictingRenewal(s,d.id,d.ablOrders)) || desks?.some(d => d.warehouseOrders && conflictingRenewal(s, d.id, d.warehouseOrders)))
@@ -131,30 +180,30 @@ export function editServices(s: GameState, p: DecisionPatch, mode: ServicePolicy
         if(!o)return false;
         const d=desks?.find(x=>x.id===id),b=s.businesses.cases.find(x=>x.id===id);
         return !b||!d||!!d.merchant||!!b.pending||badOrder(b,d,o,month);
-      }), 'The card processor’s statement or agreement cannot be settled in that way: another order for it is signed this month, or the terms do not match its last statement.'],
+      }), merchantWhy(s, desks, edit.data.lines, month)],
     [() => edit.data.lines.some(({id,program:o,digital})=>{
         if(!o&&digital===undefined)return false;
         const d=desks?.find(d=>d.id===id);
         return d?.pool!=='programs'||d.completed!==undefined||!!o&&(!!d.order||conflict(s,d,o));
-      }), 'The program is not open to that order now, or an order for it is signed this month.'],
+      }), programWhy(s, desks, edit.data.lines)],
     [() => edit.data.lines.some(({id,ndfi:o})=>{
         if(!o)return false;
         const d=desks?.find(d=>d.id===id);
         return d?.pool!=='ndfi'||!!d.ndfiOrders||d.completed!==undefined||
           conflictingRenewal(s,id,o)||invalidNdfiOrders(o,d.history.at(-1)?.ndfi?.book,month,d.exit!==undefined);
-      }), NOT_THAT_FILE],
+      }), filesWhy(s, desks, edit.data.lines, month)],
     [() => edit.data.lines.some(({id,abl:o})=>{
         if(!o)return false;
         const d=desks?.find(d=>d.id===id);
         return d?.pool!=='abl'||!!d.ablOrders||d.completed!==undefined||
           conflictingRenewal(s,id,o)||invalidAblOrders(o,d.history.at(-1)?.abl?.book,month,d.exit!==undefined);
-      }), NOT_THAT_FILE],
+      }), filesWhy(s, desks, edit.data.lines, month)],
     [() => edit.data.lines.some(({id,warehouse:o})=>{
         if(!o)return false;
         const d=desks?.find(d=>d.id===id);
         return d?.pool!=='warehouse'||!!d.warehouseOrders||d.completed!==undefined||
           conflictingRenewal(s,id,o)||invalidOrders(o,d.history.at(-1)?.warehouse?.book,month,d.exit!==undefined);
-      }), NOT_THAT_FILE],
+      }), filesWhy(s, desks, edit.data.lines, month)],
     [() => edit.data.lines.some(({id,interbank:x})=>{
         if(!x)return false;
         const d=desks?.find(d=>d.id===id);
@@ -164,7 +213,7 @@ export function editServices(s: GameState, p: DecisionPatch, mode: ServicePolicy
             const r=last?.banks.find(v=>v.id===n.id);
             return invalidNotice(r,n,month,x.recall);
           });
-      }), 'One of the client banks is not open to that order now, or orders for them are signed this month.'],
+      }), banksWhy(desks, edit.data.lines, month)],
     [() => edit.data.lines.some(row=>{
         if(!row.delivery&&!row.receipt)return false;
         const d=desks?.find(d=>d.id===row.id);

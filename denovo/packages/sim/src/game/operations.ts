@@ -133,6 +133,24 @@ export function peopleOnStaff(state: GameState): number {
   return people;
 }
 
+/** Of the people on staff, those of the bank's own lines of business, by line: what `peopleOnStaff` counts beside its functions and lenders. A company's people are its own. */
+export function businessPeople(state: GameState): readonly { readonly line: string; readonly people: number }[] {
+  const { entityBooks: books, mortgages } = state, out = new Map<string, number>();
+  // Everyone the count takes in, with one desk left on the books at a time.
+  const none = { ...state, entityBooks: books && { ...books, services: books.services && { ...books.services, desks: [] }, leases: [], sba: [], servicing: [] }, mortgages: [] } as GameState;
+  const without = peopleOnStaff(none);
+  const add = (id: number, one: Partial<NonNullable<GameState['entityBooks']>>, homes: GameState['mortgages'] = []) => {
+    const line = state.businesses.cases.find((b) => b.id === id)?.terms.line, people = peopleOnStaff({ ...none, entityBooks: none.entityBooks && { ...none.entityBooks, ...one }, mortgages: homes } as GameState) - without;
+    if (line !== undefined && people > 1e-9) out.set(line, (out.get(line) ?? 0) + people);
+  };
+  for (const d of books?.services?.desks ?? []) add(d.id, { services: { ...books?.services, desks: [d] } as NonNullable<NonNullable<typeof books>['services']> });
+  for (const d of books?.leases ?? []) add(d.id, { leases: [d] });
+  for (const d of books?.sba ?? []) add(d.id, { sba: [d] });
+  for (const d of books?.servicing ?? []) add(d.id, { servicing: [d] });
+  for (const d of mortgages ?? []) add(d.id, {}, [d]);
+  return [...out].map(([line, people]) => ({ line, people }));
+}
+
 /** The people who work at the head office: everyone but branch staff and the lenders of loan production offices. */
 export function headOfficePeople(catalog: Catalog, state: GameState): number {
   const { lenders } = catalog.config.staffing;
@@ -477,6 +495,8 @@ export interface OperationsView {
     /** How it grows: more leased as its people fill it, or only as ordered. */
     readonly growth: 'lease' | 'hold';
     readonly people: number;
+    /** Of them, those of the bank's own lines of business, by line: a company the group owns houses its own. */
+    readonly businesses: readonly { readonly line: string; readonly people: number }[];
     /** The share its people stand over its seats as they now stand, and the most that counts. */
     readonly crowding: number;
     readonly squareFeet: number;
@@ -536,6 +556,7 @@ export function operationsView(catalog: Catalog, markets: MarketModel | null, st
       coming: state.operations.leases.map((lease) => ({ ...lease })),
       growth: state.settings.headOffice,
       people: state.operations.atHead,
+      businesses: businessPeople(state),
       crowding: state.operations.seats + state.operations.owned > 0 ? Math.max(0, state.operations.atHead / (state.operations.seats + state.operations.owned) - 1) : 0,
       squareFeet: (state.operations.seats + state.operations.owned) * config.headquarters.squareFeetPerSeat,
       spaceIndex: index,

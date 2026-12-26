@@ -31,9 +31,11 @@
     "after": "After the step before it",
     "atSigning": "At signing",
     "closed": "Not yet",
+    "gone": "Closed for good",
     "leftOut": "Left out"
   },
   "bonds": {
+    "gone": { "says": "Closed to the bank for good", "short": "closed for good" },
     "start": { "says": "Not there yet, and must be at work first", "short": "missing" },
     "work": { "says": "Not there yet. This may be started without it, and does nothing until it is there", "short": "idle until it is there" },
     "same": { "says": "Settled in the same agreement", "short": "in the same agreement" },

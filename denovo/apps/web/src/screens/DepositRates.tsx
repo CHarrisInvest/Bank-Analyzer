@@ -13,7 +13,8 @@ import { asBps, asRate, rate as showRate, readBps, readRate, readWhole } from '.
 import { depositKindName } from '../labels';
 import { useDecision, useDraft, useTopic, useWhoDecides, type ModePatch } from '../state/use-decision';
 import { useView } from '../state/use-view';
-import { OpensWith } from './businesses/OpensWith';
+import { ComesWith } from './businesses/ComesWith';
+import type { BusinessesView } from './businesses/words';
 import table from './decision-table.module.css';
 
 const MODE_NOTES: Record<ControlMode, string> = {
@@ -54,7 +55,7 @@ const EMPTY: Draft = { mode: null, rates: {}, offset: null, bandLow: null, bandH
 
 type Account = DecisionsView['deposits'][number] & { readonly held: DepositsView['products'][number]; readonly at: number };
 
-function Editor({ view, deposits, wholesale }: { readonly view: DecisionsView; readonly deposits: DepositsView; readonly wholesale: WholesaleView }) {
+function Editor({ view, deposits, wholesale, businesses }: { readonly businesses: BusinessesView | null; readonly view: DecisionsView; readonly deposits: DepositsView; readonly wholesale: WholesaleView }) {
   const [draft, setDraft, reset] = useDraft(EMPTY);
   const [guide, setTopic] = useTopic('depositRate', 'Deposit rates');
   const [bulk, setBulk] = useState('0');
@@ -217,7 +218,8 @@ function Editor({ view, deposits, wholesale }: { readonly view: DecisionsView; r
   const flow = (p: Account) => p.held.month.inflow - p.held.month.outflow + p.held.month.movedIn - p.held.month.movedOut;
   const offeredNow = (p: Account) => draft.offered[p.id] ?? p.offered;
   const addable = accounts.filter((p) => p.held.addable);
-  const waiting = accounts.filter((p) => !p.held.addable && !p.offered);
+  // An account that comes with a line of business is listed whether the bank has the line or not.
+  const waiting = accounts.filter((p) => !p.held.addable && (!p.offered || p.held.business !== null));
 
   return (
     <DecisionPage {...guide} {...decision} applyLabel="Set deposit pricing">
@@ -525,9 +527,12 @@ function Editor({ view, deposits, wholesale }: { readonly view: DecisionsView; r
               {waiting.map((p) => (
                 <tr key={p.id}>
                   <th scope="row" className={table.wrap}>{p.name}</th>
-                  <td>{p.held.business ? <>Opens with <OpensWith product={p.id} name={p.held.business} /></> : 'Not open to the bank'}</td>
+                  <td className={table.prose}>{p.held.business ? 'By its line of business' : 'Not open to the bank'}</td>
                   <td className={table.num}>{formatMoney(p.balance)}</td>
-                  <td className={cx(table.prose, table.muted)}>{p.held.description}</td>
+                  <td className={cx(table.prose, table.muted)}>
+                    {p.held.description}
+                    {p.held.business ? <ComesWith product={p.id} balance={p.balance} view={businesses} /> : null}
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -551,5 +556,6 @@ export function DepositRatesScreen() {
   const view = useView((engine) => engine.decisions(), []);
   const deposits = useView((engine) => engine.deposits(), []);
   const wholesale = useView((engine) => engine.wholesale(), []);
-  return view && deposits && wholesale ? <Editor view={view} deposits={deposits} wholesale={wholesale} /> : null;
+  const businesses = useView((engine) => engine.businesses(), []);
+  return view && deposits && wholesale ? <Editor view={view} deposits={deposits} wholesale={wholesale} businesses={businesses} /> : null;
 }

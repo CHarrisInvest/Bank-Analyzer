@@ -95,6 +95,18 @@ describe('a line the bank has, had, proposed or was refused', () => {
       expect(missing(s, line).filter((bar) => bar.startsWith('Requires active')).map((bar) => bar.replace('Requires active ', ''))).not.toContain(closed);
       expect(asked(s, line).every((answer) => !answer.ok)).toBe(true);
     }
+    // Among the add-ons it is gone, whatever else it lacks, and so is all that stands on it (finding R3).
+    const steps = engine.addonTrees(of('treasury')).steps, gone = new Set(steps.filter((step) => step.gone).map((step) => step.id));
+    for (const id of ['treasury', 'lockbox', 'achOrigin', 'positivePay', 'domesticWire']) expect(gone, id).toContain(id);
+    for (const id of ['businessDeposits', 'trust', 'agentCards', 'merchantReferral']) expect(gone, id).not.toContain(id);
+    for (const step of steps) {
+      if (step.gone) expect(step.missing.every((bar) => bar.startsWith('Closed for good ') || bar === ONCE), step.id).toBe(true);
+      for (const on of step.on) expect(on.gone, `${step.id} on ${on.step}`).toBe(gone.has(on.step));
+    }
+    const payables = need(engine.addonTrees(of('ownCards')).steps.find((one) => one.id === 'integratedPayables'));
+    expect(payables).toMatchObject({ gone: true, missing: ['Closed for good ownCards'] });
+    // With one company of a kind closed for good, the bank's other way into it still stands.
+    expect(engine.addonTrees(of('servicing')).steps.find((one) => one.id === 'servicing')).toMatchObject({ gone: false, line: 'servicingOffice' });
     // Stopped, the line comes back, and the service waits for it.
     expect(heldOf(having({ line: 'treasury', status: 'suspended', effective: 1 }), 'lockbox').bars).toContain('Requires active treasury');
   });

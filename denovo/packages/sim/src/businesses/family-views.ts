@@ -3,7 +3,7 @@
  * them, one line here for each line of the catalog that has a view of its own. A family writes its view in a file of its own,
  * names itself in `family`, and adds its line to the lists below; nothing else in the engine changes for it.
  */
-import type { BusinessCase, BusinessTerms } from '@denovo/config';
+import { treasuryModules, type BusinessCase, type BusinessTerms } from '@denovo/config';
 import type { Catalog } from '../bank/catalog';
 import type { GameState } from '../game/state';
 import type { MarketModel } from '../markets/model';
@@ -15,21 +15,39 @@ import { processingDetail, processingTeam, type ProcessingTeam, type ProcessingV
 import { trustDetail, trustTeam, type TrustTeam, type TrustView } from './trust-view';
 import { wealthDetail, wealthTeam, type WealthTeam, type WealthView } from './wealth-view';
 import { underwritingDetail, underwritingTeam, type UnderwritingTeam, type UnderwritingView } from './capital-markets-view';
+import { cardsDetail, merchantDetail, type CardsView, type MerchantView } from './cards-view';
+import { correspondentDetail, type CorrespondentView } from './correspondent-view';
+import { filesDetail, type FilesView } from './files-view';
+import { leasesDetail, type LeasesView } from './leases-view';
+import { poolsDetail, type PoolsView } from './pools-view';
+import { insurerDetail, insurerLaunch, type InsurerTeam, type InsurerView } from './insurer-view';
+import { titleDetail, titleTeam, type ClosingTeam, type ClosingView } from './title-view';
+import { sponsorDetail, type SponsorView } from './sponsor-view';
+import { swapsDetail, type SwapsView } from './swaps-view';
+import { syndicationsDetail, type SyndicationsView } from './syndications-view';
+import { treasuryDetail, type TreasuryView } from './treasury-view';
 
 /** Each told from the rest by `family`. */
-export type FamilyView = UnderwritingView | TrustView | WealthView | AgencyView | LendingDeskView | CommunityDeskView | ProcessingView;
-export type FamilyTeam = UnderwritingTeam | TrustTeam | WealthTeam | AgencyTeam | LendingTeam | CommunityTeam | ProcessingTeam;
+export type FamilyView = UnderwritingView | TreasuryView | CardsView | MerchantView | SponsorView | CorrespondentView | TrustView | WealthView | AgencyView | LendingDeskView | FilesView | LeasesView | PoolsView | CommunityDeskView | ProcessingView | SwapsView | InsurerView | ClosingView | SyndicationsView;
+export type FamilyTeam = UnderwritingTeam | TrustTeam | WealthTeam | AgencyTeam | LendingTeam | CommunityTeam | ProcessingTeam | InsurerTeam | ClosingTeam;
 
 type Detail = (c: Catalog, s: GameState, b: BusinessCase, markets: MarketModel | null, regional: RegionalModel | null) => FamilyView | null;
 type Team = (c: Catalog, terms: BusinessTerms, s: GameState, markets: MarketModel | null) => FamilyTeam;
 /** By line of the catalog: a business the bank has. */
 const DETAILS: Readonly<Partial<Record<string, Detail>>> = {
   muniDealer: underwritingDetail, muniDealerCompany: underwritingDetail, investmentBank: underwritingDetail,
+  agentCards: cardsDetail, ownCards: cardsDetail, merchant: merchantDetail, merchantSub: merchantDetail, merchantCompany: merchantDetail,
+  baas_sponsor: sponsorDetail, prepaid_payroll: sponsorDetail, hsa_custodian: sponsorDetail, correspondent_banking: correspondentDetail,
+  fund_finance: filesDetail, abl: filesDetail, warehouse_lending: filesDetail,
+  equipment: leasesDetail, leasing: leasesDetail, leasingCompany: leasesDetail, securitization: poolsDetail, securitizationOffice: poolsDetail,
+  customerSwaps: swapsDetail, swapOffice: swapsDetail, syndications: syndicationsDetail,
+  ...Object.fromEntries(['treasury', ...treasuryModules, 'integratedPayables'].map((line) => [line, treasuryDetail])),
   trust: trustDetail, estate: trustDetail, custody: trustDetail, institutional: trustDetail, retirement: trustDetail, collective: trustDetail,
   networking: wealthDetail, privateBanking: wealthDetail, ria: wealthDetail, advisory: wealthDetail, brokerDealer: wealthDetail,
   protection: agencyDetail, localAgency: agencyDetail, limitedAgency: agencyDetail, agency: agencyDetail,
   mortgage: mortgageDetail, mortgageOffice: mortgageDetail, servicing: servicingDetail, servicingOffice: servicingDetail, sba: guaranteedDetail,
   communityDesk: communityDetail, cdc: communityDetail, cdcCompany: communityDetail, processing: processingDetail,
+  insurer: insurerDetail, settlement: titleDetail, title: titleDetail,
 };
 /** By line of the catalog: what the people of a launch cost and can do. */
 const TEAMS: Readonly<Partial<Record<string, Team>>> = {
@@ -39,6 +57,7 @@ const TEAMS: Readonly<Partial<Record<string, Team>>> = {
   protection: agencyTeam, localAgency: agencyTeam, limitedAgency: agencyTeam, agency: agencyTeam,
   mortgage: lendingTeam, mortgageOffice: lendingTeam, servicing: lendingTeam, servicingOffice: lendingTeam, sba: lendingTeam,
   communityDesk: communityTeam, cdc: communityTeam, cdcCompany: communityTeam, processing: processingTeam,
+  insurer: insurerLaunch, settlement: titleTeam, title: titleTeam,
 };
 
 /** Null where the bank has no such business, its line has no view of its own, or it is not set up yet. */

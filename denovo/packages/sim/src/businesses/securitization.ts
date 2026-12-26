@@ -2,6 +2,7 @@ import {found,upheld,type Finding} from './findings';
 import { interrupted } from '../shocks/interrupted';
 import {takenBack} from './who-decides';
 import {totalDeposits} from '../bank/measures';
+import {ANOTHER_MONTH,firstOf,NOT_FILLED_IN,refused} from './refusals';
 import {serviceTrust,type Rights} from './trust-service';
 import {absOrder,absPolicy,poolOrder,type AbsOrder,type BusinessCase,type PoolOrder} from '@denovo/config';
 import {credit,debit,post,openPeriod,periodRecord,type Ledger} from '../accounting/ledger';
@@ -24,6 +25,7 @@ import {probabilityAt} from '../credit/model';
 import {assemble,inventory,type Assignment} from './trust-inventory';
 import {exposure,originate,waterfall,collections,type Pool,type Tape,type Market} from './trust-pool';
 
+const NO_POOLS='The bank has no securitization business set up.';
 export interface Deal {rights?:Rights;issued:number;order:PoolOrder;pool:Pool}
 type Flow=ReturnType<typeof waterfall>;
 type Result=ReturnType<typeof originate>;
@@ -61,23 +63,36 @@ export function stopsOf(c:Catalog,s:GameState,id:number):Finding[]{
  const d=s.entityBooks?.trusts?.find(x=>x.id===id);
  return !d||d.completed!==undefined?[]:[...findingsOf(c,s,d,signedTerms(c,s,d)),...found({expired:s.meta.monthIndex>=(d.pending?.renew?.expires??d.expires)})];
 }
+export const POOL_SIGNED='An order of its own is signed this month already. Withdraw that one to give another.';
+/** Why an order for a securitization desk would not be taken; null where it would. The checks as they always stood: the first that fails says why. */
+export function trustBar(c:Catalog,s:GameState,d:Desk,o:AbsOrder):string|null{
+ const b=s.businesses.cases.find(x=>x.id===d.id),t=b?.terms.arranger;
+ if(!b||!t)return NO_POOLS;
+ return firstOf([
+  [()=>o.month!==s.meta.monthIndex,ANOTHER_MONTH],
+  [()=>d.pending,POOL_SIGNED],
+  [()=>b.pending,'It is to be closed, handed over or started again this month, and takes no order beside that.'],
+  [()=>d.completed,'It has wound down for good.'],
+  [()=>o.successor&&!d.exit,'Its loans are handed to another company to collect only while it winds down. Close it first.'],
+  [()=>o.successor&&d.successor,'Another company collects its loans already.'],
+  [()=>o.successor&&!d.deals.length,'It has no issue left to hand over.'],
+  [()=>o.successor&&d.deals.some(x=>x.pool.late&&!o.successor?.acceptsArrears),'Some of the loans are behind. The other company has to take those too.'],
+  [()=>o.renew&&d.exit,'It is winding down, and its agreement is not renewed.'],
+  [()=>o.renew&&badRenewal(t.trustee,o,d.expires),'It is renewed with the trustee it has, and to a later month than it runs to now.'],
+  [()=>!o.successor&&!o.renew&&d.exit,'It is winding down, and sells nothing more.'],
+  [()=>o.issue&&b.status!=='effective','It is not at work, and cannot sell loans.'],
+  [()=>o.issue&&!assemble(c,s,o.issue),'The bank does not hold these loans free to be sold, or too many of them are of the weakest credit it may sell.'],
+  [()=>o.issue&&s.entityBooks?.trusts?.some(x=>x.pending?.issue?.product===o.issue?.product),'Loans of this kind are signed for another issue this month.'],
+  [()=>o.issue&&o.issue.trustee!==t.trustee,'The issue has to name the trustee of its agreement.'],
+  [()=>o.issue?.servicing==='retained'&&pools[o.issue.product]==='mortgage'&&!s.entityBooks?.servicing?.some(x=>x.history.at(-1)?.retain),'The bank can go on collecting home loans only with a mortgage servicing business that keeps loans it sells.'],
+ ]);
+}
 export function submitTrust(c:Catalog,s:GameState,order:AbsOrder):ValidationResult|null{
- const reject:ValidationResult={ok:false,issues:[{control:'securitization',code:'notAllowed'}]};
  const parsed=absOrder.safeParse(order);
- if(!parsed.success||!s.entityBooks?.trusts)return reject;
- const o=parsed.data,d=s.entityBooks.trusts.find(x=>x.id===o.id),b=s.businesses.cases.find(x=>x.id===o.id);
- if(!d||!b?.terms.arranger||o.month!==s.meta.monthIndex||d.pending||b.pending||d.completed)return reject;
- if(o.successor){
-  if(!d.exit||d.successor||!d.deals.length||d.deals.some(x=>x.pool.late&&!o.successor?.acceptsArrears))return reject;
- }else if(o.renew){
-  if(d.exit||badRenewal(b.terms.arranger.trustee,o,d.expires))return reject;
- }else if(d.exit||o.issue&&b.status!=='effective')return reject;
- if(o.issue){
-  const tape=assemble(c,s,o.issue);
-  if(!tape||s.entityBooks.trusts.some(x=>x.pending?.issue?.product===o.issue?.product)||
-     o.issue.trustee!==b.terms.arranger.trustee||
-     tape.t.kind==='mortgage'&&o.issue.servicing==='retained'&&!s.entityBooks.servicing?.some(x=>x.history.at(-1)?.retain))return reject;
- }
+ if(!parsed.success)return refused('securitization',NOT_FILLED_IN);
+ const o=parsed.data,d=s.entityBooks?.trusts?.find(x=>x.id===o.id);
+ const why=!d?NO_POOLS:trustBar(c,s,d,o);
+ if(why||!d||!s.entityBooks?.trusts)return refused('securitization',why??NO_POOLS);
  s.entityBooks={...s.entityBooks,trusts:s.entityBooks.trusts.map(x=>x===d?{...d,pending:o}:x)};
  return null;
 }

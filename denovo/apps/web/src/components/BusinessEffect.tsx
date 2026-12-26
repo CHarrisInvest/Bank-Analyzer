@@ -9,8 +9,11 @@ import { useGame } from '../state/game';
 import styles from './DecisionPage.module.css';
 
 /** What must still go well for a business to open, and what the projection leaves out of it. */
-export function aheadText({ line, reviews, allowed, ends, paid }: LineAhead): string {
+export function aheadText({ line, reviews, allowed, ends, paid, opens, purchase }: LineAhead): string {
   const name = lineName(line);
+  if (purchase) return `${name}: ${businessesUi.purchase.has.replace(/^The bank/, 'the bank')}. ${businessesUi.purchase.funded} No purchase is completed in this game.`;
+  // What the projection has open is in its figures.
+  if (opens !== undefined) return `${name} is set up in ${monthOfGame(opens)} with the payment signed for it, and works from the month after.`;
   const taken = reviews.map((review) => `${businessesUi.reviews[review.kind].replace(/^./, (first) => first.toLowerCase())}, due in ${monthOfGame(review.due)}`);
   const refused = reviews.some((review) => !review.granted) && ends === 'refused';
   const waits = taken.length > 0 ? ` It waits for ${taken.join('; for ')}.` : '';
@@ -87,7 +90,7 @@ export function BusinessEffect({ impact, launch = null }: { readonly impact: Bus
       ))}
       <details>
         <summary>What is not in these figures</summary>
-        <p>{businessesUi.projection}</p>
+        <p>{launch && launch.orders.length > 0 ? businessesUi.launched : businessesUi.projection}</p>
       </details>
     </section>
   );

@@ -110,10 +110,22 @@
     "effective": { "name": "Open", "says": "It is allowed to work." },
     "suspended": { "name": "Stopped", "says": "It takes nothing new until what stopped it is cleared and it is restarted. It goes on serving the customers it has." },
     "runoff": { "name": "Winding down", "says": "It takes nothing new and serves the customers it has until none is left." },
-    "marketplace": { "name": "For sale", "says": "It is offered for sale. It stays on the books until a buyer closes." }
+    "marketplace": { "name": "Approved, not completed", "says": "The purchase is approved as a proposal. No purchase is completed in this game: the bank owns nothing of it, and has paid nothing but its filing. Until the proposal is withdrawn, the line is closed to the bank in every other way." }
+  },
+  "purchase": {
+    "has": "The bank has proposed to buy this business",
+    "building": { "name": "Being approved", "says": "Every review is granted. The purchase then stands as an approved proposal: none is completed in this game, and until it is withdrawn the line is closed to the bank in every other way." },
+    "expired": { "name": "Approval ran out", "says": "The board’s approval ran out on the way. Renewed or not, no purchase is completed in this game. Until the proposal is withdrawn, the line is closed to the bank in every other way." },
+    "next": "It is approved as a proposal",
+    "funded": "Nothing is bought, and nothing but its filing is paid.",
+    "staffed": "The bank owns nothing of it, and nobody works there for the bank.",
+    "working": "Nothing is bought, so nothing runs.",
+    "room": "It takes no customers for the bank.",
+    "waits": "The proposal stands until you withdraw it",
+    "leads": "Go to its page to withdraw it"
   },
   "finished": { "name": "Closed", "says": "It has wound down. Nobody is left to serve and nothing is owed." },
-  "unopened": { "name": "Approved, not set up", "says": "It is allowed to work, and waits for its owner to pay for setting it up." },
+  "unopened": { "name": "Approved, not set up", "says": "It is allowed to work, and waits for the payment that sets it up." },
   "reviews": {
     "plan": "The regulator’s review of the change to the business plan",
     "notice": "The notice to the regulator",
@@ -183,7 +195,7 @@
       "contract": "buy servicing rights",
       "purchase": "buy home loans from other lenders",
       "merchant": "settle or renew with its card processor",
-      "program": "answer an outside program",
+      "program": "give an order for one of its programs",
       "ndfi": "give orders for its files",
       "abl": "give orders for its files",
       "warehouse": "give orders for its files",
@@ -315,7 +327,7 @@
     "incident": { "says": "An incident at the bank interrupted its work.", "mend": "Start it again from {month}, unless another incident comes." },
     "gone": { "says": "The outside company has left it.", "mend": "The business winds down as the month is played." },
     "statement": { "says": "The card processor’s last statement is held.", "mend": "It has to be checked against the bank’s own records first." },
-    "unpaidCompany": { "says": "It has not paid {amount} that it owes.", "mend": "Its owner pays in what it lacks, by an order below." },
+    "unpaidCompany": { "says": "It owes {amount} past its date, and holds {holds} of its own.", "mend": "Its owner pays in what it lacks, by an order on its page that says how much and when it works." },
     "unpaidDesk": { "says": "It has not paid all of its last month’s costs.", "mend": "They are paid once the bank has the cash.", "to": "/play/bank/liquidity" },
     "review": { "says": "Its work goes without the review it must have.", "mend": "Hand it to a department head, who has the review made.", "to": "/play/businesses/active" },
     "compliance": { "says": "The bank’s compliance programs are too weak for it.", "mend": "Run each of them at what the bank’s size calls for.", "to": "/play/risk/compliance" },
@@ -337,7 +349,9 @@
   },
   "effect": { "shown": 5, "least": 500 },
   "projection": "The projection has no other banks in it: those that seek the same customers stay as they are today, and take none of the steps they would take against the bank. Reviews are taken to be answered as they most likely will be. No failure, storm, exam finding or run is drawn, and no order is counted that you have yet to sign.",
+  "launched": "The projection has no other banks in it: those that seek the same customers stay as they are today, and take none of the steps they would take against the bank. Reviews are taken to be answered as they most likely will be. No failure, storm, exam finding or run is drawn. Of the orders you have yet to sign, those named above are counted and no others.",
   "refusals": [
+    { "code": "The bank has proposed to buy this business, and no purchase is completed in this game. Withdraw that proposal first.", "says": "The bank has proposed to buy this business, and no purchase is completed in this game.", "mend": "Withdraw that proposal first, on its own page.", "to": "/play/businesses/active" },
     { "code": "The bank has closed this business for good, and can never start it again.", "says": "The bank has closed this business for good, and can never start it again.", "final": true },
     { "code": "The group may have one mortgage business in all, and has closed the one it had for good.", "says": "The group may have one mortgage business in all, and has closed the one it had for good.", "final": true },
     { "code": "The bank has issued cards of its own, and can no longer sell another issuer’s.", "says": "The bank has issued cards of its own, and can no longer sell another issuer’s.", "final": true },

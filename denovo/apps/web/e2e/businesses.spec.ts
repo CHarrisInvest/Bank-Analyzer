@@ -33,7 +33,7 @@ test('walks the section by keyboard, and lists every line of business with what 
 test('leads from a product that opens with a business to its line in the catalog', async ({ page }) => {
   await existingBank(page);
   await rail(page, 'Lending').click();
-  await page.getByRole('link', { name: 'Mortgage warehouse lending', exact: true }).press('Enter');
+  await page.getByRole('link', { name: 'Mortgage warehouse', exact: true }).press('Enter');
   await expect(page).toHaveTitle(/^Catalog, Businesses/);
   const asked = page.getByRole('rowheader', { name: new RegExp(`^${lines['warehouse_lending']?.name}`) });
   await expect(asked).toBeFocused();
@@ -255,6 +255,8 @@ test('names the order to withdraw first where one stands on another, and takes b
     await signed.getByRole('button', { name: `Withdraw the order for ${name}: Start it.` }).press('Enter');
     await asks.getByRole('button', { name: 'Withdraw the order' }).press('Enter');
     await expect(signed.getByRole('status')).toHaveText(`Withdrawn. ${name}: Start it.`);
+    // The window that asked is gone, and the message has the focus: a key now is for the change list.
+    await expect(signed.getByRole('status')).toBeFocused();
   }
   await page.keyboard.press('Escape');
   await expect(changes).toHaveCount(0);

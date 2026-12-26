@@ -143,3 +143,12 @@ test('shows an investment bank’s sales in hand, its net capital and what each 
   await page.getByRole('link', { name: 'Renew it under Partnerships' }).click();
   await expect(page.getByRole('region', { name: 'Renew it' })).toBeVisible();
 });
+
+test('opens the page of a dealer the holding company owns, on the company’s own equity', async ({ page }) => {
+  const game = await openBusinesses(page, 'dealerCompany');
+  await goToBusiness(page, game, 'muniDealerCompany');
+  await expect(page.getByText(/of the company’s own equity\.$/).first()).toBeVisible();
+  await kind(page, 'terms').check({ force: true });
+  await walkPage(page, 'Its terms', true);
+  await plain(page);
+});

@@ -72,7 +72,7 @@ function Longer({ agreement, now, onSigned }: { readonly agreement: NonNullable<
 
 const LEAST_FEE = bankConfig.baas.fees.discount;
 /** The fee and the partner's part, within what the partner has said it takes. */
-function ProgramForm({ proposal, sign, onSigned, draw }: { readonly proposal: ProgramProposal; readonly sign: string; readonly onSigned: () => void; readonly draw: typeof bidFor | typeof renewProgram }) {
+export function ProgramForm({ proposal, sign, onSigned, draw }: { readonly proposal: ProgramProposal; readonly sign: string; readonly onSigned: () => void; readonly draw: typeof bidFor | typeof renewProgram }) {
   const { proposed, ceiling, minimum, order } = proposal;
   const [fee, setFee] = useState((proposed.fee / 100).toFixed(2));
   const [part, setPart] = useState(String(Math.round(proposed.share * 10_000) / 100));

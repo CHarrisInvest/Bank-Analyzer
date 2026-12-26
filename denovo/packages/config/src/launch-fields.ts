@@ -38,6 +38,8 @@ const fieldSchema = z.strictObject({
   decimals: z.int().min(0).max(3).optional(),
   /** What the end of an agreement means for its line: an order renews it; or the line may be started again once it is wound down; or neither. */
   ending: z.enum(['renewed', 'again', 'once']).optional(),
+  /** A part an agreement may have or go without: a family's own form adds it, and the plain form shows it once it is there. */
+  optional: z.literal(true).optional(),
   /** By value of the terms, what the player reads. */
   choices: z.record(z.string().min(1), sentence).optional(),
   /** A yes or no that puts a whole part into the agreement, as it is usually signed, or leaves it out. */
@@ -73,9 +75,11 @@ export const launchFieldsSchema = versioned(1, {
   endings: z.strictObject({ renewed: sentence, again: sentence, once: sentence }),
   /** Of a service of the treasury desk, beside its people and before it is signed: the desk's customers, how many the people named would serve, and what it lacks to do anything. */
   lane: z.strictObject({
-    has: sentence.includes('{customers}'), grows: sentence.includes('{customers}').includes('{ready}'), serves: sentence.includes('{people}').includes('{first}').includes('{full}'), short: sentence,
+    has: sentence.includes('{customers}'), grows: sentence.includes('{customers}').includes('{ready}'), serves: sentence.includes('{people}').includes('{first}').includes('{full}'), short: sentence, most: sentence,
     waits: z.strictObject({ remoteDeposit: sentence, domesticWire: sentence, businessCards: sentence }),
   }),
+  /** What is said before signing of a line the bank may have once: by itself, or with services that work through it. */
+  once: z.strictObject({ alone: sentence, with: sentence }),
   /** What is said of terms better than the usual, which no field of the form allows. */
   beyond: sentence,
   /** What is said where each term is within its bounds and the schema still refuses them together. */
@@ -115,6 +119,17 @@ export function termAt(terms: BusinessTerms, at: string): unknown {
 export const endOf = (terms: BusinessTerms): LaunchField | undefined => launchForm.fields.find((field) => field.kind === 'until' && termAt(terms, field.path) !== undefined);
 const put = (tree: Tree, [key = '', ...rest]: readonly string[], value: unknown): Tree => ({ ...tree, [key]: rest.length ? put(tree[key] as Tree, rest, value) : value });
 
+/** The terms with a part of the card agreement that may be left out left out. */
+function without(terms: BusinessTerms, part: 'coBrand' | 'conversion'): BusinessTerms {
+  const { [part]: gone, ...issuing } = terms.issuing ?? ({} as NonNullable<BusinessTerms['issuing']>);
+  return gone === undefined ? terms : ({ ...terms, issuing } as BusinessTerms);
+}
+/** The agent program whose cards are taken over, as a draft holds it: its number and its issuer. Empty where none are. */
+export const takeoverKey = (agent: number, issuer: string): string => `${String(agent)} ${issuer}`;
+function takeoverOf(key: string) {
+  const [agent, issuer = ''] = key.split(' ');
+  return { agent: Number(agent), issuer, release: true as const };
+}
 /** Whether the form has the field for these terms: what they hold, and what may be put into them. */
 const holds = (terms: BusinessTerms, { path: at, elects }: Pick<LaunchField, 'path' | 'elects'>): boolean => {
   if (elects && at === SECOND) return !!terms.agency;
@@ -140,6 +155,8 @@ const usualOf = (terms: BusinessTerms, proposed: BusinessTerms, at: string): unk
 export function withTerm(terms: BusinessTerms, at: string, value: TermValue): BusinessTerms {
   // Cash back has a rate, and the other rewards have none.
   if (at === 'issuing.policy.reward.kind') return put(terms, ['issuing', 'policy', 'reward'], value === 'cash' ? { kind: value, rate: launchForm.fields.find((field) => field.path === 'issuing.policy.reward.rate')?.min } : { kind: value }) as BusinessTerms;
+  if (at === 'issuing.coBrand' && value === '') return without(terms, 'coBrand');
+  if (at === 'issuing.conversion') return value === '' ? without(terms, 'conversion') : (put(terms, ['issuing', 'conversion'], takeoverOf(String(value))) as BusinessTerms);
   if (at === BOOK || at === SECOND) return withAgency(terms, at, value);
   if (serviceAt(at)?.whole === at) return withService(terms, at, value === true);
   let next = put(terms, at.split('.'), value) as BusinessTerms;
