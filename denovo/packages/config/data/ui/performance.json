@@ -1,0 +1,161 @@
+{
+  "schemaVersion": 1,
+  "cuts": {
+    "line": { "name": "Line of business", "says": "Each line the bank or its group entered, and the books every bank has: its deposits, its loans and its treasury." },
+    "entity": { "name": "Company", "says": "Each company of the group by its own books. A company’s share of the bank’s common costs is on the bank’s row, since its own books do not pay it." },
+    "segment": { "name": "Kind of customer", "says": "Depositors and borrowers by the kind of customer they are. A line that serves no one kind, or whose books keep none, stands under its own name." },
+    "product": { "name": "Product", "says": "Each loan, deposit account and service by itself." },
+    "channel": { "name": "Channel", "says": "The way customers were reached. Only home loans made for sale keep it; everything else is in one row." },
+    "partner": { "name": "Outside company", "says": "What the bank earned through each outside company that runs a line for it or sends it customers, after that company’s part. Everything else is in one row." }
+  },
+  "spans": { "month": "Month", "quarter": "Quarter", "ytd": "Year to date", "trailing": "Last 12 months", "year": "Year" },
+  "books": { "company": "The whole company", "bank": "The bank alone", "parent": "The holding company alone" },
+  "alone": {
+    "bank": "The bank alone counts what its own companies earned as one line of its income.",
+    "parent": "The holding company alone counts what the bank and its own companies earned as its income.",
+    "company": "These are one company’s own books. They carry no part of the bank’s common costs."
+  },
+  "kinds": {
+    "business": "A business the group entered",
+    "book": "A book of the bank",
+    "company": "A company",
+    "segment": "A kind of customer",
+    "product": "A product",
+    "channel": "A channel",
+    "partner": "An outside company",
+    "shared": "Shared out",
+    "unassigned": "Not assigned",
+    "eliminated": "Taken out"
+  },
+  "unsplit": "Kept by no one kind",
+  "lines": {
+    "consumerDeposits": "Consumer deposits and debit cards",
+    "businessDeposits": "Business deposits",
+    "public": "Public finance",
+    "consumer": "Consumer lending",
+    "indirect": "Auto loans through dealers",
+    "portfolio": "Home loans kept",
+    "commercial": "Commercial lending",
+    "agriculture": "Farm lending",
+    "specialty": "Specialized lending",
+    "boxes": "Safe deposit boxes",
+    "referrals": "Customers sent to the group’s companies",
+    "alm": "Treasury",
+    "parent": "The holding company",
+    "legacy": "Income and costs of no line",
+    "tax": "Tax left with no line",
+    "shared": "Common costs, shared out"
+  },
+  "pools": {
+    "accounts": "Common costs, by accounts",
+    "transactions": "Common costs, by work done",
+    "fte": "Common costs, by people",
+    "originations": "Common costs, by new loans",
+    "space": "Common costs, by space",
+    "platform": "Common costs, by desks on one system",
+    "overhead": "Overhead, shared out"
+  },
+  "products": {
+    "debit": "Debit cards and cash machines",
+    "fees": "Account fees",
+    "commission": "Lenders’ commissions",
+    "boxes": "Safe deposit boxes"
+  },
+  "segments": {
+    "consumer": "Households, loans",
+    "smallBusiness": "Small businesses",
+    "commercial": "Larger businesses",
+    "municipal": "Public bodies, loans",
+    "wealth": "Wealthy households, loans",
+    "wholesale": "Money raised outside its customers"
+  },
+  "parts": {
+    "affiliate": "{line}, the bank’s side",
+    "referrals": "{line}, customers sent to it",
+    "filing": "{line}, its filing"
+  },
+  "unknown": "Another part of the company",
+  "rest": {
+    "channel": "Everything that keeps no channel",
+    "partner": "Everything not through an outside company"
+  },
+  "eliminated": "Counted twice within the group",
+  "notes": {
+    "eliminated": "Counted twice within the group: a company’s owner counts what it earned as its own income, and what one company pays another is income to one and a cost to the other. The row takes both out, so that the rows add up to what the group earned.",
+    "shared": "Common costs, shared out: the bank pays them as its direct costs, and each part’s share is taken off here, so that the row comes to nothing.",
+    "unassigned": "Income and costs of no line: what belongs to no line, such as what the bank’s own companies earned, which the owner’s books carry in one sum.",
+    "taxed": "Tax the bank’s books keep in one sum is shared among the parts that made money."
+  },
+  "methods": {
+    "revenue": "Overhead was shared by what each part earns.",
+    "rwa": "Overhead was shared by the risk each part carries.",
+    "both": "The way overhead is shared was changed within these months: each month is by the way then in force."
+  },
+  "how": {
+    "interestIncome": "What its loans, securities and cash earned.",
+    "interestExpense": "What its deposits and borrowings cost.",
+    "fees": "Every income that is neither interest nor a gain on securities.",
+    "gains": "Gains less losses on securities sold.",
+    "revenue": "Interest earned, less interest paid, plus fees, gains on securities and the funds transfer. After provision, direct costs and both parts of common costs it leaves the income before tax.",
+    "ftp": "What it earns for the money it brings, less what it is charged for the money it uses, at the bank’s own price of money for as long as each lasts. Treasury is the other side, so over all parts it is nothing.",
+    "direct": "Pay, systems, partners and other costs that are its own.",
+    "allocated": "Its part of the people, space, systems and account work the parts share, by how much of each it uses.",
+    "overhead": "Its part of the costs no use of it measures, such as management and marketing.",
+    "provision": "What was set aside for losses on its loans.",
+    "pretax": "Revenue, less provision, direct costs, shared costs and overhead.",
+    "net": "Income before tax, less its tax.",
+    "capital": "The average over the months of its risk-weighted assets times the share the bank aims to hold ({target}), with what capital rules deduct held in full and an amount for mishaps in a business that lives on fees. A broker-dealer, an investment bank or an insurer has what its regulator asks, where that is more.",
+    "roe": "Net income as a year, over its capital without the amount for mishaps.",
+    "raroc": "Net income as a year, over all its capital. Losses are already in its net income.",
+    "spread": "Its return on capital less what the company’s owners ask, {coe} a year.",
+    "averageBalance": "The average over the months of what its customers owe or hold, or what the business itself holds.",
+    "realizedRate": "Interest earned less interest paid, as a year, over the average balance.",
+    "transactions": "What it did for customers in these months: payments, trades, loans or files, each line in its own count.",
+    "price": "Fees over the count of what it did.",
+    "originations": "New loans made or drawn.",
+    "expected": "The losses to expect in a year on what was lent in these months. A note alone, taken from no figure here."
+  },
+  "missing": {
+    "noCapital": "No capital",
+    "mishaps": "None but for mishaps",
+    "noCoe": "Not valued yet",
+    "noBalance": "No balance",
+    "noCount": "Nothing counted",
+    "partial": "Not for a part"
+  },
+  "gaps": {
+    "unvalued": "What the owners ask on their capital is worked out as the company is valued, which had not been done in this month.",
+    "none": "Play the first month to see what each part of the company earned.",
+    "before": "This company was formed in {month}. Choose that month or a later one.",
+    "noParent": "The bank has no holding company in this month. Choose other books or a later month.",
+    "untied": "The accounts of the parts do not add up to the income statement for these months, so no figure of them is shown. Another period may add up. The income statement itself stands, and is under Reports."
+  },
+  "services": {
+    "says": "The bank charges the processor for people and systems it shares with it. The charge is income of the bank and a cost of the processor, so the group as a whole earns nothing on it. Only what clients pay is a price of the business.",
+    "both": "Its line’s fees, and the fees for each piece of its work, hold what clients pay and the bank’s charge together. Here the two stand apart.",
+    "price": "The bank’s own charge is in these fees. What clients pay for each stands apart further down.",
+    "clients": "Clients’ bills and fees, less what outages gave back.",
+    "margin": "What clients pay, less its own costs, before the bank’s charge.",
+    "charge": "For the bank’s people and systems it uses. It is on both books and in none of the group’s."
+  },
+  "peers": {
+    "whole": "Only whole banks can be compared: no other bank publishes what a line, a product or a kind of customer earns.",
+    "none": "No other bank of this one’s size has published a year’s results yet, so there is nothing to compare with.",
+    "books": "Other banks are compared with the whole company or the bank, not with one company or the holding company."
+  },
+  "unavailable": [
+    { "code": "Separate loan-program profits after pooling in the product book", "says": "What each lending partner’s loans earn: they are kept with the bank’s other loans of the kind. What each partner sent is under Lending, Programs." },
+    { "code": "Historical office and county P&L", "says": "What an office or a county earned in past months. The last month’s is under Network, Branches and offices." },
+    { "code": "Published line returns", "says": "What a line earns at other banks: none publishes it." },
+    { "code": "Channels outside identified mortgage production", "says": "The channel of anything but home loans made for sale." },
+    { "code": "Channel P&L", "says": "The channel customers came by: the bank has made no home loans for sale, the one book that keeps it." },
+    { "code": "MSA P&L", "says": "What a metropolitan area earned." },
+    { "code": "Historical loan vintage P&L", "says": "What loans of one quarter have earned since they were made." },
+    { "code": "Statutory capital until a regulated dealer or insurer operates", "says": "Capital a securities or insurance regulator asks, until the group has a broker-dealer, an investment bank or an insurer at work." }
+  ],
+  "effect": {
+    "rest": "The company’s other books change by {rest}. With the lines above that makes the change in net income, {total}.",
+    "taken": "Of the common costs the bank had already, {amount} before tax now falls on these lines and no longer on those books: it only changes hands.",
+    "left": "Of the common costs these lines carried, {amount} before tax stays, and now falls on those books: it only changes hands."
+  }
+}

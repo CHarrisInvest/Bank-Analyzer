@@ -85,6 +85,8 @@ export interface DecisionOptions {
   readonly problem?: string | null | undefined;
   /** Whether the draft differs from what is in force. Left out: there is a patch to send, or a problem to fix. */
   readonly dirty?: boolean;
+  /** Offers five years beside the projection's usual one, for what takes longer than a year to pay. */
+  readonly fiveYears?: boolean;
 }
 
 /** What `DecisionPage` needs of a draft once the screen has worked it into a patch. */
@@ -95,9 +97,9 @@ export type Decision = Pick<DecisionPageProps, 'impact' | 'dirty' | 'problem' | 
  * and discarding do: the patch is submitted, and the draft is reset once the game has taken it.
  * `patch` is null when the draft changes nothing.
  */
-export function useDecision(patch: DecisionPatch | null, reset: () => void, { problem, dirty }: DecisionOptions = {}): Decision {
+export function useDecision(patch: DecisionPatch | null, reset: () => void, { problem, dirty, fiveYears }: DecisionOptions = {}): Decision {
   const submit = useGame((s) => s.submit);
-  const impact = useImpact(problem ? null : patch);
+  const impact = useImpact(problem ? null : patch, fiveYears);
   return {
     impact,
     dirty: dirty ?? (patch !== null || Boolean(problem)),

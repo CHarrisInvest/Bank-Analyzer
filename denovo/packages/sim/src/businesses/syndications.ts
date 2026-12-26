@@ -17,6 +17,7 @@
  * in any mode, and it neither refuses nor changes the player's own order, which is carried out
  * exactly as it is for a bank with no desk.
  */
+import {found,upheld,type Finding} from './findings';
 import { interrupted } from '../shocks/interrupted';
 import { purchaseRule, syndicationOrder, syndicationPolicy, type BusinessCase, type PurchaseRule, type SyndicationMandate, type SyndicationOrder, type SyndicationPolicy } from '@denovo/config';
 import { judgeOrders, proposeTerms, ruleInForce, type BuyBounds, type BuyFacts, type BuyRule, type JudgedOrder, type KnownOffer, type ProposedTerms } from '../agents/syndication-policy';
@@ -152,10 +153,11 @@ export function handedTo(c: Catalog, s: GameState, d: Pick<Desk, 'policy' | 'his
   return { ...(terms ? policyInForce(c, s, { ...terms, mode: h.policy.mode }) : h.policy), mode };
 }
 /** What stops its leading at the lock: weak compliance, an incident, or an agreement run out. */
-const findingOf = (c: Catalog, s: GameState, d: Desk) => !s.compliance.strength.every((x) => x >= c.config.service.compliance) || interrupted(s, d.id);
-export function wouldStop(c: Catalog, s: GameState, id: number) {
+const findingsOf = (c: Catalog, s: GameState, d: Desk) => found({ compliance: !upheld(s.compliance.strength, c.config.service.compliance), interrupted: interrupted(s, d.id) });
+const findingOf = (c: Catalog, s: GameState, d: Desk) => findingsOf(c, s, d).length > 0;
+export function stopsOf(c: Catalog, s: GameState, id: number): Finding[] {
   const d = s.entityBooks?.syndications?.find((x) => x.id === id);
-  return !!d && d.completed === undefined && (findingOf(c, s, d) || s.meta.monthIndex >= (d.pending?.renew?.expires ?? d.expires));
+  return !d || d.completed !== undefined ? [] : [...findingsOf(c, s, d), ...found({ expired: s.meta.monthIndex >= (d.pending?.renew?.expires ?? d.expires) })];
 }
 
 function agreement(s: GameState, d: Desk) {

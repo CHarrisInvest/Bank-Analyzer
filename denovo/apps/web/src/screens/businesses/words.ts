@@ -1,0 +1,182 @@
+/**
+ * What the Businesses screens say of a line of business and of one the bank has: the engine's keys, reasons and dates in
+ * words (`ui/businesses.json`). No key, number of a case or code of the engine passes through here: one with no word of
+ * its own gets the plain sentence for the rest.
+ */
+import { addOnsUi, businessCatalogUi, businessesUi } from '@denovo/config';
+import { formatMoneyFull } from '@denovo/ui';
+import type { EngineApi } from '../../engine/api';
+import { sectionOf } from '../../sections';
+import { monthOfGame } from '../../game-months';
+
+export type BusinessesView = ReturnType<EngineApi['businesses']>;
+export type Business = BusinessesView['cases'][number];
+export type Line = BusinessesView['profiles'][number];
+
+const words = businessesUi;
+/** Money of the businesses comes in cents. */
+export const dollars = (cents: number): string => formatMoneyFull(cents / 100, { cents: false });
+
+export const catalogPath = '/play/businesses/catalog';
+export const addOnsPath = '/play/businesses/add-ons';
+export const activePath = '/play/businesses/active';
+export const pagePath = '/play/businesses/line';
+/** The link to a line in the catalog, to a step of the trees of add-ons, and to a business's own page. */
+export const catalogLink = (line: string): string => `#${catalogPath}?line=${line}`;
+export const stepLink = (step: string): string => `#${addOnsPath}?step=${step}`;
+export const pageLink = (id: number): string => `#${pagePath}/${id}`;
+/** The steps by which a line is started, opened on one of its ways. */
+export const startPath = '/play/businesses/start';
+export const startLink = (line: string, way?: Line['modes'][number]): string => `#${startPath}/${line}${way ? `?way=${way}` : ''}`;
+/** The page a link leads to, by name: a line of the catalog, a step of the trees of add-ons, or a tab with its section. */
+export function placeOf(link: string): string {
+  const [path = '', query] = link.replace(/^#/, '').split('?');
+  if (path === catalogPath && query) return lineName(query.replace(/^line=/, ''));
+  if (path === addOnsPath && query) return stepName(query.replace(/^step=/, ''));
+  const section = sectionOf(path), tab = section?.tabs.find((one) => one.to === path);
+  return section && tab ? (section.tabs.length > 1 && tab.label !== section.label ? `${tab.label} under ${section.label}` : section.label) : 'that page';
+}
+
+export const lineName = (line: string): string => words.lines[line]?.name ?? 'Another line of business';
+/** A step of the trees of add-ons: a line of business under its own name, anything else under the one it has there. */
+export const stepName = (step: string): string => addOnsUi.steps[step]?.name ?? lineName(step);
+/** The line of the catalog that opens a product, where nothing else does. */
+export const lineOfProduct = (product: string): string | null => words.products[product] ?? null;
+
+export function stageOf(c: Business): { readonly name: string; readonly says: string } {
+  if (c.status === 'runoff' && c.standing.finished) return words.finished;
+  return c.status === 'effective' && !c.standing.opened ? words.unopened : words.stages[c.status];
+}
+
+/** Who owns a line, or would: the catalog gives each line one owner. */
+export const ownerOf = (view: Pick<BusinessesView, 'profiles'>, line: string): Line['entity'] => view.profiles.find((profile) => profile.id === line)?.entity ?? 'bank';
+
+export interface Dated {
+  readonly what: string;
+  /** The month of the game it falls in; null where it has no date. */
+  readonly month: number | null;
+}
+
+/** What a review is of: a license by what it allows, where it is no plain one. */
+export const reviewName = (line: string, kind: keyof typeof words.reviews): string => (kind === 'license' ? businessCatalogUi.registrations[line] : undefined) ?? words.reviews[kind];
+
+/** The next date of a business, as "It may open" and its month. */
+export function nextOf(c: Business, now: number): Dated | null {
+  const { next, refusal } = c.standing;
+  if (refusal && refusal.again > now) return { what: 'It may be proposed again', month: refusal.again };
+  if (!next) return null;
+  if (next.what === 'review') return { what: next.review ? reviewName(c.terms.line, next.review) : words.stages.review.name, month: next.month };
+  const past = next.month <= now && (next.what === 'license' || next.what === 'agreement');
+  return { what: past ? words.past[next.what as 'license' | 'agreement'] : words.next[next.what], month: next.month };
+}
+
+const NEEDS = 'Requires active ';
+/** The line another waits for, by the bar the engine gives; null where the bar is of another kind. */
+export const lineNeeded = (bar: string): string | null => (bar.startsWith(NEEDS) && words.lines[bar.slice(NEEDS.length)] ? bar.slice(NEEDS.length) : null);
+const GONE = 'Closed for good ';
+/** The line it works through that the bank closed for good; null where the bar is of another kind. */
+export const lineGone = (bar: string): string | null => (bar.startsWith(GONE) && words.lines[bar.slice(GONE.length)] ? bar.slice(GONE.length) : null);
+/** A bar of the engine's in words, or null where it is none the game knows. */
+export function barKnown(bar: string): string | null {
+  const known = words.bars.find((entry) => entry.code === bar);
+  if (known) return known.says;
+  const gone = lineGone(bar), line = gone ?? lineNeeded(bar);
+  return line ? (gone ? words.goneLine : words.needsLine).replace('{line}', words.inSentence[line] ?? lineName(line)) : null;
+}
+export const barText = (bar: string): string => barKnown(bar) ?? words.unknownBar;
+/** What bars a business, each thing once. */
+export const barsOf = (c: Business): string[] => (c.standing.finished ? [] : [...new Set([...c.standing.bars, ...c.bars].map(barText))]);
+
+const reasonOf = (reason: string): { readonly says: string; readonly about: 'people' | 'work' | 'room' } | null =>
+  reason === '' ? null : (words.reasons.find((entry) => entry.code === reason) ?? { says: reason in words.stages ? 'It was not open during that month.' : words.unknownReason, about: 'work' });
+/** Why it took nothing new in the month last closed, or nothing where it was free to. */
+export const reasonText = (reason: string): string | null => reasonOf(reason)?.says ?? null;
+
+export interface AnswerRow {
+  readonly asks: 'Allowed' | 'Funded' | 'Staffed' | 'Working' | 'Room for more';
+  readonly answer: 'Yes' | 'No' | 'Not yet';
+  readonly why: string;
+}
+
+/** People of full-time equivalent, as a sentence's subject. */
+export const peopleText = (people: number): string => (people === 1 ? '1 person' : `${Number(people.toFixed(1)).toLocaleString('en-US')} people`);
+
+/** The five questions of a business at work, each with its reason: may it, is it paid for, is it staffed, does it run, can it take more. */
+export function answersOf(view: Pick<BusinessesView, 'cases' | 'profiles'>, c: Business): AnswerRow[] {
+  const { standing } = c;
+  if (standing.finished) return [];
+  const { close, opened } = standing, joins = close?.people ? null : standing.joins;
+  // An add-on has no people or books of its own: it stands as the desk it is part of does.
+  const host = view.cases.find((other) => other.id === standing.host);
+  const held = host && opened ? host.constraints : c.constraints;
+  const reason = reasonOf(close?.reason ?? '');
+  const row = (asks: AnswerRow['asks'], answer: AnswerRow['answer'] | boolean, why: string): AnswerRow => ({ asks, answer: answer === true ? 'Yes' : answer === false ? 'No' : answer, why });
+
+  const allowed = (): AnswerRow => {
+    const bars = barsOf(c);
+    if (c.status === 'effective') {
+      if (bars.length) return row('Allowed', false, bars.join(' '));
+      return c.pending ? row('Allowed', false, words.pending[c.pending]) : row('Allowed', true, 'Every approval is in hand, and nothing bars it.');
+    }
+    // Cleared is what the game itself would start again, and nothing less. What stands is listed under this with where each is mended.
+    if (c.status === 'suspended') return row('Allowed', false, c.pending ? words.pending[c.pending] : standing.restart?.open ? 'What stopped it is cleared. It waits to be restarted.' : 'It is stopped, and cannot be started again yet.');
+    return row('Allowed', c.status === 'runoff' ? false : 'Not yet', [words.stages[c.status].says, ...bars].join(' '));
+  };
+  const funded = (): AnswerRow => {
+    if (!opened)
+      return row('Funded', 'Not yet', `${c.exposure > 0 ? `Setting it up costs ${dollars(c.exposure)}, which has not been paid.` : 'Its owner has not set it up.'}${ownerOf(view, c.terms.line) !== 'bank' && !c.entity ? ' The company has no capital yet.' : ''}`);
+    if (close && close.unpaid > 0) return row('Funded', false, `It could not pay ${dollars(close.unpaid)} of its last month’s bills.`);
+    // Set up and with no month played yet, it has every payment it was to have: its lines read their cash from a month's close.
+    if (!close && !host) return row('Funded', true, 'It is set up and paid for.');
+    return held.funding ? row('Funded', true, close ? 'It is set up, and its bills are paid.' : 'It is set up and paid for.') : row('Funded', false, 'It has less cash than its work calls for.');
+  };
+  const staffed = (): AnswerRow => {
+    if (!opened) return row('Staffed', 'Not yet', 'It hires once it is set up.');
+    if (host) return row('Staffed', held.staffing, held.staffing ? `It shares the people of the business it is part of, ${lineName(host.terms.line)}.` : `It shares the people of the business it is part of, ${lineName(host.terms.line)}, which has too few.`);
+    if (!close) return row('Staffed', 'Not yet', 'Its first month has not been played.');
+    if (held.staffing) return row('Staffed', true, close.people > 0 ? `${peopleText(close.people)} worked there in the month last closed.` : 'The outside company brings the people.');
+    if (joins !== null) return row('Staffed', 'Not yet', `Its first people start in ${monthOfGame(joins)}.`);
+    if (reason?.about === 'people') return row('Staffed', false, reason.says);
+    return row('Staffed', false, close.people > 0 ? `${peopleText(close.people)} worked there in the month last closed, fewer than it needs.` : c.status === 'runoff' ? 'Its people have left.' : 'Nobody works there.');
+  };
+  const working = (): AnswerRow => {
+    if (!opened) return row('Working', 'Not yet', 'It starts once it is set up.');
+    if (standing.interrupted) return row('Working', false, standing.down.length ? `${standing.down.join(' and ')}, on which it relies, ${standing.down.length === 1 ? 'is' : 'are'} down.` : 'An incident at the bank interrupted its work.');
+    if (!close) return row('Working', 'Not yet', 'Its first month has not been played.');
+    if (joins !== null && c.status === 'effective') return row('Working', 'Not yet', 'It starts work when its first people do.');
+    if (reason?.about === 'work') return row('Working', false, reason.says);
+    if (held.operational || (reason?.about === 'room' && (held.staffing || close.people > 0))) return row('Working', true, 'It runs, and nothing interrupts it.');
+    if (close.systems === false) return row('Working', false, 'The bank’s digital platform is below the tier it needs.');
+    if (close.compliance === false) return row('Working', false, 'The bank’s compliance programs are too weak for it.');
+    if (c.status === 'suspended') return row('Working', false, 'It serves the customers it has and takes nothing new.');
+    return row('Working', false, reason || !held.staffing ? 'It cannot work until its people start.' : words.unknownReason);
+  };
+  const before = [allowed(), funded(), staffed(), working()];
+  const room = (): AnswerRow => {
+    if (c.status === 'runoff') return row('Room for more', false, 'It takes nothing new.');
+    if (!opened) return row('Room for more', 'Not yet', 'It takes customers once it is set up.');
+    if (reason?.about === 'room') return row('Room for more', false, reason.says);
+    const missing = before.filter((entry) => entry.answer !== 'Yes');
+    if (missing.length) return row('Room for more', missing.some((entry) => entry.answer === 'No') ? false : 'Not yet', 'It takes nothing new until every answer above is yes.');
+    if (host ? held.intake : c.constraints.intake) return row('Room for more', true, 'It can take on more business.');
+    return row('Room for more', false, 'Its plan, its people or its cash left no room for new business in the month last closed.');
+  };
+  return [...before, room()];
+}
+
+/** What a business waits for, the dated things first. */
+export function waitsOf(c: Business, now: number): Dated[] {
+  const { standing } = c;
+  if (standing.finished) return [];
+  const list: Dated[] = [];
+  if (c.pending) list.push({ what: words.pending[c.pending], month: now });
+  if (c.status === 'review') for (const review of c.reviews) if (review.granted === null) list.push({ what: reviewName(c.terms.line, review.kind), month: review.due });
+  const filed = c.relicensing?.at(-1);
+  if (filed?.granted === null) list.push({ what: 'The renewal of its license', month: filed.due });
+  const next = nextOf(c, now);
+  if (next && standing.next?.what !== 'review') list.push(next);
+  if (c.status === 'effective' && !standing.opened && !c.pending) list.push({ what: `Its owner is to pay ${dollars(c.exposure)} to set it up`, month: null });
+  if (c.status === 'suspended' && !c.pending) list.push({ what: 'It is to be restarted, or wound down', month: null });
+  if (c.status === 'expired' && !c.pending) list.push({ what: 'Its approval is to be renewed, or the proposal withdrawn', month: null });
+  return list.sort((a, b) => (a.month ?? Infinity) - (b.month ?? Infinity));
+}

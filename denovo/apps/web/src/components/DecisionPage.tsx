@@ -1,7 +1,8 @@
-import { economyUiConfig, guidanceConfig } from '@denovo/config';
-import { Button, Delta, formatMoney } from '@denovo/ui';
+import { economyUiConfig, guidanceConfig, type GuidanceTopic } from '@denovo/config';
+import { Button, Delta, formatMoney, SegmentedControl } from '@denovo/ui';
 import { useEffect, type ReactNode } from 'react';
 import { changeInClosure, forecastResult } from '../forecast-result';
+import { BusinessEffect } from './BusinessEffect';
 import { EarningsBridge } from './EarningsBridge';
 import { monthName } from '../labels';
 import { useGame } from '../state/game';
@@ -22,10 +23,21 @@ export interface DecisionPageProps {
   readonly applyLabel: string;
   readonly onApply: () => void;
   readonly onReset: () => void;
+  /** What the panel explains where that is no topic of the guidance config: a term of a launch has its words beside its bounds. */
+  readonly guidance?: GuidanceTopic | undefined;
+  /** What takes the place of the bar that applies and discards, on a screen of several steps. */
+  readonly bar?: ReactNode;
+  /** Whether leaving or continuing would lose what the player has drafted: where the draft is dirty, unless a screen says otherwise. */
+  readonly unsaved?: boolean;
   /** What the draft would do that the twelve-month projection does not show (what a hedge does to the measures of interest-rate risk): set under the projection. */
   readonly preview?: ReactNode;
   readonly children: ReactNode;
 }
+
+const HORIZONS = [
+  { value: '1', label: '12 months' },
+  { value: '5', label: '5 years' },
+];
 
 /** A change in a ratio, in percentage points. */
 const points = (value: number) => `${value > 0 ? '+' : value < 0 ? '−' : ''}${Math.abs(value * 100).toFixed(2)} pts`;
@@ -42,13 +54,13 @@ function Effect({ label, value, text, good }: { readonly label: string; readonly
 }
 
 /** A screen of controls with its guidance beside it and one action that puts the draft in force. */
-export function DecisionPage({ topic, topicLabel, impact, dirty, problem, applyLabel, onApply, onReset, preview, children }: DecisionPageProps) {
+export function DecisionPage({ topic, topicLabel, impact, dirty, problem, applyLabel, onApply, onReset, guidance: told, bar, unsaved = dirty, preview, children }: DecisionPageProps) {
   const shell = useGame((s) => s.shell);
-  const guidance = guidanceConfig.controls[topic];
+  const guidance = told ?? guidanceConfig.controls[topic];
   const closed = shell?.status !== 'active';
   const setPendingDraft = useGame((s) => s.setPendingDraft);
   // Continue asks before playing a month over changes that have not been applied.
-  const pending = dirty && !closed;
+  const pending = unsaved && !closed;
   useEffect(() => {
     setPendingDraft(pending ? applyLabel : null);
     return () => setPendingDraft(null);
@@ -64,17 +76,19 @@ export function DecisionPage({ topic, topicLabel, impact, dirty, problem, applyL
     <div className={styles.page}>
       <div className={styles.controls}>
         {children}
-        <div className={styles.bar}>
-          <p className={styles.barNote} role="status">
-            {shell?.status === 'removed' ? 'The board removed the CEO. Settings are read-only.' : closed ? 'The bank is closed. Its settings can no longer be changed.' : problem ? problem : dirty ? `Not yet in force. Select ${applyLabel} to apply these changes to ${shell ? monthName(shell.month) : 'the coming month'}.` : 'No changes to apply.'}
-          </p>
-          <Button onClick={onReset} disabled={!dirty}>
-            Discard changes
-          </Button>
-          <Button variant="primary" onClick={onApply} disabled={!dirty || Boolean(problem) || closed}>
-            {applyLabel}
-          </Button>
-        </div>
+        {bar ? <div className={styles.bar}>{bar}</div> : (
+          <div className={styles.bar}>
+            <p className={styles.barNote} role="status">
+              {shell?.status === 'removed' ? 'The board removed the CEO. Settings are read-only.' : closed ? 'The bank is closed. Its settings can no longer be changed.' : problem ? problem : dirty ? `Not yet in force. Select ${applyLabel} to apply these changes to ${shell ? monthName(shell.month) : 'the coming month'}.` : 'No changes to apply.'}
+            </p>
+            <Button onClick={onReset} disabled={!dirty}>
+              Discard changes
+            </Button>
+            <Button variant="primary" onClick={onApply} disabled={!dirty || Boolean(problem) || closed}>
+              {applyLabel}
+            </Button>
+          </div>
+        )}
       </div>
       <aside className={styles.guide} aria-label="Guidance" tabIndex={0}>
         <h2>{topicLabel}</h2>
@@ -90,13 +104,20 @@ export function DecisionPage({ topic, topicLabel, impact, dirty, problem, applyL
           </>
         ) : null}
         <h3>Projected effect of your changes</h3>
-        {dirty && !problem && !closed ? <p className={styles.muted}>Draft versus applied settings on the same consensus path. Competition is held fixed and some shocks are excluded.</p> : null}
+        {dirty && !problem && !closed && !impact.refused ? <p className={styles.muted}>Draft versus applied settings on the same consensus path. Competition is held fixed and some shocks are excluded.</p> : null}
+        {impact.horizon && dirty && !problem && !closed ? (
+          <div className={styles.horizon}>
+            <SegmentedControl label="How far ahead" value={String(impact.horizon.years)} onValueChange={(years) => impact.horizon?.show(years === '5' ? 5 : 1)} options={HORIZONS} />
+          </div>
+        ) : null}
         {!dirty ? (
           <p className={styles.muted}>Change a setting to see what it would do over the next 12 months.</p>
         ) : problem ? (
           <p className={styles.muted}>Fix the entry marked on the left to see a projection.</p>
         ) : impact.retry ? (
           <p role="alert">Preview unavailable. <Button onClick={impact.retry}>Retry preview</Button></p>
+        ) : impact.refused ? (
+          <p role="status" className={styles.warning}>This would be refused. {impact.refused}</p>
         ) : !view ? (
           <p role="status" className={styles.muted}>{impact.pending ? 'Calculating' : 'No projection is available.'}</p>
         ) : (
@@ -126,14 +147,21 @@ export function DecisionPage({ topic, topicLabel, impact, dirty, problem, applyL
               <Effect label="Cash to deposits at the end" value={liquidity} text={view.hasDepositBase ? points(liquidity) : '—'} good="none" />
             </dl>
             <p className={styles.muted}>Ratios change in percentage points. A dash means a missing base.</p>
+            {impact.businesses ? <BusinessEffect impact={impact.businesses} launch={impact.launch ?? null} /> : null}
           </div>
         )}
         {preview}
-        {dirty && !closed && !problem ? (
+        {dirty && !closed && !problem && !impact.refused ? (
           <details>
             <summary>Consensus forecast limits</summary>
             <p>{economyUiConfig.notes.forecast}</p>
           </details>
+        ) : null}
+        {guidance?.peers ? (
+          <>
+            <h3>Other banks</h3>
+            <p>{guidance.peers}</p>
+          </>
         ) : null}
         {guidance?.risks ? (
           <>

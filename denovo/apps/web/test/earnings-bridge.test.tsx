@@ -11,7 +11,8 @@ const flat: ImpactView = {
   noninterestExpense: 0, incomeTax: 0, depositFees: 0, releaseBenefit: 0,
   loans: 0, deposits: 0, leverageRatio: 0, netInterestMargin: null, cashToDeposits: 0, hasDepositBase: false,
 };
-const show = (change: Partial<ImpactView>) => renderToStaticMarkup(<EarningsBridge view={{ ...flat, ...change }} />);
+// A signed figure is held together at a line's end by a span of its own: what is asked here is the text.
+const show = (change: Partial<ImpactView>) => renderToStaticMarkup(<EarningsBridge view={{ ...flat, ...change }} />).replace(/<span class="[^"]*whole[^"]*">([^<]*)<\/span>/g, '$1');
 
 it('shows the signed earnings side of all six changes in cents, separating memo amounts', () => {
   const html = show({ netIncome: 8.01, driver: 'incomeTax', netInterestIncome: 1, provision: 2, noninterestIncome: 3,

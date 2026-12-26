@@ -9,13 +9,13 @@ import {earn,meanPart,openFiles,reserveOf,sum} from './title-company-book';
 import type {Desk} from './title-company';
 
 /** A case of the study: files closed a month in an ordinary year, the part of them that refinances, the fee, whether it sells policies, and a year of dearer money. */
-export interface TitleQuote {files:number;refi:number;price:ClosingPrice;sells:boolean;stress:boolean}
+export interface TitleQuote {files:number;refi:number;price:ClosingPrice;sells:boolean;stress:boolean;/** What the company keeps of its income where a partner's office does the work (`partnerPart`, `standing`). Its own office leaves it out. */share?:number}
 /** What it stands on: the bank's common costs charged to it a month, its setup, and what its owner has free. */
 export interface TitleResources {shared:number;setup:number;cash:number}
 /** What a file leaves after its own costs and the average of its mistakes, cents. */
 export function perFile(c:Catalog,x:TitleQuote){
  const q=c.config.titleCompany,paid=earn(c.config,[1,0],x.price,x.sells).income*(1-x.refi)+earn(c.config,[0,1],x.price,x.sells).income*x.refi;
- return paid-q.search-q.closing-q.errors.odds*(x.stress?q.study.errors:1)*meanPart(c.config,x.sells);
+ return (x.share===undefined?paid-q.search-q.closing:paid*x.share)-q.errors.odds*(x.stress?q.study.errors:1)*meanPart(c.config,x.sells);
 }
 /**
  * Costs it carries at each number of files a month, one closer more for every `files` of them: every place where a
@@ -23,10 +23,10 @@ export function perFile(c:Catalog,x:TitleQuote){
  */
 export function studyTitleCompany(c:Catalog,r:TitleResources,x:TitleQuote){
  const q=c.config.titleCompany,a=q.study,unit=perFile(c,x),closer=Math.round(q.salary*c.config.staffing.pay.loading/YEAR);
- const month=(n:number)=>n*unit-Math.max(1,Math.ceil(n/q.files))*closer-q.platform.own-q.review-r.shared;
- const curve=Array.from({length:a.most+1},(_,files)=>({files,annual:round(YEAR*month(files))}));
+ const partner=x.share!==undefined,month=(n:number)=>n*unit-(partner?q.platform.partner:Math.max(1,Math.ceil(n/q.files))*closer+q.platform.own)-q.review-r.shared;
+ const curve=Array.from({length:(partner?q.partner:a.most)+1},(_,files)=>({files,annual:round(YEAR*month(files))}));
  const crossings=curve.flatMap((to,i)=>{const from=curve[i-1];return from&&from.annual>=0!==to.annual>=0?[{from:from.files,to:to.files,up:to.annual>=0}]:[];});
- const volume=x.stress?x.files*a.quiet:x.files,rate=c.config.tax.federalRate+c.config.tax.stateRate;
+ const volume=Math.min(partner?q.partner:Infinity,x.stress?x.files*a.quiet:x.files),rate=c.config.tax.federalRate+c.config.tax.stateRate;
  let total=-r.setup,trough=total,lastLoss=0,taxed=0;
  for(let m=1;m<=a.horizon;m++){
   const pretax=month(volume*Math.min(1,m/a.ramp));
