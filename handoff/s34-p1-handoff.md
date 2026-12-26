@@ -119,7 +119,7 @@ By reading, all of these read the stored position, so all follow: prompt correct
 | `owned-company-bills.test.ts`; `desk-orders.test.ts`, the swaps office of ten years (set again later, below) | A row may stand below nothing |
 | `shocks-parts.test.ts`, "one kept by itself…" | No rule: it moves a loan's stage by hand and must move what it has missed too. **Please confirm** |
 
-**Joined with Stage 33 as committed (ff190407)**, by a merge, 26 Dec 2026. Against it `denovo/` differs by this part alone, and `docs/` not at all. All 16 `shocks-*` files and `insurer-catastrophe` pass with the repairs; no figure of theirs moves. There is no folder of fixtures in `packages/sim/test`, so `probes/golden-on-stage-33.json` is for the coordinator to keep with Stage 34's records; the comments in the two test files name it.
+**Joined with Stage 33 as committed (ff190407)**, by a merge, 26 Dec 2026. Against it `denovo/` differs by this part alone, and `docs/` not at all. All 16 `shocks-*` files and `insurer-catastrophe` pass with the repairs; no figure of theirs moves. The merge had lost Stage 33's newest test in `shocks-credit.test.ts`; it is put back. There is no folder of fixtures in `packages/sim/test`, so `probes/golden-on-stage-33.json` is for the coordinator to keep with Stage 34's records; the comments in the two test files name it.
 
 ### Older results set again on Stage 33 (the owner's word in chat, 25 Dec 2026)
 The 15 files that hold an older result, as Stage 33 leaves them, were run with every assertion on four trees: Stage 33 (all 271 tests pass), with repair 1, with repairs 1 and 2, and with all of it. **Repairs 1 and 2 move every figure. Repairs 3 and 4 and the corrections move none, but the ten-year swaps office (repair 4). Nothing moves for another reason**, so nothing is left alone but the long games below. Each figure has a dated comment with Stage 33's as the old one and repair 1's alone. No assertion is weakened or dropped.
@@ -209,6 +209,13 @@ Cents where money. A row of a list has no name of its own; lists run in their or
 | wealth-corrections | denominates six portable clients in households wit… |  | 0.02799626 | 0.027995052523859924 | 0.027995080866020292 | 0.027995080866020292 |
 | wealth-corrections | denominates six portable clients in households wit… |  | 20.75205005 | 20.752036557157258 | 20.751997795044357 | 20.751997795044357 |
 | wealth-corrections | denominates six portable clients in households wit… |  | 0.02799626 | 0.027995052523859934 | 0.027995080866020296 | 0.027995080866020296 |
+| data-services-study | keeps each miss of the bands with its cause | accounts | 251854 | 251854 | 251837 | 251837 |
+
+The last was found by the full suite (GitHub, run 51869011887) and set on 26 December 2026. Repair 2 alone moves it.
+
+**One older test still fails, and is no recorded figure: `syndication-lifecycle.test.ts` 606.** It reckons the marked-down price itself, `Math.round(indication * 0.7)`, from a price already rounded, and expects the engine's to the cent. The engine (`businesses/economics.ts` 125) marks down the exact price and rounds once. The two may differ by a cent (at most 0.85 before the test rounds). Repair 2 moves the price to one where they do: 7,300,685 against 7,300,686. No rule is wrong and there is no figure to set. The mend I recommend is to hold the two within 0.85 of a cent, `Math.abs(v.sale.adverse - v.sale.indication * (1 - cycleDiscount))`, as `capital-markets-exit.test.ts` 188 does within 1. It loosens an assertion by a rounding, which the approval of the older figures does not cover, so it is put to the owner.
+
+`probes/exact-figures.py` lists the test files that play a game, hold an expectation to a figure of five digits or more, and were not run at each step: 160 files. It goes by text, so most of what it names are inputs or figures worked by hand. None fails with the repairs in that run of the full suite.
 
 ### The long games set again, and the versions raised (the owner's word in chat, 26 Dec 2026)
 The brief forbade both, so they were put to the owner, who said to handle them as recommended. In a commit of their own.

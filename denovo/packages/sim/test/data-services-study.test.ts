@@ -90,10 +90,11 @@ it('keeps each miss of the bands with its cause',()=>{
  }
  // They are the slowest pace, or a low price, or both under stress. The usual pace at the usual price recovers.
  expect(kept.filter(x=>!x.stress).every(x=>x.price===.85&&x.requests===4)).toBe(true);
- // One miss there: with the subsidiary weighing the pools too, by revenue, it needs 251,854 accounts, 1,854 over the band. By risk weight it is inside.
+ // One miss there: with the subsidiary weighing the pools too, by revenue, it needs 251,837 accounts, 1,837 over the band. By risk weight it is inside.
  const base=rows.filter(r=>r.z.x.price===1&&r.z.x.requests===7&&!r.z.x.stress);
  expect(base.map(r=>[r.basis,r.bands.accounts,r.bands.months])).toEqual([['own','within','within'],['revenue','within','within'],['rwa','within','within'],['wouldRevenue','above','within'],['wouldRwa','within','within']]);
- expect(need(base[3]).z.first).toBe(251854);
+ // 2026-12-26, Stage 34, repair 2 (a borrower who catches up pays all the interest missed): was 251854, and still is with repair 1 alone.
+ expect(need(base[3]).z.first).toBe(251837);
 });
 it('answers at an unattainable price that no volume pays',()=>{
  const r=of('own'),poor={...c,config:{...c.config,dataServices:{...c.config.dataServices,price:{...c.config.dataServices.price,account:80}}}},z=studyServices(poor,r,{price:.85,requests:7,stress:true});
