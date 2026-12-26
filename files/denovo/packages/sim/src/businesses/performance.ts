@@ -80,10 +80,9 @@ export interface PerformanceBooks {
 export interface PerformanceView {
   readonly why: null;
   readonly companies: readonly PerformanceBooks[];
+  /** The first and the last month told: fewer than the span has where the quarter or the year is not over, or the books began later. */
   readonly from: number;
   readonly to: number;
-  /** Fewer months than the span has: the quarter or the year is not over, or the bank or the company was not there yet. */
-  readonly partial: boolean;
   readonly cut: PerformanceCut;
   readonly rows: readonly PerformanceRow[];
   readonly totals: PerformanceFigures;
@@ -111,7 +110,6 @@ export interface PerformanceGap {
   readonly companies: readonly PerformanceBooks[];
 }
 
-const WIDTH: Readonly<Record<PerformanceSpan, number>> = { month: 1, quarter: 3, ytd: 0, trailing: 12, year: 12 };
 const UNASSIGNED = ['legacy', 'tax'];
 const PART = /^(business|affiliate|referrals|filing)\.(\d+)$/;
 const MONEY = ['interestIncome', 'interestExpense', 'fees', 'gains', 'ftp', 'provision', 'direct', 'allocated', 'overhead', 'pretax', 'tax', 'net', 'oci', 'cash', 'capital', 'rwa', 'averageBalance'] as const;
@@ -181,7 +179,7 @@ export function performance(parts: EngineParts, s: GameState, { cut, span, books
   });
   const peer = alone === null ? report.peer : null;
   return {
-    why: null, companies, from, to, partial: WIDTH[span] > count, cut, rows, totals: slim(totals),
+    why: null, companies, from, to, cut, rows, totals: slim(totals),
     months: series.map((h) => brief({ month: h.month, ...contribution(h.rows, 1, null) })),
     statement: statement.income.totals.netIncome,
     coe: totals.coe,
