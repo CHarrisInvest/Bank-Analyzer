@@ -77,6 +77,8 @@ describe('the people proposed for a service of a treasury desk at work', () => {
     const { terms } = need(engine.launchProposal(many, 'lockbox', 'build')), one = withTerm(terms, 'route.producers', 1);
     expect(one.route).toMatchObject({ producers: 1, platformCents: 500_000 });
     expect(beyondUsual(one, terms)).toEqual([]);
+    // What they serve is told on the terms as drafted: a year to full pace, and a twelfth of it in the first month.
+    expect(need(engine.launchReview(many, withTerm(terms, 'route.rampMonths', 12)).lane)).toMatchObject({ each: { first: capacity / 12, full: capacity }, team: 24 });
     expect(need(fieldsOf(terms, terms).find((field) => field.path === 'route.producers'))).toMatchObject({ min: 1, max: 500 });
     expect(beyondUsual(withTerm(terms, 'route.platformCents', 500_000), terms)).toEqual(['route.platformCents']);
   });

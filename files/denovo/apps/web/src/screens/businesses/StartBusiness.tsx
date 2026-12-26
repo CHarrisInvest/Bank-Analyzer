@@ -429,7 +429,8 @@ function Launching({ view, profile, line, now, kept, keep, onSigned }: LaunchPro
     if (result.ok) onSigned(view.next);
   };
   const guidance: GuidanceTopic | undefined = typeof topic === 'string' ? undefined : { what: topic.what, affects: topic.affects, peers: launchForm.peers, ...(topic.risks ? { risks: topic.risks } : {}) };
-  const lane = proposal?.lane;
+  // Once it is reckoned, on the terms as drafted: a longer way to full pace serves fewer in the first month.
+  const lane = review?.lane ?? proposal?.lane;
   const Family = FAMILY_TERMS[id] ?? TermFields;
   const form: Omit<TermsProps, 'fields'> | null = draft && { terms: draft.terms, changes, problems: draft.problems, now: now.period, set: change, explain: setTopic, ...(lane?.each && 'producers' in draft.terms.route ? { beside: { 'route.producers': laneText(lane, draft.terms.route.producers) } } : {}) };
   const fields = draft && proposal ? fieldsOf(draft.terms, proposal.terms) : [], drafted = Object.keys(changes).length > 0, unsaved = drafted || money !== null || reached > 0;

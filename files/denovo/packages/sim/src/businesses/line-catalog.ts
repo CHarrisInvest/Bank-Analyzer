@@ -15,6 +15,7 @@ import { submitBusiness } from './lifecycle';
 import { barMet, heldBy, type LineHeld } from './line-history';
 import { exposure, isParent, powers, profile, schedule } from './powers';
 import { leastCapital, proposedTerms } from './proposed-terms';
+import { serviceLane, type ServiceLane } from './service-lane';
 
 type Mode = BusinessTerms['route']['mode'];
 export interface CatalogReview {
@@ -113,11 +114,13 @@ export interface LaunchReview extends CatalogWay {
   } | null;
   /** Months the board's approval stands. */
   readonly approval: number;
+  /** What a service of the treasury desk has to serve, and serves on these terms; null for any other line. */
+  readonly lane: ServiceLane | null;
 }
 export function launchReview(c: Catalog, regional: RegionalModel | null, s: GameState, terms: BusinessTerms): LaunchReview {
   const p = profile(c, terms.line), copy = { ...s }, way = wayOn(c, s, p, terms, barsOn(c, regional, copy, terms)), minute = copy.governance.minutes.slice(s.governance.minutes.length)[0];
   return {
-    ...way, reviews: way.reviews.map((review) => ({ ...review, odds: businessOdds(c, s, review.kind) })), owner: isParent(p) ? 'parent' : 'bank', company: p.entity !== 'bank', approval: c.config.governance.expires,
+    ...way, lane: serviceLane(c, s, p, terms), reviews: way.reviews.map((review) => ({ ...review, odds: businessOdds(c, s, review.kind) })), owner: isParent(p) ? 'parent' : 'bank', company: p.entity !== 'bank', approval: c.config.governance.expires,
     board: minute ? { accepted: minute.accepted, reason: minute.reason, cash: minute.cash, equity: minute.equity, part: minute.proposal.cost / Math.max(1, minute.equity), most: c.config.governance.costLimit } : null,
   };
 }
