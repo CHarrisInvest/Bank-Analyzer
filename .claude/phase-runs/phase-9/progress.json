@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1154,
+  "sequence": 1155,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-26T03:39:22.018Z"
+    "heartbeat": "2026-12-26T03:51:23.083Z"
   },
   "base": "ff19040720e0e5f45a95ecc6f028a99a3c8effe5",
   "candidate": "2ec58c38a4e985f810d971faeac9d4b8877dbe1f",
@@ -6419,6 +6419,13 @@
       "sha256": "1680f65049d7699f27ca3d847f6544c50d1daf814182b2741de5644f9840bbc6"
     },
     {
+      "path": "s34-rest-260351.txt",
+      "mode": "100644",
+      "blob": "4734261d306a9b5d4b6a338f4dd8e5d6bf36b955",
+      "bytes": 319230,
+      "sha256": "01e4c0f9c40507895b8aa67772cbbf7c5bfdecdf643a27e13d8efce56aba14b1"
+    },
+    {
       "path": "s34-rest-n1.patch.txt",
       "mode": "100644",
       "blob": "28a1a537fdd3062f63d54759ee29aafd7fd55485",
@@ -6438,6 +6445,13 @@
       "blob": "26304fff4484a0b9f180bea40782fafc02075537",
       "bytes": 568,
       "sha256": "75f1f50fa9d67e7d1457a7b9aa8051fc45a63b05903f64431c740c915b63b5b4"
+    },
+    {
+      "path": "s34-rest-recheck-2.md",
+      "mode": "100644",
+      "blob": "ea81f5f295725a08d6cee4cc7e149a00d1be57aa",
+      "bytes": 1162,
+      "sha256": "715a073efcff4d8c749529b5afe1ae8de149e3c3f61a28bdf3f8af19a52102f0"
     },
     {
       "path": "s34-rest-records-handoff.md",
@@ -6487,6 +6501,13 @@
       "blob": "c7ea6c8af26541611da2505932664105638c539f",
       "bytes": 13689,
       "sha256": "1709fc61613dcb761111ce6c6d12500afb1975e7a0adce96e47955a6a47db3d4"
+    },
+    {
+      "path": "s34-round-2b.patch.txt",
+      "mode": "100644",
+      "blob": "5f82feee28b94dd35da138bf9302215ea972a894",
+      "bytes": 17111,
+      "sha256": "e47ecc519b84bb351e4a891a4388a2f0ea78ee96e9a29f457bd2f2c8248756f5"
     },
     {
       "path": "s34-session-brief-a.md",
@@ -6991,7 +7012,8 @@
       "Stage 34 U8 at 16829454: group-shocks (16 tests) and the long run (s34-u8-handoff.md, s34-u8.patch.txt); the agency's stop shown on 3f4ddab too, so older than the stage.",
       "Owner, 26 December 2026, about 02:57 UTC, on nine lines at work: \"The timing might just have to be accepted unless speed improvement won't impact the simulation, integrity, or quality.\" (owner-on-speed-large-groups.md). No budget is changed; Stage 36 asks how its acceptance check is to read.",
       "Owner, 26 December 2026, about 03:12 UTC: the agency's stop is mended by U4's session and abl's 36-month scene stands (owner-answer-agency-crash-abl.md).",
-      "Owner, 26 December 2026, about 03:22 UTC: the crash fix and the two small fixes approved in the orders builder's own chat (owner-answer-orders-chat.md)."
+      "Owner, 26 December 2026, about 03:22 UTC: the crash fix and the two small fixes approved in the orders builder's own chat (owner-answer-orders-chat.md).",
+      "Owner, 26 December 2026, 03:19:32 UTC, in the orders builder's chat: his words in owner-answer-orders-chat-words.md."
     ],
     "assumptions": [],
     "reviewFindings": [
@@ -7026,7 +7048,9 @@
       "Stage 34, the rest, full review on 7d4d7610: R1 PASS; R2 FAIL on one small finding, a restart accepted and then blocked (s34-full-review.md). Round 1 of 2 sent to U4's session.",
       "Stage 34, found by U8's long run: the game stops when an agency is suspended after the lock in a month of renewals (s34-u8-agency-stop.md); mended in round 1.",
       "Stage 34, the rest, R2's recheck of d729e090: all PASS but the tax due at a quarter's end in purseOf, one line (s34-rest-recheck-1.md). Round 2 of 2, with the agency's stop.",
-      "Stage 34, the rest, round 2, first half: the agency's stop mended in 9b5b9b1b (s34-round-2a.patch.txt); the tax at a quarter's end and the trust add-ons follow in one commit."
+      "Stage 34, the rest, round 2, first half: the agency's stop mended in 9b5b9b1b (s34-round-2a.patch.txt); the tax at a quarter's end and the trust add-ons follow in one commit.",
+      "Stage 34, the rest, round 2 complete: 9b5b9b1b and fb44a76f (s34-round-2b.patch.txt); joined with records as tree 7c11ef06; last recheck by R2 and the fresh final review under way.",
+      "Stage 34, the rest, R2's last recheck of fb44a76f: PASS, and PASS for its part (s34-rest-recheck-2.md)."
     ],
     "openItems": [
       "Every open item of STATUS with the destination written there; for Stage 34: 31, 37, 42, 48, 49, 50.",
@@ -7061,8 +7085,8 @@
     "ciCheck": null,
     "nextAction": "Two reviewers; GitHub; the owner on the older tests; one batch of corrections; fresh last review; final checks; two commits; STOP. Stage 35 is not begun."
   },
-  "parent": "e9d52fd4275c288168d032cf131b0dbbdd335666",
+  "parent": "2276b56c5b492aa6e5298088ea25a3f28ffdd311",
   "event": "save",
-  "nonce": "8352493a-6eda-4181-8891-73a5072e02d4",
-  "recordedAt": "2026-12-26T03:39:22.018Z"
+  "nonce": "9fce69b3-afed-4820-b4a4-31c975c64601",
+  "recordedAt": "2026-12-26T03:51:23.083Z"
 }

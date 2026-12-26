@@ -1,0 +1,5 @@
+# Stage 34, the rest: R2's last recheck, of fb44a76f, 26 December 2026, 03:42 UTC: PASS on both points and for its part
+A. Tax due at a quarter's end, floor just under the bank's liquid share, eight quarter ends each: with $2,000,000 due and no room 0 of 8 signed (before: 8 signed, none settled); $1,000,000 the same 0 of 8; with room left after the tax 8 of 8 signed, 8 and 7 settled (the one stopped by the floor as the month was played, tax posted by hand). A cent under the room accepted and a cent over refused, 16 of 16.
+B. An add-on asks after its desk: `estate` in month 34 now refused, nothing logged. Every refused restart signed again with the question skipped: none ran on. 14 pairs of add-on and desk: an ordinary close accepted; restart first, then the close refused that month and accepted the month after, 14 of 14; close first, then the restart refused, the add-on can still close. restart-lock and orders-bank-purse 61 of 61.
+Small, no finding: a renewal signed first and the desk told to close after are both accepted, and the renewal lapses at the lock.
+Not covered: integratedPayables itself; 9b5b9b1b; the whole suite, types, lint, speed.

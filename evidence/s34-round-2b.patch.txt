@@ -1,0 +1,203 @@
+diff --git a/denovo/packages/sim/bin/every-line.ts b/denovo/packages/sim/bin/every-line.ts
+index 24602e5c..18f9dbbf 100644
+--- a/denovo/packages/sim/bin/every-line.ts
++++ b/denovo/packages/sim/bin/every-line.ts
+@@ -1,6 +1,7 @@
+ /** Every line of the catalog, each opened as its own worked example opens it: for what holds of all of them alike. No shipped data. */
+ import type {createEngine,GameState} from '../src/index';
+-import {LINES} from './company-lines';
++import {treasuryModules} from '@denovo/config';
++import {LINES,need} from './company-lines';
+ 
+ type Engine=ReturnType<typeof createEngine>;
+ export interface Open {s:GameState;engine:Engine}
+@@ -29,8 +30,13 @@ export const DESKS:Record<string,()=>Promise<Open>>={
+ };
+ /** Lines that sign the same terms as another and meet the same bars, by the line played in their place. */
+ export const SAME:Record<string,string>={
+- integratedPayables:'treasury',lockbox:'treasury',achOrigin:'treasury',remoteCapture:'treasury',positivePay:'treasury',domesticWire:'treasury',internationalWire:'treasury',reconciliation:'treasury',sweep:'treasury',
++ integratedPayables:'treasury',
+  prepaid_payroll:'baas_sponsor',hsa_custodian:'baas_sponsor',servicing:'mortgage',networking:'privateBanking',localAgency:'protection',
+- estate:'trust',custody:'trust',institutional:'trust',retirement:'trust',collective:'trust',
++};
++/** Lines that are part of another's desk, by that line: played beside it, since what stops it stops them. */
++export const ADDONS:Record<string,string>={...Object.fromEntries(treasuryModules.map(x=>[x,'treasury'])),estate:'trust',custody:'trust',retirement:'trust',collective:'trust',institutional:'custody'};
++export const withAddons:Record<string,()=>Promise<Open>>={
++ treasury:need(DESKS['treasury']),
++ trust:async()=>{const m=await import('./trust'),s=m.openTrust();for(const x of ['estate','custody','institutional','retirement','collective'])m.attach(s,x);return {s,engine:(await import('./treasury')).engine};},
+ };
+ export const COMPANIES=LINES.map(x=>x.id);
+diff --git a/denovo/packages/sim/src/businesses/intake.ts b/denovo/packages/sim/src/businesses/intake.ts
+index ecafaf92..9101193b 100644
+--- a/denovo/packages/sim/src/businesses/intake.ts
++++ b/denovo/packages/sim/src/businesses/intake.ts
+@@ -6,6 +6,7 @@ import {wouldStop as underwritersStop} from './capital-markets';
+ import {servicesBehind} from './data-services';
+ import {wouldStop as insurerStops} from './insurer';
+ import {wouldStop as trustsStop} from './securitization';
++import {profile} from './powers';
+ import {wouldStop as swapsStop} from './swaps';
+ import {wouldStop as syndicationsStop} from './syndications';
+ import {wouldStop as closingsStop} from './title-company';
+@@ -21,7 +22,12 @@ function takesOn(s:GameState,id:number){
+  const e=s.entityBooks,of=<T extends {id:number}>(xs:T[]|undefined)=>xs?.find(d=>d.id===id);
+  return !!(of(e?.communities)?.pending?.takes?.length||of(e?.underwriters)?.pending?.takes?.length||of(e?.swaps)?.pending?.tickets?.length||of(e?.trusts)?.pending?.issue);
+ }
++/** Whether the line an add-on is part of has an order of its own for the month, which would end it or leave it unsettled. */
++function hostGoing(c:Catalog,s:GameState,b:Pick<BusinessCase,'terms'>):boolean{
++ const {addonOf}=profile(c,b.terms.line);
++ return !!addonOf&&s.businesses.cases.some(x=>x.terms.line===addonOf&&x.status==='effective'&&(!!x.pending||hostGoing(c,s,x)));
++}
+ /** Whether a restart, or something new to take on, signed for the month would come to nothing at the lock: asked of each order, and of whatever is signed after it. */
+ export function undone(c:Catalog,s:GameState){
+- return s.businesses.cases.some(b=>(b.pending==='restart'||b.status==='effective'&&!b.pending&&takesOn(s,b.id))&&wouldStop(c,s,b));
++ return s.businesses.cases.some(b=>(b.pending==='restart'||b.status==='effective'&&!b.pending&&takesOn(s,b.id))&&wouldStop(c,s,b)||b.pending==='restart'&&hostGoing(c,s,b));
+ }
+diff --git a/denovo/packages/sim/src/businesses/lifecycle.ts b/denovo/packages/sim/src/businesses/lifecycle.ts
+index 0d609d4a..0e544be9 100644
+--- a/denovo/packages/sim/src/businesses/lifecycle.ts
++++ b/denovo/packages/sim/src/businesses/lifecycle.ts
+@@ -218,6 +218,13 @@ export function log(state: GameState, c: BusinessCase, message: string, red = fa
+ /** Whether the outside company a line depends on has left it: the lock then winds the line down, whatever is signed. */
+ const partnerGone=(state: GameState,c: BusinessCase)=>withdrawn(state,c)||providerDue(state,c)||terminated(state,c);
+ const settlesForOthers=({terms:t}: BusinessCase)=>!!(t.platform||t.ndfi||t.abl||t.warehouse||t.correspondent);
++/** The line at work whose desk an add-on is part of. */
++const hostOf=(catalog: Catalog,state: Pick<GameState,'businesses'>,c: Pick<BusinessCase,'terms'>)=>{const {addonOf}=profile(catalog,c.terms.line);return addonOf?state.businesses.cases.find(x=>x.terms.line===addonOf&&x.status==='effective'):undefined;};
++/** Whether a line at work is about to stop, for its own sake or for that of the line it is part of. */
++function stopping(catalog: Catalog, regional: RegionalModel | null, state: GameState, c: BusinessCase): boolean {
++  const host=hostOf(catalog,state,c);
++  return partnerGone(state,c)||wouldStop(catalog,state,c)||stopBars(catalog,regional,state,c).length>0||!!host&&stopping(catalog,regional,state,host);
++}
+ /** What bars a business as its month is locked. A restart or a renewal is asked the same as it is signed, so that none is taken that is bound to be blocked. */
+ function lockBars(catalog: Catalog, regional: RegionalModel | null, state: GameState, c: BusinessCase, action: BusinessCase['pending']) {
+   const month = state.meta.monthIndex;
+@@ -232,6 +239,9 @@ function lockBars(catalog: Catalog, regional: RegionalModel | null, state: GameS
+   if(c.terms.trust&&c.reviews.some(r=>r.kind==='powers'&&r.due<=month))bars.push(...trustBars(catalog,state,c));
+   if(c.terms.wealth&&(c.status!=='queued'||action))bars.push(...wealthBars(catalog,state,c));
+   bars.push(...bankerBars(catalog,state,c),...insurerBars(catalog,state,c));
++  // An add-on works on another line's desk, and stops with it.
++  const host=action==='restart'||action==='renew'?hostOf(catalog,state,c):undefined;
++  if(host&&stopping(catalog,regional,state,host))bars.push('Requires active '+host.terms.line);
+   if(action==='restart'){
+     if(c.terms.cards&&month>=c.terms.cards.expires)bars.push('issuer contract expired');
+     // Lines that settle for others are stopped again at once by what still stands.
+@@ -385,22 +395,27 @@ function merchantBar(s:GameState,b:BusinessCase,month:number){
+ export function suspendedIn(state: GameState, c: BusinessCase, month: number) {
+   return c.status === 'suspended' && state.businesses.events.some(e => e.id === c.id && e.month === month && e.message.startsWith(c.terms.line + ' #' + c.id + ' suspended. '));
+ }
++/** What stops a business at work, by what stands now. */
++function stopBars(catalog: Catalog, regional: RegionalModel | null, state: GameState, c: BusinessCase, at: number = state.meta.monthIndex) {
++  const bars = powers(catalog, regional, state, profile(catalog, c.terms.line));
++  if(c.terms.merchant&&(interrupted(state, c.id, at)||merchantBar(state,c,state.meta.monthIndex)))bars.push('Processor suspended. Reconcile or renew and request restart.');
++  if(c.terms.ndfi&&c.terms.ndfi.expires<=state.meta.monthIndex)bars.push('NDFI agreement expired');
++  if(c.terms.abl&&c.terms.abl.expires<=state.meta.monthIndex)bars.push('ABL agreement expired');
++  if(c.terms.warehouse&&c.terms.warehouse.expires<=state.meta.monthIndex)bars.push('Warehouse agreement expired');
++  if(settlesForOthers(c)&&interrupted(state, c.id, at))bars.push('Settlement interrupted. Review before restarting.');
++  if(c.terms.correspondent&&c.terms.correspondent.expires<=state.meta.monthIndex)bars.push("Correspondent agreement expired");
++  bars.push(...titleCompanyBars(state,c));
++  bars.push(...agencyBars(state,c),...issuerBars(catalog,state,c),...trustBars(catalog,state,c),...wealthBars(catalog,state,c),...bankerBars(catalog,state,c),...insurerBars(catalog,state,c));
++  if(c.terms.issuing&&state.meta.monthIndex>=c.terms.issuing.expires)bars.push('processor expired');
++  if(c.terms.cards && state.meta.monthIndex>=c.terms.cards.expires)bars.push('issuer contract expired');
++  if (c.jurisdiction !== state.setup.homeState) bars.push('Jurisdiction changed');
++  return bars;
++}
+ export function recheck(catalog: Catalog, regional: RegionalModel | null, state: GameState, at: number = state.meta.monthIndex) {
+   if (!state.businesses.cases.length) return;
+   for (const c of state.businesses.cases) {
+     if (c.status !== 'effective') continue;
+-    const bars = powers(catalog, regional, state, profile(catalog, c.terms.line));
+-    if(c.terms.merchant&&(interrupted(state, c.id, at)||merchantBar(state,c,state.meta.monthIndex)))bars.push('Processor suspended. Reconcile or renew and request restart.');
+-    if(c.terms.ndfi&&c.terms.ndfi.expires<=state.meta.monthIndex)bars.push('NDFI agreement expired');
+-    if(c.terms.abl&&c.terms.abl.expires<=state.meta.monthIndex)bars.push('ABL agreement expired');
+-    if(c.terms.warehouse&&c.terms.warehouse.expires<=state.meta.monthIndex)bars.push('Warehouse agreement expired');
+-    if(settlesForOthers(c)&&interrupted(state, c.id, at))bars.push('Settlement interrupted. Review before restarting.');
+-    if(c.terms.correspondent&&c.terms.correspondent.expires<=state.meta.monthIndex)bars.push("Correspondent agreement expired");
+-    bars.push(...titleCompanyBars(state,c));
+-    bars.push(...agencyBars(state,c),...issuerBars(catalog,state,c),...trustBars(catalog,state,c),...wealthBars(catalog,state,c),...bankerBars(catalog,state,c),...insurerBars(catalog,state,c));
+-    if(c.terms.issuing&&state.meta.monthIndex>=c.terms.issuing.expires)bars.push('processor expired');
+-    if(c.terms.cards && state.meta.monthIndex>=c.terms.cards.expires)bars.push('issuer contract expired');
+-    if (c.jurisdiction !== state.setup.homeState) bars.push('Jurisdiction changed');
++    const bars = stopBars(catalog, regional, state, c, at);
+     if (bars.length) {
+       c.status = 'suspended';
+       log(state, c, 'suspended. ' + bars.join(', '), true);
+diff --git a/denovo/packages/sim/src/businesses/settle.ts b/denovo/packages/sim/src/businesses/settle.ts
+index f2c4819e..526c60d4 100644
+--- a/denovo/packages/sim/src/businesses/settle.ts
++++ b/denovo/packages/sim/src/businesses/settle.ts
+@@ -392,7 +392,10 @@ export interface Purse {/** Over what the bank owes. */cash:number;/** Over the
+ /** The bank's purse at its last close, for the orders of the coming month: income tax that falls due in it goes out before any of them. */
+ export function purseOf(c: Catalog, s: Pick<GameState, 'bank' | 'rates' | 'settings' | 'meta'>): Purse {
+   const { payable } = s.bank.tax, due = s.meta.monthIndex % MONTHS_PER_QUARTER === 0;
+-  return { ...bankFree(c, s, due ? payable : 0), tax: due ? 0 : payable };
++  if (!due) return { ...bankFree(c, s), tax: payable };
++  // Paid out of cash, it leaves the bank that much less in liquid assets, and in the assets its floor is a share of.
++  const { cash, liquid } = bankFree(c, s, payable);
++  return { cash, liquid: liquid - payable * (1 - s.settings.liquidityLimits.liquidity), tax: 0 };
+ }
+ const NO_CASH = 'Cash reserved or insufficient', FLOOR = 'Bank liquidity floor';
+ export function bankFree(c: Catalog, s: Pick<GameState, 'bank' | 'rates' | 'settings'>, tax = 0): { cash: number; liquid: number } {
+diff --git a/denovo/packages/sim/test/orders-bank-purse.test.ts b/denovo/packages/sim/test/orders-bank-purse.test.ts
+index 3b0e1474..168dd2f6 100644
+--- a/denovo/packages/sim/test/orders-bank-purse.test.ts
++++ b/denovo/packages/sim/test/orders-bank-purse.test.ts
+@@ -58,3 +58,17 @@ it('tells the owner of a stopped company of the bank’s what it can really spar
+  expect(v).toMatchObject({cash:0,note:expect.stringContaining('The bank can spare nothing now: its liquid assets may not fall under the floor its board sets.') as string});
+  expect(engine.submitDecisions(s,b.batch(s,[at,'capitalize',v.lacks]))).toMatchObject({ok:false,issues:[{control:'entityOrders',code:'notAllowed',reason:'Bank liquidity floor'}]});
+ });
++it('at a quarter’s end is what the bank’s books hold once its tax is paid, to the last cent, where the floor on liquid assets binds',()=>{
++ const s=b.opening(),[id]=b.authorize(s,lineOf('swapOffice')),at=need(id);
++ while(s.meta.monthIndex%3!==0)b.play(s);
++ const owes=cents(200_000_000),post2=(x:GameState,source:string,dr:string,cr:string)=>post(b.c.chart,x.bank.ledger,{period:x.meta.monthIndex as MonthIndex,phase:'tax',source,lines:[debit(dr,owes),credit(cr,owes)]});
++ post2(s,'tax.current',roles.currentTax,roles.taxesPayable);s.bank.tax.payable=owes;s.bank.tax.federalUnpaid+=owes;
++ // The same books with the tax paid: what is left over the floor is worked out on them, and knows nothing of the purse.
++ const paid=structuredClone(s);post2(paid,'tax.paid',roles.taxesPayable,roles.cash);
++ const mix=fundingMix(b.c,paid.bank,paid.rates,collateralPosition(b.c,paid.bank,paid.rates)),share=mix.liquidAssets/mix.totalAssets;
++ const liquidity=share-30_000_000/mix.totalAssets;s.settings.liquidityLimits={...s.settings.liquidityLimits,liquidity};
++ const room=Math.floor(mix.liquidAssets-mix.totalAssets*liquidity);expect(room).toBeGreaterThan(29_000_000);expect(room).toBeLessThan(owned(paid));
++ const said=(amount:number)=>engine.submitDecisions(structuredClone(s),b.batch(s,[at,'capitalize',amount]));
++ expect(said(room-1).ok).toBe(true);
++ expect(said(room+1)).toMatchObject({ok:false,issues:[{control:'entityOrders',reason:'Bank liquidity floor'}]});
++});
+diff --git a/denovo/packages/sim/test/restart-lock.test.ts b/denovo/packages/sim/test/restart-lock.test.ts
+index 736d2474..e64d66b0 100644
+--- a/denovo/packages/sim/test/restart-lock.test.ts
++++ b/denovo/packages/sim/test/restart-lock.test.ts
+@@ -5,12 +5,12 @@ import {recheck,step,submitBusiness} from '../src/businesses/lifecycle';
+ import {exposure} from '../src/businesses/powers';
+ import {deskAt} from '../src/businesses/companies';
+ import {companyBench,lineOf,need} from '../bin/company-lines';
+-import {COMPANIES,DESKS,SAME,type Open} from '../bin/every-line';
++import {ADDONS,COMPANIES,DESKS,SAME,withAddons,type Open} from '../bin/every-line';
+ 
+ /** A restart that is signed is a restart (Stage 34, C1): whatever the lock would block it for refuses it as it is signed, on every line of the catalog. */
+ const b=companyBench();
+ it('leaves no line of the catalog out',()=>{
+- expect([...Object.keys(DESKS),...Object.keys(SAME),...COMPANIES].sort()).toEqual(bankConfig.authority.profiles.map(p=>p.id).sort());
++ expect([...Object.keys(DESKS),...Object.keys(SAME),...Object.keys(ADDONS),...COMPANIES].sort()).toEqual(bankConfig.authority.profiles.map(p=>p.id).sort());
+  for(const x of Object.values(SAME))expect(DESKS[x]).toBeDefined();
+ });
+ /** Runs out whatever the line's terms or its desk say it has until a date. */
+@@ -64,6 +64,22 @@ describe('what the lock would block a restart for refuses it as it is signed',()
+   const s=b.engine.load(start),id=need(b.authorize(s,lineOf(name))[0]);b.form(s,id);b.open(s,id);b.play(s);
+   everyCause(name,{s,engine:b.engine},id);
+  });
++ describe.each(Object.keys(withAddons))('part of the desk of %s',desk=>{
++  const lines=Object.keys(ADDONS).filter(x=>desk==='trust'?ADDONS[x]!=='treasury':ADDONS[x]===desk),game=withAddons[desk]?.();
++  it.each(lines)('%s',async name=>{
++   const o=await need(game),at=(line:string)=>need(o.s.businesses.cases.find(x=>x.terms.line===line)).id,id=at(name);
++   for(const x of o.s.businesses.cases)expect(x.status,x.terms.line).toBe('effective');
++   everyCause(name,o,id);
++   // What is about to stop the desk itself, by the month's lock: its own agreement, its own cause, an order for it.
++   for(const host of new Set([need(ADDONS[name]),desk])){
++    if(desk==='trust'){const x=stopped(o,id);lapse(x.s,at('trust'));expect(restart(x,id),'the engagement of the department ends').toBe('refused');}
++    const {s,engine}=stopped(o,id),month=s.meta.monthIndex,act=(who:number,action:'restart'|'runoff')=>({business:{id:who,month,action}});
++    const other=structuredClone(s);
++    expect(engine.submitDecisions(s,act(at(host),'runoff')).ok).toBe(true);expect(engine.submitDecisions(s,act(id,'restart')).ok,host+' told to close').toBe(false);
++    expect(engine.submitDecisions(other,act(id,'restart')).ok).toBe(true);expect(engine.submitDecisions(other,act(at(host),'runoff')).ok,host+' told to close after').toBe(false);
++   }
++  },60_000);
++ });
+  it('each cause refuses some line, and an agreement every line that signs one',()=>{
+   for(const cause of Object.keys(CAUSES))expect(refusals[cause]?.length,cause).toBeGreaterThan(0);
+   for(const name of ['agentCards','ownCards','ria','advisory','brokerDealer','privateBanking','trust'])expect(refusals['an agreement that has run out'],name).toContain(name);
