@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1259,
+  "sequence": 1260,
   "lock": {
     "id": "130ab93b2f18ab1f2b197e96e46d66fd035fe32b57210bdb3a0eebb4c19bdb4f",
     "started": "2026-12-26T06:13:20.031Z",
-    "heartbeat": "2026-12-26T13:46:50.706Z"
+    "heartbeat": "2026-12-26T13:50:30.800Z"
   },
   "base": "a6495dfd7da819d6c1111b7294f601475a7d0639",
-  "candidate": "590e6bca331388028bb69f92b30f88eb31048e31",
+  "candidate": "3ce1f5dbe2dbc31c422f622c949ec4ec353913c8",
   "files": [
     {
       "path": "denovo/apps/web/e2e/active-businesses.spec.ts",
@@ -56,9 +56,9 @@
     {
       "path": "denovo/apps/web/e2e/partnerships.spec.ts",
       "mode": "100644",
-      "blob": "0282e5eddf9df85b5594b29eb6c59387c1af702b",
-      "bytes": 9962,
-      "sha256": "925a0510b2cb1b3a8a1fdc289847131e65e18f131adbf8fc7c9fd3202db909f2"
+      "blob": "b32edae01f50ed20fbb7344d8e98a34a75035373",
+      "bytes": 10970,
+      "sha256": "220799a22fe5b93b8df5e84d46616b134c83e9f5c608fdb34d927f1833e997a9"
     },
     {
       "path": "denovo/apps/web/src/business-words.ts",
@@ -259,9 +259,9 @@
     {
       "path": "denovo/apps/web/src/screens/businesses/Partnerships.tsx",
       "mode": "100644",
-      "blob": "802a03c87622fee7bdd83863b5b8e376e272b638",
-      "bytes": 20917,
-      "sha256": "021b86331bdf0082db996a8945757cf386038dabbdd4fc9e1c9b3da1808ed69b"
+      "blob": "483c18170af939374b2a5bb47248363ce2187672",
+      "bytes": 21922,
+      "sha256": "25353498bdc51f42a179730b91302770e41a2cb139a6d20a7a6ee58113dc8d72"
     },
     {
       "path": "denovo/apps/web/src/screens/businesses/StartBusiness.tsx",
@@ -8121,8 +8121,8 @@
     "ciCheck": null,
     "nextAction": "C2 (partnerships) is being built in the main tree, where the withdrawal (reviewed: PASS) and C1's corrections now stand. When C2 is in: read, save, suite on GitHub, start D1"
   },
-  "parent": "c64a1a3949d33ed36d4733953c352c4fffea0a2f",
+  "parent": "809bb4a4e96a4dfa703c1f0dad840811dceae86a",
   "event": "save",
-  "nonce": "64c9fa2c-231d-462f-b23c-74f084981ce0",
-  "recordedAt": "2026-12-26T13:46:50.706Z"
+  "nonce": "ddef1292-53c0-4ada-b280-d9e5796a1522",
+  "recordedAt": "2026-12-26T13:50:30.800Z"
 }

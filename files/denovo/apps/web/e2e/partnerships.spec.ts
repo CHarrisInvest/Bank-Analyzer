@@ -67,6 +67,7 @@ test('renews a partner’s agreement by the keyboard, takes the renewal back, an
   await signed(page).getByRole('button', { name: /^Withdraw the order/ }).press('Enter');
   await page.getByRole('dialog').getByRole('button', { name: 'Withdraw the order' }).press('Enter');
   await expect(agreements(page).getByRole('row', { name: /^Merchant processor 1/ })).toContainText('September 2032');
+  await expect(processor.getByText(/^Signed for/)).toHaveCount(0);
   await processor.getByRole('button', { name: /^Renew the agreement in / }).press('Enter');
   await expect(agreements(page).getByRole('row', { name: /^Merchant processor 1/ })).toContainText('May 2034');
   await play(page);
@@ -135,4 +136,20 @@ test('names a company that is down, until when, what stopped for it, and what mu
   await expect(down).toContainText(`Stopped now: ${dealer}`);
   await down.getByRole('link', { name: dealer }).last().press('Enter');
   await expect(page.getByRole('region', { name: 'Orders for this business' }).getByRole('button', { name: 'Start it again' })).toBeVisible();
+});
+
+test('takes back a proposal with its agreement, and says so where it stood', async ({ page }) => {
+  await openBusinesses(page, 'proposing');
+  await toPartnerships(page);
+  const fund = agreements(page).getByRole('row', { name: /^Clearing firm|^Example clearing/ });
+  await expect(fund).toContainText('Signed, not at work yet');
+  await fund.getByRole('button').press('Enter');
+  await signed(page).getByRole('button', { name: /^Withdraw the order/ }).press('Enter');
+  await page.getByRole('dialog').getByRole('button', { name: 'Withdraw the order' }).press('Enter');
+  const said = page.getByRole('region', { name: 'The order is withdrawn' });
+  await expect(said.getByText(/^Withdrawn\. /)).toBeFocused();
+  await expect(fund).toHaveCount(0);
+  await expect(agreements(page).getByRole('row')).toHaveCount(2);
+  await agreements(page).getByRole('row').nth(1).getByRole('button').press('Enter');
+  await expect(said).toHaveCount(0);
 });

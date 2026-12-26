@@ -2,9 +2,9 @@
 import { bankConfig, bidFor, declineProgram, partnershipsUi, renewAgreement, renewProgram } from '@denovo/config';
 import type { AgreementRow, MonthRef, OfferRow, PartnershipsView, ProgramProposal } from '@denovo/sim';
 import { Button, Panel, cx } from '@denovo/ui';
-import { useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { NumberField, readPercent } from '../../components/NumberField';
-import { SignedOrders } from '../../components/SignedOrders';
+import { SignedOrders, Withdrawn } from '../../components/SignedOrders';
 import { termText } from '../../figures';
 import { monthName } from '../../labels';
 import { useGame } from '../../state/game';
@@ -46,11 +46,16 @@ function Row({ id, name, under, chosen, asked, onChoose, children }: RowProps) {
   );
 }
 
-/** Says that an order is signed, and takes the focus from the button that is gone with it. */
-function useSaid(now: MonthRef) {
+/** Says that an order is signed, and takes the focus from the button that is gone with it. `stands`: whether the engine has it signed; once it is taken back, nothing says so any more. */
+function useSaid(now: MonthRef, stands: boolean) {
   const [signed, setSigned] = useState<{ readonly period: number; readonly text: string } | null>(null);
   const said = useRef<HTMLParagraphElement>(null);
   const done = signed?.period === now.period ? signed.text : null;
+  const stood = useRef(false);
+  useEffect(() => {
+    if (stood.current && !stands) setSigned(null);
+    stood.current = stands;
+  }, [stands]);
   return {
     done,
     say(text: string) {
@@ -138,7 +143,7 @@ const Back = ({ onBack }: { readonly onBack: () => void }) => (
 
 /** One agreement in full. The words of the panel are pure but for the form that renews it. */
 export function AgreementDetail({ row, now, onBack }: { readonly row: AgreementRow; readonly now: MonthRef; readonly onBack: () => void }) {
-  const { renewal, business } = row, { done, say, line } = useSaid(now), company = nameOf(row.companies[0] ?? ''), subject = subjectOf(row);
+  const { renewal, business } = row, { done, say, line } = useSaid(now, renewal.signed !== null), company = nameOf(row.companies[0] ?? ''), subject = subjectOf(row);
   const { earned } = row, figures = earned && earned.basis !== 'lent';
   const sayRenewed = () => say('its renewal.');
   return (
@@ -193,7 +198,7 @@ export function AgreementDetail({ row, now, onBack }: { readonly row: AgreementR
 }
 
 export function OfferDetail({ offer, now, onBack }: { readonly offer: OfferRow; readonly now: MonthRef; readonly onBack: () => void }) {
-  const { program, signed, why, doubt, business } = offer, { done, say, line } = useSaid(now);
+  const { program, signed, why, doubt, business } = offer, { done, say, line } = useSaid(now, signed !== null);
   const [chosen, setChosen] = useState<'bid' | 'decline' | null>(null);
   const acts = [
     { id: 'bid' as const, name: 'Bid for the program' },
@@ -322,8 +327,15 @@ function Agreements({ view, asked, now }: { readonly view: PartnershipsView; rea
   const { led, beside, choose, back } = useChosen(asked, () => undefined);
   const rows = byEnd(view.agreements), offer = view.offers.find((one) => one.key === asked), row = offer ? undefined : (rows.find((one) => one.key === asked) ?? rows[0]);
   const shown = offer ?? row ?? view.offers[0], first = row === undefined && offer === undefined ? view.offers[0] : offer;
+  const business = shown?.business ?? null;
   useFromTop(beside, shown?.key ?? null);
-  const pick = (id: string) => choose(partnershipsPath, { with: id }, id);
+  // A proposal taken back here takes its agreement with it: what says so stands where that was, until another is chosen.
+  const [taken, setTaken] = useState<{ readonly period: number; readonly business: number; readonly text: string } | null>(null);
+  const gone = taken?.period === now.period && !view.agreements.some((one) => one.business === taken.business) ? taken.text : null;
+  const pick = (id: string) => {
+    setTaken(null);
+    choose(partnershipsPath, { with: id }, id);
+  };
   return (
     <div className={styles.beside}>
       <div className={styles.column}>
@@ -396,8 +408,13 @@ function Agreements({ view, asked, now }: { readonly view: PartnershipsView; rea
       </div>
       {/* Choosing a row moves the reader here; "Back to the list" returns to it. */}
       <div className={cx(styles.chosen, styles.column)} ref={beside} tabIndex={-1}>
+        {gone === null ? null : (
+          <Withdrawn text={gone}>
+            <p>Its agreement went with the proposal.</p>
+          </Withdrawn>
+        )}
         {row ? <AgreementDetail key={row.key} row={row} now={now} onBack={() => back(row.key)} /> : first ? <OfferDetail key={first.key} offer={first} now={now} onBack={() => back(first.key)} /> : null}
-        {shown && shown.business !== null ? <SignedOrders business={shown.business} /> : null}
+        {business === null ? null : <SignedOrders key={business} business={business} onWithdrawn={(text) => setTaken({ period: now.period, business, text })} />}
       </div>
     </div>
   );
