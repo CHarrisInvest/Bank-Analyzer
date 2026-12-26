@@ -127,6 +127,8 @@ export function createHost(options: HostOptions): EngineApi & {
    * the month after, so it is not played on or saved; opening a save or a new game clears it.
    */
   let halted = false;
+  /** The view of the businesses, which studies every line of the catalog, kept until anything changes: several screens ask for it. */
+  let businesses: { readonly revision: number; readonly view: ReturnType<EngineApi['businesses']> } | null = null;
 
   const game = (): GameState => {
     if (!state) throw new Error('no game is open');
@@ -244,7 +246,11 @@ export function createHost(options: HostOptions): EngineApi & {
       return { result, snapshot: result.ok || prior !== state.governance ? changed() : snapshot() };
     },
     briefing:()=>briefing(whole()),
-    businesses: () => engine.businesses(whole()),
+    businesses() {
+      const current = whole();
+      if (businesses?.revision !== revision) businesses = { revision, view: engine.businesses(current) };
+      return businesses.view;
+    },
     profitability: (request) => engine.profitability(whole(), request),
     entityStatements: (id, span, to) => engine.entityStatements(whole(), id, span, to),
     shocks: () => engine.shocks(whole()),
