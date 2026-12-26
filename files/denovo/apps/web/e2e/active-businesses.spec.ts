@@ -38,7 +38,7 @@ test('changes the terms of several businesses at once, with those that cannot ta
   await openBusinesses(page, 'desks');
   await toList(page);
   const list = page.getByRole('grid', { name: 'The bank’s businesses' });
-  await expect(list.getByRole('row')).toHaveCount(5);
+  await expect(list.getByRole('row')).toHaveCount(6);
   const row = (line: string) => list.getByRole('row').filter({ has: page.getByRole('link', { name: nameOf(line), exact: true }) });
   await expect(row('treasury').getByRole('gridcell').first()).toHaveText('Open');
   // Two are chosen by the keyboard: one that takes a price and a posture, and one not set up yet.
@@ -207,22 +207,32 @@ test('asks a price for a business with customers, and says that there may be no 
 });
 
 test('forms a company on the capital its owner pays in, and sets it up with the payment after', async ({ page }) => {
-  const game = await openBusinesses(page, 'group');
-  // Its capital is in: one payment is left, and the bank’s own page signs it.
-  await goToBusiness(page, game, 'cdcCompany');
+  test.setTimeout(60_000);
+  const game = await openBusinesses(page, 'desks');
+  await goToBusiness(page, game, 'swapOffice');
   const opens = page.getByRole('region', { name: 'What opens it' });
-  await expect(opens).toContainText('Its company has its capital. One more payment opens it.');
-  await expect(opens).toContainText('It is paid once and does not come back.');
-  const pay = opens.getByRole('button', { name: /^Pay \$[\d,]+ to set it up in / });
+  await expect(opens).toContainText('Two payments open it, each an order of a month of its own');
+  const capital = opens.getByLabel('First capital'), form = opens.getByRole('button', { name: /^Pay in the first capital in / });
+  await capital.fill('10');
+  await expect(opens.getByRole('alert')).toHaveText(/^Enter \$[\d,]+ or more\.$/);
+  await expect(form).toBeDisabled();
+  await capital.fill('1,000,000');
   await expect(opens.getByText(/the bank’s net income changes by/)).toBeVisible();
   await plain(page);
-  await pay.press('Enter');
+  await form.press('Enter');
   await expect(opens.getByRole('status').first()).toBeFocused();
   await expect(opens.getByRole('status').first()).toContainText('It is paid as the month is played.');
-  await expect(pay).toHaveCount(0);
+  await expect(form).toHaveCount(0);
+  await expect(page.getByRole('region', { name: /^Signed for / })).toContainText('Pay $1,000,000 of capital into its company.');
+  await play(page, 1);
+  // Its capital is in: one payment is left, exactly as it was signed.
+  await expect(opens).toContainText('Its company has its capital. One more payment opens it.');
+  await expect(opens).toContainText('It is paid once and does not come back.');
+  await opens.getByRole('button', { name: /^Pay \$[\d,]+ to set it up in / }).press('Enter');
+  await expect(page.getByRole('region', { name: /^Signed for / })).toContainText(/Pay \$[\d,]+ to set it up\./);
   await play(page, 1);
   await expect(opens).toHaveCount(0);
-  await expect(page.getByRole('region', { name: 'Where it stands' })).toContainText('Open');
+  await expect(page.getByRole('region', { name: 'Can it do business' }).getByRole('row', { name: /^Funded Yes/ })).toBeVisible();
 });
 
 test('takes a line from its launch to its opening by the screens alone', async ({ page }) => {

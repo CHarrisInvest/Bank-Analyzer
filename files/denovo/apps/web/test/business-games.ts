@@ -46,12 +46,12 @@ export const BUSINESS_GAMES = {
     const { b, s } = group(assets);
     return { engine: b.engine, game: s };
   },
-  /** A group with two desks that serve clients for fees, an adviser's of its own and the bank's treasury management, beside its settlement company, and an asset-based lending desk approved and not paid for. */
+  /** A group with two desks that serve clients for fees, an adviser's of its own and the bank's treasury management, beside its settlement company, an asset-based lending desk approved and not paid for, and a swap company approved and not formed. */
   desks: (assets) => {
     const b = companyBench(bankConfig, true, assets);
     const s = b.opening();
     const line = (id: string) => ({ id, terms: need(b.engine.launchProposal(s, id, 'build')).terms, capital: 0 });
-    const [adviser = 0, closings = 0, treasury = 0] = b.authorize(s, lineOf('ria'), lineOf('settlement'), line('treasury'), line('abl'));
+    const [adviser = 0, closings = 0, treasury = 0] = b.authorize(s, lineOf('ria'), lineOf('settlement'), line('treasury'), line('abl'), lineOf('swapOffice'));
     for (const id of [adviser, closings]) {
       b.form(s, id);
       b.open(s, id);
