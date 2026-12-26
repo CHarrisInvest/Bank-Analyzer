@@ -35,13 +35,14 @@ const same = (never: GameState, full: GameState, gone: SignedOrder) => {
 };
 /**
  * Signs `patches` one after another on a copy of the game, and asks of each order then signed that its withdrawal gives
- * the game that never signed it, to the bit: at once, from a save, and after the month is played. Where it is refused,
+ * the game that never signed it, to the bit: at once, from a save, and after the month is played, unless `played` says otherwise. Where it is refused,
  * nothing has moved, and the refusal is right: without the order the bank would not have taken the rest as they stand, or
  * the order says itself that its past is not on record. An order the bank does not take is left out.
  */
-export function everyWithdrawal(engine: Engine, opened: Uint8Array, patches: readonly DecisionPatch[], months = 1): Outcome[] {
-  const play = (s: GameState) => engine.advance(s, { target: { months }, stopOn: [] });
+export function everyWithdrawal(engine: Engine, opened: Uint8Array, patches: readonly DecisionPatch[], played = true): Outcome[] {
+  const play = (s: GameState) => played && engine.advance(s, { target: { months: 1 }, stopOn: [] });
   const taken: DecisionPatch[] = [], full = engine.load(opened);
+  expect(engine.signedOrders(full)).toEqual([]);
   for (const patch of patches) {
     const { governance } = full;
     if (engine.submitDecisions(full, patch).ok) taken.push(patch);

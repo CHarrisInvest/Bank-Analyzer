@@ -206,10 +206,10 @@ function serviceOrders(c: Catalog, s: GameState): Entry[] {
   return (s.entityBooks?.services?.desks ?? []).flatMap((d): Entry[] => {
     const b = s.businesses.cases.find((x) => x.id === d.id), dated = (Object.keys(DATED) as (keyof typeof DATED)[]).filter((k) => d[k] !== undefined);
     if (!b || d.completed !== undefined) return [];
-    const before = standingBefore(c, s, d, b), { policy, brokerage, issuing, digital } = d;
-    const changed = before
-      ? !same({ policy, brokerage, issuing, digital }, { policy: before.policy, brokerage: before.brokerage, issuing: before.issuing, digital: before.digital })
-      : !same({ ...policy, mode: '' }, { ...(d.history.at(-1)?.policy ?? policy), mode: '' });
+    const before = standingBefore(c, s, d, b), { policy, brokerage, issuing, digital } = d, h = d.history.at(-1);
+    // Where that is not known, it is still seen whether they are other than what the last month ran on, as far as its close holds them.
+    const known = before ?? { policy: { ...(h?.policy ?? policy), mode: policy.mode }, digital, ...(h?.policy.mode === 'manual' ? { brokerage: h.wealth?.broker?.policy, issuing: h.issuing?.policy } : { brokerage, issuing }) };
+    const changed = !same([policy, brokerage, issuing, digital], [known.policy, known.brokerage, known.issuing, known.digital]);
     if (!dated.length && !changed) return [];
     const value = (k: keyof typeof DATED) => (k === 'delivery' ? d.delivery?.order : k === 'ownership' ? d.ownership?.existing : d[k]);
     const row = {
