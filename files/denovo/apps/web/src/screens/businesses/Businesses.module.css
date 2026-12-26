@@ -221,3 +221,169 @@
     max-height: none;
   }
 }
+
+/* Starting a business: its steps, and the step the player is at. */
+.steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+  margin: 0;
+  padding: 0 0 var(--space-4);
+  border-bottom: 1px solid var(--rule);
+  list-style: none;
+}
+
+.step {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--control-height);
+  padding: 0 var(--space-3);
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--ink-muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.step:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.step:not(:disabled):hover {
+  color: var(--ink);
+}
+
+.stepCurrent {
+  border-bottom-color: var(--brass);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.stepNumber {
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.stepBody {
+  display: grid;
+  gap: var(--space-6);
+}
+
+.stepBody > .stepTitle {
+  font-size: var(--text-section);
+  font-weight: 600;
+}
+
+.stepTitle:focus {
+  outline: none;
+}
+
+/* The ways into a line, one to be chosen. */
+.choices {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.choice {
+  display: flex;
+  gap: var(--space-5);
+  padding: var(--space-5) var(--space-6);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-panel);
+  background: var(--surface-1);
+}
+
+.choice input {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 3px 0 0;
+  accent-color: var(--brass);
+}
+
+.choice:has(input:focus-visible) {
+  outline: 2px solid var(--brass);
+  outline-offset: 2px;
+}
+
+.choiceCurrent {
+  border-color: var(--brass);
+  background: var(--selection);
+}
+
+/* Muted ink falls below 4.5:1 on the selection wash in the light theme. */
+.choiceCurrent .choiceBody > span,
+.choiceCurrent .facts dt {
+  color: var(--ink);
+}
+
+.choiceBody {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.choiceTitle {
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--space-2) var(--space-5);
+  margin: 0;
+}
+
+.facts dt {
+  color: var(--ink-muted);
+}
+
+.facts dd {
+  margin: 0;
+}
+
+/* The terms, two fields to a row where there is room. */
+.terms {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: var(--space-6) var(--space-7);
+  align-items: start;
+}
+
+.barNote {
+  flex: 1;
+  color: var(--ink-muted);
+}
+
+/* A term that is no longer the one proposed. */
+.changed {
+  display: block;
+  color: var(--ink-muted);
+}
+
+.reach {
+  display: grid;
+  gap: var(--space-3);
+}
+
+/* Under a panel's own title the heading of the study would say the same twice. */
+.reached .reach > h3 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.answered > :last-child {
+  display: grid;
+  gap: var(--space-4);
+}

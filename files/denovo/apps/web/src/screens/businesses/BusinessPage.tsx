@@ -14,6 +14,7 @@ import table from '../decision-table.module.css';
 import { Await } from '../corporate/display';
 import styles from './Businesses.module.css';
 import { FAMILY_PANELS } from './families';
+import { Opening, Renewal } from './Opening';
 import { activePath, answersOf, catalogLink, dollars, lineName, nextOf, ownerOf, pageLink, peopleText, reasonText, stageOf, waitsOf, type Business, type BusinessesView } from './words';
 
 interface Props {
@@ -176,6 +177,8 @@ function Page(props: Props) {
         </div>
         <div className={styles.column}>
           <SignedOrders business={business.id} />
+          <Renewal business={business} now={props.now} />
+          <Opening business={business} now={props.now} />
           <Waits {...props} />
         </div>
       </div>

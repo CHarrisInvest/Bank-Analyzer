@@ -44,6 +44,9 @@ export function volumeText(measure: WayStudy['measure'], volume: Volume): string
   return parts.filter((part) => part !== null);
 }
 
+/** What is said where no volume the people on the terms can serve covers their cost. */
+export const NEVER = 'At no size it can reach';
+
 /** The advised size beside the bank's own. It locks nothing, whichever it is. */
 export function sizeText(line: string, view: Pick<LineCatalog, 'assets'>): { readonly says: string; readonly stands: string; readonly below: boolean } {
   const advice = words.advice[line] ?? { says: 'Any size.' };

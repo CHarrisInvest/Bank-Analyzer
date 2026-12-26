@@ -41,6 +41,8 @@ export const launchFieldsSchema = versioned(1, {
   source: sentence,
   /** How many outside companies of a kind there are to choose from. */
   companies: z.int().min(1).max(9),
+  /** The largest team a study of break-even reads: each customer it could serve is reckoned by itself, and past this it says no more. */
+  studiedTeam: z.int().min(1).max(500),
   /** Why no figure of other banks is shown beside a term. */
   peers: sentence,
   fields: z.array(fieldSchema).min(1),

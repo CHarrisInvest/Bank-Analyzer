@@ -3,7 +3,7 @@
  * terms the game proposes for that way (`proposed-terms.ts`), put in one shape for every line. No figure is reckoned here:
  * each comes from the study of its family, which works the engine's own month. A read model: nothing is drawn or kept.
  */
-import { bankingLine, equipmentLines, serviceRoutes, type AuthorityProfile, type BusinessCase, type BusinessTerms, type TreasuryModule, type TrustModule } from '@denovo/config';
+import { bankingLine, equipmentLines, launchForm, serviceRoutes, type AuthorityProfile, type BusinessCase, type BusinessTerms, type TreasuryModule, type TrustModule } from '@denovo/config';
 import type { Catalog } from '../bank/catalog';
 import { totalAssets } from '../bank/measures';
 import type { GameState } from '../game/state';
@@ -186,16 +186,14 @@ function studyWay(c: Catalog, s: GameState, markets: MarketModel | null, p: Auth
   throw Error('No study of ' + line);
 }
 
-/** The largest team a study reads: each customer it could serve is reckoned by itself, and past this it says no more. */
-export const STUDIED_TEAM = 40;
 /**
  * What each way into a line must reach, on the terms proposed for it this month: usual and adverse. A way with no study is left out.
- * On terms a launch gives, that way alone, and on those: its team up to `STUDIED_TEAM`, the bank's share, what it costs to set up, and
+ * On terms a launch gives, that way alone, and on those: its team up to `studiedTeam` of `ui/launch-fields.json`, the bank's share, what it costs to set up, and
  * the price and size its agreement names. What a study does not ask of an agreement (a schedule, a mix of products) it takes as usual.
  */
 export function lineStudies(c: Catalog, s: GameState, markets: MarketModel | null, p: AuthorityProfile, given?: BusinessTerms): WayStudy[] {
   if (given) {
-    const { route } = given, terms = 'producers' in route && route.producers > STUDIED_TEAM ? { ...given, route: { ...route, producers: STUDIED_TEAM } } : given;
+    const { route } = given, terms = 'producers' in route && route.producers > launchForm.studiedTeam ? { ...given, route: { ...route, producers: launchForm.studiedTeam } } : given;
     const study = studyWay(c, s, markets, p, terms, true);
     return study ? [study] : [];
   }
