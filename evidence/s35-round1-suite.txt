@@ -1,0 +1,34 @@
+run 52022616097	completed	success
+plan=success:3s examples (1)=success:203s static (list)=success:415s static (typecheck)=success:99s static (lint)=success:54s examples (0)=success:150s examples (2)=success:176s chain (browser-list)=success:41s unit (1)=success:350s unit (7)=success:569s unit (5)=success:345s chain (e2e2of4)=success:269s unit (6)=success:327s chain (web-build)=success:38s unit (2)=success:390s chain (e2e3of4)=success:245s chain (e2e4of4)=success:414s unit (8)=success:286s unit (3)=success:273s unit (4)=success:460s chain (e2e1of4)=success:185s play=skipped:0s errors=skipped:0s summary=success:29s
+wall 625 s
+SUITE 79d6a575ba235add06b34557a3765a1c391bccd0 Stage 35, part E, correction round 1
+TESTS 9867 in 470 files, passed 9867, failed 0 (0 expected), not run exactly once 0
+SLOWEST 35.6s ver signed it, in every order of signing: closed, with its price asked and money beside it | 32.0s growth, a price asked for it, its closing, its first boxes, and the way overhead is shared | 28.1s ned it: > one order of a batch of the group’s money, or all of it, and the books it opened | 25.6s  page says and sums that add up, from its setup over a storm under cover to its last claim | 24.1s r are refused for cause > of a group with companies at work, one approved and one proposed | 23.6s efused for cause > of a treasury desk with its services, run by hand and by rules by turns | 22.7s lone and beside its closing, its sale and its money: > an insurer and a processing company
+JOB plan success
+JOB static success
+JOB unit success
+JOB examples success
+JOB play skipped
+JOB errors skipped
+JOB chain success
+TESTS browser 220 of 220, passed 220, each once: true
+RESULT PASS
+CHAINMARK browser-list active-businesses.spec.ts:250:1 › brings home the money of a company that is over
+CHAINMARK browser-list clients.spec.ts:46:1 › merchant companies of the bank and of the holding company pass on card sales, and one hands its merchants over
+CHAINMARK browser-list sponsor.spec.ts:22:1 › bids for a program within what its company takes, spends on finding customers, ends a program and hands one over
+CHAIN browser-list ok exit 0 13 s, 3 marked: pnpm --filter @denovo/web exec playwright test --list --reporter=json
+CHAINLINE e2e2of4 55 passed (4.1m)
+CHAIN e2e2of4 ok exit 0 246 s, 0 marked: pnpm e2e --shard=2/4 --reporter=list,json
+CHAIN web-build ok exit 0 3 s, 0 marked: pnpm web:build
+CHAINLINE e2e3of4 55 passed (3.6m)
+CHAIN e2e3of4 ok exit 0 217 s, 0 marked: pnpm e2e --shard=3/4 --reporter=list,json
+CHAINLINE e2e4of4 55 passed (4.0m)
+CHAIN e2e4of4 ok exit 0 238 s, 0 marked: pnpm e2e --shard=4/4 --reporter=list,json
+CHAINLINE e2e1of4 55 passed (2.7m)
+CHAIN e2e1of4 ok exit 0 163 s, 0 marked: pnpm e2e --shard=1/4 --reporter=list,json
+ Post job cleanup.
+ [command]/usr/bin/git version
+ EXAMPLE wealth-example only empty rows {"zeroRows":0,"zeroKeys":0,"named":3}
+ EXAMPLE trust-example only empty rows {"zeroRows":0,"zeroKeys":0,"named":1}
+ EXAMPLE dealer-example only empty rows {"zeroRows":0,"zeroKeys":0,"named":1}
+ EXAMPLE community-example only empty rows {"zeroRows":0,"zeroKeys":0,"named":2}

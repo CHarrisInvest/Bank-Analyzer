@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1363,
+  "sequence": 1364,
   "lock": {
     "id": "e78550677684fb9a15fd1091bb0272ee525de54882ae3fde939fdd3c4efe0022",
     "started": "2026-12-26T23:41:23.712Z",
-    "heartbeat": "2026-12-26T23:41:28.507Z"
+    "heartbeat": "2026-12-26T23:42:04.654Z"
   },
   "base": "ee5d21300c7d468210b0f7e24fd8757e2674c3f3",
   "candidate": "24cf46573005fc2c31b66f14e4c217444d5c16d5",
@@ -6789,6 +6789,41 @@
       "sha256": "6a4f5931572d6ad30ce248b2fd23594f28254d26e56e0a2aa4051a2c6f347e38"
     },
     {
+      "path": "s35-E-corrections-1-e11.md",
+      "mode": "100644",
+      "blob": "c64459dcf2ab122949dc2a52b41fafb26bf897ba",
+      "bytes": 4295,
+      "sha256": "f91502254b6243c9b33faed17668ba57a6d9ef5ee9dcf5ba3c3dddbb91779a16"
+    },
+    {
+      "path": "s35-E-corrections-1-frame-2.md",
+      "mode": "100644",
+      "blob": "d5b422f81d0c2c3c2fd7adb21b090e6f3a3769ee",
+      "bytes": 7410,
+      "sha256": "906ffbf983cec5c967bec2ab239c8eb9fbec31ef45175c93ff6e9999e1e50605"
+    },
+    {
+      "path": "s35-E-corrections-1-frame.md",
+      "mode": "100644",
+      "blob": "e7b115b11e83e92499d3fd375d177c9900c89a78",
+      "bytes": 5209,
+      "sha256": "a6e7705f81937d384304253c93d6dc186fd47dc1c12474ada8f12958f759e694"
+    },
+    {
+      "path": "s35-E-corrections-1a.md",
+      "mode": "100644",
+      "blob": "5c0535b0109c1746b7b8b6ab620d96ea41257b5c",
+      "bytes": 4570,
+      "sha256": "af8eedf5c2c98ff8a4f07b9fa33fa73eb33433ba5ee3afd761df6059ac755ca8"
+    },
+    {
+      "path": "s35-E-corrections-1b.md",
+      "mode": "100644",
+      "blob": "fde915fb9af8f241aa14896dd03dcb297a16a37f",
+      "bytes": 5827,
+      "sha256": "383921d3ea4a3cb69dd87725cda16e83a249a29cb644faad4038f75473574b0c"
+    },
+    {
       "path": "s35-E-draft-log-1.md",
       "mode": "100644",
       "blob": "b46bb51be180bf5535eff64280f7c56945ce82e0",
@@ -7489,6 +7524,20 @@
       "sha256": "d1f001ded3bfcf738abae1066d8f0721f3cddf92f4dee845d7044a6cdefbe1f1"
     },
     {
+      "path": "s35-recheck-E.md",
+      "mode": "100644",
+      "blob": "d1e255677b04dadb37c00b609378f51619dcb831",
+      "bytes": 1572,
+      "sha256": "859e9aa1daf6f10f71247dfe259e5547193923bf7ca6b9e070f57084bdd54e2c"
+    },
+    {
+      "path": "s35-round1-suite.txt",
+      "mode": "100644",
+      "blob": "b9abe70e97c18e5508d30f38562b36608f170804",
+      "bytes": 3129,
+      "sha256": "b2c5a006d3cb0ac21fdfb1b163e200736b100733a3a9ed1545e43db241739e00"
+    },
+    {
       "path": "s35-w13-AD.txt",
       "mode": "100644",
       "blob": "1802f94870ef2657dc690514e5cee51157950f0e",
@@ -7601,11 +7650,39 @@
       "sha256": "c2fe94bd61e40ad5f0acabebcede248d539a587b2b359eea9bd1f9abf3b2afd0"
     },
     {
+      "path": "s35-work-fix-frame-61e0323e58.txt",
+      "mode": "100644",
+      "blob": "0566ec63be55ce335ba5b1fa31b02fe5c18b052e",
+      "bytes": 37747,
+      "sha256": "af456a6aca0a647e062527598586350a0ac57721d365d7fc9e8d32275db621da"
+    },
+    {
       "path": "s35-work-fix-frame-6626d5f658.txt",
       "mode": "100644",
       "blob": "c88e0ec2136eb15cfa4df3573c133c9aadadfe4a",
       "bytes": 32948,
       "sha256": "70f341a990d6d90ac6c4d7ab50f6156f6bc478d045be65fad58720d18a6554d0"
+    },
+    {
+      "path": "s35-work-fix-frame-ea75222298.txt",
+      "mode": "100644",
+      "blob": "401b9309a809661ac7fe1dcc8b8d0d9003b0ec08",
+      "bytes": 37961,
+      "sha256": "126fc3d938857a2221311947eab4650ab445c016a9769dcada6727343a6ca264"
+    },
+    {
+      "path": "s35-work-fix-frame2-302d8215e5.txt",
+      "mode": "100644",
+      "blob": "d881addeee2940a3c42d825322db18d868f0cb88",
+      "bytes": 16235,
+      "sha256": "0f7053e5b4070d1357f187a7b5a25ad87e1b63efa8650934e7dff4ceb9286edd"
+    },
+    {
+      "path": "s35-work-fix-frame2-4c428d244d.txt",
+      "mode": "100644",
+      "blob": "169324dc0d409a5280c8376fa5e16b4f3659e751",
+      "bytes": 15733,
+      "sha256": "71a800562a2e330a013dcf00f68bafba3fa532e5585596d4871426c92d6217bb"
     },
     {
       "path": "tool-clock.sh.txt",
@@ -7712,7 +7789,7 @@
     "lastApprovedStage": 34,
     "status": "PENDING_CI",
     "unit": "part E, correction round 1",
-    "role": "builder",
+    "role": "reviewer",
     "completedUnits": [
       "A1: section, names, read models, page frame",
       "A1",
@@ -7929,6 +8006,13 @@
         "result": "passed",
         "exit": 0,
         "evidence": "s35-joinE13-suite.txt"
+      },
+      {
+        "id": "s35-round1-E",
+        "command": "Suite on GitHub, run 52022616097, part E after correction round 1 joined (tree 79d6a575): 9,867 unit, 220 browser, 45 examples",
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s35-round1-suite.txt"
       }
     ],
     "decisions": [
@@ -7963,7 +8047,9 @@
       "26 December 2026, coordinator: all thirteen units of part E are built and joined (tree 507e693d): lane A E10, E1, E2, E3, E5, E6, E9; lane B E7, E8, E4, E12; here E13, E11. Each was read and looked at by the coordinator, and what was seen wrong went back before the review.",
       "26 December 2026, owner (\"Proceed as recommended\"): part E, and later parts F to H, have two correction rounds of their own after their full review; if anything serious remains after them, stop and ask. The record's counter stays at 2.",
       "26 December 2026, coordinator: part E, correction round 1 of 2 begins on tree 220f97a0: 43 blocking findings in one batch (s35-E-findings-4.md); lane A, lane B, and here two builders in copies of their own (frame; insurer and title).",
-      "26 December 2026, owner (\"proceed as recommended\"): checks are overlapped and none is dropped: one suite after all corrections of a round are joined; rechecks, last word and chain at once on one version; part F may begin while the official checks of commit 2 run; W13 once at the end of the stage unless a mend touches a month. The recheck of the fixes and the whole chain on the final version before each commit are never put off."
+      "26 December 2026, owner (\"proceed as recommended\"): checks are overlapped and none is dropped: one suite after all corrections of a round are joined; rechecks, last word and chain at once on one version; part F may begin while the official checks of commit 2 run; W13 once at the end of the stage unless a mend touches a month. The recheck of the fixes and the whole chain on the final version before each commit are never put off.",
+      "26 December 2026, coordinator: round 1 of part E is in and joined (tree 302d8215): lane A 52289626, lane B 63825498, E11 and the frame here, and three joints between the frame and the families closed afterwards. Rechecks by the three reviewers, a fresh last word and the whole chain run at once on it (answer 14).",
+      "26 December 2026, coordinator: from 22:37 to 23:42 UTC no save of the record succeeded: two evidence copies of a builder's work had taken in 40 MB of a test's build output, which the tool refuses, and the failures of the background job were not looked at. The lease ran out at 23:31 and was taken up again by the documented takeover of this session's own expired lease. No source was lost: round 1 stood on the lanes' branches and on the temporary checks branch. The job now leaves build output out, holds a copy to 5 MB, and ends with an error after two rounds without a save."
     ],
     "assumptions": [],
     "reviewFindings": [
@@ -7998,10 +8084,10 @@
     "localGatesPass": true,
     "ciRun": "51996083961",
     "ciCheck": null,
-    "nextAction": "Round 1 of part E on tree 220f97a0: lane A and lane B on their branches (their base brought to that tree), here side/fix-frame and side/fix-e11. Then join in side/join-E, suite, rechecks by the three reviewers, a fresh last word"
+    "nextAction": "Verdicts on tree 302d8215: rechecks 1 to 3 (side/chk-1 to chk-3), last word (side/chk-4), whole chain on GitHub. On PASS: records (s35/records-E), commit 2 'Phase 9, Stage 35 correction: ...' pushed to phase-9, six checks, part F begins meanwhile. Else round 2 of 2"
   },
-  "parent": "cfab69635cc013924a463b022cceb66927061b68",
-  "event": "takeover",
-  "nonce": "2e94a778-d617-4060-add6-ce5a0c1cec07",
-  "recordedAt": "2026-12-26T23:41:28.507Z"
+  "parent": "a1c01b508be690ae30c115fbad5a58f56d870c89",
+  "event": "save",
+  "nonce": "b8637fb7-8a44-4290-a00d-3d62c2c0eb3a",
+  "recordedAt": "2026-12-26T23:42:04.654Z"
 }
