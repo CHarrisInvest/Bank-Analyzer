@@ -11,6 +11,7 @@ import { FilesOrders, FilesPanels } from './family/files';
 import { LeaseOrders, LeasePanels, PoolOrders, PoolPanels } from './family/pools';
 import { CorrespondentOrders, CorrespondentPanels, SponsorOrders, SponsorPanels } from './family/sponsor';
 import { SwapOrders, SwapPanels } from './family/swaps';
+import { SyndicationOrders, SyndicationPanels } from './family/syndications';
 import { TreasuryOrders, TreasuryPanels } from './family/treasury';
 import type { TermsProps } from './TermFields';
 import type { Business, BusinessesView } from './words';
@@ -30,7 +31,7 @@ export const FAMILY_PANELS: Slot<FamilyProps> = {
   baas_sponsor: SponsorPanels, prepaid_payroll: SponsorPanels, hsa_custodian: SponsorPanels, correspondent_banking: CorrespondentPanels,
   fund_finance: FilesPanels, abl: FilesPanels, warehouse_lending: FilesPanels,
   equipment: LeasePanels, leasing: LeasePanels, leasingCompany: LeasePanels, securitization: PoolPanels, securitizationOffice: PoolPanels,
-  customerSwaps: SwapPanels, swapOffice: SwapPanels,
+  customerSwaps: SwapPanels, swapOffice: SwapPanels, syndications: SyndicationPanels,
   treasury: TreasuryPanels, achOrigin: TreasuryPanels, remoteCapture: TreasuryPanels, positivePay: TreasuryPanels, lockbox: TreasuryPanels, reconciliation: TreasuryPanels, domesticWire: TreasuryPanels, internationalWire: TreasuryPanels, sweep: TreasuryPanels, integratedPayables: TreasuryPanels,
 };
 
@@ -41,7 +42,7 @@ export const FAMILY_ORDERS: Slot<FamilyProps> = {
   baas_sponsor: SponsorOrders, prepaid_payroll: SponsorOrders, hsa_custodian: SponsorOrders, correspondent_banking: CorrespondentOrders,
   fund_finance: FilesOrders, abl: FilesOrders, warehouse_lending: FilesOrders,
   equipment: LeaseOrders, leasing: LeaseOrders, leasingCompany: LeaseOrders, securitization: PoolOrders, securitizationOffice: PoolOrders,
-  customerSwaps: SwapOrders, swapOffice: SwapOrders,
+  customerSwaps: SwapOrders, swapOffice: SwapOrders, syndications: SyndicationOrders,
   treasury: TreasuryOrders,
 };
 

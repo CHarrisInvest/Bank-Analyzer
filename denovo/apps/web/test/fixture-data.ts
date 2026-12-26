@@ -222,8 +222,8 @@ export const MARKET_FIXTURE_VERSION = '2026-06-30-0123456790';
  * counties and four banks the engine's own tests use. A bank founded on it competes in its
  * county and can open offices in the others.
  */
-/** `clients`: the counties have clients for the businesses that serve them for a fee (wealth, insurance, treasury management, card sales), as the engine's own worked examples do; without it such a business finds nobody. */
-export function buildMarketFixtureData(clients = false): Map<string, FixtureFile> {
+/** `clients`: the counties have clients for the businesses that serve them for a fee (wealth, insurance, treasury management, card sales), as the engine's own worked examples do; without it such a business finds nobody. `industry`: the other banks, where a test needs more than the four. */
+export function buildMarketFixtureData(clients = false, industry = industryFixture()): Map<string, FixtureFile> {
   const markets = marketsFixture();
   if (clients) {
     const { loanTam } = markets, unit = (id: (typeof servicePools)[number]) => serviceConfig.pools[id].unit;
@@ -233,7 +233,6 @@ export function buildMarketFixtureData(clients = false): Map<string, FixtureFile
       loanTam.table.types[id] = 'f64';
     }
   }
-  const industry = industryFixture();
   const count = markets.geo.counties.length;
   const packed = (table: ColumnTable): FixtureFile => binary(encodeColumns(table.count, Object.entries(table.columns).map(([name, values]) => ({ name, type: table.types[name] as ColumnSpec['type'], values }))));
   const flags = new Uint8Array(count);
