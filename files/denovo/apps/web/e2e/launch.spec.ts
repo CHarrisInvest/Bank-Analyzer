@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { businessesUi } from '@denovo/config';
+import { businessesUi, launchForm } from '@denovo/config';
 import { goToBusiness, openBusinesses } from './business-saves';
 import { rail } from './support';
 
@@ -229,5 +229,23 @@ test('signs for no less than is usual, says why at the field, and tells what nob
   await expect(page.getByRole('region', { name: 'What you sign' }).getByRole('row', { name: /^People who bring in the business 2 ?Yours, in place of 1$/ })).toBeVisible();
   await expect(page.getByRole('region', { name: 'What you sign' }).getByRole('row', { name: 'Signing payments $100,000', exact: true })).toBeVisible();
   await expect(page.getByRole('region', { name: 'What comes with these terms' })).toContainText('20% of those who would follow are expected to stay where they are.');
+  await plain(page);
+});
+
+test('says before signing that a line may be had only once, and proposes the longest agreement for it', async ({ page }) => {
+  await openBusinesses(page, 'atWork');
+  await page.evaluate(() => {
+    location.hash = '#/play/businesses/start/agentCards?way=partner';
+  });
+  const once = launchForm.endings.once;
+  await next(page, 'terms').press('Enter');
+  const terms = page.getByRole('region', { name: 'Terms', exact: true }), field = terms.getByLabel('How long the agreement runs', { exact: true });
+  await expect(field).toHaveValue('120');
+  await expect(terms.getByText(once)).toBeVisible();
+  await field.focus();
+  await expect(guide(page)).toContainText(once);
+  for (const step of ['approvals and dates', 'projection', 'review and sign']) await next(page, step).press('Enter');
+  await expect(page.getByRole('region', { name: 'What signing does' })).toContainText(`${once}`);
+  await expect(page.getByRole('region', { name: 'What signing does' })).toContainText(/The agreement runs until [A-Z][a-z]+ 20\d\d\./);
   await plain(page);
 });
