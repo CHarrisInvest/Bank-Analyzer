@@ -1,0 +1,29 @@
+import re
+p='docs/spec/STATUS.md'; s=open(p,encoding='utf8').read()
+def sub(a,b,n=1):
+    global s
+    assert s.count(a)>=1,a[:80]; s=s.replace(a,b,n)
+sub("Prepared at the owner's request, 26 December 2026; not begun.","Prepared at the owner's request, 26 December 2026. **Begun the same day**: parts A to D are built ([handoff](#stage-35-handoff)); part E is built in three lanes, then F to H.")
+a=s.index("each reviewed. **The Phase 9 run stops here, as the owner"); b=s.index("Use the [Codex mobile runbook]",a)
+s=s[:a]+"each reviewed. **Stage 35,\ndedicated screens, is under way** by the owner's word of 26 December 2026, in three commits: parts A to D are the first ([handoff](#stage-35-handoff)).\nThe run stops after Stage 35 and waits for the owner. "+s[b:]
+sub("The rest: this commit | Part 1: [6/6, attempt 1](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/51899972443) |","The rest: [a6495dfd](https://github.com/CHarrisInvest/Bank-Analyzer/commit/a6495dfd7da819d6c1111b7294f601475a7d0639) | Part 1: [6/6, attempt 1](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/51899972443). The rest: [6/6](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/51902992672) |")
+sub("| 35 Dedicated screens | Not started | — | — |","| 35 Dedicated screens | PENDING, the first of three commits on the owner's word (9.35.7): parts A to D, the Businesses section. @@ROW@@ [Evidence](../../denovo/README.md#stage-35-parts-a-to-d-verification) | Parts A to D: this commit | — |")
+m=re.search(r"^46\. .*$",s,re.M); s=s.replace(m[0],"46. Closed in Stage 35. What the screens ask of a study again is kept beside the config by the facts it reads, and the view until the game changes (`businesses/kept.ts`): 87 → 37 ms with one insurer, 104 → 53 ms with nine lines. Checked by `insurer-outlook.test.ts` and `kept-studies.test.ts`.")
+m=re.search(r"^96\. .*$",s,re.M); s=s.replace(m[0],"96. Closed in Stage 35. Businesses > Performance shows what a processor's clients pay and the bank's charge apart, with the price of each transaction. Checked by `performance.test.ts` and `performance.spec.ts`.")
+m=re.search(r"^122\. .*$",s,re.M); items="""
+
+Added by Stage 35, parts A to D:
+
+123. Lines that have one life. Cards, trust, wealth and the broker-dealer can neither renew their agreement, at most 120 months, nor be started again once closed; treasury, home loans, servicing, guaranteed lending and the sponsor lines can be had once. Safe: an inherited rule, told before signing and before closing. A small piece of its own between Stage 35 and Stage 36, on the owner's word (9.35.10). Closed when each has an order to renew or a way to start again, with its tests.
+124. Rural home loans. `mortgage.rural` files a review and charges its cost, and no loan, price or demand reads it. Safe: no screen offers it (9.35.22). Phase 12. Closed when the rule is built or the field is gone.
+125. Holders of the bank's own cards hardly answer to price: a yearly fee of $1,000 loses 2 of 711 customers over 54 months, and interest 30 points over prime none. Clients of advisers bear all of their assets in the bank's own funds alike. Safe at the launch, whose form holds both card terms at the usual (9.35.19); a running desk may still be ordered any. Part E2 for its form, Phase 12 for the rule.
+126. A kept row of an open month whose old figure was altered by hand in a save file is held to its shape and not to its value. Safe: no player has such a save, and the row ends with the month. Phase 12, with the other altered saves (116).
+127. All orders for the group's money in a month are one batch, so two businesses cannot both be paid from their own pages in one month: the second is refused with the reason. Safe: it can be signed the month after. Part F1, whose form takes them together.
+128. Guaranteed lending, leasing, mortgage and servicing have no mode of their own and follow loan pricing or mortgage sales, where the owner's answer gives each business its own (9.35.5). Safe: their pages say who decides. Part G2 shows the area that decides; a mode of their own would be a rule of the game.
+129. Lending > Products and Deposits > Products call four lines by other names than the catalog, and Home and the change list show the board's minute of a launch in the engine's words. Safe: links lead to the right line. Parts E13 and G2."""
+s=s.replace(m[0],m[0]+items)
+h=s.index("#### Stage 34, the rest handoff"); s=s[:h]+open('/tmp/claude-0/s/549235183359/scratchpad/s35/records/handoff.md',encoding='utf8').read().strip()+"\n\n"+s[h:]
+a="- **Regenerate screenshots by the same deadline, Phase 7 being complete"
+i=s.index(a); j=s.index("so a cloud session cannot retake them. Delete the files there, run",i); k=s.index("Phase 7 stage 11 changed no screen",j)
+s=s[:k]+"**Stage 35, parts A to D, changed every screen in a game**: the rail has the section Businesses after Treasury, with its\n  badge. Lending > Products and Deposits > Products and rates have links to the catalog, the Changes dialog a sentence more, and the last month under a line\n  chart is whole (`vault-` and `ledger-comfortable-plan-forecast.png`). No image of the new screens is committed yet: part H adds them. "+s[k:]
+open(p,'w',encoding='utf8').write(s)

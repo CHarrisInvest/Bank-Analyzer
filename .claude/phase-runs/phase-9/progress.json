@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1313,
+  "sequence": 1314,
   "lock": {
     "id": "130ab93b2f18ab1f2b197e96e46d66fd035fe32b57210bdb3a0eebb4c19bdb4f",
     "started": "2026-12-26T06:13:20.031Z",
-    "heartbeat": "2026-12-26T18:06:28.127Z"
+    "heartbeat": "2026-12-26T18:14:47.146Z"
   },
   "base": "a6495dfd7da819d6c1111b7294f601475a7d0639",
   "candidate": "abe31b3ba692ff72585d86a8be43d182528c58b9",
@@ -7854,6 +7854,13 @@
       "sha256": "0efa02dd2f6dec768c2d45cffe1febfb397daaf612070446e5176b9950c765c9"
     },
     {
+      "path": "s35-AD-recheck-2-report.md",
+      "mode": "100644",
+      "blob": "1a4842251fb433e67b49ad6a70d6c19987fcc0ee",
+      "bytes": 4803,
+      "sha256": "d54129beac86de21940433a9944a35c05422c3b27f0c0364a062e632bdf5540f"
+    },
+    {
       "path": "s35-AD-recheck-brief.md",
       "mode": "100644",
       "blob": "3c38db9795cdb02c048c9888e00a262c83ea673f",
@@ -7901,6 +7908,13 @@
       "blob": "d6a492fbe73d1a17407ed735c09c3bf6a9b06431",
       "bytes": 7548,
       "sha256": "29994f30f1d6f722ef79db88681aa22726cfc3dcf8e03c9f1ae3cc1b5058d190"
+    },
+    {
+      "path": "s35-AD3-suite.txt",
+      "mode": "100644",
+      "blob": "8f51471d7c98616a35543dfc890235127770f366",
+      "bytes": 6764,
+      "sha256": "85cc4619724445c1cf21983c8cbfd43dd9c1b4a93ac613791b7a09c141a1240b"
     },
     {
       "path": "s35-B1-handoff.md",
@@ -8330,6 +8344,41 @@
       "sha256": "7110a78037403021809abd11494258c4b6aea0205c17d2499cc71605cd8bb903"
     },
     {
+      "path": "s35-draft-handoff.md",
+      "mode": "100644",
+      "blob": "ade3db12bd614095dd535460fd459d487cb2d9ec",
+      "bytes": 2660,
+      "sha256": "a623b6b2053603a4f72c637bd2231db2b2fae6d4aa9059265fe0bb9b2d75f7ac"
+    },
+    {
+      "path": "s35-draft-log.md",
+      "mode": "100644",
+      "blob": "a2210c28789fd74ab3c6a667fd25ef55eeb973a4",
+      "bytes": 4768,
+      "sha256": "42ec62b3e194a94a449ed8186127ec15d9a9c96173afdcc752df930e68b4416a"
+    },
+    {
+      "path": "s35-draft-owner.md",
+      "mode": "100644",
+      "blob": "165d3c77d6c7b72cdedf3353103898573be10b30",
+      "bytes": 8378,
+      "sha256": "c806c757198d4849a4b2866618892e82adea18e7b8141e3a9cbcae342efcd7ad"
+    },
+    {
+      "path": "s35-draft-readme.md",
+      "mode": "100644",
+      "blob": "acfc2f3c72cac78f73bf296afdf579f8a8846194",
+      "bytes": 3658,
+      "sha256": "cd2384fed14f8a473731a2549a4503573ca9627f56a93aa1421758b74b2c627e"
+    },
+    {
+      "path": "s35-draft-status.py.txt",
+      "mode": "100644",
+      "blob": "ec8a3c7a104ce641c3199b0369a3ed4204d35ff7",
+      "bytes": 5254,
+      "sha256": "fe3e2ad960e1da4cbfba59bec57e966b7be6ec2f5eab9846e3fbc5edb67a86cd"
+    },
+    {
       "path": "s35-lanes-E.md",
       "mode": "100644",
       "blob": "c52a283cfcfc0821c7ab9437a8af06dae2b869f9",
@@ -8524,8 +8573,8 @@
     "stageBase": "a6495dfd7da819d6c1111b7294f601475a7d0639",
     "lastApprovedStage": 34,
     "status": "BUILDING",
-    "unit": "recheck 1",
-    "role": "reviewer",
+    "unit": "correction 2",
+    "role": "builder",
     "completedUnits": [
       "A1: section, names, read models, page frame",
       "A1",
@@ -8538,7 +8587,7 @@
       "D1",
       "D2"
     ],
-    "fixAttemptsUsed": 1,
+    "fixAttemptsUsed": 2,
     "checks": [
       {
         "id": "s35-suite-A1",
@@ -8651,6 +8700,13 @@
         "result": "passed",
         "exit": 0,
         "evidence": "s35-w13-AD.txt"
+      },
+      {
+        "id": "s35-chain-AD-3",
+        "command": "The whole chain on GitHub, run 51986651922, parts A to D for the last review (tree abe31b3b): 8,798 unit tests in 431 files, 146 browser tests, each once, all fourteen steps, 45 examples",
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s35-AD3-suite.txt"
       }
     ],
     "decisions": [
@@ -8680,7 +8736,8 @@
       "Early review of B2a (withdrawal), fresh reviewer: FAIL. (1) blocking: with an add-on and another line proposed and the host closed, a withdrawal answered ok and left a game that could not be played or opened; the same cause refused a closing wrongly. (2) blocking: withdrawing a launch on its own page loses the page, the message and the focus. Five smaller. Everything else exact: 5,457 withdrawals the same by hash and by field. First correction round of this early review given to its builder in the side copy review-b2a. Report: s35-B2a-review.md.",
       "Early review of B2a, second reading by the same reviewer after the first correction round, with course A: PASS, nothing blocking. 450 withdrawals on the bank that broke before, no broken game; 2,347 over 16 openings, 2,068 exact and 279 rightly refused; 730 months played alike with and without the kept rows; two saves of the base commit open and play to the base's hashes. Four small notes that do not block. Report: s35-B2a-review-2.md.",
       "Full review of parts A to D, reviewer 2 (the use of it), tree 704e5bcb: FAIL on four, all of words. (B1) a stopped business's page says that what stopped it is cleared when it is not, and points to itself; (B2) that closing some lines is for good is not told, and the catalog and add-ons then give a false reason; (B3) a proposal the regulator refused says neither who, what was spent, nor when it may be asked again; (B4) the first payment warns of a deadline that does not exist. Twelve that do not block. Figures, orders, withdrawal, projections, partnerships, performance and health played without a fault. Report: s35-AD-review-2-report.md. Correction round 1 begun; reviewer 1's findings join it.",
-      "Full review of parts A to D, reviewer 1 (figures and orders), tree 704e5bcb: FAIL on five; no game moves (43 games, 151 launches, 59 saves both ways, 3,240 random orders) and about 110,000 figures tie to the statements. (1) a term named while a business is taken by hand is dropped without a word; (2) who decides, signed in the month staffing is taken by hand, is told and then lost; (3) a line closed for good is told by a false reason and the closing does not warn; (4) the launch form takes a yearly card fee and an interest margin far over the usual at no price; (5) three rules without a unit test. Report: s35-AD-review-1-report.md. All in correction round 1."
+      "Full review of parts A to D, reviewer 1 (figures and orders), tree 704e5bcb: FAIL on five; no game moves (43 games, 151 launches, 59 saves both ways, 3,240 random orders) and about 110,000 figures tie to the statements. (1) a term named while a business is taken by hand is dropped without a word; (2) who decides, signed in the month staffing is taken by hand, is told and then lost; (3) a line closed for good is told by a false reason and the closing does not warn; (4) the launch form takes a yearly card fee and an interest margin far over the usual at no price; (5) three rules without a unit test. Report: s35-AD-review-1-report.md. All in correction round 1.",
+      "Recheck by reviewer 2 (the use of it) after round 1, tree abe31b3b: all of its findings gone, one new and blocking (R1): the form by which a stopped company is paid what it lacks, added in round 1, leaves out the cash it holds and does not say when the money works, so that a debt of $16,580 is paid four times over, $88,180. Five small ones. Report: s35-AD-recheck-2-report.md. Round 2 begun with B3's builder; the findings of reviewer 1 and of the last word join it."
     ],
     "openItems": [
       "Every open item of STATUS with the destination written there; Stage 35: 13, 25, 44, 46, 57, 79, 91, 96, 100, 119 and the second half of 56; Stage 36: 120.",
@@ -8697,10 +8754,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Both rechecks and the fresh last word in side copies ad2-1, ad2-2, ad2-3; whole chain on GitHub on the same version; lane A session with E10; records; commit"
+    "nextAction": "Round 2, the last: B3's builder mends R1 to R6 in the main tree; findings of AD-recheck-1.md and AD-lastword.md join it. Then recheck of the fixes, last word on them, chain, records (drafts in s35/records and evidence s35-draft-*), commit"
   },
-  "parent": "08413d2f7dc6754a9adc3d942ad21449fbd85a0c",
+  "parent": "869f4ae7eb936806f5d87f800c85b836a2e0f640",
   "event": "save",
-  "nonce": "7f309e37-47e5-4bf0-ae9e-0e0d80ca08c9",
-  "recordedAt": "2026-12-26T18:06:28.127Z"
+  "nonce": "a999cd28-c7d5-497d-9c26-b24e9c71e1ee",
+  "recordedAt": "2026-12-26T18:14:47.146Z"
 }
