@@ -14085,5 +14085,5 @@ passed the version to be committed, on Stage 33 as it stands.
 | Save 117, rule 60, no new account | The 86 hashes of `save.test.ts` and `economy-game.test.ts` set again, the old ones and those after each repair in `golden-on-stage-33.json` (9.34.7) |
 | Older tests set again, on the owner's word | 17 files, figures alone but for two scenes (9.34.6). Repairs 1 and 2 move every one but the ten-year swaps office, which is repair 4's |
 | On GitHub with the chain, run 51869011887 | All 14 steps; 4,997 of 4,999 tests, the other two figures moved by the repairs and set since; 88 browser tests; 18 runs of long play, none bad; all 45 deliberate errors caught |
-| W13; the timed ten-year game | To be filled by the coordinator |
-| The final version on GitHub; CI | To be filled by the coordinator |
+| W13; the timed ten-year game | Forecast 163 → 174 ms (+6.7%), preview 180 → 189 (+5.0%), mean month 823 → 828, slowest quarter-end 1,103 → 1,156. The strict 150 ms is missed before as after. Timed: forecast 194 ms, preview 220, mean month 836, slowest quarter-end 1,131, save 26.8 MB |
+| The final version on GitHub; CI | Chain, run 51869011887: 14 of 14 steps, 88 browser tests, 18 runs of long play, 45 errors, 4,997 of 4,999 tests. Two tests settled since (9.34.6); run 51870770804: 4,999 of 4,999, types, lint, 45 errors. CI: the DONE record |

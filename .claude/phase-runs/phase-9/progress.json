@@ -2,21 +2,21 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1129,
+  "sequence": 1130,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-26T00:34:37.435Z"
+    "heartbeat": "2026-12-26T00:39:16.188Z"
   },
   "base": "ff19040720e0e5f45a95ecc6f028a99a3c8effe5",
-  "candidate": "22354d1bf087451c5a63edbf19a13d6a71e415e6",
+  "candidate": "2ec58c38a4e985f810d971faeac9d4b8877dbe1f",
   "files": [
     {
       "path": "denovo/README.md",
       "mode": "100644",
-      "blob": "4791f4a03a922c430056652ea68ec3c79d5a919e",
-      "bytes": 642498,
-      "sha256": "8136e7cb5c98199389c0a597bcf9dc5f44c12564d5b13fa6b249e7dbea8eb2ed"
+      "blob": "47762815751c1c7b38120d494145487aeb6396f5",
+      "bytes": 643325,
+      "sha256": "fa2f9ef178453adc8859bd9612dd233958339ebc4ce3f82531bec7b3478d3fa5"
     },
     {
       "path": "denovo/packages/data-schema/src/save.ts",
@@ -532,16 +532,16 @@
     {
       "path": "docs/spec/24_design_decisions_and_realism_notes.md",
       "mode": "100644",
-      "blob": "eb32552305a37ef21f1be0aa603bfa6b23d63292",
-      "bytes": 1209442,
-      "sha256": "2f75b99305029127f0831acf8848ff9ac5fb5290a57dadee02e366c343afa205"
+      "blob": "a4ee54b1467db4fc292820f03a6f2fe198f01bcd",
+      "bytes": 1209863,
+      "sha256": "6e41f5ced409be269ce88690be2912496c1ea4df2b96aa2d966a63a6e63e92a2"
     },
     {
       "path": "docs/spec/OWNER_DECISIONS.md",
       "mode": "100644",
-      "blob": "0d827efb393e0e28afad0f73b40bb1df0c53ea48",
-      "bytes": 673523,
-      "sha256": "d37fa0d03b05c3ae24165f12b82b45d234e2406b45af3dec1366b41b44c931b8"
+      "blob": "b1904d4a41b3faabe96a5561e78b8cc4338824e9",
+      "bytes": 673699,
+      "sha256": "cf16138d0464711b26dc6efb2fec4504325453fe48724b31e21160688df591cc"
     },
     {
       "path": "docs/spec/STATUS.md",
@@ -6153,6 +6153,13 @@
       "sha256": "7efe1e003854fab43b3780824ac02009e20932878d3e74b7d25b02f41a48e4fa"
     },
     {
+      "path": "s34-p1-final.patch.txt",
+      "mode": "100644",
+      "blob": "987c0400876226c43f5beaa9d89fbbdae7e28707",
+      "bytes": 386043,
+      "sha256": "7efc54652fe5db99fdcbd52d0fbbfe9a3fb6066a14824b0a2d73850e93aeb105"
+    },
+    {
       "path": "s34-p1-golden-on-33.txt",
       "mode": "100644",
       "blob": "2b9cf1926891c374bbae63f3237d41517ee1b59a",
@@ -6242,6 +6249,20 @@
       "blob": "c8e353a9078f47523318c4f3f246b9c01dae4867",
       "bytes": 20983,
       "sha256": "65e9ab8c61bb2a9e2b0187ea423d8b468d0db7e10985e982b814e1234005b3ac"
+    },
+    {
+      "path": "s34-p1-timed.md",
+      "mode": "100644",
+      "blob": "934436feed43967cf4407f2d61627bfa306410ab",
+      "bytes": 21693,
+      "sha256": "c93e561c759bec4fb887f4ab28838ec350da569f6ba294a806af34edcaf7f30e"
+    },
+    {
+      "path": "s34-p1-w13.md",
+      "mode": "100644",
+      "blob": "6f2de811fbd43cbf56fbeddbd28e1098b220696f",
+      "bytes": 3016,
+      "sha256": "1c3307a2f34b01213c665901691be895671cadec70cdacc7991dc7f8fd2fc7fc"
     },
     {
       "path": "s34-p1.patch.txt",
@@ -6767,8 +6788,8 @@
     "ciCheck": null,
     "nextAction": "Part 1 (four repairs): speed test, records; join the rest; one full review; two commits; then STOP. Stage 35 is not begun (the owner)."
   },
-  "parent": "c75cad77ac7a4f23dbaa80816f2abe1bf063222c",
+  "parent": "2cd33046d0f178e73603f01f61597569ab27d104",
   "event": "save",
-  "nonce": "1e3f69e3-f034-47d1-92a6-958f07ef8d10",
-  "recordedAt": "2026-12-26T00:34:37.435Z"
+  "nonce": "6335ce0d-2d16-4863-8409-3e4c02c390e2",
+  "recordedAt": "2026-12-26T00:39:16.188Z"
 }
