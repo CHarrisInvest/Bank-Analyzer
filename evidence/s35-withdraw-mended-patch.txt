@@ -1,0 +1,1229 @@
+diff --git a/denovo/apps/web/e2e/businesses.spec.ts b/denovo/apps/web/e2e/businesses.spec.ts
+index e4815525..bf7b5030 100644
+--- a/denovo/apps/web/e2e/businesses.spec.ts
++++ b/denovo/apps/web/e2e/businesses.spec.ts
+@@ -266,3 +266,39 @@ test('names the order to withdraw first where one stands on another, and takes b
+   await page.getByRole('button', { name: 'Continue', exact: true }).click();
+   await expect(page.getByText('The bank lends and takes deposits, and has no other business yet.')).toBeVisible();
+ });
++
++test('says so on the page of a proposal withdrawn there, keeps the focus and leads on', async ({ page }) => {
++  const game = await openBusinesses(page, 'proposing');
++  const name = lines['muniDealer']?.name ?? '';
++  await goToBusiness(page, game, 'muniDealer');
++  await page.getByRole('button', { name: `Withdraw the order for ${name}: Start it.` }).press('Enter');
++  await page.getByRole('dialog', { name: 'Withdraw this order?' }).getByRole('button', { name: 'Withdraw the order' }).press('Enter');
++  const said = page.getByRole('region', { name: 'The order is withdrawn' }).getByRole('status');
++  await expect(said).toHaveText(`Withdrawn. ${name}: Start it.`);
++  await expect(said).toBeFocused();
++  await expect(page.getByRole('dialog')).toHaveCount(0);
++  await expect(page).toHaveTitle(/^Active businesses, Businesses/);
++  // On by keyboard, from where the focus is, to what the bank still has.
++  await page.keyboard.press('Tab');
++  await expect(page.getByRole('link', { name: 'Go to the bank’s businesses' })).toBeFocused();
++  await page.keyboard.press('Enter');
++  await expect(page.getByRole('row', { name: new RegExp(`^${lines['communityDesk']?.name}`) })).toBeVisible();
++  await expect(page.getByRole('link', { name, exact: true })).toHaveCount(0);
++});
++
++test('leads from a handover withdrawn on its new page to the desk that goes on', async ({ page }) => {
++  await openBusinesses(page, 'handingOver');
++  const name = lines['muniDealer']?.name ?? '';
++  const says = `Withdraw the order for ${name}: Hand it to Outside dealer 1, which runs it from then on.`;
++  await page.evaluate(() => {
++    location.hash = '#/play/businesses/line/2';
++  });
++  await page.getByRole('button', { name: says }).press('Enter');
++  await page.getByRole('dialog', { name: 'Withdraw this order?' }).getByRole('button', { name: 'Withdraw the order' }).press('Enter');
++  await expect(page.getByRole('region', { name: 'The order is withdrawn' }).getByRole('status')).toBeFocused();
++  await page.keyboard.press('Tab');
++  await expect(page.getByRole('link', { name: 'Go to the desk that goes on' })).toBeFocused();
++  await page.keyboard.press('Enter');
++  await expect(page.getByRole('region', { name: 'Where it stands' })).toContainText('Open');
++  await expect(page.getByRole('region', { name: /^Signed for / })).toHaveCount(0);
++});
+diff --git a/denovo/apps/web/src/components/SignedOrders.tsx b/denovo/apps/web/src/components/SignedOrders.tsx
+index 2980621a..8a1f5996 100644
+--- a/denovo/apps/web/src/components/SignedOrders.tsx
++++ b/denovo/apps/web/src/components/SignedOrders.tsx
+@@ -1,6 +1,6 @@
+ import type { SignedOrder } from '@denovo/sim';
+ import { Button, Dialog, Panel } from '@denovo/ui';
+-import { useEffect, useRef, useState } from 'react';
++import { useEffect, useRef, useState, type ReactNode } from 'react';
+ import { monthName } from '../labels';
+ import { orderText, withdrawalText } from '../order-words';
+ import table from '../screens/decision-table.module.css';
+@@ -12,11 +12,31 @@ const keyOf = ({ key, action, id }: SignedOrder) => `${key}.${action}.${id}`;
+ /** Whether an order is of a business: one that hands it to a partner is of both the desk that closes and the one that opens. */
+ const isOf = (order: SignedOrder, business: number) => order.line !== null && (order.id === business || order.patch.business?.id === business);
+ 
++/**
++ * That an order was withdrawn, where what it was about is gone with it: a proposal's own page. It takes the focus, which
++ * went with the button that was pressed, and says where to go on.
++ */
++export function Withdrawn({ text, children }: { readonly text: string; readonly children: ReactNode }) {
++  const said = useRef<HTMLParagraphElement>(null);
++  useEffect(() => said.current?.focus(), []);
++  return (
++    <Panel title="The order is withdrawn">
++      <div className={table.stack}>
++        <p ref={said} tabIndex={-1} role="status">
++          {text}
++        </p>
++        {children}
++      </div>
++    </Panel>
++  );
++}
++
+ /**
+  * The orders signed for the month about to be played, for one business or all of them, each with a way to take it back until
+  * the month is played. What goes with it is told before it is done, and why it cannot be done is told where it was asked.
++ * A screen that goes with a withdrawn proposal is told of it by `onWithdrawn`, and says so itself (`Withdrawn`).
+  */
+-export function SignedOrders({ business }: { readonly business?: number }) {
++export function SignedOrders({ business, onWithdrawn }: { readonly business?: number; readonly onWithdrawn?: (text: string, order: SignedOrder) => void }) {
+   const all = useView((engine) => engine.signedOrders(), []);
+   const month = useGame((s) => s.shell?.month);
+   const withdraw = useGame((s) => s.withdraw);
+@@ -49,7 +69,9 @@ export function SignedOrders({ business }: { readonly business?: number }) {
+     if (!result) setOpen(false);
+     else if (result.ok) {
+       setOpen(false);
+-      setDone({ period: month.period, text: `Withdrawn. ${about}: ${says}` });
++      const text = `Withdrawn. ${about}: ${says}`;
++      setDone({ period: month.period, text });
++      onWithdrawn?.(text, order);
+     } else {
+       const first = result.first ? orderText(result.first) : null;
+       setRefusal(first ? `Another order signed this month stands on it. Withdraw this one first: ${first.about}. ${first.says}` : (result.issues[0]?.reason ?? 'It cannot be withdrawn.'));
+diff --git a/denovo/apps/web/src/screens/Shell.tsx b/denovo/apps/web/src/screens/Shell.tsx
+index 2e72dbc0..d0b2736c 100644
+--- a/denovo/apps/web/src/screens/Shell.tsx
++++ b/denovo/apps/web/src/screens/Shell.tsx
+@@ -208,7 +208,7 @@ export function Shell() {
+         onOpenChange={setChangesOpen}
+         width="wide"
+         title={shell.lastMonth ? `Changes in ${monthName(shell.lastMonth.month)}` : 'Changes'}
+-        description="Every setting that changed and every action taken, and who made it. An order signed for the month to come can be withdrawn here until you continue."
++        description="Every setting that changed and every action taken, and who made it. An order for your businesses signed for the month to come can be withdrawn here until you continue."
+         footer={<Button onClick={() => setChangesOpen(false)}>Close</Button>}
+       >
+         <Briefing />
+diff --git a/denovo/apps/web/src/screens/businesses/BusinessPage.tsx b/denovo/apps/web/src/screens/businesses/BusinessPage.tsx
+index c8fa2c79..9051fceb 100644
+--- a/denovo/apps/web/src/screens/businesses/BusinessPage.tsx
++++ b/denovo/apps/web/src/screens/businesses/BusinessPage.tsx
+@@ -3,9 +3,9 @@ import { businessesUi } from '@denovo/config';
+ import type { MonthRef } from '@denovo/sim';
+ import { Figure, Figures, Panel, cx } from '@denovo/ui';
+ import { useParams } from '@tanstack/react-router';
+-import { useEffect } from 'react';
++import { useEffect, useState } from 'react';
+ import { NOTED } from '../../components/noted';
+-import { SignedOrders } from '../../components/SignedOrders';
++import { SignedOrders, Withdrawn } from '../../components/SignedOrders';
+ import { monthNameAt } from '../../figures';
+ import { useGame } from '../../state/game';
+ import { useAsk } from '../../state/use-ask';
+@@ -160,7 +160,14 @@ export function Head({ view, business, now }: Props) {
+   );
+ }
+ 
+-function Page(props: Props) {
++/** What was withdrawn on a business's page, and the desk that goes on where it was to be handed over. */
++interface Told {
++  readonly id: string;
++  readonly text: string;
++  readonly desk: number | null;
++}
++
++function Page({ onWithdrawn, ...props }: Props & { readonly onWithdrawn: NonNullable<Parameters<typeof SignedOrders>[0]['onWithdrawn']> }) {
+   const { business } = props;
+   const name = lineName(business.terms.line);
+   const bank = useGame((s) => s.shell?.bankName);
+@@ -179,7 +186,7 @@ function Page(props: Props) {
+           <BusinessOrders key={business.id} view={props.view} business={business} />
+         </div>
+         <div className={styles.column}>
+-          <SignedOrders business={business.id} />
++          <SignedOrders business={business.id} onWithdrawn={onWithdrawn} />
+           <Renewal business={business} now={props.now} />
+           <Opening business={business} now={props.now} />
+           <Waits {...props} />
+@@ -204,12 +211,32 @@ export function BusinessPage() {
+   const view = useView((engine) => engine.businesses(), []);
+   const now = useGame((s) => s.shell)?.month;
+   const business = view?.cases.find((c) => String(c.id) === id);
++  const [told, setTold] = useState<Told | null>(null);
++  const gone = view && !business;
++  const bank = useGame((s) => s.shell?.bankName);
++  // A proposal withdrawn here takes its page with it: the browser's tab names it no longer.
++  useEffect(() => {
++    if (gone && bank) document.title = `Active businesses, Businesses – ${bank} – De Novo`;
++  }, [gone, bank]);
+   return (
+     <div className={styles.page}>
+       {!view || !now ? (
+         <p role="status">Reading the business.</p>
+       ) : business ? (
+-        <Page view={view} business={business} now={now} />
++        <Page view={view} business={business} now={now} onWithdrawn={(text, order) => setTold({ id, text, desk: order.patch.business?.action === 'convert' ? order.patch.business.id : null })} />
++      ) : told?.id === id ? (
++        <Withdrawn text={told.text}>
++          <p>
++            {told.desk !== null ? (
++              <a className={styles.link} href={pageLink(told.desk)}>
++                Go to the desk that goes on
++              </a>
++            ) : null}{' '}
++            <a className={styles.link} href={`#${activePath}`}>
++              Go to the bank’s businesses
++            </a>
++          </p>
++        </Withdrawn>
+       ) : (
+         <Panel title="No such business">
+           <p className={table.muted}>
+diff --git a/denovo/apps/web/test/business-games.ts b/denovo/apps/web/test/business-games.ts
+index 481ae821..21aac750 100644
+--- a/denovo/apps/web/test/business-games.ts
++++ b/denovo/apps/web/test/business-games.ts
+@@ -41,6 +41,13 @@ export const BUSINESS_GAMES = {
+     }
+     return { engine: b.engine, game: s };
+   },
++  /** A bank whose municipal dealer is at work, and is to be handed to a partner in the month to be played: a proposal of its own number. */
++  handingOver: (assets) => {
++    const b = bench(bankConfig, true, assets);
++    const s = b.working();
++    b.sign(s, { business: { id: 1, month: s.meta.monthIndex, action: 'convert', counterparty: 'outsideDealer1', bankShare: 0.4, setupCents: 2_000_000 } });
++    return { engine: b.engine, game: s };
++  },
+   /** A financial holding company with a swap company of the bank's and a settlement company of its own at work, and a corporation that has its capital and is not set up yet. */
+   group: (assets) => {
+     const { b, s } = group(assets);
+diff --git a/denovo/packages/sim/src/businesses/selectors.ts b/denovo/packages/sim/src/businesses/selectors.ts
+index fb7fec24..a557f32d 100644
+--- a/denovo/packages/sim/src/businesses/selectors.ts
++++ b/denovo/packages/sim/src/businesses/selectors.ts
+@@ -1,4 +1,5 @@
+ import { interrupted } from '../shocks/interrupted';
++import {monthChanges} from '../game/kept';
+ import {inventory as swapInventory,registration} from './swap-book';
+ import {volumes} from './swaps';
+ import {bankerStanding,bookOf,engagementsOf,offersOf,team,capitalOf,type Desk as UnderwritingDesk} from './capital-markets';
+@@ -713,7 +714,7 @@ export function businessView(
+       };
+     }),
+     events: book.events,
+-    digest: state.changes.filter((e) => e.control.startsWith('business.')),
++    digest: monthChanges(state).filter((e) => e.control.startsWith('business.')),
+   });
+ }
+ 
+diff --git a/denovo/packages/sim/src/businesses/withdraw.ts b/denovo/packages/sim/src/businesses/withdraw.ts
+index fae419ff..7f4539de 100644
+--- a/denovo/packages/sim/src/businesses/withdraw.ts
++++ b/denovo/packages/sim/src/businesses/withdraw.ts
+@@ -3,23 +3,22 @@
+  * same state, to the bit, as a game in which it was not, with every other order of the month kept.
+  *
+  * What was signed this month is read from the state alone, by the date each order carries, so that a game saved between
+- * the signing and the withdrawal and opened again gives the same answer. Nothing is added to the state for it.
++ * the signing and the withdrawal and opened again gives the same answer.
+  *
+  * Most orders are instructions for the month, kept beside what they will change until the month is locked. Taking one
+- * back is taking it out, with the board's minute of it. A few replace standing terms as they are signed. Those are put
+- * back only where the last close, or the contract a new desk opened on, proves what they were; where nothing in the
+- * books does, `why` says so and the order stands.
++ * back is taking it out, with the board's minute of it. A few replace what stands as they are signed: that is kept until
++ * the lock (`game/kept.ts`) and put back. An order of a game saved by a build that kept nothing stands, and `why` says so.
+  */
+-import type { AllocationOrder, BusinessCase, BusinessCommand, EntityOrder, ServiceEdits, ServicePolicy } from '@denovo/config';
++import type { AllocationOrder, BusinessCase, BusinessCommand, EntityOrder, ServiceEdits } from '@denovo/config';
+ import type { Catalog } from '../bank/catalog';
+ import type { DecisionPatch } from '../game/decisions';
++import { boxesWithout, dropKept, keptOf, SERVICE_FIELDS } from '../game/kept';
+ import type { GameState } from '../game/state';
+ import type { Proposal } from '../governance/consent';
+ import { terms as licenseTerms } from './agency-license';
+ import { proposal } from './lifecycle';
+-import { startDesk, type Desk } from './service';
++import type { Desk } from './service';
+ import { fundingProposal } from './settle';
+-import { serviceHanded } from './who-decides';
+ 
+ /** The desks that keep a month's order whole, in `pending`, until the month is locked: by the order's key, where they are. */
+ const BOOKS = {
+@@ -45,13 +44,14 @@ export interface SignedOrder extends OrderRef {
+ }
+ type Entry = SignedOrder & { /** Takes the order out of a copy of the game. */ readonly undo: ((s: GameState) => void) | null };
+ 
+-const LOST_TERMS = 'Signing it replaced the terms before it, and the bank’s books do not hold what they were.';
+-const LOST_OFFER = 'It took the place of a price asked in an earlier month, and the bank’s books no longer hold that one in full.';
+-const LOST_SERVICE = 'Its terms were replaced as it was signed, and the last month’s books do not prove what they were. Its price, growth and people can be set again until the month is played.';
++const LOST_RECORD = 'The bank’s record of what came before it is not complete, so it cannot be put back.';
+ 
+ type Books = NonNullable<GameState['entityBooks']>;
+ type Minute = GameState['governance']['minutes'][number];
+ const without = <T extends object>(o: T, ...keys: string[]): T => Object.fromEntries(Object.entries(o).filter(([k]) => !keys.includes(k))) as T;
++/** A record with these fields as they were kept: in their places, and gone where there was none. */
++const put = <T extends object>(o: T, kept: object, keys: readonly string[]): T => ({ ...without(o, ...keys.filter((k) => !(k in kept))), ...kept });
++const desksOf = (s: GameState) => s.entityBooks?.services?.desks ?? [];
+ const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+ const isEntity = (m: Minute) => ['business', 'fhcActivity', 'acquisition'].includes(m.proposal.kind) && m.proposal.terms.includes('"entityOrder":');
+ 
+@@ -68,9 +68,6 @@ const editDesk = (s: GameState, id: number, f: (d: Desk) => Desk) => {
+   const books = s.entityBooks, services = books?.services;
+   if (services) s.entityBooks = { ...books, services: { ...services, desks: services.desks.map((d) => (d.id === id ? f(d) : d)) } };
+ };
+-/** The month a price was last asked for a business before this one, by its log: the month's own step writes it there. */
+-const askedBefore = (s: GameState, b: BusinessCase) => s.businesses.events.some((e) => e.id === b.id && e.month < s.meta.monthIndex && e.message.startsWith(b.terms.line + ' #' + b.id + ' sale proposed at '));
+-
+ function businessOrders(c: Catalog, s: GameState): Entry[] {
+   const month = s.meta.monthIndex, out: Entry[] = [], { cases } = s.businesses;
+   const add = (b: BusinessCase, command: BusinessCommand, undo: Entry['undo'], why: string | null = null) =>
+@@ -78,8 +75,11 @@ function businessOrders(c: Catalog, s: GameState): Entry[] {
+   for (const b of cases) {
+     const { id, terms, converts } = b, made = cases.find((x) => x.converts === id && x.signed === month && x.status === 'queued');
+     if (b.offer?.month === month) {
+-      const { share, askingCents } = b.offer, before = askedBefore(s, b);
+-      add(b, { action: 'offer', month, id, share, askingCents }, before ? null : (x) => editCase(x, id, (y) => without(y, 'offer')), before ? LOST_OFFER : null);
++      const { share, askingCents } = b.offer, kept = keptOf(s, 'offer', id);
++      add(b, { action: 'offer', month, id, share, askingCents }, kept ? (x) => {
++        editCase(x, id, (y) => put(y, kept, ['offer']));
++        dropKept(x, 'offer', id);
++      } : null, kept ? null : LOST_RECORD);
+     }
+     const filing = b.relicensing?.at(-1);
+     if (filing?.filed === month)
+@@ -107,11 +107,10 @@ function businessOrders(c: Catalog, s: GameState): Entry[] {
+     if (action === 'cancel' || action === 'runoff') add(b, { action, month, id }, (x) => editCase(x, id, (y) => ({ ...y, pending: null })));
+     else {
+       const now = proposal(c, b), prior = s.governance.minutes.findLast((m) => m.month < month && m.accepted && !m.withdrawn && m.proposal.kind === now.kind && m.proposal.terms === now.terms);
+-      if (!prior) throw Error('Missing prior authority');
+-      add(b, { action, month, id }, (x) => {
++      add(b, { action, month, id }, prior ? (x) => {
+         forget(x, now);
+         editCase(x, id, (y) => ({ ...y, pending: null, consent: prior.month, vote: !!prior.proposal.shareholderVote }));
+-      });
++      } : null, prior ? null : LOST_RECORD);
+     }
+   }
+   return out;
+@@ -169,99 +168,59 @@ function deskOrders(s: GameState): Entry[] {
+ 
+ /** Orders for the files and clients of a service desk: each stands on it from the signing to the lock, and never longer. */
+ const DATED = { merchant: 'merchant', order: 'program', ndfiOrders: 'ndfi', ablOrders: 'abl', warehouseOrders: 'warehouse', instructions: 'interbank', delivery: 'delivery', recovery: 'receipt', ownership: 'linkedDeposits' } as const;
+-type Standing = Pick<Desk, 'policy' | 'brokerage' | 'issuing' | 'digital'>;
+-/**
+- * The terms a service desk would stand on had nothing been signed for it this month, or null where the state does not
+- * prove them. They are those its last month ran on, or that it opened on, as staffing's own change of hands this month
+- * leaves them. That change is itself undated: where giving staffing away and taking it back would have left something
+- * behind (a desk with a mode of its own, or an exact number of people), nothing tells whether it was done. What a rule
+- * made of the client terms of a brokerage or of the bank's own cards is kept, and not what the rule began from.
+- */
+-function standingBefore(c: Catalog, s: GameState, d: Desk, b: BusinessCase): Standing | null {
+-  const month = s.meta.monthIndex, h = d.history.at(-1), was = s.decisions?.modes.staffing, now = s.settings.modes.staffing;
+-  if (!was || (h ? h.month : d.paid) !== month - 1) return null;
+-  const first = h ? null : startDesk(c, b, d.paid, was), ran: ServicePolicy | undefined = h?.policy ?? first?.policy;
+-  if (!ran || ran.mode !== was || ran.producers !== null) return null;
+-  const out: { -readonly [K in keyof Standing]: Standing[K] } = { policy: now === was ? { ...ran } : serviceHanded(s, { policy: ran, history: d.history }, now) };
+-  const byHand = h?.policy.mode === 'manual' && d.exit === undefined;
+-  if (d.brokerage) {
+-    const kept = first?.brokerage ?? (byHand ? h.wealth?.broker?.policy : undefined);
+-    if (!kept) return null;
+-    out.brokerage = kept;
+-  }
+-  if (d.issuing) {
+-    const kept = first?.issuing ?? (byHand ? h.issuing?.policy : undefined);
+-    if (!kept) return null;
+-    out.issuing = kept;
+-  }
+-  if (d.digital !== undefined && h) {
+-    // What it spent, where neither a stop nor its cash held it back. A desk that spent nothing may have been told to, or never told.
+-    const x = h.program?.input;
+-    if (!x?.digital || !(x.cash > 0)) return null;
+-    out.digital = x.digital;
+-  }
+-  return out;
+-}
+-function serviceOrders(c: Catalog, s: GameState): Entry[] {
+-  return (s.entityBooks?.services?.desks ?? []).flatMap((d): Entry[] => {
+-    const b = s.businesses.cases.find((x) => x.id === d.id), dated = (Object.keys(DATED) as (keyof typeof DATED)[]).filter((k) => d[k] !== undefined);
+-    if (!b || d.completed !== undefined) return [];
+-    const before = standingBefore(c, s, d, b), { policy, brokerage, issuing, digital } = d, h = d.history.at(-1);
+-    // Where that is not known, it is still seen whether they are other than what the last month ran on, as far as its close holds them.
+-    const known = before ?? { policy: { ...(h?.policy ?? policy), mode: policy.mode }, digital, ...(h?.policy.mode === 'manual' ? { brokerage: h.wealth?.broker?.policy, issuing: h.issuing?.policy } : { brokerage, issuing }) };
+-    const changed = !same([policy, brokerage, issuing, digital], [known.policy, known.brokerage, known.issuing, known.digital]);
+-    if (!dated.length && !changed) return [];
+-    const value = (k: keyof typeof DATED) => (k === 'delivery' ? d.delivery?.order : k === 'ownership' ? d.ownership?.existing : d[k]);
++function serviceOrders(s: GameState): Entry[] {
++  return desksOf(s).flatMap((d): Entry[] => {
++    const kept = keptOf(s, 'service', d.id), dated = (Object.keys(DATED) as (keyof typeof DATED)[]).filter((k) => d[k] !== undefined);
++    if (!kept && !dated.length) return [];
++    const { policy, brokerage, issuing, digital } = d, value = (k: keyof typeof DATED) => (k === 'delivery' ? d.delivery?.order : k === 'ownership' ? d.ownership?.existing : d[k]);
+     const row = {
+       id: d.id, policy, ...Object.fromEntries(dated.map((k) => [DATED[k], value(k)])),
+       ...(brokerage ? { brokerage } : {}), ...(issuing ? { issuing } : {}), ...(digital !== undefined ? { digital } : {}),
+     } as ServiceEdits['lines'][number];
+     return [{
+-      key: 'service', action: 'order', id: d.id, line: b.terms.line, patch: { service: { month: s.meta.monthIndex, lines: [row] } }, why: before ? null : LOST_SERVICE,
+-      undo: before && ((x) => editDesk(x, d.id, (y) => ({ ...without(y, ...dated, ...(before.digital === undefined ? ['digital'] : [])), ...before }))),
++      key: 'service', action: 'order', id: d.id, line: s.businesses.cases.find((b) => b.id === d.id)?.terms.line ?? null, patch: { service: { month: s.meta.monthIndex, lines: [row] } }, why: kept ? null : LOST_RECORD,
++      undo: kept ? (x) => {
++        editDesk(x, d.id, (y) => put(y, kept, SERVICE_FIELDS));
++        dropKept(x, 'service', d.id);
++      } : null,
+     }];
+   });
+ }
+ 
+ function treasuryOrders(s: GameState): Entry[] {
+   const month = s.meta.monthIndex;
+-  const boxes = (s.entityBooks?.boxes ?? []).filter((b) => b.changed === month).map((b): Entry => ({
+-    key: 'treasury', action: 'boxes', id: b.terms.office, line: null, patch: { treasury: { action: 'boxes', month, terms: b.terms } }, why: opened(s, b) ? null : LOST_TERMS,
+-    undo: opened(s, b) ? (x) => {
+-      const books = x.entityBooks, left = books?.boxes?.filter((y) => y.terms.office !== b.terms.office) ?? [];
+-      if (!books) return;
+-      if (left.length) x.entityBooks = { ...books, boxes: left };
+-      else {
++  const boxes = (s.entityBooks?.boxes ?? []).filter((b) => b.changed === month).map(({ terms }): Entry => {
++    const kept = keptOf(s, 'boxes', terms.office);
++    return {
++      key: 'treasury', action: 'boxes', id: terms.office, line: null, patch: { treasury: { action: 'boxes', month, terms } }, why: kept ? null : LOST_RECORD,
++      undo: kept ? (x) => {
++        const books = x.entityBooks, left = boxesWithout(x, terms.office);
++        if (!books) return;
++        dropKept(x, 'boxes', terms.office);
+         // The first contract put the list there, and laid the books' own two lists before the rest.
+-        const { pending, children } = books;
+-        x.entityBooks = Object.assign({ pending, children }, without(books, 'boxes', 'pending', 'children'));
+-      }
+-      settleBooks(x);
+-    } : null,
+-  }));
+-  const desks = (s.entityBooks?.services?.desks ?? []).filter((d) => d.changed === month).map((d): Entry => {
+-    const b = s.businesses.cases.find((x) => x.id === d.id), line = b?.terms.line ?? null, { transfer, release, terms } = d;
+-    if (!transfer) return { key: 'treasury', action: 'terms', id: d.id, line, patch: { treasury: { action: 'terms', month, id: d.id, terms: terms as NonNullable<typeof terms> } }, why: LOST_TERMS, undo: null };
++        x.entityBooks = left.length ? { ...books, boxes: left } : Object.assign({ pending: books.pending, children: books.children }, without(books, 'boxes', 'pending', 'children'));
++        settleBooks(x);
++      } : null,
++    };
++  });
++  const desks = desksOf(s).filter((d) => d.changed === month).map((d): Entry => {
++    const line = s.businesses.cases.find((x) => x.id === d.id)?.terms.line ?? null, { transfer, release, terms } = d, kept = keptOf(s, 'desk', d.id);
+     const key: HandoffKey = release ? (d.pool === 'insurance' ? 'agencyTransfer' : d.fiduciary ? 'trustTransfer' : 'wealthTransfer') : d.pool === 'cards' ? 'cardTransfer' : 'treasury';
+-    // A handover that came to nothing is in the log by its month. New client terms are not told apart there from what changed by itself.
+-    const refused = s.businesses.events.findLast((e) => e.id === d.id && e.month < month && e.message.startsWith('Transfer refused'));
+     return {
+-      key, action: 'transfer', id: d.id, line, patch: { [key]: release ?? transfer }, why: terms ? LOST_TERMS : null,
+-      undo: terms ? null : (x) => editDesk(x, d.id, (y) => {
+-        const left = without(y, 'transfer', 'release');
+-        return refused ? { ...left, changed: refused.month } : without(left, 'changed');
+-      }),
++      key, action: transfer ? 'transfer' : 'terms', id: d.id, line, why: kept ? null : LOST_RECORD,
++      patch: { [key]: release ?? transfer ?? { action: 'terms', month, id: d.id, terms } },
++      undo: kept ? (x) => {
++        editDesk(x, d.id, (y) => put(y, kept, ['terms', 'changed', 'transfer', 'release']));
++        dropKept(x, 'desk', d.id);
++      } : null,
+     };
+   });
+   return [...boxes, ...desks];
+ }
+ 
+-/**
+- * Every order signed for the month about to be played, in the order they can be signed again one after another: an order
+- * for a desk before one for the business itself, which closes the desk to orders, and the group's money last.
+- */
++/** Every order signed for the month about to be played, by the desk, the business or the company it is for. The state does not hold the order they were signed in. */
+ function entries(c: Catalog, s: GameState): Entry[] {
+-  return [...deskOrders(s), ...serviceOrders(c, s), ...treasuryOrders(s), ...businessOrders(c, s), ...entityOrders(c, s)];
++  return [...deskOrders(s), ...serviceOrders(s), ...treasuryOrders(s), ...businessOrders(c, s), ...entityOrders(c, s)];
+ }
+ const proposes = (e: OrderRef) => e.key === 'business' && (e.action === 'launch' || e.action === 'convert');
+ const isRef = (a: OrderRef) => (b: OrderRef) => a.key === b.key && a.action === b.action && a.id === b.id;
+@@ -274,55 +233,73 @@ export interface Withdrawal {
+   /** The order that stands on it, to be withdrawn first, where one does. */
+   readonly first?: SignedOrder;
+ }
+-/** What the engine lends the reckoning: how a patch is signed on a copy, and whether the month's orders hold together as they stand. */
++/** What the engine lends the reckoning: how a patch is signed on a copy, whether the month's orders hold together as they stand, and whether the game is whole. */
+ export interface Signing {
+   sign(s: GameState, patch: DecisionPatch): boolean;
+   holds(s: GameState): boolean;
++  /** Whether a save of the game would be opened: its own checks, without the file. */
++  opens(s: GameState): boolean;
+ }
+ const NOT_SIGNED = 'No such order is signed for the month about to be played. What has been played cannot be withdrawn.';
+ const STANDS_ON_IT = 'Another order signed this month stands on it. Withdraw that one first.';
++/** Told without a name: that something stands on it is not shown, nor that nothing does. */
++const NOT_SHOWN = 'It cannot be shown that the other orders of the month would stand without it, so it stands too.';
++
++/** An order that closes a desk (one that hands it on or raises it does), or withdraws a proposal, closes the way to others and opens it to none: they are signed last. The group's money goes in one batch, just before them. */
++const closes = ({ patch: { business: b } }: Entry) => !!b && (['runoff', 'cancel', 'convert'].includes(b.action) || (b.action === 'launch' && b.terms.merchant?.upgradeFrom !== undefined));
++const rank = (e: Entry) => (e.key === 'entityOrders' ? 1 : closes(e) ? 2 : 0);
++/**
++ * Whether the bank, with none of the month's orders signed, would take these in some order of signing and come to stand as
++ * in `target`; else the one it would not take, or would make something else of. The state does not hold the order they were
++ * signed in, so the bank is asked: each time the first of those left that it takes is signed, those that close the way to
++ * others last. Where that does not end as `target`, nothing is shown.
++ */
++function reach(bare: GameState, orders: readonly Entry[], target: GameState, sign: Signing['sign']): Entry | null {
++  const money = orders.filter((e) => e.key === 'entityOrders'), [batch] = money, s = { ...bare };
++  const line = [...orders.filter((e) => e.key !== 'entityOrders'), ...(batch ? [{ ...batch, patch: { entityOrders: money.flatMap((e) => e.patch.entityOrders ?? []) } }] : [])].sort((a, b) => rank(a) - rank(b));
++  let left = line;
++  for (let next = left[0]; next; ) {
++    next = left.find((e) => sign(s, e.patch));
++    left = left.filter((e) => e !== next);
++  }
++  if (left[0]) return left[0];
++  // A business proposed on terms, or under a number, that it has only from another order.
++  const made = (x: GameState, id: number) => x.businesses.cases.find((b) => b.id === id);
++  const other = line.find((e) => proposes(e) && !same(made(s, e.id), made(target, e.id)));
++  return other ?? (same(s.businesses.cases, target.businesses.cases) && s.businesses.next === target.businesses.next ? null : (line[0] ?? null));
++}
+ 
+ /**
+- * Takes one order out of `s`, or says why not and leaves it as it was. Another order stands on it where the bank, in the
+- * same month and without it, would not have taken the other, or would have made something else of it. That is not looked
+- * up in a list of pairs: the month's other orders are signed again on a copy that never had them, once with this one
+- * before them and once without.
++ * Takes one order out of `s`, or says why not and leaves it as it was. The game it leaves is one the player could have come
++ * to without the order: the bank takes the month's other orders, on a copy that has none, in some order of signing, and they
++ * make of it what is left. Where it does not, but does with this one among them, the one it would not take stands on it.
++ * That is not looked up in a list of pairs. Where neither is shown the order stands. Whatever the copies say, a proposal
++ * waits for those of the month with a later number, and nothing is left that a save of the game would be refused for.
+  */
+-export function withdraw(c: Catalog, s: GameState, ref: OrderRef, { sign, holds }: Signing): Withdrawal {
+-  const all = entries(c, s), it = all.find(isRef(ref));
++export function withdraw(c: Catalog, s: GameState, ref: OrderRef, { sign, holds, opens }: Signing): Withdrawal {
++  const all = entries(c, s), it = all.find(isRef(ref)), shown = ({ undo: _, ...order }: Entry): SignedOrder => order;
+   if (!it) return { why: NOT_SIGNED };
+   if (!it.undo) return { why: it.why };
+-  const kept = all.filter((e) => e !== it && e.undo), shown = ({ undo: _, ...order }: Entry): SignedOrder => order;
+-  const left = { ...s };
++  const later = all.findLast((e) => proposes(e) && proposes(it) && e.id > it.id);
++  if (later) return { why: STANDS_ON_IT, first: shown(later) };
++  const kept = all.filter((e) => e !== it && e.undo), left = { ...s };
++  it.undo(left);
+   if (kept.length) {
+-    const bare = { ...s };
+-    for (const e of [...kept, it].sort((a, b) => (b.key === 'business' ? b.id : 0) - (a.key === 'business' ? a.id : 0))) e.undo?.(bare);
+-    const having = { ...bare }, lacking = { ...bare };
+-    // The money of the group goes in one batch, whichever of its orders is taken out.
+-    const money = kept.filter((e) => e.key === 'entityOrders'), rest = all.filter((e) => e.undo && e.key !== 'entityOrders');
+-    for (const e of rest) {
+-      const had = sign(having, e.patch);
+-      if (e === it) continue;
+-      if (sign(lacking, e.patch) !== had) return { why: STANDS_ON_IT, first: shown(e) };
+-      // A business proposed on terms, or under a number, that it has only from the order before it.
+-      const made = (x: GameState) => x.businesses.cases.find((b) => b.id === e.id);
+-      if (had && proposes(e) && !same(made(having), made(lacking))) return { why: STANDS_ON_IT, first: shown(e) };
+-    }
+-    const batch = (xs: readonly Entry[]) => ({ entityOrders: xs.flatMap((e) => e.patch.entityOrders ?? []) });
+-    if (money.length) {
+-      const [first] = money;
+-      if (first && sign(having, batch(all.filter((e) => e.key === 'entityOrders'))) && !sign(lacking, batch(money))) return { why: STANDS_ON_IT, first: shown(first) };
+-    }
++    const bare = { ...left };
++    for (const e of kept.toSorted((a, b) => (proposes(b) ? b.id : 0) - (proposes(a) ? a.id : 0))) e.undo?.(bare);
++    const stuck = reach(bare, kept, left, sign);
++    if (stuck) return reach(bare, all.filter((e) => e.undo), s, sign) ? { why: NOT_SHOWN } : { why: STANDS_ON_IT, first: shown(stuck) };
+   }
+-  it.undo(left);
+-  // What stands beside it, whichever was signed last, holds together as well as it did.
++  // What was signed beside them and is no business's, and the game as a whole.
+   if (!holds(left) && holds(s)) {
+     const first = kept.find((e) => { const less = { ...left }; e.undo?.(less); return holds(less); });
+-    return { why: STANDS_ON_IT, ...(first ? { first: shown(first) } : {}) };
++    return first ? { why: STANDS_ON_IT, first: shown(first) } : { why: NOT_SHOWN };
+   }
++  if (!opens(left)) return { why: NOT_SHOWN };
+   s.governance = left.governance;
+   s.businesses = left.businesses;
+   s.management = left.management;
++  s.changes = left.changes;
+   if (left.mortgages) s.mortgages = left.mortgages;
+   if (left.entityBooks) s.entityBooks = left.entityBooks;
+   else delete s.entityBooks;
+diff --git a/denovo/packages/sim/src/game/kept.ts b/denovo/packages/sim/src/game/kept.ts
+new file mode 100644
+index 00000000..20c41a40
+--- /dev/null
++++ b/denovo/packages/sim/src/game/kept.ts
+@@ -0,0 +1,118 @@
++/**
++ * What signing an order replaces, kept until its month is locked, so that the order can be withdrawn.
++ *
++ * Most orders are kept whole beside what they will change. A few replace what stands as they are signed: the terms of a
++ * service desk, the terms a treasury desk's clients have, the date of a desk's last change, an office's contract for safe
++ * boxes and a price asked for a business. What they replace is kept as a row of `state.changes`, the list of the month
++ * just played, which every lock makes anew: the row is saved with the game, never reaches a month, and is no change of any
++ * month. Whoever reads the list for what a month changed reads `monthChanges`.
++ */
++import { boxTerms, brokeragePolicy, businessBookSchema, issuePolicy, servicePolicy, treasuryTerms, type BusinessCase, type ControlMode } from '@denovo/config';
++import { z } from 'zod';
++import type { DecisionPatch } from './decisions';
++import type { ChangeEntry, GameState } from './state';
++import { serviceHanded } from '../businesses/who-decides';
++import type { Desk } from '../businesses/service';
++
++/** How the control of a kept row begins; the rest is what it is of, and its number. */
++const KEPT = 'kept.';
++const isKept = (entry: ChangeEntry) => entry.control.startsWith(KEPT);
++/** What the month just played changed: the list without what is kept for the orders signed since. */
++export const monthChanges = (s: Pick<GameState, 'changes'>): readonly ChangeEntry[] => (s.changes.some(isKept) ? s.changes.filter((entry) => !isKept(entry)) : s.changes);
++
++/** What an order for a service desk may set: its terms, and the orders for its files and clients, which stand on it only until the lock. */
++export const SERVICE_FIELDS = ['policy', 'brokerage', 'issuing', 'digital', 'merchant', 'order', 'ndfiOrders', 'ablOrders', 'warehouseOrders', 'instructions', 'delivery', 'recovery', 'ownership'] as const;
++type Boxes = NonNullable<NonNullable<GameState['entityBooks']>['boxes']>;
++
++/** By what was replaced. A field that was not there is left out, and so is what an office without boxes, or a business without a price, had. */
++const count = z.int().nonnegative();
++const SHAPES = {
++  service: z.strictObject({ policy: servicePolicy, brokerage: brokeragePolicy.optional(), issuing: issuePolicy.optional(), digital: count.optional() }),
++  desk: z.strictObject({ terms: treasuryTerms.optional(), changed: count.optional() }),
++  /** `place`: where the contract stood in the list as the month opened. A new one goes to the end. */
++  boxes: z.strictObject({ contract: z.strictObject({ terms: boxTerms, changed: count, place: count }).optional() }),
++  offer: z.strictObject({ offer: businessBookSchema.shape.cases.element.shape.offer }),
++} as const;
++type Kind = keyof typeof SHAPES;
++interface Kept {
++  readonly service: Pick<Desk, 'policy' | 'brokerage' | 'issuing' | 'digital'>;
++  readonly desk: Pick<Desk, 'terms' | 'changed'>;
++  readonly boxes: { readonly contract?: Pick<Boxes[number], 'terms' | 'changed'> & { readonly place: number } };
++  readonly offer: Pick<BusinessCase, 'offer'>;
++}
++const controlOf = (kind: Kind, id: number) => `${KEPT}${kind}.${id}`;
++/** What an order signed this month replaced, or undefined where none was signed, or it was signed by a build that kept nothing. */
++export function keptOf<K extends Kind>(s: Pick<GameState, 'changes'>, kind: K, id: number): Kept[K] | undefined {
++  const row = s.changes.find((entry) => entry.control === controlOf(kind, id));
++  return row && (JSON.parse(String(row.to)) as Kept[K]);
++}
++export function dropKept(s: GameState, kind: Kind, id: number) {
++  s.changes = s.changes.filter((entry) => entry.control !== controlOf(kind, id));
++}
++const fields = <T extends object, K extends keyof T>(from: T, keys: readonly K[]) => Object.fromEntries(keys.filter((k) => from[k] !== undefined).map((k) => [k, from[k]])) as Pick<T, K>;
++const desksOf = (s: GameState) => s.entityBooks?.services?.desks ?? [];
++
++/** The offices' contracts as the month opened: those signed since back in their places, or gone. */
++function boxesAtOpening(s: GameState): Boxes {
++  const all = s.entityBooks?.boxes ?? [], signed = all.filter((b) => b.changed === s.meta.monthIndex), list = all.filter((b) => !signed.includes(b));
++  const back = signed.flatMap((b) => { const { contract } = keptOf(s, 'boxes', b.terms.office) ?? {}; return contract ? [{ ...b, terms: contract.terms, changed: contract.changed, place: contract.place }] : []; });
++  for (const { place, ...b } of back.sort((a, b) => a.place - b.place)) list.splice(place, 0, b);
++  return list;
++}
++/** An office's contract taken back: to its place in the list, before those signed this month, or away. */
++export function boxesWithout(s: GameState, office: number): Boxes {
++  const signed = (s.entityBooks?.boxes ?? []).filter((b) => b.changed === s.meta.monthIndex && b.terms.office !== office), left = new Set(signed.map((b) => b.terms.office));
++  return [...boxesAtOpening(s).filter((b) => !left.has(b.terms.office)), ...signed];
++}
++
++/**
++ * Keeps what a patch the bank has taken replaced: the first of the month alone, as it stood in `before`. Whoever comes to
++ * decide on staffing by the same patch or a later one changes what is kept as he changes what stands (26 §1), as if
++ * nothing had been signed.
++ */
++export function keep(before: GameState, after: GameState, patch: DecisionPatch) {
++  const rows = [...after.changes], month = after.meta.monthIndex, count = rows.length;
++  const add = <K extends Kind>(kind: K, id: number, value: Kept[K]) => {
++    if (keptOf(after, kind, id) === undefined) rows.push({ month, area: 'corporate', mode: 'manual', kind: 'action', control: controlOf(kind, id), to: JSON.stringify(value), unit: 'text' });
++  };
++  for (const { id } of patch.service?.lines ?? []) { const d = desksOf(before).find((x) => x.id === id); if (d) add('service', id, fields(d, ['policy', 'brokerage', 'issuing', 'digital'])); }
++  if (patch.treasury?.action === 'boxes') {
++    const { office } = patch.treasury.terms, list = boxesAtOpening(before), place = list.findIndex((b) => b.terms.office === office), was = list[place];
++    add('boxes', office, was ? { contract: { terms: was.terms, changed: was.changed, place } } : {});
++  } else {
++    const order = patch.treasury ?? patch.cardTransfer ?? patch.agencyTransfer ?? patch.trustTransfer ?? patch.wealthTransfer, d = order && desksOf(before).find((x) => x.id === order.id);
++    if (d) add('desk', d.id, fields(d, ['terms', 'changed']));
++  }
++  if (patch.business?.action === 'offer') { const { id } = patch.business, b = before.businesses.cases.find((x) => x.id === id); if (b) add('offer', id, fields(b, ['offer'])); }
++  const handed = patch.style !== undefined || patch.modes?.staffing !== undefined;
++  if (rows.length !== count || (handed && rows.some(isKept))) after.changes = handed ? rows.map((row) => handOver(after, row)) : rows;
++}
++function handOver(s: GameState, row: ChangeEntry): ChangeEntry {
++  const [, kind, id] = row.control.split('.'), mode: ControlMode = s.settings.modes.staffing, to = (value: object): ChangeEntry => ({ ...row, to: JSON.stringify(value) });
++  if (!isKept(row)) return row;
++  if (kind === 'service') {
++    const kept = JSON.parse(String(row.to)) as Kept['service'], d = desksOf(s).find((x) => x.id === Number(id));
++    return d ? to({ ...kept, policy: serviceHanded(s, { policy: kept.policy, history: d.history }, mode) }) : row;
++  }
++  if (kind === 'boxes') {
++    const kept = JSON.parse(String(row.to)) as Kept['boxes'];
++    return kept.contract ? to({ contract: { ...kept.contract, terms: { ...kept.contract.terms, mode } } }) : row;
++  }
++  return row;
++}
++
++/** What is wrong with the rows a save holds, or null: each once, of this month, of something the bank has, and in the shape its order would have left. */
++export function keptProblem(s: GameState): string | null {
++  const wrong = 'the save does not hold what its signed orders replaced', seen = new Set<string>();
++  for (const row of s.changes.filter(isKept)) {
++    const [, kind = '', id = ''] = row.control.split('.'), number = Number(id);
++    if (!Object.hasOwn(SHAPES, kind) || seen.has(row.control) || row.control !== controlOf(kind as Kind, number) || row.month !== s.meta.monthIndex || typeof row.to !== 'string') return wrong;
++    seen.add(row.control);
++    let value: unknown;
++    try { value = JSON.parse(row.to); } catch { return wrong; }
++    if (!SHAPES[kind as Kind].safeParse(value).success) return wrong;
++    const of = { service: () => desksOf(s).some((d) => d.id === number), desk: () => desksOf(s).some((d) => d.id === number && d.changed === s.meta.monthIndex), offer: () => s.businesses.cases.some((b) => b.id === number && b.offer?.month === s.meta.monthIndex), boxes: () => !!s.entityBooks?.boxes?.some((b) => b.terms.office === number && b.changed === s.meta.monthIndex) }[kind as Kind];
++    if (!of()) return wrong;
++  }
++  return null;
++}
+diff --git a/denovo/packages/sim/src/game/loop.ts b/denovo/packages/sim/src/game/loop.ts
+index fae51f47..4588cdc3 100644
+--- a/denovo/packages/sim/src/game/loop.ts
++++ b/denovo/packages/sim/src/game/loop.ts
+@@ -32,6 +32,7 @@ import { fundingProposal, purseOf, submitEntities, type Purse } from '../busines
+ import { handOver } from '../businesses/who-decides';
+ import { asKnown } from '../businesses/insurer-policies';
+ import { undone } from '../businesses/intake';
++import { keep } from './kept';
+ import { signedOrders, withdraw, type OrderRef, type SignedOrder } from '../businesses/withdraw';
+ import { businessProblem, compactBusinesses } from '../businesses/validation';
+ import { refused } from '../businesses/refusals';
+@@ -115,7 +116,7 @@ import { createCalendar, MONTHS_PER_QUARTER, MONTHS_PER_YEAR, type Calendar } fr
+ import { createTickRunner, type PhaseTiming, type TickMode } from '../core/tick';
+ import type { SaveIdentity } from '@denovo/data-schema';
+ import { saveIdentity } from '../save/identity';
+-import { decodeSave, encodeSave, stateHash } from '../save/save';
++import { decodeSave, encodeSave, gameProblem, stateHash } from '../save/save';
+ import { autoAdvance, type AdvanceRequest, type MonthOutcome, type StopCondition } from './advance';
+ import { applyPatch, startFromLastDecided, type DecisionPatch, type ValidationResult } from './decisions';
+ import { type MacroPath } from '../macro/path';
+@@ -973,6 +974,9 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
+         if (refusal) state.governance = { ...state.governance, minutes:[...state.governance.minutes,refusal] };
+         return veto;
+       }
++      draft.settings = settings;
++      keep(state, draft, patch);
++      state.changes = draft.changes;
+       state.governance = draft.governance;
+       state.businesses = draft.businesses;
+       state.management=draft.management;
+@@ -995,6 +999,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
+         sign: (copy, patch) => this.submitDecisions(copy, patch).ok,
+         // What is asked of the month's orders as they stand together, whichever is signed last, and of a patch that changes nothing.
+         holds: (draft) => !undoes(catalog, draft) && !undone(catalog, draft) && !servicesConflict({ catalog, markets }, draft) && this.submitDecisions({ ...draft }, {}).ok && unsettled(draft) === null,
++        opens: (draft) => gameProblem(catalog, draft, identity(), regional, industry, markets, shocks) === null,
+       });
+       return why === null ? { ok: true, issues: [] } : { ...refused('withdraw', why), ...(first ? { first } : {}) };
+     },
+diff --git a/denovo/packages/sim/src/game/selectors.ts b/denovo/packages/sim/src/game/selectors.ts
+index 6b94a50e..cb159b7f 100644
+--- a/denovo/packages/sim/src/game/selectors.ts
++++ b/denovo/packages/sim/src/game/selectors.ts
+@@ -1,16 +1,17 @@
+ /**
+  * Read models over the game state for the turn flow (26_automation_and_delegation.md §5).
+  */
++import { monthChanges } from './kept';
+ import type { Alert, ChangeEntry, GameState, MonthSummary } from './state';
+ 
+ /** Everything that changed in the last resolved month: settings, modes and actions, whoever made them. */
+ export function monthChangeList(state: GameState): readonly ChangeEntry[] {
+-  return state.changes;
++  return monthChanges(state);
+ }
+ 
+ /** The part of the change list made by policies and department heads. */
+ export function delegationDigest(state: GameState): readonly ChangeEntry[] {
+-  return state.changes.filter((c) => c.mode !== 'manual');
++  return monthChanges(state).filter((c) => c.mode !== 'manual');
+ }
+ 
+ export function monthAlerts(state: GameState): readonly Alert[] {
+diff --git a/denovo/packages/sim/src/game/views.ts b/denovo/packages/sim/src/game/views.ts
+index 310fcc21..d371c9b6 100644
+--- a/denovo/packages/sim/src/game/views.ts
++++ b/denovo/packages/sim/src/game/views.ts
+@@ -4,6 +4,7 @@ import {brokerAvailable} from '../businesses/brokerage-books';
+  * Read models for the screens (01_architecture.md §5): compact, already aggregated, with money
+  * in dollars. The UI never reads the game state itself; it asks for these.
+  */
++import { monthChanges } from './kept';
+ import { financialPeriod, reportingMonth, type ReportingMonth } from './reporting';
+ import { calendarSpans } from '../accounting/period';
+ import type { BenchmarkId, BusinessModel, Charter, ControlMode, DecisionArea, LoanFamily, LoanProduct, PcaCategory } from '@denovo/config';
+@@ -126,7 +127,7 @@ export function shellView(catalog: Catalog, calendar: Calendar, state: GameState
+     lastMonth: last ? { month: monthRef(calendar, last.month), netIncome: dollars(last.netIncome) } : null,
+     modes: { ...state.settings.modes },
+     alerts: state.alerts.map((a) => ({ ...a, ...(a.amount === undefined ? {} : { amount: dollars(a.amount) }) })),
+-    changes: state.changes.map((c) => ({
++    changes: monthChanges(state).map((c) => ({
+       ...c,
+       ...(c.unit === 'cents' ? { to: dollars(c.to as number), ...(c.from === undefined ? {} : { from: dollars(c.from as number) }) } : {}),
+       ...(c.effect?.kind === 'annualInterestCost' ? { effect: { ...c.effect, amount: dollars(c.effect.amount) } } : {}),
+diff --git a/denovo/packages/sim/src/game/wholesale-views.ts b/denovo/packages/sim/src/game/wholesale-views.ts
+index f06d0425..cc0b0268 100644
+--- a/denovo/packages/sim/src/game/wholesale-views.ts
++++ b/denovo/packages/sim/src/game/wholesale-views.ts
+@@ -15,6 +15,7 @@ import { collateralPosition } from '../bank/pledging';
+ import { RATING_SLOTS } from '../bank/camels';
+ import { brokeredAllowed, brokeredPosition, certificateDepth, certificateRate, depositRateCap, publicFundsBid } from '../bank/wholesale';
+ import { DEPOSIT_MARKET, DM } from '../markets/guest';
++import { monthChanges } from './kept';
+ import type { GameState } from './state';
+ 
+ const CENTS = 100;
+@@ -146,7 +147,7 @@ export function wholesaleView(catalog: Catalog, state: Pick<GameState, 'bank' |
+     }
+     due.length = last + 1;
+     const longest = p?.termMonths ?? terms.standardMonths;
+-    const sold = state.changes.find((change) => change.control === `deposits.sold.${terms.product}`);
++    const sold = monthChanges(state).find((change) => change.control === `deposits.sold.${terms.product}`);
+     return {
+       id: terms.product,
+       name: p?.name ?? terms.product,
+diff --git a/denovo/packages/sim/src/save/save.ts b/denovo/packages/sim/src/save/save.ts
+index 8f8f9cc9..1b7bca37 100644
+--- a/denovo/packages/sim/src/save/save.ts
++++ b/denovo/packages/sim/src/save/save.ts
+@@ -5,6 +5,7 @@ import { loanRecordsProblem } from './loan-records';
+ import type { ShockModel } from '../shocks/disasters';
+ import { shocksProblem } from '../shocks/shocks-validation';
+ import { businessProblem } from '../businesses/validation';
++import { keptProblem } from '../game/kept';
+ import { coverOffered } from '../businesses/insurer';
+ import { nearOf } from '../businesses/insurer-storms';
+ import { monthIndex } from '../core/ids';
+@@ -297,7 +298,7 @@ function stateProblem(catalog: Catalog, header: SaveHeader, state: GameState, re
+   if (planWrong) return { code: 'incompatible', message: planWrong };
+   const applicationsWrong = applicationsStateProblem(state.applications);
+   if (applicationsWrong) return { code: 'corrupt', message: applicationsWrong };
+-  const issue = businessProblem(catalog,state,!!header.projection) ?? commonProblem(catalog,state,!!header.projection) ?? valuationProblem(catalog,state,!!header.projection) ?? financeProblem(catalog,state,industry,!!header.projection) ?? ratingProblem(state,header.projection) ?? organizationProblem(catalog, state, header.projection) ?? governanceProblem(catalog, state, header.projection, false, markets) ?? distributionProblem(catalog,state,header.projection);
++  const issue = keptProblem(state) ?? businessProblem(catalog,state,!!header.projection) ?? commonProblem(catalog,state,!!header.projection) ?? valuationProblem(catalog,state,!!header.projection) ?? financeProblem(catalog,state,industry,!!header.projection) ?? ratingProblem(state,header.projection) ?? organizationProblem(catalog, state, header.projection) ?? governanceProblem(catalog, state, header.projection, false, markets) ?? distributionProblem(catalog,state,header.projection);
+   if (issue) return { code: 'corrupt', message: issue };
+   const insuranceWrong = insuranceStateProblem(state.insurance) ?? thresholdsStateProblem(state.thresholds);
+   if (insuranceWrong) return { code: 'corrupt', message: insuranceWrong };
+@@ -394,6 +395,16 @@ function stateProblem(catalog: Catalog, header: SaveHeader, state: GameState, re
+   return null;
+ }
+ 
++/** Why a save of the game as it stands would not be opened, or null: the checks of `decodeSave`, without the file. */
++export function gameProblem(catalog: Catalog, state: GameState, identity: SaveIdentity, regional: RegionalModel | null, industry: IndustryModel | null, markets: MarketModel | null, shocks: ShockModel | null): string | null {
++  try {
++    const header = { ...headerOf(catalog, state, null, identity), stateHash: '' };
++    return stateProblem(catalog, header, state, regional, industry, markets, shocks)?.message ?? checkBank(catalog, state.bank)[0] ?? null;
++  } catch {
++    return 'the game is not complete';
++  }
++}
++
+ export function decodeSave(catalog: Catalog, bytes: Uint8Array, regional: RegionalModel | null, industry: IndustryModel | null, markets: MarketModel | null, identity: SaveIdentity, forecast = false, shocks: ShockModel | null = null): GameState {
+   const { header, compressed } = split(bytes);
+   if (header.saveVersion > SAVE_VERSION) throw new SaveError('newerVersion', 'this save was written by a newer version of the game');
+diff --git a/denovo/packages/sim/test/withdraw-fixture.ts b/denovo/packages/sim/test/withdraw-fixture.ts
+index 3bd110c6..a07427ed 100644
+--- a/denovo/packages/sim/test/withdraw-fixture.ts
++++ b/denovo/packages/sim/test/withdraw-fixture.ts
+@@ -67,6 +67,8 @@ export function everyWithdrawal(engine: Engine, opened: Uint8Array, patches: rea
+       expect(stands, label).toBe(true);
+       for (const s of [live, now]) expect(engine.hash(s), label).toBe(engine.hash(never));
+       expect(engine.withdraw(now, refOf(order)).ok, label + ', twice').toBe(false);
++      // The game as it stands is one a save of it would open.
++      engine.load(engine.save(now));
+       play(now);
+       play(never);
+       expect(engine.hash(now), label + ', played').toBe(engine.hash(never));
+@@ -124,3 +126,28 @@ export function eachAndEveryPair(e: Engine, s: GameState, orders: Orders) {
+ export const allBack = (of: ReturnType<typeof eachAndEveryPair>, ...kinds: string[]) => {
+   for (const kind of kinds) expect([kind, of(kind).firsts, of(kind).whys, of(kind).back > 0]).toEqual([kind, [], [], true]);
+ };
++
++/** The patches of these orders, each made out for the game as the ones before it left it: a proposal takes the number then free. */
++export function inTurn(engine: Engine, opened: Uint8Array, makes: readonly ((s: GameState) => DecisionPatch)[]): DecisionPatch[] {
++  const s = engine.load(opened);
++  return makes.map((make) => {
++    const patch = make(s);
++    engine.submitDecisions(s, patch);
++    return patch;
++  });
++}
++/** Takes every order of the month back, each as the refusals before it advise, and ends with the game that signed none. */
++export function backToTheOpening(engine: Engine, opened: Uint8Array, patches: readonly DecisionPatch[]) {
++  const s = engine.load(opened);
++  for (const patch of patches) engine.submitDecisions(s, patch);
++  const count = engine.signedOrders(s).length;
++  for (let k = 0; engine.signedOrders(s).length > 0; k++) {
++    let [order] = engine.signedOrders(s), hops = 0;
++    for (let result = engine.withdraw(s, refOf(need(order))); !result.ok; result = engine.withdraw(s, refOf(need(order)))) {
++      order = need(result.first);
++      expect(hops++, 'advice in a circle').toBeLessThan(count);
++    }
++    expect(k).toBeLessThan(count);
++  }
++  expect(engine.hash(s)).toBe(engine.hash(engine.load(opened)));
++}
+diff --git a/denovo/packages/sim/test/withdraw-hosts.test.ts b/denovo/packages/sim/test/withdraw-hosts.test.ts
+new file mode 100644
+index 00000000..fe5c8e65
+--- /dev/null
++++ b/denovo/packages/sim/test/withdraw-hosts.test.ts
+@@ -0,0 +1,97 @@
++import { describe, expect, it, vi } from 'vitest';
++import { withdraw } from '../src/businesses/withdraw';
++import type { DecisionPatch, GameState } from '../src/index';
++import { lineOf } from '../bin/company-lines';
++import { engine, openTreasury } from '../bin/treasury';
++import { act, backToTheOpening, convert, deskOf, everyWithdrawal, inTurn, launch, need, offer, play, refOf, service, sign, staffing } from './withdraw-fixture';
++
++// Every order of signing of each set is signed, saved, taken back and played.
++vi.setConfig({ testTimeout: 90_000 });
++
++const route = { mode: 'build', producers: 2, rampMonths: 1, platformCents: 10_000 } as const;
++const addon = (line: string) => launch({ line, route });
++const apart = launch(lineOf('cdc').terms);
++type Make = (s: GameState) => DecisionPatch;
++const orders = <T,>(xs: readonly T[]): T[][] => (xs.length < 2 ? [[...xs]] : xs.flatMap((x, i) => orders([...xs.slice(0, i), ...xs.slice(i + 1)]).map((rest) => [x, ...rest])));
++/** A bank with a treasury desk at work and none of the services that are part of one. */
++const treasury = () => engine.save(play(engine, openTreasury(), 1));
++
++describe('a service proposed for a desk, the desk’s own end and a proposal that has nothing to do with them', () => {
++  it.each<[string, readonly Make[]]>([
++    ['closed', [apart, addon('lockbox'), act('runoff')]],
++    ['handed to a partner', [apart, addon('lockbox'), convert({ counterparty: 'closer' })]],
++    ['closed, with two services proposed', [addon('lockbox'), addon('achOrigin'), act('runoff')]],
++    ['closed, with its price asked and money beside it', [addon('lockbox'), offer(), act('runoff'), apart]],
++  ])('are each taken back to the game that never signed it, in every order of signing: %s', (name, makes) => {
++    const bytes = treasury();
++    let closings = 0;
++    for (const [k, turn] of orders(makes).entries()) {
++      const patches = inTurn(engine, bytes, turn);
++      for (const { order, why } of everyWithdrawal(engine, bytes, patches, k % 3 === 0)) if (order.action === 'runoff') {
++        // Nothing is ever signed on the strength of a closing.
++        expect(why).toBeNull();
++        closings++;
++      }
++      backToTheOpening(engine, bytes, patches);
++    }
++    // In every order in which the bank took the closing it can be taken back.
++    if (name !== 'handed to a partner') expect(closings).toBe(orders(makes).length);
++  });
++  it('an earlier proposal waits for the last of the month, whatever stands between them', () => {
++    const s = engine.load(treasury());
++    sign(engine, s, apart, addon('lockbox'), act('runoff'));
++    const before = engine.hash(s), take = (action: string, id: number) => engine.withdraw(s, { key: 'business', action, id });
++    expect(take('launch', 2)).toMatchObject({ ok: false, first: { action: 'launch', id: 3 } });
++    expect(engine.hash(s)).toBe(before);
++    expect(take('runoff', 1).ok).toBe(true);
++    expect([take('launch', 3).ok, take('launch', 2).ok, s.businesses.next]).toEqual([true, true, 2]);
++    expect(engine.hash(s)).toBe(engine.hash(engine.load(treasury())));
++  });
++});
++
++describe('nothing is taken back on a doubt:', () => {
++  const told = 'It cannot be shown that the other orders of the month would stand without it, so it stands too.';
++  it('a game that a save would not be opened for is not left by a withdrawal', () => {
++    const s = engine.load(treasury());
++    sign(engine, s, act('runoff'));
++    // Broken elsewhere, as no order can: only the checks of a save see it.
++    s.settings = { ...s.settings, depositRates: s.settings.depositRates.slice(1) };
++    expect(() => engine.load(engine.save(s))).toThrow(/setting for every product/);
++    const before = engine.hash(s);
++    expect(engine.withdraw(s, { key: 'business', action: 'runoff', id: 1 }).issues).toMatchObject([{ reason: told }]);
++    expect(engine.hash(s)).toBe(before);
++  });
++  it('a month whose orders no copy brings about again shows nothing, and the refusal names no order', () => {
++    const s = engine.load(treasury()), ref = { key: 'business', action: 'runoff', id: 1 } as const;
++    sign(engine, s, addon('lockbox'), act('runoff'));
++    const before = engine.hash(s), never = { sign: () => false, holds: () => true, opens: () => true };
++    expect(withdraw(engine.catalog, s, ref, never)).toEqual({ why: told });
++    expect(engine.hash(s)).toBe(before);
++  });
++});
++
++describe('what the list of signed orders says is true:', () => {
++  it('a desk with a mode or a number of people of its own has no row for a change of who decides on staffing or of style', () => {
++    const s = engine.load(treasury()), own = (policy: object) => service({ policy: { ...deskOf(s).policy, ...policy } });
++    for (const policy of [{ mode: 'manual', producers: 2 }, { mode: 'policy', producers: null }]) {
++      sign(engine, s, staffing('delegated'), own(policy));
++      play(engine, s);
++      for (const change of [{ style: 'chair' }, { style: 'handsOn' }, { modes: { staffing: 'policy' } }, { modes: { staffing: 'manual' } }] as DecisionPatch[]) {
++        const copy = engine.load(engine.save(s));
++        sign(engine, copy, () => change);
++        expect(engine.signedOrders(copy)).toEqual([]);
++        sign(engine, copy, staffing('delegated'), staffing('manual'));
++        expect(engine.signedOrders(copy)).toEqual([]);
++      }
++    }
++  });
++  it('a change of a desk’s own mode alone has one, and goes back', () => {
++    const s = engine.load(treasury());
++    sign(engine, s, staffing('delegated'), service({ policy: { ...deskOf(s).policy, mode: 'manual', producers: null } }));
++    play(engine, s);
++    sign(engine, s, service({ policy: { ...deskOf(s).policy, mode: 'policy' } }));
++    const [order] = engine.signedOrders(s);
++    expect(order).toMatchObject({ key: 'service', why: null });
++    expect([engine.withdraw(s, refOf(need(order))).ok, deskOf(s).policy.mode]).toEqual([true, 'manual']);
++  });
++});
+diff --git a/denovo/packages/sim/test/withdraw-kept.test.ts b/denovo/packages/sim/test/withdraw-kept.test.ts
+new file mode 100644
+index 00000000..25135a97
+--- /dev/null
++++ b/denovo/packages/sim/test/withdraw-kept.test.ts
+@@ -0,0 +1,118 @@
++import { readdirSync, readFileSync } from 'node:fs';
++import { resolve } from 'node:path';
++import { describe, expect, it, vi } from 'vitest';
++import type { DecisionPatch, GameState, OfficeOrder } from '../src/index';
++import { delegationDigest, monthChangeList, shellView } from '../src/index';
++import { engine, launch as openTreasury, terms as clientTerms } from '../bin/treasury';
++import { act, deskOf, everyWithdrawal, grown, inTurn, month, need, offer, play, refOf, service, sign, staffing } from './withdraw-fixture';
++
++vi.setConfig({ testTimeout: 90_000 });
++
++const boxes = (office: number, capacity: number) => (x: GameState): DecisionPatch => ({ treasury: { action: 'boxes', month: month(x), terms: { office, capacity, rent: 1000 + capacity, mode: 'policy' } } });
++const terms = (adoption: number) => (x: GameState): DecisionPatch => ({ treasury: { action: 'terms', month: month(x), id: 1, terms: { ...clientTerms, adoption } } });
++const people = (producers: number | null) => (x: GameState): DecisionPatch => service({ policy: { ...deskOf(x).policy, mode: producers === null ? x.settings.modes.staffing : 'manual', producers } })(x);
++/** A treasury desk, its office's boxes, its clients' terms and a price for it, all of an earlier month. */
++const before = (() => {
++  const s = openTreasury();
++  sign(engine, s, staffing('delegated'));
++  play(engine, s, 2);
++  sign(engine, s, boxes(0, 100), terms(0.5), offer());
++  return engine.save(play(engine, s));
++})();
++/** The five kinds of order that replace what stands. */
++const FIVE = { terms: terms(0.25), boxes: boxes(0, 60), offer: offer(), service: grown(9), people: people(2) };
++const strip = (s: GameState) => ({ ...s, changes: s.changes.filter((entry) => !entry.control.startsWith('kept.')) });
++
++describe('what an order replaced is kept until the month is locked, and is seen by nobody but its withdrawal', () => {
++  it.each(Object.entries(FIVE))('no list of changes, view, projection or month knows of it: %s', (_, make) => {
++    const s = engine.load(before), t = engine.load(before);
++    sign(engine, s, make);
++    expect(s.changes.length).toBe(t.changes.length + 1);
++    const seen = (x: GameState) => [monthChangeList(x), delegationDigest(x), shellView(engine.catalog, engine.calendar, x).changes, engine.businesses(x).digest, engine.wholesale(x)];
++    expect(seen(s)).toEqual(seen(t));
++    const bare = engine.load(engine.save(strip(s)));
++    expect(engine.forecast(engine.loadForecast(engine.forecastPacket(s)), { months: 3 })).toEqual(engine.forecast(bare, { months: 3 }));
++    // Played, the month is the same with what was kept and without it, and nothing of it is left.
++    const saved = engine.load(engine.save(s)), played = play(engine, s);
++    expect(engine.hash(play(engine, saved))).toBe(engine.hash(played));
++    expect(engine.hash(play(engine, bare))).toBe(engine.hash(played));
++    expect(strip(played).changes).toHaveLength(played.changes.length);
++  });
++  it('the engine reads the raw list only where it is made, kept or saved', () => {
++    const dir = resolve(import.meta.dirname, '../src'), files = readdirSync(dir, { recursive: true, encoding: 'utf8' }).filter((file) => file.endsWith('.ts'));
++    const readers = files.filter((file) => /\b(?:s|state|copy|draft|before|after|x)\.changes\b(?!\.push)/.test(readFileSync(resolve(dir, file), 'utf8'))).map((file) => file.replaceAll('\\', '/')).sort();
++    // decide.ts makes it, lending.ts, regulation.ts and loop.ts hand it on within a month, once it has been made anew.
++    expect(readers).toEqual(['businesses/withdraw.ts', 'game/kept.ts', 'game/loop.ts', 'game/month/decide.ts', 'game/month/lending.ts', 'game/month/regulation.ts']);
++  });
++});
++
++describe('an order goes back to what would stand had it never been signed, when', () => {
++  it.each(Object.entries(FIVE))('who decides changes before it, after it or with it: %s', (_, make) => {
++    const hands: DecisionPatch[][] = [[{ modes: { staffing: 'manual' } }], [{ style: 'chair' }], [{ modes: { staffing: 'policy' } }, { modes: { staffing: 'delegated' } }], [{ style: 'handsOn' }, { modes: { staffing: 'policy' } }]];
++    const s = engine.load(before), order = make(s);
++    for (const change of hands) {
++      const [first = {}] = change;
++      for (const patches of [[...change, order], [order, ...change], [{ ...order, ...first }, ...change.slice(1)]]) expect(everyWithdrawal(engine, before, patches)).toMatchObject([{ why: null }]);
++    }
++  });
++  it('the desk was run apart from staffing, or with a number of people of its own', () => {
++    for (const make of [people(2), (x: GameState) => service({ policy: { ...deskOf(x).policy, mode: 'policy', growth: 3 } })(x)]) {
++      const s = engine.load(before);
++      sign(engine, s, make);
++      play(engine, s);
++      const bytes = engine.save(s), order = grown(11)(s);
++      for (const patches of [[order], [order, { modes: { staffing: 'manual' as const } }, { modes: { staffing: 'delegated' as const } }], [{ style: 'chair' as const }, order]]) expect(everyWithdrawal(engine, bytes, patches)).toMatchObject([{ why: null }]);
++    }
++  });
++  it('it was signed twice: the first of the month is what comes back', () => {
++    const s = engine.load(before), first = deskOf(s).policy.growth;
++    expect(everyWithdrawal(engine, before, inTurn(engine, before, [grown(9), grown(12), people(3), grown(first)]))).toMatchObject([{ why: null }]);
++    sign(engine, s, grown(9), grown(12));
++    expect(s.changes.filter((entry) => entry.control.startsWith('kept.'))).toHaveLength(1);
++    engine.withdraw(s, refOf(need(engine.signedOrders(s)[0])));
++    expect(engine.hash(s)).toBe(engine.hash(engine.load(before)));
++  });
++  it('it was one of the five beside every other', () => {
++    const all = Object.values(FIVE).slice(0, 4);
++    for (const makes of [all, [...all].reverse(), [...all, act('runoff')]]) for (const { why } of everyWithdrawal(engine, before, inTurn(engine, before, makes))) expect(why).toBeNull();
++  });
++  it('offices’ contracts were signed in any order: each keeps its place in the list', () => {
++    const s = engine.load(before), county = need(s.franchise).counties[0] ?? 0;
++    sign(engine, s, () => ({ offices: [{ county, kind: 'branch' }, { county, kind: 'branch' }] as OfficeOrder[], modes: { funding: 'manual' } }));
++    const open = () => s.premises.offices.filter((o) => o.kind === 'branch' && o.closes < 0).map((o) => o.id);
++    for (let k = 0; open().length < 3 && k < 30; k++) play(engine, s);
++    const [a = 0, b = 0, c = 0] = open();
++    expect(open()).toHaveLength(3);
++    sign(engine, s, boxes(b, 40));
++    play(engine, s);
++    const bytes = engine.save(s);
++    for (const offices of [[a, b, c], [b, a], [c, b, a], [b, c]]) {
++      const outcomes = everyWithdrawal(engine, bytes, inTurn(engine, bytes, offices.map((office, k) => boxes(office, 20 + k))));
++      expect(outcomes.map((o) => o.why)).toEqual(offices.map(() => null));
++    }
++  });
++});
++
++describe('a save', () => {
++  it('made by a build that kept nothing leaves those orders standing, with the reason', () => {
++    for (const make of Object.values(FIVE)) {
++      const s = engine.load(before);
++      sign(engine, s, make);
++      const old = engine.load(engine.save(strip(s))), hash = engine.hash(old), orders = engine.signedOrders(old);
++      // Its terms alone leave no trace on a service desk.
++      expect(orders).toHaveLength(make === FIVE.service || make === FIVE.people ? 0 : 1);
++      for (const order of orders) expect(engine.withdraw(old, refOf(order)).issues[0]?.reason).toMatch(/record of what came before it is not complete/);
++      expect(engine.hash(old)).toBe(hash);
++    }
++  });
++  it('is refused where what it kept was altered', () => {
++    const s = engine.load(before);
++    sign(engine, s, ...Object.values(FIVE).slice(0, 4));
++    engine.load(engine.save(s));
++    const kept = s.changes.filter((entry) => entry.control.startsWith('kept.'));
++    expect(kept).toHaveLength(4);
++    const altered = kept.flatMap((row) => [{ ...row, control: 'kept.desk.99' }, { ...row, control: 'kept.else.1' }, { ...row, month: row.month - 1 }, { ...row, to: 1 }, { ...row, to: '{' }, { ...row, to: '{"other":1}' }]);
++    for (const wrong of altered) expect(() => engine.load(engine.save({ ...strip(s), changes: [wrong] })), JSON.stringify(wrong)).toThrow(/signed orders replaced/);
++    expect(() => engine.load(engine.save({ ...s, changes: [...s.changes, need(kept[0])] }))).toThrow(/signed orders replaced/);
++  });
++});
+diff --git a/denovo/packages/sim/test/withdraw-random.test.ts b/denovo/packages/sim/test/withdraw-random.test.ts
+index df3914bd..06911796 100644
+--- a/denovo/packages/sim/test/withdraw-random.test.ts
++++ b/denovo/packages/sim/test/withdraw-random.test.ts
+@@ -1,10 +1,10 @@
+ import fc from 'fast-check';
+ import { describe, expect, it } from 'vitest';
+-import { bankConfig, type EntityOrder } from '@denovo/config';
++import { bankConfig, treasuryModules, type EntityOrder } from '@denovo/config';
+ import type { DecisionPatch, Engine, GameState } from '../src/index';
+ import { companyBench, lineOf } from '../bin/company-lines';
+-import { engine as treasury, launch as openTreasury, terms as clientTerms } from '../bin/treasury';
+-import { everyWithdrawal } from './withdraw-fixture';
++import { engine as treasury, launch as openTreasury, openTreasury as openAlone, terms as clientTerms } from '../bin/treasury';
++import { everyWithdrawal, inTurn } from './withdraw-fixture';
+ 
+ /** One order drawn: which, whose, and three numbers it is made of. */
+ type Draw = readonly [kind: number, whose: number, a: number, b: number];
+@@ -27,19 +27,20 @@ const common: Pool = [
+ 
+ /** Plays two months of drawn orders, whatever comes of them, then asks every order of the next month to be taken back. */
+ function play(engine: Engine, bytes: Uint8Array, pool: Pool, months: readonly (readonly Draw[])[]) {
+-  const s = engine.load(bytes), make = ([kind, whose, a, b]: Draw) => pick(pool, kind)(s, whose, a, b);
++  const s = engine.load(bytes), make = ([kind, whose, a, b]: Draw, now = s) => pick(pool, kind)(now, whose, a, b);
+   for (const drawn of months.slice(0, -1)) {
+     for (const draw of drawn) engine.submitDecisions(s, make(draw));
+     engine.advance(s, { target: { months: 1 }, stopOn: [] });
+   }
+   if (s.status !== 'active') return [];
+-  return everyWithdrawal(engine, engine.save(s), (months.at(-1) ?? []).map(make));
++  const opened = engine.save(s);
++  return everyWithdrawal(engine, opened, inTurn(engine, opened, (months.at(-1) ?? []).map((draw) => (now: GameState) => make(draw, now))));
+ }
+ const natural = fc.nat({ max: 1_000_000 });
+ const drawn = (least: number, most: number) => fc.array(fc.tuple(natural, fc.nat({ max: 4 }), natural, natural), { minLength: least, maxLength: most });
+ const months = fc.tuple(drawn(0, 3), drawn(0, 3), drawn(5, 9));
+-/** Every kind of order as likely as another: the library would else begin each number near nothing. */
+-const RUNS = { numRuns: 20, noBias: true };
++/** Every kind of order as likely as another: the library would else begin each number near nothing. A month found at fault is told as it was drawn: each try at a smaller one plays months again. */
++const RUNS = { numRuns: 20, noBias: true, endOnFailure: true };
+ 
+ describe('any orders of any month can be taken back one by one, each to the game that never signed it, or are refused for cause', () => {
+   it('of a group with companies at work, one approved and one proposed', () => {
+@@ -82,4 +83,18 @@ describe('any orders of any month can be taken back one by one, each to the game
+     }), RUNS);
+     expect(taken).toBeGreaterThan(0);
+   }, 120_000);
++  it('of a treasury desk whose services are proposed, taken on and lost with it', () => {
++    const route = { mode: 'build', producers: 2, rampMonths: 1, platformCents: 10_000 } as const;
++    const service = (x: GameState, _w: number, a: number): DecisionPatch => ({ business: { id: x.businesses.next, month: month(x), action: 'launch', terms: { line: pick(treasuryModules, a), route } } });
++    const apart = (x: GameState, _w: number, a: number): DecisionPatch => ({ business: { id: x.businesses.next, month: month(x), action: 'launch', terms: lineOf(pick(['cdc', 'cdcCompany', 'leasing'], a)).terms } });
++    const host = (x: GameState, _w: number, a: number): DecisionPatch => ({ business: a % 3 ? { id: 1, month: month(x), action: 'runoff' } : { id: 1, month: month(x), action: 'convert', counterparty: 'closer', bankShare: 0.4, setupCents: 1_000_000 } });
++    const s = openAlone();
++    treasury.advance(s, { target: { months: 2 }, stopOn: [] });
++    const bytes = treasury.save(s);
++    let taken = 0;
++    fc.assert(fc.property(months, (all) => {
++      for (const { why } of play(treasury, bytes, [...common, service, service, service, apart, apart, host], all)) if (why === null) taken++;
++    }), RUNS);
++    expect(taken).toBeGreaterThan(0);
++  }, 120_000);
+ });
+diff --git a/denovo/packages/sim/test/withdraw.test.ts b/denovo/packages/sim/test/withdraw.test.ts
+index bae548bf..32fa423e 100644
+--- a/denovo/packages/sim/test/withdraw.test.ts
++++ b/denovo/packages/sim/test/withdraw.test.ts
+@@ -77,13 +77,16 @@ describe('withdrawn, alone and beside another, an order leaves the game that nev
+   it('a bid for an outside program, and what it spends to find more', () => {
+     const s = play(funds, openBaas(), 4), id = need(deskOf(s).history.at(-1)?.program?.book.offer).id;
+     allBack(eachAndEveryPair(funds, s, { bid: service({ program: bid(id) }), runoff: act('runoff'), offer: offer() }), 'service.order', 'business.runoff');
+-    // A first sum for a search is not told apart from one signed before and held back: the desk's order beside it is refused.
+-    expect(everyWithdrawal(funds, funds.save(s), [service({ digital: 45_000, program: bid(id) })(s)])).toMatchObject([{ why: expect.stringMatching(/do not prove/) as string }]);
+-    // What it spent is then on record, and a second sum is taken back to it.
++    // A first sum for a search goes back to none.
++    expect(everyWithdrawal(funds, funds.save(s), [service({ digital: 45_000, program: bid(id) })(s)])).toMatchObject([{ why: null }]);
++    // And a second sum to the first.
+     sign(funds, s, service({ program: bid(id), digital: 45_000 }));
+     play(funds, s, 3);
+     expect(deskOf(s).history.at(-1)?.program?.input.digital).toBe(45_000);
+     expect(everyWithdrawal(funds, funds.save(s), [service({ digital: 90_000 })(s)])).toMatchObject([{ why: null }]);
++    sign(funds, s, service({ digital: 90_000 }));
++    expect(funds.withdraw(s, refOf(need(funds.signedOrders(s)[0]))).ok).toBe(true);
++    expect(deskOf(s).digital).toBe(45_000);
+   });
+   it('the terms of the bank’s own cards and of a brokerage, and what its clients hold elsewhere, where the player set them by hand', () => {
+     const cards = launchIssuing();
+@@ -172,7 +175,7 @@ describe('withdrawn, alone and beside another, an order leaves the game that nev
+   });
+ });
+ 
+-describe('what cannot be withdrawn is refused with a reason, and nothing moves:', () => {
++describe('what an order replaced is put back, and what was played stays:', () => {
+   const reason = (e: Engine, s: GameState, make: (s: GameState) => DecisionPatch) => {
+     const [out] = everyWithdrawal(e, e.save(s), [make(s)]);
+     return need(out).why;
+@@ -189,29 +192,33 @@ describe('what cannot be withdrawn is refused with a reason, and nothing moves:'
+     s.status = 'failed';
+     expect([engine.signedOrders(s), engine.withdraw(s, ref).issues[0]?.control]).toEqual([[], 'career']);
+   });
+-  it('an order that took the place of one of an earlier month, of which no record is kept', () => {
++  it('an order that took the place of one of an earlier month goes back to it', () => {
+     const s = play(engine, openTreasury(), 2);
+     const boxes = (capacity: number) => (x: GameState): DecisionPatch => ({ treasury: { action: 'boxes', month: month(x), terms: { office: 0, capacity, rent: 1000, mode: 'manual' } } });
+-    const terms = (x: GameState): DecisionPatch => ({ treasury: { action: 'terms', month: month(x), id: 1, terms: clientTerms } });
+-    expect(reason(engine, s, terms)).toMatch(/replaced the terms before it/);
+-    expect(reason(engine, s, boxes(100))).toBeNull();
+-    sign(engine, s, offer(), boxes(100));
++    const terms = (adoption: number) => (x: GameState): DecisionPatch => ({ treasury: { action: 'terms', month: month(x), id: 1, terms: { ...clientTerms, adoption } } });
++    for (const make of [terms(0.5), boxes(100), offer()]) expect(reason(engine, s, make)).toBeNull();
++    sign(engine, s, offer(), boxes(100), terms(0.5));
+     play(engine, s);
+-    expect(reason(engine, s, offer())).toMatch(/price asked in an earlier month/);
+-    expect(reason(engine, s, boxes(50))).toMatch(/replaced the terms before it/);
++    for (const make of [terms(0.25), boxes(50), offer()]) expect(reason(engine, s, make)).toBeNull();
++    // Beside one another, and each to what stood before the month.
++    expect(everyWithdrawal(engine, engine.save(s), [offer(), terms(0.25), boxes(50)].map((make) => make(s))).map((o) => o.why)).toEqual([null, null, null]);
++    // A closing treasury desk may be handed over whatever terms its clients have.
++    sign(engine, s, act('runoff'));
++    play(engine, s);
++    expect(reason(engine, s, (x) => ({ treasury: { action: 'transfer', month: month(x), id: 1, counterparty: 'replacement', cost: 12_000 } }))).toBeNull();
+   });
+-  it('terms of a service desk that no close proves: an exact number of people, or a desk run apart from staffing', () => {
+-    const s = openTreasury(), told = /do not prove what they were/;
++  it('terms of a service desk go back to what they were, whoever ran it and with however many people', () => {
++    const s = openTreasury();
++    const by = (policy: object) => (x: GameState): DecisionPatch => ({ service: { month: month(x), lines: [{ id: 1, policy: { ...bankConfig.service.defaults, mode: s.settings.modes.staffing, ...policy } }] } });
+     sign(engine, s, staffing('policy'));
+     play(engine, s, 2);
+-    const by = (policy: object) => (x: GameState): DecisionPatch => ({ service: { month: month(x), lines: [{ id: 1, policy: { ...bankConfig.service.defaults, mode: s.settings.modes.staffing, ...policy } }] } });
+     expect(reason(engine, s, by({ growth: 7 }))).toBeNull();
+     sign(engine, s, staffing('manual'), by({ mode: 'manual', producers: 2 }));
+     play(engine, s);
+-    expect(reason(engine, s, by({ mode: 'manual', growth: 7 }))).toMatch(told);
++    expect(reason(engine, s, by({ mode: 'manual', growth: 7 }))).toBeNull();
+     sign(engine, s, by({ mode: 'policy', producers: null }));
+     play(engine, s);
+-    expect(reason(engine, s, by({ mode: 'policy', growth: 7 }))).toMatch(told);
++    expect(reason(engine, s, by({ mode: 'policy', growth: 7 }))).toBeNull();
+   });
+   it('terms signed in the month staffing changes hands go back to what the change made of the old ones', () => {
+     const s = openTreasury();

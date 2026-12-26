@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1249,
+  "sequence": 1250,
   "lock": {
     "id": "130ab93b2f18ab1f2b197e96e46d66fd035fe32b57210bdb3a0eebb4c19bdb4f",
     "started": "2026-12-26T06:13:20.031Z",
-    "heartbeat": "2026-12-26T13:08:05.193Z"
+    "heartbeat": "2026-12-26T13:16:20.625Z"
   },
   "base": "a6495dfd7da819d6c1111b7294f601475a7d0639",
-  "candidate": "32764367997f0f39542017e4050efffcf912e8ce",
+  "candidate": "d2ecf742cfd69e3f9f358325aab8e088e581fdb7",
   "files": [
     {
       "path": "denovo/apps/web/e2e/active-businesses.spec.ts",
@@ -38,13 +38,6 @@
       "blob": "7570c98de650136d1c657e213465577035f67b1c",
       "bytes": 19786,
       "sha256": "c74e6290142a2ae3108e49627d6cd39a99b0ae2949b96d647200b2112a8a253f"
-    },
-    {
-      "path": "denovo/apps/web/e2e/c1look.spec.ts",
-      "mode": "100644",
-      "blob": "59ab9462ed85ee7da56fda4cab0fa4b45dcd49f9",
-      "bytes": 1096,
-      "sha256": "b595906dc1840ac9bde04f0e6082f1bcdd39c51d822f63ccef16d507fd374f31"
     },
     {
       "path": "denovo/apps/web/e2e/game.spec.ts",
@@ -7413,6 +7406,13 @@
       "sha256": "3d46ecaeb1d9eca99476a8097e18354636d28b2e890434a28b92680b9a478a5b"
     },
     {
+      "path": "s35-B2a-handoff-2.md",
+      "mode": "100644",
+      "blob": "b6d5ec61a243ef17c0e48a67e08e805ea0c32401",
+      "bytes": 10509,
+      "sha256": "fe2443eb6713eede7855a92f5ea0a1ca7cc88031574464faf0391b82ad0927b1"
+    },
+    {
       "path": "s35-B2a-handoff.md",
       "mode": "100644",
       "blob": "8fa429486c2573aa2bf187cc71848e1089f8175f",
@@ -7749,6 +7749,13 @@
       "sha256": "16b7f3fb3f9d9ad7e45c45ed0176783d751d7c5aeebaa14aafd5c94565dece88"
     },
     {
+      "path": "s35-withdraw-mended-patch.txt",
+      "mode": "100644",
+      "blob": "3edca276c1acd7527c20dc4854834bb3077d15af",
+      "bytes": 82735,
+      "sha256": "1ea6fb55107deff36bb452a70e89013d74ecb7893b641508b42c21a7a8a95338"
+    },
+    {
       "path": "tool-clock.sh.txt",
       "mode": "100644",
       "blob": "3038d3fa6a94ae5305db9424b40b90fe919e0333",
@@ -7940,10 +7947,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "C1 is being built in the main tree, where the bounds of the launch form have landed (joined with B3; tree b3951260 is on GitHub for its checks). Side copy review-b2a: the withdrawal's builder mends the review's findings and builds course A; then land it, recheck by the reviewer"
+    "nextAction": "C1 is being built in the main tree. The withdrawal mended, with course A, stands joined with B3 and the bounds in side copy join-withdraw (tree d3ffa1f7, patch s35-withdraw-mended-patch.txt): its reviewer rechecks it (first of two early rounds) and GitHub runs the suite. On PASS land it in the main tree"
   },
-  "parent": "e4a0b43d21df61144c2415d3979a2e14c98f1f5b",
+  "parent": "01b0c2a84bafd005931edbdd3b6a60a6b0e97366",
   "event": "save",
-  "nonce": "b04b109a-49f4-4d60-acf6-d2dda291b5af",
-  "recordedAt": "2026-12-26T13:08:05.193Z"
+  "nonce": "a5370595-a660-4bfd-b8f7-d2d7ee20e208",
+  "recordedAt": "2026-12-26T13:16:20.625Z"
 }
