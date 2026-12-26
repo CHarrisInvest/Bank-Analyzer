@@ -40,24 +40,24 @@ export function columnsOf(view: Pick<PerformanceView, 'cut' | 'coe' | 'rows' | '
   });
   const percent = (value: number) => formatPercent(value, { kind: 'ratio' });
   return [
-    { id: 'name', header: words.cuts[cut].name, value: (row) => row.name, width: 250 },
+    { id: 'name', header: words.cuts[cut].name, value: (row) => row.name, width: 236 },
     { id: 'kind', header: 'What it is', value: (row) => kindText(row, cut), width: 170 },
-    money('interestIncome', 'Interest earned', 125, 'Interest on loans, securities and cash'),
-    money('interestExpense', 'Interest paid', 115, 'Interest on deposits and borrowings'),
-    money('fees', 'Fees', 95, 'Income that is neither interest nor a gain on securities'),
-    money('gains', 'Gains', 90, 'Gains and losses on securities sold'),
-    money('ftp', 'Funds transfer', 120, words.how.ftp),
-    money('revenue', 'Revenue', 95, words.how.revenue),
-    money('direct', 'Direct costs', 105, words.how.direct),
-    money('allocated', 'Shared costs', 110, words.how.allocated),
-    money('overhead', 'Overhead', 95, words.how.overhead),
-    money('provision', 'Provision', 95, words.how.provision),
-    money('pretax', 'Before tax', 95, words.how.pretax),
+    money('interestIncome', 'Interest earned', 125, words.how.interestIncome),
+    money('interestExpense', 'Interest paid', 115, words.how.interestExpense),
+    money('fees', 'Fees', 95, words.how.fees),
+    money('gains', 'Gains', 90, words.how.gains),
+    money('ftp', 'Funds transfer', 112, words.how.ftp),
+    money('revenue', 'Revenue', 84, words.how.revenue),
+    money('direct', 'Direct costs', 97, words.how.direct),
+    money('allocated', 'Shared costs', 103, words.how.allocated),
+    money('overhead', 'Overhead', 86, words.how.overhead),
+    money('provision', 'Provision', 86, words.how.provision),
+    money('pretax', 'Before tax', 88, words.how.pretax),
     money('tax', 'Tax', 90, 'Its part of the income tax'),
-    money('net', 'Net income', 100, words.how.net),
-    money('capital', 'Capital', 95, 'The average over the months of the capital held for it'),
-    ratio('roe', 'Return on equity', 130, words.how.roe, percent),
-    ratio('raroc', 'RAROC', 100, `Return on risk-adjusted capital. ${words.how.raroc}`, percent),
+    money('net', 'Net income', 92, words.how.net),
+    money('capital', 'Capital', 82, 'The average over the months of the capital held for it'),
+    ratio('roe', 'ROE', 96, `Return on equity. ${words.how.roe}`, percent),
+    ratio('raroc', 'RAROC', 96, `Return on risk-adjusted capital. ${words.how.raroc}`, percent),
     ratio('spread', 'Against cost of equity', 165, coe === null ? words.missing.noCoe : words.how.spread.replace('{coe}', percent(coe)), pointsText),
     money('averageBalance', 'Average balance', 130, words.how.averageBalance),
     ratio('realizedRate', 'Rate on the balance', 145, words.how.realizedRate, (value) => formatPercent(value)),
@@ -128,8 +128,8 @@ export function PartDetail({ row, view, now, onBack }: { readonly row: Named | n
               <tr key={line.id} {...(['revenue', 'pretax', 'net'].includes(line.id) ? { className: cx(table.sum) } : {})}>
                 <th scope="row">{line.label}</th>
                 <td className={table.num}>{line.value}</td>
-                <td className={table.prose}>
-                  {line.how ?? 'As the books have it.'}
+                <td className={cx(table.prose, styles.prose)}>
+                  <span>{line.how}</span>
                   {line.inputs ? <span className={styles.what}>{line.inputs}</span> : null}
                 </td>
               </tr>

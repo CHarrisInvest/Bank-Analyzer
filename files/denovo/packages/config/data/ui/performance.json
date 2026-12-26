@@ -16,7 +16,7 @@
     "company": "These are one company’s own books. They carry no part of the bank’s common costs."
   },
   "kinds": {
-    "business": "A business entered",
+    "business": "A business the group entered",
     "book": "A book of the bank",
     "company": "A company",
     "segment": "A kind of customer",
@@ -92,6 +92,10 @@
     "both": "The way overhead is shared was changed within these months: each month is by the way then in force."
   },
   "how": {
+    "interestIncome": "What its loans, securities and cash earned.",
+    "interestExpense": "What its deposits and borrowings cost.",
+    "fees": "Every income that is neither interest nor a gain on securities.",
+    "gains": "Gains less losses on securities sold.",
     "revenue": "Interest earned, less interest paid, plus fees, gains on securities and the funds transfer. After provision, direct costs and both parts of common costs it leaves the income before tax.",
     "ftp": "What it earns for the money it brings, less what it is charged for the money it uses, at the bank’s own price of money for as long as each lasts. Treasury is the other side, so over all parts it is nothing.",
     "direct": "Pay, systems, partners and other costs that are its own.",
@@ -119,6 +123,7 @@
     "partial": "Not for a part"
   },
   "gaps": {
+    "unvalued": "What the owners ask on their capital is worked out as the company is valued, which had not been done in this month.",
     "none": "Play the first month to see what each part of the company earned.",
     "before": "This company was formed in {month}. Choose that month or a later one.",
     "noParent": "The bank has no holding company in this month. Choose other books or a later month.",

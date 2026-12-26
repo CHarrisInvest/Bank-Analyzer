@@ -39,12 +39,13 @@ export const performanceUiSchema = versioned(1, {
   notes: words('eliminated', 'shared', 'unassigned', 'taxed'),
   methods: words('revenue', 'rwa', 'both'),
   how: z.strictObject({
-    ...words('revenue', 'ftp', 'direct', 'allocated', 'overhead', 'provision', 'pretax', 'net', 'roe', 'raroc', 'averageBalance', 'realizedRate', 'transactions', 'price', 'originations', 'expected').shape,
+    ...words('interestIncome', 'interestExpense', 'fees', 'gains', 'revenue', 'ftp', 'direct', 'allocated', 'overhead', 'provision', 'pretax', 'net', 'roe', 'raroc', 'averageBalance', 'realizedRate', 'transactions', 'price', 'originations', 'expected').shape,
     capital: holding('target'),
     spread: holding('coe'),
   }),
   missing: words('noCapital', 'noCoe', 'noBalance', 'noCount', 'partial'),
-  gaps: z.strictObject({ ...words('none', 'noParent', 'untied').shape, before: holding('month') }),
+  /** Why there is nothing to show, or nothing to measure against. */
+  gaps: z.strictObject({ ...words('unvalued', 'none', 'noParent', 'untied').shape, before: holding('month') }),
   services: words('says', 'clients', 'margin', 'charge'),
   peers: words('whole', 'none', 'books'),
   /** What the management accounts do not tell apart, by the engine's own sentence. */

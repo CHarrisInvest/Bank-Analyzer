@@ -626,6 +626,15 @@
   white-space: normal;
 }
 
+.reckoned .prose {
+  font-weight: 400;
+}
+
+.reckoned .prose > * {
+  display: block;
+  max-width: 78ch;
+}
+
 .reckoned .what {
   overflow-wrap: anywhere;
 }

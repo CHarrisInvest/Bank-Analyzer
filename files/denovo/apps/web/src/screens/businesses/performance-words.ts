@@ -69,8 +69,8 @@ export interface FigureLine {
   readonly id: string;
   readonly label: string;
   readonly value: string;
-  /** How it is reckoned, and then with what: null for an amount read straight from the books. */
-  readonly how: string | null;
+  /** How it is reckoned, and then with what: null where there is nothing to add to the sentence. */
+  readonly how: string;
   readonly inputs: string | null;
 }
 /** Every figure of a part of the company, each with how it is reckoned and the amounts of these months that went into it. */
@@ -78,13 +78,13 @@ export function figureLines(f: PerformanceFigures, { coe, from, to, targets }: P
   const months = to - from + 1, { how } = words;
   const year = (cents: number) => (months === 12 ? exact(cents) : `${exact(cents)} over ${termText(months)}, as a year`);
   const target = targets.length === 1 ? percent(targets[0] ?? 0) : `from ${percent(Math.min(...targets))} to ${percent(Math.max(...targets))}, as it was set each month`;
-  const line = (id: string, label: string, value: string, says: string | null = null, inputs: string | null = null): FigureLine => ({ id, label, value, how: says, inputs });
+  const line = (id: string, label: string, value: string, says: string, inputs: string | null = null): FigureLine => ({ id, label, value, how: says, inputs });
   const ratio = (key: RatioKey, inputs: string): string => (f[key] === null ? `${missingText(key, coe, f.raroc)}.` : inputs);
   return [
-    line('interestIncome', 'Interest earned', exact(f.interestIncome)),
-    line('interestExpense', 'Interest paid', exact(f.interestExpense)),
-    line('fees', 'Fees', exact(f.fees)),
-    line('gains', 'Gains on securities', exact(f.gains)),
+    line('interestIncome', 'Interest earned', exact(f.interestIncome), how.interestIncome),
+    line('interestExpense', 'Interest paid', exact(f.interestExpense), how.interestExpense),
+    line('fees', 'Fees', exact(f.fees), how.fees),
+    line('gains', 'Gains on securities', exact(f.gains), how.gains),
     line('ftp', 'Funds transfer', exact(f.ftp), how.ftp),
     line('revenue', 'Revenue', exact(f.revenue), how.revenue, `${exact(f.interestIncome)} less ${exact(f.interestExpense)}, plus ${exact(f.fees)}, ${exact(f.gains)} and ${exact(f.ftp)}.`),
     line('provision', 'Provision', exact(f.provision), how.provision),
@@ -96,7 +96,7 @@ export function figureLines(f: PerformanceFigures, { coe, from, to, targets }: P
     line('capital', 'Capital', exact(f.capital), how.capital.replace('{target}', target), `${exact(f.rwa)} of risk-weighted assets. ${exact(f.operational)} of it is for mishaps.`),
     line('roe', 'Return on equity', ratioText(f.roe, missingText('roe', coe)), how.roe, ratio('roe', `${year(f.net)}, over ${exact(f.capital)} less ${exact(f.operational)}.`)),
     line('raroc', 'Return on risk-adjusted capital', ratioText(f.raroc, missingText('raroc', coe)), how.raroc, ratio('raroc', `${year(f.net)}, over ${exact(f.capital)}.`)),
-    line('spread', 'Against the cost of equity', f.spread === null ? missingText('spread', coe, f.raroc) : pointsText(f.spread), coe === null ? null : how.spread.replace('{coe}', percent(coe)), ratio('spread', f.raroc === null || coe === null ? '' : `${percent(f.raroc)} less ${percent(coe)}.`)),
+    line('spread', 'Against the cost of equity', f.spread === null ? missingText('spread', coe, f.raroc) : pointsText(f.spread), coe === null ? words.gaps.unvalued : how.spread.replace('{coe}', percent(coe)), ratio('spread', f.raroc === null || coe === null ? '' : `${percent(f.raroc)} less ${percent(coe)}.`)),
     line('averageBalance', 'Average balance', exact(f.averageBalance), how.averageBalance),
     line('realizedRate', 'Rate on the balance', f.realizedRate === null ? missingText('realizedRate', coe) : formatPercent(f.realizedRate), how.realizedRate, ratio('realizedRate', `${exact(f.interestIncome)} less ${exact(f.interestExpense)}${months === 12 ? '' : `, as a year`}, over ${exact(f.averageBalance)}.`)),
     line('transactions', 'Work done', f.transactions === 0 ? words.missing.noCount : countText(f.transactions), how.transactions),

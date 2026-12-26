@@ -158,7 +158,9 @@ export function performance(parts: EngineParts, s: GameState, { cut, span, books
       // The pools of common costs, by what each is shared by.
       if (series.some((h) => h.rows.some((row) => row.driver === key))) return { ...none, kind: 'shared' };
     }
-    return { ...none, kind: lineKind(key), line: key };
+    // A line's row is one business's, unless the bank has had more than one of the line.
+    const [first, ...others] = s.businesses.cases.filter((one) => one.terms.line === key);
+    return { ...none, kind: lineKind(key), line: key, business: first && others.length === 0 ? first.id : null };
   };
   const brief = ({ month, revenue, pretax, net }: { month: number; revenue: number; pretax: number; net: number }) => ({ month, revenue, pretax, net });
   const rows = health.map((row): PerformanceRow => {

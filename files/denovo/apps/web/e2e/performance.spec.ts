@@ -5,7 +5,7 @@ import { existingBank } from './opening';
 import { rail } from './support';
 
 test('look', async ({ page }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(60_000);
   const dir = process.env.D1_LOOK ?? '/tmp';
   await page.setViewportSize({ width: 1440, height: 900 });
   await openBusinesses(page, 'processing');
@@ -16,7 +16,7 @@ test('look', async ({ page }) => {
   await page.getByRole('combobox', { name: 'Period' }).click();
   await page.getByRole('option', { name: 'Last 12 months' }).click();
   await expect(page.getByRole('grid', { name: 'What each part earned' })).toBeVisible();
-  await page.getByRole('rowheader', { name: 'Processing company' }).first().click();
+  await page.getByRole('rowheader', { name: 'Processing for other banks' }).first().click();
   await page.waitForTimeout(400);
   await page.screenshot({ path: `${dir}/b.png` });
   const main = page.getByRole('main');
