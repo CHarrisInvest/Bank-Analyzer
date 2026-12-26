@@ -212,18 +212,18 @@ test('forms a company on the capital its owner pays in, and sets it up with the 
   await goToBusiness(page, game, 'swapOffice');
   const opens = page.getByRole('region', { name: 'What opens it' });
   await expect(opens).toContainText('Two payments open it, each an order of a month of its own');
-  const capital = opens.getByLabel('First capital'), form = opens.getByRole('button', { name: /^Pay in the first capital in / });
+  const capital = opens.getByRole('textbox', { name: 'First capital' }), form = opens.getByRole('button', { name: /^Pay in the first capital in / });
   await capital.fill('10');
   await expect(opens.getByRole('alert')).toHaveText(/^Enter \$[\d,]+ or more\.$/);
   await expect(form).toBeDisabled();
-  await capital.fill('1,000,000');
+  await capital.fill('1,200,000');
   await expect(opens.getByText(/the bank’s net income changes by/)).toBeVisible();
   await plain(page);
   await form.press('Enter');
   await expect(opens.getByRole('status').first()).toBeFocused();
   await expect(opens.getByRole('status').first()).toContainText('It is paid as the month is played.');
   await expect(form).toHaveCount(0);
-  await expect(page.getByRole('region', { name: /^Signed for / })).toContainText('Pay $1,000,000 of capital into its company.');
+  await expect(page.getByRole('region', { name: /^Signed for / })).toContainText('Pay $1,200,000 of capital into its company.');
   await play(page, 1);
   // Its capital is in: one payment is left, exactly as it was signed.
   await expect(opens).toContainText('Its company has its capital. One more payment opens it.');

@@ -115,6 +115,8 @@ export function answersOf(view: Pick<BusinessesView, 'cases' | 'profiles'>, c: B
     if (!opened)
       return row('Funded', 'Not yet', `${c.exposure > 0 ? `Setting it up costs ${dollars(c.exposure)}, which has not been paid.` : 'Its owner has not set it up.'}${ownerOf(view, c.terms.line) !== 'bank' && !c.entity ? ' The company has no capital yet.' : ''}`);
     if (close && close.unpaid > 0) return row('Funded', false, `It could not pay ${dollars(close.unpaid)} of its last month’s bills.`);
+    // Set up and with no month played yet, it has every payment it was to have: its lines read their cash from a month's close.
+    if (!close && !host) return row('Funded', true, 'It is set up and paid for.');
     return held.funding ? row('Funded', true, close ? 'It is set up, and its bills are paid.' : 'It is set up and paid for.') : row('Funded', false, 'It has less cash than its work calls for.');
   };
   const staffed = (): AnswerRow => {

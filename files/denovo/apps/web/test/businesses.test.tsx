@@ -95,6 +95,17 @@ describe('a business from its proposal to its end', () => {
   });
 });
 
+describe('a business set up this month', () => {
+  it('is paid for, and is not told that it lacks cash before its first month is played', () => {
+    const b = companyBench(), s = b.opening(), id = need(b.authorize(s, lineOf('swapOffice'))[0]);
+    b.form(s, id);
+    b.open(s, id);
+    const view = b.engine.businesses(s), c = need(view.cases.find((one) => one.id === id));
+    expect(c.standing).toMatchObject({ opened: true, close: null });
+    expect(says(view, c)[1]).toBe('Funded: Yes. It is set up and paid for.');
+  });
+});
+
 describe('the words for what the engine reports', () => {
   const at = (over: Partial<Business['standing']>, more: Partial<Business> = {}): { view: BusinessesView; c: Business } => {
     const { view, c } = held;
