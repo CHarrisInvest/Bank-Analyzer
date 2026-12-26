@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1356,
+  "sequence": 1357,
   "lock": {
     "id": "130ab93b2f18ab1f2b197e96e46d66fd035fe32b57210bdb3a0eebb4c19bdb4f",
     "started": "2026-12-26T06:13:20.031Z",
-    "heartbeat": "2026-12-26T22:00:18.377Z"
+    "heartbeat": "2026-12-26T22:06:33.910Z"
   },
   "base": "ee5d21300c7d468210b0f7e24fd8757e2674c3f3",
   "candidate": "24cf46573005fc2c31b66f14e4c217444d5c16d5",
@@ -6796,11 +6796,39 @@
       "sha256": "62c39cc989a046ab120808e4bb21be96139adaf8f58a6c81136d9bc4eeaeb90b"
     },
     {
+      "path": "s35-E-findings-2.md",
+      "mode": "100644",
+      "blob": "9fe078f9b788dc5f121d23e174f180c6d20a1cc6",
+      "bytes": 7636,
+      "sha256": "d074cecb2b086a9321e71f284367fe208a66ff0e974b08261603102844178799"
+    },
+    {
+      "path": "s35-E-findings-3.md",
+      "mode": "100644",
+      "blob": "2f377d19d6488ad26c0206b88d9a28a091246b85",
+      "bytes": 8193,
+      "sha256": "55e054153f05b8c2da0332fd6ea81c1294000584776773b73483ddadd8f3879e"
+    },
+    {
+      "path": "s35-E-review-1a.md",
+      "mode": "100644",
+      "blob": "236a7c977184bf8fc4ed68ddccf64e5856096479",
+      "bytes": 9022,
+      "sha256": "b7568ee5f8409e2c6805ab9f7854992764a886bd89d515ad3e49688df36c0580"
+    },
+    {
       "path": "s35-E-review-2a.md",
       "mode": "100644",
       "blob": "66f32dcf6da1bee6c6fa6369ef97a86a241f26d2",
       "bytes": 10223,
       "sha256": "7ebdd81f2505d9d4ee4b2d26a2864cff8c7f5243bef04c32b6ede8ecc3d51e0f"
+    },
+    {
+      "path": "s35-E-review-2b.md",
+      "mode": "100644",
+      "blob": "04c1e9dcfc1f3297b03739a68c2a17315bfd516d",
+      "bytes": 16155,
+      "sha256": "655507e2ac5dad44744e732561917d57770b40b6772855cb57bfe94e39251845"
     },
     {
       "path": "s35-E-review-3a.md",
@@ -7870,7 +7898,9 @@
       "The last word again by the fresh reviewer on round 2, tree cfdcf86a: PASS. L1 to L6 and R1 gone; 738 random orders, 111 months and 41 forecasts as the base commit; seven deliberate errors caught; parts A to D may be committed as they stand once the chain has passed for that tree, which it has (run 51994371721). Report: s35-AD-lastword-2-report.md.",
       "Full review of part E, reviewer 3 (use, second half; tree 6f9154cd, insurer and title not yet in it): FAIL so far, 14 blocking findings. The gravest: a company that winds down and owes money can never finish and no page says so or offers the payment the engine takes; the rest are sentences or counts that are not true in some state. Report: s35-E-review-3a.md.",
       "Reviewer 3, second part (insurer, title, and what was left; tree 673a6b97): FAIL, 8 more blocking findings (15 to 22): words of a seized or stopped insurer that are not so, money left in a closed company that the page calls nothing, a refused order that reads as being worked out. Report: s35-E-review-3b.md.",
-      "Reviewer 2 of part E (use, first half; tree 673a6b97, without syndications): FAIL so far, ten blocking findings (B1 to B10), wrong words or small screen faults; one of them (B3) a business approved that can never be set up. Report: s35-E-review-2a.md."
+      "Reviewer 2 of part E (use, first half; tree 673a6b97, without syndications): FAIL so far, ten blocking findings (B1 to B10), wrong words or small screen faults; one of them (B3) a business approved that can never be set up. Report: s35-E-review-2a.md.",
+      "Reviewer 1 of part E (figures and orders; tree 673a6b97, without syndications): FAIL so far on five mends: two families' results leave out a cost, a swap's fee may be set far over the usual, figures typed in words, and 28 of 42 deliberate errors passed the families' unit tests. Nothing in part E can move a game: 28,652 orders as at HEAD. Report: s35-E-review-1a.md.",
+      "Reviewer 2, second part (syndications, participations, swap pages, the companies' pages; tree 220f97a0): FAIL, four more blocking findings (B11 to B14), all of them words. Report: s35-E-review-2b.md."
     ],
     "openItems": [
       "Every open item of STATUS with the destination written there; Stage 35: 13, 25, 44, 46, 57, 79, 91, 96, 100, 119 and the second half of 56; Stage 36: 120.",
@@ -7889,8 +7919,8 @@
     "ciCheck": null,
     "nextAction": "Reviews of part E: 3 goes on with insurer and title (side/rev-e3b); 1 and 2 get syndications in side/rev-e1b, rev-e2b (tree 507e693d) once their first part is in. Corrections only on the owner's word that E has rounds of its own. Lane A adds a browser journey for swaps"
   },
-  "parent": "8536bb187e53821b6d70afc037807c9eb894719e",
+  "parent": "6195013e746802f9e12d3974ce1d82af691f0439",
   "event": "save",
-  "nonce": "012ba760-03da-4471-91cc-da497b4ead73",
-  "recordedAt": "2026-12-26T22:00:18.377Z"
+  "nonce": "978d5c1a-d0d7-479f-9417-da78f71abd39",
+  "recordedAt": "2026-12-26T22:06:33.910Z"
 }
