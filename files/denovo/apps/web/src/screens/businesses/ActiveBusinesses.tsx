@@ -96,8 +96,10 @@ export function rowsOf(view: BusinessesView, terms: readonly DeskTerms[], result
 
 const amount = (value: unknown) => (typeof value === 'number' ? formatMoney(value) : '—');
 const full = (value: unknown) => (typeof value === 'number' ? formatMoneyFull(value, { cents: false }) : undefined);
+/** Pixels for the longest name, beside the box its row is chosen by. */
+export const nameWidth = (rows: readonly Pick<BusinessRow, 'name'>[]): number => Math.max(180, ...rows.map((row) => Math.ceil(row.name.length * 6.9) + 46));
 const COLUMNS: readonly DataColumn<BusinessRow>[] = [
-  { id: 'name', header: 'Business', value: (row) => row.name, width: 410, render: (row) => <a className={cx(styles.link, styles.whole)} href={pageLink(Number(row.id))}>{row.name}</a> },
+  { id: 'name', header: 'Business', value: (row) => row.name, width: 220, render: (row) => <a className={cx(styles.link, styles.whole)} href={pageLink(Number(row.id))}>{row.name}</a> },
   { id: 'stage', header: 'Where it stands', value: (row) => row.stage, width: 180 },
   { id: 'month', header: 'Last month', unit: '$', description: 'What its line earned after tax in the month last closed, with its share of the bank’s common costs', kind: 'number', value: (row) => row.month, format: amount, title: full },
   { id: 'year', header: '12 months', unit: '$', description: 'The same over the last 12 months, or since it opened', kind: 'number', value: (row) => row.year, format: amount, title: full },
@@ -202,6 +204,8 @@ function List({ view, now }: { readonly view: BusinessesView; readonly now: Mont
   const [draft, setDraft, reset] = useDraft<Draft>(EMPTY);
   const [guide, setTopic] = useTopics(TOPICS, 'businessMode');
   const rows = useMemo(() => rowsOf(view, terms ?? [], results ?? [], now), [view, terms, results, now]);
+  // The first column is as wide as the longest name in it: a name is never cut, and the rest begin as near as they can.
+  const columns = useMemo(() => COLUMNS.map((column) => (column.id === 'name' ? { ...column, width: nameWidth(rows) } : column)), [rows]);
   // One that has ended since it was chosen is chosen no longer.
   const ids = useMemo(() => rows.filter((row) => chosen.has(row.id)).map((row) => Number(row.id)), [rows, chosen]);
   const { change, problem: wrong } = askedOf(draft);
@@ -221,7 +225,7 @@ function List({ view, now }: { readonly view: BusinessesView; readonly now: Mont
     <DecisionPage {...guide} {...decision} applyLabel="Change their terms">
       <Panel title="The bank’s businesses" flush>
         <DataTable
-          label="The bank’s businesses" rows={rows} columns={COLUMNS} rowId={rowId} chosen={chosen} onChoose={setChosen}
+          label="The bank’s businesses" rows={rows} columns={columns} rowId={rowId} chosen={chosen} onChoose={setChosen}
           onSelect={(id) => {
             location.hash = pageLink(Number(id));
           }}

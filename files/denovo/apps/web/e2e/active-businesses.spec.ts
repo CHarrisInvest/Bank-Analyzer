@@ -41,6 +41,13 @@ test('changes the terms of several businesses at once, with those that cannot ta
   await expect(list.getByRole('row')).toHaveCount(6);
   const row = (line: string) => list.getByRole('row').filter({ has: page.getByRole('link', { name: nameOf(line), exact: true }) });
   await expect(row('treasury').getByRole('gridcell').first()).toHaveText('Open');
+  // Every name is whole, in every density, and it is told that more stands to the right.
+  for (const density of ['compact', 'comfortable', 'touch']) {
+    await page.evaluate((to) => { document.documentElement.dataset.density = to; }, density);
+    for (const link of await list.getByRole('link').all()) expect(await link.evaluate((el) => el.scrollWidth <= el.clientWidth + 1), density).toBe(true);
+  }
+  await page.evaluate(() => { document.documentElement.dataset.density = 'comfortable'; });
+  await expect(page.getByText(/^More columns stand to the right: /)).toBeVisible();
   // Two are chosen by the keyboard: one that takes a price and a posture, and one not set up yet.
   await row('treasury').getByRole('gridcell').first().click();
   await expect(row('treasury')).toHaveAttribute('aria-selected', 'true');
@@ -183,13 +190,13 @@ test('says of a line refused who refused it and when it may be asked again, and 
   await expect(became).toContainText(/turned it down in [A-Z][a-z]+ 20\d\d\. Filing it cost \$[\d,]+, which does not come back\. It may be proposed again from [A-Z][a-z]+ 20\d\d, as a new proposal\./);
   await plain(page);
   const again = /from ([A-Z][a-z]+ 20\d\d)/.exec(await became.innerText())?.[1] ?? '';
-  await became.getByRole('link', { name: 'See its line in the catalog' }).press('Enter');
+  await page.getByRole('link', { name: 'Its line in the catalog' }).press('Enter');
   const detail = page.getByRole('region', { name: nameOf('trust'), exact: true });
   await expect(detail).toContainText(`Closed to the bank until ${again}.`);
   await expect(detail).not.toContainText('This must be mended first.');
   await goToBusiness(page, game, 'treasury');
   await expect(became).toContainText('The line is closed to the bank for good: it cannot be started again.');
-  await became.getByRole('link', { name: 'See its line in the catalog' }).press('Enter');
+  await page.getByRole('link', { name: 'Its line in the catalog' }).press('Enter');
   await expect(page.getByRole('region', { name: nameOf('treasury'), exact: true })).toContainText('Closed to the bank for good.');
   // What works through it can never be there either, and nothing says to start it first.
   await page.evaluate(() => { location.hash = '#/play/businesses/catalog?line=lockbox'; });

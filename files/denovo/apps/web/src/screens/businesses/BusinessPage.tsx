@@ -67,11 +67,6 @@ export function Waits({ view, business, now }: Props) {
       <Panel title="What became of it">
         <div className={table.stack}>
           <p>{outcomeTexts(business, view.month, since).join(' ')}</p>
-          <p>
-            <a className={styles.link} href={catalogLink(line)}>
-              See its line in the catalog
-            </a>
-          </p>
         </div>
       </Panel>
     );
@@ -203,7 +198,7 @@ function Page({ onWithdrawn, ...props }: Props & { readonly onWithdrawn: NonNull
       <Head {...props} arrived={arrived} />
       <div className={styles.columns}>
         <div className={styles.column}>
-          <Answers {...props} />
+          {business.standing.finished ? <Waits {...props} /> : <Answers {...props} />}
           <LastMonth {...props} />
           <BusinessOrders key={business.id} view={props.view} business={business} />
         </div>
@@ -211,7 +206,7 @@ function Page({ onWithdrawn, ...props }: Props & { readonly onWithdrawn: NonNull
           <SignedOrders business={business.id} onWithdrawn={onWithdrawn} />
           <Renewal business={business} now={props.now} />
           <Opening business={business} now={props.now} />
-          <Waits {...props} />
+          {business.standing.finished ? null : <Waits {...props} />}
         </div>
       </div>
       {business.standing.finished ? null : <DeskPolicy key={business.id} business={business.id} now={props.now} />}
