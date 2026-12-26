@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { aheadText, BusinessEffect } from '../src/components/BusinessEffect';
 
-const text = (impact: BusinessImpact) => renderToStaticMarkup(<BusinessEffect impact={impact} />).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+const text = (impact: BusinessImpact) => renderToStaticMarkup(<BusinessEffect impact={impact} />).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').replace(/ ,/g, ',').trim();
 const line = (id: string, net: number, before: number, years: number[] = [net]) => ({ line: id, revenue: 0, net, before, years });
 
 describe('the effect of a draft on lines of business', () => {

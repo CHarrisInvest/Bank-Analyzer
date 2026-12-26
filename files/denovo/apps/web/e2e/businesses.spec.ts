@@ -89,6 +89,13 @@ test('tells the news of a business stopped in words, on its page, in the alerts 
   const alerts = page.getByRole('region', { name: /^Alerts in / });
   await expect(alerts.getByText(`${name}: It is stopped and takes no new files.`)).toBeVisible();
   expect(await page.getByRole('main').innerText()).not.toMatch(/#\d|\bcents\b|explicit|[·→]/);
+  await page.getByRole('button', { name: /^Changes/ }).click();
+  const changes = page.getByRole('dialog');
+  await expect(changes.getByRole('row', { name: new RegExp(`${name} ?It is stopped and takes no new files`) })).toBeVisible();
+  expect(await changes.innerText()).not.toMatch(/#\d|\bcents\b|business\.|[·→]/);
+  // Every sentence is read whole: the list is no wider than its window.
+  expect(await changes.getByRole('table').evaluate((table) => table.scrollWidth - (table.parentElement?.clientWidth ?? 0))).toBeLessThanOrEqual(0);
+  await page.keyboard.press('Escape');
   await rail(page, 'Reports').click();
   await goToBusiness(page, game, 'settlement');
   await expect(page.getByRole('region', { name: 'Where it stands' })).toContainText('Stopped');

@@ -1,6 +1,7 @@
 import { businessesUi } from '@denovo/config';
 import type { BusinessImpact, LineAhead } from '@denovo/sim';
 import { formatMoney } from '@denovo/ui';
+import { Fragment } from 'react';
 import { monthOfGame } from '../business-words';
 import { lineName } from '../screens/businesses/words';
 import styles from './DecisionPage.module.css';
@@ -29,7 +30,7 @@ export function BusinessEffect({ impact }: { readonly impact: BusinessImpact }) 
   const long = months > 12;
   const shown = lines.slice(0, most);
   return (
-    <section aria-label="Effect on lines of business">
+    <section aria-label="Effect on lines of business" className={styles.businesses}>
       <h3>Lines of business</h3>
       {lines.length > 0 ? (
         <>
@@ -40,7 +41,12 @@ export function BusinessEffect({ impact }: { readonly impact: BusinessImpact }) 
                 <dt>{lineName(line.line)}</dt>
                 <dd>{formatMoney(line.net)}</dd>
                 <dd className={styles.note}>{`${formatMoney(line.net - line.before, { signed: true })} against leaving things as they are`}</dd>
-                {long ? <dd className={styles.note}>{line.years.map((net, year) => `Year ${year + 1} ${formatMoney(net)}`).join(', ')}</dd> : null}
+                {long ? <dd className={styles.note}>{line.years.map((net, year) => (
+                      <Fragment key={year}>
+                        {year > 0 ? ', ' : ''}
+                        <span className={styles.whole}>{`Year ${year + 1} ${formatMoney(net)}`}</span>
+                      </Fragment>
+                    ))}</dd> : null}
               </div>
             ))}
           </dl>

@@ -98,7 +98,9 @@ export function DecisionPage({ topic, topicLabel, impact, dirty, problem, applyL
         <h3>Projected effect of your changes</h3>
         {dirty && !problem && !closed && !impact.refused ? <p className={styles.muted}>Draft versus applied settings on the same consensus path. Competition is held fixed and some shocks are excluded.</p> : null}
         {impact.horizon && dirty && !problem && !closed ? (
-          <SegmentedControl label="How far ahead" value={String(impact.horizon.years)} onValueChange={(years) => impact.horizon?.show(years === '5' ? 5 : 1)} options={HORIZONS} />
+          <div className={styles.horizon}>
+            <SegmentedControl label="How far ahead" value={String(impact.horizon.years)} onValueChange={(years) => impact.horizon?.show(years === '5' ? 5 : 1)} options={HORIZONS} />
+          </div>
         ) : null}
         {!dirty ? (
           <p className={styles.muted}>Change a setting to see what it would do over the next 12 months.</p>

@@ -152,9 +152,17 @@
   white-space: normal;
 }
 
+.whole {
+  white-space: nowrap;
+}
+
+/* As wide as its choices, not as the panel. */
 .horizon {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-  align-items: center;
+}
+
+.businesses {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
 }
