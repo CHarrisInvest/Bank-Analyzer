@@ -35,10 +35,13 @@ export interface ServiceState {
   /** The part of clients expected to take it up. */
   readonly adoption: number;
 }
+type Rests = 'stopped' | 'closing' | null;
+const restsOf = (b: BusinessCase, d: Desk): Rests => (d.exit !== undefined || b.status === 'runoff' ? 'closing' : b.status === 'suspended' ? 'stopped' : null);
 export interface BrokerageView {
   readonly policy: BrokeragePolicy;
   /** What the last month ran on: a rule may keep it closer than it is set. */
   readonly ran: BrokeragePolicy | null;
+  readonly rests: Rests;
   /** The most a rule pays on clients' cash in the coming month. */
   readonly cap: number;
   readonly services: readonly ServiceState[];
@@ -79,6 +82,8 @@ export interface WealthView {
   readonly id: number;
   readonly line: string;
   readonly winding: boolean;
+  /** Why its clients are billed nothing and no service runs: the business is stopped, or it closes. */
+  readonly rests: Rests;
   /** The outside broker that serves the clients, with the bank's part of what they pay; null where the business serves them itself. */
   readonly partner: { readonly name: string; readonly share: number } | null;
   readonly advisers: { readonly there: number; readonly left: number | null; readonly joins: number | null };
@@ -125,12 +130,13 @@ function brokerageOf(c: Catalog, s: GameState, b: BusinessCase, d: Desk): Broker
   const worked = (w?.inputs.broker?.operating ?? 0) + Number(!!r?.enabled), plan = commissioning(c.config, program, d.paid), sweeps = !!program.sweep;
   // A service is prepared in months the desk has worked, and it works from the month its people come.
   const due = d.hires.filter((x) => x.team.producers > 0).map((x) => x.due), { producerMonths, staffMonths } = c.config.staffing.hiring;
+  const rests = restsOf(b, d);
   const from = d.team.producers >= c.config.service.pools.wealth.minimum ? month : due.length ? Math.max(month, ...due) : month + (b.terms.route.mode === 'liftout' ? staffMonths : producerMonths);
   return {
     policy: { ...d.brokerage }, ran: r ? { ...r.policy } : null, cap: (w?.inputs.broker?.sofr ?? 0) * c.config.brokerage.competition,
-    services: BROKER_SERVICES.flatMap((service) => {
+    rests, services: BROKER_SERVICES.flatMap((service) => {
       const at = plan.find((x) => x.product === service), live = !!r?.live.some((x) => x.product === service);
-      return at ? [{ service, live, ready: live ? null : from + Math.max(0, at.ready - d.paid - 1 - worked), adoption: at.adoption }] : [];
+      return at ? [{ service, live, ready: live || rests ? null : from + Math.max(0, at.ready - d.paid - 1 - worked), adoption: at.adoption }] : [];
     }),
     book: r ? { cash: r.cash, sweep: r.sweep, insured: r.insured, uninsured: r.uninsured, securities: r.equities, managed: r.robo, crypto: r.crypto, annuities: r.annuity, unsettled: r.pending, margin: r.margin, credit: h?.custody?.debt ?? 0, line: r.limit, pledged: r.bankPledge, trades: r.trades, options: r.options, calls: r.bankCalls + r.dealerCalls, halted: r.halt } : null,
     sweepOpen: w?.inputs.broker?.eligible ?? true,
@@ -154,7 +160,7 @@ export function wealthDetail(c: Catalog, s: GameState, b: BusinessCase): WealthV
   const { route } = b.terms, h = d.history.at(-1), w = h?.wealth, rows = w?.rows ?? [], month = s.meta.monthIndex, year = d.history.slice(-12).flatMap((x) => (x.wealth ? [wealthFlows(x.wealth.rows)] : []));
   const total = w?.total ?? 0, review = t.network?.review, looks = review && d.paid + review.afterMonths + 1, opens = d.paid + c.config.authority.shortMonths;
   return {
-    family: 'wealth', id: b.id, line: b.terms.line, winding: d.exit !== undefined || b.status === 'runoff', partner: route.mode === 'partner' ? { name: route.counterparty, share: route.bankShare } : null,
+    family: 'wealth', id: b.id, line: b.terms.line, winding: d.exit !== undefined || b.status === 'runoff', rests: restsOf(b, d), partner: route.mode === 'partner' ? { name: route.counterparty, share: route.bankShare } : null,
     advisers: { there: d.team.producers, left: w?.inputs.departure ? (d.departed ?? null) : null, joins: d.hires.filter((x) => x.team.producers > 0).map((x) => x.due).sort((x, y) => x - y)[0] ?? null },
     clients: (['managed', 'fund', 'model', 'delivered', 'deliveredSweep'] as const).flatMap((product) => {
       const own = rows.filter((r) => r.product === product);
@@ -163,7 +169,7 @@ export function wealthDetail(c: Catalog, s: GameState, b: BusinessCase): WealthV
     large: total > 0 ? sum(rows.filter((r) => r.ticket > 1), (r) => r.ending) / total : 0,
     flows: year.length > 0 ? { last: wealthFlows(rows), year: spanOf(year) } : null,
     score: w ? { now: w.score, neutral: c.config.satisfaction.neutral, complaints: w.complaints } : null,
-    terms: { schedule: t.schedule, equity: t.equity, fund: t.fund, model: t.model, expires: t.expires }, fundsFrom: t.fund + t.model > 0 && month < opens ? opens : null, price: c.config.service.pricing[d.policy.pricing],
+    terms: { schedule: t.schedule, equity: t.equity, fund: t.fund, model: t.model, expires: t.expires }, fundsFrom: t.fund + t.model > 0 && month < opens && b.status === 'effective' && d.exit === undefined ? opens : null, price: c.config.service.pricing[d.policy.pricing],
     owed: w?.claim ?? 0, atRisk: w?.attrition ?? 0, slump: slumpOf(c, w?.broker ? w.broker.equities + w.broker.pending : total, w?.broker ? 1 : t.equity),
     look: review && looks !== undefined && month <= looks ? { month: looks, least: review.minimumAssets, held: w?.providerAssets ?? 0, leaves: providerDue(s, b) } : null,
     brokerage: brokerageOf(c, s, b, d), dealer: dealerOf(c, s, b, d),

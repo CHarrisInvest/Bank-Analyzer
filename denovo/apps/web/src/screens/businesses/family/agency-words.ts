@@ -4,10 +4,12 @@ import type { AgencyInsurer, AgencyTeam, AgencyView, MonthRef } from '@denovo/si
 import { monthNameAt, share } from '../../../figures';
 import type { FamilyFigure } from '../FamilyFigures';
 import { dollars } from '../words';
-import { clientsText, headsText, short } from './clients-words';
+import { clientsText, hadClients, headsText, short } from './clients-words';
 
 const words = agencyUi;
 const joined = (parts: readonly string[]): string => (parts.length < 2 ? parts.join('') : `${parts.slice(0, -1).join(', ')} and ${parts.at(-1) ?? ''}`);
+/** Of an agency without a policy in force: before the first is sold, or after the last. */
+export const noneText = ({ months }: Pick<AgencyView, 'months'>): string => (hadClients(months) ? words.gone : words.none);
 export const productName = (product: AgencyView['products'][number]['product']): string => words.products[product];
 export const insurerName = (name: string): string => (/^[a-z]/.test(name) ? companyName(name) : name);
 export const classesText = (classes: readonly (keyof typeof words.classes)[]): string => joined(classes.map((one) => words.classes[one]));

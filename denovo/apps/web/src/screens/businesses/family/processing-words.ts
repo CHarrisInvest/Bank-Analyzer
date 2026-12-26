@@ -1,5 +1,5 @@
 /** What the screens of processing for other banks say (`ui/families/processing.json`; Stage 35, E12), and the orders their drafts come to. Pure, so that each is tested. */
-import { PROCESSING_FIGURES, PROCESSING_VOLUME, processingUi, type ControlMode, type ServicesPolicy } from '@denovo/config';
+import { bankConfig, PROCESSING_FIGURES, PROCESSING_VOLUME, processingUi, type ControlMode, type ServicesPolicy } from '@denovo/config';
 import type { MonthAhead, MonthRef, ProcessingClient, ProcessingMonth, ProcessingRequest, ProcessingTeam, ProcessingView } from '@denovo/sim';
 import { monthNameAt, readWhole, share, termText } from '../../../figures';
 import type { UndatedOrders } from '../../../state/signed';
@@ -10,7 +10,7 @@ import { fill, type Drafted } from './lending-words';
 
 const words = processingUi;
 export const clientName = (client: number): string => fill(words.requests.client, { number: String(client) });
-export const countText = (count: number): string => Math.round(count).toLocaleString('en-US');
+export const countText = (count: number): string => (Math.round(count) || 0).toLocaleString('en-US');
 /** Cents of a price that is told to the hundredth of a dollar. */
 export const priceText = (cents: number): string => `$${(cents / 100).toFixed(2)}`;
 
@@ -76,6 +76,12 @@ export function termsNotes({ mode, people, most, steps }: ServicesPolicy, { team
   if (most < team.needs) return [{ says: notes.fewer, bad: true }];
   return most <= team.people && steps <= platform.steps + platform.building.length ? [{ says: notes.idle, bad: false }] : [];
 }
+/** Contracts chosen that call for more people than its terms let it have, said before they are signed: while they are brought over, or once they are served. */
+export function signingText({ team, platform }: Pick<ProcessingView, 'team' | 'platform'>, { mode, people, most }: ServicesPolicy, chosen: readonly ProcessingRequest[]): string | null {
+  const { convert, people: each } = bankConfig.dataServices, has = mode === 'manual' ? people : most;
+  const needs = Math.max(team.needs + chosen.length * convert.people, Math.ceil((platform.spoken + chosen.reduce((n, one) => n + one.paper.accounts, 0)) / each.accounts));
+  return chosen.length > 0 && has < needs ? fill(words.notes.signing, { needs: headsText(needs, 'person', 'people'), people: headsText(has, 'person', 'people') }) : null;
+}
 export interface Told {
   readonly says: string;
   readonly bad: boolean;
@@ -116,7 +122,7 @@ export function volumeRows(months: readonly ProcessingMonth[]): FamilyFigure[] {
   const year = months.slice(-12), now = year.at(-1), [first] = year;
   if (!first || !now) return [];
   const flows = { arrived: (m: ProcessingMonth) => m.record.volume.arrived, grown: (m: ProcessingMonth) => m.record.volume.grown, departed: (m: ProcessingMonth) => -m.record.volume.departed, waited: (m: ProcessingMonth) => m.record.queue };
-  const write = (n: number) => (n < 0 ? `−${countText(-n)}` : countText(n));
+  const write = (n: number) => (Math.round(n) < 0 ? `−${countText(-n)}` : countText(n));
   return PROCESSING_VOLUME.flatMap((key) => {
     const [one, all] = key === 'opening' ? [now.record.volume.opening, first.record.volume.opening] : key === 'ending' ? [now.record.accounts, now.record.accounts] : [flows[key](now), add(year, flows[key])];
     return key === 'opening' || key === 'ending' || one !== 0 || all !== 0 ? [{ id: key, ...words.volume[key], last: write(one), year: write(all), ...(key === 'ending' ? { sum: true } : {}) }] : [];
@@ -161,7 +167,9 @@ export const peopleText = ({ needs, joining }: ProcessingView['team'], now: Mont
   [fill(words.platform.people.how, { needs: headsText(needs, 'person', 'people') }), ...joining.map((one) => fill(words.platform.joining, { people: String(one.people), month: monthNameAt(now, one.month) }))].join(' ');
 export const outageText = (outage: ProcessingView['outage']): string => (outage ? fill(words.platform.outage.how, { hours: String(outage.hours), credit: dollars(outage.credit), repair: dollars(outage.repair) }) : words.platform.calm);
 export const stepText = ({ size, setup, monthly, lag }: ProcessingView['platform'], now: MonthRef): string => fill(words.orders.room.says, { accounts: countText(size), setup: dollars(setup), monthly: dollars(monthly), month: monthNameAt(now, now.period + lag) });
-export const largestText = (largest: ProcessingView['largest']): string => (largest ? `${clientName(largest.client)}, ${share(largest.share)}` : 'Nobody yet');
+export const largestText = (largest: ProcessingView['largest']): string => (largest ? `${clientName(largest.client)}, ${share(largest.share)}` : words.clients.nobody);
+/** Of a company that serves nobody now: before its first client, and after its last. */
+export const nobodyText = ({ winding, months }: Pick<ProcessingView, 'winding' | 'months'>): string => (winding || months.some((m) => m.record.served > 0) ? words.clients.over : words.clients.none);
 /** What the people of a launch cost and can do, a sentence each. */
 export function teamTexts(team: ProcessingTeam): string[] {
   const { launch } = words, put = (text: string) => fill(text, { people: headsText(team.people, 'person', 'people'), payroll: short(team.payroll), platform: short(team.platform), step: short(team.step), room: countText(team.room), each: countText(team.each), charge: short(team.charge) });

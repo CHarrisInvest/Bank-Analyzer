@@ -247,6 +247,12 @@ export function withinLimits(support: number, rows: readonly CreditYear[], limit
 export const heldSupport = (support: number, before: number, carried: number) => Math.min(carried, Math.max(0, support - Math.max(0, before - carried)));
 
 const split = (total: number, weights: readonly number[]) => (total && weights.some((w) => w > 0) ? allocate(cents(total), weights).map(Number) : weights.map(() => 0));
+/** Of the credits a desk's funds earned, what has paid no tax yet, and what of that the books recognize already: shared among the desks as `shareCredits` does. For the screens alone. */
+export function waitingCredits(book: Pick<CreditBook, 'rows' | 'desks' | 'support'>, id: number): { readonly carried: number; readonly counted: number } {
+  const waiting = book.desks.map(() => 0), at = book.desks.findIndex((d) => d.id === id);
+  for (const r of book.rows) split(open(r) - r.now, book.desks.map((d) => d.rows.find(([year]) => year === r.year)?.[1] ?? 0)).forEach((n, i) => (waiting[i] = (waiting[i] as number) + n));
+  return { carried: waiting[at] ?? 0, counted: split(book.support, waiting)[at] ?? 0 };
+}
 /**
  * The month's tax effect by desk. What a year's credits have paid, net of what was taken back, is shared by what
  * of that year each desk's funds brought and kept; what is recognized of the carried ones by what each still has

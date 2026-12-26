@@ -104,7 +104,7 @@ export function mortgageBar(c: Catalog, s: GameState, d: MortgageDesk, o: Pick<M
     [() => bars.length, bars[0] ?? ''],
     [() => o.purchase && p.channel !== 'correspondent', 'It buys loans only while its loans come from other lenders. Set that first, or with the order.'],
     [() => o.purchase && o.purchase > p.limit, 'It is more than the most it may take on in a month.'],
-    [() => o.purchase && d.history.at(-1)?.locked, 'Loans it has promised its own borrowers are still to be made. It can buy the month after.'],
+    [() => o.purchase && d.history.at(-1)?.locked, d.policy.channel === 'correspondent' ? 'Loans it promised its own borrowers are still to be made. It can buy the month after.' : 'Loans it has promised its own borrowers are still to be made, and while it serves them it promises more each month. Set its loans to come from other lenders first: it can buy the month after.'],
   ]);
 }
 const PARTNER_BUYS = 'An outside company runs the business. Only a desk of the bank’s own buys loans from other lenders.';

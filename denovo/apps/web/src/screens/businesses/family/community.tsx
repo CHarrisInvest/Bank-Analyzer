@@ -25,7 +25,7 @@ import { lineName } from '../words';
 import { HowItWorks } from './clients';
 import { short, spanText } from './clients-words';
 import {
-  aheadRows, closeOf, draftTerms, evenText, figureRows, holdingText, limitRows, moveRows, nextText, noteTexts, offerName, offerText, paperText, takeOf, teamText, teamTexts, termsNotes, verdictOf, type Ahead, type TermsDraft,
+  aheadRows, carriedText, closeOf, draftTerms, evenText, figureRows, holdingText, limitRows, moveRows, nextText, noteTexts, offerName, offerText, paperText, peopleText, takeOf, teamText, teamTexts, termsNotes, verdictOf, type Ahead, type TermsDraft,
 } from './community-words';
 import { asDollars, fill } from './lending-words';
 
@@ -250,7 +250,7 @@ export function CreditsAhead({ ahead, now }: { readonly ahead: CommunityDeskView
 export function CommunityPanels({ business, now }: FamilyProps) {
   const view = useFamily('community', business.id), over = business.standing.finished, { value } = useMonthAhead(business.id, null), ahead = closeOf(value);
   if (!view) return null;
-  const { months } = view, last = months.at(-1), notes = noteTexts(view), span = spanText(months);
+  const { months } = view, last = months.at(-1), notes = noteTexts(view), carried = carriedText(view), span = spanText(months);
   return (
     <>
       {notes.length > 0 && !over ? (
@@ -288,6 +288,7 @@ export function CommunityPanels({ business, now }: FamilyProps) {
               <FamilyTrend label="Interest, costs and what is left, month by month" now={now} months={months.map((m) => m.record.month)} series={[{ label: 'Interest', values: months.map((m) => m.interest) }, { label: 'Losses and costs', values: months.map((m) => m.losses + m.costs) }, { label: 'Left before tax', values: months.map((m) => m.result) }]} />
             </div>
             <FigureTable label="Its figures" last={monthNameAt(now, last.record.month)} year={span} rows={figureRows(months)} />
+            {carried ? <p className={table.note}>{carried}</p> : null}
           </Panel>
           <Panel title="What moved its holdings" flush>
             <FigureTable label="What moved its holdings" last={monthNameAt(now, last.record.month)} year={span} rows={moveRows(months)} />
@@ -298,7 +299,7 @@ export function CommunityPanels({ business, now }: FamilyProps) {
         <Panel title="Its people and its agreement">
           <Figures className={NOTED}>
             <Figure label="People" value={teamText(view.team)}>
-              {view.joins !== null ? fill(words.people.hiring, { month: monthNameAt(now, Math.max(view.joins, now.period)) }) : fill(words.people.team, { places: String(view.places) })}
+              {peopleText(view, now)}
             </Figure>
             {view.holder === 'parentSub' ? null : (
               <Figure label="Community development it counts as" value={short(view.development)}>

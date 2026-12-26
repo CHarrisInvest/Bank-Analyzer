@@ -23,8 +23,8 @@ import { dollars } from '../words';
 import { HowItWorks } from './clients';
 import { breakEvenLine, short } from './clients-words';
 import {
-  advanceRows, advancesText, answersText, asDollars, channelHint, contractOf, contractText, draftGuaranteed, draftMortgage, draftServicing, fill, guaranteedAhead, guaranteedFigures, guaranteedHandover, guaranteedLoans, issuerText, lendingTeamTexts, loansText, mortgageAhead, mortgageFigures,
-  mortgageLoans, moveText, peopleText, purchaseOf, purchaseText, rateText, rightsRows, routeHint, salesText, servicedLoans, servicingAhead, servicingFigures, servicingHandover, soldRows, trustedText, type Drafted, type GuaranteedDraft, type MortgageDraft, type ServicingDraft, type Told,
+  advanceRows, advancesText, answersText, asDollars, channelHint, contractOf, contractText, draftGuaranteed, draftMortgage, draftServicing, fill, guaranteedAhead, guaranteedFigures, guaranteedHandover, guaranteedLoans, handoverUntold, issuerText, lendingTeamTexts, loansText, mortgageAhead, mortgageFigures,
+  mortgageLoans, moveText, noServicedText, peopleText, purchaseOf, purchaseText, rateText, rightsRows, routeHint, salesText, servicedLoans, servicingAhead, servicingFigures, servicingHandover, soldRows, trustedText, type Drafted, type GuaranteedDraft, type MortgageDraft, type ServicingDraft, type Told,
 } from './lending-words';
 
 const words = lendingUi;
@@ -213,7 +213,7 @@ export function GuaranteedOrders({ business, now }: FamilyProps) {
       <Decided view={view} kind="guaranteed" />
       <MonthOrder
         now={now} closed={kind === null ? (view.winding ? view.handing : view.closed) : null} kinds={open.map(({ id }) => ({ id, name: mine.orders[id].name }))} kind={kind ?? 'terms'} onKind={(next) => { pick(next); setTopic(next === 'terms' ? 'share' : next); }}
-        topic={mine.topics[kind === 'transfer' ? 'transfer' : topic]} order={order} problem={kind === 'transfer' ? null : firstOf(problems)} apply={mine.orders[kind ?? 'terms'].sign} onReset={reset}
+        topic={mine.topics[kind === 'transfer' ? 'transfer' : topic]} order={order} problem={kind === 'transfer' ? null : firstOf(problems)} untold={kind === 'transfer' ? handoverUntold(view) : null} apply={mine.orders[kind ?? 'terms'].sign} onReset={reset}
       >
         <p className={table.note}>{mine.orders[kind ?? 'terms'].says}</p>
         {kind === 'transfer' ? (
@@ -315,12 +315,12 @@ export function MortgagePanels({ business, now }: FamilyProps) {
 }
 
 /** The loans it services by who owns them, with what the rights to them are worth. */
-export function Serviced({ view }: { readonly view: Pick<ServicingView, 'groups' | 'office' | 'fairValue'> }) {
+export function Serviced({ view }: { readonly view: Pick<ServicingView, 'groups' | 'office' | 'fairValue' | 'winding' | 'months'> }) {
   const mine = words.servicing, rights = view.groups.some((one) => one.right > 0 || one.worth > 0);
   return (
     <Panel title="The loans it services" flush>
       {view.groups.length === 0 ? (
-        <p className={table.note}>{mine[view.office ? 'noneOffice' : 'none']}</p>
+        <p className={table.note}>{noServicedText(view)}</p>
       ) : (
         <div className={styles.family}>
           <TableScroll label="The loans it services">

@@ -19,12 +19,12 @@ import { useFamily } from '../use-family';
 import { useFamilyTeam } from '../use-family-team';
 import { ClientOrders, handingOrder, HowItWorks, Months } from './clients';
 import { headsText, short, spanText } from './clients-words';
-import { agencyTeamTexts, apartText, insurerName, insurerText, licenseBar, licenseText, licenseTexts, loansText, placeText, policiesText, premiumRows, productName, scoreText, volumeText } from './agency-words';
+import { agencyTeamTexts, apartText, insurerName, insurerText, licenseBar, licenseText, licenseTexts, loansText, noneText, placeText, policiesText, premiumRows, productName, scoreText, volumeText } from './agency-words';
 import { endingText } from './trust-words';
 
 const words = agencyUi;
 
-export function Policies({ view }: { readonly view: Pick<AgencyView, 'products' | 'owed'> }) {
+export function Policies({ view }: { readonly view: Pick<AgencyView, 'products' | 'owed' | 'months'> }) {
   const { products } = view, sold = products.filter((row) => row.premium > 0);
   return (
     <Panel title="What it sells" flush>
@@ -64,7 +64,7 @@ export function Policies({ view }: { readonly view: Pick<AgencyView, 'products' 
           </table>
         </TableScroll>
       </div>
-      {sold.length === 0 ? <p className={table.note}>{words.none}</p> : null}
+      {sold.length === 0 ? <p className={table.note}>{noneText(view)}</p> : null}
       <p className={table.note}>{apartText(view)}</p>
     </Panel>
   );
@@ -157,7 +157,7 @@ export function AgencyPanels({ business, now }: FamilyProps) {
             <Figure label="Its license runs until" value={monthNameAt(now, license.expires)}>
               {licenseText(license, now, business.status === 'suspended')}
             </Figure>
-            <Figure label="Its insurers appoint it until" value={monthNameAt(now, view.expires)}>
+            <Figure label={view.insurers.some((one) => one.role === 'second') ? 'Its last insurer appoints it until' : 'Its insurers appoint it until'} value={monthNameAt(now, view.expires)}>
               {endingText(business.terms)}
             </Figure>
             {partner ? (

@@ -7,7 +7,7 @@ import { CONTROL_MODES } from '../player';
 import { act, each, figure, keyed, points, readWords, sentence, topics } from './family-words';
 
 export const COMMUNITY_TOPICS = ['take', 'mode', 'total', 'each', 'spread', 'bounds', 'review'] as const;
-export const COMMUNITY_FIGURES = ['interest', 'losses', 'costs', 'result', 'tax'] as const;
+export const COMMUNITY_FIGURES = ['interest', 'losses', 'costs', 'result', 'saved', 'shares'] as const;
 export const COMMUNITY_MOVES = ['opening', 'lent', 'repaid', 'lost', 'run', 'ending'] as const;
 /** What the screens say of community development (12 §4.7, ID 37; Stage 35, E12). A figure a config file holds is named by its place; what has no colon the screen fills. No save digests this file. */
 export const communityUiSchema = versioned(1, {
@@ -33,7 +33,9 @@ export const communityUiSchema = versioned(1, {
   months: each(figure, ...COMMUNITY_FIGURES),
   moves: each(figure, ...COMMUNITY_MOVES),
   ahead: keyed('title', 'says', 'year', 'credits', 'losses'),
-  people: keyed('team', 'hiring'),
+  /** Credits earned that have paid no tax yet: `{carried}`, and what of it the books count on already, `{counted}`. */
+  carried: keyed('waits', 'none', 'counted'),
+  people: keyed('team', 'hiring', 'leaving', 'gone'),
   development: sentence,
   even: keyed('never', 'at'),
   topics: topics(...COMMUNITY_TOPICS),

@@ -9,6 +9,7 @@ import type { RegionalModel } from '../regional/model';
 import { downFor, interrupted } from '../shocks/interrupted';
 import { licenseExpiry } from './agency';
 import { team } from './capital-markets';
+import { team as communityTeam } from './community';
 import { insurerPeople } from './insurer-view';
 import { deskAt, deskDone, openingPaid, woundDown } from './companies';
 import { AGREEMENTS, agreedUntil, barsNow } from './lifecycle';
@@ -82,6 +83,7 @@ interface Close {
  */
 const TEAMS: Readonly<Partial<Record<keyof BusinessCase['terms'], (catalog: Catalog, terms: BusinessCase['terms'], seats: number, close: Close) => number>>> = {
   underwriter: (catalog, { line, route }, seats) => team(catalog, route.mode === 'partner', seats, line).reduce((all, n) => all + n, 0),
+  community: (catalog, { route }, seats) => communityTeam(catalog.config.community, route.mode === 'partner', seats).reduce((all, n) => all + n, 0),
   insurer: (catalog, terms, seats, close) => insurerPeople(catalog, terms, seats, close.officers ?? 0, !!close.ended),
 };
 const peopleOf = (catalog: Catalog, { terms }: BusinessCase, seats: number, close: Close): number =>

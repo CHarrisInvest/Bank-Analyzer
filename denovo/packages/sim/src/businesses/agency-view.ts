@@ -76,6 +76,7 @@ export interface AgencyView {
   readonly owed: number;
   /** For an agency open in a small place alone: the people in the home county as the game began, and the number it must be under. */
   readonly place: { readonly people: number; readonly under: number } | null;
+  /** The month its last insurer's appointment ends: it takes nothing new after. */
   readonly expires: number;
   readonly handing: Handing;
   readonly months: readonly ClientMonth[];
@@ -121,7 +122,7 @@ export function agencyDetail(c: Catalog, s: GameState, b: BusinessCase, _: Marke
     license: licenseOf(c, regional, s, b, d.exit !== undefined || b.status === 'runoff'),
     volume: { paid: x?.bonus ?? 0, least: q.threshold, part: q.contingency, largest: Math.max(0, ...names.map((name) => sum(rows.filter((r) => r.carrier === name && r.effective === h?.month), (r) => r.premium))) },
     service: x ? { returned: x.clawback, refunds: x.refund, complaints: x.complaints, claims: x.claims } : null, score: x ? { now: x.score, start: c.config.satisfaction.start } : null, owed: x?.claim ?? 0,
-    place: people === undefined ? null : { people, under: c.config.authority.smallPlaceExclusive }, expires: t.appointmentEnd,
+    place: people === undefined ? null : { people, under: c.config.authority.smallPlaceExclusive }, expires: Math.max(t.appointmentEnd, t.alternate?.end ?? 0),
     handing: handing(s, b, d, 'agencyTransfer', x?.accounts ?? 0, c.config.agency.study.replacement), months: clientMonths(d),
   };
 }

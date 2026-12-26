@@ -7,11 +7,12 @@
 import type { BusinessCase, BusinessTerms, CommunityKind, CommunityPolicy, ControlMode, FundTerms } from '@denovo/config';
 import type { Catalog } from '../bank/catalog';
 import { treasuryYield } from '../bank/market-rates';
+import { waitingCredits } from '../bank/tax-credits';
 import { MONTHS_PER_YEAR } from '../core/time';
 import type { GameState } from '../game/state';
 import { agreement, bookOf, communityTaken, costOf, fundRulesOf, handedTo, holderOf, slotsOf, staffOf, team, type Close, type Desk } from './community';
 import { due, unfunded, type Holding } from './community-book';
-import { benefits, isFund, monthOf } from './community-funds';
+import { isFund, monthOf } from './community-funds';
 import { communityView } from './community-view';
 import { DESK_ENDING, DESK_OVER } from './desk-bar';
 import { agreementOf } from './restart';
@@ -55,8 +56,9 @@ export interface CommunityMonth {
   readonly losses: number;
   readonly costs: number;
   readonly result: number;
-  /** In the bank's tax: credits and what the losses passed through save, less credits taken back and the cost that ran off. */
-  readonly tax: number;
+  /** What the desk's credits and tax losses took off the bank's tax expense, by the bank's own return (`state.closes`), less credits taken back; and the cost of its shares that ran off in it, below zero. */
+  readonly saved: number;
+  readonly shares: number;
 }
 export interface CommunityDeskView {
   readonly family: 'community';
@@ -84,6 +86,8 @@ export interface CommunityDeskView {
   readonly lacks: number;
   /** Credits still to come, by calendar year, as things stand. */
   readonly ahead: readonly { readonly year: number; readonly credits: number; readonly losses: number }[];
+  /** Credits its shares have earned that have paid no tax yet, and what of them the books count on; null where none was ever earned. */
+  readonly carried: { readonly carried: number; readonly counted: number } | null;
   readonly breakEven: { readonly monthly: number; readonly margin: number; readonly balance: number | null };
   readonly team: { readonly officers: number; readonly analysts: number };
   readonly joins: number | null;
@@ -95,9 +99,11 @@ export interface CommunityDeskView {
 
 const KEPT = 2 * MONTHS_PER_YEAR;
 const sum = <T>(xs: readonly T[], f: (x: T) => number) => xs.reduce((n, x) => n + f(x), 0);
-function monthOfDesk(c: Catalog, { book: _book, offers: _offers, luck: _luck, means: _means, ...record }: Close): CommunityMonth {
-  const { work: w } = record, interest = w.loanInterest + w.depositInterest, losses = record.provision + w.impaired, { rate } = fundRulesOf(c);
-  return { record, interest, losses, costs: record.cost, result: interest - losses - record.cost, tax: benefits(w.credits, w.losses, rate) - sum(w.taken, ([, n]) => n) - w.amortized };
+/** A desk's own part of what credits did to the bank's tax expense in a month, turned round: what they saved. */
+const savedIn = (s: GameState, id: number, month: number): number => -(s.closes[month]?.bank.tax.credits?.desks.find(([desk]) => desk === id)?.[1] ?? 0);
+function monthOfDesk({ book: _book, offers: _offers, luck: _luck, means: _means, ...record }: Close, saved: number): CommunityMonth {
+  const { work: w } = record, interest = w.loanInterest + w.depositInterest, losses = record.provision + w.impaired;
+  return { record, interest, losses, costs: record.cost, result: interest - losses - record.cost, saved: saved || 0, shares: -w.amortized || 0 };
 }
 function nextOf(c: Catalog, h: Holding, month: number): CommunityHolding['next'] {
   if (!unfunded(h) || h.late) return null;
@@ -123,7 +129,7 @@ function aheadOf(c: Catalog, book: readonly Holding[], month: number): Community
 export function communityDetail(c: Catalog, s: GameState, b: BusinessCase): CommunityDeskView | null {
   const d: Desk | undefined = s.entityBooks?.communities?.find((x) => x.id === b.id), month = s.meta.monthIndex;
   if (!d) return null;
-  const all = communityView(c, s, b), { route } = agreement(s, b.id), partner = route.mode === 'partner', book = bookOf(d), holder = holderOf(b.terms.line), mode = (to: ControlMode) => handedTo(c, s, d, to);
+  const all = communityView(c, s, b), { route } = agreement(s, b.id), partner = route.mode === 'partner', book = bookOf(d), holder = holderOf(b.terms.line), mode = (to: ControlMode) => handedTo(c, s, d, to), { credits } = s.bank.tax;
   const [officers = 0, analysts = 0] = all.team, { cap, direct, within, total, room, share, binds } = all.limit;
   return {
     family: 'community', id: b.id, line: b.terms.line, holder, partner, winding: d.exit !== undefined || b.status === 'runoff', stopped: b.status === 'suspended',
@@ -138,8 +144,8 @@ export function communityDetail(c: Catalog, s: GameState, b: BusinessCase): Comm
       fund: h.fund ? { service: h.fund.service, credits: h.fund.credits, losses: h.fund.losses, had: sum(h.fund.got, ([, n]) => n) } : null,
     })),
     limit: { cap, direct, within, total, room, share, binds }, places: d.exit === undefined ? slotsOf(c.config.community, route, d, month, d.seats, book.length) : 0, development: all.developmentHeld, lacks: all.lacks,
-    ahead: aheadOf(c, book, month), breakEven: { monthly: all.breakEven.monthlyCost, margin: all.breakEven.margin, balance: all.breakEven.balance },
-    team: { officers, analysts }, joins: d.seats || d.exit !== undefined ? null : (d.hire ?? null), expires: d.expires, agreement: agreementOf(b), months: d.history.slice(-KEPT).map((h) => monthOfDesk(c, h)),
+    ahead: aheadOf(c, book, month), carried: credits?.desks.some((one) => one.id === b.id) ? waitingCredits(credits, b.id) : null, breakEven: { monthly: all.breakEven.monthlyCost, margin: all.breakEven.margin, balance: all.breakEven.balance },
+    team: { officers, analysts }, joins: d.seats || d.exit !== undefined ? null : (d.hire ?? null), expires: d.expires, agreement: agreementOf(b), months: d.history.slice(-KEPT).map((h) => monthOfDesk(h, savedIn(s, b.id, h.month))),
   };
 }
 
