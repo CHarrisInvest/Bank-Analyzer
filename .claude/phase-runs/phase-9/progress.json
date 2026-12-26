@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1142,
+  "sequence": 1143,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-26T02:11:26.381Z"
+    "heartbeat": "2026-12-26T02:14:45.800Z"
   },
   "base": "ff19040720e0e5f45a95ecc6f028a99a3c8effe5",
   "candidate": "2ec58c38a4e985f810d971faeac9d4b8877dbe1f",
@@ -726,6 +726,13 @@
       "blob": "e666376e4ca3c7045f17727832be3e0079f09fb7",
       "bytes": 699,
       "sha256": "97f82a895cbcbe48483b0b8b42fe747ff04cede3eb560df6f38d439a2ccc81a9"
+    },
+    {
+      "path": "owner-answer-swap-dealer.md",
+      "mode": "100644",
+      "blob": "35041645c96c1666ecc5970280a1dead34a29730",
+      "bytes": 306,
+      "sha256": "7955436f22079ef39242edd89abbe49b2e0fc41c4a4eae14fe3a0b38649c24e4"
     },
     {
       "path": "owner-answer-tangible-tier2.md",
@@ -6174,6 +6181,13 @@
       "sha256": "32fb3982388c38b211546bafde8a4236c0e8791d7f7886fabbee98d13f72d139"
     },
     {
+      "path": "s34-join-260214.txt",
+      "mode": "100644",
+      "blob": "3d2a78fa8081bfc185fcb1df7911582b93821f28",
+      "bytes": 211640,
+      "sha256": "9b7d096ad11885dca5f699c73320fcddd4db88c53cb9d46e04967724bc9b2bd8"
+    },
+    {
       "path": "s34-join-handoff.md",
       "mode": "100644",
       "blob": "5c901f8556fdccbc4bdf10fe4b3f94f50b5eacef",
@@ -6333,6 +6347,13 @@
       "blob": "2e10fc9fa93f8a094eb3cccf3cb3439d2ec580ab",
       "bytes": 20408,
       "sha256": "d4c4fd38fdc79cd76019ebaa035a88b9b76101a61a3ff75198733bb8a2e278fa"
+    },
+    {
+      "path": "s34-rest-records-handoff.md",
+      "mode": "100644",
+      "blob": "3db7189085a4b8de0dd654ef61373dd428b65712",
+      "bytes": 3556,
+      "sha256": "7de895f7be53ec0ca384c6e29232953337aa93a80ea4856c1a8b5bd313182388"
     },
     {
       "path": "s34-rest-rewritten-tests.md",
@@ -6615,6 +6636,13 @@
       "sha256": "d2eb075679423d02759a99b7e04c6ddd365f1982f3cfabfadb59f9369ab64087"
     },
     {
+      "path": "s34-u8-agency-stop.md",
+      "mode": "100644",
+      "blob": "40decb4da22df6f543f7d79b935ce143ce1805a9",
+      "bytes": 559,
+      "sha256": "6a511105494d2d6563673626a9bdd099db4a7a7d77365da583a0044501d13dc8"
+    },
+    {
       "path": "tool-clock.sh.txt",
       "mode": "100644",
       "blob": "3038d3fa6a94ae5305db9424b40b90fe919e0333",
@@ -6837,7 +6865,8 @@
       "Stage 33 recheck q2: PASS, all four findings; 2,240 good saves, none refused; 307 altered, all refused (s33-q2-recheck.md).",
       "Last review of the whole of Stage 33: FAIL on missing tests only, no fault in the code (s33-final-review-1.md). Correction round 2 of 2, tests only.",
       "Stage 33: PASS for the whole by a fresh reviewer, on 054e0f5a (s33-final-review-2.md).",
-      "Stage 34, the rest, full review on 7d4d7610: R1 PASS; R2 FAIL on one small finding, a restart accepted and then blocked (s34-full-review.md). Round 1 of 2 sent to U4's session."
+      "Stage 34, the rest, full review on 7d4d7610: R1 PASS; R2 FAIL on one small finding, a restart accepted and then blocked (s34-full-review.md). Round 1 of 2 sent to U4's session.",
+      "Stage 34, found by U8's long run: the game stops when an agency is suspended after the lock in a month of renewals (s34-u8-agency-stop.md); mended in round 1."
     ],
     "openItems": [
       "Every open item of STATUS with the destination written there; for Stage 34: 31, 37, 42, 48, 49, 50.",
@@ -6870,8 +6899,8 @@
     "ciCheck": null,
     "nextAction": "Two reviewers; GitHub; the owner on the older tests; one batch of corrections; fresh last review; final checks; two commits; STOP. Stage 35 is not begun."
   },
-  "parent": "0e5f266e809be8e1a4e71896c6e58433c79cbc87",
+  "parent": "9ae5df71c5d2d2958c2ee1ee43e69141b392c42d",
   "event": "save",
-  "nonce": "8a53f2ab-1364-4f80-ba0c-837390a13166",
-  "recordedAt": "2026-12-26T02:11:26.381Z"
+  "nonce": "85729229-cf8c-47d2-8c3f-4fa3f5308a82",
+  "recordedAt": "2026-12-26T02:14:45.800Z"
 }
