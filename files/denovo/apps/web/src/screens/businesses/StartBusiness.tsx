@@ -186,7 +186,7 @@ export function Reach({ studies, terms }: { readonly studies: readonly WayStudy[
               </>
             ) : null}
           </dl>
-          <p className={table.muted}>{`${basis.drafted}${team > launchForm.studiedTeam ? ` ${basis.most.replace('{count}', String(launchForm.studiedTeam))}` : ''}`}</p>
+          <p className={table.muted}>{`${basis.drafted}${team > launchForm.studiedTeam ? ` ${launchForm.studied.replace('{count}', String(launchForm.studiedTeam))}` : ''}`}</p>
         </>
       )}
     </section>
@@ -303,7 +303,7 @@ function Review({ terms, proposed, now, review, launch }: { readonly terms: Busi
       <Stated terms={terms} now={now} />
       <Panel title="What signing does">
         <div className={table.stack}>
-          <p>{`The board weighs it as you sign. It is filed as ${monthName(now)} is played, and until then you can withdraw it.`}</p>
+          <p>{`The board weighs it as you sign. It is filed as ${monthName(now)} is played. Until then it can be withdrawn here, unless something else signed this month stands on it.`}</p>
           {review && !review.proposal ? (
             <p>
               {`No money is signed for here. It is approved to open in ${monthNameAt(now, now.period + review.months)} at the soonest. `}
@@ -422,7 +422,7 @@ function Launching({ view, profile, line, now, kept, keep, onSigned }: LaunchPro
       bar={
         <>
           <p className={styles.barNote} role="status">
-            {problem ?? (step === 'sign' ? (review && !review.open ? 'As it stands it would be refused, and the board’s answer kept in its minutes.' : `Not signed yet. Until ${monthName(now)} is played it could still be withdrawn.`) : `Step ${String(at + 1)} of ${String(STEPS.length)}. Nothing is signed before the last.`)}
+            {problem ?? (step === 'sign' ? (review && !review.open ? 'As it stands it would be refused, and the board’s answer kept in its minutes.' : `Not signed yet. Once signed, it is filed as ${monthName(now)} is played.`) : `Step ${String(at + 1)} of ${String(STEPS.length)}. Nothing is signed before the last.`)}
           </p>
           {at > 0 ? <Button onClick={() => go(at - 1)}>Back</Button> : null}
           {at < last ? (
@@ -571,6 +571,7 @@ function Start({ id, asked }: { readonly id: string; readonly asked: Route | nul
         </p>
       </div>
       {own ? <Signed own={own} now={now} arrived={own.id === signed} /> : null}
+      {/* Beside the steps and not inside them: it stays, with its word and the focus, when the business it is about goes. */}
       <SignedOrders business={own?.id ?? signed ?? -1} />
       {own ? null : line.ways.some((one) => one.open) ? (
         <Launching

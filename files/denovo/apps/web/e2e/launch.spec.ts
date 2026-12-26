@@ -187,3 +187,17 @@ test('says at a line’s own address why it is closed, that the bank has it, or 
   await page.getByRole('link', { name: 'Go to the catalog' }).press('Enter');
   await expect(page).toHaveTitle(/^Catalog, Businesses/);
 });
+
+test('keeps the word of a withdrawal on the launch screen when the proposal was signed before it was opened', async ({ page }) => {
+  await openBusinesses(page, 'proposing');
+  const name = nameOf('muniDealer');
+  await go(page, '#/play/businesses/start/muniDealer');
+  await expect(page.getByRole('heading', { name: 'The proposal is signed' })).toBeVisible();
+  await page.getByRole('button', { name: `Withdraw the order for ${name}: Start it.` }).press('Enter');
+  await page.getByRole('dialog', { name: 'Withdraw this order?' }).getByRole('button', { name: 'Withdraw the order' }).press('Enter');
+  const said = page.getByRole('region', { name: /^Signed for / }).getByRole('status');
+  await expect(said).toHaveText(`Withdrawn. ${name}: Start it.`);
+  await expect(said).toBeFocused();
+  // The steps are there again, from the first.
+  await expect(page.getByRole('group', { name: 'Way to start' })).toBeVisible();
+});
