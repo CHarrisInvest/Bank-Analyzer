@@ -51,9 +51,10 @@ export const kindText = ({ kind }: Pick<PerformanceRow, 'kind'>, cut: Performanc
 
 type RatioKey = 'roe' | 'raroc' | 'spread' | 'realizedRate' | 'price';
 /** Why a ratio is missing: what it would be divided by, or measured against, is not there. */
-export function missingText(key: RatioKey, coe: number | null, raroc: number | null = null): string {
+export function missingText(key: RatioKey, { raroc, capital }: Pick<PerformanceFigures, 'raroc' | 'capital'>): string {
   const { missing } = words;
-  if (key === 'spread' && coe === null && raroc !== null) return missing.noCoe;
+  if (key === 'spread' && raroc !== null) return missing.noCoe;
+  if (key === 'roe' && capital > 0) return missing.mishaps;
   return key === 'realizedRate' ? missing.noBalance : key === 'price' ? missing.noCount : missing.noCapital;
 }
 export const exact = (cents: number): string => formatMoneyFull(cents / 100);
@@ -63,7 +64,9 @@ export const priceText = (cents: number): string => (Math.abs(cents) < 100 && ce
 export const countText = (value: number): string => formatNumber(value, { decimals: value % 1 === 0 || value >= 1000 ? 0 : 1 });
 export const ratioText = (value: number | null, missing: string): string => (value === null ? missing : percent(value));
 /** A return beyond the cost of equity, in points. */
-export const pointsText = (value: number): string => `${value < 0 ? '−' : '+'}${Math.abs(value * 100).toFixed(1)} points`;
+export const pointsText = (value: number): string => `${formatNumber(value * 100, { decimals: 1, signed: true })} points`;
+/** A return in the list: one on next to no capital says nothing by its size, and is told in full with the row. */
+export const returnText = (value: number, text: (value: number) => string = percent): string => (Math.abs(value) <= 10 ? text(value) : value < 0 ? 'Under −1,000%' : 'Over 1,000%');
 
 export interface FigureLine {
   readonly id: string;
@@ -74,12 +77,14 @@ export interface FigureLine {
   readonly inputs: string | null;
 }
 /** Every figure of a part of the company, each with how it is reckoned and the amounts of these months that went into it. */
-export function figureLines(f: PerformanceFigures, { coe, from, to, targets }: Pick<PerformanceView, 'coe' | 'from' | 'to' | 'targets'>): FigureLine[] {
+export function figureLines(f: PerformanceFigures, { coe, from, to, targets, services }: Pick<PerformanceView, 'coe' | 'from' | 'to' | 'targets' | 'services'>): FigureLine[] {
   const months = to - from + 1, { how } = words;
   const year = (cents: number) => (months === 12 ? exact(cents) : `${exact(cents)} over ${termText(months)}, as a year`);
+  // A processor's line holds the bank's charge beside what clients pay (STATUS, item 96).
+  const charged = services.some((part) => part.charge !== 0 && part.clients + part.charge === f.fees);
   const target = targets.length === 1 ? percent(targets[0] ?? 0) : `from ${percent(Math.min(...targets))} to ${percent(Math.max(...targets))}, as it was set each month`;
   const line = (id: string, label: string, value: string, says: string, inputs: string | null = null): FigureLine => ({ id, label, value, how: says, inputs });
-  const ratio = (key: RatioKey, inputs: string): string => (f[key] === null ? `${missingText(key, coe, f.raroc)}.` : inputs);
+  const ratio = (key: RatioKey, inputs: string): string => (f[key] === null ? `${missingText(key, f)}.` : inputs);
   return [
     line('interestIncome', 'Interest earned', exact(f.interestIncome), how.interestIncome),
     line('interestExpense', 'Interest paid', exact(f.interestExpense), how.interestExpense),
@@ -94,13 +99,13 @@ export function figureLines(f: PerformanceFigures, { coe, from, to, targets }: P
     line('pretax', 'Income before tax', exact(f.pretax), how.pretax, `${exact(f.revenue)} less ${exact(f.provision)}, ${exact(f.direct)}, ${exact(f.allocated)} and ${exact(f.overhead)}.`),
     line('net', 'Net income', exact(f.net), how.net, `${exact(f.pretax)} less ${exact(f.tax)} of tax.`),
     line('capital', 'Capital', exact(f.capital), how.capital.replace('{target}', target), `${exact(f.rwa)} of risk-weighted assets. ${exact(f.operational)} of it is for mishaps.`),
-    line('roe', 'Return on equity', ratioText(f.roe, missingText('roe', coe)), how.roe, ratio('roe', `${year(f.net)}, over ${exact(f.capital)} less ${exact(f.operational)}.`)),
-    line('raroc', 'Return on risk-adjusted capital', ratioText(f.raroc, missingText('raroc', coe)), how.raroc, ratio('raroc', `${year(f.net)}, over ${exact(f.capital)}.`)),
-    line('spread', 'Against the cost of equity', f.spread === null ? missingText('spread', coe, f.raroc) : pointsText(f.spread), coe === null ? words.gaps.unvalued : how.spread.replace('{coe}', percent(coe)), ratio('spread', f.raroc === null || coe === null ? '' : `${percent(f.raroc)} less ${percent(coe)}.`)),
+    line('roe', 'Return on equity', ratioText(f.roe, missingText('roe', f)), how.roe, ratio('roe', `${year(f.net)}, over ${exact(f.capital)} less ${exact(f.operational)}.`)),
+    line('raroc', 'Return on risk-adjusted capital', ratioText(f.raroc, missingText('raroc', f)), how.raroc, ratio('raroc', `${year(f.net)}, over ${exact(f.capital)}.`)),
+    line('spread', 'Against the cost of equity', f.spread === null ? missingText('spread', f) : pointsText(f.spread), coe === null ? words.gaps.unvalued : how.spread.replace('{coe}', percent(coe)), ratio('spread', f.raroc === null || coe === null ? '' : `${percent(f.raroc)} less ${percent(coe)}.`)),
     line('averageBalance', 'Average balance', exact(f.averageBalance), how.averageBalance),
-    line('realizedRate', 'Rate on the balance', f.realizedRate === null ? missingText('realizedRate', coe) : formatPercent(f.realizedRate), how.realizedRate, ratio('realizedRate', `${exact(f.interestIncome)} less ${exact(f.interestExpense)}${months === 12 ? '' : `, as a year`}, over ${exact(f.averageBalance)}.`)),
+    line('realizedRate', 'Rate on the balance', f.realizedRate === null ? missingText('realizedRate', f) : formatPercent(f.realizedRate), how.realizedRate, ratio('realizedRate', `${exact(f.interestIncome)} less ${exact(f.interestExpense)}${months === 12 ? '' : `, as a year`}, over ${exact(f.averageBalance)}.`)),
     line('transactions', 'Work done', f.transactions === 0 ? words.missing.noCount : countText(f.transactions), how.transactions),
-    line('price', 'Fees for each', f.price === null ? missingText('price', coe) : priceText(f.price), how.price, ratio('price', `${exact(f.fees)} over ${countText(f.transactions)}.`)),
+    line('price', 'Fees for each', f.price === null ? missingText('price', f) : priceText(f.price), how.price, ratio('price', `${exact(f.fees)} over ${countText(f.transactions)}.${charged ? ` ${words.services.price}` : ''}`)),
     line('originations', 'New loans', exact(f.originations), how.originations),
     line('expected', 'Losses to expect on them', exact(f.expected), how.expected),
   ];
@@ -113,7 +118,7 @@ export function periodText({ from, to }: Pick<PerformanceView, 'from' | 'to'>, s
   const width = span === 'quarter' ? 3 : 12, gone = span === 'quarter' ? ((last - 1) % 3) + 1 : span === 'trailing' ? 12 : last;
   const short = [...(span === 'quarter' || span === 'year' ? (gone < width ? [`the ${unit[span] ?? ''} is not over by then`] : []) : []), ...(span !== 'month' && months < gone ? ['there are no earlier months'] : [])];
   const which = from === to ? monthNameAt(now, to) : `${monthNameAt(now, from)} to ${monthNameAt(now, to)}`;
-  return span === 'month' ? `${which}.` : `${which}, ${termText(months)}${short.length > 0 ? `: ${short.join(', and ')}` : ''}.`;
+  return span === 'month' ? `${which}.` : `${which}, ${months === 1 ? '1 month' : `${String(months)} months`}${short.length > 0 ? `: ${short.join(', and ')}` : ''}.`;
 }
 /** How long a part was there, where that is less than the months told. */
 export function seenText({ seen, first }: Pick<PerformanceRow, 'seen' | 'first'>, { from, to }: Pick<PerformanceView, 'from' | 'to'>, now: MonthRef): string | null {

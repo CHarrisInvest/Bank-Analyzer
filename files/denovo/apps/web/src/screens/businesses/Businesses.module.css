@@ -626,7 +626,7 @@
   white-space: normal;
 }
 
-.reckoned .prose {
+.reckoned tbody td.prose {
   font-weight: 400;
 }
 
@@ -646,4 +646,15 @@
 
 .told:focus {
   outline: none;
+}
+
+/* What to know of a table's rows, one thing to a line. */
+.notes {
+  margin: 0;
+  list-style: none;
+  color: var(--ink-muted);
+}
+
+.notes > li {
+  max-width: 100ch;
 }

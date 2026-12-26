@@ -117,6 +117,7 @@
   },
   "missing": {
     "noCapital": "No capital",
+    "mishaps": "None but for mishaps",
     "noCoe": "Not valued yet",
     "noBalance": "No balance",
     "noCount": "Nothing counted",
@@ -130,7 +131,9 @@
     "untied": "The accounts of the parts do not add up to the income statement for these months, so no figure of them is shown. Another period may add up. The income statement itself stands, and is under Reports."
   },
   "services": {
-    "says": "Fees on the line’s row hold both what outside clients pay the processor and what the bank charges it for people and systems. The charge is income of the bank and a cost of the processor, so the group as a whole earns nothing on it. Only what clients pay is a price of the business.",
+    "says": "The bank charges the processor for people and systems it shares with it. The charge is income of the bank and a cost of the processor, so the group as a whole earns nothing on it. Only what clients pay is a price of the business.",
+    "both": "Its line’s fees, and the fees for each piece of its work, hold what clients pay and the bank’s charge together. Here the two stand apart.",
+    "price": "The bank’s own charge is in these fees. What clients pay for each stands apart further down.",
     "clients": "Clients’ bills and fees, less what outages gave back.",
     "margin": "What clients pay, less its own costs, before the bank’s charge.",
     "charge": "For the bank’s people and systems it uses. It is on both books and in none of the group’s."

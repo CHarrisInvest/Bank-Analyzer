@@ -9,7 +9,7 @@ import { useGame } from '../../state/game';
 import { useAsk } from '../../state/use-ask';
 import table from '../decision-table.module.css';
 import styles from './Businesses.module.css';
-import { booksName, countText, exact, figureLines, gapText, kindText, methodText, missingText, periodText, pointsText, priceText, rowName, seenText, unavailableText } from './performance-words';
+import { booksName, countText, exact, figureLines, gapText, kindText, methodText, missingText, periodText, pointsText, priceText, returnText, rowName, seenText, unavailableText } from './performance-words';
 import { center, show } from './use-chosen';
 import { lineName, pageLink } from './words';
 
@@ -35,30 +35,31 @@ export function columnsOf(view: Pick<PerformanceView, 'cut' | 'coe' | 'rows' | '
   });
   const ratio = (id: Ratio, header: string, width: number, description: string, text: (value: number) => string): DataColumn<Named> => ({
     id, header, width, description, kind: 'number', value: (row) => row.figures[id], total: (shown) => (shown.length === rows.length ? totals[id] : NaN),
-    format: (value) => (value === null ? missingText(id, coe, coe === null ? 0 : null) : Number.isNaN(value) ? words.missing.partial : text(Number(value))),
-    exportValue: (row) => row.figures[id] ?? missingText(id, coe, row.figures.raroc),
+    format: (value) => (value === null ? missingText(id, totals) : Number.isNaN(value) ? words.missing.partial : text(Number(value))),
+    title: (value) => (typeof value === 'number' && id !== 'price' ? formatPercent(value) : undefined),
+    render: (row) => <span>{row.figures[id] === null ? missingText(id, row.figures) : text(row.figures[id])}</span>,
+    exportValue: (row) => row.figures[id] ?? missingText(id, row.figures),
   });
-  const percent = (value: number) => formatPercent(value, { kind: 'ratio' });
   return [
-    { id: 'name', header: words.cuts[cut].name, value: (row) => row.name, width: 236 },
+    { id: 'name', header: words.cuts[cut].name, value: (row) => row.name, width: 256 },
     { id: 'kind', header: 'What it is', value: (row) => kindText(row, cut), width: 170 },
     money('interestIncome', 'Interest earned', 125, words.how.interestIncome),
     money('interestExpense', 'Interest paid', 115, words.how.interestExpense),
     money('fees', 'Fees', 95, words.how.fees),
     money('gains', 'Gains', 90, words.how.gains),
-    money('ftp', 'Funds transfer', 112, words.how.ftp),
+    money('ftp', 'Funds transfer', 122, words.how.ftp),
     money('revenue', 'Revenue', 84, words.how.revenue),
-    money('direct', 'Direct costs', 97, words.how.direct),
-    money('allocated', 'Shared costs', 103, words.how.allocated),
+    money('direct', 'Direct costs', 108, words.how.direct),
+    money('allocated', 'Shared costs', 114, words.how.allocated),
     money('overhead', 'Overhead', 86, words.how.overhead),
     money('provision', 'Provision', 86, words.how.provision),
-    money('pretax', 'Before tax', 88, words.how.pretax),
+    money('pretax', 'Before tax', 98, words.how.pretax),
     money('tax', 'Tax', 90, 'Its part of the income tax'),
-    money('net', 'Net income', 92, words.how.net),
+    money('net', 'Net income', 102, words.how.net),
     money('capital', 'Capital', 82, 'The average over the months of the capital held for it'),
-    ratio('roe', 'ROE', 96, `Return on equity. ${words.how.roe}`, percent),
-    ratio('raroc', 'RAROC', 96, `Return on risk-adjusted capital. ${words.how.raroc}`, percent),
-    ratio('spread', 'Against cost of equity', 165, coe === null ? words.missing.noCoe : words.how.spread.replace('{coe}', percent(coe)), pointsText),
+    ratio('roe', 'ROE', 152, `Return on equity. ${words.how.roe}`, returnText),
+    ratio('raroc', 'RAROC', 118, `Return on risk-adjusted capital. ${words.how.raroc}`, returnText),
+    ratio('spread', 'Against cost of equity', 175, coe === null ? words.missing.noCoe : words.how.spread.replace('{coe}', formatPercent(coe, { kind: 'ratio' })), (value) => returnText(value, pointsText)),
     money('averageBalance', 'Average balance', 130, words.how.averageBalance),
     ratio('realizedRate', 'Rate on the balance', 145, words.how.realizedRate, (value) => formatPercent(value)),
     { id: 'transactions', header: 'Work done', kind: 'number', value: (row) => row.figures.transactions, format: (value) => (value === 0 ? words.missing.noCount : countText(Number(value))), width: 130, description: words.how.transactions },
@@ -142,12 +143,12 @@ export function PartDetail({ row, view, now, onBack }: { readonly row: Named | n
 }
 
 /** What outside clients pay a processor, and what the bank charges it, which its line's fees hold together. */
-export function ServicesApart({ parts }: { readonly parts: readonly ServicesPart[] }) {
+export function ServicesApart({ parts, whole }: { readonly parts: readonly ServicesPart[]; /** Whether the books shown hold both sides of the charge: the company's do, the bank's have the charge alone, the processor's what clients pay. */ readonly whole: boolean }) {
   const { services } = words;
   return (
     <Panel title="What clients pay a processor, and what the bank charges it">
       <div className={table.stack}>
-        <p>{services.says}</p>
+        <p>{whole ? `${services.says} ${services.both}` : services.says}</p>
         {parts.map((part) => (
           <Figures key={part.id} className={NOTED} label={lineName(part.line)}>
             <Figure label="Clients pay" value={exact(part.clients)}>
@@ -162,9 +163,11 @@ export function ServicesApart({ parts }: { readonly parts: readonly ServicesPart
             <Figure label="The bank’s charge" value={exact(part.charge)}>
               <span>{services.charge}</span>
             </Figure>
-            <Figure label="Fees on the line’s row" value={exact(part.clients + part.charge)}>
-              <span>What clients pay and the bank’s charge together.</span>
-            </Figure>
+            {whole ? (
+              <Figure label="Fees of its line" value={exact(part.clients + part.charge)}>
+                <span>What clients pay and the bank’s charge together.</span>
+              </Figure>
+            ) : null}
           </Figures>
         ))}
       </div>
@@ -241,20 +244,22 @@ function Parts({ view, now, books, period, arranged, onArrange }: { readonly vie
             label="What each part earned" rows={rows} columns={columns} rowId={rowId} selectedId={chosen} onSelect={choose} view={arranged} onViewChange={onArrange}
             height="auto" exportName={`performance-${view.cut}`} filterPlaceholder="Filter the parts" emptyText="No part matches."
           />
-          <p className={table.note}>
+          <ul className={cx(table.noteBlock, styles.notes)}>
             {[
               'Choose a row with a click or Enter to see how each of its figures is reckoned. Columns shows more of them: revenue by type, balances, volumes and prices.',
               ...(['shared', 'unassigned', 'eliminated'] as const).map((kind) => (has(kind) ? noteOf(kind, view.cut) : null)),
               alone ? null : methodText(view.methods), alone ? null : words.notes.taxed,
-            ].filter(Boolean).join(' ')}
-          </p>
+            ].filter((says) => says !== null).map((says) => (
+              <li key={says}>{says}</li>
+            ))}
+          </ul>
         </Panel>
       </div>
       {/* Choosing a row moves the reader here; "Back to the list" returns to it. */}
       <div ref={detail} tabIndex={-1} className={styles.told}>
         <PartDetail key={row?.key ?? ''} row={row} view={view} now={now} onBack={row ? back : null} />
       </div>
-      {view.services.length > 0 ? <ServicesApart parts={view.services} /> : null}
+      {view.services.length > 0 ? <ServicesApart parts={view.services} whole={books === 'company'} /> : null}
       <Beside view={{ ...view, alone }} now={now} />
     </>
   );

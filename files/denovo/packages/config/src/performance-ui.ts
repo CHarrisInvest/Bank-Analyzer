@@ -43,10 +43,10 @@ export const performanceUiSchema = versioned(1, {
     capital: holding('target'),
     spread: holding('coe'),
   }),
-  missing: words('noCapital', 'noCoe', 'noBalance', 'noCount', 'partial'),
+  missing: words('noCapital', 'mishaps', 'noCoe', 'noBalance', 'noCount', 'partial'),
   /** Why there is nothing to show, or nothing to measure against. */
   gaps: z.strictObject({ ...words('unvalued', 'none', 'noParent', 'untied').shape, before: holding('month') }),
-  services: words('says', 'clients', 'margin', 'charge'),
+  services: words('says', 'both', 'price', 'clients', 'margin', 'charge'),
   peers: words('whole', 'none', 'books'),
   /** What the management accounts do not tell apart, by the engine's own sentence. */
   unavailable: z.array(z.strictObject({ code: sentence, says: sentence })).min(1),
