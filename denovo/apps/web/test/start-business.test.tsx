@@ -1,4 +1,4 @@
-import { authority, bankConfig, businessesUi, endOf, factsOf, fieldsOf, launchForm, termAt, type BusinessTerms } from '@denovo/config';
+import { authority, bankConfig, businessesUi, endOf, factsOf, fieldsOf, launchForm, termAt, type BusinessCase, type BusinessTerms } from '@denovo/config';
 import type { LaunchReview, OpeningMoney } from '@denovo/sim';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
@@ -6,10 +6,10 @@ import { companyBench, need } from '../../../packages/sim/bin/company-lines';
 import { stormAssets } from '../../../packages/sim/bin/insurer-market';
 import { createForecastHost } from '../src/engine/host';
 import { monthNameAt, share } from '../src/figures';
-import { keepsText } from '../src/screens/businesses/catalog-words';
+import { keepsText, standingIn } from '../src/screens/businesses/catalog-words';
 import { AGENCY_PRODUCTS, boardText, factText, firstCapital, grantedText, hintText, laneText, rangeText, readTerm, readable, reachedText, suffixOf, takenFor, typed, type Launch } from '../src/screens/businesses/launch-words';
 import { OpeningOrders } from '../src/screens/businesses/Opening';
-import { Approvals, Review } from '../src/screens/businesses/StartBusiness';
+import { Approvals, InsteadOf, Review } from '../src/screens/businesses/StartBusiness';
 import { drawUp } from '../src/screens/businesses/TermFields';
 import { dollars, placeOf, reviewName } from '../src/screens/businesses/words';
 
@@ -145,6 +145,41 @@ describe('the terms of a launch in words', () => {
     for (const { to } of [...businessesUi.bars, ...businessesUi.refusals]) if (to) expect([to, placeOf(`#${to}`)]).not.toEqual([to, 'that page']);
     expect(placeOf('#/play/businesses/catalog?line=trust')).toBe('Trust department');
     expect(placeOf('#/play/risk/applications')).toBe('Applications under Risk');
+  });
+});
+
+describe('what the launch page says of a line that cannot be proposed', () => {
+  const REVIEW = { id: 90, kind: 'plan', due: strong.meta.monthIndex - 2, cost: 25_000, odds: 0.5, granted: false } as const;
+  /** The page as the player opens it, with this business in the bank's book. */
+  function page(line: string, how: Partial<BusinessCase>) {
+    const terms = need(proposals.find(([name]) => name.startsWith(`${line} `)))[1], s = { ...strong };
+    s.businesses = { ...s.businesses, next: 2, cases: [{ id: 1, terms, jurisdiction: s.setup.homeState, vote: false, signed: 0, consent: 0, filed: 0, earliest: 1, effective: null, reviews: [], extended: false, status: 'effective', pending: null, ...how }] };
+    const own = standingIn(b.engine.businesses(s).cases, line), row = need(b.engine.businessCatalog(s).lines.find((one) => one.id === line));
+    return renderToStaticMarkup(<InsteadOf own={own} line={row} now={month} />).replace(/<[^>]*>/g, ' ').replaceAll('&#x27;', '’').replace(/\s+/g, ' ').trim();
+  }
+  it.each(authority.profiles.map((p) => [p.id]))('gives the cause, and nothing to mend where nothing can be: %s', (line) => {
+    const says = (how: Partial<BusinessCase>) => {
+      const text = page(line, how);
+      plain(text);
+      expect(text).not.toContain('mended first');
+      return text;
+    };
+    expect(says({ effective: 1 })).toMatch(/^The bank has this business .* Go to the page of /);
+    expect(says({ status: 'queued' })).toMatch(/^The proposal is signed .* Go to the page of /);
+    expect(says({ status: 'review' })).toMatch(/^The bank has this business .* Go to the page of /);
+    const refused = says({ status: 'refused', reviews: [REVIEW] });
+    expect(refused).toMatch(/^Not open to the bank Closed to the bank until [A-Z][a-z]+ 20\d\d\. /);
+    expect(refused).toMatch(/turned it down in [A-Z][a-z]+ 20\d\d\./);
+  });
+  it('says of a line closed for good that it is', () => {
+    // Closed as it was approved and set up, a year and more ago: nothing is left of it.
+    const over = { effective: 1, status: 'runoff' } as const;
+    const once = authority.profiles.map((p) => [p.id, page(p.id, over)] as const).filter(([, text]) => text.startsWith('Not open to the bank Closed to the bank for good.'));
+    expect(once.map(([id]) => id)).toEqual(expect.arrayContaining(['treasury', 'trust', 'agentCards', 'mortgage']));
+    for (const [, text] of once) {
+      plain(text);
+      expect(text).not.toMatch(/mended first|Start that line first/);
+    }
   });
 });
 

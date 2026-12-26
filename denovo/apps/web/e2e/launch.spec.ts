@@ -27,6 +27,10 @@ test('starts a business by its steps, takes the order back, signs it again and p
   await page.getByRole('region', { name: 'Lines of business' }).getByRole('button', { name, exact: true }).press('Enter');
   await page.getByRole('link', { name: `Start this business: ${name}, build it` }).press('Enter');
   await expect(page).toHaveTitle(new RegExp(`^Start ${name}, Businesses`));
+  // A link leads to the heading, and the next key goes on from there.
+  await expect(page.getByRole('heading', { level: 2, name: `Start a business: ${name}` })).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('link', { name: `Go back to ${name} in the catalog` })).toBeFocused();
   await expect(page.getByRole('navigation', { name: 'Businesses pages' }).getByRole('link', { name: 'Catalog' })).toHaveAttribute('aria-current', 'true');
 
   // The way: the one the link named, and another by the arrow keys.
@@ -178,7 +182,7 @@ test('renews an approval that ran out on the way, and opens the business to its 
 test('says at a line’s own address why it is closed, that the bank has it, or that there is none', async ({ page }) => {
   await openBusinesses(page, 'atWork');
   await go(page, '#/play/businesses/start/lockbox');
-  const closed = page.getByRole('region', { name: 'Closed to the bank now' });
+  const closed = page.getByRole('region', { name: 'Not open to the bank' });
   await expect(closed).toContainText('It needs Treasury management at work first.');
   await expect(closed.getByRole('link', { name: 'Go to Treasury management' })).toBeVisible();
   await go(page, '#/play/businesses/start/muniDealer');
@@ -189,6 +193,19 @@ test('says at a line’s own address why it is closed, that the bank has it, or 
   await expect(page.getByRole('heading', { name: 'No such line of business' })).toBeVisible();
   await page.getByRole('link', { name: 'Go to the catalog' }).press('Enter');
   await expect(page).toHaveTitle(/^Catalog, Businesses/);
+});
+
+test('says at a line’s own address that it is closed for good, or until when it was refused, with nothing to mend, and is arrived at by its heading', async ({ page }) => {
+  await openBusinesses(page, 'refused');
+  const closed = page.getByRole('region', { name: 'Not open to the bank' });
+  for (const [line, says] of [['treasury', 'Closed to the bank for good.'], ['trust', /Closed to the bank until [A-Z][a-z]+ 20\d\d\./], ['lockbox', 'Closed to the bank for good.']] as const) {
+    await go(page, `#/play/businesses/start/${line}`);
+    await expect(page.getByRole('heading', { level: 2, name: `Start a business: ${nameOf(line)}` })).toBeFocused();
+    await expect(closed).toContainText(says);
+    await expect(closed).not.toContainText('mended first');
+    await expect(closed).not.toContainText('Start that line first');
+    await plain(page);
+  }
 });
 
 test('keeps the word of a withdrawal on the launch screen when the proposal was signed before it was opened', async ({ page }) => {

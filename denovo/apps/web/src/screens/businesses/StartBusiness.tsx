@@ -565,6 +565,24 @@ function Signed({ own, now, arrived }: { readonly own: Business; readonly now: M
   );
 }
 
+/** The page's heading takes the focus as a link leads here. A component of its own, so that it is there by the time the focus is moved. */
+function Heading({ id }: { readonly id: string }) {
+  const arrival = useArrival(id), name = lineName(id);
+  return (
+    <div className={styles.head}>
+      <h2 ref={arrival} tabIndex={-1}>
+        {`Start a business: ${name}`}
+      </h2>
+      <p className={table.muted}>{businessesUi.lines[id]?.what}</p>
+      <p>
+        <a className={styles.link} href={catalogLink(id)}>
+          {`Go back to ${name} in the catalog`}
+        </a>
+      </p>
+    </div>
+  );
+}
+
 /** What stands on the launch page where the line cannot be proposed: the business the bank has or has proposed, or why it is closed, by the cause the engine gives. Pure but for the month, so that each cause is tested. */
 export function InsteadOf({ own, line, now, arrived = false }: { readonly own: Business | undefined; readonly line: CatalogLine; readonly now: MonthRef; readonly arrived?: boolean }) {
   if (own) return <Signed own={own} now={now} arrived={arrived} />;
@@ -590,7 +608,7 @@ function Start({ id, asked }: { readonly id: string; readonly asked: Route | nul
   const [signed, setSigned] = useState<number | null>(null);
   const profile = view?.profiles.find((one) => one.id === id), line = catalog?.lines.find((one) => one.id === id);
   const own = view ? standingIn(view.cases, id) : undefined;
-  const name = lineName(id), arrival = useArrival(id);
+  const name = lineName(id);
   useEffect(() => {
     if (bank && profile) document.title = `Start ${name}, Businesses – ${bank} – De Novo`;
   }, [name, bank, profile]);
@@ -608,17 +626,7 @@ function Start({ id, asked }: { readonly id: string; readonly asked: Route | nul
     );
   return (
     <div className={styles.page}>
-      <div className={styles.head}>
-        <h2 ref={arrival} tabIndex={-1}>
-          {`Start a business: ${name}`}
-        </h2>
-        <p className={table.muted}>{businessesUi.lines[id]?.what}</p>
-        <p>
-          <a className={styles.link} href={catalogLink(id)}>
-            {`Go back to ${name} in the catalog`}
-          </a>
-        </p>
-      </div>
+      <Heading id={id} />
       <InsteadOf own={own} line={line} now={now} arrived={own !== undefined && own.id === signed} />
       {/* Beside the steps and not inside them: it stays, with its word and the focus, when the business it is about goes. */}
       <SignedOrders business={own?.id ?? signed ?? -1} />
