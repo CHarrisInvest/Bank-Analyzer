@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1135,
+  "sequence": 1136,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-26T01:22:49.841Z"
+    "heartbeat": "2026-12-26T01:34:54.394Z"
   },
   "base": "ff19040720e0e5f45a95ecc6f028a99a3c8effe5",
   "candidate": "2ec58c38a4e985f810d971faeac9d4b8877dbe1f",
@@ -6104,6 +6104,13 @@
       "sha256": "4fabc7d64caf8fc98cada2c5592179d233e75c2b089454a59acb37813864dfc0"
     },
     {
+      "path": "s34-full-review-brief.md",
+      "mode": "100644",
+      "blob": "ca56777cb4c71d9ee66ac3fffbcb05f7e2e5740d",
+      "bytes": 4854,
+      "sha256": "ad8734c9b66f14636d2c77b62143bbc51d14a9a9af53751789d39e3905caf9d5"
+    },
+    {
       "path": "s34-games1.md",
       "mode": "100644",
       "blob": "1bdd4e9ba0988f06f5b04b2e9b098ad8f489550f",
@@ -6144,6 +6151,13 @@
       "blob": "c29a895bdeb0529451cd8a08207788b553254486",
       "bytes": 199397,
       "sha256": "32fb3982388c38b211546bafde8a4236c0e8791d7f7886fabbee98d13f72d139"
+    },
+    {
+      "path": "s34-join-handoff.md",
+      "mode": "100644",
+      "blob": "5c901f8556fdccbc4bdf10fe4b3f94f50b5eacef",
+      "bytes": 5550,
+      "sha256": "88c08a6eb9bc4354daac4626f9b795d1826c245416931d37ccd4790eba554ff0"
     },
     {
       "path": "s34-p1-b.patch.txt",
@@ -6284,6 +6298,13 @@
       "blob": "fa0e839eb5e4fee2df51676272bd8b65538652db",
       "bytes": 836,
       "sha256": "e4dc90f1f6c4f7d9cf7c8f2b14af1d698bc3fb7955d8e383d36e0b74cf19f0c6"
+    },
+    {
+      "path": "s34-rest-older-tests.md",
+      "mode": "100644",
+      "blob": "2e10fc9fa93f8a094eb3cccf3cb3439d2ec580ab",
+      "bytes": 20408,
+      "sha256": "d4c4fd38fdc79cd76019ebaa035a88b9b76101a61a3ff75198733bb8a2e278fa"
     },
     {
       "path": "s34-session-brief-a.md",
@@ -6795,8 +6816,8 @@
     "ciCheck": null,
     "nextAction": "Part 1 (four repairs): speed test, records; join the rest; one full review; two commits; then STOP. Stage 35 is not begun (the owner)."
   },
-  "parent": "38e11dbd20539e6fdcf355d08d5d83d6f9470228",
+  "parent": "c742d19e6d82afef1436913d4f1feda10701e36f",
   "event": "save",
-  "nonce": "d4bf99ee-0393-472b-9494-22ba693002cf",
-  "recordedAt": "2026-12-26T01:22:49.841Z"
+  "nonce": "8f869cd1-3362-4f1b-a65c-9cbec1c95a2a",
+  "recordedAt": "2026-12-26T01:34:54.394Z"
 }
