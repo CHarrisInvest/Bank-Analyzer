@@ -147,7 +147,7 @@ export function Head({ view, business, now }: Props) {
             )}
           </Figure>
           <Figure label="Way into it" value={businessesUi.routes[business.terms.route.mode]} />
-          <Figure label="Next date" value={next?.month == null ? 'None' : monthNameAt(now, next.month)}>
+          <Figure label="Next date" value={!next || next.month === null ? 'None' : monthNameAt(now, next.month)}>
             {next?.what}
           </Figure>
         </Figures>

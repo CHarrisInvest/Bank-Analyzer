@@ -40,7 +40,7 @@ function List({ title, view, cases }: { readonly title: string; readonly view: B
                     <span className={styles.what}>{stage.says}</span>
                   </td>
                   <td className={table.prose}>
-                    {next?.month == null ? (
+                    {!next || next.month === null ? (
                       <span className={table.under}>None</span>
                     ) : (
                       <>

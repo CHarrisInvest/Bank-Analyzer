@@ -58,7 +58,7 @@ function Lines({ view, asked }: { readonly view: BusinessesView; readonly asked:
   return (
     <Panel title="Lines of business" flush>
       <div className={table.scroll}>
-        <table className={cx(table.table, styles.catalog)}>
+        <table className={cx(table.table, table.wrapHead, styles.catalog)}>
           <thead>
             <tr>
               <th scope="col" className={styles.name}>

@@ -21,7 +21,7 @@ test('walks the section by keyboard, and lists every line of business with what 
   for (const line of Object.values(lines)) await expect(catalog.getByRole('rowheader', { name: `${line.name} ${line.what}`, exact: true })).toBeVisible();
   await expect(catalog.getByRole('row')).toHaveCount(1 + businessesUi.families.length + Object.keys(lines).length);
   await expect(catalog.getByRole('row', { name: /^Sweeps/ })).toContainText('Part of Treasury management');
-  await expect(catalog.getByRole('row', { name: /^Broker-dealer/ }).last()).toContainText('Hire a team from a competitor');
+  await expect(catalog.getByRole('row', { name: /^Broker-dealer/ }).last()).toContainText('Hire away a team');
   await expect(catalog.getByRole('cell', { name: 'None', exact: true })).toHaveCount(Object.keys(lines).length);
   // Nothing on the page is a key of the engine, a joined phrase or an arrow.
   expect(await page.getByRole('main').innerText()).not.toMatch(/[·→_]|undefined|\b[a-z]+[A-Z]\w*/);

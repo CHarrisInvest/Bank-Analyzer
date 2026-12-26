@@ -2,21 +2,21 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1175,
+  "sequence": 1176,
   "lock": {
     "id": "130ab93b2f18ab1f2b197e96e46d66fd035fe32b57210bdb3a0eebb4c19bdb4f",
     "started": "2026-12-26T06:13:20.031Z",
-    "heartbeat": "2026-12-26T06:48:37.587Z"
+    "heartbeat": "2026-12-26T06:52:51.046Z"
   },
   "base": "a6495dfd7da819d6c1111b7294f601475a7d0639",
-  "candidate": "1ac13a1580ac485a79f7075dbfeb607c54c85924",
+  "candidate": "590a81cfcecb2bd91144a348fef3a185d155b33b",
   "files": [
     {
       "path": "denovo/apps/web/e2e/businesses.spec.ts",
       "mode": "100644",
-      "blob": "f964c82f9da74dbe5d9fc3a1333220e061ba05be",
-      "bytes": 5526,
-      "sha256": "566cd09353ecad620f9f2157744d9c1a28f39c6a53fcb3a420d4a52962630e7e"
+      "blob": "b93b59a111033e2b93530f407078a5a91741b941",
+      "bytes": 5513,
+      "sha256": "d1931a1f7d3f8828b94f802a7633553865b75d6547bb8b74932c1dd9fac010ac"
     },
     {
       "path": "denovo/apps/web/e2e/game.spec.ts",
@@ -24,13 +24,6 @@
       "blob": "a7040bce1ca280b6aa51fe921a1723faf90ca6b4",
       "bytes": 44084,
       "sha256": "c332c162d380d07ac80b9948d2857933378a005b7ae723a85e90518312dd6315"
-    },
-    {
-      "path": "denovo/apps/web/e2e/zz-look.spec.ts",
-      "mode": "100644",
-      "blob": "6e50e09419cf9a1a46b0398b150fd6a518b1398b",
-      "bytes": 3377,
-      "sha256": "61d7655f05532ced61e1734cc437057b5c2a1955d7d5572e8b16e2ec3299cb4c"
     },
     {
       "path": "denovo/apps/web/src/engine/api.ts",
@@ -77,16 +70,16 @@
     {
       "path": "denovo/apps/web/src/screens/businesses/ActiveBusinesses.tsx",
       "mode": "100644",
-      "blob": "faa5ead70006311f92aa11d8f3b57f73b199bfc0",
-      "bytes": 3469,
-      "sha256": "863f0c14071f9803e99bedc53f78a9de5d2a9bf5a7ce0d0d2a35722b069da7af"
+      "blob": "47474f4f072f1364242229e5a1aae8e5f4609697",
+      "bytes": 3478,
+      "sha256": "cd72a23db78f803edd0f8a893bdb8196c71b311ae710895c89472738b774dd21"
     },
     {
       "path": "denovo/apps/web/src/screens/businesses/BusinessPage.tsx",
       "mode": "100644",
-      "blob": "e53b9c3ea6c1ccab5762a6975eace5f7d30b343c",
-      "bytes": 8207,
-      "sha256": "5bcc14860ce1c62d14c4e6aea4a6046805233b6f0c5dd30c773a9a2ca2264716"
+      "blob": "c50704f52169e9d5ba8051cf6610a2f2b7ff54d5",
+      "bytes": 8216,
+      "sha256": "cf790bdfcad80aab7193efda35c38661f210065282f445e9ef798a1caf5150c4"
     },
     {
       "path": "denovo/apps/web/src/screens/businesses/Businesses.module.css",
@@ -98,9 +91,9 @@
     {
       "path": "denovo/apps/web/src/screens/businesses/Catalog.tsx",
       "mode": "100644",
-      "blob": "70e184eb0d7d51935a971b394fabfdaeae96d633",
-      "bytes": 4437,
-      "sha256": "f86ba31513348b196a58b7a6bae8125870de94f2caa7516c7866708cbeb805b2"
+      "blob": "f7824593dc7e262157831c4311a01760dadc941a",
+      "bytes": 4453,
+      "sha256": "fc82a6fa3b003079840ee6cd617d6b61eafa03a5c8f51f05be131cb3b2613795"
     },
     {
       "path": "denovo/apps/web/src/screens/businesses/OpensWith.tsx",
@@ -147,9 +140,9 @@
     {
       "path": "denovo/packages/config/data/ui/businesses.json",
       "mode": "100644",
-      "blob": "ce73a3d6e6747c4959cdd23d06ce41b219279ada",
-      "bytes": 26320,
-      "sha256": "74c155364c99c2e54e9c44b3fd781f75e282c89788b00d77858c6f1486f35f0b"
+      "blob": "8fffd73ca2967ad18df7af19b90b80c50a09d1df",
+      "bytes": 26307,
+      "sha256": "f2c771624b503cab12f30af2850ab45e9efb6172e9c2f3a18aee7f1ce13b66fa"
     },
     {
       "path": "denovo/packages/config/src/businesses-ui.ts",
@@ -6994,8 +6987,8 @@
     "ciCheck": null,
     "nextAction": "Build unit A1 by s35-brief-A1.md with a fresh builder; the frozen checklist is s35-checklist.md."
   },
-  "parent": "25043a8dbb2d43ee3d227bfdf48ca5e40a72b06e",
+  "parent": "016d73cc8403db508aba50384ea687be015665ab",
   "event": "save",
-  "nonce": "7540a60c-ca3f-4e01-b070-fdb9eed1eff0",
-  "recordedAt": "2026-12-26T06:48:37.587Z"
+  "nonce": "c639312d-3b75-4161-bc64-0f76ccba8a94",
+  "recordedAt": "2026-12-26T06:52:51.046Z"
 }
