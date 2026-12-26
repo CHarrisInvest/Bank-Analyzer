@@ -67,6 +67,26 @@ describe('a business that is stopped', () => {
     }
   }, 60_000);
 
+  it.each(kinds)('waits for the last of the companies it relies on that are down, and not for the first (finding L6): %s', async (line, make) => {
+    const { s, engine } = await make(), item = need(s.businesses.cases.findLast((one) => one.terms.line === line || one.effective !== null)), month = s.meta.monthIndex;
+    const names = [...new Set(companiesOf(s, item, month))].slice(0, 2);
+    if (names.length < 2) return;
+    for (const ends of [[2, 5], [5, 2]]) {
+      const copy = structuredClone(s);
+      copy.businesses.cases = copy.businesses.cases.map((one) => (one.id === item.id ? { ...one, status: 'suspended' } : one));
+      copy.shocks = { struck: [], suppliers: names.map((name, i) => ({ name, month: month - 1, until: month + (ends[i] ?? 0), cost: 0 })) };
+      const down = restartOf(engine, copy, item.id).stands.find((stand) => stand.what === 'supplier');
+      expect(down, line).toMatchObject({ until: month + 5 });
+      expect([...need(down).companies].sort(), line).toEqual([...names].sort());
+      // Once the first is back the second still holds it, and by the month told neither does.
+      const what = (at: number) => { copy.meta.monthIndex = at as typeof copy.meta.monthIndex; return need(engine.businesses(copy).cases.find((one) => one.id === item.id)).standing.down.length; };
+      expect([what(month + 2), what(month + 5)], line).toEqual([1, 0]);
+    }
+  }, 60_000);
+  it('has met businesses that rely on two', async () => {
+    const { s } = await need(DESKS['treasury'])();
+    expect(new Set(companiesOf(s, need(s.businesses.cases[0]), s.meta.monthIndex)).size).toBeGreaterThan(1);
+  });
   it.each(kinds)('gives no month in which people start where that is past, or where it is stopped and hires nobody (finding R4): %s', async (line, make) => {
     const { s, engine } = await make();
     const joins = (x: GameState) => engine.businesses(x).cases.map((one) => one.standing.joins);

@@ -23,7 +23,7 @@ import { boardText, firstCapital, isCompany, laneText, onceText, payerOf, reache
 import { Closed, Stops } from './LineDetail';
 import { Facts, TermFields, drawUp, type Changes, type TermsProps } from './TermFields';
 import { useArrival } from './use-chosen';
-import { catalogLink, catalogPath, dollars, lineName, pageLink, reviewName, stageOf, type Business, type BusinessesView, type Line } from './words';
+import { catalogLink, catalogPath, dollars, hasText, isPurchase, lineName, pageLink, reviewName, stageOf, type Business, type BusinessesView, type Line } from './words';
 
 const { routes } = businessesUi;
 const { ways: likes, basis } = businessCatalogUi;
@@ -555,12 +555,12 @@ function Signed({ own, now, arrived }: { readonly own: Business; readonly now: M
   return (
     <div className={styles.stepBody}>
       <h3 ref={heading} tabIndex={-1} className={styles.stepTitle}>
-        {signed ? 'The proposal is signed' : 'The bank has this business'}
+        {signed ? 'The proposal is signed' : hasText(own)}
       </h3>
       <p>
         {signed ? `It is filed as ${monthName(now)} is played, and its answers come in the months after. What it waits for then is on its own page.` : stageOf(own).says}{' '}
         <a className={styles.link} href={pageLink(own.id)}>
-          {`Go to the page of ${lineName(own.terms.line)}`}
+          {isPurchase(own) && !signed ? businessesUi.purchase.leads : `Go to the page of ${lineName(own.terms.line)}`}
         </a>
       </p>
     </div>

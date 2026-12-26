@@ -40,7 +40,7 @@ export function Renewal({ business, now }: { readonly business: Business; readon
 
 /** Each payment that opens it, what it comes to and from when it can be signed. Pure, so that its words are tested on businesses of every kind. */
 export function OpeningOrders({ money, business, now, children }: { readonly money: OpeningMoney; readonly business: Pick<Business, 'terms'>; readonly now: MonthRef; /** What signs the payment that comes next. */ readonly children?: ReactNode }) {
-  const { company, least, proposed, setup, from, next } = money, payer = payerOf(business.terms.line), forming = next.action === 'capitalize';
+  const { company, least, proposed, held, setup, from, next } = money, payer = payerOf(business.terms.line), forming = next.action === 'capitalize';
   const early = now.period < from;
   return (
     <Panel title="What opens it" flush>
@@ -61,7 +61,7 @@ export function OpeningOrders({ money, business, now, children }: { readonly mon
               <th scope="row" className={table.lead}>
                 {`${payer} forms the company on its first capital`}
               </th>
-              <td className={table.prose}>{`At least ${dollars(least)}${proposed > least ? `. ${dollars(proposed)} would also carry its first months.` : ''}`}</td>
+              <td className={table.prose}>{`At least ${dollars(least)}${proposed <= least ? '' : held === 'board' ? `. ${dollars(proposed)} is the most the board lets its owner put in at once.` : held === 'cash' ? `. ${dollars(proposed)} is the most its owner can spare now.` : `. ${dollars(proposed)} would also carry its first months.`}`}</td>
               <td className={table.prose}>{next.signed ? `Signed for ${monthName(now)}` : `From ${monthNameAt(now, Math.max(from, now.period))}`}</td>
             </tr>
           ) : null}

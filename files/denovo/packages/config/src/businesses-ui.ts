@@ -30,6 +30,8 @@ export const businessesUiSchema = versioned(1, {
   owners: z.record(entity, named),
   routes: z.record(route, sentence),
   stages: z.record(status, named),
+  /** A purchase, which is never completed: what its proposal is called and stands at, where no business of another way would say it so. */
+  purchase: z.strictObject({ has: sentence, building: named, expired: named, next: sentence, funded: sentence, staffed: sentence, working: sentence, room: sentence, waits: sentence, leads: sentence }),
   /** A business that has wound down to nothing. */
   finished: named,
   /** One that may work and whose owner has not paid for setting it up. */
@@ -79,6 +81,8 @@ export const businessesUiSchema = versioned(1, {
   effect: z.strictObject({ shown: z.number().int().positive(), least: z.number().positive() }),
   /** What a projection of a business leaves out. */
   projection: sentence,
+  /** The same of a launch, which is projected with the orders that would open it. */
+  launched: sentence,
   /** Why the engine refuses an order of a business, where it says so in a word of its own (beside `bars`). */
   refusals: z.array(mendable).min(1).refine(once, TWICE),
   /** What the engine writes of a business as it happens, where the sentence is always the same: a saved sentence is never reworded, and is put in these words on the screen. */

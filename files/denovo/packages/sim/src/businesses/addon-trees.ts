@@ -271,13 +271,13 @@ export function addonTrees(c: Catalog, regional: RegionalModel | null, s: GameSt
     lines.set(id, row);
     return row;
   };
-  /** The business the bank has in a line, on its way, at work or stopped: none once it is refused, withdrawn or over. */
+  /** The business the bank has in a line, on its way, at work or stopped: none once it is refused, withdrawn or over, nor for a purchase, which is never completed and only keeps the line closed. */
   function living(id: string): Living | null {
     const found = known.get(id);
     if (found !== undefined) return found;
-    const b = cases.findLast((x) => x.terms.line === id && x.status !== 'refused' && x.status !== 'cancelled'), at = b && standing(c, regional, s, b);
+    const b = cases.findLast((x) => x.terms.line === id && x.status !== 'refused' && x.status !== 'cancelled' && x.terms.route.mode !== 'buy'), at = b && standing(c, regional, s, b);
     const one: Living | null = !b || !at || at.finished ? null
-      : { b, at: ['suspended', 'runoff', 'marketplace'].includes(b.status) ? 'stopped' : b.status === 'effective' && at.opened ? 'atWork' : 'coming', ready: at.next?.what === 'opening' ? at.next.month : null };
+      : { b, at: ['suspended', 'runoff'].includes(b.status) ? 'stopped' : b.status === 'effective' && at.opened ? 'atWork' : 'coming', ready: at.next?.what === 'opening' ? at.next.month : null };
     known.set(id, one);
     return one;
   }

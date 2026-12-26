@@ -17,6 +17,8 @@ function starved(line: string): { readonly s: GameState; readonly id: number } {
   for (let k = 0; k < 6 && b.caseOf(s, id).status === 'effective'; k++) b.play(s);
   return { s, id };
 }
+/** The same bank under a board that lets less out at a time. */
+const strict = (times = 8) => companyBench({ ...bankConfig, governance: { ...bankConfig.governance, costLimit: bankConfig.governance.costLimit / times } });
 const owed = (s: GameState, id: number) => owedBefore(s, id, s.meta.monthIndex);
 const restart = (s: GameState, id: number) => b.view(s, id).standing.restart;
 /** Pays a sum in once, plays to a month, and says whether it is short no longer: started again where it was stopped, and at work as that month closes. */
@@ -59,9 +61,13 @@ describe('what a company lacks, paid in once', () => {
   it('is nothing more once it is paid: what it holds and what is signed are counted', () => {
     const { s, id } = starved('settlement'), pay = need(engine.payIn(s, id));
     b.sign(s, b.batch(s, [id, 'capitalize', pay.proposed]));
+    // What a month costs it is the same whether it can pay for it or not.
+    const costs = () => expect(Math.abs(need(engine.payIn(s, id)).burns / pay.burns - 1)).toBeLessThan(0.05);
+    costs();
     expect(engine.payIn(s, id)).toMatchObject({ signed: pay.proposed, busy: true, amount: 0, payments: 0, clears: pay.clears, restarts: true });
     b.play(s);
     // Its bills are not paid yet, and it is asked for no more.
+    costs();
     expect(owed(s, id)).toBeGreaterThan(pay.owes);
     expect(engine.payIn(s, id)).toMatchObject({ holds: pay.proposed, signed: 0, busy: false, amount: 0, payments: 0, clears: pay.clears, restarts: true });
     expect(need(restart(s, id)).stands).toMatchObject([{ what: 'unpaid', owed: owed(s, id), holds: pay.proposed }]);
@@ -75,20 +81,19 @@ describe('what a company lacks, paid in once', () => {
   it('is paid over several months where the board lets no such sum in at once, for as many as are told', () => {
     const { s, id } = starved('settlement'), whole = need(engine.payIn(s, id));
     // The same bank under a board that lets very little out at a time.
-    const strict = companyBench({ ...bankConfig, governance: { ...bankConfig.governance, costLimit: bankConfig.governance.costLimit / 400 } });
-    const pay = need(strict.engine.payIn(s, id));
+    const board = strict(400), pay = need(board.engine.payIn(s, id));
     expect(pay).toMatchObject({ held: 'board', restarts: true });
     expect(pay.amount).toBeLessThan(whole.amount);
     expect(need(pay.payments)).toBeGreaterThan(1);
     const copy = structuredClone(s);
     for (let k = 0; copy.meta.monthIndex < need(pay.clears); k++) {
-      expect(need(strict.engine.businesses(copy).cases.find((one) => one.id === id)).standing.restart?.open).toBe(false);
-      const next = strict.engine.payIn(copy, id);
-      if (next?.amount) strict.sign(copy, strict.batch(copy, [id, 'capitalize', next.proposed]));
-      strict.play(copy);
+      expect(need(board.engine.businesses(copy).cases.find((one) => one.id === id)).standing.restart?.open).toBe(false);
+      const next = board.engine.payIn(copy, id);
+      if (next?.amount) board.sign(copy, board.batch(copy, [id, 'capitalize', next.proposed]));
+      board.play(copy);
       expect(k).toBeLessThan(30);
     }
-    expect(need(strict.engine.businesses(copy).cases.find((one) => one.id === id)).standing.restart?.open).toBe(true);
+    expect(need(board.engine.businesses(copy).cases.find((one) => one.id === id)).standing.restart?.open).toBe(true);
   }, 60_000);
   it('is not asked of a business that lacks nothing, of the bank’s own desks, nor once the bank is closed', async () => {
     const { s, id } = starved('mortgageOffice');
@@ -99,4 +104,22 @@ describe('what a company lacks, paid in once', () => {
     const short = starved('settlement');
     expect(engine.payIn({ ...short.s, status: 'failed' }, short.id)).toBeNull();
   });
+});
+
+describe('the first capital a company is formed on (finding L3)', () => {
+  it.each(LINES.map((line) => line.id))('is proposed at a sum the game takes, or the least there is with the reason it is refused: %s', (line) => {
+    const s = b.opening(), id = need(b.authorize(s, lineOf(line))[0]);
+    b.play(s);
+    for (const bench of [b, strict()]) {
+      const copy = structuredClone(s), { least, proposed, held, next } = need(bench.engine.openingMoney(copy, id));
+      expect(proposed, line).toBeGreaterThanOrEqual(least);
+      expect(next.amount, line).toBe(proposed);
+      const taken = bench.engine.submitDecisions(copy, bench.batch(copy, [id, 'capitalize', proposed]));
+      // Refused only where the least itself is, and then the page has said why.
+      expect(taken.ok, line).toBe(next.why === null);
+      if (next.why !== null) expect([held !== null, proposed], line).toEqual([true, least]);
+      // Held to what is taken now, a dollar more is not.
+      else if (held === 'board') expect(bench.engine.submitDecisions(structuredClone(s), bench.batch(s, [id, 'capitalize', proposed + 200])).ok, line).toBe(false);
+    }
+  }, 60_000);
 });

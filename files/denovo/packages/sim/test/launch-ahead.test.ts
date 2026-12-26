@@ -224,7 +224,7 @@ describe('the money an approved business waits for', () => {
     // The dealer's legal minimum beside its setup.
     expect(least).toBe(setup + bankConfig.dealer.minimum);
     expect(proposed).toBeGreaterThanOrEqual(least);
-    expect(rest).toEqual({ company: true, from: effective + 1, next: { action: 'capitalize', amount: proposed, signed: false, why: null } });
+    expect(rest).toEqual({ company: true, held: null, from: effective + 1, next: { action: 'capitalize', amount: proposed, signed: false, why: null } });
     const month = s.meta.monthIndex;
     b.sign(s, { entityOrders: [{ id, month, action: 'capitalize', amount: proposed }] });
     expect(need(engine.openingMoney(s, id)).next).toEqual({ action: 'capitalize', amount: proposed, signed: true, why: null });

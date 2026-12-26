@@ -262,7 +262,7 @@ function lenders(c: Catalog, s: GameState): { readonly rows: AgreementRow[]; rea
 export function partnerships(parts: EngineParts, s: GameState, suppliers: ShocksView['suppliers'], tryOut: TryOut): PartnershipsView {
   const { catalog: c, regional } = parts, month = s.meta.monthIndex, { cases } = s.businesses;
   const known = new Map(cases.map((b) => [b.id, standing(c, regional, s, b)]));
-  const alive = cases.filter((b) => !known.get(b.id)?.finished && b.status !== 'marketplace');
+  const alive = cases.filter((b) => !known.get(b.id)?.finished && b.terms.route.mode !== 'buy');
   // What the lines earned is read once, and only where some agreement of a business asks for it.
   let results: readonly LineResult[] | null = null;
   const resultOf = (b: BusinessCase): AgreementRow['earned'] => {

@@ -1,0 +1,6 @@
+# Correction round 2, part b: the launch (B2b)
+- **People for a treasury service** (`service-lane.ts`): reckoned on whole numbers (`peopleFor`), so 100 customers need 3 and not 4, and 3 are no longer called too few (`needed`, new, is asked in place of a product of thirds). Tested at 17 sizes from 33 to 99,900 against the month's own reckoning.
+- **At most the form's 500:** past 16,650 customers 500 are proposed, the field says what they serve, that it is too few, and that no larger team can be named.
+- **Renewing in the month the approval ends:** a test on a way that takes exactly as long as the approval stands; it fails with `<=` made `<`.
+- **Lines the bank may have once** say so at "Review and sign", by `closesForGood` on the launch as signed (`launchReview().once`, new), with every service under it where it has any. The eight whose agreement says it already are not told twice. Tested over every line against `standing.again`, and over every proposal's words. The services of a desk say it too.
+- **Checks:** types of sim and web and lint on my files clean; Vitest 1,107 of 1,107 (launch-ahead, service-lane, start-business) and 783 of 783 (launch-terms-form, line-catalog); Playwright `launch.spec.ts` 15 of 15. Files: `service-lane.ts`, `line-catalog.ts`, `launch-fields.ts`, `launch-fields.json`, `launch-words.ts`, `StartBusiness.tsx` and the three tests.

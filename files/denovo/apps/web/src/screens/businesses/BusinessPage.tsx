@@ -71,7 +71,7 @@ export function Waits({ view, business, now }: Props) {
       </Panel>
     );
   }
-  const waits = waitsOf(business, view.month);
+  const waits = waitsOf(view, business, view.month);
   return (
     <Panel title="What waits" flush>
       {waits.length === 0 ? (

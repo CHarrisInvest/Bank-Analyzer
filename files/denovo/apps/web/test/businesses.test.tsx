@@ -57,7 +57,7 @@ describe('a business from its proposal to its end', () => {
       const { view, c } = read(id);
       const text = page(view, c);
       plain(text);
-      const at = { stage: stageOf(c).name, answers: says(view, c), waits: waitsOf(c, view.month).map((wait) => wait.what) };
+      const at = { stage: stageOf(c).name, answers: says(view, c), waits: waitsOf(view, c, view.month).map((wait) => wait.what) };
       if (steps.at(-1)?.stage !== at.stage) steps.push(at);
     };
     note();
@@ -72,7 +72,7 @@ describe('a business from its proposal to its end', () => {
     b.play(s);
     note();
     b.sign(s, b.act(s, 'runoff', id));
-    expect(waitsOf(read(id).c, read(id).view.month)[0]?.what).toBe(businessesUi.pending.runoff);
+    expect(waitsOf(read(id).view, read(id).c, read(id).view.month)[0]?.what).toBe(businessesUi.pending.runoff);
     b.play(s);
     note();
     b.wind(s, id);
@@ -136,7 +136,7 @@ describe('the words for what the engine reports', () => {
     expect(says(stands.view, stands.c)[0]).toBe('Allowed: No. It is stopped, and cannot be started again yet.');
     const clear = at({ bars: [], restart: { open: true, stands: [] } }, { status: 'suspended' });
     expect(says(clear.view, clear.c)[0]).toBe('Allowed: No. What stopped it is cleared. It waits to be restarted.');
-    expect(waitsOf(clear.c, clear.view.month).map((wait) => wait.what)).toContain('It is to be restarted, or wound down');
+    expect(waitsOf(clear.view, clear.c, clear.view.month).map((wait) => wait.what)).toContain('It is to be restarted, or wound down');
   });
   it('tells people, work and room apart, and says what is owed in dollars', () => {
     const close = need(held.c.standing.close);
@@ -152,6 +152,12 @@ describe('the words for what the engine reports', () => {
     ]);
     const idle = at({ close: { ...close, reason: '', people: 2 } }, { constraints: open });
     expect(says(idle.view, idle.c).at(-1)).toBe('Room for more: Yes. It can take on more business.');
+  });
+  it('says who pays to set a business up: the company itself once it is formed, and the bank for a desk of its own (finding L4)', () => {
+    const { view, c } = at({ opened: false, close: null }), said = (more: object) => waitsOf(view, { ...c, status: 'effective', exposure: 7_500_000, pending: null, ...more } as Business, view.month).map((wait) => wait.what);
+    expect(said({ terms: { ...c.terms, line: 'settlement' }, entity: null })).toContain('Its owner is to form the company, which then pays $75,000 to set it up');
+    expect(said({ terms: { ...c.terms, line: 'settlement' }, entity: {} })).toContain('The company is to pay $75,000 to set it up');
+    expect(said({ terms: { ...c.terms, line: 'treasury' }, entity: null })).toContain('The bank is to pay $75,000 to set it up');
   });
   it('gives no date that has gone by, and says in the past tense what it was (finding R4)', () => {
     const next = { what: 'agreement', month: 10, review: null } as const;

@@ -136,6 +136,9 @@ function tells(s: GameState, engine: Engine, item: BusinessCase) {
     engine.submitDecisions(x, stamp(x, renewAgreement(agreement.order, agreement.proposed)));
     engine.advance(x, { target: { months: 1 }, stopOn: [] });
     expect(need(of(engine.partnerships(x), item.id).find((one) => one.key === row.key))).toMatchObject({ until: agreement.proposed, renewal: { signed: null } });
+    // Its own page tells the renewed date too, where that is the next one it has (finding L6).
+    const next = need(engine.businesses(x).cases.find((one) => one.id === item.id)).standing.next;
+    if (next?.what === 'agreement' && row.kind !== 'stormCover') expect([row.key, next.month]).toEqual([row.key, agreement.proposed]);
     expect(engine.hash(engine.load(engine.save(x)))).toBe(engine.hash(x));
   }
   // The provider of the core stops every business at work, and the ones that ask for a restart are named among them.

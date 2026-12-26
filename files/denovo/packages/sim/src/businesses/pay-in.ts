@@ -58,6 +58,8 @@ export function payIn(c: Catalog, regional: RegionalModel | null, s: GameState, 
   };
   if (!short(s)) return null;
   const cash = (x: GameState) => moneyOf(c, x, id);
+  /** What it holds over what it owes: a month it cannot pay for takes as much of this as one it can. */
+  const over = (x: GameState) => cash(x) - owedBefore(x, id, x.meta.monthIndex);
   const sign = (x: GameState, amount: number) => amount <= 0 || submitEntities(c, regional, x, [{ action: 'capitalize', id, month: x.meta.monthIndex, amount }]) === null;
   const signed = (s.entityBooks?.pending ?? []).reduce((sum, o) => sum + (o.id === id && o.action === 'capitalize' ? o.amount : 0), 0);
 
@@ -74,7 +76,7 @@ export function payIn(c: Catalog, regional: RegionalModel | null, s: GameState, 
       if (!now) return true;
       if (at) {
         if (!at.restarts || now.status === 'effective') {
-          done = { ...at, burns: Math.max(0, at.left - cash(x)) };
+          done = { ...at, burns: Math.max(0, at.left - over(x)) };
           return true;
         }
         at = null;
@@ -82,7 +84,7 @@ export function payIn(c: Catalog, regional: RegionalModel | null, s: GameState, 
       if (short(x)) each(x);
       else {
         const restarts = !!restartOf(c, regional, x, now)?.open;
-        at = { clears: x.meta.monthIndex, restarts, left: cash(x) };
+        at = { clears: x.meta.monthIndex, restarts, left: over(x) };
         if (restarts) submitBusiness(c, regional, x, { action: 'restart', month: x.meta.monthIndex, id });
       }
       return x.meta.monthIndex - month > months;
@@ -114,13 +116,13 @@ export function payIn(c: Catalog, regional: RegionalModel | null, s: GameState, 
   let low = 0, high = limit, guess = limit - all.left;
   while (high - low > 1) {
     if (guess <= low || guess >= high) guess = Math.floor((low + high) / 2);
-    let over: number | null = null;
-    const one = paid(guess, months, (x) => { if (x.meta.monthIndex === all.clears) over = cash(x) - owedBefore(x, id, all.clears); });
+    let short: number | null = null;
+    const one = paid(guess, months, (x) => { if (x.meta.monthIndex === all.clears) short = over(x); });
     if (one) high = guess;
     else low = guess;
-    guess = one ? (one.left ? guess - one.left : high - 1) : over === null ? low : guess - over;
+    guess = one ? (one.left ? guess - one.left : high - 1) : short === null ? low : guess - short;
   }
   // Wages and prices move in a month that is played, so the sum proposed is a little over the least.
-  const { over, unit } = businessOrdersUi.payIn.cushion;
-  return { ...about, burns: all.burns, amount: high, proposed: Math.min(limit, Math.ceil((high + over * all.burns) / unit) * unit), payments: 1, held: null, clears: all.clears, restarts: all.restarts };
+  const { cushion } = businessOrdersUi.payIn;
+  return { ...about, burns: all.burns, amount: high, proposed: Math.min(limit, Math.ceil((high + cushion.over * all.burns) / cushion.unit) * cushion.unit), payments: 1, held: null, clears: all.clears, restarts: all.restarts };
 }

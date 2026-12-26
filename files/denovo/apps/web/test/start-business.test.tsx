@@ -245,7 +245,7 @@ describe('what a launch takes for granted, beside its figures', () => {
 
 describe('what a business’s page says opens it', () => {
   const page = (money: OpeningMoney, line = 'settlement') => renderToStaticMarkup(<OpeningOrders money={money} business={{ terms: of(`${line} build`) }} now={now} />).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ');
-  const forming: OpeningMoney = { company: true, least: 7_500_000, proposed: 60_000_000, setup: 7_500_000, from: 47, next: { action: 'capitalize', amount: 60_000_000, signed: false, why: 'It was approved this month.' } };
+  const forming: OpeningMoney = { company: true, least: 7_500_000, proposed: 60_000_000, held: null, setup: 7_500_000, from: 47, next: { action: 'capitalize', amount: 60_000_000, signed: false, why: 'It was approved this month.' } };
   it('names each payment, its amount and the first month it may be signed in', () => {
     const text = page(forming);
     expect(text).toContain('The holding company forms the company on its first capital At least $75,000. $600,000 would also carry its first months. From June 2030');
@@ -254,9 +254,13 @@ describe('what a business’s page says opens it', () => {
     expect(text).not.toContain('would be refused');
     plain(text);
   });
+  it('says what holds the first capital to less than would carry its first months', () => {
+    expect(page({ ...forming, held: 'board', proposed: 50_000_000 })).toContain('At least $75,000. $500,000 is the most the board lets its owner put in at once.');
+    expect(page({ ...forming, held: 'cash', proposed: 50_000_000 })).toContain('At least $75,000. $500,000 is the most its owner can spare now.');
+  });
   it('says what would stop the next one, and that one is signed', () => {
     expect(page({ ...forming, from: 46, next: { ...forming.next, why: 'Risk exceeds mandate' } })).toContain('The first capital would be refused in May 2030. The board says it is too large for the bank');
-    const desk: OpeningMoney = { company: false, least: 0, proposed: 0, setup: 1_000_000, from: 40, next: { action: 'commit', amount: 1_000_000, signed: true, why: null } };
+    const desk: OpeningMoney = { company: false, least: 0, proposed: 0, held: null, setup: 1_000_000, from: 40, next: { action: 'commit', amount: 1_000_000, signed: true, why: null } };
     expect(page(desk, 'treasury')).toContain('One payment opens it. Nobody is hired and nothing is earned before. Payment Amount When The bank pays to set it up $10,000, exactly as signed Signed for May 2030');
   });
 });

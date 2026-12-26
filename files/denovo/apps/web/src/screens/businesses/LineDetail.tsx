@@ -10,7 +10,7 @@ import table from '../decision-table.module.css';
 import styles from './Businesses.module.css';
 import { NEVER, keepsText, measureText, monthsText, notOffered, ownerText, permitsOf, reviewsOf, sizeText, stopsOf, stopsOfWay, teamText, volumeText } from './catalog-words';
 import { heldTexts } from './restart-words';
-import { catalogLink, dollars, lineName, pageLink, placeOf, stageOf, startLink, stepLink, type Business, type Line } from './words';
+import { catalogLink, dollars, hasText, isPurchase, lineName, pageLink, placeOf, stageOf, startLink, stepLink, type Business, type Line } from './words';
 
 const { owners, routes } = businessesUi;
 const { basis, ways: likes } = businessCatalogUi;
@@ -83,9 +83,9 @@ function Standing({ line, own }: DetailProps) {
   if (own)
     return (
       <p>
-        <strong>The bank has this business.</strong> {stageOf(own).says}{' '}
+        <strong>{`${hasText(own)}.`}</strong> {stageOf(own).says}{' '}
         <a className={styles.link} href={pageLink(own.id)}>
-          Go to its page
+          {isPurchase(own) ? businessesUi.purchase.leads : 'Go to its page'}
         </a>
       </p>
     );
