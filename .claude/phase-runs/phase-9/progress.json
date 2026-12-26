@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1151,
+  "sequence": 1152,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-26T03:15:19.779Z"
+    "heartbeat": "2026-12-26T03:27:21.359Z"
   },
   "base": "ff19040720e0e5f45a95ecc6f028a99a3c8effe5",
   "candidate": "2ec58c38a4e985f810d971faeac9d4b8877dbe1f",
@@ -677,6 +677,13 @@
       "blob": "b2fd764894ab761e18b3888656d79838520c2832",
       "bytes": 779,
       "sha256": "344d81ab32beac67c639da8cb41a7fd1857eedfa6b6e039eaf81523cdc4b5c4e"
+    },
+    {
+      "path": "owner-answer-orders-chat.md",
+      "mode": "100644",
+      "blob": "142401d1ae789af13efc1fce6d87738f1118e4c1",
+      "bytes": 366,
+      "sha256": "461d6d2e27c35af07dcd1e700c20d1a67764fa92dbd2b1c04858b69bac1d1baa"
     },
     {
       "path": "owner-answer-reserve.md",
@@ -6412,6 +6419,13 @@
       "sha256": "d4c4fd38fdc79cd76019ebaa035a88b9b76101a61a3ff75198733bb8a2e278fa"
     },
     {
+      "path": "s34-rest-recheck-1.md",
+      "mode": "100644",
+      "blob": "26304fff4484a0b9f180bea40782fafc02075537",
+      "bytes": 568,
+      "sha256": "75f1f50fa9d67e7d1457a7b9aa8051fc45a63b05903f64431c740c915b63b5b4"
+    },
+    {
       "path": "s34-rest-records-handoff.md",
       "mode": "100644",
       "blob": "3db7189085a4b8de0dd654ef61373dd428b65712",
@@ -6847,7 +6861,7 @@
     "unit": "The rest of the stage",
     "role": "coordinator",
     "completedUnits": [],
-    "fixAttemptsUsed": 1,
+    "fixAttemptsUsed": 2,
     "checks": [],
     "decisions": [
       "Owner, 24 December 2026: the bank holds tax-credit investments itself; the 15% limit covers the bank and its subsidiaries only; 7.5.10 amended (owner-answers-s30-s31.md). Stage 30 in two units; unit b has an early review. Stage 31 is built in a second session at the same time (s31-session.md).",
@@ -6967,7 +6981,8 @@
       "Last review of the whole of Stage 33: FAIL on missing tests only, no fault in the code (s33-final-review-1.md). Correction round 2 of 2, tests only.",
       "Stage 33: PASS for the whole by a fresh reviewer, on 054e0f5a (s33-final-review-2.md).",
       "Stage 34, the rest, full review on 7d4d7610: R1 PASS; R2 FAIL on one small finding, a restart accepted and then blocked (s34-full-review.md). Round 1 of 2 sent to U4's session.",
-      "Stage 34, found by U8's long run: the game stops when an agency is suspended after the lock in a month of renewals (s34-u8-agency-stop.md); mended in round 1."
+      "Stage 34, found by U8's long run: the game stops when an agency is suspended after the lock in a month of renewals (s34-u8-agency-stop.md); mended in round 1.",
+      "Stage 34, the rest, R2's recheck of d729e090: all PASS but the tax due at a quarter's end in purseOf, one line (s34-rest-recheck-1.md). Round 2 of 2, with the agency's stop."
     ],
     "openItems": [
       "Every open item of STATUS with the destination written there; for Stage 34: 31, 37, 42, 48, 49, 50.",
@@ -7002,8 +7017,8 @@
     "ciCheck": null,
     "nextAction": "Two reviewers; GitHub; the owner on the older tests; one batch of corrections; fresh last review; final checks; two commits; STOP. Stage 35 is not begun."
   },
-  "parent": "e90297de765af1382549fc3227eb08fc04a5f295",
+  "parent": "8d5b02213a778610ad80dfe6ce0488ca474136f7",
   "event": "save",
-  "nonce": "7e361544-df77-4083-b2de-f73a8292cdec",
-  "recordedAt": "2026-12-26T03:15:19.779Z"
+  "nonce": "d434ac6c-57e2-4991-814d-b4c80ae38426",
+  "recordedAt": "2026-12-26T03:27:21.359Z"
 }

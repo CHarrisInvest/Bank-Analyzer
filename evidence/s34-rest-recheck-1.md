@@ -1,0 +1,2 @@
+# Stage 34, the rest: R2's recheck of d729e090, 26 December 2026, 03:17 UTC
+Restarts PASS (dealers, adviser, cards, trust as asked; 18 random groups, 731 months, 260 orders settled, none failed; one rare leftover: an add-on of the trust department in the month its host's engagement ends). View and reason PASS. abl's 36 months PASS. group-shocks PASS as a sample. Tax on a setup: right between quarters, FAIL at a quarter's end: purseOf takes the tax due from cash and not from liquid assets (one line; rare; no money lost). Round 2 of 2 sent with the agency's stop.
