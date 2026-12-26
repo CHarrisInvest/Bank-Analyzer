@@ -16,6 +16,9 @@ export const tierText = ({ accepted, approves }: CardTier): string => (accepted 
 
 const rower = <M>(months: readonly M[]) => rowsOf(figures, months);
 
+/** Who of the month's new customers the spending brought: "$3,000 for 25, of whom 10 came because of it." */
+export const cameText = ({ winning, won, gained }: Pick<CardMonth, 'winning' | 'won' | 'gained'>): string =>
+  `${short(winning)} for ${count(won)}. ${gained > 0.05 ? `${count(gained)} of them came because of it, and the rest by themselves.` : 'They would all have come by themselves.'}`;
 const own = (m: CardMonth) => m.own;
 const own0 = (f: (o: NonNullable<CardMonth['own']>) => number) => (m: CardMonth) => { const o = own(m); return o ? f(o) : 0; };
 export const cardIncome = (m: CardMonth): number => m.share + m.bounty + own0((o) => o.interchange + o.yearly + o.interest)(m);
@@ -28,7 +31,7 @@ export function cardRows(months: readonly CardMonth[]): FamilyFigure[] {
   return [
     standing('customers', (m) => m.customers, count, won), standing('active', (m) => m.active, count, now.customers > 0 ? `${share(Math.min(1, now.active / now.customers))} of the cards out.` : undefined),
     row('applications', (rows) => `${count(rows.reduce((n, m) => n + m.approved, 0))} of ${count(rows.reduce((n, m) => n + m.applications, 0))}`),
-    ratio('cost', (m) => m.winning, (m) => m.gained, 'Nobody yet', (value) => formatMoneyFull(value / 100, { cents: false }), now.gained > 0 ? `${short(now.winning)} for ${count(now.gained)}.` : undefined),
+    ratio('cost', (m) => m.winning, (m) => m.won, 'Nobody won', (value) => formatMoneyFull(value / 100, { cents: false }), now.won > 0 ? cameText(now) : undefined),
     money('spend', (m) => m.spend, now.active > 0 ? `${formatMoneyFull(now.spend / now.active / 100, { cents: false })} for each card in use.` : undefined),
     ...(o ? [money('interchange', own0((x) => x.interchange)), money('yearly', own0((x) => x.yearly)), money('interest', own0((x) => x.interest)), money('rewards', own0((x) => -x.rewards)), money('partner', (m) => -m.partner)] : [money('share', (m) => m.share, now.spend > 0 ? `${formatPercent(now.share / now.spend, { kind: 'ratio', decimals: 2 })} of what was spent.` : undefined), money('bounty', (m) => m.bounty)]),
     winning, people, running,
