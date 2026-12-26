@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1148,
+  "sequence": 1149,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-26T02:52:20.907Z"
+    "heartbeat": "2026-12-26T02:52:56.029Z"
   },
   "base": "ff19040720e0e5f45a95ecc6f028a99a3c8effe5",
   "candidate": "2ec58c38a4e985f810d971faeac9d4b8877dbe1f",
@@ -866,6 +866,13 @@
       "blob": "0f2488c365e78770e14d624c7b004503e0b21a5e",
       "bytes": 931,
       "sha256": "9b7097405631eaf21f05a007d5ea69ee8420c762dbb28a3ab1acefb06a6e67fc"
+    },
+    {
+      "path": "owner-on-speed-large-groups.md",
+      "mode": "100644",
+      "blob": "2d4be3c51f90968ce32abd9c0f44149c61a10a62",
+      "bytes": 559,
+      "sha256": "1685ddd85a306a414fbcad45201335678e948d225dbb466d51aa2e41fb09be5f"
     },
     {
       "path": "owner-request-phase-10-note.md",
@@ -6890,7 +6897,8 @@
       "Stage 34, the rest: joined (tree 36733b50; s34-join-handoff.md), full review begun by two fresh sessions on 7d4d7610 (s34-full-review-brief.md); group-shocks and the long run built beside it by U4's session; whole run on GitHub (suite 5366556a). 89 figures and one list of older tests wait for the owner's word (s34-rest-older-tests.md).",
       "Owner, 26 December 2026, about 01:40 UTC: U4's session writes unit U8 (owner-answer-u8.md).",
       "Owner, 26 December 2026, about 02:12 UTC: the rest of Stage 34 updates the older tests it affects, 89 figures and one list, some 30 files rewritten for a replaced rule, two scenes of abl, and what the corrections move again (owner-answer-older-tests-34-rest.md).",
-      "Stage 34 U8 at 16829454: group-shocks (16 tests) and the long run (s34-u8-handoff.md, s34-u8.patch.txt); the agency's stop shown on 3f4ddab too, so older than the stage."
+      "Stage 34 U8 at 16829454: group-shocks (16 tests) and the long run (s34-u8-handoff.md, s34-u8.patch.txt); the agency's stop shown on 3f4ddab too, so older than the stage.",
+      "Owner, 26 December 2026, about 02:57 UTC, on nine lines at work: \"The timing might just have to be accepted unless speed improvement won't impact the simulation, integrity, or quality.\" (owner-on-speed-large-groups.md). No budget is changed; Stage 36 asks how its acceptance check is to read."
     ],
     "assumptions": [],
     "reviewFindings": [
@@ -6958,8 +6966,8 @@
     "ciCheck": null,
     "nextAction": "Two reviewers; GitHub; the owner on the older tests; one batch of corrections; fresh last review; final checks; two commits; STOP. Stage 35 is not begun."
   },
-  "parent": "1bcb88dad7d65611236cf09e0123dc1aeb8b7903",
+  "parent": "6fa6bc49e96f5de517abbb9bf9d5e46d085b5ef2",
   "event": "save",
-  "nonce": "10dda93e-1ab7-4aea-84c8-d95d8f26d748",
-  "recordedAt": "2026-12-26T02:52:20.907Z"
+  "nonce": "e5543f65-f141-4e97-8758-4263106d72bd",
+  "recordedAt": "2026-12-26T02:52:56.029Z"
 }
