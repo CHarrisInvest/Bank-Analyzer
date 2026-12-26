@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1288,
+  "sequence": 1289,
   "lock": {
     "id": "130ab93b2f18ab1f2b197e96e46d66fd035fe32b57210bdb3a0eebb4c19bdb4f",
     "started": "2026-12-26T06:13:20.031Z",
-    "heartbeat": "2026-12-26T15:57:10.782Z"
+    "heartbeat": "2026-12-26T16:05:29.921Z"
   },
   "base": "a6495dfd7da819d6c1111b7294f601475a7d0639",
   "candidate": "ced8f4193e8355e3704da7fbd4ac38042c3ae962",
@@ -7672,6 +7672,13 @@
       "sha256": "ab6725e150692837a822c3c8efaa3ddca2e5999d18b73711d0504927f2c7f2c3"
     },
     {
+      "path": "s35-AD-review-2-report.md",
+      "mode": "100644",
+      "blob": "f3da20014f0675f7d26f44ff034cb0ecbff474a5",
+      "bytes": 9666,
+      "sha256": "94007b32e81266973c21985f9c154d09b4c96343192c7a02e6239a06a996eb13"
+    },
+    {
       "path": "s35-AD-review-2.md",
       "mode": "100644",
       "blob": "05762f7a9e4259b04b879643c5bb2110f3219fe8",
@@ -7845,6 +7852,13 @@
       "blob": "3d32b12a4d54f9abf72832d8929caab27bc18a38",
       "bytes": 922,
       "sha256": "5c528d1d4ad287ab75408e206430730f7d351e43485c52dc19cb3026214e1f5d"
+    },
+    {
+      "path": "s35-D2c-suite.txt",
+      "mode": "100644",
+      "blob": "55ad11b75d5b7bf0865adeefb1aa6f8345ed2039",
+      "bytes": 1460,
+      "sha256": "6a4f5931572d6ad30ce248b2fd23594f28254d26e56e0a2aa4051a2c6f347e38"
     },
     {
       "path": "s35-bounds-suite.txt",
@@ -8148,6 +8162,13 @@
       "sha256": "cefdaba0503cce04c26debc418d856874c4b67efe8705a6ab3b30ec7dacb518d"
     },
     {
+      "path": "s35-notes-from-reading-6.md",
+      "mode": "100644",
+      "blob": "0e7b6e7af619a3d3ab1030dd851e0f4cecb5527d",
+      "bytes": 3686,
+      "sha256": "ea7bf6801ddcbd4b151649ea70f4ec1b8dacd701ba84e2f73c2d9aa87a1bc1ac"
+    },
+    {
       "path": "s35-notes-from-reading.md",
       "mode": "100644",
       "blob": "133f1034c725c493fa2f5fe634d0d60037f1f11c",
@@ -8279,8 +8300,8 @@
     "stageBase": "a6495dfd7da819d6c1111b7294f601475a7d0639",
     "lastApprovedStage": 34,
     "status": "BUILDING",
-    "unit": "review",
-    "role": "reviewer",
+    "unit": "correction 1",
+    "role": "builder",
     "completedUnits": [
       "A1: section, names, read models, page frame",
       "A1",
@@ -8293,7 +8314,7 @@
       "D1",
       "D2"
     ],
-    "fixAttemptsUsed": 0,
+    "fixAttemptsUsed": 1,
     "checks": [
       {
         "id": "s35-suite-A1",
@@ -8385,6 +8406,13 @@
         "result": "failed",
         "exit": 1,
         "evidence": "s35-D2b-suite.txt"
+      },
+      {
+        "id": "s35-browser-AD-3",
+        "command": "Every browser test twice on GitHub, run 51971527351, on six machines, parts A to D with the button mended",
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s35-D2c-suite.txt"
       }
     ],
     "decisions": [
@@ -8405,7 +8433,8 @@
     "assumptions": [],
     "reviewFindings": [
       "Early review of B2a (withdrawal), fresh reviewer: FAIL. (1) blocking: with an add-on and another line proposed and the host closed, a withdrawal answered ok and left a game that could not be played or opened; the same cause refused a closing wrongly. (2) blocking: withdrawing a launch on its own page loses the page, the message and the focus. Five smaller. Everything else exact: 5,457 withdrawals the same by hash and by field. First correction round of this early review given to its builder in the side copy review-b2a. Report: s35-B2a-review.md.",
-      "Early review of B2a, second reading by the same reviewer after the first correction round, with course A: PASS, nothing blocking. 450 withdrawals on the bank that broke before, no broken game; 2,347 over 16 openings, 2,068 exact and 279 rightly refused; 730 months played alike with and without the kept rows; two saves of the base commit open and play to the base's hashes. Four small notes that do not block. Report: s35-B2a-review-2.md."
+      "Early review of B2a, second reading by the same reviewer after the first correction round, with course A: PASS, nothing blocking. 450 withdrawals on the bank that broke before, no broken game; 2,347 over 16 openings, 2,068 exact and 279 rightly refused; 730 months played alike with and without the kept rows; two saves of the base commit open and play to the base's hashes. Four small notes that do not block. Report: s35-B2a-review-2.md.",
+      "Full review of parts A to D, reviewer 2 (the use of it), tree 704e5bcb: FAIL on four, all of words. (B1) a stopped business's page says that what stopped it is cleared when it is not, and points to itself; (B2) that closing some lines is for good is not told, and the catalog and add-ons then give a false reason; (B3) a proposal the regulator refused says neither who, what was spent, nor when it may be asked again; (B4) the first payment warns of a deadline that does not exist. Twelve that do not block. Figures, orders, withdrawal, projections, partnerships, performance and health played without a fault. Report: s35-AD-review-2-report.md. Correction round 1 begun; reviewer 1's findings join it."
     ],
     "openItems": [
       "Every open item of STATUS with the destination written there; Stage 35: 13, 25, 44, 46, 57, 79, 91, 96, 100, 119 and the second half of 56; Stage 36: 120.",
@@ -8421,10 +8450,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "All units of parts A to D built (A1 to D2). Suite on GitHub, then the full review by two fresh reviewers in side copies review-ad-1 and review-ad-2 by s35-AD-review-*.md; corrections, chain, W13, records, first commit"
+    "nextAction": "Correction round 1 of parts A to D in the main tree: B3's builder mends B1 to B4 and N1, N5, N6, N8, N9, N11; B2b's builder N2, N4, N7, N10. Reviewer 1 is still at work; its findings join the round. Then rechecks, a fresh last word, chain, W13, records, commit"
   },
-  "parent": "4514fafe01942a331f7cee51dd8326c971c96f6d",
+  "parent": "3bc8713b169947021d414ab3382ec288afd007ce",
   "event": "save",
-  "nonce": "f69bd4ed-bd31-41b4-9737-49f0ce67b038",
-  "recordedAt": "2026-12-26T15:57:10.782Z"
+  "nonce": "72591267-9567-4765-9723-9f3c58c9756a",
+  "recordedAt": "2026-12-26T16:05:29.921Z"
 }
