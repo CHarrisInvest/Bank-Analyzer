@@ -434,7 +434,7 @@
       ],
       "kind": "bps",
       "label": "Paid for card spending",
-      "what": "What the issuer pays the bank for each $100 spent on its cards, in hundredths of a percent.",
+      "what": "What the issuer pays the bank for each $100 spent on its cards, in basis points (bps). One is $0.01.",
       "affects": [
         "What the bank earns from it",
         "The size at which it covers its costs"
@@ -1032,7 +1032,7 @@
       ],
       "kind": "bps",
       "label": "Charged for safekeeping",
-      "what": "What clients pay a year for holding their assets, in hundredths of a percent.",
+      "what": "What clients pay a year for holding their assets, in basis points (bps). One is $1 a year for each $10,000 held.",
       "affects": [
         "What the bank earns from it"
       ],

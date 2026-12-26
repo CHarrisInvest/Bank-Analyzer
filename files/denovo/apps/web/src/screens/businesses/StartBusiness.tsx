@@ -5,10 +5,11 @@ import { Button, Figure, Figures, Panel, cx, formatMoney } from '@denovo/ui';
 import { useParams, useRouterState } from '@tanstack/react-router';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { DecisionPage } from '../../components/DecisionPage';
+import { LeaveDraft } from '../../components/LeaveDraft';
 import { NumberField } from '../../components/NumberField';
 import { SignedOrders } from '../../components/SignedOrders';
 import { NOTED } from '../../components/noted';
-import { monthNameAt } from '../../figures';
+import { monthNameAt, share } from '../../figures';
 import { monthName } from '../../labels';
 import { useGame } from '../../state/game';
 import { useAsk } from '../../state/use-ask';
@@ -83,7 +84,8 @@ function Ways({ line, way, onChoose }: { readonly line: CatalogLine; readonly wa
   );
 }
 
-function Approvals({ review, terms, now }: { readonly review: LaunchReview | null; readonly terms: BusinessTerms; readonly now: MonthRef }) {
+/** Who must agree, by when, at what odds and for what. Pure, so that its words are tested on every line. */
+export function Approvals({ review, terms, now }: { readonly review: LaunchReview | null; readonly terms: BusinessTerms; readonly now: MonthRef }) {
   if (!review) return <p role="status">Asking the board.</p>;
   const reviews = [...review.reviews].sort((a, b) => a.months - b.months);
   return (
@@ -99,7 +101,7 @@ function Approvals({ review, terms, now }: { readonly review: LaunchReview | nul
       </Panel>
       <Panel title="Regulators and others" flush>
         {reviews.length === 0 ? (
-          <p className={table.note}>Nobody outside the bank has to approve it.</p>
+          <p className={table.note}>Nobody outside the bank has to approve it, so there are no odds to weigh.</p>
         ) : (
           <div className={table.scroll}>
             <table className={table.table}>
@@ -108,22 +110,29 @@ function Approvals({ review, terms, now }: { readonly review: LaunchReview | nul
                   <th scope="col">Approval</th>
                   <th scope="col">Answer due</th>
                   <th scope="col" className={table.num}>
+                    Odds
+                  </th>
+                  <th scope="col" className={table.num}>
                     Filing costs
                   </th>
                 </tr>
               </thead>
               <tbody>
-                {reviews.map(({ kind, months, cost }) => (
+                {reviews.map(({ kind, months, cost, odds }) => (
                   <tr key={kind}>
                     <th scope="row" className={table.wrap}>
                       {reviewName(terms.line, kind)}
                     </th>
                     <td>{monthNameAt(now, now.period + months)}</td>
+                    <td className={cx(table.num, odds === 0 && table.outside)}>{odds === 0 ? 'Barred' : share(odds)}</td>
                     <td className={table.num}>{cost > 0 ? dollars(cost) : 'Nothing'}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
+            <p className={table.note}>
+              {`These are the odds as the bank stands today. Each review is decided by itself in the month its answer is due, on the bank as it stands then, and one refused ends the ${review.proposal ? 'proposal' : 'launch'}. The board has no odds: it answers as you sign.${review.proposal ? ' Nor has completing the purchase: no purchase is completed in this game.' : ''}`}
+            </p>
           </div>
         )}
       </Panel>
@@ -136,7 +145,7 @@ function Approvals({ review, terms, now }: { readonly review: LaunchReview | nul
             {review.proposal ? 'It then stands as a proposal. No purchase is completed in this game.' : `If each review is granted: ${monthsText(review.build)} of setting up follow the last answer.`}
           </Figure>
           <Figure label="The board’s approval" value={monthsText(review.approval)}>
-            {review.renewal ? `It runs out before the opening, in ${monthNameAt(now, now.period + review.approval)}. You then renew it, and the board weighs it again.` : 'It outlasts the way to the opening.'}
+            {review.renewal && review.proposal ? `It runs out in ${monthNameAt(now, now.period + review.approval)}, before the last answer. Renewed or not, no purchase is completed in this game.` : review.renewal ? `It runs out before the opening, in ${monthNameAt(now, now.period + review.approval)}. You then renew it, and the board weighs it again.` : 'It outlasts the way to the opening.'}
           </Figure>
           <Figure label="Setting it up" value={dollars(review.setup)}>
             {review.proposal ? 'What it would cost. Nothing is paid.' : isCompany(terms.line) ? 'Signed for apart, once its company has its capital.' : 'Signed for apart, from the month after its approval.'}
@@ -255,7 +264,7 @@ function Projected({ launch, impact, line, now }: { readonly launch: Launch | nu
                 ))}
               </tbody>
             </table>
-            <p className={table.note}>None of it is done. The projection has it happen so that the business opens. In the game a review may be refused, and each order waits for you.</p>
+            <p className={table.note}>{launch.purchase ? 'None of it is done, and no purchase is completed at the end of it.' : 'None of it is done. The projection has it happen so that the business opens.'} In the game a review may be refused, and each order waits for you.</p>
           </>
         )}
       </Panel>
@@ -265,7 +274,7 @@ function Projected({ launch, impact, line, now }: { readonly launch: Launch | nu
 
 /** What is signed, and what signing does. Pure, so that its words are tested on every line. */
 export function Review({ terms, proposed, now, review, launch }: { readonly terms: BusinessTerms; readonly proposed: BusinessTerms; readonly now: MonthRef; readonly review: LaunchReview | null; readonly launch: Launch | null }) {
-  const end = endOf(terms);
+  const end = endOf(terms), filing = (review?.reviews ?? []).reduce((sum, { cost }) => sum + cost, 0);
   return (
     <>
       <Panel title="What you sign" flush>
@@ -307,6 +316,12 @@ export function Review({ terms, proposed, now, review, launch }: { readonly term
       <Stated terms={terms} now={now} />
       <Panel title="What signing does">
         <div className={table.stack}>
+          {terms.route.mode === 'buy' ? (
+            <p>
+              <strong>No purchase is completed in this game.</strong>{' '}
+              {`Signing this proposes one: nothing is bought, and nothing is ever earned from it. ${filing > 0 ? `Filing it costs ${dollars(filing)}, paid as ${monthName(now)} is played, and that does not come back.` : ''}`.trim()}
+            </p>
+          ) : null}
           <p>{`The board weighs it as you sign. It is filed as ${monthName(now)} is played. Until then it can be withdrawn here, unless something else signed this month stands on it.`}</p>
           {review && !review.proposal ? (
             <p>
@@ -368,7 +383,7 @@ const NOTHING: Changes = {};
 
 function Launching({ view, profile, line, now, kept, keep, onSigned }: LaunchProps) {
   const id = line.id, company = profile.entity !== 'bank';
-  const { revision, submit, advancing, switching } = useGame();
+  const { revision, submit, advancing, switching, shell } = useGame();
   const { step, reached, moved, picked, drafts, money } = kept;
   // A way that has closed since it was chosen gives way to the first that is open.
   const way = line.ways.some((one) => one.mode === picked && one.open) ? picked : (line.ways.find((one) => one.open && !one.proposal)?.mode ?? line.ways.find((one) => one.open)?.mode ?? null);
@@ -412,7 +427,7 @@ function Launching({ view, profile, line, now, kept, keep, onSigned }: LaunchPro
   const guidance: GuidanceTopic | undefined = typeof topic === 'string' ? undefined : { what: topic.what, affects: topic.affects, peers: launchForm.peers, ...(topic.risks ? { risks: topic.risks } : {}) };
   const Family = FAMILY_TERMS[id] ?? TermFields;
   const form: Omit<TermsProps, 'fields'> | null = draft && { terms: draft.terms, changes, problems: draft.problems, now: now.period, set: change, explain: setTopic };
-  const fields = draft && proposal ? fieldsOf(draft.terms, proposal.terms) : [], drafted = Object.keys(changes).length > 0;
+  const fields = draft && proposal ? fieldsOf(draft.terms, proposal.terms) : [], drafted = Object.keys(changes).length > 0, unsaved = drafted || money !== null || reached > 0;
   const waiting = <p role="status">Drawing up the terms.</p>;
   return (
     <DecisionPage
@@ -421,7 +436,7 @@ function Launching({ view, profile, line, now, kept, keep, onSigned }: LaunchPro
       guidance={guidance}
       impact={impact}
       dirty={way !== null}
-      unsaved={drafted || money !== null || reached > 0}
+      unsaved={unsaved}
       problem={problem}
       applyLabel="Sign the proposal"
       onApply={() => void sign()}
@@ -456,6 +471,7 @@ function Launching({ view, profile, line, now, kept, keep, onSigned }: LaunchPro
           </li>
         ))}
       </ol>
+      <LeaveDraft unsaved={unsaved && shell?.status === 'active'}>What you have drawn up here is kept only while you are on this screen. Leaving drops it, and nothing of it has been signed.</LeaveDraft>
       <StepBody key={step} title={STEPS[at]?.label ?? ''} arrived={moved}>
         {step === 'way' ? (
           <div onFocusCapture={() => setTopic('businessRoute')}>

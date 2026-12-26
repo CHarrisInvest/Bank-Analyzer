@@ -10,7 +10,9 @@ import { downFor, interrupted } from '../shocks/interrupted';
 import { licenseExpiry } from './agency';
 import { deskAt, deskDone, openingPaid, woundDown } from './companies';
 import { AGREEMENTS, agreedUntil, barsNow } from './lifecycle';
+import { refusalOf, startsAgain, type Refusal } from './line-history';
 import { profile } from './powers';
+import { restartOf, type Restart } from './restart';
 
 export interface NextDate {
   readonly what: 'filing' | 'review' | 'opening' | 'license' | 'agreement';
@@ -43,6 +45,14 @@ export interface Standing {
   readonly down: readonly string[];
   readonly next: NextDate | null;
   readonly close: LastClose | null;
+  /** For one that is stopped: whether it may be started again now, and everything that stands against it. */
+  readonly restart: Restart | null;
+  /** For a proposal that was refused: who refused it, what it cost, and from when it may be made again. */
+  readonly refusal: Refusal | null;
+  /** Whether its line may be proposed again once this one is closed and nothing is left of it; if not, closing it is for good. */
+  readonly again: boolean;
+  /** The month the first people hired for it start in, while nobody works there. */
+  readonly joins: number | null;
 }
 
 /** What the lines' own closes have in common. */
@@ -72,6 +82,15 @@ function lastClose(state: GameState, id: number): LastClose | null {
     systems: close.technology ?? null,
     compliance: close.compliance ?? null,
   };
+}
+
+/** The month the first of its people start in, where they are hired and nobody is there yet. */
+function joining(state: GameState, id: number): number | null {
+  const service = state.entityBooks?.services?.desks.find((desk) => desk.id === id), office = state.mortgages?.find((desk) => desk.id === id);
+  const own = deskAt(state.entityBooks, id) as { readonly seats?: number; readonly hire?: number; readonly change?: { readonly due: number; readonly target?: number } } | undefined;
+  if (service) return service.team.producers > 0 ? null : (service.hires.filter((hire) => hire.team.producers > 0).map((hire) => hire.due).sort((a, b) => a - b)[0] ?? null);
+  if (office) return office.processors > 0 ? null : (office.change?.target ? office.change.due : null);
+  return own?.seats ? null : (own?.hire ?? own?.change?.due ?? null);
 }
 
 /** When its license or its agreement with an outside company runs out, as signed or as renewed since; null for a line that has neither. */
@@ -136,5 +155,9 @@ export function standing(catalog: Catalog, regional: RegionalModel | null, state
     down: done ? [] : downFor(state, c.id),
     next: done ? null : nextDate(state, c),
     close: lastClose(state, host?.id ?? c.id),
+    restart: done ? null : restartOf(catalog, regional, state, c),
+    refusal: refusalOf(catalog, state, c),
+    again: startsAgain(c.terms),
+    joins: done || c.status === 'runoff' ? null : joining(state, host?.id ?? c.id),
   };
 }

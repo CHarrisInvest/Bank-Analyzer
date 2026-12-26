@@ -293,6 +293,8 @@ export interface LaunchAnswer extends ImpactAnswer {
   readonly launch: (LaunchAhead & {
     /** What must go well before it is approved. */
     readonly approval: LineAhead | null;
+    /** Whether it is a purchase: no way there is ends in one being completed. */
+    readonly purchase: boolean;
     /** Months the projection covers, and the month of the game it begins with. */
     readonly months: number;
     readonly from: number;

@@ -31,7 +31,7 @@ export function readable({ kind, choices, decimals = 0 }: LaunchField, value: un
   switch (kind) {
     case 'money': return dollars(figure);
     case 'percent': return formatPercent(figure, { kind: 'ratio', decimals: Number.isInteger(Math.round(figure * 1e6) / 1e4) ? decimals : Math.max(1, decimals) });
-    case 'bps': return `${digits(figure)} hundredths of a percent`;
+    case 'bps': return `${digits(figure)} bps`;
     case 'months': return months(figure);
     case 'multiple': return `${digits(figure)} times`;
     case 'until': return `Until ${monthNameAt(now, figure)}`;
@@ -117,9 +117,11 @@ export function takenFor(launch: Launch, line: string): Step[] {
 }
 /** Where the projection leaves the business: whether it opens within its months, and what stops it. */
 export function reachedText(launch: Launch, line: string, now: MonthRef): string {
-  const { opens, stops, approval, refused, months: covered } = launch, name = lineName(line);
-  if (approval?.ends === 'refused') return `As the bank stands, ${approval.reviews.filter((review) => !review.granted).map((review) => reviewName(line, review.kind).replace(/^./, (first) => first.toLowerCase())).join(' and ')} would be refused. It would not open.`;
+  const { opens, stops, approval, refused, purchase, months: covered } = launch, name = lineName(line);
+  if (approval?.ends === 'refused') return `As the bank stands, ${approval.reviews.filter((review) => !review.granted).map((review) => reviewName(line, review.kind).replace(/^./, (first) => first.toLowerCase())).join(' and ')} would be refused. ${purchase ? 'Granted or not, no purchase is completed in this game.' : 'It would not open.'}`;
   if (approval?.ends === 'marketplace') return 'It would be approved and stand as a proposal. No purchase is completed in this game, so it earns nothing.';
+  // Whatever else is on its way, it is never the bank's capital or cash that keeps a purchase from being completed.
+  if (purchase) return `No purchase is completed in this game, whatever capital and cash the bank has. It earns nothing: only what it costs to file is in these ${months(covered)}.`;
   if (opens === null) return refused ? `It does not open within these ${months(covered)}: an order it needs would be refused. ${stopOf(refused).says}` : `It does not open within these ${months(covered)}, so only what its approval costs is in them.`;
   const stopped = stops ? ` In ${monthNameAt(now, stops.month)} it would stop, and take nothing new until it is started again: ${eventText(stops.event).replace(`${name}: `, '')}` : '';
   return `It is set up in ${monthNameAt(now, opens)} and works from the month after.${stopped}`;

@@ -7,10 +7,12 @@
 import type { AuthorityProfile, BusinessTerms } from '@denovo/config';
 import type { Catalog } from '../bank/catalog';
 import { totalAssets } from '../bank/measures';
+import { businessOdds } from '../game/applications';
 import { restrictionsOf } from '../game/enforcement';
 import type { GameState } from '../game/state';
 import type { RegionalModel } from '../regional/model';
 import { submitBusiness } from './lifecycle';
+import { barMet, heldBy, type LineHeld } from './line-history';
 import { exposure, isParent, powers, profile, schedule } from './powers';
 import { leastCapital, proposedTerms } from './proposed-terms';
 
@@ -40,6 +42,8 @@ export interface CatalogWay {
   /** Months of setting up once the last review is answered, and from signing to opening. */
   readonly build: number;
   readonly months: number;
+  /** Months from signing to the first in which it works, where its money is paid as soon as it may be: it is approved, a company is formed on its capital the month after, and what sets it up is paid the month after that. */
+  readonly works: number;
   /** Whether the board's approval runs out before it can open, and is to be renewed on the way. */
   readonly renewal: boolean;
 }
@@ -47,6 +51,8 @@ export interface CatalogLine {
   readonly id: string;
   readonly open: boolean;
   readonly bars: readonly string[];
+  /** What of the bank's past in the line stands in the way, whatever else does; null where nothing. */
+  readonly held: LineHeld | null;
   readonly ways: readonly CatalogWay[];
 }
 export interface LineCatalog {
@@ -67,7 +73,7 @@ function wayOn(c: Catalog, s: GameState, p: AuthorityProfile, terms: BusinessTer
     mode: route.mode, proposal: route.mode === 'buy', open: !bars.length, bars, setup: exposure(route), share: route.mode === 'partner' ? route.bankShare : 1,
     team: 'producers' in route ? route.producers : 0, capital: leastCapital(c, terms),
     reviews: filings.map((x) => ({ kind: x.kind, months: x.due - month, cost: Math.round(x.cost * 100) })),
-    build: earliest - answered, months: earliest - month, renewal: earliest - month >= c.config.governance.expires,
+    build: earliest - answered, months: earliest - month, works: earliest - month + (p.entity === 'bank' ? 2 : 3), renewal: earliest - month >= c.config.governance.expires,
   };
 }
 /** What stops a launch on these terms now, by the game itself: nothing where it would be taken. The board's minutes of it are on `copy`. */
@@ -79,14 +85,18 @@ function barsOn(c: Catalog, regional: RegionalModel | null, copy: GameState, ter
 function wayOf(c: Catalog, regional: RegionalModel | null, s: GameState, p: AuthorityProfile, mode: Mode): CatalogWay | null {
   const proposed = proposedTerms(c, s, p, mode);
   if (!proposed) return null;
-  const { terms, lacks } = proposed, bars = powers(c, regional, s, p, mode);
-  if (lacks) bars.push(lacks);
+  const { terms, lacks } = proposed, held = heldBy(c, s, terms), bars = held?.what === 'once' ? [] : powers(c, regional, s, p, mode).map((bar) => barMet(c, s, bar));
+  // A line closed for good has nothing else to mend.
+  if (held) bars.unshift(held.why);
+  if (lacks && held?.what !== 'once') bars.push(lacks);
   // What `powers` does not ask: another business in the way, a license or an approval of the line's own, and the board.
   return wayOn(c, s, p, terms, bars.length ? bars : barsOn(c, regional, { ...s }, terms));
 }
 
 /** What a launch the player has drawn up would meet: the same as the catalog's of a way, on its own terms, and what the board says of it. */
 export interface LaunchReview extends CatalogWay {
+  /** Each review with its odds on the bank as it stands today, by the function that decides it in the month its answer is due; none where the bank is barred. */
+  readonly reviews: readonly (CatalogReview & { readonly odds: number })[];
   /** Who must agree to pay for it: the bank, or the holding company of a line that is its own. */
   readonly owner: 'bank' | 'parent';
   /** Whether it is a company of its own, which needs capital before it is set up. */
@@ -105,17 +115,18 @@ export interface LaunchReview extends CatalogWay {
   readonly approval: number;
 }
 export function launchReview(c: Catalog, regional: RegionalModel | null, s: GameState, terms: BusinessTerms): LaunchReview {
-  const p = profile(c, terms.line), copy = { ...s }, bars = barsOn(c, regional, copy, terms), minute = copy.governance.minutes.slice(s.governance.minutes.length)[0];
+  const p = profile(c, terms.line), copy = { ...s }, way = wayOn(c, s, p, terms, barsOn(c, regional, copy, terms)), minute = copy.governance.minutes.slice(s.governance.minutes.length)[0];
   return {
-    ...wayOn(c, s, p, terms, bars), owner: isParent(p) ? 'parent' : 'bank', company: p.entity !== 'bank', approval: c.config.governance.expires,
+    ...way, reviews: way.reviews.map((review) => ({ ...review, odds: businessOdds(c, s, review.kind) })), owner: isParent(p) ? 'parent' : 'bank', company: p.entity !== 'bank', approval: c.config.governance.expires,
     board: minute ? { accepted: minute.accepted, reason: minute.reason, cash: minute.cash, equity: minute.equity, part: minute.proposal.cost / Math.max(1, minute.equity), most: c.config.governance.costLimit } : null,
   };
 }
 
 /** One line of the catalog as it stands. */
 export function catalogLine(c: Catalog, regional: RegionalModel | null, s: GameState, p: AuthorityProfile): CatalogLine {
+  const terms = p.modes.map((mode) => proposedTerms(c, s, p, mode)?.terms).find((one) => one !== undefined), held = terms ? heldBy(c, s, terms) : null;
   const ways = p.modes.flatMap((mode) => wayOf(c, regional, s, p, mode) ?? []), opens = ways.filter((way) => !way.proposal), open = opens.some((way) => way.open);
-  return { id: p.id, open, bars: open ? [] : [...new Set(opens.flatMap((way) => way.bars))], ways };
+  return { id: p.id, open, held, bars: open ? [] : [...new Set(opens.flatMap((way) => way.bars))], ways };
 }
 export function lineCatalog(c: Catalog, regional: RegionalModel | null, s: GameState): LineCatalog {
   return {
