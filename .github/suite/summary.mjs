@@ -22,7 +22,7 @@ const asked = needs.plan?.outputs ?? {}, done = (k) => asked[k] === 'yes' ? need
 let browser = needs.plan?.result === 'success';
 if (asked.chain === 'yes' && String(asked.steps).includes('browser-list')) browser = existsSync('.verify/browser-list.json');
 if (existsSync('.verify/browser-list.json')) { const walk = (s, f = []) => { for (const x of s.suites ?? []) walk(x, f); for (const x of s.specs ?? []) f.push(...x.tests.map((y) => `${x.file}:${x.line} ${x.title} ${y.projectName}`)); return f; };
-  const all = walk(read('.verify/browser-list.json')), got = [1, 2].flatMap((n) => existsSync(`.verify/browser-${n}.json`) ? walk(read(`.verify/browser-${n}.json`)) : []), stats = [1, 2].map((n) => existsSync(`.verify/browser-${n}.json`) ? read(`.verify/browser-${n}.json`).stats : {});
+  const all = walk(read('.verify/browser-list.json')), got = [1, 2, 3, 4].flatMap((n) => existsSync(`.verify/browser-${n}.json`) ? walk(read(`.verify/browser-${n}.json`)) : []), stats = [1, 2, 3, 4].map((n) => existsSync(`.verify/browser-${n}.json`) ? read(`.verify/browser-${n}.json`).stats : {});
   browser = all.length > 0 && got.length === all.length && new Set(got).size === got.length && all.every((x) => got.includes(x)) && stats.reduce((n, x) => n + (x.expected ?? 0), 0) === all.length;
   console.log(`TESTS browser ${got.length} of ${all.length}, passed ${stats.reduce((n, x) => n + (x.expected ?? 0), 0)}, each once: ${browser}`); }
 const ok = browser && done('chain') && failed.length === known.length && !odd.length && tests.length > 0 && needs.static.result === 'success' && needs.examples.result === 'success' && done('play') && done('errors');

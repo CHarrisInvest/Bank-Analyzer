@@ -1,0 +1,159 @@
+import { businessesUi } from '@denovo/config';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it } from 'vitest';
+import type { GameState } from '@denovo/sim';
+import { companyBench, lineOf, need } from '../../../packages/sim/bin/company-lines';
+import { DESKS, withAddons } from '../../../packages/sim/bin/every-line';
+import { Answers, Head, Waits } from '../src/screens/businesses/BusinessPage';
+import { answersOf, barText, barsOf, catalogLink, lineName, lineOfProduct, nextOf, pageLink, reasonText, stageOf, waitsOf, type Business, type BusinessesView } from '../src/screens/businesses/words';
+import { SECTIONS, sectionOf } from '../src/sections';
+
+const now = { year: 2030, monthOfYear: 5, period: 46 };
+/** Everything the page says of a business in words. */
+const page = (view: BusinessesView, business: Business) => {
+  const text = renderToStaticMarkup(
+    <>
+      <Head view={view} business={business} now={now} />
+      <Answers view={view} business={business} />
+      <Waits view={view} business={business} now={now} />
+    </>,
+  );
+  return text.replace(/<[^>]*>/g, ' ').replaceAll('&#x27;', '’').replace(/\s+/g, ' ');
+};
+/** No code, key, joined phrase or raw figure of the engine. */
+const plain = (text: string) => expect(text).not.toMatch(/[·→_{}]|undefined|null|NaN|\bpca\b|\bcents\b|\b[a-z]+[A-Z]\w*|NDFI|\block\b|explicit/);
+const says = (view: BusinessesView, c: Business) => answersOf(view, c).map((row) => `${row.asks}: ${row.answer}. ${row.why}`);
+
+describe('the page of every kind of business at work', () => {
+  it.each(Object.keys({ ...DESKS, ...withAddons }))('reads in plain words: %s', async (id) => {
+    const { s, engine } = await need({ ...DESKS, ...withAddons }[id])();
+    const view = engine.businesses(s);
+    expect(view.cases.length).toBeGreaterThan(0);
+    for (const c of view.cases) {
+      const answers = answersOf(view, c);
+      expect(answers.map((row) => row.asks)).toEqual(['Allowed', 'Funded', 'Staffed', 'Working', 'Room for more']);
+      // Every reason the game gave has a word of its own.
+      expect(answers.map((row) => row.why)).not.toContain(businessesUi.unknownReason);
+      expect(barsOf(c)).not.toContain(businessesUi.unknownBar);
+      const text = page(view, c);
+      plain(text);
+      expect(text).toContain(lineName(c.terms.line));
+    }
+  });
+});
+
+describe('a business from its proposal to its end', () => {
+  const b = companyBench();
+  const s = b.opening();
+  const read = (id: number) => {
+    const view = b.engine.businesses(s);
+    return { view, c: need(view.cases.find((one) => one.id === id)) };
+  };
+  it('says where it stands, what it waits for and what holds it back at each step', () => {
+    const id = s.businesses.next;
+    b.sign(s, b.launch(s, lineOf('swapOffice').terms));
+    const steps: { stage: string; answers: string[]; waits: string[] }[] = [];
+    const note = () => {
+      const { view, c } = read(id);
+      const text = page(view, c);
+      plain(text);
+      const at = { stage: stageOf(c).name, answers: says(view, c), waits: waitsOf(c, view.month).map((wait) => wait.what) };
+      if (steps.at(-1)?.stage !== at.stage) steps.push(at);
+    };
+    note();
+    for (let k = 0; b.caseOf(s, id).status !== 'effective'; k++) {
+      if (k > 30) throw Error('Never effective');
+      if (b.caseOf(s, id).status === 'expired') b.sign(s, b.act(s, 'renew', id));
+      b.play(s);
+      note();
+    }
+    b.form(s, id);
+    b.open(s, id);
+    b.play(s);
+    note();
+    b.sign(s, b.act(s, 'runoff', id));
+    expect(waitsOf(read(id).c, read(id).view.month)[0]?.what).toBe(businessesUi.pending.runoff);
+    b.play(s);
+    note();
+    b.wind(s, id);
+    note();
+    const names = steps.map((step) => step.stage);
+    expect(names[0]).toBe('To be filed');
+    for (const stage of ['Under review', 'Approved, not set up', 'Open', 'Closed']) expect(names).toContain(stage);
+    const of = (stage: string) => need(steps.find((step) => step.stage === stage));
+    expect(of('Under review').answers[0]).toBe('Allowed: Not yet. It is filed and waits for an answer.');
+    expect(of('Under review').waits.length).toBeGreaterThan(0);
+    expect(of('Approved, not set up').answers[0]).toBe('Allowed: Yes. Every approval is in hand, and nothing bars it.');
+    expect(of('Approved, not set up').answers[1]).toMatch(/^Funded: Not yet\. Setting it up costs \$[\d,]+, which has not been paid\. The company has no capital yet\.$/);
+    expect(of('Open').answers.slice(1)).toEqual([
+      'Funded: Yes. It is set up, and its bills are paid.',
+      'Staffed: No. Nobody has been hired for it yet.',
+      'Working: No. It cannot work until its people start.',
+      'Room for more: No. It takes nothing new until every answer above is yes.',
+    ]);
+    expect(of('Closed')).toMatchObject({ answers: [], waits: [] });
+  });
+});
+
+describe('the words for what the engine reports', () => {
+  const at = (over: Partial<Business['standing']>, more: Partial<Business> = {}): { view: BusinessesView; c: Business } => {
+    const { view, c } = held;
+    const changed = { ...c, bars: [], ...more, standing: { ...c.standing, ...over } } as Business;
+    return { view: { ...view, cases: [changed] }, c: changed };
+  };
+  const b = companyBench();
+  const held = (() => {
+    const s: GameState = b.opening();
+    const id = need(b.authorize(s, lineOf('swapOffice'))[0]);
+    b.form(s, id);
+    b.open(s, id);
+    b.play(s);
+    const view = b.engine.businesses(s);
+    return { view, c: need(view.cases.find((one) => one.id === id)) };
+  })();
+  it('names the business another waits for, and never a code it has no word for', () => {
+    expect(barText('Requires active treasury')).toBe('It needs Treasury management at work first.');
+    expect(barText('pca')).toBe('The bank is short of capital and may not enter new lines of business.');
+    expect([barText('Requires active nothing'), barText('some new code')]).toEqual([businessesUi.unknownBar, businessesUi.unknownBar]);
+    expect([reasonText(''), reasonText('Hiring'), reasonText('suspended'), reasonText('some new code')]).toEqual([null, 'Nobody has been hired for it yet.', 'It was not open during that month.', businessesUi.unknownReason]);
+  });
+  it('says each thing that bars it once, and that a cleared one waits for its restart', () => {
+    const barred = at({ bars: ['formal', 'Warehouse agreement expired', 'NDFI agreement expired'] }, { status: 'suspended' });
+    expect(says(barred.view, barred.c)[0]).toBe('Allowed: No. The bank is under a formal agreement with its regulator, which bars new activities. Its servicing agreement has run out.');
+    const clear = at({ bars: [] }, { status: 'suspended' });
+    expect(says(clear.view, clear.c)[0]).toBe('Allowed: No. What stopped it is cleared. It waits to be restarted.');
+    expect(waitsOf(clear.c, clear.view.month).map((wait) => wait.what)).toContain('It is to be restarted, or wound down');
+  });
+  it('tells people, work and room apart, and says what is owed in dollars', () => {
+    const close = need(held.c.standing.close);
+    const open = { authority: true, funding: true, staffing: true, operational: true, capacity: 3, intake: true, serviceExisting: true };
+    const full = at({ close: { ...close, reason: 'Capacity', people: 4 } }, { constraints: { ...open, operational: false, intake: false, capacity: 0 } });
+    expect(says(full.view, full.c).slice(2)).toEqual(['Staffed: Yes. 4 people worked there in the month last closed.', 'Working: Yes. It serves its customers, and nothing interrupts it.', 'Room for more: No. Its people have all the work they can carry.']);
+    const down = at({ interrupted: true, down: ['Harbor Systems'], close: { ...close, reason: '', people: 1, unpaid: 1_234_500 } }, { constraints: open });
+    expect(says(down.view, down.c).slice(1)).toEqual([
+      'Funded: No. It could not pay $12,345 of its last month’s bills.',
+      'Staffed: Yes. 1 person worked there in the month last closed.',
+      'Working: No. Harbor Systems, on which it relies, is down.',
+      'Room for more: No. It takes nothing new until every answer above is yes.',
+    ]);
+    const idle = at({ close: { ...close, reason: '', people: 2 } }, { constraints: open });
+    expect(says(idle.view, idle.c).at(-1)).toBe('Room for more: Yes. It can take on more business.');
+  });
+  it('gives a date that has gone by the past tense', () => {
+    const next = { what: 'agreement', month: 10, review: null } as const;
+    const { c } = at({ next });
+    expect([nextOf(c, 9)?.what, nextOf(c, 10)?.what]).toEqual(['Its agreement runs out', 'Its agreement ran out']);
+  });
+});
+
+describe('where the section leads', () => {
+  it('stands after Treasury and keeps a business’s page under Active businesses', () => {
+    const ids = SECTIONS.map((section) => section.id);
+    expect(ids.indexOf('businesses')).toBe(ids.indexOf('treasury') + 1);
+    expect(sectionOf('/play/businesses/line/4')?.id).toBe('businesses');
+    expect([catalogLink('sweep'), pageLink(4)]).toEqual(['#/play/businesses/catalog?line=sweep', '#/play/businesses/line/4']);
+  });
+  it('leads a product that opens with a business to its line', () => {
+    expect([lineOfProduct('hsa'), lineOfProduct('escrow'), lineOfProduct('savings')]).toEqual(['hsa_custodian', 'servicing', null]);
+  });
+});

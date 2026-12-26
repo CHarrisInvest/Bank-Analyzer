@@ -341,6 +341,20 @@ export interface EngineApi {
   notes():NonNullable<ReturnType<Engine['bankNote']>>[];
   statements(request:Parameters<Engine['statements']>[1]):ReturnType<Engine['statements']>;
   briefing():ReturnType<typeof briefing>;
+  /** Businesses: the catalog of lines and every business of the bank and its group. Money in cents. Slow, and copied whole to the screen: a screen asks once. */
+  businesses(): ReturnType<Engine['businesses']>;
+  /** What each line, company, product or segment earned over a span of closed months, common costs shared out. Money in cents. */
+  profitability(request?: Parameters<Engine['profitability']>[1]): ReturnType<Engine['profitability']>;
+  /** One company's own statements, by its number in the group (3 and on; 1 is the bank, 2 its parent), from the month it was formed. Money in cents. */
+  entityStatements(id: number, span?: Parameters<Engine['entityStatements']>[2], to?: number): ReturnType<Engine['entityStatements']>;
+  /** What has struck the bank from outside: a storm, a supplier down, the head office shut. */
+  shocks(): ReturnType<Engine['shocks']>;
+  /** The businesses of the other banks; null in a game without them. */
+  industryBusinesses(): ReturnType<Engine['industryBusinesses']>;
+  /** The market in whole loans among the banks; null in a game without it. */
+  loanMarket(): ReturnType<Engine['loanMarket']>;
+  /** What cover against storms would cost the bank's insurer, by its business's number and the layer asked about. */
+  insurerCover(id: number, layer: Parameters<Engine['insurerCover']>[2]): ReturnType<Engine['insurerCover']>;
 
   newGame(request: NewGameRequest): Snapshot;
   /** The three-year projection of a bank founded with these choices, and the plan the regulator would approve from it; no game is started. */

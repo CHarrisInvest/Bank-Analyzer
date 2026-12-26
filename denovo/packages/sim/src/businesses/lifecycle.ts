@@ -411,6 +411,11 @@ function stopBars(catalog: Catalog, regional: RegionalModel | null, state: GameS
   if (c.jurisdiction !== state.setup.homeState) bars.push('Jurisdiction changed');
   return bars;
 }
+/** What bars a business as it stands: what would stop it at work, or what would block it at its next lock. For the screens. */
+export function barsNow(catalog: Catalog, regional: RegionalModel | null, state: GameState, c: BusinessCase) {
+  return c.status === 'effective' || c.status === 'suspended' ? stopBars(catalog, regional, state, c) :
+    ['queued', 'review', 'building', 'expired'].includes(c.status) ? lockBars(catalog, regional, state, c, null) : [];
+}
 export function recheck(catalog: Catalog, regional: RegionalModel | null, state: GameState, at: number = state.meta.monthIndex) {
   if (!state.businesses.cases.length) return;
   for (const c of state.businesses.cases) {

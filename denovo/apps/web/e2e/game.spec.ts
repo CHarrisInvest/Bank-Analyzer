@@ -248,9 +248,9 @@ test('shows the economy as published, with what is driving it, by keyboard as we
   await existingBank(page);
   for (let i = 0; i < 4; i++) await playMonth(page);
 
-  // Alt+9 is the Customers section, the ninth in the rail; the sections after it are reached by Tab.
+  // Alt+9 is the Marketing section, the ninth in the rail; the sections after it are reached by Tab.
   await page.keyboard.press('Alt+9');
-  await expect(page.getByRole('heading', { name: 'Customers', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Marketing', exact: true })).toBeVisible();
   await rail(page, 'Economy').focus();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { name: 'Economy', exact: true })).toBeVisible();

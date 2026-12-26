@@ -5,6 +5,8 @@ import type { DecisionArea } from '@denovo/config';
 export interface SectionTab {
   readonly to: string;
   readonly label: string;
+  /** Where the pages opened from this tab begin: the tab stays marked on them. */
+  readonly under?: string;
 }
 
 export interface Section {
@@ -79,6 +81,15 @@ export const SECTIONS: readonly Section[] = [
       { to: '/play/treasury/funding', label: 'Funding' },
       { to: '/play/treasury/contingency', label: 'Contingency plan' },
       { to: '/play/treasury/alco', label: 'ALCO summary' },
+    ],
+  },
+  {
+    id: 'businesses',
+    label: 'Businesses',
+    area: 'staffing',
+    tabs: [
+      { to: '/play/businesses/catalog', label: 'Catalog' },
+      { to: '/play/businesses/active', label: 'Active businesses', under: '/play/businesses/line' },
     ],
   },
   {
@@ -181,6 +192,9 @@ export const SECTIONS: readonly Section[] = [
   },
 ];
 
+/** Whether a page is a tab's own or one opened from it. */
+export const isUnder = (tab: SectionTab, pathname: string): boolean => [tab.to, tab.under].some((path) => path !== undefined && (pathname === path || pathname.startsWith(`${path}/`)));
+
 export function sectionOf(pathname: string): Section | undefined {
-  return SECTIONS.find((s) => s.tabs.some((t) => pathname === t.to || pathname.startsWith(`${t.to}/`)));
+  return SECTIONS.find((s) => s.tabs.some((t) => isUnder(t, pathname)));
 }

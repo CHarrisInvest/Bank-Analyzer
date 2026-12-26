@@ -13,6 +13,7 @@ import { asBps, asRate, rate as showRate, readBps, readRate, readWhole } from '.
 import { depositKindName } from '../labels';
 import { useDecision, useDraft, useTopic, useWhoDecides, type ModePatch } from '../state/use-decision';
 import { useView } from '../state/use-view';
+import { OpensWith } from './businesses/OpensWith';
 import table from './decision-table.module.css';
 
 const MODE_NOTES: Record<ControlMode, string> = {
@@ -524,7 +525,7 @@ function Editor({ view, deposits, wholesale }: { readonly view: DecisionsView; r
               {waiting.map((p) => (
                 <tr key={p.id}>
                   <th scope="row" className={table.wrap}>{p.name}</th>
-                  <td>{p.held.business ? `Opens with ${p.held.business}` : 'Not open to the bank'}</td>
+                  <td>{p.held.business ? <>Opens with <OpensWith product={p.id} name={p.held.business} /></> : 'Not open to the bank'}</td>
                   <td className={table.num}>{formatMoney(p.balance)}</td>
                   <td className={cx(table.prose, table.muted)}>{p.held.description}</td>
                 </tr>

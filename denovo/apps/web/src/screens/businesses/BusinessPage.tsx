@@ -1,0 +1,214 @@
+/** A business's own page: whether it may work, is paid for, staffed and running and can take more; its last month; and what it waits for. */
+import { businessesUi } from '@denovo/config';
+import type { MonthRef } from '@denovo/sim';
+import { Figure, Figures, Panel, cx } from '@denovo/ui';
+import { useParams } from '@tanstack/react-router';
+import { useEffect } from 'react';
+import { NOTED } from '../../components/noted';
+import { monthNameAt } from '../../figures';
+import { useGame } from '../../state/game';
+import { useAsk } from '../../state/use-ask';
+import { useView } from '../../state/use-view';
+import table from '../decision-table.module.css';
+import { Await } from '../corporate/display';
+import styles from './Businesses.module.css';
+import { FAMILY_PANELS } from './families';
+import { activePath, answersOf, catalogLink, dollars, lineName, nextOf, ownerOf, pageLink, peopleText, reasonText, stageOf, waitsOf, type Business, type BusinessesView } from './words';
+
+interface Props {
+  readonly view: BusinessesView;
+  readonly business: Business;
+  readonly now: MonthRef;
+}
+
+/** The questions and their answers. Pure, so that its words are tested on a business of every kind. */
+export function Answers({ view, business }: Omit<Props, 'now'>) {
+  const answers = answersOf(view, business);
+  if (answers.length === 0) return null;
+  return (
+    <Panel title="Can it do business" flush>
+      <table className={table.table}>
+        <thead className="sr-only">
+          <tr>
+            <th scope="col">Question</th>
+            <th scope="col">Answer</th>
+            <th scope="col">Why</th>
+          </tr>
+        </thead>
+        <tbody>
+          {answers.map(({ asks, answer, why }) => (
+            <tr key={asks}>
+              <th scope="row">{asks}</th>
+              <td className={cx(styles.answer, answer === 'No' && table.outside)}>{answer}</td>
+              <td className={table.prose}>{why}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </Panel>
+  );
+}
+
+export function Waits({ view, business, now }: Props) {
+  const waits = waitsOf(business, view.month);
+  return (
+    <Panel title="What waits" flush>
+      {waits.length === 0 ? (
+        <p className={table.note}>{business.standing.finished ? 'Nothing: it is over.' : 'Nothing has a date or waits for a decision.'}</p>
+      ) : (
+        <table className={table.table}>
+          <thead>
+            <tr>
+              <th scope="col">What</th>
+              <th scope="col">When</th>
+            </tr>
+          </thead>
+          <tbody>
+            {waits.map(({ what, month }, i) => (
+              <tr key={i}>
+                <th scope="row" className={table.lead}>
+                  {what}
+                </th>
+                <td>{month === null ? 'No date' : monthNameAt(now, month)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </Panel>
+  );
+}
+
+/** What it earned in the month last closed, with its share of the bank's common costs. An add-on's is in the line it is part of. */
+function LastMonth({ view, business, now }: Props) {
+  const { close, host } = business.standing;
+  const line = view.cases.find((other) => other.id === host)?.terms.line ?? business.terms.line;
+  const closed = view.month - 1;
+  const recent = close !== null && close.month === closed;
+  const report = useAsk((engine) => engine.profitability({ dimension: 'line', span: 'month' }), recent ? line : '', 0);
+  if (!close) return null;
+  const reason = reasonText(close.reason);
+  return (
+    <Panel title={`Its last month closed: ${monthNameAt(now, close.month)}`}>
+      <div className={table.stack}>
+        {recent ? (
+          <Await answer={report}>
+            {({ health }) => {
+              const row = health.find((entry) => entry.name === line);
+              return row ? (
+                <Figures label="Result of the month">
+                  <Figure label="Revenue" value={dollars(row.revenue)} />
+                  <Figure label="Its own costs" value={dollars(row.direct)} />
+                  {row.provision !== 0 ? <Figure label="Set aside for credit losses" value={dollars(row.provision)} /> : null}
+                  <Figure label="Its share of the bank’s common costs" value={dollars(row.allocated + row.overhead)} />
+                  <Figure label="Before tax" value={dollars(row.pretax)} />
+                  <Figure label="After tax" value={dollars(row.net)} />
+                  <Figure label="People" value={peopleText(close.people)} />
+                </Figures>
+              ) : (
+                <p className={table.muted}>Nothing was earned or spent on it.</p>
+              );
+            }}
+          </Await>
+        ) : (
+          <p className={table.muted}>Nothing has been booked for it since.</p>
+        )}
+        {host !== null ? <p className={table.muted}>{`Its figures are kept with ${lineName(line)}, of which it is a part. The amounts above are for the whole.`}</p> : null}
+        {reason ? <p className={table.muted}>{`Why it took no new business: ${reason}`}</p> : null}
+      </div>
+    </Panel>
+  );
+}
+
+export function Head({ view, business, now }: Props) {
+  const stage = stageOf(business);
+  const next = nextOf(business, view.month);
+  const line = business.terms.line;
+  const host = view.cases.find((other) => other.id === business.standing.host);
+  return (
+    <div className={styles.head}>
+      <h2>{lineName(line)}</h2>
+      <p className={table.muted}>{businessesUi.lines[line]?.what}</p>
+      <Panel title="Where it stands">
+        <Figures className={NOTED}>
+          <Figure label="Stage" value={stage.name}>
+            {stage.says}
+          </Figure>
+          <Figure label="Owner" value={businessesUi.owners[ownerOf(view, line)].name}>
+            {host ? (
+              <span>
+                Part of{' '}
+                <a className={styles.link} href={pageLink(host.id)}>
+                  {lineName(host.terms.line)}
+                </a>
+              </span>
+            ) : (
+              businessesUi.owners[ownerOf(view, line)].says
+            )}
+          </Figure>
+          <Figure label="Way into it" value={businessesUi.routes[business.terms.route.mode]} />
+          <Figure label="Next date" value={!next || next.month === null ? 'None' : monthNameAt(now, next.month)}>
+            {next?.what}
+          </Figure>
+        </Figures>
+      </Panel>
+    </div>
+  );
+}
+
+function Page(props: Props) {
+  const { business } = props;
+  const name = lineName(business.terms.line);
+  const bank = useGame((s) => s.shell?.bankName);
+  // The browser's tab names the business once it is read.
+  useEffect(() => {
+    if (bank) document.title = `${name}, Businesses – ${bank} – De Novo`;
+  }, [name, bank]);
+  const Family = FAMILY_PANELS[business.terms.line];
+  return (
+    <>
+      <Head {...props} />
+      <div className={styles.columns}>
+        <div className={styles.column}>
+          <Answers {...props} />
+          <LastMonth {...props} />
+        </div>
+        <Waits {...props} />
+      </div>
+      {Family ? <Family view={props.view} business={business} /> : null}
+      <p>
+        <a className={styles.link} href={`#${activePath}`}>
+          All of the bank’s businesses
+        </a>{' '}
+        <a className={styles.link} href={catalogLink(business.terms.line)}>
+          Its line in the catalog
+        </a>
+      </p>
+    </>
+  );
+}
+
+export function BusinessPage() {
+  const { id } = useParams({ from: '/play/businesses/line/$id' });
+  const view = useView((engine) => engine.businesses(), []);
+  const now = useGame((s) => s.shell)?.month;
+  const business = view?.cases.find((c) => String(c.id) === id);
+  return (
+    <div className={styles.page}>
+      {!view || !now ? (
+        <p role="status">Reading the business.</p>
+      ) : business ? (
+        <Page view={view} business={business} now={now} />
+      ) : (
+        <Panel title="No such business">
+          <p className={table.muted}>
+            The bank has no business at this address.{' '}
+            <a className={styles.link} href={`#${activePath}`}>
+              Go to the bank’s businesses
+            </a>
+          </p>
+        </Panel>
+      )}
+    </div>
+  );
+}

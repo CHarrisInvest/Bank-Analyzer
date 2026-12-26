@@ -243,6 +243,13 @@ export function createHost(options: HostOptions): EngineApi & {
       return { result, snapshot: result.ok || prior !== state.governance ? changed() : snapshot() };
     },
     briefing:()=>briefing(whole()),
+    businesses: () => engine.businesses(whole()),
+    profitability: (request) => engine.profitability(whole(), request),
+    entityStatements: (id, span, to) => engine.entityStatements(whole(), id, span, to),
+    shocks: () => engine.shocks(whole()),
+    industryBusinesses: () => engine.industryBusinesses(whole()),
+    loanMarket: () => engine.loanMarket(whole()),
+    insurerCover: (id, layer) => engine.insurerCover(whole(), id, layer),
     organization:()=>engine.organization(whole()),
     instruments:()=>engine.instruments(whole()),
     distributions:()=>engine.distributions(whole()),

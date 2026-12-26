@@ -8,7 +8,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { ChangeList } from '../components/ChangeList';
 import type { RecapPoint } from '../engine/api';
 import { AREA_NAMES, alertText, monthName, monthShort, STOP_TEXT } from '../labels';
-import { SECTIONS, sectionOf } from '../sections';
+import { SECTIONS, isUnder, sectionOf } from '../sections';
 import { useGame } from '../state/game';
 import styles from './Shell.module.css';
 
@@ -88,9 +88,9 @@ export function Shell() {
   // The browser tab and its history name the page that is open.
   useEffect(() => {
     if (!bankName) return;
-    const tab = section?.tabs.find((t) => t.to === pathname);
+    const tab = section?.tabs.find((t) => isUnder(t, pathname));
     const page = section ? (tab && section.tabs.length > 1 ? `${tab.label}, ${section.label}` : section.label) : '';
-    document.querySelector('main nav a[aria-current="page"]')?.scrollIntoView({block:'nearest',inline:'nearest'});
+    document.querySelector('main nav a[aria-current]')?.scrollIntoView({block:'nearest',inline:'nearest'});
     document.title = [page, bankName, APP_NAME].filter(Boolean).join(' – ');
     return () => {
       document.title = APP_NAME;
@@ -186,7 +186,7 @@ export function Shell() {
             {section.tabs.length > 1 ? (
               <nav aria-label={`${section.label} pages`} className={styles.tabs}>
                 {section.tabs.map((tab) => (
-                  <a key={tab.to} href={`#${tab.to}`} className={cx(styles.tab, pathname === tab.to && styles.tabCurrent)} aria-current={pathname === tab.to ? 'page' : undefined}>
+                  <a key={tab.to} href={`#${tab.to}`} className={cx(styles.tab, isUnder(tab, pathname) && styles.tabCurrent)} aria-current={pathname === tab.to ? 'page' : isUnder(tab, pathname) ? 'true' : undefined}>
                     {tab.label}
                   </a>
                 ))}

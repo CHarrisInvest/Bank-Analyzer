@@ -92,6 +92,7 @@ export {
   type PlayerDefaults,
 } from './player';
 export { BUSINESS_MODELS, CHARTERS, newGameConfig, newGameConfigSchema, type BusinessModel, type Charter, type NewGameConfig } from './new-game';
+export { businessesUi, businessesUiSchema, type BusinessesUiConfig } from './businesses-ui';
 export { guidanceConfig, guidanceConfigSchema, type GuidanceConfig } from './guidance';
 export {
   ECONOMIC_VOLATILITIES,

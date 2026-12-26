@@ -50,6 +50,7 @@ import { titledLoans } from '../bank/loan-book';
 import type { GameState } from '../game/state';
 import type { RegionalModel } from '../regional/model';
 import { exposure, liquidity, powers, profile, readiness } from './powers';
+import { standing } from './standing';
 
 import { leafOf, type ChartOfAccounts } from '../accounting/coa';
 import { periodRecord, type Ledger } from '../accounting/ledger';
@@ -713,6 +714,8 @@ export function businessView(
         exposure: exposure(c.terms.route),
         constraints,
         bars,
+        // One shape for every line: what bars it, its next date and its last close.
+        standing: standing(catalog, regional, state, c),
       };
     }),
     events: book.events,

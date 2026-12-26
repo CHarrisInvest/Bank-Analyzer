@@ -1,0 +1,140 @@
+/**
+ * Where a business stands, in one shape for every line: what bars it, whether its opening is paid for, whether it has
+ * finished, its next date and its last close. A read model for the screens alone (Stage 35): nothing in the month reads it.
+ */
+import type { BusinessCase } from '@denovo/config';
+import type { Catalog } from '../bank/catalog';
+import type { GameState } from '../game/state';
+import type { RegionalModel } from '../regional/model';
+import { downFor, interrupted } from '../shocks/interrupted';
+import { licenseExpiry } from './agency';
+import { deskAt, deskDone, openingPaid, woundDown } from './companies';
+import { AGREEMENTS, agreedUntil, barsNow } from './lifecycle';
+import { profile } from './powers';
+
+export interface NextDate {
+  readonly what: 'filing' | 'review' | 'opening' | 'license' | 'agreement';
+  /** The month of the game it falls in. */
+  readonly month: number;
+  /** Whose review it is; null for any other date. */
+  readonly review: BusinessCase['reviews'][number]['kind'] | null;
+}
+/** The last month a business closed. Money in cents. */
+export interface LastClose {
+  readonly month: number;
+  /** What stopped it from taking new business in that month, as its line records it; empty where nothing did, or where its line keeps no such word. */
+  readonly reason: string;
+  readonly people: number;
+  readonly unpaid: number;
+  /** Whether the bank's systems and its compliance programs carry it; null for a line that does not ask. */
+  readonly systems: boolean | null;
+  readonly compliance: boolean | null;
+}
+export interface Standing {
+  readonly bars: readonly string[];
+  /** The opening cost is paid, so there is a desk, or it is part of one. */
+  readonly opened: boolean;
+  /** Refused, withdrawn, or wound down with nobody left to serve. */
+  readonly finished: boolean;
+  /** The business at work whose desk an add-on is part of, by its number. */
+  readonly host: number | null;
+  /** Nothing new is taken this month, for a failure of the bank's own or of a company it relies on, named in `down`. */
+  readonly interrupted: boolean;
+  readonly down: readonly string[];
+  readonly next: NextDate | null;
+  readonly close: LastClose | null;
+}
+
+/** What the lines' own closes have in common. */
+interface Close {
+  readonly month: number;
+  readonly reason?: string;
+  readonly evidence?: { readonly reason: string };
+  readonly input?: { readonly reason?: string };
+  readonly seats?: number;
+  readonly processors?: number;
+  readonly team?: { readonly producers: number; readonly support: number; readonly managers: number };
+  readonly book?: { readonly people?: number };
+  readonly unpaid?: number;
+  readonly technology?: boolean;
+  readonly compliance?: boolean;
+}
+
+function lastClose(state: GameState, id: number): LastClose | null {
+  const close = (state.mortgages?.find((desk) => desk.id === id)?.history.at(-1) ?? deskAt(state.entityBooks, id)?.history.at(-1)) as Close | undefined;
+  if (!close) return null;
+  const { team } = close;
+  return {
+    month: close.month,
+    reason: close.reason ?? close.evidence?.reason ?? close.input?.reason ?? '',
+    people: team ? team.producers + team.support + team.managers : (close.seats ?? close.processors ?? close.book?.people ?? 0),
+    unpaid: close.unpaid ?? 0,
+    systems: close.technology ?? null,
+    compliance: close.compliance ?? null,
+  };
+}
+
+/** When its license or its agreement with an outside company runs out, as signed or as renewed since; null for a line that has neither. */
+function runsOut(state: GameState, c: BusinessCase): NextDate | null {
+  const { terms } = c;
+  if (terms.agency || terms.insurer || terms.titleCompany) return { what: 'license', month: licenseExpiry(c, state.meta.monthIndex), review: null };
+  const agreement = (month: number | undefined): NextDate | null => (month === undefined ? null : { what: 'agreement', month, review: null });
+  if (AGREEMENTS.some((key) => terms[key])) return agreement(agreedUntil(state, c));
+  if (terms.merchant) return agreement(state.entityBooks?.services?.desks.find((desk) => desk.id === c.id)?.history.at(-1)?.merchant?.carry.expires ?? terms.merchant.expires);
+  return agreement((terms.ndfi ?? terms.abl ?? terms.warehouse ?? terms.correspondent ?? terms.trust ?? terms.wealth ?? terms.issuing ?? terms.cards ?? terms.lease?.vendor)?.expires);
+}
+
+function nextDate(state: GameState, c: BusinessCase): NextDate | null {
+  const month = state.meta.monthIndex;
+  const waiting = c.reviews.filter((review) => review.granted === null).sort((a, b) => a.due - b.due)[0];
+  switch (c.status) {
+    case 'queued':
+      return { what: 'filing', month, review: null };
+    case 'review':
+      return waiting ? { what: 'review', month: waiting.due, review: waiting.kind } : null;
+    case 'building':
+      return c.earliest === null ? null : { what: 'opening', month: Math.max(month, c.earliest), review: null };
+    case 'effective':
+    case 'suspended': {
+      const filed = c.relicensing?.at(-1);
+      const ends = runsOut(state, c);
+      return filed?.granted === null && (!ends || filed.due <= ends.month || ends.month < month) ? { what: 'review', month: filed.due, review: 'license' } : ends;
+    }
+    default:
+      return null;
+  }
+}
+
+/** The business whose desk an add-on is part of: an add-on of an add-on works on the first one's. */
+function hostOf(catalog: Catalog, state: GameState, c: BusinessCase): BusinessCase | undefined {
+  const { addonOf } = profile(catalog, c.terms.line);
+  const host = addonOf ? state.businesses.cases.findLast((other) => other.terms.line === addonOf && other.effective !== null) : undefined;
+  return host && (hostOf(catalog, state, host) ?? host);
+}
+
+/**
+ * Whether nothing of it is left: refused, withdrawn, or wound down. A service of treasury management ends with the month it is
+ * told to; one of the trust department keeps its clients until the department has none.
+ */
+function finished(state: GameState, c: BusinessCase, host: BusinessCase | undefined): boolean {
+  const month = state.meta.monthIndex;
+  if (c.status === 'refused' || c.status === 'cancelled' || woundDown(state, c, month)) return true;
+  if (c.status !== 'runoff' || state.entityBooks?.children.some((child) => child.scope === c.id)) return false;
+  if (!openingPaid(state, c)) return true;
+  return host ? !host.terms.trust || finished(state, host, undefined) : deskDone(state, c, month);
+}
+
+export function standing(catalog: Catalog, regional: RegionalModel | null, state: GameState, c: BusinessCase): Standing {
+  const host = hostOf(catalog, state, c);
+  const done = finished(state, c, host);
+  return {
+    bars: done ? [] : [...new Set(barsNow(catalog, regional, state, c))],
+    opened: openingPaid(state, c),
+    finished: done,
+    host: host?.id ?? null,
+    interrupted: c.effective !== null && !done && interrupted(state, c.id),
+    down: done ? [] : downFor(state, c.id),
+    next: done ? null : nextDate(state, c),
+    close: lastClose(state, host?.id ?? c.id),
+  };
+}

@@ -1,10 +1,11 @@
 import type { DecisionPatch, DecisionsView } from '@denovo/sim';
 import { Checkbox, Panel, formatMoney, formatMoneyFull, formatPercent } from '@denovo/ui';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { DecisionPage } from '../components/DecisionPage';
 import { BENCHMARK_NAMES, LOAN_FAMILY_NAMES } from '../labels';
 import { useDecision, useDraft } from '../state/use-decision';
 import { useView } from '../state/use-view';
+import { OpensWith } from './businesses/OpensWith';
 import table from './decision-table.module.css';
 import styles from './LoanProducts.module.css';
 
@@ -44,7 +45,7 @@ function termText(term: Product['term']): string {
   return `Repaid over ${span(term.months)}`;
 }
 
-function standing(product: Product, adding: boolean, stopping: boolean): string {
+function standing(product: Product, adding: boolean, stopping: boolean): ReactNode {
   if (stopping) return 'Stops when applied';
   if (adding) return `Offered ${span(product.toAdd.leadMonths)} after it is applied`;
   switch (product.status) {
@@ -55,7 +56,11 @@ function standing(product: Product, adding: boolean, stopping: boolean): string 
     case 'available':
       return 'Not offered';
     case 'business':
-      return `Opens with the ${product.waitsFor ?? ''} business`;
+      return (
+        <>
+          Opens with the <OpensWith product={product.id} name={product.waitsFor ?? ''} /> business
+        </>
+      );
     case 'program':
       return `Comes through ${product.waitsFor ?? 'a partner'}, under Programs`;
     case 'approval':
