@@ -41,15 +41,20 @@ export function readable({ kind, choices, decimals = 0 }: LaunchField, value: un
 
 const bound = ({ kind }: LaunchField, value: number): string =>
   kind === 'money' ? (value < 1e8 ? dollars(value) : formatMoney(value / 100)) : kind === 'percent' ? `${asPercent(value)}%` : value.toLocaleString('en-US');
-/** What may be typed: "Between 10% and 25%". */
-export const rangeText = (field: LaunchField): string => (field.min === undefined || field.max === undefined ? '' : `Between ${bound(field, field.min)} and ${bound(field, field.max)}`);
+/** What may be typed: "Between 1 and 60", or with the side held at the usual and why: "From $100,000, what is usual for a team of 2, to $100M". */
+export function rangeText(field: LaunchField): string {
+  const { min, max, hold, because } = field;
+  if (min === undefined || max === undefined) return '';
+  if (!hold) return `Between ${bound(field, min)} and ${bound(field, max)}`;
+  return hold === 'most' ? `From ${bound(field, min)} to ${bound(field, max)}, ${because ?? ''}` : `From ${bound(field, min)}, ${because ?? ''}, to ${bound(field, max)}`;
+}
 export const suffixOf = ({ kind }: LaunchField): string | undefined => ({ percent: '%', months: 'months', until: 'months', multiple: 'times', bps: 'bps' } as Partial<Record<LaunchField['kind'], string>>)[kind];
 
 /** What a field holds, as the terms write it, or what is wrong with it. */
 export function readTerm(field: LaunchField, text: string, now: number): { readonly value: TermValue } | { readonly problem: string } {
   const { kind, min = -Infinity, max = Infinity } = field;
   const figure = Number(text.replace(/[\s,$%]/g, ''));
-  const problem = `Enter ${kind === 'money' ? 'an amount' : ['count', 'months', 'until'].includes(kind) ? 'a whole number' : 'a figure'} ${rangeText(field).replace(/^B/, 'b')}.`;
+  const problem = `Enter ${kind === 'money' ? 'an amount' : ['count', 'months', 'until'].includes(kind) ? 'a whole number' : 'a figure'} ${rangeText(field).replace(/^./, (first) => first.toLowerCase())}.`;
   if (text.trim() === '' || !Number.isFinite(figure)) return { problem };
   // A percent is typed to its thousandth, and money to the cent.
   const value = kind === 'money' ? Math.round(figure * 100) : kind === 'percent' ? Math.round(figure * 1e4) / 1e6 : figure;
@@ -72,6 +77,8 @@ export function factText(fact: { readonly says: string; readonly value: unknown 
   return says
     .replace('{until}', () => monthNameAt(now, Number(value)))
     .replace('{money}', () => dollars(Number(value)))
+    .replace('{percent}', () => `${asPercent(Number(value))}%`)
+    .replace('{number}', () => Number(value).toLocaleString('en-US'))
     .replace('{count}', () => String((value as readonly unknown[]).length))
     .replace('{mix}', mix);
 }

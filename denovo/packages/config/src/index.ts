@@ -96,7 +96,8 @@ export { businessesUi, businessesUiSchema, type BusinessesUiConfig } from './bus
 export { businessOrdersUi, businessOrdersUiFrom, businessOrdersUiSchema, type BusinessOrdersUi } from './business-orders-ui';
 export { businessCatalogUi, businessCatalogUiFrom, businessCatalogUiSchema, type BusinessCatalogUi, type SizeAdvice } from './business-catalog-ui';
 export { companyKey, companyName, launchTerms, launchTermsSchema, type LaunchTermsConfig } from './launch-terms';
-export { companiesLike, factsOf, fieldsOf, handoverFields, handoverHolds, handoverOf, launchFieldsFrom, launchFieldsSchema, launchForm, termAt, termsHold, withTerm, type LaunchField, type TermValue } from './launch-fields';
+export { leastTeam, usualRoute, type LaunchRoute } from './launch-usual';
+export { beyondUsual, companiesLike, factsOf, fieldsOf, handoverFacts, handoverFields, handoverHolds, handoverOf, launchFieldsFrom, launchFieldsSchema, launchForm, termAt, termsHold, usualAt, withTerm, type LaunchField, type TermValue } from './launch-fields';
 export { figureAt, fillText, guidanceConfig, guidanceConfigSchema, guidanceFrom, type GuidanceConfig, type GuidanceTopic } from './guidance';
 export {
   ECONOMIC_VOLATILITIES,

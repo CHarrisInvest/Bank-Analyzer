@@ -1,9 +1,11 @@
 /** The terms of a launch as fields: the plain form of every line, drawn from `ui/launch-fields.json` (12_business_lines.md §1). */
-import { fieldsOf, launchForm, termAt, termsHold, withTerm, type BusinessTerms, type LaunchField, type TermValue } from '@denovo/config';
+import { fieldsOf, launchForm, termAt, termsHold, withTerm, type BusinessTerms, type LaunchField, type TermValue, type factsOf } from '@denovo/config';
+import type { MonthRef } from '@denovo/sim';
 import { Checkbox, Field, Select } from '@denovo/ui';
 import { NumberField } from '../../components/NumberField';
+import table from '../decision-table.module.css';
 import styles from './Businesses.module.css';
-import { choicesOf, chosen, rangeText, readTerm, suffixOf, typed } from './launch-words';
+import { choicesOf, chosen, factText, rangeText, readTerm, suffixOf, typed } from './launch-words';
 
 /** What the player has changed of a proposal, by the place in the terms: a figure as it is typed, anything else as the terms write it. */
 export type Changes = Readonly<Record<string, TermValue>>;
@@ -18,9 +20,9 @@ export interface Draft {
 export function drawUp(proposed: BusinessTerms, changes: Changes, now: number): Draft {
   let terms = proposed;
   const problems: Record<string, string> = {};
-  // One change may bring or take away another field, so each is looked for in the terms as they stand by then.
+  // One change may bring or take away another field, and move its bounds: each is looked for in the terms as they stand by then, the team before what it costs.
   for (const { path } of launchForm.fields) {
-    const change = changes[path], field = change === undefined ? undefined : fieldsOf(terms).find((one) => one.path === path);
+    const change = changes[path], field = change === undefined ? undefined : fieldsOf(terms, proposed).find((one) => one.path === path);
     if (change === undefined || !field) continue;
     const read = isFigure(field) ? readTerm(field, String(change), now) : { value: change };
     if ('problem' in read) problems[path] = read.problem;
@@ -74,6 +76,20 @@ export function TermFields({ fields, explain, ...rest }: TermsProps) {
           <Term field={field} {...rest} />
         </div>
       ))}
+    </div>
+  );
+}
+
+/** What stands beside the fields: with `given`, what is not the player's to decide and follows from the terms; otherwise what signing states. */
+export function Facts({ facts, now, given = false }: { readonly facts: ReturnType<typeof factsOf>; readonly now: MonthRef; readonly given?: boolean }) {
+  return (
+    <div className={table.stack}>
+      {given ? <p className={table.muted}>Nobody can choose these: they are what is usual, and follow the terms above.</p> : null}
+      <ul className={table.plainText}>
+        {facts.map((fact) => (
+          <li key={fact.path}>{factText(fact, now)}</li>
+        ))}
+      </ul>
     </div>
   );
 }

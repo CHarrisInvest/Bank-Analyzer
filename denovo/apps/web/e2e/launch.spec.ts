@@ -48,7 +48,7 @@ test('starts a business by its steps, takes the order back, signs it again and p
   }
   const share = terms.getByLabel('Share of the income the bank keeps');
   await share.fill('120');
-  await expect(terms.getByRole('alert')).toHaveText('Enter a figure between 1% and 99%.');
+  await expect(terms.getByRole('alert')).toHaveText('Enter a figure from 1% to 60%, the usual share.');
   await expect(next(page, 'approvals and dates')).toBeDisabled();
   await share.fill('30');
   await expect(terms.getByRole('alert')).toHaveCount(0);
@@ -56,7 +56,7 @@ test('starts a business by its steps, takes the order back, signs it again and p
   const reach = guide(page).getByRole('region', { name: 'What it must reach' });
   await expect(reach).toContainText('Reckoned by the line’s own study on your terms');
   const at30 = await reach.innerText();
-  await share.fill('90');
+  await share.fill('60');
   await expect.poll(() => reach.innerText()).not.toBe(at30);
   await terms.getByRole('button', { name: 'Go back to the terms proposed' }).press('Enter');
   await expect(share).toHaveValue('60');
@@ -200,4 +200,34 @@ test('keeps the word of a withdrawal on the launch screen when the proposal was 
   await expect(said).toBeFocused();
   // The steps are there again, from the first.
   await expect(page.getByRole('group', { name: 'Way to start' })).toBeVisible();
+});
+
+test('signs for no less than is usual, says why at the field, and tells what nobody can choose', async ({ page }) => {
+  await openBusinesses(page, 'atWork');
+  await go(page, '#/play/businesses/start/treasury?way=liftout');
+  await next(page, 'terms').click();
+  const terms = page.getByRole('region', { name: 'Terms', exact: true }), signing = terms.getByLabel('Signing payments');
+  const given = terms.getByRole('region', { name: 'What comes with these terms' });
+  await expect(given).toContainText('Customers expected to follow the team: 20.');
+  await expect(terms.getByLabel(/^Customers/)).toHaveCount(0);
+  await expect(signing).toHaveValue('50,000');
+  await expect(signing).toHaveAccessibleDescription('From $50,000, what is usual for a team of 1, to $100M');
+  // Too little, and why.
+  await signing.fill('0');
+  await expect(terms.getByRole('alert')).toHaveText('Enter an amount from $50,000, what is usual for a team of 1, to $100M.');
+  await expect(next(page, 'approvals and dates')).toBeDisabled();
+  await signing.fill('60,000');
+  await expect(terms.getByRole('alert')).toHaveCount(0);
+  await expect(next(page, 'approvals and dates')).toBeEnabled();
+  // A larger team costs more and brings more: what was enough for one is not for two.
+  await terms.getByLabel('People who bring in the business').fill('2');
+  await expect(terms.getByRole('alert')).toHaveText('Enter an amount from $100,000, what is usual for a team of 2, to $100M.');
+  await expect(terms.getByLabel('Pay promised to the team')).toHaveValue('200,000');
+  await expect(given).toContainText('Customers expected to follow the team: 40.');
+  await signing.fill('100,000');
+  for (const step of ['approvals and dates', 'projection', 'review and sign']) await next(page, step).click();
+  await expect(page.getByRole('region', { name: 'What you sign' }).getByRole('row', { name: /^People who bring in the business 2 ?Yours, in place of 1$/ })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'What you sign' }).getByRole('row', { name: 'Signing payments $100,000', exact: true })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'What comes with these terms' })).toContainText('20% of those who would follow are expected to stay where they are.');
+  await plain(page);
 });

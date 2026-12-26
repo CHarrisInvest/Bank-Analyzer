@@ -4,6 +4,7 @@ import { authority, businessCommandSchema, type BusinessCommand, type BusinessTe
 import { bankConfig, type BankConfig } from './bank';
 import { figureAt } from './guidance';
 import { companyKey, companyName } from './launch-terms';
+import { leastTeam, usualRoute } from './launch-usual';
 import { ConfigError, parseConfig, versioned } from './parse';
 
 const sentence = z.string().min(1);
@@ -26,11 +27,17 @@ const fieldSchema = z.strictObject({
   /** Both ends allowed, in what the terms hold; for `until`, months from now. A figure a config file holds is named by its place. */
   min: bound.optional(),
   max: bound.optional(),
+  /**
+   * The side held at the usual, where the game asks no price for going further: `least` of a cost or a delay, `most` of what others
+   * pay the bank, `team` of the people a desk cannot open without. `because` says what the usual is; `{team}` is the team chosen.
+   */
+  hold: z.enum(['least', 'most', 'team']).optional(),
+  because: sentence.optional(),
   decimals: z.int().min(0).max(3).optional(),
   /** By value of the terms, what the player reads. */
   choices: z.record(z.string().min(1), sentence).optional(),
   ...scope,
-}).refine((field) => (field.kind === 'choice') === !!field.choices && ['choice', 'yesNo', 'company'].includes(field.kind) === (field.min === undefined || field.max === undefined), 'A choice has its words, and a figure its bounds');
+}).refine((field) => !!field.hold === !!field.because, 'A side held at the usual says what that is').refine((field) => (field.kind === 'choice') === !!field.choices && ['choice', 'yesNo', 'company'].includes(field.kind) === (field.min === undefined || field.max === undefined), 'A choice has its words, and a figure its bounds');
 
 /**
  * The terms of a launch as a form (12_business_lines.md §1; Stage 35, B2): which parts of a proposal the player may change,
@@ -48,14 +55,16 @@ export const launchFieldsSchema = versioned(1, {
   /** Why no figure of other banks is shown beside a term. */
   peers: sentence,
   fields: z.array(fieldSchema).min(1),
-  /** What the player states by signing: `{until}`, `{money}`, `{count}` and `{mix}` stand for the value. */
-  facts: z.array(z.strictObject({ paths: z.array(path).min(1), says: sentence, ...scope })).min(1),
+  /** What the player states by signing: `{until}`, `{money}`, `{percent}`, `{number}`, `{count}` and `{mix}` stand for the value. `given`: it is not the player's to decide, and follows from the terms. */
+  facts: z.array(z.strictObject({ paths: z.array(path).min(1), says: sentence, given: z.literal(true).optional(), ...scope })).min(1),
   /** Names that are the partner's own wherever the bank enters with one. */
   linked: z.array(path),
   /** Parts another part fixes. */
   hidden: z.array(path),
   /** What an agency sells, by product. */
   mix: z.record(line, sentence),
+  /** What is said of terms better than the usual, which no field of the form allows. */
+  beyond: sentence,
   /** What is said where each term is within its bounds and the schema still refuses them together. */
   together: sentence,
 }).superRefine((form, ctx) => {
@@ -90,7 +99,16 @@ export function termAt(terms: BusinessTerms, at: string): unknown {
 }
 const put = (tree: Tree, [key = '', ...rest]: readonly string[], value: unknown): Tree => ({ ...tree, [key]: rest.length ? put(tree[key] as Tree, rest, value) : value });
 
-/** The terms with one of them changed, and with it whatever must say the same: a partner's name wherever the agreement names it, and what the bank is paid for card spending. */
+const teamOf = ({ route }: BusinessTerms): number | undefined => ('producers' in route ? route.producers : undefined);
+/** What is usual at a place, for the team these terms have: of the way in by the reference terms, and of the team itself and the agreement as the game proposed them. */
+export const usualAt = (terms: BusinessTerms, proposed: BusinessTerms, at: string): unknown =>
+  termAt(at.startsWith('route.') && at !== 'route.producers' && terms.route.mode === proposed.route.mode ? { ...proposed, route: usualRoute(bankConfig, terms.line, terms.route.mode, teamOf(terms)) ?? proposed.route } : proposed, at);
+
+/**
+ * The terms with one of them changed, and with it whatever goes with it: a partner's name wherever the agreement names it, what the
+ * bank is paid for card spending, and what is usual for a team of another size (its costs and the customers it brings). A cost the
+ * player has raised is set again after the team.
+ */
 export function withTerm(terms: BusinessTerms, at: string, value: TermValue): BusinessTerms {
   // Cash back has a rate, and the other rewards have none.
   if (at === 'issuing.policy.reward.kind') return put(terms, ['issuing', 'policy', 'reward'], value === 'cash' ? { kind: value, rate: launchForm.fields.find((field) => field.path === 'issuing.policy.reward.rate')?.min } : { kind: value }) as BusinessTerms;
@@ -99,18 +117,43 @@ export function withTerm(terms: BusinessTerms, at: string, value: TermValue): Bu
     const was = termAt(next, same);
     if (typeof was === 'string') next = put(next, same.split('.'), value) as BusinessTerms;
   }
+  if (at === 'route.producers') next = { ...next, route: { ...next.route, ...teamCosts(usualRoute(bankConfig, terms.line, terms.route.mode, Number(value))) } as BusinessTerms['route'] };
   if (at === 'cards.bps' && next.route.mode === 'partner') next = put(next, ['route', 'bankShare'], Number(value) / 10_000) as BusinessTerms;
   return next;
 }
 
 const shownFor = ({ line: id, route }: BusinessTerms, part: Pick<Raw, keyof typeof scope>): boolean => (!part.lines || part.lines.includes(id)) && !part.except?.includes(id) && (!part.ways || part.ways.includes(route.mode));
-/** The parts of these terms the player may change, in the form's order. */
-export const fieldsOf = (terms: BusinessTerms): readonly LaunchField[] => launchForm.fields.filter((field) => termAt(terms, field.path) !== undefined && shownFor(terms, field));
+/** What of a way in follows the size of the team. */
+const teamCosts = (route: BusinessTerms['route'] | null) =>
+  route?.mode === 'build' ? { platformCents: route.platformCents } : route?.mode === 'liftout' ? { signingCents: route.signingCents, guaranteesCents: route.guaranteesCents, portableClients: route.portableClients } : {};
+
+/** The bounds of a field for these terms: those of the form, with the side the owner holds at what is usual. Its `because` names the team. */
+function bounded(field: LaunchField, terms: BusinessTerms, proposed: BusinessTerms): LaunchField {
+  const { hold, because, ...open } = field, team = teamOf(terms) ?? 0;
+  if (!hold) return field;
+  const least = leastTeam(bankConfig, terms.line), usual = hold === 'team' ? least : Number(usualAt(terms, proposed, field.path));
+  if (hold === 'team' && least <= Number(field.min)) return open;
+  return { ...field, because: (because ?? '').replace('{team}', String(team)), ...(hold === 'most' ? { max: Math.min(Number(field.max), usual) } : { min: Math.max(Number(field.min), usual) }) };
+}
+/** The parts of these terms the player may change, in the form's order, each with its bounds for them. `proposed`: the terms the game drew up for this line and way. */
+export const fieldsOf = (terms: BusinessTerms, proposed: BusinessTerms): readonly LaunchField[] =>
+  launchForm.fields.filter((field) => termAt(terms, field.path) !== undefined && shownFor(terms, field)).map((field) => bounded(field, terms, proposed));
+
+/**
+ * The one check of the owner's rule (26 December 2026), whatever form drew the terms up: the places where they cost less than is
+ * usual, or claim more. Nothing where they may be signed. The game's own schema and rules allow more, and do not ask.
+ */
+export function beyondUsual(terms: BusinessTerms, proposed: BusinessTerms): readonly string[] {
+  const held = fieldsOf(terms, proposed).filter(({ hold, path: at, min = -Infinity, max = Infinity }) => hold && (Number(termAt(terms, at)) < min || Number(termAt(terms, at)) > max)).map((field) => field.path);
+  const given = launchForm.facts.filter((fact) => fact.given && shownFor(terms, fact)).flatMap((fact) => fact.paths).filter((at) => termAt(terms, at) !== usualAt(terms, proposed, at));
+  return [...held, ...given];
+}
+
 /** What signing these terms states beside them, each sentence once with the value it stands for. */
-export function factsOf(terms: BusinessTerms): readonly { readonly says: string; readonly path: string; readonly value: unknown }[] {
-  return launchForm.facts.filter((fact) => shownFor(terms, fact)).flatMap(({ paths, says }) => {
+export function factsOf(terms: BusinessTerms): readonly { readonly says: string; readonly path: string; readonly value: unknown; /** Whether it is not the player's to decide. */ readonly given: boolean }[] {
+  return launchForm.facts.filter((fact) => shownFor(terms, fact)).flatMap(({ paths, says, given = false }) => {
     const at = paths.find((one) => ![undefined, false].includes(termAt(terms, one) as undefined));
-    return at ? [{ says, path: at, value: termAt(terms, at) }] : [];
+    return at ? [{ says, path: at, value: termAt(terms, at), given }] : [];
   });
 }
 
@@ -130,7 +173,10 @@ export function handoverOf({ route, merchant, lease, wealth }: BusinessTerms): H
   const { counterparty, bankShare, setupCents } = route;
   return { counterparty, bankShare, setupCents, ...(merchant ? { merchant } : {}), ...(lease?.vendor ? { vendor: lease.vendor } : {}), ...(wealth ? { wealth } : {}) };
 }
-/** The fields of that part. */
-export const handoverFields = (terms: BusinessTerms): readonly LaunchField[] => fieldsOf(terms).filter(({ path: at }) => /^(route|merchant|wealth|lease\.vendor)\./.test(at));
+const anew = ({ path: at }: { readonly path: string }): boolean => /^(route|merchant|wealth|lease\.vendor)\./.test(at);
+/** The fields of that part, with the bounds of a launch: `proposed` are the terms the game drew up for the handover. */
+export const handoverFields = (terms: BusinessTerms, proposed: BusinessTerms): readonly LaunchField[] => fieldsOf(terms, proposed).filter(anew);
+/** What is told of that part beside its fields, as at a launch. */
+export const handoverFacts = (terms: BusinessTerms): ReturnType<typeof factsOf> => factsOf(terms).filter(anew);
 /** Whether a business may be handed over on these terms at all, whatever the bank: the game's own schema. */
 export const handoverHolds = (terms: BusinessTerms): boolean => businessCommandSchema.safeParse({ action: 'convert', id: 1, month: 0, ...handoverOf(terms) }).success;
