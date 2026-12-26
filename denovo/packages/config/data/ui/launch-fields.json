@@ -1300,6 +1300,90 @@
     },
     {
       "paths": [
+        "agency.book"
+      ],
+      "kind": "choice",
+      "label": "What it sells",
+      "what": "The kinds of cover it is licensed and appointed for, in parts of its new business.",
+      "affects": [
+        "What insurers pay it",
+        "How many customers bring how much premium"
+      ],
+      "risks": "It is settled as the agreement is signed, and a new license is always for the same kinds. Each kind pays a rate of its own.",
+      "choices": {
+        "homeBusiness": "Home, car and business insurance",
+        "life": "The same, and life insurance",
+        "health": "The same, and health insurance",
+        "everything": "Every kind, employee benefits too"
+      },
+      "lines": [
+        "agency",
+        "localAgency"
+      ]
+    },
+    {
+      "paths": [
+        "agency.book"
+      ],
+      "kind": "choice",
+      "label": "What it sells",
+      "what": "The cover it sells borrowers on the bank’s own loans.",
+      "affects": [
+        "What insurers pay it"
+      ],
+      "risks": "It is settled as the agreement is signed, and a new license is always for the same kinds.",
+      "choices": {
+        "credit": "Credit insurance",
+        "debt": "Debt cancellation",
+        "both": "Both, in equal parts"
+      },
+      "lines": [
+        "protection"
+      ]
+    },
+    {
+      "paths": [
+        "agency.alternate"
+      ],
+      "kind": "yesNo",
+      "label": "A second insurer",
+      "what": "Whether another insurer appoints it as well, and takes over the policies of the first if that one fails or leaves.",
+      "affects": [
+        "What happens if an insurer fails",
+        "What insurers pay for a large volume"
+      ],
+      "risks": "What insurers pay for volume is reckoned for each by itself, so two of them reach it later.",
+      "elects": true
+    },
+    {
+      "paths": [
+        "agency.alternate.carrier"
+      ],
+      "kind": "company",
+      "label": "The second insurer",
+      "what": "The other insurer whose policies it sells.",
+      "affects": [
+        "Who pays the claims"
+      ],
+      "risks": "The companies named are invented and stand for one of their kind."
+    },
+    {
+      "paths": [
+        "agency.alternate.share"
+      ],
+      "kind": "percent",
+      "label": "The second insurer’s part",
+      "what": "How much of its new business goes to the second insurer.",
+      "affects": [
+        "What insurers pay for a large volume",
+        "What is lost if an insurer fails"
+      ],
+      "risks": "The first insurer gets the rest.",
+      "min": 0.05,
+      "max": 0.5
+    },
+    {
+      "paths": [
         "arranger.trustee"
       ],
       "kind": "company",

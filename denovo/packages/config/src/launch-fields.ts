@@ -2,7 +2,8 @@ import { z } from 'zod';
 import raw from '../data/ui/launch-fields.json' with { type: 'json' };
 import { authority, businessCommandSchema, type BusinessCommand, type BusinessTerms } from './authority';
 import { bankConfig, type BankConfig } from './bank';
-import { followed, offersService, serviceAt, withService } from './families/brokerage-services';
+import { BOOK, bookOf, SECOND, withAgency } from './families/agency-terms';
+import { followed, offersService, serviceAt, withPart, withService } from './families/brokerage-services';
 import { figureAt } from './guidance';
 import { companyKey, companyName } from './launch-terms';
 import { leastTeam, usualRoute } from './launch-usual';
@@ -42,7 +43,7 @@ const fieldSchema = z.strictObject({
   /** A yes or no that puts a whole part into the agreement, as it is usually signed, or leaves it out. */
   elects: z.literal(true).optional(),
   ...scope,
-}).refine((field) => !field.elects || (field.kind === 'yesNo' && field.paths.every((one) => serviceAt(one)?.whole === one)), 'Only a part the agreement knows is put in or left out').refine((field) => !!field.hold === !!field.because, 'A side held at the usual says what that is').refine((field) => (field.kind === 'until') === !!field.ending, 'An agreement says what its end means').refine((field) => (field.kind === 'choice') === !!field.choices && ['choice', 'yesNo', 'company'].includes(field.kind) === (field.min === undefined || field.max === undefined), 'A choice has its words, and a figure its bounds');
+}).refine((field) => !field.elects || (field.kind === 'yesNo' && field.paths.every((one) => one === SECOND || serviceAt(one)?.whole === one)), 'Only a part the agreement knows is put in or left out').refine((field) => !!field.hold === !!field.because, 'A side held at the usual says what that is').refine((field) => (field.kind === 'until') === !!field.ending, 'An agreement says what its end means').refine((field) => (field.kind === 'choice') === !!field.choices && ['choice', 'yesNo', 'company'].includes(field.kind) === (field.min === undefined || field.max === undefined), 'A choice has its words, and a figure its bounds');
 
 /**
  * The terms of a launch as a form (12_business_lines.md §1; Stage 35, B2): which parts of a proposal the player may change,
@@ -107,6 +108,7 @@ type Tree = Readonly<Record<string, unknown>>;
 export type TermValue = string | number | boolean;
 /** What the terms say at a path; nothing where the line's agreement has no such part. */
 export function termAt(terms: BusinessTerms, at: string): unknown {
+  if (at === BOOK) return bookOf(terms);
   return at.split('.').reduce<unknown>((tree, key) => (tree !== null && typeof tree === 'object' && Object.hasOwn(tree, key) ? (tree as Tree)[key] : undefined), terms);
 }
 /** Where the terms say until when their agreement with outside companies runs, and what its end means for the line; undefined where they name no end. */
@@ -115,6 +117,7 @@ const put = (tree: Tree, [key = '', ...rest]: readonly string[], value: unknown)
 
 /** Whether the form has the field for these terms: what they hold, and what may be put into them. */
 const holds = (terms: BusinessTerms, { path: at, elects }: Pick<LaunchField, 'path' | 'elects'>): boolean => {
+  if (elects && at === SECOND) return !!terms.agency;
   const part = elects && serviceAt(at);
   return part ? offersService(terms, part) : termAt(terms, at) !== undefined;
 };
@@ -124,7 +127,7 @@ export const usualAt = (terms: BusinessTerms, proposed: BusinessTerms, at: strin
   // What is usual of a part the player put in is what it was put in with.
   const part = serviceAt(at);
   if (part && termAt(terms, part.whole) === undefined) return undefined;
-  return usualOf(terms, part ? withService(proposed, part.whole, true) : proposed, at);
+  return usualOf(terms, withPart(proposed, at), at);
 };
 const usualOf = (terms: BusinessTerms, proposed: BusinessTerms, at: string): unknown =>
   termAt(at.startsWith('route.') && at !== 'route.producers' && terms.route.mode === proposed.route.mode ? { ...proposed, route: usualRoute(bankConfig, terms.line, terms.route.mode, teamOf(terms)) ?? proposed.route } : proposed, at);
@@ -137,6 +140,7 @@ const usualOf = (terms: BusinessTerms, proposed: BusinessTerms, at: string): unk
 export function withTerm(terms: BusinessTerms, at: string, value: TermValue): BusinessTerms {
   // Cash back has a rate, and the other rewards have none.
   if (at === 'issuing.policy.reward.kind') return put(terms, ['issuing', 'policy', 'reward'], value === 'cash' ? { kind: value, rate: launchForm.fields.find((field) => field.path === 'issuing.policy.reward.rate')?.min } : { kind: value }) as BusinessTerms;
+  if (at === BOOK || at === SECOND) return withAgency(terms, at, value);
   if (serviceAt(at)?.whole === at) return withService(terms, at, value === true);
   let next = put(terms, at.split('.'), value) as BusinessTerms;
   if (at === 'route.counterparty') for (const same of launchForm.linked) {
@@ -145,6 +149,8 @@ export function withTerm(terms: BusinessTerms, at: string, value: TermValue): Bu
   }
   if (at === 'route.producers') next = { ...next, route: { ...next.route, ...teamCosts(usualRoute(bankConfig, terms.line, terms.route.mode, Number(value))) } as BusinessTerms['route'] };
   if (serviceAt(at)) next = followed(next);
+  // Both insurers appoint an agency for as long.
+  if (at === 'agency.appointmentEnd' && next.agency?.alternate) next = put(next, [...SECOND.split('.'), 'end'], value) as BusinessTerms;
   if (at === 'cards.bps' && next.route.mode === 'partner') next = put(next, ['route', 'bankShare'], Number(value) / 10_000) as BusinessTerms;
   return next;
 }

@@ -1,4 +1,4 @@
-import { bankConfig, bidFor } from '@denovo/config';
+import { bankConfig, bidFor, withService } from '@denovo/config';
 import type { Engine, EngineAssets, GameState, UnderwritingView } from '@denovo/sim';
 import { bench, terms as muniDealer } from '../../../packages/sim/bin/capital-markets';
 import { terms as communityDesk } from '../../../packages/sim/bin/community';
@@ -203,8 +203,22 @@ export const BUSINESS_GAMES = {
     const b = bankBench(bankConfig, true, assets);
     return { engine: b.engine, game: atWorkBesides(b.engine, b.play, b.working(), (view) => view.sales.length > 0 && view.offers.length > 1) };
   },
+  /** A bank with a trust department that settles estates, and an investment program that sweeps clients' cash into deposits, lends against their securities and sells them research. */
+  fiduciary: (assets) => {
+    const b = companyBench(bankConfig, true, assets);
+    const s = b.opening(), plain = need(b.engine.launchProposal(s, 'networking', 'partner')).terms;
+    const program = (['sweep', 'credit', 'research'] as const).reduce((terms, service) => withService(terms, `wealth.network.brokerage.${service}`, true), plain);
+    const ids = b.authorize(s, { id: 'trust', capital: 0, terms: need(b.engine.launchProposal(s, 'trust', 'build')).terms }, { id: 'networking', capital: 0, terms: program });
+    b.sign(s, b.batch(s, ...ids.map((id): [number, 'commit', number] => [id, 'commit', exposure(b.caseOf(s, id).terms.route)])));
+    b.play(s);
+    enter(b, s, ['estate', 'build']);
+    b.play(s, 6);
+    return { engine: b.engine, game: s };
+  },
 } satisfies Record<string, (assets: EngineAssets) => Played>;
 export type BusinessGame = keyof typeof BUSINESS_GAMES;
+/** Those played on data whose counties have clients for the businesses that serve them for a fee (`marketAssets(true)`): a save opens on the data it was made with alone. */
+export const WITH_CLIENTS: ReadonlySet<BusinessGame> = new Set<BusinessGame>(['fiduciary']);
 export interface Played {
   readonly engine: Engine;
   readonly game: GameState;
@@ -253,9 +267,9 @@ function stopped(assets: EngineAssets) {
   return { b, s, closings };
 }
 
-/** The data the browser tests serve with `{ markets: true }`, as the engine takes it. */
-export async function marketAssets(): Promise<EngineAssets> {
-  const files = buildMarketFixtureData();
+/** The data the browser tests serve with `{ markets: true }`, as the engine takes it; and with `{ clients: true }` beside that. */
+export async function marketAssets(clients = false): Promise<EngineAssets> {
+  const files = buildMarketFixtureData(clients);
   const data = await loadGameData((path) => {
     const file = files.get(path);
     if (!file) throw new Error(path);

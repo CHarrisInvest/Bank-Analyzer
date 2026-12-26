@@ -42,8 +42,7 @@ export function withService(terms: BusinessTerms, path: string, on: boolean): Bu
   const at = serviceAt(path), { wealth } = terms;
   if (!at || !wealth || !offersService(terms, at) || !!brokerProgram(wealth)?.[at.service] === on) return terms;
   const { service, side } = at, { rate, ltv } = launchTerms.terms.brokerage;
-  const rest: BrokerageContract = { ...(brokerProgram(wealth) ?? { policy: { rate, free: false, ltv }, supervised: true }) };
-  delete rest[service];
+  const rest = Object.fromEntries(Object.entries(brokerProgram(wealth) ?? { policy: { rate, free: false, ltv }, supervised: true }).filter(([key]) => key !== service)) as BrokerageContract;
   const brokerage: BrokerageContract = on ? Object.assign(rest, { [service]: USUAL[service] }) : rest;
   if (on && service === 'margin') {
     const options = rest.options ?? USUAL.options;
@@ -51,9 +50,16 @@ export function withService(terms: BusinessTerms, path: string, on: boolean): Bu
   }
   if (side === 'dealer') return { ...terms, wealth: { ...wealth, ...(wealth.dealer ? { dealer: { ...wealth.dealer, brokerage } } : {}) } };
   if (!wealth.network) return terms;
-  const { brokerage: _was, ...network } = wealth.network;
+  const network = { ...wealth.network };
+  delete network.brokerage;
   // A program with no service left is a plain one, which has no terms of this kind. A broker-dealer always has them.
   return { ...terms, wealth: { ...wealth, network: BROKER_SERVICES.some((one) => brokerage[one]) ? { ...network, brokerage } : network } };
+}
+/** The terms proposed with the part that a place in them is of, as it is usually signed: a program has terms for its services only once it offers one. */
+export function withPart(proposed: BusinessTerms, path: string): BusinessTerms {
+  const at = serviceAt(path);
+  if (at) return withService(proposed, at.whole, true);
+  return path.startsWith('wealth.network.brokerage.') && !brokerProgram(proposed.wealth) ? withService(proposed, 'wealth.network.brokerage.sweep', true) : proposed;
 }
 /** The terms with margin moved to the first month it may follow options, where a change of theirs has overtaken it. */
 export function followed(terms: BusinessTerms): BusinessTerms {
@@ -61,7 +67,4 @@ export function followed(terms: BusinessTerms): BusinessTerms {
   if (!wealth || !program || !options || !margin || margin.after >= options.after + brokerageConfig.lead) return terms;
   const brokerage = { ...program, margin: { ...margin, after: options.after + brokerageConfig.lead } };
   return { ...terms, wealth: { ...wealth, ...(wealth.dealer ? { dealer: { ...wealth.dealer, brokerage } } : wealth.network ? { network: { ...wealth.network, brokerage } } : {}) } };
-}
-function withoutMargin({ margin: _, ...rest }: BrokerageContract): BrokerageContract {
-  return rest;
 }

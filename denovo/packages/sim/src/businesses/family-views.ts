@@ -7,32 +7,36 @@ import type { BusinessCase, BusinessTerms } from '@denovo/config';
 import type { Catalog } from '../bank/catalog';
 import type { GameState } from '../game/state';
 import type { MarketModel } from '../markets/model';
+import type { RegionalModel } from '../regional/model';
+import { agencyDetail, agencyTeam, type AgencyTeam, type AgencyView } from './agency-view';
 import { trustDetail, trustTeam, type TrustTeam, type TrustView } from './trust-view';
 import { wealthDetail, wealthTeam, type WealthTeam, type WealthView } from './wealth-view';
 import { underwritingDetail, underwritingTeam, type UnderwritingTeam, type UnderwritingView } from './capital-markets-view';
 
 /** Each told from the rest by `family`. */
-export type FamilyView = UnderwritingView | TrustView | WealthView;
-export type FamilyTeam = UnderwritingTeam | TrustTeam | WealthTeam;
+export type FamilyView = UnderwritingView | TrustView | WealthView | AgencyView;
+export type FamilyTeam = UnderwritingTeam | TrustTeam | WealthTeam | AgencyTeam;
 
-type Detail = (c: Catalog, s: GameState, b: BusinessCase) => FamilyView | null;
+type Detail = (c: Catalog, s: GameState, b: BusinessCase, markets: MarketModel | null, regional: RegionalModel | null) => FamilyView | null;
 type Team = (c: Catalog, terms: BusinessTerms, s: GameState, markets: MarketModel | null) => FamilyTeam;
 /** By line of the catalog: a business the bank has. */
 const DETAILS: Readonly<Partial<Record<string, Detail>>> = {
   muniDealer: underwritingDetail, muniDealerCompany: underwritingDetail, investmentBank: underwritingDetail,
   trust: trustDetail, estate: trustDetail, custody: trustDetail, institutional: trustDetail, retirement: trustDetail, collective: trustDetail,
-  networking: wealthDetail, privateBanking: wealthDetail, ria: wealthDetail, advisory: wealthDetail,
+  networking: wealthDetail, privateBanking: wealthDetail, ria: wealthDetail, advisory: wealthDetail, brokerDealer: wealthDetail,
+  protection: agencyDetail, localAgency: agencyDetail, limitedAgency: agencyDetail, agency: agencyDetail,
 };
 /** By line of the catalog: what the people of a launch cost and can do. */
 const TEAMS: Readonly<Partial<Record<string, Team>>> = {
   muniDealer: underwritingTeam, muniDealerCompany: underwritingTeam, investmentBank: underwritingTeam,
   trust: trustTeam, estate: trustTeam, custody: trustTeam, institutional: trustTeam, retirement: trustTeam, collective: trustTeam,
-  networking: wealthTeam, privateBanking: wealthTeam, ria: wealthTeam, advisory: wealthTeam,
+  networking: wealthTeam, privateBanking: wealthTeam, ria: wealthTeam, advisory: wealthTeam, brokerDealer: wealthTeam,
+  protection: agencyTeam, localAgency: agencyTeam, limitedAgency: agencyTeam, agency: agencyTeam,
 };
 
 /** Null where the bank has no such business, its line has no view of its own, or it is not set up yet. */
-export function familyView(c: Catalog, s: GameState, id: number): FamilyView | null {
+export function familyView(c: Catalog, s: GameState, id: number, markets: MarketModel | null, regional: RegionalModel | null): FamilyView | null {
   const b = s.businesses.cases.find((x) => x.id === id);
-  return (b && DETAILS[b.terms.line]?.(c, s, b)) ?? null;
+  return (b && DETAILS[b.terms.line]?.(c, s, b, markets, regional)) ?? null;
 }
 export const familyTeam = (c: Catalog, terms: BusinessTerms, s: GameState, markets: MarketModel | null): FamilyTeam | null => TEAMS[terms.line]?.(c, terms, s, markets) ?? null;

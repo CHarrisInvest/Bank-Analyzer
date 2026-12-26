@@ -34,17 +34,19 @@ export const wealthUiSchema = versioned(1, {
     names: keyed(...BROKER_SERVICES),
     /** What each came to at the last close. */
     holds: keyed(...BROKER_SERVICES),
-    calls: sentence.includes('{count}'),
+    calls: sentence,
     /** Beside the sweep: deposits the insurance does not reach, and a bank that may not take them. */
     uninsured: sentence.includes('{amount}'),
     shut: sentence,
   }),
   orders: each(act, ...WEALTH_ORDERS),
+  /** Why the terms of its services cannot be set. */
+  shut: keyed('plain', 'closing'),
   /** Of the terms of its services: what the coming month would run on, and what a rule makes of them. */
   runs: keyed('as', 'closer', 'rate', 'free', 'paid', 'ltv'),
-  linked: keyed('clients', 'holds', 'covered', 'over', 'nobody', 'noBooks', 'was', 'unproven', 'recorded', 'noSweep', 'closing'),
+  linked: keyed('clients', 'holds', 'covered', 'over', 'nobody', 'noBooks', 'was', 'unproven', 'recorded', 'noSweep', 'closing', 'ahead'),
   topics: topics(...WEALTH_ORDERS),
-  launch: keyed('people', 'outside', 'program', 'running', 'capacity', 'starts', 'oversight', 'broker', 'plain'),
+  launch: keyed('people', 'outside', 'program', 'running', 'capacity', 'starts', 'oversight', 'broker', 'plain', 'study'),
 });
 export type WealthUi = z.infer<typeof wealthUiSchema>;
 export const wealthUiFrom = (config: BankConfig, source: unknown = raw): WealthUi => readWords('wealth', wealthUiSchema, source, config);

@@ -3,7 +3,7 @@
  * side, for the screens of their families (Stage 35, E7 and E8): its clients, what they paid, what it cost and what was left. Every
  * figure is the desk's own record of the month; the costs are those the month books for it (`settleServices`). Cents. Reads alone.
  */
-import type { ServiceTemplate } from '@denovo/config';
+import type { BusinessCase, ServiceTemplate } from '@denovo/config';
 import type { Catalog } from '../bank/catalog';
 import { totalAssets } from '../bank/measures';
 import { roundHalfAway as round } from '../core/money';
@@ -13,7 +13,7 @@ import type { GameState } from '../game/state';
 import type { MarketModel } from '../markets/model';
 import type { Desk, ServiceClose } from './service';
 import { performance } from './trust';
-import { transferBar, type TransferKey } from './transfer-refusals';
+import { clientsBusy, handoverBar } from './treasury';
 
 export const KEPT_MONTHS = 2 * MONTHS_PER_YEAR;
 export interface ClientMonth {
@@ -47,7 +47,7 @@ export const clientMonths = (d: Pick<Desk, 'history' | 'bank'>): ClientMonth[] =
 
 /** Handing what clients are left to a successor, as things stand now. */
 export interface Handing {
-  readonly key: TransferKey;
+  readonly key: 'agencyTransfer' | 'trustTransfer' | 'wealthTransfer';
   /** Why it cannot be ordered; null where it can. */
   readonly why: string | null;
   readonly clients: number;
@@ -57,9 +57,8 @@ export interface Handing {
 }
 /** What the example of an order is made out to: nobody a business deals with. */
 const NOBODY = 'Nobody it deals with';
-export function handing(s: GameState, d: Desk, key: TransferKey, clients: number, each: number): Handing {
-  const cost = Math.ceil(clients) * each;
-  return { key, clients, each, cost, why: transferBar(s, { [key]: { action: 'transfer', id: d.id, month: s.meta.monthIndex, cost, counterparty: NOBODY, clientConsent: true, successorQualified: true } }) };
+export function handing(s: GameState, b: BusinessCase, d: Desk, key: Handing['key'], clients: number, each: number): Handing {
+  return { key, clients, each, cost: Math.ceil(clients) * each, why: clientsBusy(s, b, d) ?? handoverBar(s, b, d, NOBODY, key === 'agencyTransfer' ? 'agency' : 'assets') };
 }
 
 /** What a bad year for shares would take from client assets as they stand: the fall is that of the economy's adverse scenario. */
@@ -73,7 +72,7 @@ export function slumpOf(c: Catalog, held: number, inShares: number): Slump {
 }
 
 /** What a team of so many producers, with those who support and lead them, is paid a month today, as the month reckons it (`plan`): cents. */
-export function payrollOf(c: Catalog, s: GameState, markets: MarketModel | null, t: Pick<ServiceTemplate, 'producer' | 'support' | 'manager' | 'supportRatio' | 'managerRatio'>, producers: number): number {
+export function payrollOf(c: Catalog, s: GameState, markets: MarketModel | null, t: Pick<ServiceTemplate, 'producer' | 'support' | 'manager' | 'supportRatio' | 'managerRatio'>, producers: number, /** What those who bring clients are paid against the usual pay of their role. */ scale = 1): number {
   const { staffing } = c.config, assets = totalAssets(c, s.bank.ledger.balances) / 100, pay = (role: string) => rolePay(staffing, role, assets);
-  return round((producers * (pay(t.producer) + t.supportRatio * pay(t.support) + t.managerRatio * pay(t.manager)) * s.staff.payIndex * wageIndexes(staffing, markets, s).head * 100) / MONTHS_PER_YEAR);
+  return round((producers * (pay(t.producer) * scale + t.supportRatio * pay(t.support) + t.managerRatio * pay(t.manager)) * s.staff.payIndex * wageIndexes(staffing, markets, s).head * 100) / MONTHS_PER_YEAR);
 }

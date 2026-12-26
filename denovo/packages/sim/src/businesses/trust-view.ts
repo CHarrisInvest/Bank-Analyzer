@@ -88,6 +88,8 @@ function trustFlows(rows: readonly NonNullable<ServiceClose['trust']>['rows'][nu
     left: sum(rows, (r) => r.departed + r.transfer), spent: 0, market: sum(rows, (r) => r.stock + r.bond), ending: sum(rows, (r) => r.ending),
   };
 }
+/** Nothing of a trust client's is lent against or put into annuities. */
+const trustOnly = ({ spent: _, ...flows }: AssetFlows) => flows;
 /** Months' flows as one span: from what the first opened with to what the last ended with. */
 export function spanOf(months: readonly AssetFlows[]): AssetFlows {
   const over = (key: Exclude<keyof AssetFlows, 'opening' | 'ending'>) => sum(months, (m) => m[key]);
@@ -112,14 +114,14 @@ export function trustDetail(c: Catalog, s: GameState, b: BusinessCase): TrustVie
     examiner: s.setup.charter === 'national' ? 'occ' : 'state', review: { next: exam, cost: round(q.examCost * s.staff.prices) },
     services: (d.fiduciary ?? []).map(({ id, name, paid }) => ({ id, name, since: paid, working: s.businesses.cases.some((x) => x.id === id && x.status === 'effective' && !x.pending) })),
     clients: kinds.map((kind) => {
-      const own = rows.filter((r) => r.kind === kind), { spent: _, ...flows } = trustFlows(own), at = (price: 'discount' | 'standard' | 'premium') => sum(own.filter((r) => r.price === price), (r) => r.ending);
+      const own = rows.filter((r) => r.kind === kind), flows = trustOnly(trustFlows(own)), at = (price: 'discount' | 'standard' | 'premium') => sum(own.filter((r) => r.price === price), (r) => r.ending);
       return { kind, ...flows, clients: sum(own, (r) => r.accounts), members: sum(own, (r) => r.participants), fees: sum(own, (r) => r.gross), prices: { discount: at('discount'), standard: at('standard'), premium: at('premium') } };
     }),
     flows: rows.length > 0 || year.length > 0 ? { last: trustFlows(rows), year: spanOf(year) } : null,
     funds: collective ? { held: sum(rows, (r) => r.collective), fees: sum(rows, (r) => r.management) } : null,
     share: route.mode === 'partner' ? route.bankShare : 1, terms: { schedule: trust.schedule, custodyBps: trust.custodyBps, equity: trust.equity, expires: trust.expires }, price: c.config.service.pricing[d.policy.pricing],
     owed: t?.claim ?? 0, atRisk: t?.attrition ?? 0, largest: t?.concentration ?? 0, slump: slumpOf(c, total, trust.equity),
-    handing: handing(s, d, 'trustTransfer', t?.accounts ?? 0, q.referralCost), months: clientMonths(d),
+    handing: handing(s, owner, d, 'trustTransfer', t?.accounts ?? 0, q.referralCost), months: clientMonths(d),
   };
 }
 

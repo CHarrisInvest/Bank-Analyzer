@@ -20,7 +20,8 @@ import { isCompany } from '../launch-words';
 import { MonthOrder, useMonthAhead } from '../MonthOrder';
 import { partnershipsPath } from '../partnership-words';
 import { TermFields, type TermsProps } from '../TermFields';
-import { useFamilyTeam, useFamilyView } from '../use-family';
+import { useFamily } from '../use-family';
+import { useFamilyTeam } from '../use-family-team';
 import { lineName } from '../words';
 import {
   breakEvenText, chosenText, clientName, closeOf, draftTerms, feeRate, figureRows, heldFor, likelyText, limitRows, marketText, peopleTexts, short, soldText, teamTexts, termsNotes, verdictOf, workText, type Ahead, type TermsDraft,
@@ -31,7 +32,7 @@ type Kind = (typeof UNDERWRITING_ORDERS)[number];
 type Topic = (typeof UNDERWRITING_TOPICS)[number];
 type Order = Omit<UnderwriterOrder, 'month'>;
 
-const useDesk = (id: number): UnderwritingView | null => useFamilyView(id, 'underwriting');
+const useDesk = (id: number): UnderwritingView | null => useFamily('underwriting', id);
 
 /** What the player picks by a tick, with the line under its name. */
 function Pick({ name, says, checked, disabled = false, onChange }: { readonly name: string; readonly says: string; readonly checked: boolean; readonly disabled?: boolean; readonly onChange: ((on: boolean) => void) | null }) {
@@ -406,7 +407,7 @@ export function UnderwritingPanels({ business, now }: FamilyProps) {
 /** The agreement of a launch, with what its team costs and can do on the terms as they are drafted. */
 export function UnderwritingTerms(props: TermsProps) {
   const { terms } = props, { line, route } = terms, bankers = 'producers' in route ? route.producers : 1;
-  const team = useFamilyTeam(terms, 'underwriting');
+  const team = useFamilyTeam('underwriting', terms);
   return (
     <div className={table.stack}>
       <TermFields {...props} />

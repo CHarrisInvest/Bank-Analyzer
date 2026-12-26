@@ -1,5 +1,4 @@
 import { interrupted } from '../shocks/interrupted';
-import { transferBar } from './transfer-refusals';
 import {
   trustRelease,treasuryModules,
   treasuryOrder,
@@ -7,6 +6,7 @@ import {
   type TreasuryTerms,
   type TreasuryOrder,
   type BoxTerms,
+  type BusinessCase,
 } from '@denovo/config';
 import {commercialCards} from './powers';
 import type { Catalog } from '../bank/catalog';
@@ -16,8 +16,10 @@ import { cents, roundHalfAway as round } from '../core/money';
 import { debit, credit, post } from '../accounting/ledger';
 import { collateralPosition } from '../bank/pledging';
 import { checkingAccounts, type FeeMonth, analysisInvoice } from '../bank/fees';
+import { ANOTHER_MONTH, firstOf, NOT_FILLED_IN, NOT_YET_OPEN, refused } from './refusals';
 import { type Desk, type Plan } from './service';
 
+const ONE_HANDOVER = 'One order for clients can be signed at a time. Sign the other by itself.';
 export type Interface = { id: number; name: TreasuryModule; paid: number };
 export type Transfer = Extract<TreasuryOrder, { action: 'transfer' }>;
 export type BoxBook = { terms: BoxTerms; changed: number; occupied: number; history: BoxClose[] };
@@ -110,9 +112,48 @@ function change(s: GameState, id: number, message: string, mode: BoxTerms['mode'
     unit: 'text',
   });
 }
+/** Why no order for a desk's clients can be signed this month beside what is signed; null where one may be. */
+export const clientsBusy = (s: GameState, b: BusinessCase, d: Desk): string | null =>
+  d.changed === s.meta.monthIndex ? 'An order for its clients is signed this month already. Withdraw that one to give another.' : b.pending ? 'It is to be closed, handed over or started again this month, and takes no order for its clients beside that.' : null;
+/** Why the terms the treasury desk gives its clients cannot be set; null where they can. `sweeps`: whether they sweep cash overnight. */
+export const clientTermsBar = (s: GameState, b: BusinessCase, d: Desk, sweeps: boolean): string | null => firstOf([
+  [() => b.status !== 'effective', 'It is not at work, and its terms for clients cannot be changed.'],
+  [() => !d.modules?.length, 'It offers none of its services yet. Its terms for clients can be set once one is at work.'],
+  [() => sweeps && !d.modules?.some((m) => m.name === 'sweep' && s.businesses.cases.some((a) => a.id === m.id && a.status === 'effective' && !a.pending)), 'Overnight sweeps are not at work. Start that service first.'],
+]);
+/** Why a desk's clients cannot be handed to this company; null where the order would be taken. `assets`: a trust or wealth desk's, whose clients agree to it; `agency`: an insurance agency's. */
+export function handoverBar(s: GameState, b: BusinessCase, d: Desk, counterparty: string, assets: 'assets' | 'agency' | null): string | null {
+  const h = d.history.at(-1);
+  // The checks as they always stood, in their order: the first that fails says why.
+  return firstOf([
+    [() => assets==='agency'&&(!b.terms.agency||b.terms.agency.loans), 'An agency for credit insurance alone cannot hand its policies over.'],
+    [() => assets==='agency'&&h?.agency?.claim, 'A claim against it is not settled yet.'],
+    [() => b.terms.wealth?.dealer&&(h?.dealer?.pending||h?.dealer?.margin||h?.dealer?.sweep||h?.dealer?.charged), 'Trades, loans to clients or cash of theirs are not settled yet.'],
+    [() => assets&&interrupted(s, d.id), 'A company it relies on is down, or an incident at the bank interrupted its work.'],
+    [() => assets&&b.terms.wealth?.network&&(!b.terms.wealth.network.brokerage||h?.custody?.outstanding), 'The outside broker keeps its clients’ accounts, or money of theirs is not settled yet.'],
+    [() => assets&&b.terms.wealth?.network&&counterparty===(b.terms.route.mode==="partner"?b.terms.route.counterparty:""), 'Its clients are handed to another company than the broker they have.'],
+    [() => b.terms.issuing&&b.terms.issuing.processor!==counterparty, 'Its cards can be handed only to the processor that runs them.'],
+    [() => b.terms.issuing&&h?.issuing?.outstanding, 'Cardholders still owe the bank. The cards are handed over once nothing is owed.'],
+    [() => b.terms.cards&&b.terms.cards.issuer!==counterparty, 'Its cards can be handed only to the company that issues them.'],
+    [() => b.status !== 'runoff', 'Its customers are handed over only while it winds down. Close it first.'],
+    [() => !h?.stock, 'It has no customers left to hand over.'],
+    [() => h?.queue, 'Customers still wait to be served. They come first.'],
+    [() => h?.unpaid, 'It has not paid all of its bills.'],
+    [() => h?.treasury?.repo||h?.treasury?.fund, 'Customers’ cash is still swept overnight. It comes back as the next month is played.'],
+  ]);
+}
+/** Why an order for the boxes of an office cannot be signed; null where it can. */
+export function boxesBar(s: GameState, office: number, capacity: number): string | null {
+  const prev = s.entityBooks?.boxes?.find((x) => x.terms.office === office);
+  return firstOf([
+    [() => !s.premises.offices.some((x) => x.id === office && x.kind === 'branch' && x.closes < 0 && x.modularUntil < 0), 'Boxes are rented out only in a full branch that is open, is not to be closed and is not a modular one.'],
+    [() => prev?.changed === s.meta.monthIndex, 'An order for the boxes of this office is signed this month already. Withdraw that one to give another.'],
+    [() => !capacity && !prev, 'The office has no boxes to give up.'],
+  ]);
+}
 export function editTreasury(s: GameState, p: DecisionPatch, mode: BoxTerms['mode']): ValidationResult | null {
   const month = s.meta.monthIndex;
-  const why = transferBar(s, p), reject: ValidationResult = { ok: false, issues: [{ control: 'treasury', code: 'notAllowed', ...(why ? { reason: why } : {}) }] };
+  const reject = (reason: string) => refused('treasury', reason);
   if ((p.style || p.modes?.staffing) && s.entityBooks?.boxes) {
     s.entityBooks = {
       ...s.entityBooks,
@@ -120,26 +161,20 @@ export function editTreasury(s: GameState, p: DecisionPatch, mode: BoxTerms['mod
     };
   }
   const cards=p.cardTransfer!==undefined;
-  if((p.agencyTransfer&&(p.trustTransfer||p.wealthTransfer))||(p.trustTransfer&&p.wealthTransfer))return reject;
+  if((p.agencyTransfer&&(p.trustTransfer||p.wealthTransfer))||(p.trustTransfer&&p.wealthTransfer))return reject(ONE_HANDOVER);
   const trust=p.agencyTransfer??p.trustTransfer??p.wealthTransfer;
-  if(trust!==undefined&&(!trustRelease.safeParse(trust).success||cards||p.treasury!==undefined))return reject;
+  if(trust!==undefined&&(!trustRelease.safeParse(trust).success||cards||p.treasury!==undefined))return reject(cards||p.treasury!==undefined?ONE_HANDOVER:NOT_FILLED_IN);
   if (p.treasury === undefined && !cards&&!trust) return null;
-  if(cards && (p.treasury!==undefined || p.cardTransfer?.action!=='transfer'))return reject;
+  if(cards && (p.treasury!==undefined || p.cardTransfer?.action!=='transfer'))return reject(p.treasury!==undefined?ONE_HANDOVER:NOT_FILLED_IN);
   const parsed = treasuryOrder.safeParse(trust?{action:trust.action,id:trust.id,month:trust.month,counterparty:trust.counterparty,cost:trust.cost}:cards?p.cardTransfer:p.treasury);
-  if (!parsed.success || parsed.data.month !== month || !s.decisions) return reject;
+  if (!parsed.success || parsed.data.month !== month || !s.decisions) return reject(!parsed.success ? NOT_FILLED_IN : parsed.data.month !== month ? ANOTHER_MONTH : NOT_YET_OPEN);
   const o = parsed.data;
   if (o.action === 'boxes') {
     const { office, capacity } = o.terms;
     const rows = s.entityBooks?.boxes ?? [],
       prev = rows.find((x) => x.terms.office === office);
-    if (
-      !s.premises.offices.some(
-        (x) => x.id === office && x.kind === 'branch' && x.closes < 0 && x.modularUntil < 0,
-      ) ||
-      prev?.changed === month ||
-      (!capacity && !prev)
-    )
-      return reject;
+    const why = boxesBar(s, office, capacity);
+    if (why) return reject(why);
     const next = {
       terms: o.terms,
       changed: month,
@@ -158,23 +193,11 @@ export function editTreasury(s: GameState, p: DecisionPatch, mode: BoxTerms['mod
     services = book?.services,
     d = services?.desks.find((x) => x.id === o.id && (trust?(p.agencyTransfer?x.pool==='insurance':p.wealthTransfer?x.pool==='wealth'&&!x.fiduciary:!!x.fiduciary):x.pool===(cards?'cards':'treasury')));
   const b = s.businesses.cases.find((x) => x.id === o.id);
-  if (!book || !services || !d || !b || d.changed === month || b.pending) return reject;
-  if (o.action === 'transfer') {
-    const h = d.history.at(-1);
-    if(p.agencyTransfer&&(!b.terms.agency||b.terms.agency.loans||h?.agency?.claim))return reject;
-    if ((b.terms.wealth?.dealer&&(h?.dealer?.pending||h?.dealer?.margin||h?.dealer?.sweep||h?.dealer?.charged))||(trust&&(interrupted(s, d.id)|| (!!b.terms.wealth?.network&&(!b.terms.wealth.network.brokerage||h?.custody?.outstanding||o.counterparty=== (b.terms.route.mode==="partner"?b.terms.route.counterparty:"")))))||(b.terms.issuing&&(b.terms.issuing.processor!==o.counterparty||h?.issuing?.outstanding)) || (b.terms.cards && b.terms.cards.issuer!==o.counterparty) || b.status !== 'runoff' || !h?.stock || h.queue || h.unpaid || h.treasury?.repo || h.treasury?.fund)
-      return reject;
-  } else if (
-    b.status !== 'effective' ||
-    !d.modules?.length ||
-    (o.terms.sweep !== 'none' &&
-      !d.modules.some(
-        (m) =>
-          m.name === 'sweep' &&
-          s.businesses.cases.some((a) => a.id === m.id && a.status === 'effective' && !a.pending),
-      ))
-  )
-    return reject;
+  if (!book || !services || !d || !b) return reject('The bank has no such business set up.');
+  const busy = clientsBusy(s, b, d);
+  if (busy) return reject(busy);
+  const why = o.action === 'transfer' ? handoverBar(s, b, d, o.counterparty, p.agencyTransfer ? 'agency' : trust ? 'assets' : null) : clientTermsBar(s, b, d, o.terms.sweep !== 'none');
+  if (why) return reject(why);
   const edited = {
     ...d,
     changed: month,

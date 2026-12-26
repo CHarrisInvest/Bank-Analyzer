@@ -123,11 +123,14 @@ function brokerageOf(c: Catalog, s: GameState, b: BusinessCase, d: Desk): Broker
   const program = brokerProgram(b.terms.wealth), h = d.history.at(-1), w = h?.wealth, r = w?.broker, month = s.meta.monthIndex;
   if (!program || !d.brokerage) return null;
   const worked = (w?.inputs.broker?.operating ?? 0) + Number(!!r?.enabled), plan = commissioning(c.config, program, d.paid), sweeps = !!program.sweep;
+  // A service is prepared in months the desk has worked, and it works from the month its people come.
+  const due = d.hires.filter((x) => x.team.producers > 0).map((x) => x.due), { producerMonths, staffMonths } = c.config.staffing.hiring;
+  const from = d.team.producers >= c.config.service.pools.wealth.minimum ? month : due.length ? Math.max(month, ...due) : month + (b.terms.route.mode === 'liftout' ? staffMonths : producerMonths);
   return {
     policy: { ...d.brokerage }, ran: r ? { ...r.policy } : null, cap: (w?.inputs.broker?.sofr ?? 0) * c.config.brokerage.competition,
     services: BROKER_SERVICES.flatMap((service) => {
       const at = plan.find((x) => x.product === service), live = !!r?.live.some((x) => x.product === service);
-      return at ? [{ service, live, ready: live ? null : month + Math.max(0, at.ready - d.paid - 1 - worked), adoption: at.adoption }] : [];
+      return at ? [{ service, live, ready: live ? null : from + Math.max(0, at.ready - d.paid - 1 - worked), adoption: at.adoption }] : [];
     }),
     book: r ? { cash: r.cash, sweep: r.sweep, insured: r.insured, uninsured: r.uninsured, securities: r.equities, managed: r.robo, crypto: r.crypto, annuities: r.annuity, unsettled: r.pending, margin: r.margin, credit: h?.custody?.debt ?? 0, line: r.limit, pledged: r.bankPledge, trades: r.trades, options: r.options, calls: r.bankCalls + r.dealerCalls, halted: r.halt } : null,
     sweepOpen: w?.inputs.broker?.eligible ?? true,
@@ -165,7 +168,7 @@ export function wealthDetail(c: Catalog, s: GameState, b: BusinessCase): WealthV
     owed: w?.claim ?? 0, atRisk: w?.attrition ?? 0, slump: slumpOf(c, w?.broker ? w.broker.equities + w.broker.pending : total, w?.broker ? 1 : t.equity),
     look: review && looks !== undefined && month <= looks ? { month: looks, least: review.minimumAssets, held: w?.providerAssets ?? 0, leaves: providerDue(s, b) } : null,
     brokerage: brokerageOf(c, s, b, d), dealer: dealerOf(c, s, b, d),
-    handing: handing(s, d, 'wealthTransfer', w?.accounts ?? 0, c.config.trust.referralCost), months: clientMonths(d),
+    handing: handing(s, b, d, 'wealthTransfer', w?.accounts ?? 0, c.config.trust.referralCost), months: clientMonths(d),
   };
 }
 
@@ -180,7 +183,7 @@ export interface WealthTeam {
   readonly capacity: number;
   /** Whether an outside broker's people serve the clients, and the bank hires nobody. */
   readonly outside: boolean;
-  /** The services in the agreement, each with the months after the opening it is offered from, and what looking after each costs a month. */
+  /** The services in the agreement, each with the months its people work before it is offered, and what looking after each costs a month. */
   readonly services: readonly { readonly service: BrokerService; readonly months: number }[];
   readonly oversight: number;
 }

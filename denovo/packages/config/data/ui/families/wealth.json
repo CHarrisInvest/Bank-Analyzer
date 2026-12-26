@@ -111,13 +111,17 @@
       "crypto": "{crypto} is held for clients by an outside company.",
       "annuity": "{annuities} of clients’ money is in annuities."
     },
-    "calls": "Loans were called in for {count} kinds of account in the last month.",
+    "calls": "Prices fell so far that loans to clients were called in last month.",
     "uninsured": "{amount} of the cash swept into deposits is not insured, and would be the first to leave in a run.",
     "shut": "The bank may not take brokered deposits now, so clients’ cash stays outside it."
   },
   "orders": {
-    "policy": { "name": "Set the terms of its services", "sign": "Set these terms", "says": "These stand from this month until you change them. The fields are those of the agreement, with the same limits." },
+    "policy": { "name": "Set the terms of its services", "sign": "Set these terms", "says": "These stand from this month until you change them. Their limits are those of the agreement." },
     "linked": { "name": "Record what linked clients hold here", "sign": "Record it", "says": "The record holds for one month. Without it none of what these clients have in the sweep is taken for insured." }
+  },
+  "shut": {
+    "plain": "Its agreement has no service whose terms could be set.",
+    "closing": "It is winding down, and its services end with it."
   },
   "runs": {
     "as": "The coming month would run on them as they are.",
@@ -138,7 +142,8 @@
     "unproven": "The last month had no record.",
     "recorded": "It is recorded for {month} already, at {holds} each.",
     "noSweep": "Its agreement has no cash sweep, so nothing depends on it.",
-    "closing": "It is closing, and sweeps no cash any more."
+    "closing": "It is closing, and sweeps no cash any more.",
+    "ahead": "Recorded, {insured} of the {sweep} in the sweep would be insured in {month}. Without a record it would be {less}."
   },
   "topics": {
     "policy": {
@@ -162,9 +167,10 @@
     "program": "With services of its own the bank keeps {advisers} and {support} beside the broker’s people, paid {payroll} a month whether clients come or not. Without any it hires nobody.",
     "running": "Systems and supervision cost {running} a month more.",
     "capacity": "It can serve {capacity} clients of {unit} each at full pace.",
-    "starts": "Services start this many months after it is set up: {services}.",
+    "starts": "Services start this many months after its people are at work: {services}.",
     "oversight": "Each is watched over for {oversight} a month.",
     "broker": "Services are settled now: none can be added to an agreement already signed.",
+    "study": "The size at which it covers its costs is studied without these services and what they cost. The projection has them in it.",
     "plain": "Without services of its own it earns its part of what clients pay for advice."
   }
 }

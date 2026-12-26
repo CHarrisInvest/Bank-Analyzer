@@ -1,14 +1,9 @@
-/** What a family's screens read of the engine (`family-views.ts` of the simulation), told from every other family's by its name: null while it is read, and where the line is of another family. */
-import type { BusinessTerms } from '@denovo/config';
-import type { FamilyTeam, FamilyView } from '@denovo/sim';
-import { useAsk } from '../../state/use-ask';
+/** The view a family of businesses has of its own (`Engine.familyView`), for the family that asks: null while it is read, or where the business is not set up. */
+import type { FamilyView } from '@denovo/sim';
 import { useView } from '../../state/use-view';
 
-type Named = { readonly family: string };
-/** The worker's answer is a promise of each family by itself, which no list of them is: it is read as one. */
-const one = <T>(answer: Promise<unknown>) => answer as Promise<T | null>;
-const only = <T extends Named, F extends T['family']>(value: T | null, family: F) => (value?.family === family ? (value as Extract<T, { readonly family: F }>) : null);
-
-export const useFamilyView = <F extends FamilyView['family']>(id: number, family: F) => only(useView((engine) => one<FamilyView>(engine.familyView(id)), [id]), family);
-/** Of a launch on these terms: what its people cost and can do. */
-export const useFamilyTeam = <F extends FamilyTeam['family']>(terms: BusinessTerms, family: F) => only(useAsk((engine) => one<FamilyTeam>(engine.familyTeam(terms)), JSON.stringify(terms), 0).value, family);
+export type ViewOf<F extends FamilyView['family']> = Extract<FamilyView, { family: F }>;
+export function useFamily<F extends FamilyView['family']>(family: F, id: number): ViewOf<F> | null {
+  const view = useView<FamilyView | null>((engine) => engine.familyView(id) as Promise<FamilyView | null>, [id]);
+  return view?.family === family ? (view as ViewOf<F>) : null;
+}

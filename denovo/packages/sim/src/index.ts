@@ -765,6 +765,7 @@ export { type ServiceLane } from './businesses/service-lane';
 export { LAUNCH_ORDERS, type LaunchAhead, type LaunchOrder, type OpeningMoney } from './businesses/launch-ahead';
 export type { FamilyTeam, FamilyView } from './businesses/family-views';
 export type { UnderwritingHolding, UnderwritingMonth, UnderwritingOffer, UnderwritingSale, UnderwritingTeam, UnderwritingView } from './businesses/capital-markets-view';
+export type { AgencyInsurer, AgencyProduct, AgencyTeam, AgencyView, PremiumFlows } from './businesses/agency-view';
 export type { ClientMonth, Handing } from './businesses/client-months';
 export type { AssetFlows, TrustClients, TrustTeam, TrustView } from './businesses/trust-view';
 export type { BrokerageView, DealerView, WealthTeam, WealthView } from './businesses/wealth-view';

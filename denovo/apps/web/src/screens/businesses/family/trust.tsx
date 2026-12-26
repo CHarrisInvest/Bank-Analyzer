@@ -9,9 +9,10 @@ import table from '../../decision-table.module.css';
 import styles from '../Businesses.module.css';
 import type { FamilyProps } from '../families';
 import { TermFields, type TermsProps } from '../TermFields';
-import { useFamilyTeam, useFamilyView } from '../use-family';
+import { useFamily } from '../use-family';
+import { useFamilyTeam } from '../use-family-team';
 import { lineName, pageLink } from '../words';
-import { Flows, handingAct, HowItWorks, Months, OwnOrders } from './clients';
+import { ClientOrders, Flows, handingOrder, HowItWorks, Months } from './clients';
 import { clientsText, short } from './clients-words';
 import { apartText, endingText, feesText, kindName, kindSays, officerText, reviewText, serviceText, trustTeamTexts } from './trust-words';
 
@@ -84,12 +85,12 @@ export function Clients({ view, now }: { readonly view: Pick<TrustView, 'clients
 }
 
 export function TrustOrders({ business, now }: FamilyProps) {
-  const view = useFamilyView(business.id, 'trust');
-  return view ? <OwnOrders business={business.id} now={now} acts={[handingAct(business.id, now, view.handing, 'Trust company')]} /> : null;
+  const view = useFamily('trust', business.id);
+  return view ? <ClientOrders business={business.id} now={now} orders={[handingOrder(business.id, now, view.handing, 'Trust company')]} /> : null;
 }
 
 export function TrustPanels({ business, now }: FamilyProps) {
-  const view = useFamilyView(business.id, 'trust'), over = business.standing.finished;
+  const view = useFamily('trust', business.id), over = business.standing.finished;
   if (!view) return null;
   const { module, officer, review, funds, slump, services, atRisk, terms } = view, ending = endingText(business.terms), last = view.months.at(-1);
   return (
@@ -166,7 +167,7 @@ export function TrustPanels({ business, now }: FamilyProps) {
 
 /** The agreement of a launch, with what the department's people cost and can do, or what the service adds to it. */
 export function TrustTerms(props: TermsProps) {
-  const team = useFamilyTeam(props.terms, 'trust');
+  const team = useFamilyTeam('trust', props.terms);
   return (
     <div className={table.stack}>
       <TermFields {...props} />
