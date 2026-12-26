@@ -1,5 +1,5 @@
 /** One line of the catalog in full: whether the bank may enter it now and what stops it, who must approve it, the ways into it with their cost and months, and what each must reach to cover its costs. */
-import { businessCatalogUi, businessesUi } from '@denovo/config';
+import { addOnsUi, businessCatalogUi, businessesUi } from '@denovo/config';
 import type { CatalogLine, LineCatalog, MonthRef, WayStudy } from '@denovo/sim';
 import { Button, Figure, Figures, Panel } from '@denovo/ui';
 import type { Stop } from '../../business-words';
@@ -8,7 +8,7 @@ import { monthNameAt } from '../../figures';
 import table from '../decision-table.module.css';
 import styles from './Businesses.module.css';
 import { NEVER, keepsText, measureText, monthsText, notOffered, ownerText, permitsOf, reviewsOf, sizeText, stopsOf, stopsOfWay, teamText, volumeText } from './catalog-words';
-import { catalogLink, dollars, lineName, pageLink, placeOf, stageOf, startLink, type Business, type Line } from './words';
+import { catalogLink, dollars, lineName, pageLink, placeOf, stageOf, startLink, stepLink, type Business, type Line } from './words';
 
 const { owners, routes } = businessesUi;
 const { basis, ways: likes } = businessCatalogUi;
@@ -274,6 +274,13 @@ export function LineDetail({ onBack, ...props }: DetailProps & { readonly onBack
         <p>
           <strong>Advised size:</strong> {size.says} <span className={table.muted}>{size.stands}</span>
         </p>
+        {addOnsUi.steps[line.id] ? (
+          <p>
+            <a className={styles.link} href={stepLink(line.id)}>
+              See its place among the add-ons
+            </a>
+          </p>
+        ) : null}
         <Approvals {...props} />
         <Ways {...props} />
       </div>

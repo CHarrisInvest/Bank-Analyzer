@@ -88,8 +88,11 @@ describe('the trees of add-ons', () => {
     // Payables by card wait for business cards; the other eight services do not.
     expect(stepOf(payments, 'integratedPayables')).toMatchObject({ state: 'closed', missing: ['Requires active commercial cards'] });
     const { processor, route } = await import('../bin/issuing');
+    // In the month the worked example signs it: whether the regulator agrees is drawn.
+    play(payments, 5);
     expect(engine.submitDecisions(payments.s, launch(payments.s, { line: 'ownCards', route, issuing: processor })).ok).toBe(true);
-    while (payments.s.businesses.cases[1]?.status !== 'effective') { expect(payments.s.meta.monthIndex).toBeLessThan(30); play(payments); }
+    play(payments, 6);
+    expect(payments.s.businesses.cases[1]?.status).toBe('effective');
     expect(engine.submitDecisions(payments.s, { entityOrders: [{ month: payments.s.meta.monthIndex, action: 'commit', id: 2, amount: route.setupCents }] }).ok).toBe(true);
     play(payments, 2);
     expect(stepOf(prove(payments), 'integratedPayables')).toMatchObject({ state: 'open', on: [{ step: 'businessCards', met: true }, { step: 'treasury', met: true }] });

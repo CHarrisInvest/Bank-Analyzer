@@ -24,6 +24,7 @@ import { RateRiskScreen } from './screens/RateRisk';
 import { TradeTicketScreen } from './screens/TradeTicket';
 import { DisplayScreen } from './screens/Display';
 import { ActiveBusinessesScreen } from './screens/businesses/ActiveBusinesses';
+import { AddOnsScreen } from './screens/businesses/AddOns';
 import { BusinessPage } from './screens/businesses/BusinessPage';
 import { CatalogScreen } from './screens/businesses/Catalog';
 import { StartBusinessScreen } from './screens/businesses/StartBusiness';
@@ -138,6 +139,7 @@ const routeTree = root.addChildren([
     under('treasury/alco', AlcoScreen),
     under('businesses/catalog', CatalogScreen),
     under('businesses/active', ActiveBusinessesScreen),
+    under('businesses/add-ons', AddOnsScreen),
     under('businesses/line/$id', BusinessPage),
     under('businesses/start/$line', StartBusinessScreen),
     under('economy/national', NationalScreen),

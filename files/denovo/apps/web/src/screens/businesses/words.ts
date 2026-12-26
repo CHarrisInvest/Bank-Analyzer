@@ -3,7 +3,7 @@
  * words (`ui/businesses.json`). No key, number of a case or code of the engine passes through here: one with no word of
  * its own gets the plain sentence for the rest.
  */
-import { businessCatalogUi, businessesUi } from '@denovo/config';
+import { addOnsUi, businessCatalogUi, businessesUi } from '@denovo/config';
 import { formatMoneyFull } from '@denovo/ui';
 import type { EngineApi } from '../../engine/api';
 import { sectionOf } from '../../sections';
@@ -17,23 +17,28 @@ const words = businessesUi;
 export const dollars = (cents: number): string => formatMoneyFull(cents / 100, { cents: false });
 
 export const catalogPath = '/play/businesses/catalog';
+export const addOnsPath = '/play/businesses/add-ons';
 export const activePath = '/play/businesses/active';
 export const pagePath = '/play/businesses/line';
-/** The link to a line in the catalog, and to a business's own page. */
+/** The link to a line in the catalog, to a step of the trees of add-ons, and to a business's own page. */
 export const catalogLink = (line: string): string => `#${catalogPath}?line=${line}`;
+export const stepLink = (step: string): string => `#${addOnsPath}?step=${step}`;
 export const pageLink = (id: number): string => `#${pagePath}/${id}`;
 /** The steps by which a line is started, opened on one of its ways. */
 export const startPath = '/play/businesses/start';
 export const startLink = (line: string, way?: Line['modes'][number]): string => `#${startPath}/${line}${way ? `?way=${way}` : ''}`;
-/** The page a link leads to, by name: a line of the catalog, or a tab with its section. */
+/** The page a link leads to, by name: a line of the catalog, a step of the trees of add-ons, or a tab with its section. */
 export function placeOf(link: string): string {
   const [path = '', query] = link.replace(/^#/, '').split('?');
   if (path === catalogPath && query) return lineName(query.replace(/^line=/, ''));
+  if (path === addOnsPath && query) return stepName(query.replace(/^step=/, ''));
   const section = sectionOf(path), tab = section?.tabs.find((one) => one.to === path);
   return section && tab ? (section.tabs.length > 1 && tab.label !== section.label ? `${tab.label} under ${section.label}` : section.label) : 'that page';
 }
 
 export const lineName = (line: string): string => words.lines[line]?.name ?? 'Another line of business';
+/** A step of the trees of add-ons: a line of business under its own name, anything else under the one it has there. */
+export const stepName = (step: string): string => addOnsUi.steps[step]?.name ?? lineName(step);
 /** The line of the catalog that opens a product, where nothing else does. */
 export const lineOfProduct = (product: string): string | null => words.products[product] ?? null;
 
