@@ -1005,7 +1005,261 @@
     },
     {
       "paths": [
-        "wealth.dealer.brokerage.policy.rate"
+        "wealth.network.brokerage.sweep",
+        "wealth.dealer.brokerage.sweep"
+      ],
+      "kind": "yesNo",
+      "label": "Cash sweep into deposits",
+      "what": "Moves clients’ spare cash into deposits at the bank, insured up to the limit an owner.",
+      "affects": [
+        "Deposits at the bank",
+        "What it costs each month"
+      ],
+      "risks": "It works only while the bank may take brokered deposits, and what linked clients already hold here counts towards the insurance limit.",
+      "elects": true
+    },
+    {
+      "paths": [
+        "wealth.network.brokerage.options",
+        "wealth.dealer.brokerage.options"
+      ],
+      "kind": "yesNo",
+      "label": "Options trading",
+      "what": "Lets clients buy and sell options on securities.",
+      "affects": [
+        "What the bank earns from it"
+      ],
+      "risks": "Margin lending needs it: that has to be left out first before this can be.",
+      "elects": true
+    },
+    {
+      "paths": [
+        "wealth.network.brokerage.margin",
+        "wealth.dealer.brokerage.margin"
+      ],
+      "kind": "yesNo",
+      "label": "Margin lending",
+      "what": "Lends clients part of the price of what they buy, against their securities.",
+      "affects": [
+        "What the bank earns from it",
+        "What it may lose"
+      ],
+      "risks": "It brings options trading with it, and follows that by a few months. A fall in prices calls the loans in.",
+      "elects": true
+    },
+    {
+      "paths": [
+        "wealth.network.brokerage.credit"
+      ],
+      "kind": "yesNo",
+      "label": "Credit lines against securities",
+      "what": "The bank lends to clients of the program against the securities they hold there.",
+      "affects": [
+        "What the bank earns from it",
+        "Its cash and its capital",
+        "What it may lose"
+      ],
+      "risks": "The loans are the bank’s own, and a fall in prices calls them in.",
+      "elects": true
+    },
+    {
+      "paths": [
+        "wealth.network.brokerage.robo",
+        "wealth.dealer.brokerage.robo"
+      ],
+      "kind": "yesNo",
+      "label": "Managed accounts",
+      "what": "A model invests part of clients’ money for them, for a yearly fee.",
+      "affects": [
+        "What the bank earns from it"
+      ],
+      "risks": "Fees fall with the markets.",
+      "elects": true
+    },
+    {
+      "paths": [
+        "wealth.network.brokerage.research",
+        "wealth.dealer.brokerage.research"
+      ],
+      "kind": "yesNo",
+      "label": "Premium research and data",
+      "what": "Research and market data beyond what every client gets.",
+      "affects": [
+        "What the bank earns from it",
+        "What it costs each month"
+      ],
+      "risks": "The data costs the same whether clients pay for it or get it free.",
+      "elects": true
+    },
+    {
+      "paths": [
+        "wealth.network.brokerage.crypto",
+        "wealth.dealer.brokerage.crypto"
+      ],
+      "kind": "yesNo",
+      "label": "Crypto trading",
+      "what": "Lets clients trade crypto assets that an outside company holds.",
+      "affects": [
+        "What the bank earns from it",
+        "How well clients think of it"
+      ],
+      "risks": "In a month of wild markets trading halts, which costs a repair and the good opinion of clients.",
+      "elects": true
+    },
+    {
+      "paths": [
+        "wealth.network.brokerage.annuity",
+        "wealth.dealer.brokerage.annuity"
+      ],
+      "kind": "yesNo",
+      "label": "Annuities",
+      "what": "Sells clients annuities of an insurance company.",
+      "affects": [
+        "What the bank earns from it"
+      ],
+      "risks": "It waits for an insurance license. The insurance company pays the business itself: an insurance agency of the group takes no part in it.",
+      "elects": true
+    },
+    {
+      "paths": [
+        "wealth.network.brokerage.sweep.after",
+        "wealth.dealer.brokerage.sweep.after"
+      ],
+      "kind": "months",
+      "label": "Cash sweep into deposits: months until it is prepared",
+      "what": "How many months the business works before it begins to prepare this service.",
+      "affects": [
+        "When the service starts"
+      ],
+      "risks": "Preparing it then takes some months more, and longer after a month in which the business could not work.",
+      "min": 0,
+      "max": 60
+    },
+    {
+      "paths": [
+        "wealth.network.brokerage.options.after",
+        "wealth.dealer.brokerage.options.after"
+      ],
+      "kind": "months",
+      "label": "Options trading: months until it is prepared",
+      "what": "How many months the business works before it begins to prepare this service.",
+      "affects": [
+        "When the service starts"
+      ],
+      "risks": "Preparing it then takes some months more, and longer after a month in which the business could not work.",
+      "min": 0,
+      "max": 60
+    },
+    {
+      "paths": [
+        "wealth.network.brokerage.margin.after",
+        "wealth.dealer.brokerage.margin.after"
+      ],
+      "kind": "months",
+      "label": "Margin lending: months until it is prepared",
+      "what": "How many months the business works before it begins to prepare this service.",
+      "affects": [
+        "When the service starts"
+      ],
+      "risks": "Preparing it then takes some months more, and longer after a month in which the business could not work.",
+      "min": 0,
+      "max": 60
+    },
+    {
+      "paths": [
+        "wealth.network.brokerage.credit.after"
+      ],
+      "kind": "months",
+      "label": "Credit lines against securities: months until it is prepared",
+      "what": "How many months the business works before it begins to prepare this service.",
+      "affects": [
+        "When the service starts"
+      ],
+      "risks": "Preparing it then takes some months more, and longer after a month in which the business could not work.",
+      "min": 0,
+      "max": 60
+    },
+    {
+      "paths": [
+        "wealth.network.brokerage.robo.after",
+        "wealth.dealer.brokerage.robo.after"
+      ],
+      "kind": "months",
+      "label": "Managed accounts: months until it is prepared",
+      "what": "How many months the business works before it begins to prepare this service.",
+      "affects": [
+        "When the service starts"
+      ],
+      "risks": "Preparing it then takes some months more, and longer after a month in which the business could not work.",
+      "min": 0,
+      "max": 60
+    },
+    {
+      "paths": [
+        "wealth.network.brokerage.research.after",
+        "wealth.dealer.brokerage.research.after"
+      ],
+      "kind": "months",
+      "label": "Premium research and data: months until it is prepared",
+      "what": "How many months the business works before it begins to prepare this service.",
+      "affects": [
+        "When the service starts"
+      ],
+      "risks": "Preparing it then takes some months more, and longer after a month in which the business could not work.",
+      "min": 0,
+      "max": 60
+    },
+    {
+      "paths": [
+        "wealth.network.brokerage.crypto.after",
+        "wealth.dealer.brokerage.crypto.after"
+      ],
+      "kind": "months",
+      "label": "Crypto trading: months until it is prepared",
+      "what": "How many months the business works before it begins to prepare this service.",
+      "affects": [
+        "When the service starts"
+      ],
+      "risks": "Preparing it then takes some months more, and longer after a month in which the business could not work.",
+      "min": 0,
+      "max": 60
+    },
+    {
+      "paths": [
+        "wealth.network.brokerage.annuity.after",
+        "wealth.dealer.brokerage.annuity.after"
+      ],
+      "kind": "months",
+      "label": "Annuities: months until it is prepared",
+      "what": "How many months the business works before it begins to prepare this service.",
+      "affects": [
+        "When the service starts"
+      ],
+      "risks": "Preparing it then takes some months more, and longer after a month in which the business could not work.",
+      "min": 0,
+      "max": 60
+    },
+    {
+      "paths": [
+        "wealth.network.brokerage.annuity.arrangement",
+        "wealth.dealer.brokerage.annuity.arrangement"
+      ],
+      "kind": "choice",
+      "label": "Paid for annuities",
+      "what": "How the insurance company pays for the annuities sold.",
+      "affects": [
+        "What the bank earns from it"
+      ],
+      "risks": "A commission is earned once on what is sold. A yearly part is earned for as long as clients keep it.",
+      "choices": {
+        "trail": "A part of what clients keep, each year",
+        "upfront": "A commission once, as each is sold"
+      }
+    },
+    {
+      "paths": [
+        "wealth.dealer.brokerage.policy.rate",
+        "wealth.network.brokerage.policy.rate"
       ],
       "kind": "percent",
       "label": "Paid on clients’ idle cash",
@@ -1023,7 +1277,8 @@
     },
     {
       "paths": [
-        "wealth.dealer.brokerage.policy.free"
+        "wealth.dealer.brokerage.policy.free",
+        "wealth.network.brokerage.policy.free"
       ],
       "kind": "yesNo",
       "label": "Research without a charge",
@@ -1036,7 +1291,7 @@
     },
     {
       "paths": [
-        "wealth.dealer.brokerage.policy.ltv"
+        "wealth.network.brokerage.policy.ltv"
       ],
       "kind": "percent",
       "label": "Lent against securities",
@@ -1075,6 +1330,90 @@
         "Who pays the claims"
       ],
       "risks": "The companies named are invented and stand for one of their kind."
+    },
+    {
+      "paths": [
+        "agency.book"
+      ],
+      "kind": "choice",
+      "label": "What it sells",
+      "what": "The kinds of cover it is licensed and appointed for, in parts of its new business.",
+      "affects": [
+        "What insurers pay it",
+        "How many customers bring how much premium"
+      ],
+      "risks": "It is settled as the agreement is signed, and a new license is always for the same kinds. Each kind pays a rate of its own.",
+      "choices": {
+        "homeBusiness": "Home, car and business insurance",
+        "life": "The same, and life insurance",
+        "health": "The same, and health insurance",
+        "everything": "Every kind, employee benefits too"
+      },
+      "lines": [
+        "agency",
+        "localAgency"
+      ]
+    },
+    {
+      "paths": [
+        "agency.book"
+      ],
+      "kind": "choice",
+      "label": "What it sells",
+      "what": "The cover it sells borrowers on the bank’s own loans.",
+      "affects": [
+        "What insurers pay it"
+      ],
+      "risks": "It is settled as the agreement is signed, and a new license is always for the same kinds.",
+      "choices": {
+        "credit": "Credit insurance",
+        "debt": "Debt cancellation",
+        "both": "Both, in equal parts"
+      },
+      "lines": [
+        "protection"
+      ]
+    },
+    {
+      "paths": [
+        "agency.alternate"
+      ],
+      "kind": "yesNo",
+      "label": "A second insurer",
+      "what": "Whether another insurer appoints it as well, and takes over the policies of the first if that one fails or leaves.",
+      "affects": [
+        "What happens if an insurer fails",
+        "What insurers pay for a large volume"
+      ],
+      "risks": "What insurers pay for volume is reckoned for each by itself, so two of them reach it later.",
+      "elects": true
+    },
+    {
+      "paths": [
+        "agency.alternate.carrier"
+      ],
+      "kind": "company",
+      "label": "The second insurer",
+      "what": "The other insurer whose policies it sells.",
+      "affects": [
+        "Who pays the claims"
+      ],
+      "risks": "The companies named are invented and stand for one of their kind."
+    },
+    {
+      "paths": [
+        "agency.alternate.share"
+      ],
+      "kind": "percent",
+      "label": "The second insurer’s part",
+      "what": "How much of its new business goes to the second insurer.",
+      "affects": [
+        "What insurers pay for a large volume",
+        "What is lost if an insurer fails"
+      ],
+      "risks": "The first insurer gets the rest.",
+      "min": 0.05,
+      "max": 0.5
     },
     {
       "paths": [
@@ -1589,6 +1928,83 @@
     },
     {
       "paths": [
+        "wealth.network.brokerage.sweep.adoption",
+        "wealth.network.brokerage.options.adoption",
+        "wealth.network.brokerage.margin.adoption",
+        "wealth.network.brokerage.credit.adoption",
+        "wealth.network.brokerage.robo.adoption",
+        "wealth.network.brokerage.research.adoption",
+        "wealth.network.brokerage.crypto.adoption",
+        "wealth.network.brokerage.annuity.adoption",
+        "wealth.dealer.brokerage.sweep.adoption",
+        "wealth.dealer.brokerage.options.adoption",
+        "wealth.dealer.brokerage.margin.adoption",
+        "wealth.dealer.brokerage.robo.adoption",
+        "wealth.dealer.brokerage.research.adoption",
+        "wealth.dealer.brokerage.crypto.adoption",
+        "wealth.dealer.brokerage.annuity.adoption"
+      ],
+      "says": "{percent} of clients are expected to take up each service that is offered.",
+      "given": true
+    },
+    {
+      "paths": [
+        "wealth.network.brokerage.sweep.existing",
+        "wealth.dealer.brokerage.sweep.existing"
+      ],
+      "says": "Linked clients are taken to hold {money} each in deposits of the same ownership here, until the bank’s first monthly record says what they hold.",
+      "given": true
+    },
+    {
+      "paths": [
+        "wealth.network.brokerage.sweep.records",
+        "wealth.dealer.brokerage.sweep.records"
+      ],
+      "says": "A record is kept of every owner behind the deposits swept in."
+    },
+    {
+      "paths": [
+        "wealth.network.brokerage.options.suitable",
+        "wealth.dealer.brokerage.options.suitable"
+      ],
+      "says": "Options are sold only to clients they suit, under a licensed head."
+    },
+    {
+      "paths": [
+        "wealth.network.brokerage.margin.regT",
+        "wealth.dealer.brokerage.margin.regT"
+      ],
+      "says": "No more is lent on margin than the law allows."
+    },
+    {
+      "paths": [
+        "wealth.network.brokerage.credit.perfected"
+      ],
+      "says": "The bank’s claim on pledged securities is filed, their price is read every day, and the money is not for buying securities."
+    },
+    {
+      "paths": [
+        "wealth.network.brokerage.robo.registered",
+        "wealth.dealer.brokerage.robo.registered"
+      ],
+      "says": "Whoever manages clients’ accounts is registered as an adviser."
+    },
+    {
+      "paths": [
+        "wealth.network.brokerage.crypto.outsideCustody",
+        "wealth.dealer.brokerage.crypto.outsideCustody"
+      ],
+      "says": "An outside company holds the crypto assets, and clients are checked against money laundering."
+    },
+    {
+      "paths": [
+        "wealth.network.brokerage.annuity.licensed",
+        "wealth.dealer.brokerage.annuity.licensed"
+      ],
+      "says": "Annuities are sold only to clients they suit, by licensed people."
+    },
+    {
+      "paths": [
         "route.portableClients"
       ],
       "says": "Customers expected to follow the team: {number}.",
@@ -1730,7 +2146,8 @@
   "hidden": [
     "merchant.model",
     "agency.licenses",
-    "mortgage.rural"
+    "mortgage.rural",
+    "wealth.dealer.brokerage.policy.ltv"
   ],
   "mix": {
     "personal": "home and car insurance",
@@ -1751,11 +2168,16 @@
     "grows": "The desk has {customers} customers today, and its own people have room for {ready}.",
     "serves": "{people} would serve {first} customers in the first month and {full} at full pace.",
     "short": "In the first month that is too few: the desk would take no new customer until they catch up, and lose some of its own.",
+    "most": "No larger team can be named.",
     "waits": {
       "remoteDeposit": "The bank does not offer basic remote deposit, set under Fees and features, and this does nothing without it. Until it does, the whole treasury desk takes no new customer, serves fewer of those it has and loses some of them.",
       "domesticWire": "The bank has no domestic wires at work, and this does nothing without them. Until it has, the whole treasury desk takes no new customer, serves fewer of those it has and loses some of them.",
       "businessCards": "The bank has no cards for businesses at work, and this does nothing without them. Until it has, the whole treasury desk takes no new customer, serves fewer of those it has and loses some of them."
     }
+  },
+  "once": {
+    "alone": "The bank may have this business once. If it is ever closed, the line is closed to the bank for good and can never be started again.",
+    "with": "The bank may have this business once. If it is ever closed, the line is closed to the bank for good, and with it every service that works through it: none of them can ever be started again."
   },
   "beyond": "A term is better than is usual, and nobody would sign it. Start again from the terms proposed.",
   "together": "These terms do not go together. Look at the one changed last, or start again from the terms proposed."

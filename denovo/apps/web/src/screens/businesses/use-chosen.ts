@@ -22,7 +22,7 @@ export function center(row: HTMLElement) {
 export const rowId = (id: string) => `line-${id}`;
 
 /** The part of the address after `?` that names what is asked for. */
-export function useAsked(key: 'line' | 'step' | 'with'): string | null {
+export function useAsked(key: 'line' | 'step' | 'with' | 'order'): string | null {
   const asked = useRouterState({ select: (s) => (s.location.search as Readonly<Record<string, unknown>>)[key] });
   return typeof asked === 'string' ? asked : null;
 }

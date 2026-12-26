@@ -5,7 +5,8 @@ import { DecisionPage } from '../components/DecisionPage';
 import { BENCHMARK_NAMES, LOAN_FAMILY_NAMES } from '../labels';
 import { useDecision, useDraft } from '../state/use-decision';
 import { useView } from '../state/use-view';
-import { OpensWith } from './businesses/OpensWith';
+import { ComesWith } from './businesses/ComesWith';
+import { lineOfProduct, type BusinessesView } from './businesses/words';
 import table from './decision-table.module.css';
 import styles from './LoanProducts.module.css';
 
@@ -56,11 +57,7 @@ function standing(product: Product, adding: boolean, stopping: boolean): ReactNo
     case 'available':
       return 'Not offered';
     case 'business':
-      return (
-        <>
-          Opens with the <OpensWith product={product.id} name={product.waitsFor ?? ''} /> business
-        </>
-      );
+      return 'Not open to the bank';
     case 'program':
       return `Comes through ${product.waitsFor ?? 'a partner'}, under Programs`;
     case 'approval':
@@ -70,19 +67,21 @@ function standing(product: Product, adding: boolean, stopping: boolean): ReactNo
   }
 }
 
-function Products({ title, products, draft, onToggle, onFocus }: { readonly title: string; readonly products: readonly Product[]; readonly draft: Readonly<Record<string, boolean>>; readonly onToggle: (product: Product, offer: boolean) => void; readonly onFocus: (product: Product) => void }) {
+/** `businesses`: for products that come with a line of business, which start and stop with it and not from here; null until the engine has answered. */
+function Products({ title, products, businesses, draft, onToggle, onFocus }: { readonly title: string; readonly businesses?: BusinessesView | null; readonly products: readonly Product[]; readonly draft: Readonly<Record<string, boolean>>; readonly onToggle: (product: Product, offer: boolean) => void; readonly onFocus: (product: Product) => void }) {
   if (products.length === 0) return null;
-  const choosable = products.some((p) => p.status === 'offered' || p.status === 'opening' || p.status === 'available');
+  const lines = businesses !== undefined;
+  const choosable = !lines && products.some((p) => p.status === 'offered' || p.status === 'opening' || p.status === 'available');
   return (
     <Panel title={title} flush>
       <div className={table.scroll}>
         <table className={`${table.table} ${styles.products}`}>
           <colgroup>
-            <col className={styles.name} />
-            <col className={styles.rate} />
-            <col className={styles.term} />
-            <col className={styles.balance} />
-            <col className={styles.standing} />
+            <col className={lines ? styles.brief : styles.name} />
+            <col className={lines ? styles.narrow : styles.rate} />
+            <col className={lines ? styles.narrow : styles.term} />
+            <col className={lines ? styles.amount : styles.balance} />
+            <col className={lines ? styles.line : styles.standing} />
             {choosable ? <col className={styles.offer} /> : null}
           </colgroup>
           <thead>
@@ -93,7 +92,7 @@ function Products({ title, products, draft, onToggle, onFocus }: { readonly titl
               <th scope="col" className={table.num}>
                 Balance
               </th>
-              <th scope="col">Standing</th>
+              <th scope="col">{lines ? 'Line of business' : 'Standing'}</th>
               {choosable ? <th scope="col">Offer</th> : null}
             </tr>
           </thead>
@@ -112,7 +111,7 @@ function Products({ title, products, draft, onToggle, onFocus }: { readonly titl
                   <td className={table.num} title={formatMoneyFull(p.balance)}>
                     {formatMoney(p.balance)}
                   </td>
-                  <td className={table.prose}>{standing(p, wanted && !active, !wanted && active)}</td>
+                  <td className={table.prose}>{lines ? <ComesWith product={p.id} balance={p.balance} view={businesses} /> : standing(p, wanted && !active, !wanted && active)}</td>
                   {choosable ? (
                     <td>
                       <Checkbox checked={wanted} onCheckedChange={(checked) => onToggle(p, checked)} label={<span className="sr-only">{`Offer ${p.name}`}</span>} />
@@ -131,7 +130,7 @@ function Products({ title, products, draft, onToggle, onFocus }: { readonly titl
 /** By loan type id: whether it is to be offered, where that has been chosen here and not yet applied. */
 const EMPTY: Readonly<Record<string, boolean>> = {};
 
-function Editor({ view }: { readonly view: DecisionsView }) {
+function Editor({ view, businesses }: { readonly view: DecisionsView; readonly businesses: BusinessesView | null }) {
   const [draft, setDraft, reset] = useDraft(EMPTY);
   const [topic, setTopic] = useState<string>('Loan products');
   const isActive = (p: Product) => p.status === 'offered' || p.status === 'opening';
@@ -141,9 +140,11 @@ function Editor({ view }: { readonly view: DecisionsView }) {
 
   const families = [...new Set(view.loans.map((p) => p.family))];
   // Loans a partner sends and parts of loans bought are on the books without the bank offering them: they are listed with what it holds.
-  const yours = view.loans.filter(isActive);
-  const open = view.loans.filter((p) => p.status === 'available');
-  const later = view.loans.filter((p) => p.status === 'business' || p.status === 'program' || p.status === 'approval' || p.status === 'purchase');
+  // Those that come with a line of business are offered as long as it is at work, and stand by themselves whether the bank has it or not.
+  const own = view.loans.filter((p) => lineOfProduct(p.id) === null), withLine = view.loans.filter((p) => lineOfProduct(p.id) !== null);
+  const yours = own.filter(isActive);
+  const open = own.filter((p) => p.status === 'available');
+  const later = own.filter((p) => p.status === 'business' || p.status === 'program' || p.status === 'approval' || p.status === 'purchase');
   // What the additions in the draft would add to a year's costs: once for each family the bank does not lend in yet.
   const adding = view.loans.filter((p) => changed[p.id] === true);
   const newFamilies = new Map(adding.filter((p) => p.toAdd.annualCost > 0).map((p) => [p.family, p.toAdd.annualCost]));
@@ -170,6 +171,7 @@ function Editor({ view }: { readonly view: DecisionsView }) {
       {families.map((family) => (
         <Products key={`open-${family}`} title={`${LOAN_FAMILY_NAMES[family]}: available to add`} products={open.filter((p) => p.family === family)} draft={draft} onToggle={toggle} onFocus={focus} />
       ))}
+      <Products title="With a line of business" products={withLine} businesses={businesses} draft={draft} onToggle={toggle} onFocus={focus} />
       <Products title="Not open to the bank yet" products={later} draft={draft} onToggle={toggle} onFocus={focus} />
       <p className={table.muted}>Rates are for a borrower of middling credit at market pricing. Set what the bank quotes, and to whom it lends, under Pricing and standards.</p>
     </DecisionPage>
@@ -178,5 +180,6 @@ function Editor({ view }: { readonly view: DecisionsView }) {
 
 export function LoanProductsScreen() {
   const view = useView((engine) => engine.decisions(), []);
-  return view ? <Editor view={view} /> : null;
+  const businesses = useView((engine) => engine.businesses(), []);
+  return view ? <Editor view={view} businesses={businesses} /> : null;
 }

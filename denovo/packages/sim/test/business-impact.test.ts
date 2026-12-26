@@ -49,7 +49,7 @@ describe('the effect of a change on lines of business', () => {
     const own = after.profitability.flatMap((rows) => rows.filter((row) => row.line === 'swapOffice')).reduce((sum, row) => sum + row.net, 0);
     expect(line.net).toBeCloseTo(own / 100, 6);
     expect(line.net).toBeLessThan(0);
-    expect(impact.ahead).toEqual([{ id, line: 'swapOffice', reviews: [], allowed: b.caseOf(s, id).effective, ends: 'effective', paid: true }]);
+    expect(impact.ahead).toEqual([{ id, line: 'swapOffice', reviews: [], allowed: b.caseOf(s, id).effective, ends: 'effective', paid: true, opens: s.meta.monthIndex }]);
   });
 
   it('shows what is given up when a business is closed, and nothing where nothing of a business changes', () => {

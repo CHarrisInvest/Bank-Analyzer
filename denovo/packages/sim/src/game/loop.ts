@@ -8,7 +8,7 @@ import {submitUnderwriting} from '../businesses/capital-markets';
 import {coverOffers,submitInsurer} from '../businesses/insurer';
 import {nearOf} from '../businesses/insurer-storms';
 import {submitCommunity} from '../businesses/community';
-import {submitTitleCompany,undoes} from '../businesses/title-company';
+import {submitTitleCompany,undoes,undoneOrder} from '../businesses/title-company';
 import {registerTitleCompanies} from '../businesses/catalog';
 import {submitSyndications} from '../businesses/syndications';
 import {submitTrust} from '../businesses/securitization';
@@ -22,6 +22,7 @@ import {submitMortgage} from '../businesses/mortgage';
 import {profitability,type ProfitRequest} from '../businesses/health';
 import {submitAllocation, allocate, type Close as ProfitClose} from '../businesses/profit';
 import {countyPools,type CountyPool} from '../businesses/demand';
+import { payIn, type PayIn } from '../businesses/pay-in';
 import { launchAhead, openingMoney, type LaunchAhead, type OpeningMoney } from '../businesses/launch-ahead';
 import {editServices} from "../businesses/service";
 import { entityStatements } from '../corporate/reporting';
@@ -429,6 +430,8 @@ export interface Engine {
   previewMortgage(state:GameState,mortgage:NonNullable<DecisionPatch["mortgage"]>,request?:ForecastRequest):ReturnType<Engine["previewService"]>;
   previewAllocation(state:GameState,allocation:NonNullable<DecisionPatch["allocation"]>,request?:ForecastRequest):ReturnType<Engine["previewService"]>;
   businesses(state: GameState): ReturnType<typeof businessView>;
+  /** What a company short of money lacks, found by playing it forward: the least its owner may pay in now that has it owe nothing as soon as any sum could. Null for one that is not short, or is no company. */
+  payIn(state: GameState, id: number): PayIn | null;
   /** Every line of business: whether the bank could sign for it now and why not, and what each way into it costs and takes. */
   businessCatalog(state: GameState): LineCatalog;
   /** The trees of add-ons: every step the game has, what it stands on, whether the bank has it or could take it up now and what stops it. Orders are tried on a copy. */
@@ -800,7 +803,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     }
     return copy;
   }
-  function along(state: GameState, economy: MacroPath | null, months: number, observe?: (copy: GameState, month: number) => void, profitReport?: (close: ProfitClose) => void, purse?: Purse): Projection {
+  function along(state: GameState, economy: MacroPath | null, months: number, observe?: (copy: GameState, month: number) => unknown, profitReport?: (close: ProfitClose) => void, purse?: Purse): Projection {
     // Only this synchronous, private simulation can borrow closed records. They
     // are append-only. Keep all lookbacks, own the list and every writable balance.
     // Public forecastState snapshots still deep-copy all records and typed arrays.
@@ -814,7 +817,8 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
       for (let i = 0; i < months && copy.status === 'active'; i++) {
         const played = projector.advanceMonth(copy);
         projected.push(copy.summaries[copy.summaries.length - 1] as MonthSummary);
-        observe?.(copy, played.month);
+        // Whoever asked for no more than it has seen says so.
+        if (observe?.(copy, played.month) === true) break;
       }
     } finally {
       projector.drive(null);
@@ -995,7 +999,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
         ?? editServices(draft,patch,settings.modes.staffing)
         ?? editTreasury(draft,patch,settings.modes.staffing)
         // Nothing signed is undone by what is signed beside it: a restart, or something new, that the lock would stop.
-        ?? ((patch.titleCompany||patch.modes||patch.style)&&undoes(catalog,draft)?refused('titleCompany',UNDONE):null)
+        ?? ((patch.titleCompany||patch.modes||patch.style)&&undoes(catalog,draft)?refused('titleCompany',(patch.titleCompany?undoneOrder(catalog,draft):null)??UNDONE):null)
         ?? (signs(patch)&&undone(catalog,draft)?refused('business',UNDONE):null)
         ?? submitAllocation(draft,patch)
         ?? (patch.disclosure!==undefined?disclose(catalog,draft,calendar,patch.disclosure):null)
@@ -1112,6 +1116,10 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
       return result.ok?{result,baseline:forecast(state,request),forecast:forecast(copy,request)}:{result,baseline:null,forecast:null};
     },
     businesses: state => businessView(catalog, regional, state,markets),
+    payIn: (state, id) => state.status !== 'active' ? null : payIn(catalog, regional, state, id, (from, months, follow) => {
+      const economy = from.macro ? scenarioPath(catalog.macro, from.macro, startOf(from), pathMonths(from, months, 'consensus'), 'consensus') : null;
+      along(from, economy, months, follow, undefined, purseOf(catalog, from));
+    }),
     businessCatalog: state => lineCatalog(catalog, regional, state),
     addonTrees(state) { return addonTrees(catalog, regional, state, (patch) => this.submitDecisions({ ...state }, patch)); },
     partnerships(state) { return partnerships(parts, state, this.shocks(state).suppliers, (patch) => this.submitDecisions({ ...state }, patch)); },
@@ -1127,9 +1135,9 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     termsAfter(state, id, patch) {
       return termsAfter(catalog, id, patch, () => runsLean(state), (order) => { const copy = { ...state }; return { result: this.submitDecisions(copy, order), copy }; });
     },
-    familyView: (state, id) => familyView(catalog, state, id),
+    familyView: (state, id) => familyView(catalog, state, id, markets, regional),
     boxOffices,
-    familyTeam: (_, terms) => familyTeam(catalog, terms),
+    familyTeam: (state, terms) => familyTeam(catalog, terms, state, markets),
     monthAhead(state, id, patch) {
       const copy = { ...state }, why = barOf(this.submitDecisions(copy, patch));
       const month = why === null ? (forecast(copy, { months: 1 }).businesses[0]?.find((one) => one.id === id) ?? null) : null;

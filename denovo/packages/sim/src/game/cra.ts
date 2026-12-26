@@ -438,6 +438,9 @@ export interface CraView {
     /** Of it, community development loans, deposits and tax credit funds on the books of the bank and its corporations, and the level all of it comes to. */
     readonly developmentBooked: number;
     readonly developmentLevel: number;
+    /** Dollars a bank its size is expected to hold, and the level what is booked comes to by itself, on the scale of the level set. */
+    readonly developmentExpected: number;
+    readonly bookedLevel: number;
   };
   readonly history: readonly { readonly month: number; readonly size: CraSize; readonly ratings: CraRatings }[];
   /** The other banks' ratings, which are public: how many at each; null in a game without them. */
@@ -494,6 +497,8 @@ export function craView(catalog: Catalog, parts: CraParts, state: GameState, ind
       developmentHeld: Math.max((levels.development / standard) * config.programs.development.ofTier1 * tier1, developmentHeld(state) / CENTS),
       developmentBooked: developmentHeld(state) / CENTS,
       developmentLevel: developmentLevel(catalog, state, levels.development),
+      developmentExpected: config.programs.development.ofTier1 * tier1,
+      bookedLevel: heldLevel(catalog, state),
     },
     history: cra.history.map((entry) => ({ month: entry.month, size: CRA_SIZES[entry.size] as CraSize, ratings: craRatingsFrom(entry.ratings) as CraRatings })),
     industry,

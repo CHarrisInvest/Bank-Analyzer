@@ -2,7 +2,7 @@ import { bankConfig, capitalMarketsUi, underwritingGuidance, type BankConfig, ty
 import { describe, expect, it } from 'vitest';
 import { bench, bounds, company, desk, last, need, partner, route, terms } from '../bin/capital-markets';
 import { ask, bankBench, bounds as bankerBounds, terms as banker } from '../bin/investment-bank';
-import type { DecisionPatch, Engine, GameState, UnderwritingView } from '../src/index';
+import type { DecisionPatch, Engine, GameState, UnderwritingTeam, UnderwritingView } from '../src/index';
 
 /** What the screens of the capital markets desks read (Stage 35, E10): their own view, the coming month as an order would leave it, and why an order is refused. */
 type Bench = Pick<ReturnType<typeof bench>, 'engine' | 'play' | 'sign'>;
@@ -150,7 +150,7 @@ describe('what the line may not take on', () => {
 describe('the team of a launch', () => {
   it('costs what the desk then pays, with an outside dealer or without one', () => {
     for (const [line, of] of [['muniDealer', terms], ['investmentBank', banker]] as const) {
-      const { b, s } = game(line), told = need(b.engine.familyTeam(s, of)), h = last(s), people = viewOf(b.engine, s, desk(s).id).team;
+      const { b, s } = game(line), told = need(b.engine.familyTeam(s, of)) as UnderwritingTeam, h = last(s), people = viewOf(b.engine, s, desk(s).id).team;
       expect(told.payroll).toBe(h.payroll);
       expect(told.payroll + told.running).toBe(h.cost);
       expect(told.places).toBe(h.physical);
@@ -162,6 +162,7 @@ describe('the team of a launch', () => {
       expect(beside.people).toBe(2);
       expect(beside.payroll).toBeLessThan(told.payroll);
     }
-    expect(muni.engine.familyTeam(game('muniDealer').s, { ...terms, line: 'sba' })).toBeNull();
+    // A line that has nothing of its own to tell of the people of its launch.
+    expect(muni.engine.familyTeam(game('muniDealer').s, { ...terms, line: 'noSuchLine' })).toBeNull();
   });
 });

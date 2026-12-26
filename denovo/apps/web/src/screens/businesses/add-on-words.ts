@@ -9,7 +9,7 @@ import { catalogLink, dollars, lineName, pageLink, placeOf, startLink, stepLink,
 const words = addOnsUi;
 export const whatOf = (step: string): string => words.steps[step]?.what ?? businessesUi.lines[step]?.what ?? '';
 export const effectOf = (step: string): string => words.steps[step]?.effect ?? '';
-export const stateName = (step: Pick<AddonStep, 'state'>): string => words.states[step.state];
+export const stateName = (step: Pick<AddonStep, 'state' | 'gone'>): string => words.states[step.gone ? 'gone' : step.state];
 
 const NEEDS = 'Requires step ';
 /** What stops a step, each thing once: another step by its name, anything else in the words of the catalog. */
@@ -48,7 +48,7 @@ export function stateText(step: AddonStep, now: MonthRef): string {
     case 'leftOut':
       return `The business was signed without it, and cannot take it up any more: ${line}.`;
     case 'closed':
-      if (stopsOfStep(step.missing).some((stop) => stop.final)) return 'The bank cannot take it up any more.';
+      if (step.gone) return 'The bank cannot take it up any more.';
       return `The bank cannot take it up now. ${step.missing.length > 1 ? 'Each of these must be mended first.' : 'This must be mended first.'}`;
   }
 }
@@ -62,6 +62,9 @@ export function costText(step: AddonStep): string {
   if (step.cost) return spanText(step.cost, dollars);
   return step.kind === 'signed' || step.kind === 'either' ? 'Nothing beyond its agreement' : 'Nothing by itself';
 }
+/** What its cost is called: past for a step the bank has or is closing, to come for one ahead or on its way; none for one it does from its first day, never took up or can no longer. */
+export const costLabel = (step: AddonStep): string | null =>
+  step.kind === 'held' || step.gone || step.state === 'leftOut' || step.state === 'passed' ? null : step.state === 'atWork' || step.state === 'stopped' ? 'It cost to start' : 'To start it';
 /** Months: "5 to 8 months", counted from its signing or from the opening of what it is part of. */
 export function timeText(step: AddonStep): string {
   if (step.kind === 'earned') return 'As the bank’s record grows';
@@ -73,18 +76,18 @@ export function timeText(step: AddonStep): string {
   return step.kind === 'signed' || (step.kind === 'either' && step.business === null) ? 'At once, as the business opens' : 'At once, as the month is played';
 }
 /** Whether its cost and its time are still ahead of the bank. */
-export const isAhead = (step: AddonStep): boolean => !settled(step) && step.state !== 'coming';
+export const isAhead = (step: AddonStep): boolean => !settled(step) && !step.gone && step.state !== 'coming';
 /** The same in the list, in a few words. */
 export const aheadShort = (step: AddonStep): readonly string[] =>
   isAhead(step) ? [...(step.cost ? [costText(step)] : []), step.kind === 'earned' ? 'By its record' : step.months ? timeText(step).replace(/ (from|after) .*$/, '') : 'At once'] : [];
 
 type On = AddonStep['on'][number];
 /** How a step stands to one it stands on: in place, or what its not being there means. */
-export const standText = (on: On): string => (on.met ? 'In place' : words.bonds[on.asks].says);
+export const standText = (on: On): string => (on.met ? 'In place' : words.bonds[on.gone && on.asks !== 'usual' ? 'gone' : on.asks].says);
 /** The same in the list, in a few words; of a step the bank has or has left, only what it lies idle for. */
 export function standsShort(step: AddonStep): string {
   if (!step.on.length) return 'Nothing';
-  return step.on.map((on) => `${stepName(on.step)}${on.met || (settled(step) && on.asks !== 'work') ? '' : ` (${words.bonds[on.asks].short})`}`).join(', ');
+  return step.on.map((on) => `${stepName(on.step)}${on.met || (settled(step) && on.asks !== 'work') ? '' : ` (${words.bonds[on.gone && on.asks !== 'usual' ? 'gone' : on.asks].short})`}`).join(', ');
 }
 /** What a step would do nothing without, or does nothing without now: said wherever it is open, on its way or at work. */
 export function idleText(step: AddonStep): string | null {
@@ -104,7 +107,7 @@ export function leadsOf(step: AddonStep): readonly Lead[] {
   if (state === 'after') return step.on.map((on) => ({ says: `Start with ${stepName(on.step)}`, href: stepLink(on.step) }));
   if (business !== null) return [{ says: `Go to ${lineName(line)}`, href: pageLink(business) }];
   // A part of an agreement leads into its launch where the form of the launch asks for it.
-  if ((kind === 'signed' || kind === 'either') && !launchForm.fields.some((field) => field.path === step.term)) return [{ says: `See ${lineName(line)} in the catalog`, href: catalogLink(line) }];
+  if ((kind === 'signed' || kind === 'either') && !launchForm.fields.some((field) => field.path === step.term || (field.elects && field.path.endsWith(`.brokerage.${step.term ?? ''}`)))) return [{ says: `See ${lineName(line)} in the catalog`, href: catalogLink(line) }];
   if (state === 'open' || state === 'atSigning') {
     const starts = ways.map((way) => ({ says: `Start ${lineName(line)}: ${businessesUi.routes[way].toLowerCase()}`, href: startLink(line, way) }));
     if (starts.length) return starts;

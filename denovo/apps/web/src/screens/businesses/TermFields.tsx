@@ -49,7 +49,7 @@ function Term({ field, terms, changes, problems, now, set, beside }: Omit<TermsP
   const { path, label, kind } = field, value = termAt(terms, path);
   // What cannot go with the rest of the terms is not offered.
   const fits = (other: TermValue) => termsHold(withTerm(terms, path, other));
-  if (kind === 'yesNo') return <Checkbox checked={value === true} disabled={!fits(value !== true)} onCheckedChange={(on) => set(path, on)} label={label} />;
+  if (kind === 'yesNo') return <Checkbox checked={field.elects ? value !== undefined : value === true} disabled={!fits(field.elects ? value === undefined : value !== true)} onCheckedChange={(on) => set(path, on)} label={label} />;
   if (!isFigure(field))
     return (
       <Field label={label}>

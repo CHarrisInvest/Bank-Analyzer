@@ -23,7 +23,8 @@ export function typed({ kind }: LaunchField, value: unknown, now: number): strin
 }
 
 /** A term as it is read: "$50,000", "60%", "July 2031", "Give it back". */
-export function readable({ kind, choices, decimals = 0 }: LaunchField, value: unknown, now: MonthRef): string {
+export function readable({ kind, choices, decimals = 0, elects }: LaunchField, value: unknown, now: MonthRef): string {
+  if (elects) return value === undefined ? 'No' : 'Yes';
   if (typeof value === 'boolean') return value ? 'Yes' : 'No';
   // A part of the agreement that is there or not, whatever it holds.
   if (typeof value === 'object' && value !== null) return 'Yes';
@@ -91,13 +92,15 @@ export function firstCapital(text: string | null, usual: number, least: number):
   const cents = text === null ? usual : text.trim() === '' ? NaN : Math.round(Number(text.replace(/[\s,$]/g, '')) * 100);
   return cents >= least ? { cents } : { cents, problem: `Enter ${dollars(least)} or more.` };
 }
+/** Before it is signed, of a line the bank may have once: that its closing is for good, with whatever works through it. */
+export const onceText = (line: string): string => launchForm.once[authority.profiles.some((profile) => profile.addonOf === line) ? 'with' : 'alone'];
 /** Of a service the treasury desk works itself, beside its people: the desk's customers, what it has room for while it still gains them, and how many so many people would serve. */
-export function laneText({ customers, ready, each }: ServiceLane, people: number): string {
+export function laneText({ customers, ready, each, needed, team }: ServiceLane, people: number): string {
   if (!each) return '';
-  const { has, grows, serves, short } = launchForm.lane, whole = (value: number) => Math.round(value).toLocaleString('en-US');
+  const { has, grows, serves, short, most } = launchForm.lane, whole = (value: number) => Math.round(value).toLocaleString('en-US');
   const now = Math.round(ready) > Math.round(customers) ? grows.replace('{ready}', whole(ready)) : has;
   const work = serves.replace('{people}', people === 1 ? 'One person' : `${people.toLocaleString('en-US')} people`).replace('{first}', whole(people * each.first)).replace('{full}', whole(people * each.full));
-  return `${now.replace('{customers}', whole(customers))} ${work}${people * each.first < ready ? ` ${short}` : ''}`;
+  return `${now.replace('{customers}', whole(customers))} ${work}${people < needed ? ` ${short}` : ''}${people < needed && needed > team && people === team ? ` ${most}` : ''}`;
 }
 /** Every product an agency may sell has its words. */
 export const AGENCY_PRODUCTS = Object.keys(agencyConfig.products);

@@ -1,13 +1,28 @@
-import { bankConfig, bidFor } from '@denovo/config';
-import type { Engine, EngineAssets, GameState, UnderwritingView } from '@denovo/sim';
+import { bankConfig, bidFor, withService, withTerm } from '@denovo/config';
+import type { CommunityDeskView, Engine, EngineAssets, GameState, UnderwritingView } from '@denovo/sim';
 import { bench, company as muniDealerCompany, terms as muniDealer } from '../../../packages/sim/bin/capital-markets';
-import { terms as communityDesk } from '../../../packages/sim/bin/community';
+import { ask, bench as communityBench, takes, terms as communityDesk } from '../../../packages/sim/bin/community';
 import { companyBench, lineOf, need } from '../../../packages/sim/bin/company-lines';
 import { paper } from '../../../packages/sim/bin/data-services';
 import { bankBench } from '../../../packages/sim/bin/investment-bank';
 import { exposure } from '../../../packages/sim/src/businesses/powers';
 import { loadGameData } from '../src/data/assets';
 import { buildMarketFixtureData } from './fixture-data';
+
+/** Five businesses of a group, each at another point: at work, forming, and approved. */
+function desks(assets: EngineAssets): Played {
+  const b = companyBench(bankConfig, true, assets);
+  const s = b.opening();
+  const line = (id: string) => ({ id, terms: need(b.engine.launchProposal(s, id, 'build')).terms, capital: 0 });
+  const [adviser = 0, closings = 0, treasury = 0] = b.authorize(s, lineOf('ria'), lineOf('settlement'), line('treasury'), line('abl'), lineOf('swapOffice'));
+  for (const id of [adviser, closings]) {
+    b.form(s, id);
+    b.open(s, id);
+  }
+  b.sign(s, b.batch(s, [treasury, 'commit', exposure(b.caseOf(s, treasury).terms.route)]));
+  b.play(s, 6);
+  return { engine: b.engine, game: s };
+}
 
 /**
  * Games with businesses at work, played by the engine on the data the browser tests serve (`prepare(page, { markets: true })`:
@@ -56,19 +71,7 @@ export const BUSINESS_GAMES = {
     return { engine: b.engine, game: s };
   },
   /** A group with two desks that serve clients for fees, an adviser's of its own and the bank's treasury management, beside its settlement company, an asset-based lending desk approved and not paid for, and a swap company approved and not formed. */
-  desks: (assets) => {
-    const b = companyBench(bankConfig, true, assets);
-    const s = b.opening();
-    const line = (id: string) => ({ id, terms: need(b.engine.launchProposal(s, id, 'build')).terms, capital: 0 });
-    const [adviser = 0, closings = 0, treasury = 0] = b.authorize(s, lineOf('ria'), lineOf('settlement'), line('treasury'), line('abl'), lineOf('swapOffice'));
-    for (const id of [adviser, closings]) {
-      b.form(s, id);
-      b.open(s, id);
-    }
-    b.sign(s, b.batch(s, [treasury, 'commit', exposure(b.caseOf(s, treasury).terms.route)]));
-    b.play(s, 6);
-    return { engine: b.engine, game: s };
-  },
+  desks,
   /** A bank that sends merchants to a card processor, on terms it could now change for the processor's next step. */
   referring: (assets) => {
     const b = companyBench(bankConfig, true, assets);
@@ -152,6 +155,12 @@ export const BUSINESS_GAMES = {
     }
     return { engine: b.engine, game: s };
   },
+  /** The group with five businesses, three years on: its settlement company could not pay its bills, and is stopped. */
+  behind: (assets): Played => {
+    const { engine, game } = desks(assets);
+    engine.advance(game, { target: { months: 71 - game.meta.monthIndex }, stopOn: [] });
+    return { engine, game };
+  },
   /** A bank that has closed its treasury management for good, with nothing of that desk left, and was then refused a trust department by its regulator. */
   refused: (assets) => {
     const b = companyBench(bankConfig, true, assets);
@@ -232,12 +241,64 @@ export const BUSINESS_GAMES = {
     b.play(s, 6);
     return { engine: b.engine, game: s };
   },
+  /** A bank with a trust department that settles estates, and an investment program that sweeps clients' cash into deposits, lends against their securities and sells them research. */
+  fiduciary: (assets) => {
+    const b = companyBench(bankConfig, true, assets);
+    const s = b.opening(), plain = need(b.engine.launchProposal(s, 'networking', 'partner')).terms;
+    const program = (['sweep', 'credit', 'research'] as const).reduce((terms, service) => withService(terms, `wealth.network.brokerage.${service}`, true), plain);
+    const ids = b.authorize(s, { id: 'trust', capital: 0, terms: need(b.engine.launchProposal(s, 'trust', 'build')).terms }, { id: 'networking', capital: 0, terms: program });
+    b.sign(s, b.batch(s, ...ids.map((id): [number, 'commit', number] => [id, 'commit', exposure(b.caseOf(s, id).terms.route)])));
+    b.play(s);
+    enter(b, s, ['estate', 'build']);
+    b.play(s, 6);
+    return { engine: b.engine, game: s };
+  },
+  /** A holding company whose own broker-dealer is at work beside the bank's investment program with an outside broker: both sweep cash, so that accounts may be brought over. */
+  brokers: (assets) => {
+    const b = companyBench(bankConfig, true, assets);
+    const s = b.opening(), sweep = (line: string, way: 'partner' | 'build', side: 'network' | 'dealer') => ({ id: line, terms: withService(need(b.engine.launchProposal(s, line, way)).terms, `wealth.${side}.brokerage.sweep`, true), capital: 0 });
+    const [dealer = 0, program = 0] = b.authorize(s, sweep('brokerDealer', 'build', 'dealer'), sweep('networking', 'partner', 'network'));
+    b.form(s, dealer);
+    b.sign(s, b.batch(s, [dealer, 'commit', exposure(b.caseOf(s, dealer).terms.route)], [program, 'commit', exposure(b.caseOf(s, program).terms.route)]));
+    b.play(s, 9);
+    return { engine: b.engine, game: s };
+  },
+  /** A financial holding company whose insurance agency is stopped, its state license run out: a new one is to be filed for. */
+  licensed: (assets) => {
+    const b = companyBench(bankConfig, true, assets);
+    const s = b.opening(), { terms } = need(b.engine.launchProposal(s, 'agency', 'build')), agency = { ...need(terms.agency), expires: s.meta.monthIndex + 22 };
+    const [id = 0] = b.authorize(s, { id: 'agency', terms: { ...terms, agency }, capital: 0 });
+    b.form(s, id);
+    b.open(s, id);
+    for (let month = 0; b.caseOf(s, id).status !== 'suspended'; month++) {
+      if (month > 24) throw new Error('its license never ran out');
+      b.play(s);
+    }
+    return { engine: b.engine, game: s };
+  },
   /** A bank that has served other banks for most of a year. */
   clientBanks: (assets) => {
     const b = companyBench(bankConfig, true, assets);
     const s = b.opening();
     enter(b, s, ['correspondent_banking', 'build']);
     b.play(s, 9);
+    return { engine: b.engine, game: s };
+  },
+  /** A bank that sells home loans to the agencies and keeps their servicing, and makes guaranteed loans it has the record to sell: all three run by hand. */
+  lenders: (assets) => {
+    const b = companyBench(bankConfig, true, assets);
+    const s = b.opening(), terms = (line: string) => need(b.engine.launchProposal(s, line, 'build')).terms, month = () => s.meta.monthIndex;
+    b.sign(s, { approvals: ['sbaLender'], modes: { mortgageSales: 'manual', loanPricing: 'manual' }, loanSales: { mortgageShare: { res_1st_fixed30: 1 } } });
+    const ids = b.authorize(s, { id: 'mortgage', terms: withTerm(terms('mortgage'), 'mortgage.agency', 'gse'), capital: 0 }, { id: 'servicing', terms: terms('servicing'), capital: 0 }, { id: 'sba', terms: terms('sba'), capital: 0 }), [homes = 0, servicing = 0, small = 0] = ids;
+    b.sign(s, b.batch(s, ...ids.map((id): [number, 'commit', number] => [id, 'commit', exposure(b.caseOf(s, id).terms.route)])));
+    b.play(s);
+    b.sign(s, {
+      loanOffered: { sba_7a: true }, mortgage: { id: homes, month: month(), policy: { channel: 'retail', execution: 'cash', hedge: 1, limit: 640_000_000, processors: 2 } },
+      servicing: { id: servicing, month: month(), policy: { retain: true, limit: 2_000_000_000, utilization: 1 } }, sba: { id: small, month: month(), policy: { share: 0.75, fee: 0.0125, utilization: 1 } },
+    });
+    b.play(s, 4);
+    b.sign(s, { loanPricingLevel: { sba_7a: 1 } });
+    b.play(s, 16);
     return { engine: b.engine, game: s };
   },
   /** A bank with the three desks that lend against collateral at work: funds and finance companies, businesses, and mortgage companies. */
@@ -248,6 +309,21 @@ export const BUSINESS_GAMES = {
     // The invented markets ask for asset-based lines alone, and seldom.
     for (let month = 0; (s.entityBooks?.services?.desks.find((desk) => desk.pool === 'abl')?.history.at(-1)?.stock ?? 0) < 2; month++) {
       if (month > 48) throw new Error('nobody asked for a line');
+      b.play(s);
+    }
+    return { engine: b.engine, game: s };
+  },
+  /** A bank whose community development desk holds loans, a deposit and a share of a homes tax credit fund, and has offers before it for the month to come. */
+  development: (assets) => {
+    const b = communityBench(bankConfig, true, assets);
+    const s = b.working(), desk = () => need(s.entityBooks?.communities?.[0]), view = () => need(b.engine.familyView(s, desk().id)) as CommunityDeskView;
+    for (let month = 0; ; month++) {
+      if (month > 30) throw new Error('the desk never came to that');
+      const { holdings, offers, limit } = view(), held = new Set(holdings.map((one) => one.kind));
+      if (held.has('loan') && held.has('deposit') && held.has('lihtc') && offers.some((one) => one.kind === 'loan' && one.part <= limit.room)) break;
+      // One of each kind, the smallest first, with a good paper, while the limit has room for it.
+      const [take] = offers.filter((one) => one.fund?.fault !== undefined ? one.fund.fault === '' && one.kind === 'lihtc' && !held.has('lihtc') : !held.has(one.kind) || holdings.length < 4).filter((one) => (one.fund || one.part <= 50_000_000) && one.part <= limit.room).sort((x, y) => Number(!x.fund) - Number(!y.fund) || x.part - y.part);
+      if (take) b.engine.submitDecisions(s, b.order(s, takes(need(desk().history.at(-1)?.offers.find((one) => one.offer === take.offer)))));
       b.play(s);
     }
     return { engine: b.engine, game: s };
@@ -281,10 +357,36 @@ export const BUSINESS_GAMES = {
     b.play(s, 4);
     return { engine: b.engine, game: s };
   },
+  /** A bank whose community development desk has lent to a fund, paid out in parts, and keeps a deposit with a community development bank. */
+  lendingToFunds: (assets) => {
+    const b = communityBench(bankConfig, true, assets);
+    const s = b.working();
+    b.sign(s, b.order(s, takes(...ask(s, [{ amount: 100_000_000, draws: 4, months: 60 }, { kind: 'deposit', amount: 50_000_000, months: 24 }]))));
+    b.play(s, 2);
+    return { engine: b.engine, game: s };
+  },
+  /**
+   * A financial holding company with an insurer, a title agency and an insurance agency of its own, all at work and run by hand: the insurer
+   * covers a few homes and has money in bonds. It has bought no cover against storms and not appointed the agency yet.
+   */
+  insured: (assets) => {
+    const b = companyBench(bankConfig, true, assets);
+    const s = b.opening(), terms = (line: string) => need(b.engine.launchProposal(s, line, 'build')).terms, month = () => s.meta.monthIndex;
+    const [insurer = 0, closings = 0, agency = 0] = b.authorize(s, { id: 'insurer', capital: 0, terms: terms('insurer') }, { id: 'title', capital: 0, terms: withTerm(terms('title'), 'titleCompany.expires', month() + 60) }, { id: 'agency', capital: 0, terms: terms('agency') });
+    b.sign(s, { modes: { staffing: 'manual' } });
+    for (const id of [insurer, closings, agency]) {
+      b.form(s, id);
+      b.open(s, id);
+    }
+    const desk = need(s.entityBooks?.insurers?.[0]);
+    b.sign(s, { insurer: { id: insurer, month: month(), policy: { ...desk.policy, writing: { price: 'standard', premium: 1_500_000_000, utilization: 1 }, invest: { share: 0.8, own: 0.5, other: 0.4, months: 24 } } } });
+    b.play(s, 11);
+    return { engine: b.engine, game: s };
+  },
 } satisfies Record<string, (assets: EngineAssets) => Played>;
 export type BusinessGame = keyof typeof BUSINESS_GAMES;
 /** Those played on data whose counties have clients for the businesses that serve them for a fee (`marketAssets(true)`): a save opens on the data it was made with alone. */
-export const WITH_CLIENTS: ReadonlySet<BusinessGame> = new Set<BusinessGame>(['served']);
+export const WITH_CLIENTS: ReadonlySet<BusinessGame> = new Set<BusinessGame>(['fiduciary', 'brokers', 'licensed', 'lenders', 'served', 'insured']);
 export interface Played {
   readonly engine: Engine;
   readonly game: GameState;

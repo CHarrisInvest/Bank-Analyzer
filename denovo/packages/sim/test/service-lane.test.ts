@@ -2,6 +2,8 @@ import { authority, bankConfig, beyondUsual, fieldsOf, withTerm } from '@denovo/
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { GameState } from '../src/index';
 import { exposure } from '../src/businesses/powers';
+import { peopleFor } from '../src/businesses/service-lane';
+import { laneCapacity } from '../src/businesses/treasury';
 import { companyBench, need } from '../bin/company-lines';
 import { stormAssets } from '../bin/insurer-market';
 
@@ -72,6 +74,26 @@ describe('the people proposed for a service of a treasury desk at work', () => {
     expect(Math.max(...after.map(({ queue }) => queue))).toBe(0);
     expect(need(after.at(-1)).stock).toBeGreaterThan(need(served(young, 'lockbox', 1).after.at(-1)).stock);
   }, 60_000);
+
+  it.each([[33, 1], [34, 2], [49, 2], [50, 2], [51, 2], [66, 2], [67, 3], [99, 3], [100, 3], [101, 4], [150, 5], [200, 6], [300, 9], [16_600, 498], [16_650, 500], [16_667, 501], [99_900, 2997]])('are the fewest who serve %i customers in the first month, by the month’s own reckoning: %i', (customers, people) => {
+    expect(peopleFor(customers, capacity, 3)).toBe(people);
+    const month = (team: number) => laneCapacity(b.c, { producers: team, rampMonths: 3 }, 1);
+    expect([month(people) >= customers, people === 1 || month(people - 1) < customers]).toEqual([true, true]);
+  });
+
+  it('are no more than the form takes, and what they serve is told as it is', () => {
+    const s = engine.load(engine.save(many)), desk = need(s.entityBooks?.services?.desks[0]), last = need(desk.history.at(-1));
+    const of = (customers: number) => {
+      Object.assign(last, { stock: customers, opening: customers, queue: 0 });
+      return need(engine.launchProposal(s, 'lockbox', 'build'));
+    };
+    expect(need(of(100).lane)).toMatchObject({ needed: 3, team: 3 });
+    expect(need(of(16_650).lane)).toMatchObject({ needed: 500, team: 500 });
+    const { terms, lane } = of(16_700);
+    expect(lane).toMatchObject({ customers: 16_700, needed: 501, team: 500 });
+    expect(terms.route).toMatchObject({ producers: 500, platformCents: 250_000_000 });
+    expect(beyondUsual(terms, terms)).toEqual([]);
+  });
 
   it('may be fewer where the player knows it, at no less for each of them', () => {
     const { terms } = need(engine.launchProposal(many, 'lockbox', 'build')), one = withTerm(terms, 'route.producers', 1);

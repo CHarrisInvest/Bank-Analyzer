@@ -17,7 +17,7 @@ import type { RegionalModel } from '../regional/model';
 import { commissioning, type facilities } from './brokerage';
 import { barOf, NO_REASON, NOT_SET_UP, SIGNED, type TryOut } from './desk-terms';
 import { catalogLine, launchReview, type CatalogLine } from './line-catalog';
-import { barMet } from './line-history';
+import { barMet, GONE } from './line-history';
 import { issuerBars } from './mortgage';
 import { commercialCards, exposure, profile } from './powers';
 import { proposedTerms } from './proposed-terms';
@@ -119,8 +119,10 @@ export interface AddonStep {
   readonly tree: TreeId;
   readonly kind: StepKind;
   readonly depth: number;
-  readonly on: readonly { readonly step: string; readonly asks: StepBond; readonly met: boolean }[];
+  readonly on: readonly { readonly step: string; readonly asks: StepBond; readonly met: boolean; /** Whether that step can never be there any more. */ readonly gone: boolean }[];
   readonly state: StepState;
+  /** Whether the bank can never have it any more: its line, or the one that carries it, is closed for good. */
+  readonly gone: boolean;
   /** The line it is, or is part of: the one the bank has, or the one it could sign for first; null where it is none's. */
   readonly line: string | null;
   readonly lines: readonly string[];
@@ -160,6 +162,7 @@ const NOT_NOW = 'The business it belongs to is stopped or winding down.';
 const PARTNER_BUYS = 'An outside company runs the business. Only a desk of the bank’s own buys loans from other lenders.';
 const PARTNER_SERVICES = 'An outside company runs the business. Only a desk of the bank’s own takes contracts from other owners.';
 const NOT_OFFERED = 'The bank offers none of these now.';
+const ACTIVE = 'Requires active ';
 const stepNeeded = (step: string) => 'Requires step ' + step;
 
 /** The proposed terms of a line with a step chosen as they are signed: what the engine would be asked. Null where the line has no such terms. */
@@ -268,22 +271,24 @@ export function addonTrees(c: Catalog, regional: RegionalModel | null, s: GameSt
     lines.set(id, row);
     return row;
   };
-  /** The business the bank has in a line, on its way, at work or stopped: none once it is refused, withdrawn or over. */
+  /** The business the bank has in a line, on its way, at work or stopped: none once it is refused, withdrawn or over, nor for a purchase, which is never completed and only keeps the line closed. */
   function living(id: string): Living | null {
     const found = known.get(id);
     if (found !== undefined) return found;
-    const b = cases.findLast((x) => x.terms.line === id && x.status !== 'refused' && x.status !== 'cancelled'), at = b && standing(c, regional, s, b);
+    const b = cases.findLast((x) => x.terms.line === id && x.status !== 'refused' && x.status !== 'cancelled' && x.terms.route.mode !== 'buy'), at = b && standing(c, regional, s, b);
     const one: Living | null = !b || !at || at.finished ? null
-      : { b, at: ['suspended', 'runoff', 'marketplace'].includes(b.status) ? 'stopped' : b.status === 'effective' && at.opened ? 'atWork' : 'coming', ready: at.next?.what === 'opening' ? at.next.month : null };
+      : { b, at: ['suspended', 'runoff'].includes(b.status) ? 'stopped' : b.status === 'effective' && at.opened ? 'atWork' : 'coming', ready: at.next?.what === 'opening' ? at.next.month : null };
     known.set(id, one);
     return one;
   }
   /** Of the lines a step is part of, those the bank has, one at work first. */
   const had = (rule: StepRule) => rule.lines.flatMap((id) => living(id) ?? []).sort((a, b) => Number(b.at === 'atWork') - Number(a.at === 'atWork'));
   const has = ({ b, at, ready }: Living): Now => ({ state: at, line: b.terms.line, business: b.id, missing: [], cost: span([exposure(b.terms.route)]), ready });
+  /** Whether the bank has closed a line, or the one it is part of, for good. */
+  const lost = (id: string) => lineOf(id).held?.what === 'once' || barMet(c, s, ACTIVE + id) !== ACTIVE + id;
   /** A line the bank does not have, by the ways of it a step is started in. */
   function toStart(rule: StepRule, modes: readonly LaunchMode[] = ['partner', 'build', 'liftout']): Now {
-    const rows = rule.lines.filter((id) => !living(id)).map((id) => ({ id, ways: lineOf(id).ways.filter((way) => modes.includes(way.mode)) })), row = rows.find(({ ways }) => ways.some((way) => way.open)) ?? rows[0];
+    const rows = rule.lines.filter((id) => !living(id)).map((id) => ({ id, ways: lineOf(id).ways.filter((way) => modes.includes(way.mode)) })), row = rows.find(({ ways }) => ways.some((way) => way.open)) ?? rows.find(({ id }) => !lost(id)) ?? rows[0];
     if (!row) return { state: 'closed', line: rule.lines[0] ?? null, business: null, missing: [] };
     const ways = row.ways.filter((way) => way.open).map((way) => way.mode), months = span(row.ways.map((way) => way.months));
     return { state: ways.length ? 'open' : 'closed', line: row.id, business: null, missing: ways.length ? [] : [...new Set(row.ways.flatMap((way) => way.bars))], ways, cost: span(row.ways.map((way) => way.setup)), months: months && { ...months, from: 'signing' } };
@@ -333,7 +338,7 @@ export function addonTrees(c: Catalog, regional: RegionalModel | null, s: GameSt
       const asked = launchReview(c, regional, s, terms), extra = asked.reviews.filter((review) => !base.reviews.some((x) => x.kind === review.kind));
       return [{ id, mode, missing: base.open ? asked.bars : base.bars, extra, facility: rule.monthly === OVERSIGHT }];
     });
-    const one = tried.find(({ missing }) => !missing.length) ?? tried[0];
+    const one = tried.find(({ missing }) => !missing.length) ?? tried.find(({ id }) => !lost(id)) ?? tried[0];
     if (!one) return { state: 'closed', line: free[0] ?? null, business: null, missing: [] };
     const { lead, license } = c.config.brokerage, wait = rule.id === 'brokerAnnuity' ? Math.max(lead, license) : rule.id === 'brokerMargin' ? 2 * lead : lead, reviewed = one.extra.map((review) => review.months);
     return {
@@ -345,7 +350,8 @@ export function addonTrees(c: Catalog, regional: RegionalModel | null, s: GameSt
 
   function ofOrder(rule: StepRule): Now {
     const own = had(rule)[0];
-    if (!own) return { state: 'closed', line: rule.lines[0] ?? null, business: null, missing: ['Requires active ' + String(rule.lines[0])] };
+    const line = rule.lines.find((id) => !lost(id)) ?? rule.lines[0] ?? null;
+    if (!own) return { state: 'closed', line, business: null, missing: [ACTIVE + String(line)] };
     const at = { line: own.b.terms.line, business: own.b.id };
     if (own.at !== 'atWork') return { ...at, state: 'closed', missing: [own.at === 'coming' ? NOT_SET_UP : NOT_NOW] };
     const now = ordered(s, rule.id, own.b.id);
@@ -378,25 +384,28 @@ export function addonTrees(c: Catalog, regional: RegionalModel | null, s: GameSt
 
   function ofRecord(rule: StepRule): Now {
     const own = had(rule)[0], h = own && s.entityBooks?.sba?.find((d) => d.id === own.b.id)?.history, last = h?.at(-1), q = c.config.sba;
-    if (!own) return { state: 'closed', line: 'sba', business: null, missing: ['Requires active sba'] };
+    if (!own) return { state: 'closed', line: 'sba', business: null, missing: [ACTIVE + 'sba'] };
     const at = { line: own.b.terms.line, business: own.b.id, missing: [] };
     if (last?.plp) return { ...at, state: 'atWork' };
     if (own.at !== 'atWork') return { ...at, state: 'closed', missing: [own.at === 'coming' ? NOT_SET_UP : NOT_NOW] };
     return { ...at, state: last?.lender ? 'earning' : 'closed', missing: last?.lender ? [] : [stepNeeded('sbaLender')], record: { files: last?.track ?? 0, asked: q.record, months: Math.min(q.season, h?.length ?? 0), trial: q.season } };
   }
 
-  const now = new Map<string, Now>(), depths = new Map<string, number>();
+  const gone = new Set<string>(), now = new Map<string, Now>(), depths = new Map<string, number>();
   const steps = STEPS.map((rule): AddonStep => {
     const own = had(rule)[0];
     const seen = rule.tree === 'merchant' ? ofMerchant(rule) : rule.kind === 'line' ? (own ? has(own) : toStart(rule)) : rule.kind === 'signed' || (rule.kind === 'either' && !own) ? ofSigned(rule) : rule.kind === 'order' || rule.kind === 'either' ? ofOrder(rule) : rule.kind === 'page' ? ofPage(rule) : rule.kind === 'earned' ? ofRecord(rule) : ofBook(rule);
     // What waits for a line that is closed for good waits for ever, and says so.
-    const at: Now = { ...seen, missing: [...new Set(seen.missing.map((bar) => barMet(c, s, bar)))] };
+    const missing = [...new Set(seen.missing.map((bar) => barMet(c, s, bar)))], once = seen.line !== null && seen.business === null && seen.state === 'closed' ? lineOf(seen.line).held : null;
+    // Beside that nothing is to be mended.
+    const ever = missing.filter((bar) => bar.startsWith(GONE) || (once?.what === 'once' && bar === once.why)), at: Now = { ...seen, missing: ever.length ? ever : missing };
     now.set(rule.id, at);
+    if (ever.length) gone.add(rule.id);
     const depth = rule.on[0] ? (depths.get(rule.on[0].step) ?? 0) + 1 : 0, monthly = rule.monthly && figureAt(c.config, rule.monthly.path);
     depths.set(rule.id, depth);
     return {
-      id: rule.id, tree: rule.tree, kind: rule.kind, depth, lines: rule.lines, term: rule.term ?? null, on: rule.on.map(({ step, asks: bond }) => ({ step, asks: at.missing.includes(stepNeeded(step)) ? ('start' as const) : bond, met: ['atWork', 'passed'].includes(now.get(step)?.state ?? '') })),
-      ways: [], cost: null, months: null, ready: null, record: null, ...at, monthly: monthly === undefined ? null : Math.round(monthly * (rule.monthly?.prices ? s.staff.prices : 1)),
+      id: rule.id, tree: rule.tree, kind: rule.kind, depth, lines: rule.lines, term: rule.term ?? null, on: rule.on.map(({ step, asks: bond }) => ({ step, asks: missing.includes(stepNeeded(step)) ? ('start' as const) : bond, met: ['atWork', 'passed'].includes(now.get(step)?.state ?? ''), gone: gone.has(step) })),
+      ways: [], cost: null, months: null, ready: null, record: null, ...at, gone: gone.has(rule.id), monthly: monthly === undefined ? null : Math.round(monthly * (rule.monthly?.prices ? s.staff.prices : 1)),
     };
   });
   return { month, steps };

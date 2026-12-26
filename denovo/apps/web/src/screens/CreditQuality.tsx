@@ -1,5 +1,5 @@
 import type { ControlMode } from '@denovo/config';
-import type { CreditProductView, CreditQualityView, DecisionPatch, DecisionsView } from '@denovo/sim';
+import type { CreditCommunityView, CreditProductView, CreditQualityView, DecisionPatch, DecisionsView } from '@denovo/sim';
 import { DataTable, Field, Figure, Figures, Panel, Select, cx, formatMoney, formatMultiple, formatPercent, tableHeight, useUi, type DataColumn } from '@denovo/ui';
 import { useMemo } from 'react';
 import { DecisionPage } from '../components/DecisionPage';
@@ -29,9 +29,13 @@ function points(value: number | null): string {
 const inPoints = (id: Driver['id']) => id === 'unemploymentChange' || id === 'unemploymentGap' || id === 'rateRise';
 
 const money = (v: unknown) => formatMoney(v as number);
-const COLUMNS: readonly DataColumn<CreditProductView>[] = [
-  { id: 'name', header: 'Loan type', value: (row) => row.name, width: 250, hideable: false },
-  { id: 'family', header: 'Kind', value: (row) => LOAN_FAMILY_NAMES[row.family], width: 180 },
+type Row = CreditProductView | CreditCommunityView;
+/** The bank's loans to community development funds are no product's: they have a row of their own, so that the table adds up to the figures over it. */
+export const creditRows = (view: Pick<CreditQualityView, 'products' | 'community'>): readonly Row[] => (view.community ? [...view.products, view.community] : view.products);
+const isFunds = (row: Row): row is CreditCommunityView => row.id === 'community';
+const COLUMNS: readonly DataColumn<Row>[] = [
+  { id: 'name', header: 'Loan type', value: (row) => (isFunds(row) ? 'Community development loans' : row.name), width: 250, hideable: false },
+  { id: 'family', header: 'Kind', value: (row) => (isFunds(row) ? 'Community development' : LOAN_FAMILY_NAMES[row.family]), width: 180 },
   { id: 'balance', header: 'Balance', kind: 'number', value: (row) => row.balance, format: money, width: 110 },
   { id: 'days30', header: '30 to 59 days late', kind: 'number', value: (row) => row.days30, format: money, width: 150, description: 'Loans one payment behind. Most have only missed a payment and catch up.' },
   { id: 'days60', header: '60 to 89 days late', kind: 'number', value: (row) => row.days60, format: money, width: 150, description: 'Loans two payments behind.' },
@@ -128,7 +132,7 @@ function Editor({ view, decisions }: { readonly view: CreditQualityView; readonl
   const { density } = useUi();
   const [draft, setDraft, reset] = useDraft(EMPTY);
   const [guide, setTopic] = useTopics(TOPICS, 'allowanceOverlay');
-  const { settings, limits, allowance } = view;
+  const { settings, limits, allowance } = view, rows = creditRows(view);
   const policy = decisions.policies.allowance;
   const who = useWhoDecides('allowance', decisions.modes, draft.mode);
   const { mode, saved } = who;
@@ -241,19 +245,19 @@ function Editor({ view, decisions }: { readonly view: CreditQualityView; readonl
       </Panel>
       <Drivers view={view} />
       <Panel title="By loan type" flush>
-        {view.products.length === 0 ? (
+        {rows.length === 0 ? (
           <p className={table.note}>The bank has made no loans yet.</p>
         ) : (
           <DataTable
             label="Credit quality by loan type"
-            rows={view.products}
+            rows={rows}
             columns={COLUMNS}
             rowId={(row) => row.id}
             defaultView={{ sort: [{ id: 'balance', desc: true }], hidden: HIDDEN, filter: '' }}
             filterPlaceholder="Filter loan types"
             exportName="credit-quality"
             emptyText="No loan type matches the filter."
-            height={tableHeight(view.products.length, density)}
+            height={tableHeight(rows.length, density)}
           />
         )}
       </Panel>

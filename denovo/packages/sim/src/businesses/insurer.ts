@@ -19,10 +19,11 @@ import type {Near} from './insurer-storms';
 import {cureOf,INSURANCE,LEVELS,standingOf,statutoryAt} from './insurer-capital';
 import {depositOf,inForce,labelOf,offersOf,type Cover} from './insurer-cover';
 import {investing,bondMarket,parOf,trade,valueOf,yieldsOf,type Float} from './insurer-float';
-import {appointable,basisOf,bondAccounts,enter,enterSale,openBook,premiumByCounty,priceOf,quoteOf,stillAppointed,tell,tradeFor,working,yearlyCost,type Book,type Quote,type Work} from './insurer-policies';
+import {appointmentBar,basisOf,bondAccounts,enter,enterSale,openBook,premiumByCounty,priceOf,quoteOf,stillAppointed,tell,tradeFor,working,yearlyCost,type Book,type Quote,type Work} from './insurer-policies';
 import {invalidPolicies} from './insurer-validation';
 import {log} from './lifecycle';
 import {exposure} from './powers';
+import {ANOTHER_MONTH,firstOf,NOT_FILLED_IN,refused} from './refusals';
 import {deskCash} from './service';
 import {takenBack} from './who-decides';
 
@@ -132,18 +133,48 @@ export function coverOffers(c:Catalog,regional:RegionalModel|null,near:Near,s:Ga
  const {book}=d,{property}=c.config.insurer.policies.mix,last=d.history.at(-1)?.work;
  return !book?[]:offersOf(c.config,regional,{...x,counties:book.counties,property:premiumByCounty(s,d,book,s.meta.monthIndex-1).map(p=>p*property),market:book.pool,basis:basisOf(c,last),failed:failuresOf(s),near,rate:last?.force?last.base/last.force:1});
 }
-/** Cover may be signed once the last has ended, while anybody is covered or may be: suspended or winding down too, since what is in force still stands to be hit. */
-const coverable=(s:GameState,d:Desk)=>!!d.book&&d.completed===undefined&&!inForce(d.cover,s.meta.monthIndex)&&(d.exit===undefined||!!d.history.at(-1)?.work?.force);
+/** Why no cover may be signed, or null: it may once the last has ended, while anybody is covered or may be. Suspended or winding down too, since what is in force still stands to be hit. */
+export function coverBar(s:GameState,d:Desk){
+ return firstOf([
+  [()=>d.completed!==undefined,OVER],
+  [()=>!d.book&&!d.history.length,'Cover can be bought once its first month has been played.'],
+  [()=>!d.book,'This game has no county markets, so it covers nobody and has nothing to cover against storms.'],
+  [()=>inForce(d.cover,s.meta.monthIndex),'Cover against storms is in force. The next can be signed for the month after it ends.'],
+  [()=>d.exit!==undefined&&!d.history.at(-1)?.work?.force,'It is winding down and covers nobody any more: no storm can cost it anything.'],
+ ]);
+}
+/** Why cover that was asked for is not to be had: the company cannot pay its first quarter, or no reinsurer asks this for it today. */
+const coverLack=(c:Catalog,s:GameState,d:Desk,x:InsurerCover)=>depositOf(x)>deskCash(c,s,d)?'Its cash of its own does not reach the first quarter of the premium, which is paid as the cover is signed.':'No reinsurer offers cover on these terms today. Ask for their prices again.';
 /** Whether cover is on offer on these terms, and its first quarter within the cash of the last close. */
 export function coverOffered(c:Catalog,regional:RegionalModel|null,near:Near,s:GameState,d:Desk,x:InsurerCover){
  return coverOffers(c,regional,near,s,d,x).some(o=>same({...o},{reinsurer:x.reinsurer,retention:x.retention,limit:x.limit,premium:x.premium,basis:x.basis}))&&depositOf(x)<=deskCash(c,s,d);
 }
-/** Whether a company with nothing pending may be given this order. A conversion or a runoff signed after it in the same month takes nothing from it. */
-const acceptable=(s:GameState,d:Desk,o:InsurerOrder,signing=true)=>d.paid!==undefined&&d.seized===undefined&&(o.cover?coverable(s,d):d.exit===undefined)&&o.id===d.id&&o.month===s.meta.monthIndex&&(!o.appointment||appointable(s,d,o.appointment,signing));
+export const NOT_SET_UP='It is not set up yet. It takes orders once it is.',OVER='It has wound down, and takes no more orders.',SEIZED='Its state has taken it over, and takes every decision there is left to take.';
+const CLOSING='It is winding down. Its policies end and its claims are paid. Cover against storms is the one order it still takes.';
+export const PENDING='An order of its own is signed this month already, and it takes one a month. Withdraw that one to give another.';
+/** The order of the business's own that is signed for the month, by name: a desk takes none of its own beside it. Null where none is. */
+export function busyWith(s:Pick<GameState,'businesses'>,b:Pick<BusinessCase,'id'|'pending'>){
+ const what=!b.pending?null:b.pending==='restart'?'Its restart':b.pending==='runoff'?s.businesses.cases.some(x=>x.converts===b.id&&x.status==='queued')?'Its handover to an outside company':'Its closing':'An order for the business';
+ return what&&what+' is signed for this month, and it takes no order of its own beside that. Withdraw that one to give another.';
+}
+/** Why nothing at all can be signed for it beside what is signed already; null where an order may be. */
+export function taken(s:GameState,d:Desk|undefined){
+ return !d||d.paid===undefined?NOT_SET_UP:d.seized!==undefined?SEIZED:d.completed!==undefined?OVER:d.pending?PENDING:busyWith(s,agreement(s,d.id).b);
+}
+/** Why a company with nothing pending may not be given this order, by the first check that fails; null where it may. A conversion or a runoff signed after it in the same month takes nothing from it. */
+function against(s:GameState,d:Desk,o:InsurerOrder,signing=true){
+ return firstOf([
+  [()=>d.paid===undefined,NOT_SET_UP],
+  [()=>d.seized!==undefined,SEIZED],
+  [()=>o.id!==d.id||o.month!==s.meta.monthIndex,ANOTHER_MONTH],
+  [()=>!o.cover&&d.exit!==undefined,CLOSING],
+ ])??(o.cover?coverBar(s,d):o.appointment?appointmentBar(s,d,o.appointment,signing):null);
+}
+const acceptable=(s:GameState,d:Desk,o:InsurerOrder,signing=true)=>against(s,d,o,signing)===null;
 export function submitInsurer(c:Catalog,regional:RegionalModel|null,near:Near,s:GameState,order:InsurerOrder):ValidationResult|null{
  const parsed=insurerOrder.safeParse(order),o=parsed.data,d=o&&deskOf(s,o.id);
- if(!o||!d||d.pending||!s.entityBooks?.insurers||agreement(s,d.id).b.pending||!acceptable(s,d,o)||o.cover&&!coverOffered(c,regional,near,s,d,o.cover))
-  return {ok:false,issues:[{control:'insurer',code:'notAllowed'}]};
+ const why=!o?NOT_FILLED_IN:taken(s,d)??(d?against(s,d,o):null)??(d&&o.cover&&!coverOffered(c,regional,near,s,d,o.cover)?coverLack(c,s,d,o.cover):null);
+ if(why!==null||!o||!d||!s.entityBooks?.insurers)return refused('insurer',why??NOT_SET_UP);
  s.entityBooks={...s.entityBooks,insurers:s.entityBooks.insurers.map(x=>x===d?{...d,pending:o}:x)};
  return null;
 }

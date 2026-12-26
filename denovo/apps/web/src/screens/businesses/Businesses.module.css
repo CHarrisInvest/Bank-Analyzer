@@ -194,6 +194,11 @@
   display: block;
 }
 
+/* A name with its number, never broken between the two. */
+.whole {
+  white-space: nowrap;
+}
+
 .said + .said {
   color: var(--ink-muted);
 }
@@ -743,4 +748,34 @@
 }
 .explained p {
   max-width: 78ch;
+}
+
+/* What the section says of itself: over its page the first time, and by the button beside its tabs. */
+.introduction {
+  max-width: 1480px;
+  margin-bottom: var(--space-6);
+}
+
+.introduction p {
+  max-width: 90ch;
+}
+
+.ask {
+  flex: none;
+  margin: 0 0 var(--space-3) auto;
+}
+
+.questions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11em, 1fr));
+  gap: var(--space-5) var(--space-6);
+}
+
+.questions dt {
+  font-weight: 600;
+}
+
+.questions dd {
+  margin: var(--space-2) 0 0;
+  color: var(--ink-muted);
 }

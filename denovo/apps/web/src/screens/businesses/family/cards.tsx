@@ -312,4 +312,3 @@ export function MerchantPanels({ business, now }: FamilyProps) {
     </>
   );
 }
-

@@ -1,0 +1,114 @@
+{
+  "schemaVersion": 1,
+  "source": "Words of the insurance agencies (12 §4.5, IDs 29 and 30; Stage 35, E8). Every figure the rules hold is named by its place in agency.json, service.json and authority.json; none is typed.",
+  "how": {
+    "open": [
+      { "title": "The work", "says": "The agency sells the policies of the insurers that appoint it. The insurer takes the premium, bears the risk and pays the claims: none of that is the bank’s." },
+      { "title": "What it earns", "says": "Insurers pay a part of each year’s premium, from {percent:agency.products.benefits.rate} for employee benefits to {percent:agency.products.life.rate} for life insurance, as a policy starts and again as it is renewed." },
+      { "title": "Paid for volume", "says": "An insurer that gets {cents:agency.threshold} of premium or more in a month pays {percent:agency.contingency} of it on top. Nothing is paid for what is placed where a storm has struck in that month." },
+      { "title": "When it is paid", "says": "{percent:agency.collection} of a month’s commission comes in at once and the rest in the month after. About {percent:agency.dispute} of what is still owed is never paid. {percent:agency.payout} of what comes in goes to those who sell." },
+      { "title": "Policies that end early", "says": "A policy runs a year. Where it ends before, the insurer gives the customer the unused premium back, and the agency gives back its commission on it." },
+      { "title": "Renewals", "says": "Of policies whose year is up about {percent:agency.retention} are renewed while the agency works well, and fewer once customers complain." },
+      { "title": "Its license", "says": "The home state’s license runs until the date shown. It cannot be renewed ahead: once it has run out the agency is stopped, you file for a new one, which takes {months:authority.licenseMonths} and costs {dollars:agency.filing} for each kind of cover, and then start it again." },
+      { "title": "Its insurers", "says": "Their appointments cannot be renewed. When the last one ends the agency takes nothing new. Where one fails, its policies end and what it owed is lost; a second insurer takes the renewals." },
+      { "title": "Its costs", "says": "Supervision costs {cents:agency.oversight} a month, a claim {cents:agency.claimCost} to see to and a complaint {cents:agency.complaintCost}." },
+      { "title": "How many it can serve", "says": "Each person who sells carries {count:service.pools.insurance.capacity} policies of {dollars:service.pools.insurance.unit} of yearly premium. Work beyond that waits, customers complain, and nobody new is taken while it does." },
+      { "title": "Closing it", "says": "Closing stops new policies and renewals: each ends with its year. An order can hand all of them to another agency at once, while its license runs and insurers owe it nothing." }
+    ],
+    "tied": [
+      { "title": "The work", "says": "The agency offers borrowers of the bank cover that pays their loan if they die or cannot work, or that cancels the debt. It is never a condition of a loan." },
+      { "title": "Which loans", "says": "Only the loans of the bank named as it was started, held one by one and in good standing. None can be added, so its business ends with them." },
+      { "title": "What it earns", "says": "Insurers pay {percent:agency.products.credit.rate} of each year’s premium for credit insurance and {percent:agency.products.debt.rate} for debt cancellation, as a policy starts and again as it is renewed." },
+      { "title": "When it is paid", "says": "{percent:agency.collection} of a month’s commission comes in at once and the rest in the month after. About {percent:agency.dispute} of what is still owed is never paid. {percent:agency.payout} of what comes in goes to those who sell." },
+      { "title": "When a loan ends", "says": "The cover ends with the loan it is for. The customer gets the unused premium back from the insurer, and the agency gives back its commission on it." },
+      { "title": "Its license", "says": "The home state’s license runs until the date shown. Once it has run out the agency is stopped, you file for a new one, which takes {months:authority.licenseMonths}, and then start it again." },
+      { "title": "Its costs", "says": "Supervision costs {cents:agency.oversight} a month, a claim {cents:agency.claimCost} to see to and a complaint {cents:agency.complaintCost}." },
+      { "title": "Closing it", "says": "Closing stops new policies and renewals: each ends with its year. They cannot be handed to another agency, since they are tied to the bank’s own loans." }
+    ]
+  },
+  "products": { "personal": "Home and car insurance", "commercial": "Insurance for businesses", "life": "Life insurance", "health": "Health insurance", "benefits": "Employee benefits", "credit": "Credit insurance", "debt": "Debt cancellation" },
+  "none": "No policy has been sold yet.",
+  "apart": "The premium goes to the insurers, and is in none of the bank’s own figures. Of its commissions {owed} is still owed to the agency.",
+  "prices": "New policies are sold at {price} of the usual price.",
+  "insurers": {
+    "first": "Appointed it as it was started",
+    "second": "The second insurer",
+    "own": "The group’s own insurer",
+    "until": "Until {month}",
+    "ended": "Ended in {month}",
+    "standing": "Until its own order ends it",
+    "down": "It has failed or is down, and takes nothing new"
+  },
+  "figures": {
+    "clients": { "name": "Policies", "how": "In force at the end of the month. A part of one stands for one that is on the way." },
+    "won": { "name": "Policies sold", "how": "New ones of the month, renewals left out." },
+    "lost": { "name": "Policies gone", "how": "Ended early, not renewed, or handed to a successor." },
+    "billed": { "name": "Commission from insurers", "how": "Their part of the premium for what was sold and renewed, an outside agency’s share in it." },
+    "kept": { "name": "Income", "how": "The business’s own part of that, less commission given back and what insurers never paid." },
+    "people": { "name": "Pay", "how": "Salaries, severance, and the part of the commission that goes to those who sell." },
+    "office": { "name": "Systems and supervision", "how": "Paid whatever is sold: systems, supervision and filings, and of a company its platform. The platform the bank’s own lines share is with the common costs." },
+    "work": { "name": "Serving and winning customers", "how": "Looking after each policy, its claims and its complaints, and what is paid for customers sent by others." },
+    "result": { "name": "Left before tax", "how": "Income less the costs above. The bank’s common costs, advertising, and what its customers’ loans and deposits earn the bank are on Performance." }
+  },
+  "premium": {
+    "opening": { "name": "Yearly premium at the start", "how": "Of all policies in force as the span began." },
+    "placed": { "name": "Sold and renewed", "how": "New policies, and those renewed for another year." },
+    "expired": { "name": "Whose year was up", "how": "Each is sold again above, or is gone." },
+    "cancelled": { "name": "Ended early", "how": "Policies customers gave up within the year, or whose loan ended." },
+    "handed": { "name": "Handed to a successor", "how": "What another agency took over." },
+    "ending": { "name": "Yearly premium at the end", "how": "The sum of the lines over it." }
+  },
+  "classes": { "casualty": "home, car and business cover", "life": "life insurance", "health": "health insurance and benefits", "credit": "credit insurance", "contract": "debt cancellation" },
+  "license": {
+    "runs": "The home state’s license, for {classes}.",
+    "ran": "It has run out. The agency is stopped until a new one is granted and you start it again.",
+    "filed": "A new one is filed for, and is decided in {month}.",
+    "granted": "A new one was granted in {month}. Start the business again to use it.",
+    "refused": "A new one was refused in {month}. It can be filed for again from {again}.",
+    "bars": {
+      "valid": "The license runs until {expires}. A new one can be filed for once it has run out.",
+      "working": "The license has run out, and the business stops for it as the month is played. File for a new one after that.",
+      "waiting": "A new license is filed for, and is decided in {month}.",
+      "refused": "A new license was refused in {month}. It can be filed for again from {again}.",
+      "insurer": "No insurer appoints the agency for long enough. Without one there is no license to file for.",
+      "busy": "The business is closing, or has an order of its own signed this month.",
+      "barred": "The board or a regulator would not allow it now. The reasons stand at the head of this page."
+    },
+    "asks": "The filing goes to the home state, for {classes}, and costs {cost}. A license runs until {expires}.",
+    "after": "The answer comes in {month}. If it is granted, start the business again: it does not start by itself."
+  },
+  "orders": {
+    "license": { "name": "File for a new license", "sign": "File for it", "says": "The state looks at the agency afresh. Nothing new is sold until it has answered and you have started the business again." }
+  },
+  "volume": {
+    "paid": "Paid on top last month by insurers that got {least} of premium or more.",
+    "short": "Paid by an insurer that gets {least} of premium or more in a month. The most one got last month is {largest}."
+  },
+  "service": {
+    "good": "Of 100. It started at {start}, as any business does.",
+    "poor": "Of 100. It started at {start}: fewer renew their policies now.",
+    "complaints": "{complaints} complaints last month",
+    "returned": "Given back to insurers last month, for policies that ended early."
+  },
+  "loans": "Its agreement names {tied} loans of the bank that are still owed, and {open} of them are open to cover.",
+  "place": "{people} people live in the bank’s home county. Such an agency is open only where that is under {under}, as it was when the bank began.",
+  "partner": "The outside agency keeps the rest.",
+  "topics": {
+    "license": {
+      "label": "File for a new license",
+      "what": "Asks the home state for a new license in place of the one that has run out, for the same kinds of cover.",
+      "affects": ["When the agency can sell again", "What the filing costs"],
+      "risks": "The state may refuse, and it can then be asked again only after some months. Meanwhile policies go on ending and none is renewed.",
+      "peers": "Banks do not publish their agencies’ filings, so no figure of theirs is shown beside this."
+    }
+  },
+  "launch": {
+    "people": "It opens with {sellers} and {support} beside, paid {payroll} a month whether customers come or not, and {payout} of what insurers pay.",
+    "outside": "The outside agency’s people sell. The bank hires nobody for it.",
+    "running": "Systems and supervision cost {running} a month more.",
+    "capacity": "It can look after {capacity} of yearly premium at full pace.",
+    "rate": "On what it sells insurers pay {rate} of the premium on average.",
+    "license": "The state’s license costs {dollars:agency.filing} for each kind of cover it needs, and is reviewed for {months:authority.licenseMonths}.",
+    "tied": "It can sell to no other borrower than those of the loans named now."
+  }
+}

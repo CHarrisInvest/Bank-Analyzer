@@ -33,6 +33,10 @@ export interface LineAhead {
   readonly ends: BusinessCase['status'];
   /** Whether its owner's payment for setting it up is signed. Without it the projection holds the business approved, and closed. */
   readonly paid: boolean;
+  /** The month of the game the projection has it set up in, where that payment is signed and settles; its months from then on are in the figures. */
+  readonly opens?: number;
+  /** A purchase, which opens nothing. */
+  readonly purchase?: true;
 }
 export interface BusinessImpact {
   readonly months: number;
@@ -98,6 +102,8 @@ export function businessImpact(catalog: Catalog, now: GameState, state: GameStat
     .filter((c) => touched(c) && !openingPaid(state, c) && !['refused', 'cancelled', 'runoff', 'marketplace'].includes(c.status) && !['cancel', 'runoff'].includes(c.pending ?? ''))
     .map((c): LineAhead => {
       const row = reached.find((one) => one.id === c.id);
+      // Its setup is the first thing its own books show. A service of another business has none, and is set up as the payment is.
+      const own = after.profitability.findIndex((rows) => rows.some((entry) => entry.line === c.terms.line)), first = catalog.config.authority.profiles.some((p) => p.id === c.terms.line && p.addonOf) ? 0 : own;
       const answered = new Set(c.reviews.filter((review) => review.granted !== null).map((review) => review.kind));
       return {
         id: c.id,
@@ -106,6 +112,7 @@ export function businessImpact(catalog: Catalog, now: GameState, state: GameStat
         allowed: row?.effective ?? c.effective,
         ends: row?.status ?? c.status,
         paid: signed.has(c.id),
+        ...(signed.has(c.id) && first >= 0 ? { opens: now.meta.monthIndex + first } : {}), ...(c.terms.route.mode === 'buy' ? { purchase: true as const } : {}),
       };
     });
   return {

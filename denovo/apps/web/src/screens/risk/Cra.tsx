@@ -1,4 +1,4 @@
-import { CRA_TESTS, craConfig, type CraMeasure, type CraRating } from '@denovo/config';
+import { CRA_TESTS, craConfig, lineProductsUi, type CraMeasure, type CraRating } from '@denovo/config';
 import type { CraView, DecisionPatch, DecisionsView } from '@denovo/sim';
 import { Figure, Figures, Panel, cx, formatMoney, formatMultiple, formatNumber } from '@denovo/ui';
 import { useMemo } from 'react';
@@ -12,6 +12,8 @@ import { CRA_SIZE_PHRASES } from '../../labels';
 import { useGame } from '../../state/game';
 import { useDecision, useDraft, useTopics } from '../../state/use-decision';
 import { useView } from '../../state/use-view';
+import lines from '../businesses/Businesses.module.css';
+import { catalogLink, lineName } from '../businesses/words';
 import table from '../decision-table.module.css';
 
 const TOPICS = {
@@ -28,6 +30,61 @@ const EMPTY: Draft = { outreach: null, development: null };
 const { lowest, highest } = craConfig.programs.level;
 const range = { min: lowest * 100, max: highest * 100 };
 const RATINGS: readonly CraRating[] = ['outstanding', 'satisfactory', 'needsToImprove', 'substantialNoncompliance'];
+
+/** The level of community development set beside what is on the books, and what of the two counts. Pure, so that its words are tested. */
+export function Development({ programs }: { readonly programs: CraView['programs'] }) {
+  const { development: set, standard, developmentBooked: booked, bookedLevel, developmentLevel: counts, developmentExpected: expected, developmentCost: cost } = programs;
+  const { lines: count, outside } = lineProductsUi.development;
+  const rows = [
+    { what: 'The level set, in force', level: set, amount: (set / standard) * expected },
+    { what: 'On the books: loans, deposits and tax credit funds', level: bookedLevel, amount: booked },
+    { what: 'What counts for the rating', level: counts, amount: (counts / standard) * expected },
+  ];
+  return (
+    <div>
+      <table className={cx(table.table, table.wrapHead)}>
+        <caption className={lines.caption}>Community development: what is set beside what is on the books</caption>
+        <thead>
+          <tr>
+            <td />
+            <th scope="col" className={table.num}>
+              Of what is expected
+            </th>
+            <th scope="col" className={table.num}>
+              In dollars
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map(({ what, level, amount }) => (
+            <tr key={what}>
+              <th scope="row" className={table.wrap}>
+                {what}
+              </th>
+              <td className={table.num}>{share(level)}</td>
+              <td className={table.num}>{formatMoney(amount)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className={table.note}>
+        {bookedLevel >= set && booked > 0
+          ? `What is on the books covers the level set, so nothing more is paid for it${counts > set ? `, and lifts what counts over it${bookedLevel > counts ? `, to ${share(counts)}, the most that counts` : ''}` : ''}. `
+          : `What is on the books counts first. The rest of the level set costs ${formatMoney(cost)} a year. `}
+        {'Such loans, deposits and funds come with two lines of business: '}
+        {count.map((line, i) => (
+          <span key={line}>
+            {i > 0 ? ' and ' : ''}
+            <a className={lines.link} href={catalogLink(line)}>
+              {lineName(line)}
+            </a>
+          </span>
+        ))}
+        {`. What the ${lineName(outside).toLowerCase()} holds is not the bank’s, and does not count.`}
+      </p>
+    </div>
+  );
+}
 
 function Editor({ view, decisions }: { readonly view: CraView; readonly decisions: DecisionsView }) {
   const shell = useGame((s) => s.shell);
@@ -191,10 +248,8 @@ function Editor({ view, decisions }: { readonly view: CraView; readonly decision
             <Figure label="What outreach does to lending" value={formatMultiple(programs.lean)}>
               <span>The pace at which the bank’s lending reaches such neighborhoods and borrowers, against the market’s</span>
             </Figure>
-            <Figure label="Community development, in force" value={`${share(programs.development)} of what is expected`}>
-              <span>{`Costs ${formatMoney(programs.developmentCost)} a year; ${formatMoney(programs.developmentHeld)} held in community development loans and investments`}</span>
-            </Figure>
           </Figures>
+          <Development programs={programs} />
           <p className={table.muted}>At what is expected, the cost is already in the bank’s operating costs; more or less moves them. Both are kept with the compliance programs, and decided as compliance is.</p>
         </div>
       </Panel>

@@ -21,6 +21,7 @@ import { MonthOrder, useMonthAhead } from '../MonthOrder';
 import { partnershipsPath } from '../partnership-words';
 import { TermFields, type TermsProps } from '../TermFields';
 import { useFamily } from '../use-family';
+import { useFamilyTeam } from '../use-family-team';
 import { lineName } from '../words';
 import {
   breakEvenText, chosenText, clientName, closeOf, draftTerms, feeRate, figureRows, heldFor, likelyText, limitRows, marketText, peopleTexts, short, soldText, teamTexts, termsNotes, verdictOf, workText, type Ahead, type TermsDraft,
@@ -406,11 +407,11 @@ export function UnderwritingPanels({ business, now }: FamilyProps) {
 /** The agreement of a launch, with what its team costs and can do on the terms as they are drafted. */
 export function UnderwritingTerms(props: TermsProps) {
   const { terms } = props, { line, route } = terms, bankers = 'producers' in route ? route.producers : 1;
-  const team = useAsk((engine) => engine.familyTeam(terms), JSON.stringify(route), 0).value;
+  const team = useFamilyTeam('underwriting', terms);
   return (
     <div className={table.stack}>
       <TermFields {...props} />
-      {team?.family === 'underwriting' ? (
+      {team ? (
         <section aria-label="What the business takes on">
           <ul className={table.plainText}>
             {teamTexts(line, team, bankers, route.mode === 'partner', isCompany(line)).map((says) => (

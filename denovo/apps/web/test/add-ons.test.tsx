@@ -65,7 +65,7 @@ describe('a step of the trees in full', () => {
     expect(leadsOf(stepIn(steps, 'merchantReferral')).map((lead) => lead.href)).toEqual(['#/play/businesses/start/merchant?way=partner']);
     // A part of an agreement leads into the launch only where its form asks for it, and always says whose agreement it is.
     expect(leadsOf(stepIn(steps, 'mortgageAgencies')).map((lead) => lead.href)).toEqual(['#/play/businesses/start/mortgage?way=build']);
-    expect(leadsOf(stepIn(steps, 'brokerSweep')).map((lead) => lead.href)).toEqual(['#/play/businesses/catalog?line=brokerDealer']);
+    expect(leadsOf(stepIn(steps, 'brokerSweep')).map((lead) => lead.href)).toEqual(['#/play/businesses/start/brokerDealer?way=build']);
     for (const step of steps.filter((one) => one.kind === 'signed')) expect(kindText(step)).toBe(`It is part of the agreement of another business: ${stepName(need(step.line))}. It is settled as that is signed, and cannot be added to an agreement already signed.`);
     // An approval is asked for on its own page.
     expect(leadsOf(stepIn(steps, 'sbaLender'))).toEqual([{ says: 'Go to Programs under Lending', href: '#/play/lending/programs' }]);
@@ -95,6 +95,24 @@ describe('a step of the trees in full', () => {
     expect(closed).toEqual([{ says: 'It needs the custody service at work first.', mend: 'Start that line first, and wait until it is at work.', to: '#/play/businesses/catalog?line=custody' }]);
     expect(stopsOfStep(['Requires step sbaPreferred'])[0]).toMatchObject({ says: 'It stands on another step: Preferred lender status.', to: '#/play/businesses/add-ons?step=sbaPreferred' });
     expect(stateText(stepIn(steps, 'institutional'), now)).toBe('The bank cannot take it up now. This must be mended first.');
+  });
+
+  it('says of a line closed for good, and of all that stands on it, that it is, and asks for nothing first (finding R3)', () => {
+    const over = structuredClone(strong), terms = need(b.engine.launchProposal(strong, 'treasury', 'build')).terms;
+    over.businesses = { ...over.businesses, next: 2, cases: [{ id: 1, terms, jurisdiction: over.setup.homeState, vote: false, signed: 0, consent: 0, filed: 0, earliest: 1, effective: 1, reviews: [], extended: false, status: 'runoff', pending: null }] };
+    const all = stepsOf(b.engine, over), lockbox = stepIn(all, 'lockbox'), { text } = read(lockbox);
+    expect(all.filter((step) => step.gone).length).toBeGreaterThan(5);
+    for (const step of all.filter((one) => one.gone)) {
+      expect(stateName(step)).toBe('Closed for good');
+      expect(stateText(step, now)).toBe('The bank cannot take it up any more.');
+      for (const stop of stopsOfStep(step.missing)) expect([stop.mend, stop.to, stop.final]).toEqual([null, null, true]);
+    }
+    expect(text).not.toMatch(/Not yet|Not there yet|first|mended/);
+    // The bank never had a lockbox: it cost nothing to start, and nothing a month.
+    expect(text).not.toMatch(/cost to start|To start it|Each month|What it takes/);
+    expect(text).toContain('Closed to the bank for good');
+    plain(text);
+    expect(standsShort(lockbox)).toContain('(closed for good)');
   });
 
   it('is found by its tree, and by what could be taken up now', () => {
