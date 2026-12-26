@@ -1,0 +1,78 @@
+/** What holds of every order that can be withdrawn, asked of any orders signed in one month of any game: for the tests of `businesses/withdraw.ts`. */
+import { expect } from 'vitest';
+import type { DecisionPatch, Engine, GameState, OrderRef, SignedOrder } from '../src/index';
+
+export const nameOf = (o: OrderRef) => `${o.key}.${o.action}`;
+export const refOf = ({ key, action, id }: OrderRef): OrderRef => ({ key, action, id });
+
+/** The patch without one of its orders; null where nothing is left of it. */
+export function lacking(patch: DecisionPatch, order: SignedOrder): DecisionPatch | null {
+  const rest = { ...patch }, { key, action, id } = order;
+  const drop = () => delete (rest as Record<string, unknown>)[key];
+  if (key === 'business') {
+    const own = patch.business, gone = order.patch.business;
+    if (own?.action === action && own.id === gone?.id) drop();
+  } else if (key === 'entityOrders') {
+    const left = patch.entityOrders?.filter((o) => o.id !== id);
+    if (left?.length) rest.entityOrders = left; else drop();
+  } else if (key === 'service') {
+    const left = patch.service?.lines.filter((line) => line.id !== id);
+    if (patch.service && left?.length) rest.service = { ...patch.service, lines: left as unknown as typeof patch.service.lines }; else drop();
+  } else if (key === 'treasury') {
+    const own = patch.treasury;
+    if (own && own.action === action && (own.action === 'boxes' ? own.terms.office : own.id) === id) drop();
+  } else if (key === 'allocation' || (patch[key] as { id: number } | undefined)?.id === id) drop();
+  return Object.keys(rest).length ? rest : null;
+}
+
+export interface Outcome { readonly order: SignedOrder; /** Why the order stood; null where it was taken back. */ readonly why: string | null; readonly first: string | null }
+
+/** Whether the orders that are left were taken without this one as they were taken beside it. */
+const same = (never: GameState, full: GameState, gone: SignedOrder) => {
+  const proposed = full.businesses.cases.filter((b) => b.status === 'queued' && b.id !== gone.id).map((b) => b.id);
+  const left = (s: GameState) => JSON.stringify([proposed.map((id) => s.businesses.cases.find((b) => b.id === id)), s.entityBooks?.pending.filter((o) => o.id !== gone.id)]);
+  return left(never) === left(full);
+};
+/**
+ * Signs `patches` one after another on a copy of the game, and asks of each order then signed that its withdrawal gives
+ * the game that never signed it, to the bit: at once, from a save, and after the month is played. Where it is refused,
+ * nothing has moved, and the refusal is right: without the order the bank would not have taken the rest as they stand, or
+ * the order says itself that its past is not on record. An order the bank does not take is left out.
+ */
+export function everyWithdrawal(engine: Engine, opened: Uint8Array, patches: readonly DecisionPatch[], months = 1): Outcome[] {
+  const play = (s: GameState) => engine.advance(s, { target: { months }, stopOn: [] });
+  const taken: DecisionPatch[] = [], full = engine.load(opened);
+  for (const patch of patches) {
+    const { governance } = full;
+    if (engine.submitDecisions(full, patch).ok) taken.push(patch);
+    // A board that says no leaves a minute. The game that never signed the order has none of it either.
+    else full.governance = governance;
+  }
+  const signed = engine.save(full), hash = engine.hash(full);
+  return engine.signedOrders(full).map((order) => {
+    const label = `${nameOf(order)} of ${taken.map((p) => Object.keys(p).join('+')).join(', ')}`;
+    const never = engine.load(opened);
+    const rest = taken.flatMap((patch) => lacking(patch, order) ?? []);
+    const stands = rest.map((patch) => engine.submitDecisions(never, patch).ok).every(Boolean);
+    const now = engine.load(signed);
+    // One of the copies is a save made between the signing and the withdrawal; the other has asked nothing of the disk since.
+    const live = { ...full };
+    const result = engine.withdraw(live, refOf(order)), later = engine.withdraw(now, refOf(order));
+    expect(later, label).toEqual(result);
+    if (result.ok) {
+      expect(order.why, label).toBeNull();
+      expect(stands, label).toBe(true);
+      for (const s of [live, now]) expect(engine.hash(s), label).toBe(engine.hash(never));
+      expect(engine.withdraw(now, refOf(order)).ok, label + ', twice').toBe(false);
+      play(now);
+      play(never);
+      expect(engine.hash(now), label + ', played').toBe(engine.hash(never));
+    } else {
+      expect(result.issues[0]?.reason, label).toMatch(/\S/);
+      for (const s of [live, now]) expect(engine.hash(s), label).toBe(hash);
+      if (order.why === null) expect(stands && same(never, full, order), label + ' was refused for nothing: ' + JSON.stringify(result)).toBe(false);
+      else expect(result.issues[0]?.reason, label).toBe(order.why);
+    }
+    return { order, why: result.ok ? null : (result.issues[0]?.reason ?? ''), first: result.first ? nameOf(result.first) : null };
+  });
+}

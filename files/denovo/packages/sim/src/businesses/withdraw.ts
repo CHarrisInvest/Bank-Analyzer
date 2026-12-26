@@ -263,6 +263,7 @@ function treasuryOrders(s: GameState): Entry[] {
 function entries(c: Catalog, s: GameState): Entry[] {
   return [...deskOrders(s), ...serviceOrders(c, s), ...treasuryOrders(s), ...businessOrders(c, s), ...entityOrders(c, s)];
 }
+const proposes = (e: OrderRef) => e.key === 'business' && (e.action === 'launch' || e.action === 'convert');
 const isRef = (a: OrderRef) => (b: OrderRef) => a.key === b.key && a.action === b.action && a.id === b.id;
 /** What is shown of an order: its reference, its line, what was signed, and why it cannot be withdrawn if it cannot. */
 export const signedOrders = (c: Catalog, s: GameState): SignedOrder[] => entries(c, s).map(({ undo: _, ...order }) => order);
@@ -303,8 +304,9 @@ export function withdraw(c: Catalog, s: GameState, ref: OrderRef, { sign, confli
       const had = sign(having, e.patch);
       if (e === it) continue;
       if (sign(lacking, e.patch) !== had) return { why: STANDS_ON_IT, first: shown(e) };
-      const id = e.key === 'business' ? e.id : -1, made = (x: GameState) => x.businesses.cases.find((b) => b.id === id);
-      if (had && id >= 0 && !same({ ...made(having), pending: null }, { ...made(lacking), pending: null })) return { why: STANDS_ON_IT, first: shown(e) };
+      // A business proposed on terms, or under a number, that it has only from the order before it.
+      const made = (x: GameState) => x.businesses.cases.find((b) => b.id === e.id);
+      if (had && proposes(e) && !same(made(having), made(lacking))) return { why: STANDS_ON_IT, first: shown(e) };
     }
     const batch = (xs: readonly Entry[]) => ({ entityOrders: xs.flatMap((e) => e.patch.entityOrders ?? []) });
     if (money.length) {
