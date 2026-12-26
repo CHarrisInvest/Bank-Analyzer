@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { bankConfig, ConfigError, fillText, guidanceConfig, guidanceFrom } from '../src/index';
 
 /** What every business shares (19 §6): each control explained, its risks and lags told, and other banks’ figures shown or their absence explained. */
-const SHARED = ['Launch', 'Route', 'Price', 'Growth', 'Posture', 'Renew', 'Restart', 'Cancel', 'Close', 'Convert', 'Offer', 'Capital', 'Commit', 'Advance', 'Distribute', 'Allocation', 'Mode', 'People', 'Most', 'Utilization'].map((name) => `business${name}`);
+const SHARED = ['Launch', 'Route', 'Price', 'Growth', 'Posture', 'Renew', 'Restart', 'Cancel', 'Close', 'Convert', 'Offer', 'Capital', 'Commit', 'Advance', 'Distribute', 'Allocation', 'Mode', 'People', 'Most', 'Utilization'].map((name) => `business${name}`)
+  .concat('partnerRenew', 'programBid', 'programDecline', 'programRenew');
 
 describe('guidance filled from config', () => {
   it('writes a figure in the way its place asks', () => {

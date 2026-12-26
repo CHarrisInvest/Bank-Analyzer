@@ -1385,6 +1385,42 @@
       ],
       "risks": "It changes no cost, no cash and no result of the bank: only how the bill is divided. It takes effect with the next month.",
       "peers": "Each bank divides its common costs in its own way, so no figure of theirs is shown beside this."
+    },
+    "partnerRenew": {
+      "what": "An order to make an agreement with an outside company run longer, on the terms it has.",
+      "affects": [
+        "How long the business may take new customers",
+        "Whether it stops when the agreement would have ended"
+      ],
+      "risks": "It can be given in any month, and costs nothing by itself. It neither lowers the risk that the company fails nor changes what it is paid. A business that has stopped because its agreement ran out must also be started again.",
+      "peers": "Banks do not publish the agreements they sign with outside companies, so no figure of theirs is shown beside this."
+    },
+    "programBid": {
+      "what": "Your answer to an outside company that asks the bank to carry its program: the fee you charge and the part of it you leave to the company.",
+      "affects": [
+        "Deposits, and how many of them leave together",
+        "Fee income",
+        "The work of the bank’s compliance programs"
+      ],
+      "risks": "Reading a bid costs {cents:baas.review} at opening prices, whether or not it is taken. Accounts come from the month after, and a higher fee wins fewer of them. The program runs {months:baas.term}. The company may fail or its records may differ from the bank’s, and its money is then held until they are checked.",
+      "peers": "Banks do not publish the agreements they sign with outside companies, so no figure of theirs is shown beside this."
+    },
+    "programDecline": {
+      "what": "Your answer that the bank does not carry the program.",
+      "affects": [
+        "The offer, which goes"
+      ],
+      "risks": "It costs nothing. An offer left without an answer lapses by itself after its last month. The next one may come in another quarter, from another company.",
+      "peers": "Banks do not publish the agreements they sign with outside companies, so no figure of theirs is shown beside this."
+    },
+    "programRenew": {
+      "what": "An order to carry a program for {months:baas.term} more, on the fee and the part of it you name.",
+      "affects": [
+        "Whether its accounts and deposits stay",
+        "Fee income"
+      ],
+      "risks": "It can be given only in the month the program ends. The partner turns down a fee over its limit or a part under what it asks. Without a renewal the accounts leave, {percent:baas.withdraw} of those left each month, and the deposits go with them.",
+      "peers": "Banks do not publish the agreements they sign with outside companies, so no figure of theirs is shown beside this."
     }
   }
 }

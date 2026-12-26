@@ -127,6 +127,8 @@ export interface PartnershipsView {
   readonly agreements: readonly AgreementRow[];
   readonly offers: readonly OfferRow[];
   readonly relied: readonly ReliedRow[];
+  /** The businesses set up and at work, stopped ones among them, by number: what `relied` names. */
+  readonly businesses: readonly { readonly id: number; readonly line: string }[];
 }
 
 interface Contract extends Pick<AgreementRow, 'kind' | 'companies' | 'share' | 'until' | 'atEnd'> {
@@ -306,7 +308,7 @@ export function partnerships(parts: EngineParts, s: GameState, suppliers: Shocks
 
   const working = alive.filter((b) => COUNTED.includes(b.status) && openedIn(s, b.id) !== undefined);
   return {
-    month, agreements, offers,
+    month, agreements, offers, businesses: working.map((b) => ({ id: b.id, line: b.terms.line })),
     relied: suppliers.map(({ name, platform, lines, back, failed }): ReliedRow => {
       // Every line runs on the bank's core. A service that is part of another business stops with it, and is not named beside it.
       const stops = working.filter((b) => (platform === 'core' ? !profile(c, b.terms.line).addonOf : lines.includes(b.id))), restarts = stops.filter(asksRestart);

@@ -1,4 +1,4 @@
-/** A list beside the one of its rows told in full (Businesses > Catalog, Add-ons): which row that is, by the address, and how the reader is moved between the two. */
+/** A list beside the one of its rows told in full (Businesses > Catalog, Add-ons, Partnerships): which row that is, by the address, and how the reader is moved between the two. */
 import { useNavigate, useRouterState } from '@tanstack/react-router';
 import { useEffect, useRef, useState, type RefObject } from 'react';
 
@@ -22,7 +22,7 @@ export function center(row: HTMLElement) {
 export const rowId = (id: string) => `line-${id}`;
 
 /** The part of the address after `?` that names what is asked for. */
-export function useAsked(key: 'line' | 'step'): string | null {
+export function useAsked(key: 'line' | 'step' | 'with'): string | null {
   const asked = useRouterState({ select: (s) => (s.location.search as Readonly<Record<string, unknown>>)[key] });
   return typeof asked === 'string' ? asked : null;
 }
