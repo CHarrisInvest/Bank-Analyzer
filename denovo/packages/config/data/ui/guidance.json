@@ -482,6 +482,16 @@
       ],
       "risks": "The selling bank manages the loan: the bank can sell its part and nothing else. A purchase counts against the limit on one borrower. Each purchase from the same bank makes what it offers next a little more trustworthy. Other banks may bid more and take it first. A forecast has no other banks in it: it buys no part of their loans, and has those already held pay on their terms."
     },
+    "loanResale": {
+      "what": "Sells all the bank holds of a loan it bought from another bank when the month is played. Investors take it at a price set by its grade, and another bank may bid more.",
+      "affects": [
+        "Loans",
+        "Cash",
+        "Room under the lending limit",
+        "Gains and losses on sales of loans"
+      ],
+      "risks": "It is sold whole or not at all. A loan that is behind fetches much less. If its borrower pays it off first, nothing is sold."
+    },
     "riskAppetite": {
       "what": "How readily the bank tightens credit standards when lenders everywhere tighten or its own loans fall behind, and how much it takes of the weaker credit tiers.",
       "affects": [

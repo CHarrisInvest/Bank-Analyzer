@@ -18,6 +18,7 @@
  * exactly as it is for a bank with no desk.
  */
 import {found,upheld,type Finding} from './findings';
+import { ANOTHER_MONTH, firstOf, NOT_FILLED_IN, refused } from './refusals';
 import { interrupted } from '../shocks/interrupted';
 import { purchaseRule, syndicationOrder, syndicationPolicy, type BusinessCase, type PurchaseRule, type SyndicationMandate, type SyndicationOrder, type SyndicationPolicy } from '@denovo/config';
 import { judgeOrders, proposeTerms, ruleInForce, type BuyBounds, type BuyFacts, type BuyRule, type JudgedOrder, type KnownOffer, type ProposedTerms } from '../agents/syndication-policy';
@@ -167,17 +168,26 @@ function agreement(s: GameState, d: Desk) {
 }
 const documented = (t: SyndicationMandate) => t.accepted && t.approved;
 
-/** Whether a desk may be given this order. A runoff, conversion or restart signed after it in the same month takes nothing from it. */
-function acceptable(c: Catalog, s: GameState, d: Desk, o: SyndicationOrder) {
-  if (d.completed !== undefined || o.id !== d.id || o.month !== s.meta.monthIndex || (d.exit !== undefined && !o.policy)) return false;
-  if (o.renew && (o.renew.panel !== agreement(s, d).t.panel || o.renew.expires <= Math.max(d.expires, o.month))) return false;
-  return !o.rule || (o.rule.grade < c.tiers && levelOf(c, o.rule.diligence) >= 0);
+const NO_DESK = 'The bank has no syndications desk set up.';
+export const SYNDICATION_SIGNED = 'It has an order for this month already. Withdraw that one to sign another.';
+export const SYNDICATION_MOVES = 'It is to be closed, handed over or started again this month, and takes no order beside that.';
+/** Why a desk may not be given this order, or null where it may. A runoff, conversion or restart signed after it in the same month takes nothing from it. */
+export function syndicationBar(c: Catalog, s: GameState, d: Desk, o: SyndicationOrder): string | null {
+  return firstOf([
+    [() => d.completed !== undefined, 'It has wound down for good.'],
+    [() => o.id !== d.id, NO_DESK],
+    [() => o.month !== s.meta.monthIndex, ANOTHER_MONTH],
+    [() => d.exit !== undefined && !o.policy, 'It is winding down: its agreement and its purchase rule are not changed any more.'],
+    [() => o.renew && (o.renew.panel !== agreement(s, d).t.panel || o.renew.expires <= Math.max(d.expires, o.month)), 'It is renewed with the banks it has, and to a later month than it runs to now.'],
+    [() => o.rule && (o.rule.grade >= c.tiers || levelOf(c, o.rule.diligence) < 0), 'The purchase rule names a grade or a look there is not.'],
+  ]);
 }
+const acceptable = (c: Catalog, s: GameState, d: Desk, o: SyndicationOrder) => syndicationBar(c, s, d, o) === null;
 /** An order for the desk is the player's and of this month: it is kept whole and locked when the month runs. */
 export function submitSyndications(c: Catalog, s: GameState, order: SyndicationOrder): ValidationResult | null {
   const parsed = syndicationOrder.safeParse(order), o = parsed.data, d = s.entityBooks?.syndications?.find((x) => x.id === o?.id);
-  if (!o || !d || d.pending || !s.entityBooks?.syndications || agreement(s, d).b.pending || !acceptable(c, s, d, o))
-    return { ok: false, issues: [{ control: 'syndications', code: 'notAllowed' }] };
+  const why = !o ? NOT_FILLED_IN : !d || !s.entityBooks?.syndications ? NO_DESK : d.pending ? SYNDICATION_SIGNED : agreement(s, d).b.pending ? SYNDICATION_MOVES : syndicationBar(c, s, d, o);
+  if (why || !o || !d || !s.entityBooks?.syndications) return refused('syndications', why ?? NO_DESK);
   s.entityBooks = { ...s.entityBooks, syndications: s.entityBooks.syndications.map((x) => (x === d ? { ...d, pending: o } : x)) };
   return null;
 }
@@ -258,6 +268,19 @@ function monthlyCost(c: Catalog, seats: number, credits: number, live: boolean) 
   return { payroll, cost: payroll + platform + q.administer * credits + Math.floor(credits / q.span) * q.step };
 }
 
+/** Why a desk leads nothing, in every mode alike; empty where it may lead. */
+function idleReason(s: GameState, status: string, signed: boolean, seats: number, policy: SyndicationPolicy) {
+  return status !== 'effective' ? status : !signed ? 'Documentation' : !seats ? 'Hiring' : !policy.lead ? 'Paused' :
+    s.runs.player.months ? 'Funding interruption' : !s.bank.capital?.wellCapitalized ? 'Capital' : '';
+}
+/** Why it would lead nothing in the coming month, on what is known today: what the next lock says if nothing changes before it. */
+export function standstill(c: Catalog, s: GameState, d: Desk) {
+  const { b, t } = agreement(s, d), month = s.meta.monthIndex, route = b.terms.route;
+  const status = b.status === 'effective' && stopsOf(c, s, d.id).length ? 'suspended' : b.status;
+  const joined = d.seats || (status === 'effective' && !(s.settings.modes.staffing !== 'delegated' && s.settings.staffing.hiringFreeze) && month >= (d.hire ?? month + (route.mode === 'partner' ? 0 : c.config.staffing.hiring.producerMonths)) ? 1 : 0);
+  return idleReason(s, status, documented(t), joined, policyInForce(c, s, d.pending?.policy ?? d.policy));
+}
+
 /** Locks the month for each desk on what was known as it opened (C2): its order, its people, its standing and what it costs. */
 export function lockSyndications(c: Catalog, s: GameState, traded = true) {
   const month = s.meta.monthIndex, q = c.config.syndications;
@@ -289,8 +312,7 @@ export function lockSyndications(c: Catalog, s: GameState, traded = true) {
     const ramp = 'rampMonths' in route ? Math.min(1, (month - d.paid) / route.rampMonths) : 1;
     const family = Number(c.loanFamily[c.loans.findIndex((l) => l.id === q.products[0])]);
     const tech = Number(technologyEffects(c, s.technology).lenders[family]);
-    const reason = b.status !== 'effective' ? b.status : !documented(t) ? 'Documentation' : !seats ? 'Hiring' : !policy.lead ? 'Paused' :
-      s.runs.player.months ? 'Funding interruption' : !s.bank.capital?.wellCapitalized ? 'Capital' : '';
+    const reason = idleReason(s, b.status, documented(t), seats, policy);
     const capacity = reason ? 0 : Math.floor(seats * q.capacity * tech * ramp);
     const slots = reason ? 0 : Math.max(0, Math.min(capacity, seats * q.span - credits));
     const live = d.exit === undefined || credits > 0;

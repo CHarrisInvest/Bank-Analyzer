@@ -24,10 +24,11 @@ import { insurerDetail, insurerLaunch, type InsurerTeam, type InsurerView } from
 import { titleDetail, titleTeam, type ClosingTeam, type ClosingView } from './title-view';
 import { sponsorDetail, type SponsorView } from './sponsor-view';
 import { swapsDetail, type SwapsView } from './swaps-view';
+import { syndicationsDetail, type SyndicationsView } from './syndications-view';
 import { treasuryDetail, type TreasuryView } from './treasury-view';
 
 /** Each told from the rest by `family`. */
-export type FamilyView = UnderwritingView | TreasuryView | CardsView | MerchantView | SponsorView | CorrespondentView | TrustView | WealthView | AgencyView | LendingDeskView | FilesView | LeasesView | PoolsView | CommunityDeskView | ProcessingView | SwapsView | InsurerView | ClosingView;
+export type FamilyView = UnderwritingView | TreasuryView | CardsView | MerchantView | SponsorView | CorrespondentView | TrustView | WealthView | AgencyView | LendingDeskView | FilesView | LeasesView | PoolsView | CommunityDeskView | ProcessingView | SwapsView | InsurerView | ClosingView | SyndicationsView;
 export type FamilyTeam = UnderwritingTeam | TrustTeam | WealthTeam | AgencyTeam | LendingTeam | CommunityTeam | ProcessingTeam | InsurerTeam | ClosingTeam;
 
 type Detail = (c: Catalog, s: GameState, b: BusinessCase, markets: MarketModel | null, regional: RegionalModel | null) => FamilyView | null;
@@ -39,7 +40,7 @@ const DETAILS: Readonly<Partial<Record<string, Detail>>> = {
   baas_sponsor: sponsorDetail, prepaid_payroll: sponsorDetail, hsa_custodian: sponsorDetail, correspondent_banking: correspondentDetail,
   fund_finance: filesDetail, abl: filesDetail, warehouse_lending: filesDetail,
   equipment: leasesDetail, leasing: leasesDetail, leasingCompany: leasesDetail, securitization: poolsDetail, securitizationOffice: poolsDetail,
-  customerSwaps: swapsDetail, swapOffice: swapsDetail,
+  customerSwaps: swapsDetail, swapOffice: swapsDetail, syndications: syndicationsDetail,
   ...Object.fromEntries(['treasury', ...treasuryModules, 'integratedPayables'].map((line) => [line, treasuryDetail])),
   trust: trustDetail, estate: trustDetail, custody: trustDetail, institutional: trustDetail, retirement: trustDetail, collective: trustDetail,
   networking: wealthDetail, privateBanking: wealthDetail, ria: wealthDetail, advisory: wealthDetail, brokerDealer: wealthDetail,
