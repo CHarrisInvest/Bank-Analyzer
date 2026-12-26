@@ -1,0 +1,90 @@
+.page {
+  display: grid;
+  gap: var(--space-6);
+  max-width: 1480px;
+  align-items: start;
+}
+
+/* The lines of the catalog, each with its owner, its ways in and what the bank has of it. */
+.catalog {
+  table-layout: fixed;
+}
+
+.catalog .name {
+  width: 46%;
+}
+
+.catalog tbody th {
+  padding-top: var(--space-3);
+  padding-bottom: var(--space-3);
+  font-weight: 500;
+  white-space: normal;
+}
+
+.catalog tbody th[scope='rowgroup'] {
+  padding-top: var(--space-5);
+  background: var(--surface-2);
+  font-weight: 600;
+}
+
+/* The last row of a family keeps its rule: the next family follows it. */
+.catalog tbody:not(:last-child) tr:last-child > * {
+  border-bottom: 1px solid var(--rule);
+}
+
+/* A service that is part of another line's desk sits under it. */
+.catalog tbody th.part {
+  padding-left: calc(var(--pad-x) * 2.5);
+}
+
+/* The line another screen led to. Its heading takes the focus too. */
+.asked > * {
+  background: var(--selection);
+}
+
+.what {
+  display: block;
+  max-width: 68ch;
+  color: var(--ink-muted);
+  font-weight: 400;
+}
+
+.link {
+  color: var(--brass);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+/* A business's name, its owner and where it stands, over its panels. */
+.head {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.head h2 {
+  font-size: var(--text-page);
+  font-weight: 600;
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: var(--space-6);
+  align-items: start;
+}
+
+.column {
+  display: grid;
+  gap: var(--space-6);
+}
+
+.answer {
+  width: 6.5em;
+  font-weight: 500;
+}
+
+@container (max-width: 60em) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

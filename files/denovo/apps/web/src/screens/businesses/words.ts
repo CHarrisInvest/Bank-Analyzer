@@ -97,11 +97,11 @@ export function answersOf(view: Pick<BusinessesView, 'cases' | 'profiles'>, c: B
     if (!opened)
       return row('Funded', 'Not yet', `${c.exposure > 0 ? `Setting it up costs ${dollars(c.exposure)}, which has not been paid.` : 'Its owner has not set it up.'}${ownerOf(view, c.terms.line) !== 'bank' && !c.entity ? ' The company has no capital yet.' : ''}`);
     if (close && close.unpaid > 0) return row('Funded', false, `It could not pay ${dollars(close.unpaid)} of its last month’s bills.`);
-    return held.funding ? row('Funded', true, 'It is set up, and its bills are paid.') : row('Funded', false, 'It has less cash than its work calls for.');
+    return held.funding ? row('Funded', true, close ? 'It is set up, and its bills are paid.' : 'It is set up and paid for.') : row('Funded', false, 'It has less cash than its work calls for.');
   };
   const staffed = (): AnswerRow => {
     if (!opened) return row('Staffed', 'Not yet', 'It hires once it is set up.');
-    if (host) return row('Staffed', held.staffing, held.staffing ? `The people of ${lineName(host.terms.line)} do its work.` : `${lineName(host.terms.line)}, whose people do its work, has too few.`);
+    if (host) return row('Staffed', held.staffing, held.staffing ? `It shares the people of the business it is part of, ${lineName(host.terms.line)}.` : `It shares the people of the business it is part of, ${lineName(host.terms.line)}, which has too few.`);
     if (!close) return row('Staffed', 'Not yet', 'Its first month has not been played.');
     if (held.staffing) return row('Staffed', true, close.people > 0 ? `${peopleText(close.people)} worked there in the month last closed.` : 'The outside company brings the people.');
     if (reason?.about === 'people') return row('Staffed', false, reason.says);
@@ -112,11 +112,11 @@ export function answersOf(view: Pick<BusinessesView, 'cases' | 'profiles'>, c: B
     if (standing.interrupted) return row('Working', false, standing.down.length ? `${standing.down.join(' and ')}, on which it relies, ${standing.down.length === 1 ? 'is' : 'are'} down.` : 'An incident at the bank interrupted its work.');
     if (!close) return row('Working', 'Not yet', 'Its first month has not been played.');
     if (reason?.about === 'work') return row('Working', false, reason.says);
-    if (held.operational || reason?.about === 'room') return row('Working', true, 'It serves its customers, and nothing interrupts it.');
+    if (held.operational || (reason?.about === 'room' && (held.staffing || close.people > 0))) return row('Working', true, 'It serves its customers, and nothing interrupts it.');
     if (close.systems === false) return row('Working', false, 'The bank’s digital platform is below the tier it needs.');
     if (close.compliance === false) return row('Working', false, 'The bank’s compliance programs are too weak for it.');
     if (c.status === 'suspended') return row('Working', false, 'It serves the customers it has and takes nothing new.');
-    return row('Working', false, reason ? 'It cannot work until its people start.' : words.unknownReason);
+    return row('Working', false, reason || !held.staffing ? 'It cannot work until its people start.' : words.unknownReason);
   };
   const before = [allowed(), funded(), staffed(), working()];
   const room = (): AnswerRow => {
@@ -126,7 +126,7 @@ export function answersOf(view: Pick<BusinessesView, 'cases' | 'profiles'>, c: B
     const missing = before.filter((entry) => entry.answer !== 'Yes');
     if (missing.length) return row('Room for more', missing.some((entry) => entry.answer === 'No') ? false : 'Not yet', 'It takes nothing new until every answer above is yes.');
     if (host ? held.intake : c.constraints.intake) return row('Room for more', true, 'It can take on more business.');
-    return row('Room for more', false, held.capacity > 0 ? 'It planned no new business in the month last closed.' : 'Its people have all the work they can carry.');
+    return row('Room for more', false, 'Its plan, its people or its cash left no room for new business in the month last closed.');
   };
   return [...before, room()];
 }
