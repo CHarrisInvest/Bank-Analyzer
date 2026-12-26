@@ -1,0 +1,35 @@
+run 52004799063	completed	failure
+plan=success:6s examples (2)=success:249s examples (0)=success:149s examples (1)=success:134s chain (e2e1of4)=success:204s static (typecheck)=success:86s static (list)=success:525s chain (browser-list)=success:37s static (lint)=success:50s chain (web-build)=success:26s chain (e2e3of4)=success:183s chain (e2e2of4)=failure:262s chain (e2e4of4)=success:214s unit (2)=success:450s unit (5)=success:446s unit (1)=success:261s unit (4)=success:384s unit (6)=success:344s unit (3)=success:401s unit (7)=success:409s unit (8)=success:251s errors=skipped:0s play=skipped:0s summary=failure:26s
+wall 577 s
+SUITE 2e6bb61123760e622f55330b240c4ae3356ec15c Stage 35, E12 joined
+TESTS 9487 in 455 files, passed 9487, failed 0 (0 expected), not run exactly once 0
+SLOWEST 45.8s r are refused for cause > of a group with companies at work, one approved and one proposed | 33.0s efused for cause > of a treasury desk with its services, run by hand and by rules by turns | 32.9s ver signed it, in every order of signing: closed, with its price asked and money beside it | 25.0s growth, a price asked for it, its closing, its first boxes, and the way overhead is shared | 21.2s  growing the same business: every save loads, and its first whole year is the first judged | 20.9s ned it: > one order of a batch of the group’s money, or all of it, and the books it opened | 20.6s lone and beside its closing, its sale and its money: > an insurer and a processing company
+JOB plan success
+JOB static success
+JOB unit success
+JOB examples success
+JOB play skipped
+JOB errors skipped
+JOB chain failure
+TESTS browser 193 of 193, passed 192, each once: false
+RESULT FAIL
+CHAINLINE e2e1of4 49 passed (2.9m)
+CHAIN e2e1of4 ok exit 0 173 s, 0 marked: pnpm e2e --shard=1/4 --reporter=list,json
+CHAINMARK browser-list clients.spec.ts:46:1 › merchant companies of the bank and of the holding company pass on card sales, and one hands its merchants over
+CHAINMARK browser-list sponsor.spec.ts:22:1 › bids for a program within what its company takes, spends on finding customers, ends a program and hands one over
+CHAIN browser-list ok exit 0 12 s, 2 marked: pnpm --filter @denovo/web exec playwright test --list --reporter=json
+CHAIN web-build ok exit 0 4 s, 0 marked: pnpm web:build
+CHAINLINE e2e3of4 48 passed (2.6m)
+CHAIN e2e3of4 ok exit 0 154 s, 0 marked: pnpm e2e --shard=3/4 --reporter=list,json
+CHAINLINE e2e2of4 Error: expect(locator).toBeInViewport() failed
+CHAINLINE e2e2of4 1 failed
+CHAINLINE e2e2of4 47 passed (3.8m)
+CHAIN e2e2of4 FAIL exit 1 232 s, 0 marked: pnpm e2e --shard=2/4 --reporter=list,json
+CHAINLINE e2e4of4 48 passed (3.3m)
+CHAIN e2e4of4 ok exit 0 198 s, 0 marked: pnpm e2e --shard=4/4 --reporter=list,json
+ Post job cleanup.
+ [command]/usr/bin/git version
+ EXAMPLE wealth-example only empty rows {"zeroRows":0,"zeroKeys":0,"named":3}
+ EXAMPLE trust-example only empty rows {"zeroRows":0,"zeroKeys":0,"named":1}
+ EXAMPLE dealer-example only empty rows {"zeroRows":0,"zeroKeys":0,"named":1}
+ EXAMPLE community-example only empty rows {"zeroRows":0,"zeroKeys":0,"named":2}
