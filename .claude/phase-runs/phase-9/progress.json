@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1273,
+  "sequence": 1274,
   "lock": {
     "id": "130ab93b2f18ab1f2b197e96e46d66fd035fe32b57210bdb3a0eebb4c19bdb4f",
     "started": "2026-12-26T06:13:20.031Z",
-    "heartbeat": "2026-12-26T14:52:18.363Z"
+    "heartbeat": "2026-12-26T14:53:45.235Z"
   },
   "base": "a6495dfd7da819d6c1111b7294f601475a7d0639",
   "candidate": "c05ac6f5429b5c9483c8dd8342e134215b271dfc",
@@ -7581,6 +7581,27 @@
       "sha256": "7971136c95064edfebab4f6b7c67c874ab6b6c946db73f68d042891915cd9836"
     },
     {
+      "path": "s35-AD-review-1.md",
+      "mode": "100644",
+      "blob": "744b423e9919b41fb8da42bb251adf7e353fa343",
+      "bytes": 2263,
+      "sha256": "ab6725e150692837a822c3c8efaa3ddca2e5999d18b73711d0504927f2c7f2c3"
+    },
+    {
+      "path": "s35-AD-review-2.md",
+      "mode": "100644",
+      "blob": "05762f7a9e4259b04b879643c5bb2110f3219fe8",
+      "bytes": 2146,
+      "sha256": "5e5f605d522a34f8ab1b2f5839a72c0630a882aac7728207342d793c787fb2b1"
+    },
+    {
+      "path": "s35-AD-review-common.md",
+      "mode": "100644",
+      "blob": "00c2280b90439ff20b74bd215bab2ce856bdd882",
+      "bytes": 2488,
+      "sha256": "9c66e7e8e5e5a681da5b82a171ac0237322aeffb597f6746f235c939fa0a3e5b"
+    },
+    {
       "path": "s35-B1-handoff.md",
       "mode": "100644",
       "blob": "041ba03c4392e31a1be2ce7d53ec92646a8a327c",
@@ -8251,8 +8272,8 @@
     "ciCheck": null,
     "nextAction": "Unit D1 built and read; its suite runs on GitHub. Build D2 (business health) from s35-brief-D2.md. Then the full review of parts A to D by two fresh reviewers"
   },
-  "parent": "60a29505ebdbf17b1fb814e4e512b5295c78742c",
+  "parent": "2071cf0c85f78c20e6a3e189056874b18c6c1c49",
   "event": "save",
-  "nonce": "76eb47d0-3f88-4d42-8e67-0b0ef8e69018",
-  "recordedAt": "2026-12-26T14:52:18.363Z"
+  "nonce": "8ab6eaa7-08d1-4994-95b3-8c6394649cd7",
+  "recordedAt": "2026-12-26T14:53:45.235Z"
 }
