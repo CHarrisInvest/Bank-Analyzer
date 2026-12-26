@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1362,
+  "sequence": 1363,
   "lock": {
-    "id": "130ab93b2f18ab1f2b197e96e46d66fd035fe32b57210bdb3a0eebb4c19bdb4f",
-    "started": "2026-12-26T06:13:20.031Z",
-    "heartbeat": "2026-12-26T22:31:37.948Z"
+    "id": "e78550677684fb9a15fd1091bb0272ee525de54882ae3fde939fdd3c4efe0022",
+    "started": "2026-12-26T23:41:23.712Z",
+    "heartbeat": "2026-12-26T23:41:28.507Z"
   },
   "base": "ee5d21300c7d468210b0f7e24fd8757e2674c3f3",
   "candidate": "24cf46573005fc2c31b66f14e4c217444d5c16d5",
@@ -8000,8 +8000,8 @@
     "ciCheck": null,
     "nextAction": "Round 1 of part E on tree 220f97a0: lane A and lane B on their branches (their base brought to that tree), here side/fix-frame and side/fix-e11. Then join in side/join-E, suite, rechecks by the three reviewers, a fresh last word"
   },
-  "parent": "6e77eefbea0c4f7e879e887d4b33c85f04549223",
-  "event": "save",
-  "nonce": "f730b363-1878-4804-8330-4d4bb37e7a35",
-  "recordedAt": "2026-12-26T22:31:37.948Z"
+  "parent": "cfab69635cc013924a463b022cceb66927061b68",
+  "event": "takeover",
+  "nonce": "2e94a778-d617-4060-add6-ce5a0c1cec07",
+  "recordedAt": "2026-12-26T23:41:28.507Z"
 }
