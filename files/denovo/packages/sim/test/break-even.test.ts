@@ -1,6 +1,7 @@
 import { bankConfig, businessCatalogUi, insurerLine } from '@denovo/config';
 import { describe, expect, it } from 'vitest';
 import type { BreakEvenRow, createEngine, GameState } from '../src/index';
+import { studyCommunity } from '../src/businesses/community-economics';
 import { lineStudies, MEASURES } from '../src/businesses/line-studies';
 import { profile } from '../src/businesses/powers';
 import { companyBench, lineOf, LINES, need } from '../bin/company-lines';
@@ -126,6 +127,26 @@ describe('every line of business, in one shape', () => {
     const kinds = new Set(rows.map((row) => row.measure));
     expect(MEASURES.filter((measure) => !kinds.has(measure))).toEqual(['communityLoans', 'communityDeposits']);
   });
+});
+
+describe('a community development desk', () => {
+  it('is told by the kind of holding it has most of: loans, deposits or shares of funds, each by its own margin', async () => {
+    const { s, engine } = await need(AT_WORK['communityDesk'])();
+    play({ s, engine }, 1);
+    const held = (book: readonly { readonly kind: string; readonly balance: number; readonly fund?: object }[]) => {
+      const x = copy(s);
+      need(need(x.entityBooks?.communities?.[0]).history.at(-1)).book = book as never;
+      return need(engine.breakEvens(x).find((row) => row.line === 'communityDesk'));
+    };
+    const [none, loans, deposits] = [held([]), held([{ kind: 'loan', balance: 9_000_000 }, { kind: 'deposit', balance: 4_000_000 }]), held([{ kind: 'deposit', balance: 4_000_000 }])];
+    for (const row of [none, loans, deposits]) holds(row);
+    expect([none, loans, deposits].map((row) => [row.measure, need(row.now).cents])).toEqual([['communityFunds', 0], ['communityLoans', 9_000_000], ['communityDeposits', 4_000_000]]);
+    expect(held([{ kind: 'lihtc', balance: 8_000_000, fund: {} }, { kind: 'loan', balance: 7_000_000 }])).toMatchObject({ measure: 'communityFunds', now: { cents: 8_000_000 } });
+    // At the middle of what is offered neither loans nor deposits earn more than the money they take: no amount pays for the desk.
+    const { community: q } = engine.catalog.config, middle = <T,>(xs: readonly T[]) => need(xs[Math.floor(xs.length / 2)]);
+    const study = studyCommunity(engine.catalog, { assets: 1e11, shared: 0, setup: 0, rates: s.rates }, { price: middle(q.study.prices), volume: middle(q.study.volumes), partner: false, stress: false });
+    expect([study.loans, study.deposits].map((one) => one.breakEven === null)).toEqual([loans, deposits].map((row) => row.why === 'never'));
+  }, 60_000);
 });
 
 describe('a business at work against what was told before its launch', () => {
