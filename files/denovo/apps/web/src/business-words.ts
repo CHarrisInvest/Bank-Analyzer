@@ -11,7 +11,7 @@
 import { businessesUi, gameConfig, programsConfig, tiersConfig } from '@denovo/config';
 import type { ChangeEntry, ValidationResult } from '@denovo/sim';
 import { formatMoney, formatMonth, formatPercent } from '@denovo/ui';
-import { barKnown, lineName, reasonText } from './screens/businesses/words';
+import { barKnown, barText, catalogLink, lineName, lineNeeded, reasonText } from './screens/businesses/words';
 
 const words = businessesUi;
 /** A sentence, what it is about where it does not begin with the business (a line of the catalog or a subject of the config, or the part of the sentence that names it), and what the player reads. */
@@ -265,6 +265,20 @@ export function businessChange(change: Pick<ChangeEntry, 'control' | 'from' | 't
 function files(text: string): string {
   const orders = text.startsWith('{') ? ((JSON.parse(text) as { notices?: unknown[] }).notices?.length ?? 0) : text === '' ? 0 : text.split(', ').length;
   return orders > 0 ? `Orders signed for ${many(String(orders), 'file')}` : 'An order signed for its borrowers as a whole';
+}
+
+/** What stops a launch, in a sentence; the way to mend it and the page where that is done, where there are any. */
+export interface Stop {
+  readonly says: string;
+  readonly mend: string | null;
+  readonly to: string | null;
+}
+export function stopOf(reason: string): Stop {
+  const known = [...words.bars, ...words.refusals].find((entry) => entry.code === reason);
+  if (known) return { says: known.says, mend: known.mend ?? null, to: known.to ? `#${known.to}` : null };
+  const line = lineNeeded(reason);
+  if (line) return { says: barText(reason), mend: words.mendsLine.replace('{line}', lower(lineName(line))), to: catalogLink(line) };
+  return { says: reason ? ended(capital(plain(reason))) : words.unknownBar, mend: null, to: null };
 }
 
 /** Why an order was refused, in a sentence, where the engine says why; null where it does not. */

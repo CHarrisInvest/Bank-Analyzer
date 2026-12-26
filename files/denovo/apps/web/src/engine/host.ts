@@ -251,6 +251,8 @@ export function createHost(options: HostOptions): EngineApi & {
       if (businesses?.revision !== revision) businesses = { revision, view: engine.businesses(current) };
       return businesses.view;
     },
+    businessCatalog: () => engine.businessCatalog(whole()),
+    businessStudies: (line) => engine.businessStudies(whole(), line),
     profitability: (request) => engine.profitability(whole(), request),
     entityStatements: (id, span, to) => engine.entityStatements(whole(), id, span, to),
     shocks: () => engine.shocks(whole()),
