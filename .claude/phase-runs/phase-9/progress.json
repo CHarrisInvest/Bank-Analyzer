@@ -2,15 +2,22 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1326,
+  "sequence": 1327,
   "lock": {
     "id": "130ab93b2f18ab1f2b197e96e46d66fd035fe32b57210bdb3a0eebb4c19bdb4f",
     "started": "2026-12-26T06:13:20.031Z",
-    "heartbeat": "2026-12-26T19:10:00.919Z"
+    "heartbeat": "2026-12-26T19:18:19.293Z"
   },
   "base": "a6495dfd7da819d6c1111b7294f601475a7d0639",
-  "candidate": "cfdcf86a2971ed22fbd6bead10cf23509573efea",
+  "candidate": "24cf46573005fc2c31b66f14e4c217444d5c16d5",
   "files": [
+    {
+      "path": "denovo/README.md",
+      "mode": "100644",
+      "blob": "9c9d5dc603588db46fbddb230839dbfe862f6d3c",
+      "bytes": 672816,
+      "sha256": "16f26906446047f9dc8d082f124766466dab840a997d963a857b97eb443b3e8e"
+    },
     {
       "path": "denovo/apps/web/e2e/active-businesses.spec.ts",
       "mode": "100644",
@@ -1382,6 +1389,27 @@
       "blob": "396af36c03915885b5ebb139e2d88f840126aed9",
       "bytes": 17975,
       "sha256": "2d48770140154dd881a044f6e93347411e63f95b3d78e07a87dbc0892f272100"
+    },
+    {
+      "path": "docs/spec/24_design_decisions_and_realism_notes.md",
+      "mode": "100644",
+      "blob": "5641dd4973efbff4e59503c3297b8fe8afbca20a",
+      "bytes": 1224597,
+      "sha256": "83e0234455b2e9c114aec3807f5a2d5a05412f2763635ef254da32376f8b2c6a"
+    },
+    {
+      "path": "docs/spec/OWNER_DECISIONS.md",
+      "mode": "100644",
+      "blob": "66de981821df18fb71996c5dc8e08815955bcb28",
+      "bytes": 706244,
+      "sha256": "66c7da3a00c602c1db01869d9881705d0c9382159fed99f00e7622866d5597a5"
+    },
+    {
+      "path": "docs/spec/STATUS.md",
+      "mode": "100644",
+      "blob": "4cfa4553f950ac1c2b4116eaf5b1a127c2e52076",
+      "bytes": 355086,
+      "sha256": "a546b856c5e25b685967d1efb538ae8024ddf920020d1999e3412b1baa160a48"
     }
   ],
   "evidence": [
@@ -7889,6 +7917,13 @@
       "sha256": "dd6e5bcbf95be1fb351dcdfdfb37b4197eb84dff77af460407c6b4e4ee205e16"
     },
     {
+      "path": "s35-AD-lastword-2-report.md",
+      "mode": "100644",
+      "blob": "612f00b432aa4b74f9c4841a891aa2d17f3fa7e8",
+      "bytes": 3904,
+      "sha256": "02301febfb52b6f325ccf0d4e417a8af002b32cfe44ff708ba00f21f27ad4e27"
+    },
+    {
       "path": "s35-AD-lastword-brief.md",
       "mode": "100644",
       "blob": "c6b7dc74073b4e3f69e25d58543dd206fd3bedf2",
@@ -7915,6 +7950,13 @@
       "blob": "1a4842251fb433e67b49ad6a70d6c19987fcc0ee",
       "bytes": 4803,
       "sha256": "d54129beac86de21940433a9944a35c05422c3b27f0c0364a062e632bdf5540f"
+    },
+    {
+      "path": "s35-AD-recheck-2b-report.md",
+      "mode": "100644",
+      "blob": "5620e896968e4bc53d7b778d481f4ff551a66864",
+      "bytes": 3519,
+      "sha256": "8e13ffcc867273b4827efbd42f244799dee68b987faea13dc32b8cc081d20b3b"
     },
     {
       "path": "s35-AD-recheck-brief.md",
@@ -7971,6 +8013,13 @@
       "blob": "8f51471d7c98616a35543dfc890235127770f366",
       "bytes": 6764,
       "sha256": "85cc4619724445c1cf21983c8cbfd43dd9c1b4a93ac613791b7a09c141a1240b"
+    },
+    {
+      "path": "s35-AD4-suite.txt",
+      "mode": "100644",
+      "blob": "9094ab7fac34ecf3b0ebe602b5016a5ec407c17d",
+      "bytes": 6763,
+      "sha256": "2f6083664ac325df96194047a7a2ac10f6af8c8fa8c1c1762ac8c9de7ef23cef"
     },
     {
       "path": "s35-B1-handoff.md",
@@ -8819,6 +8868,13 @@
         "result": "passed",
         "exit": 0,
         "evidence": "s35-AD3-suite.txt"
+      },
+      {
+        "id": "s35-chain-AD-4",
+        "command": "The whole chain on GitHub, run 51994371721, parts A to D after correction round 2 (tree cfdcf86a): 9,190 unit tests in 433 files, 148 browser tests, each once, all fourteen steps, 45 examples, both pins of the standard game",
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s35-AD4-suite.txt"
       }
     ],
     "decisions": [
@@ -8854,7 +8910,8 @@
       "Full review of parts A to D, reviewer 1 (figures and orders), tree 704e5bcb: FAIL on five; no game moves (43 games, 151 launches, 59 saves both ways, 3,240 random orders) and about 110,000 figures tie to the statements. (1) a term named while a business is taken by hand is dropped without a word; (2) who decides, signed in the month staffing is taken by hand, is told and then lost; (3) a line closed for good is told by a false reason and the closing does not warn; (4) the launch form takes a yearly card fee and an interest margin far over the usual at no price; (5) three rules without a unit test. Report: s35-AD-review-1-report.md. All in correction round 1.",
       "Recheck by reviewer 2 (the use of it) after round 1, tree abe31b3b: all of its findings gone, one new and blocking (R1): the form by which a stopped company is paid what it lacks, added in round 1, leaves out the cash it holds and does not say when the money works, so that a debt of $16,580 is paid four times over, $88,180. Five small ones. Report: s35-AD-recheck-2-report.md. Round 2 begun with B3's builder; the findings of reviewer 1 and of the last word join it.",
       "Recheck by reviewer 1 (figures and orders) after round 1, tree abe31b3b: PASS. All findings gone; 43 games, 151 launches and 3,240 random orders as the base commit; 412 bulk changes told as they then stand. New and not blocking: the team proposed for a payment service is one too many at exact hundreds of customers; one error without a test. Report: s35-AD-recheck-1-report.md. Given to B2b's builder in round 2.",
-      "The last word by a fresh reviewer, tree abe31b3b: FAIL on three small faults, two of them new, both false words: (L1) an approved purchase is told as something of the bank's that is for sale; (L2) a launch's projection says that no order still to be signed is counted, under the ones it counts; and R1 of recheck 2 confirmed. No game moves (1,304 random orders, 216 months, 80 forecasts beside the base commit); 163 withdrawals exact; 17 lines open in the month told in catalog, projection and game. Four small ones. Report: s35-AD-lastword-report.md. In round 2."
+      "The last word by a fresh reviewer, tree abe31b3b: FAIL on three small faults, two of them new, both false words: (L1) an approved purchase is told as something of the bank's that is for sale; (L2) a launch's projection says that no order still to be signed is counted, under the ones it counts; and R1 of recheck 2 confirmed. No game moves (1,304 random orders, 216 months, 80 forecasts beside the base commit); 163 withdrawals exact; 17 lines open in the month told in catalog, projection and game. Four small ones. Report: s35-AD-lastword-report.md. In round 2.",
+      "Recheck of round 2 by reviewer 2 (the use of it), tree cfdcf86a: PASS. The pay-in form does it with one payment in 35 of 35 cases by the engine and in play; a few small wordings do not block. Report: s35-AD-recheck-2b-report.md."
     ],
     "openItems": [
       "Every open item of STATUS with the destination written there; Stage 35: 13, 25, 44, 46, 57, 79, 91, 96, 100, 119 and the second half of 56; Stage 36: 120.",
@@ -8873,8 +8930,8 @@
     "ciCheck": null,
     "nextAction": "Recheck of round 2 by reviewer 2 (side/ad3-1) and the last word (side/ad3-2) on tree cfdcf86a; whole chain on GitHub on the same tree. On PASS: apply the records (s35/records: owner.md, log.md, readme.md, handoff.md, status.py), records.py, chain figures, READY_TO_PUSH, one commit by publish, six checks. Lanes A and B go on; join after the commit"
   },
-  "parent": "fee337cef5669cf0a724bc4699189b6287731a09",
+  "parent": "aeb74fb0eb214cb625baee912f86627143c9e10d",
   "event": "save",
-  "nonce": "53c824b7-2647-4aa7-9439-a026e9e5d3d6",
-  "recordedAt": "2026-12-26T19:10:00.919Z"
+  "nonce": "2ee4fb1a-51e0-4c8c-b0ff-f455ce5aaa87",
+  "recordedAt": "2026-12-26T19:18:19.293Z"
 }
