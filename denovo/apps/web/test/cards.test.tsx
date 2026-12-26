@@ -1,4 +1,4 @@
-import { beyondUsual, businessCommandSchema, cardsUi, companyKey, fieldsOf, launchForm, serviceEdits, takeoverKey, termsHold, type BusinessTerms } from '@denovo/config';
+import { beyondUsual, businessCommandSchema, cardsUi, companyKey, fieldsOf, launchForm, serviceEdits, takeoverKey, termsHold, tiersConfig, type BusinessTerms } from '@denovo/config';
 import type { CardsView, GameState, MerchantView } from '@denovo/sim';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
@@ -10,7 +10,7 @@ import { engine as cards, play, sign } from '../../../packages/sim/bin/treasury'
 import { CreditTerms, MerchantsMoney, stepProblem, StepReview } from '../src/screens/businesses/family/cards';
 import { cardRows, merchantRows, tierText, usualMove } from '../src/screens/businesses/family/cards-words';
 import { FAMILY_ORDERS, FAMILY_PANELS, FAMILY_TERMS } from '../src/screens/businesses/families';
-import { readable } from '../src/screens/businesses/launch-words';
+import { chosen, readable } from '../src/screens/businesses/launch-words';
 import { drawUp } from '../src/screens/businesses/TermFields';
 
 /** What the screens of the card programs and of merchant services say and would sign (Stage 35, E2). */
@@ -55,6 +55,11 @@ describe('the pages of the cards and of the merchants', () => {
 describe('the credit terms of cards at work', () => {
   const s = launchIssuing(), usual = need(cards.launchProposal(s, 'ownCards', 'partner')).terms, { terms } = cardsOf(s), at = s.meta.monthIndex;
   const held = (term: BusinessTerms) => beyondUsual(term, usual).filter((path) => path.startsWith('issuing.policy.'));
+  it('names the tiers as the rest of the game does', () => {
+    expect(Object.values(need(launchForm.fields.find((field) => field.path === 'issuing.policy.tier')).choices ?? {})).toEqual(tiersConfig.consumer.names);
+    const { tier } = need(terms.issuing).policy;
+    expect(typeof chosen('3', tier)).toBe('number');
+  });
   it('may be no better than at the launch, though the game would take them', () => {
     const dear = drawUp(usual, { 'issuing.policy.spread': '25' }, at, terms);
     expect(dear.problems['issuing.policy.spread']).toMatch(/what cardholders usually pay/);
@@ -65,8 +70,8 @@ describe('the credit terms of cards at work', () => {
     expect(held({ ...terms, issuing: { ...issuing, policy: { ...issuing.policy, spread: 0.3 } } })).toEqual(['issuing.policy.spread']);
   });
   it.each([
-    ['the strictest', { 'issuing.policy.tier': '1', 'issuing.policy.line': '0.25', 'issuing.policy.review': 'cut', 'issuing.policy.spread': '2', 'issuing.policy.reward.kind': 'none' }],
-    ['the loosest', { 'issuing.policy.tier': '5', 'issuing.policy.line': '2', 'issuing.policy.review': 'raise', 'issuing.policy.spread': '13', 'issuing.policy.reward.kind': 'cash', 'issuing.policy.reward.rate': '2' }],
+    ['the strictest', { 'issuing.policy.tier': 1, 'issuing.policy.line': '0.25', 'issuing.policy.review': 'cut', 'issuing.policy.spread': '2', 'issuing.policy.reward.kind': 'none' }],
+    ['the loosest', { 'issuing.policy.tier': 5, 'issuing.policy.line': '2', 'issuing.policy.review': 'raise', 'issuing.policy.spread': '13', 'issuing.policy.reward.kind': 'cash', 'issuing.policy.reward.rate': '2' }],
     ['premium rewards', { 'issuing.policy.reward.kind': 'premium' }],
   ] as const)('are taken by the game at %s', (_, changes) => {
     const { terms: drawn, problems } = drawUp(usual, changes, at, terms), policy = need(s.entityBooks?.services?.desks[0]).policy, order = { month: at, lines: [{ id: 1, policy, issuing: need(drawn.issuing).policy }] };
