@@ -36,8 +36,8 @@ function Stops({ stops }: { readonly stops: readonly Stop[] }) {
               {to ? (
                 <>
                   {' '}
-                  <a className={styles.link} href={to}>
-                    Go there<span className="sr-only">{`: ${mend}`}</span>
+                  <a className={styles.link} href={to} aria-label={`Go there: ${mend}`}>
+                    Go there
                   </a>
                 </>
               ) : null}

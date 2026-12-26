@@ -277,7 +277,7 @@ export function stopOf(reason: string): Stop {
   const known = [...words.bars, ...words.refusals].find((entry) => entry.code === reason);
   if (known) return { says: known.says, mend: known.mend ?? null, to: known.to ? `#${known.to}` : null };
   const line = lineNeeded(reason);
-  if (line) return { says: barText(reason), mend: words.mendsLine.replace('{line}', lower(lineName(line))), to: catalogLink(line) };
+  if (line) return { says: barText(reason), mend: words.mendsLine, to: catalogLink(line) };
   return { says: reason ? ended(capital(plain(reason))) : words.unknownBar, mend: null, to: null };
 }
 

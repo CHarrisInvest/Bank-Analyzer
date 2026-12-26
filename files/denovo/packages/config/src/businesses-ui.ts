@@ -43,7 +43,7 @@ export const businessesUiSchema = versioned(1, {
   /** For a line that waits for another, whose name takes the place of `{line}`. */
   needsLine: sentence.includes('{line}'),
   /** The way to mend that. */
-  mendsLine: sentence.includes('{line}'),
+  mendsLine: sentence,
   unknownBar: sentence,
   /**
    * Why a business took nothing new in the month last closed, and which of its answers that is about: the people it lacks,

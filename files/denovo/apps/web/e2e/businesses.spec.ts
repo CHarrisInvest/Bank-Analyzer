@@ -22,7 +22,9 @@ test('walks the section by keyboard, and lists every line of business with what 
   for (const line of Object.values(lines)) await expect(catalog.getByRole('rowheader', { name: `${line.name} ${line.what}`, exact: true })).toBeVisible();
   await expect(catalog.getByRole('row')).toHaveCount(1 + businessesUi.families.length + Object.keys(lines).length);
   await expect(catalog.getByRole('row', { name: /^Sweeps/ })).toContainText('Part of Treasury management');
-  await expect(catalog.getByRole('row', { name: /^Broker-dealer/ }).last()).toContainText('Hire away a team');
+  // The ways into a line are told beside the list, for the line chosen (B1).
+  await catalog.getByRole('button', { name: lines['brokerDealer']?.name ?? '', exact: true }).press('Enter');
+  await expect(page.getByRole('region', { name: lines['brokerDealer']?.name ?? '', exact: true }).getByRole('columnheader')).toContainText(['Build it', 'Hire away a team', 'Buy a company']);
   await expect(catalog.getByRole('cell', { name: 'None', exact: true })).toHaveCount(Object.keys(lines).length);
   // Nothing on the page is a key of the engine, a joined phrase or an arrow.
   expect(await page.getByRole('main').innerText()).not.toMatch(/[·→_]|undefined|\b[a-z]+[A-Z]\w*/);
@@ -45,6 +47,81 @@ test('leads from a product that opens with a business to its line in the catalog
   await rail(page, 'Deposits').click();
   await page.getByRole('link', { name: 'Health savings custody', exact: true }).click();
   await expect(page.getByRole('rowheader', { name: /^Health savings custody/ })).toBeFocused();
+});
+
+test('finds a line by family, owner and what is open, and tells one closed why and how to mend it', async ({ page }) => {
+  await openBusinesses(page, 'atWork');
+  await rail(page, 'Businesses').click();
+  const catalog = page.getByRole('region', { name: 'Lines of business' });
+  const count = catalog.getByRole('status');
+  await expect(count).toHaveText('60 of 60 lines');
+  // By keyboard alone: the family, then the owner.
+  await catalog.getByRole('combobox', { name: 'Family' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('option', { name: 'Every family', exact: true })).toBeFocused();
+  await page.keyboard.type('Wealth');
+  await page.keyboard.press('Enter');
+  await expect(count).toHaveText('4 of 60 lines');
+  await catalog.getByRole('combobox', { name: 'Who may own it' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('option', { name: 'Any owner', exact: true })).toBeFocused();
+  for (const owner of ['The bank', 'A company of the bank', 'A financial subsidiary of the bank', 'The holding company']) {
+    await page.keyboard.press('ArrowDown');
+    await expect(page.getByRole('option', { name: owner, exact: true })).toBeFocused();
+  }
+  await page.keyboard.press('Enter');
+  await expect(count).toHaveText('1 of 60 lines');
+  // The one line left is told beside the list: closed, with each reason, and the way to mend it.
+  const name = lines['ria']?.name ?? '';
+  const detail = page.getByRole('region', { name, exact: true });
+  await expect(detail).toContainText('Closed to the bank now.');
+  await expect(detail.getByRole('listitem').filter({ hasText: 'It needs a holding company that its supervisor has reviewed.' })).toContainText('Form a holding company');
+  await expect(detail.getByRole('row', { name: /^Registration as an investment adviser 3 months/ })).toBeVisible();
+  await catalog.getByRole('checkbox', { name: 'Only those open to the bank now' }).press('Space');
+  await expect(count).toHaveText('0 of 60 lines');
+  await expect(detail).toHaveCount(0);
+  await catalog.getByRole('button', { name: 'Show every line' }).press('Enter');
+  await expect(count).toHaveText('60 of 60 lines');
+  // Only what the bank could sign for: no line of a holding company's, and none it has.
+  await catalog.getByRole('checkbox', { name: 'Only those open to the bank now' }).press('Space');
+  await expect(catalog.getByRole('row', { name: /^Treasury management Runs/ })).toBeVisible();
+  await expect(catalog.getByRole('row', { name: /^Registered adviser/ })).toHaveCount(0);
+  await expect(catalog.getByRole('row', { name: /^Municipal dealer in the bank/ })).toHaveCount(0);
+  await catalog.getByRole('checkbox', { name: 'Only those open to the bank now' }).press('Space');
+  // A reason leads where it is mended, and a service to the line it waits for.
+  await catalog.getByRole('button', { name: 'Lockbox', exact: true }).press('Enter');
+  await page.getByRole('region', { name: 'Lockbox', exact: true }).getByRole('link', { name: /^Go there: Start that line first/ }).press('Enter');
+  await expect(page.getByRole('rowheader', { name: /^Treasury management Runs/ })).toBeFocused();
+  await expect(page.getByRole('region', { name: 'Treasury management', exact: true })).toContainText('Open to the bank now.');
+  // What the bank does already has screens of its own.
+  await page.getByRole('region', { name: 'What the bank does from its first day' }).getByRole('link', { name: 'Go to it: Commercial lending' }).press('Enter');
+  await expect(page).toHaveTitle(/^Products, Lending/);
+});
+
+test('tells what an open line must reach to cover its costs, below the size it is advised for too', async ({ page }) => {
+  await openBusinesses(page, 'atWork');
+  await rail(page, 'Businesses').click();
+  const catalog = page.getByRole('region', { name: 'Lines of business' });
+  const abl = catalog.getByRole('button', { name: 'Asset-based lending', exact: true });
+  await abl.press('Enter');
+  const detail = page.getByRole('region', { name: 'Asset-based lending', exact: true });
+  await expect(detail).toContainText('Open to the bank now.');
+  // Far under the size advised, which locks nothing.
+  await expect(detail).toContainText('Advised size: $2 billion of assets.');
+  await expect(detail).toContainText('which is less. It may still go ahead: the advice locks nothing.');
+  // Four ways, a cost for each, and what each must reach: some lines of credit with a partner and as a desk of its own, and nothing told of a purchase.
+  await expect(detail.getByRole('row', { name: /^To set it up \$25,000 \$50,000 \$150,000 \$3,200,000$/ })).toBeVisible();
+  await expect(detail.getByRole('row', { name: /^Opens in (\d months [A-Z][a-z]+ 20\d\d ){3}It does not close$/ })).toBeVisible();
+  await expect(detail.getByRole('row', { name: 'Its size, in businesses with a line of credit, and dollars of lines' })).toBeVisible();
+  await expect(detail.getByRole('row', { name: /^Covers its costs at (\d+ \$[\d.]+M ){3}No seller yet$/ })).toBeVisible();
+  // A line that cannot pay with the team proposed says so.
+  await catalog.getByRole('button', { name: 'Equipment leasing in the bank', exact: true }).press('Enter');
+  await expect(page.getByRole('region', { name: 'Equipment leasing in the bank', exact: true }).getByRole('row', { name: /^Covers its costs at At no size it can reach/ })).toBeVisible();
+  // Nothing leads to a launch that is not there yet, and the way back is the row.
+  await expect(page.getByRole('main').getByText('Start this business')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Back to the list' }).press('Enter');
+  await expect(catalog.getByRole('button', { name: 'Equipment leasing in the bank', exact: true })).toBeFocused();
+  expect(await page.getByRole('main').innerText()).not.toMatch(/[·→_]|undefined|\b[a-z]+[A-Z]\w*/);
 });
 
 test('gives a business at work its own page, from the list and from the catalog', async ({ page }) => {

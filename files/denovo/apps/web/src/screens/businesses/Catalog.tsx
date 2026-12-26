@@ -14,10 +14,21 @@ import { catalogPath, lineName, pageLink, stageOf, type Business, type Businesse
 
 const { families, lines, owners } = businessesUi;
 
-/** Brings a row to the middle of the panel it scrolls in, and moves nothing round that panel: `scrollIntoView` would shift the shell too. */
-function center(row: HTMLElement) {
-  let box = row.parentElement;
+/** The panel something scrolls in. Only it is moved: `scrollIntoView` would shift the shell round it too. */
+function scrollerOf(of: HTMLElement) {
+  let box = of.parentElement;
   while (box && !(box.scrollHeight > box.clientHeight && /auto|scroll/.test(getComputedStyle(box).overflowY))) box = box.parentElement;
+  return box;
+}
+/** Brings the line chosen into view where it stands over the list, on a narrow screen. Beside the list it is in view already. */
+function show(detail: HTMLElement) {
+  const box = scrollerOf(detail);
+  const away = box ? detail.getBoundingClientRect().top - box.getBoundingClientRect().top : 0;
+  if (box && (away < 0 || away > box.clientHeight / 2)) box.scrollBy({ top: away });
+}
+/** Brings a row to the middle of the panel it scrolls in. */
+function center(row: HTMLElement) {
+  const box = scrollerOf(row);
   box?.scrollBy({ top: row.getBoundingClientRect().top - box.getBoundingClientRect().top - (box.clientHeight - row.offsetHeight) / 2 });
 }
 
@@ -106,6 +117,7 @@ function Lines({ view, catalog, asked, now }: { readonly view: BusinessesView; r
     setLed(null);
     void navigate({ to: catalogPath, search: { line }, replace: true });
     beside.current?.focus({ preventScroll: true });
+    if (beside.current) show(beside.current);
   };
   const profile = chosen ? profiles.get(chosen) : undefined;
   const state = chosen ? states.get(chosen) : undefined;
@@ -192,8 +204,8 @@ function Books() {
               <th scope="row">{name}</th>
               <td className={table.prose}>{what}</td>
               <td>
-                <a className={styles.link} href={`#${to}`}>
-                  Go to it<span className="sr-only">{`: ${name}`}</span>
+                <a className={styles.link} href={`#${to}`} aria-label={`Go to it: ${name}`}>
+                  Go to it
                 </a>
               </td>
             </tr>

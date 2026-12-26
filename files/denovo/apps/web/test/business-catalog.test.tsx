@@ -5,6 +5,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { companyBench, need } from '../../../packages/sim/bin/company-lines';
 import { stormAssets } from '../../../packages/sim/bin/insurer-market';
+import { setup } from '../../../packages/sim/bin/servicing';
 import { stopOf } from '../src/business-words';
 import { ALL, NO_FILTERS, notOffered, permitsOf, reviewsOf, shownLines, sizeText, stopsOf, volumeText } from '../src/screens/businesses/catalog-words';
 import { LineDetail } from '../src/screens/businesses/LineDetail';
@@ -45,7 +46,7 @@ describe('a line of the catalog in full', () => {
   });
 
   it('says of a first day that the bank must close a month, and form the company an owner needs', () => {
-    const first = b.engine.newGame({ seed: 'FIRST', bankName: 'Test Bank' } as never);
+    const first = b.engine.newGame(Object.fromEntries(Object.entries(setup).filter(([key]) => key !== 'rates')) as unknown as typeof setup);
     const { text, links } = read(first, 'ria');
     plain(text);
     expect(text).toContain('Closed to the bank now. Each of these must be mended first.');
@@ -55,7 +56,7 @@ describe('a line of the catalog in full', () => {
 
   it('leads from a service to the line it waits for', () => {
     const { text, links } = read(strong, 'lockbox');
-    expect(text).toContain('It needs Treasury management at work first. Start treasury management, and wait until it is at work.');
+    expect(text).toContain('It needs Treasury management at work first. Start that line first, and wait until it is at work.');
     expect(links).toContain('/play/businesses/catalog?line=treasury');
   });
 });
