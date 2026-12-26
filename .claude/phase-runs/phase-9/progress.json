@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1301,
+  "sequence": 1302,
   "lock": {
     "id": "130ab93b2f18ab1f2b197e96e46d66fd035fe32b57210bdb3a0eebb4c19bdb4f",
     "started": "2026-12-26T06:13:20.031Z",
-    "heartbeat": "2026-12-26T16:55:39.122Z"
+    "heartbeat": "2026-12-26T16:59:55.325Z"
   },
   "base": "a6495dfd7da819d6c1111b7294f601475a7d0639",
-  "candidate": "005158b4f1b1dfac6b7021011ac91e14e9df191e",
+  "candidate": "80de395b64a68de9aa34535a910094473bcdc560",
   "files": [
     {
       "path": "denovo/apps/web/e2e/active-businesses.spec.ts",
@@ -1057,9 +1057,9 @@
     {
       "path": "denovo/packages/sim/src/businesses/title-company.ts",
       "mode": "100644",
-      "blob": "9f351113d29efb3356ffb3914789f20acd364551",
-      "bytes": 39754,
-      "sha256": "a09988389e41383a85bf371b5988d5f3a6b85c71f2d26676bc677ab6c958b6fa"
+      "blob": "eee044082e407ea13cf9755a4d9ac520761b5fe8",
+      "bytes": 39736,
+      "sha256": "3623841000b4364719523166339e93c00326a6c71a880c8ded6d246314576646"
     },
     {
       "path": "denovo/packages/sim/src/businesses/treasury-economics.ts",
@@ -8586,7 +8586,8 @@
       "26 December 2026, coordinator, default within the owner's rule on the launch form (9): the yearly fee and the interest margin of the bank's own cards are held at the usual at the launch, since customers hardly answer to them. The weak answer of customers is a rule of the game, for Phase 12; part E2 keeps to the same rule on a running desk or says why not.",
       "26 December 2026, the owner asked whether the way to the first commit can be made more efficient without impact on quality. The coordinator overlaps what does not depend on one another and drops no check: once correction round 1 is in, speed is measured first on the idle machine; then both rechecks, the fresh last word and the whole chain run at once on the same version, and part E10 is begun in a copy of its own; the records are written meanwhile. Whatever a recheck still changes is seen again by whoever it concerns, and the chain runs again on the final version.",
       "26 December 2026, the owner asked whether the machine is stretched too thinly. Measured: yes, in processors (about ten runnable processes on four cores, some 60% of the time waiting), not in memory or disk. Two of the three builders are held to one process, the third to two; long measuring goes to GitHub's machines. While the rechecks run no builder works here: E10 is built in the first of the two extra sessions the owner allowed for part E, on its own machine, once the corrections are in.",
-      "26 December 2026, the owner: \"proceed as recommended\", to the coordinator's plan for the machine: the first extra session for part E begins with E10, the family that tests the frame, once the corrections are in and before the first commit, on its own machine and its own temporary branch."
+      "26 December 2026, the owner: \"proceed as recommended\", to the coordinator's plan for the machine: the first extra session for part E begins with E10, the family that tests the frame, once the corrections are in and before the first commit, on its own machine and its own temporary branch.",
+      "26 December 2026, coordinator, defaults in correction round 1: of the launch form's free fields, measured at both ends over 54 months, three more are held at the usual (interest and share of business cards of the bank's own cards, interest on brokerage clients' idle cash) and the yearly card fee is a fact; no card rewards, all advisory assets in own funds and all assets in shares stay free, since each has a cost or a risk. The team proposed for a service of a treasury desk at work follows the desk's customers."
     ],
     "assumptions": [],
     "reviewFindings": [
@@ -8612,8 +8613,8 @@
     "ciCheck": null,
     "nextAction": "Correction round 1 in the main tree by three builders (one, one and two processes). Then: join, suite with CHAIN=yes; W13 and the timed game on the idle machine; then both rechecks and a fresh last reviewer here; E10 in the first extra session on its own temporary branch; records; commit"
   },
-  "parent": "c79b571847c4390d09532aaf2e811525922b01e0",
+  "parent": "c3bd8bd75f1edf5bab998b6a551d83df0e460bef",
   "event": "save",
-  "nonce": "511e2cff-c796-44a6-8c43-c7fa84ddb714",
-  "recordedAt": "2026-12-26T16:55:39.122Z"
+  "nonce": "a2143ffe-18e2-4309-9d83-e5732969d2b0",
+  "recordedAt": "2026-12-26T16:59:55.325Z"
 }
