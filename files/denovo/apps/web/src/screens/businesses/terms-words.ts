@@ -1,0 +1,63 @@
+/** The terms a business works on, and its orders, in words (`ui/business-orders.json`). */
+import { businessesUi, businessOrdersUi, type ControlMode } from '@denovo/config';
+import type { ChangedTerm, DeskControl, DeskTerms } from '@denovo/sim';
+import { formatMoney } from '@denovo/ui';
+import type { SelectOption } from '@denovo/ui';
+import { AREA_NAMES } from '../../labels';
+import { ownerOf, type Business, type BusinessesView } from './words';
+
+const words = businessOrdersUi;
+export const MODE_NAMES: Record<ControlMode, string> = { manual: 'Manual', policy: 'Policy', delegated: 'Delegated' };
+const options = <T extends string>(names: Partial<Record<T, string>>): SelectOption<T>[] => (Object.entries(names) as [T, string][]).map(([value, label]) => ({ value, label }));
+export const MODE_OPTIONS = options(MODE_NAMES);
+export const PRICE_OPTIONS = options(words.pricing);
+export const POSTURE_OPTIONS = options(words.posture);
+
+/** A term as it is read: "Policy", "Usual price", "25", "Lean". */
+export function termText(what: DeskControl, value: string | number): string {
+  if (what === 'growth') return Number(value).toLocaleString('en-US');
+  return (what === 'mode' ? MODE_NAMES[value as ControlMode] : what === 'pricing' ? words.pricing[value as 'standard'] : words.posture[value as 'standard']) ?? '';
+}
+export const changeText = ({ what, from, to }: ChangedTerm): string => `${words.terms[what]}: ${termText(what, to)}, in place of ${termText(what, from)}`;
+
+/** Who decides on a business, for a list; empty where it has no terms of its own yet. */
+export const decidedBy = (row: DeskTerms | undefined): string => (!row ? '' : row.mode ? MODE_NAMES[row.mode] : row.follows ? `As ${AREA_NAMES[row.follows].toLowerCase()}` : '');
+/** A term in force, with what the player set beside it where a rule keeps the business closer than that. */
+export function forceText(what: 'pricing' | 'growth' | 'posture', row: DeskTerms | undefined): string {
+  const now = row?.inForce[what] ?? null, set = row?.set[what] ?? null;
+  if (now === null) return '';
+  return set === null || set === now ? termText(what, now) : `${termText(what, now)} (set: ${termText(what, set)})`;
+}
+
+const familyOf = (line: string) => businessesUi.families.find((family) => family.lines.includes(line))?.id ?? '';
+const OWNERS: Record<ReturnType<typeof ownerOf>, string> = { bank: 'the bank', bank_sub: 'the bank', financial_sub: 'the bank', bhc_sub: 'the holding company', fhc_sub: 'the holding company' };
+/** What follows once a business is told to close: who is still served, what its people are paid, and where its money goes. */
+export function closingTexts(view: BusinessesView, business: Business): string[] {
+  const { closing } = words, { line, route } = business.terms, { standing } = business, owner = ownerOf(view, line);
+  const money = owner === 'bank' ? closing.money.bank : closing.money.company.replace('{owner}', OWNERS[owner]);
+  if (!standing.opened) return ['It was never set up, so nobody is served and nobody is paid off.', ...(business.entity ? [money] : [])];
+  const family = closing.families[familyOf(line)], host = view.cases.find((other) => other.id === standing.host);
+  if (host) return [closing.starts, closing.part[familyOf(host.terms.line) as 'treasury'] ?? family?.serves ?? ''];
+  const people = standing.close?.people ?? 0;
+  const paid = people === 0 ? (route.mode === 'partner' ? closing.people.outside : null) : closing.people[family?.people ?? 'stay'];
+  return [closing.starts, family?.serves ?? '', ...(paid ? [paid] : []), money].filter(Boolean);
+}
+
+/** What the engine indicates a business might fetch, wherever its family’s figures keep it: likely, and in a downturn. Cents. */
+export function worthOf(business: Business): { readonly likely: number; readonly weak: number } | null {
+  const look = (value: unknown, depth: number): { likely: number; weak: number } | null => {
+    if (value === null || typeof value !== 'object' || Array.isArray(value) || depth > 3) return null;
+    const { indication, adverse } = value as { indication?: unknown; adverse?: unknown };
+    if (typeof indication === 'number' && typeof adverse === 'number') return { likely: indication, weak: adverse };
+    for (const part of Object.values(value)) {
+      const found = look(part, depth + 1);
+      if (found) return found;
+    }
+    return null;
+  };
+  return look(business, 0);
+}
+export function worthText(business: Business): string {
+  const worth = worthOf(business);
+  return worth && worth.likely > 0 ? words.sale.worth.replace('{likely}', formatMoney(worth.likely / 100)).replace('{weak}', formatMoney(worth.weak / 100)) : words.sale.unknown;
+}

@@ -33,7 +33,9 @@ export const businessOrdersUiSchema = versioned(1, {
   sale: z.strictObject({ buyer: sentence, worth: sentence.includes('{likely}').includes('{weak}'), unknown: sentence }),
   handover: sentence,
   terms: z.strictObject({ mode: sentence, pricing: sentence, growth: sentence, posture: sentence }),
+  /** What each mode does with a service desk, and with a business whose terms are of its own kind. */
   modes: z.record(z.enum(CONTROL_MODES), sentence),
+  decided: z.record(z.enum(CONTROL_MODES), sentence),
   pricing: z.record(z.enum(['discount', 'standard', 'premium']), sentence),
   posture: z.record(z.enum(STAFF_POSTURES), sentence),
   /** What the customers of each kind of desk are counted in. */

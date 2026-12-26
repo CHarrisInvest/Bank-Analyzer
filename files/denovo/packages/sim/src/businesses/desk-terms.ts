@@ -93,6 +93,8 @@ export interface DeskTerms {
   readonly service: {
     readonly pool: ServicePool;
     readonly policy: ServicePolicy;
+    /** The same once each mode decides: taken back or given away, a desk goes on with what is in force (26 §1). */
+    readonly handed: Readonly<Record<ControlMode, ServicePolicy>>;
     /** An outside company brings the people: the bank sets no number of them. */
     readonly outside: boolean;
     readonly team: Team;
@@ -136,7 +138,11 @@ function termsOf(c: Catalog, s: GameState, b: BusinessCase, lean: () => boolean)
       ...none, mode: policy.mode, set,
       inForce: { pricing: policy.pricing, growth: held ? 0 : policy.growth, posture: outside ? null : policy.mode !== 'manual' && lean() ? 'lean' : policy.posture },
       takes: exit ? same(ENDING) : { mode: null, pricing: null, growth: null, posture: outside ? OUTSIDE_TEAM : null },
-      service: { pool: service.pool, policy: { ...policy }, outside, team: { ...service.team }, joining: service.hires.map((h) => ({ month: h.due, people: h.team.producers + h.team.support + h.team.managers })) },
+      service: {
+        pool: service.pool, policy: { ...policy }, outside,
+        handed: { manual: serviceHanded(s, service, 'manual'), policy: serviceHanded(s, service, 'policy'), delegated: serviceHanded(s, service, 'delegated') },
+         team: { ...service.team }, joining: service.hires.map((h) => ({ month: h.due, people: h.team.producers + h.team.support + h.team.managers })),
+      },
     };
   }
   if (own && kind) {

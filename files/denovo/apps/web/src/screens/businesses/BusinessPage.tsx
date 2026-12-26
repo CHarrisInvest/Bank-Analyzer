@@ -14,7 +14,9 @@ import table from '../decision-table.module.css';
 import { Await } from '../corporate/display';
 import styles from './Businesses.module.css';
 import { FAMILY_PANELS } from './families';
+import { DeskPolicy } from './DeskPolicy';
 import { Opening, Renewal } from './Opening';
+import { BusinessOrders } from './Orders';
 import { activePath, answersOf, catalogLink, dollars, lineName, nextOf, ownerOf, pageLink, peopleText, reasonText, stageOf, waitsOf, type Business, type BusinessesView } from './words';
 
 interface Props {
@@ -180,13 +182,15 @@ function Page(props: Props) {
           <Renewal business={business} now={props.now} />
           <Opening business={business} now={props.now} />
           <Waits {...props} />
+          <BusinessOrders key={business.id} view={props.view} business={business} />
         </div>
       </div>
+      <DeskPolicy key={business.id} business={business.id} now={props.now} />
       {Family ? <Family view={props.view} business={business} /> : null}
-      <p>
+      <p className={styles.links}>
         <a className={styles.link} href={`#${activePath}`}>
           All of the bank’s businesses
-        </a>{' '}
+        </a>
         <a className={styles.link} href={catalogLink(business.terms.line)}>
           Its line in the catalog
         </a>
