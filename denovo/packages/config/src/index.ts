@@ -106,6 +106,7 @@ export { BROKER_SERVICES, serviceAt, withService, type BrokerService } from './f
 export { CLIENT_FIGURES, clientsUi, clientsUiFrom, FLOW_FIGURES } from './families/clients-ui';
 export { trustUi, trustUiFrom, type TrustUi } from './families/trust-ui';
 export { WEALTH_ORDERS, wealthUi, wealthUiFrom, type WealthUi } from './families/wealth-ui';
+export { SPONSOR_FIGURES, sponsorUi, sponsorUiFrom, sponsorUiSchema, type SponsorUi } from './families/sponsor-ui';
 export { businessHealthUi, businessHealthUiSchema, type BusinessHealthUi } from './business-health-ui';
 export { bidFor, declineProgram, renewAgreement, renewProgram, RENEWALS, type AgreementOrder, type ProgramOrder, type ProgramTerms } from './partner-orders';
 export { businessCatalogUi, businessCatalogUiFrom, businessCatalogUiSchema, type BusinessCatalogUi, type SizeAdvice } from './business-catalog-ui';

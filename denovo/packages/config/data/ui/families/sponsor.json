@@ -1,0 +1,106 @@
+{
+  "schemaVersion": 1,
+  "source": "Words of the sponsor lines and of correspondent banking (12 §4.3 and §4.4, IDs 14, 15, 16 and 23; Stage 35, E3). Figures the rules hold are named by their place. What an answer to a program says is under `programBid`, `programDecline` and `programRenew` of ui/guidance.json. First judgments of the screen alone: the kinds of company that customers are handed to (`companies`).",
+  "how": {
+    "programs": [
+      { "title": "What a program is", "says": "An outside company offers accounts to its own customers under the bank’s charter. The bank holds the money, moves the payments and answers to its examiners for how it is all run." },
+      { "title": "How one begins", "says": "A company asks about every three months, and its offer waits that long. You bid a fee and a part of it for the company. A program taken runs {months:baas.term}, and is renewed only in the month it ends." },
+      { "title": "What it earns", "says": "A fee for each account in use, less the company’s part, and what shops pay as cards are used. The deposits also help fund the bank: see Performance for what they are worth to it." },
+      { "title": "What it costs", "says": "Checking each account costs {cents:baas.monitor} a month at opening prices, and {count:baas.workload} times that where programs are watched more closely, as supervisors expect. The networks, fraud and the people come on top." },
+      { "title": "Records", "says": "Now and then a program’s records differ from the bank’s, or its company fails. Its money is then held and nobody new is taken until you check the records. Each month that lasts counts against the bank’s compliance programs." },
+      { "title": "Closing", "says": "Closed, the business takes no new program. The accounts leave over some months, or a program at a time is handed to another bank." }
+    ],
+    "health": [
+      { "title": "What it does", "says": "Employers offer their staff an account for health costs, and the bank keeps the money. Balances are larger than on cards and earn interest for their owners." },
+      { "title": "How one begins", "says": "An employer’s plan asks about every three months, and its offer waits that long. You bid a fee and a part of it for the company that brings it. A plan taken runs {months:baas.term}, and is renewed only in the month it ends." },
+      { "title": "What it earns", "says": "A fee for each account in use, less the company’s part. The deposits also help fund the bank: see Performance for what they are worth to it." },
+      { "title": "What it costs", "says": "Interest to the owners, checking each account at {cents:baas.monitor} a month at opening prices, {count:baas.workload} times that where programs are watched more closely, and the people." },
+      { "title": "Records", "says": "Now and then a plan’s records differ from the bank’s, or its company fails. Its money is then held and nobody new is taken until you check the records. Each month that lasts counts against the bank’s compliance programs." },
+      { "title": "Closing", "says": "Closed, the business takes no new plan. The accounts leave over some months, or a plan at a time is handed to another bank." }
+    ],
+    "correspondent": [
+      { "title": "What it does", "says": "Smaller banks send their payments through this one. Each keeps {cents:correspondent.deposit} here, and pays a fee each month for the service." },
+      { "title": "Credit", "says": "Each has a line it may draw on, and uses about {percent:correspondent.usage} of it in quiet times. When business is bad they draw more, and all of it if they doubt this bank." },
+      { "title": "What the bank places", "says": "It also keeps a deposit of its own with each. That money is not insured, and is lost if the bank there fails." },
+      { "title": "What it earns", "says": "Fees, and interest on credit and on what is placed. It pays interest on what client banks keep here: at the usual price, the federal funds rate less {percent:correspondent.depositSpread}." },
+      { "title": "Losses", "says": "A client bank fails seldom. What it owed is then written off at once, and this game shows no payment from what is left of it." },
+      { "title": "Closing", "says": "Closed, client banks leave and are paid out. Credit already promised is kept until each line ends, also when the banks are handed to another." }
+    ]
+  },
+  "stages": {
+    "served": "Served",
+    "recalled": "The bank’s deposit is called back",
+    "left": "Has left. Its line runs on",
+    "late": "Behind on its loan",
+    "watch": "Watched",
+    "held": "Its accounts are held",
+    "failed": "Failed"
+  },
+  "programStages": {
+    "coming": "Signed. Accounts come from next month",
+    "running": "In force",
+    "held": "Held: its records differ",
+    "failed": "Its company failed",
+    "leaving": "Ending: its accounts leave"
+  },
+  "orders": {
+    "bid": { "name": "Bid for the program that asks", "sign": "Bid for the program", "says": "A bid says that the bank holds the accounts for their owners and keeps a record of each, so that deposit insurance counts for each owner." },
+    "decline": { "name": "Decline the program that asks", "sign": "Decline the offer", "says": "The bank does not carry it, and the offer goes." },
+    "renew": { "name": "Renew the program that ends", "sign": "Renew the program", "says": "It runs {months:baas.term} more on the terms you set here." },
+    "check": { "name": "Check a program’s records", "sign": "Settle its records on these figures", "says": "The bank’s own records count its accounts and their money one by one. Settled on them, the program’s money is free again." },
+    "search": { "name": "Set what is spent to find customers online", "sign": "Set this amount", "says": "It holds each month until you change it. Nothing is spent while the desk takes nobody new or lacks the cash." },
+    "end": { "name": "End a program", "sign": "End the program", "says": "It takes nobody new from this month. Its accounts leave over the months that follow, {percent:baas.withdraw} of those left each month, and their deposits with them." },
+    "handover": { "name": "Hand a program to another bank", "sign": "Hand it over", "says": "All its accounts go this month, and the bank pays out their deposits in cash. One program can be handed over in a month." },
+    "recall": { "name": "Call back what is placed with client banks", "sign": "Call it back", "says": "Each client bank returns the bank’s deposit this month. A bank whose accounts are held returns it once they are free." },
+    "discharge": { "name": "Release draws of banks that failed", "sign": "Release them", "says": "A bank that failed can no longer be paid what it had asked to draw. Released, that money is no longer kept back for it." },
+    "handoverBanks": { "name": "Hand its client banks to another bank", "sign": "Hand them over", "says": "Each client bank is paid what it keeps here, and returns what is placed with it, this month. Credit already promised stays with this bank until each line ends." }
+  },
+  "none": {
+    "offer": "No program asks now. One asks about every three months while the business is at work.",
+    "ends": "No program ends this month. The next to end is in {month}.",
+    "endsNever": "The bank carries no program that could be renewed.",
+    "programs": "The bank carries no program."
+  },
+  "companies": { "program": "Successor bank", "correspondent": "Correspondent bank" },
+  "searchHint": "Up to {amount} a month. About {cents:baas.cac} finds one more person who looks at a program.",
+  "searchMost": 100000000,
+  "linked": "Nothing shows that the owners hold more here, so all of each account counts as insured.",
+  "topics": {
+    "check": { "label": "Checking a program’s records", "what": "The bank’s count of a program’s accounts and their money, on which its records are settled.", "affects": ["Whether its money can move", "Whether the desk takes anybody new", "What of its deposits is insured"], "risks": "The figures are those of the last month’s end and are not yours to choose: any other is refused. A program whose company has failed still ends.", "peers": "Banks do not report the records in dispute, so no figure of theirs is shown." },
+    "search": { "label": "Spending to find customers online", "what": "What the bank adds each month to what its programs do to find customers.", "affects": ["New accounts", "Deposits", "What the business costs"], "risks": "It is shared among the programs in force. The price of an advertisement moves with what other banks spend, and with little room left for new accounts the money is wasted.", "peers": "Banks report all they spend on advertising as one sum, so no figure of theirs is shown for this alone." },
+    "end": { "label": "Ending a program", "what": "An order that ends a program before its time.", "affects": ["Deposits, which leave with it", "Fee income", "The work of the bank’s compliance programs"], "risks": "It cannot be taken back once the month is played. The bank needs cash for the deposits that leave. The company may ask again in a later year.", "peers": "Banks do not publish how they end such agreements, so no figure of theirs is shown." },
+    "handover": { "label": "Handing a program over", "what": "An order that moves every account of a program of a closing business at once.", "affects": ["Deposits, which leave in one month", "How soon the business is closed"], "risks": "The bank pays out all the program’s deposits in the month. Look at its cash first.", "peers": "Banks do not publish what they agree on this, so no figure of theirs is shown." },
+    "recall": { "label": "Calling deposits back", "what": "An order for every client bank to return what this bank keeps with it.", "affects": ["Cash", "What is lost if a client bank fails", "Interest earned"], "risks": "The interest on it ends. Banks already served get no new deposit later, but those that join afterwards do.", "peers": "Banks report what they keep with other banks as one sum, so no figure of theirs is shown for this alone." },
+    "discharge": { "label": "Draws of banks that failed", "what": "The end of what this bank still owed to banks that failed before they were paid.", "affects": ["Cash that is kept back", "Credit still promised", "Whether the business can close"], "risks": "The banks, the months they failed in and the sums are those of the last month’s end. What those banks owed is lost already and is not changed by this.", "peers": "Banks do not report this, so no figure of theirs is shown." },
+    "handoverBanks": { "label": "Handing client banks over", "what": "An order that moves the service of every client bank to another bank at once.", "affects": ["Deposits, which leave in one month", "Fee income", "How soon the business is closed"], "risks": "The bank pays out all they keep here. Loans to them stay until they end, and may still be lost.", "peers": "Banks do not publish what they agree on this, so no figure of theirs is shown." }
+  },
+  "figures": {
+    "accounts": { "name": "Accounts", "how": "All that are registered at the end of the month." },
+    "active": { "name": "Accounts in use", "how": "Of those, the ones that pay the fee of the month." },
+    "balances": { "name": "Deposits of the programs", "how": "What their accounts hold at the end of the month." },
+    "concentration": { "name": "Held by the largest program", "how": "Its deposits, over those of all programs. They leave together if it ends." },
+    "leaning": { "name": "Part of the bank’s deposits", "how": "The programs’ deposits over all the bank’s, as the books stand now." },
+    "uninsured": { "name": "Not insured", "how": "Deposits over {cents:baas.insurance} for one owner, or whose owners’ records are not in order." },
+    "brokered": { "name": "Counted as brokered", "how": "Deposits that a company may place at any bank. The bank may take none while it is short of capital." },
+    "monthly": { "name": "Fees of accounts", "how": "The fee of each program for each of its accounts in use." },
+    "interchange": { "name": "Paid by shops", "how": "The networks’ fee on each purchase by card." },
+    "distribution": { "name": "Paid to the outside companies", "how": "Their part of the fees." },
+    "processor": { "name": "Kept by the processor", "how": "Its part of what is left after the outside companies." },
+    "people": { "name": "Its people", "how": "Salaries, and any part of the income they are paid." },
+    "oversight": { "name": "Checks and oversight", "how": "Checking every account, and reading bids and renewals." },
+    "search": { "name": "Finding customers online", "how": "What was spent of the amount you set." },
+    "running": { "name": "Systems, networks and fraud", "how": "The desk’s systems, the cost of each account, the card networks, and fraud." },
+    "interest": { "name": "Interest to owners", "how": "What the accounts earned in the month." },
+    "result": { "name": "Left before tax", "how": "Income less the lines of costs above. What the deposits are worth to the bank, and the bank’s common costs, are on Performance." },
+    "banks": { "name": "Client banks", "how": "Banks served at the end of the month." },
+    "theirs": { "name": "Kept here by client banks", "how": "Their deposits at the end of the month." },
+    "ours": { "name": "Placed with client banks", "how": "The bank’s own deposits with them at the end of the month." },
+    "lent": { "name": "Lent to client banks", "how": "Drawn on their lines at the end of the month." },
+    "service": { "name": "Fees for the service", "how": "A fee for each bank’s payments, less what an outside company keeps." },
+    "lending": { "name": "Interest on loans to them", "how": "On what they have drawn, at the federal funds rate and a margin." },
+    "placing": { "name": "Interest on what is placed", "how": "On the bank’s own deposits with them, a little under the federal funds rate." },
+    "paid": { "name": "Interest to client banks", "how": "On what they keep here." },
+    "clearing": { "name": "Systems and payments", "how": "The desk’s systems, the cost of each bank and of each payment." },
+    "losses": { "name": "Losses", "how": "What the allowance for loans to them was raised by, with loans written off and deposits lost with a bank that failed." }
+  }
+}

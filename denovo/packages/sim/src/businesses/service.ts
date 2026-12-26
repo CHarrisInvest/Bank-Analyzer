@@ -1,6 +1,6 @@
 import {badOrder,merchantBar,type MerchantClose} from './merchant';
 import type {MerchantAction} from '@denovo/config';
-import {conflict,type ProgramClose} from './baas';
+import {conflict,conflictBar,type ProgramClose} from './baas';
 import type {ProgramAction} from '@denovo/config';
 import {invalidNdfiOrders,type Ndfi} from './ndfi';
 import {invalidAblOrders,type Abl} from './abl';
@@ -9,7 +9,7 @@ import {conflictingRenewal,invalidOrders,type Warehouse} from './warehouse';
 import type {NdfiOrders} from '@denovo/config';
 import type {AblOrders} from '@denovo/config';
 import type {WarehouseOrders} from '@denovo/config';
-import {invalidNotice,type Interbank} from './correspondent';
+import {invalidNotice,noticeBar,type Interbank} from './correspondent';
 import type {dealerFlows,Movement} from './dealer';
 import {type Delivery,type DealerReceipt,brokerProgram} from '@denovo/config';
 import type {AgencyClose} from './agency';
@@ -130,6 +130,29 @@ function merchantWhy(s: GameState, desks: readonly Desk[] | undefined, lines: Se
   }
   return NOT_FILLED_IN;
 }
+export const PROGRAM_SIGNED = 'An order for one of its programs is signed this month already. Withdraw that one to give another.';
+/** The same of an order for an outside program, or of what is spent on finding its customers. */
+function programWhy(s: GameState, desks: readonly Desk[] | undefined, lines: ServiceLines): string {
+  for (const { id, program: o, digital } of lines) {
+    if (!o && digital === undefined) continue;
+    const d = desks?.find((x) => x.id === id);
+    const why = d?.pool !== 'programs' ? 'The program is not open to that order now, or an order for it is signed this month.' : d.completed !== undefined ? 'It has wound down for good.' : !o ? null : d.order ? PROGRAM_SIGNED : conflictBar(s, d, o);
+    if (why) return why;
+  }
+  return NOT_FILLED_IN;
+}
+export const BANKS_SIGNED = 'An order for its client banks is signed this month already. Withdraw that one to give another.';
+/** The same of orders for the client banks. */
+function banksWhy(desks: readonly Desk[] | undefined, lines: ServiceLines, month: number): string {
+  for (const { id, interbank: x } of lines) {
+    if (!x) continue;
+    const d = desks?.find((y) => y.id === id), banks = d?.history.at(-1)?.interbank?.banks;
+    const why = d?.pool !== 'correspondent' ? 'One of the client banks is not open to that order now, or orders for them are signed this month.' : d.instructions ? BANKS_SIGNED : d.completed !== undefined ? 'It has wound down for good.'
+      : x.successor && d.exit === undefined ? 'Its client banks are handed over only while it winds down. Close it first.' : x.notices.map((n) => noticeBar(banks?.find((v) => v.id === n.id), n, month, x.recall)).find((one) => one !== null);
+    if (why) return why;
+  }
+  return NOT_FILLED_IN;
+}
 export function editServices(s: GameState, p: DecisionPatch, mode: ServicePolicy['mode']): ValidationResult | null {
   const desks = s.entityBooks?.services?.desks;
   if (desks?.some(d=>d.order&&conflict(s,d,d.order))||desks?.some(d=>d.ndfiOrders&&conflictingRenewal(s,d.id,d.ndfiOrders)) || desks?.some(d=>d.ablOrders&&conflictingRenewal(s,d.id,d.ablOrders)) || desks?.some(d => d.warehouseOrders && conflictingRenewal(s, d.id, d.warehouseOrders)))
@@ -148,7 +171,7 @@ export function editServices(s: GameState, p: DecisionPatch, mode: ServicePolicy
         if(!o&&digital===undefined)return false;
         const d=desks?.find(d=>d.id===id);
         return d?.pool!=='programs'||d.completed!==undefined||!!o&&(!!d.order||conflict(s,d,o));
-      }), 'The program is not open to that order now, or an order for it is signed this month.'],
+      }), programWhy(s, desks, edit.data.lines)],
     [() => edit.data.lines.some(({id,ndfi:o})=>{
         if(!o)return false;
         const d=desks?.find(d=>d.id===id);
@@ -176,7 +199,7 @@ export function editServices(s: GameState, p: DecisionPatch, mode: ServicePolicy
             const r=last?.banks.find(v=>v.id===n.id);
             return invalidNotice(r,n,month,x.recall);
           });
-      }), 'One of the client banks is not open to that order now, or orders for them are signed this month.'],
+      }), banksWhy(desks, edit.data.lines, month)],
     [() => edit.data.lines.some(row=>{
         if(!row.delivery&&!row.receipt)return false;
         const d=desks?.find(d=>d.id===row.id);

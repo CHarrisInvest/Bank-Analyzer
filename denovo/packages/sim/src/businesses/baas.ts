@@ -44,26 +44,35 @@ function territory(month:number,counties:number){
 }
 const empty=():Book=>({offer:null,programs:[]});
 export function productOf(line:string){return line==='hsa_custodian'?'hsa':'baas_program';}
-export function invalidAction(book:Book|undefined,o:ProgramAction,month:number,exit:boolean){
+/** Why an order for one of a desk's programs would not be taken; null where it would. */
+export function programBar(book:Book|undefined,o:ProgramAction,month:number,exit:boolean):string|null{
  const p=book?.programs.find(p=>p.id===o.id);
- if(o.action==='decline'||o.action==='bid')return exit||book?.offer?.id!==o.id||book.offer.expires<=month;
- if(!p)return true;
+ if(o.action==='decline'||o.action==='bid')return exit?'The business is winding down and answers no new program.':
+   book?.offer?.id!==o.id||book.offer.expires<=month?'The program no longer waits for an answer.':null;
+ if(!p)return 'The bank no longer carries that program.';
  switch(o.action){
-  case 'renew':return exit||p.failed||p.held||p.leaving||month!==p.end;
-  case 'verify':return !p.held||o.statement!==p.balance||o.owners!==p.registered;
-  case 'failure':return p.failed;
-  case 'discrepancy':return p.held;
-  case 'transfer':return !exit||p.held;
-  default:return p.leaving;
+  case 'renew':return exit?'The business is winding down and renews no program.':p.failed?'The company behind the program has failed.':
+   p.held?'Its records and the bank’s differ. Check them first.':p.leaving?'The program is ending and cannot be renewed.':
+   month!==p.end?'A program can be renewed only in the month it ends.':null;
+  case 'verify':return !p.held?'Its records agree with the bank’s: there is nothing to check.':
+   o.statement!==p.balance||o.owners!==p.registered?'The balance or the number of owners does not agree with the bank’s own records.':null;
+  case 'failure':return p.failed?'The company behind the program has failed already.':null;
+  case 'discrepancy':return p.held?'Its records are in doubt already.':null;
+  case 'transfer':return !exit?'A program is handed over only while the business winds down. Close it first.':p.held?'Its records and the bank’s differ. Check them first.':null;
+  default:return p.leaving?'The program is ending already.':null;
  }
 }
+export const invalidAction=(book:Book|undefined,o:ProgramAction,month:number,exit:boolean)=>programBar(book,o,month,exit)!==null;
 
-export function conflict(s:GameState,d:Desk,o:ProgramAction){
+/** The same of a desk as it stands in the game: whether it is open to any order, then to this one. */
+export function conflictBar(s:GameState,d:Desk,o:ProgramAction):string|null{
  const b=s.businesses.cases.find(x=>x.id===d.id);
- return d.pool!=='programs'||d.completed!==undefined||
-   (['bid','renew'].includes(o.action)&&(b?.status!=='effective'||!!b.pending))||
-   invalidAction(d.history.at(-1)?.program?.book,o,s.meta.monthIndex,d.exit!==undefined);
+ if(d.pool!=='programs')return 'The bank has no such business set up.';
+ if(d.completed!==undefined)return 'It has wound down for good.';
+ if(['bid','renew'].includes(o.action)&&(b?.status!=='effective'||!!b.pending))return 'It is not at work, or is to be closed or started again this month.';
+ return programBar(d.history.at(-1)?.program?.book,o,s.meta.monthIndex,d.exit!==undefined);
 }
+export const conflict=(s:GameState,d:Desk,o:ProgramAction)=>conflictBar(s,d,o)!==null;
 
 export function coverage(limit:number,unitBalance:number,funded:number,verified:boolean,linked:number|null){
  return verified&&linked!==null?Math.min(unitBalance,Math.max(0,limit-linked))*funded:0;

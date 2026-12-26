@@ -40,6 +40,7 @@ describe('the games the browser tests open with businesses in them', () => {
     ['dealerCompany', ['muniDealerCompany effective']],
     ['bankers', ['investmentBank effective']],
     ['issuing', ['agentCards effective', 'ownCards effective']],
+    ['clientBanks', ['correspondent_banking effective']],
     ['payments', ['treasury effective', 'achOrigin effective', 'positivePay effective', 'remoteCapture effective', 'sweep building']],
     ['fiduciary', ['trust effective', 'networking effective', 'estate effective']],
     ['brokers', ['brokerDealer effective', 'networking effective']],

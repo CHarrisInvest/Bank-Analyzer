@@ -8,6 +8,7 @@ import type { MonthRef } from '@denovo/sim';
 import { AgencyOrders, AgencyPanels, AgencyTerms } from './family/agency';
 import { UnderwritingOrders, UnderwritingPanels, UnderwritingTerms } from './family/capital-markets';
 import { CardOrders, CardPanels, MerchantOrders, MerchantPanels, OwnCardTerms } from './family/cards';
+import { CorrespondentOrders, CorrespondentPanels, SponsorOrders, SponsorPanels } from './family/sponsor';
 import { TreasuryOrders, TreasuryPanels } from './family/treasury';
 import { TrustOrders, TrustPanels, TrustTerms } from './family/trust';
 import { WealthOrders, WealthPanels, WealthTerms } from './family/wealth';
@@ -26,6 +27,7 @@ type Slot<P> = Readonly<Partial<Record<string, ComponentType<P>>>>;
 export const FAMILY_PANELS: Slot<FamilyProps> = {
   muniDealer: UnderwritingPanels, muniDealerCompany: UnderwritingPanels, investmentBank: UnderwritingPanels,
   agentCards: CardPanels, ownCards: CardPanels, merchant: MerchantPanels, merchantSub: MerchantPanels, merchantCompany: MerchantPanels,
+  baas_sponsor: SponsorPanels, prepaid_payroll: SponsorPanels, hsa_custodian: SponsorPanels, correspondent_banking: CorrespondentPanels,
   treasury: TreasuryPanels, achOrigin: TreasuryPanels, remoteCapture: TreasuryPanels, positivePay: TreasuryPanels, lockbox: TreasuryPanels, reconciliation: TreasuryPanels, domesticWire: TreasuryPanels, internationalWire: TreasuryPanels, sweep: TreasuryPanels, integratedPayables: TreasuryPanels,
   trust: TrustPanels, estate: TrustPanels, custody: TrustPanels, institutional: TrustPanels, retirement: TrustPanels, collective: TrustPanels,
   networking: WealthPanels, privateBanking: WealthPanels, ria: WealthPanels, advisory: WealthPanels, brokerDealer: WealthPanels,
@@ -36,6 +38,7 @@ export const FAMILY_PANELS: Slot<FamilyProps> = {
 export const FAMILY_ORDERS: Slot<FamilyProps> = {
   muniDealer: UnderwritingOrders, muniDealerCompany: UnderwritingOrders, investmentBank: UnderwritingOrders,
   agentCards: CardOrders, ownCards: CardOrders, merchant: MerchantOrders, merchantSub: MerchantOrders, merchantCompany: MerchantOrders,
+  baas_sponsor: SponsorOrders, prepaid_payroll: SponsorOrders, hsa_custodian: SponsorOrders, correspondent_banking: CorrespondentOrders,
   treasury: TreasuryOrders,
   trust: TrustOrders, networking: WealthOrders, privateBanking: WealthOrders, ria: WealthOrders, advisory: WealthOrders, brokerDealer: WealthOrders,
   protection: AgencyOrders, localAgency: AgencyOrders, limitedAgency: AgencyOrders, agency: AgencyOrders,
