@@ -298,6 +298,15 @@
   border: 1px solid var(--rule);
   border-radius: var(--radius-panel);
   background: var(--surface-1);
+  cursor: pointer;
+}
+
+.choice:not(.choiceClosed):hover {
+  border-color: var(--rule-strong);
+}
+
+.choiceClosed {
+  cursor: default;
 }
 
 .choice input {
@@ -332,7 +341,6 @@
 
 .choiceTitle {
   font-weight: 600;
-  cursor: pointer;
 }
 
 .facts {
@@ -372,6 +380,24 @@
 .reach {
   display: grid;
   gap: var(--space-3);
+}
+
+/* In the narrow panel the figures keep whole, and their labels wrap. */
+.reach .facts {
+  grid-template-columns: minmax(0, 1fr) fit-content(55%);
+  overflow-wrap: normal;
+}
+
+.reach .facts dd {
+  text-align: right;
+}
+
+.reached .reach .facts {
+  grid-template-columns: max-content minmax(0, 1fr);
+}
+
+.reached .reach .facts dd {
+  text-align: left;
 }
 
 /* Under a panel's own title the heading of the study would say the same twice. */

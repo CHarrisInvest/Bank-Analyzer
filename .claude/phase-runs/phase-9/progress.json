@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1225,
+  "sequence": 1226,
   "lock": {
     "id": "130ab93b2f18ab1f2b197e96e46d66fd035fe32b57210bdb3a0eebb4c19bdb4f",
     "started": "2026-12-26T06:13:20.031Z",
-    "heartbeat": "2026-12-26T11:17:28.542Z"
+    "heartbeat": "2026-12-26T11:21:42.333Z"
   },
   "base": "a6495dfd7da819d6c1111b7294f601475a7d0639",
-  "candidate": "f9dcf571d96794f17ceb2f335c41f96f3042d57a",
+  "candidate": "52eef360d3bc763deea489e5486e7b3a9a22e78f",
   "files": [
     {
       "path": "denovo/apps/web/e2e/business-saves.ts",
@@ -168,9 +168,9 @@
     {
       "path": "denovo/apps/web/src/screens/businesses/Businesses.module.css",
       "mode": "100644",
-      "blob": "e21e71fd4aefd818f7f6b8d0143b5bd96169482a",
-      "bytes": 6675,
-      "sha256": "a002f923ca5d08a262ff6e6d8e34a6e9bab2e2c4294a019ff6ad9d6767bf6d92"
+      "blob": "9078878f43969db6b8568992ae180d1088e7cf32",
+      "bytes": 7137,
+      "sha256": "342b33982fee59a2f3deaf0b37f2747bd6a846410b55ed7eb125214549d16d68"
     },
     {
       "path": "denovo/apps/web/src/screens/businesses/Catalog.tsx",
@@ -189,9 +189,9 @@
     {
       "path": "denovo/apps/web/src/screens/businesses/Opening.tsx",
       "mode": "100644",
-      "blob": "5443ca3dae9746bb48fc01b66a0b3acf5836c7e7",
-      "bytes": 5464,
-      "sha256": "ad85bf60b6ceadeee6a47cc76bd31abc86baa5b5b634e5f9ed3a90f2c521e6c3"
+      "blob": "542e59c59ebcfc33a4ca69cb197e1dc2c4976598",
+      "bytes": 5746,
+      "sha256": "eabf0155814b314875202094c42e039beab4c30df34c14118066b08e2a64f06c"
     },
     {
       "path": "denovo/apps/web/src/screens/businesses/OpensWith.tsx",
@@ -203,9 +203,9 @@
     {
       "path": "denovo/apps/web/src/screens/businesses/StartBusiness.tsx",
       "mode": "100644",
-      "blob": "dc240503e8d2d21c4de14d94b94060d259ee0838",
-      "bytes": 28614,
-      "sha256": "d64c25ab1fa44c4ff41c531a61db3431ba1c4f10c2af5d4a803a6c86374490cf"
+      "blob": "9c1775a3f98ade46a8820148118cddc0ec1cd079",
+      "bytes": 28933,
+      "sha256": "605bf329fa18e50b43a5ef79c5257a282998af7e82e206e28db5d6ec944f06a2"
     },
     {
       "path": "denovo/apps/web/src/screens/businesses/TermFields.tsx",
@@ -231,9 +231,9 @@
     {
       "path": "denovo/apps/web/src/screens/businesses/launch-words.ts",
       "mode": "100644",
-      "blob": "afb614c3edecb1aa96bc39377bf3283e4f839455",
-      "bytes": 9784,
-      "sha256": "f3c39c399340719cb90b1197573ffda734f1775cd43bfe54b44032f525726739"
+      "blob": "77c381f5409fa683207a1fc5f724a559ef229213",
+      "bytes": 9807,
+      "sha256": "18085aa4244ce95c2361e7cad1fd43653d9bd20e0312d7c1adadeb3f49f2f1ac"
     },
     {
       "path": "denovo/apps/web/src/screens/businesses/words.ts",
@@ -525,9 +525,9 @@
     {
       "path": "denovo/packages/sim/src/businesses/launch-ahead.ts",
       "mode": "100644",
-      "blob": "c136ecb618dcde045bff788fcdcf6399f236d7e5",
-      "bytes": 7465,
-      "sha256": "d4cbca13c24c8c38d4aea23e37e6569ab18779ec16afa544de2f2a398ba59626"
+      "blob": "7b9c224189eae2e2921647526da50770e95d771e",
+      "bytes": 7996,
+      "sha256": "828108c12d89584ef10ee13e1c1222c50d2a501b11fe2f6be140f8f3af400498"
     },
     {
       "path": "denovo/packages/sim/src/businesses/lifecycle.ts",
@@ -675,6 +675,13 @@
       "blob": "138530bac1b8513af50edf4c13bf8c808fa907e8",
       "bytes": 4510,
       "sha256": "b570766f2b6738b27403c687cbb20212d6952d75df8e5bd1f009bde35e0f20fe"
+    },
+    {
+      "path": "denovo/packages/sim/test/launch-ahead.test.ts",
+      "mode": "100644",
+      "blob": "be8824e4386ca89c385de2e611e8374872379983",
+      "bytes": 11757,
+      "sha256": "391cb8414d1a3ad1afcf24ad3188ff52315be830a7293aa2315450655aa81453"
     },
     {
       "path": "denovo/packages/sim/test/launch-terms-form.test.ts",
@@ -7620,8 +7627,8 @@
     "ciCheck": null,
     "nextAction": "B2b (the launch in steps) is being built from s35-brief-B2b.md; a fresh reviewer reads B2a's withdrawal in a side copy; the owner is asked about the five kinds of order that cannot be restored"
   },
-  "parent": "a6fee4db5f46645b575d5ad0a2fe87d08591e76b",
+  "parent": "9c25f81f5cf467a545e18fd97666cc74b229a1c2",
   "event": "save",
-  "nonce": "7885ace5-de29-4bdf-8634-8cf53b3ef88b",
-  "recordedAt": "2026-12-26T11:17:28.542Z"
+  "nonce": "e117037a-5e96-4a57-a497-2707e90c2d63",
+  "recordedAt": "2026-12-26T11:21:42.333Z"
 }

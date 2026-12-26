@@ -6,6 +6,7 @@
  * order meets, and what they were is told beside the figures, since none of them is signed in the game. The month is played
  * as always: nothing in it knows of this.
  */
+import type { BusinessCase } from '@denovo/config';
 import type { Catalog } from '../bank/catalog';
 import type { GameState } from '../game/state';
 import type { RegionalModel } from '../regional/model';
@@ -34,6 +35,9 @@ export interface LaunchAhead {
   readonly stops: { readonly month: number; readonly event: string } | null;
 }
 
+/** Whether the board's approval of a proposal has run out on the way to its opening, so that it is to be renewed for this month. */
+export const renewable = (c: Catalog, b: BusinessCase, month: number): boolean => !b.pending && (b.status === 'expired' || (b.status === 'building' && b.earliest === month && b.consent + c.config.governance.expires <= month));
+
 /** Follows the business `id` through a forecast: `follow` is called with the forecast's copy after each month it plays. `capital`: what its owner is to put into its company in all, cents: never less than setting it up costs. */
 export function launchAhead(c: Catalog, regional: RegionalModel | null, id: number, capital: number): { readonly follow: (copy: GameState, played: number) => void; readonly told: () => LaunchAhead } {
   const orders: LaunchOrder[] = [];
@@ -59,7 +63,8 @@ export function launchAhead(c: Catalog, regional: RegionalModel | null, id: numb
         refused = issue ? (issue.issues[0]?.reason ?? '') : null;
         if (!issue) orders.push((waiting = order));
       };
-      if (b.status === 'expired') return sign({ what: 'renew', month, amount: 0 }, submitBusiness(c, regional, s, { action: 'renew', id, month }));
+      // Its approval may be renewed in the month it could open, before it is found to have run out, or in any after.
+      if (renewable(c, b, month)) return sign({ what: 'renew', month, amount: 0 }, submitBusiness(c, regional, s, { action: 'renew', id, month }));
       if (b.status !== 'effective' || b.effective === null || b.effective >= month) return;
       const company = profile(c, b.terms.line).entity !== 'bank', left = company ? Math.max(0, wanted - paidIn(s)) : 0;
       if (left > 0 || (company && !s.entityBooks?.children.some((x) => x.scope === id))) {

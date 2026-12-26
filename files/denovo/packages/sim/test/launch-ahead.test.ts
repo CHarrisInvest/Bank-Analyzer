@@ -1,0 +1,177 @@
+import { authority, bankConfig, launchForm, withTerm, type BusinessTerms } from '@denovo/config';
+import { beforeAll, describe, expect, it } from 'vitest';
+import type { GameState } from '../src/index';
+import { launchAhead } from '../src/businesses/launch-ahead';
+import { profile } from '../src/businesses/powers';
+import { companyBench, need } from '../bin/company-lines';
+import { stormAssets } from '../bin/insurer-market';
+
+/** A launch carried to its opening by orders nobody has signed yet (Stage 35, B2), beside the game that then signs them. */
+const b = companyBench(bankConfig, true, stormAssets(0.02, 0.01));
+const { engine, c } = b;
+const strong = b.opening(), from = strong.meta.monthIndex;
+const copy = (s: GameState) => engine.load(engine.save(s));
+type Mode = BusinessTerms['route']['mode'];
+const drawn = (s: GameState, line: string, mode: Mode) => need(engine.launchProposal(s, line, mode));
+
+describe('a launch projected to its opening', () => {
+  it.each<[string, Mode, string[]]>([
+    ['abl', 'partner', ['setup']],
+    ['syndications', 'build', ['renew', 'setup']],
+    ['swapOffice', 'partner', ['capital', 'setup']],
+    ['agency', 'build', ['renew', 'capital', 'setup']],
+    ['processing', 'build', ['renew', 'capital', 'capital', 'setup']],
+  ])('opens where the game does when the same orders are signed: %s, %s', (line, mode, whats) => {
+    const { terms, capital } = drawn(strong, line, mode), before = engine.hash(strong);
+    const { result, id, forecast, ahead } = engine.previewLaunch(strong, { terms, capital }, { months: 24 });
+    expect(result.ok).toBe(true);
+    expect(engine.hash(strong)).toBe(before);
+    const { orders, opens, refused, stops } = need(ahead);
+    expect(orders.map((order) => order.what)).toEqual(whats);
+    expect([refused, stops]).toEqual([null, null]);
+    expect(orders.filter((order) => order.what === 'capital').reduce((sum, order) => sum + order.amount, 0)).toBe(capital);
+    const s = copy(strong);
+    b.sign(s, { business: { action: 'launch', id, month: from, terms } });
+    while (s.meta.monthIndex <= need(opens)) {
+      const month = s.meta.monthIndex;
+      for (const order of orders.filter((one) => one.month === month))
+        b.sign(s, order.what === 'renew' ? b.act(s, 'renew', id) : b.batch(s, [id, order.what === 'capital' ? 'capitalize' : 'commit', order.amount]));
+      expect(engine.openingMoney(s, id) === null).toBe(b.caseOf(s, id).status !== 'effective');
+      b.play(s);
+    }
+    expect(s.meta.monthIndex - 1).toBe(opens);
+    expect(engine.openingMoney(s, id)).toBeNull();
+    expect(need(forecast).businesses[need(opens) - from]?.find((one) => one.id === id)).toMatchObject({ status: 'effective', effective: b.caseOf(s, id).effective });
+    // It earns or costs something from its opening on, and nothing before.
+    const net = need(forecast).profitability.map((rows) => rows.filter((row) => row.line === line).reduce((sum, row) => sum + row.net, 0));
+    expect(net.slice(need(opens) - from + 1).every((amount) => amount !== 0)).toBe(true);
+  }, 60_000);
+
+  it('leaves the months before the opening as they are with nothing more signed', () => {
+    const { terms, capital } = drawn(strong, 'treasury', 'partner');
+    const { draft, forecast, ahead } = engine.previewLaunch(strong, { terms, capital }, { months: 12 });
+    const alone = engine.forecast(draft, { months: 12 }).months, opens = need(need(ahead).opens) - from;
+    expect(opens).toBeGreaterThan(2);
+    expect(need(forecast).months.slice(0, opens)).toEqual(alone.slice(0, opens));
+    expect(need(forecast).months[opens]).not.toEqual(alone[opens]);
+  });
+
+  it('has the bank’s own rivals to win customers from, handed over where the game carries none', () => {
+    const s = copy(strong);
+    b.sign(s, { modes: { staffing: 'policy' } });
+    const { terms } = drawn(s, 'treasury', 'partner'), launch = { terms, capital: 0 }, rivals = engine.launchRivals(s, terms);
+    expect(rivals.length).toBeGreaterThan(0);
+    const stock = (months: ReturnType<typeof engine.previewLaunch>) => months.forecast?.businesses.at(-1)?.at(-1)?.service?.stock ?? 0;
+    const own = engine.previewLaunch(s, launch, { months: 18 });
+    expect(stock(own)).toBeGreaterThan(0);
+    const packet = engine.loadForecast(engine.forecastPacket(s));
+    expect(engine.launchRivals(packet, terms)).toEqual([]);
+    expect(stock(engine.previewLaunch(packet, launch, { months: 18 }))).toBe(0);
+    const handed = engine.previewLaunch(packet, launch, { months: 18 }, rivals);
+    expect(need(handed.forecast).months.map((month) => month.netIncome)).toEqual(need(own.forecast).months.map((month) => month.netIncome));
+    // Cards are sold to households, a market of its own that is there only for a business of cards.
+    const pools = (line: string) => new Set(engine.launchRivals(s, drawn(s, line, 'partner').terms).map((pool) => pool.pool));
+    expect([pools('treasury').has('cards'), pools('agentCards').has('cards')]).toEqual([false, true]);
+  }, 60_000);
+
+  it('says what stopped it on the way, or once it was open', () => {
+    // Its license runs out within the months shown, and nobody signs for another.
+    const title = drawn(strong, 'settlement', 'partner');
+    const { ahead } = engine.previewLaunch(strong, title, { months: 48 });
+    expect(need(ahead).stops).toMatchObject({ event: expect.stringContaining('Title license missing or expired') as unknown });
+    expect(need(need(ahead).stops).month).toBeGreaterThan(need(need(ahead).opens));
+    // A holding company with no cash left when the money is due.
+    const poor = copy(strong), office = drawn(poor, 'ria', 'build');
+    const { ahead: short } = engine.previewLaunch(poor, { terms: office.terms, capital: 1_000_000_000_000 }, { months: 24 });
+    expect(need(short).opens).toBeNull();
+    // What a review would refuse is refused: no order is signed for it.
+    const barred = copy(strong), { follow, told } = launchAhead(c, engine.regional, 99, 0);
+    follow(barred, from);
+    expect(told()).toEqual({ orders: [], opens: null, refused: null, stops: null });
+  }, 60_000);
+
+  it('is refused with the reason where the launch itself would be, and carries a purchase nowhere', () => {
+    const { terms } = drawn(strong, 'treasury', 'build');
+    const dear = engine.previewLaunch(strong, { terms: withTerm(terms, 'route.platformCents', 9_000_000_000), capital: 0 });
+    expect(dear).toMatchObject({ forecast: null, ahead: null, result: { ok: false } });
+    expect(dear.result.issues[0]?.reason).toBeTruthy();
+    const bought = engine.previewLaunch(strong, { terms: drawn(strong, 'treasury', 'buy').terms, capital: 0 }, { months: 12 });
+    expect(bought.ahead).toEqual({ orders: [], opens: null, refused: null, stops: null });
+  });
+});
+
+describe('what a launch as drafted would meet', () => {
+  it('is what the catalog says of the way on the terms proposed, with the board’s own answer', () => {
+    for (const line of engine.businessCatalog(strong).lines) for (const way of line.ways) {
+      if (!way.open) continue;
+      const review = engine.launchReview(strong, drawn(strong, line.id, way.mode).terms);
+      expect(review).toMatchObject({ ...way });
+      expect(review.board).toMatchObject({ accepted: true });
+      expect([review.company, review.owner]).toEqual([profile(c, line.id).entity !== 'bank', ['bhc_sub', 'fhc_sub'].includes(profile(c, line.id).entity) ? 'parent' : 'bank']);
+    }
+  }, 60_000);
+
+  it('turns to the terms: a dearer setup the board refuses, and a sale to the agencies that waits for them', () => {
+    const { terms } = drawn(strong, 'treasury', 'build'), hash = engine.hash(strong);
+    const review = engine.launchReview(strong, withTerm(terms, 'route.platformCents', 9_000_000_000));
+    expect(review).toMatchObject({ open: false, setup: 9_000_000_000, board: { accepted: false } });
+    expect(need(review.board).part).toBeCloseTo(9_000_000_000 / need(review.board).equity, 12);
+    const loans = drawn(strong, 'mortgage', 'build').terms;
+    const kinds = (t: BusinessTerms) => engine.launchReview(strong, t).reviews.map((one) => one.kind);
+    expect([kinds(loans).includes('gse'), kinds(withTerm(loans, 'mortgage.agency', 'gse')).includes('gse')]).toEqual([false, true]);
+    expect(engine.hash(strong)).toBe(hash);
+  });
+});
+
+describe('what a launch as drafted must reach', () => {
+  it('is the catalog’s study on the terms proposed, for every line and way', () => {
+    for (const p of authority.profiles) for (const usual of engine.businessStudies(strong, p.id)) expect([p.id, engine.businessStudies(strong, p.id, drawn(strong, p.id, usual.mode).terms)]).toEqual([p.id, [usual]]);
+  }, 60_000);
+
+  it('follows the team, the bank’s share and the setup as they are changed', () => {
+    const study = (terms: BusinessTerms) => need(engine.businessStudies(strong, terms.line, terms)[0]).usual;
+    // One person cannot serve enough customers to pay for the desk, and two can.
+    const desk = drawn(strong, 'treasury', 'build').terms;
+    expect(study(desk)).toMatchObject({ breakEven: null, most: { count: 100 } });
+    const two = study(withTerm(desk, 'route.producers', 2));
+    expect(two.most.count).toBe(200);
+    expect(need(two.breakEven).count).toBeLessThanOrEqual(200);
+    // A partner that leaves the bank less has to bring more of them, for a desk of every kind of study.
+    for (const line of ['treasury', 'abl', 'sba', 'networking'] as const) {
+      const { terms } = drawn(strong, line, 'partner'), route = terms.route as Extract<BusinessTerms['route'], { mode: 'partner' }>;
+      const less = study({ ...terms, route: { ...route, bankShare: route.bankShare * 0.9 } });
+      expect([line, Number(less.breakEven?.count ?? Infinity) >= Number(need(study(terms).breakEven).count)]).toEqual([line, true]);
+      expect([line, less]).not.toEqual([line, study(terms)]);
+    }
+    // What the bank is paid for card spending is its share of a card program.
+    const cards = drawn(strong, 'agentCards', 'partner').terms;
+    expect(Number(study(withTerm(cards, 'cards.bps', 20)).breakEven?.count)).toBeLessThan(Number(study(cards).breakEven?.count));
+    // A larger team than a study reads is told as the largest it does.
+    const most = launchForm.studiedTeam;
+    expect(study(withTerm(desk, 'route.producers', 500))).toEqual(study(withTerm(desk, 'route.producers', most)));
+  });
+});
+
+describe('the money an approved business waits for', () => {
+  let s: GameState, id = 0;
+  beforeAll(() => {
+    s = b.opening();
+    id = need(b.authorize(s, { id: 'brokerDealer', terms: drawn(s, 'brokerDealer', 'build').terms, capital: 0 })[0]);
+  }, 60_000);
+
+  it('is the capital of its company, then its setup, each from the month it may be signed', () => {
+    const { setup, least, proposed, ...rest } = need(engine.openingMoney(s, id)), effective = need(b.caseOf(s, id).effective);
+    // The dealer's legal minimum beside its setup.
+    expect(least).toBe(setup + bankConfig.dealer.minimum);
+    expect(proposed).toBeGreaterThanOrEqual(least);
+    expect(rest).toEqual({ company: true, from: effective + 1, next: { action: 'capitalize', amount: proposed, signed: false, why: null } });
+    const month = s.meta.monthIndex;
+    b.sign(s, { entityOrders: [{ id, month, action: 'capitalize', amount: proposed }] });
+    expect(need(engine.openingMoney(s, id)).next).toEqual({ action: 'capitalize', amount: proposed, signed: true, why: null });
+    b.play(s);
+    expect(engine.openingMoney(s, id)).toMatchObject({ least: 0, proposed: 0, next: { action: 'commit', amount: setup, signed: false, why: null } });
+    b.sign(s, { entityOrders: [{ id, month: month + 1, action: 'commit', amount: setup }] });
+    b.play(s);
+    expect(engine.openingMoney(s, id)).toBeNull();
+  });
+});

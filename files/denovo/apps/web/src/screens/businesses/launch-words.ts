@@ -102,7 +102,7 @@ export function takenFor(launch: Launch, line: string): Step[] {
   const reviews = (launch.approval?.reviews ?? []).filter((review) => review.granted).map((review): Step => ({ what: `${reviewName(line, review.kind)} is granted`, month: review.due, whose: 'answer' }));
   const orders = launch.orders.map(({ what, month, amount }): Step => ({
     month, whose: 'order',
-    what: what === 'renew' ? 'The board approves it again, since its first approval has run out' : what === 'capital' ? `${payerOf(line)} pays ${dollars(amount)} of capital into its company` : `${isCompany(line) ? 'The company' : 'The bank'} pays ${dollars(amount)} to set it up`,
+    what: what === 'renew' ? 'You renew the board’s approval, which has run out by then' : what === 'capital' ? `${payerOf(line)} pays ${dollars(amount)} of capital into its company` : `${isCompany(line) ? 'The company' : 'The bank'} pays ${dollars(amount)} to set it up`,
   }));
   return [...reviews, ...orders].sort((a, b) => a.month - b.month);
 }
@@ -119,7 +119,7 @@ export function reachedText(launch: Launch, line: string, now: MonthRef): string
 export function grantedText(launch: Launch, line: string, now: MonthRef): string {
   const steps = takenFor(launch, line), answers = steps.filter((step) => step.whose === 'answer').length, orders = steps.filter((step) => step.whose === 'order');
   if (steps.length === 0) return '';
-  const signed = orders.map(({ what, month }) => `${what.replace(/^The/, 'the')} in ${monthNameAt(now, month)}`);
+  const signed = orders.map(({ what, month }) => `in ${monthNameAt(now, month)} ${what.replace(/^(The|You)/, (word) => word.toLowerCase())}`);
   return [
     answers > 0 ? `This takes for granted that ${answers === 1 ? 'the review it waits for is' : `the ${String(answers)} reviews it waits for are`} granted.` : '',
     orders.length > 0 ? `It counts what you have yet to sign: ${signed.join('; ')}.` : '',

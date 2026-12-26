@@ -56,13 +56,15 @@ function Ways({ line, way, onChoose }: { readonly line: CatalogLine; readonly wa
     <fieldset className={styles.choices}>
       <legend className="sr-only">Way to start</legend>
       {line.ways.map((one) => (
-        <div key={one.mode} className={cx(styles.choice, one.mode === way && styles.choiceCurrent)}>
-          <input type="radio" id={`way-${one.mode}`} name="way" value={one.mode} checked={one.mode === way} disabled={!one.open} onChange={() => onChoose(one.mode)} />
+        <label key={one.mode} className={cx(styles.choice, one.mode === way && styles.choiceCurrent, !one.open && styles.choiceClosed)}>
+          <input type="radio" name="way" value={one.mode} aria-labelledby={`way-${one.mode}`} aria-describedby={`way-${one.mode}-says`} checked={one.mode === way} disabled={!one.open} onChange={() => onChoose(one.mode)} />
           <div className={styles.choiceBody}>
-            <label htmlFor={`way-${one.mode}`} className={styles.choiceTitle}>
-              {routes[one.mode]}
-            </label>
-            <span className={table.muted}>{likes[one.mode]}</span>
+            <span id={`way-${one.mode}`} className={styles.choiceTitle}>
+              {one.open ? routes[one.mode] : `${routes[one.mode]} (closed now)`}
+            </span>
+            <span id={`way-${one.mode}-says`} className={table.muted}>
+              {likes[one.mode]}
+            </span>
             <dl className={styles.facts}>
               <dt>To set it up</dt>
               <dd>{dollars(one.setup)}</dd>
@@ -70,12 +72,12 @@ function Ways({ line, way, onChoose }: { readonly line: CatalogLine; readonly wa
               <dd>{keepsText(line.id, one)}</dd>
               <dt>People</dt>
               <dd>{teamText(one)}</dd>
-              <dt>Opens in</dt>
+              <dt>May open in</dt>
               <dd>{one.proposal ? 'It does not close' : monthsText(one.months)}</dd>
             </dl>
             {one.open ? null : <Stops stops={stopsOf(one.bars)} />}
           </div>
-        </div>
+        </label>
       ))}
     </fieldset>
   );
@@ -130,14 +132,14 @@ function Approvals({ review, terms, now }: { readonly review: LaunchReview | nul
           <Figure label="Filed" value={monthName(now)}>
             As the month is played. Filing costs are paid then and do not come back.
           </Figure>
-          <Figure label={review.proposal ? 'Approved' : 'May open'} value={monthNameAt(now, now.period + review.months)}>
+          <Figure label={review.proposal ? 'Approved' : 'Approved to open'} value={monthNameAt(now, now.period + review.months)}>
             {review.proposal ? 'It then stands as a proposal. No purchase is completed in this game.' : `If each review is granted: ${monthsText(review.build)} of setting up follow the last answer.`}
           </Figure>
           <Figure label="The board’s approval" value={monthsText(review.approval)}>
             {review.renewal ? `It runs out before the opening, in ${monthNameAt(now, now.period + review.approval)}. You then renew it, and the board weighs it again.` : 'It outlasts the way to the opening.'}
           </Figure>
           <Figure label="Setting it up" value={dollars(review.setup)}>
-            {review.proposal ? 'What it would cost. Nothing is paid.' : 'Signed for apart, once it is approved.'}
+            {review.proposal ? 'What it would cost. Nothing is paid.' : isCompany(terms.line) ? 'Signed for apart, once its company has its capital.' : 'Signed for apart, from the month after its approval.'}
           </Figure>
           {review.capital > 0 ? (
             <Figure label="Kept in the company" value={dollars(review.capital)}>
@@ -156,7 +158,7 @@ export function Reach({ studies, terms }: { readonly studies: readonly WayStudy[
   const study = studies?.[0], team = 'producers' in terms.route ? terms.route.producers : 0;
   const at = (which: 'usual' | 'adverse') => {
     const first = study?.[which].breakEven;
-    return study && first ? volumeText(study.measure, first).join(', ') : NEVER;
+    return study && first ? volumeText(study.measure, first).join(' and ') : NEVER;
   };
   return (
     <section aria-label="What it must reach" className={styles.reach}>
@@ -176,11 +178,11 @@ export function Reach({ studies, terms }: { readonly studies: readonly WayStudy[
             <dt>In a bad year, at</dt>
             <dd>{at('adverse')}</dd>
             <dt>The most it can carry</dt>
-            <dd>{volumeText(study.measure, study.usual.most).join(', ')}</dd>
+            <dd>{volumeText(study.measure, study.usual.most).join(' and ')}</dd>
             {study.usual.here ? (
               <>
                 <dt>What this bank could bring it today</dt>
-                <dd>{volumeText(study.measure, study.usual.here).join(', ')}</dd>
+                <dd>{volumeText(study.measure, study.usual.here).join(' and ')}</dd>
               </>
             ) : null}
           </dl>
@@ -304,7 +306,7 @@ function Review({ terms, proposed, now, review, launch }: { readonly terms: Busi
           <p>{`The board weighs it as you sign. It is filed as ${monthName(now)} is played, and until then you can withdraw it.`}</p>
           {review && !review.proposal ? (
             <p>
-              {`No money is signed for here. If it is approved, it may open in ${monthNameAt(now, now.period + review.months)}. `}
+              {`No money is signed for here. It is approved to open in ${monthNameAt(now, now.period + review.months)} at the soonest. `}
               {isCompany(terms.line) ? `${payerOf(terms.line)} then pays the first capital into its company, and the company pays ${dollars(review.setup)} to set it up: two orders of their own, a month apart.` : `The bank then pays ${dollars(review.setup)} to set it up: an order of its own.`}
             </p>
           ) : null}
@@ -568,10 +570,9 @@ function Start({ id, asked }: { readonly id: string; readonly asked: Route | nul
           </a>
         </p>
       </div>
+      {own ? <Signed own={own} now={now} arrived={own.id === signed} /> : null}
       <SignedOrders business={own?.id ?? signed ?? -1} />
-      {own ? (
-        <Signed own={own} now={now} arrived={own.id === signed} />
-      ) : line.ways.some((one) => one.open) ? (
+      {own ? null : line.ways.some((one) => one.open) ? (
         <Launching
           view={view}
           profile={profile}

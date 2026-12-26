@@ -1,5 +1,5 @@
 /** What stands between an approval and the opening, on the business's own page: an approval that ran out and is to be renewed, and the money that sets it up. */
-import { guidanceConfig } from '@denovo/config';
+import { bankConfig, guidanceConfig } from '@denovo/config';
 import type { MonthRef, OpeningMoney } from '@denovo/sim';
 import { Button, Panel } from '@denovo/ui';
 import { useMemo, useState } from 'react';
@@ -23,7 +23,9 @@ export function Renewal({ business, now }: { readonly business: Business; readon
   const signed = useSigned();
   const submit = useGame((s) => s.submit);
   const [busy, setBusy] = useState(false);
-  const asked = business.status === 'expired' && !business.pending;
+  // In the month it could open an approval that ends with it is renewed before it is found to have run out.
+  const ended = business.status === 'expired' || (business.status === 'building' && business.earliest === now.period && business.consent + bankConfig.governance.expires <= now.period);
+  const asked = ended && !business.pending;
   const patch = useMemo(() => (asked ? signed({ business: { id: business.id, action: 'renew' } }) : null), [asked, signed, business.id]);
   const impact = useImpact(patch);
   if (!patch) return null;
