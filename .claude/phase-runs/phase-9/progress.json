@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1308,
+  "sequence": 1309,
   "lock": {
     "id": "130ab93b2f18ab1f2b197e96e46d66fd035fe32b57210bdb3a0eebb4c19bdb4f",
     "started": "2026-12-26T06:13:20.031Z",
-    "heartbeat": "2026-12-26T17:40:50.625Z"
+    "heartbeat": "2026-12-26T17:41:44.039Z"
   },
   "base": "a6495dfd7da819d6c1111b7294f601475a7d0639",
-  "candidate": "2f64e422cd2386a3eecd3cf869acc1d1d2fb4afa",
+  "candidate": "d9f42d8940176deceea482f0bd5d7f5454af54d6",
   "files": [
     {
       "path": "denovo/apps/web/e2e/active-businesses.spec.ts",
@@ -56,9 +56,9 @@
     {
       "path": "denovo/apps/web/e2e/launch.spec.ts",
       "mode": "100644",
-      "blob": "b39bf86bec0b0e79318a97d213769c99eaea3295",
-      "bytes": 27349,
-      "sha256": "f63ed92ea04ad5422ea794c75bb3638e03a801aa521882c4ece6d035f2de40f5"
+      "blob": "e70a19f280f64548f5b6cc60112d43759d0496a9",
+      "bytes": 28524,
+      "sha256": "578847320537f5a799616981a47a080834b31c5d0da62de94cba67ecbd67a964"
     },
     {
       "path": "denovo/apps/web/e2e/partnerships.spec.ts",
@@ -308,9 +308,9 @@
     {
       "path": "denovo/apps/web/src/screens/businesses/StartBusiness.tsx",
       "mode": "100644",
-      "blob": "20b904ba43cb08e11f39bad8fae3fcb43fce2448",
-      "bytes": 33024,
-      "sha256": "2898d1e8bf3205755049ebeb96ae7b31b1b8d58b04a9b0b10282bfeec2062c77"
+      "blob": "4e06b14af65f8ce1c8473125c0acbe3e8653a730",
+      "bytes": 33808,
+      "sha256": "4e035da80e20dbe187a198af8de043535ac6cd5a8e461e4962812d85ae12bdaf"
     },
     {
       "path": "denovo/apps/web/src/screens/businesses/TermFields.tsx",
@@ -567,9 +567,9 @@
     {
       "path": "denovo/apps/web/test/start-business.test.tsx",
       "mode": "100644",
-      "blob": "1da9c6fe6366d8f517df9f8ebcdb381f7d90ffce",
-      "bytes": 20310,
-      "sha256": "ee0c1752d70548a44dcf8d32b6e41af9d5e2199301b970b4768fd697932fcadc"
+      "blob": "6f06028c9b28042f49724ec2deb108872736b769",
+      "bytes": 22859,
+      "sha256": "1922e3316fca075d9af08749fa15105735d60b02407b47c4682dca229164c49d"
     },
     {
       "path": "denovo/packages/config/data/ui/add-ons.json",
@@ -8655,8 +8655,8 @@
     "ciCheck": null,
     "nextAction": "Correction round 1 in the main tree by three builders (one, one and two processes). Then: join, suite with CHAIN=yes; W13 and the timed game on the idle machine; then both rechecks and a fresh last reviewer here; E10 in the first extra session on its own temporary branch; records; commit"
   },
-  "parent": "8b63d5829c069b3a715efe79870b5c02ec078ee4",
+  "parent": "525add017ca37576a84ba4f240ca9868a9ea7e9a",
   "event": "save",
-  "nonce": "accf8bbb-7d6b-4d2d-b654-a6d7c59efa8c",
-  "recordedAt": "2026-12-26T17:40:50.625Z"
+  "nonce": "50ff6616-25dd-47f9-81ee-16c66f028e3a",
+  "recordedAt": "2026-12-26T17:41:44.039Z"
 }

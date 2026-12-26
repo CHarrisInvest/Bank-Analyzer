@@ -20,8 +20,9 @@ import styles from './Businesses.module.css';
 import { NEVER, keepsText, measureText, monthsText, standingIn, stopsOf, teamText, volumeText, type Route } from './catalog-words';
 import { FAMILY_TERMS } from './families';
 import { boardText, firstCapital, isCompany, laneText, payerOf, reachedText, readable, takenFor, type Launch } from './launch-words';
-import { Stops } from './LineDetail';
+import { Closed, Stops } from './LineDetail';
 import { Facts, TermFields, drawUp, type Changes, type TermsProps } from './TermFields';
+import { useArrival } from './use-chosen';
 import { catalogLink, catalogPath, dollars, lineName, pageLink, reviewName, stageOf, type Business, type BusinessesView, type Line } from './words';
 
 const { routes } = businessesUi;
@@ -564,6 +565,37 @@ function Signed({ own, now, arrived }: { readonly own: Business; readonly now: M
   );
 }
 
+/** The page's heading takes the focus as a link leads here. A component of its own, so that it is there by the time the focus is moved. */
+function Heading({ id }: { readonly id: string }) {
+  const arrival = useArrival(id), name = lineName(id);
+  return (
+    <div className={styles.head}>
+      <h2 ref={arrival} tabIndex={-1}>
+        {`Start a business: ${name}`}
+      </h2>
+      <p className={table.muted}>{businessesUi.lines[id]?.what}</p>
+      <p>
+        <a className={styles.link} href={catalogLink(id)}>
+          {`Go back to ${name} in the catalog`}
+        </a>
+      </p>
+    </div>
+  );
+}
+
+/** What stands on the launch page where the line cannot be proposed: the business the bank has or has proposed, or why it is closed, by the cause the engine gives. Pure but for the month, so that each cause is tested. */
+export function InsteadOf({ own, line, now, arrived = false }: { readonly own: Business | undefined; readonly line: CatalogLine; readonly now: MonthRef; readonly arrived?: boolean }) {
+  if (own) return <Signed own={own} now={now} arrived={arrived} />;
+  if (line.ways.some((one) => one.open)) return null;
+  return (
+    <Panel title="Not open to the bank">
+      <div className={table.stack}>
+        <Closed line={line} />
+      </div>
+    </Panel>
+  );
+}
+
 const isWay = (value: unknown): value is Route => ['partner', 'build', 'liftout', 'buy'].includes(value as string);
 
 function Start({ id, asked }: { readonly id: string; readonly asked: Route | null }) {
@@ -594,16 +626,8 @@ function Start({ id, asked }: { readonly id: string; readonly asked: Route | nul
     );
   return (
     <div className={styles.page}>
-      <div className={styles.head}>
-        <h2>{`Start a business: ${name}`}</h2>
-        <p className={table.muted}>{businessesUi.lines[id]?.what}</p>
-        <p>
-          <a className={styles.link} href={catalogLink(id)}>
-            {`Go back to ${name} in the catalog`}
-          </a>
-        </p>
-      </div>
-      {own ? <Signed own={own} now={now} arrived={own.id === signed} /> : null}
+      <Heading id={id} />
+      <InsteadOf own={own} line={line} now={now} arrived={own !== undefined && own.id === signed} />
       {/* Beside the steps and not inside them: it stays, with its word and the focus, when the business it is about goes. */}
       <SignedOrders business={own?.id ?? signed ?? -1} />
       {own ? null : line.ways.some((one) => one.open) ? (
@@ -619,14 +643,7 @@ function Start({ id, asked }: { readonly id: string; readonly asked: Route | nul
             setKept((all) => ({ ...all, moved: false }));
           }}
         />
-      ) : (
-        <Panel title="Closed to the bank now">
-          <div className={table.stack}>
-            <p>{line.bars.length > 1 ? 'Each of these must be mended first.' : 'This must be mended first.'}</p>
-            <Stops stops={stopsOf(line.bars)} />
-          </div>
-        </Panel>
-      )}
+      ) : null}
     </div>
   );
 }
