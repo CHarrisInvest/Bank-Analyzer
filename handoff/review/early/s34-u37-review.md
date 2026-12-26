@@ -1,0 +1,4 @@
+# Stage 34: recheck of U3 PASS and review of U7 FAIL, by the same independent session, commit ee9a8b74, 25 December 2026
+U3: won equals taken in counties 505, 57, 2526, 1762; 22 of 22 deliberate errors caught (3 before); 14 of 23 altered records refused, the rest unprovable but for a band on some yields; no good save refused in 44 months with closings.
+U7, three findings: (A) the second year of a new business's growth is judged, against the frozen text; (B) trust starts at half the odds the frozen text gives, 3.9 a January for 8.1, since only measured businesses are counted; (C) at most one start a year, the kind of bank and `fewest` have no test. Not blocking: a half-grown business bought by a larger bank grows to the buyer's size; growing on while short of capital; two errors survive; a sentence about bounds.
+The rule for closings is right as written but can hardly ever act, by construction: for Phase 12.
