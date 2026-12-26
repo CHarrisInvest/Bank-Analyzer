@@ -443,8 +443,8 @@ describe('golden hashes', () => {
   // 2026-12-25 9.33, v116. With no company failing, every body of Stage 32 and before it, to the last bit. The game as it is played is pinned below.
   // 2026-12-26, Stage 34, repairs 1 and 2 (the reserve on loans one payment behind, all the interest a borrower owes; the owner, 25 December 2026):
   // the game's results change, so every hash below is set again. Each older body is now the repaired game with that stage's columns taken off: it still
-  // shows that the stage added only what it says. That those bodies are the ones earlier stages shipped is proved up to Stage 33's commit, where all of
-  // them pass. The game was 845a033c7f1eeedd and 4feb01eb8ba3b910 (repair 1 alone: d671ed81295b2f6e and c1d0e40571c83991).
+  // shows that the stage added only what it says. That those bodies are the ones earlier stages shipped is proved up to Stage 33's commit, ff190407,
+  // where all of them pass. Stage 34's records keep every hash as it was there, after each repair, and as it is (golden-on-stage-33.json). The game was 845a033c7f1eeedd and 4feb01eb8ba3b910 (repair 1 alone: d671ed81295b2f6e and c1d0e40571c83991).
   it('reproduces the same state from the same seed and decisions at 24 and 120 months', () => {
     const engine = createEngine({ ...config, shocks: { ...config.shocks, suppliers: { ...config.shocks.suppliers, drawn: false } } }, { checkInvariants: true });
     const state = engine.newGame(setup());
