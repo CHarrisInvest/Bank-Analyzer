@@ -269,6 +269,7 @@ export function createHost(options: HostOptions): EngineApi & {
     changeTerms: (ids, change) => engine.changeTerms(whole(), ids, change),
     termsAfter: (id, patch) => engine.termsAfter(whole(), id, patch),
     familyView: (id) => engine.familyView(whole(), id),
+    boxOffices: () => engine.boxOffices(whole()),
     familyTeam: (terms) => engine.familyTeam(whole(), terms),
     monthAhead: (id, patch) => engine.monthAhead(whole(), id, patch),
     lineResults: () => engine.lineResults(whole()),

@@ -3,13 +3,14 @@
  * them, one line here for each line of the catalog that has a view of its own. A family writes its view in a file of its own,
  * names itself in `family`, and adds its line to the lists below; nothing else in the engine changes for it.
  */
-import type { BusinessCase, BusinessTerms } from '@denovo/config';
+import { treasuryModules, type BusinessCase, type BusinessTerms } from '@denovo/config';
 import type { Catalog } from '../bank/catalog';
 import type { GameState } from '../game/state';
 import { underwritingDetail, underwritingTeam, type UnderwritingTeam, type UnderwritingView } from './capital-markets-view';
+import { treasuryDetail, type TreasuryView } from './treasury-view';
 
 /** Each told from the rest by `family`. */
-export type FamilyView = UnderwritingView;
+export type FamilyView = UnderwritingView | TreasuryView;
 export type FamilyTeam = UnderwritingTeam;
 
 type Detail = (c: Catalog, s: GameState, b: BusinessCase) => FamilyView | null;
@@ -17,6 +18,7 @@ type Team = (c: Catalog, terms: BusinessTerms) => FamilyTeam;
 /** By line of the catalog: a business the bank has. */
 const DETAILS: Readonly<Partial<Record<string, Detail>>> = {
   muniDealer: underwritingDetail, muniDealerCompany: underwritingDetail, investmentBank: underwritingDetail,
+  ...Object.fromEntries(['treasury', ...treasuryModules, 'integratedPayables'].map((line) => [line, treasuryDetail])),
 };
 /** By line of the catalog: what the people of a launch cost and can do. */
 const TEAMS: Readonly<Partial<Record<string, Team>>> = {

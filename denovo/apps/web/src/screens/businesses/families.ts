@@ -6,6 +6,7 @@
 import type { ComponentType } from 'react';
 import type { MonthRef } from '@denovo/sim';
 import { UnderwritingOrders, UnderwritingPanels, UnderwritingTerms } from './family/capital-markets';
+import { TreasuryOrders, TreasuryPanels } from './family/treasury';
 import type { TermsProps } from './TermFields';
 import type { Business, BusinessesView } from './words';
 
@@ -20,11 +21,13 @@ type Slot<P> = Readonly<Partial<Record<string, ComponentType<P>>>>;
 /** What it is doing: its holdings and customers, its figures and their months, its limits. */
 export const FAMILY_PANELS: Slot<FamilyProps> = {
   muniDealer: UnderwritingPanels, muniDealerCompany: UnderwritingPanels, investmentBank: UnderwritingPanels,
+  treasury: TreasuryPanels, achOrigin: TreasuryPanels, remoteCapture: TreasuryPanels, positivePay: TreasuryPanels, lockbox: TreasuryPanels, reconciliation: TreasuryPanels, domesticWire: TreasuryPanels, internationalWire: TreasuryPanels, sweep: TreasuryPanels, integratedPayables: TreasuryPanels,
 };
 
 /** The orders of its own kind of desk, who decides on it among them: over its panels, and in place of the page's words on who decides. Not shown once it is over. */
 export const FAMILY_ORDERS: Slot<FamilyProps> = {
   muniDealer: UnderwritingOrders, muniDealerCompany: UnderwritingOrders, investmentBank: UnderwritingOrders,
+  treasury: TreasuryOrders,
 };
 
 /**

@@ -16,10 +16,14 @@
 
 ## Orders
 - **One order a month** (syndications, swaps, securitization, community, insurer, title, processing): `MonthOrder`. Hand it `closed`, the kinds, the chosen kind's topic, the order without its month, a problem, the button's words, `onReset`. It does the projection, signing, focus and "Signed for ...". `SignedOrders` on the page withdraws.
-- **Several orders** (service desks): one-off orders with `SignOrder` and `TopicWords` (`Orders.tsx`) as disclosures; see Partnerships.
+- **Service desks** (treasury, cards, merchant, programs, client banks, lines of credit, trust, wealth, agencies): `DeskPolicy` stays, and `DeskOrders` (E1, `family/treasury.tsx`) goes in `FAMILY_ORDERS`: each order opens under its name with its words, the topic of the control in focus, your form and `SignOrder`; those with a `closed` reason stand under them. No second guidance panel on the page. The months every service desk has alike: `serviceMonth` in `sim/src/businesses/service-view.ts`.
+- **Handing customers over** (`treasury`, `cardTransfer`, `agencyTransfer`, `trustTransfer`, `wealthTransfer`): the reasons are `clientsBusy` and `handoverBar` in `treasury.ts`; `usualHandover` holds the sum paid at what is usual, a figure of the family's own file.
 - **What the month would do**: `useMonthAhead(id, order)` plays the coming month on a copy: `month.<family>` is the desk's close with what is taken and left. Ask it with `null` for what stands. Use it wherever the game accepts an order and may still leave part of it. Prove it: signed, played, compared, 16 months.
 - **Reasons**: in the family's `submit...`, `firstOf` over the old checks in the old order, `refused(control, reason)`. A word of the engine's (`refusals` or `reasons` in `ui/businesses.json`) or a plain sentence. Prove by random orders on the base commit and on yours: same answers and hashes, a reason each time.
 - A mode a rule cannot take this month: `deskTerms().takes.mode`. Terms on a change of mode start from `handed[mode]`.
+
+## The view on the screen
+`useFamily('<family>', id)` narrows it. In a test: `need(engine.familyView(s, id)) as TreasuryView`.
 
 ## Figures
 `FigureTable` (last month, twelve months, how reckoned, from what) and `FamilyTrend` (its table is in the chart). Break-even: `engine.breakEvens()` with `distanceShort`. Clients keep the number the change list gives them.

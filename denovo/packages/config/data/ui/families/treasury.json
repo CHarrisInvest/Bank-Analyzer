@@ -1,0 +1,72 @@
+{
+  "schemaVersion": 1,
+  "source": "Words of treasury management, its services and the safe boxes (12 §4.1, IDs 1 to 10; Stage 35, E1). Figures the rules hold are named by their place. Two first judgments of the screen alone: what moving a customer to another company usually costs (`handover.each`: new files, keys and forms for each account, the order of what an interface costs a month), since the game takes any sum and a player who paid nothing would lose nothing; and that no more customers take up the services than usually do (`treasury.adoption`), since the game asks no price for more.",
+  "how": [
+    { "title": "The desk", "says": "It runs the payments and collections of commercial customers. Opening it brings customers and no fees: each of its services is started by itself, and pays by the item." },
+    { "title": "What customers pay", "says": "A small customer sends about {count:treasury.modules.achOrigin.units} payments a month and has {count:treasury.modules.positivePay.units} checks watched. A middle-market one has {count:treasury.middleUnits} times the work, pays {count:treasury.middleUnits} times as much and takes as much room at the desk." },
+    { "title": "Credit on balances", "says": "Most charges may be paid with the credit a customer earns on its checking balance, and not in money. Wires, sweeps and payments from a file are paid in money whatever the balance." },
+    { "title": "What it brings", "says": "Customers whose services work bring more checking deposits to the bank and stay longer. Dearer services do that less." },
+    { "title": "What holds it back", "says": "All services go through the same hands: the desk serves no more customers than the slowest one can. One that lacks what it stands on bills nothing, and the whole desk serves {percent:treasury.shockCapacity} of what it could and takes nobody new. So does a desk while the bank’s compliance is weak or an incident interrupts it." },
+    { "title": "What it costs", "says": "Each service costs {cents:treasury.interface} a month to keep connected, used or not, beside the desk’s people and systems and the cost of each item." },
+    { "title": "Sweeps", "says": "Cash swept overnight leaves the customer’s checking balance. In a repurchase agreement the bank borrows it back against its securities and pays for it. In a money fund it leaves the bank until the morning. In a run customers take it with them." },
+    { "title": "Closing it", "says": "Its customers are served until they have gone, or are handed to another company at a cost. Closing a service costs {months:profit.terminationMonths} of its connection." }
+  ],
+  "services": {
+    "achOrigin": { "item": "payment", "items": "payments" },
+    "remoteCapture": { "item": "check", "items": "checks" },
+    "positivePay": { "item": "check watched", "items": "checks watched" },
+    "domesticWire": { "item": "wire", "items": "wires" },
+    "internationalWire": { "item": "wire", "items": "wires" },
+    "lockbox": { "item": "payment received", "items": "payments received" },
+    "reconciliation": { "item": "item matched", "items": "items matched" },
+    "sweep": { "item": "account a month", "items": "accounts" },
+    "integratedPayables": { "item": "payment from a file", "items": "payments from a file" }
+  },
+  "stands": { "none": "Not offered", "coming": "Not at work yet", "working": "At work", "stopped": "Stopped", "closing": "Closing" },
+  "waits": {
+    "remoteDeposit": { "says": "It bills nothing until the bank offers basic remote deposit.", "to": "/play/customers/fees" },
+    "domesticWire": { "says": "It bills nothing until domestic wires are at work." },
+    "businessCards": { "says": "It bills nothing until businesses hold cards of the bank’s own." }
+  },
+  "orders": {
+    "terms": { "name": "Set its terms for clients", "sign": "Set these terms", "says": "They hold for every service and every customer of the desk from this month until you change them." },
+    "handover": { "name": "Hand its customers to another company", "sign": "Hand them over", "says": "The company named takes every customer and every contract this month, and the desk is done. If the bank has too little cash or depositors are leaving, it is refused as the month is played and the desk goes on serving them." }
+  },
+  "sweeps": { "none": "No sweeps", "repo": "Repurchase agreements with the bank", "mmf": "A money fund" },
+  "held": "Its rule holds sweeps and concessions at nothing while work waits, cash is short or a service lacks what it stands on.",
+  "handover": { "company": "Treasury provider", "each": 10000 },
+  "topics": {
+    "middle": { "label": "Middle-market customers", "what": "The part of the customers taking the services that are middle-market companies and not small ones.", "affects": ["Fees and items", "How many customers the desk has room for"], "risks": "Each has {count:treasury.middleUnits} times the work of a small customer. With many of them the desk is full with few customers, and those it cannot serve leave with their deposits.", "peers": "Banks do not report the customers of this business by size, so no figure of theirs is shown." },
+    "adoption": { "label": "Customers who take the services up", "what": "The part of the desk’s customers whose accounts are put on the services and billed by the item.", "affects": ["Fees and items", "Deposits that stay"], "risks": "About {percent:treasury.adoption} usually do. Those who do not are served and pay nothing by the item.", "peers": "Banks do not report how many of their customers take each service, so no figure of theirs is shown." },
+    "concession": { "label": "Taken off the price", "what": "A reduction given to every customer on every item, on top of the desk’s price.", "affects": ["Fees", "Deposits that stay"], "risks": "It comes off before the credit on balances is counted. A department head drops it while work waits or cash is short.", "peers": "Banks do not publish the reductions they give, so no figure of theirs is shown." },
+    "sweep": { "label": "Where cash is swept", "what": "What is done overnight with the cash customers do not need until the morning: nothing, lent to the bank against its securities, or put into a money fund.", "affects": ["Checking deposits", "Interest the bank pays", "Securities pledged"], "risks": "Either way the cash is no longer a deposit overnight. A repurchase agreement goes no further than the bank’s free securities. In a run customers take the cash with them.", "peers": "Banks report repurchase agreements as a whole and not by customer, so no figure of theirs is shown beside this." },
+    "fraction": { "label": "Part of the balance swept", "what": "How much of what these customers keep in checking is swept each night.", "affects": ["Checking deposits", "Credit on balances, and so fees paid in money"], "risks": "Cash swept earns the customer no credit, so more of the charges are paid in money, and the bank loses the balance as funding.", "peers": "Banks report repurchase agreements as a whole and not by customer, so no figure of theirs is shown beside this." },
+    "spread": { "label": "Over or under the overnight rate", "what": "What customers are paid on cash swept, against the overnight rate.", "affects": ["Interest the bank pays on repurchase agreements", "Deposits that stay"], "risks": "Under the overnight rate the bank pays less and customers value the service less. The rate paid never goes under nothing.", "peers": "Banks do not publish what they pay on swept cash, so no figure of theirs is shown." },
+    "handover": { "label": "Handing its customers over", "what": "An order that moves every customer of a closing desk to another company at once, in place of serving them until they have gone.", "affects": ["Fees of the last months", "The cost of closing"], "risks": "Moving customers usually costs a sum for each of them that the form names, and no form takes less. Their deposits stay with the bank as long as each customer does.", "peers": "Banks do not publish what they pay to move customers, so no figure of theirs is shown." }
+  },
+  "boxes": {
+    "what": "Boxes in a branch’s vault, rented by the month. They are no line of business: any full branch may have some.",
+    "says": "Each box costs {cents:treasury.boxes.space} a month in space, let or not, and {cents:treasury.boxes.perBox} more once it is let. At the usual rent of {cents:treasury.boxes.rent} about {percent:treasury.boxes.utilization} are let in time, and dearer ones stand empty. Taking a let box away costs {cents:treasury.boxes.release}.",
+    "sign": "Set the boxes of this branch",
+    "modes": { "manual": "The rent you set is charged.", "policy": "The usual rent is charged until most boxes are let, and then the rent you set.", "delegated": "The usual rent is charged, or the one you set if that is lower." },
+    "topics": {
+      "capacity": { "label": "Boxes", "what": "How many boxes the branch has to let.", "affects": ["Rent", "The cost of the space"], "risks": "Only about {percent:treasury.boxes.turn} of those still to be let are let each month, so new boxes cost before they pay. Fewer boxes than are let turns customers out, at a cost for each.", "peers": "Banks do not report the boxes they let, so no figure of theirs is shown." },
+      "rent": { "label": "Rent a month", "what": "What a customer pays for a box each month.", "affects": ["Rent", "How many boxes are let"], "risks": "Twice the usual rent lets about half as many boxes. The change takes months to show.", "peers": "Banks do not report the rent of their boxes, so no figure of theirs is shown." },
+      "mode": { "label": "Who sets the rent", "what": "Whether the rent you set is charged as it is, or a rule or the branch’s head goes by how many boxes are let.", "affects": ["Rent", "How many boxes are let"], "risks": "Neither ever charges more than the rent you set. Taking staffing by hand or giving it away does the same for every branch’s boxes.", "peers": "Banks do not report who sets their rents, so nothing of theirs is shown." }
+    }
+  },
+  "figures": {
+    "customers": { "name": "Customers", "how": "Those of the desk at the end of the month." },
+    "paying": { "name": "Customers who pay by the item", "how": "Those with a working service and a checking account here, over all the desk serves." },
+    "fees": { "name": "Fees", "how": "Items at their price, less what is taken off and what customers pay with the credit on their balances." },
+    "offset": { "name": "Paid with the credit on balances", "how": "Charges that brought no money, because the customer’s balance earned as much." },
+    "concession": { "name": "Taken off the price", "how": "What the items would have brought without the reduction, less what was charged." },
+    "partner": { "name": "Kept by outside companies", "how": "Their part of the fees of the services they run." },
+    "people": { "name": "Its people", "how": "Salaries, and the part of the fees they are paid." },
+    "running": { "name": "Systems, items and connections", "how": "The desk’s systems, the cost of each customer and item, and each service’s connection." },
+    "interest": { "name": "Interest on cash swept", "how": "Paid to customers whose cash the bank borrowed back overnight." },
+    "result": { "name": "Left before tax", "how": "Fees less the costs above. What customers’ deposits earn, and the bank’s common costs, are on Performance." },
+    "balances": { "name": "Checking balances of its customers", "how": "Kept with the bank at the month’s end, after what was swept." },
+    "swept": { "name": "Swept overnight", "how": "Cash that left those balances for the night, to the bank’s own borrowing or to a money fund." }
+  }
+}

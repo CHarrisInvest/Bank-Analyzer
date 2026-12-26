@@ -20,6 +20,7 @@ import { isCompany } from '../launch-words';
 import { MonthOrder, useMonthAhead } from '../MonthOrder';
 import { partnershipsPath } from '../partnership-words';
 import { TermFields, type TermsProps } from '../TermFields';
+import { useFamily } from '../use-family';
 import { lineName } from '../words';
 import {
   breakEvenText, chosenText, clientName, closeOf, draftTerms, feeRate, figureRows, heldFor, likelyText, limitRows, marketText, peopleTexts, short, soldText, teamTexts, termsNotes, verdictOf, workText, type Ahead, type TermsDraft,
@@ -30,10 +31,7 @@ type Kind = (typeof UNDERWRITING_ORDERS)[number];
 type Topic = (typeof UNDERWRITING_TOPICS)[number];
 type Order = Omit<UnderwriterOrder, 'month'>;
 
-const useDesk = (id: number): UnderwritingView | null => {
-  const view = useView((engine) => engine.familyView(id), [id]);
-  return view?.family === 'underwriting' ? view : null;
-};
+const useDesk = (id: number): UnderwritingView | null => useFamily('underwriting', id);
 
 /** What the player picks by a tick, with the line under its name. */
 function Pick({ name, says, checked, disabled = false, onChange }: { readonly name: string; readonly says: string; readonly checked: boolean; readonly disabled?: boolean; readonly onChange: ((on: boolean) => void) | null }) {

@@ -1,6 +1,6 @@
 import { bankConfig, bidFor } from '@denovo/config';
-import type { Engine, EngineAssets, FamilyView, GameState } from '@denovo/sim';
-import { bench, terms as muniDealer } from '../../../packages/sim/bin/capital-markets';
+import type { Engine, EngineAssets, GameState, UnderwritingView } from '@denovo/sim';
+import { bench, company as muniDealerCompany, terms as muniDealer } from '../../../packages/sim/bin/capital-markets';
 import { terms as communityDesk } from '../../../packages/sim/bin/community';
 import { companyBench, lineOf, need } from '../../../packages/sim/bin/company-lines';
 import { paper } from '../../../packages/sim/bin/data-services';
@@ -198,10 +198,28 @@ export const BUSINESS_GAMES = {
     const b = bench(bankConfig, true, assets);
     return { engine: b.engine, game: atWorkBesides(b.engine, b.play, b.working(), (view) => view.holdings.length > 0 && view.offers.filter((one) => one.why === null && one.buys <= view.limits.issue).length > 1) };
   },
+  /** A holding company whose own municipal dealer is at work, on its own equity. */
+  dealerCompany: (assets) => {
+    const b = bench(bankConfig, true, assets);
+    return { engine: b.engine, game: b.working(muniDealerCompany) };
+  },
   /** An investment bank of a financial holding company, with every bound still at zero, a company to sell in hand and more work on offer. */
   bankers: (assets) => {
     const b = bankBench(bankConfig, true, assets);
     return { engine: b.engine, game: atWorkBesides(b.engine, b.play, b.working(), (view) => view.sales.length > 0 && view.offers.length > 1) };
+  },
+  /** A bank whose treasury management has four services: three at work, one of which lacks basic remote deposit, and sweeps being set up. */
+  payments: (assets) => {
+    const b = companyBench(bankConfig, true, assets);
+    const s = b.opening();
+    enter(b, s, ['treasury', 'build']);
+    b.play(s, 3);
+    b.sign(s, { features: { remoteDeposit: false }, modes: { fees: 'manual' } });
+    enter(b, s, ['achOrigin', 'build'], ['positivePay', 'build'], ['remoteCapture', 'build']);
+    b.play(s, 2);
+    b.sign(s, { business: { id: s.businesses.next, month: s.meta.monthIndex, action: 'launch', terms: need(b.engine.launchProposal(s, 'sweep', 'build')).terms } });
+    b.play(s);
+    return { engine: b.engine, game: s };
   },
 } satisfies Record<string, (assets: EngineAssets) => Played>;
 export type BusinessGame = keyof typeof BUSINESS_GAMES;
@@ -216,8 +234,8 @@ const policyOf = (s: GameState, id: number) => {
   return desk.policy;
 };
 /** Plays a capital markets desk on, taking on what its capital carries, until its view is as asked. */
-function atWorkBesides(engine: Engine, play: (s: GameState) => void, s: GameState, ready: (view: FamilyView) => boolean): GameState {
-  const view = () => need(engine.familyView(s, 1));
+function atWorkBesides(engine: Engine, play: (s: GameState) => void, s: GameState, ready: (view: UnderwritingView) => boolean): GameState {
+  const view = () => need(engine.familyView(s, 1)) as UnderwritingView;
   for (let month = 0; !ready(view()); month++) {
     if (month > 40) throw new Error('the desk never came to that');
     const { offers, limits } = view(), chosen = offers.filter((one) => one.why === null && one.buys <= limits.issue).slice(0, 2);

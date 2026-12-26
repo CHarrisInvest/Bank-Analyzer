@@ -14,6 +14,7 @@ import {submitSyndications} from '../businesses/syndications';
 import {submitTrust} from '../businesses/securitization';
 import {submitLease} from '../businesses/equipment';
 import {editTreasury} from '../businesses/treasury';
+import {boxOffices,type BoxOffice} from '../businesses/treasury-view';
 import {submitSba} from '../businesses/sba';
 import {registerCommunity,registerInsurers,registerUnderwriters,registerSyndications,registerSwaps,registerTrustPools,registerMerchants,registerPrograms,registerNdfi,registerAbl,registerWarehouse,registerCorrespondent,registerEquipment,registerMortgages,registerServicing,registerAgency,registerTrust,registerWealth} from "../businesses/catalog";
 import {submitServicing} from '../businesses/servicing';
@@ -452,6 +453,8 @@ export interface Engine {
   termsAfter(state: GameState, id: number, patch: DecisionPatch): DeskTerms | null;
   /** What a family of businesses shows of its own (`family-views.ts`): null where the line has none, or the business is not set up. */
   familyView(state: GameState, id: number): FamilyView | null;
+  /** The safe boxes of each branch that rents some out or may. */
+  boxOffices(state: GameState): readonly BoxOffice[];
   /** What the people of a launch cost and can do, for a line that tells it. */
   familyTeam(state: GameState, terms: BusinessTerms): FamilyTeam | null;
   /**
@@ -1125,6 +1128,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
       return termsAfter(catalog, id, patch, () => runsLean(state), (order) => { const copy = { ...state }; return { result: this.submitDecisions(copy, order), copy }; });
     },
     familyView: (state, id) => familyView(catalog, state, id),
+    boxOffices,
     familyTeam: (_, terms) => familyTeam(catalog, terms),
     monthAhead(state, id, patch) {
       const copy = { ...state }, why = barOf(this.submitDecisions(copy, patch));

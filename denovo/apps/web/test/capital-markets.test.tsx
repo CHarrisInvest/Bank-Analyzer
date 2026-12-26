@@ -18,7 +18,7 @@ const LINES: Record<string, { readonly b: Bench; readonly open: () => GameState 
   muniDealer: { b: muni, open: () => muni.open(terms) }, muniDealerCompany: { b: muni, open: () => muni.open(company) }, investmentBank: { b: bank, open: () => bank.open(banker) },
   'muniDealer with an outside dealer': { b: muni, open: () => muni.open({ ...terms, route: partner }) }, 'investmentBank with an outside dealer': { b: bank, open: () => bank.open({ ...banker, route: bankerPartner }) },
 };
-const viewOf = (engine: Engine, s: GameState): UnderwritingView => need(engine.familyView(s, 1));
+const viewOf = (engine: Engine, s: GameState): UnderwritingView => need(engine.familyView(s, 1)) as UnderwritingView;
 const monthOf = (s: GameState) => ({ year: 2026 + Math.floor((6 + s.meta.monthIndex) / 12), monthOfYear: ((6 + s.meta.monthIndex) % 12) + 1, period: s.meta.monthIndex });
 const order = (s: GameState, rest: object): DecisionPatch => ({ underwriting: { id: 1, month: s.meta.monthIndex, ...rest } }) as DecisionPatch;
 
