@@ -1,45 +1,14 @@
 import {bankConfig,type BusinessTerms} from '@denovo/config';
 import {describe,expect,it} from 'vitest';
-import type {createEngine,GameState} from '../src/index';
+import type {GameState} from '../src/index';
 import {recheck,step,submitBusiness} from '../src/businesses/lifecycle';
 import {exposure} from '../src/businesses/powers';
 import {deskAt} from '../src/businesses/companies';
-import {companyBench,LINES,lineOf,need} from '../bin/company-lines';
+import {companyBench,lineOf,need} from '../bin/company-lines';
+import {COMPANIES,DESKS,SAME,type Open} from '../bin/every-line';
 
 /** A restart that is signed is a restart (Stage 34, C1): whatever the lock would block it for refuses it as it is signed, on every line of the catalog. */
-type Engine=ReturnType<typeof createEngine>;
-interface Open {s:GameState;engine:Engine}
 const b=companyBench();
-/** The bank's own lines, each opened as its own worked example opens it. */
-const DESKS:Record<string,()=>Promise<Open>>={
- treasury:async()=>{const m=await import('../bin/treasury');return {s:m.launch(),engine:m.engine};},
- agentCards:async()=>({s:(await import('../bin/cards')).launchCards(),engine:(await import('../bin/treasury')).engine}),
- ownCards:async()=>({s:(await import('../bin/issuing')).launchIssuing(),engine:(await import('../bin/treasury')).engine}),
- merchant:async()=>({s:(await import('../bin/merchant')).install('own'),engine:(await import('../bin/ndfi')).engine}),
- mortgage:async()=>{const m=await import('../bin/servicing');return {s:m.funded(),engine:m.engine};},
- sba:async()=>{const m=await import('../bin/sba');return {s:m.launch(),engine:m.engine};},
- baas_sponsor:async()=>({s:(await import('../bin/baas')).opening(),engine:(await import('../bin/ndfi')).engine}),
- fund_finance:async()=>{const m=await import('../bin/ndfi');return {s:m.opening(),engine:m.engine};},
- abl:async()=>{const m=await import('../bin/abl');return {s:m.opening(),engine:m.engine};},
- warehouse_lending:async()=>{const m=await import('../bin/warehouse');return {s:m.opening(),engine:m.engine};},
- correspondent_banking:async()=>{const m=await import('../bin/correspondent');return {s:m.opening(),engine:m.engine};},
- equipment:async()=>{const m=await import('../bin/equipment');return {s:m.openLease(),engine:m.engine};},
- privateBanking:async()=>({s:(await import('../bin/wealth')).openWealth(),engine:(await import('../bin/treasury')).engine}),
- protection:async()=>({s:(await import('../bin/agency')).openAgency(),engine:(await import('../bin/treasury')).engine}),
- trust:async()=>({s:(await import('../bin/trust')).openTrust(),engine:(await import('../bin/treasury')).engine}),
- securitization:async()=>({s:(await import('../bin/securitization')).openDesk(),engine:(await import('../bin/customer-derivatives')).engine}),
- customerSwaps:async()=>{const m=await import('../bin/customer-derivatives');return {s:m.openDesk(),engine:m.engine};},
- syndications:async()=>{const m=await import('../bin/syndications');return {s:m.openDesk(),engine:m.engine};},
- muniDealer:async()=>{const m=(await import('../bin/capital-markets')).bench();return {s:m.working(),engine:m.engine};},
- communityDesk:async()=>{const m=(await import('../bin/community')).bench();return {s:m.working(),engine:m.engine};},
-};
-/** Lines that sign the same terms as another and meet the same bars, by the line played in their place. */
-const SAME:Record<string,string>={
- integratedPayables:'treasury',lockbox:'treasury',achOrigin:'treasury',remoteCapture:'treasury',positivePay:'treasury',domesticWire:'treasury',internationalWire:'treasury',reconciliation:'treasury',sweep:'treasury',
- prepaid_payroll:'baas_sponsor',hsa_custodian:'baas_sponsor',servicing:'mortgage',networking:'privateBanking',localAgency:'protection',
- estate:'trust',custody:'trust',institutional:'trust',retirement:'trust',collective:'trust',
-};
-const COMPANIES=LINES.map(x=>x.id);
 it('leaves no line of the catalog out',()=>{
  expect([...Object.keys(DESKS),...Object.keys(SAME),...COMPANIES].sort()).toEqual(bankConfig.authority.profiles.map(p=>p.id).sort());
  for(const x of Object.values(SAME))expect(DESKS[x]).toBeDefined();
