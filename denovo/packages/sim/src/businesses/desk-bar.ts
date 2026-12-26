@@ -5,7 +5,8 @@
 import type { BusinessCase } from '@denovo/config';
 
 export const NO_DESK = 'The bank has no such business set up.';
-export const DESK_SIGNED = 'An order of its own is signed this month already, and it takes one a month. Withdraw that one to give another.';
+/** As the add-ons and the list of businesses say it (`SIGNED` of `desk-terms.ts`, which reads these desks). */
+export const DESK_SIGNED = 'An order of its own is signed this month, and it takes one a month. Change its terms next month.';
 export const DESK_CLOSING = 'It is to be closed, handed over or started again this month, and takes no order of its own beside that.';
 /** A desk whose terms are changed has to be at work. */
 export const atWorkBar = (b: BusinessCase): string | null =>

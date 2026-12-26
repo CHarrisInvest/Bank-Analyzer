@@ -197,7 +197,7 @@
     "ahead": {
       "room": "In {month} it could promise loans of up to {amount}.",
       "buys": "In {month} it would buy {amount}.",
-      "less": "In {month} it would buy {amount}: the bank’s cash, or its people, have room for no more.",
+      "less": "In {month} it would buy {amount}: other lenders have no more to sell, or the bank’s cash and people no more room.",
       "none": "In {month} it would take on nothing: {why}",
       "unordered": "In {month} it would take on nothing: it buys loans, and no purchase is ordered.",
       "hires": "Those it hires start in {month}."
@@ -290,7 +290,7 @@
           "The loans it sells in the month after",
           "Cash for one month"
         ],
-        "risks": "They are somewhat weaker than the bank’s own. If rates rise before the sale, they bring less than they cost, but for what is sold ahead.",
+        "risks": "They are somewhat weaker than the bank’s own. If rates rise before the sale, they bring less than they cost, but for what is sold ahead. Other lenders in the bank’s markets may have fewer to sell than it orders.",
         "peers": "Banks do not publish what they set for it, so no figure of theirs is shown beside this."
       }
     },

@@ -1,4 +1,4 @@
-import { bankConfig, bidFor, withService } from '@denovo/config';
+import { bankConfig, bidFor, withService, withTerm } from '@denovo/config';
 import type { Engine, EngineAssets, GameState, UnderwritingView } from '@denovo/sim';
 import { bench, terms as muniDealer } from '../../../packages/sim/bin/capital-markets';
 import { terms as communityDesk } from '../../../packages/sim/bin/community';
@@ -238,10 +238,27 @@ export const BUSINESS_GAMES = {
     }
     return { engine: b.engine, game: s };
   },
+  /** A bank that sells home loans to the agencies and keeps their servicing, and makes guaranteed loans it has the record to sell: all three run by hand. */
+  lenders: (assets) => {
+    const b = companyBench(bankConfig, true, assets);
+    const s = b.opening(), terms = (line: string) => need(b.engine.launchProposal(s, line, 'build')).terms, month = () => s.meta.monthIndex;
+    b.sign(s, { approvals: ['sbaLender'], modes: { mortgageSales: 'manual', loanPricing: 'manual' }, loanSales: { mortgageShare: { res_1st_fixed30: 1 } } });
+    const ids = b.authorize(s, { id: 'mortgage', terms: withTerm(terms('mortgage'), 'mortgage.agency', 'gse'), capital: 0 }, { id: 'servicing', terms: terms('servicing'), capital: 0 }, { id: 'sba', terms: terms('sba'), capital: 0 }), [homes = 0, servicing = 0, small = 0] = ids;
+    b.sign(s, b.batch(s, ...ids.map((id): [number, 'commit', number] => [id, 'commit', exposure(b.caseOf(s, id).terms.route)])));
+    b.play(s);
+    b.sign(s, {
+      loanOffered: { sba_7a: true }, mortgage: { id: homes, month: month(), policy: { channel: 'retail', execution: 'cash', hedge: 1, limit: 640_000_000, processors: 2 } },
+      servicing: { id: servicing, month: month(), policy: { retain: true, limit: 2_000_000_000, utilization: 1 } }, sba: { id: small, month: month(), policy: { share: 0.75, fee: 0.0125, utilization: 1 } },
+    });
+    b.play(s, 4);
+    b.sign(s, { loanPricingLevel: { sba_7a: 1 } });
+    b.play(s, 16);
+    return { engine: b.engine, game: s };
+  },
 } satisfies Record<string, (assets: EngineAssets) => Played>;
 export type BusinessGame = keyof typeof BUSINESS_GAMES;
 /** Those played on data whose counties have clients for the businesses that serve them for a fee (`marketAssets(true)`): a save opens on the data it was made with alone. */
-export const WITH_CLIENTS: ReadonlySet<BusinessGame> = new Set<BusinessGame>(['fiduciary', 'brokers', 'licensed']);
+export const WITH_CLIENTS: ReadonlySet<BusinessGame> = new Set<BusinessGame>(['fiduciary', 'brokers', 'licensed', 'lenders']);
 export interface Played {
   readonly engine: Engine;
   readonly game: GameState;
