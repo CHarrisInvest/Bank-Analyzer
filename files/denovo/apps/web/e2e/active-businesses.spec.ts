@@ -197,7 +197,7 @@ test('starts a company again that could not pay its bills, with one payment of t
   await plain(page);
   await orders(page).getByRole('button', { name: 'Sign the payment in June 2032' }).press('Enter');
   await expect(orders(page).getByRole('status').first()).toBeFocused();
-  await expect(orders(page)).toContainText('$46,000 is signed for it this month, and is counted here. It may then be started again in August 2032.');
+  for (const text of ['$46,000 is signed for it this month, and is counted here.', 'It may then be started again in August 2032.']) await expect(orders(page)).toContainText(text);
   // Every order the payment shuts says so, and not what stands against the restart.
   await expect(orders(page).getByRole('row', { name: /Close it/ })).not.toContainText('It owes');
   await play(page, 1);

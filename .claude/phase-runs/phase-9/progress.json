@@ -2,21 +2,21 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1321,
+  "sequence": 1322,
   "lock": {
     "id": "130ab93b2f18ab1f2b197e96e46d66fd035fe32b57210bdb3a0eebb4c19bdb4f",
     "started": "2026-12-26T06:13:20.031Z",
-    "heartbeat": "2026-12-26T18:44:55.426Z"
+    "heartbeat": "2026-12-26T18:49:11.894Z"
   },
   "base": "a6495dfd7da819d6c1111b7294f601475a7d0639",
-  "candidate": "f49ff50be08cd80c27bda410e6593135446b6fba",
+  "candidate": "1f7b2e1dc45da42d91f1ce55bb715abcd844d1e7",
   "files": [
     {
       "path": "denovo/apps/web/e2e/active-businesses.spec.ts",
       "mode": "100644",
-      "blob": "0933c09d86e1d10a3a4d093fa14b28f494ee8fa6",
-      "bytes": 27710,
-      "sha256": "fa5777d3dee3fd3533c5f9e4e254f19dd9eb071ff65a9745edd8b516e1c56df1"
+      "blob": "c599b9ecfb83b92a3b27fce23bd49975185b7372",
+      "bytes": 27740,
+      "sha256": "b4d2fe9ee4b73aaad715fbcd6b25d03e0a64329a0b27005bef4f34002c0893a9"
     },
     {
       "path": "denovo/apps/web/e2e/add-ons.spec.ts",
@@ -1176,9 +1176,9 @@
     {
       "path": "denovo/packages/sim/test/addon-trees.test.ts",
       "mode": "100644",
-      "blob": "a81f1eff08edcb828999001660a241cb1f168821",
-      "bytes": 19820,
-      "sha256": "6bf716ba8b72296631216a9163b202dd7842e67cdf5116980e4dfae069b5cb58"
+      "blob": "f144e81fb406e056dc9a822c40aabf279cf815b0",
+      "bytes": 19833,
+      "sha256": "3ce60a5d7a6822d04f4ae5d2d78b591a72d0269a7844448911d8229a6d9ad401"
     },
     {
       "path": "denovo/packages/sim/test/break-even.test.ts",
@@ -1288,9 +1288,9 @@
     {
       "path": "denovo/packages/sim/test/restart.test.ts",
       "mode": "100644",
-      "blob": "7f85f704bbb016cfdb87ffaae1251e911dca9f24",
+      "blob": "72dd3291a45adb1ae93fd124af8f744f852554e1",
       "bytes": 11921,
-      "sha256": "020949926918fcf7e32f2a273e5e012b203a51fab54cb9b91ff92e7537f14b93"
+      "sha256": "35debb125f0f4b2e77c9eb5170a849c182749c075db29d76d0ae090822dd8651"
     },
     {
       "path": "denovo/packages/sim/test/service-lane.test.ts",
@@ -7868,6 +7868,13 @@
       "sha256": "1f447c653613fa3fddd8d1670cda5cdb6f7cb926945ab19d382f1131b7588202"
     },
     {
+      "path": "s35-AD-corrections-2b-2.md",
+      "mode": "100644",
+      "blob": "b00ae144428d4bdbb63a5650a484cd1073ef179d",
+      "bytes": 3345,
+      "sha256": "dc196113bbc87a63d5672923da418509a248371437949e3657c94ab5de745572"
+    },
+    {
       "path": "s35-AD-corrections-2b.md",
       "mode": "100644",
       "blob": "321476e0fb2c116fd500bda29724cacef7bf90c2",
@@ -8830,8 +8837,8 @@
     "ciCheck": null,
     "nextAction": "Round 2, the last: B3's builder R1 to R6, L3, L4, L6; B2b's builder L1, L2, L5 (done: its four of recheck 1). Then the fixes are seen again by reviewer 2 (R1 to R6), the last reviewer (L1 to L6), chain, records (drafts s35-draft-*), commit"
   },
-  "parent": "472b5fa9359e736f4c9d252f4b909623998801a0",
+  "parent": "30c5331a59e126d3e81fc7f60fd35559139d83de",
   "event": "save",
-  "nonce": "28d52dc1-fcf5-48c7-b339-e18abe8398f6",
-  "recordedAt": "2026-12-26T18:44:55.426Z"
+  "nonce": "8a8ff09a-b390-47d1-b5f6-b1842d35d73d",
+  "recordedAt": "2026-12-26T18:49:11.894Z"
 }

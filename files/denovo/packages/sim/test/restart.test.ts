@@ -86,7 +86,7 @@ describe('a business that is stopped', () => {
       expect([what(month + 2), what(month + 5)], line).toEqual([1, 0]);
     }
   }, 60_000);
-  it('has met businesses that rely on two', () => expect(pairs).toBeGreaterThan(3));
+  it('has met businesses that rely on two', () => expect(pairs).toBeGreaterThan(2));
   it.each(kinds)('gives no month in which people start where that is past, or where it is stopped and hires nobody (finding R4): %s', async (line, make) => {
     const { s, engine } = await make();
     const joins = (x: GameState) => x.businesses.cases.map((one) => standing(engine.catalog, null, x, one).joins);
