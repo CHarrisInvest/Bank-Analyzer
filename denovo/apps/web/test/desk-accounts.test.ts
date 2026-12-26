@@ -93,19 +93,25 @@ describe('what a page has left before tax', () => {
     const setup = (month: number) => (line === 'trust' ? s.businesses.cases.filter((one) => one.id !== id && need(s.entityBooks?.services?.desks[0]).fiduciary?.some((f) => f.id === one.id && f.paid === month)).length * 100_000 : 0);
     check();
     const at = s.meta.monthIndex;
+    let handed = false;
     expect(engine.submitDecisions(s, { business: { action: 'runoff', ...order(id, s) } })).toMatchObject({ ok: true });
     on(s, 1);
     for (let month = 0; month < 7; month++) {
       const v = view();
       // Those who are left are handed on, at the price the page names.
-      if (month === 3 && 'handing' in v && v.handing !== null && typeof v.handing === 'object' && v.handing.why === null) {
-        const { key, cost } = v.handing;
+      if (month >= 3 && !handed && 'handing' in v && v.handing !== null && typeof v.handing === 'object' && v.handing.why === null) {
+        const { key, cost, clients } = v.handing;
+        // For everybody who is left, a part of one counted as one; at the usual price of winning one.
+        expect([clients, cost]).toEqual([need((v.months as readonly ClientMonth[]).at(-1)).clients, Math.ceil(clients) * (key === 'agencyTransfer' ? bankConfig.agency.study.replacement : bankConfig.trust.referralCost)]);
+        expect(clients % 1).not.toBe(0);
+        handed = true;
         signDesk(s, { [key]: { action: 'transfer', ...order(id, s), counterparty: 'Another company', cost, clientConsent: true, successorQualified: true } });
         on(s, 1);
         expect(need(s.entityBooks?.services?.desks.find((d) => d.id === id)?.history.at(-1)).handoff?.cost).toBe(cost);
       } else on(s, 1);
       check();
     }
+    if (['trust', 'privateBanking', 'agency', 'outside'].includes(name)) expect(handed).toBe(true);
     expect(need(shown(view()).results.at(-1)).month).toBeGreaterThanOrEqual(at + 6);
   }, 60_000);
 });

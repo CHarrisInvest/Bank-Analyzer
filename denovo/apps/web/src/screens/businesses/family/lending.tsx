@@ -290,12 +290,14 @@ export function MortgagePanels({ business, now }: FamilyProps) {
             <Figure label="Rate on 30-year mortgages" value={share(view.rate, 2)}>
               {rateText(view)}
             </Figure>
-            <Figure label="Part of them sold" value={share(view.sold)}>
-              <span>
-                {`${salesText(view)} `}
-                <Link to={SALES}>Go to Loan sales</Link>
-              </span>
-            </Figure>
+            {view.winding ? null : (
+              <Figure label="Part of them sold" value={share(view.sold)}>
+                <span>
+                  {`${salesText(view)} `}
+                  <Link to={SALES}>Go to Loan sales</Link>
+                </span>
+              </Figure>
+            )}
             {answers ? (
               <Figure label="May have to buy back" value={short(answers.par)}>
                 {answersText(answers, now)}
