@@ -2,15 +2,22 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1127,
+  "sequence": 1128,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-26T00:27:28.399Z"
+    "heartbeat": "2026-12-26T00:28:38.757Z"
   },
   "base": "ff19040720e0e5f45a95ecc6f028a99a3c8effe5",
-  "candidate": "724b2ef89f0fa133a4f3a4e9b6da2ee790959183",
+  "candidate": "22354d1bf087451c5a63edbf19a13d6a71e415e6",
   "files": [
+    {
+      "path": "denovo/README.md",
+      "mode": "100644",
+      "blob": "4791f4a03a922c430056652ea68ec3c79d5a919e",
+      "bytes": 642498,
+      "sha256": "8136e7cb5c98199389c0a597bcf9dc5f44c12564d5b13fa6b249e7dbea8eb2ed"
+    },
     {
       "path": "denovo/packages/data-schema/src/save.ts",
       "mode": "100644",
@@ -502,11 +509,46 @@
       "sha256": "20d0bef8cfbedbf2bf770dcf5548a7dc3e9f347cf1d1a9cb24edd107122dc911"
     },
     {
+      "path": "docs/spec/06_entities_accounting_reporting.md",
+      "mode": "100644",
+      "blob": "d845aaa6c83be1e69e829ef1248581d33f9f1f37",
+      "bytes": 25134,
+      "sha256": "f38cd209c1d00ee7bd93c248ef7bda3fdd18cd9d67dd94fa8567fc489153d599"
+    },
+    {
+      "path": "docs/spec/07_lending_and_credit.md",
+      "mode": "100644",
+      "blob": "d9c6d371337ce768c8720ee496385f3927aff268",
+      "bytes": 26531,
+      "sha256": "03a28c937399d7023ee750248b5b0dfa0e68cd7b614f11d4eea832ac8130ad45"
+    },
+    {
+      "path": "docs/spec/10_capital_and_regulation.md",
+      "mode": "100644",
+      "blob": "1fcdaf0783ba4e8ce85ba8e47d0c89c0d122f168",
+      "bytes": 34943,
+      "sha256": "11a323e1432e49ae853262199e8d7af557ad5d69a187510fad141c39129beb76"
+    },
+    {
+      "path": "docs/spec/24_design_decisions_and_realism_notes.md",
+      "mode": "100644",
+      "blob": "eb32552305a37ef21f1be0aa603bfa6b23d63292",
+      "bytes": 1209442,
+      "sha256": "2f75b99305029127f0831acf8848ff9ac5fb5290a57dadee02e366c343afa205"
+    },
+    {
+      "path": "docs/spec/OWNER_DECISIONS.md",
+      "mode": "100644",
+      "blob": "0d827efb393e0e28afad0f73b40bb1df0c53ea48",
+      "bytes": 673523,
+      "sha256": "d37fa0d03b05c3ae24165f12b82b45d234e2406b45af3dec1366b41b44c931b8"
+    },
+    {
       "path": "docs/spec/STATUS.md",
       "mode": "100644",
-      "blob": "3e1542c63f332a5644d6124edf30dcf6f3a4a0bd",
-      "bytes": 340905,
-      "sha256": "3e3f838e1281304804926b5ecabdf0b4f4babbe3971859442b7759e8dab559b4"
+      "blob": "44504527475b1f2f38129d4c3605db2755810fc3",
+      "bytes": 344242,
+      "sha256": "76d9f0d053bf1259db6f8bb3b26b2cef4868148f60cb9b4fc8a59d17f2706389"
     }
   ],
   "evidence": [
@@ -6718,8 +6760,8 @@
     "ciCheck": null,
     "nextAction": "Part 1 (four repairs): speed test, records; join the rest; one full review; two commits; then STOP. Stage 35 is not begun (the owner)."
   },
-  "parent": "91345b16467f9a733f2e07bebf1bd2d1f55a931f",
+  "parent": "580e06b65410079db79f324bb98c3285b1bf2fc3",
   "event": "save",
-  "nonce": "ea864cda-068f-4780-821e-56099f329b67",
-  "recordedAt": "2026-12-26T00:27:28.399Z"
+  "nonce": "25435bb7-faa5-45e6-9e57-63559a537b80",
+  "recordedAt": "2026-12-26T00:28:38.757Z"
 }
