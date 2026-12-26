@@ -1,0 +1,14 @@
+month 12: assets $193.7M, parent’s cash $0.0M, equipment building
+month 24: assets $233.2M, parent’s cash $25.1M, settlement review, ria review, processing building, muniDealerCompany review, customerSwaps building, equipment effective*
+at month 30: a month 934 ms, the slowest of 24 1568 ms (budget 1500); a forecast of 24 months 313 ms (budget 150); the save 26.17 MB (budget 40)
+forecast of month 21 beside the year played: assets $250.0M beside $272.3M, deposits $91.6M beside $77.2M, income $3.54M beside $2.45M
+month 36: assets $293.4M, parent’s cash $42.9M, cdcCompany effective*, settlement effective*, ria effective, agency building, insurer review, processing effective, muniDealerCompany effective, customerSwaps effective*, equipment effective*
+month 48: assets $301.7M, parent’s cash $30.8M, cdcCompany effective*, settlement effective*, ria effective*, agency effective*, insurer effective*, processing effective*, muniDealerCompany effective*, customerSwaps effective*, equipment effective*
+BAD long-run seed 1 month 52: InvariantError: 1 invariant failure at month 52:
+  - [bank.books-tie-to-ledger] Long Run Bank: loans kept one by one are 145091926 cents of a construction_1to4 cohort that has 12090994 paying
+    at assertInvariants (/tmp/claude-0/s/672673455311/scratchpad/side/time33/denovo/packages/sim/src/core/invariants.ts:43:34)
+    at Object.advanceMonth (/tmp/claude-0/s/672673455311/scratchpad/side/time33/denovo/packages/sim/src/core/tick.ts:140:36)
+    at advanceLoanMonth (/tmp/claude-0/s/672673455311/scratchpad/side/time33/denovo/packages/sim/src/game/loan-attempt.ts:505:56)
+    at Object.advanceMonth (/tmp/claude-0/s/672673455311/scratchpad/side/time33/denovo/packages/sim/src/game/loop.ts:551:20)
+ 
+PLAY long-run seed 1: 52 of 60 months, active, 9 lines opened, 1 bad {"ok ceiling on loans to deposits":1,"ok holding company":1,"no holding company":1,"no launch agency":6,"ok launch customerSwaps":2,"no launch cdcCompany":4,"no launch insurer":6,"ok launch equipment":1,"no launch settlement":3,"no launch processing":3,"no financial holding company":7,"no launch ria":3,"no launch muniDealerCompany":3,"no launch customerSwaps":1,"ok renew":9,"ok shares":2,"money signed":16,"ok launch settlement":1,"ok launch processing":1,"ok launch ria":1,"ok launch muniDealerCompany":1,"ok launch cdcCompany":1,"ok financial holding company":1,"ok launch agency":1,"ok launch insurer":1,"no restart":4,"ok restart":3}

@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1147,
+  "sequence": 1148,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-26T02:51:13.473Z"
+    "heartbeat": "2026-12-26T02:52:20.907Z"
   },
   "base": "ff19040720e0e5f45a95ecc6f028a99a3c8effe5",
   "candidate": "2ec58c38a4e985f810d971faeac9d4b8877dbe1f",
@@ -6202,6 +6202,34 @@
       "sha256": "88c08a6eb9bc4354daac4626f9b795d1826c245416931d37ccd4790eba554ff0"
     },
     {
+      "path": "s34-long-time33.txt",
+      "mode": "100644",
+      "blob": "1fdcc1e72ea77605ebbd5d30fa2875e78ceb47bc",
+      "bytes": 2455,
+      "sha256": "4d2f5e9b42ca4e27b6230da12f3b16f15dfd06593d921cf007621c9ca43b4d77"
+    },
+    {
+      "path": "s34-long-timep1.txt",
+      "mode": "100644",
+      "blob": "1285aadd23ae5347abcdd19cef2d5a67e444af2b",
+      "bytes": 2258,
+      "sha256": "0317571146d2884d51af40ec47a04e51ed0ace2c42e376494574ecb4449df89c"
+    },
+    {
+      "path": "s34-long-w34n.txt",
+      "mode": "100644",
+      "blob": "68bf2a9f8fa689efd2c360dc7fe9c3bafa3ad684",
+      "bytes": 2258,
+      "sha256": "e716d4190f9965455806b19adac633167cebd1959ed8e91de1456c962ccea32c"
+    },
+    {
+      "path": "s34-nine-lines-speed.md",
+      "mode": "100644",
+      "blob": "68db19271d26ae1b03d1ccf5b25481a3455a67fb",
+      "bytes": 756,
+      "sha256": "26d1358bfc5463dea40125166e109ab8a6ff2f8408a3357a3ee19b70673fd5b5"
+    },
+    {
       "path": "s34-p1-b.patch.txt",
       "mode": "100644",
       "blob": "a7f7df7b20462f7b554804483373b5ae8e4b5fd0",
@@ -6919,7 +6947,9 @@
       "Stage 34, U4: a swap dealer draws its own default (swaps.ts 306-316) and may fail again as a supplier: customerSwaps and swapOffice belong in OWN_DRAW (shocks/companies.ts), or two events by a decision; from the last review of Stage 33.",
       "Stage 35, from the last review of Stage 33: test on the screens what the player is shown while a company is down (views and restart checks that ask `interrupted`).",
       "Before the owner, asked 26 December 2026 about 00:05 UTC: may the four repairs of Stage 34 reset the 86 recorded hashes of save.test.ts and economy-game.test.ts (all pass on Stage 33, all move by repairs 1 and 2; old, +1, +2 and final kept in s34-p1-golden-on-33.txt)?",
-      "Phase 12, from R1 of Stage 34: a failed bank's trading book goes to the buyer of its deposits alone while its trading income ends; hand both over or neither."
+      "Phase 12, from R1 of Stage 34: a failed bank's trading book goes to the buyer of its deposits alone while its trading income ends; hand both over or neither.",
+      "For the owner and Stage 36: with nine lines at work a forecast takes 475 to 534 ms (budget 150) and a month 1.8 s (budget 1.5); inherited, not moved by Stage 34; the chain times the standard bank alone (s34-nine-lines-speed.md).",
+      "The owner's, later: a wound-down company's last money waits while the holding company is restricted (43 months in one game); a group of nine lines loses its financial holding company standing after some six years, which suspends insurer and agency."
     ],
     "blockers": [],
     "wholeStagePass": false,
@@ -6928,8 +6958,8 @@
     "ciCheck": null,
     "nextAction": "Two reviewers; GitHub; the owner on the older tests; one batch of corrections; fresh last review; final checks; two commits; STOP. Stage 35 is not begun."
   },
-  "parent": "321517c8168f8031ad9581322a8fcb5c40c20bcf",
+  "parent": "1bcb88dad7d65611236cf09e0123dc1aeb8b7903",
   "event": "save",
-  "nonce": "dbb197a7-d013-4f1a-8a1a-74ad707ac28e",
-  "recordedAt": "2026-12-26T02:51:13.473Z"
+  "nonce": "10dda93e-1ab7-4aea-84c8-d95d8f26d748",
+  "recordedAt": "2026-12-26T02:52:20.907Z"
 }

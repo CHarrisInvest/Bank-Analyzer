@@ -1,0 +1,3 @@
+# The speed of a group with nine lines at work, supplied data, 26 December 2026, on the coordinator's machine, one game after the other
+long-run.mts, seed 1. At month 30 (four to six lines): a forecast of 24 months 313 ms on Stage 33 (ff190407), 294 with part 1, 297 with the rest; a month 934, 989, 954. At month 60 (nine lines): Stage 33 stops in month 52 by the construction-loan fault that part 1 mends; part 1 475 ms and 1,831 ms a month; the rest 485 and 1,822; save 27.5 and 28.0 MB. A second run of the rest: 534 and 1,791.
+So Stage 34 does not cause it (+2%). The budgets, 150 ms and 1,500 ms, are held on the standard bank, which opens no line; with nine lines both are passed (225 and 2,250 are what a stage allows). For the owner and Stage 36.
