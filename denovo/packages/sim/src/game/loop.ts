@@ -967,7 +967,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
         settings.loanActions.some(o=>['sell','participate','restructure'].includes(o.action)&&state.bank.loans.material.loans.some(l=>l.id===o.loan&&l.sbaSold)))
         return {ok:false,issues:[{control:'sba.retained',code:'notAllowed'}]};
       if(settings.poolSales.some(o=>[patch.securitization?.issue?.product,...(state.entityBooks?.trusts??[]).map(d=>d.pending?.issue?.product)].includes(catalog.loans[o.product]?.id)))
-        return {ok:false,issues:[{control:'securitization',code:'notAllowed'}]};
+        return refused('securitization','Loans of one kind are sold whole or in an issue, and not both in one month. Withdraw one of the two.');
       const barred = patch.loanActions && loanOrderIssue(catalog, state, settings.loanActions);
       if (barred) return { ok: false, issues: [barred] };
       startFromLastDecided(catalog, state.settings, settings, patch, state.decisions);
