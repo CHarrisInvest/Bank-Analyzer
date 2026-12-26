@@ -1,0 +1,44 @@
+run 52001027033	completed	failure
+plan=success:3s examples (0)=success:178s static (typecheck)=success:64s examples (2)=success:194s static (lint)=success:41s static (list)=success:405s chain (e2e3of4)=success:216s examples (1)=success:204s chain (web-build)=success:35s chain (e2e2of4)=success:234s chain (e2e4of4)=success:266s unit (8)=success:344s unit (1)=success:407s unit (5)=success:424s unit (4)=failure:607s unit (7)=failure:477s chain (e2e1of4)=failure:223s unit (6)=success:333s unit (2)=success:411s unit (3)=success:383s chain (browser-list)=success:45s errors=skipped:0s play=skipped:-1s summary=failure:20s
+wall 646 s
+SUITE 941524543ee841423835daa8c60bcb585cf97e1e Stage 35, E4 and E5 joined
+TESTS 9425 in 449 files, passed 9423, failed 2 (0 expected), not run exactly once 0
+FAILED apps/web/test/performance.test.tsx: the parts of the company as the screen has them > were of every kind there is, but the channel of home loans, which these banks do not make for sale 
+   AssertionError: expected [ 'book', 'business', 'channel', …(7) ] to deeply equal [ 'book', 'business', 'company', …(6) ]
+    at /home/runner/work/Bank-Analyzer/Bank-Analyzer/denovo/apps/web/test/performance.test.tsx:55:30
+    at file:///home/runner/work/Bank-Analyzer/Bank-Analyzer/denovo/node_modules/.pnpm/vitest@5.1.2_@types+node@24.19.4_jsdom@31.0.1_vite@8.4.1_@types+node@24.19.4_esbuild@0.28.2_tsx@4.23.15_/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:1695:35
+    at file:///home/runner/work
+FAILED packages/sim/test/family-capital-markets.test.ts: the team of a launch > costs what the desk then pays, with an outside dealer or without one 
+   AssertionError: expected { family: 'lending', …(7) } to be null
+    at /home/runner/work/Bank-Analyzer/Bank-Analyzer/denovo/packages/sim/test/family-capital-markets.test.ts:165:85
+    at file:///home/runner/work/Bank-Analyzer/Bank-Analyzer/denovo/node_modules/.pnpm/vitest@5.1.2_@types+node@24.19.4_jsdom@31.0.1_vite@8.4.1_@types+node@24.19.4_esbuild@0.28.2_tsx@4.23.15_/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:1695:35
+    at file:///home/runner/work/Bank-Analyzer/Bank-Analyzer/denovo/node_m
+SLOWEST 50.8s r are refused for cause > of a group with companies at work, one approved and one proposed | 47.3s ver signed it, in every order of signing: closed, with its price asked and money beside it | 31.7s lone and beside its closing, its sale and its money: > an insurer and a processing company | 28.8s growth, a price asked for it, its closing, its first boxes, and the way overhead is shared | 28.0s ery month of years of storms, goes on as it would have, and keeps no more than three years | 27.8s efused for cause > of a treasury desk with its services, run by hand and by rules by turns | 24.1s ned it: > one order of a batch of the group’s money, or all of it, and the books it opened
+JOB plan success
+JOB static success
+JOB unit failure
+JOB examples success
+JOB play skipped
+JOB errors skipped
+JOB chain failure
+TESTS browser 181 of 181, passed 180, each once: false
+RESULT FAIL
+CHAINLINE e2e3of4 45 passed (3.1m)
+CHAIN e2e3of4 ok exit 0 187 s, 0 marked: pnpm e2e --shard=3/4 --reporter=list,json
+CHAIN web-build ok exit 0 3 s, 0 marked: pnpm web:build
+CHAINLINE e2e2of4 45 passed (3.5m)
+CHAIN e2e2of4 ok exit 0 212 s, 0 marked: pnpm e2e --shard=2/4 --reporter=list,json
+CHAINLINE e2e4of4 45 passed (4.0m)
+CHAIN e2e4of4 ok exit 0 242 s, 0 marked: pnpm e2e --shard=4/4 --reporter=list,json
+CHAINLINE e2e1of4 Error: expect(locator).toHaveCount(expected) failed
+CHAINLINE e2e1of4 1 failed
+CHAINLINE e2e1of4 45 passed (3.3m)
+CHAIN e2e1of4 FAIL exit 1 200 s, 0 marked: pnpm e2e --shard=1/4 --reporter=list,json
+CHAINMARK browser-list clients.spec.ts:46:1 › merchant companies of the bank and of the holding company pass on card sales, and one hands its merchants over
+CHAINMARK browser-list sponsor.spec.ts:22:1 › bids for a program within what its company takes, spends on finding customers, ends a program and hands one over
+CHAIN browser-list ok exit 0 17 s, 2 marked: pnpm --filter @denovo/web exec playwright test --list --reporter=json
+ Post job cleanup.
+ [command]/usr/bin/git version
+ EXAMPLE wealth-example only empty rows {"zeroRows":0,"zeroKeys":0,"named":3}
+ EXAMPLE trust-example only empty rows {"zeroRows":0,"zeroKeys":0,"named":1}
+ EXAMPLE dealer-example only empty rows {"zeroRows":0,"zeroKeys":0,"named":1}
