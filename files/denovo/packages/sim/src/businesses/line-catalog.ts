@@ -4,7 +4,7 @@
  * A way is open where the game would take its launch on the proposed terms: the launch is tried on a copy, and nothing of the
  * game is changed. A purchase opens nothing (9.P1a), so a line is open only by another way.
  */
-import type { AuthorityProfile, BusinessTerms } from '@denovo/config';
+import { bankingLine, type AuthorityProfile, type BusinessTerms } from '@denovo/config';
 import type { Catalog } from '../bank/catalog';
 import { totalAssets } from '../bank/measures';
 import { restrictionsOf } from '../game/enforcement';
@@ -32,6 +32,10 @@ export interface CatalogWay {
   /** What setting it up costs, and the share of its income the bank keeps. Cents. */
   readonly setup: number;
   readonly share: number;
+  /** People it opens with, beside those who support them; none of its own with a partner. */
+  readonly team: number;
+  /** The least its owner must put in and keep there, by its license or its registration, beside the setup. Cents. */
+  readonly capital: number;
   readonly reviews: readonly CatalogReview[];
   /** Months of setting up once the last review is answered, and from signing to opening. */
   readonly build: number;
@@ -69,6 +73,7 @@ function wayOf(c: Catalog, regional: RegionalModel | null, s: GameState, p: Auth
   const { filings, earliest } = schedule(c, p, terms, month, extended), answered = Math.max(month, ...filings.map((x) => x.due));
   return {
     mode, proposal: mode === 'buy', open: !bars.length, bars, setup: exposure(route), share: route.mode === 'partner' ? route.bankShare : 1,
+    team: 'producers' in route ? route.producers : 0, capital: terms.insurer ? c.config.insurer.license.surplus : terms.wealth?.dealer || terms.line === bankingLine ? c.config.dealer.minimum : 0,
     reviews: filings.map((x) => ({ kind: x.kind, months: x.due - month, cost: Math.round(x.cost * 100) })),
     build: earliest - answered, months: earliest - month, renewal: earliest - month >= c.config.governance.expires,
   };

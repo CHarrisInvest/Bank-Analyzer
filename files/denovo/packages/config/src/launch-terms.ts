@@ -44,7 +44,7 @@ export const launchTermsSchema = versioned(1, {
   const placed = groups.flatMap((group) => group.lines);
   for (const { id, modes } of authority.profiles) {
     const group = groups.find((one) => one.lines.includes(id));
-    const has = !!group && !!group.partner === modes.includes('partner') && !!group.own === (modes.includes('build') || modes.includes('liftout'));
+    const has = !!group && (!modes.includes('partner') || !!group.partner) && (!!group.own || !(modes.includes('build') || modes.includes('liftout')));
     if (!has || placed.filter((other) => other === id).length !== 1) ctx.addIssue({ code: 'custom', message: `${id} needs the terms of each of its ways, once` });
   }
   for (const id of placed) if (!authority.profiles.some((profile) => profile.id === id)) ctx.addIssue({ code: 'custom', message: `${id} is no line of business` });

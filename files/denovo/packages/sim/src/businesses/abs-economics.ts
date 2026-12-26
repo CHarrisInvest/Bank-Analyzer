@@ -8,7 +8,8 @@ export interface Resources {cash:number;capital:number;setup:number;shared:numbe
 // tax benefit, leverage, automatic repeat order or reinvestment of FTP.
 // `share`: what the bank keeps of a gain where a partner arranges the sale,
 // paid in cash as the desk's month pays it. A loss is the bank's alone.
-export function economics(q:Rules,kind:PoolClass,coupon:number,stress:number,r:Resources,share=1){
+// `paths`: whether the ramps are followed too, which are most of the work.
+export function economics(q:Rules,kind:PoolClass,coupon:number,stress:number,r:Resources,{share=1,paths=true}:{share?:number;paths?:boolean}={}){
  const a=q.study,market={base:a.base,stress,noise:0};
  const physical=a.seats*q.capacity;
 
@@ -104,6 +105,6 @@ export function economics(q:Rules,kind:PoolClass,coupon:number,stress:number,r:R
  return {kind,coupon,stress,physical,resources:r,binding,fundable:size,attempt:point(size),attainable,attainablePoint:point(attainable),best,crossings,
   // Retain the original ordinary high-coupon targets for a fixed-size comparison
   // even when the corrected optimal size falls to zero.
-  comparison:coupon===a.coupon[2]&&stress===1?a.ramp.map(m=>ramp(m,physical)):[],
-  points,ramps:a.ramp.flatMap(m=>[size,best.amount].map(v=>ramp(m,v)))};
+  comparison:paths&&coupon===a.coupon[2]&&stress===1?a.ramp.map(m=>ramp(m,physical)):[],
+  points,ramps:(paths?a.ramp:[]).flatMap(m=>[size,best.amount].map(v=>ramp(m,v)))};
 }

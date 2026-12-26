@@ -123,13 +123,13 @@ export function treasuryStudy(c: Catalog) {
 /**
  * One service of the desk by itself, before it is launched: what the study's desk earns with it less what it earns without
  * it, at the study's own base (small customers, fees alone, whatever their deposits earn beside them). `share` is what the
- * bank keeps of its fees, `capacity` how many customers those who run it can serve, and `setup` and `ramp` its launch's.
+ * bank keeps of its fees and `capacity` how many customers those who run it can serve.
  */
-export function moduleStudy(c: Catalog, id: TreasuryModule, x: { readonly share: number; readonly capacity: number; readonly setup: number; readonly ramp: number }, stress: boolean) {
+export function moduleStudy(c: Catalog, id: TreasuryModule, x: { readonly share: number; readonly capacity: number }, stress: boolean) {
   const { service, treasury: q, profit } = c.config;
   const at = (modules: readonly TreasuryModule[]) => budget(c, { partner: false, middle: 0, rate: Number(q.study.rates[0]), destination: 'repo', stress, price: 'standard', modules, share: x.share });
   const alone = at([]), added = at([id]), capacity = Math.floor(x.capacity * (stress ? q.shockCapacity : 1));
-  return sweep(service, service.pools.treasury, { ...added.model, capacity, upfront: x.setup, ramp: x.ramp }, 'standard', added.cost, q.study.months, stress ? profit.stressVolume : 1, (n) => added.month(n) - alone.month(n));
+  return sweep(service, service.pools.treasury, { ...added.model, capacity }, 'standard', added.cost, q.study.months, stress ? profit.stressVolume : 1, (n) => added.month(n) - alone.month(n));
 }
 
 // Live desk sensitivity at its actual paid mix, overhead, signed terms
