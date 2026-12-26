@@ -1,22 +1,24 @@
 import type {BusinessCase} from '@denovo/config';
 import type {Catalog} from '../bank/catalog';
 import type {GameState} from '../game/state';
-import {wouldStop as communityStops} from './community';
-import {wouldStop as underwritersStop} from './capital-markets';
+import {stopsOf as communityStops} from './community';
+import {stopsOf as underwritersStop} from './capital-markets';
 import {servicesBehind} from './data-services';
-import {wouldStop as insurerStops} from './insurer';
-import {wouldStop as trustsStop} from './securitization';
+import {found,type Finding} from './findings';
+import {stopsOf as insurerStops} from './insurer';
+import {stopsOf as trustsStop} from './securitization';
 import {profile} from './powers';
-import {wouldStop as swapsStop} from './swaps';
-import {wouldStop as syndicationsStop} from './syndications';
-import {wouldStop as closingsStop} from './title-company';
+import {stopsOf as swapsStop} from './swaps';
+import {stopsOf as syndicationsStop} from './syndications';
+import {stopsOf as closingsStop} from './title-company';
 
-/** Whether the coming lock is bound to stop a business from taking anything on, by what is known and signed now: each line's own rule, the one its lock asks. */
-export function wouldStop(c:Catalog,s:GameState,b:Pick<BusinessCase,'id'|'terms'>):boolean{
+/** What is bound to stop a business from taking anything on at the coming lock, by what is known and signed now: each line's own rule, the one its lock asks. */
+export function stopsOf(c:Catalog,s:GameState,b:Pick<BusinessCase,'id'|'terms'>):Finding[]{
  const {terms:t,id}=b;
- return !!t.community&&communityStops(c,s,id)||!!t.underwriter&&underwritersStop(c,s,id)||!!t.insurer&&insurerStops(c,s,id)||!!t.arranger&&trustsStop(c,s,id)||
-  !!t.swap&&swapsStop(c,s,id)||!!t.syndication&&syndicationsStop(c,s,id)||!!t.titleCompany&&closingsStop(c,s,id)||!!t.dataServices&&servicesBehind(s,id);
+ return [...new Set([...(t.community?communityStops(c,s,id):[]),...(t.underwriter?underwritersStop(c,s,id):[]),...(t.insurer?insurerStops(c,s,id):[]),...(t.arranger?trustsStop(c,s,id):[]),
+  ...(t.swap?swapsStop(c,s,id):[]),...(t.syndication?syndicationsStop(c,s,id):[]),...(t.titleCompany?closingsStop(c,s,id):[]),...(t.dataServices?found({unpaid:servicesBehind(s,id)}):[])])];
 }
+export const wouldStop=(c:Catalog,s:GameState,b:Pick<BusinessCase,'id'|'terms'>):boolean=>stopsOf(c,s,b).length>0;
 /** What a desk is ordered to take on in the coming month: it is lost if the lock stops the desk. */
 function takesOn(s:GameState,id:number){
  const e=s.entityBooks,of=<T extends {id:number}>(xs:T[]|undefined)=>xs?.find(d=>d.id===id);

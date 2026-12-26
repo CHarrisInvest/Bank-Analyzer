@@ -27,7 +27,7 @@ import {allocate,unpack} from './profit';
 /** Where the company would stand. Cents: what the group can spare in cash and in regulatory capital, a month's shared costs, the setup, and the share of customers who change companies in a year. */
 export interface Resources {readonly cash:number;readonly headroom:number;readonly shared:number;readonly setup:number;readonly changing:number;readonly rates:MarketRates}
 /** One case: the price, the customers who come against what the agents bring, the storms (how many a year, and the share of the business each strikes), the teams, and the adverse case. `bare` buys no cover. */
-export interface InsurerQuote {readonly price:InsurancePrice;readonly volume:number;readonly storms:readonly [number,number];readonly teams:number;readonly stress:boolean;readonly bare?:boolean}
+export interface InsurerQuote {readonly price:InsurancePrice;readonly volume:number;readonly storms:readonly [number,number];readonly teams:number;readonly stress:boolean;readonly bare?:boolean;/** A lead insurer's part of its agencies that sell for the company, whose officers and underwriters are then the lead's and whose systems cost less (`costOf`, `reachOf`). */readonly share?:number}
 /** One policy by the months since it was written: what it leaves, what is held for it, and how much of it is still in force. */
 export interface Unit {readonly premium:number;readonly flow:readonly number[];readonly held:readonly number[];readonly force:readonly number[];readonly due:number;readonly reserves:readonly [number,number];readonly storm:StormCost}
 /** Shares of a year's property premium at standard rates: what storms cost, what the cover bears and asks, the storm of a hundred years, and what of it is kept. */
@@ -70,8 +70,8 @@ const total=(xs:readonly number[])=>xs.reduce((n,x)=>n+x,0);
 /** The study at one quote: the year at every size and each change of sign along it, with the teams given and with only as many as the size needs, and the path from the setup. */
 export function studyInsurer(c:Catalog,r:Resources,x:InsurerQuote){
  const {insurer:q,staffing}=c.config,{study}=q,yearly=studyYield(c,r.rates),u=follow(c,x,yearly),lived=total(u.force),{mix}=q.policies,own=study.invest.own??0;
- const ticket=ticketOf(c.config),wages=(teams:number)=>{const [officers,underwriters,adjusters]=insurerTeam(c,false,q.team.own[0],teams);return Math.round((officers*q.team.officer+underwriters*q.team.underwriter+adjusters*q.team.adjuster)*staffing.pay.loading/YEAR);};
- const month=(teams:number)=>wages(teams)+q.platform.own+q.review+r.shared,most=Math.max(...study.teams);
+ const ticket=ticketOf(c.config),wages=(teams:number)=>{const [officers,underwriters,adjusters]=insurerTeam(c,x.share!==undefined,(x.share===undefined?q.team.own:q.team.partner)[0],teams);return Math.round((officers*q.team.officer+underwriters*q.team.underwriter+adjusters*q.team.adjuster)*staffing.pay.loading/YEAR);};
+ const month=(teams:number)=>wages(teams)+(x.share===undefined?q.platform.own:q.platform.partner)+q.review+r.shared,most=Math.max(...study.teams);
  // Steady in size, a twelfth of a year's policies is written each month: what is open then is the sum over a policy's life.
  const unit=YEAR*total(u.flow)/lived,open=total(u.held)/lived;
  const position=(n:number)=>{
@@ -87,11 +87,11 @@ export function studyInsurer(c:Catalog,r:Resources,x:InsurerQuote){
  const stepped=Array.from({length:steps(most)+1},(_,k)=>{let teams=1;while(carries(teams)<k*study.step)teams++;return year(k*study.step,teams);});
  const turns=(xs:readonly number[])=>xs.flatMap((v,k)=>k&&Number(xs[k-1])>=0!==v>=0?[k*study.step]:[]);
  // Customers a month once its agencies are reached, and how many of a month's policies a year later write again.
- const come=x.teams*q.agents.own*q.agents.volume/ticket*(x.stress?study.quiet:1)*x.volume*r.changing/YEAR/q.agents.carriers*q.policies.offers[x.price];
+ const come=(x.share===undefined?x.teams*q.agents.own:q.agents.partner*x.share)*q.agents.volume/ticket*(x.stress?study.quiet:1)*x.volume*r.changing/YEAR/q.agents.carriers*q.policies.offers[x.price];
  const again=(c.config.agency.retention+q.policies.renewals[x.price])*(u.force.at(-1)??0);
  let afford=0;
  for(let k=0;k<=steps(most);k++)if(position(k*study.step).need<=r.headroom)afford=k*study.step;
- const bounds={team:x.teams*q.policies.team,demand:Math.floor(come/(1-again)*lived),capital:afford},available=Math.min(...Object.values(bounds)),lag=staffing.hiring.producerMonths;
+ const bounds={team:x.teams*q.policies.team,demand:Math.floor(come/(1-again)*lived),capital:afford},available=Math.min(...Object.values(bounds)),lag=x.share===undefined?staffing.hiring.producerMonths:0;
  const written:number[]=[0],inForce=(m:number)=>u.force.reduce((n,v,age)=>n+v*(written[m-age]??0),0);
  let value=-r.setup,trough=value,losses=0,lastLoss=0,capital=q.license.surplus+r.setup,given=q.license.surplus+r.setup;
  for(let m=1;m<=study.horizon;m++){

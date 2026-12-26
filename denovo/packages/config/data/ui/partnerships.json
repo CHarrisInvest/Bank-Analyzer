@@ -1,0 +1,155 @@
+{
+  "schemaVersion": 1,
+  "source": "What Businesses > Partnerships says of the agreements the bank and its group have with outside companies (Stage 35, C2). Which agreements there are, their dates, what they earned and what is open are the engine's (`businesses/partnerships.ts` of the simulation). Figures a config file holds are named by where they stand. The longest an agreement may be made to run is the longest the form of a launch takes, ten years.",
+  "longest": 120,
+  "kinds": {
+    "partner": {
+      "name": "Partner",
+      "does": "Runs the business with its own people and systems. The bank brings the customers and keeps a part of what they pay."
+    },
+    "broker": {
+      "name": "Outside broker",
+      "does": "Serves the clients the bank sends it, under its own license."
+    },
+    "cardIssuer": {
+      "name": "Card issuer",
+      "does": "Issues the cards in the bank’s name, owns the balances and bears their losses."
+    },
+    "cardProcessor": {
+      "name": "Card processor",
+      "does": "Runs the card accounts and approves each purchase."
+    },
+    "merchantProcessor": {
+      "name": "Card sale processor",
+      "does": "Processes the card sales of the merchants the business signs, and settles with them.",
+      "fails": "It may fail in any month. Its statement is then held and no card sale is processed, until the bank has checked the statement against its own records. The business is stopped and has to be started again."
+    },
+    "vendor": {
+      "name": "Equipment dealer",
+      "does": "Sends the customers who want equipment, and is paid for each lease."
+    },
+    "clearing": {
+      "name": "Clearing firm",
+      "does": "Settles the trades of the business and holds the securities until they are paid for."
+    },
+    "carrier": {
+      "name": "Insurance carrier",
+      "does": "Writes the policies the agency sells, bears their claims and pays the agency its commissions."
+    },
+    "secondCarrier": {
+      "name": "Second insurance carrier",
+      "does": "Writes a part of the new policies the agency sells, and all of them if the first carrier is gone."
+    },
+    "poolCompanies": {
+      "name": "Trustee, rating agency and backup servicer",
+      "does": "The trustee holds the loans that were sold for their investors, the rating agency grades the notes, and the backup servicer stands ready to collect the loans."
+    },
+    "swapDealer": {
+      "name": "Swap dealer",
+      "does": "Takes the other side of every swap signed with a customer, so that the bank carries no bet on rates.",
+      "fails": "It may fail in any month. The customers’ swaps then lose their other side, what the dealer owed on them may be lost in part, and no new swap can be signed under this agreement."
+    },
+    "panel": {
+      "name": "Panel of lenders",
+      "does": "Takes the parts of a large credit that the bank does not keep."
+    },
+    "communitySource": {
+      "name": "Community fund network",
+      "does": "Brings the community loans, deposits and shares of tax credit funds the business may take."
+    },
+    "titleInsurer": {
+      "name": "Title insurer",
+      "does": "Writes the title policies the company sells at a closing and bears their claims."
+    },
+    "licensor": {
+      "name": "Software licensor",
+      "does": "Licenses the software on which the company serves its client banks."
+    },
+    "stormCover": {
+      "name": "Reinsurer",
+      "does": "Bears what a storm costs the insurer over a first part, up to a limit.",
+      "fails": "It may fail in any month. What it owes on past storms is then lost, and new storms are the company’s own cost until other cover is signed."
+    },
+    "program": {
+      "name": "Program partner",
+      "does": "Offers accounts to its own customers under the bank’s charter. The bank holds their deposits and answers for how it is run.",
+      "fails": "It may fail in any month. The money of its accounts is then held until the bank has checked who owns it, and the accounts leave."
+    },
+    "lender": {
+      "name": "Lending partner",
+      "does": "Sends the bank loans it has found, and is paid for each. The loans are the bank’s own."
+    }
+  },
+  "programs": {
+    "wallet": "Digital wallets",
+    "prepaid": "Prepaid cards",
+    "payroll": "Payroll cards",
+    "hsa": "Health savings accounts"
+  },
+  "stages": {
+    "coming": "Signed, not at work yet",
+    "running": "In force",
+    "stopped": "Stopped",
+    "ending": "Ending"
+  },
+  "shares": {
+    "income": "The bank keeps {share} of what customers pay",
+    "spending": "The bank is paid {share} of what is spent on the cards",
+    "fees": "The partner keeps {share} of the fees",
+    "policies": "It writes {share} of the new policies",
+    "loans": "It is paid {share} of each loan",
+    "none": "No share: it is paid for its work, within the costs of the business"
+  },
+  "ends": {
+    "business": "It has no end of its own: it runs as long as the business does.",
+    "license": "It has no end of its own: it runs as long as the business does, whose license runs to {month}.",
+    "lender": "It has no end: it runs until the bank ends it on the page of lending programs.",
+    "stops": "The business then takes nothing new, and goes on serving the customers it has.",
+    "windsDown": "The company then leaves and the business winds down: it serves the customers it has until none is left.",
+    "another": "The other carrier then writes all of the new policies.",
+    "leaves": "Its accounts then leave the bank, most of them within a few months, and take their deposits with them.",
+    "uncovered": "Storms are then the company’s own cost, until new cover is signed."
+  },
+  "notice": {
+    "none": "None is agreed. The company does not leave before the end, but it may fail in any month.",
+    "own": "None is agreed. When it ends, its accounts leave over the months that follow.",
+    "lender": "None. The bank may end it in any month, and the loans already made stay.",
+    "cover": "None. It runs its year out.",
+    "steady": "None is agreed, and nothing in this game makes the company leave."
+  },
+  "renewals": {
+    "order": "An order in any month makes it longer on the same terms, with the same company. It costs nothing by itself.",
+    "started": "If the business has stopped by then, it must also be started again on its page.",
+    "atEnd": "It can be renewed only in the month it ends, on terms the partner accepts. It then runs {months:baas.term} more.",
+    "newCover": "It is not renewed. New cover can be bought for the insurer once this has ended, at the price of that day.",
+    "none": "It cannot be renewed.",
+    "again": "The business can be closed at any time, and once nothing of it is left the line can be started again on a new agreement.",
+    "once": "The bank may have this line once: when it has closed, it cannot be started again.",
+    "business": "There is nothing to renew."
+  },
+  "fails": {
+    "relied": "About {percent:shocks.suppliers.annual} of such companies fail in a year. The business then takes nothing new for {count:shocks.suppliers.months.0} to {months:shocks.suppliers.months.1}, until a successor takes the agreement over on the same terms.",
+    "none": "In this game it does not fail or leave by itself."
+  },
+  "restarts": {
+    "asks": "The business does not start again by itself: once the company is back, you order it on the page of the business.",
+    "itself": "The business takes up its work again by itself once the company is back."
+  },
+  "relied": {
+    "core": "The bank’s core system, on which every business runs",
+    "digital": "The bank’s digital banking",
+    "origination": "The bank’s loan origination system",
+    "costOnly": "No business stops for it. The bank pays once to work round it"
+  },
+  "offer": {
+    "program": "A partner asks the bank to carry its program. Your bid names a fee for each active account a month and the part of the fees the partner keeps.",
+    "asks": "It pays at most {fee} for each active account a month, and asks for at least {share} of the fees. A bid outside that is turned down.",
+    "states": "A bid states that the bank holds the accounts for their owners and keeps a record of each, so that deposit insurance counts for each owner.",
+    "brokered": "Its deposits count as brokered.",
+    "doubts": {
+      "brokered": "A bid would be turned down: these deposits count as brokered, and the bank may take none while it is short of capital.",
+      "full": "A bid would be turned down: the business carries as many programs as its agreement allows."
+    },
+    "lender": "It expects to send about {volume} of loans a month, and is paid {share} of each. It is answered on the page of lending programs, where its record is shown."
+  }
+}

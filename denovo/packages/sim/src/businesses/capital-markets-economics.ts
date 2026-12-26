@@ -17,7 +17,7 @@ import {spreadMultiple} from '../bank/securities-book';
 import {roundHalfAway as round} from '../core/money';
 import {MONTHS_PER_YEAR as YEAR} from '../core/time';
 import type {GameState} from '../game/state';
-import {activity,close,feeOf,held,marketYield,price,riskWeight,type Kind,type Mandate,type Position} from './capital-markets-book';
+import {activity,allotment,close,feeOf,held,marketYield,price,riskWeight,type Kind,type Mandate,type Position} from './capital-markets-book';
 import {payrollOf,type Desk} from './capital-markets';
 import {indication} from './economics';
 import {closing,figures,isBanking,kindActivity,type Market} from './investment-bank';
@@ -25,10 +25,10 @@ import {allocate,unpack} from './profit';
 
 /** Where the desk would sit. Cents and yearly rates; `capital` is what its house limits are shares of, `shared` a month's allocated costs, `funding` what it is charged for what it holds (nothing in a subsidiary, which has only its equity). */
 export interface Resources {readonly capital:number;readonly cash:number;readonly headroom:number;readonly shared:number;readonly setup:number;readonly funding:number;readonly rates:MarketRates}
-/** One case of catalog 33: the size of an issue, its spread and what investors leave of it. */
-export interface IssueQuote {readonly ticket:number;readonly spread:number;readonly unsold:number;readonly bankers:number;readonly stress:boolean}
+/** One case of catalog 33: the size of an issue, its spread and what investors leave of it. `share` is the desk's part of each mandate where a partner leads, whose fee, people and terms are then the partner's account's; the bank's own desk leaves it out. */
+export interface IssueQuote {readonly ticket:number;readonly spread:number;readonly unsold:number;readonly bankers:number;readonly stress:boolean;readonly share?:number}
 /** One case of catalog 32: mandates one banker hears of in a year, fees against the schedule, what investors leave. `only` keeps one kind of mandate. */
-export interface MandateQuote {readonly mandates:number;readonly fees:number;readonly unsold:number;readonly bankers:number;readonly stress:boolean;readonly only?:{kind:Kind;security:Security}}
+export interface MandateQuote {readonly mandates:number;readonly fees:number;readonly unsold:number;readonly bankers:number;readonly stress:boolean;readonly only?:{kind:Kind;security:Security};readonly share?:number}
 
 /** A mandate in months since its closing: what the desk earns of it, and what it still holds. `shock` is what the fall would take from one in the making and from what is held of the others at one a month; `places` how many months of the team it takes. */
 export interface Unit {readonly fee:number;readonly flow:readonly number[];readonly held:readonly number[];readonly bought:number;readonly shock:number;readonly rwa:number;readonly places:number}
@@ -39,20 +39,20 @@ export function still(c:Catalog,r:MarketRates,level:number,stress:number):Market
  return {...r,curveYields:r.curveYields.map(()=>level),creditSpread:calm+(stress-1)/c.config.sales.market.spreadSensitivity,equity:1};
 }
 /** One mandate from its closing to its end, worked by the desk's own month. */
-export function follow(c:Catalog,line:string,o:Omit<Mandate,'issuer'|'qualified'>,market:{rates:Market;fallen:Market},unsold:number,funding:number):Unit {
+export function follow(c:Catalog,line:string,o:Omit<Mandate,'issuer'|'qualified'>,market:{rates:Market;fallen:Market},unsold:number,funding:number,share=1):Unit {
  const {capitalMarkets:cm,investmentBank:ib}=c.config,{rates:r,fallen}=market,q=figures(c,line);
  // What investors leave at rest is the case's; stress adds what it adds in the game, in whole parts of a billion so that no bond is lost to the last bit of a sum.
  const place=<T extends {placed:number;stress:number}>(x:T)=>({...x,stress:0,placed:Math.max(0,Math.round(1e9*(1-unsold-x.stress*(spreadMultiple(c,r)-1)))/1e9)});
  const with_={...c,config:{...c.config,capitalMarkets:{...cm,distribution:place(cm.distribution)},
   investmentBank:{...ib,distribution:{bonds:place(ib.distribution.bonds),shares:place(ib.distribution.shares)}}}};
  const mandate:Mandate={...o,issuer:1,qualified:o.security==='go'&&o.par<=cm.qualifiedPar},firm=o.kind==='underwriting',equity=o.security==='equity';
- const month={partner:false,clears:[],all:false,rates:r,forced:false,line};
- const first=close(with_,{...month,month:0,noise:[0],deals:[{mandate,allotment:o.par,by:'order',coupon:firm&&!equity?marketYield(c,r,mandate,o.months):0,...(equity||o.kind==='advice'?{index:1}:{})}]},[]);
+ const partner=share<1,taken=allotment(c,mandate,share),month={partner,clears:[],all:false,rates:r,forced:false,line};
+ const first=close(with_,{...month,month:0,noise:[0],deals:[{mandate,allotment:taken,by:'order',coupon:firm&&!equity?marketYield(c,r,mandate,o.months):0,...(equity||o.kind==='advice'?{index:1}:{})}]},[]);
  // A sale of a company pays when it closes, as often as it does.
- const later=o.kind==='advice'?feeOf(c,o,o.par,false)*closing(c,r,1):0;
+ const later=o.kind==='advice'?feeOf(c,o,taken,partner)*closing(c,r,1):0;
  const flow=[first.fee+first.trading-first.execution-first.payout],kept=[first.inventory];
  const drop=(p:Position,at:number)=>p.par*Math.max(0,price(c,r,p,at)-price(c,fallen,p,at));
- let shock=firm?drop({issuer:1,security:o.security,qualified:mandate.qualified,coupon:equity?0:marketYield(c,r,mandate,o.months),opened:0,due:o.months,par:o.par,value:0,...(equity?{index:1}:{})},0):0,rwa=0;
+ let shock=firm?drop({issuer:1,security:o.security,qualified:mandate.qualified,coupon:equity?0:marketYield(c,r,mandate,o.months),opened:0,due:o.months,par:taken,value:0,...(equity?{index:1}:{})},0):0,rwa=0;
  for(let m=1,book=first.book;book.length;m++){
   shock+=book.reduce((n,p)=>n+drop(p,m-1),0);rwa+=book.reduce((n,p)=>n+p.value*riskWeight(c,p),0);
   const x=close(with_,{...month,month:m,deals:[],noise:[]},book),carried=round(held(book)*funding/YEAR);
@@ -69,11 +69,11 @@ function blend(parts:readonly {weight:number;unit:Unit}[]):Unit {
  return {fee:of(u=>u.fee),flow:months.map(m=>of(u=>u.flow[m]??0)),held:months.map(m=>of(u=>u.held[m]??0)),bought:of(u=>u.bought),shock:of(u=>u.shock),rwa:of(u=>u.rwa),places:of(u=>u.places)};
 }
 
-interface Terms {line:string;bankers:number;most:number;demand:number;room:number;stress:boolean;size:number;equity:number}
+interface Terms {partner:boolean;line:string;bankers:number;most:number;demand:number;room:number;stress:boolean;size:number;equity:number}
 /** The year at every pace, each change of sign along it, and the path from the setup through the ramp. */
 function course(c:Catalog,r:Resources,u:Unit,x:Terms){
  const q=figures(c,x.line),{study}=q,unit=sum(u.flow);
- const month=(bankers:number)=>payrollOf(c,false,bankers,x.line)+q.platform+q.review+r.shared;
+ const month=(bankers:number)=>payrollOf(c,x.partner,bankers,x.line)+q.platform+q.review+r.shared;
  const team=(bankers:number)=>Math.floor(YEAR*bankers*q.slots/u.places),fixed=month(x.bankers);
  const demand=Math.floor(x.demand),bounds={team:team(x.bankers),demand,capital:x.room},available=Math.min(...Object.values(bounds));
  const year=(n:number,bankers=x.bankers)=>round(n*unit-YEAR*month(bankers));
@@ -114,12 +114,12 @@ const tenYear=(r:MarketRates)=>{const i=r.curveMonths.indexOf(LEVEL);if(i<0)thro
 export function studyIssues(c:Catalog,r:Resources,x:IssueQuote){
  const q=c.config.capitalMarkets,{flow,limits,study}=q,line='muniDealer',m=markets(c,line,r.rates,tenYear(r.rates),x.stress),months=Number(flow.months[Math.floor(flow.months.length/2)]);
  const spread=x.spread*(x.stress?1+flow.widening*(study.stress-1):1);
- const u=follow(c,line,{kind:'underwriting',security:'go',par:x.ticket,months,spread},m,x.unsold,r.funding);
+ const share=x.share??1,u=follow(c,line,{kind:'underwriting',security:'go',par:x.ticket,months,spread},m,x.unsold,r.funding,share);
  const eligible=sum(flow.issues.filter(i=>q.eligible.always.includes(i.security)||q.eligible.wellCapitalized.includes(i.security)).map(i=>i.weight));
  const busy=x.stress?activity(c,m.rates,{rise:study.rise,gap:0}):1;
  const demand=YEAR*(flow.monthly+flow.banker*(x.bankers-1))*busy*eligible;
- const room=x.ticket>r.capital*limits.issue?0:Math.floor(YEAR*r.capital*limits.total/(x.ticket+sum(u.held)));
- return {x,...course(c,r,u,{line,bankers:x.bankers,most:Math.max(...study.bankers),demand,room,stress:x.stress,size:x.ticket,equity:0})};
+ const taken=x.ticket*share,room=taken>r.capital*limits.issue?0:Math.floor(YEAR*r.capital*limits.total/(taken+sum(u.held)));
+ return {x,...course(c,r,u,{partner:share<1,line,bankers:x.bankers,most:Math.max(...study.bankers),demand,room,stress:x.stress,size:taken,equity:0})};
 }
 /** Catalog 32 at one quote: the flow's kinds and sizes in their own proportions, each as the market of the case leaves it, or one kind alone. */
 export function studyMandates(c:Catalog,r:Resources,x:MandateQuote){
@@ -131,15 +131,15 @@ export function studyMandates(c:Catalog,r:Resources,x:MandateQuote){
   const months=Number(k.months[Math.floor(k.months.length/2)]);
   // A sale signed before the fall has a poorer chance: in the adverse case that is the one every sale has.
   const rates=k.kind==='advice'&&x.stress?m.fallen:m.rates;
-  return {weight:pace(k)*z.weight,unit:follow(c,line,{kind:k.kind,security:k.security,par:z.par,months,spread},{rates,fallen:m.fallen},x.unsold,0)};
+  return {weight:pace(k)*z.weight,unit:follow(c,line,{kind:k.kind,security:k.security,par:z.par,months,spread},{rates,fallen:m.fallen},x.unsold,0,x.share)};
  }));
  const u=blend(parts),share=sum(kinds.map(k=>k.monthly))/sum(flow.kinds.map(k=>k.monthly));
  const demand=x.mandates*share*(1+flow.banker*(x.bankers-1))*sum(kinds.map(pace))/sum(kinds.map(k=>k.monthly));
- const largest=Math.max(0,...kinds.filter(k=>k.kind==='underwriting').flatMap(k=>k.sizes.map(z=>z.par)));
+ const largest=Math.max(0,...kinds.filter(k=>k.kind==='underwriting').flatMap(k=>k.sizes.map(z=>z.par)))*(x.share??1);
  const room=largest>r.capital*limits.issue?0:u.bought?Math.floor(YEAR*r.capital*limits.total/(u.bought+sum(u.held))):YEAR*Math.max(...study.bankers)*q.slots;
  // What the subsidiary needs of its own: the largest issue is a quarter of it at most, and its minimum must be left after the haircut.
  const minimum=c.config.dealer.minimum,equity=Math.max(minimum,largest/limits.issue);
- return {x,...course(c,r,u,{line,bankers:x.bankers,most:Math.max(...study.bankers),demand,room,stress:x.stress,size:u.fee,equity})};
+ return {x,...course(c,r,u,{partner:(x.share??1)<1,line,bankers:x.bankers,most:Math.max(...study.bankers),demand,room,stress:x.stress,size:u.fee,equity})};
 }
 export type Study=ReturnType<typeof studyIssues>|ReturnType<typeof studyMandates>;
 /** Where a study stands against the bands frozen in config: dollars underwritten a year (catalog 33) or fees a year (catalog 32), and months to recover setup and ramp. */
