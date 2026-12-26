@@ -41,7 +41,9 @@ import { submitBusiness } from '../businesses/lifecycle';
 import { profile } from '../businesses/powers';
 import { addonTrees, type AddonTrees } from '../businesses/addon-trees';
 import { partnerships, type PartnershipsView } from '../businesses/partnerships';
-import { performance, type PerformanceGap, type PerformanceRequest, type PerformanceView } from '../businesses/performance';
+import { breakEvens, type BreakEvenRow } from '../businesses/break-even';
+import { businessHealth, type HealthView } from '../businesses/business-health';
+import { performance, type PerformanceGap, type PerformanceRequest, type PerformanceSpan, type PerformanceView } from '../businesses/performance';
 import { changeTerms, deskTerms, lineResults, ordersOpen, type DeskTerms, type LineResult, type OrdersOpen, type TermsChange, type TermsPlan } from '../businesses/desk-terms';
 import { launchReview, lineCatalog, type LaunchReview, type LineCatalog } from '../businesses/line-catalog';
 import { lineStudies, type WayStudy } from '../businesses/line-studies';
@@ -394,6 +396,10 @@ export interface Engine {
   profitability(state:GameState,request?:ProfitRequest):ReturnType<typeof profitability>;
   /** One cut of `profitability` for a screen: each part of the company by name and kind, over a span of closed months; or why there is nothing to show. */
   performance(state: GameState, request: PerformanceRequest): PerformanceView | PerformanceGap;
+  /** Each line of the company against the months before, what volume and price brought, and its result with overhead shared either way. */
+  businessHealth(state: GameState, span: PerformanceSpan): HealthView | PerformanceGap;
+  /** How far each business at work is from covering its costs, in one shape for every family. */
+  breakEvens(state: GameState): BreakEvenRow[];
   previewDataServices(state:GameState,order:NonNullable<DecisionPatch['dataServices']>,request?:ForecastRequest):ReturnType<Engine['previewService']>;
   previewUnderwriting(state:GameState,order:NonNullable<DecisionPatch['underwriting']>,request?:ForecastRequest):ReturnType<Engine['previewService']>;
   previewInsurer(state:GameState,order:NonNullable<DecisionPatch['insurer']>,request?:ForecastRequest):ReturnType<Engine['previewService']>;
@@ -1079,6 +1085,8 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     distributions: (state, amount) => distributionView(catalog,state,amount),
     profitability:(state,request)=>profitability(parts,state,request),
     performance: (state, request) => performance(parts, state, request),
+    businessHealth: (state, span) => businessHealth(parts, state, span),
+    breakEvens: (state) => breakEvens(parts, state),
     previewAllocation(state,allocation,request={months:config.game.budgets.forecastMonths}){
       const copy={...state};const result=this.submitDecisions(copy,{allocation});
       return result.ok?{result,baseline:forecast(state,request),forecast:forecast(copy,request)}:{result,baseline:null,forecast:null};

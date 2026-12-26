@@ -270,6 +270,8 @@ export function createHost(options: HostOptions): EngineApi & {
     lineResults: () => engine.lineResults(whole()),
     profitability: (request) => engine.profitability(whole(), request),
     performance: (request) => engine.performance(whole(), request),
+    businessHealth: (span) => engine.businessHealth(whole(), span),
+    breakEvens: () => engine.breakEvens(whole()),
     entityStatements: (id, span, to) => engine.entityStatements(whole(), id, span, to),
     shocks: () => engine.shocks(whole()),
     industryBusinesses: () => engine.industryBusinesses(whole()),

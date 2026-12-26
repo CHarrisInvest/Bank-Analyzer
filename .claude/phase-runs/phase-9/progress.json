@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1274,
+  "sequence": 1275,
   "lock": {
     "id": "130ab93b2f18ab1f2b197e96e46d66fd035fe32b57210bdb3a0eebb4c19bdb4f",
     "started": "2026-12-26T06:13:20.031Z",
-    "heartbeat": "2026-12-26T14:53:45.235Z"
+    "heartbeat": "2026-12-26T15:02:04.918Z"
   },
   "base": "a6495dfd7da819d6c1111b7294f601475a7d0639",
-  "candidate": "c05ac6f5429b5c9483c8dd8342e134215b271dfc",
+  "candidate": "4b23db12c28e4fd764a313c0df36ae170410b948",
   "files": [
     {
       "path": "denovo/apps/web/e2e/active-businesses.spec.ts",
@@ -140,16 +140,16 @@
     {
       "path": "denovo/apps/web/src/engine/api.ts",
       "mode": "100644",
-      "blob": "dda93c9877621c352049b35cf64cf08d354bf722",
-      "bytes": 30026,
-      "sha256": "ba4f9a9d44bbecf64dfcdf1717729d82323ae67d03ff535d9586a32201dfd19f"
+      "blob": "f335e1247b69acc64a9dca2e293f8e48d428c24a",
+      "bytes": 30373,
+      "sha256": "5642346136c730dda24173f78adfbfce854ecef5a04678653fa7d9e3895fce80"
     },
     {
       "path": "denovo/apps/web/src/engine/host.ts",
       "mode": "100644",
-      "blob": "f466c9bd8a902eb32723f12f4e0bc0f63b177839",
-      "bytes": 29756,
-      "sha256": "31db814df3a258ce8bc3be6969d994e1e5beff5f43d73f9c413a63676721377d"
+      "blob": "d22eebfe26f4a96c7488185701e6c24841b7266a",
+      "bytes": 29874,
+      "sha256": "0f793feecbeea777831d590492398b0d6ce4c5ad106eaeb134c3b22fdc64720f"
     },
     {
       "path": "denovo/apps/web/src/labels.ts",
@@ -518,9 +518,9 @@
     {
       "path": "denovo/packages/config/data/ui/business-catalog.json",
       "mode": "100644",
-      "blob": "8d01aaeaf7e1a98fc19eb08989a5ba5a7e52de05",
-      "bytes": 13260,
-      "sha256": "c21811ef9611a4d98d19220e3ccbefe5f9d94ed787e37baab1672097098eab38"
+      "blob": "d2e4728008af168ced6c4b2b9b085e99da137295",
+      "bytes": 13398,
+      "sha256": "b17a4a7171ce1cf42ef4e53f74ea6adba182938369abc73bed0888866d7d241d"
     },
     {
       "path": "denovo/packages/config/data/ui/business-orders.json",
@@ -719,6 +719,20 @@
       "sha256": "b9d3e2ed99f0312b3ee9946af8b606e67d8ee26d215a5e41f389907ab0031fd2"
     },
     {
+      "path": "denovo/packages/sim/src/businesses/break-even.ts",
+      "mode": "100644",
+      "blob": "2737cf6214b50fe4dffb6835d8a8c27c1d421d5c",
+      "bytes": 19766,
+      "sha256": "8b9f5922a17bfc707f065c56d0498a9aceac71adbb7da409cd9e3b7013e55071"
+    },
+    {
+      "path": "denovo/packages/sim/src/businesses/business-health.ts",
+      "mode": "100644",
+      "blob": "b3760966cb9dd05a3bb6a3fafe913d9de6656d8d",
+      "bytes": 8322,
+      "sha256": "348157e5fdcd11aa30bd5450ad3b70bc97e9c21ffc9a911f79d29edabbc5808b"
+    },
+    {
       "path": "denovo/packages/sim/src/businesses/capital-markets-economics.ts",
       "mode": "100644",
       "blob": "ef6e176e8837b0240464e506bcb1edf12237beb0",
@@ -805,9 +819,9 @@
     {
       "path": "denovo/packages/sim/src/businesses/line-studies.ts",
       "mode": "100644",
-      "blob": "dcebd51299cb0a64be70b5b584940d10534aa029",
-      "bytes": 16338,
-      "sha256": "fcf3853fb05670440dbc0c361c9467ca7b061b4977b08288542ef2751221a16d"
+      "blob": "466256a89d84f0347624799909ddb0ead064ca92",
+      "bytes": 16405,
+      "sha256": "6bdd7ffcb7f7e4de7a663d1dfa3ea372e49cd9804644604877e83a9f73a92f40"
     },
     {
       "path": "denovo/packages/sim/src/businesses/partnerships.ts",
@@ -819,9 +833,16 @@
     {
       "path": "denovo/packages/sim/src/businesses/performance.ts",
       "mode": "100644",
-      "blob": "c34f3a1762cb21cdb224219f89ee1f9e50a524a3",
-      "bytes": 13101,
-      "sha256": "1016d4ca79f74474cbc7a6932a99c82010b699333f372fc54e0ab060cd510acc"
+      "blob": "8c7fd6a54b9fe80919ce83721a7ebaf725ca7255",
+      "bytes": 14326,
+      "sha256": "be9d28faffde0e970dc729763b0865718cb0336edf0f7df0498c9d27dbaad338"
+    },
+    {
+      "path": "denovo/packages/sim/src/businesses/profit.ts",
+      "mode": "100644",
+      "blob": "a14d23d585f878c446a4074dc1ade4112aadd935",
+      "bytes": 67719,
+      "sha256": "f4720584cd8ecbf0bc158200630b58b20c94a89b191d95ff76cad597891a43a0"
     },
     {
       "path": "denovo/packages/sim/src/businesses/proposed-terms.ts",
@@ -924,9 +945,9 @@
     {
       "path": "denovo/packages/sim/src/game/loop.ts",
       "mode": "100644",
-      "blob": "0f11b6404145e6649a48eec71383ee64f044d40a",
-      "bytes": 101256,
-      "sha256": "1aa20f3e6f0409d93ffd3a7fcc2d09817f052b1bb1bbfec3659b5568ad9815c1"
+      "blob": "ef546d5fd83665879e2a760b3d59fb064322d3b0",
+      "bytes": 101933,
+      "sha256": "65681c264b8b179bd7dbca743a358289c1ddcd573783fd6d9e653fb4f3bd0bc1"
     },
     {
       "path": "denovo/packages/sim/src/game/selectors.ts",
@@ -952,9 +973,9 @@
     {
       "path": "denovo/packages/sim/src/index.ts",
       "mode": "100644",
-      "blob": "c59946765da4cc8ba92b1043a65e57e1f674fb9d",
-      "bytes": 40377,
-      "sha256": "84563dee0afed152862de1b7c4fa1cb523b03198eb6a1929453ef8b9caa57bb4"
+      "blob": "12fad30a2a00ebc081c028832154d1208c502ffb",
+      "bytes": 40552,
+      "sha256": "b93376b15a8c70cb4508c28a8cf2c8d65b237b21ce93eb4be6341f9d624bd028"
     },
     {
       "path": "denovo/packages/sim/src/save/save.ts",
@@ -7735,6 +7756,13 @@
       "sha256": "8982304f05f545a200b6654ae340751999bf6cd8b9a380d5dbffe115d4a53f14"
     },
     {
+      "path": "s35-D1-suite.txt",
+      "mode": "100644",
+      "blob": "69cb294a5833ce12057e3a04bcf0785fe7d5a43c",
+      "bytes": 2602,
+      "sha256": "ec8f3f8b4d8919d0dd6b93b88c0068ce150d801a513503e5da4d7c7371398116"
+    },
+    {
       "path": "s35-bounds-suite.txt",
       "mode": "100644",
       "blob": "109f8c05f2a999b0b5f7fd0e84fde39b7f73147a",
@@ -8237,6 +8265,13 @@
         "result": "passed",
         "exit": 0,
         "evidence": "s35-C2-suite.txt"
+      },
+      {
+        "id": "s35-suite-D1",
+        "command": "The suite on GitHub, run 51963998693, units A1 to D1 (tree c05ac6f5)",
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s35-D1-suite.txt"
       }
     ],
     "decisions": [
@@ -8272,8 +8307,8 @@
     "ciCheck": null,
     "nextAction": "Unit D1 built and read; its suite runs on GitHub. Build D2 (business health) from s35-brief-D2.md. Then the full review of parts A to D by two fresh reviewers"
   },
-  "parent": "2071cf0c85f78c20e6a3e189056874b18c6c1c49",
+  "parent": "0c6510e880df39411986ffdd37a48102eafcdadf",
   "event": "save",
-  "nonce": "8ab6eaa7-08d1-4994-95b3-8c6394649cd7",
-  "recordedAt": "2026-12-26T14:53:45.235Z"
+  "nonce": "a6441e51-a9bd-4e44-8f3b-1072fe14bf9b",
+  "recordedAt": "2026-12-26T15:02:04.918Z"
 }

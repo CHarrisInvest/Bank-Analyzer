@@ -1,0 +1,30 @@
+run 51963998693	completed	success
+plan=success:5s examples (1)=success:166s examples (0)=success:128s chain (e2e3of4)=success:179s static (typecheck)=success:88s static (lint)=success:50s unit (2)=success:436s unit (6)=success:355s chain (e2e4of4)=success:179s chain (browser-list)=success:38s chain (e2e2of4)=success:184s chain (web-build)=success:25s unit (4)=success:353s chain (e2e1of4)=success:167s unit (1)=success:282s examples (2)=success:169s static (list)=success:363s unit (3)=success:305s unit (8)=success:325s unit (5)=success:314s unit (7)=success:398s errors=skipped:0s play=skipped:0s summary=success:20s
+wall 478 s
+SUITE c05ac6f5429b5c9483c8dd8342e134215b271dfc Stage 35, unit D1
+TESTS 7934 in 422 files, passed 7934, failed 0 (0 expected), not run exactly once 0
+SLOWEST 38.0s r are refused for cause > of a group with companies at work, one approved and one proposed | 37.2s ver signed it, in every order of signing: closed, with its price asked and money beside it | 28.3s growth, a price asked for it, its closing, its first boxes, and the way overhead is shared | 24.9s ned it: > one order of a batch of the group’s money, or all of it, and the books it opened | 22.7s ery month of years of storms, goes on as it would have, and keeps no more than three years | 22.4s lone and beside its closing, its sale and its money: > an insurer and a processing company | 20.3s efused for cause > of a treasury desk with its services, run by hand and by rules by turns
+JOB plan success
+JOB static success
+JOB unit success
+JOB examples success
+JOB play skipped
+JOB errors skipped
+JOB chain success
+TESTS browser 132 of 132, passed 132, each once: true
+RESULT PASS
+CHAINLINE e2e3of4 33 passed (2.5m)
+CHAIN e2e3of4 ok exit 0 152 s, 0 marked: pnpm e2e --shard=3/4 --reporter=list,json
+CHAINLINE e2e4of4 33 passed (2.5m)
+CHAIN e2e4of4 ok exit 0 151 s, 0 marked: pnpm e2e --shard=4/4 --reporter=list,json
+CHAIN browser-list ok exit 0 11 s, 0 marked: pnpm --filter @denovo/web exec playwright test --list --reporter=json
+CHAINLINE e2e2of4 33 passed (2.6m)
+CHAIN e2e2of4 ok exit 0 159 s, 0 marked: pnpm e2e --shard=2/4 --reporter=list,json
+CHAIN web-build ok exit 0 3 s, 0 marked: pnpm web:build
+CHAINLINE e2e1of4 33 passed (2.3m)
+CHAIN e2e1of4 ok exit 0 139 s, 0 marked: pnpm e2e --shard=1/4 --reporter=list,json
+ Post job cleanup.
+ [command]/usr/bin/git version
+ EXAMPLE wealth-example only empty rows {"zeroRows":0,"zeroKeys":0,"named":3}
+ EXAMPLE trust-example only empty rows {"zeroRows":0,"zeroKeys":0,"named":1}
+ EXAMPLE dealer-example only empty rows {"zeroRows":0,"zeroKeys":0,"named":1}
