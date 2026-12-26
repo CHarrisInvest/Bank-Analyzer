@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1145,
+  "sequence": 1146,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-26T02:27:10.176Z"
+    "heartbeat": "2026-12-26T02:39:10.130Z"
   },
   "base": "ff19040720e0e5f45a95ecc6f028a99a3c8effe5",
   "candidate": "2ec58c38a4e985f810d971faeac9d4b8877dbe1f",
@@ -6657,6 +6657,20 @@
       "sha256": "6a511105494d2d6563673626a9bdd099db4a7a7d77365da583a0044501d13dc8"
     },
     {
+      "path": "s34-u8-handoff.md",
+      "mode": "100644",
+      "blob": "6d8a3ee89af033d0860dcd483f13d82c1c6318de",
+      "bytes": 5439,
+      "sha256": "a2b952ee72c911d8cd3a77d3a9a0d90c6b565785a1c4788c0a7a3a7c5c6dd642"
+    },
+    {
+      "path": "s34-u8.patch.txt",
+      "mode": "100644",
+      "blob": "c07e9eb33771a98b7e056ef4379e3097a7901f5e",
+      "bytes": 31626,
+      "sha256": "40e1cff4e38068d6e2e6710f48f5c8e1058979d93f66172f405c583dc95d68c7"
+    },
+    {
       "path": "tool-clock.sh.txt",
       "mode": "100644",
       "blob": "3038d3fa6a94ae5305db9424b40b90fe919e0333",
@@ -6847,7 +6861,8 @@
       "Owner, 26 December 2026, about 00:26 UTC: syndication-lifecycle's marked-down price is held to what rounding can explain, 0.85 of a cent (owner-answer-rounding-test.md).",
       "Stage 34, the rest: joined (tree 36733b50; s34-join-handoff.md), full review begun by two fresh sessions on 7d4d7610 (s34-full-review-brief.md); group-shocks and the long run built beside it by U4's session; whole run on GitHub (suite 5366556a). 89 figures and one list of older tests wait for the owner's word (s34-rest-older-tests.md).",
       "Owner, 26 December 2026, about 01:40 UTC: U4's session writes unit U8 (owner-answer-u8.md).",
-      "Owner, 26 December 2026, about 02:12 UTC: the rest of Stage 34 updates the older tests it affects, 89 figures and one list, some 30 files rewritten for a replaced rule, two scenes of abl, and what the corrections move again (owner-answer-older-tests-34-rest.md)."
+      "Owner, 26 December 2026, about 02:12 UTC: the rest of Stage 34 updates the older tests it affects, 89 figures and one list, some 30 files rewritten for a replaced rule, two scenes of abl, and what the corrections move again (owner-answer-older-tests-34-rest.md).",
+      "Stage 34 U8 at 16829454: group-shocks (16 tests) and the long run (s34-u8-handoff.md, s34-u8.patch.txt); the agency's stop shown on 3f4ddab too, so older than the stage."
     ],
     "assumptions": [],
     "reviewFindings": [
@@ -6913,8 +6928,8 @@
     "ciCheck": null,
     "nextAction": "Two reviewers; GitHub; the owner on the older tests; one batch of corrections; fresh last review; final checks; two commits; STOP. Stage 35 is not begun."
   },
-  "parent": "3caab338797b0387fb7ac81874f8a2f21d9f4e73",
+  "parent": "96f41fe598d8368ad23d738bed2426c9acdc500f",
   "event": "save",
-  "nonce": "5670f9f3-1fc5-4ee8-bf28-38bbfc173a56",
-  "recordedAt": "2026-12-26T02:27:10.176Z"
+  "nonce": "c6f04b9f-eafc-4af0-9e18-a32f988b996c",
+  "recordedAt": "2026-12-26T02:39:10.130Z"
 }
