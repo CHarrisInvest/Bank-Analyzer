@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1140,
+  "sequence": 1141,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-26T02:05:10.793Z"
+    "heartbeat": "2026-12-26T02:11:01.877Z"
   },
   "base": "ff19040720e0e5f45a95ecc6f028a99a3c8effe5",
   "candidate": "2ec58c38a4e985f810d971faeac9d4b8877dbe1f",
@@ -656,6 +656,13 @@
       "blob": "c6cee66304ea94126e1c3dcd863b0d83ec753fe3",
       "bytes": 595,
       "sha256": "07f9f58dc82914a4429d584720ca1edb4d633dca16303eb1ac03ae19511a52db"
+    },
+    {
+      "path": "owner-answer-older-tests-34-rest.md",
+      "mode": "100644",
+      "blob": "147540be693cea499f118b1247d1cddac0094f6b",
+      "bytes": 967,
+      "sha256": "f467412f9cf57c8337adc6e81a46ee2d174ae2f5dcacce15654d16a74f554929"
     },
     {
       "path": "owner-answer-older-tests.md",
@@ -6328,6 +6335,13 @@
       "sha256": "d4c4fd38fdc79cd76019ebaa035a88b9b76101a61a3ff75198733bb8a2e278fa"
     },
     {
+      "path": "s34-rest-rewritten-tests.md",
+      "mode": "100644",
+      "blob": "74e1a8a3756ac9b712b2148bfb15a27b5382e361",
+      "bytes": 1628,
+      "sha256": "06dcd45633605478f1e34ab7975ea96e12818674603e8bb3732099596d30e506"
+    },
+    {
       "path": "s34-session-brief-a.md",
       "mode": "100644",
       "blob": "349d9a74aa1d487954ae222bbf17428f65da92e7",
@@ -6703,11 +6717,11 @@
     "stage": 34,
     "stageBase": "ff19040720e0e5f45a95ecc6f028a99a3c8effe5",
     "lastApprovedStage": 33,
-    "status": "REVIEW_FAILED",
+    "status": "FIXING",
     "unit": "The rest of the stage",
     "role": "coordinator",
     "completedUnits": [],
-    "fixAttemptsUsed": 0,
+    "fixAttemptsUsed": 1,
     "checks": [],
     "decisions": [
       "Owner, 24 December 2026: the bank holds tax-credit investments itself; the 15% limit covers the bank and its subsidiaries only; 7.5.10 amended (owner-answers-s30-s31.md). Stage 30 in two units; unit b has an early review. Stage 31 is built in a second session at the same time (s31-session.md).",
@@ -6790,7 +6804,8 @@
       "Owner, 26 December 2026, about 00:27 UTC: Stage 34's two commits are pushed at the end, the four repairs as the stage's commit and the rest as its follow-up (\"Phase 9, Stage 34 correction: ...\"), then the record is reconciled (owner-approval-two-commits-34.md).",
       "Owner, 26 December 2026, about 00:26 UTC: syndication-lifecycle's marked-down price is held to what rounding can explain, 0.85 of a cent (owner-answer-rounding-test.md).",
       "Stage 34, the rest: joined (tree 36733b50; s34-join-handoff.md), full review begun by two fresh sessions on 7d4d7610 (s34-full-review-brief.md); group-shocks and the long run built beside it by U4's session; whole run on GitHub (suite 5366556a). 89 figures and one list of older tests wait for the owner's word (s34-rest-older-tests.md).",
-      "Owner, 26 December 2026, about 01:40 UTC: U4's session writes unit U8 (owner-answer-u8.md)."
+      "Owner, 26 December 2026, about 01:40 UTC: U4's session writes unit U8 (owner-answer-u8.md).",
+      "Owner, 26 December 2026, about 02:12 UTC: the rest of Stage 34 updates the older tests it affects, 89 figures and one list, some 30 files rewritten for a replaced rule, two scenes of abl, and what the corrections move again (owner-answer-older-tests-34-rest.md)."
     ],
     "assumptions": [],
     "reviewFindings": [
@@ -6855,8 +6870,8 @@
     "ciCheck": null,
     "nextAction": "Two reviewers; GitHub; the owner on the older tests; one batch of corrections; fresh last review; final checks; two commits; STOP. Stage 35 is not begun."
   },
-  "parent": "016f3bd72bfcf5325489c581bc7d330515f6071e",
+  "parent": "345db572d4b696b2eb562b0e24478d4fbe9231a5",
   "event": "save",
-  "nonce": "41b77d22-9146-479c-9a5c-548c8e3578cc",
-  "recordedAt": "2026-12-26T02:05:10.793Z"
+  "nonce": "e87d7238-d166-4c36-abe5-fae96195e7bd",
+  "recordedAt": "2026-12-26T02:11:01.877Z"
 }
