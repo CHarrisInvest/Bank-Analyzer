@@ -5,6 +5,7 @@ import { loanRecordsProblem } from './loan-records';
 import type { ShockModel } from '../shocks/disasters';
 import { shocksProblem } from '../shocks/shocks-validation';
 import { businessProblem } from '../businesses/validation';
+import { keptProblem } from '../game/kept';
 import { coverOffered } from '../businesses/insurer';
 import { nearOf } from '../businesses/insurer-storms';
 import { monthIndex } from '../core/ids';
@@ -297,7 +298,7 @@ function stateProblem(catalog: Catalog, header: SaveHeader, state: GameState, re
   if (planWrong) return { code: 'incompatible', message: planWrong };
   const applicationsWrong = applicationsStateProblem(state.applications);
   if (applicationsWrong) return { code: 'corrupt', message: applicationsWrong };
-  const issue = businessProblem(catalog,state,!!header.projection) ?? commonProblem(catalog,state,!!header.projection) ?? valuationProblem(catalog,state,!!header.projection) ?? financeProblem(catalog,state,industry,!!header.projection) ?? ratingProblem(state,header.projection) ?? organizationProblem(catalog, state, header.projection) ?? governanceProblem(catalog, state, header.projection, false, markets) ?? distributionProblem(catalog,state,header.projection);
+  const issue = keptProblem(state) ?? businessProblem(catalog,state,!!header.projection) ?? commonProblem(catalog,state,!!header.projection) ?? valuationProblem(catalog,state,!!header.projection) ?? financeProblem(catalog,state,industry,!!header.projection) ?? ratingProblem(state,header.projection) ?? organizationProblem(catalog, state, header.projection) ?? governanceProblem(catalog, state, header.projection, false, markets) ?? distributionProblem(catalog,state,header.projection);
   if (issue) return { code: 'corrupt', message: issue };
   const insuranceWrong = insuranceStateProblem(state.insurance) ?? thresholdsStateProblem(state.thresholds);
   if (insuranceWrong) return { code: 'corrupt', message: insuranceWrong };
@@ -392,6 +393,16 @@ function stateProblem(catalog: Catalog, header: SaveHeader, state: GameState, re
   // One period for opening and one for each month played.
   if (state.bank.ledger.periods.length !== state.meta.monthIndex + 1) return { code: 'corrupt', message: 'the ledger and the calendar of the save disagree' };
   return null;
+}
+
+/** Why a save of the game as it stands would not be opened, or null: the checks of `decodeSave`, without the file. */
+export function gameProblem(catalog: Catalog, state: GameState, identity: SaveIdentity, regional: RegionalModel | null, industry: IndustryModel | null, markets: MarketModel | null, shocks: ShockModel | null): string | null {
+  try {
+    const header = { ...headerOf(catalog, state, null, identity), stateHash: '' };
+    return stateProblem(catalog, header, state, regional, industry, markets, shocks)?.message ?? checkBank(catalog, state.bank)[0] ?? null;
+  } catch {
+    return 'the game is not complete';
+  }
 }
 
 export function decodeSave(catalog: Catalog, bytes: Uint8Array, regional: RegionalModel | null, industry: IndustryModel | null, markets: MarketModel | null, identity: SaveIdentity, forecast = false, shocks: ShockModel | null = null): GameState {

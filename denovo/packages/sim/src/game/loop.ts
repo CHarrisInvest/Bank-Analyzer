@@ -32,6 +32,7 @@ import { fundingProposal, purseOf, submitEntities, type Purse } from '../busines
 import { handOver } from '../businesses/who-decides';
 import { asKnown } from '../businesses/insurer-policies';
 import { undone } from '../businesses/intake';
+import { keep } from './kept';
 import { signedOrders, withdraw, type OrderRef, type SignedOrder } from '../businesses/withdraw';
 import { businessProblem, compactBusinesses } from '../businesses/validation';
 import { refused } from '../businesses/refusals';
@@ -115,7 +116,7 @@ import { createCalendar, MONTHS_PER_QUARTER, MONTHS_PER_YEAR, type Calendar } fr
 import { createTickRunner, type PhaseTiming, type TickMode } from '../core/tick';
 import type { SaveIdentity } from '@denovo/data-schema';
 import { saveIdentity } from '../save/identity';
-import { decodeSave, encodeSave, stateHash } from '../save/save';
+import { decodeSave, encodeSave, gameProblem, stateHash } from '../save/save';
 import { autoAdvance, type AdvanceRequest, type MonthOutcome, type StopCondition } from './advance';
 import { applyPatch, startFromLastDecided, type DecisionPatch, type ValidationResult } from './decisions';
 import { type MacroPath } from '../macro/path';
@@ -973,6 +974,9 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
         if (refusal) state.governance = { ...state.governance, minutes:[...state.governance.minutes,refusal] };
         return veto;
       }
+      draft.settings = settings;
+      keep(state, draft, patch);
+      state.changes = draft.changes;
       state.governance = draft.governance;
       state.businesses = draft.businesses;
       state.management=draft.management;
@@ -995,6 +999,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
         sign: (copy, patch) => this.submitDecisions(copy, patch).ok,
         // What is asked of the month's orders as they stand together, whichever is signed last, and of a patch that changes nothing.
         holds: (draft) => !undoes(catalog, draft) && !undone(catalog, draft) && !servicesConflict({ catalog, markets }, draft) && this.submitDecisions({ ...draft }, {}).ok && unsettled(draft) === null,
+        opens: (draft) => gameProblem(catalog, draft, identity(), regional, industry, markets, shocks) === null,
       });
       return why === null ? { ok: true, issues: [] } : { ...refused('withdraw', why), ...(first ? { first } : {}) };
     },

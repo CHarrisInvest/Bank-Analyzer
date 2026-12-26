@@ -1,6 +1,6 @@
 import type { SignedOrder } from '@denovo/sim';
 import { Button, Dialog, Panel } from '@denovo/ui';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { monthName } from '../labels';
 import { orderText, withdrawalText } from '../order-words';
 import table from '../screens/decision-table.module.css';
@@ -13,10 +13,30 @@ const keyOf = ({ key, action, id }: SignedOrder) => `${key}.${action}.${id}`;
 const isOf = (order: SignedOrder, business: number) => order.line !== null && (order.id === business || order.patch.business?.id === business);
 
 /**
+ * That an order was withdrawn, where what it was about is gone with it: a proposal's own page. It takes the focus, which
+ * went with the button that was pressed, and says where to go on.
+ */
+export function Withdrawn({ text, children }: { readonly text: string; readonly children: ReactNode }) {
+  const said = useRef<HTMLParagraphElement>(null);
+  useEffect(() => said.current?.focus(), []);
+  return (
+    <Panel title="The order is withdrawn">
+      <div className={table.stack}>
+        <p ref={said} tabIndex={-1} role="status">
+          {text}
+        </p>
+        {children}
+      </div>
+    </Panel>
+  );
+}
+
+/**
  * The orders signed for the month about to be played, for one business or all of them, each with a way to take it back until
  * the month is played. What goes with it is told before it is done, and why it cannot be done is told where it was asked.
+ * A screen that goes with a withdrawn proposal is told of it by `onWithdrawn`, and says so itself (`Withdrawn`).
  */
-export function SignedOrders({ business }: { readonly business?: number }) {
+export function SignedOrders({ business, onWithdrawn }: { readonly business?: number; readonly onWithdrawn?: (text: string, order: SignedOrder) => void }) {
   const all = useView((engine) => engine.signedOrders(), []);
   const month = useGame((s) => s.shell?.month);
   const withdraw = useGame((s) => s.withdraw);
@@ -49,7 +69,9 @@ export function SignedOrders({ business }: { readonly business?: number }) {
     if (!result) setOpen(false);
     else if (result.ok) {
       setOpen(false);
-      setDone({ period: month.period, text: `Withdrawn. ${about}: ${says}` });
+      const text = `Withdrawn. ${about}: ${says}`;
+      setDone({ period: month.period, text });
+      onWithdrawn?.(text, order);
     } else {
       const first = result.first ? orderText(result.first) : null;
       setRefusal(first ? `Another order signed this month stands on it. Withdraw this one first: ${first.about}. ${first.says}` : (result.issues[0]?.reason ?? 'It cannot be withdrawn.'));

@@ -266,3 +266,39 @@ test('names the order to withdraw first where one stands on another, and takes b
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
   await expect(page.getByText('The bank lends and takes deposits, and has no other business yet.')).toBeVisible();
 });
+
+test('says so on the page of a proposal withdrawn there, keeps the focus and leads on', async ({ page }) => {
+  const game = await openBusinesses(page, 'proposing');
+  const name = lines['muniDealer']?.name ?? '';
+  await goToBusiness(page, game, 'muniDealer');
+  await page.getByRole('button', { name: `Withdraw the order for ${name}: Start it.` }).press('Enter');
+  await page.getByRole('dialog', { name: 'Withdraw this order?' }).getByRole('button', { name: 'Withdraw the order' }).press('Enter');
+  const said = page.getByRole('region', { name: 'The order is withdrawn' }).getByRole('status');
+  await expect(said).toHaveText(`Withdrawn. ${name}: Start it.`);
+  await expect(said).toBeFocused();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page).toHaveTitle(/^Active businesses, Businesses/);
+  // On by keyboard, from where the focus is, to what the bank still has.
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('link', { name: 'Go to the bank’s businesses' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('row', { name: new RegExp(`^${lines['communityDesk']?.name}`) })).toBeVisible();
+  await expect(page.getByRole('link', { name, exact: true })).toHaveCount(0);
+});
+
+test('leads from a handover withdrawn on its new page to the desk that goes on', async ({ page }) => {
+  await openBusinesses(page, 'handingOver');
+  const name = lines['muniDealer']?.name ?? '';
+  const says = `Withdraw the order for ${name}: Hand it to Outside dealer 1, which runs it from then on.`;
+  await page.evaluate(() => {
+    location.hash = '#/play/businesses/line/2';
+  });
+  await page.getByRole('button', { name: says }).press('Enter');
+  await page.getByRole('dialog', { name: 'Withdraw this order?' }).getByRole('button', { name: 'Withdraw the order' }).press('Enter');
+  await expect(page.getByRole('region', { name: 'The order is withdrawn' }).getByRole('status')).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('link', { name: 'Go to the desk that goes on' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('region', { name: 'Where it stands' })).toContainText('Open');
+  await expect(page.getByRole('region', { name: /^Signed for / })).toHaveCount(0);
+});

@@ -77,13 +77,16 @@ describe('withdrawn, alone and beside another, an order leaves the game that nev
   it('a bid for an outside program, and what it spends to find more', () => {
     const s = play(funds, openBaas(), 4), id = need(deskOf(s).history.at(-1)?.program?.book.offer).id;
     allBack(eachAndEveryPair(funds, s, { bid: service({ program: bid(id) }), runoff: act('runoff'), offer: offer() }), 'service.order', 'business.runoff');
-    // A first sum for a search is not told apart from one signed before and held back: the desk's order beside it is refused.
-    expect(everyWithdrawal(funds, funds.save(s), [service({ digital: 45_000, program: bid(id) })(s)])).toMatchObject([{ why: expect.stringMatching(/do not prove/) as string }]);
-    // What it spent is then on record, and a second sum is taken back to it.
+    // A first sum for a search goes back to none.
+    expect(everyWithdrawal(funds, funds.save(s), [service({ digital: 45_000, program: bid(id) })(s)])).toMatchObject([{ why: null }]);
+    // And a second sum to the first.
     sign(funds, s, service({ program: bid(id), digital: 45_000 }));
     play(funds, s, 3);
     expect(deskOf(s).history.at(-1)?.program?.input.digital).toBe(45_000);
     expect(everyWithdrawal(funds, funds.save(s), [service({ digital: 90_000 })(s)])).toMatchObject([{ why: null }]);
+    sign(funds, s, service({ digital: 90_000 }));
+    expect(funds.withdraw(s, refOf(need(funds.signedOrders(s)[0]))).ok).toBe(true);
+    expect(deskOf(s).digital).toBe(45_000);
   });
   it('the terms of the bank’s own cards and of a brokerage, and what its clients hold elsewhere, where the player set them by hand', () => {
     const cards = launchIssuing();
@@ -172,7 +175,7 @@ describe('withdrawn, alone and beside another, an order leaves the game that nev
   });
 });
 
-describe('what cannot be withdrawn is refused with a reason, and nothing moves:', () => {
+describe('what an order replaced is put back, and what was played stays:', () => {
   const reason = (e: Engine, s: GameState, make: (s: GameState) => DecisionPatch) => {
     const [out] = everyWithdrawal(e, e.save(s), [make(s)]);
     return need(out).why;
@@ -189,29 +192,33 @@ describe('what cannot be withdrawn is refused with a reason, and nothing moves:'
     s.status = 'failed';
     expect([engine.signedOrders(s), engine.withdraw(s, ref).issues[0]?.control]).toEqual([[], 'career']);
   });
-  it('an order that took the place of one of an earlier month, of which no record is kept', () => {
+  it('an order that took the place of one of an earlier month goes back to it', () => {
     const s = play(engine, openTreasury(), 2);
     const boxes = (capacity: number) => (x: GameState): DecisionPatch => ({ treasury: { action: 'boxes', month: month(x), terms: { office: 0, capacity, rent: 1000, mode: 'manual' } } });
-    const terms = (x: GameState): DecisionPatch => ({ treasury: { action: 'terms', month: month(x), id: 1, terms: clientTerms } });
-    expect(reason(engine, s, terms)).toMatch(/replaced the terms before it/);
-    expect(reason(engine, s, boxes(100))).toBeNull();
-    sign(engine, s, offer(), boxes(100));
+    const terms = (adoption: number) => (x: GameState): DecisionPatch => ({ treasury: { action: 'terms', month: month(x), id: 1, terms: { ...clientTerms, adoption } } });
+    for (const make of [terms(0.5), boxes(100), offer()]) expect(reason(engine, s, make)).toBeNull();
+    sign(engine, s, offer(), boxes(100), terms(0.5));
     play(engine, s);
-    expect(reason(engine, s, offer())).toMatch(/price asked in an earlier month/);
-    expect(reason(engine, s, boxes(50))).toMatch(/replaced the terms before it/);
+    for (const make of [terms(0.25), boxes(50), offer()]) expect(reason(engine, s, make)).toBeNull();
+    // Beside one another, and each to what stood before the month.
+    expect(everyWithdrawal(engine, engine.save(s), [offer(), terms(0.25), boxes(50)].map((make) => make(s))).map((o) => o.why)).toEqual([null, null, null]);
+    // A closing treasury desk may be handed over whatever terms its clients have.
+    sign(engine, s, act('runoff'));
+    play(engine, s);
+    expect(reason(engine, s, (x) => ({ treasury: { action: 'transfer', month: month(x), id: 1, counterparty: 'replacement', cost: 12_000 } }))).toBeNull();
   });
-  it('terms of a service desk that no close proves: an exact number of people, or a desk run apart from staffing', () => {
-    const s = openTreasury(), told = /do not prove what they were/;
+  it('terms of a service desk go back to what they were, whoever ran it and with however many people', () => {
+    const s = openTreasury();
+    const by = (policy: object) => (x: GameState): DecisionPatch => ({ service: { month: month(x), lines: [{ id: 1, policy: { ...bankConfig.service.defaults, mode: s.settings.modes.staffing, ...policy } }] } });
     sign(engine, s, staffing('policy'));
     play(engine, s, 2);
-    const by = (policy: object) => (x: GameState): DecisionPatch => ({ service: { month: month(x), lines: [{ id: 1, policy: { ...bankConfig.service.defaults, mode: s.settings.modes.staffing, ...policy } }] } });
     expect(reason(engine, s, by({ growth: 7 }))).toBeNull();
     sign(engine, s, staffing('manual'), by({ mode: 'manual', producers: 2 }));
     play(engine, s);
-    expect(reason(engine, s, by({ mode: 'manual', growth: 7 }))).toMatch(told);
+    expect(reason(engine, s, by({ mode: 'manual', growth: 7 }))).toBeNull();
     sign(engine, s, by({ mode: 'policy', producers: null }));
     play(engine, s);
-    expect(reason(engine, s, by({ mode: 'policy', growth: 7 }))).toMatch(told);
+    expect(reason(engine, s, by({ mode: 'policy', growth: 7 }))).toBeNull();
   });
   it('terms signed in the month staffing changes hands go back to what the change made of the old ones', () => {
     const s = openTreasury();

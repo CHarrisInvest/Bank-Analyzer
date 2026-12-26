@@ -67,6 +67,8 @@ export function everyWithdrawal(engine: Engine, opened: Uint8Array, patches: rea
       expect(stands, label).toBe(true);
       for (const s of [live, now]) expect(engine.hash(s), label).toBe(engine.hash(never));
       expect(engine.withdraw(now, refOf(order)).ok, label + ', twice').toBe(false);
+      // The game as it stands is one a save of it would open.
+      engine.load(engine.save(now));
       play(now);
       play(never);
       expect(engine.hash(now), label + ', played').toBe(engine.hash(never));
@@ -124,3 +126,28 @@ export function eachAndEveryPair(e: Engine, s: GameState, orders: Orders) {
 export const allBack = (of: ReturnType<typeof eachAndEveryPair>, ...kinds: string[]) => {
   for (const kind of kinds) expect([kind, of(kind).firsts, of(kind).whys, of(kind).back > 0]).toEqual([kind, [], [], true]);
 };
+
+/** The patches of these orders, each made out for the game as the ones before it left it: a proposal takes the number then free. */
+export function inTurn(engine: Engine, opened: Uint8Array, makes: readonly ((s: GameState) => DecisionPatch)[]): DecisionPatch[] {
+  const s = engine.load(opened);
+  return makes.map((make) => {
+    const patch = make(s);
+    engine.submitDecisions(s, patch);
+    return patch;
+  });
+}
+/** Takes every order of the month back, each as the refusals before it advise, and ends with the game that signed none. */
+export function backToTheOpening(engine: Engine, opened: Uint8Array, patches: readonly DecisionPatch[]) {
+  const s = engine.load(opened);
+  for (const patch of patches) engine.submitDecisions(s, patch);
+  const count = engine.signedOrders(s).length;
+  for (let k = 0; engine.signedOrders(s).length > 0; k++) {
+    let [order] = engine.signedOrders(s), hops = 0;
+    for (let result = engine.withdraw(s, refOf(need(order))); !result.ok; result = engine.withdraw(s, refOf(need(order)))) {
+      order = need(result.first);
+      expect(hops++, 'advice in a circle').toBeLessThan(count);
+    }
+    expect(k).toBeLessThan(count);
+  }
+  expect(engine.hash(s)).toBe(engine.hash(engine.load(opened)));
+}

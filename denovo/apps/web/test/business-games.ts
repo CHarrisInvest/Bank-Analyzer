@@ -41,6 +41,13 @@ export const BUSINESS_GAMES = {
     }
     return { engine: b.engine, game: s };
   },
+  /** A bank whose municipal dealer is at work, and is to be handed to a partner in the month to be played: a proposal of its own number. */
+  handingOver: (assets) => {
+    const b = bench(bankConfig, true, assets);
+    const s = b.working();
+    b.sign(s, { business: { id: 1, month: s.meta.monthIndex, action: 'convert', counterparty: 'outsideDealer1', bankShare: 0.4, setupCents: 2_000_000 } });
+    return { engine: b.engine, game: s };
+  },
   /** A financial holding company with a swap company of the bank's and a settlement company of its own at work, and a corporation that has its capital and is not set up yet. */
   group: (assets) => {
     const { b, s } = group(assets);

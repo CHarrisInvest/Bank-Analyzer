@@ -1,10 +1,10 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { bankConfig, type EntityOrder } from '@denovo/config';
+import { bankConfig, treasuryModules, type EntityOrder } from '@denovo/config';
 import type { DecisionPatch, Engine, GameState } from '../src/index';
 import { companyBench, lineOf } from '../bin/company-lines';
-import { engine as treasury, launch as openTreasury, terms as clientTerms } from '../bin/treasury';
-import { everyWithdrawal } from './withdraw-fixture';
+import { engine as treasury, launch as openTreasury, openTreasury as openAlone, terms as clientTerms } from '../bin/treasury';
+import { everyWithdrawal, inTurn } from './withdraw-fixture';
 
 /** One order drawn: which, whose, and three numbers it is made of. */
 type Draw = readonly [kind: number, whose: number, a: number, b: number];
@@ -27,19 +27,20 @@ const common: Pool = [
 
 /** Plays two months of drawn orders, whatever comes of them, then asks every order of the next month to be taken back. */
 function play(engine: Engine, bytes: Uint8Array, pool: Pool, months: readonly (readonly Draw[])[]) {
-  const s = engine.load(bytes), make = ([kind, whose, a, b]: Draw) => pick(pool, kind)(s, whose, a, b);
+  const s = engine.load(bytes), make = ([kind, whose, a, b]: Draw, now = s) => pick(pool, kind)(now, whose, a, b);
   for (const drawn of months.slice(0, -1)) {
     for (const draw of drawn) engine.submitDecisions(s, make(draw));
     engine.advance(s, { target: { months: 1 }, stopOn: [] });
   }
   if (s.status !== 'active') return [];
-  return everyWithdrawal(engine, engine.save(s), (months.at(-1) ?? []).map(make));
+  const opened = engine.save(s);
+  return everyWithdrawal(engine, opened, inTurn(engine, opened, (months.at(-1) ?? []).map((draw) => (now: GameState) => make(draw, now))));
 }
 const natural = fc.nat({ max: 1_000_000 });
 const drawn = (least: number, most: number) => fc.array(fc.tuple(natural, fc.nat({ max: 4 }), natural, natural), { minLength: least, maxLength: most });
 const months = fc.tuple(drawn(0, 3), drawn(0, 3), drawn(5, 9));
-/** Every kind of order as likely as another: the library would else begin each number near nothing. */
-const RUNS = { numRuns: 20, noBias: true };
+/** Every kind of order as likely as another: the library would else begin each number near nothing. A month found at fault is told as it was drawn: each try at a smaller one plays months again. */
+const RUNS = { numRuns: 20, noBias: true, endOnFailure: true };
 
 describe('any orders of any month can be taken back one by one, each to the game that never signed it, or are refused for cause', () => {
   it('of a group with companies at work, one approved and one proposed', () => {
@@ -79,6 +80,20 @@ describe('any orders of any month can be taken back one by one, each to the game
     let taken = 0;
     fc.assert(fc.property(months, (all) => {
       for (const { why } of play(treasury, opened, pool, all)) if (why === null) taken++;
+    }), RUNS);
+    expect(taken).toBeGreaterThan(0);
+  }, 120_000);
+  it('of a treasury desk whose services are proposed, taken on and lost with it', () => {
+    const route = { mode: 'build', producers: 2, rampMonths: 1, platformCents: 10_000 } as const;
+    const service = (x: GameState, _w: number, a: number): DecisionPatch => ({ business: { id: x.businesses.next, month: month(x), action: 'launch', terms: { line: pick(treasuryModules, a), route } } });
+    const apart = (x: GameState, _w: number, a: number): DecisionPatch => ({ business: { id: x.businesses.next, month: month(x), action: 'launch', terms: lineOf(pick(['cdc', 'cdcCompany', 'leasing'], a)).terms } });
+    const host = (x: GameState, _w: number, a: number): DecisionPatch => ({ business: a % 3 ? { id: 1, month: month(x), action: 'runoff' } : { id: 1, month: month(x), action: 'convert', counterparty: 'closer', bankShare: 0.4, setupCents: 1_000_000 } });
+    const s = openAlone();
+    treasury.advance(s, { target: { months: 2 }, stopOn: [] });
+    const bytes = treasury.save(s);
+    let taken = 0;
+    fc.assert(fc.property(months, (all) => {
+      for (const { why } of play(treasury, bytes, [...common, service, service, service, apart, apart, host], all)) if (why === null) taken++;
     }), RUNS);
     expect(taken).toBeGreaterThan(0);
   }, 120_000);

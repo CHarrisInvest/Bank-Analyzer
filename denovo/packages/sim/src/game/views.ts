@@ -4,6 +4,7 @@ import {brokerAvailable} from '../businesses/brokerage-books';
  * Read models for the screens (01_architecture.md §5): compact, already aggregated, with money
  * in dollars. The UI never reads the game state itself; it asks for these.
  */
+import { monthChanges } from './kept';
 import { financialPeriod, reportingMonth, type ReportingMonth } from './reporting';
 import { calendarSpans } from '../accounting/period';
 import type { BenchmarkId, BusinessModel, Charter, ControlMode, DecisionArea, LoanFamily, LoanProduct, PcaCategory } from '@denovo/config';
@@ -126,7 +127,7 @@ export function shellView(catalog: Catalog, calendar: Calendar, state: GameState
     lastMonth: last ? { month: monthRef(calendar, last.month), netIncome: dollars(last.netIncome) } : null,
     modes: { ...state.settings.modes },
     alerts: state.alerts.map((a) => ({ ...a, ...(a.amount === undefined ? {} : { amount: dollars(a.amount) }) })),
-    changes: state.changes.map((c) => ({
+    changes: monthChanges(state).map((c) => ({
       ...c,
       ...(c.unit === 'cents' ? { to: dollars(c.to as number), ...(c.from === undefined ? {} : { from: dollars(c.from as number) }) } : {}),
       ...(c.effect?.kind === 'annualInterestCost' ? { effect: { ...c.effect, amount: dollars(c.effect.amount) } } : {}),
