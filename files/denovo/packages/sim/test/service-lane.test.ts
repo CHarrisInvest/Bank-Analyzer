@@ -20,9 +20,10 @@ function working(months: number): GameState {
 const capacity = bankConfig.service.pools.treasury.capacity;
 
 describe('the people proposed for a service of a treasury desk at work', () => {
-  let few: GameState, many: GameState;
+  let young: GameState, few: GameState, many: GameState;
   beforeAll(() => {
-    few = working(2);
+    young = working(2);
+    few = working(6);
     many = working(30);
   }, 60_000);
   /** The desk's customers and those who wait, month by month, with the service opened on so many people. */
@@ -34,7 +35,7 @@ describe('the people proposed for a service of a treasury desk at work', () => {
 
   it('are nine services, each asked for as the same function tells it to the catalog, the add-ons, the launch and the study', () => {
     expect(services).toHaveLength(9);
-    for (const s of [few, many]) for (const id of services) {
+    for (const s of [young, few, many]) for (const id of services) {
       const { terms, lane } = need(engine.launchProposal(s, id, 'build')), { customers, ready, each, team } = need(lane), route = terms.route as Extract<typeof terms.route, { mode: 'build' }>;
       expect([id, route.producers, route.platformCents]).toEqual([id, team, team * 500_000]);
       // The month's own reckoning: a hundred customers for each person, a third of them in the first of three months.
@@ -49,7 +50,8 @@ describe('the people proposed for a service of a treasury desk at work', () => {
       expect([id, cost.most]).toEqual([id, route.platformCents]);
     }
     const people = (s: GameState) => need(need(engine.launchProposal(s, 'lockbox', 'build')).lane).team;
-    expect([people(few) < people(many), people(many)]).toEqual([true, 6]);
+    // No customer yet and room for 90, 32 of them and room for 90, and 193 on a desk that is full.
+    expect([young, few, many].map(people)).toEqual([3, 3, 6]);
   }, 60_000);
 
   it.each(services.filter((id) => id !== 'integratedPayables' && id !== 'internationalWire'))('keep the customers of the desk, few or many, where one person would lose them: %s', (id) => {
@@ -62,6 +64,13 @@ describe('the people proposed for a service of a treasury desk at work', () => {
       expect(Math.max(...alone.after.map(({ queue }) => queue))).toBeGreaterThan(0);
       expect(Math.min(...alone.after.map(({ stock }) => stock))).toBeLessThan(before * 0.95);
     }
+  }, 60_000);
+
+  it('are enough for a desk that has only begun, by the time it has customers', () => {
+    const { team } = need(need(engine.launchProposal(young, 'lockbox', 'build')).lane), { before, after } = served(young, 'lockbox', team);
+    expect(before).toBeGreaterThan(20);
+    expect(Math.max(...after.map(({ queue }) => queue))).toBe(0);
+    expect(need(after.at(-1)).stock).toBeGreaterThan(need(served(young, 'lockbox', 1).after.at(-1)).stock);
   }, 60_000);
 
   it('may be fewer where the player knows it, at no less for each of them', () => {

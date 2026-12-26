@@ -27,10 +27,11 @@ export interface ServiceLane {
 export function serviceLane(c: Catalog, s: GameState, p: AuthorityProfile, terms: BusinessTerms): ServiceLane | null {
   const { route, line } = terms;
   if (p.addonOf !== 'treasury') return null;
-  const desk = s.entityBooks?.services?.desks.find((d) => d.pool === 'treasury' && s.businesses.cases.some((b) => b.id === d.id && b.status === 'effective')), last = desk?.history.at(-1);
-  if (!desk || !last) return null;
+  const host = s.businesses.cases.find((b) => b.terms.line === p.addonOf && b.status === 'effective'), desk = s.entityBooks?.services?.desks.find((d) => d.id === host?.id), last = desk?.history.at(-1);
+  if (!host || !desk || !last) return null;
   const one = c.config.service.pools.treasury.capacity / weightOf(c, desk.terms), customers = last.stock + last.queue;
-  const ready = last.stock > last.opening ? Math.max(customers, last.team.producers * one * last.policy.utilization) : customers;
+  const people = Math.max(last.team.producers, 'producers' in host.terms.route ? host.terms.route.producers : 0), gaining = last.stock > last.opening || !last.stock;
+  const ready = gaining ? Math.max(customers, people * one * last.policy.utilization) : customers;
   const scanner = s.settings.features[c.config.fees.features.findIndex((x) => x.id === 'remoteDeposit')] === true, domestic = s.businesses.cases.some((b) => b.terms.line === 'domesticWire' && b.status === 'effective');
   const waits = !blockedModule(line as TreasuryModule, scanner, domestic, commercialCards(s)) ? null : line === 'remoteCapture' ? 'remoteDeposit' as const : line === 'internationalWire' ? 'domesticWire' as const : 'businessCards' as const;
   if (route.mode !== 'build') return { customers, ready, each: null, team: 0, waits };

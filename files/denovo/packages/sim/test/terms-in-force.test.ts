@@ -1,6 +1,7 @@
 import { bankConfig, CONTROL_MODES, type ControlMode, type ServicePolicy, type StaffPosture } from '@denovo/config';
 import { describe, expect, it } from 'vitest';
 import type { DeskTerms, Engine, GameState } from '../src/index';
+import { changeTerms } from '../src/businesses/desk-terms';
 import { companyBench, lineOf, need } from '../bin/company-lines';
 import { DESKS } from '../bin/every-line';
 
@@ -125,6 +126,21 @@ describe('one change for businesses of one kind', () => {
     expect(need(plan.patch).community).toMatchObject({ id: base.cdc, policy: { mode: 'policy' } });
     b.sign(s, need(plan.patch));
     expect(pair.map((id) => rowOf(s, id).mode)).toEqual(['policy', 'manual']);
+  });
+});
+
+describe('one change for several businesses', () => {
+  it('is tried as a whole: one that the game takes alone and not beside the others is named, and left out of what is signed', () => {
+    const s = engine.load(played('manual', 'as it is')), [first = 0, second = 0] = [base.treasury, need(ids.find((id) => rowOf(s, id).line === 'ria'))].sort((x, y) => x - y);
+    const reason = 'The two are too much together.', seen: number[] = [];
+    const plan = changeTerms(b.c, s, [first, second], { pricing: 'premium' }, () => false, (patch) => {
+      const copy = { ...s }, result = engine.submitDecisions(copy, patch), lines = patch.service?.lines.length ?? 0;
+      seen.push(lines);
+      return { result: lines > 1 ? { ok: false, issues: [{ control: 'service', reason }] } as unknown as typeof result : result, copy };
+    });
+    expect(Math.max(...seen)).toBe(2);
+    expect(plan.lines.map((line) => [line.id, line.changes.map((one) => one.what), line.cannot])).toEqual([[first, ['pricing'], []], [second, [], [{ what: 'pricing', why: reason }]]]);
+    expect(need(plan.patch).service?.lines.map((line) => line.id)).toEqual([first]);
   });
 });
 

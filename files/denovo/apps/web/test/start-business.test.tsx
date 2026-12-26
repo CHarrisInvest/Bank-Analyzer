@@ -7,7 +7,7 @@ import { stormAssets } from '../../../packages/sim/bin/insurer-market';
 import { createForecastHost } from '../src/engine/host';
 import { monthNameAt, share } from '../src/figures';
 import { keepsText } from '../src/screens/businesses/catalog-words';
-import { AGENCY_PRODUCTS, boardText, factText, firstCapital, grantedText, hintText, rangeText, readTerm, readable, reachedText, suffixOf, takenFor, typed, type Launch } from '../src/screens/businesses/launch-words';
+import { AGENCY_PRODUCTS, boardText, factText, firstCapital, grantedText, hintText, laneText, rangeText, readTerm, readable, reachedText, suffixOf, takenFor, typed, type Launch } from '../src/screens/businesses/launch-words';
 import { OpeningOrders } from '../src/screens/businesses/Opening';
 import { Approvals, Review } from '../src/screens/businesses/StartBusiness';
 import { drawUp } from '../src/screens/businesses/TermFields';
@@ -124,6 +124,20 @@ describe('the terms of a launch in words', () => {
     for (const text of ['99,999.99', '10', '-5', '', 'a lot']) expect([text, firstCapital(text, 200_000_000, 10_000_000).problem]).toEqual([text, 'Enter $100,000 or more.']);
     // A desk of the bank's own has none, and nothing is wrong with it.
     expect(firstCapital(null, 0, 0)).toEqual({ cents: 0 });
+  });
+
+  it('say beside the people of a treasury service what the desk has and what so many of them serve', () => {
+    const lane = { customers: 32.24, ready: 90, each: { first: 100 / 3, full: 100 }, team: 3, waits: null };
+    expect(laneText(lane, 3)).toBe('The desk has 32 customers today and still gains more: its own people have room for 90. 3 people would serve 100 customers in the first month and 300 at full pace.');
+    expect(laneText({ ...lane, customers: 192.5, ready: 192.5 }, 1)).toBe('The desk has 193 customers today. One person would serve 33 customers in the first month and 100 at full pace. In the first month that is too few: the desk would take no new customer until they catch up, and lose some of those it has.');
+    expect(laneText({ ...lane, each: null, team: 0 }, 1)).toBe('');
+    // What it lacks to do anything is said again before it is signed.
+    const terms = of('internationalWire build');
+    for (const waits of ['remoteDeposit', 'domesticWire', 'businessCards'] as const) {
+      plain(launchForm.lane.waits[waits]);
+      const signs = (lacks: typeof waits | null) => renderToStaticMarkup(<Review terms={terms} proposed={terms} now={month} review={null} launch={null} waits={lacks} />).includes(launchForm.lane.waits[waits]);
+      expect([signs(waits), signs(null)]).toEqual([true, false]);
+    }
   });
 
   it('name every product of an agency, and every page a remedy leads to', () => {

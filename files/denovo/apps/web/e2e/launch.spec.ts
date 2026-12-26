@@ -383,3 +383,29 @@ test('goes on to the terms while a slow engine still draws up those of a way jus
   await expect(terms.getByLabel('Signing payments')).toHaveValue('50,000');
   await expect(next(page, 'approvals and dates')).toBeEnabled();
 });
+
+test('proposes as many people for a treasury service as the desk needs, says so at the field, and what a service lacks to work', async ({ page }) => {
+  await openBusinesses(page, 'desks');
+  await go(page, '#/play/businesses/start/lockbox?way=build');
+  const people = page.getByRole('region', { name: 'Terms', exact: true }).getByLabel('People who handle it');
+  const proposed = async () => {
+    await next(page, 'terms').click();
+    await expect(people).toHaveAccessibleDescription(/The desk has [\d,]+ customers today/);
+    return Number(await people.inputValue());
+  };
+  const team = await proposed();
+  expect(team).toBeGreaterThan(1);
+  await expect(people).not.toHaveAccessibleDescription(/too few/);
+  // Fewer is the player's to choose, and what it comes to is said beside it.
+  await people.fill('1');
+  await expect(people).toHaveAccessibleDescription(/One person would serve \d+ customers in the first month and \d+ at full pace\. In the first month that is too few/);
+  await expect(page.getByLabel('Systems to start')).toHaveValue('5,000');
+  await expect(next(page, 'approvals and dates')).toBeEnabled();
+  await plain(page);
+  await page.evaluate(() => { location.hash = '#/play/businesses/start/internationalWire?way=build'; });
+  await page.getByRole('dialog', { name: 'Leave without signing?' }).getByRole('button', { name: 'Leave and drop it' }).click();
+  expect(await proposed()).toBe(team);
+  await expect(page.getByRole('main').getByText(launchForm.lane.waits.domesticWire)).toBeVisible();
+  for (const step of ['approvals and dates', 'projection', 'review and sign']) await next(page, step).click();
+  await expect(page.getByRole('region', { name: 'What signing does' })).toContainText(launchForm.lane.waits.domesticWire);
+});

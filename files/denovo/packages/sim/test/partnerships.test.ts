@@ -7,7 +7,7 @@ import * as terms_ from '../src/businesses/desk-terms';
 import * as stand from '../src/businesses/standing';
 import { wouldStop } from '../src/businesses/intake';
 import { asksRestart, barsNow, startsAgain } from '../src/businesses/lifecycle';
-import { profile } from '../src/businesses/powers';
+import { exposure, profile } from '../src/businesses/powers';
 import { companiesOf, ON_NOBODY } from '../src/shocks/companies';
 import { mandate as agency } from '../bin/agency';
 import { bid, opening as sponsor, order as answer } from '../bin/baas';
@@ -255,6 +255,17 @@ describe('what else an agreement may be', () => {
     expect(view.offers).toMatchObject([{ key: 'a7', kind: 'lender', company: 'Harbor Auto', until: s.meta.monthIndex + 1, signed: null, loans: { volume: 90_000_000, fee: 0.02 } }]);
     // What an offer hides stays hidden.
     expect(JSON.stringify(view)).not.toContain('risk');
+  });
+  it('has nothing wait for a company that works, where the business is stopped for something else (finding N11)', () => {
+    const s = copy(strong), { terms } = need(b.engine.launchProposal(s, 'syndications', 'partner')), [id = 0] = b.authorize(s, { id: 'syndications', capital: 0, terms });
+    b.sign(s, b.batch(s, [id, 'commit', exposure(terms.route)]));
+    b.play(s);
+    const waits = () => b.engine.partnerships(s).relied.filter((row) => row.waiting.includes(id)).map((row) => row.back);
+    s.businesses.cases = s.businesses.cases.map((one) => (one.id === id ? { ...one, status: 'suspended' as const } : one));
+    // Nothing else in its way: it waits for the player's order, and every company it relies on says so.
+    expect(waits().length).toBeGreaterThan(0);
+    need(s.entityBooks?.syndications?.find((desk) => desk.id === id)).expires = s.meta.monthIndex;
+    expect(waits()).toEqual([]);
   });
   it('tells a company that is down, until when, and what waits to be started again once it is back', () => {
     const s = copy(strong), [id = 0] = b.authorize(s, lineOf('swapOffice'));
