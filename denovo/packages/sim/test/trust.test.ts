@@ -165,9 +165,11 @@ it('delivers every service once, separates collective interests, and discharges 
   expect(r.study.unattainable).toBe(150);
   expect(r.study.recoveries).toBe(7);
   const after = need(r.closes?.find((x) => x.month === 51)?.trust);
+  // 2026-12-25, Stage 34, repairs 1 and 2 (the reserve on loans one payment behind, all the interest a borrower owes): was 1305893937, 4442927867; with
+  // repair 1 alone 1305894203, 4442928397.
   expect(after).toMatchObject({
-    collective: 1305893937,
-    total: 4442927867,
+    collective: 1305893707,
+    total: 4442927212,
     gross: 0,
     income: -755,
     claim: 0,
@@ -175,13 +177,15 @@ it('delivers every service once, separates collective interests, and discharges 
   const live = need(r.view?.economics);
   for (const curve of live.curves) {
     assertTrustCurve(curve);
-    expect(curve.accountsPerUnit * h.stock).toBeCloseTo(145.9213587850433, 9);
+    // 2026-12-25, Stage 34, repairs 1 and 2 (the reserve on loans one payment behind, all the interest a borrower owes): was 145.9213587850433, 5035436147,
+    // 1480487857, 3777289, 3776509, -11502810; with repair 1 alone 145.92139560330074, 5035436738, 1480488159, 3777290, 3776510, -11502663.
+    expect(curve.accountsPerUnit * h.stock).toBeCloseTo(145.92133142370395, 9);
     expect(curve.observed).toMatchObject({
-      aum: 5035436147,
-      collective: 1480487857,
-      billed: 3777289,
-      income: 3776509,
-      pretax: -11502810,
+      aum: 5035435408,
+      collective: 1480487595,
+      billed: 3777288,
+      income: 3776508,
+      pretax: -11502241,
     });
     if (curve.cost === 1) expect(curve.contribution).toBe(curve.observed.pretax);
     expect(curve.attainable).toBe(false);
@@ -373,7 +377,9 @@ it('carries invested collective interests through an outage, recovery, runoff an
   const s = engine.load(initial);
   attach(s, 'collective');
   play(s, 4);
-  expect(record(s).collective).toBe(898062302);
+  // 2026-12-25, Stage 34, repairs 1 and 2 (the reserve on loans one payment behind, all the interest a borrower owes): was 898062302; with repair 1 alone
+  // 898062337.
+  expect(record(s).collective).toBe(898062317);
   const partial = { ...last(s), served: last(s).stock / 2 };
   const firstFund = statement(c, partial, contract, 1, desk(s).history.at(-2)?.trust, {
     ...record(s).inputs,

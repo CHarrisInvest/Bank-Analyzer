@@ -271,9 +271,11 @@ it('reconciles all Batch A lines under common capacity and interruption', () => 
 it('reconciles Batch A through runoff, an unfunded obligation and its cure', () => {
   const x = batchTo('cured');
   for (const stage of [x.unfunded, x.cured]) reconcileBatch(stage);
-  expect(x.unfunded.duties[0]).toMatchObject({ stock: 0, completed: null, unpaid: 25049499 });
-  expect(x.unfunded.sba?.held).toBe(19210857);
-  expect(x.cured.runoffEquity).toEqual([25049499]);
+  // 2026-12-25, Stage 34, repairs 1 and 2 (the reserve on loans one payment behind, all the interest a borrower owes): was 25049499, 19210857, 25049499;
+  // with repair 1 alone 25049243, 19210858, 25049243.
+  expect(x.unfunded.duties[0]).toMatchObject({ stock: 0, completed: null, unpaid: 25050839 });
+  expect(x.unfunded.sba?.held).toBe(19210780);
+  expect(x.cured.runoffEquity).toEqual([25050839]);
   expect(x.cured.duties[0]).toMatchObject({ completed: 152, unpaid: 0 });
 });
 it('reconciles Batch A to the last guaranteed loan and a full exit', () => {

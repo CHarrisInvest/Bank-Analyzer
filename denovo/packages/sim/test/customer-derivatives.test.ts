@@ -369,7 +369,10 @@ it('consolidates the funded office once through holding-company formation, inclu
    expect(line('C 15')).toBe(h.liabilities);
    expect(form.detail.filter(x=>x.account==='1645')).toMatchObject([{line:prefix+'C 11',amount:h.margin}]);
    expect(line('I 5.l')).toBe(862005+h.revenue-(scope==='bank'?h.cost:0));
-   expect(r.totals.net).toBe(scope==='bank'?-18056207:-18477442);
+   // 2026-12-25, Stage 34, repairs 1 and 2 (the reserve on loans one payment behind, all the interest a borrower owes): was -18056207 and -18477442; with
+   // repair 1 alone -18149513 and -18570748. The office is unmoved. The bank's month sets aside more for loan losses, on loans that have missed a payment,
+   // and earns interest that borrowers behind now pay.
+   expect(r.totals.net).toBe(scope==='bank'?-18118105:-18539340);
   }
   const office=engine.profitability(s,{entity:child.id,method,span,dimension:'product'});
   expect(office.totals.net).toBe(office.statement.income.totals.netIncome);

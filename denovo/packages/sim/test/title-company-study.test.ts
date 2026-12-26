@@ -22,7 +22,9 @@ it('agrees with a worksheet of its own on every case, keeps its bands, and tells
  expect(both.map(inShort)).toEqual([[[25,[25,26,29],null,'above','never'],[148,[148,151,160],null,'above','never']],[[24,[24,26,27],73,'above','late'],[146,[146,151,159],null,'above','never']]]);
  expect(both.map(x=>[x.files,x.months])).toEqual([[{above:56,never:16},{late:3,never:67,within:2}],[{above:56,never:16},{late:2,never:66,within:4}]]);
  expect(both.map(x=>x.baseWithThreeClosersShare?.map(r=>r?.breakEven))).toEqual([[54,null],[49,null]]);expect(both.every(x=>x.each.length===72)).toBe(true);
- expect(z.commonCostsAMonth).toEqual([{kind:'policies',closers:1,revenue:3276368,rwa:3027359},{kind:'policies',closers:3,revenue:7474149,rwa:7225140},{kind:'closings',closers:1,revenue:3115601,rwa:3009165},{kind:'closings',closers:3,revenue:7274500,rwa:7168065}]);
+ // 2026-12-25, Stage 34, repairs 1 and 2 (the reserve on loans one payment behind, all the interest a borrower owes): was 3276368, 3027359, 7474149,
+ // 7225140, 3115601, 3009165, 7274500, 7168065; with repair 1 alone 3276334, 3027339, 7474074, 7225079, 3115573, 3009143, 7274424, 7167995.
+ expect(z.commonCostsAMonth).toEqual([{kind:'policies',closers:1,revenue:3275614,rwa:3027441},{kind:'policies',closers:3,revenue:7473493,rwa:7225320},{kind:'closings',closers:1,revenue:3115276,rwa:3009207},{kind:'closings',closers:3,revenue:7274233,rwa:7168164}]);
 });
 it('takes the common costs from the management accounts, which charge the company none and would share out the same sum (C4, C5)',()=>{
  for(const [closers,sellsPolicies] of [[1,true],[3,true],[1,false]] as const){
