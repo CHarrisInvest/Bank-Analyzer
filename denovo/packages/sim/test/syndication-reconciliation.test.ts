@@ -381,7 +381,9 @@ describe('saves, interruptions and packets (C11)', () => {
     // 25 December 2026, 9.30: 112 became 113 with community development.
     // 25 December 2026, 9.31: 113 became 114 with the title company.
     // 25 December 2026, 9.32: 114 became 115 with data processing.
-    expect(SAVE_VERSION).toBe(116);
+    // 25 December 2026, 9.33: 115 became 116 with shared shocks.
+    // 26 December 2026, Stage 34: 116 became 117 with interest missed, construction commitments and owned companies’ debts.
+    expect(SAVE_VERSION).toBe(117);
     for (const saveVersion of [111, 110, 109, 108, 1]) expect(codeOf(() => engine.load(packSave({ ...rest, saveVersion }, s)))).toBe('olderVersion');
     expect(() => engine.load(packSave({ ...rest, saveVersion: 109 }, s))).toThrow(/made by an earlier build/);
     expect(codeOf(() => engine.load(packSave({ ...rest, saveVersion: SAVE_VERSION + 1 }, s)))).toBe('newerVersion');

@@ -208,8 +208,8 @@ Cents where money. A row of a list has no name of its own; lists run in their or
 | wealth-corrections | denominates six portable clients in households wit… |  | 20.75205005 | 20.752036557157258 | 20.751997795044357 | 20.751997795044357 |
 | wealth-corrections | denominates six portable clients in households wit… |  | 0.02799626 | 0.027995052523859934 | 0.027995080866020296 | 0.027995080866020296 |
 
-### The long games: measured, not set
-The brief forbids a re-pin of the golden hashes and a raise of `SAVE_VERSION` or `RULE_VERSION`. The coordinator now asks for them, so it has been put to the owner. Until then `save.test.ts` (both games) and `economy-game.test.ts` fail.
+### The long games set again, and the versions raised (the owner's word in chat, 26 Dec 2026)
+The brief forbade both, so they were put to the owner, who said to handle them as recommended. In a commit of their own.
 
 | Game | Months | Stage 33 | +1 | +2 and final |
 |---|---|---|---|---|
@@ -221,8 +221,8 @@ The brief forbids a re-pin of the golden hashes and a raise of `SAVE_VERSION` or
 | | 120 | 9a2acb4835fd29df | 2dc275c08164cd4b | fdd02e3623f9990f |
 
 - All 86 hashes of the two files pass on Stage 33 and all 86 move with the repairs. Each, with its line, is in `probes/golden-on-stage-33.json` (Stage 33, +1, +2, final). At +2 and at the end they are the same.
-- **How I would hold the older bodies.** Keep the whole chain and set all 86 again. Each older body is then the repaired game with that stage's columns taken off: it still shows that every stage added only what it says. That those bodies are the ones earlier stages shipped is proved up to Stage 33's commit, and one dated line at the head of each test would say so and name the file above. The other course, dropping the chain and keeping six hashes, loses that check.
-- Versions, if the owner agrees: `SAVE_VERSION` 116 to 117 (`packages/data-schema/src`, asserted in `treasury-policies.test.ts` 136 and `syndication-reconciliation.test.ts`), `RULE_VERSION` 59 to 60 (`src/save/identity.ts`).
+- **How the older bodies are held.** The whole chain is kept and all 86 are set again; only hashes and comments differ in the two files. Each older body is now the repaired game with that stage's columns taken off: it still shows that every stage added only what it says. That those bodies are the ones earlier stages shipped is proved up to Stage 33's commit, and a dated comment at the head of each test says so. The other course, dropping the chain and keeping six hashes, loses that check.
+- Versions raised: `SAVE_VERSION` 116 to 117 (`packages/data-schema/src`, asserted in `treasury-policies.test.ts` 136 and `syndication-reconciliation.test.ts`), `RULE_VERSION` 59 to 60 (`src/save/identity.ts`). No other source line changes. `tools/verification/pins.ts` is the coordinator's and is not touched.
 
 ### As handed in first: results that failed (20 tests, before Stage 33)
 Nothing was re-pinned. All pass on the base and fail from repair 1 on; the figures shown did not move with repairs 3 and 4. Only the first pin of each is shown: others may follow it. The coordinator's full suite may find more of the kind.
@@ -242,7 +242,7 @@ Nothing was re-pinned. All pass on the base and fail from repair 1 on; the figur
 The last is a knife edge, not a loss. The test asks for five times the legal limit, of which the desk keeps half a limit: exactly the tenth an agent must keep. The limit was an even number of cents, 372,160,682. It is now odd, 372,105,469, half of it rounds down, and the desk is a cent short of a tenth. Asking a little less than five times (`lead(s, 5)`, line 61) would restore the scene; I have not touched it.
 
 ## Saves
-New state: `LoanGrid.arrears`, `LoanBook.arrears` (four rows by product), `MaterialLoan.arrears`, `MaterialLoan.committed`, `bank.companyDebts`, `capital.companyDebts`, `begin.arrears` in a led month's record. A save of the base is refused by its layout; **`SAVE_VERSION` needs raising**. A load holds each to the rest of the save: missed interest is at least the half month just accrued, exactly that for loans that fell behind this month, and rolls forward; a construction loan has drawn whole twelfths, no more than its months, and agrees with its cohort; debts are worked out again from the companies' ledgers. What a load cannot tell: missed interest raised together with the month's own record of it, below 100% a year.
+New state: `LoanGrid.arrears`, `LoanBook.arrears` (four rows by product), `MaterialLoan.arrears`, `MaterialLoan.committed`, `bank.companyDebts`, `capital.companyDebts`, `begin.arrears` in a led month's record. A save of the base is refused by its layout; `SAVE_VERSION` is raised to 117. A load holds each to the rest of the save: missed interest is at least the half month just accrued, exactly that for loans that fell behind this month, and rolls forward; a construction loan has drawn whole twelfths, no more than its months, and agrees with its cohort; debts are worked out again from the companies' ledgers. What a load cannot tell: missed interest raised together with the month's own record of it, below 100% a year.
 
 ## Checks and results
 - 103 test files near the repairs, 1,327 tests (loans, credit, storms, syndications, the group): 7 fail, all in the list above. Four in `workouts.test.ts` failed in that run on a fault of my quicker pass; mended, and that file passes since. The files of repair 4 (companies, capital, swaps, merchant, securitization): the rest of the list, nothing else.
@@ -264,7 +264,7 @@ This machine, alone, turn about, three runs each, an invented bank in three coun
 About 6% on a forecast by its fastest runs. The machine is noisy: single medians differ by up to a third either way. Please time the standard game (W13).
 
 ## What the records need
-STATUS: the four items closed (reserve, interest, 82, 66 with 9.28.40), `SAVE_VERSION`, the 20 tests above. Log: this table, the defaults, open point 1. OWNER_DECISIONS: the owner's four, and defaults 1 to 8. 24 §7 lines 3232–3241 say a cure pays what it missed: true now. The words of `shocks.json` ("catch up with their interest") are true now too. No figure of config moved. CLAUDE.md could say: whatever moves `late` moves `arrears`; whatever changes a construction cohort runs between `openDraws` and `closeDraws`.
+STATUS: the four items closed (reserve, interest, 82, 66 with 9.28.40), `SAVE_VERSION` 117 and `RULE_VERSION` 60, the older tests set again. Log: this table, the defaults, open point 1. OWNER_DECISIONS: the owner's four, and defaults 1 to 8. 24 §7 lines 3232–3241 say a cure pays what it missed: true now. The words of `shocks.json` ("catch up with their interest") are true now too. No figure of config moved. CLAUDE.md could say: whatever moves `late` moves `arrears`; whatever changes a construction cohort runs between `openDraws` and `closeDraws`.
 
 Shared files, edits small: `save.ts`, `loan-records.ts`, `books.ts`, `profit.ts`, `entity-validation.ts`, `corporate/capital.ts`, `corporate/validation.ts`, `loan-kernels.ts`, `loan-grid.ts`, `bank.ts`.
 
