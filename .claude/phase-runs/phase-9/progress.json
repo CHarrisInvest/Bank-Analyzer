@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1139,
+  "sequence": 1140,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-26T01:59:02.465Z"
+    "heartbeat": "2026-12-26T02:05:10.793Z"
   },
   "base": "ff19040720e0e5f45a95ecc6f028a99a3c8effe5",
   "candidate": "2ec58c38a4e985f810d971faeac9d4b8877dbe1f",
@@ -6118,6 +6118,13 @@
       "sha256": "ad8734c9b66f14636d2c77b62143bbc51d14a9a9af53751789d39e3905caf9d5"
     },
     {
+      "path": "s34-full-review.md",
+      "mode": "100644",
+      "blob": "88932c32fcf7fcde48e31a57a1dca80770056856",
+      "bytes": 1771,
+      "sha256": "32759468d1b3c78d405820396d4cbeb748c8f86294054aa8fa856cd51ba59436"
+    },
+    {
       "path": "s34-games1.md",
       "mode": "100644",
       "blob": "1bdd4e9ba0988f06f5b04b2e9b098ad8f489550f",
@@ -6696,7 +6703,7 @@
     "stage": 34,
     "stageBase": "ff19040720e0e5f45a95ecc6f028a99a3c8effe5",
     "lastApprovedStage": 33,
-    "status": "REVIEWING",
+    "status": "REVIEW_FAILED",
     "unit": "The rest of the stage",
     "role": "coordinator",
     "completedUnits": [],
@@ -6814,7 +6821,8 @@
       "Stage 33 recheck q1: PASS on tree da7a7c05 (s33-q1-recheck-b.md).",
       "Stage 33 recheck q2: PASS, all four findings; 2,240 good saves, none refused; 307 altered, all refused (s33-q2-recheck.md).",
       "Last review of the whole of Stage 33: FAIL on missing tests only, no fault in the code (s33-final-review-1.md). Correction round 2 of 2, tests only.",
-      "Stage 33: PASS for the whole by a fresh reviewer, on 054e0f5a (s33-final-review-2.md)."
+      "Stage 33: PASS for the whole by a fresh reviewer, on 054e0f5a (s33-final-review-2.md).",
+      "Stage 34, the rest, full review on 7d4d7610: R1 PASS; R2 FAIL on one small finding, a restart accepted and then blocked (s34-full-review.md). Round 1 of 2 sent to U4's session."
     ],
     "openItems": [
       "Every open item of STATUS with the destination written there; for Stage 34: 31, 37, 42, 48, 49, 50.",
@@ -6837,7 +6845,8 @@
       "Before the owner, asked 25 December 2026 about 22:53 UTC: may the agency test bench rename its invented second carrier (`second` to `other`), a third change of scene beyond the two the owner approved?",
       "Stage 34, U4: a swap dealer draws its own default (swaps.ts 306-316) and may fail again as a supplier: customerSwaps and swapOffice belong in OWN_DRAW (shocks/companies.ts), or two events by a decision; from the last review of Stage 33.",
       "Stage 35, from the last review of Stage 33: test on the screens what the player is shown while a company is down (views and restart checks that ask `interrupted`).",
-      "Before the owner, asked 26 December 2026 about 00:05 UTC: may the four repairs of Stage 34 reset the 86 recorded hashes of save.test.ts and economy-game.test.ts (all pass on Stage 33, all move by repairs 1 and 2; old, +1, +2 and final kept in s34-p1-golden-on-33.txt)?"
+      "Before the owner, asked 26 December 2026 about 00:05 UTC: may the four repairs of Stage 34 reset the 86 recorded hashes of save.test.ts and economy-game.test.ts (all pass on Stage 33, all move by repairs 1 and 2; old, +1, +2 and final kept in s34-p1-golden-on-33.txt)?",
+      "Phase 12, from R1 of Stage 34: a failed bank's trading book goes to the buyer of its deposits alone while its trading income ends; hand both over or neither."
     ],
     "blockers": [],
     "wholeStagePass": false,
@@ -6846,8 +6855,8 @@
     "ciCheck": null,
     "nextAction": "Two reviewers; GitHub; the owner on the older tests; one batch of corrections; fresh last review; final checks; two commits; STOP. Stage 35 is not begun."
   },
-  "parent": "f48c77f953306ba94745e210b0c96def481154cd",
+  "parent": "016f3bd72bfcf5325489c581bc7d330515f6071e",
   "event": "save",
-  "nonce": "e01d960c-4024-4462-8892-a67384d92415",
-  "recordedAt": "2026-12-26T01:59:02.465Z"
+  "nonce": "41b77d22-9146-479c-9a5c-548c8e3578cc",
+  "recordedAt": "2026-12-26T02:05:10.793Z"
 }
