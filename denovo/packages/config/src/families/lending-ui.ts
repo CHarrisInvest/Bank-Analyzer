@@ -73,7 +73,7 @@ export const lendingUiSchema = versioned(1, {
     held: sentence, claim: sentence,
     ahead: keyed('room', 'holds', 'none', 'approval'),
     orders: orders('terms', 'transfer'),
-    transfer: z.strictObject({ cost: sentence, goes: sentence, stays: keyed('arrears', 'claim', 'repaid') }),
+    transfer: keyed('cost', 'chance'),
     topics: topics(...GUARANTEED_TOPICS),
     launch: keyed('people', 'outside', 'running', 'capacity', 'each', 'record'),
   }),

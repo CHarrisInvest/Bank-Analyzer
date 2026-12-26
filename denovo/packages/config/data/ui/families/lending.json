@@ -229,7 +229,7 @@
     },
     "purchase": {
       "amount": "To buy",
-      "cost": "The bank pays {premium} over what is owed on them, {fee} for each of about {loans} loans to see them through, and is paid as they are sold.",
+      "cost": "The bank pays {premium} over what is owed on them, {fee} for each to see it through, about {loans} in all, and is paid as they are sold.",
       "sets": "With this order its loans come from other lenders until you change that. Its own borrowers are turned away meanwhile."
     },
     "topics": {
@@ -548,7 +548,7 @@
     },
     "contract": {
       "amount": "Loans to take on, by what is owed",
-      "earns": "About {loans} loans, for {fee} a year in all while they last.",
+      "earns": "About {loans}, for {fee} a year in all while they last.",
       "opens": "Its limit for new loans is {limit} a month now. This order raises it to {new}.",
       "admits": "In {month} it would take on {amount}.",
       "less": "In {month} it would take on {amount}: its people or its limit have room for no more.",
@@ -786,8 +786,8 @@
     "held": "What the bank holds of the loans, after what it sold. {insured} of it is guaranteed.",
     "claim": "For parts bought back from investors, due from the government in the coming month.",
     "ahead": {
-      "room": "In {month} it could make {loans} loans, and would sell {share} of each guaranteed part.",
-      "holds": "In {month} it could make {loans} loans, and would sell no guaranteed part yet.",
+      "room": "In {month} it could make {loans}, and would sell {share} of each guaranteed part.",
+      "holds": "In {month} it could make {loans}, and would sell no guaranteed part yet.",
       "none": "In {month} it would make nothing: {why}",
       "approval": "In {month} it would make no Small Business Administration loans: the bank is not approved for them."
     },
@@ -805,12 +805,7 @@
     },
     "transfer": {
       "cost": "It costs {cost}. The servicing of {amount} goes, and {right} of the right to its fees is written off.",
-      "goes": "As things stand it would go in {month}.",
-      "stays": {
-        "arrears": "As things stand it would not go: some of the loans would be behind.",
-        "claim": "As things stand it would not go: a part would have to be bought back.",
-        "repaid": "As things stand all of it would be repaid."
-      }
+      "chance": "It goes at the end of {month}, and only if none of the loans is behind then. Nobody can know that before."
     },
     "topics": {
       "share": {

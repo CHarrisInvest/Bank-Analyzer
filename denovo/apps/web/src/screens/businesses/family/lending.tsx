@@ -236,7 +236,7 @@ export function GuaranteedOrders({ business, now }: FamilyProps) {
             {view.trusted ? null : <p className={table.muted}>{trustedText(view)}</p>}
           </div>
         )}
-        {kind === 'transfer' ? <Tolds told={guaranteedHandover(view, ahead, now)} waiting={hands && !ahead} /> : order ? <Tolds told={[told]} waiting={told === null} /> : null}
+        {kind === 'transfer' ? <Tolds told={guaranteedHandover(view, now)} /> : order ? <Tolds told={[told]} waiting={told === null} /> : null}
         <Shut kinds={kinds} names={mine.orders} />
       </MonthOrder>
     </>
@@ -290,7 +290,7 @@ export function MortgagePanels({ business, now }: FamilyProps) {
             <Figure label="Rate on 30-year mortgages" value={share(view.rate, 2)}>
               {rateText(view)}
             </Figure>
-            <Figure label="Sold" value={share(view.sold)}>
+            <Figure label="Part of them sold" value={share(view.sold)}>
               <span>
                 {`${salesText(view)} `}
                 <Link to={SALES}>Go to Loan sales</Link>
@@ -334,6 +334,7 @@ export function Serviced({ view }: { readonly view: Pick<ServicingView, 'groups'
                   <th scope="col" className={table.num}>Rate borrowers pay</th>
                   {rights ? <th scope="col" className={table.num}>Rights in the books</th> : null}
                   {rights ? <th scope="col" className={table.num}>Rights’ worth</th> : null}
+                  {rights ? <th scope="col" className={table.num}>Of what is owed</th> : null}
                 </tr>
               </thead>
               <tbody>
@@ -345,7 +346,8 @@ export function Serviced({ view }: { readonly view: Pick<ServicingView, 'groups'
                     <td className={table.num}>{share(row.late / row.owed, 1)}</td>
                     <td className={table.num}>{share(row.coupon, 2)}</td>
                     {rights ? <td className={table.num}>{row.kind === 'contract' ? 'None' : short(row.right)}</td> : null}
-                    {rights ? <td className={cx(table.num, table.figure)}>{row.kind === 'contract' ? 'None' : short(row.worth)}{row.kind === 'contract' ? null : <span className={table.under}>{`${share(row.worth / row.owed, 2)} of what is owed`}</span>}</td> : null}
+                    {rights ? <td className={table.num}>{row.kind === 'contract' ? 'None' : short(row.worth)}</td> : null}
+                    {rights ? <td className={table.num}>{row.kind === 'contract' ? 'None' : share(row.worth / row.owed, 2)}</td> : null}
                   </tr>
                 ))}
               </tbody>
@@ -473,6 +475,7 @@ export function BuyersPay({ view }: { readonly view: Pick<GuaranteedView, 'price
               <tr>
                 <th scope="col">{mine.fee}</th>
                 <th scope="col" className={table.num}>{mine.over}</th>
+                <th scope="col" className={table.num}>Of the part sold</th>
                 <th scope="col" className={table.num}>{mine.right}</th>
               </tr>
             </thead>
@@ -480,8 +483,9 @@ export function BuyersPay({ view }: { readonly view: Pick<GuaranteedView, 'price
               {view.prices.map(({ fee, premium, right }) => (
                 <tr key={fee}>
                   <th scope="row">{`${share(fee, 2)} a year`}</th>
-                  <td className={cx(table.num, table.figure)}>{dollars(Math.round(premium * view.loan.covered))}<span className={table.under}>{share(premium, 2)}</span></td>
-                  <td className={cx(table.num, table.figure)}>{dollars(Math.round(right * view.loan.covered))}<span className={table.under}>{share(right, 2)}</span></td>
+                  <td className={table.num}>{dollars(Math.round(premium * view.loan.covered))}</td>
+                  <td className={table.num}>{share(premium, 2)}</td>
+                  <td className={table.num}>{dollars(Math.round(right * view.loan.covered))}</td>
                 </tr>
               ))}
             </tbody>

@@ -129,7 +129,7 @@ function drafted<P extends object>(policy: P, reads: Readonly<Record<string, rea
   return { policy: next as P, problems, changed: JSON.stringify(next) !== JSON.stringify(policy) };
 }
 const typed = <T>(text: string | undefined, read: (text: string) => T | null, problem: string): readonly [T | null, string] | null => (text === undefined ? null : [read(text), problem]);
-const part = (text: string) => readPercent(text, { min: 0, max: 1 });
+const part = (text: string) => readPercent(text, { min: 0, max: 100 });
 
 export type MortgageDraft = Draft<'hedge' | 'limit' | 'processors'> & { readonly channel?: DeskPolicy['channel']; readonly execution?: DeskPolicy['execution'] };
 export const draftMortgage = (view: Pick<MortgageView, 'policy'>, draft: MortgageDraft): Drafted<DeskPolicy> =>
@@ -145,7 +145,7 @@ export function purchaseOf(view: Pick<MortgageView, 'id' | 'policy'>, text: stri
   return { order: { mortgage: { id, purchase, ...(sets ? { policy: { ...policy, channel: 'correspondent' as const } } : {}) } }, problem: null, purchase, sets };
 }
 export const purchaseText = (purchase: number, { ticket, channels }: Pick<MortgageView, 'ticket' | 'channels'>): string =>
-  fill(mortgage.purchase.cost, { premium: share(bankConfig.mortgage.purchasePremium, 2), fee: dollars(channels.find((one) => one.channel === 'correspondent')?.each ?? 0), loans: loansText(Math.max(1, Math.round(purchase / ticket))) });
+  fill(mortgage.purchase.cost, { premium: share(bankConfig.mortgage.purchasePremium, 2), fee: dollars(channels.find((one) => one.channel === 'correspondent')?.each ?? 0), loans: headsText(Math.max(1, Math.round(purchase / ticket)), 'loan') });
 
 export type ServicingDraft = Draft<'limit' | 'utilization'> & { readonly retain?: boolean };
 export const draftServicing = (view: Pick<ServicingView, 'policy'>, draft: ServicingDraft): Drafted<Servicer['policy']> =>
@@ -158,7 +158,7 @@ export function contractOf(view: Pick<ServicingView, 'id' | 'policy' | 'carries'
   const raise = contract > policy.limit;
   return { order: { servicing: { id, contract, ...(raise ? { policy: { ...policy, limit: contract } } : {}) } }, problem: null, contract, opens: raise ? fill(servicing.contract.opens, { limit: short(policy.limit), new: short(contract) }) : null };
 }
-export const contractText = (contract: number, ticket: number): string => fill(servicing.contract.earns, { loans: loansText(contract / ticket), fee: dollars(Math.round((contract / ticket) * bankConfig.servicing.subfee)) });
+export const contractText = (contract: number, ticket: number): string => fill(servicing.contract.earns, { loans: headsText(contract / ticket, 'loan'), fee: dollars(Math.round((contract / ticket) * bankConfig.servicing.subfee)) });
 
 export type GuaranteedDraft = Draft<'share' | 'fee' | 'utilization'>;
 export const draftGuaranteed = (view: Pick<GuaranteedView, 'policy' | 'leastFee' | 'mostFee'>, draft: GuaranteedDraft): Drafted<SbaDesk['policy']> =>
@@ -200,7 +200,7 @@ export function guaranteedAhead(ahead: MonthAhead | null, now: MonthRef): Told |
   if (!h || h.month !== now.period) return null;
   if (h.reason) return { says: fill(words.none, { month, why: why(h.reason) }), bad: true };
   if (!h.lender) return { says: fill(words.approval, { month }), bad: true };
-  return { says: fill(words[h.secondary ? 'room' : 'holds'], { month, loans: loansText(h.capacity), share: share(h.share) }), bad: h.capacity === 0 };
+  return { says: fill(words[h.secondary ? 'room' : 'holds'], { month, loans: headsText(h.capacity, 'loan'), share: share(h.share) }), bad: h.capacity === 0 };
 }
 /** What handing the loans on would come to. */
 export function servicingHandover(view: Pick<ServicingView, 'transferCost' | 'groups'>, ahead: MonthAhead | null, now: MonthRef): Told[] {
@@ -210,12 +210,10 @@ export function servicingHandover(view: Pick<ServicingView, 'transferCost' | 'gr
     ...(h && h.month === now.period && h.transfer ? [{ says: fill(servicing.transfer.goes, { month: monthNameAt(now, now.period), amount: short(h.transferred) }), bad: false }] : []),
   ];
 }
-export function guaranteedHandover(view: Pick<GuaranteedView, 'transferCost' | 'months'>, ahead: MonthAhead | null, now: MonthRef): Told[] {
-  const last = view.months.at(-1)?.record, h = ahead?.month?.sba, { transfer: words } = guaranteed;
-  return [
-    { says: fill(words.cost, { cost: dollars(view.transferCost), amount: short(last?.stock ?? 0), right: short(last?.right ?? 0) }), bad: false },
-    ...(h && h.month === now.period && (h.transfer || h.refusal) ? [h.refusal ? { says: words.stays[h.refusal], bad: true } : { says: fill(words.goes, { month: monthNameAt(now, now.period) }), bad: false }] : []),
-  ];
+/** Whether a borrower falls behind before the month is over is chance: it is said, and no month played on a copy stands for it. */
+export function guaranteedHandover(view: Pick<GuaranteedView, 'transferCost' | 'months'>, now: MonthRef): Told[] {
+  const last = view.months.at(-1)?.record, { transfer: words } = guaranteed;
+  return [{ says: fill(words.cost, { cost: dollars(view.transferCost), amount: short(last?.stock ?? 0), right: short(last?.right ?? 0) }), bad: false }, { says: fill(words.chance, { month: monthNameAt(now, now.period) }), bad: false }];
 }
 
 /* ---- a launch ---- */
