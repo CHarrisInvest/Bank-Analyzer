@@ -13,7 +13,7 @@ import { issue, openDesk as trusts, ticket } from '../bin/securitization';
 import { engine as trustEngine } from '../bin/servicing';
 import { defaulted, engine as agency, lead } from '../bin/syndications';
 import * as treasury from '../bin/treasury';
-import { GROUP_HELD } from '../src/businesses/credit-cause';
+import { holdText } from '../src/businesses/holds';
 import type { CardsView, CorrespondentView, Engine, FamilyView, FilesView, GameState, LeasesView, PoolsView, SponsorView, SwapsView, SyndicationsView, TreasuryView, UnderwritingView } from '../src/index';
 import { agent } from './loan-live-fixture';
 
@@ -151,11 +151,11 @@ describe('what stands in the way, by its true name', () => {
     need(last(s).ndfi).input.eligible = false;
     expect(cause()).toBeNull();
     const parent = s.organization.parent;
-    s.organization.parent = { ...parent, review: { restricted: true, plan: { deficient: false }, size: { small: true }, capital: { minimumMet: true } } } as unknown as typeof parent;
-    expect(cause()).toBe(GROUP_HELD);
+    s.organization.parent = { ...parent, review: { input: { overdue: true }, restricted: true, plan: { deficient: false }, size: { small: true }, capital: { minimumMet: true } } } as unknown as typeof parent;
+    expect(cause()).toBe(holdText('ownerBills'));
     s.organization.parent = parent;
     s.runs.player.months = 2;
-    expect(cause()).toBe('The bank’s depositors are leaving.');
+    expect(cause()).toBe(holdText('run'));
     s.runs.player.months = 0;
     own.policy = { ...own.policy, mode: 'policy' }; need(last(s).ndfi).deficiency = 500;
     expect(cause()).toMatch(/its rule opens no line/);
@@ -166,10 +166,11 @@ describe('what stands in the way, by its true name', () => {
     h().reason = 'Capital or house limit';
     expect(reason()).toBe('Capital or house limit');
     const parent = s.organization.parent;
-    s.organization.parent = { ...parent, review: { restricted: false, plan: { deficient: true }, size: { small: true }, capital: { minimumMet: true } } } as unknown as typeof parent;
-    expect(reason()).toBe(GROUP_HELD);
+    s.organization.parent = { ...parent, review: { input: { overdue: false }, restricted: false, plan: { deficient: true }, size: { small: true }, capital: { minimumMet: true } } } as unknown as typeof parent;
+    expect(reason()).toBe(holdText('ownerCapital'));
+    // The bank's own capital stands before it, by its name.
     s.bank.capital = { ...need(s.bank.capital), wellCapitalized: false };
-    expect(reason()).toBe('Capital or house limit');
+    expect(reason()).toBe(holdText('capital'));
   });
   it('of a swap business whose dealer failed: nothing new is ever signed under its agreement, started again or not', () => {
     const s = oneSwap();

@@ -51,7 +51,7 @@ describe.each(NAMES)('the first panels in the game %s', (name) => {
     for (const c of view.cases) {
       const text = said(view, c), room = answersOf(view, c).find((row) => row.asks === 'Room for more');
       expect(text, c.terms.line).not.toContain('Its own checks stopped it');
-      if (room?.answer === 'Yes') expect([c.standing.holds, answersOf(view, c).every((row) => row.answer === 'Yes')], c.terms.line).toEqual([c.standing.holds.filter((hold) => hold === 'nobody'), true]);
+      if (room?.answer === 'Yes') expect([c.standing.holds, answersOf(view, c).every((row) => row.answer === 'Yes')], c.terms.line).toEqual([c.standing.holds.filter((hold) => hold === 'nobody' || hold === 'cleared'), true]);
       if (shutBy(c).length > 0 && room) expect(room.answer, c.terms.line).toBe('No');
     }
   });
@@ -107,6 +107,62 @@ describe.each(NAMES)('the first panels in the game %s', (name) => {
       if (ends.length > 0) expect(need(c.standing.next).month, c.terms.line).toBeLessThanOrEqual(Math.min(...ends));
       if (c.standing.next) expect(need(nextOf(c, view.month)).what, c.terms.line).toBeTruthy();
     }
+  });
+});
+
+describe.each(NAMES)('the panel of the family in the game %s', (name) => {
+  it('names the cause the first panel names, or none, in every state that is held (findings R2-B1, R2-B6, R2-B11)', () => {
+    const { engine, game } = need(games.get(name));
+    const states: readonly (readonly [string, (s: GameState) => boolean])[] = [
+      ['as it is', () => true], ...(Object.entries(CAUSES)),
+      ['a line too large', (s) => { for (const desk of s.entityBooks?.services?.desks ?? []) { const last = desk.history.at(-1), input = last?.ndfi?.input ?? last?.abl?.input ?? last?.warehouse?.input; if (input) Object.assign(input, { single: 1, eligible: false }); } return true; }],
+      ['a borrower behind', (s) => { for (const desk of s.entityBooks?.services?.desks ?? []) { const last = desk.history.at(-1), made = last?.ndfi ?? last?.abl ?? last?.warehouse; if (made) { Object.assign(made, { deficiency: 500 }); made.input.eligible = false; desk.policy = { ...desk.policy, mode: 'policy' }; } } return true; }],
+      ['last month’s cause cleared', (s) => { for (const desk of s.entityBooks?.services?.desks ?? []) { const last = desk.history.at(-1), made = last?.ndfi ?? last?.abl ?? last?.warehouse; if (made) made.input.eligible = false; } return true; }],
+    ];
+    for (const [cause, strike] of states) {
+      const s = copy(game);
+      if (!strike(s)) continue;
+      const view = viewOf(engine, s);
+      for (const c of view.cases) {
+        if (c.status !== 'effective' || !c.standing.opened || c.pending) continue;
+        const own = engine.familyView(s, c.id) as { readonly family?: string; readonly cause?: string | null; readonly eligible?: boolean; readonly replaced?: boolean; readonly dealerFailed?: boolean; readonly reason?: string } | null, label = `${c.terms.line}, ${cause}`;
+        const texts = shutBy(c).map((hold) => `${businessesUi.holds[hold].says} ${businessesUi.holds[hold].mend}`), room = need(answersOf(view, c).find((row) => row.asks === 'Room for more'));
+        const sound = c.standing.close !== null && answersOf(view, c).slice(0, 4).every((row) => row.answer === 'Yes');
+        if (own?.family === 'files' && sound) {
+          if (own.cause) expect(texts, label).toContain(own.cause);
+          else expect([texts, room.answer === 'Yes' || own.eligible], label).toEqual([[], true]);
+        }
+        if (own?.family === 'leases' && texts.length > 0) expect(texts, label).toContain(own.reason);
+        if (own?.family === 'cards') expect(c.standing.holds.includes('ownCards'), label).toBe(own.replaced);
+        if (own?.family === 'swaps') expect(c.standing.holds.includes('dealer'), label).toBe(own.dealerFailed);
+      }
+    }
+  });
+});
+
+describe('a swap business whose dealer has failed (finding R2-B11)', () => {
+  it('says in every panel that a restart leads nowhere, and that closing is the way on', () => {
+    const { engine, game } = need(games.get('swapping')), s = copy(game), desk = need(s.entityBooks?.swaps?.[0]), was = need(s.businesses.cases.find((one) => one.id === desk.id));
+    need(desk.history.at(-1)).tape.failed = [need(was.terms.swap).dealer];
+    for (const status of ['suspended', 'effective'] as const) {
+      s.businesses.cases = s.businesses.cases.map((one) => (one.id === desk.id ? { ...one, status } : one));
+      const view = viewOf(engine, s), c = of(view, desk.id), text = said(view, c);
+      expect(c.standing.holds).toEqual(['dealer']);
+      expect(answer(view, c, 'Room for more').answer).toBe('No');
+      expect(text).toContain(businessesUi.holds.dealer.says);
+      expect(text).toContain('It is to be closed: nothing new can be signed under its agreement, started again or not');
+      expect(text).not.toMatch(/What stopped it is cleared|waits to be restarted|to be restarted, or wound down|It can take on more/);
+      if (status === 'suspended' && c.standing.restart?.open) expect(answer(view, c, 'Allowed').why).toBe('It may be started again, and could then sign nothing new.');
+    }
+  });
+});
+
+describe('an agent card program beside the bank’s own cards (finding R2-B1)', () => {
+  it('names those as what ended its intake, and not its plan, people or cash', () => {
+    const { engine, game } = need(games.get('issuing')), view = viewOf(engine, game), c = need(view.cases.find((one) => one.terms.line === 'agentCards'));
+    expect(c.standing.holds).toEqual(['ownCards']);
+    expect(said(view, c)).toContain('The bank has cards of its own, and customers are sent to those');
+    expect(answer(view, c, 'Room for more')).toMatchObject({ answer: 'No', why: 'It takes on nothing new as things stand.' });
   });
 });
 

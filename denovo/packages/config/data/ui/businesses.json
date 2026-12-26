@@ -317,6 +317,11 @@
   ],
   "unknownReason": "It took nothing new, and its own records do not say why.",
   "holds": {
+    "dealer": { "says": "The swap dealer of its agreement has failed, and the agreement can name no other: started again or not, nothing new can be signed under it.", "mend": "Find another dealer for the swaps that stand open, or end them, and close the business." },
+    "ownCards": { "says": "The bank has cards of its own, and customers are sent to those: this program wins nobody new any more.", "mend": "Closing it ends what it costs." },
+    "limit": { "says": "The bank’s capital, or its own limit on one borrower, is too small for a line as large as its agreement has it.", "mend": "Raise the bank’s capital, or its limit on one borrower.", "to": "/play/bank/capital" },
+    "behind": { "says": "A borrower is behind, has failed or has drawn more than its collateral carries, and while that lasts its rule opens no line.", "mend": "Set by hand among its terms, it may." },
+    "draw": { "says": "A draw waits to be paid, and while it does its rule opens no line.", "mend": "Set by hand among its terms, it may." },
     "run": { "says": "The bank’s depositors are leaving.", "mend": "It takes on new business again once they have stopped.", "to": "/play/bank/liquidity" },
     "capital": { "says": "The bank is not well capitalized.", "mend": "Bring the bank’s capital back over that line.", "to": "/play/bank/capital" },
     "newBank": { "says": "The bank is under the capital that is asked of a new bank.", "mend": "Bring the bank’s leverage ratio back over that line.", "to": "/play/bank/capital" },

@@ -5,11 +5,11 @@
  * says which. `business-frame.test.tsx` of the app plays the month under each and holds the table to what the locks then did.
  * A read model for the screens alone: nothing in the month reads it.
  */
-import type { BusinessCase } from '@denovo/config';
+import { businessesUi, type BusinessCase } from '@denovo/config';
 import type { GameState } from '../game/state';
 import { isStressed } from './service';
 
-export const HOLDS = ['run', 'capital', 'newBank', 'regulator', 'ownerBills', 'ownerRestricted', 'ownerCapital', 'head', 'closed', 'program', 'nobody', 'full'] as const;
+export const HOLDS = ['dealer', 'ownCards', 'run', 'capital', 'newBank', 'regulator', 'ownerBills', 'ownerRestricted', 'ownerCapital', 'head', 'closed', 'program', 'limit', 'behind', 'draw', 'nobody', 'cleared', 'full'] as const;
 export type Hold = (typeof HOLDS)[number];
 /** The questions of the bank a lock asks: `owner` is the holding company's standing at its last review. */
 type Question = 'run' | 'capital' | 'newBank' | 'regulator' | 'owner';
@@ -29,9 +29,33 @@ function ownerHolds(s: GameState): Hold[] {
   ];
 }
 
+/** Whether the swap dealer its agreement names has failed: it can name no other, so nothing new is ever signed under it, started again or not. */
+export function dealerGone(s: GameState, b: BusinessCase): boolean {
+  const { swap } = b.terms;
+  return !!swap && !!s.entityBooks?.swaps?.find((d) => d.id === b.id)?.history.at(-1)?.tape.failed.includes(swap.dealer);
+}
+/** Whether the bank has cards of its own, to which its customers are sent: an agent's program then wins nobody (`clearing.ts`). */
+export const cardsReplaced = (s: GameState, b: BusinessCase): boolean => !!b.terms.cards && !!s.entityBooks?.services?.desks.some((d) => d.issuing);
+/** The holds that stop a lending desk altogether, its renewals with its new lines; under the others it still renews. */
+export const STOPS: ReadonlySet<Hold> = new Set<Hold>(['run', 'capital', 'newBank', 'regulator', 'ownerBills', 'ownerRestricted', 'ownerCapital', 'limit', 'behind', 'draw']);
+/** What a page says of a hold, wherever it says it: the first panel, and the panel of its family. */
+export function holdText(hold: Exclude<Hold, 'nobody' | 'cleared'>): string {
+  const { says, mend } = businessesUi.holds[hold];
+  return `${says} ${mend}`;
+}
+/** The first thing that holds it, in words; null where nothing does. */
+export function heldBecause(s: GameState, b: BusinessCase, only?: ReadonlySet<Hold>): string | null {
+  const first = holdsOf(s, b).find((hold): hold is Exclude<Hold, 'nobody' | 'cleared'> => hold !== 'nobody' && hold !== 'cleared' && (!only || only.has(hold)));
+  return first ? holdText(first) : null;
+}
+
 /** Everything of the kind that holds it for the coming month, the cause that lies deepest first; nothing for one that is not open. */
 export function holdsOf(s: GameState, b: BusinessCase): Hold[] {
-  if (b.status !== 'effective' || b.pending) return [];
+  if (b.pending) return [];
+  // Two hold it for good. A stopped business is told of the one before it is started again for nothing.
+  if (['effective', 'suspended'].includes(b.status) && dealerGone(s, b)) return ['dealer'];
+  if (b.status !== 'effective') return [];
+  if (cardsReplaced(s, b)) return ['ownCards'];
   const { terms: t } = b, capital = s.bank.capital, desk = s.entityBooks?.services?.desks.find((d) => d.id === b.id), mortgage = s.mortgages?.find((d) => d.id === b.id);
   // A mortgage office by hand goes on whatever the bank's standing; a policy or a head does not.
   const asked = new Set<Question>(t.line === 'sba' ? SERVES : mortgage ? (s.settings.modes.mortgageSales === 'manual' ? [] : ['run', 'capital']) : (ASKED.find(([part]) => t[part])?.[1] ?? []));
@@ -51,6 +75,14 @@ export function holdsOf(s: GameState, b: BusinessCase): Hold[] {
   // Nothing of the bank's holds it: what its own last month lacked, where the desk's record says. With room and nobody asking it is open as it should be, and that alone is told.
   const asks = last.ndfi?.input ?? last.abl?.input ?? last.warehouse?.input;
   if (t.platform && !last.program?.book.programs.some((one) => !one.held && !one.leaving)) return ['program'];
+  // A lending desk's lock also asks whether a line fits the bank, and under a rule whether last month's borrowers and draws are in order.
+  if (asks) {
+    const line = (t.ndfi ?? t.abl ?? t.warehouse)?.limit ?? 0, prior = last.ndfi ?? last.abl ?? last.warehouse, rule = policy?.mode !== 'manual';
+    if (line > asks.single) return ['limit'];
+    if (rule && prior && (prior.deficiency || prior.charged || ('late' in prior && prior.late && !last.warehouse))) return ['behind'];
+    if (rule && (last.warehouse ? last.warehouse.pending : (last.ndfi?.blocked ?? last.abl?.blocked))) return ['draw'];
+    if (!asks.eligible && last.staffing && last.funding && last.operational) return ['cleared'];
+  }
   if (asks?.eligible && last.room > 0 && asks.flow <= 0) return ['nobody'];
   if (last.staffing && last.funding && last.limit * last.policy.utilization <= last.stock + last.queue) return ['full'];
   return found;

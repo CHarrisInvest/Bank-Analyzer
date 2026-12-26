@@ -71,7 +71,7 @@ export const businessesUiSchema = versioned(1, {
   unknownReason: sentence,
   /** What keeps an open business from taking on anything new, though nothing is wrong with it, and how it is mended. */
   holds: z.record(
-    z.enum(['run', 'capital', 'newBank', 'regulator', 'ownerBills', 'ownerRestricted', 'ownerCapital', 'head', 'closed', 'program', 'full']),
+    z.enum(['dealer', 'ownCards', 'limit', 'behind', 'draw', 'run', 'capital', 'newBank', 'regulator', 'ownerBills', 'ownerRestricted', 'ownerCapital', 'head', 'closed', 'program', 'full']),
     z.strictObject({ says: sentence, mend: sentence, to: z.string().regex(/^\/play\/[a-z-]+\/[a-z-]+$/).optional() }),
   ),
   /**

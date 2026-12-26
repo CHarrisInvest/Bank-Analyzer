@@ -1,5 +1,5 @@
 /** What the player may order for a business, on its own page: each order that is open now with its words, what follows from it, its projection and its signing; and why the rest are not open. */
-import { beyondUsual, businessOrdersUi, guidanceConfig, handoverFacts, handoverFields, handoverHolds, handoverOf, launchForm, type LaunchField } from '@denovo/config';
+import { beyondUsual, businessesUi, businessOrdersUi, guidanceConfig, handoverFacts, handoverFields, handoverHolds, handoverOf, launchForm, type LaunchField } from '@denovo/config';
 import type { BusinessAct, OrdersOpen, PayIn } from '@denovo/sim';
 import { Button, Panel, cx } from '@denovo/ui';
 import { useMemo, useState, type ReactNode } from 'react';
@@ -18,7 +18,7 @@ import { drawUp, Facts, TermFields, type Changes } from './TermFields';
 import { filled, payTexts, standsOf } from './restart-words';
 import { useSaid } from './use-said';
 import { closingTexts, worthOf, worthText } from './terms-words';
-import type { Business, BusinessesView } from './words';
+import { isSpent, type Business, type BusinessesView } from './words';
 
 const words = businessOrdersUi;
 const acts = Object.keys(words.acts) as BusinessAct[];
@@ -232,6 +232,7 @@ export function BusinessOrders({ view, business, pay: lack }: { readonly view: B
     body[action] = action === 'offer' ? <Offer {...props} /> : action === 'convert' ? <Handover {...props} /> : (
       <>
         {action === 'runoff' ? <Closing view={view} business={business} /> : null}
+        {action === 'restart' && isSpent(business) ? <p className={table.outside}>{`${businessesUi.holds.dealer.says} ${businessesUi.holds.dealer.mend}`}</p> : null}
         <SignOrder order={{ business: { action: action as 'restart', id: business.id } }} sign={words.acts[action].sign} onSigned={props.onSigned} />
       </>
     );
