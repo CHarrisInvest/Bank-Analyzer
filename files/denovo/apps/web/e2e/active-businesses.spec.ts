@@ -183,6 +183,37 @@ test('starts a line again that its agreement stopped, by the way its own page gi
   await expect(page.getByRole('region', { name: 'Where it stands' })).toContainText('Open');
 });
 
+test('starts a company again that could not pay its bills, with one payment of the sum its page asks', async ({ page }) => {
+  test.setTimeout(120_000);
+  // The settlement company of this group had $16,580 unpaid in June 2032.
+  const game = await openBusinesses(page, 'behind');
+  await goToBusiness(page, game, 'settlement');
+  const answers = page.getByRole('region', { name: 'Can it do business' }), pay = orders(page).getByRole('button', { name: 'Pay in what it lacks' });
+  await expect(answers).toContainText('It owes $16,580 past its date, and holds $0 of its own. The least that does it is $45,220, paid in now. It may then be started again in August 2032.');
+  await pay.press('Enter');
+  await expect(orders(page)).toContainText('Money paid in now pays its bills in July 2032, not before.');
+  await expect(orders(page)).toContainText('A month costs it about $14,');
+  await expect(orders(page).getByRole('textbox', { name: 'Capital paid in' })).toHaveValue('46,000');
+  await plain(page);
+  await orders(page).getByRole('button', { name: 'Sign the payment in June 2032' }).press('Enter');
+  await expect(orders(page).getByRole('status').first()).toBeFocused();
+  await expect(orders(page)).toContainText('$46,000 is signed for it this month, and is counted here. It may then be started again in August 2032.');
+  // Every order the payment shuts says so, and not what stands against the restart.
+  await expect(orders(page).getByRole('row', { name: /Close it/ })).not.toContainText('It owes');
+  await play(page, 1);
+  // Its bills wait a month, and it is asked for no more.
+  await expect(answers).toContainText('and holds $46,000 of its own. What it holds will do: nothing more needs to be paid in. It may then be started again in August 2032.');
+  await expect(pay).toHaveCount(0);
+  await play(page, 1);
+  await expect(answers).toContainText('What stopped it is cleared. It waits to be restarted.');
+  await orders(page).getByRole('button', { name: 'Start it again' }).press('Enter');
+  await orders(page).getByRole('button', { name: 'Order the restart in August 2032' }).press('Enter');
+  await expect(answers).toContainText('A restart is ordered');
+  await expect(answers).not.toContainText('Another order for it is signed this month.');
+  await play(page, 1);
+  await expect(page.getByRole('region', { name: 'Where it stands' })).toContainText('Open');
+});
+
 test('says of a line refused who refused it and when it may be asked again, and of one closed for good that it is', async ({ page }) => {
   const game = await openBusinesses(page, 'refused');
   await goToBusiness(page, game, 'trust');

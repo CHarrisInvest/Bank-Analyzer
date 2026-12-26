@@ -19,7 +19,7 @@ function starved(line: string): { readonly s: GameState; readonly id: number } {
 }
 const owed = (s: GameState, id: number) => owedBefore(s, id, s.meta.monthIndex);
 const restart = (s: GameState, id: number) => b.view(s, id).standing.restart;
-/** Pays a sum in once, plays to a month, and says whether it is short no longer: started again where it was stopped. */
+/** Pays a sum in once, plays to a month, and says whether it is short no longer: started again where it was stopped, and at work as that month closes. */
 function after(s: GameState, id: number, amount: number, until: number) {
   const copy = engine.load(engine.save(s));
   if (amount) b.sign(copy, b.batch(copy, [id, 'capitalize', amount]));
@@ -28,7 +28,13 @@ function after(s: GameState, id: number, amount: number, until: number) {
     b.play(copy);
     early.push(b.caseOf(copy, id).status === 'suspended' ? !!restart(copy, id)?.open : owed(copy, id) === 0);
   }
-  return { copy, done: early.pop(), early };
+  const open = early.pop();
+  if (open && b.caseOf(copy, id).status === 'suspended') {
+    b.sign(copy, b.act(copy, 'restart', id));
+    b.play(copy);
+    return { copy, done: b.caseOf(copy, id).status === 'effective', early };
+  }
+  return { copy, done: open, early };
 }
 
 describe('what a company lacks, paid in once', () => {
@@ -48,10 +54,6 @@ describe('what a company lacks, paid in once', () => {
     const least = line === 'processing' ? Math.ceil(0.01 * pay.burns) : 1;
     if (line !== 'processing') expect(after(s, id, pay.amount, until).done, line).toBe(true);
     expect(after(s, id, pay.amount - least, until).done, line).toBe(false);
-    if (!stopped) return;
-    b.sign(paid.copy, b.act(paid.copy, 'restart', id));
-    b.play(paid.copy);
-    expect(b.view(paid.copy, id).status, line).toBe('effective');
   }, 60_000);
 
   it('is nothing more once it is paid: what it holds and what is signed are counted', () => {

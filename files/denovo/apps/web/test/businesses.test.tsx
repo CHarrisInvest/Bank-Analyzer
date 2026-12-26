@@ -153,10 +153,10 @@ describe('the words for what the engine reports', () => {
     const idle = at({ close: { ...close, reason: '', people: 2 } }, { constraints: open });
     expect(says(idle.view, idle.c).at(-1)).toBe('Room for more: Yes. It can take on more business.');
   });
-  it('gives a date that has gone by the past tense', () => {
+  it('gives no date that has gone by, and says in the past tense what it was (finding R4)', () => {
     const next = { what: 'agreement', month: 10, review: null } as const;
     const { c } = at({ next });
-    expect([nextOf(c, 9)?.what, nextOf(c, 10)?.what]).toEqual(['Its agreement runs out', 'Its agreement ran out']);
+    expect([nextOf(c, 9), nextOf(c, 10)]).toEqual([{ what: 'Its agreement runs out', month: 10 }, { what: 'Its agreement ran out', month: null }]);
   });
 });
 

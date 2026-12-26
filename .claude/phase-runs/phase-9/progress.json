@@ -2,21 +2,21 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1317,
+  "sequence": 1318,
   "lock": {
     "id": "130ab93b2f18ab1f2b197e96e46d66fd035fe32b57210bdb3a0eebb4c19bdb4f",
     "started": "2026-12-26T06:13:20.031Z",
-    "heartbeat": "2026-12-26T18:27:43.194Z"
+    "heartbeat": "2026-12-26T18:32:01.603Z"
   },
   "base": "a6495dfd7da819d6c1111b7294f601475a7d0639",
-  "candidate": "562cf288fb027b778eec0341eccb7dc6d9d8aad6",
+  "candidate": "2b3ca2c6ebb47872502310a3b2cfdbc7496e62ef",
   "files": [
     {
       "path": "denovo/apps/web/e2e/active-businesses.spec.ts",
       "mode": "100644",
-      "blob": "fdaf2543dc9f92f63f746938470ad0600b985769",
-      "bytes": 25332,
-      "sha256": "344d96667ec79f04e83a96e19d9664378e97ff08f860d6764608360466bbe01d"
+      "blob": "0933c09d86e1d10a3a4d093fa14b28f494ee8fa6",
+      "bytes": 27710,
+      "sha256": "fa5777d3dee3fd3533c5f9e4e254f19dd9eb071ff65a9745edd8b516e1c56df1"
     },
     {
       "path": "denovo/apps/web/e2e/add-ons.spec.ts",
@@ -441,9 +441,9 @@
     {
       "path": "denovo/apps/web/test/add-ons.test.tsx",
       "mode": "100644",
-      "blob": "3b1ee63c86acf28c421b0170cfecf6b7290dad97",
-      "bytes": 8410,
-      "sha256": "46491a8c416bc8ee7bf724e1596327ac7512bdf2aa2ff450f4e549ef1fef9f06"
+      "blob": "b7504a7d48e9daf72895f410699aca045b4ae98a",
+      "bytes": 9618,
+      "sha256": "34f7a42f7585ff1a2390455eef2994cfc6daca98006fa2895c5a4a326691831e"
     },
     {
       "path": "denovo/apps/web/test/business-catalog.test.tsx",
@@ -462,16 +462,16 @@
     {
       "path": "denovo/apps/web/test/business-games.test.ts",
       "mode": "100644",
-      "blob": "f55959d0407d00661fbc4b0e6e4cf4eed822c273",
-      "bytes": 6708,
-      "sha256": "ecd3b8f69e1481ec2610c661baea567b4a7d281e46b104a957d0c985e65252f8"
+      "blob": "40d7ed478b93b0c13065a1e5286719622679ef53",
+      "bytes": 6830,
+      "sha256": "27f723327004b280eaa8f3996272f86c266dc8f957d9c9c06395c4775ea64141"
     },
     {
       "path": "denovo/apps/web/test/business-games.ts",
       "mode": "100644",
-      "blob": "5cddfa42f4b58a05c101d388407132bf3010716f",
-      "bytes": 13538,
-      "sha256": "c5a9cff66bdaa32033df19eec4237e36a149afed482b2f0688734090744af109"
+      "blob": "bf713d7b4c2066b12715deef84b420a8bf3f4bf3",
+      "bytes": 13957,
+      "sha256": "7cb1eef276e9d48c5cbde744423f2b40028a66b1aab95783900b341deb76ccd5"
     },
     {
       "path": "denovo/apps/web/test/business-news.test.ts",
@@ -504,9 +504,9 @@
     {
       "path": "denovo/apps/web/test/businesses.test.tsx",
       "mode": "100644",
-      "blob": "780175af86fabfcea1db8748a2a80de5be445879",
-      "bytes": 10288,
-      "sha256": "115f5c9989eb7a5c2186d5df58e2e4860eb4039378290255abedf6bbd58e2f7d"
+      "blob": "4ef89b8f9bf4c4085a947865282f3dc498cf9ec4",
+      "bytes": 10359,
+      "sha256": "8a5c1e3e85e83b11da3f58dc3a659ce4d21a659e060b7e30f53033e2195749b2"
     },
     {
       "path": "denovo/apps/web/test/earnings-bridge.test.tsx",
@@ -1253,9 +1253,9 @@
     {
       "path": "denovo/packages/sim/test/line-history.test.ts",
       "mode": "100644",
-      "blob": "9bc0b45af9cb8000d84f43c26c2334f6ebe9f352",
-      "bytes": 10318,
-      "sha256": "315f3151f0e4a2bbfde66ce33e83449f0b33fa3c438e24daca1f86ee5768aa2e"
+      "blob": "2c7a6a135e66450e5a27e36ff1270101df21f1e4",
+      "bytes": 11519,
+      "sha256": "504cc5e6f1c554d115adba1f62a06a6935f6885f30ac8e3fa00d96ff4220bc79"
     },
     {
       "path": "denovo/packages/sim/test/partnerships.test.ts",
@@ -1267,9 +1267,9 @@
     {
       "path": "denovo/packages/sim/test/pay-in.test.ts",
       "mode": "100644",
-      "blob": "3bae8874f4482d6d0016ae46796de7d17f746b57",
-      "bytes": 6340,
-      "sha256": "3523f01d14fa49bbd38a410fd8e7dea3ff5876f632e2aaa988eeaadbb74e6573"
+      "blob": "4d87ec992036977d29712dbb6fc76d0552f7014f",
+      "bytes": 6428,
+      "sha256": "1abc10a9ca6ed0a7cd977c8bbee120d9dca3debfb00b3d1f363c082f4b083544"
     },
     {
       "path": "denovo/packages/sim/test/performance.test.ts",
@@ -1281,9 +1281,9 @@
     {
       "path": "denovo/packages/sim/test/restart.test.ts",
       "mode": "100644",
-      "blob": "3639413dc0bf9638ef599c641708940155f6314f",
-      "bytes": 9353,
-      "sha256": "5ca384787aff6a50761490d5c3c62ba3140a886f1fc220e7d8d94850231e4fc4"
+      "blob": "b9cd54deada597eb8c20015f1c22358500d77f45",
+      "bytes": 10310,
+      "sha256": "ceda58fb926320a004d782ae2658d64de57f02130df87cd803bdcbcf5b9f77f0"
     },
     {
       "path": "denovo/packages/sim/test/service-lane.test.ts",
@@ -8779,8 +8779,8 @@
     "ciCheck": null,
     "nextAction": "Round 2, the last: B3's builder mends R1 to R6 in the main tree; findings of AD-recheck-1.md and AD-lastword.md join it. Then recheck of the fixes, last word on them, chain, records (drafts in s35/records and evidence s35-draft-*), commit"
   },
-  "parent": "e9ddd00ab4a4405675d594e6f909883a3a293751",
+  "parent": "bd1a552d067a04abecc4be7e8e23686662db0cb2",
   "event": "save",
-  "nonce": "c8143bb4-be06-44ca-bb1b-3637284a4f21",
-  "recordedAt": "2026-12-26T18:27:43.194Z"
+  "nonce": "3e115852-9bec-4bed-bdf3-173683ec9301",
+  "recordedAt": "2026-12-26T18:32:01.603Z"
 }

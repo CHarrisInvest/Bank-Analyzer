@@ -67,6 +67,18 @@ describe('a business that is stopped', () => {
     }
   }, 60_000);
 
+  it.each(kinds)('gives no month in which people start where that is past, or where it is stopped and hires nobody (finding R4): %s', async (line, make) => {
+    const { s, engine } = await make();
+    const joins = (x: GameState) => engine.businesses(x).cases.map((one) => one.standing.joins);
+    for (const month of joins(s)) if (month !== null) expect(month, line).toBeGreaterThanOrEqual(s.meta.monthIndex);
+    const late = structuredClone(s);
+    late.meta.monthIndex = (s.meta.monthIndex + 24) as typeof s.meta.monthIndex;
+    expect(new Set(joins(late)), line).toEqual(new Set([null]));
+    for (const row of engine.deskTerms(late)) expect(row.service?.joining ?? [], line).toEqual([]);
+    const stopped = structuredClone(s);
+    stopped.businesses.cases = stopped.businesses.cases.map((one) => (one.status === 'effective' ? { ...one, status: 'suspended' } : one));
+    expect(new Set(joins(stopped)), line).toEqual(new Set([null]));
+  }, 60_000);
   it('is null of one that is not stopped', async () => {
     const { s, engine } = await need(DESKS['syndications'])();
     expect(need(engine.businesses(s).cases[0]).standing.restart).toBeNull();
