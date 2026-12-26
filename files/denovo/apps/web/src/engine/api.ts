@@ -383,6 +383,8 @@ export interface EngineApi {
   businessCatalog(): ReturnType<Engine['businessCatalog']>;
   /** The trees of add-ons: every step, what it stands on, whether the bank has it or could take it up now, what stops it, its cost and its months. Money in cents. */
   addonTrees(): ReturnType<Engine['addonTrees']>;
+  /** Every agreement with an outside company, the offers that wait for an answer, and the companies the bank relies on. Money in cents. */
+  partnerships(): ReturnType<Engine['partnerships']>;
   /** What each way into one line must reach to cover its costs, on the terms the game proposes; with `terms`, the way they name alone, on them. Money in cents. */
   businessStudies(line: string, terms?: BusinessTerms): ReturnType<Engine['businessStudies']>;
   /** The terms a launch opens with, drawn up for the month about to be played, and the capital its company would be formed on; null where the line has no such way. */

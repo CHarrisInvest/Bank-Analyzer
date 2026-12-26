@@ -51,6 +51,10 @@ test('starts an add-on from its tree, on the business that is at work', async ({
   test.setTimeout(90_000);
   const game = await openBusinesses(page, 'desks');
   await toAddOns(page);
+  // One that may be started, and does nothing without another, says so in its row and in full.
+  await choose(page, 'internationalWire');
+  await expect(trees(page).getByRole('row', { name: /^International wires / })).toContainText('Domestic wires (idle until it is there)');
+  await expect(detail(page, 'internationalWire')).toContainText('It would do nothing until this is there too: Domestic wires.');
   await choose(page, 'lockbox');
   await expect(detail(page, 'lockbox')).toContainText('Open now.');
   await expect(detail(page, 'lockbox').getByRole('row', { name: /^Treasury management In place$/ })).toBeVisible();
@@ -91,6 +95,17 @@ test('tells a step that is a change of terms from a business of its own, and lea
   await choose(page, 'sbaLender');
   await detail(page, 'sbaLender').getByRole('link', { name: 'Go to Programs under Lending' }).press('Enter');
   await expect(page).toHaveTitle(/^Programs, Lending/);
+});
+
+test('leads a bank with no merchant business to the referral its later steps begin with', async ({ page }) => {
+  await openBusinesses(page, 'atWork');
+  await toAddOns(page);
+  await expect(trees(page).getByRole('row', { name: /^Sales agent of a processor / })).toContainText('After the step before it');
+  await choose(page, 'merchantIso');
+  await detail(page, 'merchantIso').getByRole('link', { name: 'Start with Referrals to a processor' }).press('Enter');
+  await expect(trees(page).getByRole('rowheader', { name: 'Referrals to a processor', exact: true })).toBeFocused();
+  await detail(page, 'merchantReferral').getByRole('link', { name: 'Start Merchant services in the bank: with an outside company' }).press('Enter');
+  await expect(page).toHaveTitle(/^Start Merchant services in the bank, Businesses/);
 });
 
 test('leads from the business of a tree to its page, and from the catalog to the tree', async ({ page }) => {

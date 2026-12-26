@@ -99,7 +99,7 @@ test('changes who decides on one business alone, from its own terms, beside what
   const exact = terms.getByRole('textbox', { name: 'Exact number' });
   await exact.fill('40');
   await expect(terms.getByRole('alert')).toHaveText('Enter no more than the most allowed, 20.');
-  await expect(page.getByRole('button', { name: 'Set its terms' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Set its terms', exact: true })).toBeDisabled();
   await exact.fill('2');
   await terms.getByRole('textbox', { name: 'Time customers may fill' }).fill('75');
   await expect(guide(page).getByText(/^Change in book net income/)).toBeVisible();
@@ -107,7 +107,7 @@ test('changes who decides on one business alone, from its own terms, beside what
   await expect(guide(page).getByText(/^Change in book net income/)).toBeVisible();
   await plain(page);
   await apply(page, 'Set its terms');
-  await expect(page.getByRole('button', { name: 'Set its terms' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Set its terms', exact: true })).toBeDisabled();
   await expect(mode('Manual')).toBeChecked();
   await expect(terms.getByRole('row', { name: /^Time customers may fill/ }).getByRole('cell').last()).toHaveText('75%');
   // That one alone: the others keep the mode of staffing.

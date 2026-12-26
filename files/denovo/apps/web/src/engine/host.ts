@@ -258,6 +258,7 @@ export function createHost(options: HostOptions): EngineApi & {
     },
     businessCatalog: () => engine.businessCatalog(whole()),
     addonTrees: () => engine.addonTrees(whole()),
+    partnerships: () => engine.partnerships(whole()),
     businessStudies: (line, terms) => engine.businessStudies(whole(), line, terms),
     launchProposal: (line, mode) => engine.launchProposal(whole(), line, mode),
     launchReview: (terms) => engine.launchReview(whole(), terms),

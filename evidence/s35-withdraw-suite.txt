@@ -1,0 +1,32 @@
+run 51952815918	completed	failure
+plan=success:3s examples (0)=success:145s examples (1)=success:155s static (typecheck)=success:63s static (list)=success:350s static (lint)=success:52s chain (e2e2of4)=success:160s chain (e2e3of4)=success:144s examples (2)=success:255s chain (browser-list)=success:33s unit (7)=success:348s unit (4)=success:423s unit (6)=success:318s unit (2)=success:332s unit (8)=success:310s chain (e2e1of4)=failure:122s unit (3)=success:376s unit (5)=success:284s chain (e2e4of4)=success:138s chain (web-build)=success:27s unit (1)=success:240s play=skipped:0s errors=skipped:0s summary=failure:27s
+wall 484 s
+SUITE d3ffa1f723fe1614b1e346827c7e950da31e4401 Stage 35, B3 with the bounds and the withdrawal mended
+TESTS 7242 in 415 files, passed 7242, failed 0 (0 expected), not run exactly once 0
+SLOWEST 48.6s r are refused for cause > of a group with companies at work, one approved and one proposed | 42.5s ver signed it, in every order of signing: closed, with its price asked and money beside it | 29.0s lone and beside its closing, its sale and its money: > an insurer and a processing company | 27.1s efused for cause > of a treasury desk with its services, run by hand and by rules by turns | 25.6s growth, a price asked for it, its closing, its first boxes, and the way overhead is shared | 21.1s ned it: > one order of a batch of the group’s money, or all of it, and the books it opened | 21.0s ery month of years of storms, goes on as it would have, and keeps no more than three years
+JOB plan success
+JOB static success
+JOB unit success
+JOB examples success
+JOB play skipped
+JOB errors skipped
+JOB chain failure
+TESTS browser 116 of 116, passed 115, each once: false
+RESULT FAIL
+CHAINLINE e2e2of4 29 passed (2.3m)
+CHAIN e2e2of4 ok exit 0 136 s, 0 marked: pnpm e2e --shard=2/4 --reporter=list,json
+CHAINLINE e2e3of4 29 passed (1.9m)
+CHAIN e2e3of4 ok exit 0 115 s, 0 marked: pnpm e2e --shard=3/4 --reporter=list,json
+CHAIN browser-list ok exit 0 10 s, 0 marked: pnpm --filter @denovo/web exec playwright test --list --reporter=json
+CHAINLINE e2e1of4 Error: expect(locator).toBeDisabled() failed
+CHAINLINE e2e1of4 1 failed
+CHAINLINE e2e1of4 28 passed (1.6m)
+CHAIN e2e1of4 FAIL exit 1 99 s, 0 marked: pnpm e2e --shard=1/4 --reporter=list,json
+CHAINLINE e2e4of4 29 passed (1.9m)
+CHAIN e2e4of4 ok exit 0 112 s, 0 marked: pnpm e2e --shard=4/4 --reporter=list,json
+CHAIN web-build ok exit 0 3 s, 0 marked: pnpm web:build
+ Post job cleanup.
+ [command]/usr/bin/git version
+ EXAMPLE wealth-example only empty rows {"zeroRows":0,"zeroKeys":0,"named":3}
+ EXAMPLE trust-example only empty rows {"zeroRows":0,"zeroKeys":0,"named":1}
+ EXAMPLE dealer-example only empty rows {"zeroRows":0,"zeroKeys":0,"named":1}
