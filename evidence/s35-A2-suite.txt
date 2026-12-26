@@ -1,0 +1,31 @@
+run 51921165946	completed	failure
+plan=success:3s static (typecheck)=success:76s examples (0)=success:146s examples (2)=success:166s examples (1)=success:140s static (lint)=success:41s static (list)=success:400s chain (e2e1of4)=success:115s chain (e2e4of4)=success:123s chain (e2e3of4)=success:151s chain (browser-list)=success:31s chain (e2e2of4)=success:142s unit (4)=success:450s chain (web-build)=success:26s unit (6)=success:286s unit (5)=success:326s unit (8)=success:313s unit (1)=success:270s unit (2)=success:410s unit (3)=success:267s unit (7)=success:265s errors=skipped:0s play=skipped:0s summary=failure:20s
+wall 492 s
+SUITE 8d8d0bd3f04b13e1abb3c99a5e3e005a3807585d Stage 35, unit A2
+TESTS 5950 in 400 files, passed 5950, failed 0 (0 expected), not run exactly once 1
+COUNT 2 apps/web/test/business-words.test.ts: the month’s change list > reads in plain words: business.ndfi.files
+SLOWEST 23.5s ery month of years of storms, goes on as it would have, and keeps no more than three years | 21.8s  growing the same business: every save loads, and its first whole year is the first judged | 19.6s  of the bank > draw a fan from random economies without using the game's own random months | 17.6s  economy > passes every invariant for ten years under each setting, the same way each time | 16.4s lives or fails by its own figures, with every check of the books each month for four years | 16.0s d closed at random, two of them with one company, months on a given economy among them (4) | 15.9s  their way > holds a new company’s hire past its month and lets it in once lifted, by hand
+JOB plan success
+JOB static success
+JOB unit success
+JOB examples success
+JOB play skipped
+JOB errors skipped
+JOB chain success
+TESTS browser 94 of 94, passed 94, each once: true
+RESULT FAIL
+CHAINLINE e2e1of4 24 passed (1.5m)
+CHAIN e2e1of4 ok exit 0 89 s, 0 marked: pnpm e2e --shard=1/4 --reporter=list,json
+CHAINLINE e2e4of4 23 passed (1.7m)
+CHAIN e2e4of4 ok exit 0 103 s, 0 marked: pnpm e2e --shard=4/4 --reporter=list,json
+CHAINLINE e2e3of4 23 passed (2.0m)
+CHAIN e2e3of4 ok exit 0 123 s, 0 marked: pnpm e2e --shard=3/4 --reporter=list,json
+CHAIN browser-list ok exit 0 9 s, 0 marked: pnpm --filter @denovo/web exec playwright test --list --reporter=json
+CHAINLINE e2e2of4 24 passed (1.9m)
+CHAIN e2e2of4 ok exit 0 117 s, 0 marked: pnpm e2e --shard=2/4 --reporter=list,json
+CHAIN web-build ok exit 0 3 s, 0 marked: pnpm web:build
+ Post job cleanup.
+ [command]/usr/bin/git version
+ EXAMPLE wealth-example only empty rows {"zeroRows":0,"zeroKeys":0,"named":3}
+ EXAMPLE trust-example only empty rows {"zeroRows":0,"zeroKeys":0,"named":1}
+ EXAMPLE dealer-example only empty rows {"zeroRows":0,"zeroKeys":0,"named":1}

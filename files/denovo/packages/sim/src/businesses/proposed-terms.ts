@@ -52,8 +52,8 @@ function loansToCover(s: GameState): number[] {
 }
 
 type Family = Omit<BusinessTerms, 'line' | 'route'>;
-/** What the line's own agreement says, signed this month: its family's part of the terms. Null where there is nothing to agree on yet. */
-function familyTerms(c: Catalog, s: GameState, line: string, route: Route): Family | null {
+/** What the line's own agreement says, signed this month: its family's part of the terms. */
+function familyTerms(c: Catalog, s: GameState, line: string, route: Route): Family {
   const { config } = c, { terms: t } = launchTerms, month = s.meta.monthIndex, expires = month + launchTerms.agreementMonths, state = s.setup.homeState;
   const partner = route.mode === 'partner' ? route.counterparty : null, signed = { accepted: true, approved: true, expires };
   const advice = { schedule: 'blended', equity: t.equity, expires, large: t.large, fund: 0, model: 0, qualified: true } as const;
@@ -84,7 +84,6 @@ function familyTerms(c: Catalog, s: GameState, line: string, route: Route): Fami
       brokerage: { policy: { rate: t.brokerage.rate, free: false, ltv: t.brokerage.ltv }, supervised: true } } } };
     case 'protection': case 'limitedAgency': case 'agency': case 'localAgency': {
       const tied = line === 'protection' || line === 'limitedAgency', loans = tied ? loansToCover(s) : [];
-      if (tied && !loans.length) return null;
       const mix = tied ? [{ product: 'credit' as const, share: 1 }] : t.agencyMix;
       return { agency: { state, licenses: [...new Set(mix.map((x) => agencyConfig.products[x.product].license))], expires, carrier: outside('carrier'), accepted: true, appointmentEnd: expires, consent: true, disclosures: true, mix, ...(tied ? { loans } : {}) } };
     }
@@ -101,12 +100,17 @@ function familyTerms(c: Catalog, s: GameState, line: string, route: Route): Fami
   }
 }
 
+/** What credit cover lacks while the bank has no loan of its own to tie it to: such terms cannot be signed. */
+export const NO_LOAN = 'No loan to insure';
+export interface ProposedTerms { readonly terms: BusinessTerms; /** Why nobody can sign them yet, whatever else bars the line: a word of `ui/businesses.json`. */ readonly lacks: string | null }
+
 /**
- * The terms proposed for a line entered this way, this month. Null where the line has no such way, or where there is nothing
- * to agree on yet: credit cover with no loan of the bank's to tie it to. Agreements run from the month of the game, so
- * they are drawn up again each month.
+ * The terms proposed for a line entered this way, this month. Null where the line has no such way. Agreements run from the
+ * month of the game and prices are the day's, so they are drawn up again each month.
  */
-export function proposedTerms(c: Catalog, s: GameState, p: Pick<AuthorityProfile, 'id' | 'modes'>, mode: LaunchMode): BusinessTerms | null {
-  const route = p.modes.includes(mode) ? proposedRoute(c.config, p.id, mode) : null, family = route && familyTerms(c, s, p.id, route);
-  return family && { line: p.id, route, ...family };
+export function proposedTerms(c: Catalog, s: GameState, p: Pick<AuthorityProfile, 'id' | 'modes'>, mode: LaunchMode): ProposedTerms | null {
+  const route = p.modes.includes(mode) ? proposedRoute(c.config, p.id, mode) : null;
+  if (!route) return null;
+  const terms: BusinessTerms = { line: p.id, route, ...familyTerms(c, s, p.id, route) };
+  return { terms, lacks: terms.agency?.loans && !terms.agency.loans.length ? NO_LOAN : null };
 }
