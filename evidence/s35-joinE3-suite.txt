@@ -1,0 +1,31 @@
+run 51999121829	completed	success
+plan=success:5s static (typecheck)=success:96s examples (1)=success:205s examples (0)=success:122s chain (web-build)=success:26s static (lint)=success:59s static (list)=success:507s examples (2)=success:174s chain (e2e4of4)=success:183s chain (e2e2of4)=success:198s chain (e2e1of4)=success:172s chain (e2e3of4)=success:156s chain (browser-list)=success:22s unit (4)=success:403s unit (3)=success:316s unit (5)=success:460s unit (1)=success:409s unit (2)=success:445s unit (8)=success:279s unit (6)=success:299s unit (7)=success:519s errors=skipped:0s play=skipped:0s summary=success:24s
+wall 562 s
+SUITE b14bcff5b2c6c0c9e692acd6515f7769222e5fe9 Stage 35, E3 joined
+TESTS 9377 in 445 files, passed 9377, failed 0 (0 expected), not run exactly once 0
+SLOWEST 37.2s r are refused for cause > of a group with companies at work, one approved and one proposed | 33.3s ver signed it, in every order of signing: closed, with its price asked and money beside it | 31.6s growth, a price asked for it, its closing, its first boxes, and the way overhead is shared | 31.0s ery month of years of storms, goes on as it would have, and keeps no more than three years | 26.1s ned it: > one order of a batch of the group’s money, or all of it, and the books it opened | 23.2s  growing the same business: every save loads, and its first whole year is the first judged | 23.2s s the game that never signed it: > orders for the files and clients of asset-based lending
+JOB plan success
+JOB static success
+JOB unit success
+JOB examples success
+JOB play skipped
+JOB errors skipped
+JOB chain success
+TESTS browser 171 of 171, passed 171, each once: true
+RESULT PASS
+CHAIN web-build ok exit 0 3 s, 0 marked: pnpm web:build
+CHAINLINE e2e4of4 42 passed (2.6m)
+CHAIN e2e4of4 ok exit 0 157 s, 0 marked: pnpm e2e --shard=4/4 --reporter=list,json
+CHAINLINE e2e2of4 43 passed (2.8m)
+CHAIN e2e2of4 ok exit 0 167 s, 0 marked: pnpm e2e --shard=2/4 --reporter=list,json
+CHAINLINE e2e1of4 43 passed (2.5m)
+CHAIN e2e1of4 ok exit 0 149 s, 0 marked: pnpm e2e --shard=1/4 --reporter=list,json
+CHAINLINE e2e3of4 43 passed (2.3m)
+CHAIN e2e3of4 ok exit 0 140 s, 0 marked: pnpm e2e --shard=3/4 --reporter=list,json
+CHAINMARK browser-list sponsor.spec.ts:22:1 › bids for a program within what its company takes, spends on finding customers, ends a program and hands one over
+CHAIN browser-list ok exit 0 11 s, 1 marked: pnpm --filter @denovo/web exec playwright test --list --reporter=json
+ Post job cleanup.
+ [command]/usr/bin/git version
+ EXAMPLE wealth-example only empty rows {"zeroRows":0,"zeroKeys":0,"named":3}
+ EXAMPLE trust-example only empty rows {"zeroRows":0,"zeroKeys":0,"named":1}
+ EXAMPLE dealer-example only empty rows {"zeroRows":0,"zeroKeys":0,"named":1}

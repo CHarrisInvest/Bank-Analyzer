@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1336,
+  "sequence": 1337,
   "lock": {
     "id": "130ab93b2f18ab1f2b197e96e46d66fd035fe32b57210bdb3a0eebb4c19bdb4f",
     "started": "2026-12-26T06:13:20.031Z",
-    "heartbeat": "2026-12-26T19:54:45.360Z"
+    "heartbeat": "2026-12-26T20:01:02.069Z"
   },
   "base": "ee5d21300c7d468210b0f7e24fd8757e2674c3f3",
   "candidate": "24cf46573005fc2c31b66f14e4c217444d5c16d5",
@@ -6817,6 +6817,20 @@
       "sha256": "42200b258a7f4cfef28b093f5d0c377cc1b347191b30d675e2443d1d54688909"
     },
     {
+      "path": "s35-E4-handoff.md",
+      "mode": "100644",
+      "blob": "892197b1d41dd8e66dba6cdb94d4bea2d5c2d177",
+      "bytes": 5109,
+      "sha256": "556fabb2396130dc6f38b52a9fbcc2b6ecfd3c4789e1e896de038af7791d13d9"
+    },
+    {
+      "path": "s35-E5-handoff.md",
+      "mode": "100644",
+      "blob": "c6171a6991d40a9919be0c00baa035e7e5f66613",
+      "bytes": 5095,
+      "sha256": "2cbae1145ac163208782688631801bf6a7e740654844077e0fac58483d5af47e"
+    },
+    {
       "path": "s35-E7-handoff.md",
       "mode": "100644",
       "blob": "6fabb201c458ded5effb4f3d59fae64ed4be0edd",
@@ -6829,6 +6843,13 @@
       "blob": "4bb008651c195876a830c85a7076a87e27bf0c20",
       "bytes": 4899,
       "sha256": "91161929ea57b0f32b63ca1dc05406cc33a0a9926b88ba8fcdcd7709ec923b4a"
+    },
+    {
+      "path": "s35-answers-12.md",
+      "mode": "100644",
+      "blob": "3a46dfc3730d1a67e15c3ff32135db1670a9c66f",
+      "bytes": 1703,
+      "sha256": "2a059a8ac31686d01ea2fd692399850370bff81f7f192c5fa386753928a56f97"
     },
     {
       "path": "s35-bounds-suite.txt",
@@ -7165,6 +7186,13 @@
       "blob": "a6687230478aba897c55e362b27d2cb67a92be81",
       "bytes": 2606,
       "sha256": "2b9d979d4ad4926095a9acfe7ccb0e8db6785bb04c267ce1f870c4da6bea00db"
+    },
+    {
+      "path": "s35-joinE3-suite.txt",
+      "mode": "100644",
+      "blob": "6ed674733fa3ee8a9e83e49337fc6064309f336d",
+      "bytes": 2765,
+      "sha256": "b4b706f17a0bf87da37df22744f92c29982985ac1b78bb7565d5c2f6c65091f9"
     },
     {
       "path": "s35-lane-A-brief.md",
@@ -7537,6 +7565,27 @@
         "result": "passed",
         "exit": 0,
         "evidence": "s35-official-1.txt"
+      },
+      {
+        "id": "s35-joinE-1",
+        "command": "Suite on GitHub, run 51996397052, E10, E1, E2 and E7 joined (tree 7d85f9bb): 9,330 unit, 165 browser, 45 examples",
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s35-joinE1-suite.txt"
+      },
+      {
+        "id": "s35-joinE-2",
+        "command": "Suite on GitHub, run 51998065421, with E8 (tree fd86a275): 9,355 unit, 169 browser, 45 examples",
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s35-joinE2-suite.txt"
+      },
+      {
+        "id": "s35-joinE-3",
+        "command": "Suite on GitHub, run 51999121829, with E3 (tree b14bcff5): 9,377 unit, 171 browser, 45 examples",
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s35-joinE3-suite.txt"
       }
     ],
     "decisions": [
@@ -7564,7 +7613,8 @@
       "26 December 2026, coordinator: E10 (capital markets) handed in by lane A at 5d79b947 on claude/s35-lane-a, read and accepted with the frame and its pattern (s35-family-pattern.md). Lane A goes on with E1, E2, E3, E5. Lane B is started on claude/s35-lane-b (base 9b984fd4 = the version under last review with E10; papers 50053f3d) with E7, E8, E4, E12. Neither is in the main tree before the first commit.",
       "26 December 2026, coordinator: round 2 is in (tree cfdcf86a). The pay-in form stays: the sum is found by playing the company forward on a copy, with a twentieth of a month's cost over it; the first capital is proposed at the most the board takes now; a company still open that cannot pay its bills has the same form. An approved purchase is told as what it is. W13 stands from tree abe31b3b: since then the engine's one change outside read models lets a forecast stop once its asker has seen enough, which no month or existing forecast uses.",
       "26 December 2026, coordinator: parts A to D of Stage 35 (units A1 to D2) pass as a whole: both reviews, two correction rounds, the last word, the whole chain on the reviewed code, W13. Only the records in docs/spec and denovo/README.md are added to the reviewed tree. Commit 1 of 3 (9.35.7).",
-      "26 December 2026, coordinator: a gap found in the plan of three commits (9.35.7). `publish` was used for the first; from then on the tool saves the record and evidence but no source except a receipt in STATUS, and `reconcile` refuses a record that is past its publication. So: the main tree stays clean at ee5d2130; parts E to H are joined in a copy (side/join-E), each joined version pushed to the temporary checks branch as its safe copy; work between joins goes into evidence as text (gzip, base64). The tool is not changed without the owner's word, which is asked for."
+      "26 December 2026, coordinator: a gap found in the plan of three commits (9.35.7). `publish` was used for the first; from then on the tool saves the record and evidence but no source except a receipt in STATUS, and `reconcile` refuses a record that is past its publication. So: the main tree stays clean at ee5d2130; parts E to H are joined in a copy (side/join-E), each joined version pushed to the temporary checks branch as its safe copy; work between joins goes into evidence as text (gzip, base64). The tool is not changed without the owner's word, which is asked for.",
+      "26 December 2026, owner (\"proceed as recommended\"): one condition of `reconcile` in the recovery tool may be changed, with its test, in the stage's last commit, so that the record can take in the second and third commits. Nothing else in the tool changes; until then it stays as it is."
     ],
     "assumptions": [],
     "reviewFindings": [
@@ -7595,8 +7645,8 @@
     "ciCheck": null,
     "nextAction": "Parts E: join each unit in side/join-E (tools/join.py), suite on the temporary branch, findings back to the lane; E13 is built in side/e13. The latest joined source is on claude/funny-einstein-vbkfg4 (the tree named in .github/suite/tree.txt). Lanes: claude/s35-lane-a (E5 next), claude/s35-lane-b (E4 next). Commits 2 and 3 go to phase-9 by an ordinary push; the record then needs the owner's word for one change of the tool"
   },
-  "parent": "a52dd79b05ff892c336b9680a895145d14f543f1",
+  "parent": "1deb42bcaafb4fa9afea061f44b5ebe786fdc03c",
   "event": "save",
-  "nonce": "40fca980-cc90-49a4-a95b-1289dc1de9ac",
-  "recordedAt": "2026-12-26T19:54:45.360Z"
+  "nonce": "73c7c9c7-4b92-49cd-acbe-3ad44a64e62c",
+  "recordedAt": "2026-12-26T20:01:02.069Z"
 }
