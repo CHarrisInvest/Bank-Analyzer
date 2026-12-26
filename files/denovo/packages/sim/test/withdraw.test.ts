@@ -213,6 +213,18 @@ describe('what cannot be withdrawn is refused with a reason, and nothing moves:'
     play(engine, s);
     expect(reason(engine, s, by({ mode: 'policy', growth: 7 }))).toMatch(told);
   });
+  it('terms signed in the month staffing changes hands go back to what the change made of the old ones', () => {
+    const s = openTreasury();
+    sign(engine, s, staffing('delegated'));
+    play(engine, s, 2);
+    // The rule ran the bank lean last month, and a hand that takes staffing back keeps the desk so.
+    need(s.decisions as { staffingLean: boolean } | null).staffingLean = true;
+    const taken = staffing('manual')(), edit = service({ policy: { ...deskOf(s).policy, mode: 'manual', posture: 'generous', growth: 7 } })(s);
+    for (const patches of [[taken, edit], [edit, taken]]) expect(everyWithdrawal(engine, engine.save(s), patches)).toMatchObject([{ why: null }]);
+    sign(engine, s, () => taken, () => edit);
+    expect(engine.withdraw(s, refOf(need(engine.signedOrders(s)[0]))).ok).toBe(true);
+    expect(deskOf(s).policy).toMatchObject({ mode: 'manual', posture: 'lean' });
+  });
   it('a new license filed for is taken back, and a filing of the first is not touched', () => {
     const s = openAgency({ ...agencyTerms, expires: 31 });
     play(engine, s, 32 - month(s));
