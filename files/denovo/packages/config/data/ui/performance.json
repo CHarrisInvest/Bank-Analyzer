@@ -23,6 +23,7 @@
     "product": "A product",
     "channel": "A channel",
     "partner": "An outside company",
+    "shared": "Shared out",
     "unassigned": "Not assigned",
     "eliminated": "Taken out"
   },
@@ -43,7 +44,16 @@
     "parent": "The holding company",
     "legacy": "Income and costs of no line",
     "tax": "Tax left with no line",
-    "shared": "Common costs left with no line"
+    "shared": "Common costs, shared out"
+  },
+  "pools": {
+    "accounts": "Common costs, by accounts",
+    "transactions": "Common costs, by work done",
+    "fte": "Common costs, by people",
+    "originations": "Common costs, by new loans",
+    "space": "Common costs, by space",
+    "platform": "Common costs, by desks on one system",
+    "overhead": "Overhead, shared out"
   },
   "products": {
     "debit": "Debit cards and cash machines",
@@ -66,13 +76,13 @@
   },
   "unknown": "Another part of the company",
   "rest": {
-    "line": "Income and costs of no line",
     "channel": "Everything that keeps no channel",
     "partner": "Everything not through an outside company"
   },
   "eliminated": "Counted twice within the group",
   "notes": {
     "eliminated": "Counted twice within the group: a company’s owner counts what it earned as its own income, and what one company pays another is income to one and a cost to the other. The row takes both out, so that the rows add up to what the group earned.",
+    "shared": "Common costs, shared out: the bank pays them as its direct costs, and each part’s share is taken off here, so that the row comes to nothing.",
     "unassigned": "Income and costs of no line: what belongs to no line, such as what the bank’s own companies earned, which the owner’s books carry in one sum.",
     "taxed": "Tax the bank’s books keep in one sum is shared among the parts that made money."
   },

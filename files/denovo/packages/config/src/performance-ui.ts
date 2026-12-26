@@ -20,11 +20,13 @@ export const performanceUiSchema = versioned(1, {
   books: words('company', 'bank', 'parent'),
   /** What to know of the books of one company. */
   alone: words('bank', 'parent', 'company'),
-  kinds: words('business', 'book', 'company', 'segment', 'product', 'channel', 'partner', 'unassigned', 'eliminated'),
+  kinds: words('business', 'book', 'company', 'segment', 'product', 'channel', 'partner', 'shared', 'unassigned', 'eliminated'),
   /** What a line is where the rows are kinds of customer and it serves no one kind. */
   unsplit: sentence,
   /** By the management accounts' own names: the books every bank has, and what is no line's. */
   lines: named,
+  /** The pools of common costs where the rows are products, by what each is shared by. */
+  pools: words('accounts', 'transactions', 'fte', 'originations', 'space', 'platform', 'overhead'),
   /** Services that are no product of the catalog. */
   products: named,
   /** Kinds of borrower, and what is raised in the market: depositors have their names on every screen (`SEGMENT_NAMES`). */
@@ -32,9 +34,9 @@ export const performanceUiSchema = versioned(1, {
   parts: z.strictObject({ affiliate: holding('line'), referrals: holding('line'), filing: holding('line') }),
   /** Where the accounts name something this file does not. */
   unknown: sentence,
-  rest: words('line', 'channel', 'partner'),
+  rest: words('channel', 'partner'),
   eliminated: sentence,
-  notes: words('eliminated', 'unassigned', 'taxed'),
+  notes: words('eliminated', 'shared', 'unassigned', 'taxed'),
   methods: words('revenue', 'rwa', 'both'),
   how: z.strictObject({
     ...words('revenue', 'ftp', 'direct', 'allocated', 'overhead', 'provision', 'pretax', 'net', 'roe', 'raroc', 'averageBalance', 'realizedRate', 'transactions', 'price', 'originations', 'expected').shape,

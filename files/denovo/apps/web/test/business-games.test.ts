@@ -29,6 +29,7 @@ describe('the games the browser tests open with businesses in them', () => {
     ['referring', ['merchant effective']],
     ['partnered', ['networking effective', 'merchant effective', 'agentCards effective', 'syndications effective', 'muniDealer effective', 'baas_sponsor effective']],
     ['providerDown', ['muniDealer suspended', 'agentCards effective']],
+    ['processing', ['processing effective', 'settlement runoff', 'agentCards effective']],
     ['suspended', ['swapOffice effective', 'settlement suspended', 'cdcCompany effective']],
     ['restarting', ['swapOffice effective', 'settlement suspended', 'cdcCompany effective']],
     ['windingDown', ['swapOffice effective', 'settlement runoff', 'cdcCompany effective']],

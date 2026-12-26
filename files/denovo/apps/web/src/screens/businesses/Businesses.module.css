@@ -613,3 +613,28 @@
 .partners .asked .unstated {
   color: var(--ink);
 }
+
+/* Each figure of a part of the company, with how it is reckoned beside it. */
+.reckoned th[scope='row'],
+.reckoned td {
+  padding-top: var(--space-3);
+  padding-bottom: var(--space-3);
+  vertical-align: top;
+}
+
+.reckoned th[scope='row'] {
+  white-space: normal;
+}
+
+.reckoned .what {
+  overflow-wrap: anywhere;
+}
+
+/* It takes the focus so that a reader is brought here; the panel in it shows where that is. */
+.told {
+  scroll-margin-block: var(--space-4);
+}
+
+.told:focus {
+  outline: none;
+}

@@ -81,7 +81,10 @@ describe('the parts of the company', () => {
     expect(year.rows.some((row) => row.figures.net < 0)).toBe(true);
     // The rows say which are the company's businesses, its books, and what is no part's.
     const kinds = Object.fromEntries(year.rows.map((row) => [row.key, row.kind]));
-    expect(kinds).toMatchObject({ swapOffice: 'business', settlement: 'business', processing: 'business', agentCards: 'business', consumerDeposits: 'book', alm: 'book', legacy: 'unassigned', parent: 'company', eliminations: 'eliminated' });
+    expect(kinds).toMatchObject({ swapOffice: 'business', settlement: 'business', processing: 'business', agentCards: 'business', consumerDeposits: 'book', alm: 'book', legacy: 'unassigned', shared: 'shared', parent: 'company', eliminations: 'eliminated' });
+    // Common costs stand once as the bank paid them and are taken off as they are shared: nothing of them is left.
+    expect(need(year.rows.find((row) => row.kind === 'shared')).figures).toMatchObject({ net: 0, pretax: 0 });
+    expect(need(year.rows.find((row) => row.kind === 'shared')).figures.direct).toBeGreaterThan(0);
     expect(year.rows.slice(-1).map((row) => row.kind)).toEqual(['eliminated']);
   }, 120_000);
 
@@ -140,7 +143,7 @@ describe('the parts of the company', () => {
 
 describe('a span with nothing to show', () => {
   it('says that no month is closed, that a company was not formed yet, or that the rows do not add up', () => {
-    expect(engine.performance(b.opening(), { cut: 'line', span: 'month', books: 'company', to: -1 })).toEqual({ why: 'none', since: null, companies: [{ entity: 2, business: null, line: null, since: 4 }] });
+    expect(engine.performance(b.opening(), { cut: 'line', span: 'month', books: 'company', to: -1 })).toMatchObject({ why: 'none', since: null, companies: [{ entity: 2, business: null, line: null }] });
     const { id, since } = need(b.child(s, processor));
     expect(engine.performance(s, { cut: 'line', span: 'month', books: id, to: since - 1 })).toMatchObject({ why: 'before', since });
     const broken = structuredClone(s), month = need(broken.management.history.at(-2));

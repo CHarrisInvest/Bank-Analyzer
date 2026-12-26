@@ -62,7 +62,7 @@ const refusalOf = (reason: string): string | null => words.refusals.find((entry)
 
 const PRICES: Readonly<Record<string, string>> = { discount: 'discounted', standard: 'usual', premium: 'premium' };
 const priced = (price: string): string => PRICES[price] ?? price;
-const CHANNELS: Readonly<Record<string, string>> = { retail: 'Its own offices', direct: 'Direct to borrowers', broker: 'Brokers', correspondent: 'Other lenders' };
+export const CHANNELS: Readonly<Record<string, string>> = { retail: 'Its own offices', direct: 'Direct to borrowers', broker: 'Brokers', correspondent: 'Other lenders' };
 const DELIVERIES: Readonly<Record<string, string>> = { aggregator: 'sold to an investor', cash: 'sold to an agency for cash', swap: 'swapped with an agency for securities', ginnie: 'pooled into Ginnie Mae securities' };
 const PROGRAM_ORDERS: Readonly<Record<string, string>> = { search: 'Its search for programs', bid: 'Your bid', decline: 'The offer', renew: 'The renewal', verify: 'The check of its records', transfer: 'The transfer', discrepancy: 'Records', failure: 'The provider', withdrawal: 'The withdrawal', terminate: 'The end of the agreement' };
 const by = (who: string): string => (who === 'order' ? 'your order' : 'the rule');

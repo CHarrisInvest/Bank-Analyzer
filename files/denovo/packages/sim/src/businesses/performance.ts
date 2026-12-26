@@ -22,10 +22,11 @@ export interface PerformanceRequest {
 }
 /**
  * What a row is: a line of business the bank or its group entered (`business`); a book every bank has (`book`); a legal entity; a
- * kind of customer; a product; a channel; an outside company's agreement; what no part is given (`unassigned`); and what is taken
- * out so that nothing within the group counts twice.
+ * kind of customer; a product; a channel; an outside company's agreement; the common costs before they are shared out, which the
+ * other rows carry and this one takes off again (`shared`); what no part is given (`unassigned`); and what is taken out so that
+ * nothing within the group counts twice.
  */
-export type PerformanceKind = 'business' | 'book' | 'company' | 'segment' | 'product' | 'channel' | 'partner' | 'unassigned' | 'eliminated';
+export type PerformanceKind = 'business' | 'book' | 'company' | 'segment' | 'product' | 'channel' | 'partner' | 'shared' | 'unassigned' | 'eliminated';
 const FIGURES = [
   'interestIncome', 'interestExpense', 'fees', 'gains', 'ftp', 'revenue', 'provision', 'direct', 'allocated', 'overhead', 'pretax', 'tax', 'net', 'payout', 'oci', 'cash',
   'capital', 'operational', 'rwa', 'roe', 'raroc', 'spread', 'expected', 'averageBalance', 'originations', 'transactions', 'accounts', 'realizedRate', 'price',
@@ -111,7 +112,7 @@ export interface PerformanceGap {
 }
 
 const WIDTH: Readonly<Record<PerformanceSpan, number>> = { month: 1, quarter: 3, ytd: 0, trailing: 12, year: 12 };
-const UNASSIGNED = ['legacy', 'tax', 'shared', 'unassigned'];
+const UNASSIGNED = ['legacy', 'tax'];
 const PART = /^(business|affiliate|referrals|filing)\.(\d+)$/;
 const MONEY = ['interestIncome', 'interestExpense', 'fees', 'gains', 'ftp', 'provision', 'direct', 'allocated', 'overhead', 'pretax', 'tax', 'net', 'oci', 'cash', 'capital', 'rwa', 'averageBalance'] as const;
 const slim = (figures: PerformanceFigures): PerformanceFigures => Object.fromEntries(FIGURES.map((key) => [key, figures[key]])) as PerformanceFigures;
@@ -138,13 +139,11 @@ export function performance(parts: EngineParts, s: GameState, { cut, span, books
   const profiles = new Set(c.config.authority.profiles.map((profile) => profile.id));
   const products = new Set([...c.loans, ...c.deposits].map((product) => product.id));
   const segments = new Set<string>([...c.loans.map((product) => product.segment), ...c.depositSegments.map((segment) => segment.id)]);
-  const lineKind = (line: string): PerformanceKind => (profiles.has(line) ? 'business' : line === 'parent' ? 'company' : UNASSIGNED.includes(line) ? 'unassigned' : 'book');
+  const lineKind = (line: string): PerformanceKind => (profiles.has(line) ? 'business' : line === 'parent' ? 'company' : line === 'shared' ? 'shared' : UNASSIGNED.includes(line) ? 'unassigned' : 'book');
   const none = { line: null, business: null, part: null, entity: null, since: null, counterparty: null };
   const about = (key: string): Omit<PerformanceRow, 'key' | 'figures' | 'seen' | 'first' | 'months'> => {
     if (key === 'eliminations') return { ...none, kind: 'eliminated' };
-    if (cut === 'entity') {
-      return { ...none, kind: 'company', entity: Number(key), ...(companies.find((one) => one.entity === Number(key)) ?? {}) };
-    }
+    if (cut === 'entity') return { ...none, kind: 'company', entity: Number(key), ...companies.find((one) => one.entity === Number(key)) };
     if (cut === 'channel') return { ...none, kind: key === 'unassigned' ? 'unassigned' : 'channel' };
     if (cut === 'partner') {
       const agreement = key === 'unassigned' ? undefined : caseOf(Number(key.slice('partner.'.length)));
@@ -156,8 +155,8 @@ export function performance(parts: EngineParts, s: GameState, { cut, span, books
       const own = PART.exec(key);
       if (own) return { ...none, kind: 'business', business: Number(own[2]), line: caseOf(Number(own[2]))?.terms.line ?? null, part: own[1] === 'business' ? null : (own[1] as NonNullable<PerformanceRow['part']>) };
       if (products.has(key)) return { ...none, kind: 'product' };
-      // The pools of common costs, by what they are shared by: nothing is left in them unless there is nobody to share.
-      if (series.some((h) => h.rows.some((row) => row.driver === key))) return { ...none, kind: 'unassigned' };
+      // The pools of common costs, by what each is shared by.
+      if (series.some((h) => h.rows.some((row) => row.driver === key))) return { ...none, kind: 'shared' };
     }
     return { ...none, kind: lineKind(key), line: key };
   };
@@ -166,7 +165,7 @@ export function performance(parts: EngineParts, s: GameState, { cut, span, books
     const { name, monthly } = row, there = monthly.filter(something);
     return { key: name, ...about(name), figures: slim(row), seen: there.length, first: there[0]?.month ?? null, months: monthly.map(brief) };
   }).filter((row) => row.seen > 0 || row.kind === 'business' || row.kind === 'company');
-  const last = (kind: PerformanceKind) => (kind === 'eliminated' ? 2 : kind === 'unassigned' ? 1 : 0);
+  const last = (kind: PerformanceKind) => (kind === 'eliminated' ? 3 : kind === 'unassigned' ? 2 : kind === 'shared' ? 1 : 0);
   rows.sort((a, b) => last(a.kind) - last(b.kind));
   const bySelf = (kept: readonly { readonly id: number }[]) => [...new Set(kept.map((one) => one.id))];
   const closes = ('dataServices' in report ? report.dataServices : undefined) ?? [];
