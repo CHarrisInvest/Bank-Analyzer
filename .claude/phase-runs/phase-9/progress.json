@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1215,
+  "sequence": 1216,
   "lock": {
     "id": "130ab93b2f18ab1f2b197e96e46d66fd035fe32b57210bdb3a0eebb4c19bdb4f",
     "started": "2026-12-26T06:13:20.031Z",
-    "heartbeat": "2026-12-26T10:31:09.677Z"
+    "heartbeat": "2026-12-26T10:35:24.318Z"
   },
   "base": "a6495dfd7da819d6c1111b7294f601475a7d0639",
-  "candidate": "bd9dd94bb01668f2d603b85312f6ea2ae49240e9",
+  "candidate": "40a05d7c1834b46cb625f54059ac3a4321b475ec",
   "files": [
     {
       "path": "denovo/apps/web/e2e/business-saves.ts",
@@ -630,9 +630,16 @@
     {
       "path": "denovo/packages/sim/test/withdraw-fixture.ts",
       "mode": "100644",
-      "blob": "12a45ae10f1edf315db6a12af1d52d4f39eade3d",
-      "bytes": 5196,
-      "sha256": "c51f578ea0dfa03d647ab49f001cd84947ac27b28928d1399d5c2d07d9885f08"
+      "blob": "3bd110c69a831de02e6adaf2afae97d8035aac86",
+      "bytes": 9183,
+      "sha256": "e5b4c4e5c648aebda31636ff834fa72019f973858e199fbf970f3a805466efcb"
+    },
+    {
+      "path": "denovo/packages/sim/test/withdraw-lines.test.ts",
+      "mode": "100644",
+      "blob": "7350f7173e5312443f4a3941ef23e9892da3cf4d",
+      "bytes": 5001,
+      "sha256": "140c6ff392e15822901a06c41d8c1b40a5ef6d1a6578fd425ac0b99051f8aa5a"
     },
     {
       "path": "denovo/packages/sim/test/withdraw-random.test.ts",
@@ -644,9 +651,9 @@
     {
       "path": "denovo/packages/sim/test/withdraw.test.ts",
       "mode": "100644",
-      "blob": "2705c088c93d0c20d367089013a1cffaed12c11c",
-      "bytes": 23998,
-      "sha256": "59a3b7fb6bc6c6132a4e785b2448907b1576a47db4a173bf2fd4aabc02a3c2ea"
+      "blob": "b0908fe89c21cb326752bd9a9ef68d3db34e28eb",
+      "bytes": 15754,
+      "sha256": "123c20b2ba6709270ef89882702d27b7948e1964552d5c33b7acea51d6fed2b2"
     },
     {
       "path": "denovo/packages/ui/src/components/Dialog.tsx",
@@ -7528,8 +7535,8 @@
     "ciCheck": null,
     "nextAction": "Unit B1 built and read by the coordinator; its checks run on GitHub. B2 is built in two halves by two fresh builders: B2a the withdrawal of an order signed this month (brief-B2 part 3, early review of its own), then B2b the launch in steps (parts 1 and 2)"
   },
-  "parent": "33784e401bb1bc373942c9a50c2013cf41982ad4",
+  "parent": "107573c34442f0e92b055bf2bf16804515123f3c",
   "event": "save",
-  "nonce": "514c255e-5562-4302-9069-703263f96bb5",
-  "recordedAt": "2026-12-26T10:31:09.677Z"
+  "nonce": "faea907f-c18a-4670-a0ea-395289451a17",
+  "recordedAt": "2026-12-26T10:35:24.318Z"
 }

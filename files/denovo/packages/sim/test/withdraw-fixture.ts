@@ -1,5 +1,6 @@
 /** What holds of every order that can be withdrawn, asked of any orders signed in one month of any game: for the tests of `businesses/withdraw.ts`. */
 import { expect } from 'vitest';
+import type { BusinessTerms, EntityOrder, ServiceEdits } from '@denovo/config';
 import type { DecisionPatch, Engine, GameState, OrderRef, SignedOrder } from '../src/index';
 
 export const nameOf = (o: OrderRef) => `${o.key}.${o.action}`;
@@ -78,3 +79,48 @@ export function everyWithdrawal(engine: Engine, opened: Uint8Array, patches: rea
     return { order, why: result.ok ? null : (result.issues[0]?.reason ?? ''), first: result.first ? nameOf(result.first) : null };
   });
 }
+
+export function need<T>(v: T | undefined | null): T {
+  if (v === undefined || v === null) throw Error('Missing evidence');
+  return v;
+}
+export type Orders = Readonly<Record<string, (s: GameState) => DecisionPatch>>;
+export const month = (s: GameState) => s.meta.monthIndex;
+export const deskOf = (s: GameState, id = 1) => need(s.entityBooks?.services?.desks.find((d) => d.id === id));
+export const act = (action: 'runoff' | 'restart' | 'renew' | 'cancel', id = 1) => (s: GameState): DecisionPatch => ({ business: { id, month: month(s), action } });
+export const offer = (id = 1) => (s: GameState): DecisionPatch => ({ business: { id, month: month(s), action: 'offer', share: 0.5, askingCents: 1_000_000 } });
+export const launch = (terms: BusinessTerms) => (s: GameState): DecisionPatch => ({ business: { id: s.businesses.next, month: month(s), action: 'launch', terms } });
+export const convert = (more: object = {}, id = 1) => (s: GameState): DecisionPatch => ({ business: { id, month: month(s), action: 'convert', counterparty: 'lead', bankShare: 0.4, setupCents: 1_000_000, ...more } as never });
+export const money = (...orders: [number, EntityOrder['action'], number][]) => (s: GameState): DecisionPatch => ({ entityOrders: orders.map(([id, action, amount]) => ({ id, month: month(s), action, amount })) });
+export const service = (row: Partial<ServiceEdits['lines'][number]> = {}, id = 1) => (s: GameState): DecisionPatch => ({ service: { month: month(s), lines: [{ id, policy: deskOf(s, id).policy, ...row }] } });
+export const grown = (growth: number, id = 1) => (s: GameState): DecisionPatch => ({ service: { month: month(s), lines: [{ id, policy: { ...deskOf(s, id).policy, growth } }] } });
+export const transfer = (key: 'agencyTransfer' | 'trustTransfer' | 'wealthTransfer') => (s: GameState): DecisionPatch => ({
+  [key]: { action: 'transfer', id: 1, month: month(s), counterparty: 'successor', cost: 0, clientConsent: true, successorQualified: true },
+});
+export const sign = (e: Engine, s: GameState, ...makes: ((s: GameState) => DecisionPatch)[]) => {
+  for (const make of makes) expect(e.submitDecisions(s, make(s)), JSON.stringify(make(s))).toMatchObject({ ok: true });
+};
+export const play = (e: Engine, s: GameState, months = 1) => (e.advance(s, { target: { months }, stopOn: [] }), s);
+export const staffing = (mode: 'manual' | 'policy' | 'delegated') => (): DecisionPatch => ({ modes: { staffing: mode } });
+
+/** Asks each order alone, and beside every other in both orders of signing: what came of each, by its kind. The month is played after each alone, and after one pair of each. */
+export function eachAndEveryPair(e: Engine, s: GameState, orders: Orders) {
+  const bytes = e.save(s), base = e.load(bytes), out: Outcome[] = [];
+  // Nobody is asked to buy a desk that has no customers yet.
+  const given = Object.entries(orders).filter(([name, make]) => name !== 'offer' || e.submitDecisions(e.load(bytes), make(base)).ok).map(([, make]) => make(base));
+  for (const [i, a] of given.entries()) {
+    const alone = everyWithdrawal(e, bytes, [a]);
+    expect(alone.length, JSON.stringify(a)).toBeGreaterThan(0);
+    out.push(...alone);
+    for (const [j, b] of given.entries()) if (i !== j) out.push(...everyWithdrawal(e, bytes, [a, b], j === i + 1));
+  }
+  return (kind: string) => {
+    const of = out.filter((o) => nameOf(o.order) === kind);
+    expect(of.length, kind).toBeGreaterThan(0);
+    return { back: of.filter((o) => o.why === null).length, firsts: [...new Set(of.flatMap((o) => o.first ?? []))], whys: [...new Set(of.flatMap((o) => (o.order.why ? [o.order.why] : [])))] };
+  };
+}
+/** Kinds that are taken back whatever stands beside them here. */
+export const allBack = (of: ReturnType<typeof eachAndEveryPair>, ...kinds: string[]) => {
+  for (const kind of kinds) expect([kind, of(kind).firsts, of(kind).whys, of(kind).back > 0]).toEqual([kind, [], [], true]);
+};

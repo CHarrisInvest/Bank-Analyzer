@@ -1,80 +1,26 @@
 import { describe, expect, it, vi } from 'vitest';
-import { bankConfig, type BusinessTerms, type EntityOrder, type ServiceEdits } from '@denovo/config';
+import { bankConfig, type ServiceEdits } from '@denovo/config';
 import type { DecisionPatch, Engine, GameState } from '../src/index';
 import { engine as abl, opening as openAbl } from '../bin/abl';
 import { mandate as agencyTerms, openAgency } from '../bin/agency';
 import { bid, opening as openBaas } from '../bin/baas';
 import { example as brokerage, openBroker } from '../bin/brokerage';
-import { bench as banker, bounds as dealing } from '../bin/capital-markets';
 import { launchCards } from '../bin/cards';
-import { bench as communities, bounds as lending } from '../bin/community';
 import { companyBench, lineOf } from '../bin/company-lines';
 import { engine as correspondent, opening as openCorrespondent } from '../bin/correspondent';
 import { engine as derivatives, openDesk as openSwaps, swap, tickets } from '../bin/customer-derivatives';
-import { bench as processors } from '../bin/data-services';
 import { openDealer } from '../bin/dealer';
-import { engine as leasing, openLease } from '../bin/equipment';
-import { insurerBench } from '../bin/insurer';
 import { launchIssuing } from '../bin/issuing';
-import { engine as acquirer, install, quote } from '../bin/merchant';
+import { engine as acquirer, install } from '../bin/merchant';
 import { engine as funds, opening as openFunds } from '../bin/ndfi';
-import { engine as sbaEngine, launch as openSba } from '../bin/sba';
-import { arranger, openDesk as openTrusts, ticket } from '../bin/securitization';
-import { engine as mortgages, funded } from '../bin/servicing';
-import { engine as syndicate, mandate as panel, openDesk as openSyndications } from '../bin/syndications';
 import { engine, launch as openTreasury, terms as clientTerms } from '../bin/treasury';
 import { openTrust } from '../bin/trust';
 import { engine as warehouse, opening as openWarehouse } from '../bin/warehouse';
 import { openWealth } from '../bin/wealth';
-import { everyWithdrawal, nameOf, refOf, type Outcome } from './withdraw-fixture';
+import { act, allBack, convert, deskOf, eachAndEveryPair, everyWithdrawal, grown, launch, money, month, need, offer, play, refOf, service, sign, staffing, transfer } from './withdraw-fixture';
 
 // Every pair of a line's orders is signed, saved, taken back and played.
 vi.setConfig({ testTimeout: 90_000 });
-
-function need<T>(v: T | undefined | null): T {
-  if (v === undefined || v === null) throw Error('Missing evidence');
-  return v;
-}
-type Orders = Readonly<Record<string, (s: GameState) => DecisionPatch>>;
-const month = (s: GameState) => s.meta.monthIndex;
-const deskOf = (s: GameState, id = 1) => need(s.entityBooks?.services?.desks.find((d) => d.id === id));
-const act = (action: 'runoff' | 'restart' | 'renew' | 'cancel', id = 1) => (s: GameState): DecisionPatch => ({ business: { id, month: month(s), action } });
-const offer = (id = 1) => (s: GameState): DecisionPatch => ({ business: { id, month: month(s), action: 'offer', share: 0.5, askingCents: 1_000_000 } });
-const launch = (terms: BusinessTerms) => (s: GameState): DecisionPatch => ({ business: { id: s.businesses.next, month: month(s), action: 'launch', terms } });
-const convert = (more: object = {}, id = 1) => (s: GameState): DecisionPatch => ({ business: { id, month: month(s), action: 'convert', counterparty: 'lead', bankShare: 0.4, setupCents: 1_000_000, ...more } as never });
-const money = (...orders: [number, EntityOrder['action'], number][]) => (s: GameState): DecisionPatch => ({ entityOrders: orders.map(([id, action, amount]) => ({ id, month: month(s), action, amount })) });
-const service = (row: Partial<ServiceEdits['lines'][number]> = {}, id = 1) => (s: GameState): DecisionPatch => ({ service: { month: month(s), lines: [{ id, policy: deskOf(s, id).policy, ...row }] } });
-const grown = (growth: number, id = 1) => (s: GameState): DecisionPatch => ({ service: { month: month(s), lines: [{ id, policy: { ...deskOf(s, id).policy, growth } }] } });
-const transfer = (key: 'agencyTransfer' | 'trustTransfer' | 'wealthTransfer') => (s: GameState): DecisionPatch => ({
-  [key]: { action: 'transfer', id: 1, month: month(s), counterparty: 'successor', cost: 0, clientConsent: true, successorQualified: true },
-});
-const sign = (e: Engine, s: GameState, ...makes: ((s: GameState) => DecisionPatch)[]) => {
-  for (const make of makes) expect(e.submitDecisions(s, make(s)), JSON.stringify(make(s))).toMatchObject({ ok: true });
-};
-const play = (e: Engine, s: GameState, months = 1) => (e.advance(s, { target: { months }, stopOn: [] }), s);
-const staffing = (mode: 'manual' | 'policy' | 'delegated') => (): DecisionPatch => ({ modes: { staffing: mode } });
-
-/** Asks each order alone, and beside every other in both orders of signing: what came of each, by its kind. */
-function eachAndEveryPair(e: Engine, s: GameState, orders: Orders) {
-  const bytes = e.save(s), base = e.load(bytes), out: Outcome[] = [];
-  // Nobody is asked to buy a desk that has no customers yet.
-  const given = Object.entries(orders).filter(([name, make]) => name !== 'offer' || e.submitDecisions(e.load(bytes), make(base)).ok).map(([, make]) => make(base));
-  for (const [i, a] of given.entries()) {
-    const alone = everyWithdrawal(e, bytes, [a]);
-    expect(alone.length, JSON.stringify(a)).toBeGreaterThan(0);
-    out.push(...alone);
-    for (const [j, b] of given.entries()) if (i !== j) out.push(...everyWithdrawal(e, bytes, [a, b], i < j));
-  }
-  return (kind: string) => {
-    const of = out.filter((o) => nameOf(o.order) === kind);
-    expect(of.length, kind).toBeGreaterThan(0);
-    return { back: of.filter((o) => o.why === null).length, firsts: [...new Set(of.flatMap((o) => o.first ?? []))], whys: [...new Set(of.flatMap((o) => (o.order.why ? [o.order.why] : [])))] };
-  };
-}
-/** Kinds that are taken back whatever stands beside them here. */
-const allBack = (of: ReturnType<typeof eachAndEveryPair>, ...kinds: string[]) => {
-  for (const kind of kinds) expect([kind, of(kind).firsts, of(kind).whys, of(kind).back > 0]).toEqual([kind, [], [], true]);
-};
 
 describe('withdrawn, alone and beside another, an order leaves the game that never signed it:', () => {
   it('a service desk’s price and growth, a price asked for it, its closing, its first boxes, and the way overhead is shared', () => {
@@ -107,7 +53,7 @@ describe('withdrawn, alone and beside another, an order leaves the game that nev
     play(engine, s);
     allBack(eachAndEveryPair(engine, s, { handed: transfer('trustTransfer'), offer: offer() }), 'trustTransfer.transfer');
   });
-  it('an agency’s clients handed over, and its new license filed for', () => {
+  it('an agency’s clients handed over', () => {
     const s = play(engine, openAgency(), 6);
     sign(engine, s, act('runoff'));
     play(engine, s);
@@ -206,11 +152,8 @@ describe('withdrawn, alone and beside another, an order leaves the game that nev
     play(e, s);
     const caseOf = () => need(s.businesses.cases[0]);
     allBack(eachAndEveryPair(e, s, { cancel: act('cancel'), next: launch(lineOf('settlement').terms) }), 'business.cancel', 'business.launch');
-    while (caseOf().status !== 'expired' && month(s) < 40) {
-      if (caseOf().status === 'effective') break;
-      play(e, s);
-    }
-    if (caseOf().status !== 'expired') return;
+    for (let k = 0; caseOf().status !== 'expired' && k < 24; k++) play(e, s);
+    expect(caseOf().status).toBe('expired');
     allBack(eachAndEveryPair(e, s, { renew: act('renew') }), 'business.renew');
   });
   it('one order of a batch of the group’s money, or all of it, and the books it opened', () => {
@@ -226,52 +169,6 @@ describe('withdrawn, alone and beside another, an order leaves the game that nev
     b.form(s, one);
     b.form(s, two);
     allBack(eachAndEveryPair(e, s, { commit: money([one, 'commit', 1_000_000]), advance: money([two, 'advance', 1_000_000]), offer: launch(lineOf('cdcCompany').terms) }), 'entityOrders.commit', 'entityOrders.advance');
-  });
-});
-
-describe('an order of a line’s own, withdrawn alone and beside its closing, its sale and its money:', () => {
-  const rest = (id = 1): Orders => ({ offer: offer(id), runoff: act('runoff', id) });
-  it('syndications', () => {
-    const s = openSyndications(), q = syndicate.catalog.config.syndications;
-    const order = (o: object) => (x: GameState): DecisionPatch => ({ syndications: { id: 1, month: month(x), ...o } as never });
-    expect(eachAndEveryPair(syndicate, s, { ...rest(), policy: order({ policy: { mode: 'manual', lead: false, hold: q.hold.standard, fee: q.fees[1] } }), renew: order({ renew: { panel: panel.panel, expires: 300, accepted: true } }), convert: convert() })('syndications.order').firsts).toEqual(['business.convert']);
-  });
-  it('securitization, with a pool of the bank’s loans to be sold', () => {
-    const s = openTrusts();
-    const order = (o: object) => (x: GameState): DecisionPatch => ({ securitization: { id: 1, month: month(x), ...o } as never });
-    allBack(eachAndEveryPair(derivatives, s, { ...rest(), issue: order({ issue: ticket(s) }), renew: order({ renew: { trustee: arranger.trustee, expires: 300, accepted: true } }) }), 'securitization.order');
-  });
-  it('underwriting and community development', () => {
-    const b = banker(), s = b.working();
-    allBack(eachAndEveryPair(b.engine, s, { ...rest(), policy: (x) => ({ underwriting: { id: 1, month: month(x), policy: { ...dealing, utilization: 0.5 } } }) }), 'underwriting.order');
-    const c = communities(), t = c.working();
-    allBack(eachAndEveryPair(c.engine, t, { ...rest(), policy: (x) => c.order(x, { policy: { ...lending, total: 500_000_000 } }) }), 'community.order');
-  });
-  it('an insurer and its new license, and a processing company', () => {
-    const b = insurerBench(), s = b.working();
-    allBack(eachAndEveryPair(b.engine, s, { ...rest(), policy: (x) => b.policy(x, { margin: 3 }), money: money([1, 'capitalize', 5_000_000]) }), 'insurer.order', 'entityOrders.capitalize');
-    const p = processors(), t = p.working();
-    const steps = (x: GameState): DecisionPatch => ({ dataServices: { id: 1, month: month(x), policy: { ...need(x.entityBooks?.dataServices?.[0]).policy, most: 10 } } as never });
-    allBack(eachAndEveryPair(p.engine, t, { ...rest(), steps, money: money([1, 'capitalize', 5_000_000]) }), 'dataServices.order');
-  });
-  it('leasing, guaranteed loans, mortgages and servicing', () => {
-    const l = play(leasing, openLease(), 2);
-    allBack(eachAndEveryPair(leasing, l, { ...rest(), policy: (x) => ({ lease: { month: month(x), id: 1, policy: { review: true, utilization: 0.5, modify: true } } }) }), 'lease.order');
-    const b = play(sbaEngine, openSba(), 2);
-    allBack(eachAndEveryPair(sbaEngine, b, { ...rest(), policy: (x) => ({ sba: { month: month(x), id: 1, policy: { share: 0.5, fee: 0.0125, utilization: 1 } } }) }), 'sba.order');
-    const m = play(mortgages, funded(), 2);
-    allBack(eachAndEveryPair(mortgages, m, {
-      ...rest(), policy: (x) => ({ mortgage: { month: month(x), id: 1, policy: { ...need(x.mortgages?.[0]).policy } } }),
-      rights: (x) => ({ servicing: { month: month(x), id: 2, policy: { retain: false, limit: 0, utilization: 1 } } }),
-    }), 'mortgage.order', 'servicing.order');
-  });
-  it('a referral raised to the next step, and an agreement with a card processor', () => {
-    const s = play(acquirer, install('referral'), 2), iso = quote('iso');
-    const upgrade = launch({ ...iso, merchant: { ...need(iso.merchant), upgradeFrom: 1 } });
-    allBack(eachAndEveryPair(acquirer, s, { upgrade, offer: offer(), service: grown(3) }), 'business.launch', 'service.order');
-    sign(acquirer, s, upgrade);
-    // The closing of the first step is part of the raise, and goes with it.
-    expect(acquirer.signedOrders(s).map(nameOf)).toEqual(['business.launch']);
   });
 });
 
