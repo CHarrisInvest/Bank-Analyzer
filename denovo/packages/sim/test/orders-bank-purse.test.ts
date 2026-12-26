@@ -58,3 +58,17 @@ it('tells the owner of a stopped company of the bank’s what it can really spar
  expect(v).toMatchObject({cash:0,note:expect.stringContaining('The bank can spare nothing now: its liquid assets may not fall under the floor its board sets.') as string});
  expect(engine.submitDecisions(s,b.batch(s,[at,'capitalize',v.lacks]))).toMatchObject({ok:false,issues:[{control:'entityOrders',code:'notAllowed',reason:'Bank liquidity floor'}]});
 });
+it('at a quarter’s end is what the bank’s books hold once its tax is paid, to the last cent, where the floor on liquid assets binds',()=>{
+ const s=b.opening(),[id]=b.authorize(s,lineOf('swapOffice')),at=need(id);
+ while(s.meta.monthIndex%3!==0)b.play(s);
+ const owes=cents(200_000_000),post2=(x:GameState,source:string,dr:string,cr:string)=>post(b.c.chart,x.bank.ledger,{period:x.meta.monthIndex as MonthIndex,phase:'tax',source,lines:[debit(dr,owes),credit(cr,owes)]});
+ post2(s,'tax.current',roles.currentTax,roles.taxesPayable);s.bank.tax.payable=owes;s.bank.tax.federalUnpaid+=owes;
+ // The same books with the tax paid: what is left over the floor is worked out on them, and knows nothing of the purse.
+ const paid=structuredClone(s);post2(paid,'tax.paid',roles.taxesPayable,roles.cash);
+ const mix=fundingMix(b.c,paid.bank,paid.rates,collateralPosition(b.c,paid.bank,paid.rates)),share=mix.liquidAssets/mix.totalAssets;
+ const liquidity=share-30_000_000/mix.totalAssets;s.settings.liquidityLimits={...s.settings.liquidityLimits,liquidity};
+ const room=Math.floor(mix.liquidAssets-mix.totalAssets*liquidity);expect(room).toBeGreaterThan(29_000_000);expect(room).toBeLessThan(owned(paid));
+ const said=(amount:number)=>engine.submitDecisions(structuredClone(s),b.batch(s,[at,'capitalize',amount]));
+ expect(said(room-1).ok).toBe(true);
+ expect(said(room+1)).toMatchObject({ok:false,issues:[{control:'entityOrders',reason:'Bank liquidity floor'}]});
+});

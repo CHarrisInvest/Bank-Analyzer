@@ -754,5 +754,50 @@
   "tests": [
    "packages/sim/test/report-after-lock.test.ts"
   ]
+ },
+ {
+  "name": "tax due at a quarter's end is not taken off the bank's liquid assets",
+  "file": "packages/sim/src/businesses/settle.ts",
+  "from": "liquid: liquid - payable * (1 - s.settings.liquidityLimits.liquidity), tax: 0",
+  "to": "liquid, tax: 0",
+  "tests": [
+   "packages/sim/test/orders-bank-purse.test.ts"
+  ]
+ },
+ {
+  "name": "tax due at a quarter's end is taken whole off what is over the floor",
+  "file": "packages/sim/src/businesses/settle.ts",
+  "from": "liquid - payable * (1 - s.settings.liquidityLimits.liquidity)",
+  "to": "liquid - payable",
+  "tests": [
+   "packages/sim/test/orders-bank-purse.test.ts"
+  ]
+ },
+ {
+  "name": "an add-on is restarted whose desk is about to stop",
+  "file": "packages/sim/src/businesses/lifecycle.ts",
+  "from": "if(host&&stopping(catalog,regional,state,host))bars.push",
+  "to": "if(host&&stopping(catalog,regional,state,host)&&!action)bars.push",
+  "tests": [
+   "packages/sim/test/restart-lock.test.ts"
+  ]
+ },
+ {
+  "name": "an add-on's add-on does not see the first desk stop",
+  "file": "packages/sim/src/businesses/lifecycle.ts",
+  "from": "stopBars(catalog,regional,state,c).length>0||!!host&&stopping(catalog,regional,state,host);",
+  "to": "stopBars(catalog,regional,state,c).length>0;",
+  "tests": [
+   "packages/sim/test/restart-lock.test.ts"
+  ]
+ },
+ {
+  "name": "a desk is told to close beside its add-on's restart",
+  "file": "packages/sim/src/businesses/intake.ts",
+  "from": "||b.pending==='restart'&&hostGoing(c,s,b)",
+  "to": "",
+  "tests": [
+   "packages/sim/test/restart-lock.test.ts"
+  ]
  }
 ]

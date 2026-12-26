@@ -94,3 +94,8 @@ On 1682945. Points 1 to 4 of the review and the abl scene. The agency's fault (p
 - **Tests**: new `restart-lock` (44); two added to `orders-bank-purse`; `abl`, the 36 months, written anew on the owner's word as the coordinator reports it. Its bench (`bin/abl.ts`, `installed`) now has the board lower the floor in month 33, without which the second line never opens; a second run without that keeps the refusals and the orders the month's news stops.
 - **Checked**: 77 related test files, the same 25 failures as on 1682945, all with the same message; the pinned games of `save` and `economy-game` pass, every hash as the branch records it; types and lint clean.
 - **Deliberate errors**: eight added (83). Four of the earlier ones named lines that are gone and are set again with the same meaning.
+
+## Round 2 (26 December 2026)
+- **Tax at a quarter's end.** Tax due in the month leaves by its whole sum from cash, and by its sum times (1 - the floor) from what the bank has over the floor on liquid assets (`purseOf`): what settlement finds once it is paid. The test pays the tax on a copy of the books and reckons the room there, to a cent either side.
+- **Add-ons.** The restart or renewal of a line that is part of another's desk is refused while that desk is about to stop, by whatever would stop it at the lock, and down the chain (institutional, custody, trust). Nor may a desk be told to close in the month its add-on restarts, whichever is signed first. All 13 add-ons played with their desk have rows of their own in `restart-lock`; `integratedPayables` also needs commercial cards at work, which that desk has not, and stands by the treasury desk.
+- **Deliberate errors**: five added (89).

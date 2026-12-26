@@ -5,12 +5,12 @@ import {recheck,step,submitBusiness} from '../src/businesses/lifecycle';
 import {exposure} from '../src/businesses/powers';
 import {deskAt} from '../src/businesses/companies';
 import {companyBench,lineOf,need} from '../bin/company-lines';
-import {COMPANIES,DESKS,SAME,type Open} from '../bin/every-line';
+import {ADDONS,COMPANIES,DESKS,SAME,withAddons,type Open} from '../bin/every-line';
 
 /** A restart that is signed is a restart (Stage 34, C1): whatever the lock would block it for refuses it as it is signed, on every line of the catalog. */
 const b=companyBench();
 it('leaves no line of the catalog out',()=>{
- expect([...Object.keys(DESKS),...Object.keys(SAME),...COMPANIES].sort()).toEqual(bankConfig.authority.profiles.map(p=>p.id).sort());
+ expect([...Object.keys(DESKS),...Object.keys(SAME),...Object.keys(ADDONS),...COMPANIES].sort()).toEqual(bankConfig.authority.profiles.map(p=>p.id).sort());
  for(const x of Object.values(SAME))expect(DESKS[x]).toBeDefined();
 });
 /** Runs out whatever the line's terms or its desk say it has until a date. */
@@ -63,6 +63,22 @@ describe('what the lock would block a restart for refuses it as it is signed',()
  it.each(COMPANIES)('%s',name=>{
   const s=b.engine.load(start),id=need(b.authorize(s,lineOf(name))[0]);b.form(s,id);b.open(s,id);b.play(s);
   everyCause(name,{s,engine:b.engine},id);
+ });
+ describe.each(Object.keys(withAddons))('part of the desk of %s',desk=>{
+  const lines=Object.keys(ADDONS).filter(x=>desk==='trust'?ADDONS[x]!=='treasury':ADDONS[x]===desk),game=withAddons[desk]?.();
+  it.each(lines)('%s',async name=>{
+   const o=await need(game),at=(line:string)=>need(o.s.businesses.cases.find(x=>x.terms.line===line)).id,id=at(name);
+   for(const x of o.s.businesses.cases)expect(x.status,x.terms.line).toBe('effective');
+   everyCause(name,o,id);
+   // What is about to stop the desk itself, by the month's lock: its own agreement, its own cause, an order for it.
+   for(const host of new Set([need(ADDONS[name]),desk])){
+    if(desk==='trust'){const x=stopped(o,id);lapse(x.s,at('trust'));expect(restart(x,id),'the engagement of the department ends').toBe('refused');}
+    const {s,engine}=stopped(o,id),month=s.meta.monthIndex,act=(who:number,action:'restart'|'runoff')=>({business:{id:who,month,action}});
+    const other=structuredClone(s);
+    expect(engine.submitDecisions(s,act(at(host),'runoff')).ok).toBe(true);expect(engine.submitDecisions(s,act(id,'restart')).ok,host+' told to close').toBe(false);
+    expect(engine.submitDecisions(other,act(id,'restart')).ok).toBe(true);expect(engine.submitDecisions(other,act(at(host),'runoff')).ok,host+' told to close after').toBe(false);
+   }
+  },60_000);
  });
  it('each cause refuses some line, and an agreement every line that signs one',()=>{
   for(const cause of Object.keys(CAUSES))expect(refusals[cause]?.length,cause).toBeGreaterThan(0);
