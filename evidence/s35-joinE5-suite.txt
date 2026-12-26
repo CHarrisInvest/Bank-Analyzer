@@ -1,0 +1,45 @@
+run 52002387513	completed	failure
+plan=success:5s examples (2)=failure:196s examples (0)=success:126s static (list)=success:527s chain (e2e2of4)=success:189s chain (e2e4of4)=success:209s chain (web-build)=success:26s static (typecheck)=success:80s chain (browser-list)=success:38s unit (8)=success:267s unit (1)=success:323s unit (6)=success:413s chain (e2e1of4)=success:152s chain (e2e3of4)=success:206s unit (3)=success:321s examples (1)=success:150s unit (2)=success:353s static (lint)=success:54s unit (7)=failure:344s unit (4)=failure:503s unit (5)=success:326s play=skipped:0s errors=skipped:0s summary=failure:21s
+wall 569 s
+SUITE c1ce7568baf72212293c7fad13e26a2c739f6034 Stage 35, E13 joined
+TESTS 9446 in 451 files, passed 9444, failed 2 (0 expected), not run exactly once 0
+FAILED apps/web/test/performance.test.tsx: the parts of the company as the screen has them > were of every kind there is, but the channel of home loans, which these banks do not make for sale 
+   AssertionError: expected [ 'book', 'business', 'channel', …(7) ] to deeply equal [ 'book', 'business', 'company', …(6) ]
+    at /home/runner/work/Bank-Analyzer/Bank-Analyzer/denovo/apps/web/test/performance.test.tsx:55:30
+    at file:///home/runner/work/Bank-Analyzer/Bank-Analyzer/denovo/node_modules/.pnpm/vitest@5.1.2_@types+node@24.19.4_jsdom@31.0.1_vite@8.4.1_@types+node@24.19.4_esbuild@0.28.2_tsx@4.23.15_/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:1695:35
+    at file:///home/runner/work
+FAILED packages/sim/test/family-capital-markets.test.ts: the team of a launch > costs what the desk then pays, with an outside dealer or without one 
+   AssertionError: expected { family: 'lending', …(7) } to be null
+    at /home/runner/work/Bank-Analyzer/Bank-Analyzer/denovo/packages/sim/test/family-capital-markets.test.ts:165:85
+    at file:///home/runner/work/Bank-Analyzer/Bank-Analyzer/denovo/node_modules/.pnpm/vitest@5.1.2_@types+node@24.19.4_jsdom@31.0.1_vite@8.4.1_@types+node@24.19.4_esbuild@0.28.2_tsx@4.23.15_/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:1695:35
+    at file:///home/runner/work/Bank-Analyzer/Bank-Analyzer/denovo/node_m
+SLOWEST 41.2s ver signed it, in every order of signing: closed, with its price asked and money beside it | 31.9s r are refused for cause > of a group with companies at work, one approved and one proposed | 26.8s efused for cause > of a treasury desk with its services, run by hand and by rules by turns | 26.6s lone and beside its closing, its sale and its money: > an insurer and a processing company | 22.0s ery month of years of storms, goes on as it would have, and keeps no more than three years | 20.2s growth, a price asked for it, its closing, its first boxes, and the way overhead is shared | 18.4s used for cause > of a treasury desk whose services are proposed, taken on and lost with it |
+JOB plan success
+JOB static success
+JOB unit failure
+JOB examples failure
+JOB play skipped
+JOB errors skipped
+JOB chain success
+TESTS browser 186 of 186, passed 186, each once: true
+RESULT FAIL
+CHAINLINE e2e2of4 47 passed (2.8m)
+CHAIN e2e2of4 ok exit 0 169 s, 0 marked: pnpm e2e --shard=2/4 --reporter=list,json
+CHAINLINE e2e4of4 46 passed (3.0m)
+CHAIN e2e4of4 ok exit 0 183 s, 0 marked: pnpm e2e --shard=4/4 --reporter=list,json
+CHAIN web-build ok exit 0 3 s, 0 marked: pnpm web:build
+CHAINMARK browser-list clients.spec.ts:46:1 › merchant companies of the bank and of the holding company pass on card sales, and one hands its merchants over
+CHAINMARK browser-list sponsor.spec.ts:22:1 › bids for a program within what its company takes, spends on finding customers, ends a program and hands one over
+CHAIN browser-list ok exit 0 16 s, 2 marked: pnpm --filter @denovo/web exec playwright test --list --reporter=json
+CHAINLINE e2e1of4 47 passed (2.1m)
+CHAIN e2e1of4 ok exit 0 129 s, 0 marked: pnpm e2e --shard=1/4 --reporter=list,json
+CHAINLINE e2e3of4 46 passed (2.9m)
+CHAIN e2e3of4 ok exit 0 173 s, 0 marked: pnpm e2e --shard=3/4 --reporter=list,json
+ Post job cleanup.
+ [command]/usr/bin/git version
+ EXAMPLE wealth-example only empty rows {"zeroRows":0,"zeroKeys":0,"named":3}
+ EXAMPLE trust-example only empty rows {"zeroRows":0,"zeroKeys":0,"named":1}
+ EXAMPLE dealer-example only empty rows {"zeroRows":0,"zeroKeys":0,"named":1}
+ EXAMPLE community-example DIFFERS {"zeroRows":0,"zeroKeys":0,"named":0} $.3.reinvestment.developmentExpected new
+ ##[error]Process completed with exit code 1.
+ $.3.reinvestment.bookedLevel new

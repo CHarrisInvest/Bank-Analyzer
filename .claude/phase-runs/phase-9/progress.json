@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1340,
+  "sequence": 1341,
   "lock": {
     "id": "130ab93b2f18ab1f2b197e96e46d66fd035fe32b57210bdb3a0eebb4c19bdb4f",
     "started": "2026-12-26T06:13:20.031Z",
-    "heartbeat": "2026-12-26T20:19:47.680Z"
+    "heartbeat": "2026-12-26T20:26:04.243Z"
   },
   "base": "ee5d21300c7d468210b0f7e24fd8757e2674c3f3",
   "candidate": "24cf46573005fc2c31b66f14e4c217444d5c16d5",
@@ -6803,6 +6803,13 @@
       "sha256": "5dfe9ecea731c21b14bc6cfbb5e261676c09c2fef38358f96be770717bdd0914"
     },
     {
+      "path": "s35-E12-handoff.md",
+      "mode": "100644",
+      "blob": "57b3f9021ce4338b4a8b0e8ab2a84e1d1dc54911",
+      "bytes": 4999,
+      "sha256": "2d33c90ca6c814cd8342a7d15058123227e3a380d0044e3b6acbaf20ef23cda1"
+    },
+    {
       "path": "s35-E13-handoff.md",
       "mode": "100644",
       "blob": "0ef6a705db700b6e30b275ec2d1a97aa77515bb9",
@@ -6836,6 +6843,13 @@
       "blob": "c6171a6991d40a9919be0c00baa035e7e5f66613",
       "bytes": 5095,
       "sha256": "2cbae1145ac163208782688631801bf6a7e740654844077e0fac58483d5af47e"
+    },
+    {
+      "path": "s35-E6-handoff.md",
+      "mode": "100644",
+      "blob": "0399795f3ddc536f54689ceb1b747a65750e45f3",
+      "bytes": 4185,
+      "sha256": "9bbbaa6bba7c6af0a87ac9ec4ae410118e07a03786a4bd4e50bd38b862dada7e"
     },
     {
       "path": "s35-E7-handoff.md",
@@ -7209,6 +7223,13 @@
       "sha256": "f4dfb30d550efca90a1be6bc0e6f44c74ce60b0f242c3d607e1f1e3620ec1a58"
     },
     {
+      "path": "s35-joinE5-suite.txt",
+      "mode": "100644",
+      "blob": "38d1912fe7ac8b7c10f1ba38d512d4aae4cc229c",
+      "bytes": 4476,
+      "sha256": "830f97f21da2b19e765ccb24daa6b9b645d684dc9c965e812bb302361ef00364"
+    },
+    {
       "path": "s35-lane-A-brief.md",
       "mode": "100644",
       "blob": "5dbb7d0f874ef9b296c15a05623304076d876b93",
@@ -7319,6 +7340,13 @@
       "blob": "9dbb5d65c64e01d31242439c38afc453b699a515",
       "bytes": 2731,
       "sha256": "db38cff9fd15b3d0b33c110cce2319e4f12493a8f2c3378feb1848a5995b8b5a"
+    },
+    {
+      "path": "s35-work-e11-95d7222cc5.txt",
+      "mode": "100644",
+      "blob": "128231a94c6cdc3b0fd611976f9c2879a69473ad",
+      "bytes": 81665,
+      "sha256": "cf73138d815c25a08747db71cd2b7851ea96feb648d04582caf6c3c7a4b86cbd"
     },
     {
       "path": "s35-work-e11-ea83013398.txt",
@@ -7674,8 +7702,8 @@
     "ciCheck": null,
     "nextAction": "Parts E: join each unit in side/join-E (tools/join.py), suite on the temporary branch, findings back to the lane; E13 is built in side/e13. The latest joined source is on claude/funny-einstein-vbkfg4 (the tree named in .github/suite/tree.txt). Lanes: claude/s35-lane-a (E5 next), claude/s35-lane-b (E4 next). Commits 2 and 3 go to phase-9 by an ordinary push; the record then needs the owner's word for one change of the tool"
   },
-  "parent": "0dc45c050e114fa9f6567469d9fd3ab785191523",
+  "parent": "2653336f1d106b1a9e83a3f9c9c45dc1e9843a9c",
   "event": "save",
-  "nonce": "4f8eb643-0f77-442d-9a6e-5c669ea2004d",
-  "recordedAt": "2026-12-26T20:19:47.680Z"
+  "nonce": "6b8cea2a-16ec-4025-9023-64652c5aac17",
+  "recordedAt": "2026-12-26T20:26:04.243Z"
 }
