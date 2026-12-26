@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1261,
+  "sequence": 1262,
   "lock": {
     "id": "130ab93b2f18ab1f2b197e96e46d66fd035fe32b57210bdb3a0eebb4c19bdb4f",
     "started": "2026-12-26T06:13:20.031Z",
-    "heartbeat": "2026-12-26T13:54:47.764Z"
+    "heartbeat": "2026-12-26T13:57:02.897Z"
   },
   "base": "a6495dfd7da819d6c1111b7294f601475a7d0639",
   "candidate": "3ce1f5dbe2dbc31c422f622c949ec4ec353913c8",
@@ -7616,6 +7616,13 @@
       "sha256": "8632214e058cf90d9e443c9313d4962b77e5fa2a720ef7bcd743cb632a47e309"
     },
     {
+      "path": "s35-C2-handoff.md",
+      "mode": "100644",
+      "blob": "424fc23e8032df6955baa9f346ff92f6bf71c6f9",
+      "bytes": 5836,
+      "sha256": "68a5c734246430499ee541d81f16d6788f187c434a397dfb3495c2151ee8db7b"
+    },
+    {
       "path": "s35-bounds-suite.txt",
       "mode": "100644",
       "blob": "109f8c05f2a999b0b5f7fd0e84fde39b7f73147a",
@@ -7882,6 +7889,13 @@
       "sha256": "993773435725b7a0c6dc01ffa51770c388932841cd41dd302ff00e377a4a2588"
     },
     {
+      "path": "s35-notes-from-reading-4.md",
+      "mode": "100644",
+      "blob": "51a83025dab17b1333f311351e35c10cc295db50",
+      "bytes": 3088,
+      "sha256": "472da3600d18ed59fa367f52a74bc54dc7a2a35595035982e29ac84e4667b4c8"
+    },
+    {
       "path": "s35-notes-from-reading.md",
       "mode": "100644",
       "blob": "133f1034c725c493fa2f5fe634d0d60037f1f11c",
@@ -8013,7 +8027,7 @@
     "stageBase": "a6495dfd7da819d6c1111b7294f601475a7d0639",
     "lastApprovedStage": 34,
     "status": "BUILDING",
-    "unit": "C2",
+    "unit": "D1",
     "role": "builder",
     "completedUnits": [
       "A1: section, names, read models, page frame",
@@ -8022,7 +8036,8 @@
       "B1",
       "B2",
       "B3",
-      "C1"
+      "C1",
+      "C2"
     ],
     "fixAttemptsUsed": 0,
     "checks": [
@@ -8112,17 +8127,18 @@
       "Stage 35, from the last review of Stage 33: test on the screens what the player is shown while a company is down (views and restart checks that ask interrupted).",
       "The owner's, later: items 117 and 121 of STATUS.",
       "The seven questions of docs/spec/STAGE_35_INVENTORY.md, settled by the message that starts Stage 35.",
-      "Stage 35, withdrawal: a kept row altered by hand in a save file is held to its shape and not to its value (note 2 of s35-B2a-review-2.md); to be looked at with the other checks of saves before the beta."
+      "Stage 35, withdrawal: a kept row altered by hand in a save file is held to its shape and not to its value (note 2 of s35-B2a-review-2.md); to be looked at with the other checks of saves before the beta.",
+      "Stage 35, found by C2, inherited: cards, trust and wealth have no order that renews their agreement (at most 120 months) and cannot be started again once closed, so each has one life; other lines lack one of the two. The screens say so. New engine orders would be a decision of the owner's."
     ],
     "blockers": [],
     "wholeStagePass": false,
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "C2 (partnerships) is being built in the main tree, where the withdrawal (reviewed: PASS) and C1's corrections now stand. When C2 is in: read, save, suite on GitHub, start D1"
+    "nextAction": "Unit C2 built and read; the suite on GitHub runs for all units so far (A1 to C2 with the withdrawal and the bounds). C2's builder corrects the launch form's words on renewal. Build D1 (performance) from s35-brief-D1.md. The owner is asked about lines that cannot be renewed or started again"
   },
-  "parent": "50507b3229b7fd0cc2e5f371a52ae29dbe5b9436",
+  "parent": "71ee3b1952dddfc57d0a467585d4589fc0d254b6",
   "event": "save",
-  "nonce": "0d627bde-8320-4230-8369-c83332f5cd79",
-  "recordedAt": "2026-12-26T13:54:47.764Z"
+  "nonce": "f5afb30a-1f41-4da5-8aec-45bf7f776e5b",
+  "recordedAt": "2026-12-26T13:57:02.897Z"
 }
