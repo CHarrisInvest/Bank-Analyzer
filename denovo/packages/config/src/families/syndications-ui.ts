@@ -25,7 +25,7 @@ export const syndicationsUiSchema = versioned(1, {
   /** The limit of the rule an order lies outside, or an offer does, by the engine's word. */
   outside: keyed(sentence, 'Grade', 'Diligence', 'Amount', 'Concentration', 'Offer'),
   /** Why an order in the loan market came to what it did. */
-  results: z.strictObject({ buy: keyed(sentence, 'filled', 'declined', 'overLimit', 'unfunded', 'outbid', 'withdrawn'), sell: keyed(sentence, 'filled', 'noBuyer', 'partlySold', 'withdrawn', 'notListed') }),
+  results: z.strictObject({ buy: keyed(sentence, 'filled', 'declined', 'overLimit', 'unfunded', 'outbid', 'none', 'withdrawn'), sell: keyed(sentence, 'filled', 'noBuyer', 'partlySold', 'withdrawn', 'notListed') }),
   figures: keyed(named, 'kept', 'held', 'placed', 'fees', 'partner', 'servicing', 'remitted', 'lost', 'people', 'running', 'result'),
 });
 export type SyndicationsUi = z.infer<typeof syndicationsUiSchema>;

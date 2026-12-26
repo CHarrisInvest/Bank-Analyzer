@@ -26,6 +26,7 @@ import { credit, debit, openPeriod, periodRecord, post, type Ledger } from '../a
 import { leafOf } from '../accounting/coa';
 import type { Catalog } from '../bank/catalog';
 import { decideMaterial } from '../agents/assemble';
+import { stepRun } from '../bank/runs';
 import { cellOf, lendingLimits, PAYING, type LeadDesk, type MaterialLoan, type MaterialSettings } from '../bank/material';
 import type { InstId } from '../core/ids';
 import { cents, roundHalfAway as round } from '../core/money';
@@ -278,7 +279,9 @@ export function standstill(c: Catalog, s: GameState, d: Desk) {
   const { b, t } = agreement(s, d), month = s.meta.monthIndex, route = b.terms.route;
   const status = b.status === 'effective' && stopsOf(c, s, d.id).length ? 'suspended' : b.status;
   const joined = d.seats || (status === 'effective' && !(s.settings.modes.staffing !== 'delegated' && s.settings.staffing.hiringFreeze) && month >= (d.hire ?? month + (route.mode === 'partner' ? 0 : c.config.staffing.hiring.producerMonths)) ? 1 : 0);
-  return idleReason(s, status, documented(t), joined, policyInForce(c, s, d.pending?.policy ?? d.policy));
+  // A run is over as the month opens where its score says so already.
+  const run = s.runs.player, over = run.months > 0 && stepRun(c.config.runs, run.score, run.months, run.severity, null).ended;
+  return idleReason(over ? { ...s, runs: { ...s.runs, player: { ...run, months: 0 } } } : s, status, documented(t), joined, policyInForce(c, s, d.pending?.policy ?? d.policy));
 }
 
 /** Locks the month for each desk on what was known as it opened (C2): its order, its people, its standing and what it costs. */

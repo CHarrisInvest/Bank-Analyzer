@@ -18,7 +18,8 @@ import { MonthOrder, useMonthAhead } from '../MonthOrder';
 import { nameOf, partnershipsPath } from '../partnership-words';
 import { useFamily } from '../use-family';
 import { count, short } from './rows';
-import { FEES, gradeName, heldText, otherDealers, owedText, planSwaps, planTerms, replacement, shownFee, swapCosts, swapIncome, swapRows, swapsAhead, verdictOf, type SignDraft, type TermsDraft } from './swaps-words';
+import { same } from './same';
+import { FEES, gradeName, claimsOf, HEAD, heldText, otherDealers, owedText, planSwaps, planTerms, replacement, shownFee, swapCosts, swapIncome, swapRows, swapsAhead, turnedDownText, verdictOf, type SignDraft, type TermsDraft } from './swaps-words';
 
 const words = swapsUi, { orders: named, topics } = words;
 type Kind = (typeof SWAP_ORDERS)[number];
@@ -78,7 +79,7 @@ export function SwapOrders({ business, now }: FamilyProps) {
   const reset = () => { setDraft({}); setTerms({}); setEnded(null); };
   useEffect(reset, [now.period]);
   const open = view?.pairs.filter((pair) => pair.dealer === null) ?? [], kinds = !view || view.closed !== null ? [] : (['sign', 'terms', 'close', 'replace'] as const).filter((id) => ({ sign: view.signClosed === null, terms: view.termsClosed === null, close: view.pairs.length > 0, replace: open.length > 0 })[id]);
-  const kind: Kind = kinds.includes(picked) ? picked : (kinds[0] ?? 'terms'), plan = view ? planSwaps(view, draft) : null, set = view ? planTerms(view.policy, terms) : null, changed = view !== null && set !== null && JSON.stringify(set.policy) !== JSON.stringify({ ...view.policy, override: false });
+  const kind: Kind = kinds.includes(picked) ? picked : (kinds[0] ?? 'terms'), plan = view ? planSwaps(view, draft) : null, set = view ? planTerms(view.policy, terms) : null, changed = view !== null && set !== null && !same(set.policy, { ...view.policy, override: false });
   const bar = rows?.find((row) => row.id === business.id)?.takes.mode ?? null, from = kind === 'replace' ? open : (view?.pairs ?? []), pair = from.find((one) => String(one.loan) === ended) ?? from[0], others = view ? otherDealers(view.dealer) : [], to = dealer ?? others[0]?.value ?? '';
   const wrong = set ? (Object.values(set.problems)[0] ?? (view && set.policy.mode !== view.policy.mode ? bar : null)) : null;
   let order: UndatedOrders | null = null;
@@ -123,7 +124,7 @@ export function SwapOrders({ business, now }: FamilyProps) {
           {bar ? <p className={policy.mode === view.policy.mode ? table.muted : table.outside}>{bar}</p> : null}
           <div className={styles.terms}>
             <At topic="fee" explain={setTopic}>
-              <NumberField label={topics.fee.label} suffix="%" value={terms.fee ?? shownFee(policy.fee)} onChange={(fee) => setTerms((all) => ({ ...all, fee }))} hint={`Of each swap’s size. Customers usually pay ${shownFee(FEES.least)}% to ${shownFee(FEES.most)}%.`} error={problems.fee} />
+              <NumberField label={topics.fee.label} suffix="%" value={terms.fee ?? shownFee(policy.fee)} onChange={(fee) => setTerms((all) => ({ ...all, fee }))} hint={`Of each swap’s size. The usual fee is ${shownFee(FEES.most)}%, and none higher can be set.`} error={problems.fee} />
             </At>
             <At topic="utilization" explain={setTopic}>
               <NumberField label={topics.utilization.label} suffix="%" value={terms.utilization ?? asPercent(policy.utilization)} onChange={(utilization) => setTerms((all) => ({ ...all, utilization }))} hint={`Of the ${short(view.carries)} its people can carry in a month.`} error={problems.utilization} />
@@ -190,23 +191,24 @@ export function SwapLimits({ view, now, business }: { readonly view: Omit<SwapsV
   return (
     <Panel title="Its agreement and limits">
       <Figures className={NOTED}>
-        <Figure label="Swap dealer" value={nameOf(view.dealer)}>Takes the other side of every swap.</Figure>
+        <Figure label="Swap dealer" value={nameOf(view.dealer)}>{view.dealerFailed ? 'Failed. It takes no swap any more.' : 'Takes the other side of every swap.'}</Figure>
         <Figure label="It runs until" value={monthNameAt(now, view.expires)}>
-          {view.winding ? null : (
+          {view.winding || view.dealerFailed ? null : (
             <a className={styles.link} href={`#${partnershipsPath}?with=b${String(business)}.swapDealer`}>
               Renew it under Partnerships
             </a>
           )}
         </Figure>
-        <Figure label="Room for new swaps" value={short(view.room)}>{heldText(view) ?? `Last month. Its people can carry ${short(view.carries)}, and ${count(view.slots)} swaps at once.`}</Figure>
+        <Figure label="Room for new swaps" value={short(view.dealerFailed || view.winding ? 0 : view.room)}>{view.winding ? 'It is winding down.' : view.dealerFailed ? 'None, with its dealer gone.' : heldText(view) ?? `Last month. Its people can carry ${short(view.carries)}, and ${count(view.slots)} swaps at once.`}</Figure>
         <Figure label="Cash at the dealer" value={short(atDealer)}>It comes back as swaps end.</Figure>
-        <Figure label="Most the dealer may owe" value={short(Math.min(view.most, view.dealerLimit))}>With the bank’s cash there, and what rates may still move.</Figure>
+        {view.dealerFailed ? null : <Figure label="Most the dealer may owe" value={short(Math.min(view.most, view.dealerLimit))}>With the bank’s cash there, and what rates may still move.</Figure>}
         <Figure label="Most a customer would owe today" value={short(owes)}>{`On swaps. With its loans beside them the bank’s capital allows ${short(view.most)}.`}</Figure>
         <Figure label="Signed in 12 months, both sides" value={short(view.year)}>{`Over ${short(view.headroom)} more would make the bank register as a swap dealer.`}</Figure>
       </Figures>
       {view.gap > 0 ? <p className={table.outside}>{`The bank is ${short(view.gap)} short of the collateral the dealer asks for. It signs nothing until that is paid.`}</p> : null}
       {view.arrears > 0 ? <p className={table.outside}>{`${short(view.arrears)} it owes on its swaps is not paid.`}</p> : null}
-      {view.claims.map((claim, i) => (
+      {view.dealerFailed && !view.winding ? <p className={table.outside}>{words.dealerFailed}</p> : null}
+      {claimsOf(view.claims).map((claim, i) => (
         <p key={i}>{`${short(claim.amount)} is to come back from ${nameOf(claim.party)}, which failed, in ${monthNameAt(now, claim.due)}.`}</p>
       ))}
     </Panel>
@@ -223,7 +225,10 @@ export function SwapPanels({ business, now }: FamilyProps) {
         <Panel title="Its swaps" flush>
           <div className={table.noteBlock}>
             {pairs.length === 0 ? <p>It has no swaps.</p> : null}
-            <p className={table.muted}>{`Its fee is ${shownFee(policy.fee)}% of each new swap, and it may use ${share(policy.utilization)} of its room.${shut > 0 ? ` ${count(shut)} more of the bank’s floating loans can carry none: they have one, are too weak or end too soon.` : ''}`}</p>
+            {view.winding || view.dealerFailed ? null : <p className={table.muted}>{`Its fee is ${shownFee(policy.fee)}% of each new swap, and it may use ${share(policy.mode === 'delegated' ? Math.min(policy.utilization, HEAD) : policy.utilization)} of its room${policy.mode === 'delegated' ? ', the most its head uses' : ''}.${shut > 0 ? ` ${count(shut)} more of the bank’s floating loans can carry none: they have one, are too weak or end too soon.` : ''}`}</p>}
+            {view.turnedDown.map((one) => (
+              <p key={one.loan}>{turnedDownText(one)}</p>
+            ))}
           </div>
           {pairs.length > 0 ? <SwapPairs pairs={pairs} now={now} /> : null}
         </Panel>

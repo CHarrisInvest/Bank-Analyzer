@@ -16,6 +16,8 @@ export const swapsUiSchema = versioned(1, {
   how: z.array(z.strictObject({ title: sentence, says: sentence })).min(1),
   /** Why the month turned a swap down, by the engine's word for it. */
   refused: z.record(sentence, sentence),
+  /** Once the dealer of its agreement has failed. */
+  dealerFailed: sentence,
   give: z.number().positive().lt(0.05),
   orders: keyed(z.strictObject({ name: sentence, apply: sentence, says: sentence }), ...SWAP_ORDERS),
   modes: z.record(z.enum(CONTROL_MODES), sentence),

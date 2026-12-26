@@ -207,7 +207,7 @@ function whyNot(c: Catalog, regional: RegionalModel | null, s: GameState, o: Ent
   if (o.action === 'commit' && set) return 'It is set up already.';
   const [bar] = powers(c, regional, s, p, b.terms.route.mode);
   if (bar) return bar;
-  if (p.entity === 'bank') return o.action === 'commit' ? (o.amount !== cost ? 'Setting it up is paid in one sum: exactly what was signed.' : NOT_READY) : 'It is part of the bank, and has no cash or capital of its own.';
+  if (p.entity === 'bank') return o.action === 'commit' ? (o.amount !== cost ? 'Setting it up is paid in one sum: exactly what was signed.' : (accountsTaken(s, b.terms) ?? NOT_READY)) : 'It is part of the bank, and has no cash or capital of its own.';
   if (!x && o.action !== 'capitalize') return 'The company has no capital yet. Its owner forms it by paying some in.';
   if (o.action === 'commit' && o.amount !== cost) return 'Setting it up is paid in one sum: exactly what was signed.';
   if (!x && o.amount < cost) return 'The first payment must at least cover what setting it up costs.';
@@ -217,6 +217,13 @@ function whyNot(c: Catalog, regional: RegionalModel | null, s: GameState, o: Ent
   return capitalBar(c, s, b, o) || titleOrderBar(c, s, b, o) || servicesOrderBar(c, s, b, o) || (ownerBar(c, s, o) ? 'The company has too little cash of its own that is free, or its work is about to stop.' : NOT_READY);
 }
 const NOT_READY = 'An agreement or a license it rests on is not in hand, or runs out within a month.';
+
+/** Programs for other companies' customers, prepaid cards among them, all have one kind of deposit account, and health savings another: why a second business on the same one cannot be set up, while the first is there. */
+export function accountsTaken(s: GameState, terms: BusinessCase['terms']): string | null {
+  const health = terms.line === 'hsa_custodian';
+  return terms.platform && s.entityBooks?.services?.desks.some((d) => d.pool === 'programs' && d.completed === undefined && s.businesses.cases.some((other) => other.id === d.id && (other.terms.line === 'hsa_custodian') === health))
+    ? 'Another business of the bank uses the same kind of deposit account. This one cannot be set up until that one has wound down for good.' : null;
+}
 
 // Two different scope IDs may still claim the same deposit product.
 // An atomic request must reserve it at most once across all its legs.

@@ -10,6 +10,7 @@ import { roundHalfAway as round } from '../core/money';
 import type { GameState } from '../game/state';
 import { ablNoticeBar, ablProduct } from './abl';
 import { ndfiNoticeBar, ndfiProduct } from './ndfi';
+import { lendingCause } from './credit-cause';
 import { FILES_SIGNED, type Desk, type ServiceClose } from './service';
 import { recent, serviceMonth, type ServiceMonth } from './service-view';
 import { basis, warehouseNoticeBar, warehouseProduct } from './warehouse';
@@ -90,6 +91,8 @@ export interface FilesView {
   readonly promised: number;
   /** Whether it could open or renew lines in the last month. */
   readonly eligible: boolean;
+  /** What was in the way where it could not; null where nothing of it is left now. */
+  readonly cause: string | null;
   readonly rate: number;
   readonly files: readonly FileRow[];
   /** Why no order for its borrowers can be signed now, whatever it is; and why its service cannot be handed over. */
@@ -160,12 +163,12 @@ export function filesDetail(c: Catalog, s: GameState, b: BusinessCase): FilesVie
   for (const f of files) if (f.failed === null) { const house = f.sponsor === null ? `f${String(f.id)}` : `s${String(f.sponsor)}`; houses.set(house, (houses.get(house) ?? 0) + f.limit); }
   return {
     family: 'files', id: b.id, pool: ndfi ? 'ndfi' : abl ? 'abl' : 'warehouse', winding: exit || b.status === 'runoff', policy: { ...d.policy }, expires: t.expires, limit: t.limit, advance: ndfi?.advance ?? abl?.receivable ?? warehouse?.advance ?? 0, stock: abl?.inventory ?? null,
-    successor: x?.book.successor ?? null, single: x?.input.single ?? 0, aggregate: x?.input.aggregate ?? 0, largest: Math.max(0, ...houses.values()), promised: x?.commitment ?? 0, eligible: x?.input.eligible ?? false, rate: x?.rate ?? 0,
+    successor: x?.book.successor ?? null, single: x?.input.single ?? 0, aggregate: x?.input.aggregate ?? 0, largest: Math.max(0, ...houses.values()), promised: x?.commitment ?? 0, eligible: x?.input.eligible ?? false, cause: x?.input.eligible ? null : lendingCause(s, d, b, { limit: t.limit, single: x?.input.single ?? 0, expires: t.expires }), rate: x?.rate ?? 0,
     files, closed, handoverClosed: closed ?? (!exit ? 'Its service is handed over only while the business winds down. Close it first.' : x?.book.successor ? 'Its service is handed over already.' : files.length === 0 ? 'It has no borrowers left to hand over.' : null),
     months: recent(d).map((h): FilesMonth => {
       const m = h.ndfi ?? h.abl ?? h.warehouse;
       return {
-        ...serviceMonth(h, { running: h.ndfi?.cost ?? h.abl?.cost ?? 0 }), partner: m?.partner ?? 0, drawn: m?.balance ?? 0, unused: m?.unused ?? 0, carried: m?.base ?? 0, short: m?.deficiency ?? 0, late: m?.late ?? 0, draws: m?.draw ?? 0, repaid: m?.paid ?? 0, interest: m?.interest ?? 0, earned: m?.earned ?? 0,
+        ...serviceMonth(d, h, { running: h.ndfi?.cost ?? h.abl?.cost ?? 0 }), partner: m?.partner ?? 0, drawn: m?.balance ?? 0, unused: m?.unused ?? 0, carried: m?.base ?? 0, short: m?.deficiency ?? 0, late: m?.late ?? 0, draws: m?.draw ?? 0, repaid: m?.paid ?? 0, interest: m?.interest ?? 0, earned: m?.earned ?? 0,
         audits: h.ndfi?.cost ?? h.abl?.cost ?? 0, provision: h.reserves?.provision ?? 0, written: m?.charged ?? 0, recovered: m?.recovered ?? 0, renewed: m?.renewed ?? 0, called: h.ndfi?.calls ?? 0, collected: h.ndfi?.collections ?? 0,
       };
     }),

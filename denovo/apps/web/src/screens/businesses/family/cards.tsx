@@ -127,6 +127,7 @@ export function CardPanels({ business, now }: FamilyProps) {
     <>
       {over ? null : (
         <Panel title="Its agreement">
+          {view.replaced && !view.winding ? <p className={table.outside}>{words.replaced}</p> : null}
           <Figures className={NOTED}>
             <Figure label={own ? 'Card processor' : 'Card issuer'} value={nameOf(view.company)}>
               {view.brand ? `The card carries the name of ${nameOf(view.brand)}.` : ''}
@@ -155,6 +156,8 @@ export function CardPanels({ business, now }: FamilyProps) {
 export function OwnCardTerms(props: TermsProps) {
   const { terms, fields, set, explain } = props, view = useView((engine) => engine.businesses(), []);
   const agent = view?.cases.findLast((one) => one.terms.cards && one.status === 'effective' && !one.pending && (one.desk?.history.at(-1)?.stock ?? 0) > 0), reward = terms.issuing?.policy.reward.kind !== 'none';
+  // Any program not over or closing: one still being set up would win nobody either.
+  const program = view?.cases.some((one) => one.terms.cards && !['cancelled', 'refused', 'expired', 'runoff'].includes(one.status));
   const part = (path: 'issuing.coBrand' | 'issuing.conversion') => launchForm.fields.find((field) => field.path === path) as LaunchField;
   return (
     <div className={table.stack}>
@@ -166,6 +169,7 @@ export function OwnCardTerms(props: TermsProps) {
         <Checkbox checked={terms.issuing?.conversion !== undefined} disabled={!agent} onCheckedChange={(on) => set('issuing.conversion', on && agent?.terms.cards ? takeoverKey(agent.id, agent.terms.cards.issuer) : '')} label={words.launch.takeover} />
         {agent ? null : <span className={styles.what}>{words.launch.noTakeover}</span>}
       </div>
+      {program ? <p className={table.outside}>{words.launch.replaces}</p> : null}
       <TermFields {...props} fields={fields.filter((field) => field.path !== 'issuing.conversion')} />
     </div>
   );

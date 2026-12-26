@@ -82,6 +82,7 @@ interface Close {
  */
 const TEAMS: Readonly<Partial<Record<keyof BusinessCase['terms'], (catalog: Catalog, terms: BusinessCase['terms'], seats: number, close: Close) => number>>> = {
   underwriter: (catalog, { line, route }, seats) => team(catalog, route.mode === 'partner', seats, line).reduce((all, n) => all + n, 0),
+  lease: (_, __, seats, close) => seats + ((close as { readonly support?: number }).support ?? 0),
   insurer: (catalog, terms, seats, close) => insurerPeople(catalog, terms, seats, close.officers ?? 0, !!close.ended),
 };
 const peopleOf = (catalog: Catalog, { terms }: BusinessCase, seats: number, close: Close): number =>

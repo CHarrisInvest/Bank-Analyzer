@@ -18,6 +18,7 @@ import { MonthOrder } from '../MonthOrder';
 import { nameOf, partnershipsPath } from '../partnership-words';
 import { useFamily } from '../use-family';
 import { count, short } from './rows';
+import { same } from './same';
 import { BOUNDS, capital, FEES, gradeName, heldText, LOOKS, outsideText, ratingName, planRule, planTerms, ruleText, shownPercent, stageText, standstillText, syndicationCosts, syndicationIncome, syndicationRows, type RuleDraft, type TermsDraft } from './syndications-words';
 
 const words = syndicationsUi, { orders: named, topics } = words;
@@ -36,7 +37,7 @@ export function SyndicationOrders({ business, now }: FamilyProps) {
   const set = planTerms(view.policy, terms), buying = planRule(view.rule.own, rule), bar = rows?.find((row) => row.id === business.id)?.takes.mode ?? null, idle = standstillText(view), { policy } = set;
   const wrong = kind === 'terms' ? (Object.values(set.problems)[0] ?? (policy.mode !== view.policy.mode ? bar : null)) : (Object.values(buying.problems)[0] ?? null);
   let order: UndatedOrders | null = null;
-  if (!wrong && kind === 'terms' && JSON.stringify(policy) !== JSON.stringify({ mode: view.policy.mode, lead: view.policy.lead, hold: view.policy.hold, fee: view.policy.fee })) order = { syndications: { id: view.id, policy } };
+  if (!wrong && kind === 'terms' && !same(policy, view.policy)) order = { syndications: { id: view.id, policy } };
   const { own } = view.rule;
   if (!wrong && kind === 'rule' && (['amount', 'grade', 'diligence', 'concentration'] as const).some((key) => buying.rule[key] !== own[key])) order = { syndications: { id: view.id, rule: buying.rule } };
   const about = OF[kind].includes(topic) ? topic : (OF[kind][0] ?? 'mode');
@@ -56,7 +57,7 @@ export function SyndicationOrders({ business, now }: FamilyProps) {
               <NumberField label={topics.hold.label} suffix="%" value={terms.hold ?? shownPercent(policy.hold)} onChange={(hold) => setTerms((all) => ({ ...all, hold }))} hint={`Of the ${short(view.legal)} the law lets it lend one borrower.`} error={set.problems.hold} />
             </At>
             <At topic="fee" explain={setTopic}>
-              <NumberField label={topics.fee.label} suffix="%" value={terms.fee ?? shownPercent(policy.fee)} onChange={(fee) => setTerms((all) => ({ ...all, fee }))} hint={`Borrowers usually pay ${shownPercent(FEES.least)}% to ${shownPercent(FEES.most)}%.`} error={set.problems.fee} />
+              <NumberField label={topics.fee.label} suffix="%" value={terms.fee ?? shownPercent(policy.fee)} onChange={(fee) => setTerms((all) => ({ ...all, fee }))} hint={`The usual fee is ${shownPercent(FEES.most)}%, and none higher can be set.`} error={set.problems.fee} />
             </At>
           </div>
           {policy.mode === 'delegated' ? <p className={table.muted}>What you set here is kept for when you or a policy decide again. Whether it leads new loans holds now.</p> : null}
@@ -107,7 +108,7 @@ export function LedLoans({ credits, now }: { readonly credits: readonly LedCredi
               <tr key={loan.loan}>
                 <th scope="row" className={table.lead}>
                   {loan.borrower}
-                  <span className={styles.what}>{`${loan.product}. Graded ${ratingName(loan.grade).toLowerCase()}`}</span>
+                  <span className={styles.what}>{`${loan.product}. Graded ${ratingName(loan.grade).toLowerCase()} when last looked at`}</span>
                 </th>
                 <td className={cx(table.num, table.figure)}>
                   {short(loan.asked)}

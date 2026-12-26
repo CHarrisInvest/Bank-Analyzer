@@ -29,12 +29,12 @@ it('have their slots filled, and explain every control', () => {
 describe('the orders drafted', () => {
   it('are taken by the game at each end of their bounds, and no fee is better than borrowers usually pay', () => {
     const { policy, rule } = viewOf(game);
-    for (const draft of [{ hold: '10', fee: '0.25', lead: false, mode: 'manual' }, { hold: '100', fee: '1', mode: 'policy' }] as const) {
+    for (const draft of [{ hold: '10', fee: '0.25', lead: false, mode: 'manual' }, { hold: '100', fee: '0.5', mode: 'policy' }] as const) {
       const set = planTerms(policy, draft);
       expect(set.problems).toEqual({});
       expect(engine.submitDecisions({ ...game }, dated(game, { policy: set.policy })).ok).toBe(true);
     }
-    for (const fee of ['1.1', '0.2', '']) expect(planTerms(policy, { fee }).problems.fee).toMatch(/what borrowers usually pay\.$/);
+    for (const fee of ['0.6', '1', '0.2', '']) expect(planTerms(policy, { fee }).problems.fee).toMatch(/the usual fee\.$/);
     for (const hold of ['9', '101', 'x']) expect(planTerms(policy, { hold }).problems.hold).toBe('Enter a figure from 10% to 100%.');
     for (const draft of [{ amount: '1', concentration: '0', grade: 0, diligence: 'none' }, { amount: '100', concentration: '100', grade: 4, diligence: 'thorough' }]) {
       const set = planRule(rule.own, draft);
@@ -59,6 +59,14 @@ describe('what the pages say', () => {
     const ending = engine.load(engine.save(game));
     engine.submitDecisions(ending, { business: { id: 1, month: ending.meta.monthIndex, action: 'runoff' } });
     for (let month = 0; month < 3; month++) { engine.advanceMonth(ending); pages(ending); for (const row of syndicationRows(viewOf(ending).months)) plain([row.name, row.last, row.year, row.how, row.from ?? ''].join(' ')); }
+  });
+  it('says which limit of the rule each order lies outside, on the desk and on Participations alike', () => {
+    const s = engine.load(engine.save(game)), offer = need(engine.participations(s).offers[0]), { rule } = viewOf(s), cents = Math.round(need(offer.rule).amount * 100);
+    const told = (amount: number, diligence: string) => { expect(engine.submitDecisions(s, { participationOrders: [{ offer: offer.id, amount, diligence }] }).ok).toBe(true); return [need(viewOf(s).rule.signed[0]).outside, need(engine.participations(s).offers[0]).outside]; };
+    expect(rule.inForce.diligence).toBe('standard');
+    expect(told(cents, 'standard')).toEqual(['', '']);
+    expect(told(cents, 'none')).toEqual(['Diligence', 'Diligence']);
+    expect(told(cents + 100, 'standard')).toEqual(['Amount', 'Amount']);
   });
   it('tells what a projection makes of a loan led that is behind, at each standing it holds', () => {
     const at = (stage: SyndicationsView['credits'][number]['stage']) => heldText([{ borrower: 'Kestrel Tools', stage }]).map(plain)[0];

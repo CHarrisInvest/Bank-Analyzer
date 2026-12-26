@@ -10,16 +10,16 @@ import { count, rowsOf, short } from './rows';
 const words = swapsUi, { figures } = words, { study, execution } = bankConfig.swaps;
 export type SwapPolicy = NonNullable<SwapOrder['policy']>;
 export const gradeName = (grade: number): string => tiersConfig.commercial.names[grade] ?? `Grade ${String(grade + 1)}`;
-/** The least and the most customers usually pay, as parts of a swap's size. */
-export const FEES = { least: study.fees[0], most: study.fees[2] };
+/** What may be asked, as parts of a swap's size: no more than the usual fee, since no customer would turn a higher one down. */
+export const FEES = { least: study.fees[0], most: study.fees[1] };
 
 type Ticket = NonNullable<SwapOrder['tickets']>[number];
 /** A swap may be no larger than its loan as the month closes, and a balance can come out a cent lower by rounding alone: a dollar is left. */
 const LEFT = 100;
-/** One swap as it is signed: as long as its loan, at no more than customers usually pay and a little over the rate of today. */
+/** One swap as it is signed: as long as its loan, at no more than any customer pays and a little over the rate of today. */
 export const ticketFor = (view: Pick<SwapsView, 'dealer' | 'most'>, loan: SwapLoan, part: number): Ticket => ({
   loan: loan.loan, borrower: loan.borrower, notional: Math.max(1, Math.min(Math.floor(loan.owed * part), loan.owed - LEFT)), months: loan.left, creditLimit: Math.max(1, view.most), approved: true, ecp: true, confirmed: true, isda: true, special: false,
-  maxFee: FEES.most, maxFixed: loan.fixed + words.give, dealer: view.dealer, firm: true,
+  maxFee: study.fees[2], maxFixed: loan.fixed + words.give, dealer: view.dealer, firm: true,
 });
 export interface SignDraft { readonly loans?: readonly number[]; readonly part?: string; readonly alone?: boolean }
 export function planSwaps(view: Pick<SwapsView, 'id' | 'dealer' | 'most' | 'loans' | 'policy'>, draft: SignDraft) {
@@ -39,7 +39,7 @@ export function planTerms(policy: SwapPolicy, draft: TermsDraft): { readonly pol
   const fee = draft.fee === undefined ? policy.fee : readPercent(draft.fee, { min: FEES.least * 100, max: FEES.most * 100 }), utilization = draft.utilization === undefined ? policy.utilization : readPercent(draft.utilization, { min: 0, max: 100 });
   return {
     policy: { mode: draft.mode ?? policy.mode, fee: fee ?? policy.fee, utilization: utilization ?? policy.utilization, review: draft.review ?? policy.review, override: false },
-    problems: { ...(fee === null ? { fee: `Enter a figure from ${typed(FEES.least)}% to ${typed(FEES.most)}%, what customers usually pay.` } : {}), ...(utilization === null ? { utilization: 'Enter a figure from 0% to 100%.' } : {}) },
+    problems: { ...(fee === null ? { fee: `Enter a figure from ${typed(FEES.least)}% to ${typed(FEES.most)}%, the usual fee.` } : {}), ...(utilization === null ? { utilization: 'Enter a figure from 0% to 100%.' } : {}) },
   };
 }
 /** The dealers who could take a swap over: any but the desk's own, whether the agreement names it or its key. */
@@ -62,6 +62,17 @@ export function owedText({ customer, hedge, dealer }: Pick<SwapPairRow, 'custome
   return `${text.replace(/^./, (first) => first.toUpperCase())}.`;
 }
 export const heldText = ({ reason }: Pick<SwapsView, 'reason'>): string | null => (reason === '' ? null : refusedText(reason));
+
+/** The most of its room a department head uses. */
+export const HEAD = bankConfig.swaps.policy;
+/** What is to come back of claims on those that failed: one sum for each of them and month, however many swaps they were on. */
+export function claimsOf(claims: SwapsView['claims']): SwapsView['claims'] {
+  const sums = new Map<string, SwapsView['claims'][number]>();
+  for (const claim of claims) { const key = `${claim.party} ${String(claim.due)}`; sums.set(key, { ...claim, amount: claim.amount + (sums.get(key)?.amount ?? 0) }); }
+  return [...sums.values()];
+}
+/** A customer whose swap the last month turned down, by name. */
+export const turnedDownText = ({ borrower, reason }: SwapsView['turnedDown'][number]): string => `Last month the swap for ${borrower} was not signed. ${refusedText(reason)}`;
 
 export const swapIncome = (m: SwapMonth): number => m.fees - m.partner + m.marks + m.settled;
 export const swapCosts = (m: SwapMonth): number => m.execution + m.people + m.running;

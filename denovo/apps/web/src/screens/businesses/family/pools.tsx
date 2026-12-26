@@ -19,7 +19,9 @@ import { useFamily } from '../use-family';
 import {
   closeAhead, dealName, failsText, forProduct, gradeText, heldText, leaseCosts, leaseIncome, leaseRows, lotKey, madeText, outcomeRows, planIssue, planLeaseTerms, planPoolTerms, poolCosts, poolIncome, poolRows, priceText, tierNameOf, type IssueDraft, type IssuePlan, type LeaseTerms, type PoolTerms,
 } from './pools-words';
+import { forOwner, ownTopic } from './lease-owner';
 import { count, short } from './rows';
+import { same } from './same';
 
 const words = poolsUi, { orders: named, topics } = words, rules = bankConfig.securitization;
 type Topic = (typeof POOL_TOPICS)[number];
@@ -58,14 +60,14 @@ export function LeaseOrders({ business, now }: FamilyProps) {
   useEffect(reset, [now.period]);
   if (!view) return null;
   const kinds = (['leaseTerms', 'leaseHandover'] as const).filter((id) => (id === 'leaseTerms' ? view.termsClosed : view.handoverClosed) === null), chosen = kinds.includes(kind) ? kind : (kinds[0] ?? 'leaseTerms');
-  const { policy, problem } = planLeaseTerms(view.policy, draft), changed = JSON.stringify(policy) !== JSON.stringify(view.policy), put = (part: LeaseTerms) => setDraft((all) => ({ ...all, ...part }));
+  const { policy, problem } = planLeaseTerms(view.policy, draft), changed = !same(policy, view.policy), put = (part: LeaseTerms) => setDraft((all) => ({ ...all, ...part }));
   const order: UndatedOrders | null = chosen === 'leaseHandover' ? { lease: { id: view.id, successor: { name: to, approved: true, acceptsArrears: view.behind > 0 } } } : changed && !problem ? { lease: { id: view.id, policy } } : null;
   return (
     <MonthOrder
-      now={now} closed={kinds.length > 0 ? null : view.winding ? (view.handoverClosed ?? view.termsClosed) : view.termsClosed} kinds={kinds.map((id) => ({ id, name: named[id].name }))} kind={chosen} topic={topics[chosen === 'leaseHandover' ? 'handLeases' : topic]} order={order} problem={chosen === 'leaseTerms' ? problem : null} apply={named[chosen].apply}
+      now={now} closed={kinds.length > 0 ? null : view.winding ? (view.handoverClosed ?? view.termsClosed) : view.termsClosed} kinds={kinds.map((id) => ({ id, name: named[id].name }))} kind={chosen} topic={ownTopic(business.terms.line, topics[chosen === 'leaseHandover' ? 'handLeases' : topic])} order={order} problem={chosen === 'leaseTerms' ? problem : null} apply={named[chosen].apply}
       onKind={setKind} onReset={reset}
     >
-      <p className={table.note}>{named[chosen].says}</p>
+      <p className={table.note}>{forOwner(business.terms.line, named[chosen].says)}</p>
       {chosen === 'leaseHandover' ? form : (
         <div className={table.noteBlock}>
           <p className={table.muted}>Who decides on it is whoever decides loan pricing.</p>
@@ -125,24 +127,24 @@ export function LeasePanels({ business, now }: FamilyProps) {
   return (
     <>
       {over ? null : (
-        <Panel title="What it signs">
+        <Panel title={view.winding ? 'What it signed' : 'What it signs'}>
           <Figures className={NOTED}>
             <Figure label="Equipment in one lease" value={short(contract.ticket)} />
             <Figure label="Length of a lease" value={termText(contract.months)} />
             <Figure label="Counted on at the end" value={share(contract.residual)}>Of what the equipment cost.</Figure>
             <Figure label="At the end" value={words.options[contract.option]} />
-            {contract.vendor ? <Figure label="Equipment dealer" value={nameOf(contract.vendor.name)}>{`Expected to bring ${share(contract.vendor.share)} of the leases, until ${monthNameAt(now, contract.vendor.expires)}.`}</Figure> : null}
-            <Figure label="Room for new leases" value={count(view.room)}>{held ?? 'Last month, by its people’s time.'}</Figure>
-            <Figure label="Its people" value={`${count(view.seats)} ${view.seats === 1 ? 'lender' : 'lenders'}`}>{`${count(view.support)} more to serve the leases.`}</Figure>
-            <Figure label="Large leases" value={policy.review ? 'Looked at twice' : 'Not signed'} />
+            {contract.vendor ? <Figure label="Equipment dealer" value={nameOf(contract.vendor.name)}>{view.winding ? 'It brings no more.' : contract.vendor.expires <= now.period ? 'Its agreement has run out, and it brings no more.' : `Expected to bring ${share(contract.vendor.share)} of the leases, until ${monthNameAt(now, contract.vendor.expires)}.`}</Figure> : null}
+            {view.winding ? null : <Figure label="Room for new leases" value={count(view.room)}>{held ?? 'Last month, by its people’s time.'}</Figure>}
+            <Figure label="Its people" value={`${count(view.seats)} ${view.seats === 1 ? 'lender' : 'lenders'}`}>{`${count(view.support)} ${view.seats > 0 ? 'more ' : ''}to serve the leases.`}</Figure>
+            {view.winding ? null : <Figure label="Large leases" value={policy.review ? 'Looked at twice' : 'Not signed'} />}
             <Figure label="Users who fall behind" value={policy.modify ? 'Given more time' : 'Given no more time'} />
             {view.successor === null ? null : <Figure label="Served by" value={nameOf(view.successor)}>The leases stay with their owner.</Figure>}
           </Figures>
         </Panel>
       )}
       {over ? null : <LeaseEnds view={view} now={now} />}
-      <FiguresPanel business={business.id} now={now} months={months.map((m) => m.month)} income={months.map(leaseIncome)} costs={months.map(leaseCosts)} rows={leaseRows(months)} over={over} />
-      {over ? null : <How points={words.how.leases} />}
+      <FiguresPanel business={business.id} now={now} months={months.map((m) => m.month)} income={months.map(leaseIncome)} costs={months.map(leaseCosts)} rows={leaseRows(months).map((row) => ({ ...row, how: forOwner(business.terms.line, row.how) }))} over={over} />
+      {over ? null : <How points={words.how.leases.map((one) => ({ ...one, says: forOwner(business.terms.line, one.says) }))} />}
     </>
   );
 }
@@ -255,7 +257,7 @@ export function PoolOrders({ business, now }: FamilyProps) {
   const reset = () => { setDraft({}); setTerms({}); };
   useEffect(reset, [now.period]);
   const kinds = view ? (['issue', 'poolTerms', 'poolHandover'] as const).filter((id) => ({ issue: view.issueClosed, poolTerms: view.termsClosed, poolHandover: view.handoverClosed })[id] === null) : [], kind = kinds.includes(picked) ? picked : (kinds[0] ?? 'issue');
-  const plan = view ? planIssue(view, draft) : null, set = view ? planPoolTerms(view.policy, terms) : null, changed = view !== null && set !== null && JSON.stringify(set.policy) !== JSON.stringify({ ...view.policy, override: false });
+  const plan = view ? planIssue(view, draft) : null, set = view ? planPoolTerms(view.policy, terms) : null, changed = view !== null && set !== null && !same(set.policy, { ...view.policy, override: false });
   const order: UndatedOrders | null = !view ? null : kind === 'poolHandover' ? { securitization: { id: view.id, successor: { name: to, verified: true, acceptsArrears: view.late > 0 } } } : kind === 'poolTerms' ? (changed && set && !set.problem ? { securitization: { id: view.id, policy: set.policy } } : null) : plan?.issue ? { securitization: { id: view.id, issue: plan.issue } } : null;
   const { value } = useMonthAhead(business.id, kind === 'issue' ? order : null);
   if (!view || !set) return null;

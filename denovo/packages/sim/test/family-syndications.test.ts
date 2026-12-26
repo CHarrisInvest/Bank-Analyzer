@@ -80,7 +80,7 @@ describe('a desk that leads loans', () => {
     const x = clone(led);
     sign(x, { business: { id: 1, month: x.meta.monthIndex, action: 'runoff' } }); play(x);
     expect(why(x, { rule })).toBe(viewOf(x).ruleClosed);
-    expect(viewOf(x).termsClosed).toBeNull();
+    expect(viewOf(x).termsClosed).toMatch(/^It is winding down: it leads no new loans/);
     expect(desk(x).exit).toBeDefined();
   });
 });
@@ -91,6 +91,9 @@ describe('the loan market', () => {
     live.submitDecisions(s, { participationOrders: [] });
     const held = need(live.loanMarket(s)).held, first = need(held[0]);
     expect(held.every((loan) => loan.price !== null)).toBe(true);
+    // What investors pay by its grade, as the sale of any single loan of the bank's own.
+    const { material, sales } = bankConfig, discount = need(material.actions.sale.discount[need(need(s.industry).matched).rights.find((r) => r.loan.id === first.id)?.loan.listing.lot.tier ?? 0]);
+    expect(need(first.price)).toBeLessThanOrEqual(1 - discount + 1e-9); expect(need(first.price)).toBeGreaterThan(1 - Math.min(sales.market.highestDiscount, discount * 2));
     expect(live.submitDecisions(s, { loanActions: [{ loan: 0, action: 'sell', title: first.id }] }).ok).toBe(true);
     // Lending > Material loans sends the queue of its own whole, and keeps this order in it.
     expect(live.materialLoans(s).titleSales).toEqual([{ loan: 0, action: 'sell', title: first.id }]);
@@ -110,6 +113,6 @@ describe('the loan market', () => {
 
 it('their words follow the figures of the config', () => {
   const { syndications } = bankConfig, changed: BankConfig = { ...bankConfig, syndications: { ...syndications, capacity: 7, skin: 0.2, fees: [0.003, 0.005, 0.02] } }, [was, now] = [JSON.stringify(syndicationsUi), JSON.stringify(syndicationsUiFrom(changed))];
-  for (const [before, after] of [['leads up to four loans', 'leads up to seven loans'], ['at least 10% of each loan', 'at least 20% of each loan'], ['usually pay 0.25% to 1%', 'usually pay 0.3% to 2%']] as const) { expect(was).toContain(before); expect(now).toContain(after); expect(now).not.toContain(before); }
+  for (const [before, after] of [['leads up to four loans', 'leads up to seven loans'], ['at least 10% of each loan', 'at least 20% of each loan'], ['for a fee of 0.25% at least', 'for a fee of 0.3% at least']] as const) { expect(was).toContain(before); expect(now).toContain(after); expect(now).not.toContain(before); }
   expect(was).not.toMatch(/\{[a-z]+:|·|→|\bcents\b/);
 });
