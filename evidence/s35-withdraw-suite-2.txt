@@ -1,0 +1,22 @@
+run 51953812957	completed	success
+plan=success:4s chain (e2e1of4)=success:135s chain (web-build)=success:26s chain (e2e2of4)=success:143s chain (e2e3of4)=success:147s chain (e2e4of4)=success:186s chain (browser-list)=success:33s play=skipped:0s examples=skipped:0s static=skipped:0s errors=skipped:0s unit=skipped:0s summary=success:20s
+wall 223 s
+JOB plan success
+JOB static skipped
+JOB unit skipped
+JOB examples skipped
+JOB play skipped
+JOB errors skipped
+JOB chain success
+RESULT PASS, games alone: no test was asked for
+CHAINLINE e2e1of4 29 passed (1.8m)
+CHAIN e2e1of4 ok exit 0 107 s, 0 marked: pnpm e2e --shard=1/4 --reporter=list,json
+CHAIN web-build ok exit 0 3 s, 0 marked: pnpm web:build
+CHAINLINE e2e2of4 29 passed (2.0m)
+CHAIN e2e2of4 ok exit 0 119 s, 0 marked: pnpm e2e --shard=2/4 --reporter=list,json
+CHAINLINE e2e3of4 29 passed (2.0m)
+CHAIN e2e3of4 ok exit 0 118 s, 0 marked: pnpm e2e --shard=3/4 --reporter=list,json
+CHAINLINE e2e4of4 29 passed (2.7m)
+CHAIN e2e4of4 ok exit 0 162 s, 0 marked: pnpm e2e --shard=4/4 --reporter=list,json
+CHAIN browser-list ok exit 0 10 s, 0 marked: pnpm --filter @denovo/web exec playwright test --list --reporter=json
+gh: HTTP 404

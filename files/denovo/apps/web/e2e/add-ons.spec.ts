@@ -28,7 +28,7 @@ test('tells an add-on stopped by the business it stands on, and leads to that on
   await expect(lockbox).toContainText('The bank cannot take it up now. This must be mended first.');
   await expect(lockbox.getByRole('listitem').filter({ hasText: 'It needs treasury management at work first.' })).toBeVisible();
   await expect(lockbox).toContainText('Each month, beside its people');
-  await expect(lockbox.getByRole('row', { name: /^Treasury management Not there yet$/ })).toBeVisible();
+  await expect(lockbox.getByRole('row', { name: /^Treasury management Not there yet, and must be at work first$/ })).toBeVisible();
   // From the list to the detail and back, by the keyboard; then to the step it stands on, which is open.
   await lockbox.getByRole('button', { name: 'Back to the list' }).press('Enter');
   await expect(list.getByRole('button', { name: 'Lockbox', exact: true })).toBeFocused();

@@ -172,6 +172,8 @@ const NO_ORDER: Renewal = { how: 'none', why: null, signed: null, agreement: nul
 /** Kinds whose failure is drawn by their own line's month. */
 const OWN: readonly AgreementKind[] = ['merchantProcessor', 'swapDealer', 'program', 'stormCover'];
 const LONG_ENOUGH = 'It runs as long as an agreement can be made to run already.';
+/** A processor's agreement is renewed against its last statement. */
+const NOT_CLOSED = 'It can be renewed once the business has closed its first month.';
 export const NOT_YET = 'It can be renewed only in the month it ends.';
 const deskOf = (s: GameState, id: number) => s.entityBooks?.services?.desks.find((d) => d.id === id);
 /** Where the desk of each renewable agreement keeps the order of the month. */
@@ -187,7 +189,7 @@ function renewalOf(s: GameState, b: BusinessCase, { by, companies: [company = ''
   const signed = (by === 'merchant' ? (service?.merchant?.action === 'renew' ? service.merchant.expires : undefined) : desk?.pending?.renew?.expires) ?? null;
   const least = Math.max(until ?? 0, month) + 1, most = month + partnershipsUi.longest, order = { by, id: b.id, company, policy: service ? { ...service.policy } : null };
   const proposed = Math.min(most, Math.max(least, month + launchTerms.agreementMonths));
-  const why = signed !== null || b.pending || desk?.pending || service?.merchant ? SIGNED : !opened ? NOT_SET_UP : least > most ? LONG_ENOUGH : dated(renewAgreement(order, proposed));
+  const why = signed !== null || b.pending || desk?.pending || service?.merchant ? SIGNED : !opened ? NOT_SET_UP : by === 'merchant' && !service?.history.length ? NOT_CLOSED : least > most ? LONG_ENOUGH : dated(renewAgreement(order, proposed));
   return { how: 'order', why, signed, program: null, agreement: { order, least, most, proposed } };
 }
 
@@ -204,13 +206,13 @@ function programs(c: Catalog, s: GameState, b: BusinessCase, tryOut: TryOut): { 
   const rows = book.programs.map((p): AgreementRow => {
     const months = recent.flatMap((h) => {
       const paid = h.program?.tape.find((row) => row.id === p.id);
-      return paid ? [{ month: h.month, net: paid.fees - Math.round(paid.fees * (h.program?.book.programs.find((one) => one.id === p.id)?.share ?? p.share)) }] : [];
+      return paid && h.month > p.signed ? [{ month: h.month, net: paid.fees - Math.round(paid.fees * (h.program?.book.programs.find((one) => one.id === p.id)?.share ?? p.share)) }] : [];
     });
     const last = months.at(-1), asked = desk.order?.id === p.id && desk.order.action === 'renew', terms = { fee: p.fee, share: p.share };
     const proposal = { order: order(p.id), proposed: terms, ceiling: p.ceiling, minimum: p.minimum };
     return {
       ...own, key: `p${String(b.id)}.${String(p.id)}`, kind: 'program', companies: [partnerName(p.partner)], subject: p.kind satisfies Kind,
-      stage: p.leaving ? 'ending' : p.held ? 'stopped' : last ? 'running' : 'coming', share: { of: 'fees', part: p.share }, until: p.end, license: null, atEnd: 'leaves', again: null,
+      stage: p.leaving ? 'ending' : p.held ? 'stopped' : p.signed < month - 1 ? 'running' : 'coming', share: { of: 'fees', part: p.share }, until: p.end, license: null, atEnd: 'leaves', again: null,
       renewal: p.leaving ? NO_ORDER : {
         how: 'atEnd', signed: asked ? month + c.config.baas.term : null, agreement: null, program: proposal,
         why: p.end === month ? why(renewProgram(proposal.order, terms)) : NOT_YET,

@@ -241,8 +241,8 @@ const partnerGone=(state: GameState,c: BusinessCase)=>withdrawn(state,c)||provid
 const settlesForOthers=({terms:t}: BusinessCase)=>!!(t.platform||t.ndfi||t.abl||t.warehouse||t.correspondent);
 /** Whether a line that stopped with a company it relies on, or with an incident of the bank's own, waits for the player to start it again (9.33.37): its month or the checks after it suspend it, by its own rules. The others take up their work by themselves. */
 export const asksRestart=(c: BusinessCase)=>!!c.terms.merchant||settlesForOthers(c)||AGREEMENTS.some(key=>c.terms[key]);
-/** Whether its line may be started again once this one is wound down: for the rest of the lines the bank may have one, and never a second. */
-export const startsAgain=(t: BusinessCase['terms'])=>!!(t.community||t.titleCompany||t.dataServices||t.syndication||t.insurer||t.underwriter||t.swap||t.arranger||t.merchant||t.platform||t.agency||t.ndfi||t.abl||t.warehouse||t.lease||t.correspondent);
+/** Whether its line may be started again once this one is wound down: for the rest of the lines the bank may have one, and never a second. A sponsor bank's is one of those: nothing says when its old desk is discharged. */
+export const startsAgain=(t: BusinessCase['terms'])=>!!(t.community||t.titleCompany||t.dataServices||t.syndication||t.insurer||t.underwriter||t.swap||t.arranger||t.merchant||t.agency||t.ndfi||t.abl||t.warehouse||t.lease||t.correspondent);
 /** The line at work whose desk an add-on is part of. */
 const hostOf=(catalog: Catalog,state: Pick<GameState,'businesses'>,c: Pick<BusinessCase,'terms'>)=>{const {addonOf}=profile(catalog,c.terms.line);return addonOf?state.businesses.cases.find(x=>x.terms.line===addonOf&&x.status==='effective'):undefined;};
 /** Whether a line at work is about to stop, for its own sake or for that of the line it is part of. */

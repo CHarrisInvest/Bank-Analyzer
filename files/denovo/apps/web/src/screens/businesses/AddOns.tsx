@@ -79,7 +79,7 @@ export function StepDetail({ step, now, onBack }: { readonly step: AddonStep; re
             <tbody>
               {step.on.map((on) => (
                 <tr key={on.step}>
-                  <th scope="row" className={table.wrap}>
+                  <th scope="row" className={table.lead}>
                     <a className={styles.link} href={stepLink(on.step)}>
                       {stepName(on.step)}
                     </a>
