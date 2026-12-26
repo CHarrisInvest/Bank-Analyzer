@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1136,
+  "sequence": 1137,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-26T01:34:54.394Z"
+    "heartbeat": "2026-12-26T01:35:23.976Z"
   },
   "base": "ff19040720e0e5f45a95ecc6f028a99a3c8effe5",
   "candidate": "2ec58c38a4e985f810d971faeac9d4b8877dbe1f",
@@ -6300,6 +6300,13 @@
       "sha256": "e4dc90f1f6c4f7d9cf7c8f2b14af1d698bc3fb7955d8e383d36e0b74cf19f0c6"
     },
     {
+      "path": "s34-rest-n1.patch.txt",
+      "mode": "100644",
+      "blob": "28a1a537fdd3062f63d54759ee29aafd7fd55485",
+      "bytes": 866126,
+      "sha256": "d2071f520ce51ae83d139694c866bd9d1f110c1d1fa8b09bb542b974d4db3884"
+    },
+    {
       "path": "s34-rest-older-tests.md",
       "mode": "100644",
       "blob": "2e10fc9fa93f8a094eb3cccf3cb3439d2ec580ab",
@@ -6668,8 +6675,8 @@
     "stage": 34,
     "stageBase": "ff19040720e0e5f45a95ecc6f028a99a3c8effe5",
     "lastApprovedStage": 33,
-    "status": "BUILDING",
-    "unit": "Part 1, the four repairs",
+    "status": "REVIEWING",
+    "unit": "The rest of the stage",
     "role": "coordinator",
     "completedUnits": [],
     "fixAttemptsUsed": 0,
@@ -6753,7 +6760,8 @@
       "Owner, 26 December 2026, about 00:12 UTC: \"Stop at the conclusion of stage 34 committed to phase-9. Do not begin stage 35\" (owner-stop-after-34.md). It replaces the stop after Stage 36.",
       "Stage 34: every unit built. U4 at 05e82d5d with the swap dealer that fails once (s34-u4-last.patch.txt), on the owner's yes in its chat; U6 at e93b36f; U5 at 3426ecff; U3 and U7 at 95351706. Part 1 PASS on the version to be committed (s34-p1-last-look.md).",
       "Owner, 26 December 2026, about 00:27 UTC: Stage 34's two commits are pushed at the end, the four repairs as the stage's commit and the rest as its follow-up (\"Phase 9, Stage 34 correction: ...\"), then the record is reconciled (owner-approval-two-commits-34.md).",
-      "Owner, 26 December 2026, about 00:26 UTC: syndication-lifecycle's marked-down price is held to what rounding can explain, 0.85 of a cent (owner-answer-rounding-test.md)."
+      "Owner, 26 December 2026, about 00:26 UTC: syndication-lifecycle's marked-down price is held to what rounding can explain, 0.85 of a cent (owner-answer-rounding-test.md).",
+      "Stage 34, the rest: joined (tree 36733b50; s34-join-handoff.md), full review begun by two fresh sessions on 7d4d7610 (s34-full-review-brief.md); group-shocks and the long run built beside it by U4's session; whole run on GitHub (suite 5366556a). 89 figures and one list of older tests wait for the owner's word (s34-rest-older-tests.md)."
     ],
     "assumptions": [],
     "reviewFindings": [
@@ -6814,10 +6822,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Part 1 (four repairs): speed test, records; join the rest; one full review; two commits; then STOP. Stage 35 is not begun (the owner)."
+    "nextAction": "Two reviewers; GitHub; the owner on the older tests; one batch of corrections; fresh last review; final checks; two commits; STOP. Stage 35 is not begun."
   },
-  "parent": "c742d19e6d82afef1436913d4f1feda10701e36f",
+  "parent": "8cb93e8fff3ec18635e430ec6983abaa793c97a0",
   "event": "save",
-  "nonce": "8f869cd1-3362-4f1b-a65c-9cbec1c95a2a",
-  "recordedAt": "2026-12-26T01:34:54.394Z"
+  "nonce": "a9ac686c-b44b-455c-b300-e0b9681091b3",
+  "recordedAt": "2026-12-26T01:35:23.976Z"
 }
