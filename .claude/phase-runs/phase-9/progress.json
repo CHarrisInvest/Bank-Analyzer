@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1178,
+  "sequence": 1179,
   "lock": {
     "id": "130ab93b2f18ab1f2b197e96e46d66fd035fe32b57210bdb3a0eebb4c19bdb4f",
     "started": "2026-12-26T06:13:20.031Z",
-    "heartbeat": "2026-12-26T07:05:16.253Z"
+    "heartbeat": "2026-12-26T07:09:29.742Z"
   },
   "base": "a6495dfd7da819d6c1111b7294f601475a7d0639",
-  "candidate": "590a81cfcecb2bd91144a348fef3a185d155b33b",
+  "candidate": "f838f744fa4d53a6c2db56cc3f1ba1ce898955c6",
   "files": [
     {
       "path": "denovo/apps/web/e2e/businesses.spec.ts",
@@ -145,11 +145,25 @@
       "sha256": "f2c771624b503cab12f30af2850ab45e9efb6172e9c2f3a18aee7f1ce13b66fa"
     },
     {
+      "path": "denovo/packages/config/data/ui/guidance.json",
+      "mode": "100644",
+      "blob": "de7788a81dce298fc1b2f9255235e3d4e2539584",
+      "bytes": 73181,
+      "sha256": "50d0eca28672d707b4e5435c9f6f9acd2b58fb5209cf7d90905db35252d55b0f"
+    },
+    {
       "path": "denovo/packages/config/src/businesses-ui.ts",
       "mode": "100644",
       "blob": "085efe4d92b1aa8dff0d5ec9576ebb05d0d6b128",
       "bytes": 3764,
       "sha256": "4255f0f19644b21208bb37cef8c3b12ee4be465e5f6f8c987d8bf93daba97294"
+    },
+    {
+      "path": "denovo/packages/config/src/guidance.ts",
+      "mode": "100644",
+      "blob": "e1156d58ae0fb2ef1a559067fded889746ebcfdd",
+      "bytes": 4068,
+      "sha256": "8db308cef5e8ba436d73e7a5d4eddf9c681ddc7a9f1eb7034f9f08d247de5fa8"
     },
     {
       "path": "denovo/packages/config/src/index.ts",
@@ -7012,8 +7026,8 @@
     "ciCheck": null,
     "nextAction": "Unit A2 by s35-brief-A2.md; A1 built (s35-A1-handoff.md), its version is on GitHub."
   },
-  "parent": "cb58e5a18fcfa9408808502b917f1a676f680e3c",
+  "parent": "6d95b208906b1acd2373b687d7b8fc0e798d1052",
   "event": "save",
-  "nonce": "4aa9efe6-158e-428b-ae61-8aeff95f7cec",
-  "recordedAt": "2026-12-26T07:05:16.253Z"
+  "nonce": "7a3f5b57-d5a6-4c7a-80d3-05a11bddbe27",
+  "recordedAt": "2026-12-26T07:09:29.742Z"
 }
