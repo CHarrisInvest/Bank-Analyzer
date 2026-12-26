@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1217,
+  "sequence": 1218,
   "lock": {
     "id": "130ab93b2f18ab1f2b197e96e46d66fd035fe32b57210bdb3a0eebb4c19bdb4f",
     "started": "2026-12-26T06:13:20.031Z",
-    "heartbeat": "2026-12-26T10:47:39.535Z"
+    "heartbeat": "2026-12-26T10:49:19.063Z"
   },
   "base": "a6495dfd7da819d6c1111b7294f601475a7d0639",
   "candidate": "47c311da14c47f5b9052ab1230431bb9263b292f",
@@ -7140,6 +7140,13 @@
       "sha256": "3d46ecaeb1d9eca99476a8097e18354636d28b2e890434a28b92680b9a478a5b"
     },
     {
+      "path": "s35-B2a-handoff.md",
+      "mode": "100644",
+      "blob": "8fa429486c2573aa2bf187cc71848e1089f8175f",
+      "bytes": 7010,
+      "sha256": "6c90c049801d082b8a301a4fa1a556557a74605b5d6a826e285e5e9d9eb6de3c"
+    },
+    {
       "path": "s35-brief-A1.md",
       "mode": "100644",
       "blob": "9f47a92a2890bcc3bbd260cd7a0b445c4617a6a3",
@@ -7535,8 +7542,8 @@
     "ciCheck": null,
     "nextAction": "Unit B1 built and read by the coordinator; its checks run on GitHub. B2 is built in two halves by two fresh builders: B2a the withdrawal of an order signed this month (brief-B2 part 3, early review of its own), then B2b the launch in steps (parts 1 and 2)"
   },
-  "parent": "d0d82fb68b375ab956174ddea1d0b7db026c6851",
+  "parent": "988f660f9b11a59ed6c63468743a5eedade4dcd2",
   "event": "save",
-  "nonce": "897abe94-f854-4ee7-8b92-e344edcff582",
-  "recordedAt": "2026-12-26T10:47:39.535Z"
+  "nonce": "56d10223-502a-4f16-be29-2fa376c9b41b",
+  "recordedAt": "2026-12-26T10:49:19.063Z"
 }
