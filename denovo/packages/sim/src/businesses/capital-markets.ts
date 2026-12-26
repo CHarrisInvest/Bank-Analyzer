@@ -23,6 +23,7 @@ import {bankActivity,bankDraws,bankSolicit,figures,isBanking,type Engagement,typ
 import {log} from './lifecycle';
 import {trustCash} from './securitization';
 import {deskCash} from './service';
+import {ANOTHER_MONTH,firstOf,NOT_FILLED_IN,refused} from './refusals';
 import {takenBack} from './who-decides';
 import {groupStands,safe} from './settle';
 
@@ -99,25 +100,38 @@ export function bankerBars(c:Catalog,s:GameState,b:Pick<BusinessCase,'id'|'terms
 function marketOf(c:Catalog,s:GameState,line:string,rates:MarketRates,ago=0):Market{
  return isBanking(line)?{...rates,equity:s.macro?past(c.macro.layout,s.macro,c.macro.layout.at.equityIndex,ago):1}:rates;
 }
-/** Whether a desk with nothing pending may be given this order. A runoff, conversion or restart signed after it in the same month takes nothing from it. */
-function acceptable(c:Catalog,s:GameState,d:Desk,o:UnderwriterOrder){
- if(d.completed!==undefined||o.id!==d.id||o.month!==s.meta.monthIndex)return false;
- const {b,t,share}=agreement(s,d.id);
- if(d.exit!==undefined&&!o.clear||o.takes&&b.status!=='effective')return false;
- if(o.renew&&(o.renew.clearing!==t.clearing||o.renew.expires<=Math.max(d.expires,o.month)))return false;
- if(o.clear?.some(i=>!bookOf(d).some(x=>x.issuer===i)))return false;
- const offers=offersOf(d);
- for(const a of o.takes??[]){
-  const x=offers.find(x=>x.issuer===a.issuer);
-  if(!x||inGroup(s,a.issuer)||takes(b.terms.line,a)!==x.kind||x.security!==a.security||x.par!==a.par||x.spread!==a.spread||!allotment(c,x,share)||
-   !permits(c,b.terms.line,x.kind,x.security,!!s.bank.capital?.wellCapitalized))return false;
+/** Why a desk with nothing pending may not be given this order, by the first check that fails; null where it may. A runoff, conversion or restart signed after it in the same month takes nothing from it. */
+function against(c:Catalog,s:GameState,d:Desk,o:UnderwriterOrder){
+ const {b,t,share}=agreement(s,d.id),offers=offersOf(d),{line}=b.terms;
+ function* checks():Generator<readonly [()=>unknown,string]>{
+  yield [()=>d.completed!==undefined,'It has wound down, and takes no more orders.'];
+  yield [()=>o.id!==d.id||o.month!==s.meta.monthIndex,ANOTHER_MONTH];
+  yield [()=>d.exit!==undefined&&!o.clear,'It is winding down: it sells all it holds, and takes no other order.'];
+  yield [()=>o.takes&&b.status!=='effective','It is stopped, and takes on nothing new until it is started again.'];
+  yield [()=>o.renew&&o.renew.clearing!==t.clearing,'The agreement is renewed with the clearing firm that signed it, and with no other.'];
+  yield [()=>o.renew&&o.renew.expires<=Math.max(d.expires,o.month),'The agreement has to run longer than it does now.'];
+  yield [()=>o.clear?.some(i=>!bookOf(d).some(x=>x.issuer===i)),'It no longer holds all of what is to be sold.'];
+  for(const a of o.takes??[]){
+   const x=offers.find(x=>x.issuer===a.issuer);
+   yield [()=>!x||takes(line,a)!==x.kind||x.security!==a.security||x.par!==a.par||x.spread!==a.spread,'Mandate withdrawn or changed'];
+   yield [()=>inGroup(s,a.issuer),'The client is a company of the bank’s own group.'];
+   yield [()=>!x||!allotment(c,x,share),'Below one denomination'];
+   yield [()=>!x||!permits(c,line,x.kind,x.security,!!s.bank.capital?.wellCapitalized),isBanking(line)?'Outside the line’s authority':c.config.capitalMarkets.eligible.wellCapitalized.some(y=>y===a.security)?'Revenue issue needs a well capitalized bank':'Not bank-eligible'];
+  }
  }
- return true;
+ return firstOf(checks());
+}
+const acceptable=(c:Catalog,s:GameState,d:Desk,o:UnderwriterOrder)=>against(c,s,d,o)===null;
+export const NO_DESK='It is not set up yet. It takes orders once it is.';
+/** Why nothing can be signed for a desk this month beside what is signed already; null where an order may be. */
+export function taken(s:GameState,d:Desk|undefined){
+ return !d?NO_DESK:d.pending?'An order of its own is signed this month already, and it takes one a month. Withdraw that one to give another.':
+  agreement(s,d.id).b.pending?'It is to be closed, handed over or started again this month, and takes no order of its own beside that.':null;
 }
 export function submitUnderwriting(c:Catalog,s:GameState,order:UnderwriterOrder):ValidationResult|null{
  const parsed=underwriterOrder.safeParse(order),o=parsed.data,d=s.entityBooks?.underwriters?.find(x=>x.id===o?.id);
- if(!o||!d||d.pending||!s.entityBooks?.underwriters||agreement(s,d.id).b.pending||!acceptable(c,s,d,o))
-  return {ok:false,issues:[{control:'underwriting',code:'notAllowed'}]};
+ const why=!o?NOT_FILLED_IN:taken(s,d)??(d?against(c,s,d,o):NO_DESK);
+ if(why!==null||!o||!d||!s.entityBooks?.underwriters)return refused('underwriting',why??NO_DESK);
  s.entityBooks={...s.entityBooks,underwriters:s.entityBooks.underwriters.map(x=>x===d?{...d,pending:o}:x)};
  return null;
 }

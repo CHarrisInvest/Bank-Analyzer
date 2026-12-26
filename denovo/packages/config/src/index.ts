@@ -97,13 +97,14 @@ export { businessOrdersUi, businessOrdersUiFrom, businessOrdersUiSchema, type Bu
 export { addOnsUi, addOnsUiFrom, addOnsUiSchema, type AddOnsUi } from './add-ons-ui';
 export { partnershipsUi, partnershipsUiFrom, partnershipsUiSchema, type PartnershipsUi } from './partnerships-ui';
 export { performanceUi, performanceUiSchema, type PerformanceUi } from './performance-ui';
+export { capitalMarketsUi, capitalMarketsUiFrom, capitalMarketsUiSchema, deskKind, UNDERWRITING_FIGURES, UNDERWRITING_ORDERS, underwritingGuidance, type CapitalMarketsUi } from './families/capital-markets-ui';
 export { businessHealthUi, businessHealthUiSchema, type BusinessHealthUi } from './business-health-ui';
 export { bidFor, declineProgram, renewAgreement, renewProgram, RENEWALS, type AgreementOrder, type ProgramOrder, type ProgramTerms } from './partner-orders';
 export { businessCatalogUi, businessCatalogUiFrom, businessCatalogUiSchema, type BusinessCatalogUi, type SizeAdvice } from './business-catalog-ui';
 export { companyKey, companyName, launchTerms, launchTermsSchema, type LaunchTermsConfig } from './launch-terms';
 export { leastTeam, usualRoute, type LaunchRoute } from './launch-usual';
 export { beyondUsual, companiesLike, endOf, factsOf, fieldsOf, handoverFacts, handoverFields, handoverHolds, handoverOf, launchFieldsFrom, launchFieldsSchema, launchForm, termAt, termsHold, usualAt, withTerm, type LaunchField, type TermValue } from './launch-fields';
-export { figureAt, fillText, guidanceConfig, guidanceConfigSchema, guidanceFrom, type GuidanceConfig, type GuidanceTopic } from './guidance';
+export { figureAt, fillText, fillWords, guidanceConfig, guidanceConfigSchema, guidanceFrom, type GuidanceConfig, type GuidanceTopic } from './guidance';
 export {
   ECONOMIC_VOLATILITIES,
   MACRO_INPUTS,

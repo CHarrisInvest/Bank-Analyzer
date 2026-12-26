@@ -64,6 +64,27 @@ export function fillText(text: string, config: BankConfig): string {
   return filled;
 }
 
+/** The words of a file with the figures of a config written in, at any depth. What the screen fills itself (`{month}`) is left as it stands. */
+export function fillWords<T>(file: string, words: T, config: BankConfig): T {
+  const problems: string[] = [];
+  const walk = (value: unknown, at: string): unknown => {
+    if (typeof value === 'string')
+      return value.replace(/\{[a-z]+:[^{}]*\}/g, (figure) => {
+        try {
+          return fillText(figure, config);
+        } catch (error) {
+          problems.push(`${at}: ${(error as Error).message}`);
+          return figure;
+        }
+      });
+    if (Array.isArray(value)) return value.map((one, i) => walk(one, `${at}.${String(i)}`));
+    return value !== null && typeof value === 'object' ? Object.fromEntries(Object.entries(value).map(([key, one]) => [key, walk(one, at ? `${at}.${key}` : key)])) : value;
+  };
+  const filled = walk(words, '') as T;
+  if (problems.length > 0) throw new ConfigError(file, problems);
+  return filled;
+}
+
 /** The guidance with the figures of a config written in. */
 export function guidanceFrom(config: BankConfig, source: unknown = raw): GuidanceConfig {
   const parsed = parseConfig('ui/guidance.json', guidanceConfigSchema, source);

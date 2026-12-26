@@ -1,0 +1,31 @@
+/**
+ * What the screens of each family of businesses read beside what every business has (Stage 35, E): one engine method for all of
+ * them, one line here for each line of the catalog that has a view of its own. A family writes its view in a file of its own,
+ * names itself in `family`, and adds its line to the lists below; nothing else in the engine changes for it.
+ */
+import type { BusinessCase, BusinessTerms } from '@denovo/config';
+import type { Catalog } from '../bank/catalog';
+import type { GameState } from '../game/state';
+import { underwritingDetail, underwritingTeam, type UnderwritingTeam, type UnderwritingView } from './capital-markets-view';
+
+/** Each told from the rest by `family`. */
+export type FamilyView = UnderwritingView;
+export type FamilyTeam = UnderwritingTeam;
+
+type Detail = (c: Catalog, s: GameState, b: BusinessCase) => FamilyView | null;
+type Team = (c: Catalog, terms: BusinessTerms) => FamilyTeam;
+/** By line of the catalog: a business the bank has. */
+const DETAILS: Readonly<Partial<Record<string, Detail>>> = {
+  muniDealer: underwritingDetail, muniDealerCompany: underwritingDetail, investmentBank: underwritingDetail,
+};
+/** By line of the catalog: what the people of a launch cost and can do. */
+const TEAMS: Readonly<Partial<Record<string, Team>>> = {
+  muniDealer: underwritingTeam, muniDealerCompany: underwritingTeam, investmentBank: underwritingTeam,
+};
+
+/** Null where the bank has no such business, its line has no view of its own, or it is not set up yet. */
+export function familyView(c: Catalog, s: GameState, id: number): FamilyView | null {
+  const b = s.businesses.cases.find((x) => x.id === id);
+  return (b && DETAILS[b.terms.line]?.(c, s, b)) ?? null;
+}
+export const familyTeam = (c: Catalog, terms: BusinessTerms): FamilyTeam | null => TEAMS[terms.line]?.(c, terms) ?? null;

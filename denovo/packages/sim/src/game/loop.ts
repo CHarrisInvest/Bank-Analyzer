@@ -44,7 +44,8 @@ import { partnerships, type PartnershipsView } from '../businesses/partnerships'
 import { breakEvens, type BreakEvenRow } from '../businesses/break-even';
 import { businessHealth, type HealthView } from '../businesses/business-health';
 import { performance, type PerformanceGap, type PerformanceRequest, type PerformanceSpan, type PerformanceView } from '../businesses/performance';
-import { changeTerms, termsAfter, deskTerms, lineResults, ordersOpen, type DeskTerms, type LineResult, type OrdersOpen, type TermsChange, type TermsPlan } from '../businesses/desk-terms';
+import { familyTeam, familyView, type FamilyTeam, type FamilyView } from '../businesses/family-views';
+import { barOf, changeTerms, termsAfter, deskTerms, lineResults, ordersOpen, type DeskTerms, type LineResult, type OrdersOpen, type TermsChange, type TermsPlan } from '../businesses/desk-terms';
 import { launchReview, lineCatalog, type LaunchReview, type LineCatalog } from '../businesses/line-catalog';
 import { lineStudies, type WayStudy } from '../businesses/line-studies';
 import { launchProposal, type LaunchProposal } from '../businesses/proposed-terms';
@@ -256,6 +257,11 @@ export interface EngineOptions {
   readonly assets?: EngineAssets;
 }
 
+/** One business in the coming month, as a patch would leave it (`Engine.monthAhead`). */
+export interface MonthAhead {
+  readonly why: string | null;
+  readonly month: ReturnType<typeof projectedBusinesses>[number] | null;
+}
 export interface Engine {
   readonly catalog: Catalog;
   readonly calendar: Calendar;
@@ -444,6 +450,15 @@ export interface Engine {
   changeTerms(state: GameState, ids: readonly number[], change: TermsChange): TermsPlan;
   /** The terms of one business once a patch is signed: what would be set and what the coming month would run on; null where the game would not take it. */
   termsAfter(state: GameState, id: number, patch: DecisionPatch): DeskTerms | null;
+  /** What a family of businesses shows of its own (`family-views.ts`): null where the line has none, or the business is not set up. */
+  familyView(state: GameState, id: number): FamilyView | null;
+  /** What the people of a launch cost and can do, for a line that tells it. */
+  familyTeam(state: GameState, terms: BusinessTerms): FamilyTeam | null;
+  /**
+   * What the coming month would make of a patch for one business: the month played on a copy, on the consensus and with nothing drawn, by
+   * the steps that will play it. `month` is that business's close in it; `why` is the reason the game would not take the patch at all.
+   */
+  monthAhead(state: GameState, id: number, patch: DecisionPatch): MonthAhead;
   /** What each line of business the bank has, or has had, earned after tax in every month of the last year. Cents. */
   lineResults(state: GameState): readonly LineResult[];
   previewService(state: GameState, service: NonNullable<DecisionPatch['service']>, request?: ForecastRequest): {
@@ -1108,6 +1123,12 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     },
     termsAfter(state, id, patch) {
       return termsAfter(catalog, id, patch, () => runsLean(state), (order) => { const copy = { ...state }; return { result: this.submitDecisions(copy, order), copy }; });
+    },
+    familyView: (state, id) => familyView(catalog, state, id),
+    familyTeam: (_, terms) => familyTeam(catalog, terms),
+    monthAhead(state, id, patch) {
+      const copy = { ...state }, why = barOf(this.submitDecisions(copy, patch));
+      return { why, month: why === null ? (forecast(copy, { months: 1 }).businesses[0]?.find((one) => one.id === id) ?? null) : null };
     },
     lineResults: (state) => lineResults(parts, state),
     previewAgencyTransfer(state,agencyTransfer,request={months:config.game.budgets.forecastMonths}){
