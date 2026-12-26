@@ -19,7 +19,7 @@ import table from '../decision-table.module.css';
 import styles from './Businesses.module.css';
 import { NEVER, keepsText, measureText, monthsText, standingIn, stopsOf, teamText, volumeText, type Route } from './catalog-words';
 import { FAMILY_TERMS } from './families';
-import { boardText, isCompany, payerOf, reachedText, readable, takenFor, type Launch } from './launch-words';
+import { boardText, firstCapital, isCompany, payerOf, reachedText, readable, takenFor, type Launch } from './launch-words';
 import { Stops } from './LineDetail';
 import { Facts, TermFields, drawUp, type Changes, type TermsProps } from './TermFields';
 import { catalogLink, catalogPath, dollars, lineName, pageLink, reviewName, stageOf, type Business, type BusinessesView, type Line } from './words';
@@ -402,13 +402,12 @@ function Launching({ view, profile, line, now, kept, keep, onSigned }: LaunchPro
   const review = useAsk((engine) => engine.launchReview(sound as BusinessTerms), key, 100).value;
   const studies = useAsk((engine) => engine.businessStudies(id, sound as BusinessTerms), key, 200).value;
   const least = company && review && !review.proposal ? review.setup + review.capital : 0;
-  const usual = Math.max(proposal?.capital ?? 0, least), planned = money === null ? usual : Math.round(Number(money.replace(/[\s,$]/g, '')) * 100);
-  const wrong = planned >= least ? null : `Enter ${dollars(least)} or more.`;
+  const usual = Math.max(proposal?.capital ?? 0, least), { cents: planned, problem: wrong } = firstCapital(money, usual, least);
   const impact = useLaunchImpact(sound && review && !wrong ? { terms: sound, capital: planned } : null);
   const launch = impact.launch ?? null;
 
   const change = (path: string, value: TermValue) => (way ? keep({ drafts: { ...drafts, [way]: { ...changes, [path]: value } } }) : undefined);
-  const problem = !way ? 'No way into it is open.' : draft && !sound ? (!held ? launchForm.together : Object.keys(draft.problems).length > 0 ? 'A term is outside its bounds: it is marked in Terms.' : launchForm.beyond) : wrong && 'The first capital is too small: it is marked in Projection.';
+  const problem = !way ? 'No way into it is open.' : draft && !sound ? (!held ? launchForm.together : Object.keys(draft.problems).length > 0 ? 'A term is outside its bounds: it is marked in Terms.' : launchForm.beyond) : wrong ? 'The first capital is too small: it is marked in Projection.' : null;
   const at = STEPS.findIndex((one) => one.id === step), last = STEPS.length - 1;
   const bound = !way ? 0 : draft && !sound ? 1 : wrong ? 3 : last;
   const go = (to: number) => {
@@ -511,7 +510,7 @@ function Launching({ view, profile, line, now, kept, keep, onSigned }: LaunchPro
                     label="First capital"
                     prefix="$"
                     hint={`${payerOf(id)} would put this into its company once it is approved. It is not signed here: change it to see what more or less would come to. At least ${dollars(least)}.`}
-                    error={wrong ?? undefined}
+                    error={wrong}
                     value={money ?? (usual / 100).toLocaleString('en-US')}
                     onChange={(text) => keep({ money: text })}
                   />

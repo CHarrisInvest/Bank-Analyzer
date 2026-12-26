@@ -84,6 +84,11 @@ export function factText(fact: { readonly says: string; readonly value: unknown 
     .replace('{count}', () => String((value as readonly unknown[]).length))
     .replace('{mix}', mix);
 }
+/** The first capital of a company as typed, or `usual` where nothing is: cents, and what is wrong with less than it may be formed on. */
+export function firstCapital(text: string | null, usual: number, least: number): { readonly cents: number; readonly problem?: string } {
+  const cents = text === null ? usual : text.trim() === '' ? NaN : Math.round(Number(text.replace(/[\s,$]/g, '')) * 100);
+  return cents >= least ? { cents } : { cents, problem: `Enter ${dollars(least)} or more.` };
+}
 /** Every product an agency may sell has its words. */
 export const AGENCY_PRODUCTS = Object.keys(agencyConfig.products);
 

@@ -180,10 +180,11 @@ describe('what a launch as drafted must reach', () => {
 });
 
 describe('the money an approved business waits for', () => {
-  let s: GameState, id = 0;
+  let s: GameState, approved: GameState, id = 0;
   beforeAll(() => {
     s = b.opening();
     id = need(b.authorize(s, { id: 'brokerDealer', terms: drawn(s, 'brokerDealer', 'build').terms, capital: 0 })[0]);
+    approved = copy(s);
   }, 60_000);
 
   it('is the capital of its company, then its setup, each from the month it may be signed', () => {
@@ -200,5 +201,28 @@ describe('the money an approved business waits for', () => {
     b.sign(s, { entityOrders: [{ id, month: month + 1, action: 'commit', amount: setup }] });
     b.play(s);
     expect(engine.openingMoney(s, id)).toBeNull();
+  });
+
+  it('is signed again in a projection where a month did not settle it, and told once, in the month it was paid', () => {
+    const { proposed, setup } = need(engine.openingMoney(approved, id)), first = approved.meta.monthIndex;
+    /** Follows it with the orders of these months lost before the month is played, as where the money was not there to settle them. */
+    const told = (...lost: number[]) => {
+      const game = copy(approved), { follow, told: tell } = launchAhead(c, engine.regional, id, proposed);
+      follow(game, first - 1);
+      for (let month = first; month < first + 5; month++) {
+        const books = need(game.entityBooks);
+        if (lost.includes(month)) {
+          expect(books.pending.filter((order) => order.id === id)).toHaveLength(1);
+          game.entityBooks = { ...books, pending: books.pending.filter((order) => order.id !== id) };
+        }
+        b.play(game);
+        follow(game, month);
+      }
+      return tell();
+    };
+    const orders = (capital: number, payment: number) => ({ orders: [{ what: 'capital', month: capital, amount: proposed }, { what: 'setup', month: payment, amount: setup }], opens: payment, refused: null, stops: null });
+    expect(told()).toEqual(orders(first, first + 1));
+    expect(told(first)).toEqual(orders(first + 1, first + 2));
+    expect(told(first, first + 2)).toEqual(orders(first + 1, first + 3));
   });
 });

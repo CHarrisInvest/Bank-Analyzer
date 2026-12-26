@@ -107,6 +107,8 @@ describe('the form of a launch', () => {
     if (now.mode === 'buy' && was.mode === 'buy') { less('price', now.priceCents, was.priceCents); less('joining', now.integrationCents, was.integrationCents); more('book', now.incomingBookCents, was.incomingBookCents); less('risk', now.integrationRisk, was.integrationRisk); }
     const both = (name: string, read: (t: BusinessTerms) => number | undefined, sign: 1 | -1) => { const [a, b2] = [read(terms), read(proposed)]; if (a !== undefined && b2 !== undefined) less(name, sign * a, sign * b2); };
     both('processor', (t) => t.issuing?.processing, 1); both('interchange', (t) => t.issuing?.interchange, -1);
+    both('yearly fee', (t) => t.issuing?.policy.annual, -1); both('interest', (t) => t.issuing?.policy.spread, -1); both('business cards', (t) => t.issuing?.businessShare, -1);
+    both('idle cash', (t) => t.wealth?.dealer?.brokerage?.policy.rate, 1);
     both('card spending', (t) => t.cards?.bps, -1); both('bounty', (t) => t.cards?.bounty, -1);
     both('merchants', (t) => t.merchant?.margin, -1); both('one merchant', (t) => t.merchant?.concentration, 1);
     both('dealer’s part', (t) => t.lease?.vendor?.share, 1); both('dealer’s disputes', (t) => t.lease?.vendor?.dispute, 1); both('lease', (t) => t.lease?.ticket, -1);
@@ -137,7 +139,7 @@ describe('the form of a launch', () => {
   });
 
   it('names any better fact than the proposal’s, though a form of a family’s own were to draw it up', () => {
-    const better: Record<string, TermValue> = { 'route.portableClients': 9999, 'route.disputeRisk': 0, 'route.attrition': 0, 'route.incomingBookCents': 9e12, 'route.integrationRisk': 0, 'issuing.interchange': 0.022, 'merchant.concentration': 0.01, 'lease.vendor.share': 0.01, 'lease.vendor.dispute': 0, 'wealth.large': 0, 'wealth.schedule': 'tiered', 'trust.schedule': 'tiered', 'trust.engagement': 'trainee', 'route.producers': 40, 'route.rampMonths': 40 };
+    const better: Record<string, TermValue> = { 'route.portableClients': 9999, 'route.disputeRisk': 0, 'route.attrition': 0, 'route.incomingBookCents': 9e12, 'route.integrationRisk': 0, 'issuing.interchange': 0.022, 'issuing.policy.annual': 100_000, 'merchant.concentration': 0.01, 'lease.vendor.share': 0.01, 'lease.vendor.dispute': 0, 'wealth.large': 0, 'wealth.schedule': 'tiered', 'trust.schedule': 'tiered', 'trust.engagement': 'trainee', 'route.producers': 40, 'route.rampMonths': 40 };
     const seen = new Set<string>();
     for (const [name, terms] of proposals) for (const fact of factsOf(terms).filter((one) => one.given)) for (const path of need(launchForm.facts.find((one) => one.says === fact.says)).paths.filter((one) => termAt(terms, one) !== undefined)) {
       seen.add(path);
@@ -145,6 +147,27 @@ describe('the form of a launch', () => {
     }
     expect([...seen].sort()).toEqual(Object.keys(better).sort());
   });
+
+  it('leaves a card of the bank’s own no term that earns more without fewer customers or balances', () => {
+    const run = b.engine.load(b.engine.save(strong)), { terms, capital } = need(b.engine.launchProposal(run, 'ownCards', 'partner'));
+    // It takes customers on once somebody runs it.
+    b.sign(run, { modes: { staffing: 'policy' } });
+    const carried = (drawn: BusinessTerms) => {
+      const { forecast, id } = b.engine.previewLaunch(run, { terms: drawn, capital }, { months: 36 }), rows = need(forecast).profitability.flat().filter((row) => row.line === 'ownCards');
+      return { net: rows.reduce((sum, row) => sum + row.net, 0), balance: rows.at(-1)?.balance ?? 0, customers: need(forecast).businesses.at(-1)?.find((one) => one.id === id)?.service?.stock ?? 0 };
+    };
+    const usual = carried(terms);
+    expect(usual.customers).toBeGreaterThan(100);
+    // Free of charge in the game, and so not on the form: a dear card gains as much as these and loses nobody.
+    for (const [path, dear] of [['issuing.policy.annual', 100_000], ['issuing.policy.spread', 0.3], ['issuing.businessShare', 1]] as const) {
+      expect(carried(withTerm(terms, path, dear)).net).toBeGreaterThan(usual.net + 1_000_000);
+      expect(beyondUsual(withTerm(terms, path, dear), terms)).toEqual([path]);
+    }
+    for (const field of fieldsOf(terms, terms).filter(({ kind, path }) => !['company', 'until'].includes(kind) && !path.startsWith('route.'))) for (const value of ends(field, termAt(terms, field.path))) {
+      const now = carried(withTerm(terms, field.path, value));
+      if (now.net > usual.net) expect([field.path, value, now.customers < usual.customers * 0.95 || now.balance < usual.balance * 0.95]).toEqual([field.path, value, true]);
+    }
+  }, 60_000);
 
   it('moves what a team costs and brings with its size, by one source, and sets a cost raised before again', () => {
     const desk = need(proposals.find(([name]) => name === 'treasury liftout'))[1], three = withTerm(desk, 'route.producers', 3);

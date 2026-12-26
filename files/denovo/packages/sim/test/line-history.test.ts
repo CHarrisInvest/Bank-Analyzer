@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { GameState } from '../src/index';
 import { startsAgain } from '../src/businesses/lifecycle';
 import { companyBench, need } from '../bin/company-lines';
+import { DESKS } from '../bin/every-line';
 import { stormAssets } from '../bin/insurer-market';
 
 /** What a bank's past in a line does to a new proposal of it, one cause for each, over every line (Stage 35, corrections of parts A to D). */
@@ -31,11 +32,15 @@ function asked(s: GameState, line: string) {
   });
 }
 const PROPOSED = 'The bank has proposed this business already. Go on with that proposal, or withdraw it first.';
-const ONCE = 'The bank has closed this business for good: it may have it once, and never a second time.';
+const ONCE = 'The bank has closed this business for good, and can never start it again.';
+
+/** Lines that end for good where they are closed after their approval and before their setup is paid, though they would start again once at work: nothing then says when what is left of them is over. */
+const UNPAID = ['merchant', 'merchantSub', 'merchantCompany', 'abl', 'fund_finance', 'warehouse_lending', 'correspondent_banking', 'protection', 'limitedAgency', 'agency', 'localAgency'];
+const comesBack = (line: string) => startsAgain(termsOf(line)) && !UNPAID.includes(line);
 
 describe('a line the bank has, had, proposed or was refused', () => {
   it.each(lines)('gives one cause, the same in the catalog and as it is signed: %s', (line) => {
-    const again = startsAgain(termsOf(line));
+    const again = comesBack(line);
     const cases: [Partial<BusinessCase>, string, string][] = [
       [{ effective: 1 }, 'atWork', 'The bank already has this business.'],
       [{ effective: 1, status: 'suspended' }, 'atWork', 'The bank already has this business.'],
@@ -94,8 +99,20 @@ describe('a line the bank has, had, proposed or was refused', () => {
     expect(heldOf(having({ line: 'treasury', status: 'suspended', effective: 1 }), 'lockbox').bars).toContain('Requires active treasury');
   });
 
-  it('tells each business before it is closed whether its line may ever be started again', () => {
-    for (const [line] of lines) expect(need(engine.businesses(having({ line, effective: 1 })).cases[0]).standing.again, line).toBe(startsAgain(termsOf(line)));
+  it.each(lines)('tells one approved and not set up, before it is closed, whether its line may be started again: %s', (line) => {
+    // Closing is the only order open to it, so what it is told is all that stands between the player and the loss of the line.
+    const open = having({ line, effective: month }), { standing } = need(engine.businesses(open).cases[0]);
+    const closed = having({ line, effective: month, status: 'runoff' });
+    // The game's own answer, as long after as one likes.
+    const later = { ...closed, meta: { ...closed.meta, monthIndex: (month + 600) as typeof closed.meta.monthIndex } };
+    expect(standing.again, line).toBe(heldOf(later, line).held === null);
+    expect(standing.again, line).toBe(comesBack(line));
+    expect(need(engine.businesses(closed).cases[0]).standing.again, line).toBe(standing.again);
+  });
+
+  it.each(Object.entries(DESKS))('tells one that is set up the same: %s', async (_, make) => {
+    const { s, engine: own } = await need(make)();
+    for (const { terms, standing } of own.businesses(s).cases) expect(standing.again, terms.line).toBe(startsAgain(terms));
   });
 });
 

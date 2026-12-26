@@ -489,7 +489,9 @@
         "Losses, since businesses and households do not fail alike"
       ],
       "min": 0,
-      "max": 1
+      "max": 1,
+      "hold": "most",
+      "because": "the usual share"
     },
     {
       "paths": [
@@ -545,27 +547,13 @@
       "label": "Interest above the prime rate",
       "what": "What balances carried over pay above the prime rate.",
       "affects": [
-        "What the bank earns from it",
-        "How much business it takes on"
+        "What the bank earns from it"
       ],
-      "risks": "A dear card wins fewer customers.",
       "min": 0.02,
       "max": 0.3,
-      "decimals": 2
-    },
-    {
-      "paths": [
-        "issuing.policy.annual"
-      ],
-      "kind": "money",
-      "label": "Fee a year",
-      "what": "What each cardholder pays a year.",
-      "affects": [
-        "What the bank earns from it",
-        "How much business it takes on"
-      ],
-      "min": 0,
-      "max": 100000
+      "decimals": 2,
+      "hold": "most",
+      "because": "what cardholders usually pay"
     },
     {
       "paths": [
@@ -996,7 +984,9 @@
       "risks": "It counts once sweeping is among its services.",
       "min": 0,
       "max": 1,
-      "decimals": 2
+      "decimals": 2,
+      "hold": "least",
+      "because": "what clients usually get"
     },
     {
       "paths": [
@@ -1645,6 +1635,13 @@
         "issuing.interchange"
       ],
       "says": "Merchants pay {percent} of each purchase, a fee the card networks set.",
+      "given": true
+    },
+    {
+      "paths": [
+        "issuing.policy.annual"
+      ],
+      "says": "Cardholders pay no yearly fee, as is usual for such a card.",
       "given": true
     },
     {

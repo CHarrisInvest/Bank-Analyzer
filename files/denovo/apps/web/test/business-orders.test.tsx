@@ -6,9 +6,9 @@ import { need } from '../../../packages/sim/bin/company-lines';
 import { DESKS, withAddons } from '../../../packages/sim/bin/every-line';
 import { refusalText } from '../src/labels';
 import { askedOf, ChangePlan, lacksText, rowsOf } from '../src/screens/businesses/ActiveBusinesses';
-import { draftPolicy, teamText } from '../src/screens/businesses/DeskPolicy';
+import { draftPolicy, teamText, thenText } from '../src/screens/businesses/DeskPolicy';
 import { NotOpen } from '../src/screens/businesses/Orders';
-import { closingTexts, decidedBy, forceText, worthOf, worthText } from '../src/screens/businesses/terms-words';
+import { changeText, closingTexts, decidedBy, forceText, worthOf, worthText } from '../src/screens/businesses/terms-words';
 import type { Business, BusinessesView } from '../src/screens/businesses/words';
 
 /** The orders and the terms of a business as the screens put them in words (Stage 35, B3). */

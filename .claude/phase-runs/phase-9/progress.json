@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1296,
+  "sequence": 1297,
   "lock": {
     "id": "130ab93b2f18ab1f2b197e96e46d66fd035fe32b57210bdb3a0eebb4c19bdb4f",
     "started": "2026-12-26T06:13:20.031Z",
-    "heartbeat": "2026-12-26T16:34:03.619Z"
+    "heartbeat": "2026-12-26T16:38:23.510Z"
   },
   "base": "a6495dfd7da819d6c1111b7294f601475a7d0639",
-  "candidate": "0d3592fe8945868c1ed4deb973898673ecc65cc1",
+  "candidate": "d4f6be7fcc7fafe6ac20cd8a623c714a085c5dd4",
   "files": [
     {
       "path": "denovo/apps/web/e2e/active-businesses.spec.ts",
@@ -308,9 +308,9 @@
     {
       "path": "denovo/apps/web/src/screens/businesses/StartBusiness.tsx",
       "mode": "100644",
-      "blob": "15eb6a8dcb8c898559a864ce44522918e58194c6",
-      "bytes": 32282,
-      "sha256": "2be2d1cfacbd1e8fcffd58f2af3cafd80b75e38515570d9fc8638c6d3288872b"
+      "blob": "aef23db5326891697caaadbf541f193ca96769dd",
+      "bytes": 32192,
+      "sha256": "a7c6a4a49eab8b09baf91b97b8bc7e2babf44cae52bd2b504df33190b50b806a"
     },
     {
       "path": "denovo/apps/web/src/screens/businesses/TermFields.tsx",
@@ -350,9 +350,9 @@
     {
       "path": "denovo/apps/web/src/screens/businesses/launch-words.ts",
       "mode": "100644",
-      "blob": "c57d265a6f4a9cb5d1aff51b63cc561e0157c29c",
-      "bytes": 10898,
-      "sha256": "fac2bda0a325de38e0d667784173aca7372b9baf3f9e359a29ea64f5a2be90b6"
+      "blob": "3e00932933562a42d24a67d20497817bf297de5c",
+      "bytes": 11391,
+      "sha256": "9a3af572343471c351e94b647022ed9343a9c00612cc7c3f0d228ed2ea124b82"
     },
     {
       "path": "denovo/apps/web/src/screens/businesses/partnership-words.ts",
@@ -483,9 +483,9 @@
     {
       "path": "denovo/apps/web/test/business-orders.test.tsx",
       "mode": "100644",
-      "blob": "b801a7fe45d17c5abdf27ddde6a5b8025f09d1b7",
-      "bytes": 11712,
-      "sha256": "cdd7e0f69200331b72ff99643c39923220f4031f68919b8b8726fa9c3bd5ce3d"
+      "blob": "d05dd9db9724a823b9e8f42f4b7b3c5031ef04a9",
+      "bytes": 11734,
+      "sha256": "c960280588f9a05324319c3717e2687226acb58775bf1c033c8da5ddf72b7928"
     },
     {
       "path": "denovo/apps/web/test/business-sentences.ts",
@@ -560,9 +560,9 @@
     {
       "path": "denovo/apps/web/test/start-business.test.tsx",
       "mode": "100644",
-      "blob": "645db779426d76a90cdcd7b65e4ca2d06f8104dc",
-      "bytes": 18104,
-      "sha256": "dcc0d91eac3f2886d4a1fcb82a7d3a991b3bd55ef926f33eb9ba9c540515d97d"
+      "blob": "61641ca4908a7f4775fafbdc1edb3e44f428fef5",
+      "bytes": 18982,
+      "sha256": "42a3b3b1d87e9d8a67485a0e94d318d7166655373938ad20e6357813d2c2ac6d"
     },
     {
       "path": "denovo/packages/config/data/ui/add-ons.json",
@@ -609,9 +609,9 @@
     {
       "path": "denovo/packages/config/data/ui/launch-fields.json",
       "mode": "100644",
-      "blob": "fec430a95ef6062f965c42d1069bcda07e4fe5db",
-      "bytes": 47234,
-      "sha256": "a81261260febbd12a2346f1ae319e2b4f8bfef21cfbe9a81053fe94dcd81cccb"
+      "blob": "7a2b26959f0f7c8a4204a2e6388188f5151b2e0b",
+      "bytes": 47189,
+      "sha256": "e5edd7ccfb9f1f57aeb224fd9aecd68155105a2240afd62ffe7e9da82d2db99b"
     },
     {
       "path": "denovo/packages/config/data/ui/launch-terms.json",
@@ -1204,16 +1204,16 @@
     {
       "path": "denovo/packages/sim/test/launch-ahead.test.ts",
       "mode": "100644",
-      "blob": "2155a94364eab7ffb4aca322b0f938f5c08bfd03",
-      "bytes": 13793,
-      "sha256": "6019a65383b195dc315692f176f316f9d2e894dcf0a4218f0b2dda0256d71a9d"
+      "blob": "b9fe09ecfb635b8c7a59899d559df6b6e6e6237c",
+      "bytes": 15227,
+      "sha256": "6a0697b6dfe8731211123f34f1026b094283427f06a85aecd11430b0b91883e4"
     },
     {
       "path": "denovo/packages/sim/test/launch-terms-form.test.ts",
       "mode": "100644",
-      "blob": "7e8d3ae9875d3cc86fda8e36a09f90b1decb229e",
-      "bytes": 17612,
-      "sha256": "1c50047d57692696fc108fb7a6302943eee804fce145ecedb368aed695d41634"
+      "blob": "e571a38f56d9006fdef21a1044929ce30161e7ba",
+      "bytes": 19668,
+      "sha256": "5ec31f73cf32fcc040f1e02530f936837afffc1c9f6498d94c2a774d55fb53be"
     },
     {
       "path": "denovo/packages/sim/test/line-catalog.test.ts",
@@ -1225,9 +1225,9 @@
     {
       "path": "denovo/packages/sim/test/line-history.test.ts",
       "mode": "100644",
-      "blob": "e102c99e07383a162f18fb725cafa42c4043c3c6",
-      "bytes": 8960,
-      "sha256": "2acde8cf2020c9cfadc03ab017939307d7639197eaa96a3a20453dfa95ca4559"
+      "blob": "9bc0b45af9cb8000d84f43c26c2334f6ebe9f352",
+      "bytes": 10318,
+      "sha256": "315f3151f0e4a2bbfde66ce33e83449f0b33fa3c438e24daca1f86ee5768aa2e"
     },
     {
       "path": "denovo/packages/sim/test/partnerships.test.ts",
@@ -1253,9 +1253,9 @@
     {
       "path": "denovo/packages/sim/test/terms-in-force.test.ts",
       "mode": "100644",
-      "blob": "c2fccc5aea0c9632883755eb2007f99400999326",
-      "bytes": 11440,
-      "sha256": "c0e9f01e4bf02c33d8c955985d7909674b4f96071a1d20befafde695eee4fe3f"
+      "blob": "3cd8289e8ea999fe927f582299c818e9e4c35605",
+      "bytes": 11392,
+      "sha256": "5d61091c9d36cb69b005e314b57eb6adbee721e5d051a93636b98633aaa6bef2"
     },
     {
       "path": "denovo/packages/sim/test/withdraw-fixture.ts",
@@ -8577,7 +8577,8 @@
       "26 December 2026, coordinator: in run 51969267897 all 8,021 unit tests, 45 examples, 135 of 136 browser tests and the thirteen other steps of the chain passed, both pins of the standard game unmoved. The one browser test (businesses, finds a line by family) typed a word and pressed Enter in the same instant, before the list had moved to the option it typed; it now waits for that option, as the test of Performance does. It asks more than before, not less.",
       "26 December 2026, coordinator: in run 51970559319 the test mended before passed and another failed (launch, starts a business by its steps): the button to the next step is switched off while the terms of a way just chosen are drawn up, and a press then is lost. A fault of the screen: at the first step the button now stays on, since the next step says that the terms are being drawn up. Every browser test is then run twice on GitHub, to find any other that hangs on the pace of the machine.",
       "26 December 2026, coordinator, default within the owner's rule on the launch form (9): the yearly fee and the interest margin of the bank's own cards are held at the usual at the launch, since customers hardly answer to them. The weak answer of customers is a rule of the game, for Phase 12; part E2 keeps to the same rule on a running desk or says why not.",
-      "26 December 2026, the owner asked whether the way to the first commit can be made more efficient without impact on quality. The coordinator overlaps what does not depend on one another and drops no check: once correction round 1 is in, speed is measured first on the idle machine; then both rechecks, the fresh last word and the whole chain run at once on the same version, and part E10 is begun in a copy of its own; the records are written meanwhile. Whatever a recheck still changes is seen again by whoever it concerns, and the chain runs again on the final version."
+      "26 December 2026, the owner asked whether the way to the first commit can be made more efficient without impact on quality. The coordinator overlaps what does not depend on one another and drops no check: once correction round 1 is in, speed is measured first on the idle machine; then both rechecks, the fresh last word and the whole chain run at once on the same version, and part E10 is begun in a copy of its own; the records are written meanwhile. Whatever a recheck still changes is seen again by whoever it concerns, and the chain runs again on the final version.",
+      "26 December 2026, the owner asked whether the machine is stretched too thinly. Measured: yes, in processors (about ten runnable processes on four cores, some 60% of the time waiting), not in memory or disk. Two of the three builders are held to one process, the third to two; long measuring goes to GitHub's machines. While the rechecks run no builder works here: E10 is built in the first of the two extra sessions the owner allowed for part E, on its own machine, once the corrections are in."
     ],
     "assumptions": [],
     "reviewFindings": [
@@ -8601,10 +8602,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Correction round 1 in the main tree by three builders. Then, in this order: join and suite with CHAIN=yes; W13 and the timed game on the idle machine; at once both rechecks, a fresh last reviewer, and E10 in a side copy; records; commit"
+    "nextAction": "Correction round 1 in the main tree by three builders (one, one and two processes). Then: join, suite with CHAIN=yes; W13 and the timed game on the idle machine; then both rechecks and a fresh last reviewer here; E10 in the first extra session on its own temporary branch; records; commit"
   },
-  "parent": "3ebd7ada9e128b790b7e4b9230641a0db15fa5f3",
+  "parent": "56c258c1353a3d38ddba2c406a9031c0ac01a8e1",
   "event": "save",
-  "nonce": "c79e9cd5-8278-436d-aaa7-d6afa0c9cb67",
-  "recordedAt": "2026-12-26T16:34:03.619Z"
+  "nonce": "ce88ce31-f3d5-4dbb-84e6-7e8efe23656f",
+  "recordedAt": "2026-12-26T16:38:23.510Z"
 }

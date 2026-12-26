@@ -7,7 +7,7 @@ import { stormAssets } from '../../../packages/sim/bin/insurer-market';
 import { createForecastHost } from '../src/engine/host';
 import { monthNameAt, share } from '../src/figures';
 import { keepsText } from '../src/screens/businesses/catalog-words';
-import { AGENCY_PRODUCTS, boardText, factText, grantedText, hintText, rangeText, readTerm, readable, reachedText, suffixOf, takenFor, typed, type Launch } from '../src/screens/businesses/launch-words';
+import { AGENCY_PRODUCTS, boardText, factText, firstCapital, grantedText, hintText, rangeText, readTerm, readable, reachedText, suffixOf, takenFor, typed, type Launch } from '../src/screens/businesses/launch-words';
 import { OpeningOrders } from '../src/screens/businesses/Opening';
 import { Approvals, Review } from '../src/screens/businesses/StartBusiness';
 import { drawUp } from '../src/screens/businesses/TermFields';
@@ -89,10 +89,12 @@ describe('the terms of a launch in words', () => {
 
   it('keep what was proposed where a figure is wrong, and drop a change whose field has gone', () => {
     const terms = of('ownCards build');
-    const wrong = drawUp(terms, { 'route.producers': '0', 'issuing.policy.annual': '95' }, 10);
+    const wrong = drawUp(terms, { 'route.producers': '0', 'issuing.policy.line': '1.5' }, 10);
     expect(Object.keys(wrong.problems)).toEqual(['route.producers']);
     expect(wrong.terms.route).toEqual(terms.route);
-    expect(wrong.terms.issuing?.policy.annual).toBe(9500);
+    expect(wrong.terms.issuing?.policy.line).toBe(1.5);
+    // A yearly fee is not the player's to set: whatever a draft says of it is dropped.
+    expect(drawUp(terms, { 'issuing.policy.annual': '95' }, 10)).toEqual({ terms, problems: {} });
     const none = drawUp(terms, { 'issuing.policy.reward.kind': 'none', 'issuing.policy.reward.rate': '1.5' }, 10);
     expect(none).toMatchObject({ problems: {}, terms: { issuing: { policy: { reward: { kind: 'none' } } } } });
     expect(drawUp(terms, { 'issuing.policy.reward.rate': '1.5' }, 10).terms.issuing?.policy.reward).toEqual({ kind: 'cash', rate: 0.015 });
@@ -113,6 +115,15 @@ describe('the terms of a launch in words', () => {
     const given = (draft: BusinessTerms) => factsOf(draft).filter((fact) => fact.given).map((fact) => factText(fact, now));
     expect(given(two.terms)).toEqual(['Customers expected to follow the team: 40.', 'The old employer is expected to hold back 10% of those who would follow.', '20% of those who would follow are expected to stay where they are.']);
     expect(drawUp(terms, { 'route.portableClients': '900', 'route.attrition': '0' }, 10)).toEqual({ terms, problems: {} });
+  });
+
+  it('take a first capital of the least or more, and say what the least is', () => {
+    expect(firstCapital(null, 200_000_000, 10_000_000)).toEqual({ cents: 200_000_000 });
+    expect(firstCapital('$1,500,000.50', 200_000_000, 10_000_000)).toEqual({ cents: 150_000_050 });
+    expect(firstCapital('100,000', 200_000_000, 10_000_000)).toEqual({ cents: 10_000_000 });
+    for (const text of ['99,999.99', '10', '-5', '', 'a lot']) expect([text, firstCapital(text, 200_000_000, 10_000_000).problem]).toEqual([text, 'Enter $100,000 or more.']);
+    // A desk of the bank's own has none, and nothing is wrong with it.
+    expect(firstCapital(null, 0, 0)).toEqual({ cents: 0 });
   });
 
   it('name every product of an agency, and every page a remedy leads to', () => {

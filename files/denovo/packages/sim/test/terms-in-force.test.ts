@@ -31,7 +31,7 @@ const base = (() => {
 })();
 const { ids } = base;
 
-/** Its owner stops the desk from growing, so that its head keeps it closer than it is set. */
+/** Held by its supervisor, a bank’s department heads stop every desk from growing; run lean, its rule keeps fewer people than are set. */
 type Shape = 'as it is' | 'held' | 'lean';
 function played(staffing: ControlMode, shape: Shape): Uint8Array {
   const s = engine.load(base.bytes);
@@ -43,9 +43,9 @@ function played(staffing: ControlMode, shape: Shape): Uint8Array {
     b.play(s);
   }
   if (shape === 'held') {
-    s.enforcement.held = 'growth' as unknown as typeof s.enforcement.held;
+    s.enforcement.held = 1;
     b.play(s);
-    s.enforcement.held = 'growth' as unknown as typeof s.enforcement.held;
+    s.enforcement.held = 1;
   }
   return engine.save(s);
 }
