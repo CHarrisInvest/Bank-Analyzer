@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1202,
+  "sequence": 1203,
   "lock": {
     "id": "130ab93b2f18ab1f2b197e96e46d66fd035fe32b57210bdb3a0eebb4c19bdb4f",
     "started": "2026-12-26T06:13:20.031Z",
-    "heartbeat": "2026-12-26T09:30:49.318Z"
+    "heartbeat": "2026-12-26T09:35:01.513Z"
   },
   "base": "a6495dfd7da819d6c1111b7294f601475a7d0639",
-  "candidate": "4b3e87a29a7d9a14700598a19bccf919e6ece365",
+  "candidate": "7015129c81cffffbb93db2e4530c7679efc3f6a5",
   "files": [
     {
       "path": "denovo/apps/web/e2e/b1look.spec.ts",
@@ -147,23 +147,23 @@
     {
       "path": "denovo/apps/web/src/screens/businesses/Businesses.module.css",
       "mode": "100644",
-      "blob": "6f57a1b184910ca56d7fc6e7dac86977fe29b36d",
-      "bytes": 4087,
-      "sha256": "35985df09e4f447910cf09a7eedd2526dd054d630658c1d0c84851093fdbb2c0"
+      "blob": "608127d1dc51b8fd24450de2f5168686016b6936",
+      "bytes": 3823,
+      "sha256": "b53c7ab4daa57a5a284d6e0eac01d371cbc7d0d3adb14a12108c9af00c6372aa"
     },
     {
       "path": "denovo/apps/web/src/screens/businesses/Catalog.tsx",
       "mode": "100644",
-      "blob": "cf2c6d99737f5d84ea02c3f0e4c5b38268206bea",
-      "bytes": 10424,
-      "sha256": "a9c6fe09451d8a1487dd80c7bfa03ae1992e00c716e42ac21628c3fd9fdf8bc9"
+      "blob": "bc9093b72fdca61e633c551587507faf37d632df",
+      "bytes": 10057,
+      "sha256": "6b2c9cb4f05c7a34e82c46348d9ebe6a9bc0510253ec7dc1260dbcf7d876eb73"
     },
     {
       "path": "denovo/apps/web/src/screens/businesses/LineDetail.tsx",
       "mode": "100644",
-      "blob": "d67ecd2c1c98a1193e3f33f7e7d500d2504a26db",
-      "bytes": 10050,
-      "sha256": "785bc355a586c785d5201395a0ddbbcb73b14782bc4801fe591262f5509f023d"
+      "blob": "b2cb77d05e308beeacaaa7bc185d665c7d5c37be",
+      "bytes": 10149,
+      "sha256": "30861ba88a4de67215d14d50b9ac8b02e9aaf973b3583072dbcc15a2a5e8635e"
     },
     {
       "path": "denovo/apps/web/src/screens/businesses/OpensWith.tsx",
@@ -220,6 +220,13 @@
       "blob": "7a7871fdbab9ae1b87fac36343c1036651017a3f",
       "bytes": 2015,
       "sha256": "f68660ceff634c57f01625ca56c3c75b2e0e4741ae38020e359ee74d56a10909"
+    },
+    {
+      "path": "denovo/apps/web/test/business-catalog.test.tsx",
+      "mode": "100644",
+      "blob": "b04a764116d38848b5ffc4f79962bb71449731d6",
+      "bytes": 8018,
+      "sha256": "7a2017d5894016886fc5721203bf6a5998ae13184ffd1fd8d4c15e7b329b5a21"
     },
     {
       "path": "denovo/apps/web/test/business-effect.test.tsx",
@@ -346,6 +353,13 @@
       "blob": "1dafcb1f2523f2e1e63c62ce1ac3fdf88977ab62",
       "bytes": 4496,
       "sha256": "866123657891210c046c90d5de5e4dcc230a3e7458be3ac9d731fd2717c6a689"
+    },
+    {
+      "path": "denovo/packages/config/test/business-catalog-ui.test.ts",
+      "mode": "100644",
+      "blob": "77ceab60a213627cb7009e0efa7fd28b5487a441",
+      "bytes": 3952,
+      "sha256": "ea3a69012388cca082f3f53df7048fab9fbe68d1f5968d7212f765126ab537a9"
     },
     {
       "path": "denovo/packages/config/test/businesses-ui.test.ts",
@@ -563,6 +577,13 @@
       "blob": "138530bac1b8513af50edf4c13bf8c808fa907e8",
       "bytes": 4510,
       "sha256": "b570766f2b6738b27403c687cbb20212d6952d75df8e5bd1f009bde35e0f20fe"
+    },
+    {
+      "path": "denovo/packages/sim/test/line-catalog.test.ts",
+      "mode": "100644",
+      "blob": "4bee1dfd2f0e9fb4fd3a75db562bb3883db8bc89",
+      "bytes": 16465,
+      "sha256": "306941d6afa587b7eeaa72afc9f8ba37057228b9fc1519b2dc040092d7878f89"
     }
   ],
   "evidence": [
@@ -7400,8 +7421,8 @@
     "ciCheck": null,
     "nextAction": "Unit A2 built and read by the coordinator; its checks run on GitHub. Build unit B1 (the catalog) from s35-brief-B1.md, with a fresh builder"
   },
-  "parent": "9fd085d7ccec4554566e00e89adefe5aad11f6f8",
+  "parent": "54e540b12f1704fbb36b179fa9d13a053b2ba3e9",
   "event": "save",
-  "nonce": "6c0afba9-44ee-43bc-9c3c-625f2dcbb401",
-  "recordedAt": "2026-12-26T09:30:49.318Z"
+  "nonce": "2741a7e6-730a-4625-a7b7-bd4a02e01b21",
+  "recordedAt": "2026-12-26T09:35:01.513Z"
 }

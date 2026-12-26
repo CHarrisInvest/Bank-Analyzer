@@ -2,10 +2,8 @@
 import { businessCatalogUi, businessesUi } from '@denovo/config';
 import type { CatalogLine, LineCatalog, MonthRef, WayStudy } from '@denovo/sim';
 import { Button, Figure, Figures, Panel } from '@denovo/ui';
-import type { ReactNode } from 'react';
 import type { Stop } from '../../business-words';
 import { NOTED } from '../../components/noted';
-import { TableScroll } from '../../components/TableScroll';
 import { monthNameAt } from '../../figures';
 import table from '../decision-table.module.css';
 import styles from './Businesses.module.css';
@@ -79,40 +77,40 @@ function Approvals({ line, view }: DetailProps) {
   const slowest = Math.max(0, ...reviews.map((review) => review.months));
   return (
     <div className={styles.block}>
-      <TableScroll label="Approvals">
-      <table className={table.table}>
-        <caption className={styles.caption}>Who must approve it</caption>
-        <thead>
-          <tr>
-            <th scope="col">Approval</th>
-            <th scope="col" className={table.num}>
-              Takes
-            </th>
-            <th scope="col" className={table.num}>
-              Filing costs
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <th scope="row" className={table.wrap}>
-              The board of its owner
-            </th>
-            <td className={table.num}>As it is signed</td>
-            <td className={table.num}>Nothing</td>
-          </tr>
-          {reviews.map(({ what, months, cost }) => (
-            <tr key={what}>
-              <th scope="row" className={table.wrap}>
-                {what}
+      <div className={table.scroll}>
+        <table className={table.table}>
+          <caption className={styles.caption}>Who must approve it</caption>
+          <thead>
+            <tr>
+              <th scope="col">Approval</th>
+              <th scope="col" className={table.num}>
+                Takes
               </th>
-              <td className={table.num}>{monthsText(months)}</td>
-              <td className={table.num}>{cost > 0 ? dollars(cost) : 'Nothing'}</td>
+              <th scope="col" className={table.num}>
+                Filing costs
+              </th>
             </tr>
-          ))}
-        </tbody>
-      </table>
-      </TableScroll>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row" className={table.wrap}>
+                The board of its owner
+              </th>
+              <td className={table.num}>As it is signed</td>
+              <td className={table.num}>Nothing</td>
+            </tr>
+            {reviews.map(({ what, months, cost }) => (
+              <tr key={what}>
+                <th scope="row" className={table.wrap}>
+                  {what}
+                </th>
+                <td className={table.num}>{monthsText(months)}</td>
+                <td className={table.num}>{cost > 0 ? dollars(cost) : 'Nothing'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
       <p className={table.muted}>
         {reviews.length > 1 ? `The reviews run side by side: ${monthsText(slowest)} in all. ` : ''}
         {`Setting it up begins ${reviews.length > 0 ? 'once they are answered' : 'as it is filed'}.`}
@@ -138,7 +136,7 @@ function Ways({ profile, line, studies, now, view }: DetailProps) {
   const capital = ways.some((way) => way.capital > 0);
   const studied = (mode: string) => studies?.find((study) => study.mode === mode);
   /** A row of what the studies say, way by way. */
-  const reached = (label: ReactNode, says: (study: WayStudy) => readonly string[]) => (
+  const reached = (label: string, says: (study: WayStudy) => readonly string[]) => (
     <tr>
       <th scope="row" className={table.wrap}>
         {label}
@@ -166,43 +164,44 @@ function Ways({ profile, line, studies, now, view }: DetailProps) {
   const alone = ways.map((way) => ({ way, stops: stopsOfWay(line, way) })).filter(({ stops }) => stops.length > 0);
   return (
     <div className={styles.block}>
-      <TableScroll label="Ways to start">
-      <table className={`${table.table} ${styles.ways}`} aria-busy={studies === null}>
-        <caption className={styles.caption}>Ways to start</caption>
-        <thead>
-          <tr>
-            <td />
-            {ways.map((way) => (
-              <th key={way.mode} scope="col">
-                {routes[way.mode]}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {row('Now', (way) => [way.open ? (way.proposal ? 'As a proposal' : 'Open') : 'Closed'])}
-          {row('To set it up', (way) => [dollars(way.setup)])}
-          {capital ? row('Kept in the company', (way) => [dollars(way.capital)]) : null}
-          {row('Share the bank keeps', (way) => [keepsText(line.id, way)])}
-          {row('People', (way) => [teamText(way)])}
-          {row('Opens in', (way) => (way.proposal ? ['It does not close'] : [monthsText(way.months), monthNameAt(now, view.month + way.months)]))}
-          {studies?.length === 0 ? null : (
-            <>
-              {reached(
-                <>
-                  Covers its costs at
-                  {measured ? <span className={styles.unit}>{measureText(measured)}</span> : null}
-                </>,
-                (study) => at(study, 'usual'),
-              )}
-              {reached('In a bad year, at', (study) => at(study, 'adverse'))}
-              {reached('The most it can carry', (study) => volumeText(study.measure, study.usual.most))}
-              {studies?.some((study) => study.usual.here) ? reached('What this bank could bring it today', (study) => (study.usual.here ? volumeText(study.measure, study.usual.here) : ['Not known'])) : null}
-            </>
-          )}
-        </tbody>
-      </table>
-      </TableScroll>
+      <div className={table.scroll}>
+        <table className={`${table.table} ${styles.ways}`} aria-busy={studies === null}>
+          <caption className={styles.caption}>Ways to start</caption>
+          <thead>
+            <tr>
+              <td />
+              {ways.map((way) => (
+                <th key={way.mode} scope="col">
+                  {routes[way.mode]}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {row('Now', (way) => [way.open ? (way.proposal ? 'As a proposal' : 'Open') : 'Closed'])}
+            {row('To set it up', (way) => [dollars(way.setup)])}
+            {capital ? row('Kept in the company', (way) => [dollars(way.capital)]) : null}
+            {row('Share the bank keeps', (way) => [keepsText(line.id, way)])}
+            {row('People', (way) => [teamText(way)])}
+            {row('Opens in', (way) => (way.proposal ? ['It does not close'] : [monthsText(way.months), monthNameAt(now, view.month + way.months)]))}
+            {studies?.length === 0 ? null : (
+              <>
+                {measured ? (
+                  <tr>
+                    <th scope="rowgroup" colSpan={ways.length + 1} className={styles.measured}>
+                      {`Its size, in ${measureText(measured)}`}
+                    </th>
+                  </tr>
+                ) : null}
+                {reached('Covers its costs at', (study) => at(study, 'usual'))}
+                {reached('In a bad year, at', (study) => at(study, 'adverse'))}
+                {reached('The most it can carry', (study) => volumeText(study.measure, study.usual.most))}
+                {studies?.some((study) => study.usual.here) ? reached('What this bank could bring it today', (study) => (study.usual.here ? volumeText(study.measure, study.usual.here) : ['Not known'])) : null}
+              </>
+            )}
+          </tbody>
+        </table>
+      </div>
       <p className={table.muted}>{studies?.length === 0 ? basis.unknown : `${studies?.some((study) => study.common) ? basis.common : basis.own} ${basis.adverse}`}</p>
       {alone.map(({ way, stops }) => (
         <div key={way.mode}>

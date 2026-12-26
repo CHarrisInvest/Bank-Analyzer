@@ -11,7 +11,7 @@
 }
 
 .catalog .name {
-  width: 38%;
+  width: 48%;
 }
 
 .catalog tbody th {
@@ -140,15 +140,6 @@
   width: 5.5em;
 }
 
-.catalog .waysIn {
-  color: var(--ink-muted);
-  font-size: var(--text-legend);
-}
-
-.catalog .waysIn:empty {
-  background: var(--surface-2);
-}
-
 .block {
   display: grid;
   gap: var(--space-4);
@@ -185,17 +176,17 @@
   vertical-align: top;
 }
 
-.said,
-.unit {
+.said {
   display: block;
 }
 
-.said + .said,
-.unit {
+.said + .said {
   color: var(--ink-muted);
 }
 
-.unit {
+/* What the figures of the rows under it are counted in. */
+.ways tbody .measured {
+  color: var(--ink-muted);
   font-weight: 400;
 }
 
@@ -216,17 +207,6 @@
 
 .books th {
   white-space: normal;
-}
-
-/* Beside the detail there is room for four columns: the ways into a line are told there. */
-@container (max-width: 70em) {
-  .catalog .waysIn {
-    display: none;
-  }
-
-  .catalog .name {
-    width: 48%;
-  }
 }
 
 /* On a narrow screen, or with large text, the line chosen stands over the list. */

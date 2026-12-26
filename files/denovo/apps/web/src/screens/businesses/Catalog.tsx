@@ -12,7 +12,7 @@ import { ALL, NO_FILTERS, ownerText, shownLines, standingIn, type Filters } from
 import { LineDetail } from './LineDetail';
 import { catalogPath, lineName, pageLink, stageOf, type Business, type BusinessesView, type Line } from './words';
 
-const { families, lines, owners, routes } = businessesUi;
+const { families, lines, owners } = businessesUi;
 
 /** Brings a row to the middle of the panel it scrolls in, and moves nothing round that panel: `scrollIntoView` would shift the shell too. */
 function center(row: HTMLElement) {
@@ -48,11 +48,6 @@ function Row({ line, state, own, chosen, asked, onChoose }: RowProps) {
         <span className={styles.what}>{lines[line.id]?.what}</span>
       </th>
       <td className={table.prose}>{ownerText(line)}</td>
-      <td className={cx(table.prose, styles.waysIn)}>
-        {line.modes.map((mode) => (
-          <div key={mode}>{routes[mode]}</div>
-        ))}
-      </td>
       <td className={table.prose}>{own ? 'Entered' : state?.open ? 'Yes' : 'No'}</td>
       <td className={table.prose}>
         {own ? (
@@ -102,12 +97,15 @@ function Lines({ view, catalog, asked, now }: { readonly view: BusinessesView; r
   const chosen = asked !== null && ids.includes(asked) ? asked : (ids[0] ?? null);
   const studied = useView(async (engine) => (chosen ? { line: chosen, ways: await engine.businessStudies(chosen) } : null), [chosen]);
   const beside = useRef<HTMLDivElement>(null);
+  // Another line is read from its beginning.
+  useEffect(() => {
+    if (beside.current) beside.current.scrollTop = 0;
+  }, [chosen]);
   const choose = (line: string) => {
     picked.current = line;
     setLed(null);
     void navigate({ to: catalogPath, search: { line }, replace: true });
     beside.current?.focus({ preventScroll: true });
-    beside.current?.scrollTo?.({ top: 0 });
   };
   const profile = chosen ? profiles.get(chosen) : undefined;
   const state = chosen ? states.get(chosen) : undefined;
@@ -131,11 +129,8 @@ function Lines({ view, catalog, asked, now }: { readonly view: BusinessesView; r
                     Business
                   </th>
                   <th scope="col">Who owns it</th>
-                  <th scope="col" className={styles.waysIn}>
-                    Ways into it
-                  </th>
                   <th scope="col" className={styles.open}>
-                    Open to it now
+                    Open now
                   </th>
                   <th scope="col">What the bank has</th>
                 </tr>
@@ -146,8 +141,6 @@ function Lines({ view, catalog, asked, now }: { readonly view: BusinessesView; r
                     <th scope="rowgroup" colSpan={4}>
                       {family.name}
                     </th>
-                    {/* The column of the ways goes on a narrower screen, and its place in this row with it. */}
-                    <td className={styles.waysIn} />
                   </tr>
                   {family.lines.map((id) => {
                     const line = profiles.get(id);
