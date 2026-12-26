@@ -14,7 +14,7 @@ export const clientsUiSchema = versioned(1, {
   flows: each(figure, ...FLOW_FIGURES),
   figures: each(figure, ...CLIENT_FIGURES),
   /** `{cost}`, `{each}` and `{clients}`; what the coming month would make of it, `{month}`; and why it would come to nothing. */
-  handing: act.extend({ pays: sentence.includes('{cost}').includes('{each}').includes('{clients}'), policies: sentence.includes('{cost}').includes('{each}').includes('{clients}'), free: sentence, goes: sentence.includes('{month}'), stays: sentence.includes('{month}'), because: keyed('people', 'systems', 'cash'), states: sentence, successor: sentence }),
+  handing: act.extend({ pays: sentence.includes('{cost}').includes('{each}').includes('{clients}'), policies: sentence.includes('{cost}').includes('{each}').includes('{clients}'), free: sentence, goes: sentence.includes('{month}'), stays: sentence.includes('{month}'), because: keyed('people', 'systems', 'agency', 'cash'), states: sentence, successor: sentence }),
   topics: topics('handing'),
 });
 export const clientsUiFrom = (config: BankConfig, source: unknown = raw) => readWords('clients', clientsUiSchema, source, config);

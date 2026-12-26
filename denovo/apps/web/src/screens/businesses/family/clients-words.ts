@@ -26,13 +26,14 @@ export function flowRows({ last, year }: { readonly last: AssetFlows; readonly y
 }
 
 const add = (rows: readonly ClientMonth[], key: Exclude<keyof ClientMonth, 'month'>): number => rows.reduce((sum, row) => sum + row[key], 0);
-/** The desk's figures over its last month and its last twelve: income less costs, line by line. */
-export function monthRows(months: readonly ClientMonth[]): FamilyFigure[] {
+export type FigureWords = Partial<typeof words.figures>;
+/** The desk's figures over its last month and its last twelve: income less costs, line by line, in the words of `figures`. */
+export function monthRows(months: readonly ClientMonth[], figures: FigureWords = words.figures): FamilyFigure[] {
   const last = months.slice(-1), year = months.slice(-12), lends = year.some((m) => m.lending !== 0), costs = ['people', 'office', 'work'];
   if (last.length === 0) return [];
   return CLIENT_FIGURES.filter((key) => key !== 'lending' || lends).map((key) => {
     const count = key === 'clients' || key === 'won' || key === 'lost', text = (rows: readonly ClientMonth[]) => (key === 'clients' ? clientsText(rows.at(-1)?.clients ?? 0) : count ? clientsText(add(rows, key)) : short((costs.includes(key) ? -1 : 1) * add(rows, key) || 0));
-    return { id: key, name: words.figures[key].name, how: words.figures[key].how, last: text(last), year: text(year), ...(key === 'result' ? { sum: true } : {}) };
+    return { id: key, ...(figures[key] ?? words.figures[key]), last: text(last), year: text(year), ...(key === 'result' ? { sum: true } : {}) };
   });
 }
 export const spanText = (months: readonly ClientMonth[]): string => (months.length >= 12 ? 'Last 12 months' : `Its ${String(months.length)} ${months.length === 1 ? 'month' : 'months'}`);
@@ -47,12 +48,12 @@ export function breakEvenText(row: BreakEvenRow | undefined): string | null {
 /** What handing its clients on costs. */
 export const paysText = ({ key, cost, each, clients }: Handing): string => (clients > 0 ? words.handing[key === 'agencyTransfer' ? 'policies' : 'pays'].replace('{cost}', dollars(cost)).replace('{each}', dollars(each)).replace('{clients}', clientsText(Math.ceil(clients))) : words.handing.free);
 /** What the coming month would make of the order, as `monthAhead` plays it: whether the clients go, or why they stay. */
-export function goesText(ahead: MonthAhead | null, now: MonthRef): { readonly says: string; readonly goes: boolean } | null {
+export function goesText(ahead: MonthAhead | null, now: MonthRef, agency = false): { readonly says: string; readonly goes: boolean } | null {
   const h = ahead?.month?.service;
   if (!h || h.month !== now.period) return null;
   const month = monthNameAt(now, now.period), { goes, stays, because } = words.handing;
   if (h.handoff) return { says: goes.replace('{month}', month), goes: true };
-  return { says: `${stays.replace('{month}', month)}${because[!h.staffing ? 'people' : !h.operational ? 'systems' : 'cash']}`, goes: false };
+  return { says: `${stays.replace('{month}', month)}${because[!h.staffing ? 'people' : !h.operational ? (agency ? 'agency' : 'systems') : 'cash']}`, goes: false };
 }
 /** Who could take them over: invented companies of one kind, each named by a number, but for the one they are with. */
 export const successors = (kind: string, but: string | null = null): readonly string[] => Array.from({ length: 5 }, (_, i) => `${kind} ${String(i + 1)}`).filter((name) => name !== (but && companyName(but)));

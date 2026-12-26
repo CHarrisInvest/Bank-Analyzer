@@ -16,6 +16,8 @@ export const agencyUiSchema = versioned(1, {
   prices: sentence.includes('{price}'),
   insurers: keyed('first', 'second', 'own', 'until', 'ended', 'standing', 'down'),
   premium: each(figure, ...PREMIUM_FIGURES),
+  /** The lines of its months, in its own words: as those of the other client desks, but that it lends nothing. */
+  figures: each(figure, 'clients', 'won', 'lost', 'billed', 'kept', 'people', 'office', 'work', 'result'),
   classes: keyed('casualty', 'life', 'health', 'credit', 'contract'),
   license: z.strictObject({ runs: sentence, ran: sentence, filed: sentence, granted: sentence, refused: sentence, bars: keyed('valid', 'working', 'waiting', 'refused', 'insurer', 'busy', 'barred'), asks: sentence, after: sentence }),
   orders: z.strictObject({ license: act }),

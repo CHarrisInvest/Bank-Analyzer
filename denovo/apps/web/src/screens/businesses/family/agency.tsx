@@ -139,7 +139,7 @@ export function AgencyPanels({ business, now }: FamilyProps) {
           <FigureTable label="What moved its premium" last={monthNameAt(now, last.month)} year={spanText(months)} rows={premiumRows(flows)} />
         </Panel>
       ) : null}
-      <Months business={business.id} months={months} over={over} now={now} />
+      <Months business={business.id} months={months} over={over} now={now} figures={words.figures} />
       {over ? null : (
         <Panel title="Its license, its customers and its agreement">
           <Figures className={NOTED}>

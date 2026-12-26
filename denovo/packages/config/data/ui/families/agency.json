@@ -13,7 +13,7 @@
       { "title": "Its insurers", "says": "Their appointments cannot be renewed. When the last one ends the agency takes nothing new. Where one fails, its policies end and what it owed is lost; a second insurer takes the renewals." },
       { "title": "Its costs", "says": "Supervision costs {cents:agency.oversight} a month, a claim {cents:agency.claimCost} to see to and a complaint {cents:agency.complaintCost}." },
       { "title": "How many it can serve", "says": "Each person who sells carries {count:service.pools.insurance.capacity} policies of {dollars:service.pools.insurance.unit} of yearly premium. Work beyond that waits, customers complain, and nobody new is taken while it does." },
-      { "title": "Closing it", "says": "Closing stops new policies and renewals: each ends with its year. An order can hand all of them to another agency at once, when insurers owe it nothing." }
+      { "title": "Closing it", "says": "Closing stops new policies and renewals: each ends with its year. An order can hand all of them to another agency at once, while its license runs and insurers owe it nothing." }
     ],
     "tied": [
       { "title": "The work", "says": "The agency offers borrowers of the bank cover that pays their loan if they die or cannot work, or that cancels the debt. It is never a condition of a loan." },
@@ -38,6 +38,17 @@
     "ended": "Ended in {month}",
     "standing": "Until its own order ends it",
     "down": "It has failed or is down, and takes nothing new"
+  },
+  "figures": {
+    "clients": { "name": "Policies", "how": "In force at the end of the month. A part of one stands for one that is on the way." },
+    "won": { "name": "Policies sold", "how": "New ones of the month, renewals left out." },
+    "lost": { "name": "Policies gone", "how": "Ended early, not renewed, or handed to a successor." },
+    "billed": { "name": "Commission from insurers", "how": "Their part of the premium for what was sold and renewed, an outside agency’s share in it." },
+    "kept": { "name": "Income", "how": "The business’s own part of that, less commission given back and what insurers never paid." },
+    "people": { "name": "Pay", "how": "Salaries, severance, and the part of the commission that goes to those who sell." },
+    "office": { "name": "Systems and supervision", "how": "Paid whatever is sold: systems, supervision and filings, and of a company its platform. The platform the bank’s own lines share is with the common costs." },
+    "work": { "name": "Serving and winning customers", "how": "Looking after each policy, its claims and its complaints, and what is paid for customers sent by others." },
+    "result": { "name": "Left before tax", "how": "Income less the costs above. The bank’s common costs, advertising, and what its customers’ loans and deposits earn the bank are on Performance." }
   },
   "premium": {
     "opening": { "name": "Yearly premium at the start", "how": "Of all policies in force as the span began." },

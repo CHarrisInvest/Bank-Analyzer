@@ -47,7 +47,7 @@ describe('an agency in words', () => {
       const now = monthOf(s), view = need(engine.familyView(s, 1)) as AgencyView, { license } = view, b = need(s.businesses.cases[0]);
       plain(textOf(renderToStaticMarkup(<><Policies view={view} /><Insurers view={view} now={now} /></>)));
       if (view.flows) plain(words(premiumRows(view.flows)));
-      plain(words(monthRows(view.months)));
+      plain(words(monthRows(view.months, agencyUi.figures)));
       for (const text of [licenseText(license, now, b.status === 'suspended'), licenseBar(license, now) ?? '', ...licenseTexts(license, 3, now), volumeText(view.volume), paysText(view.handing), ...(view.score ? [scoreText(view.score)] : [])]) plain(text);
       said.add(license.why ?? 'open');
       if (license.open) sign(s, { business: { action: 'relicense', id: 1, month: now.period, evidence: license.evidence as never } });
