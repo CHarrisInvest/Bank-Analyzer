@@ -2,21 +2,21 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1237,
+  "sequence": 1238,
   "lock": {
     "id": "130ab93b2f18ab1f2b197e96e46d66fd035fe32b57210bdb3a0eebb4c19bdb4f",
     "started": "2026-12-26T06:13:20.031Z",
-    "heartbeat": "2026-12-26T12:12:40.035Z"
+    "heartbeat": "2026-12-26T12:16:56.954Z"
   },
   "base": "a6495dfd7da819d6c1111b7294f601475a7d0639",
-  "candidate": "62aa7a49f6a4d6c65afab72fd6870c70d7f30904",
+  "candidate": "820cd05040e64f0ea0c357a545edb3d2b43e6b59",
   "files": [
     {
       "path": "denovo/apps/web/e2e/active-businesses.spec.ts",
       "mode": "100644",
-      "blob": "5a74342f0c80ee153d7399a91f09b5e600fed726",
-      "bytes": 17794,
-      "sha256": "6581e4f1f771f04fe0a6de65498d1e00eab2af0e1d77dd950366af0cef609f4e"
+      "blob": "7da54b3d0c93c0a878672593655e078705dcfb0d",
+      "bytes": 17819,
+      "sha256": "a6099a9138949b25e0a2e54cb69f375e71eabcc0972c81d1bb5829223673f67d"
     },
     {
       "path": "denovo/apps/web/e2e/business-saves.ts",
@@ -45,6 +45,13 @@
       "blob": "3960b7a29d3ddd16ecf208d5fce786aa14d27274",
       "bytes": 13814,
       "sha256": "a6da50fffc3ff90c4ffe72b58442dcb12005b7f5439f372e17bc200015aa8963"
+    },
+    {
+      "path": "denovo/apps/web/e2e/zz-look.spec.ts",
+      "mode": "100644",
+      "blob": "a98f697465a9aeb4da7acac85808549249ef0715",
+      "bytes": 2524,
+      "sha256": "5563e4c22ef6633e1f578a523a2551d3d68f96d87040a6750fb95a0d6fa73cd1"
     },
     {
       "path": "denovo/apps/web/src/business-words.ts",
@@ -98,9 +105,9 @@
     {
       "path": "denovo/apps/web/src/components/OrderProjection.tsx",
       "mode": "100644",
-      "blob": "26645e9a25a8fe8422524cdf7e2fbc18d586ded0",
-      "bytes": 2301,
-      "sha256": "010dfde92365c2707c5b2b48f8a56a682655d50b63253dbde94261d76a68e4a6"
+      "blob": "b13524abeb26b2686597172ea4a4e9f7c920ec2c",
+      "bytes": 2307,
+      "sha256": "e75f2594ad8906ec6e25f8f349ea00cca4cce3a285a0b197709b8e0bd4bb2de2"
     },
     {
       "path": "denovo/apps/web/src/components/SignedOrders.module.css",
@@ -175,16 +182,16 @@
     {
       "path": "denovo/apps/web/src/screens/businesses/ActiveBusinesses.tsx",
       "mode": "100644",
-      "blob": "291ea0d6a02b19e88c21e2050324a002b3ee9182",
-      "bytes": 17649,
-      "sha256": "1b6f41311f0db14bec90adcf31368473cd422f2f7ff4d52780766b586ab4de8b"
+      "blob": "aee0fd6709c04b7d9d378fe9a63b287f79854cf2",
+      "bytes": 17669,
+      "sha256": "ac7a290579ae66a391039c48925f042b2ecbab3ce0143e7c5c33fc003917451a"
     },
     {
       "path": "denovo/apps/web/src/screens/businesses/BusinessPage.tsx",
       "mode": "100644",
-      "blob": "01c5daf25293ccda6459b588dc88b665ef5c9ad8",
-      "bytes": 8816,
-      "sha256": "0c4ffa139d45b270dbceae80854ebfe61114d58e9080cc747c62c3ce266a5001"
+      "blob": "c8fa2c79519ca3bc33a21f8d3e22f169dba2d19f",
+      "bytes": 8854,
+      "sha256": "796ba7cd5a624f421585f672f4faada9096ea08ebb7b29379b8e9b146320e5bb"
     },
     {
       "path": "denovo/apps/web/src/screens/businesses/Businesses.module.css",
@@ -217,9 +224,9 @@
     {
       "path": "denovo/apps/web/src/screens/businesses/Opening.tsx",
       "mode": "100644",
-      "blob": "e164276c7fb1839d15451242a11e15f7b21e880e",
-      "bytes": 8349,
-      "sha256": "61dde020dedae30cef0d59d20d3a0acfb20b82f93f06e24697525e9aee6fcbfa"
+      "blob": "c4d54d258f97059682ee88867dfb08824ab83854",
+      "bytes": 8405,
+      "sha256": "dfedeef4801d59b4163025b58eda21776564834827c5b14fb709a529987e9671"
     },
     {
       "path": "denovo/apps/web/src/screens/businesses/OpensWith.tsx",
@@ -7792,8 +7799,8 @@
     "ciCheck": null,
     "nextAction": "Unit B2 built (B2a the withdrawal, being mended after its early review in side copy review-b2a; B2b the launch). Build B3 from s35-brief-B3.md; land review-b2a when its builder is ready, then recheck by the reviewer"
   },
-  "parent": "8eb655eabeb0d91cfd5e5c161bcfd657dc9fbb71",
+  "parent": "a2baa5c0859db8bc7908855816471b5f7157d53d",
   "event": "save",
-  "nonce": "78b9cabf-037e-4a47-a07d-d15df8a4c4e4",
-  "recordedAt": "2026-12-26T12:12:40.035Z"
+  "nonce": "706a6983-12c7-4e41-9b40-fa9430429bed",
+  "recordedAt": "2026-12-26T12:16:56.954Z"
 }

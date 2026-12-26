@@ -168,7 +168,7 @@ export function ChangePlan({ lines }: { readonly lines: readonly ChangedLine[] }
               <th scope="row" className={table.lead}>
                 {lineName(line)}
               </th>
-              <td className={table.prose}>
+              <td className={cx(table.prose, table.controls)}>
                 {changes.map((change) => (
                   <span key={change.what} className={styles.changing}>
                     {changeText(change)}

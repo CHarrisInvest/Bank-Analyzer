@@ -36,9 +36,9 @@ export function OrderProjection({ impact }: { readonly impact: Impact }) {
           <p role="status">
             {`Over the next ${view.months} ${view.months === 1 ? 'month' : 'months'} the bank’s net income changes by `}
             <span className={styles.whole}>{formatMoney(view.netIncome, { signed: true })}</span>
-            {`, and it holds `}
+            {` and its deposits at the end by `}
             <span className={styles.whole}>{formatMoney(view.deposits, { signed: true })}</span>
-            {` of deposits against leaving things as they are.`}
+            {`, against leaving things as they are.`}
           </p>
           {impact.businesses ? <BusinessEffect impact={impact.businesses} /> : null}
         </>

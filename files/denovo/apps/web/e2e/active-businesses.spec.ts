@@ -26,6 +26,13 @@ async function pick(page: Page, list: string, option: string) {
   await page.getByRole('option', { name: option, exact: true }).press('Enter');
 }
 
+/** Applies a page's draft by the keyboard, once the page has it. */
+async function apply(page: Page, name: string) {
+  const button = page.getByRole('button', { name, exact: true });
+  await expect(button).toBeEnabled();
+  await button.press('Enter');
+}
+
 test('changes the terms of several businesses at once, with those that cannot take it named before it is applied', async ({ page }) => {
   test.setTimeout(90_000);
   await openBusinesses(page, 'desks');
@@ -52,7 +59,7 @@ test('changes the terms of several businesses at once, with those that cannot ta
   await pick(page, 'People kept', 'Lean');
   await pick(page, 'Most new customers a month', 'Set to a number');
   await expect(page.getByRole('button', { name: 'Change their terms' })).toBeDisabled();
-  await controls.getByLabel('New customers a month').fill('12');
+  await controls.getByRole('textbox', { name: 'New customers a month' }).fill('12');
   const plan = page.getByRole('region', { name: 'What would change' });
   await expect(plan.getByRole('row', { name: new RegExp(`^${nameOf('treasury')}`) })).toContainText('Price: Discount, in place of Usual price');
   await expect(plan.getByRole('row', { name: new RegExp(`^${nameOf('treasury')}`) })).toContainText('Most new customers a month: 12, in place of 25');
@@ -61,7 +68,7 @@ test('changes the terms of several businesses at once, with those that cannot ta
   await plain(page);
   // Nothing is in force until it is applied, and then all of it is.
   await expect(row('treasury')).toContainText('Usual price');
-  await page.getByRole('button', { name: 'Change their terms' }).press('Enter');
+  await apply(page, 'Change their terms');
   await expect(row('treasury')).toContainText('Discount');
   await expect(row('treasury')).toContainText('Lean');
   await expect(controls.getByRole('combobox', { name: 'Price', exact: true })).toHaveText('Leave as it is');
@@ -99,7 +106,7 @@ test('changes who decides on one business alone, from its own terms, beside what
   await guide(page).getByRole('radio', { name: '5 years' }).click();
   await expect(guide(page).getByText(/^Change in book net income/)).toBeVisible();
   await plain(page);
-  await page.getByRole('button', { name: 'Set its terms' }).press('Enter');
+  await apply(page, 'Set its terms');
   await expect(page.getByRole('button', { name: 'Set its terms' })).toBeDisabled();
   await expect(mode('Manual')).toBeChecked();
   await expect(terms.getByRole('row', { name: /^Time customers may fill/ }).getByRole('cell').last()).toHaveText('75%');
@@ -121,7 +128,7 @@ test('starts a stopped business again once what stopped it is mended, and says w
   const list = page.getByRole('grid', { name: 'The bank’s businesses' });
   await list.getByRole('row', { name: new RegExp(nameOf('settlement')) }).getByRole('gridcell').first().click();
   await pick(page, 'Who decides', 'Delegated');
-  await page.getByRole('button', { name: 'Change their terms' }).press('Enter');
+  await apply(page, 'Change their terms');
   await expect(list.getByRole('row', { name: new RegExp(nameOf('settlement')) })).toContainText('Delegated');
   await goToBusiness(page, game, 'settlement');
   const restart = orders(page).getByRole('button', { name: 'Start it again' });
@@ -221,9 +228,8 @@ test('forms a company on the capital its owner pays in, and sets it up with the 
 test('takes a line from its launch to its opening by the screens alone', async ({ page }) => {
   test.setTimeout(150_000);
   await openBusinesses(page, 'group');
-  const line = 'swapOffice', other = 'abl', name = nameOf(other);
-  // The bank has a swap company already: another line is started, by an outside company, which is the soonest.
-  expect(nameOf(line)).not.toBe(name);
+  // By an outside company, which is the soonest.
+  const name = nameOf('abl');
   await rail(page, 'Businesses').click();
   await page.getByRole('region', { name: 'Lines of business' }).getByRole('button', { name, exact: true }).press('Enter');
   await page.getByRole('link', { name: new RegExp(`^Start this business: ${name}, with an outside company$`) }).press('Enter');

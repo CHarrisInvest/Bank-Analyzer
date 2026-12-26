@@ -176,16 +176,16 @@ function Page(props: Props) {
         <div className={styles.column}>
           <Answers {...props} />
           <LastMonth {...props} />
+          <BusinessOrders key={business.id} view={props.view} business={business} />
         </div>
         <div className={styles.column}>
           <SignedOrders business={business.id} />
           <Renewal business={business} now={props.now} />
           <Opening business={business} now={props.now} />
           <Waits {...props} />
-          <BusinessOrders key={business.id} view={props.view} business={business} />
         </div>
       </div>
-      <DeskPolicy key={business.id} business={business.id} now={props.now} />
+      {business.standing.finished ? null : <DeskPolicy key={business.id} business={business.id} now={props.now} />}
       {Family ? <Family view={props.view} business={business} /> : null}
       <p className={styles.links}>
         <a className={styles.link} href={`#${activePath}`}>

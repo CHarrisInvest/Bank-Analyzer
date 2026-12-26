@@ -104,7 +104,7 @@ export function OpeningOrders({ money, business, now, children }: { readonly mon
       </table>
       {next.why && !early ? (
         <div className={table.noteBlock}>
-          <p className={table.outside}>{`${forming ? 'The first capital' : 'The payment'} would be refused in ${monthName(now)}.`}</p>
+          <p className={table.outside}>{`${!forming ? 'The payment' : children ? `A first capital of ${dollars(proposed)}` : 'The first capital'} would be refused in ${monthName(now)}.`}</p>
           <Stops stops={[stopOf(next.why)]} />
         </div>
       ) : null}
