@@ -1,4 +1,4 @@
-import {badOrder,type MerchantClose} from './merchant';
+import {badOrder,merchantBar,type MerchantClose} from './merchant';
 import type {MerchantAction} from '@denovo/config';
 import {conflict,type ProgramClose} from './baas';
 import type {ProgramAction} from '@denovo/config';
@@ -24,6 +24,7 @@ import {
   groupConfig,
   PLATFORM_TIERS,
   serviceEdits,
+  type ServiceEdits,
   serviceRoutes,
   type BusinessCase,
   type ServiceConfig,
@@ -116,8 +117,19 @@ export function startDesk(c: Catalog, b: BusinessCase, month: number, mode: Serv
   };
 }
 
+type ServiceLines = ServiceEdits['lines'];
 const NOT_THAT_FILE = 'One of its files is not open to that order now, or orders for its files are signed this month.';
 
+/** Why the first order for a card processor's agreement that is refused is refused. */
+function merchantWhy(s: GameState, desks: readonly Desk[] | undefined, lines: ServiceLines, month: number): string {
+  for (const { id, merchant: o } of lines) {
+    const d = desks?.find((x) => x.id === id), b = s.businesses.cases.find((x) => x.id === id);
+    if (!o) continue;
+    const why = !b || !d ? 'The bank has no such business set up.' : d.merchant ? 'An order for its agreement with the processor is signed this month already. Withdraw that one to give another.' : b.pending ? 'It is to be closed, raised or started again this month, and takes no other order beside that.' : merchantBar(b, d, o, month);
+    if (why) return why;
+  }
+  return NOT_FILLED_IN;
+}
 export function editServices(s: GameState, p: DecisionPatch, mode: ServicePolicy['mode']): ValidationResult | null {
   const desks = s.entityBooks?.services?.desks;
   if (desks?.some(d=>d.order&&conflict(s,d,d.order))||desks?.some(d=>d.ndfiOrders&&conflictingRenewal(s,d.id,d.ndfiOrders)) || desks?.some(d=>d.ablOrders&&conflictingRenewal(s,d.id,d.ablOrders)) || desks?.some(d => d.warehouseOrders && conflictingRenewal(s, d.id, d.warehouseOrders)))
@@ -131,7 +143,7 @@ export function editServices(s: GameState, p: DecisionPatch, mode: ServicePolicy
         if(!o)return false;
         const d=desks?.find(x=>x.id===id),b=s.businesses.cases.find(x=>x.id===id);
         return !b||!d||!!d.merchant||!!b.pending||badOrder(b,d,o,month);
-      }), 'The card processor’s statement or agreement cannot be settled in that way: another order for it is signed this month, or the terms do not match its last statement.'],
+      }), merchantWhy(s, desks, edit.data.lines, month)],
     [() => edit.data.lines.some(({id,program:o,digital})=>{
         if(!o&&digital===undefined)return false;
         const d=desks?.find(d=>d.id===id);

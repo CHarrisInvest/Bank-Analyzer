@@ -54,12 +54,6 @@ export const heldBack = ({ terms, ran, automatic }: Pick<TreasuryView, 'terms' |
 
 /** What handing these customers over usually costs, cents: the least the form takes. */
 export const usualHandover = (customers: number): number => Math.ceil(customers) * words.handover.each;
-/** A sum as typed, in cents, or what is wrong with it. */
-export function readSum(text: string | null, usual: number): { readonly cents: number; readonly problem?: string } {
-  const cents = text === null ? usual : text.trim() === '' ? NaN : Math.round(Number(text.replace(/[\s,$]/g, '')) * 100);
-  return cents >= usual && cents <= 1e13 ? { cents } : { cents: usual, problem: `Enter ${formatMoneyFull(usual / 100, { cents: false })} or more, what it usually costs.` };
-}
-
 const add = (rows: readonly TreasuryMonth[], f: (row: TreasuryMonth) => number): number => rows.reduce((sum, row) => sum + f(row), 0);
 export const costsOf = (m: TreasuryMonth): number => m.partner + m.payroll + m.payout + m.running + m.interest;
 export function figureRows(months: readonly TreasuryMonth[]): FamilyFigure[] {

@@ -37,6 +37,7 @@ describe('the games the browser tests open with businesses in them', () => {
     ['mandates', ['muniDealer effective']],
     ['dealerCompany', ['muniDealerCompany effective']],
     ['bankers', ['investmentBank effective']],
+    ['issuing', ['agentCards effective', 'ownCards effective']],
     ['payments', ['treasury effective', 'achOrigin effective', 'positivePay effective', 'remoteCapture effective', 'sweep building']],
     ['windingDown', ['swapOffice effective', 'settlement runoff', 'cdcCompany effective']],
   ])('stand where they should, and play on in an engine built as the app builds its own: %s', (name, stands) => {

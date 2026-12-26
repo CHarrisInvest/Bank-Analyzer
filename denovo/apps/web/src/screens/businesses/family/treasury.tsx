@@ -8,18 +8,17 @@ import { NumberField } from '../../../components/NumberField';
 import { TableScroll } from '../../../components/TableScroll';
 import { monthNameAt, rate, share } from '../../../figures';
 import type { UndatedOrders } from '../../../state/signed';
-import { useAsk } from '../../../state/use-ask';
 import { useView } from '../../../state/use-view';
 import table from '../../decision-table.module.css';
 import styles from '../Businesses.module.css';
 import { DeskOrders } from '../DeskOrders';
 import type { FamilyProps } from '../families';
-import { FamilyTrend, FigureTable } from '../FamilyFigures';
-import { distanceShort } from '../health-words';
+import { FiguresPanel } from '../FamilyFigures';
+import { HandoverForm } from '../HandoverForm';
 import { SignOrder } from '../Orders';
 import { useFamily } from '../use-family';
 import { catalogLink, lineName, pageLink } from '../words';
-import { boundText, costsOf, draftTerms, figureRows, heldBack, itemPrice, lastText, monthly, readSum, short, termsNotes, typed, usageText, usualHandover, type ClientDraft, type ClientFigure } from './treasury-words';
+import { boundText, costsOf, draftTerms, figureRows, heldBack, itemPrice, lastText, monthly, short, termsNotes, typed, usageText, usualHandover, type ClientDraft, type ClientFigure } from './treasury-words';
 
 const words = treasuryUi;
 type Topic = keyof typeof words.topics;
@@ -133,20 +132,6 @@ function TermsForm({ view, explain, onSigned }: { readonly view: TreasuryView; r
   );
 }
 
-function HandoverForm({ view, explain, onSigned }: { readonly view: TreasuryView; readonly explain: (topic: Topic) => void; readonly onSigned: () => void }) {
-  const companies = companiesLike(companyKey(`${words.handover.company} 1`)), [to, setTo] = useState(companies[0]?.value ?? ''), [paid, setPaid] = useState<string | null>(null);
-  const usual = usualHandover(view.customers), { cents, problem } = readSum(paid, usual);
-  return (
-    <div onFocusCapture={() => explain('handover')} className={table.stack}>
-      <div className={styles.terms}>
-        <Field label="Company">{(control) => <Select {...control} value={to} onValueChange={setTo} options={companies} />}</Field>
-        <NumberField label="Paid to it" prefix="$" value={paid ?? (usual / 100).toLocaleString('en-US')} onChange={setPaid} hint={`At least ${short(usual)}, what moving ${Math.ceil(view.customers).toLocaleString('en-US')} customers usually costs.`} error={problem} />
-      </div>
-      <SignOrder order={problem ? null : { treasury: { action: 'transfer', id: view.id, counterparty: to, cost: cents } }} sign={words.orders.handover.sign} onSigned={onSigned} />
-    </div>
-  );
-}
-
 const DeskLink = ({ id, children }: { readonly id: number; readonly children: ReactNode }) => (
   <a className={styles.link} href={pageLink(id)}>
     {children}
@@ -164,7 +149,7 @@ export function TreasuryOrders({ business, now }: FamilyProps) {
       title="Orders for its clients" now={now} signed={Boolean(signed?.some((order) => order.key === 'treasury' && order.id === view.id))}
       orders={[
         { id: 'terms', name: terms.name, says: terms.says, topic: words.topics[topic === 'handover' ? 'middle' : topic], closed: view.termsClosed, body: (onSigned) => <TermsForm view={view} explain={setTopic} onSigned={onSigned} /> },
-        { id: 'handover', name: handover.name, says: handover.says, topic: words.topics.handover, closed: view.handoverClosed, body: (onSigned) => <HandoverForm view={view} explain={setTopic} onSigned={onSigned} /> },
+        { id: 'handover', name: handover.name, says: handover.says, topic: words.topics.handover, closed: view.handoverClosed, body: (onSigned) => <HandoverForm companies={companiesLike(companyKey(`${words.handover.company} 1`))} customers={view.customers} usual={usualHandover(view.customers)} noun="customers" order={(counterparty, cost) => ({ treasury: { action: 'transfer', id: view.id, counterparty, cost } })} sign={handover.sign} onSigned={onSigned} /> },
       ]}
     />
   );
@@ -219,10 +204,9 @@ function TermsInForce({ view, now }: { readonly view: TreasuryView; readonly now
 
 export function TreasuryPanels({ business, now }: FamilyProps) {
   const view = useFamily('treasury', business.id), over = business.standing.finished;
-  const reach = useAsk((engine) => engine.breakEvens(), view && view.service === null && !over ? `${String(business.id)}.${String(now.period)}` : '', 0).value;
   if (!view) return null;
   if (view.service !== null) return over ? null : <ServicePart view={view} />;
-  const { months } = view, last = months.at(-1), year = months.slice(-12), pays = reach?.find((row) => row.id === business.id), far = pays ? distanceShort(pays) : null;
+  const { months } = view;
   return (
     <>
       {over ? null : (
@@ -236,15 +220,7 @@ export function TreasuryPanels({ business, now }: FamilyProps) {
         </Panel>
       )}
       {over || !view.services.some((row) => row.stands === 'working' || row.stands === 'stopped') ? null : <TermsInForce view={view} now={now} />}
-      {last ? (
-        <Panel title="Its figures" flush>
-          <div className={table.noteBlock}>
-            {far ? <p>{`Break-even: ${far.says}${far.unit ? `, in ${far.unit.replace(/^./, (first) => first.toLowerCase())}` : ''}.`}</p> : null}
-            <FamilyTrend label="Fees, costs and what is left, month by month" now={now} months={months.map((m) => m.month)} series={[{ label: 'Fees', values: months.map((m) => m.fees) }, { label: 'Costs', values: months.map(costsOf) }, { label: 'Left before tax', values: months.map((m) => m.fees - costsOf(m)) }]} />
-          </div>
-          <FigureTable label="Its figures" last={monthNameAt(now, last.month)} year={year.length === 12 ? 'Last 12 months' : `Its ${String(year.length)} ${year.length === 1 ? 'month' : 'months'}`} rows={figureRows(months)} />
-        </Panel>
-      ) : null}
+      <FiguresPanel business={business.id} now={now} months={months.map((m) => m.month)} income={months.map((m) => m.fees)} costs={months.map(costsOf)} rows={figureRows(months)} over={over} />
       {over ? null : (
         <Panel title="How it works">
           <dl className={cx(styles.facts, styles.agreed)}>

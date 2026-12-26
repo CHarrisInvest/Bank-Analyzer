@@ -221,6 +221,17 @@ export const BUSINESS_GAMES = {
     b.play(s);
     return { engine: b.engine, game: s };
   },
+  /** A bank whose own cards have been out for half a year, beside the agent program it began with. */
+  issuing: (assets) => {
+    const b = companyBench(bankConfig, true, assets);
+    const s = b.opening();
+    enter(b, s, ['agentCards', 'partner']);
+    // A month in which the regulator grants the plan: a chance the game draws.
+    b.play(s, 4);
+    enter(b, s, ['ownCards', 'partner']);
+    b.play(s, 6);
+    return { engine: b.engine, game: s };
+  },
 } satisfies Record<string, (assets: EngineAssets) => Played>;
 export type BusinessGame = keyof typeof BUSINESS_GAMES;
 export interface Played {

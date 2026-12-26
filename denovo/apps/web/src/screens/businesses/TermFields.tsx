@@ -17,12 +17,13 @@ export interface Draft {
   readonly problems: Readonly<Record<string, string>>;
 }
 /** The terms proposed, with the player's changes to them. `now`: the month about to be played, from which an agreement runs. */
-export function drawUp(proposed: BusinessTerms, changes: Changes, now: number): Draft {
-  let terms = proposed;
+export function drawUp(proposed: BusinessTerms, changes: Changes, now: number, /** Of an agreement in force, its terms: `proposed` then says only what is usual. */ from = proposed): Draft {
+  let terms = from;
   const problems: Record<string, string> = {};
   // One change may bring or take away another field, and move its bounds: each is looked for in the terms as they stand by then, the team before what it costs.
-  for (const { path } of launchForm.fields) {
-    const change = changes[path], field = change === undefined ? undefined : fieldsOf(terms, proposed).find((one) => one.path === path);
+  for (const own of launchForm.fields) {
+    // A part the agreement may go without is no field of the terms until it is chosen.
+    const { path } = own, change = changes[path], field = change === undefined ? undefined : (fieldsOf(terms, proposed).find((one) => one.path === path) ?? (own.optional ? own : undefined));
     if (change === undefined || !field) continue;
     const read = isFigure(field) ? readTerm(field, String(change), now) : { value: change };
     if ('problem' in read) problems[path] = read.problem;

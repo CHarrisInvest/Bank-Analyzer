@@ -607,6 +607,34 @@
     },
     {
       "paths": [
+        "issuing.coBrand"
+      ],
+      "kind": "company",
+      "optional": true,
+      "label": "Partner whose name the card carries",
+      "what": "A company whose name and customers go with the card. Cardholders spend more, and the partner is paid a part of it.",
+      "affects": [
+        "Card spending",
+        "What the partner is paid"
+      ],
+      "risks": "Such a card must carry a reward for as long as it is issued. The companies named are invented and stand for one of their kind."
+    },
+    {
+      "paths": [
+        "issuing.conversion"
+      ],
+      "kind": "yesNo",
+      "optional": true,
+      "label": "Take over the cards of the agent program",
+      "what": "The customers who hold the outside issuer’s card are asked to take the bank’s own as it opens. The agent program ends with it.",
+      "affects": [
+        "Customers from the first month",
+        "Cost of the first cards"
+      ],
+      "risks": "Not every cardholder agrees. What they owe the outside issuer stays with it, so the bank’s balances begin at nothing."
+    },
+    {
+      "paths": [
         "merchant.network"
       ],
       "kind": "company",

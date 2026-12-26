@@ -5,7 +5,8 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { engine, launch, play, sign, terms } from '../../../packages/sim/bin/treasury';
 import { FAMILY_ORDERS, FAMILY_PANELS } from '../src/screens/businesses/families';
 import { PriceList } from '../src/screens/businesses/family/treasury';
-import { boxesText, draftBoxes, draftTerms, figureRows, heldBack, itemPrice, letInTime, readSum, termsNotes, usualHandover, type ClientDraft } from '../src/screens/businesses/family/treasury-words';
+import { boxesText, draftBoxes, draftTerms, figureRows, heldBack, itemPrice, letInTime, termsNotes, usualHandover, type ClientDraft } from '../src/screens/businesses/family/treasury-words';
+import { readSum } from '../src/screens/businesses/HandoverForm';
 import { BoxTable } from '../src/screens/network/Boxes';
 
 /** What the screens of treasury management say and would sign (Stage 35, E1). */

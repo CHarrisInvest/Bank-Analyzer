@@ -7,10 +7,11 @@ import { treasuryModules, type BusinessCase, type BusinessTerms } from '@denovo/
 import type { Catalog } from '../bank/catalog';
 import type { GameState } from '../game/state';
 import { underwritingDetail, underwritingTeam, type UnderwritingTeam, type UnderwritingView } from './capital-markets-view';
+import { cardsDetail, merchantDetail, type CardsView, type MerchantView } from './cards-view';
 import { treasuryDetail, type TreasuryView } from './treasury-view';
 
 /** Each told from the rest by `family`. */
-export type FamilyView = UnderwritingView | TreasuryView;
+export type FamilyView = UnderwritingView | TreasuryView | CardsView | MerchantView;
 export type FamilyTeam = UnderwritingTeam;
 
 type Detail = (c: Catalog, s: GameState, b: BusinessCase) => FamilyView | null;
@@ -18,6 +19,7 @@ type Team = (c: Catalog, terms: BusinessTerms) => FamilyTeam;
 /** By line of the catalog: a business the bank has. */
 const DETAILS: Readonly<Partial<Record<string, Detail>>> = {
   muniDealer: underwritingDetail, muniDealerCompany: underwritingDetail, investmentBank: underwritingDetail,
+  agentCards: cardsDetail, ownCards: cardsDetail, merchant: merchantDetail, merchantSub: merchantDetail, merchantCompany: merchantDetail,
   ...Object.fromEntries(['treasury', ...treasuryModules, 'integratedPayables'].map((line) => [line, treasuryDetail])),
 };
 /** By line of the catalog: what the people of a launch cost and can do. */

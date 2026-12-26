@@ -36,6 +36,8 @@ const fieldSchema = z.strictObject({
   decimals: z.int().min(0).max(3).optional(),
   /** What the end of an agreement means for its line: an order renews it; or the line may be started again once it is wound down; or neither. */
   ending: z.enum(['renewed', 'again', 'once']).optional(),
+  /** A part an agreement may have or go without: a family's own form adds it, and the plain form shows it once it is there. */
+  optional: z.literal(true).optional(),
   /** By value of the terms, what the player reads. */
   choices: z.record(z.string().min(1), sentence).optional(),
   ...scope,
@@ -110,6 +112,18 @@ export function termAt(terms: BusinessTerms, at: string): unknown {
 export const endOf = (terms: BusinessTerms): LaunchField | undefined => launchForm.fields.find((field) => field.kind === 'until' && termAt(terms, field.path) !== undefined);
 const put = (tree: Tree, [key = '', ...rest]: readonly string[], value: unknown): Tree => ({ ...tree, [key]: rest.length ? put(tree[key] as Tree, rest, value) : value });
 
+/** The terms with a part of the card agreement that may be left out left out. */
+function without(terms: BusinessTerms, part: 'coBrand' | 'conversion'): BusinessTerms {
+  const { [part]: gone, ...issuing } = terms.issuing ?? ({} as NonNullable<BusinessTerms['issuing']>);
+  return gone === undefined ? terms : ({ ...terms, issuing } as BusinessTerms);
+}
+/** The agent program whose cards are taken over, as a draft holds it: its number and its issuer. Empty where none are. */
+export const takeoverKey = (agent: number, issuer: string): string => `${String(agent)} ${issuer}`;
+function takeoverOf(key: string) {
+  const [agent, issuer = ''] = key.split(' ');
+  return { agent: Number(agent), issuer, release: true as const };
+}
+
 const teamOf = ({ route }: BusinessTerms): number | undefined => ('producers' in route ? route.producers : undefined);
 /** What is usual at a place, for the team these terms have: of the way in by the reference terms, and of the team itself and the agreement as the game proposed them. */
 export const usualAt = (terms: BusinessTerms, proposed: BusinessTerms, at: string): unknown =>
@@ -123,6 +137,8 @@ export const usualAt = (terms: BusinessTerms, proposed: BusinessTerms, at: strin
 export function withTerm(terms: BusinessTerms, at: string, value: TermValue): BusinessTerms {
   // Cash back has a rate, and the other rewards have none.
   if (at === 'issuing.policy.reward.kind') return put(terms, ['issuing', 'policy', 'reward'], value === 'cash' ? { kind: value, rate: launchForm.fields.find((field) => field.path === 'issuing.policy.reward.rate')?.min } : { kind: value }) as BusinessTerms;
+  if (at === 'issuing.coBrand' && value === '') return without(terms, 'coBrand');
+  if (at === 'issuing.conversion') return value === '' ? without(terms, 'conversion') : (put(terms, ['issuing', 'conversion'], takeoverOf(String(value))) as BusinessTerms);
   let next = put(terms, at.split('.'), value) as BusinessTerms;
   if (at === 'route.counterparty') for (const same of launchForm.linked) {
     const was = termAt(next, same);

@@ -7,6 +7,7 @@ import type {Catalog} from '../bank/catalog';
 import type {GameState} from '../game/state';
 import {roundHalfAway as round} from '../core/money';
 import type {Rng} from '../core/rng';
+import {NOT_FILLED_IN} from './refusals';
 
 interface Lot {
   due:number;
@@ -97,15 +98,19 @@ export function acquiringClose(c:BankConfig,b:BusinessCase,h:ServiceClose,prior:
     received,paid,reserve,restricted,monitoring,cost,finding,outstanding:!!(restricted||lots.length||estate||held)};
 }
 
-/** Whether a desk may not be given this order. A restart, or a runoff after a reconciliation, signed after it in the same month takes nothing from it. */
-export function badOrder(b:BusinessCase,d:Desk,o:MerchantAction,month:number){
+/** Why a desk may not be given this order, by the first thing that stands against it; null where it may. A restart, or a runoff after a reconciliation, signed after it in the same month takes nothing from it. */
+export function merchantBar(b:BusinessCase,d:Desk,o:MerchantAction,month:number):string|null{
   const x=d.history.at(-1)?.merchant,t=b.terms.merchant;
-  if(!t||!x||d.completed!==undefined||!merchantAction.safeParse(o).success)return true;
-  if(o.action==='transfer')return d.exit===undefined||!d.history.at(-1)?.stock||x.carry.held||o.counterparty===t.processor;
-  if(o.processor!==t.processor)return true;
-  if(o.action==='reconcile')return !x.carry.held||o.held!==x.restricted;
-  return d.exit!==undefined||x.carry.held||o.expires<=Math.max(month,x.carry.expires);
+  if(!t||!x)return 'It has not closed a month on this agreement yet. Orders for it can be given once it has.';
+  if(d.completed!==undefined)return 'It has wound down, and takes no more orders.';
+  if(!merchantAction.safeParse(o).success)return NOT_FILLED_IN;
+  if(o.action==='transfer')return d.exit===undefined?'Its merchants are handed over only while it winds down. Close it first.':!d.history.at(-1)?.stock?'It has no merchants left to hand over.':
+    x.carry.held?'The processor’s last statement is held. Settle it first.':o.counterparty===t.processor?'Its merchants are handed to another company than the processor they have.':null;
+  if(o.processor!==t.processor)return 'The agreement is with the card processor that signed it, and with no other.';
+  if(o.action==='reconcile')return !x.carry.held?'The processor’s last statement is settled: there is nothing to put right.':o.held!==x.restricted?'The sum does not agree with what the bank’s own records say is held.':null;
+  return d.exit!==undefined?'It is winding down, and its agreement is not made longer.':x.carry.held?'The processor’s last statement is held. Settle it first.':o.expires<=Math.max(month,x.carry.expires)?'The agreement has to run longer than it does now.':null;
 }
+export const badOrder=(b:BusinessCase,d:Desk,o:MerchantAction,month:number)=>merchantBar(b,d,o,month)!==null;
 
 export function merchantResources(c:Catalog,s:GameState,d:Desk,available:number){
   const choices=s.decisions??s.settings;
