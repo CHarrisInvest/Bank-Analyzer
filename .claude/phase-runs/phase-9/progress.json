@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1126,
+  "sequence": 1127,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-26T00:25:35.951Z"
+    "heartbeat": "2026-12-26T00:27:28.399Z"
   },
   "base": "ff19040720e0e5f45a95ecc6f028a99a3c8effe5",
-  "candidate": "415e498860fd27ab1797a41266001cf391df14f5",
+  "candidate": "724b2ef89f0fa133a4f3a4e9b6da2ee790959183",
   "files": [
     {
       "path": "denovo/packages/data-schema/src/save.ts",
@@ -264,6 +264,13 @@
       "sha256": "0e9474279674de0ce6ceaeddebe7b01f653c7eca68c848885c2485893306b474"
     },
     {
+      "path": "denovo/packages/sim/test/data-services-study.test.ts",
+      "mode": "100644",
+      "blob": "fcc925884ee7201f9b97816de10fce876bbdb6aa",
+      "bytes": 8379,
+      "sha256": "8a25a4731b2a5a51eeec99032a8d3b932980caf4312213df3f666951bb580f47"
+    },
+    {
       "path": "denovo/packages/sim/test/dealer-corrections.test.ts",
       "mode": "100644",
       "blob": "ec6361e12d8e7166157f3c37ce0378368bba9ffa",
@@ -416,6 +423,13 @@
       "blob": "ef435e9c3d0ec72a82394b85b7f152866679dc9c",
       "bytes": 14107,
       "sha256": "eab93fd29cc6e66c08d6814f17dee389658652c0269dde6e3def5a621d82ed7b"
+    },
+    {
+      "path": "denovo/packages/sim/test/syndication-lifecycle.test.ts",
+      "mode": "100644",
+      "blob": "c060d5ac2c177108f51faba08b79fb75719ea83b",
+      "bytes": 57032,
+      "sha256": "bbd0e63b7694de72783af2dff801c40812b5938550055ed25430a9ef3db46d8a"
     },
     {
       "path": "denovo/packages/sim/test/syndication-reconciliation.test.ts",
@@ -614,6 +628,13 @@
       "blob": "4c44eb3083957ac989c816861d200c9a7b1c9c12",
       "bytes": 841,
       "sha256": "dcff19fd125623db7bd88c4c58413ecf90ee96044a31548fb9b4242a31e203b4"
+    },
+    {
+      "path": "owner-answer-rounding-test.md",
+      "mode": "100644",
+      "blob": "7501821bff1f6e62f978e4b77ca98a567085d9b0",
+      "bytes": 605,
+      "sha256": "786714e3cea5ec0020d532f93bdfdfef59c91a99aad1d6231b35bdef2809521b"
     },
     {
       "path": "owner-answer-s30-point5.md",
@@ -6139,6 +6160,13 @@
       "sha256": "eca25ad0851ffb055d5b832b42050154934907a90fd2998a8227ae8796043dd1"
     },
     {
+      "path": "s34-p1-handoff-g.md",
+      "mode": "100644",
+      "blob": "d977e3bd7f4a16ae235148517b0213e03e358abf",
+      "bytes": 34103,
+      "sha256": "dab08f949be3da3a9dcc48c44b2d78691092664c2cbc5ea7bef798ad2cda82f4"
+    },
+    {
       "path": "s34-p1-handoff.md",
       "mode": "100644",
       "blob": "d6b2ee10dcd838bcb388610c3465263c8f439cb8",
@@ -6626,7 +6654,8 @@
       "Owner, 26 December 2026, about 00:06 UTC: the 86 recorded hashes of save.test.ts and economy-game.test.ts are reset once for the four repairs (owner-answer-golden-p1.md). The open item asked at 00:05 is closed.",
       "Owner, 26 December 2026, about 00:12 UTC: \"Stop at the conclusion of stage 34 committed to phase-9. Do not begin stage 35\" (owner-stop-after-34.md). It replaces the stop after Stage 36.",
       "Stage 34: every unit built. U4 at 05e82d5d with the swap dealer that fails once (s34-u4-last.patch.txt), on the owner's yes in its chat; U6 at e93b36f; U5 at 3426ecff; U3 and U7 at 95351706. Part 1 PASS on the version to be committed (s34-p1-last-look.md).",
-      "Owner, 26 December 2026, about 00:27 UTC: Stage 34's two commits are pushed at the end, the four repairs as the stage's commit and the rest as its follow-up (\"Phase 9, Stage 34 correction: ...\"), then the record is reconciled (owner-approval-two-commits-34.md)."
+      "Owner, 26 December 2026, about 00:27 UTC: Stage 34's two commits are pushed at the end, the four repairs as the stage's commit and the rest as its follow-up (\"Phase 9, Stage 34 correction: ...\"), then the record is reconciled (owner-approval-two-commits-34.md).",
+      "Owner, 26 December 2026, about 00:26 UTC: syndication-lifecycle's marked-down price is held to what rounding can explain, 0.85 of a cent (owner-answer-rounding-test.md)."
     ],
     "assumptions": [],
     "reviewFindings": [
@@ -6689,8 +6718,8 @@
     "ciCheck": null,
     "nextAction": "Part 1 (four repairs): speed test, records; join the rest; one full review; two commits; then STOP. Stage 35 is not begun (the owner)."
   },
-  "parent": "f41716ae7ca728f374a61452b073ce388235293c",
+  "parent": "91345b16467f9a733f2e07bebf1bd2d1f55a931f",
   "event": "save",
-  "nonce": "6a8452a4-9f38-4994-a98d-df391c3afb79",
-  "recordedAt": "2026-12-26T00:25:35.951Z"
+  "nonce": "ea864cda-068f-4780-821e-56099f329b67",
+  "recordedAt": "2026-12-26T00:27:28.399Z"
 }

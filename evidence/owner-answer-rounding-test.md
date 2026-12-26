@@ -1,0 +1,3 @@
+# Owner's answer, 26 December 2026, about 00:26 UTC: a test that allows for rounding (Stage 34, part 1)
+In the four-fixes chat: "Allow as recommended", confirmed in the main chat ("Yes, I provided that answer to that session as well").
+Asked: syndication-lifecycle.test.ts reckons a marked-down price from a figure already rounded to the cent, while the engine rounds the exact one once; repair 2 moves the price to where the two differ by a cent ($73,006.85 against $73,006.86). May the test accept only what rounding can explain (0.85 of a cent, a whole number of cents)? The 30% markdown stays tested.
