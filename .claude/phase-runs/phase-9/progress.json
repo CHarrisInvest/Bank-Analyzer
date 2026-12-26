@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1361,
+  "sequence": 1362,
   "lock": {
     "id": "130ab93b2f18ab1f2b197e96e46d66fd035fe32b57210bdb3a0eebb4c19bdb4f",
     "started": "2026-12-26T06:13:20.031Z",
-    "heartbeat": "2026-12-26T22:25:22.417Z"
+    "heartbeat": "2026-12-26T22:31:37.948Z"
   },
   "base": "ee5d21300c7d468210b0f7e24fd8757e2674c3f3",
   "candidate": "24cf46573005fc2c31b66f14e4c217444d5c16d5",
@@ -6999,6 +6999,13 @@
       "sha256": "20cd3b1acdfd5817a09a24e0c27c427217837d89af341d761b474e37a7d8f1b7"
     },
     {
+      "path": "s35-answers-14.md",
+      "mode": "100644",
+      "blob": "a0e2acbf0f26fba5b1bf00ee4a512c1209a2af64",
+      "bytes": 2795,
+      "sha256": "cb1576730dabae60f72b3b35938d61ecdafc985cf6ec729f61bc05aa1e332f0d"
+    },
+    {
       "path": "s35-bounds-suite.txt",
       "mode": "100644",
       "blob": "109f8c05f2a999b0b5f7fd0e84fde39b7f73147a",
@@ -7580,11 +7587,25 @@
       "sha256": "336a25d8d6f371e0012ba7d15414430ef5bef6abf66dd268e1b63471a4b63122"
     },
     {
+      "path": "s35-work-fix-e11-93018052ba.txt",
+      "mode": "100644",
+      "blob": "a935b5508d818dc07128e58b948c7adece55edc1",
+      "bytes": 22679,
+      "sha256": "2c63413f077f2f42bf0b8775abaeea024cd9e2da6e7afdcd7c82948c6408d5f2"
+    },
+    {
       "path": "s35-work-fix-frame-1dc1b4b670.txt",
       "mode": "100644",
       "blob": "32ee7e71f0a4d68899bbd141c18f92cfb370d908",
       "bytes": 7441,
       "sha256": "c2fe94bd61e40ad5f0acabebcede248d539a587b2b359eea9bd1f9abf3b2afd0"
+    },
+    {
+      "path": "s35-work-fix-frame-6626d5f658.txt",
+      "mode": "100644",
+      "blob": "c88e0ec2136eb15cfa4df3573c133c9aadadfe4a",
+      "bytes": 32948,
+      "sha256": "70f341a990d6d90ac6c4d7ab50f6156f6bc478d045be65fad58720d18a6554d0"
     },
     {
       "path": "tool-clock.sh.txt",
@@ -7941,7 +7962,8 @@
       "26 December 2026, coordinator: at 20:29:50 UTC a careless command of mine deleted /dev/null on this machine; restored as a device at about 20:30:30. The repository, its copies, the record and the checkpoints were untouched; the tests run in that half minute (81 of the join) are run again by the suite on GitHub.",
       "26 December 2026, coordinator: all thirteen units of part E are built and joined (tree 507e693d): lane A E10, E1, E2, E3, E5, E6, E9; lane B E7, E8, E4, E12; here E13, E11. Each was read and looked at by the coordinator, and what was seen wrong went back before the review.",
       "26 December 2026, owner (\"Proceed as recommended\"): part E, and later parts F to H, have two correction rounds of their own after their full review; if anything serious remains after them, stop and ask. The record's counter stays at 2.",
-      "26 December 2026, coordinator: part E, correction round 1 of 2 begins on tree 220f97a0: 43 blocking findings in one batch (s35-E-findings-4.md); lane A, lane B, and here two builders in copies of their own (frame; insurer and title)."
+      "26 December 2026, coordinator: part E, correction round 1 of 2 begins on tree 220f97a0: 43 blocking findings in one batch (s35-E-findings-4.md); lane A, lane B, and here two builders in copies of their own (frame; insurer and title).",
+      "26 December 2026, owner (\"proceed as recommended\"): checks are overlapped and none is dropped: one suite after all corrections of a round are joined; rechecks, last word and chain at once on one version; part F may begin while the official checks of commit 2 run; W13 once at the end of the stage unless a mend touches a month. The recheck of the fixes and the whole chain on the final version before each commit are never put off."
     ],
     "assumptions": [],
     "reviewFindings": [
@@ -7978,8 +8000,8 @@
     "ciCheck": null,
     "nextAction": "Round 1 of part E on tree 220f97a0: lane A and lane B on their branches (their base brought to that tree), here side/fix-frame and side/fix-e11. Then join in side/join-E, suite, rechecks by the three reviewers, a fresh last word"
   },
-  "parent": "f0c842c095e9ab2aa354b6f77f540491cb5664c1",
+  "parent": "6e77eefbea0c4f7e879e887d4b33c85f04549223",
   "event": "save",
-  "nonce": "19b019f3-e347-42c7-af9a-11352af0f1e0",
-  "recordedAt": "2026-12-26T22:25:22.417Z"
+  "nonce": "f730b363-1878-4804-8330-4d4bb37e7a35",
+  "recordedAt": "2026-12-26T22:31:37.948Z"
 }
