@@ -426,3 +426,40 @@ test('proposes as many people for a treasury service as the desk needs, says so 
   for (const step of ['approvals and dates', 'projection', 'review and sign']) await next(page, step).click();
   await expect(page.getByRole('region', { name: 'What signing does' })).toContainText(launchForm.lane.waits.domesticWire);
 });
+
+test('takes a purchase from its launch to its approval, says that nothing is bought, and opens the line again once it is withdrawn', async ({ page }) => {
+  test.setTimeout(120_000);
+  const game = await openBusinesses(page, 'desks'), line = 'processing', name = nameOf(line);
+  await go(page, `#/play/businesses/start/${line}?way=buy`);
+  for (const step of ['terms', 'approvals and dates', 'projection', 'review and sign']) await next(page, step).click();
+  await page.getByRole('button', { name: 'Sign the proposal' }).click();
+  await expect(page.getByRole('heading', { name: 'The proposal is signed' })).toBeFocused();
+  await page.evaluate((to) => { location.hash = to; }, `#/play/businesses/line/${game.businesses.next}`);
+  const stands = page.getByRole('region', { name: 'Where it stands' }), renewal = page.getByRole('region', { name: 'Renew its approval' });
+  for (let month = 0; !(await stands.innerText()).includes('Approved, not completed'); month++) {
+    if (month > 14) throw new Error('it was never approved');
+    if (await renewal.getByRole('button').count()) {
+      await renewal.getByRole('button').first().click();
+      await expect(renewal.getByRole('button')).toHaveCount(0);
+    }
+    await play(page, 1);
+    await expect(stands).toBeVisible();
+  }
+  await expect(stands).toContainText('the bank owns nothing of it, and has paid nothing but its filing. Until the proposal is withdrawn, the line is closed to the bank in every other way.');
+  const able = page.getByRole('region', { name: 'Can it do business' });
+  await expect(able).toContainText('Nothing is bought, and nothing but its filing is paid.');
+  for (const text of ['For sale', 'which has not been paid', 'It hires once']) await expect(page.getByRole('main')).not.toContainText(text);
+  await plain(page);
+  // The catalog and the launch say the same, and lead to where it is withdrawn.
+  await go(page, `#/play/businesses/catalog?line=${line}`);
+  await expect(page.getByRole('region', { name, exact: true })).toContainText('The bank has proposed to buy this business.');
+  await go(page, `#/play/businesses/start/${line}`);
+  await expect(page.getByRole('heading', { name: 'The bank has proposed to buy this business' })).toBeVisible();
+  await page.getByRole('link', { name: 'Go to its page to withdraw it' }).press('Enter');
+  const orders = page.getByRole('region', { name: 'Orders for this business' });
+  await orders.getByRole('button', { name: 'Withdraw the proposal' }).press('Enter');
+  await orders.getByRole('button', { name: /^Withdraw the proposal in / }).press('Enter');
+  await play(page, 1);
+  await go(page, `#/play/businesses/start/${line}?way=build`);
+  await expect(page.getByRole('radio', { name: 'Build it' })).toBeChecked();
+});

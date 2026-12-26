@@ -47,6 +47,7 @@ export const lineOfProduct = (product: string): string | null => words.products[
 export const isPurchase = (c: Business): boolean => c.terms.route.mode === 'buy';
 /** Whether the bank has a business in its line, or no more than proposed to buy one. */
 export const hasText = (c: Business): string => (isPurchase(c) ? words.purchase.has : 'The bank has this business');
+/** Where a business stands, in a word and in a sentence. */
 export function stageOf(c: Business): { readonly name: string; readonly says: string } {
   if (c.status === 'runoff' && c.standing.finished) return words.finished;
   if (isPurchase(c) && (c.status === 'building' || c.status === 'expired')) return words.purchase[c.status];

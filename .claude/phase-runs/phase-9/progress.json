@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1319,
+  "sequence": 1320,
   "lock": {
     "id": "130ab93b2f18ab1f2b197e96e46d66fd035fe32b57210bdb3a0eebb4c19bdb4f",
     "started": "2026-12-26T06:13:20.031Z",
-    "heartbeat": "2026-12-26T18:36:20.935Z"
+    "heartbeat": "2026-12-26T18:40:38.055Z"
   },
   "base": "a6495dfd7da819d6c1111b7294f601475a7d0639",
-  "candidate": "24cd9ae95acba8db4bf68cd41693137e6f934635",
+  "candidate": "64ce7011af13eba6d075f39869d1923416a3626d",
   "files": [
     {
       "path": "denovo/apps/web/e2e/active-businesses.spec.ts",
@@ -56,9 +56,9 @@
     {
       "path": "denovo/apps/web/e2e/launch.spec.ts",
       "mode": "100644",
-      "blob": "e70a19f280f64548f5b6cc60112d43759d0496a9",
-      "bytes": 28524,
-      "sha256": "578847320537f5a799616981a47a080834b31c5d0da62de94cba67ecbd67a964"
+      "blob": "ed741f5e20bab0c87e8c02ebee246b9e196d7d29",
+      "bytes": 31272,
+      "sha256": "ab4142d6aba76d894291d1aca985ca58ab9a8234c7a0a8dde8d16702a81db8ce"
     },
     {
       "path": "denovo/apps/web/e2e/partnerships.spec.ts",
@@ -399,9 +399,9 @@
     {
       "path": "denovo/apps/web/src/screens/businesses/words.ts",
       "mode": "100644",
-      "blob": "053fddb9eae7f663dda8addac254e2c086afb764",
-      "bytes": 15029,
-      "sha256": "99fef09471122554c532ac1225144233ca42982ce24bc156d09b4df9c67a782d"
+      "blob": "383c11ac2fc70188579ab26b03e9b4a60aefdbb5",
+      "bytes": 15090,
+      "sha256": "3d0220e1fee857926901c66451c5771b720df2546f7580dc5c62db11c455432a"
     },
     {
       "path": "denovo/apps/web/src/sections.ts",
@@ -455,9 +455,9 @@
     {
       "path": "denovo/apps/web/test/business-effect.test.tsx",
       "mode": "100644",
-      "blob": "146ad07b382a612b46037688e4846330a0521521",
-      "bytes": 3426,
-      "sha256": "8605d781cee2da4f5374a2c1ab64f2c1b18b706c38428a3bf76302858a7d7d84"
+      "blob": "c462f5ef278324476ae973022307a5c78ccfa591",
+      "bytes": 4918,
+      "sha256": "3c044b01eb6529ddd18bd77e75d8db60322c7ca2bef72010de481dd444960367"
     },
     {
       "path": "denovo/apps/web/test/business-games.test.ts",
@@ -549,6 +549,13 @@
       "blob": "f9af6da49531fd3841f83eb8f52072e3e4473a15",
       "bytes": 17123,
       "sha256": "14bf22d2985f1f36883817b29447c739ae70995dbf29cccf2f9f03a7fb76af18"
+    },
+    {
+      "path": "denovo/apps/web/test/purchase-words.test.tsx",
+      "mode": "100644",
+      "blob": "afb523bb5f41b9341eacfebadfb45fbe830c3bc2",
+      "bytes": 6417,
+      "sha256": "6c39a47e87a6008a5e83209a5302f570e40dd6a3e8444a845e99f691960398ec"
     },
     {
       "path": "denovo/apps/web/test/restart-words.test.tsx",
@@ -8794,8 +8801,8 @@
     "ciCheck": null,
     "nextAction": "Round 2, the last: B3's builder R1 to R6, L3, L4, L6; B2b's builder L1, L2, L5 (done: its four of recheck 1). Then the fixes are seen again by reviewer 2 (R1 to R6), the last reviewer (L1 to L6), chain, records (drafts s35-draft-*), commit"
   },
-  "parent": "9d7887c3bf3e62b33c14131c8cdfec76f880229a",
+  "parent": "df127261db736a9a73513c97a48518474704e2cf",
   "event": "save",
-  "nonce": "490e49c3-ebed-4251-96fa-e2a2e914a323",
-  "recordedAt": "2026-12-26T18:36:20.935Z"
+  "nonce": "6ea03ba8-134c-45af-abf3-7cfd908ffb09",
+  "recordedAt": "2026-12-26T18:40:38.055Z"
 }
