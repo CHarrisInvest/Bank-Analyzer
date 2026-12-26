@@ -31,7 +31,7 @@ import { fundingProposal, purseOf, submitEntities, type Purse } from '../busines
 import { handOver } from '../businesses/who-decides';
 import { asKnown } from '../businesses/insurer-policies';
 import { undone } from '../businesses/intake';
-import { signedOrders, STANDS_ON_IT, withdraw, type OrderRef, type SignedOrder } from '../businesses/withdraw';
+import { signedOrders, withdraw, type OrderRef, type SignedOrder } from '../businesses/withdraw';
 import { businessProblem, compactBusinesses } from '../businesses/validation';
 import { refused } from '../businesses/refusals';
 import { businessView, projectedBusinesses } from '../businesses/selectors';
@@ -962,8 +962,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
       const { why, first } = withdraw(catalog, state, order, {
         sign: (copy, patch) => this.submitDecisions(copy, patch).ok,
         // What is asked of the month's orders as they stand together, whichever is signed last, and of a patch that changes nothing.
-        conflict: (draft) => (undoes(catalog, draft) || undone(catalog, draft) ? UNDONE
-          : servicesConflict({ catalog, markets }, draft) || !this.submitDecisions({ ...draft }, {}).ok ? STANDS_ON_IT : unsettled(draft)),
+        holds: (draft) => !undoes(catalog, draft) && !undone(catalog, draft) && !servicesConflict({ catalog, markets }, draft) && this.submitDecisions({ ...draft }, {}).ok && unsettled(draft) === null,
       });
       return why === null ? { ok: true, issues: [] } : { ...refused('withdraw', why), ...(first ? { first } : {}) };
     },

@@ -274,13 +274,13 @@ export interface Withdrawal {
   /** The order that stands on it, to be withdrawn first, where one does. */
   readonly first?: SignedOrder;
 }
-/** What the engine lends the reckoning: how a patch is signed on a copy, and what is wrong with the month's orders as they stand together. */
+/** What the engine lends the reckoning: how a patch is signed on a copy, and whether the month's orders hold together as they stand. */
 export interface Signing {
   sign(s: GameState, patch: DecisionPatch): boolean;
-  conflict(s: GameState): string | null;
+  holds(s: GameState): boolean;
 }
 const NOT_SIGNED = 'No such order is signed for the month about to be played. What has been played cannot be withdrawn.';
-export const STANDS_ON_IT = 'Another order signed this month stands on it. Withdraw that one first.';
+const STANDS_ON_IT = 'Another order signed this month stands on it. Withdraw that one first.';
 
 /**
  * Takes one order out of `s`, or says why not and leaves it as it was. Another order stands on it where the bank, in the
@@ -288,7 +288,7 @@ export const STANDS_ON_IT = 'Another order signed this month stands on it. Withd
  * up in a list of pairs: the month's other orders are signed again on a copy that never had them, once with this one
  * before them and once without.
  */
-export function withdraw(c: Catalog, s: GameState, ref: OrderRef, { sign, conflict }: Signing): Withdrawal {
+export function withdraw(c: Catalog, s: GameState, ref: OrderRef, { sign, holds }: Signing): Withdrawal {
   const all = entries(c, s), it = all.find(isRef(ref));
   if (!it) return { why: NOT_SIGNED };
   if (!it.undo) return { why: it.why };
@@ -315,11 +315,10 @@ export function withdraw(c: Catalog, s: GameState, ref: OrderRef, { sign, confli
     }
   }
   it.undo(left);
-  // What stands beside it, whoever signed it, holds together as well as it did.
-  const wrong = conflict(left);
-  if (wrong !== null && conflict(s) === null) {
-    const first = kept.find((e) => { const less = { ...left }; e.undo?.(less); return conflict(less) === null; });
-    return { why: wrong, ...(first ? { first: shown(first) } : {}) };
+  // What stands beside it, whichever was signed last, holds together as well as it did.
+  if (!holds(left) && holds(s)) {
+    const first = kept.find((e) => { const less = { ...left }; e.undo?.(less); return holds(less); });
+    return { why: STANDS_ON_IT, ...(first ? { first: shown(first) } : {}) };
   }
   s.governance = left.governance;
   s.businesses = left.businesses;

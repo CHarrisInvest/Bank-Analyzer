@@ -6,6 +6,7 @@ import { Button, ChevronDownIcon, CountBadge, Delta, Dialog, Menu, MenuItem, Mod
 import { Outlet, useNavigate, useRouterState } from '@tanstack/react-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ChangeList } from '../components/ChangeList';
+import { SignedOrders } from '../components/SignedOrders';
 import type { RecapPoint } from '../engine/api';
 import { AREA_NAMES, alertText, monthName, monthShort, STOP_TEXT } from '../labels';
 import { SECTIONS, isUnder, sectionOf } from '../sections';
@@ -207,10 +208,11 @@ export function Shell() {
         onOpenChange={setChangesOpen}
         width="wide"
         title={shell.lastMonth ? `Changes in ${monthName(shell.lastMonth.month)}` : 'Changes'}
-        description="Every setting that changed and every action taken, and who made it."
+        description="Every setting that changed and every action taken, and who made it. An order signed for the month to come can be withdrawn here until you continue."
         footer={<Button onClick={() => setChangesOpen(false)}>Close</Button>}
       >
         <Briefing />
+        {active ? <SignedOrders /> : null}
         <ChangeList changes={shell.changes} emptyText="Nothing has changed yet. After each month, this lists what you, your policies and your department heads changed." />
       </Dialog>
 

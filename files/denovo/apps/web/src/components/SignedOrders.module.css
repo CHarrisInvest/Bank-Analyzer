@@ -1,0 +1,11 @@
+/* What an order says, or why it stands: a sentence under its name. */
+.says {
+  display: block;
+  max-width: 60ch;
+  color: var(--ink-muted);
+  font-weight: 400;
+}
+
+.done {
+  padding: var(--space-4) var(--pad-x);
+}
