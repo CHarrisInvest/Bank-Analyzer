@@ -12,7 +12,9 @@ import { FilesOrders, FilesPanels } from './family/files';
 import { LeaseOrders, LeasePanels, PoolOrders, PoolPanels } from './family/pools';
 import { CorrespondentOrders, CorrespondentPanels, SponsorOrders, SponsorPanels } from './family/sponsor';
 import { TreasuryOrders, TreasuryPanels } from './family/treasury';
+import { CommunityOrders, CommunityPanels, CommunityTerms } from './family/community';
 import { GuaranteedOrders, GuaranteedPanels, LendingTerms, MortgageOrders, MortgagePanels, ServicingOrders, ServicingPanels } from './family/lending';
+import { ProcessingOrders, ProcessingPanels, ProcessingTerms } from './family/processing';
 import { TrustOrders, TrustPanels, TrustTerms } from './family/trust';
 import { WealthOrders, WealthPanels, WealthTerms } from './family/wealth';
 import type { TermsProps } from './TermFields';
@@ -38,6 +40,7 @@ export const FAMILY_PANELS: Slot<FamilyProps> = {
   networking: WealthPanels, privateBanking: WealthPanels, ria: WealthPanels, advisory: WealthPanels, brokerDealer: WealthPanels,
   protection: AgencyPanels, localAgency: AgencyPanels, limitedAgency: AgencyPanels, agency: AgencyPanels,
   mortgage: MortgagePanels, mortgageOffice: MortgagePanels, servicing: ServicingPanels, servicingOffice: ServicingPanels, sba: GuaranteedPanels,
+  communityDesk: CommunityPanels, cdc: CommunityPanels, cdcCompany: CommunityPanels, processing: ProcessingPanels,
 };
 
 /** The orders of its own kind of desk, who decides on it among them: over its panels, and in place of the page's words on who decides. Not shown once it is over. */
@@ -51,6 +54,7 @@ export const FAMILY_ORDERS: Slot<FamilyProps> = {
   trust: TrustOrders, networking: WealthOrders, privateBanking: WealthOrders, ria: WealthOrders, advisory: WealthOrders, brokerDealer: WealthOrders,
   protection: AgencyOrders, localAgency: AgencyOrders, limitedAgency: AgencyOrders, agency: AgencyOrders,
   mortgage: MortgageOrders, mortgageOffice: MortgageOrders, servicing: ServicingOrders, servicingOffice: ServicingOrders, sba: GuaranteedOrders,
+  communityDesk: CommunityOrders, cdc: CommunityOrders, cdcCompany: CommunityOrders, processing: ProcessingOrders,
 };
 
 /**
@@ -64,4 +68,5 @@ export const FAMILY_TERMS: Slot<TermsProps> = {
   networking: WealthTerms, privateBanking: WealthTerms, ria: WealthTerms, advisory: WealthTerms, brokerDealer: WealthTerms,
   protection: AgencyTerms, localAgency: AgencyTerms, limitedAgency: AgencyTerms, agency: AgencyTerms,
   mortgage: LendingTerms, mortgageOffice: LendingTerms, servicing: LendingTerms, servicingOffice: LendingTerms, sba: LendingTerms,
+  communityDesk: CommunityTerms, cdc: CommunityTerms, cdcCompany: CommunityTerms, processing: ProcessingTerms,
 };

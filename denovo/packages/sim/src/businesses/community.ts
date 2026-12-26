@@ -31,6 +31,8 @@ import {trustCash} from './securitization';
 import {deskCash} from './service';
 import {groupStands,safe} from './settle';
 import {takenBack} from './who-decides';
+import {newWorkBar,DESK_CLOSING,DESK_ENDING,DESK_OVER,DESK_TAKEN,NO_DESK} from './desk-bar';
+import {ANOTHER_MONTH,NOT_FILLED_IN,refused} from './refusals';
 
 /**
  * Community development (catalog 37; 12 §4.7; 9.30). A desk lends to community development funds and keeps
@@ -225,21 +227,28 @@ export function ownerBar(c:Catalog,s:GameState,o:EntityOrder){
  return !!d&&(finding(c,s,d)||expired(d,o.month));
 }
 /** Whether a desk with nothing pending may be given this order. A runoff, conversion or restart signed after it in the same month takes nothing from it. */
-export function acceptable(c:Catalog,s:GameState,d:Desk,o:CommunityOrder){
+export const acceptable=(c:Catalog,s:GameState,d:Desk,o:CommunityOrder)=>communityBar(c,s,d,o)===null;
+/** Why it may not, by the first check that fails: a plain sentence, or a word of the engine's that the screens have words for. */
+export function communityBar(c:Catalog,s:GameState,d:Desk,o:CommunityOrder):string|null{
  // Without a review the desk is suspended at the lock: no dividend or advance of its own could settle.
- if(o.policy&&!o.policy.review&&o.policy.mode!=='delegated'&&s.entityBooks?.pending?.some(x=>x.id===d.id&&(x.action==='advance'||x.action==='distribute')))return false;
- if(d.completed!==undefined||d.exit!==undefined||o.id!==d.id||o.month!==s.meta.monthIndex)return false;
+ if(o.policy&&!o.policy.review&&o.policy.mode!=='delegated'&&s.entityBooks?.pending?.some(x=>x.id===d.id&&(x.action==='advance'||x.action==='distribute')))return 'Money is to go between it and its owner this month, and without a review it would be stopped first.';
+ if(d.completed!==undefined||d.exit!==undefined)return d.completed!==undefined?DESK_OVER:DESK_ENDING;
+ if(o.id!==d.id||o.month!==s.meta.monthIndex)return ANOTHER_MONTH;
  const {b,t,part}=agreement(s,d.id),offers=offersOf(d);
- if(o.renew&&(o.renew.source!==t.source||o.renew.expires<=Math.max(d.expires,o.month)))return false;
- if(!o.takes)return true;
- if(b.status!=='effective'||o.takes.some(x=>!matches(offers.find(y=>y.offer===x.offer),x)||!share(rulesOf(c),x.amount,part)))return false;
+ if(o.renew&&o.renew.source!==t.source)return 'An agreement is renewed with the network it is with.';
+ if(o.renew&&o.renew.expires<=Math.max(d.expires,o.month))return 'The new agreement has to run longer than the one it has.';
+ if(!o.takes)return null;
+ if(b.status!=='effective')return newWorkBar(b);
+ for(const x of o.takes)if(!matches(offers.find(y=>y.offer===x.offer),x))return 'Offer withdrawn or changed';else if(!share(rulesOf(c),x.amount,part))return 'Below one lot';
  const copy:GameState={...s,entityBooks:{...(s.entityBooks as EntityBooks),communities:(s.entityBooks?.communities??[]).map(x=>x.id===d.id?{...x,pending:o}:x)}};
- return holderOf(b.terms.line)==='parentSub'||welfareCount(c,copy).total<=capOf(c,s);
+ return holderOf(b.terms.line)==='parentSub'||welfareCount(c,copy).total<=capOf(c,s)?null:'Public welfare limit';
 }
+/** Why nothing can be signed for a desk beside what is signed; null where an order may be. */
+export const communityTaken=(s:GameState,d:Desk|undefined):string|null=>!d?NO_DESK:d.pending?DESK_TAKEN:agreement(s,d.id).b.pending?DESK_CLOSING:null;
 export function submitCommunity(c:Catalog,s:GameState,order:CommunityOrder):ValidationResult|null{
  const parsed=communityOrder.safeParse(order),o=parsed.data,d=s.entityBooks?.communities?.find(x=>x.id===o?.id);
- if(!o||!d||d.pending||!s.entityBooks?.communities||agreement(s,d.id).b.pending||!acceptable(c,s,d,o))
-  return {ok:false,issues:[{control:'community',code:'notAllowed'}]};
+ const why=!o?NOT_FILLED_IN:communityTaken(s,d)??(d?communityBar(c,s,d,o):NO_DESK);
+ if(why!==null||!o||!d||!s.entityBooks?.communities)return refused('community',why??NO_DESK);
  s.entityBooks={...s.entityBooks,communities:s.entityBooks.communities.map(x=>x===d?{...d,pending:o}:x)};
  return null;
 }

@@ -36,7 +36,7 @@ export function monthRows(months: readonly ClientMonth[], figures: FigureWords =
     return { id: key, ...(figures[key] ?? words.figures[key]), last: text(last), year: text(year), ...(key === 'result' ? { sum: true } : {}) };
   });
 }
-export const spanText = (months: readonly ClientMonth[]): string => (months.length >= 12 ? 'Last 12 months' : `Its ${String(months.length)} ${months.length === 1 ? 'month' : 'months'}`);
+export const spanText = (months: readonly unknown[]): string => (months.length >= 12 ? 'Last 12 months' : `Its ${String(months.length)} ${months.length === 1 ? 'month' : 'months'}`);
 
 /** How far it has to go to cover its costs, where the engine has an answer. */
 export function breakEvenText(row: BreakEvenRow | undefined): string | null {

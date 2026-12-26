@@ -43,7 +43,7 @@ test('sets how home loans are sold, then buys loans from other lenders, by the k
   await order(page).getByRole('combobox', { name: mortgage.topics.channel.label }).press('Enter');
   await page.getByRole('option', { name: mortgage.channels.correspondent.name }).press('Enter');
   await button(page, mortgage.orders.terms.sign).press('Enter');
-  await expect(signed(page)).toBeVisible();
+  await expect(page.locator(':focus')).toHaveText(/^Signed for /);
   await play(page);
   await changed(page, /[Oo]ther lenders|Mortgage banking/);
   // The loans promised before are made; now it may buy.
@@ -55,7 +55,7 @@ test('sets how home loans are sold, then buys loans from other lenders, by the k
   await walkPage(page, 'A purchase', true);
   await plain(page);
   await button(page, mortgage.orders.purchase.sign).press('Enter');
-  await expect(signed(page)).toBeVisible();
+  await expect(page.locator(':focus')).toHaveText(/^Signed for /);
   await play(page);
   await expect(page.getByRole('region', { name: 'What became of its loans' }).first().getByRole('row', { name: /^Made or bought/ })).not.toContainText('$0 ');
   await plain(page);
@@ -74,7 +74,7 @@ test('services loans for another owner, closes, and hands them to a successor', 
   await expect(order(page)).toContainText('This order raises it to $40.0M.');
   await expect(order(page)).toContainText(/it would take on \$40\.0M\./);
   await button(page, servicing.orders.contract.sign).press('Enter');
-  await expect(signed(page)).toBeVisible();
+  await expect(page.locator(':focus')).toHaveText(/^Signed for /);
   await play(page);
   await expect(page.getByRole('region', { name: 'The loans it services' }).first().getByRole('row', { name: /^Loans of other owners/ })).toContainText('$40.0M');
   await button(page, 'Close it').press('Enter');
@@ -85,7 +85,7 @@ test('services loans for another owner, closes, and hands them to a successor', 
   await expect(order(page)).toContainText(/of rights are written off\./);
   await expect(order(page)).toContainText(/In .+ loans of \$.+ would go\./);
   await button(page, servicing.orders.transfer.sign).press('Enter');
-  await expect(signed(page)).toBeVisible();
+  await expect(page.locator(':focus')).toHaveText(/^Signed for /);
   await play(page);
   await expect(page.getByRole('region', { name: 'What moved the loans' }).first()).toContainText('Handed to a successor');
   await plain(page);
@@ -106,7 +106,7 @@ test('sells less of the guaranteed parts for a higher fee, and says who else may
   await field(page, guaranteed.topics.share.label).fill('50');
   await expect(order(page)).toContainText(/In .+ it could make \d+ loans?, and would sell 50% of each guaranteed part\./);
   await button(page, guaranteed.orders.terms.sign).press('Enter');
-  await expect(signed(page)).toBeVisible();
+  await expect(page.locator(':focus')).toHaveText(/^Signed for /);
   await play(page);
   await changed(page, /Guaranteed lending desk/);
   await expect(field(page, guaranteed.topics.share.label)).toHaveValue('50');
