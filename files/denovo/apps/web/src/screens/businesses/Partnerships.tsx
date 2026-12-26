@@ -1,9 +1,8 @@
 /** Businesses > Partnerships: every agreement with an outside company, the offers that wait for an answer, and the companies the bank relies on, with the agreement or the offer chosen in full beside the list. */
 import { bankConfig, bidFor, declineProgram, partnershipsUi, renewAgreement, renewProgram } from '@denovo/config';
 import type { AgreementRow, MonthRef, OfferRow, PartnershipsView, ProgramProposal } from '@denovo/sim';
-import { Button, Figure, Figures, Panel, cx } from '@denovo/ui';
+import { Button, Panel, cx } from '@denovo/ui';
 import { useRef, useState, type ReactNode } from 'react';
-import { NOTED } from '../../components/noted';
 import { NumberField, readPercent } from '../../components/NumberField';
 import { SignedOrders } from '../../components/SignedOrders';
 import { termText } from '../../figures';
@@ -109,6 +108,19 @@ function ProgramForm({ proposal, sign, onSigned, draw }: { readonly proposal: Pr
   );
 }
 
+/** What an agreement says, one line to a term: some of it is a sentence, which `Figures` would not wrap. */
+const Facts = ({ label, children }: { readonly label: string; readonly children: ReactNode }) => (
+  <dl className={cx(styles.facts, styles.agreed)} aria-label={label}>
+    {children}
+  </dl>
+);
+const Fact = ({ name, children }: { readonly name: string; readonly children: ReactNode }) => (
+  <>
+    <dt>{name}</dt>
+    <dd>{children}</dd>
+  </>
+);
+
 function Lead({ href, children }: { readonly href: string; readonly children: ReactNode }) {
   return (
     <li>
@@ -137,18 +149,16 @@ export function AgreementDetail({ row, now, onBack }: { readonly row: AgreementR
           <strong>{`${standsShort(row, now)}.`}</strong> {standsText(row, now)}
         </p>
         {line}
-        <Figures className={NOTED} label="The agreement">
-          <Figure label="For" value={subject ?? forText(row)} />
-          {row.companies.length > 1 ? <Figure label="With" value={companiesOf(row)} /> : null}
-          <Figure label="Share" value={shareText(row)} />
-          <Figure label="Runs until" value={untilShort(row, now)} />
-          <Figure label="Notice" value={noticeText(row, now)} />
-        </Figures>
-        <Figures className={NOTED} label="What it earned">
-          {figures ? <Figure label="Last month" value={dollars(earned.last)} /> : null}
-          {figures ? <Figure label="Last 12 months" value={dollars(earned.year ?? 0)} /> : null}
-          <Figure label={figures ? 'What is counted' : 'What it earned'} value={earnedText(row)} />
-        </Figures>
+        <Facts label="The agreement">
+          <Fact name="For">{subject ?? forText(row)}</Fact>
+          {row.companies.length > 1 ? <Fact name="With">{companiesOf(row)}</Fact> : null}
+          <Fact name="Share">{shareText(row)}</Fact>
+          <Fact name="Runs until">{untilShort(row, now)}</Fact>
+          <Fact name="Notice">{noticeText(row, now)}</Fact>
+          {figures ? <Fact name="Earned last month">{dollars(earned.last)}</Fact> : null}
+          {figures ? <Fact name="Earned in 12 months">{dollars(earned.year ?? 0)}</Fact> : null}
+          <Fact name={figures ? 'What is counted' : 'Earned'}>{earnedText(row)}</Fact>
+        </Facts>
         <div className={styles.block}>
           <h4 className={styles.caption}>When it ends</h4>
           <p>{[endText(row, now), ...renewalText(row)].join(' ')}</p>
@@ -196,10 +206,10 @@ export function OfferDetail({ offer, now, onBack }: { readonly offer: OfferRow; 
           <strong>{`${answeredText(offer)}.`}</strong> {`It can be answered until ${untilShort(offer, now)}, and then lapses.`}
         </p>
         {line}
-        <Figures className={NOTED} label="The offer">
-          <Figure label="For" value={forText(offer)} />
-          <Figure label="Brings" value={subjectOf(offer) ?? ''} />
-        </Figures>
+        <Facts label="The offer">
+          <Fact name="For">{forText(offer)}</Fact>
+          <Fact name="Brings">{subjectOf(offer)}</Fact>
+        </Facts>
         <p>{offerText(offer).join(' ')}</p>
         {program && signed === null ? (
           why !== null ? (
@@ -258,7 +268,7 @@ export function Relied({ view, now }: { readonly view: Pick<PartnershipsView, 'r
   return (
     <Panel title="Companies the bank relies on" flush>
       <p className={table.note}>
-        {`About ${percentText(suppliers.annual)} of these companies fail in a year. Its work then stops from the month after for ${String(suppliers.months[0])} to ${termText(suppliers.months[1])}, and another company takes over its agreement on the same terms.`}
+        {`About ${percentText(suppliers.annual)} of these companies fail in a year. The work of one that does stops from the month after for ${String(suppliers.months[0])} to ${termText(suppliers.months[1])}, and another company takes over its agreement on the same terms.`}
       </p>
       <div className={table.scroll}>
         <table className={cx(table.table, table.wrapHead)}>
@@ -300,7 +310,7 @@ export function Relied({ view, now }: { readonly view: Pick<PartnershipsView, 'r
           </tbody>
         </table>
       </div>
-      <p className={table.note}>What a failure costs is paid once, for working round it and moving the work. A company of the group pays nothing of it, and neither does the bank for it.</p>
+      <p className={table.note}>What a failure costs is paid once, for working round it and moving the work. Where only companies of the group rely on a company, the bank pays nothing.</p>
     </Panel>
   );
 }

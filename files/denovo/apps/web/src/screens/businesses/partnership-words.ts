@@ -42,7 +42,7 @@ export function standsText(row: AgreementRow, now: MonthRef): string {
   const name = line === null ? '' : lineName(line);
   switch (stage) {
     case 'coming': return row.kind === 'program' || row.kind === 'lender' ? 'It is signed, and its first customers are still to come.' : `It is signed. The business is not at work yet: ${name}.`;
-    case 'running': return 'It is in force.';
+    case 'running': return line === null ? 'The partner sends its loans.' : row.kind === 'program' ? 'Its customers open accounts here.' : 'The business is at work.';
     case 'stopped': return row.kind === 'program' ? 'Its records and the bank’s differ. Its money is held until they are checked.' : `The business is stopped and takes nothing new: ${name}.`;
     case 'ending': return row.kind === 'program' ? 'Its accounts are leaving.' : row.kind === 'lender' ? 'It ends as the month is played.' : `The business is winding down, and the agreement ends with it: ${name}.`;
   }

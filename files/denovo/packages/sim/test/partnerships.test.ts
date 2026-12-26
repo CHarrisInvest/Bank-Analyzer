@@ -89,7 +89,7 @@ describe.each(Object.entries(AT_WORK))('at work: %s', (line, open) => {
     words.longest = longest;
   });
   it('tells what its end and a failure would do as the rules of its line do, and offers only what the engine takes', async () => {
-    const { s, engine } = await open(), { catalog } = engine, item = () => need(s.businesses.cases.find((one) => one.terms.line === line) ?? s.businesses.cases[0]);
+    const { s, engine } = await open(), item = () => need(s.businesses.cases.find((one) => one.terms.line === line) ?? s.businesses.cases[0]);
     if (item().terms.merchant && !s.entityBooks?.services?.desks[0]?.history.length) {
       // A processor's agreement is renewed against its last statement: there is none before the first month has closed.
       expect(need(of(engine.partnerships(s), item().id)[0]).renewal.why).toBe('It can be renewed once the business has closed its first month.');
@@ -98,46 +98,47 @@ describe.each(Object.entries(AT_WORK))('at work: %s', (line, open) => {
     tells(s, engine, item());
   }, 90_000);
 });
+/** What the view says of a business at work, beside the rules of its line and the engine's answers. */
 function tells(s: GameState, engine: Engine, item: BusinessCase) {
-    const { catalog } = engine;
-    const before = engine.hash(s), view = engine.partnerships(s), rows = of(view, item.id), month = s.meta.monthIndex;
-    expect(engine.hash(s)).toBe(before);
-    const stops = (x: GameState) => wouldStop(catalog, x, item) || barsNow(catalog, null, x, item).length > 0;
-    // A company that fails: the lines that ask for a restart are the ones their own rules would stop.
-    if (item.status === 'effective' && !stops(s)) expect(stops(down(s)), 'restart').toBe(asksRestart(item));
-    for (const row of rows) {
-      expect(row.stage).toBe(item.status === 'effective' ? 'running' : 'stopped');
-      if (row.until !== null && row.atEnd !== 'leaves' && row.atEnd !== 'uncovered' && item.status === 'effective' && !stops(s)) {
-        const [last, ended] = [at(s, row.until - 1), at(s, row.until)], left = (x: GameState) => withdrawn(x, item) || terminated(x, item);
-        expect([left(last), left(ended)], row.key).toEqual([false, row.atEnd === 'windsDown']);
-        if (row.atEnd === 'stops') expect(stops(ended), row.key).toBe(true);
-        if (row.atEnd === 'another') expect(left(ended) || barsNow(catalog, null, ended, item).includes('No appointed carrier'), row.key).toBe(false);
-      }
-      const { agreement, how, why } = row.renewal;
-      if (how !== 'order' || !agreement) continue;
-      // The first month and the last it may be made to run to are taken, one outside is not where the rules know it, and it then stands so.
-      expect([row.key, why]).toEqual([row.key, null]);
-      expect(agreement.least).toBe(need(row.until) + 1);
-      for (const until of [agreement.least, agreement.proposed, agreement.most]) {
-        const x = { ...s };
-        expect(engine.submitDecisions(x, stamp(x, renewAgreement(agreement.order, until))).ok).toBe(true);
-        expect(need(of(engine.partnerships(x), item.id).find((one) => one.key === row.key))).toMatchObject({ until, renewal: { signed: until, why: expect.any(String) as unknown } });
-      }
-      expect(engine.submitDecisions({ ...s }, stamp(s, renewAgreement(agreement.order, need(row.until)))).ok).toBe(false);
-      expect(engine.submitDecisions({ ...s }, stamp(s, renewAgreement({ ...agreement.order, company: 'another1' }, agreement.proposed))).ok).toBe(false);
-      const x = copy(s);
-      engine.submitDecisions(x, stamp(x, renewAgreement(agreement.order, agreement.proposed)));
-      engine.advance(x, { target: { months: 1 }, stopOn: [] });
-      expect(need(of(engine.partnerships(x), item.id).find((one) => one.key === row.key))).toMatchObject({ until: agreement.proposed, renewal: { signed: null } });
-      expect(engine.hash(engine.load(engine.save(x)))).toBe(engine.hash(x));
+  const { catalog } = engine;
+  const before = engine.hash(s), view = engine.partnerships(s), rows = of(view, item.id), month = s.meta.monthIndex;
+  expect(engine.hash(s)).toBe(before);
+  const stops = (x: GameState) => wouldStop(catalog, x, item) || barsNow(catalog, null, x, item).length > 0;
+  // A company that fails: the lines that ask for a restart are the ones their own rules would stop.
+  if (item.status === 'effective' && !stops(s)) expect(stops(down(s)), 'restart').toBe(asksRestart(item));
+  for (const row of rows) {
+    expect(row.stage).toBe(item.status === 'effective' ? 'running' : 'stopped');
+    if (row.until !== null && row.atEnd !== 'leaves' && row.atEnd !== 'uncovered' && item.status === 'effective' && !stops(s)) {
+      const [last, ended] = [at(s, row.until - 1), at(s, row.until)], left = (x: GameState) => withdrawn(x, item) || terminated(x, item);
+      expect([left(last), left(ended)], row.key).toEqual([false, row.atEnd === 'windsDown']);
+      if (row.atEnd === 'stops') expect(stops(ended), row.key).toBe(true);
+      if (row.atEnd === 'another') expect(left(ended) || barsNow(catalog, null, ended, item).includes('No appointed carrier'), row.key).toBe(false);
     }
-    // The provider of the core stops every business at work, and the ones that ask for a restart are named among them.
-    const core = need(view.relied.find((one) => one.platform === 'core'));
-    const working = s.businesses.cases.filter((one) => ['effective', 'suspended'].includes(one.status) && !profile(catalog, one.terms.line).addonOf && engine.businesses(s).cases.find((x) => x.id === one.id)?.standing.opened);
-    expect(core.stops).toEqual(working.map((one) => one.id));
-    expect(core.restarts).toEqual(working.filter(asksRestart).map((one) => one.id));
-    expect(view.relied.map(({ name, platform, back, failed }) => ({ name, platform, back, ...(failed ? { failed } : {}) }))).toEqual(engine.shocks(s).suppliers.map(({ lines: _, ...one }) => one));
-    expect(month).toBe(view.month);
+    const { agreement, how, why } = row.renewal;
+    if (how !== 'order' || !agreement) continue;
+    // The first month and the last it may be made to run to are taken, one outside is not where the rules know it, and it then stands so.
+    expect([row.key, why]).toEqual([row.key, null]);
+    expect(agreement.least).toBe(need(row.until) + 1);
+    for (const until of [agreement.least, agreement.proposed, agreement.most]) {
+      const x = { ...s };
+      expect(engine.submitDecisions(x, stamp(x, renewAgreement(agreement.order, until))).ok).toBe(true);
+      expect(need(of(engine.partnerships(x), item.id).find((one) => one.key === row.key))).toMatchObject({ until, renewal: { signed: until, why: expect.any(String) as unknown } });
+    }
+    expect(engine.submitDecisions({ ...s }, stamp(s, renewAgreement(agreement.order, need(row.until)))).ok).toBe(false);
+    expect(engine.submitDecisions({ ...s }, stamp(s, renewAgreement({ ...agreement.order, company: 'another1' }, agreement.proposed))).ok).toBe(false);
+    const x = copy(s);
+    engine.submitDecisions(x, stamp(x, renewAgreement(agreement.order, agreement.proposed)));
+    engine.advance(x, { target: { months: 1 }, stopOn: [] });
+    expect(need(of(engine.partnerships(x), item.id).find((one) => one.key === row.key))).toMatchObject({ until: agreement.proposed, renewal: { signed: null } });
+    expect(engine.hash(engine.load(engine.save(x)))).toBe(engine.hash(x));
+  }
+  // The provider of the core stops every business at work, and the ones that ask for a restart are named among them.
+  const core = need(view.relied.find((one) => one.platform === 'core'));
+  const working = s.businesses.cases.filter((one) => ['effective', 'suspended'].includes(one.status) && !profile(catalog, one.terms.line).addonOf && engine.businesses(s).cases.find((x) => x.id === one.id)?.standing.opened);
+  expect(core.stops).toEqual(working.map((one) => one.id));
+  expect(core.restarts).toEqual(working.filter(asksRestart).map((one) => one.id));
+  expect(view.relied.map(({ name, platform, back, failed }) => ({ name, platform, back, ...(failed ? { failed } : {}) }))).toEqual(engine.shocks(s).suppliers.map(({ lines: _, ...one }) => one));
+  expect(month).toBe(view.month);
 }
 
 it('knows which lines may be started a second time', () => {

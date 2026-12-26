@@ -22,7 +22,7 @@
     "merchantProcessor": {
       "name": "Card sale processor",
       "does": "Processes the card sales of the merchants the business signs, and settles with them.",
-      "fails": "Its line draws its failure itself. Its statement is then held and no card sale is processed, until the bank has checked the statement against its own records. The business is stopped and has to be started again."
+      "fails": "It may fail in any month. Its statement is then held and no card sale is processed, until the bank has checked the statement against its own records. The business is stopped and has to be started again."
     },
     "vendor": {
       "name": "Equipment dealer",
@@ -47,7 +47,7 @@
     "swapDealer": {
       "name": "Swap dealer",
       "does": "Takes the other side of every swap signed with a customer, so that the bank carries no bet on rates.",
-      "fails": "Its line draws its failure itself. The customers’ swaps then lose their other side, what the dealer owed on them may be lost in part, and no new swap can be signed under this agreement."
+      "fails": "It may fail in any month. The customers’ swaps then lose their other side, what the dealer owed on them may be lost in part, and no new swap can be signed under this agreement."
     },
     "panel": {
       "name": "Panel of lenders",
@@ -68,12 +68,12 @@
     "stormCover": {
       "name": "Reinsurer",
       "does": "Bears what a storm costs the insurer over a first part, up to a limit.",
-      "fails": "Its line draws its failure itself. What it owes on past storms is then lost, and new storms are the company’s own cost until other cover is signed."
+      "fails": "It may fail in any month. What it owes on past storms is then lost, and new storms are the company’s own cost until other cover is signed."
     },
     "program": {
       "name": "Program partner",
       "does": "Offers accounts to its own customers under the bank’s charter. The bank holds their deposits and answers for how it is run.",
-      "fails": "Its line draws its failure itself. The money of its accounts is then held until the bank has checked who owns it, and the accounts leave."
+      "fails": "It may fail in any month. The money of its accounts is then held until the bank has checked who owns it, and the accounts leave."
     },
     "lender": {
       "name": "Lending partner",

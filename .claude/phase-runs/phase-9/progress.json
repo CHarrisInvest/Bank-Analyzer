@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1255,
+  "sequence": 1256,
   "lock": {
     "id": "130ab93b2f18ab1f2b197e96e46d66fd035fe32b57210bdb3a0eebb4c19bdb4f",
     "started": "2026-12-26T06:13:20.031Z",
-    "heartbeat": "2026-12-26T13:33:24.314Z"
+    "heartbeat": "2026-12-26T13:37:41.298Z"
   },
   "base": "a6495dfd7da819d6c1111b7294f601475a7d0639",
-  "candidate": "fea6560d8809a9a77afa355460ef4b5ac0e01df8",
+  "candidate": "5c9a972012676b0165646be68a64c137877ad466",
   "files": [
     {
       "path": "denovo/apps/web/e2e/active-businesses.spec.ts",
@@ -52,6 +52,20 @@
       "blob": "ec46a083e41a1fa30b614b33e5eae91f47ff9b04",
       "bytes": 16114,
       "sha256": "8c3332565b1935b46ec6cb74d33f1a8a292b20ab4d52bf8dc624f93a0ce68ee4"
+    },
+    {
+      "path": "denovo/apps/web/e2e/partnerships.spec.ts",
+      "mode": "100644",
+      "blob": "000cf0fae486f9062263d6dc922b851af630d49e",
+      "bytes": 9767,
+      "sha256": "fbb6b7559ecea0af929e720a88bab8db57ace36f42024d80f095f8ebde9d1cdc"
+    },
+    {
+      "path": "denovo/apps/web/e2e/zz-look.spec.ts",
+      "mode": "100644",
+      "blob": "3a126721dc0d072bc36c1a5230fe44f6dabdc257",
+      "bytes": 1944,
+      "sha256": "15cda1e01447ed1590b0bf5bc356072715b6bf0efa84246029c7642b82f68180"
     },
     {
       "path": "denovo/apps/web/src/business-words.ts",
@@ -203,9 +217,9 @@
     {
       "path": "denovo/apps/web/src/screens/businesses/Businesses.module.css",
       "mode": "100644",
-      "blob": "6bdaca8873f7e888dd8a5c97b25db66bf7bd1c3f",
-      "bytes": 10005,
-      "sha256": "3d0caa29b269046c114356e471111ab69bb175e20a63210aa905f1759c117627"
+      "blob": "4193b0fc06033c58e31071b4d047c52cd6317da6",
+      "bytes": 10547,
+      "sha256": "9dca0ef239383a706a646c54bdcc267f41f0b7f69b00fab983a6a6d610870f94"
     },
     {
       "path": "denovo/apps/web/src/screens/businesses/Catalog.tsx",
@@ -252,9 +266,9 @@
     {
       "path": "denovo/apps/web/src/screens/businesses/Partnerships.tsx",
       "mode": "100644",
-      "blob": "7e8a1a2cf57f8d861530e08ea79846dbc7d0554c",
-      "bytes": 20686,
-      "sha256": "b272a35f2094999c44ed67e92b072f3685e7d05d02452db5ba6ecc54871830d0"
+      "blob": "6486c4e40e057fa8c279a2bb6c21595c0ed2a83f",
+      "bytes": 20917,
+      "sha256": "f960c3036d505f1fbea08d982985b073511e75cf4a34acf7613e031b87be2cfb"
     },
     {
       "path": "denovo/apps/web/src/screens/businesses/StartBusiness.tsx",
@@ -301,9 +315,9 @@
     {
       "path": "denovo/apps/web/src/screens/businesses/partnership-words.ts",
       "mode": "100644",
-      "blob": "ea79c4ec126dd0a950eecb4f060427499a28f032",
-      "bytes": 9518,
-      "sha256": "ace93d453f969281521050526b057ae9ca2711c906f1249bcf5ef91bd44d2607"
+      "blob": "16f5967128eba050d19bd21a54a73c9928fd1203",
+      "bytes": 9639,
+      "sha256": "59a539e2a43a944436a6e9f0fea696eaa5f9df4dd44ede17fd08070c13f0b889"
     },
     {
       "path": "denovo/apps/web/src/screens/businesses/terms-words.ts",
@@ -385,16 +399,16 @@
     {
       "path": "denovo/apps/web/test/business-games.test.ts",
       "mode": "100644",
-      "blob": "c79acdc889ee8820a5c316bd0b0f9d91606bf2a0",
-      "bytes": 6280,
-      "sha256": "f4224ca672b3cf94cbef57d121f4054a973e6728841f5299eb60d550977173e8"
+      "blob": "7102c2d7bbdd0385acc99dcdd7b924960272dfb1",
+      "bytes": 6519,
+      "sha256": "896225fc3b6b79a8a128595a7f13a6b7ded1c444063c7778512a3ff5e802b160"
     },
     {
       "path": "denovo/apps/web/test/business-games.ts",
       "mode": "100644",
-      "blob": "27e0f76046a01338cb2afd767c5e5bf67587fbc0",
-      "bytes": 6851,
-      "sha256": "1fc14b4803e7c60299315bb2ae9bb0c9569773efba96b6fe320aa8fdadcae975"
+      "blob": "a0dc1bf380327864e6ddc01428743b0c25e697e9",
+      "bytes": 9521,
+      "sha256": "5354f461ccb8783746301ac4e9b70ebf677eddcb72ff4029ce3f6152b2522389"
     },
     {
       "path": "denovo/apps/web/test/business-news.test.ts",
@@ -518,9 +532,9 @@
     {
       "path": "denovo/packages/config/data/ui/partnerships.json",
       "mode": "100644",
-      "blob": "def34eb8264204799aab8595a6bc8180188d23d9",
-      "bytes": 8806,
-      "sha256": "6e31ee43b52c81d636cb243a72831aa2045e72714ba1217fd75cfb34c48b41a7"
+      "blob": "842f6ee3ea27e7c2560f9d1ee9499aadc3738a12",
+      "bytes": 8770,
+      "sha256": "fd21fcea77578c4246e6bfd3e585a35ae8897ac0a28333417acb6c51fa98c00d"
     },
     {
       "path": "denovo/packages/config/src/add-ons-ui.ts",
@@ -924,9 +938,9 @@
     {
       "path": "denovo/packages/sim/test/partnerships.test.ts",
       "mode": "100644",
-      "blob": "c9ae3cbb0717e01f9989c89d05c9612a1e593f80",
-      "bytes": 19490,
-      "sha256": "fbe1529246d5754c5db2fe82cf15a7f072458fc0ef1a8bf706eb39b648c03108"
+      "blob": "c2dd9e33e58e17065b57dfa08351417dc20cd303",
+      "bytes": 19494,
+      "sha256": "d876bcb2e0f8e44aa322421d0be39da3c96ec36fc612bdc038f2a400c024f070"
     },
     {
       "path": "denovo/packages/sim/test/withdraw-fixture.ts",
@@ -8049,8 +8063,8 @@
     "ciCheck": null,
     "nextAction": "Unit C1 built and read, four small points being mended by its builder. Build C2 (partnerships) from s35-brief-C2.md. The withdrawal mended stands in side copy join-withdraw: recheck and suite under way; land it on PASS"
   },
-  "parent": "afbc38d7a3e6dd62df1f06c42b6ed0f8496b27ec",
+  "parent": "e73ebaf132da930dd017915bbe24318bf99bd476",
   "event": "save",
-  "nonce": "a1592b8a-9eef-4c2e-b27d-12cf0dec5c8c",
-  "recordedAt": "2026-12-26T13:33:24.314Z"
+  "nonce": "feac13aa-0c59-4054-9845-54bd72057d21",
+  "recordedAt": "2026-12-26T13:37:41.298Z"
 }
