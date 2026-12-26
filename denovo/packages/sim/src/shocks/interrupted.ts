@@ -10,7 +10,7 @@ export function downFor(state: State, id: number, at: number = state.meta.monthI
   const failed = state.shocks?.suppliers?.filter((row) => stands(row, at)) ?? [];
   if (!failed.length) return [];
   const item = state.businesses.cases.find((entry) => entry.id === id);
-  const names = new Set([platformProvider('core'), ...(item ? companiesOf(state, item) : [])]);
+  const names = new Set([platformProvider('core'), ...(item ? companiesOf(state, item, at) : [])]);
   return failed.flatMap((row) => (names.has(row.name) ? [row.name] : []));
 }
 /** Whether a shock stops a line this month: a company it relies on is down, which stops no other line; or the head office is shut, which stops them all. */

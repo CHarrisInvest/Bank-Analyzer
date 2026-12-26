@@ -11,6 +11,7 @@ import type { Catalog } from '../bank/catalog';
 import { netAssets, totalAssets } from '../bank/measures';
 import { houseDepositAssumptions, lineIsAsset, lineIsHedge, rateMoneyAssumptions, ratePositions, RATE_LINES, type Position, type RateLine } from '../bank/rate-positions';
 import { checkAssumptions, economicValue, gapReport, incomeWork, rateLimitIds, rateRiskStanding, repricingWithin, staticIncome, type GapReport } from '../bank/rate-risk';
+import { ownedPositions } from '../businesses/owned-rates';
 import { MONTHS_PER_YEAR } from '../core/time';
 import type { GameState } from './state';
 
@@ -148,9 +149,14 @@ function gapView(report: GapReport, assets: number): GapView {
   return { assets: dollars(report.assets), liabilities: dollars(report.liabilities), gap: dollars(report.gap), cumulative: dollars(report.cumulative), cumulativeShare: Array.from(report.cumulative, (value) => (assets > 0 ? value / assets : 0)) };
 }
 
-/** The positions of a game as it stands, on the assumptions in its settings. */
-export function gamePositions(catalog: Catalog, state: Pick<GameState, 'bank' | 'rates' | 'settings' | 'decisions' | 'meta'>): Position[] {
+/** The bank's own positions as the game stands, on the assumptions in its settings: what it may hedge. */
+export function bankPositions(catalog: Catalog, state: Pick<GameState, 'bank' | 'rates' | 'settings' | 'decisions' | 'meta'>): Position[] {
   return ratePositions(catalog, state.bank, state.rates, state.meta.monthIndex, state.settings.depositAssumptions, reinvestMonths(catalog, state));
+}
+
+/** The same with those of the companies the bank owns: what its interest-rate risk is measured on. */
+export function gamePositions(catalog: Catalog, state: Pick<GameState, 'entityBooks' | 'bank' | 'rates' | 'settings' | 'decisions' | 'meta'>): Position[] {
+  return [...bankPositions(catalog, state), ...ownedPositions(catalog, state, state.meta.monthIndex)];
 }
 
 export function rateRiskView(catalog: Catalog, state: Pick<GameState, 'entityBooks' | 'bank' | 'rates' | 'settings' | 'decisions' | 'meta'>): RateRiskView {

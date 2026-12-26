@@ -123,13 +123,14 @@ it('rechecks eligibility and current marked advance before remittance', () => {
     expect(p.fee).toBe(Math.round(p.amount / 800));
   }
 });
+// 2026-12-25, Stage 33: the loan origination provider fails in this seed's first month: $10,000, and customers put out. Before: 739526311.
 it('rejects changed lock and capacity even with a refreshed input check and no change in awards', () => {
   const s = active();
   const x = current(s), u = x.input;
-  // 2026-12-25, Stage 34, repairs 1 and 2 (the reserve on loans one payment behind, all the interest a borrower owes): was 739526311; with repair 1 alone
-  // 739636607. The bank has earned $5,073 more cash by month 20: interest that borrowers behind on their loans now pay when they catch up, and a little
-  // less tax on what it sets aside for losses.
-  expect(u.cash).toBe(740033613);
+  // 2026-12-25, Stage 34, repairs 1 and 2 (the reserve on loans one payment behind, all the interest a borrower owes): was 689499424; with repair 1 alone
+  // 689621824. The bank has $4,973 more cash by month 20: interest that borrowers behind on their loans now pay when they catch up, and a little less tax
+  // on what it sets aside for losses.
+  expect(u.cash).toBe(689996764);
   for (const field of ['cash', 'capital', 'leverage', 'cet1', 'total', 'aggregate', 'single'] as const) {
     const v = u[field];
     u[field] = field === 'cash' ? 0 : v + 1;
@@ -150,16 +151,16 @@ it('rejects changed lock and capacity even with a refreshed input check and no c
 });
 // 2026-12-23, 9.27: the other banks now sell loans to one another, which moves the desk's allocated costs by up to $0.60.
 // With their listings off, the pins before stand: [139903990, 142573247] and [113559007, 116378106].
-// 2026-12-25, Stage 34, repairs 1 and 2 (the reserve on loans one payment behind, all the interest a borrower owes): was 1320664230 [135291412,
-// 138249825], 51555981 [134830931, 134830931], 1219644026 [139903930, 142573188], 1219123723 [113558954, 116378052]; with repair 1 alone 1320664103
-// [135290268, 138248679], 51555694 [134828963, 134828963], 1219643757 [139900952, 142570588], 1219123637 [113559474, 116378674]. The third moves most,
-// by about $8,000: at the staffing review of month 48 the bank's last twelve months now read a profit of $5,626 where they read a loss of $20,297, so
-// for a quarter it does not run lean and the desk carries its share of the staff.
+// 2026-12-25, Stage 33: the loan origination provider fails in this seed's first month: $10,000, and customers put out. Before: peaks 1320664230, 51555981, 1219644026, 1219123723;
+// losses [135291412, 138249825], [134830931, 134830931], [139903930, 142573188], [113558954, 116378052]. In the third the bank no longer runs lean when the desk hires, and it takes both lenders at once.
+// 2026-12-25, Stage 34, repairs 1 and 2 (the reserve on loans one payment behind, all the interest a borrower owes): was 1320611885 [134922015,
+// 137907857], 51502227 [134569687, 134569687], 1227239582 [159794253, 162451960], 1219061192 [114485766, 117300348]; with repair 1 alone 1320611761
+// [134920896, 137906745], 51501944 [134568545, 134568545], 1227239371 [159791483, 162449164], 1219061031 [114486140, 117300694].
 it.each([
-  { replace: false, competing: false, retain: true, stock: 13, peak: 1320664219, losses: [135283881, 138249664] },
-  { replace: false, competing: false, retain: false, stock: 0, peak: 51555710, losses: [134829038, 134829038] },
-  { replace: true, competing: false, retain: true, stock: 12, peak: 1219645101, losses: [140705545, 143358356] },
-  { replace: true, competing: true, retain: true, stock: 12, peak: 1219124458, losses: [113559315, 116384880] }
+  { replace: false, competing: false, retain: true, stock: 13, peak: 1320611877, losses: [134914439, 137907703] },
+  { replace: false, competing: false, retain: false, stock: 0, peak: 51501958, losses: [134568622, 134568622] },
+  { replace: true, competing: false, retain: true, stock: 12, peak: 1227240224, losses: [159789975, 162456982] },
+  { replace: true, competing: true, retain: true, stock: 12, peak: 1219066624, losses: [114514766, 117324156] }
 ])('ties actual installation, replacement $replace, competing $competing, retain $retain', args => {
   const x = installed(args.replace, args.competing, args.retain);
   expect(x.peak).toBe(args.peak);

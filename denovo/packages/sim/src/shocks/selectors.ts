@@ -72,7 +72,7 @@ export function shocksView(model: ShockModel | null, catalog: Catalog, state: Ga
     nation: { counties: now.length, destroyed: now.reduce((sum, hit) => sum + destroyed(hit), 0) },
     strikes: hits.length,
     shut: [...shutOffices(config.shocks, state, state.meta.monthIndex)].map(([office, opens]) => ({ office, opens })),
-    suppliers: register(state).map(({ name, platform, lines }) => ({ name, platform, lines, back: state.shocks?.suppliers?.find((row) => row.name === name && state.meta.monthIndex < row.until)?.until ?? null, ...(dealersFailed(state).has(name) ? { failed: true as const } : {}) })),
+    suppliers: register(state, state.meta.monthIndex).map(({ name, platform, lines }) => ({ name, platform, lines, back: state.shocks?.suppliers?.find((row) => row.name === name && state.meta.monthIndex < row.until)?.until ?? null, ...(dealersFailed(state).has(name) ? { failed: true as const } : {}) })),
     officeCost: offices ? (offices.repairs + offices.cleanUp) / CENTS : 0,
     own: hits
       .filter((hit) => counties.includes(hit.county))

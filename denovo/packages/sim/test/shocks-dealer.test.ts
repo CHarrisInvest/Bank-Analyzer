@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { engine, openDesk, play, sign, tickets } from '../bin/customer-derivatives';
 import { terms as municipal } from '../bin/capital-markets';
 import { failing } from '../bin/shocks';
+import { exposure } from '../src/businesses/powers';
 import type { GameState } from '../src/index';
 import { parseSeed, derivedRng } from '../src/core/rng';
 import { register } from '../src/shocks/companies';
@@ -14,6 +15,8 @@ const need = <T>(x: T | undefined | null): T => { if (x === undefined || x === n
 const { suppliers } = bankConfig.shocks as { suppliers: { annual: number } };
 const swaps = bankConfig.swaps as { dealerDefault: number };
 const plain = swaps.dealerDefault;
+/** The months a failure may last: a save is asked for every one of that many months back. */
+const LASTS = bankConfig.shocks.suppliers.months[1];
 suppliers.annual = 0;
 afterEach(() => { suppliers.annual = 0; swaps.dealerDefault = plain; });
 const DEALER = 'clearing', /** The most the formula takes: about a third of them fail each month. */
@@ -46,6 +49,11 @@ const [alone, shared] = (() => {
     if (need(s.businesses.cases[1]).status === 'expired') sign(s, { business: { id: 2, month: s.meta.monthIndex, action: 'renew' } });
     play(s);
   }
+  // A line relies on a company once its opening is paid for.
+  play(s);
+  sign(s, { entityOrders: [{ id: 2, month: s.meta.monthIndex, action: 'commit', amount: exposure(municipal.route) }] });
+  play(s);
+  if (!s.entityBooks?.underwriters?.length) throw Error('Never opened');
   return [bytes, hedged(s)] as const;
 })();
 /** The dealer fails by the swap line's own draw. */
@@ -62,7 +70,7 @@ function byItself(bytes: Uint8Array) {
 describe('a dealer that a swap line alone names', () => {
   it('is no supplier, whatever the odds: its own line draws its failure, and nothing of it is shown as working', () => {
     const s = engine.load(alone);
-    expect(register(s).some((row) => row.name === DEALER)).toBe(false);
+    expect(register(s, s.meta.monthIndex).some((row) => row.name === DEALER)).toBe(false);
     let would = 0;
     suppliers.annual = SURE;
     for (let k = 0; k < 12; k++) { if (drawn(s, s.meta.monthIndex)) would++; play(s); expect([rows(s), booked(s), view(s), last(s).tape.failed]).toEqual([[], [], undefined, []]); }
@@ -73,7 +81,7 @@ describe('a dealer that a swap line alone names', () => {
     const s = byItself(alone);
     suppliers.annual = SURE;
     let would = 0;
-    for (let k = 0; k < 12; k++) { if (drawn(s, s.meta.monthIndex)) would++; play(s); expect([rows(s), booked(s), view(s)]).toEqual([[], [], undefined]); expect(last(s).tape.failed).toEqual([DEALER]); again(s); }
+    for (let k = 0; k < 12; k++) { if (drawn(s, s.meta.monthIndex)) would++; play(s); expect([rows(s), booked(s), view(s)]).toEqual([[], [], undefined]); expect(last(s).tape.failed).toEqual([DEALER]); if (k > LASTS) again(s); }
     expect(would).toBeGreaterThan(0);
   });
 });
@@ -83,7 +91,7 @@ describe('a dealer that another line names too', () => {
     expect(view(s)).toMatchObject({ lines: [2], back: null, failed: true });
     suppliers.annual = SURE;
     let would = 0;
-    for (let k = 0; k < 12; k++) { if (drawn(s, s.meta.monthIndex)) would++; play(s); expect([rows(s), booked(s)]).toEqual([[], []]); again(s); }
+    for (let k = 0; k < 12; k++) { if (drawn(s, s.meta.monthIndex)) would++; play(s); expect([rows(s), booked(s)]).toEqual([[], []]); if (k > LASTS) again(s); }
     // Drawn for as the other line's supplier it would have failed again.
     expect(would).toBeGreaterThan(0);
     expect(view(s)?.failed).toBe(true);
@@ -104,7 +112,19 @@ describe('a dealer that another line names too', () => {
   it('failed in the very month as the other line’s supplier, does not fail for the swap line in it, and the save says so', () => {
     const s = engine.load(shared);
     let open = 0;
-    const month = failing(s, suppliers, DEALER, (x) => { if (suppliers.annual) { swaps.dealerDefault = 1; open = need(x.entityBooks?.swaps?.[0]).book.pairs.length; } play(x); swaps.dealerDefault = 0; }, true);
+    // As `failing` finds its month, but asking of no more months than a load does: a swap that has run out meanwhile is followed by another.
+    const luck = (name: string, at: number) => derivedRng(parseSeed(s.meta.seed), 'events', supplierEntity(name), at).uniform();
+    let month = -1;
+    for (let k = 0; month < 0; k++) {
+      if (k > 60) throw Error('Never fails alone');
+      const at = s.meta.monthIndex, names = register(s, at).map((row) => row.name), mine = luck(DEALER, at);
+      const next = Math.min(0.31, ...names.flatMap((name) => Array.from({ length: LASTS + 1 }, (_, back) => luck(name, at - 1 - back))), ...names.filter((name) => name !== DEALER).map((name) => luck(name, at)));
+      const pairs = need(s.entityBooks?.swaps?.[0]).book.pairs.length, ticket = tickets(s).sort((a, b) => b.months - a.months)[0];
+      if (mine < next) { month = at; open = pairs; suppliers.annual = 1 - (1 - (mine + next) / 2) ** 12; swaps.dealerDefault = 1; }
+      else if (!pairs && ticket) sign(s, { swaps: { id: 1, month: at, tickets: [ticket] } });
+      play(s);
+    }
+    swaps.dealerDefault = 0;
     // There was a swap for the dealer to fail on.
     expect(open).toBe(1);
     expect([rows(s)[0]?.month, last(s).tape.failed]).toEqual([month, []]);

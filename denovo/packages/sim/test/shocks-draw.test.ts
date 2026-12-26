@@ -48,6 +48,15 @@ describe('the nation’s storms (A1)', () => {
     }
     expect(events).toBeGreaterThan(50);
   });
+  it('are worked out afresh for the same counties on another map: whom an event reaches is kept by the map it was read from', () => {
+    const counties = [0, 1, 2];
+    const alone: Near = () => [];
+    const reach = (near: Near, asked: readonly number[]) => strikesOf(bankConfig, regional, asked, near).map((x) => x.hits.map((h) => h.county));
+    expect(reach(row, counties).some((hits) => hits.length > 1)).toBe(true);
+    // With no neighbor, an event strikes the county it centers on and no other; and the first map again gives what it gave.
+    expect(reach(alone, counties).every((hits) => hits.length === 1)).toBe(true);
+    expect(reach(row, counties)).toEqual(reach(row, [...counties]));
+  });
   it('strike each county as often in its season and as hard as its data says, by hazard', () => {
     const years = 1500;
     const seen = new Map<string, { n: number; lost: number }>();

@@ -48,7 +48,7 @@ export function fateOf(config: ShocksConfig, month: number, rng: Rng): number | 
  */
 export function failing(catalog: Catalog, state: GameState, month: number, draws: (entity: number) => Rng): Failed[] {
   const gone = dealersFailed(state);
-  return register(state).flatMap((relied) => {
+  return register(state, month).flatMap((relied) => {
     if (gone.has(relied.name)) return [];
     const until = fateOf(catalog.config.shocks, month, draws(supplierEntity(relied.name)));
     if (until === null || state.shocks?.suppliers?.some((row) => row.name === relied.name && month < row.until)) return [];
@@ -58,4 +58,3 @@ export function failing(catalog: Catalog, state: GameState, month: number, draws
 
 /** Whether a company that failed took a platform with it that the bank lends to its processor (12 §3, 40). */
 export const platformsDown = (failed: readonly Failed[], platforms: readonly Platform[]): boolean => failed.some((row) => platforms.some((platform) => platformProvider(platform) === row.name));
-

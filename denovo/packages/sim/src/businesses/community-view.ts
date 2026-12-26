@@ -16,7 +16,7 @@ export function communityView(c: Catalog, s: GameState, b: BusinessCase) {
   const count = welfareCount(c, s, undefined, true), cap = welfareCap(c, s.bank.capital?.totalCapital ?? 0);
   // A month's costs over what a dollar of loans earns above money of the same term, after the losses expected and what the accounts charge over the curve, as the study counts it.
   const fixed = costOf(c, partner, d?.seats || staffOf(route), true, [], 'open').cost, [low, high] = q.loan.spread;
-  const margin = (low + high) / 2 - q.loan.failure * q.loan.severity - overCurve(c) - (partner ? q.service : 0);
+  const margin = (low + high) / 2 - q.loan.failure * q.loan.severity - overCurve(c, 'loan') - (partner ? q.service : 0);
   // Over the last twelve closes: what a dollar held paid, and what of it was lost.
   const year = (d?.history ?? []).slice(-12), stock = year.reduce((n, x) => n + x.stock, 0), of = (f: (x: (typeof year)[number]) => number) => stock ? (12 * year.reduce((n, x) => n + f(x), 0)) / stock : null;
   return {

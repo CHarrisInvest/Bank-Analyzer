@@ -13963,3 +13963,85 @@ tests of rules the reviews had found untested or half tested. No arithmetic move
 | Default game, 24 / 120 months | `f83a3d6d581c357b` / `993d6f234de26eb9`, Stage 31’s, so no pin moves; $83,920.47 in the quarter to month 36 |
 | W13, on this machine alone | Forecast 176 → 174 ms (−1.1%), preview 197 → 204, mean month 884 → 926, slowest quarter-end 1,268 → 1,316. The strict 150 ms is missed before as after (STATUS open item 6) |
 | The final version on GitHub with the chain, its fourteen steps on several machines; the timed ten-year game here; CI | Run 51847980199, tree a65d0be6: 4,731 tests and 88 browser tests, 195 runs of long play, 126 deliberate errors, all 14 steps passed. Timed: forecast 192 ms and preview 238 ms, within the stage’s 225 and 450. CI: the DONE record |
+
+### 2026-12-25 — Phase 9 Stage 33 — Shared shocks
+
+Row 33 of 9.P1, in the [Phase 9 run](STATUS.md#phase-9-run-stages-2636). Base
+41129b21. Built in three units in a session of its own (9.33.3–4), the first
+two beside Stages 31 and 32, and joined onto Stage 32.
+[Decisions 9.33.1–48](OWNER_DECISIONS.md#phase-9-stage-33--shared-shocks).
+[Worked examples and evidence](../../denovo/README.md#shared-shocks). Judgment
+figures, each with its reason, are in `config/data/macro/shocks.json`, frozen
+before any result.
+
+**Built.** The nation's storms are drawn once a month, by the odds shipped for
+each county, and everybody reads that one list: every bank, the insurer, the
+agency. A struck county loses jobs and income for a while. Insurers' and
+federal money comes to its accounts for nine months and leaves over the 27
+after, and people borrow to rebuild until month 36. The other banks' loans there fall
+behind. So do the bank's own, most of them to catch up, and its collateral
+loses the 40% that insurers do not pay. Property it took over is written down, and
+its offices are repaired and shut for a time.
+Outside companies fail: the providers of the bank's three platforms, and those
+a business line names in what it signed. One fails once for everybody who
+relies on it, at one cost, and those lines stop until a successor is there.
+The core's provider stops them all, and is an outage of the processor of
+Stage 32. One table says what each owner takes of a storm, or why nothing.
+
+**Deviations and what is left.** House prices do not rise after a storm, as
+04 §5 allows (9.33.15). A loan that catches up pays one month's interest
+however long it was behind, and no reserve stands on a loan one payment behind:
+both are rules of every game, and change first in Stage 34 (the owner, 9.33.5–6).
+Storms do no damage to other banks' offices and collateral, and their suppliers do
+not fail: Phase 12. Screens: Stage 35. New open items 98–108; 41, 54 and 88 close.
+
+**Said plainly.**
+- The standard game changes for a real reason, the first time since Stage 27.
+  Five months with storms in its county cost it an eighth of ten years' income.
+  Every fixed check still passes, the profit by month 36 with less to spare.
+- No company fails in that game, so that suppliers add nothing to it.
+- In a bad storm the allowance is late: with a tenth of the home county gone, a
+  fifth of it is missing in the month of the storm.
+- A line that names a company may be stopped for one to three months by luck
+  alone. Thirteen kinds of line ask for a restart afterwards (9.33.37).
+
+**Reviews.** The early review of units 1 and 2 failed on two findings: no test
+struck a loan of which others hold a part, and "interest missed is paid" was
+not true and nobody had said so. One round mended both, and the recheck passed.
+The full review, by two reviewers on tree d41fdb67, found no wrong cent in a
+storm and failed on six findings. Round 1 of 2 mended all six:
+- A line approved and never opened paid for its company's failure: it relies on nobody until its opening is paid.
+- The joint table was silent on six owners: it has 18 rows and 30 desk files that take nothing, with five games traced to the cent.
+- An agency's second carrier was in no register: either one's failure stops the whole line, a default (9.33.44).
+- A failure that cost the bank nothing could be cut from a save: a save proves each company's failure by asking its draw. Three gaps are open item 101.
+- A merchant line, and four more, were suspended a month early: the month of the failure is worked.
+- The rule that stops a line could be taken out of 13 desks and no test failed: each has a test beside its twin.
+
+Both reviewers passed the recheck, the first after an invented carrier of the agency's bench was renamed (9.33.8). The last
+review of the whole, by a fresh session, found no fault in the code and failed it on missing tests alone. Round 2 of 2 is tests only:
+eight points of that review, and a sweep of every line changed outside `src/shocks`, each taken out alone, which found ten more.
+Final verdict: PASS for the whole stage, on 054e0f5a, by the fresh reviewer: 13 rules taken out one by one and nine together, each caught by the test meant for it.
+
+**Older tests set again, once.** Every older test that moved is in a game of one
+seed, in which the provider of the lending platform fails in the first month: $10,000,
+some 3 points of satisfaction, and a bank about 2% smaller for some years.
+17 files, no assertion dropped, on the owner's word (9.33.7–8). The three largest, traced:
+- `equipment`: SBA loans at month 150, $262,249 → $192,109. The bank closes four loans in a year where six keep a preferred lender's standing.
+- `warehouse-corrections`: a desk's losses, $1.40M → $1.60M. The bank earns where it lost, so it no longer runs lean, and hires two lenders where one had done.
+- `warehouse-corrections`: cash at the lock, $7.40M → $6.89M, on fewer deposits.
+
+| Standard game | Before | With storms and suppliers |
+|---|---|---|
+| Hash at 24 / 120 months | `f83a3d6d581c357b` / `993d6f234de26eb9` | `8e3a52ae74803e89` / `be67fe331b72f21d` |
+| Quarter to month 36 | $83,920.47 | $53,287.59 |
+| Ten years' net income / provisions | $9,215,924.10 / $13,959,384.45 | $8,093,531.53 / $15,208,415.76 |
+| Assets / CET1 at month 120 | $383,685,392.32 / $37,715,924.10 | $391,990,116.34 / $36,593,531.53 |
+
+| Measure | Result |
+|---|---|
+| Save 116, rule 59, no new account | With both switched off the final code gives Stage 32's two hashes of the standard game and every figure of it. The reviewed version gave five other games and their forecasts to the last bit |
+| The reviewed version on GitHub, run 51850523822, tree d41fdb67 | 4,843 tests: 77 moved figures, all passing with suppliers off (run 51851674379). 65 runs of long play, none bad; 85 deliberate errors caught; every fixed check passes |
+| `save.test.ts` at 24 / 120 months | `845a033c7f1eeedd`, as before / `f033610a4e648451`. With no company failing 120 months give `4feb01eb8ba3b910` as before, and every older body under it. `economy-game.test.ts` does not move |
+| W13, on this machine alone | Forecast 184 → 186 ms (+1.1%), preview 199 → 201, mean month 837 → 864 (+3.3%), slowest quarter-end 1,142 → 1,205 (+5.5%). The strict 150 ms is missed before as after (STATUS open item 6) |
+| The version with the pins set, on GitHub with the chain, run 51861739507, tree e79988e9; the timed ten-year game here | 4,887 tests and 88 browser tests, 43 runs of long play, 109 deliberate errors, all 14 steps passed. Timed: forecast 202 ms and preview 233 ms, within the stage's 225 and 450 |
+| The final version on GitHub, tests alone added since (9.33.48): every unit test, types, lint, 208 deliberate errors; CI | Run 51867382257, tree e015e2ff: 4,906 of 4,906 tests, types, lint, 208 of 208 errors. The run before it, 51866274249, let one through (a list of neighbours kept for another map), for which `shocks-draw.test.ts` has a case. CI: the DONE record |

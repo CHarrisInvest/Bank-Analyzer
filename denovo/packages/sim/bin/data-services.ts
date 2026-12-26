@@ -3,14 +3,13 @@
  * banks' books, opened through the month runner. No shipped data and no real bank.
  */
 import {bankConfig,CRA_RATINGS,type BankConfig,type BusinessTerms,type ServicesOrder,type ServicesPolicy} from '@denovo/config';
-import {createEngine,type DecisionPatch,type GameState} from '../src/index';
+import {createEngine,type EngineAssets,type DecisionPatch,type GameState} from '../src/index';
 import {ledgerBalance} from '../src/bank/bank';
 import type {Close} from '../src/businesses/data-services';
 import type {Request} from '../src/businesses/data-services-book';
 import {REQUEST,solicit} from '../src/businesses/data-services-book';
 import {marginOf,sharedCost} from '../src/businesses/data-services-economics';
 import {exposure} from '../src/businesses/powers';
-import {wouldShare} from './capital-markets';
 import {installed,misses,sweep,tally,type Basis,type Shared} from './data-services-study';
 import {setup} from './servicing';
 import {fixtureAssets} from '../test/macro-fixture';
@@ -31,8 +30,8 @@ export const child=(s:GameState)=>need(s.entityBooks?.children.find(x=>x.scope==
 export const paper=(x:Request)=>({client:x.client,accounts:x.accounts,transactions:x.transactions,price:x.price,minimum:x.minimum,term:x.term,notice:x.notice,target:x.target,deposit:x.deposit,approved:true as const});
 export const balance=(e:ReturnType<typeof bench>['engine'],l:Parameters<typeof ledgerBalance>[1],code:string)=>ledgerBalance(e.catalog,l,code);
 
-export function bench(config:BankConfig=bankConfig,moving=false){
- const engine=createEngine(config,{...(moving?{assets:fixtureAssets()}:{}),checkInvariants:true});
+export function bench(config:BankConfig=bankConfig,moving=false,assets:EngineAssets=fixtureAssets()){
+ const engine=createEngine(config,{...(moving?{assets}:{}),checkInvariants:true});
  const play=(s:GameState,months=1)=>engine.advance(s,{target:{months},stopOn:[]});
  function sign(s:GameState,o:DecisionPatch){
   const r=engine.submitDecisions(s,o);
@@ -118,9 +117,8 @@ export const row=(h:Close)=>({month:h.month,accounts:h.accounts,transactions:h.t
  * The study's common costs, measured on a processor at work and written down nowhere (9.32.27). The rule, set before it was run: the twelve
  * months from the first in which it serves the accounts on which the usual price breaks even on its own costs, as near as four clients of the flow
  * come to them, with the two steps of platform and the seven people that number calls for, nobody converting and nobody idle. By revenue and by
- * risk weight: what the accounts charge the bank's own row of the line, and what that row and the subsidiary would bear together if the
- * subsidiary's people and work weighed the pools as those of catalog 27's broker-dealer do. Both rows come of one split, in which the bank's
- * bears less. Each is what is over the charge of the same twelve months.
+ * risk weight: what the accounts give the bank's row of the line, by the people the bank lends and by the subsidiary's own people and work, in
+ * one split. Each is what is over the charge of the same twelve months.
  */
 export const BREAK_EVEN=[85200,33600,5300,2000] as const;
 export function measured(watch?:(s:GameState)=>void):Shared{
@@ -130,9 +128,9 @@ export function measured(watch?:(s:GameState)=>void):Shared{
  while(last(s).accounts<BREAK_EVEN.reduce((n,x)=>n+x,0))b.play(s);
  b.send(s,{policy:policy(7)});b.play(s,12);
  watch?.(s);
- const months=desk(s).history.slice(-12),by=(f:(method:'revenue'|'rwa')=>number)=>({revenue:f('revenue'),rwa:f('rwa')});
- const charge=Math.round(months.reduce((n,h)=>n+h.charge,0)/12),all=wouldShare(b as never,s,'processing','affiliate.1');
- return {kept:by(m=>sharedCost(b.engine.catalog,s,1,m)),would:by(m=>all[m]-charge),charge};
+ const months=desk(s).history.slice(-12);
+ const charge=Math.round(months.reduce((n,h)=>n+h.charge,0)/12),of=(m:'revenue'|'rwa')=>sharedCost(b.engine.catalog,s,1,m);
+ return {shared:{revenue:of('revenue'),rwa:of('rwa')},charge};
 }
 /** From the launch to the last dollar sent home, with each kind of month on the way. */
 export function example(){

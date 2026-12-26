@@ -10,8 +10,8 @@ const b=bench(),s=b.working(),c=b.engine.catalog,h=last(s),seen:GameState[]=[],c
 const rows=sweep(c,of);
 
 it('agrees with the worksheet in every case, on its own costs and on each basis the management accounts use',()=>{
- // `sweep` stops at a difference: 3 prices, 3 paces, calm and stressed, on 5 bases.
- expect(rows.length).toBe(90);
+ // `sweep` stops at a difference: 3 prices, 3 paces, calm and stressed, on 3 bases.
+ expect(rows.length).toBe(54);
  expect(CASES).toEqual({prices:bankConfig.dataServices.study.prices,requests:bankConfig.dataServices.study.requests});
  expect(BANDS).toEqual(bankConfig.dataServices.bands);
  const [own,revenue,rwa]=(['own','revenue','rwa'] as const).map(of);
@@ -29,27 +29,30 @@ it('measures the bank’s common costs on a processor at work, staffed as the ba
  }
  expect(need(months[0]).accounts).toBeGreaterThanOrEqual(BREAK_EVEN.reduce((n,v)=>n+v,0));
  expect(costs.charge).toBe(Math.round(months.reduce((n,m)=>n+m.charge,0)/12));
- // By hand from the accounts, less the charge of those months: what the bank's row of the line is given of the pools as they are kept.
+ // By hand from the accounts: each pool split once over the bank's rows and the subsidiary's together, the parts being the whole pool; the bank's row of the line has its own part and the subsidiary's.
+ // 2026-12-25, Stage 34 (C5): the accounts now charge what the study used to say they would; `kept` and `would` are one figure, that of the old `would`.
  for(const method of ['revenue','rwa'] as const){
   const books=x.management.history.slice(-12).map(a=>unpack(c,a)),mine=(f:(typeof books)[number][number])=>f.product==='affiliate.1';
-  expect(costs.kept[method]).toBe(Math.round(books.map(a=>need(allocate(a,method).find(mine))).reduce((n,f)=>n+f.allocated+f.overhead-f.noninterestIncome,0)/12));
-  // And each pool split again over the bank's rows and the subsidiary's together: the parts are the whole pool, and the study has the bank's row and the subsidiary's of that one split.
-  let two=0,charge=0;
-  for(const rows of books){
+  let both=0,charge=0;
+  for(const [k,rows] of books.entries()){
    const company=need(rows.find(f=>f.line==='processing'&&f.entity>2)),over=[...rows.filter(f=>f.entity===1&&!['tax','legacy','shared'].includes(f.line)),company];
+   let month=0;
    for(const pool of rows)if(pool.driver){
     const {driver}=pool,weigh=(f:(typeof rows)[number])=>driver==='overhead'?Math.max(0,method==='rwa'?f.rwa:f.interestIncome-f.interestExpense+f.noninterestIncome+f.securitiesGains+f.ftp):Number(f[driver as 'fte']),all=over.reduce((n,f)=>n+weigh(f),0);
     if(!all)continue;
     const parts=over.map(f=>pool.noninterestExpense*weigh(f)/all);
     expect(parts.reduce((n,v)=>n+v,0)).toBeCloseTo(pool.noninterestExpense,4);
-    two+=over.reduce((n,f,k)=>n+(f===company||mine(f)?Number(parts[k]):0),0);
+    month+=over.reduce((n,f,i)=>n+(f===company||mine(f)?Number(parts[i]):0),0);
    }
-   charge+=need(rows.find(mine)).noninterestIncome;
+   // The charge is the row's income and no part of what is split: people lent weigh the pools once, the subsidiary's own once.
+   const row=need(allocate(rows,method).find(mine)),paid=need(rows.find(mine)).noninterestIncome;
+   expect(Math.abs(row.allocated+row.overhead-month),String(k)).toBeLessThan(10);
+   expect(row.pretax).toBe(paid-row.noninterestExpense-row.allocated-row.overhead);
+   both+=month;charge+=paid;
   }
-  expect(Math.abs(costs.would[method]-(two-charge)/12)).toBeLessThan(2);
-  expect(costs.would[method]).toBeGreaterThan(costs.kept[method]);
+  expect(Math.abs(costs.shared[method]-(both-charge)/12)).toBeLessThan(2);
  }
- expect(BASES.map(basis=>of(basis).shared)).toEqual([0,costs.kept.revenue,costs.kept.rwa,costs.would.revenue,costs.would.rwa]);
+ expect(BASES.map(basis=>of(basis).shared)).toEqual([0,costs.shared.revenue,costs.shared.rwa]);
  expect(BASES.map(basis=>of(basis).charge)).toEqual(BASES.map(()=>costs.charge));
 });
 it('finds the break-even and every step’s crossing by hand',()=>{
@@ -74,25 +77,28 @@ it('undoes a profit at a dearer platform step where the price is low or high, an
  expect(x.crossings[1]).toBe(100001);
  expect(x.crossings[2]).toBeGreaterThan(100001);
 });
+// 2026-12-25, Stage 33: the loan origination provider fails in this seed's first month: $10,000, and customers put out. Before: 251877.
 it('keeps each miss of the bands with its cause',()=>{
  const t=tally(rows),m=misses(rows);
- expect(t).toMatchObject({cases:90,breakEven:90,reached:79,sustained:43,accounts:{within:72,above:18},months:{within:43,none:47}});
- const kept=m.filter(x=>['own','revenue','rwa'].includes(x.basis)),would=m.filter(x=>!kept.includes(x));
- expect([kept.length,would.length]).toEqual([23,26]);
- // Bearing the common costs its own people and work would weigh, it needs about twice the accounts: about the end of the band, which was drawn without them.
- for(const x of would)expect(x.cause).toMatch(x.reached<Number(x.first)?/Too few clients/:x.accounts==='above'?/weigh the bank’s common costs/:/too late to recover/);
- for(const x of kept){
+ // 2026-12-25, Stage 34 (C5): one split for each method, so three bases for five. The counts are those the study gave for `own`, `wouldRevenue` and `wouldRwa`; the bands have not moved.
+ expect(t).toMatchObject({cases:54,breakEven:54,reached:45,sustained:23,accounts:{within:36,above:18},months:{within:23,none:31}});
+ const own=m.filter(x=>x.basis==='own'),charged=m.filter(x=>x.basis!=='own');
+ expect([own.length,charged.length]).toEqual([7,26]);
+ // Bearing the common costs its own people and work weigh, it needs about twice the accounts: about the end of the band, which was drawn without them.
+ for(const x of charged)expect(x.cause).toMatch(x.reached<Number(x.first)?/Too few clients/:x.accounts==='above'?/weigh the bank’s common costs/:/too late to recover/);
+ for(const x of own){
   expect(x.first).not.toBeNull();expect(x.sustained).toBeNull();expect(x.value).toBeLessThan(0);
   expect(x.cause).toMatch(x.reached<Number(x.first)?/Too few clients/:/too late to recover/);
   // The cause names what the case has against it, not only what came of it.
   expect([/price 15% under/.test(x.cause),/4 requests a year/.test(x.cause),/downturn/.test(x.cause)]).toEqual([x.price<1,x.requests===4,x.stress]);
  }
- // They are the slowest pace, or a low price, or both under stress. The usual pace at the usual price recovers.
- expect(kept.filter(x=>!x.stress).every(x=>x.price===.85&&x.requests===4)).toBe(true);
- // One miss there: with the subsidiary weighing the pools too, by revenue, it needs 251,877 accounts, 1,877 over the band. By risk weight it is inside.
+ // On its own costs they are the slowest pace, or a low price, or both under stress. The usual pace at the usual price recovers.
+ expect(own.filter(x=>!x.stress).every(x=>x.price===.85&&x.requests===4)).toBe(true);
+ // One miss at the base case: by revenue it needs 251,837 accounts, 1,837 over the band. By risk weight it is inside.
  const base=rows.filter(r=>r.z.x.price===1&&r.z.x.requests===7&&!r.z.x.stress);
- expect(base.map(r=>[r.basis,r.bands.accounts,r.bands.months])).toEqual([['own','within','within'],['revenue','within','within'],['rwa','within','within'],['wouldRevenue','above','within'],['wouldRwa','within','within']]);
- expect(need(base[3]).z.first).toBe(251877);
+ expect(base.map(r=>[r.basis,r.bands.accounts,r.bands.months])).toEqual([['own','within','within'],['revenue','above','within'],['rwa','within','within']]);
+ // 2026-12-26, Stage 34, repair 2 (a borrower who catches up pays all the interest missed): was 251854, and still is with repair 1 alone.
+ expect(need(base[1]).z.first).toBe(251837);
 });
 it('answers at an unattainable price that no volume pays',()=>{
  const r=of('own'),poor={...c,config:{...c.config,dataServices:{...c.config.dataServices,price:{...c.config.dataServices.price,account:80}}}},z=studyServices(poor,r,{price:.85,requests:7,stress:true});

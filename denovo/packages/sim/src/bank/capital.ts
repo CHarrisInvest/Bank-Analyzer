@@ -63,7 +63,7 @@ export interface CapitalPosition {
   readonly totalAssets: number;
   /** Average assets of the quarter so far, less amounts deducted from Tier 1. */
   readonly leverageAssets: number;
-  /** What companies the bank owns owe others, with the allowance on their loans, which the bank's balance sheet leaves out: cents at this close, weighed with its other assets, and the sum over the quarter's closes so far, which the average assets take in. Absent where there is none. */
+  /** What companies the bank owns owe others, which the bank's balance sheet leaves out: cents at this close, weighed with its other assets and counted in the assets tangible equity is measured against, and the sum over the quarter's closes so far, which the average assets take in. The allowance on their loans is weighed too, and in neither: total assets are after an allowance. Absent where there is none. */
   readonly companyDebts?: CompanyDebts;
   readonly tangibleEquity: number;
   /** Ratios, decimal. */
@@ -105,6 +105,8 @@ export interface CapitalPosition {
 export interface CompanyDebts {
   readonly owed: number;
   readonly quarter: number;
+  /** The allowance on their loans, no part of `owed`: it counts in Tier 2 beside the bank's own, both under the one limit (10 §2). Absent where there is none. */
+  readonly allowance?: number;
 }
 
 export interface CapitalInputs {
@@ -121,6 +123,9 @@ export interface CapitalInputs {
   /** Under an order to keep a set level of capital: at best adequately capitalized. None where left out. */
   readonly directive?: boolean;
 }
+
+/** The assets tangible equity is measured against (10 §4.1), cents: the bank's own, with what the companies it owns owe, as the leverage ratio's average has it. */
+export const measuredAssets = (position: Pick<CapitalPosition, 'totalAssets' | 'companyDebts'>): number => position.totalAssets + (position.companyDebts?.owed ?? 0);
 
 const ratio = (numerator: number, denominator: number) => (denominator > 0 ? numerator / denominator : 0);
 
@@ -215,6 +220,8 @@ export function pastDueByProduct(catalog: Catalog, bank: PlayerBank, held?: Arra
     for (let cell = i * perProduct, end = cell + perProduct; cell < end; cell++) behind += (late[cell * LATE_SLOTS + LATE.days90] as number) + (late[cell * LATE_SLOTS + LATE.liquidation] as number);
     out[i] = behind + titledLoans(bank.loans, i).late + (bank.loans.equipment&&catalog.loans[i]?.id==='equipment_lease'?bank.loans.equipment.late:0);
   }
+  // The desks for funds, asset-based lending, warehouse lines and other banks keep their loans outside the cohorts.
+  for (const desk of [grid.ndfi, grid.abl, grid.warehouse, grid.interbank]) if (desk) out[desk.product] = (out[desk.product] as number) + desk.positions.reduce((n, p) => n + (p.performing ? 0 : p.amount), 0);
   return out;
 }
 
@@ -255,15 +262,7 @@ export function riskWeightedItems(catalog: Catalog, bank: PlayerBank, deductedDt
     items.push({id:'interbankInterest',exposure:respondent.receivable,weight:catalog.config.correspondent.weight});
     listed+=respondent.receivable;
   }
-  const ndfi=bank.loans.grid.ndfi;
-  if(ndfi)pastDue[ndfi.product]=ndfi.positions.reduce((n,p)=>n+(p.performing?0:p.amount),0);
-  const abl=bank.loans.grid.abl;
-  if(abl)pastDue[abl.product]=abl.positions.reduce((n,p)=>n+(p.performing?0:p.amount),0);
-  const w=bank.loans.grid.warehouse;
-  if(w)pastDue[w.product]=w.positions.reduce((n,p)=>n+(p.performing?0:p.amount),0);
-  if(respondent){
-    pastDue[respondent.product]=respondent.positions.reduce((n,p)=>n+(p.performing?0:p.amount),0);
-  }
+  const { ndfi, abl } = bank.loans.grid;
   catalog.loans.forEach((p, i) => {
     // A loan is carried net of the fees taken on it and not yet earned, and with what was paid a partner for it and not yet expensed.
     const m = bank.loans.matched?.products[i];
@@ -438,7 +437,7 @@ export function capitalFrom(
   const accumulatedOciIncluded = rules.aociOptOut && !inputs.mandatoryOci ? 0 : accumulatedOci;
 
   const { deductedInvestments,deductedTimingDta, cet1, tier1, deducted, items, riskWeightedAssets, tier2, totalCapital } =
-    regulatoryBase(rules, commonStockAndSurplus + retainedEarnings + accumulatedOciIncluded, dta, allowance, itemsFor,-leaf('3130'),-leaf('2240'),catalog.config.instruments.aggregate);
+    regulatoryBase(rules, commonStockAndSurplus + retainedEarnings + accumulatedOciIncluded, dta, allowance + (inputs.companyDebts?.allowance ?? 0), itemsFor,-leaf('3130'),-leaf('2240'),catalog.config.instruments.aggregate);
 
   let assets = 0;
   for (let p = period, n = 0; n < inputs.monthsIntoQuarter; p--, n++) assets += totalAssets(catalog, periodRecord(bank.ledger, p).closing);
@@ -450,7 +449,8 @@ export function capitalFrom(
   const tier1Ratio = ratio(tier1, riskWeightedAssets);
   const totalRatio = ratio(totalCapital, riskWeightedAssets);
   const leverageRatio = ratio(tier1, leverageAssets);
-  const tangibleEquityRatio = ratio(tangibleEquity, total);
+  const measured = measuredAssets({ totalAssets: total, ...(inputs.companyDebts ? { companyDebts: inputs.companyDebts } : {}) });
+  const tangibleEquityRatio = ratio(tangibleEquity, measured);
   // With nothing at risk the risk-based ratios have no denominator; the leverage ratio decides.
   const riskBased = riskWeightedAssets > 0 ? { cet1: cet1Ratio, tier1: tier1Ratio, total: totalRatio } : { cet1: Infinity, tier1: Infinity, total: Infinity };
   const category = pcaCategory(catalog, { ...riskBased, leverage: leverageRatio, tangible: tangibleEquityRatio });
@@ -522,13 +522,14 @@ export function capitalFrom(
     cet1AllIn,
     cet1AllInRatio: ratio(cet1AllIn, riskWeightedAssets),
     tangibleEquityAllIn,
-    tangibleEquityAllInRatio: ratio(tangibleEquityAllIn, total + afterTax),
+    tangibleEquityAllInRatio: ratio(tangibleEquityAllIn, measured + afterTax),
   };
 }
 
 /** What a stored position was measured from, kept so it can be recomputed. */
 export interface CapitalBasis {
   readonly dta: { readonly lossCarryforward: number; readonly timing: number };
+  /** On what the bank itself holds, cents. */
   readonly allowance: number;
   /** Unrealized securities gains and their deferred tax, left out of exposures when accumulated OCI is left out of capital. */
   readonly excludedFromAssets: number;
@@ -553,7 +554,7 @@ function debtsFor(bank: PlayerBank, period: number, months: number): CompanyDebt
   const at = (p: number) => companyDebts.owed[Math.max(0, companyDebts.through - p)] ?? 0;
   let quarter = 0;
   for (let k = 0; k < months; k++) quarter += at(period - k);
-  return at(period) || quarter ? { owed: at(period), quarter } : undefined;
+  return at(period) || quarter || companyDebts.allowance ? { owed: at(period), quarter, ...(companyDebts.allowance ? { allowance: companyDebts.allowance } : {}) } : undefined;
 }
 
 /** Measures capital for the month just closed and stores it on the bank. Call right after the close. */
@@ -570,7 +571,7 @@ export function measureCapital(catalog: Catalog, bank: PlayerBank, period: numbe
     { ...inputs, ...(companyDebts ? { companyDebts } : {}), offBalanceSheet: inputs.offBalanceSheet ?? unusedCommitments(catalog, bank, undrawn) + (bank.community ? bank.community.unfunded + bank.community.promisedBelow : 0), cblrElected: bank.cblrElected, cblrGraceQuartersUsed: bank.cblrGraceQuartersUsed, cblrGraceHistory: bank.cblrGraceHistory },
     dta,
     allowanceOf(bank),
-    (deducted, kept) => riskWeightedItems(catalog, bank, deducted, kept, undrawn, optOut, inputs.rates, companyDebts?.owed),
+    (deducted, kept) => riskWeightedItems(catalog, bank, deducted, kept, undrawn, optOut, inputs.rates, (companyDebts?.owed ?? 0) + (companyDebts?.allowance ?? 0)),
   );
   // A quarter spent in the grace range counts against the grace period and the window; a quarter back above the line ends the run of them.
   if (inputs.monthsIntoQuarter === MONTHS_PER_QUARTER) {
@@ -597,10 +598,10 @@ export function checkCapital(catalog: Catalog, bank: PlayerBank): string[] {
     if (again[key] !== stored[key]) failures.push(`${bank.name}: stored ${key} ${String(stored[key])} does not reconcile with ${String(again[key])} from its components`);
   }
   const debts = debtsFor(bank, stored.period, stored.monthsIntoQuarter);
-  if (debts?.owed !== stored.companyDebts?.owed || debts?.quarter !== stored.companyDebts?.quarter) failures.push(`${bank.name}: what its own companies owe is not in its capital ratios as it stands in their books`);
+  if (debts?.owed !== stored.companyDebts?.owed || debts?.quarter !== stored.companyDebts?.quarter || debts?.allowance !== stored.companyDebts?.allowance) failures.push(`${bank.name}: what its own companies owe is not in its capital ratios as it stands in their books`);
   let exposures = 0;
   for (const item of stored.items) if (!item.offBalance) exposures += item.exposure;
-  const expected = stored.totalAssets + basis.allowance - basis.excludedFromAssets - stored.deductedLossCarryforwardDta - stored.deductedTimingDta - (stored.deductedInvestments??0) + (stored.companyDebts?.owed ?? 0);
+  const expected = stored.totalAssets + basis.allowance - basis.excludedFromAssets - stored.deductedLossCarryforwardDta - stored.deductedTimingDta - (stored.deductedInvestments??0) + (stored.companyDebts?.owed ?? 0) + (stored.companyDebts?.allowance ?? 0);
   if (exposures !== expected) failures.push(`${bank.name}: risk-weighted exposures add to ${exposures} cents, but the balance sheet gives ${expected}`);
   return failures;
 }

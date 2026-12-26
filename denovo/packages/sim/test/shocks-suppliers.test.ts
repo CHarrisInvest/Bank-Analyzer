@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { bankConfig, COMPLIANCE_PROGRAMS, type BusinessCase, type BusinessTerms } from '@denovo/config';
 import { describe, expect, it } from 'vitest';
 import * as processing from '../bin/data-services';
@@ -16,7 +18,15 @@ const partner = (counterparty: string, setupCents = 8_000_000) => ({ mode: 'part
 const own = { mode: 'build', producers: 1, platformCents: 1_000_000, rampMonths: 2 } as const;
 /** A line of the books by its signed terms alone. */
 const line = (id: number, terms: object, status = 'effective') => ({ id, terms, status }) as unknown as BusinessCase;
-const withLines = (s: GameState, ...cases: BusinessCase[]): GameState => ({ ...s, businesses: { ...s.businesses, cases } });
+/** A game of these lines, each opened but those told not to be. */
+const withLines = (s: GameState, ...cases: BusinessCase[]): GameState => ({ ...s, businesses: { ...s.businesses, cases }, entityBooks: { ...s.entityBooks, sba: cases.map(({ id }) => ({ id, paid: 0 })) } as unknown as NonNullable<GameState['entityBooks']> });
+
+it('no line asks for the bank’s own incidents by itself: each asks the one question that knows of shocks too', () => {
+  const dir = join(import.meta.dirname, '../src/businesses');
+  const files = readdirSync(dir).filter((file) => file.endsWith('.ts'));
+  expect(files.filter((file) => /incidents\??\.tail/.test(readFileSync(join(dir, file), 'utf8')))).toEqual([]);
+  expect(files.filter((file) => /\b(interrupted|stopped)\(/.test(readFileSync(join(dir, file), 'utf8'))).length).toBeGreaterThan(24);
+});
 
 describe('who relies on whom (D1)', () => {
   it('says of every line of the catalog how it may come to rely on an outside company, or that it cannot', () => {
@@ -25,10 +35,15 @@ describe('who relies on whom (D1)', () => {
       expect(how, id).toBeDefined();
       if (how === 'nobody') expect(modes, id).not.toContain('partner');
       // A partner's route names its company whatever the line, unless the line draws that failure itself.
-      expect(companiesOf(withLines({ businesses: {} } as GameState), { terms: { line: id, route: partner('Outside company 1') } as BusinessTerms }), id).toEqual(how === 'ownDraw' ? [] : ['Outside company 1']);
-      expect(companiesOf(withLines({ businesses: {} } as GameState), { terms: { line: id, route: own } as BusinessTerms }), id).toEqual([]);
+      expect(companiesOf(withLines({ businesses: {} } as GameState), { terms: { line: id, route: partner('Outside company 1') } as BusinessTerms }, 1), id).toEqual(how === 'ownDraw' ? [] : ['Outside company 1']);
+      expect(companiesOf(withLines({ businesses: {} } as GameState), { terms: { line: id, route: own } as BusinessTerms }, 1), id).toEqual([]);
     }
     for (const id of [...Object.keys(ON_NOBODY), ...Object.keys(OWN_DRAW)]) expect(profiles.some((p) => p.id === id), id).toBe(true);
+  });
+  it('counts a carrier of an agency while its appointment stands', () => {
+    const none = withLines({ businesses: {} } as GameState);
+    const terms = { line: 'agency', route: own, agency: { carrier: 'a', appointmentEnd: 5, alternate: { carrier: 'b', share: 0.25, end: 8 } } } as unknown as BusinessTerms;
+    expect([4, 5, 7, 8].map((month) => companiesOf(none, { terms }, month))).toEqual([['a', 'b'], ['b'], ['b'], []]);
   });
   it('reads each company a line’s own terms name, once, and leaves out the insurer of the bank’s own group', () => {
     const none = withLines({ businesses: {} } as GameState);
@@ -39,7 +54,7 @@ describe('who relies on whom (D1)', () => {
       ['leasing', { lease: { vendor: { name: 'a' } } }, ['a']],
       ['leasingCompany', { lease: { vendor: { name: 'a' } } }, ['a']],
       ['brokerDealer', { wealth: { dealer: { clearing: 'a' } } }, ['a']],
-      ...['protection', 'limitedAgency', 'agency', 'localAgency'].map((id): [string, object, string[]] => [id, { agency: { carrier: 'a' } }, ['a']]),
+      ...['protection', 'limitedAgency', 'agency', 'localAgency'].map((id): [string, object, string[]] => [id, { agency: { carrier: 'a', appointmentEnd: 9, alternate: { carrier: 'b', share: 0.25, end: 9 } } }, ['a', 'b']]),
       ...['securitization', 'securitizationOffice'].map((id): [string, object, string[]] => [id, { arranger: { trustee: 'a', servicer: 'b', rater: 'c' } }, ['a', 'b', 'c']]),
       ...['muniDealer', 'muniDealerCompany', 'investmentBank'].map((id): [string, object, string[]] => [id, { underwriter: { clearing: 'a' } }, ['a']]),
       ...['communityDesk', 'cdc', 'cdcCompany'].map((id): [string, object, string[]] => [id, { community: { source: 'a' } }, ['a']]),
@@ -47,15 +62,15 @@ describe('who relies on whom (D1)', () => {
       ['processing', { dataServices: { licensor: 'a' } }, ['a']],
     ];
     for (const [id, terms, names] of named) {
-      expect(companiesOf(none, { terms: { line: id, route: own, ...terms } as BusinessTerms }), id).toEqual(names);
-      expect(companiesOf(none, { terms: { line: id, route: partner('a'), ...terms } as BusinessTerms }), id).toEqual(names);
+      expect(companiesOf(none, { terms: { line: id, route: own, ...terms } as BusinessTerms }, 1), id).toEqual(names);
+      expect(companiesOf(none, { terms: { line: id, route: partner('a'), ...terms } as BusinessTerms }, 1), id).toEqual(names);
     }
     // Every line said to name somebody in its own terms is above.
     expect(profiles.filter((p) => reliance(bankConfig, p.id) === 'named').map((p) => p.id).sort()).toEqual(named.map(([id]) => id).sort());
     // 2026-12-25, Stage 34 (U4): a swap line draws its dealer's failure itself, so only a partner who runs it is left. Until then the dealer was here too, and could fail twice.
-    for (const id of ['customerSwaps', 'swapOffice']) for (const [counterparty, names] of [['lead', ['lead']], ['a', []]] as const) expect(companiesOf(none, { terms: { line: id, route: partner(counterparty), swap: { dealer: 'a' } } as unknown as BusinessTerms }), id).toEqual(names);
+    for (const id of ['customerSwaps', 'swapOffice']) for (const [counterparty, names] of [['lead', ['lead']], ['a', []]] as const) expect(companiesOf(none, { terms: { line: id, route: partner(counterparty), swap: { dealer: 'a' } } as unknown as BusinessTerms }, 1), id).toEqual(names);
     const group = withLines(none, line(1, { line: 'insurer', route: own, insurer: { company: 'a' } }));
-    expect(companiesOf(group, { terms: { line: 'agency', route: own, agency: { carrier: 'a' } } as unknown as BusinessTerms })).toEqual([]);
+    expect(companiesOf(group, { terms: { line: 'agency', route: own, agency: { carrier: 'a', appointmentEnd: 9 } } as unknown as BusinessTerms }, 1)).toEqual([]);
   });
 });
 
@@ -68,13 +83,13 @@ describe('one failure (D2)', () => {
   const always = { ...b.engine.catalog, config: { ...b.engine.catalog.config, shocks: { ...bankConfig.shocks, suppliers: { ...bankConfig.shocks.suppliers, annual: 0.05 } } } };
   /** The draw of one name comes up; everybody else's does not. */
   const only = (name: string) => {
-    const entity = need(new Map(register(three).map((r) => [r.name, r])).get(name));
+    const entity = need(new Map(register(three, 1).map((r) => [r.name, r])).get(name));
     let at = 0;
-    const order = register(three).map((r) => r.name);
+    const order = register(three, 1).map((r) => r.name);
     return failing(always, three, 1, () => ({ uniform: () => (order[Math.floor(at++ / 2)] === entity.name ? 0 : 0.999) }) as never);
   };
   it('is one row and one cost for a company three lines share, and stops those lines and no other', () => {
-    expect(register(three).map(({ name, platform, lines }) => [name, platform, lines])).toEqual([[CORE, 'core', []], [platformProvider('digital'), 'digital', []], [platformProvider('origination'), 'origination', []], ['Shared', null, [1, 2]], ['Issuer', null, [2]]]);
+    expect(register(three, 1).map(({ name, platform, lines }) => [name, platform, lines])).toEqual([[CORE, 'core', []], [platformProvider('digital'), 'digital', []], [platformProvider('origination'), 'origination', []], ['Shared', null, [1, 2]], ['Issuer', null, [2]]]);
     const rows = only('Shared');
     // A quarter of what the two lines paid to open with it.
     expect(rows).toEqual([{ name: 'Shared', month: 1, until: 3, cost: 3_000_000 }]);

@@ -1,10 +1,23 @@
 import { obligations } from './trust-service';
 import { roundHalfAway as round } from '../core/money';
-import { servicingBook } from '@denovo/config';
+import { servicingBook, type ServicingCohort } from '@denovo/config';
 import { openPeriod } from '../accounting/ledger';
 import type { Catalog } from '../bank/catalog';
 import type { GameState } from '../game/state';
 import { arrears, fixed } from './servicing-economics';
+
+// The least months a loan in each late stage has missed by a close, and the most: it can first fall behind the month after its delivery.
+function missedFits(x: ServicingCohort, next: number) {
+  const months = next - x.month - 2;
+  return (
+    !!x.missed?.some((n) => n) &&
+    [x.miss, x.trouble, x.sixty, x.ninety].every((amount, i) => {
+      const missed = x.missed?.[i] ?? 0;
+      return i === 1 ? !missed : missed <= amount * months && missed >= amount * (LEAST[i] ?? 0);
+    })
+  );
+}
+const LEAST = [0, 0, 1, 2];
 
 export function servicingProblem(c: Catalog, s: GameState, packet: boolean, tick: boolean) {
   const ds = s.entityBooks?.servicing,
@@ -69,6 +82,7 @@ export function servicingProblem(c: Catalog, s: GameState, packet: boolean, tick
         !c.loanSale[x.product] ||
         x.month + Number(c.loanTermMonths[x.product]) < next ||
         arrears(x) > x.par ||
+        (!!x.missed && !missedFits(x, next)) ||
         x.right !== Math.min(x.value, x.basis) ||
         (x.channel === 'external'
           ? x.right || x.value || x.basis || x.ginnie

@@ -86,15 +86,17 @@ export function consolidatedCapital(catalog: Catalog, books: Books, bank: Capita
   const cash = group.cash - books.bank.cash - (bank.items.find(i => i.id === "operatingCash")?.exposure ?? 0);
   const financial = bank.items.find(i => i.id === "financialSubsidiaries")?.grossInvestment ?? 0;
   // What the bank's own companies owe is in the difference of the balance sheets already: what the bank's other assets add for it comes off (`businesses/books.ts`, `companyDebts`).
-  const other = financial + group.assets - bank.totalAssets - cash - parentDta.lossCarryforward - parentDta.timing - (bank.companyDebts?.owed ?? 0);
+  const other = financial + group.assets - bank.totalAssets - cash - parentDta.lossCarryforward - parentDta.timing - (bank.companyDebts?.owed ?? 0) - (bank.companyDebts?.allowance ?? 0);
   // A dealer subsidiary's unsold bonds, and an insurer's, come out of the other assets, where the difference of the balance sheets puts them.
   const unsold = [...(books.underwriting ?? []), ...insured, ...(books.community ?? [])], held = unsold.reduce((n, x) => n + ('offBalance' in x && x.offBalance ? 0 : x.exposure), 0) + unmarked;
-  const base = regulatoryBase(rules, common, dta, basis.allowance, (_, kept) => [...bank.items.filter(item => item.id !== "financialSubsidiaries").map(item => {
+  // The companies' allowance joins the bank's in Tier 2, and their loans are weighed before it, as the bank's are.
+  const below = books.allowance ?? 0, allowance = basis.allowance + below;
+  const base = regulatoryBase(rules, common, dta, allowance, (_, kept) => [...bank.items.filter(item => item.id !== "financialSubsidiaries").map(item => {
     if (item.id === 'deferredTaxAssets') return { ...item, exposure: kept };
     if (item.id === 'cash') return { ...item, exposure: item.exposure + cash };
     // The bank carried affiliate advances in other assets. The external balance
     // delta already removes the whole receivable on consolidation.
-    if (item.id === 'otherAssets') return { ...item, exposure: item.exposure + other - held };
+    if (item.id === 'otherAssets') return { ...item, exposure: item.exposure + other + below - held };
     return item;
   }), ...unsold],books.preferred,books.subordinated,catalog.config.instruments.aggregate);
   const { items, riskWeightedAssets: rwa, deducted, deductedTimingDta } = base;
@@ -103,7 +105,7 @@ export function consolidatedCapital(catalog: Catalog, books: Books, bank: Capita
   // The insurers' own assets stay in the exposures and are weighed like any others. What leaves Tier 1 leaves the leverage ratio's assets too.
   const leverageAssets = averageAssets - deducted - insurance.tier1;
   const exposures = items.reduce((sum,i) => sum + (i.offBalance ? 0 : i.exposure),0);
-  if (exposures !== group.assets + basis.allowance - basis.excludedFromAssets - unmarked - deducted ||
+  if (exposures !== group.assets + allowance - basis.excludedFromAssets - unmarked - deducted ||
       group.equity !== books.parent.equity+(books.bankPreferred??0) || advance < 0) throw new Error('HC-R does not reconcile');
   const cet1Ratio = rwa > 0 ? cet1 / rwa : null;
   const tier1Ratio = rwa > 0 ? tier1 / rwa : null;
@@ -117,7 +119,7 @@ export function consolidatedCapital(catalog: Catalog, books: Books, bank: Capita
     (id === 'leverage' ? leverageRatio : id === 'cet1' ? cet1Ratio ?? Infinity : totalRatio ?? Infinity) < targets[id]);
   return { period: bank.period, totalAssets: group.assets, tangibleEquity: group.equity,
     tangibleEquityRatio: group.assets > 0 ? group.equity / group.assets : null, common, accumulatedOciIncluded: bank.accumulatedOciIncluded,
-    deductedLossCarryforwardDta: dta.lossCarryforward, deductedTimingDta, ...(base.deductedInvestments?{deductedInvestments:base.deductedInvestments}:{}), ...(insurance.required?{insurance}:{}), ...(unsettled?{subsidiaryOci:unsettled}:{}), allowance: basis.allowance,
+    deductedLossCarryforwardDta: dta.lossCarryforward, deductedTimingDta, ...(base.deductedInvestments?{deductedInvestments:base.deductedInvestments}:{}), ...(insurance.required?{insurance}:{}), ...(unsettled?{subsidiaryOci:unsettled}:{}), allowance,
     cet1, tier1, tier2, totalCapital, items, riskWeightedAssets: rwa, leverageAssets, cet1Ratio, tier1Ratio, totalRatio, leverageRatio,
     buffer, minimumMet: (buffer === null || buffer >= 0) && leverageRatio >= minimum.leverage, targets, missed };
 }

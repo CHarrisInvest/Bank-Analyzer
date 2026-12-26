@@ -16,6 +16,7 @@ import { industryConfidence } from './ratings';
 import type { ThresholdLine } from '../bank/thresholds';
 import { CAMELS_COMPONENTS, PCA_CATEGORIES, type BorrowingConfig, type CapitalConfig, type CreditConfig, type EnforcementConfig, type ExamsConfig, type IndustryCostsConfig, type LoanProduct, type ResolutionConfig, type RunsConfig } from '@denovo/config';
 import { RATING_SLOTS } from '../bank/camels';
+import type { BusinessParts } from './businesses';
 import { createIndustryCapital, type IndustryCapital } from './capital';
 import { runScore, stepRun, type RunTraits } from '../bank/runs';
 import type { Rng } from '../core/rng';
@@ -39,6 +40,8 @@ export interface IndustryFundingParts {
   readonly concentration?: { readonly guidance: CreditConfig['concentration']; readonly books: ExamsConfig['otherBanks'] };
   /** How the banks' costs are built in a game (`industry/costs.ts`). Every bank's costs keep their share of its assets as filed where left out. */
   readonly costs?: IndustryCostsConfig;
+  /** Where the banks' fee income comes from in a game (`industry/businesses.ts`). Every bank's fees keep their share of its assets as filed where left out. */
+  readonly businesses?: BusinessParts;
   /** How property taken on loans held by title is sold (`propertySale`). It is kept where left out. */
   readonly property?: PropertySale;
 }

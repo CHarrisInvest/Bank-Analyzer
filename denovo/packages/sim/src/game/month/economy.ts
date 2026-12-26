@@ -61,9 +61,14 @@ export function economySteps(parts: EngineParts, work: MonthWork): MonthSteps {
         const record = recordShocks(config, state.shocks, ctx.month);
         if (record) state.shocks = record;
         else delete state.shocks;
-        if (ctx.mode !== 'stochastic' || work.driven || !config.suppliers.drawn) return;
+        if (ctx.mode !== 'stochastic' || !config.suppliers.drawn) return;
         const failed = failing(catalog, state, ctx.month, (entity) => ctx.rngFor('events', entity));
         if (!failed.length) return;
+        // A given economy has none, and says so, as it does of the nation's storms.
+        if (work.driven) {
+          state.shocks = { struck: [], ...state.shocks, spared: [...(state.shocks?.spared ?? []), ctx.month] };
+          return;
+        }
         work.suppliers = failed;
         state.shocks = { struck: [], ...state.shocks, suppliers: [...(state.shocks?.suppliers ?? []), ...failed] };
         for (const row of failed) state.alerts.push({ kind: 'supplierFailed', severity: 'red', month: ctx.month, policy: row.name, amount: row.cost, ratio: row.until - row.month - 1 });

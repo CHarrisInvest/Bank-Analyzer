@@ -193,11 +193,14 @@ describe('saves (E8)',()=>{
 });
 
 describe('what the player reads (E1)',()=>{
- it('charges the line its required minimum and no risk weights, on either method, and none of the bank’s common costs',()=>{
+ // 2026-12-25, Stage 34 (C5): none of the bank’s common costs reached the line.
+ it('charges the line its required minimum and no risk weights, on either method, and its share of the bank’s common costs, none of it on the company’s own row',()=>{
   const s=fresh();
   for(const method of ['revenue','rwa'] as const){
    const x=need(engine.profitability(s,{method,span:'month'}).health.find(x=>x.name==='insurer'));
-   expect(x).toMatchObject({capital:500000000,rwa:0,operational:0,allocated:0,overhead:0,ftp:0});
+   expect(x).toMatchObject({capital:500000000,rwa:0,operational:0,ftp:0});
+   expect(x.allocated).toBeGreaterThan(0);
+   expect(need(engine.profitability(s,{method,span:'month',entity:need(s.entityBooks?.children[0]).id}).health.find(x=>x.name==='insurer'))).toMatchObject({allocated:0,overhead:0});
   }
   const row=need(allocate(unpack(c,need(s.management.history.at(-1))),'revenue').find(f=>f.line==='insurer'&&f.entity>2));
   expect(row).toMatchObject({deduction:500000000,noninterestExpense:14730000,platform:14730000,fte:5,pretax:-14730000});

@@ -190,7 +190,7 @@ export function lockInsurers(c:Catalog,s:GameState){
   const {policy}=d,review=policy.review||policy.mode==='delegated';
   const finding=findingOf(c,s,d,policy);
   if(b.status==='effective'&&finding){
-   b.status='suspended';log(s,b,'New policies stopped. Resolve the review, compliance, unpaid costs or overdue tax before an explicit restart.',true);
+   b.status='suspended';log(s,b,'New policies stopped. Resolve the review, compliance, an interruption, unpaid costs or overdue tax before an explicit restart.',true);
   }
   if(over){
    d.officers=d.seats=0;

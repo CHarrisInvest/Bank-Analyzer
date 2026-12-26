@@ -22,7 +22,7 @@ import { advanceOffices, networkView } from '../network';
 import { januaryRaise } from '../staffing';
 import { emptyPremisesMonth, tendOffices } from '../premises';
 import { restrictionsOf } from '../enforcement';
-import { type EngineParts, type MonthSteps, type MonthWork } from './parts';
+import { INDUSTRY_STARTS, type EngineParts, type MonthSteps, type MonthWork } from './parts';
 
 /** What the month's decisions on applications tell the player: one alert for those granted and one for those refused, naming their kinds. */
 function decidedAlerts(state: GameState, month: number, outcomes: readonly ApplicationOutcome[]): void {
@@ -52,7 +52,7 @@ export function decideSteps(parts: EngineParts, work: MonthWork): MonthSteps {
             const january = calendar.monthOfYear(ctx.month) === config.staffing.raises.monthOfYear;
             const economy = { priceIndex: state.macro ? read('consumerPriceIndex') : 0, raise: january ? januaryRaise(catalog, state) : 0 };
             // A replay of the banks' past leaves what they did about their size to the record (6.7.8): none slows under a threshold, and their costs are as filed.
-            industryMonth.decide(state.industry, state.rates, state.markets && markets ? fundingNeed : undefined, tightening, work.driven === null, economy);
+            industryMonth.decide(state.industry, state.rates, state.markets && markets ? fundingNeed : undefined, tightening, work.driven === null, economy, calendar.monthOfYear(ctx.month) === 1 && ctx.mode === 'stochastic' ? { draw: (bank) => ctx.rngFor('agents', INDUSTRY_STARTS + bank) } : undefined);
             if(work.driven===null && parts.industry && industryMonth.runs) placements(parts.industry,state.industry,industryMonth.runs.capital,ctx.month,tightening?.business??0);
           }
         };

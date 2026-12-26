@@ -24,24 +24,28 @@ import {lockMortgage,mortgageCosts} from '../../businesses/mortgage';
 import {lockAllocation} from '../../businesses/profit';
 import { lock, compete, postService, refresh } from '../../businesses/clearing';
 import { BANK_MANDATES, BANK_ORDERS, ISSUER_FAILURES, INSURED_CLAIMS, INSURER_ESTIMATES, REINSURER_FAILURE, INSURER_DISPUTE, COMMUNITY_OFFERS, COMMUNITY_FAILURES, STORM_ESTIMATES, DISASTERS, MANDATES, ORDER_BOOK, NDFI, ABL, WAREHOUSE, RESPONDENTS,type MonthWork } from './parts';
+import { moneyToLend } from '../lending-room';
 import { closeEntities } from '../../businesses/books';
 import { CONVERSIONS, LATE_CLIENTS, SERVICE_CLIENTS, SERVICE_OUTAGES, SERVICE_REQUESTS } from './parts';
 import { settleEntities } from '../../businesses/settle';
 import type { GameState } from '../state';
 import { recheck, step } from '../../businesses/lifecycle';
 import { APPLICATION_DRAWS } from '../applications';
-import type { EngineParts, MonthSteps } from './parts';
+import { decisionsOf, type EngineParts, type MonthSteps } from './parts';
 
 export function businessSteps(parts: EngineParts, work: MonthWork): MonthSteps {
   const { catalog, regional, calendar } = parts;
   let plans: ReturnType<typeof lock> = [];
+  /** By what stands this month; at the close, by what stands in the month to come. */
+  const check = (state: GameState) => recheck(catalog, regional, state, state.meta.monthIndex);
+  const close = (state: GameState) => recheck(catalog, regional, state, state.meta.monthIndex + 1);
   /** The rate the month opened on: an advance from the bank costs what it was signed at. */
   let quote: number | undefined;
-  const check = (state: GameState) => recheck(catalog, regional, state);
   return {
     lockDecisions: [
       (state, ctx) => {
         delete work.fiduciary;
+        delete work.taken;
         delete work.marketing.campaigns;delete work.marketing.programPrices;delete work.programs;delete work.clearPrograms;
         quote = Number(state.rates[catalog.config.authority.books.benchmark]);
         lockAllocation(state);
@@ -169,7 +173,7 @@ export function businessSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         settleEntities(catalog, regional, s, ctx, quote, work.purse);
         settleLoanMonth(catalog, work, s, ctx);
         if(s.entityBooks?.underwriters)settleUnderwriting(catalog,s,ask,'bank',asked);
-        if(s.entityBooks?.communities)settleCommunity(catalog,s,finding,'bank',numbered);
+        if(s.entityBooks?.communities)settleCommunity(catalog,s,finding,'bank',numbered,()=>moneyToLend(catalog,s,decisionsOf(s),work.hold.borrowRoom));
         if(s.entityBooks?.swaps){
           const rng=ctx.mode==='stochastic'&&!work.driven?ctx.rngFor('credit',NDFI+4):null;
           const borrower=rng?ctx.rngFor('credit',NDFI+5):null;
@@ -185,7 +189,7 @@ export function businessSteps(parts: EngineParts, work: MonthWork): MonthSteps {
     ],
     tax: [(s, ctx) => closeEntities(catalog, s, calendar, ctx.month)],
     regulatoryCalendar: [check],
-    reports: [check, (s, ctx) => { if(s.entityBooks?.insurers){openInsurers(parts,s);reviewInsurers(catalog,s,ctx.month);} },
+    reports: [close, (s, ctx) => { if(s.entityBooks?.insurers){openInsurers(parts,s);reviewInsurers(catalog,s,ctx.month);} },
       (s) => { if(s.entityBooks?.titleCompanies)placeTitleCompanies(parts.markets,catalog,s); },
       (s, ctx) => archiveTrustBasis(catalog, s, ctx.month)],
   };

@@ -11,7 +11,7 @@ import {monthIndex} from '../core/ids';
 import {roundHalfAway} from '../core/money';
 import {createCalendar} from '../core/time';
 import type {GameState} from '../game/state';
-import {carried,choose,committed,drawable,invested,promised,reserveOf,riskItems,service,settle} from './community-book';
+import {carried,choose,committed,drawable,due,invested,promised,reserveOf,riskItems,service,settle} from './community-book';
 import {acceptable,agreement,handedTo,climateAt,costOf,figuresAt,creditFlows,fundRulesOf,holderOf,publishedCommunity,slotsOf,staffOf,welfareCap,type Close,type Desk} from './community';
 
 const same=(a:unknown,b:unknown)=>JSON.stringify(a)===JSON.stringify(b);
@@ -146,6 +146,7 @@ export function invalidCommunity(c:Catalog,s:GameState,packet:boolean,tick:boole
    }
    const {book,...flows}=service(q,opening,m,h.cycle,h.luck,fundRulesOf(c)),r=settle(q,book,h.deals,m,h.means,fundRulesOf(c)),reserve=reserveOf(q,r.book,m,h.cycle);
    if(!same(flows,w)||!same(r.book,h.book)||h.drawn!==r.drawn||h.lent!==r.lent||h.placed!==r.placed||h.invested!==r.invested||h.missed!==r.missed||h.failed!==r.failed||h.reserve!==reserve||
+    h.means.lines!==undefined&&(!!child||!whole(h.means.lines)||!h.means.lines||book.reduce((n,x)=>n+due(q,x,m),0)<=Math.max(0,h.means.raw))||
     h.means.own!==!!child||h.means.over&&holder==='parentSub'||!h.deals.length&&(h.means.free||h.means.over||!h.means.stands)||child&&h.deals.length&&h.means.free!==h.means.raw||
     h.provision!==reserve-(prev?.reserve??0)+w.chargedOff+w.lost-w.recovered)return true;
   }

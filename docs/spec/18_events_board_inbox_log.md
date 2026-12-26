@@ -57,6 +57,10 @@ Importance levels drive what appears in the month-end summary.
 | Market structure | Competitor exits county, large competitor fintech launch, CU merger, CU acquires a small bank |
 | Opportunities | Lift-out team, branch divestiture, partner programs, distressed note sale, municipal RFP |
 
+**9.33.1 and 30, 25 December 2026.** Disasters and vendor failure happen in every game since Stage 33, and
+raise the alerts `disasterStruck`, `officesStruck` and `supplierFailed`. The other rows of the catalog not
+built before stay with Phase 11.
+
 ## 5. Rule changes (not modeled)
 
 Laws and regulations are frozen as of July 1, 2026 (`10_capital_and_regulation.md` §15). There

@@ -440,8 +440,14 @@ describe('golden hashes', () => {
   // 2026-12-16 8.3, v60. Only retained reporting schedules change standalone state.
   // 2026-12-16 8.5, v62. Removing governance must reproduce the v61 hash exactly.
   // Verify both earlier bodies, including every ledger period, alongside the new layout.
+  // 2026-12-25 9.33, v116. With no company failing, every body of Stage 32 and before it, to the last bit. The game as it is played is pinned below.
+  // 2026-12-26, Stage 34, repairs 1 and 2 (the reserve on loans one payment behind, all the interest a borrower owes; the owner, 25 December 2026):
+  // the game's results change, so every hash below is set again. Each older body is now the repaired game with that stage's columns taken off: it still
+  // shows that the stage added only what it says. That those bodies are the ones earlier stages shipped is proved up to Stage 33's commit, ff190407,
+  // where all of them pass. Stage 34's records keep every hash as it was there, after each repair, and as it is (golden-on-stage-33.json). The game was 845a033c7f1eeedd and 4feb01eb8ba3b910 (repair 1 alone: d671ed81295b2f6e and c1d0e40571c83991).
   it('reproduces the same state from the same seed and decisions at 24 and 120 months', () => {
-    const state = played(0);
+    const engine = createEngine({ ...config, shocks: { ...config.shocks, suppliers: { ...config.shocks.suppliers, drawn: false } } }, { checkInvariants: true });
+    const state = engine.newGame(setup());
     engine.submitDecisions(state, { modes: { depositPricing: 'manual' }, depositRates: { mmda: 0.03, cd_12m: 0.041 }, loanPricingLevel: { ci_term: 2 }, loanStandardsLevel: { auto_direct: 4 }, cblrElected: true });
     engine.advance(state, { target: { months: 24 }, stopOn: [] });
     // 2026-12-17, v65. Empty schedules and seven unused leaves only.
@@ -450,52 +456,52 @@ describe('golden hashes', () => {
     // 2026-12-19 9.10, v81. Only appended marketing and holding positions.
     // 2026-12-20 v96, 9.18. Remove just the unused settlement leaves to recover v95.
     // 2026-12-20 9.24, exact prior payload without three unused leaves.
-    expect(engine.hash(beforeTrust(beforeSwaps(beforeSyndications(beforeUnderwriting(beforeInsurance(beforeCommunity(state)))))))).toBe('df0a2cec108db559');
+    expect(engine.hash(beforeTrust(beforeSwaps(beforeSyndications(beforeUnderwriting(beforeInsurance(beforeCommunity(state)))))))).toBe('f0cecf11ee0bf78f');
     const v95at24=beforeCorrespondent(beforeTrust(beforeSwaps(beforeSyndications(beforeUnderwriting(beforeInsurance(beforeCommunity(state)))))));
-    expect(engine.hash(v95at24)).toBe('96bc19998ee0f6bb');
+    expect(engine.hash(v95at24)).toBe('18e6e651de629f15');
     const v65at24 = beforeCards(v95at24);
-    expect(engine.hash(v65at24)).toBe('c2f6e439113aeb78');
+    expect(engine.hash(v65at24)).toBe('482ba005691a40f1');
     // 2026-12-18 9.5, v74. Remove only read-only attribution to reproduce v73.
     Reflect.deleteProperty(v65at24, 'management');
-    expect(engine.hash(v65at24)).toBe('d7d4d608368004b5');
+    expect(engine.hash(v65at24)).toBe('08d7691790b46ad2');
     // 2026-12-18 9.2, v71. Removing only the idle business register reproduces v70.
     Reflect.deleteProperty(v65at24, 'businesses');
-    expect(engine.hash(v65at24)).toBe('a81142a0e0ad74aa');
+    expect(engine.hash(v65at24)).toBe('eab7e29972afa24c');
     // 2026-12-17, 8.11, v68. Removing the empty access history reproduces v67.
     // 2026-12-17 8.12. Removing only trading must reproduce v68.
     Reflect.deleteProperty(v65at24, 'trading');
-    expect(engine.hash(v65at24)).toBe('951be00c8827f888');
+    expect(engine.hash(v65at24)).toBe('ac2d027302d4a6b3');
     Reflect.deleteProperty(v65at24, 'access');
-    expect(engine.hash(v65at24)).toBe('c5e5e88a749f1b32');
+    expect(engine.hash(v65at24)).toBe('6592211dde872d49');
     Reflect.deleteProperty(v65at24, 'common');
-    expect(engine.hash(v65at24)).toBe('34aa51a1d26ba06c');
+    expect(engine.hash(v65at24)).toBe('73c15eebfb9bc637');
     Reflect.deleteProperty(v65at24, 'valuation');
-    expect(engine.hash(v65at24)).toBe('68e32ae2c6998b11');
+    expect(engine.hash(v65at24)).toBe('572fffe49134220e');
     const prior24 = previousBooks(v65at24);
-    expect(engine.hash(prior24)).toBe('b5ed98e075f5b34e');
+    expect(engine.hash(prior24)).toBe('9bda7a0d8fd65996');
     // 2026-12-16 8.6, v63. Only the empty distribution schedule separates this game from v62.
     // 2026-12-17 8.7, v64. Unsolicited player coverage remains off. Reproduce v63.
     Reflect.deleteProperty(prior24, 'ratings');
-    expect(engine.hash(prior24)).toBe('73c22634bb0afcb6');
+    expect(engine.hash(prior24)).toBe('b9c8a82dc41049a9');
     Reflect.deleteProperty(prior24, 'distributions');
-    expect(engine.hash(prior24)).toBe('db9b316142999c05');
+    expect(engine.hash(prior24)).toBe('fa91fb885f5f93c1');
     Reflect.deleteProperty(prior24, 'governance');
-    expect(engine.hash(prior24)).toBe('0caef918d937dfea');
+    expect(engine.hash(prior24)).toBe('901f850fa93a860c');
     Reflect.deleteProperty(prior24, 'closes');
-    expect(engine.hash(prior24)).toBe('ac0a8026ea54f2f9');
+    expect(engine.hash(prior24)).toBe('60756c286740c079');
     Reflect.deleteProperty(prior24, 'organization');
-    expect(engine.hash(prior24)).toBe('d030e302c0d4d34c');
+    expect(engine.hash(prior24)).toBe('aa700f8ceb763985');
     // 2026-12-21. Before the four empty customer trading columns, retain the Stage 24 pin.
-    expect(engine.hash(beforeSwaps(beforeSyndications(beforeUnderwriting(beforeInsurance(beforeCommunity(state))))))).toBe('1859e0e9bad264aa');
+    expect(engine.hash(beforeSwaps(beforeSyndications(beforeUnderwriting(beforeInsurance(beforeCommunity(state))))))).toBe('c67c88ccd42db2d2');
     // 2026-12-21 9.26. Before the two empty syndication columns (2377, 7187), retain the Stage 25 pin.
-    expect(engine.hash(beforeSyndications(beforeUnderwriting(beforeInsurance(beforeCommunity(state)))))).toBe('6d0fc3979c11bd26');
+    expect(engine.hash(beforeSyndications(beforeUnderwriting(beforeInsurance(beforeCommunity(state)))))).toBe('098078275b29302a');
     // 2026-12-24 9.28. Before the five empty underwriting columns (1350, 4227, 4228, 7188, 7189), retain the Stage 26 pin.
-    expect(engine.hash(beforeUnderwriting(beforeInsurance(beforeCommunity(state))))).toBe('0276bf8ed27ce625');
+    expect(engine.hash(beforeUnderwriting(beforeInsurance(beforeCommunity(state))))).toBe('8d27afc1d25e4b28');
     // 2026-12-24 9.29. Before the eleven empty insurance columns (1660, 1662, 1664, 2380, 2382, 2384, 7192, 7193, 8396, 8397, 8398), retain the Stage 28 pin.
-    expect(engine.hash(beforeInsurance(beforeCommunity(state)))).toBe('c62f3c57eb6ef05e');
+    expect(engine.hash(beforeInsurance(beforeCommunity(state)))).toBe('0ca0711e0d541748');
     // 2026-12-25 9.30. Before the seven empty community development columns (1132, 1476, 1478, 8391, 9030, 4142, 4216), retain the Stage 29 pin.
-    expect(engine.hash(beforeCommunity(state))).toBe('a1724084f4318e47');
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"845a033c7f1eeedd"`);
+    expect(engine.hash(beforeCommunity(state))).toBe('6724a6ae4ef23fd1');
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"9cdc2ded67b7ba17"`);
     engine.submitDecisions(state, { orders: [{ kind: 'sell', classIndex: 1, share: 0.25 }], securitiesPolicy: { maturityMonths: 60 } });
     engine.advance(state, { target: { months: 96 }, stopOn: [] });
     expect(state.meta.monthIndex).toBe(120);
@@ -506,55 +512,68 @@ describe('golden hashes', () => {
     // 2026-12-19 9.10, v81. Only appended marketing and holding positions.
     // 2026-12-20 v96, 9.18. Remove just the unused settlement leaves to recover v95.
     // 2026-12-20 9.24, exact prior payload without three unused leaves.
-    expect(engine.hash(beforeTrust(beforeSwaps(beforeSyndications(beforeUnderwriting(beforeInsurance(beforeCommunity(state)))))))).toBe('5ad4498416c04987');
+    expect(engine.hash(beforeTrust(beforeSwaps(beforeSyndications(beforeUnderwriting(beforeInsurance(beforeCommunity(state)))))))).toBe('6e02eb51404fe7e8');
     const v95at120=beforeCorrespondent(beforeTrust(beforeSwaps(beforeSyndications(beforeUnderwriting(beforeInsurance(beforeCommunity(state)))))));
-    expect(engine.hash(v95at120)).toBe('56858e13e6a262dc');
+    expect(engine.hash(v95at120)).toBe('dce124b03ac627f4');
     const v65at120 = beforeCards(v95at120);
-    expect(engine.hash(v65at120)).toBe('0b22f28b99c8ee7a');
+    expect(engine.hash(v65at120)).toBe('b5e6b28088888277');
     // 2026-12-18 9.5, v74. Remove only read-only attribution to reproduce v73.
     Reflect.deleteProperty(v65at120, 'management');
-    expect(engine.hash(v65at120)).toBe('48452bc08ad82d32');
+    expect(engine.hash(v65at120)).toBe('ae24909f7f8848cc');
     // 2026-12-18 9.2, v71. Removing only the idle business register reproduces v70.
     Reflect.deleteProperty(v65at120, 'businesses');
-    expect(engine.hash(v65at120)).toBe('d87015b4aa5bc4eb');
+    expect(engine.hash(v65at120)).toBe('cab19e463e8c14f3');
     // 2026-12-17, 8.11, v68. Removing the empty access history reproduces v67.
     // 2026-12-17 8.12. Removing only trading must reproduce v68.
     Reflect.deleteProperty(v65at120, 'trading');
-    expect(engine.hash(v65at120)).toBe('c03b4c39ed665538');
+    expect(engine.hash(v65at120)).toBe('12da377466522aab');
     Reflect.deleteProperty(v65at120, 'access');
-    expect(engine.hash(v65at120)).toBe('3997c421bb3089c0');
+    expect(engine.hash(v65at120)).toBe('1d578e4577431f28');
     Reflect.deleteProperty(v65at120, 'common');
-    expect(engine.hash(v65at120)).toBe('2316efdd82392989');
+    expect(engine.hash(v65at120)).toBe('0becc0c9a464943f');
     Reflect.deleteProperty(v65at120, 'valuation');
-    expect(engine.hash(v65at120)).toBe('4f346a5aa41c1611');
+    expect(engine.hash(v65at120)).toBe('f0629e1adc67021f');
     const prior120 = previousBooks(v65at120);
-    expect(engine.hash(prior120)).toBe('c410a2fdadaa31e5');
+    expect(engine.hash(prior120)).toBe('e9e92d85b2f3e1d9');
     // 2026-12-16 8.6, v63. Only the empty distribution schedule separates this game from v62.
     // 2026-12-17 8.7, v64. Unsolicited player coverage remains off. Reproduce v63.
     Reflect.deleteProperty(prior120, 'ratings');
-    expect(engine.hash(prior120)).toBe('d297f1f1c59c89ee');
+    expect(engine.hash(prior120)).toBe('f554e397cf9cacd8');
     Reflect.deleteProperty(prior120, 'distributions');
-    expect(engine.hash(prior120)).toBe('367546e4917da5c7');
+    expect(engine.hash(prior120)).toBe('228c97781456beb9');
     Reflect.deleteProperty(prior120, 'governance');
     // 2026-12-16 8.5. The only other difference is the first concern letter at month 119.
     expect(prior120.alerts).toEqual([{ kind: 'organization', month: 119, policy: 'Board concern letter. Provide a corrective plan.', severity: 'amber' }]);
     prior120.alerts = prior120.alerts.filter(a => a.kind !== 'organization');
-    expect(engine.hash(prior120)).toBe('8c4f77815751af0f');
+    expect(engine.hash(prior120)).toBe('ddaabb5f8b4c3486');
     Reflect.deleteProperty(prior120, 'closes');
-    expect(engine.hash(prior120)).toBe('c8dbfb4a1bc4bcfd');
+    expect(engine.hash(prior120)).toBe('39fa57694d266e66');
     Reflect.deleteProperty(prior120, 'organization');
-    expect(engine.hash(prior120)).toBe('85336a890ab000fb');
+    expect(engine.hash(prior120)).toBe('d22ce3cc484bff33');
     // 2026-12-21. Before the four empty customer trading columns, retain the Stage 24 pin.
-    expect(engine.hash(beforeSwaps(beforeSyndications(beforeUnderwriting(beforeInsurance(beforeCommunity(state))))))).toBe('7162424a807fe19b');
+    expect(engine.hash(beforeSwaps(beforeSyndications(beforeUnderwriting(beforeInsurance(beforeCommunity(state))))))).toBe('c330d0bfb4393879');
     // 2026-12-21 9.26. Before the two empty syndication columns (2377, 7187), retain the Stage 25 pin.
-    expect(engine.hash(beforeSyndications(beforeUnderwriting(beforeInsurance(beforeCommunity(state)))))).toBe('6390585f5865f438');
+    expect(engine.hash(beforeSyndications(beforeUnderwriting(beforeInsurance(beforeCommunity(state)))))).toBe('aa952a9ae0f61cf9');
     // 2026-12-24 9.28. Before the five empty underwriting columns (1350, 4227, 4228, 7188, 7189), retain the Stage 26 pin.
-    expect(engine.hash(beforeUnderwriting(beforeInsurance(beforeCommunity(state))))).toBe('577a22e89655d60d');
+    expect(engine.hash(beforeUnderwriting(beforeInsurance(beforeCommunity(state))))).toBe('69473f716ae66c9e');
     // 2026-12-24 9.29. Before the eleven empty insurance columns (1660, 1662, 1664, 2380, 2382, 2384, 7192, 7193, 8396, 8397, 8398), retain the Stage 28 pin.
-    expect(engine.hash(beforeInsurance(beforeCommunity(state)))).toBe('a6519f3edd973694');
+    expect(engine.hash(beforeInsurance(beforeCommunity(state)))).toBe('1eb9f3c9bec71c2b');
     // 2026-12-25 9.30. Before the seven empty community development columns (1132, 1476, 1478, 8391, 9030, 4142, 4216), retain the Stage 29 pin.
-    expect(engine.hash(beforeCommunity(state))).toBe('5d95e3c5b3f433b7');
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"4feb01eb8ba3b910"`);
+    expect(engine.hash(beforeCommunity(state))).toBe('8a3bd9e4e185abd9');
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"cdb91a8395d08767"`);
+  });
+  // 2026-12-25 9.33. The same game with companies that fail, as every game has: the same at 24 months, and another once a company the bank relies on has failed.
+  // 2026-12-26, Stage 34, repairs 1 and 2: was 845a033c7f1eeedd and f033610a4e648451 (repair 1 alone: d671ed81295b2f6e and 16377049dbdba08f).
+  it('reproduces the same game with companies that fail', () => {
+    const state = played(0);
+    engine.submitDecisions(state, { modes: { depositPricing: 'manual' }, depositRates: { mmda: 0.03, cd_12m: 0.041 }, loanPricingLevel: { ci_term: 2 }, loanStandardsLevel: { auto_direct: 4 }, cblrElected: true });
+    engine.advance(state, { target: { months: 24 }, stopOn: [] });
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"9cdc2ded67b7ba17"`);
+    engine.submitDecisions(state, { orders: [{ kind: 'sell', classIndex: 1, share: 0.25 }], securitiesPolicy: { maturityMonths: 60 } });
+    engine.advance(state, { target: { months: 96 }, stopOn: [] });
+    expect(state.meta.monthIndex).toBe(120);
+    expect(state.status).toBe('active');
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"d39e07f00d2aa7f3"`);
   });
 });
 

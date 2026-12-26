@@ -100,6 +100,7 @@ it('separates conditional economic payback from funding exhaustion', () => {
   expect(positive.every((p) => p.cases.at(-1)?.payback === 20)).toBe(true);
 });
 
+// 2026-12-25, Stage 33: the loan origination provider fails in this seed's first month: $10,000, and customers put out. Before: 3287012, 5589147.
 it('reserves the worse current file once and carries only the basic and sweep mandates', () => {
   const saved = prepared();
   const insured = ([null, 24000000, 0] as const).map((existing) => {
@@ -141,9 +142,9 @@ it('reserves the worse current file once and carries only the basic and sweep ma
     expect(last(s).wealth?.inputs.broker?.existing).toBeNull();
     return value;
   });
-  // 2026-12-25, Stage 34, repairs 1 and 2 (the reserve on loans one payment behind, all the interest a borrower owes): was 3287012, 5589147; with repair 1
-  // alone 3287008, 5589145.
-  expect(insured).toEqual([3287019, 5589150, 8142792]);
+  // 2026-12-25, Stage 34, repairs 1 and 2 (the reserve on loans one payment behind, all the interest a borrower owes): was 3350518; with repair 1 alone
+  // 3350508.
+  expect(insured).toEqual([3350519, 5622545, 8142792]);
 });
 
 it('funds sales out of proprietary resources net of obligations and catches a forged capital lock', () => {
@@ -212,6 +213,7 @@ it('separates a conditional recovery from a funded one even when profit later re
   });
 });
 
+// 2026-12-25, Stage 33: the loan origination provider fails in this seed's first month: $10,000, and customers put out. Before: 25216957, 2521695.
 it('preserves both stressed lien pools through recovery, reload and a qualified exit', () => {
   const s = openDealer();
   play(s, 14);
@@ -220,11 +222,11 @@ it('preserves both stressed lien pools through recovery, reload and a qualified 
   shock(s, -0.95);
   const h = last(s),
     x = need(h.dealer);
-  // 2026-12-25, Stage 34, repairs 1 and 2 (the reserve on loans one payment behind, all the interest a borrower owes): was 25216957 twice and 2521695;
-  // with repair 1 alone 25217123 and 2521712.
-  expect(x).toMatchObject({ paid: 25216854, charged: 54686328, liquidated: 25216854, interest: 0 });
+  // 2026-12-25, Stage 34, repairs 1 and 2 (the reserve on loans one payment behind, all the interest a borrower owes): was 25257720 twice and 2525772;
+  // with repair 1 alone 25257894 and 2525789.
+  expect(x).toMatchObject({ paid: 25257627, charged: 54686328, liquidated: 25257627, interest: 0 });
   expect(x.paid + x.charged).toBe(open);
-  expect(need(h.wealth).rows.reduce((n, r) => n + need(r.lot?.exitSale), 0)).toBe(2521685);
+  expect(need(h.wealth).rows.reduce((n, r) => n + need(r.lot?.exitSale), 0)).toBe(2525762);
   const month = s.meta.monthIndex;
   const release = {
     month,
