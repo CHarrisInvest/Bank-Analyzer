@@ -22,7 +22,7 @@ import { useFamily } from '../use-family';
 import { useFamilyTeam } from '../use-family-team';
 import { lineName } from '../words';
 import { HowItWorks } from './clients';
-import { breakEvenText, headsText, short, spanText } from './clients-words';
+import { breakEvenLine, headsText, short, spanText } from './clients-words';
 import { fill } from './lending-words';
 import {
   aheadTexts, chargeNotes, chargeRows, clientName, clientText, countText, draftTerms, figureRows, largestText, NOTHING, noteTexts, orderOf, outageText, peopleText, priceText, requestTexts, roomText, stepText, teamTexts, termsNotes, volumeRows, type OrderDraft,
@@ -245,7 +245,7 @@ export function ProcessingPanels({ business, now }: FamilyProps) {
   const view = useFamily('processing', business.id), over = business.standing.finished;
   const reach = useAsk((engine) => engine.breakEvens(), view && !over ? `${String(business.id)}.${String(now.period)}` : '', 0).value;
   if (!view) return null;
-  const { months, platform, team } = view, last = months.at(-1), notes = noteTexts(view), pays = breakEvenText(reach?.find((row) => row.id === business.id)), span = spanText(months), { platform: say } = words;
+  const { months, platform, team } = view, last = months.at(-1), notes = noteTexts(view), pays = breakEvenLine(reach?.find((row) => row.id === business.id)), span = spanText(months), { platform: say } = words;
   return (
     <>
       {notes.length > 0 && !over ? (
@@ -303,7 +303,7 @@ export function ProcessingPanels({ business, now }: FamilyProps) {
         <>
           <Panel title="Its figures" flush>
             <div className={table.noteBlock}>
-              {pays ? <p>{`Break-even: ${pays}.`}</p> : null}
+              {pays ? <p>{pays}</p> : null}
               <FamilyTrend label="What clients pay, costs and what is left, month by month" now={now} months={months.map((m) => m.record.month)} series={[{ label: 'Paid by clients', values: months.map((m) => m.clients) }, { label: 'Costs and the bank’s charge', values: months.map((m) => m.costs + m.charge) }, { label: 'Left before tax', values: months.map((m) => m.result) }]} />
             </div>
             <FigureTable label="Its figures" last={monthNameAt(now, last.record.month)} year={span} rows={figureRows(months)} />

@@ -45,6 +45,14 @@ export function breakEvenText(row: BreakEvenRow | undefined): string | null {
   return unit ? `${says}, in ${unit.replace(/^./, (first) => first.toLowerCase())}` : says;
 }
 
+/** As the service desks of the bank say it (`FamilyFigures.tsx`): what the study counts and the figures under it do not. */
+const COUNTED = 'It counts the business’s part of the bank’s common costs, and what money costs or earns the bank. The figures below leave both out.';
+/** The same as a line over its figures, with what it counts beside them where it tells a volume, or that there is none. */
+export function breakEvenLine(row: BreakEvenRow | undefined): string | null {
+  const pays = breakEvenText(row);
+  return pays === null ? null : `Break-even: ${pays}.${row?.common && (row.why === null || row.why === 'never') ? ` ${COUNTED}` : ''}`;
+}
+
 /** What handing its clients on costs. */
 export const paysText = ({ key, cost, each, clients }: Handing): string => (clients > 0 ? words.handing[key === 'agencyTransfer' ? 'policies' : 'pays'].replace('{cost}', dollars(cost)).replace('{each}', dollars(each)).replace('{clients}', clientsText(Math.ceil(clients))) : words.handing.free);
 /** What the coming month would make of the order, as `monthAhead` plays it: whether the clients go, or why they stay. */
