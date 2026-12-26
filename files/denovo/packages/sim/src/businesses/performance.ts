@@ -68,8 +68,17 @@ export interface ServicesPart {
   readonly transactions: number;
   readonly accounts: number;
 }
+/** A company of the group whose books can be read alone. */
+export interface PerformanceBooks {
+  /** Its number in the group: 2 is the bank's holding company. */
+  readonly entity: number;
+  readonly business: number | null;
+  readonly line: string | null;
+  readonly since: number;
+}
 export interface PerformanceView {
   readonly why: null;
+  readonly companies: readonly PerformanceBooks[];
   readonly from: number;
   readonly to: number;
   /** Fewer months than the span has: the quarter or the year is not over, or the bank or the company was not there yet. */
@@ -96,8 +105,9 @@ export interface PerformanceView {
 /** Why there is nothing to show: no month closed, a company not formed yet, or a span that does not add up to its statements. */
 export interface PerformanceGap {
   readonly why: 'none' | 'before' | 'untied';
-  /** The month the company was formed in, where it is that. */
+  /** The month the company was formed in, where it is that; null where there is none. */
   readonly since: number | null;
+  readonly companies: readonly PerformanceBooks[];
 }
 
 const WIDTH: Readonly<Record<PerformanceSpan, number>> = { month: 1, quarter: 3, ytd: 0, trailing: 12, year: 12 };
@@ -108,29 +118,32 @@ const slim = (figures: PerformanceFigures): PerformanceFigures => Object.fromEnt
 const something = (figures: PerformanceFigures) => MONEY.some((key) => figures[key] !== 0);
 
 export function performance(parts: EngineParts, s: GameState, { cut, span, books, to = openPeriod(s.bank.ledger) - 1 }: PerformanceRequest): PerformanceView | PerformanceGap {
-  if (to < 0) return { why: 'none', since: null };
-  const child = typeof books === 'number' && books > 2 ? s.entityBooks?.children.find((one) => one.id === books) : undefined;
-  const since = child ? child.since : books === 'parent' ? (s.organization.entities[1]?.since ?? Infinity) : 0;
-  if (to < since) return { why: 'before', since: Number.isFinite(since) ? since : null };
+  const caseOf = (id: number) => s.businesses.cases.find((one) => one.id === id);
+  const holding = s.organization.entities[1]?.since ?? null;
+  const companies: PerformanceBooks[] = [
+    ...(holding === null ? [] : [{ entity: 2, business: null, line: null, since: holding }]),
+    ...(s.entityBooks?.children ?? []).map((one) => ({ entity: one.id, business: one.scope, line: caseOf(one.scope)?.terms.line ?? null, since: one.since })),
+  ];
+  if (to < 0) return { why: 'none', since: null, companies };
+  const alone = books === 'parent' ? 2 : typeof books === 'number' ? books : null, company = companies.find((one) => one.entity === alone);
+  if (alone !== null && (!company || to < company.since)) return { why: 'before', since: company?.since ?? null, companies };
   let report: ReturnType<typeof profitability>;
   try {
     report = profitability(parts, s, { dimension: cut, span, to, ...(typeof books === 'number' ? { entity: books } : { scope: books }) });
   } catch (error) {
-    if (error instanceof UntiedError) return { why: 'untied', since: null };
+    if (error instanceof UntiedError) return { why: 'untied', since: null, companies };
     throw error;
   }
   const { catalog: c } = parts, { from, totals, health, series, statement } = report, count = to - from + 1;
   const profiles = new Set(c.config.authority.profiles.map((profile) => profile.id));
   const products = new Set([...c.loans, ...c.deposits].map((product) => product.id));
   const segments = new Set<string>([...c.loans.map((product) => product.segment), ...c.depositSegments.map((segment) => segment.id)]);
-  const caseOf = (id: number) => s.businesses.cases.find((one) => one.id === id);
   const lineKind = (line: string): PerformanceKind => (profiles.has(line) ? 'business' : line === 'parent' ? 'company' : UNASSIGNED.includes(line) ? 'unassigned' : 'book');
   const none = { line: null, business: null, part: null, entity: null, since: null, counterparty: null };
   const about = (key: string): Omit<PerformanceRow, 'key' | 'figures' | 'seen' | 'first' | 'months'> => {
     if (key === 'eliminations') return { ...none, kind: 'eliminated' };
     if (cut === 'entity') {
-      const id = Number(key), company = s.entityBooks?.children.find((one) => one.id === id);
-      return { ...none, kind: 'company', entity: id, business: company?.scope ?? null, line: company ? (caseOf(company.scope)?.terms.line ?? null) : null, since: company?.since ?? s.organization.entities[id - 1]?.since ?? null };
+      return { ...none, kind: 'company', entity: Number(key), ...(companies.find((one) => one.entity === Number(key)) ?? {}) };
     }
     if (cut === 'channel') return { ...none, kind: key === 'unassigned' ? 'unassigned' : 'channel' };
     if (cut === 'partner') {
@@ -157,7 +170,7 @@ export function performance(parts: EngineParts, s: GameState, { cut, span, books
   rows.sort((a, b) => last(a.kind) - last(b.kind));
   const bySelf = (kept: readonly { readonly id: number }[]) => [...new Set(kept.map((one) => one.id))];
   const closes = ('dataServices' in report ? report.dataServices : undefined) ?? [];
-  const services = books === 'parent' ? [] : bySelf(closes).filter((id) => !child || child.scope === id).map((id): ServicesPart => {
+  const services = bySelf(closes).filter((id) => alone === null || company?.business === id).map((id): ServicesPart => {
     const own = closes.filter((one) => one.id === id), sum = (of: (one: (typeof own)[number]) => number) => own.reduce((n, one) => n + of(one), 0);
     const billed = sum((one) => one.service.revenue), credits = sum((one) => one.service.credits);
     return {
@@ -165,9 +178,9 @@ export function performance(parts: EngineParts, s: GameState, { cut, span, books
       transactions: sum((one) => one.transactions), accounts: sum((one) => one.accounts) / count,
     };
   });
-  const peer = typeof books === 'number' || books === 'parent' ? null : report.peer;
+  const peer = alone === null ? report.peer : null;
   return {
-    why: null, from, to, partial: WIDTH[span] > count, cut, rows, totals: slim(totals),
+    why: null, companies, from, to, partial: WIDTH[span] > count, cut, rows, totals: slim(totals),
     months: series.map((h) => brief({ month: h.month, ...contribution(h.rows, 1, null) })),
     statement: statement.income.totals.netIncome,
     coe: totals.coe,

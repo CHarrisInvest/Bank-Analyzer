@@ -762,7 +762,7 @@ export type { CatalogLine, CatalogReview, CatalogWay, LaunchReview, LineCatalog 
 export { MEASURES, type Measure, type Reach, type Volume, type WayStudy } from './businesses/line-studies';
 export { proposedTerms, type LaunchProposal, type ProposedTerms } from './businesses/proposed-terms';
 export { LAUNCH_ORDERS, type LaunchAhead, type LaunchOrder, type OpeningMoney } from './businesses/launch-ahead';
-export type { PerformanceCut, PerformanceFigures, PerformanceGap, PerformanceKind, PerformanceRequest, PerformanceRow, PerformanceSpan, PerformanceView, ServicesPart } from './businesses/performance';
+export type { PerformanceBooks, PerformanceCut, PerformanceFigures, PerformanceGap, PerformanceKind, PerformanceRequest, PerformanceRow, PerformanceSpan, PerformanceView, ServicesPart } from './businesses/performance';
 export type { AgreementKind, AgreementRow, OfferRow, PartnershipsView, ProgramProposal, ReliedRow, Renewal } from './businesses/partnerships';
 export type { AddonStep, AddonTrees, StepBond, StepKind, StepState, TreeId } from './businesses/addon-trees';
 export { BUSINESS_ACTS, DESK_CONTROLS, type BusinessAct, type ChangedLine, type ChangedTerm, type CommonTerms, type DeskControl, type DeskTerms, type LineResult, type OpenAct, type OrdersOpen, type TermsChange, type TermsPlan } from './businesses/desk-terms';

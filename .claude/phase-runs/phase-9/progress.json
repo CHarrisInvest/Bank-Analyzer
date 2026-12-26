@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1264,
+  "sequence": 1265,
   "lock": {
     "id": "130ab93b2f18ab1f2b197e96e46d66fd035fe32b57210bdb3a0eebb4c19bdb4f",
     "started": "2026-12-26T06:13:20.031Z",
-    "heartbeat": "2026-12-26T14:03:18.242Z"
+    "heartbeat": "2026-12-26T14:07:33.762Z"
   },
   "base": "a6495dfd7da819d6c1111b7294f601475a7d0639",
-  "candidate": "fe84badc34acbe746ec074ce232c437482bf9632",
+  "candidate": "100763c9a9daaf72cf575cddcc500ad40f9abcfb",
   "files": [
     {
       "path": "denovo/apps/web/e2e/active-businesses.spec.ts",
@@ -537,6 +537,13 @@
       "sha256": "fd21fcea77578c4246e6bfd3e585a35ae8897ac0a28333417acb6c51fa98c00d"
     },
     {
+      "path": "denovo/packages/config/data/ui/performance.json",
+      "mode": "100644",
+      "blob": "80bf38a113ba7412758eaa107e4f98362e8adc3e",
+      "bytes": 9756,
+      "sha256": "75e28f6f7f2c33d049494896cdb43ec4bf537b34631c5c8e3cd128472710b3c3"
+    },
+    {
       "path": "denovo/packages/config/src/add-ons-ui.ts",
       "mode": "100644",
       "blob": "2af53e870d6889cd3052595922b1af9ce443849d",
@@ -574,9 +581,9 @@
     {
       "path": "denovo/packages/config/src/index.ts",
       "mode": "100644",
-      "blob": "8e1c8a8301aa6849e182ff3c0665238dd42ed2a3",
-      "bytes": 11459,
-      "sha256": "a31aaa1151e008a9b082717430ad7c748d85cb99b00d57ec844ef924caaa46f4"
+      "blob": "60ba96c120099343aea04e7dfe553096ab80ea8f",
+      "bytes": 11550,
+      "sha256": "16114f13509521c315e9347384b4fbe0ae248ac6f35304414a98342c61a209da"
     },
     {
       "path": "denovo/packages/config/src/launch-fields.ts",
@@ -612,6 +619,13 @@
       "blob": "0c997e095857699e5f037dcdd3e69690eb90652b",
       "bytes": 3467,
       "sha256": "958cdc06c5d439f1a1f90dfe058a8add39e0f8c520f73c65451b281e76e40d3c"
+    },
+    {
+      "path": "denovo/packages/config/src/performance-ui.ts",
+      "mode": "100644",
+      "blob": "22458d8f7e51c35a12f91e21dbf2a27c14a199df",
+      "bytes": 3418,
+      "sha256": "2edf55eba3e31106077d93e81e07076ce33079e8cbf354e8682dc724b3c49637"
     },
     {
       "path": "denovo/packages/config/test/business-catalog-ui.test.ts",
@@ -707,9 +721,9 @@
     {
       "path": "denovo/packages/sim/src/businesses/impact.ts",
       "mode": "100644",
-      "blob": "7b0e3a95abda524fe70975c0036fd28739370d4c",
-      "bytes": 5143,
-      "sha256": "0e62e2321998e66f38ccf70a1b8531c734c8609ecb1f208c1ec6a5755089ca72"
+      "blob": "670d12b2ac79e63fb0b1ec7a07c80faefa692ddd",
+      "bytes": 6374,
+      "sha256": "4cee39143059eb3456e775dd9dac7f4cd09ae96163926ebc41ecb0190c4aca95"
     },
     {
       "path": "denovo/packages/sim/src/businesses/insurer-economics.ts",
@@ -770,9 +784,9 @@
     {
       "path": "denovo/packages/sim/src/businesses/performance.ts",
       "mode": "100644",
-      "blob": "291b44ec47d9948ea720d084f0bcaa3f78514940",
-      "bytes": 12443,
-      "sha256": "e0e1d5c14335d7a32d97b344afa93ce93ef80b1431c23097c64d2a7953fe587b"
+      "blob": "f540b02caa6323c0912cfff067f89f79cc0c23f8",
+      "bytes": 12949,
+      "sha256": "f8655b62d81b42d77377f163f3373fb308525447faef515fbc8e7508a662b52e"
     },
     {
       "path": "denovo/packages/sim/src/businesses/proposed-terms.ts",
@@ -903,9 +917,9 @@
     {
       "path": "denovo/packages/sim/src/index.ts",
       "mode": "100644",
-      "blob": "db7a1326179d63757f70ae5427d3db93638f1719",
-      "bytes": 40359,
-      "sha256": "b60076649308385bed9c82cfc81814a4a24c1e6f300c1cf47955556958355f43"
+      "blob": "c59946765da4cc8ba92b1043a65e57e1f674fb9d",
+      "bytes": 40377,
+      "sha256": "84563dee0afed152862de1b7c4fa1cb523b03198eb6a1929453ef8b9caa57bb4"
     },
     {
       "path": "denovo/packages/sim/src/save/save.ts",
@@ -931,9 +945,9 @@
     {
       "path": "denovo/packages/sim/test/business-impact.test.ts",
       "mode": "100644",
-      "blob": "be638f8e89481782fb713b72f2da09c2bfc951b4",
-      "bytes": 3726,
-      "sha256": "b5eadb74a2e78ace95753d54929e6d8039d83ae20ad9587b7a2eb00594a59ad9"
+      "blob": "db62beca0f03af7edfa8e16a1cbd5c34c7446480",
+      "bytes": 5583,
+      "sha256": "14a0afb7c7f2fcbd06c77771b65985addec9d1ec2c3aefad58bec33886878fc9"
     },
     {
       "path": "denovo/packages/sim/test/business-refusals.test.ts",
@@ -990,6 +1004,13 @@
       "blob": "d5bc9dd2bb66eb2921ce3541abf9adf578a61169",
       "bytes": 21611,
       "sha256": "85c87db3d5c7d7a8e0308361435965b9c9e1ec65a7afc645501f6fb0d2b5d921"
+    },
+    {
+      "path": "denovo/packages/sim/test/performance.test.ts",
+      "mode": "100644",
+      "blob": "6ff7b8cb4ce61e0806fa4942899187c28b3b2257",
+      "bytes": 11488,
+      "sha256": "c9dee49c51ae22585b8c8bad47617040470665dfd8d201a62ee67f72a8ddee48"
     },
     {
       "path": "denovo/packages/sim/test/withdraw-fixture.ts",
@@ -7637,6 +7658,13 @@
       "sha256": "68a5c734246430499ee541d81f16d6788f187c434a397dfb3495c2151ee8db7b"
     },
     {
+      "path": "s35-C2-suite.txt",
+      "mode": "100644",
+      "blob": "cfb613b13a4b94d27d738e17b6d5b3889e93b020",
+      "bytes": 2604,
+      "sha256": "a939b890ef35a30cafdb237e3a1b05b552057d38553a7e522f81fc181ae1fcb0"
+    },
+    {
       "path": "s35-bounds-suite.txt",
       "mode": "100644",
       "blob": "109f8c05f2a999b0b5f7fd0e84fde39b7f73147a",
@@ -8124,6 +8152,13 @@
         "result": "passed",
         "exit": 0,
         "evidence": "s35-withdraw-suite-2.txt"
+      },
+      {
+        "id": "s35-suite-C2",
+        "command": "The suite on GitHub, run 51957640789, units A1 to C2 with the bounds and the withdrawal (tree 3ce1f5db)",
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s35-C2-suite.txt"
       }
     ],
     "decisions": [
@@ -8159,8 +8194,8 @@
     "ciCheck": null,
     "nextAction": "Unit C2 built and read; the suite on GitHub runs for all units so far (A1 to C2 with the withdrawal and the bounds). C2's builder corrects the launch form's words on renewal. Build D1 (performance) from s35-brief-D1.md. The owner is asked about lines that cannot be renewed or started again"
   },
-  "parent": "8614aa08095146e2f95e7723aeee3e80254a8791",
+  "parent": "91c197d52695c15de0a1355c68013f9998012c4f",
   "event": "save",
-  "nonce": "14c3f5e3-522f-4f6c-9ca2-8af5bd962fdd",
-  "recordedAt": "2026-12-26T14:03:18.242Z"
+  "nonce": "82ce6f66-9a23-43cf-8b40-6d197318a135",
+  "recordedAt": "2026-12-26T14:07:33.762Z"
 }
