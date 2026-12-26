@@ -97,13 +97,21 @@ export { businessOrdersUi, businessOrdersUiFrom, businessOrdersUiSchema, type Bu
 export { addOnsUi, addOnsUiFrom, addOnsUiSchema, type AddOnsUi } from './add-ons-ui';
 export { partnershipsUi, partnershipsUiFrom, partnershipsUiSchema, type PartnershipsUi } from './partnerships-ui';
 export { performanceUi, performanceUiSchema, type PerformanceUi } from './performance-ui';
+export { capitalMarketsUi, capitalMarketsUiFrom, capitalMarketsUiSchema, deskKind, UNDERWRITING_FIGURES, UNDERWRITING_ORDERS, UNDERWRITING_TOPICS, underwritingGuidance, type CapitalMarketsUi } from './families/capital-markets-ui';
+export { TREASURY_FIGURES, treasuryUi, treasuryUiFrom, treasuryUiSchema, type TreasuryUi } from './families/treasury-ui';
+export { CARD_FIGURES, cardsUi, cardsUiFrom, cardsUiSchema, type CardsUi } from './families/cards-ui';
+export { agencyBooks, bookOf } from './families/agency-terms';
+export { BROKER_SERVICES, serviceAt, withService, type BrokerService } from './families/brokerage-services';
+export { CLIENT_FIGURES, clientsUi, clientsUiFrom, FLOW_FIGURES } from './families/clients-ui';
+export { trustUi, trustUiFrom, type TrustUi } from './families/trust-ui';
+export { WEALTH_ORDERS, wealthUi, wealthUiFrom, type WealthUi } from './families/wealth-ui';
 export { businessHealthUi, businessHealthUiSchema, type BusinessHealthUi } from './business-health-ui';
 export { bidFor, declineProgram, renewAgreement, renewProgram, RENEWALS, type AgreementOrder, type ProgramOrder, type ProgramTerms } from './partner-orders';
 export { businessCatalogUi, businessCatalogUiFrom, businessCatalogUiSchema, type BusinessCatalogUi, type SizeAdvice } from './business-catalog-ui';
 export { companyKey, companyName, launchTerms, launchTermsSchema, type LaunchTermsConfig } from './launch-terms';
 export { leastTeam, usualRoute, type LaunchRoute } from './launch-usual';
-export { beyondUsual, companiesLike, endOf, factsOf, fieldsOf, handoverFacts, handoverFields, handoverHolds, handoverOf, launchFieldsFrom, launchFieldsSchema, launchForm, termAt, termsHold, usualAt, withTerm, type LaunchField, type TermValue } from './launch-fields';
-export { figureAt, fillText, guidanceConfig, guidanceConfigSchema, guidanceFrom, type GuidanceConfig, type GuidanceTopic } from './guidance';
+export { beyondUsual, companiesLike, endOf, factsOf, fieldsOf, handoverFacts, handoverFields, handoverHolds, handoverOf, launchFieldsFrom, launchFieldsSchema, launchForm, takeoverKey, termAt, termsHold, usualAt, withTerm, type LaunchField, type TermValue } from './launch-fields';
+export { familyTopicSchema, figureAt, fillText, fillWords, guidanceConfig, guidanceConfigSchema, guidanceFrom, type FamilyTopic, type GuidanceConfig, type GuidanceTopic } from './guidance';
 export {
   ECONOMIC_VOLATILITIES,
   MACRO_INPUTS,

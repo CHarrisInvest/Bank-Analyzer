@@ -1,0 +1,89 @@
+{
+  "schemaVersion": 1,
+  "source": "Words of the trust department and its services (12 §4.4, ID 24; Stage 35, E7). Every figure the rules hold is named by its place in trust.json, service.json and staffing.json; none is typed.",
+  "how": {
+    "trust": [
+      { "title": "Whose money it is", "says": "The department looks after money and property for others. What it holds is theirs: it stands on no balance sheet of the bank, no failure of the bank can take it, and only the fees are the bank’s." },
+      { "title": "Who comes", "says": "Of what new clients bring, {percent:trust.mix.personal.0} is for personal trusts, {percent:trust.mix.estate.0} for estates, and {percent:trust.mix.custody.0} each for custody, institutions and retirement plans. While the department lacks a service, clients who want the others take its place." },
+      { "title": "What they pay", "says": "A personal trust pays {percent:trust.blended} a year on all that is in it, and {cents:trust.minimum} a year at least. A change of price is for new clients alone: those it has go on paying what they signed." },
+      { "title": "When they pay", "says": "{percent:trust.collection} of a month’s fees come in at once and the rest in the month after. About {percent:trust.reversal} of what is still owed is never paid, and none of it after a month in which the work was interrupted." },
+      { "title": "Its officer", "says": "A qualified trust officer has to be there. When one leaves, {percent:trust.departureLoss} of the clients follow in the month after. Where it was the last, the department is stopped until another has started and you start it again." },
+      { "title": "When markets fall", "says": "Fees fall with what clients have. And of the clients themselves a part leaves: {percent:trust.drawdown} of the share of their money that was lost in the month." },
+      { "title": "Its reviews", "says": "Examiners look at the department every {months:trust.examMonths}, for {cents:trust.examCost}. They come at once where its work was interrupted or the bank’s compliance programs are too weak for it, and then {percent:trust.examLoss} of its clients leave as well if those programs are at fault." },
+      { "title": "Its costs", "says": "Systems cost {cents:trust.team.fixed} a month, supervision {cents:trust.controlCost}, and each client counted as {dollars:trust.team.unit} of assets {cents:trust.team.each}. {percent:trust.team.payout} of the fees goes to its people. A client sent by a lawyer or an accountant costs {cents:trust.referralCost}." },
+      { "title": "How many it can serve", "says": "Each trust officer carries {count:trust.team.capacity} clients of {dollars:trust.team.unit} each. Work beyond that waits, and nobody new is taken while it does." },
+      { "title": "Closing it", "says": "Closing stops new clients and new services. The fees go on while clients are served. An order can then hand all of them to a successor." },
+      { "title": "What a forecast leaves out", "says": "Forecasts have no officer leaving and no interruption." }
+    ],
+    "estate": [
+      { "title": "The work", "says": "The department settles what people leave behind: it pays what is owed and hands the rest to the heirs, about {percent:trust.settle} of what is left of it each month." },
+      { "title": "What it earns", "says": "{percent:trust.estate} of what is paid out in the month. Nothing is earned on what waits." },
+      { "title": "Who comes", "says": "Clients come to the department and not to the service: of what new ones bring, {percent:trust.mix.estate.0} is estates." }
+    ],
+    "custody": [
+      { "title": "The work", "says": "The department keeps securities for clients who decide on them alone, and collects what they pay." },
+      { "title": "What it earns", "says": "A few basis points (bps) a year on what it keeps, agreed as the department was started. The price asked of new clients moves it between two and five." },
+      { "title": "Who comes", "says": "Clients come to the department and not to the service: of what new ones bring, {percent:trust.mix.custody.0} is for custody. Institutional custody can be added once this is at work." }
+    ],
+    "institutional": [
+      { "title": "The work", "says": "Custody for foundations, insurers and other institutions, whose accounts are {count:trust.mix.institutional.1} times as large as a usual client’s." },
+      { "title": "What it earns", "says": "The same few basis points (bps) a year as custody, which has to be at work beside it." },
+      { "title": "Who comes", "says": "Clients come to the department and not to the service: of what new ones bring, {percent:trust.mix.institutional.0} is from institutions." }
+    ],
+    "retirement": [
+      { "title": "The work", "says": "The department is the trustee of employers’ retirement plans, with {count:trust.participants} members in the usual one." },
+      { "title": "What it earns", "says": "{cents:trust.participant} a year for each member, whatever the plan is worth." },
+      { "title": "Who comes", "says": "Clients come to the department and not to the service: of what new ones bring, {percent:trust.mix.retirement.0} is retirement plans." }
+    ],
+    "collective": [
+      { "title": "The work", "says": "The department pools a part of what it manages into funds it runs itself: up to {percent:trust.fundShare} of personal trusts and retirement plans." },
+      { "title": "What it earns", "says": "{percent:trust.fund} a year on what is in the funds, beside the fees those clients pay already." },
+      { "title": "Who comes", "says": "It brings no clients of its own: it earns more on those the department has." }
+    ]
+  },
+  "kinds": {
+    "personal": { "name": "Personal trusts", "says": "Managed for families" },
+    "estate": { "name": "Estates", "says": "Being settled" },
+    "custody": { "name": "Custody", "says": "Kept, and not managed" },
+    "institutional": { "name": "Institutions", "says": "Kept, and not managed" },
+    "retirement": { "name": "Retirement plans", "says": "For {members} members" }
+  },
+  "apart": "These assets are the clients’, and are in none of the bank’s own figures. Only what is owed for its fees is the bank’s: {owed}.",
+  "none": "No client has come yet.",
+  "schedules": {
+    "tiered": "Personal trusts pay {percent:trust.tiers.0.1} a year on the first {cents:trust.tiers.0.0}, {percent:trust.tiers.1.1} on the next {cents:trust.tiers.1.0} and {percent:trust.tiers.2.1} beyond, and {cents:trust.minimum} at least.",
+    "blended": "Personal trusts pay {percent:trust.blended} a year on all that is in them, and {cents:trust.minimum} at least."
+  },
+  "prices": "New clients sign at {price} of the usual price.",
+  "officer": {
+    "there": "A qualified trust officer heads it.",
+    "left": "The last one left in {month}. The department is stopped until another starts and you start it again.",
+    "joins": "Another starts in {month}.",
+    "none": "Nobody is hired yet."
+  },
+  "examiners": {
+    "occ": "By the examiners of national banks, for {cost}.",
+    "state": "By the examiners of the home state, for {cost}."
+  },
+  "services": {
+    "working": "At work since {month}",
+    "stopped": "Its business is stopped or closing",
+    "none": "It offers personal trusts alone. Other services are added as businesses of their own."
+  },
+  "risk": {
+    "usual": "Beside those who leave in any month.",
+    "more": "Beside those who leave in any month: its last month gave them cause."
+  },
+  "slump": "What clients’ assets would lose if shares fell by {fall}, as in the economy’s bad scenario.",
+  "funds": "They paid {fees} last month, beside the fees of the clients whose money is in them.",
+  "launch": {
+    "people": "It opens with {officers} and {support} beside, paid {payroll} a month whether clients come or not.",
+    "partner": "The outside company brings the systems alone. The trust officer and the rest are the bank’s own people.",
+    "running": "Systems and supervision cost {running} a month more.",
+    "capacity": "They can look after {capacity} clients of {unit} each at full pace.",
+    "officer": "The officer is hired while the regulator decides, and is paid from then on.",
+    "service": "It costs {running} a month, and has no people of its own.",
+    "part": "{part} of what new clients of the department bring would come for it.",
+    "funds": "It brings no clients: up to {percent:trust.fundShare} of what the department manages goes into its funds."
+  }
+}

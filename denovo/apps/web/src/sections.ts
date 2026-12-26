@@ -105,6 +105,7 @@ export const SECTIONS: readonly Section[] = [
       { to: '/play/network/planner', label: 'Expansion planner' },
       { to: '/play/network/facilities', label: 'Facilities and HQ' },
       { to: '/play/network/atms', label: 'ATMs' },
+      { to: '/play/network/boxes', label: 'Safe boxes' },
     ],
   },
   {

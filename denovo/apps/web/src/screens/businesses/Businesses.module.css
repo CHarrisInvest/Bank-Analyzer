@@ -721,3 +721,26 @@
 .sum {
   white-space: nowrap;
 }
+
+/* A family's tables keep to the edge of their panel, as its words do, however closely their columns stand. */
+.family [data-ledger] table tr > :first-child,
+.family caption {
+  padding-left: var(--pad-x);
+}
+.family [data-ledger] table tr > :last-child {
+  padding-right: var(--pad-x);
+}
+
+/* What the control in focus does, set over the form it belongs to. */
+.explained {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-5);
+  border-left: 2px solid var(--rule-strong);
+}
+.explained h4 {
+  font-weight: 600;
+}
+.explained p {
+  max-width: 78ch;
+}

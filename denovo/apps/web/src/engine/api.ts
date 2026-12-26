@@ -407,6 +407,14 @@ export interface EngineApi {
   payIn(id: number): ReturnType<Engine['payIn']>;
   /** The terms of one business once a patch is signed, as set and as the coming month would run on them; null where the game would not take it. */
   termsAfter(id: number, patch: DecisionPatch): ReturnType<Engine['termsAfter']>;
+  /** What a family of businesses shows of its own; null where its line has nothing of the kind, or it is not set up. Money in cents. */
+  familyView(id: number): ReturnType<Engine['familyView']>;
+  /** The safe boxes of each branch that rents some out or may. Money in cents. */
+  boxOffices(): ReturnType<Engine['boxOffices']>;
+  /** What the people of a launch cost and can do, for a line that tells it. Money in cents. */
+  familyTeam(terms: BusinessTerms): ReturnType<Engine['familyTeam']>;
+  /** What the coming month would make of a patch for one business, played on a copy with nothing drawn; or why the game would not take it. */
+  monthAhead(id: number, patch: DecisionPatch): ReturnType<Engine['monthAhead']>;
   /** What each line of business the bank has, or has had, earned after tax in every month of the last year. Cents. */
   lineResults(): ReturnType<Engine['lineResults']>;
   /** What each line, company, product or segment earned over a span of closed months, common costs shared out. Money in cents. */

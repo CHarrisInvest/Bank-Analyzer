@@ -50,8 +50,8 @@ function entries(text: string, known: readonly string[]): string[] {
 const BARS = words.bars.map((bar) => bar.code);
 const barsText = (text: string): string => entries(text, BARS).map((bar) => barKnown(bar) ?? ended(capital(plain(bar)))).join(' ');
 
-/** Why a desk took nothing, or why an order for money came to nothing: the engine's word in words, or as it stands. */
-const why = (reason: string): string => (reason === 'suspended' ? 'It is stopped.' : words.reasons.some((entry) => entry.code === reason) || reason in words.stages ? (reasonText(reason) ?? '') : (refusalOf(reason) ?? ended(capital(plain(reason)))));
+/** Why a desk took nothing, or left a piece of work, or why an order for money came to nothing: the engine's word in words, or as it stands. */
+export const why = (reason: string): string => (reason === 'suspended' ? 'It is stopped.' : words.reasons.some((entry) => entry.code === reason) || reason in words.stages ? (reasonText(reason) ?? '') : (refusalOf(reason) ?? ended(capital(plain(reason)))));
 
 /** A refusal's own word, a bar of the business, or nothing where neither list has it. */
 const refusalOf = (reason: string): string | null => words.refusals.find((entry) => entry.code === reason)?.says ?? barKnown(reason);

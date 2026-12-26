@@ -1,0 +1,176 @@
+{
+  "schemaVersion": 1,
+  "source": "Words of the investment program, private banking and the registered advisers (12 §4.4, IDs 25, 26 and 28; Stage 35, E7). Every figure the rules hold is named by its place in wealth.json, trust.json, brokerage.json and service.json; none is typed.",
+  "how": {
+    "network": [
+      { "title": "The work", "says": "The bank introduces customers to a licensed outside broker, who opens their accounts, holds their assets and serves them. The bank gives no advice and holds none of it." },
+      { "title": "What it earns", "says": "The part agreed of what the broker’s clients pay. Clients pay {percent:wealth.blended} a year on what they have there." },
+      { "title": "When it is paid", "says": "{percent:trust.collection} of a month’s share comes in at once and the rest in the month after. About {percent:trust.reversal} of what is still owed is never paid." },
+      { "title": "What it costs", "says": "The broker brings the people. The bank pays for its part of the systems and {cents:wealth.networkReview} a month to watch over the program. A client sent by a lawyer or an accountant costs {cents:trust.referralCost}." },
+      { "title": "How clients think of it", "says": "Clients leave sooner where markets fall, where work waits, and where the price is high. Those who are well served stay and bring others." },
+      { "title": "Closing it", "says": "Closing stops new introductions. The clients are the broker’s and stay with it, and the bank’s share runs out as they go." },
+      { "title": "What a forecast leaves out", "says": "Forecasts have no interruption of the broker’s work." }
+    ],
+    "program": [
+      { "title": "The work", "says": "The bank introduces customers to a licensed outside broker, who holds their accounts. The agreement also lets the program offer the services listed here, and the bank keeps people of its own beside the broker’s." },
+      { "title": "What it earns", "says": "The part agreed of all that clients pay: {cents:brokerage.commission} for a trade, and what each service brings. Cash swept into deposits and credit lines against securities are the bank’s own business, on its own books." },
+      { "title": "Cash swept into deposits", "says": "About {percent:brokerage.cash} of what clients have is cash. The higher the rate the bank pays on it, against {percent:brokerage.competition} of what the money market pays, the more of it comes. Such deposits are insured up to {cents:brokerage.cap} an owner, count as brokered, and are the first to go in a run." },
+      { "title": "Clients who bank here too", "says": "What a client of the program already has in deposits of the same ownership here counts towards that limit. The bank’s record of it holds for one month. Without it none of what those clients have in the sweep is taken for insured." },
+      { "title": "Credit against securities", "says": "The bank lends to clients on what they pledge, at {percent:brokerage.spread} over the overnight rate. It lends again as prices rise and calls loans in when they fall too far." },
+      { "title": "Margin", "says": "The broker lends clients up to {percent:brokerage.initial} of what they buy, with its own money, and calls the loan in where the client’s own part falls under {percent:brokerage.maintenance}. The bank has its part of the interest and bears no loss." },
+      { "title": "Crypto", "says": "An outside company holds the assets. Trading halts in a month in which they move by {percent:brokerage.halt} or more, which costs {cents:brokerage.incident}." },
+      { "title": "Who decides on the services", "says": "Under a policy the rate on cash is kept under what the money market suggests. A department head also gives research away while all is well, and lends less against securities once loans are called or work waits." },
+      { "title": "Its costs", "says": "Each service is watched over for {cents:brokerage.oversight} a month, beside the program’s own review of {cents:wealth.networkReview}. Research data costs {cents:brokerage.data} for each client who has it." },
+      { "title": "Closing it", "says": "Closing stops new clients and new loans. Swept cash goes back to clients’ accounts, and what they borrowed is called in. An order can then hand those who are left to a successor." },
+      { "title": "What a forecast leaves out", "says": "Forecasts have no interruption, and take each month’s record of linked clients for missing." }
+    ],
+    "advice": [
+      { "title": "The work", "says": "Advisers help wealthy households with their banking, their credit and their investments. They manage nothing as a trustee, and the assets are the clients’ own." },
+      { "title": "What it earns", "says": "{percent:wealth.blended} a year on what clients have with it. A change of price is for new clients alone: those it has go on paying what they signed." },
+      { "title": "When it is paid", "says": "{percent:trust.collection} of a month’s fees come in at once and the rest in the month after. About {percent:trust.reversal} of what is still owed is never paid." },
+      { "title": "Its advisers", "says": "At least {count:service.pools.wealth.minimum} have to be there. {percent:service.pools.wealth.payout} of the fees goes to them on top of their pay. When one leaves, {percent:trust.departureLoss} of the clients follow in the month after." },
+      { "title": "How many it can serve", "says": "Each adviser carries {count:service.pools.wealth.capacity} clients of {dollars:service.pools.wealth.unit} each. Work beyond that waits, and nobody new is taken while it does." },
+      { "title": "When markets fall", "says": "Fees fall with what clients have. And of the clients themselves a part leaves: {percent:trust.drawdown} of the share of their money that was lost in the month." },
+      { "title": "What new clients cost", "says": "A client sent by a lawyer or an accountant costs {cents:trust.referralCost}. The bank’s own customers come for nothing." },
+      { "title": "Closing it", "says": "Closing stops new clients. The fees go on while clients are served. An order can then hand all of them to a successor." },
+      { "title": "What a forecast leaves out", "says": "Forecasts have no adviser leaving and no interruption." }
+    ],
+    "registered": [
+      { "title": "The work", "says": "A registered company of the group manages clients’ portfolios. The assets are the clients’ own, and neither the company’s nor the bank’s." },
+      { "title": "What it earns", "says": "{percent:wealth.blended} a year on what clients have with it. A change of price is for new clients alone: those it has go on paying what they signed." },
+      { "title": "Funds of its own", "says": "On what goes into its own funds it earns {percent:wealth.fund} a year more. They are open to new clients {months:authority.shortMonths} after it is set up, and cost {cents:wealth.administration} a month to run." },
+      { "title": "Model portfolios", "says": "What is managed by a model pays the same fee as the rest, and its models cost the company {cents:wealth.administration} a month to run. They earn it nothing more. They open to new clients {months:authority.shortMonths} after it is set up." },
+      { "title": "When it is paid", "says": "{percent:trust.collection} of a month’s fees come in at once and the rest in the month after. About {percent:trust.reversal} of what is still owed is never paid." },
+      { "title": "Its advisers", "says": "At least {count:service.pools.wealth.minimum} have to be there. {percent:service.pools.wealth.payout} of the fees goes to them on top of their pay. When one leaves, {percent:trust.departureLoss} of the clients follow in the month after." },
+      { "title": "How many it can serve", "says": "Each adviser carries {count:service.pools.wealth.capacity} clients of {dollars:service.pools.wealth.unit} each. Work beyond that waits, and nobody new is taken while it does." },
+      { "title": "When markets fall", "says": "Fees fall with what clients have. And of the clients themselves a part leaves: {percent:trust.drawdown} of the share of their money that was lost in the month." },
+      { "title": "Its money", "says": "The company pays its people and its bills from its own cash. While it loses money its owner has to pay more in, and it is stopped where it cannot pay." },
+      { "title": "Closing it", "says": "Closing stops new clients. The fees go on while clients are served. An order can then hand all of them to a successor." },
+      { "title": "What a forecast leaves out", "says": "Forecasts have no adviser leaving and no interruption." }
+    ]
+  },
+  "products": {
+    "managed": { "name": "Portfolios of their own", "says": "Shares and bonds held for each client" },
+    "fund": { "name": "In the company’s funds", "says": "They pay the funds’ fee as well" },
+    "model": { "name": "In model portfolios", "says": "Managed by a model" },
+    "delivered": { "name": "Accounts brought over", "says": "From the outside broker, without its sweep" },
+    "deliveredSweep": { "name": "Accounts brought over with a sweep", "says": "From the outside broker" }
+  },
+  "brokers": { "name": "Clients of the outside broker", "says": "Introduced by the bank" },
+  "apart": {
+    "broker": "These assets are the clients’, at the outside broker, and are in none of the bank’s own figures. Only its part of the fees is the bank’s, of which {owed} is owed to it.",
+    "own": "These assets are the clients’, and are in none of the bank’s own figures. Only what is owed for its fees is the business’s: {owed}."
+  },
+  "none": "No client has come yet.",
+  "schedules": {
+    "tiered": "Clients pay {percent:trust.tiers.0.1} a year on the first {cents:trust.tiers.0.0}, {percent:trust.tiers.1.1} on the next {cents:trust.tiers.1.0} and {percent:trust.tiers.2.1} beyond.",
+    "blended": "Clients pay {percent:wealth.blended} a year on all they have with it.",
+    "broker": "Clients pay {cents:brokerage.commission} for a trade, and for each service what it costs."
+  },
+  "prices": "New clients sign at {price} of the usual price.",
+  "advisers": {
+    "there": "At least {count:service.pools.wealth.minimum} have to be there.",
+    "outside": "The outside broker’s people serve the clients.",
+    "left": "One left in {month}, and clients follow in the month after.",
+    "joins": "Another starts in {month}.",
+    "none": "Nobody works there."
+  },
+  "score": {
+    "good": "Of 100. At {count:satisfaction.neutral} clients are as content as with any other bank.",
+    "poor": "Of 100, under the {count:satisfaction.neutral} at which clients are as content as with any other bank: some look elsewhere."
+  },
+  "risk": {
+    "usual": "Beside those who leave in any month.",
+    "more": "Beside those who leave in any month: its last month gave them cause."
+  },
+  "slump": "What clients’ assets would lose if shares fell by {fall}, as in the economy’s bad scenario.",
+  "funds": {
+    "soon": "Its own funds and models are open to new clients from {month}.",
+    "now": "Of new clients’ money {fund} goes into its own funds and {model} into models.",
+    "none": "Its agreement has no funds or models of its own."
+  },
+  "look": {
+    "holds": "The broker looks once at what clients have there, in {month}, and stays if it is {least} or more. It is {held} now.",
+    "short": "The broker looks once at what clients have there, in {month}, and leaves if it is under {least}. It is {held} now.",
+    "leaves": "The broker found less than {least} there and leaves as the month is played."
+  },
+  "services": {
+    "title": "The services it offers",
+    "none": "Its agreement has no services beside plain trading, and none can be added to it.",
+    "live": "Offered",
+    "coming": "From {month}",
+    "halted": "Trading is halted",
+    "names": { "sweep": "Cash sweep into deposits", "options": "Options trading", "margin": "Margin lending", "credit": "Credit lines against securities", "robo": "Managed accounts", "research": "Premium research and data", "crypto": "Crypto trading", "annuity": "Annuities" },
+    "holds": {
+      "sweep": "{sweep} of clients’ cash is in deposits at the bank, of which {insured} is insured.",
+      "options": "{options} trades in options in the month.",
+      "margin": "{margin} is lent to clients against their securities.",
+      "credit": "{credit} is lent by the bank, of {line} it would lend on {pledged} of securities.",
+      "robo": "{managed} is managed by a model.",
+      "research": "Clients {research}.",
+      "crypto": "{crypto} is held for clients by an outside company.",
+      "annuity": "{annuities} of clients’ money is in annuities."
+    },
+    "calls": "Prices fell so far that loans to clients were called in last month.",
+    "uninsured": "{amount} of the cash swept into deposits is not insured, and would be the first to leave in a run.",
+    "shut": "The bank may not take brokered deposits now, so clients’ cash stays outside it."
+  },
+  "orders": {
+    "policy": { "name": "Set the terms of its services", "sign": "Set these terms", "says": "These stand from this month until you change them. Their limits are those of the agreement." },
+    "linked": { "name": "Record what linked clients hold here", "sign": "Record it", "says": "The record holds for one month. Without it none of what these clients have in the sweep is taken for insured." }
+  },
+  "shut": {
+    "plain": "Its agreement has no service whose terms could be set.",
+    "closing": "It is winding down, and its services end with it."
+  },
+  "runs": {
+    "as": "The coming month would run on them as they are.",
+    "closer": "The coming month would run on others, since a rule or a department head decides: ",
+    "rate": "{rate} on clients’ cash",
+    "free": "research for nothing",
+    "paid": "research for a charge",
+    "ltv": "{ltv} lent against securities"
+  },
+  "linked": {
+    "clients": "{clients} clients of the program are the bank’s customers as well.",
+    "holds": "By the bank’s own books such a household has {holds} in deposits here.",
+    "covered": "That leaves {room} of each one’s swept cash within the insured {cap}.",
+    "over": "That is more than the insured {cap}, so none of their swept cash is insured, recorded or not.",
+    "nobody": "No client of the program is the bank’s customer yet. There is nothing to record.",
+    "noBooks": "The bank has no such household on its books, so there is nothing to record.",
+    "was": "The last month went by {was} each.",
+    "unproven": "The last month had no record.",
+    "recorded": "It is recorded for {month} already, at {holds} each.",
+    "noSweep": "Its agreement has no cash sweep, so nothing depends on it.",
+    "closing": "It is closing, and sweeps no cash any more.",
+    "ahead": "Recorded, {insured} of the {sweep} in the sweep would be insured in {month}. Without a record it would be {less}."
+  },
+  "topics": {
+    "policy": {
+      "label": "Set the terms of its services",
+      "what": "What clients get on cash swept into deposits, whether they pay for research, and how much the bank lends against securities.",
+      "affects": ["Deposits at the bank and what they cost", "Loans against securities", "How well clients think of it"],
+      "risks": "A higher rate on cash brings more deposits that cost more. More lent against the same securities brings sooner calls when prices fall. Under a policy or a department head the month may run closer than you set.",
+      "peers": "Banks do not publish the terms of their brokerage programs, so no figure of theirs is shown beside this."
+    },
+    "linked": {
+      "label": "Record what linked clients hold here",
+      "what": "The bank’s monthly record of what clients of the program have in deposits of the same ownership here.",
+      "affects": ["How much of the swept cash is insured", "How much would leave in a run"],
+      "risks": "It says what the books show and nothing better. Where they already have more than the insurance covers, the record changes nothing.",
+      "peers": "Banks do not publish such records, so no figure of theirs is shown beside this."
+    }
+  },
+  "launch": {
+    "people": "It opens with {advisers} and {support} beside, paid {payroll} a month whether clients come or not.",
+    "outside": "The outside broker’s people serve the clients. The bank hires nobody for it.",
+    "program": "With services of its own the bank keeps {advisers} and {support} beside the broker’s people, paid {payroll} a month whether clients come or not. Without any it hires nobody.",
+    "running": "Systems and supervision cost {running} a month more.",
+    "capacity": "It can serve {capacity} clients of {unit} each at full pace.",
+    "starts": "Services start this many months after its people are at work: {services}.",
+    "oversight": "Each is watched over for {oversight} a month.",
+    "broker": "Services are settled now: none can be added to an agreement already signed.",
+    "study": "The size at which it covers its costs is studied without these services and what they cost. The projection has them in it.",
+    "plain": "Without services of its own it earns its part of what clients pay for advice."
+  }
+}

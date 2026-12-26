@@ -1,9 +1,10 @@
-import { bankConfig, bidFor } from '@denovo/config';
-import type { Engine, EngineAssets, GameState } from '@denovo/sim';
-import { bench, terms as muniDealer } from '../../../packages/sim/bin/capital-markets';
+import { bankConfig, bidFor, withService } from '@denovo/config';
+import type { Engine, EngineAssets, GameState, UnderwritingView } from '@denovo/sim';
+import { bench, company as muniDealerCompany, terms as muniDealer } from '../../../packages/sim/bin/capital-markets';
 import { terms as communityDesk } from '../../../packages/sim/bin/community';
 import { companyBench, lineOf, need } from '../../../packages/sim/bin/company-lines';
 import { paper } from '../../../packages/sim/bin/data-services';
+import { bankBench } from '../../../packages/sim/bin/investment-bank';
 import { exposure } from '../../../packages/sim/src/businesses/powers';
 import { loadGameData } from '../src/data/assets';
 import { buildMarketFixtureData } from './fixture-data';
@@ -201,8 +202,61 @@ export const BUSINESS_GAMES = {
     b.play(s);
     return { engine: b.engine, game: s };
   },
+  /** A bank whose municipal dealer, with every bound still at zero, holds what investors left of an issue and is asked for two more that it may take. */
+  mandates: (assets) => {
+    const b = bench(bankConfig, true, assets);
+    return { engine: b.engine, game: atWorkBesides(b.engine, b.play, b.working(), (view) => view.holdings.length > 0 && view.offers.filter((one) => one.why === null && one.buys <= view.limits.issue).length > 1) };
+  },
+  /** A holding company whose own municipal dealer is at work, on its own equity. */
+  dealerCompany: (assets) => {
+    const b = bench(bankConfig, true, assets);
+    return { engine: b.engine, game: b.working(muniDealerCompany) };
+  },
+  /** An investment bank of a financial holding company, with every bound still at zero, a company to sell in hand and more work on offer. */
+  bankers: (assets) => {
+    const b = bankBench(bankConfig, true, assets);
+    return { engine: b.engine, game: atWorkBesides(b.engine, b.play, b.working(), (view) => view.sales.length > 0 && view.offers.length > 1) };
+  },
+  /** A bank whose treasury management has four services: three at work, one of which lacks basic remote deposit, and sweeps being set up. */
+  payments: (assets) => {
+    const b = companyBench(bankConfig, true, assets);
+    const s = b.opening();
+    enter(b, s, ['treasury', 'build']);
+    b.play(s, 3);
+    b.sign(s, { features: { remoteDeposit: false }, modes: { fees: 'manual' } });
+    enter(b, s, ['achOrigin', 'build'], ['positivePay', 'build'], ['remoteCapture', 'build']);
+    b.play(s, 2);
+    b.sign(s, { business: { id: s.businesses.next, month: s.meta.monthIndex, action: 'launch', terms: need(b.engine.launchProposal(s, 'sweep', 'build')).terms } });
+    b.play(s);
+    return { engine: b.engine, game: s };
+  },
+  /** A bank whose own cards have been out for half a year, beside the agent program it began with. */
+  issuing: (assets) => {
+    const b = companyBench(bankConfig, true, assets);
+    const s = b.opening();
+    enter(b, s, ['agentCards', 'partner']);
+    // A month in which the regulator grants the plan: a chance the game draws.
+    b.play(s, 4);
+    enter(b, s, ['ownCards', 'partner']);
+    b.play(s, 6);
+    return { engine: b.engine, game: s };
+  },
+  /** A bank with a trust department that settles estates, and an investment program that sweeps clients' cash into deposits, lends against their securities and sells them research. */
+  fiduciary: (assets) => {
+    const b = companyBench(bankConfig, true, assets);
+    const s = b.opening(), plain = need(b.engine.launchProposal(s, 'networking', 'partner')).terms;
+    const program = (['sweep', 'credit', 'research'] as const).reduce((terms, service) => withService(terms, `wealth.network.brokerage.${service}`, true), plain);
+    const ids = b.authorize(s, { id: 'trust', capital: 0, terms: need(b.engine.launchProposal(s, 'trust', 'build')).terms }, { id: 'networking', capital: 0, terms: program });
+    b.sign(s, b.batch(s, ...ids.map((id): [number, 'commit', number] => [id, 'commit', exposure(b.caseOf(s, id).terms.route)])));
+    b.play(s);
+    enter(b, s, ['estate', 'build']);
+    b.play(s, 6);
+    return { engine: b.engine, game: s };
+  },
 } satisfies Record<string, (assets: EngineAssets) => Played>;
 export type BusinessGame = keyof typeof BUSINESS_GAMES;
+/** Those played on data whose counties have clients for the businesses that serve them for a fee (`marketAssets(true)`): a save opens on the data it was made with alone. */
+export const WITH_CLIENTS: ReadonlySet<BusinessGame> = new Set<BusinessGame>(['fiduciary']);
 export interface Played {
   readonly engine: Engine;
   readonly game: GameState;
@@ -213,6 +267,17 @@ const policyOf = (s: GameState, id: number) => {
   if (!desk) throw new Error('no settlement company');
   return desk.policy;
 };
+/** Plays a capital markets desk on, taking on what its capital carries, until its view is as asked. */
+function atWorkBesides(engine: Engine, play: (s: GameState) => void, s: GameState, ready: (view: UnderwritingView) => boolean): GameState {
+  const view = () => need(engine.familyView(s, 1)) as UnderwritingView;
+  for (let month = 0; !ready(view()); month++) {
+    if (month > 40) throw new Error('the desk never came to that');
+    const { offers, limits } = view(), chosen = offers.filter((one) => one.why === null && one.buys <= limits.issue).slice(0, 2);
+    if (chosen.length > 0) engine.submitDecisions(s, { underwriting: { id: 1, month: s.meta.monthIndex, takes: chosen.map(({ issuer, kind, security, par, spread }) => ({ issuer, kind, security, par, spread, approved: true as const })) } });
+    play(s);
+  }
+  return s;
+}
 /** Enters these lines on the terms the game proposes, each in the way named, and pays for them. */
 function enter(b: ReturnType<typeof companyBench>, s: GameState, ...lines: readonly (readonly [string, 'partner' | 'build'])[]) {
   const ids = b.authorize(s, ...lines.map(([id, way]) => ({ id, terms: need(b.engine.launchProposal(s, id, way)).terms, capital: 0 })));
@@ -240,9 +305,9 @@ function stopped(assets: EngineAssets) {
   return { b, s, closings };
 }
 
-/** The data the browser tests serve with `{ markets: true }`, as the engine takes it. */
-export async function marketAssets(): Promise<EngineAssets> {
-  const files = buildMarketFixtureData();
+/** The data the browser tests serve with `{ markets: true }`, as the engine takes it; and with `{ clients: true }` beside that. */
+export async function marketAssets(clients = false): Promise<EngineAssets> {
+  const files = buildMarketFixtureData(clients);
   const data = await loadGameData((path) => {
     const file = files.get(path);
     if (!file) throw new Error(path);

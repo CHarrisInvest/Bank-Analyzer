@@ -4,7 +4,7 @@
  * same schema the app reads it with, so a schema change breaks the fixture rather than the tests'
  * meaning.
  */
-import { generateName, nameBank } from '@denovo/config';
+import { generateName, nameBank, serviceConfig, servicePools } from '@denovo/config';
 import {
   assetManifestSchema,
   banksFileSchema,
@@ -222,8 +222,17 @@ export const MARKET_FIXTURE_VERSION = '2026-06-30-0123456790';
  * counties and four banks the engine's own tests use. A bank founded on it competes in its
  * county and can open offices in the others.
  */
-export function buildMarketFixtureData(): Map<string, FixtureFile> {
+/** `clients`: the counties have clients for the businesses that serve them for a fee (wealth, insurance, treasury management, card sales), as the engine's own worked examples do; without it such a business finds nobody. */
+export function buildMarketFixtureData(clients = false): Map<string, FixtureFile> {
   const markets = marketsFixture();
+  if (clients) {
+    const { loanTam } = markets, unit = (id: (typeof servicePools)[number]) => serviceConfig.pools[id].unit;
+    loanTam.meta.fees = servicePools.map((id) => ({ id, label: id, unit: id === 'treasury' ? 'count' : 'dollars', poolColumn: id, national: 30_000 * unit(id), nationalBanks: id === 'wealth' ? 3_000 * unit(id) : null, switchRate: 0.12 }));
+    for (const id of servicePools) {
+      Object.assign(loanTam.table.columns, { [id]: new Float64Array(3).fill(10_000 * unit(id)) });
+      loanTam.table.types[id] = 'f64';
+    }
+  }
   const industry = industryFixture();
   const count = markets.geo.counties.length;
   const packed = (table: ColumnTable): FixtureFile => binary(encodeColumns(table.count, Object.entries(table.columns).map(([name, values]) => ({ name, type: table.types[name] as ColumnSpec['type'], values }))));

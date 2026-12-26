@@ -354,7 +354,7 @@ export {
 } from './game/decisions';
 export { ALERT_KINDS, CHANGE_REASONS, newGameState, type Alert, type AlertKind, type ChangeEffect, type ChangeEntry, type ChangeReason, type GameState, type MonthSummary, type NewGameSetup } from './game/state';
 export { autoAdvance, STOP_CONDITIONS, stopReason, type AdvanceRequest, type AdvanceResult, type MonthOutcome, type StopCondition } from './game/advance';
-export { createEngine, type AdvanceRecap, type Engine, type EngineOptions, type TurnResult, type WithdrawResult } from './game/loop';
+export { createEngine, type AdvanceRecap, type Engine, type EngineOptions, type MonthAhead, type TurnResult, type WithdrawResult } from './game/loop';
 export type { OrderRef, SignedOrder } from './businesses/withdraw';
 export { delegationDigest, monthAlerts, monthChangeList, monthSummaries } from './game/selectors';
 export * as dmath from './core/dmath';
@@ -763,6 +763,15 @@ export { MEASURES, type Measure, type Reach, type Volume, type WayStudy } from '
 export { proposedTerms, type LaunchProposal, type ProposedTerms } from './businesses/proposed-terms';
 export { type ServiceLane } from './businesses/service-lane';
 export { LAUNCH_ORDERS, type LaunchAhead, type LaunchOrder, type OpeningMoney } from './businesses/launch-ahead';
+export type { BoxOffice, TreasuryMonth, TreasuryServiceRow, TreasuryView, TreasuryWait } from './businesses/treasury-view';
+export type { ServiceMonth } from './businesses/service-view';
+export type { CardMonth, CardsView, CardTier, MerchantModel, MerchantMonth, MerchantView } from './businesses/cards-view';
+export type { FamilyTeam, FamilyView } from './businesses/family-views';
+export type { UnderwritingHolding, UnderwritingMonth, UnderwritingOffer, UnderwritingSale, UnderwritingTeam, UnderwritingView } from './businesses/capital-markets-view';
+export type { AgencyInsurer, AgencyProduct, AgencyTeam, AgencyView, PremiumFlows } from './businesses/agency-view';
+export type { ClientMonth, Handing } from './businesses/client-months';
+export type { AssetFlows, TrustClients, TrustTeam, TrustView } from './businesses/trust-view';
+export type { BrokerageView, DealerView, WealthTeam, WealthView } from './businesses/wealth-view';
 export type { BreakEvenRow, NoBreakEven } from './businesses/break-even';
 export type { ChangePart, HealthChange, HealthRow, HealthView } from './businesses/business-health';
 export type { PerformanceBooks, PerformanceCut, PerformanceFigures, PerformanceGap, PerformanceKind, PerformanceRequest, PerformanceRow, PerformanceSpan, PerformanceView, ServicesPart } from './businesses/performance';

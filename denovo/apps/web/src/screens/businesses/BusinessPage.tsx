@@ -13,7 +13,7 @@ import { useView } from '../../state/use-view';
 import table from '../decision-table.module.css';
 import { Await } from '../corporate/display';
 import styles from './Businesses.module.css';
-import { FAMILY_PANELS } from './families';
+import { FAMILY_ORDERS, FAMILY_PANELS } from './families';
 import { DeskPolicy } from './DeskPolicy';
 import { Stops } from './LineDetail';
 import { Opening, Renewal } from './Opening';
@@ -194,7 +194,7 @@ function Page({ onWithdrawn, ...props }: Props & { readonly onWithdrawn: NonNull
   useEffect(() => {
     if (bank) document.title = `${name}, Businesses – ${bank} – De Novo`;
   }, [name, bank]);
-  const Family = FAMILY_PANELS[business.terms.line];
+  const Orders = FAMILY_ORDERS[business.terms.line], Family = FAMILY_PANELS[business.terms.line];
   return (
     <>
       <Head {...props} arrived={arrived} />
@@ -202,17 +202,20 @@ function Page({ onWithdrawn, ...props }: Props & { readonly onWithdrawn: NonNull
         <div className={styles.column}>
           {business.standing.finished ? <Waits {...props} /> : <Answers {...props} pay={pay} />}
           <LastMonth {...props} />
-          <BusinessOrders key={business.id} view={props.view} business={business} pay={pay} />
+          {Orders ? null : <BusinessOrders key={business.id} view={props.view} business={business} pay={pay} />}
         </div>
         <div className={styles.column}>
           <SignedOrders business={business.id} onWithdrawn={onWithdrawn} />
           <Renewal business={business} now={props.now} />
           <Opening business={business} now={props.now} />
           {business.standing.finished ? null : <Waits {...props} />}
+          {/* A family with an order of its own a month brings that up under the first panels: what is ordered once stands beside them. */}
+          {Orders ? <BusinessOrders key={business.id} view={props.view} business={business} pay={pay} /> : null}
         </div>
       </div>
-      {business.standing.finished ? null : <DeskPolicy key={business.id} business={business.id} now={props.now} />}
-      {Family ? <Family view={props.view} business={business} /> : null}
+      {business.standing.finished ? null : <DeskPolicy key={business.id} business={business.id} now={props.now} decides={!Orders} />}
+      {Orders && !business.standing.finished ? <Orders key={`orders-${String(business.id)}`} view={props.view} business={business} now={props.now} /> : null}
+      {Family ? <Family key={`family-${String(business.id)}`} view={props.view} business={business} now={props.now} /> : null}
       <p className={styles.links}>
         <a className={styles.link} href={`#${activePath}`}>
           All of the bank’s businesses
