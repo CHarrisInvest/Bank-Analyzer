@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1123,
+  "sequence": 1124,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-26T00:21:10.366Z"
+    "heartbeat": "2026-12-26T00:22:19.395Z"
   },
   "base": "ff19040720e0e5f45a95ecc6f028a99a3c8effe5",
   "candidate": "a7c9ddb229db5b9f8a4bab39282ed68d9e55ff59",
@@ -5733,6 +5733,13 @@
       "sha256": "2de6142a4837337cdff6c8497b425244140544a73c1c142cad1b5f734d6f9575"
     },
     {
+      "path": "s34-suite-p1b.md",
+      "mode": "100644",
+      "blob": "2f486b93afcfa31ba03ad575e483eeb84a8f0119",
+      "bytes": 11412,
+      "sha256": "f6df3fa83c860cbd9ae32dffbf92524ad2df6ac8a51b340e83ba48aa9365e751"
+    },
+    {
       "path": "s34-u3-handoff-b.md",
       "mode": "100644",
       "blob": "29ae56ec59bc049168c464ce9c83aee99372ddea",
@@ -6049,55 +6056,15 @@
     }
   ],
   "progress": {
-    "stage": 33,
-    "stageBase": "41129b21476af8cee75165e01edf85c3249983b5",
+    "stage": 34,
+    "stageBase": "ff19040720e0e5f45a95ecc6f028a99a3c8effe5",
     "lastApprovedStage": 33,
-    "status": "DONE",
-    "unit": "Whole stage",
+    "status": "PLANNED",
+    "unit": "Part 1, the four repairs",
     "role": "coordinator",
-    "completedUnits": [
-      "storms",
-      "loans and offices",
-      "suppliers and the joint table"
-    ],
-    "fixAttemptsUsed": 2,
-    "checks": [
-      {
-        "id": "s33-chain",
-        "command": "suite.sh push e79988e9, CHAIN=yes (run 51861739507): 14 steps, 4,887 + 88 tests, 43 plays, 109 errors",
-        "result": "passed",
-        "exit": 0,
-        "evidence": "s33-suite-i.md"
-      },
-      {
-        "id": "s33-final-tests",
-        "command": "suite.sh push e015e2ff (run 51867382257): 4,906 tests, types, lint, 208 errors; tests and records alone changed since the chain",
-        "result": "passed",
-        "exit": 0,
-        "evidence": "s33-suite-m.md"
-      },
-      {
-        "id": "s33-w13",
-        "command": "w13.sh, three alternating pairs of sim:run --months 120 --budgets --strict",
-        "result": "passed",
-        "exit": 0,
-        "evidence": "s33-w13.md"
-      },
-      {
-        "id": "s33-timed",
-        "command": "pnpm sim:run --months 120 --industry --checkpoints --profit --budgets",
-        "result": "passed",
-        "exit": 0,
-        "evidence": "s33-timed.md"
-      },
-      {
-        "id": "s33-off",
-        "command": "pnpm sim:run --months 120 with storms and suppliers off: the hashes of Stage 32",
-        "result": "passed",
-        "exit": 0,
-        "evidence": "s33-standard-off.md"
-      }
-    ],
+    "completedUnits": [],
+    "fixAttemptsUsed": 0,
+    "checks": [],
     "decisions": [
       "Owner, 24 December 2026: the bank holds tax-credit investments itself; the 15% limit covers the bank and its subsidiaries only; 7.5.10 amended (owner-answers-s30-s31.md). Stage 30 in two units; unit b has an early review. Stage 31 is built in a second session at the same time (s31-session.md).",
       "Unit a of Stage 30 built (s30-a1-handoff.md), READY after 45 minutes; full suite and probes on GitHub. Unit b started on it by a new builder, with an early review of its tax design and pure schedule before they are wired in.",
@@ -6232,14 +6199,14 @@
       "Before the owner, asked 26 December 2026 about 00:05 UTC: may the four repairs of Stage 34 reset the 86 recorded hashes of save.test.ts and economy-game.test.ts (all pass on Stage 33, all move by repairs 1 and 2; old, +1, +2 and final kept in s34-p1-golden-on-33.txt)?"
     ],
     "blockers": [],
-    "wholeStagePass": true,
-    "localGatesPass": true,
-    "ciRun": "51868419524",
-    "ciCheck": "160364419559",
-    "nextAction": "Stage 34 part 1 (four repairs), then the rest; then STOP. Stage 35 is not begun (the owner)."
+    "wholeStagePass": false,
+    "localGatesPass": false,
+    "ciRun": null,
+    "ciCheck": null,
+    "nextAction": "Part 1 (four repairs): speed test, records; join the rest; one full review; two commits; then STOP. Stage 35 is not begun (the owner)."
   },
-  "parent": "e96e1bb584f1a71e081e321e5ba1401cd783664f",
+  "parent": "e636c47a1af061289e23e992760964e5a8c0ff70",
   "event": "save",
-  "nonce": "4c3ef3ac-3ca4-4fc5-b17c-15e7fe10dc4d",
-  "recordedAt": "2026-12-26T00:21:10.366Z"
+  "nonce": "bceea6a6-e9cc-42ae-9008-6db8d513f949",
+  "recordedAt": "2026-12-26T00:22:19.395Z"
 }
