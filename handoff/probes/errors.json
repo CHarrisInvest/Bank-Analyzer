@@ -826,5 +826,14 @@
   "tests": [
    "packages/sim/test/untested-room.test.ts"
   ]
+ },
+ {
+  "name": "tax due at a quarter's end is not taken off the bank's cash",
+  "file": "packages/sim/src/businesses/settle.ts",
+  "from": "bankFree(c, s, payable)",
+  "to": "bankFree(c, s)",
+  "tests": [
+   "packages/sim/test/orders-bank-purse.test.ts"
+  ]
  }
 ]

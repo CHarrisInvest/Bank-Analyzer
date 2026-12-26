@@ -105,3 +105,4 @@ On 1682945. Points 1 to 4 of the review and the abl scene. The agency's fault (p
 - **The other places that make pools**, by reading: the cards' pools a few lines below keep cards alone, which `asKnown` leaves as they are; `refresh` already asks it. There are no others in `src`.
 - **Tests**: `pending-opening-forecast` (an agency, a municipal desk, a community corporation: the pools are the insurer's to the last bit, the forecast is the game's own, and asking changes nothing); `untested-room` (the merchants' money in `bankFree`; "The group is short of capital" in `parentBars`), each at its limit and a cent past it. Both of those rules were right as they stood.
 - **Deliberate errors**: three added (92).
+- **Added after it**: the cash half of the tax due at a quarter's end, with the floor at nothing, to the last cent and one over (`orders-bank-purse`), and its deliberate error (93).
