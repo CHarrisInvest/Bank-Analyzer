@@ -98,6 +98,10 @@ export { addOnsUi, addOnsUiFrom, addOnsUiSchema, type AddOnsUi } from './add-ons
 export { partnershipsUi, partnershipsUiFrom, partnershipsUiSchema, type PartnershipsUi } from './partnerships-ui';
 export { performanceUi, performanceUiSchema, type PerformanceUi } from './performance-ui';
 export { capitalMarketsUi, capitalMarketsUiFrom, capitalMarketsUiSchema, deskKind, UNDERWRITING_FIGURES, UNDERWRITING_ORDERS, UNDERWRITING_TOPICS, underwritingGuidance, type CapitalMarketsUi } from './families/capital-markets-ui';
+export { BROKER_SERVICES, serviceAt, withService, type BrokerService } from './families/brokerage-services';
+export { CLIENT_FIGURES, clientsUi, clientsUiFrom, FLOW_FIGURES } from './families/clients-ui';
+export { trustUi, trustUiFrom, type TrustUi } from './families/trust-ui';
+export { WEALTH_ORDERS, wealthUi, wealthUiFrom, type WealthUi } from './families/wealth-ui';
 export { businessHealthUi, businessHealthUiSchema, type BusinessHealthUi } from './business-health-ui';
 export { bidFor, declineProgram, renewAgreement, renewProgram, RENEWALS, type AgreementOrder, type ProgramOrder, type ProgramTerms } from './partner-orders';
 export { businessCatalogUi, businessCatalogUiFrom, businessCatalogUiSchema, type BusinessCatalogUi, type SizeAdvice } from './business-catalog-ui';

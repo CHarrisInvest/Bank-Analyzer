@@ -1,5 +1,5 @@
 import { bankConfig, capitalMarketsUi, underwriterOrder, UNDERWRITING_TOPICS, type UnderwriterPolicy } from '@denovo/config';
-import type { DecisionPatch, Engine, GameState, UnderwritingView } from '@denovo/sim';
+import type { DecisionPatch, Engine, GameState, UnderwritingTeam, UnderwritingView } from '@denovo/sim';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { bench, company, last, need, partner, terms } from '../../../packages/sim/bin/capital-markets';
@@ -18,7 +18,7 @@ const LINES: Record<string, { readonly b: Bench; readonly open: () => GameState 
   muniDealer: { b: muni, open: () => muni.open(terms) }, muniDealerCompany: { b: muni, open: () => muni.open(company) }, investmentBank: { b: bank, open: () => bank.open(banker) },
   'muniDealer with an outside dealer': { b: muni, open: () => muni.open({ ...terms, route: partner }) }, 'investmentBank with an outside dealer': { b: bank, open: () => bank.open({ ...banker, route: bankerPartner }) },
 };
-const viewOf = (engine: Engine, s: GameState): UnderwritingView => need(engine.familyView(s, 1));
+const viewOf = (engine: Engine, s: GameState): UnderwritingView => need(engine.familyView(s, 1)) as UnderwritingView;
 const monthOf = (s: GameState) => ({ year: 2026 + Math.floor((6 + s.meta.monthIndex) / 12), monthOfYear: ((6 + s.meta.monthIndex) % 12) + 1, period: s.meta.monthIndex });
 const order = (s: GameState, rest: object): DecisionPatch => ({ underwriting: { id: 1, month: s.meta.monthIndex, ...rest } }) as DecisionPatch;
 
@@ -118,7 +118,7 @@ describe('the terms drafted', () => {
 
 describe('what a team is told to cost', () => {
   it.each([['muniDealer', terms, 'bank’s total capital'], ['muniDealerCompany', company, 'capital of whoever signs'], ['investmentBank', banker, 'capital of whoever signs']] as const)('reads for %s, with an outside dealer or without one', (line, of, on) => {
-    const s = muni.open(terms), says = (t: typeof terms, bankers: number, outside: boolean) => teamTexts(line, need(muni.engine.familyTeam(s, t)), bankers, outside, line !== 'muniDealer').join(' ');
+    const s = muni.open(terms), says = (t: typeof terms, bankers: number, outside: boolean) => teamTexts(line, need(muni.engine.familyTeam(s, t)) as UnderwritingTeam, bankers, outside, line !== 'muniDealer').join(' ');
     const one = says(of, 1, false), beside = says({ ...of, route: partner }, 1, true);
     for (const text of [one, beside]) { plain(text); expect(text).toContain(on); }
     expect(one).toMatch(/^A team of \d people for one banker, paid \$/);

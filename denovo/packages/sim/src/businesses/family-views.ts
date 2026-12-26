@@ -6,21 +6,28 @@
 import type { BusinessCase, BusinessTerms } from '@denovo/config';
 import type { Catalog } from '../bank/catalog';
 import type { GameState } from '../game/state';
+import type { MarketModel } from '../markets/model';
+import { trustDetail, trustTeam, type TrustTeam, type TrustView } from './trust-view';
+import { wealthDetail, wealthTeam, type WealthTeam, type WealthView } from './wealth-view';
 import { underwritingDetail, underwritingTeam, type UnderwritingTeam, type UnderwritingView } from './capital-markets-view';
 
 /** Each told from the rest by `family`. */
-export type FamilyView = UnderwritingView;
-export type FamilyTeam = UnderwritingTeam;
+export type FamilyView = UnderwritingView | TrustView | WealthView;
+export type FamilyTeam = UnderwritingTeam | TrustTeam | WealthTeam;
 
 type Detail = (c: Catalog, s: GameState, b: BusinessCase) => FamilyView | null;
-type Team = (c: Catalog, terms: BusinessTerms) => FamilyTeam;
+type Team = (c: Catalog, terms: BusinessTerms, s: GameState, markets: MarketModel | null) => FamilyTeam;
 /** By line of the catalog: a business the bank has. */
 const DETAILS: Readonly<Partial<Record<string, Detail>>> = {
   muniDealer: underwritingDetail, muniDealerCompany: underwritingDetail, investmentBank: underwritingDetail,
+  trust: trustDetail, estate: trustDetail, custody: trustDetail, institutional: trustDetail, retirement: trustDetail, collective: trustDetail,
+  networking: wealthDetail, privateBanking: wealthDetail, ria: wealthDetail, advisory: wealthDetail,
 };
 /** By line of the catalog: what the people of a launch cost and can do. */
 const TEAMS: Readonly<Partial<Record<string, Team>>> = {
   muniDealer: underwritingTeam, muniDealerCompany: underwritingTeam, investmentBank: underwritingTeam,
+  trust: trustTeam, estate: trustTeam, custody: trustTeam, institutional: trustTeam, retirement: trustTeam, collective: trustTeam,
+  networking: wealthTeam, privateBanking: wealthTeam, ria: wealthTeam, advisory: wealthTeam,
 };
 
 /** Null where the bank has no such business, its line has no view of its own, or it is not set up yet. */
@@ -28,4 +35,4 @@ export function familyView(c: Catalog, s: GameState, id: number): FamilyView | n
   const b = s.businesses.cases.find((x) => x.id === id);
   return (b && DETAILS[b.terms.line]?.(c, s, b)) ?? null;
 }
-export const familyTeam = (c: Catalog, terms: BusinessTerms): FamilyTeam | null => TEAMS[terms.line]?.(c, terms) ?? null;
+export const familyTeam = (c: Catalog, terms: BusinessTerms, s: GameState, markets: MarketModel | null): FamilyTeam | null => TEAMS[terms.line]?.(c, terms, s, markets) ?? null;

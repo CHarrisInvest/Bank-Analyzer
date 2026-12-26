@@ -15,7 +15,7 @@ export type BrokerService = (typeof BROKER_SERVICES)[number];
 
 const taken = { after: 0, adoption: addOnsUi.adoption, approved: true } as const;
 /** Each as it is signed where the player changes nothing of it. */
-const USUAL: Required<Pick<BrokerageContract, BrokerService>> = {
+const USUAL: { readonly [K in BrokerService]: NonNullable<BrokerageContract[K]> } = {
   sweep: { ...taken, records: true, agencyTitle: true, beneficialOwners: true, existing: 0 },
   options: { ...taken, suitable: true, principal: true },
   margin: { ...taken, after: brokerageConfig.lead, regT: true },
@@ -42,9 +42,13 @@ export function withService(terms: BusinessTerms, path: string, on: boolean): Bu
   const at = serviceAt(path), { wealth } = terms;
   if (!at || !wealth || !offersService(terms, at) || !!brokerProgram(wealth)?.[at.service] === on) return terms;
   const { service, side } = at, { rate, ltv } = launchTerms.terms.brokerage;
-  const { [service]: _, ...rest }: BrokerageContract = brokerProgram(wealth) ?? { policy: { rate, free: false, ltv }, supervised: true };
-  const options = service === 'margin' ? (rest.options ?? USUAL.options) : undefined;
-  const brokerage: BrokerageContract = !on ? rest : { ...rest, [service]: USUAL[service], ...(options ? { options, margin: { ...USUAL.margin, after: options.after + brokerageConfig.lead } } : {}) };
+  const rest: BrokerageContract = { ...(brokerProgram(wealth) ?? { policy: { rate, free: false, ltv }, supervised: true }) };
+  delete rest[service];
+  const brokerage: BrokerageContract = on ? Object.assign(rest, { [service]: USUAL[service] }) : rest;
+  if (on && service === 'margin') {
+    const options = rest.options ?? USUAL.options;
+    Object.assign(brokerage, { options, margin: { ...USUAL.margin, after: options.after + brokerageConfig.lead } });
+  }
   if (side === 'dealer') return { ...terms, wealth: { ...wealth, ...(wealth.dealer ? { dealer: { ...wealth.dealer, brokerage } } : {}) } };
   if (!wealth.network) return terms;
   const { brokerage: _was, ...network } = wealth.network;

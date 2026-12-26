@@ -1,4 +1,5 @@
 import { interrupted } from '../shocks/interrupted';
+import { transferBar } from './transfer-refusals';
 import {
   trustRelease,treasuryModules,
   treasuryOrder,
@@ -111,7 +112,7 @@ function change(s: GameState, id: number, message: string, mode: BoxTerms['mode'
 }
 export function editTreasury(s: GameState, p: DecisionPatch, mode: BoxTerms['mode']): ValidationResult | null {
   const month = s.meta.monthIndex;
-  const reject: ValidationResult = { ok: false, issues: [{ control: 'treasury', code: 'notAllowed' }] };
+  const why = transferBar(s, p), reject: ValidationResult = { ok: false, issues: [{ control: 'treasury', code: 'notAllowed', ...(why ? { reason: why } : {}) }] };
   if ((p.style || p.modes?.staffing) && s.entityBooks?.boxes) {
     s.entityBooks = {
       ...s.entityBooks,

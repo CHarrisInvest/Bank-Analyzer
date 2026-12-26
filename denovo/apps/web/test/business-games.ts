@@ -1,5 +1,5 @@
 import { bankConfig, bidFor } from '@denovo/config';
-import type { Engine, EngineAssets, FamilyView, GameState } from '@denovo/sim';
+import type { Engine, EngineAssets, GameState, UnderwritingView } from '@denovo/sim';
 import { bench, terms as muniDealer } from '../../../packages/sim/bin/capital-markets';
 import { terms as communityDesk } from '../../../packages/sim/bin/community';
 import { companyBench, lineOf, need } from '../../../packages/sim/bin/company-lines';
@@ -216,8 +216,8 @@ const policyOf = (s: GameState, id: number) => {
   return desk.policy;
 };
 /** Plays a capital markets desk on, taking on what its capital carries, until its view is as asked. */
-function atWorkBesides(engine: Engine, play: (s: GameState) => void, s: GameState, ready: (view: FamilyView) => boolean): GameState {
-  const view = () => need(engine.familyView(s, 1));
+function atWorkBesides(engine: Engine, play: (s: GameState) => void, s: GameState, ready: (view: UnderwritingView) => boolean): GameState {
+  const view = () => need(engine.familyView(s, 1)) as UnderwritingView;
   for (let month = 0; !ready(view()); month++) {
     if (month > 40) throw new Error('the desk never came to that');
     const { offers, limits } = view(), chosen = offers.filter((one) => one.why === null && one.buys <= limits.issue).slice(0, 2);

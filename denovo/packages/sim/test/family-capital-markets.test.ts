@@ -2,7 +2,7 @@ import { bankConfig, capitalMarketsUi, underwritingGuidance, type BankConfig, ty
 import { describe, expect, it } from 'vitest';
 import { bench, bounds, company, desk, last, need, partner, route, terms } from '../bin/capital-markets';
 import { ask, bankBench, bounds as bankerBounds, terms as banker } from '../bin/investment-bank';
-import type { DecisionPatch, GameState } from '../src/index';
+import type { DecisionPatch, GameState, UnderwritingTeam, UnderwritingView } from '../src/index';
 
 /** What the screens of the capital markets desks read (Stage 35, E10): their own view, the coming month as an order would leave it, and why an order is refused. */
 type Bench = Pick<ReturnType<typeof bench>, 'engine' | 'play' | 'sign'>;
@@ -12,6 +12,7 @@ const GAMES: Record<string, { readonly b: Bench; readonly make: () => GameState;
   muniDealerCompany: { b: muni, make: () => muni.working(company), rule: { ...bounds, commitment: 200_000_000, inventory: 400_000_000 } },
   investmentBank: { b: banking, make: () => banking.working(banker), rule: bankerBounds },
 };
+const viewed = (b: Bench, s: GameState, id: number) => need(b.engine.familyView(s, id)) as UnderwritingView;
 const LINES = Object.keys(GAMES);
 const made = new Map<string, Uint8Array>();
 const game = (line: string) => {
@@ -58,7 +59,7 @@ describe.each(LINES)('the view of %s', (line) => {
     const { b, s } = game(line), id = desk(s).id;
     b.sign(s, order(s, { policy: need(GAMES[line]).rule }));
     b.play(s, 14);
-    const hash = b.engine.hash(s), view = need(b.engine.familyView(s, id)), old = need(b.engine.businesses(s).cases.find((x) => x.id === id)), told = need(line === 'investmentBank' ? old.banking : old.underwriting);
+    const hash = b.engine.hash(s), view = viewed(b, s, id), old = need(b.engine.businesses(s).cases.find((x) => x.id === id)), told = need(line === 'investmentBank' ? old.banking : old.underwriting);
     expect(b.engine.hash(s)).toBe(hash);
     expect(view.offers.map((x) => [x.issuer, x.part, x.fee])).toEqual(told.offers.map((x) => [x.issuer, x.allotment, x.fee]));
     expect(view.holdings.map((x) => [x.issuer, x.par, x.value])).toEqual(told.positions.map((x) => [x.issuer, x.par, x.value]));
@@ -83,7 +84,7 @@ describe.each(LINES)('the view of %s', (line) => {
     for (let month = 0; month < 16; month++) {
       // Few issues are small enough for a young company: two that are come to it by hand.
       if (line === 'investmentBank' && month % 6 === 0) ask(s, { ask: 'corporate' }, { ask: 'equity' });
-      const view = need(b.engine.familyView(s, id)), takes = takeAll(s, view), held = view.holdings.map((x) => x.issuer);
+      const view = viewed(b, s, id), takes = takeAll(s, view), held = view.holdings.map((x) => x.issuer);
       const policy = { ...need(GAMES[line]).rule, override: month % 4 === 1 }, one: Omit<UnderwriterOrder, 'id' | 'month'> = month % 2 === 1 && held.length ? { clear: held } : takes?.length ? { takes, ...(policy.override ? { policy } : {}) } : { policy: { ...policy, override: false } };
       const patch = order(s, one), hash = b.engine.hash(s), ahead = b.engine.monthAhead(s, id, patch);
       expect(b.engine.hash(s)).toBe(hash);
@@ -122,7 +123,7 @@ describe.each(LINES)('the view of %s', (line) => {
     expect(why(at((copy) => b.sign(copy, order(copy, { policy }))), { policy })).toMatch(/^An order of its own is signed this month already/);
     const closing = at((copy) => b.sign(copy, { business: { id, month: copy.meta.monthIndex, action: 'runoff' } }));
     expect(why(closing, { policy })).toMatch(/^It is to be closed/);
-    expect(need(b.engine.familyView(closing, id)).closed).toMatch(/^It is to be closed/);
+    expect(viewed(b, closing, id).closed).toMatch(/^It is to be closed/);
     b.play(closing);
     expect(why(closing, { policy })).toMatch(/^It is (winding down|not set up)|^It has wound down/);
     expect(b.engine.monthAhead(s, id, order(s, { clear: [77] }))).toEqual({ why: 'It no longer holds all of what is to be sold.', month: null });
@@ -135,7 +136,7 @@ describe('what the line may not take on', () => {
     const seen = new Set<string>();
     for (let month = 0; month < 30 && !seen.has('Not bank-eligible'); month++) {
       b.play(s);
-      for (const x of need(b.engine.familyView(s, id)).offers) if (x.why !== null) {
+      for (const x of viewed(b, s, id).offers) if (x.why !== null) {
         seen.add(x.why);
         const { issues } = b.engine.submitDecisions({ ...s }, order(s, { takes: [{ issuer: x.issuer, security: x.security, par: x.par, spread: x.spread, approved: true }] }));
         expect(issues[0]?.reason).toBe(x.why);
@@ -148,7 +149,7 @@ describe('what the line may not take on', () => {
 describe('the team of a launch', () => {
   it('costs what the desk then pays, with an outside dealer or without one', () => {
     for (const [line, of] of [['muniDealer', terms], ['investmentBank', banker]] as const) {
-      const { b, s } = game(line), told = need(b.engine.familyTeam(s, of)), h = last(s), people = need(b.engine.familyView(s, desk(s).id)).team;
+      const { b, s } = game(line), told = need(b.engine.familyTeam(s, of)) as UnderwritingTeam, h = last(s), people = viewed(b, s, desk(s).id).team;
       expect(told.payroll).toBe(h.payroll);
       expect(told.payroll + told.running).toBe(h.cost);
       expect(told.places).toBe(h.physical);

@@ -1125,7 +1125,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
       return termsAfter(catalog, id, patch, () => runsLean(state), (order) => { const copy = { ...state }; return { result: this.submitDecisions(copy, order), copy }; });
     },
     familyView: (state, id) => familyView(catalog, state, id),
-    familyTeam: (_, terms) => familyTeam(catalog, terms),
+    familyTeam: (state, terms) => familyTeam(catalog, terms, state, markets),
     monthAhead(state, id, patch) {
       const copy = { ...state }, why = barOf(this.submitDecisions(copy, patch));
       return { why, month: why === null ? (forecast(copy, { months: 1 }).businesses[0]?.find((one) => one.id === id) ?? null) : null };
