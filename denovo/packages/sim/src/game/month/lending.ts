@@ -13,10 +13,8 @@ import {settleMortgages,prepareMortgage,closeMortgage,finishMortgage} from '../.
  * on, the month's loans are made as far as the bank has the money and the lenders, loans are
  * repaid, and partners and other banks make their offers.
  */
-import { lendingCapacity, lendingSources } from '../../bank/funding';
-import { fundingMix, lendingWithinLimits } from '../../bank/liquidity';
-import { collateralPosition } from '../../bank/pledging';
-import type { LiquidityLimit } from '@denovo/config';
+import { promisedBy } from '../../businesses/community';
+import { moneyToLend } from '../lending-room';
 import { formLoans, type MaterialLoan } from '../../bank/material';
 import { leadingDesk, recordPurchases } from '../../businesses/syndications';
 import { prepaySpeeds } from '../../bank/prepayment';
@@ -28,10 +26,9 @@ import { publishLoanOffers } from '../loan-offers';
 import { ownLoanFunds } from './loans';
 import { actOnMaterialLoans, actOnRetainedLoans, createClosings, advancePipeline, joinAsProduct, originateLoans, payDiligence, payPartnerFees, runOffLoans, type BankLoanParams } from '../../bank/loan-book';
 import { makeForSale, sellHeldForSale } from '../../bank/sales';
-import { fundingStandingOf, saleMarketOf } from '../sales';
+import { saleMarketOf } from '../sales';
 import { buyParticipations, observePrograms, offerParticipations, offerPartners, partnerLending, type PurchaseResults } from '../programs';
-import { netAssets, totalDeposits } from '../../bank/measures';
-import { cashBalance } from '../../bank/bank';
+import { netAssets } from '../../bank/measures';
 import { roundHalfAway } from '../../core/money';
 import { commissionOn, lendingCapacityOf } from '../staffing';
 import { capitalRoom } from '../../bank/capital';
@@ -118,25 +115,9 @@ export function lendingSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         if (!drawn) bank.loans.material.loans = bank.loans.material.loans.some(apart) ? bank.loans.material.loans.filter(apart) : [];
         // Something is kept back for the month's own bills, which come due after its loans are made.
         const bills = roundHalfAway((state.summaries.at(-1)?.noninterestExpense ?? 0) * config.liquidity.lendingReserveExpenseMonths);
-        const minimumCash = roundHalfAway(totalDeposits(catalog, bank.ledger.balances) * chosen.minimumCashShareOfDeposits);
-        const standing = fundingStandingOf(catalog, state);
-        // While funding is not run by hand the bank lends no further than keeps it inside the board's limits on liquidity (26 §1; 08 §7.2).
-        let heldBy: LiquidityLimit | null = null;
-        let capacity: number;
-        if (chosen.limitsBind) {
-          const position = collateralPosition(catalog, bank, state.rates, undefined, standing.facility === true);
-          const sources = lendingSources(catalog, bank, state.rates, minimumCash, standing, chosen.waterfall, position);
-          const within = lendingWithinLimits(fundingMix(catalog, bank, state.rates, position), chosen.liquidityLimits, sources.cash, sources.borrowed);
-          capacity = within.capacity;
-          heldBy = within.held;
-        } else capacity = lendingCapacity(catalog, bank, state.rates, minimumCash, standing, chosen.waterfall);
-        // Where the bank's growth is held (enforcement, prompt corrective action, its business plan), it lends out of its own cash and no further than the month's hold leaves: what it would raise by selling securities counts against the room too, for the waterfall may borrow it first.
-        if (Number.isFinite(work.hold.borrowRoom)) {
-          const sources = lendingSources(catalog, bank, state.rates, minimumCash, standing, chosen.waterfall);
-          const own = cashBalance(catalog, bank) - minimumCash;
-          capacity = Math.min(capacity, Math.max(0, Math.floor(own + Math.min(Math.max(0, sources.cash - own) + sources.borrowed, work.hold.borrowRoom))));
-        }
-        let room = Math.max(0, capacity - bills);
+        const { capacity, held: heldBy } = moneyToLend(catalog, state, chosen, work.hold.borrowRoom);
+        // What the bank has promised and must pay out this month comes before new loans: both are paid from this one room.
+        let room = Math.max(0, capacity - bills - promisedBy(catalog, state, ctx.month));
         // A signed direct lease consumes both cash and 100% RWA room.
         // Pass only the unspent capacity on to the ordinary closings.
         const desk=state.entityBooks?.services?.desks.findLast(d=>d.pool==='correspondent'&&!d.completed);

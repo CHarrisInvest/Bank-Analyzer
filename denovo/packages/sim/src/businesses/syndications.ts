@@ -138,6 +138,26 @@ export function syndicationDesk(c: Catalog, b: BusinessCase, paid: number, mode:
     policy: { mode, lead: true, hold: q.hold.standard, fee: q.fees[1] }, ...(rule ? { rule: { ...rule } } : {}), history: [] };
 }
 
+/** The player's own terms: what the desk last ran on by hand, or what was last signed for it. A close keeps the terms in force, which a rule may have drawn in. */
+function ownTerms(c: Catalog, d: Pick<Desk, 'policy' | 'history'>): SyndicationPolicy {
+  const h = d.history.findLast((x) => x.policy.mode === 'manual' || x.order?.policy);
+  const q = c.config.syndications;
+  return (h ? (h.policy.mode === 'manual' ? h.policy : h.order?.policy) : d.history.length ? { mode: d.policy.mode, lead: true, hold: q.hold.standard, fee: q.fees[1] } : undefined) ?? d.policy;
+}
+/** Its terms once `mode` decides (`who-decides.ts`). Taken back by hand it keeps the hold, the fee and a pause in force. */
+export function handedTo(c: Catalog, s: GameState, d: Pick<Desk, 'policy' | 'history'>, mode: SyndicationPolicy['mode'], terms?: SyndicationPolicy): SyndicationPolicy {
+  const h = d.history.at(-1);
+  if (mode !== 'manual') return { ...(terms ?? (d.policy.mode === 'manual' ? ownTerms(c, d) : d.policy)), mode };
+  if (!h || (terms ?? d.policy).mode === 'manual') return { ...(terms ?? d.policy), mode };
+  return { ...(terms ? policyInForce(c, s, { ...terms, mode: h.policy.mode }) : h.policy), mode };
+}
+/** What stops its leading at the lock: weak compliance, an incident, or an agreement run out. */
+const findingOf = (c: Catalog, s: GameState, d: Desk) => !s.compliance.strength.every((x) => x >= c.config.service.compliance) || interrupted(s, d.id);
+export function wouldStop(c: Catalog, s: GameState, id: number) {
+  const d = s.entityBooks?.syndications?.find((x) => x.id === id);
+  return !!d && d.completed === undefined && (findingOf(c, s, d) || s.meta.monthIndex >= (d.pending?.renew?.expires ?? d.expires));
+}
+
 function agreement(s: GameState, d: Desk) {
   const b = s.businesses.cases.find((x) => x.id === d.id);
   if (!b?.terms.syndication) throw Error('Missing syndication authority');
@@ -254,7 +274,7 @@ export function lockSyndications(c: Catalog, s: GameState, traded = true) {
     if (o?.renew) d.expires = o.renew.expires;
     if (o?.policy) d.policy = o.policy;
     const policy = policyInForce(c, s, d.policy);
-    const finding = !s.compliance.strength.every((x) => x >= c.config.service.compliance) || interrupted(s, d.id);
+    const finding = findingOf(c, s, d);
     if (b.status === 'effective' && (finding || month >= d.expires)) {
       b.status = 'suspended';
       log(s, b, 'Leading suspended. Servicing continues. Renew the agreement and clear findings before an explicit restart.', true);

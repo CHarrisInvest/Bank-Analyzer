@@ -70,7 +70,8 @@ export function originate(q:Rules,t:Tape,o:PoolOrder,m:Market){
  const gain=sale&&!reason?proceeds+sum(notes.map(x=>x.value))-basis:0;
  return {pool,reason,demand,sold,quote,proceeds,cost,gain,basis};
 }
-export type Pool=ReturnType<typeof originate>['pool'];
+// `missed`: interest the late loans have not paid, in cents. No asset of the trust: it is distributed when they catch up.
+export type Pool=ReturnType<typeof originate>['pool']&{missed?:number};
 export function exposure(p:Pool){
  const value=p.sale?sum(p.notes.map(x=>x.value)):0;
  const debt=p.sale?0:sum(p.notes.map(x=>x.par-x.held));
@@ -124,7 +125,12 @@ export function collections(q:Rules,p:Pool,m:Market){
  const scheduled=final?current:round(current*(p.t.kind==='card'?q.arrears:1/p.remaining));
  const prepaid=final?0:Math.min(current-scheduled,round((current-scheduled)*p.t.prepay/12/m.stress));
  const recovery=round(defaults*Math.max(0,1-p.t.severity*m.stress));
- return {scheduled,prepaid,cured,missed,defaults,recovery,received:p.due,interest:round(current*p.t.coupon/12)};
+ // Loans that catch up pay every month they missed; those that default never do. The late loans are one stock, so each part takes its share.
+ const owed=p.missed??0,caught=p.late?round(owed*cured/p.late):0;
+ const rest=owed-caught,lost=p.late-cured?round(rest*defaults/(p.late-cured)):0;
+ const behind=p.late+missed-cured-defaults;
+ return {scheduled,prepaid,cured,missed,defaults,recovery,received:p.due,interest:round(current*p.t.coupon/12)+caught,
+  owed:rest-lost+round(behind*p.t.coupon/12)};
 }
 function distribute(q:Rules,p:Pool,m:Market,available:number,terminate:boolean){
  const f=collections(q,p,m);
@@ -135,6 +141,7 @@ function distribute(q:Rules,p:Pool,m:Market,available:number,terminate:boolean){
  const refill=p.revolving?gross:0;
  p.stock-=gross-refill+f.defaults;
  p.late+=f.missed-f.cured-f.defaults;
+ if(f.owed)p.missed=f.owed;else delete p.missed;
  p.due=f.recovery;
  p.age++;p.remaining=Math.max(0,p.remaining-1);
  const out=p.notes.map(x=>({rank:x.rank,interest:0,principal:0,loss:0,keptInterest:0,keptPrincipal:0,keptLoss:0,short:0}));

@@ -27,6 +27,8 @@ interface Facility {
   spread: number; specialty: boolean; investors: Investor[]; enforceable: boolean;
   funded: number; pending: number; late: number; arrears: number; deferred: number;
   deficiency: number; material: boolean; audited: number; estate: number;
+  /** Interest missed since the file stopped accruing, in cents: income when the borrower catches up, and never if it fails. */
+  missed?: number;
   callOrder?: { month: number; amount: number }; failedAt?: number; releaseAt?: number; cureAt?: number; proceeds?: number; proceedsAt?: number;
 }
 export interface Book { next: number; lines: Facility[]; successor?: string; commonDefault?: true; commonExcluded?: true; failedSponsors?: number[] }
@@ -197,7 +199,7 @@ export function clearNdfi(c: Catalog, b: BusinessCase, a: Plan, old: Book, input
     const releasing=f.releaseAt!==undefined;
     if (releasing && !held) { discharged+=f.pending; f.pending=0; delete f.releaseAt; }
     if (failure) {
-      delete f.callOrder; delete f.cureAt; f.failedAt=month; f.estate=f.funded; charged+=f.funded; f.funded=0; f.arrears=0;
+      delete f.callOrder; delete f.cureAt; f.failedAt=month; f.estate=f.funded; charged+=f.funded; f.funded=0; f.arrears=0; delete f.missed;
       yieldFee=f.deferred; f.deferred=0;
     }
     let available=0;
@@ -230,15 +232,19 @@ export function clearNdfi(c: Catalog, b: BusinessCase, a: Plan, old: Book, input
       if (!held && !f.late && f.pending && f.pending+f.funded<=available) {
         advance=f.pending; draw+=advance; f.funded+=advance; f.pending=0;
       } else blocked+=f.pending;
+      const coming=round(f.funded*Math.max(0,input.sofr+f.spread)/12);
       if (f.late<q.stopAfter) {
         performing+=f.funded;
-        f.arrears+=round(f.funded*Math.max(0,input.sofr+f.spread)/12);
+        f.arrears+=coming;
         yieldFee=Math.min(f.deferred,round(f.deferred/Math.max(1,f.expires-month)));
-      } else f.arrears=0;
+      } else {
+        // Off income, and owed by the borrower until it catches up.
+        f.missed=(f.missed??0)+f.arrears+coming; f.arrears=0;
+      }
       // Sweep collected LP cash once. The fund itself owes the balloon.
       receipt=Math.min(collected,f.funded);
       if (!held && !f.late) {
-        coupon=f.arrears; f.arrears=0;
+        coupon=f.arrears+(f.missed??0); f.arrears=0; delete f.missed;
         if (!live) {
           if (!f.specialty) refinanced+=round((f.funded-receipt)*(p.term.refinancedShare??0));
           receipt=f.funded;
@@ -275,7 +281,8 @@ export function clearNdfi(c: Catalog, b: BusinessCase, a: Plan, old: Book, input
     received+=coupon; receivable+=f.arrears; interest+=coupon+f.arrears-prior.arrears;
     earned+=yieldFee; pending+=f.pending; estate+=f.estate;
     calls+=called; collections+=collected; failedCalls+=failed;
-    if ((f.failedAt===undefined && month<f.expires)||f.funded||f.pending||f.estate) lines.push(f);
+    // Capital calls may repay a late fund's principal. Its file stays open for the interest it still owes.
+    if ((f.failedAt===undefined && month<f.expires)||f.funded||f.pending||f.estate||f.arrears||f.missed) lines.push(f);
     tape.push({id:f.id, specialty:f.specialty, sponsor:f.sponsor, audit, held, stale, available, called, collected, failed,
       advance, receipt, coupon, fee, yieldFee, liquidated, renew:status==='renew' && f.expires>month});
   }

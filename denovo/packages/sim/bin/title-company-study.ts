@@ -4,7 +4,7 @@
  * beside `studyTitleCompany`: a difference of more than a dollar a year, or of anything in a count, stops the example.
  */
 import type {Catalog} from '../src/bank/catalog';
-import {wouldShare} from './capital-markets';
+import {commonShare} from './capital-markets';
 import {busyBench,closes,desk,route,sells as policies} from './title-company';
 import {studyTitleCompany,titleBands,titleCases,type TitleQuote} from '../src/businesses/title-company-economics';
 
@@ -39,20 +39,20 @@ export function agree(c:Catalog,x:TitleQuote,shared=0){
 export const MEASURED=18;
 export interface Shares {revenue:number;rwa:number}
 /**
- * What a company of this kind with so many closers of its own would carry of the bank's common costs a month, cents, by either
- * method (`wouldShare`), over twelve months in all of which it is at work: every closer in place, open for files, closing some,
- * no setup and no winding down. The accounts charge it none (9.28.39).
+ * What a company of this kind with so many closers of its own carries of the bank's common costs a month, cents, by either
+ * method (`commonShare`), over twelve months in all of which it is at work: every closer in place, open for files, closing some,
+ * no setup and no winding down.
  */
 export function commonCosts(sells:boolean,closers:number):Shares{
  const b=busyBench(),t=sells?policies:closes,s=b.start({...t,route:{...route,producers:closers}},undefined,MEASURED),rows=desk(s).history.slice(-12);
  if(rows.length!==12||rows.some(h=>h.reason||h.seats!==closers||h.severed||!(h.closed[0]+h.closed[1]))||s.status!=='active')throw Error('Not a year at work');
- return wouldShare(b as never,s,t.line);
+ return commonShare(b as never,s,t.line);
 }
 /** Closers a case keeps in an ordinary year: one for each 25 files. */
 const staff=(x:TitleQuote)=>Math.max(1,Math.ceil(x.files/25));
 /**
  * Every case on three bases, each judged against the same bands: its own costs, and beside them what a company of its kind and
- * its staff would carry of the bank's common costs, by revenue and by risk weight. The base case stands on the shares of a
+ * its staff carries of the bank's common costs, by revenue and by risk weight. The base case stands on the shares of a
  * company with three closers too. The example's bank is small and closes 13 to 15 files a month, however many closers wait.
  */
 export function study(c:Catalog){
@@ -66,6 +66,6 @@ export function study(c:Catalog){
    each:cases.map(r=>[r.x.sells?'policies':'closings',r.x.price,r.x.files,r.x.refi,r.x.stress?'stress':'',r.unit,r.breakEven,r.crossings.join('/'),r.annual,r.payback,r.bands.files,r.bands.months].join(' '))};
  };
  return {commonCostsAMonth:[true,false].flatMap(sells=>sizes.map(closers=>({kind:sells?'policies':'closings',closers,...shares.get(sells+'/'+closers)}))),
-  ownCosts:on('own'),wouldCarryByRevenue:on('revenue'),wouldCarryByRiskWeight:on('rwa'),
-  shared:'The management accounts charge this company none of the bank’s common costs. The other two bases are what it would carry if its own people and work weighed them, as those of the broker-dealer of catalog 27 do.'};
+  ownCosts:on('own'),sharedByRevenue:on('revenue'),sharedByRiskWeight:on('rwa'),
+  shared:'The management accounts charge this company’s line at the bank its share of the bank’s common costs, by the company’s own people and work. The company’s own books carry none of it.'};
 }

@@ -274,6 +274,12 @@ pays for them, and is eliminated.
 Left unpaid it is a covered credit, inside the limits above and at 130% of that month's
 bills to outside clients. The rest comes off both books in the same month.
 
+**9.34.68–80, 26 December 2026, for every company of the group.** An order for its money is judged as it is signed by
+playing the coming month on a copy, and refused if the batch would not settle whole. An advance costs the rate
+of the day it was signed. A company pays tax only from its cash and owes the rest. What is left when it has
+wound down goes home whole, but while the bank is undercapitalized, the parent in default or restricted, or the
+board against. A restart asks for no opening already paid.
+
 ### 4.5 Governance and posting authority (8.5, 16 December 2026)
 
 Keep minutes separately from legal books. Approval, vote, counter,

@@ -110,6 +110,8 @@ describe('an order and what is signed after it in the same month',()=>{
   const bytes=ready(company);
   for(const [kind,order] of Object.entries(orders)){
    const s=engine.load(bytes),month=s.meta.monthIndex,patches=[under(s,order(s)),{entityOrders:[{id:1,month,action,amount:1000000}]}];
+   // 2026-12-25, Stage 34 (U4): what is signed is what settles. It has no earnings to pay out: a dividend is refused as it is signed, beside whatever else; until then it was accepted, and refused at 11a.
+   if(action==='distribute'){expect(engine.submitDecisions({...s},need(patches[1])).ok).toBe(false);sign(s,need(patches[0]));expect(engine.submitDecisions({...s},need(patches[1])).ok).toBe(false);continue;}
    for(const p of kind==='policy'?patches:patches.reverse())sign(s,p);
    // The two bodies’ instructions wait for one another: no runoff joins an entity order.
    expect(engine.submitDecisions({...s},{business:instructions.runoff(month)}).ok).toBe(false);

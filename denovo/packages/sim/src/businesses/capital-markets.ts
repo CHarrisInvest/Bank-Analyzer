@@ -22,6 +22,7 @@ import {bankActivity,bankDraws,bankSolicit,figures,isBanking,type Engagement,typ
 import {log} from './lifecycle';
 import {trustCash} from './securitization';
 import {deskCash} from './service';
+import {takenBack} from './who-decides';
 import {groupStands,safe} from './settle';
 
 /**
@@ -54,6 +55,20 @@ export function underwritingDesk(b:BusinessCase,paid:number,mode:UnderwriterPoli
  // No bound is presumed: until the player sets them, a policy signs nothing.
  return {id:b.id,paid,expires:b.terms.underwriter.expires,seats:0,
   policy:{mode,review:true,utilization:1,commitment:0,inventory:0,spread:0,revenue:false,...(isBanking(b.terms.line)?{equity:false,services:false}:{}),override:false},history:[]};
+}
+/** Its terms once `mode` decides (`who-decides.ts`): taken back by hand, a review that a department head had put on stays. A month's exception is no standing term. */
+export function handedTo(_c:unknown,_s:unknown,d:Pick<Desk,'policy'|'history'>,mode:UnderwriterPolicy['mode'],terms?:UnderwriterPolicy):UnderwriterPolicy{
+ const h=d.history.findLast(x=>!x.policy.override),was=terms??h?.policy??d.policy;
+ return {...was,mode,...(h&&mode==='manual'&&was.mode!=='manual'?{review:was.review||h.review}:{})};
+}
+/** What the coming month runs on: the order signed for it, as the hand has it where staffing was taken back this month, or its standing terms. */
+const signedTerms=(s:GameState,d:Desk)=>{const p=d.pending?.policy;return !p?d.policy:p.mode!=='manual'&&takenBack(s)?handedTo(null,s,d,'manual',p):p;};
+/** What stops its intake at the lock: no review, weak compliance, an incident, a bill unpaid or a closing that failed. */
+const findingOf=(c:Catalog,s:GameState,d:Desk,p:UnderwriterPolicy)=>{const prior=d.history.at(-1);return !(p.review||p.mode==='delegated'&&!p.override)||!s.compliance.strength.every(x=>x>=c.config.service.compliance)||interrupted(s, d.id)||!!prior?.unpaid||!!prior?.failed;};
+/** The same asked as an order is signed, with what is signed beside it. */
+export function wouldStop(c:Catalog,s:GameState,id:number){
+ const d=s.entityBooks?.underwriters?.find(x=>x.id===id);
+ return !!d&&d.completed===undefined&&(findingOf(c,s,d,signedTerms(s,d))||s.meta.monthIndex>=(d.pending?.renew?.expires??d.expires));
 }
 export const bookOf=(d:Desk):Position[]=>d.history.at(-1)?.book??[];
 export const offersOf=(d:Desk):Mandate[]=>d.completed===undefined&&d.exit===undefined?d.history.at(-1)?.offers??[]:[];
@@ -170,7 +185,7 @@ export function lockUnderwriting(c:Catalog,s:GameState){
   if(!policy.override)d.policy=policy;
   const {mode,override}=policy,automatic=mode!=='manual'&&!override;
   const review=policy.review||automatic&&mode==='delegated';
-  const finding=!review||!s.compliance.strength.every(x=>x>=c.config.service.compliance)||interrupted(s, d.id)||!!prior?.unpaid||!!prior?.failed;
+  const finding=findingOf(c,s,d,policy);
   if(b.status==='effective'&&(finding||month>=d.expires)){
    b.status='suspended';log(s,b,'Intake suspended. Resolve monitoring, cash and term findings before explicit restart.',true);
   }
@@ -376,8 +391,6 @@ function invalidEvidence(c:Catalog,s:GameState,d:Desk,h:Close,prev:Close|undefin
  const moved=entriesBetween(l,m,m).reduce((n,x)=>x.phase==='lockDecisions'?x.lines.reduce((v,y)=>y.account===leaf?v+y.amount:v,n):n,0);
  return e.cash>at(cash)+moved-h.cost;
 }
-/** The terms in force run from order to order: between them only who decides may change, and a month's exception leaves them alone. */
-const terms=(p:UnderwriterPolicy)=>({...p,mode:''});
 /** Every close is worked again from what it recorded, and tied to the ledger of the entity that signed. A bounded packet starts at its first row. */
 export function invalidUnderwriting(c:Catalog,s:GameState,packet:boolean,tick:boolean){
  const books=s.entityBooks,ds=books?.underwriters;
@@ -403,7 +416,7 @@ export function invalidUnderwriting(c:Catalog,s:GameState,packet:boolean,tick:bo
      h.luck.length!==h.sales.length||h.luck.some(x=>!(x>=0&&x<=1))||
      h.seats&&h.seats!==staff||invalidOffers(c,line,h,!out&&h.seats>0,seen)||h.queue!==h.refusals.filter(x=>x.reason==='Team capacity').length||
      h.failed&&h.failed!==FAILED||h.forced&&!firm(h.deals).length&&!(banking&&(!prev||opening.length)))return true;
-   if(given?!same(h.policy,given):h.policy.override||standing&&!same(terms(h.policy),terms(standing)))return true;
+   if(given?!same(h.policy,given):h.policy.override||standing&&!same(h.policy,handedTo(c,s,{policy:standing,history:d.history.filter(x=>x.month<m&&x.month>=(rows[0]?.month??0))},h.policy.mode)))return true;
    if(!h.policy.override)standing=h.policy;
    if(d.exit===undefined&&(h.seats?d.hire===undefined||m<d.hire:!!prev?.seats)||d.hire!==undefined&&m===d.hire-lag&&(lag?h.evidence.reason!=='Hiring':!h.seats))return true;
    if(m===(d.completed??next-1)&&d.completed===undefined&&!same(h.rates,marketOf(c,s,line,s.rates)))return true;
@@ -426,7 +439,7 @@ export function invalidUnderwriting(c:Catalog,s:GameState,packet:boolean,tick:bo
    const r=close(c,{...h,partner,line},opening,prev?.engagements);
    if(Object.entries(r).some(([k,v])=>!same(h[k as keyof Result],v)))return true;
   }
-  if(standing&&(!same(terms(d.policy),terms(standing))||last&&!last.policy.override&&d.policy.mode!==last.policy.mode&&d.policy.mode!==s.settings.modes.staffing))return true;
+  if(standing&&(!same(d.policy,handedTo(c,s,{policy:standing,history:rows},d.policy.mode))||last&&!last.policy.override&&d.policy.mode!==last.policy.mode&&d.policy.mode!==s.settings.modes.staffing))return true;
   if(last&&d.seats!==(d.exit!==undefined&&!live(d,last)?0:last.seats))return true;
  }
  // The desks share one numbering of a month's clients: no number is missing.

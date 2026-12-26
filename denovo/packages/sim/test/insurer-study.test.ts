@@ -69,7 +69,7 @@ describe('every case of the study',()=>{
   expect(of({price:'discount'})).toMatchObject({breakEvenPolicies:null,crossings:[],payback:null});
   expect(of({price:'premium'})).toMatchObject({breakEvenPolicies:3_750,payback:40});
   expect(of({stress:true})).toMatchObject({breakEvenPolicies:8_450,payback:null});
-  // With the bank's common costs, which the accounts do not charge it: $172,130 a month by revenue is more than two teams can carry at any size, $130,596 by risk weight needs 9,650 policies, and neither earns its start back.
+  // With the bank's common costs: $172,130 a month by revenue is more than two teams can carry at any size, $130,596 by risk weight needs 9,650 policies, and neither earns its start back.
   expect(of({},17_213_027)).toMatchObject({breakEvenPolicies:null,payback:null});expect(of({},13_059_644)).toMatchObject({breakEvenPolicies:9_650,payback:null});
  });
  it('finds a small group too small, for its cash and for its capital, and not for its size',()=>{
@@ -88,18 +88,21 @@ describe('beside the game itself (E5)',()=>{
   for(const [i,r] of rows.entries()){engine_+=r;paper+=Number(study[i]);}
   expect(Math.abs(engine_/paper-1)).toBeLessThan(.002);
  });
- it('measures what it would carry of the bank’s common costs on a company at work: both teams nine tenths full or more, all year',()=>{
+ it('measures what it carries of the bank’s common costs on a company at work: both teams nine tenths full or more, all year',()=>{
   const share=carried();
   expect(share.premium).toHaveLength(12);
   for(const n of share.premium)expect(n).toBeGreaterThanOrEqual(.9*20*M);
   // A company with premium weighs more by revenue than by its people and its risk weight alone; one that has stopped weighs the same by both.
   expect(share.revenue).toBeGreaterThan(1.2*share.rwa);expect(share.rwa).toBeGreaterThan(0);
  });
- it('carries none of the bank’s common costs, whichever way they are shared; the study’s other bases are what it would',()=>{
+ // 2026-12-25, Stage 34 (C5): it carried none.
+ it('carries none of the bank’s common costs on its own row, whichever way they are shared, and all its share on its line’s row at the bank',()=>{
   const s=b.writer();for(let i=0;i<14;i++){s.compliance.strength.fill(.95);play(s);}
   for(const method of ['revenue','rwa'] as const)for(const h of s.management.history.slice(-12)){
-   const out=allocate(unpack(c,h),method),mine=need(out.find(f=>f.line==='insurer'&&f.entity>0));
+   const out=allocate(unpack(c,h),method),mine=need(out.find(f=>f.line==='insurer'&&f.entity>2));
    expect([mine.allocated,mine.overhead]).toEqual([0,0]);
+   const at=out.filter(f=>f.line==='insurer'&&f.entity===1);
+   expect(at).toHaveLength(1);expect(need(at[0]).allocated).toBeGreaterThan(0);expect(need(at[0]).overhead).toBeGreaterThanOrEqual(0);
   }
  });
 });

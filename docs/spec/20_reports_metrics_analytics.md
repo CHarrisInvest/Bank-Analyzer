@@ -329,6 +329,10 @@ Direct costs assigned to products/businesses/branches; shared costs allocated by
 (accounts, transactions, FTE, loans originated, square footage); corporate overhead allocated
 by revenue or RWA (player can switch method; results show sensitivity).
 
+**9.34.49–53, 26 December 2026.** Every company of the group at work, whoever owns it, weighs each shared pool by its
+own people and work, and its line's row at the bank carries the share. Its own row, books, tax and capital do
+not move. A right to repay early is charged on what can be repaid early alone.
+
 ### 5.3 Capital allocation and RAROC
 
 Capital = RWA × target CET1 ratio (+ operational risk capital proxy for fee businesses;

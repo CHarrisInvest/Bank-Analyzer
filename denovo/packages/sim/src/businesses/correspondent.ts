@@ -45,6 +45,8 @@ export interface Respondent {
   pending: number;
   accrued: number;
   loanDue: number;
+  /** Interest on the loan missed since it stopped accruing, in cents: income when the bank catches up, and never if it fails. */
+  missed?: number;
   placementDue: number;
   claim: number;
 }
@@ -351,11 +353,15 @@ export function clearBanks(c: Catalog, b: BusinessCase, a: Plan, old: Respondent
     if (x.blocked) blocked += x.drawn + x.dueFrom;
     // Accrue on funded balances only. Carry unremitted coupons gross.
     // Reverse unpaid income on failure or a supported nonaccrual.
-    const loanIncome = x.failed || x.nonaccrual ? -r.loanDue : round(x.drawn * lending / 12);
+    const coming = round(x.drawn * lending / 12), pays = !x.blocked && !x.late && !x.nonaccrual;
+    const caught = pays ? x.missed ?? 0 : 0;
+    const loanIncome = x.failed || x.nonaccrual ? -r.loanDue : coming + caught;
+    if (x.failed || pays) delete x.missed;
+    else if (x.nonaccrual) x.missed = (x.missed ?? 0) + r.loanDue + coming;
     const placementIncome = x.failed ? -r.placementDue : round(x.dueFrom * placement / 12);
     x.loanDue += loanIncome;
     x.placementDue += placementIncome;
-    const collected = !x.blocked && !x.late && !x.nonaccrual ? x.loanDue : 0;
+    const collected = pays ? x.loanDue : 0;
     const receivedInterest = !x.blocked && !review ? x.placementDue : 0;
     x.loanDue -= collected;
     x.placementDue -= receivedInterest;

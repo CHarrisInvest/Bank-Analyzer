@@ -122,7 +122,7 @@ describe('its money (A5)',()=>{
   expect(s.businesses.events.at(-1)?.message).toContain('settled');expect(h.held).toBeGreaterThan(0);expect(row.fee).toBe(Math.round(5000000*s.rates.prime/12));
   expect(row.collateral).toBe(b.balance(child(s).ledger,'1120')-5000000-h.held-sum(h.book.claims.map(x=>x.amount))-(month(s)%3===1?0:need(child(s).history.at(-2)).tax.payable));
   sound(s);play(s);expect(b.balance(child(s).ledger,'2320')).toBe(-(last(s).held+last(s).unpaid+sum(last(s).book.claims.map(x=>x.amount))));sound(s);
-  // More than its cash secures is refused as it settles, and nothing moves.
-  sign(s,b.fund(s,'advance',60000000));play(s);expect(s.businesses.events.at(-1)?.message).toMatch(/Reg W|quote|Funded/);sound(s);
+  // More than its cash secures is refused as it is signed. 2026-12-25, Stage 34 (U4): what is signed is what settles. Until then it was accepted, and refused at 11a.
+  expect(b.allowed(s,b.fund(s,'advance',60000000))).toBe(false);sound(s);
  });
 });

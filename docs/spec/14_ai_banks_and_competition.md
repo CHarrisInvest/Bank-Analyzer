@@ -48,6 +48,12 @@ NII plus noninterest income and net losses over closing loans. Use the same avai
 bases for the player comparison (20 §2.1). Preserve the original aggregate calibration
 ratios of sums and their zero defaults separately from individual bank quartiles.
 
+**Fee income by business (9.34.25 and 34–41, 26 December 2026).** In a game each fee dollar a bank filed is
+placed once: account charges, trust, brokerage and insurance, mortgage banking or trading, where its own
+report shows one with something to move it, or the rest, which stays its share of assets. A business earns on
+domestic deposits, client assets, the wealth and premiums of its counties, home lending, or trading assets.
+A replay keeps the filed yield. Reasons by line: `industry/businesses.json`, `catalog`.
+
 ### 2.2 Revealed parameters
 
 | Parameter | Derivation |
@@ -132,6 +138,10 @@ same decision lag, emergency spread, deposit anchors, deposit adjustment
 speeds, resetting loan cohorts and securities ladder. A fall through the
 floor cannot reset the spread on the way back up. See 22 §4.1.
 
+**Fee businesses, monthly (9.34.27, 37 and 38).** A share of the clients of every bank and outside provider move
+each month and choose by each one's standing at the opening and by how it is liked; a bank short of capital
+draws none. What the player's desks win comes off them once.
+
 ### 4.2 Quarterly (operational)
 
 Dividends (target payout, buffer constraints), buybacks (if public and excess capital),
@@ -144,12 +154,20 @@ requires a register and legal books unavailable for AI agents. Continue
 using the AI quarter earnings proxy, enforcement holds, leverage plan,
 de novo limits and filing-based taxes. Preserve the replay path.
 
+**Fee businesses, quarterly (9.34.42).** Each one's people move a tenth at most toward what its income calls for.
+Between quarters they do 15% over their usual work and the rest goes to others. What is paid away moves at once.
+
 ### 4.3 Annual (strategic)
 
 Market entry/exit, launching businesses (by archetype and size, matching realistic adoption
 curves: e.g., trust adoption probability rises with assets and wealth pools in footprint), HC
 formation/FHC election, M&A appetite (buyer, seller, or neither), capital raises, listing changes,
 technology refresh, charter changes.
+
+**Fee businesses, yearly (9.34.43–48).** Each January a bank may start one of trust, brokerage and insurance or
+mortgage banking, by how common it is among banks of its kind and how rich its counties are, on what it knew
+in December. One that lost money two calendar years running is wound down over twelve months. A failed bank's
+go to the buyer of the whole bank once, or end.
 
 ### 4.4 Bounded rationality and stability
 

@@ -140,11 +140,11 @@ export function due(q:Rules,h:Holding,month:number){
  return Math.max(0,(n===h.draws?h.amount:n*first(h.amount,h.draws))-h.funded);
 }
 /** What the holder had at 11a: the cash a draw may take, the part of it that new holdings may, and whether they fit the limit and capital. `own` is a corporation's: it has only its own money, and keeps what it has promised. */
-export interface Means {raw:number;free:number;own:boolean;over:boolean;stands:boolean}
+export interface Means {raw:number;/** What the bank's credit lines add for its draws, as they would for a loan: only where cash falls short of them, and never for new holdings. */lines?:number;free:number;own:boolean;over:boolean;stands:boolean}
 export interface Settlement {book:Holding[];drawn:number;lent:number;placed:number;/** Paid into tax credit funds, first payments and installments. */invested:number;/** Draws that found no cash. They wait whole. */missed:number;failed:string}
 /** 11a: draws that are due first, each whole or not at all, then the month's new holdings, all of them or none. */
 export function settle(q:Rules,opening:readonly Holding[],deals:readonly Deal[],month:number,x:Means,tax?:FundRules):Settlement {
- let raw=x.raw,drawn=0,missed=0,invested=0;
+ let raw=x.raw+(x.lines??0),drawn=0,missed=0,invested=0;
  const book=opening.map(h=>{
   const n=due(q,h,month);
   if(!n)return h;

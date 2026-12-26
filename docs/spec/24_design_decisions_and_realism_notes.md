@@ -14087,3 +14087,84 @@ passed the version to be committed, on Stage 33 as it stands.
 | On GitHub with the chain, run 51869011887 | All 14 steps; 4,997 of 4,999 tests, the other two figures moved by the repairs and set since; 88 browser tests; 18 runs of long play, none bad; all 45 deliberate errors caught |
 | W13; the timed ten-year game | Forecast 163 → 174 ms (+6.7%), preview 180 → 189 (+5.0%), mean month 823 → 828, slowest quarter-end 1,103 → 1,156. The strict 150 ms is missed before as after. Timed: forecast 194 ms, preview 220, mean month 836, slowest quarter-end 1,131, save 26.8 MB |
 | The final version on GitHub; CI | Chain, run 51869011887: 14 of 14 steps, 88 browser tests, 18 runs of long play, 45 errors, 4,997 of 4,999 tests. Two tests settled since (9.34.6); run 51870770804: 4,999 of 4,999, types, lint, 45 errors. CI: the DONE record |
+
+### 2026-12-26 — Phase 9 Stage 34, the rest — Industry and group reconciliation
+
+Row 34 of 9.P1 but for its [first part](#2026-12-26--phase-9-stage-34-part-1--four-repairs-of-losses-and-capital), as the stage's
+follow-up commit (9.34.8), in the [Phase 9 run](STATUS.md#phase-9-run-stages-2636). Built in five units by four sessions and joined.
+[Decisions 9.34.24–97](OWNER_DECISIONS.md#phase-9-stage-34-the-rest--industry-and-group-reconciliation).
+[Worked figures and evidence](../../denovo/README.md#industry-and-group-reconciliation). Judgment figures are in
+`config/data/industry/businesses.json`, frozen before any game with them was played.
+
+**Built.**
+- **The other banks' businesses.** Every fee dollar a bank filed is placed once: account charges, trust, brokerage and insurance,
+  mortgage banking or trading, where its own report shows one, or the rest with its reason. Each business earns on a volume of its own
+  and no longer on the bank's size. Clients choose each month among banks and outside providers, and what the player's desks win comes
+  off the others once.
+- **Their life.** People follow the work by the quarter, and what is paid away at once. A bank may start a business in January, and
+  winds one down after two years of losses. A failed bank's go to its buyer once, or end.
+- **Common costs.** One rule: every company of the group at work weighs the bank's pools by its people and work, and its line's row
+  at the bank carries the share. No company's own books, tax or capital move. The right to repay early is charged on loans alone.
+- **Capital.** The tangible equity ratio takes in what the bank's companies owe, and the allowance on their loans counts in Tier 2.
+  That allowance is out of the assets the leverage ratio divides by, where part 1 had it.
+- **Orders and exits.** An order for a company's money is judged by playing the coming month on a copy: what is signed settles, or is
+  refused as it is signed. One rule each for all 21 kinds of company for tax without cash, a restart, layoffs and money sent home; one
+  for who decides when staffing is taken by hand.
+- **Totals.** Late leases, loans behind kept securitizations and the late loans of four desks are in every total, the examiners' and the
+  insurance assessment's among them. An owned company's loans are in the bank's rate gap and economic value.
+- **Missed interest and promises.** Three kinds of desk and loans serviced for others collect all that was missed. A payment promised to
+  a community investment may be met from the bank's credit lines, before new loans.
+
+**What stays out.** Twenty-nine of the 42 lines have no business at the other banks, each with its reason (9.34.36). To Phase 12: rows of
+altered saves, the shared platform's weight, trading books, "other" income and the closing rule (items 112–118). To Stage 35: the
+screens. To Stage 36: the studies beside a game.
+
+**Said plainly.**
+- The first rule by which clients choose was changed after a twenty-year result had been seen; no figure was. The owner decided for the
+  second (9.34.27). Its weakness: a bank that grows a lot is still chosen partly by its standing of 2026.
+- Hardly any bank ever closes a business. By the frozen rule it takes two years of losses, and people follow income down (item 112).
+- A policy's contribution at the agency falls from about −$10,500 to −$60,900, since it now bears common costs. Its own result is unmoved.
+
+**Reviews.** Early reviews of what decides money, capital or saves: the businesses failed on three findings (clients won off nobody, a link
+without a test, altered records that loaded), their life on three (growth judged, half the frozen odds, rules without a test) and once more
+on a good save refused after a sale; the rest passed. The full review, by two fresh sessions on tree 36733b50: money, the other banks, costs
+and capital PASS; orders, exits and saves FAIL on one inherited fault, a restart accepted as signed and stopped at the same month's lock on
+five kinds of line. Round 1 made one list of bars for the signature and the lock, found two more lines that had needed it, and names the floor on liquid assets where that is why an order is refused.
+Its recheck failed on tax due at a quarter's end, and the 20-year game stopped: an agency suspended by an examiners' report in the middle of a month of renewals, a fault older than the stage. Round 2 mended both,
+plays 41 lines through such a month, and asks an add-on's restart the bars of the desk it is part of (9.34.96). Its recheck passed.
+A fresh last review of the whole failed on one older fault: with an insurer at work and the opening payment of an agency, municipal desk or community corporation signed, the forecast's copy was refused
+until the month was played; the game and its save were sound. A third round, one line of code by the owner's word (9.34.97), mended it. **Final verdict: PASS by the same reviewer at cd5fee0b, subject to the final chain, which has passed.**
+**One group under every shock:** seven, each for a month beside a twin and then all in one month, every entry traced to its cause. Four games of 20 years on the supplied data, nine lines opened: all 240 months, 0 bad.
+They do not show nine lines at work for twenty years: all nine work about years 5 to 6. Then insurer and agency are suspended nearly always, and in some years every line, by the rules. A month at year 20 takes up to 5.3 s (item 120).
+
+**The owner's long comparison (9.34.26):** four economies of 20 years, without the change and with it; the group of banks that opened at $1B to $3B, year 20:
+
+| | FAILURES-1 | FAILURES-2 | FAILURES-3 | FAILURES-4 |
+|---|---|---|---|---|
+| Five banks' share of the group's fees | 75.399% → 20.077% | 80.412% → 33.210% | 76.622% → 23.421% | 82.319% → 32.520% |
+| The group's fees | $103.0B → $29.8B | $92.5B → $29.4B | $108.4B → $32.4B | $97.8B → $28.3B |
+| The group's return on assets | 2.794% → 1.618% | 2.643% → 1.193% | 2.889% → 1.636% | 3.463% → 1.802% |
+| All banks' return on assets | 1.646% → 1.551% | 1.195% → 1.108% | 1.570% → 1.493% | 1.593% → 1.508% |
+| Banks that earn over 3% | 86 → 94 | 54 → 67 | 86 → 94 | 92 → 114 |
+
+The five hold about 30% in year 1 in all eight games. 82.94% (Phase 7.5) and 83.032% (Phase 8, of $100.9B) are the same finding on older code. One bank had $65.9B
+of the $97.8B: it lives on home lending, pays no dividend, and its fees were a share of assets fed by its own profits. It now earns $0.17B. The first rule by which clients
+choose gave the five 40.438% on FAILURES-4. More banks earn over 3% than before, on every one: counted, not tuned.
+
+**The loan market beside the filings**, ten years of FAILURES-1: the other banks sold $56.2B a year at 3.08% under face, and gained $311.7M and lost $2,043.9M a year on it, where they file $14,731.2M a
+year of mortgage banking income. The market's gains are nowhere near the filings, which are of the whole business of making, selling and servicing loans. Its price and its volume, which grows from $0.5B in
+the first year to $181B in the tenth, are Phase 12's (item 27).
+
+| Standard game | After part 1 | Now |
+|---|---|---|
+| Hash at 24 / 120 months | `9aaa62698bcc7af5` / `82fa7f8c5c0cf6d1` | `a6683bd91722f854` / `51a5881f26086403` |
+| Quarter to month 36; ten years' net income | $60,437.16; $8,352,598.90 | $60,404.54; $8,343,308.38 |
+
+| Measure | Result |
+|---|---|
+| Save 118, rule 61, no new account. Switched off | Part 1's two hashes of the standard game, and its games to the last bit over 48 and 40 months in review. `save.test.ts` and `economy-game.test.ts` do not move |
+| Studies | No figure moves but by name: what a company "would carry" is what it is charged. Processing has three bases, 251,837 accounts by revenue and 238,396 by risk weight. Community's base case $20.85M and month 89, from $21.9M and 94 |
+| On GitHub | The joined version, run 51877973594: 5,431 of 5,461 tests, the rest older figures and scenes; 119 runs of long play, none bad; 332 deliberate errors caught. The version before the last mend, run 51892112541, tree 7c11ef06: all 5,579 tests and 88 browser tests, 355 errors, all fourteen steps |
+| Older tests set again, on the owner's word (9.34.33) | 89 figures and one list in 12 files, and two scenes of asset-based lending. Then, run 51888722974: all 5,523 tests of 385 files, types and lint, and 349 of 349 deliberate errors, before round 2's mends |
+| W13 against part 1, measured twice; the timed game | Mean month 938 → 945 ms (+0.8%), then on the finished code 856 → 900 (+5.1%); slowest quarter-end 1,355 → 1,370 (+1.1%), then 1,223 → 1,329 (+8.7%); forecast 209 → 187, then 184 → 186; preview 219 → 218, then 209 → 207. Timed last: forecast 205 ms, preview 229, within the stage's 225 and 450. The strict 150 ms is still missed |
+| The final version on GitHub, run 51895423132, tree d405d7dc; CI | All 5,585 tests and 88 browser tests, 129 runs of long play, none bad, 359 deliberate errors, all fourteen steps. This commit's own six checks run after it is written: their run stands in the recovery record |

@@ -1,6 +1,6 @@
 import type { LoanWork } from './loans';
 import type {ProgramClose} from '../../businesses/baas';
-import type {Replacement} from '../../businesses/demand';
+import type {Replacement,ServiceWins} from '../../businesses/demand';
 import type { ReturnSchedule } from '../../bank/tax';
 /**
  * What the steps of a month share. `EngineParts` is fixed for the engine's life: the catalog and
@@ -48,6 +48,7 @@ import type { Books } from '../../corporate/capital';
 import type { Event } from '../../businesses/insurer-storms';
 import type { Failed, ShockModel } from '../../shocks/disasters';
 import type { GameState } from '../state';
+import type { Purse } from '../../businesses/settle';
 
 /** The steps one area adds to the month, by phase. */
 export type MonthSteps = Partial<Record<PhaseId, PhaseStep<GameState, BankConfig>[]>>;
@@ -92,11 +93,15 @@ export interface EngineParts {
 }
 
 export interface MonthWork {
+  /** What the bank has for its businesses' orders where a batch is tried as it is signed (`settle.ts`). */
+  purse?: Purse;
   loans: LoanWork;
   clearPrograms?:(remaining:number)=>void;
   programs?:Map<number,ProgramClose>;
   profitReport?: ((close: ProfitClose) => void) | undefined;
   fiduciary?:Map<number,Replacement>;
+  /** What the player's wealth and insurance desks won this month over what they lost (`ServiceWins`), for the other banks' businesses. */
+  taken?: ServiceWins;
   bankReturn: ReturnSchedule | null;
   groupBooks: Books | null;
   parentReturn: ReturnSchedule | null;
@@ -209,6 +214,8 @@ export function decisionsOf(state: GameState): PlayerDecisions {
   return state.decisions;
 }
 
+/** The agents stream: the entity of a bank's draws on what it starts in a January. Under it stand the banks themselves, whose credit draws are by their own number. */
+export const INDUSTRY_STARTS = 1_000_000;
 /** The survey's own generator each month: its draws do not shift the economy's. */
 export const SURVEY = 1;
 /** Entities of the credit stream: the factors the nation's lenders share, and the areas' own. */

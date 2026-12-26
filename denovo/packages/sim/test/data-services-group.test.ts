@@ -59,14 +59,16 @@ describe('the group',()=>{
   const owed=last(s).owed,total=owed*10,lend=(one:number,two:number)=>{
    const t=again(s);
    for(const x of [need(t.bank.capital),need(t.closes.at(-1)).bank.capital])(x as {totalCapital:number}).totalCapital=total;
-   sign(t,{entityOrders:[{id:2,month:t.meta.monthIndex,action:'advance',amount:one},...(two?[{id:3,month:t.meta.monthIndex,action:'advance' as const,amount:two}]:[])]});play(t);
+   // 2026-12-25, Stage 34 (U4): what is signed is what settles. Until then a cent over was accepted, and refused at 11a for "Reg W".
+   if(!engine.submitDecisions(t,{entityOrders:[{id:2,month:t.meta.monthIndex,action:'advance',amount:one},...(two?[{id:3,month:t.meta.monthIndex,action:'advance' as const,amount:two}]:[])]}).ok)return 'refused';
+   play(t);
    expect(last(t).owed).toBe(owed);
    const done=t.entityBooks?.children.find(x=>x.scope===2)?.history.at(-1)?.order?.action;
    return done??t.businesses.events.at(-1)?.message;
   };
   const half=Math.floor(owed/2);
-  expect(lend(owed,0)).toBe('advance');expect(lend(owed+1,0)).toContain('Reg W');
-  expect(lend(half,owed-half)).toBe('advance');expect(lend(half,owed-half+1)).toContain('Reg W');
+  expect(lend(owed,0)).toBe('advance');expect(lend(owed+1,0)).toBe('refused');
+  expect(lend(half,owed-half)).toBe('advance');expect(lend(half,owed-half+1)).toBe('refused');
  });
  it('stands beside the bank’s own dealer under one parent: both settle in one month, and every trial of the group reads the other’s books as they stand',()=>{
   const s=b.open(terms,210000000);

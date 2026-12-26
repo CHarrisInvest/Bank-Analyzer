@@ -7,7 +7,7 @@ import { priceLevel } from '../game/compliance';
 import { monthlyOdds } from '../game/incidents';
 import { COST_PARTS } from '../game/operations';
 import type { GameState } from '../game/state';
-import { platformProvider, register, type Relied } from './companies';
+import { dealersFailed, platformProvider, register, type Relied } from './companies';
 import type { Failed } from './disasters';
 
 /**
@@ -42,9 +42,14 @@ export function fateOf(config: ShocksConfig, month: number, rng: Rng): number | 
   return fate < monthlyOdds(config.suppliers.annual) ? month + 1 + least + Math.floor(long * (most - least + 1)) : null;
 }
 
-/** Who fails this month of those the bank and its lines rely on and who still work, each by its own draw. */
+/**
+ * Who fails this month of those the bank and its lines rely on and who still work, each by its own draw. A swap dealer
+ * that failed by its own line's draw is not among them, whoever else names it: a company fails once.
+ */
 export function failing(catalog: Catalog, state: GameState, month: number, draws: (entity: number) => Rng): Failed[] {
+  const gone = dealersFailed(state);
   return register(state, month).flatMap((relied) => {
+    if (gone.has(relied.name)) return [];
     const until = fateOf(catalog.config.shocks, month, draws(supplierEntity(relied.name)));
     if (until === null || state.shocks?.suppliers?.some((row) => row.name === relied.name && month < row.until)) return [];
     return [{ name: relied.name, month, until, cost: costOf(catalog, state, relied, month) }];

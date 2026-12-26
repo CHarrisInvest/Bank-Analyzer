@@ -23,7 +23,12 @@ it.each([true,false])('competes with parent route %s',parent=>{
       expect(r.totals.net).toBe(r.statement.income.totals.netIncome);
       expect(r.totals.ftp).toBe(0);
       const child=r.health.find(f=>f.name===(parent?'merchantCompany':'merchantSub'));
-      if(scope==='bank'||scope==='parent')expect(child).toBeUndefined();
+      // 2026-12-25, Stage 34 (C5): at the bank there was nothing of it. Now its line has a row there that bears its share of the common costs, and earns and spends nothing.
+      if(scope==='parent')expect(child).toBeUndefined();
+      else if(scope==='bank'){
+        expect(child).toMatchObject({fees:0,direct:0,provision:0,ftp:0,rwa:0});
+        expect(child?.allocated).toBeGreaterThan(0);
+      }
       else expect(child?.fees).toBe(need(d[1]).history.filter(h=>h.month>=r.from&&h.month<=r.to).reduce((v,h)=>v+h.revenue,0));
     }
     const r=engine.profitability(s,{entity:need(s.entityBooks?.children[0]).id,method,span,dimension:'product'});
@@ -78,7 +83,9 @@ it('holds the full failed settlement until an exact reconciliation and a separat
   const held=merchant(s).restricted;
   // 2026-12-25, Stage 34, repairs 1 and 2 (the reserve on loans one payment behind, all the interest a borrower owes): was 322270861; with repair 1 alone
   // 322270527.
-  expect(held).toBe(322270630);
+  // 2026-12-26, Stage 34, on the owner’s word: the other banks’ fees now follow their own volume and not their size, so they spend and compete a little
+  // differently. Was 322270630.
+  expect(held).toBe(322443154);
   expect(merchant(s)).toMatchObject({volume:0,paid:0,input:{provider:true}});
   expect(s.businesses.cases[0]?.status).toBe('suspended');
   expect(engine.submitDecisions(s,command(s,'restart')).ok).toBe(false);
@@ -99,10 +106,12 @@ it('settles an adjudicated charge after transfer, receives the estate once, then
   const tape=r.months.map(m=>need(m.h.merchant));
   // 2026-12-25, Stage 34, repairs 1 and 2 (the reserve on loans one payment behind, all the interest a borrower owes): was 98453009, 15260217, 3052043;
   // with repair 1 alone 98452960, 15260209, 3052042.
-  expect(tape[12]?.defaulted).toBe(98453052);
-  expect(tape[14]?.loss).toBe(15260223);
+  // 2026-12-26, Stage 34, on the owner’s word: the other banks’ fees now follow their own volume and not their size, so they spend and compete a little
+  // differently. Was 98453052, 15260223, 3052045.
+  expect(tape[12]?.defaulted).toBe(98507562);
+  expect(tape[14]?.loss).toBe(15268672);
   expect(tape[14]?.outstanding).toBe(true);
-  expect(tape.reduce((v,x)=>v+x.recovered,0)).toBe(3052045);
+  expect(tape.reduce((v,x)=>v+x.recovered,0)).toBe(3053734);
   expect(tape.at(-1)?.outstanding).toBe(false);
   expect(r.events.filter(e=>e.message.includes('duties discharged'))).toHaveLength(1);
 });
@@ -215,7 +224,9 @@ it('retains obligations during simultaneous interruption, runoff and delayed def
   expect(merchant(s).restricted).toBeGreaterThan(0);
   order(s,{action:'reconcile',processor:'atlas',verified:true,held:merchant(s).restricted});
   play(s);
-  expect(merchant(s).loss).toBe(15260223);
+  // 2026-12-26, Stage 34, on the owner’s word: the other banks’ fees now follow their own volume and not their size, so they spend and compete a little
+  // differently. Was 15260223.
+  expect(merchant(s).loss).toBe(15268672);
   engine.load(engine.save(s));
 });
 

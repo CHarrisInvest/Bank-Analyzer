@@ -7,7 +7,7 @@
 import { bankConfig } from '@denovo/config';
 import { createEngine, industryFailures, type GameState } from '../src/index';
 import { leafOf } from '../src/accounting/coa';
-import type { LoanJournal } from '../src/game/month/loans';
+import type { LoanJournal, PublishLoans } from '../src/game/month/loans';
 import { positionBalances } from '../src/industry/matched-loans';
 import { fixtureAssets } from '../test/macro-fixture';
 import { participantIndustry } from '../test/syndication-funding';
@@ -20,9 +20,9 @@ function need<T>(v: T | null | undefined): T {
 }
 
 /** Elm and Fir filed with fewer business loans than they hold and Grove with more: two have loans to sell and one wants them. */
-function open(checkInvariants = true) {
-  const journals: LoanJournal[] = [];
-  const engine = createEngine(bankConfig, { checkInvariants, observeLoanJournal: rows => { journals[0] = rows; },
+export function open(checkInvariants = true) {
+  const journals: LoanJournal[] = [], sold: Parameters<PublishLoans>[1][] = [];
+  const engine = createEngine(bankConfig, { checkInvariants, observeLoanJournal: (rows, now) => { journals[0] = rows; sold[0] = now; },
     assets: { ...fixtureAssets(), industry: participantIndustry(), markets } });
   const model = need(engine.industry), s = engine.newGame({ ...setup, seed: 'TRADES-1' });
   const ci = model.column('loanCi'), homes = model.column('loanMortgage');
@@ -30,7 +30,7 @@ function open(checkInvariants = true) {
     ci[bank] = Number(ci[bank]) + more;
     homes[bank] = Number(homes[bank]) - more;
   }
-  return { engine, model, s, journals };
+  return { engine, model, s, journals, sold };
 }
 
 export function example() {

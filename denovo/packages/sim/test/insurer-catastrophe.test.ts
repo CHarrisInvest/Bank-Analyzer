@@ -157,12 +157,14 @@ describe('bank, insurer, parent and group through storms (D3, D4)',()=>{
    const view=engine.profitability(run,{span}),mine=view.health.filter(v=>v.name==='insurer'),from=view.from;
    const rows=desk(run).history.filter(h=>h.month>=from&&h.month<=end),entity=child(run),net=rows.reduce((n,h)=>n+periodRecord(entity.ledger,h.month).netIncome,0),pretax=rows.reduce((n,h)=>n+incomeTotals(c.chart,periodRecord(entity.ledger,h.month).activity).pretaxIncome,0);
    expect(mine).toHaveLength(1);
-   expect(need(mine[0]).net).toBe(net);expect(need(mine[0]).pretax).toBe(pretax);
-   // None of the bank’s common costs, whichever way they are shared (9.28.39).
-   expect(mine[0]).toMatchObject({allocated:0,overhead:0});
+   const x=need(mine[0]),own=need(engine.profitability(run,{span,entity:entity.id}).health.find(v=>v.name==='insurer'));
+   expect(own.net).toBe(net);expect(own.pretax).toBe(pretax);
+   // 2026-12-25, Stage 34 (C5): the company’s own row still has none of the bank’s common costs, and its line at the bank now has its share.
+   expect(own).toMatchObject({allocated:0,overhead:0});
+   expect(x.allocated).toBeGreaterThan(0);expect(x.pretax).toBe(pretax-x.allocated-x.overhead);
    const capital=rows.reduce((n,h)=>n+need(statutoryAt(c,run.entityBooks,1,h.month)).required,0)/rows.length;
    expect(need(mine[0]).capital).toBeCloseTo(capital,-1);
-   expect(need(need(mine[0]).raroc)).toBeCloseTo(net/rows.length*12/capital,4);
+   expect(need(own.raroc)).toBeCloseTo(net/rows.length*12/capital,4);expect(need(x.raroc)).toBeCloseTo(x.net/rows.length*12/capital,4);
   }
   for(const scope of ['consolidated','bank','company','parent'] as const)engine.statements(run,{scope});
   // The parent carries its company at its own equity, and nobody’s tax return has another’s losses.

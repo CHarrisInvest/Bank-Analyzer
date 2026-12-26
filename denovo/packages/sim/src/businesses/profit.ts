@@ -531,7 +531,9 @@ export function capture(
     if(!h||h.month!==month)continue;
     fillCommunity(c,s,f,d.id,h);
     alm.rwa-=h.rwa;
-    f.ftp-=round(carried(h.book.filter(x=>!x.late))*(match.curve(f.months)+c.config.profit.optionLoan)/12);
+    // The right to repay early is charged on loans alone: a share of a fund and a deposit run to their end.
+    const live=h.book.filter(x=>!x.late);
+    f.ftp-=round((carried(live)*match.curve(f.months)+carried(live,'loan')*c.config.profit.optionLoan)/12);
   }
   // The bank's side of a processor's charge: income for people and platform it shares, and their part of its shared costs.
   for(const d of s.entityBooks?.dataServices??[]){
@@ -772,6 +774,9 @@ export function capture(
       f.payout=h.payout;f.platform=h.cost;f.balance=h.inventory;f.rwa=h.rwa;
       if(f.line===bankingLine)f.deduction=statutory(c,h.book);
     }
+    // An office of the bank's for swaps or securitizations: its people are its own, and its deals stand on the bank's row.
+    const office=(s.entityBooks?.swaps?.find(d=>d.id===x.scope)??s.entityBooks?.trusts?.find(d=>d.id===x.scope))?.history.at(-1);
+    if(office?.month===month)f.fte=office.seats;
     const community=s.entityBooks?.communities?.find(d=>d.id===x.scope)?.history.at(-1);
     if(community?.month===month)fillCommunity(c,s,f,x.scope,community);
     const closings=s.entityBooks?.titleCompanies?.find(d=>d.id===x.scope)?.history.at(-1);
@@ -780,12 +785,12 @@ export function capture(
       f.fte=s.businesses.cases.find(b=>b.id===x.scope)?.terms.route.mode!=='partner'&&(closings.live||closings.ending)?closings.seats:0;f.transactions=closings.closed[0]+closings.closed[1];
       f.platform=closings.cost;f.payout=closings.partner;
     }
-    const company=statutoryAt(c,s.entityBooks,x.scope,month),insurer=s.entityBooks?.insurers?.find(d=>d.id===x.scope),office=insurer?.history.at(-1);
+    const company=statutoryAt(c,s.entityBooks,x.scope,month),insurer=s.entityBooks?.insurers?.find(d=>d.id===x.scope),written=insurer?.history.at(-1);
     if(company){
       f.deduction=company.required;
-      if(office?.month===month){
-        f.fte=insurerTeam(c,s.businesses.cases.find(b=>b.id===x.scope)?.terms.route.mode==='partner',office.officers,office.seats,office.month>(insurer?.exit??Infinity)).reduce((n,v)=>n+v,0);
-        f.platform=office.cost;
+      if(written?.month===month){
+        f.fte=insurerTeam(c,s.businesses.cases.find(b=>b.id===x.scope)?.terms.route.mode==='partner',written.officers,written.seats,written.month>(insurer?.exit??Infinity)).reduce((n,v)=>n+v,0);
+        f.platform=written.cost;
       }
       // The agency's own row keeps what the insurer paid it; the group's total does not.
       const {commission}=commissions({pending:[],children:[],insurers:s.entityBooks?.insurers?.filter(d=>d.id===x.scope)??[]},month);
@@ -954,21 +959,41 @@ function assignPeople(group: Fact[], count: number, weight: (r: Fact) => number)
 }
 export const revenue = (r: Fact) =>
   r.interestIncome - r.interestExpense + r.noninterestIncome + r.securitiesGains + r.ftp;
+const works = (f: Fact | undefined) => !!f && (f.fte > 0 || f.transactions > 0 || f.accounts > 0 || f.originations > 0 || f.platform > 0);
+/**
+ * Shares the bank's common costs over its lines, and over every company of the group at work, whoever owns it (9.17.9; the owner's
+ * checklist for Stage 34, C5): a company weighs each pool by its own people and work, and the row of its line at the bank carries the
+ * share. The company's own row takes none: its books, cash, tax and capital are its own.
+ */
 export function allocate(rows: Fact[], method: Method) {
   // Own a single copy per sensitivity. Tax and offset allocation finish on it.
   const out = rows.map((f) => ({ ...f, allocated: 0, overhead: 0, taxShare: 0, pretax: 0, net: 0 }));
   const units = out.filter((f) => f.entity === 1 && !['tax', 'legacy', 'shared'].includes(f.line));
   // Keep the shared-cost debit on the bank's distribution row so the
   // offset stays within one return. Use subsidiary activity only as weights.
-  const dealer=out.find(r=>r.line==='brokerDealer'&&r.entity>2&&r.platform);
-  const drivers=dealer?units.map(r=>r.line==='brokerDealer'&&r.product.startsWith('referrals.')?dealer:r):units;
+  const beside = new Map<(typeof out)[number], Fact>();
+  for (const company of rows) {
+    if (company.entity <= 2 || !company.product.startsWith('business.')) continue;
+    const id = company.product.slice('business'.length);
+    let carrier = units.find((r) => r.line === company.line && r.product.endsWith(id));
+    if (!works(company) && !works(carrier)) continue;
+    if (!carrier) {
+      carrier = { ...fact(company.line, company.product), allocated: 0, overhead: 0, taxShare: 0, pretax: 0, net: 0 };
+      out.push(carrier);
+      units.push(carrier);
+    }
+    beside.set(carrier, company);
+  }
+  // The bank's desks share one platform, each user counted once: a company is one user of it, whatever its systems cost.
+  const weigh = (r: Fact, d: Driver) => (d === 'overhead' ? Math.max(0, method === 'rwa' ? r.rwa : revenue(r)) : r[d]);
+  const weight = (r: (typeof out)[number], d: Driver) => {
+    const company = beside.get(r);
+    return weigh(r, d) + (company ? (d === 'platform' ? Math.min(1, company.platform) : weigh(company, d)) : 0);
+  };
   for (const pool of out) {
     const d = pool.driver;
     if (!d) continue;
-    const shares = split(
-      pool.noninterestExpense,
-      drivers.map((r) => (d === 'overhead' ? Math.max(0, method === 'rwa' ? r.rwa : revenue(r)) : r[d])),
-    );
+    const shares = split(pool.noninterestExpense, units.map((r) => weight(r, d)));
     shares.forEach((amount, i) => {
       const f = units[i];
       if (!f) return;

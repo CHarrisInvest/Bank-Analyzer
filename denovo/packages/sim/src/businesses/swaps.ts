@@ -22,6 +22,7 @@ import {safe} from './settle';
 import {workingCopy} from '../corporate/books';
 import {LATE} from '../kernels/loan-grid';
 import {trustCash} from './securitization';
+import {takenBack} from './who-decides';
 import {inventory,registration,marks,servicePair,openPair,renewLeg,type Book,type Observation,type Pair,type Volume} from './swap-book';
 
 type Policy=NonNullable<SwapOrder['policy']>;
@@ -42,6 +43,30 @@ export function swapDesk(b:BusinessCase,paid:number,mode:Policy['mode'],c:Catalo
  if(!b.terms.swap)throw Error('Missing swap agreement');
  return {id:b.id,paid,expires:b.terms.swap.expires,seats:0,book:{pairs:[],recoveries:[],arrears:0},
   policy:{mode,fee:c.config.swaps.study.fees[1],utilization:1,review:true,override:false},history:[]};
+}
+/** How much of its room the desk may fill: by hand the player's share; by a rule less while something it holds is impaired, and for a department head never over the house's. */
+function paceOf(c:Catalog,p:Policy,impaired:boolean){
+ const q=c.config.swaps,most=impaired?Math.min(q.watch,p.utilization):p.utilization;
+ return p.mode==='manual'||p.override?p.utilization:Math.min(most,p.mode==='delegated'?q.policy:1);
+}
+const impairedBy=(prior:Close|undefined,book:Book)=>!!prior?.loss||book.pairs.some(x=>x.detached||!x.hedge);
+const feeOf=(c:Catalog,p:Policy)=>p.mode==='delegated'&&!p.override?Math.max(c.config.swaps.study.fees[1],p.fee):p.fee;
+/** Its terms once `mode` decides (`who-decides.ts`). Taken back by hand it keeps the pace, the fee and the review in force. A month's exception is no standing term. */
+export function handedTo(c:Catalog,_s:unknown,d:Pick<Desk,'policy'|'history'>,mode:Policy['mode'],terms?:Policy):Policy{
+ const h=d.history.findLast(x=>!x.policy.override),was=terms??h?.policy??d.policy;
+ if(!h||mode!=='manual'||was.mode==='manual')return {...was,mode};
+ const prior=d.history[d.history.indexOf(h)-1],ran={...was,mode:h.policy.mode};
+ return {...was,mode,utilization:paceOf(c,ran,impairedBy(prior,prior?.book??{pairs:[],recoveries:[],arrears:0})),fee:feeOf(c,ran),review:was.review||h.review};
+}
+/** What the coming month runs on: the order signed for it, as the hand has it where staffing was taken back this month, or its standing terms. */
+const signedTerms=(c:Catalog,s:GameState,d:Desk)=>{const p=d.pending?.policy;return !p?d.policy:p.mode!=='manual'&&takenBack(s)?handedTo(c,s,d,'manual',p):p;};
+/** What stops its intake at the lock: no review, weak compliance, an incident, or a bill or a dealer's call unpaid. */
+const finding=(c:Catalog,s:GameState,d:Desk,p:Policy)=>{const prior=d.history.at(-1);return !(p.review||p.mode==='delegated'&&!p.override)||!s.compliance.strength.every(x=>x>=c.config.service.compliance)||interrupted(s, d.id)||
+ !!prior?.unpaid||!!prior?.gap||!!d.book.arrears;};
+/** The same asked as an order is signed, with what is signed beside it. */
+export function wouldStop(c:Catalog,s:GameState,id:number){
+ const d=s.entityBooks?.swaps?.find(x=>x.id===id);
+ return !!d&&d.completed===undefined&&(finding(c,s,d,signedTerms(c,s,d))||s.meta.monthIndex>=(d.pending?.renew?.expires??d.expires));
 }
 function agreement(s:GameState,d:Desk){
  const b=s.businesses.cases.find(x=>x.id===d.id);
@@ -89,10 +114,8 @@ export function lockSwaps(c:Catalog,s:GameState){
   const policy=o?.policy??d.policy;
   if(!policy.override)d.policy=policy;
   const {mode,override}=policy,automatic=mode!=='manual'&&!override;
-  const review=policy.review||automatic&&mode==='delegated';
-  const finding=!review||!s.compliance.strength.every(x=>x>=c.config.service.compliance)||interrupted(s, d.id)||
-   !!prior?.unpaid||!!prior?.gap||!!d.book.arrears;
-  if(b.status==='effective'&&(finding||month>=d.expires)){
+  const review=policy.review||automatic&&mode==='delegated',found=finding(c,s,d,policy);
+  if(b.status==='effective'&&(found||month>=d.expires)){
    b.status='suspended';log(s,b,'Intake suspended. Resolve monitoring, cash and term findings before explicit restart.',true);
   }
   if(!d.seats&&b.status==='effective'&&!decisionsOf(s).staffing.hiringFreeze){
@@ -102,9 +125,7 @@ export function lockSwaps(c:Catalog,s:GameState){
   const seats=d.seats,ramp='rampMonths' in route?Math.min(1,(month-d.paid)/route.rampMonths):1;
   const tech=Number(technologyEffects(c,s.technology).lenders[Number(c.loanFamily[c.loans.findIndex(l=>l.id==='ci_line')])]);
   const physical=Math.floor(seats*q.capacity*tech*ramp);
-  const impaired=!!prior?.loss||d.book.pairs.some(x=>x.detached||!x.hedge);
-  const stressLimit=impaired?Math.min(q.watch,policy.utilization):policy.utilization;
-  const pace=automatic?Math.min(stressLimit,mode==='delegated'?q.policy:1):policy.utilization;
+  const impaired=impairedBy(prior,d.book),pace=paceOf(c,policy,impaired);
   const repair=!!o?.replace&&['suspended','runoff'].includes(b.status)&&o.replace.dealer.reset===1;
   const reason=b.status!=='effective'&&!repair?b.status:!documented(t)?'Documentation':!seats?'Hiring':
    s.runs.player.months?'Funding interruption':!s.bank.capital?.wellCapitalized?'Capital':'';
@@ -112,9 +133,9 @@ export function lockSwaps(c:Catalog,s:GameState){
   const live=d.exit===undefined||!!d.book.pairs.length||!!d.book.recoveries.length;
   const payroll=seats*q.staff*(live?1:2);
   const cost=payroll+(live?q.platform+(review?q.review:0):seats?q.platform*c.config.profit.terminationMonths:0)+q.monitor*d.book.pairs.length+Math.floor(d.book.pairs.length/q.span)*q.step;
-  d.plan={month,cleared:[],seats,policy,review,finding,physical,capacity,slots,reason,cost,payroll,paid:0,unpaid:0,expires:d.expires,...(o?{order:o}:{})};
+  d.plan={month,cleared:[],seats,policy,review,finding:found,physical,capacity,slots,reason,cost,payroll,paid:0,unpaid:0,expires:d.expires,...(o?{order:o}:{})};
   if(!live)d.seats=0;
-  if(o||prior?.capacity!==capacity||mode!==prior?.policy.mode||prior?.finding!==finding){
+  if(o||prior?.capacity!==capacity||mode!==prior?.policy.mode||prior?.finding!==found){
    s.changes.push({month,area:'corporate',mode:override?'manual':mode,kind:'action',control:'business.swaps.'+d.id,
     to:(reason||(impaired?'Open exposure':'Staff and policy'))+' capacity '+capacity+' cents, review '+review,unit:'text'});
   }
@@ -183,8 +204,7 @@ export function execute(c:Catalog,p:Plan,tape:Tape,t:SwapMandate,share:number,op
  }
  const gap=required-margin;
  book.arrears=Math.max(0,margin-available);
- const ask=dealerSpread(c,tape.assets),fees=p.policy.mode==='delegated'&&!p.policy.override?
-  Math.max(q.study.fees[1],p.policy.fee):p.policy.fee;
+ const ask=dealerSpread(c,tape.assets),fees=feeOf(c,p.policy);
  const volume:Volume={month:m,gross:0,special:0};
  let signed=0,fee=0,partner=0,execution=0,queue=0;
  const refusals:{loan:number;reason:string}[]=[];
@@ -312,7 +332,9 @@ export function settleSwaps(c:Catalog,s:GameState,regional:RegionalModel|null,ha
  const failed=new Set(ds.flatMap(d=>d.history.at(-1)?.tape.failed??[]));
  const names=new Set(ds.flatMap(d=>d.book.pairs.flatMap(x=>x.hedge?[x.hedge.party]:[])));
  const risk=q.dealerDefault*Math.min(q.stress,saleMarketOf(c,s.macro).stress);
- for(const name of names)if(draw&&draw()<risk)failed.add(name);
+ // One that is down already as another line's supplier has had its failure: it is drawn for, so that no other name's draw moves, and stands.
+ const down=new Set((s.shocks?.suppliers??[]).filter(x=>x.month<=m&&m<x.until).map(x=>x.name));
+ for(const name of names)if(draw&&draw()<risk&&!down.has(name))failed.add(name);
  const events=creditEvents(s,ds,hazards,failed,customerDraw);
  const booking=ds.some(d=>d.plan?.order?.tickets||d.plan?.order?.replace);
  const current=booking?existingRisk(c,s,ds,events):new Map<number,SwapPositions>();

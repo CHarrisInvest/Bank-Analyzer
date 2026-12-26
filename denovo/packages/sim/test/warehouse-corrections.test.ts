@@ -130,7 +130,9 @@ it('rejects changed lock and capacity even with a refreshed input check and no c
   // 2026-12-25, Stage 34, repairs 1 and 2 (the reserve on loans one payment behind, all the interest a borrower owes): was 689499424; with repair 1 alone
   // 689621824. The bank has $4,973 more cash by month 20: interest that borrowers behind on their loans now pay when they catch up, and a little less tax
   // on what it sets aside for losses.
-  expect(u.cash).toBe(689996764);
+  // 2026-12-26, Stage 34, on the owner’s word: the other banks’ fees now follow their own volume and not their size, so they spend and compete a little
+  // differently. Was 689996764.
+  expect(u.cash).toBe(690234401);
   for (const field of ['cash', 'capital', 'leverage', 'cet1', 'total', 'aggregate', 'single'] as const) {
     const v = u[field];
     u[field] = field === 'cash' ? 0 : v + 1;
@@ -156,11 +158,13 @@ it('rejects changed lock and capacity even with a refreshed input check and no c
 // 2026-12-25, Stage 34, repairs 1 and 2 (the reserve on loans one payment behind, all the interest a borrower owes): was 1320611885 [134922015,
 // 137907857], 51502227 [134569687, 134569687], 1227239582 [159794253, 162451960], 1219061192 [114485766, 117300348]; with repair 1 alone 1320611761
 // [134920896, 137906745], 51501944 [134568545, 134568545], 1227239371 [159791483, 162449164], 1219061031 [114486140, 117300694].
+// 2026-12-26, Stage 34, on the owner’s word: the other banks’ fees now follow their own volume and not their size, so they spend and compete a little
+// differently. Was 1320611877, 51501958, 1227240224, 1219066624, 134914439, 137907703, 134568622, 159789975, 162456982, 114514766, 117324156.
 it.each([
-  { replace: false, competing: false, retain: true, stock: 13, peak: 1320611877, losses: [134914439, 137907703] },
-  { replace: false, competing: false, retain: false, stock: 0, peak: 51501958, losses: [134568622, 134568622] },
-  { replace: true, competing: false, retain: true, stock: 12, peak: 1227240224, losses: [159789975, 162456982] },
-  { replace: true, competing: true, retain: true, stock: 12, peak: 1219066624, losses: [114514766, 117324156] }
+  { replace: false, competing: false, retain: true, stock: 13, peak: 1320611970, losses: [134915321, 137908689] },
+  { replace: false, competing: false, retain: false, stock: 0, peak: 51502000, losses: [134568205, 134568205] },
+  { replace: true, competing: false, retain: true, stock: 12, peak: 1227240310, losses: [159788803, 162455907] },
+  { replace: true, competing: true, retain: true, stock: 12, peak: 1219066692, losses: [114513702, 117323159] }
 ])('ties actual installation, replacement $replace, competing $competing, retain $retain', args => {
   const x = installed(args.replace, args.competing, args.retain);
   expect(x.peak).toBe(args.peak);

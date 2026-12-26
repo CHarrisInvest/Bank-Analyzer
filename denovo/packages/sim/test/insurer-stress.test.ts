@@ -85,6 +85,19 @@ describe('its state takes a company over (D2; the owner, 24 December 2026)',()=>
   expect(b.allowed(s,b.launch(s,terms))).toBe(true);
   spoil(s,x=>{need(desk(x).history.at(-1)).estate=0;});spoil(s,x=>{delete need(desk(x).history.at(-1)).estate;});spoil(s,x=>{desk(x).completed=need(desk(x).completed)-1;});
  });
+ it('stands in the group with all it lacks from the takeover to the hand-over, once, and the bank never knows of it',()=>{
+  // 2026-12-25, Stage 34 (U4; item 42): the rule of 9.29.40 is kept. Beside a group the storm did not strike, the parent is worth less by just what its insurer is, whatever sign that has.
+  const s=struck(opened,edge()+4),twin=open();play(twin);
+  const worth=(x:GameState)=>0-c.chart.leaves.reduce((v,a)=>a.class==='equity'?v+Number(need(child(x).ledger.periods.at(-1)).closing[a.leaf]):v,0),group=(x:GameState)=>Number(engine.statements(x,{scope:'consolidated'}).balance.totalEquity);
+  let months=0,under=0;
+  while(desk(s).completed===undefined){
+   if(months++>60)throw Error('Never handed over');
+   expect(group(s)-group(twin)).toBe(worth(s)-worth(twin));expect(s.bank.ledger.balances).toEqual(twin.bank.ledger.balances);
+   if(worth(s)<0)under++;play(s);play(twin);
+  }
+  // Wound up, nothing of it is left but what its tax return is owed for.
+  expect(months).toBeGreaterThan(2);expect(under).toBeGreaterThan(0);expect(group(s)-group(twin)).toBe(worth(s)-worth(twin));expect(worth(s)).toBe(0);
+ });
  it('hands over, by hand: what it owes less what it has is no income of its tax return, and the bank never paid a cent of it',()=>{
   const s=struck(opened,40*M),twin=open();play(twin);
   const same=(x:GameState,y:GameState)=>{expect(x.bank.ledger.balances).toEqual(y.bank.ledger.balances);expect(x.bank.capital).toEqual(y.bank.capital);expect(x.incidents).toEqual(y.incidents);expect(x.bank.loans.allowance).toEqual(y.bank.loans.allowance);};

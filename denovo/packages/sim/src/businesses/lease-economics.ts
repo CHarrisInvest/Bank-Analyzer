@@ -165,11 +165,12 @@ export function leaseQuote(c: Catalog, s: GameState, b: BusinessCase, d: LeaseDe
   const exposureMonths = d?.history.slice(-12).reduce((sum, x) => sum + x.stock, 0) ?? 0;
   const companyRate = exposureMonths ? (fees * 12) / exposureMonths : 0;
   const methods = (['revenue', 'rwa'] as const).map((method) => {
-    const f = archive
-      ? allocate(unpack(c, archive), method).find(
-          (x) => x.entity === owner && x.product === 'business.' + b.id,
-        )
-      : null;
+    const split = archive ? allocate(unpack(c, archive), method).filter((x) => x.product === 'business.' + b.id) : [];
+    const own = split.find((x) => x.entity === owner), carried = owner === 1 ? undefined : split.find((x) => x.entity === 1);
+    // A company's share of the bank's common costs stands on the bank's row of its line.
+    const f = own && carried
+      ? { ...own, allocated: carried.allocated, overhead: carried.overhead, pretax: own.pretax + carried.pretax, taxShare: carried.taxShare, net: own.net + carried.net }
+      : own ?? null;
     const inputs = {
       ...model,
       ticket: t.ticket,

@@ -85,14 +85,16 @@ const at=(code:string)=>leafOf(engine.catalog.chart,code);
 // 2026-12-25, Stage 33: the loan origination provider fails in this seed's first month: $10,000, and customers put out. Before: -494012, 100011943, 11474116, 12572036, 603908, 494012, 218703, -100011943, 13408139, -13408139.
 it('posts actual sale, ACL, retained, next secured and overlapping monthly distributions',()=>{
  const s=openDesk(),a=issue(s,ticket(s)),sale=need(a.placed).result;
- expect(sale).toMatchObject({proceeds:11455428,cost:100011924,gain:-493208,basis:12551551});
+ // 2026-12-26, Stage 34, on the owner’s word: a borrower who catches up now pays all the interest missed, to a pool that was sold as to the bank. Was
+ // -493208, 11455428, 602915, 493208, 11455428.
+ expect(sale).toMatchObject({proceeds:11457019,cost:100011924,gain:-491528,basis:12551551});
  const ledger=s.bank.ledger,record=need(ledger.periods.at(-1));
- expect(record.closing[at('1340')]).toBe(602915);
- expect(record.activity[at('7185')]).toBe(493208);
+ expect(record.closing[at('1340')]).toBe(603004);
+ expect(record.activity[at('7185')]).toBe(491528);
  expect(record.closing[at('2235')]).toBe(0);
  const entries=ledger.journal.filter(x=>x.period===17&&x.lines.some(y=>y.dims?.line==='business.1'));
  const sum=(source:string,code:string)=>entries.filter(x=>x.source===source).flatMap(x=>x.lines).reduce((n,l)=>l.account===at(code)?n+l.amount:n,0);
- expect(sum('trust.sale',engine.catalog.roles.cash)).toBe(11455428);
+ expect(sum('trust.sale',engine.catalog.roles.cash)).toBe(11457019);
  // 2026-12-25, Stage 34, repairs 1 and 2 (the reserve on loans one payment behind, all the interest a borrower owes): was 218336; repair 1 alone moves
  // it.
  expect(sum('loans.provision',engine.catalog.roles.allowance)).toBe(221711);
@@ -322,12 +324,18 @@ it('reconstructs annual contribution from gross retained cash, checks adjacent c
  expect(refused.attainable).toBe(0);
  expect(refused.binding).toContain('Rated cash shortfall');
  expect(refused.attempt.proceeds).toBe(0);
- expect(x.points.filter(p=>Math.abs(p.amount-3e10)<2).map(p=>p.net)).toEqual([-806111513,-806111514,-826511514]);
+ // 2026-12-26, Stage 34, on the owner’s word: a borrower who catches up now pays all the interest missed, to a pool that was sold as to the bank. Was
+ // -806111513, -806111514, -826511514.
+ expect(x.points.filter(p=>Math.abs(p.amount-3e10)<2).map(p=>p.net)).toEqual([-788877664,-788877664,-809277665]);
  // Outside the frozen study, an invented higher coupon exercises both reversals.
- const high=economics(q,'mortgage',.0935,1,r);
- expect(high.crossings.map(a=>[a.lo.amount,a.hi.amount,a.lo.net,a.hi.net])).toEqual([
-  [28469059870,28469059871,-1,0],[30000000000,30000000001,11278534,-9121467],[31238141308,31238141309,-1,0]]);
- for(const a of high.crossings){
+ // 2026-12-26, Stage 34, on the owner’s word: a borrower who catches up now pays all the interest missed, so at 9.35% the sale crosses once and reverses
+ // nowhere; 9.30%, a case set beside it, shows both reversals. Was the crossings [28469059870,28469059871,-1,0],
+ // [30000000000,30000000001,11278534,-9121467], [31238141308,31238141309,-1,0].
+ const high=economics(q,'mortgage',.0935,1,r),both=economics(q,'mortgage',.093,1,r);
+ expect(high.crossings.map(a=>[a.lo.amount,a.hi.amount,a.lo.net,a.hi.net])).toEqual([[25946741359,25946741360,-3,2]]);
+ expect(both.crossings.map(a=>[a.lo.amount,a.hi.amount,a.lo.net,a.hi.net])).toEqual([
+  [28562321609,28562321610,-1,1],[30000000000,30000000001,10556880,-9843121],[31340473789,31340473790,-3,0]]);
+ for(const a of [...high.crossings,...both.crossings]){
   expect(a.attainable).toBe(false);
   for(const p of [a.lo,a.hi]){
    const desks=Math.ceil(p.amount/3e10);

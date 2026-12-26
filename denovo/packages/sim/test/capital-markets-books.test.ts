@@ -192,10 +192,9 @@ describe('inventory of the holding company’s dealer',()=>{
   expect(owed).toBeGreaterThan(0);
   expect(view().distributionCeiling).toBe(kept);
   const order=(action:'distribute'|'advance',amount:number)=>({entityOrders:[{id:1,month:s.meta.monthIndex,action,amount}]});
-  const over=x.engine.load(x.engine.save(s)),lent=x.engine.load(x.engine.save(s));
-  x.sign(over,order('distribute',kept+1));x.play(over);
-  expect(need(child(over).history.at(-1)).order).toBeNull();
-  expect(over.businesses.events.at(-1)?.message).toContain('Trapped cash or deficit');
+  const lent=x.engine.load(x.engine.save(s));
+  // 2026-12-25, Stage 34 (U4): what is signed is what settles. A cent over was accepted until then, and refused at 11a.
+  expect(x.engine.submitDecisions({...s},order('distribute',kept+1)).ok).toBe(false);
   // The tax it still owes, between two quarters' payments, is no part of what it pledges.
   expect(s.meta.monthIndex%3).not.toBe(0);
   x.sign(lent,order('advance',10000000));x.play(lent);
