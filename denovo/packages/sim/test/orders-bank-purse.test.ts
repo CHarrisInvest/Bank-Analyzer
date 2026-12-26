@@ -72,3 +72,14 @@ it('at a quarter’s end is what the bank’s books hold once its tax is paid, t
  expect(said(room-1).ok).toBe(true);
  expect(said(room+1)).toMatchObject({ok:false,issues:[{control:'entityOrders',reason:'Bank liquidity floor'}]});
 });
+it('at a quarter’s end is its cash once the tax is paid, to the last cent, where the floor asks nothing',()=>{
+ const s=b.opening(),[id]=b.authorize(s,lineOf('swapOffice')),at=need(id),left=100_000_000;
+ while(s.meta.monthIndex%3!==0)b.play(s);
+ s.settings.liquidityLimits={...s.settings.liquidityLimits,liquidity:0};
+ // It owes all but a million dollars of its free cash in tax, in its books and on its return.
+ const owes=cents(owned(s)-left);expect(s.bank.tax.payable).toBe(0);
+ post(b.c.chart,s.bank.ledger,{period:s.meta.monthIndex as MonthIndex,phase:'tax',source:'tax.current',lines:[debit(roles.currentTax,owes),credit(roles.taxesPayable,owes)]});s.bank.tax.payable=owes;s.bank.tax.federalUnpaid+=owes;
+ const said=(amount:number)=>engine.submitDecisions(structuredClone(s),b.batch(s,[at,'capitalize',amount]));
+ expect(said(left).ok).toBe(true);
+ expect(said(left+1)).toMatchObject({ok:false,issues:[{control:'entityOrders',reason:'Cash reserved or insufficient'}]});
+});

@@ -14092,7 +14092,7 @@ passed the version to be committed, on Stage 33 as it stands.
 
 Row 34 of 9.P1 but for its [first part](#2026-12-26--phase-9-stage-34-part-1--four-repairs-of-losses-and-capital), as the stage's
 follow-up commit (9.34.8), in the [Phase 9 run](STATUS.md#phase-9-run-stages-2636). Built in five units by four sessions and joined.
-[Decisions 9.34.24–95](OWNER_DECISIONS.md#phase-9-stage-34-the-rest--industry-and-group-reconciliation).
+[Decisions 9.34.24–96](OWNER_DECISIONS.md#phase-9-stage-34-the-rest--industry-and-group-reconciliation).
 [Worked figures and evidence](../../denovo/README.md#industry-and-group-reconciliation). Judgment figures are in
 `config/data/industry/businesses.json`, frozen before any game with them was played.
 
@@ -14132,7 +14132,8 @@ and capital PASS; orders, exits and saves FAIL on one inherited fault, a restart
 five kinds of line. Round 1 made one list of bars for the signature and the lock, found two more lines that had needed it, and names the floor
 on liquid assets where that is why an order is refused. The recheck passed but for tax on a company's setup at a quarter's end. The 20-year game
 then stopped: an agency suspended by an examiners' report in the middle of a month of renewals, a fault older than the stage. Round 2 of 2 mends
-it, and plays 41 lines through such a month. Its second half (tax at a quarter's end, the trust add-ons): To be filled by the coordinator.
+it, and plays 41 lines through such a month. It takes tax due at a
+quarter's end from liquid assets too, and asks an add-on's restart the bars of the desk it is part of (9.34.96). The recheck passed.
 **One group under every shock:** seven, each for a month beside a twin and then all in one month, every entry traced to its cause. Four games of 20 years: To be filled by the coordinator.
 Final verdict: To be filled by the coordinator.
 

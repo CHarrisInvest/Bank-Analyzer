@@ -883,10 +883,11 @@ Added by Stage 34, the rest:
 119. Stage 35 has these to show: a company's `distributionBar`, `waiting` and `support`; the other banks' businesses, how many start and close and whose clients they win (`engine.industryBusinesses`), which no alert tells; a promised payment that found too little room; and the reason an order is refused as it is signed (`reason` of an issue), which no screen shows. How hard banks compete with a wealth desk in the player's counties drifts up where there are many offices, by an older rule. Safe: every figure is in the books and the read models. Closed by its screens and browser tests.
 120. A bank with nine lines at work passes the budgets of speed. On the supplied data at month 60 a forecast of 24 months takes 485 ms and a month 1,822 ms, where a stage allows 225 and 2,250 and the budgets are 150 and 1,500, held on the standard bank, which opens no line. Stage 34 is not the cause: part 1 took 475 and 1,831, and Stage 33 took 313 at month 30 with four to six lines where the stage takes 297. The save is 28.0 MB of 40. Safe: the owner accepts it unless it can be made faster with the game the same to the last bit (9.34.94), and no budget is changed. Stage 36. Closed by the owner's answer there whether `game.json` or the acceptance check should say so, or by a faster engine.
 121. Two rules for the owner, later. The last money of a company that has wound down waits while its parent is restricted or its bank short of capital (9.34.80): in one game $65,291 of an agency's waited some 43 months, until the bank failed, though money going up would help the parent. And a group of nine lines loses its financial holding company standing after some six years, by month 84 on all three seeds played, which suspends its insurer and its agency. Safe: the money stays on the group's books, the screens will say why, and each rule is as written. Phase 12, unless the owner says so sooner. Closed by the owner's answer to each.
+122. An add-on's renewal signed first, and its desk told to close after in the same month, are both accepted, and the renewal lapses at the lock (9.34.96 bars it for a restart alone). Safe: no money moves, and the add-on stops with its desk as it would have. Phase 12, with item 118. Closed by the same bar for a renewal, or by a reason why it differs.
 
 #### Stage 34, the rest handoff
 
-**Stage 34, the rest, 26 December 2026.** The other banks earn fees on businesses with clients, people, starts and ends; the group has one rule for common costs, orders, restarts, tax, exits and who decides; its totals hold every late loan; and its owned companies stand in capital and rate risk. [Decisions 9.34.24–95](OWNER_DECISIONS.md#phase-9-stage-34-the-rest--industry-and-group-reconciliation), the [log entry](24_design_decisions_and_realism_notes.md#2026-12-26--phase-9-stage-34-the-rest--industry-and-group-reconciliation) and the [worked figures and measurements](../../denovo/README.md#industry-and-group-reconciliation). Run `pnpm sim:run --industry-lines-example`. Save 118, rule 61, industry businesses schema 1, no migration, no new account. The standard game's two pins are set a second time in the stage, on the owner's word (9.34.24). Nothing was merged into `de-novo` or `main`, or deployed. Items 112–121 are new, so the next stage's start at 122. **The run ends here (9.34.10): Stage 35 is not begun without a new word from the owner.**
+**Stage 34, the rest, 26 December 2026.** The other banks earn fees on businesses with clients, people, starts and ends; the group has one rule for common costs, orders, restarts, tax, exits and who decides; its totals hold every late loan; and its owned companies stand in capital and rate risk. [Decisions 9.34.24–96](OWNER_DECISIONS.md#phase-9-stage-34-the-rest--industry-and-group-reconciliation), the [log entry](24_design_decisions_and_realism_notes.md#2026-12-26--phase-9-stage-34-the-rest--industry-and-group-reconciliation) and the [worked figures and measurements](../../denovo/README.md#industry-and-group-reconciliation). Run `pnpm sim:run --industry-lines-example`. Save 118, rule 61, industry businesses schema 1, no migration, no new account. The standard game's two pins are set a second time in the stage, on the owner's word (9.34.24). Nothing was merged into `de-novo` or `main`, or deployed. Items 112–122 are new, so the next stage's start at 123. **The run ends here (9.34.10): Stage 35 is not begun without a new word from the owner.**
 
 Preserve:
 
@@ -916,7 +917,7 @@ Found the hard way in Stage 34 (for `CLAUDE.md` §8.7 when the owner next edits 
 
 **For Stage 36 (acceptance).** Item 120. The studies of items 32, 39, 52, 75 and 89 read beside supplied-data games, item 10, and the long histories.
 
-**For Phase 12.** Items 112–118; the shared rows of altered saves (28, 34, 40, 50, 53, 70, 77, 83, 90, 101, 110, 116); the figures of `businesses.json`; and the source checks the owner owes.
+**For Phase 12.** Items 112–118 and 122; the shared rows of altered saves (28, 34, 40, 50, 53, 70, 77, 83, 90, 101, 110, 116); the figures of `businesses.json`; and the source checks the owner owes.
 
 #### Stage 34, part 1 handoff
 
@@ -1571,7 +1572,7 @@ The first defaults to read:
 
 **The word to begin Stage 35** (dedicated screens). The run stopped after Stage 34, as you ordered (9.34.10). Nothing of Stage 35 is planned, briefed or opened.
 
-**Stage 34, the rest.** Defaults 9.34.34–90 and 95 are open to reconsideration.
+**Stage 34, the rest.** Defaults 9.34.34–90, 95 and 96 are open to reconsideration.
 
 *Answered on 25 and 26 December.* The other banks' businesses in every game and only where their reports show one; how clients choose among them; the desks' missed interest; tangible equity and Tier 2; promised payments on the credit lines; a swap dealer that fails once (9.34.24–32).
 

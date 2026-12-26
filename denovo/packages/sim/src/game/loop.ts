@@ -29,6 +29,7 @@ import { incomeTotals } from '../accounting/selectors';
 import { compactEntities, eliminate } from '../businesses/books';
 import { fundingProposal, purseOf, submitEntities, type Purse } from '../businesses/settle';
 import { handOver } from '../businesses/who-decides';
+import { asKnown } from '../businesses/insurer-policies';
 import { undone } from '../businesses/intake';
 import { businessProblem, compactBusinesses } from '../businesses/validation';
 import { businessView, projectedBusinesses } from '../businesses/selectors';
@@ -664,12 +665,13 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     const copy = structuredClone({ ...detached, bank:{...state.bank,finance:compactFinance(state.bank.finance,state.meta.monthIndex)}, regional: null, industry: null, markets: null, credit: { ...state.credit, area: null } });
     // Pending service commitments need the same frozen competitors as an
     // operating desk. Keep only the player's footprint in either projection.
+    // Made now, they are as large as the group's insurer knows them by now, as the month itself will make them.
     if(copy.entityBooks&&!copy.entityBooks.services&&copy.entityBooks.pending.some(o=>{
       const terms=copy.businesses.cases.find(x=>x.id===o.id)?.terms;
       return o.action==='commit'&&!terms?.titleCompany&&!terms?.syndication&&!terms?.swap&&!terms?.arranger&&!terms?.lease&&!terms?.mortgage&&!terms?.servicing&&terms?.line!=='sba';
     })&&state.industry&&industry&&markets){
       const current=state.industry;
-      copy.entityBooks.services={desks:[],markets:(copy.franchise?.counties??[]).flatMap(k=>countyPools(config.service,markets,industry,current,k))};
+      copy.entityBooks.services={desks:[],markets:(copy.franchise?.counties??[]).flatMap(k=>countyPools(config.service,markets,industry,current,k).map(p=>asKnown(catalog,copy,p)))};
     }
     const services=copy.entityBooks?.services;
     if(services && state.industry && industry && markets &&
