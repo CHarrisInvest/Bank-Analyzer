@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1348,
+  "sequence": 1349,
   "lock": {
     "id": "130ab93b2f18ab1f2b197e96e46d66fd035fe32b57210bdb3a0eebb4c19bdb4f",
     "started": "2026-12-26T06:13:20.031Z",
-    "heartbeat": "2026-12-26T21:10:01.017Z"
+    "heartbeat": "2026-12-26T21:16:17.519Z"
   },
   "base": "ee5d21300c7d468210b0f7e24fd8757e2674c3f3",
   "candidate": "24cf46573005fc2c31b66f14e4c217444d5c16d5",
@@ -6789,6 +6789,13 @@
       "sha256": "6a4f5931572d6ad30ce248b2fd23594f28254d26e56e0a2aa4051a2c6f347e38"
     },
     {
+      "path": "s35-E-review-3a.md",
+      "mode": "100644",
+      "blob": "067165fba7338b52766a3e4aa707710ea517ce8b",
+      "bytes": 11025,
+      "sha256": "900d4900177cdc0157d43206d69033be0c998f04a9e0c2d6d1651a8263b6f637"
+    },
+    {
       "path": "s35-E1-handoff.md",
       "mode": "100644",
       "blob": "488186d3b8845b5223f5f7ea9865525d56a456ec",
@@ -7789,7 +7796,8 @@
       "Recheck by reviewer 1 (figures and orders) after round 1, tree abe31b3b: PASS. All findings gone; 43 games, 151 launches and 3,240 random orders as the base commit; 412 bulk changes told as they then stand. New and not blocking: the team proposed for a payment service is one too many at exact hundreds of customers; one error without a test. Report: s35-AD-recheck-1-report.md. Given to B2b's builder in round 2.",
       "The last word by a fresh reviewer, tree abe31b3b: FAIL on three small faults, two of them new, both false words: (L1) an approved purchase is told as something of the bank's that is for sale; (L2) a launch's projection says that no order still to be signed is counted, under the ones it counts; and R1 of recheck 2 confirmed. No game moves (1,304 random orders, 216 months, 80 forecasts beside the base commit); 163 withdrawals exact; 17 lines open in the month told in catalog, projection and game. Four small ones. Report: s35-AD-lastword-report.md. In round 2.",
       "Recheck of round 2 by reviewer 2 (the use of it), tree cfdcf86a: PASS. The pay-in form does it with one payment in 35 of 35 cases by the engine and in play; a few small wordings do not block. Report: s35-AD-recheck-2b-report.md.",
-      "The last word again by the fresh reviewer on round 2, tree cfdcf86a: PASS. L1 to L6 and R1 gone; 738 random orders, 111 months and 41 forecasts as the base commit; seven deliberate errors caught; parts A to D may be committed as they stand once the chain has passed for that tree, which it has (run 51994371721). Report: s35-AD-lastword-2-report.md."
+      "The last word again by the fresh reviewer on round 2, tree cfdcf86a: PASS. L1 to L6 and R1 gone; 738 random orders, 111 months and 41 forecasts as the base commit; seven deliberate errors caught; parts A to D may be committed as they stand once the chain has passed for that tree, which it has (run 51994371721). Report: s35-AD-lastword-2-report.md.",
+      "Full review of part E, reviewer 3 (use, second half; tree 6f9154cd, insurer and title not yet in it): FAIL so far, 14 blocking findings. The gravest: a company that winds down and owes money can never finish and no page says so or offers the payment the engine takes; the rest are sentences or counts that are not true in some state. Report: s35-E-review-3a.md."
     ],
     "openItems": [
       "Every open item of STATUS with the destination written there; Stage 35: 13, 25, 44, 46, 57, 79, 91, 96, 100, 119 and the second half of 56; Stage 36: 120.",
@@ -7808,8 +7816,8 @@
     "ciCheck": null,
     "nextAction": "E9 part 2 (syndications, participations) from lane A; then join, suite. Reviews of part E run: reviewer 1 (side/rev-e1, figures and orders), 2 (side/rev-e2, first half), 3 (side/rev-e3, second half). Joined tree 673a6b97. The owner is asked whether E and F to H have two correction rounds of their own"
   },
-  "parent": "dea4f43e4ad37cbaeeb0ff3a3624bba6868722a1",
+  "parent": "a251fb6dc93da73c9c8b61d0d50b29bd864526a8",
   "event": "save",
-  "nonce": "6c577d30-31fe-4fd2-a311-a312c76164a1",
-  "recordedAt": "2026-12-26T21:10:01.017Z"
+  "nonce": "8ccff490-0f2d-4037-8fd8-d9e0fffcaf67",
+  "recordedAt": "2026-12-26T21:16:17.519Z"
 }
