@@ -93,7 +93,7 @@ export {
 } from './player';
 export { BUSINESS_MODELS, CHARTERS, newGameConfig, newGameConfigSchema, type BusinessModel, type Charter, type NewGameConfig } from './new-game';
 export { businessesUi, businessesUiSchema, type BusinessesUiConfig } from './businesses-ui';
-export { guidanceConfig, guidanceConfigSchema, type GuidanceConfig } from './guidance';
+export { fillText, guidanceConfig, guidanceConfigSchema, guidanceFrom, type GuidanceConfig, type GuidanceTopic } from './guidance';
 export {
   ECONOMIC_VOLATILITIES,
   MACRO_INPUTS,

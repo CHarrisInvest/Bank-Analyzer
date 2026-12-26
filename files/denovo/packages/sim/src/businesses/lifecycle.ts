@@ -24,6 +24,7 @@ import type { GameState } from '../game/state';
 import { currentConsent, deliberate, type Proposal } from '../governance/consent';
 import type { RegionalModel } from '../regional/model';
 import { exposure, isParent, powers, profile, schedule } from './powers';
+import { ANOTHER_MONTH, NOT_FILLED_IN, NOT_YET_OPEN, refused } from './refusals';
 
 export function proposal(catalog: Catalog, c: BusinessCase): Proposal {
   const p = profile(catalog, c.terms.line);
@@ -71,14 +72,28 @@ export function available(c: BusinessCase, action: Exclude<BusinessCommand['acti
   }
 }
 
+const NOT_THERE = 'The bank has no such business.';
+const PENDING = 'Another order for it is signed this month. Give this one next month.';
+const RUN_OUT = 'The agreement it rests on has run out, or runs out this month.';
+const STILL_STOPPED = 'What stopped it still stands, or would stop it again at once. Its page says what.';
+/** Why each order is not open to a business where it stands. */
+const NOT_NOW: Record<Exclude<BusinessCommand['action'], 'launch' | 'relicense' | 'convert' | 'offer'>, string> = {
+  cancel: 'It has opened already, or was refused or withdrawn. A business that has opened is closed instead.',
+  runoff: 'Only a business that is at work or stopped can be closed.',
+  renew: 'Only an approval that has run out can be renewed.',
+  restart: 'Only a business that has been stopped can be restarted.',
+};
+
 export function submitBusiness(catalog: Catalog, regional: RegionalModel | null, state: GameState, command: BusinessCommand): ValidationResult | null {
   const parsed = businessCommandSchema.safeParse(command);
-  const reject = (control = 'business'): ValidationResult => ({ ok: false, issues: [{ control, code: 'notAllowed' }] });
+  const reject = (reason: string, control = 'business') => refused(control, reason);
   const month = state.meta.monthIndex;
-  if (!parsed.success || parsed.data.month !== month || !state.decisions) return reject();
+  if (!parsed.success) return reject(NOT_FILLED_IN);
+  if (parsed.data.month !== month) return reject(ANOTHER_MONTH);
+  if (!state.decisions) return reject(NOT_YET_OPEN);
   // A company its state has taken over takes no more orders.
-  if(parsed.data.action!=='launch'&&seizedAt(state,parsed.data.id)!==undefined)return reject();
-  if(parsed.data.action==='relicense')return submitLicense(catalog,regional,state,parsed.data)?null:reject('business.license');
+  if(parsed.data.action!=='launch'&&seizedAt(state,parsed.data.id)!==undefined)return reject('Taken over by its state');
+  if(parsed.data.action==='relicense')return submitLicense(catalog,regional,state,parsed.data)?null:reject('A new license can be filed for once the old one has run out and the business has stopped for it, with papers that outlast the review, and not while another filing or order of it is open.','business.license');
   // Only a dated, non-binding proposal. Record the prior close, never a
   // fictional buyer or prospective cash. Keep ordinary intake and duties.
   if (parsed.data.action === 'offer') {
@@ -88,7 +103,10 @@ export function submitBusiness(catalog: Catalog, regional: RegionalModel | null,
       state.entityBooks?.titleCompanies?.find(d=>d.id===id)??
       state.entityBooks?.dataServices?.find(d=>d.id===id)??
       state.entityBooks?.services?.desks.find(d => d.id === id)??state.entityBooks?.syndications?.find(d=>d.id===id)??state.entityBooks?.underwriters?.find(d=>d.id===id)??state.entityBooks?.insurers?.find(d=>d.id===id)??state.entityBooks?.swaps?.find(d=>d.id===id)??state.entityBooks?.trusts?.find(d=>d.id===id)??state.entityBooks?.leases?.find(d=>d.id===id)??state.entityBooks?.sba?.find(d=>d.id===id)??state.mortgages?.find(d=>d.id===id)??state.entityBooks?.servicing?.find(d=>d.id===id))?.history.at(-1);
-    if (!prior || prior.pending || !available(prior, 'offer', month) || !h || h.month !== month - 1 || !h.stock) return reject();
+    if (!prior) return reject(NOT_THERE);
+    if (prior.pending) return reject(PENDING);
+    if (prior.offer?.month === month) return reject('A price has been asked for it this month already.');
+    if (!available(prior, 'offer', month) || !h || h.month !== month - 1 || !h.stock) return reject('There is nothing to sell: it is not at work, or it closed the last month without customers.');
     const offer = { month, share, askingCents, stock: h.stock, queue: h.queue, unpaid: h.unpaid };
     state.businesses = { ...state.businesses, cases: state.businesses.cases.map(b => b === prior ? { ...b, offer } : b) };
     return null;
@@ -97,21 +115,21 @@ export function submitBusiness(catalog: Catalog, regional: RegionalModel | null,
   const upgrade=parsed.data.action==='launch'?parsed.data.terms.merchant?.upgradeFrom:undefined;
   // A processor's renewal waits for a desk that goes on: a runoff, a conversion or an upgrade would end it the same month.
   const ending=conversion?.id??upgrade??(parsed.data.action==='runoff'?parsed.data.id:undefined);
-  if(ending!==undefined&&state.entityBooks?.services?.desks.find(d=>d.id===ending)?.merchant?.action==='renew')return reject();
+  if(ending!==undefined&&state.entityBooks?.services?.desks.find(d=>d.id===ending)?.merchant?.action==='renew')return reject('Its agreement with the card processor is being renewed this month. Close or convert it another month.');
   const priorDesk=state.businesses.cases.find(b=>b.id===(conversion?.id??upgrade));
   if(upgrade&&(parsed.data.action!=='launch'||!priorDesk||priorDesk.pending||priorDesk.status!=='effective'||
     state.entityBooks?.pending.some(o=>o.id===upgrade)||!state.entityBooks?.services?.desks.some(d=>d.id===upgrade)||
     priorDesk.terms.line!==parsed.data.terms.line||parsed.data.terms.route.mode==='buy'||
-    priorDesk.terms.merchant?.model!==(parsed.data.terms.merchant?.model==='iso'?'referral':'iso')))return reject();
+    priorDesk.terms.merchant?.model!==(parsed.data.terms.merchant?.model==='iso'?'referral':'iso')))return reject('Only a referral or an agent agreement that is at work, with no other order this month, can be raised to the next step.');
   if(conversion&&(priorDesk?.terms.issuing||priorDesk?.terms.cards||!priorDesk||!available(priorDesk,'convert',month)||priorDesk.pending||state.entityBooks?.pending.some(o=>o.id===priorDesk.id)||
     !(state.entityBooks?.communities?.some(d=>d.id===priorDesk.id)||
       state.entityBooks?.titleCompanies?.some(d=>d.id===priorDesk.id)||
-      state.entityBooks?.services?.desks.some(d=>(d.bank||!!priorDesk.terms.merchant||!!priorDesk.terms.agency)&&d.id===priorDesk.id)||state.entityBooks?.syndications?.some(d=>d.id===priorDesk.id)||state.entityBooks?.underwriters?.some(d=>d.id===priorDesk.id)||state.entityBooks?.insurers?.some(d=>d.id===priorDesk.id&&d.paid!==undefined)||state.entityBooks?.swaps?.some(d=>d.id===priorDesk.id)||state.entityBooks?.trusts?.some(d=>d.id===priorDesk.id)||state.entityBooks?.leases?.some(d=>d.id===priorDesk.id)||state.entityBooks?.sba?.some(d=>d.id===priorDesk.id)||state.mortgages?.some(d=>d.id===priorDesk.id)||priorDesk.terms.line==='servicing'&&state.entityBooks?.servicing?.some(d=>d.id===priorDesk.id))))return reject();
+      state.entityBooks?.services?.desks.some(d=>(d.bank||!!priorDesk.terms.merchant||!!priorDesk.terms.agency)&&d.id===priorDesk.id)||state.entityBooks?.syndications?.some(d=>d.id===priorDesk.id)||state.entityBooks?.underwriters?.some(d=>d.id===priorDesk.id)||state.entityBooks?.insurers?.some(d=>d.id===priorDesk.id&&d.paid!==undefined)||state.entityBooks?.swaps?.some(d=>d.id===priorDesk.id)||state.entityBooks?.trusts?.some(d=>d.id===priorDesk.id)||state.entityBooks?.leases?.some(d=>d.id===priorDesk.id)||state.entityBooks?.sba?.some(d=>d.id===priorDesk.id)||state.mortgages?.some(d=>d.id===priorDesk.id)||priorDesk.terms.line==='servicing'&&state.entityBooks?.servicing?.some(d=>d.id===priorDesk.id))))return reject('Only a desk of the bank’s own that is set up and at work, with no other order this month, can be handed to a partner.');
   if(conversion && (!!conversion.merchant!==!!priorDesk?.terms.merchant ||
     (conversion.merchant&&(conversion.merchant.model!=='referral'||conversion.merchant.processor!==conversion.counterparty||
      conversion.bankShare<.1||conversion.bankShare>.25))||!!conversion.wealth!==!!priorDesk?.terms.wealth ||
     (conversion.wealth&&(!conversion.wealth.network||conversion.wealth.fund||conversion.wealth.model||
-      conversion.bankShare<0.3||conversion.bankShare>0.4))))return reject();
+      conversion.bankShare<0.3||conversion.bankShare>0.4))))return reject('The partner’s terms do not fit this business: its kind of agreement, or the share the bank keeps.');
   // The partner's application carries the desk's agreement as it stands, not as it was first signed.
   const asRenewed=<T extends object>(t:T)=>({...t,expires:priorDesk?agreedUntil(state,priorDesk):0});
   // A conversion signs a runoff and a separately reviewed referral mandate.
@@ -126,79 +144,85 @@ export function submitBusiness(catalog: Catalog, regional: RegionalModel | null,
   let c: BusinessCase;
   if (request.action === 'launch') {
     const { terms, id } = request;
-    if(conversion&&!!priorDesk?.terms.lease!==!!conversion.vendor)return reject();
-    if(terms.merchant&&terms.merchant.expires<=month)return reject();
+    if(conversion&&!!priorDesk?.terms.lease!==!!conversion.vendor)return reject('A vendor is named for equipment leasing, and for nothing else.');
+    if(terms.merchant&&terms.merchant.expires<=month)return reject(RUN_OUT);
     if(terms.lease&&(terms.lease.vendor&&terms.lease.vendor.expires<=month||
       conversion&&terms.lease.vendor?.name!==conversion.counterparty||
-      book.cases.some(x=>x.terms.lease&&x!==priorDesk&&!['cancelled','refused','runoff','marketplace'].includes(x.status))))return reject();
-    if(terms.ndfi&&terms.ndfi.expires<=month)return reject();
-    if(terms.abl&&terms.abl.expires<=month)return reject();
-    if(terms.warehouse&&terms.warehouse.expires<=month)return reject();
-    if(terms.correspondent&&terms.correspondent.expires<=month)return reject();
+      book.cases.some(x=>x.terms.lease&&x!==priorDesk&&!['cancelled','refused','runoff','marketplace'].includes(x.status))))return reject('The vendor’s agreement must run beyond this month and be with the company named, and the group may lease equipment through one business alone.');
+    if(terms.ndfi&&terms.ndfi.expires<=month)return reject(RUN_OUT);
+    if(terms.abl&&terms.abl.expires<=month)return reject(RUN_OUT);
+    if(terms.warehouse&&terms.warehouse.expires<=month)return reject(RUN_OUT);
+    if(terms.correspondent&&terms.correspondent.expires<=month)return reject(RUN_OUT);
     const transfer=terms.issuing?.conversion;
     if(transfer && (!book.cases.some(x=>x.id===transfer.agent&&x.status==='effective'&&!x.pending&&x.terms.cards?.issuer===transfer.issuer)||
-      !state.entityBooks?.services?.desks.some(d=>d.id===transfer.agent&&d.history.at(-1)?.stock)))return reject();
+      !state.entityBooks?.services?.desks.some(d=>d.id===transfer.agent&&d.history.at(-1)?.stock)))return reject('Cards can be taken over only from the bank’s own agent card program, with the same issuer, at work and with cards out.');
     const insurance=terms.agency;
-    if(nameTaken(state,terms,priorDesk?.id))return reject();
-    if(anotherAtWork(state,terms.line,priorDesk?.id,month))return reject();
-    if(conversion&&insurance?.loans)return reject();
+    if(nameTaken(state,terms,priorDesk?.id))return reject('An insurance company of that name is already one the group sells for or owns. Choose another name.');
+    if(anotherAtWork(state,terms.line,priorDesk?.id,month))return reject('The group already has a title or settlement company. One alone may close its loans.');
+    if(conversion&&insurance?.loans)return reject('Credit insurance on the bank’s loans cannot be handed to a partner.');
     if(insurance){
       const loans=insurance.loans??[];
       if(insurance.state!==state.setup.homeState||insurance.expires<=month||
        creditFiles(state,insurance).filter(l=>l.eligible).length!==loans.length||
        book.cases.some(other=>other!==priorDesk&&!discharged(state,other,month)&&!['cancelled','refused','marketplace'].includes(other.status)&&
-        other.terms.agency?.loans?.some(id=>loans.includes(id))))return reject();
+        other.terms.agency?.loans?.some(id=>loans.includes(id))))return reject('The agency must be licensed in the bank’s home state beyond this month, and each loan it is to insure must be open to it and insured by no other.');
     }
     const election=brokerProgram(terms.wealth)?.annuity;
     const direct=election?.agencyId;
-    if(direct&&book.cases.some(x=>brokerProgram(x.terms.wealth)?.annuity?.agencyId===direct&&!['refused','cancelled'].includes(x.status)))return reject();
+    if(direct&&book.cases.some(x=>brokerProgram(x.terms.wealth)?.annuity?.agencyId===direct&&!['refused','cancelled'].includes(x.status)))return reject('That agency already places annuities for another business.');
     if(direct&&!book.cases.some(x=>x.id===direct&&x.terms.agency&&annuityRoute(x.terms.agency,election,month)&&!agencyBars(state,x).length&&x.status==='effective'&&!x.pending&&
-      state.entityBooks?.services?.desks.some(d=>d.id===direct)))return reject();
-    if(terms.wealth&&terms.wealth.expires<=month)return reject();
-    if(terms.trust&&terms.trust.expires<=month)return reject();
-    if(terms.cards&&book.cases.some(x=>x.terms.issuing&&!['cancelled','refused'].includes(x.status)))return reject();
+      state.entityBooks?.services?.desks.some(d=>d.id===direct)))return reject('Annuities can be placed only through an agency of the group that is at work and licensed for them.');
+    if(terms.wealth&&terms.wealth.expires<=month)return reject(RUN_OUT);
+    if(terms.trust&&terms.trust.expires<=month)return reject(RUN_OUT);
+    if(terms.cards&&book.cases.some(x=>x.terms.issuing&&!['cancelled','refused'].includes(x.status)))return reject('The bank issues cards of its own, or has asked to: it cannot also sell another issuer’s.');
     const p = catalog.config.authority.profiles.find(p => p.id === terms.line);
     if(terms.mortgage && (terms.route.mode==='partner'&&terms.mortgage.agency!=='aggregator'||
-      book.cases.some(x=>x!==priorDesk&&x.terms.mortgage&&x.status!=='cancelled'&&x.status!=='refused')))return reject();
-    if (id !== book.next || !p?.modes.includes(terms.route.mode)) return reject();
+      book.cases.some(x=>x!==priorDesk&&x.terms.mortgage&&x.status!=='cancelled'&&x.status!=='refused')))return reject('The group may have one mortgage business, and one run by a partner sells its loans to an investor, not to an agency.');
+    if (id !== book.next) return reject('Another business was proposed since these terms were drawn up. Draw them up again.');
+    if (!p?.modes.includes(terms.route.mode)) return reject('This line of business cannot be entered in that way.');
     if (book.cases.some(other => other.id!==priorDesk?.id && !(priorDesk?.terms.merchant&&other.status==='runoff') && other.terms.line === terms.line && !((terms.community||
       terms.titleCompany||
       terms.dataServices||
       terms.syndication||terms.insurer||terms.underwriter||terms.swap||terms.arranger||terms.merchant||terms.platform||insurance||terms.ndfi||terms.abl||terms.warehouse||terms.lease||terms.correspondent)&&discharged(state,other,month)) && other.status !== 'cancelled' &&
-      (other.status !== 'refused' || other.reviews.some(r => r.granted === false && month < r.due + catalog.config.applications.reapplyMonths)))) return reject();
+      (other.status !== 'refused' || other.reviews.some(r => r.granted === false && month < r.due + catalog.config.applications.reapplyMonths)))) return reject('The bank already has this business or has proposed it, or was refused it too lately to ask again.');
     c = { id, terms,...(priorDesk?{converts:priorDesk.id}:{}), jurisdiction: state.setup.homeState, vote: false, signed: month, consent: month, filed: null,
       earliest: null, effective: null, reviews: [], extended: false, status: 'queued', pending: null };
-    if (offMarket(catalog, state, c)) return reject();
+    if (offMarket(catalog, state, c)) return reject('Its charges to the bank must be near what the market asks, as rules on dealings inside a group require.');
   } else {
     const prior = book.cases.find(x => x.id === request.id);
-    if (state.entityBooks?.pending.some(o=>o.id===request.id) || !prior || prior.pending || !available(prior, request.action, month)) return reject();
+    if (!prior) return reject(NOT_THERE);
+    if (state.entityBooks?.pending.some(o=>o.id===request.id)) return reject('An order for its money is signed this month. Give this one next month.');
+    if (prior.pending) return reject(PENDING);
+    if (!available(prior, request.action, month)) return reject(NOT_NOW[request.action]);
     // What would stop it again at the lock stops the order here, on every line. A license and capital are asked for below, as at a launch.
     const {community,titleCompany,syndication,underwriter,insurer,swap,arranger}=prior.terms,signed=community??syndication??underwriter??swap??arranger;
     // A renewal is locked with the month: but for a corporation's, a restart waits for it.
     const until=!signed||community?agreedUntil(state,prior):(deskAt(state.entityBooks,prior.id) as {expires?:number}|undefined)?.expires??signed.expires;
     if(request.action==='restart'&&(wouldStop(catalog,state,prior)||signed&&until<=month||
-      (signed||titleCompany||insurer)&&interrupted(state, prior.id)||underwriter&&bankerBars(catalog,state,prior).length))return reject();
-    if(prior.terms.ndfi&&request.action==='restart'&&prior.terms.ndfi.expires<=month)return reject();
-    if(prior.terms.abl&&request.action==='restart'&&prior.terms.abl.expires<=month)return reject();
-    if(prior.terms.warehouse&&request.action==='restart'&&prior.terms.warehouse.expires<=month)return reject();
-    if(prior.terms.correspondent&&request.action==='restart'&&prior.terms.correspondent.expires<=month)return reject();
-    if(prior.terms.merchant&&request.action==='restart'&&(merchantBar(state,prior,month)||interrupted(state, prior.id)))return reject();
-    if (request.action === 'restart' && (partnerGone(state,prior) || stopped(state, prior.id))) return reject();
+      (signed||titleCompany||insurer)&&interrupted(state, prior.id)||underwriter&&bankerBars(catalog,state,prior).length))return reject(STILL_STOPPED);
+    if(prior.terms.ndfi&&request.action==='restart'&&prior.terms.ndfi.expires<=month)return reject(RUN_OUT);
+    if(prior.terms.abl&&request.action==='restart'&&prior.terms.abl.expires<=month)return reject(RUN_OUT);
+    if(prior.terms.warehouse&&request.action==='restart'&&prior.terms.warehouse.expires<=month)return reject(RUN_OUT);
+    if(prior.terms.correspondent&&request.action==='restart'&&prior.terms.correspondent.expires<=month)return reject(RUN_OUT);
+    if(prior.terms.merchant&&request.action==='restart'&&(merchantBar(state,prior,month)||interrupted(state, prior.id)))return reject('Processor unavailable or statement unresolved');
+    if (request.action === 'restart' && (partnerGone(state,prior) || stopped(state, prior.id))) return reject('The outside company it relies on has left it, or an incident still keeps it from working.');
     if (request.action === 'renew' && prior.status === 'building' &&
-      prior.consent + catalog.config.governance.expires > month) return reject();
+      prior.consent + catalog.config.governance.expires > month) return reject('Its approval still stands: there is nothing to renew.');
     c = { ...prior, pending: request.action };
   }
   // Copy on write: rejecting another instruction in this patch cannot leave a mandate.
   if (request.action !== 'cancel' && request.action !== 'runoff') {
     const p = profile(catalog, c.terms.line);
-    if (['restart','renew'].includes(request.action) && lockBars(catalog, regional, state, c, c.pending).length || titleCompanyBars(state,c).length ||
-      agencyBars(state,c).length || insurerBars(catalog,state,c).length || issuerBars(catalog,state,c).length || powers(catalog, regional, state, p, c.terms.route.mode).length || state.setup.homeState !== c.jurisdiction) return reject('business.powers');
+    const bars = [...(['restart','renew'].includes(request.action) ? lockBars(catalog, regional, state, c, c.pending) : []), ...titleCompanyBars(state,c),
+      ...agencyBars(state,c), ...insurerBars(catalog,state,c), ...issuerBars(catalog,state,c), ...powers(catalog, regional, state, p, c.terms.route.mode),
+      ...(state.setup.homeState !== c.jurisdiction ? ['Jurisdiction changed'] : [])];
+    if (bars[0]) return reject(bars[0], 'business.powers');
     c.vote = needsVote(state, c);
     c.consent = month;
     const m = deliberate(catalog, state, proposal(catalog, c), true, false, openingPaid(state, c));
     const g = state.governance;
     state.governance = { ...g, minutes: [...g.minutes, { ...m, effective: null, withdrawn: false }] };
-    if (!m.accepted) return reject('board.' + m.proposal.kind);
+    if (!m.accepted) return reject(m.reason, 'board.' + m.proposal.kind);
   }
   state.businesses = request.action === 'launch'
     ? { ...book, next: book.next + 1, cases: [...book.cases.map(x=>x===priorDesk?{...x,pending:'runoff' as const}:x), c] }
