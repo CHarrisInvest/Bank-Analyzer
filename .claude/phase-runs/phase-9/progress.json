@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1365,
+  "sequence": 1366,
   "lock": {
     "id": "e78550677684fb9a15fd1091bb0272ee525de54882ae3fde939fdd3c4efe0022",
     "started": "2026-12-26T23:41:23.712Z",
-    "heartbeat": "2026-12-26T23:42:32.938Z"
+    "heartbeat": "2026-12-26T23:48:55.703Z"
   },
   "base": "ee5d21300c7d468210b0f7e24fd8757e2674c3f3",
   "candidate": "24cf46573005fc2c31b66f14e4c217444d5c16d5",
@@ -6901,6 +6901,13 @@
       "sha256": "655507e2ac5dad44744e732561917d57770b40b6772855cb57bfe94e39251845"
     },
     {
+      "path": "s35-E-review-2c.md",
+      "mode": "100644",
+      "blob": "12c81b268bfb394280d0ad730d405e6720155dd1",
+      "bytes": 20030,
+      "sha256": "35903ace131e32338a69fdfc49ecdae9c1a506ce54a7787e6910d69e641bae94"
+    },
+    {
       "path": "s35-E-review-3a.md",
       "mode": "100644",
       "blob": "067165fba7338b52766a3e4aa707710ea517ce8b",
@@ -6913,6 +6920,13 @@
       "blob": "ab9e8b93c4dd6c4e08a42d31f89d5aa8a5df5358",
       "bytes": 17803,
       "sha256": "ffeedd6069e933cc3677ea71da764818243be3f434f7d2e67c25117d5193dc33"
+    },
+    {
+      "path": "s35-E-review-3c.md",
+      "mode": "100644",
+      "blob": "d4bb6b529197b902c1e33e5711e60cf5da2c8132",
+      "bytes": 22059,
+      "sha256": "629605d2f759d85b0ecf1a0b12e737257f4bab9dd6c7ec140547a214a24d9ad6"
     },
     {
       "path": "s35-E1-handoff.md",
@@ -7692,6 +7706,13 @@
       "sha256": "71a800562a2e330a013dcf00f68bafba3fa532e5585596d4871426c92d6217bb"
     },
     {
+      "path": "s35-work-r2-frame-f69c6a6e68.txt",
+      "mode": "100644",
+      "blob": "1863f9e6668c876729c568604dedf4abce62ec4a",
+      "bytes": 852,
+      "sha256": "27b46b757193bfec0ba02cf0a2375a79340aaf11ac7df8fca823704b07b9f768"
+    },
+    {
       "path": "tool-clock.sh.txt",
       "mode": "100644",
       "blob": "3038d3fa6a94ae5305db9424b40b90fe919e0333",
@@ -8020,6 +8041,13 @@
         "result": "passed",
         "exit": 0,
         "evidence": "s35-round1-suite.txt"
+      },
+      {
+        "id": "s35-chain-E-1",
+        "command": "The whole chain on GitHub, run 52025185477, part E after round 1 (tree 302d8215): 9,913 unit tests in 471 files, 220 browser tests, each once, fourteen steps, 45 examples, both pins of the standard game",
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s35-round1-final-chain.txt"
       }
     ],
     "decisions": [
@@ -8056,7 +8084,8 @@
       "26 December 2026, coordinator: part E, correction round 1 of 2 begins on tree 220f97a0: 43 blocking findings in one batch (s35-E-findings-4.md); lane A, lane B, and here two builders in copies of their own (frame; insurer and title).",
       "26 December 2026, owner (\"proceed as recommended\"): checks are overlapped and none is dropped: one suite after all corrections of a round are joined; rechecks, last word and chain at once on one version; part F may begin while the official checks of commit 2 run; W13 once at the end of the stage unless a mend touches a month. The recheck of the fixes and the whole chain on the final version before each commit are never put off.",
       "26 December 2026, coordinator: round 1 of part E is in and joined (tree 302d8215): lane A 52289626, lane B 63825498, E11 and the frame here, and three joints between the frame and the families closed afterwards. Rechecks by the three reviewers, a fresh last word and the whole chain run at once on it (answer 14).",
-      "26 December 2026, coordinator: from 22:37 to 23:42 UTC no save of the record succeeded: two evidence copies of a builder's work had taken in 40 MB of a test's build output, which the tool refuses, and the failures of the background job were not looked at. The lease ran out at 23:31 and was taken up again by the documented takeover of this session's own expired lease. No source was lost: round 1 stood on the lanes' branches and on the temporary checks branch. The job now leaves build output out, holds a copy to 5 MB, and ends with an error after two rounds without a save."
+      "26 December 2026, coordinator: from 22:37 to 23:42 UTC no save of the record succeeded: two evidence copies of a builder's work had taken in 40 MB of a test's build output, which the tool refuses, and the failures of the background job were not looked at. The lease ran out at 23:31 and was taken up again by the documented takeover of this session's own expired lease. No source was lost: round 1 stood on the lanes' branches and on the temporary checks branch. The job now leaves build output out, holds a copy to 5 MB, and ends with an error after two rounds without a save.",
+      "26 December 2026, coordinator: part E, correction round 2 of 2 begins, on tree 302d8215, with the recheck's one open finding (the payment of a closing company that still has clients); what the other rechecks and the last word find joins the same round."
     ],
     "assumptions": [],
     "reviewFindings": [
@@ -8074,7 +8103,9 @@
       "Reviewer 2 of part E (use, first half; tree 673a6b97, without syndications): FAIL so far, ten blocking findings (B1 to B10), wrong words or small screen faults; one of them (B3) a business approved that can never be set up. Report: s35-E-review-2a.md.",
       "Reviewer 1 of part E (figures and orders; tree 673a6b97, without syndications): FAIL so far on five mends: two families' results leave out a cost, a swap's fee may be set far over the usual, figures typed in words, and 28 of 42 deliberate errors passed the families' unit tests. Nothing in part E can move a game: 28,652 orders as at HEAD. Report: s35-E-review-1a.md.",
       "Reviewer 2, second part (syndications, participations, swap pages, the companies' pages; tree 220f97a0): FAIL, four more blocking findings (B11 to B14), all of them words. Report: s35-E-review-2b.md.",
-      "Reviewer 1, second part (syndications, loan market, swaps; tree 220f97a0): FAIL on two points: the fee for leading may be set over the house's usual for nothing ($478,017 more equity in 24 months), and 10 of 15 deliberate errors passed the unit tests. Nothing in it can move a game: 4,956 orders as at HEAD. Report: s35-E-review-1b.md. The full review of part E is complete: 43 blocking findings, sorted by builder in s35-E-findings-4.md."
+      "Reviewer 1, second part (syndications, loan market, swaps; tree 220f97a0): FAIL on two points: the fee for leading may be set over the house's usual for nothing ($478,017 more equity in 24 months), and 10 of 15 deliberate errors passed the unit tests. Nothing in it can move a game: 4,956 orders as at HEAD. Report: s35-E-review-1b.md. The full review of part E is complete: 43 blocking findings, sorted by builder in s35-E-findings-4.md.",
+      "Recheck by reviewer 3 on tree 302d8215: 21 of 22 findings gone; FAIL on finding 1: a closing company that owes and still has clients is told a sum a month that never ends it, and that nothing does, where a second payment of all that is owed lets it hand its clients over and close. Report: s35-E-review-3c.md, last part.",
+      "Recheck by reviewer 2 on tree 302d8215: FAIL on three small things (N1: prepaid and sponsor bank proposed in one month; N2: a leasing desk winding down told as short of people; N3: Partnerships says of a failed dealer that it works); all else gone. Report: s35-E-review-2c.md, last part."
     ],
     "openItems": [
       "Every open item of STATUS with the destination written there; Stage 35: 13, 25, 44, 46, 57, 79, 91, 96, 100, 119 and the second half of 56; Stage 36: 120.",
@@ -8091,10 +8122,10 @@
     "localGatesPass": true,
     "ciRun": "51996083961",
     "ciCheck": null,
-    "nextAction": "Verdicts on tree 302d8215: rechecks 1 to 3 (side/chk-1 to chk-3), last word (side/chk-4), whole chain on GitHub. On PASS: records (s35/records-E), commit 2 'Phase 9, Stage 35 correction: ...' pushed to phase-9, six checks, part F begins meanwhile. Else round 2 of 2"
+    "nextAction": "Round 2 of 2 of part E: side/r2-frame (agent a35aa0197cf2b9d58) mends reviewer 3's finding 1; await rechecks 1, 2 and the last word on tree 302d8215; then join, recheck of the fixes, chain, commit 2"
   },
-  "parent": "b60e82f005e68711eef43ade1e06363245969d9e",
+  "parent": "dbc98cb742a6c5ac9e808fe02bf4216e4dae711f",
   "event": "save",
-  "nonce": "e7537cd8-d848-469b-8fa9-c8a3cceeafe0",
-  "recordedAt": "2026-12-26T23:42:32.938Z"
+  "nonce": "9878cd89-637e-4c4d-a694-ca715e102f57",
+  "recordedAt": "2026-12-26T23:48:55.703Z"
 }
