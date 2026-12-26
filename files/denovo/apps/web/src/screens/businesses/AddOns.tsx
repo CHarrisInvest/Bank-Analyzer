@@ -8,7 +8,7 @@ import { monthNameAt } from '../../figures';
 import { useGame } from '../../state/game';
 import { useView } from '../../state/use-view';
 import table from '../decision-table.module.css';
-import { aheadShort, costText, effectOf, isAhead, kindText, leadsOf, NO_STEP_FILTERS, recordText, shownTrees, standsShort, standText, stateName, stateText, stopsOfStep, timeText, whatOf, type StepFilters } from './add-on-words';
+import { aheadShort, costText, effectOf, idleText, isAhead, kindText, leadsOf, NO_STEP_FILTERS, recordText, shownTrees, standsShort, standText, stateName, stateText, stopsOfStep, timeText, whatOf, type StepFilters } from './add-on-words';
 import styles from './Businesses.module.css';
 import { ALL } from './catalog-words';
 import { Stops } from './LineDetail';
@@ -17,13 +17,12 @@ import { addOnsPath, dollars, stepLink, stepName } from './words';
 
 interface RowProps {
   readonly step: AddonStep;
-  readonly steps: readonly AddonStep[];
   readonly chosen: boolean;
   /** A link led to this step. */
   readonly asked: boolean;
   readonly onChoose: (step: string) => void;
 }
-function Row({ step, steps, chosen, asked, onChoose }: RowProps) {
+function Row({ step, chosen, asked, onChoose }: RowProps) {
   const heading = useRowHeading(asked);
   const ahead = aheadShort(step);
   return (
@@ -33,7 +32,7 @@ function Row({ step, steps, chosen, asked, onChoose }: RowProps) {
           {stepName(step.id)}
         </button>
       </th>
-      <td className={table.prose}>{standsShort(step, steps)}</td>
+      <td className={table.prose}>{standsShort(step)}</td>
       <td className={table.prose}>{stateName(step)}</td>
       <td className={table.prose}>{ahead.length ? ahead.map((text) => <span key={text} className={styles.said}>{text}</span>) : <span className={table.under}>Nothing left</span>}</td>
     </tr>
@@ -41,7 +40,7 @@ function Row({ step, steps, chosen, asked, onChoose }: RowProps) {
 }
 
 /** One step in full. Pure, so that its words are tested on every step. */
-export function StepDetail({ step, steps, now, onBack }: { readonly step: AddonStep; readonly steps: readonly AddonStep[]; readonly now: MonthRef; readonly onBack: () => void }) {
+export function StepDetail({ step, now, onBack }: { readonly step: AddonStep; readonly now: MonthRef; readonly onBack: () => void }) {
   const leads = leadsOf(step), settled = !isAhead(step);
   return (
     <Panel
@@ -55,7 +54,7 @@ export function StepDetail({ step, steps, now, onBack }: { readonly step: AddonS
       <div className={table.stack}>
         <p>{whatOf(step.id)}</p>
         <p>
-          <strong>{`${stateName(step)}.`}</strong> {stateText(step, now)}
+          <strong>{`${stateName(step)}.`}</strong> {stateText(step, now)} {idleText(step)}
         </p>
         {step.missing.length ? <Stops stops={stopsOfStep(step.missing)} /> : null}
         <p>
@@ -85,7 +84,7 @@ export function StepDetail({ step, steps, now, onBack }: { readonly step: AddonS
                       {stepName(on.step)}
                     </a>
                   </th>
-                  <td className={table.prose}>{standText(step, on, steps.find((one) => one.id === on.step))}</td>
+                  <td className={table.prose}>{standText(on)}</td>
                 </tr>
               ))}
             </tbody>
@@ -156,7 +155,7 @@ function Trees({ steps, asked, now }: { readonly steps: readonly AddonStep[]; re
                     </th>
                   </tr>
                   {tree.steps.map((step) => (
-                    <Row key={step.id} step={step} steps={steps} chosen={chosen?.id === step.id} asked={led === step.id} onChoose={(id) => go(addOnsPath, { step: id }, id)} />
+                    <Row key={step.id} step={step} chosen={chosen?.id === step.id} asked={led === step.id} onChoose={(id) => go(addOnsPath, { step: id }, id)} />
                   ))}
                 </tbody>
               ))}
@@ -166,7 +165,7 @@ function Trees({ steps, asked, now }: { readonly steps: readonly AddonStep[]; re
       </Panel>
       {/* Choosing a step moves the reader here; "Back to the list" returns to its row. */}
       <div className={styles.chosen} ref={beside} tabIndex={-1}>
-        {chosen ? <StepDetail step={chosen} steps={steps} now={now} onBack={() => back(chosen.id)} /> : null}
+        {chosen ? <StepDetail step={chosen} now={now} onBack={() => back(chosen.id)} /> : null}
       </div>
     </div>
   );

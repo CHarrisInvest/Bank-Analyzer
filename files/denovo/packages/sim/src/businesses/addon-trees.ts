@@ -25,9 +25,14 @@ import { standing } from './standing';
 type LaunchMode = BusinessTerms['route']['mode'];
 export const TREES = ['brokerage', 'trust', 'homeLoans', 'payments', 'cards', 'merchant', 'lending'] as const;
 export type TreeId = (typeof TREES)[number];
-/** What a step is: held from the first day; taken up on a page of the bank's own; a line; the same business on its next agreement; a part of an agreement; an order; or earned. */
-export type StepKind = 'held' | 'page' | 'line' | 'raised' | 'signed' | 'order' | 'earned';
-export type StepState = 'atWork' | 'coming' | 'earning' | 'stopped' | 'passed' | 'open' | 'atSigning' | 'closed' | 'leftOut';
+/** What a step is: held from the first day; taken up on a page of the bank's own; a line; the same business on its next agreement; a part of an agreement; an order; either, settled at signing and changed by an order after; or earned. */
+export type StepKind = 'held' | 'page' | 'line' | 'raised' | 'signed' | 'order' | 'either' | 'earned';
+/**
+ * What a step asks of one it stands on. `start`: it cannot be taken up before that one is at work. `work`: it may be, and does nothing until
+ * then. `same`: both are settled in the same agreement, and neither waits. `usual`: the usual way there, and no condition.
+ */
+export type StepBond = 'start' | 'work' | 'same' | 'usual';
+export type StepState = 'after' | 'atWork' | 'coming' | 'earning' | 'stopped' | 'passed' | 'open' | 'atSigning' | 'closed' | 'leftOut';
 
 interface StepRule {
   readonly id: string;
@@ -35,74 +40,73 @@ interface StepRule {
   readonly kind: StepKind;
   /** The lines it is, or is part of: any one of them. */
   readonly lines: readonly string[];
-  /** The step it grows out of, then any other it cannot do without. `needed` is false where that is the usual way and no condition. */
-  readonly on: readonly { readonly step: string; readonly needed: boolean }[];
+  /** The step it grows out of, then any other it stands on. */
+  readonly on: readonly { readonly step: string; readonly asks: StepBond }[];
   /** Where a signed step stands in the terms of its line. */
   readonly term?: string;
   /** What it costs a month beside its people, by where the config holds it in cents, and whether prices raise it. */
   readonly monthly?: { readonly path: string; readonly prices: boolean };
 }
-const needs = (...steps: string[]) => steps.map((step) => ({ step, needed: true }));
-/** The usual first step, which is no condition: advice, not a lock. */
-const after = (step: string) => [{ step, needed: false }];
+const asks = (bond: StepBond) => (...steps: string[]) => steps.map((step) => ({ step, asks: bond }));
+const start = asks('start'), work = asks('work'), same = asks('same'), usual = asks('usual');
 const MERCHANTS = ['merchant', 'merchantSub', 'merchantCompany'];
 const MORTGAGES = ['mortgage', 'mortgageOffice'];
 const SERVICERS = ['servicing', 'servicingOffice'];
 const SERVICE = { path: 'treasury.interface', prices: false }, TRUST = { path: 'trust.moduleCost', prices: true }, OVERSIGHT = { path: 'brokerage.oversight', prices: true };
 const line = (tree: TreeId, id: string, on: StepRule['on'], more: Partial<StepRule> = {}): StepRule => ({ id, tree, kind: 'line', lines: [id], on, ...more });
 /** A service of a broker's agreement. The bank's credit lines are for its own program alone: no broker-dealer of the group's signs them. */
-const broker = (id: string, facility: (typeof facilities)[number], on: StepRule['on'] = after('brokerDealer')): StepRule =>
+const broker = (id: string, facility: (typeof facilities)[number], on: StepRule['on'] = same('brokerDealer')): StepRule =>
   ({ id, tree: 'brokerage', kind: 'signed', lines: facility === 'credit' ? ['networking'] : ['brokerDealer', 'networking'], on, term: facility, monthly: OVERSIGHT });
-const payment = (id: string, ...also: string[]) => line('payments', id, needs('treasury', ...also), { monthly: SERVICE });
+const payment = (id: string, ...idleWithout: string[]) => line('payments', id, [...start('treasury'), ...work(...idleWithout)], { monthly: SERVICE });
 const signed = (tree: TreeId, id: string, lines: readonly string[], on: StepRule['on'], term: string): StepRule => ({ id, tree, kind: 'signed', lines, on, term });
 const order = (tree: TreeId, id: string, lines: readonly string[], on: StepRule['on']): StepRule => ({ id, tree, kind: 'order', lines, on });
 
 /** Every step, each after the one it grows out of. */
 export const STEPS: readonly StepRule[] = [
   line('brokerage', 'networking', []),
-  line('brokerage', 'brokerDealer', after('networking')),
-  broker('brokerSweep', 'sweep'), broker('brokerOptions', 'options'), broker('brokerMargin', 'margin', needs('brokerOptions')), broker('brokerRobo', 'robo'),
-  broker('brokerCrypto', 'crypto'), broker('brokerResearch', 'research'), broker('brokerAnnuity', 'annuity'), broker('brokerCredit', 'credit', needs('networking')),
+  line('brokerage', 'brokerDealer', usual('networking')),
+  broker('brokerSweep', 'sweep'), broker('brokerOptions', 'options'), broker('brokerMargin', 'margin', same('brokerOptions')), broker('brokerRobo', 'robo'),
+  broker('brokerCrypto', 'crypto'), broker('brokerResearch', 'research'), broker('brokerAnnuity', 'annuity'), broker('brokerCredit', 'credit', same('networking')),
 
   line('trust', 'trust', []),
-  line('trust', 'estate', needs('trust'), { monthly: TRUST }), line('trust', 'custody', needs('trust'), { monthly: TRUST }), line('trust', 'institutional', needs('custody'), { monthly: TRUST }),
-  line('trust', 'retirement', needs('trust'), { monthly: TRUST }), line('trust', 'collective', needs('trust'), { monthly: TRUST }),
+  line('trust', 'estate', start('trust'), { monthly: TRUST }), line('trust', 'custody', start('trust'), { monthly: TRUST }), line('trust', 'institutional', start('custody'), { monthly: TRUST }),
+  line('trust', 'retirement', start('trust'), { monthly: TRUST }), line('trust', 'collective', start('trust'), { monthly: TRUST }),
 
   { id: 'homeLoansKept', tree: 'homeLoans', kind: 'held', lines: [], on: [] },
-  { id: 'fhaVaLender', tree: 'homeLoans', kind: 'page', lines: [], on: after('homeLoansKept') },
-  line('homeLoans', 'mortgage', needs('homeLoansKept'), { lines: MORTGAGES }),
-  signed('homeLoans', 'mortgageAgencies', MORTGAGES, needs('mortgage'), 'mortgage.agency'),
-  signed('homeLoans', 'mortgageGovernment', MORTGAGES, needs('mortgage', 'fhaVaLender'), 'mortgage.product'),
-  signed('homeLoans', 'ginnie', MORTGAGES, needs('mortgageGovernment'), 'mortgage.agency'),
-  order('homeLoans', 'mortgageDirect', MORTGAGES, needs('mortgage')), order('homeLoans', 'mortgageBroker', MORTGAGES, needs('mortgage')), order('homeLoans', 'mortgageCorrespondent', MORTGAGES, needs('mortgage')),
-  line('homeLoans', 'servicing', after('mortgage'), { lines: SERVICERS }),
-  order('homeLoans', 'servicingKept', ['servicing'], needs('servicing', 'mortgage')), order('homeLoans', 'subservicing', SERVICERS, needs('servicing')),
-  signed('homeLoans', 'servicingGovernment', SERVICERS, needs('servicing'), 'servicing.government'),
+  { id: 'fhaVaLender', tree: 'homeLoans', kind: 'page', lines: [], on: usual('homeLoansKept') },
+  line('homeLoans', 'mortgage', work('homeLoansKept'), { lines: MORTGAGES }),
+  signed('homeLoans', 'mortgageAgencies', MORTGAGES, same('mortgage'), 'mortgage.agency'),
+  signed('homeLoans', 'mortgageGovernment', MORTGAGES, [...same('mortgage'), ...start('fhaVaLender')], 'mortgage.product'),
+  signed('homeLoans', 'ginnie', MORTGAGES, same('mortgageGovernment'), 'mortgage.agency'),
+  order('homeLoans', 'mortgageDirect', MORTGAGES, start('mortgage')), order('homeLoans', 'mortgageBroker', MORTGAGES, start('mortgage')), order('homeLoans', 'mortgageCorrespondent', MORTGAGES, start('mortgage')),
+  line('homeLoans', 'servicing', usual('mortgage'), { lines: SERVICERS }),
+  order('homeLoans', 'servicingKept', ['servicing'], [...start('servicing'), ...work('mortgage')]), order('homeLoans', 'subservicing', SERVICERS, start('servicing')),
+  signed('homeLoans', 'servicingGovernment', SERVICERS, same('servicing'), 'servicing.government'),
 
   { id: 'businessDeposits', tree: 'payments', kind: 'held', lines: [], on: [] },
-  { id: 'remoteDeposit', tree: 'payments', kind: 'page', lines: [], on: needs('businessDeposits') },
-  line('payments', 'treasury', needs('businessDeposits')),
+  { id: 'remoteDeposit', tree: 'payments', kind: 'page', lines: [], on: work('businessDeposits') },
+  line('payments', 'treasury', work('businessDeposits')),
   payment('achOrigin'), payment('remoteCapture', 'remoteDeposit'), payment('positivePay'), payment('lockbox'), payment('reconciliation'), payment('domesticWire'), payment('internationalWire', 'domesticWire'), payment('sweep'),
-  signed('payments', 'businessCards', ['ownCards'], after('treasury'), 'issuing.businessShare'),
-  line('payments', 'integratedPayables', needs('businessCards', 'treasury'), { monthly: SERVICE }),
+  signed('payments', 'businessCards', ['ownCards'], usual('treasury'), 'issuing.businessShare'),
+  line('payments', 'integratedPayables', start('businessCards', 'treasury'), { monthly: SERVICE }),
 
   line('cards', 'agentCards', []),
-  line('cards', 'ownCards', after('agentCards')),
-  signed('cards', 'cardTakeover', ['ownCards'], needs('ownCards', 'agentCards'), 'issuing.conversion'),
-  order('cards', 'cardRewards', ['ownCards'], needs('ownCards')),
-  signed('cards', 'coBrand', ['ownCards'], needs('cardRewards'), 'issuing.coBrand'),
+  line('cards', 'ownCards', usual('agentCards')),
+  signed('cards', 'cardTakeover', ['ownCards'], [...same('ownCards'), ...start('agentCards')], 'issuing.conversion'),
+  { id: 'cardRewards', tree: 'cards', kind: 'either', lines: ['ownCards'], on: same('ownCards'), term: 'issuing.policy.reward.kind' },
+  signed('cards', 'coBrand', ['ownCards'], same('cardRewards'), 'issuing.coBrand'),
 
   { id: 'merchantReferral', tree: 'merchant', kind: 'line', lines: MERCHANTS, on: [] },
-  { id: 'merchantIso', tree: 'merchant', kind: 'raised', lines: MERCHANTS, on: after('merchantReferral') },
-  { id: 'merchantOwn', tree: 'merchant', kind: 'raised', lines: MERCHANTS, on: after('merchantIso'), monthly: { path: 'merchant.pci', prices: true } },
+  { id: 'merchantIso', tree: 'merchant', kind: 'raised', lines: MERCHANTS, on: start('merchantReferral') },
+  { id: 'merchantOwn', tree: 'merchant', kind: 'raised', lines: MERCHANTS, on: usual('merchantIso'), monthly: { path: 'merchant.pci', prices: true } },
 
   { id: 'commercialLending', tree: 'lending', kind: 'held', lines: [], on: [] },
-  { id: 'sbaLender', tree: 'lending', kind: 'page', lines: [], on: needs('commercialLending') },
-  line('lending', 'sba', needs('commercialLending', 'sbaLender')),
-  { id: 'sbaPreferred', tree: 'lending', kind: 'earned', lines: ['sba'], on: needs('sba') },
-  order('lending', 'sbaSales', ['sba'], needs('sbaPreferred')),
-  line('lending', 'customerSwaps', needs('commercialLending'), { lines: ['customerSwaps', 'swapOffice'] }),
-  line('lending', 'syndications', after('customerSwaps')),
+  { id: 'sbaLender', tree: 'lending', kind: 'page', lines: [], on: usual('commercialLending') },
+  line('lending', 'sba', [...work('commercialLending'), ...usual('sbaLender')]),
+  { id: 'sbaPreferred', tree: 'lending', kind: 'earned', lines: ['sba'], on: start('sba', 'sbaLender') },
+  order('lending', 'sbaSales', ['sba'], start('sbaPreferred')),
+  line('lending', 'customerSwaps', usual('commercialLending'), { lines: ['customerSwaps', 'swapOffice'] }),
+  line('lending', 'syndications', usual('customerSwaps')),
 ];
 
 export interface Span {
@@ -114,7 +118,7 @@ export interface AddonStep {
   readonly tree: TreeId;
   readonly kind: StepKind;
   readonly depth: number;
-  readonly on: readonly { readonly step: string; readonly needed: boolean; readonly met: boolean }[];
+  readonly on: readonly { readonly step: string; readonly asks: StepBond; readonly met: boolean }[];
   readonly state: StepState;
   /** The line it is, or is part of: the one the bank has, or the one it could sign for first; null where it is none's. */
   readonly line: string | null;
@@ -177,7 +181,8 @@ export function electedTerms(c: Catalog, s: GameState, step: string, line: strin
     case 'coBrand': return issuing ? { ...terms, issuing: { ...issuing, coBrand: companyKey('Card partner 1') } } : null;
     // With no program of the bank's to take over, it names one the bank does not have, and the engine says so.
     case 'cardTakeover': return issuing ? { ...terms, issuing: { ...issuing, conversion: { agent: agent?.id ?? s.businesses.next, issuer: agent?.terms.cards?.issuer ?? companyKey('Card issuer 1'), release: true } } } : null;
-    case 'businessCards': return issuing ? terms : null;
+    // The proposal has both in it.
+    case 'businessCards': case 'cardRewards': return issuing ? terms : null;
     case 'mortgageAgencies': return mortgage ? { ...terms, mortgage: { ...mortgage, agency: 'gse' } } : null;
     case 'mortgageGovernment': return mortgage ? { ...terms, mortgage: { ...mortgage, product: 'res_fha_va' } } : null;
     case 'ginnie': return mortgage ? { ...terms, mortgage: { ...mortgage, product: 'res_fha_va', agency: 'ginnie' } } : null;
@@ -191,6 +196,7 @@ function elected(step: StepRule, { wealth, issuing, mortgage, servicing }: Busin
     case 'coBrand': return !!issuing?.coBrand;
     case 'cardTakeover': return !!issuing?.conversion;
     case 'businessCards': return !!issuing?.businessShare;
+    case 'cardRewards': return !!issuing && issuing.policy.reward.kind !== 'none';
     case 'mortgageAgencies': return mortgage?.agency === 'gse';
     case 'mortgageGovernment': return mortgage?.product === 'res_fha_va';
     case 'ginnie': return mortgage?.agency === 'ginnie';
@@ -299,9 +305,9 @@ export function addonTrees(c: Catalog, regional: RegionalModel | null, s: GameSt
     }
     if (first) return { state: 'closed', line: first.b.terms.line, business: first.b.id, missing: [stepNeeded('merchantIso')] };
     if (rank !== 1) return toStart(rule, rank ? ['build', 'liftout'] : ['partner']);
-    const tried = rule.lines.flatMap((id) => { const terms = merchantTerms(c, s, id, 'iso'); return terms ? [{ now: launched(terms, null), row: lineOf(id) }] : []; }), one = tried.find(({ now }) => now.state === 'open') ?? tried[0];
-    // The first of its bars is the engine's own; the catalog has the rest of them.
-    return one ? { ...one.now, missing: one.now.state === 'open' ? [] : [...new Set([...one.row.ways.flatMap((way) => (way.mode === 'partner' ? way.bars : [])), ...one.now.missing])] } : { state: 'closed', line: null, business: null, missing: [] };
+    // The engine would take it from the start too, but a launch begins with a referral (`ui/launch-terms.json`): that is the way there.
+    const { state, line: begins, missing } = toStart(rule, ['partner']), terms = begins && merchantTerms(c, s, begins, 'iso');
+    return { ...(terms ? launched(terms, null) : {}), state: state === 'open' ? 'after' : 'closed', line: begins, business: null, missing };
   }
 
   function ofSigned(rule: StepRule): Now {
@@ -381,12 +387,12 @@ export function addonTrees(c: Catalog, regional: RegionalModel | null, s: GameSt
   const now = new Map<string, Now>(), depths = new Map<string, number>();
   const steps = STEPS.map((rule): AddonStep => {
     const own = had(rule)[0];
-    const at = rule.tree === 'merchant' ? ofMerchant(rule) : rule.kind === 'line' ? (own ? has(own) : toStart(rule)) : rule.kind === 'signed' ? ofSigned(rule) : rule.kind === 'order' ? ofOrder(rule) : rule.kind === 'page' ? ofPage(rule) : rule.kind === 'earned' ? ofRecord(rule) : ofBook(rule);
+    const at = rule.tree === 'merchant' ? ofMerchant(rule) : rule.kind === 'line' ? (own ? has(own) : toStart(rule)) : rule.kind === 'signed' || (rule.kind === 'either' && !own) ? ofSigned(rule) : rule.kind === 'order' || rule.kind === 'either' ? ofOrder(rule) : rule.kind === 'page' ? ofPage(rule) : rule.kind === 'earned' ? ofRecord(rule) : ofBook(rule);
     now.set(rule.id, at);
     const depth = rule.on[0] ? (depths.get(rule.on[0].step) ?? 0) + 1 : 0, monthly = rule.monthly && figureAt(c.config, rule.monthly.path);
     depths.set(rule.id, depth);
     return {
-      id: rule.id, tree: rule.tree, kind: rule.kind, depth, lines: rule.lines, term: rule.term ?? null, on: rule.on.map(({ step, needed }) => ({ step, needed, met: ['atWork', 'passed'].includes(now.get(step)?.state ?? '') })),
+      id: rule.id, tree: rule.tree, kind: rule.kind, depth, lines: rule.lines, term: rule.term ?? null, on: rule.on.map(({ step, asks: bond }) => ({ step, asks: at.missing.includes(stepNeeded(step)) ? ('start' as const) : bond, met: ['atWork', 'passed'].includes(now.get(step)?.state ?? '') })),
       ways: [], cost: null, months: null, ready: null, record: null, ...at, monthly: monthly === undefined ? null : Math.round(monthly * (rule.monthly?.prices ? s.staff.prices : 1)),
     };
   });

@@ -643,19 +643,6 @@
     },
     {
       "paths": [
-        "mortgage.rural"
-      ],
-      "kind": "yesNo",
-      "label": "Rural home loans too",
-      "what": "Whether it also makes loans with the rural housing program’s guarantee.",
-      "affects": [
-        "How much business it takes on",
-        "Which approvals it waits for"
-      ],
-      "risks": "Only beside loans with government insurance."
-    },
-    {
-      "paths": [
         "servicing.government"
       ],
       "kind": "yesNo",
@@ -1683,7 +1670,8 @@
   ],
   "hidden": [
     "merchant.model",
-    "agency.licenses"
+    "agency.licenses",
+    "mortgage.rural"
   ],
   "mix": {
     "personal": "home and car insurance",

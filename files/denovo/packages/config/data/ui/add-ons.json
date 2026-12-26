@@ -18,6 +18,7 @@
     "raised": "It is a new agreement with the card processor. The one in force winds down from the month the new one is signed.",
     "signed": "It is part of the agreement of another business: {line}. It is settled as that is signed, and cannot be added to an agreement already signed.",
     "order": "It is an order to a business once that is at work, and may be changed in any month: {line}.",
+    "either": "It is chosen as another business is signed, and may be changed in any month after: {line}.",
     "earned": "Nobody orders it. The bank earns it by its record."
   },
   "states": {
@@ -27,9 +28,16 @@
     "stopped": "Stopped",
     "passed": "Passed",
     "open": "Open now",
+    "after": "After the step before it",
     "atSigning": "At signing",
     "closed": "Not yet",
     "leftOut": "Left out"
+  },
+  "bonds": {
+    "start": { "says": "Not there yet, and must be at work first", "short": "missing" },
+    "work": { "says": "Not there yet. This may be started without it, and does nothing until it is there", "short": "idle until it is there" },
+    "same": { "says": "Settled in the same agreement", "short": "in the same agreement" },
+    "usual": { "says": "Not there. It is the usual way, and no condition", "short": "usual, not needed" }
   },
   "steps": {
     "networking": { "effect": "The bank keeps {percent:wealth.partnerShare} of what the broker earns from the clients it sends, and needs no capital for it." },
@@ -90,7 +98,7 @@
 
     "commercialLending": { "name": "Commercial lending", "what": "Loans to businesses and on commercial property.", "effect": "Guaranteed loans, swaps and syndications all serve the borrowers it wins.", "to": "/play/lending/products" },
     "sbaLender": { "name": "Approval for small business loans", "what": "Lets the bank make loans the Small Business Administration guarantees in part.", "effect": "Keeping the approval costs {dollars:programs.approvals.0.annualCost} a year. The guaranteed lending desk makes such loans only with it.", "to": "/play/lending/programs" },
-    "sba": { "effect": "The government bears most of what these loans lose, and people of its own handle their papers." },
+    "sba": { "effect": "The government bears most of what these loans lose, and people of the desk’s own handle their papers. Without the approval for small business loans it makes only the few kinds that ask for none, or for another." },
     "sbaPreferred": { "name": "Preferred lender status", "what": "The agency lets the bank approve guaranteed loans itself.", "effect": "Loans close sooner, and their guaranteed parts may be sold. It is lost when too many loans fall behind." },
     "sbaSales": { "name": "Sale of the guaranteed parts", "what": "Sells investors the part of each loan the government guarantees.", "effect": "The bank earns a premium as it sells and a yearly fee for servicing what it sold, and has its money back." },
     "customerSwaps": { "effect": "Borrowers have a fixed rate and the bank a floating one, for a fee as each swap is signed." },

@@ -4,7 +4,7 @@ import type { AddonStep, createEngine, DecisionPatch, GameState } from '../src/i
 import { electedTerms, merchantTerms, orderFor, STEPS, TREES } from '../src/businesses/addon-trees';
 import { NO_REASON } from '../src/businesses/desk-terms';
 import { companyBench, need } from '../bin/company-lines';
-import { DESKS } from '../bin/every-line';
+import { DESKS, withAddons } from '../bin/every-line';
 import { stormAssets } from '../bin/insurer-market';
 
 /** The trees of add-ons (Stage 35, C1): every step is one the game has, and leads to an order the engine takes, to its own line's agreement, or to the bank's record. */
@@ -22,8 +22,8 @@ const launch = (s: GameState, terms: BusinessTerms): DecisionPatch => ({ busines
 /** What a step the bank could take up is taken up by: the order it leads to. */
 function leadsTo({ engine, s }: Open, step: AddonStep): DecisionPatch[] {
   const c = engine.catalog;
-  if (step.kind === 'order' || step.kind === 'page') return [need(orderFor(c, s, step.id, step.business))];
-  if (step.kind === 'signed') return [launch(s, need(electedTerms(c, s, step.id, need(step.line))))];
+  if (step.kind === 'order' || step.kind === 'page' || (step.kind === 'either' && step.business !== null)) return [need(orderFor(c, s, step.id, step.business))];
+  if (step.kind === 'signed' || (step.kind === 'either' && step.business === null)) return [launch(s, need(electedTerms(c, s, step.id, need(step.line))))];
   if (step.kind === 'raised' && !step.ways.length) return [launch(s, need(merchantTerms(c, s, need(step.line), step.id === 'merchantOwn' ? 'own' : 'iso', s.businesses.cases.find((x) => x.id === step.business))))];
   return step.ways.map((mode) => launch(s, need(engine.launchProposal(s, need(step.line), mode)).terms));
 }
@@ -67,7 +67,7 @@ describe('the trees of add-ons', () => {
       // A page is named where no business has one.
       expect(!!addOnsUi.steps[step.id]?.to, step.id).toBe(step.kind === 'held' || step.kind === 'page');
       // What the authority makes a condition is one here.
-      for (const { addonOf } of profiles) if (addonOf) expect(step.on, step.id).toContainEqual({ step: addonOf, needed: true });
+      for (const { addonOf } of profiles) if (addonOf) expect(step.on, step.id).toContainEqual({ step: addonOf, asks: 'start' });
     }
     // Every add-on the game registers is a step of its own.
     const addons = authority.profiles.filter((p) => p.addonOf).map((p) => p.id);
@@ -95,7 +95,7 @@ describe('the trees of add-ons', () => {
     expect(payments.s.businesses.cases[1]?.status).toBe('effective');
     expect(engine.submitDecisions(payments.s, { entityOrders: [{ month: payments.s.meta.monthIndex, action: 'commit', id: 2, amount: route.setupCents }] }).ok).toBe(true);
     play(payments, 2);
-    expect(stepOf(prove(payments), 'integratedPayables')).toMatchObject({ state: 'open', on: [{ step: 'businessCards', met: true }, { step: 'treasury', met: true }] });
+    expect(stepOf(prove(payments), 'integratedPayables')).toMatchObject({ state: 'open', on: [{ step: 'businessCards', asks: 'start', met: true }, { step: 'treasury', asks: 'start', met: true }] });
     const trust = prove({ engine, s: openTrust() });
     expect(stepOf(trust, 'institutional')).toMatchObject({ state: 'closed', missing: ['Requires active custody'] });
     attach(trust.s, 'custody');
@@ -104,6 +104,8 @@ describe('the trees of add-ons', () => {
     const program = await game('agentCards');
     play(program);
     prove(program);
+    const { install } = await import('../bin/merchant');
+    prove({ engine: (await game('merchant')).engine, s: install('referral') });
     const cards = await game('ownCards'), id = need(cards.s.businesses.cases[0]).id, desk = need(cards.s.entityBooks?.services?.desks[0]);
     expect(cards.engine.submitDecisions(cards.s, { service: { month: cards.s.meta.monthIndex, lines: [{ id, policy: desk.policy, issuing: { ...need(desk.issuing), reward: { kind: 'none' } } }] } }).ok).toBe(true);
     prove(cards);
@@ -115,7 +117,7 @@ describe('the trees of add-ons', () => {
     for (let k = 0; stepOf(guaranteed, 'sbaPreferred').state !== 'atWork'; k++) { if (k > 24) throw Error('never preferred'); play(guaranteed); }
     need(guaranteed.s.entityBooks?.sba?.[0]).policy.share = 0;
     prove(guaranteed);
-    const direct = STEPS.filter((step) => ['line', 'raised', 'signed', 'order', 'page'].includes(step.kind)).map((step) => step.id);
+    const direct = STEPS.filter((step) => ['line', 'raised', 'signed', 'order', 'either', 'page'].includes(step.kind)).map((step) => step.id);
     expect(direct.filter((step) => !seen.has(step))).toEqual([]);
     // What is left is what the bank does from its first day, and what it earns.
     expect(STEPS.filter((step) => !direct.includes(step.id)).map((step) => step.id)).toEqual(['homeLoansKept', 'businessDeposits', 'commercialLending', 'sbaPreferred']);
@@ -186,6 +188,68 @@ describe('the trees of add-ons', () => {
       expect(stepOf(one, 'sbaSales').state === 'closed').toBe(!last.plp);
     }
     expect(stepOf(one, 'sbaPreferred')).toMatchObject({ state: 'atWork', record: null });
+  });
+
+  /** No step may be open while one it asks to be at work first is not, nor closed for want of one that is only usual. */
+  const consistent = (one: Open) => {
+    for (const { id, state, on } of one.engine.addonTrees(one.s).steps)
+      if (['open', 'atSigning'].includes(state)) expect(on.filter((x) => x.asks === 'start' && !x.met), id).toEqual([]);
+  };
+  it.each(Object.keys({ ...DESKS, ...withAddons }))('never call a step open while one it needs first is missing: %s', async (name) => {
+    consistent({ engine: b.engine, s: strong });
+    const one = (await need({ ...DESKS, ...withAddons }[name])()) as Open;
+    consistent(one);
+    play(one);
+    consistent(one);
+  }, 30_000);
+
+  it('ask for a step first only where the game refuses it otherwise', () => {
+    const one: Open = { engine: b.engine, s: strong }, { catalog } = b.engine;
+    const waits = one.engine.addonTrees(strong).steps.filter((step) => step.on.some((x) => x.asks === 'start' && !x.met));
+    // Each add-on of a desk that is not there, by every way it has.
+    for (const step of waits.filter((x) => x.kind === 'line')) for (const mode of need(authority.profiles.find((p) => p.id === step.id)).modes) expect(b.engine.submitDecisions({ ...strong }, launch(strong, need(b.engine.launchProposal(strong, step.id, mode)).terms)).ok, step.id).toBe(false);
+    for (const id of ['mortgageGovernment', 'cardTakeover']) expect(b.engine.submitDecisions({ ...strong }, launch(strong, need(electedTerms(catalog, strong, id, need(stepOf(one, id).line)))))).toMatchObject({ ok: false });
+    // An order has nothing to be given to.
+    for (const step of waits.filter((x) => x.kind === 'order')) expect(orderFor(catalog, strong, step.id, step.business), step.id).toBeNull();
+    expect(waits.map((step) => step.id).filter((id) => !['mortgageGovernment', 'cardTakeover'].includes(id) && !['line', 'order'].includes(stepOf(one, id).kind))).toEqual(['merchantIso', 'sbaPreferred']);
+  });
+
+  it('call a service idle for want of another exactly where it does nothing without it', async () => {
+    const { launch: open, engine } = await import('../bin/treasury');
+    const one: Open = { engine, s: open() }, used = (name: string) => need(need(one.s.entityBooks?.services?.desks[0]?.history.at(-1)?.treasury).uses.find((x) => x.name === name));
+    const idle = (id: string) => stepOf(one, id).on.filter((x) => x.asks === 'work' && !x.met).map((x) => x.step);
+    play(one);
+    expect([used('internationalWire').blocked, idle('internationalWire'), used('remoteCapture').blocked, idle('remoteCapture')]).toEqual([false, [], false, []]);
+    const wires = need(one.s.businesses.cases.find((x) => x.terms.line === 'domesticWire')).id;
+    expect(engine.submitDecisions(one.s, { business: { action: 'runoff', month: one.s.meta.monthIndex, id: wires }, features: { remoteDeposit: false } }).ok).toBe(true);
+    play(one);
+    for (const [id, other] of [['internationalWire', 'domesticWire'], ['remoteCapture', 'remoteDeposit']] as const) {
+      expect(used(id)).toMatchObject({ blocked: true, units: 0, charge: 0 });
+      expect(stepOf(one, id)).toMatchObject({ state: 'atWork' });
+      expect(idle(id)).toEqual([other]);
+    }
+    // The desk itself takes nobody without business checking.
+    expect(engine.submitDecisions(one.s, { modes: { depositPricing: 'manual' }, depositOffered: { dda_business: false } })).toEqual({ ok: true, issues: [] });
+    expect(idle('treasury')).toEqual(['businessDeposits']);
+    play(one);
+    expect(need(one.s.entityBooks?.services?.desks[0]?.history.at(-1)).room).toBe(0);
+  });
+
+  it.each([['mortgage', 'homeLoansKept', 'Product closed'], ['sba', 'commercialLending', 'Commercial lending']] as const)('call a desk idle for want of the bank’s own loans, which its month then says: %s', async (name, book, reason) => {
+    const one = await game(name);
+    play(one, 4);
+    const last = () => (name === 'mortgage' ? one.s.mortgages?.[0] : one.s.entityBooks?.sba?.[0])?.history.at(-1)?.reason;
+    expect(last()).not.toBe(reason);
+    const none = Object.fromEntries(one.engine.catalog.loans.flatMap((p, i) => (one.s.settings.loanOffered[i] && (name === 'mortgage' ? p.id.startsWith('res_1st') : p.family === 'commercial' && p.id !== 'sba_7a' && p.id !== 'usda_bi') ? [[p.id, false]] : [])));
+    expect(one.engine.submitDecisions(one.s, { loanOffered: none })).toEqual({ ok: true, issues: [] });
+    expect(stepOf(one, name).on.find((x) => x.step === book)).toEqual({ step: book, asks: 'work', met: false });
+    play(one);
+    expect(last()).toBe(reason);
+  });
+
+  it('begin a merchant business with a referral, and raise that one', () => {
+    expect(stepOf({ engine: b.engine, s: strong }, 'merchantIso')).toMatchObject({ state: 'after', business: null, line: 'merchant', cost: { least: 1_000_000 }, on: [{ step: 'merchantReferral', asks: 'start', met: false }] });
+    expect(need(b.engine.launchProposal(strong, 'merchant', 'partner')).terms.merchant?.model).toBe('referral');
   });
 
   it('close with the bank’s own bars on its first day, and explain each', () => {

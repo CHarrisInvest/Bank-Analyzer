@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { companyBench, need } from '../../../packages/sim/bin/company-lines';
 import { DESKS, withAddons } from '../../../packages/sim/bin/every-line';
 import { stormAssets } from '../../../packages/sim/bin/insurer-market';
-import { kindText, leadsOf, NO_STEP_FILTERS, shownTrees, standText, stateName, stateText, stopsOfStep, timeText } from '../src/screens/businesses/add-on-words';
+import { idleText, kindText, leadsOf, NO_STEP_FILTERS, shownTrees, standsShort, standText, stateName, stateText, stopsOfStep, timeText } from '../src/screens/businesses/add-on-words';
 import { StepDetail } from '../src/screens/businesses/AddOns';
 import { stepName } from '../src/screens/businesses/words';
 import { SECTIONS } from '../src/sections';
@@ -17,20 +17,30 @@ const now = { year: 2029, monthOfYear: 5, period: strong.meta.monthIndex };
 const pages = SECTIONS.flatMap((section) => section.tabs.map((tab) => tab.to));
 const stepsOf = (engine: Pick<Engine, 'addonTrees'>, s: GameState) => engine.addonTrees(s).steps;
 const stepIn = (steps: readonly AddonStep[], id: string) => need(steps.find((step) => step.id === id));
-function read(step: AddonStep, steps: readonly AddonStep[]) {
-  const markup = renderToStaticMarkup(<StepDetail step={step} steps={steps} now={now} onBack={() => undefined} />);
+function read(step: AddonStep) {
+  const markup = renderToStaticMarkup(<StepDetail step={step} now={now} onBack={() => undefined} />);
   return { links: [...markup.matchAll(/href="#([^"]+)"/g)].map((match) => match[1] ?? ''), text: markup.replace(/<[^>]*>/g, ' ').replaceAll('&#x27;', '’').replace(/\s+/g, ' ') };
 }
 const plain = (text: string) => expect(text).not.toMatch(/[·→_{}]|undefined|null|NaN|\bcents\b|\b[a-z]+[A-Z]\w*|\block\b|explicit/);
 /** Every step in full: plain, with its name, what stops it, and a place it leads to that is there. */
 function whole(steps: readonly AddonStep[], cases: GameState['businesses']['cases']) {
   for (const step of steps) {
-    const { text, links } = read(step, steps);
+    const { text, links } = read(step);
     plain(text);
     expect(text).toContain(stepName(step.id));
     for (const stop of stopsOfStep(step.missing)) {
       expect(stop.says).not.toBe(businessesUi.unknownBar);
       expect(text).toContain(stop.says);
+    }
+    // A row never says that something is missing beside a step it calls open; what such a step would do nothing without, it names.
+    const open = step.state === 'open' || step.state === 'atSigning', idle = step.on.filter((on) => on.asks === 'work' && !on.met);
+    if (open) expect(standsShort(step), step.id).not.toContain('(missing)');
+    if (open || step.state === 'atWork') {
+      expect(idleText(step) !== null, step.id).toBe(idle.length > 0);
+      for (const on of idle) {
+        expect(standsShort(step)).toContain(`${stepName(on.step)} (idle until it is there)`);
+        expect(text).toContain(`nothing until this is there too: ${idle.map((x) => stepName(x.step)).join(', ')}.`);
+      }
     }
     const leads = leadsOf(step);
     expect(leads.length, step.id).toBeGreaterThan(0);
@@ -59,7 +69,7 @@ describe('a step of the trees in full', () => {
     for (const step of steps.filter((one) => one.kind === 'signed')) expect(kindText(step)).toBe(`It is part of the agreement of another business: ${stepName(need(step.line))}. It is settled as that is signed, and cannot be added to an agreement already signed.`);
     // An approval is asked for on its own page.
     expect(leadsOf(stepIn(steps, 'sbaLender'))).toEqual([{ says: 'Go to Programs under Lending', href: '#/play/lending/programs' }]);
-    expect(standText(stepIn(steps, 'syndications'), need(stepIn(steps, 'syndications').on[0]), stepIn(steps, 'customerSwaps'))).toBe('Not there. It is the usual way, and no condition');
+    expect(standText(need(stepIn(steps, 'syndications').on[0]))).toBe('Not there. It is the usual way, and no condition');
     expect(timeText(stepIn(steps, 'brokerSweep'))).toBe('3 months after the business opens');
   });
 
@@ -68,6 +78,17 @@ describe('a step of the trees in full', () => {
     engine.advanceMonth(s);
     whole(stepsOf(engine, s), s.businesses.cases);
   }, 30_000);
+
+  it('says of cards in a partner’s name and their reward that both are settled as the cards are signed, and leads a sales agent to its referral', () => {
+    expect(['cardRewards', 'coBrand'].map((id) => stateName(stepIn(steps, id)))).toEqual(['At signing', 'At signing']);
+    expect(standsShort(stepIn(steps, 'coBrand'))).toBe('Rewards (in the same agreement)');
+    expect(kindText(stepIn(steps, 'cardRewards'))).toBe('It is chosen as another business is signed, and may be changed in any month after: Own card issuing.');
+    const agent = stepIn(steps, 'merchantIso');
+    expect(stateName(agent)).toBe('After the step before it');
+    expect(stateText(agent, now)).toBe('It begins with the step before it: Referrals to a processor. Once that is at work, its agreement may be raised to this one.');
+    expect(leadsOf(agent)).toEqual([{ says: 'Start with Referrals to a processor', href: '#/play/businesses/add-ons?step=merchantReferral' }]);
+    expect(shownTrees(steps, { tree: 'merchant', openOnly: true }).flatMap((tree) => tree.steps.map((step) => step.id))).toEqual(['merchantReferral', 'merchantOwn']);
+  });
 
   it('names the step or the line that is missing, and leads to it', () => {
     const closed = stopsOfStep(stepIn(steps, 'institutional').missing);

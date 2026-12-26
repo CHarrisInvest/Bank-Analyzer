@@ -30,7 +30,7 @@ export function stateText(step: AddonStep, now: MonthRef): string {
   const line = lineOf(step);
   switch (step.state) {
     case 'atWork':
-      return step.kind === 'held' ? 'The bank does it already.' : step.kind === 'signed' || step.kind === 'order' ? `It is at work, as a part of ${line}.` : 'The bank has it, and it is at work.';
+      return step.kind === 'held' ? 'The bank does it already.' : ['signed', 'order', 'either'].includes(step.kind) ? `It is at work, as a part of ${line}.` : 'The bank has it, and it is at work.';
     case 'coming':
       return step.ready === null ? 'It is on its way.' : `It is on its way, and starts in ${monthNameAt(now, step.ready)} at the earliest.`;
     case 'earning':
@@ -41,6 +41,8 @@ export function stateText(step: AddonStep, now: MonthRef): string {
       return 'The bank has gone past it, to a later step.';
     case 'open':
       return step.kind === 'line' || step.kind === 'raised' ? 'Nothing stands in the way of proposing it this month.' : 'Nothing stands in the way of it this month.';
+    case 'after':
+      return `It begins with the step before it: ${step.on.map((on) => stepName(on.step)).join(', ')}. Once that is at work, its agreement may be raised to this one.`;
     case 'atSigning':
       return `It comes with the agreement that starts a business the bank could propose this month: ${line}.`;
     case 'leftOut':
@@ -57,7 +59,7 @@ const settled = (step: AddonStep): boolean => ['atWork', 'stopped', 'passed', 'l
 const spanText = ({ least, most }: { readonly least: number; readonly most: number }, say: (value: number) => string): string => (least === most ? say(least) : `${say(least)} to ${say(most)}`);
 export function costText(step: AddonStep): string {
   if (step.cost) return spanText(step.cost, dollars);
-  return step.kind === 'signed' ? 'Nothing beyond its agreement' : 'Nothing by itself';
+  return step.kind === 'signed' || step.kind === 'either' ? 'Nothing beyond its agreement' : 'Nothing by itself';
 }
 /** Months: "5 to 8 months", counted from its signing or from the opening of what it is part of. */
 export function timeText(step: AddonStep): string {
@@ -67,7 +69,7 @@ export function timeText(step: AddonStep): string {
     const months = least === most ? monthsText(least) : `${String(least)} to ${monthsText(most)}`;
     return from === 'opening' ? `${months} after the business opens` : `${months} from its signing`;
   }
-  return step.kind === 'signed' ? 'At once, as the business opens' : 'At once, as the month is played';
+  return step.kind === 'signed' || (step.kind === 'either' && step.business === null) ? 'At once, as the business opens' : 'At once, as the month is played';
 }
 /** Whether its cost and its time are still ahead of the bank. */
 export const isAhead = (step: AddonStep): boolean => !settled(step) && step.state !== 'coming';
@@ -75,18 +77,18 @@ export const isAhead = (step: AddonStep): boolean => !settled(step) && step.stat
 export const aheadShort = (step: AddonStep): readonly string[] =>
   isAhead(step) ? [...(step.cost ? [costText(step)] : []), step.kind === 'earned' ? 'By its record' : step.months ? timeText(step).replace(/ (from|after) .*$/, '') : 'At once'] : [];
 
-/** Whether another step is signed in the same agreement as this one: neither waits for the other. */
-export const signedWith = (step: AddonStep, other: Pick<AddonStep, 'lines'> | undefined): boolean => step.kind === 'signed' && !!other?.lines.some((line) => step.lines.includes(line));
-/** How a step stands to one it stands on: in place, signed with it, missing, or only the usual way. */
-export function standText(step: AddonStep, on: AddonStep['on'][number], other: Pick<AddonStep, 'lines'> | undefined): string {
-  if (on.met) return 'In place';
-  if (!on.needed) return 'Not there. It is the usual way, and no condition';
-  return !settled(step) && signedWith(step, other) ? 'Comes with the same agreement' : 'Not there yet';
-}
-/** The same in the list, in a few words. */
-export function standsShort(step: AddonStep, steps: readonly AddonStep[]): string {
+type On = AddonStep['on'][number];
+/** How a step stands to one it stands on: in place, or what its not being there means. */
+export const standText = (on: On): string => (on.met ? 'In place' : words.bonds[on.asks].says);
+/** The same in the list, in a few words; of a step the bank has or has left, only what it lies idle for. */
+export function standsShort(step: AddonStep): string {
   if (!step.on.length) return 'Nothing';
-  return step.on.map((on) => `${stepName(on.step)}${on.met || settled(step) || signedWith(step, steps.find((one) => one.id === on.step)) ? '' : on.needed ? ' (missing)' : ' (usual, not needed)'}`).join(', ');
+  return step.on.map((on) => `${stepName(on.step)}${on.met || (settled(step) && on.asks !== 'work') ? '' : ` (${words.bonds[on.asks].short})`}`).join(', ');
+}
+/** What a step would do nothing without, or does nothing without now: said wherever it is open, on its way or at work. */
+export function idleText(step: AddonStep): string | null {
+  const idle = step.on.filter((on) => on.asks === 'work' && !on.met).map((on) => stepName(on.step));
+  return idle.length && ['open', 'coming', 'atWork'].includes(step.state) ? `It ${step.state === 'atWork' ? 'does' : 'would do'} nothing until this is there too: ${idle.join(', ')}.` : null;
 }
 
 export interface Lead {
@@ -98,9 +100,10 @@ export function leadsOf(step: AddonStep): readonly Lead[] {
   const { kind, state, line, business, ways, id } = step, to = words.steps[id]?.to;
   if (to) return [{ says: `Go to ${placeOf(to)}`, href: `#${to}` }];
   if (line === null) return [];
+  if (state === 'after') return step.on.map((on) => ({ says: `Start with ${stepName(on.step)}`, href: stepLink(on.step) }));
   if (business !== null) return [{ says: `Go to ${lineName(line)}`, href: pageLink(business) }];
   // A part of an agreement leads into its launch where the form of the launch asks for it.
-  if (kind === 'signed' && !launchForm.fields.some((field) => field.path === step.term)) return [{ says: `See ${lineName(line)} in the catalog`, href: catalogLink(line) }];
+  if ((kind === 'signed' || kind === 'either') && !launchForm.fields.some((field) => field.path === step.term)) return [{ says: `See ${lineName(line)} in the catalog`, href: catalogLink(line) }];
   if (state === 'open' || state === 'atSigning') {
     const starts = ways.map((way) => ({ says: `Start ${lineName(line)}: ${businessesUi.routes[way].toLowerCase()}`, href: startLink(line, way) }));
     if (starts.length) return starts;

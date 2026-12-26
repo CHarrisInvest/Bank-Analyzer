@@ -20,7 +20,7 @@ const ends = (field: LaunchField, now: unknown): TermValue[] => {
   return [from + Number(field.min), from + Number(field.max)];
 };
 /** What the schema refuses though each part is open by itself: the screen says so and signs nothing. */
-const APART = ['mortgage.product=res_fha_va', 'mortgage.agency=ginnie', 'mortgage.rural=true', 'mortgage.agency=gse'];
+const APART = ['mortgage.product=res_fha_va', 'mortgage.agency=ginnie', 'mortgage.agency=gse'];
 
 describe('the form of a launch', () => {
   it.each(proposals)('shows every part of the terms once, as a field, a fact or the same thing said twice: %s', (_, terms) => {
@@ -72,14 +72,21 @@ describe('the form of a launch', () => {
 
   it('refuses parts that do not go together, and reads a bound from the config that holds it', () => {
     const office = need(proposals.find(([name]) => name === 'mortgage build'))[1];
-    expect(termsHold(withTerm(office, 'mortgage.rural', true))).toBe(false);
-    expect(termsHold(withTerm(withTerm(office, 'mortgage.product', 'res_fha_va'), 'mortgage.rural', true))).toBe(true);
+    expect(termsHold(withTerm(office, 'mortgage.agency', 'ginnie'))).toBe(false);
+    expect(termsHold(withTerm(withTerm(office, 'mortgage.product', 'res_fha_va'), 'mortgage.agency', 'ginnie'))).toBe(true);
     const platform = (config = bankConfig) => launchFieldsFrom(config).fields.find((field) => field.path === 'route.platformCents' && field.lines?.includes('processing'))?.min;
     expect(platform()).toBe(bankConfig.dataServices.platform.launch);
     const { dataServices } = bankConfig;
     expect(platform({ ...bankConfig, dataServices: { ...dataServices, platform: { ...dataServices.platform, launch: 7 } } })).toBe(7);
     const missing = { ...launchForm, schemaVersion: 1, fields: [{ paths: ['route.setupCents'], kind: 'money', label: 'A', what: 'B.', affects: ['C'], min: 'nowhere.at', max: 1 }] };
     expect(() => launchFieldsFrom(bankConfig, missing)).toThrow(/no figure of the config/);
+  });
+
+  it('offers no rural home loans, which would cost a review and change nothing else', () => {
+    for (const [name, terms] of proposals.filter(([, one]) => one.mortgage)) {
+      expect(fieldsOf(terms, terms).map((field) => field.path), name).not.toContain('mortgage.rural');
+      expect(terms.mortgage?.rural, name).toBe(false);
+    }
   });
 
   /** The services of the treasury desk, each paid for by the people who work it. */
