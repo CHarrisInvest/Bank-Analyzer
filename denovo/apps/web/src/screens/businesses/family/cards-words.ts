@@ -1,31 +1,20 @@
 /** What the screens of the card programs and of merchant services say (`ui/families/cards.json`; Stage 35, E2). Pure, so that each is tested. */
 import { cardsUi, companyName, tiersConfig } from '@denovo/config';
 import type { CardMonth, CardTier, MerchantMonth } from '@denovo/sim';
-import { formatMoney, formatMoneyFull, formatPercent } from '@denovo/ui';
+import { formatMoneyFull, formatPercent } from '@denovo/ui';
 import { share } from '../../../figures';
 import type { FamilyFigure } from '../FamilyFigures';
+import { count, rowsOf, short } from './rows';
+
+export { count, short };
 
 const words = cardsUi, { figures } = words;
-export const short = (cents: number): string => formatMoney(cents / 100);
-export const count = (value: number): string => (Math.abs(value) >= 10 ? Math.round(value) : Number(value.toFixed(1))).toLocaleString('en-US');
 export const nameOf = (company: string): string => (/^[a-z]/.test(company) ? companyName(company) : company);
 export const tierName = (tier: number): string => tiersConfig.consumer.names[tier - 1] ?? `Tier ${String(tier)}`;
 /** "85% of those who ask", or that none is taken. */
 export const tierText = ({ accepted, approves }: CardTier): string => (accepted ? `${share(approves)} of those who ask` : 'Not accepted');
 
-type Id = keyof typeof figures;
-/** One figure over the last month and the last twelve. */
-function rower<M>(months: readonly M[]) {
-  const last = months.slice(-1), year = months.slice(-12), add = (rows: readonly M[], f: (m: M) => number) => rows.reduce((sum, m) => sum + f(m), 0);
-  const row = (id: Id, text: (rows: readonly M[]) => string, from?: string, sum = false): FamilyFigure => ({ id, name: figures[id].name, how: figures[id].how, last: text(last), year: text(year), ...(from ? { from } : {}), ...(sum ? { sum } : {}) });
-  return {
-    row,
-    money: (id: Id, f: (m: M) => number, from?: string, sum = false) => row(id, (rows) => short(add(rows, f)), from, sum),
-    /** What stands at a month's end: the last one's, and the average of the year. */
-    standing: (id: Id, f: (m: M) => number, write: (value: number) => string, from?: string): FamilyFigure => ({ ...row(id, () => write(add(last, f)), from), year: `${write(add(year, f) / Math.max(1, year.length))} on average` }),
-    ratio: (id: Id, top: (m: M) => number, bottom: (m: M) => number, none: string, write: (value: number) => string, from?: string) => row(id, (rows) => { const under = add(rows, bottom); return under > 0 ? write(add(rows, top) / under) : none; }, from),
-  };
-}
+const rower = <M>(months: readonly M[]) => rowsOf(figures, months);
 
 const own = (m: CardMonth) => m.own;
 const own0 = (f: (o: NonNullable<CardMonth['own']>) => number) => (m: CardMonth) => { const o = own(m); return o ? f(o) : 0; };

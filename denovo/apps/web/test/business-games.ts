@@ -232,6 +232,14 @@ export const BUSINESS_GAMES = {
     b.play(s, 6);
     return { engine: b.engine, game: s };
   },
+  /** A bank that has served other banks for most of a year. */
+  clientBanks: (assets) => {
+    const b = companyBench(bankConfig, true, assets);
+    const s = b.opening();
+    enter(b, s, ['correspondent_banking', 'build']);
+    b.play(s, 9);
+    return { engine: b.engine, game: s };
+  },
 } satisfies Record<string, (assets: EngineAssets) => Played>;
 export type BusinessGame = keyof typeof BUSINESS_GAMES;
 export interface Played {
