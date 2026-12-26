@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1177,
+  "sequence": 1178,
   "lock": {
     "id": "130ab93b2f18ab1f2b197e96e46d66fd035fe32b57210bdb3a0eebb4c19bdb4f",
     "started": "2026-12-26T06:13:20.031Z",
-    "heartbeat": "2026-12-26T06:57:02.841Z"
+    "heartbeat": "2026-12-26T07:05:16.253Z"
   },
   "base": "a6495dfd7da819d6c1111b7294f601475a7d0639",
   "candidate": "590a81cfcecb2bd91144a348fef3a185d155b33b",
@@ -6643,6 +6643,13 @@
       "sha256": "0f1c165ea61b84f753064276abec899777403000910ae73a46aac4e536789e10"
     },
     {
+      "path": "s35-A1-suite.txt",
+      "mode": "100644",
+      "blob": "92ee073b0c7ea9337297fb9f1884e947692c4c00",
+      "bytes": 2726,
+      "sha256": "021222b08729930a84b3c15057f596f52bfc77197409a7e363e9598c49d18abb"
+    },
+    {
       "path": "s35-brief-A1.md",
       "mode": "100644",
       "blob": "9f47a92a2890bcc3bbd260cd7a0b445c4617a6a3",
@@ -6976,9 +6983,18 @@
       "A1: section, names, read models, page frame"
     ],
     "fixAttemptsUsed": 0,
-    "checks": [],
+    "checks": [
+      {
+        "id": "s35-suite-A1",
+        "command": "The suite on GitHub, run 51912224250, unit A1",
+        "result": "failed",
+        "exit": 1,
+        "evidence": "s35-A1-suite.txt"
+      }
+    ],
     "decisions": [
-      "Owner, 26 December 2026: Run Stage 35 only, then stop. One unit at a time, in order, by the methods of RUNNING_A_PHASE.md. Push to phase-9, phase-9-checkpoints and the session's own temporary branch claude/funny-einstein-vbkfg4. No pull request, merge or deployment. The inventory's seven questions as recommended (s35-checklist.md, foot)."
+      "Owner, 26 December 2026: Run Stage 35 only, then stop. One unit at a time, in order, by the methods of RUNNING_A_PHASE.md. Push to phase-9, phase-9-checkpoints and the session's own temporary branch claude/funny-einstein-vbkfg4. No pull request, merge or deployment. The inventory's seven questions as recommended (s35-checklist.md, foot).",
+      "26 December 2026, coordinator: in run 51912224250 all 5,624 unit and 92 browser tests passed; three examples (wealth, trust, dealer) print the whole business view and so show its new part 'standing', and nothing else differs. From now on the comparison passes a new key only if it is named by hand in the suite's newkeys.txt; anything changed or lost still fails."
     ],
     "assumptions": [],
     "reviewFindings": [],
@@ -6996,8 +7012,8 @@
     "ciCheck": null,
     "nextAction": "Unit A2 by s35-brief-A2.md; A1 built (s35-A1-handoff.md), its version is on GitHub."
   },
-  "parent": "eca8030aa6602cbbc30cd4c6659ab3f349770026",
+  "parent": "cb58e5a18fcfa9408808502b917f1a676f680e3c",
   "event": "save",
-  "nonce": "0679fed5-b979-4b27-acd1-57e28c52410e",
-  "recordedAt": "2026-12-26T06:57:02.841Z"
+  "nonce": "4aa9efe6-158e-428b-ae61-8aeff95f7cec",
+  "recordedAt": "2026-12-26T07:05:16.253Z"
 }
