@@ -1,0 +1,128 @@
+PLAY month 12: assets $175.3M, parent’s cash $0.0M, customerSwaps building, equipment building
+PLAY month 24: assets $211.9M, parent’s cash $25.9M, settlement review, ria review, processing building, muniDealerCompany review, customerSwaps effective*, equipment effective*
+PLAY month 36: assets $270.9M, parent’s cash $42.5M, cdcCompany effective*, settlement effective*, ria effective, insurer review, processing effective, muniDealerCompany effective, customerSwaps effective*, equipment effective*
+PLAY month 48: assets $294.0M, parent’s cash $39.5M, cdcCompany effective*, settlement effective*, ria effective*, processing effective*, muniDealerCompany effective*, customerSwaps effective*, equipment effective*
+PROF early self 284ms 8.1% post node:inspector:115
+PROF early self 272ms 7.7% (garbage collector) :0
+PROF early self 211ms 6.0% clear markets/clearing.ts:1
+PROF early self 102ms 2.9% measure industry/capital.ts:1
+PROF early self 92ms 2.6% step industry/credit.ts:1
+PROF early self 87ms 2.5% totalRights industry/state.ts:1
+PROF early self 68ms 1.9% lend industry/month.ts:1
+PROF early self 63ms 1.8% runoff kernels/loan-kernels.ts:1
+PROF early self 62ms 1.8%  industry/loan-bids.ts:1
+PROF early self 56ms 1.6% serviceMatchedLoan industry/matched-loans.ts:1
+PROF early self 54ms 1.5% layout markets/loan-transfers.ts:1
+PROF early self 50ms 1.4% exp core/dmath.ts:1
+PROF early self 48ms 1.4%  industry/businesses.ts:1
+PROF early self 47ms 1.3% accrue industry/month.ts:1
+PROF early total 3514ms 100.0% (root) :0
+PROF early total 3233ms 92.0%  long/late-profile.mts:0
+PROF early total 3231ms 91.9%  long/late-profile.mts:1
+PROF early total 2911ms 82.8% advanceMonth game/loop.ts:1
+PROF early total 2911ms 82.8% turn game/loop.ts:1
+PROF early total 2911ms 82.8%  game/loop.ts:1
+PROF early total 2867ms 81.6% advanceLoanMonth game/loan-attempt.ts:1
+PROF early total 2819ms 80.2% advanceMonth core/tick.ts:1
+PROF early total 911ms 25.9% corporate month/business.ts:1
+PROF early total 909ms 25.9% settleLoanMonth month/loans.ts:1
+PROF early total 754ms 21.5%  month/markets.ts:1
+PROF early total 685ms 19.5% trade game/loan-attempt.ts:1
+PROF early total 597ms 17.0% fundLoanTrades industry/loan-funding.ts:1
+PROF early total 420ms 12.0% settle industry/month.ts:1
+PROF early total 373ms 10.6% prepare industry/matched-book.ts:1
+PROF early total 328ms 9.3% lockDecisions month/decide.ts:1
+PROF early total 306ms 8.7% runOff industry/month.ts:1
+PROF early total 284ms 8.1% post node:inspector:115
+PROF early total 272ms 7.7% (garbage collector) :0
+PROF early total 247ms 7.0% clear markets/clearing.ts:1
+PROF early total 223ms 6.3%  industry/matched-book.ts:1
+PROF early total 199ms 5.7% lock game/loan-attempt.ts:1
+PROF early total 199ms 5.7% lockPrimary month/loans.ts:1
+PROF early total 198ms 5.6%  month/loans.ts:1
+PROF early total 178ms 5.1%  game/loan-orders.ts:1
+PROF early total 178ms 5.1% clearMarket2 game/loan-attempt.ts:1
+PROF early total 156ms 4.4% step industry/credit.ts:1
+PROF early total 152ms 4.3% service industry/matched-book.ts:1
+PROF early total 148ms 4.2% readTitles month/loans.ts:1
+PROF early total 147ms 4.2% totalRights industry/state.ts:1
+PROF early total 145ms 4.1% clear markets/loan-transfers.ts:1
+PROF early total 143ms 4.1% open industry/matched-credit.ts:1
+PROF early total 142ms 4.1% deliver game/primary-loans.ts:1
+PROF early total 142ms 4.1% settleTitles game/primary-loans.ts:1
+PLAY month 60: assets $372.9M, parent’s cash $37.9M, cdcCompany effective*, settlement effective*, ria effective*, agency review, insurer review, processing effective*, muniDealerCompany effective*, customerSwaps effective*, equipment effective*
+PLAY month 72: assets $465.9M, parent’s cash $30.6M, cdcCompany effective*, settlement effective*, ria effective*, agency effective*, insurer effective, processing effective*, muniDealerCompany effective*, customerSwaps effective*, equipment effective*
+PLAY month 84: assets $603.3M, parent’s cash $44.5M, cdcCompany effective*, settlement effective*, ria effective*, agency effective*, insurer effective*, processing effective*, muniDealerCompany effective*, customerSwaps effective*, equipment effective*
+PLAY forecast of month 84 beside the year played: assets $821.8M beside $764.8M, deposits $636.9M beside $620.7M, income $8.28M beside $-42.00M
+PLAY month 96: assets $764.8M, parent’s cash $37.8M, cdcCompany effective*, settlement effective*, ria effective*, agency effective*, insurer effective*, processing effective*, muniDealerCompany effective*, customerSwaps effective*, equipment effective*
+PLAY month 108: assets $942.3M, parent’s cash $30.3M, cdcCompany effective*, settlement effective*, ria effective*, agency effective*, insurer effective*, processing effective*, muniDealerCompany effective*, customerSwaps effective*, equipment runoff*
+PLAY month 120: assets $1175.8M, parent’s cash $44.0M, cdcCompany effective*, settlement effective*, ria effective*, agency suspended*, insurer suspended*, processing effective*, muniDealerCompany effective*, customerSwaps effective*, equipment runoff*
+PLAY   suspended for: FHC powers require capital, management and CRA clearance
+PLAY at month 120: a month 1446 ms, the slowest of 24 1990 ms (budget 1500); a forecast of 24 months 458 ms (budget 150); the save 28.69 MB (budget 40)
+PLAY month 132: assets $1482.6M, parent’s cash $40.8M, cdcCompany effective*, settlement effective*, ria effective*, agency suspended*, insurer suspended*, processing effective*, muniDealerCompany effective*, customerSwaps effective*, equipment runoff*
+PLAY   suspended for: FHC powers require capital, management and CRA clearance
+PLAY month 144: assets $1768.4M, parent’s cash $32.4M, cdcCompany suspended*, settlement suspended*, ria suspended*, agency suspended*, insurer suspended*, processing suspended*, muniDealerCompany suspended*, customerSwaps suspended*, equipment runoff*
+PLAY   suspended for: formal | FHC powers require capital, management and CRA clearance
+PLAY month 156: assets $1801.8M, parent’s cash $30.7M, cdcCompany suspended*, settlement suspended*, ria suspended*, agency suspended*, insurer suspended*, processing suspended*, muniDealerCompany suspended*, customerSwaps suspended*, equipment runoff*
+PLAY   suspended for: formal | FHC powers require capital, management and CRA clearance
+PLAY month 168: assets $2362.9M, parent’s cash $49.3M, cdcCompany effective*, settlement effective*, ria effective*, agency suspended*, insurer suspended*, processing effective*, muniDealerCompany suspended*, customerSwaps effective*, equipment runoff*
+PLAY   suspended for: FHC powers require capital, management and CRA clearance | formal
+PLAY month 180: assets $2941.5M, parent’s cash $37.2M, cdcCompany effective*, settlement effective*, ria effective*, agency suspended*, insurer suspended*, processing effective*, muniDealerCompany suspended*, customerSwaps effective*, equipment runoff*
+PLAY   suspended for: FHC powers require capital, management and CRA clearance | Resolve monitoring, cash and term findings before explicit restart.
+PLAY month 192: assets $3882.5M, parent’s cash $27.7M, cdcCompany effective*, settlement effective*, ria effective*, agency suspended*, insurer suspended*, processing effective*, muniDealerCompany effective*, customerSwaps suspended*, equipment runoff*
+PLAY   suspended for: FHC powers require capital, management and CRA clearance | Resolve monitoring, cash and term findings before explicit restart.
+PLAY forecast of month 191 beside the year played: assets $4815.9M beside $4607.4M, deposits $4402.7M beside $4200.7M, income $60.17M beside $59.95M
+PLAY month 204: assets $4566.7M, parent’s cash $47.0M, cdcCompany suspended*, settlement suspended*, ria effective*, agency suspended*, insurer suspended*, processing effective*, muniDealerCompany suspended*, customerSwaps suspended*, equipment runoff*
+PLAY   suspended for: Resolve monitoring, cash and term findings before explicit restart. | formal | FHC powers require capital, management and CRA clearance
+PLAY month 216: assets $5962.0M, parent’s cash $38.9M, cdcCompany effective*, settlement effective*, ria effective*, agency suspended*, insurer suspended*, processing effective*, muniDealerCompany suspended*, customerSwaps suspended*, equipment runoff*
+PLAY   suspended for: FHC powers require capital, management and CRA clearance | Resolve monitoring, cash and term findings before explicit restart.
+PLAY month 228: assets $7157.6M, parent’s cash $32.0M, cdcCompany effective*, settlement effective*, ria effective*, agency suspended*, insurer suspended*, processing effective*, muniDealerCompany effective*, customerSwaps suspended*, equipment runoff*
+PLAY   suspended for: FHC powers require capital, management and CRA clearance | Resolve monitoring, cash and term findings before explicit restart.
+PROF late self 5977ms 11.8% (garbage collector) :0
+PROF late self 3997ms 7.9% encodeTree save/codec.ts:1
+PROF late self 3936ms 7.8% dflt esm/index.mjs:643
+PROF late self 3267ms 6.5% totalRights industry/state.ts:1
+PROF late self 2648ms 5.2% layout markets/loan-transfers.ts:1
+PROF late self 1604ms 3.2% murmur32 core/hash.ts:1
+PROF late self 1457ms 2.9% inflt esm/index.mjs:234
+PROF late self 1399ms 2.8%  save/codec.ts:1
+PROF late self 1363ms 2.7% post node:inspector:115
+PROF late self 1294ms 2.6%  industry/matched-book.ts:1
+PROF late self 1276ms 2.5% add industry/loan-funding.ts:1
+PROF late self 1039ms 2.1% serviceMatchedLoan industry/matched-loans.ts:1
+PROF late self 898ms 1.8% assign businesses/syndication-book.ts:1
+PROF late self 868ms 1.7% divideParts businesses/syndication-book.ts:1
+PROF late total 50648ms 100.0% (root) :0
+PROF late total 44640ms 88.1%  long/late-profile.mts:0
+PROF late total 43165ms 85.2%  game/loop.ts:1
+PROF late total 23873ms 47.1%  long/late-profile.mts:1
+PROF late total 22441ms 44.3% advanceMonth game/loop.ts:1
+PROF late total 22400ms 44.2% turn game/loop.ts:1
+PROF late total 22347ms 44.1% advanceLoanMonth game/loan-attempt.ts:1
+PROF late total 22206ms 43.8% advanceMonth core/tick.ts:1
+PROF late total 13212ms 26.1% corporate month/business.ts:1
+PROF late total 13125ms 25.9% settleLoanMonth month/loans.ts:1
+PROF late total 10298ms 20.3% trade game/loan-attempt.ts:1
+PROF late total 10059ms 19.9% fundLoanTrades industry/loan-funding.ts:1
+PROF late total 8073ms 15.9% encodeSave save/save.ts:1
+PROF late total 8072ms 15.9% packSave save/save.ts:1
+PROF late total 7462ms 14.7% decodeSave save/save.ts:1
+PROF late total 7371ms 14.6% settle industry/month.ts:1
+PROF late total 7092ms 14.0% prepare industry/matched-book.ts:1
+PROF late total 5977ms 11.8% (garbage collector) :0
+PROF late total 5229ms 10.3% stateHash save/save.ts:1
+PROF late total 5047ms 10.0% zlibSync esm/index.mjs:1481
+PROF late total 5040ms 10.0% encodeTree save/codec.ts:1
+PROF late total 4825ms 9.5% dopt esm/index.mjs:818
+PROF late total 4727ms 9.3% dflt esm/index.mjs:643
+PROF late total 4716ms 9.3% totalRights industry/state.ts:1
+PROF late total 4443ms 8.8% bodyOf save/save.ts:1
+PROF late total 4204ms 8.3% lockDecisions month/decide.ts:1
+PROF late total 3803ms 7.5%  industry/matched-book.ts:1
+PROF late total 3583ms 7.1% validRights industry/state.ts:1
+PROF late total 3484ms 6.9% checkRights industry/state.ts:1
+PROF late total 3382ms 6.7% stateProblem save/save.ts:1
+PROF late total 2982ms 5.9% prepare save/save.ts:1
+PROF late total 2758ms 5.4% layout markets/loan-transfers.ts:1
+PROF late total 2454ms 4.8% primaryCounties game/primary-loans.ts:1
+PROF late total 2445ms 4.8% participantCounties markets/loan-transfers.ts:1
