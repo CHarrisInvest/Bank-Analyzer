@@ -1,0 +1,35 @@
+run 52003583360	completed	failure
+plan=success:3s static (list)=success:351s chain (web-build)=success:28s examples (2)=failure:247s examples (1)=success:160s chain (browser-list)=success:44s examples (0)=success:143s unit (2)=success:353s chain (e2e4of4)=success:260s static (lint)=success:52s chain (e2e3of4)=success:220s unit (4)=success:556s unit (3)=success:344s static (typecheck)=success:72s chain (e2e2of4)=success:227s unit (5)=success:315s unit (1)=success:330s chain (e2e1of4)=success:180s unit (8)=success:302s unit (6)=success:352s unit (7)=success:341s play=skipped:0s errors=skipped:0s summary=failure:19s
+wall 593 s
+SUITE 325ecda352597c23b16d5f755698245f6eca6d0b Stage 35, E6 joined, three tests mended
+TESTS 9470 in 453 files, passed 9470, failed 0 (0 expected), not run exactly once 0
+SLOWEST 43.5s ver signed it, in every order of signing: closed, with its price asked and money beside it | 38.6s r are refused for cause > of a group with companies at work, one approved and one proposed | 27.5s lone and beside its closing, its sale and its money: > an insurer and a processing company | 26.0s efused for cause > of a treasury desk with its services, run by hand and by rules by turns | 23.1s ery month of years of storms, goes on as it would have, and keeps no more than three years | 20.1s growth, a price asked for it, its closing, its first boxes, and the way overhead is shared | 17.2s used for cause > of a treasury desk whose services are proposed, taken on and lost with it |
+JOB plan success
+JOB static success
+JOB unit success
+JOB examples failure
+JOB play skipped
+JOB errors skipped
+JOB chain success
+TESTS browser 188 of 188, passed 188, each once: true
+RESULT FAIL
+CHAIN web-build ok exit 0 4 s, 0 marked: pnpm web:build
+CHAINMARK browser-list clients.spec.ts:46:1 › merchant companies of the bank and of the holding company pass on card sales, and one hands its merchants over
+CHAINMARK browser-list sponsor.spec.ts:22:1 › bids for a program within what its company takes, spends on finding customers, ends a program and hands one over
+CHAIN browser-list ok exit 0 14 s, 2 marked: pnpm --filter @denovo/web exec playwright test --list --reporter=json
+CHAINLINE e2e4of4 47 passed (3.9m)
+CHAIN e2e4of4 ok exit 0 237 s, 0 marked: pnpm e2e --shard=4/4 --reporter=list,json
+CHAINLINE e2e3of4 47 passed (3.2m)
+CHAIN e2e3of4 ok exit 0 195 s, 0 marked: pnpm e2e --shard=3/4 --reporter=list,json
+CHAINLINE e2e2of4 47 passed (3.4m)
+CHAIN e2e2of4 ok exit 0 204 s, 0 marked: pnpm e2e --shard=2/4 --reporter=list,json
+CHAINLINE e2e1of4 47 passed (2.6m)
+CHAIN e2e1of4 ok exit 0 156 s, 0 marked: pnpm e2e --shard=1/4 --reporter=list,json
+ Post job cleanup.
+ [command]/usr/bin/git version
+ EXAMPLE wealth-example only empty rows {"zeroRows":0,"zeroKeys":0,"named":3}
+ EXAMPLE trust-example only empty rows {"zeroRows":0,"zeroKeys":0,"named":1}
+ EXAMPLE dealer-example only empty rows {"zeroRows":0,"zeroKeys":0,"named":1}
+ EXAMPLE community-example DIFFERS {"zeroRows":0,"zeroKeys":0,"named":0} $.3.reinvestment.developmentExpected new
+ ##[error]Process completed with exit code 1.
+ $.3.reinvestment.bookedLevel new
