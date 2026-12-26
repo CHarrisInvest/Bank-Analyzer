@@ -17,7 +17,7 @@ test('walks the section by keyboard, and lists every line of business with what 
   await expect(page.getByText('The bank lends and takes deposits, and has no other business yet.')).toBeVisible();
   await page.getByRole('link', { name: 'See the lines of business it could enter' }).press('Enter');
   const catalog = page.getByRole('region', { name: 'Lines of business' });
-  for (const line of Object.values(lines)) await expect(catalog.getByRole('rowheader', { name: `${line.name}${line.what}`, exact: true })).toBeVisible();
+  for (const line of Object.values(lines)) await expect(catalog.getByRole('rowheader', { name: `${line.name} ${line.what}`, exact: true })).toBeVisible();
   await expect(catalog.getByRole('row')).toHaveCount(1 + businessesUi.families.length + Object.keys(lines).length);
   await expect(catalog.getByRole('row', { name: /^Sweeps/ })).toContainText('Part of Treasury management');
   await expect(catalog.getByRole('row', { name: /^Broker-dealer/ }).last()).toContainText('Hire a team from a competitor');

@@ -345,7 +345,7 @@ export interface EngineApi {
   businesses(): ReturnType<Engine['businesses']>;
   /** What each line, company, product or segment earned over a span of closed months, common costs shared out. Money in cents. */
   profitability(request?: Parameters<Engine['profitability']>[1]): ReturnType<Engine['profitability']>;
-  /** One company's own statements, by the number of its business. Money in cents. */
+  /** One company's own statements, by its number in the group (3 and on; 1 is the bank, 2 its parent), from the month it was formed. Money in cents. */
   entityStatements(id: number, span?: Parameters<Engine['entityStatements']>[2], to?: number): ReturnType<Engine['entityStatements']>;
   /** What has struck the bank from outside: a storm, a supplier down, the head office shut. */
   shocks(): ReturnType<Engine['shocks']>;

@@ -5,6 +5,7 @@ import type { EngineApi, NewGameRequest } from '../src/engine/api';
 import { buildEngine, createForecastHost, createHost as createBareHost } from '../src/engine/host';
 import { boundaryBank } from './forecast-fixture';
 import { splitCapital } from '../src/engine/split-capital';
+import { companyBench, lineOf } from '../../../packages/sim/bin/company-lines';
 import { industryFixture } from '../../../packages/sim/test/industry-fixture';
 import { macroFixture } from '../../../packages/sim/test/macro-fixture';
 import { marketsFixture } from '../../../packages/sim/test/markets-fixture';
@@ -936,8 +937,6 @@ describe('the markets and the other banks, through the host', () => {
     const month = host.profitability({ dimension: 'line', span: 'month' });
     expect(month.health.reduce((sum, row) => sum + row.pretax, 0)).toBe(month.totals.pretax);
     expect(month.totals.net).toBe(host.statements({ span: 'month' }).income.totals.netIncome);
-    // The bank's own statements, as a company of its group: they are the statements of the bank.
-    expect(host.entityStatements(1, 'month').income.totals).toEqual(host.statements({ scope: 'bank', span: 'month' }).income.totals);
     expect(host.shocks()).toMatchObject({ own: [], shut: [] });
     expect(host.industryBusinesses()).not.toBeNull();
     expect(host.loanMarket()?.month).toBe(0);
@@ -950,6 +949,24 @@ describe('the markets and the other banks, through the host', () => {
     expect(alone.businesses().profiles).toHaveLength(authority.profiles.length);
     // What they give crosses to the page as it stands: nothing in it is a function or a live part of the game.
     expect(() => structuredClone(alone.businesses())).not.toThrow();
+  });
+
+  it('gives a company of the group its own statements, and its line’s share of the month', () => {
+    const b = companyBench();
+    const s = b.opening();
+    const [id = 0] = b.authorize(s, lineOf('processing'));
+    b.form(s, id);
+    b.open(s, id);
+    // The bench plays without starting data, and so does this host.
+    const host = createBareHost({ checkInvariants: true });
+    expect(host.loadGame(b.engine.save(s)).ok).toBe(true);
+    const company = b.child(s, id);
+    const own = host.entityStatements(company.id, 'month');
+    expect(own.balance.totalEquity).toBe(b.engine.entityStatements(s, company.id).balance.totalEquity);
+    expect(host.businesses().cases.find((one) => one.id === id)?.standing).toEqual(b.view(s, id).standing);
+    expect(host.profitability({ entity: company.id, dimension: 'line', span: 'month' }).health.map((row) => row.name)).toEqual(['processing']);
+    // By number: a company that is not there is an error, never another's books.
+    expect(() => host.entityStatements(99)).toThrow();
   });
 
   it('has neither in a game without them', () => {
