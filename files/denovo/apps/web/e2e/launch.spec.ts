@@ -166,7 +166,9 @@ test('renews an approval that ran out on the way, and opens the business to its 
   const renewal = page.getByRole('region', { name: 'Renew its approval' });
   await expect(renewal).toContainText('What it affects: the board’s confidence, when it may open.');
   await renewal.getByRole('button', { name: /^Renew the approval in / }).press('Enter');
-  await expect(renewal).toHaveCount(0);
+  // What was signed is said where it was signed, and it cannot be signed twice.
+  await expect(renewal.getByRole('status')).toContainText(/^Signed for May 2027: The board decides on it as the month is played\./);
+  await expect(renewal.getByRole('button')).toHaveCount(0);
   await expect(page.getByRole('region', { name: /^Signed for / })).toContainText('Renew its approval.');
   await play(page, 1);
   await expect(page.getByRole('region', { name: 'What opens it' })).toContainText('One payment opens it.');

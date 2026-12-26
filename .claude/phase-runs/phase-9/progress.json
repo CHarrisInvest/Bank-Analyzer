@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1298,
+  "sequence": 1299,
   "lock": {
     "id": "130ab93b2f18ab1f2b197e96e46d66fd035fe32b57210bdb3a0eebb4c19bdb4f",
     "started": "2026-12-26T06:13:20.031Z",
-    "heartbeat": "2026-12-26T16:42:45.542Z"
+    "heartbeat": "2026-12-26T16:47:03.617Z"
   },
   "base": "a6495dfd7da819d6c1111b7294f601475a7d0639",
-  "candidate": "c1b0aeef1894cbd3765c7988446eac067db9b007",
+  "candidate": "472b6086f99147123d57e04b712a5442ddc86a93",
   "files": [
     {
       "path": "denovo/apps/web/e2e/active-businesses.spec.ts",
@@ -56,9 +56,9 @@
     {
       "path": "denovo/apps/web/e2e/launch.spec.ts",
       "mode": "100644",
-      "blob": "ebcb11592009434a459fa48e5f517114d9ad0d32",
-      "bytes": 25254,
-      "sha256": "efad0860c400f58c7a27fecc1c63e231d7ab847503c3e6a9651274342b0d2d7a"
+      "blob": "d914f4e1458243e1deff391824e758495add64ef",
+      "bytes": 25488,
+      "sha256": "f93c9cd56d747b3a1c213017caf3d4b097093ef14cb4861e9341e5421cdba414"
     },
     {
       "path": "denovo/apps/web/e2e/partnerships.spec.ts",
@@ -462,16 +462,16 @@
     {
       "path": "denovo/apps/web/test/business-games.test.ts",
       "mode": "100644",
-      "blob": "37781b7670fe40a8ef333aa7dc193e4cd0e14b10",
-      "bytes": 6610,
-      "sha256": "8b570882e24b6d1d96c84a55635a606174c5e25837816068df9ad43be0bf6985"
+      "blob": "f55959d0407d00661fbc4b0e6e4cf4eed822c273",
+      "bytes": 6708,
+      "sha256": "ecd3b8f69e1481ec2610c661baea567b4a7d281e46b104a957d0c985e65252f8"
     },
     {
       "path": "denovo/apps/web/test/business-games.ts",
       "mode": "100644",
-      "blob": "b02062bef300cfecb141cdb018034e80f74e1859",
-      "bytes": 11454,
-      "sha256": "5d61c6803b9b8c1bbd5216c5ff8e876005c9e9087169562123326b6da55985c3"
+      "blob": "5cddfa42f4b58a05c101d388407132bf3010716f",
+      "bytes": 13538,
+      "sha256": "c5a9cff66bdaa32033df19eec4237e36a149afed482b2f0688734090744af109"
     },
     {
       "path": "denovo/apps/web/test/business-news.test.ts",
@@ -8612,8 +8612,8 @@
     "ciCheck": null,
     "nextAction": "Correction round 1 in the main tree by three builders (one, one and two processes). Then: join, suite with CHAIN=yes; W13 and the timed game on the idle machine; then both rechecks and a fresh last reviewer here; E10 in the first extra session on its own temporary branch; records; commit"
   },
-  "parent": "495d5130085f1358c905c6ead9b925048e1b436c",
+  "parent": "85790e542565d8b822456219982ff3474491131a",
   "event": "save",
-  "nonce": "03ac65fd-9dea-4f58-999b-ebafb13f38c4",
-  "recordedAt": "2026-12-26T16:42:45.542Z"
+  "nonce": "ce079b2c-385c-48f6-be7b-334adc10f923",
+  "recordedAt": "2026-12-26T16:47:03.617Z"
 }
