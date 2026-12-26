@@ -1245,6 +1245,43 @@
       "risks": "Lean keeps {percent:staffing.postures.lean} of what the work calls for, and generous {percent:staffing.postures.generous}. Those who bring in customers take {months:staffing.hiring.producerMonths} to hire and the rest {months:staffing.hiring.staffMonths}; those let go are paid for {months:staffing.hiring.severanceMonths}.",
       "peers": "Banks do not publish what they do line by line, so no figure of theirs is shown beside this."
     },
+    "businessMode": {
+      "what": "Who decides on this business month by month: you, a policy inside your terms, or a department head.",
+      "affects": [
+        "How many people it hires",
+        "Whether it takes new customers",
+        "The month change list"
+      ],
+      "risks": "Each business has a mode of its own beside the one for staffing, and takes the mode of staffing whenever that is changed. A rule works inside your terms and never past them. A department head stops new customers under stress, which costs income until it clears.",
+      "peers": "Banks do not publish what they do line by line, so no figure of theirs is shown beside this."
+    },
+    "businessPeople": {
+      "what": "The exact number of people who bring in customers, or as many as the work calls for.",
+      "affects": [
+        "Pay and the other costs of its people",
+        "Room for new customers"
+      ],
+      "risks": "An exact number is yours to keep right: too few leave work waiting, and too many are paid with nothing to do. Hiring takes {months:staffing.hiring.producerMonths}, and those let go are paid for {months:staffing.hiring.severanceMonths}. Only a business you decide on yourself can hold one.",
+      "peers": "Banks do not publish what they do line by line, so no figure of theirs is shown beside this."
+    },
+    "businessMost": {
+      "what": "The most people who bring in customers that the business may ever have.",
+      "affects": [
+        "How far its team may grow",
+        "Pay in a good year"
+      ],
+      "risks": "A ceiling, not a target: it hires up to it only as the work calls for more. Set under the team it has, it lets people go, who are paid for {months:staffing.hiring.severanceMonths}.",
+      "peers": "Banks do not publish what they do line by line, so no figure of theirs is shown beside this."
+    },
+    "businessUtilization": {
+      "what": "How much of its people’s time customers may fill before it takes no more.",
+      "affects": [
+        "Room for new customers",
+        "Work waiting"
+      ],
+      "risks": "A high share earns more from each person and leaves nothing spare for a busy month, when work then waits and customers leave.",
+      "peers": "Banks do not publish what they do line by line, so no figure of theirs is shown beside this."
+    },
     "businessRenew": {
       "what": "A fresh approval of the same terms, for a business whose approval ran out before it opened.",
       "affects": [

@@ -1,0 +1,83 @@
+{
+  "schemaVersion": 1,
+  "acts": {
+    "renew": { "name": "Renew its approval", "sign": "Renew the approval", "topic": "businessRenew" },
+    "restart": { "name": "Start it again", "sign": "Order the restart", "topic": "businessRestart" },
+    "cancel": { "name": "Withdraw the proposal", "sign": "Withdraw the proposal", "topic": "businessCancel" },
+    "convert": { "name": "Hand it to an outside company", "sign": "Order the handover", "topic": "businessConvert" },
+    "offer": { "name": "Ask a price for it", "sign": "Ask this price", "topic": "businessOffer" },
+    "runoff": { "name": "Close it", "sign": "Order the closing", "topic": "businessClose" }
+  },
+  "closing": {
+    "starts": "It takes nobody new from the month it closes. That cannot be undone once the month is played.",
+    "people": {
+      "stay": "Its people stay while there is work left, and are paid for {months:staffing.hiring.severanceMonths} after.",
+      "leave": "Its people leave as it closes, and are paid for {months:staffing.hiring.severanceMonths} more. What is left is followed without them, at a cost.",
+      "outside": "The outside company’s people see to what is left."
+    },
+    "money": {
+      "bank": "Nothing is received for it. What it still earns and costs stays in the bank’s own result until the end.",
+      "company": "Nothing is received for it. Its cash stays in the company while anyone is served or anything is owed. What is left then goes home to {owner}, by an order of yours."
+    },
+    "part": {
+      "treasury": "It stops with the month. The clients who used it keep their treasury management.",
+      "trust": "The clients who use it are served until the trust department has none left."
+    },
+    "families": {
+      "treasury": { "people": "stay", "serves": "Clients’ payments are carried until each has moved elsewhere. The services that work through it stop with it." },
+      "cards": { "people": "stay", "serves": "Cards are served until their holders have gone. What is owed on the bank’s own cards stays with it until it is repaid or lost." },
+      "merchant": { "people": "stay", "serves": "Card sales already taken are settled, and those disputed later are answered for." },
+      "programs": { "people": "stay", "serves": "The accounts of its programs are served until their holders have gone." },
+      "correspondent": { "people": "stay", "serves": "Its client banks are served until the last has left and repaid what it borrowed." },
+      "mortgage": { "people": "leave", "serves": "Home loans already promised are closed and delivered to their buyers." },
+      "servicing": { "people": "stay", "serves": "The loans it services are collected, and what borrowers miss is advanced to their owners, until the last is repaid or handed on." },
+      "sba": { "people": "leave", "serves": "Its guaranteed loans stay with the bank and are followed to the last payment." },
+      "secured": { "people": "stay", "serves": "Its lines of credit are followed until each is repaid or lost." },
+      "leasing": { "people": "leave", "serves": "Leases run to their end, and equipment that comes back is sold." },
+      "securitization": { "people": "leave", "serves": "The pools it sold are watched and reported on until the last loan in them is repaid." },
+      "trust": { "people": "stay", "serves": "Clients’ assets stay in its care until each client has moved to another trustee." },
+      "wealth": { "people": "stay", "serves": "Clients are served until each has moved elsewhere." },
+      "brokerDealer": { "people": "stay", "serves": "Clients’ accounts are served, and what they borrowed is called in, until each has moved elsewhere." },
+      "insuranceAgency": { "people": "stay", "serves": "The policies it sold are served until they lapse." },
+      "swaps": { "people": "stay", "serves": "Each swap runs to its end with the dealer’s side of it, and is settled every month." },
+      "syndications": { "people": "stay", "serves": "The loans it leads are collected for the other lenders until the last is repaid." },
+      "municipal": { "people": "stay", "serves": "The bonds it still holds are sold off." },
+      "investmentBank": { "people": "stay", "serves": "What it still holds of an issue is sold off, and work it has signed for is finished." },
+      "insurer": { "people": "stay", "serves": "People stay covered until their policies end, and every claim is paid, which may take years." },
+      "community": { "people": "leave", "serves": "What it has lent and invested stays until each is repaid or has run its years, and money it promised is paid out." },
+      "title": { "people": "stay", "serves": "The closings it has open are finished." },
+      "processing": { "people": "stay", "serves": "Its client banks are served until their contracts end." }
+    }
+  },
+  "sale": {
+    "buyer": "There may be no buyer: asking a price brings nobody by itself. No money comes and no customer leaves before a sale is completed, and none is completed in this game yet.",
+    "worth": "What it might fetch is {likely}, or {weak} in a downturn. That is an indication, not an offer.",
+    "unknown": "No indication of its worth can be given: its last month shows no income to go by."
+  },
+  "handover": "New customers go to the outside company once its service is approved and set up. Those the business has stay with it until they leave, and its own desk closes from this month.",
+  "terms": {
+    "mode": "Who decides",
+    "pricing": "Price",
+    "growth": "Most new customers a month",
+    "posture": "People kept"
+  },
+  "modes": {
+    "manual": "It runs on the terms here as you set them. You may also fix how many people bring in its customers.",
+    "policy": "It runs on the terms here and hires by the work in hand, up to the most you allow. It keeps a lean team while the rule for staffing has the bank run lean.",
+    "delegated": "As under a policy, and its head takes nobody new while work waits, customers leave, or the bank is short of capital or held by its regulator."
+  },
+  "pricing": { "discount": "Discount", "standard": "Usual price", "premium": "Premium" },
+  "posture": { "lean": "Lean", "standard": "Standard", "generous": "Generous" },
+  "counted": {
+    "wealth": "Counted in clients of {dollars:service.pools.wealth.unit} of assets each.",
+    "insurance": "Counted in policies of {dollars:service.pools.insurance.unit} of yearly premium each.",
+    "treasury": "Counted in business clients.",
+    "merchant": "Counted in merchants of {dollars:service.pools.merchant.unit} of yearly card sales each.",
+    "cards": "Counted in cards.",
+    "correspondent": "Counted in client banks.",
+    "warehouse": "Counted in mortgage companies with a line.",
+    "abl": "Counted in businesses with a line.",
+    "ndfi": "Counted in funds with a line.",
+    "programs": "Counted in accounts."
+  }
+}

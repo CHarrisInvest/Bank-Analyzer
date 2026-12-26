@@ -1,0 +1,66 @@
+import { z } from 'zod';
+import raw from '../data/ui/business-orders.json' with { type: 'json' };
+import { bankConfig, type BankConfig } from './bank';
+import { businessesUi } from './businesses-ui';
+import { fillText, guidanceConfig } from './guidance';
+import { ConfigError, parseConfig, versioned } from './parse';
+import { CONTROL_MODES } from './player';
+import { deskPools } from './service';
+import { STAFF_POSTURES } from './staffing';
+
+const sentence = z.string().min(1);
+
+/**
+ * The words of what the player may do with a business the bank has (Businesses > Active businesses and a business's page):
+ * its orders, what follows a closing for each family of lines, a sale and a handover, and the terms its desk works on.
+ * A figure a config file holds is not typed: `{months:staffing.hiring.severanceMonths}` stands for it (`fillText`).
+ * No save digests this file.
+ */
+export const businessOrdersUiSchema = versioned(1, {
+  /** By order: what it is called, what its button says, and the topic of `ui/guidance.json` that explains it. */
+  acts: z.record(z.enum(['renew', 'restart', 'cancel', 'convert', 'offer', 'runoff']), z.strictObject({ name: sentence, sign: sentence, topic: z.string() })),
+  closing: z.strictObject({
+    starts: sentence,
+    people: z.strictObject({ stay: sentence, leave: sentence, outside: sentence }),
+    /** `{owner}` is who owns the company. */
+    money: z.strictObject({ bank: sentence, company: sentence.includes('{owner}') }),
+    /** Of a service that is part of another line's desk, by the family of that line. */
+    part: z.strictObject({ treasury: sentence, trust: sentence }),
+    /** By family of `ui/businesses.json`: whether its people stay to the end, and what must be served until then. */
+    families: z.record(z.string(), z.strictObject({ people: z.enum(['stay', 'leave']), serves: sentence })),
+  }),
+  /** `{likely}` and `{weak}` are what it is indicated to be worth. */
+  sale: z.strictObject({ buyer: sentence, worth: sentence.includes('{likely}').includes('{weak}'), unknown: sentence }),
+  handover: sentence,
+  terms: z.strictObject({ mode: sentence, pricing: sentence, growth: sentence, posture: sentence }),
+  modes: z.record(z.enum(CONTROL_MODES), sentence),
+  pricing: z.record(z.enum(['discount', 'standard', 'premium']), sentence),
+  posture: z.record(z.enum(STAFF_POSTURES), sentence),
+  /** What the customers of each kind of desk are counted in. */
+  counted: z.record(z.enum(deskPools), sentence),
+}).superRefine((words, ctx) => {
+  const fail = (message: string) => ctx.addIssue({ code: 'custom', message });
+  const families = businessesUi.families.map((family) => family.id);
+  for (const id of families) if (!words.closing.families[id]) fail(`${id} does not say what a closing leaves to serve`);
+  for (const id of Object.keys(words.closing.families)) if (!families.includes(id)) fail(`${id} is no family of lines`);
+  for (const { topic } of Object.values(words.acts)) if (!guidanceConfig.controls[topic]) fail(`${topic} is no guidance topic`);
+});
+export type BusinessOrdersUi = z.infer<typeof businessOrdersUiSchema>;
+
+/** The words with the figures of a config written in; what a business fills in itself (`{owner}`, `{likely}`) is left to the screen. */
+export function businessOrdersUiFrom(config: BankConfig, source: unknown = raw): BusinessOrdersUi {
+  const parsed = parseConfig('ui/business-orders.json', businessOrdersUiSchema, source);
+  const filled = (text: string): string => text.replace(/\{[a-z]+:[^{}]*\}/g, (figure) => fillText(figure, config));
+  const walk = (value: unknown, at: string): unknown => {
+    if (typeof value === 'string') {
+      try {
+        return filled(value);
+      } catch (error) {
+        throw new ConfigError('ui/business-orders.json', [`${at}: ${(error as Error).message}`]);
+      }
+    }
+    return value !== null && typeof value === 'object' ? Object.fromEntries(Object.entries(value).map(([key, part]) => [key, walk(part, `${at}.${key}`)])) : value;
+  };
+  return walk(parsed, 'words') as BusinessOrdersUi;
+}
+export const businessOrdersUi = businessOrdersUiFrom(bankConfig);

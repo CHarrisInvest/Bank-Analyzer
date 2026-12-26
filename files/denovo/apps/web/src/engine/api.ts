@@ -12,6 +12,7 @@ import type {
   Engine,
   OrderRef,
   playerFigures,
+  TermsChange,
   WithdrawResult,
   Alert,
   ApplicationsView,
@@ -390,6 +391,14 @@ export interface EngineApi {
   launchRivals(terms: BusinessTerms): ReturnType<Engine['launchRivals']>;
   /** The money an approved business waits for before it opens; null where it waits for none. */
   openingMoney(id: number): ReturnType<Engine['openingMoney']>;
+  /** Which orders are open to a business now, and why each of the rest is not; null where the bank has no such business. */
+  ordersOpen(id: number): ReturnType<Engine['ordersOpen']>;
+  /** The terms every business works on, as set and as in force, who decides, and why any of them cannot be changed now. */
+  deskTerms(): ReturnType<Engine['deskTerms']>;
+  /** One change of terms for several businesses as one patch, with what each would have, and what it cannot take and why. Nothing is signed. */
+  changeTerms(ids: readonly number[], change: TermsChange): ReturnType<Engine['changeTerms']>;
+  /** What each line of business the bank has, or has had, earned after tax in every month of the last year. Cents. */
+  lineResults(): ReturnType<Engine['lineResults']>;
   /** What each line, company, product or segment earned over a span of closed months, common costs shared out. Money in cents. */
   profitability(request?: Parameters<Engine['profitability']>[1]): ReturnType<Engine['profitability']>;
   /** One company's own statements, by its number in the group (3 and on; 1 is the bank, 2 its parent), from the month it was formed. Money in cents. */

@@ -152,8 +152,8 @@ describe('one change made to several businesses', () => {
 
 describe('a price asked for a business', () => {
   it('may be asked once a month of one with customers, at work or winding down', async () => {
-    const { s, engine } = await need(DESKS['treasury'])();
-    for (let k = 0; k < 3; k++) engine.advanceMonth(s);
+    const { s, engine } = await need(DESKS['trust'])();
+    engine.advanceMonth(s);
     const id = need(s.businesses.cases[0]).id;
     expect(openTo(engine, s, id)).toEqual(['runoff', 'convert', 'offer']);
     expect(engine.submitDecisions(s, orderOf(engine, s, id, 'offer')).ok).toBe(true);
