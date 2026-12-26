@@ -63,6 +63,17 @@ describe('the projection of an order for a business, in the worker', () => {
     expect(worker.previewImpact({})).toMatchObject({ issues: [], impact: { netIncome: 0 }, businesses: { lines: [], ahead: [] } });
   });
 
+  it('keeps the view of the businesses until something changes', () => {
+    const { host, month, idOf } = both('group');
+    const view = host.businesses();
+    expect(host.businesses()).toBe(view);
+    expect(host.submitDecisions({ business: { id: idOf('swapOffice'), month, action: 'runoff' } }).result.ok).toBe(true);
+    const after = host.businesses();
+    expect(after).not.toBe(view);
+    expect(need(after.cases.find((c) => c.terms.line === 'swapOffice')).pending).toBe('runoff');
+    expect(need(view.cases.find((c) => c.terms.line === 'swapOffice')).pending).toBeNull();
+  });
+
   it('shows a business closed against leaving it be, over a year and over five', () => {
     const { worker, month, idOf } = both('group');
     const patch: DecisionPatch = { business: { id: idOf('swapOffice'), month, action: 'runoff' } };

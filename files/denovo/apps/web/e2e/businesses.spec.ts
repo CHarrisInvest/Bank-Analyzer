@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { bankConfig, businessesUi } from '@denovo/config';
 import { bench } from '../../../packages/sim/bin/capital-markets';
+import { goToBusiness, openBusinesses } from './business-saves';
 import { existingBank } from './opening';
 import { fixtureAssets, openSave, prepare, rail, walkSection } from './support';
 
@@ -79,4 +80,37 @@ test('says so where there is no such business, and leads back', async ({ page })
   await expect(page.getByRole('navigation', { name: 'Businesses pages' }).getByRole('link', { name: 'Active businesses' })).toHaveAttribute('aria-current', 'true');
   await page.getByRole('link', { name: 'Go to the bank’s businesses' }).press('Enter');
   await expect(page).toHaveTitle(/^Active businesses, Businesses/);
+});
+
+test('tells the news of a business stopped in words, on its page, in the alerts and in the month’s changes', async ({ page }) => {
+  const game = await openBusinesses(page, 'suspended');
+  const name = lines['settlement']?.name ?? '';
+  // Home: the alert the engine wrote as "settlement #2 New files stopped ...".
+  const alerts = page.getByRole('region', { name: /^Alerts in / });
+  await expect(alerts.getByText(`${name}: It is stopped and takes no new files.`)).toBeVisible();
+  expect(await page.getByRole('main').innerText()).not.toMatch(/#\d|\bcents\b|explicit|[·→]/);
+  await rail(page, 'Reports').click();
+  await goToBusiness(page, game, 'settlement');
+  await expect(page.getByRole('region', { name: 'Where it stands' })).toContainText('Stopped');
+  await expect(page.getByRole('region', { name: 'Can it do business' }).getByRole('row', { name: /^Allowed No / })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'What waits' })).toContainText('It is to be restarted, or wound down');
+});
+
+test('says why a draft would be refused beside its projection, and again when it is signed', async ({ page }) => {
+  // The settlement company is ordered to restart, which a department head's review of its files allows.
+  await openBusinesses(page, 'restarting');
+  await rail(page, 'Operations').click();
+  await page.getByRole('navigation', { name: 'Operations pages' }).getByRole('link', { name: 'Staffing', exact: true }).click();
+  const guide = page.getByRole('complementary', { name: 'Guidance' });
+  const why = 'It would stop a business that is ordered to restart or to take something on this month.';
+  await page.getByRole('radio', { name: 'Manual', exact: true }).check();
+  await expect(guide.getByRole('status')).toHaveText(`This would be refused. ${why}`);
+  await page.getByRole('button', { name: 'Set staffing', exact: true }).click();
+  await expect(page.getByRole('alertdialog').or(page.getByRole('dialog'))).toContainText(`The change was not accepted. ${why}`);
+  await page.keyboard.press('Escape');
+  // A draft the game would take is projected, with what it does to each line of business.
+  await page.getByRole('radio', { name: 'Policy', exact: true }).check();
+  await expect(guide.getByText(/^This would be refused/)).toBeVisible();
+  await page.getByRole('button', { name: 'Discard changes' }).click();
+  await expect(guide.getByText('Change a setting to see what it would do over the next 12 months.')).toBeVisible();
 });

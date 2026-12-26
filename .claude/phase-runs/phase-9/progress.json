@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1186,
+  "sequence": 1187,
   "lock": {
     "id": "130ab93b2f18ab1f2b197e96e46d66fd035fe32b57210bdb3a0eebb4c19bdb4f",
     "started": "2026-12-26T06:13:20.031Z",
-    "heartbeat": "2026-12-26T07:39:06.157Z"
+    "heartbeat": "2026-12-26T07:43:19.281Z"
   },
   "base": "a6495dfd7da819d6c1111b7294f601475a7d0639",
-  "candidate": "12b5dbbd2c048f4ea5b70d5c992cdc1ebeaf2a19",
+  "candidate": "450d0fc5a195b2da8a0c3898a02c846679ab6fc0",
   "files": [
     {
       "path": "denovo/apps/web/e2e/business-saves.ts",
@@ -21,9 +21,9 @@
     {
       "path": "denovo/apps/web/e2e/businesses.spec.ts",
       "mode": "100644",
-      "blob": "b93b59a111033e2b93530f407078a5a91741b941",
-      "bytes": 5513,
-      "sha256": "d1931a1f7d3f8828b94f802a7633553865b75d6547bb8b74932c1dd9fac010ac"
+      "blob": "ab34987fc5a911f4c07d7fa9b9677f0b265293ce",
+      "bytes": 8049,
+      "sha256": "5f2fe72dd2d6769b4d10e956cb0126f3ca66f4609ecd7e935051a1de32186a05"
     },
     {
       "path": "denovo/apps/web/e2e/game.spec.ts",
@@ -31,6 +31,13 @@
       "blob": "a7040bce1ca280b6aa51fe921a1723faf90ca6b4",
       "bytes": 44084,
       "sha256": "c332c162d380d07ac80b9948d2857933378a005b7ae723a85e90518312dd6315"
+    },
+    {
+      "path": "denovo/apps/web/e2e/x-look.spec.ts",
+      "mode": "100644",
+      "blob": "571e7dcb36317f3c9d930e4e63a1033fc90daa32",
+      "bytes": 1671,
+      "sha256": "01b1b3a752972f51b8e9d94db8aa3acda859eb1841ecf77560615dc640fde08d"
     },
     {
       "path": "denovo/apps/web/src/business-words.ts",
@@ -56,9 +63,9 @@
     {
       "path": "denovo/apps/web/src/components/DecisionPage.tsx",
       "mode": "100644",
-      "blob": "020ef518612724fabdea72b736da9540dd22e370",
-      "bytes": 8138,
-      "sha256": "2edc01a9de86fae6092bbe359535ec2fafe22c68480eca57f04bf6a90c93ae9b"
+      "blob": "b9051bfacd8f9a64d759cdfdde3c1c4262f4e5ea",
+      "bytes": 8176,
+      "sha256": "294cdce2ae27b8165aab8ee21115bcd046460ce4403af0933c65fae0d725cbcc"
     },
     {
       "path": "denovo/apps/web/src/engine/api.ts",
@@ -159,6 +166,13 @@
       "sha256": "110b0e10afb1c0ec69f6f933c7d6848c96a65302366597a3ddcbb2d6d2e31adc"
     },
     {
+      "path": "denovo/apps/web/src/screens/operations/Staffing.tsx",
+      "mode": "100644",
+      "blob": "7226fb798e319bc5edf1d3eb707dffb0d62a8ad8",
+      "bytes": 15716,
+      "sha256": "1cbaaf88d28463cd734bb1cbdcc5c274c2c8348c0a0c939b8e249862c923b496"
+    },
+    {
       "path": "denovo/apps/web/src/sections.ts",
       "mode": "100644",
       "blob": "5fb00a7dccb5469ea9d345487cfc071ac40a09fd",
@@ -196,9 +210,9 @@
     {
       "path": "denovo/apps/web/test/business-games.test.ts",
       "mode": "100644",
-      "blob": "bcac2865b15af6839a9ab8875a8f3228b9b9a3d6",
-      "bytes": 5527,
-      "sha256": "2107153d683d9ddf665c6bb441342966eada9fe9c29863de3a50892e5ef6541c"
+      "blob": "cedff31e25742570397c4b2029e576c4141c5e05",
+      "bytes": 6116,
+      "sha256": "3cce34b579667f65df28b33ed2aa3c3a7bf59c4f9b4a05ae043c0409bb5ed576"
     },
     {
       "path": "denovo/apps/web/test/business-games.ts",
@@ -7236,8 +7250,8 @@
     "ciCheck": null,
     "nextAction": "Unit A2 by s35-brief-A2.md; A1 built (s35-A1-handoff.md), its version is on GitHub."
   },
-  "parent": "7bff01d22d8255cbe68a6227d563f8563e9f6f1c",
+  "parent": "92ecfa345e376578bfb95965e9364142c90b0f62",
   "event": "save",
-  "nonce": "1cd0c778-8423-4511-ba95-0b0784cec433",
-  "recordedAt": "2026-12-26T07:39:06.157Z"
+  "nonce": "2fe871de-be19-4a4b-a2ca-3e0106fcd46e",
+  "recordedAt": "2026-12-26T07:43:19.281Z"
 }
