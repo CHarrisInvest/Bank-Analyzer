@@ -26,6 +26,7 @@ describe('the games the browser tests open with businesses in them', () => {
     ['atWork', ['muniDealer effective', 'communityDesk building']],
     ['group', ['swapOffice effective', 'settlement effective', 'cdcCompany effective']],
     ['suspended', ['swapOffice effective', 'settlement suspended', 'cdcCompany effective']],
+    ['restarting', ['swapOffice effective', 'settlement suspended', 'cdcCompany effective']],
     ['windingDown', ['swapOffice effective', 'settlement runoff', 'cdcCompany effective']],
   ])('stand where they should, and play on in an engine built as the app builds its own: %s', (name, stands) => {
     const engine = createEngine(bankConfig, { checkInvariants: true, assets });
@@ -35,6 +36,7 @@ describe('the games the browser tests open with businesses in them', () => {
     if (name === 'windingDown') expect(standing('settlement').finished).toBe(false);
     if (name === 'group') expect([standing('swapOffice').opened, standing('settlement').opened, standing('cdcCompany').opened]).toEqual([true, true, false]);
     engine.advanceMonth(game);
+    if (name === 'restarting') expect(where(game)[1]).toBe('settlement effective');
   });
 });
 
@@ -42,7 +44,7 @@ describe('the projection of an order for a business, in the worker', () => {
   const both = (name: BusinessGame) => {
     const host = createHost({ checkInvariants: true });
     const { macro, regional, industry, markets, dataVersion } = assets;
-    host.setStartingData(macro, regional ?? null, need(industry), need(markets), dataVersion);
+    host.setStartingData(macro, regional, need(industry), need(markets), dataVersion);
     expect(host.loadGame(saved(name)).ok).toBe(true);
     const worker = createForecastHost();
     worker.setStartingData(macro, need(industry), need(markets));

@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1184,
+  "sequence": 1185,
   "lock": {
     "id": "130ab93b2f18ab1f2b197e96e46d66fd035fe32b57210bdb3a0eebb4c19bdb4f",
     "started": "2026-12-26T06:13:20.031Z",
-    "heartbeat": "2026-12-26T07:30:39.978Z"
+    "heartbeat": "2026-12-26T07:34:53.649Z"
   },
   "base": "a6495dfd7da819d6c1111b7294f601475a7d0639",
-  "candidate": "221665259507aeb80af3687ad0f5a560ff5866ce",
+  "candidate": "7a851ed4bce6fce51206a77c1bc9be4649eb3b7f",
   "files": [
     {
       "path": "denovo/apps/web/e2e/business-saves.ts",
@@ -166,6 +166,13 @@
       "sha256": "e1a6387b237c55f4a93095658cb9e31735306fe16e616404bb5521f4334b888a"
     },
     {
+      "path": "denovo/apps/web/src/state/signed.ts",
+      "mode": "100644",
+      "blob": "b2cc97a34d5d79516118065194d92e6cf578da5f",
+      "bytes": 1715,
+      "sha256": "6edb38c35b2ac9d8a252c2f7a8b21ad05a79f19c8ab7b7d9700e0413736ad27e"
+    },
+    {
       "path": "denovo/apps/web/src/state/use-decision.ts",
       "mode": "100644",
       "blob": "4c7d5a3044ea0f0482ae1575a1a6d0a77a8a309c",
@@ -189,16 +196,16 @@
     {
       "path": "denovo/apps/web/test/business-games.test.ts",
       "mode": "100644",
-      "blob": "be516629826c6af423f837e19368f261cfd58eee",
-      "bytes": 5357,
-      "sha256": "60d48fbd4df20a8bfc02ad70a85845abcae5b706ae10773fdc2de8d1de8e95e8"
+      "blob": "bcac2865b15af6839a9ab8875a8f3228b9b9a3d6",
+      "bytes": 5527,
+      "sha256": "2107153d683d9ddf665c6bb441342966eada9fe9c29863de3a50892e5ef6541c"
     },
     {
       "path": "denovo/apps/web/test/business-games.ts",
       "mode": "100644",
-      "blob": "68288f944cb9b6577267935ed9ede7200c403a36",
-      "bytes": 3737,
-      "sha256": "ea1ff8aa91b535953d029e321e22d46ea038007d18f192f354193f6629e85a50"
+      "blob": "c827b4840acb2a473382a5646eb3a1ccc7dec2ca",
+      "bytes": 4204,
+      "sha256": "dddef945108dbabf5862d5ffaf489c56639788749f2f51f53b37814c0c7b585a"
     },
     {
       "path": "denovo/apps/web/test/business-news.test.ts",
@@ -234,6 +241,13 @@
       "blob": "9e357914d210722939617269d7092202ed26ab99",
       "bytes": 85456,
       "sha256": "396cff1888ffef7a79b26c147b080ae793f5fb4b171fa979f825e4b65e135d53"
+    },
+    {
+      "path": "denovo/apps/web/test/signed.test.ts",
+      "mode": "100644",
+      "blob": "49f37fd2d03946d04ac08acc33161f5163305c48",
+      "bytes": 1139,
+      "sha256": "2175038969c6cc0a92b7b240d38398e3b4da16b6686d7f79c8694eba777280df"
     },
     {
       "path": "denovo/packages/config/data/ui/businesses.json",
@@ -306,6 +320,13 @@
       "sha256": "0e62e2321998e66f38ccf70a1b8531c734c8609ecb1f208c1ec6a5755089ca72"
     },
     {
+      "path": "denovo/packages/sim/src/businesses/insurer-outlook.ts",
+      "mode": "100644",
+      "blob": "e3788d7688cf234c706fbc56dfd8029874638e28",
+      "bytes": 3261,
+      "sha256": "f66c9c547e879b85027cf5c3d4e9605ea2ea602a4d7869075bf086103f4af3e3"
+    },
+    {
       "path": "denovo/packages/sim/src/businesses/lifecycle.ts",
       "mode": "100644",
       "blob": "e5f8417b68f36875ed3af49fab876c0d17208726",
@@ -322,9 +343,9 @@
     {
       "path": "denovo/packages/sim/src/businesses/selectors.ts",
       "mode": "100644",
-      "blob": "3a502e83adeaa84f9827708bd601dd109f8d8817",
-      "bytes": 81631,
-      "sha256": "8677a10b2c6bfd4a67f75097edfd67be808eba68d7f758cb80787e5e9aa10ea1"
+      "blob": "fb7fec24e894b2a02fbb13d987bcf673e8756701",
+      "bytes": 80451,
+      "sha256": "07b7ce3b958f7dc735929a65c0b9c0a993cf9ebdb6cdf9351448fff8df0b38fd"
     },
     {
       "path": "denovo/packages/sim/src/businesses/service.ts",
@@ -7194,8 +7215,8 @@
     "ciCheck": null,
     "nextAction": "Unit A2 by s35-brief-A2.md; A1 built (s35-A1-handoff.md), its version is on GitHub."
   },
-  "parent": "b439acea6833f7ec35baac8400eabf4266ceda16",
+  "parent": "6dada6f5efd966b7483057b9a6e19dae3dc98719",
   "event": "save",
-  "nonce": "0eebb3e2-9a7e-4f30-b7e3-88c558015a93",
-  "recordedAt": "2026-12-26T07:30:39.978Z"
+  "nonce": "67bbb740-86b3-481e-a954-a3db3cdd66ef",
+  "recordedAt": "2026-12-26T07:34:53.649Z"
 }

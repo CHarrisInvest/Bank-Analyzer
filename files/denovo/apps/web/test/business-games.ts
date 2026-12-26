@@ -27,10 +27,14 @@ export const BUSINESS_GAMES = {
   },
   /** The same group, its settlement company stopped: its terms were changed to go without a review. */
   suspended: (assets) => {
-    const { b, s, closings } = group(assets);
-    b.sign(s, { modes: { staffing: 'manual' } });
-    b.sign(s, { titleCompany: { id: closings, month: s.meta.monthIndex, policy: { ...policyOf(s, closings), mode: 'manual', review: false } } });
-    b.play(s);
+    const { b, s } = stopped(assets);
+    return { engine: b.engine, game: s };
+  },
+  /** The same company, with staffing given to a department head, who reviews its files, and its restart signed for the month to be played. */
+  restarting: (assets) => {
+    const { b, s, closings } = stopped(assets);
+    b.sign(s, { modes: { staffing: 'delegated' } });
+    b.sign(s, b.act(s, 'restart', closings));
     return { engine: b.engine, game: s };
   },
   /** The same group, its settlement company told to close and finishing the files it has open. */
@@ -62,6 +66,13 @@ function group(assets: EngineAssets) {
   }
   b.form(s, corporation);
   b.play(s, 4);
+  return { b, s, closings };
+}
+function stopped(assets: EngineAssets) {
+  const { b, s, closings } = group(assets);
+  b.sign(s, { modes: { staffing: 'manual' } });
+  b.sign(s, { titleCompany: { id: closings, month: s.meta.monthIndex, policy: { ...policyOf(s, closings), mode: 'manual', review: false } } });
+  b.play(s);
   return { b, s, closings };
 }
 
