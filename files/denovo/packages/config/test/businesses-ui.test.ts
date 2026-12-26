@@ -42,7 +42,7 @@ describe('the words of the Businesses screens', () => {
     const texts: string[] = [];
     const walk = (value: unknown, key = ''): void => {
       if (typeof value === 'string') {
-        if (!['id', 'code'].includes(key)) texts.push(value);
+        if (!['id', 'code', 'about'].includes(key)) texts.push(value);
       } else if (Array.isArray(value)) value.forEach((entry) => walk(entry));
       else if (value && typeof value === 'object') for (const [name, entry] of Object.entries(value)) if (name !== 'products' && name !== 'families') walk(entry, name);
     };

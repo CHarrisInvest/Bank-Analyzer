@@ -6,10 +6,9 @@ import { parseConfig, versioned } from './parse';
 const sentence = z.string().min(1);
 const named = z.strictObject({ name: sentence, says: sentence });
 /** Each word the engine gives as a reason, once, with what the player reads in its place. */
-const translations = z
-  .array(z.strictObject({ code: sentence, says: sentence }))
-  .min(1)
-  .refine((rows) => new Set(rows.map((row) => row.code)).size === rows.length, 'A word is explained twice');
+const translation = z.strictObject({ code: sentence, says: sentence });
+const once = (rows: readonly { readonly code: string }[]) => new Set(rows.map((row) => row.code)).size === rows.length;
+const TWICE = 'A word is explained twice';
 
 const line = z.string().regex(/^[A-Za-z][A-Za-z_]*$/);
 const entity = z.enum(['bank', 'bank_sub', 'financial_sub', 'bhc_sub', 'fhc_sub']);
@@ -35,13 +34,18 @@ export const businessesUiSchema = versioned(1, {
   unopened: named,
   reviews: z.record(reviews.element.shape.kind, sentence),
   next: z.record(z.enum(['filing', 'opening', 'license', 'agreement']), sentence),
+  /** The same of a date that has gone by. */
+  past: z.record(z.enum(['license', 'agreement']), sentence),
   pending: z.record(pending.unwrap(), sentence),
-  bars: translations,
+  bars: z.array(translation).min(1).refine(once, TWICE),
   /** For a line that waits for another, whose name takes the place of `{line}`. */
   needsLine: sentence.includes('{line}'),
   unknownBar: sentence,
-  /** Why a business took nothing new in the month last closed. */
-  reasons: translations,
+  /**
+   * Why a business took nothing new in the month last closed, and which of its answers that is about: the people it lacks,
+   * its work itself, or the room it has for more while it serves the customers it has.
+   */
+  reasons: z.array(translation.extend({ about: z.enum(['people', 'work', 'room']) })).min(1).refine(once, TWICE),
   unknownReason: sentence,
   /** The line of the catalog that opens each product no other way opens. */
   products: z.record(z.string().regex(/^[a-z][a-z0-9_]*$/), line),

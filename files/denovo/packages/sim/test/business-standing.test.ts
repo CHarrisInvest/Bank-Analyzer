@@ -1,6 +1,6 @@
 import { treasuryModules } from '@denovo/config';
 import { describe, expect, it } from 'vitest';
-import type { GameState } from '../src/index';
+import type { GameState, MonthIndex } from '../src/index';
 import { barsNow } from '../src/businesses/lifecycle';
 import { companyBench, lineOf, need } from '../bin/company-lines';
 import { engine as serviceEngine, launch, play, sign } from '../bin/treasury';
@@ -52,7 +52,7 @@ it('says what a license is due for, and what bars a company its state would not 
   const id = need(b.authorize(s, lineOf('settlement'))[0]);
   expect(b.view(s, id).standing).toMatchObject({ bars: [], next: { what: 'license', month: need(b.caseOf(s, id).terms.titleCompany).expires } });
   const later = structuredClone(s);
-  later.meta.monthIndex = need(b.caseOf(s, id).terms.titleCompany).expires;
+  later.meta.monthIndex = need(b.caseOf(s, id).terms.titleCompany).expires as MonthIndex;
   // The bars the page shows are those that would stop it, the ones its own line adds among them.
   expect(barsNow(engine.catalog, null, later, b.caseOf(later, id))).toContain('Title license missing or expired');
 });
