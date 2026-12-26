@@ -240,6 +240,18 @@ export const BUSINESS_GAMES = {
     b.play(s, 9);
     return { engine: b.engine, game: s };
   },
+  /** A bank with the three desks that lend against collateral at work: funds and finance companies, businesses, and mortgage companies. */
+  collateral: (assets) => {
+    const b = companyBench(bankConfig, true, assets);
+    const s = b.opening();
+    enter(b, s, ['fund_finance', 'build'], ['abl', 'build'], ['warehouse_lending', 'build']);
+    // The invented markets ask for asset-based lines alone, and seldom.
+    for (let month = 0; (s.entityBooks?.services?.desks.find((desk) => desk.pool === 'abl')?.history.at(-1)?.stock ?? 0) < 2; month++) {
+      if (month > 48) throw new Error('nobody asked for a line');
+      b.play(s);
+    }
+    return { engine: b.engine, game: s };
+  },
 } satisfies Record<string, (assets: EngineAssets) => Played>;
 export type BusinessGame = keyof typeof BUSINESS_GAMES;
 export interface Played {

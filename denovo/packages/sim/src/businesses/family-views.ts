@@ -9,11 +9,12 @@ import type { GameState } from '../game/state';
 import { underwritingDetail, underwritingTeam, type UnderwritingTeam, type UnderwritingView } from './capital-markets-view';
 import { cardsDetail, merchantDetail, type CardsView, type MerchantView } from './cards-view';
 import { correspondentDetail, type CorrespondentView } from './correspondent-view';
+import { filesDetail, type FilesView } from './files-view';
 import { sponsorDetail, type SponsorView } from './sponsor-view';
 import { treasuryDetail, type TreasuryView } from './treasury-view';
 
 /** Each told from the rest by `family`. */
-export type FamilyView = UnderwritingView | TreasuryView | CardsView | MerchantView | SponsorView | CorrespondentView;
+export type FamilyView = UnderwritingView | TreasuryView | CardsView | MerchantView | SponsorView | CorrespondentView | FilesView;
 export type FamilyTeam = UnderwritingTeam;
 
 type Detail = (c: Catalog, s: GameState, b: BusinessCase) => FamilyView | null;
@@ -23,6 +24,7 @@ const DETAILS: Readonly<Partial<Record<string, Detail>>> = {
   muniDealer: underwritingDetail, muniDealerCompany: underwritingDetail, investmentBank: underwritingDetail,
   agentCards: cardsDetail, ownCards: cardsDetail, merchant: merchantDetail, merchantSub: merchantDetail, merchantCompany: merchantDetail,
   baas_sponsor: sponsorDetail, prepaid_payroll: sponsorDetail, hsa_custodian: sponsorDetail, correspondent_banking: correspondentDetail,
+  fund_finance: filesDetail, abl: filesDetail, warehouse_lending: filesDetail,
   ...Object.fromEntries(['treasury', ...treasuryModules, 'integratedPayables'].map((line) => [line, treasuryDetail])),
 };
 /** By line of the catalog: what the people of a launch cost and can do. */

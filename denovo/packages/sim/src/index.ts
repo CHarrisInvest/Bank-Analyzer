@@ -766,6 +766,7 @@ export { LAUNCH_ORDERS, type LaunchAhead, type LaunchOrder, type OpeningMoney } 
 export type { BoxOffice, TreasuryMonth, TreasuryServiceRow, TreasuryView, TreasuryWait } from './businesses/treasury-view';
 export type { ServiceMonth } from './businesses/service-view';
 export type { CardMonth, CardsView, CardTier, MerchantModel, MerchantMonth, MerchantView } from './businesses/cards-view';
+export type { FileAct, FileNotice, FileRow, FilesMonth, FilesPool, FilesView, OpenOrder } from './businesses/files-view';
 export type { BankStage, ClientBank, ClientBankMonth, CorrespondentView } from './businesses/correspondent-view';
 export type { SponsoredProgram, SponsorMonth, SponsorView } from './businesses/sponsor-view';
 export type { FamilyTeam, FamilyView } from './businesses/family-views';

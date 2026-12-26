@@ -101,6 +101,7 @@ export { capitalMarketsUi, capitalMarketsUiFrom, capitalMarketsUiSchema, deskKin
 export { TREASURY_FIGURES, treasuryUi, treasuryUiFrom, treasuryUiSchema, type TreasuryUi } from './families/treasury-ui';
 export { CARD_FIGURES, cardsUi, cardsUiFrom, cardsUiSchema, type CardsUi } from './families/cards-ui';
 export { SPONSOR_FIGURES, sponsorUi, sponsorUiFrom, sponsorUiSchema, type SponsorUi } from './families/sponsor-ui';
+export { FILE_ACTS, FILES_FIGURES, filesUi, filesUiFrom, filesUiSchema, type FilesUi } from './families/files-ui';
 export { businessHealthUi, businessHealthUiSchema, type BusinessHealthUi } from './business-health-ui';
 export { bidFor, declineProgram, renewAgreement, renewProgram, RENEWALS, type AgreementOrder, type ProgramOrder, type ProgramTerms } from './partner-orders';
 export { businessCatalogUi, businessCatalogUiFrom, businessCatalogUiSchema, type BusinessCatalogUi, type SizeAdvice } from './business-catalog-ui';
