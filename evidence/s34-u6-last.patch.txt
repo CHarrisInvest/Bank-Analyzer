@@ -1,0 +1,65 @@
+diff --git a/denovo/packages/sim/src/businesses/community-validation.ts b/denovo/packages/sim/src/businesses/community-validation.ts
+index 42a67a14..4643faf2 100644
+--- a/denovo/packages/sim/src/businesses/community-validation.ts
++++ b/denovo/packages/sim/src/businesses/community-validation.ts
+@@ -147,7 +147,7 @@ export function invalidCommunity(c:Catalog,s:GameState,packet:boolean,tick:boole
+    }
+    const {book,...flows}=service(q,opening,m,h.cycle,h.luck,fundRulesOf(c)),r=settle(q,book,h.deals,m,h.means,fundRulesOf(c)),reserve=reserveOf(q,r.book,m,h.cycle);
+    if(!same(flows,w)||!same(r.book,h.book)||h.drawn!==r.drawn||h.lent!==r.lent||h.placed!==r.placed||h.invested!==r.invested||h.missed!==r.missed||h.failed!==r.failed||h.reserve!==reserve||
+-    h.means.lines!==undefined&&(!!child||!whole(h.means.lines)||!h.means.lines||book.reduce((n,x)=>n+due(q,x,m),0)<=h.means.raw)||
++    h.means.lines!==undefined&&(!!child||!whole(h.means.lines)||!h.means.lines||book.reduce((n,x)=>n+due(q,x,m),0)<=Math.max(0,h.means.raw))||
+     h.means.own!==!!child||h.means.over&&holder==='parentSub'||!h.deals.length&&(h.means.free||h.means.over||!h.means.stands)||child&&h.deals.length&&h.means.free!==h.means.raw||
+     h.provision!==reserve-(prev?.reserve??0)+w.chargedOff+w.lost-w.recovered)return true;
+   }
+diff --git a/denovo/packages/sim/src/businesses/community.ts b/denovo/packages/sim/src/businesses/community.ts
+index c70821fa..585c8b8c 100644
+--- a/denovo/packages/sim/src/businesses/community.ts
++++ b/denovo/packages/sim/src/businesses/community.ts
+@@ -445,7 +445,7 @@ export function settleCommunity(c:Catalog,s:GameState,draw:(()=>number)|null,own
+   const {b}=agreement(s,d.id),holder=holderOf(b.terms.line),{work,...lock}=p,{book:held,...flows}=work;
+   const raw=child?deskCash(c,s,d):trustCash(c,s,0).cash,signing=p.deals.length>0;
+   // A draw may take the bank's cash after its bills. Where that will not do, what the bank could lend beyond its cash is added.
+-  const short=!child&&held.reduce((n,h)=>n+due(q,h,month),0)>raw,lend=short?room?.():undefined,lines=lend?Math.max(0,lend.capacity-ledgerBalance(c,s.bank.ledger,c.roles.cash)):0;
++  const short=!child&&held.reduce((n,h)=>n+due(q,h,month),0)>Math.max(0,raw),lend=short?room?.():undefined,lines=lend?Math.max(0,lend.capacity-ledgerBalance(c,s.bank.ledger,c.roles.cash)):0;
+   const base:Means={raw,...(lines?{lines}:{}),free:signing?child?raw:freeCash(c,s,d.id):0,own:!!child,over:signing&&holder!=='parentSub'&&welfareCount(c,s).total>capOf(c,s),stands:true};
+   const close=(x:Means)=>{const r=settle(q,held,p.deals,month,x,fundRulesOf(c)),reserve=reserveOf(q,r.book,month,p.cycle);return {...r,reserve,more:reserve-p.reserve};};
+   let means=base,r=close(means);
+diff --git a/denovo/packages/sim/test/promised-lines.test.ts b/denovo/packages/sim/test/promised-lines.test.ts
+index 47ee988c..bec5cef8 100644
+--- a/denovo/packages/sim/test/promised-lines.test.ts
++++ b/denovo/packages/sim/test/promised-lines.test.ts
+@@ -6,6 +6,7 @@ import {promisedBy} from '../src/businesses/community';
+ import {trustCash} from '../src/businesses/securitization';
+ import {settle,type Holding,type Means} from '../src/businesses/community-book';
+ import {moneyToLend} from '../src/game/lending-room';
++import {ownLoanFunds} from '../src/game/month/loans';
+ import {decisionsOf} from '../src/game/month/parts';
+ import type {DecisionPatch,GameState} from '../src/index';
+ import {ask,bench,desk,last,need,takes,terms} from '../bin/community';
+@@ -128,6 +129,11 @@ describe('one room for what is promised and for new loans',()=>{
+   // To the dollar: each kind of loan is cut to whole cents.
+   expect(Math.abs(seen-unseen-HALF)).toBeLessThan(100);
+  });
++ it('keeps the same place before the loans the bank would buy or keep with its own cash',()=>{
++  const s=eve(),d=decisionsOf(s),seen=ownLoanFunds(c,s,d);
++  blind=true;let unseen;try{unseen=ownLoanFunds(c,s,d);}finally{blind=false;}
++  expect(seen.cash).toBeGreaterThan(0);expect(unseen.cash-seen.cash).toBe(HALF);
++ });
+ });
+ describe('the settlement, on paper',()=>{
+  const q=bankConfig.community,loan=(o:Partial<Holding>={}):Holding=>({id:1,kind:'loan',opened:0,months:60,draws:4,amount:400,funded:100,balance:100,rate:.05,owed:0,late:0,...o});
+@@ -146,6 +152,14 @@ describe('the settlement, on paper',()=>{
+   expect(settle(q,[loan()],[deal],3,{...means(20,1000),free:20})).toMatchObject({drawn:100,lent:0,failed:'Cash'});
+  });
+ });
++it('asks for no lines in a month with nothing due, though its cash after bills is below nothing',()=>{
++ // The bank that promised nothing, in a month its loans and an order of securities take more than its cash.
++ const probe=unpromised();play(probe);
++ const s=unpromised();b.sign(s,{modes:{securities:'manual'},orders:[{kind:'buy',classIndex:0,designation:'afs',maturityMonths:6,amount:last(probe).means.raw+HALF}]});play(s);
++ expect(last(s).means.raw).toBeLessThan(0);expect(last(s).means.lines).toBeUndefined();
++ expect(e.hash(e.load(e.save(s)))).toBe(e.hash(s));
++ need(desk(s).history.at(-1)).means.lines=1000;expect(()=>e.load(e.save(s))).toThrow();
++});
+ it('is refused in a save where lines are shown that no draw needed, or none',()=>{
+  const s=eve();play(s);
+  const lines=need(last(s).means.lines);

@@ -1,0 +1,2 @@
+# Correction by Stage 33's builder to its report of round 2, 25 December 2026, 23:57 UTC
+The handoff (s33-u3-handoff-c.md) says that all 99 new deliberate errors were seen caught. 98 were; "near index kept for other neighbours" had got through in its own run too, on last lines it had not read. The coordinator's case in shocks-draw.test.ts catches it. The other logs of that run hold nothing else unreported.

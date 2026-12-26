@@ -19,7 +19,7 @@ underwriting, is built** ([handoff](#stage-29-handoff)), reviewed, committed and
 community development, is built** ([handoff](#stage-30-handoff)), reviewed, committed and passed on GitHub. **Stage 31,
 title, is built** ([handoff](#stage-31-handoff)), reviewed, committed and passed on GitHub. **Stage 32,
 processing, is built** ([handoff](#stage-32-handoff)), reviewed, committed and passed on GitHub. **Stage 33,
-shared shocks, is built** ([handoff](#stage-33-handoff)) and reviewed; its final verdict and its checks on GitHub are PENDING. Use the [Codex mobile runbook](CODEX_PHASE_9.md) on `phase-9`. Check the live recovery receipt before interpreting a PENDING row.
+shared shocks, is built** ([handoff](#stage-33-handoff)) and reviewed; its checks on GitHub are PENDING. Use the [Codex mobile runbook](CODEX_PHASE_9.md) on `phase-9`. Check the live recovery receipt before interpreting a PENDING row.
 
 **As of 2026-12-15, Phases 0–7 are complete.** Phase 7 stage 11 passed its acceptance checks and merged into
 `de-novo` in [#398](https://github.com/CHarrisInvest/Bank-Analyzer/pull/398) (`5d150a91`). The owner merged
@@ -715,7 +715,7 @@ The stage commit precedes CI. Its PENDING row is resolved by the verified DONE r
 | 30 Community development | DONE. The whole stage passed by both reviewers after three correction rounds, the third allowed by the owner. The chain passed 14 of 14 steps on its first run. [Evidence](../../denovo/README.md#stage-30-verification) | [7bb1b891](https://github.com/CHarrisInvest/Bank-Analyzer/commit/7bb1b891d864332a275548a263a5be87ad85fd09) | [6/6, attempt 1](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/51802644062) |
 | 31 Title | DONE. The whole stage passed by a fresh third reviewer after two correction rounds. The chain passed 14 of 14 steps. [Evidence](../../denovo/README.md#stage-31-verification) | [06e7a26c](https://github.com/CHarrisInvest/Bank-Analyzer/commit/06e7a26c436538de65400e2eaa087b21d2746f0b) | [6/6, attempt 1](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/51833087952) |
 | 32 Processing | DONE. The whole stage passed by a fresh third reviewer after one correction round. The chain passed 14 of 14 steps, on GitHub. [Evidence](../../denovo/README.md#stage-32-verification) | [41129b21](https://github.com/CHarrisInvest/Bank-Analyzer/commit/41129b21476af8cee75165e01edf85c3249983b5) | [6/6, attempt 1](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/51851446076) |
-| 33 Shared shocks | Built, and corrected in two rounds, the second of tests alone. The chain passed 14 of 14 steps, on GitHub; the final verdict and the checks of the commit are PENDING. The standard game is set again once, on the owner's word. [Evidence](../../denovo/README.md#stage-33-verification) | this commit | PENDING |
+| 33 Shared shocks | Built, and corrected in two rounds, the second of tests alone. The whole stage passed by a fresh reviewer. The chain passed 14 of 14 steps, on GitHub; the checks of the commit are PENDING. The standard game is set again once, on the owner's word. [Evidence](../../denovo/README.md#stage-33-verification) | this commit | PENDING |
 | 34 Industry and group reconciliation | Not started | — | — |
 | 35 Dedicated screens | Not started | — | — |
 | 36 Acceptance | Not started | — | — |

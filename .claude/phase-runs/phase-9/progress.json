@@ -2,21 +2,21 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1113,
+  "sequence": 1114,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-25T23:56:41.074Z"
+    "heartbeat": "2026-12-26T00:04:48.729Z"
   },
   "base": "41129b21476af8cee75165e01edf85c3249983b5",
-  "candidate": "e015e2ff4acd3e08fe4ff3596930952bbbd37d25",
+  "candidate": "25ef1781c15bc6d39f58d16222e8fdfae6a013cc",
   "files": [
     {
       "path": "denovo/README.md",
       "mode": "100644",
-      "blob": "78015e1c713ad6257a1243cf2808c5ffd158f42a",
-      "bytes": 633767,
-      "sha256": "d76f9a6d96a9b1dc1d9f5aba8451bd919142164f242242a64a3b88a6e0a3cffb"
+      "blob": "b4770aa99766a3ae8a9c96d08f952fb7b7d9e883",
+      "bytes": 634162,
+      "sha256": "341caccd65c210826e5bdf2e1ef9e3008bd1ee47b9236ab252b229ac33db0ba7"
     },
     {
       "path": "denovo/apps/web/e2e/game.spec.ts",
@@ -903,9 +903,9 @@
     {
       "path": "docs/spec/24_design_decisions_and_realism_notes.md",
       "mode": "100644",
-      "blob": "580ec5e18b069c466c97d2a4a206ae1d79fdd210",
-      "bytes": 1205712,
-      "sha256": "0633f4aafff5b744e75133377b3928451c707d5ed9d246ba984c41d160348c35"
+      "blob": "aa735620ae79f26b2093b9e17ed1dcad74329628",
+      "bytes": 1205923,
+      "sha256": "1aeab195927f9af7ead7c881b492b62c6479e014258171d403a9a44b8d4cb386"
     },
     {
       "path": "docs/spec/OWNER_DECISIONS.md",
@@ -924,9 +924,9 @@
     {
       "path": "docs/spec/STATUS.md",
       "mode": "100644",
-      "blob": "abd8b7ea47b6b848dd68fa47c8c19acb06624396",
+      "blob": "2e87c4234f0ccc3e40094f06d1d7f176276fea0d",
       "bytes": 340776,
-      "sha256": "4c54894f8376be99a055cc17bb7193df94abe5b6d1ea1e8fe076c6006ddfda54"
+      "sha256": "29da9b7958085a793a189569e39164a42b137bb6da4c2162596f33af4427495b"
     },
     {
       "path": "docs/spec/appendix_A_config_schemas.md",
@@ -6202,6 +6202,13 @@
       "sha256": "ce8baa99090730555ee78d7ea105bb6b5bf200c4c89e44834558315587543332"
     },
     {
+      "path": "s33-round-2-correction.md",
+      "mode": "100644",
+      "blob": "394a363892bbcfea69d42ab2418c6438a0a911b6",
+      "bytes": 410,
+      "sha256": "2dcfb79592f1500eff8e1179fdb373df5e985f1ebfc9ca4ab7d4201e9cd5483b"
+    },
+    {
       "path": "s33-round-2.patch.txt",
       "mode": "100644",
       "blob": "acaac022646a7d00bb000c4f843a6e2abc0a2c2e",
@@ -6284,6 +6291,13 @@
       "blob": "da6467d542b301e04bfdaa9ad9e2886d73810d65",
       "bytes": 4721,
       "sha256": "776b329f6c60820ecf9fb5bd79c1e10c8825aa6a12d3e5c5e904b536f87b98bd"
+    },
+    {
+      "path": "s33-suite-m.md",
+      "mode": "100644",
+      "blob": "228c33128fb0d54490da399cc7b094becc69eaba",
+      "bytes": 4723,
+      "sha256": "d53defdca5006e38b547649de00acc5929c58898e2d910635e307e10e8adb1fd"
     },
     {
       "path": "s33-suite-off.md",
@@ -6489,6 +6503,13 @@
       "sha256": "7efe1e003854fab43b3780824ac02009e20932878d3e74b7d25b02f41a48e4fa"
     },
     {
+      "path": "s34-p1-golden-on-33.txt",
+      "mode": "100644",
+      "blob": "2b9cf1926891c374bbae63f3237d41517ee1b59a",
+      "bytes": 13841,
+      "sha256": "f7f6003afe2146b7fe6fc244ea94f91261cd60b71f275c2163b2a06652a77ddf"
+    },
+    {
       "path": "s34-p1-handoff-b.md",
       "mode": "100644",
       "blob": "768f356ae6008362f6f2fb60f3f04ef067f62481",
@@ -6508,6 +6529,13 @@
       "blob": "f58d533eac7065358f358bc6c29cdc6dc3b1d807",
       "bytes": 31290,
       "sha256": "803d173317b30684793825956f7baf85fda8f24445e43dd22971d0ecd02ed393"
+    },
+    {
+      "path": "s34-p1-handoff-e.md",
+      "mode": "100644",
+      "blob": "70a41fa521cc2dda37172ed5e7d09943ae4b5458",
+      "bytes": 32126,
+      "sha256": "e4046442422802c4e9724ab403cdddc94858589ae2e68a6d381f867d4cfb0137"
     },
     {
       "path": "s34-p1-handoff.md",
@@ -6720,6 +6748,13 @@
       "sha256": "25e6b0a8ae364213c30978267d69f1f258d14592e270b5ab1190b83438d95c62"
     },
     {
+      "path": "s34-u6-last.patch.txt",
+      "mode": "100644",
+      "blob": "0341aff8b42169744bcec33e897f6565110c5142",
+      "bytes": 5276,
+      "sha256": "d45884e46301f4de7f9a665c87235e08776d44e01f50b432966ac9962f87bf8d"
+    },
+    {
       "path": "s34-u6-promises-review-b.md",
       "mode": "100644",
       "blob": "621e89481d411477280160433336c928ed3eaca6",
@@ -6871,12 +6906,48 @@
     "stage": 33,
     "stageBase": "41129b21476af8cee75165e01edf85c3249983b5",
     "lastApprovedStage": 32,
-    "status": "FIXING",
+    "status": "VERIFYING",
     "unit": "Whole stage",
     "role": "coordinator",
     "completedUnits": [],
     "fixAttemptsUsed": 2,
-    "checks": [],
+    "checks": [
+      {
+        "id": "s33-chain",
+        "command": "suite.sh push e79988e9, CHAIN=yes (run 51861739507): 14 steps, 4,887 + 88 tests, 43 plays, 109 errors",
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s33-suite-i.md"
+      },
+      {
+        "id": "s33-final-tests",
+        "command": "suite.sh push e015e2ff (run 51867382257): 4,906 tests, types, lint, 208 errors; tests and records alone changed since the chain",
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s33-suite-m.md"
+      },
+      {
+        "id": "s33-w13",
+        "command": "w13.sh, three alternating pairs of sim:run --months 120 --budgets --strict",
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s33-w13.md"
+      },
+      {
+        "id": "s33-timed",
+        "command": "pnpm sim:run --months 120 --industry --checkpoints --profit --budgets",
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s33-timed.md"
+      },
+      {
+        "id": "s33-off",
+        "command": "pnpm sim:run --months 120 with storms and suppliers off: the hashes of Stage 32",
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s33-standard-off.md"
+      }
+    ],
     "decisions": [
       "Owner, 24 December 2026: the bank holds tax-credit investments itself; the 15% limit covers the bank and its subsidiaries only; 7.5.10 amended (owner-answers-s30-s31.md). Stage 30 in two units; unit b has an early review. Stage 31 is built in a second session at the same time (s31-session.md).",
       "Unit a of Stage 30 built (s30-a1-handoff.md), READY after 45 minutes; full suite and probes on GitHub. Unit b started on it by a new builder, with an early review of its tax design and pure schedule before they are wired in.",
@@ -7011,10 +7082,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Fresh last review of Stage 33 (session of its own); W13; chain on GitHub; records; commit"
+    "nextAction": "READY_TO_PUSH, commit Stage 33, publish"
   },
-  "parent": "5283650159c4d3fb5d725f916308c5e76b349f84",
+  "parent": "ead00cc2424a8e4accc56043d651fa0a0b6f1437",
   "event": "save",
-  "nonce": "109ec911-c523-41bf-ae8f-6aabe5109b03",
-  "recordedAt": "2026-12-25T23:56:41.074Z"
+  "nonce": "139d0c01-d17e-40d1-8545-f4c180df85eb",
+  "recordedAt": "2026-12-26T00:04:48.729Z"
 }
