@@ -1,0 +1,3 @@
+# Worked examples of the finished version (run 51892112541) beside part 1
+44 examples: 13 print what they did, the rest differ, for the most part in the other banks' fees; the last three mends move none (the same list as run 51888722974), and abl-example, which stopped in the join of run 51877973594, runs.
+The larger moves have one cause, the common costs the accounts now charge a company's line (README, "Common costs"): capital markets, first line, $1,369,084 a year lost to $2,230,895 with $856,322 allocated; the second from $645,102 earned to $661,464 lost with $1,240,159; title's valuation $59,060 to $868,722; processing by revenue $49,337 to $190,821 lost.

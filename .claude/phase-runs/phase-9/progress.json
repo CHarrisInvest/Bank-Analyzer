@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1155,
+  "sequence": 1156,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-26T03:51:23.083Z"
+    "heartbeat": "2026-12-26T04:00:52.816Z"
   },
   "base": "ff19040720e0e5f45a95ecc6f028a99a3c8effe5",
   "candidate": "2ec58c38a4e985f810d971faeac9d4b8877dbe1f",
@@ -6153,6 +6153,13 @@
       "sha256": "4fabc7d64caf8fc98cada2c5592179d233e75c2b089454a59acb37813864dfc0"
     },
     {
+      "path": "s34-f1-case.txt",
+      "mode": "100644",
+      "blob": "9be32556e3674aa8bdbcae9a1358f555f3f30e34",
+      "bytes": 2037,
+      "sha256": "1fd99cf7be2d07737817f6f2c1e06b2955079ed13d58c1a2904c3e8377358b77"
+    },
+    {
       "path": "s34-final-review-brief.md",
       "mode": "100644",
       "blob": "2511a6edbb16320926d892d5d78eb816a730175e",
@@ -6235,6 +6242,13 @@
       "blob": "5c901f8556fdccbc4bdf10fe4b3f94f50b5eacef",
       "bytes": 5550,
       "sha256": "88c08a6eb9bc4354daac4626f9b795d1826c245416931d37ccd4790eba554ff0"
+    },
+    {
+      "path": "s34-long-games.txt",
+      "mode": "100644",
+      "blob": "8c66df018e481a8ff9c2f3676b6c54f978f4625c",
+      "bytes": 2104,
+      "sha256": "1286007d3ec560d66f44615c62896b43e65aa0233a3efc328e396631e9c2b4ec"
     },
     {
       "path": "s34-long-time33.txt",
@@ -6426,6 +6440,20 @@
       "sha256": "01e4c0f9c40507895b8aa67772cbbf7c5bfdecdf643a27e13d8efce56aba14b1"
     },
     {
+      "path": "s34-rest-examples.md",
+      "mode": "100644",
+      "blob": "5872d0ed789e5a5ac746b2e802af227819e1a8db",
+      "bytes": 669,
+      "sha256": "4c2f84772d6f49a0b1d25f16b19fb281825ac799accdc18e00052cd866af6a4f"
+    },
+    {
+      "path": "s34-rest-final-review-1.md",
+      "mode": "100644",
+      "blob": "c7a46c547c1ec8c7f78a7d56bce49e3da65ae102",
+      "bytes": 1310,
+      "sha256": "6b37b0364f05571cc71e7bbb8c4fae3c3f76fc58ad099fefeefa6dc07ec0977d"
+    },
+    {
       "path": "s34-rest-n1.patch.txt",
       "mode": "100644",
       "blob": "28a1a537fdd3062f63d54759ee29aafd7fd55485",
@@ -6475,11 +6503,25 @@
       "sha256": "25881fa54e466f25fab7b0f8ab3e347136fbcc69ce2a19b74eec1ad2a0f258fc"
     },
     {
+      "path": "s34-rest-timed-final.md",
+      "mode": "100644",
+      "blob": "1c1b76b96ed7686910d9ccb7dd5a89dfae0863b1",
+      "bytes": 21735,
+      "sha256": "e1c15382d8f7b4fbda73fd82574f3dbab5305e45774c0748c178bb175688499d"
+    },
+    {
       "path": "s34-rest-timed.md",
       "mode": "100644",
       "blob": "4e7e0ac4546d02e73818e5f6c394c803f3055059",
       "bytes": 21735,
       "sha256": "3a2c60b22208d54c7b27ea42a16af2b55cc035213ee6742bf62726e1ed69ebc3"
+    },
+    {
+      "path": "s34-rest-w13-final.md",
+      "mode": "100644",
+      "blob": "a8b3e27b084be2ceb3c2345ec103f392c3aeb4f0",
+      "bytes": 3017,
+      "sha256": "89c4d3e282c704e6644157fa0f7f9ad6dab60a7629ef95f10cc9ef1564cb6944"
     },
     {
       "path": "s34-rest-w13.md",
@@ -7050,7 +7092,8 @@
       "Stage 34, the rest, R2's recheck of d729e090: all PASS but the tax due at a quarter's end in purseOf, one line (s34-rest-recheck-1.md). Round 2 of 2, with the agency's stop.",
       "Stage 34, the rest, round 2, first half: the agency's stop mended in 9b5b9b1b (s34-round-2a.patch.txt); the tax at a quarter's end and the trust add-ons follow in one commit.",
       "Stage 34, the rest, round 2 complete: 9b5b9b1b and fb44a76f (s34-round-2b.patch.txt); joined with records as tree 7c11ef06; last recheck by R2 and the fresh final review under way.",
-      "Stage 34, the rest, R2's last recheck of fb44a76f: PASS, and PASS for its part (s34-rest-recheck-2.md)."
+      "Stage 34, the rest, R2's last recheck of fb44a76f: PASS, and PASS for its part (s34-rest-recheck-2.md).",
+      "Stage 34, the rest, fresh last review: FAIL on F1 alone (the forecast's copy refused while an opening payment is signed beside an insurer; older; one line), reproduced (s34-rest-final-review-1.md). Both rounds used: a third is asked of the owner."
     ],
     "openItems": [
       "Every open item of STATUS with the destination written there; for Stage 34: 31, 37, 42, 48, 49, 50.",
@@ -7085,8 +7128,8 @@
     "ciCheck": null,
     "nextAction": "Two reviewers; GitHub; the owner on the older tests; one batch of corrections; fresh last review; final checks; two commits; STOP. Stage 35 is not begun."
   },
-  "parent": "2276b56c5b492aa6e5298088ea25a3f28ffdd311",
+  "parent": "389a75e328ec63902cef39290264b3edd58e7db7",
   "event": "save",
-  "nonce": "9fce69b3-afed-4820-b4a4-31c975c64601",
-  "recordedAt": "2026-12-26T03:51:23.083Z"
+  "nonce": "625e2736-f61c-480b-8226-86317b5a13b4",
+  "recordedAt": "2026-12-26T04:00:52.816Z"
 }

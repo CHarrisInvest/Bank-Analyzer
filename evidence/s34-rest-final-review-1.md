@@ -1,0 +1,6 @@
+# Stage 34, the rest: the fresh last review of 6c9f4c40, 26 December 2026, 03:57 UTC: FAIL on one finding
+F1: a group with an insurer at work and no service desk; the opening payment of an agency (municipal desk, community corporation) is signed; until the month is played the forecast's copy is refused ("Invalid insurer close"): game/loop.ts forecastState makes the counties' pools without `asKnown`. The game, its months and its full save are sound. Older than the stage (the same on part 1's code). One line; tried by the reviewer.
+Reproduced by the coordinator on tree 7c11ef06 (s34-f1-case.txt): month 39, before the order loads, after it REFUSED, month 40 loads; with the line mended all load.
+Notes: N1 a promised draw waits because an order took the cash (one month, older; for the log). N2 the tax due at a quarter's end had no test of its own in the candidate (a case came with fb44a76f). N3 two older lines without a test that holds them: merchants' money in bankFree, "The group is short of capital" in parentBars.
+Found right: 27 random groups, 1,327 months; over 6,000 sums of an own ledger; 78 games of staffing handed over; missed interest beside exits; two long games of 108 months; 41 older files written anew; 22 errors of its own, 19 caught.
+Both correction rounds are used: to the owner.

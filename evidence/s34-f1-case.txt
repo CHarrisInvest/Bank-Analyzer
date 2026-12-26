@@ -1,0 +1,21 @@
+const T=process.argv[2]!+'/packages/sim/';
+const {bankConfig}=await import(process.argv[2]!+'/packages/config/src/index.ts');
+const {titleBench,need}=await import(T+'bin/title-company.ts'),{stormAssets,agency}=await import(T+'bin/insurer-market.ts'),{lineOf}=await import(T+'bin/company-lines.ts'),{today}=await import(T+'bin/data-services.ts');
+const b=titleBench(bankConfig,true,stormAssets(.02,.01)),{engine}=b;
+let s:any=b.opening(true,'GROUP-1171');
+const L=[lineOf('insurer'),{...lineOf('agency'),terms:agency}];
+for(const x of L)b.sign(s,b.launch(s,today(s,x.terms)));
+const pack=(w:string)=>{let r='loads';try{engine.loadForecast(engine.forecastPacket(s));}catch(e:any){r='REFUSED '+String(e.message).slice(0,160).replace(/\n/g,' ');}let f='full save loads';try{engine.load(engine.save(s));}catch(e:any){f='full save REFUSED '+e.message;}console.log('month',s.meta.monthIndex,w,'| forecast packet',r,'|',f);};
+const cs=(id:number)=>s.businesses.cases.find((x:any)=>x.id===id);
+const {exposure}=await import(T+'src/businesses/powers.ts');const left=[L[0].capital,L[1].capital],open=[false,false];let signed=false;
+for(let k=0;k<44;k++){
+ for(const id of [1,2]){
+  const c=cs(id);if(c.status==='expired')b.sign(s,b.act(s,'renew',id));
+  if(c.status!=='effective'||id===2&&!open[0])continue;
+  const order=(action:string,amount:number)=>({id,month:s.meta.monthIndex,action,amount}),ok=(o:any)=>b.allowed(structuredClone(s),{entityOrders:[o]});
+  if(left[id-1]>0){const n=[left[id-1],3e8,1e8].find(x=>x<=left[id-1]&&ok(order('capitalize',x)));if(n){b.sign(s,{entityOrders:[order('capitalize',n)]});left[id-1]-=n;}}
+  else if(!open[id-1]){const o=order('commit',exposure(c.terms.route));if(!ok(o))continue;if(id===2)pack('before the agency’s opening payment is signed');b.sign(s,{entityOrders:[o]});open[id-1]=true;if(id===2){signed=true;pack('after it is signed');}}
+ }
+ b.play(s);if(signed){pack('the month after');break;}
+}
+console.log('services desk',!!s.entityBooks?.services?.desks.length,'status',cs(1).status,cs(2).status);
