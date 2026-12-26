@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1176,
+  "sequence": 1177,
   "lock": {
     "id": "130ab93b2f18ab1f2b197e96e46d66fd035fe32b57210bdb3a0eebb4c19bdb4f",
     "started": "2026-12-26T06:13:20.031Z",
-    "heartbeat": "2026-12-26T06:52:51.046Z"
+    "heartbeat": "2026-12-26T06:57:02.841Z"
   },
   "base": "a6495dfd7da819d6c1111b7294f601475a7d0639",
   "candidate": "590a81cfcecb2bd91144a348fef3a185d155b33b",
@@ -6636,6 +6636,13 @@
       "sha256": "40e1cff4e38068d6e2e6710f48f5c8e1058979d93f66172f405c583dc95d68c7"
     },
     {
+      "path": "s35-A1-handoff.md",
+      "mode": "100644",
+      "blob": "a4fc56892606ee706683444f856de869d1e6f026",
+      "bytes": 4161,
+      "sha256": "0f1c165ea61b84f753064276abec899777403000910ae73a46aac4e536789e10"
+    },
+    {
       "path": "s35-brief-A1.md",
       "mode": "100644",
       "blob": "9f47a92a2890bcc3bbd260cd7a0b445c4617a6a3",
@@ -6962,10 +6969,12 @@
     "stage": 35,
     "stageBase": "a6495dfd7da819d6c1111b7294f601475a7d0639",
     "lastApprovedStage": 34,
-    "status": "PLANNED",
-    "unit": "A1",
+    "status": "BUILDING",
+    "unit": "A2",
     "role": "builder",
-    "completedUnits": [],
+    "completedUnits": [
+      "A1: section, names, read models, page frame"
+    ],
     "fixAttemptsUsed": 0,
     "checks": [],
     "decisions": [
@@ -6985,10 +6994,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Build unit A1 by s35-brief-A1.md with a fresh builder; the frozen checklist is s35-checklist.md."
+    "nextAction": "Unit A2 by s35-brief-A2.md; A1 built (s35-A1-handoff.md), its version is on GitHub."
   },
-  "parent": "016d73cc8403db508aba50384ea687be015665ab",
+  "parent": "eca8030aa6602cbbc30cd4c6659ab3f349770026",
   "event": "save",
-  "nonce": "c639312d-3b75-4161-bc64-0f76ccba8a94",
-  "recordedAt": "2026-12-26T06:52:51.046Z"
+  "nonce": "0679fed5-b979-4b27-acd1-57e28c52410e",
+  "recordedAt": "2026-12-26T06:57:02.841Z"
 }
