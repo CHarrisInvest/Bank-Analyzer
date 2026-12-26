@@ -27,6 +27,19 @@ export const BUSINESS_GAMES = {
     for (const terms of [communityDesk, muniDealer]) b.sign(s, { business: { id: s.businesses.next, month: s.meta.monthIndex, action: 'launch', terms } });
     return { engine: b.engine, game: s };
   },
+  /** A bank whose loan syndication, built from nothing, waited longer for its opening than the board's approval lasts: it is to be renewed. */
+  expired: (assets) => {
+    const b = bench(bankConfig, true, assets);
+    const s = b.opening();
+    const terms = b.engine.launchProposal(s, 'syndications', 'build')?.terms;
+    if (!terms) throw new Error('no terms');
+    b.sign(s, { business: { id: s.businesses.next, month: s.meta.monthIndex, action: 'launch', terms } });
+    for (let month = 0; s.businesses.cases.at(-1)?.status !== 'expired'; month++) {
+      if (month > 12) throw new Error('its approval never ran out');
+      b.play(s);
+    }
+    return { engine: b.engine, game: s };
+  },
   /** A financial holding company with a swap company of the bank's and a settlement company of its own at work, and a corporation that has its capital and is not set up yet. */
   group: (assets) => {
     const { b, s } = group(assets);

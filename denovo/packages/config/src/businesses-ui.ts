@@ -52,6 +52,8 @@ export const businessesUiSchema = versioned(1, {
   bars: z.array(mendable).min(1).refine(once, TWICE),
   /** For a line that waits for another, whose name takes the place of `{line}`. */
   needsLine: sentence.includes('{line}'),
+  /** A line's name in the middle of that sentence, where the name alone does not read. */
+  inSentence: z.record(line, sentence),
   /** The way to mend that. */
   mendsLine: sentence,
   unknownBar: sentence,
@@ -81,7 +83,7 @@ export const businessesUiSchema = versioned(1, {
   const names = known.map((id) => words.lines[id]?.name);
   const fail = (message: string) => ctx.addIssue({ code: 'custom', message });
   for (const id of known) if (!words.lines[id] || placed.filter((other) => other === id).length !== 1) fail(`${id} needs a name and one family`);
-  for (const id of [...placed, ...Object.keys(words.lines), ...Object.values(words.products)]) if (!known.includes(id)) fail(`${id} is no line of business`);
+  for (const id of [...placed, ...Object.keys(words.lines), ...Object.values(words.products), ...Object.keys(words.inSentence)]) if (!known.includes(id)) fail(`${id} is no line of business`);
   if (new Set(names).size !== names.length) fail('Two lines share a name');
 });
 export type BusinessesUiConfig = z.infer<typeof businessesUiSchema>;

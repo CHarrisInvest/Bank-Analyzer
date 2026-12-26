@@ -90,7 +90,7 @@ test('finds a line by family, owner and what is open, and tells one closed why a
   await catalog.getByRole('checkbox', { name: 'Only those open to the bank now' }).press('Space');
   // A reason leads where it is mended, and a service to the line it waits for.
   await catalog.getByRole('button', { name: 'Lockbox', exact: true }).press('Enter');
-  await page.getByRole('region', { name: 'Lockbox', exact: true }).getByRole('link', { name: /^Go there: Start that line first/ }).press('Enter');
+  await page.getByRole('region', { name: 'Lockbox', exact: true }).getByRole('link', { name: 'Go to Treasury management' }).press('Enter');
   await expect(page.getByRole('rowheader', { name: /^Treasury management Runs/ })).toBeFocused();
   await expect(page.getByRole('region', { name: 'Treasury management', exact: true })).toContainText('Open to the bank now.');
   // What the bank does already has screens of its own.
@@ -117,8 +117,11 @@ test('tells what an open line must reach to cover its costs, below the size it i
   // A line that cannot pay with the team proposed says so.
   await catalog.getByRole('button', { name: 'Equipment leasing in the bank', exact: true }).press('Enter');
   await expect(page.getByRole('region', { name: 'Equipment leasing in the bank', exact: true }).getByRole('row', { name: /^Covers its costs at At no size it can reach/ })).toBeVisible();
-  // Nothing leads to a launch that is not there yet, and the way back is the row.
-  await expect(page.getByRole('main').getByText('Start this business')).toHaveCount(0);
+  // Each way that is open can be started, one that is closed cannot, and the way back is the row.
+  const leasing = page.getByRole('region', { name: 'Equipment leasing in the bank', exact: true });
+  await expect(leasing.getByRole('link', { name: 'Start this business: Equipment leasing in the bank, build it' })).toHaveAttribute('href', '#/play/businesses/start/equipment?way=build');
+  await expect(leasing.getByRole('row', { name: /^Now / }).getByRole('cell', { name: 'Closed', exact: true })).toHaveCount(1);
+  await expect(leasing).toContainText('this team cannot serve enough customers to pay for itself: a larger one may');
   await page.getByRole('button', { name: 'Back to the list' }).press('Enter');
   await expect(catalog.getByRole('button', { name: 'Equipment leasing in the bank', exact: true })).toBeFocused();
   expect(await page.getByRole('main').innerText()).not.toMatch(/[·→_]|undefined|\b[a-z]+[A-Z]\w*/);

@@ -25,7 +25,7 @@ export const businessCatalogUiSchema = versioned(1, {
   advice: z.record(line, z.strictObject({ says: sentence, assets: z.string().regex(/^(cents|dollars):[A-Za-z.]+$/).optional() })),
   /** By `Measure` of the engine: what a volume is counted in, and what the money behind it is. */
   measures: z.record(line, z.strictObject({ count: sentence.optional(), money: sentence.optional() }).refine((x) => !!x.count || !!x.money)),
-  basis: z.strictObject({ own: sentence, common: sentence, adverse: sentence, unknown: sentence }),
+  basis: z.strictObject({ own: sentence, common: sentence, adverse: sentence, unknown: sentence, team: sentence, drafted: sentence }),
   /** What a bank does from its first day, with the page it is run on. */
   books: z.array(z.strictObject({ name: sentence, what: sentence, to: z.string().regex(/^\/play\/[a-z-]+\/[a-z-]+$/) })).min(1),
 }).superRefine((words, ctx) => {

@@ -7,8 +7,8 @@ import { NOTED } from '../../components/noted';
 import { monthNameAt } from '../../figures';
 import table from '../decision-table.module.css';
 import styles from './Businesses.module.css';
-import { keepsText, measureText, monthsText, notOffered, ownerText, permitsOf, reviewsOf, sizeText, stopsOf, stopsOfWay, teamText, volumeText } from './catalog-words';
-import { catalogLink, dollars, lineName, pageLink, stageOf, type Business, type Line } from './words';
+import { NEVER, keepsText, measureText, monthsText, notOffered, ownerText, permitsOf, reviewsOf, sizeText, stopsOf, stopsOfWay, teamText, volumeText } from './catalog-words';
+import { catalogLink, dollars, lineName, pageLink, placeOf, stageOf, startLink, type Business, type Line } from './words';
 
 const { owners, routes } = businessesUi;
 const { basis, ways: likes } = businessCatalogUi;
@@ -24,7 +24,7 @@ export interface DetailProps {
   readonly now: MonthRef;
 }
 
-function Stops({ stops }: { readonly stops: readonly Stop[] }) {
+export function Stops({ stops }: { readonly stops: readonly Stop[] }) {
   return (
     <ul className={styles.stops}>
       {stops.map(({ says, mend, to }) => (
@@ -36,8 +36,8 @@ function Stops({ stops }: { readonly stops: readonly Stop[] }) {
               {to ? (
                 <>
                   {' '}
-                  <a className={styles.link} href={to} aria-label={`Go there: ${mend}`}>
-                    Go there
+                  <a className={styles.link} href={to}>
+                    {`Go to ${placeOf(to)}`}
                   </a>
                 </>
               ) : null}
@@ -60,7 +60,7 @@ function Standing({ line, own }: DetailProps) {
         </a>
       </p>
     );
-  if (line.open) return <p><strong>Open to the bank now.</strong> It could be proposed this month.</p>;
+  if (line.open) return <p><strong>Open to the bank now.</strong> It could be proposed this month, in any way marked open below.</p>;
   return (
     <>
       <p>
@@ -130,7 +130,7 @@ const Cell = ({ lines }: { readonly lines: readonly string[] }) => (
   </td>
 );
 
-function Ways({ profile, line, studies, now, view }: DetailProps) {
+function Ways({ profile, line, own, studies, now, view }: DetailProps) {
   const { ways } = line;
   const measured = studies?.[0]?.measure;
   const capital = ways.some((way) => way.capital > 0);
@@ -149,7 +149,7 @@ function Ways({ profile, line, studies, now, view }: DetailProps) {
   );
   const at = (study: WayStudy, which: 'usual' | 'adverse') => {
     const { breakEven } = study[which];
-    return breakEven ? volumeText(study.measure, breakEven) : ['At no size it can reach'];
+    return breakEven ? volumeText(study.measure, breakEven) : [NEVER];
   };
   const row = (label: string, says: (way: (typeof ways)[number]) => readonly string[]) => (
     <tr>
@@ -178,7 +178,21 @@ function Ways({ profile, line, studies, now, view }: DetailProps) {
             </tr>
           </thead>
           <tbody>
-            {row('Now', (way) => [way.open ? (way.proposal ? 'As a proposal' : 'Open') : 'Closed'])}
+            <tr>
+              <th scope="row" className={table.wrap}>
+                Now
+              </th>
+              {ways.map((way) => (
+                <td key={way.mode} className={styles.way}>
+                  {way.open ? (way.proposal ? 'As a proposal' : 'Open') : 'Closed'}
+                  {way.open && !own ? (
+                    <a className={`${styles.link} ${styles.said}`} href={startLink(line.id, way.mode)} aria-label={`${way.proposal ? 'Propose a purchase' : 'Start this business'}: ${lineName(line.id)}, ${routes[way.mode].toLowerCase()}`}>
+                      {way.proposal ? 'Propose a purchase' : 'Start this business'}
+                    </a>
+                  ) : null}
+                </td>
+              ))}
+            </tr>
             {row('To set it up', (way) => [dollars(way.setup)])}
             {capital ? row('Kept in the company', (way) => [dollars(way.capital)]) : null}
             {row('Share the bank keeps', (way) => [keepsText(line.id, way)])}
@@ -203,6 +217,7 @@ function Ways({ profile, line, studies, now, view }: DetailProps) {
         </table>
       </div>
       <p className={table.muted}>{studies?.length === 0 ? basis.unknown : `${studies?.some((study) => study.common) ? basis.common : basis.own} ${basis.adverse}`}</p>
+      {studies?.some((study) => !study.usual.breakEven || !study.adverse.breakEven) && ways.some((way) => way.team > 0) ? <p className={table.muted}>{basis.team}</p> : null}
       {alone.map(({ way, stops }) => (
         <div key={way.mode}>
           {`${routes[way.mode]}:`}

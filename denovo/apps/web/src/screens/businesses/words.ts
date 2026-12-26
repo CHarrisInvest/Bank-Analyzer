@@ -6,6 +6,7 @@
 import { businessCatalogUi, businessesUi } from '@denovo/config';
 import { formatMoneyFull } from '@denovo/ui';
 import type { EngineApi } from '../../engine/api';
+import { sectionOf } from '../../sections';
 
 export type BusinessesView = ReturnType<EngineApi['businesses']>;
 export type Business = BusinessesView['cases'][number];
@@ -21,6 +22,16 @@ export const pagePath = '/play/businesses/line';
 /** The link to a line in the catalog, and to a business's own page. */
 export const catalogLink = (line: string): string => `#${catalogPath}?line=${line}`;
 export const pageLink = (id: number): string => `#${pagePath}/${id}`;
+/** The steps by which a line is started, opened on one of its ways. */
+export const startPath = '/play/businesses/start';
+export const startLink = (line: string, way?: Line['modes'][number]): string => `#${startPath}/${line}${way ? `?way=${way}` : ''}`;
+/** The page a link leads to, by name: a line of the catalog, or a tab with its section. */
+export function placeOf(link: string): string {
+  const [path = '', query] = link.replace(/^#/, '').split('?');
+  if (path === catalogPath && query) return lineName(query.replace(/^line=/, ''));
+  const section = sectionOf(path), tab = section?.tabs.find((one) => one.to === path);
+  return section && tab ? (section.tabs.length > 1 && tab.label !== section.label ? `${tab.label} under ${section.label}` : section.label) : 'that page';
+}
 
 export const lineName = (line: string): string => words.lines[line]?.name ?? 'Another line of business';
 /** The line of the catalog that opens a product, where nothing else does. */
@@ -60,7 +71,7 @@ export function barKnown(bar: string): string | null {
   const known = words.bars.find((entry) => entry.code === bar);
   if (known) return known.says;
   const line = lineNeeded(bar);
-  return line ? words.needsLine.replace('{line}', lineName(line)) : null;
+  return line ? words.needsLine.replace('{line}', words.inSentence[line] ?? lineName(line)) : null;
 }
 export const barText = (bar: string): string => barKnown(bar) ?? words.unknownBar;
 /** What bars a business, each thing once. */

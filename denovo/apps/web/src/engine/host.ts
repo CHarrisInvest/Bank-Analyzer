@@ -257,7 +257,11 @@ export function createHost(options: HostOptions): EngineApi & {
       return businesses.view;
     },
     businessCatalog: () => engine.businessCatalog(whole()),
-    businessStudies: (line) => engine.businessStudies(whole(), line),
+    businessStudies: (line, terms) => engine.businessStudies(whole(), line, terms),
+    launchProposal: (line, mode) => engine.launchProposal(whole(), line, mode),
+    launchReview: (terms) => engine.launchReview(whole(), terms),
+    launchRivals: (terms) => engine.launchRivals(whole(), terms),
+    openingMoney: (id) => engine.openingMoney(whole(), id),
     profitability: (request) => engine.profitability(whole(), request),
     entityStatements: (id, span, to) => engine.entityStatements(whole(), id, span, to),
     shocks: () => engine.shocks(whole()),
@@ -588,6 +592,20 @@ export function createForecastHost(): ForecastApi {
       const after = engine.forecast(copy, { months });
       const impact = impactBetween(before, after);
       return { issues, impact, businesses: businessImpact(catalog, current, copy, before, after, impact.months) };
+    },
+    previewLaunch(launch, years, rivals) {
+      const current = game(), none = { impact: null, businesses: null, launch: null };
+      if (current.status !== 'active') return { issues: [], ...none };
+      const months = years * IMPACT_MONTHS;
+      const { result, id, draft, forecast: after, ahead } = engine.previewLaunch(current, launch, { months }, rivals);
+      if (!after || !ahead) return { issues: result.issues, ...none };
+      const before = asItStands(months);
+      const impact = impactBetween(before, after);
+      const businesses = businessImpact(catalog, current, draft, before, after, impact.months);
+      return {
+        issues: [], impact, businesses: { ...businesses, ahead: businesses.ahead.filter((one) => one.id !== id) },
+        launch: { ...ahead, approval: businesses.ahead.find((one) => one.id === id) ?? null, months: impact.months, from: current.meta.monthIndex },
+      };
     },
     rateRiskAhead: () => engine.rateRisk(game(), { dynamic: true }),
   };

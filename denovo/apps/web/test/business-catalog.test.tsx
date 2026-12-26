@@ -42,7 +42,10 @@ describe('a line of the catalog in full', () => {
     for (const { says } of notOffered(profile)) expect(text).toContain(says.replaceAll('&', '&amp;'));
     for (const stop of stopsOf(line.bars)) expect(text).toContain(stop.says);
     expect(line.open ? [] : stopsOf(line.bars).map((stop) => stop.says)).not.toContain(businessesUi.unknownBar);
-    for (const link of links) expect(pages).toContain(link.split('?')[0]);
+    // Each way that is open can be started, and no other: every other link leads to a page of the rail.
+    const starts = links.filter((link) => link.startsWith('/play/businesses/start/'));
+    expect(starts).toEqual(line.ways.filter((way) => way.open).map((way) => `/play/businesses/start/${id}?way=${way.mode}`));
+    for (const link of links.filter((one) => !starts.includes(one))) expect(pages).toContain(link.split('?')[0]);
   });
 
   it('says of a first day that the bank must close a month, and form the company an owner needs', () => {

@@ -1,0 +1,203 @@
+import { expect, test, type Page } from '@playwright/test';
+import { businessesUi } from '@denovo/config';
+import { goToBusiness, openBusinesses } from './business-saves';
+import { rail } from './support';
+
+const nameOf = (line: string) => businessesUi.lines[line]?.name ?? '';
+const guide = (page: Page) => page.getByRole('complementary', { name: 'Guidance' });
+const next = (page: Page, step: string) => page.getByRole('button', { name: `Next: ${step}`, exact: true });
+const go = (page: Page, hash: string) => page.evaluate((to) => { location.hash = to; }, hash);
+/** Nothing on the page is a key of the engine, a joined phrase, an arrow or a figure of nothing. */
+const plain = async (page: Page) => expect(await page.getByRole('main').innerText()).not.toMatch(/[·→_{}]|undefined|NaN|\bcents\b|\b[a-z]+[A-Z]\w*/);
+async function play(page: Page, times: number) {
+  const month = page.getByRole('banner').getByText(/^[A-Z][a-z]+ 20\d\d$/).first();
+  for (let i = 0; i < times; i++) {
+    const was = (await month.textContent()) ?? '';
+    await page.getByRole('button', { name: 'Continue', exact: true }).click();
+    await expect(month).not.toHaveText(was);
+  }
+}
+
+test('starts a business by its steps, takes the order back, signs it again and plays on to its approval', async ({ page }) => {
+  test.setTimeout(120_000);
+  await openBusinesses(page, 'atWork');
+  const line = 'syndications', name = nameOf(line);
+  await rail(page, 'Businesses').click();
+  await page.getByRole('region', { name: 'Lines of business' }).getByRole('button', { name, exact: true }).press('Enter');
+  await page.getByRole('link', { name: `Start this business: ${name}, build it` }).press('Enter');
+  await expect(page).toHaveTitle(new RegExp(`^Start ${name}, Businesses`));
+  await expect(page.getByRole('navigation', { name: 'Businesses pages' }).getByRole('link', { name: 'Catalog' })).toHaveAttribute('aria-current', 'true');
+
+  // The way: the one the link named, and another by the arrow keys.
+  const ways = page.getByRole('group', { name: 'Way to start' });
+  await expect(ways.getByRole('radio', { name: 'Build it' })).toBeChecked();
+  await ways.getByRole('radio', { name: 'Build it' }).press('ArrowUp');
+  await expect(ways.getByRole('radio', { name: 'With an outside company' })).toBeChecked();
+  await expect(guide(page).getByRole('heading', { level: 2 })).toHaveText('Way to start');
+  await expect(ways.getByRole('radio', { name: 'Buy a company (closed now)' })).toBeDisabled();
+  await plain(page);
+
+  // The terms: each has its words beside its bounds, and one outside them stops the next step.
+  await next(page, 'terms').press('Enter');
+  await expect(page.getByRole('heading', { level: 3, name: 'Terms', exact: true })).toBeFocused();
+  const terms = page.getByRole('region', { name: 'Terms', exact: true });
+  for (const label of ['Outside company', 'Share of the income the bank keeps', 'Paid to start with the outside company', 'How long the agreement runs', 'Banks that take part']) {
+    await terms.getByLabel(label, { exact: true }).focus();
+    await expect(guide(page).getByRole('heading', { level: 2 })).toHaveText(label);
+    await expect(guide(page).getByRole('heading', { name: 'What it affects' })).toBeVisible();
+  }
+  const share = terms.getByLabel('Share of the income the bank keeps');
+  await share.fill('120');
+  await expect(terms.getByRole('alert')).toHaveText('Enter a figure between 1% and 99%.');
+  await expect(next(page, 'approvals and dates')).toBeDisabled();
+  await share.fill('30');
+  await expect(terms.getByRole('alert')).toHaveCount(0);
+  // The study follows the share, and says so of one person’s work.
+  const reach = guide(page).getByRole('region', { name: 'What it must reach' });
+  await expect(reach).toContainText('Reckoned by the line’s own study on your terms');
+  const at30 = await reach.innerText();
+  await share.fill('90');
+  await expect.poll(() => reach.innerText()).not.toBe(at30);
+  await terms.getByRole('button', { name: 'Go back to the terms proposed' }).press('Enter');
+  await expect(share).toHaveValue('60');
+  await share.fill('55');
+  await plain(page);
+
+  // Who must agree, by when and for what.
+  await next(page, 'approvals and dates').press('Enter');
+  await expect(page.getByRole('region', { name: 'The board' })).toContainText('The board would approve it. Setting it up costs $10,000.');
+  await expect(page.getByRole('region', { name: 'Regulators and others' }).getByRole('row', { name: /^The regulator’s review of the change to the business plan July 2028 \$25,000$/ })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Dates and cost' })).toContainText('October 2028');
+  await plain(page);
+
+  // What it would come to: the line’s own result, with what is taken for granted beside it, a year ahead and five.
+  await next(page, 'projection').press('Enter');
+  const earns = page.getByRole('region', { name: 'What it would earn' }), granted = page.getByRole('region', { name: 'What this takes for granted' });
+  await expect(earns).toContainText('It is set up in November 2028 and works from the month after.');
+  await expect(earns.getByRole('row')).toHaveCount(2);
+  await expect(granted.getByRole('row', { name: /^The bank pays \$10,000 to set it up November 2028 Yours to sign, then$/ })).toBeVisible();
+  await expect(granted.getByRole('row', { name: /is granted July 2028 An answer from outside$/ })).toBeVisible();
+  await expect(guide(page)).toContainText('It counts what you have yet to sign: in November 2028 the bank pays $10,000 to set it up.');
+  await guide(page).getByRole('radio', { name: '5 years' }).click();
+  await expect(earns.getByRole('row')).toHaveCount(6);
+  await plain(page);
+
+  // Signing it, and nothing before.
+  await next(page, 'review and sign').press('Enter');
+  const signs = page.getByRole('region', { name: 'What you sign' });
+  await expect(signs.getByRole('row', { name: /^Share of the income the bank keeps 55% ?Yours, in place of 60%$/ })).toBeVisible();
+  await plain(page);
+  await page.getByRole('button', { name: 'Sign the proposal' }).press('Enter');
+  await expect(page.getByRole('heading', { name: 'The proposal is signed' })).toBeFocused();
+  const signed = page.getByRole('region', { name: 'Signed for May 2028' });
+  await signed.getByRole('button', { name: `Withdraw the order for ${name}: Start it.` }).press('Enter');
+  await page.getByRole('dialog', { name: 'Withdraw this order?' }).getByRole('button', { name: 'Withdraw the order' }).press('Enter');
+  await expect(signed.getByRole('status')).toHaveText(`Withdrawn. ${name}: Start it.`);
+  await expect(signed.getByRole('status')).toBeFocused();
+  // What was drawn up is there still, to be signed again.
+  await expect(signs.getByRole('row', { name: /^Share of the income the bank keeps 55%/ })).toBeVisible();
+  await page.getByRole('button', { name: 'Sign the proposal' }).press('Enter');
+  await expect(page.getByRole('heading', { name: 'The proposal is signed' })).toBeFocused();
+
+  // Played to its approval, its page says what money opens it.
+  await play(page, 6);
+  await page.getByRole('link', { name: `Go to the page of ${name}` }).press('Enter');
+  await expect(page.getByRole('region', { name: 'Where it stands' })).toContainText('Approved, not set up');
+  const opens = page.getByRole('region', { name: 'What opens it' });
+  await expect(opens).toContainText('It is approved. One payment opens it.');
+  await expect(opens.getByRole('row', { name: /^The bank pays to set it up \$10,000, exactly as signed From November 2028$/ })).toBeVisible();
+  await expect(opens).not.toContainText('would be refused');
+  await plain(page);
+});
+
+test('says why a launch would be refused at its approvals, beside its projection and when it is signed', async ({ page }) => {
+  await openBusinesses(page, 'atWork');
+  await go(page, '#/play/businesses/start/treasury?way=build');
+  await next(page, 'terms').click();
+  await page.getByLabel('Systems to start').fill('5,000,000');
+  await next(page, 'approvals and dates').click();
+  const why = 'The board says it is too large for the bank';
+  const board = page.getByRole('region', { name: 'The board' });
+  await expect(board).toContainText('The board would not approve it. Setting it up costs $5,000,000.');
+  await expect(board).toContainText('It would be refused as it stands.');
+  await expect(board.getByRole('listitem')).toContainText(why);
+  await expect(guide(page).getByText(/^This would be refused/)).toContainText(why);
+  await next(page, 'projection').click();
+  await expect(page.getByText(/^It would be refused as it stands, so there is nothing to project/)).toBeVisible();
+  await next(page, 'review and sign').click();
+  await page.getByRole('button', { name: 'Sign the proposal' }).click();
+  await expect(page.getByRole('dialog').or(page.getByRole('alertdialog'))).toContainText(`The change was not accepted. ${why}`);
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('heading', { name: 'The proposal is signed' })).toHaveCount(0);
+  await expect(page.getByRole('region', { name: /^Signed for / })).toHaveCount(0);
+});
+
+test('projects a company of the group with the capital its owner is to give it, and changes that alone', async ({ page }) => {
+  test.setTimeout(90_000);
+  await openBusinesses(page, 'group');
+  await go(page, '#/play/businesses/start/ria?way=build');
+  for (const step of ['terms', 'approvals and dates', 'projection']) await next(page, step).click();
+  const capital = page.getByLabel('First capital');
+  await expect(capital).toHaveValue('2,000,000');
+  const granted = page.getByRole('region', { name: 'What this takes for granted' });
+  // Its approvals and its own opening take more than a year here: five are asked for.
+  await guide(page).getByRole('radio', { name: '5 years' }).click();
+  await expect(granted.getByRole('row', { name: /^The holding company pays \$2,000,000 of capital into its company/ })).toBeVisible();
+  await expect(granted.getByRole('row', { name: /^The company pays \$100,000 to set it up/ })).toBeVisible();
+  await capital.fill('10');
+  await expect(page.getByRole('alert')).toHaveText('Enter $100,000 or more.');
+  await expect(next(page, 'review and sign')).toBeDisabled();
+  await capital.fill('1,500,000');
+  await expect(guide(page).getByRole('heading', { level: 2 })).toHaveText('First capital');
+  await expect(granted.getByRole('row', { name: /^The holding company pays \$1,500,000 of capital/ })).toBeVisible();
+  await plain(page);
+  // Nothing of it is signed with the proposal.
+  await next(page, 'review and sign').click();
+  await expect(page.getByRole('region', { name: 'What signing does' })).toContainText('No money is signed for here.');
+  await expect(page.getByRole('region', { name: 'What you sign' })).not.toContainText('1,500,000');
+});
+
+test('renews an approval that ran out on the way, and opens the business to its owner’s money', async ({ page }) => {
+  const game = await openBusinesses(page, 'expired');
+  await goToBusiness(page, game, 'syndications');
+  await expect(page.getByRole('region', { name: 'Where it stands' })).toContainText('Approval ran out');
+  await expect(page.getByRole('region', { name: 'What opens it' })).toHaveCount(0);
+  const renewal = page.getByRole('region', { name: 'Renew its approval' });
+  await expect(renewal).toContainText('What it affects: the board’s confidence, when it may open.');
+  await renewal.getByRole('button', { name: /^Renew the approval in / }).press('Enter');
+  await expect(renewal).toHaveCount(0);
+  await expect(page.getByRole('region', { name: /^Signed for / })).toContainText('Renew its approval.');
+  await play(page, 1);
+  await expect(page.getByRole('region', { name: 'What opens it' })).toContainText('One payment opens it.');
+  await plain(page);
+});
+
+test('says at a line’s own address why it is closed, that the bank has it, or that there is none', async ({ page }) => {
+  await openBusinesses(page, 'atWork');
+  await go(page, '#/play/businesses/start/lockbox');
+  const closed = page.getByRole('region', { name: 'Closed to the bank now' });
+  await expect(closed).toContainText('It needs Treasury management at work first.');
+  await expect(closed.getByRole('link', { name: 'Go to Treasury management' })).toBeVisible();
+  await go(page, '#/play/businesses/start/muniDealer');
+  await expect(page.getByRole('heading', { name: 'The bank has this business' })).toBeVisible();
+  await page.getByRole('link', { name: `Go to the page of ${nameOf('muniDealer')}` }).press('Enter');
+  await expect(page.getByRole('region', { name: 'Where it stands' })).toBeVisible();
+  await go(page, '#/play/businesses/start/nothing');
+  await expect(page.getByRole('heading', { name: 'No such line of business' })).toBeVisible();
+  await page.getByRole('link', { name: 'Go to the catalog' }).press('Enter');
+  await expect(page).toHaveTitle(/^Catalog, Businesses/);
+});
+
+test('keeps the word of a withdrawal on the launch screen when the proposal was signed before it was opened', async ({ page }) => {
+  await openBusinesses(page, 'proposing');
+  const name = nameOf('muniDealer');
+  await go(page, '#/play/businesses/start/muniDealer');
+  await expect(page.getByRole('heading', { name: 'The proposal is signed' })).toBeVisible();
+  await page.getByRole('button', { name: `Withdraw the order for ${name}: Start it.` }).press('Enter');
+  await page.getByRole('dialog', { name: 'Withdraw this order?' }).getByRole('button', { name: 'Withdraw the order' }).press('Enter');
+  const said = page.getByRole('region', { name: /^Signed for / }).getByRole('status');
+  await expect(said).toHaveText(`Withdrawn. ${name}: Start it.`);
+  await expect(said).toBeFocused();
+  // The steps are there again, from the first.
+  await expect(page.getByRole('group', { name: 'Way to start' })).toBeVisible();
+});

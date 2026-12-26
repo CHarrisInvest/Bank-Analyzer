@@ -88,7 +88,7 @@ export const SECTIONS: readonly Section[] = [
     label: 'Businesses',
     area: 'staffing',
     tabs: [
-      { to: '/play/businesses/catalog', label: 'Catalog' },
+      { to: '/play/businesses/catalog', label: 'Catalog', under: '/play/businesses/start' },
       { to: '/play/businesses/active', label: 'Active businesses', under: '/play/businesses/line' },
     ],
   },
