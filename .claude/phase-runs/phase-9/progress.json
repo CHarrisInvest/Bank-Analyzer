@@ -2,15 +2,22 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1183,
+  "sequence": 1184,
   "lock": {
     "id": "130ab93b2f18ab1f2b197e96e46d66fd035fe32b57210bdb3a0eebb4c19bdb4f",
     "started": "2026-12-26T06:13:20.031Z",
-    "heartbeat": "2026-12-26T07:26:24.637Z"
+    "heartbeat": "2026-12-26T07:30:39.978Z"
   },
   "base": "a6495dfd7da819d6c1111b7294f601475a7d0639",
-  "candidate": "42dcc33fa4f7fddc804e089851376c07b887f615",
+  "candidate": "221665259507aeb80af3687ad0f5a560ff5866ce",
   "files": [
+    {
+      "path": "denovo/apps/web/e2e/business-saves.ts",
+      "mode": "100644",
+      "blob": "f94e933fd99dd47cbbc4890afc8c80fdb4240d6e",
+      "bytes": 2118,
+      "sha256": "f3af9c71f24ebfb54de57aeb25edec3c96aba4d811a1bd91729d9c6711200473"
+    },
     {
       "path": "denovo/apps/web/e2e/businesses.spec.ts",
       "mode": "100644",
@@ -173,6 +180,27 @@
       "sha256": "f68660ceff634c57f01625ca56c3c75b2e0e4741ae38020e359ee74d56a10909"
     },
     {
+      "path": "denovo/apps/web/test/business-effect.test.tsx",
+      "mode": "100644",
+      "blob": "4ed93b2cc2dce2475321cc4ff0bd59b294adc3c7",
+      "bytes": 3406,
+      "sha256": "8b4aa3f9813938074e95f179c1a15659e7f37ea5370465217d4ddf6e4b9356f6"
+    },
+    {
+      "path": "denovo/apps/web/test/business-games.test.ts",
+      "mode": "100644",
+      "blob": "be516629826c6af423f837e19368f261cfd58eee",
+      "bytes": 5357,
+      "sha256": "60d48fbd4df20a8bfc02ad70a85845abcae5b706ae10773fdc2de8d1de8e95e8"
+    },
+    {
+      "path": "denovo/apps/web/test/business-games.ts",
+      "mode": "100644",
+      "blob": "68288f944cb9b6577267935ed9ede7200c403a36",
+      "bytes": 3737,
+      "sha256": "ea1ff8aa91b535953d029e321e22d46ea038007d18f192f354193f6629e85a50"
+    },
+    {
       "path": "denovo/apps/web/test/business-news.test.ts",
       "mode": "100644",
       "blob": "f196caa36d75ce79534b4f3aee1a285f0295fc70",
@@ -257,6 +285,13 @@
       "sha256": "ee031560269d8a1de6e1583446660efb16b33d04e1479ca771db9a4de2be7077"
     },
     {
+      "path": "denovo/packages/sim/bin/company-lines.ts",
+      "mode": "100644",
+      "blob": "9b35890f1fd121d3ca946f4f70e7cdb78f064af9",
+      "bytes": 7091,
+      "sha256": "ab8d8d9029525bda58f25cc727c414c55d773ad74467c310fda8015aba544914"
+    },
+    {
       "path": "denovo/packages/sim/src/businesses/companies.ts",
       "mode": "100644",
       "blob": "1c2312208700223cae0918cf0df44176d6b62203",
@@ -329,9 +364,9 @@
     {
       "path": "denovo/packages/sim/test/business-impact.test.ts",
       "mode": "100644",
-      "blob": "2627024a0a755c59c34579506373800e2ec8ce52",
-      "bytes": 4114,
-      "sha256": "663bd4d95865451cbcf819b5680634ea67504aee389775256ac85e2b53194e7b"
+      "blob": "be638f8e89481782fb713b72f2da09c2bfc951b4",
+      "bytes": 3726,
+      "sha256": "b5eadb74a2e78ace95753d54929e6d8039d83ae20ad9587b7a2eb00594a59ad9"
     },
     {
       "path": "denovo/packages/sim/test/business-refusals.test.ts",
@@ -7159,8 +7194,8 @@
     "ciCheck": null,
     "nextAction": "Unit A2 by s35-brief-A2.md; A1 built (s35-A1-handoff.md), its version is on GitHub."
   },
-  "parent": "777a988e0cd660d1e812898434d41ccbb3eac132",
+  "parent": "b439acea6833f7ec35baac8400eabf4266ceda16",
   "event": "save",
-  "nonce": "dc5892db-f357-4171-b6da-6a89400663f1",
-  "recordedAt": "2026-12-26T07:26:24.637Z"
+  "nonce": "0eebb3e2-9a7e-4f30-b7e3-88c558015a93",
+  "recordedAt": "2026-12-26T07:30:39.978Z"
 }

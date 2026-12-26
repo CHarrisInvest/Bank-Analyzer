@@ -1,0 +1,77 @@
+import { bankConfig } from '@denovo/config';
+import type { Engine, EngineAssets, GameState } from '@denovo/sim';
+import { bench } from '../../../packages/sim/bin/capital-markets';
+import { terms as communityDesk } from '../../../packages/sim/bin/community';
+import { companyBench, lineOf } from '../../../packages/sim/bin/company-lines';
+import { loadGameData } from '../src/data/assets';
+import { buildMarketFixtureData } from './fixture-data';
+
+/**
+ * Games with businesses at work, played by the engine on the data the browser tests serve (`prepare(page, { markets: true })`:
+ * three counties, four banks), so that a save of one opens there. Each is a moment a screen has to show; the orders are the
+ * worked examples' of `packages/sim/bin`. Nothing in a state is set by hand but what the examples set: the examiners' news.
+ */
+export const BUSINESS_GAMES = {
+  /** A bank alone: its municipal dealer at work, and a community development desk being set up. */
+  atWork: (assets: EngineAssets): Played => {
+    const b = bench(bankConfig, true, assets);
+    const s = b.working();
+    b.sign(s, { business: { id: s.businesses.next, month: s.meta.monthIndex, action: 'launch', terms: communityDesk } });
+    b.play(s, 4);
+    return { engine: b.engine, game: s };
+  },
+  /** A financial holding company with a swap company of the bank's and a settlement company of its own at work, and a corporation that has its capital and is not set up yet. */
+  group: (assets) => {
+    const { b, s } = group(assets);
+    return { engine: b.engine, game: s };
+  },
+  /** The same group, its settlement company stopped: its terms were changed to go without a review. */
+  suspended: (assets) => {
+    const { b, s, closings } = group(assets);
+    b.sign(s, { modes: { staffing: 'manual' } });
+    b.sign(s, { titleCompany: { id: closings, month: s.meta.monthIndex, policy: { ...policyOf(s, closings), mode: 'manual', review: false } } });
+    b.play(s);
+    return { engine: b.engine, game: s };
+  },
+  /** The same group, its settlement company told to close and finishing the files it has open. */
+  windingDown: (assets) => {
+    const { b, s, closings } = group(assets);
+    b.sign(s, b.act(s, 'runoff', closings));
+    b.play(s);
+    return { engine: b.engine, game: s };
+  },
+} satisfies Record<string, (assets: EngineAssets) => Played>;
+export type BusinessGame = keyof typeof BUSINESS_GAMES;
+export interface Played {
+  readonly engine: Engine;
+  readonly game: GameState;
+}
+
+const policyOf = (s: GameState, id: number) => {
+  const desk = s.entityBooks?.titleCompanies?.find((one) => one.id === id);
+  if (!desk) throw new Error('no settlement company');
+  return desk.policy;
+};
+function group(assets: EngineAssets) {
+  const b = companyBench(bankConfig, true, assets);
+  const s = b.opening();
+  const [swaps = 0, closings = 0, corporation = 0] = b.authorize(s, lineOf('swapOffice'), lineOf('settlement'), lineOf('cdcCompany'));
+  for (const id of [swaps, closings]) {
+    b.form(s, id);
+    b.open(s, id);
+  }
+  b.form(s, corporation);
+  b.play(s, 4);
+  return { b, s, closings };
+}
+
+/** The data the browser tests serve with `{ markets: true }`, as the engine takes it. */
+export async function marketAssets(): Promise<EngineAssets> {
+  const files = buildMarketFixtureData();
+  const data = await loadGameData((path) => {
+    const file = files.get(path);
+    if (!file) throw new Error(path);
+    return Promise.resolve(new Response(file.body.slice().buffer, { headers: { 'content-type': file.contentType } }));
+  });
+  return { macro: data.macro, dataVersion: data.dataVersion, ...(data.regional ? { regional: data.regional } : {}), ...(data.industry && data.markets ? { industry: data.industry, markets: data.markets } : {}) };
+}

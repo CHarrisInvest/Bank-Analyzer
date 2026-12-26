@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { businessImpact, createEngine, type DecisionPatch, type GameState } from '../src/index';
+import { businessImpact, type DecisionPatch, type GameState } from '../src/index';
 import { companyBench, lineOf, need } from '../bin/company-lines';
 
 /** What a change does to the lines themselves, from the forecasts a projection compares (Stage 35, A2). */
@@ -64,9 +64,6 @@ describe('the effect of a change on lines of business', () => {
   });
 
   it('is empty for a bank with no business', () => {
-    const plain = createEngine(engine.catalog.config, { checkInvariants: true });
-    const alone = plain.newGame({ seed: 'ALONE-1', bankName: 'Alone Bank', homeState: 'CA', countyDeposits: 2_000_000_000, commonStock: 300_000_000, surplus: 2_700_000_000, preOpeningCosts: 150_000_000 } as Parameters<typeof plain.newGame>[0]);
-    const path = plain.forecast(alone, { months: 12 });
-    expect(businessImpact(plain.catalog, alone, alone, path, path, 12)).toEqual({ months: 12, lines: [], ahead: [] });
+    expect(project(b.opening(), { modes: { depositPricing: 'manual' } }).impact).toEqual({ months: 12, lines: [], ahead: [] });
   });
 });
