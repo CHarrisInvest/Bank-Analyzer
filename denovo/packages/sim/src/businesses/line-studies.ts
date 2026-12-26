@@ -31,7 +31,7 @@ import { moduleStudy } from './treasury-economics';
 type Mode = BusinessTerms['route']['mode'];
 /** What a volume is counted in, by family (`measures` in `ui/businesses.json`). */
 export const MEASURES = ['customers', 'moduleCustomers', 'cardAccounts', 'merchants', 'programAccounts', 'fundLines', 'collateralLines', 'warehouseLines', 'banks', 'homeLoans', 'servicedLoans', 'guaranteedLoans', 'leases', 'poolSales',
-  'clientAssets', 'departmentAssets', 'premiums', 'swaps', 'ledCredits', 'bondIssues', 'mandates', 'policies', 'communityFunds', 'closings', 'hostedAccounts'] as const;
+  'clientAssets', 'departmentAssets', 'premiums', 'swaps', 'ledCredits', 'bondIssues', 'mandates', 'policies', 'communityFunds', 'communityLoans', 'communityDeposits', 'closings', 'hostedAccounts'] as const;
 export type Measure = (typeof MEASURES)[number];
 
 /** A volume and the money it stands for, cents. A count is missing where the line's volume is money itself, and the money where there is none behind the count. */
@@ -67,15 +67,15 @@ function fromCurves(mode: Mode, measure: Measure, curves: readonly Curve[], each
   }) as [Reach, Reach];
   return { mode, measure, usual, adverse, common: false };
 }
-const middle = <T>(xs: readonly T[]): T => xs[Math.floor(xs.length / 2)] as T;
+export const middle = <T>(xs: readonly T[]): T => xs[Math.floor(xs.length / 2)] as T;
 const both = (f: (stress: boolean) => Reach): { usual: Reach; adverse: Reach } => ({ usual: f(false), adverse: f(true) });
 
-const POOLED: Readonly<Record<string, Measure>> = { treasury: 'customers', cards: 'cardAccounts', merchant: 'merchants', programs: 'programAccounts', ndfi: 'fundLines', abl: 'collateralLines', warehouse: 'warehouseLines', correspondent: 'banks', wealth: 'clientAssets', insurance: 'premiums' };
+export const POOLED: Readonly<Record<string, Measure>> = { treasury: 'customers', cards: 'cardAccounts', merchant: 'merchants', programs: 'programAccounts', ndfi: 'fundLines', abl: 'collateralLines', warehouse: 'warehouseLines', correspondent: 'banks', wealth: 'clientAssets', insurance: 'premiums' };
 /** The money behind one of a pooled desk's customers, cents. */
-const eachOf = (c: Catalog, line: string, t: BusinessTerms): number | null => t.ndfi?.limit ?? t.abl?.limit ?? t.warehouse?.limit ?? (['merchant', 'wealth', 'insurance'].includes(serviceRoutes[line] ?? '') ? c.config.service.pools[serviceRoutes[line] as 'wealth'].unit * 100 : null);
+export const eachOf = (c: Catalog, line: string, t: BusinessTerms): number | null => t.ndfi?.limit ?? t.abl?.limit ?? t.warehouse?.limit ?? (['merchant', 'wealth', 'insurance'].includes(serviceRoutes[line] ?? '') ? c.config.service.pools[serviceRoutes[line] as 'wealth'].unit * 100 : null);
 
 /** What the bank, or the holding company of a line that is its own, has free today, cents; nothing of any where it has not closed a month yet. */
-function resources(c: Catalog, s: GameState, p: Pick<AuthorityProfile, 'entity'> & AuthorityProfile) {
+export function resources(c: Catalog, s: GameState, p: Pick<AuthorityProfile, 'entity'> & AuthorityProfile) {
   const capital = s.bank.capital, well = c.config.capital.pca.find((x) => x.category === 'wellCapitalized')?.total ?? 0, own = isParent(p) ? ownerFree(c, s) : null;
   const total = capital?.totalCapital ?? 0, headroom = Math.max(0, Math.floor(total - well * (capital?.riskWeightedAssets ?? 0)));
   return { capital: own ?? total, cash: own ?? Math.max(0, s.summaries.at(-1)?.cash ?? 0), headroom: own ?? headroom, assets: totalAssets(c, s.bank.ledger.balances) };

@@ -47,6 +47,18 @@ const hexToRgba = (hex: string, alpha: number) => {
   return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
 };
 
+/** The least room at the right of the plot, and a hair beside a label. */
+const EDGE = 12;
+const HAIR = 2;
+/** The room at the right that half of the widest label takes: the last one stands under the last point, in the middle of itself. */
+function roomFor(ctx: CanvasRenderingContext2D, labels: readonly string[], font: string): number {
+  ctx.save();
+  ctx.font = font;
+  const widest = labels.reduce((most, text) => Math.max(most, ctx.measureText(text).width), 0);
+  ctx.restore();
+  return Math.max(EDGE, Math.ceil(widest / 2) + HAIR);
+}
+
 /**
  * Lines over time, for long series (01_architecture.md §3: uPlot). One y axis. A crosshair finds
  * the month and the readout lists every series at it; the arrow keys move it too.
@@ -86,7 +98,7 @@ export function TimeSeriesChart({ label, x, series, band, format, xHeader = 'Mon
       legend: { show: false },
       scales: { x: { time: false } },
       cursor: { y: false, points: { size: 8, width: 2, stroke: colors.surface1 }, drag: { x: false, y: false } },
-      padding: [8, 12, 0, 0],
+      padding: [8, (u) => roomFor(u.ctx, latest.current.x, font), 0, 0],
       series: [{}, ...lines, ...(band ? [{ label: `${band.label}, low`, stroke: 'transparent', points: { show: false } }, { label: `${band.label}, high`, stroke: 'transparent', points: { show: false } }] : [])],
       ...(band ? { bands: [{ series: [bandAt + 1, bandAt] as [number, number], fill: hexToRgba(color(band.slot), 0.16) }] } : {}),
       axes: [

@@ -27,6 +27,7 @@ import { ActiveBusinessesScreen } from './screens/businesses/ActiveBusinesses';
 import { AddOnsScreen } from './screens/businesses/AddOns';
 import { BusinessPage } from './screens/businesses/BusinessPage';
 import { CatalogScreen } from './screens/businesses/Catalog';
+import { HealthScreen } from './screens/businesses/Health';
 import { PartnershipsScreen } from './screens/businesses/Partnerships';
 import { PerformanceScreen } from './screens/businesses/Performance';
 import { StartBusinessScreen } from './screens/businesses/StartBusiness';
@@ -144,6 +145,7 @@ const routeTree = root.addChildren([
     under('businesses/add-ons', AddOnsScreen),
     under('businesses/partnerships', PartnershipsScreen),
     under('businesses/performance', PerformanceScreen),
+    under('businesses/health', HealthScreen),
     under('businesses/line/$id', BusinessPage),
     under('businesses/start/$line', StartBusinessScreen),
     under('economy/national', NationalScreen),

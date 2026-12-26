@@ -24,6 +24,7 @@ import { roundHalfAway as round } from '../core/money';
 import type { GameState } from '../game/state';
 import type { DecisionPatch, ValidationResult } from '../game/decisions';
 import { COST_PARTS } from '../game/operations';
+import { ANOTHER_MONTH, NOT_FILLED_IN, refused } from './refusals';
 import type { closingMatch } from './transfer';
 
 export type Method = AllocationOrder['method'];
@@ -205,8 +206,9 @@ export function unpack(c: Catalog, { keys, data, target,deductions,production,nd
 export function submitAllocation(s: GameState, p: DecisionPatch): ValidationResult | null {
   if (p.allocation === undefined) return null;
   const order = allocationOrder.safeParse(p.allocation);
-  if (!order.success || order.data.month !== s.meta.monthIndex || s.management.pending)
-    return { ok: false, issues: [{ code: 'notAllowed', control: 'business.allocation' }] };
+  if (!order.success) return refused('business.allocation', NOT_FILLED_IN);
+  if (order.data.month !== s.meta.monthIndex) return refused('business.allocation', ANOTHER_MONTH);
+  if (s.management.pending) return refused('business.allocation', 'A way of sharing overhead is signed for this month already. Withdraw it to sign another.');
   s.management = { ...s.management, pending: order.data };
   return null;
 }
