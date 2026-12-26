@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1351,
+  "sequence": 1352,
   "lock": {
     "id": "130ab93b2f18ab1f2b197e96e46d66fd035fe32b57210bdb3a0eebb4c19bdb4f",
     "started": "2026-12-26T06:13:20.031Z",
-    "heartbeat": "2026-12-26T21:28:53.634Z"
+    "heartbeat": "2026-12-26T21:35:09.773Z"
   },
   "base": "ee5d21300c7d468210b0f7e24fd8757e2674c3f3",
   "candidate": "24cf46573005fc2c31b66f14e4c217444d5c16d5",
@@ -6894,6 +6894,13 @@
       "sha256": "34835ecf76e6c47cd49bf5b11be28e8f46c0614a0c11bb6cc1cda4c12d77adad"
     },
     {
+      "path": "s35-E9-handoff-2.md",
+      "mode": "100644",
+      "blob": "996b4aeaa417e9ff13cca3bb51bfe3732137e7ac",
+      "bytes": 4528,
+      "sha256": "c5a6f23bb67f8d661e23aa77ac65dc812e9852dd06cf507ff358202bd7864762"
+    },
+    {
       "path": "s35-E9b-handoff.md",
       "mode": "100644",
       "blob": "bae5dde6cb5a090313b3585f58e4446fa720b0ce",
@@ -7242,6 +7249,13 @@
       "blob": "2fea3537bf4e03925cc284d10389dda2f4412abc",
       "bytes": 3041,
       "sha256": "1db0a8b76100ba8db12d48d43853700881bbec8c8501bcd4755c90e3dc6e3c80"
+    },
+    {
+      "path": "s35-joinE13-suite.txt",
+      "mode": "100644",
+      "blob": "d7c3d7e34cc48ea60ac69b46402e33471ea8b6ff",
+      "bytes": 3008,
+      "sha256": "31bb1066a0edeb36ac3a24193aabb64ef3823e54a8be8b22f0491623af8e496d"
     },
     {
       "path": "s35-joinE2-suite.txt",
@@ -7846,8 +7860,8 @@
     "ciCheck": null,
     "nextAction": "Reviews of part E: 3 goes on with insurer and title (side/rev-e3b); 1 and 2 get syndications in side/rev-e1b, rev-e2b (tree 507e693d) once their first part is in. Corrections only on the owner's word that E has rounds of its own. Lane A adds a browser journey for swaps"
   },
-  "parent": "0eb616eff79b7ebbe13b57a5cd78f555116bad2f",
+  "parent": "6ff23ffbddededff4bc73f67fa295c19b825a1db",
   "event": "save",
-  "nonce": "b9eb4048-9650-47b5-a361-f032083ecb1c",
-  "recordedAt": "2026-12-26T21:28:53.634Z"
+  "nonce": "4a8dbd19-50d0-4302-baa1-465c3a4355b6",
+  "recordedAt": "2026-12-26T21:35:09.773Z"
 }

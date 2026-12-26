@@ -1,0 +1,33 @@
+run 52010229784	completed	success
+plan=success:6s static (lint)=success:54s examples (1)=success:157s examples (2)=success:198s chain (web-build)=success:28s static (list)=success:397s examples (0)=success:142s unit (4)=success:407s unit (2)=success:359s static (typecheck)=success:89s chain (e2e1of4)=success:179s chain (e2e4of4)=success:231s unit (7)=success:555s unit (5)=success:330s unit (1)=success:257s chain (e2e2of4)=success:248s unit (6)=success:367s chain (browser-list)=success:40s chain (e2e3of4)=success:183s unit (3)=success:324s unit (8)=success:254s errors=skipped:0s play=skipped:0s summary=success:23s
+wall 597 s
+SUITE 507e693d5c6730c3080e33d57afd28e1c5703dfe Stage 35, part E whole
+TESTS 9551 in 462 files, passed 9551, failed 0 (0 expected), not run exactly once 0
+SLOWEST 32.7s ver signed it, in every order of signing: closed, with its price asked and money beside it | 32.3s r are refused for cause > of a group with companies at work, one approved and one proposed | 32.0s growth, a price asked for it, its closing, its first boxes, and the way overhead is shared | 27.3s ned it: > one order of a batch of the group’s money, or all of it, and the books it opened | 25.4s  page says and sums that add up, from its setup over a storm under cover to its last claim | 25.0s efused for cause > of a treasury desk with its services, run by hand and by rules by turns | 23.7s s the game that never signed it: > orders for the files and clients of asset-based lending
+JOB plan success
+JOB static success
+JOB unit success
+JOB examples success
+JOB play skipped
+JOB errors skipped
+JOB chain success
+TESTS browser 204 of 204, passed 204, each once: true
+RESULT PASS
+CHAIN web-build ok exit 0 4 s, 0 marked: pnpm web:build
+CHAINLINE e2e1of4 51 passed (2.6m)
+CHAIN e2e1of4 ok exit 0 155 s, 0 marked: pnpm e2e --shard=1/4 --reporter=list,json
+CHAINLINE e2e4of4 51 passed (3.5m)
+CHAIN e2e4of4 ok exit 0 208 s, 0 marked: pnpm e2e --shard=4/4 --reporter=list,json
+CHAINLINE e2e2of4 51 passed (3.7m)
+CHAIN e2e2of4 ok exit 0 223 s, 0 marked: pnpm e2e --shard=2/4 --reporter=list,json
+CHAINMARK browser-list clients.spec.ts:46:1 › merchant companies of the bank and of the holding company pass on card sales, and one hands its merchants over
+CHAINMARK browser-list sponsor.spec.ts:22:1 › bids for a program within what its company takes, spends on finding customers, ends a program and hands one over
+CHAIN browser-list ok exit 0 17 s, 2 marked: pnpm --filter @denovo/web exec playwright test --list --reporter=json
+CHAINLINE e2e3of4 51 passed (2.6m)
+CHAIN e2e3of4 ok exit 0 158 s, 0 marked: pnpm e2e --shard=3/4 --reporter=list,json
+ Post job cleanup.
+ [command]/usr/bin/git version
+ EXAMPLE wealth-example only empty rows {"zeroRows":0,"zeroKeys":0,"named":3}
+ EXAMPLE trust-example only empty rows {"zeroRows":0,"zeroKeys":0,"named":1}
+ EXAMPLE dealer-example only empty rows {"zeroRows":0,"zeroKeys":0,"named":1}
+ EXAMPLE community-example only empty rows {"zeroRows":0,"zeroKeys":0,"named":2}
