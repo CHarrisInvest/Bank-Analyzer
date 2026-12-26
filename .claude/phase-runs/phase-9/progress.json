@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1164,
+  "sequence": 1165,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-26T04:53:16.145Z"
+    "heartbeat": "2026-12-26T04:59:06.497Z"
   },
   "base": "ff19040720e0e5f45a95ecc6f028a99a3c8effe5",
   "candidate": "2ec58c38a4e985f810d971faeac9d4b8877dbe1f",
@@ -6489,11 +6489,25 @@
       "sha256": "d72ab10ca7bf7031b3e2b2ff22c8240b2ddc46e73ba85e75892abbb5d4fae2f4"
     },
     {
+      "path": "s34-rest-before-commits.txt",
+      "mode": "100644",
+      "blob": "fcdc9513e67a0a0b44380d9915758e72b895e229",
+      "bytes": 337765,
+      "sha256": "d72ab10ca7bf7031b3e2b2ff22c8240b2ddc46e73ba85e75892abbb5d4fae2f4"
+    },
+    {
       "path": "s34-rest-examples.md",
       "mode": "100644",
       "blob": "5872d0ed789e5a5ac746b2e802af227819e1a8db",
       "bytes": 669,
       "sha256": "4c2f84772d6f49a0b1d25f16b19fb281825ac799accdc18e00052cd866af6a4f"
+    },
+    {
+      "path": "s34-rest-final-chain.md",
+      "mode": "100644",
+      "blob": "78f016add83ac1542ebc60e814cfa57520de3f68",
+      "bytes": 622,
+      "sha256": "8076c97dda49e6912e28a0b7bb98ee153dfcc37dcc853adc6c999d97d6fbcdad"
     },
     {
       "path": "s34-rest-final-review-1.md",
@@ -6683,6 +6697,20 @@
       "blob": "9ca2c946d2dc6479ca23f6b881cd2cd1e4044cbb",
       "bytes": 9944,
       "sha256": "bf18dc513feb1345176f16a24a3935f1c39fc1a405f348a36b5657b3189f6c8e"
+    },
+    {
+      "path": "s34-suite-q3-report.md",
+      "mode": "100644",
+      "blob": "280c93fb1e4425d913cfe2221cc0d5e0d8b7c6ce",
+      "bytes": 64199,
+      "sha256": "06c816d116d16239da560acebbbc3bca08d01259e86f5772c08a0749246f40ef"
+    },
+    {
+      "path": "s34-suite-q3.md",
+      "mode": "100644",
+      "blob": "ff8a501c0b30c05f82e64043b559f83efc060ea1",
+      "bytes": 9947,
+      "sha256": "070fd3ebcfbcfd8366e1f739375fd2aa469d21532ea245296012de6cd126395c"
     },
     {
       "path": "s34-u3-handoff-b.md",
@@ -7133,7 +7161,8 @@
       "Owner, 26 December 2026, about 03:12 UTC: the agency's stop is mended by U4's session and abl's 36-month scene stands (owner-answer-agency-crash-abl.md).",
       "Owner, 26 December 2026, about 03:22 UTC: the crash fix and the two small fixes approved in the orders builder's own chat (owner-answer-orders-chat.md).",
       "Owner, 26 December 2026, 03:19:32 UTC, in the orders builder's chat: his words in owner-answer-orders-chat-words.md.",
-      "Owner, 26 December 2026, about 04:02 UTC: a third small round for F1 and two tests; the full chain once, as Stage 34's final one (owner-answer-round-3.md). fixAttemptsUsed stays at 2, the most the tool can hold; this is the third round, by the owner's word."
+      "Owner, 26 December 2026, about 04:02 UTC: a third small round for F1 and two tests; the full chain once, as Stage 34's final one (owner-answer-round-3.md). fixAttemptsUsed stays at 2, the most the tool can hold; this is the third round, by the owner's word.",
+      "Stage 34, the rest: final chain passed, run 51895423132 on tree d405d7dc (s34-rest-final-chain.md). Next: part 1 (tree 2ec58c38) is committed and pushed plainly as Stage 34's commit, then the rest as its correction, by the owner's word of 26 December about 00:27 UTC; then reconcile."
     ],
     "assumptions": [],
     "reviewFindings": [
@@ -7209,8 +7238,8 @@
     "ciCheck": null,
     "nextAction": "Two reviewers; GitHub; the owner on the older tests; one batch of corrections; fresh last review; final checks; two commits; STOP. Stage 35 is not begun."
   },
-  "parent": "4b62296eacb5930c1b231c5e05c2fbfe2511c0ef",
+  "parent": "e6a1322ac918b9f77fa8672734409864ba25f411",
   "event": "save",
-  "nonce": "6466f103-5017-4222-a959-171c5a574331",
-  "recordedAt": "2026-12-26T04:53:16.145Z"
+  "nonce": "f63a2d79-f732-4a79-af82-2321d789ef1d",
+  "recordedAt": "2026-12-26T04:59:06.497Z"
 }
