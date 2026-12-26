@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1118,
+  "sequence": 1119,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-26T00:06:07.747Z"
+    "heartbeat": "2026-12-26T00:09:29.450Z"
   },
   "base": "ff19040720e0e5f45a95ecc6f028a99a3c8effe5",
   "candidate": "25ef1781c15bc6d39f58d16222e8fdfae6a013cc",
@@ -5613,6 +5613,13 @@
       "sha256": "e4046442422802c4e9724ab403cdddc94858589ae2e68a6d381f867d4cfb0137"
     },
     {
+      "path": "s34-p1-handoff-f.md",
+      "mode": "100644",
+      "blob": "19334a323067a3dc1481e113a234109bb28ed5d2",
+      "bytes": 32208,
+      "sha256": "eca25ad0851ffb055d5b832b42050154934907a90fd2998a8227ae8796043dd1"
+    },
+    {
       "path": "s34-p1-handoff.md",
       "mode": "100644",
       "blob": "d6b2ee10dcd838bcb388610c3465263c8f439cb8",
@@ -6165,8 +6172,8 @@
     "ciCheck": null,
     "nextAction": "Watch the six jobs of run 51868419524, then DONE and Stage 34"
   },
-  "parent": "16020551f9a00d3ba3a2aca55de46738270142a3",
+  "parent": "25ae6835334abb7af8cfd85fa5a74f551d748ddb",
   "event": "save",
-  "nonce": "764d6551-cf0c-4e7c-b39c-1785ec8b7fa1",
-  "recordedAt": "2026-12-26T00:06:07.747Z"
+  "nonce": "fc41045a-08cf-4b26-9805-f3858f41b041",
+  "recordedAt": "2026-12-26T00:09:29.450Z"
 }
