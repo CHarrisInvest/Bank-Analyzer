@@ -204,7 +204,7 @@ function List({ view, now }: { readonly view: BusinessesView; readonly now: Mont
   const plan = useAsk((engine) => engine.changeTerms(ids, change ?? {}), asked ? JSON.stringify([ids, change]) : '');
   const patch = plan.value?.patch ?? null;
   const drafted = draft !== EMPTY && (change !== null || wrong !== null);
-  const problem = !drafted ? null : wrong ?? (ids.length === 0 ? 'Choose the businesses to change in the list.' : plan.failed ? 'What would change could not be read. Choose again.' : plan.value && !patch ? 'Nothing would change: see why beside each business.' : null);
+  const problem = !drafted ? null : wrong ?? (ids.length === 0 ? 'Choose the businesses to change in the list.' : plan.failed ? 'What would change could not be read. Choose again.' : plan.pending ? 'Asking each business what it can take.' : plan.value && !patch ? 'Nothing would change: see why beside each business.' : null);
   const decision = useDecision(patch, reset, { problem, dirty: drafted, fiveYears: true });
   const put = (part: { readonly [K in keyof Draft]?: Draft[K] | undefined }) => setDraft((all) => {
     const next = Object.fromEntries(Object.entries({ ...all, ...part }).filter(([, value]) => value !== undefined)) as Draft;
@@ -258,7 +258,7 @@ function List({ view, now }: { readonly view: BusinessesView; readonly now: Mont
             </div>
           ) : (
             <p className={table.note} role="status">
-              {plan.pending ? 'Asking each business.' : ''}
+              {plan.pending ? 'Asking each business what it can take.' : ''}
             </p>
           )
         ) : null}

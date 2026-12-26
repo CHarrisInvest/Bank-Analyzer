@@ -47,8 +47,10 @@ export function closingTexts(view: BusinessesView, business: Business): string[]
 export function worthOf(business: Business): { readonly likely: number; readonly weak: number } | null {
   const look = (value: unknown, depth: number): { likely: number; weak: number } | null => {
     if (value === null || typeof value !== 'object' || Array.isArray(value) || depth > 3) return null;
-    const { indication, adverse } = value as { indication?: unknown; adverse?: unknown };
-    if (typeof indication === 'number' && typeof adverse === 'number') return { likely: indication, weak: adverse };
+    // The service desks call the likely one normal, and leasing goes by what its leases are worth.
+    const { indication, normal, value: book, adverse } = value as Record<string, unknown>;
+    const likely = indication ?? normal ?? book;
+    if (typeof likely === 'number' && typeof adverse === 'number') return { likely, weak: adverse };
     for (const part of Object.values(value)) {
       const found = look(part, depth + 1);
       if (found) return found;
