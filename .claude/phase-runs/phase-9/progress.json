@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1275,
+  "sequence": 1276,
   "lock": {
     "id": "130ab93b2f18ab1f2b197e96e46d66fd035fe32b57210bdb3a0eebb4c19bdb4f",
     "started": "2026-12-26T06:13:20.031Z",
-    "heartbeat": "2026-12-26T15:02:04.918Z"
+    "heartbeat": "2026-12-26T15:06:24.445Z"
   },
   "base": "a6495dfd7da819d6c1111b7294f601475a7d0639",
-  "candidate": "4b23db12c28e4fd764a313c0df36ae170410b948",
+  "candidate": "10fad38b5e0d0a5c713588b3100866181b9cb70f",
   "files": [
     {
       "path": "denovo/apps/web/e2e/active-businesses.spec.ts",
@@ -721,9 +721,9 @@
     {
       "path": "denovo/packages/sim/src/businesses/break-even.ts",
       "mode": "100644",
-      "blob": "2737cf6214b50fe4dffb6835d8a8c27c1d421d5c",
-      "bytes": 19766,
-      "sha256": "8b9f5922a17bfc707f065c56d0498a9aceac71adbb7da409cd9e3b7013e55071"
+      "blob": "c39ddd0532ff3f6b8e204082d1e7e15a6075dc63",
+      "bytes": 19955,
+      "sha256": "f47907c1a82672bb99bd4e8f36a7df988f882e98fa0c4233d846c1bb57cc4a5c"
     },
     {
       "path": "denovo/packages/sim/src/businesses/business-health.ts",
@@ -999,6 +999,20 @@
       "sha256": "6bf716ba8b72296631216a9163b202dd7842e67cdf5116980e4dfae069b5cb58"
     },
     {
+      "path": "denovo/packages/sim/test/break-even.test.ts",
+      "mode": "100644",
+      "blob": "8351b8061a0f1db887fea33ca677386e7c1bcf60",
+      "bytes": 10577,
+      "sha256": "87ce38bd9546b1298470382763e2815b11872690d7f408722f35e910279b876a"
+    },
+    {
+      "path": "denovo/packages/sim/test/business-health.test.ts",
+      "mode": "100644",
+      "blob": "6bfd37bef9795e891113a5822832511a2bedd5f5",
+      "bytes": 9818,
+      "sha256": "8a1c18600aa0d605ea6e6414602a42f685c2e157b3a4dfb357ef48263370aaf2"
+    },
+    {
       "path": "denovo/packages/sim/test/business-impact.test.ts",
       "mode": "100644",
       "blob": "db62beca0f03af7edfa8e16a1cbd5c34c7446480",
@@ -1109,6 +1123,13 @@
       "blob": "32fa423ebc798b53e7ec93b5858484c47ad22d99",
       "bytes": 17078,
       "sha256": "f475531eba92918a76ce36658ecb66f5b576f0571119b48f89f826edf8127365"
+    },
+    {
+      "path": "denovo/packages/ui/src/charts/TimeSeriesChart.tsx",
+      "mode": "100644",
+      "blob": "da3599603b9b65aa71fcd1cdab83e6349fbb4d68",
+      "bytes": 10608,
+      "sha256": "f40d720707d6da4b4f02098f711bb623242bf8b98260150dcbffbcc94c7489e5"
     },
     {
       "path": "denovo/packages/ui/src/components/Dialog.tsx",
@@ -8307,8 +8328,8 @@
     "ciCheck": null,
     "nextAction": "Unit D1 built and read; its suite runs on GitHub. Build D2 (business health) from s35-brief-D2.md. Then the full review of parts A to D by two fresh reviewers"
   },
-  "parent": "0c6510e880df39411986ffdd37a48102eafcdadf",
+  "parent": "4fe67f2e059dd17585da784f26b7ecd7d92111cd",
   "event": "save",
-  "nonce": "a6441e51-a9bd-4e44-8f3b-1072fe14bf9b",
-  "recordedAt": "2026-12-26T15:02:04.918Z"
+  "nonce": "b0f5c9b3-7b6e-4e56-b6da-2e2ce6fa45e8",
+  "recordedAt": "2026-12-26T15:06:24.445Z"
 }

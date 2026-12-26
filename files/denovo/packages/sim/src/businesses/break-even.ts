@@ -35,9 +35,10 @@ import { moduleStudy } from './treasury-economics';
 
 /**
  * Why no volume is given: the business has not closed a month yet; it is closing; nobody can serve customers there now (its people
- * are still to come, or something stops it); nothing its people can carry pays; or nobody can say.
+ * are still to come, or something stops it); it serves nobody yet, and its study goes by what those it serves pay; nothing its
+ * people can carry pays; or nobody can say.
  */
-export type NoBreakEven = 'early' | 'closing' | 'idle' | 'never' | 'unknown';
+export type NoBreakEven = 'early' | 'closing' | 'idle' | 'empty' | 'never' | 'unknown';
 export interface BreakEvenRow {
   readonly id: number;
   readonly line: string;
@@ -74,6 +75,7 @@ interface Found {
   readonly whole?: boolean;
   readonly reached?: boolean;
   readonly idle?: boolean;
+  readonly empty?: boolean;
   readonly over?: number;
   readonly common?: boolean;
 }
@@ -81,7 +83,7 @@ const from = (xs: readonly { readonly n: number; readonly after: number }[]): Tu
 /** Turns told by their places alone: a year begins with a loss, and changes sign at each. */
 const alternate = (xs: readonly number[]): Turn[] => xs.map((at, i) => ({ at, up: i % 2 === 0 }));
 
-function rowOf(b: Pick<BusinessCase, 'id' | 'terms'>, host: number | null, { measure, now, turns, most, each, whole, idle, over, common = true, ...x }: Found): BreakEvenRow {
+function rowOf(b: Pick<BusinessCase, 'id' | 'terms'>, host: number | null, { measure, now, turns, most, each, whole, idle, empty, over, common = true, ...x }: Found): BreakEvenRow {
   const volume = (n: number): Volume => ({ count: whole ? null : n, cents: whole ? Math.round(n) : each === null ? null : Math.round(n * each) });
   const passed = turns.findLast((turn) => turn.at <= now);
   const reached = x.reached ?? (passed ? passed.up : turns[0] ? !turns[0].up : false);
@@ -89,7 +91,7 @@ function rowOf(b: Pick<BusinessCase, 'id' | 'terms'>, host: number | null, { mea
   return {
     id: b.id, line: b.terms.line, host, measure, now: volume(now), reached, at: at === null ? null : volume(at),
     distance: reached ? volume(0) : at === null ? null : volume(at - now),
-    most: most === null ? null : volume(most), why: reached || at !== null ? null : idle || most === 0 ? 'idle' : 'never', over: over ?? null, common,
+    most: most === null ? null : volume(most), why: reached || at !== null ? null : empty ? 'empty' : idle || most === 0 ? 'idle' : 'never', over: over ?? null, common,
   };
 }
 const sum = <T>(xs: readonly T[], f: (x: T) => number) => xs.reduce((n, x) => n + f(x), 0);
@@ -124,7 +126,7 @@ function studyOf(parts: EngineParts, s: GameState, b: BusinessCase, host: Busine
     const each = t.trust || t.wealth ? (total !== undefined && h.stock > 0 ? total / h.stock : unit * 100) : eachOf(c, line, t);
     return {
       measure: t.trust ? 'departmentAssets' : pool, now: curve.current, turns: from(curve.crossings.map((k) => ({ n: k.volume, after: k.after }))), most: curve.capacity, each,
-      reached: curve.distance === 0, idle: curve.capacity === 0 || ('available' in curve && curve.available === false),
+      reached: curve.distance === 0, empty: t.trust ? !h.stock : !!h.treasury && !h.done, idle: curve.capacity === 0 || ('available' in curve && curve.available === false),
     };
   }
   const lender = last(s.mortgages);
