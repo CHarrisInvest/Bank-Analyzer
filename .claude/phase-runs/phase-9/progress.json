@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1347,
+  "sequence": 1348,
   "lock": {
     "id": "130ab93b2f18ab1f2b197e96e46d66fd035fe32b57210bdb3a0eebb4c19bdb4f",
     "started": "2026-12-26T06:13:20.031Z",
-    "heartbeat": "2026-12-26T21:03:46.933Z"
+    "heartbeat": "2026-12-26T21:10:01.017Z"
   },
   "base": "ee5d21300c7d468210b0f7e24fd8757e2674c3f3",
   "candidate": "24cf46573005fc2c31b66f14e4c217444d5c16d5",
@@ -6803,6 +6803,13 @@
       "sha256": "5dfe9ecea731c21b14bc6cfbb5e261676c09c2fef38358f96be770717bdd0914"
     },
     {
+      "path": "s35-E11-handoff.md",
+      "mode": "100644",
+      "blob": "d862662ac035e7d4ae5cbffded8a888084334cce",
+      "bytes": 4451,
+      "sha256": "b556e61b3f07283b872cc4ba266e33de8b6fad8ddf010a92cd50ed59f33f26bc"
+    },
+    {
       "path": "s35-E12-handoff.md",
       "mode": "100644",
       "blob": "57b3f9021ce4338b4a8b0e8ab2a84e1d1dc54911",
@@ -7537,7 +7544,7 @@
     "lastApprovedStage": 34,
     "status": "PENDING_CI",
     "unit": "part E",
-    "role": "coordinator",
+    "role": "reviewer",
     "completedUnits": [
       "A1: section, names, read models, page frame",
       "A1",
@@ -7705,6 +7712,41 @@
         "result": "passed",
         "exit": 0,
         "evidence": "s35-joinE3-suite.txt"
+      },
+      {
+        "id": "s35-joinE-4",
+        "command": "Suite on GitHub, run 52001027033, with E4 and E5 (tree 94152454): 9,423 of 9,425 unit (two tests out of date by the join), 180 of 181 browser (one race in a test, mended)",
+        "result": "failed",
+        "exit": 1,
+        "evidence": "s35-joinE4-suite.txt"
+      },
+      {
+        "id": "s35-joinE-5",
+        "command": "Suite on GitHub, run 52002387513, with E13 (tree c1ce7568): the same two; 186 browser; one new figure in the community example",
+        "result": "failed",
+        "exit": 1,
+        "evidence": "s35-joinE5-suite.txt"
+      },
+      {
+        "id": "s35-joinE-7",
+        "command": "Suite on GitHub, run 52003583360, with E6 (tree 325ecda3): 9,470 unit, 188 browser; the new figure alone",
+        "result": "failed",
+        "exit": 1,
+        "evidence": "s35-joinE7-suite.txt"
+      },
+      {
+        "id": "s35-joinE-8",
+        "command": "Suite on GitHub, run 52004799063, with E12 (tree 2e6bb611): 9,487 unit, 192 of 193 browser (a cell out of view as the text grows: an older fault of the table, mended), examples as they were but for the two figures named",
+        "result": "failed",
+        "exit": 1,
+        "evidence": "s35-joinE8-suite.txt"
+      },
+      {
+        "id": "s35-joinE-9",
+        "command": "Suite on GitHub, run 52005973674, with swaps and the mends of E7, E8, E12 (tree 79397cc9): 9,507 unit, 194 browser, 45 examples",
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s35-joinE9-suite.txt"
       }
     ],
     "decisions": [
@@ -7764,10 +7806,10 @@
     "localGatesPass": true,
     "ciRun": "51996083961",
     "ciCheck": null,
-    "nextAction": "Parts E: join each unit in side/join-E (tools/join.py), suite on the temporary branch, findings back to the lane; E13 is built in side/e13. The latest joined source is on claude/funny-einstein-vbkfg4 (the tree named in .github/suite/tree.txt). Lanes: claude/s35-lane-a (E5 next), claude/s35-lane-b (E4 next). Commits 2 and 3 go to phase-9 by an ordinary push; the record then needs the owner's word for one change of the tool"
+    "nextAction": "E9 part 2 (syndications, participations) from lane A; then join, suite. Reviews of part E run: reviewer 1 (side/rev-e1, figures and orders), 2 (side/rev-e2, first half), 3 (side/rev-e3, second half). Joined tree 673a6b97. The owner is asked whether E and F to H have two correction rounds of their own"
   },
-  "parent": "1d32b16e8b449e482509f06f193320b5ed7ad943",
+  "parent": "dea4f43e4ad37cbaeeb0ff3a3624bba6868722a1",
   "event": "save",
-  "nonce": "461eabaf-f9ea-47ee-865b-9aed5dcf60cb",
-  "recordedAt": "2026-12-26T21:03:46.933Z"
+  "nonce": "6c577d30-31fe-4fd2-a311-a312c76164a1",
+  "recordedAt": "2026-12-26T21:10:01.017Z"
 }
