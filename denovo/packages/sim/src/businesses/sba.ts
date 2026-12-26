@@ -12,6 +12,8 @@ import { decisionsOf } from '../game/month/parts';
 import { loanAddable } from '../game/programs';
 import type { GameState } from '../game/state';
 import { lateIn, LATE, LATE_SLOTS } from '../kernels/loan-grid';
+import { atWorkBar, DESK_CLOSING, DESK_SIGNED, NO_DESK, windingBar } from './desk-bar';
+import { ANOTHER_MONTH, firstOf, NOT_FILLED_IN, refused } from './refusals';
 import { seven, quote, terms, programs } from './sba-economics';
 
 const authority = (s: GameState, d: SbaDesk) => {
@@ -28,22 +30,27 @@ function current(d: SbaDesk) {
 export function submitSba(s: GameState, order: SbaOrder): ValidationResult | null {
   const parsed = sbaOrder.safeParse(order),
     books = s.entityBooks;
-  const reject: ValidationResult = { ok: false, issues: [{ control: 'sba', code: 'notAllowed' }] };
-  if (!parsed.success || !books?.sba) return reject;
+  if (!parsed.success) return refused('sba', NOT_FILLED_IN);
   const o = parsed.data,
-    d = books.sba.find((x) => x.id === o.id);
-  if (!d || d.pending || o.month !== s.meta.monthIndex) return reject;
-  const b = authority(s, d),
-    last = d.history.at(-1);
-  if (
-    b.pending ||
-    (o.transfer
-      ? b.status !== 'runoff' || !last?.stock || !!last.late || !!last.claim
-      : b.status !== 'effective')
-  )
-    return reject;
+    d = books?.sba?.find((x) => x.id === o.id);
+  const why = !d ? NO_DESK : o.month !== s.meta.monthIndex ? ANOTHER_MONTH : guaranteedBar(s, d, o);
+  if (why !== null || !d || !books?.sba) return refused('sba', why ?? NO_DESK);
   s.entityBooks = { ...books, sba: books.sba.map((x) => (x === d ? { ...d, pending: o } : x)) };
   return null;
+}
+/** Why the desk would not take such an order in the month to come: the first of its checks that fails. */
+export function guaranteedBar(s: GameState, d: SbaDesk, o: Pick<SbaOrder, 'transfer'>): string | null {
+  const b = authority(s, d),
+    last = d.history.at(-1);
+  const checks: [() => unknown, string][] = o.transfer
+    ? [
+        [() => b.status !== 'runoff', windingBar(b) ?? ''],
+        [() => !last?.stock, 'It has sold no guaranteed parts that it still services.'],
+        [() => last?.late, 'Some of the loans it has sold parts of are behind. All of them have to be paid up first.'],
+        [() => last?.claim, 'It has bought back a part it had sold, and waits for the government to pay for it.'],
+      ]
+    : [[() => b.status !== 'effective', atWorkBar(b) ?? '']];
+  return firstOf([[() => d.pending, DESK_SIGNED], [() => b.pending, DESK_CLOSING], ...checks]);
 }
 export function lockSba(c: Catalog, s: GameState, forecast = false) {
   const q = c.config.sba,

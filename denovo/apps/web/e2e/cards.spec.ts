@@ -53,7 +53,7 @@ test('sets the credit terms of cards at work within what is usual, sees them wit
   await expect(orders(page).getByRole('button', { name: /^Set these terms in / })).toBeDisabled();
   await expect(orders(page).getByText('yearly fee')).toHaveCount(0);
   await interest.fill('12');
-  await orders(page).getByRole('textbox', { name: 'Weakest credit tier accepted' }).fill('3');
+  await pick(page, 'Weakest credit tier accepted', 'Prime');
   await expect(orders(page).getByRole('region', { name: 'What it does' })).toContainText('The last of the five credit tiers');
   await pick(page, 'Rewards', 'Travel and premium rewards');
   await expect(orders(page).getByText(/^Over the next 12 months/)).toBeVisible();

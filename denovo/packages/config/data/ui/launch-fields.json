@@ -497,7 +497,7 @@
       "paths": [
         "issuing.policy.tier"
       ],
-      "kind": "count",
+      "kind": "choice",
       "label": "Weakest credit tier accepted",
       "what": "The last of the five credit tiers that may have a card. The first is the strongest.",
       "affects": [
@@ -505,8 +505,13 @@
         "What it may lose"
       ],
       "risks": "Weaker tiers pay more interest and fail more often.",
-      "min": 1,
-      "max": 5
+      "choices": {
+        "1": "Super-prime",
+        "2": "Prime plus",
+        "3": "Prime",
+        "4": "Near-prime",
+        "5": "Subprime"
+      }
     },
     {
       "paths": [

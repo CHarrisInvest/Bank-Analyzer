@@ -75,8 +75,8 @@ export function CreditTerms({ view, now }: { readonly view: Pick<CardsView, 'ter
           {fieldsOf(terms, terms).filter((field) => field.path.startsWith(POLICY)).map((field) => {
             const value = termAt(terms, field.path), run = was ? termAt(was, field.path) : value;
             return (
-              <Figure key={field.path} label={field.label} value={field.path === 'issuing.policy.tier' ? tierName(Number(value)) : readable(field, value, now)}>
-                {run !== undefined && run !== value ? `${field.path === 'issuing.policy.tier' ? tierName(Number(run)) : readable(field, run, now)} in the last month: its rule moved it.` : ''}
+              <Figure key={field.path} label={field.label} value={readable(field, value, now)}>
+                {run !== undefined && run !== value ? `${readable(field, run, now)} in the last month: its rule moved it.` : ''}
               </Figure>
             );
           })}

@@ -2,10 +2,10 @@ import {badOrder,merchantBar,type MerchantClose} from './merchant';
 import type {MerchantAction} from '@denovo/config';
 import {conflict,conflictBar,type ProgramClose} from './baas';
 import type {ProgramAction} from '@denovo/config';
-import {invalidNdfiOrders,type Ndfi} from './ndfi';
-import {invalidAblOrders,type Abl} from './abl';
+import {invalidNdfiOrders,ndfiBar,type Ndfi} from './ndfi';
+import {ablBar,invalidAblOrders,type Abl} from './abl';
 import type {Instructions} from '@denovo/config';
-import {conflictingRenewal,invalidOrders,type Warehouse} from './warehouse';
+import {conflictingRenewal,invalidOrders,warehouseBar,type Warehouse} from './warehouse';
 import type {NdfiOrders} from '@denovo/config';
 import type {AblOrders} from '@denovo/config';
 import type {WarehouseOrders} from '@denovo/config';
@@ -153,6 +153,20 @@ function banksWhy(desks: readonly Desk[] | undefined, lines: ServiceLines, month
   }
   return NOT_FILLED_IN;
 }
+export const FILES_SIGNED = 'Orders for its borrowers are signed this month already. Withdraw those to give others.';
+/** The same of orders for the borrowers of a lending desk, in the order the three kinds of desk are checked in. */
+function filesWhy(s: GameState, desks: readonly Desk[] | undefined, lines: ServiceLines, month: number): string {
+  for (const pool of ['ndfi', 'abl', 'warehouse'] as const)
+    for (const line of lines) {
+      const o = line[pool], d = desks?.find((x) => x.id === line.id);
+      if (!o) continue;
+      const last = d?.history.at(-1), exit = d?.exit !== undefined;
+      const why = d?.pool !== pool ? NOT_THAT_FILE : d.ndfiOrders ?? d.ablOrders ?? d.warehouseOrders ? FILES_SIGNED : d.completed !== undefined ? 'It has wound down for good.' : conflictingRenewal(s, line.id, o) ? 'The business is to be closed this month and renews no line.'
+        : line.ndfi && pool === 'ndfi' ? ndfiBar(line.ndfi, last?.ndfi?.book, month, exit) : line.abl && pool === 'abl' ? ablBar(line.abl, last?.abl?.book, month, exit) : line.warehouse ? warehouseBar(line.warehouse, last?.warehouse?.book, month, exit) : null;
+      if (why) return why;
+    }
+  return NOT_FILLED_IN;
+}
 export function editServices(s: GameState, p: DecisionPatch, mode: ServicePolicy['mode']): ValidationResult | null {
   const desks = s.entityBooks?.services?.desks;
   if (desks?.some(d=>d.order&&conflict(s,d,d.order))||desks?.some(d=>d.ndfiOrders&&conflictingRenewal(s,d.id,d.ndfiOrders)) || desks?.some(d=>d.ablOrders&&conflictingRenewal(s,d.id,d.ablOrders)) || desks?.some(d => d.warehouseOrders && conflictingRenewal(s, d.id, d.warehouseOrders)))
@@ -177,19 +191,19 @@ export function editServices(s: GameState, p: DecisionPatch, mode: ServicePolicy
         const d=desks?.find(d=>d.id===id);
         return d?.pool!=='ndfi'||!!d.ndfiOrders||d.completed!==undefined||
           conflictingRenewal(s,id,o)||invalidNdfiOrders(o,d.history.at(-1)?.ndfi?.book,month,d.exit!==undefined);
-      }), NOT_THAT_FILE],
+      }), filesWhy(s, desks, edit.data.lines, month)],
     [() => edit.data.lines.some(({id,abl:o})=>{
         if(!o)return false;
         const d=desks?.find(d=>d.id===id);
         return d?.pool!=='abl'||!!d.ablOrders||d.completed!==undefined||
           conflictingRenewal(s,id,o)||invalidAblOrders(o,d.history.at(-1)?.abl?.book,month,d.exit!==undefined);
-      }), NOT_THAT_FILE],
+      }), filesWhy(s, desks, edit.data.lines, month)],
     [() => edit.data.lines.some(({id,warehouse:o})=>{
         if(!o)return false;
         const d=desks?.find(d=>d.id===id);
         return d?.pool!=='warehouse'||!!d.warehouseOrders||d.completed!==undefined||
           conflictingRenewal(s,id,o)||invalidOrders(o,d.history.at(-1)?.warehouse?.book,month,d.exit!==undefined);
-      }), NOT_THAT_FILE],
+      }), filesWhy(s, desks, edit.data.lines, month)],
     [() => edit.data.lines.some(({id,interbank:x})=>{
         if(!x)return false;
         const d=desks?.find(d=>d.id===id);

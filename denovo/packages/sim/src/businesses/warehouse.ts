@@ -29,17 +29,28 @@ export interface Book { successor?: string; next: number; lines: Facility[] }
 export function conflictingRenewal(s: GameState, id: number, orders: WarehouseOrders | AblOrders | NdfiOrders) {
   return orders.notices.some(n => n.status === 'renew') && s.businesses.cases.some(b => b.id === id && b.pending === 'runoff');
 }
-export function invalidOrders(o: WarehouseOrders, old: Book | undefined, month: number, exit: boolean) {
-  return (!!o.successor && (!exit || !!old?.successor || !old?.lines.length)) || o.notices.some(n => {
-    const f = old?.lines.find(f => f.id === n.id);
-    if (n.status === 'discharge') return !f || n.failedAt !== f.failedAt || !f.parcels.some(r => r.pending && r.releaseAt === undefined);
-    if (n.status === 'withdraw') return !f || f.failedAt !== undefined ||
-      !f.parcels.some(r => r.id === n.parcel && r.pending && r.releaseAt === undefined);
-    return !f || f.failedAt !== undefined || (n.status === 'renew' && (exit || f.expires !== month)) ||
-      (n.status === 'cure' && !f.parcels.some(p => p.late)) ||
-      (n.status === 'missed' && !f.parcels.some(p => !p.pending));
-  });
+/** Why an order for one lender would not be taken; null where it would. */
+export function warehouseNoticeBar(n: WarehouseOrders['notices'][number], old: Book | undefined, month: number, exit: boolean): string | null {
+  const f = old?.lines.find(x => x.id === n.id);
+  if (!f) return 'The business has no such borrower.';
+  if (n.status === 'discharge') return f.failedAt === undefined ? 'That borrower has not failed.' : n.failedAt !== f.failedAt ? 'It did not fail in that month.' : !f.parcels.some(r => r.pending && r.releaseAt === undefined) ? 'No draw of that borrower’s waits to be paid.' : null;
+  if (f.failedAt !== undefined) return 'That borrower has failed. What it owes is settled by a sale or a release alone.';
+  if (n.status === 'withdraw') return !f.parcels.some(r => r.id === n.parcel && r.pending && r.releaseAt === undefined) ? 'No draw of that borrower’s waits to be paid.' : null;
+  if (n.status === 'renew' && exit) return 'The business is winding down and renews no line.';
+  if (n.status === 'renew' && f.expires !== month) return 'A line can be renewed only in the month it ends.';
+  if (n.status === 'cure' && !f.parcels.some(p => p.late)) return 'That borrower is not behind.';
+  if (n.status === 'missed' && !f.parcels.some(p => !p.pending)) return 'That borrower owes nothing.';
+  return null;
 }
+export function warehouseBar(o: WarehouseOrders, old: Book | undefined, month: number, exit: boolean): string | null {
+  if (o.successor) {
+    if (!exit) return 'Its service is handed over only while the business winds down. Close it first.';
+    if (old?.successor) return 'Its service is handed over already.';
+    if (!old?.lines.length) return 'It has no borrowers left to hand over.';
+  }
+  return o.notices.map(n => warehouseNoticeBar(n, old, month, exit)).find(why => why !== null) ?? null;
+}
+export const invalidOrders = (o: WarehouseOrders, old: Book | undefined, month: number, exit: boolean) => warehouseBar(o, old, month, exit) !== null;
 
 // Underwrite the entire commitment on the prior close. Existing tenders
 // rank ahead of discretionary growth, including after suspension or runoff.

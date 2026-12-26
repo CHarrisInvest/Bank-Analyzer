@@ -119,6 +119,22 @@ describe('the client banks', () => {
   });
 });
 
+describe('client banking that closes after a bank it served has failed', () => {
+  it.each([false, true])('can finish, whatever that bank still owed; with a draw it had asked for: %s', (drawing) => {
+    const s = banks.opening();
+    banks.play(s, 14);
+    const { id } = need(banksOf(s).banks.find((b) => b.stage === 'served' && b.lent > 0 && b.lent < b.limit));
+    for (const status of drawing ? (['blocked', 'draw', 'failed'] as const) : (['failed'] as const)) banks.notices(s, { notices: [{ id, status }], recall: false });
+    banks.sign(s, { business: { id: 1, month: s.meta.monthIndex, action: 'runoff' } });
+    banks.play(s);
+    if (drawing) banks.notices(s, { notices: banksOf(s).discharges.map((one) => ({ id: one.id, status: 'discharge', chargedMonth: one.failed, verified: true })), recall: false });
+    // The hold this test put on its accounts ends.
+    if (drawing) banks.notices(s, { notices: [{ id, status: 'released' }], recall: false });
+    expect(need(banksOf(s).banks.find((b) => b.id === id)).claim).toBeGreaterThan(0);
+    for (let month = 0; !need(banks.engine.businesses(s).cases[0]).standing.finished; month++) { if (month > 40) throw new Error('it never closed'); banks.play(s); }
+  });
+});
+
 describe('their words', () => {
   it('follow the figures of the config', () => {
     const { baas, correspondent } = bankConfig, changed: BankConfig = { ...bankConfig, baas: { ...baas, term: 18, withdraw: 0.4 }, correspondent: { ...correspondent, usage: 0.3 } }, [was, now] = [JSON.stringify(sponsorUi), JSON.stringify(sponsorUiFrom(changed))];

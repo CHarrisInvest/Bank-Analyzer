@@ -496,7 +496,7 @@ function Launching({ view, profile, line, now, kept, keep, onSigned }: LaunchPro
               <Panel title={routes[form.terms.route.mode]}>
                 <TermFields {...form} fields={fields.filter((field) => field.path.startsWith('route.'))} />
               </Panel>
-              {fields.some((field) => !field.path.startsWith('route.')) ? (
+              {fields.some((field) => !field.path.startsWith('route.')) || FAMILY_TERMS[id] ? (
                 <Panel title="The agreement">
                   <Family {...form} fields={fields.filter((field) => !field.path.startsWith('route.'))} />
                 </Panel>
