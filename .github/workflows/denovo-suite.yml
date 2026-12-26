@@ -1,0 +1,131 @@
+name: De Novo suite (temporary branch)
+# Only on the temporary branch of the Phase 9 run. It checks one saved version and is never merged.
+on:
+  push:
+    branches: ['claude/funny-einstein-vbkfg4']
+permissions:
+  contents: read
+concurrency:
+  group: denovo-suite-${{ github.sha }}
+defaults:
+  run:
+    working-directory: denovo
+jobs:
+  # Says which parts were asked for, so that a part nobody wants takes no machine.
+  plan:
+    runs-on: ubuntu-latest
+    outputs: { tests: '${{ steps.p.outputs.tests }}', plays: '${{ steps.p.outputs.plays }}', chain: '${{ steps.p.outputs.chain }}', steps: '${{ steps.p.outputs.steps }}', play: '${{ steps.p.outputs.play }}', errors: '${{ steps.p.outputs.errors }}' }
+    steps:
+      - uses: actions/checkout@v7
+        with: { sparse-checkout: .github }
+      - id: p
+        working-directory: .github/suite
+        run: |
+          # chain.txt: no, yes (every step), or the names of the steps wanted, such as "web-build browser-list e2e1 e2e2".
+          C=$(cat chain.txt 2>/dev/null || echo no); ALL="backtest industry stress credit deposits runs failures operations run web-build browser-list e2e1 e2e2"
+          [ "$C" = no ] && echo "chain=no" >> "$GITHUB_OUTPUT" || echo "chain=yes" >> "$GITHUB_OUTPUT"
+          { [ "$C" = yes ] || [ "$C" = no ]; } && C=$ALL; echo "steps=$(echo $C | jq -Rc 'split(" ")')" >> "$GITHUB_OUTPUT"
+          echo "tests=$(cat tests.txt 2>/dev/null || echo yes)" >> "$GITHUB_OUTPUT"
+          N=$(grep -c . probes/play.txt 2>/dev/null || echo 0); [ "$N" -gt 12 ] && N=12; [ "$N" -lt 1 ] && N=1
+          echo "plays=$(seq 0 $((N-1)) | jq -cs .)" >> "$GITHUB_OUTPUT"
+          [ -s probes/play.txt ] && echo play=yes >> "$GITHUB_OUTPUT" || echo play=no >> "$GITHUB_OUTPUT"
+          [ -s probes/errors.json ] && [ "$(tr -d ' \n' < probes/errors.json)" != '[]' ] && echo errors=yes >> "$GITHUB_OUTPUT" || echo errors=no >> "$GITHUB_OUTPUT"
+  static:
+    needs: plan
+    if: needs.plan.outputs.tests == 'yes'
+    runs-on: ubuntu-latest
+    strategy: { fail-fast: false, matrix: { step: [lint, typecheck, list] } }
+    steps:
+      - &checkout
+        uses: actions/checkout@v7
+      - &node
+        uses: actions/setup-node@v7
+        with: { node-version-file: '.nvmrc' }
+      - &pnpm
+        run: npm install --global "$(node -p "require('./package.json').packageManager")"
+      - &install
+        run: pnpm install --frozen-lockfile
+      - if: matrix.step != 'list'
+        run: pnpm ${{ matrix.step }}
+      - if: matrix.step == 'list'
+        run: mkdir -p .verify && pnpm exec vitest list --no-static-parse --json=.verify/unit-list.json
+      - if: matrix.step == 'list'
+        uses: actions/upload-artifact@v7
+        with: { name: suite-list, path: denovo/.verify/unit-list.json, include-hidden-files: true, retention-days: 3 }
+  unit:
+    needs: plan
+    if: needs.plan.outputs.tests == 'yes'
+    runs-on: ubuntu-latest
+    strategy: { fail-fast: false, matrix: { part: [1, 2, 3, 4, 5, 6, 7, 8] } }
+    steps:
+      - *checkout
+      - *node
+      - *pnpm
+      - *install
+      - run: mkdir -p .verify && pnpm test --shard=${{ matrix.part }}/8 --reporter=default --reporter=json --outputFile.json=.verify/unit-${{ matrix.part }}.json
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with: { name: 'suite-unit-${{ matrix.part }}', path: 'denovo/.verify/unit-*.json', include-hidden-files: true, retention-days: 3 }
+  examples:
+    needs: plan
+    if: needs.plan.outputs.tests == 'yes'
+    runs-on: ubuntu-latest
+    strategy: { fail-fast: false, matrix: { part: [0, 1, 2] } }
+    steps:
+      - *checkout
+      - *node
+      - *pnpm
+      - *install
+      - name: The base commit beside it
+        run: |
+          B=$(cat ../.github/suite/base); git fetch --depth=1 origin "$B"; git worktree add --detach ../../base "$B"
+          cd ../../base/denovo && pnpm install --frozen-lockfile
+      - run: bash ../.github/suite/examples.sh ${{ matrix.part }} 3
+  play:
+    needs: plan
+    if: needs.plan.outputs.play == 'yes'
+    runs-on: ubuntu-latest
+    strategy: { fail-fast: false, matrix: { part: '${{ fromJSON(needs.plan.outputs.plays) }}' } }
+    steps:
+      - *checkout
+      - *node
+      - *pnpm
+      - *install
+      - run: bash ../.github/suite/probes.sh play ${{ matrix.part }} ${{ strategy.job-total }}
+  errors:
+    needs: plan
+    if: needs.plan.outputs.errors == 'yes'
+    runs-on: ubuntu-latest
+    strategy: { fail-fast: false, matrix: { part: [0, 1, 2, 3, 4, 5] } }
+    steps:
+      - *checkout
+      - *node
+      - *pnpm
+      - *install
+      - run: bash ../.github/suite/probes.sh errors ${{ matrix.part }} 6
+  chain:
+    needs: plan
+    if: needs.plan.outputs.chain == 'yes'
+    runs-on: ubuntu-latest
+    strategy: { fail-fast: false, matrix: { step: '${{ fromJSON(needs.plan.outputs.steps) }}' } }
+    steps:
+      - *checkout
+      - uses: actions/setup-node@v7
+        with: { node-version-file: '.nvmrc' }
+      - run: npm install --global "$(node -p "require('./package.json').packageManager")"
+      - run: pnpm install --frozen-lockfile
+      - run: cp ../.github/suite/chain-step.mts tools/chain-step.mts && pnpm exec tsx tools/chain-step.mts ${{ matrix.step }}
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with: { name: 'suite-chain-${{ matrix.step }}', path: 'denovo/.verify/*', include-hidden-files: true, retention-days: 3 }
+  summary:
+    if: always()
+    needs: [plan, static, unit, examples, play, errors, chain]
+    runs-on: ubuntu-latest
+    steps:
+      - *checkout
+      - *node
+      - if: needs.plan.outputs.tests == 'yes' || needs.plan.outputs.chain == 'yes'
+        uses: actions/download-artifact@v8
+        with: { pattern: 'suite-*', merge-multiple: true, path: denovo/.verify }
+      - run: node ../.github/suite/summary.mjs '${{ toJSON(needs) }}'
