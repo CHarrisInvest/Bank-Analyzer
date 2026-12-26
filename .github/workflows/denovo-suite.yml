@@ -14,14 +14,17 @@ jobs:
   # Says which parts were asked for, so that a part nobody wants takes no machine.
   plan:
     runs-on: ubuntu-latest
-    outputs: { tests: '${{ steps.p.outputs.tests }}', plays: '${{ steps.p.outputs.plays }}', chain: '${{ steps.p.outputs.chain }}', play: '${{ steps.p.outputs.play }}', errors: '${{ steps.p.outputs.errors }}' }
+    outputs: { tests: '${{ steps.p.outputs.tests }}', plays: '${{ steps.p.outputs.plays }}', chain: '${{ steps.p.outputs.chain }}', steps: '${{ steps.p.outputs.steps }}', play: '${{ steps.p.outputs.play }}', errors: '${{ steps.p.outputs.errors }}' }
     steps:
       - uses: actions/checkout@v7
         with: { sparse-checkout: .github }
       - id: p
         working-directory: .github/suite
         run: |
-          echo "chain=$(cat chain.txt 2>/dev/null || echo no)" >> "$GITHUB_OUTPUT"
+          # chain.txt: no, yes (every step), or the names of the steps wanted, such as "web-build browser-list e2e1 e2e2".
+          C=$(cat chain.txt 2>/dev/null || echo no); ALL="backtest industry stress credit deposits runs failures operations run web-build browser-list e2e1 e2e2"
+          [ "$C" = no ] && echo "chain=no" >> "$GITHUB_OUTPUT" || echo "chain=yes" >> "$GITHUB_OUTPUT"
+          { [ "$C" = yes ] || [ "$C" = no ]; } && C=$ALL; echo "steps=$(echo $C | jq -Rc 'split(" ")')" >> "$GITHUB_OUTPUT"
           echo "tests=$(cat tests.txt 2>/dev/null || echo yes)" >> "$GITHUB_OUTPUT"
           N=$(grep -c . probes/play.txt 2>/dev/null || echo 0); [ "$N" -gt 12 ] && N=12; [ "$N" -lt 1 ] && N=1
           echo "plays=$(seq 0 $((N-1)) | jq -cs .)" >> "$GITHUB_OUTPUT"
@@ -104,7 +107,7 @@ jobs:
     needs: plan
     if: needs.plan.outputs.chain == 'yes'
     runs-on: ubuntu-latest
-    strategy: { fail-fast: false, matrix: { step: [backtest, industry, stress, credit, deposits, runs, failures, operations, run, web-build, browser-list, e2e1, e2e2] } }
+    strategy: { fail-fast: false, matrix: { step: '${{ fromJSON(needs.plan.outputs.steps) }}' } }
     steps:
       - *checkout
       - uses: actions/setup-node@v7
@@ -122,7 +125,7 @@ jobs:
     steps:
       - *checkout
       - *node
-      - if: needs.plan.outputs.tests == 'yes'
+      - if: needs.plan.outputs.tests == 'yes' || needs.plan.outputs.chain == 'yes'
         uses: actions/download-artifact@v8
         with: { pattern: 'suite-*', merge-multiple: true, path: denovo/.verify }
       - run: node ../.github/suite/summary.mjs '${{ toJSON(needs) }}'

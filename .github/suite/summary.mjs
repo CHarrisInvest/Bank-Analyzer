@@ -20,7 +20,7 @@ for (const [k, v] of Object.entries(needs)) console.log('JOB', k, v.result);
 // A part that was not asked for is skipped; one that was must have passed.
 const asked = needs.plan?.outputs ?? {}, done = (k) => asked[k] === 'yes' ? needs[k].result === 'success' : asked[k] === 'no' && needs[k].result === 'skipped';
 let browser = needs.plan?.result === 'success';
-if (asked.chain === 'yes') browser = existsSync('.verify/browser-list.json');
+if (asked.chain === 'yes' && String(asked.steps).includes('browser-list')) browser = existsSync('.verify/browser-list.json');
 if (existsSync('.verify/browser-list.json')) { const walk = (s, f = []) => { for (const x of s.suites ?? []) walk(x, f); for (const x of s.specs ?? []) f.push(...x.tests.map((y) => `${x.file}:${x.line} ${x.title} ${y.projectName}`)); return f; };
   const all = walk(read('.verify/browser-list.json')), got = [1, 2].flatMap((n) => existsSync(`.verify/browser-${n}.json`) ? walk(read(`.verify/browser-${n}.json`)) : []), stats = [1, 2].map((n) => existsSync(`.verify/browser-${n}.json`) ? read(`.verify/browser-${n}.json`).stats : {});
   browser = all.length > 0 && got.length === all.length && new Set(got).size === got.length && all.every((x) => got.includes(x)) && stats.reduce((n, x) => n + (x.expected ?? 0), 0) === all.length;
