@@ -1,0 +1,30 @@
+run 51930401232	completed	success
+plan=success:4s static (typecheck)=success:78s examples (1)=success:169s static (lint)=success:44s examples (2)=success:192s static (list)=success:336s chain (e2e4of4)=success:116s examples (0)=success:159s unit (5)=success:205s unit (2)=success:417s chain (browser-list)=success:41s unit (4)=success:235s unit (1)=success:347s unit (3)=success:247s unit (7)=success:250s unit (8)=success:240s chain (e2e3of4)=success:137s unit (6)=success:343s chain (web-build)=success:28s chain (e2e2of4)=success:119s chain (e2e1of4)=success:133s errors=skipped:0s play=skipped:0s summary=success:22s
+wall 459 s
+SUITE b3d50099aae430a822d432cd6e589b01d4e58e59 Stage 35, unit B1
+TESTS 6238 in 403 files, passed 6238, failed 0 (0 expected), not run exactly once 0
+SLOWEST 30.1s ery month of years of storms, goes on as it would have, and keeps no more than three years | 22.6s lives or fails by its own figures, with every check of the books each month for four years | 22.5s lives or fails by its own figures, with every check of the books each month for four years | 21.4s d closed at random, two of them with one company, months on a given economy among them (4) | 20.7s  their way > holds a new company’s hire past its month and lets it in once lifted, by hand | 20.1s heir way > holds a new company’s hire past its month and lets it in once lifted, by policy | 19.6s d closed at random, two of them with one company, months on a given economy among them (
+JOB plan success
+JOB static success
+JOB unit success
+JOB examples success
+JOB play skipped
+JOB errors skipped
+JOB chain success
+TESTS browser 96 of 96, passed 96, each once: true
+RESULT PASS
+CHAINLINE e2e4of4 24 passed (1.6m)
+CHAIN e2e4of4 ok exit 0 94 s, 0 marked: pnpm e2e --shard=4/4 --reporter=list,json
+CHAIN browser-list ok exit 0 15 s, 0 marked: pnpm --filter @denovo/web exec playwright test --list --reporter=json
+CHAINLINE e2e3of4 24 passed (1.8m)
+CHAIN e2e3of4 ok exit 0 110 s, 0 marked: pnpm e2e --shard=3/4 --reporter=list,json
+CHAIN web-build ok exit 0 4 s, 0 marked: pnpm web:build
+CHAINLINE e2e2of4 24 passed (1.6m)
+CHAIN e2e2of4 ok exit 0 98 s, 0 marked: pnpm e2e --shard=2/4 --reporter=list,json
+CHAINLINE e2e1of4 24 passed (1.8m)
+CHAIN e2e1of4 ok exit 0 110 s, 0 marked: pnpm e2e --shard=1/4 --reporter=list,json
+ Post job cleanup.
+ [command]/usr/bin/git version
+ EXAMPLE wealth-example only empty rows {"zeroRows":0,"zeroKeys":0,"named":3}
+ EXAMPLE trust-example only empty rows {"zeroRows":0,"zeroKeys":0,"named":1}
+ EXAMPLE dealer-example only empty rows {"zeroRows":0,"zeroKeys":0,"named":1}

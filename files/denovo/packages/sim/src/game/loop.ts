@@ -31,6 +31,7 @@ import { fundingProposal, purseOf, submitEntities, type Purse } from '../busines
 import { handOver } from '../businesses/who-decides';
 import { asKnown } from '../businesses/insurer-policies';
 import { undone } from '../businesses/intake';
+import { signedOrders, STANDS_ON_IT, withdraw, type OrderRef, type SignedOrder } from '../businesses/withdraw';
 import { businessProblem, compactBusinesses } from '../businesses/validation';
 import { refused } from '../businesses/refusals';
 import { businessView, projectedBusinesses } from '../businesses/selectors';
@@ -258,6 +259,10 @@ export interface Engine {
   newGame(setup: NewGameSetup, onApproval?: (path: ForecastOutcome) => void): GameState;
   /** Changes the player's settings for the coming month. Nothing changes unless the whole patch is valid. */
   submitDecisions(state: GameState, patch: DecisionPatch, onApproval?: (path: ForecastOutcome) => void): ValidationResult;
+  /** The orders for the businesses, the group's money and its way of sharing overhead that are signed for the month about to be played, and why any of them cannot be withdrawn. */
+  signedOrders(state: GameState): readonly SignedOrder[];
+  /** Takes back one of them: the game is then as if it had never been signed. Refused, with the order to withdraw first where one stands on it, and nothing changes. */
+  withdraw(state: GameState, order: OrderRef): WithdrawResult;
   advanceMonth(state: GameState): TurnResult;
   advance(state: GameState, request: AdvanceRequest): AdvanceRecap;
   /** The consensus forecast's months: `forecast` with the consensus, for callers that want only the bank's figures. */
@@ -443,6 +448,11 @@ const signs = (p: DecisionPatch) => !!(p.style || p.modes || p.staffing || p.bus
 /** What may undo an order for a company's money signed for the same month, whichever was signed first. */
 const UNDONE = 'It would stop a business that is ordered to restart or to take something on this month.';
 const settlesWith = (p: DecisionPatch) => signs(p) || !!(p.lease || p.servicing || p.service || p.treasury || p.mortgage || p.dividend || p.common || p.instrument || p.filings);
+
+/** What a withdrawal answers: where another order stands on the one named, which. */
+export interface WithdrawResult extends ValidationResult {
+  readonly first?: SignedOrder;
+}
 
 export function createEngine(config: BankConfig, options: EngineOptions): Engine {
   const catalog = buildCatalog(config);
@@ -945,6 +955,17 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
       // What the bank decides before it opens is in the plan approved with its charter: projected again with it. A game with no plan keeps none.
       if (state.plan && state.decisions === null) state.plan = approvePlan(state, onApproval);
       return result;
+    },
+    signedOrders: (state) => (state.status === 'active' ? signedOrders(catalog, state) : []),
+    withdraw(state, order) {
+      if (state.status !== 'active') return { ok: false, issues: [{ control: 'career', code: 'notAllowed' }] };
+      const { why, first } = withdraw(catalog, state, order, {
+        sign: (copy, patch) => this.submitDecisions(copy, patch).ok,
+        // What is asked of the month's orders as they stand together, whichever is signed last, and of a patch that changes nothing.
+        conflict: (draft) => (undoes(catalog, draft) || undone(catalog, draft) ? UNDONE
+          : servicesConflict({ catalog, markets }, draft) || !this.submitDecisions({ ...draft }, {}).ok ? STANDS_ON_IT : unsettled(draft)),
+      });
+      return why === null ? { ok: true, issues: [] } : { ...refused('withdraw', why), ...(first ? { first } : {}) };
     },
     policySignals: (state) => policySignals(catalog, calendar, regional, franchise, state, state.meta.monthIndex),
     creditQuality: (state) => creditQualityView(catalog, regional, franchise, state),
