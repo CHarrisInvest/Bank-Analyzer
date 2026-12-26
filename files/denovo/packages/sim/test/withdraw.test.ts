@@ -116,19 +116,20 @@ describe('withdrawn, alone and beside another, an order leaves the game that nev
     play(engine, s);
     allBack(eachAndEveryPair(engine, s, { handed: transfer('wealthTransfer'), offer: offer() }), 'wealthTransfer.transfer');
   });
-  it('orders for the files and clients of the desks that settle for others', () => {
-    const lines: [Engine, GameState, Partial<ServiceEdits['lines'][number]>][] = [
-      [abl, play(abl, openAbl(), 9), { abl: { notices: [{ id: 1, status: 'normal', hold: true }] } }],
-      [funds, play(funds, openFunds(), 9), { ndfi: { notices: [{ id: 1, status: 'normal', hold: true }] } }],
-      [warehouse, play(warehouse, openWarehouse(), 9), { warehouse: { notices: [{ id: 1, status: 'delay' }] } }],
-      [correspondent, play(correspondent, openCorrespondent(), 6), { interbank: { notices: [], recall: true } }],
-      [acquirer, play(acquirer, install('own'), 3), { merchant: { action: 'renew', expires: 300, processor: 'atlas', verified: true } }],
-    ];
-    for (const [e, s, row] of lines) allBack(eachAndEveryPair(e, s, { files: service(row), grown: grown(3), offer: offer(), runoff: act('runoff') }), 'service.order', 'business.runoff');
+  it.each<[string, Engine, () => GameState, number, Partial<ServiceEdits['lines'][number]>]>([
+    ['asset-based lending', abl, openAbl, 12, { abl: { notices: [{ id: 1, status: 'normal', hold: true }] } }],
+    ['fund finance', funds, openFunds, 9, { ndfi: { notices: [{ id: 1, status: 'normal', hold: true }] } }],
+    ['warehouse lending', warehouse, openWarehouse, 9, { warehouse: { notices: [{ id: 1, status: 'delay' }] } }],
+    ['correspondent banking', correspondent, openCorrespondent, 6, { interbank: { notices: [], recall: true } }],
+    ['merchant services', acquirer, () => install('own'), 3, { merchant: { action: 'renew', expires: 300, processor: 'atlas', verified: true } }],
+  ])('orders for the files and clients of %s', (_, e, open, months, row) => {
+    allBack(eachAndEveryPair(e, play(e, open(), months), { files: service(row), grown: grown(3), offer: offer(), runoff: act('runoff') }), 'service.order', 'business.runoff');
   });
-  it('a bid for an outside program, with money for a first search beside it', () => {
+  it('a bid for an outside program, and what it spends to find more', () => {
     const s = play(funds, openBaas(), 4), id = need(deskOf(s).history.at(-1)?.program?.book.offer).id;
-    allBack(eachAndEveryPair(funds, s, { bid: service({ program: bid(id), digital: 45_000 }), runoff: act('runoff'), offer: offer() }), 'service.order', 'business.runoff');
+    allBack(eachAndEveryPair(funds, s, { bid: service({ program: bid(id) }), runoff: act('runoff'), offer: offer() }), 'service.order', 'business.runoff');
+    // A first sum for a search is not: a desk that spent nothing may have been told to spend nothing, or never told.
+    expect(everyWithdrawal(funds, funds.save(s), [service({ digital: 45_000 })(s)])).toMatchObject([{ why: expect.stringMatching(/do not prove/) as string }]);
     // What it spent is then on record, and a second sum is taken back to it.
     sign(funds, s, service({ program: bid(id), digital: 45_000 }));
     play(funds, s, 3);
@@ -145,17 +146,21 @@ describe('withdrawn, alone and beside another, an order leaves the game that nev
     sign(engine, broker, staffing('manual'));
     play(engine, broker, 3);
     const own = need(deskOf(broker).brokerage);
-    allBack(eachAndEveryPair(engine, broker, { terms: service({ brokerage: { ...own, ltv: 0.4 } }), linked: service({ linkedDeposits: 24_000_000 }), runoff: act('runoff') }), 'service.order');
+    allBack(eachAndEveryPair(engine, broker, { terms: service({ brokerage: { ...own, ltv: 0.5 } }), linked: service({ linkedDeposits: 24_000_000 }), runoff: act('runoff') }), 'service.order');
   });
   it('accounts delivered to the bank’s own broker-dealer', () => {
     const s = openDealer();
+    sign(engine, s, staffing('manual'));
     openBroker({ supervised: true, policy: brokerage.policy, sweep: need(brokerage.sweep) }, s);
     play(engine, s, 7);
     const delivery = { source: 2, provider: 'outside', authorized: true, release: true, consent: 0.5, portable: 0.8, disputed: 0.25, accepted: true } as const;
     allBack(eachAndEveryPair(engine, s, { delivery: service({ delivery }), offer: offer() }), 'service.order');
   });
   it('swaps: a ticket, a policy or a renewal, a restart, a hand to a partner that carries the renewal, and money', () => {
-    const s = openSwaps(), order = (o: object) => (x: GameState): DecisionPatch => ({ swaps: { id: 1, month: month(x), ...o } as never });
+    const s = openSwaps(), sold = tickets(s).slice(0, 1);
+    sign(derivatives, s, (x) => ({ swaps: { id: 1, month: month(x), tickets: sold } }));
+    play(derivatives, s);
+    const order = (o: object) => (x: GameState): DecisionPatch => ({ swaps: { id: 1, month: month(x), ...o } as never });
     const orders = { tickets: order({ tickets: tickets(s).slice(0, 1) }), renew: order({ renew: { dealer: swap.dealer, expires: 300, accepted: true } }), convert: convert(), offer: offer(), runoff: act('runoff') };
     expect(tickets(s).length).toBeGreaterThan(0);
     const of = eachAndEveryPair(derivatives, s, orders);

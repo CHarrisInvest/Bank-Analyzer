@@ -1,5 +1,5 @@
 /** What the player reads of an order signed for the month about to be played, and of taking it back (`orders` in `ui/businesses.json`). */
-import { businessesUi } from '@denovo/config';
+import { businessesUi, companyName } from '@denovo/config';
 import type { SignedOrder } from '@denovo/sim';
 import { formatMoneyFull, formatPercent } from '@denovo/ui';
 import { lineName } from './screens/businesses/words';
@@ -15,7 +15,7 @@ function kindOf({ key, action, patch }: SignedOrder): string {
 }
 const joined = (parts: readonly string[]): string => (parts.length < 2 ? parts.join('') : `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}`);
 
-/** What the order is about, by name, and what it says. */
+/** What the order is about, by name, and what it says. An outside company may be in the order by its key alone. */
 export function orderText(order: SignedOrder): { readonly about: string; readonly says: string } {
   const { key, action, line, patch } = order;
   const about = line ? lineName(line) : key === 'allocation' ? allocation : boxes;
@@ -26,7 +26,7 @@ export function orderText(order: SignedOrder): { readonly about: string; readonl
     const says = fixed
       .replace('{amount}', formatMoneyFull(cents / 100, { cents: false }))
       .replace('{share}', formatPercent(command?.action === 'offer' ? command.share : 0, { kind: 'ratio', decimals: 0 }))
-      .replace('{counterparty}', handed?.counterparty ?? 'an outside company');
+      .replace('{counterparty}', handed?.counterparty?.replace(/^[a-z].*$/, companyName) ?? 'an outside company');
     return { about, says };
   }
   // A line's own order says what it asks. A desk's standing terms are in it as they stand, whatever else was signed.
