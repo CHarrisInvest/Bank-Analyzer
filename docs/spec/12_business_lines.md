@@ -212,6 +212,10 @@ The provider of the bank's core stops them all, and so does a main office shut b
 processing and sponsor-bank programs keep their own draw. When the provider of the core or the digital
 platform fails, that month is an outage of the processor (ID 40), by its contracts.
 
+**9.34.36, 26 December 2026 (the other banks).** Of the 42 lines thirteen earn at the other banks on five
+businesses their reports show, ten are lending in their loan books, and the rest have no filed evidence and
+stay in their other income (14 §2.2).
+
 ## 5. Add-on trees (examples)
 
 ```

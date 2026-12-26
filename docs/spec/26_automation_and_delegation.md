@@ -96,6 +96,10 @@ is asked of the player in every mode, as its launch, money and exit are.
 every mode. Taking its staffing back by hand starts from the team in force, with those on
 their way (§1).
 
+**9.34.72–73 and 78, 26 December 2026.** So on every line: a desk taken back by hand keeps the people, price, pace,
+hold, fee and review in force at its last close, and an order naming a policy signed in that month is the
+hand's. By a rule a company lets go only as many people as its own cash covers.
+
 **8.10, 17 December 2026.** Every private common instruction,
 including rights, employee or director purchases, holder repurchases
 and cancellations, requires explicit player authorization in every mode.

@@ -1,6 +1,7 @@
 /** Every line of the catalog, each opened as its own worked example opens it: for what holds of all of them alike. No shipped data. */
 import type {createEngine,GameState} from '../src/index';
-import {LINES} from './company-lines';
+import {treasuryModules} from '@denovo/config';
+import {LINES,need} from './company-lines';
 
 type Engine=ReturnType<typeof createEngine>;
 export interface Open {s:GameState;engine:Engine}
@@ -29,8 +30,13 @@ export const DESKS:Record<string,()=>Promise<Open>>={
 };
 /** Lines that sign the same terms as another and meet the same bars, by the line played in their place. */
 export const SAME:Record<string,string>={
- integratedPayables:'treasury',lockbox:'treasury',achOrigin:'treasury',remoteCapture:'treasury',positivePay:'treasury',domesticWire:'treasury',internationalWire:'treasury',reconciliation:'treasury',sweep:'treasury',
+ integratedPayables:'treasury',
  prepaid_payroll:'baas_sponsor',hsa_custodian:'baas_sponsor',servicing:'mortgage',networking:'privateBanking',localAgency:'protection',
- estate:'trust',custody:'trust',institutional:'trust',retirement:'trust',collective:'trust',
+};
+/** Lines that are part of another's desk, by that line: played beside it, since what stops it stops them. */
+export const ADDONS:Record<string,string>={...Object.fromEntries(treasuryModules.map(x=>[x,'treasury'])),estate:'trust',custody:'trust',retirement:'trust',collective:'trust',institutional:'custody'};
+export const withAddons:Record<string,()=>Promise<Open>>={
+ treasury:need(DESKS['treasury']),
+ trust:async()=>{const m=await import('./trust'),s=m.openTrust();for(const x of ['estate','custody','institutional','retirement','collective'])m.attach(s,x);return {s,engine:(await import('./treasury')).engine};},
 };
 export const COMPANIES=LINES.map(x=>x.id);

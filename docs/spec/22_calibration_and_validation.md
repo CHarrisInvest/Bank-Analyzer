@@ -126,6 +126,10 @@ and renewal and check committed continuation. See 8.7.9 for profiles.
 6. Iterate normalization/peer anchoring for failures; widen tolerance for proxy-flagged
    parameters.
 
+The other banks' fee businesses (14 §2.1; 9.34.25) are off in this replay and in every other, which keep the
+filed yield. In games their concentration is read at year 20 of FAILURES-1 to 4: five banks of the group that
+opened at $1B to $3B hold 20% to 33% of its fees, where they held 75% to 83% before (26 December 2026).
+
 ### 3.1 The beta backtest (Phase 5)
 
 As built (Phase 5 stage 3; the owner's rule of 2026-12-07): the banks as the game starts with

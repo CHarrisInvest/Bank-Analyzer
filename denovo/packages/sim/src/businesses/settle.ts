@@ -392,7 +392,10 @@ export interface Purse {/** Over what the bank owes. */cash:number;/** Over the 
 /** The bank's purse at its last close, for the orders of the coming month: income tax that falls due in it goes out before any of them. */
 export function purseOf(c: Catalog, s: Pick<GameState, 'bank' | 'rates' | 'settings' | 'meta'>): Purse {
   const { payable } = s.bank.tax, due = s.meta.monthIndex % MONTHS_PER_QUARTER === 0;
-  return { ...bankFree(c, s, due ? payable : 0), tax: due ? 0 : payable };
+  if (!due) return { ...bankFree(c, s), tax: payable };
+  // Paid out of cash, it leaves the bank that much less in liquid assets, and in the assets its floor is a share of.
+  const { cash, liquid } = bankFree(c, s, payable);
+  return { cash, liquid: liquid - payable * (1 - s.settings.liquidityLimits.liquidity), tax: 0 };
 }
 const NO_CASH = 'Cash reserved or insufficient', FLOOR = 'Bank liquidity floor';
 export function bankFree(c: Catalog, s: Pick<GameState, 'bank' | 'rates' | 'settings'>, tax = 0): { cash: number; liquid: number } {

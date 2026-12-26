@@ -248,7 +248,9 @@ Retain bank risk classes and off-balance equivalents once, exclude internal
 advances, and recompute deductions and the allowance cap under 10 §2.
 Recognized loss and timing assets remain tied to their own returns. Only
 the net recognized amounts reach the group calculation. Current parent
-losses are fully reserved (17 §8).
+losses are fully reserved (17 §8). The group takes off what the bank's own
+ratios add for the debts of companies it owns (10 §3; 9.34.4, 26 December
+2026), which the eliminated balance sheet holds already.
 
 Measure gross outstanding credits, guarantees, asset purchases, affiliate
 securities and derivative credit exposure against bank total capital.
@@ -271,6 +273,12 @@ and platforms is at market terms or better for the bank (9.32.35), never more in
 pays for them, and is eliminated.
 Left unpaid it is a covered credit, inside the limits above and at 130% of that month's
 bills to outside clients. The rest comes off both books in the same month.
+
+**9.34.68–80, 26 December 2026, for every company of the group.** An order for its money is judged as it is signed by
+playing the coming month on a copy, and refused if the batch would not settle whole. An advance costs the rate
+of the day it was signed. A company pays tax only from its cash and owes the rest. What is left when it has
+wound down goes home whole, but while the bank is undercapitalized, the parent in default or restricted, or the
+board against. A restart asks for no opening already paid.
 
 ### 4.5 Governance and posting authority (8.5, 16 December 2026)
 

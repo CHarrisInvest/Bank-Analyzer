@@ -49,6 +49,9 @@ Current tax receivables remain in other assets.
 **9.30.31, 25 December 2026.** Recognized tax credit carryforwards are deducted
 in full with the loss assets, at the bank and in the group.
 
+**9.34.29 and 55, 26 December 2026.** The allowance on loans of the companies the bank owns joins the bank's own
+before the 1.25% limit is applied, a financial subsidiary's left out. In the group every company's does.
+
 ## 3. Risk-weighted assets (standardized approach)
 
 Defaults (config table): cash 0%; U.S. Treasuries 0%; balances at Fed 0%; GSE debt/MBS 20%;
@@ -59,6 +62,13 @@ premises 100%; securitization exposures via simplified SSFA (floor 20%); off-bal
 credit conversion factors (unconditionally cancellable 0%, ≤1y commitments 20%, >1y 50%,
 standby LCs 100% (financial)/50% (performance)); derivative counterparty exposure via simplified
 current exposure method.
+
+**9.34.4 and 19, 26 December 2026.** The bank's books carry a company it owns at its worth. For the ratios what
+that company owes others, and the allowance on its loans, are added back, so that all it holds is weighed as
+the bank's own; an advance of the bank's is counted once. A financial subsidiary is deducted at its worth, and
+only what it lacks below nothing is added. What they owe,
+without the allowance, joins the average assets of the leverage ratio close by close and the assets of the
+tangible equity ratio (§4; 9.34.54). The group's ratios already hold it.
 
 ## 4. Ratios, PCA, buffers, and CBLR
 
