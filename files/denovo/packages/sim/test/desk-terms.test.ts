@@ -45,9 +45,9 @@ describe('the orders open to a business', () => {
     ['withdrawn', last, { status: 'cancelled' }, []],
     ['a purchase nobody closes', last, { status: 'marketplace' }, ['cancel']],
     ['approved and not set up', unpaid, {}, ['runoff']],
-    ['at work', swaps, {}, ['runoff', 'convert', 'offer']],
-    ['stopped, and what stopped it cleared', swaps, { status: 'suspended' }, ['restart', 'runoff', 'offer']],
-    ['winding down', swaps, { status: 'runoff' }, ['offer']],
+    ['at work with no customer yet', swaps, {}, ['runoff', 'convert']],
+    ['stopped, and what stopped it cleared', swaps, { status: 'suspended' }, ['restart', 'runoff']],
+    ['winding down', swaps, { status: 'runoff' }, []],
     ['with an order signed already', swaps, { pending: 'runoff' }, []],
   ])('are, for one %s', (_, id, change, open) => {
     const copy = at(id, change), before = engine.hash(copy);
@@ -147,6 +147,20 @@ describe('one change made to several businesses', () => {
     expect(engine.submitDecisions(s, need(engine.changeTerms(s, [id], { mode: 'delegated', growth: { to: 12 } }).patch)).ok).toBe(true);
     s.enforcement.held = 'growth' as unknown as typeof s.enforcement.held;
     expect(termsOf(engine, s, id)).toMatchObject({ set: { growth: 12 }, inForce: { growth: 0 } });
+  });
+});
+
+describe('a price asked for a business', () => {
+  it('may be asked once a month of one with customers, at work or winding down', async () => {
+    const { s, engine } = await need(DESKS['treasury'])();
+    for (let k = 0; k < 3; k++) engine.advanceMonth(s);
+    const id = need(s.businesses.cases[0]).id;
+    expect(openTo(engine, s, id)).toEqual(['runoff', 'convert', 'offer']);
+    expect(engine.submitDecisions(s, orderOf(engine, s, id, 'offer')).ok).toBe(true);
+    expect(whyOf(engine, s, id, 'offer')).toBe('A price has been asked for it this month already.');
+    expect(engine.submitDecisions(s, orderOf(engine, s, id, 'runoff')).ok).toBe(true);
+    engine.advanceMonth(s);
+    expect(openTo(engine, s, id)).toEqual(['offer']);
   });
 });
 

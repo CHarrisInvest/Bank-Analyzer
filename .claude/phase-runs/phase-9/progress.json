@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1232,
+  "sequence": 1233,
   "lock": {
     "id": "130ab93b2f18ab1f2b197e96e46d66fd035fe32b57210bdb3a0eebb4c19bdb4f",
     "started": "2026-12-26T06:13:20.031Z",
-    "heartbeat": "2026-12-26T11:55:19.239Z"
+    "heartbeat": "2026-12-26T11:55:34.745Z"
   },
   "base": "a6495dfd7da819d6c1111b7294f601475a7d0639",
-  "candidate": "604b131350481a948a52cc9b5e98323b3454d974",
+  "candidate": "c66957470fae43ce30ad377b9da39a95d0837fdb",
   "files": [
     {
       "path": "denovo/apps/web/e2e/business-saves.ts",
@@ -693,9 +693,9 @@
     {
       "path": "denovo/packages/sim/test/desk-terms.test.ts",
       "mode": "100644",
-      "blob": "e0ba0885bc016b946a9f1cf829b850ea63159e18",
-      "bytes": 11241,
-      "sha256": "dfe015a85deb8a2892d254b2a7ad0536e264277312dcb8d77d2ea42f58889fd6"
+      "blob": "a0220e308c37328863501211236731cf9b267c4f",
+      "bytes": 11985,
+      "sha256": "7280b4fcbae3a631706ce9a286e3b1d32e94230c76f9820c4d2ba2aec6c2ddb6"
     },
     {
       "path": "denovo/packages/sim/test/insurer-outlook.test.ts",
@@ -7266,6 +7266,13 @@
       "sha256": "3140e9a1c2f0e409d293478477a2c91bcb0eb00cd99dd72a20171aba4c968794"
     },
     {
+      "path": "s35-B2b-suite.txt",
+      "mode": "100644",
+      "blob": "853229b0bfbc2bbe952af8c47b5e89e47ba29bbf",
+      "bytes": 2604,
+      "sha256": "8525b229de69763aac1068d3cb65ec8efba2d7b95349a717874bda36c273f39a"
+    },
+    {
       "path": "s35-brief-A1.md",
       "mode": "100644",
       "blob": "9f47a92a2890bcc3bbd260cd7a0b445c4617a6a3",
@@ -7652,6 +7659,13 @@
         "result": "passed",
         "exit": 0,
         "evidence": "s35-B2a-suite.txt"
+      },
+      {
+        "id": "s35-suite-B2b",
+        "command": "The suite on GitHub, run 51943154003, units A1 to B2b (the withdrawal before its mending)",
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s35-B2b-suite.txt"
       }
     ],
     "decisions": [
@@ -7659,7 +7673,8 @@
       "26 December 2026, coordinator: in run 51912224250 all 5,624 unit and 92 browser tests passed; three examples (wealth, trust, dealer) print the whole business view and so show its new part 'standing', and nothing else differs. From now on the comparison passes a new key only if it is named by hand in the suite's newkeys.txt; anything changed or lost still fails.",
       "26 December 2026, coordinator: in run 51921165946 (unit A2) all 5,950 unit tests, 94 browser tests and 45 examples passed; the one mark was two tests of business-words.test.ts sharing a name. A2's builder gave the second its own name, both examples and every assertion kept (263 of 263, no name repeated); the run of unit B1 proves it.",
       "26 December 2026, coordinator: unit B2 is built in two halves by two fresh builders, for its size: B2a the withdrawal of an order signed this month (engine, change list, business page) with an early review of its own, then B2b the launch in steps with the proposed terms. Checklist rows B2.1 and B2.2 are unchanged.",
-      "26 December 2026, coordinator: B2a handed in at CHECKPOINT. A signed order is withdrawn exactly wherever the saved state proves what stood before; five kinds (treasury client terms and a transfer after them, boxes of an office that had some, a price asked over an older one, some service-desk terms) are refused with the reason. Question put to the owner without holding up the work: keep the old value as a row of state.changes until the month locks (recommended), keep it in the save's header, or leave the refusals. To be settled before the commit of parts A to D."
+      "26 December 2026, coordinator: B2a handed in at CHECKPOINT. A signed order is withdrawn exactly wherever the saved state proves what stood before; five kinds (treasury client terms and a transfer after them, boxes of an office that had some, a price asked over an older one, some service-desk terms) are refused with the reason. Question put to the owner without holding up the work: keep the old value as a row of state.changes until the month locks (recommended), keep it in the save's header, or leave the refusals. To be settled before the commit of parts A to D.",
+      "26 December 2026, coordinator: second question to the owner: should the launch form refuse less than the usual cost and show what the player cannot decide (customers who follow, lost or in dispute) as facts (recommended; the form alone, no rule of the game), or keep the schema's wide bounds. To be settled before the commit of parts A to D."
     ],
     "assumptions": [],
     "reviewFindings": [
@@ -7679,8 +7694,8 @@
     "ciCheck": null,
     "nextAction": "Unit B2 built (B2a the withdrawal, being mended after its early review in side copy review-b2a; B2b the launch). Build B3 from s35-brief-B3.md; land review-b2a when its builder is ready, then recheck by the reviewer"
   },
-  "parent": "f4ee7fac5298c3862d4d0ec14a60268418ec195c",
+  "parent": "eebc521781632a4359b630c9be5bf7e27a21bd7d",
   "event": "save",
-  "nonce": "df8a7bac-b4da-401e-8077-494faae3a97c",
-  "recordedAt": "2026-12-26T11:55:19.239Z"
+  "nonce": "b5ea40ef-d5bb-4ab8-9d22-699a2095260d",
+  "recordedAt": "2026-12-26T11:55:34.745Z"
 }
