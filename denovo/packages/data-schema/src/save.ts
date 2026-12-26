@@ -11,7 +11,8 @@ const identitySchema = z.strictObject({
 export type SaveIdentity = z.infer<typeof identitySchema>;
 
 /** Layout 115 adds data processing for other banks: contracts, conversions, people, platform steps, bills, deposits held and the bank’s charge by close. No account is new. */
-export const SAVE_VERSION = 116;
+/** Layout 117 (2026-12-26, Stage 34) adds the interest that loans behind have missed, what of a home construction loan is still to be drawn, and what companies the bank owns owe. No account is new. */
+export const SAVE_VERSION = 117;
 export const SAVE_FORMAT = 'denovo-save';
 
 /**

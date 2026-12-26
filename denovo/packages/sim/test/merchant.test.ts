@@ -76,7 +76,9 @@ it('holds the full failed settlement until an exact reconciliation and a separat
   const s=adverseOpening('ACQUIRE-2162');
   play(s,13);
   const held=merchant(s).restricted;
-  expect(held).toBe(322270861);
+  // 2026-12-25, Stage 34, repairs 1 and 2 (the reserve on loans one payment behind, all the interest a borrower owes): was 322270861; with repair 1 alone
+  // 322270527.
+  expect(held).toBe(322270630);
   expect(merchant(s)).toMatchObject({volume:0,paid:0,input:{provider:true}});
   expect(s.businesses.cases[0]?.status).toBe('suspended');
   expect(engine.submitDecisions(s,command(s,'restart')).ok).toBe(false);
@@ -95,10 +97,12 @@ it('holds the full failed settlement until an exact reconciliation and a separat
 it('settles an adjudicated charge after transfer, receives the estate once, then discharges',()=>{
   const r=installation('own',true,true);
   const tape=r.months.map(m=>need(m.h.merchant));
-  expect(tape[12]?.defaulted).toBe(98453009);
-  expect(tape[14]?.loss).toBe(15260217);
+  // 2026-12-25, Stage 34, repairs 1 and 2 (the reserve on loans one payment behind, all the interest a borrower owes): was 98453009, 15260217, 3052043;
+  // with repair 1 alone 98452960, 15260209, 3052042.
+  expect(tape[12]?.defaulted).toBe(98453052);
+  expect(tape[14]?.loss).toBe(15260223);
   expect(tape[14]?.outstanding).toBe(true);
-  expect(tape.reduce((v,x)=>v+x.recovered,0)).toBe(3052043);
+  expect(tape.reduce((v,x)=>v+x.recovered,0)).toBe(3052045);
   expect(tape.at(-1)?.outstanding).toBe(false);
   expect(r.events.filter(e=>e.message.includes('duties discharged'))).toHaveLength(1);
 });
@@ -205,11 +209,13 @@ it('retains obligations during simultaneous interruption, runoff and delayed def
   sign(s,command(s,'runoff'));
   s.incidents.tail=2;play(s,2);
   expect(merchant(s).carry.held).toBe(true);
+  // 2026-12-25, Stage 34, repairs 1 and 2 (the reserve on loans one payment behind, all the interest a borrower owes): was 15260217; with repair 1 alone
+  // 15260209.
   expect(merchant(s).loss).toBe(0);
   expect(merchant(s).restricted).toBeGreaterThan(0);
   order(s,{action:'reconcile',processor:'atlas',verified:true,held:merchant(s).restricted});
   play(s);
-  expect(merchant(s).loss).toBe(15260217);
+  expect(merchant(s).loss).toBe(15260223);
   engine.load(engine.save(s));
 });
 

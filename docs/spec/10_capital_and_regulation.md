@@ -60,6 +60,12 @@ credit conversion factors (unconditionally cancellable 0%, ≤1y commitments 20%
 standby LCs 100% (financial)/50% (performance)); derivative counterparty exposure via simplified
 current exposure method.
 
+**9.34.4 and 19, 26 December 2026.** The bank's books carry a company it owns at its worth. For the ratios what
+that company owes others, and the allowance on its loans, are added back, so that all it holds is weighed as
+the bank's own; an advance of the bank's is counted once. A financial subsidiary is deducted at its worth, and
+only what it lacks below nothing is added. The same sum, close by close, joins the average assets of the
+leverage ratio (§4). The group's ratios already hold it.
+
 ## 4. Ratios, PCA, buffers, and CBLR
 
 ### 4.1 Prompt corrective action (bank level)

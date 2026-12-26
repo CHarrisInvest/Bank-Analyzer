@@ -82,7 +82,7 @@ export function followedReceipts(c: Catalog, s: Pick<GameState, 'bank' | 'indust
       repay(part(e.before));
       if (e.kind === 'cured') {
         const months = Number(e.months);
-        caughtUp += roundHalfAway(left * Number(e.monthly) * months);
+        caughtUp += roundHalfAway(left * (Number(e.interest) / e.before));
         catchFee += roundHalfAway(left * months / MONTHS_PER_YEAR * fee);
         continue;
       }

@@ -175,6 +175,8 @@ function follow(x: Path, terms: Float64Array, stage?: number) {
   const { [p]: reaches = 1 } = m.reaches, { [p]: lateShare = 0 } = m.late, { [p]: lateCure = 0 } = m.lateCure;
   const { [p]: roll60 = 0 } = m.roll60, { [p]: cure60 = 0 } = m.cure60, { [p]: roll90 = 0 } = m.roll90, { [p]: cure90 = 0 } = m.cure90;
   const { [p]: selling = 0 } = m.liquidationRate;
+  // What each stage has missed, in months of a dollar's interest: it moves with its loans, and is all paid on a cure. Sold while behind, they had missed the least their stage takes.
+  let [owed30, owed60, owed90] = [0, days60, days90 * 2];
   const behind = () => missed + troubled + days60 + days90 + liquidation;
   const written = m.collections[p] !== 1 && selling < 1;
   let total = 1, opened = 1, scheduled = 0, prepaid = 0, off = 0, lost = 0, collected = 0, caught = 0, paying = 1 - behind();
@@ -202,6 +204,9 @@ function follow(x: Path, terms: Float64Array, stage?: number) {
       days60 *= keep;
       days90 *= keep;
       liquidation *= keep;
+      owed30 *= keep;
+      owed60 *= keep;
+      owed90 *= keep;
     }
     const performing = Math.max(0, total - behind());
     collected = liquidation * selling;
@@ -212,9 +217,17 @@ function follow(x: Path, terms: Float64Array, stage?: number) {
     else collected += off - lost;
     const back90 = Math.min(days90 - off, days90 * cure90);
     const on = days60 * roll60, back60 = Math.min(days60 - on, days60 * cure60), back30 = missed * lateCure;
+    if (!filed) {
+      // Another month missed by all that opened it behind, then what leaves each stage takes its part.
+      const [all30, all60, all90] = [owed30 + missed, owed60 + days60, owed90 + days90];
+      const [rate30, rate60, rate90] = [missed > 0 ? all30 / missed : 0, days60 > 0 ? all60 / days60 : 0, days90 > 0 ? all90 / days90 : 0];
+      caught = back90 * rate90 + back60 * rate60 + back30 * rate30;
+      owed90 = all90 - (off + back90) * rate90 + on * rate60;
+      owed60 = all60 - (on + back60) * rate60 + troubled;
+      owed30 = all30 - back30 * rate30;
+    }
     days90 += on - off - back90;
     days60 += troubled - on - back60;
-    caught = back90 * 3 + back60 * 2 + back30;
     troubled = Math.min(performing, performing * Number(x.defaults[i]) / reaches);
     missed += (performing - troubled) * lateShare - back30;
     total = Math.max(0, total - lost - collected);

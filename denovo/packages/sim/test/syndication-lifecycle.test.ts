@@ -603,7 +603,12 @@ describe('leaving the desk (C6)', () => {
     expect(v.sale).toMatchObject({ buyer: null, proceeds: 0, offer: { askingCents: 50_000_000 } });
     expect(v.sale.indication).toBeGreaterThan(0);
     // Marked down in a strained market by the config's cycle discount.
-    expect(v.sale.adverse).toBe(Math.round(v.sale.indication * (1 - c.config.profit.cycleDiscount)));
+    // 2026-12-26, Stage 34 (the owner): was the rounded indication marked down and rounded again, to the cent. The engine marks down the exact price and
+    // rounds once, so the two may differ by half a cent and by the discounted half cent of the indication: 0.85 at a discount of 0.3. Repair 2 (a borrower
+    // who catches up pays all the interest missed) moved the price to where they do, 7300685 against 7300686.
+    const kept = 1 - c.config.profit.cycleDiscount;
+    expect(Number.isSafeInteger(v.sale.adverse)).toBe(true);
+    expect(Math.abs(v.sale.adverse - v.sale.indication * kept)).toBeLessThanOrEqual(0.5 + 0.5 * kept + 1e-6);
     expect(v.quality).toBe(1);
     expect(v.obligations).toEqual({ credits: 1, stock: last(s).stock, retained: last(s).retained });
     // Months later nothing has been received for it.
