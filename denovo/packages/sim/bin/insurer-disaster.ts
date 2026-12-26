@@ -7,7 +7,7 @@ import {exposure} from '../src/businesses/powers';
 import {studyYield} from '../src/businesses/insurer-economics';
 import type {Work} from '../src/businesses/insurer-policies';
 import {consensusPath} from '../src/macro/outlook';
-import {need,wouldShare} from './capital-markets';
+import {commonShare,need} from './capital-markets';
 import {child,desk,last,line,route,terms} from './insurer';
 import {marketAssets,marketBench,stormAssets} from './insurer-market';
 import {agree,base,CASES,groupOf,inShort,policy,sweep,tally} from './insurer-study';
@@ -54,8 +54,7 @@ export function followedPolicies(){
  return {rows:rows.map(h=>h.work?earned(h.work):0),study:rows.map((_,m)=>rows.slice(0,m+1).reduce((n,h,i)=>n+(h.work?(h.work.renewed+h.work.won)/200_000*(u.flow[m-i]??0):0),0))};
 }
 /**
- * What a month's shared costs of the bank would be to an insurer at work: the accounts charge it nothing (`allocate`,
- * 9.28.39), and by the drivers of the bank's own lines it would carry this. The company is of the base case's size, run by
+ * What an insurer at work carries of the bank's common costs a month, as the accounts charge its line (`allocate`). The company is of the base case's size, run by
  * hand at standard rates beside the example's bank, in a market with agencies enough for its two teams and no storm. The
  * months are the first twelve closes in a row with nine tenths of what its teams can look after in force, and it is open in all of them.
  */
@@ -70,7 +69,7 @@ export function carried(){
  }
  const months=desk(s).history.slice(-12);
  if(months.length<12||months.some(h=>h.reason||h.stock<full))throw Error('Not a company at work');
- return {...wouldShare(b as never,s,'insurer'),from:need(months[0]).month,premium:months.map(h=>h.work?.force??0)};
+ return {...commonShare(b as never,s,'insurer'),from:need(months[0]).month,premium:months.map(h=>h.work?.force??0)};
 }
 /** The study on its own costs and with the bank's shared costs as either method would divide them. */
 export function study(shared:ReturnType<typeof carried>){
@@ -85,8 +84,8 @@ export function study(shared:ReturnType<typeof carried>){
  const first=bankConfig.insurer.license.surplus+exposure(route),equity=first/bankConfig.governance.costLimit;
  let small=1e9*100/4;
  while(agree(c,groupOf(c,small,rest(0)),yearly,base).z.funded===null&&small<1e13)small+=1e9;
- return {yield:yearly,basis:'The management accounts charge an insurer none of the bank’s common costs. The other two bases are what it would carry if its own people and work weighed them, as those of the broker-dealer of catalog 27 do: the average of twelve months of a company with both teams nine tenths full or more.',measured:{from:shared.from,premium:shared.premium},
-  ownCosts:on(0),wouldCarryByRevenue:on(shared.revenue),wouldCarryByRiskWeight:on(shared.rwa),smallest:{firstPayment:first,equityToForm:equity,assetsThatFundTheBaseCase:small}};
+ return {yield:yearly,basis:'The management accounts charge the insurer’s line at the bank its share of the bank’s common costs, by the company’s own people and work: the average of twelve months of a company with both teams nine tenths full or more.',measured:{from:shared.from,premium:shared.premium},
+  ownCosts:on(0),sharedByRevenue:on(shared.revenue),sharedByRiskWeight:on(shared.rwa),smallest:{firstPayment:first,equityToForm:equity,assetsThatFundTheBaseCase:small}};
 }
 export function example(){
  const bare=throughStorms(false),covered=throughStorms(true),out=({s:_s,b:_b,...x}:typeof bare)=>x;

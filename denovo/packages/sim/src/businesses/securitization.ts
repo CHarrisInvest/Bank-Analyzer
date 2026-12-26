@@ -1,4 +1,5 @@
 import { interrupted } from '../shocks/interrupted';
+import {takenBack} from './who-decides';
 import {totalDeposits} from '../bank/measures';
 import {serviceTrust,type Rights} from './trust-service';
 import {absOrder,absPolicy,poolOrder,type AbsOrder,type BusinessCase,type PoolOrder} from '@denovo/config';
@@ -40,6 +41,24 @@ export function trustDesk(b:BusinessCase,paid:number,mode:Desk['policy']['mode']
  if(!b.terms.arranger)throw Error('Missing trust mandate');
  return {id:b.id,paid,expires:b.terms.arranger.expires,seats:0,policy:{mode,review:true,utilization:1,override:false},deals:[],history:[]};
 }
+/** How much of its team's room the office may fill: by hand the player's share; by a rule never over the house's once a deal has gone wrong or a department head decides. */
+const paceOf=(c:Catalog,p:Desk['policy'],adverse:boolean)=>p.mode==='manual'||p.override?p.utilization:Math.min(p.utilization,p.mode==='delegated'||adverse?c.config.securitization.limit:1);
+/** Its terms once `mode` decides (`who-decides.ts`). Taken back by hand it keeps the pace and the review in force. */
+export function handedTo(c:Catalog,_s:unknown,d:Pick<Desk,'policy'|'history'>,mode:Desk['policy']['mode'],terms?:Desk['policy']):Desk['policy']{
+ const h=d.history.at(-1),was=terms??(h?{...h.policy,override:false}:d.policy);
+ if(!h||mode!=='manual'||was.mode==='manual')return {...was,mode};
+ const prior=d.history.at(-2),adverse=h.receipts.some(r=>r.opening.pool.grade!=='AAA')||!!prior?.failed;
+ return {...was,mode,utilization:h.policy.override?was.utilization:paceOf(c,{...was,mode:h.policy.mode},adverse),review:was.review||h.policy.mode==='delegated'&&!h.policy.override};
+}
+/** What the coming month runs on: the order signed for it, as the hand has it where staffing was taken back this month, or its standing terms. */
+const signedTerms=(c:Catalog,s:GameState,d:Desk)=>{const p=d.pending?.policy;return !p?d.policy:p.mode!=='manual'&&takenBack(s)?handedTo(c,s,d,'manual',p):p;};
+/** What stops its intake at the lock: no review, weak compliance, a bill unpaid or an incident. */
+const findingOf=(c:Catalog,s:GameState,d:Desk,p:Desk['policy'])=>!(p.mode==='delegated'&&!p.override||p.review)||!(s.compliance.strength.length&&s.compliance.strength.every(x=>x>=c.config.service.compliance))||!!d.history.at(-1)?.unpaid||interrupted(s, d.id);
+/** The same asked as an order is signed, with what is signed beside it. */
+export function wouldStop(c:Catalog,s:GameState,id:number){
+ const d=s.entityBooks?.trusts?.find(x=>x.id===id);
+ return !!d&&d.completed===undefined&&(findingOf(c,s,d,signedTerms(c,s,d))||s.meta.monthIndex>=(d.pending?.renew?.expires??d.expires));
+}
 export function submitTrust(c:Catalog,s:GameState,order:AbsOrder):ValidationResult|null{
  const reject:ValidationResult={ok:false,issues:[{control:'securitization',code:'notAllowed'}]};
  const parsed=absOrder.safeParse(order);
@@ -49,7 +68,7 @@ export function submitTrust(c:Catalog,s:GameState,order:AbsOrder):ValidationResu
  if(o.successor){
   if(!d.exit||d.successor||!d.deals.length||d.deals.some(x=>x.pool.late&&!o.successor?.acceptsArrears))return reject;
  }else if(o.renew){
-  if(d.exit||o.renew.expires<=Math.max(o.month,d.expires)||o.renew.trustee!==b.terms.arranger.trustee)return reject;
+  if(d.exit||badRenewal(b.terms.arranger.trustee,o,d.expires))return reject;
  }else if(d.exit||o.issue&&b.status!=='effective')return reject;
  if(o.issue){
   const tape=assemble(c,s,o.issue);
@@ -60,6 +79,8 @@ export function submitTrust(c:Catalog,s:GameState,order:AbsOrder):ValidationResu
  s.entityBooks={...s.entityBooks,trusts:s.entityBooks.trusts.map(x=>x===d?{...d,pending:o}:x)};
  return null;
 }
+/** A renewal is by the trustee the mandate names, and to a later date than the one in force. */
+const badRenewal=(trustee:string,o:AbsOrder,expires:number)=>!!o.renew&&(o.renew.trustee!==trustee||o.renew.expires<=Math.max(o.month,expires));
 function contract(s:GameState,d:Desk){
  const b=s.businesses.cases.find(b=>b.id===d.id);
  if(!b?.terms.arranger)throw Error('Missing trust authority');
@@ -74,23 +95,21 @@ export function lockTrusts(c:Catalog,s:GameState){
   if(o?.policy)d.policy=o.policy;
   if(o?.renew)d.expires=o.renew.expires;
   if(o?.successor)d.successor=o.successor.name;
-  const {mode,utilization,override}=d.policy;
+  const {mode,override}=d.policy;
   if(!d.seats&&b.status==='effective'&&!decisionsOf(s).staffing.hiringFreeze){
    d.hire??=month+(r.mode==='partner'?0:c.config.staffing.hiring.producerMonths);
    if(month>=d.hire)d.seats='producers' in r?r.producers:1;
   }
   const review=mode==='delegated'&&!override||d.policy.review;
-  const oversight=s.compliance.strength.length&&s.compliance.strength.every(x=>x>=c.config.service.compliance);
-  const finding=!review||!oversight||!!prior?.unpaid||interrupted(s, d.id);
+  const finding=findingOf(c,s,d,d.policy);
   if((finding||month>=d.expires)&&b.status==='effective'){
    b.status='suspended';log(s,b,'Trust intake suspended. Remedy monitoring or renew the mandate and restart explicitly.',true);
   }
   const ramp='rampMonths' in r?Math.min(1,(month-d.paid)/r.rampMonths):1;
   const tech=Number(technologyEffects(c,s.technology).lenders[Number(c.loanFamily[c.loans.findIndex(l=>l.id==='auto_direct')])]);
   const physical=Math.floor(d.seats*q.capacity*tech*ramp);
-  const automatic=mode!=='manual'&&!override;
   const adverse=d.deals.some(x=>x.pool.grade!=='AAA')||!!prior?.failed;
-  const pace=automatic?Math.min(utilization,mode==='delegated'||adverse?q.limit:1):utilization;
+  const pace=paceOf(c,d.policy,adverse);
   const reason=b.status!=='effective'?b.status:!t.accepted||!t.approved?'External approval':
    !d.seats?'Hiring':s.runs.player.months?'Funding interruption':!s.bank.capital?.wellCapitalized?'Capital':'';
   const capacity=reason?0:Math.floor(physical*pace);
@@ -376,7 +395,7 @@ export function invalidTrusts(c:Catalog,s:GameState,packet:boolean,tick:boolean)
   const b=contract(s,d),t=need(b.terms.arranger);
   if(!t.accepted||!t.approved||b.effective===null||d.paid<=b.effective||d.paid>=next||!absPolicy.safeParse(d.policy).success||
     (b.status==='runoff')!==(d.exit!==undefined)||d.completed!==undefined&&(!d.exit||d.completed<d.exit||d.completed>=next||d.deals.length)||
-    d.pending&&(!absOrder.safeParse(d.pending).success||d.pending.id!==d.id||d.pending.month!==next||
+    d.pending&&(!absOrder.safeParse(d.pending).success||d.pending.id!==d.id||d.pending.month!==next||badRenewal(t.trustee,d.pending,d.expires)||
      d.pending.issue&&(d.pending.issue.trustee!==t.trustee||!assemble(c,s,d.pending.issue)||b.status!=='effective'))||
     !packet&&d.history.length!==(d.completed??next-1)-d.paid)return true;
   let prior:Deal[]|undefined=packet||tick?undefined:[];
@@ -386,7 +405,7 @@ export function invalidTrusts(c:Catalog,s:GameState,packet:boolean,tick:boolean)
    if(m!==(d.completed??next-1)+i+1-closes.length||h.capacity<0||h.capacity>h.physical||
       h.order&&(!absOrder.safeParse(h.order).success||h.order.id!==d.id||h.order.month!==m)||
       (prev||m===d.paid+1)&&(h.unpaid!==(prev?.unpaid??0)+h.cost-h.paid||
-      h.expires!==(h.order?.renew?.expires??prev?.expires??t.expires)||h.successor!==(h.order?.successor?.name??prev?.successor??'')))return true;
+      h.order&&badRenewal(t.trustee,h.order,prev?.expires??t.expires)||h.expires!==(h.order?.renew?.expires??prev?.expires??t.expires)||h.successor!==(h.order?.successor?.name??prev?.successor??'')))return true;
    if(h.order?.successor&&(d.exit===undefined||d.exit>=m||prev?.successor||!h.receipts.length||
       h.receipts.some(r=>r.opening.pool.late&&!h.order?.successor?.acceptsArrears)))return true;
    const review=h.policy.mode==='delegated'&&!h.policy.override||h.policy.review;

@@ -84,9 +84,10 @@ for(const [name,t,over] of [['the bank’s corporation',sub,false],['the holding
    const promised=book.reduce((n,x)=>n+x.amount-x.funded,0),pays=d&&!out_?Math.max(0,promised+(d.history.at(-1)?.unpaid??0)-free+2*(1980000+150000+100000+5000*book.length)):0;
    const within=(n:number)=>t===company||room>=Math.max(0,worth+n,held)-Math.max(0,worth,held)||worth+n<=held,capital=(n:number)=>n<=lacks||!out_&&(n<=pays||within(n));
    if(pays)expect(lacks,state).toBe(pays);
+   // 2026-12-25, Stage 34 (U4): what is signed is what settles. An advance past its collateral is refused as it is signed; until then it was accepted and refused at 11a.
    const orders:[string,EntityOrder['action'],number,boolean][]=[
     ['a cent','capitalize',1,capital(1)],['what is lacking','capitalize',lacks,lacks>0],['a cent over it','capitalize',lacks+1,capital(lacks+1)],['what pays its bills and draws','capitalize',pays,pays>0],['a cent over that','capitalize',pays+1,capital(pays+1)],['a large sum','capitalize',LARGE,capital(LARGE)],
-    ['a small advance','advance',2000000,['formed','working'].includes(state)&&within(2000000)],['an advance on all its cash','advance',Math.max(1,free),['formed','working'].includes(state)&&within(Math.max(1,free))],
+    ['a small advance','advance',2000000,['formed','working'].includes(state)&&within(2000000)],['an advance on all its cash','advance',Math.max(1,free),false],
     ['a dividend of a cent','distribute',1,state==='closed'],['all it has','distribute',Math.max(1,free),state==='closed'],['a cent more than it has','distribute',Math.max(1,free)+1,false]];
    for(const [what,action,amount,allowed] of orders){
     if(!amount)continue;
@@ -95,15 +96,6 @@ for(const [name,t,over] of [['the bank’s corporation',sub,false],['the holding
     expect(ok,label).toBe(allowed);
     if(!ok)continue;
     play(x);
-    if(what==='an advance on all its cash'){
-     // As in every line, what secures an advance is measured as it settles: it is refused then, the player is told, and the books are those of a game that never asked.
-     const never=e.load(bytes);play(never);
-     expect(child(x).history.at(-1)?.order,label).toBeNull();
-     expect(x.businesses.events.at(-1)?.message,label).toContain('Reg W');
-     const books=(g:GameState)=>[child(g).ledger.balances,child(g).tax,g.bank.ledger.balances,g.organization.parent?.ledger.balances,g.entityBooks?.communities?.map(d=>d.history.at(-1)?.book),g.organization.parent?.affiliates];
-     expect(books(x),label).toEqual(books(never));
-     continue;
-    }
     expect(child(x).history.at(-1)?.order,label+' '+x.businesses.events.at(-1)?.message).toMatchObject({action,amount});
     // Over its limit the bank takes nothing new by it, and no draw or bill is counted against it.
     if(tight)expect(last(x,at).deals).toEqual([]);

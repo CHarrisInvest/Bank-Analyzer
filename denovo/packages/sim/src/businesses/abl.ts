@@ -22,6 +22,8 @@ interface Facility {
   id: number; borrower: string; pledge: string; expires: number; limit: number; spread: number;
   ar: number[]; inventory: number; mark: number; defect: string; certificate: number; audited: number;
   funded: number; pending: number; deferred: number; late: number; deficiency: number; arrears: number;
+  /** Interest missed since the file stopped accruing, in cents. No asset: it is income when the borrower catches up, and never if the file fails. */
+  missed?: number;
   opened: number; material: boolean; watch: boolean;
   failedAt?: number; estate: number; releaseAt?: number;
   verificationAt?: number; cureAt?: number; proceedsAt?: number; proceeds?: number;
@@ -250,7 +252,7 @@ export function clearAbl(c: Catalog, b: BusinessCase, a: Plan, old: Book, input:
     }
     if (failure) {
       delete f.cureAt;
-      f.failedAt = month; f.estate = f.funded; charged += f.funded; f.funded = 0; f.arrears = 0;
+      f.failedAt = month; f.estate = f.funded; charged += f.funded; f.funded = 0; f.arrears = 0; delete f.missed;
       yieldFee = f.deferred; f.deferred = 0;
     }
     if (f.failedAt !== undefined) {
@@ -294,9 +296,13 @@ export function clearAbl(c: Catalog, b: BusinessCase, a: Plan, old: Book, input:
         performing += f.funded;
         yieldFee = Math.min(f.deferred, round(f.deferred / Math.max(1, f.expires - month)));
       }
-      if (!accrues) f.arrears = 0;
+      if (!accrues) {
+        // What was accrued comes off income, and joins what the borrower still has to pay before the file is current.
+        f.missed = (f.missed ?? 0) + f.arrears + round(f.funded * rate / 12);
+        f.arrears = 0;
+      }
       if (!held && !f.late && f.cureAt === undefined) {
-        coupon = f.arrears; f.arrears = 0;
+        coupon = f.arrears + (f.missed ?? 0); f.arrears = 0; delete f.missed;
         receipt = !live ? f.funded : Math.min(f.funded, Math.max(collected, curing ? f.funded - pool.available : 0));
         if (!live) refinanced += round(receipt * p.term.refinancedShare);
         f.funded -= receipt;

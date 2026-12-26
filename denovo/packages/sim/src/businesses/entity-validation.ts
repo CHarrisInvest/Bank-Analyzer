@@ -273,11 +273,13 @@ export function entityProblem(c: Catalog, s: GameState, packet = false, tick = f
     for (let m = tick ? next - 1 : Math.max(x.since, l.firstPeriod); m < next; m++) {
       const row = details(x, m);
       const o = row.order;
-      if (row.late !== undefined && !b.terms.insurer && !b.terms.community && !b.terms.titleCompany && !b.terms.dataServices) return invalid;
-      if (b.terms.community && x.history.some((h) => h.period === m - 1)) {
+      // The three lines left out here have their own check of the same (`invalidTax`).
+      if (!b.terms.insurer && !b.terms.titleCompany && !b.terms.dataServices && x.history.some((h) => h.period === m - 1)) {
         // Its tax waits only for cash: what was due is paid or waits, and it waits only where it took the last cent there was, before any money its owner then brought.
+        // Dealers and investors settle with an office for swaps or securities after that, in the same month.
+        const after = !!b.terms.swap || !!b.terms.arranger;
         const due = taxDue(x, m), { federal, state } = row.late ?? { federal: 0, state: 0 }, end = Number(periodRecord(l, m).closing[at(roles.cash)]);
-        if (federal < 0 || state < 0 || row.settlement.federal.paid + federal !== due.federal || row.settlement.state.paid + state !== due.state || row.late && (!(federal + state > 0) || end > (o?.action === 'capitalize' || o?.action === 'advance' ? o.amount : 0)))
+        if (federal < 0 || state < 0 || row.settlement.federal.paid + federal !== due.federal || row.settlement.state.paid + state !== due.state || row.late && (!(federal + state > 0) || !after && end > (o?.action === 'capitalize' || o?.action === 'advance' ? o.amount : 0)))
           return invalid;
       }
       if (o) {
@@ -400,8 +402,9 @@ export function entityProblem(c: Catalog, s: GameState, packet = false, tick = f
         continue;
       }
       const amount = row.order.amount;
-      // Tax it still owed as it borrowed was kept out of the pledge: the last close's, until a quarter's settlement pays it.
-      const owed = m % 3 === 0 ? 0 : (x.history.find((h) => h.period === m - 1)?.tax.payable ?? 0);
+      // Tax it still owed as it borrowed was kept out of the pledge: the last close's, less what the month had paid of it by then.
+      const { federal, state } = row.settlement, before = x.history.find((h) => h.period === m - 1)?.tax.payable;
+      const owed = before === undefined ? 0 : before - federal.paid - state.paid;
       if (
         (!packet && row.capital !== s.closes[m - 1]?.bank.capital.totalCapital) ||
         !(row.rate > 0) ||

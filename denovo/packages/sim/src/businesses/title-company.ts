@@ -18,6 +18,7 @@ import {invalidTax,overdueTax} from './insurer';
 import {answer,drawErrors,earn,emptyBook,lateOf,moveFiles,openFiles,partnerPart,reserveOf,sum,type Book,type Flow} from './title-company-book';
 import {log} from './lifecycle';
 import {deskCash} from './service';
+import {takenBack} from './who-decides';
 
 /**
  * A company that closes the bank's own home loans (catalog 38; 9.31). A holding company owns it for closings alone;
@@ -49,6 +50,17 @@ export interface Desk {
 export function titleCompanyDesk(b:BusinessCase,paid:number,mode:TitleCompanyPolicy['mode'],places:Place[]):Desk{
  return {id:b.id,paid,seats:0,policy:{mode,review:true,price:'standard',closers:staffOf(b.terms.route),share:1},licenses:[],places,book:emptyBook(),history:[]};
 }
+/** Its terms once `mode` decides (`who-decides.ts`). Taken back by hand it keeps the closers in force, with the move under way, a price that a rule had raised and the file reviews a department head had put on. */
+export function handedTo(_c:unknown,_s:unknown,d:Pick<Desk,'policy'|'history'>,mode:TitleCompanyPolicy['mode'],terms?:TitleCompanyPolicy):TitleCompanyPolicy{
+ const h=d.history.at(-1),was=terms??h?.policy??d.policy;
+ if(!h||mode!=='manual'||was.mode==='manual')return {...was,mode};
+ const step=CLOSING_PRICES.indexOf(h.price)-CLOSING_PRICES.indexOf(h.policy.price),price=CLOSING_PRICES[Math.min(CLOSING_PRICES.length-1,CLOSING_PRICES.indexOf(was.price)+step)]??was.price;
+ return {...was,mode,review:was.review||h.review,price,
+  // A layoff that its cash has held up is no longer under way: the hand decides on it.
+  closers:Math.min(was.closers,Math.max(1,h.change&&(h.change.target>h.seats||h.change.due>h.month)?h.change.target:h.seats))};
+}
+/** What the coming month runs on: the order signed for it, as the hand has it where staffing was taken back this month, or its standing terms. */
+const signedTerms=(s:GameState,d:Desk)=>{const p=d.pending?.policy;return !p?d.policy:p.mode!=='manual'&&takenBack(s)?handedTo(null,s,d,'manual',p):p;};
 const staffOf=(route:BusinessCase['terms']['route'])=>'producers' in route?route.producers:1;
 function agreement(s:GameState,id:number){
  const b=s.businesses.cases.find(x=>x.id===id);
@@ -175,18 +187,30 @@ export function closersOf(c:Catalog,p:TitleCompanyPolicy,seats:number,history:re
  return Math.min(p.closers,Math.max(1,Math.ceil(need/q.files)));
 }
 /** Closers after the month's lock. People follow with their lags; a partner's office is there at once. A freeze plans no hire and holds one that is due until it ends, as for the other lines; it stops nobody from leaving. */
-function staffed(c:Catalog,partner:boolean,month:number,seats:number,before:Move|undefined,wanted:number,frozen:boolean):{seats:number;severed:number;change?:Move}{
+function staffed(c:Catalog,partner:boolean,month:number,seats:number,before:Move|undefined,wanted:number,frozen:boolean,/** The most whose severance its cash covers. */most=Infinity):{seats:number;severed:number;change?:Move}{
  const {hiring}=c.config.staffing,old=before?.target===wanted?before:undefined;
  if(wanted===seats)return {seats,severed:0};
  if(wanted>seats&&frozen&&!partner)return {seats,severed:0,...(old?{change:old}:{})};
  const change=old??{target:wanted,due:month+(partner?0:wanted<seats?hiring.staffMonths:hiring.producerMonths)};
- return month<change.due?{seats,severed:0,change}:{seats:wanted,severed:Math.max(0,seats-wanted)};
+ if(month<change.due)return {seats,severed:0,change};
+ const severed=Math.min(most,Math.max(0,seats-wanted));
+ // Those a rule cannot pay off yet stay until it can.
+ return wanted<seats-severed?{seats:seats-severed,severed,change}:{seats:wanted,severed};
 }
 /** The month's people, systems and file audits. When the last file is done its people and its vendor are paid off, once. */
 function standing(c:Catalog,partner:boolean,x:Pick<Plan,'seats'|'severed'|'live'|'ending'|'review'>){
  const q=c.config.titleCompany,each=Math.round(q.salary*c.config.staffing.pay.loading/YEAR),notice=c.config.staffing.hiring.severanceMonths,platform=partner?q.platform.partner:q.platform.own;
  return {payroll:partner?0:each*((x.live||x.ending?x.seats:0)+notice*(x.severed+(x.ending?x.seats:0))),
   fixed:x.live?platform+(x.review?q.review:0):x.ending?platform*c.config.profit.terminationMonths:0};
+}
+/**
+ * The most closers a rule may let go in a month: as many as the company's own cash at the last close covers, with their notice, beside
+ * the month's other people, its systems, a license it files for and a search for every file it has room for. By hand, and once
+ * it closes, they go as told.
+ */
+function payable(c:Catalog,x:{cash:number;seats:number;fixed:number;filing:number;ramp:number}){
+ const q=c.config.titleCompany,each=Math.round(q.salary*c.config.staffing.pay.loading/YEAR),notice=c.config.staffing.hiring.severanceMonths;
+ return notice<=1?Infinity:Math.max(0,Math.floor((x.cash-each*x.seats-x.fixed-x.filing-Math.floor(x.seats*q.files*x.ramp)*q.search)/(each*(notice-1))));
 }
 const working=(xs:readonly License[],month:number)=>xs.filter(x=>x.granted&&month>=x.due&&month<Number(x.expires)).map(x=>x.state);
 /** Closers the month asks for: as they are in a runoff, a partner's one office while it is open, and otherwise what the terms call for. */
@@ -197,7 +221,7 @@ const stops=(c:Catalog,s:GameState,d:Desk,p:TitleCompanyPolicy)=>!reviewed(p)||!
 /** The same asked as an order is signed, with the terms signed beside it: a company it is true of is stopped by the month's lock, before any money moves. */
 export function wouldStop(c:Catalog,s:GameState,id:number){
  const d=deskOf(s,id);
- return !!d&&d.completed===undefined&&stops(c,s,d,d.pending?.policy??d.policy);
+ return !!d&&d.completed===undefined&&stops(c,s,d,signedTerms(s,d));
 }
 /** The most the month ahead can cost it before a dividend settles, but for mistakes nobody knows of yet: its people with a move that falls due, its systems and audits, the fee of a license signed for, and a search for every file it has room for. */
 function ahead(c:Catalog,s:GameState,d:Desk){
@@ -206,11 +230,12 @@ function ahead(c:Catalog,s:GameState,d:Desk){
  const {payroll,fixed}=standing(c,partner,{seats,severed:Math.max(0,now-seats),live:true,ending:false,review:true});
  return payroll+fixed+(d.pending?.license?q.state.filing:0)+(partner?0:Math.floor(seats*q.files*ramp)*q.search);
 }
-/** Its own cash at the last close: what is over tax, bills, mistakes, premiums held and an advance. */
-function ownCash(c:Catalog,s:GameState,x:Subsidiary){
- const {closing}=periodRecord(x.ledger,s.meta.monthIndex-1),of=(code:string)=>Number(closing[leafOf(c.chart,code)]);
- return of(c.roles.cash)-x.tax.payable+of(c.roles.accruedExpenses);
+/** Its own cash at a close, before tax: what is over bills, mistakes, premiums held and an advance. */
+function cashAt(c:Catalog,x:Subsidiary,month:number){
+ const {closing}=periodRecord(x.ledger,month),of=(code:string)=>Number(closing[leafOf(c.chart,code)]);
+ return of(c.roles.cash)+of(c.roles.accruedExpenses);
 }
+const ownCash=(c:Catalog,s:GameState,x:Subsidiary)=>cashAt(c,x,s.meta.monthIndex-1)-x.tax.payable;
 /** The most it may send home on an order signed now, to the cent: earnings kept, as far as cash goes after the month ahead; all its own cash once it has wound down; and nothing while it is stopped, about to be, or winding down. */
 export function dividendCeiling(c:Catalog,s:GameState,b:BusinessCase){
  const x=childOf(s,b.id),d=deskOf(s,b.id);
@@ -264,21 +289,22 @@ export function lockTitleCompanies(c:Catalog,s:GameState,draw:(()=>number)|null)
   });
   if(d.exit===undefined)for(const x of d.licenses)if(x.expires===month&&!working(d.licenses,month).includes(x.state))log(s,b,'License in '+x.state+' has run out. Its files go to another provider.',true);
   const stopped=d.exit===undefined&&b.status!=='effective',frozen=decisionsOf(s).staffing.hiringFreeze,wanted=wantedOf(c,partner,policy,d.seats,d.history,d.exit!==undefined,stopped);
-  const {seats,severed,change}=staffed(c,partner,month,d.seats,d.change,wanted,frozen);
+  const ramp='rampMonths' in route?Math.min(1,(month-d.paid)/route.rampMonths):1,child=childOf(s,d.id),filing=o?.license?q.state.filing:0;
+  const most=partner||policy.mode==='manual'||d.exit!==undefined||!child?Infinity:payable(c,{cash:ownCash(c,s,child),seats:d.seats,fixed:standing(c,partner,{seats:0,severed:0,live:true,ending:false,review}).fixed,filing,ramp});
+  const {seats,severed,change}=staffed(c,partner,month,d.seats,d.change,wanted,frozen,most);
   d.seats=seats;delete d.change;
   if(change)d.change=change;
   const live=d.exit===undefined||sum(openFiles(d.book))>0,ending=!live&&!!prior?.live;
   const reason=d.exit!==undefined?'runoff':b.status!=='effective'?b.status:!seats?'Hiring':'';
-  const ramp='rampMonths' in route?Math.min(1,(month-d.paid)/route.rampMonths):1;
   const states=reason?[]:[b.jurisdiction,...working(d.licenses,month)],price=priceOf(c,policy,d.history);
   d.plan={month,policy,...(o?{order:o}:{}),review,finding,reason,seats,severed,live,ending,price,places:d.places,states,
    room:reason?0:Math.floor((partner?q.partner:seats*q.files)*ramp),licensed:sum(d.places.filter(p=>states.includes(p.state)).map(p=>p.share)),before:prior?0:onTheWay(c,s),
-   ...standing(c,partner,{seats,severed,live,ending,review}),filing:o?.license?q.state.filing:0,frozen,...(change?{change}:{})};
+   ...standing(c,partner,{seats,severed,live,ending,review}),filing,frozen,...(change?{change}:{})};
   if(!live)d.seats=0;
   if(o||prior?.reason!==reason||prior.price!==price||prior.seats!==seats||policy.mode!==prior.policy.mode||!same(prior.change,change)||wanted>seats&&prior.frozen!==frozen)s.changes.push({month,area:'corporate',mode:policy.mode,kind:'action',control:'business.titleCompany.'+d.id,
    to:(reason?'No new files: '+reason:'Room for '+d.plan.room+' files in '+states.join(', ')+' at the '+price+' fee'+(price!==policy.price?', raised after months at a loss':''))+
     (partner?'':', '+seats+' closers'+(severed?', '+severed+' let go with '+c.config.staffing.hiring.severanceMonths+' months’ pay':'')+
-     (change?', '+change.target+(month<change.due?' from month '+change.due:' once the hiring freeze ends'):wanted>seats&&frozen?', no more while hiring is frozen':'')+
+     (change?', '+change.target+(month<change.due?' from month '+change.due:change.target<seats?' once its cash covers their notice':' once the hiring freeze ends'):wanted>seats&&frozen?', no more while hiring is frozen':'')+
      (stopped&&policy.closers>seats?', no one hired before it is open again':'')+(seats<policy.closers&&policy.mode!=='manual'&&!reason?', as many as recent files call for':'')),unit:'text'});
  }
 }
@@ -402,16 +428,19 @@ export function invalidTitleCompanies(c:Catalog,s:GameState,packet:boolean,tick:
     if(of(c.config.authority.books.pickup)!==-h.income||of('8110')!==h.payroll||of(c.roles.operationalLosses)!==h.incurred)return true;
    }
    if(prev?false:m!==d.paid+1)continue;
-   if(prev&&!given&&!same({...p,mode:''},{...prev.policy,mode:''})||h.before&&!!prev||enough&&h.price!==priceOf(c,p,d.history.slice(0,at))||
+   if(prev&&!given&&!same(p,handedTo(c,s,{policy:prev.policy,history:[prev]},p.mode))||h.before&&!!prev||enough&&h.price!==priceOf(c,p,d.history.slice(0,at))||
      h.finding!==(h.finding||dueOf(s,d.id,m)>0)||h.live!==(!out||sum(openFiles(prev?.book))>0)||h.ending!==(!h.live&&!!prev?.live)||
      h.losses&&(h.losses.length>sum(h.closed)||h.losses.some(n=>!whole(n)||!n||n>c.config.mortgage.ticket)))return true;
    // Its people, worked again from the month before, with the hire or layoff under way.
-   const seated=prev?.live===false?0:prev?.seats??0,staffing=staffed(c,partner,m,seated,out?undefined:prev?.change,enough?wantedOf(c,partner,p,seated,d.history.slice(0,at),out,h.reason==='suspended'):h.change?.target??h.seats,h.frozen);
+   const seated=prev?.live===false?0:prev?.seats??0,at1=m-1>=Math.max(child.since,child.ledger.firstPeriod??OPENING_PERIOD)?child.history.find(r=>r.period===m-1):undefined;
+   // What its cash covered of a layoff by a rule, from its last close. Where this copy of the books does not reach it, what the month says.
+   const leaves=partner||p.mode==='manual'||out?Infinity:at1?payable(c,{cash:cashAt(c,child,m-1)-at1.tax.payable,seats:seated,fixed:h.fixed,filing:h.filing,ramp}):h.severed;
+   const staffing=staffed(c,partner,m,seated,out?undefined:prev?.change,enough?wantedOf(c,partner,p,seated,d.history.slice(0,at),out,h.reason==='suspended'):h.change?.target??h.seats,h.frozen,leaves);
    if(!same([h.seats,h.severed,h.change],[staffing.seats,staffing.severed,staffing.change]))return true;
    const done=work(c,h,h,route,sells,prev?.book),cost=h.payroll+h.fixed+h.filing+done.files+done.partner;
    if(!same(h,{...h,...done})||h.cost!==cost||h.unpaid!==(prev?.unpaid??0)+cost-h.paid)return true;
   }
-  if(!same(d.change,last?.change)||!same(d.book,last?.book??emptyBook())||last&&(d.seats!==(last.live?last.seats:0)||!same({...d.policy,mode:''},{...last.policy,mode:''}))||!last&&(d.seats||d.licenses.length))return true;
+  if(!same(d.change,last?.change)||!same(d.book,last?.book??emptyBook())||last&&(d.seats!==(last.live?last.seats:0)||!same(d.policy,handedTo(c,s,d,d.policy.mode)))||!last&&(d.seats||d.licenses.length))return true;
   if(last&&d.policy.mode!==last.policy.mode&&d.policy.mode!==s.settings.modes.staffing)return true;
  }
  return false;

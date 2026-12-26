@@ -77,7 +77,8 @@ describe('money kept apart from the bank’s (A5)',()=>{
   if(month%3===0)throw Error('A month without a tax payment is meant');
   const lent=(change:(x:GameState)=>void)=>{
    const x=structuredClone(s);
-   change(x);sign(x,b.fund(x,'advance',amount));
+   // 2026-12-25, Stage 34 (U4): signed on the books as they are, and changed before it settles. An order over the limit is refused as it is signed now, and the rule asked here is settlement's own.
+   sign(x,b.fund(x,'advance',amount));change(x);
    settleEntities(c,null,x,{phase:'corporate',month,calendar:createCalendar(c.config.game.startDate)});
    const row=need(child(x).history.at(-1));
    return row.order?'lent':need(x.businesses.events.at(-1)).message.replace('insurer #1 advance '+amount+' cents ','');
@@ -192,11 +193,14 @@ describe('saves (E8)',()=>{
 });
 
 describe('what the player reads (E1)',()=>{
- it('charges the line its required minimum and no risk weights, on either method, and none of the bank’s common costs',()=>{
+ // 2026-12-25, Stage 34 (C5): none of the bank’s common costs reached the line.
+ it('charges the line its required minimum and no risk weights, on either method, and its share of the bank’s common costs, none of it on the company’s own row',()=>{
   const s=fresh();
   for(const method of ['revenue','rwa'] as const){
    const x=need(engine.profitability(s,{method,span:'month'}).health.find(x=>x.name==='insurer'));
-   expect(x).toMatchObject({capital:500000000,rwa:0,operational:0,allocated:0,overhead:0,ftp:0});
+   expect(x).toMatchObject({capital:500000000,rwa:0,operational:0,ftp:0});
+   expect(x.allocated).toBeGreaterThan(0);
+   expect(need(engine.profitability(s,{method,span:'month',entity:need(s.entityBooks?.children[0]).id}).health.find(x=>x.name==='insurer'))).toMatchObject({allocated:0,overhead:0});
   }
   const row=need(allocate(unpack(c,need(s.management.history.at(-1))),'revenue').find(f=>f.line==='insurer'&&f.entity>2));
   expect(row).toMatchObject({deduction:500000000,noninterestExpense:14730000,platform:14730000,fte:5,pretax:-14730000});

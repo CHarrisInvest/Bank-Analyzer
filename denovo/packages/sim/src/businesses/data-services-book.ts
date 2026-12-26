@@ -215,15 +215,18 @@ export function work(c:Figures,opening:Book,i:Input){
  // The last month of a runoff: nobody is served any more, the team is paid off and the contracts are ended, once.
  // A hired team told to close before its first month opened no platform: there is none to pay for, nor to be let out of.
  const never=runoff&&i.launch>0,wanted=open?runoff?people:i.freeze?Math.min(chosen.target,people+sum(pending,h=>h.people)):chosen.target:0;
- const kept=Math.min(people,wanted),cuts=people-kept,hires:Book['hires']=[];
+ // By a rule nobody is let go whose severance the company's own cash does not cover, once the month's other bills are paid: they are kept until it does. The player's own number is theirs to answer for.
+ const service=round(prices*(served*q.platform.each+transactions*q.platform.transaction)),repair=round(chance*prices*(q.outage.fixed+q.outage.each*accounts))*Number(open),setup=(ordered?price:0)+(never?0:i.launch);
+ const notice=i.wage*hiring.severanceMonths,covered=i.policy.mode==='manual'||runoff||!notice?people:Math.floor(Math.max(0,i.cash-converted-service-repair-(ordered?price:0))/notice);
+ const kept=Math.max(Math.min(people,wanted),people-covered),cuts=people-kept,hires:Book['hires']=[];
  let need=wanted-kept;
  for(const h of pending){const n=Math.min(need,h.people);if(n)hires.push({due:h.due,people:n});need-=n;}
  if(need>0)hires.push({due:month+hiring.staffMonths,people:need});
  const run=q.platform.monthly+steps*q.platform.step,costs={
   payroll:round(people*i.wage*Number(open)),severance:round(cuts*i.wage*hiring.severanceMonths),
-  platform:open?round(prices*run):0,service:round(prices*(served*q.platform.each+transactions*q.platform.transaction)),
-  repair:round(chance*prices*(q.outage.fixed+q.outage.each*accounts))*Number(open),conversion:converted,
-  setup:(ordered?price:0)+(never?0:i.launch),termination:ends&&!never?round(prices*q.release*run):0,
+  platform:open?round(prices*run):0,service,
+  repair,conversion:converted,
+  setup,termination:ends&&!never?round(prices*q.release*run):0,
  };
  const offers=draws&&!i.reason&&people>0?solicit(q,opening.asked,draws.requests,stress,prices,opening.brought?0:i.portable):[];
  const book:Book={clients:clients.filter(x=>x.gone===null||x.bills.length>0||!!x.claim),people:kept,hires,steps:open?steps:0,building:open?building:[],outages,open,

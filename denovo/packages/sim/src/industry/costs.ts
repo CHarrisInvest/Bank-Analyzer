@@ -17,6 +17,7 @@
  * A replay of the banks' past never builds them: every bank's costs keep their share of its assets
  * as filed (`filedRate`).
  */
+import type { IndustryBusinesses } from './businesses';
 import { bankYear } from './selectors';
 import type { IndustryCostsConfig } from '@denovo/config';
 import { exp, log } from '../core/dmath';
@@ -309,8 +310,8 @@ export interface IndustryCostsView {
   readonly prices: number;
 }
 
-/** What the other banks spend, by size and in all. */
-export function industryCostsView(model: IndustryModel, config: IndustryCostsConfig, costs: IndustryCosts, state: IndustryState): IndustryCostsView {
+/** What the other banks spend, by size and in all. What their businesses pay their people is among the salaries, and what they pay away among the rest. */
+export function industryCostsView(model: IndustryModel, config: IndustryCostsConfig, costs: IndustryCosts, state: IndustryState, businesses?: Pick<IndustryBusinesses, 'yearly'>): IndustryCostsView {
   const n = model.count;
   const built = costsBuilt(state);
   const last = (((state.resultsAt - 1) % RESULT_MONTHS) + RESULT_MONTHS) % RESULT_MONTHS;
@@ -349,14 +350,16 @@ export function industryCostsView(model: IndustryModel, config: IndustryCostsCon
     if (!built) continue;
     const posture = state.costPosture[b] as number;
     const people = costParts(config, state, b, assets, parts) * posture;
-    totals.salaries += (parts[0] as number) * posture;
+    const family = state.businesses && businesses ? businesses.yearly(state, b) : null;
+    const salaries = (parts[0] as number) * posture + (family?.people ?? 0);
+    totals.salaries += salaries;
     totals.premises += (parts[1] as number) * posture;
-    totals.other += (parts[2] as number) * posture;
+    totals.other += (parts[2] as number) * posture + (family?.paid ?? 0);
     totals.employees += people;
     entry.posture.push(posture);
     if (people > 0) {
       entry.staff.push(people / (assets / 1e6));
-      entry.pay.push(((parts[0] as number) * posture) / people);
+      entry.pay.push(salaries / people);
     }
   }
   const median = (values: number[]): number | null => {

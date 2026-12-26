@@ -49,8 +49,11 @@ function ties(s:GameState){
  for(const scope of ['consolidated','company','parent','bank'] as const)e.statements(s,{scope});
  const net=(['revenue','rwa'] as const).map(method=>{
   const rows=e.profitability(s,{method,span:'month',scope:'consolidated'}).health;
-  // A company of the group bears its own bills and none of the bank's shared ones.
-  for(const name of ['title','insurer','cdcCompany','cdc','agency'])expect(rows.filter(r=>r.name===name).map(r=>[r.allocated,r.overhead])).toEqual([[0,0]]);
+  // 2026-12-25, Stage 34 (C5): the line of a company at work bears a share of the bank's common costs; the company's own return still has its own bills alone.
+  for(const x of s.entityBooks?.children??[])expect(e.profitability(s,{method,span:'month',entity:x.id}).health.map(r=>[r.allocated,r.overhead])).toEqual([[0,0]]);
+  const of=(name:string)=>rows.filter(r=>r.name===name);
+  for(const name of ['title','insurer','cdcCompany','cdc','agency'])expect(of(name).map(r=>r.allocated>=0&&r.overhead>=0)).toEqual([true]);
+  if(h?.month===m&&h.seats)expect(need(of('title')[0]).allocated).toBeGreaterThan(0);
   return rows.reduce((n,r)=>n+r.net,0);
  });
  expect(net[0]).toBe(net[1]);

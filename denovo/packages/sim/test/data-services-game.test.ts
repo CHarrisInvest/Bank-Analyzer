@@ -73,15 +73,16 @@ describe('authority and money',()=>{
  });
  it('borrows from the bank inside Regulation W, before it holds a client’s deposit, and never after',()=>{
   const s=fresh(base),shrink=(t:GameState,total:number)=>{for(const x of [need(t.bank.capital),need(t.closes.at(-1)).bank.capital])(x as {totalCapital:number}).totalCapital=total;};
-  const go=(amount:number,t=again(s),total?:number)=>{if(total)shrink(t,total);sign(t,{entityOrders:[{id:1,month:t.meta.monthIndex,action:'advance',amount}]});play(t);return child(t).history.at(-1)?.order?.action??t.businesses.events.at(-1)?.message;};
+  // 2026-12-25, Stage 34 (U4): what is signed is what settles. An advance past its collateral or the bank's limit is refused as it is signed; until then it was accepted, and refused at 11a for "Reg W".
+  const go=(amount:number,t=again(s),total?:number)=>{if(total)shrink(t,total);if(!engine.submitDecisions({...t},{entityOrders:[{id:1,month:t.meta.monthIndex,action:'advance',amount}]}).ok)return 'refused';sign(t,{entityOrders:[{id:1,month:t.meta.monthIndex,action:'advance',amount}]});play(t);return child(t).history.at(-1)?.order?.action??t.businesses.events.at(-1)?.message;};
   // A tenth of the bank's $5,000,000 is $500,000, to the cent.
   expect(go(50000000,again(s),500000000)).toBe('advance');
-  expect(go(50000001,again(s),500000000)).toContain('Reg W');
+  expect(go(50000001,again(s),500000000)).toBe('refused');
   // Pledged cash of its own must cover the loan by the haircut: a subsidiary that has spent its cash gets nothing.
   const cash=(t:GameState)=>balance(engine,child(t).ledger,'1120'),poor=again(s);
   while(cash(poor)>240000000)rent(b,poor);
   expect(cash(poor)).toBeGreaterThan(140000000);
-  expect(go(Math.floor(cash(poor)*.95),poor)).toContain('Reg W');
+  expect(go(Math.floor(cash(poor)*.95),poor)).toBe('refused');
   // One whose cash will not reach over the month's own bills is refused as it is signed.
   while(rent(b,poor));
   expect(engine.submitDecisions(poor,{entityOrders:[{id:1,month:poor.meta.monthIndex,action:'advance',amount:1000000}]}).ok).toBe(false);
@@ -269,7 +270,8 @@ describe('a month on both books',()=>{
   put('core',700000);put('digital',80000);put('origination',9000);
   expect(sharedCosts({catalog:c,markets:null},s).platform).toBe(780000);
  });
- it('carries its part of the bank’s shared costs in the management accounts by the people lent, not by those agreed',()=>{
+ // 2026-12-25, Stage 34 (C5): the company’s own people and work weigh the pools too, beside the people lent; the row still bears it all.
+ it('carries its part of the bank’s shared costs in the management accounts by the people lent, not by those agreed, and by its own',()=>{
   const s=fresh(),h=last(s),of=(method:'revenue'|'rwa')=>need(allocate(unpack(c,need(s.management.history.at(-1))),method).find(f=>f.product==='affiliate.1'));
   for(const method of ['revenue','rwa'] as const){
    const f=of(method);
@@ -280,7 +282,7 @@ describe('a month on both books',()=>{
    const own=need(allocate(unpack(c,need(s.management.history.at(-1))),method).find(f=>f.product==='business.1'));
    expect([own.allocated,own.overhead]).toEqual([0,0]);
   }
-  expect(of('revenue').overhead).toBeGreaterThan(0);expect(of('rwa').overhead).toBe(0);
+  expect(of('revenue').overhead).toBeGreaterThan(0);expect(of('rwa').rwa).toBe(0);expect(of('rwa').overhead).toBeGreaterThanOrEqual(0);
  });
  it('has an outage of its own and the bank’s in one month without a loss twice',()=>{
   const kinds=Object.fromEntries(Object.entries(bankConfig.incidents.kinds).map(([k,v])=>[k,'annual' in v?{...v,annual:.99}:v])) as unknown as typeof bankConfig.incidents.kinds;

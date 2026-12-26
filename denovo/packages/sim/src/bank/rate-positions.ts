@@ -204,15 +204,7 @@ export function ratePositions(catalog: Catalog, bank: PlayerBank, rates: MarketR
     add({line:LINE.securities,amount:x.par,rate:x.coupon,payments:NONE,quiet:0,smm:0,until,floats:false,reset:marketYield(catalog,rates,x,Math.max(1,until)),
       key,passUp:pass,passDown:pass,floor:0,discount:0,discountKey:key,valued:false,cell:-1,assumed:false,exempt:true});
   }
-  // Community development: loans at a fixed rate, repaid evenly once drawn, and deposits to their date. What does not pay has no rate.
-  for(const h of bank.community?.holdings??[]){
-    // A share of a tax credit fund pays no rate either.
-    if(h.late||h.fund)continue;
-    const {quiet,until}=runs(catalog.config.community,h,nextMonth),loan=h.kind==='loan',[low,high]=catalog.config.community[loan?'loan':'deposit'].spread,key=curveKey(until);
-    const discount=Math.max(0,treasuryYield(rates,Math.max(1,until))+(low+high)/2);
-    add({line:LINE[loan?'loans.specialty':'dueFrom'],amount:h.balance,rate:h.rate,payments:loan?Math.max(1,until-quiet):NONE,quiet:loan?quiet:0,smm:0,until,floats:false,
-      reset:discount,key,passUp:1,passDown:1,floor:0,discount,discountKey:key,valued:true,cell:-1,assumed:false});
-  }
+  addCommunity(catalog, bank.community?.holdings ?? [], rates, nextMonth, add);
   // Named AFS exposure is low-liquidity and carries its own market mark.
   for(const h of bank.finance.holdings){
     const until=Math.max(0,h.due-nextMonth+1);
@@ -234,18 +226,7 @@ export function ratePositions(catalog: Catalog, bank: PlayerBank, rates: MarketR
     add(p);
     observeLoan(p, product, vintage);
   } : add);
-  // Net investment split between amortizing rents and the residual bullet.
-  // Management matches the desk separately, outside the loan grid.
-  if(bank.loans.equipment?.positions.length){
-    const p=catalog.loans.find(x=>x.id==='equipment_lease');
-    if(!p)throw Error('Missing equipment product');
-    const key=benchmarkKey(p.rate.benchmark),reset=benchmarkRate(rates,p.rate.benchmark)+p.rate.spread;
-    for(const x of bank.loans.equipment.positions)for(const bullet of [false,true]){
-      const amount=bullet?x.residual:x.amount-x.residual;
-      if(amount)add({line:LINE['loans.specialty'],amount,rate:x.rate,payments:bullet?NONE:x.months,
-       quiet:0,smm:0,until:x.months,floats:false,reset,key,passUp:1,passDown:1,floor:0,discount:reset,discountKey:key,valued:true,cell:-1,assumed:false});
-    }
-  }
+  addLeases(catalog, bank.loans.equipment?.positions ?? [], rates, add);
   for(const r of bank.loans.grid.ndfi?.positions??[])if(r.performing){
     const key=benchmarkKey('sofr');
     add({line:LINE['loans.specialty'],amount:r.amount,rate:r.rate,payments:NONE,
@@ -306,6 +287,31 @@ export function ratePositions(catalog: Catalog, bank: PlayerBank, rates: MarketR
   }
   addHedges(catalog, bank.hedges, rates, totalAssets(catalog, bank.ledger.balances), add);
   return positions;
+}
+
+/** Community development: loans at a fixed rate, repaid evenly once drawn, and deposits to their date. What does not pay has no rate. */
+export function addCommunity(catalog: Catalog, holdings: NonNullable<PlayerBank['community']>['holdings'], rates: MarketRates, nextMonth: number, add: (position: Position) => void): void {
+  for (const h of holdings) {
+    // A share of a tax credit fund pays no rate either.
+    if (h.late || h.fund) continue;
+    const { quiet, until } = runs(catalog.config.community, h, nextMonth), loan = h.kind === 'loan', [low, high] = catalog.config.community[loan ? 'loan' : 'deposit'].spread, key = curveKey(until);
+    const discount = Math.max(0, treasuryYield(rates, Math.max(1, until)) + (low + high) / 2);
+    add({ line: LINE[loan ? 'loans.specialty' : 'dueFrom'], amount: h.balance, rate: h.rate, payments: loan ? Math.max(1, until - quiet) : NONE, quiet: loan ? quiet : 0, smm: 0, until, floats: false,
+      reset: discount, key, passUp: 1, passDown: 1, floor: 0, discount, discountKey: key, valued: true, cell: -1, assumed: false });
+  }
+}
+
+/** Leases that pay: their net investment, split between the rents, which run down, and the residual, which comes at the end. */
+export function addLeases(catalog: Catalog, leases: NonNullable<PlayerBank['loans']['equipment']>['positions'], rates: MarketRates, add: (position: Position) => void): void {
+  if (!leases.length) return;
+  const p = catalog.loans.find((x) => x.id === 'equipment_lease');
+  if (!p) throw Error('Missing equipment product');
+  const key = benchmarkKey(p.rate.benchmark), reset = benchmarkRate(rates, p.rate.benchmark) + p.rate.spread;
+  for (const x of leases) for (const bullet of [false, true]) {
+    const amount = bullet ? x.residual : x.amount - x.residual;
+    if (amount) add({ line: LINE['loans.specialty'], amount, rate: x.rate, payments: bullet ? NONE : x.months,
+      quiet: 0, smm: 0, until: x.months, floats: false, reset, key, passUp: 1, passDown: 1, floor: 0, discount: reset, discountKey: key, valued: true, cell: -1, assumed: false });
+  }
 }
 
 /**
