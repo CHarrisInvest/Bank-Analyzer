@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1205,
+  "sequence": 1206,
   "lock": {
     "id": "130ab93b2f18ab1f2b197e96e46d66fd035fe32b57210bdb3a0eebb4c19bdb4f",
     "started": "2026-12-26T06:13:20.031Z",
-    "heartbeat": "2026-12-26T09:43:29.002Z"
+    "heartbeat": "2026-12-26T09:48:16.132Z"
   },
   "base": "a6495dfd7da819d6c1111b7294f601475a7d0639",
   "candidate": "b3d50099aae430a822d432cd6e589b01d4e58e59",
@@ -7042,6 +7042,13 @@
       "sha256": "7971136c95064edfebab4f6b7c67c874ab6b6c946db73f68d042891915cd9836"
     },
     {
+      "path": "s35-B1-handoff.md",
+      "mode": "100644",
+      "blob": "041ba03c4392e31a1be2ce7d53ec92646a8a327c",
+      "bytes": 5695,
+      "sha256": "88afc85bb93293dee4104afabcc0e0c0856f0bde426fed5eaa9f4b7ea53d56cd"
+    },
+    {
       "path": "s35-brief-A1.md",
       "mode": "100644",
       "blob": "9f47a92a2890bcc3bbd260cd7a0b445c4617a6a3",
@@ -7369,12 +7376,13 @@
     "stageBase": "a6495dfd7da819d6c1111b7294f601475a7d0639",
     "lastApprovedStage": 34,
     "status": "BUILDING",
-    "unit": "B1",
+    "unit": "B2",
     "role": "builder",
     "completedUnits": [
       "A1: section, names, read models, page frame",
       "A1",
-      "A2"
+      "A2",
+      "B1"
     ],
     "fixAttemptsUsed": 0,
     "checks": [
@@ -7412,10 +7420,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Unit A2 built and read by the coordinator; its checks run on GitHub. Build unit B1 (the catalog) from s35-brief-B1.md, with a fresh builder"
+    "nextAction": "Unit B1 built and read by the coordinator; its checks run on GitHub. B2 is built in two halves by two fresh builders: B2a the withdrawal of an order signed this month (brief-B2 part 3, early review of its own), then B2b the launch in steps (parts 1 and 2)"
   },
-  "parent": "3f932f3398880166a839a16b0d9dd6069bc1015c",
+  "parent": "64d8adcbb130aa216882960bf92654580f710c42",
   "event": "save",
-  "nonce": "508c9f45-99f2-4fc5-a6c2-2c6ab1916e39",
-  "recordedAt": "2026-12-26T09:43:29.002Z"
+  "nonce": "e139b9be-a421-435c-b05f-0ae656c15e50",
+  "recordedAt": "2026-12-26T09:48:16.132Z"
 }
