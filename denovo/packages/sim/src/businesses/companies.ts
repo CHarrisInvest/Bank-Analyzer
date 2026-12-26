@@ -39,6 +39,11 @@ export function woundDown(s:GameState,b:BusinessCase,month:number){
  const e=s.entityBooks,child=childOf(e,b.id);
  if(!child)return false;
  if(child.committed===null)return b.effective!==null&&b.effective<month&&child.since<month;
+ return deskDone(s,b,month);
+}
+/** Whether a desk that winds down has nobody left to serve and nothing left to pay: a company's, or one of the bank's own. */
+export function deskDone(s:Pick<GameState,'entityBooks'|'mortgages'>,b:Pick<BusinessCase,'id'>,month:number){
+ const e=s.entityBooks;
  const office=s.mortgages?.find(d=>d.id===b.id),servicer=e?.servicing?.find(d=>d.id===b.id);
  if(office){
   const h=office.history.findLast(h=>h.month<month);

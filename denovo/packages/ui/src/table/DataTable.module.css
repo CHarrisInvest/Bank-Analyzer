@@ -94,6 +94,35 @@
   outline-offset: -2px;
 }
 
+.choosing {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* Whether a row is chosen, beside its name: the row says so to a screen reader. */
+.box {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-right: var(--space-4);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-control);
+  background: var(--surface-1);
+}
+
+.boxChosen {
+  border-color: var(--brass);
+  background: var(--brass);
+  color: var(--on-brass);
+}
+
+.box svg {
+  stroke-width: 2;
+}
+
 .text {
   overflow: hidden;
   text-overflow: ellipsis;

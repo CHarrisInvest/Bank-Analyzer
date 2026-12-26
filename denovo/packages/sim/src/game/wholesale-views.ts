@@ -15,6 +15,7 @@ import { collateralPosition } from '../bank/pledging';
 import { RATING_SLOTS } from '../bank/camels';
 import { brokeredAllowed, brokeredPosition, certificateDepth, certificateRate, depositRateCap, publicFundsBid } from '../bank/wholesale';
 import { DEPOSIT_MARKET, DM } from '../markets/guest';
+import { monthChanges } from './kept';
 import type { GameState } from './state';
 
 const CENTS = 100;
@@ -146,7 +147,7 @@ export function wholesaleView(catalog: Catalog, state: Pick<GameState, 'bank' | 
     }
     due.length = last + 1;
     const longest = p?.termMonths ?? terms.standardMonths;
-    const sold = state.changes.find((change) => change.control === `deposits.sold.${terms.product}`);
+    const sold = monthChanges(state).find((change) => change.control === `deposits.sold.${terms.product}`);
     return {
       id: terms.product,
       name: p?.name ?? terms.product,

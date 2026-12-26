@@ -3,6 +3,7 @@ import type { ApplicationKind, CreditDriver, BenchmarkId, BusinessModel, Charter
 import { applicationsConfig, depositBehaviorConfig, enforcementConfig, feesConfig, officesConfig, funnelConfig, hedgesConfig, investmentConfig, materialConfig, programsConfig, rateRiskConfig, runsConfig, securitiesConfig, segmentsConfig, technologyConfig, tiersConfig, workoutsConfig } from '@denovo/config';
 import type { Alert, ChangeEntry, ChangeReason, MonthRef, RateLine, StopCondition, ValidationResult } from '@denovo/sim';
 import { formatMoney, formatMonth, formatMonthShort, formatPercent } from '@denovo/ui';
+import { businessChange, eventText, isBusinessChange, refusalReason } from './business-words';
 import type { LoadFailure } from './engine/api';
 
 export const monthName = (m: MonthRef) => formatMonth({ year: m.year, month: m.monthOfYear });
@@ -242,7 +243,7 @@ export function alertText(alert: Alert): string {
     case 'approvalRefused':
       return `${applicationsDecided(alert, false)} The regulator read the bank’s capital, its last examination’s rating, its record under the Community Reinvestment Act and any action it is under. It may apply again in ${String(applicationsConfig.reapplyMonths)} months.`;
     case 'organization':
-      return alert.policy ?? 'Corporate structure changed.';
+      return alert.policy ? eventText(alert.policy) : 'Corporate structure changed.';
     case 'approvalLost': {
       const lost = (alert.policy ?? '').split(',').filter((id) => id !== '');
       const approvals = lost.filter((id) => id !== 'brokeredWaiver').map((id) => APPROVAL_NAMES.get(id) ?? id);
@@ -993,6 +994,7 @@ function effectText(change: ChangeEntry): string | null {
 
 /** A change-list entry in words. `nameOf` turns a product or security id into its name. */
 export function changeLine(change: ChangeEntry, nameOf: (id: string) => string, levelName: (control: string, level: number) => string): ChangeLine {
+  if (isBusinessChange(change)) return { ...businessChange(change), why: null, takeOver: null };
   const [head = '', ...rest] = change.control.split('.');
   const id = rest.join('.');
   let what: string;
@@ -1150,6 +1152,9 @@ const WAITS: Record<string, string> = {
  * refused for another reason, such as an entry outside its range.
  */
 export function refusalText(issues: ValidationResult['issues']): string | null {
+  // Why the engine says it refused, before anything read from the control and the code.
+  const told = refusalReason(issues);
+  if (told) return told;
   for (const issue of issues) {
     const head = issue.control.split('.')[0] ?? '';
     if (issue.code === 'restricted') return `While the bank is undercapitalized or under a formal agreement or consent order, it may not ${BARRED_WHAT[head] ?? 'do that'} without the regulator’s approval. What holds it is under Risk, Regulatory status.`;

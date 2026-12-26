@@ -23,10 +23,10 @@ interface Desk {exit?:number|undefined;policy:{mode:Mode};pending?:{policy?:{mod
 /** Whether staffing is by hand for the coming month and was not in the last one played. */
 export const takenBack=(s:Pick<GameState,'settings'|'decisions'>)=>s.settings.modes.staffing==='manual'&&!!s.decisions&&s.decisions.modes.staffing!=='manual';
 
-const LINES=['syndications','underwriters','insurers','communities','titleCompanies','dataServices','swaps','trusts'] as const;
-type Line=(typeof LINES)[number];
+export const LINES=['syndications','underwriters','insurers','communities','titleCompanies','dataServices','swaps','trusts'] as const;
+export type Line=(typeof LINES)[number];
 /** A desk's terms once `mode` decides: its standing ones, or those of an order. */
-function handed(c:Catalog,s:GameState,line:Line,d:Desk,mode:Mode,terms?:{mode:Mode}):{mode:Mode}{
+export function handed(c:Catalog,s:GameState,line:Line,d:Desk,mode:Mode,terms?:{mode:Mode}):{mode:Mode}{
  const f={syndications:syndicationsHanded,underwriters:underwritersHanded,insurers:insurersHanded,communities:communityHanded,titleCompanies:closingsHanded,
   dataServices:(_c:Catalog,_s:GameState,x:never,m:Mode,t?:never)=>servicesHanded(x,m,t),swaps:swapsHanded,trusts:trustsHanded}[line] as unknown as (c:Catalog,s:GameState,d:Desk,mode:Mode,terms?:{mode:Mode})=>{mode:Mode};
  return f(c,s,d,mode,terms);

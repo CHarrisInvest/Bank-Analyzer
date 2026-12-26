@@ -1,5 +1,5 @@
 import * as RadixDialog from '@radix-ui/react-dialog';
-import { useRef, type ReactNode } from 'react';
+import { useRef, type ReactNode, type RefObject } from 'react';
 import { Button } from './Button';
 import styles from './Dialog.module.css';
 import { CloseIcon } from './icons';
@@ -13,15 +13,19 @@ export interface DialogProps {
   /** The actions, primary last. */
   readonly footer?: ReactNode;
   readonly width?: 'narrow' | 'medium' | 'wide';
+  /** What takes the focus on closing where what opened the dialog goes with what was done in it. */
+  readonly returnTo?: RefObject<HTMLElement | null> | undefined;
   readonly children?: ReactNode;
 }
 
 /** A modal dialog: focus is held inside it, Escape closes it, and focus returns to what opened it. */
-export function Dialog({ open, onOpenChange, title, description, footer, width = 'medium', children }: DialogProps) {
+export function Dialog({ open, onOpenChange, title, description, footer, width = 'medium', returnTo, children }: DialogProps) {
   // The dialog is opened from state, not from a trigger element, so it notes what had focus when
   // it opened and hands focus back there on closing.
   const opener = useRef<HTMLElement | null>(null);
   const wasOpen = useRef(false);
+  const instead = useRef(returnTo);
+  instead.current = returnTo;
   if (open && !wasOpen.current && typeof document !== 'undefined') opener.current = document.activeElement as HTMLElement | null;
   wasOpen.current = open;
   return (
@@ -33,7 +37,8 @@ export function Dialog({ open, onOpenChange, title, description, footer, width =
           data-width={width}
           onCloseAutoFocus={(event) => {
             event.preventDefault();
-            if (opener.current?.isConnected) opener.current.focus();
+            if (instead.current?.current) instead.current.current.focus();
+            else if (opener.current?.isConnected) opener.current.focus();
           }}
           {...(description ? {} : { 'aria-describedby': undefined })}>
           <header className={styles.header}>

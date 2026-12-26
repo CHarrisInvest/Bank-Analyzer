@@ -234,6 +234,12 @@ export function blockedModule(name: TreasuryModule, scanner: boolean, domestic: 
   return (name === 'remoteCapture' && !scanner) || (name === 'internationalWire' && !domestic);
 }
 
+/** The customers a service built by the bank can serve, `worked` months after it was paid for: as many for each of its people, fewer while they learn. */
+export const laneCapacity = (c: Catalog, route: { readonly producers: number; readonly rampMonths: number }, worked: number): number =>
+  route.producers * c.config.service.pools.treasury.capacity * Math.min(1, worked / route.rampMonths);
+/** The work of one of the desk's customers on these terms, against a small one's. */
+export const weightOf = (c: Catalog, terms: Pick<TreasuryTerms, 'middle' | 'adoption'> | undefined): number => (terms ? 1 + terms.middle * (c.config.treasury.middleUnits - 1) * terms.adoption : 1);
+
 export function lockTreasury(c: Catalog, s: GameState, d: Desk, a: Plan, available: number) {
   const cfg = c.config.treasury;
   const last = d.history.at(-1);
@@ -293,13 +299,10 @@ export function lockTreasury(c: Catalog, s: GameState, d: Desk, a: Plan, availab
   // the same service team, so the slowest lane sets basket throughput.
   for (const m of active) {
     const route = s.businesses.cases.find((b) => b.id === m.id)?.terms.route;
-    if (route?.mode === 'build') {
-      const ramp = Math.min(1, (a.month - m.paid) / route.rampMonths);
-      a.limit = Math.min(a.limit, route.producers * c.config.service.pools.treasury.capacity * ramp);
-    }
+    if (route?.mode === 'build') a.limit = Math.min(a.limit, laneCapacity(c, route, a.month - m.paid));
   }
   const risk = incident || !safe || !a.technology || !dependencies;
-  const scale = 1 + terms.middle * (cfg.middleUnits - 1) * terms.adoption;
+  const scale = weightOf(c, terms);
   a.limit = (a.limit * (risk ? cfg.shockCapacity : 1)) / scale;
   const contracts = a.notice + cfg.interface * a.modules.length;
   const handoff = lockHandoff(s, d, a, available, contracts);
