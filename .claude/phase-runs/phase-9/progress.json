@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1349,
+  "sequence": 1350,
   "lock": {
     "id": "130ab93b2f18ab1f2b197e96e46d66fd035fe32b57210bdb3a0eebb4c19bdb4f",
     "started": "2026-12-26T06:13:20.031Z",
-    "heartbeat": "2026-12-26T21:16:17.519Z"
+    "heartbeat": "2026-12-26T21:22:36.371Z"
   },
   "base": "ee5d21300c7d468210b0f7e24fd8757e2674c3f3",
   "candidate": "24cf46573005fc2c31b66f14e4c217444d5c16d5",
@@ -6887,6 +6887,13 @@
       "sha256": "34835ecf76e6c47cd49bf5b11be28e8f46c0614a0c11bb6cc1cda4c12d77adad"
     },
     {
+      "path": "s35-E9b-handoff.md",
+      "mode": "100644",
+      "blob": "bae5dde6cb5a090313b3585f58e4446fa720b0ce",
+      "bytes": 4129,
+      "sha256": "fe15220f9e37d4f343a1cc8e7e2874882d539f4dba47086c778b4de24821f897"
+    },
+    {
       "path": "s35-answers-12.md",
       "mode": "100644",
       "blob": "3a46dfc3730d1a67e15c3ff32135db1670a9c66f",
@@ -7221,6 +7228,13 @@
       "blob": "ac856a72d9a24d11bb08adcc91eda8744fa8fbfc",
       "bytes": 2622,
       "sha256": "61dadd15e20a1850b118506a1f0fdafe4bd03419c1fafee9bb6d2ef682706a5e"
+    },
+    {
+      "path": "s35-joinE12-suite.txt",
+      "mode": "100644",
+      "blob": "2fea3537bf4e03925cc284d10389dda2f4412abc",
+      "bytes": 3041,
+      "sha256": "1db0a8b76100ba8db12d48d43853700881bbec8c8501bcd4755c90e3dc6e3c80"
     },
     {
       "path": "s35-joinE2-suite.txt",
@@ -7754,6 +7768,13 @@
         "result": "passed",
         "exit": 0,
         "evidence": "s35-joinE9-suite.txt"
+      },
+      {
+        "id": "s35-joinE-12",
+        "command": "Suite on GitHub, run 52008939156, with E11 and the table's mend (tree 673a6b97): 9,537 unit, 199 browser, 45 examples",
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s35-joinE12-suite.txt"
       }
     ],
     "decisions": [
@@ -7784,7 +7805,8 @@
       "26 December 2026, coordinator: a gap found in the plan of three commits (9.35.7). `publish` was used for the first; from then on the tool saves the record and evidence but no source except a receipt in STATUS, and `reconcile` refuses a record that is past its publication. So: the main tree stays clean at ee5d2130; parts E to H are joined in a copy (side/join-E), each joined version pushed to the temporary checks branch as its safe copy; work between joins goes into evidence as text (gzip, base64). The tool is not changed without the owner's word, which is asked for.",
       "26 December 2026, owner (\"proceed as recommended\"): one condition of `reconcile` in the recovery tool may be changed, with its test, in the stage's last commit, so that the record can take in the second and third commits. Nothing else in the tool changes; until then it stays as it is.",
       "26 December 2026, owner asked whether more of part E could go to the first extra session: E6 (leasing, securitization) and E9 (swaps, syndications, loan market) move from the coordinator's own list to lane A (session_01LWh2jNENPYBQXxu7S7Joat), after E5. Here: E13, then E11. Lane B: E12.",
-      "26 December 2026, coordinator: at 20:29:50 UTC a careless command of mine deleted /dev/null on this machine; restored as a device at about 20:30:30. The repository, its copies, the record and the checkpoints were untouched; the tests run in that half minute (81 of the join) are run again by the suite on GitHub."
+      "26 December 2026, coordinator: at 20:29:50 UTC a careless command of mine deleted /dev/null on this machine; restored as a device at about 20:30:30. The repository, its copies, the record and the checkpoints were untouched; the tests run in that half minute (81 of the join) are run again by the suite on GitHub.",
+      "26 December 2026, coordinator: all thirteen units of part E are built and joined (tree 507e693d): lane A E10, E1, E2, E3, E5, E6, E9; lane B E7, E8, E4, E12; here E13, E11. Each was read and looked at by the coordinator, and what was seen wrong went back before the review."
     ],
     "assumptions": [],
     "reviewFindings": [
@@ -7814,10 +7836,10 @@
     "localGatesPass": true,
     "ciRun": "51996083961",
     "ciCheck": null,
-    "nextAction": "E9 part 2 (syndications, participations) from lane A; then join, suite. Reviews of part E run: reviewer 1 (side/rev-e1, figures and orders), 2 (side/rev-e2, first half), 3 (side/rev-e3, second half). Joined tree 673a6b97. The owner is asked whether E and F to H have two correction rounds of their own"
+    "nextAction": "Reviews of part E: 3 goes on with insurer and title (side/rev-e3b); 1 and 2 get syndications in side/rev-e1b, rev-e2b (tree 507e693d) once their first part is in. Corrections only on the owner's word that E has rounds of its own. Lane A adds a browser journey for swaps"
   },
-  "parent": "a251fb6dc93da73c9c8b61d0d50b29bd864526a8",
+  "parent": "cbf66bcfd80be9061806e37fe1129747c216d455",
   "event": "save",
-  "nonce": "8ccff490-0f2d-4037-8fd8-d9e0fffcaf67",
-  "recordedAt": "2026-12-26T21:16:17.519Z"
+  "nonce": "ca73d66b-823d-4760-a53a-d60510a36ab2",
+  "recordedAt": "2026-12-26T21:22:36.371Z"
 }
