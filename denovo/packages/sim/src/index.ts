@@ -773,6 +773,9 @@ export type { FileAct, FileNotice, FileRow, FilesMonth, FilesPool, FilesView, Op
 export type { BankStage, ClientBank, ClientBankMonth, CorrespondentView } from './businesses/correspondent-view';
 export type { SponsoredProgram, SponsorMonth, SponsorView } from './businesses/sponsor-view';
 export type { FamilyTeam, FamilyView } from './businesses/family-views';
+export type { CompanyLicense, OwnerMoney } from './businesses/company-license';
+export type { ClaimYear, FirstPayment, InsurerMonth, InsurerStorm, InsurerTeam, InsurerView } from './businesses/insurer-view';
+export type { ClosingMonth, ClosingPlace, ClosingTeam, ClosingView } from './businesses/title-view';
 export type { UnderwritingHolding, UnderwritingMonth, UnderwritingOffer, UnderwritingSale, UnderwritingTeam, UnderwritingView } from './businesses/capital-markets-view';
 export type { GuaranteedView, LendingMonth, LendingTeam, LendingDeskView, MortgageChannel, MortgageRoute, MortgageView, RightsGroup, ServicingView } from './businesses/lending-view';
 export type { CommunityDeskView, CommunityHolding, CommunityMonth, CommunityOffer, CommunityTeam } from './businesses/community-desk-view';

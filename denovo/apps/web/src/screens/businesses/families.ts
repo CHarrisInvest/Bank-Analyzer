@@ -10,6 +10,8 @@ import { UnderwritingOrders, UnderwritingPanels, UnderwritingTerms } from './fam
 import { CardOrders, CardPanels, MerchantOrders, MerchantPanels, OwnCardTerms } from './family/cards';
 import { FilesOrders, FilesPanels } from './family/files';
 import { LeaseOrders, LeasePanels, PoolOrders, PoolPanels } from './family/pools';
+import { InsurerOrders, InsurerPanels, InsurerTerms } from './family/insurer';
+import { TitleOrders, TitlePanels, TitleTerms } from './family/title';
 import { CorrespondentOrders, CorrespondentPanels, SponsorOrders, SponsorPanels } from './family/sponsor';
 import { SwapOrders, SwapPanels } from './family/swaps';
 import { TreasuryOrders, TreasuryPanels } from './family/treasury';
@@ -43,6 +45,7 @@ export const FAMILY_PANELS: Slot<FamilyProps> = {
   protection: AgencyPanels, localAgency: AgencyPanels, limitedAgency: AgencyPanels, agency: AgencyPanels,
   mortgage: MortgagePanels, mortgageOffice: MortgagePanels, servicing: ServicingPanels, servicingOffice: ServicingPanels, sba: GuaranteedPanels,
   communityDesk: CommunityPanels, cdc: CommunityPanels, cdcCompany: CommunityPanels, processing: ProcessingPanels,
+  insurer: InsurerPanels, settlement: TitlePanels, title: TitlePanels,
 };
 
 /** The orders of its own kind of desk, who decides on it among them: over its panels, and in place of the page's words on who decides. Not shown once it is over. */
@@ -58,6 +61,7 @@ export const FAMILY_ORDERS: Slot<FamilyProps> = {
   protection: AgencyOrders, localAgency: AgencyOrders, limitedAgency: AgencyOrders, agency: AgencyOrders,
   mortgage: MortgageOrders, mortgageOffice: MortgageOrders, servicing: ServicingOrders, servicingOffice: ServicingOrders, sba: GuaranteedOrders,
   communityDesk: CommunityOrders, cdc: CommunityOrders, cdcCompany: CommunityOrders, processing: ProcessingOrders,
+  insurer: InsurerOrders, settlement: TitleOrders, title: TitleOrders,
 };
 
 /**
@@ -72,4 +76,5 @@ export const FAMILY_TERMS: Slot<TermsProps> = {
   protection: AgencyTerms, localAgency: AgencyTerms, limitedAgency: AgencyTerms, agency: AgencyTerms,
   mortgage: LendingTerms, mortgageOffice: LendingTerms, servicing: LendingTerms, servicingOffice: LendingTerms, sba: LendingTerms,
   communityDesk: CommunityTerms, cdc: CommunityTerms, cdcCompany: CommunityTerms, processing: ProcessingTerms,
+  insurer: InsurerTerms, settlement: TitleTerms, title: TitleTerms,
 };

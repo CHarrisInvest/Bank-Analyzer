@@ -131,8 +131,9 @@ test('starts a stopped business again once what stopped it is mended, and says w
   await expect(orders(page).getByRole('row', { name: /^Start it again/ })).toContainText('Its work goes without the review it must have.');
   await expect(page.getByRole('region', { name: 'Can it do business' })).not.toContainText('What stopped it is cleared.');
   // What stopped it was a mode that goes without a review: a department head has one made.
-  await expect(page.getByRole('region', { name: 'Who decides on it' })).toContainText('Manual.');
-  await page.getByRole('link', { name: 'Change it in the list of the bank’s businesses' }).press('Enter');
+  // Its own order of the month says who decides (E11): that stands in place of the plain words, and the list is one link away.
+  await expect(page.getByRole('region', { name: /^Its order for / }).first().getByRole('radio', { name: 'Manual' })).toBeChecked();
+  await page.getByRole('link', { name: 'All of the bank’s businesses' }).press('Enter');
   const list = page.getByRole('grid', { name: 'The bank’s businesses' });
   await list.getByRole('row', { name: new RegExp(nameOf('settlement')) }).getByRole('gridcell').first().click();
   await pick(page, 'Who decides', 'Delegated');

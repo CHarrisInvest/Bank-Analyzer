@@ -166,7 +166,7 @@ const RULES: readonly Rule[] = [
   [/^Open for policies( at (\w+) rates)?((?:, raised because .*?)?(?:\. .*)?)$/, 'insurer', (_, price, rest) => `It writes new policies${price ? ` at ${priced(price)} rates` : ''}${told(rest) || '.'}`],
   [/^Income tax of (\d+) cents is due and not paid: (.*)$/, 'insurer', (cents, rest) => `Income tax of ${money(cents)} is due and not paid: ${rest}`],
   [/^Taken over by its state: its surplus of (-?\d+) cents is under (\d+), (.*)$/, 'insurer', (surplus, floor, rest) => `Taken over by its state: its capital of ${money(surplus)} is under ${money(floor)}, ${rest}`],
-  [/^Offered (\d+) cents of premium, room for (\d+) held by (.*?)\. (\d+) wait a month, (\d+) refused\.$/, 'insurer', (offered, room, cause, wait, refused) => `Customers asked for ${money(offered)} of cover and it had room for ${money(room)}, held by ${lower(capital(cause.replace('the player’s bound', 'your bound')))}. ${money(wait)} waits a month and ${money(refused)} was refused.`],
+  [/^Offered (\d+) cents of premium, room for (\d+) held by (.*?)\. (\d+) wait a month, (\d+) refused\.$/, 'insurer', (offered, room, cause, wait, refused) => asked(offered, room, cause, wait, refused)],
   [/^No new files: (.*?)(, .*)?$/, null, (reason, rest) => `It takes no new files. ${why(reason)}${closers(rest)}`],
   [/^Room for (\d+) files in (.*?) at the (\w+) fee(, raised after months at a loss)?(, .*)?$/, null, (files, states, price, raised, rest) => `Room for ${many(files, 'file')} this month in ${states}, at the ${priced(price)} fee${raised ? ', raised after months at a loss' : ''}.${closers(rest)}`],
   [/^License filed in (\w+), review due (\d+)$/, null, (state, month) => `A license is filed for in ${state}. The answer is due in ${monthOfGame(Number(month))}.`],
@@ -179,6 +179,13 @@ const RULES: readonly Rule[] = [
 const LAST: Rule = [/^(Open to clients|[A-Z][\w ,-]*?)(?:\. Contracts sent for clients ([\d, ]+))?(?:\. Notice to clients ([\d, ]+))?$/, null, (state, sent, told) =>
   `${state === 'Open to clients' ? 'It is open to new clients.' : why(state)}${sent ? ` Contracts are sent to ${many(String(sent.split(', ').length), 'client bank')}.` : ''}${told ? ` Notice is given to ${many(String(told.split(', ').length), 'client bank')}.` : ''}`];
 const people = (had: string, now: string, cause: string): string => ` Its people go from ${count(had)} to ${count(now)}: ${cause}.`;
+const HOLDS = ['the player’s bound', 'its surplus', 'its teams', 'the capital its state requires'];
+/** Customers an insurer had no room for: how many asked, what held its room or closed it, and what became of them. */
+function asked(offered: string, room: string, cause: string, wait: string, refused: string): string {
+  const had = HOLDS.includes(cause) ? `it had room for ${money(room)}, held by ${cause.replace('the player’s bound', 'your bound')}.` : `it took on nobody: ${lower(why(cause))}`;
+  const first = Number(offered) ? `Customers asked for ${money(offered)} of cover and ${had}` : capital(had);
+  return `${first}${Number(wait) ? ` ${money(wait)} waits a month.` : ''}${Number(refused) ? ` ${money(refused)} that had waited already was turned away.` : ''}`;
+}
 /** What follows the first clause of an insurer's month: its room, what was signed with it, its bonds and its margin. */
 function told(rest: string): string {
   if (rest === '') return '';

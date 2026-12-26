@@ -8,7 +8,7 @@ import {submitUnderwriting} from '../businesses/capital-markets';
 import {coverOffers,submitInsurer} from '../businesses/insurer';
 import {nearOf} from '../businesses/insurer-storms';
 import {submitCommunity} from '../businesses/community';
-import {submitTitleCompany,undoes} from '../businesses/title-company';
+import {submitTitleCompany,undoes,undoneOrder} from '../businesses/title-company';
 import {registerTitleCompanies} from '../businesses/catalog';
 import {submitSyndications} from '../businesses/syndications';
 import {submitTrust} from '../businesses/securitization';
@@ -999,7 +999,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
         ?? editServices(draft,patch,settings.modes.staffing)
         ?? editTreasury(draft,patch,settings.modes.staffing)
         // Nothing signed is undone by what is signed beside it: a restart, or something new, that the lock would stop.
-        ?? ((patch.titleCompany||patch.modes||patch.style)&&undoes(catalog,draft)?refused('titleCompany',UNDONE):null)
+        ?? ((patch.titleCompany||patch.modes||patch.style)&&undoes(catalog,draft)?refused('titleCompany',(patch.titleCompany?undoneOrder(catalog,draft):null)??UNDONE):null)
         ?? (signs(patch)&&undone(catalog,draft)?refused('business',UNDONE):null)
         ?? submitAllocation(draft,patch)
         ?? (patch.disclosure!==undefined?disclose(catalog,draft,calendar,patch.disclosure):null)

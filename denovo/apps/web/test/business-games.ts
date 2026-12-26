@@ -365,10 +365,28 @@ export const BUSINESS_GAMES = {
     b.play(s, 2);
     return { engine: b.engine, game: s };
   },
+  /**
+   * A financial holding company with an insurer, a title agency and an insurance agency of its own, all at work and run by hand: the insurer
+   * covers a few homes and has money in bonds. It has bought no cover against storms and not appointed the agency yet.
+   */
+  insured: (assets) => {
+    const b = companyBench(bankConfig, true, assets);
+    const s = b.opening(), terms = (line: string) => need(b.engine.launchProposal(s, line, 'build')).terms, month = () => s.meta.monthIndex;
+    const [insurer = 0, closings = 0, agency = 0] = b.authorize(s, { id: 'insurer', capital: 0, terms: terms('insurer') }, { id: 'title', capital: 0, terms: withTerm(terms('title'), 'titleCompany.expires', month() + 60) }, { id: 'agency', capital: 0, terms: terms('agency') });
+    b.sign(s, { modes: { staffing: 'manual' } });
+    for (const id of [insurer, closings, agency]) {
+      b.form(s, id);
+      b.open(s, id);
+    }
+    const desk = need(s.entityBooks?.insurers?.[0]);
+    b.sign(s, { insurer: { id: insurer, month: month(), policy: { ...desk.policy, writing: { price: 'standard', premium: 1_500_000_000, utilization: 1 }, invest: { share: 0.8, own: 0.5, other: 0.4, months: 24 } } } });
+    b.play(s, 11);
+    return { engine: b.engine, game: s };
+  },
 } satisfies Record<string, (assets: EngineAssets) => Played>;
 export type BusinessGame = keyof typeof BUSINESS_GAMES;
 /** Those played on data whose counties have clients for the businesses that serve them for a fee (`marketAssets(true)`): a save opens on the data it was made with alone. */
-export const WITH_CLIENTS: ReadonlySet<BusinessGame> = new Set<BusinessGame>(['fiduciary', 'brokers', 'licensed', 'lenders', 'served']);
+export const WITH_CLIENTS: ReadonlySet<BusinessGame> = new Set<BusinessGame>(['fiduciary', 'brokers', 'licensed', 'lenders', 'served', 'insured']);
 export interface Played {
   readonly engine: Engine;
   readonly game: GameState;

@@ -9,6 +9,7 @@ import type { RegionalModel } from '../regional/model';
 import { downFor, interrupted } from '../shocks/interrupted';
 import { licenseExpiry } from './agency';
 import { team } from './capital-markets';
+import { insurerPeople } from './insurer-view';
 import { deskAt, deskDone, openingPaid, woundDown } from './companies';
 import { AGREEMENTS, agreedUntil, barsNow } from './lifecycle';
 import { closesForGood, refusalOf, type Refusal } from './line-history';
@@ -63,6 +64,10 @@ interface Close {
   readonly evidence?: { readonly reason: string };
   readonly input?: { readonly reason?: string };
   readonly seats?: number;
+  /** An insurer's officers, beside its underwriting teams. */
+  readonly officers?: number;
+  /** Its end was signed before this month: those who bring in new customers have gone. */
+  readonly ended?: boolean;
   readonly processors?: number;
   readonly team?: { readonly producers: number; readonly support: number; readonly managers: number };
   readonly book?: { readonly people?: number };
@@ -75,11 +80,12 @@ interface Close {
  * How many people a family's teams come to, by the part of its terms that names it, where its desk counts teams and not people
  * (Stage 35, E): one line for each such family.
  */
-const TEAMS: Readonly<Partial<Record<keyof BusinessCase['terms'], (catalog: Catalog, terms: BusinessCase['terms'], seats: number) => number>>> = {
+const TEAMS: Readonly<Partial<Record<keyof BusinessCase['terms'], (catalog: Catalog, terms: BusinessCase['terms'], seats: number, close: Close) => number>>> = {
   underwriter: (catalog, { line, route }, seats) => team(catalog, route.mode === 'partner', seats, line).reduce((all, n) => all + n, 0),
+  insurer: (catalog, terms, seats, close) => insurerPeople(catalog, terms, seats, close.officers ?? 0, !!close.ended),
 };
-const peopleOf = (catalog: Catalog, { terms }: BusinessCase, seats: number): number =>
-  Object.entries(TEAMS).find(([part]) => terms[part as keyof typeof terms])?.[1](catalog, terms, seats) ?? seats;
+const peopleOf = (catalog: Catalog, { terms }: BusinessCase, seats: number, close: Close): number =>
+  Object.entries(TEAMS).find(([part]) => terms[part as keyof typeof terms])?.[1](catalog, terms, seats, close) ?? seats;
 
 function lastClose(catalog: Catalog, state: GameState, c: BusinessCase): LastClose | null {
   const { id } = c;
@@ -89,7 +95,7 @@ function lastClose(catalog: Catalog, state: GameState, c: BusinessCase): LastClo
   return {
     month: close.month,
     reason: close.reason ?? close.evidence?.reason ?? close.input?.reason ?? '',
-    people: people ? people.producers + people.support + people.managers : ((close.seats === undefined ? undefined : peopleOf(catalog, c, close.seats)) ?? close.processors ?? close.book?.people ?? 0),
+    people: people ? people.producers + people.support + people.managers : ((close.seats === undefined ? undefined : peopleOf(catalog, c, close.seats, { ...close, ended: Number((deskAt(state.entityBooks, id) as { readonly exit?: number } | undefined)?.exit ?? Infinity) < close.month })) ?? close.processors ?? close.book?.people ?? 0),
     unpaid: close.unpaid ?? 0,
     systems: close.technology ?? null,
     compliance: close.compliance ?? null,

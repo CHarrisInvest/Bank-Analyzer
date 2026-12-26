@@ -20,13 +20,15 @@ import { correspondentDetail, type CorrespondentView } from './correspondent-vie
 import { filesDetail, type FilesView } from './files-view';
 import { leasesDetail, type LeasesView } from './leases-view';
 import { poolsDetail, type PoolsView } from './pools-view';
+import { insurerDetail, insurerLaunch, type InsurerTeam, type InsurerView } from './insurer-view';
+import { titleDetail, titleTeam, type ClosingTeam, type ClosingView } from './title-view';
 import { sponsorDetail, type SponsorView } from './sponsor-view';
 import { swapsDetail, type SwapsView } from './swaps-view';
 import { treasuryDetail, type TreasuryView } from './treasury-view';
 
 /** Each told from the rest by `family`. */
-export type FamilyView = UnderwritingView | TreasuryView | CardsView | MerchantView | SponsorView | CorrespondentView | TrustView | WealthView | AgencyView | LendingDeskView | FilesView | LeasesView | PoolsView | CommunityDeskView | ProcessingView | SwapsView;
-export type FamilyTeam = UnderwritingTeam | TrustTeam | WealthTeam | AgencyTeam | LendingTeam | CommunityTeam | ProcessingTeam;
+export type FamilyView = UnderwritingView | TreasuryView | CardsView | MerchantView | SponsorView | CorrespondentView | TrustView | WealthView | AgencyView | LendingDeskView | FilesView | LeasesView | PoolsView | CommunityDeskView | ProcessingView | SwapsView | InsurerView | ClosingView;
+export type FamilyTeam = UnderwritingTeam | TrustTeam | WealthTeam | AgencyTeam | LendingTeam | CommunityTeam | ProcessingTeam | InsurerTeam | ClosingTeam;
 
 type Detail = (c: Catalog, s: GameState, b: BusinessCase, markets: MarketModel | null, regional: RegionalModel | null) => FamilyView | null;
 type Team = (c: Catalog, terms: BusinessTerms, s: GameState, markets: MarketModel | null) => FamilyTeam;
@@ -44,6 +46,7 @@ const DETAILS: Readonly<Partial<Record<string, Detail>>> = {
   protection: agencyDetail, localAgency: agencyDetail, limitedAgency: agencyDetail, agency: agencyDetail,
   mortgage: mortgageDetail, mortgageOffice: mortgageDetail, servicing: servicingDetail, servicingOffice: servicingDetail, sba: guaranteedDetail,
   communityDesk: communityDetail, cdc: communityDetail, cdcCompany: communityDetail, processing: processingDetail,
+  insurer: insurerDetail, settlement: titleDetail, title: titleDetail,
 };
 /** By line of the catalog: what the people of a launch cost and can do. */
 const TEAMS: Readonly<Partial<Record<string, Team>>> = {
@@ -53,6 +56,7 @@ const TEAMS: Readonly<Partial<Record<string, Team>>> = {
   protection: agencyTeam, localAgency: agencyTeam, limitedAgency: agencyTeam, agency: agencyTeam,
   mortgage: lendingTeam, mortgageOffice: lendingTeam, servicing: lendingTeam, servicingOffice: lendingTeam, sba: lendingTeam,
   communityDesk: communityTeam, cdc: communityTeam, cdcCompany: communityTeam, processing: processingTeam,
+  insurer: insurerLaunch, settlement: titleTeam, title: titleTeam,
 };
 
 /** Null where the bank has no such business, its line has no view of its own, or it is not set up yet. */
