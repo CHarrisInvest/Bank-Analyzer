@@ -1,0 +1,58 @@
+4
+6.18.44-fc-v5705
+v24.24.0
+Mem:           16087         752        9498          16        6181       15334
+2026-12-26T17:45:54Z
+root       370  0.9  1.6 39649124 279928 ?     Rsl  06:09   6:25 /opt/node22/bin/claude --preload /home/claude/.claude/remote/spare.sock
+root         1  0.2  0.0  70092 11044 ?        SLl  06:09   2:00 /process_api --firecracker-init --addr 0.0.0.0:2024 --max-ws-buffer-size 32
+root     13002  0.1  1.0 1793804 167072 ?      Sl   15:38   0:13 node e2e/zz-repl.mjs /tmp/claude-0/s/549235183359/scratchpad/review-ad-2
+root     21417  0.0  0.0      0     0 ?        I    17:44   0:00 [kworker/u16:15-iou_exit]
+root        15  0.0  0.0      0     0 ?        I    06:09   0:23 [rcu_preempt]
+base {'mean': [1171.03, 1124.31, 1227.22], 'quarter': [1802.0, 1674.0, 1865.0], 'forecast': [192.0, 214.0, 222.0], 'preview': [236.0, 272.0, 272.0], 'bytes': [None, None, None]}
+cand {'mean': [1038.32, 1212.19, 1053.97], 'quarter': [1632.0, 1731.0, 1500.0], 'forecast': [195.0, 254.0, 195.0], 'preview': [226.0, 253.0, 225.0], 'bytes': [None, None, None]}
+mean: 1171.03 -> 1053.97 -10.00% 
+quarter: 1802.0 -> 1632.0 -9.43% 
+forecast: 214.0 -> 195.0 -8.88% 
+preview: 272.0 -> 226.0 -16.91% 
+load 1.80 2.90 3.95
+exit 1
+seconds 155
+cc5f24d73b8702ef140fa8a1487526f9cbfc5f7e8b17e47b41a3468097840179  /tmp/claude-0/s/549235183359/scratchpad/s35/w13-1/base-1.log
+load 1.87 2.14 3.33
+exit 1
+seconds 149
+1d9aa9d74412061e7cc021e159655b3f79d738555fad3e9bfc361dba05a0e340  /tmp/claude-0/s/549235183359/scratchpad/s35/w13-1/base-2.log
+load 1.25 1.65 2.77
+exit 1
+seconds 164
+81256fb78380af8afc82e1cb26383bead3e615b7799e1bed150c5c19c8ccc271  /tmp/claude-0/s/549235183359/scratchpad/s35/w13-1/base-3.log
+load 1.62 2.38 3.60
+exit 1
+seconds 141
+6f1d1e3789e6366b8dfb85115f1dfa7944e5244b8f3368007fce3d8126f9ec70  /tmp/claude-0/s/549235183359/scratchpad/s35/w13-1/cand-1.log
+load 1.38 1.87 3.05
+exit 1
+seconds 163
+619a3cf41b8bde54b28c474da04f5c62aa2b1ba6eef9749ee393c723583bb9d1  /tmp/claude-0/s/549235183359/scratchpad/s35/w13-1/cand-2.log
+load 1.86 1.68 2.59
+exit 1
+seconds 141
+00efb678d465b056a8bd047fc9346a99531ebb8a238468051ba826b289d96d86  /tmp/claude-0/s/549235183359/scratchpad/s35/w13-1/cand-3.log
+  A preview of a change (two forecasts of 12 months)             272 ms   budget 300 ms
+  The save after 120 months                                     27.3 MB   budget 40.0 MB
+sim:run: over budget: A forecast of 24 months
+[ELIFECYCLE] Command failed with exit code 1.
+Error: ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL
+
+  × "pnpm recursive run" failed in /tmp/claude-0/s/549235183359/scratchpad/base34/denovo/packages/sim
+
+[ELIFECYCLE] Command failed with exit code 1.
+  A preview of a change (two forecasts of 12 months)             225 ms   budget 300 ms
+  The save after 120 months                                     27.3 MB   budget 40.0 MB
+sim:run: over budget: A forecast of 24 months
+[ELIFECYCLE] Command failed with exit code 1.
+Error: ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL
+
+  × "pnpm recursive run" failed in /home/user/Bank-Analyzer/denovo/packages/sim
+
+[ELIFECYCLE] Command failed with exit code 1.

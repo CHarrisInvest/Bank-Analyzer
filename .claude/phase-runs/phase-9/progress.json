@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1311,
+  "sequence": 1312,
   "lock": {
     "id": "130ab93b2f18ab1f2b197e96e46d66fd035fe32b57210bdb3a0eebb4c19bdb4f",
     "started": "2026-12-26T06:13:20.031Z",
-    "heartbeat": "2026-12-26T17:45:38.150Z"
+    "heartbeat": "2026-12-26T18:01:35.671Z"
   },
   "base": "a6495dfd7da819d6c1111b7294f601475a7d0639",
-  "candidate": "d9f42d8940176deceea482f0bd5d7f5454af54d6",
+  "candidate": "abe31b3ba692ff72585d86a8be43d182528c58b9",
   "files": [
     {
       "path": "denovo/apps/web/e2e/active-businesses.spec.ts",
@@ -553,9 +553,9 @@
     {
       "path": "denovo/apps/web/test/restart-words.test.tsx",
       "mode": "100644",
-      "blob": "ca186b7a017cd651bc15c6a1697efa7d58f3f745",
-      "bytes": 9710,
-      "sha256": "e575a34f4617a6c8ad636d5ad86a2bd81db892756060e6370bb9e22dd4b3887b"
+      "blob": "0a400697c76ac857c0bfeb5b43dfa35a491705d5",
+      "bytes": 9728,
+      "sha256": "f22e89042606271b91033cfe28b277a1803a3ad0ffe6144546176c7acff952eb"
     },
     {
       "path": "denovo/apps/web/test/signed.test.ts",
@@ -7847,6 +7847,20 @@
       "sha256": "1f447c653613fa3fddd8d1670cda5cdb6f7cb926945ab19d382f1131b7588202"
     },
     {
+      "path": "s35-AD-lastword-brief.md",
+      "mode": "100644",
+      "blob": "c6b7dc74073b4e3f69e25d58543dd206fd3bedf2",
+      "bytes": 1832,
+      "sha256": "0efa02dd2f6dec768c2d45cffe1febfb397daaf612070446e5176b9950c765c9"
+    },
+    {
+      "path": "s35-AD-recheck-brief.md",
+      "mode": "100644",
+      "blob": "3c38db9795cdb02c048c9888e00a262c83ea673f",
+      "bytes": 1070,
+      "sha256": "83247a654c7fa32be5078cdd1d52b3bcc2f894eca77a39d2c435dfe1f384fe1f"
+    },
+    {
       "path": "s35-AD-review-1-report.md",
       "mode": "100644",
       "blob": "4b5a83167d3a1ba76a0706c3b1e657feb64560c1",
@@ -7880,6 +7894,13 @@
       "blob": "00c2280b90439ff20b74bd215bab2ce856bdd882",
       "bytes": 2488,
       "sha256": "9c66e7e8e5e5a681da5b82a171ac0237322aeffb597f6746f235c939fa0a3e5b"
+    },
+    {
+      "path": "s35-AD2-suite.txt",
+      "mode": "100644",
+      "blob": "d6a492fbe73d1a17407ed735c09c3bf6a9b06431",
+      "bytes": 7548,
+      "sha256": "29994f30f1d6f722ef79db88681aa22726cfc3dcf8e03c9f1ae3cc1b5058d190"
     },
     {
       "path": "s35-B1-handoff.md",
@@ -8372,6 +8393,13 @@
       "sha256": "16b7f3fb3f9d9ad7e45c45ed0176783d751d7c5aeebaa14aafd5c94565dece88"
     },
     {
+      "path": "s35-w13-AD.txt",
+      "mode": "100644",
+      "blob": "1802f94870ef2657dc690514e5cee51157950f0e",
+      "bytes": 3102,
+      "sha256": "1049b6d00c5b2c2262bc122d144e8b8c04ce0cbe14010badadac95bc4564c16b"
+    },
+    {
       "path": "s35-withdraw-mended-patch.txt",
       "mode": "100644",
       "blob": "3edca276c1acd7527c20dc4854834bb3077d15af",
@@ -8496,8 +8524,8 @@
     "stageBase": "a6495dfd7da819d6c1111b7294f601475a7d0639",
     "lastApprovedStage": 34,
     "status": "BUILDING",
-    "unit": "correction 1",
-    "role": "builder",
+    "unit": "recheck 1",
+    "role": "reviewer",
     "completedUnits": [
       "A1: section, names, read models, page frame",
       "A1",
@@ -8609,6 +8637,20 @@
         "result": "passed",
         "exit": 0,
         "evidence": "s35-D2c-suite.txt"
+      },
+      {
+        "id": "s35-chain-AD-2",
+        "command": "The whole chain on GitHub, run 51984156389, parts A to D after correction round 1, before the last two edits of the launch page (tree d91553d7)",
+        "result": "failed",
+        "exit": 1,
+        "evidence": "s35-AD2-suite.txt"
+      },
+      {
+        "id": "s35-w13-AD",
+        "command": "W13: three ten-year games of the base and three of parts A to D, turn about, alone on the machine",
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s35-w13-AD.txt"
       }
     ],
     "decisions": [
@@ -8629,7 +8671,8 @@
       "26 December 2026, the owner asked whether the way to the first commit can be made more efficient without impact on quality. The coordinator overlaps what does not depend on one another and drops no check: once correction round 1 is in, speed is measured first on the idle machine; then both rechecks, the fresh last word and the whole chain run at once on the same version, and part E10 is begun in a copy of its own; the records are written meanwhile. Whatever a recheck still changes is seen again by whoever it concerns, and the chain runs again on the final version.",
       "26 December 2026, the owner asked whether the machine is stretched too thinly. Measured: yes, in processors (about ten runnable processes on four cores, some 60% of the time waiting), not in memory or disk. Two of the three builders are held to one process, the third to two; long measuring goes to GitHub's machines. While the rechecks run no builder works here: E10 is built in the first of the two extra sessions the owner allowed for part E, on its own machine, once the corrections are in.",
       "26 December 2026, the owner: \"proceed as recommended\", to the coordinator's plan for the machine: the first extra session for part E begins with E10, the family that tests the frame, once the corrections are in and before the first commit, on its own machine and its own temporary branch.",
-      "26 December 2026, coordinator, defaults in correction round 1: of the launch form's free fields, measured at both ends over 54 months, three more are held at the usual (interest and share of business cards of the bank's own cards, interest on brokerage clients' idle cash) and the yearly card fee is a fact; no card rewards, all advisory assets in own funds and all assets in shares stay free, since each has a cost or a risk. The team proposed for a service of a treasury desk at work follows the desk's customers."
+      "26 December 2026, coordinator, defaults in correction round 1: of the launch form's free fields, measured at both ends over 54 months, three more are held at the usual (interest and share of business cards of the bank's own cards, interest on brokerage clients' idle cash) and the yearly card fee is a fact; no card rewards, all advisory assets in own funds and all assets in shares stay free, since each has a cost or a risk. The team proposed for a service of a treasury desk at work follows the desk's customers.",
+      "26 December 2026, coordinator: in run 51984156389 all 8,737 unit tests, 144 of 145 browser tests, the examples and the other thirteen steps passed, both pins unmoved. Two causes of the mark: six tests of restart-words shared names, now numbered; and a browser test of the launch page, taken between two edits of its builder (the panel's title and its test), whole in the version after."
     ],
     "assumptions": [],
     "reviewFindings": [
@@ -8653,10 +8696,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Correction round 1 in the main tree by three builders (one, one and two processes). Then: join, suite with CHAIN=yes; W13 and the timed game on the idle machine; then both rechecks and a fresh last reviewer here; E10 in the first extra session on its own temporary branch; records; commit"
+    "nextAction": "Both rechecks and the fresh last word in side copies ad2-1, ad2-2, ad2-3; whole chain on GitHub on the same version; lane A session with E10; records; commit"
   },
-  "parent": "678ef3f3ae2caf88b7d26460abad2ca1f705deed",
+  "parent": "9f0e92e3b5143a3f9227bd2ae644fd1f0c4d1b40",
   "event": "save",
-  "nonce": "490fb54e-18e8-4e41-979c-b252f2e841f6",
-  "recordedAt": "2026-12-26T17:45:38.150Z"
+  "nonce": "47893f0d-183f-4788-8379-88d5cf3ceb5d",
+  "recordedAt": "2026-12-26T18:01:35.671Z"
 }

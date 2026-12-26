@@ -35,7 +35,7 @@ describe('each thing that stands against starting a business again', () => {
     [stand('failed'), {}, businessesUi.stands.failed.says, null], [stand('missed'), {}, businessesUi.stands.missed.says, null], [stand('gap'), {}, businessesUi.stands.gap.says, null], [stand('arrears'), {}, businessesUi.stands.arrears.says, null],
     [stand('gone'), {}, 'The outside company has left it.', null], [stand('statement'), {}, 'The card processor’s last statement is held.', null],
   ];
-  it.each(cases)('is named with the way to mend it: %o', (one, standing, says, to) => {
+  it.each(cases)('is named with the way to mend it, case %#: %o', (one, standing, says, to) => {
     const stop = standStop(one, business(standing));
     expect([stop.says, stop.to]).toEqual([says, to]);
     expect(stop.mend).toBeTruthy();
@@ -66,7 +66,7 @@ describe('what became of a business that is over', () => {
     ['cancelled', {}, 32, true, ['The proposal was withdrawn. It has been proposed again since.']],
     ['runoff', { again: true }, 32, false, ['The line may be started again']],
     ['runoff', { again: false }, 32, false, ['closed to the bank for good']],
-  ] as const)('says how it ended and whether it may be asked for again: %s %o in month %i', (status, standing, now, since, says) => {
+  ] as const)('says how it ended and whether it may be asked for again, case %#: %s %o in month %i', (status, standing, now, since, says) => {
     const text = outcomeTexts(business(standing as Partial<Standing>, { status }), now, since).join(' ');
     plain(text);
     for (const part of says) expect(text).toContain(part);

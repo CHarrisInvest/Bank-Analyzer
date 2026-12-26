@@ -1,0 +1,5 @@
+# Recheck of parts A to D after correction round 1 (for both reviewers)
+Same rules as in review-common.md. A new copy, named in your message; its base is HEAD a6495dfd. What changed since your reading: `git diff` between tree 704e5bcb (what you read) and tree of your copy; the builders' accounts are s35/AD-corrections-1.md, -1b.md, -1c.md.
+Limited to: (1) each of your own findings, shown gone by your own way and not by the builder's test; (2) what the corrections touch, read whole: new files `line-history.ts`, `restart.ts`, `findings.ts`, `service-lane.ts`, `LeaveDraft.tsx`, the changed `lifecycle.ts`, `desk-terms.ts`, `treasury.ts`, `proposed-terms.ts`, `launch-fields.*`; (3) that nothing you had passed is broken by them. Full reviews are not repeated.
+The whole chain runs on GitHub for this version. One process each: three reviewers share the machine, a timeout on every command.
+Report: s35/AD-recheck-<1 or 2>.md, at most 40 lines: each finding GONE or NOT, anything new with BLOCKING or NON-BLOCKING. Final message PASS or FAIL and at most eight lines.
