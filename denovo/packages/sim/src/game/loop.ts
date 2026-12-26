@@ -39,6 +39,8 @@ import { refused } from '../businesses/refusals';
 import { businessView, projectedBusinesses } from '../businesses/selectors';
 import { submitBusiness } from '../businesses/lifecycle';
 import { profile } from '../businesses/powers';
+import { addonTrees, type AddonTrees } from '../businesses/addon-trees';
+import { partnerships, type PartnershipsView } from '../businesses/partnerships';
 import { changeTerms, deskTerms, lineResults, ordersOpen, type DeskTerms, type LineResult, type OrdersOpen, type TermsChange, type TermsPlan } from '../businesses/desk-terms';
 import { launchReview, lineCatalog, type LaunchReview, type LineCatalog } from '../businesses/line-catalog';
 import { lineStudies, type WayStudy } from '../businesses/line-studies';
@@ -413,6 +415,10 @@ export interface Engine {
   businesses(state: GameState): ReturnType<typeof businessView>;
   /** Every line of business: whether the bank could sign for it now and why not, and what each way into it costs and takes. */
   businessCatalog(state: GameState): LineCatalog;
+  /** The trees of add-ons: every step the game has, what it stands on, whether the bank has it or could take it up now and what stops it. Orders are tried on a copy. */
+  addonTrees(state: GameState): AddonTrees;
+  /** Every agreement with an outside company in one shape, the offers that wait for an answer, and the companies the bank relies on with what a failure stops. Renewals and answers are tried on a copy. */
+  partnerships(state: GameState): PartnershipsView;
   /** What each way into a line must reach to cover its costs, on the terms the game proposes for it; with `terms`, the way they name alone, on them. */
   businessStudies(state: GameState, line: string, terms?: BusinessTerms): WayStudy[];
   /** The terms the game proposes for a launch of a line in this way, and the capital its company would be formed on; null where the line has no such way. */
@@ -1075,6 +1081,8 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     },
     businesses: state => businessView(catalog, regional, state,markets),
     businessCatalog: state => lineCatalog(catalog, regional, state),
+    addonTrees(state) { return addonTrees(catalog, regional, state, (patch) => this.submitDecisions({ ...state }, patch)); },
+    partnerships(state) { return partnerships(parts, state, this.shocks(state).suppliers, (patch) => this.submitDecisions({ ...state }, patch)); },
     businessStudies: (state, line, terms) => lineStudies(catalog, state, markets, profile(catalog, line), terms),
     launchProposal: (state, line, mode) => launchProposal(catalog, state, profile(catalog, line), mode),
     launchReview: (state, terms) => launchReview(catalog, regional, state, terms),

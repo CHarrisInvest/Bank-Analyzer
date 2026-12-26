@@ -180,10 +180,7 @@ export function submitBusiness(catalog: Catalog, regional: RegionalModel | null,
       book.cases.some(x=>x!==priorDesk&&x.terms.mortgage&&x.status!=='cancelled'&&x.status!=='refused')))return reject('The group may have one mortgage business, and one run by a partner sells its loans to an investor, not to an agency.');
     if (id !== book.next) return reject('Another business was proposed since these terms were drawn up. Draw them up again.');
     if (!p?.modes.includes(terms.route.mode)) return reject('This line of business cannot be entered in that way.');
-    if (book.cases.some(other => other.id!==priorDesk?.id && !(priorDesk?.terms.merchant&&other.status==='runoff') && other.terms.line === terms.line && !((terms.community||
-      terms.titleCompany||
-      terms.dataServices||
-      terms.syndication||terms.insurer||terms.underwriter||terms.swap||terms.arranger||terms.merchant||terms.platform||insurance||terms.ndfi||terms.abl||terms.warehouse||terms.lease||terms.correspondent)&&discharged(state,other,month)) && other.status !== 'cancelled' &&
+    if (book.cases.some(other => other.id!==priorDesk?.id && !(priorDesk?.terms.merchant&&other.status==='runoff') && other.terms.line === terms.line && !(startsAgain(terms)&&discharged(state,other,month)) && other.status !== 'cancelled' &&
       (other.status !== 'refused' || other.reviews.some(r => r.granted === false && month < r.due + catalog.config.applications.reapplyMonths)))) return reject('The bank already has this business or has proposed it, or was refused it too lately to ask again.');
     c = { id, terms,...(priorDesk?{converts:priorDesk.id}:{}), jurisdiction: state.setup.homeState, vote: false, signed: month, consent: month, filed: null,
       earliest: null, effective: null, reviews: [], extended: false, status: 'queued', pending: null };
@@ -242,6 +239,10 @@ export function log(state: GameState, c: BusinessCase, message: string, red = fa
 /** Whether the outside company a line depends on has left it: the lock then winds the line down, whatever is signed. */
 const partnerGone=(state: GameState,c: BusinessCase)=>withdrawn(state,c)||providerDue(state,c)||terminated(state,c);
 const settlesForOthers=({terms:t}: BusinessCase)=>!!(t.platform||t.ndfi||t.abl||t.warehouse||t.correspondent);
+/** Whether a line that stopped with a company it relies on, or with an incident of the bank's own, waits for the player to start it again (9.33.37): its month or the checks after it suspend it, by its own rules. The others take up their work by themselves. */
+export const asksRestart=(c: BusinessCase)=>!!c.terms.merchant||settlesForOthers(c)||AGREEMENTS.some(key=>c.terms[key]);
+/** Whether its line may be started again once this one is wound down: for the rest of the lines the bank may have one, and never a second. A sponsor bank's is one of those: nothing says when its old desk is discharged. */
+export const startsAgain=(t: BusinessCase['terms'])=>!!(t.community||t.titleCompany||t.dataServices||t.syndication||t.insurer||t.underwriter||t.swap||t.arranger||t.merchant||t.agency||t.ndfi||t.abl||t.warehouse||t.lease||t.correspondent);
 /** The line at work whose desk an add-on is part of. */
 const hostOf=(catalog: Catalog,state: Pick<GameState,'businesses'>,c: Pick<BusinessCase,'terms'>)=>{const {addonOf}=profile(catalog,c.terms.line);return addonOf?state.businesses.cases.find(x=>x.terms.line===addonOf&&x.status==='effective'):undefined;};
 /** Whether a line at work is about to stop, for its own sake or for that of the line it is part of. */

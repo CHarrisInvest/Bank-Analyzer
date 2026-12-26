@@ -59,7 +59,7 @@ export const launchFieldsSchema = versioned(1, {
   facts: z.array(z.strictObject({ paths: z.array(path).min(1), says: sentence, given: z.literal(true).optional(), ...scope })).min(1),
   /** Names that are the partner's own wherever the bank enters with one. */
   linked: z.array(path),
-  /** Parts another part fixes. */
+  /** Parts another part fixes, and `mortgage.rural`, which stays as proposed: chosen, it would add a review and its cost and change nothing else in the game. */
   hidden: z.array(path),
   /** What an agency sells, by product. */
   mix: z.record(line, sentence),

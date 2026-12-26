@@ -1,4 +1,4 @@
-import { bankConfig } from '@denovo/config';
+import { bankConfig, bidFor } from '@denovo/config';
 import type { Engine, EngineAssets, GameState } from '@denovo/sim';
 import { bench, terms as muniDealer } from '../../../packages/sim/bin/capital-markets';
 import { terms as communityDesk } from '../../../packages/sim/bin/community';
@@ -67,7 +67,55 @@ export const BUSINESS_GAMES = {
     b.play(s, 6);
     return { engine: b.engine, game: s };
   },
-  /** The same group, its settlement company stopped: its terms were changed to go without a review. */
+  /** A bank that sends merchants to a card processor, on terms it could now change for the processor's next step. */
+  referring: (assets) => {
+    const b = companyBench(bankConfig, true, assets);
+    const s = b.opening();
+    const [merchants = 0] = b.authorize(s, { id: 'merchant', terms: need(b.engine.launchProposal(s, 'merchant', 'partner')).terms, capital: 0 });
+    b.sign(s, b.batch(s, [merchants, 'commit', exposure(b.caseOf(s, merchants).terms.route)]));
+    b.play(s, 2);
+    return { engine: b.engine, game: s };
+  },
+  /**
+   * A bank with an agreement of most kinds at work: an outside broker, a card processor, a card issuer, a panel of lenders, a clearing
+   * firm and a sponsor desk that carries one program and is asked to carry another, beside partners who send loans.
+   */
+  partnered: (assets) => {
+    const b = companyBench(bankConfig, true, assets);
+    const s = b.opening();
+    b.sign(s, { partners: { development: 'active' }, modes: { staffing: 'manual' } });
+    enter(b, s, ['networking', 'partner'], ['merchant', 'partner'], ['agentCards', 'partner'], ['syndications', 'build'], ['muniDealer', 'build'], ['baas_sponsor', 'build']);
+    const offered = () => b.engine.partnerships(s).offers.find((offer) => offer.kind === 'program')?.program;
+    for (let month = 0; !offered(); month++) {
+      if (month > 6) throw new Error('no program ever asked');
+      b.play(s);
+    }
+    const first = need(offered());
+    b.sign(s, { service: { month: s.meta.monthIndex, ...bidFor(first.order, first.proposed).service } });
+    b.play(s);
+    for (let month = 0; !offered() || !b.engine.partnerships(s).offers.some((offer) => offer.kind === 'lender'); month++) {
+      if (month > 12) throw new Error('nobody asked again');
+      b.play(s);
+    }
+    return { engine: b.engine, game: s };
+  },
+  /**
+   * A bank whose municipal dealer has lost its clearing firm, by the game's own draw: the firm is down for the month to come too, and the
+   * dealer is stopped until the player starts it again. The card program goes on. The seed is one of the few in which that firm, of a
+   * chance in a hundred a year, fails in these months for so long.
+   */
+  providerDown: (assets) => {
+    const b = companyBench(bankConfig, true, assets);
+    const s = b.opening('PROVIDER-74');
+    enter(b, s, ['muniDealer', 'build'], ['agentCards', 'partner']);
+    const down = () => b.engine.partnerships(s).relied.some((row) => row.back !== null && row.waiting.length > 0);
+    for (let month = 0; !down(); month++) {
+      if (month > 12) throw new Error('the clearing firm never failed');
+      b.play(s);
+    }
+    return { engine: b.engine, game: s };
+  },
+  /** The group again, its settlement company stopped: its terms were changed to go without a review. */
   suspended: (assets) => {
     const { b, s } = stopped(assets);
     return { engine: b.engine, game: s };
@@ -98,6 +146,13 @@ const policyOf = (s: GameState, id: number) => {
   if (!desk) throw new Error('no settlement company');
   return desk.policy;
 };
+/** Enters these lines on the terms the game proposes, each in the way named, and pays for them. */
+function enter(b: ReturnType<typeof companyBench>, s: GameState, ...lines: readonly (readonly [string, 'partner' | 'build'])[]) {
+  const ids = b.authorize(s, ...lines.map(([id, way]) => ({ id, terms: need(b.engine.launchProposal(s, id, way)).terms, capital: 0 })));
+  b.sign(s, b.batch(s, ...ids.map((id): [number, 'commit', number] => [id, 'commit', exposure(b.caseOf(s, id).terms.route)])));
+  b.play(s);
+  return ids;
+}
 function group(assets: EngineAssets) {
   const b = companyBench(bankConfig, true, assets);
   const s = b.opening();

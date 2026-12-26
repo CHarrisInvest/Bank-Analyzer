@@ -94,6 +94,9 @@ export {
 export { BUSINESS_MODELS, CHARTERS, newGameConfig, newGameConfigSchema, type BusinessModel, type Charter, type NewGameConfig } from './new-game';
 export { businessesUi, businessesUiSchema, type BusinessesUiConfig } from './businesses-ui';
 export { businessOrdersUi, businessOrdersUiFrom, businessOrdersUiSchema, type BusinessOrdersUi } from './business-orders-ui';
+export { addOnsUi, addOnsUiFrom, addOnsUiSchema, type AddOnsUi } from './add-ons-ui';
+export { partnershipsUi, partnershipsUiFrom, partnershipsUiSchema, type PartnershipsUi } from './partnerships-ui';
+export { bidFor, declineProgram, renewAgreement, renewProgram, RENEWALS, type AgreementOrder, type ProgramOrder, type ProgramTerms } from './partner-orders';
 export { businessCatalogUi, businessCatalogUiFrom, businessCatalogUiSchema, type BusinessCatalogUi, type SizeAdvice } from './business-catalog-ui';
 export { companyKey, companyName, launchTerms, launchTermsSchema, type LaunchTermsConfig } from './launch-terms';
 export { leastTeam, usualRoute, type LaunchRoute } from './launch-usual';

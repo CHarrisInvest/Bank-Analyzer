@@ -541,3 +541,61 @@
   gap: var(--space-3);
   white-space: nowrap;
 }
+
+/* The trees of add-ons: a step stands to the right of the one it grows out of, which the column beside it names. */
+.trees .name {
+  width: 36%;
+}
+
+.trees tbody tr > * {
+  vertical-align: top;
+}
+
+.trees tbody th.branch {
+  padding-left: calc(var(--pad-x) + var(--depth, 0) * var(--space-6));
+}
+
+/* Where a step is taken up, one place to a line. */
+.leads {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The agreements with outside companies: the company and what it is for, then short columns. */
+.partners .name {
+  width: 38%;
+}
+
+.partners tbody td {
+  padding-top: var(--space-3);
+  padding-bottom: var(--space-3);
+  vertical-align: top;
+}
+
+.agreed {
+  gap: var(--space-3) var(--space-5);
+}
+
+.partners tbody th {
+  vertical-align: top;
+}
+
+/* The answers to an offer, inside a panel that has its own margins. */
+.answers {
+  border-top: 1px solid var(--rule);
+}
+
+.answers .act,
+.answers .actBody {
+  padding-right: 0;
+  padding-left: 0;
+}
+
+/* Muted ink falls below 4.5:1 on the selection wash in the light theme. */
+.partners .asked .what,
+.partners .asked .unstated {
+  color: var(--ink);
+}

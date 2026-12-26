@@ -112,12 +112,14 @@ export function launchReview(c: Catalog, regional: RegionalModel | null, s: Game
   };
 }
 
+/** One line of the catalog as it stands. */
+export function catalogLine(c: Catalog, regional: RegionalModel | null, s: GameState, p: AuthorityProfile): CatalogLine {
+  const ways = p.modes.flatMap((mode) => wayOf(c, regional, s, p, mode) ?? []), opens = ways.filter((way) => !way.proposal), open = opens.some((way) => way.open);
+  return { id: p.id, open, bars: open ? [] : [...new Set(opens.flatMap((way) => way.bars))], ways };
+}
 export function lineCatalog(c: Catalog, regional: RegionalModel | null, s: GameState): LineCatalog {
   return {
     month: s.meta.monthIndex, assets: totalAssets(c, s.bank.ledger.balances), approval: c.config.governance.expires,
-    lines: c.config.authority.profiles.map((p) => {
-      const ways = p.modes.flatMap((mode) => wayOf(c, regional, s, p, mode) ?? []), opens = ways.filter((way) => !way.proposal), open = opens.some((way) => way.open);
-      return { id: p.id, open, bars: open ? [] : [...new Set(opens.flatMap((way) => way.bars))], ways };
-    }),
+    lines: c.config.authority.profiles.map((p) => catalogLine(c, regional, s, p)),
   };
 }

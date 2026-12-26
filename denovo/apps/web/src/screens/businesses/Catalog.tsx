@@ -2,37 +2,17 @@
 import { businessCatalogUi, businessesUi } from '@denovo/config';
 import type { CatalogLine, LineCatalog, MonthRef } from '@denovo/sim';
 import { Button, Checkbox, Field, Panel, Select, cx } from '@denovo/ui';
-import { useNavigate, useRouterState } from '@tanstack/react-router';
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { useGame } from '../../state/game';
 import { useView } from '../../state/use-view';
 import table from '../decision-table.module.css';
 import styles from './Businesses.module.css';
 import { ALL, NO_FILTERS, ownerText, shownLines, standingIn, type Filters } from './catalog-words';
 import { LineDetail } from './LineDetail';
+import { rowId, useAsked, useChosen, useFromTop, useRowHeading } from './use-chosen';
 import { catalogPath, lineName, pageLink, stageOf, type Business, type BusinessesView, type Line } from './words';
 
 const { families, lines, owners } = businessesUi;
-
-/** The panel something scrolls in. Only it is moved: `scrollIntoView` would shift the shell round it too. */
-function scrollerOf(of: HTMLElement) {
-  let box = of.parentElement;
-  while (box && !(box.scrollHeight > box.clientHeight && /auto|scroll/.test(getComputedStyle(box).overflowY))) box = box.parentElement;
-  return box;
-}
-/** Brings the line chosen into view where it stands over the list, on a narrow screen. Beside the list it is in view already. */
-function show(detail: HTMLElement) {
-  const box = scrollerOf(detail);
-  const away = box ? detail.getBoundingClientRect().top - box.getBoundingClientRect().top : 0;
-  if (box && (away < 0 || away > box.clientHeight / 2)) box.scrollBy({ top: away });
-}
-/** Brings a row to the middle of the panel it scrolls in. */
-function center(row: HTMLElement) {
-  const box = scrollerOf(row);
-  box?.scrollBy({ top: row.getBoundingClientRect().top - box.getBoundingClientRect().top - (box.clientHeight - row.offsetHeight) / 2 });
-}
-
-const nameId = (line: string) => `line-${line}`;
 
 interface RowProps {
   readonly line: Line;
@@ -44,16 +24,11 @@ interface RowProps {
   readonly onChoose: (line: string) => void;
 }
 function Row({ line, state, own, chosen, asked, onChoose }: RowProps) {
-  const heading = useRef<HTMLTableCellElement>(null);
-  useEffect(() => {
-    if (!asked) return;
-    heading.current?.focus({ preventScroll: true });
-    if (heading.current) center(heading.current);
-  }, [asked]);
+  const heading = useRowHeading(asked);
   return (
     <tr className={cx(chosen && styles.asked)}>
       <th scope="row" ref={heading} className={cx(line.addonOf && styles.part)} {...(asked ? { tabIndex: -1 } : {})} {...(chosen ? { 'aria-current': 'true' as const } : {})}>
-        <button type="button" id={nameId(line.id)} className={styles.choose} aria-pressed={chosen} onClick={() => onChoose(line.id)}>
+        <button type="button" id={rowId(line.id)} className={styles.choose} aria-pressed={chosen} onClick={() => onChoose(line.id)}>
           {lineName(line.id)}
         </button>
         <span className={styles.what}>{lines[line.id]?.what}</span>
@@ -90,16 +65,7 @@ function Finder({ filters, onChange, shown }: { readonly filters: Filters; reado
 
 function Lines({ view, catalog, asked, now }: { readonly view: BusinessesView; readonly catalog: LineCatalog; readonly asked: string | null; readonly now: MonthRef }) {
   const [filters, setFilters] = useState(NO_FILTERS);
-  const navigate = useNavigate();
-  // The address names the line chosen. One a link led to is found in the whole list and takes the focus; one picked here does not.
-  const picked = useRef<string | null>(null);
-  const [led, setLed] = useState<string | null>(null);
-  useEffect(() => {
-    if (asked === null || picked.current === asked) return;
-    picked.current = null;
-    setFilters(NO_FILTERS);
-    setLed(asked);
-  }, [asked]);
+  const { led, beside, choose: go, back } = useChosen(asked, () => setFilters(NO_FILTERS));
   const profiles = new Map(view.profiles.map((profile) => [profile.id, profile]));
   const states = new Map(catalog.lines.map((line) => [line.id, line]));
   const shown = shownLines(catalog, view.profiles, filters);
@@ -107,18 +73,8 @@ function Lines({ view, catalog, asked, now }: { readonly view: BusinessesView; r
   // The line chosen stays beside the list while the filter still shows it; otherwise the first that is shown.
   const chosen = asked !== null && ids.includes(asked) ? asked : (ids[0] ?? null);
   const studied = useView(async (engine) => (chosen ? { line: chosen, ways: await engine.businessStudies(chosen) } : null), [chosen]);
-  const beside = useRef<HTMLDivElement>(null);
-  // Another line is read from its beginning.
-  useEffect(() => {
-    if (beside.current) beside.current.scrollTop = 0;
-  }, [chosen]);
-  const choose = (line: string) => {
-    picked.current = line;
-    setLed(null);
-    void navigate({ to: catalogPath, search: { line }, replace: true });
-    beside.current?.focus({ preventScroll: true });
-    if (beside.current) show(beside.current);
-  };
+  useFromTop(beside, chosen);
+  const choose = (line: string) => go(catalogPath, { line }, line);
   const profile = chosen ? profiles.get(chosen) : undefined;
   const state = chosen ? states.get(chosen) : undefined;
   return (
@@ -174,11 +130,7 @@ function Lines({ view, catalog, asked, now }: { readonly view: BusinessesView; r
             own={standingIn(view.cases, state.id)}
             studies={studied?.line === state.id ? studied.ways : null}
             now={now}
-            onBack={() => {
-              const button = document.getElementById(nameId(state.id));
-              button?.focus({ preventScroll: true });
-              if (button) center(button);
-            }}
+            onBack={() => back(state.id)}
           />
         ) : null}
       </div>
@@ -220,11 +172,11 @@ export function CatalogScreen() {
   const view = useView((engine) => engine.businesses(), []);
   const catalog = useView((engine) => engine.businessCatalog(), []);
   const now = useGame((s) => s.shell)?.month;
-  const asked = useRouterState({ select: (s) => (s.location.search as { readonly line?: unknown }).line });
+  const asked = useAsked('line');
   return (
     <div className={styles.page}>
       <p className={table.muted}>Everything a bank or its group may do beside lending and taking deposits, which stand after the list. Each line needs its approvals, the money to set it up and people to run it before it earns anything.</p>
-      {view && catalog && now ? <Lines view={view} catalog={catalog} asked={typeof asked === 'string' ? asked : null} now={now} /> : <p role="status">Reading the catalog.</p>}
+      {view && catalog && now ? <Lines view={view} catalog={catalog} asked={asked} now={now} /> : <p role="status">Reading the catalog.</p>}
       <Books />
     </div>
   );

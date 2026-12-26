@@ -21,7 +21,7 @@ const FIRST = 0x80000000;
 export const supplierEntity = (name: string): number => FIRST + Number(hashString(name) & 0x7fffffffn);
 
 /** What a failure costs the bank, cents: three months of a platform's fees, or a share of what its own lines paid to open with the company; nothing where only affiliates rely on it, whose months the bank does not pay for. */
-function costOf(catalog: Catalog, state: GameState, relied: Relied, month: number): number {
+export function failureCost(catalog: Catalog, state: GameState, relied: Relied, month: number): number {
   const { suppliers } = catalog.config.shocks;
   const least = roundHalfAway(suppliers.least * priceLevel(catalog, month) * CENTS);
   const setups = relied.lines.flatMap((id) => {
@@ -52,7 +52,7 @@ export function failing(catalog: Catalog, state: GameState, month: number, draws
     if (gone.has(relied.name)) return [];
     const until = fateOf(catalog.config.shocks, month, draws(supplierEntity(relied.name)));
     if (until === null || state.shocks?.suppliers?.some((row) => row.name === relied.name && month < row.until)) return [];
-    return [{ name: relied.name, month, until, cost: costOf(catalog, state, relied, month) }];
+    return [{ name: relied.name, month, until, cost: failureCost(catalog, state, relied, month) }];
   });
 }
 
