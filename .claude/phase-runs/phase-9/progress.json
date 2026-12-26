@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1117,
+  "sequence": 1118,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-26T00:05:45.664Z"
+    "heartbeat": "2026-12-26T00:06:07.747Z"
   },
   "base": "ff19040720e0e5f45a95ecc6f028a99a3c8effe5",
   "candidate": "25ef1781c15bc6d39f58d16222e8fdfae6a013cc",
@@ -109,6 +109,13 @@
       "blob": "d87af803241deeee88bbae3ab01a2074b0593dd7",
       "bytes": 911,
       "sha256": "d7980fa6b145d191f6c210c998f86ecbc1165a90b07fad5211ee959ad2f39090"
+    },
+    {
+      "path": "owner-answer-golden-p1.md",
+      "mode": "100644",
+      "blob": "c6cee66304ea94126e1c3dcd863b0d83ec753fe3",
+      "bytes": 595,
+      "sha256": "07f9f58dc82914a4429d584720ca1edb4d633dca16303eb1ac03ae19511a52db"
     },
     {
       "path": "owner-answer-older-tests.md",
@@ -6094,7 +6101,8 @@
       "Owner, 25 December 2026, about 23:25 UTC: no second chain where only tests or records changed after it passed, by script; and promised draws may use the bank's credit lines, in Stage 34 (owner-answers-chain-and-draws.md).",
       "Stage 34 U4 whole at 9a4cf44d and U6 whole at 752ca16 (s34-u4-handoff.md, s34-u6-handoff.md and their patches); the swap dealer's double failure to U4, promised draws on the credit lines to U6.",
       "Stage 34 U6, promised draws on the credit lines, 8f37e7b, in early review (s34-u6-promises.patch.txt).",
-      "Stage 34 U6 promised payments PASS at 8f37e7b (s34-u6-promises-review.md); two small mends asked."
+      "Stage 34 U6 promised payments PASS at 8f37e7b (s34-u6-promises-review.md); two small mends asked.",
+      "Owner, 26 December 2026, about 00:06 UTC: the 86 recorded hashes of save.test.ts and economy-game.test.ts are reset once for the four repairs (owner-answer-golden-p1.md). The open item asked at 00:05 is closed."
     ],
     "assumptions": [],
     "reviewFindings": [
@@ -6153,12 +6161,12 @@
     "blockers": [],
     "wholeStagePass": true,
     "localGatesPass": true,
-    "ciRun": null,
+    "ciRun": "51868419524",
     "ciCheck": null,
-    "nextAction": "Find the exact-SHA CI run that the push started. Verify all six jobs and consolidated coverage"
+    "nextAction": "Watch the six jobs of run 51868419524, then DONE and Stage 34"
   },
-  "parent": "10b9829825552d1d7d70ba6b8a0435b29f8319f5",
-  "event": "publish",
-  "nonce": "10aade1f-316c-4a56-9c71-06ed6c4767de",
-  "recordedAt": "2026-12-26T00:05:45.664Z"
+  "parent": "16020551f9a00d3ba3a2aca55de46738270142a3",
+  "event": "save",
+  "nonce": "764d6551-cf0c-4e7c-b39c-1785ec8b7fa1",
+  "recordedAt": "2026-12-26T00:06:07.747Z"
 }
