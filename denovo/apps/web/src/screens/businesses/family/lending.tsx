@@ -21,7 +21,7 @@ import { useFamily } from '../use-family';
 import { useFamilyTeam } from '../use-family-team';
 import { dollars } from '../words';
 import { HowItWorks } from './clients';
-import { breakEvenText, short } from './clients-words';
+import { breakEvenLine, short } from './clients-words';
 import {
   advanceRows, advancesText, answersText, asDollars, channelHint, contractOf, contractText, draftGuaranteed, draftMortgage, draftServicing, fill, guaranteedAhead, guaranteedFigures, guaranteedHandover, guaranteedLoans, issuerText, lendingTeamTexts, loansText, mortgageAhead, mortgageFigures,
   mortgageLoans, moveText, peopleText, purchaseOf, purchaseText, rateText, rightsRows, routeHint, salesText, servicedLoans, servicingAhead, servicingFigures, servicingHandover, soldRows, trustedText, type Drafted, type GuaranteedDraft, type MortgageDraft, type ServicingDraft, type Told,
@@ -259,12 +259,12 @@ function Moves({ title, months, now, rows, note }: { readonly title: string; rea
 /** Its months as a trend and a table, with how far it is from covering its costs. */
 function Results({ business, months, over, now, rows }: { readonly business: number; readonly months: Months; readonly over: boolean; readonly now: MonthRef; readonly rows: readonly FamilyFigure[] }) {
   const reach = useAsk((engine) => engine.breakEvens(), over || months.length === 0 ? '' : `${String(business)}.${String(now.period)}`, 0).value;
-  const last = months.at(-1), pays = breakEvenText(reach?.find((row) => row.id === business));
+  const last = months.at(-1), pays = breakEvenLine(reach?.find((row) => row.id === business));
   if (!last) return null;
   return (
     <Panel title="Its figures" flush>
       <div className={table.noteBlock}>
-        {pays ? <p>{`Break-even: ${pays}.`}</p> : null}
+        {pays ? <p>{pays}</p> : null}
         <FamilyTrend label="Income, costs and what is left, month by month" now={now} months={months.map((m) => m.record.month)} series={[{ label: 'Income', values: months.map((m) => m.income) }, { label: 'Costs', values: months.map((m) => m.costs) }, { label: 'Left before tax', values: months.map((m) => m.result) }]} />
       </div>
       <FigureTable label="Its figures" last={monthNameAt(now, last.record.month)} year={spanOf(months)} rows={rows} />

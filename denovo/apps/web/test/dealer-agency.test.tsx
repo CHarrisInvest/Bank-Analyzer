@@ -14,6 +14,8 @@ import { goesText, monthRows, paysText } from '../src/screens/businesses/family/
 import { capitalRows, comesText, deliveryBar, deliveryOrder, deliveryTexts, flowTexts, memberText, standingText } from '../src/screens/businesses/family/dealer-words';
 import { NetCapital } from '../src/screens/businesses/family/wealth';
 import { wealthTeamTexts } from '../src/screens/businesses/family/wealth-words';
+import { standStop } from '../src/screens/businesses/restart-words';
+import { placeOf } from '../src/screens/businesses/words';
 import { drawUp } from '../src/screens/businesses/TermFields';
 
 /** What the screens of the broker-dealer and the insurance agencies say and would sign (Stage 35, E8). */
@@ -103,6 +105,15 @@ describe('the broker-dealer in words', () => {
     for (const stop of Object.values(wealthUi.delivery.stops)) plain(stop.replace('{month}', 'July 2029'));
   });
 });
+
+describe('an agency whose license has run out', () => {
+  it('leads from its reasons to its own order, and no other business does', () => {
+    const stand = { what: 'license' as const, why: 'Its license has run out.', until: null, companies: [], agreement: null, signed: false, owed: 0, holds: 0 }, standing = { again: true } as Parameters<typeof standStop>[1]['standing'], base = { entity: null, standing } as Parameters<typeof standStop>[1];
+    const agency = standStop(stand, { ...base, id: 3, terms: proposedTerms('agency') }), title = standStop(stand, { ...base, id: 3, terms: { ...proposedTerms('agency'), agency: undefined } as never });
+    expect([agency.to, placeOf(need(agency.to)), title.to]).toEqual(['#/play/businesses/line/3?order=license', '“File for a new license”', null]);
+  });
+});
+const proposedTerms = (line: string) => need(engine.launchProposal(game('agency'), line, 'build')).terms;
 
 describe('the agreement of a launch', () => {
   const s = () => game('agency'), proposed = (line: string, way: 'partner' | 'build') => need(engine.launchProposal(s(), line, way)).terms;

@@ -28,6 +28,7 @@ test('takes on an offer inside the limit, and sets a rule', async ({ page }) => 
   await expect(panel(page, communityUi.ahead.title)).toContainText('2030');
   await expect(order(page).getByRole('row', { name: /^At most/ })).toContainText('$3.78M');
   await walkPage(page, 'Community development desk', true);
+  await expect(order(page).getByRole('row', { name: /^Development / }).first()).toContainText(communityUi.verdicts.unsetHead);
   await plain(page);
   // All that is offered is more than the limit leaves: said before it is signed.
   const offers = order(page).getByRole('checkbox', { name: /^Development / });
@@ -83,12 +84,15 @@ test('adds room, sets its people and stops a client in one order, and signs a co
   await expect(panel(page, processingUi.charge.title).getByRole('row', { name: /^Billed for a person’s month/ })).toContainText('$9,885');
   await walkPage(page, 'Processing for other banks', true);
   await plain(page);
+  await expect(panel(page, 'What stands in its way')).toContainText('With 2 people at most it never brings over 3 clients it has signed for: they are not served and pay nothing.');
+  await tab(orders.terms.name).click();
+  await expect(order(page)).toContainText('With 7 people all it has signed for would be served from ');
   await tab(orders.room.name).click();
   await order(page).getByRole('checkbox', { name: /^Order it in / }).press('Space');
   await tab(orders.terms.name).click();
   await order(page).getByRole('textbox', { name: topics.people.label }).fill('7');
   await tab(orders.stop.name).click();
-  await order(page).getByRole('checkbox', { name: 'Client bank 3, being brought over' }).press('Space');
+  await order(page).getByRole('checkbox', { name: 'Client bank 3, not served yet' }).press('Space');
   await expect(order(page)).toContainText('This order holds: One more step of the platform, one client stopped, new terms.');
   await expect(order(page)).toContainText(/the step would be ordered\./);
   await expect(order(page)).toContainText(/it would aim for 7 people\./);

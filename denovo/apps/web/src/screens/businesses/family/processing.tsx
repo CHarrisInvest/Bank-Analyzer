@@ -22,10 +22,10 @@ import { useFamily } from '../use-family';
 import { useFamilyTeam } from '../use-family-team';
 import { lineName } from '../words';
 import { HowItWorks } from './clients';
-import { breakEvenText, headsText, short, spanText } from './clients-words';
+import { breakEvenLine, headsText, short, spanText } from './clients-words';
 import { fill } from './lending-words';
 import {
-  aheadTexts, chargeNotes, chargeRows, clientName, clientText, countText, draftTerms, figureRows, largestText, NOTHING, noteTexts, orderOf, outageText, peopleText, priceText, requestTexts, roomText, stepText, teamTexts, termsNotes, volumeRows, type OrderDraft,
+  aheadTexts, chargeNotes, chargeRows, clientName, clientText, countText, draftTerms, figureRows, largestText, NOTHING, noteTexts, orderOf, outageText, peopleText, priceText, requestTexts, roomText, shortTexts, stepText, teamTexts, termsNotes, volumeRows, type OrderDraft,
 } from './processing-words';
 
 const words = processingUi;
@@ -108,7 +108,7 @@ export function ProcessingOrders({ business, now }: FamilyProps) {
         <div className={table.noteBlock}>
           <p>{words.orders.stop.says}</p>
           {stoppable.map((one) => (
-            <Checkbox key={one.client} checked={draft.stops.includes(one.client)} onCheckedChange={(on) => put({ stops: toggled(draft.stops, one.client, on) })} label={`${clientName(one.client)}, ${one.stands === 'live' ? 'served' : 'being brought over'}`} />
+            <Checkbox key={one.client} checked={draft.stops.includes(one.client)} onCheckedChange={(on) => put({ stops: toggled(draft.stops, one.client, on) })} label={`${clientName(one.client)}, ${one.stands === 'live' ? 'served' : 'not served yet'}`} />
           ))}
         </div>
       ) : (
@@ -117,7 +117,12 @@ export function ProcessingOrders({ business, now }: FamilyProps) {
             <p>{words.orders.terms.says}</p>
             <ModeControl area={`on ${lineName(view.line)}`} saved={view.policy.mode} value={policy.mode} onChange={(mode: ControlMode) => set({ mode })} notes={words.modes} onFocus={() => setTopic('mode')} />
             {bar ? <p className={policy.mode === view.policy.mode ? table.muted : table.outside}>{bar}</p> : null}
-            {termsNotes(policy, view).map(({ says, bad }) => (
+            {(terms.changed ? [] : shortTexts(view, now)).map((says) => (
+              <p key={says} className={table.outside}>
+                {says}
+              </p>
+            ))}
+            {termsNotes(policy, view).filter((one) => terms.changed || !view.short || !one.bad).map(({ says, bad }) => (
               <p key={says} className={bad ? table.outside : table.muted}>
                 {says}
               </p>
@@ -245,7 +250,7 @@ export function ProcessingPanels({ business, now }: FamilyProps) {
   const view = useFamily('processing', business.id), over = business.standing.finished;
   const reach = useAsk((engine) => engine.breakEvens(), view && !over ? `${String(business.id)}.${String(now.period)}` : '', 0).value;
   if (!view) return null;
-  const { months, platform, team } = view, last = months.at(-1), notes = noteTexts(view), pays = breakEvenText(reach?.find((row) => row.id === business.id)), span = spanText(months), { platform: say } = words;
+  const { months, platform, team } = view, last = months.at(-1), notes = noteTexts(view, now), pays = breakEvenLine(reach?.find((row) => row.id === business.id)), span = spanText(months), { platform: say } = words;
   return (
     <>
       {notes.length > 0 && !over ? (
@@ -303,7 +308,7 @@ export function ProcessingPanels({ business, now }: FamilyProps) {
         <>
           <Panel title="Its figures" flush>
             <div className={table.noteBlock}>
-              {pays ? <p>{`Break-even: ${pays}.`}</p> : null}
+              {pays ? <p>{pays}</p> : null}
               <FamilyTrend label="What clients pay, costs and what is left, month by month" now={now} months={months.map((m) => m.record.month)} series={[{ label: 'Paid by clients', values: months.map((m) => m.clients) }, { label: 'Costs and the bank’s charge', values: months.map((m) => m.costs + m.charge) }, { label: 'Left before tax', values: months.map((m) => m.result) }]} />
             </div>
             <FigureTable label="Its figures" last={monthNameAt(now, last.record.month)} year={span} rows={figureRows(months)} />

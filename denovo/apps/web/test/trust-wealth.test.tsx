@@ -10,7 +10,7 @@ import { changeLine } from '../src/labels';
 import { FAMILY_ORDERS, FAMILY_PANELS, FAMILY_TERMS } from '../src/screens/businesses/families';
 import { Clients as TrustClients } from '../src/screens/businesses/family/trust';
 import { Clients as WealthClients, Services } from '../src/screens/businesses/family/wealth';
-import { flowRows, goesText, monthRows, paysText, spanText, successors } from '../src/screens/businesses/family/clients-words';
+import { breakEvenLine, flowRows, goesText, monthRows, paysText, spanText, successors } from '../src/screens/businesses/family/clients-words';
 import { apartText, endingText, feesText, officerText, reviewText, serviceText, trustTeamTexts } from '../src/screens/businesses/family/trust-words';
 import { advisersText, fundsText, isServiceField, lookText, policyForm, recordBar, recordTexts, runsText, scoreText, wealthTeamTexts } from '../src/screens/businesses/family/wealth-words';
 import { drawUp } from '../src/screens/businesses/TermFields';
@@ -144,5 +144,13 @@ describe('the agreement of a launch', () => {
     }
     const terms = withTerm(proposed('networking', 'partner'), 'wealth.network.brokerage.sweep', true), team = need(engine.familyTeam(s(), terms));
     expect(team.family === 'wealth' && wealthTeamTexts(team, true).join(' ')).toMatch(/^With services of its own the bank keeps 2 advisers and .+ cash sweep into deposits 3\./);
+  });
+});
+
+describe('how far a department has to go', () => {
+  it('says what the study counts that the figures beside it leave out, where it tells a volume or that there is none', () => {
+    const row = { id: 1, line: 'trust', host: null, measure: 'departmentAssets' as const, now: { count: 115, cents: 1 }, reached: false, at: null, distance: null, most: null, why: 'never' as const, over: null, common: true };
+    expect(breakEvenLine(row)).toBe('Break-even: At no size it can reach. It counts the business’s part of the bank’s common costs, and what money costs or earns the bank. The figures below leave both out.');
+    expect([breakEvenLine({ ...row, common: false }), breakEvenLine({ ...row, why: 'closing' })?.includes('common costs'), breakEvenLine(undefined)]).toEqual(['Break-even: At no size it can reach.', false, null]);
   });
 });

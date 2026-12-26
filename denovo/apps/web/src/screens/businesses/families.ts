@@ -11,6 +11,7 @@ import { CardOrders, CardPanels, MerchantOrders, MerchantPanels, OwnCardTerms } 
 import { FilesOrders, FilesPanels } from './family/files';
 import { LeaseOrders, LeasePanels, PoolOrders, PoolPanels } from './family/pools';
 import { CorrespondentOrders, CorrespondentPanels, SponsorOrders, SponsorPanels } from './family/sponsor';
+import { SwapOrders, SwapPanels } from './family/swaps';
 import { TreasuryOrders, TreasuryPanels } from './family/treasury';
 import { CommunityOrders, CommunityPanels, CommunityTerms } from './family/community';
 import { GuaranteedOrders, GuaranteedPanels, LendingTerms, MortgageOrders, MortgagePanels, ServicingOrders, ServicingPanels } from './family/lending';
@@ -35,6 +36,7 @@ export const FAMILY_PANELS: Slot<FamilyProps> = {
   baas_sponsor: SponsorPanels, prepaid_payroll: SponsorPanels, hsa_custodian: SponsorPanels, correspondent_banking: CorrespondentPanels,
   fund_finance: FilesPanels, abl: FilesPanels, warehouse_lending: FilesPanels,
   equipment: LeasePanels, leasing: LeasePanels, leasingCompany: LeasePanels, securitization: PoolPanels, securitizationOffice: PoolPanels,
+  customerSwaps: SwapPanels, swapOffice: SwapPanels,
   treasury: TreasuryPanels, achOrigin: TreasuryPanels, remoteCapture: TreasuryPanels, positivePay: TreasuryPanels, lockbox: TreasuryPanels, reconciliation: TreasuryPanels, domesticWire: TreasuryPanels, internationalWire: TreasuryPanels, sweep: TreasuryPanels, integratedPayables: TreasuryPanels,
   trust: TrustPanels, estate: TrustPanels, custody: TrustPanels, institutional: TrustPanels, retirement: TrustPanels, collective: TrustPanels,
   networking: WealthPanels, privateBanking: WealthPanels, ria: WealthPanels, advisory: WealthPanels, brokerDealer: WealthPanels,
@@ -50,6 +52,7 @@ export const FAMILY_ORDERS: Slot<FamilyProps> = {
   baas_sponsor: SponsorOrders, prepaid_payroll: SponsorOrders, hsa_custodian: SponsorOrders, correspondent_banking: CorrespondentOrders,
   fund_finance: FilesOrders, abl: FilesOrders, warehouse_lending: FilesOrders,
   equipment: LeaseOrders, leasing: LeaseOrders, leasingCompany: LeaseOrders, securitization: PoolOrders, securitizationOffice: PoolOrders,
+  customerSwaps: SwapOrders, swapOffice: SwapOrders,
   treasury: TreasuryOrders,
   trust: TrustOrders, networking: WealthOrders, privateBanking: WealthOrders, ria: WealthOrders, advisory: WealthOrders, brokerDealer: WealthOrders,
   protection: AgencyOrders, localAgency: AgencyOrders, limitedAgency: AgencyOrders, agency: AgencyOrders,

@@ -2,6 +2,8 @@
 import { agencyUi, bankConfig } from '@denovo/config';
 import type { AgencyView, MonthRef } from '@denovo/sim';
 import { Figure, Figures, Panel, cx } from '@denovo/ui';
+import { useNavigate } from '@tanstack/react-router';
+import { useEffect, useRef } from 'react';
 import { NOTED } from '../../../components/noted';
 import { TableScroll } from '../../../components/TableScroll';
 import { monthNameAt, share } from '../../../figures';
@@ -12,6 +14,7 @@ import type { FamilyProps } from '../families';
 import { FigureTable } from '../FamilyFigures';
 import { SignOrder } from '../Orders';
 import { TermFields, type TermsProps } from '../TermFields';
+import { center, useAsked } from '../use-chosen';
 import { useFamily } from '../use-family';
 import { useFamilyTeam } from '../use-family-team';
 import { ClientOrders, handingOrder, HowItWorks, Months } from './clients';
@@ -122,8 +125,16 @@ function licenseOrder(id: number, { license }: AgencyView, now: MonthRef): DeskO
   };
 }
 export function AgencyOrders({ business, now }: FamilyProps) {
-  const view = useFamily('agency', business.id);
-  return view ? <ClientOrders business={business.id} now={now} orders={[licenseOrder(business.id, view, now), handingOrder(business.id, now, view.handing, 'Insurance agency', view.partner?.name ?? null)]} /> : null;
+  const view = useFamily('agency', business.id), asked = useAsked('order') === 'license' && view !== null, navigate = useNavigate(), box = useRef<HTMLDivElement>(null);
+  // The reasons at the head of the page lead here: its order takes the focus, and the address is as it was, so that the link leads here again.
+  useEffect(() => {
+    if (!asked) return;
+    const order = [...(box.current?.querySelectorAll<HTMLElement>('button[aria-expanded]') ?? [])].find((one) => one.textContent === words.orders.license.name);
+    order?.focus({ preventScroll: true });
+    if (order) center(order);
+    void navigate({ to: '/play/businesses/line/$id', params: { id: String(business.id) }, replace: true });
+  }, [asked, business.id, navigate]);
+  return view ? <div ref={box}><ClientOrders business={business.id} now={now} orders={[licenseOrder(business.id, view, now), handingOrder(business.id, now, view.handing, 'Insurance agency', view.partner?.name ?? null)]} /></div> : null;
 }
 
 export function AgencyPanels({ business, now }: FamilyProps) {

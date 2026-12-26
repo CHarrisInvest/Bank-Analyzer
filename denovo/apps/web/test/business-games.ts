@@ -336,6 +336,14 @@ export const BUSINESS_GAMES = {
     b.play(s, 8);
     return { engine: b.engine, game: s };
   },
+  /** A bank with a swap business. The invented markets have nobody who borrows at a floating rate. */
+  swapping: (assets) => {
+    const b = companyBench(bankConfig, true, assets);
+    const s = b.opening();
+    enter(b, s, ['customerSwaps', 'build']);
+    b.play(s, 6);
+    return { engine: b.engine, game: s };
+  },
   /** A group with clients: the bank's treasury management with payments and sweeps at work, and a merchant company of the bank's and one of the holding company's. */
   served: (assets) => {
     const b = companyBench(bankConfig, true, assets);

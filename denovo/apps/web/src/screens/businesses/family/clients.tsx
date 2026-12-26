@@ -13,7 +13,7 @@ import { DeskOrders, type DeskOrder } from '../DeskOrders';
 import { FamilyTrend, FigureTable } from '../FamilyFigures';
 import { useMonthAhead } from '../MonthOrder';
 import { SignOrder } from '../Orders';
-import { type FigureWords, breakEvenText, flowRows, goesText, monthRows, paysText, spanText, successors } from './clients-words';
+import { type FigureWords, breakEvenLine, flowRows, goesText, monthRows, paysText, spanText, successors } from './clients-words';
 
 /** The orders for its clients, beside the terms its desk works on by itself. */
 export function ClientOrders({ business, now, orders }: { readonly business: number; readonly now: MonthRef; readonly orders: readonly DeskOrder[] }) {
@@ -58,12 +58,12 @@ export function Flows({ flows, months, now, title = 'What moved clients’ asset
 /** Its months: what clients paid, what it cost and what was left, with the chart of them and how far it is from covering its costs. */
 export function Months({ business, months, over, now, figures }: { readonly business: number; readonly figures?: FigureWords; readonly months: readonly ClientMonth[]; readonly over: boolean; readonly now: MonthRef }) {
   const reach = useAsk((engine) => engine.breakEvens(), over || months.length === 0 ? '' : `${String(business)}.${String(now.period)}`, 0).value;
-  const last = months.at(-1), pays = breakEvenText(reach?.find((row) => row.id === business));
+  const last = months.at(-1), pays = breakEvenLine(reach?.find((row) => row.id === business));
   if (!last) return null;
   return (
     <Panel title="Its figures" flush>
       <div className={table.noteBlock}>
-        {pays ? <p>{`Break-even: ${pays}.`}</p> : null}
+        {pays ? <p>{pays}</p> : null}
         <FamilyTrend label="Income, costs and what is left, month by month" now={now} months={months.map((m) => m.month)} series={[{ label: 'Income', values: months.map((m) => m.kept + m.lending) }, { label: 'Costs', values: months.map((m) => m.people + m.office + m.work) }, { label: 'Left before tax', values: months.map((m) => m.result) }]} />
       </div>
       <FigureTable label="Its figures" last={monthNameAt(now, last.month)} year={spanText(months)} rows={monthRows(months, figures)} />

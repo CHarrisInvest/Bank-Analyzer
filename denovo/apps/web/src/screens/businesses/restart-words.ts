@@ -4,7 +4,7 @@ import type { LineHeld, PayIn, Refusal, Stand } from '@denovo/sim';
 import { stopOf, type Stop } from '../../business-words';
 import { monthOfGame } from '../../game-months';
 import { nameOf, partnershipsPath } from './partnership-words';
-import { dollars, reviewName, type Business } from './words';
+import { dollars, licenseLink, reviewName, type Business } from './words';
 
 const { stands: words, outcomes } = businessesUi;
 type Words = keyof typeof words;
@@ -53,7 +53,7 @@ export function payTexts(pay: PayIn, stopped: boolean): string[] {
 }
 
 /** One thing that stands against a restart, with the way to mend it and where that is done. `pay`: what its owner may pay in, where it is a company short of money. */
-export function standStop(stand: Stand, business: Pick<Business, 'entity' | 'standing'>, pay: PayIn | null = null): Stop {
+export function standStop(stand: Stand, business: Pick<Business, 'entity' | 'standing'> & Partial<Pick<Business, 'id' | 'terms'>>, pay: PayIn | null = null): Stop {
   const kind = kindOf(stand, Boolean(business.entity), business.standing.again);
   if (kind === null) return stopOf(stand.why);
   const { says, mend, to } = words[kind] as { readonly says: string; readonly mend: string; readonly to?: string };
@@ -65,10 +65,12 @@ export function standStop(stand: Stand, business: Pick<Business, 'entity' | 'sta
       .replace('{amount}', owed > 0 ? dollars(owed) : 'all')
       .replace('{holds}', dollars(stand.holds));
   if (kind === 'unpaidCompany' && pay) return { says: filled(pays.owes, pay), mend: howPaid(pay, true).join(' '), to: null };
+  // An agency files for a new license by an order of its own, further down its page.
+  if (kind === 'license' && business.terms?.agency && business.id !== undefined) return { says: fill(says), mend: fill(mend), to: licenseLink(business.id) };
   return { says: fill(says), mend: fill(mend), to: to === undefined ? null : to === 'agreement' ? `#${partnershipsPath}?with=${agreement ?? ''}` : `#${to}` };
 }
 /** Everything that stands against starting a business again; nothing where it is not stopped, may be started now, or has an order of its own signed, which is told by itself. */
-export const standsOf = (business: Pick<Business, 'entity' | 'standing' | 'pending'>, pay: PayIn | null = null): Stop[] => (business.pending ? [] : (business.standing.restart?.stands ?? []).map((stand) => standStop(stand, business, pay)));
+export const standsOf = (business: Parameters<typeof standStop>[1] & Pick<Business, 'pending'>, pay: PayIn | null = null): Stop[] => (business.pending ? [] : (business.standing.restart?.stands ?? []).map((stand) => standStop(stand, business, pay)));
 /** Who turned a proposal down and when, and what filing it cost. */
 export function refusedTexts(line: string, { reviews, cost }: Refusal): string[] {
   return [

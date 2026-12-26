@@ -12,7 +12,7 @@ import { MONTHS_PER_YEAR } from '../core/time';
 import type { GameState } from '../game/state';
 import type { MarketModel } from '../markets/model';
 import { bookOf, handedTo, servicesTaken, wageOf, type Close, type Desk } from './data-services';
-import { converting, live, peopleFor, raised, type Cause } from './data-services-book';
+import { converting, live, peopleFor, raised, work, type Cause } from './data-services-book';
 import { marginOf, servicesView } from './data-services-economics';
 import { DESK_ENDING, DESK_OVER } from './desk-bar';
 
@@ -53,6 +53,16 @@ export interface ProcessingMonth {
   readonly charge: number;
   readonly result: number;
 }
+export interface ProcessingShortage {
+  /** The most people its terms let it have, and how many the work signed for calls for. */
+  readonly people: number;
+  readonly needs: number;
+  /** Clients still not brought over at the end of the months played, and the month all of them are served with people enough: null where that is later still. */
+  readonly stuck: number;
+  readonly served: number | null;
+  /** The first month accounts wait, and how many. */
+  readonly waits: { readonly month: number; readonly accounts: number } | null;
+}
 export interface ProcessingView {
   readonly family: 'processing';
   readonly id: number;
@@ -69,6 +79,8 @@ export interface ProcessingView {
   /** Accounts its platform holds, with room on its way; what is spoken for; and how many its people could serve in the last month. */
   readonly platform: { readonly accounts: number; readonly spoken: number; readonly steps: number; readonly building: readonly number[]; readonly size: number; readonly lag: number; readonly setup: number; readonly monthly: number };
   readonly team: { readonly people: number; readonly joining: readonly { readonly month: number; readonly people: number }[]; readonly carry: number; readonly wage: number; readonly needs: number };
+  /** What the people it may have by its terms leave undone of the work signed for; null where they are enough for it. */
+  readonly short: ProcessingShortage | null;
   /** The last outage of those kept. */
   readonly outage: { readonly month: number; readonly hours: number; readonly credit: number; readonly repair: number } | null;
   /** A shared person's month: the market's price, that of the opening raised, what one costs the bank, the most the agreement allows, and what is billed. */
@@ -79,10 +91,32 @@ export interface ProcessingView {
   readonly months: readonly ProcessingMonth[];
 }
 
-const KEPT = 2 * MONTHS_PER_YEAR;
+const KEPT = 2 * MONTHS_PER_YEAR, PLAYED = 3 * MONTHS_PER_YEAR;
 function monthOfDesk({ book: _book, offers: _offers, input: _input, lines: _lines, ...record }: Close): ProcessingMonth {
   const m = marginOf(record as Close), clients = m.revenue - m.credits;
   return { record, clients, costs: m.direct, charge: m.charge, result: m.margin - m.charge };
+}
+
+/**
+ * The desk's own month (`work`) played on from its last close on one bound of people, with nobody new signed and nothing drawn: as a
+ * forecast has it, and no game is touched. It stops nowhere for want of cash or capital, which other parts of the page tell.
+ */
+function playOn(c: Catalog, d: Desk, last: Close, people: number) {
+  const policy: ServicesPolicy = { ...d.policy, people: d.policy.mode === 'manual' ? people : d.policy.people, most: people };
+  let book = last.book, waits: ProcessingShortage['waits'] = null, served: number | null = null;
+  for (let month = last.month + 1; month <= last.month + PLAYED; month++) {
+    const r = work(c.config, book, { ...last.input, month, policy, reason: '', papers: [], step: false, stop: [], launch: 0, first: false, draws: null });
+    book = r.book;
+    if (r.queue > 0 && !waits) waits = { month, accounts: r.queue };
+    if (served === null && book.clients.every((x) => x.gone !== null || live(x, month))) served = month;
+  }
+  return { waits, served, stuck: book.clients.filter(converting).length };
+}
+function shortageOf(c: Catalog, d: Desk, needs: number): ProcessingShortage | null {
+  const last = d.history.at(-1), people = d.policy.mode === 'manual' ? d.policy.people : d.policy.most;
+  if (!last || d.exit !== undefined || people >= needs) return null;
+  const { waits, stuck } = playOn(c, d, last, people);
+  return waits || stuck > 0 ? { people, needs, stuck, served: playOn(c, d, last, needs).served, waits } : null;
 }
 
 export function processingDetail(c: Catalog, s: GameState, b: BusinessCase, markets: MarketModel | null): ProcessingView | null {
@@ -90,6 +124,7 @@ export function processingDetail(c: Catalog, s: GameState, b: BusinessCase, mark
   if (!d || !t) return null;
   const all = servicesView({ catalog: c, markets }, s, b, d), book = bookOf(d), h = d.history.at(-1), mode = (to: ControlMode) => handedTo(d, to), { capacity: room, affiliate: a } = all, signed = month - b.signed, { prices } = s.staff;
   const up = (v: number) => raised(q, v, signed), outage = d.history.slice(-KEPT).findLast((x) => x.hours > 0), biggest = [...all.clients].sort((x, y) => y.share - x.share)[0];
+  const needs = peopleFor(q, book.clients.reduce((n, x) => n + (live(x, month) ? x.accounts : 0), 0), book.clients.filter(converting).length);
   const cost = a && a.has.people > 0 ? round(a.has.pay / a.has.people) : 0, market = servicesMarket(q, prices), most = up(t.person), opened = up(q.affiliate.person);
   return {
     family: 'processing', id: b.id, line: b.terms.line, winding: d.exit !== undefined || b.status === 'runoff', stopped: b.status === 'suspended',
@@ -104,7 +139,7 @@ export function processingDetail(c: Catalog, s: GameState, b: BusinessCase, mark
       billed: h?.lines.find((l) => l.client === x.client)?.gross ?? 0, left: x.left, slips: x.slips, live: x.live, term: x.live === null ? null : x.live + (Math.floor(Math.max(0, month - x.live) / x.term) + 1) * x.term, leaves: x.leaves, held: x.held, owes: x.bills.reduce((n, y) => n + y.amount, 0),
     })),
     platform: { accounts: room.accounts, spoken: room.spoken, steps: room.steps, building: room.building, size: q.platform.accounts, lag: q.platform.lag, setup: round(q.platform.setup * prices), monthly: round(q.platform.step * prices) },
-    team: { people: book.people, joining: book.hires.map((x) => ({ month: x.due, people: x.people })), carry: room.carry, wage: wageOf({ catalog: c, markets }, s), needs: peopleFor(q, book.clients.reduce((n, x) => n + (live(x, month) ? x.accounts : 0), 0), book.clients.filter(converting).length) },
+    team: { people: book.people, joining: book.hires.map((x) => ({ month: x.due, people: x.people })), carry: room.carry, wage: wageOf({ catalog: c, markets }, s), needs }, short: shortageOf(c, d, needs),
     outage: outage ? { month: outage.month, hours: outage.hours, credit: outage.credit, repair: outage.costs.repair } : null,
     affiliate: { market: market.person, raised: opened, cost, most, billed: Math.min(most, Math.max(opened, market.person, cost)), agreed: t.people, platform: a?.now.platform ?? 0, platformMost: up(t.platform), charge: a?.now.charge ?? 0, lent: a?.now.lent ?? 0, owed: a?.owed ?? 0, takenBack: a?.takenBack ?? 0 },
     largest: biggest && biggest.share > 0 ? { client: biggest.client, share: biggest.share } : null, owes: all.debts, months: d.history.slice(-KEPT).map(monthOfDesk),

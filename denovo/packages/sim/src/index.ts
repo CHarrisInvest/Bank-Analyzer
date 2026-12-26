@@ -766,6 +766,7 @@ export { LAUNCH_ORDERS, type LaunchAhead, type LaunchOrder, type OpeningMoney } 
 export type { BoxOffice, TreasuryMonth, TreasuryServiceRow, TreasuryView, TreasuryWait } from './businesses/treasury-view';
 export type { ServiceMonth } from './businesses/service-view';
 export type { CardMonth, CardsView, CardTier, MerchantModel, MerchantMonth, MerchantView } from './businesses/cards-view';
+export type { SwapLoan, SwapMonth, SwapPairRow, SwapsView } from './businesses/swaps-view';
 export type { LeaseMonth, LeasesView } from './businesses/leases-view';
 export type { NoteRow, PoolDeal, PoolLot, PoolMonth, PoolStock, PoolsView } from './businesses/pools-view';
 export type { FileAct, FileNotice, FileRow, FilesMonth, FilesPool, FilesView, OpenOrder } from './businesses/files-view';
@@ -775,7 +776,7 @@ export type { FamilyTeam, FamilyView } from './businesses/family-views';
 export type { UnderwritingHolding, UnderwritingMonth, UnderwritingOffer, UnderwritingSale, UnderwritingTeam, UnderwritingView } from './businesses/capital-markets-view';
 export type { GuaranteedView, LendingMonth, LendingTeam, LendingDeskView, MortgageChannel, MortgageRoute, MortgageView, RightsGroup, ServicingView } from './businesses/lending-view';
 export type { CommunityDeskView, CommunityHolding, CommunityMonth, CommunityOffer, CommunityTeam } from './businesses/community-desk-view';
-export type { ProcessingClient, ProcessingMonth, ProcessingRequest, ProcessingTeam, ProcessingView } from './businesses/processing-view';
+export type { ProcessingClient, ProcessingMonth, ProcessingRequest, ProcessingShortage, ProcessingTeam, ProcessingView } from './businesses/processing-view';
 export type { AgencyInsurer, AgencyProduct, AgencyTeam, AgencyView, PremiumFlows } from './businesses/agency-view';
 export type { ClientMonth, Handing } from './businesses/client-months';
 export type { DeliveryView } from './businesses/delivery-view';
