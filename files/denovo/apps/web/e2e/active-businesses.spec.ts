@@ -41,10 +41,10 @@ test('changes the terms of several businesses at once, with those that cannot ta
   await expect(list.getByRole('row')).toHaveCount(6);
   const row = (line: string) => list.getByRole('row').filter({ has: page.getByRole('link', { name: nameOf(line), exact: true }) });
   await expect(row('treasury').getByRole('gridcell').first()).toHaveText('Open');
-  // Every name is whole, in every density, and it is told that more stands to the right.
+  // Every name and heading is whole, in every density, and it is told that more stands to the right.
   for (const density of ['compact', 'comfortable', 'touch']) {
     await page.evaluate((to) => { document.documentElement.dataset.density = to; }, density);
-    for (const link of await list.getByRole('link').all()) expect(await link.evaluate((el) => el.scrollWidth <= el.clientWidth + 1), density).toBe(true);
+    for (const link of [...(await list.getByRole('link').all()), ...(await list.getByRole('columnheader').all())]) expect(await link.evaluate((el) => el.scrollWidth <= el.clientWidth + 1), density).toBe(true);
   }
   await page.evaluate(() => { document.documentElement.dataset.density = 'comfortable'; });
   await expect(page.getByText(/^More columns stand to the right: /)).toBeVisible();

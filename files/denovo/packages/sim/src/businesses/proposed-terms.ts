@@ -9,6 +9,8 @@ import type { Catalog } from '../bank/catalog';
 import type { GameState } from '../game/state';
 import { creditFiles } from './agency';
 import { discharged } from './agency-license';
+import { profile } from './powers';
+import { serviceLane, type ServiceLane } from './service-lane';
 
 type Route = BusinessTerms['route'];
 type LaunchMode = Route['mode'];
@@ -84,7 +86,9 @@ export function proposedTerms(c: Catalog, s: GameState, p: Pick<AuthorityProfile
   if (!route) return null;
   const drawn: BusinessTerms = { line: p.id, route, ...familyTerms(c, s, p.id, route) }, end = endOf(drawn);
   // Where the end of its agreement is the end of the business for good, the longest one is proposed.
-  const terms = end?.ending === 'once' ? withTerm(drawn, end.path, s.meta.monthIndex + launchTerms.onceMonths) : drawn;
+  const long = end?.ending === 'once' ? withTerm(drawn, end.path, s.meta.monthIndex + launchTerms.onceMonths) : drawn;
+  // A service the treasury desk works itself is given the people the desk's customers need: with fewer the desk would lose some of them.
+  const lane = serviceLane(c, s, profile(c, p.id), long), terms = lane?.each ? withTerm(long, 'route.producers', lane.team) : long;
   return { terms, lacks: terms.agency?.loans && !terms.agency.loans.length ? NO_LOAN : null };
 }
 
@@ -93,9 +97,9 @@ export const leastCapital = (c: Catalog, terms: BusinessTerms): number => (terms
 /** What the game proposes a company's owner puts into it to form it, cents: its setup, what its license asks for and its first months' costs. Nothing for a desk of the bank's own. */
 export const proposedCapital = (p: Pick<AuthorityProfile, 'id' | 'entity'>): number => (p.entity === 'bank' ? 0 : (launchTerms.capital[p.id] ?? 0));
 
-export interface LaunchProposal extends ProposedTerms { /** Cents. */ readonly capital: number }
+export interface LaunchProposal extends ProposedTerms { /** Cents. */ readonly capital: number; /** What a service of the treasury desk has to serve; null for any other line. */ readonly lane: ServiceLane | null }
 /** What the launch of a line opens with on the screen. */
 export function launchProposal(c: Catalog, s: GameState, p: Pick<AuthorityProfile, 'id' | 'modes' | 'entity'>, mode: LaunchMode): LaunchProposal | null {
   const proposed = proposedTerms(c, s, p, mode);
-  return proposed && { ...proposed, capital: proposedCapital(p) };
+  return proposed && { ...proposed, capital: proposedCapital(p), lane: serviceLane(c, s, profile(c, p.id), proposed.terms) };
 }

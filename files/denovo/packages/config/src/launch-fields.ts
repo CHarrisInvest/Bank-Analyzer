@@ -67,6 +67,11 @@ export const launchFieldsSchema = versioned(1, {
   mix: z.record(line, sentence),
   /** What is said of the end of an agreement, by its `ending`: at the field, in the guidance and in the review. */
   endings: z.strictObject({ renewed: sentence, again: sentence, once: sentence }),
+  /** Of a service of the treasury desk, beside its people and before it is signed: the desk's customers, how many the people named would serve, and what it lacks to do anything. */
+  lane: z.strictObject({
+    has: sentence.includes('{customers}'), grows: sentence.includes('{customers}').includes('{ready}'), serves: sentence.includes('{people}').includes('{first}').includes('{full}'), short: sentence,
+    waits: z.strictObject({ remoteDeposit: sentence, domesticWire: sentence, businessCards: sentence }),
+  }),
   /** What is said of terms better than the usual, which no field of the form allows. */
   beyond: sentence,
   /** What is said where each term is within its bounds and the schema still refuses them together. */

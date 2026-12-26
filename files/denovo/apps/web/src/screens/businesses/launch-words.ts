@@ -1,6 +1,6 @@
 /** What the steps of a launch say: its terms as they are typed and as they are read, and what the projection takes for granted (`ui/launch-fields.json`). */
 import { agencyConfig, authority, companiesLike, companyName, launchForm, termAt, type BusinessTerms, type LaunchField, type TermValue } from '@denovo/config';
-import type { LaunchReview, MonthRef } from '@denovo/sim';
+import type { LaunchReview, MonthRef, ServiceLane } from '@denovo/sim';
 import { formatMoney, formatPercent } from '@denovo/ui';
 import { eventText, stopOf } from '../../business-words';
 import type { LaunchAnswer } from '../../engine/api';
@@ -88,6 +88,14 @@ export function factText(fact: { readonly says: string; readonly value: unknown 
 export function firstCapital(text: string | null, usual: number, least: number): { readonly cents: number; readonly problem?: string } {
   const cents = text === null ? usual : text.trim() === '' ? NaN : Math.round(Number(text.replace(/[\s,$]/g, '')) * 100);
   return cents >= least ? { cents } : { cents, problem: `Enter ${dollars(least)} or more.` };
+}
+/** Of a service the treasury desk works itself, beside its people: the desk's customers, what it has room for while it still gains them, and how many so many people would serve. */
+export function laneText({ customers, ready, each }: ServiceLane, people: number): string {
+  if (!each) return '';
+  const { has, grows, serves, short } = launchForm.lane, whole = (value: number) => Math.round(value).toLocaleString('en-US');
+  const now = Math.round(ready) > Math.round(customers) ? grows.replace('{ready}', whole(ready)) : has;
+  const work = serves.replace('{people}', people === 1 ? 'One person' : `${people.toLocaleString('en-US')} people`).replace('{first}', whole(people * each.first)).replace('{full}', whole(people * each.full));
+  return `${now.replace('{customers}', whole(customers))} ${work}${people * each.first < ready ? ` ${short}` : ''}`;
 }
 /** Every product an agency may sell has its words. */
 export const AGENCY_PRODUCTS = Object.keys(agencyConfig.products);

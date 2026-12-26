@@ -1,0 +1,39 @@
+/**
+ * What a service added to a treasury desk at work does to the desk (Stage 35, B2). All of a desk's services go through the same
+ * hands: one the bank builds itself serves as many customers as the people named for it can, fewer while they learn, and the
+ * desk no more than its slowest service. And one that lacks what it stands on holds the whole desk back until it has it.
+ * Asked before a launch is signed: the month reckons with the same functions of `treasury.ts`.
+ */
+import { type AuthorityProfile, type BusinessTerms, type TreasuryModule } from '@denovo/config';
+import type { Catalog } from '../bank/catalog';
+import type { GameState } from '../game/state';
+import { commercialCards } from './powers';
+import { blockedModule, laneCapacity, weightOf } from './treasury';
+
+export interface ServiceLane {
+  /** The desk's customers today, with those who wait to be served. */
+  readonly customers: number;
+  /** Those it is to be ready for as the service opens, some months on: the same, or while the desk still gains customers what its own people have room for, if that is more. */
+  readonly ready: number;
+  /** How many of them one person serves in the first month and at full pace; null where an outside company does it, which serves them all. */
+  readonly each: { readonly first: number; readonly full: number } | null;
+  /** The people those customers need: the first month's pace is the one that keeps them all. */
+  readonly team: number;
+  /** What it stands on and the bank does not have: until it does, the desk takes no new customer and serves half as many. */
+  readonly waits: 'remoteDeposit' | 'domesticWire' | 'businessCards' | null;
+}
+
+/** Null for a line that is no service of the treasury desk, or while the bank has no such desk at work. */
+export function serviceLane(c: Catalog, s: GameState, p: AuthorityProfile, terms: BusinessTerms): ServiceLane | null {
+  const { route, line } = terms;
+  if (p.addonOf !== 'treasury') return null;
+  const desk = s.entityBooks?.services?.desks.find((d) => d.pool === 'treasury' && s.businesses.cases.some((b) => b.id === d.id && b.status === 'effective')), last = desk?.history.at(-1);
+  if (!desk || !last) return null;
+  const one = c.config.service.pools.treasury.capacity / weightOf(c, desk.terms), customers = last.stock + last.queue;
+  const ready = last.stock > last.opening ? Math.max(customers, last.team.producers * one * last.policy.utilization) : customers;
+  const scanner = s.settings.features[c.config.fees.features.findIndex((x) => x.id === 'remoteDeposit')] === true, domestic = s.businesses.cases.some((b) => b.terms.line === 'domesticWire' && b.status === 'effective');
+  const waits = !blockedModule(line as TreasuryModule, scanner, domestic, commercialCards(s)) ? null : line === 'remoteCapture' ? 'remoteDeposit' as const : line === 'internationalWire' ? 'domesticWire' as const : 'businessCards' as const;
+  if (route.mode !== 'build') return { customers, ready, each: null, team: 0, waits };
+  const serves = (worked: number) => laneCapacity(c, { producers: 1, rampMonths: route.rampMonths }, worked) / weightOf(c, desk.terms), first = serves(1);
+  return { customers, ready, each: { first, full: serves(route.rampMonths) }, team: Math.max(1, Math.ceil(ready / first)), waits };
+}

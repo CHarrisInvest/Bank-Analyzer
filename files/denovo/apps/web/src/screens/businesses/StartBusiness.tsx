@@ -1,6 +1,6 @@
 /** Businesses > Catalog > starting one (12_business_lines.md §1): the way into the line, its terms, who must approve it and when, what it would come to, and signing it. */
 import { beyondUsual, businessCatalogUi, businessesUi, endOf, factsOf, fieldsOf, launchForm, termAt, termsHold, usualAt, type BusinessTerms, type GuidanceTopic, type LaunchField, type TermValue } from '@denovo/config';
-import type { CatalogLine, LaunchReview, MonthRef, WayStudy } from '@denovo/sim';
+import type { CatalogLine, LaunchReview, MonthRef, ServiceLane, WayStudy } from '@denovo/sim';
 import { Button, Figure, Figures, Panel, cx, formatMoney } from '@denovo/ui';
 import { useParams, useRouterState } from '@tanstack/react-router';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -19,7 +19,7 @@ import table from '../decision-table.module.css';
 import styles from './Businesses.module.css';
 import { NEVER, keepsText, measureText, monthsText, standingIn, stopsOf, teamText, volumeText, type Route } from './catalog-words';
 import { FAMILY_TERMS } from './families';
-import { boardText, firstCapital, isCompany, payerOf, reachedText, readable, takenFor, type Launch } from './launch-words';
+import { boardText, firstCapital, isCompany, laneText, payerOf, reachedText, readable, takenFor, type Launch } from './launch-words';
 import { Stops } from './LineDetail';
 import { Facts, TermFields, drawUp, type Changes, type TermsProps } from './TermFields';
 import { catalogLink, catalogPath, dollars, lineName, pageLink, reviewName, stageOf, type Business, type BusinessesView, type Line } from './words';
@@ -277,7 +277,7 @@ function Projected({ launch, impact, line, now }: { readonly launch: Launch | nu
 }
 
 /** What is signed, and what signing does. Pure, so that its words are tested on every line. */
-export function Review({ terms, proposed, now, review, launch }: { readonly terms: BusinessTerms; readonly proposed: BusinessTerms; readonly now: MonthRef; readonly review: LaunchReview | null; readonly launch: Launch | null }) {
+export function Review({ terms, proposed, now, review, launch, waits = null }: { readonly terms: BusinessTerms; readonly proposed: BusinessTerms; readonly now: MonthRef; readonly review: LaunchReview | null; readonly launch: Launch | null; /** What a service of the treasury desk lacks to do anything. */ readonly waits?: ServiceLane['waits'] }) {
   const end = endOf(terms), filing = (review?.reviews ?? []).reduce((sum, { cost }) => sum + cost, 0);
   return (
     <>
@@ -326,6 +326,7 @@ export function Review({ terms, proposed, now, review, launch }: { readonly term
               {`Signing this proposes one: nothing is bought, and nothing is ever earned from it. ${filing > 0 ? `Filing it costs ${dollars(filing)}, paid as ${monthName(now)} is played, and that does not come back.` : ''}`.trim()}
             </p>
           ) : null}
+          {waits ? <p className={table.outside}>{launchForm.lane.waits[waits]}</p> : null}
           <p>{`The board weighs it as you sign. It is filed as ${monthName(now)} is played. Until then it can be withdrawn here, unless something else signed this month stands on it.`}</p>
           {review && !review.proposal ? (
             <p>
@@ -428,8 +429,9 @@ function Launching({ view, profile, line, now, kept, keep, onSigned }: LaunchPro
     if (result.ok) onSigned(view.next);
   };
   const guidance: GuidanceTopic | undefined = typeof topic === 'string' ? undefined : { what: topic.what, affects: topic.affects, peers: launchForm.peers, ...(topic.risks ? { risks: topic.risks } : {}) };
+  const lane = proposal?.lane;
   const Family = FAMILY_TERMS[id] ?? TermFields;
-  const form: Omit<TermsProps, 'fields'> | null = draft && { terms: draft.terms, changes, problems: draft.problems, now: now.period, set: change, explain: setTopic };
+  const form: Omit<TermsProps, 'fields'> | null = draft && { terms: draft.terms, changes, problems: draft.problems, now: now.period, set: change, explain: setTopic, ...(lane?.each && 'producers' in draft.terms.route ? { beside: { 'route.producers': laneText(lane, draft.terms.route.producers) } } : {}) };
   const fields = draft && proposal ? fieldsOf(draft.terms, proposal.terms) : [], drafted = Object.keys(changes).length > 0, unsaved = drafted || money !== null || reached > 0;
   const waiting = <p role="status">Drawing up the terms.</p>;
   return (
@@ -486,6 +488,7 @@ function Launching({ view, profile, line, now, kept, keep, onSigned }: LaunchPro
           ) : (
             <>
               <p className={table.muted}>These are the terms the game proposes: outside companies that are invented, and costs that are usual for the line. Change any of them within its bounds: you may pay more than is usual, and nobody signs for less.</p>
+              {lane?.waits ? <p className={table.outside}>{launchForm.lane.waits[lane.waits]}</p> : null}
               <Panel title={routes[form.terms.route.mode]}>
                 <TermFields {...form} fields={fields.filter((field) => field.path.startsWith('route.'))} />
               </Panel>
@@ -529,7 +532,7 @@ function Launching({ view, profile, line, now, kept, keep, onSigned }: LaunchPro
             ) : null}
           </>
         ) : sound && proposal ? (
-          <Review terms={sound} proposed={proposal.terms} now={now} review={review} launch={launch} />
+          <Review terms={sound} proposed={proposal.terms} now={now} review={review} launch={launch} waits={lane?.waits ?? null} />
         ) : (
           waiting
         )}
