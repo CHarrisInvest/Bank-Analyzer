@@ -47,6 +47,14 @@ export const businessesUiSchema = versioned(1, {
    */
   reasons: z.array(translation.extend({ about: z.enum(['people', 'work', 'room']) })).min(1).refine(once, TWICE),
   unknownReason: sentence,
+  /** Why the engine refuses an order of a business, where it says so in a word of its own (beside `bars`). */
+  refusals: z.array(translation).min(1).refine(once, TWICE),
+  /** What the engine writes of a business as it happens, where the sentence is always the same: a saved sentence is never reworded, and is put in these words on the screen. */
+  events: z.array(translation).min(1).refine(once, TWICE),
+  /** What a line of the month's change list is about, by the part of its control after "business.", where that is no line of the catalog. */
+  subjects: z.record(line, sentence),
+  /** What about it changed, by the last part of the control. */
+  aspects: z.record(line, sentence),
   /** The line of the catalog that opens each product no other way opens. */
   products: z.record(z.string().regex(/^[a-z][a-z0-9_]*$/), line),
 }).superRefine((words, ctx) => {

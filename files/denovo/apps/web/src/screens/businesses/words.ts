@@ -50,12 +50,14 @@ export function nextOf(c: Business, now: number): Dated | null {
 }
 
 const NEEDS = 'Requires active ';
-export function barText(bar: string): string {
+/** A bar of the engine's in words, or null where it is none the game knows. */
+export function barKnown(bar: string): string | null {
   const known = words.bars.find((entry) => entry.code === bar);
   if (known) return known.says;
   const line = bar.startsWith(NEEDS) ? words.lines[bar.slice(NEEDS.length)] : undefined;
-  return line ? words.needsLine.replace('{line}', line.name) : words.unknownBar;
+  return line ? words.needsLine.replace('{line}', line.name) : null;
 }
+export const barText = (bar: string): string => barKnown(bar) ?? words.unknownBar;
 /** What bars a business, each thing once. */
 export const barsOf = (c: Business): string[] => (c.standing.finished ? [] : [...new Set([...c.standing.bars, ...c.bars].map(barText))]);
 
