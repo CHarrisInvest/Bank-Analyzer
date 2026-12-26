@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1119,
+  "sequence": 1120,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-26T00:09:29.450Z"
+    "heartbeat": "2026-12-26T00:11:33.849Z"
   },
   "base": "ff19040720e0e5f45a95ecc6f028a99a3c8effe5",
   "candidate": "25ef1781c15bc6d39f58d16222e8fdfae6a013cc",
@@ -305,6 +305,13 @@
       "blob": "6dd00051dfb442aad05a2eed5975eaffabfd9fee",
       "bytes": 331,
       "sha256": "d57b993f61a6023ced537e7b7d6b32341c9779a9f8fb39f23c80235b753549b2"
+    },
+    {
+      "path": "owner-stop-after-34.md",
+      "mode": "100644",
+      "blob": "2de2ecd4c0dbb577edc1e0405ba3f63e3bb2e174",
+      "bytes": 501,
+      "sha256": "9cb0603f41168278bd812ad7bb95f60b01a5e403447d95fea18b9718390dba15"
     },
     {
       "path": "running-a-phase.md",
@@ -5641,6 +5648,13 @@
       "sha256": "a990c543959e8da95e9c92abde2f962ed87da6de745ac13f9d848370b0c6ce61"
     },
     {
+      "path": "s34-p1-standard.md",
+      "mode": "100644",
+      "blob": "c8e353a9078f47523318c4f3f246b9c01dae4867",
+      "bytes": 20983,
+      "sha256": "65e9ab8c61bb2a9e2b0187ea423d8b468d0db7e10985e982b814e1234005b3ac"
+    },
+    {
       "path": "s34-p1.patch.txt",
       "mode": "100644",
       "blob": "fea7e5dd9b0f80c1bda2a2bc39c4a4d060843139",
@@ -6109,7 +6123,8 @@
       "Stage 34 U4 whole at 9a4cf44d and U6 whole at 752ca16 (s34-u4-handoff.md, s34-u6-handoff.md and their patches); the swap dealer's double failure to U4, promised draws on the credit lines to U6.",
       "Stage 34 U6, promised draws on the credit lines, 8f37e7b, in early review (s34-u6-promises.patch.txt).",
       "Stage 34 U6 promised payments PASS at 8f37e7b (s34-u6-promises-review.md); two small mends asked.",
-      "Owner, 26 December 2026, about 00:06 UTC: the 86 recorded hashes of save.test.ts and economy-game.test.ts are reset once for the four repairs (owner-answer-golden-p1.md). The open item asked at 00:05 is closed."
+      "Owner, 26 December 2026, about 00:06 UTC: the 86 recorded hashes of save.test.ts and economy-game.test.ts are reset once for the four repairs (owner-answer-golden-p1.md). The open item asked at 00:05 is closed.",
+      "Owner, 26 December 2026, about 00:12 UTC: \"Stop at the conclusion of stage 34 committed to phase-9. Do not begin stage 35\" (owner-stop-after-34.md). It replaces the stop after Stage 36."
     ],
     "assumptions": [],
     "reviewFindings": [
@@ -6170,10 +6185,10 @@
     "localGatesPass": true,
     "ciRun": "51868419524",
     "ciCheck": null,
-    "nextAction": "Watch the six jobs of run 51868419524, then DONE and Stage 34"
+    "nextAction": "Watch Stage 33's six jobs, then DONE; Stage 34 part 1, then the rest of Stage 34; then STOP for the owner. Stage 35 is not begun."
   },
-  "parent": "25ae6835334abb7af8cfd85fa5a74f551d748ddb",
+  "parent": "ffb50daa400b38c752a43488025315aee910c707",
   "event": "save",
-  "nonce": "fc41045a-08cf-4b26-9805-f3858f41b041",
-  "recordedAt": "2026-12-26T00:09:29.450Z"
+  "nonce": "6c4ba52a-4645-4e49-89b7-2848f41d07bf",
+  "recordedAt": "2026-12-26T00:11:33.849Z"
 }
