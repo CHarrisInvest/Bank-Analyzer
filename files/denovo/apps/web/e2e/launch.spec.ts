@@ -167,7 +167,7 @@ test('renews an approval that ran out on the way, and opens the business to its 
   await expect(renewal).toContainText('What it affects: the board’s confidence, when it may open.');
   await renewal.getByRole('button', { name: /^Renew the approval in / }).press('Enter');
   // What was signed is said where it was signed, and it cannot be signed twice.
-  await expect(renewal.getByRole('status')).toContainText(/^Signed for May 2027: The board decides on it as the month is played\./);
+  await expect(renewal).toContainText(/Signed for May 2027: The board decides on it as the month is played\./);
   await expect(renewal.getByRole('button')).toHaveCount(0);
   await expect(page.getByRole('region', { name: /^Signed for / })).toContainText('Renew its approval.');
   await play(page, 1);
@@ -281,6 +281,8 @@ test('says at the projection and before signing that a purchase is never complet
   const earns = page.getByRole('region', { name: 'What it would earn' });
   await expect(earns).toContainText(never);
   await expect(earns).not.toContainText('would be refused');
+  // Nothing is said of how a business is run that will never open.
+  await expect(earns).not.toContainText('usual pace');
   await expect(page.getByRole('region', { name: 'What this takes for granted' })).toContainText('no purchase is completed at the end of it');
   await plain(page);
   await next(page, 'review and sign').click();

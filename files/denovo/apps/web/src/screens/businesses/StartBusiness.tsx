@@ -233,10 +233,14 @@ function Projected({ launch, impact, line, now }: { readonly launch: Launch | nu
               </tbody>
             </table>
           ) : null}
-          <p className={table.muted}>
-            {five ? '' : 'Five years ahead can be shown beside this: a new business seldom pays in its first. '}
-            It is run at its usual pace and prices by whoever decides on staffing. What it does to the whole bank stands beside this.
-          </p>
+          {launch.purchase ? (
+            <p className={table.muted}>What its filing does to the whole bank stands beside this.</p>
+          ) : (
+            <p className={table.muted}>
+              {five ? '' : 'Five years ahead can be shown beside this: a new business seldom pays in its first. '}
+              It is run at its usual pace and prices by whoever decides on staffing. What it does to the whole bank stands beside this.
+            </p>
+          )}
         </div>
       </Panel>
       <Panel title="What this takes for granted" flush>
