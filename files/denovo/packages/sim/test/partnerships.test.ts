@@ -1,8 +1,10 @@
 import { bankConfig, bidFor, businessesUi, declineProgram, partnershipsUi, renewAgreement, renewProgram, type BusinessCase } from '@denovo/config';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { AgreementRow, createEngine, GameState, MonthIndex, PartnershipsView } from '../src/index';
 import { terminated } from '../src/businesses/agency';
 import { withdrawn } from '../src/businesses/equipment';
+import * as terms_ from '../src/businesses/desk-terms';
+import * as stand from '../src/businesses/standing';
 import { wouldStop } from '../src/businesses/intake';
 import { asksRestart, barsNow, startsAgain } from '../src/businesses/lifecycle';
 import { profile } from '../src/businesses/powers';
@@ -20,6 +22,7 @@ import { reviewedBook } from '../bin/wealth-corrections';
 type Engine = ReturnType<typeof createEngine>;
 const b = companyBench(bankConfig, true, stormAssets(0.02, 0.01));
 const strong = b.opening();
+const real = stand.standing;
 const copy = (s: GameState) => structuredClone(s);
 const stamp = (s: GameState, orders: object) => Object.fromEntries(Object.entries(orders).map(([key, order]) => [key, { ...(order as object), month: s.meta.monthIndex }]));
 const familyOf = (line: string) => need(businessesUi.families.find((family) => family.lines.includes(line))).id;
@@ -190,6 +193,10 @@ describe('a sponsor bank’s programs', () => {
     expect(row.earned?.last).toBe(need(paid.at(-1)).fees - Math.round(need(paid.at(-1)).fees * proposed.share));
     expect(row.earned?.last).toBeGreaterThan(0);
     expect(row.earned?.year).toBe(paid.slice(-12).reduce((sum, one) => sum + one.fees - Math.round(one.fees * proposed.share), 0));
+    // A month in which it was paid nothing at all: last month's is nothing, and the year's is what the others brought.
+    const idle = copy(x), last = need(need(need(idle.entityBooks?.services?.desks[0]).history.at(-1)).program);
+    last.tape = last.tape.filter((one) => one.id !== order.program);
+    expect(program(idle).earned).toMatchObject({ last: 0, year: need(row.earned?.year) - need(row.earned?.last) });
     expect(row.renewal.why).toBeNull();
     const terms = need(row.renewal.program), renewed = copy(x);
     expect(engine.submitDecisions(renewed, stamp(x, renewProgram(terms.order, terms.proposed))).ok).toBe(true);
@@ -210,6 +217,23 @@ describe('a sponsor bank’s programs', () => {
     expect(engine.partnerships(x).offers[0]?.doubt).toBeNull();
     x.bank.capital = { ...need(x.bank.capital), wellCapitalized: false, category: 'undercapitalized' };
     expect(engine.partnerships(x).offers[0]?.doubt).toBe('brokered');
+  });
+});
+
+describe('what an agreement earned last month', () => {
+  it('is nothing where the last month it has a figure of is an older one, whatever that figure is', () => {
+    const { s, id, terms } = signedOn('muniDealer', 'partner'), month = s.meta.monthIndex;
+    // At work, with a close of its own: what it earned is then the line's, as Active businesses has it.
+    const stood = vi.spyOn(stand, 'standing').mockImplementation((...args) => ({ ...real(...args), opened: true, close: { month: month - 1, reason: '', people: 1, unpaid: 0, systems: null, compliance: null } }));
+    const told = vi.spyOn(terms_, 'lineResults');
+    const earned = (...months: { month: number; net: number }[]) => {
+      told.mockReturnValue([{ line: terms.line, net: 700, months }]);
+      return need(of(b.engine.partnerships(s), id)[0]).earned;
+    };
+    expect(earned({ month: month - 2, net: 300 }, { month: month - 1, net: 400 })).toEqual({ basis: 'business', last: 400, year: 700, total: null });
+    expect(earned({ month: month - 3, net: 300 }, { month: month - 2, net: 400 })).toEqual({ basis: 'business', last: 0, year: 700, total: null });
+    stood.mockRestore();
+    told.mockRestore();
   });
 });
 

@@ -35,8 +35,8 @@ import { moduleStudy } from './treasury-economics';
 
 /**
  * Why no volume is given: the business has not closed a month yet; it is closing; nobody can serve customers there now (its people
- * are still to come, or something stops it); it serves nobody yet, and its study goes by what those it serves pay; nothing its
- * people can carry pays; or nobody can say.
+ * are still to come, or something stops it); it serves nobody now, and its study goes by what those it serves pay, or it costs
+ * nothing while it does nothing; nothing its people can carry pays; or nobody can say.
  */
 export type NoBreakEven = 'early' | 'closing' | 'idle' | 'empty' | 'never' | 'unknown';
 export interface BreakEvenRow {
@@ -47,7 +47,7 @@ export interface BreakEvenRow {
   /** Null where there is nothing to count yet. */
   readonly measure: Measure | null;
   readonly now: Volume | null;
-  /** Whether what it does now covers its costs. */
+  /** Whether what it does now covers its costs. One that does nothing covers none. */
   readonly reached: boolean;
   /** Where that begins: the nearest volume beyond what it does now, or, once reached, the one it has passed. */
   readonly at: Volume | null;
@@ -86,12 +86,14 @@ const alternate = (xs: readonly number[]): Turn[] => xs.map((at, i) => ({ at, up
 function rowOf(b: Pick<BusinessCase, 'id' | 'terms'>, host: number | null, { measure, now, turns, most, each, whole, idle, empty, over, common = true, ...x }: Found): BreakEvenRow {
   const volume = (n: number): Volume => ({ count: whole ? null : n, cents: whole ? Math.round(n) : each === null ? null : Math.round(n * each) });
   const passed = turns.findLast((turn) => turn.at <= now);
-  const reached = x.reached ?? (passed ? passed.up : turns[0] ? !turns[0].up : false);
+  const covers = x.reached ?? (passed ? passed.up : turns[0] ? !turns[0].up : false);
+  // One that costs nothing while it does nothing (a partner's desk that has made no loan) has covered no costs: it has no customers.
+  const reached = covers && now > 0, none = empty || (covers && !reached);
   const at = reached ? (passed?.up ? passed.at : null) : (turns.find((turn) => turn.up && turn.at > now)?.at ?? null);
   return {
     id: b.id, line: b.terms.line, host, measure, now: volume(now), reached, at: at === null ? null : volume(at),
     distance: reached ? volume(0) : at === null ? null : volume(at - now),
-    most: most === null ? null : volume(most), why: reached || at !== null ? null : empty ? 'empty' : idle || most === 0 ? 'idle' : 'never', over: over ?? null, common,
+    most: most === null ? null : volume(most), why: reached || at !== null ? null : none ? 'empty' : idle || most === 0 ? 'idle' : 'never', over: over ?? null, common,
   };
 }
 const sum = <T>(xs: readonly T[], f: (x: T) => number) => xs.reduce((n, x) => n + f(x), 0);

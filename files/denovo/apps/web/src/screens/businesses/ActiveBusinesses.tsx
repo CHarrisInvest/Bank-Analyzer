@@ -12,7 +12,7 @@ import { useDecision, useDraft, useTopics } from '../../state/use-decision';
 import { useView } from '../../state/use-view';
 import table from '../decision-table.module.css';
 import styles from './Businesses.module.css';
-import { changeText, decidedBy, forceText, MODE_OPTIONS, POSTURE_OPTIONS, PRICE_OPTIONS } from './terms-words';
+import { changeText, decidedBy, forceText, keptText, MODE_OPTIONS, POSTURE_OPTIONS, PRICE_OPTIONS } from './terms-words';
 import { answersOf, catalogPath, lineName, nextOf, ownerOf, pageLink, stageOf, type Business, type BusinessesView } from './words';
 
 const words = businessOrdersUi;
@@ -161,7 +161,7 @@ export function ChangePlan({ lines }: { readonly lines: readonly ChangedLine[] }
         </tr>
       </thead>
       <tbody>
-        {lines.map(({ id, line, changes, cannot }) => {
+        {lines.map(({ id, line, changes, kept, mode, cannot }) => {
           const reasons = [...new Set(cannot.map((one) => one.why))];
           return (
             <tr key={id}>
@@ -171,10 +171,15 @@ export function ChangePlan({ lines }: { readonly lines: readonly ChangedLine[] }
               <td className={cx(table.prose, table.controls)}>
                 {changes.map((change) => (
                   <span key={change.what} className={styles.changing}>
-                    {changeText(change)}
+                    {changeText(change, mode)}
                   </span>
                 ))}
-                {changes.length > 0 ? null : <span className={styles.unstated}>{cannot.length > 0 ? 'Nothing' : 'Nothing: it has these terms already'}</span>}
+                {kept.map((term) => (
+                  <span key={term.what} className={styles.changing}>
+                    {keptText(term, mode)}
+                  </span>
+                ))}
+                {changes.length + kept.length > 0 ? null : <span className={styles.unstated}>{cannot.length > 0 ? 'Nothing' : 'Nothing: it has these terms already'}</span>}
               </td>
               <td className={table.prose}>
                 {reasons.map((why) => (

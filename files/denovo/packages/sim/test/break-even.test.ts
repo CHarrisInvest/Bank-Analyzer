@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest';
 import type { BreakEvenRow, createEngine, GameState } from '../src/index';
 import { studyCommunity } from '../src/businesses/community-economics';
 import { lineStudies, MEASURES } from '../src/businesses/line-studies';
-import { profile } from '../src/businesses/powers';
+import { exposure, profile } from '../src/businesses/powers';
+import { study as studySwaps } from '../src/businesses/swap-economics';
 import { companyBench, lineOf, LINES, need } from '../bin/company-lines';
 import { ADDONS, DESKS, SAME, withAddons } from '../bin/every-line';
 import { stormAssets } from '../bin/insurer-market';
@@ -66,7 +67,8 @@ function agrees(s: GameState, engine: Engine, row: BreakEvenRow) {
           : one.equipment ? need(need(one.equipment.methods.find((x) => x.method === s.management.method)).curves.find((x) => x.price === 'standard' && !x.stress)) : null;
   if (!curve) return false;
   const { distance } = curve;
-  expect(row.reached, row.line).toBe(distance !== null && distance <= 0);
+  // A desk that does nothing covers no costs, whatever its curve says of doing nothing.
+  expect(row.reached, row.line).toBe(distance !== null && distance <= 0 && need(row.now?.count) > 0);
   if (!row.reached && row.at) expect(need(row.distance).count, row.line).toBeCloseTo(need(distance), 6);
   if (row.why === 'never') expect(distance, row.line).toBeNull();
   return true;
@@ -127,6 +129,89 @@ describe('every line of business, in one shape', () => {
     const kinds = new Set(rows.map((row) => row.measure));
     expect(MEASURES.filter((measure) => !kinds.has(measure))).toEqual(['communityLoans', 'communityDeposits']);
   });
+});
+
+describe('a business that does nothing', () => {
+  it('has no customers, rather than its costs covered, where it costs nothing meanwhile: guaranteed and home lending with a partner', () => {
+    for (const [line, now] of [['sba', 'files'], ['mortgage', 'hfs']] as const) {
+      const s = copy(strong), { terms } = need(b.engine.launchProposal(s, line, 'partner')), [id = 0] = b.authorize(s, { id: line, terms, capital: 0 });
+      b.sign(s, b.batch(s, [id, 'commit', exposure(terms.route)]));
+      b.play(s, 2);
+      const row = () => need(b.engine.breakEvens(s).find((x) => x.id === id));
+      expect(row(), line).toMatchObject({ now: { count: 0, cents: 0 }, reached: false, at: null, distance: null, why: 'empty' });
+      // The first loans, in a copy: the same desk then covers its costs, or says what it lacks.
+      const desk = need(line === 'sba' ? s.entityBooks?.sba?.[0] : s.mortgages?.[0]) as { readonly history: Record<string, number>[] };
+      need(desk.history.at(-1))[now] = line === 'sba' ? 3 : 3 * bankConfig.mortgage.ticket;
+      expect(row(), line).toMatchObject({ now: { count: 3 } });
+      expect(row().why, line).not.toBe('empty');
+    }
+  }, 60_000);
+
+  it('is never told as one that pays, on any line', () => {
+    for (const row of [...seen.values()].flat()) if (row.reached) expect(need(row.now).count ?? need(row.now).cents, row.line).toBeGreaterThan(0);
+  });
+});
+
+describe('a line counted by the year', () => {
+  /** The same work done by a desk of so many closes, put into a copy. */
+  const doing = (s: GameState, line: string, closes: number): GameState => {
+    const x = copy(s), books = need(x.entityBooks), desk = need([...(books.swaps ?? []), ...(books.syndications ?? []), ...(books.underwriters ?? []), ...(books.trusts ?? [])][0]);
+    const close = need(desk.history.at(-1)), quiet = { swaps: { book: { ...('book' in close ? (close.book as object) : {}), pairs: [] } } };
+    const rows = Array.from({ length: closes }, (_, i) => {
+      const month = close.month - closes + 1 + i, busy = i < 2;
+      if (line === 'customerSwaps') return { ...close, month, book: { ...quiet.swaps.book, pairs: busy ? [{ client: { opened: month, notional: 100_000_000 } }] : [] } };
+      if (line === 'syndications') return { ...close, month, led: busy ? [{ asked: 2_500_000_000 }] : [] };
+      if (line === 'securitization') return { ...close, month, placed: busy ? { tape: { t: { kind: 'auto', amount: 6_000_000_000 } } } : undefined };
+      return { ...close, month, deals: busy ? [{ mandate: { par: 1_000_000_000, spread: 0.007 } }] : [] };
+    });
+    (desk as unknown as { history: unknown[] }).history = rows;
+    return x;
+  };
+  it.each(['customerSwaps', 'syndications', 'muniDealer', 'securitization'])('is put at a year’s pace while it is younger than one, and by its last twelve closes after: %s', async (line) => {
+    const { s, engine } = await need(AT_WORK[line])(), each = line === 'securitization' ? 6_000_000_000 : 1;
+    play({ s, engine }, 1);
+    const row = (closes: number) => need(engine.breakEvens(doing(s, line, closes)).find((x) => x.line === line));
+    const now = (closes: number) => { const { count, cents } = need(row(closes).now); return line === 'securitization' ? cents : count; };
+    // Two pieces of work in two closes, in five, in eight and in a year: 12, 4.8, 3 and 2 a year, whole ones told, dollars to the cent.
+    expect([2, 5, 8, 12].map(now)).toEqual([12, line === 'securitization' ? 4.8 : 4, 3, 2].map((n) => n * each));
+    expect([2, 5, 12].map((closes) => row(closes).over)).toEqual([2, 5, 12]);
+    // The two pieces are out of the last year's closes once it is fourteen old.
+    expect([now(14), row(14).over]).toEqual([0, 12]);
+  }, 60_000);
+});
+
+describe('an outside company’s part of the income', () => {
+  it.each(['customerSwaps', 'syndications', 'muniDealer', 'investmentBank', 'securitization', 'communityDesk', 'settlement', 'title', insurerLine])('is out of what covers the costs, as the launch’s study has it: %s', async (line) => {
+    const { s, engine } = await need(AT_WORK[line])();
+    play({ s, engine }, 1);
+    const x = copy(s), item = need(x.businesses.cases.find((one) => one.terms.line === line)), books = need(x.entityBooks);
+    const route = { mode: 'partner', counterparty: 'outside1', bankShare: 0.5, setupCents: 0 } as const, rate = books.insurers?.[0]?.book?.rate;
+    // Without the accounts of its last month the bank's common costs are out of it, as out of the launch's. One person of the partner's.
+    Object.assign(item.terms, { route });
+    x.management.history = [];
+    if (rate !== undefined) Object.assign(books, { services: { ...books.services, markets: [{ pool: 'insurance', rate }] } });
+    for (const desk of [...(books.swaps ?? []), ...(books.syndications ?? []), ...(books.underwriters ?? []), ...(books.trusts ?? []), ...(books.communities ?? []), ...(books.titleCompanies ?? []), ...(books.insurers ?? [])]) desk.seats = 1;
+    const row = (of: GameState) => need(engine.breakEvens(of).find((one) => one.line === line)), [launch] = lineStudies(engine.catalog, x, null, profile(engine.catalog, line), item.terms);
+    expect([row(x).at, row(x).most], line).toEqual([need(launch).usual.breakEven, need(launch).usual.most]);
+  }, 60_000);
+
+  it('makes a swap desk sell more to pay for itself, at a price at which it can', async () => {
+    const { s, engine } = await need(AT_WORK['customerSwaps'])();
+    play({ s, engine }, 1);
+    const x = copy(s), item = need(x.businesses.cases.find((one) => one.terms.line === 'customerSwaps')), desk = need(x.entityBooks?.swaps?.[0]);
+    x.management.history = [];
+    desk.seats = 4;
+    desk.policy = { ...desk.policy, fee: 0.02 };
+    const { study } = bankConfig.swaps, middle = <T,>(xs: readonly T[]) => need(xs[Math.floor(xs.length / 2)]), ticket = middle(study.tickets);
+    const at = (bankShare: number) => {
+      Object.assign(item.terms, { route: { mode: 'partner', counterparty: 'outside1', bankShare, setupCents: 0 } });
+      const told = studySwaps(engine.catalog, { assets: 0, cash: 0, capital: 0, shared: 0, setup: 0, eligible: 0 }, { staff: 4, ticket, fee: 0.02, ask: middle(study.costs), stress: 1, share: bankShare }, x.rates);
+      const row = need(engine.breakEvens(x).find((one) => one.line === 'customerSwaps'));
+      expect(row.at?.count).toBe(told.crossings.find((k) => k.to.annual >= 0)?.to.count);
+      return need(row.at?.count);
+    };
+    expect(at(0.6)).toBeGreaterThan(at(1));
+  }, 60_000);
 });
 
 describe('a community development desk', () => {

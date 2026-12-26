@@ -333,12 +333,12 @@
     "since": "It has been proposed again since.",
     "withdrawn": "The proposal was withdrawn. It may be made again at any time.",
     "again": "It has wound down, and nothing is left of it. The line may be started again, as a new proposal.",
-    "once": "It has wound down, and nothing is left of it. The bank may have this line once: it cannot be started again."
+    "once": "It has wound down, and nothing is left of it. The line is closed to the bank for good: it cannot be started again."
   },
   "effect": { "shown": 5, "least": 500 },
   "projection": "The projection has no other banks in it: those that seek the same customers stay as they are today, and take none of the steps they would take against the bank. Reviews are taken to be answered as they most likely will be. No failure, storm, exam finding or run is drawn, and no order is counted that you have yet to sign.",
   "refusals": [
-    { "code": "The bank has closed this business for good: it may have it once, and never a second time.", "says": "The bank has closed this business for good: it may have it once, and never a second time.", "final": true },
+    { "code": "The bank has closed this business for good, and can never start it again.", "says": "The bank has closed this business for good, and can never start it again.", "final": true },
     { "code": "The group may have one mortgage business in all, and has closed the one it had for good.", "says": "The group may have one mortgage business in all, and has closed the one it had for good.", "final": true },
     { "code": "The bank has issued cards of its own, and can no longer sell another issuer’s.", "says": "The bank has issued cards of its own, and can no longer sell another issuer’s.", "final": true },
     { "code": "No valid player mandate or positive capital", "says": "The board cannot approve it: the bank has no capital left, or the order says too little.", "mend": "Raise capital first.", "to": "/play/bank/capital" },

@@ -22,7 +22,7 @@ import { failureCost } from '../shocks/suppliers';
 import { appointments, licenseExpiry } from './agency';
 import { barOf, lineResults, NOT_SET_UP, SIGNED, type LineResult, type TryOut } from './desk-terms';
 import { inForce, labelOf } from './insurer-cover';
-import { agreedUntil, asksRestart, startsAgain } from './lifecycle';
+import { agreedUntil, asksRestart } from './lifecycle';
 import { profile } from './powers';
 import { standing } from './standing';
 
@@ -279,7 +279,7 @@ export function partnerships(parts: EngineParts, s: GameState, suppliers: Shocks
   for (const b of alive) {
     const at = known.get(b.id), opened = !!at?.opened, { terms: t } = b;
     const license = t.agency || t.insurer || t.titleCompany ? licenseExpiry(b, month) : null, relied = companiesOf(s, b, month);
-    const shared = { business: b.id, line: t.line, subject: null, license, again: startsAgain(t), restarts: asksRestart(b) };
+    const shared = { business: b.id, line: t.line, subject: null, license, again: at?.again ?? true, restarts: asksRestart(b) };
     for (const one of contractsOf(s, b)) {
       const { kind, companies, share, until, atEnd } = one;
       const review = kind === 'broker' ? t.wealth?.network?.review : undefined, desk = review && deskOf(s, b.id), due = desk && review ? desk.paid + review.afterMonths + 1 : null;

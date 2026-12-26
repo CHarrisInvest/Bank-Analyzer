@@ -267,6 +267,7 @@ export function createHost(options: HostOptions): EngineApi & {
     ordersOpen: (id) => engine.ordersOpen(whole(), id),
     deskTerms: () => engine.deskTerms(whole()),
     changeTerms: (ids, change) => engine.changeTerms(whole(), ids, change),
+    termsAfter: (id, patch) => engine.termsAfter(whole(), id, patch),
     lineResults: () => engine.lineResults(whole()),
     profitability: (request) => engine.profitability(whole(), request),
     performance: (request) => engine.performance(whole(), request),

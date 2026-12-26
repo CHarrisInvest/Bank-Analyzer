@@ -8,9 +8,17 @@ import { titleCompanyLines, type BusinessCase, type BusinessTerms } from '@denov
 import type { Catalog } from '../bank/catalog';
 import type { GameState } from '../game/state';
 import { discharged } from './agency-license';
+import { openingPaid } from './companies';
 
 /** Whether its line may be started again once this one is wound down: for the rest of the lines the bank may have one, and never a second. A sponsor bank's is one of those: nothing says when its old desk is discharged. */
 export const startsAgain=(t: BusinessCase['terms'])=>!!(t.community||t.titleCompany||t.dataServices||t.syndication||t.insurer||t.underwriter||t.swap||t.arranger||t.merchant||t.agency||t.ndfi||t.abl||t.warehouse||t.lease||t.correspondent);
+
+/**
+ * Whether closing this very business ends its line for the bank, or has: its line may be had once; or it was approved and never
+ * set up, and nothing then says when what it left is discharged. The game never takes a proposal of the line again.
+ */
+export const closesForGood = (s: GameState, b: BusinessCase): boolean =>
+  !startsAgain(b.terms) || (b.effective !== null && !openingPaid(s, b) && !discharged(s, { ...b, status: 'runoff', pending: null }, Infinity));
 
 /** A review that turned a proposal down: whose it was and the month of the game it answered in. */
 export interface RefusedReview {
@@ -50,7 +58,7 @@ const WHY = {
   atWork: 'The bank already has this business.',
   proposed: 'The bank has proposed this business already. Go on with that proposal, or withdraw it first.',
   closing: 'The business the bank had in this line is still winding down. It may be proposed again once nothing is left of it.',
-  once: 'The bank has closed this business for good: it may have it once, and never a second time.',
+  once: 'The bank has closed this business for good, and can never start it again.',
 } as const;
 const GROUP = {
   mortgage: {
@@ -84,7 +92,7 @@ export function heldBy(c: Catalog, s: GameState, terms: BusinessTerms, own?: Bus
         const refusal = refusalOf(c, s, b);
         if (refusal && month < refusal.again) add(b, 'refused', `It was refused in month ${String(Math.max(...refusal.reviews.map((r) => r.month)))}. It may be proposed again from month ${String(refusal.again)}.`, refusal);
       } else if (status !== 'runoff') add(b, stage(b), WHY[stage(b)]);
-      else if (!startsAgain(terms)) add(b, 'once', WHY.once);
+      else if (closesForGood(s, b)) add(b, 'once', WHY.once);
       else if (!discharged(s, b, month)) add(b, 'closing', WHY.closing);
       continue;
     }
@@ -103,14 +111,14 @@ export function heldBy(c: Catalog, s: GameState, terms: BusinessTerms, own?: Bus
 
 const NEEDS = 'Requires active ', PAYABLES = 'Requires active commercial cards';
 /** The line a bank closed for good on which this one stands, whichever of those above it that is: it can never be there again. */
-function goneFor(c: Catalog, s: Pick<GameState, 'businesses'>, line: string): string | null {
-  if (s.businesses.cases.some((b) => b.terms.line === line && b.status === 'runoff' && !startsAgain(b.terms))) return line;
+function goneFor(c: Catalog, s: GameState, line: string): string | null {
+  if (s.businesses.cases.some((b) => b.terms.line === line && b.status === 'runoff' && closesForGood(s, b))) return line;
   const over = c.config.authority.profiles.find((p) => p.id === line)?.addonOf;
   return over ? goneFor(c, s, over) : null;
 }
 export const GONE = 'Closed for good ';
 /** A bar as a proposal meets it: one that waits for a line the bank closed for good says so, since nothing the player does brings that line back. */
-export function barMet(c: Catalog, s: Pick<GameState, 'businesses'>, bar: string): string {
+export function barMet(c: Catalog, s: GameState, bar: string): string {
   const line = bar === PAYABLES ? goneFor(c, s, 'ownCards') : bar.startsWith(NEEDS) ? goneFor(c, s, bar.slice(NEEDS.length)) : null;
   return line === null ? bar : GONE + line;
 }

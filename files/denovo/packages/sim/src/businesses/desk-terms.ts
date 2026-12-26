@@ -18,10 +18,12 @@ import { proposedTerms } from './proposed-terms';
 import { isOutsourced, isStressed, type Team } from './service';
 import { hostOf } from './standing';
 import { priceOf, type Desk as TitleDesk } from './title-company';
-import { handed, LINES, serviceHanded, type Line } from './who-decides';
+import { handed, LINES, serviceHanded, takenBack, type Line } from './who-decides';
 
 /** Signs a patch on a copy of the game: what the game itself would answer. */
 export type TryOut = (patch: DecisionPatch) => ValidationResult;
+/** The same with the copy it was signed on, to read what then stands. */
+export type SignOn = (patch: DecisionPatch) => { readonly result: ValidationResult; readonly copy: GameState };
 export const NO_REASON = 'It is not open to the business as it stands.';
 const OVER = 'The bank is closed, or the board has removed you. Nothing more can be signed.';
 /** Why the game would not take it; null where it would. */
@@ -114,6 +116,8 @@ const OWN_LIMIT = 'It is held by a limit of its own kind, not by a number of new
 const OWN_TEAM = 'Its team is set by its own terms, and has no posture.';
 const OUTSIDE_TEAM = 'The outside company brings the people: how many is not the bank’s to set.';
 const ONE_OF_A_KIND = 'One change can hold the order of one business of this kind. Change this one by itself.';
+/** A business taken by hand with staffing is the hand's for that month, whatever is signed beside it (26 §1; `followHand`): the order would be answered and come to nothing. */
+const TAKEN_BACK = 'Staffing was taken by hand this month, and every business with it. A policy or a department head may be given this one from next month.';
 const FOLLOWS = {
   loanPricing: 'It has no mode of its own: whoever decides loan pricing decides on it.',
   mortgageSales: 'It has no mode of its own: whoever decides mortgage sales decides on it.',
@@ -137,11 +141,11 @@ function termsOf(c: Catalog, s: GameState, b: BusinessCase, lean: () => boolean)
     return {
       ...none, mode: policy.mode, set,
       inForce: { pricing: policy.pricing, growth: held ? 0 : policy.growth, posture: outside ? null : policy.mode !== 'manual' && lean() ? 'lean' : policy.posture },
-      takes: exit ? same(ENDING) : { mode: null, pricing: null, growth: null, posture: outside ? OUTSIDE_TEAM : null },
+      takes: exit ? same(ENDING) : { mode: takenBack(s) ? TAKEN_BACK : null, pricing: null, growth: null, posture: outside ? OUTSIDE_TEAM : null },
       service: {
         pool: service.pool, policy: { ...policy }, outside,
         handed: { manual: serviceHanded(s, service, 'manual'), policy: serviceHanded(s, service, 'policy'), delegated: serviceHanded(s, service, 'delegated') },
-         team: { ...service.team }, joining: service.hires.map((h) => ({ month: h.due, people: h.team.producers + h.team.support + h.team.managers })),
+        team: { ...service.team }, joining: service.hires.map((h) => ({ month: h.due, people: h.team.producers + h.team.support + h.team.managers })),
       },
     };
   }
@@ -151,7 +155,7 @@ function termsOf(c: Catalog, s: GameState, b: BusinessCase, lean: () => boolean)
     return {
       ...none, mode: own.pending?.policy?.mode ?? mode,
       set: { ...NOTHING, pricing: policy?.price ?? null }, inForce: { ...NOTHING, pricing: policy && title ? priceOf(c, policy, title.history) : null },
-      takes: exit ? same(ENDING) : { mode: wait, pricing: title ? wait : OWN_PRICE, growth: OWN_LIMIT, posture: OWN_TEAM },
+      takes: exit ? same(ENDING) : { mode: wait ?? (takenBack(s) ? TAKEN_BACK : null), pricing: title ? wait : OWN_PRICE, growth: OWN_LIMIT, posture: OWN_TEAM },
     };
   }
   const follows = line === 'sba' || b.terms.lease ? 'loanPricing' as const : b.terms.mortgage || b.terms.servicing ? 'mortgageSales' as const : null;
@@ -174,16 +178,22 @@ export interface TermsChange {
   /** The most new customers a month: one figure for all, or each its own times so much. */
   readonly growth?: { readonly to: number } | { readonly times: number };
 }
+/** One term of a business before a change and with it: what the player has set, and what the coming month runs on, which a rule or a department head may keep closer. */
 export interface ChangedTerm {
   readonly what: DeskControl;
-  readonly from: string | number;
-  readonly to: string | number;
+  readonly from: { readonly set: string | number; readonly runs: string | number };
+  readonly to: { readonly set: string | number; readonly runs: string | number };
 }
 export interface ChangedLine {
   readonly id: number;
   readonly line: string;
   readonly pool: ServicePool | null;
+  /** Every term that is set or runs otherwise with it, asked for or not: taking a business by hand sets what was in force. */
   readonly changes: readonly ChangedTerm[];
+  /** What is asked, is set so already, and does not run so: a rule keeps something else in force, and goes on to. */
+  readonly kept: readonly ChangedTerm[];
+  /** Who decides with it, where the business has a mode of its own. */
+  readonly mode: ControlMode | null;
   /** What is asked and it cannot take, with the reason. */
   readonly cannot: readonly { readonly what: DeskControl; readonly why: string }[];
 }
@@ -194,44 +204,63 @@ export interface TermsPlan {
 }
 const MOST_GROWTH = 1_000_000;
 
-/** The change made to those businesses that take it, as one patch, with what each would have and what it cannot take and why. Each is tried alone, and then with those before it. */
-export function changeTerms(c: Catalog, s: GameState, ids: readonly number[], change: TermsChange, lean: () => boolean, tryOut: TryOut): TermsPlan {
+const valuesOf = (row: DeskTerms, what: DeskControl) => {
+  const set = what === 'mode' ? row.mode : row.set[what], runs = what === 'mode' ? row.mode : row.inForce[what];
+  return set === null || runs === null ? null : { set, runs };
+};
+/** What stands of a business once a patch is signed, before the month is played; null where the game would not take it. */
+export function termsAfter(c: Catalog, id: number, patch: DecisionPatch, lean: () => boolean, signOn: SignOn): DeskTerms | null {
+  const { result, copy } = signOn(patch), b = copy.businesses.cases.find((x) => x.id === id);
+  return result.ok && b ? termsOf(c, copy, b, lean) : null;
+}
+
+/**
+ * The change made to those businesses that take it, as one patch, with what each would have and what it cannot take and why.
+ * Each is tried alone, and then with those before it. What is told as changed is read from the copy it was signed on, set
+ * beside what stood before: what is asked is signed even where the player has set it so already, since a rule may keep
+ * another term in force, and taking the business by hand would otherwise make the rule's the player's own (26 §1).
+ */
+export function changeTerms(c: Catalog, s: GameState, ids: readonly number[], change: TermsChange, lean: () => boolean, signOn: SignOn): TermsPlan {
   const month = s.meta.monthIndex, rows = deskTerms(c, s, lean).filter((row) => ids.includes(row.id));
   let patch: DecisionPatch = {};
   const lines = rows.map((row): ChangedLine => {
-    const changes: ChangedTerm[] = [], cannot: { what: DeskControl; why: string }[] = [], { id, line, set, takes } = row, pool = row.service?.pool ?? null;
-    const asked: Partial<Record<DeskControl, string | number>> = {
+    const cannot: { what: DeskControl; why: string }[] = [], { id, line, set, takes } = row, about = { id, line, pool: row.service?.pool ?? null };
+    const asked: { mode?: ControlMode; pricing?: Pricing; posture?: StaffPosture; growth?: number } = {
       ...(change.mode ? { mode: change.mode } : {}), ...(change.pricing ? { pricing: change.pricing } : {}), ...(change.posture ? { posture: change.posture } : {}),
       ...(change.growth ? { growth: 'to' in change.growth ? change.growth.to : Math.min(MOST_GROWTH, Math.round((set.growth ?? 0) * change.growth.times)) } : {}),
     };
-    const now = { mode: row.mode, ...set };
-    for (const what of DESK_CONTROLS) {
-      const to = asked[what], from = now[what];
-      if (to === undefined) continue;
-      if (takes[what] !== null) cannot.push({ what, why: takes[what] });
-      else if (from !== null && from !== to) changes.push({ what, from, to });
-    }
-    const refuse = (why: string): ChangedLine => ({ id, line, pool, changes: [], cannot: [...cannot, ...changes.map(({ what }) => ({ what, why }))] });
-    if (!changes.length) return { id, line, pool, changes, cannot };
-    const taken = Object.fromEntries(changes.map(({ what, to }) => [what, to])) as { mode?: ControlMode; pricing?: Pricing; growth?: number; posture?: StaffPosture };
-    const { mode, ...rest } = taken, desk = s.entityBooks?.services?.desks.find((d) => d.id === id);
+    // A business the hand has already stays the hand's: that is no order that would come to nothing.
+    if (asked.mode === row.mode) delete asked.mode;
+    const wanted = DESK_CONTROLS.filter((what) => asked[what] !== undefined), taken = wanted.filter((what) => takes[what] === null);
+    for (const what of wanted) if (takes[what] !== null) cannot.push({ what, why: takes[what] });
+    const left = (more: readonly DeskControl[], why: string): ChangedLine => ({ ...about, mode: row.mode, changes: [], kept: [], cannot: [...cannot, ...more.map((what) => ({ what, why }))] });
+    if (!taken.length) return { ...about, mode: row.mode, changes: [], kept: [], cannot };
+    const mode = taken.includes('mode') ? asked.mode : undefined, pricing = taken.includes('pricing') ? asked.pricing : undefined, desk = s.entityBooks?.services?.desks.find((d) => d.id === id);
+    const kind = desk ? undefined : LINES.find((key) => s.entityBooks?.[key]?.some((d) => d.id === id));
     let one: DecisionPatch, all: DecisionPatch;
-    if (desk) {
+    if (kind) {
+      const own = (s.entityBooks?.[kind] as readonly OwnDesk[]).find((d) => d.id === id) as OwnDesk, key = ORDERS[kind], terms = mode ? handed(c, s, kind, own, mode) : own.policy;
+      if (patch[key]) return left(taken, ONE_OF_A_KIND);
+      one = { [key]: { month, id, policy: { ...terms, ...(pricing ? { price: pricing satisfies TitleCompanyPolicy['price'] } : {}) } } };
+      all = { ...patch, ...one };
+    } else {
       // Taken back or given away, it goes on with what is in force where nothing else is asked (26 §1).
-      const policy: ServicePolicy = { ...(mode ? serviceHanded(s, desk, mode) : desk.policy), ...rest };
+      const base = (mode ? serviceHanded(s, desk as NonNullable<typeof desk>, mode) : (desk as NonNullable<typeof desk>).policy);
+      const policy: ServicePolicy = { ...base, ...(pricing ? { pricing } : {}), ...(taken.includes('growth') ? { growth: Number(asked.growth) } : {}), ...(taken.includes('posture') && asked.posture ? { posture: asked.posture } : {}) };
       one = { service: { month, lines: [{ id, policy }] } };
       all = { ...patch, service: { month, lines: [...(patch.service?.lines ?? []), { id, policy }] as unknown as NonNullable<DecisionPatch['service']>['lines'] } };
-    } else {
-      const kind = LINES.find((key) => s.entityBooks?.[key]?.some((d) => d.id === id)) as Line, own = (s.entityBooks?.[kind] as readonly OwnDesk[]).find((d) => d.id === id) as OwnDesk;
-      const key = ORDERS[kind], terms = mode ? handed(c, s, kind, own, mode) : own.policy;
-      if (patch[key]) return refuse(ONE_OF_A_KIND);
-      one = { [key]: { month, id, policy: { ...terms, ...(rest.pricing ? { price: rest.pricing satisfies TitleCompanyPolicy['price'] } : {}) } } };
-      all = { ...patch, ...one };
     }
-    const why = barOf(tryOut(one)) ?? barOf(tryOut(all));
-    if (why !== null) return refuse(why);
-    patch = all;
-    return { id, line, pool, changes, cannot };
+    const why = barOf(signOn(one).result) ?? barOf(signOn(all).result);
+    if (why !== null) return left(taken, why);
+    const then = termsAfter(c, id, one, lean, signOn) as DeskTerms, changes: ChangedTerm[] = [], kept: ChangedTerm[] = [];
+    for (const what of DESK_CONTROLS) {
+      const from = valuesOf(row, what), to = valuesOf(then, what);
+      if (!from || !to) continue;
+      if (from.set !== to.set || from.runs !== to.runs) changes.push({ what, from, to });
+      else if (taken.includes(what) && to.runs !== to.set) kept.push({ what, from, to });
+    }
+    if (changes.length) patch = all;
+    return { ...about, mode: then.mode, changes, kept, cannot };
   });
   return { patch: Object.keys(patch).length ? patch : null, lines };
 }

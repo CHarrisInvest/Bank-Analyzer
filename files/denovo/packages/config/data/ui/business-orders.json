@@ -11,9 +11,9 @@
   "closing": {
     "starts": "It takes nobody new from the month it closes. That cannot be undone once the month is played.",
     "again": "Once nothing is left of it the line may be started again, as a new proposal.",
-    "once": "It is closed for good: the bank may have this line once, and can never start it again.",
-    "onceWith": "It is closed for good, and every service that works through it: the bank may have each of them once, and can never start them again.",
-    "handed": "If the outside company’s proposal is refused, the bank is left without the line for good: it may have it once, and closes its own desk now.",
+    "once": "The line is then closed to the bank for good: it can never be started again.",
+    "onceWith": "The line is then closed to the bank for good, and every service that works through it with it: none of them can ever be started again.",
+    "handed": "If the outside company’s proposal is refused, the bank is left without the line for good: its own desk closes now, and can never be started again.",
     "people": {
       "stay": "Its people stay while there is work left, and are paid for {months:staffing.hiring.severanceMonths} after.",
       "leave": "Its people leave as it closes, and are paid for {months:staffing.hiring.severanceMonths} more. What is left is followed without them, at a cost.",

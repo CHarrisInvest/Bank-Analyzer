@@ -44,7 +44,7 @@ const CAUSES: readonly (readonly [string, (s: GameState, id: number) => Stand['w
   ['its review left out', (s, id) => { const desk = deskOf(s, id); if (desk?.policy?.review === undefined || need(s.businesses.cases.find((one) => one.id === id)).terms.lease) return null; desk.policy = { ...desk.policy, review: false, mode: 'manual' }; return 'review'; }],
   ['a bill unpaid', (s, id) => { const b = need(s.businesses.cases.find((one) => one.id === id)), last = deskOf(s, id)?.history.at(-1); if (!last || !(b.terms.underwriter || b.terms.insurer || b.terms.arranger || b.terms.swap || b.terms.community || b.terms.titleCompany || b.terms.dataServices)) return null; last.unpaid = 500_000; return 'unpaid'; }],
   ['a board that says no', (s) => { s.governance = { ...s.governance, sentiment: 1 }; return null; }],
-  ['a formal agreement', (s) => { s.enforcement = { ...s.enforcement, action: 'formal' }; return null; }],
+  ['a formal agreement', (s) => { s.enforcement = { ...s.enforcement, action: 'formal' as unknown as typeof s.enforcement.action }; return null; }],
 ];
 
 describe('a business that is stopped', () => {
@@ -79,7 +79,7 @@ describe('a line stopped as its agreement ran out', () => {
     // Signed for a year alone, and set up as soon as it may be.
     const { terms } = need(engine.launchProposal(s, 'syndications', 'partner')), [id = 0] = bench.authorize(s, { id: 'syndications', capital: 0, terms: { ...terms, syndication: { ...need(terms.syndication), expires: s.meta.monthIndex + 12 } } });
     bench.sign(s, bench.batch(s, [id, 'commit', exposure(terms.route)]));
-    const row = () => need(engine.partnerships(s).agreements.find((one) => one.business === id)), at = () => bench.caseOf(s, id);
+    const row = () => need(engine.partnerships(s).agreements.find((one) => one.business === id && one.kind === 'panel')), at = () => bench.caseOf(s, id);
     for (let k = 0; at().status !== 'suspended'; k++) {
       expect(k).toBeLessThan(14);
       play();

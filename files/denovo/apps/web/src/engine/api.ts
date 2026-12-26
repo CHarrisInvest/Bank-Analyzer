@@ -403,6 +403,8 @@ export interface EngineApi {
   deskTerms(): ReturnType<Engine['deskTerms']>;
   /** One change of terms for several businesses as one patch, with what each would have, and what it cannot take and why. Nothing is signed. */
   changeTerms(ids: readonly number[], change: TermsChange): ReturnType<Engine['changeTerms']>;
+  /** The terms of one business once a patch is signed, as set and as the coming month would run on them; null where the game would not take it. */
+  termsAfter(id: number, patch: DecisionPatch): ReturnType<Engine['termsAfter']>;
   /** What each line of business the bank has, or has had, earned after tax in every month of the last year. Cents. */
   lineResults(): ReturnType<Engine['lineResults']>;
   /** What each line, company, product or segment earned over a span of closed months, common costs shared out. Money in cents. */

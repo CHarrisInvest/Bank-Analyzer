@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1294,
+  "sequence": 1295,
   "lock": {
     "id": "130ab93b2f18ab1f2b197e96e46d66fd035fe32b57210bdb3a0eebb4c19bdb4f",
     "started": "2026-12-26T06:13:20.031Z",
-    "heartbeat": "2026-12-26T16:25:21.970Z"
+    "heartbeat": "2026-12-26T16:29:42.848Z"
   },
   "base": "a6495dfd7da819d6c1111b7294f601475a7d0639",
-  "candidate": "66f38416c208641f1557102085e35897865d2b8e",
+  "candidate": "739692430e9b9a2b592fa1d73686bd46f84e9151",
   "files": [
     {
       "path": "denovo/apps/web/e2e/active-businesses.spec.ts",
@@ -154,16 +154,16 @@
     {
       "path": "denovo/apps/web/src/engine/api.ts",
       "mode": "100644",
-      "blob": "22c7554d6a8bf7ee1e6ad5f3d7abcdbf5d46e243",
-      "bytes": 30487,
-      "sha256": "ac961c5a5f642e8f04afc96477bb148f867ad37ee843af25cc04fbd1497a5d0d"
+      "blob": "458f64aad9d5ac62ebf239633bd2e9be5fe77b6c",
+      "bytes": 30717,
+      "sha256": "0b2e80dbc4f1ac20529aa3d56fe7418f780def06ebd9c8c5ee43aa3de3c7a12e"
     },
     {
       "path": "denovo/apps/web/src/engine/host.ts",
       "mode": "100644",
-      "blob": "00c44d1ca03c32dbfdfc45673bab895f6b047f58",
-      "bytes": 29919,
-      "sha256": "87e6ebecbff3b8368a9bfe3f64a0b0118fb6ee5a054ff97412a3b9bea9482c20"
+      "blob": "64422ad3f1abef88d6822853f30c78d291937bec",
+      "bytes": 29989,
+      "sha256": "d7f9eb973db962e250614a76bed967670df4c980f74e5fda6254b97965560e6f"
     },
     {
       "path": "denovo/apps/web/src/game-months.ts",
@@ -217,9 +217,9 @@
     {
       "path": "denovo/apps/web/src/screens/businesses/ActiveBusinesses.tsx",
       "mode": "100644",
-      "blob": "5d822ba597f16c9f81fd882f986267dba4ca7c93",
-      "bytes": 17875,
-      "sha256": "1842c2df381d7f2004d96bc20835a2b90bf5cf40ab0c8a570cfc416bd83a720d"
+      "blob": "b118289ecb97f7c04d86a3f4c4e54bcd00ce8a12",
+      "bytes": 18113,
+      "sha256": "7c5b6e33db9d05c5d0afaa1cdd0c451d093a14131fc33aa74c755e263c96cec5"
     },
     {
       "path": "denovo/apps/web/src/screens/businesses/AddOns.tsx",
@@ -252,9 +252,9 @@
     {
       "path": "denovo/apps/web/src/screens/businesses/DeskPolicy.tsx",
       "mode": "100644",
-      "blob": "204242a7a3d1a44379721479af26ac763e064322",
-      "bytes": 13851,
-      "sha256": "fc4b6f5367c40cc6a0eff3997bc33a48826136f9c42932686d9f5b931aaa1f7a"
+      "blob": "20ae994feb6a774d413b38c7519c4eb100ce923d",
+      "bytes": 15310,
+      "sha256": "f11a24f46bf0aa6cc958384dbac71c2506b6667e16155f5b445b37d14eb07f7f"
     },
     {
       "path": "denovo/apps/web/src/screens/businesses/Health.tsx",
@@ -378,9 +378,9 @@
     {
       "path": "denovo/apps/web/src/screens/businesses/terms-words.ts",
       "mode": "100644",
-      "blob": "cb6240f6cfc3cb71721cf4049b87f7ff1b0bffcc",
-      "bytes": 5085,
-      "sha256": "aaffc78d0a64d4d1675a8af175a427741648d517da6da35bdb079348d055e1f7"
+      "blob": "0b7c1238cbdf3f7ec37e3164d2a43384f8908b22",
+      "bytes": 6307,
+      "sha256": "0f2da04bd27754fceabc1118da83d7f90feb5e54e8667e4e7617e35fa9101c3a"
     },
     {
       "path": "denovo/apps/web/src/screens/businesses/use-chosen.ts",
@@ -581,23 +581,23 @@
     {
       "path": "denovo/packages/config/data/ui/business-health.json",
       "mode": "100644",
-      "blob": "db25e6cb41cb223f24514e252531a2c340fc4fac",
-      "bytes": 6300,
-      "sha256": "fd368c979e0cdb3f20d2307d80e9fe31098b6efde14cbceed8d28e4e89ab4ca1"
+      "blob": "007fb96260f7d9e50ca953efcc285cecd7e91932",
+      "bytes": 6318,
+      "sha256": "18b846b6f4a748e6b4b8e7cff6d2ed11f1aa6f915dde4e88bb9ee0da87119b2f"
     },
     {
       "path": "denovo/packages/config/data/ui/business-orders.json",
       "mode": "100644",
-      "blob": "6e6dd41bb908928b242b4355ba5a3b0a0ae99cd9",
-      "bytes": 7411,
-      "sha256": "7e2d630acea96e526e5454340ff153e10d1126700bf370a8a25d42fb77d7eb0a"
+      "blob": "16d8398bf57e19175511d69d622d31a9aabcf01f",
+      "bytes": 7410,
+      "sha256": "1eceaadd30dd4816b91178191b6441096b1daa8309ed0a86632e83de457e07f4"
     },
     {
       "path": "denovo/packages/config/data/ui/businesses.json",
       "mode": "100644",
-      "blob": "3ba7540539fdc3682da24be86055bf3ba552e536",
-      "bytes": 52909,
-      "sha256": "ca6bd7cdfcae584e59878b7a6f0913677af14dea7dc8b06c13849413d28e7f99"
+      "blob": "db7c11db84e352bc2fb25889ffd61413a99c5219",
+      "bytes": 52884,
+      "sha256": "63b9d5157b05cf7372565e80686cd0961176d93540703b2556083480e4fda7ab"
     },
     {
       "path": "denovo/packages/config/data/ui/guidance.json",
@@ -791,9 +791,9 @@
     {
       "path": "denovo/packages/sim/src/businesses/break-even.ts",
       "mode": "100644",
-      "blob": "633ea2659ef7667369dc8a0b7ea5f913ab1cfbf0",
-      "bytes": 19989,
-      "sha256": "30d27b729d6c3496a561f3fa30586bf658d5d50142f9db4b3e0aab7f00afa0b3"
+      "blob": "421259ba1f9cea71fa8fe4377ed2671d667148fc",
+      "bytes": 20274,
+      "sha256": "d1cff51acadf05abc499cf45a789c861a00a0eb5040ec8e95ee49157ff06c4a6"
     },
     {
       "path": "denovo/packages/sim/src/businesses/business-health.ts",
@@ -833,9 +833,9 @@
     {
       "path": "denovo/packages/sim/src/businesses/desk-terms.ts",
       "mode": "100644",
-      "blob": "986f707318eea48cce33dc661a1dd568de3bf9e6",
-      "bytes": 16592,
-      "sha256": "56e53e9044c535c3e28fa168033415a2f1a7f171962c7d2d53c02fe1d9af8a33"
+      "blob": "8ddec5db246289eb3f6839ecc49cd2aaf3612007",
+      "bytes": 19662,
+      "sha256": "699328020c492b6fb1df5eb3537cfd5de4c232fc59160d3e313a9c0d43059311"
     },
     {
       "path": "denovo/packages/sim/src/businesses/economics.ts",
@@ -924,9 +924,9 @@
     {
       "path": "denovo/packages/sim/src/businesses/line-history.ts",
       "mode": "100644",
-      "blob": "0645f95eb3e8a51641f2fa0e874f9fcf32a59d22",
-      "bytes": 8075,
-      "sha256": "52662b62a6b8fb16e82079f6e780e3b2d2a6b8d8be366f18bacbdd851b591c2b"
+      "blob": "d9e4ea76dae6ad745cb5c4f5288d78a039146e6e",
+      "bytes": 8532,
+      "sha256": "0be27b342ddd4b1d43136e3c2b458021d42adddff6f9d1074e08dc744eb11ac8"
     },
     {
       "path": "denovo/packages/sim/src/businesses/line-studies.ts",
@@ -938,9 +938,9 @@
     {
       "path": "denovo/packages/sim/src/businesses/partnerships.ts",
       "mode": "100644",
-      "blob": "1ab1645670b82e8aea68045e29fe0c496e3e4e55",
-      "bytes": 24533,
-      "sha256": "44697c9798a3742193a2267a9fde01f2f2850bc795155fc56718dc5a01de8c77"
+      "blob": "fc7513aac311959f5ffd70f4b9463cd18b8c8547",
+      "bytes": 24523,
+      "sha256": "7181754b0ce19d4b2a2e7f74ca508636809bd44e0d2da6561bc46dc950f876fd"
     },
     {
       "path": "denovo/packages/sim/src/businesses/performance.ts",
@@ -1008,9 +1008,9 @@
     {
       "path": "denovo/packages/sim/src/businesses/standing.ts",
       "mode": "100644",
-      "blob": "efc91a93b6fb393910117c0c97dcaf126120979b",
-      "bytes": 8760,
-      "sha256": "bf34a485912de65260fc6ef81a8b409639ecedcd65b6be3ebf30ce3f6fb07727"
+      "blob": "250056cb6093fa92b42a02fc76cd5ffe9d4a793a",
+      "bytes": 8766,
+      "sha256": "90e1d1a595e3f21edf98e61ccc490213d4073d52f0ddc226b809f28cb3fb679c"
     },
     {
       "path": "denovo/packages/sim/src/businesses/swap-economics.ts",
@@ -1092,9 +1092,9 @@
     {
       "path": "denovo/packages/sim/src/game/loop.ts",
       "mode": "100644",
-      "blob": "ef546d5fd83665879e2a760b3d59fb064322d3b0",
-      "bytes": 101933,
-      "sha256": "65681c264b8b179bd7dbca743a358289c1ddcd573783fd6d9e653fb4f3bd0bc1"
+      "blob": "bf269cf766a3d576224d77b3cd8422584524038d",
+      "bytes": 102447,
+      "sha256": "dc335ea978aac14b36b8e6396cda43f3597b24cbd63eb123afcf10db6d144965"
     },
     {
       "path": "denovo/packages/sim/src/game/selectors.ts",
@@ -1148,9 +1148,9 @@
     {
       "path": "denovo/packages/sim/test/break-even.test.ts",
       "mode": "100644",
-      "blob": "452f2dbcf81cdb6ae3e550a6249d1a41b42e910e",
-      "bytes": 12467,
-      "sha256": "32e5ed2a059d6c141701594ffc35b478f8ae7b95b9988567db282e64c07ddf77"
+      "blob": "dd4386d088d989f0c02688c3a72984ab81838612",
+      "bytes": 19182,
+      "sha256": "95d415dd5596b6b5cfc52bf55211a2ec9b83fada14b7307e1eee814aa61eb17e"
     },
     {
       "path": "denovo/packages/sim/test/business-health.test.ts",
@@ -1218,30 +1218,30 @@
     {
       "path": "denovo/packages/sim/test/line-history.test.ts",
       "mode": "100644",
-      "blob": "6089d82a64aaefdded48247978e1adf1b73e706b",
-      "bytes": 8913,
-      "sha256": "8fd7b845c9d3247522f96719a6c4796d6852ae2ab16e9d746c1630551ae2129c"
+      "blob": "e102c99e07383a162f18fb725cafa42c4043c3c6",
+      "bytes": 8960,
+      "sha256": "2acde8cf2020c9cfadc03ab017939307d7639197eaa96a3a20453dfa95ca4559"
     },
     {
       "path": "denovo/packages/sim/test/partnerships.test.ts",
       "mode": "100644",
-      "blob": "d5bc9dd2bb66eb2921ce3541abf9adf578a61169",
-      "bytes": 21611,
-      "sha256": "85c87db3d5c7d7a8e0308361435965b9c9e1ec65a7afc645501f6fb0d2b5d921"
+      "blob": "78cc0ee6d82aa12b9bca6ed5d0695dbb08f195c8",
+      "bytes": 23361,
+      "sha256": "d623d54be7748158241913c4117ff1593e45d81d103bf6b5bdb298bfe91af90b"
     },
     {
       "path": "denovo/packages/sim/test/performance.test.ts",
       "mode": "100644",
-      "blob": "df7f0714990bf5baf00d45d3c070bf54e9b6e863",
-      "bytes": 11829,
-      "sha256": "c82ae1183bf9307b68fbf4a25d86a6724d3921a94af9714e4b6d19cf69aadb4a"
+      "blob": "23708922ae6ba2882e444e6cc6b07d10327004e7",
+      "bytes": 12619,
+      "sha256": "6de65490e0aa2b63a812bdacb86b6d651637d445a9eb634c8e82797b13c7527b"
     },
     {
       "path": "denovo/packages/sim/test/restart.test.ts",
       "mode": "100644",
-      "blob": "354a8eccb95c8cac3762f8ebc7146c4a85985cdf",
-      "bytes": 8688,
-      "sha256": "fd30a2fa97af7cbb5ae1a8bdedfdb2ad601ff6fa3dc9b3a1e875829606826ab3"
+      "blob": "0f1635a4430dedf5c26f187df9fc961469ef8c3a",
+      "bytes": 8754,
+      "sha256": "e7ef3816f80d27eff55548052755766389a7e62bcd5ab57466f8b63324ea84a5"
     },
     {
       "path": "denovo/packages/sim/test/withdraw-fixture.ts",
@@ -7784,6 +7784,13 @@
       "sha256": "7971136c95064edfebab4f6b7c67c874ab6b6c946db73f68d042891915cd9836"
     },
     {
+      "path": "s35-AD-review-1-report.md",
+      "mode": "100644",
+      "blob": "4b5a83167d3a1ba76a0706c3b1e657feb64560c1",
+      "bytes": 9475,
+      "sha256": "b747186bf5345b327244e8fe76b3191bd25db8ed6e58fbd8711daf09ff8444b9"
+    },
+    {
       "path": "s35-AD-review-1.md",
       "mode": "100644",
       "blob": "744b423e9919b41fb8da42bb251adf7e353fa343",
@@ -8288,6 +8295,13 @@
       "sha256": "ea7bf6801ddcbd4b151649ea70f4ec1b8dacd701ba84e2f73c2d9aa87a1bc1ac"
     },
     {
+      "path": "s35-notes-from-reading-7.md",
+      "mode": "100644",
+      "blob": "590569266d49c0d8631da31f22c36f4e00f24be3",
+      "bytes": 3899,
+      "sha256": "00b923de3647d006b9b4c4be3a2c0f2666013c78bf56a9268438c0577ba51ee2"
+    },
+    {
       "path": "s35-notes-from-reading.md",
       "mode": "100644",
       "blob": "133f1034c725c493fa2f5fe634d0d60037f1f11c",
@@ -8547,13 +8561,15 @@
       "26 December 2026, the owner: \"Handle as recommended\", to the question on lines that have one life. Cards, trust and wealth get an order that renews their agreement, and closed lines a way to be started again, as a small piece of its own after Stage 35 and before the acceptance of Stage 36, since it changes the game's rules. Not part of Stage 35: nothing of it is built in this run, which stops after Stage 35 for the owner's word. Until then the screens tell the limits as they are.",
       "26 December 2026, the owner: \"Yes, use two extra sessions for part E\", to the coordinator's proposal: after D2, the review of parts A to D and the first commit, one small family is built alone to test the frame; then the other twelve units of part E in three lanes, this session and two extra ones, each on a machine of its own. Each extra session pushes only to one temporary branch of its own, never to phase-9, phase-9-checkpoints, de-novo or main; no pull request, no merge, no deployment. The coordinator joins, checks and commits. This replaces 'one unit at a time' for part E alone; parts F to H stay one at a time.",
       "26 December 2026, coordinator: in run 51969267897 all 8,021 unit tests, 45 examples, 135 of 136 browser tests and the thirteen other steps of the chain passed, both pins of the standard game unmoved. The one browser test (businesses, finds a line by family) typed a word and pressed Enter in the same instant, before the list had moved to the option it typed; it now waits for that option, as the test of Performance does. It asks more than before, not less.",
-      "26 December 2026, coordinator: in run 51970559319 the test mended before passed and another failed (launch, starts a business by its steps): the button to the next step is switched off while the terms of a way just chosen are drawn up, and a press then is lost. A fault of the screen: at the first step the button now stays on, since the next step says that the terms are being drawn up. Every browser test is then run twice on GitHub, to find any other that hangs on the pace of the machine."
+      "26 December 2026, coordinator: in run 51970559319 the test mended before passed and another failed (launch, starts a business by its steps): the button to the next step is switched off while the terms of a way just chosen are drawn up, and a press then is lost. A fault of the screen: at the first step the button now stays on, since the next step says that the terms are being drawn up. Every browser test is then run twice on GitHub, to find any other that hangs on the pace of the machine.",
+      "26 December 2026, coordinator, default within the owner's rule on the launch form (9): the yearly fee and the interest margin of the bank's own cards are held at the usual at the launch, since customers hardly answer to them. The weak answer of customers is a rule of the game, for Phase 12; part E2 keeps to the same rule on a running desk or says why not."
     ],
     "assumptions": [],
     "reviewFindings": [
       "Early review of B2a (withdrawal), fresh reviewer: FAIL. (1) blocking: with an add-on and another line proposed and the host closed, a withdrawal answered ok and left a game that could not be played or opened; the same cause refused a closing wrongly. (2) blocking: withdrawing a launch on its own page loses the page, the message and the focus. Five smaller. Everything else exact: 5,457 withdrawals the same by hash and by field. First correction round of this early review given to its builder in the side copy review-b2a. Report: s35-B2a-review.md.",
       "Early review of B2a, second reading by the same reviewer after the first correction round, with course A: PASS, nothing blocking. 450 withdrawals on the bank that broke before, no broken game; 2,347 over 16 openings, 2,068 exact and 279 rightly refused; 730 months played alike with and without the kept rows; two saves of the base commit open and play to the base's hashes. Four small notes that do not block. Report: s35-B2a-review-2.md.",
-      "Full review of parts A to D, reviewer 2 (the use of it), tree 704e5bcb: FAIL on four, all of words. (B1) a stopped business's page says that what stopped it is cleared when it is not, and points to itself; (B2) that closing some lines is for good is not told, and the catalog and add-ons then give a false reason; (B3) a proposal the regulator refused says neither who, what was spent, nor when it may be asked again; (B4) the first payment warns of a deadline that does not exist. Twelve that do not block. Figures, orders, withdrawal, projections, partnerships, performance and health played without a fault. Report: s35-AD-review-2-report.md. Correction round 1 begun; reviewer 1's findings join it."
+      "Full review of parts A to D, reviewer 2 (the use of it), tree 704e5bcb: FAIL on four, all of words. (B1) a stopped business's page says that what stopped it is cleared when it is not, and points to itself; (B2) that closing some lines is for good is not told, and the catalog and add-ons then give a false reason; (B3) a proposal the regulator refused says neither who, what was spent, nor when it may be asked again; (B4) the first payment warns of a deadline that does not exist. Twelve that do not block. Figures, orders, withdrawal, projections, partnerships, performance and health played without a fault. Report: s35-AD-review-2-report.md. Correction round 1 begun; reviewer 1's findings join it.",
+      "Full review of parts A to D, reviewer 1 (figures and orders), tree 704e5bcb: FAIL on five; no game moves (43 games, 151 launches, 59 saves both ways, 3,240 random orders) and about 110,000 figures tie to the statements. (1) a term named while a business is taken by hand is dropped without a word; (2) who decides, signed in the month staffing is taken by hand, is told and then lost; (3) a line closed for good is told by a false reason and the closing does not warn; (4) the launch form takes a yearly card fee and an interest margin far over the usual at no price; (5) three rules without a unit test. Report: s35-AD-review-1-report.md. All in correction round 1."
     ],
     "openItems": [
       "Every open item of STATUS with the destination written there; Stage 35: 13, 25, 44, 46, 57, 79, 91, 96, 100, 119 and the second half of 56; Stage 36: 120.",
@@ -8562,17 +8578,18 @@
       "The owner's, later: items 117 and 121 of STATUS.",
       "The seven questions of docs/spec/STAGE_35_INVENTORY.md, settled by the message that starts Stage 35.",
       "Stage 35, withdrawal: a kept row altered by hand in a save file is held to its shape and not to its value (note 2 of s35-B2a-review-2.md); to be looked at with the other checks of saves before the beta.",
-      "Stage 35, found by C2, inherited: cards, trust and wealth have no order that renews their agreement (at most 120 months) and cannot be started again once closed, so each has one life; other lines lack one of the two. The screens say so. New engine orders would be a decision of the owner's. Decided 26 December 2026: to be built as a piece of its own between Stage 35 and Stage 36 (see decisions)."
+      "Stage 35, found by C2, inherited: cards, trust and wealth have no order that renews their agreement (at most 120 months) and cannot be started again once closed, so each has one life; other lines lack one of the two. The screens say so. New engine orders would be a decision of the owner's. Decided 26 December 2026: to be built as a piece of its own between Stage 35 and Stage 36 (see decisions).",
+      "Stage 35, review of A to D: customers of the bank's own cards hardly answer to a yearly fee or a dearer rate (a $1,000 fee loses 2 of 711 customers over 54 months). A rule of the game, inherited. Phase 12 balance; E2 for the running desk's screen."
     ],
     "blockers": [],
     "wholeStagePass": false,
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Correction round 1 of parts A to D in the main tree: B3's builder mends B1 to B4 and N1, N5, N6, N8, N9, N11; B2b's builder N2, N4, N7, N10. Reviewer 1 is still at work; its findings join the round. Then rechecks, a fresh last word, chain, W13, records, commit"
+    "nextAction": "Correction round 1 of parts A to D in the main tree by three builders: B3's (blocking B1 to B4 of reviewer 2; 1, 2, 3, 5a of reviewer 1), B2b's (4 and N2, N4, N7, N10), D2's (5, 6, 7). Then suite, rechecks by both reviewers, a fresh last word, chain, W13, records, commit"
   },
-  "parent": "973c41adfc8f81ee2e389c78dae56c3f7cea2481",
+  "parent": "932196d7b4392c80c641e3693383239bd3b7d29c",
   "event": "save",
-  "nonce": "59dde1e1-1325-41ff-88b1-d2dd71f71c95",
-  "recordedAt": "2026-12-26T16:25:21.970Z"
+  "nonce": "c4573d4e-a85d-4387-beb1-e9c44a870109",
+  "recordedAt": "2026-12-26T16:29:42.848Z"
 }

@@ -44,7 +44,7 @@ import { partnerships, type PartnershipsView } from '../businesses/partnerships'
 import { breakEvens, type BreakEvenRow } from '../businesses/break-even';
 import { businessHealth, type HealthView } from '../businesses/business-health';
 import { performance, type PerformanceGap, type PerformanceRequest, type PerformanceSpan, type PerformanceView } from '../businesses/performance';
-import { changeTerms, deskTerms, lineResults, ordersOpen, type DeskTerms, type LineResult, type OrdersOpen, type TermsChange, type TermsPlan } from '../businesses/desk-terms';
+import { changeTerms, termsAfter, deskTerms, lineResults, ordersOpen, type DeskTerms, type LineResult, type OrdersOpen, type TermsChange, type TermsPlan } from '../businesses/desk-terms';
 import { launchReview, lineCatalog, type LaunchReview, type LineCatalog } from '../businesses/line-catalog';
 import { lineStudies, type WayStudy } from '../businesses/line-studies';
 import { launchProposal, type LaunchProposal } from '../businesses/proposed-terms';
@@ -442,6 +442,8 @@ export interface Engine {
   deskTerms(state: GameState): readonly DeskTerms[];
   /** One change of terms made to several businesses: the one patch of it, what each would have, and what it cannot take and why. Nothing is signed. */
   changeTerms(state: GameState, ids: readonly number[], change: TermsChange): TermsPlan;
+  /** The terms of one business once a patch is signed: what would be set and what the coming month would run on; null where the game would not take it. */
+  termsAfter(state: GameState, id: number, patch: DecisionPatch): DeskTerms | null;
   /** What each line of business the bank has, or has had, earned after tax in every month of the last year. Cents. */
   lineResults(state: GameState): readonly LineResult[];
   previewService(state: GameState, service: NonNullable<DecisionPatch['service']>, request?: ForecastRequest): {
@@ -1102,7 +1104,10 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     ordersOpen(state, id) { return ordersOpen(catalog, state, id, (patch) => this.submitDecisions({ ...state }, patch)); },
     deskTerms(state) { return deskTerms(catalog, state, () => runsLean(state)); },
     changeTerms(state, ids, change) {
-      return changeTerms(catalog, state, ids, change, () => runsLean(state), (patch) => this.submitDecisions({ ...state }, patch));
+      return changeTerms(catalog, state, ids, change, () => runsLean(state), (patch) => { const copy = { ...state }; return { result: this.submitDecisions(copy, patch), copy }; });
+    },
+    termsAfter(state, id, patch) {
+      return termsAfter(catalog, id, patch, () => runsLean(state), (order) => { const copy = { ...state }; return { result: this.submitDecisions(copy, order), copy }; });
     },
     lineResults: (state) => lineResults(parts, state),
     previewAgencyTransfer(state,agencyTransfer,request={months:config.game.budgets.forecastMonths}){

@@ -53,7 +53,8 @@ describe('a line the bank has, had, proposed or was refused', () => {
       if (what === 'once') expect(row.bars).toEqual([ONCE]);
       for (const answer of asked(s, line)) expect(answer, line).toMatchObject({ ok: false, issues: [{ control: 'business', reason: why }] });
     }
-    for (const how of [{ status: 'cancelled' }, { status: 'refused', reviews: [{ ...REVIEW, due: month - wait, granted: false }] }, { status: 'refused' }] as const) expect(heldOf(having({ line, ...how }), line).held, `${line} ${how.status}`).toBeNull();
+    const over: Partial<BusinessCase>[] = [{ status: 'cancelled' }, { status: 'refused', reviews: [{ ...REVIEW, due: month - wait, granted: false }] }, { status: 'refused' }];
+    for (const how of over) expect(heldOf(having({ line, ...how }), line).held, `${line} ${String(how.status)}`).toBeNull();
   });
 
   it('says who refused it, when, what the filing cost, and is open again in the month it names and not before', () => {

@@ -10,7 +10,7 @@ import { downFor, interrupted } from '../shocks/interrupted';
 import { licenseExpiry } from './agency';
 import { deskAt, deskDone, openingPaid, woundDown } from './companies';
 import { AGREEMENTS, agreedUntil, barsNow } from './lifecycle';
-import { refusalOf, startsAgain, type Refusal } from './line-history';
+import { closesForGood, refusalOf, type Refusal } from './line-history';
 import { profile } from './powers';
 import { restartOf, type Restart } from './restart';
 
@@ -157,7 +157,7 @@ export function standing(catalog: Catalog, regional: RegionalModel | null, state
     close: lastClose(state, host?.id ?? c.id),
     restart: done ? null : restartOf(catalog, regional, state, c),
     refusal: refusalOf(catalog, state, c),
-    again: startsAgain(c.terms),
+    again: !closesForGood(state, c),
     joins: done || c.status === 'runoff' ? null : joining(state, host?.id ?? c.id),
   };
 }

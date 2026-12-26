@@ -18,7 +18,18 @@ export function termText(what: DeskControl, value: string | number): string {
   if (what === 'growth') return Number(value).toLocaleString('en-US');
   return (what === 'mode' ? MODE_NAMES[value as ControlMode] : what === 'pricing' ? words.pricing[value as 'standard'] : words.posture[value as 'standard']) ?? '';
 }
-export const changeText = ({ what, from, to }: ChangedTerm): string => `${words.terms[what]}: ${termText(what, to)}, in place of ${termText(what, from)}`;
+/** Who keeps a term closer than it is set: only a rule ever does. */
+export const ruleText = (mode: ControlMode | null): string => (mode === 'delegated' ? 'its head' : 'a policy');
+/** What a term becomes, told by what the coming month runs on: where a rule keeps another in force than the player sets, both are named. `mode`: who decides once the change is made. */
+export function changeText({ what, from, to }: ChangedTerm, mode: ControlMode | null): string {
+  const said = (value: string | number) => termText(what, value), name = words.terms[what];
+  if (to.set !== to.runs) return `${name}: set to ${said(to.set)}. ${said(to.runs)} ${from.runs === to.runs ? 'stays' : 'is'} in force while ${ruleText(mode)} decides${from.runs === to.runs ? '' : `, in place of ${said(from.runs)}`}`;
+  // Taken by hand, what was in force is the player's own from then on.
+  if (from.runs === to.runs) return `${name}: ${said(to.set)} stays, and is now what you set, in place of ${said(from.set)}`;
+  return `${name}: ${said(to.set)}, in place of ${said(from.runs)}`;
+}
+/** A term asked for that is set so already, and that a rule keeps from running so. */
+export const keptText = ({ what, to }: ChangedTerm, mode: ControlMode | null): string => `${words.terms[what]}: ${termText(what, to.set)} is set already. ${termText(what, to.runs)} stays in force while ${ruleText(mode)} decides`;
 
 /** Who decides on a business, for a list; empty where it has no terms of its own yet. */
 export const decidedBy = (row: DeskTerms | undefined): string => (!row ? '' : row.mode ? MODE_NAMES[row.mode] : row.follows ? `As ${AREA_NAMES[row.follows].toLowerCase()}` : '');
