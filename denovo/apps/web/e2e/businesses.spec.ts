@@ -198,3 +198,68 @@ test('says why a draft would be refused beside its projection, and again when it
   await page.getByRole('button', { name: 'Discard changes' }).click();
   await expect(guide.getByText('Change a setting to see what it would do over the next 12 months.')).toBeVisible();
 });
+
+test('takes back an order signed for the month to come, by keyboard, with what goes with it told first', async ({ page }) => {
+  // Its restart is signed, and the game was saved and opened again since.
+  const game = await openBusinesses(page, 'restarting');
+  const name = lines['settlement']?.name ?? '';
+  await goToBusiness(page, game, 'settlement');
+  const signed = page.getByRole('region', { name: /^Signed for / });
+  await expect(signed.getByRole('row')).toHaveCount(2);
+  await expect(signed.getByRole('row').last()).toContainText('Start it again.');
+  const withdraw = signed.getByRole('button', { name: `Withdraw the order for ${name}: Start it again.` });
+  await withdraw.press('Enter');
+  const asks = page.getByRole('dialog', { name: 'Withdraw this order?' });
+  await expect(asks).toContainText('The business stays stopped. It is as if the order had never been signed. Everything else signed this month stands.');
+  // Kept: nothing has changed, and the focus is back on the button.
+  await asks.getByRole('button', { name: 'Keep the order' }).press('Enter');
+  await expect(asks).toHaveCount(0);
+  await expect(withdraw).toBeFocused();
+  await withdraw.press('Enter');
+  await asks.getByRole('button', { name: 'Withdraw the order' }).press('Enter');
+  const said = signed.getByRole('status');
+  await expect(said).toHaveText(`Withdrawn. ${name}: Start it again.`);
+  await expect(said).toBeFocused();
+  await expect(signed.getByRole('button')).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'What waits' })).toContainText('It is to be restarted, or wound down');
+  await expect(page.getByRole('banner').getByText('Saved', { exact: true })).toBeVisible();
+  // What the order stood in the way of is open again: staffing may be taken back by hand.
+  await rail(page, 'Operations').click();
+  await page.getByRole('navigation', { name: 'Operations pages' }).getByRole('link', { name: 'Staffing', exact: true }).click();
+  await page.getByRole('radio', { name: 'Manual', exact: true }).check();
+  await page.getByRole('button', { name: 'Set staffing', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Set staffing', exact: true })).toBeDisabled();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+
+test('names the order to withdraw first where one stands on another, and takes both back from the month’s changes', async ({ page }) => {
+  const game = await openBusinesses(page, 'proposing');
+  const first = lines['communityDesk']?.name ?? '', second = lines['muniDealer']?.name ?? '';
+  await page.getByRole('button', { name: /^Changes/ }).click();
+  const changes = page.getByRole('dialog', { name: /^Changes/ });
+  const signed = changes.getByRole('region', { name: /^Signed for / });
+  await expect(signed.getByRole('row')).toHaveCount(3);
+  await signed.getByRole('button', { name: `Withdraw the order for ${first}: Start it.` }).press('Enter');
+  const asks = page.getByRole('dialog', { name: 'Withdraw this order?' });
+  await asks.getByRole('button', { name: 'Withdraw the order' }).press('Enter');
+  await expect(asks.getByRole('alert')).toHaveText(`Another order signed this month stands on it. Withdraw this one first: ${second}. Start it.`);
+  await expect(asks.getByRole('button', { name: 'Close' }).last()).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(signed.getByRole('row')).toHaveCount(3);
+  for (const name of [second, first]) {
+    await signed.getByRole('button', { name: `Withdraw the order for ${name}: Start it.` }).press('Enter');
+    await asks.getByRole('button', { name: 'Withdraw the order' }).press('Enter');
+    await expect(signed.getByRole('status')).toHaveText(`Withdrawn. ${name}: Start it.`);
+  }
+  await page.keyboard.press('Escape');
+  await expect(changes).toHaveCount(0);
+  // Gone after a reload, and the month is played without them.
+  await expect(page.getByRole('banner').getByText('Saved', { exact: true })).toBeVisible();
+  await page.reload();
+  await page.getByRole('button', { name: new RegExp(`^Continue ${game.setup.bankName}`) }).click();
+  await rail(page, 'Businesses').click();
+  await page.getByRole('navigation', { name: 'Businesses pages' }).getByRole('link', { name: 'Active businesses' }).click();
+  await expect(page.getByText('The bank lends and takes deposits, and has no other business yet.')).toBeVisible();
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await expect(page.getByText('The bank lends and takes deposits, and has no other business yet.')).toBeVisible();
+});

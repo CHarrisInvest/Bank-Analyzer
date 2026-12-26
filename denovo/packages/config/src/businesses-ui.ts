@@ -39,6 +39,16 @@ export const businessesUiSchema = versioned(1, {
   /** The same of a date that has gone by. */
   past: z.record(z.enum(['license', 'agreement']), sentence),
   pending: z.record(pending.unwrap(), sentence),
+  /**
+   * An order signed for the month about to be played: what it says, by its key and what it does; for a line's own order, each
+   * thing it may ask; and what goes with it where it is withdrawn. `{amount}`, `{share}` and `{counterparty}` are the order's.
+   */
+  orders: z.strictObject({
+    says: z.record(z.string().regex(/^[A-Za-z]+(\.[a-z]+)?$/), sentence),
+    parts: z.record(line, sentence),
+    goes: z.record(z.string().regex(/^[A-Za-z]+(\.[a-z]+)?$/), sentence),
+    rest: sentence,
+  }),
   bars: z.array(mendable).min(1).refine(once, TWICE),
   /** For a line that waits for another, whose name takes the place of `{line}`. */
   needsLine: sentence.includes('{line}'),

@@ -1,6 +1,6 @@
 import { bankConfig } from '@denovo/config';
 import type { Engine, EngineAssets, GameState } from '@denovo/sim';
-import { bench } from '../../../packages/sim/bin/capital-markets';
+import { bench, terms as muniDealer } from '../../../packages/sim/bin/capital-markets';
 import { terms as communityDesk } from '../../../packages/sim/bin/community';
 import { companyBench, lineOf } from '../../../packages/sim/bin/company-lines';
 import { loadGameData } from '../src/data/assets';
@@ -18,6 +18,13 @@ export const BUSINESS_GAMES = {
     const s = b.working();
     b.sign(s, { business: { id: s.businesses.next, month: s.meta.monthIndex, action: 'launch', terms: communityDesk } });
     b.play(s, 4);
+    return { engine: b.engine, game: s };
+  },
+  /** A bank that has signed for two businesses in the month to be played: a community development desk, then a municipal dealer. */
+  proposing: (assets) => {
+    const b = bench(bankConfig, true, assets);
+    const s = b.opening();
+    for (const terms of [communityDesk, muniDealer]) b.sign(s, { business: { id: s.businesses.next, month: s.meta.monthIndex, action: 'launch', terms } });
     return { engine: b.engine, game: s };
   },
   /** A financial holding company with a swap company of the bank's and a settlement company of its own at work, and a corporation that has its capital and is not set up yet. */

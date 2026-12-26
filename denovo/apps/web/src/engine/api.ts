@@ -10,7 +10,9 @@ import type { MacroInitialState, SaveIdentity } from '@denovo/data-schema';
 import type {
   AdvanceRequest,
   Engine,
+  OrderRef,
   playerFigures,
+  WithdrawResult,
   Alert,
   ApplicationsView,
   BusinessPlanView,
@@ -391,6 +393,10 @@ export interface EngineApi {
   saveGame(savedAt: string): SavedGame;
   closeGame(): void;
   submitDecisions(patch: DecisionPatch): { readonly result: ValidationResult; readonly snapshot: Snapshot };
+  /** The orders for the businesses signed for the month about to be played, and why any of them cannot be withdrawn. */
+  signedOrders(): ReturnType<Engine['signedOrders']>;
+  /** Takes back one of them, as if it had never been signed, or says why not. */
+  withdraw(order: OrderRef): { readonly result: WithdrawResult; readonly snapshot: Snapshot };
   trading():ReturnType<Engine['trading']>;
   prices(size:number):ReturnType<Engine['prices']>;
   common(size?:number): ReturnType<Engine['common']>;

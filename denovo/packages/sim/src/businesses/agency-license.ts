@@ -14,7 +14,7 @@ type Filing = Extract<BusinessCommand, { action: 'relicense' }>;
 
 // Keep the original contract immutable. A replacement document cannot
 // change jurisdiction, products, producer classes, client consent or carriers.
-function terms(c: Catalog, b: BusinessCase, r: Review): Proposal {
+export function terms(c: Catalog, b: BusinessCase, r: Review): Proposal {
   const p = profile(c, b.terms.line);
   return {
     kind: p.entity === 'fhc_sub' ? 'fhcActivity' : 'business',

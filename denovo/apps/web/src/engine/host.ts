@@ -245,6 +245,11 @@ export function createHost(options: HostOptions): EngineApi & {
       const result = engine.submitDecisions(state, patch);
       return { result, snapshot: result.ok || prior !== state.governance ? changed() : snapshot() };
     },
+    signedOrders: () => engine.signedOrders(whole()),
+    withdraw(order) {
+      const result = engine.withdraw(whole(), order);
+      return { result, snapshot: result.ok ? changed() : snapshot() };
+    },
     briefing:()=>briefing(whole()),
     businesses() {
       const current = whole();

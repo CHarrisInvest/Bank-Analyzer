@@ -5,6 +5,7 @@ import { Figure, Figures, Panel, cx } from '@denovo/ui';
 import { useParams } from '@tanstack/react-router';
 import { useEffect } from 'react';
 import { NOTED } from '../../components/noted';
+import { SignedOrders } from '../../components/SignedOrders';
 import { monthNameAt } from '../../figures';
 import { useGame } from '../../state/game';
 import { useAsk } from '../../state/use-ask';
@@ -173,7 +174,10 @@ function Page(props: Props) {
           <Answers {...props} />
           <LastMonth {...props} />
         </div>
-        <Waits {...props} />
+        <div className={styles.column}>
+          <SignedOrders business={business.id} />
+          <Waits {...props} />
+        </div>
       </div>
       {Family ? <Family view={props.view} business={business} /> : null}
       <p>

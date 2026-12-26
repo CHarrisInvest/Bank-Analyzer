@@ -1,5 +1,5 @@
 /** The open game as the UI holds it: the shell read model, a revision counter, and the actions. */
-import type { AdvanceRequest, DecisionPatch, ShellView, ValidationResult } from '@denovo/sim';
+import type { AdvanceRequest, DecisionPatch, OrderRef, ShellView, ValidationResult, WithdrawResult } from '@denovo/sim';
 import { create } from 'zustand';
 import type { LoadFailure, NewGameRequest, RecapView, Snapshot } from '../engine/api';
 import { gameDataIfAvailable } from '../data/use-game-data';
@@ -38,6 +38,8 @@ interface GameStore {
   removeSave(id: number): Promise<void>;
   advance(request: AdvanceRequest): Promise<void>;
   submit(patch: DecisionPatch, expectedRevision?: number): Promise<ValidationResult>;
+  /** Takes back an order signed for the month about to be played. A refusal is the caller's to show; null where the engine did not answer. */
+  withdraw(order: OrderRef): Promise<WithdrawResult | null>;
   save(kind: 'auto' | 'manual', name?: string): Promise<boolean>;
   exportFile(): Promise<{ bytes: Uint8Array; fileName: string }>;
   dismissFounding(): void;
@@ -305,6 +307,26 @@ export const useGame = create<GameStore>((set, get) => {
         } catch (error) {
           if (!stopped) set({ problem: `The change could not be made. ${reasonOf(error)}`.trim() });
           return { ok: false, issues: [] };
+        } finally {
+          submitting--;
+        }
+      });
+    },
+
+    withdraw({ key, action, id }) {
+      if (get().switching || !get().shell) return Promise.resolve(null);
+      submitting++;
+      return enqueue(async () => {
+        try {
+          const { result, snapshot } = await engine().withdraw({ key, action, id });
+          if (result.ok) {
+            decisionRevision = snapshot.revision;
+            changed(snapshot);
+          }
+          return result;
+        } catch (error) {
+          if (!stopped) set({ problem: `The order could not be withdrawn. ${reasonOf(error)}`.trim() });
+          return null;
         } finally {
           submitting--;
         }
