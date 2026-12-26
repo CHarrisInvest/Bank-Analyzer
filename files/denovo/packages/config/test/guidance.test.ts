@@ -29,7 +29,7 @@ describe('guidance filled from config', () => {
   it('changes the text when the figure changes, and only there', () => {
     const { authority, service } = bankConfig;
     expect(guidanceConfig.controls['businessLaunch']?.risks).toContain('Setting up then takes six months, or three months for a partner’s service');
-    const slower = guidanceFrom({ ...bankConfig, authority: { ...authority, newMonths: 9 }, service: { ...service, pricing: { ...service.pricing, discount: 0.85 } } }).controls;
+    const slower = guidanceFrom({ ...bankConfig, authority: { ...authority, newMonths: 9 as unknown as typeof authority.newMonths }, service: { ...service, pricing: { ...service.pricing, discount: 0.85 } } }).controls;
     expect(slower['businessLaunch']?.risks).toContain('Setting up then takes nine months, or three months for a partner’s service');
     expect(slower['businessPrice']?.risks).toContain('The discount charges 85% of the usual price');
     const changed = Object.keys(slower).filter((id) => JSON.stringify(slower[id]) !== JSON.stringify(guidanceConfig.controls[id]));

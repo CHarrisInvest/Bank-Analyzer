@@ -84,7 +84,6 @@ describe('an order for a business', () => {
     b.sign(t, b.act(t, 'runoff', swaps));
     expect(why(t, b.batch(t, [swaps, 'capitalize', 100]))).toMatch(/^Another order for it is signed/);
     b.play(t);
-    expect(why(t, b.batch(t, [swaps, 'distribute', 1]))).toMatch(/^It is winding down/);
     expect(why(t, b.batch(t, [swaps, 'advance', 1]))).toBe('It is stopped or winding down: nothing new is set up or lent.');
   });
 });

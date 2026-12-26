@@ -67,6 +67,7 @@ import type {
   ForecastView,
   ForecastOutcome,
   HomeView,
+  BusinessImpact,
   ImpactView,
   MarketRow,
   MonthRef,
@@ -261,6 +262,18 @@ export interface NetworkScreen {
   readonly branchesAllowed: boolean;
   /** Position of its home county; the first choice for a new office. */
   readonly homeCounty: number;
+}
+
+/** How far ahead a change is projected: a year, and the five a new office or a new business takes to find its feet. */
+export type ImpactYears = 1 | 5;
+/** What a change not yet applied would do, or why the game would not take it. */
+export interface ImpactAnswer {
+  /** Why it would be refused; empty where it would be taken. */
+  readonly issues: ValidationResult['issues'];
+  /** Null where it would be refused, or the bank is closed. */
+  readonly impact: ImpactView | null;
+  /** The same by line of business, and what is taken for granted of those not open yet; null with the impact. */
+  readonly businesses: BusinessImpact | null;
 }
 
 /** What doing these things with the bank's offices this month would bring: the first twelve months, with against without. */
@@ -502,11 +515,11 @@ export interface ForecastApi {
   forecast(request: ForecastRequest): ForecastView;
   /** The spread of outcomes over many random economies. */
   fan(months: number): FanView;
-  /** The change the patch would make to the next twelve months; null if the patch is not valid or the bank is closed. */
   previewDisclosure(command:Parameters<Engine['previewDisclosure']>[1],request?:Parameters<Engine['previewDisclosure']>[2]):ReturnType<Engine['previewDisclosure']>;
   capitalPlanning(months?:number):ReturnType<Engine['capitalPlanning']>;
   previewCommon(command:Parameters<Engine['previewCommon']>[1],request?:Parameters<Engine['previewCommon']>[2]):ReturnType<Engine['previewCommon']>;
-  previewImpact(patch: DecisionPatch): ImpactView | null;
+  /** The change the patch would make to the next year, or to the next five on demand, for the bank as a whole and for each line of business. */
+  previewImpact(patch: DecisionPatch, years?: ImpactYears): ImpactAnswer;
   /** Interest-rate risk with net interest income as the forecast has the bank grow, on the consensus and on each scenario's economy: a forecast for each, so it is asked for and not shown unasked. */
   rateRiskAhead(): RateRiskView;
 }

@@ -61,11 +61,11 @@ describe('engine host', () => {
     const request = { months: 12, scenario: 'consensus' } as const;
     expect(worker.forecast(request).failure).toBeNull();
     const patch = { depositRates: { mmda: 0 } };
-    const warning = worker.previewImpact(patch);
+    const warning = worker.previewImpact(patch).impact;
     const failure = { month: 11, reason: 'liquidity' };
     expect(warning).toMatchObject({ months: 12, closesBank: true, baseline: { failure: null }, changed: { failure } });
-    expect(worker.previewImpact({ depositRates: { mmda: 0.4 } })).toBeNull();
-    expect(worker.previewImpact(patch)).toEqual(warning);
+    expect(worker.previewImpact({ depositRates: { mmda: 0.4 } })).toMatchObject({ impact: null, businesses: null, issues: [{ control: 'depositRates.mmda', code: 'outOfRange' }] });
+    expect(worker.previewImpact(patch).impact).toEqual(warning);
     expect(host.saveGame('x').stateHash).toBe(before.stateHash);
     expect(worker.forecast(request).failure).toBeNull();
 
@@ -73,10 +73,10 @@ describe('engine host', () => {
     expect(() => host.forecastSnapshot(before.revision)).toThrow(/changed/);
     worker.setGame(host.forecastSnapshot(snapshot.revision), snapshot.revision);
     expect(worker.forecast(request).failure).toMatchObject({ month: { period: 11 }, reason: 'liquidity' });
-    expect(worker.previewImpact({ depositRates: { mmda: 0.045 } })).toMatchObject({ baseline: { failure }, changed: { failure: null } });
+    expect(worker.previewImpact({ depositRates: { mmda: 0.045 } }).impact).toMatchObject({ baseline: { failure }, changed: { failure: null } });
     // Even before month one, applying a patch re-approves the plan. Compare with
     // the actual applied forecast rather than assuming a repeated order has no effect.
-    const again = worker.previewImpact(patch);
+    const again = worker.previewImpact(patch).impact;
     expect(again).toMatchObject({ baseline: { failure }, changed: { failure } });
     const income = () => worker.forecast(request).months.reduce((total, month) => total + month.netIncome, 0);
     const previous = income();
@@ -305,7 +305,7 @@ describe('engine host', () => {
     const balanced = opening.policies.creditAdministration.stances.find((stance) => stance.id === 'balanced');
     expect(opening.policies.creditAdministration.inForce.program).toEqual(balanced?.program);
     // A rule that holds no mortgage sells every new one: the preview shows fewer loans, and the month does it.
-    const preview = forecasting(host).previewImpact({ mortgagePolicy: { holdCap: 0 } });
+    const preview = forecasting(host).previewImpact({ mortgagePolicy: { holdCap: 0 } }).impact;
     expect(preview?.loans).toBeLessThan(0);
     expect(host.submitDecisions({ mortgagePolicy: { holdCap: 0 }, lendingPolicy: { appetite: 'conservative' }, modes: { allowance: 'policy' }, allowancePolicy: { rule: 'cautious' } }).result.ok).toBe(true);
     expect(host.submitDecisions({ lendingPolicy: { appetite: 'bold' } }).result.issues).toEqual([{ control: 'lendingPolicy.appetite', code: 'unknown' }]);
@@ -340,7 +340,7 @@ describe('engine host', () => {
     // Half its mortgages made for sale, an approval applied for, and partners looked for.
     expect(host.submitDecisions({ loanSales: { mortgageShare: { res_1st_fixed30: 0.5 } }, approvals: ['fhaVaLender'], partners: { development: 'active' } }).result.ok).toBe(true);
     expect(host.programs().approvals.find((approval) => approval.id === 'fhaVaLender')?.queued).toBe(true);
-    const preview = forecasting(host).previewImpact({ loanSales: { mortgageShare: { res_1st_fixed30: 1 } } });
+    const preview = forecasting(host).previewImpact({ loanSales: { mortgageShare: { res_1st_fixed30: 1 } } }).impact;
     expect(preview?.loans).toBeLessThan(0);
     host.advance({ target: { months: 5 }, stopOn: [] });
     const sales = host.loanSales();
@@ -401,7 +401,7 @@ describe('engine host', () => {
       advanceOrders: [{ amount: 200_000_000, termMonths: 12 }],
       orders: [{ kind: 'buy', classIndex: 1, designation: 'afs', maturityMonths: 24, amount: 50_000_000 }],
     } as const;
-    expect(forecasting(host).previewImpact(patch)).not.toBeNull();
+    expect(forecasting(host).previewImpact(patch).impact).not.toBeNull();
     expect(host.submitDecisions(patch).result.ok).toBe(true);
     expect(host.submitDecisions({ feeLevels: { household: 'ruinous' } }).result.issues).toEqual([{ control: 'feeLevels.household', code: 'unknown' }]);
     // The advance asked for is queued in dollars.
@@ -467,12 +467,12 @@ describe('engine host', () => {
 
     const patch = { loanPricingLevel: { auto_direct: 1, res_1st_fixed30: 1 } };
     const worker = forecasting(host);
-    const impact = worker.previewImpact(patch);
+    const { impact } = worker.previewImpact(patch);
     expect(impact?.months).toBe(12);
     expect(impact?.loans).toBeGreaterThan(0);
     expect(host.decisions()).toEqual(before);
-    expect(worker.previewImpact({ loanPricingLevel: { ci_term: 1 } })).toBeNull();
-    expect(worker.previewImpact({})).toMatchObject({ netIncome: 0, loans: 0, deposits: 0, leverageRatio: 0 });
+    expect(worker.previewImpact({ loanPricingLevel: { ci_term: 1 } })).toEqual({ issues: [{ control: 'loanPricingLevel.ci_term', code: 'notAllowed' }], impact: null, businesses: null });
+    expect(worker.previewImpact({}).impact).toMatchObject({ netIncome: 0, loans: 0, deposits: 0, leverageRatio: 0 });
 
     const refused = host.submitDecisions({ depositRates: { savings: 9 } });
     expect(refused.result.ok).toBe(false);
@@ -596,7 +596,7 @@ describe('engine host', () => {
   it('projects the effect of a change over the months both paths last', () => {
     const host = createHost({ checkInvariants: true });
     host.newGame(request());
-    const impact = forecasting(host).previewImpact({ depositOffsetVsMarket: 0.002 });
+    const { impact } = forecasting(host).previewImpact({ depositOffsetVsMarket: 0.002 });
     expect(impact).toMatchObject({ months: 12, closesBank: false });
     expect(impact?.deposits).toBeGreaterThan(0);
   });
@@ -730,7 +730,7 @@ describe('engine host, with the other banks and the county markets', () => {
     expect((forecast.months[0]?.deposits ?? 0) / (real?.deposits ?? 1)).toBeGreaterThan(0.9);
     expect((forecast.months[0]?.deposits ?? 0) / (real?.deposits ?? 1)).toBeLessThan(1.1);
     // A decision's projected effect comes from the same copy.
-    expect(worker.previewImpact({ depositOffsetVsMarket: 0.005 })).not.toBeNull();
+    expect(worker.previewImpact({ depositOffsetVsMarket: 0.005 }).impact).not.toBeNull();
     // The snapshot leaves the banks behind: it is a small file.
     expect(snapshot.byteLength).toBeLessThan(host.saveGame('x').bytes.byteLength);
   });

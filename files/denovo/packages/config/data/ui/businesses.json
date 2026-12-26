@@ -234,6 +234,8 @@
     { "code": "Funded limits", "says": "The sale would have broken the bank’s own limits.", "about": "work" }
   ],
   "unknownReason": "Its own checks stopped it from taking new business.",
+  "effect": { "shown": 5, "least": 500 },
+  "projection": "The projection has no other banks in it: those that seek the same customers stay as they are today, and take none of the steps they would take against the bank. Reviews are taken to be answered as they most likely will be. No failure, storm, exam finding or run is drawn, and no order is counted that you have yet to sign.",
   "refusals": [
     { "code": "No valid player mandate or positive capital", "says": "The board cannot approve it: the bank has no capital left, or the order says too little." },
     { "code": "Lacks unencumbered parent cash", "says": "The holding company has too little cash that is free." },
