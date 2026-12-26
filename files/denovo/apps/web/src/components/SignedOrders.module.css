@@ -9,3 +9,8 @@
 .done {
   padding: var(--space-4) var(--pad-x);
 }
+
+/* Among the month's changes it stands clear of what is over and under it. */
+[role='dialog'] .panel {
+  margin-block: var(--space-5);
+}

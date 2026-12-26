@@ -7,8 +7,9 @@ export const refOf = ({ key, action, id }: OrderRef): OrderRef => ({ key, action
 
 /** The patch without one of its orders; null where nothing is left of it. */
 export function lacking(patch: DecisionPatch, order: SignedOrder): DecisionPatch | null {
-  const rest = { ...patch }, { key, action, id } = order;
-  const drop = () => delete (rest as Record<string, unknown>)[key];
+  const { key, action, id } = order;
+  let rest: { -readonly [K in keyof DecisionPatch]: DecisionPatch[K] } = { ...patch };
+  const drop = () => { rest = Object.fromEntries(Object.entries(rest).filter(([name]) => name !== key)); };
   if (key === 'business') {
     const own = patch.business, gone = order.patch.business;
     if (own?.action === action && own.id === gone?.id) drop();

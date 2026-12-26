@@ -1,6 +1,6 @@
 import type { SignedOrder } from '@denovo/sim';
 import { Button, Dialog, Panel } from '@denovo/ui';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { monthName } from '../labels';
 import { orderText, withdrawalText } from '../order-words';
 import table from '../screens/decision-table.module.css';
@@ -26,6 +26,11 @@ export function SignedOrders({ business }: { readonly business?: number }) {
   const [busy, setBusy] = useState(false);
   const [last, setDone] = useState<{ readonly period: number; readonly text: string } | null>(null);
   const said = useRef<HTMLParagraphElement>(null);
+  const close = useRef<HTMLButtonElement>(null);
+  // The two answers give way to the reason: the one button left takes the focus.
+  useEffect(() => {
+    if (refusal !== null) close.current?.focus();
+  }, [refusal]);
 
   const done = last !== null && last.period === month?.period ? last.text : null;
   const orders = all?.filter((order) => business === undefined || isOf(order, business)) ?? [];
@@ -51,7 +56,7 @@ export function SignedOrders({ business }: { readonly business?: number }) {
     }
   };
   return (
-    <Panel title={`Signed for ${monthName(month)}`} flush>
+    <Panel title={`Signed for ${monthName(month)}`} flush className={styles.panel ?? ''}>
       <p ref={said} tabIndex={-1} role="status" className={done === null ? 'sr-only' : styles.done}>
         {done}
       </p>
@@ -106,7 +111,7 @@ export function SignedOrders({ business }: { readonly business?: number }) {
               </Button>
             </>
           ) : (
-            <Button variant="primary" autoFocus onClick={() => setOpen(false)}>
+            <Button variant="primary" ref={close} onClick={() => setOpen(false)}>
               Close
             </Button>
           )

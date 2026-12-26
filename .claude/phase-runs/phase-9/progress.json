@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1213,
+  "sequence": 1214,
   "lock": {
     "id": "130ab93b2f18ab1f2b197e96e46d66fd035fe32b57210bdb3a0eebb4c19bdb4f",
     "started": "2026-12-26T06:13:20.031Z",
-    "heartbeat": "2026-12-26T10:22:38.882Z"
+    "heartbeat": "2026-12-26T10:26:54.181Z"
   },
   "base": "a6495dfd7da819d6c1111b7294f601475a7d0639",
-  "candidate": "378a849ca7bbcf5d8ecc64a47061e24ec23a3f0e",
+  "candidate": "545c81770afc084303402515ac3123545a7da0ab",
   "files": [
     {
       "path": "denovo/apps/web/e2e/business-saves.ts",
@@ -31,13 +31,6 @@
       "blob": "a7040bce1ca280b6aa51fe921a1723faf90ca6b4",
       "bytes": 44084,
       "sha256": "c332c162d380d07ac80b9948d2857933378a005b7ae723a85e90518312dd6315"
-    },
-    {
-      "path": "denovo/apps/web/e2e/look-b2a.spec.ts",
-      "mode": "100644",
-      "blob": "4c831cb36dc766ca858a3a84cc766788ebce0c67",
-      "bytes": 1694,
-      "sha256": "c75cdc71e506cf821d54cdeb6823367ed2b836e3682f489b46a201f55fd0010d"
     },
     {
       "path": "denovo/apps/web/src/business-words.ts",
@@ -84,16 +77,16 @@
     {
       "path": "denovo/apps/web/src/components/SignedOrders.module.css",
       "mode": "100644",
-      "blob": "cd09ccc428cf151bd2f14d53955863b896b7ce7f",
-      "bytes": 216,
-      "sha256": "770bcb695981a80fc911548ce9f2233c3bcca66de4b38d5c32900c39929b8a49"
+      "blob": "1e7cf0999874e069d9f940c6bcf0369d23ba8c91",
+      "bytes": 354,
+      "sha256": "39978e2508ff1bb3359be6fda90eef59f4450ca928b8e125ca7b93685c600eec"
     },
     {
       "path": "denovo/apps/web/src/components/SignedOrders.tsx",
       "mode": "100644",
-      "blob": "d21f4551a08b251fab9157f9fa63f5561fe2c7e1",
-      "bytes": 5051,
-      "sha256": "3e45b5dd491046643af15740608c40a015c133107a73b424ab41c9e8acf6132e"
+      "blob": "2980621adfc8d75ce66553fb7f1029412e080270",
+      "bytes": 5313,
+      "sha256": "214a46b88a8c1ef5ae8ff11e6b36c8e3afc5d1d8a0f583b3080064488309ccdd"
     },
     {
       "path": "denovo/apps/web/src/engine/api.ts",
@@ -581,9 +574,9 @@
     {
       "path": "denovo/packages/sim/src/businesses/withdraw.ts",
       "mode": "100644",
-      "blob": "d70611d9b9100165b78829b5f6f99b81dc65a127",
-      "bytes": 21483,
-      "sha256": "0e9acdb1de837f06782d3132edbf5a70e82f289f93ec7e838b7ae27088568c00"
+      "blob": "fae419ffbd5c09fd8061975ae1318d405a415905",
+      "bytes": 21518,
+      "sha256": "63f1c8c3efd740b24e1e7490edf15759a0e0dd3287f6f6e27cafb0d1a06ba7b7"
     },
     {
       "path": "denovo/packages/sim/src/game/loop.ts",
@@ -637,9 +630,9 @@
     {
       "path": "denovo/packages/sim/test/withdraw-fixture.ts",
       "mode": "100644",
-      "blob": "6fea397f0f7e89af8f803aa5e69556893bd2b511",
-      "bytes": 5090,
-      "sha256": "84728c7446ebe79b9816af978f315a9ecb0ca849790e4ed082f12eae20598642"
+      "blob": "12a45ae10f1edf315db6a12af1d52d4f39eade3d",
+      "bytes": 5196,
+      "sha256": "c51f578ea0dfa03d647ab49f001cd84947ac27b28928d1399d5c2d07d9885f08"
     },
     {
       "path": "denovo/packages/sim/test/withdraw-random.test.ts",
@@ -7535,8 +7528,8 @@
     "ciCheck": null,
     "nextAction": "Unit B1 built and read by the coordinator; its checks run on GitHub. B2 is built in two halves by two fresh builders: B2a the withdrawal of an order signed this month (brief-B2 part 3, early review of its own), then B2b the launch in steps (parts 1 and 2)"
   },
-  "parent": "25af1c459c62a8babf2dc9c5b06e5a45a49fe533",
+  "parent": "4122f3c325481fc1eb6dc430262f65f1d61f4965",
   "event": "save",
-  "nonce": "515bd50a-1750-46e3-82d2-50cb1a8ba529",
-  "recordedAt": "2026-12-26T10:22:38.882Z"
+  "nonce": "c1bddce4-6fa6-4947-91a5-bd07352f4532",
+  "recordedAt": "2026-12-26T10:26:54.181Z"
 }

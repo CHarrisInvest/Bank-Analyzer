@@ -233,8 +233,8 @@ function treasuryOrders(s: GameState): Entry[] {
       if (left.length) x.entityBooks = { ...books, boxes: left };
       else {
         // The first contract put the list there, and laid the books' own two lists before the rest.
-        const { boxes: _, pending, children, ...rest } = books;
-        x.entityBooks = { pending, children, ...rest };
+        const { pending, children } = books;
+        x.entityBooks = Object.assign({ pending, children }, without(books, 'boxes', 'pending', 'children'));
       }
       settleBooks(x);
     } : null,
