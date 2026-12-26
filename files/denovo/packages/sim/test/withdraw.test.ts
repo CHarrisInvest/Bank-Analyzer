@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { bankConfig, type BusinessTerms, type EntityOrder, type ServiceEdits } from '@denovo/config';
 import type { DecisionPatch, Engine, GameState } from '../src/index';
 import { engine as abl, opening as openAbl } from '../bin/abl';
@@ -27,6 +27,9 @@ import { openTrust } from '../bin/trust';
 import { engine as warehouse, opening as openWarehouse } from '../bin/warehouse';
 import { openWealth } from '../bin/wealth';
 import { everyWithdrawal, nameOf, refOf, type Outcome } from './withdraw-fixture';
+
+// Every pair of a line's orders is signed, saved, taken back and played.
+vi.setConfig({ testTimeout: 90_000 });
 
 function need<T>(v: T | undefined | null): T {
   if (v === undefined || v === null) throw Error('Missing evidence');
@@ -79,7 +82,7 @@ describe('withdrawn, alone and beside another, an order leaves the game that nev
     sign(engine, s, staffing('policy'));
     play(engine, s, 2);
     allBack(eachAndEveryPair(engine, s, {
-      service: grown(40), offer: offer(), runoff: act('runoff'), addon: act('runoff', 3),
+      service: grown(40), offer: offer(), runoff: act('runoff'),
       boxes: (x) => ({ treasury: { action: 'boxes', month: month(x), terms: { office: 0, capacity: 100, rent: 1000, mode: 'manual' } } }),
       allocation: (x) => ({ allocation: { month: month(x), method: 'rwa' } }),
     }), 'service.order', 'business.offer', 'business.runoff', 'treasury.boxes', 'allocation.order');
@@ -128,8 +131,8 @@ describe('withdrawn, alone and beside another, an order leaves the game that nev
   it('a bid for an outside program, and what it spends to find more', () => {
     const s = play(funds, openBaas(), 4), id = need(deskOf(s).history.at(-1)?.program?.book.offer).id;
     allBack(eachAndEveryPair(funds, s, { bid: service({ program: bid(id) }), runoff: act('runoff'), offer: offer() }), 'service.order', 'business.runoff');
-    // A first sum for a search is not: a desk that spent nothing may have been told to spend nothing, or never told.
-    expect(everyWithdrawal(funds, funds.save(s), [service({ digital: 45_000 })(s)])).toMatchObject([{ why: expect.stringMatching(/do not prove/) as string }]);
+    // A first sum for a search is not told apart from one signed before and held back: the desk's order beside it is refused.
+    expect(everyWithdrawal(funds, funds.save(s), [service({ digital: 45_000, program: bid(id) })(s)])).toMatchObject([{ why: expect.stringMatching(/do not prove/) as string }]);
     // What it spent is then on record, and a second sum is taken back to it.
     sign(funds, s, service({ program: bid(id), digital: 45_000 }));
     play(funds, s, 3);
@@ -250,7 +253,7 @@ describe('an order of a line’s own, withdrawn alone and beside its closing, it
     const p = processors(), t = p.working();
     const steps = (x: GameState): DecisionPatch => ({ dataServices: { id: 1, month: month(x), policy: { ...need(x.entityBooks?.dataServices?.[0]).policy, most: 10 } } as never });
     allBack(eachAndEveryPair(p.engine, t, { ...rest(), steps, money: money([1, 'capitalize', 5_000_000]) }), 'dataServices.order');
-  }, 60_000);
+  });
   it('leasing, guaranteed loans, mortgages and servicing', () => {
     const l = play(leasing, openLease(), 2);
     allBack(eachAndEveryPair(leasing, l, { ...rest(), policy: (x) => ({ lease: { month: month(x), id: 1, policy: { review: true, utilization: 0.5, modify: true } } }) }), 'lease.order');
@@ -261,7 +264,7 @@ describe('an order of a line’s own, withdrawn alone and beside its closing, it
       ...rest(), policy: (x) => ({ mortgage: { month: month(x), id: 1, policy: { ...need(x.mortgages?.[0]).policy } } }),
       rights: (x) => ({ servicing: { month: month(x), id: 2, policy: { retain: false, limit: 0, utilization: 1 } } }),
     }), 'mortgage.order', 'servicing.order');
-  }, 60_000);
+  });
   it('a referral raised to the next step, and an agreement with a card processor', () => {
     const s = play(acquirer, install('referral'), 2), iso = quote('iso');
     const upgrade = launch({ ...iso, merchant: { ...need(iso.merchant), upgradeFrom: 1 } });

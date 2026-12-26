@@ -233,7 +233,7 @@ test('takes back an order signed for the month to come, by keyboard, with what g
 });
 
 test('names the order to withdraw first where one stands on another, and takes both back from the month’s changes', async ({ page }) => {
-  await openBusinesses(page, 'proposing');
+  const game = await openBusinesses(page, 'proposing');
   const first = lines['communityDesk']?.name ?? '', second = lines['muniDealer']?.name ?? '';
   await page.getByRole('button', { name: /^Changes/ }).click();
   const changes = page.getByRole('dialog', { name: /^Changes/ });
@@ -243,7 +243,8 @@ test('names the order to withdraw first where one stands on another, and takes b
   const asks = page.getByRole('dialog', { name: 'Withdraw this order?' });
   await asks.getByRole('button', { name: 'Withdraw the order' }).press('Enter');
   await expect(asks.getByRole('alert')).toHaveText(`Another order signed this month stands on it. Withdraw this one first: ${second}. Start it.`);
-  await asks.getByRole('button', { name: 'Close' }).last().press('Enter');
+  await expect(asks.getByRole('button', { name: 'Close' }).last()).toBeFocused();
+  await page.keyboard.press('Enter');
   await expect(signed.getByRole('row')).toHaveCount(3);
   for (const name of [second, first]) {
     await signed.getByRole('button', { name: `Withdraw the order for ${name}: Start it.` }).press('Enter');
@@ -255,6 +256,7 @@ test('names the order to withdraw first where one stands on another, and takes b
   // Gone after a reload, and the month is played without them.
   await expect(page.getByRole('banner').getByText('Saved', { exact: true })).toBeVisible();
   await page.reload();
+  await page.getByRole('button', { name: new RegExp(`^Continue ${game.setup.bankName}`) }).click();
   await rail(page, 'Businesses').click();
   await page.getByRole('navigation', { name: 'Businesses pages' }).getByRole('link', { name: 'Active businesses' }).click();
   await expect(page.getByText('The bank lends and takes deposits, and has no other business yet.')).toBeVisible();

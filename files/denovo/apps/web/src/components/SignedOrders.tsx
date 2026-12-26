@@ -1,6 +1,6 @@
 import type { SignedOrder } from '@denovo/sim';
 import { Button, Dialog, Panel } from '@denovo/ui';
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { monthName } from '../labels';
 import { orderText, withdrawalText } from '../order-words';
 import table from '../screens/decision-table.module.css';
@@ -24,13 +24,10 @@ export function SignedOrders({ business }: { readonly business?: number }) {
   const [open, setOpen] = useState(false);
   const [refusal, setRefusal] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [done, setDone] = useState<string | null>(null);
+  const [last, setDone] = useState<{ readonly period: number; readonly text: string } | null>(null);
   const said = useRef<HTMLParagraphElement>(null);
-  // The button that opened the question is gone with its order: the focus goes to the line that says so.
-  useEffect(() => {
-    if (done !== null) said.current?.focus();
-  }, [done]);
 
+  const done = last !== null && last.period === month?.period ? last.text : null;
   const orders = all?.filter((order) => business === undefined || isOf(order, business)) ?? [];
   if (!month || (orders.length === 0 && done === null)) return null;
   const { about = '', says = '' } = asked ? orderText(asked) : {};
@@ -47,7 +44,7 @@ export function SignedOrders({ business }: { readonly business?: number }) {
     if (!result) setOpen(false);
     else if (result.ok) {
       setOpen(false);
-      setDone(`Withdrawn. ${about}: ${says}`);
+      setDone({ period: month.period, text: `Withdrawn. ${about}: ${says}` });
     } else {
       const first = result.first ? orderText(result.first) : null;
       setRefusal(first ? `Another order signed this month stands on it. Withdraw this one first: ${first.about}. ${first.says}` : (result.issues[0]?.reason ?? 'It cannot be withdrawn.'));
@@ -94,6 +91,8 @@ export function SignedOrders({ business }: { readonly business?: number }) {
         open={open}
         onOpenChange={(next) => (busy ? undefined : setOpen(next))}
         width="narrow"
+        // The button that opened the question goes with its order: the line that says so takes the focus.
+        returnTo={done === null ? undefined : said}
         title="Withdraw this order?"
         description={`${about}. ${says}`}
         footer={
@@ -107,7 +106,7 @@ export function SignedOrders({ business }: { readonly business?: number }) {
               </Button>
             </>
           ) : (
-            <Button variant="primary" onClick={() => setOpen(false)}>
+            <Button variant="primary" autoFocus onClick={() => setOpen(false)}>
               Close
             </Button>
           )
