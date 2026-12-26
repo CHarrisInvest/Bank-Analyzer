@@ -1,0 +1,58 @@
+import { z } from 'zod';
+import raw from '../data/ui/businesses.json' with { type: 'json' };
+import { authority, businessBookSchema } from './authority';
+import { parseConfig, versioned } from './parse';
+
+const sentence = z.string().min(1);
+const named = z.strictObject({ name: sentence, says: sentence });
+/** Each word the engine gives as a reason, once, with what the player reads in its place. */
+const translations = z
+  .array(z.strictObject({ code: sentence, says: sentence }))
+  .min(1)
+  .refine((rows) => new Set(rows.map((row) => row.code)).size === rows.length, 'A word is explained twice');
+
+const line = z.string().regex(/^[A-Za-z][A-Za-z_]*$/);
+const entity = z.enum(['bank', 'bank_sub', 'financial_sub', 'bhc_sub', 'fhc_sub']);
+const route = z.enum(['partner', 'build', 'liftout', 'buy']);
+const { status, pending, reviews } = businessBookSchema.shape.cases.element.shape;
+
+/**
+ * The words of the Businesses screens (17_lines_of_business.md, 19_ui_ux_spec.md §3): the lines' names and families, and plain
+ * words for who owns one, how it is entered, where it stands and what holds it back. The engine speaks in keys; no key is shown.
+ * Words for the screens alone: no save digests this file.
+ */
+export const businessesUiSchema = versioned(1, {
+  /** In the order the catalog lists them. */
+  families: z.array(z.strictObject({ id: line, name: sentence, lines: z.array(line).min(1) })).min(1),
+  /** By line of `businesses/authority.json`: its name, and what it does in a sentence. */
+  lines: z.record(line, z.strictObject({ name: sentence, what: sentence })),
+  owners: z.record(entity, named),
+  routes: z.record(route, sentence),
+  stages: z.record(status, named),
+  /** A business that has wound down to nothing. */
+  finished: named,
+  /** One that may work and whose owner has not paid for setting it up. */
+  unopened: named,
+  reviews: z.record(reviews.element.shape.kind, sentence),
+  next: z.record(z.enum(['filing', 'opening', 'license', 'agreement']), sentence),
+  pending: z.record(pending.unwrap(), sentence),
+  bars: translations,
+  /** For a line that waits for another, whose name takes the place of `{line}`. */
+  needsLine: sentence.includes('{line}'),
+  unknownBar: sentence,
+  /** Why a business took nothing new in the month last closed. */
+  reasons: translations,
+  unknownReason: sentence,
+  /** The line of the catalog that opens each product no other way opens. */
+  products: z.record(z.string().regex(/^[a-z][a-z0-9_]*$/), line),
+}).superRefine((words, ctx) => {
+  const known = authority.profiles.map((profile) => profile.id);
+  const placed = words.families.flatMap((family) => family.lines);
+  const names = known.map((id) => words.lines[id]?.name);
+  const fail = (message: string) => ctx.addIssue({ code: 'custom', message });
+  for (const id of known) if (!words.lines[id] || placed.filter((other) => other === id).length !== 1) fail(`${id} needs a name and one family`);
+  for (const id of [...placed, ...Object.keys(words.lines), ...Object.values(words.products)]) if (!known.includes(id)) fail(`${id} is no line of business`);
+  if (new Set(names).size !== names.length) fail('Two lines share a name');
+});
+export type BusinessesUiConfig = z.infer<typeof businessesUiSchema>;
+export const businessesUi: BusinessesUiConfig = parseConfig('ui/businesses.json', businessesUiSchema, raw);
