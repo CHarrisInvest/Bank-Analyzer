@@ -29,7 +29,7 @@ import { restrict } from '../bank/limitations';
 import { classTotal } from '../bank/measures';
 import { cents, roundHalfAway } from '../core/money';
 import type { TickCtx } from '../core/tick';
-import { createCalendar } from '../core/time';
+import { createCalendar, MONTHS_PER_QUARTER } from '../core/time';
 import { checkCovered, type Covered } from '../corporate/affiliates';
 import { adoptLedger, parentCatalog, workingCopy } from '../corporate/books';
 import { trial } from '../corporate/payout';
@@ -282,7 +282,9 @@ export function mostAtOnce(c: Catalog, s: GameState, b: BusinessCase) {
   const m = deliberate(c, s, fundingProposal(c, b, { month: s.meta.monthIndex, id: b.id, action: 'capitalize', amount: 1 }), true);
   const share = m.accepted ? Math.max(0, Math.min(costLimit, (costLimit * (m.sentiment - concern)) / remove)) : 0;
   // It weighs the order again as it settles, with the month's own bills of the holding company off its worth.
-  return { bar: m.accepted ? '' : m.reason, board: Math.max(0, Math.floor((m.equity - (parent ? ownerBills(c, s) : 0)) * share)), cash: parent ? ownerFree(c, s) : Math.max(0, m.cash) };
+  // What the bank itself can let go, as an order signed now is held to it: cash, and liquid assets over its board's floor.
+  const purse = parent ? null : purseOf(c, s), most = purse ? Math.max(0, Math.floor(Math.min(purse.cash, purse.liquid))) : ownerFree(c, s);
+  return { bar: m.accepted ? '' : m.reason, floor: !!purse && purse.liquid < purse.cash, board: Math.max(0, Math.floor((m.equity - (parent ? ownerBills(c, s) : 0)) * share)), cash: most };
 }
 export function safe(c: Catalog, s: GameState, month: number, register?: Covered[], relief = false) {
   if (parentBars(s, relief).length) return false;
@@ -386,7 +388,13 @@ export function groupStands(c: Catalog, s: GameState, month: number, change: (co
  * Settlement reads it on the books of the day. As an order is signed it is read on the last close, for the whole batch:
  * nobody knows yet what the month's customers will pay in, draw or borrow.
  */
-export interface Purse {free:number}
+export interface Purse {/** Over what the bank owes. */cash:number;/** Over the board's floor on liquid assets. */liquid:number;/** Income tax it owes and does not pay this month: a desk's own setup leaves it be. */tax:number}
+/** The bank's purse at its last close, for the orders of the coming month: income tax that falls due in it goes out before any of them. */
+export function purseOf(c: Catalog, s: Pick<GameState, 'bank' | 'rates' | 'settings' | 'meta'>): Purse {
+  const { payable } = s.bank.tax, due = s.meta.monthIndex % MONTHS_PER_QUARTER === 0;
+  return { ...bankFree(c, s, due ? payable : 0), tax: due ? 0 : payable };
+}
+const NO_CASH = 'Cash reserved or insufficient', FLOOR = 'Bank liquidity floor';
 export function bankFree(c: Catalog, s: Pick<GameState, 'bank' | 'rates' | 'settings'>, tax = 0): { cash: number; liquid: number } {
   const balance = (code: string) => ledgerBalance(c, s.bank.ledger, code), mix = fundingMix(c, s.bank, s.rates, collateralPosition(c, s.bank, s.rates));
   return {
@@ -422,13 +430,12 @@ function apply(
     entry(chart, own.ledger, x.id, 'entity.invest', dr, cr, amount);
   if (action === 'capitalize' || action === 'advance') {
     const fromBank = action === 'advance' || x.owner === 1;
-    if (fromBank && purse) {
-      if (purse.free < amount) return 'Cash reserved or insufficient';
-      purse.free -= amount;
-    } else if (fromBank) {
-      const free = bankFree(c, s);
-      if (free.cash < amount) return 'Cash reserved or insufficient';
-      if (free.liquid < amount) return 'Bank liquidity floor';
+    if (fromBank) {
+      const free = purse ?? bankFree(c, s);
+      if (free.cash < amount) return NO_CASH;
+      if (free.liquid < amount) return FLOOR;
+      free.cash -= amount;
+      free.liquid -= amount;
     } else {
       const balance = (code: string) => ledgerBalance(c, own.ledger, code);
       if (balance(cash) + balance(groupConfig.dividendPayable) + balance(c.roles.accruedInterestPayable) + balance(accruedExpenses) < amount)
@@ -617,9 +624,11 @@ export function settleEntities(
               desks: [...(draft.services?.desks ?? []), d],
             };
           if (!d || d.bank) {
-            const free = purse ?? bankFree(c, copy, copy.bank.tax.payable);
-            if ('cash' in free ? Math.min(free.cash, free.liquid) < o.amount : free.free < o.amount) return 'Insufficient free cash';
-            if (purse) purse.free -= o.amount;
+            const free = purse ?? { ...bankFree(c, copy), tax: copy.bank.tax.payable };
+            if (free.cash - free.tax < o.amount) return 'Insufficient free cash';
+            if (free.liquid < o.amount) return 'Insufficient free cash: ' + FLOOR;
+            free.cash -= o.amount;
+            free.liquid -= o.amount;
             if (o.amount)
               entry(
                 c,

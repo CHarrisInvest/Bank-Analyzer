@@ -27,7 +27,7 @@ import { periodRecord } from '../accounting/ledger';
 import { leafOf } from '../accounting/coa';
 import { incomeTotals } from '../accounting/selectors';
 import { compactEntities, eliminate } from '../businesses/books';
-import { bankFree, fundingProposal, submitEntities, type Purse } from '../businesses/settle';
+import { fundingProposal, purseOf, submitEntities, type Purse } from '../businesses/settle';
 import { handOver } from '../businesses/who-decides';
 import { undone } from '../businesses/intake';
 import { businessProblem, compactBusinesses } from '../businesses/validation';
@@ -750,29 +750,32 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
    * Whether every order for a company's money signed for the coming month would settle, by what is known now: the month is
    * played on a copy, on the consensus and with nothing drawn, by the same steps that will settle them, so that its own
    * bills, tax and locks come off first and the batch draws on one purse in the order it settles in. The bank's own purse is
-   * its last close's. What only the month can bring, a loss or a run, may still stop an order.
+   * its last close's. What only the month can bring, a loss or a run, may still stop an order. Null where they would; else why not.
    */
-  function settles(draft: GameState): boolean {
+  function unsettled(draft: GameState): string | null {
     const month = draft.meta.monthIndex, orders = draft.entityBooks?.pending ?? [];
-    if (!orders.length) return true;
+    if (!orders.length) return null;
     const wanted = orders.map((o) => {
       const b = draft.businesses.cases.find((x) => x.id === o.id);
       return b && JSON.stringify(fundingProposal(catalog, b, o));
     });
-    // Its income tax goes out before any order, in the month it is due.
-    const { cash, liquid } = bankFree(catalog, draft, month % MONTHS_PER_QUARTER === 0 ? draft.bank.tax.payable : 0);
-    let done = false;
+    let why: string | null = 'Not settled';
     try {
       const economy = draft.macro ? scenarioPath(catalog.macro, draft.macro, startOf(draft), pathMonths(draft, 1, 'consensus'), 'consensus') : null;
       along(draft, economy, 1, (copy) => {
-        done = wanted.every((p) => copy.governance.minutes.some((m) => m.month === month && m.effective === month && JSON.stringify(m.proposal) === p));
-      }, undefined, { free: Math.min(cash, liquid) });
+        if (wanted.every((p) => copy.governance.minutes.some((m) => m.month === month && m.effective === month && JSON.stringify(m.proposal) === p))) why = null;
+        else {
+          const [first] = orders, told = `${first?.action} ${first?.amount} cents `;
+          why = copy.businesses.events.findLast((e) => e.month === month && e.id === first?.id && e.message.includes(told))?.message.split(told)[1] ?? why;
+        }
+      }, undefined, purseOf(catalog, draft));
     } catch {
       // Books that cannot be played forward say nothing of the order: the month itself judges it, and tells what is wrong with them.
-      return true;
+      return null;
     }
-    return done;
+    return why;
   }
+  const refusedFor = (reason: string | null) => (reason === null ? null : { ok: false as const, issues: [{ control: 'entityOrders', code: 'notAllowed' as const, reason }] });
   /** The business plan the regulator approves with the charter (10 §5): the projection on the consensus of the bank as it opens, quarter by quarter. */
   function approvePlan(state: GameState, onApproval?: (path: ForecastOutcome) => void) {
     return buildPlan(catalog, state, (month) => calendar.isQuarterEnd(monthIndex(month)), (months, observe) => {
@@ -911,7 +914,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
         ?? (patch.instrument!==undefined?authorize(catalog,draft,industry,patch.instrument):null)
         ?? (patch.rating !== undefined ? requestRating(draft,patch.rating) : null)
         ?? (patch.dividend !== undefined ? instruct(catalog,draft,patch.dividend) : null)
-        ?? (settlesWith(patch)&&!settles({...draft,settings})?{ok:false as const,issues:[{control:'entityOrders',code:'notAllowed' as const}]}:null);
+        ?? (settlesWith(patch)?refusedFor(unsettled({...draft,settings})):null);
       if (veto) {
         const refusal = draft.governance.minutes.slice(state.governance.minutes.length).find(m => !m.accepted);
         if (refusal) state.governance = { ...state.governance, minutes:[...state.governance.minutes,refusal] };

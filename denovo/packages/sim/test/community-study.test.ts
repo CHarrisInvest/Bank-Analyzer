@@ -76,9 +76,10 @@ describe('every case of the study',()=>{
  it('keeps its results as measured: the base case is inside its bands but for new markets, a tenth of a point under',()=>{
   const x=inShort(agree(c,bank()(CASES.assets[1] as number),yields,base));
   expect(x.bands).toEqual({lihtc:'within',nmtc:'below',invested:'within',months:'within'});
-  // As Stage 33 set them. Stage 34 (item 65) no longer charges a fund for a right to repay early that it has not: the new figures wait for the owner's word.
-  expect(x).toMatchObject({heldBy:['tax'],payback:94,crossings:[2200000000]});
-  expect(need(x.breakEven)/1e8).toBeCloseTo(21.9,1);
+  // 2026-12-26, Stage 34, on the owner’s word: a fund is no longer charged for a right to repay early that it has not; only loans are. Was 2200000000,
+  // 94, 21.9.
+  expect(x).toMatchObject({heldBy:['tax'],payback:89,crossings:[2100000000]});
+  expect(need(x.breakEven)/1e8).toBeCloseTo(20.85,2);
   // With half the income to be taxed half as much can be held, and that is $2.4 million too little.
   expect(studyCommunity(c,bank()(CASES.assets[1] as number),{...base,stress:true})).toMatchObject({attainable:false,crossings:[],payback:null});
  });
