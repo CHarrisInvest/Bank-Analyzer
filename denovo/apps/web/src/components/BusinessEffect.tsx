@@ -1,0 +1,65 @@
+import { businessesUi } from '@denovo/config';
+import type { BusinessImpact, LineAhead } from '@denovo/sim';
+import { formatMoney } from '@denovo/ui';
+import { Fragment } from 'react';
+import { monthOfGame } from '../business-words';
+import { lineName } from '../screens/businesses/words';
+import styles from './DecisionPage.module.css';
+
+/** What must still go well for a business to open, and what the projection leaves out of it. */
+export function aheadText({ line, reviews, allowed, ends, paid }: LineAhead): string {
+  const name = lineName(line);
+  const taken = reviews.map((review) => `${businessesUi.reviews[review.kind].replace(/^./, (first) => first.toLowerCase())}, due in ${monthOfGame(review.due)}`);
+  const refused = reviews.some((review) => !review.granted) && ends === 'refused';
+  const waits = taken.length > 0 ? ` It waits for ${taken.join('; for ')}.` : '';
+  if (refused) return `${name} is not open yet.${waits} As the bank stands, an answer would be no.`;
+  const when =
+    allowed !== null
+      ? taken.length > 0 ? ` If each is granted it may open in ${monthOfGame(allowed)}.` : ''
+      : ends === 'expired' ? ' The board’s approval runs out before it may open, and is then to be renewed.' : ' It does not open within these months.';
+  const money = paid ? '' : ' What it would earn is not counted: its owner has not signed to pay for setting it up.';
+  return `${name} is not open yet.${waits}${when}${money}`;
+}
+
+/** What a draft does to the lines of business themselves, under what it does to the bank: each line's own result, and what is conditional. */
+export function BusinessEffect({ impact }: { readonly impact: BusinessImpact }) {
+  const { ahead, months } = impact;
+  const { shown: most, least } = businessesUi.effect;
+  const lines = impact.lines.filter((line) => Math.abs(line.net - line.before) >= least);
+  if (lines.length === 0 && ahead.length === 0) return null;
+  const long = months > 12;
+  const shown = lines.slice(0, most);
+  return (
+    <section aria-label="Effect on lines of business" className={styles.businesses}>
+      <h3>Lines of business</h3>
+      {lines.length > 0 ? (
+        <>
+          <p className={styles.muted}>{`Each line’s result over the ${months} months with your changes, after tax and its share of common costs${long ? '; under it, year by year' : ''}.`}</p>
+          <dl className={styles.effects}>
+            {shown.map((line) => (
+              <div key={line.line}>
+                <dt>{lineName(line.line)}</dt>
+                <dd>{formatMoney(line.net)}</dd>
+                <dd className={styles.note}>{`${formatMoney(line.net - line.before, { signed: true })} against leaving things as they are`}</dd>
+                {long ? <dd className={styles.note}>{line.years.map((net, year) => (
+                      <Fragment key={year}>
+                        {year > 0 ? ', ' : ''}
+                        <span className={styles.whole}>{`Year ${year + 1} ${formatMoney(net)}`}</span>
+                      </Fragment>
+                    ))}</dd> : null}
+              </div>
+            ))}
+          </dl>
+          {lines.length > most ? <p className={styles.muted}>{`${lines.length - most} more move less.`}</p> : null}
+        </>
+      ) : null}
+      {ahead.map((one) => (
+        <p key={one.id}>{aheadText(one)}</p>
+      ))}
+      <details>
+        <summary>What is not in these figures</summary>
+        <p>{businessesUi.projection}</p>
+      </details>
+    </section>
+  );
+}

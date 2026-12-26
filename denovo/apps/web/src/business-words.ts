@@ -1,0 +1,274 @@
+/**
+ * What the game writes of a business, in the player's words: the news the engine logs (alerts, Home, the briefing), the
+ * lines of the month's change list, and why an order was refused. The engine keeps its sentences as they were written,
+ * amounts in cents, months by number and businesses by "treasury #1"; a saved sentence is never reworded, so it is read
+ * here and said again. A sentence that is always the same is in `ui/businesses.json` (`events`); one with figures in it is
+ * a rule of `RULES`. One that no rule knows is shown as it stands, with its amounts, months and names put right.
+ *
+ * A family of businesses adds a sentence of its own here, with a line in `test/business-words.test.ts`, which reads the
+ * engine's code for every sentence it can write and fails where one is not told.
+ */
+import { businessesUi, gameConfig, programsConfig, tiersConfig } from '@denovo/config';
+import type { ChangeEntry, ValidationResult } from '@denovo/sim';
+import { formatMoney, formatMonth, formatPercent } from '@denovo/ui';
+import { barKnown, lineName, reasonText } from './screens/businesses/words';
+
+const words = businessesUi;
+/** A sentence, what it is about where it does not begin with the business (a line of the catalog or a subject of the config, or the part of the sentence that names it), and what the player reads. */
+type Rule = readonly [sentence: RegExp, subject: string | ((...parts: string[]) => string) | null, says: (...parts: string[]) => string];
+
+/** An amount as the engine writes it, in cents. */
+const money = (cents: string | number): string => formatMoney(Number(cents) / 100);
+const percent = (share: string, decimals = 0): string => formatPercent(Number(share), { kind: 'ratio', decimals });
+/** A count that may be of parts: customers of a month, people of half a post. */
+const count = (value: string): string => (Math.abs(Number(value)) >= 10 ? Math.round(Number(value)) : Number(Number(value).toFixed(1))).toLocaleString('en-US');
+const many = (value: string, one: string, more = `${one}s`): string => `${count(value)} ${count(value) === '1' ? one : more}`;
+const capital = (text: string): string => text.replace(/^./, (first) => first.toUpperCase());
+const lower = (text: string): string => text.replace(/^./, (first) => first.toLowerCase());
+const ended = (text: string): string => (/[.!?]$/.test(text) ? text : `${text}.`);
+
+const [firstYear = 0, firstMonth = 1] = gameConfig.startDate.split('-').map(Number);
+/** A month of the game by its number: 0 is the month a new game starts in. */
+export function monthOfGame(month: number): string {
+  const index = firstYear * 12 + firstMonth - 1 + month;
+  return formatMonth({ year: Math.floor(index / 12), month: (index % 12) + 1 });
+}
+
+/** The parts of a month's tally that came to something: "blocked $1.2M, late $40K". */
+const tally = (parts: readonly (readonly [amount: string, says: (amount: string) => string])[], none = 'Nothing moved.'): string => {
+  const told = parts.filter(([amount]) => Number(amount) !== 0).map(([amount, says]) => says(amount));
+  return told.length > 0 ? ended(capital(told.join(', '))) : none;
+};
+const sum = (what: string) => (cents: string) => `${money(cents)} ${what}`;
+
+/** A list the engine joined with commas, some of whose entries hold a comma of their own. */
+function entries(text: string, known: readonly string[]): string[] {
+  const out: string[] = [];
+  for (let rest = text; rest !== ''; ) {
+    const whole = known.filter((code) => rest === code || rest.startsWith(`${code}, `)).sort((a, b) => b.length - a.length)[0] ?? rest.split(', ')[0] ?? rest;
+    out.push(whole);
+    rest = rest.slice(whole.length).replace(/^, /, '');
+  }
+  return out;
+}
+const BARS = words.bars.map((bar) => bar.code);
+const barsText = (text: string): string => entries(text, BARS).map((bar) => barKnown(bar) ?? ended(capital(plain(bar)))).join(' ');
+
+/** Why a desk took nothing, or why an order for money came to nothing: the engine's word in words, or as it stands. */
+const why = (reason: string): string => (reason === 'suspended' ? 'It is stopped.' : words.reasons.some((entry) => entry.code === reason) || reason in words.stages ? (reasonText(reason) ?? '') : (refusalOf(reason) ?? ended(capital(plain(reason)))));
+
+/** A refusal's own word, a bar of the business, or nothing where neither list has it. */
+const refusalOf = (reason: string): string | null => words.refusals.find((entry) => entry.code === reason)?.says ?? barKnown(reason);
+
+const PRICES: Readonly<Record<string, string>> = { discount: 'discounted', standard: 'usual', premium: 'premium' };
+const priced = (price: string): string => PRICES[price] ?? price;
+const CHANNELS: Readonly<Record<string, string>> = { retail: 'Its own offices', direct: 'Direct to borrowers', broker: 'Brokers', correspondent: 'Other lenders' };
+const DELIVERIES: Readonly<Record<string, string>> = { aggregator: 'sold to an investor', cash: 'sold to an agency for cash', swap: 'swapped with an agency for securities', ginnie: 'pooled into Ginnie Mae securities' };
+const PROGRAM_ORDERS: Readonly<Record<string, string>> = { search: 'Its search for programs', bid: 'Your bid', decline: 'The offer', renew: 'The renewal', verify: 'The check of its records', transfer: 'The transfer', discrepancy: 'Records', failure: 'The provider', withdrawal: 'The withdrawal', terminate: 'The end of the agreement' };
+const by = (who: string): string => (who === 'order' ? 'your order' : 'the rule');
+
+/** The engine's review of what came to sign a new kind of holding: "Signed bond client 4 for 100 cents (policy), ...". */
+const signed = (text: string): string => text.replace(/ for (\d+) cents \((\w+)\)/g, (_, cents: string, who: string) => ` for ${money(cents)} (${by(who)})`);
+/** What was left of what was asked, by the reasons, with no client's number. */
+function left(text: string | undefined): string {
+  if (!text) return '';
+  const reasons = [...text.matchAll(/(\d+): (.*?)(?=, \d+: |$)/g)].map((match) => why(match[2] ?? ''));
+  return ` Left ${many(String(reasons.length), 'other')}: ${lower([...new Set(reasons)].join(' '))}`;
+}
+/** How a desk stands as its month opens: free, held by your bounds, or stopped. */
+const standing = (text: string): string => (text === 'Inside the player’s bounds' ? 'It works inside your bounds.' : text === 'Staff and policy' || text === 'Team and utilization' ? 'As its people and your policy allow.' : text === 'Open exposure' ? 'Held down while a swap stands open on one side.' : text === 'Prior risk review' ? 'Held down after its last issue lost ground.' : why(text));
+
+const RULES: readonly Rule[] = [
+  // Every business: its filing, its opening, its money (lifecycle.ts, settle.ts, agency-license.ts).
+  [/^filed (.*)$/, null, (kinds) => `Its papers are filed. It waits for ${kinds.split(', ').map((kind) => lower(words.reviews[kind as keyof typeof words.reviews] ?? kind)).join(', and for ')}.`],
+  [/^(\w+) (granted|refused)$/, null, (kind, answer) => `${words.reviews[kind as keyof typeof words.reviews] ?? 'Its review'}: ${answer}.`],
+  [/^suspended\. (.*)$/, null, (bars) => `It is stopped and takes nothing new. ${barsText(bars)}`],
+  [/^sale proposed at (\d+) cents, no buyer\. .*$/, null, (cents) => `It was offered for ${money(cents)}. Nobody bought it, and it goes on as before.`],
+  [/^Provider (.*) terminated networking at the asset review\. .*$/, null, (name) => `${name} has ended the agreement: too little business came. It winds down.`],
+  [/^(Title insurer|Closing manager|Lead insurer|Named officers) declined the agreement$/, null, (who) => `The ${lower(who)} declined the agreement. The business does not open.`],
+  [/^(Merchant processor|Processing agreement|NDFI mandate|ABL contract|Warehouse contract|Respondent agreement|Clearing provider|issuer) declined(?: the contract)?$/, null, () => 'The outside company declined the agreement. The business does not open.'],
+  [/^(capitalize|commit|advance|distribute) (\d+) cents (.*)$/, null, (action, cents, result) => {
+    const what = { capitalize: `${money(cents)} of capital from its owner`, commit: `${money(cents)} to set it up`, advance: `A loan of ${money(cents)} from the bank`, distribute: `${money(cents)} to be sent home` }[action] ?? money(cents);
+    return result === 'settled' ? `${what}: paid.` : `${what}: not paid. ${why(result)}`;
+  }],
+  [/^replacement license filed, review due (\d+)$/, null, (month) => `A new license is filed for. The answer is due in ${monthOfGame(Number(month))}.`],
+  // Service desks (clearing.ts, treasury.ts, cards.ts, merchant.ts, baas.ts).
+  [/^([A-Za-z_]+) (service backlog|cash short|intake stopped|controls pending|hiring|staff and utilization limits) → (\d+) producers, (\w+), intake room ([\d.]+)$/, (line) => line, (_, cause, people, price, room) =>
+    `Room for ${many(room, 'new customer')}. It aims at ${many(people, 'person', 'people')} to bring in business, at the ${priced(price)} price. ${{ 'service backlog': 'Work waiting comes first.', 'cash short': 'It is short of cash.', 'intake stopped': 'It takes nothing new.', 'controls pending': 'The bank’s systems or controls are not ready for it.', hiring: 'It is hiring.' }[cause] ?? 'Its people and your limits set the room.'}`],
+  [/^([A-Za-z_]+) queue ([\d.]+), refused ([\d.]+)( — cash short)?$/, (line) => line, (_, queue, refused, short) => `${many(queue, 'customer')} waiting to be served, ${count(refused)} turned away.${short ? ' It is short of cash.' : ''}`],
+  [/^Runoff, contract termination (\d+) cents$/, null, (cents) => `It has begun to wind down. Ending its contracts costs ${money(cents)}.`],
+  [/^Transfer to (.*) at (\d+) cents$/, null, (name, cents) => `Its customers are handed over to ${name}, at a cost of ${money(cents)}.`],
+  [/^No processing or item fees pending prerequisites for (.*)$/, 'treasury', (names) => `No fees come from ${names.split(', ').map((name) => lower(lineName(name))).join(', ')} until what it needs is there.`],
+  [/^(Risk or queue|Service terms) → (\d+) modules, (\w+) ([\d.]+), concession ([\d.]+)$/, 'treasury', (cause, modules, sweep, fraction, concession) => `${many(modules, 'service')} offered. ${sweep === 'off' || Number(fraction) === 0 ? 'No sweeps.' : `Up to ${percent(fraction)} of spare balances swept.`} ${Number(concession) === 0 ? 'No concession on fees.' : `A concession of ${percent(concession)} on fees.`}${cause === 'Risk or queue' ? ' Held down while work waits or the bank is under stress.' : ''}`],
+  [/^Office (\d+) → (\d+) boxes at (\d+) cents, (\d+) released$/, 'boxes', (_, boxes, rent, released) => `${count(boxes)} boxes at ${formatMoney(Number(rent) / 100)} a month${Number(released) ? `, ${count(released)} given up` : ''}.`],
+  [/^Issue up to tier (\d+), prime \+ ([\d.]+)%, (\w+) lines, (\w+) rewards$/, 'ownCards', (tier, spread, review, reward) => `Cards go to customers down to ${lower(tiersConfig.consumer.names[Number(tier) - 1] ?? `tier ${tier}`)} credit, at prime plus ${spread}%. Credit lines are ${{ hold: 'kept', raise: 'raised', cut: 'cut' }[review] ?? 'kept'} at review. ${{ none: 'No rewards.', premium: 'A partner’s rewards.', cash: 'Cash back.' }[reward] ?? ''}`.trim()],
+  [/^Issued ([\d.]+), converted ([\d.]+)\. Partner keeps all prior receivables\.$/, 'ownCards', (won, converted) => `${many(won, 'card')} issued${Number(converted) ? `, ${count(converted)} taken over from the agent program, whose old balances stay with its issuer` : ''}.`],
+  [/^Agent cards activated ([\d.]+), compensation (-?\d+) cents$/, 'agentCards', (cards, cents) => `${many(cards, 'new card')} in use. ${money(cents)} earned.`],
+  [/^Merchant (\w+), processing (\d+) cents, held (\d+), loss (\d+), recovery (\d+)(\. Reconcile processor statement\.)?( Transferred\.| Transfer refused\.)?$/, 'merchants', (_, volume, held, loss, recovered, reconcile, transfer) =>
+    `${money(volume)} of card sales processed${Number(held) ? `, ${money(held)} held back` : ''}${Number(loss) ? `, ${money(loss)} lost` : ''}${Number(recovered) ? `, ${money(recovered)} recovered` : ''}.${reconcile ? ' The processor’s statement does not agree and is to be settled.' : ''}${transfer ? (transfer.includes('refused') ? ' Its merchants were not handed over.' : ' Its merchants were handed over.') : ''}`],
+  [/^([A-Za-z_]+) (Quarterly offer update|[A-Z].*?)\. (\d+) registrations, (\d+) active\.$/, (line) => line, (_, result, accounts, active) => `${result === 'Quarterly offer update' ? 'The offers of outside programs have changed' : result}. ${many(accounts, 'account')}, ${count(active)} in use.`],
+  [/^(\w+) (.*), digital cents (\d+)$/, null, (action, result, cents) => `${PROGRAM_ORDERS[action] ?? 'Its programs'}${result === '' ? '' : `: ${lower(result)}`}. ${money(cents)} a month spent on finding customers online.`],
+  // Trust, wealth, brokerage and agency (trust.ts, wealth.ts, brokerage-books.ts, dealer.ts, clearing.ts).
+  [/^Trust (targeted review\. )?([\d.]+) mandates, (\d+) client cents, reversals (\d+)$/, 'trust', (review, mandates, assets, reversals) => `${review ? 'Its examiners looked at it. ' : ''}${many(mandates, 'client')} with ${money(assets)} in its care${Number(reversals) ? `, ${money(reversals)} of fees given back` : ''}.`],
+  [/^Wealth (advisor left\. )?(Service interrupted\. )?([\d.]+) mandates, score ([\d.]+), fees (-?\d+) cents$/, 'wealth', (departed, stopped, mandates, score, fees) => `${departed ? 'An adviser has left. ' : ''}${stopped ? 'Service was interrupted. ' : ''}${many(mandates, 'client')}, ${money(fees)} of fees. Its quality of service stands at ${percent(score)}.`],
+  [/^Sweep ([\d.]+), credit LTV ([\d.]+), research (free|paid)$/, null, (rate, ltv, research) => `Cash swept into deposits is paid ${formatPercent(Number(rate))}. Clients may borrow up to ${percent(ltv)} of their securities. Research is ${research === 'free' ? 'free' : 'charged for'}.`],
+  [/^(\d+) cents per owner$/, null, (cents) => `${money(cents)} each`],
+  [/^Brokerage (.*?)\. Sweep (\d+) cents\. Calls at bank (\d+), dealer (\d+)(\. Crypto trading halted\.)?$/, 'brokerage', (_, sweep, bank, dealer, halted) => `${money(sweep)} of clients’ cash swept into deposits. ${tally([[bank, sum('of calls on loans at the bank')], [dealer, sum('of calls at the dealer')]], 'No client has to add collateral.')}${halted ? ' Trading in crypto is halted.' : ''}`],
+  [/^Margin charged (\d+), recovered (\d+) cents$/, 'brokerDealer', (charged, recovered) => `Loans to clients on margin: ${lower(tally([[charged, sum('written off')], [recovered, sum('recovered')]]))}`],
+  [/^Delivered ([\d.]+) units\. Retain all other mandates and claims\.$/, null, (units) => `${many(units, 'account')} moved to the bank’s own broker-dealer. The rest stay where they are.`],
+  [/^Agency placed (-?\d+) cents, renewals ([\d.]+), refunds (\d+) cents, complaints ([\d.]+)$/, 'agency', (placed, renewals, refunds, complaints) => `${money(placed)} of premium placed, ${many(renewals, 'policy renewed', 'policies renewed')}${Number(refunds) ? `, ${money(refunds)} given back` : ''}${Number(complaints) ? `, ${many(complaints, 'complaint')}` : ''}.`],
+  // Secured credit (abl.ts, ndfi.ts, warehouse.ts, correspondent.ts).
+  [/^ABL file \d+ has no saleable collateral\. .*$/, 'abl', () => 'One failed borrower’s collateral could not be sold. The bank keeps its claim, and the sale is to be reported again.'],
+  [/^ABL file \d+ is waiting for (.*)$/, 'abl', (what) => `One borrower’s file waits for ${what.startsWith('verified') ? 'its lien or its collateral to be put right' : 'its settlement'}.`],
+  [/^ABL audits (\d+), new (\d+), renewals (\d+), cents blocked (\d+), deficient (\d+), late (\d+), charged (\d+), recovered (\d+), released (\d+)(, servicing transferred only)?$/, 'abl', (audits, won, renewed, blocked, short, late, charged, recovered, released, transfer) =>
+    `${tally([[audits, (n) => many(n, 'field audit')], [won, (n) => many(n, 'new borrower')], [renewed, (n) => many(n, 'line renewed', 'lines renewed')], [released, (n) => many(n, 'lien released', 'liens released')], [blocked, sum('withheld')], [short, sum('short of collateral')], [late, sum('late')], [charged, sum('written off')], [recovered, sum('recovered')]])}${transfer ? ' Its servicing was handed over. The loans stay with the bank.' : ''}`],
+  [/^NDFI new (\d+), renewals (\d+), cents called (\d+), collected (\d+), failed calls (\d+), blocked (\d+), deficient (\d+), late (\d+), charged (\d+), recovered (\d+), released (\d+)(, servicing transferred only)?$/, 'fund_finance', (won, renewed, called, collected, failed, blocked, short, late, charged, recovered, released, transfer) =>
+    `${tally([[won, (n) => many(n, 'new fund')], [renewed, (n) => many(n, 'line renewed', 'lines renewed')], [released, (n) => many(n, 'pledge released', 'pledges released')], [called, sum('called from investors')], [collected, sum('collected')], [failed, sum('called and not paid')], [blocked, sum('withheld')], [short, sum('short of collateral')], [late, sum('late')], [charged, sum('written off')], [recovered, sum('recovered')]])}${transfer ? ' Its servicing was handed over. The loans stay with the bank.' : ''}`],
+  [/^Warehouse cents pending (\d+), curtailed (\d+), queued releases (\d+), discharged (\d+), deficient (\d+), late (\d+), charged (\d+), recovered (\d+), renewals (\d+)(, successor servicing only)?$/, 'warehouse_lending', (pending, curtailed, queued, discharged, short, late, charged, recovered, renewed, transfer) =>
+    `${tally([[pending, sum('of draws waiting')], [curtailed, sum('paid down on aged loans')], [queued, (n) => many(n, 'release waiting', 'releases waiting')], [discharged, (n) => many(n, 'line released', 'lines released')], [short, sum('short of collateral')], [late, sum('late')], [charged, sum('written off')], [recovered, sum('recovered')], [renewed, (n) => many(n, 'line renewed', 'lines renewed')]])}${transfer ? ' Its servicing was handed over. The loans stay with the bank.' : ''}`],
+  [/^Respondents (\d+), withdrawals (\d+), drawn (\d+), pending (\d+), estate (\d+), blocked (\d+), watch or late (\d+), loss (\d+) cents$/, 'correspondent_banking', (banks, withdrawn, drawn, pending, estate, blocked, impaired, loss) =>
+    `${many(banks, 'client bank')}. ${tally([[withdrawn, sum('withdrawn')], [drawn, sum('drawn on its lines')], [pending, sum('of draws waiting')], [estate, sum('owed by failed banks')], [blocked, sum('withheld')], [impaired, sum('on watch or late')], [loss, sum('lost')]])}`],
+  // Mortgages, servicing, guaranteed loans and leases (mortgage.ts, servicing.ts, sba.ts, equipment.ts).
+  [/^(\w+) \/ (\w+) \/ (.*) \/ (\d+) cents \/ ([\d.]+) hedge$/, null, (channel, delivery, state, cents, hedge) => `${CHANNELS[channel] ?? 'Loans'}, ${DELIVERIES[delivery] ?? 'sold'}. ${state === 'ready' ? `Up to ${money(cents)} this month` : ended(why(state)).slice(0, -1)}. ${Number(hedge) ? `${percent(hedge)} of what is promised to borrowers is hedged.` : 'What is promised to borrowers is not hedged.'}`],
+  [/^Mortgage #\d+ fallout (\d+), excess hedge (\d+), buyout (\d+) cents$/, 'mortgage', (fallout, excess, buyout) => tally([[fallout, sum('of loans given up by borrowers')], [excess, sum('hedged beyond need')], [buyout, sum('bought back')]])],
+  [/^(surrender|retain|release) \/ (.*) \/ (\d+) cents available \/ (\d+) contract cents$/, null, (choice, state, room, added) => `${{ surrender: 'Its contracts are handed over.', retain: 'It keeps the servicing of loans the bank sells.', release: 'The servicing goes with the loans the bank sells.' }[choice] ?? ''} ${state === 'ready' ? `Room for ${money(room)} of loans.` : why(state)}${Number(added) ? ` ${money(added)} taken on for other owners.` : ''}`],
+  [/^Released \/ (.*)$/, null, (reason) => `The servicing went with the loans sold. ${why(reason)}`],
+  [/^Servicing #\d+ added (\d+), transferred (\d+), advances (\d+), impairment (\d+), unpaid (\d+) cents(?:, opening trust principal (\d+), advances (\d+) cents)?( \/ duties discharged)?$/, 'servicing', (added, moved, advances, impaired, unpaid, trust, owed, done) =>
+    `${tally([[added, sum('of loans added')], [moved, sum('handed over')], [advances, sum('advanced for borrowers')], [impaired, sum('written off its rights')], [unpaid, sum('of its bills unpaid')]])}${Number(trust) ? ` It opened the month with ${money(trust)} of borrowers’ payments in its care${Number(owed) ? ` and ${money(owed)} advanced` : ''}.` : ''}${done ? ' It has served its last loan and is closed.' : ''}`],
+  [/^(.*?) (\d+) prior files (\d+) slots ([\d.]+) sale share ([\d.]+) fee( transfer requested| )?$/, 'sba', (state, files, slots, sold, fee, transfer) => `${{ PLP: 'The bank approves loans on the agency’s behalf.', 'standard review': 'The agency reviews each loan.', 'SBA lender approval required': 'It needs the agency’s approval as a lender.' }[state] ?? why(state)} Room for ${many(slots, 'loan')} this month, after ${count(files)} in the past. ${Number(sold) ? `${percent(sold)} of the guaranteed part is sold, for a servicing fee of ${formatPercent(Number(fee))}.` : 'None is sold.'}${transfer?.trim() ? ' Its servicing is to be handed over.' : ''}`],
+  [/^SBA servicing transfer refused for (claim|arrears|repaid)$/, 'sba', (reason) => `Its servicing was not handed over: ${{ claim: 'a claim on the guarantee is open', arrears: 'some loans are behind', repaid: 'no loans are left' }[reason] ?? ''}.`],
+  [/^SBA cents sold (\d+), remitted (\d+), claim (\d+), transferred (\d+)$/, 'sba', (sold, remitted, claim, moved) => tally([[sold, sum('of guaranteed parts sold')], [remitted, sum('passed on to their buyers')], [claim, sum('claimed from the agency')], [moved, sum('of servicing handed over')]])],
+  [/^Equipment \d+ (.*?) ?(\d+) slots (.*)$/, 'equipment', (_, slots, successor) => `Room for ${many(slots, 'new lease')} this month.${successor ? ` ${successor} serves those it has.` : ''}`],
+  [/^Equipment \d+ (runoff|suspended|Hiring|Capital or run|Vendor withdrawn|Prior losses|Capacity|Liquidity|Product closed|Interrupted|\w[\w ]*?) ?((?<=(?:runoff|suspended) ).*)?$/, 'equipment', (reason, successor) => `No new leases this month. ${why(reason)}${successor ? ` ${successor} serves those it has.` : ''}`],
+  // Swaps, securitization and loans led (swaps.ts, securitization.ts, syndications.ts).
+  [/^(.*) capacity (\d+) cents, review (true|false)$/, null, (cause, cents, review) => `Room for ${money(cents)} of new swaps. ${standing(cause)}${review === 'true' ? ' An outside reviewer checks it.' : ''}`],
+  [/^Swap exceptions (.*?) ?margin short (\d+) unpaid (\d+) loss (\d+)$/, 'customerSwaps', (reasons, short, unpaid, loss) => `${tally([[short, sum('of collateral it could not post')], [unpaid, sum('of payments not met')], [loss, sum('lost')]], '')}${reasons ? ` Refused: ${lower([...new Set(entries(reasons, words.reasons.map((entry) => entry.code)).map(why))].join(' '))}` : ''}`.trim()],
+  [/^Signed (\d+) cents\. Trading result (-?\d+) cents\.$/, 'customerSwaps', (notional, result) => `Swaps on ${money(notional)} signed. The month’s result on them is ${money(result)}.`],
+  [/^(Signed issue\. )?(.*) capacity (\d+) cents$/, 'securitization', (issue, cause, cents) => `${issue ? 'An issue is signed. ' : ''}Room to sell ${money(cents)} of loans. ${standing(cause)}`],
+  [/^Trust (\d+) discharged after final remittance\.$/, 'securitization', (month) => `The issue of ${monthOfGame(Number(month))} has paid its last and is closed.`],
+  [/^Trust (\d+) grade (\w+), senior loss (\d+) cents\.$/, 'securitization', (month, grade, loss) => `The issue of ${monthOfGame(Number(month))} is now rated ${grade}. ${Number(loss) ? `Its safest notes lost ${money(loss)}.` : 'Its safest notes lost nothing.'}`],
+  [/^Closed (sale|secured funding) for (\d+) cents\.$/, 'securitization', (kind, cents) => (kind === 'sale' ? `Loans sold to a trust for ${money(cents)}.` : `${money(cents)} borrowed on loans that stay on the bank’s books.`)],
+  [/^(.*), hold ([\d.]+) of the legal limit, fee ([\d.]+), (\d+) credits this month$/, 'syndications', (state, hold, fee, credits) => `${state === 'Leading' ? `It may lead ${many(credits, 'loan')} this month` : `It leads none this month. ${ended(why(state)).slice(0, -1)}`}. It keeps up to ${percent(hold)} of what the bank may lend one borrower, for a fee of ${percent(fee, 2)}.`],
+  [/^(?:The rule proposes nothing: (.*?)|Rule: ([\d.]+) of the legal limit a part, tier (\d+) or stronger, (\w*) look, ([\d.]+) of capital in all)\. Proposes (\d+) of (\d+) parts on offer for (\d+) cents\. The player signed (\d+), of which (\d+) outside the rule\. .*$/, 'syndications', (nothing, share, tier, look, most, proposed, offered, cents, own, outside) =>
+    `${nothing ? `The rule proposes nothing. ${why(nothing)}` : `The rule: up to ${percent(share)} of what the bank may lend one borrower, credit of ${lower(tiersConfig.commercial.names[Number(tier) - 1] ?? `tier ${tier}`)} or stronger, a ${lower(programsConfig.participations.diligence.find((level) => level.id === look)?.label ?? look)} look at each, ${percent(most)} of capital in all.`} It proposes ${count(proposed)} of ${many(offered, 'part')} on offer, for ${money(cents)}. You signed for ${count(own)}${Number(outside) ? `, ${count(outside)} of them outside the rule` : ''}. The rule only advises.`],
+  [/^The player’s order for part \d+ \((\d+) cents\) lies outside the purchase rule in force: (.*)\. It is the player’s own and is carried out as signed\.$/, 'syndications', (cents, limit) => `Your order for a part of ${money(cents)} lies outside your purchase rule: ${lower(ended(why(limit)))} It is carried out as you signed it.`],
+  [/^Order \d+ for (\d+) cents\. (.*?)\. Review (?:(\d+) cents|skipped)\. Bought (\d+) cents for (\d+) cents\.$/, 'syndications', (asked, result, review, bought, paid) =>
+    `Your order for a part of ${money(asked)}: ${{ Declined: 'given up after a look at the borrower', 'Review unaffordable': 'there was no cash to look at the borrower', 'No available bid': 'the part was no longer on offer', 'Borrower limit': 'it would have passed the limit on one borrower', 'Insufficient funds': 'there was too little cash', 'Unavailable remainder': 'only a part of it was left', Filled: 'filled' }[result] ?? lower(result)}. ${Number(bought) ? `${money(bought)} bought for ${money(paid)}.` : 'Nothing was bought.'}${Number(review) ? ` Looking at the borrower cost ${money(review)}.` : ''}`],
+  [/^Bought (\d+) cents of parts the player signed for, after looking for (\d+)\. Walked away from (\d+)\.$/, 'syndications', (bought, looking, declined) => `${money(bought)} of loans bought on your orders. Looking at the borrowers cost ${money(looking)}.${Number(declined) ? ` ${many(declined, 'part')} given up after the look.` : ''}`],
+  [/^Led (\d+) credits, placed (\d+) cents for a fee of (-?\d+)\. Participants lost (\d+) and took (\d+) in kind\.$/, 'syndications', (credits, placed, fee, lost, kind) => `${many(credits, 'loan')} led and ${money(placed)} placed with other banks, for a fee of ${money(fee)}.${Number(lost) || Number(kind) ? ` ${tally([[lost, sum('lost by the other banks')], [kind, sum('of property taken by them')]])}` : ''}`],
+  [/^A workout wrote (\d+) cents off (.*)$/, 'syndications', (cents, rest) => `A workout wrote ${money(cents)} off ${rest}`],
+  // Dealers, community development and the group's companies (capital-markets.ts, community.ts, insurer.ts, title-company.ts, data-services.ts).
+  [/^(.*)\. Signed (nothing|.*? \(\w+\)|)(?:\. Left (.*))?$/, null, (state, deals, refused) => `${standing(state)} ${deals === 'nothing' || deals === '' ? 'It signed nothing new.' : `It signed ${signed(deals)}.`}${left(refused)}`],
+  [/^Client \d+ failed while the desk still held its securities, worth (\d+) cents\. Left for the holder (\d+) cents\.$/, null, (worth, kept) => `A client failed while the desk still held ${money(worth)} of its securities. ${money(kept)} came back.`],
+  [/^Bonds left over were cleared at a concession: capital or cash would not carry them\. Trading (-?\d+) cents\.$/, null, (result) => `Bonds it could not place were sold at a discount: its capital or cash could not carry them. Trading came to ${money(result)}.`],
+  [/^Worked (\d+) mandates: bought (\d+) cents, placed (\d+) as agent\. Sales closed (\d+), fallen through (\d+)\. Fees (-?\d+), kept (\d+)\. Trading (-?\d+) cents\.$/, null, (mandates, bought, placed, sales, lost, fees, kept, trading) => `${many(mandates, 'mandate')} worked: ${money(bought)} underwritten, ${money(placed)} placed for clients. ${many(sales, 'company sold', 'companies sold')}${Number(lost) ? `, ${many(lost, 'sale')} fell through` : ''}. ${money(fees)} of fees, ${money(kept)} of securities kept, ${money(trading)} from trading.`],
+  [/^Closed (\d+) issues for (\d+) cents, fee (-?\d+), kept (\d+)\. Trading (-?\d+) cents\.$/, null, (issues, bought, fee, kept, trading) => `${many(issues, 'issue')} of ${money(bought)} closed for ${money(fee)} of fees. ${money(kept)} of bonds kept, ${money(trading)} from trading.`],
+  [/^Failed: (.*?)\. Lost on deposits (\d+) cents\.(?: Tax credit funds: (\d+) cents written off, (\d+) cents of credits taken back\.)?$/, null, (names, lost, written, taken) => `Failed: ${names}. ${tally([[lost, sum('lost on deposits')], [written ?? '0', sum('written off on tax credit funds')], [taken ?? '0', sum('of tax credits taken back')]], 'No deposit was lost.')}`],
+  [/^Draws of (\d+) cents paid, (\d+) of it on the bank’s credit lines\.$/, null, (paid, borrowed) => `${money(paid)} promised earlier was paid, ${money(borrowed)} of it borrowed on the bank’s credit lines.`],
+  [/^New holdings not taken: (.*)\.$/, null, (reason) => `What it had signed was not taken on. ${why(reason)}`],
+  [/^No new policies: (.*?)((?:\. .*)?)$/, 'insurer', (reason, rest) => `It writes no new policies. ${why(reason)}${told(rest.replace(/^\./, ''))}`],
+  [/^Open for policies( at (\w+) rates)?((?:, raised because .*?)?(?:\. .*)?)$/, 'insurer', (_, price, rest) => `It writes new policies${price ? ` at ${priced(price)} rates` : ''}${told(rest) || '.'}`],
+  [/^Income tax of (\d+) cents is due and not paid: (.*)$/, 'insurer', (cents, rest) => `Income tax of ${money(cents)} is due and not paid: ${rest}`],
+  [/^Taken over by its state: its surplus of (-?\d+) cents is under (\d+), (.*)$/, 'insurer', (surplus, floor, rest) => `Taken over by its state: its capital of ${money(surplus)} is under ${money(floor)}, ${rest}`],
+  [/^Offered (\d+) cents of premium, room for (\d+) held by (.*?)\. (\d+) wait a month, (\d+) refused\.$/, 'insurer', (offered, room, cause, wait, refused) => `Customers asked for ${money(offered)} of cover and it had room for ${money(room)}, held by ${lower(capital(cause.replace('the player’s bound', 'your bound')))}. ${money(wait)} waits a month and ${money(refused)} was refused.`],
+  [/^No new files: (.*?)(, .*)?$/, null, (reason, rest) => `It takes no new files. ${why(reason)}${closers(rest)}`],
+  [/^Room for (\d+) files in (.*?) at the (\w+) fee(, raised after months at a loss)?(, .*)?$/, null, (files, states, price, raised, rest) => `Room for ${many(files, 'file')} this month in ${states}, at the ${priced(price)} fee${raised ? ', raised after months at a loss' : ''}.${closers(rest)}`],
+  [/^License filed in (\w+), review due (\d+)$/, null, (state, month) => `A license is filed for in ${state}. The answer is due in ${monthOfGame(Number(month))}.`],
+  [/^License in (\w+) (?:granted, to month (\d+)|(refused))$/, null, (state, until, refused) => (refused ? `The license in ${state} was refused.` : `The license in ${state} is granted. It runs to ${monthOfGame(Number(until))}.`)],
+  [/^Platform step ordered(, platform nearly spoken for)?\. (?:People (.*?) → (.*?), (.*))?$/, 'processing', (nearly, had, now, cause) => `A larger platform is ordered${nearly ? ': the one it has is nearly full' : ''}.${now ? people(had ?? '', now, cause ?? '') : ''}`],
+  [/^People (.*?) → (.*?), (.*)$/, 'processing', (had, now, cause) => people(had, now, cause).trim()],
+  [/^Bills unpaid (\d+) cents, owed to the bank (\d+)(?:, taken back by the bank (\d+) neither paid nor covered)?\. No new clients, .*$/, 'processing', (unpaid, owed, taken) => `${tally([[unpaid, sum('of bills unpaid')], [owed, sum('owed to the bank')], [taken ?? '0', sum('taken back by the bank, neither paid nor covered')]])} It takes no new clients and no more of the bank’s people until it can pay.`],
+];
+// Last, since any plain word fits it: a processor's month as it opens, or a desk's reason alone.
+const LAST: Rule = [/^(Open to clients|[A-Z][\w ,-]*?)(?:\. Contracts sent for clients ([\d, ]+))?(?:\. Notice to clients ([\d, ]+))?$/, null, (state, sent, told) =>
+  `${state === 'Open to clients' ? 'It is open to new clients.' : why(state)}${sent ? ` Contracts are sent to ${many(String(sent.split(', ').length), 'client bank')}.` : ''}${told ? ` Notice is given to ${many(String(told.split(', ').length), 'client bank')}.` : ''}`];
+const people = (had: string, now: string, cause: string): string => ` Its people go from ${count(had)} to ${count(now)}: ${cause}.`;
+/** What follows the first clause of an insurer's month: its room, what was signed with it, its bonds and its margin. */
+function told(rest: string): string {
+  if (rest === '') return '';
+  const text = rest
+    .replace(/Room for (\d+) cents of premium, held by (.*?)(?=\. |$)/, (_, cents: string, cause: string) => `It has room for ${money(cents)} of premium, held by ${cause.replace('the player’s bound', 'your bound')}`)
+    .replace(/Agency #\d+ places/, 'The group’s agency places')
+    .replace(/Agency #\d+’s/, 'The group’s agency’s')
+    .replace(/Puts ([\d.]+)%/, 'It puts $1%')
+    .replace(/Keeps ([\d.]+) times/, 'It keeps $1 times');
+  return ended(plain(text));
+}
+/** What follows the first clause of a closing company's month: its closers and those to come or go. */
+function closers(rest: string | undefined): string {
+  if (!rest) return '';
+  const text = rest.replace(/^, (\d+) closers/, (_, n: string) => ` It has ${many(n, 'closer')}`).replace(/, (\d+) from month (\d+)/, (_, n: string, month: string) => `, ${n} from ${monthOfGame(Number(month))}`);
+  return ended(plain(text));
+}
+
+/** A sentence no rule knows, with its amounts in dollars, its months by name, and no number of a business or mark of the engine's. */
+export function plain(text: string): string {
+  return text
+    .replace(/(-?\d+) cents\b/g, (_, cents: string) => money(cents))
+    .replace(/\brepair (\d+)\b/g, (_, cents: string) => `repair ${money(cents)}`)
+    .replace(/\b(\d+) accounts\b/g, (_, accounts: string) => `${count(accounts)} accounts`)
+    .replace(/\b(due|to month|from month|in month) (\d+)\b/g, (_, lead: string, month: string) => `${lead.replace(' month', '')} ${monthOfGame(Number(month))}`)
+    .replace(/\s*→\s*/g, ' to ')
+    .replace(/\s*·\s*/g, ', ')
+    .replace(/ ?#\d+/g, '')
+    .replace(/\b[a-z]+(?:[A-Z][a-z]+|_[a-z]+)+\b/g, (id) => (id in words.lines ? lineName(id) : id.replace(/_|(?=[A-Z])/g, ' ').toLowerCase()));
+}
+
+/** What a sentence is about, by name, and what it says; about nothing where it is news of the group or the bank as a whole. `desk`: a line of the change list, which may be a desk's reason alone. */
+export function tell(sentence: string, desk = false): { readonly about: string | null; readonly says: string } {
+  const logged = /^([A-Za-z_]+) #\d+ ([\s\S]*)$/.exec(sentence);
+  const line = logged && (logged[1] ?? '') in words.lines ? (logged[1] ?? '') : null;
+  const body = line ? (logged?.[2] ?? '') : sentence;
+  const told = (says: string, subject: string | null) => ({ about: line ? lineName(line) : subject ? (words.subjects[subject] ?? lineName(subject)) : null, says });
+  const fixed = words.events.find((entry) => entry.code === body);
+  if (fixed) return told(fixed.says, null);
+  for (const [pattern, subject, says] of line || desk ? [...RULES, LAST] : RULES) {
+    const parts = pattern.exec(body)?.slice(1);
+    if (parts) return told(says(...parts), typeof subject === 'function' ? subject(...parts) : subject);
+  }
+  // Nothing but bars: a proposal whose time came with something in its way.
+  if (line && entries(body, BARS).every((bar) => barKnown(bar) !== null)) return told(`It could not open when its time came, and is to be approved again. ${barsText(body)}`, null);
+  // News of the group's own companies and of the bank as a whole is written for the player already.
+  return told(line ? ended(capital(plain(body))) : plain(body), null);
+}
+
+/** A sentence the engine wrote of a business, said to the player: the business by name, amounts in dollars, months by name. */
+export function eventText(sentence: string): string {
+  const { about, says } = tell(sentence);
+  return about ? `${about}: ${says}` : says;
+}
+
+/** Whether a line of the change list is about a business, which `businessChange` then tells. */
+export const isBusinessChange = (change: Pick<ChangeEntry, 'control'>): boolean => change.control.startsWith('business.');
+
+/** What agencies of every kind sign under one name. */
+const SHARED = new Set(['transfer', 'placement']);
+
+/** What a change of a business's month is about, and what it now is. */
+export function businessChange(change: Pick<ChangeEntry, 'control' | 'from' | 'to'>): { readonly what: string; readonly from: string | null; readonly to: string } {
+  const [, subject = '', ...rest] = change.control.split('.');
+  // A securitization desk signs as a trust and is told from the trust department by its number.
+  const numbered = rest.some((part) => /^\d+$/.test(part));
+  const name = subject === 'trust' && numbered ? lineName('securitization') : (subject in words.lines && !SHARED.has(rest[0] ?? '') ? undefined : words.subjects[subject]) ?? lineName(subject);
+  const aspect = rest.map((part) => words.aspects[part]).find((part) => part !== undefined);
+  const shown = (value: ChangeEntry['to']): string => {
+    const text = String(value);
+    if (subject === 'allocation') return text === 'rwa' ? 'By the risk each carries' : 'By what each earns';
+    if (subject === 'purchase') return money(text);
+    if (rest[0] === 'files') return files(text);
+    // The name is in the first column already.
+    return tell(text, true).says;
+  };
+  return { what: aspect ? `${name}: ${aspect}` : name, from: change.from === undefined ? null : shown(change.from), to: shown(change.to) };
+}
+/** Orders for a lender's files, kept as the order was signed or as a list of them. */
+function files(text: string): string {
+  const orders = text.startsWith('{') ? ((JSON.parse(text) as { notices?: unknown[] }).notices?.length ?? 0) : text === '' ? 0 : text.split(', ').length;
+  return orders > 0 ? `Orders signed for ${many(String(orders), 'file')}` : 'An order signed for its borrowers as a whole';
+}
+
+/** Why an order was refused, in a sentence, where the engine says why; null where it does not. */
+export function refusalReason(issues: ValidationResult['issues']): string | null {
+  const reason = issues.find((issue) => issue.reason)?.reason;
+  return reason ? (refusalOf(reason) ?? ended(capital(plain(reason)))) : null;
+}

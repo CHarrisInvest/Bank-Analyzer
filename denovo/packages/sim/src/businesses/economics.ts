@@ -1,6 +1,7 @@
 import { interrupted } from '../shocks/interrupted';
 import {merchantCurves,outlook} from './merchant-economics';
-import {programCurves} from './baas-economics';
+import {programCurves,type ProgramQuote} from './baas-economics';
+import {kept} from './kept';
 import {interchangePerPurchase} from '../bank/fees';
 import {ndfiCurves} from './ndfi-economics';
 import {ablCurves} from './abl-economics';
@@ -285,6 +286,8 @@ export function deskEconomics(c: Catalog, s: GameState, d: Desk, sensitivity?:'r
 
 // A planning quote, never activation. Only quote a route the authority
 // profile actually offers. No payroll is booked from a minimum-team quote.
+/** The slowest of the catalog's studies, and the same for three of its lines until rates, prices or pay move. */
+const keptPrograms=(config:BankConfig,model:Model,quote:ProgramQuote)=>kept(config,'programs',[model,quote],()=>programCurves(config,model,quote));
 export function templateQuote(c: Catalog, s: GameState, p: AuthorityProfile, markets: MarketModel | null) {
   const pool = serviceRoutes[p.id];
   if (!pool) return null;
@@ -322,7 +325,7 @@ export function templateQuote(c: Catalog, s: GameState, p: AuthorityProfile, mar
         model:partner?'referral':'own',margin:c.config.merchant.reference,concentration:1,growth:cfg.defaults.growth,
         utilization:cfg.defaults.utilization,offers:cfg.defaults.growth,cash:0,room:0,target:s.settings.capitalTargets.cet1,
         months:0,open:false
-      }):pool==='programs'?programCurves(c.config,model,{
+      }):pool==='programs'?keptPrograms(c.config,model,{
         kind:p.id==='hsa_custodian'?'hsa':p.id==='prepaid_payroll'?'prepaid':'wallet',ftp:closingMatch(c,s).overnight-c.config.profit.optionDeposit,
         rate:p.id==='hsa_custodian'?Number(s.bank.deposits.rate[c.deposits.findIndex(v=>v.id==='hsa')]):0,
         growth:c.config.baas.growth,utilization:cfg.defaults.utilization,share:c.config.baas.share,

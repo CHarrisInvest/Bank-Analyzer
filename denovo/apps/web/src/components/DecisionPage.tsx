@@ -1,7 +1,8 @@
 import { economyUiConfig, guidanceConfig } from '@denovo/config';
-import { Button, Delta, formatMoney } from '@denovo/ui';
+import { Button, Delta, formatMoney, SegmentedControl } from '@denovo/ui';
 import { useEffect, type ReactNode } from 'react';
 import { changeInClosure, forecastResult } from '../forecast-result';
+import { BusinessEffect } from './BusinessEffect';
 import { EarningsBridge } from './EarningsBridge';
 import { monthName } from '../labels';
 import { useGame } from '../state/game';
@@ -26,6 +27,11 @@ export interface DecisionPageProps {
   readonly preview?: ReactNode;
   readonly children: ReactNode;
 }
+
+const HORIZONS = [
+  { value: '1', label: '12 months' },
+  { value: '5', label: '5 years' },
+];
 
 /** A change in a ratio, in percentage points. */
 const points = (value: number) => `${value > 0 ? '+' : value < 0 ? '−' : ''}${Math.abs(value * 100).toFixed(2)} pts`;
@@ -90,13 +96,20 @@ export function DecisionPage({ topic, topicLabel, impact, dirty, problem, applyL
           </>
         ) : null}
         <h3>Projected effect of your changes</h3>
-        {dirty && !problem && !closed ? <p className={styles.muted}>Draft versus applied settings on the same consensus path. Competition is held fixed and some shocks are excluded.</p> : null}
+        {dirty && !problem && !closed && !impact.refused ? <p className={styles.muted}>Draft versus applied settings on the same consensus path. Competition is held fixed and some shocks are excluded.</p> : null}
+        {impact.horizon && dirty && !problem && !closed ? (
+          <div className={styles.horizon}>
+            <SegmentedControl label="How far ahead" value={String(impact.horizon.years)} onValueChange={(years) => impact.horizon?.show(years === '5' ? 5 : 1)} options={HORIZONS} />
+          </div>
+        ) : null}
         {!dirty ? (
           <p className={styles.muted}>Change a setting to see what it would do over the next 12 months.</p>
         ) : problem ? (
           <p className={styles.muted}>Fix the entry marked on the left to see a projection.</p>
         ) : impact.retry ? (
           <p role="alert">Preview unavailable. <Button onClick={impact.retry}>Retry preview</Button></p>
+        ) : impact.refused ? (
+          <p role="status" className={styles.warning}>This would be refused. {impact.refused}</p>
         ) : !view ? (
           <p role="status" className={styles.muted}>{impact.pending ? 'Calculating' : 'No projection is available.'}</p>
         ) : (
@@ -126,14 +139,21 @@ export function DecisionPage({ topic, topicLabel, impact, dirty, problem, applyL
               <Effect label="Cash to deposits at the end" value={liquidity} text={view.hasDepositBase ? points(liquidity) : '—'} good="none" />
             </dl>
             <p className={styles.muted}>Ratios change in percentage points. A dash means a missing base.</p>
+            {impact.businesses ? <BusinessEffect impact={impact.businesses} /> : null}
           </div>
         )}
         {preview}
-        {dirty && !closed && !problem ? (
+        {dirty && !closed && !problem && !impact.refused ? (
           <details>
             <summary>Consensus forecast limits</summary>
             <p>{economyUiConfig.notes.forecast}</p>
           </details>
+        ) : null}
+        {guidance?.peers ? (
+          <>
+            <h3>Other banks</h3>
+            <p>{guidance.peers}</p>
+          </>
         ) : null}
         {guidance?.risks ? (
           <>

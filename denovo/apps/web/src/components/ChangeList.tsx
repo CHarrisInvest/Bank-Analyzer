@@ -1,5 +1,6 @@
 import type { ChangeEntry } from '@denovo/sim';
 import { Button, ModeBadge } from '@denovo/ui';
+import { isBusinessChange } from '../business-words';
 import { AREA_NAMES, changeLine } from '../labels';
 import { levelName, nameOf } from '../names';
 import { useGame } from '../state/game';
@@ -45,15 +46,18 @@ export function ChangeList({ changes, emptyText }: { readonly changes: readonly 
       <tbody>
         {changes.map((change, i) => {
           const line = lines[i] as (typeof lines)[number];
+          // What a business did is told in sentences, which no narrow column holds: under its name.
+          const told = isBusinessChange(change) && line.from === null;
           return (
             <tr key={i}>
               <td>{AREA_NAMES[change.area]}</td>
               <th scope="row">
                 {line.what}
+                {told ? <span className={styles.says}>{line.to}</span> : null}
                 {line.why ? <span className={styles.why}>{line.why}</span> : null}
               </th>
               <td>{line.from ?? ''}</td>
-              <td>{line.to}</td>
+              <td>{told ? '' : line.to}</td>
               <td>
                 <ModeBadge mode={change.mode} />
               </td>

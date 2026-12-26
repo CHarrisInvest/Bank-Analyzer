@@ -44,6 +44,7 @@ import type { EngineParts } from '../game/month/parts';
 import type { Provider, CountyPool } from './demand';
 import type {CardClose} from './cards';
 import { profile } from './powers';
+import { ANOTHER_MONTH, firstOf, NOT_FILLED_IN, refused } from './refusals';
 import { serviceHanded, takenBack } from './who-decides';
 
 export interface Team {
@@ -115,70 +116,73 @@ export function startDesk(c: Catalog, b: BusinessCase, month: number, mode: Serv
   };
 }
 
+const NOT_THAT_FILE = 'One of its files is not open to that order now, or orders for its files are signed this month.';
+
 export function editServices(s: GameState, p: DecisionPatch, mode: ServicePolicy['mode']): ValidationResult | null {
   const desks = s.entityBooks?.services?.desks;
   if (desks?.some(d=>d.order&&conflict(s,d,d.order))||desks?.some(d=>d.ndfiOrders&&conflictingRenewal(s,d.id,d.ndfiOrders)) || desks?.some(d=>d.ablOrders&&conflictingRenewal(s,d.id,d.ablOrders)) || desks?.some(d => d.warehouseOrders && conflictingRenewal(s, d.id, d.warehouseOrders)))
-    return { ok: false, issues: [{ control: 'service', code: 'notAllowed' }] };
+    return refused('service', 'It would undo an order signed for one of its contracts this month.');
   const edit = p.service !== undefined ? serviceEdits.safeParse(p.service) : null;
-  if (
-    edit &&
-    (!edit.success ||
-      edit.data.month !== s.meta.monthIndex ||
-      edit.data.lines.some(({id,merchant:o})=>{
+  const month = s.meta.monthIndex;
+  // The checks as they always stood, in their order: the first that fails says why.
+  const why = !edit ? null : !edit.success ? NOT_FILLED_IN : edit.data.month !== month ? ANOTHER_MONTH : firstOf([
+    [() => edit.data.lines.some(({ id }) => !desks?.some((d) => d.id === id)), 'The bank has no such business set up.'],
+    [() => edit.data.lines.some(({id,merchant:o})=>{
         if(!o)return false;
         const d=desks?.find(x=>x.id===id),b=s.businesses.cases.find(x=>x.id===id);
-        return !b||!d||!!d.merchant||!!b.pending||badOrder(b,d,o,s.meta.monthIndex);
-      })||
-      edit.data.lines.some(({id,program:o,digital})=>{
+        return !b||!d||!!d.merchant||!!b.pending||badOrder(b,d,o,month);
+      }), 'The card processor’s statement or agreement cannot be settled in that way: another order for it is signed this month, or the terms do not match its last statement.'],
+    [() => edit.data.lines.some(({id,program:o,digital})=>{
         if(!o&&digital===undefined)return false;
         const d=desks?.find(d=>d.id===id);
         return d?.pool!=='programs'||d.completed!==undefined||!!o&&(!!d.order||conflict(s,d,o));
-      })||
-      edit.data.lines.some(({id,ndfi:o})=>{
+      }), 'The program is not open to that order now, or an order for it is signed this month.'],
+    [() => edit.data.lines.some(({id,ndfi:o})=>{
         if(!o)return false;
         const d=desks?.find(d=>d.id===id);
         return d?.pool!=='ndfi'||!!d.ndfiOrders||d.completed!==undefined||
-          conflictingRenewal(s,id,o)||invalidNdfiOrders(o,d.history.at(-1)?.ndfi?.book,s.meta.monthIndex,d.exit!==undefined);
-      }) ||
-      edit.data.lines.some(({id,abl:o})=>{
+          conflictingRenewal(s,id,o)||invalidNdfiOrders(o,d.history.at(-1)?.ndfi?.book,month,d.exit!==undefined);
+      }), NOT_THAT_FILE],
+    [() => edit.data.lines.some(({id,abl:o})=>{
         if(!o)return false;
         const d=desks?.find(d=>d.id===id);
         return d?.pool!=='abl'||!!d.ablOrders||d.completed!==undefined||
-          conflictingRenewal(s,id,o)||invalidAblOrders(o,d.history.at(-1)?.abl?.book,s.meta.monthIndex,d.exit!==undefined);
-      }) ||
-      edit.data.lines.some(({id,warehouse:o})=>{
+          conflictingRenewal(s,id,o)||invalidAblOrders(o,d.history.at(-1)?.abl?.book,month,d.exit!==undefined);
+      }), NOT_THAT_FILE],
+    [() => edit.data.lines.some(({id,warehouse:o})=>{
         if(!o)return false;
         const d=desks?.find(d=>d.id===id);
         return d?.pool!=='warehouse'||!!d.warehouseOrders||d.completed!==undefined||
-          conflictingRenewal(s,id,o)||invalidOrders(o,d.history.at(-1)?.warehouse?.book,s.meta.monthIndex,d.exit!==undefined);
-      }) ||
-      edit.data.lines.some(({id,interbank:x})=>{
+          conflictingRenewal(s,id,o)||invalidOrders(o,d.history.at(-1)?.warehouse?.book,month,d.exit!==undefined);
+      }), NOT_THAT_FILE],
+    [() => edit.data.lines.some(({id,interbank:x})=>{
         if(!x)return false;
         const d=desks?.find(d=>d.id===id);
         const last=d?.history.at(-1)?.interbank;
         return d?.pool!=='correspondent'||!!d.instructions||d.completed!==undefined||
           (!!x.successor&&d.exit===undefined)||x.notices.some(n=>{
             const r=last?.banks.find(v=>v.id===n.id);
-            return invalidNotice(r,n,s.meta.monthIndex,x.recall);
+            return invalidNotice(r,n,month,x.recall);
           });
-      }) ||
-      edit.data.lines.some(row=>{
+      }), 'One of the client banks is not open to that order now, or orders for them are signed this month.'],
+    [() => edit.data.lines.some(row=>{
         if(!row.delivery&&!row.receipt)return false;
         const d=desks?.find(d=>d.id===row.id);
         const b=s.businesses.cases.find(b=>b.id===row.id);
         const from=s.businesses.cases.find(b=>b.id===row.delivery?.source);
         return !d||!b?.terms.wealth?.dealer||!!d.delivery||!!d.recovery||
-         (!!row.receipt&&(row.receipt.chargedMonth!==s.meta.monthIndex-1||row.receipt.paid>(d.history.at(-1)?.dealer?.charged??0)))||
+         (!!row.receipt&&(row.receipt.chargedMonth!==month-1||row.receipt.paid>(d.history.at(-1)?.dealer?.charged??0)))||
          (!!row.delivery&&(b.status!=='effective'||b.pending||from?.status!=='effective'||from.pending||
           !from.terms.wealth?.network?.brokerage||from.terms.route.mode!=='partner'||from.terms.route.counterparty!==row.delivery.provider||
           !desks?.some(x=>x.id===from.id&&x.history.at(-1)?.stock)));
-      }) ||
-      edit.data.lines.some(row => row.linkedDeposits !== undefined &&
+      }), 'Accounts are delivered only from the bank’s investment program with an outside broker to its own broker-dealer, both at work, and a recovery only against the last month’s loss.'],
+    [() => edit.data.lines.some(row => row.linkedDeposits !== undefined &&
         (!brokerProgram(s.businesses.cases.find(b => b.id === row.id)?.terms.wealth)?.sweep ||
-          desks?.find(d => d.id === row.id)?.exit !== undefined)) ||
-      edit.data.lines.some((row) => !desks?.some((d) => d.id === row.id && (!row.brokerage || (d.brokerage && d.exit===undefined)) && (!row.issuing || (d.issuing && d.exit===undefined && (!s.businesses.cases.find(b=>b.id===d.id)?.terms.issuing?.coBrand || row.issuing.reward.kind!=='none'))))))
-  )
-    return { ok: false, issues: [{ control: 'service', code: 'notAllowed' }] };
+          desks?.find(d => d.id === row.id)?.exit !== undefined)), 'What clients hold elsewhere counts only for a brokerage that sweeps cash into deposits and is not closing.'],
+    [() => edit.data.lines.some((row) => !desks?.some((d) => d.id === row.id && (!row.brokerage || (d.brokerage && d.exit===undefined)) && (!row.issuing || (d.issuing && d.exit===undefined && (!s.businesses.cases.find(b=>b.id===d.id)?.terms.issuing?.coBrand || row.issuing.reward.kind!=='none'))))),
+      'Its terms for clients cannot be set in that way: it is closing, or its partner’s card must carry a reward.'],
+  ]);
+  if (why) return refused('service', why);
   if (!s.entityBooks?.services || !desks || (!edit && !p.style && !p.modes?.staffing)) return null;
   s.entityBooks = {
     ...s.entityBooks,

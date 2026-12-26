@@ -1193,6 +1193,161 @@
         "Room for the bank's people"
       ],
       "risks": "A building bought or built ties up cash for years and takes six to twelve months; leased space comes in four."
+    },
+    "businessLaunch": {
+      "what": "The signed terms on which a new line of business is put to the board, and then filed with whoever must approve it.",
+      "affects": [
+        "Cash spent on filings and on setting it up",
+        "What the bank’s supervisors look at",
+        "Income, once it is open and has customers"
+      ],
+      "risks": "Reviews run side by side, usually {months:authority.planMonths} for the plan and {months:authority.noticeMonths} for the notice. Setting up then takes {months:authority.newMonths}, or {months:authority.shortMonths} for a partner’s service or an add-on. The board’s approval lasts {months:governance.expires}. What is spent on filing does not come back if it is refused.",
+      "peers": "Banks do not publish what they do line by line, so no figure of theirs is shown beside this."
+    },
+    "businessRoute": {
+      "what": "How the bank gets into a line of business: through an outside company, by building it, by hiring away a team, or by buying a company.",
+      "affects": [
+        "What it costs to start",
+        "How soon it opens",
+        "The share of the income the bank keeps",
+        "Whose people do the work"
+      ],
+      "risks": "An outside company opens it in {months:authority.shortMonths} and takes a share of the income; it may also leave. Built from nothing takes {months:authority.newMonths} and its people are paid before it has customers. A team hired away brings clients, and some of them stay behind or are disputed. A purchase can be proposed and priced, and does not close in this game.",
+      "peers": "Banks do not publish what they do line by line, so no figure of theirs is shown beside this."
+    },
+    "businessPrice": {
+      "what": "What the business charges: under the usual price, at it, or over it.",
+      "affects": [
+        "How many of those who ask become customers",
+        "Income from each customer",
+        "The month’s result"
+      ],
+      "risks": "The discount charges {percent:service.pricing.discount} of the usual price and wins more customers; the premium charges {percent:service.pricing.premium} and loses some. More customers need more people, who are hired months later than they are needed. It changes nothing for contracts already signed.",
+      "peers": "Banks do not publish what they do line by line, so no figure of theirs is shown beside this."
+    },
+    "businessGrowth": {
+      "what": "The most new customers the business may take in a month.",
+      "affects": [
+        "Customers won",
+        "People and cash the business needs",
+        "Work waiting"
+      ],
+      "risks": "A ceiling, not a target: it takes fewer where fewer ask, or where its people or its cash carry fewer. Set at zero, it goes on serving the customers it has and slowly loses some of them.",
+      "peers": "Banks do not publish what they do line by line, so no figure of theirs is shown beside this."
+    },
+    "businessPosture": {
+      "what": "How many people the business keeps against what its work calls for: lean, standard or generous.",
+      "affects": [
+        "Pay and the other costs of its people",
+        "How fast work is done",
+        "Room for new customers"
+      ],
+      "risks": "Lean keeps {percent:staffing.postures.lean} of what the work calls for, and generous {percent:staffing.postures.generous}. Those who bring in customers take {months:staffing.hiring.producerMonths} to hire and the rest {months:staffing.hiring.staffMonths}; those let go are paid for {months:staffing.hiring.severanceMonths}.",
+      "peers": "Banks do not publish what they do line by line, so no figure of theirs is shown beside this."
+    },
+    "businessRenew": {
+      "what": "A fresh approval of the same terms, for a business whose approval ran out before it opened.",
+      "affects": [
+        "The board’s confidence",
+        "When it may open"
+      ],
+      "risks": "The terms cannot be changed on the way: to change them, withdraw the proposal and start again. The board weighs it as it stands now, and may refuse what it approved before.",
+      "peers": "Banks do not publish what they do line by line, so no figure of theirs is shown beside this."
+    },
+    "businessRestart": {
+      "what": "An order to start again a business that was stopped, once what stopped it is cleared.",
+      "affects": [
+        "New customers",
+        "The work of its people"
+      ],
+      "risks": "It is refused while anything that would stop it again still stands. What stopped it is on its page. Restarting pays for nothing and brings back no customer who left.",
+      "peers": "Banks do not publish what they do line by line, so no figure of theirs is shown beside this."
+    },
+    "businessCancel": {
+      "what": "An order to withdraw a proposal before the business has opened.",
+      "affects": [
+        "The filings under way",
+        "What is kept from being spent on it"
+      ],
+      "risks": "What was already spent on filing is not given back. The line may be proposed again.",
+      "peers": "Banks do not publish what they do line by line, so no figure of theirs is shown beside this."
+    },
+    "businessClose": {
+      "what": "An order to stop taking customers and serve those the business has until none is left.",
+      "affects": [
+        "Income from the line",
+        "Severance",
+        "Cash that comes home at the end"
+      ],
+      "risks": "It cannot be undone after the month is played. Contracts, loans and claims are served to the end, which may take years, and its people are paid until then and for {months:staffing.hiring.severanceMonths} after. Nothing is received for it. A company’s cash goes home once it owes nobody.",
+      "peers": "Banks do not publish what they do line by line, so no figure of theirs is shown beside this."
+    },
+    "businessConvert": {
+      "what": "An order to wind down the bank’s own desk and file for an outside company to serve new customers in its place.",
+      "affects": [
+        "The share of the income the bank keeps",
+        "People and systems paid for",
+        "New customers while the filing waits"
+      ],
+      "risks": "New customers stop at once, whether or not the filing is approved, and the partner’s service opens {months:authority.shortMonths} after its reviews. The customers the desk has stay with it until they leave.",
+      "peers": "Banks do not publish what they do line by line, so no figure of theirs is shown beside this."
+    },
+    "businessOffer": {
+      "what": "A question to the market: what the business might fetch at the price you ask.",
+      "affects": [
+        "Nothing in the accounts",
+        "What you know of its worth"
+      ],
+      "risks": "Nobody buys on it: no cash comes, no customer is handed over, and the business goes on as before. For most lines the indication lies midway between {count:profit.salesMultiple} years’ income and {count:profit.earningsMultiple} years’ profit, less in a downturn or where its book is weak. It may be asked once a month.",
+      "peers": "Banks do not publish what they do line by line, so no figure of theirs is shown beside this."
+    },
+    "businessCapital": {
+      "what": "Money its owner puts into a company of the group for good, as its capital.",
+      "affects": [
+        "The owner’s cash",
+        "What the company can pay for and take on",
+        "The capital of the owner"
+      ],
+      "risks": "The board turns down a single payment over {percent:governance.costLimit} of the owner’s equity. The money can only come home later out of what the company earns, or once it has wound down.",
+      "peers": "Banks do not publish what they do line by line, so no figure of theirs is shown beside this."
+    },
+    "businessCommit": {
+      "what": "The first payment that sets the business up: the whole cost of starting it, as signed.",
+      "affects": [
+        "The owner’s cash",
+        "Expense of the month",
+        "The day its people start"
+      ],
+      "risks": "It is paid once and does not come back. Until it is paid nobody is hired. Approval does not wait for ever: the board’s lasts {months:governance.expires}.",
+      "peers": "Banks do not publish what they do line by line, so no figure of theirs is shown beside this."
+    },
+    "businessAdvance": {
+      "what": "A loan of {months:authority.books.advanceMonths} from the bank to a company of the group.",
+      "affects": [
+        "The bank’s cash",
+        "The company’s cash",
+        "What the bank may still lend to its affiliates"
+      ],
+      "risks": "It costs the prime rate for the month, and only cash the company already holds secures it. It is repaid the next month whether or not business came, so it bridges a gap and does not cure a loss.",
+      "peers": "Banks do not publish what they do line by line, so no figure of theirs is shown beside this."
+    },
+    "businessDistribute": {
+      "what": "Cash a company of the group sends home to its owner.",
+      "affects": [
+        "The owner’s cash",
+        "What is left in the company for the month ahead"
+      ],
+      "risks": "A company at work sends home only what it has earned and does not need. Its bills, its tax and money held for others come first, and the money waits in it while the bank or the group is short of capital.",
+      "peers": "Banks do not publish what they do line by line, so no figure of theirs is shown beside this."
+    },
+    "businessAllocation": {
+      "what": "How the costs every business shares are divided among them: by what each earns, or by the risk each carries.",
+      "affects": [
+        "The result shown for each business",
+        "Which of them seem to pay their way"
+      ],
+      "risks": "It changes no cost, no cash and no result of the bank: only how the bill is divided. It takes effect with the next month.",
+      "peers": "Each bank divides its common costs in its own way, so no figure of theirs is shown beside this."
     }
   }
 }

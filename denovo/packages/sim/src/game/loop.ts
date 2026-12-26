@@ -32,6 +32,7 @@ import { handOver } from '../businesses/who-decides';
 import { asKnown } from '../businesses/insurer-policies';
 import { undone } from '../businesses/intake';
 import { businessProblem, compactBusinesses } from '../businesses/validation';
+import { refused } from '../businesses/refusals';
 import { businessView, projectedBusinesses } from '../businesses/selectors';
 import { submitBusiness } from '../businesses/lifecycle';
 import { investorView, compactTrading, projectedTrading } from '../corporate/trading';
@@ -433,6 +434,7 @@ const decideBy = (draft: GameState, modes: GameState['settings']['modes']): null
 /** Orders for the businesses, and changes of who decides on them. */
 const signs = (p: DecisionPatch) => !!(p.style || p.modes || p.staffing || p.business || p.entityOrders || p.community || p.titleCompany || p.dataServices || p.underwriting || p.insurer || p.swaps || p.syndications || p.securitization);
 /** What may undo an order for a company's money signed for the same month, whichever was signed first. */
+const UNDONE = 'It would stop a business that is ordered to restart or to take something on this month.';
 const settlesWith = (p: DecisionPatch) => signs(p) || !!(p.lease || p.servicing || p.service || p.treasury || p.mortgage || p.dividend || p.common || p.instrument || p.filings);
 
 export function createEngine(config: BankConfig, options: EngineOptions): Engine {
@@ -777,7 +779,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     }
     return why;
   }
-  const refusedFor = (reason: string | null) => (reason === null ? null : { ok: false as const, issues: [{ control: 'entityOrders', code: 'notAllowed' as const, reason }] });
+  const refusedFor = (reason: string | null) => (reason === null ? null : refused('entityOrders', reason));
   /** The business plan the regulator approves with the charter (10 §5): the projection on the consensus of the bank as it opens, quarter by quarter. */
   function approvePlan(state: GameState, onApproval?: (path: ForecastOutcome) => void) {
     return buildPlan(catalog, state, (month) => calendar.isQuarterEnd(monthIndex(month)), (months, observe) => {
@@ -908,8 +910,8 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
         ?? editServices(draft,patch,settings.modes.staffing)
         ?? editTreasury(draft,patch,settings.modes.staffing)
         // Nothing signed is undone by what is signed beside it: a restart, or something new, that the lock would stop.
-        ?? ((patch.titleCompany||patch.modes||patch.style)&&undoes(catalog,draft)?{ok:false as const,issues:[{control:'titleCompany',code:'notAllowed' as const}]}:null)
-        ?? (signs(patch)&&undone(catalog,draft)?{ok:false as const,issues:[{control:'business',code:'notAllowed' as const}]}:null)
+        ?? ((patch.titleCompany||patch.modes||patch.style)&&undoes(catalog,draft)?refused('titleCompany',UNDONE):null)
+        ?? (signs(patch)&&undone(catalog,draft)?refused('business',UNDONE):null)
         ?? submitAllocation(draft,patch)
         ?? (patch.disclosure!==undefined?disclose(catalog,draft,calendar,patch.disclosure):null)
         ?? (patch.common!==undefined?requestCommon(catalog,draft,patch.common):null)

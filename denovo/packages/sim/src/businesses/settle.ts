@@ -6,7 +6,7 @@ import {capitalBar,insurerBars,insurerDesk,seizedAt,shortfall,supports} from './
 import {heldForPolicyholders} from './insurer-capital';
 import {awaitingCommunity,communityDesk,earmarked,overWelfareLimit,ownerBar,wanting} from './community';
 import {insurersMoney,keptFor,placesOf,titleCompanyBars,titleCompanyDesk,titleCompanySupport,titleOrderBar} from './title-company';
-import {owedBefore,woundDown} from './companies';
+import {openingPaid,owedBefore,woundDown} from './companies';
 import {syndicationDesk} from './syndications';
 import {trustDesk} from './securitization';
 import {supervisedPrograms} from '../game/compliance';
@@ -41,6 +41,7 @@ import type { RegionalModel } from '../regional/model';
 import { coverage, closeEntities, form, taxDue, type EntityBooks, type Subsidiary } from './books';
 import { log, mandate } from './lifecycle';
 import { exposure, isParent, powers, profile, schedule, standingBars } from './powers';
+import { ANOTHER_MONTH, NOT_FILLED_IN, NOT_YET_OPEN, refused } from './refusals';
 
 export function fundingProposal(c: Catalog, b: BusinessCase, order: EntityOrder): Proposal {
   const p = profile(c, b.terms.line);
@@ -185,6 +186,38 @@ function permitted(c: Catalog, regional: RegionalModel | null, s: GameState, o: 
   return b;
 }
 
+/**
+ * Why `permitted` turns an order down, read after it has: the plain causes a player can do something about, nearest first.
+ * It decides nothing, so an order it can say nothing of gets the sentence for the rest.
+ */
+function whyNot(c: Catalog, regional: RegionalModel | null, s: GameState, o: EntityOrder): string {
+  const b = s.businesses.cases.find((x) => x.id === o.id);
+  if (!b) return 'The bank has no such business.';
+  const p = profile(c, b.terms.line), x = s.entityBooks?.children.find((x) => x.scope === b.id), month = o.month, cost = exposure(b.terms.route);
+  const set = p.entity === 'bank' ? openingPaid(s, b) : !!x && x.committed !== null;
+  if (b.pending) return 'Another order for it is signed this month. Give this one next month.';
+  if (seizedAt(s, b.id) !== undefined) return 'Taken over by its state';
+  if (b.effective === null) return 'It has not been approved yet. Money goes to it once it has.';
+  if (b.status === 'suspended' || b.status === 'runoff') {
+    if (o.action === 'distribute') return b.status === 'runoff' ? 'It is winding down. What is left goes home once nobody is served, nothing is owed and its people are paid off.' : 'It is stopped, and keeps its cash until it starts again or has wound down.';
+    return o.action === 'capitalize' ? 'It is stopped or winding down, and may be given only what it owes or its capital lacks.' : 'It is stopped or winding down: nothing new is set up or lent.';
+  }
+  if (b.status !== 'effective') return 'It is not at work.';
+  if (b.effective >= month) return 'It was approved this month. Money goes to it from the next.';
+  if (o.action === 'commit' && set) return 'It is set up already.';
+  const [bar] = powers(c, regional, s, p, b.terms.route.mode);
+  if (bar) return bar;
+  if (p.entity === 'bank') return o.action === 'commit' ? (o.amount !== cost ? 'Setting it up is paid in one sum: exactly what was signed.' : NOT_READY) : 'It is part of the bank, and has no cash or capital of its own.';
+  if (!x && o.action !== 'capitalize') return 'The company has no capital yet. Its owner forms it by paying some in.';
+  if (o.action === 'commit' && o.amount !== cost) return 'Setting it up is paid in one sum: exactly what was signed.';
+  if (!x && o.amount < cost) return 'The first payment must at least cover what setting it up costs.';
+  const floor = c.config.dealer.minimum;
+  if (isDealer(b.terms) && (o.action === 'advance' || o.action === 'distribute')) return 'A broker-dealer at work keeps its capital: the bank lends it nothing, and it sends nothing home.';
+  if (isDealer(b.terms) && !x && o.amount < floor + cost) return 'A broker-dealer needs its legal minimum of capital beside what setting it up costs.';
+  return capitalBar(c, s, b, o) || titleOrderBar(c, s, b, o) || servicesOrderBar(c, s, b, o) || (ownerBar(c, s, o) ? 'The company has too little cash of its own that is free, or its work is about to stop.' : NOT_READY);
+}
+const NOT_READY = 'An agreement or a license it rests on is not in hand, or runs out within a month.';
+
 // Two different scope IDs may still claim the same deposit product.
 // An atomic request must reserve it at most once across all its legs.
 export function duplicateProgram(s:GameState,orders:EntityOrder[]){
@@ -206,24 +239,22 @@ export function submitEntities(
   s: GameState,
   orders: EntityOrder[],
 ): ValidationResult | null {
-  const reject: ValidationResult = { ok: false, issues: [{ control: 'entityOrders', code: 'notAllowed' }] };
+  const reject = (reason: string) => refused('entityOrders', reason);
   const parsed = entityBatch.safeParse(orders);
-  if (
-    !parsed.success ||
-    !s.decisions ||
-    s.entityBooks?.pending.length ||
-    parsed.data[0]?.month !== s.meta.monthIndex || duplicateProgram(s,parsed.data)
-  )
-    return reject;
+  if (!parsed.success) return reject(NOT_FILLED_IN);
+  if (!s.decisions) return reject(NOT_YET_OPEN);
+  if (s.entityBooks?.pending.length) return reject('Orders for the group’s money are signed this month already. Give the rest next month.');
+  if (parsed.data[0]?.month !== s.meta.monthIndex) return reject(ANOTHER_MONTH);
+  if (duplicateProgram(s, parsed.data)) return reject('Two businesses for the same kind of deposit account cannot be set up.');
   const minutes = s.governance.minutes.slice();
   for (const order of parsed.data) {
     const b = permitted(c, regional, s, order, true);
-    if (!b) return reject;
+    if (!b) return reject(whyNot(c, regional, s, order));
     const m = deliberate(c, s, fundingProposal(c, b, order), true, relieves(c, s, b, order));
-    if (!m.accepted) return reject;
+    if (!m.accepted) return reject(m.reason);
     minutes.push({ ...m, effective: null, withdrawn: false });
   }
-  if (overWelfareLimit(c, s, parsed.data)) return reject;
+  if (overWelfareLimit(c, s, parsed.data)) return reject('Public welfare limit');
   s.governance = { ...s.governance, minutes };
   s.entityBooks = { ...s.entityBooks, pending: parsed.data, children: s.entityBooks?.children ?? [] };
   return null;

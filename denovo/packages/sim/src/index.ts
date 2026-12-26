@@ -756,3 +756,4 @@ export { statements, type Scope, type ReportRequest } from './corporate/reportin
 export { indications, investmentGrade, gradeAt, notch, scorecard, type Inputs as RatingInputs } from './corporate/scorecard';
 export { industrySummary as industryRatings, publishedRatings } from './industry/ratings';
 export type { BusinessCase, BusinessCommand, BusinessTerms } from '@denovo/config';
+export { businessImpact, type BusinessImpact, type LineAhead, type LineEffect } from './businesses/impact';

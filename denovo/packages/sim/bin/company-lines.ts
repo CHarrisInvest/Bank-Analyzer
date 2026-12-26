@@ -3,7 +3,7 @@
  * month runner. For what holds of all of them alike (Stage 34: orders, tax, restarts and exits). No shipped data.
  */
 import {bankConfig,PLATFORMS,PLATFORM_TIERS,type BankConfig,type BusinessTerms,type EntityOrder} from '@denovo/config';
-import type {DecisionPatch,GameState} from '../src/index';
+import type {DecisionPatch,EngineAssets,GameState} from '../src/index';
 import {creditFiles} from '../src/businesses/agency';
 import {deskAt,woundDown} from '../src/businesses/companies';
 import {exposure,profile} from '../src/businesses/powers';
@@ -48,8 +48,8 @@ function tied(s:GameState,t:BusinessTerms):BusinessTerms{
  return {...t,agency:{...t.agency,...(mine.length?{loans:mine}:{})}};
 }
 
-export function companyBench(config:BankConfig=bankConfig,moving=false){
- const b=titleBench(config,moving),{engine,sign}=b,c=engine.catalog;
+export function companyBench(config:BankConfig=bankConfig,moving=false,assets?:EngineAssets){
+ const b=titleBench(config,moving,assets),{engine,sign}=b,c=engine.catalog;
  const caseOf=(s:GameState,id:number)=>need(s.businesses.cases.find(x=>x.id===id)),child=(s:GameState,id:number)=>need(s.entityBooks?.children.find(x=>x.scope===id));
  const batch=(s:GameState,...xs:[number,EntityOrder['action'],number][]):DecisionPatch=>({entityOrders:xs.map(([id,action,amount])=>({id,month:s.meta.monthIndex,action,amount}))});
  const view=(s:GameState,id:number)=>need(engine.businesses(s).cases.find(x=>x.id===id)),entity=(s:GameState,id:number)=>need(view(s,id).entity);
