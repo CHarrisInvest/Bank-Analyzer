@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1364,
+  "sequence": 1365,
   "lock": {
     "id": "e78550677684fb9a15fd1091bb0272ee525de54882ae3fde939fdd3c4efe0022",
     "started": "2026-12-26T23:41:23.712Z",
-    "heartbeat": "2026-12-26T23:42:04.654Z"
+    "heartbeat": "2026-12-26T23:42:32.938Z"
   },
   "base": "ee5d21300c7d468210b0f7e24fd8757e2674c3f3",
   "candidate": "24cf46573005fc2c31b66f14e4c217444d5c16d5",
@@ -7531,6 +7531,13 @@
       "sha256": "859e9aa1daf6f10f71247dfe259e5547193923bf7ca6b9e070f57084bdd54e2c"
     },
     {
+      "path": "s35-round1-final-chain.txt",
+      "mode": "100644",
+      "blob": "b2e682cf92b79780dc1ba91f4bdb0e743ea701af",
+      "bytes": 7274,
+      "sha256": "b43289dd8a18f91f23a8aa5fceafa73cc722193f8070bedbbfa48dd3a851d07b"
+    },
+    {
       "path": "s35-round1-suite.txt",
       "mode": "100644",
       "blob": "b9abe70e97c18e5508d30f38562b36608f170804",
@@ -8086,8 +8093,8 @@
     "ciCheck": null,
     "nextAction": "Verdicts on tree 302d8215: rechecks 1 to 3 (side/chk-1 to chk-3), last word (side/chk-4), whole chain on GitHub. On PASS: records (s35/records-E), commit 2 'Phase 9, Stage 35 correction: ...' pushed to phase-9, six checks, part F begins meanwhile. Else round 2 of 2"
   },
-  "parent": "a1c01b508be690ae30c115fbad5a58f56d870c89",
+  "parent": "b60e82f005e68711eef43ade1e06363245969d9e",
   "event": "save",
-  "nonce": "b8637fb7-8a44-4290-a00d-3d62c2c0eb3a",
-  "recordedAt": "2026-12-26T23:42:04.654Z"
+  "nonce": "e7537cd8-d848-469b-8fa9-c8a3cceeafe0",
+  "recordedAt": "2026-12-26T23:42:32.938Z"
 }
