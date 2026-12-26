@@ -2,8 +2,8 @@
  {
   "name": "orders are not tried as they are signed",
   "file": "packages/sim/src/game/loop.ts",
-  "from": "(settlesWith(patch)&&!settles({...draft,settings})?",
-  "to": "(false&&settlesWith(patch)&&!settles({...draft,settings})?",
+  "from": "settlesWith(patch)?refusedFor(unsettled({...draft,settings})):null",
+  "to": "settlesWith(patch)&&patch===undefined?refusedFor(unsettled({...draft,settings})):null",
   "tests": [
    "packages/sim/test/orders-one-purse.test.ts"
   ]
@@ -38,7 +38,7 @@
  {
   "name": "the bank’s purse is not counted down",
   "file": "packages/sim/src/businesses/settle.ts",
-  "from": "      purse.free -= amount;\n",
+  "from": "      free.cash -= amount;\n      free.liquid -= amount;\n",
   "to": "",
   "tests": [
    "packages/sim/test/orders-bank-purse.test.ts"
@@ -47,7 +47,7 @@
  {
   "name": "the bank’s purse is not read",
   "file": "packages/sim/src/businesses/settle.ts",
-  "from": "      if (purse.free < amount) return 'Cash reserved or insufficient';\n",
+  "from": "      if (free.cash < amount) return NO_CASH;\n      if (free.liquid < amount) return FLOOR;\n",
   "to": "",
   "tests": [
    "packages/sim/test/orders-bank-purse.test.ts"
@@ -56,7 +56,7 @@
  {
   "name": "a bank desk’s setup is not taken off the purse",
   "file": "packages/sim/src/businesses/settle.ts",
-  "from": "            if (purse) purse.free -= o.amount;\n",
+  "from": "            free.cash -= o.amount;\n            free.liquid -= o.amount;\n",
   "to": "",
   "tests": [
    "packages/sim/test/orders-bank-purse.test.ts"
@@ -672,6 +672,78 @@
   "to": "const cleanUp = (cleared + (state.premises.month.sold > 0 ? 1 : 0)) *",
   "tests": [
    "packages/sim/test/group-shocks.test.ts"
+  ]
+ },
+ {
+  "name": "a restart is signed without asking what the lock will ask",
+  "file": "packages/sim/src/businesses/lifecycle.ts",
+  "from": "if (['restart','renew'].includes(request.action) && lockBars(catalog, regional, state, c, c.pending).length || ",
+  "to": "if (",
+  "tests": [
+   "packages/sim/test/restart-lock.test.ts"
+  ]
+ },
+ {
+  "name": "an issuer's contract that has run out bars no restart",
+  "file": "packages/sim/src/businesses/lifecycle.ts",
+  "from": "if(c.terms.cards&&month>=c.terms.cards.expires)bars.push('issuer contract expired');\n    // Lines",
+  "to": "// Lines",
+  "tests": [
+   "packages/sim/test/restart-lock.test.ts"
+  ]
+ },
+ {
+  "name": "an outage bars no restart of a line that settles for others",
+  "file": "packages/sim/src/businesses/lifecycle.ts",
+  "from": "    if(settlesForOthers(c)&&interrupted(state,c.id))bars.push('Settlement interrupted. Review before restarting.');\n",
+  "to": "",
+  "tests": [
+   "packages/sim/test/restart-lock.test.ts"
+  ]
+ },
+ {
+  "name": "a line whose vendor has left is given its restart",
+  "file": "packages/sim/src/businesses/lifecycle.ts",
+  "from": "(partnerGone(state,prior) || stopped(state, prior.id))",
+  "to": "(providerDue(state,prior) || stopped(state, prior.id))",
+  "tests": [
+   "packages/sim/test/restart-lock.test.ts"
+  ]
+ },
+ {
+  "name": "the owner of a stopped company is shown cash under the bank's floor",
+  "file": "packages/sim/src/businesses/settle.ts",
+  "from": "Math.floor(Math.min(purse.cash, purse.liquid))",
+  "to": "Math.floor(purse.cash)",
+  "tests": [
+   "packages/sim/test/orders-bank-purse.test.ts"
+  ]
+ },
+ {
+  "name": "an order refused for the bank's floor does not say so",
+  "file": "packages/sim/src/game/loop.ts",
+  "from": "code: 'notAllowed' as const, reason }] });",
+  "to": "code: 'notAllowed' as const }] });",
+  "tests": [
+   "packages/sim/test/orders-bank-purse.test.ts"
+  ]
+ },
+ {
+  "name": "a desk's setup is signed on money the bank owes in tax",
+  "file": "packages/sim/src/businesses/settle.ts",
+  "from": "if (free.cash - free.tax < o.amount)",
+  "to": "if (free.cash < o.amount)",
+  "tests": [
+   "packages/sim/test/orders-bank-purse.test.ts"
+  ]
+ },
+ {
+  "name": "a desk's setup may take the bank under its floor",
+  "file": "packages/sim/src/businesses/settle.ts",
+  "from": "            if (free.liquid < o.amount) return 'Insufficient free cash: ' + FLOOR;\n",
+  "to": "",
+  "tests": [
+   "packages/sim/test/orders-bank-purse.test.ts"
   ]
  }
 ]

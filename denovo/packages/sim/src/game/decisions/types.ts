@@ -35,6 +35,8 @@ export interface ValidationIssue {
   readonly code: 'unknown' | 'outOfRange' | 'notWholeNumber' | 'notAllowed' | 'undercapitalized' | 'restricted' | 'notInPlan';
   readonly min?: number;
   readonly max?: number;
+  /** Why an order for a company's money would not settle, in the words its settlement would use. */
+  readonly reason?: string;
 }
 
 export interface ValidationResult {

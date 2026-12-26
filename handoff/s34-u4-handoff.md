@@ -84,3 +84,13 @@ Asked by the coordinator from Stage 33's last review, allowed by the owner in th
 - **Deliberate errors**: six added to `errors.json`, each caught.
 
 **Checked after the repair** (1c10c47): all 40 pinned hashes are still the base's; `save` and `customer-derivatives` fail as on the base; engine types, web types and lint are clean. The play and the first 60 errors were run on 9a4cf44, before the repair; the repair's own six errors on the repaired code.
+
+## Corrections of the full review, round 1 (26 December 2026)
+On 1682945. Points 1 to 4 of the review and the abl scene. The agency's fault (point 5) is a commit of its own, if the owner allows it.
+1. **A restart that is signed is a restart.** `lockBars` (`lifecycle.ts`) is the one list of what bars a business at its lock; the signature of a restart and of a renewal asks it too. The new test, over every line of the catalog, found two more of the same kind, mended in the same place: a line that settles for others (sponsor bank, fund finance, asset-based, warehouse, bank-to-bank) restarted while an outage lasts, and a lessor whose vendor has left it. A renewal is included because the lock would let it expire again.
+2. **What the bank can spare.** A stopped company of the bank's shows what an order could take now: cash, and liquid assets over the board's floor. The note names the floor. `ValidationIssue` has an optional `reason`: a company's order refused as it is signed carries the words its settlement would use. No screen shows it yet.
+3. **Income tax and a desk's setup: proved, and mended.** With tax owed and not due that month, a setup within that tax of the last cent was signed and would have been refused. `Purse` holds cash, liquid and tax apart (`purseOf`).
+4. **Settlement's words.** A setup stopped by the floor now reads "Insufficient free cash: Bank liquidity floor".
+- **Tests**: new `restart-lock` (44); two added to `orders-bank-purse`; `abl`, the 36 months, written anew on the owner's word as the coordinator reports it. Its bench (`bin/abl.ts`, `installed`) now has the board lower the floor in month 33, without which the second line never opens; a second run without that keeps the refusals and the orders the month's news stops.
+- **Checked**: 77 related test files, the same 25 failures as on 1682945, all with the same message; the pinned games of `save` and `economy-game` pass, every hash as the branch records it; types and lint clean.
+- **Deliberate errors**: eight added (83). Four of the earlier ones named lines that are gone and are set again with the same meaning.

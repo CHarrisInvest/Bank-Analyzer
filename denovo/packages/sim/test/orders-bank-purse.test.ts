@@ -1,6 +1,9 @@
 import {expect,it} from 'vitest';
 import {groupConfig} from '@denovo/config';
 import type {GameState} from '../src/index';
+import {credit,debit,post} from '../src/accounting/ledger';
+import type {MonthIndex} from '../src/core/ids';
+import {cents} from '../src/core/money';
 import {fundingMix} from '../src/bank/liquidity';
 import {collateralPosition} from '../src/bank/pledging';
 import {exposure} from '../src/businesses/powers';
@@ -28,4 +31,30 @@ it('is good for its last cent over the whole batch, a setup of a desk of its own
  expect(b.allowed(s,b.batch(s,...parts(1)))).toBe(false);
  expect(b.allowed(s,b.batch(s,...parts(1).reverse()))).toBe(false);
  for(const x of parts(1))expect(b.allowed(s,b.batch(s,x))).toBe(true);
+});
+it('leaves the income tax the bank owes for a desk’s own setup, in a month it is not paid in, as settlement does',()=>{
+ const s=b.opening(),[id]=b.authorize(s,{...lineOf('cdc'),terms:municipal}),at=need(id),setup=exposure(b.caseOf(s,at).terms.route);
+ while(s.meta.monthIndex%3===0)b.play(s);
+ // The bank owes so much tax, in its books and on its return, that its cash over what else it owes covers the setup and the tax to the cent, or a cent less; its floor is out of the way.
+ s.settings.liquidityLimits={...s.settings.liquidityLimits,liquidity:0};
+ const signed=(over:number)=>{
+  const x=structuredClone(s),owes=cents(owned(x)-setup+over);expect(x.bank.tax.payable).toBe(0);
+  post(b.c.chart,x.bank.ledger,{period:x.meta.monthIndex as MonthIndex,phase:'tax',source:'tax.current',lines:[debit(roles.currentTax,owes),credit(roles.taxesPayable,owes)]});x.bank.tax.payable=owes;x.bank.tax.federalUnpaid+=owes;
+  return engine.submitDecisions(x,b.batch(x,[at,'commit',setup]));
+ };
+ expect(signed(0).ok).toBe(true);
+ expect(signed(1)).toMatchObject({ok:false,issues:[{control:'entityOrders',reason:'Insufficient free cash'}]});
+});
+it('tells the owner of a stopped company of the bank’s what it can really spare, and names the floor, in the view and in the refusal',()=>{
+ const s=b.opening(),x=lineOf('swapOffice'),at=need(b.authorize(s,x)[0]);
+ b.form(s,at,exposure(x.terms.route)+3_000_000);b.open(s,at);
+ while(b.caseOf(s,at).status!=='suspended')b.play(s);
+ const well=need(b.entity(s,at).support);
+ expect(well.cash).toBe(Math.max(0,free(s)));expect(well.cash).toBeGreaterThan(well.lacks);expect(well.note).not.toContain('floor');
+ // The board asks for more liquid assets than the bank has.
+ s.settings.liquidityLimits={...s.settings.liquidityLimits,liquidity:.95};
+ const v=need(b.entity(s,at).support);
+ expect(free(s)).toBeLessThan(0);expect(owned(s)).toBeGreaterThan(v.lacks);
+ expect(v).toMatchObject({cash:0,note:expect.stringContaining('The bank can spare nothing now: its liquid assets may not fall under the floor its board sets.') as string});
+ expect(engine.submitDecisions(s,b.batch(s,[at,'capitalize',v.lacks]))).toMatchObject({ok:false,issues:[{control:'entityOrders',code:'notAllowed',reason:'Bank liquidity floor'}]});
 });

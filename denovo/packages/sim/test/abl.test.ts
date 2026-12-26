@@ -350,7 +350,21 @@ it('tests 36 actual installation months with simultaneous respondent lending and
   const x = installed(true);
   expect(x.months).toHaveLength(36);
   expect(x.months.some(h => h.claims > 0 && h.balance > 0 && Number(h.otherCredit) > 0)).toBe(true);
-  expect(x.events.some(e => e.message.includes('Insufficient free cash'))).toBe(true);
+  // 2026-12-26 (Stage 34, U4): this read "some month's settlement tells 'Insufficient free cash'". An order the last close shows the bank has no
+  // room for is refused as it is signed now, with that reason; one that is signed is stopped by the month's own news alone, and its settlement says so.
+  // This bank is under its board's floor on liquid assets at nearly every close, so the second line opens once the board lowers the floor.
+  const FLOOR = 'Insufficient free cash: Bank liquidity floor';
+  const held = installed(true, true, Infinity);
+  expect(held.months).toHaveLength(36);
+  for (const [run, opens] of [[x, 33], [held, Infinity]] as const) {
+    expect(run.asked.map(a => a.month)).toEqual(run.months.map(m => m.month).filter(m => m >= 31 && m <= opens));
+    for (const { month, free, refused } of run.asked) {
+      const told = run.events.filter(e => e.month === month && e.message.includes('commit 10000 cents')).map(e => e.message);
+      expect([refused, told]).toEqual(free < 10000 ? [FLOOR, []] : [null, [expect.stringContaining(month === opens ? 'settled' : FLOOR)]]);
+    }
+  }
+  expect(held.asked.filter(a => a.refused).length).toBeGreaterThan(10);
+  expect(held.asked.some(a => !a.refused)).toBe(true);
   expect(x.results.map(r => r.fundedRecovery)).toEqual([null, null]);
 });
 it('keeps a documented miss distinct from a simultaneous processing hold', () => {

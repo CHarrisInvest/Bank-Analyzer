@@ -183,7 +183,7 @@ export function submitBusiness(catalog: Catalog, regional: RegionalModel | null,
     if(prior.terms.warehouse&&request.action==='restart'&&prior.terms.warehouse.expires<=month)return reject();
     if(prior.terms.correspondent&&request.action==='restart'&&prior.terms.correspondent.expires<=month)return reject();
     if(prior.terms.merchant&&request.action==='restart'&&(merchantBar(state,prior,month)||interrupted(state, prior.id)))return reject();
-    if (request.action === 'restart' && (providerDue(state,prior) || stopped(state, prior.id))) return reject();
+    if (request.action === 'restart' && (partnerGone(state,prior) || stopped(state, prior.id))) return reject();
     if (request.action === 'renew' && prior.status === 'building' &&
       prior.consent + catalog.config.governance.expires > month) return reject();
     c = { ...prior, pending: request.action };
@@ -191,7 +191,7 @@ export function submitBusiness(catalog: Catalog, regional: RegionalModel | null,
   // Copy on write: rejecting another instruction in this patch cannot leave a mandate.
   if (request.action !== 'cancel' && request.action !== 'runoff') {
     const p = profile(catalog, c.terms.line);
-    if (titleCompanyBars(state,c).length ||
+    if (['restart','renew'].includes(request.action) && lockBars(catalog, regional, state, c, c.pending).length || titleCompanyBars(state,c).length ||
       agencyBars(state,c).length || insurerBars(catalog,state,c).length || issuerBars(catalog,state,c).length || powers(catalog, regional, state, p, c.terms.route.mode).length || state.setup.homeState !== c.jurisdiction) return reject('business.powers');
     c.vote = needsVote(state, c);
     c.consent = month;
@@ -215,6 +215,31 @@ export function log(state: GameState, c: BusinessCase, message: string, red = fa
   state.alerts.push({ month, kind: 'organization', severity: red ? 'red' : 'amber', policy: text });
 }
 
+/** Whether the outside company a line depends on has left it: the lock then winds the line down, whatever is signed. */
+const partnerGone=(state: GameState,c: BusinessCase)=>withdrawn(state,c)||providerDue(state,c)||terminated(state,c);
+const settlesForOthers=({terms:t}: BusinessCase)=>!!(t.platform||t.ndfi||t.abl||t.warehouse||t.correspondent);
+/** What bars a business as its month is locked. A restart or a renewal is asked the same as it is signed, so that none is taken that is bound to be blocked. */
+function lockBars(catalog: Catalog, regional: RegionalModel | null, state: GameState, c: BusinessCase, action: BusinessCase['pending']) {
+  const month = state.meta.monthIndex;
+  const bars = [...powers(catalog, regional, state, profile(catalog, c.terms.line), c.terms.route.mode),...agencyBars(state,c),...issuerBars(catalog,state,c),
+    ...titleCompanyBars(state,c)];
+  if(c.terms.merchant&&merchantBar(state,c,month))bars.push('Processor unavailable or statement unresolved');
+  if(c.terms.ndfi&&month>=c.terms.ndfi.expires)bars.push('NDFI agreement expired');
+  if(c.terms.abl&&month>=c.terms.abl.expires)bars.push('ABL agreement expired');
+  if(c.terms.warehouse&&month>=c.terms.warehouse.expires)bars.push('Warehouse agreement expired');
+  if(c.terms.correspondent&&month>=c.terms.correspondent.expires)bars.push('respondent agreement expired');
+  if(c.terms.issuing&&month>=c.terms.issuing.expires)bars.push('processor expired');
+  if(c.terms.trust&&c.reviews.some(r=>r.kind==='powers'&&r.due<=month))bars.push(...trustBars(catalog,state,c));
+  if(c.terms.wealth&&(c.status!=='queued'||action))bars.push(...wealthBars(catalog,state,c));
+  bars.push(...bankerBars(catalog,state,c),...insurerBars(catalog,state,c));
+  if(action==='restart'){
+    if(c.terms.cards&&month>=c.terms.cards.expires)bars.push('issuer contract expired');
+    // Lines that settle for others are stopped again at once by what still stands.
+    if(settlesForOthers(c)&&interrupted(state,c.id))bars.push('Settlement interrupted. Review before restarting.');
+  }
+  return bars;
+}
+
 /** Process signed actions once. Activation conveys authority only. No staff,
  * transfer, purchase, sale, draw, customer or revenue is created here. */
 export function step(catalog: Catalog, regional: RegionalModel | null, state: GameState, rng: Rng | null) {
@@ -228,7 +253,7 @@ export function step(catalog: Catalog, regional: RegionalModel | null, state: Ga
     }
     // An outside withdrawal uses the signed test and last close only. A
     // concurrent bank runoff settles through this same exit exactly once.
-    const withdrawal = withdrawn(state,c)||providerDue(state,c)||terminated(state,c);
+    const withdrawal = partnerGone(state,c);
     const taken = c.status!=='runoff'&&seizedAt(state,c.id)!==undefined;
     const action = withdrawal||taken ? 'runoff' : c.pending;
     c.pending = null;
@@ -272,22 +297,11 @@ export function step(catalog: Catalog, regional: RegionalModel | null, state: Ga
     }
     if (!action && !['queued','review','building'].includes(c.status)) continue;
     const p = profile(catalog, c.terms.line);
-    const bars = [...powers(catalog, regional, state, p, c.terms.route.mode),...agencyBars(state,c),...issuerBars(catalog,state,c),
-      ...titleCompanyBars(state,c)];
+    const bars = lockBars(catalog, regional, state, c, action);
     const m = mandate(catalog, state, c);
     const consent = m && currentConsent(catalog, state, m, proposal(catalog, c), false, openingPaid(state, c)) &&
       c.vote === needsVote(state, c) && c.jurisdiction === state.setup.homeState;
-    if(c.terms.merchant&&merchantBar(state,c,month))bars.push('Processor unavailable or statement unresolved');
-    if(c.terms.ndfi&&month>=c.terms.ndfi.expires)bars.push('NDFI agreement expired');
-    if(c.terms.abl&&month>=c.terms.abl.expires)bars.push('ABL agreement expired');
-    if(c.terms.warehouse&&month>=c.terms.warehouse.expires)bars.push('Warehouse agreement expired');
-    if(c.terms.correspondent&&month>=c.terms.correspondent.expires)bars.push('respondent agreement expired');
-    if(c.terms.issuing&&month>=c.terms.issuing.expires)bars.push('processor expired');
-    if(c.terms.trust&&c.reviews.some(r=>r.kind==='powers'&&r.due<=month))bars.push(...trustBars(catalog,state,c));
-    if(c.terms.wealth&&(c.status!=='queued'||action))bars.push(...wealthBars(catalog,state,c));
-    bars.push(...bankerBars(catalog,state,c),...insurerBars(catalog,state,c));
     if (action === 'restart') {
-      if(c.terms.cards && month>=c.terms.cards.expires)bars.push('issuer contract expired');
       if (consent && !bars.length) {
         c.status = 'effective';
         m.effective = month;
@@ -380,7 +394,7 @@ export function recheck(catalog: Catalog, regional: RegionalModel | null, state:
     if(c.terms.ndfi&&c.terms.ndfi.expires<=state.meta.monthIndex)bars.push('NDFI agreement expired');
     if(c.terms.abl&&c.terms.abl.expires<=state.meta.monthIndex)bars.push('ABL agreement expired');
     if(c.terms.warehouse&&c.terms.warehouse.expires<=state.meta.monthIndex)bars.push('Warehouse agreement expired');
-    if((c.terms.platform||c.terms.ndfi||c.terms.abl||c.terms.warehouse||c.terms.correspondent)&&interrupted(state, c.id, at))bars.push('Settlement interrupted. Review before restarting.');
+    if(settlesForOthers(c)&&interrupted(state, c.id, at))bars.push('Settlement interrupted. Review before restarting.');
     if(c.terms.correspondent&&c.terms.correspondent.expires<=state.meta.monthIndex)bars.push("Correspondent agreement expired");
     bars.push(...titleCompanyBars(state,c));
     bars.push(...agencyBars(state,c),...issuerBars(catalog,state,c),...trustBars(catalog,state,c),...wealthBars(catalog,state,c),...bankerBars(catalog,state,c),...insurerBars(catalog,state,c));
