@@ -1,6 +1,6 @@
 /** The investment program, private banking and the registered advisers (12_business_lines.md §4.4; Stage 35, E7): whose clients they are, what moved their assets, the services of a program and their terms, its people and its months; the handing on of its clients; and what a launch costs. */
 import { launchForm, wealthUi } from '@denovo/config';
-import type { BrokerageView, MonthRef, WealthView } from '@denovo/sim';
+import type { BrokerageView, DealerView, DeliveryView, MonthRef, WealthView } from '@denovo/sim';
 import { Figure, Figures, Panel, cx } from '@denovo/ui';
 import { useEffect, useState } from 'react';
 import { NOTED } from '../../../components/noted';
@@ -19,6 +19,7 @@ import { useFamilyTeam } from '../use-family-team';
 import type { Business } from '../words';
 import { ClientOrders, Flows, handingOrder, HowItWorks, Months } from './clients';
 import { clientsText, headsText, short } from './clients-words';
+import { capitalRows, comesText, deliveryBar, deliveryOrder, deliveryTexts, flowTexts, memberText, standingText } from './dealer-words';
 import { endingText } from './trust-words';
 import {
   advisersText, apartText, feesText, fundsText, isServiceField, kindOfHow, lookText, policyForm, productText, recordBar, recordTexts, runsText, scoreText, serviceFields, serviceHolds, serviceName, serviceState, wealthTeamTexts,
@@ -176,9 +177,71 @@ export function serviceOrders(business: Business, view: Pick<WealthView, 'broker
   ];
 }
 
+/** Bringing accounts over from the bank's investment program to the group's own broker-dealer. */
+function deliveryAct(business: Business, delivery: DeliveryView, now: MonthRef): DeskOrder {
+  return { id: 'delivery', name: words.delivery.name, says: words.delivery.says, topic: words.topics.delivery, closed: deliveryBar(delivery), body: (onSigned) => <DeliveryForm business={business} delivery={delivery} now={now} onSigned={onSigned} /> };
+}
+function DeliveryForm({ business, delivery, now, onSigned }: { readonly business: Business; readonly delivery: DeliveryView; readonly now: MonthRef; readonly onSigned: () => void }) {
+  const standing = useStandingTerms(business.id), moves = deliveryOrder(delivery), order = standing && moves ? ({ service: { lines: [{ id: business.id, policy: standing, delivery: moves }] } } as unknown as Parameters<typeof SignOrder>[0]['order']) : null;
+  const comes = comesText(useMonthAhead(business.id, order).value, delivery.stop, now);
+  return (
+    <>
+      <ul className={table.plainText}>
+        {deliveryTexts(delivery).map((says) => (
+          <li key={says}>{says}</li>
+        ))}
+      </ul>
+      <p role="status" className={comes && !comes.comes ? table.outside : undefined}>
+        {comes ? comes.says : 'Being worked out'}
+      </p>
+      <SignOrder order={order} sign={words.delivery.sign} onSigned={onSigned} />
+    </>
+  );
+}
+/** The company's own net capital, and clients' money apart from it. */
+export function NetCapital({ dealer, now }: { readonly dealer: DealerView; readonly now: MonthRef }) {
+  const { capital } = dealer;
+  return (
+    <Panel title="Its net capital, and clients’ money" flush>
+      {capital ? (
+        <div className={styles.family}>
+          <TableScroll label="Its net capital">
+            <table className={table.table}>
+              <thead>
+                <tr>
+                  <th scope="col">Net capital</th>
+                  <th scope="col" className={table.num}>
+                    At the last close
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {capitalRows(capital).map((row) => (
+                  <tr key={row.name} {...(row.sum ? { className: cx(table.sum) } : {})}>
+                    <th scope="row" className={table.wrap}>
+                      {row.name}
+                    </th>
+                    <td className={cx(table.num, row.bad && table.outside)}>{row.amount}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </TableScroll>
+        </div>
+      ) : null}
+      {capital ? <p className={cx(table.note, capital.excess < 0 && table.outside)}>{standingText(capital)}</p> : null}
+      {[...flowTexts(dealer), ...(dealer.membership?.granted ? [`Its membership review: ${memberText(dealer.membership, now) ?? ''}`] : [])].map((says) => (
+        <p key={says} className={table.note}>
+          {says}
+        </p>
+      ))}
+    </Panel>
+  );
+}
+
 export function WealthOrders({ business, now }: FamilyProps) {
   const view = useFamily('wealth', business.id);
-  return view ? <ClientOrders business={business.id} now={now} orders={[...serviceOrders(business, view, now), handingOrder(business.id, now, view.handing, view.line === 'networking' ? 'Broker' : 'Investment adviser', view.partner?.name ?? null)]} /> : null;
+  return view ? <ClientOrders business={business.id} now={now} orders={[...serviceOrders(business, view, now), ...(view.dealer ? [deliveryAct(business, view.dealer.delivery, now)] : []), handingOrder(business.id, now, view.handing, ['networking', 'brokerDealer'].includes(view.line) ? 'Broker' : 'Investment adviser', view.partner?.name ?? null)]} /> : null;
 }
 
 export function WealthPanels({ business, now }: FamilyProps) {
@@ -188,6 +251,7 @@ export function WealthPanels({ business, now }: FamilyProps) {
   return (
     <>
       {over && view.clients.length === 0 ? null : <Clients view={view} now={now} />}
+      {view.dealer && !over ? <NetCapital dealer={view.dealer} now={now} /> : null}
       {brokerage && !over ? <Services brokerage={brokerage} now={now} /> : null}
       {view.flows ? <Flows flows={view.flows} months={view.months} now={now} /> : null}
       <Months business={business.id} months={view.months} over={over} now={now} />
@@ -254,7 +318,7 @@ export function WealthTerms(props: TermsProps) {
       {team ? (
         <section aria-label="What the business takes on">
           <ul className={table.plainText}>
-            {wealthTeamTexts(team, network).map((says) => (
+            {wealthTeamTexts(team, network, !!terms.wealth?.dealer).map((says) => (
               <li key={says}>{says}</li>
             ))}
           </ul>

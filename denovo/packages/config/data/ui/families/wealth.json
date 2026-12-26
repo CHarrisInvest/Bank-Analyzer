@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "source": "Words of the investment program, private banking and the registered advisers (12 §4.4, IDs 25, 26 and 28; Stage 35, E7). Every figure the rules hold is named by its place in wealth.json, trust.json, brokerage.json and service.json; none is typed.",
+  "source": "Words of the investment program, private banking and the registered advisers (12 §4.4, IDs 25, 26 and 28; Stage 35, E7), and of the broker-dealer (ID 27; E8). How many accounts move from one broker to another is the worked example’s of `bin/dealer.ts`: half agree, four fifths of those can move, a quarter of these are disputed. Every figure the rules hold is named by its place in wealth.json, trust.json, brokerage.json and service.json; none is typed.",
   "how": {
     "network": [
       { "title": "The work", "says": "The bank introduces customers to a licensed outside broker, who opens their accounts, holds their assets and serves them. The bank gives no advice and holds none of it." },
@@ -34,6 +34,21 @@
       { "title": "What new clients cost", "says": "A client sent by a lawyer or an accountant costs {cents:trust.referralCost}. The bank’s own customers come for nothing." },
       { "title": "Closing it", "says": "Closing stops new clients. The fees go on while clients are served. An order can then hand all of them to a successor." },
       { "title": "What a forecast leaves out", "says": "Forecasts have no adviser leaving and no interruption." }
+    ],
+    "dealer": [
+      { "title": "The work", "says": "A registered company of the group buys and sells securities for clients, holds their accounts and lends to them where its agreement lets it." },
+      { "title": "What it earns", "says": "All that clients pay: {cents:brokerage.commission} for a trade, a little on what they buy and sell, and what each service brings. {percent:service.pools.wealth.payout} of it goes to its people." },
+      { "title": "Clients’ own money", "says": "Clients’ cash and securities are kept apart from the company’s and are never its own. Nothing it owes can be paid with them." },
+      { "title": "Net capital", "says": "The regulator asks the company to keep {cents:dealer.minimum} of its own, or {percent:dealer.debits} of what it lends on margin if that is more. What it is owed for fees, trades not yet settled and {percent:dealer.haircut} of its margin loans do not count towards it." },
+      { "title": "When it is short", "says": "It is stopped, and starts again only once its owner has paid capital in and you order the restart. While it is at work the bank lends it nothing and it sends nothing home." },
+      { "title": "Margin", "says": "It lends clients up to {percent:brokerage.initial} of what they buy, from its own cash and only as far as its net capital reaches. Where the client’s own part falls under {percent:brokerage.maintenance} it sells their securities, and bears what those do not cover." },
+      { "title": "Cash swept into deposits", "says": "About {percent:brokerage.cash} of what clients have is cash. With a sweep it goes into deposits at the bank, insured up to {cents:brokerage.cap} an owner. They count as brokered and are the first to go in a run." },
+      { "title": "Accounts from the outside broker", "says": "Accounts of the bank’s investment program can be brought over, securities and cash as they stand. Only plain accounts and a cash sweep move, and only for clients on the same price." },
+      { "title": "Its people", "says": "At least {count:service.pools.wealth.minimum} advisers have to be there. When one leaves, {percent:trust.departureLoss} of the clients follow in the month after." },
+      { "title": "Its costs", "says": "The clearing firm takes {cents:dealer.clearing} for a trade and {percent:dealer.custody} a year of what it keeps. Each service is watched over for {cents:brokerage.oversight} a month." },
+      { "title": "Its membership", "says": "The review before it opens takes {months:dealer.membership} and costs {cents:dealer.filing}. Its size of {cents:dealer.assets} of clients’ assets is advice, and locks nothing." },
+      { "title": "Closing it", "says": "Closing stops new clients. What clients borrowed is called in and swept cash goes back to them. An order can then hand all of them to a successor. What the company has left goes home to its owner." },
+      { "title": "What a forecast leaves out", "says": "Forecasts have no adviser leaving and no interruption, and take each month’s record of linked clients for missing." }
     ],
     "registered": [
       { "title": "The work", "says": "A registered company of the group manages clients’ portfolios. The assets are the clients’ own, and neither the company’s nor the bank’s." },
@@ -145,7 +160,51 @@
     "closing": "It is closing, and sweeps no cash any more.",
     "ahead": "Recorded, {insured} of the {sweep} in the sweep would be insured in {month}. Without a record it would be {less}."
   },
+  "dealer": {
+    "good": "Over what it has to keep, after all that does not count.",
+    "poor": "Short of what it has to keep. It is stopped until its owner pays capital in and you start it again.",
+    "equity": "Its own equity",
+    "deductions": "Does not count: fees owed to it, unsettled trades and a part of its loans",
+    "net": "Net capital",
+    "required": "Has to be kept",
+    "excess": "Left over",
+    "member": "Granted in {month}.",
+    "apart": "Clients’ cash of {cash}, securities of {custody} and {pending} of unsettled trades are at the clearing firm, {firm}, apart from the company’s own.",
+    "lent": "In the last month it lent clients {draw} on margin and got {repaid} back, with {interest} of interest.",
+    "lost": "{charged} of loans to clients were lost in the last month. A client seldom pays such a loss back, and the game brings no such payment, so there is no order to record one."
+  },
+  "delivery": {
+    "name": "Bring accounts over from the outside broker",
+    "sign": "Order the move",
+    "says": "Accounts of the bank’s investment program move to the group’s own broker-dealer, securities and cash as they stand.",
+    "from": "{provider} serves {clients} clients with {assets}.",
+    "usual": "Of them {consent} usually agree, {portable} of those have accounts that can move, and {disputed} of these are held back by a dispute. Nobody can choose these figures.",
+    "comes": "As things stand clients with {assets} would come over in {month}.",
+    "part": { "consent": 0.5, "portable": 0.8, "disputed": 0.25 },
+    "states": "Signing states that both firms and the clients agree to the move.",
+    "bars": {
+      "none": "The bank has no investment program at work with services and clients of its own to move.",
+      "signed": "An order of this kind is signed this month already. Withdraw that one to give another.",
+      "busy": "One of the two businesses is not at work, or has an order of its own signed this month."
+    },
+    "stops": {
+      "work": "Nobody would come: one of the two has too few people, or its systems, its cash or its agreement do not carry the move.",
+      "open": "Nobody would come: clients there still have loans, managed accounts, annuities or crypto assets, or work and bills are still open.",
+      "run": "Nobody would come while depositors are leaving the bank in a run.",
+      "services": "Nobody would come: the program offers services that do not move, or the two do not both sweep cash.",
+      "trades": "Nobody would come in {month}: trades there have to settle first. The order stops new ones, so order the move again next month.",
+      "terms": "Nobody would come: clients there signed at another price than the broker-dealer’s, or are of another size.",
+      "room": "Nobody would come: the broker-dealer has no room for them now."
+    }
+  },
   "topics": {
+    "delivery": {
+      "label": "Bring accounts over from the outside broker",
+      "what": "Moves clients of the investment program to the group’s own broker-dealer.",
+      "affects": ["What clients pay, which is then the group’s alone", "The work of its people", "Sweep deposits, which stay at the bank"],
+      "risks": "The bank’s part of what those clients paid the outside broker ends. They bring their accounts and not the wish to trade more. No more come than its people have room for.",
+      "peers": "Banks do not publish how many accounts they move, so no figure of theirs is shown beside this."
+    },
     "policy": {
       "label": "Set the terms of its services",
       "what": "What clients get on cash swept into deposits, whether they pay for research, and how much the bank lends against securities.",
@@ -171,6 +230,7 @@
     "oversight": "Each is watched over for {oversight} a month.",
     "broker": "Services are settled now: none can be added to an agreement already signed.",
     "study": "The size at which it covers its costs is studied without these services and what they cost. The projection has them in it.",
+    "capital": "The company has to keep {cents:dealer.minimum} of net capital from its first month, beside what it needs for its bills.",
     "plain": "Without services of its own it earns its part of what clients pay for advice."
   }
 }

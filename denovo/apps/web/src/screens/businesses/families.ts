@@ -5,6 +5,7 @@
  */
 import type { ComponentType } from 'react';
 import type { MonthRef } from '@denovo/sim';
+import { AgencyOrders, AgencyPanels, AgencyTerms } from './family/agency';
 import { UnderwritingOrders, UnderwritingPanels, UnderwritingTerms } from './family/capital-markets';
 import { TrustOrders, TrustPanels, TrustTerms } from './family/trust';
 import { WealthOrders, WealthPanels, WealthTerms } from './family/wealth';
@@ -23,13 +24,15 @@ type Slot<P> = Readonly<Partial<Record<string, ComponentType<P>>>>;
 export const FAMILY_PANELS: Slot<FamilyProps> = {
   muniDealer: UnderwritingPanels, muniDealerCompany: UnderwritingPanels, investmentBank: UnderwritingPanels,
   trust: TrustPanels, estate: TrustPanels, custody: TrustPanels, institutional: TrustPanels, retirement: TrustPanels, collective: TrustPanels,
-  networking: WealthPanels, privateBanking: WealthPanels, ria: WealthPanels, advisory: WealthPanels,
+  networking: WealthPanels, privateBanking: WealthPanels, ria: WealthPanels, advisory: WealthPanels, brokerDealer: WealthPanels,
+  protection: AgencyPanels, localAgency: AgencyPanels, limitedAgency: AgencyPanels, agency: AgencyPanels,
 };
 
 /** The orders of its own kind of desk, who decides on it among them: over its panels, and in place of the page's words on who decides. Not shown once it is over. */
 export const FAMILY_ORDERS: Slot<FamilyProps> = {
   muniDealer: UnderwritingOrders, muniDealerCompany: UnderwritingOrders, investmentBank: UnderwritingOrders,
-  trust: TrustOrders, networking: WealthOrders, privateBanking: WealthOrders, ria: WealthOrders, advisory: WealthOrders,
+  trust: TrustOrders, networking: WealthOrders, privateBanking: WealthOrders, ria: WealthOrders, advisory: WealthOrders, brokerDealer: WealthOrders,
+  protection: AgencyOrders, localAgency: AgencyOrders, limitedAgency: AgencyOrders, agency: AgencyOrders,
 };
 
 /**
@@ -39,5 +42,6 @@ export const FAMILY_ORDERS: Slot<FamilyProps> = {
 export const FAMILY_TERMS: Slot<TermsProps> = {
   muniDealer: UnderwritingTerms, muniDealerCompany: UnderwritingTerms, investmentBank: UnderwritingTerms,
   trust: TrustTerms, estate: TrustTerms, custody: TrustTerms, institutional: TrustTerms, retirement: TrustTerms, collective: TrustTerms,
-  networking: WealthTerms, privateBanking: WealthTerms, ria: WealthTerms, advisory: WealthTerms,
+  networking: WealthTerms, privateBanking: WealthTerms, ria: WealthTerms, advisory: WealthTerms, brokerDealer: WealthTerms,
+  protection: AgencyTerms, localAgency: AgencyTerms, limitedAgency: AgencyTerms, agency: AgencyTerms,
 };

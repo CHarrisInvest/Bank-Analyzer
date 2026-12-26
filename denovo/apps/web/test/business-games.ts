@@ -215,10 +215,33 @@ export const BUSINESS_GAMES = {
     b.play(s, 6);
     return { engine: b.engine, game: s };
   },
+  /** A holding company whose own broker-dealer is at work beside the bank's investment program with an outside broker: both sweep cash, so that accounts may be brought over. */
+  brokers: (assets) => {
+    const b = companyBench(bankConfig, true, assets);
+    const s = b.opening(), sweep = (line: string, way: 'partner' | 'build', side: 'network' | 'dealer') => ({ id: line, terms: withService(need(b.engine.launchProposal(s, line, way)).terms, `wealth.${side}.brokerage.sweep`, true), capital: 0 });
+    const [dealer = 0, program = 0] = b.authorize(s, sweep('brokerDealer', 'build', 'dealer'), sweep('networking', 'partner', 'network'));
+    b.form(s, dealer);
+    b.sign(s, b.batch(s, [dealer, 'commit', exposure(b.caseOf(s, dealer).terms.route)], [program, 'commit', exposure(b.caseOf(s, program).terms.route)]));
+    b.play(s, 9);
+    return { engine: b.engine, game: s };
+  },
+  /** A financial holding company whose insurance agency is stopped, its state license run out: a new one is to be filed for. */
+  licensed: (assets) => {
+    const b = companyBench(bankConfig, true, assets);
+    const s = b.opening(), { terms } = need(b.engine.launchProposal(s, 'agency', 'build')), agency = { ...need(terms.agency), expires: s.meta.monthIndex + 22 };
+    const [id = 0] = b.authorize(s, { id: 'agency', terms: { ...terms, agency }, capital: 0 });
+    b.form(s, id);
+    b.open(s, id);
+    for (let month = 0; b.caseOf(s, id).status !== 'suspended'; month++) {
+      if (month > 24) throw new Error('its license never ran out');
+      b.play(s);
+    }
+    return { engine: b.engine, game: s };
+  },
 } satisfies Record<string, (assets: EngineAssets) => Played>;
 export type BusinessGame = keyof typeof BUSINESS_GAMES;
 /** Those played on data whose counties have clients for the businesses that serve them for a fee (`marketAssets(true)`): a save opens on the data it was made with alone. */
-export const WITH_CLIENTS: ReadonlySet<BusinessGame> = new Set<BusinessGame>(['fiduciary']);
+export const WITH_CLIENTS: ReadonlySet<BusinessGame> = new Set<BusinessGame>(['fiduciary', 'brokers', 'licensed']);
 export interface Played {
   readonly engine: Engine;
   readonly game: GameState;

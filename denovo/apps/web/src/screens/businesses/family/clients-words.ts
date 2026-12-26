@@ -45,7 +45,7 @@ export function breakEvenText(row: BreakEvenRow | undefined): string | null {
 }
 
 /** What handing its clients on costs. */
-export const paysText = ({ cost, each, clients }: Handing): string => (clients > 0 ? words.handing.pays.replace('{cost}', dollars(cost)).replace('{each}', dollars(each)).replace('{clients}', clientsText(Math.ceil(clients))) : words.handing.free);
+export const paysText = ({ key, cost, each, clients }: Handing): string => (clients > 0 ? words.handing[key === 'agencyTransfer' ? 'policies' : 'pays'].replace('{cost}', dollars(cost)).replace('{each}', dollars(each)).replace('{clients}', clientsText(Math.ceil(clients))) : words.handing.free);
 /** What the coming month would make of the order, as `monthAhead` plays it: whether the clients go, or why they stay. */
 export function goesText(ahead: MonthAhead | null, now: MonthRef): { readonly says: string; readonly goes: boolean } | null {
   const h = ahead?.month?.service;

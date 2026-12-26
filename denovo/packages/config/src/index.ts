@@ -99,6 +99,7 @@ export { partnershipsUi, partnershipsUiFrom, partnershipsUiSchema, type Partners
 export { performanceUi, performanceUiSchema, type PerformanceUi } from './performance-ui';
 export { capitalMarketsUi, capitalMarketsUiFrom, capitalMarketsUiSchema, deskKind, UNDERWRITING_FIGURES, UNDERWRITING_ORDERS, UNDERWRITING_TOPICS, underwritingGuidance, type CapitalMarketsUi } from './families/capital-markets-ui';
 export { agencyBooks, bookOf } from './families/agency-terms';
+export { agencyUi, agencyUiFrom, PREMIUM_FIGURES, type AgencyUi } from './families/agency-ui';
 export { BROKER_SERVICES, serviceAt, withService, type BrokerService } from './families/brokerage-services';
 export { CLIENT_FIGURES, clientsUi, clientsUiFrom, FLOW_FIGURES } from './families/clients-ui';
 export { trustUi, trustUiFrom, type TrustUi } from './families/trust-ui';

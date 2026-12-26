@@ -10,7 +10,7 @@ import { clientsText, headsText, short } from './clients-words';
 const words = wealthUi;
 type Service = BrokerService;
 
-export const kindOfHow = ({ line, brokerage }: Pick<WealthView, 'line' | 'brokerage'>): keyof typeof words.how => (line === 'networking' ? (brokerage ? 'program' : 'network') : line === 'privateBanking' ? 'advice' : 'registered');
+export const kindOfHow = ({ line, brokerage }: Pick<WealthView, 'line' | 'brokerage'>): keyof typeof words.how => (line === 'brokerDealer' ? 'dealer' : line === 'networking' ? (brokerage ? 'program' : 'network') : line === 'privateBanking' ? 'advice' : 'registered');
 export const productText = (product: WealthView['clients'][number]['product'], partner: boolean) => (partner ? words.brokers : words.products[product]);
 export const apartText = ({ owed, partner }: Pick<WealthView, 'owed' | 'partner'>): string => words.apart[partner ? 'broker' : 'own'].replace('{owed}', dollars(owed));
 export const feesText = ({ terms, price, brokerage, dealer }: Pick<WealthView, 'terms' | 'price' | 'brokerage' | 'dealer'>): string =>
@@ -98,13 +98,13 @@ export function recordTexts({ linked }: Pick<BrokerageView, 'linked'>): string[]
 }
 
 /** What the people of a launch cost and can do, and when each service it offers starts: a sentence each. */
-export function wealthTeamTexts({ advisers, people, payroll, running, capacity, outside, services, oversight }: WealthTeam, network: boolean): string[] {
+export function wealthTeamTexts({ advisers, people, payroll, running, capacity, outside, services, oversight }: WealthTeam, network: boolean, dealer = false): string[] {
   const { launch } = words, unit = bankConfig.service.pools.wealth.unit * 100;
   const fill = (text: string) => text.replace('{advisers}', headsText(advisers, 'adviser')).replace('{support}', headsText(people - advisers, 'other', 'others')).replace('{payroll}', short(payroll));
   const starts = services.map(({ service, months }) => `${serviceName(service).replace(/^./, (first) => first.toLowerCase())} ${String(months)}`).join(', ');
   return [
     outside ? launch.outside : fill(network ? launch.program : launch.people), launch.running.replace('{running}', short(running)), launch.capacity.replace('{capacity}', clientsText(capacity)).replace('{unit}', dollars(unit)),
-    ...(services.length > 0 ? [launch.starts.replace('{services}', starts), launch.oversight.replace('{oversight}', dollars(oversight)), launch.study] : network ? [launch.plain] : []),
+    ...(services.length > 0 ? [launch.starts.replace('{services}', starts), launch.oversight.replace('{oversight}', dollars(oversight)), launch.study] : network ? [launch.plain] : []), ...(dealer ? [launch.capital] : []),
   ];
 }
 /** The fields of a launch's services: a term that a service gives its meaning is left out until that service is in the agreement. */
