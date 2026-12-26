@@ -56,8 +56,8 @@ Not lines: catalog 1, 2, 7, 8, 9, 14, 16 and 22 are the bank's existing books (`
 - Read models: `businesses`, `profitability`, `entityStatements` (a company's own statements), `shocks`, `industryBusinesses` (`industryCosts` is passed and takes the businesses in), `loanMarket`, `insurerCover`.
 - Previews: `previewAllocation` and the 20 of business orders (`previewBusiness`, `previewEntities`, `previewService`, `previewInsurer` and the rest).
 - So **seven read models are read by no screen**, and what the worker does have is `previewImpact(patch)`: it takes any patch, and answers a refused one with null and no reason.
-**Orders no screen gives:** `business`, `entityOrders`, `service`, `treasury`, `mortgage`, `servicing`, `sba`, `lease`, `securitization`, `swaps`, `syndications`, `underwriting`, `insurer`, `community`, `titleCompany`, `dataServices`, `allocation`, the four transfers, and `loanActions` with `title`: 22 in all.
-**What works already:** `submitDecisions` takes any `DecisionPatch`, so the host needs no change to send one.
+- **Orders no screen gives:** `business`, `entityOrders`, `service`, `treasury`, `mortgage`, `servicing`, `sba`, `lease`, `securitization`, `swaps`, `syndications`, `underwriting`, `insurer`, `community`, `titleCompany`, `dataServices`, `allocation`, the four transfers, and `loanActions` with `title`: 22 in all.
+- **What works already:** `submitDecisions` takes any `DecisionPatch`, so the host needs no change to send one.
 
 ## 3. Unit by unit
 Sizes: S is under half a sitting, M about one, L more than one. Tests: "browser" is `web/e2e`, "unit" is Vitest.
@@ -140,7 +140,7 @@ Each part fills B2's slot (launch terms), builds the family's panels and orders 
 - H1 (M): launch to first month to closing across sections; every route, refusal, mode, bulk edit, revert, approval and exit at least once; a worker that stops while an order is signed; a stale answer; export, reload and going on alike.
 - H2 (L): every new screen in both themes; dense ones in three densities; 1280 and 1440 wide; 200% text, reduced motion, focus return, chart tables, announcements; the list for the owner's reference screenshots. **Needs:** everything before it.
 
-**Order:** A1, A2, B1, B2, B3, C1, C2, D1, D2, E1 to E13, F1, F2, F3, G1, G2, H1, H2: 27 parts. E1 to E12 do not need one another. E5 or E10 first would test the frame on a small family.
+**Order:** A1, A2, B1, B2, B3, C1, C2, D1, D2, E1 to E13, F1, F2, F3, G1, G2, H1, H2: 29 parts. E1 to E12 do not need one another. E5 or E10 first would test the frame on a small family.
 
 ## 4. Shared pieces to build once in A
 | Piece | Reuse | New |
@@ -167,23 +167,19 @@ Do not copy from the Corporate screens the joined "A · B" strings or the arrows
 | A6 | A projection shows twelve months, its limits and what is conditional, and can be tried again | 9.P1, 19 §4.4 | browser |
 | B1 | Every line of the catalog is listed, open or closed, with its reasons; size is advice and locks nothing | 12 §1, 9.P1 | browser, unit over 60 lines |
 | B2 | Each route a line has can be signed, each it lacks says why | 12 §1, 9.P1 | browser by family |
-| B3 | Funding, staff, capacity and readiness stand apart | 9.P1 | browser |
-| B4 | Break-even is shown, also below the size advised | 9.P1 | browser |
-| B5 | Renew, restart, cancel, close and convert work from the business page | 12 §7, 9.P1 | browser |
-| B6 | One change can be made to several businesses at once | 26 §8, row 35 | browser |
-| C1 | An add-on shows its tree, needs, cost, months | 12 §5 | browser |
-| C2 | A partnership shows its share, expiry, result and what follows a withdrawal | 12 §1, 9.P1 | browser |
-| D1 | Each line shows what 12 §6 lists; rows add up to the statements | 12 §6, 20 §5 | browser, unit |
-| D2 | Health sorts by contribution and by trend | 12 §6, row 35 | browser |
-| D3 | A processor's charge to the bank stands apart from what clients pay | item 96 | browser |
+| B3 | Funding, staff, capacity and readiness stand apart; break-even is shown, also below the size advised | 9.P1 | browser |
+| B4 | Renew, restart, cancel, close and convert work from the business page | 12 §7, 9.P1 | browser |
+| B5 | One change can be made to several businesses at once | 26 §8, row 35 | browser |
+| C1 | An add-on shows its tree, needs, cost, months; a partnership shows its share, expiry, result and what follows a withdrawal | 12 §§1, 5, 9.P1 | browser |
+| D1 | Each line shows what 12 §6 lists; rows add up to the statements; health sorts by contribution and by trend | 12 §6, 20 §5, row 35 | browser, unit |
+| D2 | A processor's charge to the bank stands apart from what clients pay | item 96 | browser |
 | E1 | Each of the family parts: launch terms, orders, KPIs, closing | row 35, 12 §4 | one journey each |
 | E2 | The purchase guidance, money, suspension, and why a bank below well capitalized cannot lead | item 13 | browser |
 | E3 | A title the bank bought can be sold, and an unfilled order says why | item 25 | browser |
 | E4 | The insurer's screens: closing words, one instruction a month, money | item 44 | browser |
 | E5 | The signed order in the way of new title terms is named | item 79 | browser |
 | E6 | A contract dropped by a closing is told; a forecast's rows are read by month | item 91 | browser, unit |
-| E7 | The credit table adds up to its total with community loans in | item 56 | browser |
-| E8 | The act's screen shows the level set beside what is held | item 57 | browser |
+| E7 | The credit table adds up to its total with community loans in; the act's screen shows the level set beside what is held | items 56, 57 | browser |
 | F1 | Money that cannot come home says why, what waits, and what a stopped company needs | item 119 | browser |
 | F2 | Struck counties, aid and rebuilding to come, offices shut, who is down, which lines will ask for a restart | item 100 | browser |
 | F3 | Every risk-weighted item has a name | item 57 | unit |
@@ -195,35 +191,32 @@ Do not copy from the Corporate screens the joined "A · B" strings or the arrows
 | H2 | A write cut short, a stale reply, retry, export and reload | 9.P1 | browser |
 | H3 | Both themes, contrast, keyboard, focus return, chart tables, announcements, reduced motion, 200% text | 9.P1, 19 §8 | browser, looked at |
 | H4 | Changed screens are listed for the owner's reference images | CLAUDE §9.4 | STATUS |
-| H5 | The standard game's results do not move | CLAUDE §8.6 | the two pins |
-
-Item 120 (speed of a large group) is Stage 36's. The stage should still not add to a month or a forecast.
+| H5 | The standard game's results do not move, and nothing is added to a month or a forecast (the speed of a large group, item 120, is Stage 36's) | CLAUDE §§8.3, 8.6 | the two pins; the chain |
 
 ## 6. Questions for the owner
-1. **Taking back a signed order.** 26 §8 promises a revert until Continue, but the engine keeps a signed business order and refuses a second. *Recommended:* let the player withdraw this month's order before Continue. Why: row 35 asks for revert, and a slip now costs a month.
+1. **Taking back a signed order.** 26 §8 promises a revert until Continue, but the engine keeps a signed business order, and many lines refuse a second (company money, the insurer, the service desks). *Recommended:* let the player withdraw this month's order before Continue. Why: row 35 asks for revert, and a slip now costs a month.
 2. **Starting terms for a launch.** The engine asks the player to name the outside company and its price. *Recommended:* the screen proposes invented companies and reference terms from config, which the player may change inside the bounds. Why: an empty form cannot be answered.
 3. **Outside events the player must report.** Some orders state that a borrower defaulted or a client bank gave notice. *Recommended:* the screens offer only what the last close shows, filled in, and leave the rest to tests. Why: a player cannot know them, and typing one makes it happen.
 4. **How far ahead a launch is shown.** Twelve months end soon after a new business opens (six months, and reviews). *Recommended:* twelve months as 19 §6 asks, and five years on demand, as the branch planner does. Why: otherwise every launch looks like a loss.
 5. **Who decides a single business.** 26 §1 allows a mode for each business; today the staffing area resets them all. *Recommended:* show each business under Staffing on Delegation with its own mode, and add no area. Why: the orders carry a mode already, and a new area moves every style.
 6. **How much the browser must play.** Read to the letter, row 35 asks for every line by every route and mode. *Recommended:* each kind of thing once, and one whole journey for each family part; the engine's own tests keep the rest. Why: the full product is hundreds of journeys.
-7. **One commit or several.** The stage has some 27 parts. *Recommended:* three commits with their checks: A to D, E, F to H. Why: Stage 34 went so on your word, and a fault is found nearer to its cause.
+7. **One commit or several.** The stage has some 29 parts. *Recommended:* three commits with their checks: A to D, E, F to H. Why: Stage 34 went so on your word, and a fault is found nearer to its cause.
 
-Taken by default unless you object: money is put in words on the screen and the saved sentences are left alone; Business health is a sixth tab, since 19 §3 names five and row 35 names it too.
+Proposed defaults: money is put in words on the screen and the saved sentences are left alone; Business health is a sixth tab, since 19 §3 names five and row 35 names it too.
 
 ## 7. Risks
 | Risk | Rests on |
 |---|---|
 | Rewording a saved event moves the hash of games with businesses, and may break the code that reads the sentence back | `unsettled` in `sim/game/loop.ts`, `lifecycle.ts`; CLAUDE §8.6. Which recorded results hold such games was not checked |
-| Any new field kept in the state raises `SAVE_VERSION`; names and guidance in config may enter the save's identity | CLAUDE §8.6, §8.7. A change to `authority.json` may do so; not checked |
-| `businesses` is slow to read: 115 ms with one insurer (STATUS 46, not measured again). It clones the whole view and studies every profile, and each screen asks again at every change | `businessView`, `use-view.ts` |
+| Any new field kept in the state raises `SAVE_VERSION`; a change to `authority.json`, such as names, makes older saves unreadable. Keep names and guidance in a file of the screens' | CLAUDE §8.6; `saveIdentity` in `sim/save/identity.ts` digests all of `bankConfig`, `authority` with it and `ui/guidance.json` not |
+| `businesses` is slow to read: 115 ms with one insurer (STATUS 46, not measured again). It clones the whole view and studies every profile, and each screen asks again at every change. Signing a company's money plays a month ahead (not timed) | `businessView`, `use-view.ts`; `unsettled` |
 | Fixture data: without county markets the wealth, insurance, treasury and merchant desks have nobody to win. Use `markets: true` (three counties) | `web/e2e/support.ts`, `web/test/fixture-data.ts` |
 | Saves with a business at work must be made on the browser's own data. The engine's benches (`packages/sim/bin/every-line.ts`, `company-lines.ts`) build their own engines | `fixtureAssets` in `e2e/support.ts` against `test/macro-fixture.ts` |
 | Browser time: a line opens after six to twelve months, and a month waits for its save. Make saves with the engine, as `corporate-fixture.ts` does | `playMonth`; two browser shards on GitHub |
-| 27 parts share `labels.ts` (1,237 lines), `guidance.json`, `sections.ts` and `api.ts`: work in parallel will collide | build in order, or one owner for these four |
+| 29 parts share `labels.ts` (1,237 lines), `guidance.json`, `sections.ts` and `api.ts`: work in parallel will collide | build in order, or one owner for these four |
 | Bundle size: terms checked with the config's schemas pull config in, and a value import of the engine would add it whole | CLAUDE §8.7; `vite.config.ts` warns at 1,200 kB; 01 §8: 15 MB first load |
 | Screenshots are compared on the owner's machine alone. New rail and lists touch nearly every image: 106 are committed | CLAUDE §9.4, `playwright.config.ts` |
 | A forecast in the worker has no other banks, draws nothing and holds rivals still: a launch looks steadier than the game | `createForecastHost`, 9.34.87 |
-| Company orders are played a month ahead as they are signed, so signing is slower than other decisions | `unsettled`; not timed |
 | Long sentences in narrow columns and guidance of a page's length | `noted.ts`, 19 §1.4 (75 characters a line) |
 
 **Not checked:** how the screens look; the speed of `profitability`; whether each family accepts a mode of its own that differs from Staffing's in every case; whether the browser's market data has money in every fee pool; contrast of any new color.

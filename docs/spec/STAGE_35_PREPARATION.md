@@ -21,7 +21,7 @@ The last sentence answers the questions in part 6 of the inventory; leave it out
 4. Record a figure for the start: W13 on the base (only a change of the engine can move it), the size of the built app, and the time of `engine.businesses` with nine lines (item 46).
 
 ## One unit at a time
-The units are those of `run-phase.md`: A shared pieces, B catalog and active businesses, C add-ons and partnerships, D performance and health, E the desks by family, F Corporate, Risk and Plan, G Reports, exports, Home and Delegation, H journeys and accessibility. The inventory splits them into 27 parts (A1 to H2), each about one sitting, which are the “one unit at a time” of this page. In that order: everything after A stands on it. The parts of E do not need one another; a small one (E5 or E10) first tests the frame.
+The units are those of `run-phase.md`: A shared pieces, B catalog and active businesses, C add-ons and partnerships, D performance and health, E the desks by family, F Corporate, Risk and Plan, G Reports, exports, Home and Delegation, H journeys and accessibility. The inventory splits them into 29 parts (A1 to H2), each about one sitting, which are the “one unit at a time” of this page. In that order: everything after A stands on it. The parts of E do not need one another; a small one (E5 or E10) first tests the frame.
 
 For each unit:
 1. **One builder**, a fresh agent, with a brief of one page: the unit's rows of the checklist, the files to reuse, the lessons, what not to touch. No second unit is being built meanwhile.
