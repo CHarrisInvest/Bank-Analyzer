@@ -37,7 +37,7 @@ export function columnsOf(view: Pick<PerformanceView, 'cut' | 'coe' | 'rows' | '
     id, header, width, description, kind: 'number', value: (row) => row.figures[id], total: (shown) => (shown.length === rows.length ? totals[id] : NaN),
     format: (value) => (value === null ? missingText(id, totals) : Number.isNaN(value) ? words.missing.partial : text(Number(value))),
     title: (value) => (typeof value === 'number' && id !== 'price' ? formatPercent(value) : undefined),
-    render: (row) => <span>{row.figures[id] === null ? missingText(id, row.figures) : text(row.figures[id])}</span>,
+    render: (row) => <span className={styles.whole}>{row.figures[id] === null ? missingText(id, row.figures) : text(row.figures[id])}</span>,
     exportValue: (row) => row.figures[id] ?? missingText(id, row.figures),
   });
   return [
@@ -57,7 +57,7 @@ export function columnsOf(view: Pick<PerformanceView, 'cut' | 'coe' | 'rows' | '
     money('tax', 'Tax', 90, 'Its part of the income tax'),
     money('net', 'Net income', 102, words.how.net),
     money('capital', 'Capital', 82, 'The average over the months of the capital held for it'),
-    ratio('roe', 'ROE', 152, `Return on equity. ${words.how.roe}`, returnText),
+    ratio('roe', 'ROE', 166, `Return on equity. ${words.how.roe}`, returnText),
     ratio('raroc', 'RAROC', 118, `Return on risk-adjusted capital. ${words.how.raroc}`, returnText),
     ratio('spread', 'Against cost of equity', 175, coe === null ? words.missing.noCoe : words.how.spread.replace('{coe}', formatPercent(coe, { kind: 'ratio' })), (value) => returnText(value, pointsText)),
     money('averageBalance', 'Average balance', 130, words.how.averageBalance),

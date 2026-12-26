@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1269,
+  "sequence": 1270,
   "lock": {
     "id": "130ab93b2f18ab1f2b197e96e46d66fd035fe32b57210bdb3a0eebb4c19bdb4f",
     "started": "2026-12-26T06:13:20.031Z",
-    "heartbeat": "2026-12-26T14:24:39.269Z"
+    "heartbeat": "2026-12-26T14:28:55.156Z"
   },
   "base": "a6495dfd7da819d6c1111b7294f601475a7d0639",
-  "candidate": "9a65753076143952d4f253b5a55f361dfcfd76c6",
+  "candidate": "ce6de263836bcd44be9eee9e5ea0976f7cb6b4d4",
   "files": [
     {
       "path": "denovo/apps/web/e2e/active-businesses.spec.ts",
@@ -273,9 +273,9 @@
     {
       "path": "denovo/apps/web/src/screens/businesses/Performance.tsx",
       "mode": "100644",
-      "blob": "6144cbf5fccc1a07e87fd17667ebc2e0e510fd32",
-      "bytes": 19022,
-      "sha256": "3891bdbf18ccd09abb6ed5d2a73dc4a1496daf239c5b4a6c2036f04ff766bf13"
+      "blob": "5bd92bb98240665b8c92d1b1cffa7c998609df47",
+      "bytes": 19047,
+      "sha256": "0cf54896d27ea8ba2ba80417413ad902a2300f8414db27ec18bd881ccc847ecf"
     },
     {
       "path": "denovo/apps/web/src/screens/businesses/StartBusiness.tsx",
@@ -8236,8 +8236,8 @@
     "ciCheck": null,
     "nextAction": "Unit C2 built and read; the suite on GitHub runs for all units so far (A1 to C2 with the withdrawal and the bounds). C2's builder corrects the launch form's words on renewal. Build D1 (performance) from s35-brief-D1.md. The owner is asked about lines that cannot be renewed or started again"
   },
-  "parent": "835c008f49390a7f78184c3577f842d5075dfa59",
+  "parent": "2ed6cd6d1d4d9df18f4a7b56b37da48a57fc8a2a",
   "event": "save",
-  "nonce": "4fcafa00-04a8-4712-93ef-fc381f0de41c",
-  "recordedAt": "2026-12-26T14:24:39.269Z"
+  "nonce": "417c6425-2f48-4200-87a0-fd7eddf9495c",
+  "recordedAt": "2026-12-26T14:28:55.156Z"
 }
