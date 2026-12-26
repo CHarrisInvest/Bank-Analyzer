@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1337,
+  "sequence": 1338,
   "lock": {
     "id": "130ab93b2f18ab1f2b197e96e46d66fd035fe32b57210bdb3a0eebb4c19bdb4f",
     "started": "2026-12-26T06:13:20.031Z",
-    "heartbeat": "2026-12-26T20:01:02.069Z"
+    "heartbeat": "2026-12-26T20:07:16.453Z"
   },
   "base": "ee5d21300c7d468210b0f7e24fd8757e2674c3f3",
   "candidate": "24cf46573005fc2c31b66f14e4c217444d5c16d5",
@@ -6803,6 +6803,13 @@
       "sha256": "5dfe9ecea731c21b14bc6cfbb5e261676c09c2fef38358f96be770717bdd0914"
     },
     {
+      "path": "s35-E13-handoff.md",
+      "mode": "100644",
+      "blob": "0ef6a705db700b6e30b275ec2d1a97aa77515bb9",
+      "bytes": 4996,
+      "sha256": "393d24221946f54a4053753b70ef2a3bd4f4a100cee24124ced3cf07c3ff2aad"
+    },
+    {
       "path": "s35-E2-handoff.md",
       "mode": "100644",
       "blob": "a81a13d6f7e1ffb0b5d6a74f995b6ff548b14e98",
@@ -7614,7 +7621,8 @@
       "26 December 2026, coordinator: round 2 is in (tree cfdcf86a). The pay-in form stays: the sum is found by playing the company forward on a copy, with a twentieth of a month's cost over it; the first capital is proposed at the most the board takes now; a company still open that cannot pay its bills has the same form. An approved purchase is told as what it is. W13 stands from tree abe31b3b: since then the engine's one change outside read models lets a forecast stop once its asker has seen enough, which no month or existing forecast uses.",
       "26 December 2026, coordinator: parts A to D of Stage 35 (units A1 to D2) pass as a whole: both reviews, two correction rounds, the last word, the whole chain on the reviewed code, W13. Only the records in docs/spec and denovo/README.md are added to the reviewed tree. Commit 1 of 3 (9.35.7).",
       "26 December 2026, coordinator: a gap found in the plan of three commits (9.35.7). `publish` was used for the first; from then on the tool saves the record and evidence but no source except a receipt in STATUS, and `reconcile` refuses a record that is past its publication. So: the main tree stays clean at ee5d2130; parts E to H are joined in a copy (side/join-E), each joined version pushed to the temporary checks branch as its safe copy; work between joins goes into evidence as text (gzip, base64). The tool is not changed without the owner's word, which is asked for.",
-      "26 December 2026, owner (\"proceed as recommended\"): one condition of `reconcile` in the recovery tool may be changed, with its test, in the stage's last commit, so that the record can take in the second and third commits. Nothing else in the tool changes; until then it stays as it is."
+      "26 December 2026, owner (\"proceed as recommended\"): one condition of `reconcile` in the recovery tool may be changed, with its test, in the stage's last commit, so that the record can take in the second and third commits. Nothing else in the tool changes; until then it stays as it is.",
+      "26 December 2026, owner asked whether more of part E could go to the first extra session: E6 (leasing, securitization) and E9 (swaps, syndications, loan market) move from the coordinator's own list to lane A (session_01LWh2jNENPYBQXxu7S7Joat), after E5. Here: E13, then E11. Lane B: E12."
     ],
     "assumptions": [],
     "reviewFindings": [
@@ -7645,8 +7653,8 @@
     "ciCheck": null,
     "nextAction": "Parts E: join each unit in side/join-E (tools/join.py), suite on the temporary branch, findings back to the lane; E13 is built in side/e13. The latest joined source is on claude/funny-einstein-vbkfg4 (the tree named in .github/suite/tree.txt). Lanes: claude/s35-lane-a (E5 next), claude/s35-lane-b (E4 next). Commits 2 and 3 go to phase-9 by an ordinary push; the record then needs the owner's word for one change of the tool"
   },
-  "parent": "1deb42bcaafb4fa9afea061f44b5ebe786fdc03c",
+  "parent": "7142f2463f45679b1ac0847e9a4f9a96bfabcbdc",
   "event": "save",
-  "nonce": "73c7c9c7-4b92-49cd-acbe-3ad44a64e62c",
-  "recordedAt": "2026-12-26T20:01:02.069Z"
+  "nonce": "0d92835e-300f-4c2d-86fb-be96f272465d",
+  "recordedAt": "2026-12-26T20:07:16.453Z"
 }
