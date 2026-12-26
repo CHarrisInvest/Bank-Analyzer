@@ -771,4 +771,5 @@ export type { AddonStep, AddonTrees, StepBond, StepKind, StepState, TreeId } fro
 export { BUSINESS_ACTS, DESK_CONTROLS, type BusinessAct, type ChangedLine, type ChangedTerm, type CommonTerms, type DeskControl, type DeskTerms, type LineResult, type OpenAct, type OrdersOpen, type TermsChange, type TermsPlan } from './businesses/desk-terms';
 export type { LineHeld, RefusedReview, Refusal } from './businesses/line-history';
 export type { Restart, Stand } from './businesses/restart';
+export type { PayIn } from './businesses/pay-in';
 export type { CountyPool } from './businesses/demand';
