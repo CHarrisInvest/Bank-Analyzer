@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1247,
+  "sequence": 1248,
   "lock": {
     "id": "130ab93b2f18ab1f2b197e96e46d66fd035fe32b57210bdb3a0eebb4c19bdb4f",
     "started": "2026-12-26T06:13:20.031Z",
-    "heartbeat": "2026-12-26T12:59:32.903Z"
+    "heartbeat": "2026-12-26T13:03:50.649Z"
   },
   "base": "a6495dfd7da819d6c1111b7294f601475a7d0639",
-  "candidate": "b0d99442e95d917786229c1f62550fc5ce450986",
+  "candidate": "50ff48219c4ff28668061cb211ca7abf8eda4e35",
   "files": [
     {
       "path": "denovo/apps/web/e2e/active-businesses.spec.ts",
@@ -17,6 +17,13 @@
       "blob": "ed70484259f2622285aa3fb8545f0a52a20e80ce",
       "bytes": 19838,
       "sha256": "21e1f59876dbbffc76466317db04b5903e485a6494bc9449bb6bc96297463cbe"
+    },
+    {
+      "path": "denovo/apps/web/e2e/add-ons.spec.ts",
+      "mode": "100644",
+      "blob": "c65d3d0a6083966f0cea937454970e1c435398e8",
+      "bytes": 7831,
+      "sha256": "0a4c07b4fe6c1b27201d7484f27e1dbfe5974a886440ae001cec5a50c70cd341"
     },
     {
       "path": "denovo/apps/web/e2e/business-saves.ts",
@@ -28,9 +35,16 @@
     {
       "path": "denovo/apps/web/e2e/businesses.spec.ts",
       "mode": "100644",
-      "blob": "e4815525843fae2c5490ce8a3bdd785330d62eee",
-      "bytes": 19764,
-      "sha256": "5aadbee6a333f28d385bceb516bfaaa885d9d91adb978dafae07e94653efd52a"
+      "blob": "7570c98de650136d1c657e213465577035f67b1c",
+      "bytes": 19786,
+      "sha256": "c74e6290142a2ae3108e49627d6cd39a99b0ae2949b96d647200b2112a8a253f"
+    },
+    {
+      "path": "denovo/apps/web/e2e/c1look.spec.ts",
+      "mode": "100644",
+      "blob": "59ab9462ed85ee7da56fda4cab0fa4b45dcd49f9",
+      "bytes": 1096,
+      "sha256": "b595906dc1840ac9bde04f0e6082f1bcdd39c51d822f63ccef16d507fd374f31"
     },
     {
       "path": "denovo/apps/web/e2e/game.spec.ts",
@@ -364,16 +378,16 @@
     {
       "path": "denovo/apps/web/test/business-games.test.ts",
       "mode": "100644",
-      "blob": "b14512ab8d1e8c5f56c139251a7d9b082c1771e3",
-      "bytes": 6237,
-      "sha256": "195eb2ad9b10fdf4165401854e7155abae3c9bd63ab9b499af5efd13ccc9e71f"
+      "blob": "c79acdc889ee8820a5c316bd0b0f9d91606bf2a0",
+      "bytes": 6280,
+      "sha256": "f4224ca672b3cf94cbef57d121f4054a973e6728841f5299eb60d550977173e8"
     },
     {
       "path": "denovo/apps/web/test/business-games.ts",
       "mode": "100644",
-      "blob": "481ae821ad959e8c158e0bd6a96e1a015b8e66c9",
-      "bytes": 6317,
-      "sha256": "26bf5ef621a75974518b05051abfc34a2ac1b2783483826d22795978fc21e1ed"
+      "blob": "27e0f76046a01338cb2afd767c5e5bf67587fbc0",
+      "bytes": 6851,
+      "sha256": "1fc14b4803e7c60299315bb2ae9bb0c9569773efba96b6fe320aa8fdadcae975"
     },
     {
       "path": "denovo/apps/web/test/business-news.test.ts",
@@ -7462,6 +7476,13 @@
       "sha256": "a52f8c282eace11b3aa7a7bf8632bee948609ce9a0b87ebba81f2ba5d0701484"
     },
     {
+      "path": "s35-bounds-suite.txt",
+      "mode": "100644",
+      "blob": "109f8c05f2a999b0b5f7fd0e84fde39b7f73147a",
+      "bytes": 2632,
+      "sha256": "8381f8d0fea3e417c64f068e848b908a4bc6c5ad3bf56c1c287c95e5e88f3c22"
+    },
+    {
       "path": "s35-brief-A1.md",
       "mode": "100644",
       "blob": "9f47a92a2890bcc3bbd260cd7a0b445c4617a6a3",
@@ -7884,6 +7905,13 @@
         "result": "passed",
         "exit": 0,
         "evidence": "s35-B3-suite.txt"
+      },
+      {
+        "id": "s35-suite-bounds",
+        "command": "The suite on GitHub, run 51950701388, B3 with the bounds of the launch form (tree b3951260)",
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s35-bounds-suite.txt"
       }
     ],
     "decisions": [
@@ -7914,8 +7942,8 @@
     "ciCheck": null,
     "nextAction": "C1 is being built in the main tree, where the bounds of the launch form have landed (joined with B3; tree b3951260 is on GitHub for its checks). Side copy review-b2a: the withdrawal's builder mends the review's findings and builds course A; then land it, recheck by the reviewer"
   },
-  "parent": "cb431ebec3100cd15ece6ce7f794815ef86fe6ea",
+  "parent": "dcb7790dfc006884cb10dfe95445735a46fb3650",
   "event": "save",
-  "nonce": "2d1a8348-02f3-4b37-b465-e7b0773246c2",
-  "recordedAt": "2026-12-26T12:59:32.903Z"
+  "nonce": "dfb625b1-9f06-4a1c-b77a-b69e2926906c",
+  "recordedAt": "2026-12-26T13:03:50.649Z"
 }

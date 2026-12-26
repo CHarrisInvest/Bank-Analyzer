@@ -60,7 +60,16 @@ export const BUSINESS_GAMES = {
     b.play(s, 6);
     return { engine: b.engine, game: s };
   },
-  /** The same group, its settlement company stopped: its terms were changed to go without a review. */
+  /** A bank that sends merchants to a card processor, on terms it could now change for the processor's next step. */
+  referring: (assets) => {
+    const b = companyBench(bankConfig, true, assets);
+    const s = b.opening();
+    const [merchants = 0] = b.authorize(s, { id: 'merchant', terms: need(b.engine.launchProposal(s, 'merchant', 'partner')).terms, capital: 0 });
+    b.sign(s, b.batch(s, [merchants, 'commit', exposure(b.caseOf(s, merchants).terms.route)]));
+    b.play(s, 2);
+    return { engine: b.engine, game: s };
+  },
+  /** The group again, its settlement company stopped: its terms were changed to go without a review. */
   suspended: (assets) => {
     const { b, s } = stopped(assets);
     return { engine: b.engine, game: s };
