@@ -291,8 +291,8 @@ describe('golden hashes, with an economy', () => {
   // Verify both earlier bodies, including every ledger period, alongside the new layout.
   // 2026-12-26, Stage 34, repairs 1 and 2 (the reserve on loans one payment behind, all the interest a borrower owes; the owner, 25 December 2026):
   // the game's results change, so every hash below is set again. Each older body is now the repaired game with that stage's columns taken off: it still
-  // shows that the stage added only what it says. That those bodies are the ones earlier stages shipped is proved up to Stage 33's commit, where all of
-  // them pass. The game was 885125328318501d and 9a2acb4835fd29df (repair 1 alone: 8103c46bd4c89c1c and 2dc275c08164cd4b).
+  // shows that the stage added only what it says. That those bodies are the ones earlier stages shipped is proved up to Stage 33's commit, ff190407,
+  // where all of them pass. Stage 34's records keep every hash as it was there, after each repair, and as it is (golden-on-stage-33.json). The game was 885125328318501d and 9a2acb4835fd29df (repair 1 alone: 8103c46bd4c89c1c and 2dc275c08164cd4b).
   it('reproduces the same state from the same seed and decisions at 24 and 120 months', () => {
     const state = engine.newGame(setup({ seed: 'GOLDEN-2' }));
     engine.submitDecisions(state, { loanPricingLevel: { ci_term: 2 }, cblrElected: true });

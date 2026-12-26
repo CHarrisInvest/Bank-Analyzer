@@ -80,6 +80,7 @@ Each with its date in the evidence on `phase-9-checkpoints` (`owner-*.md`), and 
 - One full review a stage; early reviews only for money, capital and saves; two correction rounds; rechecks limited to the fixes.
 - The builder who wrote it mends it, everything in one batch, under 30 minutes, with word at 45.
 - The full suite, long play, deliberate errors and the final chain on GitHub; speed here.
+- Once the chain has passed, a change of tests or records alone does not run it again: every unit test, types, lint and the new deliberate errors do, on the final version, after a script has shown that nothing else changed. Anything else that changed runs the whole chain (the owner, 25 December 2026; 9.33.48).
 - Stages may overlap and several may be built at once; further sessions and GitHub are used where they help, with quality and integrity kept.
 - No figure is adjusted after its result is seen. A fixed check that fails goes to the owner.
 - Records are checked by script and do not fail a review; a result the checklist asks for does.

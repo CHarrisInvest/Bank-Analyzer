@@ -119,6 +119,8 @@ By reading, all of these read the stored position, so all follow: prompt correct
 | `owned-company-bills.test.ts`; `desk-orders.test.ts`, the swaps office of ten years (set again later, below) | A row may stand below nothing |
 | `shocks-parts.test.ts`, "one kept by itself…" | No rule: it moves a loan's stage by hand and must move what it has missed too. **Please confirm** |
 
+**Joined with Stage 33 as committed (ff190407)**, by a merge, 26 Dec 2026. Against it `denovo/` differs by this part alone, and `docs/` not at all. All 16 `shocks-*` files and `insurer-catastrophe` pass with the repairs; no figure of theirs moves. There is no folder of fixtures in `packages/sim/test`, so `probes/golden-on-stage-33.json` is for the coordinator to keep with Stage 34's records; the comments in the two test files name it.
+
 ### Older results set again on Stage 33 (the owner's word in chat, 25 Dec 2026)
 The 15 files that hold an older result, as Stage 33 leaves them, were run with every assertion on four trees: Stage 33 (all 271 tests pass), with repair 1, with repairs 1 and 2, and with all of it. **Repairs 1 and 2 move every figure. Repairs 3 and 4 and the corrections move none, but the ten-year swaps office (repair 4). Nothing moves for another reason**, so nothing is left alone but the long games below. Each figure has a dated comment with Stage 33's as the old one and repair 1's alone. No assertion is weakened or dropped.
 
