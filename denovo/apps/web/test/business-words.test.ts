@@ -135,7 +135,9 @@ describe('the month’s change list', () => {
     expect(missing).toEqual([]);
   });
 
-  it.each(CHANGES.map((change) => [change[0], change] as const))('reads in plain words: %s', (_, [control, to, from]) => {
+  // A second example of the same control is told apart by its number.
+  const example = (at: number) => CHANGES.slice(0, at + 1).filter(([control]) => control === CHANGES[at]?.[0]).length;
+  it.each(CHANGES.map((change, at) => [example(at) > 1 ? `${change[0]}, example ${example(at)}` : change[0], change] as const))('reads in plain words: %s', (_, [control, to, from]) => {
     const { what, from: was, to: now, takeOver } = line(control, to, from);
     for (const text of [what, now, ...(was === null ? [] : [was])]) readable(text);
     expect(what).not.toContain('Another line of business');

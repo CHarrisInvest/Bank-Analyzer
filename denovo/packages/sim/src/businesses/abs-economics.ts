@@ -6,7 +6,10 @@ export interface Resources {cash:number;capital:number;setup:number;shared:numbe
 // A conditional installation: one issue annually from freshly purchased
 // eligible principal. Gross cash is required BEFORE settlement. No assumed
 // tax benefit, leverage, automatic repeat order or reinvestment of FTP.
-export function economics(q:Rules,kind:PoolClass,coupon:number,stress:number,r:Resources){
+// `share`: what the bank keeps of a gain where a partner arranges the sale,
+// paid in cash as the desk's month pays it. A loss is the bank's alone.
+// `paths`: whether the ramps are followed too, which are most of the work.
+export function economics(q:Rules,kind:PoolClass,coupon:number,stress:number,r:Resources,{share=1,paths=true}:{share?:number;paths?:boolean}={}){
  const a=q.study,market={base:a.base,stress,noise:0};
  const physical=a.seats*q.capacity;
 
@@ -18,6 +21,7 @@ export function economics(q:Rules,kind:PoolClass,coupon:number,stress:number,r:R
    bid:q.demand,trustee:'study',rating:'A',servicing:'released'};
   return originate(q,t,order,market);
  }
+ const cut=(gain:number)=>round(Math.max(0,gain)*(1-share));
  const fixed=(amount:number,live:number)=>q.fixed+q.specialist*Math.max(1,Math.ceil(amount/q.capacity))+q.review+
   live*q.monitor+(live>Math.ceil(amount/q.capacity)?q.step:0)+r.shared;
  // Only current eligible stock is demonstrated. Size the first trade
@@ -41,7 +45,7 @@ export function economics(q:Rules,kind:PoolClass,coupon:number,stress:number,r:R
   if(!amount)return {amount,net:-12*fixed(0,0),reason:'No pool'};
   const z=pricing(amount);
   if(z.reason)return {amount,net:-12*fixed(amount,0)-q.legal-q.rating,reason:z.reason,quote:z.quote,proceeds:0};
-  let p=z.pool,net=z.gain-z.cost,months=0,cash=z.proceeds-amount-z.cost,ftp=0;
+  let p=z.pool,net=z.gain-z.cost-cut(z.gain),months=0,cash=z.proceeds-amount-z.cost-cut(z.gain),ftp=0;
   while(p.stock+p.due){
    const cost=round(exposure(p).value*a.base/12),f=waterfall(q,p,market);
    net+=f.change+f.earned-cost;cash+=f.held+f.earned;ftp+=cost;
@@ -84,7 +88,7 @@ export function economics(q:Rules,kind:PoolClass,coupon:number,stress:number,r:R
     peak=Math.max(peak,amount+z.cost-cash);
     required=Math.max(required,round(a.capital*(amount+live.reduce((n,p)=>n+exposure(p).rwa,0)))-Math.min(net,0));
     if(z.reason){firstGap??=m;cash-=q.legal+q.rating;net-=q.legal+q.rating;}
-    else {cash+=z.proceeds-amount-z.cost;net+=z.gain-z.cost;live.push(z.pool);}
+    else {cash+=z.proceeds-amount-z.cost-cut(z.gain);net+=z.gain-z.cost-cut(z.gain);live.push(z.pool);}
    }
    required=Math.max(required,round(a.capital*live.reduce((n,p)=>n+exposure(p).rwa,0))-Math.min(net,0));
    peak=Math.max(peak,-cash);trough=Math.min(trough,net);
@@ -101,6 +105,6 @@ export function economics(q:Rules,kind:PoolClass,coupon:number,stress:number,r:R
  return {kind,coupon,stress,physical,resources:r,binding,fundable:size,attempt:point(size),attainable,attainablePoint:point(attainable),best,crossings,
   // Retain the original ordinary high-coupon targets for a fixed-size comparison
   // even when the corrected optimal size falls to zero.
-  comparison:coupon===a.coupon[2]&&stress===1?a.ramp.map(m=>ramp(m,physical)):[],
-  points,ramps:a.ramp.flatMap(m=>[size,best.amount].map(v=>ramp(m,v)))};
+  comparison:paths&&coupon===a.coupon[2]&&stress===1?a.ramp.map(m=>ramp(m,physical)):[],
+  points,ramps:(paths?a.ramp:[]).flatMap(m=>[size,best.amount].map(v=>ramp(m,v)))};
 }

@@ -356,6 +356,10 @@ export interface EngineApi {
   briefing():ReturnType<typeof briefing>;
   /** Businesses: the catalog of lines and every business of the bank and its group. Money in cents. Slow, and copied whole to the screen: a screen asks once. */
   businesses(): ReturnType<Engine['businesses']>;
+  /** The catalog of lines: whether the bank could sign for each now and why not, and each way into it with its cost, its reviews and its months. Money in cents. */
+  businessCatalog(): ReturnType<Engine['businessCatalog']>;
+  /** What each way into one line must reach to cover its costs, on the terms the game proposes. Money in cents. */
+  businessStudies(line: string): ReturnType<Engine['businessStudies']>;
   /** What each line, company, product or segment earned over a span of closed months, common costs shared out. Money in cents. */
   profitability(request?: Parameters<Engine['profitability']>[1]): ReturnType<Engine['profitability']>;
   /** One company's own statements, by its number in the group (3 and on; 1 is the bank, 2 its parent), from the month it was formed. Money in cents. */

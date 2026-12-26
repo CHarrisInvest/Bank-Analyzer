@@ -757,3 +757,6 @@ export { indications, investmentGrade, gradeAt, notch, scorecard, type Inputs as
 export { industrySummary as industryRatings, publishedRatings } from './industry/ratings';
 export type { BusinessCase, BusinessCommand, BusinessTerms } from '@denovo/config';
 export { businessImpact, type BusinessImpact, type LineAhead, type LineEffect } from './businesses/impact';
+export type { CatalogLine, CatalogReview, CatalogWay, LineCatalog } from './businesses/line-catalog';
+export { MEASURES, type Measure, type Reach, type Volume, type WayStudy } from './businesses/line-studies';
+export { proposedTerms, type ProposedTerms } from './businesses/proposed-terms';

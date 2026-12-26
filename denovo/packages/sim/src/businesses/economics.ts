@@ -16,7 +16,7 @@ import {liveTrust, trustQuote} from './trust-economics';
 import {assumptions,issueCurves} from './issuing-economics';
 import {cardCurves} from './card-economics';
 import {liveTreasuryCurves} from './treasury-economics';
-import { serviceRoutes, type AuthorityProfile } from '@denovo/config';
+import { serviceRoutes, type AuthorityProfile, type TrustModule } from '@denovo/config';
 import { rolePay, wageIndexes } from '../game/staffing';
 import { totalAssets } from '../bank/measures';
 import type { MarketModel } from '../markets/model';
@@ -288,7 +288,7 @@ export function deskEconomics(c: Catalog, s: GameState, d: Desk, sensitivity?:'r
 // profile actually offers. No payroll is booked from a minimum-team quote.
 /** The slowest of the catalog's studies, and the same for three of its lines until rates, prices or pay move. */
 const keptPrograms=(config:BankConfig,model:Model,quote:ProgramQuote)=>kept(config,'programs',[model,quote],()=>programCurves(config,model,quote));
-export function templateQuote(c: Catalog, s: GameState, p: AuthorityProfile, markets: MarketModel | null) {
+export function templateQuote(c: Catalog, s: GameState, p: Pick<AuthorityProfile, 'id' | 'modes'>, markets: MarketModel | null, /** The services of a trust department beside personal trusts. */ modules?: TrustModule[]) {
   const pool = serviceRoutes[p.id];
   if (!pool) return null;
   const cfg = c.config.service,
@@ -333,7 +333,7 @@ export function templateQuote(c: Catalog, s: GameState, p: AuthorityProfile, mar
       }):pool==='ndfi'?ndfiCurves(c.config,model,{...c.config.ndfi,segment:'fund',limit:(c.config.material.sizes.ndfi_fund_finance?.median??0)*100,months:c.config.profit.paybackMonths,
         growth:cfg.defaults.growth,utilization:cfg.defaults.utilization,sofr:s.rates.sofr,ftp:closingMatch(c,s).overnight}):pool==='abl'?ablCurves(c.config,model,{...c.config.abl,limit:(c.config.material.sizes.abl?.median??0)*100,months:c.config.profit.paybackMonths,
         growth:cfg.defaults.growth,utilization:cfg.defaults.utilization,sofr:s.rates.sofr,ftp:closingMatch(c,s).overnight}):pool==='warehouse'?warehouseCurves(c.config,model,{limit:c.config.warehouse.limit,advance:c.config.warehouse.advance,
-        sofr:s.rates.sofr,ftp:closingMatch(c,s).overnight,months:c.config.warehouse.term,growth:cfg.defaults.growth,utilization:cfg.defaults.utilization}):pool==='correspondent'?interbankCurves(c.config,model,{funds:s.rates.fedFunds,ftp:closingMatch(c,s).overnight,deposit:c.config.correspondent.deposit,placement:c.config.correspondent.placement,commitment:c.config.correspondent.line,usage:c.config.correspondent.usage,fee:1,months:c.config.profit.paybackMonths,pace:c.config.correspondent.contacts/(1+cfg.outsideWeight)}):p.id==='brokerDealer'?dealerQuote(c.config,model):pool==='insurance'?insuranceCurves(c.config,model):pool==='wealth'&&p.id!=='trust'?wealthCurves(c.config,model):p.id==='trust'?trustQuote(c.config,model):p.id==='ownCards'?issueCurves(c,model):pool==='cards'?cardCurves(c.config,model):curves(c.config, pool, model)).map((x) => ({
+        sofr:s.rates.sofr,ftp:closingMatch(c,s).overnight,months:c.config.warehouse.term,growth:cfg.defaults.growth,utilization:cfg.defaults.utilization}):pool==='correspondent'?interbankCurves(c.config,model,{funds:s.rates.fedFunds,ftp:closingMatch(c,s).overnight,deposit:c.config.correspondent.deposit,placement:c.config.correspondent.placement,commitment:c.config.correspondent.line,usage:c.config.correspondent.usage,fee:1,months:c.config.profit.paybackMonths,pace:c.config.correspondent.contacts/(1+cfg.outsideWeight)}):p.id==='brokerDealer'?dealerQuote(c.config,model):pool==='insurance'?insuranceCurves(c.config,model):pool==='wealth'&&p.id!=='trust'?wealthCurves(c.config,model):p.id==='trust'?trustQuote(c.config,model,modules):p.id==='ownCards'?issueCurves(c,model):pool==='cards'?cardCurves(c.config,model):curves(c.config, pool, model)).map((x) => ({
         ...x,
         cases: x.cases.map(({ volume, pretax }) => ({ volume, pretax })),
       })),

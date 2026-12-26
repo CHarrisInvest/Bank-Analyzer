@@ -93,8 +93,9 @@ export function trustCurves(c: BankConfig, m: Model, b: Basis) {
     }),
   );
 }
-export function trustQuote(c: BankConfig, m: Model) {
-  return trustCurves(c, m, basis(c));
+/** `modules`: the services the department offers beside personal trusts. */
+export function trustQuote(c: BankConfig, m: Model, modules: TrustModule[] = []) {
+  return trustCurves(c, m, { ...basis(c), modules });
 }
 
 // The independent W8 quote above has no installed book. Live sensitivities

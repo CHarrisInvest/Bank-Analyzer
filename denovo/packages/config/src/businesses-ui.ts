@@ -7,6 +7,8 @@ const sentence = z.string().min(1);
 const named = z.strictObject({ name: sentence, says: sentence });
 /** Each word the engine gives as a reason, once, with what the player reads in its place. */
 const translation = z.strictObject({ code: sentence, says: sentence });
+/** The same of what stops a launch: the way to mend it, and the page of the game where that is done, if there is one. */
+const mendable = translation.extend({ mend: sentence.optional(), to: z.string().regex(/^\/play\/[a-z-]+\/[a-z-]+$/).optional() });
 const once = (rows: readonly { readonly code: string }[]) => new Set(rows.map((row) => row.code)).size === rows.length;
 const TWICE = 'A word is explained twice';
 
@@ -37,9 +39,11 @@ export const businessesUiSchema = versioned(1, {
   /** The same of a date that has gone by. */
   past: z.record(z.enum(['license', 'agreement']), sentence),
   pending: z.record(pending.unwrap(), sentence),
-  bars: z.array(translation).min(1).refine(once, TWICE),
+  bars: z.array(mendable).min(1).refine(once, TWICE),
   /** For a line that waits for another, whose name takes the place of `{line}`. */
   needsLine: sentence.includes('{line}'),
+  /** The way to mend that. */
+  mendsLine: sentence,
   unknownBar: sentence,
   /**
    * Why a business took nothing new in the month last closed, and which of its answers that is about: the people it lacks,
@@ -52,7 +56,7 @@ export const businessesUiSchema = versioned(1, {
   /** What a projection of a business leaves out. */
   projection: sentence,
   /** Why the engine refuses an order of a business, where it says so in a word of its own (beside `bars`). */
-  refusals: z.array(translation).min(1).refine(once, TWICE),
+  refusals: z.array(mendable).min(1).refine(once, TWICE),
   /** What the engine writes of a business as it happens, where the sentence is always the same: a saved sentence is never reworded, and is put in these words on the screen. */
   events: z.array(translation).min(1).refine(once, TWICE),
   /** What a line of the month's change list is about, by the part of its control after "business.", where that is no line of the catalog. */

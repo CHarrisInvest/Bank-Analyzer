@@ -44,14 +44,20 @@ const WAYS = {
   multiple: (value: number) => `${plain(value, 2)} times`,
 } as const;
 
+/** The figure of a config at a path ("authority.newMonths"), or nothing where there is none. */
+export function figureAt(config: BankConfig, path: string): number | undefined {
+  const value = path.split('.').reduce<unknown>((at, key) => (at !== null && typeof at === 'object' && Object.hasOwn(at, key) ? (at as Record<string, unknown>)[key] : undefined), config);
+  return typeof value === 'number' && Number.isFinite(value) ? value : undefined;
+}
+
 const PLACEHOLDER = /\{([^{}]*)\}/g;
 
 /** A text with each figure it stands for written in. Throws where a placeholder names no way of writing or no figure of the config. */
 export function fillText(text: string, config: BankConfig): string {
   const filled = text.replace(PLACEHOLDER, (all, inside: string) => {
     const [way = '', path = ''] = inside.split(':');
-    const value = path.split('.').reduce<unknown>((at, key) => (at !== null && typeof at === 'object' && Object.hasOwn(at, key) ? (at as Record<string, unknown>)[key] : undefined), config);
-    if (!Object.hasOwn(WAYS, way) || typeof value !== 'number' || !Number.isFinite(value)) throw new RangeError(`${all} is no figure of the config`);
+    const value = figureAt(config, path);
+    if (!Object.hasOwn(WAYS, way) || value === undefined) throw new RangeError(`${all} is no figure of the config`);
     return WAYS[way as keyof typeof WAYS](value);
   });
   if (/[{}]/.test(filled)) throw new RangeError(`a placeholder is not closed: ${text}`);

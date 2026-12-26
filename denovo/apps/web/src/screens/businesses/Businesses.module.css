@@ -11,7 +11,7 @@
 }
 
 .catalog .name {
-  width: 46%;
+  width: 48%;
 }
 
 .catalog tbody th {
@@ -90,5 +90,134 @@
 @container (max-width: 60em) {
   .columns {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* The list of lines, and the line chosen in full beside it. */
+.beside {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 4fr);
+  gap: var(--space-6);
+  align-items: start;
+}
+
+/* It keeps its place while the list runs on, and scrolls by itself where it is longer than the window. */
+.chosen {
+  position: sticky;
+  top: 0;
+  min-width: 0;
+  max-height: calc(100dvh - 12rem);
+  overflow: auto;
+}
+
+.finder {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-4) var(--space-5);
+  padding: var(--space-4) var(--pad-x) var(--space-5);
+  border-bottom: 1px solid var(--rule);
+}
+
+.count {
+  margin-left: auto;
+  color: var(--ink-muted);
+}
+
+.choose {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--brass);
+  font: inherit;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+
+.catalog .open {
+  width: 5.5em;
+}
+
+.block {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.caption {
+  padding: 0 0 var(--space-3);
+  font-weight: 600;
+  text-align: left;
+}
+
+.stops {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding-left: 1.2em;
+}
+
+.mend {
+  color: var(--ink-muted);
+}
+
+/* The ways side by side: a column for each, its figures one under the other. */
+.ways {
+  table-layout: fixed;
+}
+
+.ways thead th,
+.ways tbody th[scope='row'],
+.ways td.way {
+  padding-top: var(--space-3);
+  padding-bottom: var(--space-3);
+  white-space: normal;
+  vertical-align: top;
+}
+
+.said {
+  display: block;
+}
+
+.said + .said {
+  color: var(--ink-muted);
+}
+
+/* What the figures of the rows under it are counted in. */
+.ways tbody .measured {
+  color: var(--ink-muted);
+  font-weight: 400;
+}
+
+.likes {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+}
+
+.likes dt {
+  font-weight: 500;
+}
+
+.likes dd {
+  margin: 0;
+  color: var(--ink-muted);
+}
+
+.books th {
+  white-space: normal;
+}
+
+/* On a narrow screen, or with large text, the line chosen stands over the list. */
+@container (max-width: 60em) {
+  .beside {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .chosen {
+    position: static;
+    order: -1;
+    max-height: none;
   }
 }

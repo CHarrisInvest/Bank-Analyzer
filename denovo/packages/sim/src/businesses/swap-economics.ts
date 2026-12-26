@@ -4,7 +4,8 @@ import type {MarketRates} from '../bank/market-rates';
 import {roundHalfAway as round} from '../core/money';
 
 export interface Resources {assets:number;cash:number;capital:number;shared:number;setup:number;eligible:number}
-export interface Quote {staff:number;ticket:number;fee:number;ask:number;stress:number}
+/** `share`: what the bank keeps of its fee where a partner brings the swaps, as the desk's month divides it (`execute`). The bank's own desk leaves it out. */
+export interface Quote {staff:number;ticket:number;fee:number;ask:number;stress:number;share?:number}
 
 // The quote is the same strike on both confirmations. On the frozen curve
 // the running ask changes VM, CVA and carry. It isn't a second execution fee.
@@ -40,7 +41,7 @@ export function study(c:Catalog,r:Resources,x:Quote,rates:MarketRates){
  const base=q.platform+q.review+x.staff*q.staff+r.shared;
  const {fixed:fixedRate,schedule}=confirmation(c,rates,x);
  const execution=round(x.ticket*q.execution)+q.documents;
- const gross=round(x.ticket*x.fee)-execution;
+ const fee=round(x.ticket*x.fee),gross=fee-round(fee*(1-(x.share??1)))-execution;
  const unit=gross-schedule.reduce((v,t)=>v+t.cost,0);
  const curve=Array.from({length:physical+1},(_,count)=>{
   const fixed=base+q.monitor*count+q.step*Math.floor(count/q.span);

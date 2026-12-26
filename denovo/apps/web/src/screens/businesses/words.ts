@@ -3,7 +3,7 @@
  * words (`ui/businesses.json`). No key, number of a case or code of the engine passes through here: one with no word of
  * its own gets the plain sentence for the rest.
  */
-import { businessesUi } from '@denovo/config';
+import { businessCatalogUi, businessesUi } from '@denovo/config';
 import { formatMoneyFull } from '@denovo/ui';
 import type { EngineApi } from '../../engine/api';
 
@@ -40,22 +40,27 @@ export interface Dated {
   readonly month: number | null;
 }
 
+/** What a review is of: a license by what it allows, where it is no plain one. */
+export const reviewName = (line: string, kind: keyof typeof words.reviews): string => (kind === 'license' ? businessCatalogUi.registrations[line] : undefined) ?? words.reviews[kind];
+
 /** The next date of a business, as "It may open" and its month. */
 export function nextOf(c: Business, now: number): Dated | null {
   const { next } = c.standing;
   if (!next) return null;
-  if (next.what === 'review') return { what: next.review ? words.reviews[next.review] : words.stages.review.name, month: next.month };
+  if (next.what === 'review') return { what: next.review ? reviewName(c.terms.line, next.review) : words.stages.review.name, month: next.month };
   const past = next.month <= now && (next.what === 'license' || next.what === 'agreement');
   return { what: past ? words.past[next.what as 'license' | 'agreement'] : words.next[next.what], month: next.month };
 }
 
 const NEEDS = 'Requires active ';
+/** The line another waits for, by the bar the engine gives; null where the bar is of another kind. */
+export const lineNeeded = (bar: string): string | null => (bar.startsWith(NEEDS) && words.lines[bar.slice(NEEDS.length)] ? bar.slice(NEEDS.length) : null);
 /** A bar of the engine's in words, or null where it is none the game knows. */
 export function barKnown(bar: string): string | null {
   const known = words.bars.find((entry) => entry.code === bar);
   if (known) return known.says;
-  const line = bar.startsWith(NEEDS) ? words.lines[bar.slice(NEEDS.length)] : undefined;
-  return line ? words.needsLine.replace('{line}', line.name) : null;
+  const line = lineNeeded(bar);
+  return line ? words.needsLine.replace('{line}', lineName(line)) : null;
 }
 export const barText = (bar: string): string => barKnown(bar) ?? words.unknownBar;
 /** What bars a business, each thing once. */
@@ -139,7 +144,7 @@ export function waitsOf(c: Business, now: number): Dated[] {
   if (standing.finished) return [];
   const list: Dated[] = [];
   if (c.pending) list.push({ what: words.pending[c.pending], month: now });
-  if (c.status === 'review') for (const review of c.reviews) if (review.granted === null) list.push({ what: words.reviews[review.kind], month: review.due });
+  if (c.status === 'review') for (const review of c.reviews) if (review.granted === null) list.push({ what: reviewName(c.terms.line, review.kind), month: review.due });
   const filed = c.relicensing?.at(-1);
   if (filed?.granted === null) list.push({ what: 'The renewal of its license', month: filed.due });
   const next = nextOf(c, now);

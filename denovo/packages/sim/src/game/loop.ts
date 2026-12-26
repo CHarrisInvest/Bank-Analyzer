@@ -35,6 +35,9 @@ import { businessProblem, compactBusinesses } from '../businesses/validation';
 import { refused } from '../businesses/refusals';
 import { businessView, projectedBusinesses } from '../businesses/selectors';
 import { submitBusiness } from '../businesses/lifecycle';
+import { profile } from '../businesses/powers';
+import { lineCatalog, type LineCatalog } from '../businesses/line-catalog';
+import { lineStudies, type WayStudy } from '../businesses/line-studies';
 import { investorView, compactTrading, projectedTrading } from '../corporate/trading';
 import { disclose } from '../corporate/expectations';
 import {capitalPoint,pathSummary,alternatives} from '../corporate/planning';
@@ -399,6 +402,10 @@ export interface Engine {
   previewMortgage(state:GameState,mortgage:NonNullable<DecisionPatch["mortgage"]>,request?:ForecastRequest):ReturnType<Engine["previewService"]>;
   previewAllocation(state:GameState,allocation:NonNullable<DecisionPatch["allocation"]>,request?:ForecastRequest):ReturnType<Engine["previewService"]>;
   businesses(state: GameState): ReturnType<typeof businessView>;
+  /** Every line of business: whether the bank could sign for it now and why not, and what each way into it costs and takes. */
+  businessCatalog(state: GameState): LineCatalog;
+  /** What each way into a line must reach to cover its costs, on the terms the game proposes for it. */
+  businessStudies(state: GameState, line: string): WayStudy[];
   previewService(state: GameState, service: NonNullable<DecisionPatch['service']>, request?: ForecastRequest): {
     result: ValidationResult; baseline: Forecast | null; forecast: Forecast | null;
   };
@@ -1010,6 +1017,8 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
       return result.ok?{result,baseline:forecast(state,request),forecast:forecast(copy,request)}:{result,baseline:null,forecast:null};
     },
     businesses: state => businessView(catalog, regional, state,markets),
+    businessCatalog: state => lineCatalog(catalog, regional, state),
+    businessStudies: (state, line) => lineStudies(catalog, state, markets, profile(catalog, line)),
     previewAgencyTransfer(state,agencyTransfer,request={months:config.game.budgets.forecastMonths}){
       const copy={...state};
       const result=this.submitDecisions(copy,{agencyTransfer});
