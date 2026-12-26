@@ -23,9 +23,9 @@ describe('the words of Businesses > Performance', () => {
   it('tells two parts apart by name, and refuses a file that leaves out a figure or a reason', () => {
     const names = [...Object.values(performanceUi.lines), ...Object.values(performanceUi.pools)];
     expect(new Set(names).size).toBe(names.length);
-    const { raroc: _, ...how } = performanceUi.how, { noCapital: __, ...missing } = performanceUi.missing;
-    expect(performanceUiSchema.safeParse({ ...performanceUi, how }).success).toBe(false);
-    expect(performanceUiSchema.safeParse({ ...performanceUi, missing }).success).toBe(false);
+    const without = (part: 'how' | 'missing' | 'kinds', key: string) => ({ ...performanceUi, [part]: Object.fromEntries(Object.entries(performanceUi[part]).filter(([name]) => name !== key)) });
+    expect(performanceUiSchema.safeParse(without('how', 'none of them')).success).toBe(true);
+    for (const [part, key] of [['how', 'raroc'], ['missing', 'noCapital'], ['kinds', 'shared']] as const) expect(performanceUiSchema.safeParse(without(part, key)).success, key).toBe(false);
     expect(performanceUiSchema.safeParse({ ...performanceUi, how: { ...performanceUi.how, spread: 'Its return less the cost of equity.' } }).success).toBe(false);
   });
 });

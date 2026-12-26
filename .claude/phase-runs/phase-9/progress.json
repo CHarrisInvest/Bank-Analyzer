@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1272,
+  "sequence": 1273,
   "lock": {
     "id": "130ab93b2f18ab1f2b197e96e46d66fd035fe32b57210bdb3a0eebb4c19bdb4f",
     "started": "2026-12-26T06:13:20.031Z",
-    "heartbeat": "2026-12-26T14:49:28.588Z"
+    "heartbeat": "2026-12-26T14:52:18.363Z"
   },
   "base": "a6495dfd7da819d6c1111b7294f601475a7d0639",
-  "candidate": "50985fb28361c8783f726da00fe609b83aa79081",
+  "candidate": "c05ac6f5429b5c9483c8dd8342e134215b271dfc",
   "files": [
     {
       "path": "denovo/apps/web/e2e/active-businesses.spec.ts",
@@ -273,9 +273,9 @@
     {
       "path": "denovo/apps/web/src/screens/businesses/Performance.tsx",
       "mode": "100644",
-      "blob": "5bd92bb98240665b8c92d1b1cffa7c998609df47",
-      "bytes": 19047,
-      "sha256": "0cf54896d27ea8ba2ba80417413ad902a2300f8414db27ec18bd881ccc847ecf"
+      "blob": "2c7930f3b84b87336b74365ab1144da50fcfd0f1",
+      "bytes": 19101,
+      "sha256": "f33d2f7916bfd824040643fb807ef36b2bb2228e1ca09ce270ddce67cbdfe188"
     },
     {
       "path": "denovo/apps/web/src/screens/businesses/StartBusiness.tsx",
@@ -686,9 +686,9 @@
     {
       "path": "denovo/packages/config/test/performance-ui.test.ts",
       "mode": "100644",
-      "blob": "2ce1795d4dc47060d5815fb3628d67428f573725",
-      "bytes": 2508,
-      "sha256": "d1f3250221b060dccaba30ee97421a99b6abbca006c496acdfbd7ab90944958c"
+      "blob": "f8df7c14bf339536c32aad4e1a5471e535d45841",
+      "bytes": 2695,
+      "sha256": "0019abfc7a2b768087b8f3077f42ca5d1b6787dc303b413d89d4e1b23a81bd8d"
     },
     {
       "path": "denovo/packages/sim/bin/company-lines.ts",
@@ -7707,6 +7707,13 @@
       "sha256": "a939b890ef35a30cafdb237e3a1b05b552057d38553a7e522f81fc181ae1fcb0"
     },
     {
+      "path": "s35-D1-handoff.md",
+      "mode": "100644",
+      "blob": "31fc5c2ebbc8975a0227a4ee765ae8d6939a8e76",
+      "bytes": 6628,
+      "sha256": "8982304f05f545a200b6654ae340751999bf6cd8b9a380d5dbffe115d4a53f14"
+    },
+    {
       "path": "s35-bounds-suite.txt",
       "mode": "100644",
       "blob": "109f8c05f2a999b0b5f7fd0e84fde39b7f73147a",
@@ -7987,6 +7994,13 @@
       "sha256": "472da3600d18ed59fa367f52a74bc54dc7a2a35595035982e29ac84e4667b4c8"
     },
     {
+      "path": "s35-notes-from-reading-5.md",
+      "mode": "100644",
+      "blob": "573729d01d37b8a4cba235b6e14b7bef98f68dfb",
+      "bytes": 3328,
+      "sha256": "cefdaba0503cce04c26debc418d856874c4b67efe8705a6ab3b30ec7dacb518d"
+    },
+    {
       "path": "s35-notes-from-reading.md",
       "mode": "100644",
       "blob": "133f1034c725c493fa2f5fe634d0d60037f1f11c",
@@ -8118,7 +8132,7 @@
     "stageBase": "a6495dfd7da819d6c1111b7294f601475a7d0639",
     "lastApprovedStage": 34,
     "status": "BUILDING",
-    "unit": "D1",
+    "unit": "D2",
     "role": "builder",
     "completedUnits": [
       "A1: section, names, read models, page frame",
@@ -8128,7 +8142,8 @@
       "B2",
       "B3",
       "C1",
-      "C2"
+      "C2",
+      "D1"
     ],
     "fixAttemptsUsed": 0,
     "checks": [
@@ -8234,10 +8249,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Unit C2 built and read; the suite on GitHub runs for all units so far (A1 to C2 with the withdrawal and the bounds). C2's builder corrects the launch form's words on renewal. Build D1 (performance) from s35-brief-D1.md. The owner is asked about lines that cannot be renewed or started again"
+    "nextAction": "Unit D1 built and read; its suite runs on GitHub. Build D2 (business health) from s35-brief-D2.md. Then the full review of parts A to D by two fresh reviewers"
   },
-  "parent": "dee619674eacf9b9b717e9d85277ee6710b2e353",
+  "parent": "60a29505ebdbf17b1fb814e4e512b5295c78742c",
   "event": "save",
-  "nonce": "a193a9df-b080-4c03-a332-31488b4f1923",
-  "recordedAt": "2026-12-26T14:49:28.588Z"
+  "nonce": "76eb47d0-3f88-4d42-8e67-0b0ef8e69018",
+  "recordedAt": "2026-12-26T14:52:18.363Z"
 }

@@ -249,7 +249,7 @@ function Parts({ view, now, books, period, arranged, onArrange }: { readonly vie
           />
           <ul className={cx(table.noteBlock, styles.notes)}>
             {[
-              'Choose a row with a click or Enter to see how each of its figures is reckoned. Columns shows more of them: revenue by type, balances, volumes and prices.',
+              'Choose a row with a click or Enter to see how each of its figures is reckoned. Returns on capital are at the right end of the table. Columns shows more of them: revenue by type, balances, volumes and prices.',
               ...(['shared', 'unassigned', 'eliminated'] as const).map((kind) => (has(kind) ? noteOf(kind, view.cut) : null)),
               alone ? null : methodText(view.methods), alone ? null : words.notes.taxed,
             ].filter((says) => says !== null).map((says) => (
