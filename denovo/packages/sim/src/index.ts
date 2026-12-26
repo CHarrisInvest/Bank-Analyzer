@@ -761,6 +761,7 @@ export { businessImpact, type BusinessImpact, type LineAhead, type LineEffect } 
 export type { CatalogLine, CatalogReview, CatalogWay, LaunchReview, LineCatalog } from './businesses/line-catalog';
 export { MEASURES, type Measure, type Reach, type Volume, type WayStudy } from './businesses/line-studies';
 export { proposedTerms, type LaunchProposal, type ProposedTerms } from './businesses/proposed-terms';
+export { type ServiceLane } from './businesses/service-lane';
 export { LAUNCH_ORDERS, type LaunchAhead, type LaunchOrder, type OpeningMoney } from './businesses/launch-ahead';
 export type { BreakEvenRow, NoBreakEven } from './businesses/break-even';
 export type { ChangePart, HealthChange, HealthRow, HealthView } from './businesses/business-health';
@@ -768,4 +769,6 @@ export type { PerformanceBooks, PerformanceCut, PerformanceFigures, PerformanceG
 export type { AgreementKind, AgreementRow, OfferRow, PartnershipsView, ProgramProposal, ReliedRow, Renewal } from './businesses/partnerships';
 export type { AddonStep, AddonTrees, StepBond, StepKind, StepState, TreeId } from './businesses/addon-trees';
 export { BUSINESS_ACTS, DESK_CONTROLS, type BusinessAct, type ChangedLine, type ChangedTerm, type CommonTerms, type DeskControl, type DeskTerms, type LineResult, type OpenAct, type OrdersOpen, type TermsChange, type TermsPlan } from './businesses/desk-terms';
+export type { LineHeld, RefusedReview, Refusal } from './businesses/line-history';
+export type { Restart, Stand } from './businesses/restart';
 export type { CountyPool } from './businesses/demand';

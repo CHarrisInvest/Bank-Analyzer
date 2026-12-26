@@ -1,6 +1,6 @@
 /** What the catalog says of a way into a line: its cost, its months and what it must reach, from the engine's figures in cents. */
 import { businessCatalogUi, businessesUi } from '@denovo/config';
-import { formatMoney, formatPercent } from '@denovo/ui';
+import { formatBps, formatMoney, formatPercent } from '@denovo/ui';
 import type { CatalogLine, CatalogWay, LineCatalog, Volume, WayStudy } from '@denovo/sim';
 import { stopOf, type Stop } from '../../business-words';
 import { lineName, reviewName, type Business, type Line } from './words';
@@ -23,8 +23,7 @@ export const stopsOfWay = (line: CatalogLine, way: CatalogWay): Stop[] => stopsO
 /** What the bank keeps of the income of a way. An agent card program is paid by what is spent. */
 export function keepsText(line: string, way: CatalogWay): string {
   if (way.share === 1) return 'All of it';
-  const share = formatPercent(way.share, { kind: 'ratio', decimals: way.share < 0.01 ? 2 : 0 });
-  return line === 'agentCards' ? `${share} of card spending` : share;
+  return line === 'agentCards' ? `${formatBps(way.share)} of card spending` : formatPercent(way.share, { kind: 'ratio', decimals: way.share < 0.01 ? 2 : 0 });
 }
 export const teamText = (way: CatalogWay): string => (way.mode === 'buy' ? 'The seller’s' : way.team === 0 ? 'The outside company’s' : way.team === 1 ? 'One to start' : `${String(way.team)} to start`);
 

@@ -12,7 +12,7 @@ import { useDecision, useDraft, useTopics } from '../../state/use-decision';
 import { useView } from '../../state/use-view';
 import table from '../decision-table.module.css';
 import styles from './Businesses.module.css';
-import { changeText, decidedBy, forceText, MODE_OPTIONS, POSTURE_OPTIONS, PRICE_OPTIONS } from './terms-words';
+import { changeText, decidedBy, forceText, keptText, MODE_OPTIONS, POSTURE_OPTIONS, PRICE_OPTIONS } from './terms-words';
 import { answersOf, catalogPath, lineName, nextOf, ownerOf, pageLink, stageOf, type Business, type BusinessesView } from './words';
 
 const words = businessOrdersUi;
@@ -96,13 +96,15 @@ export function rowsOf(view: BusinessesView, terms: readonly DeskTerms[], result
 
 const amount = (value: unknown) => (typeof value === 'number' ? formatMoney(value) : '—');
 const full = (value: unknown) => (typeof value === 'number' ? formatMoneyFull(value, { cents: false }) : undefined);
+/** Pixels for the longest name, beside the box its row is chosen by. */
+export const nameWidth = (rows: readonly Pick<BusinessRow, 'name'>[]): number => Math.max(180, ...rows.map((row) => Math.ceil(row.name.length * 7.4) + 58));
 const COLUMNS: readonly DataColumn<BusinessRow>[] = [
   { id: 'name', header: 'Business', value: (row) => row.name, width: 220, render: (row) => <a className={cx(styles.link, styles.whole)} href={pageLink(Number(row.id))}>{row.name}</a> },
-  { id: 'stage', header: 'Where it stands', value: (row) => row.stage, width: 125 },
-  { id: 'month', header: 'Last month', unit: '$', description: 'What its line earned after tax in the month last closed, with its share of the bank’s common costs', kind: 'number', value: (row) => row.month, format: amount, title: full },
-  { id: 'year', header: '12 months', unit: '$', description: 'The same over the last 12 months, or since it opened', kind: 'number', value: (row) => row.year, format: amount, title: full },
+  { id: 'stage', header: 'Where it stands', value: (row) => row.stage, width: 180 },
+  { id: 'month', header: 'Last month', unit: '$', description: 'What its line earned after tax in the month last closed, with its share of the bank’s common costs', kind: 'number', width: 135, value: (row) => row.month, format: amount, title: full },
+  { id: 'year', header: '12 months', unit: '$', description: 'The same over the last 12 months, or since it opened', kind: 'number', width: 135, value: (row) => row.year, format: amount, title: full },
   {
-    id: 'trend', header: 'Trend', description: 'The last month against the one before, beside the months of the last year', kind: 'number', value: (row) => row.trend, format: (value) => (typeof value === 'number' ? formatMoney(value, { signed: true }) : '—'), title: full, width: 150,
+    id: 'trend', header: 'Trend', description: 'The last month against the one before, beside the months of the last year', kind: 'number', value: (row) => row.trend, format: (value) => (typeof value === 'number' ? formatMoney(value, { signed: true }) : '—'), title: full, width: 160,
     render: (row) => (
       <span className={styles.trend}>
         {row.path.length > 1 ? <Sparkline values={row.path} baseline={0} width={64} /> : null}
@@ -110,13 +112,13 @@ const COLUMNS: readonly DataColumn<BusinessRow>[] = [
       </span>
     ),
   },
-  { id: 'mode', header: 'Decided by', value: (row) => decidedBy(row.terms) || '—', width: 105 },
-  { id: 'pricing', header: 'Price', value: (row) => forceText('pricing', row.terms) || '—', width: 120 },
-  { id: 'growth', header: 'New a month', description: 'The most new customers it takes in a month, each kind of business in its own count', value: (row) => forceText('growth', row.terms) || '—', width: 130 },
-  { id: 'posture', header: 'People kept', value: (row) => forceText('posture', row.terms) || '—', width: 150 },
-  { id: 'lacks', header: 'What it lacks', value: (row) => row.lacks, width: 160 },
-  { id: 'next', header: 'Next date', value: (row) => row.next, width: 280 },
-  { id: 'owner', header: 'Who owns it', value: (row) => row.owner, width: 200 },
+  { id: 'mode', header: 'Decided by', value: (row) => decidedBy(row.terms) || '—', width: 150 },
+  { id: 'pricing', header: 'Price', value: (row) => forceText('pricing', row.terms) || '—', width: 210 },
+  { id: 'growth', header: 'New a month', description: 'The most new customers it takes in a month, each kind of business in its own count', value: (row) => forceText('growth', row.terms) || '—', width: 140 },
+  { id: 'posture', header: 'People kept', value: (row) => forceText('posture', row.terms) || '—', width: 180 },
+  { id: 'lacks', header: 'What it lacks', value: (row) => row.lacks, width: 200 },
+  { id: 'next', header: 'Next date', value: (row) => row.next, width: 290 },
+  { id: 'owner', header: 'Who owns it', value: (row) => row.owner, width: 260 },
 ];
 
 const TOPICS = { businessMode: 'Who decides', businessPrice: 'Price', businessGrowth: 'Most new customers a month', businessPosture: 'People kept' } as const;
@@ -161,7 +163,7 @@ export function ChangePlan({ lines }: { readonly lines: readonly ChangedLine[] }
         </tr>
       </thead>
       <tbody>
-        {lines.map(({ id, line, changes, cannot }) => {
+        {lines.map(({ id, line, changes, kept, mode, cannot }) => {
           const reasons = [...new Set(cannot.map((one) => one.why))];
           return (
             <tr key={id}>
@@ -171,10 +173,15 @@ export function ChangePlan({ lines }: { readonly lines: readonly ChangedLine[] }
               <td className={cx(table.prose, table.controls)}>
                 {changes.map((change) => (
                   <span key={change.what} className={styles.changing}>
-                    {changeText(change)}
+                    {changeText(change, mode)}
                   </span>
                 ))}
-                {changes.length > 0 ? null : <span className={styles.unstated}>{cannot.length > 0 ? 'Nothing' : 'Nothing: it has these terms already'}</span>}
+                {kept.map((term) => (
+                  <span key={term.what} className={styles.changing}>
+                    {keptText(term, mode)}
+                  </span>
+                ))}
+                {changes.length + kept.length > 0 ? null : <span className={styles.unstated}>{cannot.length > 0 ? 'Nothing' : 'Nothing: it has these terms already'}</span>}
               </td>
               <td className={table.prose}>
                 {reasons.map((why) => (
@@ -197,6 +204,8 @@ function List({ view, now }: { readonly view: BusinessesView; readonly now: Mont
   const [draft, setDraft, reset] = useDraft<Draft>(EMPTY);
   const [guide, setTopic] = useTopics(TOPICS, 'businessMode');
   const rows = useMemo(() => rowsOf(view, terms ?? [], results ?? [], now), [view, terms, results, now]);
+  // The first column is as wide as the longest name in it: a name is never cut, and the rest begin as near as they can.
+  const columns = useMemo(() => COLUMNS.map((column) => (column.id === 'name' ? { ...column, width: nameWidth(rows) } : column)), [rows]);
   // One that has ended since it was chosen is chosen no longer.
   const ids = useMemo(() => rows.filter((row) => chosen.has(row.id)).map((row) => Number(row.id)), [rows, chosen]);
   const { change, problem: wrong } = askedOf(draft);
@@ -216,13 +225,13 @@ function List({ view, now }: { readonly view: BusinessesView; readonly now: Mont
     <DecisionPage {...guide} {...decision} applyLabel="Change their terms">
       <Panel title="The bank’s businesses" flush>
         <DataTable
-          label="The bank’s businesses" rows={rows} columns={COLUMNS} rowId={rowId} chosen={chosen} onChoose={setChosen}
+          label="The bank’s businesses" rows={rows} columns={columns} rowId={rowId} chosen={chosen} onChoose={setChosen}
           onSelect={(id) => {
             location.hash = pageLink(Number(id));
           }}
           height="auto" exportName="businesses" filterPlaceholder="Filter businesses" emptyText="No business matches."
         />
-        <p className={table.note}>Choose rows with a click or the space bar to change their terms together below. Enter or a business’s name opens its page. Results are by line of business; those of a service that is part of another business are with that one.</p>
+        <p className={table.note}>More columns stand to the right: who decides, price, new customers, people kept, what it lacks, next date and owner. Scroll sideways, or move there with the arrow keys; Columns hides those you do not need. Choose rows with a click or the space bar to change their terms together below. Enter or a business’s name opens its page. Results are by line of business; those of a service that is part of another business are with that one.</p>
       </Panel>
       <Panel title="Change those chosen" flush>
         <div className={table.noteBlock}>

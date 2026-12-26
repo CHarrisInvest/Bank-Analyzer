@@ -1,14 +1,15 @@
 /** Businesses > Catalog > starting one (12_business_lines.md §1): the way into the line, its terms, who must approve it and when, what it would come to, and signing it. */
 import { beyondUsual, businessCatalogUi, businessesUi, endOf, factsOf, fieldsOf, launchForm, termAt, termsHold, usualAt, type BusinessTerms, type GuidanceTopic, type LaunchField, type TermValue } from '@denovo/config';
-import type { CatalogLine, LaunchReview, MonthRef, WayStudy } from '@denovo/sim';
+import type { CatalogLine, LaunchReview, MonthRef, ServiceLane, WayStudy } from '@denovo/sim';
 import { Button, Figure, Figures, Panel, cx, formatMoney } from '@denovo/ui';
 import { useParams, useRouterState } from '@tanstack/react-router';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { DecisionPage } from '../../components/DecisionPage';
+import { LeaveDraft } from '../../components/LeaveDraft';
 import { NumberField } from '../../components/NumberField';
 import { SignedOrders } from '../../components/SignedOrders';
 import { NOTED } from '../../components/noted';
-import { monthNameAt } from '../../figures';
+import { monthNameAt, share } from '../../figures';
 import { monthName } from '../../labels';
 import { useGame } from '../../state/game';
 import { useAsk } from '../../state/use-ask';
@@ -18,9 +19,10 @@ import table from '../decision-table.module.css';
 import styles from './Businesses.module.css';
 import { NEVER, keepsText, measureText, monthsText, standingIn, stopsOf, teamText, volumeText, type Route } from './catalog-words';
 import { FAMILY_TERMS } from './families';
-import { boardText, isCompany, payerOf, reachedText, readable, takenFor, type Launch } from './launch-words';
-import { Stops } from './LineDetail';
+import { boardText, firstCapital, isCompany, laneText, payerOf, reachedText, readable, takenFor, type Launch } from './launch-words';
+import { Closed, Stops } from './LineDetail';
 import { Facts, TermFields, drawUp, type Changes, type TermsProps } from './TermFields';
+import { useArrival } from './use-chosen';
 import { catalogLink, catalogPath, dollars, lineName, pageLink, reviewName, stageOf, type Business, type BusinessesView, type Line } from './words';
 
 const { routes } = businessesUi;
@@ -83,7 +85,8 @@ function Ways({ line, way, onChoose }: { readonly line: CatalogLine; readonly wa
   );
 }
 
-function Approvals({ review, terms, now }: { readonly review: LaunchReview | null; readonly terms: BusinessTerms; readonly now: MonthRef }) {
+/** Who must agree, by when, at what odds and for what. Pure, so that its words are tested on every line. */
+export function Approvals({ review, terms, now }: { readonly review: LaunchReview | null; readonly terms: BusinessTerms; readonly now: MonthRef }) {
   if (!review) return <p role="status">Asking the board.</p>;
   const reviews = [...review.reviews].sort((a, b) => a.months - b.months);
   return (
@@ -99,7 +102,7 @@ function Approvals({ review, terms, now }: { readonly review: LaunchReview | nul
       </Panel>
       <Panel title="Regulators and others" flush>
         {reviews.length === 0 ? (
-          <p className={table.note}>Nobody outside the bank has to approve it.</p>
+          <p className={table.note}>Nobody outside the bank has to approve it, so there are no odds to weigh.</p>
         ) : (
           <div className={table.scroll}>
             <table className={table.table}>
@@ -108,22 +111,29 @@ function Approvals({ review, terms, now }: { readonly review: LaunchReview | nul
                   <th scope="col">Approval</th>
                   <th scope="col">Answer due</th>
                   <th scope="col" className={table.num}>
+                    Odds
+                  </th>
+                  <th scope="col" className={table.num}>
                     Filing costs
                   </th>
                 </tr>
               </thead>
               <tbody>
-                {reviews.map(({ kind, months, cost }) => (
+                {reviews.map(({ kind, months, cost, odds }) => (
                   <tr key={kind}>
                     <th scope="row" className={table.wrap}>
                       {reviewName(terms.line, kind)}
                     </th>
                     <td>{monthNameAt(now, now.period + months)}</td>
+                    <td className={cx(table.num, odds === 0 && table.outside)}>{odds === 0 ? 'Barred' : share(odds)}</td>
                     <td className={table.num}>{cost > 0 ? dollars(cost) : 'Nothing'}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
+            <p className={table.note}>
+              {`These are the odds as the bank stands today. Each review is decided by itself in the month its answer is due, on the bank as it stands then, and one refused ends the ${review.proposal ? 'proposal' : 'launch'}. The board has no odds: it answers as you sign.${review.proposal ? ' Nor has completing the purchase: no purchase is completed in this game.' : ''}`}
+            </p>
           </div>
         )}
       </Panel>
@@ -136,7 +146,7 @@ function Approvals({ review, terms, now }: { readonly review: LaunchReview | nul
             {review.proposal ? 'It then stands as a proposal. No purchase is completed in this game.' : `If each review is granted: ${monthsText(review.build)} of setting up follow the last answer.`}
           </Figure>
           <Figure label="The board’s approval" value={monthsText(review.approval)}>
-            {review.renewal ? `It runs out before the opening, in ${monthNameAt(now, now.period + review.approval)}. You then renew it, and the board weighs it again.` : 'It outlasts the way to the opening.'}
+            {review.renewal && review.proposal ? `It runs out in ${monthNameAt(now, now.period + review.approval)}, before the last answer. Renewed or not, no purchase is completed in this game.` : review.renewal ? `It runs out before the opening, in ${monthNameAt(now, now.period + review.approval)}. You then renew it, and the board weighs it again.` : 'It outlasts the way to the opening.'}
           </Figure>
           <Figure label="Setting it up" value={dollars(review.setup)}>
             {review.proposal ? 'What it would cost. Nothing is paid.' : isCompany(terms.line) ? 'Signed for apart, once its company has its capital.' : 'Signed for apart, from the month after its approval.'}
@@ -224,10 +234,14 @@ function Projected({ launch, impact, line, now }: { readonly launch: Launch | nu
               </tbody>
             </table>
           ) : null}
-          <p className={table.muted}>
-            {five ? '' : 'Five years ahead can be shown beside this: a new business seldom pays in its first. '}
-            It is run at its usual pace and prices by whoever decides on staffing. What it does to the whole bank stands beside this.
-          </p>
+          {launch.purchase ? (
+            <p className={table.muted}>What its filing does to the whole bank stands beside this.</p>
+          ) : (
+            <p className={table.muted}>
+              {five ? '' : 'Five years ahead can be shown beside this: a new business seldom pays in its first. '}
+              It is run at its usual pace and prices by whoever decides on staffing. What it does to the whole bank stands beside this.
+            </p>
+          )}
         </div>
       </Panel>
       <Panel title="What this takes for granted" flush>
@@ -255,7 +269,7 @@ function Projected({ launch, impact, line, now }: { readonly launch: Launch | nu
                 ))}
               </tbody>
             </table>
-            <p className={table.note}>None of it is done. The projection has it happen so that the business opens. In the game a review may be refused, and each order waits for you.</p>
+            <p className={table.note}>{launch.purchase ? 'None of it is done, and no purchase is completed at the end of it.' : 'None of it is done. The projection has it happen so that the business opens.'} In the game a review may be refused, and each order waits for you.</p>
           </>
         )}
       </Panel>
@@ -264,8 +278,8 @@ function Projected({ launch, impact, line, now }: { readonly launch: Launch | nu
 }
 
 /** What is signed, and what signing does. Pure, so that its words are tested on every line. */
-export function Review({ terms, proposed, now, review, launch }: { readonly terms: BusinessTerms; readonly proposed: BusinessTerms; readonly now: MonthRef; readonly review: LaunchReview | null; readonly launch: Launch | null }) {
-  const end = endOf(terms);
+export function Review({ terms, proposed, now, review, launch, waits = null }: { readonly terms: BusinessTerms; readonly proposed: BusinessTerms; readonly now: MonthRef; readonly review: LaunchReview | null; readonly launch: Launch | null; /** What a service of the treasury desk lacks to do anything. */ readonly waits?: ServiceLane['waits'] }) {
+  const end = endOf(terms), filing = (review?.reviews ?? []).reduce((sum, { cost }) => sum + cost, 0);
   return (
     <>
       <Panel title="What you sign" flush>
@@ -307,6 +321,13 @@ export function Review({ terms, proposed, now, review, launch }: { readonly term
       <Stated terms={terms} now={now} />
       <Panel title="What signing does">
         <div className={table.stack}>
+          {terms.route.mode === 'buy' ? (
+            <p>
+              <strong>No purchase is completed in this game.</strong>{' '}
+              {`Signing this proposes one: nothing is bought, and nothing is ever earned from it. ${filing > 0 ? `Filing it costs ${dollars(filing)}, paid as ${monthName(now)} is played, and that does not come back.` : ''}`.trim()}
+            </p>
+          ) : null}
+          {waits ? <p className={table.outside}>{launchForm.lane.waits[waits]}</p> : null}
           <p>{`The board weighs it as you sign. It is filed as ${monthName(now)} is played. Until then it can be withdrawn here, unless something else signed this month stands on it.`}</p>
           {review && !review.proposal ? (
             <p>
@@ -368,7 +389,7 @@ const NOTHING: Changes = {};
 
 function Launching({ view, profile, line, now, kept, keep, onSigned }: LaunchProps) {
   const id = line.id, company = profile.entity !== 'bank';
-  const { revision, submit, advancing, switching } = useGame();
+  const { revision, submit, advancing, switching, shell } = useGame();
   const { step, reached, moved, picked, drafts, money } = kept;
   // A way that has closed since it was chosen gives way to the first that is open.
   const way = line.ways.some((one) => one.mode === picked && one.open) ? picked : (line.ways.find((one) => one.open && !one.proposal)?.mode ?? line.ways.find((one) => one.open)?.mode ?? null);
@@ -387,13 +408,12 @@ function Launching({ view, profile, line, now, kept, keep, onSigned }: LaunchPro
   const review = useAsk((engine) => engine.launchReview(sound as BusinessTerms), key, 100).value;
   const studies = useAsk((engine) => engine.businessStudies(id, sound as BusinessTerms), key, 200).value;
   const least = company && review && !review.proposal ? review.setup + review.capital : 0;
-  const usual = Math.max(proposal?.capital ?? 0, least), planned = money === null ? usual : Math.round(Number(money.replace(/[\s,$]/g, '')) * 100);
-  const wrong = planned >= least ? null : `Enter ${dollars(least)} or more.`;
+  const usual = Math.max(proposal?.capital ?? 0, least), { cents: planned, problem: wrong } = firstCapital(money, usual, least);
   const impact = useLaunchImpact(sound && review && !wrong ? { terms: sound, capital: planned } : null);
   const launch = impact.launch ?? null;
 
   const change = (path: string, value: TermValue) => (way ? keep({ drafts: { ...drafts, [way]: { ...changes, [path]: value } } }) : undefined);
-  const problem = !way ? 'No way into it is open.' : draft && !sound ? (!held ? launchForm.together : Object.keys(draft.problems).length > 0 ? 'A term is outside its bounds: it is marked in Terms.' : launchForm.beyond) : wrong && 'The first capital is too small: it is marked in Projection.';
+  const problem = !way ? 'No way into it is open.' : draft && !sound ? (!held ? launchForm.together : Object.keys(draft.problems).length > 0 ? 'A term is outside its bounds: it is marked in Terms.' : launchForm.beyond) : wrong ? 'The first capital is too small: it is marked in Projection.' : null;
   const at = STEPS.findIndex((one) => one.id === step), last = STEPS.length - 1;
   const bound = !way ? 0 : draft && !sound ? 1 : wrong ? 3 : last;
   const go = (to: number) => {
@@ -410,9 +430,11 @@ function Launching({ view, profile, line, now, kept, keep, onSigned }: LaunchPro
     if (result.ok) onSigned(view.next);
   };
   const guidance: GuidanceTopic | undefined = typeof topic === 'string' ? undefined : { what: topic.what, affects: topic.affects, peers: launchForm.peers, ...(topic.risks ? { risks: topic.risks } : {}) };
+  // Once it is reckoned, on the terms as drafted: a longer way to full pace serves fewer in the first month.
+  const lane = review?.lane ?? proposal?.lane;
   const Family = FAMILY_TERMS[id] ?? TermFields;
-  const form: Omit<TermsProps, 'fields'> | null = draft && { terms: draft.terms, changes, problems: draft.problems, now: now.period, set: change, explain: setTopic };
-  const fields = draft && proposal ? fieldsOf(draft.terms, proposal.terms) : [], drafted = Object.keys(changes).length > 0;
+  const form: Omit<TermsProps, 'fields'> | null = draft && { terms: draft.terms, changes, problems: draft.problems, now: now.period, set: change, explain: setTopic, ...(lane?.each && 'producers' in draft.terms.route ? { beside: { 'route.producers': laneText(lane, draft.terms.route.producers) } } : {}) };
+  const fields = draft && proposal ? fieldsOf(draft.terms, proposal.terms) : [], drafted = Object.keys(changes).length > 0, unsaved = drafted || money !== null || reached > 0;
   const waiting = <p role="status">Drawing up the terms.</p>;
   return (
     <DecisionPage
@@ -421,7 +443,7 @@ function Launching({ view, profile, line, now, kept, keep, onSigned }: LaunchPro
       guidance={guidance}
       impact={impact}
       dirty={way !== null}
-      unsaved={drafted || money !== null || reached > 0}
+      unsaved={unsaved}
       problem={problem}
       applyLabel="Sign the proposal"
       onApply={() => void sign()}
@@ -456,6 +478,7 @@ function Launching({ view, profile, line, now, kept, keep, onSigned }: LaunchPro
           </li>
         ))}
       </ol>
+      <LeaveDraft unsaved={unsaved && shell?.status === 'active'}>What you have drawn up here is kept only while you are on this screen. Leaving drops it, and nothing of it has been signed.</LeaveDraft>
       <StepBody key={step} title={STEPS[at]?.label ?? ''} arrived={moved}>
         {step === 'way' ? (
           <div onFocusCapture={() => setTopic('businessRoute')}>
@@ -467,6 +490,7 @@ function Launching({ view, profile, line, now, kept, keep, onSigned }: LaunchPro
           ) : (
             <>
               <p className={table.muted}>These are the terms the game proposes: outside companies that are invented, and costs that are usual for the line. Change any of them within its bounds: you may pay more than is usual, and nobody signs for less.</p>
+              {lane?.waits ? <p className={table.outside}>{launchForm.lane.waits[lane.waits]}</p> : null}
               <Panel title={routes[form.terms.route.mode]}>
                 <TermFields {...form} fields={fields.filter((field) => field.path.startsWith('route.'))} />
               </Panel>
@@ -495,7 +519,7 @@ function Launching({ view, profile, line, now, kept, keep, onSigned }: LaunchPro
                     label="First capital"
                     prefix="$"
                     hint={`${payerOf(id)} would put this into its company once it is approved. It is not signed here: change it to see what more or less would come to. At least ${dollars(least)}.`}
-                    error={wrong ?? undefined}
+                    error={wrong}
                     value={money ?? (usual / 100).toLocaleString('en-US')}
                     onChange={(text) => keep({ money: text })}
                   />
@@ -510,7 +534,7 @@ function Launching({ view, profile, line, now, kept, keep, onSigned }: LaunchPro
             ) : null}
           </>
         ) : sound && proposal ? (
-          <Review terms={sound} proposed={proposal.terms} now={now} review={review} launch={launch} />
+          <Review terms={sound} proposed={proposal.terms} now={now} review={review} launch={launch} waits={lane?.waits ?? null} />
         ) : (
           waiting
         )}
@@ -541,6 +565,19 @@ function Signed({ own, now, arrived }: { readonly own: Business; readonly now: M
   );
 }
 
+/** What stands on the launch page where the line cannot be proposed: the business the bank has or has proposed, or why it is closed, by the cause the engine gives. Pure but for the month, so that each cause is tested. */
+export function InsteadOf({ own, line, now, arrived = false }: { readonly own: Business | undefined; readonly line: CatalogLine; readonly now: MonthRef; readonly arrived?: boolean }) {
+  if (own) return <Signed own={own} now={now} arrived={arrived} />;
+  if (line.ways.some((one) => one.open)) return null;
+  return (
+    <Panel title="Not open to the bank">
+      <div className={table.stack}>
+        <Closed line={line} />
+      </div>
+    </Panel>
+  );
+}
+
 const isWay = (value: unknown): value is Route => ['partner', 'build', 'liftout', 'buy'].includes(value as string);
 
 function Start({ id, asked }: { readonly id: string; readonly asked: Route | null }) {
@@ -553,7 +590,7 @@ function Start({ id, asked }: { readonly id: string; readonly asked: Route | nul
   const [signed, setSigned] = useState<number | null>(null);
   const profile = view?.profiles.find((one) => one.id === id), line = catalog?.lines.find((one) => one.id === id);
   const own = view ? standingIn(view.cases, id) : undefined;
-  const name = lineName(id);
+  const name = lineName(id), arrival = useArrival(id);
   useEffect(() => {
     if (bank && profile) document.title = `Start ${name}, Businesses – ${bank} – De Novo`;
   }, [name, bank, profile]);
@@ -572,7 +609,9 @@ function Start({ id, asked }: { readonly id: string; readonly asked: Route | nul
   return (
     <div className={styles.page}>
       <div className={styles.head}>
-        <h2>{`Start a business: ${name}`}</h2>
+        <h2 ref={arrival} tabIndex={-1}>
+          {`Start a business: ${name}`}
+        </h2>
         <p className={table.muted}>{businessesUi.lines[id]?.what}</p>
         <p>
           <a className={styles.link} href={catalogLink(id)}>
@@ -580,7 +619,7 @@ function Start({ id, asked }: { readonly id: string; readonly asked: Route | nul
           </a>
         </p>
       </div>
-      {own ? <Signed own={own} now={now} arrived={own.id === signed} /> : null}
+      <InsteadOf own={own} line={line} now={now} arrived={own !== undefined && own.id === signed} />
       {/* Beside the steps and not inside them: it stays, with its word and the focus, when the business it is about goes. */}
       <SignedOrders business={own?.id ?? signed ?? -1} />
       {own ? null : line.ways.some((one) => one.open) ? (
@@ -596,14 +635,7 @@ function Start({ id, asked }: { readonly id: string; readonly asked: Route | nul
             setKept((all) => ({ ...all, moved: false }));
           }}
         />
-      ) : (
-        <Panel title="Closed to the bank now">
-          <div className={table.stack}>
-            <p>{line.bars.length > 1 ? 'Each of these must be mended first.' : 'This must be mended first.'}</p>
-            <Stops stops={stopsOf(line.bars)} />
-          </div>
-        </Panel>
-      )}
+      ) : null}
     </div>
   );
 }

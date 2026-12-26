@@ -1,6 +1,6 @@
 /** What the steps of a launch say: its terms as they are typed and as they are read, and what the projection takes for granted (`ui/launch-fields.json`). */
 import { agencyConfig, authority, companiesLike, companyName, launchForm, termAt, type BusinessTerms, type LaunchField, type TermValue } from '@denovo/config';
-import type { LaunchReview, MonthRef } from '@denovo/sim';
+import type { LaunchReview, MonthRef, ServiceLane } from '@denovo/sim';
 import { formatMoney, formatPercent } from '@denovo/ui';
 import { eventText, stopOf } from '../../business-words';
 import type { LaunchAnswer } from '../../engine/api';
@@ -31,7 +31,7 @@ export function readable({ kind, choices, decimals = 0 }: LaunchField, value: un
   switch (kind) {
     case 'money': return dollars(figure);
     case 'percent': return formatPercent(figure, { kind: 'ratio', decimals: Number.isInteger(Math.round(figure * 1e6) / 1e4) ? decimals : Math.max(1, decimals) });
-    case 'bps': return `${digits(figure)} hundredths of a percent`;
+    case 'bps': return `${digits(figure)} bps`;
     case 'months': return months(figure);
     case 'multiple': return `${digits(figure)} times`;
     case 'until': return `Until ${monthNameAt(now, figure)}`;
@@ -84,6 +84,19 @@ export function factText(fact: { readonly says: string; readonly value: unknown 
     .replace('{count}', () => String((value as readonly unknown[]).length))
     .replace('{mix}', mix);
 }
+/** The first capital of a company as typed, or `usual` where nothing is: cents, and what is wrong with less than it may be formed on. */
+export function firstCapital(text: string | null, usual: number, least: number): { readonly cents: number; readonly problem?: string } {
+  const cents = text === null ? usual : text.trim() === '' ? NaN : Math.round(Number(text.replace(/[\s,$]/g, '')) * 100);
+  return cents >= least ? { cents } : { cents, problem: `Enter ${dollars(least)} or more.` };
+}
+/** Of a service the treasury desk works itself, beside its people: the desk's customers, what it has room for while it still gains them, and how many so many people would serve. */
+export function laneText({ customers, ready, each }: ServiceLane, people: number): string {
+  if (!each) return '';
+  const { has, grows, serves, short } = launchForm.lane, whole = (value: number) => Math.round(value).toLocaleString('en-US');
+  const now = Math.round(ready) > Math.round(customers) ? grows.replace('{ready}', whole(ready)) : has;
+  const work = serves.replace('{people}', people === 1 ? 'One person' : `${people.toLocaleString('en-US')} people`).replace('{first}', whole(people * each.first)).replace('{full}', whole(people * each.full));
+  return `${now.replace('{customers}', whole(customers))} ${work}${people * each.first < ready ? ` ${short}` : ''}`;
+}
 /** Every product an agency may sell has its words. */
 export const AGENCY_PRODUCTS = Object.keys(agencyConfig.products);
 
@@ -117,9 +130,11 @@ export function takenFor(launch: Launch, line: string): Step[] {
 }
 /** Where the projection leaves the business: whether it opens within its months, and what stops it. */
 export function reachedText(launch: Launch, line: string, now: MonthRef): string {
-  const { opens, stops, approval, refused, months: covered } = launch, name = lineName(line);
-  if (approval?.ends === 'refused') return `As the bank stands, ${approval.reviews.filter((review) => !review.granted).map((review) => reviewName(line, review.kind).replace(/^./, (first) => first.toLowerCase())).join(' and ')} would be refused. It would not open.`;
+  const { opens, stops, approval, refused, purchase, months: covered } = launch, name = lineName(line);
+  if (approval?.ends === 'refused') return `As the bank stands, ${approval.reviews.filter((review) => !review.granted).map((review) => reviewName(line, review.kind).replace(/^./, (first) => first.toLowerCase())).join(' and ')} would be refused. ${purchase ? 'Granted or not, no purchase is completed in this game.' : 'It would not open.'}`;
   if (approval?.ends === 'marketplace') return 'It would be approved and stand as a proposal. No purchase is completed in this game, so it earns nothing.';
+  // Whatever else is on its way, it is never the bank's capital or cash that keeps a purchase from being completed.
+  if (purchase) return `No purchase is completed in this game, whatever capital and cash the bank has. It earns nothing: only what it costs to file is in these ${months(covered)}.`;
   if (opens === null) return refused ? `It does not open within these ${months(covered)}: an order it needs would be refused. ${stopOf(refused).says}` : `It does not open within these ${months(covered)}, so only what its approval costs is in them.`;
   const stopped = stops ? ` In ${monthNameAt(now, stops.month)} it would stop, and take nothing new until it is started again: ${eventText(stops.event).replace(`${name}: `, '')}` : '';
   return `It is set up in ${monthNameAt(now, opens)} and works from the month after.${stopped}`;

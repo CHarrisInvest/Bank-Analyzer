@@ -38,11 +38,13 @@ export interface TermsProps {
   readonly problems: Draft['problems'];
   readonly now: number;
   readonly set: (path: string, value: TermValue) => void;
+  /** What is said beside a figure and is no bound of it, by its place in the terms. */
+  readonly beside?: Readonly<Record<string, string>> | undefined;
   /** Called as a field takes the focus: its words are shown in the guidance panel. */
   readonly explain: (field: LaunchField) => void;
 }
 
-function Term({ field, terms, changes, problems, now, set }: Omit<TermsProps, 'fields' | 'explain'> & { readonly field: LaunchField }) {
+function Term({ field, terms, changes, problems, now, set, beside }: Omit<TermsProps, 'fields' | 'explain'> & { readonly field: LaunchField }) {
   const { path, label, kind } = field, value = termAt(terms, path);
   // What cannot go with the rest of the terms is not offered.
   const fits = (other: TermValue) => termsHold(withTerm(terms, path, other));
@@ -57,7 +59,7 @@ function Term({ field, terms, changes, problems, now, set }: Omit<TermsProps, 'f
   return (
     <NumberField
       label={label}
-      hint={hintText(field)}
+      hint={beside?.[path] ? `${hintText(field)}. ${beside[path]}` : hintText(field)}
       error={problems[path]}
       value={change === undefined ? typed(field, value, now) : String(change)}
       onChange={(text) => set(path, text)}

@@ -1,5 +1,6 @@
+import {found,upheld,type Finding} from './findings';
 import { interrupted } from '../shocks/interrupted';
-import {CLOSING_PRICES,titleCompanyLines,titleCompanyOrder,titleCompanyPolicy,type BusinessCase,type ClosingPrice,type EntityOrder,type TitleCompanyOrder,type TitleCompanyPolicy} from '@denovo/config';
+import {CLOSING_PRICES,titleCompanyOrder,titleCompanyPolicy,type BusinessCase,type ClosingPrice,type EntityOrder,type TitleCompanyOrder,type TitleCompanyPolicy} from '@denovo/config';
 import {leafOf} from '../accounting/coa';
 import {credit,debit,OPENING_PERIOD,openPeriod,periodRecord,post,type Ledger} from '../accounting/ledger';
 import type {Catalog} from '../bank/catalog';
@@ -91,12 +92,6 @@ export function titleCompanyBars(s:GameState,b:Pick<BusinessCase,'id'|'terms'|'r
  const t=b.terms.titleCompany;
  return t&&(t.state!==s.setup.homeState||licenseExpiry(b,s.meta.monthIndex)<=s.meta.monthIndex)?['Title license missing or expired']:[];
 }
-/** A group has one such company at work: another line of the two waits until the first has settled everything. */
-export function anotherAtWork(s:GameState,line:string,converting:number|undefined,month:number){
- return titleCompanyLines.includes(line)&&s.businesses.cases.some(x=>x.terms.titleCompany&&x.terms.line!==line&&x.id!==converting&&
-  !['cancelled','refused','marketplace'].includes(x.status)&&!discharged(s,x,month));
-}
-
 /** Where the bank's home loans are, or its offices while it has none. A game in no county market has all in the home state. */
 export function placesOf(markets:Pick<MarketModel,'assets'|'loanMarkets'>|null|undefined,c:Catalog,s:GameState):Place[]{
  const home=s.setup.homeState,guest=s.franchise,table=markets?.assets.states?.states;
@@ -217,12 +212,14 @@ const working=(xs:readonly License[],month:number)=>xs.filter(x=>x.granted&&mont
 const wantedOf=(c:Catalog,partner:boolean,p:TitleCompanyPolicy,seats:number,history:readonly Close[],out:boolean,stopped:boolean)=>out||partner&&stopped?seats:partner?1:closersOf(c,p,seats,history,stopped);
 const reviewed=(p:TitleCompanyPolicy)=>p.review||p.mode==='delegated';
 /** Whether the lock stops new files: no file reviews, a weak compliance program, an incident, or something due and unpaid. */
-const stops=(c:Catalog,s:GameState,d:Desk,p:TitleCompanyPolicy)=>!reviewed(p)||!s.compliance.strength.every(x=>x>=c.config.service.compliance)||interrupted(s, d.id)||dueOf(s,d.id,s.meta.monthIndex)>0;
+const findingsOf=(c:Catalog,s:GameState,d:Desk,p:TitleCompanyPolicy)=>found({review:!reviewed(p),compliance:!upheld(s.compliance.strength,c.config.service.compliance),interrupted:interrupted(s, d.id),unpaid:dueOf(s,d.id,s.meta.monthIndex)>0});
+const stops=(c:Catalog,s:GameState,d:Desk,p:TitleCompanyPolicy)=>findingsOf(c,s,d,p).length>0;
 /** The same asked as an order is signed, with the terms signed beside it: a company it is true of is stopped by the month's lock, before any money moves. */
-export function wouldStop(c:Catalog,s:GameState,id:number){
+export function stopsOf(c:Catalog,s:GameState,id:number):Finding[]{
  const d=deskOf(s,id);
- return !!d&&d.completed===undefined&&stops(c,s,d,signedTerms(s,d));
+ return !d||d.completed!==undefined?[]:findingsOf(c,s,d,signedTerms(s,d));
 }
+export const wouldStop=(c:Catalog,s:GameState,id:number)=>stopsOf(c,s,id).length>0;
 /** The most the month ahead can cost it before a dividend settles, but for mistakes nobody knows of yet: its people with a move that falls due, its systems and audits, the fee of a license signed for, and a search for every file it has room for. */
 function ahead(c:Catalog,s:GameState,d:Desk){
  const {route,partner}=agreement(s,d.id),q=c.config.titleCompany,month=s.meta.monthIndex,h=d.history.at(-1),now=h?.live?h.seats:0;

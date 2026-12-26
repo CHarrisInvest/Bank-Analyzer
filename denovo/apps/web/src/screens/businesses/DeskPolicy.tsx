@@ -14,11 +14,12 @@ import { TableScroll } from '../../components/TableScroll';
 import { monthNameAt } from '../../figures';
 import { AREA_NAMES } from '../../labels';
 import { useSigned } from '../../state/signed';
+import { useAsk } from '../../state/use-ask';
 import { useDecision, useDraft, useTopics } from '../../state/use-decision';
 import { useView } from '../../state/use-view';
 import table from '../decision-table.module.css';
 import styles from './Businesses.module.css';
-import { MODE_NAMES, POSTURE_OPTIONS, PRICE_OPTIONS, termText } from './terms-words';
+import { MODE_NAMES, POSTURE_OPTIONS, PRICE_OPTIONS, ruleText, termText } from './terms-words';
 import { activePath, lineName } from './words';
 
 const words = businessOrdersUi;
@@ -82,6 +83,15 @@ export function teamText({ team, joining }: Pick<NonNullable<DeskTerms['service'
   return `${there}${starts.length > 0 ? ` ${starts.join(', and ')}.` : ''}`;
 }
 
+/** What a term would run on with the draft, where a rule keeps it from what is set or it changes. */
+export function thenText(what: 'pricing' | 'growth' | 'posture', now: DeskTerms, then: DeskTerms | null): string | null {
+  if (!then) return null;
+  const [was, runs, set] = [now.inForce[what], then.inForce[what], then.set[what]];
+  if (runs === null || set === null || was === null) return null;
+  if (runs !== set) return `With your changes: ${was === runs ? 'still ' : ''}${termText(what, runs)}, while ${ruleText(then.mode)} decides.`;
+  return was === runs ? null : `With your changes: ${termText(what, runs)}.`;
+}
+
 function Row({ label, force, children }: { readonly label: string; readonly force: ReactNode; readonly children: ReactNode }) {
   return (
     <tr>
@@ -114,7 +124,8 @@ function Editor({ row, service, now }: { readonly row: DeskTerms; readonly servi
   const [draft, setDraft, reset] = useDraft<Draft>(EMPTY);
   const [guide, setTopic] = useTopics(TOPICS, 'businessMode');
   const { policy, problems } = draftPolicy(service, draft);
-  const problem = Object.values(problems)[0] ?? null;
+  // A mode the month would not keep is no draft to sign.
+  const problem = Object.values(problems)[0] ?? (policy.mode !== service.policy.mode ? row.takes.mode : null);
   const { inForce, set } = row;
   const changed = JSON.stringify(policy) !== JSON.stringify(service.policy);
   const key = JSON.stringify(policy);
@@ -122,6 +133,12 @@ function Editor({ row, service, now }: { readonly row: DeskTerms; readonly servi
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const patch = useMemo(() => (changed ? signed({ service: { lines: [{ id: row.id, policy }] } }) : null), [signed, changed, key, row.id]);
   const decision = useDecision(patch, reset, { problem, fiveYears: true });
+  // What the coming month would run on is the engine's answer to the draft itself.
+  const after = useAsk((engine) => engine.termsAfter(row.id, patch ?? {}), patch && !problem ? key : '').value;
+  const then = (what: 'pricing' | 'growth' | 'posture') => {
+    const text = thenText(what, row, after);
+    return text ? <span className={styles.what}>{text}</span> : null;
+  };
   const put = (part: Draft) => setDraft((all) => ({ ...all, ...part }));
   const shown = <K extends 'growth' | 'maximum'>(name: K) => draft[name] ?? policy[name].toLocaleString('en-US');
   const held = inForce.growth !== null && set.growth !== null && inForce.growth !== set.growth;
@@ -132,6 +149,7 @@ function Editor({ row, service, now }: { readonly row: DeskTerms; readonly servi
       <Panel title="Terms it works on" flush>
         <div className={table.noteBlock}>
           <ModeControl area={`on ${lineName(row.line)}`} saved={service.policy.mode} value={policy.mode} onChange={(mode) => setDraft((all) => ({ ...all, mode }))} notes={words.modes} onFocus={() => setTopic('businessMode')} />
+          {policy.mode !== 'manual' && row.takes.mode ? <p className={table.outside}>{row.takes.mode}</p> : row.takes.mode ? <p className={table.muted}>{row.takes.mode}</p> : null}
         </div>
         <TableScroll label="Terms it works on">
           <table className={table.table}>
@@ -143,7 +161,7 @@ function Editor({ row, service, now }: { readonly row: DeskTerms; readonly servi
               </tr>
             </thead>
             <tbody>
-              <Row label={TOPICS.businessPrice} force={inForce.pricing ? termText('pricing', inForce.pricing) : ''}>
+              <Row label={TOPICS.businessPrice} force={<>{inForce.pricing ? termText('pricing', inForce.pricing) : ''}{then('pricing')}</>}>
                 <div onFocus={() => setTopic('businessPrice')}>
                   <Select aria-label={TOPICS.businessPrice} className={cx(table.select)} value={policy.pricing} onValueChange={(pricing) => put({ pricing })} options={PRICE_OPTIONS} />
                 </div>
@@ -154,6 +172,7 @@ function Editor({ row, service, now }: { readonly row: DeskTerms; readonly servi
                   <>
                     {(inForce.growth ?? 0).toLocaleString('en-US')}
                     {held ? <span className={styles.what}>Its head takes nobody new for now.</span> : null}
+                    {then('growth')}
                   </>
                 }
               >
@@ -169,6 +188,7 @@ function Editor({ row, service, now }: { readonly row: DeskTerms; readonly servi
                       <>
                         {inForce.posture ? termText('posture', inForce.posture) : ''}
                         {lean ? <span className={styles.what}>The rule for staffing has the bank run lean.</span> : null}
+                        {then('posture')}
                       </>
                     }
                   >
@@ -238,7 +258,7 @@ export function DeskPolicy({ business, now }: { readonly business: number; reado
   const row = terms?.find((one) => one.id === business);
   if (!row) return null;
   if (!row.service) return <Decides row={row} />;
-  if (row.takes.mode === null) return <Editor key={row.id} row={row} service={row.service} now={now} />;
+  if (row.takes.pricing === null) return <Editor key={row.id} row={row} service={row.service} now={now} />;
   return (
     <Panel title="Terms it works on">
       <p className={table.muted}>{row.takes.mode}</p>

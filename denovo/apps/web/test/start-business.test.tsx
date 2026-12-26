@@ -5,12 +5,13 @@ import { describe, expect, it } from 'vitest';
 import { companyBench, need } from '../../../packages/sim/bin/company-lines';
 import { stormAssets } from '../../../packages/sim/bin/insurer-market';
 import { createForecastHost } from '../src/engine/host';
-import { monthNameAt } from '../src/figures';
-import { AGENCY_PRODUCTS, boardText, factText, grantedText, hintText, rangeText, readTerm, readable, reachedText, takenFor, typed, type Launch } from '../src/screens/businesses/launch-words';
+import { monthNameAt, share } from '../src/figures';
+import { keepsText } from '../src/screens/businesses/catalog-words';
+import { AGENCY_PRODUCTS, boardText, factText, firstCapital, grantedText, hintText, laneText, rangeText, readTerm, readable, reachedText, suffixOf, takenFor, typed, type Launch } from '../src/screens/businesses/launch-words';
 import { OpeningOrders } from '../src/screens/businesses/Opening';
-import { Review } from '../src/screens/businesses/StartBusiness';
+import { Approvals, Review } from '../src/screens/businesses/StartBusiness';
 import { drawUp } from '../src/screens/businesses/TermFields';
-import { placeOf } from '../src/screens/businesses/words';
+import { dollars, placeOf, reviewName } from '../src/screens/businesses/words';
 
 /** What the steps of a launch say, over the terms the game proposes for every line and way (Stage 35, B2). */
 const now = { year: 2030, monthOfYear: 5, period: 46 };
@@ -46,7 +47,7 @@ describe('the terms of a launch in words', () => {
     // An agreement is typed by the months it runs, and kept by the month it ends in.
     const until = field('syndication.expires', 'syndications build');
     expect([typed(until, 70, 10), readTerm(until, '24', 10), readable(until, 58, now)]).toEqual(['60', { value: 34 }, 'Until May 2031']);
-    expect(readable(field('cards.bps', 'agentCards partner'), 15, now)).toBe('15 hundredths of a percent');
+    expect(readable(field('cards.bps', 'agentCards partner'), 15, now)).toBe('15 bps');
   });
 
   it.each(proposals)('say at the field what the end of the agreement means, and before signing where it is the end for good: %s', (_, terms) => {
@@ -61,12 +62,39 @@ describe('the terms of a launch in words', () => {
     if (last) expect(signs).toContain(`The agreement runs until ${monthNameAt(month, Number(termAt(terms, end.path)))}.`);
   });
 
+  it('say what an issuer pays for card spending in basis points wherever it stands', () => {
+    const terms = of('agentCards partner'), field = need(fieldsOf(terms, terms).find((one) => one.path === 'cards.bps'));
+    const way = need(b.engine.businessCatalog(strong).lines.find((line) => line.id === 'agentCards')?.ways[0]);
+    expect([suffixOf(field), keepsText('agentCards', way)]).toEqual(['bps', `${readable(field, termAt(terms, field.path), month)} of card spending`]);
+    expect(JSON.stringify(launchForm)).not.toMatch(/hundredths of a percent/);
+  });
+
+  it.each(proposals)('tell the odds of each review beside its date, and say where there are none: %s', (_, terms) => {
+    const review = b.engine.launchReview(strong, terms), text = renderToStaticMarkup(<Approvals review={review} terms={terms} now={month} />).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ');
+    for (const { kind, months, cost, odds } of review.reviews) {
+      expect(odds).toBeGreaterThan(0);
+      expect(text).toContain(`${reviewName(terms.line, kind)} ${monthNameAt(month, month.period + months)} ${share(odds)} ${cost > 0 ? dollars(cost) : 'Nothing'}`);
+    }
+    expect(text).toContain(review.reviews.length > 0 ? 'The board has no odds: it answers as you sign.' : 'so there are no odds to weigh.');
+    expect(/[Nn]o purchase is completed in this game/.test(text)).toBe(terms.route.mode === 'buy');
+    plain(text);
+  });
+
+  it.each(proposals)('say before signing that a purchase is never completed and what its filing costs, and of no other way: %s', (_, terms) => {
+    const review = b.engine.launchReview(strong, terms), text = renderToStaticMarkup(<Review terms={terms} proposed={terms} now={month} review={review} launch={null} />).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ');
+    const buy = terms.route.mode === 'buy', filing = review.reviews.reduce((sum, { cost }) => sum + cost, 0);
+    expect(text.includes('No purchase is completed in this game. Signing this proposes one: nothing is bought')).toBe(buy);
+    expect(text.includes(`Filing it costs ${dollars(filing)}, paid as ${monthNameAt(month, month.period)} is played, and that does not come back.`)).toBe(buy && filing > 0);
+  });
+
   it('keep what was proposed where a figure is wrong, and drop a change whose field has gone', () => {
     const terms = of('ownCards build');
-    const wrong = drawUp(terms, { 'route.producers': '0', 'issuing.policy.annual': '95' }, 10);
+    const wrong = drawUp(terms, { 'route.producers': '0', 'issuing.policy.line': '1.5' }, 10);
     expect(Object.keys(wrong.problems)).toEqual(['route.producers']);
     expect(wrong.terms.route).toEqual(terms.route);
-    expect(wrong.terms.issuing?.policy.annual).toBe(9500);
+    expect(wrong.terms.issuing?.policy.line).toBe(1.5);
+    // A yearly fee is not the player's to set: whatever a draft says of it is dropped.
+    expect(drawUp(terms, { 'issuing.policy.annual': '95' }, 10)).toEqual({ terms, problems: {} });
     const none = drawUp(terms, { 'issuing.policy.reward.kind': 'none', 'issuing.policy.reward.rate': '1.5' }, 10);
     expect(none).toMatchObject({ problems: {}, terms: { issuing: { policy: { reward: { kind: 'none' } } } } });
     expect(drawUp(terms, { 'issuing.policy.reward.rate': '1.5' }, 10).terms.issuing?.policy.reward).toEqual({ kind: 'cash', rate: 0.015 });
@@ -89,6 +117,29 @@ describe('the terms of a launch in words', () => {
     expect(drawUp(terms, { 'route.portableClients': '900', 'route.attrition': '0' }, 10)).toEqual({ terms, problems: {} });
   });
 
+  it('take a first capital of the least or more, and say what the least is', () => {
+    expect(firstCapital(null, 200_000_000, 10_000_000)).toEqual({ cents: 200_000_000 });
+    expect(firstCapital('$1,500,000.50', 200_000_000, 10_000_000)).toEqual({ cents: 150_000_050 });
+    expect(firstCapital('100,000', 200_000_000, 10_000_000)).toEqual({ cents: 10_000_000 });
+    for (const text of ['99,999.99', '10', '-5', '', 'a lot']) expect([text, firstCapital(text, 200_000_000, 10_000_000).problem]).toEqual([text, 'Enter $100,000 or more.']);
+    // A desk of the bank's own has none, and nothing is wrong with it.
+    expect(firstCapital(null, 0, 0)).toEqual({ cents: 0 });
+  });
+
+  it('say beside the people of a treasury service what the desk has and what so many of them serve', () => {
+    const lane = { customers: 32.24, ready: 90, each: { first: 100 / 3, full: 100 }, team: 3, waits: null };
+    expect(laneText(lane, 3)).toBe('The desk has 32 customers today, and its own people have room for 90. 3 people would serve 100 customers in the first month and 300 at full pace.');
+    expect(laneText({ ...lane, customers: 192.5, ready: 192.5 }, 1)).toBe('The desk has 193 customers today. One person would serve 33 customers in the first month and 100 at full pace. In the first month that is too few: the desk would take no new customer until they catch up, and lose some of its own.');
+    expect(laneText({ ...lane, each: null, team: 0 }, 1)).toBe('');
+    // What it lacks to do anything is said again before it is signed.
+    const terms = of('internationalWire build');
+    for (const waits of ['remoteDeposit', 'domesticWire', 'businessCards'] as const) {
+      plain(launchForm.lane.waits[waits]);
+      const signs = (lacks: typeof waits | null) => renderToStaticMarkup(<Review terms={terms} proposed={terms} now={month} review={null} launch={null} waits={lacks} />).includes(launchForm.lane.waits[waits]);
+      expect([signs(waits), signs(null)]).toEqual([true, false]);
+    }
+  });
+
   it('name every product of an agency, and every page a remedy leads to', () => {
     expect(AGENCY_PRODUCTS.filter((product) => !launchForm.mix[product])).toEqual([]);
     for (const { to } of [...businessesUi.bars, ...businessesUi.refusals]) if (to) expect([to, placeOf(`#${to}`)]).not.toEqual([to, 'that page']);
@@ -99,7 +150,7 @@ describe('the terms of a launch in words', () => {
 
 describe('what a launch takes for granted, beside its figures', () => {
   const approval = { id: 3, line: 'settlement', reviews: [{ kind: 'notice' as const, due: 48, granted: true }, { kind: 'license' as const, due: 49, granted: true }], allowed: 52, ends: 'effective' as const, paid: false };
-  const base: Launch = { orders: [{ what: 'renew', month: 52, amount: 0 }, { what: 'capital', month: 53, amount: 60_000_000 }, { what: 'setup', month: 54, amount: 7_500_000 }], opens: 54, refused: null, stops: null, approval, months: 60, from: 46 };
+  const base: Launch = { orders: [{ what: 'renew', month: 52, amount: 0 }, { what: 'capital', month: 53, amount: 60_000_000 }, { what: 'setup', month: 54, amount: 7_500_000 }], opens: 54, refused: null, stops: null, approval, purchase: false, months: 60, from: 46 };
 
   it('tells each answer and each order still to be signed, in the order they fall due', () => {
     expect(takenFor(base, 'settlement').map(({ what, month: at, whose }) => [what, at, whose])).toEqual([
@@ -123,6 +174,18 @@ describe('what a launch takes for granted, beside its figures', () => {
   ])('says how far the projection carries it: %s', (_, change, expected) => {
     const text = reachedText({ ...base, ...change }, 'settlement', now);
     expect(text).toContain(expected);
+    plain(text);
+  });
+
+  it.each<[string, Partial<Launch>]>([
+    ['an answer still to come', {}],
+    ['a renewal refused for the bank’s capital', { refused: 'Adequate capital, compliant parent and no enforcement action required' }],
+    ['a renewal refused for its cost', { refused: 'Risk exceeds mandate' }],
+    ['a review likely refused', { approval: { ...approval, reviews: [{ kind: 'notice', due: 48, granted: false }], ends: 'refused' } }],
+  ])('blames nothing of the bank’s for a purchase that is never completed: %s', (_, change) => {
+    const text = reachedText({ ...base, orders: [], opens: null, purchase: true, ...change }, 'settlement', now);
+    expect(text).toMatch(/[Nn]o purchase is completed in this game/);
+    expect(text).not.toMatch(/an order it needs|too large|It does not open/);
     plain(text);
   });
 
@@ -161,6 +224,9 @@ describe('a launch asked of the forecast worker', () => {
     const answer = worker.previewLaunch({ terms, capital: 0 }, 1, rivals);
     expect(answer.issues).toEqual([]);
     expect(answer.launch).toMatchObject({ months: 12, from: strong.meta.monthIndex, refused: null, approval: { line: 'abl' } });
+    expect(answer.launch?.purchase).toBe(false);
+    const bought = need(proposals.find(([name, one]) => name.endsWith(' buy') && b.engine.launchReview(strong, one).open))[1];
+    expect(worker.previewLaunch({ terms: bought, capital: 0 }, 1, b.engine.launchRivals(strong, bought)).launch).toMatchObject({ purchase: true, opens: null });
     expect(answer.businesses?.lines[0]).toMatchObject({ line: 'abl', before: 0 });
     // The launch itself is told by `launch`, and not once more as a business that nobody has paid for.
     expect(answer.businesses?.ahead).toEqual([]);

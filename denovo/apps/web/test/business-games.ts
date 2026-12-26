@@ -139,6 +139,40 @@ export const BUSINESS_GAMES = {
     b.wind(s, closings);
     return { engine: b.engine, game: s };
   },
+  /** A bank whose loan syndication was signed for a year and stopped as its agreement with the panel ran out: it is renewed under Partnerships, and then started again. */
+  ended: (assets) => {
+    const b = companyBench(bankConfig, true, assets);
+    const s = b.opening(), { terms } = need(b.engine.launchProposal(s, 'syndications', 'partner'));
+    const [id = 0] = b.authorize(s, { id: 'syndications', capital: 0, terms: { ...terms, syndication: { ...need(terms.syndication), expires: s.meta.monthIndex + 12 } } });
+    b.sign(s, b.batch(s, [id, 'commit', exposure(terms.route)]));
+    for (let month = 0; b.caseOf(s, id).status !== 'suspended'; month++) {
+      if (month > 14) throw new Error('its agreement never ran out');
+      b.play(s);
+    }
+    return { engine: b.engine, game: s };
+  },
+  /** A bank that has closed its treasury management for good, with nothing of that desk left, and was then refused a trust department by its regulator. */
+  refused: (assets) => {
+    const b = companyBench(bankConfig, true, assets);
+    const s = b.opening(), [treasury = 0] = b.authorize(s, { id: 'treasury', terms: need(b.engine.launchProposal(s, 'treasury', 'build')).terms, capital: 0 });
+    b.sign(s, b.batch(s, [treasury, 'commit', exposure(b.caseOf(s, treasury).terms.route)]));
+    b.play(s, 2);
+    b.sign(s, b.act(s, 'runoff', treasury));
+    b.play(s);
+    for (let month = 0; !b.view(s, treasury).standing.finished; month++) {
+      if (month > 24) throw new Error('it never wound down');
+      b.play(s);
+    }
+    const id = s.businesses.next, { terms } = need(b.engine.launchProposal(s, 'trust', 'build'));
+    b.sign(s, { business: { id, month: s.meta.monthIndex, action: 'launch', terms } });
+    for (let month = 0; b.caseOf(s, id).status !== 'refused'; month++) {
+      if (month > 14 || b.caseOf(s, id).status === 'effective') throw new Error(`it was never refused: ${b.caseOf(s, id).status}`);
+      // Its examiners have just found the bank wanting.
+      s.supervision.ratings.fill(5);
+      b.play(s);
+    }
+    return { engine: b.engine, game: s };
+  },
   /** The group again, its settlement company stopped: its terms were changed to go without a review. */
   suspended: (assets) => {
     const { b, s } = stopped(assets);

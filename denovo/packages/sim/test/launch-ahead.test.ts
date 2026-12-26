@@ -129,6 +129,27 @@ describe('what a launch as drafted would meet', () => {
   });
 });
 
+describe('the odds of a launch’s reviews', () => {
+  it('are those of Risk, Applications for the same kinds, on every line and way', () => {
+    const { kinds } = engine.applications(strong), seen = new Set<string>();
+    for (const p of authority.profiles) for (const mode of p.modes) for (const { kind, odds } of engine.launchReview(strong, drawn(strong, p.id, mode).terms).reviews) {
+      seen.add(kind);
+      expect([p.id, mode, kind, odds]).toEqual([p.id, mode, kind, (kind === 'plan' ? kinds.planAmendment : kinds.guaranteedLending).odds]);
+    }
+    expect(seen.size).toBeGreaterThan(5);
+  });
+
+  it('are those a review is decided at when nothing changes at the bank, and fall as its standing does', () => {
+    const { terms } = drawn(strong, 'settlement', 'build'), s = copy(strong), told = engine.launchReview(s, terms).reviews, id = s.businesses.next;
+    b.sign(s, { business: { action: 'launch', id, month: from, terms } });
+    while (b.caseOf(s, id).reviews.some((one) => one.granted === null) || !b.caseOf(s, id).reviews.length) b.play(s);
+    expect(b.caseOf(s, id).reviews.map(({ kind, odds }) => [kind, odds])).toEqual(told.map(({ kind, odds }) => [kind, odds]));
+    const weaker = copy(strong);
+    weaker.supervision.ratings.fill(3);
+    for (const { odds } of engine.launchReview(weaker, terms).reviews) expect(odds).toBeLessThan(need(told[0]).odds);
+  });
+});
+
 describe('what a launch as drafted must reach', () => {
   it('is the catalog’s study on the terms proposed, for every line and way', () => {
     for (const p of authority.profiles) for (const usual of engine.businessStudies(strong, p.id)) expect([p.id, engine.businessStudies(strong, p.id, drawn(strong, p.id, usual.mode).terms)]).toEqual([p.id, [usual]]);
@@ -159,10 +180,11 @@ describe('what a launch as drafted must reach', () => {
 });
 
 describe('the money an approved business waits for', () => {
-  let s: GameState, id = 0;
+  let s: GameState, approved: GameState, id = 0;
   beforeAll(() => {
     s = b.opening();
     id = need(b.authorize(s, { id: 'brokerDealer', terms: drawn(s, 'brokerDealer', 'build').terms, capital: 0 })[0]);
+    approved = copy(s);
   }, 60_000);
 
   it('is the capital of its company, then its setup, each from the month it may be signed', () => {
@@ -179,5 +201,28 @@ describe('the money an approved business waits for', () => {
     b.sign(s, { entityOrders: [{ id, month: month + 1, action: 'commit', amount: setup }] });
     b.play(s);
     expect(engine.openingMoney(s, id)).toBeNull();
+  });
+
+  it('is signed again in a projection where a month did not settle it, and told once, in the month it was paid', () => {
+    const { proposed, setup } = need(engine.openingMoney(approved, id)), first = approved.meta.monthIndex;
+    /** Follows it with the orders of these months lost before the month is played, as where the money was not there to settle them. */
+    const told = (...lost: number[]) => {
+      const game = copy(approved), { follow, told: tell } = launchAhead(c, engine.regional, id, proposed);
+      follow(game, first - 1);
+      for (let month = first; month < first + 5; month++) {
+        const books = need(game.entityBooks);
+        if (lost.includes(month)) {
+          expect(books.pending.filter((order) => order.id === id)).toHaveLength(1);
+          game.entityBooks = { ...books, pending: books.pending.filter((order) => order.id !== id) };
+        }
+        b.play(game);
+        follow(game, month);
+      }
+      return tell();
+    };
+    const orders = (capital: number, payment: number) => ({ orders: [{ what: 'capital', month: capital, amount: proposed }, { what: 'setup', month: payment, amount: setup }], opens: payment, refused: null, stops: null });
+    expect(told()).toEqual(orders(first, first + 1));
+    expect(told(first)).toEqual(orders(first + 1, first + 2));
+    expect(told(first, first + 2)).toEqual(orders(first + 1, first + 3));
   });
 });

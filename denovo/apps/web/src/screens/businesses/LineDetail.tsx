@@ -5,9 +5,11 @@ import { Button, Figure, Figures, Panel } from '@denovo/ui';
 import type { Stop } from '../../business-words';
 import { NOTED } from '../../components/noted';
 import { monthNameAt } from '../../figures';
+import { useGame } from '../../state/game';
 import table from '../decision-table.module.css';
 import styles from './Businesses.module.css';
 import { NEVER, keepsText, measureText, monthsText, notOffered, ownerText, permitsOf, reviewsOf, sizeText, stopsOf, stopsOfWay, teamText, volumeText } from './catalog-words';
+import { heldTexts } from './restart-words';
 import { catalogLink, dollars, lineName, pageLink, placeOf, stageOf, startLink, stepLink, type Business, type Line } from './words';
 
 const { owners, routes } = businessesUi;
@@ -49,6 +51,33 @@ export function Stops({ stops }: { readonly stops: readonly Stop[] }) {
   );
 }
 
+/** Why the bank cannot propose a line: its own past in it first, with who refused it and from when it may be asked again, or that it is closed for good; then what is to be mended. */
+export function Closed({ line, heading = true }: { readonly line: Pick<CatalogLine, 'bars' | 'held'>; /** Left out where the panel round it says it. */ readonly heading?: boolean }) {
+  const now = useGame((s) => s.shell?.month.period) ?? 0;
+  const { held } = line, stops = stopsOf(line.bars.filter((bar) => bar !== held?.why)), final = stops.some((stop) => stop.final);
+  const past = held && heldTexts(held, now), waits = past || final ? 'This stands in the way as well.' : 'This must be mended first.';
+  return (
+    <>
+      {past ? (
+        <p>
+          {heading ? <strong>{past.title}</strong> : null} {past.says.join(' ')}{' '}
+          {held.what === 'once' || held.what === 'refused' ? null : (
+            <a className={styles.link} href={pageLink(held.business)}>
+              {`Go to ${lineName(held.line)}`}
+            </a>
+          )}
+        </p>
+      ) : (
+        <p>
+          {heading ? <strong>{final ? 'Closed to the bank for good.' : 'Closed to the bank now.'}</strong> : null} {final ? '' : stops.length > 1 ? 'Each of these must be mended first.' : waits}
+        </p>
+      )}
+      {past && stops.length > 0 ? <p>{stops.length > 1 ? 'Each of these stands in the way as well.' : waits}</p> : null}
+      <Stops stops={stops} />
+    </>
+  );
+}
+
 /** Whether the bank could sign for it today, and everything that stops it with the way to mend each. */
 function Standing({ line, own }: DetailProps) {
   if (own)
@@ -61,14 +90,7 @@ function Standing({ line, own }: DetailProps) {
       </p>
     );
   if (line.open) return <p><strong>Open to the bank now.</strong> It could be proposed this month, in any way marked open below.</p>;
-  return (
-    <>
-      <p>
-        <strong>Closed to the bank now.</strong> {line.bars.length > 1 ? 'Each of these must be mended first.' : 'This must be mended first.'}
-      </p>
-      <Stops stops={stopsOf(line.bars)} />
-    </>
-  );
+  return <Closed line={line} />;
 }
 
 function Approvals({ line, view }: DetailProps) {
@@ -197,7 +219,8 @@ function Ways({ profile, line, own, studies, now, view }: DetailProps) {
             {capital ? row('Kept in the company', (way) => [dollars(way.capital)]) : null}
             {row('Share the bank keeps', (way) => [keepsText(line.id, way)])}
             {row('People', (way) => [teamText(way)])}
-            {row('Opens in', (way) => (way.proposal ? ['It does not close'] : [monthsText(way.months), monthNameAt(now, view.month + way.months)]))}
+            {row('Approved in', (way) => [monthsText(way.months), monthNameAt(now, view.month + way.months)])}
+            {row('At work from', (way) => (way.proposal ? ['It does not close'] : [monthsText(way.works), monthNameAt(now, view.month + way.works)]))}
             {studies?.length === 0 ? null : (
               <>
                 {measured ? (

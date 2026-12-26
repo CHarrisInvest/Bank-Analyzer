@@ -159,4 +159,14 @@ describe('a span with nothing to show', () => {
     for (const cut of CUTS) shown(s, { cut, span: 'year', books: 'company' });
     expect(engine.hash(s)).toBe(hash);
   });
+
+  it('takes what a processor’s outages gave back off what its clients pay, and off what is left before the bank’s charge', () => {
+    const { catalog } = engine, x = structuredClone(s), closes = need(x.entityBooks?.dataServices?.find((desk) => desk.id === processor)).history, month = need(closes.at(-1));
+    expect(catalog.config.dataServices.outage.annual).toBeGreaterThan(0);
+    const of = (game: GameState) => need(shown(game, { cut: 'line', span: 'month', books: 'company' }).services.find((one) => one.id === processor)), was = of(x);
+    month.credit += 12_345;
+    const now = of(x);
+    expect(now).toEqual({ ...was, credits: was.credits + 12_345, clients: was.clients - 12_345, margin: was.margin - 12_345 });
+    expect(now.clients).toBe(now.billed - now.credits);
+  });
 });

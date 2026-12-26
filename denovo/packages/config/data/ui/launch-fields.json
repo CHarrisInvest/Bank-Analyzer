@@ -434,7 +434,7 @@
       ],
       "kind": "bps",
       "label": "Paid for card spending",
-      "what": "What the issuer pays the bank for each $100 spent on its cards, in hundredths of a percent.",
+      "what": "What the issuer pays the bank for each $100 spent on its cards, in basis points (bps). One is $0.01.",
       "affects": [
         "What the bank earns from it",
         "The size at which it covers its costs"
@@ -489,7 +489,9 @@
         "Losses, since businesses and households do not fail alike"
       ],
       "min": 0,
-      "max": 1
+      "max": 1,
+      "hold": "most",
+      "because": "the usual share"
     },
     {
       "paths": [
@@ -545,27 +547,13 @@
       "label": "Interest above the prime rate",
       "what": "What balances carried over pay above the prime rate.",
       "affects": [
-        "What the bank earns from it",
-        "How much business it takes on"
+        "What the bank earns from it"
       ],
-      "risks": "A dear card wins fewer customers.",
       "min": 0.02,
       "max": 0.3,
-      "decimals": 2
-    },
-    {
-      "paths": [
-        "issuing.policy.annual"
-      ],
-      "kind": "money",
-      "label": "Fee a year",
-      "what": "What each cardholder pays a year.",
-      "affects": [
-        "What the bank earns from it",
-        "How much business it takes on"
-      ],
-      "min": 0,
-      "max": 100000
+      "decimals": 2,
+      "hold": "most",
+      "because": "what cardholders usually pay"
     },
     {
       "paths": [
@@ -996,7 +984,9 @@
       "risks": "It counts once sweeping is among its services.",
       "min": 0,
       "max": 1,
-      "decimals": 2
+      "decimals": 2,
+      "hold": "least",
+      "because": "what clients usually get"
     },
     {
       "paths": [
@@ -1032,7 +1022,7 @@
       ],
       "kind": "bps",
       "label": "Charged for safekeeping",
-      "what": "What clients pay a year for holding their assets, in hundredths of a percent.",
+      "what": "What clients pay a year for holding their assets, in basis points (bps). One is $1 a year for each $10,000 held.",
       "affects": [
         "What the bank earns from it"
       ],
@@ -1649,6 +1639,13 @@
     },
     {
       "paths": [
+        "issuing.policy.annual"
+      ],
+      "says": "Cardholders pay no yearly fee, as is usual for such a card.",
+      "given": true
+    },
+    {
+      "paths": [
         "merchant.concentration"
       ],
       "says": "The largest merchant is expected to bring {percent} of the card sales.",
@@ -1715,6 +1712,17 @@
     "renewed": "Once the business is at work, an order can make the agreement longer in any month. If none does, the business takes nothing new when it ends.",
     "again": "It cannot be renewed. When it ends the business takes nothing new, and all that is left is to wind it down. Once its last customer has been served, the line can be started again on a new agreement.",
     "once": "It cannot be renewed. When it ends the business takes nothing new, and all that is left is to wind it down. The bank can never start this line again, so that is the end of it for good."
+  },
+  "lane": {
+    "has": "The desk has {customers} customers today.",
+    "grows": "The desk has {customers} customers today, and its own people have room for {ready}.",
+    "serves": "{people} would serve {first} customers in the first month and {full} at full pace.",
+    "short": "In the first month that is too few: the desk would take no new customer until they catch up, and lose some of its own.",
+    "waits": {
+      "remoteDeposit": "The bank does not offer basic remote deposit, set under Fees and features, and this does nothing without it. Until it does, the whole treasury desk takes no new customer, serves fewer of those it has and loses some of them.",
+      "domesticWire": "The bank has no domestic wires at work, and this does nothing without them. Until it has, the whole treasury desk takes no new customer, serves fewer of those it has and loses some of them.",
+      "businessCards": "The bank has no cards for businesses at work, and this does nothing without them. Until it has, the whole treasury desk takes no new customer, serves fewer of those it has and loses some of them."
+    }
   },
   "beyond": "A term is better than is usual, and nobody would sign it. Start again from the terms proposed.",
   "together": "These terms do not go together. Look at the one changed last, or start again from the terms proposed."

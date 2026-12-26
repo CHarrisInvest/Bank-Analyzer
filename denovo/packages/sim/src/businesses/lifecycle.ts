@@ -6,12 +6,15 @@ import {agencyBars,creditFiles,terminated,annuityRoute,licenseExpiry} from './ag
 import {providerDue,wealthBars} from './wealth';
 import {officerReview,trustBars} from './trust-office';
 import {offMarket} from './data-services';
-import {wouldStop} from './intake';
+import {stopsOf,wouldStop} from './intake';
 import {deskAt,openingPaid} from './companies';
 import {bankerBars} from './capital-markets';
 import {insurerBars,seizedAt} from './insurer';
 import {nameTaken} from './insurer-policies';
-import {anotherAtWork,titleCompanyBars} from './title-company';
+import {titleCompanyBars} from './title-company';
+import {FINDINGS,type Finding} from './findings';
+import {barMet,heldBy} from './line-history';
+export {startsAgain} from './line-history';
 import {issuerBars} from './mortgage';
 import { businessCommandSchema, type BusinessCase, type BusinessCommand } from '@denovo/config';
 import type { Catalog } from '../bank/catalog';
@@ -75,10 +78,9 @@ export function available(c: BusinessCase, action: Exclude<BusinessCommand['acti
 const NOT_THERE = 'The bank has no such business.';
 const PENDING = 'Another order for it is signed this month. Give this one next month.';
 const RUN_OUT = 'The agreement it rests on has run out, or runs out this month.';
-const STILL_STOPPED = 'What stopped it still stands, or would stop it again at once. Its page says what.';
 /** Why each order is not open to a business where it stands. */
 const NOT_NOW: Record<Exclude<BusinessCommand['action'], 'launch' | 'relicense' | 'convert' | 'offer'>, string> = {
-  cancel: 'It has opened already, or was refused or withdrawn. A business that has opened is closed instead.',
+  cancel: 'It has been approved, or was refused or withdrawn. A business that has been approved is closed instead, whether or not it is set up.',
   runoff: 'Only a business that is at work or stopped can be closed.',
   renew: 'Only an approval that has run out can be renewed.',
   restart: 'Only a business that has been stopped can be restarted.',
@@ -144,11 +146,13 @@ export function submitBusiness(catalog: Catalog, regional: RegionalModel | null,
   let c: BusinessCase;
   if (request.action === 'launch') {
     const { terms, id } = request;
+    // The bank's own past in the line comes first: whatever else stands in the way, that is what the player is to know.
+    const held = heldBy(catalog, state, terms, priorDesk);
+    if (held) return reject(held.why);
     if(conversion&&!!priorDesk?.terms.lease!==!!conversion.vendor)return reject('A vendor is named for equipment leasing, and for nothing else.');
     if(terms.merchant&&terms.merchant.expires<=month)return reject(RUN_OUT);
     if(terms.lease&&(terms.lease.vendor&&terms.lease.vendor.expires<=month||
-      conversion&&terms.lease.vendor?.name!==conversion.counterparty||
-      book.cases.some(x=>x.terms.lease&&x!==priorDesk&&!['cancelled','refused','runoff','marketplace'].includes(x.status))))return reject('The vendor’s agreement must run beyond this month and be with the company named, and the group may lease equipment through one business alone.');
+      conversion&&terms.lease.vendor?.name!==conversion.counterparty))return reject('The vendor’s agreement must run beyond this month and be with the company named.');
     if(terms.ndfi&&terms.ndfi.expires<=month)return reject(RUN_OUT);
     if(terms.abl&&terms.abl.expires<=month)return reject(RUN_OUT);
     if(terms.warehouse&&terms.warehouse.expires<=month)return reject(RUN_OUT);
@@ -158,7 +162,6 @@ export function submitBusiness(catalog: Catalog, regional: RegionalModel | null,
       !state.entityBooks?.services?.desks.some(d=>d.id===transfer.agent&&d.history.at(-1)?.stock)))return reject('Cards can be taken over only from the bank’s own agent card program, with the same issuer, at work and with cards out.');
     const insurance=terms.agency;
     if(nameTaken(state,terms,priorDesk?.id))return reject('An insurance company of that name is already one the group sells for or owns. Choose another name.');
-    if(anotherAtWork(state,terms.line,priorDesk?.id,month))return reject('The group already has a title or settlement company. One alone may close its loans.');
     if(conversion&&insurance?.loans)return reject('Credit insurance on the bank’s loans cannot be handed to a partner.');
     if(insurance){
       const loans=insurance.loans??[];
@@ -174,14 +177,10 @@ export function submitBusiness(catalog: Catalog, regional: RegionalModel | null,
       state.entityBooks?.services?.desks.some(d=>d.id===direct)))return reject('Annuities can be placed only through an agency of the group that is at work and licensed for them.');
     if(terms.wealth&&terms.wealth.expires<=month)return reject(RUN_OUT);
     if(terms.trust&&terms.trust.expires<=month)return reject(RUN_OUT);
-    if(terms.cards&&book.cases.some(x=>x.terms.issuing&&!['cancelled','refused'].includes(x.status)))return reject('The bank issues cards of its own, or has asked to: it cannot also sell another issuer’s.');
     const p = catalog.config.authority.profiles.find(p => p.id === terms.line);
-    if(terms.mortgage && (terms.route.mode==='partner'&&terms.mortgage.agency!=='aggregator'||
-      book.cases.some(x=>x!==priorDesk&&x.terms.mortgage&&x.status!=='cancelled'&&x.status!=='refused')))return reject('The group may have one mortgage business, and one run by a partner sells its loans to an investor, not to an agency.');
+    if(terms.mortgage && terms.route.mode==='partner'&&terms.mortgage.agency!=='aggregator')return reject('A mortgage business run by a partner sells its loans to an investor, not to an agency.');
     if (id !== book.next) return reject('Another business was proposed since these terms were drawn up. Draw them up again.');
     if (!p?.modes.includes(terms.route.mode)) return reject('This line of business cannot be entered in that way.');
-    if (book.cases.some(other => other.id!==priorDesk?.id && !(priorDesk?.terms.merchant&&other.status==='runoff') && other.terms.line === terms.line && !(startsAgain(terms)&&discharged(state,other,month)) && other.status !== 'cancelled' &&
-      (other.status !== 'refused' || other.reviews.some(r => r.granted === false && month < r.due + catalog.config.applications.reapplyMonths)))) return reject('The bank already has this business or has proposed it, or was refused it too lately to ask again.');
     c = { id, terms,...(priorDesk?{converts:priorDesk.id}:{}), jurisdiction: state.setup.homeState, vote: false, signed: month, consent: month, filed: null,
       earliest: null, effective: null, reviews: [], extended: false, status: 'queued', pending: null };
     if (offMarket(catalog, state, c)) return reject('Its charges to the bank must be near what the market asks, as rules on dealings inside a group require.');
@@ -195,8 +194,12 @@ export function submitBusiness(catalog: Catalog, regional: RegionalModel | null,
     const {community,titleCompany,syndication,underwriter,insurer,swap,arranger}=prior.terms,signed=community??syndication??underwriter??swap??arranger;
     // A renewal is locked with the month: but for a corporation's, a restart waits for it.
     const until=!signed||community?agreedUntil(state,prior):(deskAt(state.entityBooks,prior.id) as {expires?:number}|undefined)?.expires??signed.expires;
-    if(request.action==='restart'&&(wouldStop(catalog,state,prior)||signed&&until<=month||
-      (signed||titleCompany||insurer)&&interrupted(state, prior.id)||underwriter&&bankerBars(catalog,state,prior).length))return reject(STILL_STOPPED);
+    if(request.action==='restart'){
+      const [first]=[...stopsOf(catalog,state,prior),...(signed&&until<=month?['expired' as Finding]:[]),...((signed||titleCompany||insurer)&&interrupted(state, prior.id)?['interrupted' as Finding]:[])];
+      const short=underwriter&&bankerBars(catalog,state,prior)[0];
+      if(first==='expired'&&agreedUntil(state,prior)>month)return reject('Its agreement is renewed as the month is played. Start it the month after.');
+      if(first||short)return reject(first?FINDINGS[first]:String(short));
+    }
     if(prior.terms.ndfi&&request.action==='restart'&&prior.terms.ndfi.expires<=month)return reject(RUN_OUT);
     if(prior.terms.abl&&request.action==='restart'&&prior.terms.abl.expires<=month)return reject(RUN_OUT);
     if(prior.terms.warehouse&&request.action==='restart'&&prior.terms.warehouse.expires<=month)return reject(RUN_OUT);
@@ -213,7 +216,7 @@ export function submitBusiness(catalog: Catalog, regional: RegionalModel | null,
     const bars = [...(['restart','renew'].includes(request.action) ? lockBars(catalog, regional, state, c, c.pending) : []), ...titleCompanyBars(state,c),
       ...agencyBars(state,c), ...insurerBars(catalog,state,c), ...issuerBars(catalog,state,c), ...powers(catalog, regional, state, p, c.terms.route.mode),
       ...(state.setup.homeState !== c.jurisdiction ? ['Jurisdiction changed'] : [])];
-    if (bars[0]) return reject(bars[0], 'business.powers');
+    if (bars[0]) return reject(barMet(catalog, state, bars[0]), 'business.powers');
     c.vote = needsVote(state, c);
     c.consent = month;
     const m = deliberate(catalog, state, proposal(catalog, c), true, false, openingPaid(state, c));
@@ -237,12 +240,10 @@ export function log(state: GameState, c: BusinessCase, message: string, red = fa
 }
 
 /** Whether the outside company a line depends on has left it: the lock then winds the line down, whatever is signed. */
-const partnerGone=(state: GameState,c: BusinessCase)=>withdrawn(state,c)||providerDue(state,c)||terminated(state,c);
-const settlesForOthers=({terms:t}: BusinessCase)=>!!(t.platform||t.ndfi||t.abl||t.warehouse||t.correspondent);
+export const partnerGone=(state: GameState,c: BusinessCase)=>withdrawn(state,c)||providerDue(state,c)||terminated(state,c);
+export const settlesForOthers=({terms:t}: BusinessCase)=>!!(t.platform||t.ndfi||t.abl||t.warehouse||t.correspondent);
 /** Whether a line that stopped with a company it relies on, or with an incident of the bank's own, waits for the player to start it again (9.33.37): its month or the checks after it suspend it, by its own rules. The others take up their work by themselves. */
 export const asksRestart=(c: BusinessCase)=>!!c.terms.merchant||settlesForOthers(c)||AGREEMENTS.some(key=>c.terms[key]);
-/** Whether its line may be started again once this one is wound down: for the rest of the lines the bank may have one, and never a second. A sponsor bank's is one of those: nothing says when its old desk is discharged. */
-export const startsAgain=(t: BusinessCase['terms'])=>!!(t.community||t.titleCompany||t.dataServices||t.syndication||t.insurer||t.underwriter||t.swap||t.arranger||t.merchant||t.agency||t.ndfi||t.abl||t.warehouse||t.lease||t.correspondent);
 /** The line at work whose desk an add-on is part of. */
 const hostOf=(catalog: Catalog,state: Pick<GameState,'businesses'>,c: Pick<BusinessCase,'terms'>)=>{const {addonOf}=profile(catalog,c.terms.line);return addonOf?state.businesses.cases.find(x=>x.terms.line===addonOf&&x.status==='effective'):undefined;};
 /** Whether a line at work is about to stop, for its own sake or for that of the line it is part of. */
@@ -251,7 +252,7 @@ function stopping(catalog: Catalog, regional: RegionalModel | null, state: GameS
   return partnerGone(state,c)||wouldStop(catalog,state,c)||stopBars(catalog,regional,state,c).length>0||!!host&&stopping(catalog,regional,state,host);
 }
 /** What bars a business as its month is locked. A restart or a renewal is asked the same as it is signed, so that none is taken that is bound to be blocked. */
-function lockBars(catalog: Catalog, regional: RegionalModel | null, state: GameState, c: BusinessCase, action: BusinessCase['pending']) {
+export function lockBars(catalog: Catalog, regional: RegionalModel | null, state: GameState, c: BusinessCase, action: BusinessCase['pending']) {
   const month = state.meta.monthIndex;
   const bars = [...powers(catalog, regional, state, profile(catalog, c.terms.line), c.terms.route.mode),...agencyBars(state,c),...issuerBars(catalog,state,c),
     ...titleCompanyBars(state,c)];
@@ -412,7 +413,7 @@ export function step(catalog: Catalog, regional: RegionalModel | null, state: Ga
 
 /** Run again after calendar news and the close. A cure permits a request,
  * never an automatic restart. Parent scopes precede their add-ons. */
-function merchantBar(s:GameState,b:BusinessCase,month:number){
+export function merchantBar(s:GameState,b:BusinessCase,month:number){
   const last=s.entityBooks?.services?.desks.find(d=>d.id===b.id)?.history.at(-1)?.merchant;
   return last?.carry.held||month>=(last?.carry.expires??b.terms.merchant?.expires??Infinity);
 }

@@ -267,6 +267,7 @@ export function createHost(options: HostOptions): EngineApi & {
     ordersOpen: (id) => engine.ordersOpen(whole(), id),
     deskTerms: () => engine.deskTerms(whole()),
     changeTerms: (ids, change) => engine.changeTerms(whole(), ids, change),
+    termsAfter: (id, patch) => engine.termsAfter(whole(), id, patch),
     lineResults: () => engine.lineResults(whole()),
     profitability: (request) => engine.profitability(whole(), request),
     performance: (request) => engine.performance(whole(), request),
@@ -613,7 +614,7 @@ export function createForecastHost(): ForecastApi {
       const businesses = businessImpact(catalog, current, draft, before, after, impact.months);
       return {
         issues: [], impact, businesses: { ...businesses, ahead: businesses.ahead.filter((one) => one.id !== id) },
-        launch: { ...ahead, approval: businesses.ahead.find((one) => one.id === id) ?? null, months: impact.months, from: current.meta.monthIndex },
+        launch: { ...ahead, approval: businesses.ahead.find((one) => one.id === id) ?? null, purchase: launch.terms.route.mode === 'buy', months: impact.months, from: current.meta.monthIndex },
       };
     },
     rateRiskAhead: () => engine.rateRisk(game(), { dynamic: true }),

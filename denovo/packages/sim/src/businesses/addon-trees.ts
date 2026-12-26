@@ -17,6 +17,7 @@ import type { RegionalModel } from '../regional/model';
 import { commissioning, type facilities } from './brokerage';
 import { barOf, NO_REASON, NOT_SET_UP, SIGNED, type TryOut } from './desk-terms';
 import { catalogLine, launchReview, type CatalogLine } from './line-catalog';
+import { barMet } from './line-history';
 import { issuerBars } from './mortgage';
 import { commercialCards, exposure, profile } from './powers';
 import { proposedTerms } from './proposed-terms';
@@ -387,7 +388,9 @@ export function addonTrees(c: Catalog, regional: RegionalModel | null, s: GameSt
   const now = new Map<string, Now>(), depths = new Map<string, number>();
   const steps = STEPS.map((rule): AddonStep => {
     const own = had(rule)[0];
-    const at = rule.tree === 'merchant' ? ofMerchant(rule) : rule.kind === 'line' ? (own ? has(own) : toStart(rule)) : rule.kind === 'signed' || (rule.kind === 'either' && !own) ? ofSigned(rule) : rule.kind === 'order' || rule.kind === 'either' ? ofOrder(rule) : rule.kind === 'page' ? ofPage(rule) : rule.kind === 'earned' ? ofRecord(rule) : ofBook(rule);
+    const seen = rule.tree === 'merchant' ? ofMerchant(rule) : rule.kind === 'line' ? (own ? has(own) : toStart(rule)) : rule.kind === 'signed' || (rule.kind === 'either' && !own) ? ofSigned(rule) : rule.kind === 'order' || rule.kind === 'either' ? ofOrder(rule) : rule.kind === 'page' ? ofPage(rule) : rule.kind === 'earned' ? ofRecord(rule) : ofBook(rule);
+    // What waits for a line that is closed for good waits for ever, and says so.
+    const at: Now = { ...seen, missing: [...new Set(seen.missing.map((bar) => barMet(c, s, bar)))] };
     now.set(rule.id, at);
     const depth = rule.on[0] ? (depths.get(rule.on[0].step) ?? 0) + 1 : 0, monthly = rule.monthly && figureAt(c.config, rule.monthly.path);
     depths.set(rule.id, depth);

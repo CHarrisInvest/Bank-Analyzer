@@ -1,3 +1,4 @@
+import {found,upheld,type Finding} from './findings';
 import {ledgerBalance} from '../bank/bank';
 import { interrupted } from '../shocks/interrupted';
 import {communityLines,communityOrder,type BusinessCase,type CommunityOrder,type CommunityPolicy,type EntityOrder} from '@denovo/config';
@@ -181,15 +182,20 @@ export function overWelfareLimit(c:Catalog,s:GameState,orders:readonly EntityOrd
  return total>capOf(c,s)&&total>before;
 }
 /** What stops a desk at the next lock: no review, compliance or incidents short of the standard, a bill or a draw waiting, tax past its date, or an agreement run out. */
-export function finding(c:Catalog,s:GameState,d:Desk,month=s.meta.monthIndex){
+function findingsOf(c:Catalog,s:GameState,d:Desk,month:number){
  const policy=signedTerms(c,s,d),prior=d.history.findLast(h=>h.month<month);
- return !(policy.review||policy.mode==='delegated')||!s.compliance.strength.every(x=>x>=c.config.service.compliance)||interrupted(s, d.id)||!!prior?.unpaid||!!prior?.missed||taxLate(childOf(s.entityBooks,d.id),month-1)>0;
+ return found({review:!(policy.review||policy.mode==='delegated'),compliance:!upheld(s.compliance.strength,c.config.service.compliance),interrupted:interrupted(s, d.id),
+  unpaid:prior?.unpaid||taxLate(childOf(s.entityBooks,d.id),month-1)>0,missed:prior?.missed});
 }
+export const finding=(c:Catalog,s:GameState,d:Desk,month:number=s.meta.monthIndex)=>findingsOf(c,s,d,month).length>0;
 const expired=(d:Desk,month:number)=>month>=(d.pending?.renew?.expires??d.expires);
 /** Whether an order to restart would last: with any of these it would be suspended again at the same lock. */
 export const mayRestart=(c:Catalog,s:GameState,d:Desk)=>!finding(c,s,d)&&!expired(d,s.meta.monthIndex);
 /** The same asked of any order signed beside it. */
-export function wouldStop(c:Catalog,s:GameState,id:number){const d=s.entityBooks?.communities?.find(x=>x.id===id);return !!d&&d.completed===undefined&&!mayRestart(c,s,d);}
+export function stopsOf(c:Catalog,s:GameState,id:number):Finding[]{
+ const d=s.entityBooks?.communities?.find(x=>x.id===id),month=s.meta.monthIndex;
+ return !d||d.completed!==undefined?[]:[...findingsOf(c,s,d,month),...found({expired:expired(d,month)})];
+}
 /** A corporation's cash at the last close over its bills and tax, less a month's full costs, what it has promised and what it is ordered to take on: what surely is still there at 11a. */
 function spareCash(c:Catalog,s:GameState,id:number,month:number){
  const x=lastClose(c,s,id,month),d=s.entityBooks?.communities?.find(d=>d.id===id),{route,part}=agreement(s,id),book=bookAt(s,id,month);

@@ -67,6 +67,17 @@ export function useFromTop(beside: RefObject<HTMLDivElement | null>, chosen: str
     if (beside.current) beside.current.scrollTop = 0;
   }, [beside, chosen]);
 }
+/**
+ * The heading of a page a link leads to: it takes the focus as the page is reached, and again as another of its kind is, so
+ * that a reader by keyboard goes on from there and not from the top of the shell. Give the heading `tabIndex={-1}`.
+ */
+export function useArrival(at: string | number): RefObject<HTMLHeadingElement> {
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    heading.current?.focus({ preventScroll: true });
+  }, [at]);
+  return heading;
+}
 /** The heading of a row: it takes the focus where a link led to it. */
 export function useRowHeading(asked: boolean): RefObject<HTMLTableCellElement> {
   const heading = useRef<HTMLTableCellElement>(null);

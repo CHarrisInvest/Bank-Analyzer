@@ -48,6 +48,7 @@ export function stateText(step: AddonStep, now: MonthRef): string {
     case 'leftOut':
       return `The business was signed without it, and cannot take it up any more: ${line}.`;
     case 'closed':
+      if (stopsOfStep(step.missing).some((stop) => stop.final)) return 'The bank cannot take it up any more.';
       return `The bank cannot take it up now. ${step.missing.length > 1 ? 'Each of these must be mended first.' : 'This must be mended first.'}`;
   }
 }

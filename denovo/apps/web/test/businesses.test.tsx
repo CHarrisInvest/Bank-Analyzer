@@ -87,9 +87,9 @@ describe('a business from its proposal to its end', () => {
     expect(of('Approved, not set up').answers[1]).toMatch(/^Funded: Not yet\. Setting it up costs \$[\d,]+, which has not been paid\. The company has no capital yet\.$/);
     expect(of('Open').answers.slice(1)).toEqual([
       'Funded: Yes. It is set up, and its bills are paid.',
-      'Staffed: No. Nobody has been hired for it yet.',
-      'Working: No. It cannot work until its people start.',
-      'Room for more: No. It takes nothing new until every answer above is yes.',
+      expect.stringMatching(/^Staffed: Not yet\. Its first people start in [A-Z][a-z]+ \d{4}\.$/),
+      'Working: Not yet. It starts work when its first people do.',
+      'Room for more: Not yet. It takes nothing new until every answer above is yes.',
     ]);
     expect(of('Closed')).toMatchObject({ answers: [], waits: [] });
   });
@@ -129,9 +129,12 @@ describe('the words for what the engine reports', () => {
     expect([reasonText(''), reasonText('Hiring'), reasonText('suspended'), reasonText('some new code')]).toEqual([null, 'Nobody has been hired for it yet.', 'It was not open during that month.', businessesUi.unknownReason]);
   });
   it('says each thing that bars it once, and that a cleared one waits for its restart', () => {
-    const barred = at({ bars: ['formal', 'Warehouse agreement expired', 'NDFI agreement expired'] }, { status: 'suspended' });
+    const barred = at({ bars: ['formal', 'Warehouse agreement expired', 'NDFI agreement expired'] });
     expect(says(barred.view, barred.c)[0]).toBe('Allowed: No. The bank is under a formal agreement with its regulator, which bars new activities. Its servicing agreement has run out.');
-    const clear = at({ bars: [] }, { status: 'suspended' });
+    // Cleared is said only where the game would start it again.
+    const stands = at({ bars: [], restart: { open: false, stands: [{ what: 'other', why: 'formal', until: null, companies: [], agreement: null, signed: false, owed: 0 }] } }, { status: 'suspended' });
+    expect(says(stands.view, stands.c)[0]).toBe('Allowed: No. It is stopped, and cannot be started again yet.');
+    const clear = at({ bars: [], restart: { open: true, stands: [] } }, { status: 'suspended' });
     expect(says(clear.view, clear.c)[0]).toBe('Allowed: No. What stopped it is cleared. It waits to be restarted.');
     expect(waitsOf(clear.c, clear.view.month).map((wait) => wait.what)).toContain('It is to be restarted, or wound down');
   });
@@ -139,7 +142,7 @@ describe('the words for what the engine reports', () => {
     const close = need(held.c.standing.close);
     const open = { authority: true, funding: true, staffing: true, operational: true, capacity: 3, intake: true, serviceExisting: true };
     const full = at({ close: { ...close, reason: 'Capacity', people: 4 } }, { constraints: { ...open, operational: false, intake: false, capacity: 0 } });
-    expect(says(full.view, full.c).slice(2)).toEqual(['Staffed: Yes. 4 people worked there in the month last closed.', 'Working: Yes. It serves its customers, and nothing interrupts it.', 'Room for more: No. Its people have all the work they can carry.']);
+    expect(says(full.view, full.c).slice(2)).toEqual(['Staffed: Yes. 4 people worked there in the month last closed.', 'Working: Yes. It runs, and nothing interrupts it.', 'Room for more: No. Its people have all the work they can carry.']);
     const down = at({ interrupted: true, down: ['Harbor Systems'], close: { ...close, reason: '', people: 1, unpaid: 1_234_500 } }, { constraints: open });
     expect(says(down.view, down.c).slice(1)).toEqual([
       'Funded: No. It could not pay $12,345 of its last month’s bills.',
