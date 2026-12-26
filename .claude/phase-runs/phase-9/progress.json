@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1248,
+  "sequence": 1249,
   "lock": {
     "id": "130ab93b2f18ab1f2b197e96e46d66fd035fe32b57210bdb3a0eebb4c19bdb4f",
     "started": "2026-12-26T06:13:20.031Z",
-    "heartbeat": "2026-12-26T13:03:50.649Z"
+    "heartbeat": "2026-12-26T13:08:05.193Z"
   },
   "base": "a6495dfd7da819d6c1111b7294f601475a7d0639",
-  "candidate": "50ff48219c4ff28668061cb211ca7abf8eda4e35",
+  "candidate": "32764367997f0f39542017e4050efffcf912e8ce",
   "files": [
     {
       "path": "denovo/apps/web/e2e/active-businesses.spec.ts",
@@ -196,9 +196,9 @@
     {
       "path": "denovo/apps/web/src/screens/businesses/AddOns.tsx",
       "mode": "100644",
-      "blob": "e96a3eb6da46a50073f68aee206573877b47edd1",
-      "bytes": 8705,
-      "sha256": "c001d0b8ddeb70332f6d66717246f16a62e04c16efeb72170b866604e1bf060a"
+      "blob": "d1d221186955a6cfc84eb80a720f79c84420e718",
+      "bytes": 8710,
+      "sha256": "48e61d1d091647974b82fc3aa95ac293719207f929656862f6eaaea774a1330c"
     },
     {
       "path": "denovo/apps/web/src/screens/businesses/BusinessPage.tsx",
@@ -210,9 +210,9 @@
     {
       "path": "denovo/apps/web/src/screens/businesses/Businesses.module.css",
       "mode": "100644",
-      "blob": "c9434eecad6ad503af5df789941adf22c7da956f",
-      "bytes": 9955,
-      "sha256": "81891eb5a8014ef5c257cdd1ff7ba6d8cd5b96149293b03707f8c4b2137a2df0"
+      "blob": "6bdaca8873f7e888dd8a5c97b25db66bf7bd1c3f",
+      "bytes": 10005,
+      "sha256": "3d0caa29b269046c114356e471111ab69bb175e20a63210aa905f1759c117627"
     },
     {
       "path": "denovo/apps/web/src/screens/businesses/Catalog.tsx",
@@ -273,9 +273,9 @@
     {
       "path": "denovo/apps/web/src/screens/businesses/add-on-words.ts",
       "mode": "100644",
-      "blob": "a55d72632d828f51bb53b63dc4797c24cac1be1e",
-      "bytes": 7521,
-      "sha256": "de347d2884c96d10a020c102d4014573e45477076b538eaf8c2333ce70847c5c"
+      "blob": "a8a275de65b79c923aa39e0e66c1f60e103ec1d4",
+      "bytes": 7739,
+      "sha256": "b9a99143a02f506a0c82c1d341818e70508bd968c0aedb1c667ea10db90ff86d"
     },
     {
       "path": "denovo/apps/web/src/screens/businesses/catalog-words.ts",
@@ -357,9 +357,9 @@
     {
       "path": "denovo/apps/web/test/add-ons.test.tsx",
       "mode": "100644",
-      "blob": "d854c2775cf0efa694ac411ce7493dd740ecf0d0",
-      "bytes": 6648,
-      "sha256": "b679858175b8d61a4ea2231824c5e377ae9b70ff856a6943479d320e60692080"
+      "blob": "d971313380ebfd51c2a7631dd6e924ab3234b5eb",
+      "bytes": 6666,
+      "sha256": "fe71202c2842450c25d3ca5a03b0742bd2da42a82b381c0bb208d08f15b3ca37"
     },
     {
       "path": "denovo/apps/web/test/business-catalog.test.tsx",
@@ -462,9 +462,9 @@
     {
       "path": "denovo/packages/config/data/ui/add-ons.json",
       "mode": "100644",
-      "blob": "0eb054c673ac56c67bc52b3b763970275ec1b0c7",
-      "bytes": 15246,
-      "sha256": "cdf3f020b618d9a87b9649956b70bb42210b21b7c5ba660d16623e0499c7d84f"
+      "blob": "5ddbad14b299f1e6a847a40ff949aad167fcd55b",
+      "bytes": 15300,
+      "sha256": "b3b7b9d0d91b3258194b45e686497c5e293ba3f33683f6ce318b1e9baf840883"
     },
     {
       "path": "denovo/packages/config/data/ui/business-catalog.json",
@@ -7942,8 +7942,8 @@
     "ciCheck": null,
     "nextAction": "C1 is being built in the main tree, where the bounds of the launch form have landed (joined with B3; tree b3951260 is on GitHub for its checks). Side copy review-b2a: the withdrawal's builder mends the review's findings and builds course A; then land it, recheck by the reviewer"
   },
-  "parent": "dcb7790dfc006884cb10dfe95445735a46fb3650",
+  "parent": "e4a0b43d21df61144c2415d3979a2e14c98f1f5b",
   "event": "save",
-  "nonce": "dfb625b1-9f06-4a1c-b77a-b69e2926906c",
-  "recordedAt": "2026-12-26T13:03:50.649Z"
+  "nonce": "b04b109a-49f4-4d60-acf6-d2dda291b5af",
+  "recordedAt": "2026-12-26T13:08:05.193Z"
 }

@@ -16,8 +16,8 @@
     "page": "It is taken up on a page of its own.",
     "line": "It is a line of business of its own: it is proposed, approved and paid for like any other.",
     "raised": "It is a new agreement with the card processor. The one in force winds down from the month the new one is signed.",
-    "signed": "It is part of the agreement of {line}. It is settled as that is signed, and cannot be added to an agreement already signed.",
-    "order": "It is an order to {line} once that is at work, and may be changed in any month.",
+    "signed": "It is part of the agreement of another business: {line}. It is settled as that is signed, and cannot be added to an agreement already signed.",
+    "order": "It is an order to a business once that is at work, and may be changed in any month: {line}.",
     "earned": "Nobody orders it. The bank earns it by its record."
   },
   "states": {
@@ -27,7 +27,7 @@
     "stopped": "Stopped",
     "passed": "Passed",
     "open": "Open now",
-    "atSigning": "With its agreement",
+    "atSigning": "At signing",
     "closed": "Not yet",
     "leftOut": "Left out"
   },
@@ -66,7 +66,7 @@
 
     "businessDeposits": { "name": "Business checking", "what": "Checking accounts for businesses, with online banking.", "effect": "Every payment service works through these accounts.", "to": "/play/deposits/rates" },
     "remoteDeposit": { "name": "Basic remote deposit", "what": "Lets businesses photograph or scan a check from any device.", "effect": "Remote deposit capture for large customers works only where the bank has it.", "to": "/play/customers/fees" },
-    "treasury": { "effect": "Commercial customers pay for each service and keep more of their deposits here. Each of the services below is added to it." },
+    "treasury": { "effect": "Commercial customers pay for each service and keep more of their deposits here. The other payment services are added to it." },
     "achOrigin": { "effect": "Customers pay {cents:treasury.modules.achOrigin.price} an item." },
     "remoteCapture": { "effect": "Customers pay {cents:treasury.modules.remoteCapture.price} a check." },
     "positivePay": { "effect": "Customers pay {cents:treasury.modules.positivePay.price} a check watched." },
@@ -88,8 +88,8 @@
     "merchantIso": { "name": "Sales agent of a processor", "what": "The bank signs merchants itself, and the processor settles their sales.", "effect": "It keeps {percent:merchant.isoShare} of what they pay, and bears {percent:merchant.isoRisk} of the losses." },
     "merchantOwn": { "name": "Own acquiring", "what": "The bank settles merchants’ card sales itself, as a member of the card network.", "effect": "It keeps all of what they pay and bears all of the losses. Meeting the card networks’ security rules costs {cents:merchant.pci} a month." },
 
-    "commercialLending": { "name": "Commercial lending", "what": "Loans to businesses and on commercial property.", "effect": "The three businesses below serve the borrowers it wins.", "to": "/play/lending/products" },
-    "sbaLender": { "name": "Approval for small business loans", "what": "Lets the bank make loans the Small Business Administration guarantees in part.", "effect": "Keeping the approval costs {dollars:programs.approvals.0.annualCost} a year. The desk below makes such loans only with it.", "to": "/play/lending/programs" },
+    "commercialLending": { "name": "Commercial lending", "what": "Loans to businesses and on commercial property.", "effect": "Guaranteed loans, swaps and syndications all serve the borrowers it wins.", "to": "/play/lending/products" },
+    "sbaLender": { "name": "Approval for small business loans", "what": "Lets the bank make loans the Small Business Administration guarantees in part.", "effect": "Keeping the approval costs {dollars:programs.approvals.0.annualCost} a year. The guaranteed lending desk makes such loans only with it.", "to": "/play/lending/programs" },
     "sba": { "effect": "The government bears most of what these loans lose, and people of its own handle their papers." },
     "sbaPreferred": { "name": "Preferred lender status", "what": "The agency lets the bank approve guaranteed loans itself.", "effect": "Loans close sooner, and their guaranteed parts may be sold. It is lost when too many loans fall behind." },
     "sbaSales": { "name": "Sale of the guaranteed parts", "what": "Sells investors the part of each loan the government guarantees.", "effect": "The bank earns a premium as it sells and a yearly fee for servicing what it sold, and has its money back." },

@@ -544,10 +544,14 @@
 
 /* The trees of add-ons: a step stands to the right of the one it grows out of, which the column beside it names. */
 .trees .name {
-  width: 32%;
+  width: 36%;
 }
 
-.trees tbody th.step {
+.trees tbody tr > * {
+  vertical-align: top;
+}
+
+.trees tbody th.branch {
   padding-left: calc(var(--pad-x) + var(--depth, 0) * var(--space-6));
 }
 

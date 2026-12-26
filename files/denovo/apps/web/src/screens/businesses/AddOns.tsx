@@ -8,7 +8,7 @@ import { monthNameAt } from '../../figures';
 import { useGame } from '../../state/game';
 import { useView } from '../../state/use-view';
 import table from '../decision-table.module.css';
-import { aheadOf, costText, effectOf, kindText, leadsOf, NO_STEP_FILTERS, recordText, shownTrees, standsShort, standText, stateName, stateText, stopsOfStep, timeText, whatOf, type StepFilters } from './add-on-words';
+import { aheadShort, costText, effectOf, isAhead, kindText, leadsOf, NO_STEP_FILTERS, recordText, shownTrees, standsShort, standText, stateName, stateText, stopsOfStep, timeText, whatOf, type StepFilters } from './add-on-words';
 import styles from './Businesses.module.css';
 import { ALL } from './catalog-words';
 import { Stops } from './LineDetail';
@@ -25,10 +25,10 @@ interface RowProps {
 }
 function Row({ step, steps, chosen, asked, onChoose }: RowProps) {
   const heading = useRowHeading(asked);
-  const ahead = aheadOf(step);
+  const ahead = aheadShort(step);
   return (
     <tr className={cx(chosen && styles.asked)}>
-      <th scope="row" ref={heading} className={styles.step} style={{ '--depth': step.depth } as CSSProperties} {...(asked ? { tabIndex: -1 } : {})} {...(chosen ? { 'aria-current': 'true' as const } : {})}>
+      <th scope="row" ref={heading} className={styles.branch} style={{ '--depth': step.depth } as CSSProperties} {...(asked ? { tabIndex: -1 } : {})} {...(chosen ? { 'aria-current': 'true' as const } : {})}>
         <button type="button" id={rowId(step.id)} className={styles.choose} aria-pressed={chosen} onClick={() => onChoose(step.id)}>
           {stepName(step.id)}
         </button>
@@ -42,7 +42,7 @@ function Row({ step, steps, chosen, asked, onChoose }: RowProps) {
 
 /** One step in full. Pure, so that its words are tested on every step. */
 export function StepDetail({ step, steps, now, onBack }: { readonly step: AddonStep; readonly steps: readonly AddonStep[]; readonly now: MonthRef; readonly onBack: () => void }) {
-  const leads = leadsOf(step), settled = aheadOf(step).length === 0;
+  const leads = leadsOf(step), settled = !isAhead(step);
   return (
     <Panel
       title={stepName(step.id)}

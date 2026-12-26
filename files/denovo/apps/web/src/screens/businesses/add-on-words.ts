@@ -42,9 +42,9 @@ export function stateText(step: AddonStep, now: MonthRef): string {
     case 'open':
       return step.kind === 'line' || step.kind === 'raised' ? 'Nothing stands in the way of proposing it this month.' : 'Nothing stands in the way of it this month.';
     case 'atSigning':
-      return `The bank may have it with the agreement of ${line}, which it could propose this month.`;
+      return `It comes with the agreement that starts a business the bank could propose this month: ${line}.`;
     case 'leftOut':
-      return `The agreement of ${line} was signed without it, and cannot take it up any more.`;
+      return `The business was signed without it, and cannot take it up any more: ${line}.`;
     case 'closed':
       return `The bank cannot take it up now. ${step.missing.length > 1 ? 'Each of these must be mended first.' : 'This must be mended first.'}`;
   }
@@ -69,8 +69,11 @@ export function timeText(step: AddonStep): string {
   }
   return step.kind === 'signed' ? 'At once, as the business opens' : 'At once, as the month is played';
 }
-/** What of cost and time is still ahead, for the list; nothing where it is behind the bank. */
-export const aheadOf = (step: AddonStep): readonly string[] => (settled(step) || step.state === 'coming' ? [] : [costText(step), timeText(step)]);
+/** Whether its cost and its time are still ahead of the bank. */
+export const isAhead = (step: AddonStep): boolean => !settled(step) && step.state !== 'coming';
+/** The same in the list, in a few words. */
+export const aheadShort = (step: AddonStep): readonly string[] =>
+  isAhead(step) ? [...(step.cost ? [costText(step)] : []), step.kind === 'earned' ? 'By its record' : step.months ? timeText(step).replace(/ (from|after) .*$/, '') : 'At once'] : [];
 
 /** Whether another step is signed in the same agreement as this one: neither waits for the other. */
 export const signedWith = (step: AddonStep, other: Pick<AddonStep, 'lines'> | undefined): boolean => step.kind === 'signed' && !!other?.lines.some((line) => step.lines.includes(line));
