@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "source": "Words shared by the trust department, the advisers, the broker-dealer and the insurance agencies (12 §§4.4 and 4.5; Stage 35, E7 and E8). What a successor is paid for a client is the figure of trust.json for a client brought by a lawyer or an accountant: the game asks no price of its own, and the owner's answer 9 has no form offer less than is usual.",
+  "source": "Words shared by the trust department, the advisers, the broker-dealer and the insurance agencies (12 §§4.4 and 4.5; Stage 35, E7 and E8). What a successor is paid for a client is the figure of trust.json for a client brought by a lawyer or an accountant, and for a policy the cost of winning one of agency.json’s study: the game asks no price of its own, and the owner's answer 9 has no form offer less than is usual.",
   "flows": {
     "opening": { "name": "Assets at the start", "how": "What clients had in its care as the span began." },
     "joined": { "name": "Brought by new clients", "how": "What clients who joined brought with them." },
@@ -29,12 +29,14 @@
     "sign": "Order the handover",
     "says": "Another company takes all of them in one month, with what they pay from then on. The bank gets nothing for them, and need not serve them until the last one has left.",
     "pays": "The successor is paid {cost}: {each} for each of {clients} clients, what is usual for one sent by a lawyer or an accountant.",
+    "policies": "The successor is paid {cost}: {each} for each of {clients} policies, what it usually costs to win one afresh.",
     "free": "There is nobody left to hand on.",
     "goes": "As things stand they would go in {month}.",
     "stays": "As things stand nothing would come of it in {month}: ",
     "because": {
       "people": "too few of its people are left to see to it.",
       "systems": "the bank’s systems or its compliance programs do not carry the business now.",
+      "agency": "its license has run out, its insurers do not appoint it now, or the bank’s systems or its compliance programs do not carry the business.",
       "cash": "its cash does not cover this beside the month’s pay and systems, or depositors are leaving the bank in a run."
     },
     "states": "Signing states that the clients agree and that the successor is qualified.",

@@ -13,6 +13,7 @@ import type { GameState } from '../game/state';
 import type { MarketModel } from '../markets/model';
 import { commissioning } from './brokerage';
 import { dealerStanding } from './dealer';
+import { deliveryOf, type DeliveryView } from './delivery-view';
 import { clientMonths, handing, payrollOf, slumpOf, type ClientMonth, type Handing, type Slump } from './client-months';
 import type { Desk, ServiceClose } from './service';
 import { spanOf, type AssetFlows } from './trust-view';
@@ -71,8 +72,7 @@ export interface DealerView {
   readonly membership: { readonly due: number; readonly granted: boolean | null } | null;
   /** Of the last month: lent, repaid, lost and won back on margin; clients' own money and securities, which are never the company's. */
   readonly flows: { readonly draw: number; readonly repaid: number; readonly interest: number; readonly charged: number; readonly recovered: number; readonly segregated: number; readonly custody: number; readonly external: number; readonly sweep: number; readonly pending: number } | null;
-  /** The bank's own investment program with an outside broker, whose accounts could be brought over; null where it has none. */
-  readonly source: { readonly id: number; readonly provider: string; readonly clients: number; readonly assets: number } | null;
+  readonly delivery: DeliveryView;
 }
 export interface WealthView {
   readonly family: 'wealth';
@@ -140,11 +140,10 @@ function brokerageOf(c: Catalog, s: GameState, b: BusinessCase, d: Desk): Broker
 function dealerOf(c: Catalog, s: GameState, b: BusinessCase, d: Desk): DealerView | null {
   const dealer = b.terms.wealth?.dealer, h = d.history.at(-1), f = h?.dealer, review = b.reviews.find((x) => x.kind === 'finra');
   if (!dealer) return null;
-  const from = s.businesses.cases.find((x) => x.terms.wealth?.network && x.status === 'effective' && !x.pending), desk = s.entityBooks?.services?.desks.find((x) => x.id === from?.id)?.history.at(-1);
   return {
     capital: dealerStanding(c, s, b.id), clearing: dealer.clearing, membership: review ? { due: review.due, granted: review.granted } : null,
     flows: f ? { draw: f.draw, repaid: f.paid, interest: f.interest, charged: f.charged, recovered: f.recovered, segregated: f.segregated, custody: f.custody, external: f.external, sweep: f.sweep, pending: f.pending } : null,
-    source: from && from.terms.route.mode === 'partner' ? { id: from.id, provider: from.terms.route.counterparty, clients: desk?.wealth?.accounts ?? 0, assets: desk?.wealth?.total ?? 0 } : null,
+    delivery: deliveryOf(s, b, d),
   };
 }
 

@@ -5,6 +5,7 @@
  */
 import type { ComponentType } from 'react';
 import type { MonthRef } from '@denovo/sim';
+import { AgencyOrders, AgencyPanels, AgencyTerms } from './family/agency';
 import { UnderwritingOrders, UnderwritingPanels, UnderwritingTerms } from './family/capital-markets';
 import { CardOrders, CardPanels, MerchantOrders, MerchantPanels, OwnCardTerms } from './family/cards';
 import { TreasuryOrders, TreasuryPanels } from './family/treasury';
@@ -27,7 +28,8 @@ export const FAMILY_PANELS: Slot<FamilyProps> = {
   agentCards: CardPanels, ownCards: CardPanels, merchant: MerchantPanels, merchantSub: MerchantPanels, merchantCompany: MerchantPanels,
   treasury: TreasuryPanels, achOrigin: TreasuryPanels, remoteCapture: TreasuryPanels, positivePay: TreasuryPanels, lockbox: TreasuryPanels, reconciliation: TreasuryPanels, domesticWire: TreasuryPanels, internationalWire: TreasuryPanels, sweep: TreasuryPanels, integratedPayables: TreasuryPanels,
   trust: TrustPanels, estate: TrustPanels, custody: TrustPanels, institutional: TrustPanels, retirement: TrustPanels, collective: TrustPanels,
-  networking: WealthPanels, privateBanking: WealthPanels, ria: WealthPanels, advisory: WealthPanels,
+  networking: WealthPanels, privateBanking: WealthPanels, ria: WealthPanels, advisory: WealthPanels, brokerDealer: WealthPanels,
+  protection: AgencyPanels, localAgency: AgencyPanels, limitedAgency: AgencyPanels, agency: AgencyPanels,
 };
 
 /** The orders of its own kind of desk, who decides on it among them: over its panels, and in place of the page's words on who decides. Not shown once it is over. */
@@ -35,7 +37,8 @@ export const FAMILY_ORDERS: Slot<FamilyProps> = {
   muniDealer: UnderwritingOrders, muniDealerCompany: UnderwritingOrders, investmentBank: UnderwritingOrders,
   agentCards: CardOrders, ownCards: CardOrders, merchant: MerchantOrders, merchantSub: MerchantOrders, merchantCompany: MerchantOrders,
   treasury: TreasuryOrders,
-  trust: TrustOrders, networking: WealthOrders, privateBanking: WealthOrders, ria: WealthOrders, advisory: WealthOrders,
+  trust: TrustOrders, networking: WealthOrders, privateBanking: WealthOrders, ria: WealthOrders, advisory: WealthOrders, brokerDealer: WealthOrders,
+  protection: AgencyOrders, localAgency: AgencyOrders, limitedAgency: AgencyOrders, agency: AgencyOrders,
 };
 
 /**
@@ -46,5 +49,6 @@ export const FAMILY_TERMS: Slot<TermsProps> = {
   muniDealer: UnderwritingTerms, muniDealerCompany: UnderwritingTerms, investmentBank: UnderwritingTerms,
   ownCards: OwnCardTerms,
   trust: TrustTerms, estate: TrustTerms, custody: TrustTerms, institutional: TrustTerms, retirement: TrustTerms, collective: TrustTerms,
-  networking: WealthTerms, privateBanking: WealthTerms, ria: WealthTerms, advisory: WealthTerms,
+  networking: WealthTerms, privateBanking: WealthTerms, ria: WealthTerms, advisory: WealthTerms, brokerDealer: WealthTerms,
+  protection: AgencyTerms, localAgency: AgencyTerms, limitedAgency: AgencyTerms, agency: AgencyTerms,
 };

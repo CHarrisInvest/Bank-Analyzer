@@ -101,6 +101,7 @@ export { capitalMarketsUi, capitalMarketsUiFrom, capitalMarketsUiSchema, deskKin
 export { TREASURY_FIGURES, treasuryUi, treasuryUiFrom, treasuryUiSchema, type TreasuryUi } from './families/treasury-ui';
 export { CARD_FIGURES, cardsUi, cardsUiFrom, cardsUiSchema, type CardsUi } from './families/cards-ui';
 export { agencyBooks, bookOf } from './families/agency-terms';
+export { agencyUi, agencyUiFrom, PREMIUM_FIGURES, type AgencyUi } from './families/agency-ui';
 export { BROKER_SERVICES, serviceAt, withService, type BrokerService } from './families/brokerage-services';
 export { CLIENT_FIGURES, clientsUi, clientsUiFrom, FLOW_FIGURES } from './families/clients-ui';
 export { trustUi, trustUiFrom, type TrustUi } from './families/trust-ui';

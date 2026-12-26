@@ -11,7 +11,7 @@ export const WEALTH_ORDERS = ['policy', 'linked'] as const;
 export const wealthUiSchema = versioned(1, {
   source: sentence,
   /** By kind of business: an outside broker's program, one with services of its own, advice in the bank, and a registered adviser. */
-  how: each(points, 'network', 'program', 'advice', 'registered'),
+  how: each(points, 'network', 'program', 'advice', 'registered', 'dealer'),
   products: each(z.strictObject({ name: sentence, says: sentence }), 'managed', 'fund', 'model', 'delivered', 'deliveredSweep'),
   /** Of clients an outside broker serves, whose accounts are all of one kind. */
   brokers: z.strictObject({ name: sentence, says: sentence }),
@@ -45,8 +45,15 @@ export const wealthUiSchema = versioned(1, {
   /** Of the terms of its services: what the coming month would run on, and what a rule makes of them. */
   runs: keyed('as', 'closer', 'rate', 'free', 'paid', 'ltv'),
   linked: keyed('clients', 'holds', 'covered', 'over', 'nobody', 'noBooks', 'was', 'unproven', 'recorded', 'noSweep', 'closing', 'ahead'),
-  topics: topics(...WEALTH_ORDERS),
-  launch: keyed('people', 'outside', 'program', 'running', 'capacity', 'starts', 'oversight', 'broker', 'plain', 'study'),
+  /** The broker-dealer's net capital, its clients' money and its loans. */
+  dealer: keyed('good', 'poor', 'equity', 'deductions', 'net', 'required', 'excess', 'member', 'apart', 'lent', 'lost'),
+  /** Accounts brought over from the outside broker: `part` is how many usually come, which nobody can choose. */
+  delivery: act.extend({
+    from: sentence, usual: sentence, comes: sentence, states: sentence, part: z.strictObject({ consent: z.number().positive().max(1), portable: z.number().min(0).max(1), disputed: z.number().min(0).max(1) }),
+    bars: keyed('none', 'signed', 'busy'), stops: keyed('work', 'open', 'run', 'services', 'trades', 'terms', 'room'),
+  }),
+  topics: topics(...WEALTH_ORDERS, 'delivery'),
+  launch: keyed('people', 'outside', 'program', 'running', 'capacity', 'starts', 'oversight', 'broker', 'plain', 'study', 'capital'),
 });
 export type WealthUi = z.infer<typeof wealthUiSchema>;
 export const wealthUiFrom = (config: BankConfig, source: unknown = raw): WealthUi => readWords('wealth', wealthUiSchema, source, config);
