@@ -119,104 +119,112 @@ By reading, all of these read the stored position, so all follow: prompt correct
 | `owned-company-bills.test.ts`; `desk-orders.test.ts`, the swaps office of ten years (set again later, below) | A row may stand below nothing |
 | `shocks-parts.test.ts`, "one kept by itself…" | No rule: it moves a loan's stage by hand and must move what it has missed too. **Please confirm** |
 
-### Older results set again (the owner's word in chat, 25 Dec 2026)
-In a commit of their own. 34 of the 37 failures of run 51844556366; each has a dated comment with the old figure and the figure with repair 1 alone. The old tests were run on the base, at +1, at +2 and at 9434e605, every assertion of them: all pass on the base; the figures at +2 and at 9434e605 are the same to the last digit, so repairs 3 and 4 and the corrections move none (but the ten-year swaps office, repair 4). No input or tolerance moves, but in the two tests named below.
+### Older results set again on Stage 33 (the owner's word in chat, 25 Dec 2026)
+The 15 files that hold an older result, as Stage 33 leaves them, were run with every assertion on four trees: Stage 33 (all 271 tests pass), with repair 1, with repairs 1 and 2, and with all of it. **Repairs 1 and 2 move every figure. Repairs 3 and 4 and the corrections move none, but the ten-year swaps office (repair 4). Nothing moves for another reason**, so nothing is left alone but the long games below. Each figure has a dated comment with Stage 33's as the old one and repair 1's alone. No assertion is weakened or dropped.
 
-| Largest | Cause |
-|---|---|
-| `warehouse-corrections`, replacement true, competing false: loss +$8,016 | At the staffing review of month 48 the last twelve months read +$5,626 where they read -$20,297. The bank does not run lean for one quarter, and the desk carries its share of the staff |
-| `warehouse-corrections`, cash +$5,073 | Interest borrowers behind now pay when they catch up; a little less tax on a larger provision |
-| `trading`, net of the sale -$3,011 | The bank is valued 0.02% lower, so investors ask for 943 fewer shares at the same offer |
-| `customer-derivatives`, net -$619 | $934 more provision, $308 more interest, the rest small. The office itself is unmoved |
+- Causes of the largest. `warehouse-corrections`, cash +$4,973: interest that borrowers behind now pay when they catch up, and a little less tax. `trading`, net of the sale -$3,010: the bank is valued 0.02% lower, so investors ask for 943 fewer shares at the same offer. `customer-derivatives`, net -$619: $933 more loss with repair 1 (provision), $314 back with repair 2 (interest). The jump of $8,016 in `warehouse-corrections`, seen before Stage 33, is gone: a supplier's failure already takes the bank out of its lean months there.
+- `merchant`, `trading` and `desk-orders`: Stage 33 moves nothing in them, and my figures of before stand.
+- `syndication-reconciliation`: one wording for 4.99, naming both stages. The agency bench's carrier is `other` and `bin/abl.ts` plays with no company failing, both as Stage 33 has them.
+- `desk-orders`, the swaps office of ten years: counted months below nothing. It now holds that no row is below nothing in any month, while in more than 48 months Treasury's weight less what the office owes would be; that less than nothing is refused in any row; and that Treasury has a return above nothing, where it had none.
+- `insurer-catastrophe.test.ts` passes on this tree.
 
-- `syndication-reconciliation`: the second credit asks 4.99 times the limit, not 5, in whole cents. No expected figure moves.
-- `desk-orders`, the swaps office of ten years: counted months below nothing. It now holds that no row is below nothing in any month while in more than 48 months Treasury's weight less what the office owes would be; that less than nothing is refused in any row; and that Treasury has a return above nothing, where it had none.
+Cents where money. A row of a list has no name of its own; lists run in their order.
 
-Every figure set, cents where money. What the old test does not name is told by its place in the file; lists run in their own order.
-
-| Test file | Case | Figure | Old | +1 | +2 | Final |
+| Test file | Case | Figure | Stage 33 | +1 | +2 | Final |
 |---|---|---|---|---|---|---|
-| agency | independently reconciles every quote and the actual cohort acq… | closingCash | -815455 | -815448 | -815473 | -815473 |
-| agency | independently reconciles every quote and the actual cohort acq… | closingCost | 2074540 | 2074533 | 2074558 | 2074558 |
-| agency | independently reconciles every quote and the actual cohort acq… | closingProfit | -815455 | -815448 | -815473 | -815473 |
-| agency | independently reconciles every quote and the actual cohort acq… | paid25 | 20729 | 20727 | 20733 | 20733 |
-| agency | independently reconciles every quote and the actual cohort acq… | perPolicy | 172051 | 172051 | 172072 | 172072 |
-| agency | independently reconciles every quote and the actual cohort acq… |  | -1049479 | -1049473 | -1049493 | -1049493 |
-| agency | independently reconciles every quote and the actual cohort acq… |  | -1452638 | -1452631 | -1452656 | -1452656 |
-| agency | independently reconciles every quote and the actual cohort acq… |  | -1049155 | -1049150 | -1049170 | -1049170 |
-| agency | independently reconciles every quote and the actual cohort acq… |  | -1452233 | -1452227 | -1452252 | -1452252 |
-| agency | independently reconciles every quote and the actual cohort acq… |  | -1048890 | -1048885 | -1048905 | -1048905 |
-| agency | independently reconciles every quote and the actual cohort acq… |  | -1451903 | -1451896 | -1451921 | -1451921 |
-| customer-derivatives | consolidates the funded office once through holding-company |  | -18049375 | -18142695 | -18111270 | -18111270 |
-| customer-derivatives | consolidates the funded office once through holding-company |  | -18470610 | -18563930 | -18532505 | -18532505 |
-| dealer-corrections | preserves both stressed lien pools through recovery, reload a | liquidated | 25216957 | 25217123 | 25216854 | 25216854 |
-| dealer-corrections | preserves both stressed lien pools through recovery, reload a | paid | 25216957 | 25217123 | 25216854 | 25216854 |
-| dealer-corrections | preserves both stressed lien pools through recovery, reload a |  | 2521695 | 2521712 | 2521685 | 2521685 |
-| dealer-corrections | reserves the worse current file once and carries only the bas |  | 3287012 | 3287008 | 3287019 | 3287019 |
-| dealer-corrections | reserves the worse current file once and carries only the bas |  | 5589147 | 5589145 | 5589150 | 5589150 |
-| equipment | reconciles Batch A through runoff, an unfunded obligation and… | unpaid | 25176231 | 25175896 | 25177894 | 25177894 |
-| equipment | reconciles Batch A through runoff, an unfunded obligation and… |  | 26224882 | 26224888 | 26225622 | 26225622 |
-| equipment | reconciles Batch A through runoff, an unfunded obligation and… |  | 25176231 | 25175896 | 25177894 | 25177894 |
-| issuing | caps payables-only checking, earnings credit, billing and rela… |  | 1.48985203175 | 1.4898521194300889 | 1.489852066620654 | 1.489852066620654 |
-| issuing | caps payables-only checking, earnings credit, billing and rela… |  | 2.56383145147 | 2.563811446289546 | 2.563828125868551 | 2.563828125868551 |
-| issuing | caps payables-only checking, earnings credit, billing and rela… | basis | 173373848 | 173373858 | 173373852 | 173373852 |
-| issuing | caps payables-only checking, earnings credit, billing and rela… | eligible | 156036463 | 156036472 | 156036467 | 156036467 |
-| issuing | caps payables-only checking, earnings credit, billing and rela… | retained | 173373848 | 173373858 | 173373852 | 173373852 |
-| issuing | keeps non-card ACH attachment and weights only the delivered c… |  | 298352656 | 298350327 | 298352267 | 298352267 |
-| issuing | keeps non-card ACH attachment and weights only the delivered c… |  | 369659 | 369656 | 369658 | 369658 |
-| issuing | keeps non-card ACH attachment and weights only the delivered c… |  | 0.004917313799426234 | 0.00491728278082262 | 0.00491730663952286 | 0.00491730663952286 |
-| issuing | rejects erased, shifted or overstated grace in either product… |  | 7540857 | 7540860 | 7540859 | 7540859 |
-| merchant | holds the full failed settlement until an exact reconciliation… |  | 322270861 | 322270527 | 322270630 | 322270630 |
-| merchant | retains obligations during simultaneous interruption, runoff a… |  | 15260217 | 15260209 | 15260223 | 15260223 |
-| merchant | settles an adjudicated charge after transfer, receives the est… |  | 98453009 | 98452960 | 98453052 | 98453052 |
-| merchant | settles an adjudicated charge after transfer, receives the est… |  | 15260217 | 15260209 | 15260223 | 15260223 |
-| merchant | settles an adjudicated charge after transfer, receives the est… |  | 3052043 | 3052042 | 3052045 | 3052045 |
-| securitization | posts actual sale, ACL, retained, next secured and overlapping… |  | 218703 | 222085 | 222085 | 222085 |
-| securitization | reserves competing cash at 11a and cannot use hoped-for procee… | cash | 130936931 | 130947070 | 130995836 | 130995836 |
-| securitization | reserves competing cash at 11a and cannot use hoped-for procee… | gap | 69702438 | 69693534 | 69643672 | 69643672 |
-| securitization | reserves competing cash at 11a and cannot use hoped-for procee… | reserved | 100638972 | 100640207 | 100639111 | 100639111 |
-| title-company-study | agrees with a worksheet of its own on every case, keeps its | revenue | 3276730 | 3276600 | 3275945 | 3275945 |
-| title-company-study | agrees with a worksheet of its own on every case, keeps its | rwa | 3027753 | 3027635 | 3027801 | 3027801 |
-| title-company-study | agrees with a worksheet of its own on every case, keeps its | revenue | 7475169 | 7474908 | 7474451 | 7474451 |
-| title-company-study | agrees with a worksheet of its own on every case, keeps its | rwa | 7226191 | 7225944 | 7226308 | 7226308 |
-| title-company-study | agrees with a worksheet of its own on every case, keeps its | revenue | 3115950 | 3115791 | 3115626 | 3115626 |
-| title-company-study | agrees with a worksheet of its own on every case, keeps its | rwa | 3009530 | 3009376 | 3009571 | 3009571 |
-| title-company-study | agrees with a worksheet of its own on every case, keeps its | revenue | 7275463 | 7275140 | 7275196 | 7275196 |
-| title-company-study | agrees with a worksheet of its own on every case, keeps its | rwa | 7169042 | 7168725 | 7169141 | 7169141 |
-| trust | carries invested collective interests through an outage, recov… |  | 898590090 | 898590132 | 898590107 | 898590107 |
-| trust | delivers every service once, separates collective interests, a… | collective | 1306537601 | 1306537843 | 1306537330 | 1306537330 |
-| trust | delivers every service once, separates collective interests, a… | total | 4443169178 | 4443169625 | 4443168427 | 4443168427 |
-| trust | delivers every service once, separates collective interests, a… |  | 146.0369155578192 | 146.03694943566578 | 146.03688308199875 | 146.03688308199875 |
-| trust | delivers every service once, separates collective interests, a… | aum | 5035690749 | 5035691248 | 5035689902 | 5035689902 |
-| trust | delivers every service once, separates collective interests, a… | billed | 3779696 | 3779697 | 3779694 | 3779694 |
-| trust | delivers every service once, separates collective interests, a… | collective | 1481219891 | 1481220165 | 1481219582 | 1481219582 |
-| trust | delivers every service once, separates collective interests, a… | income | 3778915 | 3778916 | 3778913 | 3778913 |
-| trust | delivers every service once, separates collective interests, a… | pretax | -11779259 | -11779145 | -11779608 | -11779608 |
-| warehouse-corrections | rejects changed lock and capacity even with a refreshed in |  | 739526311 | 739636607 | 740033613 | 740033613 |
-| warehouse-corrections | ties actual installation, replacement false, competing fal |  | 51555981 | 51555694 | 51555710 | 51555710 |
-| warehouse-corrections | ties actual installation, replacement false, competing fal |  | 134830931 | 134828963 | 134829038 | 134829038 |
-| warehouse-corrections | ties actual installation, replacement false, competing fal |  | 1320664230 | 1320664103 | 1320664219 | 1320664219 |
-| warehouse-corrections | ties actual installation, replacement false, competing fal |  | 135291412 | 135290268 | 135283881 | 135283881 |
-| warehouse-corrections | ties actual installation, replacement false, competing fal |  | 138249825 | 138248679 | 138249664 | 138249664 |
-| warehouse-corrections | ties actual installation, replacement true, competing fals |  | 1219644026 | 1219643757 | 1219645101 | 1219645101 |
-| warehouse-corrections | ties actual installation, replacement true, competing fals |  | 139903930 | 139900952 | 140705545 | 140705545 |
-| warehouse-corrections | ties actual installation, replacement true, competing fals |  | 142573188 | 142570588 | 143358356 | 143358356 |
-| warehouse-corrections | ties actual installation, replacement true, competing true |  | 1219123723 | 1219123637 | 1219124458 | 1219124458 |
-| warehouse-corrections | ties actual installation, replacement true, competing true |  | 113558954 | 113559474 | 113559315 | 113559315 |
-| warehouse-corrections | ties actual installation, replacement true, competing true |  | 116378052 | 116378674 | 116384880 | 116384880 |
-| warehouse | rebuilds day weights and matches actual principal, deferred fe… | pretax | -13561010 | -13560907 | -13560443 | -13560443 |
-| wealth-corrections | denominates six portable clients in households with large dol |  | 21.42427337 | 21.424259970299406 | 21.424219438928915 | 21.424219438928915 |
-| wealth-corrections | denominates six portable clients in households with large dol |  | 0.02827078 | 0.02826952309532395 | 0.02826955221492291 | 0.02826955221492291 |
-| wealth-corrections | denominates six portable clients in households with large dol |  | 21.42427337 | 21.42425997029941 | 21.42421943892892 | 21.42421943892892 |
-| wealth-corrections | denominates six portable clients in households with large dol |  | 0.02827078 | 0.028269523095323955 | 0.028269552214922916 | 0.028269552214922916 |
-| trading | settles and discovers… (three) | net | 1595894664 | 1595560462 | 1595593658 | 1595593658 |
-| trading | the same, and "locks prior quarterly estimates…" | shares | 14999670 | 14998623 | 14998727 | 14998727 |
+| agency | independently reconciles every quote and the actua… | closingCash | -813213 | -813207 | -813228 | -813228 |
+| agency | independently reconciles every quote and the actua… | closingCost | 2072298 | 2072292 | 2072313 | 2072313 |
+| agency | independently reconciles every quote and the actua… | closingProfit | -813213 | -813207 | -813228 | -813228 |
+| agency | independently reconciles every quote and the actua… | paid25 | 20318 | 20317 | 20321 | 20321 |
+| agency | independently reconciles every quote and the actua… | perPolicy | 168813 | 168819 | 168826 | 168826 |
+| agency | independently reconciles every quote and the actua… |  | -1047583 | -1047578 | -1047596 | -1047596 |
+| agency | independently reconciles every quote and the actua… |  | -1450269 | -1450262 | -1450284 | -1450284 |
+| agency | independently reconciles every quote and the actua… |  | -1047266 | -1047261 | -1047279 | -1047279 |
+| agency | independently reconciles every quote and the actua… |  | -1449873 | -1449866 | -1449888 | -1449888 |
+| agency | independently reconciles every quote and the actua… |  | -1047007 | -1047002 | -1047019 | -1047019 |
+| agency | independently reconciles every quote and the actua… |  | -1449548 | -1449542 | -1449564 | -1449564 |
+| customer-derivatives | consolidates the funded office once through holdin… |  | -18056207 | -18149513 | -18118105 | -18118105 |
+| customer-derivatives | consolidates the funded office once through holdin… |  | -18477442 | -18570748 | -18539340 | -18539340 |
+| dealer-corrections | preserves both stressed lien pools through recover… | liquidated | 25257720 | 25257894 | 25257627 | 25257627 |
+| dealer-corrections | preserves both stressed lien pools through recover… | paid | 25257720 | 25257894 | 25257627 | 25257627 |
+| dealer-corrections | preserves both stressed lien pools through recover… |  | 2525772 | 2525789 | 2525762 | 2525762 |
+| dealer-corrections | reserves the worse current file once and carries o… |  | 3350518 | 3350508 | 3350519 | 3350519 |
+| equipment | reconciles Batch A through runoff, an unfunded obl… | unpaid | 25049499 | 25049243 | 25050839 | 25050839 |
+| equipment | reconciles Batch A through runoff, an unfunded obl… |  | 19210857 | 19210858 | 19210780 | 19210780 |
+| equipment | reconciles Batch A through runoff, an unfunded obl… |  | 25049499 | 25049243 | 25050839 | 25050839 |
+| issuing | caps payables-only checking, earnings credit, bill… |  | 1.48800793624 | 1.488008016694071 | 1.4880079672011237 | 1.4880079672011237 |
+| issuing | caps payables-only checking, earnings credit, bill… |  | 2.50334618499 | 2.503326257147464 | 2.5033418539717274 | 2.5033418539717274 |
+| issuing | caps payables-only checking, earnings credit, bill… | basis | 173159251 | 173159260 | 173159254 | 173159254 |
+| issuing | caps payables-only checking, earnings credit, bill… | eligible | 155843326 | 155843334 | 155843329 | 155843329 |
+| issuing | caps payables-only checking, earnings credit, bill… | retained | 173159251 | 173159260 | 173159254 | 173159254 |
+| issuing | keeps non-card ACH attachment and weights only the… |  | 291313992 | 291311673 | 291313490 | 291313490 |
+| issuing | keeps non-card ACH attachment and weights only the… |  | 360938 | 360935 | 360937 | 360937 |
+| issuing | keeps non-card ACH attachment and weights only the… |  | 0.004830024017811203 | 0.004829992352396316 | 0.004830014716115112 | 0.004830014716115112 |
+| issuing | rejects erased, shifted or overstated grace in eit | first card, payments | 7335938 | 7335940 | 7335938 | 7335938 |
+| issuing | rejects erased, shifted or overstated grace in eit… |  | 3668471 | 3668471 | 3668472 | 3668472 |
+| merchant | holds the full failed settlement until an exact re… |  | 322270861 | 322270527 | 322270630 | 322270630 |
+| merchant | retains obligations during simultaneous interrupti… |  | 15260217 | 15260209 | 15260223 | 15260223 |
+| merchant | settles an adjudicated charge after transfer, rece… |  | 98453009 | 98452960 | 98453052 | 98453052 |
+| merchant | settles an adjudicated charge after transfer, rece… |  | 15260217 | 15260209 | 15260223 | 15260223 |
+| merchant | settles an adjudicated charge after transfer, rece… |  | 3052043 | 3052042 | 3052045 | 3052045 |
+| securitization | posts actual sale, ACL, retained, next secured and… |  | 218336 | 221711 | 221711 | 221711 |
+| securitization | reserves competing cash at 11a and cannot use hope… | cash | 130762021 | 130772175 | 130820901 | 130820901 |
+| securitization | reserves competing cash at 11a and cannot use hope… | gap | 69750730 | 69741813 | 69691988 | 69691988 |
+| securitization | reserves competing cash at 11a and cannot use hope… | reserved | 100512354 | 100513591 | 100512492 | 100512492 |
+| title-company-study | agrees with a worksheet of its own on every case,… | revenue | 3276368 | 3276334 | 3275614 | 3275614 |
+| title-company-study | agrees with a worksheet of its own on every case,… | rwa | 3027359 | 3027339 | 3027441 | 3027441 |
+| title-company-study | agrees with a worksheet of its own on every case,… | revenue | 7474149 | 7474074 | 7473493 | 7473493 |
+| title-company-study | agrees with a worksheet of its own on every case,… | rwa | 7225140 | 7225079 | 7225320 | 7225320 |
+| title-company-study | agrees with a worksheet of its own on every case,… | revenue | 3115601 | 3115573 | 3115276 | 3115276 |
+| title-company-study | agrees with a worksheet of its own on every case,… | rwa | 3009165 | 3009143 | 3009207 | 3009207 |
+| title-company-study | agrees with a worksheet of its own on every case,… | revenue | 7274500 | 7274424 | 7274233 | 7274233 |
+| title-company-study | agrees with a worksheet of its own on every case,… | rwa | 7168065 | 7167995 | 7168164 | 7168164 |
+| trading | locks prior quarterly estimates before either futu… |  | 11666556.666666666 | 11666207.666666666 | 11666242.333333334 | 11666242.333333334 |
+| trading | settles and discovers premier independently of the… |  | 1595894664 | 1595560462 | 1595593658 | 1595593658 |
+| trading | settles and discovers premier independently of the… |  | 14999670 | 14998623 | 14998727 | 14998727 |
+| trust | carries invested collective interests through an o… |  | 898062302 | 898062337 | 898062317 | 898062317 |
+| trust | delivers every service once, separates collective… | collective | 1305893937 | 1305894203 | 1305893707 | 1305893707 |
+| trust | delivers every service once, separates collective… | total | 4442927867 | 4442928397 | 4442927212 | 4442927212 |
+| trust | delivers every service once, separates collective… |  | 145.9213587850433 | 145.92139560330074 | 145.92133142370395 | 145.92133142370395 |
+| trust | delivers every service once, separates collective… | aum | 5035436147 | 5035436738 | 5035435408 | 5035435408 |
+| trust | delivers every service once, separates collective… | billed | 3777289 | 3777290 | 3777288 | 3777288 |
+| trust | delivers every service once, separates collective… | collective | 1480487857 | 1480488159 | 1480487595 | 1480487595 |
+| trust | delivers every service once, separates collective… | income | 3776509 | 3776510 | 3776508 | 3776508 |
+| trust | delivers every service once, separates collective… | pretax | -11502810 | -11502663 | -11502241 | -11502241 |
+| warehouse-corrections | rejects changed lock and capacity even with a refr… |  | 689499424 | 689621824 | 689996764 | 689996764 |
+| warehouse-corrections | ties actual installation, replacement false, compe… |  | 51502227 | 51501944 | 51501958 | 51501958 |
+| warehouse-corrections | ties actual installation, replacement false, compe… |  | 134569687 | 134568545 | 134568622 | 134568622 |
+| warehouse-corrections | ties actual installation, replacement false, compe… |  | 1320611885 | 1320611761 | 1320611877 | 1320611877 |
+| warehouse-corrections | ties actual installation, replacement false, compe… |  | 134922015 | 134920896 | 134914439 | 134914439 |
+| warehouse-corrections | ties actual installation, replacement false, compe… |  | 137907857 | 137906745 | 137907703 | 137907703 |
+| warehouse-corrections | ties actual installation, replacement true, compet… |  | 1227239582 | 1227239371 | 1227240224 | 1227240224 |
+| warehouse-corrections | ties actual installation, replacement true, compet… |  | 159794253 | 159791483 | 159789975 | 159789975 |
+| warehouse-corrections | ties actual installation, replacement true, compet… |  | 162451960 | 162449164 | 162456982 | 162456982 |
+| warehouse-corrections | ties actual installation, replacement true, compet… |  | 1219061192 | 1219061031 | 1219066624 | 1219066624 |
+| warehouse-corrections | ties actual installation, replacement true, compet… |  | 114485766 | 114486140 | 114514766 | 114514766 |
+| warehouse-corrections | ties actual installation, replacement true, compet… |  | 117300348 | 117300694 | 117324156 | 117324156 |
+| warehouse | rebuilds day weights and matches actual principal,… | pretax | -13514292 | -13514195 | -13513732 | -13513732 |
+| wealth-corrections | denominates six portable clients in households wit… |  | 0.02799626 | 0.027995052523859924 | 0.027995080866020292 | 0.027995080866020292 |
+| wealth-corrections | denominates six portable clients in households wit… |  | 20.75205005 | 20.752036557157258 | 20.751997795044357 | 20.751997795044357 |
+| wealth-corrections | denominates six portable clients in households wit… |  | 0.02799626 | 0.027995052523859934 | 0.027995080866020296 | 0.027995080866020296 |
 
-`issuing`, 0.0049173…: the figure is a constant of the test times a share; the constant goes from 0.006220099590103659 to 0.006220090533266 (0.006220045407530 at +1).
+### The long games: measured, not set
+The brief forbids a re-pin of the golden hashes and a raise of `SAVE_VERSION` or `RULE_VERSION`. The coordinator now asks for them, so it has been put to the owner. Until then `save.test.ts` (both games) and `economy-game.test.ts` fail.
 
-- Left for the coordinator: `save.test`, `economy-game.test` (hashes) and `insurer-catastrophe.test` (Stage 33's, by the coordinator's word; not looked into here).
+| Game | Months | Stage 33 | +1 | +2 and final |
+|---|---|---|---|---|
+| `save.test`, no company failing | 24 | 845a033c7f1eeedd | d671ed81295b2f6e | 9cdc2ded67b7ba17 |
+| | 120 | 4feb01eb8ba3b910 | c1d0e40571c83991 | cdb91a8395d08767 |
+| `save.test`, with companies that fail | 24 | 845a033c7f1eeedd | d671ed81295b2f6e | 9cdc2ded67b7ba17 |
+| | 120 | f033610a4e648451 | 16377049dbdba08f | d39e07f00d2aa7f3 |
+| `economy-game.test` | 24 | 885125328318501d | 8103c46bd4c89c1c | a4f2a65d990f12ad |
+| | 120 | 9a2acb4835fd29df | 2dc275c08164cd4b | fdd02e3623f9990f |
 
-### As handed in first: results that failed (20 tests)
+- All 86 hashes of the two files pass on Stage 33 and all 86 move with the repairs. Each, with its line, is in `probes/golden-on-stage-33.json` (Stage 33, +1, +2, final). At +2 and at the end they are the same.
+- **How I would hold the older bodies.** Keep the whole chain and set all 86 again. Each older body is then the repaired game with that stage's columns taken off: it still shows that every stage added only what it says. That those bodies are the ones earlier stages shipped is proved up to Stage 33's commit, and one dated line at the head of each test would say so and name the file above. The other course, dropping the chain and keeping six hashes, loses that check.
+- Versions, if the owner agrees: `SAVE_VERSION` 116 to 117 (`packages/data-schema/src`, asserted in `treasury-policies.test.ts` 136 and `syndication-reconciliation.test.ts`), `RULE_VERSION` 59 to 60 (`src/save/identity.ts`).
+
+### As handed in first: results that failed (20 tests, before Stage 33)
 Nothing was re-pinned. All pass on the base and fail from repair 1 on; the figures shown did not move with repairs 3 and 4. Only the first pin of each is shown: others may follow it. The coordinator's full suite may find more of the kind.
 
 | Test | Pinned | +1 | +2, +3, +4 |
