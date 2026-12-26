@@ -768,4 +768,6 @@ export type { PerformanceBooks, PerformanceCut, PerformanceFigures, PerformanceG
 export type { AgreementKind, AgreementRow, OfferRow, PartnershipsView, ProgramProposal, ReliedRow, Renewal } from './businesses/partnerships';
 export type { AddonStep, AddonTrees, StepBond, StepKind, StepState, TreeId } from './businesses/addon-trees';
 export { BUSINESS_ACTS, DESK_CONTROLS, type BusinessAct, type ChangedLine, type ChangedTerm, type CommonTerms, type DeskControl, type DeskTerms, type LineResult, type OpenAct, type OrdersOpen, type TermsChange, type TermsPlan } from './businesses/desk-terms';
+export type { LineHeld, RefusedReview, Refusal } from './businesses/line-history';
+export type { Restart, Stand } from './businesses/restart';
 export type { CountyPool } from './businesses/demand';

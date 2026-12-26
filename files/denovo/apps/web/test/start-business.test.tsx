@@ -76,7 +76,7 @@ describe('the terms of a launch in words', () => {
       expect(text).toContain(`${reviewName(terms.line, kind)} ${monthNameAt(month, month.period + months)} ${share(odds)} ${cost > 0 ? dollars(cost) : 'Nothing'}`);
     }
     expect(text).toContain(review.reviews.length > 0 ? 'The board has no odds: it answers as you sign.' : 'so there are no odds to weigh.');
-    if (terms.route.mode === 'buy') expect(text).toContain('no purchase is completed in this game');
+    expect(/[Nn]o purchase is completed in this game/.test(text)).toBe(terms.route.mode === 'buy');
     plain(text);
   });
 
@@ -200,7 +200,7 @@ describe('a launch asked of the forecast worker', () => {
     expect(answer.issues).toEqual([]);
     expect(answer.launch).toMatchObject({ months: 12, from: strong.meta.monthIndex, refused: null, approval: { line: 'abl' } });
     expect(answer.launch?.purchase).toBe(false);
-    const bought = of('abl buy');
+    const bought = need(proposals.find(([name, one]) => name.endsWith(' buy') && b.engine.launchReview(strong, one).open))[1];
     expect(worker.previewLaunch({ terms: bought, capital: 0 }, 1, b.engine.launchRivals(strong, bought)).launch).toMatchObject({ purchase: true, opens: null });
     expect(answer.businesses?.lines[0]).toMatchObject({ line: 'abl', before: 0 });
     // The launch itself is told by `launch`, and not once more as a business that nobody has paid for.

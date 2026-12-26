@@ -3,7 +3,7 @@ import { businessesUi } from '@denovo/config';
 import type { MonthRef } from '@denovo/sim';
 import { Figure, Figures, Panel, cx } from '@denovo/ui';
 import { useParams } from '@tanstack/react-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type RefObject } from 'react';
 import { NOTED } from '../../components/noted';
 import { SignedOrders, Withdrawn } from '../../components/SignedOrders';
 import { monthNameAt } from '../../figures';
@@ -15,8 +15,11 @@ import { Await } from '../corporate/display';
 import styles from './Businesses.module.css';
 import { FAMILY_PANELS } from './families';
 import { DeskPolicy } from './DeskPolicy';
+import { Stops } from './LineDetail';
 import { Opening, Renewal } from './Opening';
 import { BusinessOrders } from './Orders';
+import { outcomeTexts, standsOf } from './restart-words';
+import { useArrival } from './use-chosen';
 import { activePath, answersOf, catalogLink, dollars, lineName, nextOf, ownerOf, pageLink, peopleText, reasonText, stageOf, waitsOf, type Business, type BusinessesView } from './words';
 
 interface Props {
@@ -27,7 +30,7 @@ interface Props {
 
 /** The questions and their answers. Pure, so that its words are tested on a business of every kind. */
 export function Answers({ view, business }: Omit<Props, 'now'>) {
-  const answers = answersOf(view, business);
+  const answers = answersOf(view, business), stands = standsOf(business);
   if (answers.length === 0) return null;
   return (
     <Panel title="Can it do business" flush>
@@ -44,7 +47,10 @@ export function Answers({ view, business }: Omit<Props, 'now'>) {
             <tr key={asks}>
               <th scope="row">{asks}</th>
               <td className={cx(styles.answer, answer === 'No' && table.outside)}>{answer}</td>
-              <td className={table.prose}>{why}</td>
+              <td className={table.prose}>
+                {why}
+                {asks === 'Allowed' && stands.length > 0 ? <Stops stops={stands} /> : null}
+              </td>
             </tr>
           ))}
         </tbody>
@@ -54,11 +60,27 @@ export function Answers({ view, business }: Omit<Props, 'now'>) {
 }
 
 export function Waits({ view, business, now }: Props) {
+  // One that is over waits for nothing: what became of it is told, and whether its line may be proposed again.
+  if (business.standing.finished) {
+    const { line } = business.terms, since = view.cases.some((other) => other.id > business.id && other.terms.line === line);
+    return (
+      <Panel title="What became of it">
+        <div className={table.stack}>
+          <p>{outcomeTexts(business, view.month, since).join(' ')}</p>
+          <p>
+            <a className={styles.link} href={catalogLink(line)}>
+              See its line in the catalog
+            </a>
+          </p>
+        </div>
+      </Panel>
+    );
+  }
   const waits = waitsOf(business, view.month);
   return (
     <Panel title="What waits" flush>
       {waits.length === 0 ? (
-        <p className={table.note}>{business.standing.finished ? 'Nothing: it is over.' : 'Nothing has a date or waits for a decision.'}</p>
+        <p className={table.note}>Nothing has a date or waits for a decision.</p>
       ) : (
         <table className={table.table}>
           <thead>
@@ -124,14 +146,14 @@ function LastMonth({ view, business, now }: Props) {
   );
 }
 
-export function Head({ view, business, now }: Props) {
+export function Head({ view, business, now, arrived }: Props & { /** Takes the focus as a link leads here. */ readonly arrived?: RefObject<HTMLHeadingElement> }) {
   const stage = stageOf(business);
   const next = nextOf(business, view.month);
   const line = business.terms.line;
   const host = view.cases.find((other) => other.id === business.standing.host);
   return (
     <div className={styles.head}>
-      <h2>{lineName(line)}</h2>
+      <h2 {...(arrived ? { ref: arrived, tabIndex: -1 } : {})}>{lineName(line)}</h2>
       <p className={table.muted}>{businessesUi.lines[line]?.what}</p>
       <Panel title="Where it stands">
         <Figures className={NOTED}>
@@ -169,7 +191,7 @@ interface Told {
 
 function Page({ onWithdrawn, ...props }: Props & { readonly onWithdrawn: NonNullable<Parameters<typeof SignedOrders>[0]['onWithdrawn']> }) {
   const { business } = props;
-  const name = lineName(business.terms.line);
+  const name = lineName(business.terms.line), arrived = useArrival(business.id);
   const bank = useGame((s) => s.shell?.bankName);
   // The browser's tab names the business once it is read.
   useEffect(() => {
@@ -178,7 +200,7 @@ function Page({ onWithdrawn, ...props }: Props & { readonly onWithdrawn: NonNull
   const Family = FAMILY_PANELS[business.terms.line];
   return (
     <>
-      <Head {...props} />
+      <Head {...props} arrived={arrived} />
       <div className={styles.columns}>
         <div className={styles.column}>
           <Answers {...props} />

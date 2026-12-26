@@ -270,7 +270,7 @@ test('tells at the approvals the odds that Risk, Applications has for the same r
 
 test('says at the projection and before signing that a purchase is never completed, and what its filing costs', async ({ page }) => {
   await openBusinesses(page, 'group');
-  await go(page, '#/play/businesses/start/abl?way=buy');
+  await go(page, '#/play/businesses/start/agency?way=buy');
   const never = 'No purchase is completed in this game';
   await expect(page.getByRole('radio', { name: 'Buy a company' })).toBeChecked();
   for (const step of ['terms', 'approvals and dates']) await next(page, step).click();

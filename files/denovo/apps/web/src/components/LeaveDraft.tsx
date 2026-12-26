@@ -26,9 +26,11 @@ export function LeaveDraft({ unsaved, children }: { readonly unsaved: boolean; r
       History.prototype.pushState.call(window.history, state, '', here);
       setLeave(() => () => window.history.back());
     };
-    const onClick = (event: MouseEvent) => {
+    // Enter is taken as it goes down: the same press would otherwise go on to a button of the question it opens.
+    const onLink = (event: MouseEvent | KeyboardEvent) => {
+      if ('key' in event ? event.key !== 'Enter' : event.button !== 0) return;
       const link = event.target instanceof Element ? event.target.closest('a') : null;
-      if (!link?.hash.startsWith('#/') || link.target || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || stays(link.hash)) return;
+      if (!link?.hash.startsWith('#/') || link.target || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || stays(link.hash)) return;
       event.preventDefault();
       event.stopPropagation();
       const { hash } = link;
@@ -45,11 +47,13 @@ export function LeaveDraft({ unsaved, children }: { readonly unsaved: boolean; r
       },
     });
     window.addEventListener('popstate', onPop, { capture: true });
-    document.addEventListener('click', onClick, { capture: true });
+    document.addEventListener('click', onLink, { capture: true });
+    document.addEventListener('keydown', onLink, { capture: true });
     return () => {
       unblock();
       window.removeEventListener('popstate', onPop, { capture: true });
-      document.removeEventListener('click', onClick, { capture: true });
+      document.removeEventListener('click', onLink, { capture: true });
+      document.removeEventListener('keydown', onLink, { capture: true });
     };
   }, [unsaved, history]);
   return (

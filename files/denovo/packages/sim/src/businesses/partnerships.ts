@@ -112,7 +112,7 @@ export interface ReliedRow {
   readonly platform: string | null;
   /** The businesses that stop while it is down, by number: those that name it, and every one at work for the provider of the bank's core. */
   readonly stops: readonly number[];
-  /** Those of them that must then be started again by the player, and those of these that wait for it now. */
+  /** Those of them that must then be started again by the player, and those of these that wait for it now: stopped while it is down, and nothing but the player's order in their way once it is back. */
   readonly restarts: readonly number[];
   readonly waiting: readonly number[];
   /** The month its successor is there; null while it works. */
@@ -312,7 +312,7 @@ export function partnerships(parts: EngineParts, s: GameState, suppliers: Shocks
     relied: suppliers.map(({ name, platform, lines, back, failed }): ReliedRow => {
       // Every line runs on the bank's core. A service that is part of another business stops with it, and is not named beside it.
       const stops = working.filter((b) => (platform === 'core' ? !profile(c, b.terms.line).addonOf : lines.includes(b.id))), restarts = stops.filter(asksRestart);
-      return { name, platform, back, failed: !!failed, stops: stops.map((b) => b.id), restarts: restarts.map((b) => b.id), waiting: restarts.filter((b) => b.status === 'suspended').map((b) => b.id), cost: failureCost(c, s, { name, lines, platform: platform as Parameters<typeof failureCost>[2]['platform'] }, month) };
+      return { name, platform, back, failed: !!failed, stops: stops.map((b) => b.id), restarts: restarts.map((b) => b.id), waiting: restarts.filter((b) => b.status === 'suspended' && (back !== null || known.get(b.id)?.restart?.open)).map((b) => b.id), cost: failureCost(c, s, { name, lines, platform: platform as Parameters<typeof failureCost>[2]['platform'] }, month) };
     }),
   };
 }
