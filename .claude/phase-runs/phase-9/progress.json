@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1366,
+  "sequence": 1367,
   "lock": {
     "id": "e78550677684fb9a15fd1091bb0272ee525de54882ae3fde939fdd3c4efe0022",
     "started": "2026-12-26T23:41:23.712Z",
-    "heartbeat": "2026-12-26T23:48:55.703Z"
+    "heartbeat": "2026-12-26T23:55:22.897Z"
   },
   "base": "ee5d21300c7d468210b0f7e24fd8757e2674c3f3",
   "candidate": "24cf46573005fc2c31b66f14e4c217444d5c16d5",
@@ -7706,6 +7706,13 @@
       "sha256": "71a800562a2e330a013dcf00f68bafba3fa532e5585596d4871426c92d6217bb"
     },
     {
+      "path": "s35-work-r2-frame-75663629e8.txt",
+      "mode": "100644",
+      "blob": "007b2cd290de6e0f6ca56739c78ffdeb283d402c",
+      "bytes": 7591,
+      "sha256": "4fc185ae60ea9b1f3b76f51e814cd602829751a22cf484f1f8a6c099c9e32590"
+    },
+    {
       "path": "s35-work-r2-frame-f69c6a6e68.txt",
       "mode": "100644",
       "blob": "1863f9e6668c876729c568604dedf4abce62ec4a",
@@ -8124,8 +8131,8 @@
     "ciCheck": null,
     "nextAction": "Round 2 of 2 of part E: side/r2-frame (agent a35aa0197cf2b9d58) mends reviewer 3's finding 1; await rechecks 1, 2 and the last word on tree 302d8215; then join, recheck of the fixes, chain, commit 2"
   },
-  "parent": "dbc98cb742a6c5ac9e808fe02bf4216e4dae711f",
+  "parent": "72b35c737ccee74b9153ea4d5b1c9ebf1f457c0d",
   "event": "save",
-  "nonce": "9878cd89-637e-4c4d-a694-ca715e102f57",
-  "recordedAt": "2026-12-26T23:48:55.703Z"
+  "nonce": "685e1360-db85-41f3-9232-712d96fb6651",
+  "recordedAt": "2026-12-26T23:55:22.897Z"
 }
