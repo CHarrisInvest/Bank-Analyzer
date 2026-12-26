@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { businessesUi, launchForm } from '@denovo/config';
+import { APPLICATION_LABELS } from '../src/regulation';
 import { goToBusiness, openBusinesses } from './business-saves';
 import { rail } from './support';
 
@@ -66,7 +67,7 @@ test('starts a business by its steps, takes the order back, signs it again and p
   // Who must agree, by when and for what.
   await next(page, 'approvals and dates').press('Enter');
   await expect(page.getByRole('region', { name: 'The board' })).toContainText('The board would approve it. Setting it up costs $10,000.');
-  await expect(page.getByRole('region', { name: 'Regulators and others' }).getByRole('row', { name: /^The regulator’s review of the change to the business plan July 2028 \$25,000$/ })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Regulators and others' }).getByRole('row', { name: /^The regulator’s review of the change to the business plan July 2028 \d+% \$25,000$/ })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Dates and cost' })).toContainText('October 2028');
   await plain(page);
 
@@ -248,4 +249,133 @@ test('says before signing that a line may be had only once, and proposes the lon
   await expect(page.getByRole('region', { name: 'What signing does' })).toContainText(`${once}`);
   await expect(page.getByRole('region', { name: 'What signing does' })).toContainText(/The agreement runs until [A-Z][a-z]+ 20\d\d\./);
   await plain(page);
+});
+
+test('tells at the approvals the odds that Risk, Applications has for the same reviews', async ({ page }) => {
+  await openBusinesses(page, 'group');
+  await go(page, '#/play/risk/applications');
+  const filed = page.getByRole('region', { name: 'What each would take, filed today' });
+  const odds = async (kind: string) => (await filed.getByRole('row', { name: new RegExp(`^${kind}`) }).getByRole('cell').nth(2).innerText()).trim();
+  const plan = await odds(APPLICATION_LABELS.planAmendment), other = await odds(APPLICATION_LABELS.guaranteedLending);
+  expect([plan, other].every((text) => /^\d+%$/.test(text))).toBe(true);
+  await go(page, '#/play/businesses/start/ria?way=build');
+  for (const step of ['terms', 'approvals and dates']) await next(page, step).click();
+  const reviews = page.getByRole('region', { name: 'Regulators and others' }), rows = reviews.getByRole('table').getByRole('row');
+  await expect(rows.first()).toContainText('Odds');
+  for (const text of (await rows.allInnerTexts()).slice(1)) expect(text).toContain(text.includes('business plan') ? plan : other);
+  await expect(reviews).toContainText('These are the odds as the bank stands today.');
+  await expect(reviews).toContainText('The board has no odds: it answers as you sign.');
+  await plain(page);
+});
+
+test('says at the projection and before signing that a purchase is never completed, and what its filing costs', async ({ page }) => {
+  await openBusinesses(page, 'group');
+  await go(page, '#/play/businesses/start/abl?way=buy');
+  const never = 'No purchase is completed in this game';
+  await expect(page.getByRole('radio', { name: 'Buy a company' })).toBeChecked();
+  for (const step of ['terms', 'approvals and dates']) await next(page, step).click();
+  await expect(page.getByRole('region', { name: 'Regulators and others' })).toContainText('Nor has completing the purchase: no purchase is completed in this game.');
+  await next(page, 'projection').click();
+  const earns = page.getByRole('region', { name: 'What it would earn' });
+  await expect(earns).toContainText(never);
+  await expect(earns).not.toContainText('would be refused');
+  await expect(page.getByRole('region', { name: 'What this takes for granted' })).toContainText('no purchase is completed at the end of it');
+  await plain(page);
+  await next(page, 'review and sign').click();
+  const does = page.getByRole('region', { name: 'What signing does' });
+  await expect(does).toContainText(`${never}. Signing this proposes one: nothing is bought, and nothing is ever earned from it.`);
+  await expect(does).toContainText(/Filing it costs \$[\d,]+, paid as [A-Z][a-z]+ 20\d\d is played, and that does not come back\./);
+  await plain(page);
+});
+
+test('asks before a launch is left by the browser’s Back, a link or a key, and leaves where that would have gone', async ({ page }) => {
+  await openBusinesses(page, 'atWork');
+  await rail(page, 'Economy').click();
+  await rail(page, 'Businesses').click();
+  await expect(page).toHaveTitle(/Businesses/);
+  await go(page, '#/play/businesses/start/treasury?way=liftout');
+  const before = '#/play/businesses', here = '#/play/businesses/start/treasury';
+  const ask = page.getByRole('dialog', { name: 'Leave without signing?' });
+  const at = (hash: string) => expect.poll(() => page.evaluate(() => location.hash)).toContain(hash);
+  // Nothing is drawn up yet: Back goes back.
+  await expect(next(page, 'terms')).toBeEnabled();
+  await page.goBack();
+  await expect(page.getByRole('region', { name: 'Lines of business' })).toBeVisible();
+  await expect(ask).toHaveCount(0);
+  await page.goForward();
+  await next(page, 'terms').click();
+  const terms = page.getByRole('region', { name: 'Terms', exact: true }), signing = terms.getByLabel('Signing payments');
+  await signing.fill('60,000');
+  for (const leave of [() => page.goBack(), () => page.goBack(), () => rail(page, 'Economy').click(), () => page.getByRole('link', { name: /in the catalog$/ }).press('Enter'), () => page.keyboard.press('Alt+Digit1')]) {
+    await leave();
+    await expect(ask).toContainText('Leaving drops it, and nothing of it has been signed.');
+    await expect(ask).toBeVisible();
+    await at(here);
+    await ask.getByRole('button', { name: 'Stay on this screen' }).press('Enter');
+    await expect(ask).toHaveCount(0);
+    await expect(signing).toHaveValue('60,000');
+    await at(here);
+  }
+  // Escape stays too. Leaving goes where Back was going, and Back from there goes on as ever.
+  await page.goBack();
+  await page.keyboard.press('Escape');
+  await expect(ask).toHaveCount(0);
+  await expect(signing).toHaveValue('60,000');
+  await page.goBack();
+  await ask.getByRole('button', { name: 'Leave and drop it' }).press('Enter');
+  await expect(page.getByRole('region', { name: 'Lines of business' })).toBeVisible();
+  await at(before);
+  await expect(ask).toHaveCount(0);
+  await page.goBack();
+  await expect(page).toHaveTitle(/Economy/);
+  // A link is followed once the player says so.
+  await go(page, '#/play/businesses/start/treasury?way=liftout');
+  await next(page, 'terms').click();
+  await expect(signing).toHaveValue('50,000');
+  await page.getByRole('link', { name: /in the catalog$/ }).press('Enter');
+  await ask.getByRole('button', { name: 'Leave and drop it' }).press('Enter');
+  await expect(page).toHaveTitle(/^Catalog, Businesses/);
+});
+
+test('asks nothing on leaving a launch that is signed', async ({ page }) => {
+  await openBusinesses(page, 'atWork');
+  await rail(page, 'Businesses').click();
+  await go(page, '#/play/businesses/start/syndications?way=build');
+  for (const step of ['terms', 'approvals and dates', 'projection', 'review and sign']) await next(page, step).click();
+  await page.getByRole('button', { name: 'Sign the proposal' }).click();
+  await expect(page.getByRole('heading', { name: 'The proposal is signed' })).toBeFocused();
+  await page.goBack();
+  await expect(page.getByRole('region', { name: 'Lines of business' })).toBeVisible();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+
+test('goes on to the terms while a slow engine still draws up those of a way just chosen', async ({ page }) => {
+  // Each asking for a proposal is held back until the test lets it through.
+  await page.addInitScript(() => {
+    const post = Worker.prototype.postMessage as (this: Worker, ...args: unknown[]) => void, held: (() => void)[] = [];
+    const slow = { on: false, asked: () => held.length, answer: () => held.splice(0).forEach((send) => send()) };
+    Object.assign(window, { slow });
+    Worker.prototype.postMessage = function (this: Worker, ...args: unknown[]) {
+      const { path } = (args[0] ?? {}) as { path?: string[] };
+      if (slow.on && path?.at(-1) === 'launchProposal') held.push(() => post.apply(this, args));
+      else post.apply(this, args);
+    };
+  });
+  await openBusinesses(page, 'atWork');
+  await go(page, '#/play/businesses/start/treasury?way=build');
+  await expect(next(page, 'terms')).toBeEnabled();
+  const slow = <T,>(act: (it: { on: boolean; asked: () => number; answer: () => void }) => T) => page.evaluate(`(${act.toString()})(window.slow)`) as Promise<T>;
+  await slow((it) => (it.on = true));
+  await page.getByRole('radio', { name: 'Hire away a team' }).click();
+  await expect.poll(() => slow((it) => it.asked())).toBe(1);
+  // The way is chosen and its terms are not there: the press is taken, and the next step says what it waits for.
+  await expect(next(page, 'terms')).toBeEnabled();
+  await next(page, 'terms').press('Enter');
+  await expect(page.getByRole('heading', { level: 3, name: 'Terms', exact: true })).toBeFocused();
+  const terms = page.getByRole('region', { name: 'Terms', exact: true });
+  await expect(terms.getByRole('status')).toHaveText('Drawing up the terms.');
+  await expect(next(page, 'approvals and dates')).toBeDisabled();
+  await slow((it) => it.answer());
+  await expect(terms.getByLabel('Signing payments')).toHaveValue('50,000');
+  await expect(next(page, 'approvals and dates')).toBeEnabled();
 });

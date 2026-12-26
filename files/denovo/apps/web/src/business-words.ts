@@ -8,10 +8,11 @@
  * A family of businesses adds a sentence of its own here, with a line in `test/business-words.test.ts`, which reads the
  * engine's code for every sentence it can write and fails where one is not told.
  */
-import { businessesUi, gameConfig, programsConfig, tiersConfig } from '@denovo/config';
+import { businessesUi, programsConfig, tiersConfig } from '@denovo/config';
 import type { ChangeEntry, ValidationResult } from '@denovo/sim';
-import { formatMoney, formatMonth, formatPercent } from '@denovo/ui';
-import { barKnown, barText, catalogLink, lineName, lineNeeded, reasonText } from './screens/businesses/words';
+import { formatMoney, formatPercent } from '@denovo/ui';
+import { monthOfGame } from './game-months';
+import { barKnown, barText, catalogLink, lineGone, lineName, lineNeeded, reasonText } from './screens/businesses/words';
 
 const words = businessesUi;
 /** A sentence, what it is about where it does not begin with the business (a line of the catalog or a subject of the config, or the part of the sentence that names it), and what the player reads. */
@@ -27,12 +28,7 @@ const capital = (text: string): string => text.replace(/^./, (first) => first.to
 const lower = (text: string): string => text.replace(/^./, (first) => first.toLowerCase());
 const ended = (text: string): string => (/[.!?]$/.test(text) ? text : `${text}.`);
 
-const [firstYear = 0, firstMonth = 1] = gameConfig.startDate.split('-').map(Number);
-/** A month of the game by its number: 0 is the month a new game starts in. */
-export function monthOfGame(month: number): string {
-  const index = firstYear * 12 + firstMonth - 1 + month;
-  return formatMonth({ year: Math.floor(index / 12), month: (index % 12) + 1 });
-}
+export { monthOfGame };
 
 /** The parts of a month's tally that came to something: "blocked $1.2M, late $40K". */
 const tally = (parts: readonly (readonly [amount: string, says: (amount: string) => string])[], none = 'Nothing moved.'): string => {
@@ -272,10 +268,13 @@ export interface Stop {
   readonly says: string;
   readonly mend: string | null;
   readonly to: string | null;
+  /** Nothing mends it, ever. */
+  readonly final?: true;
 }
 export function stopOf(reason: string): Stop {
   const known = [...words.bars, ...words.refusals].find((entry) => entry.code === reason);
-  if (known) return { says: known.says, mend: known.mend ?? null, to: known.to ? `#${known.to}` : null };
+  if (known) return { says: known.says, mend: known.mend ?? null, to: known.to ? `#${known.to}` : null, ...(known.final ? { final: true } : {}) };
+  if (lineGone(reason)) return { says: barText(reason), mend: null, to: null, final: true };
   const line = lineNeeded(reason);
   if (line) return { says: barText(reason), mend: words.mendsLine, to: catalogLink(line) };
   return { says: reason ? ended(capital(plain(reason))) : words.unknownBar, mend: null, to: null };

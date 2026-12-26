@@ -35,12 +35,14 @@ const OWNERS: Record<ReturnType<typeof ownerOf>, string> = { bank: 'the bank', b
 export function closingTexts(view: BusinessesView, business: Business): string[] {
   const { closing } = words, { line, route } = business.terms, { standing } = business, owner = ownerOf(view, line);
   const money = owner === 'bank' ? closing.money.bank : closing.money.company.replace('{owner}', OWNERS[owner]);
-  if (!standing.opened) return ['It was never set up, so nobody is served and nobody is paid off.', ...(business.entity ? [money] : [])];
+  // Whether the line may ever be started again is the game's own rule, and told before the order is signed.
+  const parts = view.profiles.some((profile) => profile.addonOf === line), last = standing.again ? closing.again : parts ? closing.onceWith : closing.once;
+  if (!standing.opened) return ['It was never set up, so nobody is served and nobody is paid off.', ...(business.entity ? [money] : []), last];
   const family = closing.families[familyOf(line)], host = view.cases.find((other) => other.id === standing.host);
-  if (host) return [closing.starts, closing.part[familyOf(host.terms.line) as 'treasury'] ?? family?.serves ?? ''];
+  if (host) return [closing.starts, closing.part[familyOf(host.terms.line) as 'treasury'] ?? family?.serves ?? '', last];
   const people = standing.close?.people ?? 0;
   const paid = people === 0 ? (route.mode === 'partner' ? closing.people.outside : null) : closing.people[family?.people ?? 'stay'];
-  return [closing.starts, family?.serves ?? '', ...(paid ? [paid] : []), money].filter(Boolean);
+  return [closing.starts, family?.serves ?? '', ...(paid ? [paid] : []), money, last].filter(Boolean);
 }
 
 /** What the engine indicates a business might fetch, wherever its family’s figures keep it: likely, and in a downturn. Cents. */

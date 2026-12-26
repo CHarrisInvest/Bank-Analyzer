@@ -21,6 +21,11 @@ export const businessOrdersUiSchema = versioned(1, {
   acts: z.record(z.enum(['renew', 'restart', 'cancel', 'convert', 'offer', 'runoff']), z.strictObject({ name: sentence, sign: sentence, topic: z.string() })),
   closing: z.strictObject({
     starts: sentence,
+    /** Whether the line may be started again after it; the second where other lines are part of it; and what a handover puts at risk where it may not. */
+    again: sentence,
+    once: sentence,
+    onceWith: sentence,
+    handed: sentence,
     people: z.strictObject({ stay: sentence, leave: sentence, outside: sentence }),
     /** `{owner}` is who owns the company. */
     money: z.strictObject({ bank: sentence, company: sentence.includes('{owner}') }),

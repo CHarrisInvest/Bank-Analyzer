@@ -1,4 +1,4 @@
-import {carried,found,type Finding} from './findings';
+import {found,upheld,type Finding} from './findings';
 import { interrupted } from '../shocks/interrupted';
 import {INSURANCE_PRICES,insurerOrder,insurerPolicy,type BusinessCase,type EntityOrder,type InsurerAppointment,type InsurerCover,type InsurerOrder,type InsurerPolicy} from '@denovo/config';
 import {leafOf} from '../accounting/coa';
@@ -167,7 +167,7 @@ function costOf(c:Catalog,partner:boolean,officers:number,seats:number,review:bo
  return {payroll,cost:payroll+(live?platform+(review?q.review:0):officers?platform*c.config.profit.terminationMonths:0)};
 }
 /** What stops new policies at the lock: no review, weak compliance, an incident, or a bill or tax unpaid. */
-const findingsOf=(c:Catalog,s:GameState,d:Desk,p:InsurerPolicy)=>found({review:!(p.review||p.mode==='delegated'),compliance:!carried(s.compliance.strength,c.config.service.compliance),interrupted:interrupted(s, d.id),unpaid:d.history.at(-1)?.unpaid||overdueTax(s,d.id,s.meta.monthIndex-1)});
+const findingsOf=(c:Catalog,s:GameState,d:Desk,p:InsurerPolicy)=>found({review:!(p.review||p.mode==='delegated'),compliance:!upheld(s.compliance.strength,c.config.service.compliance),interrupted:interrupted(s, d.id),unpaid:d.history.at(-1)?.unpaid||overdueTax(s,d.id,s.meta.monthIndex-1)});
 const findingOf=(c:Catalog,s:GameState,d:Desk,p:InsurerPolicy)=>findingsOf(c,s,d,p).length>0;
 /** The same asked as an order is signed, with what is signed beside it. */
 export function stopsOf(c:Catalog,s:GameState,id:number):Finding[]{

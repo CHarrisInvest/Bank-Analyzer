@@ -1,4 +1,4 @@
-import {carried,found,type Finding} from './findings';
+import {found,upheld,type Finding} from './findings';
 import { interrupted } from '../shocks/interrupted';
 import {swapOrder,swapPolicy,type BusinessCase,type SwapOrder,type SwapMandate} from '@denovo/config';
 import type {Catalog} from '../bank/catalog';
@@ -62,7 +62,7 @@ export function handedTo(c:Catalog,_s:unknown,d:Pick<Desk,'policy'|'history'>,mo
 /** What the coming month runs on: the order signed for it, as the hand has it where staffing was taken back this month, or its standing terms. */
 const signedTerms=(c:Catalog,s:GameState,d:Desk)=>{const p=d.pending?.policy;return !p?d.policy:p.mode!=='manual'&&takenBack(s)?handedTo(c,s,d,'manual',p):p;};
 /** What stops its intake at the lock: no review, weak compliance, an incident, or a bill or a dealer's call unpaid. */
-const findingsOf=(c:Catalog,s:GameState,d:Desk,p:Policy)=>{const prior=d.history.at(-1);return found({review:!(p.review||p.mode==='delegated'&&!p.override),compliance:!carried(s.compliance.strength,c.config.service.compliance),interrupted:interrupted(s, d.id),
+const findingsOf=(c:Catalog,s:GameState,d:Desk,p:Policy)=>{const prior=d.history.at(-1);return found({review:!(p.review||p.mode==='delegated'&&!p.override),compliance:!upheld(s.compliance.strength,c.config.service.compliance),interrupted:interrupted(s, d.id),
  unpaid:prior?.unpaid,gap:prior?.gap,arrears:d.book.arrears});};
 const finding=(c:Catalog,s:GameState,d:Desk,p:Policy)=>findingsOf(c,s,d,p).length>0;
 /** The same asked as an order is signed, with what is signed beside it. */

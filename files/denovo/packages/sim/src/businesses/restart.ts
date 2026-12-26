@@ -62,15 +62,15 @@ function standsOf(c: Catalog, regional: RegionalModel | null, s: GameState, b: B
   if (findings.has('expired') || (ends !== undefined && ends <= month && !(t.community && signed))) add('expired', FINDINGS.expired, { agreement, signed });
   if (t.agency || t.insurer || t.titleCompany) {
     const filed = b.relicensing?.at(-1);
-    if (licenseExpiry(b, month) <= month) add(filed?.granted === null ? 'licenseFiled' : 'license', 'Its license has run out', { until: filed?.granted === null ? filed.due : null });
+    if (licenseExpiry(b, month) <= month) add(filed?.granted === null ? 'licenseFiled' : 'license', 'Its license has run out.', { until: filed?.granted === null ? filed.due : null });
   }
   // What it relies on, and what happened to it.
   const down = downFor(s, id), suppliers = (s.shocks?.suppliers ?? []).filter((row) => down.includes(row.name) && month < row.until), offices = (s.shocks?.headOffice ?? []).filter((row) => row.month < month && month < row.until);
   if (down.length) add('supplier', FINDINGS.interrupted, { companies: down, until: Math.max(...suppliers.map((row) => row.until)) });
   if (offices.length) add('office', FINDINGS.interrupted, { until: Math.max(...offices.map((row) => row.until)) });
   if (interrupted(s, id) && !stopped(s, id) && (asksRestart(b) || t.insurer || t.titleCompany)) add('incident', FINDINGS.interrupted, { until: month + 1 });
-  if (partnerGone(s, b)) add('gone', 'The outside company has left it');
-  if (t.merchant && merchantBar(s, b, month) && statement?.held) add('statement', 'Its last statement is held');
+  if (partnerGone(s, b)) add('gone', 'The outside company has left it.');
+  if (t.merchant && merchantBar(s, b, month) && statement?.held) add('statement', 'The card processor’s last statement is held.');
   // What its own rules found at the last close.
   for (const what of findings) if (what !== 'expired' && what !== 'interrupted') add(what, FINDINGS[what], what === 'unpaid' ? { owed: owedBefore(s, id, month) } : {});
   // What bars it as it would a launch: its owner's standing, its own capital, the bank's programs.

@@ -1,4 +1,4 @@
-import {carried,found,type Finding} from './findings';
+import {found,upheld,type Finding} from './findings';
 import { interrupted } from '../shocks/interrupted';
 import {CLOSING_PRICES,titleCompanyLines,titleCompanyOrder,titleCompanyPolicy,type BusinessCase,type ClosingPrice,type EntityOrder,type TitleCompanyOrder,type TitleCompanyPolicy} from '@denovo/config';
 import {leafOf} from '../accounting/coa';
@@ -212,7 +212,7 @@ const working=(xs:readonly License[],month:number)=>xs.filter(x=>x.granted&&mont
 const wantedOf=(c:Catalog,partner:boolean,p:TitleCompanyPolicy,seats:number,history:readonly Close[],out:boolean,stopped:boolean)=>out||partner&&stopped?seats:partner?1:closersOf(c,p,seats,history,stopped);
 const reviewed=(p:TitleCompanyPolicy)=>p.review||p.mode==='delegated';
 /** Whether the lock stops new files: no file reviews, a weak compliance program, an incident, or something due and unpaid. */
-const findingsOf=(c:Catalog,s:GameState,d:Desk,p:TitleCompanyPolicy)=>found({review:!reviewed(p),compliance:!carried(s.compliance.strength,c.config.service.compliance),interrupted:interrupted(s, d.id),unpaid:dueOf(s,d.id,s.meta.monthIndex)>0});
+const findingsOf=(c:Catalog,s:GameState,d:Desk,p:TitleCompanyPolicy)=>found({review:!reviewed(p),compliance:!upheld(s.compliance.strength,c.config.service.compliance),interrupted:interrupted(s, d.id),unpaid:dueOf(s,d.id,s.meta.monthIndex)>0});
 const stops=(c:Catalog,s:GameState,d:Desk,p:TitleCompanyPolicy)=>findingsOf(c,s,d,p).length>0;
 /** The same asked as an order is signed, with the terms signed beside it: a company it is true of is stopped by the month's lock, before any money moves. */
 export function stopsOf(c:Catalog,s:GameState,id:number):Finding[]{

@@ -202,7 +202,7 @@
       "business.runoff": "The business goes on.",
       "business.offer": "Nobody is asked to buy it.",
       "business.relicense": "Nothing is filed, and no fee is paid.",
-      "entityOrders": "No money moves, and the board’s approval of it goes too. What else was signed for the group’s money stands.",
+      "entityOrders": "No money moves, and the board’s word on this payment goes too. The business keeps its own approval, and what else was signed for the group’s money stands.",
       "service.order": "Everything signed for this business this month goes with it: its terms, and the orders for its files and clients. It goes on by the terms it had."
     },
     "rest": "It is as if the order had never been signed. Everything else signed this month stands."
@@ -256,6 +256,7 @@
   ],
   "needsLine": "It needs {line} at work first.",
   "inSentence": { "trust": "the trust department", "custody": "the custody service" },
+  "goneLine": "It works through {line}, which the bank has closed for good. It can never be started again.",
   "mendsLine": "Start that line first, and wait until it is at work.",
   "unknownBar": "A condition of its approval is not met.",
   "reasons": [
@@ -302,9 +303,44 @@
     { "code": "Funded limits", "says": "The sale would have broken the bank’s own limits.", "about": "work" }
   ],
   "unknownReason": "Its own checks stopped it from taking new business.",
+  "stands": {
+    "renewable": { "says": "Its agreement has run out.", "mend": "Renew it, and start the business again the month after.", "to": "agreement" },
+    "renewed": { "says": "Its agreement has run out, and its renewal is signed.", "mend": "Start the business again once the month is played." },
+    "endedAgain": { "says": "Its agreement has run out, and cannot be renewed.", "mend": "Close the business. Once nothing is left of it the line may be started again on a new agreement." },
+    "endedOnce": { "says": "Its agreement has run out, and cannot be renewed.", "mend": "The bank may have this line once, so nothing starts it again. It serves the customers it has until you close it." },
+    "license": { "says": "Its license has run out.", "mend": "Its state has to grant a new one before it can work again." },
+    "licenseFiled": { "says": "Its license has run out, and a new one is filed for.", "mend": "The answer is due in {month}." },
+    "supplier": { "says": "{companies}, on which it relies, is down.", "mend": "Another company takes its place in {month}. Start the business again from then.", "to": "/play/businesses/partnerships" },
+    "office": { "says": "The head office is shut.", "mend": "It is open again in {month}. Start the business again from then." },
+    "incident": { "says": "An incident at the bank interrupted its work.", "mend": "Start it again from {month}, unless another incident comes." },
+    "gone": { "says": "The outside company has left it.", "mend": "The business winds down as the month is played." },
+    "statement": { "says": "The card processor’s last statement is held.", "mend": "It has to be checked against the bank’s own records first." },
+    "unpaidCompany": { "says": "It has not paid {amount} that it owes.", "mend": "Its owner pays in what it lacks, by an order below." },
+    "unpaidDesk": { "says": "It has not paid all of its last month’s costs.", "mend": "They are paid once the bank has the cash.", "to": "/play/bank/liquidity" },
+    "review": { "says": "Its work goes without the review it must have.", "mend": "Hand it to a department head, who has the review made.", "to": "/play/businesses/active" },
+    "compliance": { "says": "The bank’s compliance programs are too weak for it.", "mend": "Run each of them at what the bank’s size calls for.", "to": "/play/risk/compliance" },
+    "failed": { "says": "A closing of an issue failed in its last month for want of cash.", "mend": "It may be started again after a month in which none fails." },
+    "missed": { "says": "It did not pay all the money it had promised.", "mend": "It may be started again after a month in which all of it is paid." },
+    "gap": { "says": "It did not meet its swap dealer’s call for cash.", "mend": "It may be started again after a month in which every call is met." },
+    "arrears": { "says": "It owes on its swaps what it could not pay.", "mend": "It may be started again after a month in which it has paid all of it." }
+  },
+  "outcomes": {
+    "reviewed": "{review} turned it down in {month}.",
+    "declined": "Its agreement was declined, or had run out, when it was to open.",
+    "cost": "Filing it cost {amount}, which does not come back.",
+    "later": "It may be proposed again from {month}, as a new proposal.",
+    "now": "It may be proposed again now, as a new proposal.",
+    "since": "It has been proposed again since.",
+    "withdrawn": "The proposal was withdrawn. It may be made again at any time.",
+    "again": "It has wound down, and nothing is left of it. The line may be started again, as a new proposal.",
+    "once": "It has wound down, and nothing is left of it. The bank may have this line once: it cannot be started again."
+  },
   "effect": { "shown": 5, "least": 500 },
   "projection": "The projection has no other banks in it: those that seek the same customers stay as they are today, and take none of the steps they would take against the bank. Reviews are taken to be answered as they most likely will be. No failure, storm, exam finding or run is drawn, and no order is counted that you have yet to sign.",
   "refusals": [
+    { "code": "The bank has closed this business for good: it may have it once, and never a second time.", "says": "The bank has closed this business for good: it may have it once, and never a second time.", "final": true },
+    { "code": "The group may have one mortgage business in all, and has closed the one it had for good.", "says": "The group may have one mortgage business in all, and has closed the one it had for good.", "final": true },
+    { "code": "The bank has issued cards of its own, and can no longer sell another issuer’s.", "says": "The bank has issued cards of its own, and can no longer sell another issuer’s.", "final": true },
     { "code": "No valid player mandate or positive capital", "says": "The board cannot approve it: the bank has no capital left, or the order says too little.", "mend": "Raise capital first.", "to": "/play/bank/capital" },
     { "code": "Lacks unencumbered parent cash", "says": "The holding company has too little cash that is free." },
     { "code": "Restore capital, cash or board confidence before expanding", "says": "The board says no for now: capital, cash or its confidence in you is too low to expand.", "mend": "Raise capital or cash, or win the board’s confidence back, and propose it again.", "to": "/play/corporate/board" },

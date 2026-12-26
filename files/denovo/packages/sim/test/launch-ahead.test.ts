@@ -129,6 +129,27 @@ describe('what a launch as drafted would meet', () => {
   });
 });
 
+describe('the odds of a launch’s reviews', () => {
+  it('are those of Risk, Applications for the same kinds, on every line and way', () => {
+    const { kinds } = engine.applications(strong), seen = new Set<string>();
+    for (const p of authority.profiles) for (const mode of p.modes) for (const { kind, odds } of engine.launchReview(strong, drawn(strong, p.id, mode).terms).reviews) {
+      seen.add(kind);
+      expect([p.id, mode, kind, odds]).toEqual([p.id, mode, kind, (kind === 'plan' ? kinds.planAmendment : kinds.guaranteedLending).odds]);
+    }
+    expect(seen.size).toBeGreaterThan(5);
+  });
+
+  it('are those a review is decided at when nothing changes at the bank, and fall as its standing does', () => {
+    const { terms } = drawn(strong, 'settlement', 'build'), s = copy(strong), told = engine.launchReview(s, terms).reviews, id = s.businesses.next;
+    b.sign(s, { business: { action: 'launch', id, month: from, terms } });
+    while (b.caseOf(s, id).reviews.some((one) => one.granted === null) || !b.caseOf(s, id).reviews.length) b.play(s);
+    expect(b.caseOf(s, id).reviews.map(({ kind, odds }) => [kind, odds])).toEqual(told.map(({ kind, odds }) => [kind, odds]));
+    const weaker = copy(strong);
+    weaker.supervision.ratings.fill(3);
+    for (const { odds } of engine.launchReview(weaker, terms).reviews) expect(odds).toBeLessThan(need(told[0]).odds);
+  });
+});
+
 describe('what a launch as drafted must reach', () => {
   it('is the catalog’s study on the terms proposed, for every line and way', () => {
     for (const p of authority.profiles) for (const usual of engine.businessStudies(strong, p.id)) expect([p.id, engine.businessStudies(strong, p.id, drawn(strong, p.id, usual.mode).terms)]).toEqual([p.id, [usual]]);

@@ -8,7 +8,7 @@ const named = z.strictObject({ name: sentence, says: sentence });
 /** Each word the engine gives as a reason, once, with what the player reads in its place. */
 const translation = z.strictObject({ code: sentence, says: sentence });
 /** The same of what stops a launch: the way to mend it, and the page of the game where that is done, if there is one. */
-const mendable = translation.extend({ mend: sentence.optional(), to: z.string().regex(/^\/play\/[a-z-]+\/[a-z-]+$/).optional() });
+const mendable = translation.extend({ mend: sentence.optional(), to: z.string().regex(/^\/play\/[a-z-]+\/[a-z-]+$/).optional(), /** Nothing mends it, ever. */ final: z.literal(true).optional() });
 const once = (rows: readonly { readonly code: string }[]) => new Set(rows.map((row) => row.code)).size === rows.length;
 const TWICE = 'A word is explained twice';
 
@@ -54,6 +54,8 @@ export const businessesUiSchema = versioned(1, {
   needsLine: sentence.includes('{line}'),
   /** A line's name in the middle of that sentence, where the name alone does not read. */
   inSentence: z.record(line, sentence),
+  /** For one that waits for a line the bank closed for good. */
+  goneLine: sentence.includes('{line}'),
   /** The way to mend that. */
   mendsLine: sentence,
   unknownBar: sentence,
@@ -63,6 +65,16 @@ export const businessesUiSchema = versioned(1, {
    */
   reasons: z.array(translation.extend({ about: z.enum(['people', 'work', 'room']) })).min(1).refine(once, TWICE),
   unknownReason: sentence,
+  /**
+   * What stands against starting a stopped business again, by what it is, and how it is mended: `agreement` is the row of
+   * Partnerships where it is renewed. `{month}`, `{companies}` and `{amount}` are the business's own.
+   */
+  stands: z.record(
+    z.enum(['renewable', 'renewed', 'endedAgain', 'endedOnce', 'license', 'licenseFiled', 'supplier', 'office', 'incident', 'gone', 'statement', 'unpaidCompany', 'unpaidDesk', 'review', 'compliance', 'failed', 'missed', 'gap', 'arrears']),
+    z.strictObject({ says: sentence, mend: sentence, to: z.string().regex(/^(agreement|\/play\/[a-z-]+\/[a-z-]+)$/).optional() }),
+  ),
+  /** What became of a business that is over, and whether its line may be proposed again. */
+  outcomes: z.strictObject({ reviewed: sentence, declined: sentence, cost: sentence, later: sentence, now: sentence, since: sentence, withdrawn: sentence, again: sentence, once: sentence }),
   /** The lines of business a projection names one by one, and the least change in a line's result it names, in dollars: a small one is the bank's common costs shared a little otherwise. */
   effect: z.strictObject({ shown: z.number().int().positive(), least: z.number().positive() }),
   /** What a projection of a business leaves out. */

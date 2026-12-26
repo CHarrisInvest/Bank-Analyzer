@@ -1,4 +1,4 @@
-import {carried,found,type Finding} from './findings';
+import {found,upheld,type Finding} from './findings';
 import { interrupted } from '../shocks/interrupted';
 import {underwriterOrder,underwriterPolicy,type BusinessCase,type UnderwriterOrder,type UnderwriterPolicy} from '@denovo/config';
 import {credit,debit,entriesBetween,journalFrom,openPeriod,OPENING_PERIOD,periodRecord,post,type Ledger} from '../accounting/ledger';
@@ -65,7 +65,7 @@ export function handedTo(_c:unknown,_s:unknown,d:Pick<Desk,'policy'|'history'>,m
 /** What the coming month runs on: the order signed for it, as the hand has it where staffing was taken back this month, or its standing terms. */
 const signedTerms=(s:GameState,d:Desk)=>{const p=d.pending?.policy;return !p?d.policy:p.mode!=='manual'&&takenBack(s)?handedTo(null,s,d,'manual',p):p;};
 /** What stops its intake at the lock: no review, weak compliance, an incident, a bill unpaid or a closing that failed. */
-const findingsOf=(c:Catalog,s:GameState,d:Desk,p:UnderwriterPolicy)=>{const prior=d.history.at(-1);return found({review:!(p.review||p.mode==='delegated'&&!p.override),compliance:!carried(s.compliance.strength,c.config.service.compliance),interrupted:interrupted(s, d.id),unpaid:prior?.unpaid,failed:prior?.failed});};
+const findingsOf=(c:Catalog,s:GameState,d:Desk,p:UnderwriterPolicy)=>{const prior=d.history.at(-1);return found({review:!(p.review||p.mode==='delegated'&&!p.override),compliance:!upheld(s.compliance.strength,c.config.service.compliance),interrupted:interrupted(s, d.id),unpaid:prior?.unpaid,failed:prior?.failed});};
 const findingOf=(c:Catalog,s:GameState,d:Desk,p:UnderwriterPolicy)=>findingsOf(c,s,d,p).length>0;
 /** The same asked as an order is signed, with what is signed beside it. */
 export function stopsOf(c:Catalog,s:GameState,id:number):Finding[]{
