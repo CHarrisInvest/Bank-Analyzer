@@ -723,10 +723,10 @@
 }
 
 /* A family's tables keep to the edge of their panel, as its words do, however closely their columns stand. */
-.family table tr > :is(th, td):first-child,
+.family [data-ledger] table tr > :first-child,
 .family caption {
   padding-left: var(--pad-x);
 }
-.family table tr > :is(th, td):last-child {
+.family [data-ledger] table tr > :last-child {
   padding-right: var(--pad-x);
 }

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { businessesUi, capitalMarketsUi } from '@denovo/config';
+import { capitalMarketsUi } from '@denovo/config';
 import { goToBusiness, openBusinesses } from './business-saves';
 import { walkPage } from './support';
 
@@ -64,7 +64,7 @@ test('takes on work, by the keyboard: what the month would make of it, over its 
   await expect(tick(1)).not.toBeChecked();
   await tick(1).press('Space');
   await button(page, words.orders.take.apply).press('Enter');
-  await expect(signed).toContainText('Take on the business chosen.');
+  await expect(page.locator(':focus')).toHaveText(/: Take on work\./);
   await play(page);
   await page.getByRole('banner').getByRole('button', { name: /^Changes/ }).click();
   await expect(page.getByRole('dialog')).toContainText(`municipal issuer ${client}`);
@@ -73,8 +73,8 @@ test('takes on work, by the keyboard: what the month would make of it, over its 
 
   // It is closed from the same page, with what follows told first; from then on it takes no order.
   await button(page, 'Close it').press('Enter');
-  await expect(page.getByText(businessesUi.lines.muniDealer?.name ?? '').first()).toBeVisible();
-  await page.getByRole('button', { name: /^Close (it|the business) in / }).press('Enter');
+  await expect(page.getByText('The bonds it still holds are sold off.')).toBeVisible();
+  await page.getByRole('button', { name: /^Order the closing in / }).press('Enter');
   await expect(form(page)).toContainText('It is to be closed, handed over or started again this month');
   await play(page);
   await expect(page.getByText(/It is winding down: it sells all it holds|It has wound down/).first()).toBeVisible();
