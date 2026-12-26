@@ -82,7 +82,7 @@ function resources(c: Catalog, s: GameState, p: Pick<AuthorityProfile, 'entity'>
 }
 
 /** The study of a line entered this way, on these terms. Null where nobody can tell: a purchase has no seller, and no county market says how many change insurer. */
-function studyWay(c: Catalog, s: GameState, markets: MarketModel | null, p: AuthorityProfile, t: BusinessTerms): WayStudy | null {
+function studyWay(c: Catalog, s: GameState, markets: MarketModel | null, p: AuthorityProfile, t: BusinessTerms, given = false): WayStudy | null {
   const { line, route } = t, { mode } = route, q = c.config, setup = exposure(route), rates = s.rates, own = mode === 'partner' ? 'partner' as const : 'build' as const;
   if (mode === 'buy') return null;
   const producers = 'producers' in route ? route.producers : 1, share = mode === 'partner' ? route.bankShare : undefined;
@@ -102,7 +102,7 @@ function studyWay(c: Catalog, s: GameState, markets: MarketModel | null, p: Auth
   const pool = serviceRoutes[line];
   if (pool) {
     // A team hired away works at the costs of one the bank hires itself.
-    const [quote] = templateQuote(c, s, { id: line, modes: [own] }, markets) ?? [];
+    const [quote] = templateQuote(c, s, { id: line, modes: [own] }, markets, undefined, given ? t : undefined) ?? [];
     return quote ? fromCurves(mode, POOLED[pool] ?? 'customers', quote.curves, eachOf(c, line, t)) : null;
   }
   if (equipmentLines.includes(line)) {
@@ -186,8 +186,19 @@ function studyWay(c: Catalog, s: GameState, markets: MarketModel | null, p: Auth
   throw Error('No study of ' + line);
 }
 
-/** What each way into a line must reach, on the terms proposed for it this month: usual and adverse. A way with no study is left out. */
-export function lineStudies(c: Catalog, s: GameState, markets: MarketModel | null, p: AuthorityProfile): WayStudy[] {
+/** The largest team a study reads: each customer it could serve is reckoned by itself, and past this it says no more. */
+export const STUDIED_TEAM = 40;
+/**
+ * What each way into a line must reach, on the terms proposed for it this month: usual and adverse. A way with no study is left out.
+ * On terms a launch gives, that way alone, and on those: its team up to `STUDIED_TEAM`, the bank's share, what it costs to set up, and
+ * the price and size its agreement names. What a study does not ask of an agreement (a schedule, a mix of products) it takes as usual.
+ */
+export function lineStudies(c: Catalog, s: GameState, markets: MarketModel | null, p: AuthorityProfile, given?: BusinessTerms): WayStudy[] {
+  if (given) {
+    const { route } = given, terms = 'producers' in route && route.producers > STUDIED_TEAM ? { ...given, route: { ...route, producers: STUDIED_TEAM } } : given;
+    const study = studyWay(c, s, markets, p, terms, true);
+    return study ? [study] : [];
+  }
   return p.modes.flatMap((mode) => {
     const proposed = proposedTerms(c, s, p, mode), study = proposed && studyWay(c, s, markets, p, proposed.terms);
     return study ? [study] : [];

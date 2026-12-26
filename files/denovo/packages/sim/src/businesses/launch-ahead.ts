@@ -29,12 +29,14 @@ export interface LaunchAhead {
   readonly opens: number | null;
   /** Why an order it called for was refused at the end, where that keeps it closed. */
   readonly refused: string | null;
+  /** The first month after it opened in which it was stopped, and what the engine writes of it then: it takes nothing new from there on, since the projection signs no restart. */
+  readonly stops: { readonly month: number; readonly event: string } | null;
 }
 
-/** Follows the business `id` through a forecast: `follow` is called with the forecast's copy after each month it plays. `capital`: what its owner is to put into its company in all, cents. */
+/** Follows the business `id` through a forecast: `follow` is called with the forecast's copy after each month it plays. `capital`: what its owner is to put into its company in all, cents: never less than setting it up costs. */
 export function launchAhead(c: Catalog, regional: RegionalModel | null, id: number, capital: number): { readonly follow: (copy: GameState, played: number) => void; readonly told: () => LaunchAhead } {
   const orders: LaunchOrder[] = [];
-  let opens: number | null = null, refused: string | null = null, waiting: LaunchOrder | null = null;
+  let opens: number | null = null, stops: LaunchAhead['stops'] = null, refused: string | null = null, waiting: LaunchOrder | null = null;
   const paidIn = (s: GameState) => orders.filter((o) => o.what === 'capital' && o.month < s.meta.monthIndex).reduce((sum, o) => sum + o.amount, 0);
   return {
     follow(s, played) {
@@ -49,15 +51,16 @@ export function launchAhead(c: Catalog, regional: RegionalModel | null, id: numb
       waiting = null;
       if (openingPaid(s, b)) {
         opens ??= played;
+        if (b.status === 'suspended') stops ??= { month: played, event: s.businesses.events.findLast((e) => e.id === id && e.month === played)?.message ?? '' };
         return;
       }
-      const cost = exposure(b.terms.route), sign = (order: LaunchOrder, issue: { readonly issues: readonly { readonly reason?: string | undefined }[] } | null) => {
+      const cost = exposure(b.terms.route), wanted = Math.max(capital, cost, 1), sign = (order: LaunchOrder, issue: { readonly issues: readonly { readonly reason?: string | undefined }[] } | null) => {
         refused = issue ? (issue.issues[0]?.reason ?? '') : null;
         if (!issue) orders.push((waiting = order));
       };
       if (b.status === 'expired') return sign({ what: 'renew', month, amount: 0 }, submitBusiness(c, regional, s, { action: 'renew', id, month }));
       if (b.status !== 'effective' || b.effective === null || b.effective >= month) return;
-      const company = profile(c, b.terms.line).entity !== 'bank', left = company ? Math.max(0, capital - paidIn(s)) : 0;
+      const company = profile(c, b.terms.line).entity !== 'bank', left = company ? Math.max(0, wanted - paidIn(s)) : 0;
       if (left > 0 || (company && !s.entityBooks?.children.some((x) => x.scope === id))) {
         // The board lets an owner put so much in at once: what it does not goes in the months after.
         const most = mostAtOnce(c, s, b), amount = Math.min(left, Math.max(1, Math.min(most.board, most.cash)));
@@ -68,6 +71,6 @@ export function launchAhead(c: Catalog, regional: RegionalModel | null, id: numb
       }
       sign({ what: 'setup', month, amount: cost }, submitEntities(c, regional, s, [{ action: 'commit', id, month, amount: cost }]));
     },
-    told: () => ({ orders: [...orders], opens, refused }),
+    told: () => ({ orders: [...orders], opens, refused, stops }),
   };
 }

@@ -288,17 +288,22 @@ export function deskEconomics(c: Catalog, s: GameState, d: Desk, sensitivity?:'r
 // profile actually offers. No payroll is booked from a minimum-team quote.
 /** The slowest of the catalog's studies, and the same for three of its lines until rates, prices or pay move. */
 const keptPrograms=(config:BankConfig,model:Model,quote:ProgramQuote)=>kept(config,'programs',[model,quote],()=>programCurves(config,model,quote));
-export function templateQuote(c: Catalog, s: GameState, p: Pick<AuthorityProfile, 'id' | 'modes'>, markets: MarketModel | null, /** The services of a trust department beside personal trusts. */ modules?: TrustModule[]) {
+/** These parts of what a launch signed, where it signed any. */
+const only=<T extends object,K extends keyof T>(terms:T|undefined,...keys:K[])=>(terms?Object.fromEntries(keys.map(k=>[k,terms[k]])):{}) as Partial<Pick<T,K>>;
+export function templateQuote(c: Catalog, s: GameState, p: Pick<AuthorityProfile, 'id' | 'modes'>, markets: MarketModel | null, /** The services of a trust department beside personal trusts. */ modules?: TrustModule[],
+  /** A launch's own terms, where they are no longer the usual ones: its team, the bank's share, and what the pool's agreement says of price and size. */ signed?: BusinessTerms) {
   const pool = serviceRoutes[p.id];
   if (!pool) return null;
   const cfg = c.config.service,
     t = p.id==='trust'?c.config.trust.team:cfg.pools[pool],
-    prices = s.staff.prices;
+    prices = s.staff.prices, route = signed?.route,
+    // A desk opens with the least its template asks for, whatever smaller team is signed.
+    minimum = Math.max(t.minimum, route && 'producers' in route ? route.producers : 0);
   const choices = p.modes.filter((m) => m === 'build' || m === 'partner');
   const assets = totalAssets(c, s.bank.ledger.balances) / 100;
   const pay = (id: string) => rolePay(c.config.staffing, id, assets);
   const salary = round(
-    (t.minimum *
+    (minimum *
       (pay(t.producer) + t.supportRatio * pay(t.support) + t.managerRatio * pay(t.manager)) *
       s.staff.payIndex *
       wageIndexes(c.config.staffing, markets, s).head *
@@ -308,10 +313,10 @@ export function templateQuote(c: Catalog, s: GameState, p: Pick<AuthorityProfile
   return choices.map((mode) => {
     const partner = mode === 'partner';
     const model = {
-      capacity: partner&&pool!=='programs'&&pool!=='ndfi'&&pool!=='abl'&&pool!=='warehouse'&&pool!=='correspondent'&&p.id!=='trust' ? pool==='cards'?c.config.cards.partnerCapacity:cfg.partnerCapacity : t.minimum * t.capacity,
+      capacity: partner&&pool!=='programs'&&pool!=='ndfi'&&pool!=='abl'&&pool!=='warehouse'&&pool!=='correspondent'&&p.id!=='trust' ? pool==='cards'?c.config.cards.partnerCapacity:cfg.partnerCapacity : minimum * t.capacity,
       current: 0,
       fixed: (partner&&pool!=='programs'&&pool!=='ndfi'&&pool!=='abl'&&pool!=='warehouse'&&pool!=='correspondent'&&p.id!=='trust' ? 0 : salary) + round(t.fixed * (partner ? cfg.partnerCost : 1) * prices) + cfg.sharedCents,
-      share: partner ? pool==='merchant'?c.config.merchant.residual:(t.bankShare ?? (p.id==='networking'?c.config.wealth.partnerShare:c.config.trust.partnerShare)) : 1,
+      share: route?.mode==='partner' ? route.bankShare : partner ? pool==='merchant'?c.config.merchant.residual:(t.bankShare ?? (p.id==='networking'?c.config.wealth.partnerShare:c.config.trust.partnerShare)) : 1,
       prices,
       ramp: 1,
       upfront: 0,
@@ -322,7 +327,7 @@ export function templateQuote(c: Catalog, s: GameState, p: Pick<AuthorityProfile
       feeCents: pool==='merchant'?round(t.unit*100/12*(1-c.config.merchant.refund)*c.config.merchant.reference):p.id==='brokerDealer'?c.config.brokerage.commission*c.config.brokerage.orders:pool==='insurance'?round(t.unit*100*c.config.agency.blended/12):pool==='wealth'&&p.id!=='trust'?round(t.unit*100*c.config.wealth.blended/12):t.fee,
       ticket: t.unit,
       curves: (pool==='merchant'?merchantCurves(c.config,model,{
-        model:partner?'referral':'own',margin:c.config.merchant.reference,concentration:1,growth:cfg.defaults.growth,
+        model:partner?'referral':'own',margin:signed?.merchant?.margin??c.config.merchant.reference,concentration:1,growth:cfg.defaults.growth,
         utilization:cfg.defaults.utilization,offers:cfg.defaults.growth,cash:0,room:0,target:s.settings.capitalTargets.cet1,
         months:0,open:false
       }):pool==='programs'?keptPrograms(c.config,model,{
@@ -330,10 +335,10 @@ export function templateQuote(c: Catalog, s: GameState, p: Pick<AuthorityProfile
         rate:p.id==='hsa_custodian'?Number(s.bank.deposits.rate[c.deposits.findIndex(v=>v.id==='hsa')]):0,
         growth:c.config.baas.growth,utilization:cfg.defaults.utilization,share:c.config.baas.share,
         interchange:interchangePerPurchase(c,s.bank.fees.covered,prices)*100,heightened:p.id==='baas_sponsor'
-      }):pool==='ndfi'?ndfiCurves(c.config,model,{...c.config.ndfi,segment:'fund',limit:(c.config.material.sizes.ndfi_fund_finance?.median??0)*100,months:c.config.profit.paybackMonths,
-        growth:cfg.defaults.growth,utilization:cfg.defaults.utilization,sofr:s.rates.sofr,ftp:closingMatch(c,s).overnight}):pool==='abl'?ablCurves(c.config,model,{...c.config.abl,limit:(c.config.material.sizes.abl?.median??0)*100,months:c.config.profit.paybackMonths,
-        growth:cfg.defaults.growth,utilization:cfg.defaults.utilization,sofr:s.rates.sofr,ftp:closingMatch(c,s).overnight}):pool==='warehouse'?warehouseCurves(c.config,model,{limit:c.config.warehouse.limit,advance:c.config.warehouse.advance,
-        sofr:s.rates.sofr,ftp:closingMatch(c,s).overnight,months:c.config.warehouse.term,growth:cfg.defaults.growth,utilization:cfg.defaults.utilization}):pool==='correspondent'?interbankCurves(c.config,model,{funds:s.rates.fedFunds,ftp:closingMatch(c,s).overnight,deposit:c.config.correspondent.deposit,placement:c.config.correspondent.placement,commitment:c.config.correspondent.line,usage:c.config.correspondent.usage,fee:1,months:c.config.profit.paybackMonths,pace:c.config.correspondent.contacts/(1+cfg.outsideWeight)}):p.id==='brokerDealer'?dealerQuote(c.config,model):pool==='insurance'?insuranceCurves(c.config,model):pool==='wealth'&&p.id!=='trust'?wealthCurves(c.config,model):p.id==='trust'?trustQuote(c.config,model,modules):p.id==='ownCards'?issueCurves(c,model):pool==='cards'?cardCurves(c.config,model):curves(c.config, pool, model)).map((x) => ({
+      }):pool==='ndfi'?ndfiCurves(c.config,model,{...c.config.ndfi,segment:'fund',limit:(c.config.material.sizes.ndfi_fund_finance?.median??0)*100,...only(signed?.ndfi,'segment','limit','advance'),months:c.config.profit.paybackMonths,
+        growth:cfg.defaults.growth,utilization:cfg.defaults.utilization,sofr:s.rates.sofr,ftp:closingMatch(c,s).overnight}):pool==='abl'?ablCurves(c.config,model,{...c.config.abl,limit:(c.config.material.sizes.abl?.median??0)*100,...only(signed?.abl,'limit','receivable','inventory'),months:c.config.profit.paybackMonths,
+        growth:cfg.defaults.growth,utilization:cfg.defaults.utilization,sofr:s.rates.sofr,ftp:closingMatch(c,s).overnight}):pool==='warehouse'?warehouseCurves(c.config,model,{limit:c.config.warehouse.limit,advance:c.config.warehouse.advance,...only(signed?.warehouse,'limit','advance'),
+        sofr:s.rates.sofr,ftp:closingMatch(c,s).overnight,months:c.config.warehouse.term,growth:cfg.defaults.growth,utilization:cfg.defaults.utilization}):pool==='correspondent'?interbankCurves(c.config,model,{funds:s.rates.fedFunds,ftp:closingMatch(c,s).overnight,deposit:c.config.correspondent.deposit,placement:signed?.correspondent?.placement??c.config.correspondent.placement,commitment:signed?.correspondent?.limit??c.config.correspondent.line,usage:c.config.correspondent.usage,fee:1,months:c.config.profit.paybackMonths,pace:c.config.correspondent.contacts/(1+cfg.outsideWeight)}):p.id==='brokerDealer'?dealerQuote(c.config,model):pool==='insurance'?insuranceCurves(c.config,model):pool==='wealth'&&p.id!=='trust'?wealthCurves(c.config,model):p.id==='trust'?trustQuote(c.config,model,modules):p.id==='ownCards'?issueCurves(c,model):pool==='cards'?cardCurves(c.config,model,signed?.cards):curves(c.config, pool, model)).map((x) => ({
         ...x,
         cases: x.cases.map(({ volume, pretax }) => ({ volume, pretax })),
       })),
