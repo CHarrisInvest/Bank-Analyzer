@@ -1,0 +1,16 @@
+exit=0 tip=c0447ada82407f1b97541dcda6bee732fe15a899
+exit=0 tip=99184a5373d38a9229782ad160cca80355dbf123
+run 51996083961 completed	success	1
+160765160016	unit2	success	2026-12-26T19:19:48Z	2026-12-26T19:46:48Z
+160765160418	unit1	success	2026-12-26T19:19:48Z	2026-12-26T19:44:42Z
+160765160424	build	success	2026-12-26T19:19:48Z	2026-12-26T19:29:34Z
+160765160437	browser2	success	2026-12-26T19:19:47Z	2026-12-26T19:24:51Z
+160765160526	browser1	success	2026-12-26T19:19:50Z	2026-12-26T19:24:12Z
+160775561791	check	success	2026-12-26T19:46:54Z	2026-12-26T19:47:01Z
+Total of 5 artifact(s) downloaded
+Vitest 1/2 passed 4454
+Vitest 2/2 passed 4736
+Vitest passed all 9190 exactly once
+Playwright 1/2 passed 74
+Playwright 2/2 passed 74
+Playwright passed all 148 exactly once

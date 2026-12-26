@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1334,
+  "sequence": 1335,
   "lock": {
     "id": "130ab93b2f18ab1f2b197e96e46d66fd035fe32b57210bdb3a0eebb4c19bdb4f",
     "started": "2026-12-26T06:13:20.031Z",
-    "heartbeat": "2026-12-26T19:47:58.338Z"
+    "heartbeat": "2026-12-26T19:48:30.576Z"
   },
   "base": "ee5d21300c7d468210b0f7e24fd8757e2674c3f3",
   "candidate": "24cf46573005fc2c31b66f14e4c217444d5c16d5",
@@ -7244,6 +7244,13 @@
       "sha256": "16b7f3fb3f9d9ad7e45c45ed0176783d751d7c5aeebaa14aafd5c94565dece88"
     },
     {
+      "path": "s35-official-1.txt",
+      "mode": "100644",
+      "blob": "17d06d0223a9b82be9170dfa0286cd87860298c7",
+      "bytes": 765,
+      "sha256": "d1f001ded3bfcf738abae1066d8f0721f3cddf92f4dee845d7044a6cdefbe1f1"
+    },
+    {
       "path": "s35-w13-AD.txt",
       "mode": "100644",
       "blob": "1802f94870ef2657dc690514e5cee51157950f0e",
@@ -7270,6 +7277,13 @@
       "blob": "9dbb5d65c64e01d31242439c38afc453b699a515",
       "bytes": 2731,
       "sha256": "db38cff9fd15b3d0b33c110cce2319e4f12493a8f2c3378feb1848a5995b8b5a"
+    },
+    {
+      "path": "s35-work-e13-f74e8c1bb8.txt",
+      "mode": "100644",
+      "blob": "a0934cbbcec29f42c66ab82a6136b3a3373017f4",
+      "bytes": 38172,
+      "sha256": "8aa8901b52f29c03ad7220c18de2a55a966302f4d454029b52b64f2c5dd7e49e"
     },
     {
       "path": "tool-clock.sh.txt",
@@ -7375,7 +7389,7 @@
     "stageBase": "a6495dfd7da819d6c1111b7294f601475a7d0639",
     "lastApprovedStage": 34,
     "status": "PENDING_CI",
-    "unit": "parts A to D",
+    "unit": "part E",
     "role": "coordinator",
     "completedUnits": [
       "A1: section, names, read models, page frame",
@@ -7516,6 +7530,13 @@
         "result": "passed",
         "exit": 0,
         "evidence": "s35-AD4-suite.txt"
+      },
+      {
+        "id": "s35-official-1",
+        "command": "De Novo checks, run 51996083961 on ee5d2130 (push to phase-9, attempt 1): build, unit1, unit2, browser1, browser2 and check (job 160775561791); 9,190 Vitest and 148 Playwright, all exactly once",
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s35-official-1.txt"
       }
     ],
     "decisions": [
@@ -7542,7 +7563,8 @@
       "26 December 2026, the owner: \"proceed as recommended\", after the pass of reviewer 1 and with round 2 under way: the course as told is kept (repair of the pay-in form, last word, recheck of the last fixes, one more chain, commit). It is no leave for a third round.",
       "26 December 2026, coordinator: E10 (capital markets) handed in by lane A at 5d79b947 on claude/s35-lane-a, read and accepted with the frame and its pattern (s35-family-pattern.md). Lane A goes on with E1, E2, E3, E5. Lane B is started on claude/s35-lane-b (base 9b984fd4 = the version under last review with E10; papers 50053f3d) with E7, E8, E4, E12. Neither is in the main tree before the first commit.",
       "26 December 2026, coordinator: round 2 is in (tree cfdcf86a). The pay-in form stays: the sum is found by playing the company forward on a copy, with a twentieth of a month's cost over it; the first capital is proposed at the most the board takes now; a company still open that cannot pay its bills has the same form. An approved purchase is told as what it is. W13 stands from tree abe31b3b: since then the engine's one change outside read models lets a forecast stop once its asker has seen enough, which no month or existing forecast uses.",
-      "26 December 2026, coordinator: parts A to D of Stage 35 (units A1 to D2) pass as a whole: both reviews, two correction rounds, the last word, the whole chain on the reviewed code, W13. Only the records in docs/spec and denovo/README.md are added to the reviewed tree. Commit 1 of 3 (9.35.7)."
+      "26 December 2026, coordinator: parts A to D of Stage 35 (units A1 to D2) pass as a whole: both reviews, two correction rounds, the last word, the whole chain on the reviewed code, W13. Only the records in docs/spec and denovo/README.md are added to the reviewed tree. Commit 1 of 3 (9.35.7).",
+      "26 December 2026, coordinator: a gap found in the plan of three commits (9.35.7). `publish` was used for the first; from then on the tool saves the record and evidence but no source except a receipt in STATUS, and `reconcile` refuses a record that is past its publication. So: the main tree stays clean at ee5d2130; parts E to H are joined in a copy (side/join-E), each joined version pushed to the temporary checks branch as its safe copy; work between joins goes into evidence as text (gzip, base64). The tool is not changed without the owner's word, which is asked for."
     ],
     "assumptions": [],
     "reviewFindings": [
@@ -7571,10 +7593,10 @@
     "localGatesPass": true,
     "ciRun": "51996083961",
     "ciCheck": null,
-    "nextAction": "Await the six jobs of run 51996083961 on ee5d2130; read the consolidated counts; save DONE for parts A to D as Stage 34 part 1 was"
+    "nextAction": "Parts E: join each unit in side/join-E (tools/join.py), suite on the temporary branch, findings back to the lane; E13 is built in side/e13. The latest joined source is on claude/funny-einstein-vbkfg4 (the tree named in .github/suite/tree.txt). Lanes: claude/s35-lane-a (E5 next), claude/s35-lane-b (E4 next). Commits 2 and 3 go to phase-9 by an ordinary push; the record then needs the owner's word for one change of the tool"
   },
-  "parent": "99184a5373d38a9229782ad160cca80355dbf123",
+  "parent": "2e8c0309a2850b880c1d229bce28b2b91288de5e",
   "event": "save",
-  "nonce": "980b4d6a-deeb-45dd-9c2d-4baa36984a3c",
-  "recordedAt": "2026-12-26T19:47:58.338Z"
+  "nonce": "33249182-f4f9-462c-a217-0735f9d0c8bf",
+  "recordedAt": "2026-12-26T19:48:30.576Z"
 }
