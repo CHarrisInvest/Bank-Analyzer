@@ -2,8 +2,12 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1167,
-  "lock": null,
+  "sequence": 1168,
+  "lock": {
+    "id": "130ab93b2f18ab1f2b197e96e46d66fd035fe32b57210bdb3a0eebb4c19bdb4f",
+    "started": "2026-12-26T06:13:20.031Z",
+    "heartbeat": "2026-12-26T06:13:23.026Z"
+  },
   "base": "a6495dfd7da819d6c1111b7294f601475a7d0639",
   "candidate": "5859d6cff3ff6b43522ec4b44806e7dfb05675d8",
   "files": [],
@@ -6741,8 +6745,8 @@
     "ciCheck": "160476068704",
     "nextAction": "STOPPED by the owner after Stage 34. Stage 35 starts in a fresh session on the owner's word, by docs/spec/STAGE_35_PREPARATION.md."
   },
-  "parent": "69bc769a30395ca1b86c9f095f93a32491bba351",
-  "event": "reconcile",
-  "nonce": "148885db-a7f5-4760-835a-402f281f6fdc",
-  "recordedAt": "2026-12-26T05:59:48.407Z"
+  "parent": "b52ea11a23ff150502354be0062aa71556700b45",
+  "event": "acquire",
+  "nonce": "96ea2673-9dc8-46f0-a2de-5d272862de9a",
+  "recordedAt": "2026-12-26T06:13:23.026Z"
 }
