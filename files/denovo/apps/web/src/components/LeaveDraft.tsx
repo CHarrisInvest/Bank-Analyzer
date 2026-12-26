@@ -6,8 +6,8 @@ const pathOf = (hash: string) => hash.replace(/^#/, '').split('?')[0];
 
 /**
  * Asks before a screen is left that would lose what the player has drawn up on it: by the browser's Back and Forward, a link,
- * or a key. The router's own blocker is used only for what goes through the router. It undoes a move of the browser by
- * counting its entries, and a plain link of ours adds one it has not numbered, so those are held here before it hears of them.
+ * or a key. The router's own way of asking undoes a move of the browser by counting its entries, and a plain link of ours adds
+ * one it has not numbered: so the move is undone here, and plain links are held before they are followed.
  */
 export function LeaveDraft({ unsaved, children }: { readonly unsaved: boolean; readonly children: string }) {
   const { history } = useRouter();
@@ -19,13 +19,6 @@ export function LeaveDraft({ unsaved, children }: { readonly unsaved: boolean; r
     passing.current = false;
     const { hash: here } = window.location, state: unknown = window.history.state;
     const stays = (hash: string) => passing.current || pathOf(hash) === pathOf(here);
-    const onPop = (event: PopStateEvent) => {
-      if (stays(window.location.hash)) return;
-      event.stopImmediatePropagation();
-      // The browser has moved already. This screen's address is put after the one it moved to, so that leaving is one step back.
-      History.prototype.pushState.call(window.history, state, '', here);
-      setLeave(() => () => window.history.back());
-    };
     // Enter is taken as it goes down: the same press would otherwise go on to a button of the question it opens.
     const onLink = (event: MouseEvent | KeyboardEvent) => {
       if ('key' in event ? event.key !== 'Enter' : event.button !== 0) return;
@@ -41,17 +34,22 @@ export function LeaveDraft({ unsaved, children }: { readonly unsaved: boolean; r
     const unblock = history.block({
       enableBeforeUnload: false,
       blockerFn: ({ action, nextLocation: { href } }) => {
-        if (action !== 'PUSH' || stays(href)) return false;
-        setLeave(() => () => history.push(href));
-        return true;
+        if (action === 'REPLACE' || stays(href)) return false;
+        if (action === 'PUSH') {
+          setLeave(() => () => history.push(href));
+          return true;
+        }
+        // The browser has moved already. This screen's address is put after the one it moved to, so that leaving is one step back.
+        History.prototype.pushState.call(window.history, state, '', here);
+        setLeave(() => () => window.history.back());
+        // Never answered: refused, the router would undo the move itself.
+        return new Promise<boolean>(() => undefined);
       },
     });
-    window.addEventListener('popstate', onPop, { capture: true });
     document.addEventListener('click', onLink, { capture: true });
     document.addEventListener('keydown', onLink, { capture: true });
     return () => {
       unblock();
-      window.removeEventListener('popstate', onPop, { capture: true });
       document.removeEventListener('click', onLink, { capture: true });
       document.removeEventListener('keydown', onLink, { capture: true });
     };

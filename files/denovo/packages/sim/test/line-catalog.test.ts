@@ -134,7 +134,7 @@ describe('the catalog', () => {
     const s = copy(strong);
     b.sign(s, { business: { action: 'launch', id: s.businesses.next, month: s.meta.monthIndex, terms: need(proposedTerms(c, s, profile(c, 'title'), 'build')).terms } });
     const view = engine.businessCatalog(s);
-    expect(lineOf('settlement', view)).toMatchObject({ open: false, bars: ['The group already has a title or settlement company. One alone may close its loans.'] });
+    expect(lineOf('settlement', view)).toMatchObject({ open: false, bars: ['The group has proposed a title or settlement company already. One alone may close its loans.'] });
     expect(lineOf('title', view).open).toBe(false);
   });
 });

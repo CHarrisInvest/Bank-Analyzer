@@ -49,7 +49,7 @@ describe('an order for a business', () => {
   it('says why each order is not open to a business where it stands', () => {
     expect(why(s, act('restart'))).toBe('Only a business that has been stopped can be restarted.');
     expect(why(s, act('renew'))).toBe('Only an approval that has run out can be renewed.');
-    expect(why(s, act('cancel'))).toMatch(/A business that has opened is closed instead/);
+    expect(why(s, act('cancel'))).toMatch(/A business that has been approved is closed instead/);
     expect(why(s, { business: { id: swaps, month: s.meta.monthIndex, action: 'offer', share: 1, askingCents: 100 } })).toMatch(/^There is nothing to sell/);
     expect(why(s, b.launch(s, lineOf('swapOffice').terms))).toMatch(/^The bank already has this business/);
     const signed = engine.load(engine.save(s));

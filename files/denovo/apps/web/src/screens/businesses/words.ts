@@ -105,7 +105,7 @@ export const peopleText = (people: number): string => (people === 1 ? '1 person'
 export function answersOf(view: Pick<BusinessesView, 'cases' | 'profiles'>, c: Business): AnswerRow[] {
   const { standing } = c;
   if (standing.finished) return [];
-  const { close, opened } = standing;
+  const { close, opened } = standing, joins = close?.people ? null : standing.joins;
   // An add-on has no people or books of its own: it stands as the desk it is part of does.
   const host = view.cases.find((other) => other.id === standing.host);
   const held = host && opened ? host.constraints : c.constraints;
@@ -135,7 +135,7 @@ export function answersOf(view: Pick<BusinessesView, 'cases' | 'profiles'>, c: B
     if (host) return row('Staffed', held.staffing, held.staffing ? `It shares the people of the business it is part of, ${lineName(host.terms.line)}.` : `It shares the people of the business it is part of, ${lineName(host.terms.line)}, which has too few.`);
     if (!close) return row('Staffed', 'Not yet', 'Its first month has not been played.');
     if (held.staffing) return row('Staffed', true, close.people > 0 ? `${peopleText(close.people)} worked there in the month last closed.` : 'The outside company brings the people.');
-    if (standing.joins !== null) return row('Staffed', 'Not yet', `Its people are hired and start in ${monthOfGame(standing.joins)}.`);
+    if (joins !== null) return row('Staffed', 'Not yet', `Its first people start in ${monthOfGame(joins)}.`);
     if (reason?.about === 'people') return row('Staffed', false, reason.says);
     return row('Staffed', false, close.people > 0 ? `${peopleText(close.people)} worked there in the month last closed, fewer than it needs.` : c.status === 'runoff' ? 'Its people have left.' : 'Nobody works there.');
   };
@@ -143,7 +143,7 @@ export function answersOf(view: Pick<BusinessesView, 'cases' | 'profiles'>, c: B
     if (!opened) return row('Working', 'Not yet', 'It starts once it is set up.');
     if (standing.interrupted) return row('Working', false, standing.down.length ? `${standing.down.join(' and ')}, on which it relies, ${standing.down.length === 1 ? 'is' : 'are'} down.` : 'An incident at the bank interrupted its work.');
     if (!close) return row('Working', 'Not yet', 'Its first month has not been played.');
-    if (standing.joins !== null && c.status === 'effective') return row('Working', 'Not yet', 'It starts work when its first people do.');
+    if (joins !== null && c.status === 'effective') return row('Working', 'Not yet', 'It starts work when its first people do.');
     if (reason?.about === 'work') return row('Working', false, reason.says);
     if (held.operational || (reason?.about === 'room' && (held.staffing || close.people > 0))) return row('Working', true, 'It runs, and nothing interrupts it.');
     if (close.systems === false) return row('Working', false, 'The bank’s digital platform is below the tier it needs.');

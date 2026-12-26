@@ -66,7 +66,7 @@ describe('the orders open to a business', () => {
   it('leave a stopped business stopped while what stopped it stands', () => {
     const copy = at(swaps, { status: 'suspended' });
     copy.compliance.strength.fill(0.1);
-    expect(whyOf(engine, copy, swaps, 'restart')).toBe('What stopped it still stands, or would stop it again at once. Its page says what.');
+    expect(whyOf(engine, copy, swaps, 'restart')).toBe('The bank’s compliance programs are too weak for it.');
   });
 });
 
