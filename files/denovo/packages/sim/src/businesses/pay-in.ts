@@ -6,6 +6,7 @@
  * owner's cash lets no such sum in at once, the most they do is paid in month by month until it does.
  * A read model for the screens alone: nothing in the month knows of it.
  */
+import { businessOrdersUi } from '@denovo/config';
 import { ledgerBalance } from '../bank/bank';
 import type { Catalog } from '../bank/catalog';
 import type { GameState } from '../game/state';
@@ -25,6 +26,8 @@ export interface PayIn {
   readonly busy: boolean;
   /** Cents to pay in now: the least that does it, or the most that may be paid at once where that is less. Nothing where it needs no more. */
   readonly amount: number;
+  /** Cents the order is drawn up on: the least with a little over, since what a month costs moves with the economy; or the most that may be paid. */
+  readonly proposed: number;
   /** How many months running it is to be paid that way; nothing where no payment is needed, null where two years of them do not do it. */
   readonly payments: number | null;
   /** What holds one payment to less than it lacks. */
@@ -79,9 +82,9 @@ export function payIn(c: Catalog, regional: RegionalModel | null, s: GameState, 
   const alone = paid(0, true), most = mostAtOnce(c, s, b), limit = Math.max(0, Math.min(most.board, most.cash));
   // What is signed already for the group is all that is signed this month.
   const all = about.busy || limit < 1 ? null : paid(limit, true);
-  if (alone && (!all || alone.clears <= all.clears)) return { ...about, burns: alone.burns, amount: 0, payments: 0, held: null, clears: alone.clears, restarts: alone.restarts };
+  if (alone && (!all || alone.clears <= all.clears)) return { ...about, burns: alone.burns, amount: 0, proposed: 0, payments: 0, held: null, clears: alone.clears, restarts: alone.restarts };
   // Orders are signed, and do not do it: the rest is for the month after.
-  if (about.busy) return { ...about, burns: 0, amount: 0, payments: null, held: null, clears: null, restarts: false };
+  if (about.busy) return { ...about, burns: 0, amount: 0, proposed: 0, payments: null, held: null, clears: null, restarts: false };
   if (!all) {
     // Paid the most there is to pay, month after month.
     let payments = 1, clears: number | null = null, restarts = false;
@@ -98,19 +101,29 @@ export function payIn(c: Catalog, regional: RegionalModel | null, s: GameState, 
       if (amount >= 1 && sign(x, amount)) payments++;
       return false;
     });
-    return { ...about, burns: 0, amount: open ? limit : 0, payments: clears === null ? null : payments, held: most.board <= most.cash ? 'board' : 'cash', clears, restarts };
+    return { ...about, burns: 0, amount: open ? limit : 0, proposed: open ? limit : 0, payments: clears === null ? null : payments, held: most.board <= most.cash ? 'board' : 'cash', clears, restarts };
   }
-  // The least that does it as soon: what is left of the most is a first guess, and the engine's month says whether it holds.
-  const does = (amount: number) => { const one = paid(amount); return one !== null && one.clears <= all.clears; };
-  let low = 0, high = limit;
-  for (const guess of [limit - all.left - 1, limit - all.left]) if (guess > low && guess < high) {
-    if (does(guess)) high = guess;
-    else low = guess;
-  }
+  // The least that does it as soon. What is over or short in that month is the next guess, and the engine's month says whether it holds.
+  const by = all.clears, tried = (amount: number) => {
+    const copy = { ...s };
+    let over: number | null = null, does = false;
+    if (sign(copy, amount)) play(copy, by - month, (x) => {
+      if (x.meta.monthIndex < by) return false;
+      over = cash(x) - owedBefore(x, id, by);
+      does = !short(x);
+      return true;
+    });
+    return { over, does };
+  };
+  let low = 0, high = limit, guess = limit - all.left;
   while (high - low > 1) {
-    const middle = Math.floor((low + high) / 2);
-    if (does(middle)) high = middle;
-    else low = middle;
+    if (guess <= low || guess >= high) guess = Math.floor((low + high) / 2);
+    const { over, does } = tried(guess);
+    if (does) high = guess;
+    else low = guess;
+    guess = over === null ? low : does && over === 0 ? high - 1 : guess - over;
   }
-  return { ...about, burns: all.burns, amount: high, payments: 1, held: null, clears: all.clears, restarts: all.restarts };
+  // Wages and prices move in a month that is played, so the sum proposed is a little over the least.
+  const { over, unit } = businessOrdersUi.payIn.cushion;
+  return { ...about, burns: all.burns, amount: high, proposed: Math.min(limit, Math.ceil((high + over * all.burns) / unit) * unit), payments: 1, held: null, clears: all.clears, restarts: all.restarts };
 }

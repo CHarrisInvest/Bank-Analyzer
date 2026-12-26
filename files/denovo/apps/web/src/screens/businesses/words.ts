@@ -66,8 +66,9 @@ export function nextOf(c: Business, now: number): Dated | null {
   if (refusal && refusal.again > now) return { what: 'It may be proposed again', month: refusal.again };
   if (!next) return null;
   if (next.what === 'review') return { what: next.review ? reviewName(c.terms.line, next.review) : words.stages.review.name, month: next.month };
-  const past = next.month <= now && (next.what === 'license' || next.what === 'agreement');
-  return { what: past ? words.past[next.what as 'license' | 'agreement'] : words.next[next.what], month: next.month };
+  // What has run out is no date to come: it is told without one.
+  if (next.month <= now && (next.what === 'license' || next.what === 'agreement')) return { what: words.past[next.what], month: null };
+  return { what: words.next[next.what], month: next.month };
 }
 
 const NEEDS = 'Requires active ';

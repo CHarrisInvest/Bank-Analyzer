@@ -117,6 +117,14 @@ describe('the terms of a launch in words', () => {
     expect(drawUp(terms, { 'route.portableClients': '900', 'route.attrition': '0' }, 10)).toEqual({ terms, problems: {} });
   });
 
+  it.each(proposals)('say before signing that a line may be had once, and only where it may: %s', (_, terms) => {
+    const review = b.engine.launchReview(strong, terms), text = renderToStaticMarkup(<Review terms={terms} proposed={terms} now={month} review={review} launch={null} />);
+    const told = [launchForm.once.alone, launchForm.once.with, launchForm.endings.once].filter((says) => text.includes(says));
+    // Once, whichever of the three says it: with its services where it has any.
+    expect(told).toHaveLength(review.once ? 1 : 0);
+    if (review.once && endOf(terms)?.ending !== 'once') expect(told).toEqual([authority.profiles.some((p) => p.addonOf === terms.line) ? launchForm.once.with : launchForm.once.alone]);
+  });
+
   it('take a first capital of the least or more, and say what the least is', () => {
     expect(firstCapital(null, 200_000_000, 10_000_000)).toEqual({ cents: 200_000_000 });
     expect(firstCapital('$1,500,000.50', 200_000_000, 10_000_000)).toEqual({ cents: 150_000_050 });
@@ -127,10 +135,13 @@ describe('the terms of a launch in words', () => {
   });
 
   it('say beside the people of a treasury service what the desk has and what so many of them serve', () => {
-    const lane = { customers: 32.24, ready: 90, each: { first: 100 / 3, full: 100 }, team: 3, waits: null };
+    const lane = { customers: 32.24, ready: 90, each: { first: 100 / 3, full: 100 }, needed: 3, team: 3, waits: null };
     expect(laneText(lane, 3)).toBe('The desk has 32 customers today, and its own people have room for 90. 3 people would serve 100 customers in the first month and 300 at full pace.');
-    expect(laneText({ ...lane, customers: 192.5, ready: 192.5 }, 1)).toBe('The desk has 193 customers today. One person would serve 33 customers in the first month and 100 at full pace. In the first month that is too few: the desk would take no new customer until they catch up, and lose some of its own.');
-    expect(laneText({ ...lane, each: null, team: 0 }, 1)).toBe('');
+    expect(laneText({ ...lane, customers: 192.5, ready: 192.5, needed: 6, team: 6 }, 1)).toBe('The desk has 193 customers today. One person would serve 33 customers in the first month and 100 at full pace. In the first month that is too few: the desk would take no new customer until they catch up, and lose some of its own.');
+    expect(laneText({ ...lane, each: null, needed: 0, team: 0 }, 1)).toBe('');
+    // Three serve a hundred, to the last of them; and the most the form takes is said to be so where even they are too few.
+    expect(laneText({ ...lane, customers: 100, ready: 100 }, 3)).toBe('The desk has 100 customers today. 3 people would serve 100 customers in the first month and 300 at full pace.');
+    expect(laneText({ ...lane, customers: 16_700, ready: 16_700, needed: 501, team: 500 }, 500)).toMatch(/^The desk has 16,700 customers today\. 500 people would serve 16,667 customers in the first month and 50,000 at full pace\. In the first month that is too few: .* No larger team can be named\.$/);
     // What it lacks to do anything is said again before it is signed.
     const terms = of('internationalWire build');
     for (const waits of ['remoteDeposit', 'domesticWire', 'businessCards'] as const) {

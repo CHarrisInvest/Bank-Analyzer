@@ -1,6 +1,6 @@
 /** A business's own page: whether it may work, is paid for, staffed and running and can take more; its last month; and what it waits for. */
 import { businessesUi } from '@denovo/config';
-import type { MonthRef } from '@denovo/sim';
+import type { MonthRef, PayIn } from '@denovo/sim';
 import { Figure, Figures, Panel, cx } from '@denovo/ui';
 import { useParams } from '@tanstack/react-router';
 import { useEffect, useState, type RefObject } from 'react';
@@ -29,8 +29,8 @@ interface Props {
 }
 
 /** The questions and their answers. Pure, so that its words are tested on a business of every kind. */
-export function Answers({ view, business }: Omit<Props, 'now'>) {
-  const answers = answersOf(view, business), stands = standsOf(business);
+export function Answers({ view, business, pay = null }: Omit<Props, 'now'> & { /** What a company short of money lacks. */ readonly pay?: PayIn | null }) {
+  const answers = answersOf(view, business), stands = standsOf(business, pay);
   if (answers.length === 0) return null;
   return (
     <Panel title="Can it do business" flush>
@@ -186,6 +186,8 @@ interface Told {
 
 function Page({ onWithdrawn, ...props }: Props & { readonly onWithdrawn: NonNullable<Parameters<typeof SignedOrders>[0]['onWithdrawn']> }) {
   const { business } = props;
+  // What it lacks is found by playing it forward: asked for a company alone, and once for as long as the game stands as it does.
+  const pay = useView((engine) => (business.entity ? engine.payIn(business.id) : Promise.resolve(null)), [business.id, Boolean(business.entity)]);
   const name = lineName(business.terms.line), arrived = useArrival(business.id);
   const bank = useGame((s) => s.shell?.bankName);
   // The browser's tab names the business once it is read.
@@ -198,9 +200,9 @@ function Page({ onWithdrawn, ...props }: Props & { readonly onWithdrawn: NonNull
       <Head {...props} arrived={arrived} />
       <div className={styles.columns}>
         <div className={styles.column}>
-          {business.standing.finished ? <Waits {...props} /> : <Answers {...props} />}
+          {business.standing.finished ? <Waits {...props} /> : <Answers {...props} pay={pay} />}
           <LastMonth {...props} />
-          <BusinessOrders key={business.id} view={props.view} business={business} />
+          <BusinessOrders key={business.id} view={props.view} business={business} pay={pay} />
         </div>
         <div className={styles.column}>
           <SignedOrders business={business.id} onWithdrawn={onWithdrawn} />

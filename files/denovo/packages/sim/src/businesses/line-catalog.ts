@@ -4,7 +4,7 @@
  * A way is open where the game would take its launch on the proposed terms: the launch is tried on a copy, and nothing of the
  * game is changed. A purchase opens nothing (9.P1a), so a line is open only by another way.
  */
-import type { AuthorityProfile, BusinessTerms } from '@denovo/config';
+import type { AuthorityProfile, BusinessCase, BusinessTerms } from '@denovo/config';
 import type { Catalog } from '../bank/catalog';
 import { totalAssets } from '../bank/measures';
 import { businessOdds } from '../game/applications';
@@ -116,11 +116,15 @@ export interface LaunchReview extends CatalogWay {
   readonly approval: number;
   /** What a service of the treasury desk has to serve, and serves on these terms; null for any other line. */
   readonly lane: ServiceLane | null;
+  /** Whether the bank may have the line once: closed, it can never be proposed again. The closing form asks the same of the business itself. */
+  readonly once: boolean;
 }
 export function launchReview(c: Catalog, regional: RegionalModel | null, s: GameState, terms: BusinessTerms): LaunchReview {
   const p = profile(c, terms.line), copy = { ...s }, way = wayOn(c, s, p, terms, barsOn(c, regional, copy, terms)), minute = copy.governance.minutes.slice(s.governance.minutes.length)[0];
+  // The business as it would stand once signed, and not approved yet.
+  const asSigned: BusinessCase = { id: 0, terms, jurisdiction: s.setup.homeState, vote: false, signed: s.meta.monthIndex, consent: s.meta.monthIndex, filed: null, earliest: null, effective: null, reviews: [], extended: false, status: 'queued', pending: null };
   return {
-    ...way, lane: serviceLane(c, s, p, terms), reviews: way.reviews.map((review) => ({ ...review, odds: businessOdds(c, s, review.kind) })), owner: isParent(p) ? 'parent' : 'bank', company: p.entity !== 'bank', approval: c.config.governance.expires,
+    ...way, lane: serviceLane(c, s, p, terms), once: terms.route.mode !== 'buy' && closesForGood(s, asSigned), reviews: way.reviews.map((review) => ({ ...review, odds: businessOdds(c, s, review.kind) })), owner: isParent(p) ? 'parent' : 'bank', company: p.entity !== 'bank', approval: c.config.governance.expires,
     board: minute ? { accepted: minute.accepted, reason: minute.reason, cash: minute.cash, equity: minute.equity, part: minute.proposal.cost / Math.max(1, minute.equity), most: c.config.governance.costLimit } : null,
   };
 }

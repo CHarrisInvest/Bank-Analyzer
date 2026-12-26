@@ -5,6 +5,7 @@
  * game's own rules ask them, and where it refuses for something none of these names, its own word is given.
  */
 import type { BusinessCase } from '@denovo/config';
+import { ledgerBalance } from '../bank/bank';
 import type { Catalog } from '../bank/catalog';
 import type { GameState } from '../game/state';
 import type { RegionalModel } from '../regional/model';
@@ -29,8 +30,9 @@ export interface Stand {
   readonly agreement: string | null;
   /** The renewal is signed, and takes effect as the month is played. */
   readonly signed: boolean;
-  /** Cents it owes, where that is what stands. */
+  /** Cents it owes, where that is what stands, and what the company holds beside it. */
   readonly owed: number;
+  readonly holds: number;
 }
 export interface Restart {
   /** Whether the order to start it again would be taken now. */
@@ -51,8 +53,9 @@ const TOLD = new Set([
 
 function standsOf(c: Catalog, regional: RegionalModel | null, s: GameState, b: BusinessCase): Stand[] {
   const month = s.meta.monthIndex, { terms: t, id } = b, stands: Stand[] = [], findings = new Set(stopsOf(c, s, b));
-  const add = (what: Stand['what'], why: string, more: Partial<Stand> = {}) => stands.push({ what, why, until: null, companies: [], agreement: null, signed: false, owed: 0, ...more });
+  const add = (what: Stand['what'], why: string, more: Partial<Stand> = {}) => stands.push({ what, why, until: null, companies: [], agreement: null, signed: false, owed: 0, holds: 0, ...more });
   const desk = deskAt(s.entityBooks, id) as { readonly expires?: number; readonly pending?: { readonly renew?: object } } | undefined, service = s.entityBooks?.services?.desks.find((d) => d.id === id);
+  const child = s.entityBooks?.children.find((x) => x.scope === id);
   const statement = service?.history.at(-1)?.merchant?.carry;
 
   // What it rests on, and whether that can be made longer.
@@ -72,7 +75,7 @@ function standsOf(c: Catalog, regional: RegionalModel | null, s: GameState, b: B
   if (partnerGone(s, b)) add('gone', 'The outside company has left it.');
   if (t.merchant && merchantBar(s, b, month) && statement?.held) add('statement', 'The card processor’s last statement is held.');
   // What its own rules found at the last close.
-  for (const what of findings) if (what !== 'expired' && what !== 'interrupted') add(what, FINDINGS[what], what === 'unpaid' ? { owed: owedBefore(s, id, month) } : {});
+  for (const what of findings) if (what !== 'expired' && what !== 'interrupted') add(what, FINDINGS[what], what === 'unpaid' ? { owed: owedBefore(s, id, month), holds: child ? ledgerBalance(c, child.ledger, c.roles.cash) : 0 } : {});
   // What bars it as it would a launch: its owner's standing, its own capital, the bank's programs.
   for (const why of new Set(lockBars(c, regional, s, b, 'restart'))) if (!TOLD.has(why)) add('other', why);
   return stands;
@@ -85,6 +88,6 @@ export function restartOf(c: Catalog, regional: RegionalModel | null, s: GameSta
   if (!refused && !undone(c, copy)) return { open: true, stands: [] };
   const stands = standsOf(c, regional, s, b), why = refused?.issues[0]?.reason ?? HOST_GOING;
   // The board, an order signed beside it, or whatever else none of the above names.
-  return { open: false, stands: stands.length ? stands : [{ what: 'other', why, until: null, companies: [], agreement: null, signed: false, owed: 0 }] };
+  return { open: false, stands: stands.length ? stands : [{ what: 'other', why, until: null, companies: [], agreement: null, signed: false, owed: 0, holds: 0 }] };
 }
 const HOST_GOING = 'The business it is part of has an order of its own signed this month.';

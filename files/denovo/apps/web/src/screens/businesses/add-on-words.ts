@@ -9,7 +9,7 @@ import { catalogLink, dollars, lineName, pageLink, placeOf, startLink, stepLink,
 const words = addOnsUi;
 export const whatOf = (step: string): string => words.steps[step]?.what ?? businessesUi.lines[step]?.what ?? '';
 export const effectOf = (step: string): string => words.steps[step]?.effect ?? '';
-export const stateName = (step: Pick<AddonStep, 'state'>): string => words.states[step.state];
+export const stateName = (step: Pick<AddonStep, 'state' | 'gone'>): string => words.states[step.gone ? 'gone' : step.state];
 
 const NEEDS = 'Requires step ';
 /** What stops a step, each thing once: another step by its name, anything else in the words of the catalog. */
@@ -48,7 +48,7 @@ export function stateText(step: AddonStep, now: MonthRef): string {
     case 'leftOut':
       return `The business was signed without it, and cannot take it up any more: ${line}.`;
     case 'closed':
-      if (stopsOfStep(step.missing).some((stop) => stop.final)) return 'The bank cannot take it up any more.';
+      if (step.gone) return 'The bank cannot take it up any more.';
       return `The bank cannot take it up now. ${step.missing.length > 1 ? 'Each of these must be mended first.' : 'This must be mended first.'}`;
   }
 }
@@ -73,18 +73,18 @@ export function timeText(step: AddonStep): string {
   return step.kind === 'signed' || (step.kind === 'either' && step.business === null) ? 'At once, as the business opens' : 'At once, as the month is played';
 }
 /** Whether its cost and its time are still ahead of the bank. */
-export const isAhead = (step: AddonStep): boolean => !settled(step) && step.state !== 'coming';
+export const isAhead = (step: AddonStep): boolean => !settled(step) && !step.gone && step.state !== 'coming';
 /** The same in the list, in a few words. */
 export const aheadShort = (step: AddonStep): readonly string[] =>
   isAhead(step) ? [...(step.cost ? [costText(step)] : []), step.kind === 'earned' ? 'By its record' : step.months ? timeText(step).replace(/ (from|after) .*$/, '') : 'At once'] : [];
 
 type On = AddonStep['on'][number];
 /** How a step stands to one it stands on: in place, or what its not being there means. */
-export const standText = (on: On): string => (on.met ? 'In place' : words.bonds[on.asks].says);
+export const standText = (on: On): string => (on.met ? 'In place' : words.bonds[on.gone && on.asks !== 'usual' ? 'gone' : on.asks].says);
 /** The same in the list, in a few words; of a step the bank has or has left, only what it lies idle for. */
 export function standsShort(step: AddonStep): string {
   if (!step.on.length) return 'Nothing';
-  return step.on.map((on) => `${stepName(on.step)}${on.met || (settled(step) && on.asks !== 'work') ? '' : ` (${words.bonds[on.asks].short})`}`).join(', ');
+  return step.on.map((on) => `${stepName(on.step)}${on.met || (settled(step) && on.asks !== 'work') ? '' : ` (${words.bonds[on.gone && on.asks !== 'usual' ? 'gone' : on.asks].short})`}`).join(', ');
 }
 /** What a step would do nothing without, or does nothing without now: said wherever it is open, on its way or at work. */
 export function idleText(step: AddonStep): string | null {

@@ -145,7 +145,7 @@ function termsOf(c: Catalog, s: GameState, b: BusinessCase, lean: () => boolean)
       service: {
         pool: service.pool, policy: { ...policy }, outside,
         handed: { manual: serviceHanded(s, service, 'manual'), policy: serviceHanded(s, service, 'policy'), delegated: serviceHanded(s, service, 'delegated') },
-        team: { ...service.team }, joining: service.hires.map((h) => ({ month: h.due, people: h.team.producers + h.team.support + h.team.managers })),
+        team: { ...service.team }, joining: service.hires.filter((h) => h.due >= s.meta.monthIndex).map((h) => ({ month: h.due, people: h.team.producers + h.team.support + h.team.managers })),
       },
     };
   }
