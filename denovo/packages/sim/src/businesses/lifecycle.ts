@@ -5,12 +5,13 @@ import {discharged,submitLicense,reviewLicense} from './agency-license';
 import {agencyBars,creditFiles,terminated,annuityRoute,licenseExpiry} from './agency';
 import {providerDue,wealthBars} from './wealth';
 import {officerReview,trustBars} from './trust-office';
-import {offMarket,servicesBehind,servicesOpened} from './data-services';
+import {offMarket} from './data-services';
+import {wouldStop} from './intake';
+import {deskAt,openingPaid} from './companies';
 import {bankerBars} from './capital-markets';
-import {mayRestart} from './community';
-import {insurerBars,overdueTax,seizedAt} from './insurer';
+import {insurerBars,seizedAt} from './insurer';
 import {nameTaken} from './insurer-policies';
-import {anotherAtWork,titleCompanyBars,wouldStop} from './title-company';
+import {anotherAtWork,titleCompanyBars} from './title-company';
 import {issuerBars} from './mortgage';
 import { businessCommandSchema, type BusinessCase, type BusinessCommand } from '@denovo/config';
 import type { Catalog } from '../bank/catalog';
@@ -171,35 +172,12 @@ export function submitBusiness(catalog: Catalog, regional: RegionalModel | null,
   } else {
     const prior = book.cases.find(x => x.id === request.id);
     if (state.entityBooks?.pending.some(o=>o.id===request.id) || !prior || prior.pending || !available(prior, request.action, month)) return reject();
-    if(prior.terms.syndication&&request.action==='restart'){
-      const d=state.entityBooks?.syndications?.find(x=>x.id===prior.id);
-      if((d?.expires??prior.terms.syndication.expires)<=month||d?.history.at(-1)?.finding||interrupted(state, prior.id))return reject();
-    }
-    if(prior.terms.underwriter&&request.action==='restart'){
-      const d=state.entityBooks?.underwriters?.find(x=>x.id===prior.id),last=d?.history.at(-1);
-      if((d?.expires??prior.terms.underwriter.expires)<=month||last?.unpaid||last?.failed||interrupted(state, prior.id)||bankerBars(catalog,state,prior).length)return reject();
-    }
-    if(prior.terms.insurer&&request.action==='restart'){
-      const d=state.entityBooks?.insurers?.find(x=>x.id===prior.id);
-      // Its license and its capital are asked for below, as at a launch.
-      if(d?.history.at(-1)?.unpaid||overdueTax(state,prior.id,month-1)||interrupted(state, prior.id))return reject();
-    }
-    if(prior.terms.community&&request.action==='restart'){
-      // What would suspend it again at the next lock stops the order here.
-      const d=state.entityBooks?.communities?.find(x=>x.id===prior.id);
-      if(d?!mayRestart(catalog,state,d):prior.terms.community.expires<=month||interrupted(state, prior.id))return reject();
-    }
-    // Whatever would stop it again at the lock. Its license is asked for below, as at a launch.
-    if(prior.terms.titleCompany&&request.action==='restart'&&(wouldStop(catalog,state,prior.id)||interrupted(state, prior.id)))return reject();
-    if(prior.terms.swap&&request.action==='restart'){
-      const d=state.entityBooks?.swaps?.find(x=>x.id===prior.id);
-      if((d?.expires??prior.terms.swap.expires)<=month||d?.history.at(-1)?.finding||interrupted(state, prior.id))return reject();
-    }
-    if(prior.terms.arranger&&request.action==='restart'){
-      const d=state.entityBooks?.trusts?.find(x=>x.id===prior.id);
-      if(!d||d.expires<=month||d.history.at(-1)?.finding||interrupted(state, prior.id))return reject();
-    }
-    if(prior.terms.dataServices&&request.action==='restart'&&servicesBehind(state,prior.id))return reject();
+    // What would stop it again at the lock stops the order here, on every line. A license and capital are asked for below, as at a launch.
+    const {community,titleCompany,syndication,underwriter,insurer,swap,arranger}=prior.terms,signed=community??syndication??underwriter??swap??arranger;
+    // A renewal is locked with the month: but for a corporation's, a restart waits for it.
+    const until=!signed||community?agreedUntil(state,prior):(deskAt(state.entityBooks,prior.id) as {expires?:number}|undefined)?.expires??signed.expires;
+    if(request.action==='restart'&&(wouldStop(catalog,state,prior)||signed&&until<=month||
+      (signed||titleCompany||insurer)&&interrupted(state, prior.id)||underwriter&&bankerBars(catalog,state,prior).length))return reject();
     if(prior.terms.ndfi&&request.action==='restart'&&prior.terms.ndfi.expires<=month)return reject();
     if(prior.terms.abl&&request.action==='restart'&&prior.terms.abl.expires<=month)return reject();
     if(prior.terms.warehouse&&request.action==='restart'&&prior.terms.warehouse.expires<=month)return reject();
@@ -217,7 +195,7 @@ export function submitBusiness(catalog: Catalog, regional: RegionalModel | null,
       agencyBars(state,c).length || insurerBars(catalog,state,c).length || issuerBars(catalog,state,c).length || powers(catalog, regional, state, p, c.terms.route.mode).length || state.setup.homeState !== c.jurisdiction) return reject('business.powers');
     c.vote = needsVote(state, c);
     c.consent = month;
-    const m = deliberate(catalog, state, proposal(catalog, c), true, false, servicesOpened(state, c));
+    const m = deliberate(catalog, state, proposal(catalog, c), true, false, openingPaid(state, c));
     const g = state.governance;
     state.governance = { ...g, minutes: [...g.minutes, { ...m, effective: null, withdrawn: false }] };
     if (!m.accepted) return reject('board.' + m.proposal.kind);
@@ -297,7 +275,7 @@ export function step(catalog: Catalog, regional: RegionalModel | null, state: Ga
     const bars = [...powers(catalog, regional, state, p, c.terms.route.mode),...agencyBars(state,c),...issuerBars(catalog,state,c),
       ...titleCompanyBars(state,c)];
     const m = mandate(catalog, state, c);
-    const consent = m && currentConsent(catalog, state, m, proposal(catalog, c), false, servicesOpened(state, c)) &&
+    const consent = m && currentConsent(catalog, state, m, proposal(catalog, c), false, openingPaid(state, c)) &&
       c.vote === needsVote(state, c) && c.jurisdiction === state.setup.homeState;
     if(c.terms.merchant&&merchantBar(state,c,month))bars.push('Processor unavailable or statement unresolved');
     if(c.terms.ndfi&&month>=c.terms.ndfi.expires)bars.push('NDFI agreement expired');

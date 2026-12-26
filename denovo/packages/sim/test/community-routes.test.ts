@@ -131,9 +131,8 @@ describe('a corporation has only its own money',()=>{
  });
  it('gets no bank money but a one-month advance secured by more cash than that of its own',()=>{
   const over=b.working(sub,150000000,start());
-  sign(over,b.fund(over,'advance',balance(engine,child(over).ledger,'1120')));play(over);
-  expect(child(over).history.at(-1)?.order).toBeNull();
-  expect(over.businesses.events.at(-1)?.message).toContain('Reg W');
+  // 2026-12-25, Stage 34 (U4): what is signed is what settles. Until then this was accepted, and refused at 11a for "Reg W".
+  expect(b.refused(over,b.fund(over,'advance',balance(engine,child(over).ledger,'1120')))).toBe(true);
   const s=b.working(sub,150000000,start());
   sign(s,b.fund(s,'advance',20000000));
   sign(s,b.order(s,takes(...ask(s,[{kind:'deposit',amount:10000000}]))));

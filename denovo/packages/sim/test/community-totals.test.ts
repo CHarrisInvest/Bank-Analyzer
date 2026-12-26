@@ -113,11 +113,11 @@ it('every total of loans and of late loans on a screen is the ledger’s and the
    const row=e.businessPlan(s).quarters.find(y=>y.endsAt===s.meta.monthIndex-1);
    if(row?.actual){is('plan',row.actual.loans,all);seen.quarter+=1;}
   }
-  // The examiners and the assessment, with the property taken. Both leave out the earlier desks' late loans (from before this line, reported on 25 December 2026 and kept for a later stage): what they do say is held here.
-  const taken=Math.max(0,Number(ledger.balances[leafOf(c.chart,c.roles.otherRealEstateOwned)])),capital=need(s.bank.capital),allowance=-at('1490'),theirs=bad-desks.reduce((n,p)=>n+(p.performing?0:p.amount),0);
-  is('examiners',Number(need(playerExamFigures(c,s,s.meta.monthIndex)).classified)*(capital.tier1+allowance)/100,theirs+taken);
+  // The examiners and the assessment, with the property taken. 2026-12-25, Stage 34, unit U5: the earlier desks' late loans, left out until now, are in both.
+  const taken=Math.max(0,Number(ledger.balances[leafOf(c.chart,c.roles.otherRealEstateOwned)])),capital=need(s.bank.capital),allowance=-at('1490');
+  is('examiners',Number(need(playerExamFigures(c,s,s.meta.monthIndex)).classified)*(capital.tier1+allowance)/100,bad+taken);
   const gross=ledger.balances.reduce((n,y,k)=>n+(c.chart.leaves[k]?.class==='asset'?y:0),0)+allowance;
-  is('assessment',Number(playerAssessmentFigures(c,s,playerPricing(c,s,s.meta.monthIndex)).nonperforming)*gross/100,theirs+taken);
+  is('assessment',Number(playerAssessmentFigures(c,s,playerPricing(c,s,s.meta.monthIndex)).nonperforming)*gross/100,bad+taken);
   seen.ndfi+=g.ndfi?.balance?1:0;seen.abl+=g.abl?.balance?1:0;seen.warehouse+=g.warehouse?.balance?1:0;seen.late+=community?.late?1:0;seen.drawn+=last(s).drawn?1:0;
   seen.owed+=own.some(y=>y.fund&&y.funded<y.amount)?1:0;seen.paid+=i>3&&last(s).invested?1:0;seen.undrawn+=borrowers.some(y=>y.funded<y.amount)?1:0;seen.earlier+=desks.some(p=>!p.performing)&&community?.late?1:0;seen.arrears+=desks.some(p=>p.performing&&p.late)?1:0;
   expect(desk(s).id).toBe(4);

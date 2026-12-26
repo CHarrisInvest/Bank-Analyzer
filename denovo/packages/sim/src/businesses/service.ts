@@ -44,6 +44,7 @@ import type { EngineParts } from '../game/month/parts';
 import type { Provider, CountyPool } from './demand';
 import type {CardClose} from './cards';
 import { profile } from './powers';
+import { serviceHanded, takenBack } from './who-decides';
 
 export interface Team {
   producers: number;
@@ -186,7 +187,7 @@ export function editServices(s: GameState, p: DecisionPatch, mode: ServicePolicy
       desks: desks.map((d) => {
         const change = edit?.data?.lines.find((l) => l.id === d.id);
         return change
-          ? { ...d, policy: change.policy,
+          ? { ...d, policy: change.policy.mode !== 'manual' && takenBack(s) ? serviceHanded(s, d, 'manual', change.policy) : change.policy,
               ...(change.merchant?{merchant:change.merchant}:{}),...(change.program?{order:change.program}:{}),...(change.digital!==undefined?{digital:change.digital}:{}),
               ...(change.ndfi?{ndfiOrders:change.ndfi}:{}),...(change.abl?{ablOrders:change.abl}:{}),...(change.warehouse?{warehouseOrders:change.warehouse}:{}),
               ...(change.interbank?{instructions:change.interbank}:{}),
@@ -195,7 +196,7 @@ export function editServices(s: GameState, p: DecisionPatch, mode: ServicePolicy
               ...(change.linkedDeposits !== undefined ? {ownership:{month:s.meta.monthIndex,existing:change.linkedDeposits}} : {}),
               ...(change.brokerage?{brokerage:change.brokerage}:{}),...(change.issuing?{issuing:change.issuing}:{}) }
           : p.style || p.modes?.staffing
-            ? { ...d, policy: { ...d.policy, mode, producers: null } }
+            ? { ...d, policy: serviceHanded(s, d, mode) }
             : d;
       }),
     },
@@ -203,6 +204,12 @@ export function editServices(s: GameState, p: DecisionPatch, mode: ServicePolicy
   return null;
 }
 
+/** The team once those due by the month are in. */
+function arrived(d: Desk, month: number) {
+  const team = { ...d.team };
+  for (const h of d.hires) if (h.due <= month) for (const k of ['producers', 'support', 'managers'] as const) team[k] += h.team[k];
+  return team;
+}
 export function shift(d: Desk, wanted: Team, month: number, staffLag: number, producerLag: number, freeze: boolean) {
   const cuts = emptyTeam();
   const pending = emptyTeam();
@@ -263,20 +270,12 @@ export function plan(
     outsourced || !running
       ? 0
       : b.status === 'runoff'
-        ? Math.max(b.terms.wealth?minimum:1, d.team.producers)
+        // Those a rule was only keeping until it could pay them off go now.
+        ? Math.max(b.terms.wealth?minimum:1, last && last.goal < last.team.producers ? Math.min(last.goal, d.team.producers) : d.team.producers)
         : authority
           ? target
           : Math.max(d.team.producers, target);
-  const wanted = { producers: goal, support: goal * t.supportRatio, managers: goal * t.managerRatio };
   const hiring = c.config.staffing.hiring;
-  const cuts = shift(
-    d,
-    wanted,
-    month,
-    hiring.staffMonths,
-    lift ? hiring.staffMonths : hiring.producerMonths,
-    !!s.decisions?.staffing.hiringFreeze || (!authority && !b.terms.wealth && !b.terms.trust && !(b.status === 'runoff' && running)) || available <= t.fixed,
-  );
   const assets = totalAssets(c, s.bank.ledger.balances) / 100;
   const index = s.staff.payIndex * wageIndexes(c.config.staffing, markets, s).head;
   const pay = (team: Team) =>
@@ -288,9 +287,28 @@ export function plan(
         100) /
         MONTHS_PER_YEAR,
     );
+  const fixed = running ? roundHalfAway(t.fixed * (partner ? cfg.partnerCost : 1) * s.staff.prices) : 0;
+  const crew = (n: number): Team => ({ producers: n, support: n * t.supportRatio, managers: n * t.managerRatio });
+  // By a rule a company lets nobody go whose severance its own cash does not cover beside the month's people and systems: they are kept until it does. `goal` still says how many it calls for.
+  let staffedAt = goal,
+    wanted = crew(goal);
+  if (!d.bank && p.mode !== 'manual' && authority && running && !outsourced) {
+    const now = arrived(d, month), kinds = ['producers', 'support', 'managers'] as const;
+    const least = (n: number) => { const w = crew(n), out = emptyTeam(), stay = emptyTeam(); for (const k of kinds) { out[k] = Math.max(0, now[k] - w[k]); stay[k] = now[k] - out[k]; } return kinds.some((k) => out[k]) ? pay(stay) + roundHalfAway(pay(out) * hiring.severanceMonths) + fixed : 0; };
+    while (staffedAt < now.producers && least(staffedAt) > Math.max(0, available)) staffedAt++;
+    wanted = crew(staffedAt);
+    if (least(staffedAt) > Math.max(0, available)) for (const k of kinds) wanted[k] = Math.max(wanted[k], now[k]);
+  }
+  const cuts = shift(
+    d,
+    wanted,
+    month,
+    hiring.staffMonths,
+    lift ? hiring.staffMonths : hiring.producerMonths,
+    !!s.decisions?.staffing.hiringFreeze || (!authority && !b.terms.wealth && !b.terms.trust && !(b.status === 'runoff' && running)) || available <= t.fixed,
+  );
   const payroll = pay(d.team),
     severance = roundHalfAway(pay(cuts) * hiring.severanceMonths);
-  const fixed = running ? roundHalfAway(t.fixed * (partner ? cfg.partnerCost : 1) * s.staff.prices) : 0;
   const termination =
     d.exit === month
       ? roundHalfAway(t.fixed * (partner ? cfg.partnerCost : 1) * s.staff.prices * c.config.profit.terminationMonths)

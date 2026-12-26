@@ -57,10 +57,8 @@ describe('what a wound-down subsidiary has left',()=>{
    expect(view()).toMatchObject({cash:cash(s),available:left,distributionCeiling:left});
    for(const action of ['advance','capitalize'] as const)expect(allowed(s,send(s,action,100000))).toBe(false);
    // One cent more than it has is not paid.
-   const over=engine.load(engine.save(s));
-   sign(over,send(over,'distribute',left+1));play(over);
-   expect(need(child(over).history.at(-1)).order).toBeNull();
-   expect(over.businesses.events.at(-1)?.message).toContain('Trapped cash or deficit');
+   // 2026-12-25, Stage 34 (U4): what is signed is what settles. Until then it was accepted, and refused at 11a.
+   expect(allowed(s,send(s,'distribute',left+1))).toBe(false);
    const before={parent:parentCash(s),group:groupEquity(s),bank:engine.statements(s,{scope:'bank'}).cashFlow.closing};
    sign(s,send(s,'distribute',left));
    // A save, and the worker's copy, hold the order as it waits.
@@ -119,11 +117,8 @@ describe('what a wound-down subsidiary has left',()=>{
  it('gives back what was paid in when the business was never opened',()=>{
   const s=muni.clear(muni.launch(company)),id=need(s.businesses.cases[0]).id,pay=(action:'capitalize'|'distribute',amount:number)=>({entityOrders:[{id,month:s.meta.monthIndex,action,amount}]});
   sign(s,pay('capitalize',50000000));muni.play(s);
-  expect(engine.submitDecisions({...s},pay('distribute',50000000)).ok).toBe(true);
-  // At work it may pay out only earnings, and it has none.
-  const early=engine.load(engine.save(s));
-  sign(early,pay('distribute',50000000));muni.play(early);
-  expect(need(early.entityBooks?.children[0]).history.at(-1)?.order).toBeNull();
+  // At work it may pay out only earnings, and it has none. 2026-12-25, Stage 34 (U4): what is signed is what settles. Until then this was accepted, and refused at 11a.
+  expect(engine.submitDecisions({...s},pay('distribute',50000000)).ok).toBe(false);
   sign(s,{business:{id,month:s.meta.monthIndex,action:'runoff'}});muni.play(s);
   sign(s,pay('distribute',50000000));play(s);
   expect(need(s.entityBooks?.children[0]).ledger.balances.every(v=>!v)).toBe(true);
@@ -146,7 +141,7 @@ describe('what a wound-down subsidiary has left',()=>{
   expect(over.left).toBe(all);
   expect(over.said).toContain('Trapped cash or deficit');
  });
- it('is no way round the rule for a broker-dealer at work, nor for any other line',()=>{
+ it('is no way round the rule for a broker-dealer at work',()=>{
   const s=banker();
   expect(allowed(s,send(s,'distribute',100))).toBe(false);
   const b=need(s.businesses.cases[0]),o={id:1,month:s.meta.monthIndex,action:'distribute' as const,amount:100};
@@ -155,10 +150,10 @@ describe('what a wound-down subsidiary has left',()=>{
   expect(homeward(wound,done,later)).toBe(true);
   expect(homeward(wound,done,{...later,action:'advance'})).toBe(false);
   expect(homeward(wound,done,{...later,month:Number(desk(wound).completed)})).toBe(false);
-  // The same subsidiary, wound down as a swap dealer: that line's money stays, as it did before.
+  // The same subsidiary, wound down as a swap dealer. 2026-12-25, Stage 34 (U4): what is left goes home on every line; until then that line's money stayed.
   const {underwriter,...rest}=done.terms,swaps={...wound,entityBooks:{...wound.entityBooks,swaps:[{id:1,completed:desk(wound).completed}]}} as unknown as GameState;
   expect(underwriter).toBeDefined();
-  expect(homeward(swaps,{...done,terms:{...rest,line:'swapOffice',swap:{}} as unknown as typeof done.terms},later)).toBe(false);
+  expect(homeward(swaps,{...done,terms:{...rest,line:'swapOffice',swap:{}} as unknown as typeof done.terms},later)).toBe(true);
   // A saved distribution of a broker-dealer that was still at work is refused.
   const forged=engine.load(engine.save(wound));
   need(child(forged).history.find(h=>h.period===Number(desk(forged).completed)-1)).order={...later,month:Number(desk(forged).completed)-1};

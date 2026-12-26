@@ -322,12 +322,17 @@ it('reconstructs annual contribution from gross retained cash, checks adjacent c
  expect(refused.attainable).toBe(0);
  expect(refused.binding).toContain('Rated cash shortfall');
  expect(refused.attempt.proceeds).toBe(0);
+ // As Stage 33 set them. Borrowers who catch up now pay all they missed (Stage 34, unit U5): the new figures wait for the owner's word.
  expect(x.points.filter(p=>Math.abs(p.amount-3e10)<2).map(p=>p.net)).toEqual([-806111513,-806111514,-826511514]);
  // Outside the frozen study, an invented higher coupon exercises both reversals.
- const high=economics(q,'mortgage',.0935,1,r);
+ // As Stage 33 set them at 9.35%: with all missed interest paid (Stage 34, unit U5) it crosses once and reverses nowhere, which waits for the owner's word.
+ // 9.30%, a case of its own, shows both reversals.
+ const high=economics(q,'mortgage',.0935,1,r),both=economics(q,'mortgage',.093,1,r);
  expect(high.crossings.map(a=>[a.lo.amount,a.hi.amount,a.lo.net,a.hi.net])).toEqual([
   [28469059870,28469059871,-1,0],[30000000000,30000000001,11278534,-9121467],[31238141308,31238141309,-1,0]]);
- for(const a of high.crossings){
+ expect(both.crossings.map(a=>[a.lo.amount,a.hi.amount,a.lo.net,a.hi.net])).toEqual([
+  [28562321609,28562321610,-1,1],[30000000000,30000000001,10556880,-9843121],[31340473789,31340473790,-3,0]]);
+ for(const a of [...high.crossings,...both.crossings]){
   expect(a.attainable).toBe(false);
   for(const p of [a.lo,a.hi]){
    const desks=Math.ceil(p.amount/3e10);

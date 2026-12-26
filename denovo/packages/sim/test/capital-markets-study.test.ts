@@ -10,7 +10,7 @@ import {studyIssues,studyMandates} from '../src/businesses/capital-markets-econo
 import type {GameState} from '../src/index';
 import {agreeIssue,agreeMandate,bankOf,free,inShort,ISSUE_BANDS,ISSUES,issueSheet,kindsAlone,MANDATE_BANDS,MANDATES,mandateSheet,sweepIssues,sweepMandates,tally} from '../bin/capital-markets-study';
 import {unpack} from '../src/businesses/profit';
-import {ask as askMunicipal,bench,desk,last,need,studied,take as takeMunicipal,wouldShare} from '../bin/capital-markets';
+import {ask as askMunicipal,bench,commonShare,desk,last,need,studied,take as takeMunicipal} from '../bin/capital-markets';
 import {ask,bankBench,take} from '../bin/investment-bank';
 import {setup} from '../bin/servicing';
 
@@ -83,8 +83,9 @@ it('says how many mandates the base case needs with the bank’s shared costs in
   expect(x.atOffer).toBe(alone.atOffer-12*shared);
  }
 });
-describe('what the investment bank would carry of the bank’s common costs',()=>{
- it('is its own part of each pool, weighed beside the bank’s lines, and the accounts charge it none of it',()=>{
+describe('what the investment bank carries of the bank’s common costs',()=>{
+ // 2026-12-25, Stage 34 (C5): the accounts charge it, where they charged none and the study said what it would carry.
+ it('is its own part of each pool, weighed beside the bank’s lines, on its line’s row at the bank',()=>{
   const x=bankBench(),s=x.working();
   x.send(s,{takes:ask(s,{ask:'corporate'},{ask:'placement'}).map(take)});
   for(let i=0;i<11;i++){ask(s,{ask:'placement'});x.play(s);}
@@ -101,15 +102,12 @@ describe('what the investment bank would carry of the bank’s common costs',()=
    },0);
    expect(sum/12).toBeGreaterThan(1_000_000);
    // A cent of rounding for a pool and a month at most.
-   expect(Math.abs(wouldShare(x,s,'investmentBank')[method]-sum/12)).toBeLessThan(10);
-   expect(x.engine.profitability(s,{method,span:'trailing'}).health.find(v=>v.name==='investmentBank')).toMatchObject({allocated:0,overhead:0});
+   const share=commonShare(x,s,'investmentBank')[method],line=need(x.engine.profitability(s,{method,span:'trailing'}).health.find(v=>v.name==='investmentBank'));
+   expect(Math.abs(share-sum/12)).toBeLessThan(10);
+   expect(Math.round((line.allocated+line.overhead)/12)).toBe(share);
   }
-  const {revenue,rwa}=wouldShare(x,s,'investmentBank');
+  const {revenue,rwa}=commonShare(x,s,'investmentBank');
   expect(revenue).not.toBe(rwa);
-  // The study says which of the two it is: a charge of the accounts, or what one would be.
-  const {shared,...rest}=studied({revenue,rwa},more=>({more}),false) as {shared:string};
-  expect(rest).toEqual({ownCosts:{more:0},wouldCarryByRevenue:{monthly:revenue,more:revenue},wouldCarryByRiskWeight:{monthly:rwa,more:rwa}});
-  expect(shared).toContain('charge this subsidiary none');
   expect(studied({revenue,rwa},more=>({more}))).toEqual({ownCosts:{more:0},sharedByRevenue:{monthly:revenue,more:revenue},sharedByRiskWeight:{monthly:rwa,more:rwa}});
  });
 });

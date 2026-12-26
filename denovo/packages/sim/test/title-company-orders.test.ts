@@ -116,14 +116,15 @@ describe('orders of one month that would undo each other',()=>{
  });
  it('are refused when a change of who decides takes the reviews away',()=>{
   const s=earns();sign(s,b.policy(s,{mode:'delegated',review:false}));play(s);expect(line(s).status).toBe('effective');
-  expect(b.allowed(s,{modes:{staffing:'manual'}})).toBe(true);
-  sign(s,b.fund(s,'advance',1_000_000));expect(b.allowed(s,{modes:{staffing:'manual'}})).toBe(false);play(s);expect(s.businesses.events.at(-1)?.message).toContain('settled');
+  // 2026-12-25, Stage 34 (U4): taken back by hand, the reviews a department head had put on stay, so nothing is undone. Until then the hand dropped them, and was refused here beside the advance. A policy still would.
+  expect(b.allowed(s,{modes:{staffing:'policy'}})).toBe(true);
+  sign(s,b.fund(s,'advance',1_000_000));expect(b.allowed(s,{modes:{staffing:'policy'}})).toBe(false);expect(b.allowed(s,{modes:{staffing:'manual'}})).toBe(true);play(s);expect(s.businesses.events.at(-1)?.message).toContain('settled');
   const x=engine.load(need(STATES['stopped for no review']));sign(x,b.policy(x,{mode:'delegated'}));sign(x,b.act(x,'restart'));
   // Terms signed this month say who decides, so that a change of the mode beside them takes nothing away.
   sign(x,{modes:{staffing:'manual'}});play(x);expect(line(x).status).toBe('effective');
   // With none signed the mode is all there is, for a restart too.
   const y=earns();sign(y,b.policy(y,{mode:'delegated',review:false}));failing(y);play(y);failing(y,false);play(y);sign(y,b.act(y,'restart'));
-  expect(b.allowed(y,{modes:{staffing:'manual'}})).toBe(false);play(y);expect(line(y).status).toBe('effective');
+  expect(b.allowed(y,{modes:{staffing:'policy'}})).toBe(false);play(y);expect(line(y).status).toBe('effective');
  });
 });
 
@@ -169,7 +170,8 @@ describe('a save nobody could have made',()=>{
 });
 it('refuses a change of style that takes the reviews from a signed order, and terms beside a signed end',()=>{
  const s=earns();sign(s,b.policy(s,{mode:'delegated',review:false}));play(s);expect(b.allowed(s,{style:'handsOn'})).toBe(true);
- sign(s,b.fund(s,'advance',1_000_000));expect(b.allowed(s,{style:'handsOn'})).toBe(false);expect(b.allowed(s,{style:'chair'})).toBe(true);
+ // 2026-12-25, Stage 34 (U4): the hands-on style takes staffing by hand, which keeps the reviews in force. Until then it dropped them, and was refused.
+ sign(s,b.fund(s,'advance',1_000_000));expect(b.allowed(s,{style:'handsOn'})).toBe(true);expect(b.allowed(s,{modes:{staffing:'policy'}})).toBe(false);expect(b.allowed(s,{style:'chair'})).toBe(true);
  // The end of a company drops what is signed for it, so that terms signed after it would come to nothing.
  const x=earns();sign(x,b.act(x,'runoff'));expect(b.allowed(x,b.policy(x,{price:'premium'}))).toBe(false);
 });

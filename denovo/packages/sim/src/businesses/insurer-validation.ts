@@ -9,7 +9,7 @@ import {bears,cancelling,claimsDue,claimsOf,ending,estimate,factorOf,handedOver,
 import {INSURANCE,statutoryAt} from './insurer-capital';
 import {ceded,chargeOf,forsaken,inForce,openPart,reinsurers,reliedOn,type Cession,type Cover} from './insurer-cover';
 import {bondMarket,comingDue,holds,parOf,sell,trade,valueOf,yieldsOf,type Bond,type Float} from './insurer-float';
-import type {Close,Desk} from './insurer';
+import {handedTo,type Close,type Desk} from './insurer';
 import {agencySoldIn,basisOf,billOf,bondAccounts,cashFor,countiesOf,estateOf,expectedOf,followers,money,openTo,passing,premiumByCounty,priceOf,propertyOf,quoteOf,reachOf,registerOf,stillAppointed,stillWaiting,take,tradeFor,worstAt,type Sky,type Work} from './insurer-policies';
 
 /** What a save says of an insurer's policies and claims, worked again from what each close recorded and tied to its ledger. */
@@ -167,7 +167,7 @@ export function invalidPolicies(c:Catalog,s:GameState,d:Desk,b:BusinessCase,pack
    const left=raw+coming+Number(forced.sold[1])-paid;
    if(w.short!==Math.max(0,-free)||w.paid[0]+w.paid[1]!==paid||h.paid!==Math.min(unpaid+w.short+h.cost,Math.max(0,left+w.short)))return true;
    const standing=statutoryAt(c,s.entityBooks,d.id,m-1),yields=y??(()=>0);
-   const t=trade(c,forced.bonds,m,yields,tradeFor(c,{month:m,policy:h.policy,reason:h.reason,cost:h.cost,work:w,was:prev,standing,spare:left-unpaid-h.cost}));
+   const t=trade(c,forced.bonds,m,yields,tradeFor(c,{month:m,policy:h.policy,reason:h.reason,cost:h.cost,work:w,stood:prev&&handedTo(c,s,{id:d.id,policy:prev.policy,history:[prev]},h.policy.mode),standing,spare:left-unpaid-h.cost}));
    ladder=t.bonds;
    if(!!t.bonds.length&&!y||!!f!==(holds(f0)||!!t.bonds.length)||f&&!same([f.coupons,f.matured,f.sold,f.bought,f.held,f.value],
      [opened.coupons,opened.matured,[Number(forced.sold[0])+t.sold[0],Number(forced.sold[1])+t.sold[1]],t.bought,parOf(t.bonds),valueOf(yields,t.bonds,m)]))return true;

@@ -138,11 +138,13 @@ describe('dividends and advances',()=>{
   move('3210',kept-1e9);move('1120',1e9-kept);
   const surplus=b.standing(s).surplus;
   expect(surplus).toBe(800000000+1000000000);
-  expect(view()).toBe(surplus-1000000000);
+  // 2026-12-25, Stage 34 (U4): what the month ahead costs, by the last one, is kept out of it; until then the ceiling was over what could settle.
+  const cost=need(desk(s).history.at(-1)).cost;expect(cost).toBeGreaterThan(0);
+  expect(view()).toBe(surplus-1000000000-cost);
   desk(s).policy={...desk(s).policy,margin:1};
   expect(view()).toBe(1000000000);
   // What it holds for policyholders is not free.
-  move('1662',surplus-1000);move('2382',1000-surplus);
+  move('1662',surplus-1000-cost);move('2382',1000+cost-surplus);
   expect(view()).toBe(1000);
  });
 });
@@ -154,11 +156,12 @@ describe('a year that earns something',()=>{
   const s=engine.load(rich),ceiling=()=>need(engine.businesses(s).cases.at(-1)?.entity).distributionCeiling;
   // The next month's own $147,300 comes off before the order is settled.
   const most=b.standing(s).surplus-14730000-1000000000;
-  expect(ceiling()).toBe(most+14730000);
+  // 2026-12-25, Stage 34 (U4): the ceiling is what settles. Until then it was over it by those costs, and a cent over was accepted and refused at 11a.
+  expect(ceiling()).toBe(most);
   const paid=(amount:number)=>{const x=engine.load(engine.save(s));sign(x,b.fund(x,'distribute',amount));play(x);return x;};
-  const at=paid(most),over=paid(most+1);
+  const at=paid(most);
   expect(child(at).history.at(-1)?.order).toMatchObject({action:'distribute',amount:most});
-  expect(over.businesses.events.at(-1)?.message).toContain('Statutory capital');expect(child(over).history.at(-1)?.order).toBeNull();
+  expect(engine.submitDecisions(engine.load(engine.save(s)),b.fund(s,'distribute',most+1)).ok).toBe(false);
   // What is left is the margin, and the 27% of the month's loss that the year's earlier earnings give back at its close.
   expect(b.standing(at).surplus).toBe(1000000000+3977100);
   engine.load(engine.save(at));

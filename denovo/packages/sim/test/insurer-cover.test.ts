@@ -328,9 +328,10 @@ describe('the player’s signature (C4, E6)',()=>{
   const other=need(others[name]);
   for(const turn of [0,1]){
    const s=fresh(),pair=turn?[other,cover]:[cover,other],ok=pair.map(o=>engine.submitDecisions(s,o(s)).ok);
-   // One instruction a month; nothing is asked of a company once its end is signed; what it has kept so far may go home beside the first quarter.
-   const second=name==='policy'?false:!turn||!['runoff','convert'].includes(name);
-   expect([name,turn,...ok]).toEqual([name,turn,true,second]);
+   // One instruction a month; nothing is asked of a company once its end is signed.
+   // 2026-12-25, Stage 34 (U4): what is signed is what settles. It has kept no earnings, so its dividend is refused beside the cover or without it; until then it was accepted, and refused at 11a.
+   const second=name==='policy'||name==='distribute'&&!turn?false:!turn||!['runoff','convert'].includes(name);
+   expect([name,turn,...ok]).toEqual([name,turn,name!=='distribute'||!turn,second]);
    const signed=turn?second:true;
    storms={[month(s)]:[[90000000,90000000]]};
    twins(s,2);

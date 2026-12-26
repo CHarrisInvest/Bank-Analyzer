@@ -155,6 +155,8 @@ describe('customer swaps, at the bank and at its subsidiary',()=>{
   const bytes=swaps.save(working('swapOffice'));
   for(const [i,first] of [policy,renew,close].entries()){
    const s=swaps.load(bytes),patches=[first(s),{entityOrders:[{id:1,month:month(s),action,amount:1000000}]}];
+   // 2026-12-25, Stage 34 (U4): what is signed is what settles. It has no earnings to pay out: a dividend is refused as it is signed, beside whatever else; until then it was accepted, and refused at 11a.
+   if(action==='distribute'){expect(swaps.submitDecisions(swaps.load(bytes),need(patches[1])).ok).toBe(false);sign(s,need(patches[0]));expect(swaps.submitDecisions(s,need(patches[1])).ok).toBe(false);continue;}
    for(const p of i%2?patches.reverse():patches)sign(s,p);
    for(const act of ['runoff','convert'])expect(swaps.submitDecisions(swaps.load(swaps.save(s)),need(INSTRUCTIONS[act])(s)).ok).toBe(false);
    survives(s,action);

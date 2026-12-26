@@ -6,6 +6,7 @@
  * quarter they were made, with each vintage's losses through its life.
  */
 import { drawnByFunds, lossesExpected } from '../businesses/community';
+import { heldApart } from '../businesses/held-apart';
 import { annualized, ratio } from '../accounting/period';
 import { CREDIT_DRIVERS, LOAN_FAMILIES, type CreditDriver, type LoanFamily } from '@denovo/config';
 import type { Catalog } from '../bank/catalog';
@@ -121,6 +122,7 @@ export function creditQualityView(catalog: Catalog, regional: RegionalModel | nu
   const undrawn = undrawnByProduct(grid, 0, new Float64Array(catalog.loans.length));
 
   const { tiers, buckets, late } = grid;
+  const apart = heldApart(catalog, state, state.meta.monthIndex - 1);
   const products: CreditProductView[] = [];
   let loans = 0;
   let expected = 0;
@@ -171,7 +173,20 @@ export function creditQualityView(catalog: Catalog, regional: RegionalModel | nu
       probability += year / p.credit.lgd;
       lossGivenDefault += titled.owed * p.credit.lgd;
     }
-    if (!(owed > 0) && !(x?.product===i&&x.unused) && !book.chargedOff[i] && !book.recovered[i]) return;
+    // Leases, and loans behind a securitization kept on the books: what they are expected to lose is their allowance, as for the desks' lines.
+    const others = apart.filter((row) => row.product === i);
+    const also = (key: 'chargedOff' | 'recovered' | 'allowance') => others.reduce((n, row) => n + row[key], 0);
+    for (const row of others) {
+      owed += row.balance;
+      stage[LATE.missed] = (stage[LATE.missed] as number) + row.days30;
+      stage[LATE.days60] = (stage[LATE.days60] as number) + row.days60;
+      stage[LATE.liquidation] = (stage[LATE.liquidation] as number) + row.nonaccrual;
+      lost += row.allowance / MONTHS_PER_YEAR;
+      probability += row.allowance / p.credit.lgd;
+      lossGivenDefault += row.balance * p.credit.lgd;
+    }
+    const chargedOff = (book.chargedOff[i] as number) + also('chargedOff'), recovered = (book.recovered[i] as number) + also('recovered');
+    if (!(owed > 0) && !(x?.product===i&&x.unused) && !chargedOff && !recovered) return;
     // A loan 90 days late is carried as accruing or not by its kind; what is left of a written-down loan never accrues.
     const stops = model.nonaccrualAt90[i] === 1;
     const pastDue = {
@@ -192,9 +207,9 @@ export function creditQualityView(catalog: Catalog, regional: RegionalModel | nu
       name: p.name,
       family: p.family,
       balance: owed / CENTS,
-      chargedOff: (book.chargedOff[i] as number) / CENTS,
-      recovered: (book.recovered[i] as number) / CENTS,
-      allowance: (book.allowance[i] as number) / CENTS,
+      chargedOff: chargedOff / CENTS,
+      recovered: recovered / CENTS,
+      allowance: ((book.allowance[i] as number) + also('allowance')) / CENTS,
       unfunded: (book.unfunded[i] as number) / CENTS,
       undrawn: (undrawn[i] as number) / CENTS,
       drawn: (book.drawn[i] as number) / CENTS,
@@ -251,8 +266,9 @@ export function creditQualityView(catalog: Catalog, regional: RegionalModel | nu
   const concentration = bankConcentration(catalog, state);
   const guidance = model.config.concentration;
   const sum = (values: Float64Array) => values.reduce((total, amount) => total + amount, 0);
-  const chargedOff = sum(book.chargedOff) + (community?.chargedOff ?? 0);
-  const recovered = sum(book.recovered) + (community?.recovered ?? 0);
+  const also = (key: 'chargedOff' | 'recovered' | 'allowance' | 'provision') => apart.reduce((n, row) => n + row[key], 0) + (community?.[key] ?? 0);
+  const chargedOff = sum(book.chargedOff) + also('chargedOff');
+  const recovered = sum(book.recovered) + also('recovered');
   const forUnfunded = sum(book.provisionUnfunded);
   const limits = catalog.config.player.allowance;
   const kinds = LOAN_FAMILIES.map((kind) => ({ kind, balance: products.reduce((total, product) => total + (product.family === kind ? product.balance : 0), 0) }));
@@ -266,7 +282,7 @@ export function creditQualityView(catalog: Catalog, regional: RegionalModel | nu
     chargeOffRate: ratio(annualized(chargedOff - recovered, 1), loans),
     expectedRate: ratio(expected, loans),
     overCycle: loans > 0 ? cycle / loans : 0,
-    allowance: { begin: (sum(book.allowanceBegin) + (community ? community.allowance - community.provision + community.chargedOff - community.recovered : 0)) / CENTS, provision: (sum(book.provision) - forUnfunded + (community?.provision ?? 0)) / CENTS, chargedOff: chargedOff / CENTS, recovered: recovered / CENTS, end: (sum(book.allowance) + (community?.allowance ?? 0)) / CENTS },
+    allowance: { begin: (sum(book.allowanceBegin) + also('allowance') - also('provision') + also('chargedOff') - also('recovered')) / CENTS, provision: (sum(book.provision) - forUnfunded + also('provision')) / CENTS, chargedOff: chargedOff / CENTS, recovered: recovered / CENTS, end: (sum(book.allowance) + also('allowance')) / CENTS },
     unfunded: { reserve: sum(book.unfunded) / CENTS, provision: forUnfunded / CENTS, commitments: (sum(undrawn) + lending.undrawn) / CENTS, drawn: (sum(book.drawn) + lending.drawn) / CENTS },
     settings: { ...state.settings.allowance },
     limits: { lowestOverlay: limits.lowestOverlay, highestOverlay: limits.highestOverlay, forecastQuarters: model.config.allowance.forecastQuarters, reversionQuarters: model.config.allowance.reversionQuarters },

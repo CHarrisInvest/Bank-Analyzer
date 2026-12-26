@@ -11,8 +11,8 @@ import {monthIndex} from '../core/ids';
 import {roundHalfAway} from '../core/money';
 import {createCalendar} from '../core/time';
 import type {GameState} from '../game/state';
-import {carried,choose,committed,drawable,invested,promised,reserveOf,riskItems,service,settle} from './community-book';
-import {acceptable,agreement,climateAt,costOf,figuresAt,creditFlows,fundRulesOf,holderOf,publishedCommunity,slotsOf,staffOf,welfareCap,type Close,type Desk} from './community';
+import {carried,choose,committed,drawable,due,invested,promised,reserveOf,riskItems,service,settle} from './community-book';
+import {acceptable,agreement,handedTo,climateAt,costOf,figuresAt,creditFlows,fundRulesOf,holderOf,publishedCommunity,slotsOf,staffOf,welfareCap,type Close,type Desk} from './community';
 
 const same=(a:unknown,b:unknown)=>JSON.stringify(a)===JSON.stringify(b);
 const whole=(...xs:unknown[])=>xs.every(n=>Number.isSafeInteger(n)&&Number(n)>=0);
@@ -90,8 +90,6 @@ export function invalidCredits(c:Catalog,s:GameState,packet:boolean,tick:boolean
  }
  return !same(rows,book.rows)||!same(desks,book.desks);
 }
-/** The terms in force run from order to order: between them only who decides may change. */
-const terms=(p:Close['policy'])=>({...p,mode:''});
 /** Every close is worked again from the one before and from what it recorded, and tied to the ledger of the entity that holds it. A bounded packet starts at its first row. */
 export function invalidCommunity(c:Catalog,s:GameState,packet:boolean,tick:boolean){
  const ds=s.entityBooks?.communities,next=openPeriod(s.bank.ledger),q=c.config.community;
@@ -115,12 +113,13 @@ export function invalidCommunity(c:Catalog,s:GameState,packet:boolean,tick:boole
   let standing=rows[0]?.month===d.paid+1?{mode:d.policy.mode,review:true,total:0,each:0,spread:0,loans:true,deposits:true} as Close['policy']:undefined;
   for(const [i,h] of rows.entries()){
    const m=h.month,prev=rows[i-1],opening=prev?.book??[],out=d.exit!==undefined&&m>=d.exit,given=h.order?.policy,at=climateAt(c,s,m);
+   // The terms in force run from order to order: between them only who decides may change, and what that hands on.
    if(m!==(d.completed??next-1)+i+1-rows.length||!communityPolicy.safeParse(h.policy).success||h.order&&(!communityOrder.safeParse(h.order).success||h.order.id!==d.id||h.order.month!==m)||
     !whole(h.seats,h.payroll,h.cost,h.paid,h.unpaid,h.stock,h.queue,h.reserve,h.evidence.slots,h.evidence.cash,h.evidence.total)||!Number.isSafeInteger(h.means.raw)||!Number.isSafeInteger(h.means.free)||
     h.seats!==0&&h.seats!==staff||h.queue!==h.refusals.filter(x=>x.reason==='Team capacity').length||h.stock!==carried(h.book)||
     h.rwa!==riskItems(q,h.book,'',c.config.capital.riskWeights.pastDue).reduce((n,x)=>n+x.exposure*x.weight,0)||
     h.luck!==null&&h.luck.some(x=>!(x>=0&&x<=1))||(at?h.cycle!==at.cycle:!(h.cycle>=q.cycle.least&&h.cycle<=q.cycle.most)))return true;
-   if(given?!same(h.policy,given):standing&&!same(terms(h.policy),terms(standing)))return true;
+   if(given?!same(h.policy,given):standing&&!same(h.policy,prev?handedTo(c,s,{policy:prev.policy,history:[prev]},h.policy.mode):{...standing,mode:h.policy.mode}))return true;
    standing=h.policy;
    const firstOffer=h.offers[0]?.offer??0;
    if(h.offers.length>(out||!h.seats?0:q.flow.draws+Number(holder==='bank'))||h.offers.filter(x=>x.fund).length>1||h.offers.some((x,k)=>{
@@ -147,10 +146,11 @@ export function invalidCommunity(c:Catalog,s:GameState,packet:boolean,tick:boole
    }
    const {book,...flows}=service(q,opening,m,h.cycle,h.luck,fundRulesOf(c)),r=settle(q,book,h.deals,m,h.means,fundRulesOf(c)),reserve=reserveOf(q,r.book,m,h.cycle);
    if(!same(flows,w)||!same(r.book,h.book)||h.drawn!==r.drawn||h.lent!==r.lent||h.placed!==r.placed||h.invested!==r.invested||h.missed!==r.missed||h.failed!==r.failed||h.reserve!==reserve||
+    h.means.lines!==undefined&&(!!child||!whole(h.means.lines)||!h.means.lines||book.reduce((n,x)=>n+due(q,x,m),0)<=Math.max(0,h.means.raw))||
     h.means.own!==!!child||h.means.over&&holder==='parentSub'||!h.deals.length&&(h.means.free||h.means.over||!h.means.stands)||child&&h.deals.length&&h.means.free!==h.means.raw||
     h.provision!==reserve-(prev?.reserve??0)+w.chargedOff+w.lost-w.recovered)return true;
   }
-  if(standing&&!same(terms(d.policy),terms(standing))||last&&d.policy.mode!==last.policy.mode&&d.policy.mode!==s.settings.modes.staffing)return true;
+  if(standing&&!same(d.policy,last?handedTo(c,s,d,d.policy.mode):{...standing,mode:d.policy.mode})||last&&d.policy.mode!==last.policy.mode&&d.policy.mode!==s.settings.modes.staffing)return true;
  }
  // What the bank and its corporations hold stayed inside the limit in every month they signed for more.
  // One list of offers a month for the whole group.

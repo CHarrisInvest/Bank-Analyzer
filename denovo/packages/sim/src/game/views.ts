@@ -1,3 +1,4 @@
+import { heldApart } from '../businesses/held-apart';
 import {brokerAvailable} from '../businesses/brokerage-books';
 /**
  * Read models for the screens (01_architecture.md §5): compact, already aggregated, with money
@@ -230,7 +231,7 @@ export function homeView(catalog: Catalog, calendar: Calendar, state: GameState)
   const loans = last ? last.loans : 0;
   const deposits = last ? last.deposits : 0;
   const allowance = -leaf(roles.allowance);
-  const recovered = last ? bank.loans.recovered.reduce((sum, value) => sum + value, 0) + (bank.community?.recovered ?? 0) : 0;
+  const recovered = last ? bank.loans.recovered.reduce((sum, value) => sum + value, 0) + (bank.community?.recovered ?? 0) + heldApart(catalog, state, state.meta.monthIndex - 1).reduce((sum, x) => sum + x.recovered, 0) : 0;
   const net = last?.netChargeOffs ?? 0;
   return {
     history,

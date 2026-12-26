@@ -23,6 +23,8 @@ import { partnerYear } from './compliance';
 import { advanceLimit, advancesOwed, homeLoanBankOpen } from '../bank/borrowing';
 import type { Catalog } from '../bank/catalog';
 import { titledLoans } from '../bank/loan-book';
+import { ownedPositions } from '../businesses/owned-rates';
+import { heldApart } from '../businesses/held-apart';
 import { hedgeTotals, hedgingOpen, isSwap } from '../bank/hedges';
 import { limitMeasure, liquidityMeasures, survivalShortfall } from '../bank/liquidity';
 import { totalAssets } from '../bank/measures';
@@ -101,7 +103,7 @@ export function rateRiskSignals(catalog: Catalog, state: GameState, month: numbe
   const { limits, shocks } = { limits: settings.rateRiskLimits, shocks: catalog.config.rateRisk.limits.shocks };
   const reinvest = decideAutoInvest(catalog, settings.modes.securities, settings)?.maturityMonths ?? catalog.config.player.securitiesPolicy.maturityMonths;
   const positions = ratePositions(catalog, bank, state.rates, month, settings.depositAssumptions, reinvest);
-  const standing = rateRiskStanding(catalog, bank, positions, state.rates, limits,state.entityBooks?.servicing);
+  const standing = rateRiskStanding(catalog, bank, [...positions, ...ownedPositions(catalog, state, month)], state.rates, limits,state.entityBooks?.servicing);
   const assets = totalAssets(catalog, bank.ledger.balances);
   const rule = rateRiskRuleOf(catalog, settings.modes.rateRisk, settings);
   const term = rule.swapMonths;
@@ -235,6 +237,11 @@ export function lateShares(catalog: Catalog, state: GameState): { readonly byFam
     const family = Number(catalog.loanFamily[x.product]);
     owed[family] = Number(owed[family]) + x.balance;
     for (const r of x.positions) if (r.late||r.nonaccrual) behind[family] = Number(behind[family]) + r.amount;
+  }
+  for (const row of heldApart(catalog, state, state.meta.monthIndex - 1)) {
+    const family = Number(catalog.loanFamily[row.product]);
+    owed[family] = Number(owed[family]) + row.balance;
+    behind[family] = Number(behind[family]) + row.days30 + row.days60 + row.nonaccrual;
   }
   // Loans to community development funds are of no family: they are in the share of all loans alone.
   const x = state.bank.community, total = owed.reduce((sum, value) => sum + value, 0) + (x?.loans ?? 0), late30 = x ? x.days30 + x.days60 + x.late : 0;

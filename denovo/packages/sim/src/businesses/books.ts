@@ -1,3 +1,4 @@
+import { companyAllowance } from './company-allowance';
 import type {Desk as SwapDesk} from './swaps';
 import type {Desk as UnderwritingDesk} from './capital-markets';
 import type {Desk as InsurerDesk} from './insurer';
@@ -62,7 +63,7 @@ export interface EntityClose {
   period: number;
   tax: ReturnSchedule;
   settlement: Record<'federal' | 'state', { paid: number; refunded: number }>;
-  /** Tax of an insurer, a community development corporation or a title company that was due and has to wait for cash, where there is any. */
+  /** Tax that was due and has to wait for cash, where there is any. */
   late?: TaxDue;
   flows: Flows;
   order: EntityOrder | null;
@@ -260,8 +261,9 @@ export function closeEntities(c: Catalog, s: GameState, calendar: Calendar, m: n
 
 /**
  * What the bank's own books leave out of the assets its capital ratios are measured against, at the close of `period`, cents. The
- * bank carries a company it owns at its worth: its assets, less what it owes and less the allowance on its loans. Both are added
- * back, so that all the company holds is weighed as if the bank held it (12 CFR 324.32, 324.10(b)(4)). An advance of the bank's own is
+ * bank carries a company it owns at its worth: its assets, after the allowance on its loans, less what it owes. What it owes is added
+ * back, so that all the company has counts as if the bank held it (12 CFR 324.32, 324.10(b)(4)); total assets are after an allowance, so
+ * that is added where loans are weighed before it, and there alone (`companyAllowance`). An advance of the bank's own is
  * an asset of the bank's already, and is not counted again. A financial subsidiary is taken out at its worth and nothing of it is
  * weighed: what it lacks, where it is worth less than nothing, comes back.
  */
@@ -275,14 +277,15 @@ export function companyDebts(c: Catalog, books: EntityBooks | undefined, period:
       continue;
     }
     const { order } = details(x, period);
-    owed += classTotal(c, closing, 'liability') - Number(closing[leafOf(c.chart, c.roles.allowance)]) - (order?.action === 'advance' ? order.amount : 0);
+    owed += classTotal(c, closing, 'liability') - (order?.action === 'advance' ? order.amount : 0);
   }
   return owed;
 }
-/** The same at the last three closes, which a quarter's average assets may need; undefined where none of them owed anything. */
+/** What they owed at the last three closes, which a quarter's average assets may need; undefined where none of them owed anything and no loan of theirs has an allowance. */
 export function recentDebts(c: Catalog, books: EntityBooks | undefined, through: number): GameState['bank']['companyDebts'] {
   const owed = Array.from({ length: Math.min(MONTHS_PER_QUARTER, through + 1) }, (_, k) => companyDebts(c, books, through - k));
-  return owed.some((n) => n !== 0) ? { through, owed } : undefined;
+  const allowance = companyAllowance(c, books, through, 'bank');
+  return allowance || owed.some((n) => n !== 0) ? { through, owed, ...(allowance ? { allowance } : {}) } : undefined;
 }
 
 export function interests(c: Catalog, books: EntityBooks | undefined, period: number, owner: 1 | 2) {

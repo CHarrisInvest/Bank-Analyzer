@@ -2,7 +2,7 @@ import type { Alert, GameState } from '../game/state';
 import type { Catalog } from '../bank/catalog';
 import type { ShockModel } from './disasters';
 import { officeDamage, shutOffices } from './offices';
-import { register } from './companies';
+import { register, dealersFailed } from './companies';
 import { aidIn, aidOf, destroyed, dipOf, hitsOf, rebuildingIn } from './effects';
 
 const CENTS = 100;
@@ -56,7 +56,7 @@ export interface ShocksView {
   readonly shut: readonly { readonly office: number; readonly opens: number }[];
   readonly officeCost: number;
   /** Who the bank and its open lines rely on, which lines, and the month a company that failed is replaced (null while it works). */
-  readonly suppliers: readonly { readonly name: string; readonly platform: string | null; readonly lines: readonly number[]; readonly back: number | null }[];
+  readonly suppliers: readonly { readonly name: string; readonly platform: string | null; readonly lines: readonly number[]; readonly back: number | null; /** A swap dealer that failed by its line's own draw, where another line names it too: its successor serves that line. */ readonly failed?: true }[];
 }
 
 const last = (state: GameState) => state.meta.monthIndex - 1;
@@ -72,7 +72,7 @@ export function shocksView(model: ShockModel | null, catalog: Catalog, state: Ga
     nation: { counties: now.length, destroyed: now.reduce((sum, hit) => sum + destroyed(hit), 0) },
     strikes: hits.length,
     shut: [...shutOffices(config.shocks, state, state.meta.monthIndex)].map(([office, opens]) => ({ office, opens })),
-    suppliers: register(state, state.meta.monthIndex).map(({ name, platform, lines }) => ({ name, platform, lines, back: state.shocks?.suppliers?.find((row) => row.name === name && state.meta.monthIndex < row.until)?.until ?? null })),
+    suppliers: register(state, state.meta.monthIndex).map(({ name, platform, lines }) => ({ name, platform, lines, back: state.shocks?.suppliers?.find((row) => row.name === name && state.meta.monthIndex < row.until)?.until ?? null, ...(dealersFailed(state).has(name) ? { failed: true as const } : {}) })),
     officeCost: offices ? (offices.repairs + offices.cleanUp) / CENTS : 0,
     own: hits
       .filter((hit) => counties.includes(hit.county))

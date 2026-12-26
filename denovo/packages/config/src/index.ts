@@ -114,6 +114,7 @@ export { calibrationConfig, calibrationConfigSchema, type CalibrationBand, type 
 export { industryConfig, industryConfigSchema, type IndustryConfig } from './industry';
 export * from './loan-market';
 export { industryCostsConfig, industryCostsConfigSchema, type IndustryCostsConfig } from './industry-costs';
+export { INDUSTRY_FAMILIES, industryBusinessesConfig, industryBusinessesConfigSchema, type IndustryBusinessesConfig, type IndustryFamily } from './industry-businesses';
 export { marketStructureConfig, marketStructureSchema, type MarketStructureConfig } from './markets';
 export { marketDynamicsConfig, marketDynamicsSchema, type MarketDynamicsConfig } from './market-dynamics';
 export { BRANCH_KINDS, OFFICE_ACTIONS, OFFICE_KINDS, officesConfig, officesConfigSchema, TENURES, type OfficeAction, type OfficeKind, type OfficesConfig, type Tenure } from './network';
