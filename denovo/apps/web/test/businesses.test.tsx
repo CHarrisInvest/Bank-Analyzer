@@ -145,7 +145,7 @@ describe('the words for what the engine reports', () => {
     expect(says(full.view, full.c).slice(2)).toEqual(['Staffed: Yes. 4 people worked there in the month last closed.', 'Working: Yes. It runs, and nothing interrupts it.', 'Room for more: No. Its people have all the work they can carry.']);
     const down = at({ interrupted: true, down: ['Harbor Systems'], close: { ...close, reason: '', people: 1, unpaid: 1_234_500 } }, { constraints: open });
     expect(says(down.view, down.c).slice(1)).toEqual([
-      'Funded: No. It could not pay $12,345 of its last month’s bills.',
+      'Funded: No. It has not paid $12,345 that is past its date.',
       'Staffed: Yes. 1 person worked there in the month last closed.',
       'Working: No. Harbor Systems, on which it relies, is down.',
       'Room for more: No. It takes nothing new until every answer above is yes.',

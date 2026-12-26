@@ -14,8 +14,8 @@ export const capital = (text: string): string => text.replace(/^./, (first) => f
 export const ratingName = (rating: number): string => tiersConfig.commercial.names[rating] ?? bankConfig.material.rating.criticized[rating - tiersConfig.commercial.names.length] ?? gradeName(rating);
 export const LOOKS = bankConfig.programs.participations.diligence;
 export const lookName = (id: string): string => LOOKS.find((level) => level.id === id)?.label ?? id;
-/** The least and the most borrowers usually pay, and the least the house has the bank keep of its limit. */
-export const FEES = { least: fees[0], most: fees[2] };
+/** What may be asked, no more than the usual fee since no borrower would turn a higher one down, and the least the house has the bank keep of its limit. */
+export const FEES = { least: fees[0], most: fees[1] };
 export const LEAST_HOLD = hold.least;
 
 const typed = (value: number): string => String(Math.round(value * 10_000) / 100);
@@ -24,7 +24,7 @@ export function planTerms(policy: SyndicationPolicy, draft: TermsDraft): { reado
   const part = draft.hold === undefined ? policy.hold : readPercent(draft.hold, { min: LEAST_HOLD * 100, max: 100 }), fee = draft.fee === undefined ? policy.fee : readPercent(draft.fee, { min: FEES.least * 100, max: FEES.most * 100 });
   return {
     policy: { mode: draft.mode ?? policy.mode, lead: draft.lead ?? policy.lead, hold: part ?? policy.hold, fee: fee ?? policy.fee },
-    problems: { ...(part === null ? { hold: `Enter a figure from ${typed(LEAST_HOLD)}% to 100%.` } : {}), ...(fee === null ? { fee: `Enter a figure from ${typed(FEES.least)}% to ${typed(FEES.most)}%, what borrowers usually pay.` } : {}) },
+    problems: { ...(part === null ? { hold: `Enter a figure from ${typed(LEAST_HOLD)}% to 100%.` } : {}), ...(fee === null ? { fee: `Enter a figure from ${typed(FEES.least)}% to ${typed(FEES.most)}%, the usual fee.` } : {}) },
   };
 }
 export interface RuleDraft { readonly amount?: string; readonly grade?: number; readonly diligence?: string; readonly concentration?: string }
@@ -62,6 +62,7 @@ type Result = LoanMarketView['results'][number];
 /** What became of an order in the loan market: how much of it was filled, and why no more. */
 export function resultText(row: Pick<Result, 'side' | 'reason' | 'filled'>): string {
   const says: Readonly<Record<string, string>> = words.results[row.side];
+  if (row.side === 'buy' && row.filled <= 0 && (row.reason === 'outbid' || row.reason === 'withdrawn')) return words.results.buy.none;
   return `${row.filled > 0 && row.reason !== 'filled' ? 'Filled in part. ' : ''}${says[row.reason] ?? ''}`;
 }
 

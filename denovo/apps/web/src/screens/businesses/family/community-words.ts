@@ -5,6 +5,7 @@ import { readPercent } from '../../../components/NumberField';
 import { monthAt, monthNameAt, share, termText } from '../../../figures';
 import type { FamilyFigure } from '../FamilyFigures';
 import { why as wordOf } from '../../../business-words';
+import { dollars } from '../words';
 import { headsText, short } from './clients-words';
 import { fill, readDollars, type Drafted } from './lending-words';
 
@@ -103,11 +104,11 @@ export function termsNotes({ mode, review, total, each, loans, deposits }: Commu
 /* ---- its months ---- */
 
 const add = (rows: readonly CommunityMonth[], f: (row: CommunityMonth) => number): number => rows.reduce((sum, row) => sum + f(row), 0);
-/** Income, losses and costs, and beside them what tax credit funds bring in the bank's tax. */
+/** Income, losses and costs, and beside them what tax credit funds saved in the bank's tax and cost there. */
 export function figureRows(months: readonly CommunityMonth[]): FamilyFigure[] {
-  const year = months.slice(-12), last = year.slice(-1), reads: Record<(typeof COMMUNITY_FIGURES)[number], (m: CommunityMonth) => number> = { interest: (m) => m.interest, losses: (m) => -m.losses, costs: (m) => -m.costs, result: (m) => m.result, tax: (m) => m.tax };
+  const year = months.slice(-12), last = year.slice(-1), reads: Record<(typeof COMMUNITY_FIGURES)[number], (m: CommunityMonth) => number> = { interest: (m) => m.interest, losses: (m) => -m.losses, costs: (m) => -m.costs, result: (m) => m.result, saved: (m) => m.saved, shares: (m) => m.shares };
   if (last.length === 0) return [];
-  return COMMUNITY_FIGURES.filter((key) => key !== 'tax' || year.some((m) => m.tax !== 0)).map((key) => ({ id: key, ...words.months[key], last: short(add(last, reads[key]) || 0), year: short(add(year, reads[key]) || 0), ...(key === 'result' ? { sum: true } : {}) }));
+  return COMMUNITY_FIGURES.filter((key) => (key !== 'saved' && key !== 'shares') || year.some((m) => m.saved !== 0 || m.shares !== 0)).map((key) => ({ id: key, ...words.months[key], last: short(add(last, reads[key]) || 0), year: short(add(year, reads[key]) || 0), ...(key === 'result' ? { sum: true } : {}) }));
 }
 const paid = ({ record: r }: CommunityMonth) => r.lent + r.placed + r.drawn + r.invested, back = ({ record: { work } }: CommunityMonth) => work.principal + work.returned;
 const gone = ({ record: { work } }: CommunityMonth) => work.chargedOff + work.lost, run = ({ record: { work } }: CommunityMonth) => work.impaired + work.amortized;
@@ -132,8 +133,20 @@ export function noteTexts(view: Pick<CommunityDeskView, 'months' | 'lacks' | 'dr
     ...(view.stopped ? [notes.stopped] : []),
   ];
 }
+/** What became of the credits earned so far: what waits for tax to pay, apart from what was saved. */
+export function carriedText({ carried: row }: Pick<CommunityDeskView, 'carried'>): string | null {
+  if (!row) return null;
+  if (row.carried <= 0) return words.carried.none;
+  return `${fill(words.carried.waits, { carried: dollars(row.carried) })}${row.counted > 0 ? ` ${fill(words.carried.counted, { counted: dollars(row.counted) })}` : ''}`;
+}
 export const evenText = ({ monthly, balance }: CommunityDeskView['breakEven']): string => fill(words.even[balance === null ? 'never' : 'at'], { monthly: short(monthly), balance: short(balance ?? 0) });
-export const teamText = ({ officers, analysts }: CommunityDeskView['team']): string => [officers ? headsText(officers, 'officer') : '', analysts ? headsText(analysts, 'analyst') : ''].filter(Boolean).join(' and ') || 'Nobody yet';
+export const teamText = ({ officers, analysts }: CommunityDeskView['team']): string => [officers ? headsText(officers, 'officer') : '', analysts ? headsText(analysts, 'analyst') : ''].filter(Boolean).join(' and ') || 'Nobody';
+/** Of its people: when they start, what they can still take on, and, as it winds down, that they leave or have left. */
+export function peopleText({ team: { officers }, joins, places, winding }: Pick<CommunityDeskView, 'team' | 'joins' | 'places' | 'winding'>, now: MonthRef): string {
+  const { people } = words;
+  if (winding) return officers > 0 ? people.leaving : people.gone;
+  return joins !== null ? fill(people.hiring, { month: monthNameAt(now, Math.max(joins, now.period)) }) : fill(people.team, { places: String(places) });
+}
 /** The tax credits still to come, by calendar year: as many years as are asked for, and the rest in one line. */
 export function aheadRows(ahead: CommunityDeskView['ahead'], now: MonthRef, most = 12): { readonly year: string; readonly credits: string; readonly losses: string }[] {
   const shown = ahead.slice(0, most), rest = ahead.slice(most), sum = (f: (row: (typeof ahead)[number]) => number) => rest.reduce((n, row) => n + f(row), 0);

@@ -42,8 +42,8 @@ test('sets the buying rule, signs what it proposes and more, and reads what beca
   await walkPage(page, 'Syndications', true);
   // Its terms go no further than borrowers usually pay.
   const fee = order(page).getByRole('textbox', { name: words.topics.fee.label });
-  await fee.fill('1.5');
-  await expect(order(page).getByRole('alert')).toContainText('what borrowers usually pay.');
+  await fee.fill('0.6');
+  await expect(order(page).getByRole('alert')).toContainText('the usual fee.');
   await expect(page.getByRole('button', { name: words.orders.terms.apply })).toBeDisabled();
   await page.getByRole('button', { name: 'Discard changes' }).click();
   await order(page).getByRole('radio', { name: words.orders.rule.name }).click();
@@ -64,7 +64,7 @@ test('sets the buying rule, signs what it proposes and more, and reads what beca
   await play(page);
   const told = page.getByRole('region', { name: /^What became of your orders in / });
   await expect(told.getByRole('row')).toHaveCount(2);
-  await expect(told).toContainText(/Bought in full\.|Filled in part\.|Other banks paid more|no more of it to sell|short of cash|walked away/);
+  await expect(told).toContainText(/Bought in full\.|Filled in part\.|Other banks paid more|Nothing was bought|short of cash|walked away/);
   await plain(page);
 });
 

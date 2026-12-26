@@ -15,8 +15,8 @@
     "onceWith": "The line is then closed to the bank for good, and every service that works through it with it: none of them can ever be started again.",
     "handed": "If the outside company’s proposal is refused, the bank is left without the line for good: its own desk closes now, and can never be started again.",
     "people": {
-      "stay": "Its people stay while there is work left, and are paid for {months:staffing.hiring.severanceMonths} after.",
-      "leave": "Its people leave as it closes, and are paid for {months:staffing.hiring.severanceMonths} more. What is left is followed without them, at a cost.",
+      "stay": "Its people stay while there is work left, and are paid for {after} after.",
+      "leave": "Its people leave as it closes, and are paid for {after} more. What is left is followed without them, at a cost.",
       "outside": "The outside company’s people see to what is left."
     },
     "money": {
@@ -76,6 +76,12 @@
     "again": "It may then be started again in {clears}.",
     "stopsFirst": "It is stopped for want of money before that, and may be started again in {clears}.",
     "clear": "It then owes nothing past its date in {clears}.",
+    "winding": "It cannot finish winding down until that is paid.",
+    "closes": "{amount} pays it: no more than it owes is taken from its owner while it winds down.",
+    "goesOn": "It comes to owe again as it winds down: {payments} in all, the first of {amount} now.",
+    "ends": "It has then wound down in {ends}, with nothing left to serve or to pay.",
+    "slow": "It goes on winding down after that, and may come to owe again.",
+    "tooMuch": "Enter no more than the {owes} it owes: nothing over that is taken while it winds down.",
     "others": "From {clears} money stands in its way no longer. What else is listed still does."
   },
   "sale": {

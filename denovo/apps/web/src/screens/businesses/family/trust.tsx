@@ -13,18 +13,18 @@ import { useFamily } from '../use-family';
 import { useFamilyTeam } from '../use-family-team';
 import { lineName, pageLink } from '../words';
 import { ClientOrders, Flows, handingOrder, HowItWorks, Months } from './clients';
-import { clientsText, short } from './clients-words';
+import { clientsText, hadClients, short } from './clients-words';
 import { apartText, endingText, feesText, kindName, kindSays, officerText, reviewText, serviceText, trustTeamTexts } from './trust-words';
 
 const words = trustUi;
 
 /** The assets in its care by kind of client, and what each kind paid. */
-export function Clients({ view, now }: { readonly view: Pick<TrustView, 'clients' | 'owed' | 'terms' | 'price' | 'months'>; readonly now: MonthRef }) {
+export function Clients({ view, now }: { readonly view: Pick<TrustView, 'clients' | 'owed' | 'terms' | 'price' | 'months' | 'rests'>; readonly now: MonthRef }) {
   const { clients } = view, last = view.months.at(-1), sum = (f: (row: TrustView['clients'][number]) => number) => clients.reduce((all, row) => all + f(row), 0);
   return (
     <Panel title="Whose assets it looks after" flush>
       {clients.length === 0 ? (
-        <p className={table.note}>{words.none}</p>
+        <p className={table.note}>{hadClients(view.months) ? words.gone : words.none}</p>
       ) : (
         <div className={styles.family}>
           <TableScroll label="Whose assets it looks after">
@@ -79,7 +79,7 @@ export function Clients({ view, now }: { readonly view: Pick<TrustView, 'clients
         </div>
       )}
       <p className={table.note}>{apartText(view)}</p>
-      <p className={table.note}>{feesText(view)}</p>
+      <p className={table.note}>{view.rests ? words.idle : feesText(view)}</p>
     </Panel>
   );
 }
@@ -112,7 +112,7 @@ export function TrustPanels({ business, now }: FamilyProps) {
         <Panel title="Its officer, reviews and agreement">
           <Figures className={NOTED}>
             <Figure label="Trust officer" value={officer.there ? 'There' : 'None'}>
-              {officerText(officer, now)}
+              {officerText(officer, now, view.winding)}
             </Figure>
             <Figure label="Next review" value={monthNameAt(now, review.next)}>
               {reviewText(view)}

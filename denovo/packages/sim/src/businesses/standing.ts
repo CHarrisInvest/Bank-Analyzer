@@ -9,9 +9,12 @@ import type { RegionalModel } from '../regional/model';
 import { downFor, interrupted } from '../shocks/interrupted';
 import { licenseExpiry } from './agency';
 import { team } from './capital-markets';
+import { seizedAt } from './insurer';
+import { team as communityTeam } from './community';
 import { insurerPeople } from './insurer-view';
 import { deskAt, deskDone, openingPaid, woundDown } from './companies';
 import { AGREEMENTS, agreedUntil, barsNow } from './lifecycle';
+import { holdsOf, type Hold } from './holds';
 import { closesForGood, refusalOf, type Refusal } from './line-history';
 import { profile } from './powers';
 import { restartOf, type Restart } from './restart';
@@ -53,6 +56,12 @@ export interface Standing {
   readonly refusal: Refusal | null;
   /** Whether its line may be proposed again once this one is closed and nothing is left of it; if not, closing it is for good. */
   readonly again: boolean;
+  /** What keeps an open one from taking on anything new in the coming month, though nothing is wrong with it: the bank's standing, its owner's, or what is set. */
+  readonly holds: readonly Hold[];
+  /** Its state has taken it over: it never starts again, and nothing goes into it or comes home. */
+  readonly seized: boolean;
+  /** How many months its people are paid for once their work there is over. */
+  readonly severance: number;
   /** The month the first people hired for it start in, while nobody works there. */
   readonly joins: number | null;
 }
@@ -82,6 +91,8 @@ interface Close {
  */
 const TEAMS: Readonly<Partial<Record<keyof BusinessCase['terms'], (catalog: Catalog, terms: BusinessCase['terms'], seats: number, close: Close) => number>>> = {
   underwriter: (catalog, { line, route }, seats) => team(catalog, route.mode === 'partner', seats, line).reduce((all, n) => all + n, 0),
+  community: (catalog, { route }, seats) => communityTeam(catalog.config.community, route.mode === 'partner', seats).reduce((all, n) => all + n, 0),
+  lease: (_, __, seats, close) => seats + ((close as { readonly support?: number }).support ?? 0),
   insurer: (catalog, terms, seats, close) => insurerPeople(catalog, terms, seats, close.officers ?? 0, !!close.ended),
 };
 const peopleOf = (catalog: Catalog, { terms }: BusinessCase, seats: number, close: Close): number =>
@@ -118,7 +129,12 @@ function firstDue(state: GameState, id: number): number | null {
 /** When its license or its agreement with an outside company runs out, as signed or as renewed since; null for a line that has neither. */
 function runsOut(state: GameState, c: BusinessCase): NextDate | null {
   const { terms } = c;
-  if (terms.agency || terms.insurer || terms.titleCompany) return { what: 'license', month: licenseExpiry(c, state.meta.monthIndex), review: null };
+  if (terms.agency) {
+    // It sells for as long as one insurer still appoints it, and stops with the last, or with its license.
+    const license = licenseExpiry(c, state.meta.monthIndex), appointed = Math.max(terms.agency.appointmentEnd, terms.agency.alternate?.end ?? 0);
+    return appointed < license ? { what: 'agreement', month: appointed, review: null } : { what: 'license', month: license, review: null };
+  }
+  if (terms.insurer || terms.titleCompany) return { what: 'license', month: licenseExpiry(c, state.meta.monthIndex), review: null };
   const agreement = (month: number | undefined): NextDate | null => (month === undefined ? null : { what: 'agreement', month, review: null });
   if (AGREEMENTS.some((key) => terms[key])) return agreement(agreedUntil(state, c));
   if (terms.merchant) return agreement(state.entityBooks?.services?.desks.find((desk) => desk.id === c.id)?.history.at(-1)?.merchant?.carry.expires ?? terms.merchant.expires);
@@ -145,6 +161,9 @@ function nextDate(state: GameState, c: BusinessCase): NextDate | null {
       return null;
   }
 }
+
+/** How many months more its people are paid for as they leave: a team paid from the staffing plan's figures by its severance, the rest one month, as each line's own closing pays them. */
+export const severanceOf = (catalog: Catalog, t: BusinessCase['terms']): number => (t.lease || t.arranger || t.swap || t.syndication ? 1 : catalog.config.staffing.hiring.severanceMonths);
 
 /** The business whose desk an add-on is part of: an add-on of an add-on works on the first one's. */
 export function hostOf(catalog: Catalog, state: GameState, c: BusinessCase): BusinessCase | undefined {
@@ -179,6 +198,9 @@ export function standing(catalog: Catalog, regional: RegionalModel | null, state
     close: lastClose(catalog, state, host ?? c),
     restart: done ? null : restartOf(catalog, regional, state, c),
     refusal: refusalOf(catalog, state, c),
+    holds: done || !openingPaid(state, c) ? [] : holdsOf(state, host ?? c),
+    seized: seizedAt(state, c.id) !== undefined,
+    severance: severanceOf(catalog, (host ?? c).terms),
     again: !closesForGood(state, c),
     joins: done || c.status !== 'effective' ? null : joining(state, host?.id ?? c.id),
   };

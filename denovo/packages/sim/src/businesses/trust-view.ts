@@ -56,6 +56,8 @@ export interface TrustView {
   /** The department's own business. */
   readonly host: number;
   readonly winding: boolean;
+  /** The department or this service is stopped or closing: its clients are billed nothing (`trustMonth`, by what is delivered). */
+  readonly rests: boolean;
   readonly officer: { readonly there: boolean; /** The month one last left in, while the last month closed still shows it. */ readonly left: number | null; /** The month another starts. */ readonly joins: number | null };
   readonly examiner: 'occ' | 'state';
   readonly review: { /** The next yearly review of the department. */ readonly next: number; readonly cost: number };
@@ -109,7 +111,7 @@ export function trustDetail(c: Catalog, s: GameState, b: BusinessCase): TrustVie
   const total = sum(rows, (r) => r.ending), since = month - d.paid, exam = d.paid + Math.ceil(Math.max(1, since) / q.examMonths) * q.examMonths;
   const collective = d.fiduciary?.some((m) => m.name === 'collective') || rows.some((r) => r.collective > 0);
   return {
-    family: 'trust', id: b.id, line: b.terms.line, module, host: d.id, winding: d.exit !== undefined || b.status === 'runoff',
+    family: 'trust', id: b.id, line: b.terms.line, module, host: d.id, winding: d.exit !== undefined || b.status === 'runoff', rests: d.exit !== undefined || b.status !== 'effective' || owner.status !== 'effective',
     officer: { there: d.team.producers > 0, left: d.departed !== undefined && !d.team.producers ? d.departed : null, joins: d.hires.filter((x) => x.team.producers > 0).map((x) => x.due).sort((x, y) => x - y)[0] ?? null },
     examiner: s.setup.charter === 'national' ? 'occ' : 'state', review: { next: exam, cost: round(q.examCost * s.staff.prices) },
     services: (d.fiduciary ?? []).map(({ id, name, paid }) => ({ id, name, since: paid, working: s.businesses.cases.some((x) => x.id === id && x.status === 'effective' && !x.pending) })),

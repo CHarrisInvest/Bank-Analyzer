@@ -85,7 +85,7 @@ export function correspondentDetail(_c: Catalog, s: GameState, b: BusinessCase):
     handoverClosed: busy ?? (d.exit === undefined ? 'Its client banks are handed over only while it winds down. Close it first.' : !banks.some((r) => r.active) ? 'It has no client banks left to hand over.' : null),
     months: recent(d).map((h): ClientBankMonth => {
       const m = h.interbank;
-      return { ...serviceMonth(h, { running: m?.cost ?? 0 }), theirs: m?.dueTo ?? 0, ours: m?.dueFrom ?? 0, lent: m?.drawn ?? 0, unused: m?.unused ?? 0, payments: m?.transactions ?? 0, lending: m?.interest ?? 0, placing: m?.earned ?? 0, paid: m?.expense ?? 0, provision: h.reserves?.provision ?? 0, gone: (m?.written ?? 0) - (m?.placementRecovered ?? 0) };
+      return { ...serviceMonth(d, h, { running: m?.cost ?? 0 }), theirs: m?.dueTo ?? 0, ours: m?.dueFrom ?? 0, lent: m?.drawn ?? 0, unused: m?.unused ?? 0, payments: m?.transactions ?? 0, lending: m?.interest ?? 0, placing: m?.earned ?? 0, paid: m?.expense ?? 0, provision: h.reserves?.provision ?? 0, gone: (m?.written ?? 0) - (m?.placementRecovered ?? 0) };
     }),
   };
 }

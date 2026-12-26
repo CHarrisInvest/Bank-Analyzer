@@ -1,6 +1,10 @@
 {
   "schemaVersion": 1,
   "source": "Words of the three lending lines that sell what they make or serve what others own (12 §4.3, 07 §§13 and 17; Stage 35, E4). Every figure the rules hold is named by its place in mortgage.json, servicing.json, sba.json, staffing.json or programs.json; none is typed.",
+  "leaving": {
+    "there": "They leave as the business winds down.",
+    "gone": "They have left. The business is winding down."
+  },
   "decides": {
     "mortgageSales": "It has no choice of its own of who decides: it goes with who decides mortgage sales.",
     "loanPricing": "It has no choice of its own of who decides: it goes with who decides loan pricing."
@@ -71,6 +75,10 @@
       {
         "title": "Keeping the servicing",
         "says": "With a mortgage servicing business the bank can keep the right to service what it sells. The buyer then pays {percent:mortgage.srp} less for the loan."
+      },
+      {
+        "title": "Closing it",
+        "says": "Closing takes on nothing new, and what was promised is still made and sold. From then on the bank makes no more loans of this kind: borrowers who ask for one are turned away."
       }
     ],
     "products": {
@@ -127,6 +135,10 @@
         "name": "Turned away for want of room",
         "how": "More than its people or its limit could take."
       },
+      "away": {
+        "name": "Turned away for another reason",
+        "how": "It took none of the bank’s own borrowers: it bought from other lenders, was stopped or closing, or the bank could not or would not lend."
+      },
       "due": {
         "name": "To be made in the month",
         "how": "Promised the month before, and bought from other lenders."
@@ -141,7 +153,7 @@
       },
       "kept": {
         "name": "Kept by the bank",
-        "how": "The part that is not sold: they earn interest with the bank’s other loans."
+        "how": "The part that is not sold, the weakest among them: they earn interest with the bank’s other loans."
       },
       "forSale": {
         "name": "Made for sale",
@@ -167,7 +179,7 @@
       },
       "interest": {
         "name": "Interest until the sale",
-        "how": "What borrowers paid on loans that waited for their buyer."
+        "how": "What borrowers paid on loans that waited for their buyer, told in the month of the sale. Performance has it in the month it was earned."
       },
       "loss": {
         "name": "Lost on loans bought back",
@@ -196,14 +208,15 @@
     },
     "ahead": {
       "room": "In {month} it could promise loans of up to {amount}.",
-      "buys": "In {month} it would buy {amount}.",
-      "less": "In {month} it would buy {amount}: other lenders have no more to sell, or the bank’s cash and people no more room.",
+      "buys": "In {month} it would buy about {amount}.",
+      "less": "In {month} it would buy about {amount}: other lenders have no more to sell, or the bank’s cash and people no more room.",
       "none": "In {month} it would take on nothing: {why}",
       "unordered": "In {month} it would take on nothing: it buys loans, and no purchase is ordered.",
       "hires": "Those it hires start in {month}."
     },
+    "weakest": "Buyers do not take the weakest of these loans, which the bank keeps. Of the others {sold} are sold, and {forward} of those at a price agreed ahead. Both are set under Loan sales.",
     "sales": "{sold} of these loans are sold, and {forward} of those at a price agreed ahead. Both are set under Loan sales.",
-    "unsold": "None of these loans are sold, so it earns nothing on them itself. Set what is sold under Loan sales.",
+    "unsold": "None of these loans is sold, so it earns nothing on them itself. Set what is sold under Loan sales.",
     "partSold": "It buys loans only while all of these loans are sold. {sold} are now: set it under Loan sales.",
     "rates": {
       "fallen": "{points} lower than a year before. More borrowers refinance.",
@@ -384,6 +397,7 @@
       "contract": "Loans of other owners"
     },
     "none": "It services no loans yet. They come as mortgage banking sells loans and keeps their servicing, or by a contract with another owner.",
+    "gone": "It services no loans any more.",
     "noneOffice": "It services no loans yet. They come by a contract with an owner.",
     "loans": {
       "opening": {
@@ -662,6 +676,10 @@
         "says": "The bank buys the part it sold back, and the government pays for it a month later."
       },
       {
+        "title": "The government’s yearly fee",
+        "says": "On loans of the Small Business Administration the bank pays the government {percent:programs.guarantees.sba_7a.annualFee} a year of the guaranteed part, sold or kept."
+      },
+      {
         "title": "Its costs",
         "says": "{cents:sba.platform} a month for systems, {cents:sba.seat} for each of its people, {cents:sba.processing} for each loan made, {cents:sba.perFile} a month to look after one, and {cents:sba.lateCost} for one that is behind."
       },
@@ -759,6 +777,10 @@
         "name": "Written off the right to fees",
         "how": "As the parts sold are repaid."
       },
+      "yearly": {
+        "name": "The government’s yearly fee",
+        "how": "On the guaranteed part of Small Business Administration loans, sold or kept."
+      },
       "partner": {
         "name": "The outside company’s part",
         "how": "Of the gain and the fees."
@@ -805,7 +827,8 @@
     },
     "transfer": {
       "cost": "It costs {cost}. The servicing of {amount} goes, and {right} of the right to its fees is written off.",
-      "chance": "It goes at the end of {month}, and only if none of the loans is behind then. Nobody can know that before."
+      "chance": "It goes at the end of {month}, and only if none of the loans is behind then. Nobody can know that before.",
+      "untold": "A projection expects a small part of the loans to be behind in every month, and so takes the handover for refused. If it goes through, it costs {cost}, writes off {right} of the right to its fees, and ends both those fees and the work of collecting them."
     },
     "topics": {
       "share": {

@@ -15,7 +15,7 @@ import table from '../decision-table.module.css';
 import styles from './Businesses.module.css';
 import { Stops } from './LineDetail';
 import { drawUp, Facts, TermFields, type Changes } from './TermFields';
-import { payTexts, standsOf } from './restart-words';
+import { filled, payTexts, standsOf } from './restart-words';
 import { useSaid } from './use-said';
 import { closingTexts, worthOf, worthText } from './terms-words';
 import type { Business, BusinessesView } from './words';
@@ -150,12 +150,12 @@ export function PayTexts({ pay, stopped }: { readonly pay: PayIn; readonly stopp
 /** What a company lacks, paid in by its owner as capital. */
 function PayInForm({ business, pay, onSigned }: { readonly business: Business; readonly pay: PayIn; readonly onSigned: () => void }) {
   const [typed, setTyped] = useState((pay.proposed / 100).toLocaleString('en-US', { maximumFractionDigits: 2 }));
-  const amount = amountOf(typed);
+  const amount = amountOf(typed), over = pay.winding && amount !== null && amount > pay.owes;
   return (
     <>
       <PayTexts pay={pay} stopped={business.status === 'suspended'} />
-      <NumberField label="Capital paid in" prefix="$" value={typed} onChange={setTyped} error={typed !== '' && amount === null ? 'Enter an amount of $1 or more.' : undefined} />
-      <SignOrder order={amount === null ? null : { entityOrders: [{ action: 'capitalize', id: business.id, amount }] }} sign={words.payIn.sign} onSigned={onSigned} />
+      <NumberField label="Capital paid in" prefix="$" value={typed} onChange={setTyped} error={over ? filled(words.payIn.tooMuch, pay) : typed !== '' && amount === null ? 'Enter an amount of $1 or more.' : undefined} />
+      <SignOrder order={amount === null || over ? null : { entityOrders: [{ action: 'capitalize', id: business.id, amount }] }} sign={words.payIn.sign} onSigned={onSigned} />
     </>
   );
 }
@@ -209,7 +209,10 @@ export function NotOpen({ open, stands = [] }: { readonly open: OrdersOpen; /** 
   );
 }
 
-export function BusinessOrders({ view, business, pay }: { readonly view: BusinessesView; readonly business: Business; /** What a company short of money lacks. */ readonly pay: PayIn | null }) {
+/** Whether the page of its family has a form of its own by which what it owes in its closing is paid in (`family/company-orders.tsx`): it is not shown twice. */
+const paysOwn = ({ terms, status }: Business): boolean => status === 'runoff' && Boolean(terms.insurer ?? terms.titleCompany);
+
+export function BusinessOrders({ view, business, pay: lack }: { readonly view: BusinessesView; readonly business: Business; /** What a company short of money lacks. */ readonly pay: PayIn | null }) {
   const open = useView((engine) => engine.ordersOpen(business.id), [business.id]);
   const month = useGame((s) => s.shell?.month);
   const [chosen, setChosen] = useState<BusinessAct | 'payIn' | null>(null);
@@ -218,7 +221,7 @@ export function BusinessOrders({ view, business, pay }: { readonly view: Busines
   if (!open || !month || business.standing.finished) return null;
   // An approval to be renewed has a panel of its own over this one.
   const offered = acts.filter((action) => action !== 'renew' && open.acts.some((act) => act.action === action && act.why === null));
-  const payable = pay !== null && !pay.busy && pay.amount > 0;
+  const pay = paysOwn(business) ? null : lack, payable = pay !== null && !pay.busy && pay.amount > 0;
   const onSigned = (name: string) => () => {
     setChosen(null);
     say(`${name}.`);

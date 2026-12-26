@@ -127,7 +127,7 @@ export function Files({ files, now }: { readonly files: readonly FileRow[]; read
                 <td className={bad(f) < 3 ? table.outside : undefined}>
                   {fileStands(f, now)}
                   {f.claim > 0 ? <span className={styles.what}>{`${short(f.claim)} written off, before what a sale brings`}</span> : null}
-                  {f.waiting > 0 ? <span className={styles.what}>{`${short(f.waiting)} asked for and not paid yet`}</span> : null}
+                  {f.waiting > 0 ? <span className={styles.what}>{`${short(f.waiting)} that it asked to draw is not paid out yet`}</span> : null}
                 </td>
                 <td className={table.prose}>{behindText(f, now)}</td>
                 <td className={table.num}>{short(f.drawn)}</td>
@@ -152,12 +152,12 @@ export function FilesLimits({ view, now }: { readonly view: Omit<FilesView, 'mon
         <Figure label="Largest line" value={short(view.limit)} />
         <Figure label={{ ndfi: 'Lent against investors’ promises', abl: 'Lent against customers’ bills', warehouse: 'Lent against each home loan' }[pool]} value={share(view.advance)} />
         {view.stock === null ? null : <Figure label="Lent against goods" value={share(view.stock)} />}
-        <Figure label="Interest on a new line" value={rate(view.rate)}>At the price the desk asks now.</Figure>
+        {view.winding ? null : <Figure label="Interest on a new line" value={rate(view.rate)}>At the price the desk asks now.</Figure>}
         <Figure label={pool === 'ndfi' ? 'Most promised to one fund house' : 'Most promised to one borrower'} value={short(view.largest)}>{`The bank’s capital allows ${short(view.single)}.`}</Figure>
         <Figure label="Promised to all of them" value={short(view.promised)}>{`The bank’s capital allows ${short(view.aggregate)}.`}</Figure>
-        <Figure label="New lines and renewals" value={view.winding ? 'None' : view.eligible ? 'Open' : 'Stopped'}>{view.winding ? 'It is winding down.' : view.eligible ? '' : 'Something the desk needs was missing in the last month: see Can it do business.'}</Figure>
+        <Figure label="New lines and renewals" value={view.winding ? 'None' : view.eligible ? 'Open' : 'Stopped'}>{view.winding ? 'It is winding down.' : view.eligible ? '' : view.cause ?? 'What was in the way last month is cleared.'}</Figure>
         <Figure label="It runs until" value={monthNameAt(now, view.expires)}>
-          No order makes it longer: see it under Partnerships.
+          {view.winding ? 'Its lines end by their own dates.' : 'No order makes it longer: see it under Partnerships.'}
         </Figure>
         {view.successor === null ? null : <Figure label="Served by" value={nameOf(view.successor)}>The loans stay with this bank.</Figure>}
       </Figures>

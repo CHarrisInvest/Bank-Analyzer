@@ -57,13 +57,15 @@
     "term": "{term}, with {notice} notice",
     "deposit": "Pays in {deposit} until its first bills",
     "convert": "{conversion} over {months}",
-    "fits": "There is room for it",
+    "fits": "There is room for it on the platform",
     "full": "There is no room for it on the platform",
     "none": "No bank asks for {month}. Others may ask for the month after."
   },
   "clients": {
     "title": "Banks it serves",
     "none": "It serves nobody yet.",
+    "over": "It serves nobody any more.",
+    "nobody": "Nobody",
     "converting": "Not served yet: bringing it over takes {left} of work more{slips}",
     "slips": ". {slips} of it had to be done again",
     "live": "Served since {month}. Its contract runs until {term}",
@@ -188,7 +190,7 @@
     },
     "charge": {
       "name": "The bank’s charge",
-      "how": "For shared people and platform. The bank earns it, so that the group is no worse off."
+      "how": "For shared people and platform. The bank earns it, so that the group is no worse off. The revenue at the head of this page and on Performance has it in, beside what clients pay."
     },
     "result": {
       "name": "Left before tax",
@@ -266,6 +268,7 @@
     "dropped": "The closing signed for this month drops what you signed, {count}: it comes to nothing.",
     "stopped": "It is stopped, and takes nothing new until it is started again.",
     "fewer": "The work in hand calls for more people: some of it would wait.",
+    "signing": "With what is chosen the work calls for {needs}, and by its terms it has {people} at most: some of it would wait, or never be brought over.",
     "idle": "With these bounds it hires nobody and adds no room by itself.",
     "stuck": "With {people} at most it never brings over {clients} it has signed for: they are not served and pay nothing.",
     "waits": "With {people} at most, {accounts} accounts wait from {month}: they are not billed, and it gives their banks a reason to leave.",

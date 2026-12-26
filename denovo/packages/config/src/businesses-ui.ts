@@ -34,6 +34,8 @@ export const businessesUiSchema = versioned(1, {
   purchase: z.strictObject({ has: sentence, building: named, expired: named, next: sentence, funded: sentence, staffed: sentence, working: sentence, room: sentence, waits: sentence, leads: sentence }),
   /** A business that has wound down to nothing. */
   finished: named,
+  /** An insurer its state has taken over, whatever stage it was in. */
+  seized: named,
   /** One that may work and whose owner has not paid for setting it up. */
   unopened: named,
   reviews: z.record(reviews.element.shape.kind, sentence),
@@ -67,6 +69,11 @@ export const businessesUiSchema = versioned(1, {
    */
   reasons: z.array(translation.extend({ about: z.enum(['people', 'work', 'room']) })).min(1).refine(once, TWICE),
   unknownReason: sentence,
+  /** What keeps an open business from taking on anything new, though nothing is wrong with it, and how it is mended. */
+  holds: z.record(
+    z.enum(['run', 'capital', 'newBank', 'regulator', 'ownerBills', 'ownerRestricted', 'ownerCapital', 'head', 'closed', 'program', 'full']),
+    z.strictObject({ says: sentence, mend: sentence, to: z.string().regex(/^\/play\/[a-z-]+\/[a-z-]+$/).optional() }),
+  ),
   /**
    * What stands against starting a stopped business again, by what it is, and how it is mended: `agreement` is the row of
    * Partnerships where it is renewed. `{month}`, `{companies}` and `{amount}` are the business's own.
@@ -76,7 +83,7 @@ export const businessesUiSchema = versioned(1, {
     z.strictObject({ says: sentence, mend: sentence, to: z.string().regex(/^(agreement|\/play\/[a-z-]+\/[a-z-]+)$/).optional() }),
   ),
   /** What became of a business that is over, and whether its line may be proposed again. */
-  outcomes: z.strictObject({ reviewed: sentence, declined: sentence, cost: sentence, later: sentence, now: sentence, since: sentence, withdrawn: sentence, again: sentence, once: sentence }),
+  outcomes: z.strictObject({ reviewed: sentence, declined: sentence, cost: sentence, later: sentence, now: sentence, since: sentence, withdrawn: sentence, over: sentence, left: sentence.includes('{cash}'), kept: sentence.includes('{why}'), seized: sentence, again: sentence, once: sentence }),
   /** The lines of business a projection names one by one, and the least change in a line's result it names, in dollars: a small one is the bank's common costs shared a little otherwise. */
   effect: z.strictObject({ shown: z.number().int().positive(), least: z.number().positive() }),
   /** What a projection of a business leaves out. */

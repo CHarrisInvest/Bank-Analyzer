@@ -55,6 +55,8 @@ test('closes the trust department and hands its clients to a successor, by the k
   await orders(page).getByRole('button', { name: handing.name }).press('Enter');
   await orders(page).getByRole('combobox', { name: handing.successor }).press('Enter');
   await page.getByRole('option', { name: 'Trust company 3' }).press('Enter');
+  // The list takes the keys until it has closed.
+  await expect(page.getByRole('listbox')).toHaveCount(0);
   await sign.press('Enter');
   await expect(signed(page)).toContainText('Hand its customers to Trust company 3.');
   await play(page);

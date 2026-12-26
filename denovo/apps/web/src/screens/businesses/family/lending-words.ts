@@ -43,9 +43,11 @@ function rowsOf<K extends string, H>(keys: readonly K[], names: Named<K>, reads:
     return [{ id: key, name: names[key].name, how: names[key].how, last: write(one), year: write(span), ...(sums.includes(key) ? { sum: true } : {}) }];
   });
 }
+/** Its own borrowers found no room: its door was open to them, and its people or its limit ran short. */
+const forWant = ({ channel, reason }: Pick<MortgageMonth, 'channel' | 'reason'>): boolean => channel !== 'correspondent' && (reason === '' || reason === 'Waiting for processing');
 export const mortgageLoans = (months: MortgageView['months']): FamilyFigure[] =>
   rowsOf(MORTGAGE_LOANS, mortgage.loans, {
-    applications: (h: MortgageMonth) => h.applications, promised: (h) => h.locked, lost: (h) => h.capacityLost, due: (h) => h.due, fell: (h) => -h.fallout, made: (h) => h.closed + h.bought, kept: (h) => h.hfi, forSale: (h) => h.hfs, sold: (h) => h.delivered,
+    applications: (h: MortgageMonth) => h.applications, promised: (h) => h.locked, lost: (h) => (forWant(h) ? h.capacityLost : 0), away: (h) => (forWant(h) ? 0 : h.capacityLost), due: (h) => h.due, fell: (h) => -h.fallout, made: (h) => h.closed + h.bought, kept: (h) => h.hfi, forSale: (h) => h.hfs, sold: (h) => h.delivered,
   }, months, { always: ['promised', 'due', 'made', 'forSale', 'sold'], sums: ['made'] });
 export const mortgageFigures = (months: MortgageView['months']): FamilyFigure[] =>
   rowsOf(MORTGAGE_FIGURES, mortgage.figures, {
@@ -80,7 +82,7 @@ export const soldRows = (months: GuaranteedView['months']): FamilyFigure[] =>
   }, months, { always: ['opening', 'ending'], sums: ['ending'] });
 export const guaranteedFigures = (months: GuaranteedView['months']): FamilyFigure[] =>
   rowsOf(GUARANTEED_FIGURES, guaranteed.figures, {
-    gain: (h: SbaMonth) => h.gain, fees: (h) => h.servicing, written: (h) => -h.amortization, partner: (h) => -h.partner, closing: (h) => -h.exitCost, work: (h) => h.partner + h.exitCost - h.cost, result: (h) => h.gain + h.servicing - h.amortization - h.cost,
+    gain: (h: SbaMonth) => h.gain, fees: (h) => h.servicing, written: (h) => -h.amortization, yearly: (h) => -h.annualFee, partner: (h) => -h.partner, closing: (h) => -h.exitCost, work: (h) => h.partner + h.exitCost - h.cost, result: (h) => h.gain + h.servicing - h.amortization - h.annualFee - h.cost,
   }, months, { always: ['gain', 'fees', 'result'], sums: ['result'] });
 
 /* ---- what is said beside them ---- */
@@ -89,7 +91,7 @@ export function rateText({ fall }: Pick<MortgageView, 'fall'>): string {
   const moved = Math.abs(fall) >= 0.0005;
   return moved ? fill(mortgage.rates[fall > 0 ? 'fallen' : 'risen'], { points: pointsText(fall) }) : mortgage.rates.flat;
 }
-export const salesText = ({ sold, forward }: Pick<MortgageView, 'sold' | 'forward'>): string => (sold > 0 ? fill(mortgage.sales, { sold: share(sold), forward: share(forward) }) : mortgage.unsold);
+export const salesText = ({ sold, forward, leaves }: Pick<MortgageView, 'sold' | 'forward' | 'leaves'>): string => (sold > 0 ? fill(mortgage[leaves ? 'weakest' : 'sales'], { sold: share(sold), forward: share(forward) }) : mortgage.unsold);
 export const issuerText = ({ needs, has }: NonNullable<MortgageView['issuer']>): string => fill(mortgage.issuer[has < needs ? 'poor' : 'good'], { needs: short(needs) });
 export const answersText = ({ until }: NonNullable<MortgageView['answers']>, now: MonthRef): string => fill(mortgage.answers, { month: monthNameAt(now, until) });
 /** What a door costs, and what a way of selling brings beside an investor. */
@@ -101,12 +103,16 @@ export function routeHint({ routes }: Pick<MortgageView, 'routes'>, route: DeskP
   const over = routes.find((one) => one.route === route)?.over ?? 0;
   return `${mortgage.routes[route].how}${over > 0 ? ` It brings ${share(over, 2)} of the loan more than an investor, after the guarantee.` : ''}`;
 }
-/** People at work, those on their way, and who brings them. */
-export function peopleText({ seats, wanted, joins, partner }: Pick<MortgageView, 'seats' | 'wanted' | 'joins' | 'partner'>, now: MonthRef): string {
+/** People at work, those on their way, and who brings them; as it winds down, those who are still there. */
+export function peopleText({ seats, wanted, joins, partner, winding }: Pick<MortgageView, 'seats' | 'wanted' | 'joins' | 'partner' | 'winding'>, now: MonthRef): string {
   if (partner) return 'The outside company brings them.';
-  return joins !== null ? `${String(wanted)} are asked for. Those missing start in ${monthNameAt(now, Math.max(joins, now.period))}.` : seats < wanted ? `${String(wanted)} are asked for.` : 'As many as are asked for.';
+  if (winding) return lendingUi.leaving[seats > 0 ? 'there' : 'gone'];
+  const asked = `${String(wanted)} ${wanted === 1 ? 'is' : 'are'} asked for.`;
+  return joins !== null ? `${asked} Those missing start in ${monthNameAt(now, Math.max(joins, now.period))}.` : seats < wanted ? asked : 'As many as are asked for.';
 }
 
+/** Of a business that services nothing now: before its first loans, and after its last. */
+export const noServicedText = ({ office, winding, months }: Pick<ServicingView, 'office' | 'winding' | 'months'>): string => (winding || months.some((m) => m.record.stock > 0 || m.record.beginning > 0) ? servicing.gone : servicing[office ? 'noneOffice' : 'none']);
 export const advancesText = ({ due }: Pick<ServicingView, 'due'>, now: MonthRef): string => (due[0] ? fill(servicing.advance, { amount: short(due[0].amount), month: monthNameAt(now, due[0].month) }) : servicing.noAdvance);
 export const moveText = (move: number): string => (move === 0 ? servicing.rates.now : fill(servicing.rates[move < 0 ? 'down' : 'up'], { points: pointsText(move) }));
 
@@ -211,6 +217,10 @@ export function servicingHandover(view: Pick<ServicingView, 'transferCost' | 'gr
   ];
 }
 /** Whether a borrower falls behind before the month is over is chance: it is said, and no month played on a copy stands for it. */
+/** What the projection beside the order leaves out: it takes the handover for refused, and so shows no cost of it. */
+export function handoverUntold({ transferCost, months }: Pick<GuaranteedView, 'transferCost' | 'months'>): string {
+  return fill(guaranteed.transfer.untold, { cost: dollars(transferCost), right: short(months.at(-1)?.record.right ?? 0) });
+}
 export function guaranteedHandover(view: Pick<GuaranteedView, 'transferCost' | 'months'>, now: MonthRef): Told[] {
   const last = view.months.at(-1)?.record, { transfer: words } = guaranteed;
   return [{ says: fill(words.cost, { cost: dollars(view.transferCost), amount: short(last?.stock ?? 0), right: short(last?.right ?? 0) }), bad: false }, { says: fill(words.chance, { month: monthNameAt(now, now.period) }), bad: false }];

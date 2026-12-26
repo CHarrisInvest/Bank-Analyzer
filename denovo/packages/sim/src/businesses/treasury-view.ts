@@ -89,7 +89,7 @@ export function treasuryDetail(c: Catalog, s: GameState, b: BusinessCase): Treas
     months: recent(d).map((h): TreasuryMonth => {
       const t = h.treasury;
       return {
-        ...serviceMonth(h, { running: (t?.processing ?? 0) + (t?.interfaces ?? 0) + (h.notice ?? 0) }), paying: t?.clients ?? 0, concession: t?.concession ?? 0, offset: t?.offset ?? 0, repo: t?.repo ?? 0, fund: t?.fund ?? 0, interest: t?.interest ?? 0, balances: t?.retained ?? 0,
+        ...serviceMonth(d, h, { running: (t?.processing ?? 0) + (t?.interfaces ?? 0) + (h.notice ?? 0) }), paying: t?.clients ?? 0, concession: t?.concession ?? 0, offset: t?.offset ?? 0, repo: t?.repo ?? 0, fund: t?.fund ?? 0, interest: t?.interest ?? 0, balances: t?.retained ?? 0,
       };
     }),
   };

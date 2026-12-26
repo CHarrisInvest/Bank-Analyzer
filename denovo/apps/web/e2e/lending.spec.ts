@@ -51,7 +51,7 @@ test('sets how home loans are sold, then buys loans from other lenders, by the k
   await field(page, mortgage.purchase.amount).fill('9000000');
   await expect(order(page).getByRole('alert')).toContainText('up to the $6.40M it may take on in a month');
   await field(page, mortgage.purchase.amount).fill('400000');
-  await expect(order(page)).toContainText(/In .+ it would buy \$/);
+  await expect(order(page)).toContainText(/In .+ it would buy about \$/);
   await walkPage(page, 'A purchase', true);
   await plain(page);
   await button(page, mortgage.orders.purchase.sign).press('Enter');
@@ -110,6 +110,25 @@ test('sells less of the guaranteed parts for a higher fee, and says who else may
   await play(page);
   await changed(page, /Guaranteed lending desk/);
   await expect(field(page, guaranteed.topics.share.label)).toHaveValue('50');
+  await plain(page);
+});
+
+test('tells what handing guaranteed loans on costs in the place of a projection that cannot', async ({ page }) => {
+  test.setTimeout(120_000);
+  const game = await openBusinesses(page, 'lenders');
+  await goToBusiness(page, game, 'sba');
+  await expect(page.getByRole('region', { name: 'Its figures' }).first().getByRole('row', { name: /^The government’s yearly fee/ })).toContainText('−$');
+  await button(page, 'Close it').press('Enter');
+  await button(page, /^Order the closing in /).press('Enter');
+  await expect(page.getByText(/It is to be closed, handed over or started again this month/).first()).toBeVisible();
+  await play(page);
+  // A loan behind bars the order: it opens in a month without one.
+  const hands = order(page).getByRole('checkbox', { name: /^Hand all of it over in / });
+  for (let month = 0; month < 8 && (await hands.count()) === 0; month++) await play(page);
+  await hands.press('Space');
+  const guide = page.getByRole('complementary', { name: 'Guidance' }).first();
+  await expect(guide).toContainText(/takes the handover for refused\. If it goes through, it costs \$500, writes off \$/);
+  await expect(guide).not.toContainText(/unchanged|\$0\.00/);
   await plain(page);
 });
 

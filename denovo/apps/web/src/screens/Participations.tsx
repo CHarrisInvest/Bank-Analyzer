@@ -279,6 +279,7 @@ function Editor({ view, market }: { readonly view: ParticipationsView; readonly 
             </table>
           </div>
         )}
+        {market ? <p className={table.note}>The bank pays the price of the offer and no more. Other banks may bid higher, and then nothing is bought: most orders end so.</p> : null}
         {buying > 0 ? (
           <p className={table.note} role="status">
             {`To buy when the month is played: ${formatMoney(buying)}, after ${looking > 0 ? `${formatMoney(looking)} spent looking into the loans` : 'no look into them'}. ${view.funds ? `The bank has ${formatMoney(view.funds.cash)} of cash for them, and room for ${formatMoney(view.funds.principal)} of loans.` : 'A purchase needs the cash to pay for it.'}`}

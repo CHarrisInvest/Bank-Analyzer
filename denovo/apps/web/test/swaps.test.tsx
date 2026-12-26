@@ -45,12 +45,12 @@ describe('the swaps drafted', () => {
     for (const part of ['', '0', '101', 'x']) expect(planSwaps(view, { loans, part })).toMatchObject({ order: null, problem: 'Enter a figure from 1% to 100%.' });
   });
   it('have terms no better than customers usually pay', () => {
-    for (const draft of [{ fee: '0.15', utilization: '0' }, { fee: '0.6', utilization: '100', review: false, mode: 'manual' }] as const) {
+    for (const draft of [{ fee: '0.15', utilization: '0' }, { fee: '0.35', utilization: '100', review: false, mode: 'manual' }] as const) {
       const { policy, problems } = planTerms(view.policy, draft);
       expect(problems).toEqual({});
       expect(engine.submitDecisions({ ...s }, dated(s, { id: 1, policy })).ok).toBe(true);
     }
-    for (const fee of ['0.7', '0.1', '']) expect(planTerms(view.policy, { fee }).problems.fee).toMatch(/what customers usually pay\.$/);
+    for (const fee of ['0.36', '0.6', '0.1', '']) expect(planTerms(view.policy, { fee }).problems.fee).toMatch(/the usual fee\.$/);
   });
 });
 

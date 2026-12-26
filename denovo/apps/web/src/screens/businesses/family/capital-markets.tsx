@@ -26,6 +26,7 @@ import { lineName } from '../words';
 import {
   breakEvenText, chosenText, clientName, closeOf, draftTerms, feeRate, figureRows, heldFor, likelyText, limitRows, marketText, peopleTexts, short, soldText, teamTexts, termsNotes, verdictOf, workText, type Ahead, type TermsDraft,
 } from './capital-markets-words';
+import { same } from './same';
 
 const words = capitalMarketsUi;
 type Kind = (typeof UNDERWRITING_ORDERS)[number];
@@ -137,7 +138,7 @@ export function Holdings({ view, now, chosen, ahead, onChoose }: { readonly view
 function Limits({ view, chosen, ahead }: { readonly view: UnderwritingView; readonly chosen: readonly number[]; readonly ahead: Ahead | null }) {
   return (
     <table className={table.table}>
-      <caption className={styles.caption}>{`Its limits, on ${view.limits.company ? 'the company’s own equity' : 'the bank’s total capital'} of ${short(view.limits.capital)}`}</caption>
+      <caption className={styles.caption}>{view.limits.capital > 0 ? `Its limits, on ${view.limits.company ? 'the company’s own equity' : 'the bank’s total capital'} of ${short(view.limits.capital)}` : `Its limits: ${view.limits.company ? 'the company’s own equity' : 'the bank’s total capital'} is used up`}</caption>
       <thead>
         <tr>
           <th scope="col">Limit</th>
@@ -224,7 +225,7 @@ export function UnderwritingOrders({ business, now }: FamilyProps) {
   const about = kind === 'none' ? 'alone' : kind === 'terms' && ['take', 'clear', 'alone'].includes(topic) ? 'mode' : (kind === 'take' || kind === 'clear') && topic !== 'alone' ? kind : topic;
 
   const mode = rows?.find((one) => one.id === business.id)?.takes.mode ?? null;
-  const terms = view ? draftTerms(view, draft) : null, changed = view !== null && terms !== null && JSON.stringify(terms.policy) !== JSON.stringify(view.policy);
+  const terms = view ? draftTerms(view, draft) : null, changed = view !== null && terms !== null && !same(terms.policy, { ...view.policy, override: false });
   const problem = kind !== 'terms' || !terms || !view ? null : (Object.values(terms.problems)[0] ?? (terms.policy.mode !== view.policy.mode ? mode : null));
   let asked: Order | null = null;
   if (view && terms) {
@@ -358,7 +359,7 @@ export function UnderwritingPanels({ business, now }: FamilyProps) {
             {pays ? <p>{`Break-even: ${pays}.`}</p> : null}
             <FamilyTrend label="Fees, costs and what is left, month by month" now={now} months={trend.map((m) => m.month)} series={[{ label: 'Fees', values: trend.map((m) => m.fees) }, { label: 'Costs', values: trend.map((m) => m.office + m.work) }, { label: 'Left before tax', values: trend.map((m) => m.result) }]} />
           </div>
-          <FigureTable label="Its figures" last={monthNameAt(now, last.month)} year={year.length === 12 ? 'Last 12 months' : `Its ${String(year.length)} ${year.length === 1 ? 'month' : 'months'}`} rows={figureRows(view.months, view.limits.total)} />
+          <FigureTable label="Its figures" last={monthNameAt(now, last.month)} year={year.length === 12 ? 'Last 12 months' : `Its ${String(year.length)} ${year.length === 1 ? 'month' : 'months'}`} rows={figureRows(view.months, over ? 0 : view.limits.total)} />
         </Panel>
       ) : null}
       {over ? null : (
@@ -368,7 +369,7 @@ export function UnderwritingPanels({ business, now }: FamilyProps) {
               {peopleTexts(view, now)}
             </Figure>
             <Figure label="One issue" value={short(view.limits.issue)}>
-              {`At most, on ${short(view.limits.capital)} of ${view.limits.company ? 'the company’s own equity' : 'the bank’s total capital'}.`}
+              {view.limits.capital > 0 ? `At most, on ${short(view.limits.capital)} of ${view.limits.company ? 'the company’s own equity' : 'the bank’s total capital'}.` : `${view.limits.company ? 'The company’s own equity' : 'The bank’s total capital'} is used up.`}
             </Figure>
             <Figure label="All it may hold" value={short(view.limits.total)}>
               {`It holds ${short(view.limits.held)}.`}

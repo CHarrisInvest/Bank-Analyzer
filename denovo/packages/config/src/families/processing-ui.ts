@@ -14,7 +14,7 @@ export const processingUiSchema = versioned(1, {
   source: sentence,
   how: points,
   requests: keyed('title', 'client', 'size', 'follows', 'price', 'least', 'term', 'deposit', 'convert', 'fits', 'full', 'none'),
-  clients: keyed('title', 'none', 'converting', 'slips', 'live', 'leaving', 'gone'),
+  clients: keyed('title', 'none', 'over', 'nobody', 'converting', 'slips', 'live', 'leaving', 'gone'),
   causes: keyed('outage', 'service', 'term', 'recession', 'failure', 'stopped', 'exit', 'cancelled'),
   platform: z.strictObject({ room: figure, building: sentence, step: sentence, spoken: figure, carry: figure, people: figure, joining: sentence, largest: figure, outage: figure, calm: sentence, held: figure, owes: figure }),
   /** The bank's charge, by the prices it is held to. */
@@ -26,7 +26,7 @@ export const processingUiSchema = versioned(1, {
   together: sentence,
   holds: keyed('signs', 'sign', 'step', 'stops', 'stop', 'terms'),
   terms: keyed('people', 'most', 'steps'),
-  notes: keyed('dropped', 'stopped', 'fewer', 'idle', 'stuck', 'waits', 'enough'),
+  notes: keyed('dropped', 'stopped', 'fewer', 'signing', 'idle', 'stuck', 'waits', 'enough'),
   ahead: keyed('signs', 'step', 'terms'),
   topics: topics(...PROCESSING_TOPICS),
   launch: keyed('people', 'platform', 'capacity', 'charge', 'wait'),

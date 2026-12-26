@@ -55,7 +55,7 @@ describe('what moved its loans, its rights and its months', () => {
     expect(v.months.some((m) => m.record.sold > 0)).toBe(true);
     for (const { record: h, result } of v.months) {
       expect(h.opening + h.sold - h.scheduled - h.prepaid - h.defaulted - h.transferred).toBe(h.stock);
-      expect(result).toBe(h.gain + h.servicing - h.amortization - h.cost);
+      expect(result).toBe(h.gain + h.servicing - h.amortization - h.annualFee - h.cost);
     }
     expect(v).toMatchObject({ trusted: true, sells: true, closed: null, follows: 'loanPricing', mode: 'manual', track: { needs: 6, months: 6, window: 12 } });
     expect(v.track.files).toBeGreaterThanOrEqual(6);

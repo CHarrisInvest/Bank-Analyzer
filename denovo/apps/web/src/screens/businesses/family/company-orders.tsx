@@ -1,13 +1,15 @@
 /** What the insurer and the title companies have alike beside the order of the month (Stage 35, E11): the filing for a new license of the home state, capital paid in by the owner, and money sent home. */
 import { insurerUi } from '@denovo/config';
 import type { CompanyLicense, MonthRef, OwnerMoney } from '@denovo/sim';
-import { formatMoneyFull } from '@denovo/ui';
+import { formatMoneyFull, Panel } from '@denovo/ui';
 import { useState } from 'react';
 import { NumberField } from '../../../components/NumberField';
 import { useView } from '../../../state/use-view';
 import table from '../../decision-table.module.css';
 import { DeskOrders, type DeskOrder } from '../DeskOrders';
+import { payerOf } from '../launch-words';
 import { SignOrder } from '../Orders';
+import { useSaid } from '../use-said';
 import type { Business } from '../words';
 import { filingTexts, licenseBar } from './insurer-words';
 import { fill } from './lending-words';
@@ -68,4 +70,30 @@ export function CompanyOrders({ business, license, owner, home, now }: { readonl
   const signed = useView((engine) => engine.signedOrders(), []);
   const mine = signed?.some((order) => (order.key === 'entityOrders' || order.action === 'relicense') && order.id === business.id);
   return <DeskOrders title={words.ordersTitle} now={now} signed={Boolean(mine)} orders={companyOrders(business, license, owner, home, now)} />;
+}
+
+/** What a company of any line still holds once it is over, and whose it is; null where nothing is left that may go. */
+export function leftText({ entity, terms: { line } }: Pick<Business, 'entity' | 'terms'>): string | null {
+  const left = entity?.distributionCeiling ?? 0;
+  return left > 0 ? fill(words.left.says, { amount: exactly(left), owner: payerOf(line) }) : null;
+}
+/**
+ * The money left in a company that is over, and the order that sends it to its owner, to the cent. For a company of any line: it reads
+ * nothing of an insurer's or a title company's. Draws nothing for a desk of the bank's own, or where nothing is left.
+ *
+ *   {business.standing.finished ? <SendHome business={business} now={now} /> : null}
+ */
+export function SendHome({ business, now }: { readonly business: Pick<Business, 'id' | 'entity' | 'terms'>; readonly now: MonthRef }) {
+  const orders = useView((engine) => engine.signedOrders(), []), money = orders?.filter((order) => order.key === 'entityOrders') ?? [], mine = money.some((order) => order.id === business.id);
+  const { line, done, say } = useSaid(now, mine), says = leftText(business), most = business.entity?.distributionCeiling ?? 0;
+  if (says === null && done === null) return null;
+  return (
+    <Panel title={words.left.title}>
+      <div className={table.stack}>
+        {line}
+        {says && done === null ? <p>{says}</p> : null}
+        {says === null || mine || done !== null ? null : money.length > 0 ? <p className={table.muted}>{words.left.busy}</p> : <MoneyForm key={most} business={business.id} action="distribute" most={most} start={most} lead={words.orders.home.says} onSigned={() => say(`${words.orders.home.name}.`)} />}
+      </div>
+    </Panel>
+  );
 }

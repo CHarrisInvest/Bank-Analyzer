@@ -252,7 +252,7 @@
   "notes": {
     "missed": "Payments of {amount} it had promised found too little cash last month. They come first, and nothing new is taken on until they are made.",
     "failed": "What was signed last month was not taken: {why}",
-    "lacks": "It lacks {amount} to pay what it owes and has promised. Its owner may pay that in.",
+    "lacks": "Its cash does not cover what it owes and has promised, by {amount}.",
     "dropped": "The closing signed for this month drops what you signed for, {count}: it comes to nothing.",
     "none": "Nobody asks for anything for {month}. Others may ask for the month after.",
     "shut": "What is offered cannot be taken now.",
@@ -264,7 +264,7 @@
   "modes": {
     "manual": "Only what you sign for is taken on.",
     "policy": "Beside what you sign for, it takes on what lies inside your bounds, the best paid first. It never signs for a tax credit fund.",
-    "delegated": "Its head takes on what lies inside your bounds with more care than a rule: half of the limit at most, a tenth of it for one, and nothing new while failures are far more likely than usual. The review is always made."
+    "delegated": "Its head takes on what lies inside your bounds with more care than a rule: {percent:community.house.share} of the limit at most, {percent:community.house.each} of it for one, and nothing new while failures are far more likely than usual. The review is always made."
   },
   "orders": {
     "take": {
@@ -303,9 +303,13 @@
       "name": "Left before tax",
       "how": "The sum of the lines over it."
     },
-    "tax": {
-      "name": "In the bank’s tax",
-      "how": "Credits and what tax losses save, less what the shares cost and credits taken back."
+    "saved": {
+      "name": "Taken off the bank’s tax",
+      "how": "What credits and tax losses of these shares really saved, or are sure to, less credits taken back. Nothing while the bank has no tax to pay."
+    },
+    "shares": {
+      "name": "Cost of the shares written off",
+      "how": "In the bank’s tax expense, as the credits and losses come, whether they save anything or not."
     }
   },
   "moves": {
@@ -334,6 +338,11 @@
       "how": "The sum of the lines over it."
     }
   },
+  "carried": {
+    "waits": "Of the credits earned so far {carried} has paid no tax yet, for the bank had none left to pay. It waits for later tax, and lapses {count:taxCredits.forward} years after the year it was earned in.",
+    "counted": "{counted} of it is counted on already, as sure to be used.",
+    "none": "All credits earned so far have been used."
+  },
   "ahead": {
     "title": "Tax credits to come",
     "says": "As things stand, from the shares held now. A building that fails takes its part.",
@@ -343,7 +352,9 @@
   },
   "people": {
     "team": "Can take on {places} more in the coming month.",
-    "hiring": "They start in {month}."
+    "hiring": "They start in {month}.",
+    "leaving": "They leave as the business winds down.",
+    "gone": "They have left. What it holds is looked after from outside until it ends."
   },
   "development": "Counts toward the community development the act asks of the bank.",
   "even": {

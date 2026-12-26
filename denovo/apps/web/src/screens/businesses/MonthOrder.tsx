@@ -46,15 +46,17 @@ export interface MonthOrderProps<K extends string> {
   /** What the button does, and what is said once it is signed. */
   readonly apply: string;
   readonly onReset: () => void;
+  /** Why no projection stands for the order, with what it is known to do: it takes the projection's place, where a forecast always plays the order otherwise than the game may. */
+  readonly untold?: string | null;
   readonly children: ReactNode;
 }
 
-export function MonthOrder<K extends string>({ now, closed, kinds, kind, onKind, topic, order, problem = null, apply, onReset, children }: MonthOrderProps<K>) {
+export function MonthOrder<K extends string>({ now, closed, kinds, kind, onKind, topic, order, problem = null, apply, onReset, untold = null, children }: MonthOrderProps<K>) {
   const signed = useSigned(), submit = useGame((s) => s.submit), key = JSON.stringify(order);
   // The same order is the same patch, however often the form is drawn.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const patch = useMemo(() => (order ? signed(order) : null), [signed, key]);
-  const impact = useImpact(problem ? null : patch, true);
+  const projected = useImpact(problem ? null : patch, true), impact = untold ? { view: null, pending: projected.pending, refused: projected.refused ?? null } : projected;
   const { line, say, done } = useSaid(now, closed !== null), name = kinds.find((one) => one.id === kind)?.name ?? apply;
   const title = `Its order for ${monthName(now)}`;
   return (
@@ -68,7 +70,7 @@ export function MonthOrder<K extends string>({ now, closed, kinds, kind, onKind,
         ) : null
       ) : (
         <DecisionPage
-          topic={topic.label} topicLabel={topic.label} guidance={topic} impact={impact} dirty={patch !== null || Boolean(problem)} problem={problem} applyLabel={apply} onReset={onReset}
+          topic={topic.label} topicLabel={topic.label} guidance={topic} impact={impact} dirty={patch !== null || Boolean(problem)} problem={problem} applyLabel={apply} onReset={onReset} preview={untold && patch ? <p>{untold}</p> : null}
           onApply={() => {
             if (!patch) return;
             void submit(patch).then((result) => {
