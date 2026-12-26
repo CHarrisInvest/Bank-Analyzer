@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1341,
+  "sequence": 1342,
   "lock": {
     "id": "130ab93b2f18ab1f2b197e96e46d66fd035fe32b57210bdb3a0eebb4c19bdb4f",
     "started": "2026-12-26T06:13:20.031Z",
-    "heartbeat": "2026-12-26T20:26:04.243Z"
+    "heartbeat": "2026-12-26T20:32:21.047Z"
   },
   "base": "ee5d21300c7d468210b0f7e24fd8757e2674c3f3",
   "candidate": "24cf46573005fc2c31b66f14e4c217444d5c16d5",
@@ -7342,6 +7342,13 @@
       "sha256": "db38cff9fd15b3d0b33c110cce2319e4f12493a8f2c3378feb1848a5995b8b5a"
     },
     {
+      "path": "s35-work-e11-26f74e4b81.txt",
+      "mode": "100644",
+      "blob": "6e0e09c39dc104e07a38b2f073bdb15aced9ad10",
+      "bytes": 89572,
+      "sha256": "4b6a84ea0d1730fda9297f76489e9ace0a64e5bfcd2d23be98fde9fc755bb8b9"
+    },
+    {
       "path": "s35-work-e11-95d7222cc5.txt",
       "mode": "100644",
       "blob": "128231a94c6cdc3b0fd611976f9c2879a69473ad",
@@ -7671,7 +7678,8 @@
       "26 December 2026, coordinator: parts A to D of Stage 35 (units A1 to D2) pass as a whole: both reviews, two correction rounds, the last word, the whole chain on the reviewed code, W13. Only the records in docs/spec and denovo/README.md are added to the reviewed tree. Commit 1 of 3 (9.35.7).",
       "26 December 2026, coordinator: a gap found in the plan of three commits (9.35.7). `publish` was used for the first; from then on the tool saves the record and evidence but no source except a receipt in STATUS, and `reconcile` refuses a record that is past its publication. So: the main tree stays clean at ee5d2130; parts E to H are joined in a copy (side/join-E), each joined version pushed to the temporary checks branch as its safe copy; work between joins goes into evidence as text (gzip, base64). The tool is not changed without the owner's word, which is asked for.",
       "26 December 2026, owner (\"proceed as recommended\"): one condition of `reconcile` in the recovery tool may be changed, with its test, in the stage's last commit, so that the record can take in the second and third commits. Nothing else in the tool changes; until then it stays as it is.",
-      "26 December 2026, owner asked whether more of part E could go to the first extra session: E6 (leasing, securitization) and E9 (swaps, syndications, loan market) move from the coordinator's own list to lane A (session_01LWh2jNENPYBQXxu7S7Joat), after E5. Here: E13, then E11. Lane B: E12."
+      "26 December 2026, owner asked whether more of part E could go to the first extra session: E6 (leasing, securitization) and E9 (swaps, syndications, loan market) move from the coordinator's own list to lane A (session_01LWh2jNENPYBQXxu7S7Joat), after E5. Here: E13, then E11. Lane B: E12.",
+      "26 December 2026, coordinator: at 20:29:50 UTC a careless command of mine deleted /dev/null on this machine; restored as a device at about 20:30:30. The repository, its copies, the record and the checkpoints were untouched; the tests run in that half minute (81 of the join) are run again by the suite on GitHub."
     ],
     "assumptions": [],
     "reviewFindings": [
@@ -7702,8 +7710,8 @@
     "ciCheck": null,
     "nextAction": "Parts E: join each unit in side/join-E (tools/join.py), suite on the temporary branch, findings back to the lane; E13 is built in side/e13. The latest joined source is on claude/funny-einstein-vbkfg4 (the tree named in .github/suite/tree.txt). Lanes: claude/s35-lane-a (E5 next), claude/s35-lane-b (E4 next). Commits 2 and 3 go to phase-9 by an ordinary push; the record then needs the owner's word for one change of the tool"
   },
-  "parent": "2653336f1d106b1a9e83a3f9c9c45dc1e9843a9c",
+  "parent": "421d891b08ebcb5611bef194979f962efd24ab7e",
   "event": "save",
-  "nonce": "6b8cea2a-16ec-4025-9023-64652c5aac17",
-  "recordedAt": "2026-12-26T20:26:04.243Z"
+  "nonce": "4bb3f30f-ba15-40f5-9ef6-ac1277e5f39d",
+  "recordedAt": "2026-12-26T20:32:21.047Z"
 }
