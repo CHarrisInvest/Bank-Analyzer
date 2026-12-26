@@ -31,6 +31,8 @@ export const launchTermsSchema = versioned(1, {
     partner: z.strictObject({ name, share: from(share.gt(0).lt(1)), setup: from(count) }).optional(),
     own: z.strictObject({ producers: from(positive), ramp: from(positive), platform: from(count), clients: from(count) }).optional(),
   })).min(1),
+  /** What the owner of a line that is a company of its own puts into it to form it, cents. */
+  capital: z.record(z.string().min(1), positive),
   /** The outside companies a line signs with beside a partner, by their part. */
   companies: z.record(z.enum(['seller', 'cardNetwork', 'cardIssuer', 'cardProcessor', 'merchantProcessor', 'trustee', 'rater', 'backupServicer', 'clearing', 'carrier', 'swapDealer', 'panel', 'insurer', 'communityFunds', 'titleInsurer', 'licensor']), name),
   /** What a line's own agreement says where no study of its family has a middle case. */
@@ -40,9 +42,11 @@ export const launchTermsSchema = versioned(1, {
     brokerage: z.strictObject({ rate: share, ltv: share }),
     agencyMix: z.array(z.strictObject({ product: z.enum(products), share: share.gt(0) })).min(1),
   }),
-}).superRefine(({ groups }, ctx) => {
+}).superRefine(({ groups, capital }, ctx) => {
+  for (const id of Object.keys(capital)) if (!authority.profiles.some((profile) => profile.id === id)) ctx.addIssue({ code: 'custom', message: `${id} is no line of business` });
   const placed = groups.flatMap((group) => group.lines);
-  for (const { id, modes } of authority.profiles) {
+  for (const { id, modes, entity } of authority.profiles) {
+    if ((entity === 'bank') !== (capital[id] === undefined)) ctx.addIssue({ code: 'custom', message: `${id}: a company has its first capital, and a desk of the bank none` });
     const group = groups.find((one) => one.lines.includes(id));
     const has = !!group && (!modes.includes('partner') || !!group.partner) && (!!group.own || !(modes.includes('build') || modes.includes('liftout')));
     if (!has || placed.filter((other) => other === id).length !== 1) ctx.addIssue({ code: 'custom', message: `${id} needs the terms of each of its ways, once` });

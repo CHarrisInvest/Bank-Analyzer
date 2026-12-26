@@ -11,7 +11,7 @@ import { restrictionsOf } from '../game/enforcement';
 import type { GameState } from '../game/state';
 import type { RegionalModel } from '../regional/model';
 import { submitBusiness } from './lifecycle';
-import { exposure, powers, schedule } from './powers';
+import { exposure, isParent, powers, profile, schedule } from './powers';
 import { proposedTerms } from './proposed-terms';
 
 type Mode = BusinessTerms['route']['mode'];
@@ -58,24 +58,59 @@ export interface LineCatalog {
   readonly lines: readonly CatalogLine[];
 }
 
-function wayOf(c: Catalog, regional: RegionalModel | null, s: GameState, p: AuthorityProfile, mode: Mode): CatalogWay | null {
-  const proposed = proposedTerms(c, s, p, mode);
-  if (!proposed) return null;
-  const { terms, lacks } = proposed, { route } = terms, month = s.meta.monthIndex;
-  const bars = powers(c, regional, s, p, mode);
-  if (lacks) bars.push(lacks);
-  // What `powers` does not ask: another business in the way, a license or an approval of the line's own, and the board.
-  if (!bars.length) {
-    const refused = submitBusiness(c, regional, { ...s }, { action: 'launch', month, id: s.businesses.next, terms })?.issues[0];
-    if (refused) bars.push(refused.reason ?? '');
-  }
+/** A way into a line on these terms, and what stops it: nothing where the game would take a launch signed on them now. */
+function wayOn(c: Catalog, s: GameState, p: AuthorityProfile, terms: BusinessTerms, bars: readonly string[]): CatalogWay {
+  const { route } = terms, month = s.meta.monthIndex;
   const extended = restrictionsOf(c, s, month).action === 'informal' || !!s.organization.parent?.review?.order;
   const { filings, earliest } = schedule(c, p, terms, month, extended), answered = Math.max(month, ...filings.map((x) => x.due));
   return {
-    mode, proposal: mode === 'buy', open: !bars.length, bars, setup: exposure(route), share: route.mode === 'partner' ? route.bankShare : 1,
-    team: 'producers' in route ? route.producers : 0, capital: terms.insurer ? c.config.insurer.license.surplus : terms.wealth?.dealer || terms.line === bankingLine ? c.config.dealer.minimum : 0,
+    mode: route.mode, proposal: route.mode === 'buy', open: !bars.length, bars, setup: exposure(route), share: route.mode === 'partner' ? route.bankShare : 1,
+    team: 'producers' in route ? route.producers : 0, capital: leastCapital(c, terms),
     reviews: filings.map((x) => ({ kind: x.kind, months: x.due - month, cost: Math.round(x.cost * 100) })),
     build: earliest - answered, months: earliest - month, renewal: earliest - month >= c.config.governance.expires,
+  };
+}
+/** What stops a launch on these terms now, by the game itself: nothing where it would be taken. The board's minutes of it are on `copy`. */
+function barsOn(c: Catalog, regional: RegionalModel | null, copy: GameState, terms: BusinessTerms): string[] {
+  const refused = submitBusiness(c, regional, copy, { action: 'launch', month: copy.meta.monthIndex, id: copy.businesses.next, terms })?.issues[0];
+  return refused ? [refused.reason ?? ''] : [];
+}
+/** The least its owner must put in and keep there, by its license or its registration, beside the setup. */
+const leastCapital = (c: Catalog, terms: BusinessTerms) => (terms.insurer ? c.config.insurer.license.surplus : terms.wealth?.dealer || terms.line === bankingLine ? c.config.dealer.minimum : 0);
+
+function wayOf(c: Catalog, regional: RegionalModel | null, s: GameState, p: AuthorityProfile, mode: Mode): CatalogWay | null {
+  const proposed = proposedTerms(c, s, p, mode);
+  if (!proposed) return null;
+  const { terms, lacks } = proposed, bars = powers(c, regional, s, p, mode);
+  if (lacks) bars.push(lacks);
+  // What `powers` does not ask: another business in the way, a license or an approval of the line's own, and the board.
+  return wayOn(c, s, p, terms, bars.length ? bars : barsOn(c, regional, { ...s }, terms));
+}
+
+/** What a launch the player has drawn up would meet: the same as the catalog's of a way, on its own terms, and what the board says of it. */
+export interface LaunchReview extends CatalogWay {
+  /** Who must agree to pay for it: the bank, or the holding company of a line that is its own. */
+  readonly owner: 'bank' | 'parent';
+  /** Whether it is a company of its own, which needs capital before it is set up. */
+  readonly company: boolean;
+  /** What the board answers; null where the proposal is stopped before it reaches the board. */
+  readonly board: {
+    readonly accepted: boolean;
+    readonly reason: string;
+    /** What the owner has in cash and in equity, cents, and what the setup is of that equity; the board turns down more than `most` of it at once. */
+    readonly cash: number;
+    readonly equity: number;
+    readonly part: number;
+    readonly most: number;
+  } | null;
+  /** Months the board's approval stands. */
+  readonly approval: number;
+}
+export function launchReview(c: Catalog, regional: RegionalModel | null, s: GameState, terms: BusinessTerms): LaunchReview {
+  const p = profile(c, terms.line), copy = { ...s }, bars = barsOn(c, regional, copy, terms), minute = copy.governance.minutes.slice(s.governance.minutes.length)[0];
+  return {
+    ...wayOn(c, s, p, terms, bars), owner: isParent(p) ? 'parent' : 'bank', company: p.entity !== 'bank', approval: c.config.governance.expires,
+    board: minute ? { accepted: minute.accepted, reason: minute.reason, cash: minute.cash, equity: minute.equity, part: minute.proposal.cost / Math.max(1, minute.equity), most: c.config.governance.costLimit } : null,
   };
 }
 

@@ -114,3 +114,13 @@ export function proposedTerms(c: Catalog, s: GameState, p: Pick<AuthorityProfile
   const terms: BusinessTerms = { line: p.id, route, ...familyTerms(c, s, p.id, route) };
   return { terms, lacks: terms.agency?.loans && !terms.agency.loans.length ? NO_LOAN : null };
 }
+
+/** What the game proposes a company's owner puts into it to form it, cents: its setup, what its license asks for and its first months' costs. Nothing for a desk of the bank's own. */
+export const proposedCapital = (p: Pick<AuthorityProfile, 'id' | 'entity'>): number => (p.entity === 'bank' ? 0 : (launchTerms.capital[p.id] ?? 0));
+
+export interface LaunchProposal extends ProposedTerms { /** Cents. */ readonly capital: number }
+/** What the launch of a line opens with on the screen. */
+export function launchProposal(c: Catalog, s: GameState, p: Pick<AuthorityProfile, 'id' | 'modes' | 'entity'>, mode: LaunchMode): LaunchProposal | null {
+  const proposed = proposedTerms(c, s, p, mode);
+  return proposed && { ...proposed, capital: proposedCapital(p) };
+}

@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1221,
+  "sequence": 1222,
   "lock": {
     "id": "130ab93b2f18ab1f2b197e96e46d66fd035fe32b57210bdb3a0eebb4c19bdb4f",
     "started": "2026-12-26T06:13:20.031Z",
-    "heartbeat": "2026-12-26T11:00:23.301Z"
+    "heartbeat": "2026-12-26T11:04:39.347Z"
   },
   "base": "a6495dfd7da819d6c1111b7294f601475a7d0639",
-  "candidate": "1826dd0b7271dcfc72905fa47d6fbb4de5c80607",
+  "candidate": "6f8284fab5379a5061476a1f5df93985604b8f4d",
   "files": [
     {
       "path": "denovo/apps/web/e2e/business-saves.ts",
@@ -343,9 +343,9 @@
     {
       "path": "denovo/packages/config/data/ui/launch-terms.json",
       "mode": "100644",
-      "blob": "23a2c6f2947c8634a01bfec54e9f9d6f336711bb",
-      "bytes": 9837,
-      "sha256": "c952e03d5f6aef6c67c3c3ed4bc6400fd31cbd22ddac7570d451192a74719962"
+      "blob": "4a2e29b9047082a814c6e2923d21d83b688425d5",
+      "bytes": 10770,
+      "sha256": "36eba7f46685aedc087d1e319c3e1f78cda69498541ec33ad7f873a132263324"
     },
     {
       "path": "denovo/packages/config/src/business-catalog-ui.ts",
@@ -378,9 +378,9 @@
     {
       "path": "denovo/packages/config/src/launch-terms.ts",
       "mode": "100644",
-      "blob": "1dafcb1f2523f2e1e63c62ce1ac3fdf88977ab62",
-      "bytes": 4496,
-      "sha256": "866123657891210c046c90d5de5e4dcc230a3e7458be3ac9d731fd2717c6a689"
+      "blob": "b17accf4db7c6a3121b9271fbb28e291283217d2",
+      "bytes": 5011,
+      "sha256": "a49994b1ba14763ac54f415dda5a7fe1739ec93c2029f73100165ef84d947fd9"
     },
     {
       "path": "denovo/packages/config/test/business-catalog-ui.test.ts",
@@ -490,9 +490,9 @@
     {
       "path": "denovo/packages/sim/src/businesses/line-catalog.ts",
       "mode": "100644",
-      "blob": "e208044a7fa400f03dd89aa717ab8bc3d7a999a0",
-      "bytes": 4841,
-      "sha256": "0bdad60d9d40aaa19917ae7d4b7c264d18c0494b52b0b9851e2bb25fb86fc7d2"
+      "blob": "bc4951a507c73b3a244a47202b952c804eeb50bc",
+      "bytes": 7300,
+      "sha256": "a21557214f351dc1fbe3f7efb9627380c4600ccc86694016abc97b0f1d160588"
     },
     {
       "path": "denovo/packages/sim/src/businesses/line-studies.ts",
@@ -504,9 +504,9 @@
     {
       "path": "denovo/packages/sim/src/businesses/proposed-terms.ts",
       "mode": "100644",
-      "blob": "77998d34543faa0aa20d29fc32ef60cb2345026e",
-      "bytes": 10806,
-      "sha256": "0e89a52d1e4ac93308239cb4876e098abc385be1e19b31f0e77be9db1c74b369"
+      "blob": "a90a5a5040b1c904fb6bebc8fcc8dc448319368a",
+      "bytes": 11569,
+      "sha256": "f21f82f9a6dc58deff3419201487988d146a91d1d22d3d61da0b855b57fb81c9"
     },
     {
       "path": "denovo/packages/sim/src/businesses/refusals.ts",
@@ -588,16 +588,16 @@
     {
       "path": "denovo/packages/sim/src/game/loop.ts",
       "mode": "100644",
-      "blob": "33b49b22465f6c7490b9d761c8b963171911a266",
-      "bytes": 96606,
-      "sha256": "f1be371c0b280a684a79768bfdff34a5e2bb51c82078b94a65032c51a8a30410"
+      "blob": "ed6745f19734d9d1986c982638fd37fdd71f7b9d",
+      "bytes": 97471,
+      "sha256": "7c1699f379fe211e8cf6ae78aa67c90cbbcaeb7709dfb2fd5a9f25078e26de31"
     },
     {
       "path": "denovo/packages/sim/src/index.ts",
       "mode": "100644",
-      "blob": "39a524c97ed5ac4b51db76ead58150a6c7b17065",
-      "bytes": 39441,
-      "sha256": "383ec8b24c490975b8e67b23e2817760c6c56fb7a50bf63850e222cd3153f09a"
+      "blob": "c6ec2748770f2be61d4750e4a109f87e8ea50f11",
+      "bytes": 39640,
+      "sha256": "bb45382d773383123671518a3c6e3a23da3b2a7c08782c9aa053a30d3618aedf"
     },
     {
       "path": "denovo/packages/sim/test/business-impact.test.ts",
@@ -7564,8 +7564,8 @@
     "ciCheck": null,
     "nextAction": "B2b (the launch in steps) is being built from s35-brief-B2b.md; a fresh reviewer reads B2a's withdrawal in a side copy; the owner is asked about the five kinds of order that cannot be restored"
   },
-  "parent": "00d4f67bcd3c090c0885fc81d7ba8425e1e0ba4f",
+  "parent": "88f2b4a6d52e612f009c3f9f3b51b969735976c2",
   "event": "save",
-  "nonce": "42691d12-63c6-4417-ba83-3d3c7328bd9e",
-  "recordedAt": "2026-12-26T11:00:23.301Z"
+  "nonce": "1f210c58-a17f-4b3d-9fa6-ab52f7a645a8",
+  "recordedAt": "2026-12-26T11:04:39.347Z"
 }
