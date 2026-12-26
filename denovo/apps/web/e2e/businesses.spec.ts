@@ -33,7 +33,7 @@ test('walks the section by keyboard, and lists every line of business with what 
 test('leads from a product that opens with a business to its line in the catalog', async ({ page }) => {
   await existingBank(page);
   await rail(page, 'Lending').click();
-  await page.getByRole('link', { name: 'Mortgage warehouse lending', exact: true }).press('Enter');
+  await page.getByRole('link', { name: 'Mortgage warehouse', exact: true }).press('Enter');
   await expect(page).toHaveTitle(/^Catalog, Businesses/);
   const asked = page.getByRole('rowheader', { name: new RegExp(`^${lines['warehouse_lending']?.name}`) });
   await expect(asked).toBeFocused();

@@ -1,7 +1,7 @@
 import { bankConfig, bidFor, withService, withTerm } from '@denovo/config';
 import type { Engine, EngineAssets, GameState, UnderwritingView } from '@denovo/sim';
 import { bench, company as muniDealerCompany, terms as muniDealer } from '../../../packages/sim/bin/capital-markets';
-import { terms as communityDesk } from '../../../packages/sim/bin/community';
+import { ask, bench as communityBench, takes, terms as communityDesk } from '../../../packages/sim/bin/community';
 import { companyBench, lineOf, need } from '../../../packages/sim/bin/company-lines';
 import { paper } from '../../../packages/sim/bin/data-services';
 import { bankBench } from '../../../packages/sim/bin/investment-bank';
@@ -324,6 +324,14 @@ export const BUSINESS_GAMES = {
     }
     enter(b, s, ['achOrigin', 'build'], ['sweep', 'build']);
     b.play(s, 4);
+    return { engine: b.engine, game: s };
+  },
+  /** A bank whose community development desk has lent to a fund, paid out in parts, and keeps a deposit with a community development bank. */
+  lendingToFunds: (assets) => {
+    const b = communityBench(bankConfig, true, assets);
+    const s = b.working();
+    b.sign(s, b.order(s, takes(...ask(s, [{ amount: 100_000_000, draws: 4, months: 60 }, { kind: 'deposit', amount: 50_000_000, months: 24 }]))));
+    b.play(s, 2);
     return { engine: b.engine, game: s };
   },
 } satisfies Record<string, (assets: EngineAssets) => Played>;

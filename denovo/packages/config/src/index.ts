@@ -110,6 +110,7 @@ export { SPONSOR_FIGURES, sponsorUi, sponsorUiFrom, sponsorUiSchema, type Sponso
 export { ADVANCE_FIGURES, GUARANTEED_FIGURES, GUARANTEED_LOANS, GUARANTEED_TOPICS, lendingUi, lendingUiFrom, MORTGAGE_FIGURES, MORTGAGE_LOANS, MORTGAGE_TOPICS, RIGHTS_FIGURES, SERVICED_LOANS, SERVICING_FIGURES, SERVICING_TOPICS, SOLD_FIGURES, type LendingUi } from './families/lending-ui';
 export { FILE_ACTS, FILES_FIGURES, filesUi, filesUiFrom, filesUiSchema, type FilesUi } from './families/files-ui';
 export { businessHealthUi, businessHealthUiSchema, type BusinessHealthUi } from './business-health-ui';
+export { lineProductsUi, lineProductsUiFrom, lineProductsUiSchema, type LineProductsUi } from './line-products-ui';
 export { bidFor, declineProgram, renewAgreement, renewProgram, RENEWALS, type AgreementOrder, type ProgramOrder, type ProgramTerms } from './partner-orders';
 export { businessCatalogUi, businessCatalogUiFrom, businessCatalogUiSchema, type BusinessCatalogUi, type SizeAdvice } from './business-catalog-ui';
 export { companyKey, companyName, launchTerms, launchTermsSchema, type LaunchTermsConfig } from './launch-terms';

@@ -108,6 +108,8 @@ describe('a step of the trees in full', () => {
       for (const stop of stopsOfStep(step.missing)) expect([stop.mend, stop.to, stop.final]).toEqual([null, null, true]);
     }
     expect(text).not.toMatch(/Not yet|Not there yet|first|mended/);
+    // The bank never had a lockbox: it cost nothing to start, and nothing a month.
+    expect(text).not.toMatch(/cost to start|To start it|Each month|What it takes/);
     expect(text).toContain('Closed to the bank for good');
     plain(text);
     expect(standsShort(lockbox)).toContain('(closed for good)');

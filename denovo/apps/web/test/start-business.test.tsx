@@ -175,9 +175,10 @@ describe('what the launch page says of a line that cannot be proposed', () => {
       expect(text).not.toContain('mended first');
       return text;
     };
-    expect(says({ effective: 1 })).toMatch(/^The bank has this business .* Go to the page of /);
+    // Approved and not yet set up, it is a proposal still.
+    expect(says({ effective: 1 })).toMatch(/^The bank has proposed this business It is allowed to work, and waits for the payment .* Go to the page of /);
     expect(says({ status: 'queued' })).toMatch(/^The proposal is signed .* Go to the page of /);
-    expect(says({ status: 'review' })).toMatch(/^The bank has this business .* Go to the page of /);
+    expect(says({ status: 'review' })).toMatch(/^The bank has proposed this business .* Go to the page of /);
     const refused = says({ status: 'refused', reviews: [REVIEW] });
     expect(refused).toMatch(/^Not open to the bank Closed to the bank until [A-Z][a-z]+ 20\d\d\. /);
     expect(refused).toMatch(/turned it down in [A-Z][a-z]+ 20\d\d\./);

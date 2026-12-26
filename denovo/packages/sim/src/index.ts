@@ -431,7 +431,7 @@ export { LATE, LATE_SLOTS, lateIn } from './kernels/loan-grid';
 export { createReplayBook, replayMonth, type ReplayBook, type ReplaySetup } from './credit/replay';
 export { addLifetimeLosses, createAllowanceForecast, createAllowanceWork, ordinaryForecast, readForecast, type AllowanceForecast, type AllowanceWork, type LoanLives } from './credit/allowance';
 export { bankConcentration, createConditionsWork, playerConditions, type ConditionsWork } from './game/credit';
-export { creditQualityView, vintagesView, type CreditDriverView, type CreditProductView, type CreditQualityView, type PastDueView, type TierView, type VintageProductView, type VintageView, type VintagesView } from './game/credit-views';
+export { creditQualityView, vintagesView, type CreditCommunityView, type CreditDriverView, type CreditProductView, type CreditQualityView, type PastDueView, type TierView, type VintageProductView, type VintageView, type VintagesView } from './game/credit-views';
 export { allowanceBasis } from './game/credit';
 export { lendingView, type LendingProductView, type LendingView, type LoanReturnView, type LoanTermView } from './game/lending-views';
 export { commissionOn, countyWageIndex, createStaffState, openStaffMonth, staffVolumes, type StaffAdded, depositAccountCount, familiesLentIn, functionPay, januaryRaise, lendingCapacityOf, requiredLenders, requiredStaff, rolePay, staffStateProblem, staffView, type StaffState, type StaffView, type StaffVolumes } from './game/staffing';

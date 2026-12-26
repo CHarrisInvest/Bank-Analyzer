@@ -10,7 +10,7 @@ import styles from './Businesses.module.css';
 import { ALL, NO_FILTERS, ownerText, shownLines, standingIn, type Filters } from './catalog-words';
 import { LineDetail } from './LineDetail';
 import { rowId, useAsked, useChosen, useFromTop, useRowHeading } from './use-chosen';
-import { catalogPath, lineName, pageLink, stageOf, type Business, type BusinessesView, type Line } from './words';
+import { catalogPath, isForming, lineName, pageLink, stageOf, type Business, type BusinessesView, type Line } from './words';
 
 const { families, lines, owners } = businessesUi;
 
@@ -34,7 +34,7 @@ function Row({ line, state, own, chosen, asked, onChoose }: RowProps) {
         <span className={styles.what}>{lines[line.id]?.what}</span>
       </th>
       <td className={table.prose}>{ownerText(line)}</td>
-      <td className={table.prose}>{own ? 'Entered' : state?.open ? 'Yes' : 'No'}</td>
+      <td className={table.prose}>{own ? (isForming(own) ? 'Proposed' : 'Entered') : state?.open ? 'Yes' : 'No'}</td>
       <td className={table.prose}>
         {own ? (
           <a className={styles.link} href={pageLink(own.id)}>

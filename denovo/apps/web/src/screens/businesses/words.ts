@@ -45,8 +45,10 @@ export const lineOfProduct = (product: string): string | null => words.products[
 
 /** Whether it is a proposal to buy a business, which is never completed in this game: the bank owns nothing of it, whatever it has approved. */
 export const isPurchase = (c: Business): boolean => c.terms.route.mode === 'buy';
-/** Whether the bank has a business in its line, or no more than proposed to buy one. */
-export const hasText = (c: Business): string => (isPurchase(c) ? words.purchase.has : 'The bank has this business');
+/** Whether it is no more than a proposal yet, approved or not: nothing of it is set up. */
+export const isForming = (c: Business): boolean => ['queued', 'review', 'building', 'expired', 'marketplace'].includes(c.status) || (c.status === 'effective' && !c.standing.opened);
+/** Whether the bank has a business in its line, is closing one, or has no more than proposed to start or to buy one. */
+export const hasText = (c: Business): string => (isPurchase(c) ? words.purchase.has : isForming(c) ? 'The bank has proposed this business' : c.status === 'runoff' ? 'The bank is closing this business' : 'The bank has this business');
 /** Where a business stands, in a word and in a sentence. */
 export function stageOf(c: Business): { readonly name: string; readonly says: string } {
   if (c.status === 'runoff' && c.standing.finished) return words.finished;

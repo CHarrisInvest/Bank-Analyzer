@@ -62,6 +62,9 @@ export function costText(step: AddonStep): string {
   if (step.cost) return spanText(step.cost, dollars);
   return step.kind === 'signed' || step.kind === 'either' ? 'Nothing beyond its agreement' : 'Nothing by itself';
 }
+/** What its cost is called: past for a step the bank has or is closing, to come for one ahead or on its way; none for one it does from its first day, never took up or can no longer. */
+export const costLabel = (step: AddonStep): string | null =>
+  step.kind === 'held' || step.gone || step.state === 'leftOut' || step.state === 'passed' ? null : step.state === 'atWork' || step.state === 'stopped' ? 'It cost to start' : 'To start it';
 /** Months: "5 to 8 months", counted from its signing or from the opening of what it is part of. */
 export function timeText(step: AddonStep): string {
   if (step.kind === 'earned') return 'As the bank’s record grows';

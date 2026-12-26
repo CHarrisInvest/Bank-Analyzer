@@ -1191,7 +1191,7 @@ export const SATISFACTION_DRIVER_NAMES: Readonly<Record<string, { readonly name:
 /** Where a score stands against the thresholds the player is told of. */
 export const SATISFACTION_BAND_TEXT: Readonly<Record<string, string>> = { atEase: 'Above the thresholds.', low: 'Under the low threshold: customers are leaving faster.', flight: 'Under the flight threshold: customers are leaving in numbers.' };
 /** What a customer holds. */
-export const HOLDING_NAMES: Readonly<Record<string, string>> = { checking: 'Checking', savings: 'Savings', certificates: 'Certificates', residential: 'Home loans', consumer: 'Consumer loans', commercial: 'Business loans', cre: 'Commercial real estate', ag: 'Farm loans', specialty: 'Specialty loans', agentCard: 'Agent cards' };
+export const HOLDING_NAMES: Readonly<Record<string, string>> = { checking: 'Checking', savings: 'Savings', certificates: 'Certificates', residential: 'Home loans', consumer: 'Consumer loans', commercial: 'Business loans', cre: 'Commercial real estate', ag: 'Farm loans', specialty: 'Specialty loans', agentCard: 'Credit cards' };
 /** Each kind of operational incident (13 §9, appendix B §13). */
 export const INCIDENT_NAMES: Readonly<Record<string, string>> = { cyber: 'Cyber incident', outage: 'Outage of a platform', fraud: 'Fraud on accounts and cards', wireFraud: 'Wire fraud', lawsuit: 'Lawsuit', reputation: 'Reputation event', keyPerson: 'A team of lenders leaving' };
 /** What may be done with an office open (05 §9, 13 §7). */

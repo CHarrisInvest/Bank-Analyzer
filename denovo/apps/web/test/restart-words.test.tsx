@@ -144,6 +144,9 @@ describe('a line the bank’s past closes to it', () => {
     expect(service).toContain('Treasury management, which the bank has closed for good. It can never be started again.');
     expect(service).toContain('Closed to the bank for good.');
     expect(service).not.toMatch(/mended|Start that line first|Go to/);
+    // What else it would wait for is no matter any more.
+    const payables = drawn({ held: null, bars: ['Requires active ownCards', 'Closed for good treasury'] });
+    expect(payables).toBe(service);
   });
   it('held by another business, it leads there; and what is to be mended beside it stays listed', () => {
     const text = drawn({ held: held('atWork'), bars: ['The bank already has this business.', 'formal'] });
