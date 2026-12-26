@@ -241,6 +241,13 @@ export function capacity(t: ServiceTemplate, team: Team, ramp: number, productiv
   );
 }
 
+/** Whether an outside company brings the people, so that the bank hires none. */
+export const isOutsourced = (b: BusinessCase, d: Pick<Desk, 'brokerage'>) =>
+  b.terms.route.mode === 'partner' && b.terms.merchant?.model !== 'iso' && !b.terms.platform && !b.terms.ndfi && !b.terms.abl && !b.terms.warehouse && !b.terms.correspondent && !b.terms.trust && !d.brokerage;
+/** Whether what the last month left, or the bank's own standing, has a department head take nobody new. */
+export const isStressed = (s: GameState, b: BusinessCase, last: ServiceClose | undefined) =>
+  !!last?.merchant?.finding || !!last?.agency?.complaints || !!last?.wealth?.attrition || !!(b.terms.trust && last?.trust?.attrition) || !!(last?.queue ?? 0) || !s.bank.capital?.wellCapitalized || !!s.enforcement.held;
+
 export function plan(
   c: Catalog,
   markets: EngineParts['markets'],
@@ -259,11 +266,11 @@ export function plan(
   const last = d.history.at(-1);
   const opening = last?.stock ?? 0,
     backlog = last?.queue ?? 0;
-  const outsourced = partner && b.terms.merchant?.model!=="iso"&& !b.terms.platform&&!b.terms.ndfi&&!b.terms.abl&&!b.terms.warehouse&&!b.terms.correspondent && !b.terms.trust && !d.brokerage;
+  const outsourced = isOutsourced(b, d);
   const minimum = outsourced ? 0 : Math.max(t.minimum, 'producers' in route ? route.producers : 0);
   const running = !!last?.merchant?.outstanding||!!last?.program?.due||!!last?.program?.book.programs.length||!!last?.ndfi?.stock || !!last?.abl?.stock || !!last?.warehouse?.stock || !!last?.interbank?.outstanding || !!last?.issuing?.outstanding || b.status !== 'runoff' || opening > 0 || backlog > 0;
   const authority = b.status === 'effective' && !b.pending;
-  const stressed = !!last?.merchant?.finding||!!last?.agency?.complaints || !!last?.wealth?.attrition || !!(b.terms.trust&&last?.trust?.attrition)||!!backlog || !s.bank.capital?.wellCapitalized || !!s.enforcement.held;
+  const stressed = isStressed(s, b, last);
   const delegated = p.mode === 'delegated';
   const price = p.pricing;
   const growth = authority && (!delegated || !stressed) ? p.growth : 0;

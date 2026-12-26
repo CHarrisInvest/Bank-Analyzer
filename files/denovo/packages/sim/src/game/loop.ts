@@ -38,6 +38,7 @@ import { refused } from '../businesses/refusals';
 import { businessView, projectedBusinesses } from '../businesses/selectors';
 import { submitBusiness } from '../businesses/lifecycle';
 import { profile } from '../businesses/powers';
+import { changeTerms, deskTerms, lineResults, ordersOpen, type DeskTerms, type LineResult, type OrdersOpen, type TermsChange, type TermsPlan } from '../businesses/desk-terms';
 import { launchReview, lineCatalog, type LaunchReview, type LineCatalog } from '../businesses/line-catalog';
 import { lineStudies, type WayStudy } from '../businesses/line-studies';
 import { launchProposal, type LaunchProposal } from '../businesses/proposed-terms';
@@ -71,7 +72,7 @@ import { submitBoard } from '../governance/consent';
  */
 import { releaseBenefit, reportingMonth, type ReportingMonth } from './reporting';
 import type { OfficeKind } from '@denovo/config';
-import { type PolicySignals } from '../agents/assemble';
+import { fundingRatio, stepAutomation, type PolicySignals } from '../agents/assemble';
 import { policySignals } from './policy';
 import { cashBalance, checkBank } from '../bank/bank';
 import { statements, type ReportRequest } from '../corporate/reporting';
@@ -419,6 +420,14 @@ export interface Engine {
   launchReview(state: GameState, terms: BusinessTerms): LaunchReview;
   /** What an approved business still waits for to open: the first capital of a company, then the payment that sets it up; null where it waits for neither. */
   openingMoney(state: GameState, id: number): OpeningMoney | null;
+  /** Which orders are open to a business now, whatever it stands at, and why each of the rest is not: every one tried on a copy. */
+  ordersOpen(state: GameState, id: number): OrdersOpen | null;
+  /** The terms every business works on: as the player set them, what is in force, who decides, and why any cannot be changed now. */
+  deskTerms(state: GameState): readonly DeskTerms[];
+  /** One change of terms made to several businesses: the one patch of it, what each would have, and what it cannot take and why. Nothing is signed. */
+  changeTerms(state: GameState, ids: readonly number[], change: TermsChange): TermsPlan;
+  /** What each line of business the bank has, or has had, earned after tax in every month of the last year. Cents. */
+  lineResults(state: GameState): readonly LineResult[];
   previewService(state: GameState, service: NonNullable<DecisionPatch['service']>, request?: ForecastRequest): {
     result: ValidationResult; baseline: Forecast | null; forecast: Forecast | null;
   };
@@ -815,6 +824,8 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     }
     return why;
   }
+  /** Whether the rule for staffing would have the bank's functions, and the desks it runs, lean in the coming month: stepped as the month will step it. */
+  const runsLean = (state: GameState) => stepAutomation(catalog, state.settings, state.automation, fundingRatio(catalog, state.bank), policySignals(catalog, calendar, regional, franchise, state, state.meta.monthIndex)).staffingLean === 1;
   const refusedFor = (reason: string | null) => (reason === null ? null : refused('entityOrders', reason));
   /** The business plan the regulator approves with the charter (10 §5): the projection on the consensus of the bank as it opens, quarter by quarter. */
   function approvePlan(state: GameState, onApproval?: (path: ForecastOutcome) => void) {
@@ -1063,6 +1074,12 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     launchProposal: (state, line, mode) => launchProposal(catalog, state, profile(catalog, line), mode),
     launchReview: (state, terms) => launchReview(catalog, regional, state, terms),
     openingMoney: (state, id) => openingMoney(catalog, regional, state, id),
+    ordersOpen(state, id) { return ordersOpen(catalog, state, id, (patch) => this.submitDecisions({ ...state }, patch)); },
+    deskTerms(state) { return deskTerms(catalog, state, () => runsLean(state)); },
+    changeTerms(state, ids, change) {
+      return changeTerms(catalog, state, ids, change, () => runsLean(state), (patch) => this.submitDecisions({ ...state }, patch));
+    },
+    lineResults: (state) => lineResults(parts, state),
     previewAgencyTransfer(state,agencyTransfer,request={months:config.game.budgets.forecastMonths}){
       const copy={...state};
       const result=this.submitDecisions(copy,{agencyTransfer});

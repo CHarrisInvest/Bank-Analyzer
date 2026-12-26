@@ -106,7 +106,7 @@ function nextDate(state: GameState, c: BusinessCase): NextDate | null {
 }
 
 /** The business whose desk an add-on is part of: an add-on of an add-on works on the first one's. */
-function hostOf(catalog: Catalog, state: GameState, c: BusinessCase): BusinessCase | undefined {
+export function hostOf(catalog: Catalog, state: GameState, c: BusinessCase): BusinessCase | undefined {
   const { addonOf } = profile(catalog, c.terms.line);
   const host = addonOf ? state.businesses.cases.findLast((other) => other.terms.line === addonOf && other.effective !== null) : undefined;
   return host && (hostOf(catalog, state, host) ?? host);
