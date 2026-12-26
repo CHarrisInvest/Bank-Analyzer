@@ -252,8 +252,23 @@ export const BUSINESS_GAMES = {
     }
     return { engine: b.engine, game: s };
   },
+  /** A group with clients: the bank's treasury management with payments and sweeps at work, and a merchant company of the bank's and one of the holding company's. */
+  served: (assets) => {
+    const b = companyBench(bankConfig, true, assets);
+    const s = b.opening();
+    enter(b, s, ['treasury', 'build']);
+    for (const id of b.authorize(s, lineOf('merchantSub'), lineOf('merchantCompany'))) {
+      b.form(s, id);
+      b.open(s, id);
+    }
+    enter(b, s, ['achOrigin', 'build'], ['sweep', 'build']);
+    b.play(s, 4);
+    return { engine: b.engine, game: s };
+  },
 } satisfies Record<string, (assets: EngineAssets) => Played>;
 export type BusinessGame = keyof typeof BUSINESS_GAMES;
+/** Those played on data whose counties have clients for the businesses that serve them for a fee (`marketAssets(true)`): a save opens on the data it was made with alone. */
+export const WITH_CLIENTS: ReadonlySet<BusinessGame> = new Set<BusinessGame>(['served']);
 export interface Played {
   readonly engine: Engine;
   readonly game: GameState;
@@ -302,9 +317,9 @@ function stopped(assets: EngineAssets) {
   return { b, s, closings };
 }
 
-/** The data the browser tests serve with `{ markets: true }`, as the engine takes it. */
-export async function marketAssets(): Promise<EngineAssets> {
-  const files = buildMarketFixtureData();
+/** The data the browser tests serve with `{ markets: true }`, as the engine takes it; and with `{ clients: true }` beside that. */
+export async function marketAssets(clients = false): Promise<EngineAssets> {
+  const files = buildMarketFixtureData(clients);
   const data = await loadGameData((path) => {
     const file = files.get(path);
     if (!file) throw new Error(path);

@@ -22,7 +22,7 @@ export function behindText(f: FileRow, now: MonthRef): string {
   if (f.loans) return f.loans.count === 0 && f.collateral === 0 ? 'No home loans now' : `${short(f.collateral)} of home loans${f.loans.count > 0 ? `, the oldest held ${String(f.loans.days)} days` : ''}`;
   return `${short(f.collateral)} of bills and goods${f.audited === null ? '' : `, looked at in ${monthNameAt(now, f.audited)}`}`;
 }
-export const actName = ({ act, sum }: Pick<OpenOrder, 'act' | 'sum'>): string => words.acts[act].name.replace('{sum}', sum === null ? '' : exact(sum));
+export const actName = ({ act, sum }: Pick<OpenOrder, 'act' | 'sum'>, { claim }: Pick<FileRow, 'claim'>): string => words.acts[act].name.replace('{sum}', sum === null ? '' : exact(sum)).replace('{owed}', exact(claim));
 
 /** The orders drafted, by borrower: one each, or none. */
 export type Draft = Readonly<Record<number, FileAct>>;
@@ -41,11 +41,12 @@ export function filesOrder(id: number, pool: FilesPool, policy: object, draft: D
   const notices = chosen(draft, files).map((one) => one.notice);
   return notices.length === 0 ? null : { service: { lines: [{ id, policy, [pool]: { notices } }] } };
 }
+const brings = (orders: readonly OpenOrder[]) => orders.reduce((sum, one) => sum + (one.sum ?? 0), 0);
 /** What is drafted, in a sentence: "2 to renew, $40,000 to be repaid." */
 export function planText(draft: Draft, files: readonly FileRow[]): string {
   const orders = chosen(draft, files), parts = actsOpen(files).flatMap((act) => {
     const mine = orders.filter((one) => one.act === act);
-    return mine.length === 0 ? [] : [words.acts[act].plan.replace('{count}', String(mine.length)).replace('{sum}', exact(mine.reduce((sum, one) => sum + (one.sum ?? 0), 0)))];
+    return mine.length === 0 ? [] : [words.acts[act].plan.replace('{count}', String(mine.length)).replace('{sum}', exact(brings(mine))).replace('{lost}', exact(files.reduce((sum, f) => sum + (draft[f.id] === act ? f.claim : 0), 0) - brings(mine)))];
   });
   return parts.length === 0 ? 'Nothing is ordered yet.' : `${parts.join(', ')}.`;
 }
@@ -55,12 +56,12 @@ export const filesCosts = (m: FilesMonth): number => m.payroll + m.payout + m.ru
 export function filesRows(months: readonly FilesMonth[], pool: FilesPool): FamilyFigure[] {
   const now = months.at(-1);
   if (!now) return [];
-  const { row, money, standing, ratio } = rowsOf(figures, months), add = (rows: readonly FilesMonth[], f: (m: FilesMonth) => number) => rows.reduce((sum, m) => sum + f(m), 0);
+  const { money, standing, ratio } = rowsOf(figures, months);
   return [
     standing('customers', (m) => m.customers, count, `${count(now.won)} won, ${count(now.lost)} lost and ${count(now.renewed)} renewed in the month.`),
     standing('drawn', (m) => m.drawn, short, now.drawn + now.unused > 0 ? `${share(now.drawn / (now.drawn + now.unused))} of what is promised.` : undefined), standing('unused', (m) => m.unused, short),
     standing('headroom', (m) => Math.max(0, m.carried + m.short - m.drawn), short, `The collateral carries ${short(now.carried)}.`), standing('short', (m) => m.short, short), ratio('late', (m) => m.late, (m) => m.drawn, 'Nothing drawn', (value) => share(value, 1)),
-    row('turnover', (rows) => `${short(add(rows, (m) => m.draws))} and ${short(add(rows, (m) => m.repaid))}`), ...(pool === 'ndfi' ? [money('calls', (m) => m.collected, `${short(now.called)} more was called in the month.`)] : []),
+    money('draws', (m) => m.draws), money('repaid', (m) => m.repaid), ...(pool === 'ndfi' ? [money('calls', (m) => m.collected, `${short(now.called)} more was called in the month.`)] : []),
     money('interest', (m) => m.interest), money('fees', (m) => m.earned, now.partner > 0 ? `An outside company keeps ${short(now.partner)} of the fees paid in the month.` : undefined), money('people', (m) => -(m.payroll + m.payout)), ...(pool === 'warehouse' ? [] : [money('audits', (m) => -m.audits)]), money('running', (m) => -(m.running - m.audits)),
     money('losses', (m) => -m.provision, `${short(now.written)} written off and ${short(now.recovered)} recovered in the month.`), money('result', (m) => filesIncome(m) - filesCosts(m), undefined, true),
   ];

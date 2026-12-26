@@ -41,7 +41,7 @@
     "repay": { "name": "Have {sum} repaid", "all": "Have every shortfall repaid", "plan": "{sum} to be repaid" },
     "audit": { "name": "Look at its books", "all": "Look at every borrower’s books", "plan": "{count} to be looked at" },
     "call": { "name": "Call {sum} from its investors", "all": "Call on every fund’s investors", "plan": "{sum} to be called from investors" },
-    "sell": { "name": "Sell what it left for {sum}", "all": "Sell what every failed borrower left", "plan": "{sum} to come from sales" },
+    "sell": { "name": "Sell what it left for {sum}, of {owed} owed", "all": "Sell what every failed borrower left", "plan": "{sum} to come from sales, with {lost} lost for good" },
     "release": { "name": "Release a draw of {sum}", "all": "Release every draw of failed borrowers", "plan": "{sum} of draws to be released" }
   },
   "orders": {
@@ -56,7 +56,7 @@
     "repay": { "label": "Having a shortfall repaid", "what": "A demand that a borrower repay what is drawn over what its collateral carries.", "affects": ["What may be lost", "Cash", "Whether the desk takes new borrowers by its rule"], "risks": "Interest on what is repaid ends. What a fund’s investors were called on for already is not asked for again. The shortfall can come back while business is bad.", "peers": "Banks do not report such demands, so no figure of theirs is shown." },
     "audit": { "label": "Looking at a borrower’s books", "what": "A visit to a borrower to count its bills and goods, before the next one is due.", "affects": ["What the desk costs"], "risks": "It costs {cents:abl.audit} at opening prices. The next regular visit then comes later.", "peers": "Banks do not report such visits, so no figure of theirs is shown." },
     "call": { "label": "Calling on investors", "what": "A demand that a fund’s investors pay in what the fund has drawn, before the usual time.", "affects": ["Cash", "What may be lost", "Interest earned"], "risks": "They pay in the month after. What they have paid no longer stands behind the line, so the fund can borrow less from then on.", "peers": "Banks do not report such calls, so no figure of theirs is shown." },
-    "sell": { "label": "Selling what a failed borrower left", "what": "The sale of the collateral of a borrower that failed, which closes its line.", "affects": ["Losses, of which a part comes back", "Whether the business can finish closing"], "risks": "It is made out at what such loans usually bring, and brings less where the collateral is worth less. It can be done once.", "peers": "Banks report what they recover as one sum for each kind of loan, so no figure of theirs is shown here." },
+    "sell": { "label": "Selling what a failed borrower left", "what": "The sale of the collateral of a borrower that failed, which closes its line.", "affects": ["Losses, of which a part comes back", "Whether the business can finish closing"], "risks": "It is made out at what such loans usually bring, never at more, and brings less where the collateral is worth less. The rest of what was owed is lost for good. It can be done once.", "peers": "Banks report what they recover as one sum for each kind of loan, so no figure of theirs is shown here." },
     "release": { "label": "Releasing a draw", "what": "The end of a draw that a borrower had asked for and was not paid before it failed.", "affects": ["Cash that is kept back", "Whether the business can finish closing"], "risks": "What the borrower owed already is not changed by this.", "peers": "Banks do not report this, so no figure of theirs is shown." },
     "handover": { "label": "Handing the service over", "what": "An order that has another bank deal with the borrowers of a closing business.", "affects": ["The work left for this bank"], "risks": "It brings nothing in. The loans stay here and may still be lost. It can be done once.", "peers": "Banks do not publish what they agree on this, so no figure of theirs is shown." }
   },
@@ -67,7 +67,8 @@
     "headroom": { "name": "Room under the collateral", "how": "What the collateral carries, less what is drawn on it." },
     "short": { "name": "Drawn over the collateral", "how": "What borrowers owe beyond what their collateral carries." },
     "late": { "name": "Behind", "how": "Drawn by borrowers who are behind on their payments." },
-    "turnover": { "name": "Drawn and repaid in the month", "how": "New draws, and what was repaid." },
+    "draws": { "name": "New draws", "how": "Lent in the month." },
+    "repaid": { "name": "Repaid", "how": "What borrowers, and investors for them, paid back." },
     "calls": { "name": "Paid in by investors", "how": "What investors of the funds paid on calls made earlier." },
     "interest": { "name": "Interest", "how": "On what is drawn." },
     "fees": { "name": "Fees", "how": "For opening and renewing lines or for draws, as they are earned." },

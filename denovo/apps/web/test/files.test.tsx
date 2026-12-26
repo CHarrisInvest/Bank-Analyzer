@@ -28,12 +28,17 @@ it('explain every control', () => {
 describe.each(['ndfi', 'abl', 'warehouse'] as const)('the page of a desk that lends against collateral: %s', (pool) => {
   it('reads in plain words from its opening until it winds down, and signs what it drafts', () => {
     const { engine, opening, play, sign } = DESKS[pool], s = opening(), stands = new Set<string>();
+    let sales = 0;
     for (let month = 0; month < 42; month++) {
       const view = viewOf(pool, s), { files } = view, text = textOf(renderToStaticMarkup(<><Files files={files} now={now(s)} /><FilesLimits view={view} now={now(s)} /></>));
       plain(text);
       for (const [key, words] of Object.entries(filesUi.stands)) if (text.includes(words.replace(' in {month}', ' in '))) stands.add(key);
       for (const row of filesRows(view.months, pool)) plain([row.name, row.last, row.year, row.how, row.from ?? ''].join(' '));
-      for (const f of files) for (const one of f.acts) plain(actName(one));
+      for (const f of files) for (const one of f.acts) {
+        plain(actName(one, f));
+        // A sale is told with what is lost by it before it is signed.
+        if (one.act === 'sell') { sales++; expect(need(one.sum)).toBeLessThan(f.claim); expect(planText({ [f.id]: 'sell' }, files)).toMatch(/ to come from sales, with \$[\d,]+ lost for good\.$/); }
+      }
       // The same order for all it is open to, for each kind there is: the last one stands where a borrower has several.
       const draft = actsOpen(files).reduce<Draft>((all, act) => setAll(all, files, act), {}), order = filesOrder(1, pool, view.policy, draft, files);
       plain(planText(draft, files));
@@ -50,6 +55,8 @@ describe.each(['ndfi', 'abl', 'warehouse'] as const)('the page of a desk that le
       play(s);
     }
     expect([...stands]).toEqual(expect.arrayContaining(['running', 'failed']));
+    // The home loans of a failed mortgage company are sold by the game itself.
+    expect(sales > 0).toBe(pool !== 'warehouse');
   });
 });
 

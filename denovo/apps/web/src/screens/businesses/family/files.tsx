@@ -56,7 +56,7 @@ function FilesForm({ view, onAct, onSigned }: { readonly view: FilesView; readon
                   <td className={table.num}>{short(f.drawn)}</td>
                   <td>
                     <Select
-                      aria-label={`Order for ${fileName(f).replace(/^./, (first) => first.toLowerCase())}`} value={draft[f.id] ?? NOTHING} options={[{ value: NOTHING, label: 'Nothing' }, ...f.acts.map((one) => ({ value: one.act, label: actName(one) }))]}
+                      aria-label={`Order for ${fileName(f).replace(/^./, (first) => first.toLowerCase())}`} value={draft[f.id] ?? NOTHING} options={[{ value: NOTHING, label: 'Nothing' }, ...f.acts.map((one) => ({ value: one.act, label: actName(one, f) }))]}
                       onValueChange={(value) => {
                         setDraft((was) => withOrder(was, f.id, value === NOTHING ? null : (value as FileAct)));
                         if (value !== NOTHING) onAct(value as FileAct);

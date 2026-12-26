@@ -95,6 +95,25 @@ describe('a borrower that failed', () => {
   });
 });
 
+describe('a desk that closes with a failed borrower', () => {
+  it.each(POOLS)('is done once what that borrower left is sold and its draw released, by the orders the page has: %s', (pool) => {
+    const s = at(pool, pool === 'abl' ? 18 : 8), { engine } = DESKS[pool], finished = (x: GameState) => need(engine.businesses(x).cases[0]).standing.finished;
+    order(pool, s, [{ id: need(viewOf(pool, s).files.find((f) => f.drawn > 0)).id, status: 'failed' }]);
+    DESKS[pool].sign(s, { business: { id: 1, month: s.meta.monthIndex, action: 'runoff' } });
+    DESKS[pool].play(s);
+    const left = engine.load(engine.save(s));
+    for (let month = 0; !finished(s); month++) {
+      if (month > 50) throw new Error('it never closed');
+      const settling = [...act(viewOf(pool, s), 'sell'), ...act(viewOf(pool, s), 'release')], once = settling.filter((one, i) => settling.findIndex((other) => other.id === one.id) === i);
+      if (once.length > 0) order(pool, s, once.map((one) => one.notice)); else DESKS[pool].play(s);
+    }
+    // Without them it stands open for good, and the page still has the order; a mortgage company's home loans the game sells itself.
+    DESKS[pool].play(left, 50);
+    expect(finished(left)).toBe(pool === 'warehouse');
+    if (pool !== 'warehouse') expect(act(viewOf(pool, left), 'sell').length + act(viewOf(pool, left), 'release').length).toBeGreaterThan(0);
+  });
+});
+
 describe('a borrower that has drawn more than its collateral carries', () => {
   it('repays the shortfall when it is asked to', () => {
     const s = at('abl', 18), { id } = need(viewOf('abl', s).files.find((f) => f.drawn > 0));

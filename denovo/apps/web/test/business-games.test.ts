@@ -3,17 +3,18 @@ import { createEngine, type DecisionPatch, type EngineAssets, type GameState } f
 import { beforeAll, describe, expect, it } from 'vitest';
 import { createForecastHost, createHost } from '../src/engine/host';
 import { refusalText } from '../src/labels';
-import { BUSINESS_GAMES, marketAssets, type BusinessGame, type Played } from './business-games';
+import { BUSINESS_GAMES, marketAssets, WITH_CLIENTS, type BusinessGame, type Played } from './business-games';
 
-let assets: EngineAssets;
+let assets: EngineAssets, clientAssets: EngineAssets;
+const assetsOf = (name: BusinessGame) => (WITH_CLIENTS.has(name) ? clientAssets : assets);
 const played = new Map<BusinessGame, Played>();
 const need = <T>(value: T | null | undefined): T => {
   if (value === null || value === undefined) throw new Error('missing');
   return value;
 };
 beforeAll(async () => {
-  assets = await marketAssets();
-  for (const name of Object.keys(BUSINESS_GAMES) as BusinessGame[]) played.set(name, BUSINESS_GAMES[name](assets));
+  [assets, clientAssets] = await Promise.all([marketAssets(), marketAssets(true)]);
+  for (const name of Object.keys(BUSINESS_GAMES) as BusinessGame[]) played.set(name, BUSINESS_GAMES[name](assetsOf(name)));
 }, 120_000);
 const saved = (name: BusinessGame): Uint8Array => {
   const { engine, game } = need(played.get(name));
@@ -40,10 +41,11 @@ describe('the games the browser tests open with businesses in them', () => {
     ['issuing', ['agentCards effective', 'ownCards effective']],
     ['clientBanks', ['correspondent_banking effective']],
     ['collateral', ['fund_finance effective', 'abl effective', 'warehouse_lending effective']],
+    ['served', ['treasury effective', 'merchantSub effective', 'merchantCompany effective', 'achOrigin effective', 'sweep effective']],
     ['payments', ['treasury effective', 'achOrigin effective', 'positivePay effective', 'remoteCapture effective', 'sweep building']],
     ['windingDown', ['swapOffice effective', 'settlement runoff', 'cdcCompany effective']],
   ])('stand where they should, and play on in an engine built as the app builds its own: %s', (name, stands) => {
-    const engine = createEngine(bankConfig, { checkInvariants: true, assets });
+    const engine = createEngine(bankConfig, { checkInvariants: true, assets: assetsOf(name) });
     const game = engine.load(saved(name));
     expect(where(game)).toEqual(stands);
     const standing = (line: string) => need(engine.businesses(game).cases.find((c) => c.terms.line === line)).standing;

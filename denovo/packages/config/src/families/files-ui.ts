@@ -7,7 +7,7 @@ import { parseConfig, versioned } from '../parse';
 const sentence = z.string().min(1);
 const keyed = <K extends string, T extends z.ZodType>(one: T, ...keys: readonly K[]) => z.strictObject(Object.fromEntries(keys.map((key) => [key, one])) as Record<K, T>);
 export const FILE_ACTS = ['renew', 'repay', 'audit', 'call', 'sell', 'release'] as const;
-export const FILES_FIGURES = ['customers', 'drawn', 'unused', 'headroom', 'short', 'late', 'turnover', 'calls', 'interest', 'fees', 'people', 'audits', 'running', 'losses', 'result'] as const;
+export const FILES_FIGURES = ['customers', 'drawn', 'unused', 'headroom', 'short', 'late', 'draws', 'repaid', 'calls', 'interest', 'fees', 'people', 'audits', 'running', 'losses', 'result'] as const;
 
 /** What the screens say of the three desks that lend against collateral (12 §4.3; Stage 35, E5). `{sum}`, `{count}` and `{month}` are the borrower's own. No save digests this file. */
 export const filesUiSchema = versioned(1, {
