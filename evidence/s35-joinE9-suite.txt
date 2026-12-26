@@ -1,0 +1,33 @@
+run 52005973674	completed	success
+plan=success:4s static (typecheck)=success:109s examples (1)=success:143s static (list)=success:542s examples (0)=success:134s chain (e2e2of4)=success:221s examples (2)=success:165s chain (e2e4of4)=success:223s chain (web-build)=success:37s chain (browser-list)=success:35s static (lint)=success:52s unit (5)=success:449s unit (3)=success:259s unit (2)=success:311s unit (6)=success:407s unit (4)=success:528s unit (1)=success:374s chain (e2e3of4)=success:182s unit (8)=success:346s chain (e2e1of4)=success:222s unit (7)=success:415s errors=skipped:-1s play=skipped:-1s summary=success:21s
+wall 580 s
+SUITE 79397cc947f2c4ec0e62ced24d67c1a8af7727f2 Stage 35, swaps and the mends of E7, E8, E12 joined
+TESTS 9507 in 457 files, passed 9507, failed 0 (0 expected), not run exactly once 0
+SLOWEST 43.1s ver signed it, in every order of signing: closed, with its price asked and money beside it | 27.6s r are refused for cause > of a group with companies at work, one approved and one proposed | 27.3s lone and beside its closing, its sale and its money: > an insurer and a processing company | 25.4s ery month of years of storms, goes on as it would have, and keeps no more than three years | 25.1s growth, a price asked for it, its closing, its first boxes, and the way overhead is shared | 23.5s  growing the same business: every save loads, and its first whole year is the first judged | 20.4s ned it: > one order of a batch of the group’s money, or all of it, and the books it opened
+JOB plan success
+JOB static success
+JOB unit success
+JOB examples success
+JOB play skipped
+JOB errors skipped
+JOB chain success
+TESTS browser 194 of 194, passed 194, each once: true
+RESULT PASS
+CHAINLINE e2e2of4 49 passed (3.2m)
+CHAIN e2e2of4 ok exit 0 191 s, 0 marked: pnpm e2e --shard=2/4 --reporter=list,json
+CHAINLINE e2e4of4 48 passed (3.3m)
+CHAIN e2e4of4 ok exit 0 199 s, 0 marked: pnpm e2e --shard=4/4 --reporter=list,json
+CHAIN web-build ok exit 0 4 s, 0 marked: pnpm web:build
+CHAINMARK browser-list clients.spec.ts:46:1 › merchant companies of the bank and of the holding company pass on card sales, and one hands its merchants over
+CHAINMARK browser-list sponsor.spec.ts:22:1 › bids for a program within what its company takes, spends on finding customers, ends a program and hands one over
+CHAIN browser-list ok exit 0 11 s, 2 marked: pnpm --filter @denovo/web exec playwright test --list --reporter=json
+CHAINLINE e2e3of4 48 passed (2.3m)
+CHAIN e2e3of4 ok exit 0 139 s, 0 marked: pnpm e2e --shard=3/4 --reporter=list,json
+CHAINLINE e2e1of4 49 passed (3.3m)
+CHAIN e2e1of4 ok exit 0 196 s, 0 marked: pnpm e2e --shard=1/4 --reporter=list,json
+ Post job cleanup.
+ [command]/usr/bin/git version
+ EXAMPLE wealth-example only empty rows {"zeroRows":0,"zeroKeys":0,"named":3}
+ EXAMPLE trust-example only empty rows {"zeroRows":0,"zeroKeys":0,"named":1}
+ EXAMPLE dealer-example only empty rows {"zeroRows":0,"zeroKeys":0,"named":1}
+ EXAMPLE community-example only empty rows {"zeroRows":0,"zeroKeys":0,"named":2}
