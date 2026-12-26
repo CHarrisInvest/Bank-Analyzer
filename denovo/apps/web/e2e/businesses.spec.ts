@@ -60,6 +60,7 @@ test('finds a line by family, owner and what is open, and tells one closed why a
   await page.keyboard.press('Enter');
   await expect(page.getByRole('option', { name: 'Every family', exact: true })).toBeFocused();
   await page.keyboard.type('Wealth');
+  await expect(page.getByRole('option', { name: 'Wealth management', exact: true })).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(count).toHaveText('4 of 60 lines');
   await catalog.getByRole('combobox', { name: 'Who may own it' }).focus();
