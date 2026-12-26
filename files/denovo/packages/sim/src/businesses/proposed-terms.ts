@@ -4,7 +4,7 @@
  * line on them, and the launch opens with them; whatever the player changes is checked where every launch is, by the schema
  * and by `submitBusiness`. Reads the game and changes nothing of it.
  */
-import { agencyConfig, companyKey, figureAt, launchTerms, servicesMarket, type AuthorityProfile, type BankConfig, type BusinessTerms } from '@denovo/config';
+import { agencyConfig, bankingLine, companyKey, figureAt, launchTerms, servicesMarket, type AuthorityProfile, type BankConfig, type BusinessTerms } from '@denovo/config';
 import type { Catalog } from '../bank/catalog';
 import type { GameState } from '../game/state';
 import { creditFiles } from './agency';
@@ -115,6 +115,8 @@ export function proposedTerms(c: Catalog, s: GameState, p: Pick<AuthorityProfile
   return { terms, lacks: terms.agency?.loans && !terms.agency.loans.length ? NO_LOAN : null };
 }
 
+/** The least the owner of a business must put in and keep there, by its license or its registration, beside the setup, cents. */
+export const leastCapital = (c: Catalog, terms: BusinessTerms): number => (terms.insurer ? c.config.insurer.license.surplus : terms.wealth?.dealer || terms.line === bankingLine ? c.config.dealer.minimum : 0);
 /** What the game proposes a company's owner puts into it to form it, cents: its setup, what its license asks for and its first months' costs. Nothing for a desk of the bank's own. */
 export const proposedCapital = (p: Pick<AuthorityProfile, 'id' | 'entity'>): number => (p.entity === 'bank' ? 0 : (launchTerms.capital[p.id] ?? 0));
 

@@ -3,7 +3,9 @@ import type { BusinessImpact, LineAhead } from '@denovo/sim';
 import { formatMoney } from '@denovo/ui';
 import { Fragment } from 'react';
 import { monthOfGame } from '../business-words';
+import { grantedText, reachedText, type Launch } from '../screens/businesses/launch-words';
 import { lineName } from '../screens/businesses/words';
+import { useGame } from '../state/game';
 import styles from './DecisionPage.module.css';
 
 /** What must still go well for a business to open, and what the projection leaves out of it. */
@@ -22,11 +24,13 @@ export function aheadText({ line, reviews, allowed, ends, paid }: LineAhead): st
 }
 
 /** What a draft does to the lines of business themselves, under what it does to the bank: each line's own result, and what is conditional. */
-export function BusinessEffect({ impact }: { readonly impact: BusinessImpact }) {
+export function BusinessEffect({ impact, launch = null }: { readonly impact: BusinessImpact; /** A business being started: how far the projection carries it, and what that takes for granted. */ readonly launch?: Launch | null }) {
+  const now = useGame((s) => s.shell)?.month;
   const { ahead, months } = impact;
   const { shown: most, least } = businessesUi.effect;
   const lines = impact.lines.filter((line) => Math.abs(line.net - line.before) >= least);
-  if (lines.length === 0 && ahead.length === 0) return null;
+  if (lines.length === 0 && ahead.length === 0 && !launch) return null;
+  const started = launch?.approval?.line;
   const long = months > 12;
   const shown = lines.slice(0, most);
   return (
@@ -51,6 +55,12 @@ export function BusinessEffect({ impact }: { readonly impact: BusinessImpact }) 
             ))}
           </dl>
           {lines.length > most ? <p className={styles.muted}>{`${lines.length - most} more move less.`}</p> : null}
+        </>
+      ) : null}
+      {launch && started && now ? (
+        <>
+          <p>{`${lineName(started)}: ${reachedText(launch, started, now)}`}</p>
+          <p>{grantedText(launch, started, now)}</p>
         </>
       ) : null}
       {ahead.map((one) => (

@@ -21,7 +21,7 @@ import {submitMortgage} from '../businesses/mortgage';
 import {profitability,type ProfitRequest} from '../businesses/health';
 import {submitAllocation, allocate, type Close as ProfitClose} from '../businesses/profit';
 import {countyPools,type CountyPool} from '../businesses/demand';
-import { launchAhead, type LaunchAhead } from '../businesses/launch-ahead';
+import { launchAhead, openingMoney, type LaunchAhead, type OpeningMoney } from '../businesses/launch-ahead';
 import {editServices} from "../businesses/service";
 import { entityStatements } from '../corporate/reporting';
 import { periodRecord } from '../accounting/ledger';
@@ -417,6 +417,8 @@ export interface Engine {
   launchProposal(state: GameState, line: string, mode: BusinessTerms['route']['mode']): LaunchProposal | null;
   /** What a launch on these terms would meet if it were signed now: what stops it, the board's answer, the reviews and their dates. */
   launchReview(state: GameState, terms: BusinessTerms): LaunchReview;
+  /** What an approved business still waits for to open: the first capital of a company, then the payment that sets it up; null where it waits for neither. */
+  openingMoney(state: GameState, id: number): OpeningMoney | null;
   previewService(state: GameState, service: NonNullable<DecisionPatch['service']>, request?: ForecastRequest): {
     result: ValidationResult; baseline: Forecast | null; forecast: Forecast | null;
   };
@@ -1060,6 +1062,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     businessStudies: (state, line, terms) => lineStudies(catalog, state, markets, profile(catalog, line), terms),
     launchProposal: (state, line, mode) => launchProposal(catalog, state, profile(catalog, line), mode),
     launchReview: (state, terms) => launchReview(catalog, regional, state, terms),
+    openingMoney: (state, id) => openingMoney(catalog, regional, state, id),
     previewAgencyTransfer(state,agencyTransfer,request={months:config.game.budgets.forecastMonths}){
       const copy={...state};
       const result=this.submitDecisions(copy,{agencyTransfer});

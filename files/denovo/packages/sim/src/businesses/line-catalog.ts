@@ -4,7 +4,7 @@
  * A way is open where the game would take its launch on the proposed terms: the launch is tried on a copy, and nothing of the
  * game is changed. A purchase opens nothing (9.P1a), so a line is open only by another way.
  */
-import { bankingLine, type AuthorityProfile, type BusinessTerms } from '@denovo/config';
+import type { AuthorityProfile, BusinessTerms } from '@denovo/config';
 import type { Catalog } from '../bank/catalog';
 import { totalAssets } from '../bank/measures';
 import { restrictionsOf } from '../game/enforcement';
@@ -12,7 +12,7 @@ import type { GameState } from '../game/state';
 import type { RegionalModel } from '../regional/model';
 import { submitBusiness } from './lifecycle';
 import { exposure, isParent, powers, profile, schedule } from './powers';
-import { proposedTerms } from './proposed-terms';
+import { leastCapital, proposedTerms } from './proposed-terms';
 
 type Mode = BusinessTerms['route']['mode'];
 export interface CatalogReview {
@@ -75,8 +75,6 @@ function barsOn(c: Catalog, regional: RegionalModel | null, copy: GameState, ter
   const refused = submitBusiness(c, regional, copy, { action: 'launch', month: copy.meta.monthIndex, id: copy.businesses.next, terms })?.issues[0];
   return refused ? [refused.reason ?? ''] : [];
 }
-/** The least its owner must put in and keep there, by its license or its registration, beside the setup. */
-const leastCapital = (c: Catalog, terms: BusinessTerms) => (terms.insurer ? c.config.insurer.license.surplus : terms.wealth?.dealer || terms.line === bankingLine ? c.config.dealer.minimum : 0);
 
 function wayOf(c: Catalog, regional: RegionalModel | null, s: GameState, p: AuthorityProfile, mode: Mode): CatalogWay | null {
   const proposed = proposedTerms(c, s, p, mode);

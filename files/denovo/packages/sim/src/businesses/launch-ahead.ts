@@ -12,6 +12,7 @@ import type { RegionalModel } from '../regional/model';
 import { openingPaid } from './companies';
 import { submitBusiness } from './lifecycle';
 import { exposure, profile } from './powers';
+import { leastCapital, proposedCapital } from './proposed-terms';
 import { mostAtOnce, submitEntities } from './settle';
 
 export const LAUNCH_ORDERS = ['renew', 'capital', 'setup'] as const;
@@ -72,5 +73,33 @@ export function launchAhead(c: Catalog, regional: RegionalModel | null, id: numb
       sign({ what: 'setup', month, amount: cost }, submitEntities(c, regional, s, [{ action: 'commit', id, month, amount: cost }]));
     },
     told: () => ({ orders: [...orders], opens, refused, stops }),
+  };
+}
+
+/** What an approved business still waits for to open: its owner's money, in the order it is signed for. Cents. */
+export interface OpeningMoney {
+  /** Whether it is a company, which is formed on its capital the month before it is set up. */
+  readonly company: boolean;
+  /** What its owner must at least form it on, and what the game proposes; nothing where it is formed already, or is a desk of the bank's own. */
+  readonly least: number;
+  readonly proposed: number;
+  /** The one payment that sets it up, exactly as signed. */
+  readonly setup: number;
+  /** The first month either may be signed in. */
+  readonly from: number;
+  /** The order that comes next, whether it is signed already for the month to be played, and why it would be refused if it were signed now. */
+  readonly next: { readonly action: 'capitalize' | 'commit'; readonly amount: number; readonly signed: boolean; readonly why: string | null };
+}
+/** Null where a business is not approved yet, is set up already, or is on its way out. */
+export function openingMoney(c: Catalog, regional: RegionalModel | null, s: GameState, id: number): OpeningMoney | null {
+  const b = s.businesses.cases.find((x) => x.id === id), month = s.meta.monthIndex;
+  if (!b || b.status !== 'effective' || b.effective === null || openingPaid(s, b)) return null;
+  const p = profile(c, b.terms.line), company = p.entity !== 'bank', setup = exposure(b.terms.route);
+  const forming = company && !s.entityBooks?.children.some((x) => x.scope === id), least = forming ? Math.max(1, setup + leastCapital(c, b.terms)) : 0;
+  const proposed = forming ? Math.max(least, proposedCapital(p)) : 0, action = forming ? 'capitalize' as const : 'commit' as const, amount = forming ? proposed : setup;
+  const signed = s.entityBooks?.pending.some((o) => o.id === id && o.action === action) ?? false;
+  return {
+    company, least, proposed, setup, from: b.effective + 1,
+    next: { action, amount, signed, why: signed ? null : (submitEntities(c, regional, { ...s }, [{ action, id, month, amount }])?.issues[0]?.reason ?? null) },
   };
 }

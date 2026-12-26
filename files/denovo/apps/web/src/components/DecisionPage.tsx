@@ -1,4 +1,4 @@
-import { economyUiConfig, guidanceConfig } from '@denovo/config';
+import { economyUiConfig, guidanceConfig, type GuidanceTopic } from '@denovo/config';
 import { Button, Delta, formatMoney, SegmentedControl } from '@denovo/ui';
 import { useEffect, type ReactNode } from 'react';
 import { changeInClosure, forecastResult } from '../forecast-result';
@@ -23,6 +23,12 @@ export interface DecisionPageProps {
   readonly applyLabel: string;
   readonly onApply: () => void;
   readonly onReset: () => void;
+  /** What the panel explains where that is no topic of the guidance config: a term of a launch has its words beside its bounds. */
+  readonly guidance?: GuidanceTopic | undefined;
+  /** What takes the place of the bar that applies and discards, on a screen of several steps. */
+  readonly bar?: ReactNode;
+  /** Whether leaving or continuing would lose what the player has drafted: where the draft is dirty, unless a screen says otherwise. */
+  readonly unsaved?: boolean;
   /** What the draft would do that the twelve-month projection does not show (what a hedge does to the measures of interest-rate risk): set under the projection. */
   readonly preview?: ReactNode;
   readonly children: ReactNode;
@@ -48,13 +54,13 @@ function Effect({ label, value, text, good }: { readonly label: string; readonly
 }
 
 /** A screen of controls with its guidance beside it and one action that puts the draft in force. */
-export function DecisionPage({ topic, topicLabel, impact, dirty, problem, applyLabel, onApply, onReset, preview, children }: DecisionPageProps) {
+export function DecisionPage({ topic, topicLabel, impact, dirty, problem, applyLabel, onApply, onReset, guidance: told, bar, unsaved = dirty, preview, children }: DecisionPageProps) {
   const shell = useGame((s) => s.shell);
-  const guidance = guidanceConfig.controls[topic];
+  const guidance = told ?? guidanceConfig.controls[topic];
   const closed = shell?.status !== 'active';
   const setPendingDraft = useGame((s) => s.setPendingDraft);
   // Continue asks before playing a month over changes that have not been applied.
-  const pending = dirty && !closed;
+  const pending = unsaved && !closed;
   useEffect(() => {
     setPendingDraft(pending ? applyLabel : null);
     return () => setPendingDraft(null);
@@ -70,17 +76,19 @@ export function DecisionPage({ topic, topicLabel, impact, dirty, problem, applyL
     <div className={styles.page}>
       <div className={styles.controls}>
         {children}
-        <div className={styles.bar}>
-          <p className={styles.barNote} role="status">
-            {shell?.status === 'removed' ? 'The board removed the CEO. Settings are read-only.' : closed ? 'The bank is closed. Its settings can no longer be changed.' : problem ? problem : dirty ? `Not yet in force. Select ${applyLabel} to apply these changes to ${shell ? monthName(shell.month) : 'the coming month'}.` : 'No changes to apply.'}
-          </p>
-          <Button onClick={onReset} disabled={!dirty}>
-            Discard changes
-          </Button>
-          <Button variant="primary" onClick={onApply} disabled={!dirty || Boolean(problem) || closed}>
-            {applyLabel}
-          </Button>
-        </div>
+        {bar ? <div className={styles.bar}>{bar}</div> : (
+          <div className={styles.bar}>
+            <p className={styles.barNote} role="status">
+              {shell?.status === 'removed' ? 'The board removed the CEO. Settings are read-only.' : closed ? 'The bank is closed. Its settings can no longer be changed.' : problem ? problem : dirty ? `Not yet in force. Select ${applyLabel} to apply these changes to ${shell ? monthName(shell.month) : 'the coming month'}.` : 'No changes to apply.'}
+            </p>
+            <Button onClick={onReset} disabled={!dirty}>
+              Discard changes
+            </Button>
+            <Button variant="primary" onClick={onApply} disabled={!dirty || Boolean(problem) || closed}>
+              {applyLabel}
+            </Button>
+          </div>
+        )}
       </div>
       <aside className={styles.guide} aria-label="Guidance" tabIndex={0}>
         <h2>{topicLabel}</h2>
@@ -139,7 +147,7 @@ export function DecisionPage({ topic, topicLabel, impact, dirty, problem, applyL
               <Effect label="Cash to deposits at the end" value={liquidity} text={view.hasDepositBase ? points(liquidity) : '—'} good="none" />
             </dl>
             <p className={styles.muted}>Ratios change in percentage points. A dash means a missing base.</p>
-            {impact.businesses ? <BusinessEffect impact={impact.businesses} /> : null}
+            {impact.businesses ? <BusinessEffect impact={impact.businesses} launch={impact.launch ?? null} /> : null}
           </div>
         )}
         {preview}

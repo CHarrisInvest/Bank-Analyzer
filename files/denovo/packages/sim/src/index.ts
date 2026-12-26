@@ -761,5 +761,5 @@ export { businessImpact, type BusinessImpact, type LineAhead, type LineEffect } 
 export type { CatalogLine, CatalogReview, CatalogWay, LaunchReview, LineCatalog } from './businesses/line-catalog';
 export { MEASURES, STUDIED_TEAM, type Measure, type Reach, type Volume, type WayStudy } from './businesses/line-studies';
 export { proposedTerms, type LaunchProposal, type ProposedTerms } from './businesses/proposed-terms';
-export { LAUNCH_ORDERS, type LaunchAhead, type LaunchOrder } from './businesses/launch-ahead';
+export { LAUNCH_ORDERS, type LaunchAhead, type LaunchOrder, type OpeningMoney } from './businesses/launch-ahead';
 export type { CountyPool } from './businesses/demand';

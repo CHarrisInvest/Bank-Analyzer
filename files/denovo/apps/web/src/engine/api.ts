@@ -5,7 +5,7 @@ import type { briefing, review } from './corporate';
  * in dollars except for the unmodified corporate selectors and commands,
  * which use ledger cents (application estimates explicitly in dollars).
  */
-import type { BusinessModel, Charter, EconomicVolatility, ManagementStyle, Platform, PlatformTier, Tenure } from '@denovo/config';
+import type { BusinessModel, BusinessTerms, Charter, EconomicVolatility, ManagementStyle, Platform, PlatformTier, Tenure } from '@denovo/config';
 import type { MacroInitialState, SaveIdentity } from '@denovo/data-schema';
 import type {
   AdvanceRequest,
@@ -70,6 +70,9 @@ import type {
   ForecastOutcome,
   HomeView,
   BusinessImpact,
+  CountyPool,
+  LaunchAhead,
+  LineAhead,
   ImpactView,
   MarketRow,
   MonthRef,
@@ -278,6 +281,23 @@ export interface ImpactAnswer {
   readonly businesses: BusinessImpact | null;
 }
 
+/** A launch as the player has drawn it up: its terms, and what its owner would put into its company, cents. Only the terms are signed. */
+export interface LaunchDraft {
+  readonly terms: BusinessTerms;
+  readonly capital: number;
+}
+/** What a launch would come to, carried to its opening and past it by orders the player has yet to sign. */
+export interface LaunchAnswer extends ImpactAnswer {
+  /** Null where it would be refused, or the bank is closed. */
+  readonly launch: (LaunchAhead & {
+    /** What must go well before it is approved. */
+    readonly approval: LineAhead | null;
+    /** Months the projection covers, and the month of the game it begins with. */
+    readonly months: number;
+    readonly from: number;
+  }) | null;
+}
+
 /** What doing these things with the bank's offices this month would bring: the first twelve months, with against without. */
 export interface OfficeActionPlan {
   readonly issues: ValidationResult['issues'];
@@ -360,8 +380,16 @@ export interface EngineApi {
   businesses(): ReturnType<Engine['businesses']>;
   /** The catalog of lines: whether the bank could sign for each now and why not, and each way into it with its cost, its reviews and its months. Money in cents. */
   businessCatalog(): ReturnType<Engine['businessCatalog']>;
-  /** What each way into one line must reach to cover its costs, on the terms the game proposes. Money in cents. */
-  businessStudies(line: string): ReturnType<Engine['businessStudies']>;
+  /** What each way into one line must reach to cover its costs, on the terms the game proposes; with `terms`, the way they name alone, on them. Money in cents. */
+  businessStudies(line: string, terms?: BusinessTerms): ReturnType<Engine['businessStudies']>;
+  /** The terms a launch opens with, drawn up for the month about to be played, and the capital its company would be formed on; null where the line has no such way. */
+  launchProposal(line: string, mode: BusinessTerms['route']['mode']): ReturnType<Engine['launchProposal']>;
+  /** What a launch on these terms would meet if it were signed now: what stops it, the board's answer, the reviews and their dates. */
+  launchReview(terms: BusinessTerms): ReturnType<Engine['launchReview']>;
+  /** The banks and providers a launch would seek customers against, as they stand: the forecast worker has none and is handed them. */
+  launchRivals(terms: BusinessTerms): ReturnType<Engine['launchRivals']>;
+  /** The money an approved business waits for before it opens; null where it waits for none. */
+  openingMoney(id: number): ReturnType<Engine['openingMoney']>;
   /** What each line, company, product or segment earned over a span of closed months, common costs shared out. Money in cents. */
   profitability(request?: Parameters<Engine['profitability']>[1]): ReturnType<Engine['profitability']>;
   /** One company's own statements, by its number in the group (3 and on; 1 is the bank, 2 its parent), from the month it was formed. Money in cents. */
@@ -530,6 +558,8 @@ export interface ForecastApi {
   previewCommon(command:Parameters<Engine['previewCommon']>[1],request?:Parameters<Engine['previewCommon']>[2]):ReturnType<Engine['previewCommon']>;
   /** The change the patch would make to the next year, or to the next five on demand, for the bank as a whole and for each line of business. */
   previewImpact(patch: DecisionPatch, years?: ImpactYears): ImpactAnswer;
+  /** The same of a launch, with the orders that open it signed on the forecast's copy as each falls due. `rivals`: `launchRivals` of the game's own worker. */
+  previewLaunch(launch: LaunchDraft, years: ImpactYears, rivals: readonly CountyPool[]): LaunchAnswer;
   /** Interest-rate risk with net interest income as the forecast has the bank grow, on the consensus and on each scenario's economy: a forecast for each, so it is asked for and not shown unasked. */
   rateRiskAhead(): RateRiskView;
 }
