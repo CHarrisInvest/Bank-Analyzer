@@ -12,7 +12,7 @@ import { restrictionsOf } from '../game/enforcement';
 import type { GameState } from '../game/state';
 import type { RegionalModel } from '../regional/model';
 import { submitBusiness } from './lifecycle';
-import { barMet, heldBy, type LineHeld } from './line-history';
+import { barMet, closesForGood, heldBy, type LineHeld } from './line-history';
 import { exposure, isParent, powers, profile, schedule } from './powers';
 import { leastCapital, proposedTerms } from './proposed-terms';
 import { serviceLane, type ServiceLane } from './service-lane';

@@ -1,20 +1,21 @@
-import { businessesUi, guidanceConfig, type BusinessCase } from '@denovo/config';
-import type { CatalogLine, LineHeld, Refusal, Stand } from '@denovo/sim';
+import { businessesUi, businessOrdersUi, guidanceConfig, type BusinessCase } from '@denovo/config';
+import type { BusinessAct, CatalogLine, LineHeld, OrdersOpen, PayIn, Refusal, Stand } from '@denovo/sim';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { monthOfGame } from '../src/game-months';
 import { Closed } from '../src/screens/businesses/LineDetail';
-import { heldTexts, outcomeTexts, standsOf, standStop, wantsCapital } from '../src/screens/businesses/restart-words';
+import { NotOpen } from '../src/screens/businesses/Orders';
+import { heldTexts, outcomeTexts, payTexts, standsOf, standStop } from '../src/screens/businesses/restart-words';
 import { closingTexts } from '../src/screens/businesses/terms-words';
 import type { Business, BusinessesView } from '../src/screens/businesses/words';
 
 /** What is said of a business that is stopped, refused or closed for good (Stage 35, corrections of parts A to D). */
 const plain = (text: string) => expect(text).not.toMatch(/[·→_{}]|undefined|null|NaN|\bcents\b|\b[a-z]+[A-Z]\w*|month \d/);
 const textOf = (html: string) => html.replace(/<[^>]*>/g, ' ').replaceAll('&#x27;', '’').replace(/\s+/g, ' ').trim();
-const stand = (what: Stand['what'], more: Partial<Stand> = {}): Stand => ({ what, why: 'Some finding.', until: null, companies: [], agreement: null, signed: false, owed: 0, ...more });
+const stand = (what: Stand['what'], more: Partial<Stand> = {}): Stand => ({ what, why: 'Some finding.', until: null, companies: [], agreement: null, signed: false, owed: 0, holds: 0, ...more });
 type Standing = Business['standing'];
 const business = (standing: Partial<Standing>, more: { readonly status?: BusinessCase['status']; readonly line?: string; readonly company?: boolean } = {}) =>
-  ({ id: 7, status: more.status ?? 'suspended', terms: { line: more.line ?? 'syndications', route: { mode: 'build' } }, ...(more.company ? { entity: {} } : {}), standing: { again: true, refusal: null, restart: null, host: null, opened: true, close: null, ...standing } }) as unknown as Business;
+  ({ id: 7, status: more.status ?? 'suspended', terms: { line: more.line ?? 'syndications', route: { mode: 'build' } }, ...(more.company ? { entity: {} } : {}), standing: { again: true, refusal: null, restart: null, host: null, finished: false, opened: true, close: null, ...standing } }) as unknown as Business;
 
 describe('each thing that stands against starting a business again', () => {
   const cases: readonly (readonly [Stand, Partial<Standing>, string, string | null])[] = [
@@ -43,16 +44,65 @@ describe('each thing that stands against starting a business again', () => {
     // What ends by itself, or is answered by a date, names the month.
     if (one.until !== null) expect(stop.mend).toContain(monthOfGame(one.until));
   });
-  it('says what a company owes and offers its owner’s money, and nobody else’s', () => {
-    const owes = [stand('unpaid', { owed: 1_250_000 }), stand('compliance')], restart = { open: false, stands: owes };
-    expect(standsOf(business({ restart }, { company: true })).map((stop) => stop.says)).toEqual(['It has not paid $12,500 that it owes.', 'The bank’s compliance programs are too weak for it.']);
-    expect(wantsCapital(business({ restart }, { company: true }))).toBe(1_250_000);
-    expect(wantsCapital(business({ restart }))).toBeNull();
-    expect(wantsCapital(business({ restart: { open: false, stands: [stand('compliance')] } }, { company: true }))).toBeNull();
+  it('says what a company owes and holds; and, once it is known, what paying in does', () => {
+    const restart = { open: false, stands: [stand('unpaid', { owed: 1_250_000, holds: 40_000 }), stand('compliance')] }, one = business({ restart }, { company: true });
+    expect(standsOf(one).map((stop) => stop.says)).toEqual(['It owes $12,500 past its date, and holds $400 of its own.', 'The bank’s compliance programs are too weak for it.']);
+    const [owing] = standsOf(one, lack());
+    expect(owing?.says).toBe('It owes $16,580 past its date, and holds $0 of its own.');
+    expect(owing?.mend).toBe(`The least that does it is $45,220, paid in now. It may then be started again in ${monthOfGame(42)}.`);
   });
   it('is nothing where the business may be started now, or was never stopped', () => {
     expect([standsOf(business({ restart: { open: true, stands: [] } })), standsOf(business({}))]).toEqual([[], []]);
   });
+});
+
+const lack = (more: Partial<PayIn> = {}): PayIn => ({ owes: 1_658_000, holds: 0, burns: 1_432_000, signed: 0, busy: false, amount: 4_522_000, proposed: 4_600_000, payments: 1, held: null, works: 41, clears: 42, restarts: true, ...more });
+describe('what a company short of money is told beside the order to pay it in', () => {
+  const says = (more: Partial<PayIn>, stopped = true) => {
+    const text = payTexts(lack(more), stopped).join(' ');
+    plain(text);
+    return text;
+  };
+  it('says what it owes, holds and costs, when money works, the least that does it, and that the months after cost as much again', () => {
+    const text = says({});
+    for (const part of ['It owes $16,580 past its date, and holds $0 of its own.', 'A month costs it about $14,320 more than it earns.', `Money paid in now pays its bills in ${monthOfGame(41)}, not before.`, 'The least that does it is $45,220, paid in now.', `It may then be started again in ${monthOfGame(42)}.`, 'each month after costs it about $14,320', 'a little more']) expect(text).toContain(part);
+  });
+  it.each([
+    ['what it holds does it', { amount: 0, proposed: 0, payments: 0, holds: 4_600_000 }, true, 'What it holds will do: nothing more needs to be paid in. It may then be started again'],
+    ['a payment is signed', { amount: 0, proposed: 0, payments: 0, signed: 4_600_000, busy: true }, true, '$46,000 is signed for it this month, and is counted here.'],
+    ['a payment is signed that does not do it', { amount: 0, proposed: 0, payments: null, clears: null, restarts: false, signed: 100_000, busy: true }, true, 'That alone does not do it: the rest is for next month.'],
+    ['another company’s order is signed', { amount: 0, proposed: 0, payments: null, clears: null, restarts: false, busy: true }, true, 'What it lacks can be paid in next month.'],
+    ['the board lets no more in at once', { amount: 900_000, proposed: 900_000, payments: 7, held: 'board', clears: 49 }, true, 'no more than $9,000 at once. Paid each month, that does it after 7 payments.'],
+    ['its owner has no more', { amount: 900_000, proposed: 900_000, payments: 7, held: 'cash', clears: 49 }, true, 'Its owner can spare no more than $9,000 now.'],
+    ['nothing does it', { amount: 900_000, proposed: 900_000, payments: null, held: 'cash', clears: null, restarts: false }, true, 'does not do it.'],
+    ['nothing may be paid', { amount: 0, proposed: 0, payments: null, held: 'board', clears: null, restarts: false }, true, 'Its owner can put nothing in now'],
+    ['its capital is short and no bill', { owes: 0, holds: 18_200_000, clears: 41 }, true, 'It holds $182,000 of its own, and its capital is under what it must have.'],
+    ['something else stands against it', { restarts: false }, true, 'What else is listed still does.'],
+    ['it is still open', { restarts: false }, false, `It then owes nothing past its date in ${monthOfGame(42)}.`],
+    ['it is open and will be stopped first', {}, false, 'It is stopped for want of money before that, and may be started again'],
+  ] as const)('where %s', (_, more, stopped, part) => {
+    const text = says(more, stopped);
+    expect(text).toContain(part);
+    if ('busy' in more && more.busy) expect(text).not.toContain('Money paid in now');
+  });
+});
+describe('an order signed for a stopped business', () => {
+  const another = 'Another order for it is signed this month. Give this one next month.';
+  const open = (why: Partial<Record<BusinessAct, string>>) => ({ acts: (['renew', 'restart', 'cancel', 'convert', 'offer', 'runoff'] as const).map((action) => ({ action, why: why[action] ?? null })), handover: null }) as unknown as OrdersOpen;
+  const stands = [{ says: 'It owes $16,580 past its date.', mend: null, to: null }];
+  const drawn = (why: Partial<Record<BusinessAct, string>>) => textOf(renderToStaticMarkup(<NotOpen open={open(why)} stands={stands} />));
+  it('is itself the reason the rest are not open (finding R2)', () => {
+    const text = drawn({ restart: another, runoff: another, cancel: another });
+    expect(text).toContain('Start it again Withdraw the proposal Close it Another order for it is signed this month.');
+    expect(text).not.toContain('It owes $16,580');
+    // By itself, the restart is shut by what stands against it.
+    expect(drawn({ restart: 'Its owner has not paid.', cancel: another })).toMatch(/Start it again It owes \$16,580 past its date\. Withdraw the proposal Another order/);
+  });
+  it('is told alone where it is the restart (finding R5)', () => {
+    const restart = { open: false, stands: [stand('other', { why: another })] };
+    expect(standsOf({ ...business({ restart }), pending: 'restart' } as Business)).toEqual([]);
+  });
+  it('is signed by a button that reads as a sentence (finding R6)', () => expect(`${businessOrdersUi.payIn.sign} in ${monthOfGame(71)}`).toBe('Sign the payment in June 2032'));
 });
 
 const refusal: Refusal = { reviews: [{ kind: 'plan', month: 30 }], cost: 2_500_000, again: 36 };

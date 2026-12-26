@@ -315,7 +315,7 @@
     "incident": { "says": "An incident at the bank interrupted its work.", "mend": "Start it again from {month}, unless another incident comes." },
     "gone": { "says": "The outside company has left it.", "mend": "The business winds down as the month is played." },
     "statement": { "says": "The card processor’s last statement is held.", "mend": "It has to be checked against the bank’s own records first." },
-    "unpaidCompany": { "says": "It owes {amount} past its date, and holds {holds}.", "mend": "Its owner pays in what it lacks, by an order on its page that says how much and when it works." },
+    "unpaidCompany": { "says": "It owes {amount} past its date, and holds {holds} of its own.", "mend": "Its owner pays in what it lacks, by an order on its page that says how much and when it works." },
     "unpaidDesk": { "says": "It has not paid all of its last month’s costs.", "mend": "They are paid once the bank has the cash.", "to": "/play/bank/liquidity" },
     "review": { "says": "Its work goes without the review it must have.", "mend": "Hand it to a department head, who has the review made.", "to": "/play/businesses/active" },
     "compliance": { "says": "The bank’s compliance programs are too weak for it.", "mend": "Run each of them at what the bank’s size calls for.", "to": "/play/risk/compliance" },

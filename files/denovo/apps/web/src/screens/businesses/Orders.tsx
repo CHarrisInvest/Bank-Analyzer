@@ -18,7 +18,7 @@ import { drawUp, Facts, TermFields, type Changes } from './TermFields';
 import { payTexts, standsOf } from './restart-words';
 import { useSaid } from './use-said';
 import { closingTexts, worthOf, worthText } from './terms-words';
-import type { Business, type BusinessesView } from './words';
+import type { Business, BusinessesView } from './words';
 
 const words = businessOrdersUi;
 const acts = Object.keys(words.acts) as BusinessAct[];

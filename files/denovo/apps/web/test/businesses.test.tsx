@@ -132,7 +132,7 @@ describe('the words for what the engine reports', () => {
     const barred = at({ bars: ['formal', 'Warehouse agreement expired', 'NDFI agreement expired'] });
     expect(says(barred.view, barred.c)[0]).toBe('Allowed: No. The bank is under a formal agreement with its regulator, which bars new activities. Its servicing agreement has run out.');
     // Cleared is said only where the game would start it again.
-    const stands = at({ bars: [], restart: { open: false, stands: [{ what: 'other', why: 'formal', until: null, companies: [], agreement: null, signed: false, owed: 0 }] } }, { status: 'suspended' });
+    const stands = at({ bars: [], restart: { open: false, stands: [{ what: 'other', why: 'formal', until: null, companies: [], agreement: null, signed: false, owed: 0, holds: 0 }] } }, { status: 'suspended' });
     expect(says(stands.view, stands.c)[0]).toBe('Allowed: No. It is stopped, and cannot be started again yet.');
     const clear = at({ bars: [], restart: { open: true, stands: [] } }, { status: 'suspended' });
     expect(says(clear.view, clear.c)[0]).toBe('Allowed: No. What stopped it is cleared. It waits to be restarted.');

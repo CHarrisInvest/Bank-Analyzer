@@ -2,21 +2,21 @@
  * What a company that is short of money lacks, for its owner who may pay it in as capital (Stage 35, corrections of parts A to
  * D). Money paid in this month pays bills in the next, the company goes on costing what it costs until then, and what it holds
  * already counts. None of that is reckoned here: the company is played forward on copies by the engine's own month, and the
- * sum told is the least that, paid in now, has it owe nothing by the first month any sum could. Where the board or the
+ * sum told is the least that, paid in now, has it start again, or owe nothing, in the first month any sum could. Where the board or the
  * owner's cash lets no such sum in at once, the most they do is paid in month by month until it does.
  * A read model for the screens alone: nothing in the month knows of it.
  */
 import { businessOrdersUi } from '@denovo/config';
-import { ledgerBalance } from '../bank/bank';
 import type { Catalog } from '../bank/catalog';
 import type { GameState } from '../game/state';
 import type { RegionalModel } from '../regional/model';
 import { openingPaid, owedBefore } from './companies';
-import { restartOf, type Restart } from './restart';
+import { moneyOf, restartOf, type Restart } from './restart';
+import { submitBusiness } from './lifecycle';
 import { mostAtOnce, submitEntities } from './settle';
 
 export interface PayIn {
-  /** Cents: what is past its date at the last close, what the company holds, and what a month takes from its cash while it stands as it does; nothing where it earns that much. */
+  /** Cents: what is past its date at the last close, what the company holds of its own, and what a month takes from its cash while it stands as it does; nothing where it earns that much. */
   readonly owes: number;
   readonly holds: number;
   readonly burns: number;
@@ -57,71 +57,68 @@ export function payIn(c: Catalog, regional: RegionalModel | null, s: GameState, 
     return !now || owedBefore(x, id, x.meta.monthIndex) > 0 || lacksMoney(restartOf(c, regional, x, now));
   };
   if (!short(s)) return null;
-  const cash = (x: GameState) => { const child = childOf(x.entityBooks, id); return child ? ledgerBalance(c, child.ledger, c.roles.cash) : 0; };
+  const cash = (x: GameState) => moneyOf(c, x, id);
   const sign = (x: GameState, amount: number) => amount <= 0 || submitEntities(c, regional, x, [{ action: 'capitalize', id, month: x.meta.monthIndex, amount }]) === null;
   const signed = (s.entityBooks?.pending ?? []).reduce((sum, o) => sum + (o.id === id && o.action === 'capitalize' ? o.amount : 0), 0);
 
-  /** The month it is short no longer with this much paid in now, what it holds then, and what the month after that takes. */
-  const paid = (amount: number, beyond = false): { readonly clears: number; readonly restarts: boolean; readonly left: number; readonly burns: number } | null => {
-    const copy = { ...s };
-    if (!sign(copy, amount)) return null;
-    let found: { clears: number; restarts: boolean; left: number; burns: number } | null = null;
-    play(copy, ONE, (x) => {
-      if (found) {
-        found.burns = Math.max(0, found.left - cash(x));
-        return true;
-      }
+  interface Done { readonly clears: number; readonly restarts: boolean; readonly left: number; readonly burns: number }
+  /**
+   * Plays on from a copy until it is short no longer. One that is stopped is then started again and played a month more: a
+   * company whose capital is under its minimum again as that month closes was stopped as soon as it started, and has not been
+   * helped. `each` is asked in every month it is still short.
+   */
+  function until(copy: GameState, months: number, each: (x: GameState) => void = () => undefined): Done | null {
+    let done: Done | null = null, at: Omit<Done, 'burns'> | null = null;
+    play(copy, months + 1, (x) => {
       const now = business(x);
-      if (short(x) || !now) return false;
-      found = { clears: x.meta.monthIndex, restarts: !!restartOf(c, regional, x, now)?.open, left: cash(x), burns: 0 };
-      return !beyond;
+      if (!now) return true;
+      if (at) {
+        if (!at.restarts || now.status === 'effective') {
+          done = { ...at, burns: Math.max(0, at.left - cash(x)) };
+          return true;
+        }
+        at = null;
+      }
+      if (short(x)) each(x);
+      else {
+        const restarts = !!restartOf(c, regional, x, now)?.open;
+        at = { clears: x.meta.monthIndex, restarts, left: cash(x) };
+        if (restarts) submitBusiness(c, regional, x, { action: 'restart', month: x.meta.monthIndex, id });
+      }
+      return x.meta.monthIndex - month > months;
     });
-    return found;
+    return done;
+  }
+  const paid = (amount: number, months = ONE, each?: (x: GameState) => void): Done | null => {
+    const copy = { ...s };
+    return sign(copy, amount) ? until(copy, months, each) : null;
   };
   const about = { owes: owedBefore(s, id, month), holds: cash(s), signed, busy: !!s.entityBooks?.pending.length, works: month + 1 };
-  const alone = paid(0, true), most = mostAtOnce(c, s, b), limit = Math.max(0, Math.min(most.board, most.cash));
+  const alone = paid(0), most = mostAtOnce(c, s, b), limit = Math.max(0, Math.min(most.board, most.cash));
   // What is signed already for the group is all that is signed this month.
-  const all = about.busy || limit < 1 ? null : paid(limit, true);
+  const all = about.busy || limit < 1 ? null : paid(limit);
   if (alone && (!all || alone.clears <= all.clears)) return { ...about, burns: alone.burns, amount: 0, proposed: 0, payments: 0, held: null, clears: alone.clears, restarts: alone.restarts };
   // Orders are signed, and do not do it: the rest is for the month after.
   if (about.busy) return { ...about, burns: 0, amount: 0, proposed: 0, payments: null, held: null, clears: null, restarts: false };
   if (!all) {
     // Paid the most there is to pay, month after month.
-    let payments = 1, clears: number | null = null, restarts = false;
-    const copy = { ...s }, open = limit >= 1 && sign(copy, limit);
-    if (open) play(copy, MANY, (x) => {
-      const now = business(x);
-      if (!now) return true;
-      if (!short(x)) {
-        clears = x.meta.monthIndex;
-        restarts = !!restartOf(c, regional, x, now)?.open;
-        return true;
-      }
-      const next = mostAtOnce(c, x, now), amount = Math.max(0, Math.min(next.board, next.cash));
+    let payments = 1;
+    const done = limit < 1 ? null : paid(limit, MANY, (x) => {
+      const next = mostAtOnce(c, x, business(x) ?? b), amount = Math.max(0, Math.min(next.board, next.cash));
       if (amount >= 1 && sign(x, amount)) payments++;
-      return false;
     });
-    return { ...about, burns: 0, amount: open ? limit : 0, proposed: open ? limit : 0, payments: clears === null ? null : payments, held: most.board <= most.cash ? 'board' : 'cash', clears, restarts };
+    return { ...about, burns: done?.burns ?? 0, amount: limit, proposed: limit, payments: done && payments, held: most.board <= most.cash ? 'board' : 'cash', clears: done?.clears ?? null, restarts: done?.restarts ?? false };
   }
   // The least that does it as soon. What is over or short in that month is the next guess, and the engine's month says whether it holds.
-  const by = all.clears, tried = (amount: number) => {
-    const copy = { ...s };
-    let over: number | null = null, does = false;
-    if (sign(copy, amount)) play(copy, by - month, (x) => {
-      if (x.meta.monthIndex < by) return false;
-      over = cash(x) - owedBefore(x, id, by);
-      does = !short(x);
-      return true;
-    });
-    return { over, does };
-  };
+  const months = all.clears - month;
   let low = 0, high = limit, guess = limit - all.left;
   while (high - low > 1) {
     if (guess <= low || guess >= high) guess = Math.floor((low + high) / 2);
-    const { over, does } = tried(guess);
-    if (does) high = guess;
+    let over: number | null = null;
+    const one = paid(guess, months, (x) => { if (x.meta.monthIndex === all.clears) over = cash(x) - owedBefore(x, id, all.clears); });
+    if (one) high = guess;
     else low = guess;
-    guess = over === null ? low : does && over === 0 ? high - 1 : guess - over;
+    guess = one ? (one.left ? guess - one.left : high - 1) : over === null ? low : guess - over;
   }
   // Wages and prices move in a month that is played, so the sum proposed is a little over the least.
   const { over, unit } = businessOrdersUi.payIn.cushion;
