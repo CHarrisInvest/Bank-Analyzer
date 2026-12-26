@@ -4,7 +4,7 @@ import type { LineHeld, Refusal, Stand } from '@denovo/sim';
 import { stopOf, type Stop } from '../../business-words';
 import { monthOfGame } from '../../game-months';
 import { nameOf, partnershipsPath } from './partnership-words';
-import { dollars, reviewName, type Business } from './words';
+import { dollars, licenseLink, reviewName, type Business } from './words';
 
 const { stands: words, outcomes } = businessesUi;
 type Words = keyof typeof words;
@@ -18,7 +18,7 @@ function kindOf({ what, agreement, signed }: Stand, company: boolean, again: boo
 const joined = (names: readonly string[]): string => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1) ?? ''}`);
 
 /** One thing that stands against a restart, with the way to mend it and where that is done. */
-export function standStop(stand: Stand, business: Pick<Business, 'entity' | 'standing'>): Stop {
+export function standStop(stand: Stand, business: Pick<Business, 'entity' | 'standing'> & Partial<Pick<Business, 'id' | 'terms'>>): Stop {
   const kind = kindOf(stand, Boolean(business.entity), business.standing.again);
   if (kind === null) return stopOf(stand.why);
   const { says, mend, to } = words[kind] as { readonly says: string; readonly mend: string; readonly to?: string };
@@ -28,10 +28,12 @@ export function standStop(stand: Stand, business: Pick<Business, 'entity' | 'sta
       .replace('{companies}, on which it relies, is down', companies.length > 1 ? `${joined(companies.map(nameOf))}, on which it relies, are down` : `${joined(companies.map(nameOf))}, on which it relies, is down`)
       .replace('{month}', until === null ? 'a later month' : monthOfGame(until))
       .replace('{amount}', owed > 0 ? dollars(owed) : 'all');
+  // An agency files for a new license by an order of its own, further down its page.
+  if (kind === 'license' && business.terms?.agency && business.id !== undefined) return { says: fill(says), mend: fill(mend), to: licenseLink(business.id) };
   return { says: fill(says), mend: fill(mend), to: to === undefined ? null : to === 'agreement' ? `#${partnershipsPath}?with=${agreement ?? ''}` : `#${to}` };
 }
 /** Everything that stands against starting a business again; nothing where it is not stopped, or may be started now. */
-export const standsOf = (business: Pick<Business, 'entity' | 'standing'>): Stop[] => (business.standing.restart?.stands ?? []).map((stand) => standStop(stand, business));
+export const standsOf = (business: Parameters<typeof standStop>[1]): Stop[] => (business.standing.restart?.stands ?? []).map((stand) => standStop(stand, business));
 /** Whether money its owner pays in would mend something of it: a company short of what it owes, or of the capital it must hold. */
 const SHORT = new Set<Stand['what']>(['unpaid', 'failed', 'missed', 'gap', 'arrears']);
 export const wantsCapital = (business: Pick<Business, 'entity' | 'standing'>): number | null => {

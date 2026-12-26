@@ -3,7 +3,7 @@
  * words (`ui/businesses.json`). No key, number of a case or code of the engine passes through here: one with no word of
  * its own gets the plain sentence for the rest.
  */
-import { addOnsUi, businessCatalogUi, businessesUi } from '@denovo/config';
+import { addOnsUi, agencyUi, businessCatalogUi, businessesUi } from '@denovo/config';
 import { formatMoneyFull } from '@denovo/ui';
 import type { EngineApi } from '../../engine/api';
 import { sectionOf } from '../../sections';
@@ -25,6 +25,8 @@ export const pagePath = '/play/businesses/line';
 export const catalogLink = (line: string): string => `#${catalogPath}?line=${line}`;
 export const stepLink = (step: string): string => `#${addOnsPath}?step=${step}`;
 export const pageLink = (id: number): string => `#${pagePath}/${id}`;
+/** On the page of an agency, its order for a new license. */
+export const licenseLink = (id: number): string => `${pageLink(id)}?order=license`;
 /** The steps by which a line is started, opened on one of its ways. */
 export const startPath = '/play/businesses/start';
 export const startLink = (line: string, way?: Line['modes'][number]): string => `#${startPath}/${line}${way ? `?way=${way}` : ''}`;
@@ -33,6 +35,7 @@ export function placeOf(link: string): string {
   const [path = '', query] = link.replace(/^#/, '').split('?');
   if (path === catalogPath && query) return lineName(query.replace(/^line=/, ''));
   if (path === addOnsPath && query) return stepName(query.replace(/^step=/, ''));
+  if (path.startsWith(`${pagePath}/`) && query === 'order=license') return `“${agencyUi.orders.license.name}”`;
   const section = sectionOf(path), tab = section?.tabs.find((one) => one.to === path);
   return section && tab ? (section.tabs.length > 1 && tab.label !== section.label ? `${tab.label} under ${section.label}` : section.label) : 'that page';
 }

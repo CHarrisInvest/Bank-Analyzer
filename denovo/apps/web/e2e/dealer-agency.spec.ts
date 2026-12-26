@@ -49,6 +49,12 @@ test('files for a new license of a stopped agency, waits for the answer and star
   await goToBusiness(page, game, 'agency');
   await expect(page.getByRole('region', { name: 'What it sells' }).first().getByRole('row', { name: /^Home and car insurance/ })).toContainText('13.5%');
   await expect(orders(page)).toContainText('Its customers are handed over only while it winds down. Close it first.');
+  // The reasons at the head of the page lead to the order, as often as they are followed.
+  for (let time = 0; time < 2; time++) {
+    await page.getByRole('region', { name: 'Can it do business' }).getByRole('link', { name: `Go to “${license.name}”` }).click();
+    await expect(orders(page).getByRole('button', { name: license.name })).toBeFocused();
+  }
+  await expect(page.getByRole('region', { name: 'Orders for this business' }).getByRole('link', { name: `Go to “${license.name}”` })).toBeVisible();
   await orders(page).getByRole('button', { name: license.name }).press('Enter');
   await expect(orders(page)).toContainText('and costs $1,500');
   await walkPage(page, 'Full insurance agency', true);
