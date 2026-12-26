@@ -5,7 +5,7 @@ import { Checkbox, Field, Select } from '@denovo/ui';
 import { NumberField } from '../../components/NumberField';
 import table from '../decision-table.module.css';
 import styles from './Businesses.module.css';
-import { choicesOf, chosen, factText, rangeText, readTerm, suffixOf, typed } from './launch-words';
+import { choicesOf, chosen, factText, hintText, readTerm, suffixOf, typed } from './launch-words';
 
 /** What the player has changed of a proposal, by the place in the terms: a figure as it is typed, anything else as the terms write it. */
 export type Changes = Readonly<Record<string, TermValue>>;
@@ -57,7 +57,7 @@ function Term({ field, terms, changes, problems, now, set }: Omit<TermsProps, 'f
   return (
     <NumberField
       label={label}
-      hint={rangeText(field)}
+      hint={hintText(field)}
       error={problems[path]}
       value={change === undefined ? typed(field, value, now) : String(change)}
       onChange={(text) => set(path, text)}

@@ -100,7 +100,7 @@ export { bidFor, declineProgram, renewAgreement, renewProgram, RENEWALS, type Ag
 export { businessCatalogUi, businessCatalogUiFrom, businessCatalogUiSchema, type BusinessCatalogUi, type SizeAdvice } from './business-catalog-ui';
 export { companyKey, companyName, launchTerms, launchTermsSchema, type LaunchTermsConfig } from './launch-terms';
 export { leastTeam, usualRoute, type LaunchRoute } from './launch-usual';
-export { beyondUsual, companiesLike, factsOf, fieldsOf, handoverFacts, handoverFields, handoverHolds, handoverOf, launchFieldsFrom, launchFieldsSchema, launchForm, termAt, termsHold, usualAt, withTerm, type LaunchField, type TermValue } from './launch-fields';
+export { beyondUsual, companiesLike, endOf, factsOf, fieldsOf, handoverFacts, handoverFields, handoverHolds, handoverOf, launchFieldsFrom, launchFieldsSchema, launchForm, termAt, termsHold, usualAt, withTerm, type LaunchField, type TermValue } from './launch-fields';
 export { figureAt, fillText, guidanceConfig, guidanceConfigSchema, guidanceFrom, type GuidanceConfig, type GuidanceTopic } from './guidance';
 export {
   ECONOMIC_VOLATILITIES,

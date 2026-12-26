@@ -110,6 +110,20 @@
   overflow: auto;
 }
 
+/* A long title wraps beside the way back to the list, which keeps its place at the right. */
+.chosen > section > header {
+  flex-wrap: nowrap;
+}
+
+.chosen > section > header > h3 {
+  flex: 1;
+  min-width: 0;
+}
+
+.chosen > section > header > h3 + div {
+  flex: none;
+}
+
 .finder {
   display: flex;
   flex-wrap: wrap;
