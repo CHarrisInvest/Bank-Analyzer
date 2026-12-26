@@ -100,7 +100,7 @@ const pace = (n: number, closes: number) => Math.floor((n * YEAR) / Math.max(1, 
 
 /** The family's study of one business that has closed a month. Null where nobody can tell. */
 function studyOf(parts: EngineParts, s: GameState, b: BusinessCase, host: BusinessCase | undefined): Found | null {
-  const { catalog: c, markets } = parts, q = c.config, { terms: t, id } = b, { line, route } = t, books = s.entityBooks;
+  const { catalog: c } = parts, q = c.config, { terms: t, id } = b, { line, route } = t, books = s.entityBooks;
   const last = <T extends { readonly id: number; readonly history: readonly unknown[] }>(all: readonly T[] | undefined): T | undefined => all?.find((one) => one.id === id && one.history.length > 0);
   if (host) {
     const desk = books?.services?.desks.find((one) => one.id === host.id), h = desk?.history.at(-1);

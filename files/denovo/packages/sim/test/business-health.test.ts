@@ -142,8 +142,9 @@ describe('the two ways of sharing overhead', () => {
     // One order a month, and why.
     expect(engine.submitDecisions(changed, { allocation: { month, method: 'revenue' } })).toEqual({ ok: false, issues: [{ control: 'business.allocation', code: 'notAllowed', reason: 'A way of sharing overhead is signed for this month already. Withdraw it to sign another.' }] });
     for (const x of [kept, changed]) b.play(x, 3);
-    const { management: _, changes: __, ...rest } = kept, { management: ___, changes: ____, ...other } = changed;
-    expect(other).toEqual(rest);
+    // All of the game but the accounts of the lines and the list of what was decided.
+    const rest = (x: GameState) => ({ ...x, management: null, changes: x.changes.filter((change) => change.control !== 'business.allocation') });
+    expect(rest(changed)).toEqual(rest(kept));
     const [was, now] = [health(kept, 'month'), health(changed, 'month')];
     expect([now.method, now.signed, now.methods]).toEqual(['rwa', null, ['rwa']]);
     expect(now.totals.pretax).toBe(was.totals.pretax);

@@ -658,3 +658,26 @@
 .notes > li {
   max-width: 100ch;
 }
+
+/* The lines and how each does: its name with a sentence, then figures. */
+.health .name {
+  width: 30%;
+}
+
+.health tfoot > tr > *,
+.partners tfoot > tr > * {
+  text-align: right;
+}
+
+.partners tfoot > tr > th {
+  text-align: left;
+}
+
+/* The caption of a table that has a panel to itself. */
+.inset {
+  padding: var(--space-4) var(--pad-x) var(--space-3);
+}
+
+.distance {
+  border-top: 1px solid var(--rule);
+}

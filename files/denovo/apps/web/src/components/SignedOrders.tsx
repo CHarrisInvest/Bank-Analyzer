@@ -36,7 +36,7 @@ export function Withdrawn({ text, children }: { readonly text: string; readonly 
  * the month is played. What goes with it is told before it is done, and why it cannot be done is told where it was asked.
  * A screen that goes with a withdrawn proposal is told of it by `onWithdrawn`, and says so itself (`Withdrawn`).
  */
-export function SignedOrders({ business, onWithdrawn }: { readonly business?: number; readonly onWithdrawn?: (text: string, order: SignedOrder) => void }) {
+export function SignedOrders({ business, only, onWithdrawn }: { readonly business?: number; /** One kind of order alone, for a screen that signs no other. */ readonly only?: SignedOrder['key']; readonly onWithdrawn?: (text: string, order: SignedOrder) => void }) {
   const all = useView((engine) => engine.signedOrders(), []);
   const month = useGame((s) => s.shell?.month);
   const withdraw = useGame((s) => s.withdraw);
@@ -53,7 +53,7 @@ export function SignedOrders({ business, onWithdrawn }: { readonly business?: nu
   }, [refusal]);
 
   const done = last !== null && last.period === month?.period ? last.text : null;
-  const orders = all?.filter((order) => business === undefined || isOf(order, business)) ?? [];
+  const orders = all?.filter((order) => (business === undefined || isOf(order, business)) && (only === undefined || order.key === only)) ?? [];
   if (!month || (orders.length === 0 && done === null)) return null;
   const { about = '', says = '' } = asked ? orderText(asked) : {};
   const ask = (order: SignedOrder) => {

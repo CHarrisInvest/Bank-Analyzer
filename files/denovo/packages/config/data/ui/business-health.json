@@ -1,0 +1,87 @@
+{
+  "schemaVersion": 1,
+  "spans": {
+    "month": "Month",
+    "quarter": "Quarter",
+    "ytd": "Year to date",
+    "trailing": "Last 12 months"
+  },
+  "sorts": {
+    "contribution": "Contribution",
+    "trend": "Trend"
+  },
+  "sorted": {
+    "contribution": "The line that brings in most before tax stands first.",
+    "trend": "The line whose income before tax rose most since the months before stands first."
+  },
+  "readings": {
+    "pays": "It covers its own costs and its share of the common costs.",
+    "ownOnly": "It covers its own costs, not its share of the common costs.",
+    "loses": "It does not cover its own costs.",
+    "none": "It has nothing on its books in these months."
+  },
+  "sums": "It brought in {revenue}. Its own costs took {own} of that, losses on loans included, which leaves {left}. Its share of the common costs is {common}.",
+  "flips": {
+    "pays": "It would cover its share of the common costs.",
+    "ownOnly": "It would no longer cover its share of the common costs."
+  },
+  "change": {
+    "says": "Volume is what more or less business brought at the prices of the months before. Price is what the change of prices brought on the business there is now. What is neither has its own line.",
+    "untold": "Not told apart",
+    "none": "Nothing before",
+    "noBefore": "The books do not reach back far enough for as many months before these. Choose a shorter period to see a trend.",
+    "first": "Only one month is closed. The trend begins with the second.",
+    "shared": "The way overhead is shared was changed within these months, and a part of the change in overhead comes from that.",
+    "began": "It was not on the books before, so all it earned is new.",
+    "ended": "It is off the books now: what it earned before is gone with it."
+  },
+  "groups": {
+    "volume": "Volume",
+    "price": "Price",
+    "rest": "Neither"
+  },
+  "parts": {
+    "balances": { "name": "Balances", "says": "More or less on its books, at the rate of the months before." },
+    "work": { "name": "Work done", "says": "More or less done for customers, at the fee of the months before." },
+    "rate": { "name": "Rate on balances", "says": "The change of rate, on the balances of now." },
+    "fee": { "name": "Fee for each piece of work", "says": "The change of fee, on the work of now." },
+    "interest": { "name": "Interest", "says": "In one of the two periods it had no balance, so there is no rate to set beside the other." },
+    "fees": { "name": "Fees", "says": "In one of the two periods no work was counted, so there is no fee for each to set beside the other." },
+    "gains": { "name": "Gains on securities", "says": "Gains less losses on securities sold." },
+    "ftp": { "name": "Funds transfer", "says": "What it earns for the money it brings, less what it is charged for the money it uses." },
+    "provision": { "name": "Provision", "says": "What was set aside for losses on loans." },
+    "direct": { "name": "Direct costs", "says": "Pay, systems, partners and other costs of its own." },
+    "allocated": { "name": "Shared costs", "says": "Its part of the people, space and systems the lines share, by how much of each it uses." },
+    "overhead": { "name": "Overhead", "says": "Its part of the costs that no use measures." }
+  },
+  "breakEven": {
+    "reached": "Reached",
+    "book": "A book of the bank",
+    "more": "{amount} more",
+    "says": "Reckoned by each line’s own study on the business as its last month left it: its people, its price, what its customers bring, and its part of the common costs as they are shared now.",
+    "before": "Before a launch the catalog reckons the same study for the usual size and price and, for most lines, without the common costs. A business at work therefore often has further to go than the catalog said.",
+    "month": "The study is for a month like the last one, all year. A single month may still show a gain or a loss where costs or payments fall in it alone.",
+    "service": "A service of the treasury desk is told by its own fees and costs alone. One of the trust department has the department’s people and customers, and so its figures.",
+    "pace": "At the pace of its {months}, as a year.",
+    "carry": "The most the people it has can carry."
+  },
+  "why": {
+    "early": { "short": "Not at work yet", "says": "It has not closed a month at work yet." },
+    "closing": { "short": "Closing", "says": "It takes nothing new and is closing, so there is no size for it to reach." },
+    "idle": { "short": "Cannot grow now", "says": "It can take nothing on as it stands, so no size can be told. Its page says what it lacks." },
+    "empty": { "short": "No customers yet", "says": "Its study goes by what its customers pay, and it has none yet. The catalog says what a usual desk must reach." },
+    "never": { "short": "At no size it can reach", "says": "At no size the people it has can carry does it cover its costs. More people, another price or lower costs may change that." },
+    "unknown": { "short": "Not known", "says": "The game has no figures of the market it sells in, so nobody can say." }
+  },
+  "sharing": {
+    "says": "Overhead is what no use of it measures, such as management and marketing. It is shared among the lines in one of two ways. The other common costs are shared by how much of each a line uses, and that does not change.",
+    "ways": {
+      "revenue": { "name": "By what each earns", "says": "A line that brings in more bears more." },
+      "rwa": { "name": "By the risk each carries", "says": "A line with more risk-weighted assets bears more. One that lives on fees bears little." }
+    },
+    "money": "It moves no money. The bank’s cost, cash, tax and income are the same either way, and so is what the lines come to together. Only what each is shown to earn differs, and with it how far it seems from covering its costs and what it is thought to be worth.",
+    "when": "Months already closed stay as they were shared then.",
+    "signed": "Signed for {month}: overhead is then shared {way}. It can be withdrawn until the month is played.",
+    "unshared": "The months shown are not all shared the way in force now."
+  }
+}

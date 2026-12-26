@@ -93,6 +93,7 @@ export const SECTIONS: readonly Section[] = [
       { to: '/play/businesses/add-ons', label: 'Add-ons' },
       { to: '/play/businesses/partnerships', label: 'Partnerships' },
       { to: '/play/businesses/performance', label: 'Performance' },
+      { to: '/play/businesses/health', label: 'Business health' },
     ],
   },
   {
