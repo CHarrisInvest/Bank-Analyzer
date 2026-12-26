@@ -19,7 +19,7 @@ export const communityUiSchema = versioned(1, {
   offer: keyed('loan', 'deposit', 'fund', 'once', 'parts'),
   /** `faults` by the engine's word for what is wrong with a paper. */
   paper: z.strictObject({ title: sentence, none: sentence, says: sentence, good: sentence, faults: keyed('No evidence of an allocation', 'Evidence out of date', 'Allocation lapsed', 'Not in a low-income community') }),
-  verdicts: keyed('signed', 'policy', 'delegated', 'left', 'nobody', 'failed'),
+  verdicts: keyed('signed', 'policy', 'delegated', 'left', 'nobody', 'none', 'yours', 'unsetRule', 'unsetHead', 'failed'),
   /** Of an offer in an order that would not be taken. */
   refused: sentence,
   /** Why an offer was left, by the engine's word, where the screens have no word of their own for it. */

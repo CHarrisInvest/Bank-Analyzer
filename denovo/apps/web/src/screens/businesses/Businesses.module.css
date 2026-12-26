@@ -194,6 +194,11 @@
   display: block;
 }
 
+/* A name with its number, never broken between the two. */
+.whole {
+  white-space: nowrap;
+}
+
 .said + .said {
   color: var(--ink-muted);
 }

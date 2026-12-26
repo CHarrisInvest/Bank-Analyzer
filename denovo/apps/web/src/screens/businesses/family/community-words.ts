@@ -31,11 +31,15 @@ export function paperText({ fund }: Pick<CommunityOffer, 'fund'>, now: MonthRef)
   if (!paper) return { says: `${words.paper.none} ${judged}`, bad: true };
   return { says: `${fill(words.paper.says, { allocated: String(paper.allocated), service: monthNameAt(now, paper.service), signed: monthNameAt(now, paper.signed), income: share(paper.income) })} ${judged}`, bad: fault !== '' };
 }
+const UNSET = new Set(['Over the most of one holding', 'Over the most held']);
 /** What the coming month would make of an offer. */
-export function verdictOf(offer: number, ahead: Ahead): { readonly says: string; readonly taken: boolean } {
+export function verdictOf({ offer, fund }: Pick<CommunityOffer, 'offer' | 'fund'>, ahead: Ahead): { readonly says: string; readonly taken: boolean } {
   const deal = ahead.deals.find((one) => one.offer.offer === offer), refusal = ahead.refusals.find((one) => one.offer === offer);
   if (deal) return ahead.failed ? { says: fill(words.verdicts.failed, { why: why(ahead.failed) }), taken: false } : { says: words.verdicts[deal.by === 'order' ? 'signed' : deal.by], taken: true };
-  return { says: refusal ? fill(words.verdicts.left, { why: why(refusal.reason) }) : words.verdicts.nobody, taken: false };
+  if (!refusal) return { says: ahead.policy.mode === 'manual' ? words.verdicts.nobody : fund ? words.verdicts.yours : words.verdicts.none, taken: false };
+  // A bound of nothing leaves every offer: that is the cause, and not the size of this one.
+  if (refusal.by !== 'order' && UNSET.has(refusal.reason) && (ahead.policy.total === 0 || ahead.policy.each === 0)) return { says: words.verdicts[refusal.by === 'delegated' ? 'unsetHead' : 'unsetRule'], taken: false };
+  return { says: fill(words.verdicts.left, { why: why(refusal.reason) }), taken: false };
 }
 /** An offer as it is signed: word for word as it was made. */
 export const takeOf = ({ offer, kind, amount, rate, months, draws, fund }: CommunityOffer): CommunityTake => ({ offer, kind, amount, rate, months, draws, ...(fund ? { fund: { price: fund.price, service: fund.service, paper: fund.paper } } : {}), approved: true });

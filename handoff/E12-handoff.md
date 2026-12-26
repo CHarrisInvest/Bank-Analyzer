@@ -31,6 +31,12 @@ Lines of my own in `family-views.ts`, `families.ts` and the index files. `client
 - At the usual rates no size of community lending covers the desk's costs; the page and the launch say so.
 - **Left of item 57**: the returns grid of Reports and the names of risk-weighted items on Capital are other screens', and are as they were. **Left of item 96**: Profit by line itself (`health.ts`).
 
+## Afterwards ("E12, look")
+- **The desk works, and the answers at the head are right.** Its bounds are $0, so its head leaves every offer. The page now says that beside each offer; a test holds the words for eight states (bounds of $0, not chosen, a fund only you may sign for, the limit, a kind left out, too large, nobody there, really stopped).
+- A name keeps its number on one line.
+- **Processing with too few people**: the desk's own month is played on for three years, with nobody new. In the game shown 2 people never bring over the 3 clients signed for; 7 would serve all from December 2030. Said beside the bound and under "What stands in its way", and held by playing the game itself. "Staffed" and "Room for more" are of the month closed and of the platform, and were left.
+- Break-even: lane A's sentence stands here too (commit 7627ddb9).
+
 ## Existing tests changed
 - `family-capital-markets.test.ts` (lane A's): it took guaranteed lending as a line without a team, which it has had since E4; it now asks for a line that is not there. **It failed on my E4 commit 67cca772, which I had not run it on.**
 - `business-games.ts` gains `development`, with a row.

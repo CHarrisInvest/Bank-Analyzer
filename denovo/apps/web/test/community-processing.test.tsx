@@ -57,7 +57,7 @@ describe('community development in words', () => {
       engine.advanceMonth(s);
       const h = need(s.entityBooks?.communities?.[0]?.history.at(-1));
       for (const one of chosen) {
-        const verdict = dev.verdictOf(one.offer, need(ahead)), taken = !h.failed && h.deals.some((deal) => deal.offer.offer === one.offer);
+        const verdict = dev.verdictOf(one, need(ahead)), taken = !h.failed && h.deals.some((deal) => deal.offer.offer === one.offer);
         expect(verdict.taken).toBe(taken);
         if (taken) took++; else left++;
       }
@@ -71,6 +71,29 @@ describe('community development in words', () => {
     expect(dev.paperText({ fund: { ...fund, paper, fault: '' } }, now)).toEqual({ says: 'Credits granted in 2028, in use from January 2029, signed in December 2027. The county’s median income is 70% of its area’s. The paper is good.', bad: false });
     for (const fault of Object.keys(communityUi.paper.faults)) { const text = need(dev.paperText({ fund: { ...fund, paper: fault.startsWith('No evidence') ? null : paper, fault } }, now)); expect(text.bad).toBe(true); plain(text.says); }
     for (const reason of ['Kind left out', 'Over the most of one holding', 'Over the most held', 'Under the least spread', 'Failures more likely than usual', 'Offer withdrawn or changed', 'suspended', 'runoff', 'Hiring', 'Supervisory hold', 'Pre-action capital or supervision', ...Object.keys(communityUi.reasons)]) { const text = dev.why(reason); plain(text); expect(text, reason).not.toMatch(/Its own checks/); }
+  });
+  it('says beside an offer the cause that is true, whoever decides', () => {
+    const { engine, s, id } = start('development'), verdicts = (patch: DecisionPatch, change?: (game: GameState) => void) => {
+      const game = engine.load(engine.save(s));
+      change?.(game);
+      const v = deskOf(engine, game, id), ahead = need(dev.closeOf(engine.monthAhead(game, id, patch)));
+      return [...new Set(v.offers.map((one) => dev.verdictOf(one, ahead).says))];
+    };
+    const month = s.meta.monthIndex, v = deskOf(engine, s, id), policy = (part: object): DecisionPatch => ({ community: { id, month, policy: { ...v.policy, ...part } } });
+    // As the game opens on it: its head decides, and no bound has been set. The desk itself works.
+    expect(verdicts({})).toEqual(['Left: your bounds are $0, so its head takes nothing by itself']);
+    expect(verdicts(policy({ mode: 'policy' }))).toEqual(['Left: your bounds are $0, so its rule takes nothing by itself']);
+    expect(verdicts(policy({ mode: 'manual' }))).toEqual(['Not chosen: you decide alone, so nobody takes it']);
+    expect(verdicts(policy({ mode: 'policy', total: 1e10, each: 1e10 }))).toEqual(expect.arrayContaining(['Taken by its rule', 'Left. It would pass the limit.']));
+    expect(verdicts(policy({ mode: 'policy', total: 1e10, each: 1e10, loans: false, deposits: false }))).toEqual(['Left. Your bounds leave out holdings of its kind.']);
+    expect(verdicts(policy({ mode: 'policy', total: 1e10, each: 5 }))).toEqual(['Left. It is larger than your bounds allow for one holding.']);
+    const wide = (game: GameState) => { Object.assign(need(game.entityBooks?.communities?.[0]).policy, { mode: 'policy', total: 1e10, each: 1e10 }); };
+    expect(verdicts({}, (game) => { wide(game); need(game.businesses.cases[0]).status = 'suspended'; })).toEqual(['Left. It is stopped.']);
+    expect(verdicts({}, (game) => { wide(game); need(game.entityBooks?.communities?.[0]).seats = 0; }).join(' ')).toMatch(/^Left\. .*(people|hire|team)/i);
+    const taken = engine.monthAhead(s, id, { community: { id, month, takes: [dev.takeOf(need(v.offers[0]))] } });
+    expect(dev.verdictOf(need(v.offers[0]), need(dev.closeOf(taken)))).toEqual({ says: 'Signed by you', taken: true });
+    const close = need(dev.closeOf(taken));
+    expect(dev.verdictOf({ offer: 1, fund: {} as never }, { ...close, deals: [], refusals: [], policy: { ...close.policy, mode: 'delegated' } }).says).toBe('Not chosen: only you can sign for it');
   });
   it('drafts terms that hold at the least, the usual and the most, and says what is wrong past them', () => {
     const { engine, s, id } = start('development'), v = deskOf(engine, s, id);
@@ -96,7 +119,7 @@ describe('processing for other banks in words', () => {
       if (order?.dataServices) expect(servicesOrder.safeParse({ ...order.dataServices, month: 1 }).success).toBe(true);
       pro.aheadTexts(told, v, draft, month === 1, now, (reason) => stopOf(reason).says).forEach((one) => plain(one.says));
       plain(textOf(renderToStaticMarkup(<><Requests view={v} chosen={draft.signs} onChoose={null} /><Clients view={v} now={now} /><Charge view={v} /></>)));
-      for (const text of [pro.roomText(v.platform, now), pro.peopleText(v.team, now), pro.outageText(v.outage), pro.stepText(v.platform, now), pro.largestText(v.largest), ...pro.noteTexts(v), ...pro.termsNotes(v.policy, v).map((one) => one.says)]) plain(text);
+      for (const text of [pro.roomText(v.platform, now), pro.peopleText(v.team, now), pro.outageText(v.outage), pro.stepText(v.platform, now), pro.largestText(v.largest), ...pro.noteTexts(v, now), ...pro.termsNotes(v.policy, v).map((one) => one.says)]) plain(text);
       rowsPlain([...pro.figureRows(v.months), ...pro.volumeRows(v.months)]);
       if (told.why === null) sign(engine, s, patch);
       if (month === 11) sign(engine, s, { business: { action: 'runoff', id, month: now.period } });
@@ -112,6 +135,15 @@ describe('processing for other banks in words', () => {
     expect(of('each')).toBe(pro.priceText((last.record.gross - last.record.credit) / last.record.served));
     expect(of('charge')).toMatch(/^−\$/);
     expect(pro.chargeRows(v).map((row) => row.name)).toEqual([processingUi.charge.market, processingUi.charge.raised, processingUi.charge.cost, processingUi.charge.most, processingUi.charge.billed, processingUi.charge.platform, processingUi.charge.total].map((one) => one.name));
+  });
+  it('says what too few people leave undone, by the terms it has', () => {
+    const { engine, s, id } = start('processing'), v = processor(engine, s, id), now = nowOf(s);
+    expect(v.short).toMatchObject({ people: 2, needs: 7, stuck: 3, waits: null });
+    expect(pro.shortTexts(v, now)).toEqual(['With 2 people at most it never brings over 3 clients it has signed for: they are not served and pay nothing.', expect.stringMatching(/^With 7 people all it has signed for would be served from [A-Z][a-z]+ 20\d\d\.$/)]);
+    pro.shortTexts({ short: { people: 1, needs: 3, stuck: 0, served: 60, waits: { month: 50, accounts: 4_200 } } }, now).forEach(plain);
+    // Its own months, played on by the game: with these bounds none of the three is ever served.
+    for (let month = 0; month < 14; month++) engine.advanceMonth(s);
+    expect(processor(engine, s, id).clients.filter((one) => one.client > 1 && one.client < 6 && one.stands === 'live')).toEqual([]);
   });
   it('makes one order of all that is drafted, and refuses a figure out of bounds', () => {
     const { engine, s, id } = start('processing'), v = processor(engine, s, id), one = need(v.clients[0]).client;

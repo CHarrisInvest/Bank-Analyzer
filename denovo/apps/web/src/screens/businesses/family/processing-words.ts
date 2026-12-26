@@ -73,6 +73,7 @@ export function orderOf(view: Pick<ProcessingView, 'id' | 'policy' | 'handed' | 
 export function termsNotes({ mode, people, most, steps }: ServicesPolicy, { team, platform }: Pick<ProcessingView, 'team' | 'platform'>): { readonly says: string; readonly bad: boolean }[] {
   const { notes } = words;
   if (mode === 'manual') return people < team.needs ? [{ says: notes.fewer, bad: true }] : [];
+  if (most < team.needs) return [{ says: notes.fewer, bad: true }];
   return most <= team.people && steps <= platform.steps + platform.building.length ? [{ says: notes.idle, bad: false }] : [];
 }
 export interface Told {
@@ -139,9 +140,18 @@ export const chargeNotes = ({ affiliate: a, owes }: Pick<ProcessingView, 'affili
   ...(owes > 0 ? [words.charge.lends] : []), ...(a.owed > 0 ? [fill(words.charge.owed, { amount: dollars(a.owed) })] : []), ...(a.takenBack > 0 ? [fill(words.charge.taken, { amount: dollars(a.takenBack) })] : []),
 ];
 
+/** What its people leave undone by the terms it has: played on, and not guessed. */
+export function shortTexts({ short }: Pick<ProcessingView, 'short'>, now: MonthRef): string[] {
+  if (!short) return [];
+  const { stuck, waits, served, people, needs } = short, { notes } = words, with_ = headsText(people, 'person', 'people');
+  return [
+    ...(stuck > 0 ? [fill(notes.stuck, { people: with_, clients: headsText(stuck, 'client') })] : []), ...(waits ? [fill(notes.waits, { people: with_, accounts: countText(waits.accounts), month: monthNameAt(now, waits.month) })] : []),
+    ...(served !== null ? [fill(notes.enough, { needs: String(needs), month: monthNameAt(now, served) })] : []),
+  ];
+}
 /** What stands in its way or came to nothing, a sentence each. */
-export const noteTexts = ({ dropped, stopped }: Pick<ProcessingView, 'dropped' | 'stopped'>): string[] => [
-  ...(dropped > 0 ? [fill(words.notes.dropped, { count: dropped === 1 ? 'one contract' : `${String(dropped)} contracts` })] : []), ...(stopped ? [words.notes.stopped] : []),
+export const noteTexts = ({ dropped, stopped, short }: Pick<ProcessingView, 'dropped' | 'stopped' | 'short'>, now: MonthRef): string[] => [
+  ...(dropped > 0 ? [fill(words.notes.dropped, { count: dropped === 1 ? 'one contract' : `${String(dropped)} contracts` })] : []), ...(stopped ? [words.notes.stopped] : []), ...shortTexts({ short }, now),
 ];
 export function roomText({ building }: ProcessingView['platform'], now: MonthRef): string {
   const due = building[0];

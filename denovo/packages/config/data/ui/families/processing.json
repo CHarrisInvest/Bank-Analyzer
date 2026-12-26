@@ -64,8 +64,8 @@
   "clients": {
     "title": "Banks it serves",
     "none": "It serves nobody yet.",
-    "converting": "Being brought over: {left} to go{slips}",
-    "slips": ", after {slips} lost",
+    "converting": "Not served yet: bringing it over takes {left} of work more{slips}",
+    "slips": ". {slips} of it had to be done again",
     "live": "Served since {month}. Its contract runs until {term}",
     "leaving": "Leaves in {month}: {cause}",
     "gone": "Gone since {month}"
@@ -266,7 +266,10 @@
     "dropped": "The closing signed for this month drops what you signed, {count}: it comes to nothing.",
     "stopped": "It is stopped, and takes nothing new until it is started again.",
     "fewer": "The work in hand calls for more people: some of it would wait.",
-    "idle": "With these bounds it hires nobody and adds no room by itself."
+    "idle": "With these bounds it hires nobody and adds no room by itself.",
+    "stuck": "With {people} at most it never brings over {clients} it has signed for: they are not served and pay nothing.",
+    "waits": "With {people} at most, {accounts} accounts wait from {month}: they are not billed, and it gives their banks a reason to leave.",
+    "enough": "With {needs} people all it has signed for would be served from {month}."
   },
   "ahead": {
     "signs": "In {month} it would sign {accounts} accounts. Bringing them over costs {cost} in all.",

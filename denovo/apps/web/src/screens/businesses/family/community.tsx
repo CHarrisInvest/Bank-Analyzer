@@ -49,11 +49,11 @@ export function Offers({ view, now, chosen, ahead, refused = false, onChoose }: 
         </thead>
         <tbody>
           {view.offers.map((one) => {
-            const picked = chosen.includes(one.offer), verdict = ahead ? verdictOf(one.offer, ahead) : null, paper = paperText(one, now);
+            const picked = chosen.includes(one.offer), verdict = ahead ? verdictOf(one, ahead) : null, paper = paperText(one, now);
             return (
               <tr key={one.offer}>
                 <th scope="row" className={table.lead}>
-                  {onChoose ? <Checkbox checked={picked} onCheckedChange={(on) => onChoose(one.offer, on)} label={offerName(one)} /> : <span>{offerName(one)}</span>}
+                  {onChoose ? <Checkbox checked={picked} onCheckedChange={(on) => onChoose(one.offer, on)} label={<span className={styles.whole}>{offerName(one)}</span>} /> : <span className={styles.whole}>{offerName(one)}</span>}
                   <span className={styles.what}>{words.kinds[one.kind]}</span>
                 </th>
                 <td className={table.num}>{short(one.part)}</td>

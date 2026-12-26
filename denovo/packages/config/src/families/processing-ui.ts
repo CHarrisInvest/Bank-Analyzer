@@ -26,7 +26,7 @@ export const processingUiSchema = versioned(1, {
   together: sentence,
   holds: keyed('signs', 'sign', 'step', 'stops', 'stop', 'terms'),
   terms: keyed('people', 'most', 'steps'),
-  notes: keyed('dropped', 'stopped', 'fewer', 'idle'),
+  notes: keyed('dropped', 'stopped', 'fewer', 'idle', 'stuck', 'waits', 'enough'),
   ahead: keyed('signs', 'step', 'terms'),
   topics: topics(...PROCESSING_TOPICS),
   launch: keyed('people', 'platform', 'capacity', 'charge', 'wait'),

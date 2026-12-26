@@ -197,7 +197,11 @@
     "policy": "Taken by its rule",
     "delegated": "Taken by its head",
     "left": "Left. {why}",
-    "nobody": "Nobody takes it",
+    "nobody": "Not chosen: you decide alone, so nobody takes it",
+    "none": "Nobody takes it",
+    "yours": "Not chosen: only you can sign for it",
+    "unsetRule": "Left: your bounds are $0, so its rule takes nothing by itself",
+    "unsetHead": "Left: your bounds are $0, so its head takes nothing by itself",
     "failed": "Not taken after all. {why}"
   },
   "refused": "The order would be refused",

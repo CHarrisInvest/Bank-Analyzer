@@ -2,7 +2,7 @@ import { bankConfig, communityUiFrom, processingUiFrom } from '@denovo/config';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { CommunityDeskView, DecisionPatch, GameState, ProcessingView } from '../src/index';
 import { ask, bench as communityBench, company, need, sub, take, terms } from '../bin/community';
-import { ask as askProcessor, bench as processingBench } from '../bin/data-services';
+import { ask as askProcessor, bench as processingBench, QUIET } from '../bin/data-services';
 
 /** Community development and processing for other banks as their screens read them (Stage 35, E12): each figure is the desk's own record, each reason that of the order itself, what a closing drops is told, and the guidance reads its figures from the config. */
 const c = communityBench(), p = processingBench();
@@ -110,4 +110,22 @@ describe('processing for other banks', () => {
     p.play(s);
     expect(processor(s)).toMatchObject({ dropped: 0, winding: true, clients: [] });
   });
+  it('tells what too few people leave undone, and when enough of them would have it done, as the game then plays it', () => {
+    const b = processingBench(QUIET), s = b.working(), at = () => s.meta.monthIndex, view = (game: GameState) => need(b.engine.familyView(game, need(game.entityBooks?.dataServices?.[0]).id)) as ProcessingView;
+    askProcessor(s, { accounts: 5_300 }, { accounts: 12_900 });
+    expect(view(s).short).toBeNull();
+    const { id, requests } = view(s), manual = { mode: 'manual' as const, people: 2, most: 2, steps: 0 };
+    b.sign(s, { dataServices: { id, month: at(), signs: requests.map((one) => one.paper), policy: manual } });
+    b.play(s);
+    const { short, team } = view(s), enough = b.engine.load(b.engine.save(s));
+    expect(short).toMatchObject({ people: 2, needs: team.needs, stuck: 1, waits: null });
+    b.sign(enough, { dataServices: { id, month: enough.meta.monthIndex, policy: { ...manual, people: team.needs, most: team.needs } } });
+    b.play(enough);
+    expect(view(enough).short).toBeNull();
+    for (let month = 0; month < 24; month++) b.play(enough);
+    const first = need(view(enough).months.find((one) => one.record.volume.arrived > 0 && one.record.accounts > 12_900)).record.month;
+    expect(first).toBe(short?.served);
+    b.play(s, 24);
+    expect(view(s).clients.map((one) => one.stands).sort()).toEqual(['converting', 'live']);
+  }, 60_000);
 });
