@@ -43,9 +43,12 @@
 // Stage 33 8e3a52ae74803e89 / be67fe331b72f21d, $53,287.59, $8,093,531.53. (1) Loans one payment behind are reserved like paying ones:
 // $53,383, $8,025,148. (2) A borrower who catches up pays all the interest missed: $60,437.16, $8,352,598.90. (3) Home construction loans kept
 // one by one and (4) what the bank's own companies owe move nothing here: the same two hashes with them as without.
+// 2026-12-26 9.34, the rest, v118, on the owner's word. The other banks earn their fees by their own volume, not by their size: quarter to
+// month 36 $60,437.16 to $60,404.54, ten-year net income $8,352,598.90 to $8,343,308.38. With `industry/businesses.json` switched off the
+// same two hashes as part 1, 9aaa62698bcc7af5 / 82fa7f8c5c0cf6d1.
 export const pinned = {
   seed: 'DE-NOVO', data: '2026-06-30-ba8e91da0b', months: 120,
-  early: '9aaa62698bcc7af5', final: '82fa7f8c5c0cf6d1',
+  early: 'a6683bd91722f854', final: '51a5881f26086403',
 };
 
 export function inspectRun(output: string) {

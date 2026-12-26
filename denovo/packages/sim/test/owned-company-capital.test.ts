@@ -18,7 +18,7 @@ import {exposure} from '../src/businesses/powers';
 /**
  * The bank's capital ratios with a company it owns (the owner, 25 December 2026: 9.30.50 and Stage 34, repair 4). Whatever the company
  * holds is weighed as if the bank held it: what it owes others, and the allowance on its loans, no longer come off the bank's other
- * assets, in the risk-weighted assets and in the average assets of the leverage ratio. Worked here from both ledgers.
+ * assets, in the risk-weighted assets; and what it owes no longer comes off the average assets of the leverage ratio. Worked here from both ledgers.
  */
 const b=bench(),{engine:e,play,sign}=b,c=e.catalog,q=bankConfig.community.accounts;
 const kids=(s:GameState,m:number)=>(s.entityBooks?.children??[]).filter(x=>x.owner===1&&x.since<=m);
@@ -26,14 +26,17 @@ const at=(l:GameState['bank']['ledger'],m:number,code:string)=>Number(periodReco
 /** What a company has, before the allowance on its loans; and what of the bank's assets is the company: its worth, with any advance. */
 const holds=(x:ReturnType<typeof kids>[number],m:number)=>classTotal(c,periodRecord(x.ledger,m).closing,'asset')-at(x.ledger,m,c.roles.allowance);
 const carried=(x:ReturnType<typeof kids>[number],m:number)=>{const {order}=details(x,m);return classTotal(c,periodRecord(x.ledger,m).closing,'equity')+(order?.action==='advance'?order.amount:0);};
-/** The bank's assets at a close with each company's own in place of its worth. */
+/** What of its loans a company has set aside. */
+const aside=(s:GameState,m:number)=>kids(s,m).reduce((n,x)=>n-at(x.ledger,m,c.roles.allowance),0);
+/** The bank's assets at a close with each company's own, before the allowance on its loans, in place of its worth. */
 const through=(s:GameState,m:number)=>kids(s,m).reduce((n,x)=>n+holds(x,m)-carried(x,m),classTotal(c,periodRecord(s.bank.ledger,m).closing,'asset'));
 function byHand(s:GameState){
  const cap=need(s.bank.capital),basis=need(s.bank.capitalBasis),m=cap.period;
  const deducted=cap.deductedLossCarryforwardDta+cap.deductedTimingDta+(cap.deductedInvestments??0);
  const items=cap.items.reduce((n,x)=>n+(x.offBalance?0:x.exposure),0);
  expect(items).toBe(through(s,m)+basis.allowance-basis.excludedFromAssets-deducted);
- let sum=0;for(let k=0;k<cap.monthsIntoQuarter;k++)sum+=through(s,m-k);
+ let sum=0;for(let k=0;k<cap.monthsIntoQuarter;k++)sum+=through(s,m-k)-aside(s,m-k);
+ // 2026-12-25, Stage 34 (U6, 1c): total assets are after an allowance; until then the companies' was counted here too.
  expect(cap.leverageAssets).toBe(sum/cap.monthsIntoQuarter-deducted);
  expect(cap.leverageRatio).toBe(cap.tier1/cap.leverageAssets);
  // The companies' cash and community holdings have items of their own; the rest of what they have, whole, is with the bank's other assets.
@@ -62,7 +65,8 @@ describe('what a company the bank owns holds, on each of the five lines',()=>{
   let owing=0;
   for(let k=0;k<6||owing<2;k++){
    expect(k).toBeLessThan(40);
-   if(byHand(s).owed>0)owing++;
+   // 2026-12-25, Stage 34 (U6, 1c): this corporation has an allowance and pays its bills; `owed` counted that allowance before.
+   if(byHand(s).owed>0||aside(s,need(s.bank.capital).period)>0)owing++;
    go(s);
   }
   byHand(s);
@@ -136,7 +140,7 @@ describe('a community development corporation that cannot pay its bills',()=>{
   const {capitalTargets}=s.settings,[now,then]=[cap,blind].map(x=>capitalRoom(x,capitalTargets).byTarget);
   for(const k of ['cet1','total','leverage'] as const)expect(need(now)[k],k).toBeLessThan(need(then)[k]);
   // Capital itself, and what the bank has, are what they were.
-  for(const k of ['cet1','tier1','totalAssets','tangibleEquityRatio'] as const)expect(cap[k],k).toBe(blind[k]);
+  for(const k of ['cet1','tier1','totalAssets','tangibleEquity'] as const)expect(cap[k],k).toBe(blind[k]);
  });
  it('is refused in a save where the debts are left out, or are other than its books show',()=>{
   const {s}=start();
@@ -161,7 +165,8 @@ describe('the group',()=>{
   let owing=0;
   for(let k=0;k<4;k++){
    const parent=need(s.organization.parent),review=need(parent.review),cap=need(s.bank.capital),basis=need(s.bank.capitalBasis),m=cap.period;
-   if(cap.companyDebts?.owed)owing++;
+   // 2026-12-25, Stage 34 (U6, 1c): what this corporation has is an allowance and no debt, which `owed` counted before.
+   if(cap.companyDebts?.allowance)owing++;
    const books=groupStatements(parentCatalog(c),s.bank.ledger,parent.ledger,m,c,externalPayable(s,m),s.entityBooks);
    const of=(bank:typeof cap)=>consolidatedCapital(c,books,bank,basis,{lossCarryforward:0,timing:0},review.quarter.reduce((v,n)=>v+n,0)/review.quarter.length,review.capital.targets);
    expect(of(cap)).toEqual(review.capital);

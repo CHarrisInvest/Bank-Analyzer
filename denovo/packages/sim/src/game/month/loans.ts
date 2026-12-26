@@ -43,12 +43,17 @@ import { fundingStandingOf, saleMarketOf } from '../sales';
 import type { GameState } from '../state';
 import { industryCreditEnv } from './markets';
 import { decisionsOf, type EngineParts, type MonthWork } from './parts';
+import { promisedBy } from '../../businesses/community';
+import type { LoanMatch } from '../../industry/loan-bids';
 
 type Context = TickCtx<EngineParts['config']>;
 export type LoanJournal = ReturnType<LoanAttempt['fund']>['journal'];
 
+/** Where a month's journal goes, with the slices sold as they settled, investors' included, which hold no title. For a tool that asks: the game reads neither. */
+export type PublishLoans = (journal: LoanJournal, sold: readonly LoanMatch[]) => void;
+
 export interface LoanWork {
-  trade?: { attempt: LoanAttempt; prior: GameState; publish?: (journal: LoanJournal) => void };
+  trade?: { attempt: LoanAttempt; prior: GameState; publish?: PublishLoans };
   bids?: ReturnType<LoanAttempt['clear']>;
   formation?: ReturnType<typeof formPrimaryLoans>;
   counties?: ReturnType<typeof primaryCounties>;
@@ -74,7 +79,7 @@ export interface LoanWork {
    * or is selling one now: each step of its own book is witnessed. */
   retained?: { open: ReturnType<typeof openRetainedRunoff>; act?: ReturnType<ReturnType<typeof openRetainedRunoff>['act']>; close?: RetainedClose };
   /** Where a month with titles and no trade reports its journal. */
-  publish?: (journal: LoanJournal) => void;
+  publish?: PublishLoans;
 }
 
 export function hasLoanDesk(s: GameState) {
@@ -134,7 +139,8 @@ export function ownLoanFunds(c: Catalog, s: GameState, d: PlayerDecisions) {
     const collateral = collateralPosition(c, bank, rates, undefined, fundingStandingOf(c, s).facility === true);
     own = lendingWithinLimits(fundingMix(c, bank, rates, collateral), d.liquidityLimits, own, 0).capacity;
   }
-  const cash = Math.max(0, own - bills);
+  // What the bank has promised for the month comes first here too.
+  const cash = Math.max(0, own - bills - promisedBy(c, s, s.meta.monthIndex));
   const capital = bank.capital?.totalCapital ?? Math.max(0, netAssets(c, bank.ledger.balances));
   const { house } = lendingLimits(c.config.material, capital, d.material);
   const limits = bank.capital && d.growthGate && bank.capital.riskWeightedAssets > 0
@@ -290,14 +296,16 @@ export function settleLoanMonth(c: Catalog, work: MonthWork, s: GameState, ctx: 
     if (funds !== undefined && spend > funds) attempt.unfunded(ctx);
     const settled = purchases?.settle;
     // The other banks' slices first: each side looks at its own stock.
-    let mine: SoldLoans = [];
+    let mine: SoldLoans = [], delivered: readonly { readonly match: LoanMatch }[] = [];
     const deliveries = () => {
       const bought = attempt.deliver(ctx, new Map());
       const sold = attempt.deliverSales(ctx, new Map(), runoff)?.deliveries ?? [];
       const resold = attempt.deliverTitles(ctx, receipts);
       noteSales(c, s, ctx.month, sold, resold);
       mine = [...sold, ...resold];
-      return [...bought, ...sold, ...resold];
+      const all = [...bought, ...sold, ...resold];
+      delivered = all;
+      return all;
     };
     let paid;
     if (service && formation) paid = settlePrimaryLoans(c, s, ctx, attempt, bids, formation, service, counties ?? null,
@@ -311,6 +319,7 @@ export function settleLoanMonth(c: Catalog, work: MonthWork, s: GameState, ctx: 
       const { month } = ctx;
       const { bids: { matches, remaining }, deliveries, result } = attempt.trade(ctx, rows =>
         ({ catalog: c, month, deliveries: rows, receipts, claims: new Map() }));
+      delivered = deliveries;
       paid = { ...settleTitles(c, s, { receipts, deliveries }, counties ?? null, () => result),
         mandates: bids.mandates.close(remaining, { matches }) };
     }
@@ -329,7 +338,7 @@ export function settleLoanMonth(c: Catalog, work: MonthWork, s: GameState, ctx: 
     }
     if (paid.pairs.length) s.participantPairs = paid.pairs;
     else delete s.participantPairs;
-    if (publish) attempt.defer(() => publish(paid.result.journal));
+    if (publish) attempt.defer(() => publish(paid.result.journal, structuredClone(delivered.map((d) => d.match))));
   } else {
     const { driven, publish } = loans, banks = s.industry;
     const trades: Trades = { receipts, deliveries: driven ? investorSales(c, s, decisionsOf(s).loanActions, ctx.month, saleMarketOf(c, s.macro).stress, receipts) : [] };
@@ -347,7 +356,7 @@ export function settleLoanMonth(c: Catalog, work: MonthWork, s: GameState, ctx: 
     }
     if (paid.pairs.length) s.participantPairs = paid.pairs;
     else delete s.participantPairs;
-    if (publish && paid.result) publish(paid.result.journal);
+    if (publish && paid.result) publish(paid.result.journal, []);
   }
   if (parts.length) postFollowedFees(c, s, ctx.month, parts, products);
 }

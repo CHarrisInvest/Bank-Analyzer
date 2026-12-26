@@ -14,8 +14,8 @@ export const BANDS={lihtc:[.04,.07],nmtc:[.05,.09],invested:[6*M,25*M],months:[2
 const TAX=.27,LOADING=1.32,TICKET=2_250_000*$;
 const HOMES={price:[.84,.92],service:18,months:180,credits:120,draws:4,losses:1,failure:.01,share:.1},MARKET={price:[.8,.86],service:1,months:84,credits:84,draws:1,losses:0,failure:.005,share:1};
 const FIVES=[5,5,5,6,6,6,6];
-/** What the accounts add to the curve on whatever a desk holds: 0.35 points for money of a year or longer and 0.15 for the right to repay early. */
-const OVER=.0035+.0015;
+/** What the accounts add to the curve on whatever a desk holds: 0.35 points for money of a year or longer; and on its loans 0.15 more for the right to repay early. */
+const OVER=.0035,EARLY=.0015;
 /** A dollar put into a fund: by month, its cash after tax, what it earns, and what is carried or owed. The usual failure takes its odds times its share of everything, and its odds times what a whole failure would write off. */
 export function dollar(f:typeof HOMES,price:number,worse:number,yearly:number,following:number){
  const odds=1-Math.pow(1-f.failure*worse,1/12),part=odds*f.share,last=f.service+f.months-1;
@@ -79,7 +79,7 @@ export function agree(c:Catalog,r:Resources,yields:(months:number)=>number,x:Com
  }
  const paid=value>=0&&last<240?last+1:null,bands=communityBands(c,z),inBand=(v:number|null,[low,high]:readonly [number,number])=>v===null?null:v<low?'below':v>high?'above':'within';
  // Alone, before the desk: a loan a quarter to one and a quarter points over the curve, a deposit a quarter to three quarters under it, $1,000,000 of each $1,850,000 of deposits uninsured.
- const loans=.0125-.01*x.price-OVER-.004*worse-(x.partner?.0025:0),deposits=-.0025-.005*x.price-OVER-.001*(1/1.85)*worse-(x.partner?.0025:0);
+ const loans=.0125-.01*x.price-OVER-EARLY-.004*worse-(x.partner?.0025:0),deposits=-.0025-.005*x.price-OVER-.001*(1/1.85)*worse-(x.partner?.0025:0);
  const wrong=Object.entries({loans:Math.abs(z.loans.margin-loans)<1e-9&&(loans>1e-12?z.loans.breakEven!==null&&near(z.loans.breakEven,cost(1)/(1-TAX)/loans):z.loans.breakEven===null),deposits:Math.abs(z.deposits.margin-deposits)<1e-9&&z.deposits.breakEven===null,yields:z.units.every((u,i)=>u.yield!==null&&Math.abs(u.yield-(units[i]?.rate??0))<1e-4),earns:Math.abs(z.earns-earns)<2e-5,cost:near(z.cost,cost(1)),
   bounds:Object.entries(bounds).every(([k,v])=>near(z.bounds[k as keyof typeof bounds],v)),available:near(z.available,available),breakEven:need===null?z.breakEven===null:z.breakEven!==null&&near(z.breakEven,need,.005),
   crossings:z.crossings.length===Number(need!==null&&need<=Math.floor(available/(500_000*$))*500_000*$),atAvailable:Math.abs(z.atAvailable-(available*earns-cost(1)))<Math.max(100*$,available*3e-5),path:Math.abs(z.cumulative-value)<Math.max(1000*$,available*1e-3),

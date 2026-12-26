@@ -167,6 +167,13 @@ export function deskEconomics(c: Catalog, s: GameState, d: Desk, sensitivity?:'r
         service.overhead+=referral.overhead;
       }
     }
+    // What a company's people and work carry of the bank's common costs, where its line has no other row at the bank (`allocate`).
+    const carried=d.bank?undefined:rows.find(x=>x.entity===1&&x.product==='business.'+d.id);
+    if(service&&carried){
+      service.pretax+=carried.pretax;
+      service.allocated+=carried.allocated;
+      service.overhead+=carried.overhead;
+    }
     if(service&&(r.program||r.ndfi||r.abl||r.warehouse||r.custody||r.dealer||r.interbank))for(const f of rows.filter(x=>r.program?x.line===b.terms.line&&['hsa','baas_program'].includes(x.product):r.ndfi?x.product==='ndfi_fund_finance':r.abl?x.product==='abl':r.warehouse?x.product==='ndfi_warehouse':r.interbank?x.line==='correspondent_banking'&&['correspondent_due_to','loans_to_depositories'].includes(x.product):x.line===(r.dealer?'brokerDealer':'networking')&&['securities_based','sweep_brokerage'].includes(x.product))){
       service.pretax+=f.pretax;
       service.allocated+=f.allocated;

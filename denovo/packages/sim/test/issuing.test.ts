@@ -405,8 +405,10 @@ it('refuses a processor decline and prices Buy without creating receivables', ()
 it.each([true, false])('ends renewals, keeps earned fees and pays prior rewards (expiry %s)', (expiry) => {
   const s = feeExit(expiry);
   const history = desk(s).history;
-  expect(history.slice(0, 2).map((h) => h.issuing?.annual)).toEqual([131698, 141750]);
-  expect(history[2]?.issuing?.settled).toBe(72449);
+  // 2026-12-26, Stage 34, on the owner’s word: the other banks’ fees now follow their own volume and not their size, so they spend and compete a little
+  // differently. Was 131698, 141750, 72449.
+  expect(history.slice(0, 2).map((h) => h.issuing?.annual)).toEqual([131725, 141788]);
+  expect(history[2]?.issuing?.settled).toBe(72466);
   expect(s.businesses.cases[0]?.status).toBe(expiry ? 'suspended' : 'runoff');
   for (const h of history.slice(2)) {
     expect(h.authority).toBe(false);
@@ -446,14 +448,16 @@ it('caps payables-only checking, earnings credit, billing and relationship value
   const t = need(h.treasury);
   // 2026-12-25, Stage 34, repairs 1 and 2 (the reserve on loans one payment behind, all the interest a borrower owes): was 1.48800793624, 2.50334618499,
   // 173159251, 173159251, 155843326; with repair 1 alone 1.48800801669, 2.50332625715, 173159260, 173159260, 155843334.
-  expect(h.commercialCards).toBeCloseTo(1.4880079672, 9);
+  // 2026-12-26, Stage 34, on the owner’s word: the other banks’ fees now follow their own volume and not their size, so they spend and compete a little
+  // differently. Was 1.4880079672, 2.50334185397, 173159254, 155843329.
+  expect(h.commercialCards).toBeCloseTo(1.488007906, 9);
   expect(t.clients).toBe(h.commercialCards);
-  expect(t.payablesBase?.accounts).toBeCloseTo(2.50334185397, 9);
+  expect(t.payablesBase?.accounts).toBeCloseTo(2.50333779794, 9);
   expect(t.basis).toBe(Math.round((298352665 * t.clients) / 2.563831451472402));
   expect(t).toMatchObject({
-    basis: 173159254,
-    retained: 173159254,
-    eligible: 155843329,
+    basis: 173159247,
+    retained: 173159247,
+    eligible: 155843322,
     credit: 214544,
     basic: 9523,
     offset: 9518,
@@ -481,9 +485,11 @@ it('keeps non-card ACH attachment and weights only the delivered commercial-card
   expect(t.uses[1]?.units).toBeCloseTo(t.clients * 200, 9);
   // 2026-12-25, Stage 34, repairs 1 and 2 (the reserve on loans one payment behind, all the interest a borrower owes): was 291313992, 360938,
   // 0.006058702777991751; with repair 1 alone 291311673, 360935, 0.006058648893997.
-  expect(t.basis).toBe(291313490);
+  // 2026-12-26, Stage 34, on the owner’s word: the other banks’ fees now follow their own volume and not their size, so they spend and compete a little
+  // differently. Was 291313490, 0.006058691110097.
+  expect(t.basis).toBe(291313016);
   expect(t.credit).toBe(360937);
-  expect(t.value).toBeCloseTo((0.006058691110097 * (1 + cards / t.clients)) / 2, 11);
+  expect(t.value).toBeCloseTo((0.0060586800999 * (1 + cards / t.clients)) / 2, 11);
   const copy = engine.load(engine.save(s));
   sign(copy, { business: { action: 'runoff', id: 2, month: 33 } });
   play(copy);
@@ -519,9 +525,11 @@ it('rejects erased, shifted or overstated grace in either product and preserves 
   expect(engine.hash(copy)).toBe(engine.hash(s));
   // 2026-12-25, Stage 34, repairs 1 and 2 (the reserve on loans one payment behind, all the interest a borrower owes): the second was 3668471, and with
   // repair 1 alone still is; with repair 1 alone the first is 7335940.
+  // 2026-12-26, Stage 34, on the owner’s word: the other banks’ fees now follow their own volume and not their size, so they spend and compete a little
+  // differently. Was 144633, 7335938, 65365, 3668472.
   expect(row(copy).books.map((b) => [b.interest, b.payments])).toEqual([
-    [144633, 7335938],
-    [65365, 3668472],
+    [144675, 7338083],
+    [65384, 3669543],
   ]);
 });
 

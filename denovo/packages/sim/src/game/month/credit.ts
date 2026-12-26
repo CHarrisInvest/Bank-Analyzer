@@ -106,6 +106,9 @@ export function creditSteps(parts: EngineParts, work: MonthWork): MonthSteps {
             owed += titled.owed;
             bad += titled.late;
           }
+          // Leases, and loans behind a securitization kept on the books, as the last month left them.
+          owed += (state.bank.loans.equipment?.investment ?? 0) + (state.bank.trustPositions?.reduce((n, p) => n + p.loan, 0) ?? 0);
+          bad += state.bank.loans.equipment?.late ?? 0;
           if(ndfi){
             owed+=ndfi.balance;
             for(const p of ndfi.positions)if(!p.performing)bad+=p.amount;

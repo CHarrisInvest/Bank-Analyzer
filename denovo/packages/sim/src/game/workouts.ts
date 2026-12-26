@@ -6,6 +6,7 @@
 import type { ForeclosureProcess, LoanFamily } from '@denovo/config';
 import type { Catalog } from '../bank/catalog';
 import { titledLoans } from '../bank/loan-book';
+import { heldApart } from '../businesses/held-apart';
 import { completionRate, foreclosurePace, inForeclosure, modifiedLoans, propertyCarried, type ForeclosurePace } from '../bank/workouts';
 import { monthIndex } from '../core/ids';
 import type { Calendar } from '../core/time';
@@ -275,6 +276,11 @@ export function workoutsView(catalog: Catalog, calendar: Calendar, markets: Mark
   for (const desk of [grid.ndfi, grid.abl, grid.warehouse, grid.interbank]) if (desk) {
     loans += desk.balance;
     for (const position of desk.positions) if (!position.performing) bad += position.amount;
+  }
+  // Leases, and loans behind a securitization kept on the books.
+  for (const row of heldApart(catalog, state, state.meta.monthIndex - 1)) {
+    loans += row.balance;
+    bad += row.nonaccrual;
   }
   loans += state.bank.community?.loans ?? 0;
   bad += state.bank.community?.late ?? 0;

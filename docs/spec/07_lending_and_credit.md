@@ -229,12 +229,8 @@ mortgages with forbearance; low for cards past 60 days).
 
 **9.33.13–14, 25 December 2026.** Of the loans still paying in a struck county some miss a payment: 3% of
 those on real property for each 1% destroyed, half that of others, a quarter at most. A tenth of them are in
-trouble; the rest catch up.
-
-**9.34.3, 12, 15 and 16, 26 December 2026.** A loan behind earns nothing. What it would have earned is kept, month
-by month at that month's rate, and paid in full when its borrower catches up: income then, and shared with
-whoever holds a part. A loan charged off, sold, foreclosed or put on new terms never pays it. Cards pay the
-whole months they missed.
+trouble; the rest catch up and pay one month's interest. Until Stage 34 a loan one payment behind carries no
+reserve, and what more it missed is not paid (9.33.5–6).
 
 ### 8.2 Charge-off timing (FFIEC retail policy, simplified)
 
@@ -280,8 +276,6 @@ Provision = ACL_t − ACL_{t−1} + net charge-offs_t
 - Reasonable-and-supportable period: 8 quarters using the consensus macro path (player may
   choose the bank's "economic forecast" source: consensus, internal baseline, or a weighted
   scenario blend), then straight-line reversion to long-run loss rates over 4 quarters.
-- A loan that has only missed a payment is reserved like one that pays, for its remaining life (9.34.2, 26
-  December 2026). One in trouble carries what a default loses now, times its stage's odds of charge-off.
 - Day-1 effect: new originations immediately add lifetime expected losses, so fast growth
   raises provision now, especially in lower tiers and longer-lived products.
 - Q-factor overlay: player slider −20% to +50%; examiners review: if ACL coverage falls below
@@ -305,10 +299,6 @@ the engine generates **individual loan records** above a materiality threshold
 loans). Each record: borrower (fictional name, industry/property type, county), amount,
 commitment, rate/type, maturity, LTV/DSCR/leverage at origination and current, guarantor
 strength, risk rating, payment status, covenant status, relationship deposits, profitability.
-
-**9.34.3 and 14, 26 December 2026.** A home construction loan's record holds what is lent beside its commitment, of
-which it draws a twelfth in each month it pays. Limits, this threshold and the sale of a part read the
-commitment; losses, the allowance and late loans read what is lent.
 
 Player actions: review (reveals updated financials; may trigger rating change), require
 additional collateral/guarantee (risk down, attrition risk up), restructure, place on watch,

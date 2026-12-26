@@ -194,7 +194,9 @@ it('opens and shuts by whole cents: profit, cash and equity of the group tie eve
  const to=s.meta.monthIndex-1;
  for(const method of ['revenue','rwa'] as const){
   const found=need(engine.profitability(s,{method,span:'quarter',to}).health.find(v=>v.name==='title')),rows=desk(s).history.slice(-3);
-  expect(found.pretax).toBe(sum(rows.map(h=>h.income-h.incurred-h.cost)));
+  // 2026-12-25, Stage 34 (C5): its line carries a share of the bank’s common costs, and without that is what the company’s own books made.
+  expect(found.allocated).toBeGreaterThan(0);
+  expect(found.pretax+found.allocated+found.overhead).toBe(sum(rows.map(h=>h.income-h.incurred-h.cost)));
  }
  const v=need(engine.businesses(s).cases.at(-1)?.titleCompany);
  expect(v.guidance).toContain('Borrowers may always choose another company');expect(v.study?.breakEven).toBe(8);

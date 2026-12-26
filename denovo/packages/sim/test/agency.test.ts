@@ -758,17 +758,22 @@ it('independently reconciles every quote and the actual cohort acquisition and c
   expect(v.admitted).toBeCloseTo(19.90277778);
   // 2026-12-25, Stage 34, repairs 1 and 2 (the reserve on loans one payment behind, all the interest a borrower owes): was 168813, 20318, 2072298,
   // -813213, -813213; with repair 1 alone 168819, 20317, 2072292, -813207, -813207.
+  // 2026-12-26, Stage 34, on the owner’s word: the other banks’ fees now follow their own volume and not their size, so they spend and compete a little
+  // differently. Was -813228, 2072313, 20321, 168826.
   expect(v).toMatchObject({
-    perPolicy: 168826,
-    paid25: 20321,
-    closingCost: 2072313,
-    closingCash: -813228,
-    closingProfit: -813228,
+    perPolicy: 168918,
+    paid25: 20323,
+    closingCost: 2072318,
+    closingCash: -813233,
+    closingProfit: -813233,
   });
   // 2026-12-25, Stage 34, repairs 1 and 2 (the reserve on loans one payment behind, all the interest a borrower owes): was -1047583, -1450269, -1047266,
   // -1449873, -1047007, -1449548; with repair 1 alone each is $0.05 to $0.07 higher than that.
+  // 2026-12-26, Stage 34, on the owner’s word: the line at the bank now bears its share of the bank’s common costs, and what a policy brings is told
+  // after it; the company’s own result above does not move by it. The last few cents are the other banks’ fees by their own volume. Was -1047596,
+  // -1450284, -1047279, -1449888, -1047019, -1449564.
   expect(v.audit.map((q) => q.contribution)).toEqual([
-    -1047596, -1450284, -1047279, -1449888, -1047019, -1449564,
+    -6087312, -7749930, -6086995, -7749533, -6086736, -7749209,
   ]);
   for (const q of v.audit) {
     expect(q.crossings).toEqual([]);

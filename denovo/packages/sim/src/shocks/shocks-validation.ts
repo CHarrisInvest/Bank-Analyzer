@@ -79,7 +79,9 @@ function supplierProblem(config: ShockModel['config']['shocks'], state: GameStat
   const { journal } = state.bank.ledger;
   const oldest = journal[0]?.period ?? now;
   const booked = journal.flatMap((entry) => (entry.source === 'operations.suppliers' ? entry.lines.flatMap((line) => (line.amount > 0 && line.dims?.kind ? [{ month: entry.period, name: String(line.dims.kind), cost: line.amount }] : [])) : []));
-  if (rows.some((x) => until(x.name, x.month) !== x.until || (x.month > oldest && x.cost !== (booked.find((y) => y.month === x.month && y.name === x.name)?.cost ?? 0)))) return true;
+  // Nor does one fail again that a swap line had already seen fail.
+  const gone = (x: { name: string; month: number }) => state.entityBooks?.swaps?.some((desk) => desk.history.some((h) => h.month < x.month && h.tape.failed.includes(x.name))) === true;
+  if (rows.some((x) => gone(x) || until(x.name, x.month) !== x.until || (x.month > oldest && x.cost !== (booked.find((y) => y.month === x.month && y.name === x.name)?.cost ?? 0)))) return true;
   if (booked.some((y) => (until(y.name, y.month) ?? 0) > now - 1 && !rows.some((x) => x.month === y.month && x.name === y.name))) return true;
   // A failure that cost the bank nothing left no entry: the draw itself is asked, for the months that can still last.
   const spared = state.shocks?.spared ?? [];
@@ -95,6 +97,8 @@ function supplierProblem(config: ShockModel['config']['shocks'], state: GameStat
     // Whoever is relied on today by a line opened before the month was relied on in it; of any other nothing is asked.
     const relied = cases.flatMap((item) => (COUNTED.includes(item.status) && (openedIn(state, item.id) ?? month) < month ? companiesOf(state, item, month) : []));
     for (const name of new Set([...platforms, ...relied])) {
+      // Nor is a dealer missing that a swap line had seen fail by then: it is drawn for nobody any more. A projection keeps a desk's last months alone, and its first tells of those before.
+      if (state.entityBooks?.swaps?.some((desk) => (desk.history.findLast((h) => h.month < month) ?? desk.history[0])?.tape.failed.includes(name))) continue;
       if ((until(name, month) ?? 0) <= now - 1 || rows.some((x) => x.name === name && x.month === month)) continue;
       // One that was down already does not fail again: where an earlier draw may still have stood, the row may rightly be missing.
       const down = Array.from({ length: Math.min(lasts, month) }, (_, k) => month - 1 - k).some((earlier) => !spared.includes(earlier) && (until(name, earlier) ?? 0) > month);

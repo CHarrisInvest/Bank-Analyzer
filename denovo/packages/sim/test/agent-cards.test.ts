@@ -117,28 +117,30 @@ it('ties approvals and spend to one household holding, fee claim, service journa
   play(s);
   const h = last(s),
     r = row(s);
-  expect(r.applications).toBeCloseTo(67.16006, 4);
-  expect(r.approvals).toBeCloseTo(43.77475, 4);
-  expect(h.won).toBeCloseTo(39.3973, 4);
-  expect(r.active).toBeCloseTo(31.51782, 4);
-  expect(r.inactive).toBeCloseTo(7.87946, 4);
+  // 2026-12-26, Stage 34, on the owner’s word: the other banks’ fees now follow their own volume and not their size, so they spend and compete a little
+  // differently. Was 67.16006, 43.77475, 39.3973, 31.51782, 7.87946, 291351, 236384, 241161, 34620, -241161, 241161, 241161, 396347, -898, 434090.
+  expect(r.applications).toBeCloseTo(67.17203, 4);
+  expect(r.approvals).toBeCloseTo(43.78251, 4);
+  expect(h.won).toBeCloseTo(39.40426, 4);
+  expect(r.active).toBeCloseTo(31.52341, 4);
+  expect(r.inactive).toBeCloseTo(7.88085, 4);
   expect(r.attributed).toBeGreaterThan(r.incremental);
   expect(s.marketing.organic[9]).toBeCloseTo(r.baseline);
   expect(s.customers.holders[CUSTOMER_KINDS.indexOf('households') * HOLDINGS.length + 9]).toBe(h.stock);
   expect(r).toMatchObject({
-    earned: 241161,
+    earned: 241203,
     share: 4777,
-    bounty: 236384,
+    bounty: 236426,
     settled: 0,
     media: 200000,
-    review: 34620,
+    review: 34626,
     commission: 13643,
     disclosure: 19450,
-    acquisition: 291351,
+    acquisition: 291362,
   });
   const record = periodRecord(s.bank.ledger, 12);
-  expect(record.activity[leafOf(c.chart, '7190')]).toBe(-241161);
-  expect(record.closing[leafOf(c.chart, '1690')]).toBe(241161);
+  expect(record.activity[leafOf(c.chart, '7190')]).toBe(-241203);
+  expect(record.closing[leafOf(c.chart, '1690')]).toBe(241203);
   for (const method of ['rwa', 'revenue'] as const) {
     const report = engine.profitability(s, { method, span: 'month' });
     expect(report.totals.ftp).toBe(0);
@@ -149,12 +151,12 @@ it('ties approvals and spend to one household holding, fee claim, service journa
       interestIncome: 0,
       interestExpense: 0,
       originations: 0,
-      fees: 241161,
-      operational: 434090,
-      averageBalance: 241161,
-      rwa: 241161,
-      ftp: -898,
-      direct: 396347,
+      fees: 241203,
+      operational: 434165,
+      averageBalance: 241203,
+      rwa: 241203,
+      ftp: -899,
+      direct: 396357,
     });
   }
   play(s);
@@ -228,7 +230,9 @@ it('keeps expired contracts servicing and runs the remaining stock to discharge'
 // 2026-12-25, Stage 33: the loan origination provider fails in this seed's first month: $10,000, and customers put out. Before: 431.32.
 it('measures a complete second year, refuses excess cash and discharges only after settlement', () => {
   const x = cardsExample();
-  expect(x.years?.[0]?.cac).toBeCloseTo(428.73, 2);
+  // 2026-12-26, Stage 34, on the owner’s word: the other banks’ fees now follow their own volume and not their size, so they spend and compete a little
+  // differently. Was 428.73.
+  expect(x.years?.[0]?.cac).toBeCloseTo(428.777, 2);
   expect(x.completed).toBe(27);
   expect(x.closes?.at(-3)?.stock).toBeGreaterThan(0);
   expect(x.closes?.at(-2)?.handoff?.cost).toBe(12000);

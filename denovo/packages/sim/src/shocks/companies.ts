@@ -29,8 +29,6 @@ const NAMED: Readonly<Record<string, (terms: BusinessTerms, month: number) => re
   localAgency: carriers,
   securitization: (t) => [t.arranger?.trustee, t.arranger?.servicer, t.arranger?.rater],
   securitizationOffice: (t) => [t.arranger?.trustee, t.arranger?.servicer, t.arranger?.rater],
-  customerSwaps: (t) => [t.swap?.dealer],
-  swapOffice: (t) => [t.swap?.dealer],
   muniDealer: (t) => [t.underwriter?.clearing],
   muniDealerCompany: (t) => [t.underwriter?.clearing],
   investmentBank: (t) => [t.underwriter?.clearing],
@@ -48,6 +46,8 @@ export const OWN_DRAW: Readonly<Record<string, string>> = {
   baas_sponsor: 'each program it sponsors (baas.json, failure)',
   prepaid_payroll: 'each program it sponsors (baas.json, failure)',
   hsa_custodian: 'each program it sponsors (baas.json, failure)',
+  customerSwaps: 'its dealer (swaps.json, dealerDefault); a partner who runs the desk is another company',
+  swapOffice: 'its dealer (swaps.json, dealerDefault); a partner who runs the office is another company',
 };
 /** Lines that name nobody outside in any terms they may sign, and why. */
 export const ON_NOBODY: Readonly<Record<string, string>> = {
@@ -73,10 +73,11 @@ export function reliance(config: Pick<BankConfig, 'authority'>, line: string): '
 /** The outside companies a line's signed terms name in a month, each once; an insurer of the bank's own group is none. */
 export function companiesOf(state: Pick<GameState, 'businesses'>, item: Pick<BusinessCase, 'terms'>, month: number): string[] {
   const { terms } = item;
-  if (OWN_DRAW[terms.line]) return [];
+  // Of a line for customers' swaps only the dealer is left out.
+  if (OWN_DRAW[terms.line] && !terms.swap) return [];
   const own = new Set(state.businesses.cases.flatMap((other) => (other.terms.insurer ? [other.terms.insurer.company] : [])));
   const names = [terms.route.mode === 'partner' ? terms.route.counterparty : undefined, ...(NAMED[terms.line]?.(terms, month) ?? [])];
-  return [...new Set(names.filter((name): name is string => !!name && !own.has(name)))];
+  return [...new Set(names.filter((name): name is string => !!name && !own.has(name) && name !== terms.swap?.dealer))];
 }
 
 /** The month a line's opening was paid for, or undefined for one approved, licensed or funded and not opened: it has nobody at work and nothing to stop. Its desk says so, or its place in the desk it is an add-on of. */
@@ -99,6 +100,9 @@ export function openedIn(state: Pick<GameState, 'entityBooks' | 'mortgages'>, id
   ];
   return desks.find((desk) => desk.id === id)?.paid ?? undefined;
 }
+
+/** The dealers that customers' swap lines have seen fail, by those lines' own draw: gone for good, for whoever else names them too. */
+export const dealersFailed = (state: Pick<GameState, 'entityBooks'>): Set<string> => new Set((state.entityBooks?.swaps ?? []).flatMap((desk) => desk.history.at(-1)?.tape.failed ?? []));
 
 export interface Relied {
   readonly name: string;

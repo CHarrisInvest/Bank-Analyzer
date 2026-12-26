@@ -167,9 +167,11 @@ it('delivers every service once, separates collective interests, and discharges 
   const after = need(r.closes?.find((x) => x.month === 51)?.trust);
   // 2026-12-25, Stage 34, repairs 1 and 2 (the reserve on loans one payment behind, all the interest a borrower owes): was 1305893937, 4442927867; with
   // repair 1 alone 1305894203, 4442928397.
+  // 2026-12-26, Stage 34, on the owner’s word: the other banks’ fees now follow their own volume and not their size, so they spend and compete a little
+  // differently. Was 4442927212, 145.92133142370395, 5035435408, 1480487595, -11502241.
   expect(after).toMatchObject({
     collective: 1305893707,
-    total: 4442927212,
+    total: 4442927231,
     gross: 0,
     income: -755,
     claim: 0,
@@ -179,13 +181,13 @@ it('delivers every service once, separates collective interests, and discharges 
     assertTrustCurve(curve);
     // 2026-12-25, Stage 34, repairs 1 and 2 (the reserve on loans one payment behind, all the interest a borrower owes): was 145.9213587850433, 5035436147,
     // 1480487857, 3777289, 3776509, -11502810; with repair 1 alone 145.92139560330074, 5035436738, 1480488159, 3777290, 3776510, -11502663.
-    expect(curve.accountsPerUnit * h.stock).toBeCloseTo(145.92133142370395, 9);
+    expect(curve.accountsPerUnit * h.stock).toBeCloseTo(145.92133127568303, 9);
     expect(curve.observed).toMatchObject({
-      aum: 5035435408,
-      collective: 1480487595,
+      aum: 5035435429,
+      collective: 1480487596,
       billed: 3777288,
       income: 3776508,
-      pretax: -11502241,
+      pretax: -11502350,
     });
     if (curve.cost === 1) expect(curve.contribution).toBe(curve.observed.pretax);
     expect(curve.attainable).toBe(false);
@@ -379,7 +381,9 @@ it('carries invested collective interests through an outage, recovery, runoff an
   play(s, 4);
   // 2026-12-25, Stage 34, repairs 1 and 2 (the reserve on loans one payment behind, all the interest a borrower owes): was 898062302; with repair 1 alone
   // 898062337.
-  expect(record(s).collective).toBe(898062317);
+  // 2026-12-26, Stage 34, on the owner’s word: the other banks’ fees now follow their own volume and not their size, so they spend and compete a little
+  // differently. Was 898062317.
+  expect(record(s).collective).toBe(898062312);
   const partial = { ...last(s), served: last(s).stock / 2 };
   const firstFund = statement(c, partial, contract, 1, desk(s).history.at(-2)?.trust, {
     ...record(s).inputs,

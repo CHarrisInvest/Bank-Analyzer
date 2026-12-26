@@ -19,6 +19,8 @@ const product = (c: Catalog) => c.loans.findIndex(p => p.id === warehouseProduct
 interface Parcel {
   id: string; face: number; amount: number; age: number; days: number; spread: number;
   pending: boolean; waiting: number; ineligible?: true; releaseAt?: number; late: number; deferred: number;
+  /** Interest missed while late, in cents: income when the takeout is made good, and never if the line fails. */
+  missed?: number;
 }
 interface Facility {
   id: number; expires: number; failedAt?: number; parcels: Parcel[]; estate: number; collateral: number;
@@ -197,7 +199,8 @@ export function clearWarehouse(c: Catalog, b: BusinessCase, a: Plan, old: Book, 
         const takeout = !held && !past && status !== 'delay' && due <= monthDays - start;
         days = takeout ? due : monthDays - start;
         exposureDays += r.amount * days;
-        if (!past) { coupon = round(r.amount * rate * days / 360); performingDays += r.amount * days; }
+        const owed = round(r.amount * rate * days / 360), missed = r.missed ?? 0;
+        if (!past) { coupon = owed + missed; performingDays += r.amount * days; }
         interest += coupon;
         const unearned = r.deferred + fee;
         yieldFee = takeout ? unearned : past ? 0 : Math.min(unearned, round(unearned * days / Math.max(1, due)));
@@ -205,7 +208,8 @@ export function clearWarehouse(c: Catalog, b: BusinessCase, a: Plan, old: Book, 
           action = funding ? 'turn' : 'repay'; paid += r.amount; released += r.face;
         } else {
           action = funding ? 'draw' : past ? 'delinquent' : 'carry';
-          const end = { ...r, pending: false, age: r.age + days, late: past ? r.late + 1 : 0, deferred: unearned - yieldFee };
+          const end: Parcel = { ...r, pending: false, age: r.age + days, late: past ? r.late + 1 : 0, deferred: unearned - yieldFee };
+          if (past) end.missed = missed + owed; else delete end.missed;
           out.parcels.push(end);
           deferred += end.deferred;
           if (end.late) late += r.amount;

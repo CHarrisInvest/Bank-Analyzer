@@ -390,6 +390,13 @@ export function serviceEquipment(c: Catalog, s: GameState, conditions: BookCondi
     if (d.exit === h.month) d.seats = 0;
   }
 }
+/** What of a desk's leases pays, by vintage: the net investment, the residual in it, the rate it earns and the months left. */
+export function payingLeases(d: LeaseDesk): NonNullable<GameState['bank']['loans']['equipment']>['positions'] {
+  return d.cohorts.flatMap((x) => {
+    const { basis: amount, residual } = performing(x);
+    return amount ? [{ amount, rate: x.rate, months: Math.max(1, x.remaining), residual }] : [];
+  });
+}
 export function postEquipment(c: Catalog, s: GameState, phase: 'feesAndCustomers' | 'opex') {
   const loan = c.loans[product(c)];
   if (!loan) throw Error('Missing lease');
@@ -411,15 +418,8 @@ export function postEquipment(c: Catalog, s: GameState, phase: 'feesAndCustomers
       feeBasis += h.face + h.returned - h.stock;
       for (const x of d.cohorts) {
         late += x.late[2] ?? 0;
-        const { basis: amount, residual } = performing(x);
-        if (amount)
-          positions.push({
-            amount,
-            rate: x.rate,
-            months: Math.max(1, x.remaining),
-            residual,
-          });
       }
+      positions.push(...payingLeases(d));
     }
     const entry = (dr: string, cr: string, n: number, source = 'equipment.' + d.id) => {
       if (!n) return;

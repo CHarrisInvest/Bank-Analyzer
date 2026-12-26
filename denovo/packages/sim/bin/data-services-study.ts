@@ -57,15 +57,14 @@ export function agree(c:Catalog,r:Resources,x:ServiceQuote){
  if(wrong.length)throw Error('Processing study mismatch: '+wrong.join(', ')+' '+JSON.stringify([x,z,w]));
  return {z,bands};
 }
-export type Basis='own'|'revenue'|'rwa'|'wouldRevenue'|'wouldRwa';
-/** What a month at work bears of the bank's common costs beyond the charge it pays, cents: by the accounts as they are kept, and as they would be if the subsidiary's own people and work weighed the bank's pools too, the bank's row and its own together. */
-export interface Shared {readonly kept:{revenue:number;rwa:number};readonly would:{revenue:number;rwa:number};readonly charge:number}
+export type Basis='own'|'revenue'|'rwa';
+/** What a month at work bears of the bank's common costs beyond the charge it pays, cents, as the accounts have it: by the people the bank lends, and by the subsidiary's own people and work. */
+export interface Shared {readonly shared:{revenue:number;rwa:number};readonly charge:number}
 /** A processor of the study: its pay as it opens, the charge of the months the common costs are measured in, and those costs on one basis. On its own books it bears the charge alone. */
 export function installed(costs:Shared,basis:Basis,wage:number,least:number):Resources{
- const by=basis==='revenue'||basis==='wouldRevenue'?'revenue' as const:'rwa' as const;
- return {wage,prices:1,charge:costs.charge,shared:basis==='own'?0:costs[basis==='revenue'||basis==='rwa'?'kept':'would'][by],setup:2_000_000*$,least};
+ return {wage,prices:1,charge:costs.charge,shared:basis==='own'?0:costs.shared[basis],setup:2_000_000*$,least};
 }
-export const BASES=['own','revenue','rwa','wouldRevenue','wouldRwa'] as const;
+export const BASES=['own','revenue','rwa'] as const;
 export type Row={basis:Basis;z:Study;bands:ReturnType<typeof againstBands>};
 export const sweep=(c:Catalog,of:(basis:Basis)=>Resources):Row[]=>BASES.flatMap(basis=>{
  const r=of(basis);
@@ -82,7 +81,7 @@ export function misses(rows:readonly Row[]){
   const why=[z.x.price<1&&'a price '+Math.round(100*(1-z.x.price))+'% under the usual',z.x.requests<CASES.requests[1]&&z.x.requests+' requests a year in place of '+CASES.requests[1],z.x.stress&&'a downturn that never ends (half the requests, a tenth of the clients leaving each year)'].filter(Boolean).join(', ');
   return {basis,...z.x,first:z.first,accounts:bands.accounts,sustained:z.sustained,months:bands.months,reached:z.reached,atReached:z.atReached,value:z.value,
    cause:(why?why[0]?.toUpperCase()+why.slice(1)+'. ':'')+(z.first===null?'An account does not cover its part of the platform':z.reached<z.first?'Too few clients come in ten years to fill the platform to its break-even':
-    bands.months===null&&bands.accounts!=='above'?'Pays its way at the end, too late to recover the opening and early losses in ten years':bands.accounts==='above'?(basis==='wouldRevenue'||basis==='wouldRwa'?'Above the band: its own people and work would weigh the bank’s common costs too, which the band’s estimate did not count':'The price leaves too little an account'):bands.accounts==='below'?'The price leaves more an account than the estimate':
+    bands.months===null&&bands.accounts!=='above'?'Pays its way at the end, too late to recover the opening and early losses in ten years':bands.accounts==='above'?(basis!=='own'?'Above the band: its own people and work weigh the bank’s common costs, which the band’s estimate did not count':'The price leaves too little an account'):bands.accounts==='below'?'The price leaves more an account than the estimate':
     bands.months==='below'?'Twice the usual clients come: recovered sooner than the band':'Recovered later than the band')};
  });
 }

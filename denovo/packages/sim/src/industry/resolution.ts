@@ -41,6 +41,7 @@ import { LATE, LATE_SLOTS } from '../kernels/loan-grid';
 import { BANK, CHANNEL, type MarketModel } from '../markets/model';
 import type { MarketState } from '../markets/state';
 import type { IndustryCapital } from './capital';
+import type { IndustryBusinesses } from './businesses';
 import { mergeCosts } from './costs';
 import { assumeMatchedLoan } from './matched-loans';
 import type { IndustryModel } from './model';
@@ -150,6 +151,8 @@ export interface ResolutionParts {
   readonly peerLosses?: (state: IndustryState) => number;
   /** How the banks' costs are built in a game: a buyer takes over the failed bank's people and what they cost (`mergeCosts`). Nothing is taken over where left out. */
   readonly costs?: IndustryCostsConfig;
+  /** Where the banks' fee income comes from in a game: a failed bank's lines go to its buyer or end. Nothing is taken over where left out. */
+  readonly businesses?: IndustryBusinesses | null;
 }
 
 export function createIndustryResolution(model: IndustryModel, markets: MarketModel | null, parts: ResolutionParts): IndustryResolution {
@@ -728,6 +731,8 @@ export function createIndustryResolution(model: IndustryModel, markets: MarketMo
         const assumed = absorb(state, bank, buyer, keptShare, uninsuredKept, whole, discounts, choice.bid.premium * premiumBase);
         // Its people and what they cost go with it: all of them with the whole bank, and with its deposits alone the share of its assets they came to.
         if (parts.costs) mergeCosts(parts.costs, state, bank, buyer, whole ? 1 : Math.min(1, assumed / Math.max(1, failedAssets)), { failed: failedAssets, buyer: buyerAssets, after: assetsOf(state, buyer) });
+        // Its businesses too, once: with the whole bank all of them, and with its deposits the accounts that came along.
+        parts.businesses?.assume(state, bank, buyer, whole, keptShare, marketState ? marketState.owner : null);
         if (marketState && markets) {
           scaleHoldings(marketState, bank, keptShare);
           const taken = marketDeposits(marketState, bank);
@@ -742,6 +747,8 @@ export function createIndustryResolution(model: IndustryModel, markets: MarketMo
         scaleHoldings(marketState, bank, keptShare);
         releaseLoans(marketState, bank);
       }
+      // With no buyer they end, and their clients go to others.
+      if (buyer < 0) parts.businesses?.assume(state, bank, -1, false, 0, marketState ? marketState.owner : null);
       const record: FailedBank = {
         month: env.month,
         bank,

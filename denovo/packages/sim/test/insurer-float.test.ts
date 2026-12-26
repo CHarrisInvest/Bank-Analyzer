@@ -305,7 +305,8 @@ describe('saves with bonds (E8)',()=>{
   const other=(s:GameState):DecisionPatch=>name==='runoff'?b.act(s,'runoff'):name==='staffing'?{modes:{staffing:'policy'}}:b.fund(s,name as 'capitalize',name==='distribute'?1000:50000000,1);
   for(const turn of [0,1]){
    const s=engine.load(bare),pair=turn?[other,invest]:[invest,other],ok=pair.map(o=>engine.submitDecisions(s,o(s)).ok);
-   expect([turn,...ok]).toEqual([turn,true,!(turn&&name==='runoff')]);
+   // 2026-12-25, Stage 34 (U4): what is signed is what settles. A company with no earnings kept is refused its dividend as it is signed; until then it was accepted, and refused at 11a.
+   expect([turn,...ok]).toEqual(name==='distribute'?[turn,!turn,!!turn]:[turn,true,!(turn&&name==='runoff')]);
    twins(s,2);
    expect(two(work(s).float?.held??[0,0])>0).toBe(name!=='runoff');
    expect(line(s).status).toBe(name==='runoff'?'runoff':'effective');

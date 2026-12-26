@@ -7,6 +7,7 @@ import { committedOf } from '../bank/commitments';
 import type { LoanFamily } from '@denovo/config';
 import type { Catalog } from '../bank/catalog';
 import { titledLoans } from '../bank/loan-book';
+import { heldApart } from '../businesses/held-apart';
 import { cellOf, lendingLimits, materialThreshold, PAYING, type LoanActionKind, type MaterialLoan } from '../bank/material';
 import { leadName, type LeadBanks } from './programs';
 import { netAssets } from '../bank/measures';
@@ -181,6 +182,7 @@ export function materialLoansView(catalog: Catalog, calendar: Calendar, markets:
   for (let cell = 0; cell < grid.cells; cell++) allLoans += grid.balance[cell] as number;
   for (let p = 0; p < catalog.loans.length; p++) allLoans += titledLoans(state.bank.loans, p).owed;
   for (const desk of [grid.ndfi, grid.abl, grid.warehouse, grid.interbank]) allLoans += desk?.balance ?? 0;
+  for (const row of heldApart(catalog, state, state.meta.monthIndex - 1)) allLoans += row.balance;
   allLoans += state.bank.community?.loans ?? 0;
   const programs = config.review.programs;
   return {
