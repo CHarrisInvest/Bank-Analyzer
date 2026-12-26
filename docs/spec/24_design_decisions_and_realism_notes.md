@@ -14092,7 +14092,7 @@ passed the version to be committed, on Stage 33 as it stands.
 
 Row 34 of 9.P1 but for its [first part](#2026-12-26--phase-9-stage-34-part-1--four-repairs-of-losses-and-capital), as the stage's
 follow-up commit (9.34.8), in the [Phase 9 run](STATUS.md#phase-9-run-stages-2636). Built in five units by four sessions and joined.
-[Decisions 9.34.24–96](OWNER_DECISIONS.md#phase-9-stage-34-the-rest--industry-and-group-reconciliation).
+[Decisions 9.34.24–97](OWNER_DECISIONS.md#phase-9-stage-34-the-rest--industry-and-group-reconciliation).
 [Worked figures and evidence](../../denovo/README.md#industry-and-group-reconciliation). Judgment figures are in
 `config/data/industry/businesses.json`, frozen before any game with them was played.
 
@@ -14129,13 +14129,13 @@ screens. To Stage 36: the studies beside a game.
 without a test, altered records that loaded), their life on three (growth judged, half the frozen odds, rules without a test) and once more
 on a good save refused after a sale; the rest passed. The full review, by two fresh sessions on tree 36733b50: money, the other banks, costs
 and capital PASS; orders, exits and saves FAIL on one inherited fault, a restart accepted as signed and stopped at the same month's lock on
-five kinds of line. Round 1 made one list of bars for the signature and the lock, found two more lines that had needed it, and names the floor
-on liquid assets where that is why an order is refused. The recheck passed but for tax on a company's setup at a quarter's end. The 20-year game
-then stopped: an agency suspended by an examiners' report in the middle of a month of renewals, a fault older than the stage. Round 2 of 2 mends
-it, and plays 41 lines through such a month. It takes tax due at a
-quarter's end from liquid assets too, and asks an add-on's restart the bars of the desk it is part of (9.34.96). The recheck passed.
-**One group under every shock:** seven, each for a month beside a twin and then all in one month, every entry traced to its cause. Four games of 20 years: To be filled by the coordinator.
-Final verdict: To be filled by the coordinator.
+five kinds of line. Round 1 made one list of bars for the signature and the lock, found two more lines that had needed it, and names the floor on liquid assets where that is why an order is refused.
+Its recheck failed on tax due at a quarter's end, and the 20-year game stopped: an agency suspended by an examiners' report in the middle of a month of renewals, a fault older than the stage. Round 2 mended both,
+plays 41 lines through such a month, and asks an add-on's restart the bars of the desk it is part of (9.34.96). Its recheck passed.
+A fresh last review of the whole failed on one older fault: with an insurer at work and the opening payment of an agency, municipal desk or community corporation signed, the forecast's copy was refused
+until the month was played; the game and its save were sound. A third round, one line of code by the owner's word (9.34.97), mended it. **Final verdict: PASS by the same reviewer at cd5fee0b, subject to the final chain, which has passed.**
+**One group under every shock:** seven, each for a month beside a twin and then all in one month, every entry traced to its cause. Four games of 20 years on the supplied data, nine lines opened: all 240 months, 0 bad.
+They do not show nine lines at work for twenty years: all nine work about years 5 to 6. Then insurer and agency are suspended nearly always, and in some years every line, by the rules. A month at year 20 takes up to 5.3 s (item 120).
 
 **The owner's long comparison (9.34.26):** four economies of 20 years, without the change and with it; the group of banks that opened at $1B to $3B, year 20:
 
@@ -14164,7 +14164,7 @@ the first year to $181B in the tenth, are Phase 12's (item 27).
 |---|---|
 | Save 118, rule 61, no new account. Switched off | Part 1's two hashes of the standard game, and its games to the last bit over 48 and 40 months in review. `save.test.ts` and `economy-game.test.ts` do not move |
 | Studies | No figure moves but by name: what a company "would carry" is what it is charged. Processing has three bases, 251,837 accounts by revenue and 238,396 by risk weight. Community's base case $20.85M and month 89, from $21.9M and 94 |
-| GitHub, run 51877973594, tree 36733b50 | 5,431 of 5,461 tests: 28 are figures to set again, 2 are scenes of asset-based lending. 88 browser tests, every fixed check, 119 runs of long play, none bad, all 332 deliberate errors caught. The ten-year game waits for its new pins alone |
+| On GitHub | The joined version, run 51877973594: 5,431 of 5,461 tests, the rest older figures and scenes; 119 runs of long play, none bad; 332 deliberate errors caught. The version before the last mend, run 51892112541, tree 7c11ef06: all 5,579 tests and 88 browser tests, 355 errors, all fourteen steps |
 | Older tests set again, on the owner's word (9.34.33) | 89 figures and one list in 12 files, and two scenes of asset-based lending. Then, run 51888722974: all 5,523 tests of 385 files, types and lint, and 349 of 349 deliberate errors, before round 2's mends |
-| W13 against part 1; the timed game | Mean month 938 → 945 ms (+0.8%), slowest quarter-end 1,355 → 1,370 (+1.1%), preview 219 → 218, forecast 209 → 187, inside the machine's variation: no gain is claimed. Timed: forecast 200 ms, preview 231, within the stage's 225 and 450. The strict 150 ms is still missed |
-| The final version on GitHub, with the chain; CI | To be filled by the coordinator |
+| W13 against part 1, measured twice; the timed game | Mean month 938 → 945 ms (+0.8%), then on the finished code 856 → 900 (+5.1%); slowest quarter-end 1,355 → 1,370 (+1.1%), then 1,223 → 1,329 (+8.7%); forecast 209 → 187, then 184 → 186; preview 219 → 218, then 209 → 207. Timed last: forecast 205 ms, preview 229, within the stage's 225 and 450. The strict 150 ms is still missed |
+| The final version on GitHub, run 51895423132, tree d405d7dc; CI | All 5,585 tests and 88 browser tests, 129 runs of long play, none bad, 359 deliberate errors, all fourteen steps. This commit's own six checks run after it is written: their run stands in the recovery record |

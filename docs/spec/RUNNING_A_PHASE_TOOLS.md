@@ -126,7 +126,7 @@ Speed, three pairs in turn; run with nothing else on the machine.
 export PATH=/opt/node24/bin:$PATH; SP=@SP@; O=$1; mkdir -p $O
 { nproc; uname -r; node -v; free -m | sed -n 2p; cat /sys/fs/cgroup/cpu.max 2>/dev/null; date -u +%FT%TZ; ps aux --sort=-%cpu | sed -n 2,6p | cut -c1-140; } > $O/machine.txt
 for k in 1 2 3; do for w in base cand; do
-  D=/home/user/Bank-Analyzer/denovo; [ $w = base ] && D=$SP/base32/denovo
+  D=${CAND:-/home/user/Bank-Analyzer}/denovo; [ $w = base ] && D=${BASE:-$SP/base34}/denovo
   L=$O/$w-$k.log; [ -e $L ] && { echo "exists $L"; exit 1; }
   echo "load $(cut -d' ' -f1-3 /proc/loadavg)" > $O/$w-$k.meta; T=$(date +%s)
   (cd $D; pnpm sim:run --months 120 --budgets --strict > $L 2>&1; echo "exit $?" >> $O/$w-$k.meta); echo "seconds $(( $(date +%s)-T ))" >> $O/$w-$k.meta; sha256sum $L >> $O/$w-$k.meta
@@ -393,14 +393,17 @@ jobs:
   # Says which parts were asked for, so that a part nobody wants takes no machine.
   plan:
     runs-on: ubuntu-latest
-    outputs: { tests: '${{ steps.p.outputs.tests }}', plays: '${{ steps.p.outputs.plays }}', chain: '${{ steps.p.outputs.chain }}', play: '${{ steps.p.outputs.play }}', errors: '${{ steps.p.outputs.errors }}' }
+    outputs: { tests: '${{ steps.p.outputs.tests }}', plays: '${{ steps.p.outputs.plays }}', chain: '${{ steps.p.outputs.chain }}', steps: '${{ steps.p.outputs.steps }}', play: '${{ steps.p.outputs.play }}', errors: '${{ steps.p.outputs.errors }}' }
     steps:
       - uses: actions/checkout@v7
         with: { sparse-checkout: .github }
       - id: p
         working-directory: .github/suite
         run: |
-          echo "chain=$(cat chain.txt 2>/dev/null || echo no)" >> "$GITHUB_OUTPUT"
+          # chain.txt: no, yes (every step), or the names of the steps wanted, such as "web-build browser-list e2e1 e2e2".
+          C=$(cat chain.txt 2>/dev/null || echo no); ALL="backtest industry stress credit deposits runs failures operations run web-build browser-list e2e1 e2e2"
+          [ "$C" = no ] && echo "chain=no" >> "$GITHUB_OUTPUT" || echo "chain=yes" >> "$GITHUB_OUTPUT"
+          { [ "$C" = yes ] || [ "$C" = no ]; } && C=$ALL; echo "steps=$(echo $C | jq -Rc 'split(" ")')" >> "$GITHUB_OUTPUT"
           echo "tests=$(cat tests.txt 2>/dev/null || echo yes)" >> "$GITHUB_OUTPUT"
           N=$(grep -c . probes/play.txt 2>/dev/null || echo 0); [ "$N" -gt 12 ] && N=12; [ "$N" -lt 1 ] && N=1
           echo "plays=$(seq 0 $((N-1)) | jq -cs .)" >> "$GITHUB_OUTPUT"
@@ -483,7 +486,7 @@ jobs:
     needs: plan
     if: needs.plan.outputs.chain == 'yes'
     runs-on: ubuntu-latest
-    strategy: { fail-fast: false, matrix: { step: [backtest, industry, stress, credit, deposits, runs, failures, operations, run, web-build, browser-list, e2e1, e2e2] } }
+    strategy: { fail-fast: false, matrix: { step: '${{ fromJSON(needs.plan.outputs.steps) }}' } }
     steps:
       - *checkout
       - uses: actions/setup-node@v7
@@ -501,7 +504,7 @@ jobs:
     steps:
       - *checkout
       - *node
-      - if: needs.plan.outputs.tests == 'yes'
+      - if: needs.plan.outputs.tests == 'yes' || needs.plan.outputs.chain == 'yes'
         uses: actions/download-artifact@v8
         with: { pattern: 'suite-*', merge-multiple: true, path: denovo/.verify }
       - run: node ../.github/suite/summary.mjs '${{ toJSON(needs) }}'
@@ -556,7 +559,7 @@ for (const [k, v] of Object.entries(needs)) console.log('JOB', k, v.result);
 // A part that was not asked for is skipped; one that was must have passed.
 const asked = needs.plan?.outputs ?? {}, done = (k) => asked[k] === 'yes' ? needs[k].result === 'success' : asked[k] === 'no' && needs[k].result === 'skipped';
 let browser = needs.plan?.result === 'success';
-if (asked.chain === 'yes') browser = existsSync('.verify/browser-list.json');
+if (asked.chain === 'yes' && String(asked.steps).includes('browser-list')) browser = existsSync('.verify/browser-list.json');
 if (existsSync('.verify/browser-list.json')) { const walk = (s, f = []) => { for (const x of s.suites ?? []) walk(x, f); for (const x of s.specs ?? []) f.push(...x.tests.map((y) => `${x.file}:${x.line} ${x.title} ${y.projectName}`)); return f; };
   const all = walk(read('.verify/browser-list.json')), got = [1, 2].flatMap((n) => existsSync(`.verify/browser-${n}.json`) ? walk(read(`.verify/browser-${n}.json`)) : []), stats = [1, 2].map((n) => existsSync(`.verify/browser-${n}.json`) ? read(`.verify/browser-${n}.json`).stats : {});
   browser = all.length > 0 && got.length === all.length && new Set(got).size === got.length && all.every((x) => got.includes(x)) && stats.reduce((n, x) => n + (x.expected ?? 0), 0) === all.length;
@@ -616,7 +619,7 @@ Runs play.txt and errors.json by part.
 D=$(cd ../.github/suite/probes 2>/dev/null && pwd) || { echo "no probes handed over"; exit 0; }; TREE=$PWD; BAD=0
 if [ "$1" = errors ]; then [ -f $D/errors.json ] || { echo "no list of errors"; exit 0; }; python3 $D/mutate.py $TREE $D/errors.json $2/$3; exit $?; fi
 [ -f $D/play.txt ] || { echo "no play handed over"; exit 0; }; cd packages/sim; N=0
-while read -r F A; do [ -n "$F" ] || continue; if [ $((N++ % $3)) = $2 ]; then echo "PROBE $F $A"; timeout ${PROBE_TIME:-2700} pnpm exec tsx $D/$F $TREE $A < /dev/null > /tmp/o 2>&1; E=$?; grep -E '^(PAIRS|PLAY|STORMS|games|ALTERED|BAD|LOADS|  - )|Error' /tmp/o | cut -c1-500 | head -60; { [ $E != 0 ] || grep -q '^BAD' /tmp/o; } && { BAD=1; echo "BAD exit $E: $F $A"; tail -5 /tmp/o | cut -c1-300; }; fi; done < $D/play.txt
+while read -r F A; do [ -n "$F" ] || continue; if [ $((N++ % $3)) = $2 ]; then echo "PROBE $F $A"; timeout ${PROBE_TIME:-12000} pnpm exec tsx $D/$F $TREE $A < /dev/null > /tmp/o 2>&1; E=$?; grep -E '^(PAIRS|PLAY|STORMS|games|ALTERED|BAD|LOADS|  - )|Error' /tmp/o | cut -c1-500 | head -120; { [ $E != 0 ] || grep -q '^BAD' /tmp/o; } && { BAD=1; echo "BAD exit $E: $F $A"; tail -5 /tmp/o | cut -c1-300; }; fi; done < $D/play.txt
 exit $BAD
 ````
 

@@ -48,6 +48,7 @@ Reviews that found nothing were rare: of the full reviews of Stages 29 to 32 eve
 | `NEW="name"` | An example the base does not have |
 | `PROBES=folder` | `play.txt`, long random play, order pairs and altered saves, on up to 12 machines; `errors.json`, deliberate errors that a named test must catch, on 6 |
 | `CHAIN=yes` | The fourteen steps of `pnpm verify` by its own commands and judgment, on 13 machines, but for the timed budgets |
+| `CHAIN="web-build browser-list e2e1 e2e2"` | Those steps of the chain alone, here the browser tests; with `TESTS=no` nothing else, on four machines |
 | `TESTS=no` with `PROBES` | Probes alone. With `game.mts`, the ten-year game or any fixed check on any commit, each on its own machine: how changes are shown one at a time |
 
 **What stays on the coordinator's machine:** everything timed. GitHub's machines differ by up to three times: one ran every file 2.7 times slower than its neighbours and two tests timed out. Before a timeout is run again, compare that machine's other files with an earlier run. Speed is measured by `w13.sh`, three runs of the commit before and three of the candidate in turn, with nothing else running, and the ten-year game with its budgets once.
