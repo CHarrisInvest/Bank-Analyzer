@@ -4,7 +4,7 @@ import type { CommunityDeskView, CommunityHolding, CommunityMonth, CommunityOffe
 import { readPercent } from '../../../components/NumberField';
 import { monthAt, monthNameAt, share, termText } from '../../../figures';
 import type { FamilyFigure } from '../FamilyFigures';
-import { reasonText } from '../words';
+import { why as wordOf } from '../../../business-words';
 import { headsText, short } from './clients-words';
 import { fill, readDollars, type Drafted } from './lending-words';
 
@@ -13,9 +13,9 @@ export type Ahead = NonNullable<NonNullable<MonthAhead['month']>['community']>;
 /** The month's close on the copy; null while it is played, or where the order would be refused. */
 export const closeOf = (ahead: MonthAhead | null): Ahead | null => ahead?.month?.community ?? null;
 const lowered = (text: string) => text.replace(/^./, (first) => first.toLowerCase());
-/** An offer is numbered through the whole game: the last figures tell those of a month apart. */
-export const offerName = ({ kind, offer }: { readonly kind: CommunityOffer['kind']; readonly offer: number }): string => `${words.short[kind]} ${String(offer % 1000)}`;
-export const why = (reason: string): string => words.reasons[reason] ?? reasonText(reason) ?? reason;
+/** By the number the change list gives it. */
+export const offerName = ({ kind, offer }: { readonly kind: CommunityOffer['kind']; readonly offer: number }): string => `${words.short[kind]} ${String(offer)}`;
+export const why = (reason: string): string => words.reasons[reason] ?? wordOf(reason);
 const drawsText = (draws: number): string => (draws > 1 ? fill(words.offer.parts, { draws: String(draws), interval: headsText(bankConfig.community.loan.interval, 'month') }) : words.offer.once);
 
 /** What an offer pays, or brings, in a sentence or three. */
@@ -121,7 +121,7 @@ export function moveRows(months: readonly CommunityMonth[]): FamilyFigure[] {
 export function noteTexts(view: Pick<CommunityDeskView, 'months' | 'lacks' | 'dropped' | 'winding' | 'stopped' | 'line'>): string[] {
   const last = view.months.at(-1)?.record, { notes } = words;
   return [
-    ...(view.dropped > 0 ? [fill(notes.dropped, { count: view.dropped === 1 ? 'offer' : `${String(view.dropped)} offers` })] : []),
+    ...(view.dropped > 0 ? [fill(notes.dropped, { count: view.dropped === 1 ? 'one offer' : `${String(view.dropped)} offers` })] : []),
     ...(last && last.missed > 0 ? [fill(notes.missed, { amount: short(last.missed) })] : []),
     ...(last?.failed ? [fill(notes.failed, { why: lowered(why(last.failed)) })] : []),
     ...(view.lacks > 0 ? [fill(notes.lacks, { amount: short(view.lacks) })] : []),

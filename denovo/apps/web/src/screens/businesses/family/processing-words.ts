@@ -141,7 +141,7 @@ export const chargeNotes = ({ affiliate: a, owes }: Pick<ProcessingView, 'affili
 
 /** What stands in its way or came to nothing, a sentence each. */
 export const noteTexts = ({ dropped, stopped }: Pick<ProcessingView, 'dropped' | 'stopped'>): string[] => [
-  ...(dropped > 0 ? [fill(words.notes.dropped, { count: dropped === 1 ? 'contract' : `${String(dropped)} contracts` })] : []), ...(stopped ? [words.notes.stopped] : []),
+  ...(dropped > 0 ? [fill(words.notes.dropped, { count: dropped === 1 ? 'one contract' : `${String(dropped)} contracts` })] : []), ...(stopped ? [words.notes.stopped] : []),
 ];
 export function roomText({ building }: ProcessingView['platform'], now: MonthRef): string {
   const due = building[0];

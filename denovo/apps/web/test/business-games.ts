@@ -1,7 +1,7 @@
 import { bankConfig, bidFor, withService, withTerm } from '@denovo/config';
-import type { Engine, EngineAssets, GameState, UnderwritingView } from '@denovo/sim';
+import type { CommunityDeskView, Engine, EngineAssets, GameState, UnderwritingView } from '@denovo/sim';
 import { bench, terms as muniDealer } from '../../../packages/sim/bin/capital-markets';
-import { terms as communityDesk } from '../../../packages/sim/bin/community';
+import { bench as communityBench, takes, terms as communityDesk } from '../../../packages/sim/bin/community';
 import { companyBench, lineOf, need } from '../../../packages/sim/bin/company-lines';
 import { paper } from '../../../packages/sim/bin/data-services';
 import { bankBench } from '../../../packages/sim/bin/investment-bank';
@@ -253,6 +253,21 @@ export const BUSINESS_GAMES = {
     b.play(s, 4);
     b.sign(s, { loanPricingLevel: { sba_7a: 1 } });
     b.play(s, 16);
+    return { engine: b.engine, game: s };
+  },
+  /** A bank whose community development desk holds loans, a deposit and a share of a homes tax credit fund, and has offers before it for the month to come. */
+  development: (assets) => {
+    const b = communityBench(bankConfig, true, assets);
+    const s = b.working(), desk = () => need(s.entityBooks?.communities?.[0]), view = () => need(b.engine.familyView(s, desk().id)) as CommunityDeskView;
+    for (let month = 0; ; month++) {
+      if (month > 30) throw new Error('the desk never came to that');
+      const { holdings, offers, limit } = view(), held = new Set(holdings.map((one) => one.kind));
+      if (held.has('loan') && held.has('deposit') && held.has('lihtc') && offers.some((one) => one.kind === 'loan' && one.part <= limit.room)) break;
+      // One of each kind, the smallest first, with a good paper, while the limit has room for it.
+      const [take] = offers.filter((one) => one.fund?.fault !== undefined ? one.fund.fault === '' && one.kind === 'lihtc' && !held.has('lihtc') : !held.has(one.kind) || holdings.length < 4).filter((one) => (one.fund || one.part <= 50_000_000) && one.part <= limit.room).sort((x, y) => Number(!x.fund) - Number(!y.fund) || x.part - y.part);
+      if (take) b.engine.submitDecisions(s, b.order(s, takes(need(desk().history.at(-1)?.offers.find((one) => one.offer === take.offer)))));
+      b.play(s);
+    }
     return { engine: b.engine, game: s };
   },
 } satisfies Record<string, (assets: EngineAssets) => Played>;

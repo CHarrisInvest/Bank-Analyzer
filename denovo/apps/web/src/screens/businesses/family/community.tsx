@@ -3,6 +3,7 @@ import { communityUi, type COMMUNITY_TOPICS, type ControlMode } from '@denovo/co
 import type { CommunityDeskView, MonthRef } from '@denovo/sim';
 import { Checkbox, Figure, Figures, Panel, cx } from '@denovo/ui';
 import { useEffect, useState } from 'react';
+import { stopOf } from '../../../business-words';
 import { ModeControl } from '../../../components/ModeControl';
 import { NumberField } from '../../../components/NumberField';
 import { NOTED } from '../../../components/noted';
@@ -32,7 +33,7 @@ const words = communityUi;
 type Topic = (typeof COMMUNITY_TOPICS)[number];
 
 /** What is asked for, and what the coming month would make of each. Without `onChoose` nothing can be picked. */
-export function Offers({ view, now, chosen, ahead, onChoose }: { readonly view: Pick<CommunityDeskView, 'offers' | 'partner'>; readonly now: MonthRef; readonly chosen: readonly number[]; readonly ahead: Ahead | null; readonly onChoose: ((offer: number, on: boolean) => void) | null }) {
+export function Offers({ view, now, chosen, ahead, refused = false, onChoose }: { readonly view: Pick<CommunityDeskView, 'offers' | 'partner'>; /** The order as it is drafted would not be taken. */ readonly refused?: boolean; readonly now: MonthRef; readonly chosen: readonly number[]; readonly ahead: Ahead | null; readonly onChoose: ((offer: number, on: boolean) => void) | null }) {
   return (
     <TableScroll label="What is offered">
       <table className={cx(table.table, table.wrapHead)}>
@@ -60,7 +61,7 @@ export function Offers({ view, now, chosen, ahead, onChoose }: { readonly view: 
                   <span className={styles.said}>{offerText(one, now)}</span>
                   {paper ? <span className={cx(styles.said, paper.bad ? table.outside : table.muted)}>{paper.says}</span> : null}
                 </td>
-                <td className={cx(table.prose, picked && verdict && !verdict.taken && table.outside)}>{verdict ? verdict.says : 'Being worked out'}</td>
+                <td className={cx(table.prose, picked && verdict && !verdict.taken && table.outside)}>{verdict ? verdict.says : refused ? words.refused : 'Being worked out'}</td>
               </tr>
             );
           })}
@@ -109,9 +110,9 @@ export function CommunityOrders({ business, now }: FamilyProps) {
   useEffect(reset, [now.period]);
   const open = view !== null && !view.stopped && view.offers.length > 0, kinds = (open ? ['take', 'terms'] : ['terms']) as ('take' | 'terms')[], kind = picked && kinds.includes(picked) ? picked : (kinds[0] ?? 'terms');
   const bar = rows?.find((one) => one.id === business.id)?.takes.mode ?? null, drafted = view ? draftTerms(view, draft) : null;
-  const problem = kind !== 'terms' || !drafted || !view ? null : (Object.values(drafted.problems)[0] ?? (drafted.policy.mode !== view.policy.mode ? bar : null)), chosen = view?.offers.filter((one) => takes.includes(one.offer)) ?? [];
-  const order: UndatedOrders | null = !view || !drafted ? null : kind === 'take' ? (chosen.length > 0 ? { community: { id: view.id, takes: chosen.map(takeOf) } } : null) : drafted.changed && !problem ? { community: { id: view.id, policy: drafted.policy } } : null;
-  const { value } = useMonthAhead(business.id, order), ahead = closeOf(value);
+  const wrong = kind !== 'terms' || !drafted || !view ? null : (Object.values(drafted.problems)[0] ?? (drafted.policy.mode !== view.policy.mode ? bar : null)), chosen = view?.offers.filter((one) => takes.includes(one.offer)) ?? [];
+  const order: UndatedOrders | null = !view || !drafted ? null : kind === 'take' ? (chosen.length > 0 ? { community: { id: view.id, takes: chosen.map(takeOf) } } : null) : drafted.changed && !wrong ? { community: { id: view.id, policy: drafted.policy } } : null;
+  const { value } = useMonthAhead(business.id, order), ahead = closeOf(value), refused = order && value?.why ? stopOf(value.why).says : null, problem = wrong ?? refused;
   if (!view || !drafted) return null;
   const { policy, problems } = drafted, rule = policy.mode !== 'manual', put = (part: TermsDraft) => setDraft((all) => ({ ...all, ...part })), about = kind === 'take' ? 'take' : topic === 'take' ? 'mode' : topic;
   return (
@@ -123,10 +124,8 @@ export function CommunityOrders({ business, now }: FamilyProps) {
         <>
           <p className={table.note}>{words.orders.take.says}</p>
           <div onFocusCapture={() => setTopic('take')}>
-            <Offers view={view} now={now} chosen={takes} ahead={ahead} onChoose={(offer, on) => setTakes((all) => (on ? [...all, offer] : all.filter((one) => one !== offer)))} />
+            <Offers view={view} now={now} chosen={takes} ahead={ahead} refused={refused !== null} onChoose={(offer, on) => setTakes((all) => (on ? [...all, offer] : all.filter((one) => one !== offer)))} />
           </div>
-          {value?.why ? <p className={cx(table.note, table.outside)}>{words.limit.over}</p> : null}
-          <Limit view={view} chosen={chosen.reduce((n, one) => n + one.part, 0)} />
         </>
       ) : (
         <>
@@ -168,6 +167,7 @@ export function CommunityOrders({ business, now }: FamilyProps) {
           </div>
         </>
       )}
+      <Limit view={view} chosen={kind === 'take' ? chosen.reduce((n, one) => n + one.part, 0) : 0} />
     </MonthOrder>
   );
 }
@@ -273,7 +273,7 @@ export function CommunityPanels({ business, now }: FamilyProps) {
       ) : null}
       {view.holdings.length > 0 ? <Holdings view={view} now={now} /> : null}
       {view.ahead.length > 0 ? <CreditsAhead ahead={view.ahead} now={now} /> : null}
-      {over ? null : (
+      {over || view.closed === null ? null : (
         <Panel title="How much it may hold" flush>
           <div className={styles.family}>
             <Limit view={view} chosen={0} />

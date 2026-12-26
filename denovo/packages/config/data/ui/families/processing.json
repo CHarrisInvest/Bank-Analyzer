@@ -224,7 +224,7 @@
   "modes": {
     "manual": "It keeps the people you set, and adds no room by itself.",
     "policy": "It hires for the work in hand and adds room before the platform is full, inside your bounds. It signs no contract.",
-    "delegated": "Its head does the same sooner, and keeps some people to spare. It signs no contract."
+    "delegated": "Its head hires and adds room inside your bounds, sooner than a rule would, and keeps some people to spare. It signs no contract."
   },
   "orders": {
     "sign": {
@@ -263,7 +263,7 @@
     "steps": "With those it has. Its rule or its head orders no more."
   },
   "notes": {
-    "dropped": "The closing signed for this month drops the {count} you signed: they come to nothing.",
+    "dropped": "The closing signed for this month drops what you signed, {count}: it comes to nothing.",
     "stopped": "It is stopped, and takes nothing new until it is started again.",
     "fewer": "The work in hand calls for more people: some of it would wait.",
     "idle": "With these bounds it hires nobody and adds no room by itself."

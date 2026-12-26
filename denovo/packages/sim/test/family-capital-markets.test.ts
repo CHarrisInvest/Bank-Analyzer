@@ -162,6 +162,6 @@ describe('the team of a launch', () => {
       expect(beside.people).toBe(2);
       expect(beside.payroll).toBeLessThan(told.payroll);
     }
-    expect(muni.engine.familyTeam(game('muniDealer').s, { ...terms, line: 'sba' })).toBeNull();
+    expect(muni.engine.familyTeam(game('muniDealer').s, { ...terms, line: 'noSuchLine' })).toBeNull();
   });
 });

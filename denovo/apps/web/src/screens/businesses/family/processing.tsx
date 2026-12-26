@@ -88,10 +88,10 @@ export function ProcessingOrders({ business, now }: FamilyProps) {
   const { value } = useMonthAhead(business.id, order);
   if (!view || !drafted || !terms) return null;
   const { policy, problems } = terms, put = (part: Partial<OrderDraft>) => setDraft((all) => ({ ...all, ...part })), set = (part: OrderDraft['terms']) => put({ terms: { ...draft.terms, ...part } }), rule = policy.mode !== 'manual';
-  const problem = drafted.problem ?? (policy.mode !== view.policy.mode ? bar : null), about: Topic = kind === 'terms' ? (['sign', 'room', 'stop'].includes(topic) ? 'mode' : topic) : kind;
+  const wrong = drafted.problem ?? (policy.mode !== view.policy.mode ? bar : null), problem = wrong ?? (order && value?.why ? stopOf(value.why).says : null), about: Topic = kind === 'terms' ? (['sign', 'room', 'stop'].includes(topic) ? 'mode' : topic) : kind;
   return (
     <MonthOrder
-      now={now} closed={view.closed} kinds={kinds.map((id) => ({ id, name: words.orders[id].name }))} kind={kind} onKind={(next) => { setKind(next); setTopic(next === 'terms' ? 'mode' : next); }} topic={words.topics[about]} order={problem ? null : order} problem={problem} apply={words.orders[kind].sign} onReset={reset}
+      now={now} closed={view.closed} kinds={kinds.map((id) => ({ id, name: words.orders[id].name }))} kind={kind} onKind={(next) => { setKind(next); setTopic(next === 'terms' ? 'mode' : next); }} topic={words.topics[about]} order={wrong ? null : order} problem={problem} apply={words.orders[kind].sign} onReset={reset}
     >
       {!view.stopped && view.requests.length === 0 ? <p className={table.note}>{fill(words.requests.none, { month: monthName(now) })}</p> : null}
       {kind === 'sign' ? (

@@ -200,6 +200,7 @@
     "nobody": "Nobody takes it",
     "failed": "Not taken after all. {why}"
   },
+  "refused": "The order would be refused",
   "reasons": {
     "Team capacity": "Its people can take on no more this month.",
     "Below one lot": "The desk’s part would be too small.",
@@ -248,7 +249,7 @@
     "missed": "Payments of {amount} it had promised found too little cash last month. They come first, and nothing new is taken on until they are made.",
     "failed": "What was signed last month was not taken: {why}",
     "lacks": "It lacks {amount} to pay what it owes and has promised. Its owner may pay that in.",
-    "dropped": "The closing signed for this month drops the {count} you signed for: they come to nothing.",
+    "dropped": "The closing signed for this month drops what you signed for, {count}: it comes to nothing.",
     "none": "Nobody asks for anything for {month}. Others may ask for the month after.",
     "shut": "What is offered cannot be taken now.",
     "stopped": "It is stopped, and takes on nothing new until it is started again.",
@@ -259,7 +260,7 @@
   "modes": {
     "manual": "Only what you sign for is taken on.",
     "policy": "Beside what you sign for, it takes on what lies inside your bounds, the best paid first. It never signs for a tax credit fund.",
-    "delegated": "Its head does the same with more care: half of the limit at most, a tenth of it for one, and nothing new while failures are far more likely than usual. The review is always made."
+    "delegated": "Its head takes on what lies inside your bounds with more care than a rule: half of the limit at most, a tenth of it for one, and nothing new while failures are far more likely than usual. The review is always made."
   },
   "orders": {
     "take": {
