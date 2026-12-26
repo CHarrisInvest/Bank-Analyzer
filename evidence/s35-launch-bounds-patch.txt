@@ -1,0 +1,1488 @@
+diff --git a/denovo/apps/web/e2e/launch.spec.ts b/denovo/apps/web/e2e/launch.spec.ts
+index 3960b7a2..ec46a083 100644
+--- a/denovo/apps/web/e2e/launch.spec.ts
++++ b/denovo/apps/web/e2e/launch.spec.ts
+@@ -48,7 +48,7 @@ test('starts a business by its steps, takes the order back, signs it again and p
+   }
+   const share = terms.getByLabel('Share of the income the bank keeps');
+   await share.fill('120');
+-  await expect(terms.getByRole('alert')).toHaveText('Enter a figure between 1% and 99%.');
++  await expect(terms.getByRole('alert')).toHaveText('Enter a figure from 1% to 60%, the usual share.');
+   await expect(next(page, 'approvals and dates')).toBeDisabled();
+   await share.fill('30');
+   await expect(terms.getByRole('alert')).toHaveCount(0);
+@@ -56,7 +56,7 @@ test('starts a business by its steps, takes the order back, signs it again and p
+   const reach = guide(page).getByRole('region', { name: 'What it must reach' });
+   await expect(reach).toContainText('Reckoned by the line’s own study on your terms');
+   const at30 = await reach.innerText();
+-  await share.fill('90');
++  await share.fill('60');
+   await expect.poll(() => reach.innerText()).not.toBe(at30);
+   await terms.getByRole('button', { name: 'Go back to the terms proposed' }).press('Enter');
+   await expect(share).toHaveValue('60');
+@@ -201,3 +201,33 @@ test('keeps the word of a withdrawal on the launch screen when the proposal was
+   // The steps are there again, from the first.
+   await expect(page.getByRole('group', { name: 'Way to start' })).toBeVisible();
+ });
++
++test('signs for no less than is usual, says why at the field, and tells what nobody can choose', async ({ page }) => {
++  await openBusinesses(page, 'atWork');
++  await go(page, '#/play/businesses/start/treasury?way=liftout');
++  await next(page, 'terms').click();
++  const terms = page.getByRole('region', { name: 'Terms', exact: true }), signing = terms.getByLabel('Signing payments');
++  const given = terms.getByRole('region', { name: 'What comes with these terms' });
++  await expect(given).toContainText('Customers expected to follow the team: 20.');
++  await expect(terms.getByLabel(/^Customers/)).toHaveCount(0);
++  await expect(signing).toHaveValue('50,000');
++  await expect(signing).toHaveAccessibleDescription('From $50,000, what is usual for a team of 1, to $100M');
++  // Too little, and why.
++  await signing.fill('0');
++  await expect(terms.getByRole('alert')).toHaveText('Enter an amount from $50,000, what is usual for a team of 1, to $100M.');
++  await expect(next(page, 'approvals and dates')).toBeDisabled();
++  await signing.fill('60,000');
++  await expect(terms.getByRole('alert')).toHaveCount(0);
++  await expect(next(page, 'approvals and dates')).toBeEnabled();
++  // A larger team costs more and brings more: what was enough for one is not for two.
++  await terms.getByLabel('People who bring in the business').fill('2');
++  await expect(terms.getByRole('alert')).toHaveText('Enter an amount from $100,000, what is usual for a team of 2, to $100M.');
++  await expect(terms.getByLabel('Pay promised to the team')).toHaveValue('200,000');
++  await expect(given).toContainText('Customers expected to follow the team: 40.');
++  await signing.fill('100,000');
++  for (const step of ['approvals and dates', 'projection', 'review and sign']) await next(page, step).click();
++  await expect(page.getByRole('region', { name: 'What you sign' }).getByRole('row', { name: /^People who bring in the business 2 ?Yours, in place of 1$/ })).toBeVisible();
++  await expect(page.getByRole('region', { name: 'What you sign' }).getByRole('row', { name: 'Signing payments $100,000', exact: true })).toBeVisible();
++  await expect(page.getByRole('region', { name: 'What comes with these terms' })).toContainText('20% of those who would follow are expected to stay where they are.');
++  await plain(page);
++});
+diff --git a/denovo/apps/web/src/screens/businesses/StartBusiness.tsx b/denovo/apps/web/src/screens/businesses/StartBusiness.tsx
+index b3143881..03d0d2e8 100644
+--- a/denovo/apps/web/src/screens/businesses/StartBusiness.tsx
++++ b/denovo/apps/web/src/screens/businesses/StartBusiness.tsx
+@@ -1,5 +1,5 @@
+ /** Businesses > Catalog > starting one (12_business_lines.md §1): the way into the line, its terms, who must approve it and when, what it would come to, and signing it. */
+-import { businessCatalogUi, businessesUi, factsOf, fieldsOf, launchForm, termAt, termsHold, type BusinessTerms, type GuidanceTopic, type LaunchField, type TermValue } from '@denovo/config';
++import { beyondUsual, businessCatalogUi, businessesUi, factsOf, fieldsOf, launchForm, termAt, termsHold, usualAt, type BusinessTerms, type GuidanceTopic, type LaunchField, type TermValue } from '@denovo/config';
+ import type { CatalogLine, LaunchReview, MonthRef, WayStudy } from '@denovo/sim';
+ import { Button, Figure, Figures, Panel, cx, formatMoney } from '@denovo/ui';
+ import { useParams, useRouterState } from '@tanstack/react-router';
+@@ -283,8 +283,9 @@ function Review({ terms, proposed, now, review, launch }: { readonly terms: Busi
+               <th scope="row">Way to start</th>
+               <td className={table.prose}>{routes[terms.route.mode]}</td>
+             </tr>
+-            {fieldsOf(terms).map((field) => {
+-              const value = termAt(terms, field.path), was = termAt(proposed, field.path);
++            {fieldsOf(terms, proposed).map((field) => {
++              // A cost that only follows the team is the usual one still.
++              const value = termAt(terms, field.path), was = usualAt(terms, proposed, field.path);
+               return (
+                 <tr key={field.path}>
+                   <th scope="row" className={table.wrap}>
+@@ -300,6 +301,7 @@ function Review({ terms, proposed, now, review, launch }: { readonly terms: Busi
+           </tbody>
+         </table>
+       </Panel>
++      <Stated terms={terms} now={now} given />
+       <Stated terms={terms} now={now} />
+       <Panel title="What signing does">
+         <div className={table.stack}>
+@@ -324,16 +326,20 @@ function Review({ terms, proposed, now, review, launch }: { readonly terms: Busi
+   );
+ }
+ 
+-function Stated({ terms, now }: { readonly terms: BusinessTerms; readonly now: MonthRef }) {
+-  const facts = factsOf(terms);
++/** What goes with the terms beside the fields: `given`, what is not the player's to decide and follows from them; otherwise what signing states. */
++function Stated({ terms, now, given = false }: { readonly terms: BusinessTerms; readonly now: MonthRef; readonly given?: boolean }) {
++  const facts = factsOf(terms).filter((fact) => fact.given === given);
+   if (facts.length === 0) return null;
+   return (
+-    <Panel title="What signing states">
+-      <ul className={table.plainText}>
+-        {facts.map((fact) => (
+-          <li key={fact.path}>{factText(fact, now)}</li>
+-        ))}
+-      </ul>
++    <Panel title={given ? 'What comes with these terms' : 'What signing states'}>
++      <div className={table.stack}>
++        {given ? <p className={table.muted}>Nobody can choose these: they are what is usual, and follow the terms above.</p> : null}
++        <ul className={table.plainText}>
++          {facts.map((fact) => (
++            <li key={fact.path}>{factText(fact, now)}</li>
++          ))}
++        </ul>
++      </div>
+     </Panel>
+   );
+ }
+@@ -374,7 +380,9 @@ function Launching({ view, profile, line, now, kept, keep, onSigned }: LaunchPro
+   const changes = (way && drafts[way]) ?? NOTHING;
+   const draft = useMemo(() => (proposal ? drawUp(proposal.terms, changes, now.period) : null), [proposal, changes, now.period]);
+   const held = draft ? termsHold(draft.terms) : true;
+-  const sound = draft && held && Object.keys(draft.problems).length === 0 ? draft.terms : null;
++  // Whatever form drew them up, terms better than the usual are not signed.
++  const beyond = draft && proposal ? beyondUsual(draft.terms, proposal.terms).length > 0 : false;
++  const sound = draft && held && !beyond && Object.keys(draft.problems).length === 0 ? draft.terms : null;
+   const key = sound ? JSON.stringify(sound) : '';
+   const review = useAsk((engine) => engine.launchReview(sound as BusinessTerms), key, 100).value;
+   const studies = useAsk((engine) => engine.businessStudies(id, sound as BusinessTerms), key, 200).value;
+@@ -385,7 +393,7 @@ function Launching({ view, profile, line, now, kept, keep, onSigned }: LaunchPro
+   const launch = impact.launch ?? null;
+ 
+   const change = (path: string, value: TermValue) => (way ? keep({ drafts: { ...drafts, [way]: { ...changes, [path]: value } } }) : undefined);
+-  const problem = !way ? 'No way into it is open.' : draft && !sound ? (held ? 'A term is outside its bounds: it is marked in Terms.' : launchForm.together) : wrong && 'The first capital is too small: it is marked in Projection.';
++  const problem = !way ? 'No way into it is open.' : draft && !sound ? (!held ? launchForm.together : Object.keys(draft.problems).length > 0 ? 'A term is outside its bounds: it is marked in Terms.' : launchForm.beyond) : wrong && 'The first capital is too small: it is marked in Projection.';
+   const at = STEPS.findIndex((one) => one.id === step), last = STEPS.length - 1;
+   const bound = !way ? 0 : draft && !sound ? 1 : wrong ? 3 : last;
+   const go = (to: number) => {
+@@ -404,7 +412,7 @@ function Launching({ view, profile, line, now, kept, keep, onSigned }: LaunchPro
+   const guidance: GuidanceTopic | undefined = typeof topic === 'string' ? undefined : { what: topic.what, affects: topic.affects, peers: launchForm.peers, ...(topic.risks ? { risks: topic.risks } : {}) };
+   const Family = FAMILY_TERMS[id] ?? TermFields;
+   const form: Omit<TermsProps, 'fields'> | null = draft && { terms: draft.terms, changes, problems: draft.problems, now: now.period, set: change, explain: setTopic };
+-  const fields = draft ? fieldsOf(draft.terms) : [], drafted = Object.keys(changes).length > 0;
++  const fields = draft && proposal ? fieldsOf(draft.terms, proposal.terms) : [], drafted = Object.keys(changes).length > 0;
+   const waiting = <p role="status">Drawing up the terms.</p>;
+   return (
+     <DecisionPage
+@@ -457,7 +465,7 @@ function Launching({ view, profile, line, now, kept, keep, onSigned }: LaunchPro
+             waiting
+           ) : (
+             <>
+-              <p className={table.muted}>These are the terms the game proposes: outside companies that are invented, and costs that are usual for the line. Change any of them within its bounds.</p>
++              <p className={table.muted}>These are the terms the game proposes: outside companies that are invented, and costs that are usual for the line. Change any of them within its bounds: you may pay more than is usual, and nobody signs for less.</p>
+               <Panel title={routes[form.terms.route.mode]}>
+                 <TermFields {...form} fields={fields.filter((field) => field.path.startsWith('route.'))} />
+               </Panel>
+@@ -466,6 +474,7 @@ function Launching({ view, profile, line, now, kept, keep, onSigned }: LaunchPro
+                   <Family {...form} fields={fields.filter((field) => !field.path.startsWith('route.'))} />
+                 </Panel>
+               ) : null}
++              <Stated terms={form.terms} now={now} given />
+               <Stated terms={form.terms} now={now} />
+               <p>
+                 <Button disabled={!drafted} onClick={() => (way ? keep({ drafts: { ...drafts, [way]: NOTHING } }) : undefined)}>
+diff --git a/denovo/apps/web/src/screens/businesses/TermFields.tsx b/denovo/apps/web/src/screens/businesses/TermFields.tsx
+index 8a370634..e9b88c73 100644
+--- a/denovo/apps/web/src/screens/businesses/TermFields.tsx
++++ b/denovo/apps/web/src/screens/businesses/TermFields.tsx
+@@ -18,9 +18,9 @@ export interface Draft {
+ export function drawUp(proposed: BusinessTerms, changes: Changes, now: number): Draft {
+   let terms = proposed;
+   const problems: Record<string, string> = {};
+-  // One change may bring or take away another field, so each is looked for in the terms as they stand by then.
++  // One change may bring or take away another field, and move its bounds: each is looked for in the terms as they stand by then, the team before what it costs.
+   for (const { path } of launchForm.fields) {
+-    const change = changes[path], field = change === undefined ? undefined : fieldsOf(terms).find((one) => one.path === path);
++    const change = changes[path], field = change === undefined ? undefined : fieldsOf(terms, proposed).find((one) => one.path === path);
+     if (change === undefined || !field) continue;
+     const read = isFigure(field) ? readTerm(field, String(change), now) : { value: change };
+     if ('problem' in read) problems[path] = read.problem;
+diff --git a/denovo/apps/web/src/screens/businesses/launch-words.ts b/denovo/apps/web/src/screens/businesses/launch-words.ts
+index 4d1eb903..82129568 100644
+--- a/denovo/apps/web/src/screens/businesses/launch-words.ts
++++ b/denovo/apps/web/src/screens/businesses/launch-words.ts
+@@ -41,15 +41,20 @@ export function readable({ kind, choices, decimals = 0 }: LaunchField, value: un
+ 
+ const bound = ({ kind }: LaunchField, value: number): string =>
+   kind === 'money' ? (value < 1e8 ? dollars(value) : formatMoney(value / 100)) : kind === 'percent' ? `${asPercent(value)}%` : value.toLocaleString('en-US');
+-/** What may be typed: "Between 10% and 25%". */
+-export const rangeText = (field: LaunchField): string => (field.min === undefined || field.max === undefined ? '' : `Between ${bound(field, field.min)} and ${bound(field, field.max)}`);
++/** What may be typed: "Between 1 and 60", or with the side held at the usual and why: "From $100,000, what is usual for a team of 2, to $100M". */
++export function rangeText(field: LaunchField): string {
++  const { min, max, hold, because } = field;
++  if (min === undefined || max === undefined) return '';
++  if (!hold) return `Between ${bound(field, min)} and ${bound(field, max)}`;
++  return hold === 'most' ? `From ${bound(field, min)} to ${bound(field, max)}, ${because ?? ''}` : `From ${bound(field, min)}, ${because ?? ''}, to ${bound(field, max)}`;
++}
+ export const suffixOf = ({ kind }: LaunchField): string | undefined => ({ percent: '%', months: 'months', until: 'months', multiple: 'times', bps: 'bps' } as Partial<Record<LaunchField['kind'], string>>)[kind];
+ 
+ /** What a field holds, as the terms write it, or what is wrong with it. */
+ export function readTerm(field: LaunchField, text: string, now: number): { readonly value: TermValue } | { readonly problem: string } {
+   const { kind, min = -Infinity, max = Infinity } = field;
+   const figure = Number(text.replace(/[\s,$%]/g, ''));
+-  const problem = `Enter ${kind === 'money' ? 'an amount' : ['count', 'months', 'until'].includes(kind) ? 'a whole number' : 'a figure'} ${rangeText(field).replace(/^B/, 'b')}.`;
++  const problem = `Enter ${kind === 'money' ? 'an amount' : ['count', 'months', 'until'].includes(kind) ? 'a whole number' : 'a figure'} ${rangeText(field).replace(/^./, (first) => first.toLowerCase())}.`;
+   if (text.trim() === '' || !Number.isFinite(figure)) return { problem };
+   // A percent is typed to its thousandth, and money to the cent.
+   const value = kind === 'money' ? Math.round(figure * 100) : kind === 'percent' ? Math.round(figure * 1e4) / 1e6 : figure;
+@@ -72,6 +77,8 @@ export function factText(fact: { readonly says: string; readonly value: unknown
+   return says
+     .replace('{until}', () => monthNameAt(now, Number(value)))
+     .replace('{money}', () => dollars(Number(value)))
++    .replace('{percent}', () => `${asPercent(Number(value))}%`)
++    .replace('{number}', () => Number(value).toLocaleString('en-US'))
+     .replace('{count}', () => String((value as readonly unknown[]).length))
+     .replace('{mix}', mix);
+ }
+diff --git a/denovo/apps/web/test/start-business.test.tsx b/denovo/apps/web/test/start-business.test.tsx
+index 77e44f88..5a2a6d56 100644
+--- a/denovo/apps/web/test/start-business.test.tsx
++++ b/denovo/apps/web/test/start-business.test.tsx
+@@ -20,11 +20,11 @@ const plain = (text: string) => expect(text).not.toMatch(/[·→_{}]|undefined|n
+ 
+ describe('the terms of a launch in words', () => {
+   it.each(proposals)('are typed, read back the same and read plainly: %s', (_, terms) => {
+-    for (const field of fieldsOf(terms)) {
++    for (const field of fieldsOf(terms, terms)) {
+       const value = termAt(terms, field.path), text = typed(field, value, month.period);
+       if (typeof value === 'number' && !field.choices) {
+         expect([field.path, readTerm(field, text, month.period)]).toEqual([field.path, { value }]);
+-        expect(rangeText(field)).toMatch(/^Between .+ and .+$/);
++        expect(rangeText(field)).toMatch(field.hold ? /^From .+, .+$/ : /^Between .+ and .+$/);
+       }
+       const shown = readable(field, value, month);
+       expect([field.path, shown]).not.toEqual([field.path, '']);
+@@ -36,11 +36,11 @@ describe('the terms of a launch in words', () => {
+   });
+ 
+   it('take a figure as people type it, and say what is wrong with one outside its bounds', () => {
+-    const field = (path: string, id = 'treasury build') => need(fieldsOf(of(id)).find((one) => one.path === path));
++    const field = (path: string, id = 'treasury build') => need(fieldsOf(of(id), of(id)).find((one) => one.path === path));
+     expect(readTerm(field('route.platformCents'), '$1,250,000.50', 0)).toEqual({ value: 125_000_050 });
+     expect(readTerm(field('route.producers'), '2.5', 0)).toEqual({ problem: 'Enter a whole number between 1 and 500.' });
+     expect(readTerm(field('route.producers'), '', 0)).toEqual({ problem: 'Enter a whole number between 1 and 500.' });
+-    expect(readTerm(field('route.platformCents'), 'a lot', 0)).toEqual({ problem: 'Enter an amount between $0 and $100M.' });
++    expect(readTerm(field('route.platformCents'), 'a lot', 0)).toEqual({ problem: 'Enter an amount from $10,000, what it usually costs, to $100M.' });
+     // An agreement is typed by the months it runs, and kept by the month it ends in.
+     const until = field('syndication.expires', 'syndications build');
+     expect([typed(until, 70, 10), readTerm(until, '24', 10), readable(until, 58, now)]).toEqual(['60', { value: 34 }, 'Until May 2031']);
+@@ -58,6 +58,23 @@ describe('the terms of a launch in words', () => {
+     expect(drawUp(terms, { 'issuing.policy.reward.rate': '1.5' }, 10).terms.issuing?.policy.reward).toEqual({ kind: 'cash', rate: 0.015 });
+   });
+ 
++  it('take no figure better than the usual, say what is usual, and move it with the team', () => {
++    const terms = of('treasury liftout'), field = (draft: BusinessTerms, path: string) => need(fieldsOf(draft, terms).find((one) => one.path === path));
++    // Two people cost twice what one does, and what was typed for one is too little for them.
++    const two = drawUp(terms, { 'route.signingCents': '50,000', 'route.producers': '2' }, 10);
++    expect(two.problems).toEqual({ 'route.signingCents': 'Enter an amount from $100,000, what is usual for a team of 2, to $100M.' });
++    expect(two.terms.route).toMatchObject({ producers: 2, signingCents: 10_000_000, guaranteesCents: 20_000_000, portableClients: 40 });
++    expect(drawUp(terms, { 'route.signingCents': '125000', 'route.producers': '2' }, 10)).toMatchObject({ problems: {}, terms: { route: { signingCents: 12_500_000 } } });
++    expect(rangeText(field(two.terms, 'route.guaranteesCents'))).toBe('From $200,000, what is usual for a team of 2, to $100M');
++    const partner = of('treasury partner'), share = need(fieldsOf(partner, partner).find((one) => one.path === 'route.bankShare'));
++    expect(rangeText(share)).toBe('From 1% to 70%, the usual share');
++    expect(readTerm(share, '71', 10)).toEqual({ problem: 'Enter a figure from 1% to 70%, the usual share.' });
++    // What nobody can choose is told, and follows the team.
++    const given = (draft: BusinessTerms) => factsOf(draft).filter((fact) => fact.given).map((fact) => factText(fact, now));
++    expect(given(two.terms)).toEqual(['Customers expected to follow the team: 40.', 'The old employer is expected to hold back 10% of those who would follow.', '20% of those who would follow are expected to stay where they are.']);
++    expect(drawUp(terms, { 'route.portableClients': '900', 'route.attrition': '0' }, 10)).toEqual({ terms, problems: {} });
++  });
++
+   it('name every product of an agency, and every page a remedy leads to', () => {
+     expect(AGENCY_PRODUCTS.filter((product) => !launchForm.mix[product])).toEqual([]);
+     for (const { to } of [...businessesUi.bars, ...businessesUi.refusals]) if (to) expect([to, placeOf(`#${to}`)]).not.toEqual([to, 'that page']);
+diff --git a/denovo/packages/config/data/ui/launch-fields.json b/denovo/packages/config/data/ui/launch-fields.json
+index f56b303c..01cb85a7 100644
+--- a/denovo/packages/config/data/ui/launch-fields.json
++++ b/denovo/packages/config/data/ui/launch-fields.json
+@@ -1,6 +1,6 @@
+ {
+   "schemaVersion": 1,
+-  "source": "The terms of a launch as the screen shows them (Stage 35, B2): each part of a proposal is a field the player may change, a fact that signing it states, or is left out because another part fixes it. Bounds are those of businesses/authority.json's schema where it has them. Where it has none they are first judgments wide enough for any bank of the game: 500 people, five years to full pace, $100 million of setup, agreements of one to ten years, a thousand customers. A team of more than 40 is studied as 40, since the studies reckon each customer by itself.",
++  "source": "The terms of a launch as the screen shows them (Stage 35, B2): each part of a proposal is a field the player may change, a fact that signing it states, or is left out because another part fixes it. Bounds are those of businesses/authority.json's schema where it has them. Where it has none they are first judgments wide enough for any bank of the game: 500 people, five years to full pace, $100 million of setup, agreements of one to ten years. The owner, 26 December 2026: nobody pays less than is usual or claims more than is usual where the game asks no price for it. `hold` says which side of a field stands at the usual, which the proposal and `ui/launch-terms.json` give for the team chosen: `least` for a cost or a delay, `most` for what others pay the bank, `team` for the smallest team a desk opens with. A fact with `given` is not the player's to decide and always stands at the usual. A team of more than 40 is studied as 40, since the studies reckon each customer by itself.",
+   "companies": 5,
+   "studiedTeam": 40,
+   "studied": "A larger team is reckoned as one of {count}, the most the study reads.",
+@@ -30,15 +30,23 @@
+         "What the bank earns from it",
+         "The size at which it covers its costs"
+       ],
+-      "risks": "A larger share is only what you propose: the outside company still has to accept the agreement as signed.",
++      "risks": "No outside company does the work for less than its usual part.",
+       "min": 0.01,
+       "max": 0.99,
++      "hold": "most",
++      "because": "the usual share",
+       "except": [
+         "agentCards",
+         "merchant",
+         "merchantSub",
+         "merchantCompany",
+-        "networking"
++        "networking",
++        "insurer",
++        "muniDealer",
++        "muniDealerCompany",
++        "communityDesk",
++        "cdc",
++        "cdcCompany"
+       ]
+     },
+     {
+@@ -52,14 +60,16 @@
+         "What the bank earns from it",
+         "The size at which it covers its costs"
+       ],
+-      "risks": "A bank that wants more than a quarter has to stand behind the merchants’ losses, which is another agreement.",
++      "risks": "The processor stands behind the merchants’ losses and gives up no more for a referral.",
+       "min": 0.1,
+       "max": 0.25,
+       "lines": [
+         "merchant",
+         "merchantSub",
+         "merchantCompany"
+-      ]
++      ],
++      "hold": "most",
++      "because": "the usual share"
+     },
+     {
+       "paths": [
+@@ -77,6 +87,32 @@
+       "max": 0.4,
+       "lines": [
+         "networking"
++      ],
++      "hold": "most",
++      "because": "the usual share"
++    },
++    {
++      "paths": [
++        "route.bankShare"
++      ],
++      "kind": "percent",
++      "label": "Part of the business the bank takes",
++      "what": "How much of each piece of business the bank takes beside the company that leads it: of its income, and of its cost and its risk alike.",
++      "affects": [
++        "What the bank earns from it",
++        "Its cash and its capital",
++        "What it may lose"
++      ],
++      "risks": "A larger part earns more, ties up more money and loses more when it goes wrong.",
++      "min": 0.01,
++      "max": 0.99,
++      "lines": [
++        "insurer",
++        "muniDealer",
++        "muniDealerCompany",
++        "communityDesk",
++        "cdc",
++        "cdcCompany"
+       ]
+     },
+     {
+@@ -92,7 +128,9 @@
+       ],
+       "risks": "It is paid once, after approval, and does not come back.",
+       "min": 0,
+-      "max": 10000000000
++      "max": 10000000000,
++      "hold": "least",
++      "because": "what such a company usually asks"
+     },
+     {
+       "paths": [
+@@ -108,7 +146,51 @@
+       ],
+       "risks": "They are paid from the day it opens, whether customers come or not.",
+       "min": 1,
+-      "max": 500
++      "max": 500,
++      "hold": "team",
++      "because": "the fewest it can open with",
++      "except": [
++        "achOrigin",
++        "remoteCapture",
++        "positivePay",
++        "lockbox",
++        "reconciliation",
++        "domesticWire",
++        "internationalWire",
++        "sweep",
++        "integratedPayables",
++        "estate",
++        "custody",
++        "institutional",
++        "retirement",
++        "collective"
++      ]
++    },
++    {
++      "paths": [
++        "route.producers"
++      ],
++      "kind": "count",
++      "label": "People who handle it",
++      "what": "How many of the treasury desk’s people work this service. Each serves so many customers with it, and the desk serves no more than its slowest service can.",
++      "affects": [
++        "How many customers the desk can serve",
++        "What it costs to start"
++      ],
++      "risks": "Setting it up costs as much again for each further person.",
++      "min": 1,
++      "max": 500,
++      "lines": [
++        "achOrigin",
++        "remoteCapture",
++        "positivePay",
++        "lockbox",
++        "reconciliation",
++        "domesticWire",
++        "internationalWire",
++        "sweep",
++        "integratedPayables"
++      ]
+     },
+     {
+       "paths": [
+@@ -123,7 +205,16 @@
+       ],
+       "risks": "Pay is full from the first month.",
+       "min": 1,
+-      "max": 60
++      "max": 60,
++      "hold": "least",
++      "because": "the time it usually takes",
++      "except": [
++        "estate",
++        "custody",
++        "institutional",
++        "retirement",
++        "collective"
++      ]
+     },
+     {
+       "paths": [
+@@ -139,10 +230,49 @@
+       "risks": "It is paid once, after approval, and does not come back.",
+       "min": 0,
+       "max": 10000000000,
++      "hold": "least",
++      "because": "what it usually costs",
+       "except": [
+-        "processing"
++        "processing",
++        "achOrigin",
++        "remoteCapture",
++        "positivePay",
++        "lockbox",
++        "reconciliation",
++        "domesticWire",
++        "internationalWire",
++        "sweep",
++        "integratedPayables"
+       ]
+     },
++    {
++      "paths": [
++        "route.platformCents"
++      ],
++      "kind": "money",
++      "label": "Systems to start",
++      "what": "What is spent once on systems, licenses and training before the first customer.",
++      "affects": [
++        "What it costs to start",
++        "The owner’s cash in the month it opens"
++      ],
++      "risks": "It is paid once, after approval, and does not come back.",
++      "min": 0,
++      "max": 10000000000,
++      "lines": [
++        "achOrigin",
++        "remoteCapture",
++        "positivePay",
++        "lockbox",
++        "reconciliation",
++        "domesticWire",
++        "internationalWire",
++        "sweep",
++        "integratedPayables"
++      ],
++      "hold": "least",
++      "because": "what is usual for a team of {team}"
++    },
+     {
+       "paths": [
+         "route.platformCents"
+@@ -159,7 +289,9 @@
+       "max": 10000000000,
+       "lines": [
+         "processing"
+-      ]
++      ],
++      "hold": "least",
++      "because": "what it usually costs"
+     },
+     {
+       "paths": [
+@@ -174,7 +306,9 @@
+       ],
+       "risks": "It does not come back if they leave.",
+       "min": 0,
+-      "max": 10000000000
++      "max": 10000000000,
++      "hold": "least",
++      "because": "what is usual for a team of {team}"
+     },
+     {
+       "paths": [
+@@ -189,71 +323,9 @@
+       ],
+       "risks": "It is spent whether customers follow or not.",
+       "min": 0,
+-      "max": 10000000000
+-    },
+-    {
+-      "paths": [
+-        "route.portableClients"
+-      ],
+-      "kind": "count",
+-      "label": "Customers expected to follow",
+-      "what": "How many of the team’s customers are expected to come with it.",
+-      "affects": [
+-        "How soon it has customers"
+-      ],
+-      "risks": "It is your estimate, not a promise: some stay behind, and some may be held back by the old employer.",
+-      "min": 0,
+-      "max": 1000,
+-      "except": [
+-        "settlement",
+-        "title",
+-        "processing"
+-      ]
+-    },
+-    {
+-      "paths": [
+-        "route.portableClients"
+-      ],
+-      "kind": "count",
+-      "label": "Client banks expected to follow",
+-      "what": "How many of the banks the team serves are expected to come with it.",
+-      "affects": [
+-        "How soon it has clients"
+-      ],
+-      "risks": "No more than one for each person hired away, and each costs at least its price in signing payments and promised pay.",
+-      "min": 0,
+-      "max": "dataServices.lift.most",
+-      "lines": [
+-        "processing"
+-      ]
+-    },
+-    {
+-      "paths": [
+-        "route.disputeRisk"
+-      ],
+-      "kind": "percent",
+-      "label": "Customers in dispute",
+-      "what": "The share of those customers the old employer is expected to hold back by its contracts.",
+-      "affects": [
+-        "How many customers follow"
+-      ],
+-      "risks": "It is your estimate.",
+-      "min": 0,
+-      "max": 1
+-    },
+-    {
+-      "paths": [
+-        "route.attrition"
+-      ],
+-      "kind": "percent",
+-      "label": "Customers lost on the way",
+-      "what": "The share of those customers expected to stay where they are.",
+-      "affects": [
+-        "How many customers follow"
+-      ],
+-      "risks": "It is your estimate.",
+-      "min": 0,
+-      "max": 1
++      "max": 10000000000,
++      "hold": "least",
++      "because": "what is usual for a team of {team}"
+     },
+     {
+       "paths": [
+@@ -279,20 +351,9 @@
+       ],
+       "risks": "No purchase is completed in this game, so nothing is paid.",
+       "min": 100,
+-      "max": 10000000000
+-    },
+-    {
+-      "paths": [
+-        "route.incomingBookCents"
+-      ],
+-      "kind": "money",
+-      "label": "Business that comes with it",
+-      "what": "The customers’ balances the seller brings.",
+-      "affects": [
+-        "The proposal alone"
+-      ],
+-      "min": 100,
+-      "max": 1000000000000
++      "max": 10000000000,
++      "hold": "least",
++      "because": "what a seller usually asks"
+     },
+     {
+       "paths": [
+@@ -305,20 +366,9 @@
+         "The proposal alone"
+       ],
+       "min": 0,
+-      "max": 10000000000
+-    },
+-    {
+-      "paths": [
+-        "route.integrationRisk"
+-      ],
+-      "kind": "percent",
+-      "label": "Business that may be lost on the way",
+-      "what": "The share of the seller’s customers that may not stay.",
+-      "affects": [
+-        "The proposal alone"
+-      ],
+-      "min": 0,
+-      "max": 1
++      "max": 10000000000,
++      "hold": "least",
++      "because": "what it usually costs"
+     },
+     {
+       "paths": [
+@@ -361,7 +411,9 @@
+         "The size at which it covers its costs"
+       ],
+       "min": 10,
+-      "max": 20
++      "max": 20,
++      "hold": "most",
++      "because": "what an issuer usually pays"
+     },
+     {
+       "paths": [
+@@ -375,21 +427,9 @@
+       ],
+       "risks": "It is paid once for each card. Income from spending has to carry the business later.",
+       "min": 0,
+-      "max": 100000
+-    },
+-    {
+-      "paths": [
+-        "issuing.interchange"
+-      ],
+-      "kind": "percent",
+-      "label": "Merchants’ fee on each purchase",
+-      "what": "What the bank receives of each dollar spent on its cards.",
+-      "affects": [
+-        "What the bank earns from it"
+-      ],
+-      "min": 0.018,
+-      "max": 0.022,
+-      "decimals": 2
++      "max": 100000,
++      "hold": "most",
++      "because": "what an issuer usually pays"
+     },
+     {
+       "paths": [
+@@ -404,7 +444,9 @@
+       ],
+       "min": 0.0001,
+       "max": 0.02,
+-      "decimals": 2
++      "decimals": 2,
++      "hold": "least",
++      "because": "what a processor usually asks"
+     },
+     {
+       "paths": [
+@@ -539,23 +581,12 @@
+         "What the bank earns from it",
+         "How much business it takes on"
+       ],
+-      "risks": "The outside processor’s part comes out of it.",
++      "risks": "Merchants take no dearer offer for the same service. An outside processor’s part comes out of it.",
+       "min": 0.003,
+       "max": 0.006,
+-      "decimals": 2
+-    },
+-    {
+-      "paths": [
+-        "merchant.concentration"
+-      ],
+-      "kind": "percent",
+-      "label": "Most with one merchant",
+-      "what": "The largest share of the card sales one merchant may have.",
+-      "affects": [
+-        "What it may lose"
+-      ],
+-      "min": 0.01,
+-      "max": 0.99
++      "decimals": 2,
++      "hold": "most",
++      "because": "what merchants usually accept"
+     },
+     {
+       "paths": [
+@@ -785,10 +816,11 @@
+         "correspondent.limit"
+       ],
+       "kind": "money",
+-      "label": "Largest overnight credit",
+-      "what": "The most it lends one bank overnight.",
++      "label": "Largest credit to one bank",
++      "what": "The most it lends each bank it serves.",
+       "affects": [
+         "What the bank earns from it",
++        "Its cash and its capital",
+         "What it may lose"
+       ],
+       "min": 0,
+@@ -799,13 +831,14 @@
+         "correspondent.placement"
+       ],
+       "kind": "money",
+-      "label": "Kept with it by each bank",
+-      "what": "What each bank it serves keeps on deposit here.",
++      "label": "Placed with each bank",
++      "what": "What the bank itself keeps on deposit at each bank it serves.",
+       "affects": [
+-        "Deposits",
+-        "Income from clearing"
++        "Interest on it",
++        "Its cash",
++        "What it may lose"
+       ],
+-      "risks": "It is money of other banks, beyond what the insurance covers, and leaves quickly.",
++      "risks": "It is lost in part if that bank fails.",
+       "min": 0,
+       "max": 5000000
+     },
+@@ -821,7 +854,9 @@
+         "Leases, and the capital they need"
+       ],
+       "min": 100000,
+-      "max": 1000000000
++      "max": 1000000000,
++      "hold": "most",
++      "because": "the usual size for the line"
+     },
+     {
+       "paths": [
+@@ -868,50 +903,6 @@
+         "renew": "Lease it for longer"
+       }
+     },
+-    {
+-      "paths": [
+-        "lease.vendor.share"
+-      ],
+-      "kind": "percent",
+-      "label": "Most from one dealer",
+-      "what": "The share of the leases that may come through the dealer.",
+-      "affects": [
+-        "How much business it takes on",
+-        "What it may lose"
+-      ],
+-      "min": 0.01,
+-      "max": 1
+-    },
+-    {
+-      "paths": [
+-        "lease.vendor.dispute"
+-      ],
+-      "kind": "percent",
+-      "label": "Leases in dispute",
+-      "what": "The share of the dealer’s leases expected to end in a dispute over the equipment.",
+-      "affects": [
+-        "What it may lose"
+-      ],
+-      "risks": "It is your estimate.",
+-      "min": 0,
+-      "max": 1
+-    },
+-    {
+-      "paths": [
+-        "wealth.schedule",
+-        "trust.schedule"
+-      ],
+-      "kind": "choice",
+-      "label": "How clients are charged",
+-      "what": "Whether each part of a client’s assets has a rate of its own, or all of them have one.",
+-      "affects": [
+-        "What the bank earns from it"
+-      ],
+-      "choices": {
+-        "blended": "One rate on all of it",
+-        "tiered": "A lower rate on each further part"
+-      }
+-    },
+     {
+       "paths": [
+         "wealth.equity",
+@@ -926,20 +917,6 @@
+       "min": 0,
+       "max": 1
+     },
+-    {
+-      "paths": [
+-        "wealth.large"
+-      ],
+-      "kind": "percent",
+-      "label": "With large clients",
+-      "what": "The share of clients’ assets that belongs to the largest.",
+-      "affects": [
+-        "What the bank earns from it",
+-        "What is lost when one leaves"
+-      ],
+-      "min": 0,
+-      "max": 1
+-    },
+     {
+       "paths": [
+         "wealth.fund"
+@@ -994,11 +971,13 @@
+         "wealth.dealer.brokerage.policy.rate"
+       ],
+       "kind": "percent",
+-      "label": "Lent to clients above the bank’s cost",
+-      "what": "What clients pay above the bank’s own cost of money when they borrow against securities.",
++      "label": "Paid on clients’ idle cash",
++      "what": "The interest a year clients get on cash that is swept into the bank’s deposits.",
+       "affects": [
+-        "What the bank earns from it"
++        "What it costs each month",
++        "How much cash clients leave there"
+       ],
++      "risks": "It counts once sweeping is among its services.",
+       "min": 0,
+       "max": 1,
+       "decimals": 2
+@@ -1008,12 +987,13 @@
+         "wealth.dealer.brokerage.policy.free"
+       ],
+       "kind": "yesNo",
+-      "label": "Trades without a commission",
+-      "what": "Whether clients trade without paying a commission.",
++      "label": "Research without a charge",
++      "what": "Whether clients get research for nothing, or subscribe to it.",
+       "affects": [
+         "What the bank earns from it",
+         "How much business it takes on"
+-      ]
++      ],
++      "risks": "It counts once research is among its services."
+     },
+     {
+       "paths": [
+@@ -1021,11 +1001,12 @@
+       ],
+       "kind": "percent",
+       "label": "Lent against securities",
+-      "what": "The most a client may borrow for each dollar of securities.",
++      "what": "The most the bank lends a client for each dollar of securities.",
+       "affects": [
+         "How much business it takes on",
+         "What it may lose"
+       ],
++      "risks": "It counts once credit against securities is among its services.",
+       "min": 0.5,
+       "max": 0.7
+     },
+@@ -1040,23 +1021,9 @@
+         "What the bank earns from it"
+       ],
+       "min": 2,
+-      "max": 5
+-    },
+-    {
+-      "paths": [
+-        "trust.engagement"
+-      ],
+-      "kind": "choice",
+-      "label": "Who heads it",
+-      "what": "Whether a qualified trust officer is hired from the start, or one is trained.",
+-      "affects": [
+-        "What it costs each month",
+-        "What its examiners find"
+-      ],
+-      "choices": {
+-        "qualified": "A qualified trust officer",
+-        "trainee": "An officer in training"
+-      }
++      "max": 5,
++      "hold": "most",
++      "because": "what clients usually accept"
+     },
+     {
+       "paths": [
+@@ -1174,10 +1141,11 @@
+         "swap.dealerLimit"
+       ],
+       "kind": "money",
+-      "label": "Most with the dealer",
+-      "what": "The largest amount of swaps the dealer takes.",
++      "label": "Most at risk with the dealer",
++      "what": "How much the dealer may come to owe the bank as rates move, before the bank writes no more swaps with it.",
+       "affects": [
+-        "How much business it takes on"
++        "How much business it takes on",
++        "What is lost if the dealer fails"
+       ],
+       "min": 100000000,
+       "max": 100000000000
+@@ -1187,10 +1155,10 @@
+         "swap.reset"
+       ],
+       "kind": "choice",
+-      "label": "Rates are set anew",
+-      "what": "How often the floating rate of a swap is set again.",
++      "label": "The dealer’s rate is set anew",
++      "what": "How often the floating rate on the dealer’s side of each swap is set again.",
+       "affects": [
+-        "How closely customers’ payments follow the market"
++        "How closely the two sides match"
+       ],
+       "choices": {
+         "1": "Every month",
+@@ -1580,15 +1548,131 @@
+         "brokerDealer"
+       ]
+     },
++    {
++      "paths": [
++        "route.portableClients"
++      ],
++      "says": "Customers expected to follow the team: {number}.",
++      "given": true,
++      "except": [
++        "settlement",
++        "title",
++        "processing"
++      ]
++    },
++    {
++      "paths": [
++        "route.portableClients"
++      ],
++      "says": "Client banks expected to follow the team: {number}.",
++      "given": true,
++      "lines": [
++        "processing"
++      ]
++    },
+     {
+       "paths": [
+         "route.portableClients"
+       ],
+       "says": "No customers follow the team: a closing follows the home, not the office.",
++      "given": true,
+       "lines": [
+         "settlement",
+         "title"
+       ]
++    },
++    {
++      "paths": [
++        "route.disputeRisk"
++      ],
++      "says": "The old employer is expected to hold back {percent} of those who would follow.",
++      "given": true
++    },
++    {
++      "paths": [
++        "route.attrition"
++      ],
++      "says": "{percent} of those who would follow are expected to stay where they are.",
++      "given": true
++    },
++    {
++      "paths": [
++        "route.incomingBookCents"
++      ],
++      "says": "The seller’s customers bring balances of {money}.",
++      "given": true
++    },
++    {
++      "paths": [
++        "route.integrationRisk"
++      ],
++      "says": "{percent} of that business may be lost on the way.",
++      "given": true
++    },
++    {
++      "paths": [
++        "route.producers",
++        "route.rampMonths"
++      ],
++      "says": "The trust department’s own people run it, from the first month.",
++      "given": true,
++      "lines": [
++        "estate",
++        "custody",
++        "institutional",
++        "retirement",
++        "collective"
++      ]
++    },
++    {
++      "paths": [
++        "issuing.interchange"
++      ],
++      "says": "Merchants pay {percent} of each purchase, a fee the card networks set.",
++      "given": true
++    },
++    {
++      "paths": [
++        "merchant.concentration"
++      ],
++      "says": "The largest merchant is expected to bring {percent} of the card sales.",
++      "given": true
++    },
++    {
++      "paths": [
++        "lease.vendor.share"
++      ],
++      "says": "The dealer is expected to bring {percent} of the leases.",
++      "given": true
++    },
++    {
++      "paths": [
++        "lease.vendor.dispute"
++      ],
++      "says": "{percent} of the dealer’s leases are expected to end in a dispute over the equipment.",
++      "given": true
++    },
++    {
++      "paths": [
++        "wealth.large"
++      ],
++      "says": "{percent} of the clients’ assets belong to the largest clients.",
++      "given": true
++    },
++    {
++      "paths": [
++        "wealth.schedule",
++        "trust.schedule"
++      ],
++      "says": "Clients pay one rate on all of their assets.",
++      "given": true
++    },
++    {
++      "paths": [
++        "trust.engagement"
++      ],
++      "says": "A qualified trust officer heads it, hired while its approval is awaited.",
++      "given": true
+     }
+   ],
+   "linked": [
+@@ -1610,5 +1694,6 @@
+     "credit": "credit insurance",
+     "debt": "debt cancellation"
+   },
++  "beyond": "A term is better than is usual, and nobody would sign it. Start again from the terms proposed.",
+   "together": "These terms do not go together. Look at the one changed last, or start again from the terms proposed."
+ }
+diff --git a/denovo/packages/config/data/ui/launch-terms.json b/denovo/packages/config/data/ui/launch-terms.json
+index 4a2e29b9..d486dd1c 100644
+--- a/denovo/packages/config/data/ui/launch-terms.json
++++ b/denovo/packages/config/data/ui/launch-terms.json
+@@ -1,6 +1,6 @@
+ {
+   "schemaVersion": 1,
+-  "source": "The terms the game proposes for each line and way of 12 §3 (Stage 35, the owner's answer 2): invented outside companies, named by kind and number, and reference costs the player may change inside the bounds of `businesses/authority`. A figure a config file already holds is named by where it stands and not written again: a study's setup, ramp and team are the ones its own break-even was frozen with. The rest are first judgments, in cents, shares and months. Agreements run five years, as most vendor contracts do. A partner's setup is a contract and an interface, $10,000 to $25,000, and $100,000 where it lends its license or its lead. Platforms of a desk that lends run to $50,000 beside the bank's own systems, those that hold other people's money or need a registration $100,000, and an insurer or an investment bank $500,000. An add-on is an interface to a platform that is there: $1,000 with a partner, $5,000 built. A partner that does the work and leaves the bank the customer keeps two fifths, one that leads and lets the bank take part keeps three. A team that is hired away signs for $50,000 a person and is promised $100,000 more, is settled in a quarter, may cost a tenth of its customers in a suit and loses a fifth of them on the way. What a line's own agreement adds is its study's middle case where it has one; the rest is what a careful bank would sign: assets half to two thirds in shares, a card kept from the two weakest tiers at the market's spread, home and business policies in equal parts. A purchase is a proposal only: $3 million for a small book of $2 million, with a fifth of it at risk. The first capital of a company is what the worked example of its line forms it on, enough for its setup and a year or so of its costs before customers pay them, beside the $5 million an insurer must keep and the $250,000 of a broker-dealer; the example's offices for home loans had $200,000 and $600,000, too little for a team hired away, and are given $1 million.",
++  "source": "The terms the game proposes for each line and way of 12 §3 (Stage 35, the owner's answer 2): invented outside companies, named by kind and number, and reference costs the player may change inside the bounds of `businesses/authority`. A figure a config file already holds is named by where it stands and not written again: a study's setup, ramp and team are the ones its own break-even was frozen with. The rest are first judgments, in cents, shares and months. Agreements run five years, as most vendor contracts do. A partner's setup is a contract and an interface, $10,000 to $25,000, and $100,000 where it lends its license or its lead. Platforms of a desk that lends run to $50,000 beside the bank's own systems, those that hold other people's money or need a registration $100,000, and an insurer or an investment bank $500,000. An add-on is an interface to a platform that is there: $1,000 with a partner, $5,000 built, and $5,000 more for each further person who works it, since each serves as many customers again. A partner that does the work and leaves the bank the customer keeps two fifths, one that leads and lets the bank take part keeps three. A team that is hired away signs for $50,000 a person and is promised $100,000 more, is settled in a quarter, may cost a tenth of its customers in a suit and loses a fifth of them on the way. What a line's own agreement adds is its study's middle case where it has one; the rest is what a careful bank would sign: assets half to two thirds in shares, a card kept from the two weakest tiers at the market's spread, home and business policies in equal parts. A purchase is a proposal only: $3 million for a small book of $2 million, with a fifth of it at risk. The first capital of a company is what the worked example of its line forms it on, enough for its setup and a year or so of its costs before customers pay them, beside the $5 million an insurer must keep and the $250,000 of a broker-dealer; the example's offices for home loans had $200,000 and $600,000, too little for a team hired away, and are given $1 million.",
+   "agreementMonths": 60,
+   "hired": { "signing": 5000000, "guarantee": 10000000, "ramp": 3, "dispute": 0.1, "attrition": 0.2 },
+   "bought": { "price": 300000000, "book": 200000000, "integration": 20000000, "risk": 0.2 },
+@@ -8,7 +8,7 @@
+     { "lines": ["treasury"], "partner": { "name": "Payments provider", "share": "service.pools.treasury.bankShare", "setup": "treasury.study.setup" },
+       "own": { "producers": "service.pools.treasury.minimum", "ramp": "treasury.study.ramp", "platform": "treasury.study.setup", "clients": 20 } },
+     { "lines": ["achOrigin", "remoteCapture", "positivePay", "lockbox", "reconciliation", "domesticWire", "internationalWire", "sweep", "integratedPayables"], "partner": { "name": "Payments provider", "share": "service.pools.treasury.bankShare", "setup": 100000 },
+-      "own": { "producers": 1, "ramp": 3, "platform": 500000, "clients": 0 } },
++      "own": { "producers": 1, "ramp": 3, "platform": 500000, "clients": 0, "each": true } },
+     { "lines": ["agentCards"], "partner": { "name": "Card issuer", "share": "cards.study.bps.1", "setup": "cards.study.upfront" },
+       "own": { "producers": "service.pools.cards.minimum", "ramp": "cards.study.ramp", "platform": 2500000, "clients": 0 } },
+     { "lines": ["ownCards"], "partner": { "name": "Card processor", "share": "service.pools.cards.bankShare", "setup": "issuing.study.setup" },
+@@ -63,7 +63,7 @@
+     { "lines": ["settlement", "title"], "partner": { "name": "Closing office", "share": 0.4, "setup": 2000000 },
+       "own": { "producers": 1, "ramp": "titleCompany.study.ramp", "platform": "titleCompany.study.setup", "clients": 0 } },
+     { "lines": ["processing"],
+-      "own": { "producers": "dataServices.study.team", "ramp": 12, "platform": "dataServices.platform.launch", "clients": "dataServices.lift.clients" } }
++      "own": { "producers": "dataServices.study.team", "ramp": 12, "platform": "dataServices.platform.launch", "clients": "dataServices.lift.clients", "most": "dataServices.lift.most" } }
+   ],
+   "capital": {
+     "merchantSub": 200000000, "merchantCompany": 200000000, "mortgageOffice": 100000000, "servicingOffice": 100000000, "leasingCompany": 200000000, "leasing": 200000000,
+diff --git a/denovo/packages/config/src/index.ts b/denovo/packages/config/src/index.ts
+index 6a53ff0d..d8f95b5a 100644
+--- a/denovo/packages/config/src/index.ts
++++ b/denovo/packages/config/src/index.ts
+@@ -95,7 +95,8 @@ export { BUSINESS_MODELS, CHARTERS, newGameConfig, newGameConfigSchema, type Bus
+ export { businessesUi, businessesUiSchema, type BusinessesUiConfig } from './businesses-ui';
+ export { businessCatalogUi, businessCatalogUiFrom, businessCatalogUiSchema, type BusinessCatalogUi, type SizeAdvice } from './business-catalog-ui';
+ export { companyKey, companyName, launchTerms, launchTermsSchema, type LaunchTermsConfig } from './launch-terms';
+-export { companiesLike, factsOf, fieldsOf, launchFieldsFrom, launchFieldsSchema, launchForm, termAt, termsHold, withTerm, type LaunchField, type TermValue } from './launch-fields';
++export { leastTeam, usualRoute, type LaunchRoute } from './launch-usual';
++export { beyondUsual, companiesLike, factsOf, fieldsOf, launchFieldsFrom, launchFieldsSchema, launchForm, termAt, termsHold, usualAt, withTerm, type LaunchField, type TermValue } from './launch-fields';
+ export { figureAt, fillText, guidanceConfig, guidanceConfigSchema, guidanceFrom, type GuidanceConfig, type GuidanceTopic } from './guidance';
+ export {
+   ECONOMIC_VOLATILITIES,
+diff --git a/denovo/packages/config/src/launch-fields.ts b/denovo/packages/config/src/launch-fields.ts
+index bce83bba..08a8502f 100644
+--- a/denovo/packages/config/src/launch-fields.ts
++++ b/denovo/packages/config/src/launch-fields.ts
+@@ -4,6 +4,7 @@ import { authority, businessCommandSchema, type BusinessTerms } from './authorit
+ import { bankConfig, type BankConfig } from './bank';
+ import { figureAt } from './guidance';
+ import { companyKey, companyName } from './launch-terms';
++import { leastTeam, usualRoute } from './launch-usual';
+ import { ConfigError, parseConfig, versioned } from './parse';
+ 
+ const sentence = z.string().min(1);
+@@ -26,11 +27,17 @@ const fieldSchema = z.strictObject({
+   /** Both ends allowed, in what the terms hold; for `until`, months from now. A figure a config file holds is named by its place. */
+   min: bound.optional(),
+   max: bound.optional(),
++  /**
++   * The side held at the usual, where the game asks no price for going further: `least` of a cost or a delay, `most` of what others
++   * pay the bank, `team` of the people a desk cannot open without. `because` says what the usual is; `{team}` is the team chosen.
++   */
++  hold: z.enum(['least', 'most', 'team']).optional(),
++  because: sentence.optional(),
+   decimals: z.int().min(0).max(3).optional(),
+   /** By value of the terms, what the player reads. */
+   choices: z.record(z.string().min(1), sentence).optional(),
+   ...scope,
+-}).refine((field) => (field.kind === 'choice') === !!field.choices && ['choice', 'yesNo', 'company'].includes(field.kind) === (field.min === undefined || field.max === undefined), 'A choice has its words, and a figure its bounds');
++}).refine((field) => !!field.hold === !!field.because, 'A side held at the usual says what that is').refine((field) => (field.kind === 'choice') === !!field.choices && ['choice', 'yesNo', 'company'].includes(field.kind) === (field.min === undefined || field.max === undefined), 'A choice has its words, and a figure its bounds');
+ 
+ /**
+  * The terms of a launch as a form (12_business_lines.md §1; Stage 35, B2): which parts of a proposal the player may change,
+@@ -48,14 +55,16 @@ export const launchFieldsSchema = versioned(1, {
+   /** Why no figure of other banks is shown beside a term. */
+   peers: sentence,
+   fields: z.array(fieldSchema).min(1),
+-  /** What the player states by signing: `{until}`, `{money}`, `{count}` and `{mix}` stand for the value. */
+-  facts: z.array(z.strictObject({ paths: z.array(path).min(1), says: sentence, ...scope })).min(1),
++  /** What the player states by signing: `{until}`, `{money}`, `{percent}`, `{number}`, `{count}` and `{mix}` stand for the value. `given`: it is not the player's to decide, and follows from the terms. */
++  facts: z.array(z.strictObject({ paths: z.array(path).min(1), says: sentence, given: z.literal(true).optional(), ...scope })).min(1),
+   /** Names that are the partner's own wherever the bank enters with one. */
+   linked: z.array(path),
+   /** Parts another part fixes. */
+   hidden: z.array(path),
+   /** What an agency sells, by product. */
+   mix: z.record(line, sentence),
++  /** What is said of terms better than the usual, which no field of the form allows. */
++  beyond: sentence,
+   /** What is said where each term is within its bounds and the schema still refuses them together. */
+   together: sentence,
+ }).superRefine((form, ctx) => {
+@@ -90,7 +99,16 @@ export function termAt(terms: BusinessTerms, at: string): unknown {
+ }
+ const put = (tree: Tree, [key = '', ...rest]: readonly string[], value: unknown): Tree => ({ ...tree, [key]: rest.length ? put(tree[key] as Tree, rest, value) : value });
+ 
+-/** The terms with one of them changed, and with it whatever must say the same: a partner's name wherever the agreement names it, and what the bank is paid for card spending. */
++const teamOf = ({ route }: BusinessTerms): number | undefined => ('producers' in route ? route.producers : undefined);
++/** What is usual at a place, for the team these terms have: of the way in by the reference terms, and of the team itself and the agreement as the game proposed them. */
++export const usualAt = (terms: BusinessTerms, proposed: BusinessTerms, at: string): unknown =>
++  termAt(at.startsWith('route.') && at !== 'route.producers' && terms.route.mode === proposed.route.mode ? { ...proposed, route: usualRoute(bankConfig, terms.line, terms.route.mode, teamOf(terms)) ?? proposed.route } : proposed, at);
++
++/**
++ * The terms with one of them changed, and with it whatever goes with it: a partner's name wherever the agreement names it, what the
++ * bank is paid for card spending, and what is usual for a team of another size (its costs and the customers it brings). A cost the
++ * player has raised is set again after the team.
++ */
+ export function withTerm(terms: BusinessTerms, at: string, value: TermValue): BusinessTerms {
+   // Cash back has a rate, and the other rewards have none.
+   if (at === 'issuing.policy.reward.kind') return put(terms, ['issuing', 'policy', 'reward'], value === 'cash' ? { kind: value, rate: launchForm.fields.find((field) => field.path === 'issuing.policy.reward.rate')?.min } : { kind: value }) as BusinessTerms;
+@@ -99,18 +117,43 @@ export function withTerm(terms: BusinessTerms, at: string, value: TermValue): Bu
+     const was = termAt(next, same);
+     if (typeof was === 'string') next = put(next, same.split('.'), value) as BusinessTerms;
+   }
++  if (at === 'route.producers') next = { ...next, route: { ...next.route, ...teamCosts(usualRoute(bankConfig, terms.line, terms.route.mode, Number(value))) } as BusinessTerms['route'] };
+   if (at === 'cards.bps' && next.route.mode === 'partner') next = put(next, ['route', 'bankShare'], Number(value) / 10_000) as BusinessTerms;
+   return next;
+ }
+ 
+ const shownFor = ({ line: id, route }: BusinessTerms, part: Pick<Raw, keyof typeof scope>): boolean => (!part.lines || part.lines.includes(id)) && !part.except?.includes(id) && (!part.ways || part.ways.includes(route.mode));
+-/** The parts of these terms the player may change, in the form's order. */
+-export const fieldsOf = (terms: BusinessTerms): readonly LaunchField[] => launchForm.fields.filter((field) => termAt(terms, field.path) !== undefined && shownFor(terms, field));
++/** What of a way in follows the size of the team. */
++const teamCosts = (route: BusinessTerms['route'] | null) =>
++  route?.mode === 'build' ? { platformCents: route.platformCents } : route?.mode === 'liftout' ? { signingCents: route.signingCents, guaranteesCents: route.guaranteesCents, portableClients: route.portableClients } : {};
++
++/** The bounds of a field for these terms: those of the form, with the side the owner holds at what is usual. Its `because` names the team. */
++function bounded(field: LaunchField, terms: BusinessTerms, proposed: BusinessTerms): LaunchField {
++  const { hold, because, ...open } = field, team = teamOf(terms) ?? 0;
++  if (!hold) return field;
++  const least = leastTeam(bankConfig, terms.line), usual = hold === 'team' ? least : Number(usualAt(terms, proposed, field.path));
++  if (hold === 'team' && least <= Number(field.min)) return open;
++  return { ...field, because: (because ?? '').replace('{team}', String(team)), ...(hold === 'most' ? { max: Math.min(Number(field.max), usual) } : { min: Math.max(Number(field.min), usual) }) };
++}
++/** The parts of these terms the player may change, in the form's order, each with its bounds for them. `proposed`: the terms the game drew up for this line and way. */
++export const fieldsOf = (terms: BusinessTerms, proposed: BusinessTerms): readonly LaunchField[] =>
++  launchForm.fields.filter((field) => termAt(terms, field.path) !== undefined && shownFor(terms, field)).map((field) => bounded(field, terms, proposed));
++
++/**
++ * The one check of the owner's rule (26 December 2026), whatever form drew the terms up: the places where they cost less than is
++ * usual, or claim more. Nothing where they may be signed. The game's own schema and rules allow more, and do not ask.
++ */
++export function beyondUsual(terms: BusinessTerms, proposed: BusinessTerms): readonly string[] {
++  const held = fieldsOf(terms, proposed).filter(({ hold, path: at, min = -Infinity, max = Infinity }) => hold && (Number(termAt(terms, at)) < min || Number(termAt(terms, at)) > max)).map((field) => field.path);
++  const given = launchForm.facts.filter((fact) => fact.given && shownFor(terms, fact)).flatMap((fact) => fact.paths).filter((at) => termAt(terms, at) !== usualAt(terms, proposed, at));
++  return [...held, ...given];
++}
++
+ /** What signing these terms states beside them, each sentence once with the value it stands for. */
+-export function factsOf(terms: BusinessTerms): readonly { readonly says: string; readonly path: string; readonly value: unknown }[] {
+-  return launchForm.facts.filter((fact) => shownFor(terms, fact)).flatMap(({ paths, says }) => {
++export function factsOf(terms: BusinessTerms): readonly { readonly says: string; readonly path: string; readonly value: unknown; /** Whether it is not the player's to decide. */ readonly given: boolean }[] {
++  return launchForm.facts.filter((fact) => shownFor(terms, fact)).flatMap(({ paths, says, given = false }) => {
+     const at = paths.find((one) => ![undefined, false].includes(termAt(terms, one) as undefined));
+-    return at ? [{ says, path: at, value: termAt(terms, at) }] : [];
++    return at ? [{ says, path: at, value: termAt(terms, at), given }] : [];
+   });
+ }
+ 
+diff --git a/denovo/packages/config/src/launch-terms.ts b/denovo/packages/config/src/launch-terms.ts
+index b17accf4..c24b3aef 100644
+--- a/denovo/packages/config/src/launch-terms.ts
++++ b/denovo/packages/config/src/launch-terms.ts
+@@ -29,7 +29,9 @@ export const launchTermsSchema = versioned(1, {
+   groups: z.array(z.strictObject({
+     lines: z.array(z.string().min(1)).min(1),
+     partner: z.strictObject({ name, share: from(share.gt(0).lt(1)), setup: from(count) }).optional(),
+-    own: z.strictObject({ producers: from(positive), ramp: from(positive), platform: from(count), clients: from(count) }).optional(),
++    own: z.strictObject({ producers: from(positive), ramp: from(positive), platform: from(count), clients: from(count),
++      /** Whether the platform is paid for each of the team, and the most customers a team can bring, whatever its size. */
++      each: z.literal(true).optional(), most: from(count).optional() }).optional(),
+   })).min(1),
+   /** What the owner of a line that is a company of its own puts into it to form it, cents. */
+   capital: z.record(z.string().min(1), positive),
+diff --git a/denovo/packages/config/src/launch-usual.ts b/denovo/packages/config/src/launch-usual.ts
+new file mode 100644
+index 00000000..f0871031
+--- /dev/null
++++ b/denovo/packages/config/src/launch-usual.ts
+@@ -0,0 +1,46 @@
++import { serviceRoutes } from './service';
++import type { BusinessTerms } from './authority';
++import type { BankConfig } from './bank';
++import { figureAt } from './guidance';
++import { companyKey, launchTerms } from './launch-terms';
++
++export type LaunchRoute = BusinessTerms['route'];
++const groupOf = (line: string) => {
++  const group = launchTerms.groups.find((one) => one.lines.includes(line));
++  if (!group) throw Error('No reference terms');
++  return group;
++};
++/** The figure itself, or the one the config holds where the file names a place. */
++function read(config: BankConfig, figure: number | string): number {
++  const value = typeof figure === 'number' ? figure : figureAt(config, figure);
++  if (value === undefined) throw Error('No figure at ' + figure);
++  return value;
++}
++
++/**
++ * What a way into a line usually costs and who comes with it, on the reference terms of `ui/launch-terms.json`: the one source of
++ * "usual". Cents and months. The game proposes it, and the form of a launch lets nobody pay less or claim more. With `team`, for a
++ * team of that size: what it signs for, is promised and brings with it grow with it. Null where the line has no such way.
++ */
++export function usualRoute(config: BankConfig, line: string, mode: LaunchRoute['mode'], team?: number): LaunchRoute | null {
++  const { partner, own } = groupOf(line), { hired, bought } = launchTerms;
++  if (mode === 'partner') {
++    if (!partner) return null;
++    // Its share of what customers spend is written in hundredths of a percent.
++    const bankShare = line === 'agentCards' ? read(config, partner.share) / 10_000 : read(config, partner.share);
++    return { mode, counterparty: companyKey(`${partner.name} 1`), bankShare, setupCents: read(config, partner.setup) };
++  }
++  if (mode === 'buy') return { mode, seller: companyKey(`${launchTerms.companies.seller ?? ''} 1`), priceCents: bought.price, incomingBookCents: bought.book, integrationCents: bought.integration, integrationRisk: bought.risk };
++  if (!own) return null;
++  const producers = team ?? read(config, own.producers);
++  if (mode === 'build') return { mode, producers, rampMonths: read(config, own.ramp), platformCents: read(config, own.platform) * (own.each ? producers : 1) };
++  const clients = producers * read(config, own.clients);
++  return { mode, producers, rampMonths: hired.ramp, signingCents: producers * hired.signing, guaranteesCents: producers * hired.guarantee,
++    portableClients: own.most === undefined ? clients : Math.min(clients, read(config, own.most)), disputeRisk: hired.dispute, attrition: hired.attrition };
++}
++
++/** The smallest team a line can open with: a desk that serves customers hires no fewer than its template asks for, whatever is signed. */
++export function leastTeam(config: BankConfig, line: string): number {
++  const pool = serviceRoutes[line];
++  return line === 'trust' ? config.trust.team.minimum : pool ? config.service.pools[pool].minimum : 1;
++}
+diff --git a/denovo/packages/sim/src/businesses/proposed-terms.ts b/denovo/packages/sim/src/businesses/proposed-terms.ts
+index 6f0d25f2..94077c09 100644
+--- a/denovo/packages/sim/src/businesses/proposed-terms.ts
++++ b/denovo/packages/sim/src/businesses/proposed-terms.ts
+@@ -4,7 +4,7 @@
+  * line on them, and the launch opens with them; whatever the player changes is checked where every launch is, by the schema
+  * and by `submitBusiness`. Reads the game and changes nothing of it.
+  */
+-import { agencyConfig, bankingLine, companyKey, figureAt, launchTerms, servicesMarket, type AuthorityProfile, type BankConfig, type BusinessTerms } from '@denovo/config';
++import { agencyConfig, bankingLine, companyKey, launchTerms, servicesMarket, type AuthorityProfile, type BusinessTerms, usualRoute } from '@denovo/config';
+ import type { Catalog } from '../bank/catalog';
+ import type { GameState } from '../game/state';
+ import { creditFiles } from './agency';
+@@ -12,37 +12,8 @@ import { discharged } from './agency-license';
+ 
+ type Route = BusinessTerms['route'];
+ type LaunchMode = Route['mode'];
+-const groupOf = (line: string) => {
+-  const group = launchTerms.groups.find((one) => one.lines.includes(line));
+-  if (!group) throw Error('No reference terms');
+-  return group;
+-};
+-/** The figure itself, or the one the config holds where the file names a place. */
+-function read(config: BankConfig, figure: number | string): number {
+-  const value = typeof figure === 'number' ? figure : figureAt(config, figure);
+-  if (value === undefined) throw Error('No figure at ' + figure);
+-  return value;
+-}
+ /** The first invented company of a kind. The player may name another. */
+-const first = (kind: string) => kind + ' 1';
+-const outside = (part: keyof typeof launchTerms.companies) => first(launchTerms.companies[part] ?? '');
+-
+-/** What a way costs and who comes with it, on reference terms. Cents and months. Null where the line has no such way. */
+-export function proposedRoute(config: BankConfig, line: string, mode: LaunchMode): Route | null {
+-  const { partner, own } = groupOf(line), { hired, bought } = launchTerms;
+-  if (mode === 'partner') {
+-    if (!partner) return null;
+-    // Its share of what customers spend is written in hundredths of a percent.
+-    const bankShare = line === 'agentCards' ? read(config, partner.share) / 10_000 : read(config, partner.share);
+-    return { mode, counterparty: companyKey(first(partner.name)), bankShare, setupCents: read(config, partner.setup) };
+-  }
+-  if (mode === 'buy') return { mode, seller: companyKey(outside('seller')), priceCents: bought.price, incomingBookCents: bought.book, integrationCents: bought.integration, integrationRisk: bought.risk };
+-  if (!own) return null;
+-  const producers = read(config, own.producers);
+-  if (mode === 'build') return { mode, producers, rampMonths: read(config, own.ramp), platformCents: read(config, own.platform) };
+-  return { mode, producers, rampMonths: hired.ramp, signingCents: producers * hired.signing, guaranteesCents: producers * hired.guarantee,
+-    portableClients: producers * read(config, own.clients), disputeRisk: hired.dispute, attrition: hired.attrition };
+-}
++const outside = (part: keyof typeof launchTerms.companies) => (launchTerms.companies[part] ?? '') + ' 1';
+ 
+ /** The bank's loans in good standing, held one by one, that no agency covers yet: what credit cover may be tied to. */
+ function loansToCover(s: GameState): number[] {
+@@ -109,7 +80,7 @@ export interface ProposedTerms { readonly terms: BusinessTerms; /** Why nobody c
+  * month of the game and prices are the day's, so they are drawn up again each month.
+  */
+ export function proposedTerms(c: Catalog, s: GameState, p: Pick<AuthorityProfile, 'id' | 'modes'>, mode: LaunchMode): ProposedTerms | null {
+-  const route = p.modes.includes(mode) ? proposedRoute(c.config, p.id, mode) : null;
++  const route = p.modes.includes(mode) ? usualRoute(c.config, p.id, mode) : null;
+   if (!route) return null;
+   const terms: BusinessTerms = { line: p.id, route, ...familyTerms(c, s, p.id, route) };
+   return { terms, lacks: terms.agency?.loans && !terms.agency.loans.length ? NO_LOAN : null };
+diff --git a/denovo/packages/sim/test/launch-terms-form.test.ts b/denovo/packages/sim/test/launch-terms-form.test.ts
+index 158bc6e0..5dc790f4 100644
+--- a/denovo/packages/sim/test/launch-terms-form.test.ts
++++ b/denovo/packages/sim/test/launch-terms-form.test.ts
+@@ -1,4 +1,4 @@
+-import { authority, bankConfig, companiesLike, factsOf, fieldsOf, launchFieldsFrom, launchForm, termAt, termsHold, withTerm, type LaunchField, type TermValue } from '@denovo/config';
++import { authority, bankConfig, beyondUsual, companiesLike, factsOf, fieldsOf, launchFieldsFrom, launchForm, termAt, termsHold, usualAt, usualRoute, withTerm, type BusinessTerms, type LaunchField, type TermValue } from '@denovo/config';
+ import { describe, expect, it } from 'vitest';
+ import { proposedTerms } from '../src/businesses/proposed-terms';
+ import { companyBench, need } from '../bin/company-lines';
+@@ -26,9 +26,9 @@ describe('the form of a launch', () => {
+   it.each(proposals)('shows every part of the terms once, as a field, a fact or the same thing said twice: %s', (_, terms) => {
+     const { line, ...rest } = terms;
+     expect(line).toBeTruthy();
+-    const fields = fieldsOf(terms).map((field) => field.path);
++    const fields = fieldsOf(terms, terms).map((field) => field.path);
+     expect(new Set(fields).size).toBe(fields.length);
+-    const told = new Set(launchForm.facts.filter((fact) => (!fact.lines || fact.lines.includes(line)) && (!fact.ways || fact.ways.includes(terms.route.mode))).flatMap((fact) => fact.paths));
++    const told = new Set(launchForm.facts.filter((fact) => (!fact.lines || fact.lines.includes(line)) && !fact.except?.includes(line) && (!fact.ways || fact.ways.includes(terms.route.mode))).flatMap((fact) => fact.paths));
+     for (const path of leaves(rest)) {
+       if (path === 'route.mode') continue;
+       const partner = terms.route.mode === 'partner';
+@@ -41,13 +41,11 @@ describe('the form of a launch', () => {
+ 
+   it.each(proposals)('keeps to what the game takes at the ends of each field: %s', (_, terms) => {
+     expect(termsHold(terms)).toBe(true);
+-    for (const field of fieldsOf(terms)) {
++    for (const field of fieldsOf(terms, terms)) {
+       for (const value of ends(field, termAt(terms, field.path))) {
+         const changed = withTerm(terms, field.path, value);
+         const apart = APART.includes(`${field.path}=${String(value)}`);
+-        // A team hired from a processor brings no more banks than people, and is paid for each.
+-        const bound = terms.line === 'processing' && terms.route.mode === 'liftout' && field.path.startsWith('route.');
+-        if (!apart && !bound) expect([field.path, value, termsHold(changed)]).toEqual([field.path, value, true]);
++        if (!apart) expect([field.path, value, termsHold(changed)]).toEqual([field.path, value, true]);
+       }
+     }
+   });
+@@ -66,7 +64,7 @@ describe('the form of a launch', () => {
+     // Rewards that are not cash back have no rate, and cash back gets one again.
+     const none = withTerm(of('ownCards build'), 'issuing.policy.reward.kind', 'none');
+     expect(none.issuing?.policy.reward).toEqual({ kind: 'none' });
+-    expect(fieldsOf(none).some((field) => field.path === 'issuing.policy.reward.rate')).toBe(false);
++    expect(fieldsOf(none, of('ownCards build')).some((field) => field.path === 'issuing.policy.reward.rate')).toBe(false);
+     expect(withTerm(none, 'issuing.policy.reward.kind', 'cash').issuing?.policy.reward).toEqual({ kind: 'cash', rate: 0.01 });
+     // The proposal itself is never changed.
+     expect(of('ownCards build').issuing?.policy.reward).toEqual({ kind: 'cash', rate: 0.01 });
+@@ -83,4 +81,77 @@ describe('the form of a launch', () => {
+     const missing = { ...launchForm, schemaVersion: 1, fields: [{ paths: ['route.setupCents'], kind: 'money', label: 'A', what: 'B.', affects: ['C'], min: 'nowhere.at', max: 1 }] };
+     expect(() => launchFieldsFrom(bankConfig, missing)).toThrow(/no figure of the config/);
+   });
++
++  /** The services of the treasury desk, each paid for by the people who work it. */
++  const ofTheDesk = authority.profiles.filter((p) => p.addonOf === 'treasury').map((p) => p.id);
++  /** What each held side is measured by here, worked out again from the reference terms and not by the form's own rule. */
++  const cheaper = (terms: BusinessTerms, proposed: BusinessTerms): string[] => {
++    const now = terms.route, was = proposed.route, people = 'producers' in now && 'producers' in was ? now.producers / was.producers : 1, found: string[] = [];
++    const less = (name: string, value: number, usual: number) => (value < usual - 1e-9 ? found.push(name) : 0), more = (name: string, value: number, usual: number) => less(name, -value, -usual);
++    // A company takes its part of the cost and the risk with its part of the income: there a larger part has its price.
++    const risky = ['insurer', 'muniDealer', 'muniDealerCompany', 'communityDesk', 'cdc', 'cdcCompany'].includes(terms.line);
++    if (now.mode === 'partner' && was.mode === 'partner') { less('setup', now.setupCents, was.setupCents); if (!risky) more('share', now.bankShare, was.bankShare); }
++    if (now.mode === 'build' && was.mode === 'build') { less('systems', now.platformCents, was.platformCents * (ofTheDesk.includes(terms.line) ? people : 1)); less('ramp', now.rampMonths, was.rampMonths); }
++    if (now.mode === 'liftout' && was.mode === 'liftout') {
++      less('signing', now.signingCents, was.signingCents * people); less('promised', now.guaranteesCents, was.guaranteesCents * people); less('ramp', now.rampMonths, was.rampMonths);
++      more('followers', now.portableClients, was.portableClients * people); less('disputes', now.disputeRisk, was.disputeRisk); less('lost', now.attrition, was.attrition);
++    }
++    if (now.mode === 'buy' && was.mode === 'buy') { less('price', now.priceCents, was.priceCents); less('joining', now.integrationCents, was.integrationCents); more('book', now.incomingBookCents, was.incomingBookCents); less('risk', now.integrationRisk, was.integrationRisk); }
++    const both = (name: string, read: (t: BusinessTerms) => number | undefined, sign: 1 | -1) => { const [a, b2] = [read(terms), read(proposed)]; if (a !== undefined && b2 !== undefined) less(name, sign * a, sign * b2); };
++    both('processor', (t) => t.issuing?.processing, 1); both('interchange', (t) => t.issuing?.interchange, -1);
++    both('card spending', (t) => t.cards?.bps, -1); both('bounty', (t) => t.cards?.bounty, -1);
++    both('merchants', (t) => t.merchant?.margin, -1); both('one merchant', (t) => t.merchant?.concentration, 1);
++    both('dealer’s part', (t) => t.lease?.vendor?.share, 1); both('dealer’s disputes', (t) => t.lease?.vendor?.dispute, 1); both('lease', (t) => t.lease?.ticket, -1);
++    both('custody', (t) => t.trust?.custodyBps, -1);
++    for (const read of [(t: BusinessTerms) => t.wealth?.schedule, (t: BusinessTerms) => t.wealth?.large, (t: BusinessTerms) => t.trust?.schedule, (t: BusinessTerms) => t.trust?.engagement]) if (read(terms) !== read(proposed)) found.push('clients');
++    return found;
++  };
++
++  it.each(proposals)('takes no draft that costs less than usual or claims more, whatever its team: %s', (_, terms) => {
++    expect(beyondUsual(terms, terms)).toEqual([]);
++    const teams = 'producers' in terms.route && fieldsOf(terms, terms).some((field) => field.path === 'route.producers') ? [need(fieldsOf(terms, terms).find((field) => field.path === 'route.producers')).min as number, 2, 7, 500] : [0];
++    for (const team of teams) {
++      const base = team ? withTerm(terms, 'route.producers', team) : terms;
++      expect([team, cheaper(base, terms), beyondUsual(base, terms), termsHold(base)]).toEqual([team, [], [], true]);
++      for (const field of fieldsOf(base, terms)) for (const value of ends(field, termAt(base, field.path))) {
++        const changed = withTerm(base, field.path, value);
++        if (APART.includes(`${field.path}=${String(value)}`)) continue;
++        expect([team, field.path, value, cheaper(changed, terms), beyondUsual(changed, terms), termsHold(changed)]).toEqual([team, field.path, value, [], [], true]);
++        // One step past a held end is past the usual, and is caught however the terms were drawn up.
++        if (!field.hold || field.hold === 'team' || field.path === 'route.producers') continue;
++        const past = field.hold === 'most' ? Number(field.max) * 1.01 : Number(field.min) * 0.99, usual = Number(usualAt(base, terms, field.path));
++        if (field.hold === 'most' ? Number(field.max) < usual : Number(field.min) > usual) continue;
++        const worse = withTerm(base, field.path, field.kind === 'percent' ? past : Math.floor(past) === field.min ? past - 1 : past);
++        expect([team, field.path, beyondUsual(worse, terms)]).toEqual([team, field.path, [field.path]]);
++        expect([field.path, cheaper(worse, terms)]).not.toEqual([field.path, []]);
++      }
++    }
++  });
++
++  it('names any better fact than the proposal’s, though a form of a family’s own were to draw it up', () => {
++    const better: Record<string, TermValue> = { 'route.portableClients': 9999, 'route.disputeRisk': 0, 'route.attrition': 0, 'route.incomingBookCents': 9e12, 'route.integrationRisk': 0, 'issuing.interchange': 0.022, 'merchant.concentration': 0.01, 'lease.vendor.share': 0.01, 'lease.vendor.dispute': 0, 'wealth.large': 0, 'wealth.schedule': 'tiered', 'trust.schedule': 'tiered', 'trust.engagement': 'trainee', 'route.producers': 40, 'route.rampMonths': 40 };
++    const seen = new Set<string>();
++    for (const [name, terms] of proposals) for (const fact of factsOf(terms).filter((one) => one.given)) for (const path of need(launchForm.facts.find((one) => one.says === fact.says)).paths.filter((one) => termAt(terms, one) !== undefined)) {
++      seen.add(path);
++      expect([name, path, beyondUsual(withTerm(terms, path, need(better[path])), terms)]).toEqual([name, path, [path]]);
++    }
++    expect([...seen].sort()).toEqual(Object.keys(better).sort());
++  });
++
++  it('moves what a team costs and brings with its size, by one source, and sets a cost raised before again', () => {
++    const desk = need(proposals.find(([name]) => name === 'treasury liftout'))[1], three = withTerm(desk, 'route.producers', 3);
++    expect(three.route).toEqual({ ...usualRoute(bankConfig, 'treasury', 'liftout', 3) });
++    expect(three.route).toMatchObject({ signingCents: 15_000_000, guaranteesCents: 30_000_000, portableClients: 60 });
++    const signing = (terms: BusinessTerms) => need(fieldsOf(terms, desk).find((field) => field.path === 'route.signingCents'));
++    expect([signing(desk).min, signing(three).min, signing(three).because]).toEqual([5_000_000, 15_000_000, 'what is usual for a team of 3']);
++    // A service of the desk is paid for by each person who works it. A desk of its own system costs the same whoever comes.
++    const service = need(proposals.find(([name]) => name === 'lockbox build'))[1];
++    expect(withTerm(service, 'route.producers', 4).route).toMatchObject({ platformCents: 2_000_000 });
++    expect(withTerm(need(proposals.find(([name]) => name === 'treasury build'))[1], 'route.producers', 4).route).toMatchObject({ platformCents: 1_000_000 });
++    // A processor’s team brings no more banks than one may in all.
++    expect(withTerm(need(proposals.find(([name]) => name === 'processing liftout'))[1], 'route.producers', 400).route).toMatchObject({ portableClients: bankConfig.dataServices.lift.most });
++    // A trust department opens with its officer, and an adviser’s desk with two people.
++    const least = (name: string) => { const terms = need(proposals.find(([one]) => one === name))[1]; return fieldsOf(terms, terms).find((field) => field.path === 'route.producers')?.min; };
++    expect([least('trust build'), least('ria build'), least('sba build')]).toEqual([1, 2, 1]);
++  });
+ });

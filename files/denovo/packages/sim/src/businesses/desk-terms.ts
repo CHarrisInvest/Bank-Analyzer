@@ -22,10 +22,10 @@ import { handed, LINES, serviceHanded, type Line } from './who-decides';
 
 /** Signs a patch on a copy of the game: what the game itself would answer. */
 export type TryOut = (patch: DecisionPatch) => ValidationResult;
-const NO_REASON = 'It is not open to the business as it stands.';
+export const NO_REASON = 'It is not open to the business as it stands.';
 const OVER = 'The bank is closed, or the board has removed you. Nothing more can be signed.';
 /** Why the game would not take it; null where it would. */
-const barOf = ({ ok, issues }: ValidationResult): string | null =>
+export const barOf = ({ ok, issues }: ValidationResult): string | null =>
   ok ? null : (issues.find((issue) => issue.reason)?.reason ?? (issues.some((issue) => issue.control === 'career') ? OVER : NO_REASON));
 
 export const BUSINESS_ACTS = ['renew', 'restart', 'cancel', 'runoff', 'convert', 'offer'] as const;
@@ -104,11 +104,11 @@ export interface DeskTerms {
 }
 
 const NOTHING: CommonTerms = { pricing: null, growth: null, posture: null };
-const NOT_SET_UP = 'It is not set up yet. Its terms can be changed once it is.';
+export const NOT_SET_UP = 'It is not set up yet. Its terms can be changed once it is.';
 const ENDING = 'It is winding down, and takes nobody new on any terms.';
 const FINISHED = 'It is over.';
 const PART_OF = 'It is part of another business, and works on the terms of that one.';
-const SIGNED = 'An order of its own is signed this month, and it takes one a month. Change its terms next month.';
+export const SIGNED = 'An order of its own is signed this month, and it takes one a month. Change its terms next month.';
 const OWN_PRICE = 'It charges by a figure of its own, not by a step under or over a usual price.';
 const OWN_LIMIT = 'It is held by a limit of its own kind, not by a number of new customers a month.';
 const OWN_TEAM = 'Its team is set by its own terms, and has no posture.';
