@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1287,
+  "sequence": 1288,
   "lock": {
     "id": "130ab93b2f18ab1f2b197e96e46d66fd035fe32b57210bdb3a0eebb4c19bdb4f",
     "started": "2026-12-26T06:13:20.031Z",
-    "heartbeat": "2026-12-26T15:56:13.037Z"
+    "heartbeat": "2026-12-26T15:57:10.782Z"
   },
   "base": "a6495dfd7da819d6c1111b7294f601475a7d0639",
   "candidate": "ced8f4193e8355e3704da7fbd4ac38042c3ae962",
@@ -8399,7 +8399,8 @@
       "26 December 2026, coordinator: in run 51952815918 all 7,242 unit tests and 115 of 116 browser tests passed. The one that failed (active-businesses, who decides on one business alone) looked for a button whose name contains 'Set its terms' and met two, since a change of terms is now listed as an order with a button to withdraw it. The test names its button exactly; nothing it checks changed. The browser tests run again on that version.",
       "26 December 2026, the owner: \"Handle as recommended\", to the question on lines that have one life. Cards, trust and wealth get an order that renews their agreement, and closed lines a way to be started again, as a small piece of its own after Stage 35 and before the acceptance of Stage 36, since it changes the game's rules. Not part of Stage 35: nothing of it is built in this run, which stops after Stage 35 for the owner's word. Until then the screens tell the limits as they are.",
       "26 December 2026, the owner: \"Yes, use two extra sessions for part E\", to the coordinator's proposal: after D2, the review of parts A to D and the first commit, one small family is built alone to test the frame; then the other twelve units of part E in three lanes, this session and two extra ones, each on a machine of its own. Each extra session pushes only to one temporary branch of its own, never to phase-9, phase-9-checkpoints, de-novo or main; no pull request, no merge, no deployment. The coordinator joins, checks and commits. This replaces 'one unit at a time' for part E alone; parts F to H stay one at a time.",
-      "26 December 2026, coordinator: in run 51969267897 all 8,021 unit tests, 45 examples, 135 of 136 browser tests and the thirteen other steps of the chain passed, both pins of the standard game unmoved. The one browser test (businesses, finds a line by family) typed a word and pressed Enter in the same instant, before the list had moved to the option it typed; it now waits for that option, as the test of Performance does. It asks more than before, not less."
+      "26 December 2026, coordinator: in run 51969267897 all 8,021 unit tests, 45 examples, 135 of 136 browser tests and the thirteen other steps of the chain passed, both pins of the standard game unmoved. The one browser test (businesses, finds a line by family) typed a word and pressed Enter in the same instant, before the list had moved to the option it typed; it now waits for that option, as the test of Performance does. It asks more than before, not less.",
+      "26 December 2026, coordinator: in run 51970559319 the test mended before passed and another failed (launch, starts a business by its steps): the button to the next step is switched off while the terms of a way just chosen are drawn up, and a press then is lost. A fault of the screen: at the first step the button now stays on, since the next step says that the terms are being drawn up. Every browser test is then run twice on GitHub, to find any other that hangs on the pace of the machine."
     ],
     "assumptions": [],
     "reviewFindings": [
@@ -8422,8 +8423,8 @@
     "ciCheck": null,
     "nextAction": "All units of parts A to D built (A1 to D2). Suite on GitHub, then the full review by two fresh reviewers in side copies review-ad-1 and review-ad-2 by s35-AD-review-*.md; corrections, chain, W13, records, first commit"
   },
-  "parent": "c5c924326f5129309d10632ec068e6520de1a685",
+  "parent": "4514fafe01942a331f7cee51dd8326c971c96f6d",
   "event": "save",
-  "nonce": "e555c2e0-75b8-46d9-93d3-a428cd7dc127",
-  "recordedAt": "2026-12-26T15:56:13.037Z"
+  "nonce": "f69bd4ed-bd31-41b4-9737-49f0ce67b038",
+  "recordedAt": "2026-12-26T15:57:10.782Z"
 }
