@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1258,
+  "sequence": 1259,
   "lock": {
     "id": "130ab93b2f18ab1f2b197e96e46d66fd035fe32b57210bdb3a0eebb4c19bdb4f",
     "started": "2026-12-26T06:13:20.031Z",
-    "heartbeat": "2026-12-26T13:46:14.075Z"
+    "heartbeat": "2026-12-26T13:46:50.706Z"
   },
   "base": "a6495dfd7da819d6c1111b7294f601475a7d0639",
   "candidate": "590e6bca331388028bb69f92b30f88eb31048e31",
@@ -7539,6 +7539,13 @@
       "sha256": "6c90c049801d082b8a301a4fa1a556557a74605b5d6a826e285e5e9d9eb6de3c"
     },
     {
+      "path": "s35-B2a-review-2.md",
+      "mode": "100644",
+      "blob": "4bc0732332928fc436b96ffc201eb508b27555ea",
+      "bytes": 5629,
+      "sha256": "601bba3b7ad6f4d6d7e75094b6db49fd833cc18989f84ee91d72e71f20cd671e"
+    },
+    {
       "path": "s35-B2a-review.md",
       "mode": "100644",
       "blob": "010032fbedc89f3c41da1e5ecf93fd273ecbb3ac",
@@ -8096,24 +8103,26 @@
     ],
     "assumptions": [],
     "reviewFindings": [
-      "Early review of B2a (withdrawal), fresh reviewer: FAIL. (1) blocking: with an add-on and another line proposed and the host closed, a withdrawal answered ok and left a game that could not be played or opened; the same cause refused a closing wrongly. (2) blocking: withdrawing a launch on its own page loses the page, the message and the focus. Five smaller. Everything else exact: 5,457 withdrawals the same by hash and by field. First correction round of this early review given to its builder in the side copy review-b2a. Report: s35-B2a-review.md."
+      "Early review of B2a (withdrawal), fresh reviewer: FAIL. (1) blocking: with an add-on and another line proposed and the host closed, a withdrawal answered ok and left a game that could not be played or opened; the same cause refused a closing wrongly. (2) blocking: withdrawing a launch on its own page loses the page, the message and the focus. Five smaller. Everything else exact: 5,457 withdrawals the same by hash and by field. First correction round of this early review given to its builder in the side copy review-b2a. Report: s35-B2a-review.md.",
+      "Early review of B2a, second reading by the same reviewer after the first correction round, with course A: PASS, nothing blocking. 450 withdrawals on the bank that broke before, no broken game; 2,347 over 16 openings, 2,068 exact and 279 rightly refused; 730 months played alike with and without the kept rows; two saves of the base commit open and play to the base's hashes. Four small notes that do not block. Report: s35-B2a-review-2.md."
     ],
     "openItems": [
       "Every open item of STATUS with the destination written there; Stage 35: 13, 25, 44, 46, 57, 79, 91, 96, 100, 119 and the second half of 56; Stage 36: 120.",
       "Source checks with the owner: those carried from Stages 28 to 30, and the loan loss allowance over 1.25% of risk-weighted assets (Phase 12).",
       "Stage 35, from the last review of Stage 33: test on the screens what the player is shown while a company is down (views and restart checks that ask interrupted).",
       "The owner's, later: items 117 and 121 of STATUS.",
-      "The seven questions of docs/spec/STAGE_35_INVENTORY.md, settled by the message that starts Stage 35."
+      "The seven questions of docs/spec/STAGE_35_INVENTORY.md, settled by the message that starts Stage 35.",
+      "Stage 35, withdrawal: a kept row altered by hand in a save file is held to its shape and not to its value (note 2 of s35-B2a-review-2.md); to be looked at with the other checks of saves before the beta."
     ],
     "blockers": [],
     "wholeStagePass": false,
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Unit C1 built and read, four small points being mended by its builder. Build C2 (partnerships) from s35-brief-C2.md. The withdrawal mended stands in side copy join-withdraw: recheck and suite under way; land it on PASS"
+    "nextAction": "C2 (partnerships) is being built in the main tree, where the withdrawal (reviewed: PASS) and C1's corrections now stand. When C2 is in: read, save, suite on GitHub, start D1"
   },
-  "parent": "bc21f40a3421c82d0e3540a4b5a641f8d85ed9a1",
+  "parent": "c64a1a3949d33ed36d4733953c352c4fffea0a2f",
   "event": "save",
-  "nonce": "f7db888c-9b58-4eb9-b36a-8042bc02a653",
-  "recordedAt": "2026-12-26T13:46:14.075Z"
+  "nonce": "64c9fa2c-231d-462f-b23c-74f084981ce0",
+  "recordedAt": "2026-12-26T13:46:50.706Z"
 }
