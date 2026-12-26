@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1350,
+  "sequence": 1351,
   "lock": {
     "id": "130ab93b2f18ab1f2b197e96e46d66fd035fe32b57210bdb3a0eebb4c19bdb4f",
     "started": "2026-12-26T06:13:20.031Z",
-    "heartbeat": "2026-12-26T21:22:36.371Z"
+    "heartbeat": "2026-12-26T21:28:53.634Z"
   },
   "base": "ee5d21300c7d468210b0f7e24fd8757e2674c3f3",
   "candidate": "24cf46573005fc2c31b66f14e4c217444d5c16d5",
@@ -6796,6 +6796,13 @@
       "sha256": "900d4900177cdc0157d43206d69033be0c998f04a9e0c2d6d1651a8263b6f637"
     },
     {
+      "path": "s35-E-review-3b.md",
+      "mode": "100644",
+      "blob": "ab9e8b93c4dd6c4e08a42d31f89d5aa8a5df5358",
+      "bytes": 17803,
+      "sha256": "ffeedd6069e933cc3677ea71da764818243be3f434f7d2e67c25117d5193dc33"
+    },
+    {
       "path": "s35-E1-handoff.md",
       "mode": "100644",
       "blob": "488186d3b8845b5223f5f7ea9865525d56a456ec",
@@ -7819,7 +7826,8 @@
       "The last word by a fresh reviewer, tree abe31b3b: FAIL on three small faults, two of them new, both false words: (L1) an approved purchase is told as something of the bank's that is for sale; (L2) a launch's projection says that no order still to be signed is counted, under the ones it counts; and R1 of recheck 2 confirmed. No game moves (1,304 random orders, 216 months, 80 forecasts beside the base commit); 163 withdrawals exact; 17 lines open in the month told in catalog, projection and game. Four small ones. Report: s35-AD-lastword-report.md. In round 2.",
       "Recheck of round 2 by reviewer 2 (the use of it), tree cfdcf86a: PASS. The pay-in form does it with one payment in 35 of 35 cases by the engine and in play; a few small wordings do not block. Report: s35-AD-recheck-2b-report.md.",
       "The last word again by the fresh reviewer on round 2, tree cfdcf86a: PASS. L1 to L6 and R1 gone; 738 random orders, 111 months and 41 forecasts as the base commit; seven deliberate errors caught; parts A to D may be committed as they stand once the chain has passed for that tree, which it has (run 51994371721). Report: s35-AD-lastword-2-report.md.",
-      "Full review of part E, reviewer 3 (use, second half; tree 6f9154cd, insurer and title not yet in it): FAIL so far, 14 blocking findings. The gravest: a company that winds down and owes money can never finish and no page says so or offers the payment the engine takes; the rest are sentences or counts that are not true in some state. Report: s35-E-review-3a.md."
+      "Full review of part E, reviewer 3 (use, second half; tree 6f9154cd, insurer and title not yet in it): FAIL so far, 14 blocking findings. The gravest: a company that winds down and owes money can never finish and no page says so or offers the payment the engine takes; the rest are sentences or counts that are not true in some state. Report: s35-E-review-3a.md.",
+      "Reviewer 3, second part (insurer, title, and what was left; tree 673a6b97): FAIL, 8 more blocking findings (15 to 22): words of a seized or stopped insurer that are not so, money left in a closed company that the page calls nothing, a refused order that reads as being worked out. Report: s35-E-review-3b.md."
     ],
     "openItems": [
       "Every open item of STATUS with the destination written there; Stage 35: 13, 25, 44, 46, 57, 79, 91, 96, 100, 119 and the second half of 56; Stage 36: 120.",
@@ -7838,8 +7846,8 @@
     "ciCheck": null,
     "nextAction": "Reviews of part E: 3 goes on with insurer and title (side/rev-e3b); 1 and 2 get syndications in side/rev-e1b, rev-e2b (tree 507e693d) once their first part is in. Corrections only on the owner's word that E has rounds of its own. Lane A adds a browser journey for swaps"
   },
-  "parent": "cbf66bcfd80be9061806e37fe1129747c216d455",
+  "parent": "0eb616eff79b7ebbe13b57a5cd78f555116bad2f",
   "event": "save",
-  "nonce": "ca73d66b-823d-4760-a53a-d60510a36ab2",
-  "recordedAt": "2026-12-26T21:22:36.371Z"
+  "nonce": "b9eb4048-9650-47b5-a361-f032083ecb1c",
+  "recordedAt": "2026-12-26T21:28:53.634Z"
 }
