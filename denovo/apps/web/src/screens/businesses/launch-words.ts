@@ -23,7 +23,8 @@ export function typed({ kind }: LaunchField, value: unknown, now: number): strin
 }
 
 /** A term as it is read: "$50,000", "60%", "July 2031", "Give it back". */
-export function readable({ kind, choices, decimals = 0 }: LaunchField, value: unknown, now: MonthRef): string {
+export function readable({ kind, choices, decimals = 0, elects }: LaunchField, value: unknown, now: MonthRef): string {
+  if (elects) return value === undefined ? 'No' : 'Yes';
   if (typeof value === 'boolean') return value ? 'Yes' : 'No';
   if (choices) return choices[String(value)] ?? '';
   if (typeof value === 'string') return /^[a-z]/.test(value) ? companyName(value) : value;

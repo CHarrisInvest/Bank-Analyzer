@@ -2,6 +2,7 @@ import { z } from 'zod';
 import raw from '../data/ui/launch-fields.json' with { type: 'json' };
 import { authority, businessCommandSchema, type BusinessCommand, type BusinessTerms } from './authority';
 import { bankConfig, type BankConfig } from './bank';
+import { followed, offersService, serviceAt, withService } from './families/brokerage-services';
 import { figureAt } from './guidance';
 import { companyKey, companyName } from './launch-terms';
 import { leastTeam, usualRoute } from './launch-usual';
@@ -38,8 +39,10 @@ const fieldSchema = z.strictObject({
   ending: z.enum(['renewed', 'again', 'once']).optional(),
   /** By value of the terms, what the player reads. */
   choices: z.record(z.string().min(1), sentence).optional(),
+  /** A yes or no that puts a whole part into the agreement, as it is usually signed, or leaves it out. */
+  elects: z.literal(true).optional(),
   ...scope,
-}).refine((field) => !!field.hold === !!field.because, 'A side held at the usual says what that is').refine((field) => (field.kind === 'until') === !!field.ending, 'An agreement says what its end means').refine((field) => (field.kind === 'choice') === !!field.choices && ['choice', 'yesNo', 'company'].includes(field.kind) === (field.min === undefined || field.max === undefined), 'A choice has its words, and a figure its bounds');
+}).refine((field) => !field.elects || (field.kind === 'yesNo' && field.paths.every((one) => serviceAt(one)?.whole === one)), 'Only a part the agreement knows is put in or left out').refine((field) => !!field.hold === !!field.because, 'A side held at the usual says what that is').refine((field) => (field.kind === 'until') === !!field.ending, 'An agreement says what its end means').refine((field) => (field.kind === 'choice') === !!field.choices && ['choice', 'yesNo', 'company'].includes(field.kind) === (field.min === undefined || field.max === undefined), 'A choice has its words, and a figure its bounds');
 
 /**
  * The terms of a launch as a form (12_business_lines.md §1; Stage 35, B2): which parts of a proposal the player may change,
@@ -61,7 +64,7 @@ export const launchFieldsSchema = versioned(1, {
   facts: z.array(z.strictObject({ paths: z.array(path).min(1), says: sentence, given: z.literal(true).optional(), ...scope })).min(1),
   /** Names that are the partner's own wherever the bank enters with one. */
   linked: z.array(path),
-  /** Parts another part fixes, and `mortgage.rural`, which stays as proposed: chosen, it would add a review and its cost and change nothing else in the game. */
+  /** Parts another part fixes; `mortgage.rural`, which stays as proposed: chosen, it would add a review and its cost and change nothing else in the game; and what a broker-dealer’s agreement says of the bank’s credit lines, which it may not offer. */
   hidden: z.array(path),
   /** What an agency sells, by product. */
   mix: z.record(line, sentence),
@@ -110,9 +113,20 @@ export function termAt(terms: BusinessTerms, at: string): unknown {
 export const endOf = (terms: BusinessTerms): LaunchField | undefined => launchForm.fields.find((field) => field.kind === 'until' && termAt(terms, field.path) !== undefined);
 const put = (tree: Tree, [key = '', ...rest]: readonly string[], value: unknown): Tree => ({ ...tree, [key]: rest.length ? put(tree[key] as Tree, rest, value) : value });
 
+/** Whether the form has the field for these terms: what they hold, and what may be put into them. */
+const holds = (terms: BusinessTerms, { path: at, elects }: Pick<LaunchField, 'path' | 'elects'>): boolean => {
+  const part = elects && serviceAt(at);
+  return part ? offersService(terms, part) : termAt(terms, at) !== undefined;
+};
 const teamOf = ({ route }: BusinessTerms): number | undefined => ('producers' in route ? route.producers : undefined);
 /** What is usual at a place, for the team these terms have: of the way in by the reference terms, and of the team itself and the agreement as the game proposed them. */
-export const usualAt = (terms: BusinessTerms, proposed: BusinessTerms, at: string): unknown =>
+export const usualAt = (terms: BusinessTerms, proposed: BusinessTerms, at: string): unknown => {
+  // What is usual of a part the player put in is what it was put in with.
+  const part = serviceAt(at);
+  if (part && termAt(terms, part.whole) === undefined) return undefined;
+  return usualOf(terms, part ? withService(proposed, part.whole, true) : proposed, at);
+};
+const usualOf = (terms: BusinessTerms, proposed: BusinessTerms, at: string): unknown =>
   termAt(at.startsWith('route.') && at !== 'route.producers' && terms.route.mode === proposed.route.mode ? { ...proposed, route: usualRoute(bankConfig, terms.line, terms.route.mode, teamOf(terms)) ?? proposed.route } : proposed, at);
 
 /**
@@ -123,12 +137,14 @@ export const usualAt = (terms: BusinessTerms, proposed: BusinessTerms, at: strin
 export function withTerm(terms: BusinessTerms, at: string, value: TermValue): BusinessTerms {
   // Cash back has a rate, and the other rewards have none.
   if (at === 'issuing.policy.reward.kind') return put(terms, ['issuing', 'policy', 'reward'], value === 'cash' ? { kind: value, rate: launchForm.fields.find((field) => field.path === 'issuing.policy.reward.rate')?.min } : { kind: value }) as BusinessTerms;
+  if (serviceAt(at)?.whole === at) return withService(terms, at, value === true);
   let next = put(terms, at.split('.'), value) as BusinessTerms;
   if (at === 'route.counterparty') for (const same of launchForm.linked) {
     const was = termAt(next, same);
     if (typeof was === 'string') next = put(next, same.split('.'), value) as BusinessTerms;
   }
   if (at === 'route.producers') next = { ...next, route: { ...next.route, ...teamCosts(usualRoute(bankConfig, terms.line, terms.route.mode, Number(value))) } as BusinessTerms['route'] };
+  if (serviceAt(at)) next = followed(next);
   if (at === 'cards.bps' && next.route.mode === 'partner') next = put(next, ['route', 'bankShare'], Number(value) / 10_000) as BusinessTerms;
   return next;
 }
@@ -148,7 +164,7 @@ function bounded(field: LaunchField, terms: BusinessTerms, proposed: BusinessTer
 }
 /** The parts of these terms the player may change, in the form's order, each with its bounds for them. `proposed`: the terms the game drew up for this line and way. */
 export const fieldsOf = (terms: BusinessTerms, proposed: BusinessTerms): readonly LaunchField[] =>
-  launchForm.fields.filter((field) => termAt(terms, field.path) !== undefined && shownFor(terms, field)).map((field) => bounded(field, terms, proposed));
+  launchForm.fields.filter((field) => holds(terms, field) && shownFor(terms, field)).map((field) => bounded(field, terms, proposed));
 
 /**
  * The one check of the owner's rule (26 December 2026), whatever form drew the terms up: the places where they cost less than is
