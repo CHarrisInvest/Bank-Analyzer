@@ -13,10 +13,11 @@ import { filesDetail, type FilesView } from './files-view';
 import { leasesDetail, type LeasesView } from './leases-view';
 import { poolsDetail, type PoolsView } from './pools-view';
 import { sponsorDetail, type SponsorView } from './sponsor-view';
+import { swapsDetail, type SwapsView } from './swaps-view';
 import { treasuryDetail, type TreasuryView } from './treasury-view';
 
 /** Each told from the rest by `family`. */
-export type FamilyView = UnderwritingView | TreasuryView | CardsView | MerchantView | SponsorView | CorrespondentView | FilesView | LeasesView | PoolsView;
+export type FamilyView = UnderwritingView | TreasuryView | CardsView | MerchantView | SponsorView | CorrespondentView | FilesView | LeasesView | PoolsView | SwapsView;
 export type FamilyTeam = UnderwritingTeam;
 
 type Detail = (c: Catalog, s: GameState, b: BusinessCase) => FamilyView | null;
@@ -28,6 +29,7 @@ const DETAILS: Readonly<Partial<Record<string, Detail>>> = {
   baas_sponsor: sponsorDetail, prepaid_payroll: sponsorDetail, hsa_custodian: sponsorDetail, correspondent_banking: correspondentDetail,
   fund_finance: filesDetail, abl: filesDetail, warehouse_lending: filesDetail,
   equipment: leasesDetail, leasing: leasesDetail, leasingCompany: leasesDetail, securitization: poolsDetail, securitizationOffice: poolsDetail,
+  customerSwaps: swapsDetail, swapOffice: swapsDetail,
   ...Object.fromEntries(['treasury', ...treasuryModules, 'integratedPayables'].map((line) => [line, treasuryDetail])),
 };
 /** By line of the catalog: what the people of a launch cost and can do. */

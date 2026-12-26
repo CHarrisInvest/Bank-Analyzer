@@ -1,4 +1,4 @@
-import {submitSwaps} from '../businesses/swaps';
+import {submitSwaps,swapsToday} from '../businesses/swaps';
 import {servicesConflict,submitDataServices} from '../businesses/data-services';
 import {registerDataServices} from '../businesses/data-services-economics';
 import { buildShockModel, shocksIn } from '../shocks/disasters';
@@ -1132,7 +1132,8 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     familyTeam: (_, terms) => familyTeam(catalog, terms),
     monthAhead(state, id, patch) {
       const copy = { ...state }, why = barOf(this.submitDecisions(copy, patch));
-      return { why, month: why === null ? (forecast(copy, { months: 1 }).businesses[0]?.find((one) => one.id === id) ?? null) : null };
+      const month = why === null ? (forecast(copy, { months: 1 }).businesses[0]?.find((one) => one.id === id) ?? null) : null;
+      return { why, month: month?.swaps && patch.swaps ? { ...month, swaps: swapsToday(catalog, regional, copy, id) } : month };
     },
     lineResults: (state) => lineResults(parts, state),
     previewAgencyTransfer(state,agencyTransfer,request={months:config.game.budgets.forecastMonths}){

@@ -766,6 +766,7 @@ export { LAUNCH_ORDERS, type LaunchAhead, type LaunchOrder, type OpeningMoney } 
 export type { BoxOffice, TreasuryMonth, TreasuryServiceRow, TreasuryView, TreasuryWait } from './businesses/treasury-view';
 export type { ServiceMonth } from './businesses/service-view';
 export type { CardMonth, CardsView, CardTier, MerchantModel, MerchantMonth, MerchantView } from './businesses/cards-view';
+export type { SwapLoan, SwapMonth, SwapPairRow, SwapsView } from './businesses/swaps-view';
 export type { LeaseMonth, LeasesView } from './businesses/leases-view';
 export type { NoteRow, PoolDeal, PoolLot, PoolMonth, PoolStock, PoolsView } from './businesses/pools-view';
 export type { FileAct, FileNotice, FileRow, FilesMonth, FilesPool, FilesView, OpenOrder } from './businesses/files-view';
