@@ -84,8 +84,12 @@ function lastClose(state: GameState, id: number): LastClose | null {
   };
 }
 
-/** The month the first of its people start in, where they are hired and nobody is there yet. */
+/** The month the first of its people start in, where they are hired and nobody is there yet: never one that is past. */
 function joining(state: GameState, id: number): number | null {
+  const due = firstDue(state, id);
+  return due !== null && due >= state.meta.monthIndex ? due : null;
+}
+function firstDue(state: GameState, id: number): number | null {
   const service = state.entityBooks?.services?.desks.find((desk) => desk.id === id), office = state.mortgages?.find((desk) => desk.id === id);
   const own = deskAt(state.entityBooks, id) as { readonly seats?: number; readonly hire?: number; readonly change?: { readonly due: number; readonly target?: number } } | undefined;
   if (service) return service.team.producers > 0 ? null : (service.hires.filter((hire) => hire.team.producers > 0).map((hire) => hire.due).sort((a, b) => a - b)[0] ?? null);
@@ -158,6 +162,6 @@ export function standing(catalog: Catalog, regional: RegionalModel | null, state
     restart: done ? null : restartOf(catalog, regional, state, c),
     refusal: refusalOf(catalog, state, c),
     again: !closesForGood(state, c),
-    joins: done || c.status === 'runoff' ? null : joining(state, host?.id ?? c.id),
+    joins: done || c.status !== 'effective' ? null : joining(state, host?.id ?? c.id),
   };
 }

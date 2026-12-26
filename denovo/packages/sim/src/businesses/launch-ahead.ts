@@ -89,6 +89,8 @@ export interface OpeningMoney {
   /** What its owner must at least form it on, and what the game proposes; nothing where it is formed already, or is a desk of the bank's own. */
   readonly least: number;
   readonly proposed: number;
+  /** What holds the sum proposed under what would carry its first months, or under the least: the most the board lets its owner put in at once, or its cash. */
+  readonly held: 'board' | 'cash' | null;
   /** The one payment that sets it up, exactly as signed. */
   readonly setup: number;
   /** The first month either may be signed in. */
@@ -102,10 +104,12 @@ export function openingMoney(c: Catalog, regional: RegionalModel | null, s: Game
   if (!b || b.status !== 'effective' || b.effective === null || openingPaid(s, b)) return null;
   const p = profile(c, b.terms.line), company = p.entity !== 'bank', setup = exposure(b.terms.route);
   const forming = company && !s.entityBooks?.children.some((x) => x.scope === id), least = forming ? Math.max(1, setup + leastCapital(c, b.terms)) : 0;
-  const proposed = forming ? Math.max(least, proposedCapital(p)) : 0, action = forming ? 'capitalize' as const : 'commit' as const, amount = forming ? proposed : setup;
+  // No more than would be taken now, in whole dollars.
+  const wanted = forming ? Math.max(least, proposedCapital(p)) : 0, most = forming ? mostAtOnce(c, s, b) : null, limit = most ? Math.floor(Math.max(0, Math.min(most.board, most.cash)) / 100) * 100 : 0;
+  const held = most && limit < wanted ? (most.board <= most.cash ? 'board' as const : 'cash' as const) : null, proposed = held ? Math.max(least, limit) : wanted, action = forming ? 'capitalize' as const : 'commit' as const, amount = forming ? proposed : setup;
   const signed = s.entityBooks?.pending.some((o) => o.id === id && o.action === action) ?? false;
   return {
-    company, least, proposed, setup, from: b.effective + 1,
+    company, least, proposed, held, setup, from: b.effective + 1,
     next: { action, amount, signed, why: signed ? null : (submitEntities(c, regional, { ...s }, [{ action, id, month, amount }])?.issues[0]?.reason ?? null) },
   };
 }

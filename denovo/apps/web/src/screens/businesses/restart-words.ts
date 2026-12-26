@@ -1,6 +1,6 @@
 /** What stands against starting a stopped business again, what became of one that is over, and what a bank's past in a line means for proposing it again: the engine's own findings, months and sums in words (`stands` and `outcomes` in `ui/businesses.json`). */
-import { businessesUi } from '@denovo/config';
-import type { LineHeld, Refusal, Stand } from '@denovo/sim';
+import { businessesUi, businessOrdersUi } from '@denovo/config';
+import type { LineHeld, PayIn, Refusal, Stand } from '@denovo/sim';
 import { stopOf, type Stop } from '../../business-words';
 import { monthOfGame } from '../../game-months';
 import { nameOf, partnershipsPath } from './partnership-words';
@@ -17,8 +17,43 @@ function kindOf({ what, agreement, signed }: Stand, company: boolean, again: boo
 }
 const joined = (names: readonly string[]): string => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1) ?? ''}`);
 
-/** One thing that stands against a restart, with the way to mend it and where that is done. */
-export function standStop(stand: Stand, business: Pick<Business, 'entity' | 'standing'>): Stop {
+const pays = businessOrdersUi.payIn;
+/** What the engine found of the money a company lacks, put into a sentence of `payIn`. */
+function filled(text: string, pay: PayIn): string {
+  const { payments: count } = pay;
+  return text
+    .replace('{owes}', dollars(pay.owes))
+    .replace('{holds}', dollars(pay.holds))
+    .replace('{burns}', dollars(pay.burns))
+    .replace('{amount}', dollars(pay.amount))
+    .replace('{signed}', dollars(pay.signed))
+    .replace('{payments}', count === 1 ? '1 payment' : `${String(count ?? 0)} payments`)
+    .replace('{works}', monthOfGame(pay.works))
+    .replace('{clears}', monthOfGame(pay.clears ?? pay.works));
+}
+/** When the money has done its work, and whether the business may then start again. `stopped`: whether it is stopped now. */
+const thenText = (pay: PayIn, stopped: boolean): string | null =>
+  pay.clears === null ? null : filled(stopped ? (pay.restarts ? pays.again : pays.others) : pay.restarts ? pays.stopsFirst : pays.clear, pay);
+/** How what it lacks may be paid in, and what follows: the least that does it, or why one payment, or any, cannot. */
+export function howPaid(pay: PayIn, stopped: boolean): string[] {
+  const { payments, held, clears } = pay;
+  const how = pay.signed > 0 ? [clears === null ? pays.signedShort : pays.signed]
+    : payments === 0 ? [pays.enough]
+      : pay.busy ? [pays.busy]
+        : pay.amount === 0 ? [pays.none]
+          : clears === null ? [pays.never]
+            : [payments === 1 ? pays.one : held === 'cash' ? pays.cash : pays.board];
+  const then = thenText(pay, stopped);
+  return [...how.map((text) => filled(text, pay)), ...(then ? [then] : [])];
+}
+/** What stands on the order to pay a company's lack in: what it owes, holds and costs, when money works, the sum and what follows. */
+export function payTexts(pay: PayIn, stopped: boolean): string[] {
+  const facts = [filled(pay.owes > 0 ? pays.owes : pays.under, pay), ...(pay.burns > 0 ? [filled(pays.burns, pay)] : []), ...(pay.owes > 0 && !pay.busy ? [filled(pays.works, pay)] : [])];
+  return [...facts, ...howPaid(pay, stopped), ...(pay.payments === 1 && !pay.busy ? [...(pay.burns > 0 ? [filled(pays.after, pay)] : []), ...(pay.proposed > pay.amount ? [pays.over] : [])] : [])];
+}
+
+/** One thing that stands against a restart, with the way to mend it and where that is done. `pay`: what its owner may pay in, where it is a company short of money. */
+export function standStop(stand: Stand, business: Pick<Business, 'entity' | 'standing'>, pay: PayIn | null = null): Stop {
   const kind = kindOf(stand, Boolean(business.entity), business.standing.again);
   if (kind === null) return stopOf(stand.why);
   const { says, mend, to } = words[kind] as { readonly says: string; readonly mend: string; readonly to?: string };
@@ -27,18 +62,13 @@ export function standStop(stand: Stand, business: Pick<Business, 'entity' | 'sta
     text
       .replace('{companies}, on which it relies, is down', companies.length > 1 ? `${joined(companies.map(nameOf))}, on which it relies, are down` : `${joined(companies.map(nameOf))}, on which it relies, is down`)
       .replace('{month}', until === null ? 'a later month' : monthOfGame(until))
-      .replace('{amount}', owed > 0 ? dollars(owed) : 'all');
+      .replace('{amount}', owed > 0 ? dollars(owed) : 'all')
+      .replace('{holds}', dollars(stand.holds));
+  if (kind === 'unpaidCompany' && pay) return { says: filled(pays.owes, pay), mend: howPaid(pay, true).join(' '), to: null };
   return { says: fill(says), mend: fill(mend), to: to === undefined ? null : to === 'agreement' ? `#${partnershipsPath}?with=${agreement ?? ''}` : `#${to}` };
 }
-/** Everything that stands against starting a business again; nothing where it is not stopped, or may be started now. */
-export const standsOf = (business: Pick<Business, 'entity' | 'standing'>): Stop[] => (business.standing.restart?.stands ?? []).map((stand) => standStop(stand, business));
-/** Whether money its owner pays in would mend something of it: a company short of what it owes, or of the capital it must hold. */
-const SHORT = new Set<Stand['what']>(['unpaid', 'failed', 'missed', 'gap', 'arrears']);
-export const wantsCapital = (business: Pick<Business, 'entity' | 'standing'>): number | null => {
-  const stands = business.entity ? (business.standing.restart?.stands ?? []).filter((stand) => SHORT.has(stand.what) || /capital/i.test(stand.why)) : [];
-  return stands.length > 0 ? Math.max(...stands.map((stand) => stand.owed)) : null;
-};
-
+/** Everything that stands against starting a business again; nothing where it is not stopped, may be started now, or has an order of its own signed, which is told by itself. */
+export const standsOf = (business: Pick<Business, 'entity' | 'standing' | 'pending'>, pay: PayIn | null = null): Stop[] => (business.pending ? [] : (business.standing.restart?.stands ?? []).map((stand) => standStop(stand, business, pay)));
 /** Who turned a proposal down and when, and what filing it cost. */
 export function refusedTexts(line: string, { reviews, cost }: Refusal): string[] {
   return [

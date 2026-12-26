@@ -8,6 +8,21 @@ import { exposure } from '../../../packages/sim/src/businesses/powers';
 import { loadGameData } from '../src/data/assets';
 import { buildMarketFixtureData } from './fixture-data';
 
+/** Five businesses of a group, each at another point: at work, forming, and approved. */
+function desks(assets: EngineAssets): Played {
+  const b = companyBench(bankConfig, true, assets);
+  const s = b.opening();
+  const line = (id: string) => ({ id, terms: need(b.engine.launchProposal(s, id, 'build')).terms, capital: 0 });
+  const [adviser = 0, closings = 0, treasury = 0] = b.authorize(s, lineOf('ria'), lineOf('settlement'), line('treasury'), line('abl'), lineOf('swapOffice'));
+  for (const id of [adviser, closings]) {
+    b.form(s, id);
+    b.open(s, id);
+  }
+  b.sign(s, b.batch(s, [treasury, 'commit', exposure(b.caseOf(s, treasury).terms.route)]));
+  b.play(s, 6);
+  return { engine: b.engine, game: s };
+}
+
 /**
  * Games with businesses at work, played by the engine on the data the browser tests serve (`prepare(page, { markets: true })`:
  * three counties, four banks), so that a save of one opens there. Each is a moment a screen has to show; the orders are the
@@ -55,19 +70,7 @@ export const BUSINESS_GAMES = {
     return { engine: b.engine, game: s };
   },
   /** A group with two desks that serve clients for fees, an adviser's of its own and the bank's treasury management, beside its settlement company, an asset-based lending desk approved and not paid for, and a swap company approved and not formed. */
-  desks: (assets) => {
-    const b = companyBench(bankConfig, true, assets);
-    const s = b.opening();
-    const line = (id: string) => ({ id, terms: need(b.engine.launchProposal(s, id, 'build')).terms, capital: 0 });
-    const [adviser = 0, closings = 0, treasury = 0] = b.authorize(s, lineOf('ria'), lineOf('settlement'), line('treasury'), line('abl'), lineOf('swapOffice'));
-    for (const id of [adviser, closings]) {
-      b.form(s, id);
-      b.open(s, id);
-    }
-    b.sign(s, b.batch(s, [treasury, 'commit', exposure(b.caseOf(s, treasury).terms.route)]));
-    b.play(s, 6);
-    return { engine: b.engine, game: s };
-  },
+  desks,
   /** A bank that sends merchants to a card processor, on terms it could now change for the processor's next step. */
   referring: (assets) => {
     const b = companyBench(bankConfig, true, assets);
@@ -150,6 +153,12 @@ export const BUSINESS_GAMES = {
       b.play(s);
     }
     return { engine: b.engine, game: s };
+  },
+  /** The group with five businesses, three years on: its settlement company could not pay its bills, and is stopped. */
+  behind: (assets): Played => {
+    const { engine, game } = desks(assets);
+    engine.advance(game, { target: { months: 71 - game.meta.monthIndex }, stopOn: [] });
+    return { engine, game };
   },
   /** A bank that has closed its treasury management for good, with nothing of that desk left, and was then refused a trust department by its regulator. */
   refused: (assets) => {

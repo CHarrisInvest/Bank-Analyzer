@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { DecisionPatch, Engine, GameState, Stand } from '../src/index';
 import { asksRestart } from '../src/businesses/lifecycle';
 import { exposure } from '../src/businesses/powers';
+import { standing } from '../src/businesses/standing';
 import { companiesOf } from '../src/shocks/companies';
 import { companyBench, lineOf, need } from '../bin/company-lines';
 import { DESKS } from '../bin/every-line';
@@ -47,6 +48,7 @@ const CAUSES: readonly (readonly [string, (s: GameState, id: number) => Stand['w
   ['a formal agreement', (s) => { s.enforcement = { ...s.enforcement, action: ENFORCEMENT_ACTIONS.indexOf('formal') }; return null; }],
 ];
 
+let pairs = 0;
 describe('a business that is stopped', () => {
   it.each(kinds)('may be started again exactly where nothing stands against it, and each thing that does is named: %s', async (line, make) => {
     const { s, engine } = await make(), { id } = need(s.businesses.cases.findLast((one) => one.terms.line === line || one.effective !== null));
@@ -67,6 +69,36 @@ describe('a business that is stopped', () => {
     }
   }, 60_000);
 
+  it.each(kinds)('waits for the last of the companies it relies on that are down, and not for the first (finding L6): %s', async (line, make) => {
+    const { s, engine } = await make(), item = need(s.businesses.cases.findLast((one) => one.terms.line === line || one.effective !== null)), month = s.meta.monthIndex;
+    const names = [...new Set(companiesOf(s, item, month))].slice(0, 2);
+    if (names.length < 2) return;
+    pairs++;
+    for (const ends of [[2, 5], [5, 2]]) {
+      const copy = structuredClone(s);
+      copy.businesses.cases = copy.businesses.cases.map((one) => (one.id === item.id ? { ...one, status: 'suspended' } : one));
+      copy.shocks = { struck: [], suppliers: names.map((name, i) => ({ name, month: month - 1, until: month + (ends[i] ?? 0), cost: 0 })) };
+      const down = restartOf(engine, copy, item.id).stands.find((stand) => stand.what === 'supplier');
+      expect(down, line).toMatchObject({ until: month + 5 });
+      expect([...need(down).companies].sort(), line).toEqual([...names].sort());
+      // Once the first is back the second still holds it, and by the month told neither does.
+      const what = (at: number) => { copy.meta.monthIndex = at as typeof copy.meta.monthIndex; return standing(engine.catalog, null, copy, need(copy.businesses.cases.find((one) => one.id === item.id))).down.length; };
+      expect([what(month + 2), what(month + 5)], line).toEqual([1, 0]);
+    }
+  }, 60_000);
+  it('has met businesses that rely on two', () => expect(pairs).toBeGreaterThan(2));
+  it.each(kinds)('gives no month in which people start where that is past, or where it is stopped and hires nobody (finding R4): %s', async (line, make) => {
+    const { s, engine } = await make();
+    const joins = (x: GameState) => x.businesses.cases.map((one) => standing(engine.catalog, null, x, one).joins);
+    for (const month of joins(s)) if (month !== null) expect(month, line).toBeGreaterThanOrEqual(s.meta.monthIndex);
+    const late = structuredClone(s);
+    late.meta.monthIndex = (s.meta.monthIndex + 24) as typeof s.meta.monthIndex;
+    expect(new Set(joins(late)), line).toEqual(new Set([null]));
+    for (const row of engine.deskTerms(late)) expect(row.service?.joining ?? [], line).toEqual([]);
+    const stopped = structuredClone(s);
+    stopped.businesses.cases = stopped.businesses.cases.map((one) => (one.status === 'effective' ? { ...one, status: 'suspended' } : one));
+    expect(new Set(joins(stopped)), line).toEqual(new Set([null]));
+  }, 60_000);
   it('is null of one that is not stopped', async () => {
     const { s, engine } = await need(DESKS['syndications'])();
     expect(need(engine.businesses(s).cases[0]).standing.restart).toBeNull();

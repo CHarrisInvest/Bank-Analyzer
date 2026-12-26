@@ -69,9 +69,11 @@ export const launchFieldsSchema = versioned(1, {
   endings: z.strictObject({ renewed: sentence, again: sentence, once: sentence }),
   /** Of a service of the treasury desk, beside its people and before it is signed: the desk's customers, how many the people named would serve, and what it lacks to do anything. */
   lane: z.strictObject({
-    has: sentence.includes('{customers}'), grows: sentence.includes('{customers}').includes('{ready}'), serves: sentence.includes('{people}').includes('{first}').includes('{full}'), short: sentence,
+    has: sentence.includes('{customers}'), grows: sentence.includes('{customers}').includes('{ready}'), serves: sentence.includes('{people}').includes('{first}').includes('{full}'), short: sentence, most: sentence,
     waits: z.strictObject({ remoteDeposit: sentence, domesticWire: sentence, businessCards: sentence }),
   }),
+  /** What is said before signing of a line the bank may have once: by itself, or with services that work through it. */
+  once: z.strictObject({ alone: sentence, with: sentence }),
   /** What is said of terms better than the usual, which no field of the form allows. */
   beyond: sentence,
   /** What is said where each term is within its bounds and the schema still refuses them together. */
