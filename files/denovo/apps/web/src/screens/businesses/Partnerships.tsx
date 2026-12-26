@@ -163,10 +163,6 @@ export function AgreementDetail({ row, now, onBack }: { readonly row: AgreementR
           <h4 className={styles.caption}>When it ends</h4>
           <p>{[endText(row, now), ...renewalText(row)].join(' ')}</p>
         </div>
-        <div className={styles.block}>
-          <h4 className={styles.caption}>If the company fails</h4>
-          <p>{failureText(row).join(' ')}</p>
-        </div>
         {renewal.signed !== null ? (
           done === null ? <p role="status">{`Its renewal is signed for ${monthName(now)}. ${runsText(now, renewal.signed)}`}</p> : null
         ) : renewal.how === 'order' || renewal.how === 'atEnd' ? (
@@ -184,6 +180,10 @@ export function AgreementDetail({ row, now, onBack }: { readonly row: AgreementR
             ) : null}
           </section>
         ) : null}
+        <div className={styles.block}>
+          <h4 className={styles.caption}>If the company fails</h4>
+          <p>{failureText(row).join(' ')}</p>
+        </div>
         <ul className={styles.leads}>
           {business === null ? <Lead href={`#${programsPath}`}>{`Go to ${placeOf(programsPath)}`}</Lead> : <Lead href={pageLink(business)}>{`Go to ${forText(row)}`}</Lead>}
         </ul>

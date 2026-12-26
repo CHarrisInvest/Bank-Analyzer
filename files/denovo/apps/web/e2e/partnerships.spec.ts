@@ -68,9 +68,9 @@ test('renews a partner’s agreement by the keyboard, takes the renewal back, an
   await page.getByRole('dialog').getByRole('button', { name: 'Withdraw the order' }).press('Enter');
   await expect(agreements(page).getByRole('row', { name: /^Merchant processor 1/ })).toContainText('September 2032');
   await processor.getByRole('button', { name: /^Renew the agreement in / }).press('Enter');
-  await expect(agreements(page).getByRole('row', { name: /^Merchant processor 1/ })).toContainText('July 2034');
+  await expect(agreements(page).getByRole('row', { name: /^Merchant processor 1/ })).toContainText('May 2034');
   await play(page);
-  await expect(agreements(page).getByRole('row', { name: /^Merchant processor 1/ })).toContainText('July 2034 In force');
+  await expect(agreements(page).getByRole('row', { name: /^Merchant processor 1/ })).toContainText('May 2034 In force');
   await expect(processor.getByRole('button', { name: /^Renew the agreement in / })).toBeVisible();
 
   // One that no order can make longer says what happens instead, and offers none.

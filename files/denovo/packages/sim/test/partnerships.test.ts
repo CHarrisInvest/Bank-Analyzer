@@ -11,7 +11,10 @@ import { mandate as agency } from '../bin/agency';
 import { bid, opening as sponsor, order as answer } from '../bin/baas';
 import { companyBench, lineOf, LINES, need } from '../bin/company-lines';
 import { DESKS } from '../bin/every-line';
-import { stormAssets } from '../bin/insurer-market';
+import { marketBench, stormAssets } from '../bin/insurer-market';
+import { failedDealer, oneSwap } from '../bin/swap-corrections';
+import { engine as broker } from '../bin/treasury';
+import { reviewedBook } from '../bin/wealth-corrections';
 
 /** Businesses > Partnerships (Stage 35, C2): every agreement with an outside company in one shape, for every family, and nothing of a game changed by asking. */
 type Engine = ReturnType<typeof createEngine>;
@@ -244,5 +247,28 @@ describe('what else an agreement may be', () => {
     expect(need(of(b.engine.partnerships(s), id)[0]).stage).toBe('stopped');
     // Its agreement runs longer than one can be made to run from here: there is nothing to renew yet, and it says so.
     expect(of(b.engine.partnerships(s), id)[0]?.renewal).toMatchObject({ how: 'order', why: 'It runs as long as an agreement can be made to run already.' });
+  }, 60_000);
+  it('tells an insurer’s cover against storms, which nobody renews', () => {
+    const m = marketBench(), s = m.writer();
+    m.play(s, 12);
+    const id = need(s.entityBooks?.insurers?.[0]).id, [offer] = m.engine.insurerCover(s, id, { retention: 200_000_000, limit: 500_000_000 });
+    expect(of(m.engine.partnerships(s), id).map((row) => row.kind)).not.toContain('stormCover');
+    m.sign(s, { insurer: { id, month: s.meta.monthIndex, cover: need(offer) } });
+    const from = s.meta.monthIndex, cover = () => of(m.engine.partnerships(s), id).find((row) => row.kind === 'stormCover');
+    m.play(s);
+    expect(cover()).toMatchObject({ until: from + 12, atEnd: 'uncovered', renewal: { how: 'newCover', agreement: null }, earned: null, failure: 'own', cover: { retention: 200_000_000, limit: 500_000_000, premium: need(offer).premium } });
+    expect(cover()?.companies[0]).toMatch(/^Reinsurer \d+$/);
+  }, 60_000);
+  it('says that a swap dealer has failed for good', () => {
+    const s = oneSwap();
+    expect(need(of(failedDealer.partnerships(s), 1)[0])).toMatchObject({ kind: 'swapDealer', failed: false, failure: 'own', back: null });
+    failedDealer.advance(s, { target: { months: 1 }, stopOn: [] });
+    expect(need(of(failedDealer.partnerships(s), 1)[0])).toMatchObject({ failed: true, back: null });
+  }, 60_000);
+  it('dates the one review by which an outside broker may leave, beside what clients hold', () => {
+    const s = reviewedBook(100, 4), row = () => need(of(broker.partnerships(s), need(s.businesses.cases[0]).id)[0]), desk = need(s.entityBooks?.services?.desks[0]);
+    expect(row()).toMatchObject({ kind: 'broker', review: { month: desk.paid + 5, least: 100, now: desk.history.at(-1)?.wealth?.providerAssets } });
+    while (s.meta.monthIndex <= desk.paid + 5) broker.advance(s, { target: { months: 1 }, stopOn: [] });
+    expect(row()).toMatchObject({ review: null, stage: 'running' });
   }, 60_000);
 });

@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1256,
+  "sequence": 1257,
   "lock": {
     "id": "130ab93b2f18ab1f2b197e96e46d66fd035fe32b57210bdb3a0eebb4c19bdb4f",
     "started": "2026-12-26T06:13:20.031Z",
-    "heartbeat": "2026-12-26T13:37:41.298Z"
+    "heartbeat": "2026-12-26T13:41:58.235Z"
   },
   "base": "a6495dfd7da819d6c1111b7294f601475a7d0639",
-  "candidate": "5c9a972012676b0165646be68a64c137877ad466",
+  "candidate": "d65873bb95581a894c51f60d7ae0e07c4a149a57",
   "files": [
     {
       "path": "denovo/apps/web/e2e/active-businesses.spec.ts",
@@ -35,9 +35,9 @@
     {
       "path": "denovo/apps/web/e2e/businesses.spec.ts",
       "mode": "100644",
-      "blob": "7570c98de650136d1c657e213465577035f67b1c",
-      "bytes": 19786,
-      "sha256": "c74e6290142a2ae3108e49627d6cd39a99b0ae2949b96d647200b2112a8a253f"
+      "blob": "0691da9e62845b3df29ade8a5d2c92f2d415107f",
+      "bytes": 19818,
+      "sha256": "fec4f98ccab22740fe2a4b1a0ee2a57eb0daebd1669c00cc3537b0114fd8dd4d"
     },
     {
       "path": "denovo/apps/web/e2e/game.spec.ts",
@@ -56,16 +56,9 @@
     {
       "path": "denovo/apps/web/e2e/partnerships.spec.ts",
       "mode": "100644",
-      "blob": "000cf0fae486f9062263d6dc922b851af630d49e",
-      "bytes": 9767,
-      "sha256": "fbb6b7559ecea0af929e720a88bab8db57ace36f42024d80f095f8ebde9d1cdc"
-    },
-    {
-      "path": "denovo/apps/web/e2e/zz-look.spec.ts",
-      "mode": "100644",
-      "blob": "3a126721dc0d072bc36c1a5230fe44f6dabdc257",
-      "bytes": 1944,
-      "sha256": "15cda1e01447ed1590b0bf5bc356072715b6bf0efa84246029c7642b82f68180"
+      "blob": "c593f6e807d968a2f3e16808a193c01a9ce9bef7",
+      "bytes": 9765,
+      "sha256": "86f9f3d72163317fc3e72f378b22f1d1b20c1f04780e7bccd4f94b359ef9edbb"
     },
     {
       "path": "denovo/apps/web/src/business-words.ts",
@@ -266,9 +259,9 @@
     {
       "path": "denovo/apps/web/src/screens/businesses/Partnerships.tsx",
       "mode": "100644",
-      "blob": "6486c4e40e057fa8c279a2bb6c21595c0ed2a83f",
+      "blob": "802a03c87622fee7bdd83863b5b8e376e272b638",
       "bytes": 20917,
-      "sha256": "f960c3036d505f1fbea08d982985b073511e75cf4a34acf7613e031b87be2cfb"
+      "sha256": "021b86331bdf0082db996a8945757cf386038dabbdd4fc9e1c9b3da1808ed69b"
     },
     {
       "path": "denovo/apps/web/src/screens/businesses/StartBusiness.tsx",
@@ -465,6 +458,13 @@
       "blob": "773c35b56f8929a642b8ebc024ffbdd1de9c6b00",
       "bytes": 5987,
       "sha256": "eb40916c6bc6e21ccf409514085732ed1473d213ba1b0d68e61428a6f4c9ff70"
+    },
+    {
+      "path": "denovo/apps/web/test/partnerships.test.tsx",
+      "mode": "100644",
+      "blob": "0bfcd47e4b959dc58082fdddb2b58bd74ca3ea6d",
+      "bytes": 8292,
+      "sha256": "2409aebb99fef8fffd5012fcdd53b4ac3a9a5fbb00f60d973b620b14187d24c4"
     },
     {
       "path": "denovo/apps/web/test/signed.test.ts",
@@ -938,9 +938,9 @@
     {
       "path": "denovo/packages/sim/test/partnerships.test.ts",
       "mode": "100644",
-      "blob": "c2dd9e33e58e17065b57dfa08351417dc20cd303",
-      "bytes": 19494,
-      "sha256": "d876bcb2e0f8e44aa322421d0be39da3c96ec36fc612bdc038f2a400c024f070"
+      "blob": "d5bc9dd2bb66eb2921ce3541abf9adf578a61169",
+      "bytes": 21611,
+      "sha256": "85c87db3d5c7d7a8e0308361435965b9c9e1ec65a7afc645501f6fb0d2b5d921"
     },
     {
       "path": "denovo/packages/sim/test/withdraw-fixture.ts",
@@ -8063,8 +8063,8 @@
     "ciCheck": null,
     "nextAction": "Unit C1 built and read, four small points being mended by its builder. Build C2 (partnerships) from s35-brief-C2.md. The withdrawal mended stands in side copy join-withdraw: recheck and suite under way; land it on PASS"
   },
-  "parent": "e73ebaf132da930dd017915bbe24318bf99bd476",
+  "parent": "897062bc5574cba5db8e9dd99cb7dd9b92e49830",
   "event": "save",
-  "nonce": "feac13aa-0c59-4054-9845-54bd72057d21",
-  "recordedAt": "2026-12-26T13:37:41.298Z"
+  "nonce": "4cda8172-9d81-4ad0-b52e-8535f8109013",
+  "recordedAt": "2026-12-26T13:41:58.235Z"
 }
