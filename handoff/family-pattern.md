@@ -26,7 +26,7 @@
 `useFamily('<family>', id)` narrows it. In a test: `need(engine.familyView(s, id)) as TreasuryView`.
 
 ## Figures
-`FiguresPanel` (the panel with its table), or `FigureTable` alone (last month, twelve months, how reckoned, from what), and `FamilyTrend` (its table is in the chart). Break-even: `engine.breakEvens()` with `distanceShort`. Clients keep the number the change list gives them.
+`FiguresPanel` (the panel with its table), or `FigureTable` alone (last month, twelve months, how reckoned, from what), and `FamilyTrend` (its table is in the chart). A service desk's rows are made with `rowsOf` (`family/rows.ts`), which names and explains each from the family's words. A wide table of files: `TableScroll` inside `<div className={styles.family}>`. Break-even: `engine.breakEvens()` with `distanceShort`. Clients keep the number the change list gives them.
 
 ## People
 `standing.close.people` reads `seats`. If your desk's seats are teams, add your line to `TEAMS` in `sim/src/businesses/standing.ts`.

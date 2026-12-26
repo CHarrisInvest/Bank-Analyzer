@@ -136,7 +136,7 @@ function programWhy(s: GameState, desks: readonly Desk[] | undefined, lines: Ser
   for (const { id, program: o, digital } of lines) {
     if (!o && digital === undefined) continue;
     const d = desks?.find((x) => x.id === id);
-    const why = d?.pool !== 'programs' ? 'The bank has no such business set up.' : d.completed !== undefined ? 'It has wound down for good.' : !o ? null : d.order ? PROGRAM_SIGNED : conflictBar(s, d, o);
+    const why = d?.pool !== 'programs' ? 'The program is not open to that order now, or an order for it is signed this month.' : d.completed !== undefined ? 'It has wound down for good.' : !o ? null : d.order ? PROGRAM_SIGNED : conflictBar(s, d, o);
     if (why) return why;
   }
   return NOT_FILLED_IN;
@@ -147,7 +147,7 @@ function banksWhy(desks: readonly Desk[] | undefined, lines: ServiceLines, month
   for (const { id, interbank: x } of lines) {
     if (!x) continue;
     const d = desks?.find((y) => y.id === id), banks = d?.history.at(-1)?.interbank?.banks;
-    const why = d?.pool !== 'correspondent' ? 'The bank has no such business set up.' : d.instructions ? BANKS_SIGNED : d.completed !== undefined ? 'It has wound down for good.'
+    const why = d?.pool !== 'correspondent' ? 'One of the client banks is not open to that order now, or orders for them are signed this month.' : d.instructions ? BANKS_SIGNED : d.completed !== undefined ? 'It has wound down for good.'
       : x.successor && d.exit === undefined ? 'Its client banks are handed over only while it winds down. Close it first.' : x.notices.map((n) => noticeBar(banks?.find((v) => v.id === n.id), n, month, x.recall)).find((one) => one !== null);
     if (why) return why;
   }

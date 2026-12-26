@@ -18,6 +18,7 @@ import { SignOrder } from '../Orders';
 import { ProgramForm } from '../Partnerships';
 import { feeText, nameOf, offerText, partnershipsPath, percentText, subjectOf, untilShort } from '../partnership-words';
 import { useFamily } from '../use-family';
+import { dollars } from '../words';
 import { count, short } from './rows';
 import { bankCosts, bankIncome, bankName, bankRows, bankStands, partnerOf, programName, bringsOf, programStands, readSearch, sponsorCosts, sponsorIncome, sponsorRows } from './sponsor-words';
 
@@ -104,44 +105,46 @@ export function Programs({ view, now }: { readonly view: Pick<SponsorView, 'id' 
   const { id, programs } = view, all = programs.reduce((sum, p) => sum + p.balance, 0);
   if (programs.length === 0) return <p>{none.programs}</p>;
   return (
-    <TableScroll label="Its programs">
-      <table className={cx(table.table, table.wrapHead)}>
-        <thead>
-          <tr>
-            {['Program', 'Where it stands'].map((head) => (
-              <th key={head} scope="col">
-                {head}
-              </th>
-            ))}
-            {['Accounts', 'Deposits', 'Of its deposits', 'Not insured', 'Fee a month', 'The company’s part', 'Runs until'].map((head) => (
-              <th key={head} scope="col" className={table.num}>
-                {head}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {programs.map((p) => (
-            <tr key={p.id}>
-              <th scope="row">
-                <a className={styles.link} href={`${partners}?with=p${String(id)}.${String(p.id)}`}>
-                  {partnerOf(p)}
-                </a>
-                <span className={styles.what}>{`${bringsOf(p)}${p.brokered ? '. Counted as brokered' : ''}`}</span>
-              </th>
-              <td className={p.held || p.failed ? table.outside : undefined}>{programStands(p, now)}</td>
-              <td className={table.num}>{count(p.registered)}</td>
-              <td className={table.num}>{short(p.balance)}</td>
-              <td className={table.num}>{all > 0 ? share(p.balance / all) : 'None'}</td>
-              <td className={table.num}>{short(p.uninsured)}</td>
-              <td className={table.num}>{feeText(p.fee)}</td>
-              <td className={table.num}>{percentText(p.share)}</td>
-              <td className={table.num}>{monthNameAt(now, p.end)}</td>
+    <div className={styles.family}>
+      <TableScroll label="Its programs">
+        <table className={cx(table.table, table.wrapHead)}>
+          <thead>
+            <tr>
+              {['Program', 'Where it stands'].map((head) => (
+                <th key={head} scope="col">
+                  {head}
+                </th>
+              ))}
+              {['Accounts', 'Deposits', 'Of its deposits', 'Not insured', 'Fee a month', 'The company’s part', 'Runs until'].map((head) => (
+                <th key={head} scope="col" className={table.num}>
+                  {head}
+                </th>
+              ))}
             </tr>
-          ))}
-        </tbody>
-      </table>
-    </TableScroll>
+          </thead>
+          <tbody>
+            {programs.map((p) => (
+              <tr key={p.id}>
+                <th scope="row">
+                  <a className={styles.link} href={`${partners}?with=p${String(id)}.${String(p.id)}`}>
+                    {partnerOf(p)}
+                  </a>
+                  <span className={styles.what}>{`${bringsOf(p)}${p.brokered ? '. Counted as brokered' : ''}`}</span>
+                </th>
+                <td className={p.held || p.failed ? table.outside : undefined}>{programStands(p, now)}</td>
+                <td className={table.num}>{count(p.registered)}</td>
+                <td className={table.num}>{short(p.balance)}</td>
+                <td className={table.num}>{all > 0 ? share(p.balance / all) : 'None'}</td>
+                <td className={table.num}>{short(p.uninsured)}</td>
+                <td className={table.num}>{feeText(p.fee)}</td>
+                <td className={table.num}>{percentText(p.share)}</td>
+                <td className={table.num}>{monthNameAt(now, p.end)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </TableScroll>
+    </div>
   );
 }
 
@@ -175,8 +178,8 @@ export function SponsorPanels({ business, now }: FamilyProps) {
             <Figure label="The least it needs of each" value={share(controls.least)}>
               {weak ? 'It takes nobody new until both are there.' : 'Under it the business takes nobody new.'}
             </Figure>
-            <Figure label="Spent to find customers online" value={`${short(view.search)} a month`}>
-              {`${short(view.searched)} in the last month.`}
+            <Figure label="Spent to find customers online" value={`${dollars(view.search)} a month`}>
+              {`${dollars(view.searched)} in the last month.`}
             </Figure>
             <Figure label="Who runs the accounts" value={view.processor === null ? 'The bank itself' : nameOf(view.processor)}>
               {view.processor === null ? '' : `The bank keeps ${share(view.bankShare)} of what the programs’ companies leave.`}
@@ -230,37 +233,39 @@ export function CorrespondentOrders({ business, now }: FamilyProps) {
 
 export function ClientBanks({ banks, now }: { readonly banks: readonly ClientBank[]; readonly now: MonthRef }) {
   return (
-    <TableScroll label="Its client banks">
-      <table className={cx(table.table, table.wrapHead)}>
-        <thead>
-          <tr>
-            {['Client bank', 'Where it stands'].map((head) => (
-              <th key={head} scope="col">
-                {head}
-              </th>
-            ))}
-            {['It keeps here', 'Placed with it', 'It has borrowed', 'It may borrow', 'Its line ends'].map((head) => (
-              <th key={head} scope="col" className={table.num}>
-                {head}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {banks.map((bank) => (
-            <tr key={bank.id}>
-              <th scope="row">{bankName(bank)}</th>
-              <td className={cx(table.prose, bank.failed !== null || bank.stage === 'late' ? table.outside : undefined)}>{bankStands(bank, now)}</td>
-              <td className={table.num}>{short(bank.theirs)}</td>
-              <td className={table.num}>{short(bank.ours)}</td>
-              <td className={table.num}>{short(bank.lent)}</td>
-              <td className={table.num}>{short(bank.limit)}</td>
-              <td className={table.num}>{bank.expires === null ? 'No line' : monthNameAt(now, bank.expires)}</td>
+    <div className={styles.family}>
+      <TableScroll label="Its client banks">
+        <table className={cx(table.table, table.wrapHead)}>
+          <thead>
+            <tr>
+              {['Client bank', 'Where it stands'].map((head) => (
+                <th key={head} scope="col">
+                  {head}
+                </th>
+              ))}
+              {['It keeps here', 'Placed with it', 'It has borrowed', 'It may borrow', 'Its line ends'].map((head) => (
+                <th key={head} scope="col" className={table.num}>
+                  {head}
+                </th>
+              ))}
             </tr>
-          ))}
-        </tbody>
-      </table>
-    </TableScroll>
+          </thead>
+          <tbody>
+            {banks.map((bank) => (
+              <tr key={bank.id}>
+                <th scope="row">{bankName(bank)}</th>
+                <td className={cx(table.prose, bank.failed !== null || bank.stage === 'late' ? table.outside : undefined)}>{bankStands(bank, now)}</td>
+                <td className={table.num}>{short(bank.theirs)}</td>
+                <td className={table.num}>{short(bank.ours)}</td>
+                <td className={table.num}>{short(bank.lent)}</td>
+                <td className={table.num}>{short(bank.limit)}</td>
+                <td className={table.num}>{bank.expires === null ? 'No line' : monthNameAt(now, bank.expires)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </TableScroll>
+    </div>
   );
 }
 /** What the bank may have at risk with client banks, and what it has. */
