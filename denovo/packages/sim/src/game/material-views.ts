@@ -3,6 +3,7 @@
  * the loans kept one by one as their files show them, the bank's limits on a loan, its review
  * program, and what is queued to be done about this loan or that.
  */
+import { committedOf } from '../bank/commitments';
 import type { LoanFamily } from '@denovo/config';
 import type { Catalog } from '../bank/catalog';
 import { titledLoans } from '../bank/loan-book';
@@ -165,7 +166,7 @@ export function materialLoansView(catalog: Catalog, calendar: Calendar, markets:
       secured: loan.secured,
       modified: loan.modified,
       exit: loan.exit,
-      ofLimit: legal > 0 ? loan.balance / legal : 0,
+      ofLimit: legal > 0 ? committedOf(loan) / legal : 0,
       actions,
       queued,
       inForeclosure: loan.stage === LATE.liquidation && Boolean(catalog.loanProperty[loan.product]),

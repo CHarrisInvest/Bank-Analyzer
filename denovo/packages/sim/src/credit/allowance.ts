@@ -5,8 +5,9 @@
  * default loses. The economy over the first quarters is a forecast; after it the drivers return,
  * in a straight line, to where they stand when losses are the product's figure for the cycle.
  *
- * A loan that is already behind is expected to lose what a default loses now, times the share
- * of loans at its stage that go on to be charged off.
+ * A loan that is in trouble is expected to lose what a default loses now, times the share of
+ * loans at its stage that go on to be charged off. One that has only missed a payment will catch
+ * up, and may default later like any other: it is reserved like a loan that pays.
  *
  * For a line of credit, the part of the loss that falls on what the borrower has yet to draw is
  * kept apart: it is the reserve for unfunded commitments, a liability, not part of the
@@ -14,7 +15,7 @@
  */
 import { exp, pow } from '../core/dmath';
 import { MONTHS_PER_QUARTER, MONTHS_PER_YEAR } from '../core/time';
-import { LATE_SLOTS, type LoanGrid } from '../kernels/loan-grid';
+import { LATE, LATE_SLOTS, type LoanGrid } from '../kernels/loan-grid';
 import { cycleOf, nationalDrivers, type Drivers, type SeriesSource } from './conditions';
 import { chargeOffOdds } from './delinquency';
 import { undrawnShare, undrawnShareAt, type LossRates } from './losses';
@@ -172,8 +173,8 @@ export function addLifetimeLosses(model: CreditModel, grid: LoanGrid, bank: numb
       const undrawnLater = !statement && line && drawnShare > 0 ? undrawnShareAt(model, p, 0, drawnShare) : productUndrawnLater;
       let behind = 0;
       if (late) {
-        // Loans already behind: what a default loses now, for the share of each stage that goes on to be charged off.
-        for (let s = 0; s < LATE_SLOTS; s++) {
+        // Loans in trouble: what a default loses now, for the share of each stage that goes on to be charged off. A missed payment stays with the loans that pay, for the rest of its life.
+        for (let s = LATE.missed + 1; s < LATE_SLOTS; s++) {
           const amount = late[cell * LATE_SLOTS + s] as number;
           if (amount === 0) continue;
           behind += amount;

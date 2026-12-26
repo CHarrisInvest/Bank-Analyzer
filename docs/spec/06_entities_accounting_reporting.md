@@ -248,7 +248,9 @@ Retain bank risk classes and off-balance equivalents once, exclude internal
 advances, and recompute deductions and the allowance cap under 10 §2.
 Recognized loss and timing assets remain tied to their own returns. Only
 the net recognized amounts reach the group calculation. Current parent
-losses are fully reserved (17 §8).
+losses are fully reserved (17 §8). The group takes off what the bank's own
+ratios add for the debts of companies it owns (10 §3; 9.34.4, 26 December
+2026), which the eliminated balance sheet holds already.
 
 Measure gross outstanding credits, guarantees, asset purchases, affiliate
 securities and derivative credit exposure against bank total capital.

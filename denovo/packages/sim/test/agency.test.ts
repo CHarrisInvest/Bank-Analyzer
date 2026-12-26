@@ -756,15 +756,19 @@ it('independently reconciles every quote and the actual cohort acquisition and c
   play(s, 19);
   const v = auditAgency(s);
   expect(v.admitted).toBeCloseTo(19.90277778);
+  // 2026-12-25, Stage 34, repairs 1 and 2 (the reserve on loans one payment behind, all the interest a borrower owes): was 168813, 20318, 2072298,
+  // -813213, -813213; with repair 1 alone 168819, 20317, 2072292, -813207, -813207.
   expect(v).toMatchObject({
-    perPolicy: 168813,
-    paid25: 20318,
-    closingCost: 2072298,
-    closingCash: -813213,
-    closingProfit: -813213,
+    perPolicy: 168826,
+    paid25: 20321,
+    closingCost: 2072313,
+    closingCash: -813228,
+    closingProfit: -813228,
   });
+  // 2026-12-25, Stage 34, repairs 1 and 2 (the reserve on loans one payment behind, all the interest a borrower owes): was -1047583, -1450269, -1047266,
+  // -1449873, -1047007, -1449548; with repair 1 alone each is $0.05 to $0.07 higher than that.
   expect(v.audit.map((q) => q.contribution)).toEqual([
-    -1047583, -1450269, -1047266, -1449873, -1047007, -1449548,
+    -1047596, -1450284, -1047279, -1449888, -1047019, -1449564,
   ]);
   for (const q of v.audit) {
     expect(q.crossings).toEqual([]);

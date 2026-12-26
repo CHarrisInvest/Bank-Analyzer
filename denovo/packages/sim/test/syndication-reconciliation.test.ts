@@ -58,7 +58,8 @@ const grown = (() => {
   play(s, 2);
   lead(s, 3);
   play(s, 5);
-  // 2026-12-25, Stage 33: 4.99 in place of 5. At five times its limit the half of the limit the bank holds is a tenth of the credit, the least an agent may, and a cent's rounding decides whether it leads.
+  // 2026-12-25, Stages 33 and 34: 4.99 in place of 5. At five times its limit the half of the limit the bank holds is exactly the tenth of the credit an agent must keep,
+  // and a cent's rounding decides whether it leads: a supplier's failure, or the reserve on loans one payment behind, moves the limit by that cent.
   lead(s, 4.99);
   return s;
 })();
@@ -380,7 +381,9 @@ describe('saves, interruptions and packets (C11)', () => {
     // 25 December 2026, 9.30: 112 became 113 with community development.
     // 25 December 2026, 9.31: 113 became 114 with the title company.
     // 25 December 2026, 9.32: 114 became 115 with data processing.
-    expect(SAVE_VERSION).toBe(116);
+    // 25 December 2026, 9.33: 115 became 116 with shared shocks.
+    // 26 December 2026, Stage 34: 116 became 117 with interest missed, construction commitments and owned companies’ debts.
+    expect(SAVE_VERSION).toBe(117);
     for (const saveVersion of [111, 110, 109, 108, 1]) expect(codeOf(() => engine.load(packSave({ ...rest, saveVersion }, s)))).toBe('olderVersion');
     expect(() => engine.load(packSave({ ...rest, saveVersion: 109 }, s))).toThrow(/made by an earlier build/);
     expect(codeOf(() => engine.load(packSave({ ...rest, saveVersion: SAVE_VERSION + 1 }, s)))).toBe('newerVersion');

@@ -444,14 +444,16 @@ it('caps payables-only checking, earnings credit, billing and relationship value
   const s = payablesFixture();
   const h = need(s.entityBooks?.services?.desks[0]?.history.at(-1));
   const t = need(h.treasury);
-  expect(h.commercialCards).toBeCloseTo(1.48800793624, 9);
+  // 2026-12-25, Stage 34, repairs 1 and 2 (the reserve on loans one payment behind, all the interest a borrower owes): was 1.48800793624, 2.50334618499,
+  // 173159251, 173159251, 155843326; with repair 1 alone 1.48800801669, 2.50332625715, 173159260, 173159260, 155843334.
+  expect(h.commercialCards).toBeCloseTo(1.4880079672, 9);
   expect(t.clients).toBe(h.commercialCards);
-  expect(t.payablesBase?.accounts).toBeCloseTo(2.50334618499, 9);
+  expect(t.payablesBase?.accounts).toBeCloseTo(2.50334185397, 9);
   expect(t.basis).toBe(Math.round((298352665 * t.clients) / 2.563831451472402));
   expect(t).toMatchObject({
-    basis: 173159251,
-    retained: 173159251,
-    eligible: 155843326,
+    basis: 173159254,
+    retained: 173159254,
+    eligible: 155843329,
     credit: 214544,
     basic: 9523,
     offset: 9518,
@@ -477,9 +479,11 @@ it('keeps non-card ACH attachment and weights only the delivered commercial-card
   expect(t.clients).toBeGreaterThan(cards);
   expect(t.uses[0]?.units).toBeCloseTo(cards * 100, 9);
   expect(t.uses[1]?.units).toBeCloseTo(t.clients * 200, 9);
-  expect(t.basis).toBe(291313992);
-  expect(t.credit).toBe(360938);
-  expect(t.value).toBeCloseTo((0.006058702777991751 * (1 + cards / t.clients)) / 2, 11);
+  // 2026-12-25, Stage 34, repairs 1 and 2 (the reserve on loans one payment behind, all the interest a borrower owes): was 291313992, 360938,
+  // 0.006058702777991751; with repair 1 alone 291311673, 360935, 0.006058648893997.
+  expect(t.basis).toBe(291313490);
+  expect(t.credit).toBe(360937);
+  expect(t.value).toBeCloseTo((0.006058691110097 * (1 + cards / t.clients)) / 2, 11);
   const copy = engine.load(engine.save(s));
   sign(copy, { business: { action: 'runoff', id: 2, month: 33 } });
   play(copy);
@@ -513,9 +517,11 @@ it('rejects erased, shifted or overstated grace in either product and preserves 
   play(s);
   play(copy);
   expect(engine.hash(copy)).toBe(engine.hash(s));
+  // 2026-12-25, Stage 34, repairs 1 and 2 (the reserve on loans one payment behind, all the interest a borrower owes): the second was 3668471, and with
+  // repair 1 alone still is; with repair 1 alone the first is 7335940.
   expect(row(copy).books.map((b) => [b.interest, b.payments])).toEqual([
     [144633, 7335938],
-    [65365, 3668471],
+    [65365, 3668472],
   ]);
 });
 
