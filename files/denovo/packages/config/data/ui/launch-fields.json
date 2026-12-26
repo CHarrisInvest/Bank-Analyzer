@@ -1,0 +1,1612 @@
+{
+  "schemaVersion": 1,
+  "source": "The terms of a launch as the screen shows them (Stage 35, B2): each part of a proposal is a field the player may change, a fact that signing it states, or is left out because another part fixes it. Bounds are those of businesses/authority.json's schema where it has them. Where it has none they are first judgments wide enough for any bank of the game: 500 people, five years to full pace, $100 million of setup, agreements of one to ten years, a thousand customers. A team of more than 40 is studied as 40, since the studies reckon each customer by itself.",
+  "companies": 5,
+  "peers": "Banks do not publish the terms on which they enter a line of business, so no figure of theirs is shown beside this.",
+  "fields": [
+    {
+      "paths": [
+        "route.counterparty"
+      ],
+      "kind": "company",
+      "label": "Outside company",
+      "what": "The company the bank signs with. It does most of the work and brings its own people and systems.",
+      "affects": [
+        "Who serves the customers",
+        "When the agreement may end"
+      ],
+      "risks": "It may leave when its agreement ends, and the business then winds down. The companies named are invented and stand for one of their kind."
+    },
+    {
+      "paths": [
+        "route.bankShare"
+      ],
+      "kind": "percent",
+      "label": "Share of the income the bank keeps",
+      "what": "What the bank keeps of what customers pay. The outside company keeps the rest for its work.",
+      "affects": [
+        "What the bank earns from it",
+        "The size at which it covers its costs"
+      ],
+      "risks": "A larger share is only what you propose: the outside company still has to accept the agreement as signed.",
+      "min": 0.01,
+      "max": 0.99,
+      "except": [
+        "agentCards",
+        "merchant",
+        "merchantSub",
+        "merchantCompany",
+        "networking"
+      ]
+    },
+    {
+      "paths": [
+        "route.bankShare"
+      ],
+      "kind": "percent",
+      "label": "Share of the income the bank keeps",
+      "what": "What the bank keeps of what merchants pay. A referral leaves most of it to the processor, which carries the losses.",
+      "affects": [
+        "What the bank earns from it",
+        "The size at which it covers its costs"
+      ],
+      "risks": "A bank that wants more than a quarter has to stand behind the merchants’ losses, which is another agreement.",
+      "min": 0.1,
+      "max": 0.25,
+      "lines": [
+        "merchant",
+        "merchantSub",
+        "merchantCompany"
+      ]
+    },
+    {
+      "paths": [
+        "route.bankShare"
+      ],
+      "kind": "percent",
+      "label": "Share of the income the bank keeps",
+      "what": "What the bank keeps of the outside broker’s income from the customers it sends.",
+      "affects": [
+        "What the bank earns from it",
+        "The size at which it covers its costs"
+      ],
+      "risks": "The range is what the rules on sharing a broker’s income allow in this game.",
+      "min": 0.3,
+      "max": 0.4,
+      "lines": [
+        "networking"
+      ]
+    },
+    {
+      "paths": [
+        "route.setupCents"
+      ],
+      "kind": "money",
+      "label": "Paid to start with the outside company",
+      "what": "The one payment for the contract and for joining its systems to the bank’s.",
+      "affects": [
+        "What it costs to start",
+        "The owner’s cash in the month it opens"
+      ],
+      "risks": "It is paid once, after approval, and does not come back.",
+      "min": 0,
+      "max": 10000000000
+    },
+    {
+      "paths": [
+        "route.producers"
+      ],
+      "kind": "count",
+      "label": "People who bring in the business",
+      "what": "How many lenders, officers or advisers it opens with. Those who support and lead them are added to them.",
+      "affects": [
+        "What it costs each month",
+        "How much business it takes on",
+        "The size at which it covers its costs"
+      ],
+      "risks": "They are paid from the day it opens, whether customers come or not.",
+      "min": 1,
+      "max": 500
+    },
+    {
+      "paths": [
+        "route.rampMonths"
+      ],
+      "kind": "months",
+      "label": "Months to full pace",
+      "what": "How long the team needs before it works at full pace.",
+      "affects": [
+        "How much business it takes on",
+        "When it covers its costs"
+      ],
+      "risks": "Pay is full from the first month.",
+      "min": 1,
+      "max": 60
+    },
+    {
+      "paths": [
+        "route.platformCents"
+      ],
+      "kind": "money",
+      "label": "Systems to start",
+      "what": "What is spent once on systems, licenses and training before the first customer.",
+      "affects": [
+        "What it costs to start",
+        "The owner’s cash in the month it opens"
+      ],
+      "risks": "It is paid once, after approval, and does not come back.",
+      "min": 0,
+      "max": 10000000000,
+      "except": [
+        "processing"
+      ]
+    },
+    {
+      "paths": [
+        "route.platformCents"
+      ],
+      "kind": "money",
+      "label": "Systems to start",
+      "what": "What is spent once on the platform that keeps the other banks’ accounts, before the first of them.",
+      "affects": [
+        "What it costs to start",
+        "The owner’s cash in the month it opens"
+      ],
+      "risks": "The platform costs no less than this to launch. It is paid once and does not come back.",
+      "min": "dataServices.platform.launch",
+      "max": 10000000000,
+      "lines": [
+        "processing"
+      ]
+    },
+    {
+      "paths": [
+        "route.signingCents"
+      ],
+      "kind": "money",
+      "label": "Signing payments",
+      "what": "What the team is paid for changing sides, once, on the day it opens.",
+      "affects": [
+        "What it costs to start",
+        "The owner’s cash in the month it opens"
+      ],
+      "risks": "It does not come back if they leave.",
+      "min": 0,
+      "max": 10000000000
+    },
+    {
+      "paths": [
+        "route.guaranteesCents"
+      ],
+      "kind": "money",
+      "label": "Pay promised to the team",
+      "what": "Pay the team is promised whatever it brings in, set aside as it opens.",
+      "affects": [
+        "What it costs to start",
+        "The owner’s cash in the month it opens"
+      ],
+      "risks": "It is spent whether customers follow or not.",
+      "min": 0,
+      "max": 10000000000
+    },
+    {
+      "paths": [
+        "route.portableClients"
+      ],
+      "kind": "count",
+      "label": "Customers expected to follow",
+      "what": "How many of the team’s customers are expected to come with it.",
+      "affects": [
+        "How soon it has customers"
+      ],
+      "risks": "It is your estimate, not a promise: some stay behind, and some may be held back by the old employer.",
+      "min": 0,
+      "max": 1000,
+      "except": [
+        "settlement",
+        "title",
+        "processing"
+      ]
+    },
+    {
+      "paths": [
+        "route.portableClients"
+      ],
+      "kind": "count",
+      "label": "Client banks expected to follow",
+      "what": "How many of the banks the team serves are expected to come with it.",
+      "affects": [
+        "How soon it has clients"
+      ],
+      "risks": "No more than one for each person hired away, and each costs at least its price in signing payments and promised pay.",
+      "min": 0,
+      "max": "dataServices.lift.most",
+      "lines": [
+        "processing"
+      ]
+    },
+    {
+      "paths": [
+        "route.disputeRisk"
+      ],
+      "kind": "percent",
+      "label": "Customers in dispute",
+      "what": "The share of those customers the old employer is expected to hold back by its contracts.",
+      "affects": [
+        "How many customers follow"
+      ],
+      "risks": "It is your estimate.",
+      "min": 0,
+      "max": 1
+    },
+    {
+      "paths": [
+        "route.attrition"
+      ],
+      "kind": "percent",
+      "label": "Customers lost on the way",
+      "what": "The share of those customers expected to stay where they are.",
+      "affects": [
+        "How many customers follow"
+      ],
+      "risks": "It is your estimate.",
+      "min": 0,
+      "max": 1
+    },
+    {
+      "paths": [
+        "route.seller"
+      ],
+      "kind": "company",
+      "label": "Seller",
+      "what": "The company the bank would buy.",
+      "affects": [
+        "The proposal alone"
+      ],
+      "risks": "The companies named are invented and stand for one of their kind."
+    },
+    {
+      "paths": [
+        "route.priceCents"
+      ],
+      "kind": "money",
+      "label": "Price",
+      "what": "What the bank would pay the seller.",
+      "affects": [
+        "The proposal alone"
+      ],
+      "risks": "No purchase is completed in this game, so nothing is paid.",
+      "min": 100,
+      "max": 10000000000
+    },
+    {
+      "paths": [
+        "route.incomingBookCents"
+      ],
+      "kind": "money",
+      "label": "Business that comes with it",
+      "what": "The customers’ balances the seller brings.",
+      "affects": [
+        "The proposal alone"
+      ],
+      "min": 100,
+      "max": 1000000000000
+    },
+    {
+      "paths": [
+        "route.integrationCents"
+      ],
+      "kind": "money",
+      "label": "Cost of joining it to the bank",
+      "what": "What bringing its people and systems into the bank would cost.",
+      "affects": [
+        "The proposal alone"
+      ],
+      "min": 0,
+      "max": 10000000000
+    },
+    {
+      "paths": [
+        "route.integrationRisk"
+      ],
+      "kind": "percent",
+      "label": "Business that may be lost on the way",
+      "what": "The share of the seller’s customers that may not stay.",
+      "affects": [
+        "The proposal alone"
+      ],
+      "min": 0,
+      "max": 1
+    },
+    {
+      "paths": [
+        "cards.expires",
+        "issuing.expires",
+        "merchant.expires",
+        "ndfi.expires",
+        "abl.expires",
+        "warehouse.expires",
+        "correspondent.expires",
+        "lease.vendor.expires",
+        "wealth.expires",
+        "trust.expires",
+        "arranger.expires",
+        "swap.expires",
+        "syndication.expires",
+        "underwriter.expires",
+        "community.expires",
+        "agency.appointmentEnd"
+      ],
+      "kind": "until",
+      "label": "How long the agreement runs",
+      "what": "How many months the agreement with the outside companies it relies on runs, from the month to be played.",
+      "affects": [
+        "How long the business may work before it is renewed"
+      ],
+      "risks": "It has to last beyond the opening. A business whose agreement runs out stops taking anything new, so renew it in time.",
+      "min": 12,
+      "max": 120
+    },
+    {
+      "paths": [
+        "cards.bps"
+      ],
+      "kind": "bps",
+      "label": "Paid for card spending",
+      "what": "What the issuer pays the bank for each $100 spent on its cards, in hundredths of a percent.",
+      "affects": [
+        "What the bank earns from it",
+        "The size at which it covers its costs"
+      ],
+      "min": 10,
+      "max": 20
+    },
+    {
+      "paths": [
+        "cards.bounty"
+      ],
+      "kind": "money",
+      "label": "Paid for each card opened",
+      "what": "What the issuer pays the bank for each customer who takes a card and uses it.",
+      "affects": [
+        "What the bank earns from it"
+      ],
+      "risks": "It is paid once for each card. Income from spending has to carry the business later.",
+      "min": 0,
+      "max": 100000
+    },
+    {
+      "paths": [
+        "issuing.interchange"
+      ],
+      "kind": "percent",
+      "label": "Merchants’ fee on each purchase",
+      "what": "What the bank receives of each dollar spent on its cards.",
+      "affects": [
+        "What the bank earns from it"
+      ],
+      "min": 0.018,
+      "max": 0.022,
+      "decimals": 2
+    },
+    {
+      "paths": [
+        "issuing.processing"
+      ],
+      "kind": "percent",
+      "label": "Paid to the processor",
+      "what": "What the processor takes of each dollar spent.",
+      "affects": [
+        "What the bank earns from it",
+        "What it costs each month"
+      ],
+      "min": 0.0001,
+      "max": 0.02,
+      "decimals": 2
+    },
+    {
+      "paths": [
+        "issuing.businessShare"
+      ],
+      "kind": "percent",
+      "label": "Cards for businesses",
+      "what": "The share of new accounts that are business cards.",
+      "affects": [
+        "How much business it takes on",
+        "Losses, since businesses and households do not fail alike"
+      ],
+      "min": 0,
+      "max": 1
+    },
+    {
+      "paths": [
+        "issuing.policy.tier"
+      ],
+      "kind": "count",
+      "label": "Weakest credit tier accepted",
+      "what": "The last of the five credit tiers that may have a card. The first is the strongest.",
+      "affects": [
+        "How much business it takes on",
+        "What it may lose"
+      ],
+      "risks": "Weaker tiers pay more interest and fail more often.",
+      "min": 1,
+      "max": 5
+    },
+    {
+      "paths": [
+        "issuing.policy.line"
+      ],
+      "kind": "multiple",
+      "label": "Credit line, against the usual",
+      "what": "How large a line each customer is given, against what is usual for the tier.",
+      "affects": [
+        "Card balances",
+        "What it may lose"
+      ],
+      "min": 0.25,
+      "max": 2
+    },
+    {
+      "paths": [
+        "issuing.policy.review"
+      ],
+      "kind": "choice",
+      "label": "Lines already given",
+      "what": "What is done each month with the lines of customers who have a card.",
+      "affects": [
+        "Card balances",
+        "What it may lose"
+      ],
+      "choices": {
+        "hold": "Leave them as they are",
+        "raise": "Raise them",
+        "cut": "Cut them"
+      }
+    },
+    {
+      "paths": [
+        "issuing.policy.spread"
+      ],
+      "kind": "percent",
+      "label": "Interest above the prime rate",
+      "what": "What balances carried over pay above the prime rate.",
+      "affects": [
+        "What the bank earns from it",
+        "How much business it takes on"
+      ],
+      "risks": "A dear card wins fewer customers.",
+      "min": 0.02,
+      "max": 0.3,
+      "decimals": 2
+    },
+    {
+      "paths": [
+        "issuing.policy.annual"
+      ],
+      "kind": "money",
+      "label": "Fee a year",
+      "what": "What each cardholder pays a year.",
+      "affects": [
+        "What the bank earns from it",
+        "How much business it takes on"
+      ],
+      "min": 0,
+      "max": 100000
+    },
+    {
+      "paths": [
+        "issuing.policy.reward.kind"
+      ],
+      "kind": "choice",
+      "label": "Rewards",
+      "what": "What cardholders get for what they spend.",
+      "affects": [
+        "How much business it takes on",
+        "What it costs each month"
+      ],
+      "choices": {
+        "none": "None",
+        "cash": "Cash back",
+        "premium": "Travel and premium rewards"
+      }
+    },
+    {
+      "paths": [
+        "issuing.policy.reward.rate"
+      ],
+      "kind": "percent",
+      "label": "Cash back",
+      "what": "What a cardholder gets back of each dollar spent.",
+      "affects": [
+        "How much business it takes on",
+        "What it costs each month"
+      ],
+      "min": 0.01,
+      "max": 0.02,
+      "decimals": 2
+    },
+    {
+      "paths": [
+        "merchant.margin"
+      ],
+      "kind": "percent",
+      "label": "Kept of each card sale",
+      "what": "What is left of a merchant’s card sales after the networks’ charges.",
+      "affects": [
+        "What the bank earns from it",
+        "How much business it takes on"
+      ],
+      "risks": "The outside processor’s part comes out of it.",
+      "min": 0.003,
+      "max": 0.006,
+      "decimals": 2
+    },
+    {
+      "paths": [
+        "merchant.concentration"
+      ],
+      "kind": "percent",
+      "label": "Most with one merchant",
+      "what": "The largest share of the card sales one merchant may have.",
+      "affects": [
+        "What it may lose"
+      ],
+      "min": 0.01,
+      "max": 0.99
+    },
+    {
+      "paths": [
+        "merchant.network"
+      ],
+      "kind": "company",
+      "label": "Card network",
+      "what": "The network that settles the card sales.",
+      "affects": [
+        "Who settles with the bank"
+      ],
+      "risks": "The companies named are invented and stand for one of their kind."
+    },
+    {
+      "paths": [
+        "mortgage.product"
+      ],
+      "kind": "choice",
+      "label": "Home loans made",
+      "what": "The kind of home loan it makes.",
+      "affects": [
+        "How much business it takes on",
+        "Who may buy the loans"
+      ],
+      "risks": "Loans with government insurance go to an investor or into Ginnie Mae securities, and the others never into those.",
+      "choices": {
+        "res_1st_fixed30": "30 years at a fixed rate",
+        "res_1st_fixed15": "15 years at a fixed rate",
+        "res_fha_va": "With government insurance"
+      }
+    },
+    {
+      "paths": [
+        "mortgage.agency"
+      ],
+      "kind": "choice",
+      "label": "Who buys the loans",
+      "what": "Where the loans are sold.",
+      "affects": [
+        "What the bank earns from it",
+        "Which approvals it waits for"
+      ],
+      "risks": "A sale to the agencies needs their approval, which takes longer and costs a filing.",
+      "choices": {
+        "aggregator": "An investor",
+        "gse": "Fannie Mae and Freddie Mac",
+        "ginnie": "Into Ginnie Mae securities"
+      },
+      "ways": [
+        "build",
+        "liftout",
+        "buy"
+      ]
+    },
+    {
+      "paths": [
+        "mortgage.rural"
+      ],
+      "kind": "yesNo",
+      "label": "Rural home loans too",
+      "what": "Whether it also makes loans with the rural housing program’s guarantee.",
+      "affects": [
+        "How much business it takes on",
+        "Which approvals it waits for"
+      ],
+      "risks": "Only beside loans with government insurance."
+    },
+    {
+      "paths": [
+        "servicing.government"
+      ],
+      "kind": "yesNo",
+      "label": "Government loans too",
+      "what": "Whether it also services loans with government insurance.",
+      "affects": [
+        "How much business it takes on",
+        "Which approvals it waits for"
+      ],
+      "risks": "They need an approval of their own and cost more when borrowers fall behind."
+    },
+    {
+      "paths": [
+        "servicing.fairValue"
+      ],
+      "kind": "yesNo",
+      "label": "Carry the rights at fair value",
+      "what": "Whether the rights to service loans are marked to what they are worth each month.",
+      "affects": [
+        "Income, which then moves with interest rates"
+      ],
+      "risks": "Otherwise they are written down as loans are repaid."
+    },
+    {
+      "paths": [
+        "platform.maximum"
+      ],
+      "kind": "count",
+      "label": "Most programs at once",
+      "what": "How many outside companies’ programs the bank sponsors at most.",
+      "affects": [
+        "How much business it takes on",
+        "What its supervisors look at"
+      ],
+      "min": 1,
+      "max": 12
+    },
+    {
+      "paths": [
+        "ndfi.segment"
+      ],
+      "kind": "choice",
+      "label": "Who it lends to",
+      "what": "The kind of fund or finance company it lends to.",
+      "affects": [
+        "How much business it takes on",
+        "What it may lose"
+      ],
+      "choices": {
+        "fund": "Funds, against what their investors promised",
+        "specialty": "Finance companies, against their loans",
+        "mixed": "Both"
+      }
+    },
+    {
+      "paths": [
+        "ndfi.limit"
+      ],
+      "kind": "money",
+      "label": "Largest line",
+      "what": "The largest line of credit it gives one customer.",
+      "affects": [
+        "What the bank earns from it",
+        "Loans, and the capital they need",
+        "What it may lose"
+      ],
+      "min": 100000000,
+      "max": 500000000
+    },
+    {
+      "paths": [
+        "ndfi.advance"
+      ],
+      "kind": "percent",
+      "label": "Lent against the collateral",
+      "what": "What it lends for each dollar of what the investors promised.",
+      "affects": [
+        "How much business it takes on",
+        "What it may lose"
+      ],
+      "min": 0.01,
+      "max": 0.8
+    },
+    {
+      "paths": [
+        "abl.limit"
+      ],
+      "kind": "money",
+      "label": "Largest line",
+      "what": "The largest line of credit it gives one customer.",
+      "affects": [
+        "What the bank earns from it",
+        "Loans, and the capital they need",
+        "What it may lose"
+      ],
+      "min": 100000000,
+      "max": 400000000
+    },
+    {
+      "paths": [
+        "abl.receivable"
+      ],
+      "kind": "percent",
+      "label": "Lent against customers’ bills",
+      "what": "What it lends for each dollar a borrower’s customers owe it.",
+      "affects": [
+        "How much business it takes on",
+        "What it may lose"
+      ],
+      "min": 0.01,
+      "max": 0.8
+    },
+    {
+      "paths": [
+        "abl.inventory"
+      ],
+      "kind": "percent",
+      "label": "Lent against stock",
+      "what": "What it lends for each dollar of a borrower’s goods.",
+      "affects": [
+        "How much business it takes on",
+        "What it may lose"
+      ],
+      "min": 0.01,
+      "max": 0.5
+    },
+    {
+      "paths": [
+        "warehouse.limit"
+      ],
+      "kind": "money",
+      "label": "Largest line",
+      "what": "The largest line of credit it gives one customer.",
+      "affects": [
+        "What the bank earns from it",
+        "Loans, and the capital they need",
+        "What it may lose"
+      ],
+      "min": 10000000,
+      "max": 100000000
+    },
+    {
+      "paths": [
+        "warehouse.advance"
+      ],
+      "kind": "percent",
+      "label": "Lent against each home loan",
+      "what": "What it lends for each dollar of a home loan that waits to be sold.",
+      "affects": [
+        "How much business it takes on",
+        "What it may lose"
+      ],
+      "min": 0.01,
+      "max": 0.95
+    },
+    {
+      "paths": [
+        "correspondent.limit"
+      ],
+      "kind": "money",
+      "label": "Largest overnight credit",
+      "what": "The most it lends one bank overnight.",
+      "affects": [
+        "What the bank earns from it",
+        "What it may lose"
+      ],
+      "min": 0,
+      "max": 10000000
+    },
+    {
+      "paths": [
+        "correspondent.placement"
+      ],
+      "kind": "money",
+      "label": "Kept with it by each bank",
+      "what": "What each bank it serves keeps on deposit here.",
+      "affects": [
+        "Deposits",
+        "Income from clearing"
+      ],
+      "risks": "It is money of other banks, beyond what the insurance covers, and leaves quickly.",
+      "min": 0,
+      "max": 5000000
+    },
+    {
+      "paths": [
+        "lease.ticket"
+      ],
+      "kind": "money",
+      "label": "Equipment in one lease",
+      "what": "What the equipment of one lease costs.",
+      "affects": [
+        "What the bank earns from it",
+        "Leases, and the capital they need"
+      ],
+      "min": 100000,
+      "max": 1000000000
+    },
+    {
+      "paths": [
+        "lease.months"
+      ],
+      "kind": "months",
+      "label": "Length of a lease",
+      "what": "How long a customer leases the equipment.",
+      "affects": [
+        "What the bank earns from it",
+        "How soon money comes back"
+      ],
+      "min": 36,
+      "max": 84
+    },
+    {
+      "paths": [
+        "lease.residual"
+      ],
+      "kind": "percent",
+      "label": "Worth at the end",
+      "what": "What the equipment is expected to be worth when the lease ends.",
+      "affects": [
+        "What customers pay a month",
+        "What it may lose"
+      ],
+      "risks": "If it is worth less, the difference is lost.",
+      "min": 0,
+      "max": 0.25
+    },
+    {
+      "paths": [
+        "lease.option"
+      ],
+      "kind": "choice",
+      "label": "At the end of a lease",
+      "what": "What the customer may do when the lease ends.",
+      "affects": [
+        "What becomes of the equipment"
+      ],
+      "choices": {
+        "return": "Give it back",
+        "purchase": "Buy it",
+        "renew": "Lease it for longer"
+      }
+    },
+    {
+      "paths": [
+        "lease.vendor.share"
+      ],
+      "kind": "percent",
+      "label": "Most from one dealer",
+      "what": "The share of the leases that may come through the dealer.",
+      "affects": [
+        "How much business it takes on",
+        "What it may lose"
+      ],
+      "min": 0.01,
+      "max": 1
+    },
+    {
+      "paths": [
+        "lease.vendor.dispute"
+      ],
+      "kind": "percent",
+      "label": "Leases in dispute",
+      "what": "The share of the dealer’s leases expected to end in a dispute over the equipment.",
+      "affects": [
+        "What it may lose"
+      ],
+      "risks": "It is your estimate.",
+      "min": 0,
+      "max": 1
+    },
+    {
+      "paths": [
+        "wealth.schedule",
+        "trust.schedule"
+      ],
+      "kind": "choice",
+      "label": "How clients are charged",
+      "what": "Whether each part of a client’s assets has a rate of its own, or all of them have one.",
+      "affects": [
+        "What the bank earns from it"
+      ],
+      "choices": {
+        "blended": "One rate on all of it",
+        "tiered": "A lower rate on each further part"
+      }
+    },
+    {
+      "paths": [
+        "wealth.equity",
+        "trust.equity"
+      ],
+      "kind": "percent",
+      "label": "Held in shares",
+      "what": "The share of clients’ assets held in shares.",
+      "affects": [
+        "How much client assets, and the fees on them, move with the markets"
+      ],
+      "min": 0,
+      "max": 1
+    },
+    {
+      "paths": [
+        "wealth.large"
+      ],
+      "kind": "percent",
+      "label": "With large clients",
+      "what": "The share of clients’ assets that belongs to the largest.",
+      "affects": [
+        "What the bank earns from it",
+        "What is lost when one leaves"
+      ],
+      "min": 0,
+      "max": 1
+    },
+    {
+      "paths": [
+        "wealth.fund"
+      ],
+      "kind": "percent",
+      "label": "In funds of its own",
+      "what": "The share of clients’ assets put into the adviser’s own funds.",
+      "affects": [
+        "What the bank earns from it"
+      ],
+      "risks": "Funds and models together are no more than all of it.",
+      "min": 0,
+      "max": 1,
+      "lines": [
+        "ria",
+        "advisory"
+      ]
+    },
+    {
+      "paths": [
+        "wealth.model"
+      ],
+      "kind": "percent",
+      "label": "In model portfolios",
+      "what": "The share of clients’ assets managed by a model.",
+      "affects": [
+        "What the bank earns from it",
+        "What it costs each month"
+      ],
+      "risks": "Funds and models together are no more than all of it.",
+      "min": 0,
+      "max": 1,
+      "lines": [
+        "ria",
+        "advisory"
+      ]
+    },
+    {
+      "paths": [
+        "wealth.dealer.clearing"
+      ],
+      "kind": "company",
+      "label": "Clearing firm",
+      "what": "The firm that settles clients’ trades and holds their securities.",
+      "affects": [
+        "Who settles the trades"
+      ],
+      "risks": "The companies named are invented and stand for one of their kind."
+    },
+    {
+      "paths": [
+        "wealth.dealer.brokerage.policy.rate"
+      ],
+      "kind": "percent",
+      "label": "Lent to clients above the bank’s cost",
+      "what": "What clients pay above the bank’s own cost of money when they borrow against securities.",
+      "affects": [
+        "What the bank earns from it"
+      ],
+      "min": 0,
+      "max": 1,
+      "decimals": 2
+    },
+    {
+      "paths": [
+        "wealth.dealer.brokerage.policy.free"
+      ],
+      "kind": "yesNo",
+      "label": "Trades without a commission",
+      "what": "Whether clients trade without paying a commission.",
+      "affects": [
+        "What the bank earns from it",
+        "How much business it takes on"
+      ]
+    },
+    {
+      "paths": [
+        "wealth.dealer.brokerage.policy.ltv"
+      ],
+      "kind": "percent",
+      "label": "Lent against securities",
+      "what": "The most a client may borrow for each dollar of securities.",
+      "affects": [
+        "How much business it takes on",
+        "What it may lose"
+      ],
+      "min": 0.5,
+      "max": 0.7
+    },
+    {
+      "paths": [
+        "trust.custodyBps"
+      ],
+      "kind": "bps",
+      "label": "Charged for safekeeping",
+      "what": "What clients pay a year for holding their assets, in hundredths of a percent.",
+      "affects": [
+        "What the bank earns from it"
+      ],
+      "min": 2,
+      "max": 5
+    },
+    {
+      "paths": [
+        "trust.engagement"
+      ],
+      "kind": "choice",
+      "label": "Who heads it",
+      "what": "Whether a qualified trust officer is hired from the start, or one is trained.",
+      "affects": [
+        "What it costs each month",
+        "What its examiners find"
+      ],
+      "choices": {
+        "qualified": "A qualified trust officer",
+        "trainee": "An officer in training"
+      }
+    },
+    {
+      "paths": [
+        "agency.carrier"
+      ],
+      "kind": "company",
+      "label": "Insurance company",
+      "what": "The insurer whose policies it sells.",
+      "affects": [
+        "Who pays the claims"
+      ],
+      "risks": "The companies named are invented and stand for one of their kind."
+    },
+    {
+      "paths": [
+        "arranger.trustee"
+      ],
+      "kind": "company",
+      "label": "Trustee",
+      "what": "The company that holds the loans for investors once they are sold.",
+      "affects": [
+        "Who guards the investors’ loans"
+      ],
+      "risks": "The companies named are invented and stand for one of their kind."
+    },
+    {
+      "paths": [
+        "arranger.rater"
+      ],
+      "kind": "company",
+      "label": "Rating agency",
+      "what": "The agency that rates what investors buy.",
+      "affects": [
+        "What investors pay"
+      ],
+      "risks": "The companies named are invented and stand for one of their kind."
+    },
+    {
+      "paths": [
+        "arranger.servicer"
+      ],
+      "kind": "company",
+      "label": "Backup servicer",
+      "what": "The company that would collect the loans if the bank could not.",
+      "affects": [
+        "What investors pay"
+      ],
+      "risks": "The companies named are invented and stand for one of their kind."
+    },
+    {
+      "paths": [
+        "cards.issuer"
+      ],
+      "kind": "company",
+      "label": "Card issuer",
+      "what": "The company that issues the cards and lends on them.",
+      "affects": [
+        "Who serves the customers"
+      ],
+      "risks": "The companies named are invented and stand for one of their kind.",
+      "ways": [
+        "build",
+        "liftout",
+        "buy"
+      ]
+    },
+    {
+      "paths": [
+        "issuing.processor"
+      ],
+      "kind": "company",
+      "label": "Card processor",
+      "what": "The company that runs the card accounts and authorizes each purchase.",
+      "affects": [
+        "Who keeps the accounts"
+      ],
+      "risks": "The companies named are invented and stand for one of their kind.",
+      "ways": [
+        "build",
+        "liftout",
+        "buy"
+      ]
+    },
+    {
+      "paths": [
+        "merchant.processor"
+      ],
+      "kind": "company",
+      "label": "Card processor",
+      "what": "The company that processes the merchants’ card sales.",
+      "affects": [
+        "Who settles with merchants"
+      ],
+      "risks": "The companies named are invented and stand for one of their kind.",
+      "ways": [
+        "build",
+        "liftout",
+        "buy"
+      ]
+    },
+    {
+      "paths": [
+        "swap.dealer"
+      ],
+      "kind": "company",
+      "label": "Swap dealer",
+      "what": "The dealer with which each customer’s swap is matched, so that the bank keeps no risk of rates.",
+      "affects": [
+        "Who the bank owes when rates move"
+      ],
+      "risks": "The companies named are invented and stand for one of their kind."
+    },
+    {
+      "paths": [
+        "swap.dealerLimit"
+      ],
+      "kind": "money",
+      "label": "Most with the dealer",
+      "what": "The largest amount of swaps the dealer takes.",
+      "affects": [
+        "How much business it takes on"
+      ],
+      "min": 100000000,
+      "max": 100000000000
+    },
+    {
+      "paths": [
+        "swap.reset"
+      ],
+      "kind": "choice",
+      "label": "Rates are set anew",
+      "what": "How often the floating rate of a swap is set again.",
+      "affects": [
+        "How closely customers’ payments follow the market"
+      ],
+      "choices": {
+        "1": "Every month",
+        "3": "Every quarter"
+      }
+    },
+    {
+      "paths": [
+        "syndication.panel"
+      ],
+      "kind": "company",
+      "label": "Banks that take part",
+      "what": "The group of banks that buy parts of the loans it leads.",
+      "affects": [
+        "Who shares the loans"
+      ],
+      "risks": "The companies named are invented and stand for one of their kind."
+    },
+    {
+      "paths": [
+        "underwriter.clearing"
+      ],
+      "kind": "company",
+      "label": "Clearing firm",
+      "what": "The firm that settles what it sells to investors.",
+      "affects": [
+        "Who settles the sales"
+      ],
+      "risks": "The companies named are invented and stand for one of their kind."
+    },
+    {
+      "paths": [
+        "insurer.company"
+      ],
+      "kind": "company",
+      "label": "Name of the insurance company",
+      "what": "What the new insurer is called.",
+      "affects": [
+        "Its name on policies"
+      ],
+      "risks": "The names are invented. It may not be one the group sells for or owns already."
+    },
+    {
+      "paths": [
+        "community.source"
+      ],
+      "kind": "company",
+      "label": "Where projects come from",
+      "what": "The network that brings it community projects to pay for.",
+      "affects": [
+        "How much business it takes on"
+      ],
+      "risks": "The companies named are invented and stand for one of their kind."
+    },
+    {
+      "paths": [
+        "titleCompany.insurer"
+      ],
+      "kind": "company",
+      "label": "Title insurer",
+      "what": "The insurer whose policies it sells with each closing.",
+      "affects": [
+        "Who pays the claims"
+      ],
+      "risks": "The companies named are invented and stand for one of their kind."
+    },
+    {
+      "paths": [
+        "dataServices.licensor"
+      ],
+      "kind": "company",
+      "label": "Whose software it runs on",
+      "what": "The company that licenses it the software.",
+      "affects": [
+        "What it costs each month"
+      ],
+      "risks": "The companies named are invented and stand for one of their kind."
+    },
+    {
+      "paths": [
+        "dataServices.people"
+      ],
+      "kind": "count",
+      "label": "Bank staff it may use",
+      "what": "How many of the bank’s own people it may be charged for.",
+      "affects": [
+        "What it costs each month"
+      ],
+      "min": 1,
+      "max": 200
+    }
+  ],
+  "facts": [
+    {
+      "paths": [
+        "cards.accepted",
+        "issuing.accepted",
+        "merchant.accepted",
+        "platform.accepted",
+        "ndfi.accepted",
+        "abl.accepted",
+        "warehouse.accepted",
+        "correspondent.accepted",
+        "lease.vendor.accepted",
+        "wealth.dealer.accepted",
+        "wealth.network.accepted",
+        "agency.accepted",
+        "arranger.accepted",
+        "swap.accepted",
+        "syndication.accepted",
+        "underwriter.accepted",
+        "insurer.accepted",
+        "community.accepted",
+        "titleCompany.accepted",
+        "dataServices.accepted"
+      ],
+      "says": "The outside parties have agreed to these terms."
+    },
+    {
+      "paths": [
+        "arranger.approved",
+        "swap.approved",
+        "syndication.approved",
+        "underwriter.approved",
+        "community.approved",
+        "dataServices.approved"
+      ],
+      "says": "The bank’s own review of the agreement is done."
+    },
+    {
+      "paths": [
+        "ndfi.reviewed",
+        "abl.reviewed",
+        "warehouse.reviewed",
+        "correspondent.reviewed"
+      ],
+      "says": "Every customer’s file is reviewed before anything is lent."
+    },
+    {
+      "paths": [
+        "merchant.pci"
+      ],
+      "says": "Card data is kept to the card networks’ security standard."
+    },
+    {
+      "paths": [
+        "platform.reconciler"
+      ],
+      "says": "Customers’ balances are checked against the program’s records every day."
+    },
+    {
+      "paths": [
+        "platform.heightened"
+      ],
+      "says": "Programs are watched more closely, as supervisors expect of a sponsor bank."
+    },
+    {
+      "paths": [
+        "ndfi.binding"
+      ],
+      "says": "Investors’ promises to the funds are binding."
+    },
+    {
+      "paths": [
+        "ndfi.exclusive"
+      ],
+      "says": "The bank alone holds those promises as collateral."
+    },
+    {
+      "paths": [
+        "abl.owned"
+      ],
+      "says": "Borrowers own what they pledge."
+    },
+    {
+      "paths": [
+        "abl.perfected",
+        "warehouse.perfected"
+      ],
+      "says": "The bank’s claim on the collateral is filed."
+    },
+    {
+      "paths": [
+        "abl.firstLien"
+      ],
+      "says": "No other lender comes before the bank."
+    },
+    {
+      "paths": [
+        "warehouse.independent"
+      ],
+      "says": "An outside keeper holds the home loans."
+    },
+    {
+      "paths": [
+        "warehouse.closed"
+      ],
+      "says": "It lends on closed loans alone."
+    },
+    {
+      "paths": [
+        "correspondent.domestic"
+      ],
+      "says": "It serves banks in the United States alone."
+    },
+    {
+      "paths": [
+        "wealth.qualified"
+      ],
+      "says": "Its advisers are qualified."
+    },
+    {
+      "paths": [
+        "wealth.dealer.sec",
+        "underwriter.sec"
+      ],
+      "says": "It registers with the securities regulator."
+    },
+    {
+      "paths": [
+        "wealth.dealer.sipc",
+        "underwriter.sipc"
+      ],
+      "says": "It joins the fund that protects brokers’ customers."
+    },
+    {
+      "paths": [
+        "wealth.dealer.principal",
+        "underwriter.principal"
+      ],
+      "says": "A licensed head answers for it."
+    },
+    {
+      "paths": [
+        "wealth.dealer.representatives"
+      ],
+      "says": "Those who deal with clients are licensed."
+    },
+    {
+      "paths": [
+        "wealth.dealer.segregated"
+      ],
+      "says": "Clients’ money and securities are kept apart from its own."
+    },
+    {
+      "paths": [
+        "wealth.dealer.control"
+      ],
+      "says": "The clearing firm holds clients’ securities under its control."
+    },
+    {
+      "paths": [
+        "wealth.dealer.brokerage.supervised"
+      ],
+      "says": "Trades are supervised."
+    },
+    {
+      "paths": [
+        "wealth.network.licensedProvider"
+      ],
+      "says": "The outside broker is licensed."
+    },
+    {
+      "paths": [
+        "wealth.network.separatePremises"
+      ],
+      "says": "The broker works apart from the bank’s counters."
+    },
+    {
+      "paths": [
+        "wealth.network.disclosures"
+      ],
+      "says": "Customers are told that investments are not insured deposits."
+    },
+    {
+      "paths": [
+        "wealth.network.referralsOnly"
+      ],
+      "says": "The bank’s staff send customers and give no advice."
+    },
+    {
+      "paths": [
+        "agency.consent"
+      ],
+      "says": "Buying insurance is never a condition of a loan."
+    },
+    {
+      "paths": [
+        "agency.disclosures"
+      ],
+      "says": "Customers are told that insurance is no deposit of the bank."
+    },
+    {
+      "paths": [
+        "agency.state",
+        "insurer.state",
+        "titleCompany.state"
+      ],
+      "says": "It works in the bank’s home state."
+    },
+    {
+      "paths": [
+        "agency.expires",
+        "insurer.expires",
+        "titleCompany.expires"
+      ],
+      "says": "Its state license runs until {until}, and is then filed for again."
+    },
+    {
+      "paths": [
+        "agency.mix"
+      ],
+      "says": "It sells {mix}."
+    },
+    {
+      "paths": [
+        "agency.loans"
+      ],
+      "says": "It covers {count} of the bank’s loans, each open to it today."
+    },
+    {
+      "paths": [
+        "underwriter.msrb"
+      ],
+      "says": "It follows the rules of the municipal bond market."
+    },
+    {
+      "paths": [
+        "insurer.actuary"
+      ],
+      "says": "An actuary signs for its reserves."
+    },
+    {
+      "paths": [
+        "community.welfare"
+      ],
+      "says": "Every project is for the public’s welfare, as the law asks."
+    },
+    {
+      "paths": [
+        "swap.isda"
+      ],
+      "says": "A master agreement with the dealer is signed."
+    },
+    {
+      "paths": [
+        "swap.csa"
+      ],
+      "says": "Both sides put up collateral when rates move."
+    },
+    {
+      "paths": [
+        "swap.netting"
+      ],
+      "says": "What each side owes the other is set off."
+    },
+    {
+      "paths": [
+        "dataServices.person"
+      ],
+      "says": "The bank charges it {money} a month for each of its people it uses, the market’s price."
+    },
+    {
+      "paths": [
+        "dataServices.platform"
+      ],
+      "says": "The bank charges it {money} a month for its platforms, the market’s price."
+    },
+    {
+      "paths": [
+        "mortgage.agency"
+      ],
+      "says": "The partner sells the loans to an investor.",
+      "ways": [
+        "partner"
+      ]
+    },
+    {
+      "paths": [
+        "wealth.fund",
+        "wealth.model"
+      ],
+      "says": "None of the clients’ assets go into funds or models of its own.",
+      "lines": [
+        "privateBanking",
+        "networking",
+        "brokerDealer"
+      ]
+    },
+    {
+      "paths": [
+        "route.portableClients"
+      ],
+      "says": "No customers follow the team: a closing follows the home, not the office.",
+      "lines": [
+        "settlement",
+        "title"
+      ]
+    }
+  ],
+  "linked": [
+    "merchant.processor",
+    "cards.issuer",
+    "issuing.processor",
+    "lease.vendor.name"
+  ],
+  "hidden": [
+    "merchant.model",
+    "agency.licenses"
+  ],
+  "mix": {
+    "personal": "home and car insurance",
+    "commercial": "insurance for businesses",
+    "life": "life insurance",
+    "health": "health insurance",
+    "benefits": "employee benefits",
+    "credit": "credit insurance",
+    "debt": "debt cancellation"
+  },
+  "together": "These terms do not go together. Look at the one changed last, or start again from the terms proposed."
+}

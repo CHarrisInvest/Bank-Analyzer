@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1222,
+  "sequence": 1223,
   "lock": {
     "id": "130ab93b2f18ab1f2b197e96e46d66fd035fe32b57210bdb3a0eebb4c19bdb4f",
     "started": "2026-12-26T06:13:20.031Z",
-    "heartbeat": "2026-12-26T11:04:39.347Z"
+    "heartbeat": "2026-12-26T11:08:55.464Z"
   },
   "base": "a6495dfd7da819d6c1111b7294f601475a7d0639",
-  "candidate": "6f8284fab5379a5061476a1f5df93985604b8f4d",
+  "candidate": "01c9ace452dc9d20adda1e9773daa119155ef998",
   "files": [
     {
       "path": "denovo/apps/web/e2e/business-saves.ts",
@@ -341,6 +341,13 @@
       "sha256": "ca146b983a95dc0f648a9b94828b73f0843134e192bbca16b4c5a8822ab1402c"
     },
     {
+      "path": "denovo/packages/config/data/ui/launch-fields.json",
+      "mode": "100644",
+      "blob": "d58291b571afc5fa679d783e81a604c800960f0e",
+      "bytes": 42907,
+      "sha256": "c3ab00132e04a27e3d86e733f0058db27b2fbf031e003d78277ee4dea1ac08a6"
+    },
+    {
       "path": "denovo/packages/config/data/ui/launch-terms.json",
       "mode": "100644",
       "blob": "4a2e29b9047082a814c6e2923d21d83b688425d5",
@@ -371,9 +378,16 @@
     {
       "path": "denovo/packages/config/src/index.ts",
       "mode": "100644",
-      "blob": "0683f707d638a93da0483dbd0d607c0a0e1c2f22",
-      "bytes": 10632,
-      "sha256": "99a072b8339fb8bc08cc2f51a508280c8684b0ba9b8d60182ca6a7e4f2349627"
+      "blob": "6a53ff0d96681dbe87d3b80627b82ed747ce8342",
+      "bytes": 10813,
+      "sha256": "174e6572e60f3825558b6c0b0c2401aa5817bdfbfc9abc55cd7065ab76208406"
+    },
+    {
+      "path": "denovo/packages/config/src/launch-fields.ts",
+      "mode": "100644",
+      "blob": "751bccda5aa6884849a3ff80a41a9c6ebf836450",
+      "bytes": 8096,
+      "sha256": "d4318dd7ebd8425b00cd33f059988270cebd665115e4068350d3e16f605f7561"
     },
     {
       "path": "denovo/packages/config/src/launch-terms.ts",
@@ -626,6 +640,13 @@
       "blob": "138530bac1b8513af50edf4c13bf8c808fa907e8",
       "bytes": 4510,
       "sha256": "b570766f2b6738b27403c687cbb20212d6952d75df8e5bd1f009bde35e0f20fe"
+    },
+    {
+      "path": "denovo/packages/sim/test/launch-terms-form.test.ts",
+      "mode": "100644",
+      "blob": "158bc6e0c93f279812e1aeb3105b71c85f739845",
+      "bytes": 6347,
+      "sha256": "e9ba1c2412406bf2d090d521eb5d46c55ec84cf7fb59c95aa0c8cf5b80e4884a"
     },
     {
       "path": "denovo/packages/sim/test/line-catalog.test.ts",
@@ -7564,8 +7585,8 @@
     "ciCheck": null,
     "nextAction": "B2b (the launch in steps) is being built from s35-brief-B2b.md; a fresh reviewer reads B2a's withdrawal in a side copy; the owner is asked about the five kinds of order that cannot be restored"
   },
-  "parent": "88f2b4a6d52e612f009c3f9f3b51b969735976c2",
+  "parent": "57ee77388a2757f60f6d50297858c938e0ae053b",
   "event": "save",
-  "nonce": "1f210c58-a17f-4b3d-9fa6-ab52f7a645a8",
-  "recordedAt": "2026-12-26T11:04:39.347Z"
+  "nonce": "9d92a1d9-9961-42d8-ab49-e2e709c6ef5d",
+  "recordedAt": "2026-12-26T11:08:55.464Z"
 }
