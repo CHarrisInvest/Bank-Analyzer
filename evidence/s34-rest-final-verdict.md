@@ -1,0 +1,2 @@
+# Stage 34, the rest: the fresh last reviewer's verdict, 26 December 2026, 04:15 UTC, at cd5fee0b
+PASS, subject to a green run of the whole chain on that version. F1 is mended (loop.ts alone); the two new test files pass, each rule taken out is caught; its bench (agency, municipal desk, community corporation, customer swaps), Texas on the supplied data and the random game that showed the fault first all load. The commit of tests alone after it (6b3a5086, the cash half of the tax) does not need the reviewer if it touches no source: it touches orders-bank-purse.test.ts alone.

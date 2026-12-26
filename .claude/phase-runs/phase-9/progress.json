@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1159,
+  "sequence": 1160,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-26T04:15:26.215Z"
+    "heartbeat": "2026-12-26T04:17:10.001Z"
   },
   "base": "ff19040720e0e5f45a95ecc6f028a99a3c8effe5",
   "candidate": "2ec58c38a4e985f810d971faeac9d4b8877dbe1f",
@@ -6461,6 +6461,13 @@
       "sha256": "01e4c0f9c40507895b8aa67772cbbf7c5bfdecdf643a27e13d8efce56aba14b1"
     },
     {
+      "path": "s34-rest-260416.txt",
+      "mode": "100644",
+      "blob": "e8cf9a29a829e33034428cf5c888e79b5530612d",
+      "bytes": 335537,
+      "sha256": "20bcbaf924b9c04fa375e0f0a3719a036bd5c32cb0cf1762c26d7e8b5594e33a"
+    },
+    {
       "path": "s34-rest-examples.md",
       "mode": "100644",
       "blob": "5872d0ed789e5a5ac746b2e802af227819e1a8db",
@@ -6480,6 +6487,13 @@
       "blob": "13dc3cb6a6def48a1c4ddc5a264917692b21104b",
       "bytes": 800,
       "sha256": "a0d2b258939cc49e08245284bdb01152d84e7954eeafcedd00302d69e9e6d316"
+    },
+    {
+      "path": "s34-rest-final-verdict.md",
+      "mode": "100644",
+      "blob": "84089e7cb4b5072ed9286073e87b2a7cf3b7ca8b",
+      "bytes": 581,
+      "sha256": "206b66b11f9aaba8ada9a7dc4ee148c0e82b97866e54a501af42add38922a1c7"
     },
     {
       "path": "s34-rest-n1.patch.txt",
@@ -7138,7 +7152,8 @@
       "Stage 34, the rest, R2's last recheck of fb44a76f: PASS, and PASS for its part (s34-rest-recheck-2.md).",
       "Stage 34, the rest, fresh last review: FAIL on F1 alone (the forecast's copy refused while an opening payment is signed beside an insurer; older; one line), reproduced (s34-rest-final-review-1.md). Both rounds used: a third is asked of the owner.",
       "Stage 34, the rest, last reviewer's addendum: the three mends of round 2 right; PASS once F1 is mended, tested and green (s34-rest-final-review-2.md).",
-      "Stage 34, the rest, round 3 in: cd5fee0b (F1, two older rules' tests) and 6b3a5086 (tests alone), s34-round-3.patch.txt; joined as tree d405d7dc. Chain run 51892112541 on the version before: 5,579 of 5,579 tests, 88 browser, 355 errors, all steps ok, the marks of part 1 (s34-suite-q1.md)."
+      "Stage 34, the rest, round 3 in: cd5fee0b (F1, two older rules' tests) and 6b3a5086 (tests alone), s34-round-3.patch.txt; joined as tree d405d7dc. Chain run 51892112541 on the version before: 5,579 of 5,579 tests, 88 browser, 355 errors, all steps ok, the marks of part 1 (s34-suite-q1.md).",
+      "Stage 34, the rest: PASS by the fresh last reviewer at cd5fee0b, subject to a green chain (s34-rest-final-verdict.md)."
     ],
     "openItems": [
       "Every open item of STATUS with the destination written there; for Stage 34: 31, 37, 42, 48, 49, 50.",
@@ -7173,8 +7188,8 @@
     "ciCheck": null,
     "nextAction": "Two reviewers; GitHub; the owner on the older tests; one batch of corrections; fresh last review; final checks; two commits; STOP. Stage 35 is not begun."
   },
-  "parent": "bb91f2d0dbf3b45ec4c0a7de08194e0b58457161",
+  "parent": "f946b5121f5ac2d071540884bfc3ec5741b58556",
   "event": "save",
-  "nonce": "dfed4e01-97c5-4d8e-a563-6754d0a7ca54",
-  "recordedAt": "2026-12-26T04:15:26.215Z"
+  "nonce": "86e8d942-8e3d-46b9-973c-2138e9a3eebe",
+  "recordedAt": "2026-12-26T04:17:10.001Z"
 }
