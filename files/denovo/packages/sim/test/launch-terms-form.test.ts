@@ -192,6 +192,11 @@ describe('the form of a launch', () => {
       // The case as it would stand once signed, read by the view of every agreement and by the rule a second launch meets.
       const id = strong.businesses.next, item = { id, terms, jurisdiction: strong.setup.homeState, vote: false, signed: month, consent: month, filed: null, earliest: null, effective: null, reviews: [], extended: false, status: 'queued' as const, pending: null };
       const { agreements } = b.engine.partnerships({ ...strong, businesses: { ...strong.businesses, next: id + 1, cases: [item] } });
+      // A purchase is never completed, so the bank has no agreement of it to follow: what its form asks of one is not held against the view.
+      if (terms.route.mode === 'buy') {
+        expect([name, agreements]).toEqual([name, []]);
+        continue;
+      }
       const end = endOf(terms), dated = agreements.filter((row) => row.until !== null);
       // Every end an outside company's agreement has is one the form tells, at the month the terms say.
       if (!end) {
