@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1158,
+  "sequence": 1159,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-26T04:08:11.269Z"
+    "heartbeat": "2026-12-26T04:15:26.215Z"
   },
   "base": "ff19040720e0e5f45a95ecc6f028a99a3c8effe5",
   "candidate": "2ec58c38a4e985f810d971faeac9d4b8877dbe1f",
@@ -6160,11 +6160,25 @@
       "sha256": "4fabc7d64caf8fc98cada2c5592179d233e75c2b089454a59acb37813864dfc0"
     },
     {
+      "path": "s34-f1-bench.txt",
+      "mode": "100644",
+      "blob": "617598543226e988decaf0a997b2e9dd63ab4ab2",
+      "bytes": 2335,
+      "sha256": "b9cbb62f336a9ac94af15b451fdd5a77cf63373e9c316add10db0ad5e5db5a9f"
+    },
+    {
       "path": "s34-f1-case.txt",
       "mode": "100644",
       "blob": "9be32556e3674aa8bdbcae9a1358f555f3f30e34",
       "bytes": 2037,
       "sha256": "1fd99cf7be2d07737817f6f2c1e06b2955079ed13d58c1a2904c3e8377358b77"
+    },
+    {
+      "path": "s34-f1-texas.txt",
+      "mode": "100644",
+      "blob": "4ff58bc7e3586313e6933dd534564f89a761a17a",
+      "bytes": 6277,
+      "sha256": "921236f09d08ee2ed877422a58dd1f370168bde51a093a782737410f725d5620"
     },
     {
       "path": "s34-final-review-brief.md",
@@ -6566,6 +6580,13 @@
       "sha256": "e47ecc519b84bb351e4a891a4388a2f0ea78ee96e9a29f457bd2f2c8248756f5"
     },
     {
+      "path": "s34-round-3.patch.txt",
+      "mode": "100644",
+      "blob": "5c0e6219d858442fccfc677f5e8f9c46710f69a2",
+      "bytes": 13547,
+      "sha256": "d8ef9791dc3e0e4fa4b30d6069e61dde970f77a97ede6d09f52133964a17d495"
+    },
+    {
       "path": "s34-session-brief-a.md",
       "mode": "100644",
       "blob": "349d9a74aa1d487954ae222bbf17428f65da92e7",
@@ -6620,6 +6641,13 @@
       "blob": "6608c1b5c43765422ca1af6142e28dc304c042a6",
       "bytes": 4897,
       "sha256": "64936a435135fc84188faec1d48fecda01c1e6f55cc3bddd441b998597f0b0e0"
+    },
+    {
+      "path": "s34-suite-q1.md",
+      "mode": "100644",
+      "blob": "9ca2c946d2dc6479ca23f6b881cd2cd1e4044cbb",
+      "bytes": 9944,
+      "sha256": "bf18dc513feb1345176f16a24a3935f1c39fc1a405f348a36b5657b3189f6c8e"
     },
     {
       "path": "s34-u3-handoff-b.md",
@@ -7109,7 +7137,8 @@
       "Stage 34, the rest, round 2 complete: 9b5b9b1b and fb44a76f (s34-round-2b.patch.txt); joined with records as tree 7c11ef06; last recheck by R2 and the fresh final review under way.",
       "Stage 34, the rest, R2's last recheck of fb44a76f: PASS, and PASS for its part (s34-rest-recheck-2.md).",
       "Stage 34, the rest, fresh last review: FAIL on F1 alone (the forecast's copy refused while an opening payment is signed beside an insurer; older; one line), reproduced (s34-rest-final-review-1.md). Both rounds used: a third is asked of the owner.",
-      "Stage 34, the rest, last reviewer's addendum: the three mends of round 2 right; PASS once F1 is mended, tested and green (s34-rest-final-review-2.md)."
+      "Stage 34, the rest, last reviewer's addendum: the three mends of round 2 right; PASS once F1 is mended, tested and green (s34-rest-final-review-2.md).",
+      "Stage 34, the rest, round 3 in: cd5fee0b (F1, two older rules' tests) and 6b3a5086 (tests alone), s34-round-3.patch.txt; joined as tree d405d7dc. Chain run 51892112541 on the version before: 5,579 of 5,579 tests, 88 browser, 355 errors, all steps ok, the marks of part 1 (s34-suite-q1.md)."
     ],
     "openItems": [
       "Every open item of STATUS with the destination written there; for Stage 34: 31, 37, 42, 48, 49, 50.",
@@ -7144,8 +7173,8 @@
     "ciCheck": null,
     "nextAction": "Two reviewers; GitHub; the owner on the older tests; one batch of corrections; fresh last review; final checks; two commits; STOP. Stage 35 is not begun."
   },
-  "parent": "8ba3893d4c0d0a24ff8fc87914690fda6830ad06",
+  "parent": "bb91f2d0dbf3b45ec4c0a7de08194e0b58457161",
   "event": "save",
-  "nonce": "f8361c5b-d93c-4a6f-891b-a7e96ced23fd",
-  "recordedAt": "2026-12-26T04:08:11.269Z"
+  "nonce": "dfed4e01-97c5-4d8e-a563-6754d0a7ca54",
+  "recordedAt": "2026-12-26T04:15:26.215Z"
 }

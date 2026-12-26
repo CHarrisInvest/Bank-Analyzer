@@ -1,0 +1,178 @@
+diff --git a/denovo/packages/sim/src/game/loop.ts b/denovo/packages/sim/src/game/loop.ts
+index 7bd496d3..064e026f 100644
+--- a/denovo/packages/sim/src/game/loop.ts
++++ b/denovo/packages/sim/src/game/loop.ts
+@@ -29,6 +29,7 @@ import { incomeTotals } from '../accounting/selectors';
+ import { compactEntities, eliminate } from '../businesses/books';
+ import { fundingProposal, purseOf, submitEntities, type Purse } from '../businesses/settle';
+ import { handOver } from '../businesses/who-decides';
++import { asKnown } from '../businesses/insurer-policies';
+ import { undone } from '../businesses/intake';
+ import { businessProblem, compactBusinesses } from '../businesses/validation';
+ import { businessView, projectedBusinesses } from '../businesses/selectors';
+@@ -664,12 +665,13 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
+     const copy = structuredClone({ ...detached, bank:{...state.bank,finance:compactFinance(state.bank.finance,state.meta.monthIndex)}, regional: null, industry: null, markets: null, credit: { ...state.credit, area: null } });
+     // Pending service commitments need the same frozen competitors as an
+     // operating desk. Keep only the player's footprint in either projection.
++    // Made now, they are as large as the group's insurer knows them by now, as the month itself will make them.
+     if(copy.entityBooks&&!copy.entityBooks.services&&copy.entityBooks.pending.some(o=>{
+       const terms=copy.businesses.cases.find(x=>x.id===o.id)?.terms;
+       return o.action==='commit'&&!terms?.titleCompany&&!terms?.syndication&&!terms?.swap&&!terms?.arranger&&!terms?.lease&&!terms?.mortgage&&!terms?.servicing&&terms?.line!=='sba';
+     })&&state.industry&&industry&&markets){
+       const current=state.industry;
+-      copy.entityBooks.services={desks:[],markets:(copy.franchise?.counties??[]).flatMap(k=>countyPools(config.service,markets,industry,current,k))};
++      copy.entityBooks.services={desks:[],markets:(copy.franchise?.counties??[]).flatMap(k=>countyPools(config.service,markets,industry,current,k).map(p=>asKnown(catalog,copy,p)))};
+     }
+     const services=copy.entityBooks?.services;
+     if(services && state.industry && industry && markets &&
+diff --git a/denovo/packages/sim/test/pending-opening-forecast.test.ts b/denovo/packages/sim/test/pending-opening-forecast.test.ts
+new file mode 100644
+index 00000000..71380e04
+--- /dev/null
++++ b/denovo/packages/sim/test/pending-opening-forecast.test.ts
+@@ -0,0 +1,53 @@
++import {bankConfig,type BusinessTerms} from '@denovo/config';
++import {describe,expect,it} from 'vitest';
++import {terms as municipal} from '../bin/capital-markets';
++import {lineOf} from '../bin/company-lines';
++import {today} from '../bin/data-services';
++import {agency,stormAssets,writing} from '../bin/insurer-market';
++import {need,titleBench} from '../bin/title-company';
++import {ticketOf} from '../src/businesses/insurer-book';
++import {exposure} from '../src/businesses/powers';
++import type {GameState} from '../src/index';
++
++/**
++ * A group with an insurer at work and no service desk yet signs for the opening of a line (Stage 34, F1): until the month is played the
++ * projection makes the counties' pools for it, and they are as large as the insurer knows them by then, not as they were at the start.
++ */
++const b=titleBench(bankConfig,true,stormAssets(.02,.01)),{engine}=b;
++const LINES:Record<string,{terms:BusinessTerms;capital:number}>={agency:{terms:agency,capital:100_000_000},muniDealer:{terms:municipal,capital:0},cdcCompany:lineOf('cdcCompany')};
++const INSURER=1,ids=Object.fromEntries(Object.keys(LINES).map((x,i)=>[x,i+2]));
++const caseOf=(s:GameState,id:number)=>need(s.businesses.cases.find(x=>x.id===id)),book=(s:GameState)=>need(need(s.entityBooks?.insurers?.[0]).book);
++/** Signs as soon as the board lets it. */
++const fund=(s:GameState,action:'capitalize'|'commit',amount:number,id:number)=>{for(let k=0;!b.allowed(structuredClone(s),b.fund(s,action,amount,id));k++){if(k>12)throw Error('Never allowed');b.play(s);}b.sign(s,b.fund(s,action,amount,id));b.play(s);};
++/** The insurer has written for some months, and each of the three is approved and has its capital: none is open. */
++const ready=(()=>{
++ const s=b.opening(true,'GROUP-1171');
++ for(const t of [lineOf('insurer').terms,...Object.values(LINES).map(x=>x.terms)])b.sign(s,b.launch(s,today(s,t)));
++ for(let k=0;s.businesses.cases.some(x=>x.status!=='effective');k++){if(k>30)throw Error('Never effective');for(const x of s.businesses.cases)if(x.status==='expired')b.sign(s,b.act(s,'renew',x.id));b.play(s);}
++ fund(s,'capitalize',lineOf('insurer').capital,INSURER);
++ fund(s,'commit',exposure(caseOf(s,INSURER).terms.route),INSURER);
++ b.sign(s,{insurer:{id:INSURER,month:s.meta.monthIndex,policy:{...need(s.entityBooks?.insurers?.[0]).policy,writing}}});
++ for(const [name,x] of Object.entries(LINES))if(x.capital)fund(s,'capitalize',x.capital,need(ids[name]));
++ b.play(s,6);b.calm(s);return engine.save(s);
++})();
++describe('the projection of a month in which a line is to open beside an insurer',()=>{
++ it.each(Object.keys(LINES))('%s',name=>{
++  const s=engine.load(ready),id=need(ids[name]);
++  expect(s.entityBooks?.services).toBeUndefined();
++  engine.loadForecast(engine.forecastPacket(s));
++  b.sign(s,b.fund(s,'commit',exposure(caseOf(s,id).terms.route),id));
++  const never=engine.load(engine.save(s)),copy=engine.loadForecast(engine.forecastPacket(s));
++  // The insurance pools are the insurer's own, and no longer the size they had at the start.
++  const {counties,pool}=book(copy),pools=need(copy.entityBooks?.services).markets.filter(p=>p.pool==='insurance');
++  expect(pools.length).toBeGreaterThan(0);
++  for(const p of pools)expect(p.tam*ticketOf(bankConfig)).toBe(pool[counties.indexOf(p.county)]);
++  const start=pools.map(p=>Number(engine.markets?.assets.loanTam.table.columns['insurance']?.[p.county])*100);
++  expect(pools.some((p,k)=>Math.abs(p.tam*ticketOf(bankConfig)/Number(start[k])-1)>1e-4)).toBe(true);
++  expect(engine.forecast(copy,{months:3}).months).toHaveLength(3);
++  expect(JSON.stringify(engine.forecast(copy,{months:3}))).toBe(JSON.stringify(engine.forecast(s,{months:3})));
++  // Asking changed nothing: the month plays as it would have, and loads.
++  for(const x of [s,never])b.play(x);
++  expect(engine.hash(s)).toBe(engine.hash(never));expect(engine.hash(engine.load(engine.save(s)))).toBe(engine.hash(s));
++  engine.loadForecast(engine.forecastPacket(s));
++ });
++});
+diff --git a/denovo/packages/sim/test/untested-room.test.ts b/denovo/packages/sim/test/untested-room.test.ts
+new file mode 100644
+index 00000000..c0ab9c77
+--- /dev/null
++++ b/denovo/packages/sim/test/untested-room.test.ts
+@@ -0,0 +1,67 @@
++import {bankConfig,groupConfig} from '@denovo/config';
++import {expect,it} from 'vitest';
++import {companyBench,lineOf,need} from '../bin/company-lines';
++import {route,swap} from '../bin/customer-derivatives';
++import {engine as merchants,play,sign} from '../bin/ndfi';
++import {install} from '../bin/merchant';
++import {credit,debit,post} from '../src/accounting/ledger';
++import {ledgerBalance} from '../src/bank/bank';
++import {exposure} from '../src/businesses/powers';
++import {parentBars} from '../src/businesses/settle';
++import type {MonthIndex} from '../src/core/ids';
++import {cents} from '../src/core/money';
++import {externalPayable,groupStatements,parentCatalog} from '../src/corporate/books';
++import {capitalPlan,consolidatedCapital} from '../src/corporate/capital';
++import type {GameState} from '../src/index';
++
++/** Two rules of what a company may be given, older than the test that holds them (Stage 34, round 3): each at its limit and just past it. */
++it('counts the merchants’ money as neither the bank’s cash nor a claim on it: it stands in the processor’s account, and is owed out of that',()=>{
++ const {roles,chart}=merchants.catalog,terms={line:'customerSwaps',swap,route} as const,start=install('own'),id=start.businesses.next;
++ /** Beside the merchants' desk, a desk approved and not opened, in a month no tax is paid in: applied for in the first month whose application is granted. */
++ const s=(()=>{
++  for(let tries=0;tries<8;tries++){
++   play(start);const x=structuredClone(start),c=()=>need(x.businesses.cases.find(y=>y.id===id));
++   sign(x,{business:{id,month:x.meta.monthIndex,action:'launch',terms}});
++   while(!['refused','cancelled'].includes(c().status)){
++    if(c().status==='expired')sign(x,{business:{id,month:x.meta.monthIndex,action:'renew'}});
++    if(c().status==='effective'&&x.meta.monthIndex%3!==0)return x;
++    play(x);
++   }
++  }
++  throw Error('Never granted');
++ })();
++ const theirs=s.bank.merchantPayable??0,setup=exposure(terms.route),of=(code:string)=>ledgerBalance(merchants.catalog,s.bank.ledger,code);
++ expect(theirs).toBeGreaterThan(100);expect(-of(roles.accruedExpenses)).toBeGreaterThanOrEqual(theirs);
++ // What the bank owes of its own: the merchants' part of what is accrued is met from the processor's account.
++ const room=of(roles.cash)+of(groupConfig.dividendPayable)+of(roles.accruedInterestPayable)+(of(roles.accruedExpenses)+theirs);
++ s.settings.liquidityLimits={...s.settings.liquidityLimits,liquidity:0};
++ // It owes tax too, in its books and on its return, until its cash covers the setup to the cent, or a cent less.
++ const signed=(over:number)=>{
++  const x=structuredClone(s),owes=cents(room-setup+over-x.bank.tax.payable);
++  post(chart,x.bank.ledger,{period:x.meta.monthIndex as MonthIndex,phase:'tax',source:'tax.current',lines:[debit(roles.currentTax,owes),credit(roles.taxesPayable,owes)]});x.bank.tax.payable+=owes;x.bank.tax.federalUnpaid+=owes;
++  return merchants.submitDecisions(x,{entityOrders:[{id,month:x.meta.monthIndex,action:'commit',amount:setup}]});
++ };
++ expect(signed(0).ok).toBe(true);
++ expect(signed(1)).toMatchObject({ok:false,issues:[{control:'entityOrders',reason:'Insufficient free cash'}]});
++});
++it('stops a company’s money while a group past the small companies’ exemption is a cent short of the least capital, and not at it',()=>{
++ const b=companyBench(),{engine,c}=b,s=b.opening(),id=need(b.authorize(s,lineOf('settlement'))[0]);
++ b.form(s,id);b.sign(s,b.act(s,'runoff',id));b.play(s);
++ const parent=need(s.organization.parent),review=need(parent.review),cap=need(s.bank.capital);
++ const books=groupStatements(parentCatalog(c),s.bank.ledger,parent.ledger,cap.period,c,externalPayable(s,cap.period),s.entityBooks);
++ const {tier1,leverageAssets}=review.capital,large={...review.size,small:false};
++ /** The group as its books have it, held to a least leverage of so much Tier 1 capital: what it has, or a cent more. */
++ const held=(least:number)=>{
++  const {capital}=c.config,rules={...c,config:{...bankConfig,capital:{...capital,pca:capital.pca.map(x=>x.category==='adequatelyCapitalized'?{...x,leverage:least/leverageAssets}:x)}}};
++  const x=structuredClone(s),of=consolidatedCapital(rules,books,cap,need(s.bank.capitalBasis),{lossCarryforward:0,timing:0},review.quarter.reduce((v,n)=>v+n,0)/review.quarter.length,review.capital.targets);
++  expect(of.tier1).toBe(tier1);
++  need(x.organization.parent).review={...review,plan:capitalPlan(rules,large,of,null)};
++  return x;
++ };
++ const left=b.cash(s,id)-b.child(s,id).tax.payable,home=(x:GameState)=>engine.submitDecisions(x,b.batch(x,[id,'distribute',left])).ok;
++ const at=held(tier1),short=held(tier1+1);
++ expect([need(at.organization.parent?.review).plan.deficient,need(short.organization.parent?.review).plan.deficient]).toEqual([false,true]);
++ expect(parentBars(at)).toEqual([]);expect(b.entity(at,id)).toMatchObject({distributionCeiling:left,distributionBar:''});expect(home(at)).toBe(true);
++ expect(parentBars(short)).toEqual(['The group is short of capital']);
++ expect(b.entity(short,id)).toMatchObject({distributionCeiling:0,waiting:left,distributionBar:expect.stringContaining('The group is short of capital') as string});expect(home(short)).toBe(false);
++});
+diff --git a/denovo/packages/sim/test/orders-bank-purse.test.ts b/denovo/packages/sim/test/orders-bank-purse.test.ts
+index 168dd2f6..42a3caff 100644
+--- a/denovo/packages/sim/test/orders-bank-purse.test.ts
++++ b/denovo/packages/sim/test/orders-bank-purse.test.ts
+@@ -72,3 +72,14 @@ it('at a quarter’s end is what the bank’s books hold once its tax is paid, t
+  expect(said(room-1).ok).toBe(true);
+  expect(said(room+1)).toMatchObject({ok:false,issues:[{control:'entityOrders',reason:'Bank liquidity floor'}]});
+ });
++it('at a quarter’s end is its cash once the tax is paid, to the last cent, where the floor asks nothing',()=>{
++ const s=b.opening(),[id]=b.authorize(s,lineOf('swapOffice')),at=need(id),left=100_000_000;
++ while(s.meta.monthIndex%3!==0)b.play(s);
++ s.settings.liquidityLimits={...s.settings.liquidityLimits,liquidity:0};
++ // It owes all but a million dollars of its free cash in tax, in its books and on its return.
++ const owes=cents(owned(s)-left);expect(s.bank.tax.payable).toBe(0);
++ post(b.c.chart,s.bank.ledger,{period:s.meta.monthIndex as MonthIndex,phase:'tax',source:'tax.current',lines:[debit(roles.currentTax,owes),credit(roles.taxesPayable,owes)]});s.bank.tax.payable=owes;s.bank.tax.federalUnpaid+=owes;
++ const said=(amount:number)=>engine.submitDecisions(structuredClone(s),b.batch(s,[at,'capitalize',amount]));
++ expect(said(left).ok).toBe(true);
++ expect(said(left+1)).toMatchObject({ok:false,issues:[{control:'entityOrders',reason:'Cash reserved or insufficient'}]});
++});
