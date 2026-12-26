@@ -2,7 +2,7 @@
 import { businessHealthUi } from '@denovo/config';
 import type { BreakEvenRow, HealthRow, HealthView, MonthRef, PerformanceGap } from '@denovo/sim';
 import { Button, cx, Field, Figure, Figures, formatMoney, Panel, SegmentedControl, Select } from '@denovo/ui';
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { NOTED } from '../../components/noted';
 import { SignedOrders } from '../../components/SignedOrders';
 import { TableScroll } from '../../components/TableScroll';
@@ -29,6 +29,9 @@ function useHeld<T>({ value, pending }: Answer<T>, period: number): T | null {
   if (value !== null) held.current = { period, value };
   return value ?? (pending && held.current?.period === period ? held.current.value : null);
 }
+
+/** A sentence whose sums keep their sign at a line's end. */
+const Kept = ({ text }: { readonly text: string }) => <>{text.split(/(−\$[\d,.]*\d)/).map((part, i) => (part.startsWith('−') ? <span key={i} className={styles.sum}>{part}</span> : part))}</>;
 
 interface Named extends HealthRow {
   readonly name: string;
@@ -152,7 +155,7 @@ function Distance({ row }: { readonly row: BreakEvenRow }) {
         ) : null}
         {row.most && row.why !== 'idle' ? (
           <Figure label="The most it can carry" value={volumeLines(row, row.most, '').join(', ')}>
-            <span>{breakEven.carry}</span>
+            <span>{measure === 'closings' ? '' : breakEven.carry}</span>
           </Figure>
         ) : null}
       </Figures>
@@ -166,7 +169,7 @@ export function LineHealth({ row, view, now, pending, onBack }: { readonly row: 
   return (
     <Panel title={row.name} flush actions={<Button variant="quiet" onClick={onBack}>Back to the list</Button>}>
       <div className={cx(table.noteBlock, styles.reading)}>
-        <p>{line ? readingText(row) : `${kindText(row, 'line')}. It is no line of business, and stands here so that the lines add up to the company.`}</p>
+        <p>{line ? <Kept text={readingText(row)} /> : `${kindText(row, 'line')}. It is no line of business, and stands here so that the lines add up to the company.`}</p>
         <p className={styles.links}>
           {business !== null && row.line !== null ? (
             <a className={styles.link} href={pageLink(business)}>
@@ -311,7 +314,12 @@ export function Distances({ rows }: { readonly rows: readonly BreakEvenRow[] }) 
 export function SharingOf({ view, rows, now, period }: { readonly view: HealthView; readonly rows: readonly Named[]; readonly now: MonthRef; readonly period: string }) {
   const { sharing } = words, { method, signed } = view, active = useGame((s) => s.shell)?.status === 'active';
   const [drafted, setDrafted] = useState<{ readonly period: number; readonly way: Sharing } | null>(null);
-  const told = useRef<HTMLParagraphElement>(null);
+  const told = useRef<HTMLParagraphElement>(null), signing = useRef(false);
+  // The button that signed it goes with the choice: the line that says so takes the focus once the game has it.
+  useEffect(() => {
+    if (signed !== null && signing.current) told.current?.focus();
+    signing.current = false;
+  }, [signed]);
   const way = signed ?? (drafted?.period === now.period ? drafted.way : method), draft = signed === null && way !== method;
   const other: Sharing = method === 'revenue' ? 'rwa' : 'revenue', shown = sorted(rows, 'contribution');
   const lower = (one: Sharing) => sharing.ways[one].name.replace(/^./, (letter) => letter.toLowerCase());
@@ -381,8 +389,8 @@ export function SharingOf({ view, rows, now, period }: { readonly view: HealthVi
                 order={{ allocation: { method: way } }}
                 sign="Share it this way"
                 onSigned={() => {
+                  signing.current = true;
                   setDrafted(null);
-                  requestAnimationFrame(() => told.current?.focus());
                 }}
               />
             ) : (
@@ -390,7 +398,7 @@ export function SharingOf({ view, rows, now, period }: { readonly view: HealthVi
             )}
           </>
         ) : null}
-        <p ref={told} tabIndex={-1} role="status" className={signed === null ? 'sr-only' : undefined}>
+        <p ref={told} tabIndex={-1} role="status">
           {signed !== null ? sharing.signed.replace('{month}', monthName(now)).replace('{way}', lower(signed)) : null}
         </p>
       </div>

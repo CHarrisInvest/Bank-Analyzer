@@ -113,6 +113,9 @@ test('compares both ways of sharing overhead, signs the other by keyboard, takes
   const said = panel.getByText('Signed for June 2029: overhead is then shared by the risk each carries. It can be withdrawn until the month is played.');
   await expect(said).toBeVisible();
   await expect(said).toBeFocused();
+  // Only the page has moved: the bar over it stays whole, and what was signed is in view.
+  await expect(page.getByRole('banner')).toBeInViewport({ ratio: 1 });
+  await expect(said).toBeInViewport();
   await expect(panel.getByRole('radio')).toHaveCount(0);
   await plain(page);
   // Taken back where it was signed: the way in force stands, and can be changed again.

@@ -717,3 +717,7 @@
 .distance {
   border-top: 1px solid var(--rule);
 }
+
+.sum {
+  white-space: nowrap;
+}
