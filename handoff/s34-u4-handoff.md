@@ -99,3 +99,9 @@ On 1682945. Points 1 to 4 of the review and the abl scene. The agency's fault (p
 - **Tax at a quarter's end.** Tax due in the month leaves by its whole sum from cash, and by its sum times (1 - the floor) from what the bank has over the floor on liquid assets (`purseOf`): what settlement finds once it is paid. The test pays the tax on a copy of the books and reckons the room there, to a cent either side.
 - **Add-ons.** The restart or renewal of a line that is part of another's desk is refused while that desk is about to stop, by whatever would stop it at the lock, and down the chain (institutional, custody, trust). Nor may a desk be told to close in the month its add-on restarts, whichever is signed first. All 13 add-ons played with their desk have rows of their own in `restart-lock`; `integratedPayables` also needs commercial cards at work, which that desk has not, and stands by the treasury desk.
 - **Deliberate errors**: five added (89).
+
+## Round 3 (26 December 2026)
+- **A projection asked for while a line is to open beside an insurer.** Where the group has no service desk yet, `forecastState` makes the counties' pools for the opening. It made insurance's at its size at the start; it is now as large as the insurer knows it (`asKnown`), as the month itself will make it, and the packet loads. Older than Stage 34.
+- **The other places that make pools**, by reading: the cards' pools a few lines below keep cards alone, which `asKnown` leaves as they are; `refresh` already asks it. There are no others in `src`.
+- **Tests**: `pending-opening-forecast` (an agency, a municipal desk, a community corporation: the pools are the insurer's to the last bit, the forecast is the game's own, and asking changes nothing); `untested-room` (the merchants' money in `bankFree`; "The group is short of capital" in `parentBars`), each at its limit and a cent past it. Both of those rules were right as they stood.
+- **Deliberate errors**: three added (92).

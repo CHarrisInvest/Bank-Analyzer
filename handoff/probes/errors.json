@@ -799,5 +799,32 @@
   "tests": [
    "packages/sim/test/restart-lock.test.ts"
   ]
+ },
+ {
+  "name": "a projection beside an insurer makes the pools at their first size",
+  "file": "packages/sim/src/game/loop.ts",
+  "from": ".map(p=>asKnown(catalog,copy,p))",
+  "to": "",
+  "tests": [
+   "packages/sim/test/pending-opening-forecast.test.ts"
+  ]
+ },
+ {
+  "name": "merchants' money in the processor's account is held against the bank's cash",
+  "file": "packages/sim/src/businesses/settle.ts",
+  "from": " + (s.bank.merchantPayable ?? 0) - tax",
+  "to": " - tax",
+  "tests": [
+   "packages/sim/test/untested-room.test.ts"
+  ]
+ },
+ {
+  "name": "a group short of capital bars nothing",
+  "file": "packages/sim/src/businesses/settle.ts",
+  "from": "...(review.plan.deficient ? ['The group is short of capital'] : []),",
+  "to": "",
+  "tests": [
+   "packages/sim/test/untested-room.test.ts"
+  ]
  }
 ]
