@@ -39,7 +39,7 @@ export function cardRows(months: readonly CardMonth[]): FamilyFigure[] {
   return [
     standing('customers', (m) => m.customers, count, won), standing('active', (m) => m.active, count, now.customers > 0 ? `${share(Math.min(1, now.active / now.customers))} of the cards out.` : undefined),
     row('applications', (rows) => `${count(rows.reduce((n, m) => n + m.approved, 0))} of ${count(rows.reduce((n, m) => n + m.applications, 0))}`),
-    ratio('cost', (m) => m.winning, (m) => m.gained, 'Nobody won so', (value) => formatMoneyFull(value / 100, { cents: false }), now.gained > 0 ? `${short(now.winning)} for ${count(now.gained)}.` : undefined),
+    ratio('cost', (m) => m.winning, (m) => m.gained, 'Nobody yet', (value) => formatMoneyFull(value / 100, { cents: false }), now.gained > 0 ? `${short(now.winning)} for ${count(now.gained)}.` : undefined),
     money('spend', (m) => m.spend, now.active > 0 ? `${formatMoneyFull(now.spend / now.active / 100, { cents: false })} for each card in use.` : undefined),
     ...(o ? [money('interchange', own0((x) => x.interchange)), money('yearly', own0((x) => x.yearly)), money('interest', own0((x) => x.interest)), money('rewards', own0((x) => -x.rewards)), money('partner', (m) => -m.partner)] : [money('share', (m) => m.share, now.spend > 0 ? `${formatPercent(now.share / now.spend, { kind: 'ratio', decimals: 2 })} of what was spent.` : undefined), money('bounty', (m) => m.bounty)]),
     winning, people, running,

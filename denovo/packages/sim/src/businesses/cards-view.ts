@@ -155,7 +155,7 @@ export function merchantDetail(c: Catalog, s: GameState, b: BusinessCase): Merch
   return {
     family: 'merchant', id: b.id, model: t.model, winding: over, processor: t.processor, network: t.network ?? null, expires: x?.carry.expires ?? t.expires, merchants: last?.stock ?? 0, share: b.terms.route.mode === 'partner' ? b.terms.route.bankShare : 1,
     statement: { held: x?.carry.held ?? false, sum: x?.restricted ?? 0 }, reserve: x?.reserve ?? 0, settlement: x?.carry.settlement ?? 0, due: (x?.carry.lots ?? []).map((lot) => ({ month: lot.due, withheld: lot.withheld, disputed: lot.dispute })),
-    settleClosed: busy ?? merchantBar(b, d, { action: 'reconcile', held: x?.restricted ?? 0, processor: t.processor, verified: true }, month), handoverClosed: busy ?? merchantBar(b, d, { action: 'transfer', counterparty: 'another', cost: 0 }, month),
+    settleClosed: busy ?? merchantBar(b, d, { action: 'reconcile', held: x?.restricted ?? 0, processor: t.processor, verified: true }, month), handoverClosed: busy ?? merchantBar(b, d, { action: 'transfer', counterparty: 'another', cost: 1 }, month),
     raise: next && raised ? { model: next, terms: raised } : null,
     months: recent(d).map((h): MerchantMonth => {
       const m = h.merchant;

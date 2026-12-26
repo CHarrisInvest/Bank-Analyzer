@@ -90,7 +90,8 @@ describe('merchant services', () => {
     const { sum } = shopsOf(s).statement;
     expect(ask({ action: 'reconcile', held: sum, processor: 'atlas', verified: true })).toBe(shopsOf(s).settleClosed);
     expect(shopsOf(s).settleClosed).toMatch(/there is nothing to put right/);
-    expect(ask({ action: 'transfer', counterparty: 'another', cost: 0 })).toBe(shopsOf(s).handoverClosed);
+    expect(ask({ action: 'transfer', counterparty: 'another', cost: 100 })).toBe(shopsOf(s).handoverClosed);
+    expect(shopsOf(s).handoverClosed).toBe('Its merchants are handed over only while it winds down. Close it first.');
     expect(ask({ action: 'renew', expires: 400, processor: 'other', verified: true })).toMatch(/with no other\.$/);
     expect(ask({ action: 'renew', expires: 100, processor: 'atlas', verified: true })).toBe('The agreement has to run longer than it does now.');
     // A statement held by the game's own incident is settled on the bank's records, and on no other sum.

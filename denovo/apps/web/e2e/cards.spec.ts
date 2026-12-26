@@ -45,7 +45,7 @@ test('sets the credit terms of cards at work within what is usual, sees them wit
   await expect(page.getByRole('region', { name: 'Its credit terms' })).toContainText('Near-prime');
   await plain(page);
   await walkPage(page, 'Own cards', false);
-  await expect(orders(page)).toContainText('Its customers are handed over only while it winds down. Close it first.'.replace('Its customers', 'Its customers'));
+  await expect(orders(page)).toContainText('Cardholders still owe the bank. The cards are handed over once nothing is owed.');
   await orders(page).getByRole('button', { name: words.orders.policy.name }).press('Enter');
   const interest = orders(page).getByRole('textbox', { name: 'Interest above the prime rate' });
   await interest.fill('20');
@@ -97,6 +97,9 @@ test('hands the cards of a closing agent program to their issuer, for no less th
   await paid.fill('50,000');
   await orders(page).getByRole('button', { name: /^Hand them over in / }).press('Enter');
   await expect(signed(page)).toContainText('Hand its customers to Card issuer 1.');
+  await play(page);
+  await expect(orders(page)).toContainText('It has no customers left to hand over.');
+  // The issuer pays the last month's income, and the program is over.
   await play(page);
   await expect(page.getByText(/wound down/i).first()).toBeVisible();
 });
