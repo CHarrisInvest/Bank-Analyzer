@@ -2,15 +2,23 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1121,
+  "sequence": 1122,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-26T00:18:28.922Z"
+    "heartbeat": "2026-12-26T00:20:48.371Z"
   },
   "base": "ff19040720e0e5f45a95ecc6f028a99a3c8effe5",
-  "candidate": "25ef1781c15bc6d39f58d16222e8fdfae6a013cc",
-  "files": [],
+  "candidate": "a7c9ddb229db5b9f8a4bab39282ed68d9e55ff59",
+  "files": [
+    {
+      "path": "docs/spec/STATUS.md",
+      "mode": "100644",
+      "blob": "3e1542c63f332a5644d6124edf30dcf6f3a4a0bd",
+      "bytes": 340905,
+      "sha256": "3e3f838e1281304804926b5ecabdf0b4f4babbe3971859442b7759e8dab559b4"
+    }
+  ],
   "evidence": [
     {
       "path": "builder-lessons.md",
@@ -5116,6 +5124,13 @@
       "sha256": "4f7c9759fad9e2891d85136c214a0715f1f9e6e93e3079ddf3a0cb0636af8018"
     },
     {
+      "path": "s33-ci.md",
+      "mode": "100644",
+      "blob": "31237e187b058eb43ea197bd9678a57d02380a49",
+      "bytes": 592,
+      "sha256": "c6ea77aa82d6c29e0870c66aeac512c8ec7ad177121af23786fa897d41447803"
+    },
+    {
       "path": "s33-design-draft.md",
       "mode": "100644",
       "blob": "799a8878a2f3a5e658f0e8e092231c474dc2ead7",
@@ -5781,11 +5796,25 @@
       "sha256": "594a686951d798a19ef64173bbbbe02956937092a9a914a73e9760688199e553"
     },
     {
+      "path": "s34-u4-handoff-b.md",
+      "mode": "100644",
+      "blob": "18464af8730ed0eb06bdc71fb4fe116820696d65",
+      "bytes": 12622,
+      "sha256": "1dd9478ebb02a18a74408bb9f1b9e05e069aa77ef2e33c643d04643456aaf745"
+    },
+    {
       "path": "s34-u4-handoff.md",
       "mode": "100644",
       "blob": "e008e902620e930037fcebf4a1f74e89d848a500",
       "bytes": 10388,
       "sha256": "a447ffd9e9184607996f30ff8826bafa19ef3f8b3df0aaf8e1d48f433af3173e"
+    },
+    {
+      "path": "s34-u4-last.patch.txt",
+      "mode": "100644",
+      "blob": "fb0f54c31524985b047b5798392203c6f7dbbb3a",
+      "bytes": 19945,
+      "sha256": "6b8c90b0987caee44eaa61fc19b2854ee9494912688a98a25763515e8861134e"
     },
     {
       "path": "s34-u4.patch.txt",
@@ -6022,8 +6051,8 @@
   "progress": {
     "stage": 33,
     "stageBase": "41129b21476af8cee75165e01edf85c3249983b5",
-    "lastApprovedStage": 32,
-    "status": "PENDING_CI",
+    "lastApprovedStage": 33,
+    "status": "DONE",
     "unit": "Whole stage",
     "role": "coordinator",
     "completedUnits": [
@@ -6145,7 +6174,8 @@
       "Stage 34 U6, promised draws on the credit lines, 8f37e7b, in early review (s34-u6-promises.patch.txt).",
       "Stage 34 U6 promised payments PASS at 8f37e7b (s34-u6-promises-review.md); two small mends asked.",
       "Owner, 26 December 2026, about 00:06 UTC: the 86 recorded hashes of save.test.ts and economy-game.test.ts are reset once for the four repairs (owner-answer-golden-p1.md). The open item asked at 00:05 is closed.",
-      "Owner, 26 December 2026, about 00:12 UTC: \"Stop at the conclusion of stage 34 committed to phase-9. Do not begin stage 35\" (owner-stop-after-34.md). It replaces the stop after Stage 36."
+      "Owner, 26 December 2026, about 00:12 UTC: \"Stop at the conclusion of stage 34 committed to phase-9. Do not begin stage 35\" (owner-stop-after-34.md). It replaces the stop after Stage 36.",
+      "Stage 34: every unit built. U4 at 05e82d5d with the swap dealer that fails once (s34-u4-last.patch.txt), on the owner's yes in its chat; U6 at e93b36f; U5 at 3426ecff; U3 and U7 at 95351706. Part 1 PASS on the version to be committed (s34-p1-last-look.md)."
     ],
     "assumptions": [],
     "reviewFindings": [
@@ -6205,11 +6235,11 @@
     "wholeStagePass": true,
     "localGatesPass": true,
     "ciRun": "51868419524",
-    "ciCheck": null,
-    "nextAction": "Watch Stage 33's six jobs, then DONE; Stage 34 part 1, then the rest of Stage 34; then STOP for the owner. Stage 35 is not begun."
+    "ciCheck": "160364419559",
+    "nextAction": "Stage 34 part 1 (four repairs), then the rest; then STOP. Stage 35 is not begun (the owner)."
   },
-  "parent": "60a7b8d7f632e6061feeb5ec10068d22c5412a24",
+  "parent": "9ae294bc6a12ab8894d87c70b470ca1d3dd28fb8",
   "event": "save",
-  "nonce": "c23fb07a-75f9-457b-aa01-dc4e0dae79c6",
-  "recordedAt": "2026-12-26T00:18:28.922Z"
+  "nonce": "b15814ae-3286-415c-a226-4dc4046aee4c",
+  "recordedAt": "2026-12-26T00:20:48.371Z"
 }

@@ -1,0 +1,282 @@
+diff --git a/denovo/packages/sim/src/businesses/swaps.ts b/denovo/packages/sim/src/businesses/swaps.ts
+index 36d52739..3ea440bc 100644
+--- a/denovo/packages/sim/src/businesses/swaps.ts
++++ b/denovo/packages/sim/src/businesses/swaps.ts
+@@ -332,7 +332,9 @@ export function settleSwaps(c:Catalog,s:GameState,regional:RegionalModel|null,ha
+  const failed=new Set(ds.flatMap(d=>d.history.at(-1)?.tape.failed??[]));
+  const names=new Set(ds.flatMap(d=>d.book.pairs.flatMap(x=>x.hedge?[x.hedge.party]:[])));
+  const risk=q.dealerDefault*Math.min(q.stress,saleMarketOf(c,s.macro).stress);
+- for(const name of names)if(draw&&draw()<risk)failed.add(name);
++ // One that is down already as another line's supplier has had its failure: it is drawn for, so that no other name's draw moves, and stands.
++ const down=new Set((s.shocks?.suppliers??[]).filter(x=>x.month<=m&&m<x.until).map(x=>x.name));
++ for(const name of names)if(draw&&draw()<risk&&!down.has(name))failed.add(name);
+  const events=creditEvents(s,ds,hazards,failed,customerDraw);
+  const booking=ds.some(d=>d.plan?.order?.tickets||d.plan?.order?.replace);
+  const current=booking?existingRisk(c,s,ds,events):new Map<number,SwapPositions>();
+diff --git a/denovo/packages/sim/src/shocks/companies.ts b/denovo/packages/sim/src/shocks/companies.ts
+index 5f20e6a3..4cea32f5 100644
+--- a/denovo/packages/sim/src/shocks/companies.ts
++++ b/denovo/packages/sim/src/shocks/companies.ts
+@@ -25,8 +25,6 @@ const NAMED: Readonly<Record<string, (terms: BusinessTerms) => readonly (string
+   localAgency: (t) => [t.agency?.carrier],
+   securitization: (t) => [t.arranger?.trustee, t.arranger?.servicer, t.arranger?.rater],
+   securitizationOffice: (t) => [t.arranger?.trustee, t.arranger?.servicer, t.arranger?.rater],
+-  customerSwaps: (t) => [t.swap?.dealer],
+-  swapOffice: (t) => [t.swap?.dealer],
+   muniDealer: (t) => [t.underwriter?.clearing],
+   muniDealerCompany: (t) => [t.underwriter?.clearing],
+   investmentBank: (t) => [t.underwriter?.clearing],
+@@ -44,6 +42,8 @@ export const OWN_DRAW: Readonly<Record<string, string>> = {
+   baas_sponsor: 'each program it sponsors (baas.json, failure)',
+   prepaid_payroll: 'each program it sponsors (baas.json, failure)',
+   hsa_custodian: 'each program it sponsors (baas.json, failure)',
++  customerSwaps: 'its dealer (swaps.json, dealerDefault); a partner who runs the desk is another company',
++  swapOffice: 'its dealer (swaps.json, dealerDefault); a partner who runs the office is another company',
+ };
+ /** Lines that name nobody outside in any terms they may sign, and why. */
+ export const ON_NOBODY: Readonly<Record<string, string>> = {
+@@ -69,12 +69,16 @@ export function reliance(config: Pick<BankConfig, 'authority'>, line: string): '
+ /** The outside companies a line's signed terms name, each once; an insurer of the bank's own group is none. */
+ export function companiesOf(state: Pick<GameState, 'businesses'>, item: Pick<BusinessCase, 'terms'>): string[] {
+   const { terms } = item;
+-  if (OWN_DRAW[terms.line]) return [];
++  // Of a line for customers' swaps only the dealer is left out.
++  if (OWN_DRAW[terms.line] && !terms.swap) return [];
+   const own = new Set(state.businesses.cases.flatMap((other) => (other.terms.insurer ? [other.terms.insurer.company] : [])));
+   const names = [terms.route.mode === 'partner' ? terms.route.counterparty : undefined, ...(NAMED[terms.line]?.(terms) ?? [])];
+-  return [...new Set(names.filter((name): name is string => !!name && !own.has(name)))];
++  return [...new Set(names.filter((name): name is string => !!name && !own.has(name) && name !== terms.swap?.dealer))];
+ }
+ 
++/** The dealers that customers' swap lines have seen fail, by those lines' own draw: gone for good, for whoever else names them too. */
++export const dealersFailed = (state: Pick<GameState, 'entityBooks'>): Set<string> => new Set((state.entityBooks?.swaps ?? []).flatMap((desk) => desk.history.at(-1)?.tape.failed ?? []));
++
+ export interface Relied {
+   readonly name: string;
+   /** The bank's platform it provides, or null. */
+diff --git a/denovo/packages/sim/src/shocks/selectors.ts b/denovo/packages/sim/src/shocks/selectors.ts
+index 77e37d4a..26ec0152 100644
+--- a/denovo/packages/sim/src/shocks/selectors.ts
++++ b/denovo/packages/sim/src/shocks/selectors.ts
+@@ -2,7 +2,7 @@ import type { Alert, GameState } from '../game/state';
+ import type { Catalog } from '../bank/catalog';
+ import type { ShockModel } from './disasters';
+ import { officeDamage, shutOffices } from './offices';
+-import { register } from './companies';
++import { register, dealersFailed } from './companies';
+ import { aidIn, aidOf, destroyed, dipOf, hitsOf, rebuildingIn } from './effects';
+ 
+ const CENTS = 100;
+@@ -56,7 +56,7 @@ export interface ShocksView {
+   readonly shut: readonly { readonly office: number; readonly opens: number }[];
+   readonly officeCost: number;
+   /** Who the bank and its open lines rely on, which lines, and the month a company that failed is replaced (null while it works). */
+-  readonly suppliers: readonly { readonly name: string; readonly platform: string | null; readonly lines: readonly number[]; readonly back: number | null }[];
++  readonly suppliers: readonly { readonly name: string; readonly platform: string | null; readonly lines: readonly number[]; readonly back: number | null; /** A swap dealer that failed by its line's own draw, where another line names it too: its successor serves that line. */ readonly failed?: true }[];
+ }
+ 
+ const last = (state: GameState) => state.meta.monthIndex - 1;
+@@ -72,7 +72,7 @@ export function shocksView(model: ShockModel | null, catalog: Catalog, state: Ga
+     nation: { counties: now.length, destroyed: now.reduce((sum, hit) => sum + destroyed(hit), 0) },
+     strikes: hits.length,
+     shut: [...shutOffices(config.shocks, state, state.meta.monthIndex)].map(([office, opens]) => ({ office, opens })),
+-    suppliers: register(state).map(({ name, platform, lines }) => ({ name, platform, lines, back: state.shocks?.suppliers?.find((row) => row.name === name && state.meta.monthIndex < row.until)?.until ?? null })),
++    suppliers: register(state).map(({ name, platform, lines }) => ({ name, platform, lines, back: state.shocks?.suppliers?.find((row) => row.name === name && state.meta.monthIndex < row.until)?.until ?? null, ...(dealersFailed(state).has(name) ? { failed: true as const } : {}) })),
+     officeCost: offices ? (offices.repairs + offices.cleanUp) / CENTS : 0,
+     own: hits
+       .filter((hit) => counties.includes(hit.county))
+diff --git a/denovo/packages/sim/src/shocks/shocks-validation.ts b/denovo/packages/sim/src/shocks/shocks-validation.ts
+index 51332bdf..60137db2 100644
+--- a/denovo/packages/sim/src/shocks/shocks-validation.ts
++++ b/denovo/packages/sim/src/shocks/shocks-validation.ts
+@@ -76,6 +76,8 @@ function supplierProblem(config: ShockModel['config']['shocks'], state: GameStat
+   const { journal } = state.bank.ledger;
+   const oldest = journal[0]?.period ?? now;
+   const booked = journal.flatMap((entry) => (entry.source === 'operations.suppliers' ? entry.lines.flatMap((line) => (line.amount > 0 && line.dims?.kind ? [{ month: entry.period, name: String(line.dims.kind), cost: line.amount }] : [])) : []));
+-  if (rows.some((x) => until(x.name, x.month) !== x.until || (x.month > oldest && x.cost !== (booked.find((y) => y.month === x.month && y.name === x.name)?.cost ?? 0)))) return true;
++  // Nor does one fail again that a swap line had already seen fail.
++  const gone = (x: { name: string; month: number }) => state.entityBooks?.swaps?.some((desk) => desk.history.some((h) => h.month < x.month && h.tape.failed.includes(x.name))) === true;
++  if (rows.some((x) => gone(x) || until(x.name, x.month) !== x.until || (x.month > oldest && x.cost !== (booked.find((y) => y.month === x.month && y.name === x.name)?.cost ?? 0)))) return true;
+   return booked.some((y) => (until(y.name, y.month) ?? 0) > now - 1 && !rows.some((x) => x.month === y.month && x.name === y.name));
+ }
+diff --git a/denovo/packages/sim/src/shocks/suppliers.ts b/denovo/packages/sim/src/shocks/suppliers.ts
+index 36e591e8..eb0827ce 100644
+--- a/denovo/packages/sim/src/shocks/suppliers.ts
++++ b/denovo/packages/sim/src/shocks/suppliers.ts
+@@ -7,7 +7,7 @@ import { priceLevel } from '../game/compliance';
+ import { monthlyOdds } from '../game/incidents';
+ import { COST_PARTS } from '../game/operations';
+ import type { GameState } from '../game/state';
+-import { platformProvider, register, type Relied } from './companies';
++import { dealersFailed, platformProvider, register, type Relied } from './companies';
+ import type { Failed } from './disasters';
+ 
+ /**
+@@ -42,9 +42,14 @@ export function fateOf(config: ShocksConfig, month: number, rng: Rng): number |
+   return fate < monthlyOdds(config.suppliers.annual) ? month + 1 + least + Math.floor(long * (most - least + 1)) : null;
+ }
+ 
+-/** Who fails this month of those the bank and its lines rely on and who still work, each by its own draw. */
++/**
++ * Who fails this month of those the bank and its lines rely on and who still work, each by its own draw. A swap dealer
++ * that failed by its own line's draw is not among them, whoever else names it: a company fails once.
++ */
+ export function failing(catalog: Catalog, state: GameState, month: number, draws: (entity: number) => Rng): Failed[] {
++  const gone = dealersFailed(state);
+   return register(state).flatMap((relied) => {
++    if (gone.has(relied.name)) return [];
+     const until = fateOf(catalog.config.shocks, month, draws(supplierEntity(relied.name)));
+     if (until === null || state.shocks?.suppliers?.some((row) => row.name === relied.name && month < row.until)) return [];
+     return [{ name: relied.name, month, until, cost: costOf(catalog, state, relied, month) }];
+diff --git a/denovo/packages/sim/test/shocks-dealer.test.ts b/denovo/packages/sim/test/shocks-dealer.test.ts
+new file mode 100644
+index 00000000..09acc97a
+--- /dev/null
++++ b/denovo/packages/sim/test/shocks-dealer.test.ts
+@@ -0,0 +1,125 @@
++import { bankConfig } from '@denovo/config';
++import { afterEach, describe, expect, it } from 'vitest';
++import { engine, openDesk, play, sign, tickets } from '../bin/customer-derivatives';
++import { terms as municipal } from '../bin/capital-markets';
++import { failing } from '../bin/shocks';
++import type { GameState } from '../src/index';
++import { parseSeed, derivedRng } from '../src/core/rng';
++import { register } from '../src/shocks/companies';
++import { shocksProblem } from '../src/shocks/shocks-validation';
++import { supplierEntity } from '../src/shocks/suppliers';
++
++/** A swap dealer fails once (Stage 33, M11 and M12): by its own line's draw or as somebody's supplier, and never by both. Only odds are moved, here and in no other file. */
++const need = <T>(x: T | undefined | null): T => { if (x === undefined || x === null) throw Error('Missing swap evidence'); return x; };
++const { suppliers } = bankConfig.shocks as { suppliers: { annual: number } };
++const swaps = bankConfig.swaps as { dealerDefault: number };
++const plain = swaps.dealerDefault;
++suppliers.annual = 0;
++afterEach(() => { suppliers.annual = 0; swaps.dealerDefault = plain; });
++const DEALER = 'clearing', /** The most the formula takes: about a third of them fail each month. */
++  SURE = 0.99;
++const again = (s: GameState) => { const t = engine.load(engine.save(s)); expect(engine.hash(t)).toBe(engine.hash(s)); return t; };
++const last = (s: GameState) => need(need(s.entityBooks?.swaps?.[0]).history.at(-1));
++const rows = (s: GameState) => (s.shocks?.suppliers ?? []).filter((row) => row.name === DEALER);
++const view = (s: GameState) => engine.shocks(s).suppliers.find((row) => row.name === DEALER);
++/** Whether a company's own draw of this month lets it fail at those odds, worked out beside the engine. */
++const drawn = (s: GameState, month: number) => derivedRng(parseSeed(s.meta.seed), 'events', supplierEntity(DEALER), month).uniform() < 1 - (1 - SURE) ** (1 / 12);
++const booked = (s: GameState) => s.bank.ledger.journal.flatMap((entry) => (entry.source === 'operations.suppliers' ? entry.lines : [])).filter((line) => line.dims?.kind === DEALER);
++swaps.dealerDefault = 0;
++/** The longest swap a borrower may have is signed and hedged; the save is made on a copy, a month on. */
++function hedged(from: GameState): Uint8Array {
++  const s = engine.load(engine.save(from));
++  const ticket = need(tickets(s).sort((a, b) => b.months - a.months)[0]);
++  sign(s, { swaps: { id: 1, month: s.meta.monthIndex, tickets: [ticket] } });
++  play(s);
++  if (!need(s.entityBooks?.swaps?.[0]).book.pairs[0]?.hedge) throw Error('No hedge');
++  return engine.save(s);
++}
++/** A desk with one hedged swap on its book, and beside it a dealer in municipal bonds that clears through the same company. */
++const [alone, shared] = (() => {
++  const s = openDesk();
++  const bytes = hedged(s);
++  const { underwriter } = municipal;
++  sign(s, { business: { id: 2, month: s.meta.monthIndex, action: 'launch', terms: { ...municipal, line: 'muniDealer', underwriter: { ...need(underwriter), clearing: DEALER } } as typeof municipal } });
++  for (let k = 0; need(s.businesses.cases[1]).status !== 'effective'; k++) {
++    if (k > 20) throw Error('Never effective');
++    if (need(s.businesses.cases[1]).status === 'expired') sign(s, { business: { id: 2, month: s.meta.monthIndex, action: 'renew' } });
++    play(s);
++  }
++  return [bytes, hedged(s)] as const;
++})();
++/** The dealer fails by the swap line's own draw. */
++function byItself(bytes: Uint8Array) {
++  const s = engine.load(bytes);
++  swaps.dealerDefault = 1;
++  play(s);
++  swaps.dealerDefault = 0;
++  expect(last(s).tape.failed).toEqual([DEALER]);
++  expect(last(s).flows.some((flow) => flow.bankDefault)).toBe(true);
++  return s;
++}
++
++describe('a dealer that a swap line alone names', () => {
++  it('is no supplier, whatever the odds: its own line draws its failure, and nothing of it is shown as working', () => {
++    const s = engine.load(alone);
++    expect(register(s).some((row) => row.name === DEALER)).toBe(false);
++    let would = 0;
++    suppliers.annual = SURE;
++    for (let k = 0; k < 12; k++) { if (drawn(s, s.meta.monthIndex)) would++; play(s); expect([rows(s), booked(s), view(s), last(s).tape.failed]).toEqual([[], [], undefined, []]); }
++    expect(would).toBeGreaterThan(0);
++    again(s);
++  });
++  it('does not fail again as a supplier once its own draw has failed it, and costs nothing more', () => {
++    const s = byItself(alone);
++    suppliers.annual = SURE;
++    let would = 0;
++    for (let k = 0; k < 12; k++) { if (drawn(s, s.meta.monthIndex)) would++; play(s); expect([rows(s), booked(s), view(s)]).toEqual([[], [], undefined]); expect(last(s).tape.failed).toEqual([DEALER]); again(s); }
++    expect(would).toBeGreaterThan(0);
++  });
++});
++describe('a dealer that another line names too', () => {
++  it('failed by the swap line’s draw, is shown as failed, does not fail for the other line, and stops neither', () => {
++    const s = byItself(shared);
++    expect(view(s)).toMatchObject({ lines: [2], back: null, failed: true });
++    suppliers.annual = SURE;
++    let would = 0;
++    for (let k = 0; k < 12; k++) { if (drawn(s, s.meta.monthIndex)) would++; play(s); expect([rows(s), booked(s)]).toEqual([[], []]); again(s); }
++    // Drawn for as the other line's supplier it would have failed again.
++    expect(would).toBeGreaterThan(0);
++    expect(view(s)?.failed).toBe(true);
++  });
++  it('failed as the other line’s supplier, does not fail for the swap line while it is down, whose swaps go on', () => {
++    const s = engine.load(shared), pairs = () => need(s.entityBooks?.swaps?.[0]).book.pairs.length, until = s.meta.monthIndex + 3;
++    // Its failure is written by hand, while the swap is open: down last month, back in three.
++    s.shocks = { struck: [], ...s.shocks, suppliers: [{ name: DEALER, month: s.meta.monthIndex - 1, until, cost: 0 }] };
++    expect(pairs()).toBe(1);
++    expect(view(s)).toMatchObject({ lines: [2], back: until });
++    expect(view(s)?.failed).toBeUndefined();
++    swaps.dealerDefault = 1;
++    while (s.meta.monthIndex < until) { play(s); expect([last(s).tape.failed, pairs()]).toEqual([[], 1]); }
++    // Its successor is a company like any other: from then on the swap line's own draw may fail it, once.
++    play(s);
++    expect(last(s).tape.failed).toEqual([DEALER]);
++  });
++  it('failed in the very month as the other line’s supplier, does not fail for the swap line in it, and the save says so', () => {
++    const s = engine.load(shared);
++    let open = 0;
++    const month = failing(s, suppliers, DEALER, (x) => { if (suppliers.annual) { swaps.dealerDefault = 1; open = need(x.entityBooks?.swaps?.[0]).book.pairs.length; } play(x); swaps.dealerDefault = 0; }, true);
++    // There was a swap for the dealer to fail on.
++    expect(open).toBe(1);
++    expect([rows(s)[0]?.month, last(s).tape.failed]).toEqual([month, []]);
++    again(s);
++  });
++  it('is refused in a save that has it fail a second time', () => {
++    const s = engine.load(shared);
++    failing(s, suppliers, DEALER, (x) => play(x), true);
++    again(s);
++    const x = structuredClone(s), history = need(x.entityBooks?.swaps?.[0]).history;
++    // The swap line had seen it fail the month before.
++    need(history.at(-2)).tape.failed = [DEALER];
++    expect(() => engine.load(engine.save(x))).toThrow();
++    // By this rule, whatever else is wrong with such a save.
++    const problem = (y: GameState) => shocksProblem(null, engine.catalog.config.shocks, engine.calendar, y, false);
++    expect([problem(s), problem(x)]).toEqual([null, 'the outside companies of the save did not fail as it says']);
++  });
++});
+diff --git a/denovo/packages/sim/test/shocks-suppliers.test.ts b/denovo/packages/sim/test/shocks-suppliers.test.ts
+index 8f5f30cc..686b5901 100644
+--- a/denovo/packages/sim/test/shocks-suppliers.test.ts
++++ b/denovo/packages/sim/test/shocks-suppliers.test.ts
+@@ -41,7 +41,6 @@ describe('who relies on whom (D1)', () => {
+       ['brokerDealer', { wealth: { dealer: { clearing: 'a' } } }, ['a']],
+       ...['protection', 'limitedAgency', 'agency', 'localAgency'].map((id): [string, object, string[]] => [id, { agency: { carrier: 'a' } }, ['a']]),
+       ...['securitization', 'securitizationOffice'].map((id): [string, object, string[]] => [id, { arranger: { trustee: 'a', servicer: 'b', rater: 'c' } }, ['a', 'b', 'c']]),
+-      ...['customerSwaps', 'swapOffice'].map((id): [string, object, string[]] => [id, { swap: { dealer: 'a' } }, ['a']]),
+       ...['muniDealer', 'muniDealerCompany', 'investmentBank'].map((id): [string, object, string[]] => [id, { underwriter: { clearing: 'a' } }, ['a']]),
+       ...['communityDesk', 'cdc', 'cdcCompany'].map((id): [string, object, string[]] => [id, { community: { source: 'a' } }, ['a']]),
+       ['title', { titleCompany: { insurer: 'a' } }, ['a']],
+@@ -53,6 +52,8 @@ describe('who relies on whom (D1)', () => {
+     }
+     // Every line said to name somebody in its own terms is above.
+     expect(profiles.filter((p) => reliance(bankConfig, p.id) === 'named').map((p) => p.id).sort()).toEqual(named.map(([id]) => id).sort());
++    // 2026-12-25, Stage 34 (U4): a swap line draws its dealer's failure itself, so only a partner who runs it is left. Until then the dealer was here too, and could fail twice.
++    for (const id of ['customerSwaps', 'swapOffice']) for (const [counterparty, names] of [['lead', ['lead']], ['a', []]] as const) expect(companiesOf(none, { terms: { line: id, route: partner(counterparty), swap: { dealer: 'a' } } as unknown as BusinessTerms }), id).toEqual(names);
+     const group = withLines(none, line(1, { line: 'insurer', route: own, insurer: { company: 'a' } }));
+     expect(companiesOf(group, { terms: { line: 'agency', route: own, agency: { carrier: 'a' } } as unknown as BusinessTerms })).toEqual([]);
+   });
