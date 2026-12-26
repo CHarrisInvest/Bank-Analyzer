@@ -1,7 +1,7 @@
 /** One line of the catalog in full: whether the bank may enter it now and what stops it, who must approve it, the ways into it with their cost and months, and what each must reach to cover its costs. */
 import { businessCatalogUi, businessesUi } from '@denovo/config';
 import type { CatalogLine, LineCatalog, MonthRef, WayStudy } from '@denovo/sim';
-import { Figure, Figures, Panel } from '@denovo/ui';
+import { Button, Figure, Figures, Panel } from '@denovo/ui';
 import type { ReactNode } from 'react';
 import type { Stop } from '../../business-words';
 import { NOTED } from '../../components/noted';
@@ -9,8 +9,8 @@ import { TableScroll } from '../../components/TableScroll';
 import { monthNameAt } from '../../figures';
 import table from '../decision-table.module.css';
 import styles from './Businesses.module.css';
-import { keepsText, measureText, money, monthsText, notOffered, ownerText, permitsOf, reviewsOf, sizeText, stopsOf, stopsOfWay, teamText, volumeText } from './catalog-words';
-import { catalogLink, lineName, pageLink, stageOf, type Business, type Line } from './words';
+import { keepsText, measureText, monthsText, notOffered, ownerText, permitsOf, reviewsOf, sizeText, stopsOf, stopsOfWay, teamText, volumeText } from './catalog-words';
+import { catalogLink, dollars, lineName, pageLink, stageOf, type Business, type Line } from './words';
 
 const { owners, routes } = businessesUi;
 const { basis, ways: likes } = businessCatalogUi;
@@ -52,7 +52,7 @@ function Stops({ stops }: { readonly stops: readonly Stop[] }) {
 }
 
 /** Whether the bank could sign for it today, and everything that stops it with the way to mend each. */
-function Standing({ profile, line, own }: DetailProps) {
+function Standing({ line, own }: DetailProps) {
   if (own)
     return (
       <p>
@@ -62,7 +62,7 @@ function Standing({ profile, line, own }: DetailProps) {
         </a>
       </p>
     );
-  if (line.open) return <p><strong>Open to the bank now.</strong> {`${profile.addonOf ? '' : `${owners[profile.entity].says} `}It could be proposed this month.`}</p>;
+  if (line.open) return <p><strong>Open to the bank now.</strong> It could be proposed this month.</p>;
   return (
     <>
       <p>
@@ -78,7 +78,8 @@ function Approvals({ line, view }: DetailProps) {
   const own = line.ways.filter((way) => way.mode !== 'buy');
   const slowest = Math.max(0, ...reviews.map((review) => review.months));
   return (
-    <TableScroll label="Approvals">
+    <div className={styles.block}>
+      <TableScroll label="Approvals">
       <table className={table.table}>
         <caption className={styles.caption}>Who must approve it</caption>
         <thead>
@@ -106,24 +107,25 @@ function Approvals({ line, view }: DetailProps) {
                 {what}
               </th>
               <td className={table.num}>{monthsText(months)}</td>
-              <td className={table.num}>{cost > 0 ? money(cost) : 'Nothing'}</td>
+              <td className={table.num}>{cost > 0 ? dollars(cost) : 'Nothing'}</td>
             </tr>
           ))}
         </tbody>
       </table>
-      <p className={table.note}>
+      </TableScroll>
+      <p className={table.muted}>
         {reviews.length > 1 ? `The reviews run side by side: ${monthsText(slowest)} in all. ` : ''}
         {`Setting it up begins ${reviews.length > 0 ? 'once they are answered' : 'as it is filed'}.`}
         {own.some((way) => way.renewal) ? ` The board’s approval stands for ${monthsText(view.approval)}: where a way takes as long or longer, it is renewed once before the business opens.` : ''}
       </p>
-    </TableScroll>
+    </div>
   );
 }
 
 const Cell = ({ lines }: { readonly lines: readonly string[] }) => (
   <td className={styles.way}>
     {lines.map((text) => (
-      <span key={text} className={styles.part_}>
+      <span key={text} className={styles.said}>
         {text}
       </span>
     ))}
@@ -163,7 +165,8 @@ function Ways({ profile, line, studies, now, view }: DetailProps) {
   );
   const alone = ways.map((way) => ({ way, stops: stopsOfWay(line, way) })).filter(({ stops }) => stops.length > 0);
   return (
-    <TableScroll label="Ways to start">
+    <div className={styles.block}>
+      <TableScroll label="Ways to start">
       <table className={`${table.table} ${styles.ways}`} aria-busy={studies === null}>
         <caption className={styles.caption}>Ways to start</caption>
         <thead>
@@ -178,26 +181,31 @@ function Ways({ profile, line, studies, now, view }: DetailProps) {
         </thead>
         <tbody>
           {row('Now', (way) => [way.open ? (way.proposal ? 'As a proposal' : 'Open') : 'Closed'])}
-          {row('To set it up', (way) => [money(way.setup)])}
-          {capital ? row('Kept in the company', (way) => [money(way.capital)]) : null}
-          {row('Income the bank keeps', (way) => [keepsText(line.id, way)])}
+          {row('To set it up', (way) => [dollars(way.setup)])}
+          {capital ? row('Kept in the company', (way) => [dollars(way.capital)]) : null}
+          {row('Share the bank keeps', (way) => [keepsText(line.id, way)])}
           {row('People', (way) => [teamText(way)])}
           {row('Opens in', (way) => (way.proposal ? ['It does not close'] : [monthsText(way.months), monthNameAt(now, view.month + way.months)]))}
-          {reached(
+          {studies?.length === 0 ? null : (
             <>
-              Covers its costs at
-              {measured ? <span className={styles.unit}>{measureText(measured)}</span> : null}
-            </>,
-            (study) => at(study, 'usual'),
+              {reached(
+                <>
+                  Covers its costs at
+                  {measured ? <span className={styles.unit}>{measureText(measured)}</span> : null}
+                </>,
+                (study) => at(study, 'usual'),
+              )}
+              {reached('In a bad year, at', (study) => at(study, 'adverse'))}
+              {reached('The most it can carry', (study) => volumeText(study.measure, study.usual.most))}
+              {studies?.some((study) => study.usual.here) ? reached('What this bank could bring it today', (study) => (study.usual.here ? volumeText(study.measure, study.usual.here) : ['Not known'])) : null}
+            </>
           )}
-          {reached('In a bad year, at', (study) => at(study, 'adverse'))}
-          {reached('The most it can carry', (study) => volumeText(study.measure, study.usual.most))}
-          {studies?.some((study) => study.usual.here) ? reached('What this bank could bring it today', (study) => (study.usual.here ? volumeText(study.measure, study.usual.here) : ['Not known'])) : null}
         </tbody>
       </table>
-      <p className={table.note}>{studies?.length === 0 ? basis.unknown : `${studies?.some((study) => study.common) ? basis.common : basis.own} ${basis.adverse}`}</p>
+      </TableScroll>
+      <p className={table.muted}>{studies?.length === 0 ? basis.unknown : `${studies?.some((study) => study.common) ? basis.common : basis.own} ${basis.adverse}`}</p>
       {alone.map(({ way, stops }) => (
-        <div key={way.mode} className={table.note}>
+        <div key={way.mode}>
           {`${routes[way.mode]}:`}
           <Stops stops={stops} />
         </div>
@@ -216,18 +224,24 @@ function Ways({ profile, line, studies, now, view }: DetailProps) {
           </div>
         ))}
       </dl>
-    </TableScroll>
+    </div>
   );
 }
 
-export function LineDetail(props: DetailProps) {
+export function LineDetail({ onBack, ...props }: DetailProps & { readonly onBack: () => void }) {
   const { profile, line, view } = props;
   const permits = permitsOf(line);
   const size = sizeText(line.id, view);
   return (
-    <Panel title={lineName(line.id)}>
+    <Panel
+      title={lineName(line.id)}
+      actions={
+        <Button variant="quiet" onClick={onBack}>
+          Back to the list
+        </Button>
+      }
+    >
       <div className={table.stack}>
-        <p className={table.muted}>{businessesUi.lines[line.id]?.what}</p>
         <Standing {...props} />
         <Figures className={NOTED} label="What it asks">
           <Figure label="Who may own it" value={owners[profile.entity].name}>

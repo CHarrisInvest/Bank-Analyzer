@@ -2,15 +2,22 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1201,
+  "sequence": 1202,
   "lock": {
     "id": "130ab93b2f18ab1f2b197e96e46d66fd035fe32b57210bdb3a0eebb4c19bdb4f",
     "started": "2026-12-26T06:13:20.031Z",
-    "heartbeat": "2026-12-26T09:26:35.969Z"
+    "heartbeat": "2026-12-26T09:30:49.318Z"
   },
   "base": "a6495dfd7da819d6c1111b7294f601475a7d0639",
-  "candidate": "27e8e4fc84e5855d7dd9971307552e547644f255",
+  "candidate": "4b3e87a29a7d9a14700598a19bccf919e6ece365",
   "files": [
+    {
+      "path": "denovo/apps/web/e2e/b1look.spec.ts",
+      "mode": "100644",
+      "blob": "6b1364d39279ff02726c627b56c2e97a7c2ab45a",
+      "bytes": 1558,
+      "sha256": "733c5d16c363ec9005c75c3ea9973de70d582b37bd79946d9964fc0439b2395f"
+    },
     {
       "path": "denovo/apps/web/e2e/business-saves.ts",
       "mode": "100644",
@@ -140,23 +147,23 @@
     {
       "path": "denovo/apps/web/src/screens/businesses/Businesses.module.css",
       "mode": "100644",
-      "blob": "c993bcc5dc6f2b3e55a9917505956bc6c128362a",
-      "bytes": 1702,
-      "sha256": "7a5120197a51237a236100f4f778e52bc3204b59ef98f5c5af244a0b51268bf1"
+      "blob": "6f57a1b184910ca56d7fc6e7dac86977fe29b36d",
+      "bytes": 4087,
+      "sha256": "35985df09e4f447910cf09a7eedd2526dd054d630658c1d0c84851093fdbb2c0"
     },
     {
       "path": "denovo/apps/web/src/screens/businesses/Catalog.tsx",
       "mode": "100644",
-      "blob": "f7824593dc7e262157831c4311a01760dadc941a",
-      "bytes": 4453,
-      "sha256": "fc82a6fa3b003079840ee6cd617d6b61eafa03a5c8f51f05be131cb3b2613795"
+      "blob": "cf2c6d99737f5d84ea02c3f0e4c5b38268206bea",
+      "bytes": 10424,
+      "sha256": "a9c6fe09451d8a1487dd80c7bfa03ae1992e00c716e42ac21628c3fd9fdf8bc9"
     },
     {
       "path": "denovo/apps/web/src/screens/businesses/LineDetail.tsx",
       "mode": "100644",
-      "blob": "7c5a87f6dd8193fa99a1d2e05b23ec71209195bf",
-      "bytes": 9797,
-      "sha256": "2fa35c382cd66a2a324d51a343183e3b00679fb507f79bd5ea199f20d6f56ed6"
+      "blob": "d67ecd2c1c98a1193e3f33f7e7d500d2504a26db",
+      "bytes": 10050,
+      "sha256": "785bc355a586c785d5201395a0ddbbcb73b14782bc4801fe591262f5509f023d"
     },
     {
       "path": "denovo/apps/web/src/screens/businesses/OpensWith.tsx",
@@ -7393,8 +7400,8 @@
     "ciCheck": null,
     "nextAction": "Unit A2 built and read by the coordinator; its checks run on GitHub. Build unit B1 (the catalog) from s35-brief-B1.md, with a fresh builder"
   },
-  "parent": "e27159f5550332d8d6337b3d609d0f597a1d1e38",
+  "parent": "9fd085d7ccec4554566e00e89adefe5aad11f6f8",
   "event": "save",
-  "nonce": "e570c3da-2213-4a93-a28a-b6f4c1d9e7e4",
-  "recordedAt": "2026-12-26T09:26:35.969Z"
+  "nonce": "6c0afba9-44ee-43bc-9c3c-625f2dcbb401",
+  "recordedAt": "2026-12-26T09:30:49.318Z"
 }
