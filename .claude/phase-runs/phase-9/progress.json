@@ -2,21 +2,21 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1297,
+  "sequence": 1298,
   "lock": {
     "id": "130ab93b2f18ab1f2b197e96e46d66fd035fe32b57210bdb3a0eebb4c19bdb4f",
     "started": "2026-12-26T06:13:20.031Z",
-    "heartbeat": "2026-12-26T16:38:23.510Z"
+    "heartbeat": "2026-12-26T16:42:45.542Z"
   },
   "base": "a6495dfd7da819d6c1111b7294f601475a7d0639",
-  "candidate": "d4f6be7fcc7fafe6ac20cd8a623c714a085c5dd4",
+  "candidate": "c1b0aeef1894cbd3765c7988446eac067db9b007",
   "files": [
     {
       "path": "denovo/apps/web/e2e/active-businesses.spec.ts",
       "mode": "100644",
-      "blob": "50578a3b452518e489c82525499c1016407609f0",
-      "bytes": 19864,
-      "sha256": "a8ec733a8c5a5be064f81a1596bedc25311dcdaf70537a5971d0db345aa7b80b"
+      "blob": "405f2a25c239098b3a4c9c2e6b9dbc3c0d971132",
+      "bytes": 24594,
+      "sha256": "5207079fe68dc0c5f6373fab0f4eb5438a018d97d5e4aa1a1653257d35bff375"
     },
     {
       "path": "denovo/apps/web/e2e/add-ons.spec.ts",
@@ -35,9 +35,9 @@
     {
       "path": "denovo/apps/web/e2e/businesses.spec.ts",
       "mode": "100644",
-      "blob": "f309e74f034de4e367f555c6f8cc8d2f88cc5978",
-      "bytes": 22299,
-      "sha256": "3a818bc758691c466d12c619fef90774fa584f5bae95101f46fa920bef1363f2"
+      "blob": "a1ec1e910357a9c9b2cb990ab8870c66560dddc7",
+      "bytes": 22423,
+      "sha256": "a56537218d4cad45602ca813c826c3e1fbd9a31a410ca6ac8ad0ef6418af6b72"
     },
     {
       "path": "denovo/apps/web/e2e/game.spec.ts",
@@ -549,6 +549,13 @@
       "blob": "f9af6da49531fd3841f83eb8f52072e3e4473a15",
       "bytes": 17123,
       "sha256": "14bf22d2985f1f36883817b29447c739ae70995dbf29cccf2f9f03a7fb76af18"
+    },
+    {
+      "path": "denovo/apps/web/test/restart-words.test.tsx",
+      "mode": "100644",
+      "blob": "ca186b7a017cd651bc15c6a1697efa7d58f3f745",
+      "bytes": 9710,
+      "sha256": "e575a34f4617a6c8ad636d5ad86a2bd81db892756060e6370bb9e22dd4b3887b"
     },
     {
       "path": "denovo/apps/web/test/signed.test.ts",
@@ -1183,9 +1190,9 @@
     {
       "path": "denovo/packages/sim/test/desk-terms.test.ts",
       "mode": "100644",
-      "blob": "e5ee0dd0ddd17b60ff91e646a2f36007a571d54d",
-      "bytes": 15489,
-      "sha256": "8d935a2d3060a3ee163c3e2294436b7c85106a47fbbbb10b26fd1b9a77345a0c"
+      "blob": "5e99e54179c5bc1d51ba876529770b2715c292df",
+      "bytes": 15523,
+      "sha256": "fff7e7e9bc95855c3a6041f824083e3ff5ab0bcfb03c9723e5ea5f70d781a67a"
     },
     {
       "path": "denovo/packages/sim/test/insurer-outlook.test.ts",
@@ -1211,9 +1218,9 @@
     {
       "path": "denovo/packages/sim/test/launch-terms-form.test.ts",
       "mode": "100644",
-      "blob": "e571a38f56d9006fdef21a1044929ce30161e7ba",
-      "bytes": 19668,
-      "sha256": "5ec31f73cf32fcc040f1e02530f936837afffc1c9f6498d94c2a774d55fb53be"
+      "blob": "ffe072ac2ca2842b96281bd22979e39e297c43db",
+      "bytes": 19729,
+      "sha256": "5cca1fe0b53ed25f89a35a660a3a04f93a3bb79c3a23dd521e92ebb8f982dc43"
     },
     {
       "path": "denovo/packages/sim/test/line-catalog.test.ts",
@@ -1246,9 +1253,9 @@
     {
       "path": "denovo/packages/sim/test/restart.test.ts",
       "mode": "100644",
-      "blob": "2c98c6842f5d8793e79923360c3329d9385e1c21",
-      "bytes": 8762,
-      "sha256": "7a62d98913b85a5995b83ca0b7bf75571211c3b190b673a4f0c577467d26f84c"
+      "blob": "3639413dc0bf9638ef599c641708940155f6314f",
+      "bytes": 9353,
+      "sha256": "5ca384787aff6a50761490d5c3c62ba3140a886f1fc220e7d8d94850231e4fc4"
     },
     {
       "path": "denovo/packages/sim/test/terms-in-force.test.ts",
@@ -8578,7 +8585,8 @@
       "26 December 2026, coordinator: in run 51970559319 the test mended before passed and another failed (launch, starts a business by its steps): the button to the next step is switched off while the terms of a way just chosen are drawn up, and a press then is lost. A fault of the screen: at the first step the button now stays on, since the next step says that the terms are being drawn up. Every browser test is then run twice on GitHub, to find any other that hangs on the pace of the machine.",
       "26 December 2026, coordinator, default within the owner's rule on the launch form (9): the yearly fee and the interest margin of the bank's own cards are held at the usual at the launch, since customers hardly answer to them. The weak answer of customers is a rule of the game, for Phase 12; part E2 keeps to the same rule on a running desk or says why not.",
       "26 December 2026, the owner asked whether the way to the first commit can be made more efficient without impact on quality. The coordinator overlaps what does not depend on one another and drops no check: once correction round 1 is in, speed is measured first on the idle machine; then both rechecks, the fresh last word and the whole chain run at once on the same version, and part E10 is begun in a copy of its own; the records are written meanwhile. Whatever a recheck still changes is seen again by whoever it concerns, and the chain runs again on the final version.",
-      "26 December 2026, the owner asked whether the machine is stretched too thinly. Measured: yes, in processors (about ten runnable processes on four cores, some 60% of the time waiting), not in memory or disk. Two of the three builders are held to one process, the third to two; long measuring goes to GitHub's machines. While the rechecks run no builder works here: E10 is built in the first of the two extra sessions the owner allowed for part E, on its own machine, once the corrections are in."
+      "26 December 2026, the owner asked whether the machine is stretched too thinly. Measured: yes, in processors (about ten runnable processes on four cores, some 60% of the time waiting), not in memory or disk. Two of the three builders are held to one process, the third to two; long measuring goes to GitHub's machines. While the rechecks run no builder works here: E10 is built in the first of the two extra sessions the owner allowed for part E, on its own machine, once the corrections are in.",
+      "26 December 2026, the owner: \"proceed as recommended\", to the coordinator's plan for the machine: the first extra session for part E begins with E10, the family that tests the frame, once the corrections are in and before the first commit, on its own machine and its own temporary branch."
     ],
     "assumptions": [],
     "reviewFindings": [
@@ -8604,8 +8612,8 @@
     "ciCheck": null,
     "nextAction": "Correction round 1 in the main tree by three builders (one, one and two processes). Then: join, suite with CHAIN=yes; W13 and the timed game on the idle machine; then both rechecks and a fresh last reviewer here; E10 in the first extra session on its own temporary branch; records; commit"
   },
-  "parent": "56c258c1353a3d38ddba2c406a9031c0ac01a8e1",
+  "parent": "495d5130085f1358c905c6ead9b925048e1b436c",
   "event": "save",
-  "nonce": "ce88ce31-f3d5-4dbb-84e6-7e8efe23656f",
-  "recordedAt": "2026-12-26T16:38:23.510Z"
+  "nonce": "03ac65fd-9dea-4f58-999b-ebafb13f38c4",
+  "recordedAt": "2026-12-26T16:42:45.542Z"
 }

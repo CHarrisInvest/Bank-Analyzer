@@ -1,4 +1,4 @@
-import { ENFORCEMENT_ACTIONS, renewAgreement } from '@denovo/config';
+import { bankConfig, ENFORCEMENT_ACTIONS, renewAgreement } from '@denovo/config';
 import { describe, expect, it } from 'vitest';
 import type { DecisionPatch, Engine, GameState, Stand } from '../src/index';
 import { asksRestart } from '../src/businesses/lifecycle';
@@ -71,6 +71,16 @@ describe('a business that is stopped', () => {
     const { s, engine } = await need(DESKS['syndications'])();
     expect(need(engine.businesses(s).cases[0]).standing.restart).toBeNull();
   });
+});
+
+it('an approved business waits for its first payment past any date an approval had before it (finding B4)', () => {
+  const { engine } = bench, s = bench.opening(), [id = 0] = bench.authorize(s, lineOf('swapOffice'));
+  bench.form(s, id);
+  bench.play(s, bankConfig.governance.expires + 2);
+  expect(bench.caseOf(s, id).status).toBe('effective');
+  expect(need(engine.openingMoney(s, id)).next).toMatchObject({ action: 'commit', signed: false, why: null });
+  bench.open(s, id);
+  expect(engine.businesses(s).cases.find((one) => one.id === id)?.standing.opened).toBe(true);
 });
 
 describe('a line stopped as its agreement ran out', () => {

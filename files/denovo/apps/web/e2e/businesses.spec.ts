@@ -112,7 +112,8 @@ test('tells what an open line must reach to cover its costs, below the size it i
   await expect(detail).toContainText('which is less. It may still go ahead: the advice locks nothing.');
   // Four ways, a cost for each, and what each must reach: some lines of credit with a partner and as a desk of its own, and nothing told of a purchase.
   await expect(detail.getByRole('row', { name: /^To set it up \$25,000 \$50,000 \$150,000 \$3,200,000$/ })).toBeVisible();
-  await expect(detail.getByRole('row', { name: /^Opens in (\d months [A-Z][a-z]+ 20\d\d ){3}It does not close$/ })).toBeVisible();
+  await expect(detail.getByRole('row', { name: /^Approved in (\d+ months [A-Z][a-z]+ 20\d\d ?){4}$/ })).toBeVisible();
+  await expect(detail.getByRole('row', { name: /^At work from (\d+ months [A-Z][a-z]+ 20\d\d ){3}It does not close$/ })).toBeVisible();
   await expect(detail.getByRole('row', { name: 'Its size, in businesses with a line of credit, and dollars of lines' })).toBeVisible();
   await expect(detail.getByRole('row', { name: /^Covers its costs at (\d+ \$[\d.]+M ){3}No seller yet$/ })).toBeVisible();
   // A line that cannot pay with the team proposed says so.

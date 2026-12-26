@@ -121,7 +121,8 @@ test('starts a stopped business again once what stopped it is mended, and says w
   const game = await openBusinesses(page, 'suspended');
   await goToBusiness(page, game, 'settlement');
   await expect(orders(page).getByRole('button', { name: 'Start it again' })).toHaveCount(0);
-  await expect(orders(page).getByRole('row', { name: /^Start it again/ })).toContainText('What stopped it still stands, or would stop it again at once.');
+  await expect(orders(page).getByRole('row', { name: /^Start it again/ })).toContainText('Its work goes without the review it must have.');
+  await expect(page.getByRole('region', { name: 'Can it do business' })).not.toContainText('What stopped it is cleared.');
   // What stopped it was a mode that goes without a review: a department head has one made.
   await expect(page.getByRole('region', { name: 'Who decides on it' })).toContainText('Manual.');
   await page.getByRole('link', { name: 'Change it in the list of the bank’s businesses' }).press('Enter');
@@ -146,6 +147,70 @@ test('starts a stopped business again once what stopped it is mended, and says w
   await expect(page.getByRole('region', { name: 'Where it stands' })).toContainText('Open');
 });
 
+test('starts a line again that its agreement stopped, by the way its own page gives', async ({ page }) => {
+  test.setTimeout(90_000);
+  const game = await openBusinesses(page, 'ended');
+  await goToBusiness(page, game, 'syndications');
+  await expect(page.getByRole('heading', { level: 2, name: nameOf('syndications'), exact: true })).toBeFocused();
+  const answers = page.getByRole('region', { name: 'Can it do business' });
+  await expect(answers).toContainText('Its agreement has run out.');
+  await expect(answers).not.toContainText('What stopped it is cleared.');
+  await expect(orders(page).getByRole('button', { name: 'Start it again' })).toHaveCount(0);
+  await plain(page);
+  // To the agreement itself, and its renewal, by the keyboard.
+  await answers.getByRole('link', { name: /^Go to/ }).first().press('Enter');
+  const renew = page.getByRole('button', { name: /^Renew the agreement in / });
+  await renew.press('Enter');
+  await expect(page.getByText(/^Signed for .*: its renewal\./)).toBeFocused();
+  // Signed, it is waited for, and the page says so.
+  await goToBusiness(page, game, 'syndications');
+  await expect(answers).toContainText('Its agreement has run out, and its renewal is signed. Start the business again once the month is played.');
+  await expect(orders(page).getByRole('button', { name: 'Start it again' })).toHaveCount(0);
+  await play(page, 1);
+  await goToBusiness(page, game, 'syndications');
+  await expect(answers).toContainText('What stopped it is cleared. It waits to be restarted.');
+  await orders(page).getByRole('button', { name: 'Start it again' }).press('Enter');
+  await orders(page).getByRole('button', { name: /^Order the restart in / }).press('Enter');
+  await expect(page.getByRole('region', { name: /^Signed for / })).toContainText('Start it again.');
+  await play(page, 1);
+  await expect(page.getByRole('region', { name: 'Where it stands' })).toContainText('Open');
+});
+
+test('says of a line refused who refused it and when it may be asked again, and of one closed for good that it is', async ({ page }) => {
+  const game = await openBusinesses(page, 'refused');
+  await goToBusiness(page, game, 'trust');
+  const became = page.getByRole('region', { name: 'What became of it' });
+  await expect(became).toContainText(/turned it down in [A-Z][a-z]+ 20\d\d\. Filing it cost \$[\d,]+, which does not come back\. It may be proposed again from [A-Z][a-z]+ 20\d\d, as a new proposal\./);
+  await plain(page);
+  const again = /from ([A-Z][a-z]+ 20\d\d)/.exec(await became.innerText())?.[1] ?? '';
+  await became.getByRole('link', { name: 'See its line in the catalog' }).press('Enter');
+  const detail = page.getByRole('region', { name: nameOf('trust'), exact: true });
+  await expect(detail).toContainText(`Closed to the bank until ${again}.`);
+  await expect(detail).not.toContainText('This must be mended first.');
+  await goToBusiness(page, game, 'treasury');
+  await expect(became).toContainText('The line is closed to the bank for good: it cannot be started again.');
+  await became.getByRole('link', { name: 'See its line in the catalog' }).press('Enter');
+  await expect(page.getByRole('region', { name: nameOf('treasury'), exact: true })).toContainText('Closed to the bank for good.');
+  // What works through it can never be there either, and nothing says to start it first.
+  await page.evaluate(() => { location.hash = '#/play/businesses/catalog?line=lockbox'; });
+  const service = page.getByRole('region', { name: nameOf('lockbox'), exact: true });
+  await expect(service).toContainText('which the bank has closed for good. It can never be started again.');
+  await expect(service).not.toContainText('Start that line first');
+  await plain(page);
+});
+
+test('tells that a line ends for good before its closing is signed, and what the month runs on beside what is set', async ({ page }) => {
+  const game = await openBusinesses(page, 'desks');
+  await goToBusiness(page, game, 'treasury');
+  await orders(page).getByRole('button', { name: 'Close it' }).press('Enter');
+  await expect(orders(page)).toContainText('The line is then closed to the bank for good, and every service that works through it with it: none of them can ever be started again.');
+  // Approved and never set up, this one would start again had it been at work: closed now, it is gone.
+  await goToBusiness(page, game, 'abl');
+  await orders(page).getByRole('button', { name: 'Close it' }).press('Enter');
+  await expect(orders(page)).toContainText('The line is then closed to the bank for good: it can never be started again.');
+  await plain(page);
+});
+
 test('withdraws a proposal before it opens, and closes a business with its words first', async ({ page }) => {
   const game = await openBusinesses(page, 'atWork');
   // One that is being set up may be withdrawn and not closed.
@@ -157,7 +222,7 @@ test('withdraws a proposal before it opens, and closes a business with its words
   await expect(page.getByRole('region', { name: /^Signed for / })).toContainText('Withdraw the proposal.');
   // One at work may be closed: what follows is told before it is signed.
   await goToBusiness(page, game, 'muniDealer');
-  await expect(orders(page).getByRole('row', { name: /^Withdraw the proposal/ })).toContainText('A business that has opened is closed instead.');
+  await expect(orders(page).getByRole('row', { name: /^Withdraw the proposal/ })).toContainText('A business that has been approved is closed instead, whether or not it is set up.');
   await orders(page).getByRole('button', { name: 'Close it' }).press('Enter');
   for (const text of ['It takes nobody new from the month it closes.', 'The bonds it still holds are sold off.', 'Its people stay while there is work left, and are paid for three months after.', 'Nothing is received for it.']) await expect(orders(page)).toContainText(text);
   await expect(orders(page).getByText(/the bank’s net income changes by/)).toBeVisible();

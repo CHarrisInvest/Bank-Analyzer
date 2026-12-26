@@ -99,7 +99,7 @@ describe('a business of every kind at work', () => {
     const copy = copyOf(engine, s);
     expect(engine.submitDecisions(copy, plan.patch)).toMatchObject({ ok: true });
     const told = engine.deskTerms(copy);
-    for (const { id, changes } of plan.lines) for (const { what, to } of changes) expect(what === 'mode' ? need(told.find((row) => row.id === id)).mode : need(told.find((row) => row.id === id)).set[what]).toBe(to);
+    for (const { id, changes } of plan.lines) for (const { what, to } of changes) expect(what === 'mode' ? need(told.find((row) => row.id === id)).mode : need(told.find((row) => row.id === id)).set[what]).toBe(to.set);
     // What is said to be in force is what the month then runs on.
     engine.advanceMonth(copy);
     for (const row of told) {
@@ -122,7 +122,7 @@ describe('one change made to several businesses', () => {
     const row = (id: number) => need(lines.find((one) => one.id === id));
     const half = Math.round(bankConfig.service.defaults.growth * 0.5);
     expect(row(ria)).toMatchObject({ cannot: [], pool: 'wealth' });
-    expect(row(ria).changes.map(({ what, to }) => [what, to])).toEqual(expect.arrayContaining([['pricing', 'premium'], ['growth', half], ['posture', 'generous']]));
+    expect(row(ria).changes.map(({ what, to }) => [what, to.set])).toEqual(expect.arrayContaining([['pricing', 'premium'], ['growth', half], ['posture', 'generous']]));
     expect(row(closings).changes.map((one) => one.what)).toContain('pricing');
     expect(row(closings).cannot.map((one) => one.what)).toEqual(['growth', 'posture']);
     expect(row(swaps).cannot.map((one) => one.what)).toEqual(['pricing', 'growth', 'posture']);
@@ -132,7 +132,7 @@ describe('one change made to several businesses', () => {
     expect(termsOf(engine, s, ria).service?.policy).toMatchObject({ mode: 'policy', pricing: 'premium', growth: half, posture: 'generous' });
     expect(termsOf(engine, s, closings)).toMatchObject({ set: { pricing: 'premium' }, takes: { pricing: 'An order of its own is signed this month, and it takes one a month. Change its terms next month.' } });
     // Asked again, nothing is left to change.
-    expect(engine.changeTerms(s, [ria], { pricing: 'premium' })).toEqual({ patch: null, lines: [{ id: ria, line: 'ria', pool: 'wealth', changes: [], cannot: [] }] });
+    expect(engine.changeTerms(s, [ria], { pricing: 'premium' })).toEqual({ patch: null, lines: [{ id: ria, line: 'ria', pool: 'wealth', mode: 'policy', changes: [], kept: [], cannot: [] }] });
     // An exact number of people is the hand's alone: it goes when a rule takes over.
     const desk = need(s.entityBooks?.services?.desks.find((one) => one.id === ria));
     b.sign(s, { service: { month: s.meta.monthIndex, lines: [{ id: ria, policy: { ...desk.policy, mode: 'manual', producers: 3 } }] } });

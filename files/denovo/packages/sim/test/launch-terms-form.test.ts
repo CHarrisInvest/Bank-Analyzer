@@ -153,8 +153,8 @@ describe('the form of a launch', () => {
     // It takes customers on once somebody runs it.
     b.sign(run, { modes: { staffing: 'policy' } });
     const carried = (drawn: BusinessTerms) => {
-      const { forecast, id } = b.engine.previewLaunch(run, { terms: drawn, capital }, { months: 36 }), rows = need(forecast).profitability.flat().filter((row) => row.line === 'ownCards');
-      return { net: rows.reduce((sum, row) => sum + row.net, 0), balance: rows.at(-1)?.balance ?? 0, customers: need(forecast).businesses.at(-1)?.find((one) => one.id === id)?.service?.stock ?? 0 };
+      const { forecast, id } = b.engine.previewLaunch(run, { terms: drawn, capital }, { months: 54 }), months = need(forecast).profitability.map((rows) => rows.filter((row) => row.line === 'ownCards'));
+      return { net: months.flat().reduce((sum, row) => sum + row.net, 0), balance: need(months.at(-1)).reduce((sum, row) => sum + row.balance, 0), customers: need(forecast).businesses.at(-1)?.find((one) => one.id === id)?.service?.stock ?? 0 };
     };
     const usual = carried(terms);
     expect(usual.customers).toBeGreaterThan(100);
