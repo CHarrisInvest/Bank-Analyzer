@@ -1,0 +1,20 @@
+run 51970559319	completed	failure
+plan=success:4s chain (e2e1)=failure:226s chain (e2e2)=success:330s chain (web-build)=success:28s chain (browser-list)=success:42s unit=skipped:-1s examples=skipped:-1s errors=skipped:-1s static=skipped:-1s play=skipped:-1s summary=failure:20s
+wall 367 s
+JOB plan success
+JOB static skipped
+JOB unit skipped
+JOB examples skipped
+JOB play skipped
+JOB errors skipped
+JOB chain failure
+RESULT FAIL
+CHAINLINE e2e1 Error: expect(locator).toBeFocused() failed
+CHAINLINE e2e1 1 failed
+CHAINLINE e2e1 67 passed (3.2m)
+CHAIN e2e1 FAIL exit 1 194 s, 0 marked: pnpm e2e --shard=1/2 --reporter=list,json
+CHAINLINE e2e2 68 passed (5.1m)
+CHAIN e2e2 ok exit 0 306 s, 0 marked: pnpm e2e --shard=2/2 --reporter=list,json
+CHAIN web-build ok exit 0 4 s, 0 marked: pnpm web:build
+CHAIN browser-list ok exit 0 11 s, 0 marked: pnpm --filter @denovo/web exec playwright test --list --reporter=json
+gh: HTTP 404
