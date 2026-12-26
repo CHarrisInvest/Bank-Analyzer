@@ -11,7 +11,7 @@ import { useVirtualizer } from '@tanstack/react-virtual';
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import { Button } from '../components/Button';
 import { cx } from '../components/cx';
-import { ArrowDownIcon, ArrowUpIcon, ColumnsIcon, CopyIcon, DownloadIcon, SearchIcon } from '../components/icons';
+import { ArrowDownIcon, ArrowUpIcon, CheckIcon, ColumnsIcon, CopyIcon, DownloadIcon, SearchIcon } from '../components/icons';
 import { Menu, MenuCheckboxItem, MenuItem, MenuLabel, MenuSeparator } from '../components/Menu';
 import { SegmentedControl } from '../components/SegmentedControl';
 import { TextField } from '../components/TextField';
@@ -82,6 +82,12 @@ export interface DataTableProps<T> {
   readonly selectedId?: string | null;
   /** Called when a row is clicked or Enter is pressed on it. */
   readonly onSelect?: (id: string, row: T) => void;
+  /**
+   * The rows chosen for one change made to all of them, by id. With `onChoose` a click on a row or Space chooses it or leaves
+   * it out, Ctrl+A chooses every row the filter shows, and `onSelect` is left to Enter.
+   */
+  readonly chosen?: ReadonlySet<string>;
+  readonly onChoose?: (ids: ReadonlySet<string>) => void;
   /** Label of the totals row, which appears when any column has a `total`. */
   readonly totalsLabel?: string;
   /** Hide the toolbar for small embedded tables. */
@@ -121,6 +127,8 @@ export function DataTable<T>({
   onViewChange,
   selectedId,
   onSelect,
+  chosen,
+  onChoose,
   totalsLabel = 'Total',
   toolbar = true,
   onDensityChange,
@@ -307,6 +315,15 @@ export function DataTable<T>({
       );
   };
 
+  const choose = (id: string) => {
+    if (!onChoose) return;
+    const next = new Set(chosen);
+    if (!next.delete(id)) next.add(id);
+    onChoose(next);
+  };
+  const chooseShown = () => onChoose?.(new Set([...(chosen ?? []), ...modelRows.map((row) => row.id)]));
+  const chosenHere = onChoose ? rows.reduce((sum, row) => sum + (chosen?.has(rowId(row)) ? 1 : 0), 0) : 0;
+
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const page = Math.max(1, Math.floor(((viewportRef.current?.clientHeight ?? 0) - headerHeight) / rowHeight) - 1);
     const mod = event.ctrlKey || event.metaKey;
@@ -344,10 +361,16 @@ export function DataTable<T>({
           if (column) toggleSort(column, event.shiftKey);
         } else {
           const row = modelRows[activeRow];
-          if (row) onSelect?.(row.id, row.original);
+          if (row && onChoose && (event.key === ' ' || !onSelect)) choose(row.id);
+          else if (row) onSelect?.(row.id, row.original);
         }
         break;
       }
+      case 'a':
+      case 'A':
+        if (!mod || !onChoose) return;
+        chooseShown();
+        break;
       case 'c':
       case 'C': {
         if (!mod || activeRow < 0 || window.getSelection()?.toString()) return;
@@ -409,7 +432,18 @@ export function DataTable<T>({
           />
           <span className={styles.count} role="status">
             {notice ?? (modelRows.length === rows.length ? `${formatNumber(rows.length)} ${rows.length === 1 ? 'row' : 'rows'}` : `${formatNumber(modelRows.length)} of ${formatNumber(rows.length)} rows`)}
+            {onChoose && notice === null ? `, ${formatNumber(chosenHere)} chosen` : null}
           </span>
+          {onChoose ? (
+            <span className={styles.choosing}>
+              <Button variant="quiet" onClick={chooseShown} disabled={modelRows.every((row) => chosen?.has(row.id))}>
+                Choose all shown
+              </Button>
+              <Button variant="quiet" onClick={() => onChoose(new Set())} disabled={chosenHere === 0}>
+                Choose none
+              </Button>
+            </span>
+          ) : null}
           <div className={styles.tools}>
             {onDensityChange ? (
               <SegmentedControl
@@ -457,7 +491,7 @@ export function DataTable<T>({
           </div>
         </div>
       ) : null}
-      <div ref={viewportRef} className={styles.viewport} role="grid" aria-label={label} aria-rowcount={modelRows.length + 1 + (totals ? 1 : 0)} aria-colcount={shown.length} onKeyDown={onKeyDown}>
+      <div ref={viewportRef} className={styles.viewport} role="grid" aria-label={label} aria-rowcount={modelRows.length + 1 + (totals ? 1 : 0)} aria-colcount={shown.length} {...(onChoose ? { 'aria-multiselectable': true } : {})} onKeyDown={onKeyDown}>
         <div className={styles.head} role="rowgroup">
           <div className={styles.row} role="row" aria-rowindex={1}>
             {shown.map((column, c) => {
@@ -498,16 +532,20 @@ export function DataTable<T>({
           {virtualItems.map((item) => {
             const row = modelRows[item.index];
             if (!row) return null;
-            const selected = selectedId !== undefined && selectedId !== null && row.id === selectedId;
+            const selected = onChoose ? (chosen?.has(row.id) ?? false) : selectedId !== undefined && selectedId !== null && row.id === selectedId;
             return (
               <div
                 key={row.id}
                 role="row"
                 aria-rowindex={item.index + 2}
-                aria-selected={onSelect ? selected : undefined}
-                className={cx(styles.row, onSelect && styles.selectable)}
+                aria-selected={onSelect || onChoose ? selected : undefined}
+                className={cx(styles.row, (onSelect || onChoose) && styles.selectable)}
                 style={{ transform: `translateY(${item.start - headerHeight}px)` }}
-                onClick={() => onSelect?.(row.id, row.original)}
+                onClick={(event) => {
+                  if (!onChoose) onSelect?.(row.id, row.original);
+                  // A link in the row leads where it leads.
+                  else if (!(event.target as HTMLElement).closest('a, button')) choose(row.id);
+                }}
               >
                 {shown.map((column, c) => {
                   const value = column.value(row.original);
@@ -524,6 +562,11 @@ export function DataTable<T>({
                       data-column={c}
                       onFocus={() => setActive({ row: item.index, column: c })}
                     >
+                      {c === 0 && onChoose ? (
+                        <span className={cx(styles.box, selected && styles.boxChosen)} aria-hidden="true">
+                          {selected ? <CheckIcon size={12} /> : null}
+                        </span>
+                      ) : null}
                       {column.render ? column.render(row.original) : <span className={styles.text}>{display(column, value)}</span>}
                     </div>
                   );

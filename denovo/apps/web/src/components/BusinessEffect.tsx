@@ -44,7 +44,9 @@ export function BusinessEffect({ impact, launch = null }: { readonly impact: Bus
               <div key={line.line}>
                 <dt>{lineName(line.line)}</dt>
                 <dd>{formatMoney(line.net)}</dd>
-                <dd className={styles.note}>{`${formatMoney(line.net - line.before, { signed: true })} against leaving things as they are`}</dd>
+                <dd className={styles.note}>
+                  <span className={styles.whole}>{formatMoney(line.net - line.before, { signed: true })}</span> against leaving things as they are
+                </dd>
                 {long ? <dd className={styles.note}>{line.years.map((net, year) => (
                       <Fragment key={year}>
                         {year > 0 ? ', ' : ''}

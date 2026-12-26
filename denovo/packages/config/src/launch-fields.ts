@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import raw from '../data/ui/launch-fields.json' with { type: 'json' };
-import { authority, businessCommandSchema, type BusinessTerms } from './authority';
+import { authority, businessCommandSchema, type BusinessCommand, type BusinessTerms } from './authority';
 import { bankConfig, type BankConfig } from './bank';
 import { figureAt } from './guidance';
 import { companyKey, companyName } from './launch-terms';
@@ -122,3 +122,15 @@ export function companiesLike(value: string): readonly { readonly value: string;
 
 /** Whether a launch may be signed on these terms at all, whatever the bank: the game's own schema. */
 export const termsHold = (terms: BusinessTerms): boolean => businessCommandSchema.safeParse({ action: 'launch', id: 1, month: 0, terms }).success;
+
+type Handover = Omit<Extract<BusinessCommand, { action: 'convert' }>, 'action' | 'month' | 'id'>;
+/** The part of these terms that is agreed anew where the bank hands a business of its own to an outside company: the rest of the agreement goes over as it stands. */
+export function handoverOf({ route, merchant, lease, wealth }: BusinessTerms): Handover {
+  if (route.mode !== 'partner') throw new RangeError('A business is handed to an outside company alone');
+  const { counterparty, bankShare, setupCents } = route;
+  return { counterparty, bankShare, setupCents, ...(merchant ? { merchant } : {}), ...(lease?.vendor ? { vendor: lease.vendor } : {}), ...(wealth ? { wealth } : {}) };
+}
+/** The fields of that part. */
+export const handoverFields = (terms: BusinessTerms): readonly LaunchField[] => fieldsOf(terms).filter(({ path: at }) => /^(route|merchant|wealth|lease\.vendor)\./.test(at));
+/** Whether a business may be handed over on these terms at all, whatever the bank: the game's own schema. */
+export const handoverHolds = (terms: BusinessTerms): boolean => businessCommandSchema.safeParse({ action: 'convert', id: 1, month: 0, ...handoverOf(terms) }).success;

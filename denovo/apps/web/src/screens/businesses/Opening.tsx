@@ -2,9 +2,10 @@
 import { bankConfig, guidanceConfig } from '@denovo/config';
 import type { MonthRef, OpeningMoney } from '@denovo/sim';
 import { Button, Panel } from '@denovo/ui';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { stopOf } from '../../business-words';
 import { BusinessEffect } from '../../components/BusinessEffect';
+import { NumberField } from '../../components/NumberField';
 import { monthNameAt } from '../../figures';
 import { monthName } from '../../labels';
 import { useGame } from '../../state/game';
@@ -14,6 +15,8 @@ import { useView } from '../../state/use-view';
 import table from '../decision-table.module.css';
 import { payerOf } from './launch-words';
 import { Stops } from './LineDetail';
+import { SignOrder, TopicWords } from './Orders';
+import styles from './Businesses.module.css';
 import { dollars, type Business } from './words';
 
 const renewal = guidanceConfig.controls['businessRenew'];
@@ -64,7 +67,7 @@ export function Renewal({ business, now }: { readonly business: Business; readon
 }
 
 /** Each payment that opens it, what it comes to and from when it can be signed. Pure, so that its words are tested on businesses of every kind. */
-export function OpeningOrders({ money, business, now }: { readonly money: OpeningMoney; readonly business: Pick<Business, 'terms'>; readonly now: MonthRef }) {
+export function OpeningOrders({ money, business, now, children }: { readonly money: OpeningMoney; readonly business: Pick<Business, 'terms'>; readonly now: MonthRef; /** What signs the payment that comes next. */ readonly children?: ReactNode }) {
   const { company, least, proposed, setup, from, next } = money, payer = payerOf(business.terms.line), forming = next.action === 'capitalize';
   const early = now.period < from;
   return (
@@ -101,14 +104,54 @@ export function OpeningOrders({ money, business, now }: { readonly money: Openin
       </table>
       {next.why && !early ? (
         <div className={table.noteBlock}>
-          <p className={table.outside}>{`${forming ? 'The first capital' : 'The payment'} would be refused in ${monthName(now)}.`}</p>
+          <p className={table.outside}>{`${!forming ? 'The payment' : children ? `A first capital of ${dollars(proposed)}` : 'The first capital'} would be refused in ${monthName(now)}.`}</p>
           <Stops stops={[stopOf(next.why)]} />
         </div>
       ) : null}
+      {children}
     </Panel>
+  );
+}
+
+/** Signs the payment that comes next: the first capital, which the player sets, or the cost of setting it up, exactly as it was signed. */
+function Pay({ money, business, now }: { readonly money: OpeningMoney; readonly business: Business; readonly now: MonthRef }) {
+  const { least, proposed, next } = money, forming = next.action === 'capitalize';
+  const [typed, setTyped] = useState((proposed / 100).toLocaleString('en-US'));
+  const [signed, setSigned] = useState<{ readonly period: number; readonly text: string } | null>(null);
+  const said = useRef<HTMLParagraphElement>(null);
+  const done = signed?.period === now.period ? signed.text : null;
+  const open = !next.signed && now.period >= money.from;
+  const figure = Number(typed.replace(/[\s,$]/g, '')), holds = typed.trim() !== '' && Number.isFinite(figure) && figure * 100 >= least && figure <= 1e12;
+  const amount = forming ? Math.round(figure * 100) : next.amount;
+  if (!open && done === null) return null;
+  return (
+    <div className={table.noteBlock}>
+      <p ref={said} tabIndex={-1} role="status" className={done === null ? 'sr-only' : undefined}>
+        {done}
+      </p>
+      {open ? (
+        <section className={styles.block} aria-label={forming ? 'Pay in its first capital' : 'Pay to set it up'}>
+          <TopicWords topic={forming ? 'businessCapital' : 'businessCommit'} />
+          {forming ? <NumberField label="First capital" prefix="$" value={typed} onChange={setTyped} hint={`At least ${dollars(least)}.`} error={holds ? undefined : `Enter ${dollars(least)} or more.`} /> : null}
+          <SignOrder
+            order={!forming || holds ? { entityOrders: [{ action: next.action, id: business.id, amount }] } : null}
+            sign={forming ? 'Pay in the first capital' : `Pay ${dollars(next.amount)} to set it up`}
+            onSigned={() => {
+              setSigned({ period: now.period, text: `Signed for ${monthName(now)}. It is paid as the month is played.` });
+              // The button that signed it is gone with its order: what says so takes the focus.
+              requestAnimationFrame(() => said.current?.focus());
+            }}
+          />
+        </section>
+      ) : null}
+    </div>
   );
 }
 export function Opening({ business, now }: { readonly business: Business; readonly now: MonthRef }) {
   const money = useView((engine) => engine.openingMoney(business.id), [business.id]);
-  return money ? <OpeningOrders money={money} business={business} now={now} /> : null;
+  return money ? (
+    <OpeningOrders money={money} business={business} now={now}>
+      <Pay key={money.next.action} money={money} business={business} now={now} />
+    </OpeningOrders>
+  ) : null;
 }

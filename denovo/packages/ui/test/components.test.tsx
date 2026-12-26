@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -183,6 +183,44 @@ describe('DataTable', () => {
     render(<DataTable rows={many} columns={COLUMNS} rowId={(r) => r.id} label="Many" />);
     expect(screen.getByRole('grid').getAttribute('aria-rowcount')).toBe('50002');
     expect(screen.getAllByRole('row').length).toBeLessThan(60);
+  });
+
+  it('chooses several rows by click, Space, Ctrl+A and its buttons, and leaves Enter and links to open one', async () => {
+    const user = userEvent.setup();
+    const opened: string[] = [];
+    let last: ReadonlySet<string> = new Set();
+    const columns: readonly DataColumn<Row>[] = [{ id: 'name', header: 'Bank', value: (r) => r.name, render: (r) => <a href={`#${r.id}`}>{r.name}</a> }, ...COLUMNS.slice(1)];
+    function Choosing() {
+      const [chosen, setChosen] = useState<ReadonlySet<string>>(new Set());
+      last = chosen;
+      return <DataTable rows={ROWS} columns={columns} rowId={(r) => r.id} label="Banks" chosen={chosen} onChoose={setChosen} onSelect={(id) => opened.push(id)} />;
+    }
+    render(<Choosing />);
+    const grid = screen.getByRole('grid', { name: 'Banks' }), rows = () => screen.getAllByRole('row').slice(1, 1 + ROWS.length);
+    expect(grid.getAttribute('aria-multiselectable')).toBe('true');
+    expect(rows().map((row) => row.getAttribute('aria-selected'))).toEqual(ROWS.map(() => 'false'));
+    await user.click(within(rows()[1] as HTMLElement).getAllByRole('gridcell')[0] as HTMLElement);
+    expect([...last]).toEqual([ROWS[1]?.id]);
+    expect(rows()[1]?.getAttribute('aria-selected')).toBe('true');
+    expect(screen.getByRole('status').textContent).toBe(`${ROWS.length} rows, 1 chosen`);
+    // A link leads where it leads, and Enter opens the row: neither changes what is chosen.
+    await user.click(within(rows()[0] as HTMLElement).getByRole('link'));
+    expect(last.size).toBe(1);
+    act(() => (within(rows()[2] as HTMLElement).getAllByRole('gridcell')[0] as HTMLElement).focus());
+    await user.keyboard('{Enter}');
+    expect(opened).toEqual([ROWS[2]?.id]);
+    await user.keyboard(' ');
+    expect(last.size).toBe(2);
+    await user.keyboard(' ');
+    expect(last.size).toBe(1);
+    await user.keyboard('{Control>}a{/Control}');
+    expect(last.size).toBe(ROWS.length);
+    await user.click(screen.getByRole('button', { name: 'Choose none' }));
+    expect(last.size).toBe(0);
+    // Only what the filter shows is chosen, beside what was chosen before.
+    await user.type(screen.getByRole('searchbox'), 'juniper');
+    await user.click(screen.getByRole('button', { name: 'Choose all shown' }));
+    expect(last.size).toBe(1);
   });
 
   it('says so when there is nothing to show', () => {
