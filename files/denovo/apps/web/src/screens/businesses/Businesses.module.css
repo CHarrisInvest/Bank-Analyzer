@@ -593,3 +593,9 @@
   padding-right: 0;
   padding-left: 0;
 }
+
+/* Muted ink falls below 4.5:1 on the selection wash in the light theme. */
+.partners .asked .what,
+.partners .asked .unstated {
+  color: var(--ink);
+}

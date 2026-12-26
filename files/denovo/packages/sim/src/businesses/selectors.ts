@@ -1,4 +1,5 @@
 import { interrupted } from '../shocks/interrupted';
+import {monthChanges} from '../game/kept';
 import {inventory as swapInventory,registration} from './swap-book';
 import {volumes} from './swaps';
 import {bankerStanding,bookOf,engagementsOf,offersOf,team,capitalOf,type Desk as UnderwritingDesk} from './capital-markets';
@@ -713,7 +714,7 @@ export function businessView(
       };
     }),
     events: book.events,
-    digest: state.changes.filter((e) => e.control.startsWith('business.')),
+    digest: monthChanges(state).filter((e) => e.control.startsWith('business.')),
   });
 }
 

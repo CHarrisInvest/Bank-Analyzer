@@ -70,7 +70,8 @@ test('renews a partner’s agreement by the keyboard, takes the renewal back, an
   await processor.getByRole('button', { name: /^Renew the agreement in / }).press('Enter');
   await expect(agreements(page).getByRole('row', { name: /^Merchant processor 1/ })).toContainText('May 2034');
   await play(page);
-  await expect(agreements(page).getByRole('row', { name: /^Merchant processor 1/ })).toContainText('May 2034 In force');
+  await expect(agreements(page).getByRole('row', { name: /^Merchant processor 1/ })).toContainText('In force');
+  await expect(agreements(page).getByRole('row', { name: /^Merchant processor 1/ })).toContainText('May 2034');
   await expect(processor.getByRole('button', { name: /^Renew the agreement in / })).toBeVisible();
 
   // One that no order can make longer says what happens instead, and offers none.
@@ -124,6 +125,7 @@ test('names a company that is down, until when, what stopped for it, and what mu
   await agreements(page).getByRole('button', { name: 'Clearing firm 1', exact: true }).press('Enter');
   const firm = detail(page, 'Clearing firm 1');
   await expect(firm).toContainText('when another takes over its agreement on the same terms.');
+  await expect(firm).toContainText('The business is stopped until you then start it again.');
   await expect(firm).toContainText(partnershipsUi.restarts.asks);
   await expect(firm).toContainText(`About ${bankConfig.shocks.suppliers.annual * 100}% of such companies fail in a year.`);
   await plain(page);

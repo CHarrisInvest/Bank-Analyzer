@@ -3,9 +3,9 @@ import { businessesUi } from '@denovo/config';
 import type { MonthRef } from '@denovo/sim';
 import { Figure, Figures, Panel, cx } from '@denovo/ui';
 import { useParams } from '@tanstack/react-router';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { NOTED } from '../../components/noted';
-import { SignedOrders } from '../../components/SignedOrders';
+import { SignedOrders, Withdrawn } from '../../components/SignedOrders';
 import { monthNameAt } from '../../figures';
 import { useGame } from '../../state/game';
 import { useAsk } from '../../state/use-ask';
@@ -160,7 +160,14 @@ export function Head({ view, business, now }: Props) {
   );
 }
 
-function Page(props: Props) {
+/** What was withdrawn on a business's page, and the desk that goes on where it was to be handed over. */
+interface Told {
+  readonly id: string;
+  readonly text: string;
+  readonly desk: number | null;
+}
+
+function Page({ onWithdrawn, ...props }: Props & { readonly onWithdrawn: NonNullable<Parameters<typeof SignedOrders>[0]['onWithdrawn']> }) {
   const { business } = props;
   const name = lineName(business.terms.line);
   const bank = useGame((s) => s.shell?.bankName);
@@ -179,7 +186,7 @@ function Page(props: Props) {
           <BusinessOrders key={business.id} view={props.view} business={business} />
         </div>
         <div className={styles.column}>
-          <SignedOrders business={business.id} />
+          <SignedOrders business={business.id} onWithdrawn={onWithdrawn} />
           <Renewal business={business} now={props.now} />
           <Opening business={business} now={props.now} />
           <Waits {...props} />
@@ -204,12 +211,32 @@ export function BusinessPage() {
   const view = useView((engine) => engine.businesses(), []);
   const now = useGame((s) => s.shell)?.month;
   const business = view?.cases.find((c) => String(c.id) === id);
+  const [told, setTold] = useState<Told | null>(null);
+  const gone = view && !business;
+  const bank = useGame((s) => s.shell?.bankName);
+  // A proposal withdrawn here takes its page with it: the browser's tab names it no longer.
+  useEffect(() => {
+    if (gone && bank) document.title = `Active businesses, Businesses – ${bank} – De Novo`;
+  }, [gone, bank]);
   return (
     <div className={styles.page}>
       {!view || !now ? (
         <p role="status">Reading the business.</p>
       ) : business ? (
-        <Page view={view} business={business} now={now} />
+        <Page view={view} business={business} now={now} onWithdrawn={(text, order) => setTold({ id, text, desk: order.patch.business?.action === 'convert' ? order.patch.business.id : null })} />
+      ) : told?.id === id ? (
+        <Withdrawn text={told.text}>
+          <p>
+            {told.desk !== null ? (
+              <a className={styles.link} href={pageLink(told.desk)}>
+                Go to the desk that goes on
+              </a>
+            ) : null}{' '}
+            <a className={styles.link} href={`#${activePath}`}>
+              Go to the bank’s businesses
+            </a>
+          </p>
+        </Withdrawn>
       ) : (
         <Panel title="No such business">
           <p className={table.muted}>

@@ -36,7 +36,7 @@ export function standsShort(row: AgreementRow, now: MonthRef): string {
 /** The same in full. */
 export function standsText(row: AgreementRow, now: MonthRef): string {
   const { back, failed, stage, line, until } = row;
-  if (back !== null) return `The company is down until ${monthNameAt(now, back)}, when another takes over its agreement on the same terms.`;
+  if (back !== null) return `The company is down until ${monthNameAt(now, back)}, when another takes over its agreement on the same terms.${stage === 'stopped' && row.restarts ? ' The business is stopped until you then start it again.' : ''}`;
   if (failed) return 'The company has failed. Nobody takes its place under this agreement.';
   if (row.kind !== 'program' && until !== null && until <= now.period && stage !== 'ending') return `It ran out in ${monthNameAt(now, until)}.`;
   const name = line === null ? '' : lineName(line);
