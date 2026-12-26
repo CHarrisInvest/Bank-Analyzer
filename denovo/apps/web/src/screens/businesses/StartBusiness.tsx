@@ -434,7 +434,8 @@ function Launching({ view, profile, line, now, kept, keep, onSigned }: LaunchPro
           </p>
           {at > 0 ? <Button onClick={() => go(at - 1)}>Back</Button> : null}
           {at < last ? (
-            <Button variant="primary" disabled={at >= bound || !draft} onClick={() => go(at + 1)}>
+            // The terms of a way just chosen may still be drawn up: the next step says so, and no press is lost.
+            <Button variant="primary" disabled={at >= bound || (at > 0 && !draft)} onClick={() => go(at + 1)}>
               {`Next: ${STEPS[at + 1]?.label.toLowerCase() ?? ''}`}
             </Button>
           ) : (
