@@ -10,6 +10,7 @@ import { MONTHS_PER_YEAR } from '../core/time';
 import type { GameState } from '../game/state';
 import { bankerStanding, bookOf, capitalOf, engagementsOf, handedTo, offersOf, payrollOf, taken, team, type Close, type Desk } from './capital-markets';
 import { allotment, demand, executionOf, feeOf, held, marketYield, permits, type Kind } from './capital-markets-book';
+import { agreementOf } from './restart';
 import { closing, figures, isBanking, placeable } from './investment-bank';
 
 export interface UnderwritingOffer {
@@ -91,6 +92,8 @@ export interface UnderwritingView {
   readonly policy: UnderwriterPolicy;
   /** The same once each mode decides (26 §1: no reset). */
   readonly handed: Readonly<Record<ControlMode, UnderwriterPolicy>>;
+  /** How busy clients were as they asked for the coming month, against an ordinary one; null before its first close. */
+  readonly market: number | null;
   readonly offers: readonly UnderwritingOffer[];
   readonly holdings: readonly UnderwritingHolding[];
   readonly sales: readonly UnderwritingSale[];
@@ -99,6 +102,8 @@ export interface UnderwritingView {
   readonly netCapital: { readonly equity: number; readonly haircut: number; readonly required: number; readonly excess: number } | null;
   readonly team: { readonly directors: number; readonly associates: number; readonly analysts: number };
   readonly expires: number;
+  /** The row of Partnerships its clearing agreement is renewed in. */
+  readonly agreement: string | null;
   /** The month its people start, where they have not. */
   readonly joins: number | null;
   /** The oldest first: as many as two years. */
@@ -127,8 +132,9 @@ export function underwritingDetail(c: Catalog, s: GameState, b: BusinessCase): U
   const ages = c.config.investmentBank.distribution, age = (x: Security) => (x === 'corporate' ? ages.bonds.age : x === 'equity' ? ages.shares.age : c.config.capitalMarkets.distribution.age);
   const mode = (to: ControlMode) => handedTo(c, s, d, to);
   return {
-    family: 'underwriting', id: b.id, line, banking: isBanking(line), partner, winding: d.exit !== undefined || b.status === 'runoff', closed: d.completed === undefined ? taken(s, d) : 'It has wound down, and takes no more orders.', stopped: b.status === 'suspended',
+    family: 'underwriting', id: b.id, line, banking: isBanking(line), partner, winding: d.exit !== undefined || b.status === 'runoff', closed: d.completed !== undefined ? 'It has wound down, and takes no more orders.' : d.exit !== undefined ? 'It is winding down: it sells all it holds, and takes no other order.' : taken(s, d), stopped: b.status === 'suspended',
     policy: { ...d.policy }, handed: { manual: mode('manual'), policy: mode('policy'), delegated: mode('delegated') },
+    market: last?.busy ?? null,
     offers: !last ? [] : offersOf(d).map((x) => {
       const part = allotment(c, x, share), firm = x.kind === 'underwriting', fee = feeOf(c, x, part, partner), r = last.rates, index = r.equity ?? 1, allowed = permits(c, line, x.kind, x.security, well);
       // An issue is priced off the market it is signed in: nothing has moved against it yet. One the line may not sell has no price here.
@@ -143,7 +149,7 @@ export function underwritingDetail(c: Catalog, s: GameState, b: BusinessCase): U
     holdings: book.map((x) => ({ issuer: x.issuer, security: x.security, par: x.par, value: x.value, coupon: x.index === undefined ? x.coupon : null, opened: x.opened, gone: x.index === undefined ? Math.min(x.opened + age(x.security), x.due) : x.opened + age(x.security) })),
     sales: engagementsOf(d).map((x) => ({ issuer: x.issuer, price: x.par, fee: feeOf(c, { kind: 'advice', security: 'company', spread: x.spread }, x.par, partner), due: x.due, chance: last ? closing(c, last.rates, x.index) : 0 })),
     limits: { capital, issue: Math.floor(capital * issue), total: Math.floor(capital * total), held: held(book), company },
-    netCapital: bankerStanding(c, s, b), team: { directors, associates, analysts }, expires: d.pending?.renew?.expires ?? d.expires, joins: d.seats || d.exit !== undefined ? null : (d.hire ?? null),
+    netCapital: bankerStanding(c, s, b), team: { directors, associates, analysts }, expires: d.expires, agreement: agreementOf(b), joins: d.seats || d.exit !== undefined ? null : (d.hire ?? null),
     months: d.history.slice(-KEPT).map((h, i, rows) => monthOf(h, rows[i - 1] ?? (i === 0 ? d.history[d.history.length - rows.length - 1] : undefined))),
   };
 }

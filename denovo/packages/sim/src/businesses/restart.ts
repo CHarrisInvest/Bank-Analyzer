@@ -43,6 +43,11 @@ export interface Restart {
 const RENEWED: readonly (readonly [keyof BusinessCase['terms'], AgreementKind])[] = [
   ['merchant', 'merchantProcessor'], ['syndication', 'panel'], ['underwriter', 'clearing'], ['swap', 'swapDealer'], ['arranger', 'poolCompanies'], ['community', 'communitySource'],
 ];
+/** That row, by its key; null for a line whose agreement no order renews. */
+export function agreementOf({ id, terms }: Pick<BusinessCase, 'id' | 'terms'>): string | null {
+  const by = RENEWED.find(([key]) => terms[key]);
+  return by ? `b${String(id)}.${by[1]}` : null;
+}
 /** The bars that say what is told here with its month and its remedy. */
 const TOLD = new Set([
   'Processor unavailable or statement unresolved', 'NDFI agreement expired', 'ABL agreement expired', 'Warehouse agreement expired', 'respondent agreement expired', 'processor expired', 'issuer contract expired',
@@ -56,7 +61,7 @@ function standsOf(c: Catalog, regional: RegionalModel | null, s: GameState, b: B
   const statement = service?.history.at(-1)?.merchant?.carry;
 
   // What it rests on, and whether that can be made longer.
-  const by = RENEWED.find(([key]) => t[key]), agreement = by ? `b${String(id)}.${by[1]}` : null;
+  const agreement = agreementOf(b);
   const ends = t.merchant ? (statement?.expires ?? t.merchant.expires) : AGREEMENTS.some((key) => t[key]) && !t.insurer && !t.titleCompany ? desk?.expires : (t.ndfi ?? t.abl ?? t.warehouse ?? t.correspondent ?? t.trust ?? t.wealth ?? t.issuing ?? t.cards)?.expires;
   const signed = t.merchant ? service?.merchant?.action === 'renew' : !!desk?.pending?.renew;
   if (findings.has('expired') || (ends !== undefined && ends <= month && !(t.community && signed))) add('expired', FINDINGS.expired, { agreement, signed });

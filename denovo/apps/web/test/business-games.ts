@@ -1,9 +1,10 @@
 import { bankConfig, bidFor } from '@denovo/config';
-import type { Engine, EngineAssets, GameState } from '@denovo/sim';
+import type { Engine, EngineAssets, FamilyView, GameState } from '@denovo/sim';
 import { bench, terms as muniDealer } from '../../../packages/sim/bin/capital-markets';
 import { terms as communityDesk } from '../../../packages/sim/bin/community';
 import { companyBench, lineOf, need } from '../../../packages/sim/bin/company-lines';
 import { paper } from '../../../packages/sim/bin/data-services';
+import { bankBench } from '../../../packages/sim/bin/investment-bank';
 import { exposure } from '../../../packages/sim/src/businesses/powers';
 import { loadGameData } from '../src/data/assets';
 import { buildMarketFixtureData } from './fixture-data';
@@ -192,6 +193,16 @@ export const BUSINESS_GAMES = {
     b.play(s);
     return { engine: b.engine, game: s };
   },
+  /** A bank whose municipal dealer, with every bound still at zero, holds what investors left of an issue and is asked for two more that it may take. */
+  mandates: (assets) => {
+    const b = bench(bankConfig, true, assets);
+    return { engine: b.engine, game: atWorkBesides(b.engine, b.play, b.working(), (view) => view.holdings.length > 0 && view.offers.filter((one) => one.why === null && one.buys <= view.limits.issue).length > 1) };
+  },
+  /** An investment bank of a financial holding company, with every bound still at zero, a company to sell in hand and more work on offer. */
+  bankers: (assets) => {
+    const b = bankBench(bankConfig, true, assets);
+    return { engine: b.engine, game: atWorkBesides(b.engine, b.play, b.working(), (view) => view.sales.length > 0 && view.offers.length > 1) };
+  },
 } satisfies Record<string, (assets: EngineAssets) => Played>;
 export type BusinessGame = keyof typeof BUSINESS_GAMES;
 export interface Played {
@@ -204,6 +215,17 @@ const policyOf = (s: GameState, id: number) => {
   if (!desk) throw new Error('no settlement company');
   return desk.policy;
 };
+/** Plays a capital markets desk on, taking on what its capital carries, until its view is as asked. */
+function atWorkBesides(engine: Engine, play: (s: GameState) => void, s: GameState, ready: (view: FamilyView) => boolean): GameState {
+  const view = () => need(engine.familyView(s, 1));
+  for (let month = 0; !ready(view()); month++) {
+    if (month > 40) throw new Error('the desk never came to that');
+    const { offers, limits } = view(), chosen = offers.filter((one) => one.why === null && one.buys <= limits.issue).slice(0, 2);
+    if (chosen.length > 0) engine.submitDecisions(s, { underwriting: { id: 1, month: s.meta.monthIndex, takes: chosen.map(({ issuer, kind, security, par, spread }) => ({ issuer, kind, security, par, spread, approved: true as const })) } });
+    play(s);
+  }
+  return s;
+}
 /** Enters these lines on the terms the game proposes, each in the way named, and pays for them. */
 function enter(b: ReturnType<typeof companyBench>, s: GameState, ...lines: readonly (readonly [string, 'partner' | 'build'])[]) {
   const ids = b.authorize(s, ...lines.map(([id, way]) => ({ id, terms: need(b.engine.launchProposal(s, id, way)).terms, capital: 0 })));

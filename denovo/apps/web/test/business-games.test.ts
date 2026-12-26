@@ -34,6 +34,8 @@ describe('the games the browser tests open with businesses in them', () => {
     ['processing', ['processing effective', 'settlement runoff', 'agentCards effective']],
     ['suspended', ['swapOffice effective', 'settlement suspended', 'cdcCompany effective']],
     ['restarting', ['swapOffice effective', 'settlement suspended', 'cdcCompany effective']],
+    ['mandates', ['muniDealer effective']],
+    ['bankers', ['investmentBank effective']],
     ['windingDown', ['swapOffice effective', 'settlement runoff', 'cdcCompany effective']],
   ])('stand where they should, and play on in an engine built as the app builds its own: %s', (name, stands) => {
     const engine = createEngine(bankConfig, { checkInvariants: true, assets });

@@ -153,6 +153,8 @@ describe('the team of a launch', () => {
       expect(told.payroll + told.running).toBe(h.cost);
       expect(told.places).toBe(h.physical);
       expect(told.people).toBe(people.directors + people.associates + people.analysts);
+      // The business's page counts the same people, and not the teams they make.
+      expect(need(b.engine.businesses(s).cases[0]).standing.close?.people).toBe(told.people);
       expect(need(b.engine.familyTeam(s, { ...of, route: { ...route, producers: 2 } })).payroll).toBe(2 * told.payroll);
       const beside = need(b.engine.familyTeam(s, { ...of, route: partner }));
       expect(beside.people).toBe(2);

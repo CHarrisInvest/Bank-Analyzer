@@ -8,6 +8,7 @@ import type { GameState } from '../game/state';
 import type { RegionalModel } from '../regional/model';
 import { downFor, interrupted } from '../shocks/interrupted';
 import { licenseExpiry } from './agency';
+import { team } from './capital-markets';
 import { deskAt, deskDone, openingPaid, woundDown } from './companies';
 import { AGREEMENTS, agreedUntil, barsNow } from './lifecycle';
 import { closesForGood, refusalOf, type Refusal } from './line-history';
@@ -70,14 +71,25 @@ interface Close {
   readonly compliance?: boolean;
 }
 
-function lastClose(state: GameState, id: number): LastClose | null {
+/**
+ * How many people a family's teams come to, by the part of its terms that names it, where its desk counts teams and not people
+ * (Stage 35, E): one line for each such family.
+ */
+const TEAMS: Readonly<Partial<Record<keyof BusinessCase['terms'], (catalog: Catalog, terms: BusinessCase['terms'], seats: number) => number>>> = {
+  underwriter: (catalog, { line, route }, seats) => team(catalog, route.mode === 'partner', seats, line).reduce((all, n) => all + n, 0),
+};
+const peopleOf = (catalog: Catalog, { terms }: BusinessCase, seats: number): number =>
+  Object.entries(TEAMS).find(([part]) => terms[part as keyof typeof terms])?.[1](catalog, terms, seats) ?? seats;
+
+function lastClose(catalog: Catalog, state: GameState, c: BusinessCase): LastClose | null {
+  const { id } = c;
   const close = (state.mortgages?.find((desk) => desk.id === id)?.history.at(-1) ?? deskAt(state.entityBooks, id)?.history.at(-1)) as Close | undefined;
   if (!close) return null;
-  const { team } = close;
+  const { team: people } = close;
   return {
     month: close.month,
     reason: close.reason ?? close.evidence?.reason ?? close.input?.reason ?? '',
-    people: team ? team.producers + team.support + team.managers : (close.seats ?? close.processors ?? close.book?.people ?? 0),
+    people: people ? people.producers + people.support + people.managers : ((close.seats === undefined ? undefined : peopleOf(catalog, c, close.seats)) ?? close.processors ?? close.book?.people ?? 0),
     unpaid: close.unpaid ?? 0,
     systems: close.technology ?? null,
     compliance: close.compliance ?? null,
@@ -154,7 +166,7 @@ export function standing(catalog: Catalog, regional: RegionalModel | null, state
     interrupted: c.effective !== null && !done && interrupted(state, c.id),
     down: done ? [] : downFor(state, c.id),
     next: done ? null : nextDate(state, c),
-    close: lastClose(state, host?.id ?? c.id),
+    close: lastClose(catalog, state, host ?? c),
     restart: done ? null : restartOf(catalog, regional, state, c),
     refusal: refusalOf(catalog, state, c),
     again: !closesForGood(state, c),

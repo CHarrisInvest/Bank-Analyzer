@@ -721,3 +721,12 @@
 .sum {
   white-space: nowrap;
 }
+
+/* A family's tables keep to the edge of their panel, as its words do, however closely their columns stand. */
+.family table tr > :is(th, td):first-child,
+.family caption {
+  padding-left: var(--pad-x);
+}
+.family table tr > :is(th, td):last-child {
+  padding-right: var(--pad-x);
+}

@@ -253,11 +253,11 @@ function Decides({ row }: { readonly row: DeskTerms }) {
 }
 
 /** The terms of one business, whatever kind of desk it has; nothing for one that is not set up. */
-export function DeskPolicy({ business, now }: { readonly business: number; readonly now: MonthRef }) {
+export function DeskPolicy({ business, now, decides = true }: { readonly business: number; readonly now: MonthRef; /** Left out where a family's own orders say who decides (`FAMILY_ORDERS`). */ readonly decides?: boolean }) {
   const terms = useView((engine) => engine.deskTerms(), []);
   const row = terms?.find((one) => one.id === business);
   if (!row) return null;
-  if (!row.service) return <Decides row={row} />;
+  if (!row.service) return decides ? <Decides row={row} /> : null;
   if (row.takes.pricing === null) return <Editor key={row.id} row={row} service={row.service} now={now} />;
   return (
     <Panel title="Terms it works on">

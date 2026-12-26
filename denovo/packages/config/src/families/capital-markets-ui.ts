@@ -2,7 +2,7 @@ import { z } from 'zod';
 import raw from '../../data/ui/families/capital-markets.json' with { type: 'json' };
 import { bankConfig, type BankConfig } from '../bank';
 import { bankingLine } from '../capital-markets';
-import { fillWords } from '../guidance';
+import { familyTopicSchema, fillWords } from '../guidance';
 import { CONTROL_MODES } from '../player';
 import { parseConfig, versioned } from '../parse';
 
@@ -14,6 +14,8 @@ const figure = z.strictObject({ name: sentence, how: sentence });
 
 /** The orders a capital markets desk takes, one a month; `none` holds its rule for the month. */
 export const UNDERWRITING_ORDERS = ['take', 'clear', 'terms', 'none'] as const;
+/** What the guidance panel explains of them: each control's own topic, kept with its family and not in `ui/guidance.json`. */
+export const UNDERWRITING_TOPICS = ['take', 'clear', 'alone', 'mode', 'commitment', 'inventory', 'spread', 'revenue', 'equity', 'services', 'utilization', 'review'] as const;
 export const UNDERWRITING_FIGURES = ['signed', 'taken', 'rate', 'use', 'fees', 'trading', 'office', 'work', 'result', 'held'] as const;
 
 /**
@@ -31,12 +33,12 @@ export const capitalMarketsUiSchema = versioned(1, {
   /** What a team costs and can do, told beside the agreement of a launch. */
   launch: z.strictObject({ people: sentence, partnerPeople: sentence, running: sentence, places: words('municipal', 'banking'), limits: sentence, bank: sentence, bounds: sentence }),
   orders: z.strictObject(Object.fromEntries(UNDERWRITING_ORDERS.map((key) => [key, order])) as Record<(typeof UNDERWRITING_ORDERS)[number], typeof order>),
+  topics: z.strictObject(Object.fromEntries(UNDERWRITING_TOPICS.map((key) => [key, familyTopicSchema])) as Record<(typeof UNDERWRITING_TOPICS)[number], typeof familyTopicSchema>),
   /** The month's exception beside an order: only what is ordered. */
   alone: sentence,
   modes: z.record(z.enum(CONTROL_MODES), sentence),
-  /** Of a rule whose bounds let nothing through, and of one whose bounds contradict each other. */
-  idle: sentence,
-  smaller: sentence,
+  /** Of terms before they are signed: bounds that let nothing through, bounds at odds, and terms that would stop the desk. */
+  notes: words('idle', 'smaller', 'unreviewed', 'full'),
   /** What the coming month would make of each piece of work, and of each holding told to be sold. */
   verdicts: words('order', 'policy', 'delegated', 'nobody', 'sold', 'part'),
   figures: z.strictObject(Object.fromEntries(UNDERWRITING_FIGURES.map((key) => [key, figure])) as Record<(typeof UNDERWRITING_FIGURES)[number], typeof figure>),

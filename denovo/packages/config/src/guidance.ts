@@ -16,6 +16,9 @@ const topicSchema = z.strictObject({
   peers: sentence.optional(),
 });
 export type GuidanceTopic = z.infer<typeof topicSchema>;
+/** A topic a family of businesses keeps in its own file of words, with the heading it is explained under: every part of it is there. */
+export const familyTopicSchema = topicSchema.required().extend({ label: sentence });
+export type FamilyTopic = z.infer<typeof familyTopicSchema>;
 
 /**
  * Help text for the player's controls, keyed by control id (19_ui_ux_spec.md §6), so it can be edited without code.
