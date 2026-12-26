@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1150,
+  "sequence": 1151,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-26T03:03:16.691Z"
+    "heartbeat": "2026-12-26T03:15:19.779Z"
   },
   "base": "ff19040720e0e5f45a95ecc6f028a99a3c8effe5",
   "candidate": "2ec58c38a4e985f810d971faeac9d4b8877dbe1f",
@@ -628,6 +628,13 @@
       "blob": "a9f1918b646b10ce88b70df291999ae8c8ff0f71",
       "bytes": 475,
       "sha256": "6597f583847c23fcd6bf4f9c80db0cad132db7bcb4fced7c17cb2aeaacaa4159"
+    },
+    {
+      "path": "owner-answer-agency-crash-abl.md",
+      "mode": "100644",
+      "blob": "48fcace656e991da29a16c4f6f8f4267db096757",
+      "bytes": 464,
+      "sha256": "ad8c1d0c3a246c1e72b6ed6a6b6f632996563a5aacece08124d942b6331573c8"
     },
     {
       "path": "owner-answer-catch-up-interest.md",
@@ -6132,6 +6139,13 @@
       "sha256": "4fabc7d64caf8fc98cada2c5592179d233e75c2b089454a59acb37813864dfc0"
     },
     {
+      "path": "s34-final-review-brief.md",
+      "mode": "100644",
+      "blob": "2511a6edbb16320926d892d5d78eb816a730175e",
+      "bytes": 3668,
+      "sha256": "3f88e5e1b6ef72ba07c9044f3fa3f10b37140ae6ef1d231356c038a1be992891"
+    },
+    {
       "path": "s34-four-economies.txt",
       "mode": "100644",
       "blob": "ce55c1979784d6f71de456784edfa84148e0feb3",
@@ -6412,6 +6426,20 @@
       "sha256": "06dcd45633605478f1e34ab7975ea96e12818674603e8bb3732099596d30e506"
     },
     {
+      "path": "s34-rest-standard-off.md",
+      "mode": "100644",
+      "blob": "647ab93a1825e942786d3635887baa9b1ef3cc68",
+      "bytes": 20982,
+      "sha256": "25881fa54e466f25fab7b0f8ab3e347136fbcc69ce2a19b74eec1ad2a0f258fc"
+    },
+    {
+      "path": "s34-round-1a.patch.txt",
+      "mode": "100644",
+      "blob": "b37387a1731967b068b5253269a3750215faa5ce",
+      "bytes": 37282,
+      "sha256": "489d914286fd0042d6ad73999d591fae76a265d620c7562165e63936cd6686ed"
+    },
+    {
       "path": "s34-session-brief-a.md",
       "mode": "100644",
       "blob": "349d9a74aa1d487954ae222bbf17428f65da92e7",
@@ -6536,6 +6564,13 @@
       "blob": "18464af8730ed0eb06bdc71fb4fe116820696d65",
       "bytes": 12622,
       "sha256": "1dd9478ebb02a18a74408bb9f1b9e05e069aa77ef2e33c643d04643456aaf745"
+    },
+    {
+      "path": "s34-u4-handoff-c.md",
+      "mode": "100644",
+      "blob": "ba42b86b55467006e189c042d65b5109258a7b6f",
+      "bytes": 14736,
+      "sha256": "dfc2a99ef89714611d0ef493b666d4aafed01b6fff206ab3f92eca1e73f45ed6"
     },
     {
       "path": "s34-u4-handoff.md",
@@ -6898,7 +6933,8 @@
       "Owner, 26 December 2026, about 01:40 UTC: U4's session writes unit U8 (owner-answer-u8.md).",
       "Owner, 26 December 2026, about 02:12 UTC: the rest of Stage 34 updates the older tests it affects, 89 figures and one list, some 30 files rewritten for a replaced rule, two scenes of abl, and what the corrections move again (owner-answer-older-tests-34-rest.md).",
       "Stage 34 U8 at 16829454: group-shocks (16 tests) and the long run (s34-u8-handoff.md, s34-u8.patch.txt); the agency's stop shown on 3f4ddab too, so older than the stage.",
-      "Owner, 26 December 2026, about 02:57 UTC, on nine lines at work: \"The timing might just have to be accepted unless speed improvement won't impact the simulation, integrity, or quality.\" (owner-on-speed-large-groups.md). No budget is changed; Stage 36 asks how its acceptance check is to read."
+      "Owner, 26 December 2026, about 02:57 UTC, on nine lines at work: \"The timing might just have to be accepted unless speed improvement won't impact the simulation, integrity, or quality.\" (owner-on-speed-large-groups.md). No budget is changed; Stage 36 asks how its acceptance check is to read.",
+      "Owner, 26 December 2026, about 03:12 UTC: the agency's stop is mended by U4's session and abl's 36-month scene stands (owner-answer-agency-crash-abl.md)."
     ],
     "assumptions": [],
     "reviewFindings": [
@@ -6966,8 +7002,8 @@
     "ciCheck": null,
     "nextAction": "Two reviewers; GitHub; the owner on the older tests; one batch of corrections; fresh last review; final checks; two commits; STOP. Stage 35 is not begun."
   },
-  "parent": "1f3e2483a705bfdc119cf47202112c986c9756fc",
+  "parent": "e90297de765af1382549fc3227eb08fc04a5f295",
   "event": "save",
-  "nonce": "96e05466-d5d4-4848-b0ed-5d7c132086bc",
-  "recordedAt": "2026-12-26T03:03:16.691Z"
+  "nonce": "7e361544-df77-4083-b2de-f73a8292cdec",
+  "recordedAt": "2026-12-26T03:15:19.779Z"
 }

@@ -1,0 +1,2 @@
+# Owner's answer, 26 December 2026, about 03:12 UTC: "Handle both as recommended and handle efficiently"
+(1) The orders builder fixes the crash its 20-year game found (an agency suspended after the lock in a month of renewals), looks over the other lines and plays on. (2) abl's 36-month test: the bank's board lowers its floor on liquid assets in one month, so that the second business opens; a second run without that checks that every refusal gives its reason.
