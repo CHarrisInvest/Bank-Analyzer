@@ -155,7 +155,7 @@ export function FilesLimits({ view, now }: { readonly view: Omit<FilesView, 'mon
         {view.winding ? null : <Figure label="Interest on a new line" value={rate(view.rate)}>At the price the desk asks now.</Figure>}
         <Figure label={pool === 'ndfi' ? 'Most promised to one fund house' : 'Most promised to one borrower'} value={short(view.largest)}>{`The bank’s capital allows ${short(view.single)}.`}</Figure>
         <Figure label="Promised to all of them" value={short(view.promised)}>{`The bank’s capital allows ${short(view.aggregate)}.`}</Figure>
-        <Figure label="New lines and renewals" value={view.winding ? 'None' : view.eligible ? 'Open' : 'Stopped'}>{view.winding ? 'It is winding down.' : view.eligible ? '' : view.cause ?? 'What was in the way last month is cleared.'}</Figure>
+        <Figure label="New lines and renewals" value={view.winding ? 'None' : !view.eligible ? 'Stopped' : view.cause === null ? 'Open' : 'Renewals alone'}>{view.winding ? 'It is winding down.' : view.eligible ? (view.cause ?? '') : view.cause ?? 'What was in the way last month is cleared.'}</Figure>
         <Figure label="It runs until" value={monthNameAt(now, view.expires)}>
           {view.winding ? 'Its lines end by their own dates.' : 'No order makes it longer: see it under Partnerships.'}
         </Figure>

@@ -18,21 +18,21 @@ import { useFamily } from '../use-family';
 import { useFamilyTeam } from '../use-family-team';
 import type { Business } from '../words';
 import { ClientOrders, Flows, handingOrder, HowItWorks, Months } from './clients';
-import { clientsText, headsText, short } from './clients-words';
+import { clientsText, hadClients, headsText, short } from './clients-words';
 import { capitalRows, comesText, deliveryBar, deliveryOrder, deliveryTexts, flowTexts, memberText, standingText } from './dealer-words';
 import { endingText } from './trust-words';
 import {
-  advisersText, apartText, feesText, fundsText, isServiceField, kindOfHow, lookText, policyForm, productText, recordBar, recordTexts, runsText, scoreText, serviceFields, serviceHolds, serviceName, serviceState, wealthTeamTexts,
+  advisersText, apartText, feesText, fundsText, howOf, isServiceField, lookText, policyForm, productText, recordBar, recordTexts, runsText, scoreText, serviceFields, serviceHolds, serviceName, serviceState, wealthTeamTexts,
 } from './wealth-words';
 
 const words = wealthUi;
 
-export function Clients({ view, now }: { readonly view: Pick<WealthView, 'clients' | 'owed' | 'partner' | 'terms' | 'price' | 'brokerage' | 'dealer' | 'months' | 'large'>; readonly now: MonthRef }) {
+export function Clients({ view, now }: { readonly view: Pick<WealthView, 'clients' | 'owed' | 'partner' | 'terms' | 'price' | 'brokerage' | 'dealer' | 'months' | 'large' | 'rests'>; readonly now: MonthRef }) {
   const { clients, partner } = view, last = view.months.at(-1);
   return (
     <Panel title="Whose clients they are" flush>
       {clients.length === 0 ? (
-        <p className={table.note}>{words.none}</p>
+        <p className={table.note}>{hadClients(view.months) ? words.gone : words.none}</p>
       ) : (
         <div className={styles.family}>
           <TableScroll label="Whose clients they are">
@@ -72,7 +72,7 @@ export function Clients({ view, now }: { readonly view: Pick<WealthView, 'client
         </div>
       )}
       <p className={table.note}>{apartText(view)}</p>
-      <p className={table.note}>{`${feesText(view)}${view.large > 0 ? ` The largest clients have ${share(view.large)} of the assets.` : ''}`}</p>
+      <p className={table.note}>{`${view.rests ? words.idle : feesText(view)}${view.large > 0 ? ` The largest clients have ${share(view.large)} of the assets.` : ''}`}</p>
     </Panel>
   );
 }
@@ -103,7 +103,7 @@ export function Services({ brokerage, now }: { readonly brokerage: BrokerageView
                   <th scope="row" className={table.wrap}>
                     {serviceName(one.service)}
                   </th>
-                  <td>{serviceState(one, book, now)}</td>
+                  <td>{serviceState(one, brokerage, now)}</td>
                   <td className={table.num}>{share(one.adoption)}</td>
                   <td className={table.prose}>{serviceHolds(one, brokerage)}</td>
                 </tr>
@@ -297,7 +297,7 @@ export function WealthPanels({ business, now }: FamilyProps) {
           </Figures>
         </Panel>
       )}
-      {over ? null : <HowItWorks points={words.how[kindOfHow(view)]} />}
+      {over ? null : <HowItWorks points={howOf(view)} />}
     </>
   );
 }

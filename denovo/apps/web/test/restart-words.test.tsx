@@ -15,7 +15,7 @@ const textOf = (html: string) => html.replace(/<[^>]*>/g, ' ').replaceAll('&#x27
 const stand = (what: Stand['what'], more: Partial<Stand> = {}): Stand => ({ what, why: 'Some finding.', until: null, companies: [], agreement: null, signed: false, owed: 0, holds: 0, ...more });
 type Standing = Business['standing'];
 const business = (standing: Partial<Standing>, more: { readonly status?: BusinessCase['status']; readonly line?: string; readonly company?: boolean } = {}) =>
-  ({ id: 7, status: more.status ?? 'suspended', terms: { line: more.line ?? 'syndications', route: { mode: 'build' } }, ...(more.company ? { entity: {} } : {}), standing: { again: true, refusal: null, restart: null, host: null, finished: false, opened: true, close: null, ...standing } }) as unknown as Business;
+  ({ id: 7, status: more.status ?? 'suspended', terms: { line: more.line ?? 'syndications', route: { mode: 'build' } }, ...(more.company ? { entity: {} } : {}), standing: { again: true, refusal: null, restart: null, host: null, finished: false, holds: [], seized: false, severance: 3, opened: true, close: null, ...standing } }) as unknown as Business;
 
 describe('each thing that stands against starting a business again', () => {
   const cases: readonly (readonly [Stand, Partial<Standing>, string, string | null])[] = [
@@ -31,7 +31,7 @@ describe('each thing that stands against starting a business again', () => {
     [stand('incident', { until: 40 }), {}, 'An incident at the bank interrupted its work.', null],
     [stand('interrupted', { until: 40 }), {}, 'An incident at the bank interrupted its work.', null],
     [stand('compliance'), {}, 'The bank’s compliance programs are too weak for it.', '#/play/risk/compliance'],
-    [stand('review'), {}, 'Its work goes without the review it must have.', '#/play/businesses/active'],
+    [stand('review'), {}, 'Its work goes without the review it must have.', null],
     [stand('unpaid', { owed: 1_250_000 }), {}, 'It has not paid all of its last month’s costs.', '#/play/bank/liquidity'],
     [stand('failed'), {}, businessesUi.stands.failed.says, null], [stand('missed'), {}, businessesUi.stands.missed.says, null], [stand('gap'), {}, businessesUi.stands.gap.says, null], [stand('arrears'), {}, businessesUi.stands.arrears.says, null],
     [stand('gone'), {}, 'The outside company has left it.', null], [stand('statement'), {}, 'The card processor’s last statement is held.', null],
@@ -56,7 +56,7 @@ describe('each thing that stands against starting a business again', () => {
   });
 });
 
-const lack = (more: Partial<PayIn> = {}): PayIn => ({ owes: 1_658_000, holds: 0, burns: 1_432_000, signed: 0, busy: false, amount: 4_522_000, proposed: 4_600_000, payments: 1, held: null, works: 41, clears: 42, restarts: true, ...more });
+const lack = (more: Partial<PayIn> = {}): PayIn => ({ owes: 1_658_000, holds: 0, burns: 1_432_000, signed: 0, busy: false, amount: 4_522_000, proposed: 4_600_000, payments: 1, held: null, works: 41, clears: 42, restarts: true, winding: false, ends: null, ...more });
 describe('what a company short of money is told beside the order to pay it in', () => {
   const says = (more: Partial<PayIn>, stopped = true) => {
     const text = payTexts(lack(more), stopped).join(' ');

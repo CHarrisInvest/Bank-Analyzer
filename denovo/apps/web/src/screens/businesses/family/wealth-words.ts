@@ -11,6 +11,8 @@ const words = wealthUi;
 type Service = BrokerService;
 
 export const kindOfHow = ({ line, brokerage }: Pick<WealthView, 'line' | 'brokerage'>): keyof typeof words.how => (line === 'brokerDealer' ? 'dealer' : line === 'networking' ? (brokerage ? 'program' : 'network') : line === 'privateBanking' ? 'advice' : 'registered');
+/** How it works, but for the services its agreement has not. */
+export const howOf = (view: Pick<WealthView, 'line' | 'brokerage'>) => words.how[kindOfHow(view)].filter(({ service }) => !service || view.brokerage?.services.some((one) => one.service === service));
 export const productText = (product: WealthView['clients'][number]['product'], partner: boolean) => (partner ? words.brokers : words.products[product]);
 export const apartText = ({ owed, partner }: Pick<WealthView, 'owed' | 'partner'>): string => words.apart[partner ? 'broker' : 'own'].replace('{owed}', dollars(owed));
 export const feesText = ({ terms, price, brokerage, dealer }: Pick<WealthView, 'terms' | 'price' | 'brokerage' | 'dealer'>): string =>
@@ -30,7 +32,8 @@ export const lookText = ({ month, least, held, leaves }: NonNullable<WealthView[
   words.look[leaves ? 'leaves' : held < least ? 'short' : 'holds'].replace('{month}', monthNameAt(now, month)).replace('{least}', short(least)).replace('{held}', short(held));
 
 export const serviceName = (service: Service): string => words.services.names[service];
-export function serviceState({ live, ready, service }: BrokerageView['services'][number], book: BrokerageView['book'], now: MonthRef): string {
+export function serviceState({ live, ready, service }: BrokerageView['services'][number], { book, rests }: Pick<BrokerageView, 'book' | 'rests'>, now: MonthRef): string {
+  if (rests) return words.services[rests === 'closing' ? 'ended' : 'stopped'];
   if (live) return service === 'crypto' && book?.halted ? words.services.halted : words.services.live;
   return words.services.coming.replace('{month}', monthNameAt(now, ready ?? now.period));
 }

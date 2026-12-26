@@ -12,7 +12,7 @@
       { "title": "Its reviews", "says": "Examiners look at the department every {months:trust.examMonths}, for {cents:trust.examCost}. They come at once where its work was interrupted or the bank’s compliance programs are too weak for it, and then {percent:trust.examLoss} of its clients leave as well if those programs are at fault." },
       { "title": "Its costs", "says": "Systems cost {cents:trust.team.fixed} a month, supervision {cents:trust.controlCost}, and each client counted as {dollars:trust.team.unit} of assets {cents:trust.team.each}. {percent:trust.team.payout} of the fees goes to its people. A client sent by a lawyer or an accountant costs {cents:trust.referralCost}." },
       { "title": "How many it can serve", "says": "Each trust officer carries {count:trust.team.capacity} clients of {dollars:trust.team.unit} each. Work beyond that waits, and nobody new is taken while it does." },
-      { "title": "Closing it", "says": "Closing stops new clients and new services. The fees go on while clients are served. An order can then hand all of them to a successor." },
+      { "title": "Closing it", "says": "Closing stops new clients, new services and the fees: those who are left pay nothing from that month on, though its people and systems are still paid. What was billed before comes in the month after. An order can then hand all of them to a successor." },
       { "title": "What a forecast leaves out", "says": "Forecasts have no officer leaving and no interruption." }
     ],
     "estate": [
@@ -50,6 +50,8 @@
   },
   "apart": "These assets are the clients’, and are in none of the bank’s own figures. Only what is owed for its fees is the bank’s: {owed}.",
   "none": "No client has come yet.",
+  "gone": "It has no clients any more.",
+  "idle": "While it is stopped or closing its clients are billed nothing.",
   "schedules": {
     "tiered": "Personal trusts pay {percent:trust.tiers.0.1} a year on the first {cents:trust.tiers.0.0}, {percent:trust.tiers.1.1} on the next {cents:trust.tiers.1.0} and {percent:trust.tiers.2.1} beyond, and {cents:trust.minimum} at least.",
     "blended": "Personal trusts pay {percent:trust.blended} a year on all that is in them, and {cents:trust.minimum} at least."
@@ -59,7 +61,8 @@
     "there": "A qualified trust officer heads it.",
     "left": "The last one left in {month}. The department is stopped until another starts and you start it again.",
     "joins": "Another starts in {month}.",
-    "none": "Nobody is hired yet."
+    "none": "Nobody is hired yet.",
+    "gone": "Nobody heads it any more."
   },
   "examiners": {
     "occ": "By the examiners of national banks, for {cost}.",

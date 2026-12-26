@@ -161,6 +161,22 @@ export const BUSINESS_GAMES = {
     engine.advance(game, { target: { months: 71 - game.meta.monthIndex }, stopOn: [] });
     return { engine, game };
   },
+  /** A dealer in municipal bonds and a processor of the group, formed on the least a company may be and told to close: both owe bills nobody has paid, and neither can finish. */
+  owing: (assets) => {
+    const b = companyBench(bankConfig, true, assets);
+    const s = b.opening(), ids = b.authorize(s, lineOf('muniDealerCompany'), lineOf('processing'));
+    for (const id of ids) {
+      b.form(s, id, exposure(b.caseOf(s, id).terms.route));
+      b.open(s, id);
+    }
+    b.play(s, 2);
+    for (const id of ids) {
+      b.sign(s, b.act(s, 'runoff', id));
+      b.play(s);
+    }
+    b.play(s);
+    return { engine: b.engine, game: s };
+  },
   /** A bank that has closed its treasury management for good, with nothing of that desk left, and was then refused a trust department by its regulator. */
   refused: (assets) => {
     const b = companyBench(bankConfig, true, assets);

@@ -11,7 +11,7 @@ import type { GameState } from '../game/state';
 import type { MarketModel } from '../markets/model';
 import type { RegionalModel } from '../regional/model';
 import { companyLicense, ownerMoney, type CompanyLicense, type OwnerMoney } from './company-license';
-import { closersOf, dueOf, handedTo, licenseBar, priceOf, resultOf, taken, type Close } from './title-company';
+import { closersOf, dueOf, handedTo, licenseBar, priceOf, resultOf, taken, wouldStop, type Close } from './title-company';
 import { chosen, sum, type Channel, type Pair } from './title-company-book';
 import { perFile } from './title-company-economics';
 
@@ -75,6 +75,8 @@ export interface ClosingView {
   readonly most: number;
   readonly seats: number;
   readonly calls: number;
+  /** What keeps those hired from starting. */
+  readonly held: 'stopped' | 'freeze' | null;
   /** The fee in force in the coming month: a rule may ask more than the player. */
   readonly price: ClosingPrice;
   /** What a file leaves at each fee, a home bought and a loan refinanced in equal parts, after its search, papers and the average of its mistakes. */
@@ -104,6 +106,7 @@ export function titleDetail(c: Catalog, s: GameState, b: BusinessCase, _: Market
   return {
     family: 'title', id: b.id, line: b.terms.line, sells, partner, stage: d.completed !== undefined ? 'over' : closing ? 'closing' : b.status === 'suspended' ? 'stopped' : 'open',
     closed: taken(s, d), policy: { ...d.policy }, handed: { manual: mode('manual'), policy: mode('policy'), delegated: mode('delegated') }, most: 'producers' in route ? route.producers : 1, seats: d.seats,
+    held: b.status !== 'effective' || wouldStop(c, s, b.id) ? 'stopped' : !partner && s.settings.modes.staffing !== 'delegated' && s.settings.staffing.hiringFreeze ? 'freeze' : null,
     calls: closersOf(c, { ...d.policy, mode: 'policy' }, d.seats, d.history, b.status !== 'effective'), price: priceOf(c, d.policy, d.history),
     leaves: byPrice((price) => perFile(c, { files: 1, refi: 0.5, price, sells, stress: false, ...share })),
     reach: (['retail', 'direct', 'broker', 'correspondent'] as const).map((channel) => ({ channel, parts: byPrice((price) => chosen(c.config, channel, price, 1)) })),

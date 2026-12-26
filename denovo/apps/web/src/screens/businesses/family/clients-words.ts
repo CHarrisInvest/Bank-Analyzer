@@ -14,6 +14,8 @@ export const short = (cents: number): string => formatMoney(cents / 100);
 export const clientsText = (count: number): string => count.toLocaleString('en-US', { maximumFractionDigits: count < 100 ? 1 : 0 });
 /** People of a team: those who support count for the part of their time they give. */
 export const headsText = (count: number, one: string, many = `${one}s`): string => `${count.toLocaleString('en-US', { maximumFractionDigits: 1 })} ${count === 1 ? one : many}`;
+/** Whether anybody was ever served, in the months kept: "none yet" is said of a business that never had a client. */
+export const hadClients = (months: readonly Pick<ClientMonth, 'clients' | 'won'>[]): boolean => months.some((m) => m.clients > 0 || m.won > 0);
 export const capital = (text: string): string => text.replace(/^./, (first) => first.toUpperCase());
 
 const OUT = ['paid', 'withdrawn', 'left', 'spent'] as const;

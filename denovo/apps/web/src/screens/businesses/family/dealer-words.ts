@@ -48,7 +48,9 @@ export function comesText(ahead: MonthAhead | null, stop: DeliveryView['stop'], 
   const h = ahead?.month?.service, month = monthNameAt(now, now.period);
   if (!h || h.month !== now.period) return null;
   if (h.movement) return { says: fill(delivery.comes, month).replace('{assets}', short(h.movement.small + h.movement.large)), comes: true };
-  return { says: fill(delivery.stops[stop ?? 'room'], month), comes: false };
+  // What else would keep them away is said at once, and not found out a month later.
+  const full = h.policy.growth === 0 ? 'closed' as const : 'room' as const;
+  return { says: `${fill(delivery.stops[stop ?? full], month)}${stop === 'trades' && h.room <= 0 ? ` ${delivery.beside[full]}` : ''}`, comes: false };
 }
 /** The order: how many agree, can move and are held back is what is usual. */
 export const deliveryOrder = ({ source }: DeliveryView) => source && ({ source: source.id, provider: source.provider, ...delivery.part, authorized: true, release: true, accepted: true } as const);

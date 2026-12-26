@@ -2,14 +2,20 @@ import { insurerOrder, insurerUi, titleCompanyOrder } from '@denovo/config';
 import type { ClosingView, DecisionPatch, GameState, InsurerView, MonthRef } from '@denovo/sim';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
-import { closes, titleBench } from '../../../packages/sim/bin/title-company';
+import { companyBench, lineOf } from '../../../packages/sim/bin/company-lines';
+import { busy, busyBench, closes, sells, titleBench } from '../../../packages/sim/bin/title-company';
 import { marketBench, stormAssets } from '../../../packages/sim/bin/insurer-market';
 import { partner, terms as insurerTerms } from '../../../packages/sim/bin/insurer';
+import { leafOf } from '../../../packages/sim/src/accounting/coa';
+import { periodRecord } from '../../../packages/sim/src/accounting/ledger';
+import { INSURANCE } from '../../../packages/sim/src/businesses/insurer-capital';
 import type { Pair } from '../../../packages/sim/src/businesses/insurer-book';
 import { eventText } from '../src/business-words';
+import { share } from '../src/figures';
 import { changeLine } from '../src/labels';
 import { FAMILY_ORDERS, FAMILY_PANELS, FAMILY_TERMS } from '../src/screens/businesses/families';
-import { companyOrders } from '../src/screens/businesses/family/company-orders';
+import { short } from '../src/screens/businesses/family/clients-words';
+import { companyOrders, leftText, readCents } from '../src/screens/businesses/family/company-orders';
 import { Bonds, ClaimYears, Counties, GrossAndNet, Storms } from '../src/screens/businesses/family/insurer';
 import * as say from '../src/screens/businesses/family/insurer-words';
 import { Mistakes, Places } from '../src/screens/businesses/family/title';
@@ -32,11 +38,13 @@ const caseOf = (engine: Engine, s: GameState, id = 1) => need(engine.businesses(
 function insurerPage(engine: Engine, s: GameState): string {
   const now = nowOf(s), view = need(engine.familyView(s, 1)) as InsurerView, business = caseOf(engine, s), desk = need(business.insurer), { book } = desk, last = view.months.at(-1);
   const texts = [
-    insurerUi.insurer.stages[view.stage], ...(view.first ? say.firstTexts(view.first, view.owner).map((one) => one.says) : []), say.licenseTexts(view.license, now, view.stage === 'stopped'), say.licenseBar(view.license, now) ?? 'open', ...say.filingTexts(view.license, now),
-    ...(desk.statutory ? [say.levelText(desk.statutory.level, view.stage).says, ...say.capitalRows(desk).map((row) => `${row.name} ${row.value} ${row.says}`), ...say.partRows(desk).map((row) => `${row.name} ${row.value} ${row.how}`)] : []),
-    say.peopleTexts(desk.team, view, now), ...(desk.outlook ? say.outlookTexts(desk.outlook, last ? last.force : null, view.teams) : []), ...(view.policy ? say.termsNotes(view.policy, book?.room?.watched ?? null).map((one) => one.says) : []),
+    say.stageText(view), ...(view.first ? say.firstTexts(view.first, view.owner).map((one) => one.says) : []), ...(view.estate === null ? [] : [say.estateText(view.estate)]),
+    // One its state holds has no order and no license of its own any more.
+    ...(view.stage === 'seized' ? [] : [say.licenseTexts(view.license, now, view.stage === 'stopped'), say.licenseBar(view.license, now) ?? 'open', ...say.filingTexts(view.license, now)]),
+    ...(desk.statutory ? [say.levelText(desk.statutory.level, view.stage).says, ...say.capitalRows(desk, view.stage).map((row) => `${row.name} ${row.value} ${row.says}`), ...say.partRows(desk).map((row) => `${row.name} ${row.value} ${row.how}`)] : []),
+    say.peopleTexts(view, now), ...(desk.outlook ? say.outlookTexts(desk.outlook, last ? last.force : null, view.teams) : []), ...(view.policy ? say.termsNotes(view.policy, book?.room?.watched ?? null).map((one) => one.says) : []),
     ...(book && last ? [...(book.room ? say.roomTexts(book.room, view.stage, last.month, now, last.force) : []), ...say.coverTexts(book.cover, last.force > 0, now)] : []),
-    ...companyOrders(business, view.license, view.owner, insurerUi.company.money.marginOf, now).flatMap((one) => [one.name, one.says, one.closed ?? 'open']),
+    ...(view.stage === 'seized' ? [] : companyOrders(business, view.license, view.owner, insurerUi.company.money.marginOf, now).flatMap((one) => [one.name, one.says, one.closed ?? 'open'])),
   ];
   rowsPlain([...say.policyRows(view.months), ...say.resultRows(view.months), ...say.ratioRows(view.months)]);
   if (book) texts.push(textOf(renderToStaticMarkup(<><Counties rows={book.counties} name={(county) => `County ${String(county)}`} /><ClaimYears rows={view.claims} /><Storms rows={view.storms} now={now} /><GrossAndNet cover={book.cover} months={view.months} /><Bonds bonds={book.bonds} view={view} spare={desk.statutory?.excess ?? 0} now={now} /></>)));
@@ -100,6 +108,151 @@ describe('the insurer’s page', () => {
     const { level } = need(caseOf(engine, s).insurer?.statutory);
     expect(say.levelText(level, 'seized').says).toBe(insurerUi.insurer.levels.seized);
     expect(say.levelText('company', 'closing').says).toMatch(/winding down/);
+    // Nothing speaks of a way back, month by month until the fund has it, and how it ended is told the way round it was.
+    while (s.entityBooks?.insurers?.[0]?.completed === undefined) {
+      const page = insurerPage(engine, s), view = need(engine.familyView(s, 1)) as InsurerView;
+      expect(page).not.toMatch(/add capital|more capital|start it again|starts? again|restart|asked for a plan|file for/i);
+      expect(view.people.reduce((n, one) => n + one, 0)).toBe(caseOf(engine, s).standing.close?.people);
+      b.play(s);
+    }
+    const estate = need(need(engine.familyView(s, 1) as InsurerView).estate);
+    expect(estate).toBeLessThan(0);
+    expect(insurerPage(engine, s)).toContain(`It owed ${say.estateText(estate).split('It owed ')[1]?.split(' more')[0] ?? 'nothing'} more than it still had, which the guaranty fund bears.`);
+  }, 60_000);
+});
+
+describe('how a company its state wound up is told', () => {
+  it('has the fund bear what it owed more, and take what it had more, and says neither where they are alike', () => {
+    expect(say.estateText(-410_389_600)).toBe('Its state wound it up. It owed $4,103,896 more than it still had, which the guaranty fund bears. Nothing came back to the group.');
+    expect(say.estateText(58_000)).toBe('Its state wound it up. What it still had was worth $580 more than it owed, and went to the guaranty fund with the rest. Nothing came back to the group.');
+    expect(say.estateText(0)).toBe('Its state wound it up. What it still had was worth as much as it owed, and went to the guaranty fund with it. Nothing came back to the group.');
+  });
+});
+
+describe('people still to come', () => {
+  const calm = (s: GameState) => { s.compliance.strength.fill(0.95); s.supervision.ratings.fill(1); s.supervision.nextExam = 900; s.supervision.reportDue = -1; };
+  it('have no month while the insurer is stopped or hiring is frozen, and start in the month told once neither is so', () => {
+    storms = {};
+    const b = marketBench(), { engine } = b, s = b.open(), view = () => need(engine.familyView(s, 1)) as InsurerView, says = () => say.peopleTexts(view(), nowOf(s)), play = () => { calm(s); b.play(s); };
+    expect(say.stageText(view())).toMatch(/^It is set up\. It takes on policies once an underwriting team is there/);
+    b.sign(s, { modes: { staffing: 'manual' } });
+    play();
+    expect(says()).toMatch(/^3 officers.*Its underwriting teams start in /);
+    b.sign(s, b.policy(s, { review: false }));
+    for (let k = 0; k < 6; k++) { expect([view().joins, view().held]).toEqual([null, 'stopped']); expect(says()).toMatch(/No underwriting team starts while it is stopped\.$/); play(); expect(view().teams).toBe(0); }
+    b.sign(s, b.policy(s, { review: true })); play();
+    b.sign(s, b.act(s, 'restart', 1)); b.sign(s, { staffing: { hiringFreeze: true } });
+    play();
+    expect([view().stage, view().held, view().teams]).toEqual(['open', 'freeze', 0]);
+    expect(says()).toMatch(/No underwriting team starts while hiring is frozen\.$/);
+    b.sign(s, { staffing: { hiringFreeze: false } });
+    const joins = need(view().joins);
+    while (view().teams === 0) { expect(view().joins).toBe(joins); play(); }
+    expect(s.meta.monthIndex - 1).toBe(joins);
+    expect(say.stageText(view())).toBe(insurerUi.insurer.stages.unbound);
+  });
+  it('have no month at a title company that is stopped, and start in the month told where it is not', () => {
+    const b = titleBench(), { engine } = b, s = b.open(), view = () => need(engine.familyView(s, 1)) as ClosingView, says = () => closing.closersNow(view(), need(caseOf(engine, s).titleCompany).change, 0, nowOf(s));
+    b.play(s);
+    const [, month] = /3 closers from (.+ \d{4})\./.exec(says()) ?? [], due = need(need(caseOf(engine, s).titleCompany).change).due;
+    expect(month).toBeTruthy();
+    const other = engine.load(engine.save(s));
+    b.sign(s, b.policy(s, { review: false }));
+    expect(says()).toMatch(/Nobody starts while it is stopped\.$/);
+    while (other.meta.monthIndex <= due) { b.play(other); b.play(s); expect(says()).not.toMatch(/ from | once /); }
+    expect([need(other.entityBooks?.titleCompanies?.[0]).seats, need(s.entityBooks?.titleCompanies?.[0]).seats]).toEqual([3, 0]);
+  });
+});
+
+describe('a draft the game would refuse', () => {
+  it('says why beside its form, and is not left being worked out', () => {
+    const b = titleBench(), { engine } = b, s = b.open();
+    b.play(s, 4);
+    b.sign(s, b.fund(s, 'capitalize', 1_000_000));
+    const told = closing.closingAhead(engine.monthAhead(s, 1, b.policy(s, { review: false })), false, 3, nowOf(s));
+    expect(told).toEqual([{ bad: true, says: expect.stringMatching(/^This would be refused\. An order signed for the company this month stands in the way: the capital to be paid into it\./) as string }]);
+    const i = marketBench(), x = i.open();
+    i.play(x);
+    i.sign(x, i.act(x, 'runoff', 1));
+    expect(say.insurerAhead(i.engine.monthAhead(x, 1, i.policy(x, { margin: 3 })), null, nowOf(x))).toEqual([{ bad: true, says: expect.stringMatching(/^This would be refused\. Its closing is signed for this month/) as string }]);
+  });
+});
+
+describe('the figures of the pages beside the companies’ own accounts', () => {
+  const by = (rows: readonly { readonly id: string; readonly last: string; readonly year: string }[], id: string) => { const row = rows.find((one) => one.id === id); return row ? [row.last, row.year] : ['$0', '$0']; };
+  /** What went through these accounts of the company in its last month and its last twelve, income over zero, as the page writes it. */
+  const booked = (c: ReturnType<typeof marketBench>['c'], s: GameState, months: readonly { readonly month: number }[], codes: readonly string[]) => {
+    const { ledger } = need(s.entityBooks?.children.find((one) => one.scope === 1)), of = (rows: readonly { readonly month: number }[]) => rows.reduce((n, { month }) => n - codes.reduce((m, code) => m + Number(periodRecord(ledger, month).activity[leafOf(c.chart, code)]), 0), 0);
+    return { last: of(months.slice(-1)), year: of(months.slice(-12)) };
+  };
+  const written = ({ last, year }: { readonly last: number; readonly year: number }) => [short(last || 0), short(year || 0)];
+  it('are the insurer’s, line by line, over months of work, storms under cover and its closing', () => {
+    storms = {};
+    const b = marketBench(undefined, stormAssets()), { engine, c } = b, s = b.writer(undefined, undefined, {}, { invest: { share: 0.8, own: 0.5, other: 0.4, months: 12 } }), books = c.config.securities, bond = (id: string) => need(books.classes.find((one) => one.id === id)).interestIncome;
+    const LINES: Readonly<Record<string, readonly string[]>> = { earned: [INSURANCE.earned], ceded: [INSURANCE.ceded], borne: [INSURANCE.borne], selling: [INSURANCE.commissions], interest: [bond('ust_note'), bond('corp_ig')], realized: [books.ledger.realizedGains], office: ['8110', c.config.authority.books.expense] };
+    const claims = [INSURANCE.claims], all = [...Object.values(LINES).flat(), ...claims], seen = { storm: false, closing: false, sold: false };
+    for (let k = 0; k < 30; k++) {
+      const month = s.meta.monthIndex;
+      if (k === 3) b.sign(s, { insurer: { id: 1, month, cover: need(engine.insurerCover(s, 1, { retention: 50_000_000, limit: 500_000_000 })[0]) } });
+      if (k === 5 || k === 9) storms = { ...storms, [month]: [[90_000_000, 120_000_000]] };
+      if (k === 18) b.sign(s, b.act(s, 'runoff', 1));
+      s.compliance.strength.fill(0.95); s.supervision.ratings.fill(1); s.supervision.nextExam = 900; s.supervision.reportDue = -1;
+      b.play(s);
+      const { months, stage, storms: open } = need(engine.familyView(s, 1)) as InsurerView, rows = say.resultRows(months);
+      for (const [id, codes] of Object.entries(LINES)) expect(by(rows, id), `${id} in month ${String(month)}`).toEqual(written(booked(c, s, months, codes)));
+      expect(by(rows, 'result'), `month ${String(month)}`).toEqual(written(booked(c, s, months, all)));
+      const cost = booked(c, s, months, claims), two = say.ratioRows(months), part = (top: number, under: number) => (under > 0 ? share(top / under) : 'Nothing earned');
+      const premium = booked(c, s, months, LINES.earned ?? []), cover = booked(c, s, months, LINES.ceded ?? []), borne = booked(c, s, months, LINES.borne ?? []);
+      if (two.length > 0) {
+        expect(by(two, 'claims')).toEqual([part(-cost.last, premium.last), part(-cost.year, premium.year)]);
+        if (cover.year !== 0) expect(by(two, 'net')).toEqual([part(-cost.last - borne.last, premium.last + cover.last), part(-cost.year - borne.year, premium.year + cover.year)]);
+      }
+      seen.storm ||= open.length > 0 && borne.year > 0; seen.closing ||= stage === 'closing'; seen.sold ||= booked(c, s, months, LINES.realized ?? []).year !== 0;
+    }
+    expect([seen.storm, seen.closing]).toEqual([true, true]);
+  }, 60_000);
+  it('are the title company’s, with the insurer’s money in and out, over months of work, mistakes and its closing', () => {
+    const b = busyBench({ ...busy, titleCompany: { ...busy.titleCompany, errors: { ...busy.titleCompany.errors, odds: 0.2 } } }), { engine, c } = b, s = b.start(sells, 150_000_000), { pickup, expense } = c.config.authority.books;
+    let mistakes = 0, sent = 0;
+    for (let k = 0; k < 20; k++) {
+      if (k === 12) b.sign(s, b.act(s, 'runoff'));
+      b.play(s);
+      const { months } = need(engine.familyView(s, 1)) as ClosingView, rows = closing.moneyRows(months), income = booked(c, s, months, [pickup]), sum = (f: (m: ClosingView['months'][number]) => number) => written({ last: months.slice(-1).reduce((n, m) => n + f(m), 0), year: months.slice(-12).reduce((n, m) => n + f(m), 0) });
+      expect(sum((m) => m.fees + m.commission)).toEqual(written(income));
+      expect(by(rows, 'people')).toEqual(written(booked(c, s, months, ['8110'])));
+      expect(sum((m) => -m.office - m.files - m.partner)).toEqual(written(booked(c, s, months, [expense])));
+      expect(by(rows, 'mistakes')).toEqual(written(booked(c, s, months, [c.roles.operationalLosses])));
+      expect(by(rows, 'result')).toEqual(written(booked(c, s, months, [pickup, '8110', expense, c.roles.operationalLosses])));
+      // What was sent on goes out: each entry of it is the last month's premiums, and the sum held is what the desk keeps for it.
+      const held = closing.insurerRows(months), { ledger } = need(s.entityBooks?.children.find((one) => one.scope === 1)), last = need(months.at(-1));
+      const paid = ledger.journal.filter((one) => one.period === last.month && one.source === 'title.remitted').flatMap((one) => one.lines).filter((one) => one.account === leafOf(c.chart, c.roles.cash)).reduce((n, one) => n - one.amount, 0);
+      expect(by(held, 'sent')[0]).toBe(short(-paid || 0));
+      expect(last.remitted).toBe(paid);
+      expect(by(held, 'ending')).toEqual([short(last.held), short(last.held)]);
+      expect(by(held, 'opening')[0]).toBe(short(months.at(-2)?.held ?? 0));
+      mistakes += last.incurred; sent += paid;
+    }
+    expect([mistakes > 0, sent > 0]).toEqual([true, true]);
+  }, 60_000);
+});
+
+describe('the money left in a company that is over', () => {
+  it('is told with its owner and sent home to the cent, for a company of any line', () => {
+    const b = companyBench(), s = b.opening(), ids = b.authorize(s, lineOf('settlement'), lineOf('ria'), lineOf('merchantSub'));
+    for (const id of ids) { b.form(s, id); b.open(s, id); b.wind(s, id); }
+    const of = (id: number) => caseOf(b.engine, s, id);
+    for (const [k, id] of ids.entries()) {
+      while (!leftText(of(id))) b.play(s);
+      const { standing, entity } = of(id), text = need(leftText(of(id))), most = need(entity).distributionCeiling;
+      expect(standing.finished).toBe(true);
+      plain(text); expect(text).toContain(`still in the company. ${k === 2 ? 'The bank' : 'The holding company'} owns it`);
+      expect(readCents((most / 100).toLocaleString('en-US', { maximumFractionDigits: 2 }), most)).toBe(most);
+      b.sign(s, b.batch(s, [id, 'distribute', most])); b.play(s);
+      expect(need(of(id).entity).cash).toBeLessThan(most);
+      expect(leftText(of(id))).toBeNull();
+    }
+    expect(leftText({ entity: null, terms: of(1).terms })).toBeNull();
+    expect(leftText({ entity: { ...need(of(1).entity), distributionCeiling: 38_600_005 }, terms: of(1).terms })).toContain('$386,000.05 is still');
   }, 60_000);
 });
 

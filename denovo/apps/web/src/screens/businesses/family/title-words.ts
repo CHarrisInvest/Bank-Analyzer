@@ -7,7 +7,7 @@ import { monthNameAt, readWhole, share } from '../../../figures';
 import type { FamilyFigure } from '../FamilyFigures';
 import { dollars, type Business } from '../words';
 import { headsText, short } from './clients-words';
-import type { Said } from './insurer-words';
+import { refusedSaid, type Said } from './insurer-words';
 import { fill } from './lending-words';
 import { count, rowsOf } from './rows';
 
@@ -49,8 +49,9 @@ export function placeText({ home, works, expires, filed }: ClosingPlace, now: Mo
   return `${filed?.granted === null ? fill(said.filed, { month: put.due }) : filed?.granted === false ? fill(said.refused, { month: monthNameAt(now, Math.max(filed.again, now.period)) }) : said.none}.`;
 }
 /** People at work, with those on their way in or out. */
-export function closersNow({ stage, partner, seats }: Pick<ClosingView, 'stage' | 'partner' | 'seats'>, change: TitleDesk['change'], room: number, now: MonthRef): string {
-  const { people } = words, moves = change ? ` ${fill(change.due > now.period ? people.comes : people.waits, { count: closersText(change.target), month: monthNameAt(now, change.due) })}` : '';
+export function closersNow({ stage, partner, seats, held }: Pick<ClosingView, 'stage' | 'partner' | 'seats' | 'held'>, change: TitleDesk['change'], room: number, now: MonthRef): string {
+  const { people } = words, rises = change !== null && change.target > seats, key = !change ? null : rises ? (held ?? 'comes') : change.due >= now.period ? 'comes' : 'waits';
+  const moves = change && key ? ` ${fill(people[key], { count: closersText(change.target), month: monthNameAt(now, Math.max(change.due, now.period)) })}` : '';
   if (stage === 'over' || (stage === 'closing' && seats === 0)) return people.gone;
   if (stage === 'closing') return words.closing[1]?.says ?? '';
   return `${fill(partner ? people.partner : people.there, { files: count(room) })}${moves}`;
@@ -85,8 +86,9 @@ export const closersHint = ({ most, calls }: Pick<ClosingView, 'most' | 'calls'>
 /** What the coming month would make of terms, a license filed for, or nothing signed. */
 export function closingAhead(ahead: MonthAhead | null, license: boolean, seats: number, now: MonthRef): Said[] | null {
   const h = ahead?.month?.titleCompany, { ahead: said } = words, month = monthNameAt(now, now.period);
+  if (ahead?.why) return [refusedSaid(ahead.why)];
   if (!h || h.month !== now.period) return null;
-  const { change } = h, moves = change && change.due > now.period ? [{ says: fill(said[change.target > seats ? 'hires' : 'leave'], { count: closersText(change.target), month: monthNameAt(now, change.due) }), bad: false }] : [];
+  const { change } = h, moves = change && change.due > now.period && !(h.frozen && change.target > seats) ? [{ says: fill(said[change.target > seats ? 'hires' : 'leave'], { count: closersText(change.target), month: monthNameAt(now, change.due) }), bad: false }] : [];
   const files = license ? [{ says: fill(said.files, { month, due: monthNameAt(now, now.period + bankConfig.titleCompany.state.months) }), bad: false }] : [];
   if (h.reason) return [...files, { says: fill(said.none, { month, why: lowered(why(h.reason)) }), bad: true }, ...moves];
   return [...files, { says: fill(said.room, { month, files: headsText(h.room, 'file'), fee: dollars(bankConfig.titleCompany.fee[h.price]) }), bad: h.room === 0 }, ...moves];

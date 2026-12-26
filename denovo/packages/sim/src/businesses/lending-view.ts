@@ -71,6 +71,8 @@ export interface MortgageView extends DeskView<DeskPolicy, MortgageMonth> {
   /** The share of these loans the bank sells, and of those sold the share sold forward (Lending, Loan sales): as set by hand, or as whoever decides had it in the last month. */
   readonly sold: number;
   readonly forward: number;
+  /** Buyers leave the weakest of these loans to the bank, whatever share it sells. */
+  readonly leaves: boolean;
   /** Sold into Ginnie Mae securities and still to be bought back where the first payments are missed, and the month the first of them are past that. */
   readonly answers: { readonly par: number; readonly until: number } | null;
   /** What an issuer must be worth, and what the bank is. */
@@ -141,7 +143,7 @@ export function mortgageDetail(c: Catalog, s: GameState, b: BusinessCase): Mortg
     family: 'mortgage', id: b.id, line: b.terms.line, partner, winding: b.status === 'runoff', follows: 'mortgageSales', mode: s.settings.modes.mortgageSales,
     policy: d.policy, closed: mortgageBar(c, s, d, { policy: { ...d.policy, channel: 'retail', execution: 'aggregator' } }), seats: d.processors, wanted: d.policy.processors, joins: d.change && d.change.target > d.processors ? d.change.due : null,
     product: t.product, agency: t.agency, buying: mortgageBar(c, s, d, { policy: buys, purchase: 1 }), ticket: q.ticket, files: q.files, most: q.files * d.policy.processors * q.ticket,
-    routes: routes.map((route) => { const x = executionPrice(q, route); return { route, over: x.adjustment - base, guarantee: route === 'aggregator' ? 0 : x.guarantee }; }),
+    leaves: (c.loanSale[p]?.tiers ?? c.tiers) < c.tiers, routes: routes.map((route) => { const x = executionPrice(q, route); return { route, over: x.adjustment - base, guarantee: route === 'aggregator' ? 0 : x.guarantee }; }),
     channels: (['retail', 'direct', 'broker', 'correspondent'] as const).map((channel) => ({ channel, each: q[channel], why: channel === 'correspondent' && partner ? mortgageBar(c, s, { ...d, pending: undefined }, { policy: buys }) : null })),
     rate, fall: s.macro ? past(c.macro.layout, s.macro, c.macro.layout.at.mortgage30y, MONTHS_PER_YEAR) - rate : 0,
     ...(s.settings.modes.mortgageSales === 'manual' || !last ? { sold: Number(s.settings.loanSales.mortgageShare[p]), forward: s.settings.mortgageForwardShare } : { sold: last.sell, forward: last.forwardShare }),
@@ -189,7 +191,7 @@ export function guaranteedDetail(c: Catalog, s: GameState, b: BusinessCase): Gua
     loan: { size: q.ticket, covered },
     prices: [q.minimum, (q.minimum + q.maximum) / 2, q.maximum].map((fee) => { const x = quote(c, q.ticket, covered, 1, fee, q.referenceSpread, loan.term.months); return { fee, premium: x.rate, right: x.right / x.sold }; }),
     leastFee: q.minimum, mostFee: q.maximum,
-    months: kept(d.history).map((x) => monthOf(x, x.gain + x.servicing - x.amortization, x.cost)),
+    months: kept(d.history).map((x) => monthOf(x, x.gain + x.servicing - x.amortization, x.cost + x.annualFee)),
   };
 }
 

@@ -795,4 +795,5 @@ export { BUSINESS_ACTS, DESK_CONTROLS, type BusinessAct, type ChangedLine, type 
 export type { LineHeld, RefusedReview, Refusal } from './businesses/line-history';
 export type { Restart, Stand } from './businesses/restart';
 export type { PayIn } from './businesses/pay-in';
+export type { Hold } from './businesses/holds';
 export type { CountyPool } from './businesses/demand';

@@ -51,9 +51,9 @@ function probe(s: GameState, x: Bench = b) {
 
 describe('the words of the insurer', () => {
   it('follow the figures of the config wherever they are told, on its page and in the engine’s guidance', () => {
-    const { insurer: q } = bankConfig, changed: BankConfig = { ...bankConfig, insurer: { ...q, policies: { ...q.policies, team: 6000, leverage: 2.5 }, rule: { months: 9, dearer: 0.85, dearest: 0.95 }, capital: { ...q.capital, takeover: 0.6 }, float: { ...q.float, cushion: 5 }, cover: { ...q.cover, delay: 4 } } };
+    const { insurer: q } = bankConfig, changed: BankConfig = { ...bankConfig, insurer: { ...q, policies: { ...q.policies, team: 6000, leverage: 2.5 }, rule: { months: 9, dearer: 0.85, dearest: 0.95 }, capital: { ...q.capital, takeover: 0.6 }, float: { ...q.float, cushion: 5 }, cover: { ...q.cover, delay: 4 }, study: { ...q.study, horizon: 96 } } };
     const now = JSON.stringify(insurerUi), then = JSON.stringify(insurerUiFrom(changed));
-    for (const [before, after] of [['5,000 policies each team', '6,000 policies each team'], ['over 90% of premium', 'over 85% of premium'], ['price over 100%', 'price over 95%'], ['less than 70% of the level', 'less than 60% of the level'], ['premium over 3 times', 'premium over 2.5 times'], ['Cash for three months', 'Cash for five months'], ['three months after the storm', 'four months after the storm']] as const) {
+    for (const [before, after] of [['5,000 policies each team', '6,000 policies each team'], ['over 90% of premium', 'over 85% of premium'], ['price over 100%', 'price over 95%'], ['less than 70% of the level', 'less than 60% of the level'], ['premium over 3 times', 'premium over 2.5 times'], ['Cash for three months', 'Cash for five months'], ['three months after the storm', 'four months after the storm'], ['earn that back in 120 months', 'earn that back in 96 months']] as const) {
       expect(now).toContain(before); expect(then).toContain(after); expect(then).not.toContain(before);
     }
     expect(now).not.toMatch(/\{[a-z]+:|·|→|\bcents\b/);

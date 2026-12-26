@@ -13,6 +13,7 @@ import { underwriting } from './issuing';
 import type { Desk, ServiceClose } from './service';
 import { recent, serviceMonth, type ServiceMonth } from './service-view';
 import { clientsBusy, handoverBar } from './treasury';
+import { cardsReplaced } from './holds';
 
 const deskOf = (s: GameState, id: number): Desk | undefined => s.entityBooks?.services?.desks.find((d) => d.id === id);
 
@@ -99,7 +100,7 @@ export function cardsDetail(c: Catalog, s: GameState, b: BusinessCase): CardsVie
   const last = d.history.at(-1), policy = d.issuing ?? issuing?.policy, over = d.exit !== undefined || b.status === 'runoff', company = cards?.issuer ?? issuing?.processor ?? '';
   const accepted = policy ? underwriting(c, policy).weights : [];
   return {
-    family: 'cards', id: b.id, own: !!issuing, replaced: !issuing && !!s.entityBooks?.services?.desks.some((x) => x.issuing), winding: over, company, brand: issuing?.coBrand ?? null, expires: cards?.expires ?? issuing?.expires ?? 0, customers: last?.stock ?? 0, outstanding: last?.cards?.receivable ?? last?.issuing?.outstanding ?? 0,
+    family: 'cards', id: b.id, own: !!issuing, replaced: cardsReplaced(s, b), winding: over, company, brand: issuing?.coBrand ?? null, expires: cards?.expires ?? issuing?.expires ?? 0, customers: last?.stock ?? 0, outstanding: last?.cards?.receivable ?? last?.issuing?.outstanding ?? 0,
     handoverClosed: clientsBusy(s, b, d) ?? handoverBar(s, b, d, company, null),
     terms: issuing && policy ? { ...b.terms, issuing: { ...issuing, policy } } : b.terms, ran: last?.issuing?.policy ?? null, termsClosed: !issuing ? null : over ? 'It is winding down: its terms stay as they are until the last cardholder has gone.' : null,
     tiers: !policy ? [] : c.config.issuing.approve.map((approves, i) => ({ tier: i + 1, accepted: Number(accepted[i]) > 0, approves, limit: (last?.issuing?.books ?? []).reduce((n, book) => n + (book.tiers[i]?.limit ?? 0), 0) })),

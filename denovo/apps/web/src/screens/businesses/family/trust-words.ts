@@ -12,7 +12,8 @@ export const kindSays = ({ kind, members }: Pick<TrustView['clients'][number], '
 export const apartText = ({ owed }: Pick<TrustView, 'owed'>): string => words.apart.replace('{owed}', dollars(owed));
 /** What clients pay: the schedule signed, and the price that new ones sign at where that is not the usual. */
 export const feesText = ({ terms, price }: Pick<TrustView, 'terms' | 'price'>): string => `${words.schedules[terms.schedule]}${price === 1 ? '' : ` ${words.prices.replace('{price}', share(price))}`}`;
-export function officerText({ there, left, joins }: TrustView['officer'], now: MonthRef): string {
+export function officerText({ there, left, joins }: TrustView['officer'], now: MonthRef, winding = false): string {
+  if (winding && !there) return words.officer.gone;
   const next = joins === null ? '' : ` ${words.officer.joins.replace('{month}', monthNameAt(now, joins))}`;
   return there ? words.officer.there : left !== null ? `${words.officer.left.replace('{month}', monthNameAt(now, left))}${next}` : next.trim() || words.officer.none;
 }

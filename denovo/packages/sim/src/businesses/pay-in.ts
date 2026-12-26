@@ -6,14 +6,17 @@
  * owner's cash lets no such sum in at once, the most they do is paid in month by month until it does.
  * A read model for the screens alone: nothing in the month knows of it.
  */
-import { businessOrdersUi } from '@denovo/config';
+import { businessOrdersUi, type BusinessCase } from '@denovo/config';
 import type { Catalog } from '../bank/catalog';
 import type { GameState } from '../game/state';
 import type { RegionalModel } from '../regional/model';
-import { openingPaid, owedBefore } from './companies';
+import { openingPaid, owedBefore, woundDown } from './companies';
+import { wanting } from './community';
+import { seizedAt } from './insurer';
 import { moneyOf, restartOf, type Restart } from './restart';
 import { submitBusiness } from './lifecycle';
 import { mostAtOnce, submitEntities } from './settle';
+import { dueOf } from './title-company';
 
 export interface PayIn {
   /** Cents: what is past its date at the last close, what the company holds of its own, and what a month takes from its cash while it stands as it does; nothing where it earns that much. */
@@ -38,6 +41,10 @@ export interface PayIn {
   readonly clears: number | null;
   /** Whether it may be started again in that month; if not, something else stands against it. Always false of one that is not stopped. */
   readonly restarts: boolean;
+  /** It winds down: what it owes may be paid in and no more, and there is nothing to start again. */
+  readonly winding: boolean;
+  /** The first month of the game nothing is left of one that winds down, once it is paid so; null where that is further off than is followed, and for every other. */
+  readonly ends: number | null;
 }
 /** Plays the game forward on a copy, with nothing drawn: `follow` sees the copy after each month and may sign on it. True stops it. */
 export type PlayOn = (state: GameState, months: number, follow: (copy: GameState) => boolean) => void;
@@ -51,15 +58,18 @@ const ONE = 6, MANY = 24;
 
 export function payIn(c: Catalog, regional: RegionalModel | null, s: GameState, id: number, play: PlayOn): PayIn | null {
   const month = s.meta.monthIndex, business = (x: GameState) => x.businesses.cases.find((b) => b.id === id), b = business(s);
-  if (!b || !['effective', 'suspended'].includes(b.status) || !childOf(s.entityBooks, id) || !openingPaid(s, b)) return null;
+  if (!b || !['effective', 'suspended', 'runoff'].includes(b.status) || seizedAt(s, id) !== undefined || woundDown(s, b, month) || !childOf(s.entityBooks, id) || !openingPaid(s, b)) return null;
+  const winding = b.status === 'runoff', { community, titleCompany } = b.terms;
+  /** What is past its date, as each line's own rule counts it: in a closing its owner may pay in that and not a cent more. */
+  const lacks = (x: GameState) => (winding && community ? wanting(c, x, id) : winding && titleCompany ? dueOf(x, id, x.meta.monthIndex) : owedBefore(x, id, x.meta.monthIndex));
   const short = (x: GameState) => {
     const now = business(x);
-    return !now || owedBefore(x, id, x.meta.monthIndex) > 0 || lacksMoney(restartOf(c, regional, x, now));
+    return !now || lacks(x) > 0 || lacksMoney(restartOf(c, regional, x, now));
   };
   if (!short(s)) return null;
   const cash = (x: GameState) => moneyOf(c, x, id);
   /** What it holds over what it owes: a month it cannot pay for takes as much of this as one it can. */
-  const over = (x: GameState) => cash(x) - owedBefore(x, id, x.meta.monthIndex);
+  const over = (x: GameState) => cash(x) - lacks(x);
   const sign = (x: GameState, amount: number) => amount <= 0 || submitEntities(c, regional, x, [{ action: 'capitalize', id, month: x.meta.monthIndex, amount }]) === null;
   const signed = (s.entityBooks?.pending ?? []).reduce((sum, o) => sum + (o.id === id && o.action === 'capitalize' ? o.amount : 0), 0);
 
@@ -95,8 +105,33 @@ export function payIn(c: Catalog, regional: RegionalModel | null, s: GameState, 
     const copy = { ...s };
     return sign(copy, amount) ? until(copy, months, each) : null;
   };
-  const about = { owes: owedBefore(s, id, month), holds: cash(s), signed, busy: !!s.entityBooks?.pending.length, works: month + 1 };
+  /** One that winds down is paid what it owes, month by month as it owes again, until nothing is left of it: its people are paid off first, and it costs nothing any more. */
+  function closing(): PayIn {
+    const most = mostAtOnce(c, s, b as BusinessCase), lacking = Math.max(0, about.owes - about.holds), limit = Math.max(0, Math.min(most.board, most.cash, lacking));
+    const played = (first: number) => {
+      const copy = { ...s };
+      if (!sign(copy, first)) return null;
+      let payments = first > 0 ? 1 : 0, clears: number | null = null, ends: number | null = null;
+      play(copy, MANY, (x) => {
+        const now = business(x), due = lacks(x);
+        if (!now) return true;
+        if (woundDown(x, now, x.meta.monthIndex)) ends = x.meta.monthIndex;
+        clears = due > 0 ? null : (clears ?? x.meta.monthIndex);
+        if (ends !== null) return true;
+        const next = mostAtOnce(c, x, now), amount = first > 0 ? Math.max(0, Math.min(next.board, next.cash, due - cash(x))) : 0;
+        if (amount >= 1 && sign(x, amount)) payments++;
+        return false;
+      });
+      return { payments, clears: clears as number | null, ends: ends as number | null };
+    };
+    const alone = played(0), base = { ...about, burns: 0, restarts: false };
+    if (alone && alone.clears !== null) return { ...base, amount: 0, proposed: 0, payments: 0, held: null, clears: alone.clears, ends: alone.ends };
+    const paid = about.busy || limit < 1 ? null : played(limit), held = limit < lacking ? (most.board <= most.cash ? 'board' as const : 'cash' as const) : null;
+    return { ...base, amount: paid ? limit : 0, proposed: paid ? limit : 0, payments: paid && paid.clears !== null ? paid.payments : null, held, clears: paid?.clears ?? null, ends: paid?.ends ?? null };
+  }
+  const about = { winding, ends: null, owes: lacks(s), holds: cash(s), signed, busy: !!s.entityBooks?.pending.length, works: month + 1 };
   const alone = paid(0), most = mostAtOnce(c, s, b), limit = Math.max(0, Math.min(most.board, most.cash));
+  if (winding) return closing();
   // What is signed already for the group is all that is signed this month.
   const all = about.busy || limit < 1 ? null : paid(limit);
   if (alone && (!all || alone.clears <= all.clears)) return { ...about, burns: alone.burns, amount: 0, proposed: 0, payments: 0, held: null, clears: alone.clears, restarts: alone.restarts };

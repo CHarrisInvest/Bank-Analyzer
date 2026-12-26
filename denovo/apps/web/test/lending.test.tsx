@@ -5,6 +5,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { changeLine } from '../src/labels';
 import { FAMILY_ORDERS, FAMILY_PANELS, FAMILY_TERMS } from '../src/screens/businesses/families';
 import { BuyersPay, ProgramsHeld, RightsAtRates, Serviced } from '../src/screens/businesses/family/lending';
+import { short } from '../src/screens/businesses/family/clients-words';
 import * as say from '../src/screens/businesses/family/lending-words';
 import { BUSINESS_GAMES, marketAssets, type Played } from './business-games';
 
@@ -65,6 +66,33 @@ describe('the pages, month by month to the last', () => {
       for (const change of s.changes.filter((one) => one.month === now.period && one.control.startsWith('business.'))) { const line = changeLine(change, (id) => id, () => ''); plain(`${line.what} ${line.to}`); }
     }
     expect(handed).toBeGreaterThanOrEqual(2);
+  });
+});
+
+describe('the handover of guaranteed loans', () => {
+  it('is told by what it costs, for a projection takes it for refused where the game carries it out', () => {
+    const { engine } = played, s = start();
+    sign(s, { business: { action: 'runoff', id: 3, month: s.meta.monthIndex } });
+    engine.advanceMonth(s);
+    let went = 0;
+    for (let month = 0; month < 12 && went === 0; month++) {
+      const view = small(s), patch = dated({ sba: { id: 3, transfer: true } }, s);
+      if (view.handing === null) {
+        const { right } = need(view.months.at(-1)).record, without = engine.forecast(s, { months: 3 }), copy = engine.load(engine.save(s));
+        sign(copy, patch);
+        const income = (one: typeof without) => JSON.stringify(one.months.map((x) => (x as { summary?: unknown }).summary ?? x));
+        // What the projection beside the order would be made of: the same months, with the handover and without.
+        expect(income(engine.forecast(copy, { months: 3 }))).toBe(income(without));
+        const says = say.handoverUntold(view);
+        expect(says).toContain(`it costs $500, writes off ${short(right)} of the right to its fees`);
+        plain(says);
+        engine.advanceMonth(copy);
+        const h = need(small(copy).months.at(-1)).record;
+        if (h.transferred > 0) { went++; expect([h.exitCost, small(copy).transferCost]).toEqual([50_000, 50_000]); expect(h.right).toBe(0); }
+      }
+      engine.advanceMonth(s);
+    }
+    expect(went).toBe(1);
   });
 });
 

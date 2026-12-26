@@ -18,6 +18,7 @@ import { clientsBusy, handoverBar } from './treasury';
 export const KEPT_MONTHS = 2 * MONTHS_PER_YEAR;
 export interface ClientMonth {
   readonly month: number;
+  /** Clients, or policies of an agency: `won` less `lost` is what this moves by. */
   readonly clients: number;
   readonly won: number;
   readonly lost: number;
@@ -40,7 +41,7 @@ export interface ClientMonth {
 export function clientMonth(h: ServiceClose, bank: boolean): ClientMonth {
   const t = h.trust ?? h.wealth, a = h.agency, people = h.payroll + h.severance + h.payout, office = h.fixed + (bank ? 0 : h.shared) + h.step + h.termination + (t?.oversight ?? 0) + (a?.administration ?? 0), work = h.unitCost + (t?.referrals ?? 0) + (h.handoff?.cost ?? 0);
   const lending = h.dealer ? h.dealer.interest - h.dealer.charged + h.dealer.recovered : 0;
-  return { month: h.month, clients: t?.accounts ?? a?.accounts ?? h.stock, won: t?.newClients ?? h.won, lost: t?.lost ?? h.lost, held: t?.total ?? a?.premium ?? 0, billed: h.gross, kept: h.revenue, people, office, work, lending, result: h.revenue + lending - people - office - work };
+  return { month: h.month, clients: t?.accounts ?? a?.accounts ?? h.stock, won: t?.newClients ?? a?.admitted ?? h.won, lost: t?.lost ?? (a ? a.cancelled + a.lapsed + a.transferred : h.lost), held: t?.total ?? a?.premium ?? 0, billed: h.gross, kept: h.revenue, people, office, work, lending, result: h.revenue + lending - people - office - work };
 }
 /** The oldest first: as many as two years. */
 export const clientMonths = (d: Pick<Desk, 'history' | 'bank'>): ClientMonth[] => d.history.slice(-KEPT_MONTHS).map((h) => clientMonth(h, d.bank));

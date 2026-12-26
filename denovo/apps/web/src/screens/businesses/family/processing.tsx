@@ -25,7 +25,7 @@ import { HowItWorks } from './clients';
 import { breakEvenLine, headsText, short, spanText } from './clients-words';
 import { fill } from './lending-words';
 import {
-  aheadTexts, chargeNotes, chargeRows, clientName, clientText, countText, draftTerms, figureRows, largestText, NOTHING, noteTexts, orderOf, outageText, peopleText, priceText, requestTexts, roomText, shortTexts, stepText, teamTexts, termsNotes, volumeRows, type OrderDraft,
+  aheadTexts, chargeNotes, chargeRows, clientName, clientText, countText, draftTerms, figureRows, largestText, nobodyText, NOTHING, noteTexts, orderOf, outageText, peopleText, priceText, requestTexts, roomText, shortTexts, signingText, stepText, teamTexts, termsNotes, volumeRows, type OrderDraft,
 } from './processing-words';
 
 const words = processingUi;
@@ -88,6 +88,7 @@ export function ProcessingOrders({ business, now }: FamilyProps) {
   const { value } = useMonthAhead(business.id, order);
   if (!view || !drafted || !terms) return null;
   const { policy, problems } = terms, put = (part: Partial<OrderDraft>) => setDraft((all) => ({ ...all, ...part })), set = (part: OrderDraft['terms']) => put({ terms: { ...draft.terms, ...part } }), rule = policy.mode !== 'manual';
+  const signing = signingText(view, policy, view.requests.filter((one) => draft.signs.includes(one.paper.client)));
   const wrong = drafted.problem ?? (policy.mode !== view.policy.mode ? bar : null), problem = wrong ?? (order && value?.why ? stopOf(value.why).says : null), about: Topic = kind === 'terms' ? (['sign', 'room', 'stop'].includes(topic) ? 'mode' : topic) : kind;
   return (
     <MonthOrder
@@ -151,18 +152,19 @@ export function ProcessingOrders({ business, now }: FamilyProps) {
       <div className={table.noteBlock} role="status">
         <p className={table.muted}>{drafted.holds ?? words.together}</p>
         {order ? aheadTexts(value, view, draft, terms.changed, now, (reason) => stopOf(reason).says).map((one) => <p key={one.says} className={one.bad ? table.outside : table.muted}>{one.says}</p>) : null}
+        {signing ? <p className={table.outside}>{signing}</p> : null}
         {order && !value ? <p className={table.muted}>Being worked out</p> : null}
       </div>
     </MonthOrder>
   );
 }
 
-export function Clients({ view, now }: { readonly view: Pick<ProcessingView, 'clients'>; readonly now: MonthRef }) {
+export function Clients({ view, now }: { readonly view: Pick<ProcessingView, 'clients' | 'winding' | 'months'>; readonly now: MonthRef }) {
   const { clients: say } = words;
   return (
     <Panel title={say.title} flush>
       {view.clients.length === 0 ? (
-        <p className={table.note}>{say.none}</p>
+        <p className={table.note}>{nobodyText(view)}</p>
       ) : (
         <div className={styles.family}>
           <TableScroll label={say.title}>

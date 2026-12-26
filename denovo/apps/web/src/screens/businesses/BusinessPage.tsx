@@ -4,6 +4,7 @@ import type { MonthRef, PayIn } from '@denovo/sim';
 import { Figure, Figures, Panel, cx } from '@denovo/ui';
 import { useParams } from '@tanstack/react-router';
 import { useEffect, useState, type RefObject } from 'react';
+import type { Stop } from '../../business-words';
 import { NOTED } from '../../components/noted';
 import { SignedOrders, Withdrawn } from '../../components/SignedOrders';
 import { monthNameAt } from '../../figures';
@@ -14,13 +15,14 @@ import table from '../decision-table.module.css';
 import { Await } from '../corporate/display';
 import styles from './Businesses.module.css';
 import { FAMILY_ORDERS, FAMILY_PANELS } from './families';
+import { SendHome } from './family/company-orders';
 import { DeskPolicy } from './DeskPolicy';
 import { Stops } from './LineDetail';
 import { Opening, Renewal } from './Opening';
 import { BusinessOrders } from './Orders';
 import { outcomeTexts, standsOf } from './restart-words';
 import { useArrival } from './use-chosen';
-import { activePath, answersOf, catalogLink, dollars, lineName, nextOf, ownerOf, pageLink, peopleText, reasonText, stageOf, waitsOf, type Business, type BusinessesView } from './words';
+import { activePath, answersOf, catalogLink, dollars, lineName, nextOf, ownerOf, pageLink, peopleText, lastReason, shutBy, stageOf, waitsOf, type Business, type BusinessesView } from './words';
 
 interface Props {
   readonly view: BusinessesView;
@@ -30,7 +32,7 @@ interface Props {
 
 /** The questions and their answers. Pure, so that its words are tested on a business of every kind. */
 export function Answers({ view, business, pay = null }: Omit<Props, 'now'> & { /** What a company short of money lacks. */ readonly pay?: PayIn | null }) {
-  const answers = answersOf(view, business), stands = standsOf(business, pay);
+  const answers = answersOf(view, business), stands = standsOf(business, pay), held = shutBy(business).map((hold): Stop => { const { says, mend, to } = businessesUi.holds[hold]; return { says, mend, to: to === undefined ? null : `#${to}` }; });
   if (answers.length === 0) return null;
   return (
     <Panel title="Can it do business" flush>
@@ -50,6 +52,7 @@ export function Answers({ view, business, pay = null }: Omit<Props, 'now'> & { /
               <td className={table.prose}>
                 {why}
                 {asks === 'Allowed' && stands.length > 0 ? <Stops stops={stands} /> : null}
+                {asks === 'Room for more' && held.length > 0 ? <Stops stops={held} /> : null}
               </td>
             </tr>
           ))}
@@ -108,7 +111,7 @@ function LastMonth({ view, business, now }: Props) {
   const recent = close !== null && close.month === closed;
   const report = useAsk((engine) => engine.profitability({ dimension: 'line', span: 'month' }), recent ? line : '', 0);
   if (!close) return null;
-  const reason = reasonText(close.reason);
+  const reason = lastReason(business);
   return (
     <Panel title={`Its last month closed: ${monthNameAt(now, close.month)}`}>
       <div className={table.stack}>
@@ -201,6 +204,7 @@ function Page({ onWithdrawn, ...props }: Props & { readonly onWithdrawn: NonNull
       <div className={styles.columns}>
         <div className={styles.column}>
           {business.standing.finished ? <Waits {...props} /> : <Answers {...props} pay={pay} />}
+          {business.standing.finished && !business.standing.seized ? <SendHome business={business} now={props.now} /> : null}
           <LastMonth {...props} />
           {Orders ? null : <BusinessOrders key={business.id} view={props.view} business={business} pay={pay} />}
         </div>

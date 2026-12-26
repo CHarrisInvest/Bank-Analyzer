@@ -7,6 +7,8 @@ import { AREA_NAMES } from '../../labels';
 import { ownerOf, type Business, type BusinessesView } from './words';
 
 const words = businessOrdersUi;
+/** Months in a sentence, as the figures of the config are written in one. */
+const SMALL = ['no', 'one', 'two', 'three', 'four', 'five', 'six'];
 export const MODE_NAMES: Record<ControlMode, string> = { manual: 'Manual', policy: 'Policy', delegated: 'Delegated' };
 const options = <T extends string>(names: Partial<Record<T, string>>): SelectOption<T>[] => (Object.entries(names) as [T, string][]).map(([value, label]) => ({ value, label }));
 export const MODE_OPTIONS = options(MODE_NAMES);
@@ -52,7 +54,7 @@ export function closingTexts(view: BusinessesView, business: Business): string[]
   const family = closing.families[familyOf(line)], host = view.cases.find((other) => other.id === standing.host);
   if (host) return [closing.starts, closing.part[familyOf(host.terms.line) as 'treasury'] ?? family?.serves ?? '', last];
   const people = standing.close?.people ?? 0;
-  const paid = people === 0 ? (route.mode === 'partner' ? closing.people.outside : null) : closing.people[family?.people ?? 'stay'];
+  const paid = people === 0 ? (route.mode === 'partner' ? closing.people.outside : null) : closing.people[family?.people ?? 'stay'].replace('{after}', `${SMALL[standing.severance] ?? String(standing.severance)} ${standing.severance === 1 ? 'month' : 'months'}`);
   return [closing.starts, family?.serves ?? '', ...(paid ? [paid] : []), money, last].filter(Boolean);
 }
 

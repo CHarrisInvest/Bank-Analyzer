@@ -71,6 +71,15 @@ test('a swap business whose dealer failed says that nothing new can be signed, a
   await expect(limits).toContainText('None, with its dealer gone.');
   await expect(limits.getByText(/is to come back from/)).toHaveCount(1);
   await expect(page.getByRole('radio', { name: swapsUi.orders.sign.name })).toHaveCount(0);
+  // The first panels say the same, and the order to start it again says what it leads to.
+  const answers = region(page, 'Can it do business');
+  await expect(answers.getByRole('row', { name: /^Room for more/ })).toContainText('The swap dealer of its agreement has failed, and the agreement can name no other');
+  await expect(answers).not.toContainText('What stopped it is cleared.');
+  await expect(region(page, 'What waits')).toContainText('It is to be closed: nothing new can be signed under its agreement');
+  const again = region(page, 'Orders for this business').getByRole('button', { name: 'Start it again' });
+  await again.press('Enter');
+  await expect(region(page, 'Orders for this business')).toContainText('started again or not, nothing new can be signed under it.');
+  await again.press('Enter');
   await plain(page);
   await look(page, 'dealer');
 });

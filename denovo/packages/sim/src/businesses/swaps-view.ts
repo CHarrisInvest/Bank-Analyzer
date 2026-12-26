@@ -11,6 +11,7 @@ import type { GameState } from '../game/state';
 import { KEPT_MONTHS } from './service-view';
 import { inventory, registration } from './swap-book';
 import { swapBar, SWAP_SIGNED, volumes } from './swaps';
+import { dealerGone } from './holds';
 
 export interface SwapLoan {
   readonly loan: number;
@@ -99,7 +100,7 @@ export function swapsDetail(c: Catalog, s: GameState, b: BusinessCase): SwapsVie
   const d = s.entityBooks?.swaps?.find((x) => x.id === b.id), t = b.terms.swap, q = c.config.swaps, month = s.meta.monthIndex;
   if (!d || !t) return null;
   const last = d.history.at(-1), all = inventory(c, s), ask = dealerSpread(c, totalAssets(c, s.bank.ledger.balances)), screen = registration(c, volumes(s, month), month, 0, 0), policy = d.pending?.policy && !d.pending.policy.override ? d.pending.policy : d.policy;
-  const failed = last?.tape.failed.includes(t.dealer) ?? false;
+  const failed = dealerGone(s, b);
   const closed = d.completed !== undefined ? 'It has wound down for good.' : d.pending ? SWAP_SIGNED : b.pending ? 'It is to be closed, handed over or started again this month, and takes no order beside that.' : null;
   const loans = all.filter((l) => l.eligible).map((l): SwapLoan => ({ loan: l.loan, borrower: l.borrower, product: c.loans.find((p) => p.id === l.product)?.name ?? l.product, owed: l.owned, left: l.left, grade: l.grade, fixed: clientPar(c, s.rates, l.left) + ask + l.spread }));
   return {

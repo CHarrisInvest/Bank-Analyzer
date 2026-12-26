@@ -11,7 +11,8 @@ export const agencyUiSchema = versioned(1, {
   /** Of an agency for every customer, and of one tied to the bank's own loans. */
   how: each(points, 'open', 'tied'),
   products: keyed('personal', 'commercial', 'life', 'health', 'benefits', 'credit', 'debt'),
-  none: sentence,
+  /** Before the first policy, and after the last. */
+  none: sentence, gone: sentence,
   apart: sentence.includes('{owed}'),
   prices: sentence.includes('{price}'),
   insurers: keyed('first', 'second', 'own', 'until', 'ended', 'standing', 'down'),
