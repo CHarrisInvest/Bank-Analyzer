@@ -150,11 +150,12 @@ function termsOf(c: Catalog, s: GameState, b: BusinessCase, lean: () => boolean)
     };
   }
   if (own && kind) {
-    const { mode } = own.policy, title = kind === 'titleCompanies' ? (own as unknown as TitleDesk) : null, wait = exit ? ENDING : own.pending ? SIGNED : null;
-    const policy = title && (title.pending?.policy ?? title.policy);
+    const title = kind === 'titleCompanies' ? (own as unknown as TitleDesk) : null, wait = exit ? ENDING : own.pending ? SIGNED : null, ordered = own.pending?.policy;
+    // What is signed for the month, as the hand has it where staffing was taken back this month: what the lock makes of it (`followHand`).
+    const policy = !ordered ? own.policy : ordered.mode !== 'manual' && takenBack(s) ? handed(c, s, kind, own, 'manual', ordered) : ordered, closing = title && (policy as TitleCompanyPolicy);
     return {
-      ...none, mode: own.pending?.policy?.mode ?? mode,
-      set: { ...NOTHING, pricing: policy?.price ?? null }, inForce: { ...NOTHING, pricing: policy && title ? priceOf(c, policy, title.history) : null },
+      ...none, mode: policy.mode,
+      set: { ...NOTHING, pricing: closing?.price ?? null }, inForce: { ...NOTHING, pricing: closing && title ? priceOf(c, closing, title.history) : null },
       takes: exit ? same(ENDING) : { mode: wait ?? (takenBack(s) ? TAKEN_BACK : null), pricing: title ? wait : OWN_PRICE, growth: OWN_LIMIT, posture: OWN_TEAM },
     };
   }

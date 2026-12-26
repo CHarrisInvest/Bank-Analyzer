@@ -140,7 +140,7 @@ describe('a business that does nothing', () => {
       const row = () => need(b.engine.breakEvens(s).find((x) => x.id === id));
       expect(row(), line).toMatchObject({ now: { count: 0, cents: 0 }, reached: false, at: null, distance: null, why: 'empty' });
       // The first loans, in a copy: the same desk then covers its costs, or says what it lacks.
-      const desk = need(line === 'sba' ? s.entityBooks?.sba?.[0] : s.mortgages?.[0]) as { readonly history: Record<string, number>[] };
+      const desk = need(line === 'sba' ? s.entityBooks?.sba?.[0] : s.mortgages?.[0]) as unknown as { readonly history: Record<string, number>[] };
       need(desk.history.at(-1))[now] = line === 'sba' ? 3 : 3 * bankConfig.mortgage.ticket;
       expect(row(), line).toMatchObject({ now: { count: 3 } });
       expect(row().why, line).not.toBe('empty');
@@ -189,7 +189,7 @@ describe('an outside company’s part of the income', () => {
     // Without the accounts of its last month the bank's common costs are out of it, as out of the launch's. One person of the partner's.
     Object.assign(item.terms, { route });
     x.management.history = [];
-    if (rate !== undefined) Object.assign(books, { services: { ...books.services, markets: [{ pool: 'insurance', rate }] } });
+    if (rate !== undefined) Object.assign(books, { services: { desks: [], ...books.services, markets: [{ pool: 'insurance', rate }] } });
     for (const desk of [...(books.swaps ?? []), ...(books.syndications ?? []), ...(books.underwriters ?? []), ...(books.trusts ?? []), ...(books.communities ?? []), ...(books.titleCompanies ?? []), ...(books.insurers ?? [])]) desk.seats = 1;
     const row = (of: GameState) => need(engine.breakEvens(of).find((one) => one.line === line)), [launch] = lineStudies(engine.catalog, x, null, profile(engine.catalog, line), item.terms);
     expect([row(x).at, row(x).most], line).toEqual([need(launch).usual.breakEven, need(launch).usual.most]);
@@ -208,9 +208,11 @@ describe('an outside company’s part of the income', () => {
       const told = studySwaps(engine.catalog, { assets: 0, cash: 0, capital: 0, shared: 0, setup: 0, eligible: 0 }, { staff: 4, ticket, fee: 0.02, ask: middle(study.costs), stress: 1, share: bankShare }, x.rates);
       const row = need(engine.breakEvens(x).find((one) => one.line === 'customerSwaps'));
       expect(row.at?.count).toBe(told.crossings.find((k) => k.to.annual >= 0)?.to.count);
-      return need(row.at?.count);
+      return row.at?.count ?? null;
     };
-    expect(at(0.6)).toBeGreaterThan(at(1));
+    const [whole, nine, half] = [at(1), at(0.9), at(0.5)];
+    expect(need(nine)).toBeGreaterThan(need(whole));
+    expect(half).toBeNull();
   }, 60_000);
 });
 
@@ -244,7 +246,7 @@ describe('a business at work against what was told before its launch', () => {
     const desks = [...(s.entityBooks?.swaps ?? []), ...(s.entityBooks?.syndications ?? []), ...(s.entityBooks?.underwriters ?? []), ...(s.entityBooks?.trusts ?? []), ...(s.entityBooks?.communities ?? []), ...(s.entityBooks?.titleCompanies ?? []), ...(s.entityBooks?.insurers ?? [])];
     const { terms } = need(s.businesses.cases.find((x) => x.terms.line === line)), route = { ...terms.route, ...('producers' in terms.route ? { producers: Math.max(1, need(desks[0]).seats) } : {}) };
     // Without the accounts of its last month the bank's common costs are out of it. How many change insurer is what its book has.
-    const rate = s.entityBooks?.insurers?.[0]?.book?.rate, told = rate === undefined ? {} : { services: { ...s.entityBooks?.services, markets: [{ pool: 'insurance', rate }] } };
+    const rate = s.entityBooks?.insurers?.[0]?.book?.rate, told = rate === undefined ? {} : { services: { desks: [], ...s.entityBooks?.services, markets: [{ pool: 'insurance', rate }] } };
     const bare = { ...s, management: { ...s.management, history: [] }, entityBooks: { ...s.entityBooks, ...told } } as unknown as GameState;
     const [launch] = lineStudies(engine.catalog, bare, null, profile(engine.catalog, line), { ...terms, route } as typeof terms);
     const row = at(bare), expected = need(launch).usual;

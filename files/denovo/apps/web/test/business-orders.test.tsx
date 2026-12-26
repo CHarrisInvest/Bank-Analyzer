@@ -65,13 +65,41 @@ describe('what is asked of the businesses chosen', () => {
   });
   it('tells each business that cannot take a part of it, once for each reason', () => {
     const text = textOf(renderToStaticMarkup(<ChangePlan lines={[
-      { id: 1, line: 'treasury', pool: 'treasury', changes: [{ what: 'pricing', from: 'standard', to: 'premium' }], cannot: [] },
-      { id: 2, line: 'syndications', pool: null, changes: [], cannot: [{ what: 'pricing', why: 'It is over.' }, { what: 'growth', why: 'It is over.' }] },
-      { id: 3, line: 'ria', pool: 'wealth', changes: [], cannot: [] },
+      { id: 1, line: 'treasury', pool: 'treasury', mode: 'manual', changes: [{ what: 'pricing', from: { set: 'standard', runs: 'standard' }, to: { set: 'premium', runs: 'premium' } }], kept: [], cannot: [] },
+      { id: 2, line: 'syndications', pool: null, mode: 'manual', changes: [], kept: [], cannot: [{ what: 'pricing', why: 'It is over.' }, { what: 'growth', why: 'It is over.' }] },
+      { id: 3, line: 'ria', pool: 'wealth', mode: 'manual', changes: [], kept: [], cannot: [] },
     ]} />));
     expect(text).toContain('Treasury management Price: Premium, in place of Usual price Nothing is refused');
     expect(text).toContain('Nothing Price, most new customers a month: it is over.');
     expect(text).toContain('Nothing: it has these terms already');
+  });
+});
+
+describe('a term that a rule keeps closer than it is set', () => {
+  const both = (set: string, runs = set) => ({ set, runs });
+  it.each([
+    // Taken by hand and set to what it was set to before: the price changes, though what is set does not.
+    ['manual', both('standard', 'premium'), both('standard'), 'Price: Usual price, in place of Premium'],
+    ['manual', both('standard', 'premium'), both('premium'), 'Price: Premium stays, and is now what you set, in place of Usual price'],
+    ['delegated', both('standard', 'premium'), both('discount', 'premium'), 'Price: set to Discount. Premium stays in force while its head decides'],
+    ['policy', both('standard'), both('discount', 'standard'), 'Price: set to Discount. Usual price stays in force while a policy decides'],
+    ['policy', both('standard'), both('discount', 'premium'), 'Price: set to Discount. Premium is in force while a policy decides, in place of Usual price'],
+    ['manual', both('standard'), both('discount'), 'Price: Discount, in place of Usual price'],
+  ] as const)('is told by what the month runs on: %s, %o then %o', (mode, from, to, says) => {
+    expect(changeText({ what: 'pricing', from, to }, mode)).toBe(says);
+  });
+  it('says so where it is asked for what it is set to already', () => {
+    const line = { id: 1, line: 'settlement', pool: null, mode: 'delegated' as const, changes: [], cannot: [], kept: [{ what: 'pricing' as const, from: both('standard', 'premium'), to: both('standard', 'premium') }] };
+    const text = textOf(renderToStaticMarkup(<ChangePlan lines={[line]} />));
+    expect(text).toContain('Price: Usual price is set already. Premium stays in force while its head decides');
+    expect(text).not.toContain('it has these terms already');
+  });
+  it('is told beside the draft of one business', () => {
+    const at = (mode: 'manual' | 'delegated', growth: number, runs: number) => ({ mode, set: { pricing: 'standard', growth, posture: null }, inForce: { pricing: 'standard', growth: runs, posture: null } }) as unknown as DeskTerms;
+    expect(thenText('growth', at('delegated', 12, 0), at('delegated', 25, 0))).toBe('With your changes: still 0, while its head decides.');
+    expect(thenText('growth', at('delegated', 12, 0), at('manual', 12, 12))).toBe('With your changes: 12.');
+    expect(thenText('pricing', at('delegated', 12, 0), at('manual', 12, 12))).toBeNull();
+    expect(thenText('growth', at('delegated', 12, 0), null)).toBeNull();
   });
 });
 

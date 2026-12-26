@@ -1,4 +1,4 @@
-import { renewAgreement } from '@denovo/config';
+import { ENFORCEMENT_ACTIONS, renewAgreement } from '@denovo/config';
 import { describe, expect, it } from 'vitest';
 import type { DecisionPatch, Engine, GameState, Stand } from '../src/index';
 import { asksRestart } from '../src/businesses/lifecycle';
@@ -44,7 +44,7 @@ const CAUSES: readonly (readonly [string, (s: GameState, id: number) => Stand['w
   ['its review left out', (s, id) => { const desk = deskOf(s, id); if (desk?.policy?.review === undefined || need(s.businesses.cases.find((one) => one.id === id)).terms.lease) return null; desk.policy = { ...desk.policy, review: false, mode: 'manual' }; return 'review'; }],
   ['a bill unpaid', (s, id) => { const b = need(s.businesses.cases.find((one) => one.id === id)), last = deskOf(s, id)?.history.at(-1); if (!last || !(b.terms.underwriter || b.terms.insurer || b.terms.arranger || b.terms.swap || b.terms.community || b.terms.titleCompany || b.terms.dataServices)) return null; last.unpaid = 500_000; return 'unpaid'; }],
   ['a board that says no', (s) => { s.governance = { ...s.governance, sentiment: 1 }; return null; }],
-  ['a formal agreement', (s) => { s.enforcement = { ...s.enforcement, action: 'formal' as unknown as typeof s.enforcement.action }; return null; }],
+  ['a formal agreement', (s) => { s.enforcement = { ...s.enforcement, action: ENFORCEMENT_ACTIONS.indexOf('formal') }; return null; }],
 ];
 
 describe('a business that is stopped', () => {
