@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1120,
+  "sequence": 1121,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-26T00:11:33.849Z"
+    "heartbeat": "2026-12-26T00:18:28.922Z"
   },
   "base": "ff19040720e0e5f45a95ecc6f028a99a3c8effe5",
   "candidate": "25ef1781c15bc6d39f58d16222e8fdfae6a013cc",
@@ -5571,6 +5571,13 @@
       "sha256": "ac72186628bbc01e85e62c154626af557aef0aafb22d60101254d92893060d87"
     },
     {
+      "path": "s34-join-260018.txt",
+      "mode": "100644",
+      "blob": "0d9f3f3980e284d25e445fe076f6e7ae565c2310",
+      "bytes": 44618,
+      "sha256": "65e8994c9a9ebf670ebccc47c6259e7585d1296aac71ccbbf917002b64b42295"
+    },
+    {
       "path": "s34-p1-b.patch.txt",
       "mode": "100644",
       "blob": "a7f7df7b20462f7b554804483373b5ae8e4b5fd0",
@@ -5586,6 +5593,13 @@
     },
     {
       "path": "s34-p1-golden-on-33.txt",
+      "mode": "100644",
+      "blob": "2b9cf1926891c374bbae63f3237d41517ee1b59a",
+      "bytes": 13841,
+      "sha256": "f7f6003afe2146b7fe6fc244ea94f91261cd60b71f275c2163b2a06652a77ddf"
+    },
+    {
+      "path": "s34-p1-golden-on-stage-33.txt",
       "mode": "100644",
       "blob": "2b9cf1926891c374bbae63f3237d41517ee1b59a",
       "bytes": 13841,
@@ -5632,6 +5646,13 @@
       "blob": "d6b2ee10dcd838bcb388610c3465263c8f439cb8",
       "bytes": 14566,
       "sha256": "0802f6c4acc00b720441da52cd5505d24ec79f892ef3fb6a59ccaea8bbfce2ea"
+    },
+    {
+      "path": "s34-p1-last-look.md",
+      "mode": "100644",
+      "blob": "b535cc646e651964bfa67c23b2eaf8917b28febf",
+      "bytes": 1115,
+      "sha256": "89540552116a6752c7cf493f8631228d6153116ba69f2128e47a828fb2d834d3"
     },
     {
       "path": "s34-p1-recheck.md",
@@ -6187,8 +6208,8 @@
     "ciCheck": null,
     "nextAction": "Watch Stage 33's six jobs, then DONE; Stage 34 part 1, then the rest of Stage 34; then STOP for the owner. Stage 35 is not begun."
   },
-  "parent": "ffb50daa400b38c752a43488025315aee910c707",
+  "parent": "60a7b8d7f632e6061feeb5ec10068d22c5412a24",
   "event": "save",
-  "nonce": "6c4ba52a-4645-4e49-89b7-2848f41d07bf",
-  "recordedAt": "2026-12-26T00:11:33.849Z"
+  "nonce": "c23fb07a-75f9-457b-aa01-dc4e0dae79c6",
+  "recordedAt": "2026-12-26T00:18:28.922Z"
 }

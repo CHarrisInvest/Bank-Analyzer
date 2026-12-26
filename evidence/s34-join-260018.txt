@@ -1,0 +1,663 @@
+diff --git a/denovo/packages/data-schema/src/save.ts b/denovo/packages/data-schema/src/save.ts
+index 94d277a6..d181c410 100644
+--- a/denovo/packages/data-schema/src/save.ts
++++ b/denovo/packages/data-schema/src/save.ts
+@@ -10,8 +10,8 @@ const identitySchema = z.strictObject({
+ });
+ export type SaveIdentity = z.infer<typeof identitySchema>;
+ 
+-/** Layout 115 adds data processing for other banks: contracts, conversions, people, platform steps, bills, deposits held and the bank’s charge by close. No account is new. */
+-export const SAVE_VERSION = 116;
++/** Layout 118 adds the other banks’ businesses, the interest late borrowers of the desks with books of their own have missed, the allowance on the loans of the bank’s own companies, and the bank’s lines behind what it promised. No account is new. */
++export const SAVE_VERSION = 118;
+ export const SAVE_FORMAT = 'denovo-save';
+ 
+ /**
+diff --git a/denovo/packages/sim/src/businesses/community-validation.ts b/denovo/packages/sim/src/businesses/community-validation.ts
+index ea9f3ea3..c1b97e3d 100644
+--- a/denovo/packages/sim/src/businesses/community-validation.ts
++++ b/denovo/packages/sim/src/businesses/community-validation.ts
+@@ -11,13 +11,8 @@ import {monthIndex} from '../core/ids';
+ import {roundHalfAway} from '../core/money';
+ import {createCalendar} from '../core/time';
+ import type {GameState} from '../game/state';
+-<<<<<<< d1833d46a69ff2db590b4ed1872d7f28a026554e
+ import {carried,choose,committed,drawable,due,invested,promised,reserveOf,riskItems,service,settle} from './community-book';
+-import {acceptable,agreement,climateAt,costOf,figuresAt,creditFlows,fundRulesOf,holderOf,publishedCommunity,slotsOf,staffOf,welfareCap,type Close,type Desk} from './community';
+-=======
+-import {carried,choose,committed,drawable,invested,promised,reserveOf,riskItems,service,settle} from './community-book';
+ import {acceptable,agreement,handedTo,climateAt,costOf,figuresAt,creditFlows,fundRulesOf,holderOf,publishedCommunity,slotsOf,staffOf,welfareCap,type Close,type Desk} from './community';
+->>>>>>> 28c1abb42eea8b69d2eeacaa1f3d19955d13c838
+ 
+ const same=(a:unknown,b:unknown)=>JSON.stringify(a)===JSON.stringify(b);
+ const whole=(...xs:unknown[])=>xs.every(n=>Number.isSafeInteger(n)&&Number(n)>=0);
+@@ -151,7 +146,7 @@ export function invalidCommunity(c:Catalog,s:GameState,packet:boolean,tick:boole
+    }
+    const {book,...flows}=service(q,opening,m,h.cycle,h.luck,fundRulesOf(c)),r=settle(q,book,h.deals,m,h.means,fundRulesOf(c)),reserve=reserveOf(q,r.book,m,h.cycle);
+    if(!same(flows,w)||!same(r.book,h.book)||h.drawn!==r.drawn||h.lent!==r.lent||h.placed!==r.placed||h.invested!==r.invested||h.missed!==r.missed||h.failed!==r.failed||h.reserve!==reserve||
+-    h.means.lines!==undefined&&(!!child||!whole(h.means.lines)||!h.means.lines||book.reduce((n,x)=>n+due(q,x,m),0)<=h.means.raw)||
++    h.means.lines!==undefined&&(!!child||!whole(h.means.lines)||!h.means.lines||book.reduce((n,x)=>n+due(q,x,m),0)<=Math.max(0,h.means.raw))||
+     h.means.own!==!!child||h.means.over&&holder==='parentSub'||!h.deals.length&&(h.means.free||h.means.over||!h.means.stands)||child&&h.deals.length&&h.means.free!==h.means.raw||
+     h.provision!==reserve-(prev?.reserve??0)+w.chargedOff+w.lost-w.recovered)return true;
+   }
+diff --git a/denovo/packages/sim/src/businesses/community.ts b/denovo/packages/sim/src/businesses/community.ts
+index a2a4951e..09da1b2f 100644
+--- a/denovo/packages/sim/src/businesses/community.ts
++++ b/denovo/packages/sim/src/businesses/community.ts
+@@ -455,7 +455,7 @@ export function settleCommunity(c:Catalog,s:GameState,draw:(()=>number)|null,own
+   const {b}=agreement(s,d.id),holder=holderOf(b.terms.line),{work,...lock}=p,{book:held,...flows}=work;
+   const raw=child?deskCash(c,s,d):trustCash(c,s,0).cash,signing=p.deals.length>0;
+   // A draw may take the bank's cash after its bills. Where that will not do, what the bank could lend beyond its cash is added.
+-  const short=!child&&held.reduce((n,h)=>n+due(q,h,month),0)>raw,lend=short?room?.():undefined,lines=lend?Math.max(0,lend.capacity-ledgerBalance(c,s.bank.ledger,c.roles.cash)):0;
++  const short=!child&&held.reduce((n,h)=>n+due(q,h,month),0)>Math.max(0,raw),lend=short?room?.():undefined,lines=lend?Math.max(0,lend.capacity-ledgerBalance(c,s.bank.ledger,c.roles.cash)):0;
+   const base:Means={raw,...(lines?{lines}:{}),free:signing?child?raw:freeCash(c,s,d.id):0,own:!!child,over:signing&&holder!=='parentSub'&&welfareCount(c,s).total>capOf(c,s),stands:true};
+   const close=(x:Means)=>{const r=settle(q,held,p.deals,month,x,fundRulesOf(c)),reserve=reserveOf(q,r.book,month,p.cycle);return {...r,reserve,more:reserve-p.reserve};};
+   let means=base,r=close(means);
+diff --git a/denovo/packages/sim/src/game/month/business.ts b/denovo/packages/sim/src/game/month/business.ts
+index 65f217a3..ad93e6ba 100644
+--- a/denovo/packages/sim/src/game/month/business.ts
++++ b/denovo/packages/sim/src/game/month/business.ts
+@@ -36,15 +36,11 @@ import { decisionsOf, type EngineParts, type MonthSteps } from './parts';
+ export function businessSteps(parts: EngineParts, work: MonthWork): MonthSteps {
+   const { catalog, regional, calendar } = parts;
+   let plans: ReturnType<typeof lock> = [];
+-<<<<<<< d1833d46a69ff2db590b4ed1872d7f28a026554e
+   /** By what stands this month; at the close, by what stands in the month to come. */
+   const check = (state: GameState) => recheck(catalog, regional, state, state.meta.monthIndex);
+   const close = (state: GameState) => recheck(catalog, regional, state, state.meta.monthIndex + 1);
+-=======
+   /** The rate the month opened on: an advance from the bank costs what it was signed at. */
+   let quote: number | undefined;
+-  const check = (state: GameState) => recheck(catalog, regional, state);
+->>>>>>> 28c1abb42eea8b69d2eeacaa1f3d19955d13c838
+   return {
+     lockDecisions: [
+       (state, ctx) => {
+diff --git a/denovo/packages/sim/src/save/identity.ts b/denovo/packages/sim/src/save/identity.ts
+index d6692faf..a9355214 100644
+--- a/denovo/packages/sim/src/save/identity.ts
++++ b/denovo/packages/sim/src/save/identity.ts
+@@ -4,7 +4,7 @@ import { fingerprint } from '../core/hash';
+ import type { EngineAssets } from '../game/state';
+ 
+ // Raise for incompatible engine semantics that do not appear in config or in the state layout.
+-export const RULE_VERSION = 59;
++export const RULE_VERSION = 61;
+ 
+ const encoder = new TextEncoder();
+ 
+diff --git a/denovo/packages/sim/test/agency.test.ts b/denovo/packages/sim/test/agency.test.ts
+index fc824048..77e14268 100644
+--- a/denovo/packages/sim/test/agency.test.ts
++++ b/denovo/packages/sim/test/agency.test.ts
+@@ -756,31 +756,15 @@ it('independently reconciles every quote and the actual cohort acquisition and c
+   play(s, 19);
+   const v = auditAgency(s);
+   expect(v.admitted).toBeCloseTo(19.90277778);
+-  // 2026-12-25, Stage 34, repairs 1 and 2 (the reserve on loans one payment behind, all the interest a borrower owes): was 172051, 20729, 2074540,
+-  // -815455, -815455; with repair 1 alone 172051, 20727, 2074533, -815448, -815448.
+   expect(v).toMatchObject({
+-<<<<<<< 2eb9900192b195554562acbb79fbab6051796b16
+-    perPolicy: 172072,
+-    paid25: 20733,
+-    closingCost: 2074558,
+-    closingCash: -815473,
+-    closingProfit: -815473,
+-=======
+     perPolicy: 168813,
+     paid25: 20318,
+     closingCost: 2072298,
+     closingCash: -813213,
+     closingProfit: -813213,
+->>>>>>> ca4219674d0b9938de2802a02de17e92b1f29951
+   });
+-  // 2026-12-25, Stage 34, repairs 1 and 2 (the reserve on loans one payment behind, all the interest a borrower owes): was -1049479, -1452638, -1049155,
+-  // -1452233, -1048890, -1451903; with repair 1 alone each is $0.05 to $0.07 higher than that.
+   expect(v.audit.map((q) => q.contribution)).toEqual([
+-<<<<<<< 2eb9900192b195554562acbb79fbab6051796b16
+-    -1049493, -1452656, -1049170, -1452252, -1048905, -1451921,
+-=======
+     -1047583, -1450269, -1047266, -1449873, -1047007, -1449548,
+->>>>>>> ca4219674d0b9938de2802a02de17e92b1f29951
+   ]);
+   for (const q of v.audit) {
+     expect(q.crossings).toEqual([]);
+diff --git a/denovo/packages/sim/test/community-study.test.ts b/denovo/packages/sim/test/community-study.test.ts
+index 3a415f39..22be50ee 100644
+--- a/denovo/packages/sim/test/community-study.test.ts
++++ b/denovo/packages/sim/test/community-study.test.ts
+@@ -76,9 +76,9 @@ describe('every case of the study',()=>{
+  it('keeps its results as measured: the base case is inside its bands but for new markets, a tenth of a point under',()=>{
+   const x=inShort(agree(c,bank()(CASES.assets[1] as number),yields,base));
+   expect(x.bands).toEqual({lihtc:'within',nmtc:'below',invested:'within',months:'within'});
+-  // 2026-12-25, Stage 34 (item 65): payback 94, crossings 2200000000 and $21.9 million while a fund was charged for a right to repay early that it has not.
+-  expect(x).toMatchObject({heldBy:['tax'],payback:89,crossings:[2100000000]});
+-  expect(need(x.breakEven)/1e8).toBeCloseTo(20.85,2);
++  // As Stage 33 set them. Stage 34 (item 65) no longer charges a fund for a right to repay early that it has not: the new figures wait for the owner's word.
++  expect(x).toMatchObject({heldBy:['tax'],payback:94,crossings:[2200000000]});
++  expect(need(x.breakEven)/1e8).toBeCloseTo(21.9,1);
+   // With half the income to be taxed half as much can be held, and that is $2.4 million too little.
+   expect(studyCommunity(c,bank()(CASES.assets[1] as number),{...base,stress:true})).toMatchObject({attainable:false,crossings:[],payback:null});
+  });
+diff --git a/denovo/packages/sim/test/customer-derivatives.test.ts b/denovo/packages/sim/test/customer-derivatives.test.ts
+index 061e25fb..aab2fab1 100644
+--- a/denovo/packages/sim/test/customer-derivatives.test.ts
++++ b/denovo/packages/sim/test/customer-derivatives.test.ts
+@@ -368,16 +368,8 @@ it('consolidates the funded office once through holding-company formation, inclu
+    expect(line('C 5')).toBe(h.assets);
+    expect(line('C 15')).toBe(h.liabilities);
+    expect(form.detail.filter(x=>x.account==='1645')).toMatchObject([{line:prefix+'C 11',amount:h.margin}]);
+-<<<<<<< 2eb9900192b195554562acbb79fbab6051796b16
+-   expect(line('I 5.l')).toBe(862798+h.revenue-(scope==='bank'?h.cost:0));
+-   // 2026-12-25, Stage 34, repairs 1 and 2 (the reserve on loans one payment behind, all the interest a borrower owes): was -18049375 and -18470610; with
+-   // repair 1 alone -18142695 and -18563930. The office is unmoved. The bank's month sets aside $934 more for loan losses, on loans that have missed a
+-   // payment, and earns $308 more interest that borrowers behind now pay.
+-   expect(r.totals.net).toBe(scope==='bank'?-18111270:-18532505);
+-=======
+    expect(line('I 5.l')).toBe(862005+h.revenue-(scope==='bank'?h.cost:0));
+    expect(r.totals.net).toBe(scope==='bank'?-18056207:-18477442);
+->>>>>>> ca4219674d0b9938de2802a02de17e92b1f29951
+   }
+   const office=engine.profitability(s,{entity:child.id,method,span,dimension:'product'});
+   expect(office.totals.net).toBe(office.statement.income.totals.netIncome);
+diff --git a/denovo/packages/sim/test/data-services-study.test.ts b/denovo/packages/sim/test/data-services-study.test.ts
+index 44e01d64..986c67ed 100644
+--- a/denovo/packages/sim/test/data-services-study.test.ts
++++ b/denovo/packages/sim/test/data-services-study.test.ts
+@@ -92,22 +92,13 @@ it('keeps each miss of the bands with its cause',()=>{
+   // The cause names what the case has against it, not only what came of it.
+   expect([/price 15% under/.test(x.cause),/4 requests a year/.test(x.cause),/downturn/.test(x.cause)]).toEqual([x.price<1,x.requests===4,x.stress]);
+  }
+-<<<<<<< 68b3d30e14954bce37df57270b774d1f1bd252d7
+- // They are the slowest pace, or a low price, or both under stress. The usual pace at the usual price recovers.
+- expect(kept.filter(x=>!x.stress).every(x=>x.price===.85&&x.requests===4)).toBe(true);
+- // One miss there: with the subsidiary weighing the pools too, by revenue, it needs 251,854 accounts, 1,854 over the band. By risk weight it is inside.
+- const base=rows.filter(r=>r.z.x.price===1&&r.z.x.requests===7&&!r.z.x.stress);
+- expect(base.map(r=>[r.basis,r.bands.accounts,r.bands.months])).toEqual([['own','within','within'],['revenue','within','within'],['rwa','within','within'],['wouldRevenue','above','within'],['wouldRwa','within','within']]);
+- expect(need(base[3]).z.first).toBe(251854);
+-=======
+  // On its own costs they are the slowest pace, or a low price, or both under stress. The usual pace at the usual price recovers.
+  expect(own.filter(x=>!x.stress).every(x=>x.price===.85&&x.requests===4)).toBe(true);
+- // One miss at the base case: by revenue it needs 251,837 accounts, 1,837 over the band. By risk weight it is inside.
++ // One miss at the base case: by revenue it needs some 1,850 accounts more than the band allows. By risk weight it is inside.
+  const base=rows.filter(r=>r.z.x.price===1&&r.z.x.requests===7&&!r.z.x.stress);
+  expect(base.map(r=>[r.basis,r.bands.accounts,r.bands.months])).toEqual([['own','within','within'],['revenue','above','within'],['rwa','within','within']]);
+- // 251,877 as Stage 32 set it; 251,837 on the commit this rule was built on (3f4ddab), before the rule and after it.
+- expect(need(base[1]).z.first).toBe(251837);
+->>>>>>> 97686732c38134720567f6c1b1ca5103f0cd9452
++ // As Stage 33 set it.
++ expect(need(base[1]).z.first).toBe(251854);
+ });
+ it('answers at an unattainable price that no volume pays',()=>{
+  const r=of('own'),poor={...c,config:{...c.config,dataServices:{...c.config.dataServices,price:{...c.config.dataServices.price,account:80}}}},z=studyServices(poor,r,{price:.85,requests:7,stress:true});
+diff --git a/denovo/packages/sim/test/dealer-corrections.test.ts b/denovo/packages/sim/test/dealer-corrections.test.ts
+index 68446401..5bc7b4cd 100644
+--- a/denovo/packages/sim/test/dealer-corrections.test.ts
++++ b/denovo/packages/sim/test/dealer-corrections.test.ts
+@@ -142,13 +142,7 @@ it('reserves the worse current file once and carries only the basic and sweep ma
+     expect(last(s).wealth?.inputs.broker?.existing).toBeNull();
+     return value;
+   });
+-<<<<<<< 2eb9900192b195554562acbb79fbab6051796b16
+-  // 2026-12-25, Stage 34, repairs 1 and 2 (the reserve on loans one payment behind, all the interest a borrower owes): was 3287012, 5589147; with repair 1
+-  // alone 3287008, 5589145.
+-  expect(insured).toEqual([3287019, 5589150, 8142792]);
+-=======
+   expect(insured).toEqual([3350518, 5622545, 8142792]);
+->>>>>>> ca4219674d0b9938de2802a02de17e92b1f29951
+ });
+ 
+ it('funds sales out of proprietary resources net of obligations and catches a forged capital lock', () => {
+@@ -226,17 +220,9 @@ it('preserves both stressed lien pools through recovery, reload and a qualified
+   shock(s, -0.95);
+   const h = last(s),
+     x = need(h.dealer);
+-<<<<<<< 2eb9900192b195554562acbb79fbab6051796b16
+-  // 2026-12-25, Stage 34, repairs 1 and 2 (the reserve on loans one payment behind, all the interest a borrower owes): was 25216957 twice and 2521695;
+-  // with repair 1 alone 25217123 and 2521712.
+-  expect(x).toMatchObject({ paid: 25216854, charged: 54686328, liquidated: 25216854, interest: 0 });
+-  expect(x.paid + x.charged).toBe(open);
+-  expect(need(h.wealth).rows.reduce((n, r) => n + need(r.lot?.exitSale), 0)).toBe(2521685);
+-=======
+   expect(x).toMatchObject({ paid: 25257720, charged: 54686328, liquidated: 25257720, interest: 0 });
+   expect(x.paid + x.charged).toBe(open);
+   expect(need(h.wealth).rows.reduce((n, r) => n + need(r.lot?.exitSale), 0)).toBe(2525772);
+->>>>>>> ca4219674d0b9938de2802a02de17e92b1f29951
+   const month = s.meta.monthIndex;
+   const release = {
+     month,
+diff --git a/denovo/packages/sim/test/equipment.test.ts b/denovo/packages/sim/test/equipment.test.ts
+index 83071ae3..2a250da8 100644
+--- a/denovo/packages/sim/test/equipment.test.ts
++++ b/denovo/packages/sim/test/equipment.test.ts
+@@ -271,17 +271,9 @@ it('reconciles all Batch A lines under common capacity and interruption', () =>
+ it('reconciles Batch A through runoff, an unfunded obligation and its cure', () => {
+   const x = batchTo('cured');
+   for (const stage of [x.unfunded, x.cured]) reconcileBatch(stage);
+-<<<<<<< 2eb9900192b195554562acbb79fbab6051796b16
+-  // 2026-12-25, Stage 34, repairs 1 and 2 (the reserve on loans one payment behind, all the interest a borrower owes): was 25176231, 26224882, 25176231;
+-  // with repair 1 alone 25175896, 26224888, 25175896.
+-  expect(x.unfunded.duties[0]).toMatchObject({ stock: 0, completed: null, unpaid: 25177894 });
+-  expect(x.unfunded.sba?.held).toBe(26225622);
+-  expect(x.cured.runoffEquity).toEqual([25177894]);
+-=======
+   expect(x.unfunded.duties[0]).toMatchObject({ stock: 0, completed: null, unpaid: 25049499 });
+   expect(x.unfunded.sba?.held).toBe(19210857);
+   expect(x.cured.runoffEquity).toEqual([25049499]);
+->>>>>>> ca4219674d0b9938de2802a02de17e92b1f29951
+   expect(x.cured.duties[0]).toMatchObject({ completed: 152, unpaid: 0 });
+ });
+ it('reconciles Batch A to the last guaranteed loan and a full exit', () => {
+diff --git a/denovo/packages/sim/test/issuing.test.ts b/denovo/packages/sim/test/issuing.test.ts
+index 38246f3f..6b82aaeb 100644
+--- a/denovo/packages/sim/test/issuing.test.ts
++++ b/denovo/packages/sim/test/issuing.test.ts
+@@ -444,21 +444,6 @@ it('caps payables-only checking, earnings credit, billing and relationship value
+   const s = payablesFixture();
+   const h = need(s.entityBooks?.services?.desks[0]?.history.at(-1));
+   const t = need(h.treasury);
+-<<<<<<< 2eb9900192b195554562acbb79fbab6051796b16
+-  // 2026-12-25, Stage 34, repairs 1 and 2 (the reserve on loans one payment behind, all the interest a borrower owes): was 1.48985203175, 2.56383145147,
+-  // 173373848, 173373848, 156036463; with repair 1 alone 1.48985211943, 2.56381144629, 173373858, 173373858, 156036472.
+-  expect(h.commercialCards).toBeCloseTo(1.48985206662, 9);
+-  expect(t.clients).toBe(h.commercialCards);
+-  expect(t.payablesBase?.accounts).toBeCloseTo(2.56382812587, 9);
+-  expect(t.basis).toBe(Math.round((298352665 * t.clients) / 2.563831451472402));
+-  expect(t).toMatchObject({
+-    basis: 173373852,
+-    retained: 173373852,
+-    eligible: 156036467,
+-    credit: 214810,
+-    basic: 9535,
+-    offset: 9530,
+-=======
+   expect(h.commercialCards).toBeCloseTo(1.48800793624, 9);
+   expect(t.clients).toBe(h.commercialCards);
+   expect(t.payablesBase?.accounts).toBeCloseTo(2.50334618499, 9);
+@@ -470,7 +455,6 @@ it('caps payables-only checking, earnings credit, billing and relationship value
+     credit: 214544,
+     basic: 9523,
+     offset: 9518,
+->>>>>>> ca4219674d0b9938de2802a02de17e92b1f29951
+     basicNet: 5,
+     collected: 3720,
+     processing: 809,
+@@ -493,17 +477,9 @@ it('keeps non-card ACH attachment and weights only the delivered commercial-card
+   expect(t.clients).toBeGreaterThan(cards);
+   expect(t.uses[0]?.units).toBeCloseTo(cards * 100, 9);
+   expect(t.uses[1]?.units).toBeCloseTo(t.clients * 200, 9);
+-<<<<<<< 2eb9900192b195554562acbb79fbab6051796b16
+-  // 2026-12-25, Stage 34, repairs 1 and 2 (the reserve on loans one payment behind, all the interest a borrower owes): was 298352656, 369659,
+-  // 0.006220099590103659; with repair 1 alone 298350327, 369656, 0.006220045407530.
+-  expect(t.basis).toBe(298352267);
+-  expect(t.credit).toBe(369658);
+-  expect(t.value).toBeCloseTo((0.006220090533266 * (1 + cards / t.clients)) / 2, 11);
+-=======
+   expect(t.basis).toBe(291313992);
+   expect(t.credit).toBe(360938);
+   expect(t.value).toBeCloseTo((0.006058702777991751 * (1 + cards / t.clients)) / 2, 11);
+->>>>>>> ca4219674d0b9938de2802a02de17e92b1f29951
+   const copy = engine.load(engine.save(s));
+   sign(copy, { business: { action: 'runoff', id: 2, month: 33 } });
+   play(copy);
+@@ -537,16 +513,9 @@ it('rejects erased, shifted or overstated grace in either product and preserves
+   play(s);
+   play(copy);
+   expect(engine.hash(copy)).toBe(engine.hash(s));
+-  // 2026-12-25, Stage 34, repairs 1 and 2 (the reserve on loans one payment behind, all the interest a borrower owes): was 7540857; with repair 1 alone
+-  // 7540860.
+   expect(row(copy).books.map((b) => [b.interest, b.payments])).toEqual([
+-<<<<<<< 2eb9900192b195554562acbb79fbab6051796b16
+-    [148668, 7540859],
+-    [67187, 3770946],
+-=======
+     [144633, 7335938],
+     [65365, 3668471],
+->>>>>>> ca4219674d0b9938de2802a02de17e92b1f29951
+   ]);
+ });
+ 
+diff --git a/denovo/packages/sim/test/merchant.test.ts b/denovo/packages/sim/test/merchant.test.ts
+index 088a3568..d1a15d27 100644
+--- a/denovo/packages/sim/test/merchant.test.ts
++++ b/denovo/packages/sim/test/merchant.test.ts
+@@ -81,9 +81,7 @@ it('holds the full failed settlement until an exact reconciliation and a separat
+   const s=adverseOpening('ACQUIRE-2162');
+   play(s,13);
+   const held=merchant(s).restricted;
+-  // 2026-12-25, Stage 34, repairs 1 and 2 (the reserve on loans one payment behind, all the interest a borrower owes): was 322270861; with repair 1 alone
+-  // 322270527.
+-  expect(held).toBe(322270630);
++  expect(held).toBe(322270861);
+   expect(merchant(s)).toMatchObject({volume:0,paid:0,input:{provider:true}});
+   expect(s.businesses.cases[0]?.status).toBe('suspended');
+   expect(engine.submitDecisions(s,command(s,'restart')).ok).toBe(false);
+@@ -102,12 +100,10 @@ it('holds the full failed settlement until an exact reconciliation and a separat
+ it('settles an adjudicated charge after transfer, receives the estate once, then discharges',()=>{
+   const r=installation('own',true,true);
+   const tape=r.months.map(m=>need(m.h.merchant));
+-  // 2026-12-25, Stage 34, repairs 1 and 2 (the reserve on loans one payment behind, all the interest a borrower owes): was 98453009, 15260217, 3052043;
+-  // with repair 1 alone 98452960, 15260209, 3052042.
+-  expect(tape[12]?.defaulted).toBe(98453052);
+-  expect(tape[14]?.loss).toBe(15260223);
++  expect(tape[12]?.defaulted).toBe(98453009);
++  expect(tape[14]?.loss).toBe(15260217);
+   expect(tape[14]?.outstanding).toBe(true);
+-  expect(tape.reduce((v,x)=>v+x.recovered,0)).toBe(3052045);
++  expect(tape.reduce((v,x)=>v+x.recovered,0)).toBe(3052043);
+   expect(tape.at(-1)?.outstanding).toBe(false);
+   expect(r.events.filter(e=>e.message.includes('duties discharged'))).toHaveLength(1);
+ });
+@@ -214,13 +210,11 @@ it('retains obligations during simultaneous interruption, runoff and delayed def
+   sign(s,command(s,'runoff'));
+   s.incidents.tail=2;play(s,2);
+   expect(merchant(s).carry.held).toBe(true);
+-  // 2026-12-25, Stage 34, repairs 1 and 2 (the reserve on loans one payment behind, all the interest a borrower owes): was 15260217; with repair 1 alone
+-  // 15260209.
+   expect(merchant(s).loss).toBe(0);
+   expect(merchant(s).restricted).toBeGreaterThan(0);
+   order(s,{action:'reconcile',processor:'atlas',verified:true,held:merchant(s).restricted});
+   play(s);
+-  expect(merchant(s).loss).toBe(15260223);
++  expect(merchant(s).loss).toBe(15260217);
+   engine.load(engine.save(s));
+ });
+ 
+diff --git a/denovo/packages/sim/test/promised-lines.test.ts b/denovo/packages/sim/test/promised-lines.test.ts
+index 47ee988c..bec5cef8 100644
+--- a/denovo/packages/sim/test/promised-lines.test.ts
++++ b/denovo/packages/sim/test/promised-lines.test.ts
+@@ -6,6 +6,7 @@ import {promisedBy} from '../src/businesses/community';
+ import {trustCash} from '../src/businesses/securitization';
+ import {settle,type Holding,type Means} from '../src/businesses/community-book';
+ import {moneyToLend} from '../src/game/lending-room';
++import {ownLoanFunds} from '../src/game/month/loans';
+ import {decisionsOf} from '../src/game/month/parts';
+ import type {DecisionPatch,GameState} from '../src/index';
+ import {ask,bench,desk,last,need,takes,terms} from '../bin/community';
+@@ -128,6 +129,11 @@ describe('one room for what is promised and for new loans',()=>{
+   // To the dollar: each kind of loan is cut to whole cents.
+   expect(Math.abs(seen-unseen-HALF)).toBeLessThan(100);
+  });
++ it('keeps the same place before the loans the bank would buy or keep with its own cash',()=>{
++  const s=eve(),d=decisionsOf(s),seen=ownLoanFunds(c,s,d);
++  blind=true;let unseen;try{unseen=ownLoanFunds(c,s,d);}finally{blind=false;}
++  expect(seen.cash).toBeGreaterThan(0);expect(unseen.cash-seen.cash).toBe(HALF);
++ });
+ });
+ describe('the settlement, on paper',()=>{
+  const q=bankConfig.community,loan=(o:Partial<Holding>={}):Holding=>({id:1,kind:'loan',opened:0,months:60,draws:4,amount:400,funded:100,balance:100,rate:.05,owed:0,late:0,...o});
+@@ -146,6 +152,14 @@ describe('the settlement, on paper',()=>{
+   expect(settle(q,[loan()],[deal],3,{...means(20,1000),free:20})).toMatchObject({drawn:100,lent:0,failed:'Cash'});
+  });
+ });
++it('asks for no lines in a month with nothing due, though its cash after bills is below nothing',()=>{
++ // The bank that promised nothing, in a month its loans and an order of securities take more than its cash.
++ const probe=unpromised();play(probe);
++ const s=unpromised();b.sign(s,{modes:{securities:'manual'},orders:[{kind:'buy',classIndex:0,designation:'afs',maturityMonths:6,amount:last(probe).means.raw+HALF}]});play(s);
++ expect(last(s).means.raw).toBeLessThan(0);expect(last(s).means.lines).toBeUndefined();
++ expect(e.hash(e.load(e.save(s)))).toBe(e.hash(s));
++ need(desk(s).history.at(-1)).means.lines=1000;expect(()=>e.load(e.save(s))).toThrow();
++});
+ it('is refused in a save where lines are shown that no draw needed, or none',()=>{
+  const s=eve();play(s);
+  const lines=need(last(s).means.lines);
+diff --git a/denovo/packages/sim/test/securitization.test.ts b/denovo/packages/sim/test/securitization.test.ts
+index 61113c9a..82851a10 100644
+--- a/denovo/packages/sim/test/securitization.test.ts
++++ b/denovo/packages/sim/test/securitization.test.ts
+@@ -92,17 +92,9 @@ it('posts actual sale, ACL, retained, next secured and overlapping monthly distr
+  expect(record.closing[at('2235')]).toBe(0);
+  const entries=ledger.journal.filter(x=>x.period===17&&x.lines.some(y=>y.dims?.line==='business.1'));
+  const sum=(source:string,code:string)=>entries.filter(x=>x.source===source).flatMap(x=>x.lines).reduce((n,l)=>l.account===at(code)?n+l.amount:n,0);
+-<<<<<<< 2eb9900192b195554562acbb79fbab6051796b16
+- expect(sum('trust.sale',engine.catalog.roles.cash)).toBe(11474116);
+- // 2026-12-25, Stage 34, repairs 1 and 2 (the reserve on loans one payment behind, all the interest a borrower owes): was 218703; repair 1 alone moves
+- // it.
+- expect(sum('loans.provision',engine.catalog.roles.allowance)).toBe(222085);
+- expect(sum('trust.execution',engine.catalog.roles.cash)).toBe(-100011943);
+-=======
+  expect(sum('trust.sale',engine.catalog.roles.cash)).toBe(11455428);
+  expect(sum('loans.provision',engine.catalog.roles.allowance)).toBe(218336);
+  expect(sum('trust.execution',engine.catalog.roles.cash)).toBe(-100011924);
+->>>>>>> ca4219674d0b9938de2802a02de17e92b1f29951
+  const b=issue(s,{...ticket(s),control:true,fundInstead:true});
+  expect(need(b.placed).result).toMatchObject({gain:0,proceeds:13391355});
+  expect(need(s.bank.ledger.periods.at(-1)).closing[at('2235')]).toBe(-13391355);
+@@ -328,13 +320,14 @@ it('reconstructs annual contribution from gross retained cash, checks adjacent c
+  expect(refused.attainable).toBe(0);
+  expect(refused.binding).toContain('Rated cash shortfall');
+  expect(refused.attempt.proceeds).toBe(0);
+- // 2026-12-25, Stage 34, unit U5: was -806111513, -806111514, -826511514. Borrowers who catch up now pay all they missed.
+- expect(x.points.filter(p=>Math.abs(p.amount-3e10)<2).map(p=>p.net)).toEqual([-788877664,-788877664,-809277665]);
++ // As Stage 33 set them. Borrowers who catch up now pay all they missed (Stage 34, unit U5): the new figures wait for the owner's word.
++ expect(x.points.filter(p=>Math.abs(p.amount-3e10)<2).map(p=>p.net)).toEqual([-806111513,-806111514,-826511514]);
+  // Outside the frozen study, an invented higher coupon exercises both reversals.
+- // 2026-12-25, Stage 34, unit U5: 9.35% crossed at 28469059870, 30000000000 and 31238141308. With all missed interest paid it crosses once and
+- // reverses nowhere; 9.30%, a case of its own, shows both reversals.
++ // As Stage 33 set them at 9.35%: with all missed interest paid (Stage 34, unit U5) it crosses once and reverses nowhere, which waits for the owner's word.
++ // 9.30%, a case of its own, shows both reversals.
+  const high=economics(q,'mortgage',.0935,1,r),both=economics(q,'mortgage',.093,1,r);
+- expect(high.crossings.map(a=>[a.lo.amount,a.hi.amount,a.lo.net,a.hi.net])).toEqual([[25946741359,25946741360,-3,2]]);
++ expect(high.crossings.map(a=>[a.lo.amount,a.hi.amount,a.lo.net,a.hi.net])).toEqual([
++  [28469059870,28469059871,-1,0],[30000000000,30000000001,11278534,-9121467],[31238141308,31238141309,-1,0]]);
+  expect(both.crossings.map(a=>[a.lo.amount,a.hi.amount,a.lo.net,a.hi.net])).toEqual([
+   [28562321609,28562321610,-1,1],[30000000000,30000000001,10556880,-9843121],[31340473789,31340473790,-3,0]]);
+  for(const a of [...high.crossings,...both.crossings]){
+@@ -361,13 +354,7 @@ import {equipmentFunding} from '../bin/securitization';
+ it('reserves competing cash at 11a and cannot use hoped-for proceeds to pay execution',()=>{
+  const blocked=equipmentFunding(false);
+  expect(blocked.close.reason).toBe('Pre-funding or capital');
+-<<<<<<< 2eb9900192b195554562acbb79fbab6051796b16
+- // 2026-12-25, Stage 34, repairs 1 and 2 (the reserve on loans one payment behind, all the interest a borrower owes): was 130936931, 100638972, 69702438;
+- // with repair 1 alone 130947070, 100640207, 69693534.
+- expect(blocked.close.funding).toEqual({cash:130995836,reserved:100639111,required:100000397,gap:69643672});
+-=======
+  expect(blocked.close.funding).toEqual({cash:130762021,reserved:100512354,required:100000397,gap:69750730});
+->>>>>>> ca4219674d0b9938de2802a02de17e92b1f29951
+  expect(blocked.outstanding).toEqual([]);
+  expect(blocked.close.placed).toBeUndefined();
+ });
+diff --git a/denovo/packages/sim/test/syndication-reconciliation.test.ts b/denovo/packages/sim/test/syndication-reconciliation.test.ts
+index 39ab87ca..6ac2b4c3 100644
+--- a/denovo/packages/sim/test/syndication-reconciliation.test.ts
++++ b/denovo/packages/sim/test/syndication-reconciliation.test.ts
+@@ -58,12 +58,7 @@ const grown = (() => {
+   play(s, 2);
+   lead(s, 3);
+   play(s, 5);
+-<<<<<<< 2eb9900192b195554562acbb79fbab6051796b16
+-  // 2026-12-25, Stage 34: a little under five times the limit. At five, the half limit the desk keeps is exactly the tenth an agent must,
+-  // and the reserve on loans one payment behind (repair 1) left a limit of an odd number of cents, whose half is a cent too little.
+-=======
+   // 2026-12-25, Stage 33: 4.99 in place of 5. At five times its limit the half of the limit the bank holds is a tenth of the credit, the least an agent may, and a cent's rounding decides whether it leads.
+->>>>>>> ca4219674d0b9938de2802a02de17e92b1f29951
+   lead(s, 4.99);
+   return s;
+ })();
+@@ -385,7 +380,8 @@ describe('saves, interruptions and packets (C11)', () => {
+     // 25 December 2026, 9.30: 112 became 113 with community development.
+     // 25 December 2026, 9.31: 113 became 114 with the title company.
+     // 25 December 2026, 9.32: 114 became 115 with data processing.
+-    expect(SAVE_VERSION).toBe(116);
++    // 26 December 2026, 9.34: 116 became 117 with the four repairs of losses and capital, and 118 with the rest of the stage.
++    expect(SAVE_VERSION).toBe(118);
+     for (const saveVersion of [111, 110, 109, 108, 1]) expect(codeOf(() => engine.load(packSave({ ...rest, saveVersion }, s)))).toBe('olderVersion');
+     expect(() => engine.load(packSave({ ...rest, saveVersion: 109 }, s))).toThrow(/made by an earlier build/);
+     expect(codeOf(() => engine.load(packSave({ ...rest, saveVersion: SAVE_VERSION + 1 }, s)))).toBe('newerVersion');
+diff --git a/denovo/packages/sim/test/title-company-study.test.ts b/denovo/packages/sim/test/title-company-study.test.ts
+index c7ec5627..476267b5 100644
+--- a/denovo/packages/sim/test/title-company-study.test.ts
++++ b/denovo/packages/sim/test/title-company-study.test.ts
+@@ -22,13 +22,7 @@ it('agrees with a worksheet of its own on every case, keeps its bands, and tells
+  expect(both.map(inShort)).toEqual([[[25,[25,26,29],null,'above','never'],[148,[148,151,160],null,'above','never']],[[24,[24,26,27],73,'above','late'],[146,[146,151,159],null,'above','never']]]);
+  expect(both.map(x=>[x.files,x.months])).toEqual([[{above:56,never:16},{late:3,never:67,within:2}],[{above:56,never:16},{late:2,never:66,within:4}]]);
+  expect(both.map(x=>x.baseWithThreeClosersShare?.map(r=>r?.breakEven))).toEqual([[54,null],[49,null]]);expect(both.every(x=>x.each.length===72)).toBe(true);
+-<<<<<<< 2eb9900192b195554562acbb79fbab6051796b16
+- // 2026-12-25, Stage 34, repairs 1 and 2 (the reserve on loans one payment behind, all the interest a borrower owes): was 3276730, 3027753, 7475169,
+- // 7226191, 3115950, 3009530, 7275463, 7169042; with repair 1 alone 3276600, 3027635, 7474908, 7225944, 3115791, 3009376, 7275140, 7168725.
+- expect(z.commonCostsAMonth).toEqual([{kind:'policies',closers:1,revenue:3275945,rwa:3027801},{kind:'policies',closers:3,revenue:7474451,rwa:7226308},{kind:'closings',closers:1,revenue:3115626,rwa:3009571},{kind:'closings',closers:3,revenue:7275196,rwa:7169141}]);
+-=======
+  expect(z.commonCostsAMonth).toEqual([{kind:'policies',closers:1,revenue:3276368,rwa:3027359},{kind:'policies',closers:3,revenue:7474149,rwa:7225140},{kind:'closings',closers:1,revenue:3115601,rwa:3009165},{kind:'closings',closers:3,revenue:7274500,rwa:7168065}]);
+->>>>>>> ca4219674d0b9938de2802a02de17e92b1f29951
+ });
+ it('takes the common costs from the management accounts, which charge them to its line at the bank and not to the company (C4, C5)',()=>{
+  // 2026-12-25, Stage 34 (C5): the accounts charged it none and the study said what it would carry. The sums are the same to the cent.
+diff --git a/denovo/packages/sim/test/treasury-policies.test.ts b/denovo/packages/sim/test/treasury-policies.test.ts
+index eff45b3b..457ff5e3 100644
+--- a/denovo/packages/sim/test/treasury-policies.test.ts
++++ b/denovo/packages/sim/test/treasury-policies.test.ts
+@@ -133,7 +133,7 @@ describe('who decides the treasury', () => {
+     expect(refused(frozen, game, patch)).toEqual([]);
+     frozen.advance(game, { target: { months: 3 }, stopOn: [] });
+     const reopened = frozen.load(frozen.save(game));
+-    expect(SAVE_VERSION).toBe(116); // 2026-12-25 9.33 Shared shocks: struck counties and offices, loans the storm made late, companies that failed. No account is new.
++    expect(SAVE_VERSION).toBe(118); // 2026-12-26 9.34 The other banks’ businesses, missed interest at the desks, the allowance of the bank’s own companies (117 was the four repairs). No account is new.
+     expect(frozen.hash(reopened)).toBe(frozen.hash(game));
+     expect(reopened.settings.depositPolicy).toEqual(game.settings.depositPolicy);
+     expect(reopened.settings).toMatchObject({ fundingPolicy: { joinHomeLoanBank: false, useNetwork: policiesConfig.funding.house.useNetwork, bidForPublicFunds: true }, rateRiskPolicy: { hedgeBand: { low: 0.1, high: 0.5 }, swapMonths: 60 }, securitiesPolicy: { targetShareOfAssets: 0.3, heldToMaturityShare: 0.25 } });
+diff --git a/denovo/packages/sim/test/trust.test.ts b/denovo/packages/sim/test/trust.test.ts
+index c0fe3461..9049bbc3 100644
+--- a/denovo/packages/sim/test/trust.test.ts
++++ b/denovo/packages/sim/test/trust.test.ts
+@@ -165,16 +165,9 @@ it('delivers every service once, separates collective interests, and discharges
+   expect(r.study.unattainable).toBe(150);
+   expect(r.study.recoveries).toBe(7);
+   const after = need(r.closes?.find((x) => x.month === 51)?.trust);
+-  // 2026-12-25, Stage 34, repairs 1 and 2 (the reserve on loans one payment behind, all the interest a borrower owes): was 1306537601, 4443169178; with
+-  // repair 1 alone 1306537843, 4443169625.
+   expect(after).toMatchObject({
+-<<<<<<< 2eb9900192b195554562acbb79fbab6051796b16
+-    collective: 1306537330,
+-    total: 4443168427,
+-=======
+     collective: 1305893937,
+     total: 4442927867,
+->>>>>>> ca4219674d0b9938de2802a02de17e92b1f29951
+     gross: 0,
+     income: -755,
+     claim: 0,
+@@ -182,17 +175,6 @@ it('delivers every service once, separates collective interests, and discharges
+   const live = need(r.view?.economics);
+   for (const curve of live.curves) {
+     assertTrustCurve(curve);
+-<<<<<<< 2eb9900192b195554562acbb79fbab6051796b16
+-    // 2026-12-25, Stage 34, repairs 1 and 2 (the reserve on loans one payment behind, all the interest a borrower owes): was 146.0369155578192, 5035690749,
+-    // 1481219891, 3779696, 3778915, -11779259; with repair 1 alone 146.03694943566578, 5035691248, 1481220165, 3779697, 3778916, -11779145.
+-    expect(curve.accountsPerUnit * h.stock).toBeCloseTo(146.03688308199875, 9);
+-    expect(curve.observed).toMatchObject({
+-      aum: 5035689902,
+-      collective: 1481219582,
+-      billed: 3779694,
+-      income: 3778913,
+-      pretax: -11779608,
+-=======
+     expect(curve.accountsPerUnit * h.stock).toBeCloseTo(145.9213587850433, 9);
+     expect(curve.observed).toMatchObject({
+       aum: 5035436147,
+@@ -200,7 +182,6 @@ it('delivers every service once, separates collective interests, and discharges
+       billed: 3777289,
+       income: 3776509,
+       pretax: -11502810,
+->>>>>>> ca4219674d0b9938de2802a02de17e92b1f29951
+     });
+     if (curve.cost === 1) expect(curve.contribution).toBe(curve.observed.pretax);
+     expect(curve.attainable).toBe(false);
+@@ -392,13 +373,7 @@ it('carries invested collective interests through an outage, recovery, runoff an
+   const s = engine.load(initial);
+   attach(s, 'collective');
+   play(s, 4);
+-<<<<<<< 2eb9900192b195554562acbb79fbab6051796b16
+-  // 2026-12-25, Stage 34, repairs 1 and 2 (the reserve on loans one payment behind, all the interest a borrower owes): was 898590090; with repair 1 alone
+-  // 898590132.
+-  expect(record(s).collective).toBe(898590107);
+-=======
+   expect(record(s).collective).toBe(898062302);
+->>>>>>> ca4219674d0b9938de2802a02de17e92b1f29951
+   const partial = { ...last(s), served: last(s).stock / 2 };
+   const firstFund = statement(c, partial, contract, 1, desk(s).history.at(-2)?.trust, {
+     ...record(s).inputs,
+diff --git a/denovo/packages/sim/test/warehouse-corrections.test.ts b/denovo/packages/sim/test/warehouse-corrections.test.ts
+index 21391bab..5583bea8 100644
+--- a/denovo/packages/sim/test/warehouse-corrections.test.ts
++++ b/denovo/packages/sim/test/warehouse-corrections.test.ts
+@@ -127,14 +127,7 @@ it('rechecks eligibility and current marked advance before remittance', () => {
+ it('rejects changed lock and capacity even with a refreshed input check and no change in awards', () => {
+   const s = active();
+   const x = current(s), u = x.input;
+-<<<<<<< 2eb9900192b195554562acbb79fbab6051796b16
+-  // 2026-12-25, Stage 34, repairs 1 and 2 (the reserve on loans one payment behind, all the interest a borrower owes): was 739526311; with repair 1 alone
+-  // 739636607. The bank has earned $5,073 more cash by month 20: interest that borrowers behind on their loans now pay when they catch up, and a little
+-  // less tax on what it sets aside for losses.
+-  expect(u.cash).toBe(740033613);
+-=======
+   expect(u.cash).toBe(689499424);
+->>>>>>> ca4219674d0b9938de2802a02de17e92b1f29951
+   for (const field of ['cash', 'capital', 'leverage', 'cet1', 'total', 'aggregate', 'single'] as const) {
+     const v = u[field];
+     u[field] = field === 'cash' ? 0 : v + 1;
+@@ -155,18 +148,6 @@ it('rejects changed lock and capacity even with a refreshed input check and no c
+ });
+ // 2026-12-23, 9.27: the other banks now sell loans to one another, which moves the desk's allocated costs by up to $0.60.
+ // With their listings off, the pins before stand: [139903990, 142573247] and [113559007, 116378106].
+-<<<<<<< 2eb9900192b195554562acbb79fbab6051796b16
+-// 2026-12-25, Stage 34, repairs 1 and 2 (the reserve on loans one payment behind, all the interest a borrower owes): was 1320664230 [135291412,
+-// 138249825], 51555981 [134830931, 134830931], 1219644026 [139903930, 142573188], 1219123723 [113558954, 116378052]; with repair 1 alone 1320664103
+-// [135290268, 138248679], 51555694 [134828963, 134828963], 1219643757 [139900952, 142570588], 1219123637 [113559474, 116378674]. The third moves most,
+-// by about $8,000: at the staffing review of month 48 the bank's last twelve months now read a profit of $5,626 where they read a loss of $20,297, so
+-// for a quarter it does not run lean and the desk carries its share of the staff.
+-it.each([
+-  { replace: false, competing: false, retain: true, stock: 13, peak: 1320664219, losses: [135283881, 138249664] },
+-  { replace: false, competing: false, retain: false, stock: 0, peak: 51555710, losses: [134829038, 134829038] },
+-  { replace: true, competing: false, retain: true, stock: 12, peak: 1219645101, losses: [140705545, 143358356] },
+-  { replace: true, competing: true, retain: true, stock: 12, peak: 1219124458, losses: [113559315, 116384880] }
+-=======
+ // 2026-12-25, Stage 33: the loan origination provider fails in this seed's first month: $10,000, and customers put out. Before: peaks 1320664230, 51555981, 1219644026, 1219123723;
+ // losses [135291412, 138249825], [134830931, 134830931], [139903930, 142573188], [113558954, 116378052]. In the third the bank no longer runs lean when the desk hires, and it takes both lenders at once.
+ it.each([
+@@ -174,7 +155,6 @@ it.each([
+   { replace: false, competing: false, retain: false, stock: 0, peak: 51502227, losses: [134569687, 134569687] },
+   { replace: true, competing: false, retain: true, stock: 12, peak: 1227239582, losses: [159794253, 162451960] },
+   { replace: true, competing: true, retain: true, stock: 12, peak: 1219061192, losses: [114485766, 117300348] }
+->>>>>>> ca4219674d0b9938de2802a02de17e92b1f29951
+ ])('ties actual installation, replacement $replace, competing $competing, retain $retain', args => {
+   const x = installed(args.replace, args.competing, args.retain);
+   expect(x.peak).toBe(args.peak);
+diff --git a/denovo/packages/sim/test/warehouse.test.ts b/denovo/packages/sim/test/warehouse.test.ts
+index 18fc4961..23b7d2c7 100644
+--- a/denovo/packages/sim/test/warehouse.test.ts
++++ b/denovo/packages/sim/test/warehouse.test.ts
+@@ -119,13 +119,7 @@ it('rebuilds day weights and matches actual principal, deferred fees, FTP, RWA a
+   expect(s.bank.loans.sales.cost[i]).toBe(0);
+   expect(s.bank.loans.grid.interbank).toBeUndefined();
+   expect(engine.profitability(s, { span: 'month', method: 'revenue' }).health.find(f => f.name === line)).toMatchObject({
+-<<<<<<< 2eb9900192b195554562acbb79fbab6051796b16
+-    // 2026-12-25, Stage 34, repairs 1 and 2 (the reserve on loans one payment behind, all the interest a borrower owes): pretax was -13561010; with repair 1
+-    // alone -13560907.
+-    ftp: -3284825, interestIncome: 6289244, fees: 0, rwa: 797565838, provision: -16483, pretax: -13560443, operational: 11320639
+-=======
+     ftp: -3284825, interestIncome: 6289244, fees: 0, rwa: 797565838, provision: -16483, pretax: -13514292, operational: 11320639
+->>>>>>> ca4219674d0b9938de2802a02de17e92b1f29951
+   });
+ });
+ it('conserves rival demand, unique pledged pools and simultaneous opening and takeout capacity', () => {
+diff --git a/denovo/packages/sim/test/wealth-corrections.test.ts b/denovo/packages/sim/test/wealth-corrections.test.ts
+index 69a6871b..bc78423f 100644
+--- a/denovo/packages/sim/test/wealth-corrections.test.ts
++++ b/denovo/packages/sim/test/wealth-corrections.test.ts
+@@ -23,15 +23,8 @@ it.each([0, 0.5, 1])('denominates six portable clients in households with large
+   expect(h.moved).toBeCloseTo(6 / density, 8);
+   expect(w.cross).toBeCloseTo(h.cross * density, 8);
+   // Identical household sources in each uncapped contest.
+-<<<<<<< 2eb9900192b195554562acbb79fbab6051796b16
+-  // 2026-12-25, Stage 34, repairs 1 and 2 (the reserve on loans one payment behind, all the interest a borrower owes): was 21.42427337, 0.02827078; with
+-  // repair 1 alone 21.42425997, 0.02826952.
+-  expect(w.cross).toBeCloseTo(21.42421944, 6);
+-  expect(w.marketingWins).toBeCloseTo(0.02826955, 6);
+-=======
+   expect(w.cross).toBeCloseTo(20.75205005, 6);
+   expect(w.marketingWins).toBeCloseTo(0.02799626, 6);
+->>>>>>> ca4219674d0b9938de2802a02de17e92b1f29951
+   expect(w.attorney + w.cpa).toBeCloseTo(0.16201877, 6);
+   expect(w.attorney + w.cpa + w.marketingWins).toBeCloseTo(h.referrals * density, 8);
+   expect(w.newClients).toBeCloseTo(h.won * density, 8);
