@@ -20,11 +20,11 @@ const plain = (text: string) => expect(text).not.toMatch(/[·→_{}]|undefined|n
 
 describe('the terms of a launch in words', () => {
   it.each(proposals)('are typed, read back the same and read plainly: %s', (_, terms) => {
-    for (const field of fieldsOf(terms)) {
+    for (const field of fieldsOf(terms, terms)) {
       const value = termAt(terms, field.path), text = typed(field, value, month.period);
       if (typeof value === 'number' && !field.choices) {
         expect([field.path, readTerm(field, text, month.period)]).toEqual([field.path, { value }]);
-        expect(rangeText(field)).toMatch(/^Between .+ and .+$/);
+        expect(rangeText(field)).toMatch(field.hold ? /^From .+, .+$/ : /^Between .+ and .+$/);
       }
       const shown = readable(field, value, month);
       expect([field.path, shown]).not.toEqual([field.path, '']);
@@ -36,11 +36,11 @@ describe('the terms of a launch in words', () => {
   });
 
   it('take a figure as people type it, and say what is wrong with one outside its bounds', () => {
-    const field = (path: string, id = 'treasury build') => need(fieldsOf(of(id)).find((one) => one.path === path));
+    const field = (path: string, id = 'treasury build') => need(fieldsOf(of(id), of(id)).find((one) => one.path === path));
     expect(readTerm(field('route.platformCents'), '$1,250,000.50', 0)).toEqual({ value: 125_000_050 });
     expect(readTerm(field('route.producers'), '2.5', 0)).toEqual({ problem: 'Enter a whole number between 1 and 500.' });
     expect(readTerm(field('route.producers'), '', 0)).toEqual({ problem: 'Enter a whole number between 1 and 500.' });
-    expect(readTerm(field('route.platformCents'), 'a lot', 0)).toEqual({ problem: 'Enter an amount between $0 and $100M.' });
+    expect(readTerm(field('route.platformCents'), 'a lot', 0)).toEqual({ problem: 'Enter an amount from $10,000, what it usually costs, to $100M.' });
     // An agreement is typed by the months it runs, and kept by the month it ends in.
     const until = field('syndication.expires', 'syndications build');
     expect([typed(until, 70, 10), readTerm(until, '24', 10), readable(until, 58, now)]).toEqual(['60', { value: 34 }, 'Until May 2031']);
@@ -56,6 +56,23 @@ describe('the terms of a launch in words', () => {
     const none = drawUp(terms, { 'issuing.policy.reward.kind': 'none', 'issuing.policy.reward.rate': '1.5' }, 10);
     expect(none).toMatchObject({ problems: {}, terms: { issuing: { policy: { reward: { kind: 'none' } } } } });
     expect(drawUp(terms, { 'issuing.policy.reward.rate': '1.5' }, 10).terms.issuing?.policy.reward).toEqual({ kind: 'cash', rate: 0.015 });
+  });
+
+  it('take no figure better than the usual, say what is usual, and move it with the team', () => {
+    const terms = of('treasury liftout'), field = (draft: BusinessTerms, path: string) => need(fieldsOf(draft, terms).find((one) => one.path === path));
+    // Two people cost twice what one does, and what was typed for one is too little for them.
+    const two = drawUp(terms, { 'route.signingCents': '50,000', 'route.producers': '2' }, 10);
+    expect(two.problems).toEqual({ 'route.signingCents': 'Enter an amount from $100,000, what is usual for a team of 2, to $100M.' });
+    expect(two.terms.route).toMatchObject({ producers: 2, signingCents: 10_000_000, guaranteesCents: 20_000_000, portableClients: 40 });
+    expect(drawUp(terms, { 'route.signingCents': '125000', 'route.producers': '2' }, 10)).toMatchObject({ problems: {}, terms: { route: { signingCents: 12_500_000 } } });
+    expect(rangeText(field(two.terms, 'route.guaranteesCents'))).toBe('From $200,000, what is usual for a team of 2, to $100M');
+    const partner = of('treasury partner'), share = need(fieldsOf(partner, partner).find((one) => one.path === 'route.bankShare'));
+    expect(rangeText(share)).toBe('From 1% to 70%, the usual share');
+    expect(readTerm(share, '71', 10)).toEqual({ problem: 'Enter a figure from 1% to 70%, the usual share.' });
+    // What nobody can choose is told, and follows the team.
+    const given = (draft: BusinessTerms) => factsOf(draft).filter((fact) => fact.given).map((fact) => factText(fact, now));
+    expect(given(two.terms)).toEqual(['Customers expected to follow the team: 40.', 'The old employer is expected to hold back 10% of those who would follow.', '20% of those who would follow are expected to stay where they are.']);
+    expect(drawUp(terms, { 'route.portableClients': '900', 'route.attrition': '0' }, 10)).toEqual({ terms, problems: {} });
   });
 
   it('name every product of an agency, and every page a remedy leads to', () => {

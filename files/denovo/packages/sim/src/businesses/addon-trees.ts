@@ -311,10 +311,11 @@ export function addonTrees(c: Catalog, regional: RegionalModel | null, s: GameSt
       if (now.state !== 'atWork') return now;
       if (rule.id === 'businessCards') return { ...now, state: commercialCards(s) > 0 ? 'atWork' : 'coming' };
       if (!program || !desk) return now;
-      // A service opens once its months of preparation are over and the desk has worked for as long.
-      if (desk.history.at(-1)?.wealth?.broker?.live.some((x) => x.product === rule.term)) return now;
-      const ready = commissioning(c.config, program, desk.paid).find((x) => x.product === rule.term)?.ready ?? null;
-      return { ...now, state: 'coming', ready: ready !== null && ready >= month ? ready : null };
+      // A service opens once its months of preparation are over, counted in months the desk has worked.
+      const last = desk.history.at(-1)?.wealth, taken = commissioning(c.config, program, desk.paid).find((x) => x.product === rule.term);
+      if (last?.broker?.live.some((x) => x.product === rule.term) || !taken) return now;
+      const worked = (last?.inputs.broker?.operating ?? 0) + Number(!!last?.broker?.enabled);
+      return { ...now, state: 'coming', ready: month + Math.max(0, taken.ready - desk.paid - 1 - worked) };
     }
     // The group has one mortgage business. Any other line it does not have yet may still be signed with the step in it.
     const free = all.length && rule.lines === MORTGAGES ? [] : rule.lines.filter((id) => !living(id)), first = all[0];

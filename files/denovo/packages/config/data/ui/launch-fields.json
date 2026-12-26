@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "source": "The terms of a launch as the screen shows them (Stage 35, B2): each part of a proposal is a field the player may change, a fact that signing it states, or is left out because another part fixes it. Bounds are those of businesses/authority.json's schema where it has them. Where it has none they are first judgments wide enough for any bank of the game: 500 people, five years to full pace, $100 million of setup, agreements of one to ten years, a thousand customers. A team of more than 40 is studied as 40, since the studies reckon each customer by itself.",
+  "source": "The terms of a launch as the screen shows them (Stage 35, B2): each part of a proposal is a field the player may change, a fact that signing it states, or is left out because another part fixes it. Bounds are those of businesses/authority.json's schema where it has them. Where it has none they are first judgments wide enough for any bank of the game: 500 people, five years to full pace, $100 million of setup, agreements of one to ten years. The owner, 26 December 2026: nobody pays less than is usual or claims more than is usual where the game asks no price for it. `hold` says which side of a field stands at the usual, which the proposal and `ui/launch-terms.json` give for the team chosen: `least` for a cost or a delay, `most` for what others pay the bank, `team` for the smallest team a desk opens with. A fact with `given` is not the player's to decide and always stands at the usual. A team of more than 40 is studied as 40, since the studies reckon each customer by itself.",
   "companies": 5,
   "studiedTeam": 40,
   "studied": "A larger team is reckoned as one of {count}, the most the study reads.",
@@ -30,15 +30,23 @@
         "What the bank earns from it",
         "The size at which it covers its costs"
       ],
-      "risks": "A larger share is only what you propose: the outside company still has to accept the agreement as signed.",
+      "risks": "No outside company does the work for less than its usual part.",
       "min": 0.01,
       "max": 0.99,
+      "hold": "most",
+      "because": "the usual share",
       "except": [
         "agentCards",
         "merchant",
         "merchantSub",
         "merchantCompany",
-        "networking"
+        "networking",
+        "insurer",
+        "muniDealer",
+        "muniDealerCompany",
+        "communityDesk",
+        "cdc",
+        "cdcCompany"
       ]
     },
     {
@@ -52,14 +60,16 @@
         "What the bank earns from it",
         "The size at which it covers its costs"
       ],
-      "risks": "A bank that wants more than a quarter has to stand behind the merchants’ losses, which is another agreement.",
+      "risks": "The processor stands behind the merchants’ losses and gives up no more for a referral.",
       "min": 0.1,
       "max": 0.25,
       "lines": [
         "merchant",
         "merchantSub",
         "merchantCompany"
-      ]
+      ],
+      "hold": "most",
+      "because": "the usual share"
     },
     {
       "paths": [
@@ -77,6 +87,32 @@
       "max": 0.4,
       "lines": [
         "networking"
+      ],
+      "hold": "most",
+      "because": "the usual share"
+    },
+    {
+      "paths": [
+        "route.bankShare"
+      ],
+      "kind": "percent",
+      "label": "Part of the business the bank takes",
+      "what": "How much of each piece of business the bank takes beside the company that leads it: of its income, and of its cost and its risk alike.",
+      "affects": [
+        "What the bank earns from it",
+        "Its cash and its capital",
+        "What it may lose"
+      ],
+      "risks": "A larger part earns more, ties up more money and loses more when it goes wrong.",
+      "min": 0.01,
+      "max": 0.99,
+      "lines": [
+        "insurer",
+        "muniDealer",
+        "muniDealerCompany",
+        "communityDesk",
+        "cdc",
+        "cdcCompany"
       ]
     },
     {
@@ -92,7 +128,9 @@
       ],
       "risks": "It is paid once, after approval, and does not come back.",
       "min": 0,
-      "max": 10000000000
+      "max": 10000000000,
+      "hold": "least",
+      "because": "what such a company usually asks"
     },
     {
       "paths": [
@@ -108,7 +146,51 @@
       ],
       "risks": "They are paid from the day it opens, whether customers come or not.",
       "min": 1,
-      "max": 500
+      "max": 500,
+      "hold": "team",
+      "because": "the fewest it can open with",
+      "except": [
+        "achOrigin",
+        "remoteCapture",
+        "positivePay",
+        "lockbox",
+        "reconciliation",
+        "domesticWire",
+        "internationalWire",
+        "sweep",
+        "integratedPayables",
+        "estate",
+        "custody",
+        "institutional",
+        "retirement",
+        "collective"
+      ]
+    },
+    {
+      "paths": [
+        "route.producers"
+      ],
+      "kind": "count",
+      "label": "People who handle it",
+      "what": "How many of the treasury desk’s people work this service. Each serves so many customers with it, and the desk serves no more than its slowest service can.",
+      "affects": [
+        "How many customers the desk can serve",
+        "What it costs to start"
+      ],
+      "risks": "Setting it up costs as much again for each further person.",
+      "min": 1,
+      "max": 500,
+      "lines": [
+        "achOrigin",
+        "remoteCapture",
+        "positivePay",
+        "lockbox",
+        "reconciliation",
+        "domesticWire",
+        "internationalWire",
+        "sweep",
+        "integratedPayables"
+      ]
     },
     {
       "paths": [
@@ -123,7 +205,16 @@
       ],
       "risks": "Pay is full from the first month.",
       "min": 1,
-      "max": 60
+      "max": 60,
+      "hold": "least",
+      "because": "the time it usually takes",
+      "except": [
+        "estate",
+        "custody",
+        "institutional",
+        "retirement",
+        "collective"
+      ]
     },
     {
       "paths": [
@@ -139,9 +230,48 @@
       "risks": "It is paid once, after approval, and does not come back.",
       "min": 0,
       "max": 10000000000,
+      "hold": "least",
+      "because": "what it usually costs",
       "except": [
-        "processing"
+        "processing",
+        "achOrigin",
+        "remoteCapture",
+        "positivePay",
+        "lockbox",
+        "reconciliation",
+        "domesticWire",
+        "internationalWire",
+        "sweep",
+        "integratedPayables"
       ]
+    },
+    {
+      "paths": [
+        "route.platformCents"
+      ],
+      "kind": "money",
+      "label": "Systems to start",
+      "what": "What is spent once on systems, licenses and training before the first customer.",
+      "affects": [
+        "What it costs to start",
+        "The owner’s cash in the month it opens"
+      ],
+      "risks": "It is paid once, after approval, and does not come back.",
+      "min": 0,
+      "max": 10000000000,
+      "lines": [
+        "achOrigin",
+        "remoteCapture",
+        "positivePay",
+        "lockbox",
+        "reconciliation",
+        "domesticWire",
+        "internationalWire",
+        "sweep",
+        "integratedPayables"
+      ],
+      "hold": "least",
+      "because": "what is usual for a team of {team}"
     },
     {
       "paths": [
@@ -159,7 +289,9 @@
       "max": 10000000000,
       "lines": [
         "processing"
-      ]
+      ],
+      "hold": "least",
+      "because": "what it usually costs"
     },
     {
       "paths": [
@@ -174,7 +306,9 @@
       ],
       "risks": "It does not come back if they leave.",
       "min": 0,
-      "max": 10000000000
+      "max": 10000000000,
+      "hold": "least",
+      "because": "what is usual for a team of {team}"
     },
     {
       "paths": [
@@ -189,71 +323,9 @@
       ],
       "risks": "It is spent whether customers follow or not.",
       "min": 0,
-      "max": 10000000000
-    },
-    {
-      "paths": [
-        "route.portableClients"
-      ],
-      "kind": "count",
-      "label": "Customers expected to follow",
-      "what": "How many of the team’s customers are expected to come with it.",
-      "affects": [
-        "How soon it has customers"
-      ],
-      "risks": "It is your estimate, not a promise: some stay behind, and some may be held back by the old employer.",
-      "min": 0,
-      "max": 1000,
-      "except": [
-        "settlement",
-        "title",
-        "processing"
-      ]
-    },
-    {
-      "paths": [
-        "route.portableClients"
-      ],
-      "kind": "count",
-      "label": "Client banks expected to follow",
-      "what": "How many of the banks the team serves are expected to come with it.",
-      "affects": [
-        "How soon it has clients"
-      ],
-      "risks": "No more than one for each person hired away, and each costs at least its price in signing payments and promised pay.",
-      "min": 0,
-      "max": "dataServices.lift.most",
-      "lines": [
-        "processing"
-      ]
-    },
-    {
-      "paths": [
-        "route.disputeRisk"
-      ],
-      "kind": "percent",
-      "label": "Customers in dispute",
-      "what": "The share of those customers the old employer is expected to hold back by its contracts.",
-      "affects": [
-        "How many customers follow"
-      ],
-      "risks": "It is your estimate.",
-      "min": 0,
-      "max": 1
-    },
-    {
-      "paths": [
-        "route.attrition"
-      ],
-      "kind": "percent",
-      "label": "Customers lost on the way",
-      "what": "The share of those customers expected to stay where they are.",
-      "affects": [
-        "How many customers follow"
-      ],
-      "risks": "It is your estimate.",
-      "min": 0,
-      "max": 1
+      "max": 10000000000,
+      "hold": "least",
+      "because": "what is usual for a team of {team}"
     },
     {
       "paths": [
@@ -279,20 +351,9 @@
       ],
       "risks": "No purchase is completed in this game, so nothing is paid.",
       "min": 100,
-      "max": 10000000000
-    },
-    {
-      "paths": [
-        "route.incomingBookCents"
-      ],
-      "kind": "money",
-      "label": "Business that comes with it",
-      "what": "The customers’ balances the seller brings.",
-      "affects": [
-        "The proposal alone"
-      ],
-      "min": 100,
-      "max": 1000000000000
+      "max": 10000000000,
+      "hold": "least",
+      "because": "what a seller usually asks"
     },
     {
       "paths": [
@@ -305,20 +366,9 @@
         "The proposal alone"
       ],
       "min": 0,
-      "max": 10000000000
-    },
-    {
-      "paths": [
-        "route.integrationRisk"
-      ],
-      "kind": "percent",
-      "label": "Business that may be lost on the way",
-      "what": "The share of the seller’s customers that may not stay.",
-      "affects": [
-        "The proposal alone"
-      ],
-      "min": 0,
-      "max": 1
+      "max": 10000000000,
+      "hold": "least",
+      "because": "what it usually costs"
     },
     {
       "paths": [
@@ -361,7 +411,9 @@
         "The size at which it covers its costs"
       ],
       "min": 10,
-      "max": 20
+      "max": 20,
+      "hold": "most",
+      "because": "what an issuer usually pays"
     },
     {
       "paths": [
@@ -375,21 +427,9 @@
       ],
       "risks": "It is paid once for each card. Income from spending has to carry the business later.",
       "min": 0,
-      "max": 100000
-    },
-    {
-      "paths": [
-        "issuing.interchange"
-      ],
-      "kind": "percent",
-      "label": "Merchants’ fee on each purchase",
-      "what": "What the bank receives of each dollar spent on its cards.",
-      "affects": [
-        "What the bank earns from it"
-      ],
-      "min": 0.018,
-      "max": 0.022,
-      "decimals": 2
+      "max": 100000,
+      "hold": "most",
+      "because": "what an issuer usually pays"
     },
     {
       "paths": [
@@ -404,7 +444,9 @@
       ],
       "min": 0.0001,
       "max": 0.02,
-      "decimals": 2
+      "decimals": 2,
+      "hold": "least",
+      "because": "what a processor usually asks"
     },
     {
       "paths": [
@@ -539,23 +581,12 @@
         "What the bank earns from it",
         "How much business it takes on"
       ],
-      "risks": "The outside processor’s part comes out of it.",
+      "risks": "Merchants take no dearer offer for the same service. An outside processor’s part comes out of it.",
       "min": 0.003,
       "max": 0.006,
-      "decimals": 2
-    },
-    {
-      "paths": [
-        "merchant.concentration"
-      ],
-      "kind": "percent",
-      "label": "Most with one merchant",
-      "what": "The largest share of the card sales one merchant may have.",
-      "affects": [
-        "What it may lose"
-      ],
-      "min": 0.01,
-      "max": 0.99
+      "decimals": 2,
+      "hold": "most",
+      "because": "what merchants usually accept"
     },
     {
       "paths": [
@@ -785,10 +816,11 @@
         "correspondent.limit"
       ],
       "kind": "money",
-      "label": "Largest overnight credit",
-      "what": "The most it lends one bank overnight.",
+      "label": "Largest credit to one bank",
+      "what": "The most it lends each bank it serves.",
       "affects": [
         "What the bank earns from it",
+        "Its cash and its capital",
         "What it may lose"
       ],
       "min": 0,
@@ -799,13 +831,14 @@
         "correspondent.placement"
       ],
       "kind": "money",
-      "label": "Kept with it by each bank",
-      "what": "What each bank it serves keeps on deposit here.",
+      "label": "Placed with each bank",
+      "what": "What the bank itself keeps on deposit at each bank it serves.",
       "affects": [
-        "Deposits",
-        "Income from clearing"
+        "Interest on it",
+        "Its cash",
+        "What it may lose"
       ],
-      "risks": "It is money of other banks, beyond what the insurance covers, and leaves quickly.",
+      "risks": "It is lost in part if that bank fails.",
       "min": 0,
       "max": 5000000
     },
@@ -821,7 +854,9 @@
         "Leases, and the capital they need"
       ],
       "min": 100000,
-      "max": 1000000000
+      "max": 1000000000,
+      "hold": "most",
+      "because": "the usual size for the line"
     },
     {
       "paths": [
@@ -870,50 +905,6 @@
     },
     {
       "paths": [
-        "lease.vendor.share"
-      ],
-      "kind": "percent",
-      "label": "Most from one dealer",
-      "what": "The share of the leases that may come through the dealer.",
-      "affects": [
-        "How much business it takes on",
-        "What it may lose"
-      ],
-      "min": 0.01,
-      "max": 1
-    },
-    {
-      "paths": [
-        "lease.vendor.dispute"
-      ],
-      "kind": "percent",
-      "label": "Leases in dispute",
-      "what": "The share of the dealer’s leases expected to end in a dispute over the equipment.",
-      "affects": [
-        "What it may lose"
-      ],
-      "risks": "It is your estimate.",
-      "min": 0,
-      "max": 1
-    },
-    {
-      "paths": [
-        "wealth.schedule",
-        "trust.schedule"
-      ],
-      "kind": "choice",
-      "label": "How clients are charged",
-      "what": "Whether each part of a client’s assets has a rate of its own, or all of them have one.",
-      "affects": [
-        "What the bank earns from it"
-      ],
-      "choices": {
-        "blended": "One rate on all of it",
-        "tiered": "A lower rate on each further part"
-      }
-    },
-    {
-      "paths": [
         "wealth.equity",
         "trust.equity"
       ],
@@ -922,20 +913,6 @@
       "what": "The share of clients’ assets held in shares.",
       "affects": [
         "How much client assets, and the fees on them, move with the markets"
-      ],
-      "min": 0,
-      "max": 1
-    },
-    {
-      "paths": [
-        "wealth.large"
-      ],
-      "kind": "percent",
-      "label": "With large clients",
-      "what": "The share of clients’ assets that belongs to the largest.",
-      "affects": [
-        "What the bank earns from it",
-        "What is lost when one leaves"
       ],
       "min": 0,
       "max": 1
@@ -994,11 +971,13 @@
         "wealth.dealer.brokerage.policy.rate"
       ],
       "kind": "percent",
-      "label": "Lent to clients above the bank’s cost",
-      "what": "What clients pay above the bank’s own cost of money when they borrow against securities.",
+      "label": "Paid on clients’ idle cash",
+      "what": "The interest a year clients get on cash that is swept into the bank’s deposits.",
       "affects": [
-        "What the bank earns from it"
+        "What it costs each month",
+        "How much cash clients leave there"
       ],
+      "risks": "It counts once sweeping is among its services.",
       "min": 0,
       "max": 1,
       "decimals": 2
@@ -1008,12 +987,13 @@
         "wealth.dealer.brokerage.policy.free"
       ],
       "kind": "yesNo",
-      "label": "Trades without a commission",
-      "what": "Whether clients trade without paying a commission.",
+      "label": "Research without a charge",
+      "what": "Whether clients get research for nothing, or subscribe to it.",
       "affects": [
         "What the bank earns from it",
         "How much business it takes on"
-      ]
+      ],
+      "risks": "It counts once research is among its services."
     },
     {
       "paths": [
@@ -1021,11 +1001,12 @@
       ],
       "kind": "percent",
       "label": "Lent against securities",
-      "what": "The most a client may borrow for each dollar of securities.",
+      "what": "The most the bank lends a client for each dollar of securities.",
       "affects": [
         "How much business it takes on",
         "What it may lose"
       ],
+      "risks": "It counts once credit against securities is among its services.",
       "min": 0.5,
       "max": 0.7
     },
@@ -1040,23 +1021,9 @@
         "What the bank earns from it"
       ],
       "min": 2,
-      "max": 5
-    },
-    {
-      "paths": [
-        "trust.engagement"
-      ],
-      "kind": "choice",
-      "label": "Who heads it",
-      "what": "Whether a qualified trust officer is hired from the start, or one is trained.",
-      "affects": [
-        "What it costs each month",
-        "What its examiners find"
-      ],
-      "choices": {
-        "qualified": "A qualified trust officer",
-        "trainee": "An officer in training"
-      }
+      "max": 5,
+      "hold": "most",
+      "because": "what clients usually accept"
     },
     {
       "paths": [
@@ -1174,10 +1141,11 @@
         "swap.dealerLimit"
       ],
       "kind": "money",
-      "label": "Most with the dealer",
-      "what": "The largest amount of swaps the dealer takes.",
+      "label": "Most at risk with the dealer",
+      "what": "How much the dealer may come to owe the bank as rates move, before the bank writes no more swaps with it.",
       "affects": [
-        "How much business it takes on"
+        "How much business it takes on",
+        "What is lost if the dealer fails"
       ],
       "min": 100000000,
       "max": 100000000000
@@ -1187,10 +1155,10 @@
         "swap.reset"
       ],
       "kind": "choice",
-      "label": "Rates are set anew",
-      "what": "How often the floating rate of a swap is set again.",
+      "label": "The dealer’s rate is set anew",
+      "what": "How often the floating rate on the dealer’s side of each swap is set again.",
       "affects": [
-        "How closely customers’ payments follow the market"
+        "How closely the two sides match"
       ],
       "choices": {
         "1": "Every month",
@@ -1584,11 +1552,127 @@
       "paths": [
         "route.portableClients"
       ],
+      "says": "Customers expected to follow the team: {number}.",
+      "given": true,
+      "except": [
+        "settlement",
+        "title",
+        "processing"
+      ]
+    },
+    {
+      "paths": [
+        "route.portableClients"
+      ],
+      "says": "Client banks expected to follow the team: {number}.",
+      "given": true,
+      "lines": [
+        "processing"
+      ]
+    },
+    {
+      "paths": [
+        "route.portableClients"
+      ],
       "says": "No customers follow the team: a closing follows the home, not the office.",
+      "given": true,
       "lines": [
         "settlement",
         "title"
       ]
+    },
+    {
+      "paths": [
+        "route.disputeRisk"
+      ],
+      "says": "The old employer is expected to hold back {percent} of those who would follow.",
+      "given": true
+    },
+    {
+      "paths": [
+        "route.attrition"
+      ],
+      "says": "{percent} of those who would follow are expected to stay where they are.",
+      "given": true
+    },
+    {
+      "paths": [
+        "route.incomingBookCents"
+      ],
+      "says": "The seller’s customers bring balances of {money}.",
+      "given": true
+    },
+    {
+      "paths": [
+        "route.integrationRisk"
+      ],
+      "says": "{percent} of that business may be lost on the way.",
+      "given": true
+    },
+    {
+      "paths": [
+        "route.producers",
+        "route.rampMonths"
+      ],
+      "says": "The trust department’s own people run it, from the first month.",
+      "given": true,
+      "lines": [
+        "estate",
+        "custody",
+        "institutional",
+        "retirement",
+        "collective"
+      ]
+    },
+    {
+      "paths": [
+        "issuing.interchange"
+      ],
+      "says": "Merchants pay {percent} of each purchase, a fee the card networks set.",
+      "given": true
+    },
+    {
+      "paths": [
+        "merchant.concentration"
+      ],
+      "says": "The largest merchant is expected to bring {percent} of the card sales.",
+      "given": true
+    },
+    {
+      "paths": [
+        "lease.vendor.share"
+      ],
+      "says": "The dealer is expected to bring {percent} of the leases.",
+      "given": true
+    },
+    {
+      "paths": [
+        "lease.vendor.dispute"
+      ],
+      "says": "{percent} of the dealer’s leases are expected to end in a dispute over the equipment.",
+      "given": true
+    },
+    {
+      "paths": [
+        "wealth.large"
+      ],
+      "says": "{percent} of the clients’ assets belong to the largest clients.",
+      "given": true
+    },
+    {
+      "paths": [
+        "wealth.schedule",
+        "trust.schedule"
+      ],
+      "says": "Clients pay one rate on all of their assets.",
+      "given": true
+    },
+    {
+      "paths": [
+        "trust.engagement"
+      ],
+      "says": "A qualified trust officer heads it, hired while its approval is awaited.",
+      "given": true
     }
   ],
   "linked": [
@@ -1610,5 +1694,6 @@
     "credit": "credit insurance",
     "debt": "debt cancellation"
   },
+  "beyond": "A term is better than is usual, and nobody would sign it. Start again from the terms proposed.",
   "together": "These terms do not go together. Look at the one changed last, or start again from the terms proposed."
 }

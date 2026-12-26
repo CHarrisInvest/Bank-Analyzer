@@ -1,4 +1,4 @@
-import { bankConfig, handoverOf, type BusinessCase, type BusinessCommand } from '@denovo/config';
+import { authority, bankConfig, beyondUsual, businessCommandSchema, handoverFacts, handoverFields, handoverHolds, handoverOf, termAt, withTerm, type BusinessCase, type BusinessCommand, type BusinessTerms } from '@denovo/config';
 import { describe, expect, it } from 'vitest';
 import type { BusinessAct, createEngine, DecisionPatch, DeskTerms, GameState } from '../src/index';
 import { companyBench, lineOf, need } from '../bin/company-lines';
@@ -175,5 +175,45 @@ describe('what each line earned', () => {
     expect(months.at(-1)).toEqual({ month: s.meta.monthIndex - 1, net: need(month).net });
     expect(months.reduce((sum, one) => sum + one.net, 0)).toBe(net);
     expect(months.map((one) => one.month)).toEqual(months.map((_, k) => need(months[0]).month + k));
+  });
+});
+
+describe('the terms a business is handed over on', () => {
+  const b = companyBench(), strong = b.opening();
+  // As `ordersOpen` proposes them: the line's own with an outside company, and those of referrals where it advises on wealth.
+  const proposed = (p: (typeof authority.profiles)[number]) => b.engine.launchProposal(strong, ['privateBanking', 'ria', 'advisory', 'brokerDealer'].includes(p.id) ? 'networking' : p.id, 'partner')?.terms ?? null;
+  const handed = authority.profiles.filter((p) => !p.addonOf && !['agentCards', 'ownCards', 'networking'].includes(p.id) && p.modes.some((mode) => mode === 'build')).flatMap((p) => { const terms = proposed(p); return terms ? [[p.id, terms] as const] : []; });
+  const partnerOf = (terms: BusinessTerms) => terms.route as Extract<BusinessTerms['route'], { mode: 'partner' }>;
+
+  it('are there for each line the bank may build and an outside company may run', () => {
+    expect(handed.length).toBeGreaterThan(25);
+    for (const id of ['treasury', 'merchantCompany', 'leasing', 'trust', 'brokerDealer', 'insurer', 'title']) expect(handed.map(([line]) => line)).toContain(id);
+  });
+
+  it.each(handed)('cost no less than usual and leave the bank no more, whatever the player changes: %s', (_, terms) => {
+    expect([handoverHolds(terms), beyondUsual(terms, terms)]).toEqual([true, []]);
+    const fields = handoverFields(terms, terms), usual = partnerOf(terms), month = strong.meta.monthIndex;
+    const field = (path: string) => need(fields.find((one) => one.path === path));
+    expect(field('route.setupCents')).toMatchObject({ hold: 'least', min: usual.setupCents });
+    // A part of the business itself, with its cost and its risk, may be larger; a part of the income alone may not.
+    const risky = ['insurer', 'muniDealer', 'muniDealerCompany', 'communityDesk', 'cdc', 'cdcCompany'].includes(terms.line);
+    expect(field('route.bankShare').max).toBe(risky ? 0.99 : usual.bankShare);
+    for (const { path, kind, min, max } of fields) {
+      if (min === undefined || max === undefined) continue;
+      for (const end of [min, max]) {
+        const changed = withTerm(terms, path, kind === 'until' ? month + end : end), route = partnerOf(changed);
+        expect([path, end, handoverHolds(changed), beyondUsual(changed, terms), route.setupCents >= usual.setupCents, risky || route.bankShare <= usual.bankShare]).toEqual([path, end, true, [], true, true]);
+        // What is signed is what was drawn up.
+        expect(businessCommandSchema.parse({ action: 'convert', id: 1, month, ...handoverOf(changed) })).toMatchObject({ setupCents: route.setupCents, bankShare: route.bankShare });
+      }
+    }
+    expect(beyondUsual(withTerm(terms, 'route.setupCents', usual.setupCents - 1), terms)).toEqual(['route.setupCents']);
+    if (!risky) expect(beyondUsual(withTerm(terms, 'route.bankShare', usual.bankShare + 0.01), terms)).toEqual(['route.bankShare']);
+    // Nothing nobody can choose is a field, and every such part that goes over is told.
+    const given = handoverFacts(terms).filter((fact) => fact.given).map((fact) => fact.path);
+    for (const path of ['merchant.concentration', 'lease.vendor.share', 'lease.vendor.dispute', 'wealth.large', 'wealth.schedule']) {
+      expect([path, fields.some((one) => one.path === path)]).toEqual([path, false]);
+      expect([path, given.includes(path)]).toEqual([path, termAt(terms, path) !== undefined]);
+    }
   });
 });

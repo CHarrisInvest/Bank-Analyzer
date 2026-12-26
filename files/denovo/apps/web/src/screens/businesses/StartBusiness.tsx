@@ -1,5 +1,5 @@
 /** Businesses > Catalog > starting one (12_business_lines.md §1): the way into the line, its terms, who must approve it and when, what it would come to, and signing it. */
-import { businessCatalogUi, businessesUi, factsOf, fieldsOf, launchForm, termAt, termsHold, type BusinessTerms, type GuidanceTopic, type LaunchField, type TermValue } from '@denovo/config';
+import { beyondUsual, businessCatalogUi, businessesUi, factsOf, fieldsOf, launchForm, termAt, termsHold, usualAt, type BusinessTerms, type GuidanceTopic, type LaunchField, type TermValue } from '@denovo/config';
 import type { CatalogLine, LaunchReview, MonthRef, WayStudy } from '@denovo/sim';
 import { Button, Figure, Figures, Panel, cx, formatMoney } from '@denovo/ui';
 import { useParams, useRouterState } from '@tanstack/react-router';
@@ -18,9 +18,9 @@ import table from '../decision-table.module.css';
 import styles from './Businesses.module.css';
 import { NEVER, keepsText, measureText, monthsText, standingIn, stopsOf, teamText, volumeText, type Route } from './catalog-words';
 import { FAMILY_TERMS } from './families';
-import { boardText, factText, isCompany, payerOf, reachedText, readable, takenFor, type Launch } from './launch-words';
+import { boardText, isCompany, payerOf, reachedText, readable, takenFor, type Launch } from './launch-words';
 import { Stops } from './LineDetail';
-import { TermFields, drawUp, type Changes, type TermsProps } from './TermFields';
+import { Facts, TermFields, drawUp, type Changes, type TermsProps } from './TermFields';
 import { catalogLink, catalogPath, dollars, lineName, pageLink, reviewName, stageOf, type Business, type BusinessesView, type Line } from './words';
 
 const { routes } = businessesUi;
@@ -283,8 +283,9 @@ function Review({ terms, proposed, now, review, launch }: { readonly terms: Busi
               <th scope="row">Way to start</th>
               <td className={table.prose}>{routes[terms.route.mode]}</td>
             </tr>
-            {fieldsOf(terms).map((field) => {
-              const value = termAt(terms, field.path), was = termAt(proposed, field.path);
+            {fieldsOf(terms, proposed).map((field) => {
+              // A cost that only follows the team is the usual one still.
+              const value = termAt(terms, field.path), was = usualAt(terms, proposed, field.path);
               return (
                 <tr key={field.path}>
                   <th scope="row" className={table.wrap}>
@@ -300,6 +301,7 @@ function Review({ terms, proposed, now, review, launch }: { readonly terms: Busi
           </tbody>
         </table>
       </Panel>
+      <Stated terms={terms} now={now} given />
       <Stated terms={terms} now={now} />
       <Panel title="What signing does">
         <div className={table.stack}>
@@ -324,16 +326,13 @@ function Review({ terms, proposed, now, review, launch }: { readonly terms: Busi
   );
 }
 
-function Stated({ terms, now }: { readonly terms: BusinessTerms; readonly now: MonthRef }) {
-  const facts = factsOf(terms);
+/** What goes with the terms beside the fields: `given`, what is not the player's to decide and follows from them; otherwise what signing states. */
+function Stated({ terms, now, given = false }: { readonly terms: BusinessTerms; readonly now: MonthRef; readonly given?: boolean }) {
+  const facts = factsOf(terms).filter((fact) => fact.given === given);
   if (facts.length === 0) return null;
   return (
-    <Panel title="What signing states">
-      <ul className={table.plainText}>
-        {facts.map((fact) => (
-          <li key={fact.path}>{factText(fact, now)}</li>
-        ))}
-      </ul>
+    <Panel title={given ? 'What comes with these terms' : 'What signing states'}>
+      <Facts facts={facts} now={now} given={given} />
     </Panel>
   );
 }
@@ -374,7 +373,9 @@ function Launching({ view, profile, line, now, kept, keep, onSigned }: LaunchPro
   const changes = (way && drafts[way]) ?? NOTHING;
   const draft = useMemo(() => (proposal ? drawUp(proposal.terms, changes, now.period) : null), [proposal, changes, now.period]);
   const held = draft ? termsHold(draft.terms) : true;
-  const sound = draft && held && Object.keys(draft.problems).length === 0 ? draft.terms : null;
+  // Whatever form drew them up, terms better than the usual are not signed.
+  const beyond = draft && proposal ? beyondUsual(draft.terms, proposal.terms).length > 0 : false;
+  const sound = draft && held && !beyond && Object.keys(draft.problems).length === 0 ? draft.terms : null;
   const key = sound ? JSON.stringify(sound) : '';
   const review = useAsk((engine) => engine.launchReview(sound as BusinessTerms), key, 100).value;
   const studies = useAsk((engine) => engine.businessStudies(id, sound as BusinessTerms), key, 200).value;
@@ -385,7 +386,7 @@ function Launching({ view, profile, line, now, kept, keep, onSigned }: LaunchPro
   const launch = impact.launch ?? null;
 
   const change = (path: string, value: TermValue) => (way ? keep({ drafts: { ...drafts, [way]: { ...changes, [path]: value } } }) : undefined);
-  const problem = !way ? 'No way into it is open.' : draft && !sound ? (held ? 'A term is outside its bounds: it is marked in Terms.' : launchForm.together) : wrong && 'The first capital is too small: it is marked in Projection.';
+  const problem = !way ? 'No way into it is open.' : draft && !sound ? (!held ? launchForm.together : Object.keys(draft.problems).length > 0 ? 'A term is outside its bounds: it is marked in Terms.' : launchForm.beyond) : wrong && 'The first capital is too small: it is marked in Projection.';
   const at = STEPS.findIndex((one) => one.id === step), last = STEPS.length - 1;
   const bound = !way ? 0 : draft && !sound ? 1 : wrong ? 3 : last;
   const go = (to: number) => {
@@ -404,7 +405,7 @@ function Launching({ view, profile, line, now, kept, keep, onSigned }: LaunchPro
   const guidance: GuidanceTopic | undefined = typeof topic === 'string' ? undefined : { what: topic.what, affects: topic.affects, peers: launchForm.peers, ...(topic.risks ? { risks: topic.risks } : {}) };
   const Family = FAMILY_TERMS[id] ?? TermFields;
   const form: Omit<TermsProps, 'fields'> | null = draft && { terms: draft.terms, changes, problems: draft.problems, now: now.period, set: change, explain: setTopic };
-  const fields = draft ? fieldsOf(draft.terms) : [], drafted = Object.keys(changes).length > 0;
+  const fields = draft && proposal ? fieldsOf(draft.terms, proposal.terms) : [], drafted = Object.keys(changes).length > 0;
   const waiting = <p role="status">Drawing up the terms.</p>;
   return (
     <DecisionPage
@@ -457,7 +458,7 @@ function Launching({ view, profile, line, now, kept, keep, onSigned }: LaunchPro
             waiting
           ) : (
             <>
-              <p className={table.muted}>These are the terms the game proposes: outside companies that are invented, and costs that are usual for the line. Change any of them within its bounds.</p>
+              <p className={table.muted}>These are the terms the game proposes: outside companies that are invented, and costs that are usual for the line. Change any of them within its bounds: you may pay more than is usual, and nobody signs for less.</p>
               <Panel title={routes[form.terms.route.mode]}>
                 <TermFields {...form} fields={fields.filter((field) => field.path.startsWith('route.'))} />
               </Panel>
@@ -466,6 +467,7 @@ function Launching({ view, profile, line, now, kept, keep, onSigned }: LaunchPro
                   <Family {...form} fields={fields.filter((field) => !field.path.startsWith('route.'))} />
                 </Panel>
               ) : null}
+              <Stated terms={form.terms} now={now} given />
               <Stated terms={form.terms} now={now} />
               <p>
                 <Button disabled={!drafted} onClick={() => (way ? keep({ drafts: { ...drafts, [way]: NOTHING } }) : undefined)}>

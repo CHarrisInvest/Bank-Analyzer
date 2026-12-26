@@ -1,5 +1,5 @@
 /** What the player may order for a business, on its own page: each order that is open now with its words, what follows from it, its projection and its signing; and why the rest are not open. */
-import { businessOrdersUi, guidanceConfig, handoverFields, handoverHolds, handoverOf, launchForm, type LaunchField } from '@denovo/config';
+import { beyondUsual, businessOrdersUi, guidanceConfig, handoverFacts, handoverFields, handoverHolds, handoverOf, launchForm, type LaunchField } from '@denovo/config';
 import type { BusinessAct, OrdersOpen } from '@denovo/sim';
 import { Button, Panel, cx } from '@denovo/ui';
 import { useMemo, useRef, useState, type ReactNode } from 'react';
@@ -14,7 +14,7 @@ import { useView } from '../../state/use-view';
 import table from '../decision-table.module.css';
 import styles from './Businesses.module.css';
 import { Stops } from './LineDetail';
-import { drawUp, TermFields, type Changes } from './TermFields';
+import { drawUp, Facts, TermFields, type Changes } from './TermFields';
 import { closingTexts, worthOf, worthText } from './terms-words';
 import type { Business, BusinessesView } from './words';
 
@@ -99,23 +99,36 @@ function Offer({ business, onSigned }: FormProps) {
 }
 
 function Handover({ business, open, onSigned }: FormProps) {
-  const now = useGame((s) => s.shell?.month.period) ?? 0;
+  const month = useGame((s) => s.shell?.month);
   const [changes, setChanges] = useState<Changes>({});
   const [told, setTold] = useState<LaunchField | null>(null);
   const proposed = open.handover;
-  if (!proposed) return null;
-  const { terms, problems } = drawUp(proposed, changes, now);
-  const fits = handoverHolds(terms);
+  if (!proposed || !month) return null;
+  const { terms, problems } = drawUp(proposed, changes, month.period);
+  // The same rule as at a launch: nobody pays less than is usual or claims more, whatever form drew the terms up.
+  const wrong = !handoverHolds(terms) ? launchForm.together : beyondUsual(terms, proposed).length > 0 ? launchForm.beyond : null;
+  const facts = handoverFacts(terms), given = facts.filter((fact) => fact.given), stated = facts.filter((fact) => !fact.given);
   return (
     <>
-      <TermFields terms={terms} fields={handoverFields(terms)} changes={changes} problems={problems} now={now} set={(path, value) => setChanges((all) => ({ ...all, [path]: value }))} explain={setTold} />
+      <TermFields terms={terms} fields={handoverFields(terms, proposed)} changes={changes} problems={problems} now={month.period} set={(path, value) => setChanges((all) => ({ ...all, [path]: value }))} explain={setTold} />
       {told ? <p className={table.muted}>{`${told.label}. ${told.what} ${told.risks ?? ''}`.trim()}</p> : null}
-      {fits ? null : (
+      {given.length > 0 ? (
+        <section aria-label="What comes with these terms">
+          <Facts facts={given} now={month} given />
+        </section>
+      ) : null}
+      {stated.length > 0 ? (
+        <section aria-label="What signing states">
+          <p>Signing states:</p>
+          <Facts facts={stated} now={month} />
+        </section>
+      ) : null}
+      {wrong === null ? null : (
         <p role="alert" className={table.outside}>
-          {launchForm.together}
+          {wrong}
         </p>
       )}
-      <SignOrder order={fits && Object.keys(problems).length === 0 ? { business: { action: 'convert', id: business.id, ...handoverOf(terms) } } : null} sign={words.acts.convert.sign} onSigned={onSigned} />
+      <SignOrder order={wrong === null && Object.keys(problems).length === 0 ? { business: { action: 'convert', id: business.id, ...handoverOf(terms) } } : null} sign={words.acts.convert.sign} onSigned={onSigned} />
     </>
   );
 }

@@ -177,7 +177,7 @@ test('hands a business to an outside company, on terms the player may change', a
   await orders(page).getByRole('button', { name: 'Hand it to an outside company' }).press('Enter');
   const share = orders(page).getByLabel('Share of the income the bank keeps');
   await share.fill('0');
-  await expect(orders(page).getByRole('alert')).toHaveText('Enter a figure between 1% and 99%.');
+  await expect(orders(page).getByRole('alert')).toHaveText('Enter a figure from 1% to 70%, the usual share.');
   await expect(orders(page).getByRole('button', { name: /^Order the handover in / })).toBeDisabled();
   await share.fill('65');
   await expect(orders(page)).toContainText('Share of the income the bank keeps.');
@@ -186,6 +186,27 @@ test('hands a business to an outside company, on terms the player may change', a
   await plain(page);
   await orders(page).getByRole('button', { name: /^Order the handover in / }).press('Enter');
   await expect(page.getByRole('region', { name: /^Signed for / })).toContainText('Hand it to Payments provider 1, which runs it from then on.');
+});
+
+test('takes no handover for less than is usual, nor for more of the income, and says why at the field', async ({ page }) => {
+  const game = await openBusinesses(page, 'desks');
+  await goToBusiness(page, game, 'treasury');
+  await orders(page).getByRole('button', { name: 'Hand it to an outside company' }).press('Enter');
+  const setup = orders(page).getByLabel('Paid to start with the outside company'), sign = orders(page).getByRole('button', { name: /^Order the handover in / });
+  await expect(setup).toHaveValue('10,000');
+  await expect(sign).toBeEnabled();
+  await setup.fill('0');
+  await expect(orders(page).getByRole('alert')).toHaveText('Enter an amount from $10,000, what such a company usually asks, to $100M.');
+  await expect(sign).toBeDisabled();
+  await setup.fill('12,000');
+  await expect(orders(page).getByRole('alert')).toHaveCount(0);
+  await expect(sign).toBeEnabled();
+  // More of the income than such a company leaves is no offer either.
+  const share = orders(page).getByLabel('Share of the income the bank keeps');
+  await share.fill('80');
+  await expect(orders(page).getByRole('alert')).toHaveText('Enter a figure from 1% to 70%, the usual share.');
+  await expect(sign).toBeDisabled();
+  await plain(page);
 });
 
 test('asks a price for a business with customers, and says that there may be no buyer and no money', async ({ page }) => {

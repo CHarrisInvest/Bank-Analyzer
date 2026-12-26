@@ -29,7 +29,9 @@ export const launchTermsSchema = versioned(1, {
   groups: z.array(z.strictObject({
     lines: z.array(z.string().min(1)).min(1),
     partner: z.strictObject({ name, share: from(share.gt(0).lt(1)), setup: from(count) }).optional(),
-    own: z.strictObject({ producers: from(positive), ramp: from(positive), platform: from(count), clients: from(count) }).optional(),
+    own: z.strictObject({ producers: from(positive), ramp: from(positive), platform: from(count), clients: from(count),
+      /** Whether the platform is paid for each of the team, and the most customers a team can bring, whatever its size. */
+      each: z.literal(true).optional(), most: from(count).optional() }).optional(),
   })).min(1),
   /** What the owner of a line that is a company of its own puts into it to form it, cents. */
   capital: z.record(z.string().min(1), positive),
