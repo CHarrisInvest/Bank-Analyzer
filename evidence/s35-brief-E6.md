@@ -1,0 +1,2 @@
+# E6: equipment leasing and securitization
+Read /tmp/claude-0/s/549235183359/scratchpad/s35/brief-E.md first. Lines: equipment, leasing, leasingCompany, securitization, securitizationOffice. Leases: vendor, yield, residuals and their loss, utilization, end of term, successor. Securitization: choice of pool by product, tier and vintage with what is eligible; senior, middle and residual prices; retention; rating and trustee; sale or secured funding; the waterfall as a table; servicing; successor, renewal.

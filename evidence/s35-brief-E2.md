@@ -1,0 +1,2 @@
+# E2: cards and merchant services
+Read /tmp/claude-0/s/549235183359/scratchpad/s35/brief-E.md first. Lines: agentCards, ownCards, merchant, merchantSub, merchantCompany. Cards: bounty and share of spend; own issuing with tiers, rewards, annual fee, prime spread, line assignment, collections, co-brand; `cardTransfer` and conversion from agent to own. Merchant: referral, ISO, own acquiring as steps (upgrade by launch terms); processor, held funds, claims, reconciling, renewal, transfer; clients' volume net of pass-through.
