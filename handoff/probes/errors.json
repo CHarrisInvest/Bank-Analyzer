@@ -592,5 +592,86 @@
   "tests": [
    "packages/sim/test/shocks-dealer.test.ts"
   ]
+ },
+ {
+  "name": "a storm's clearing up is paid for one office more",
+  "file": "packages/sim/src/shocks/offices.ts",
+  "from": "const cleanUp = cleared *",
+  "to": "const cleanUp = (cleared + 1) *",
+  "tests": [
+   "packages/sim/test/group-shocks.test.ts"
+  ]
+ },
+ {
+  "name": "a storm over two counties costs an insurer the first alone",
+  "file": "packages/sim/src/businesses/insurer-storms.ts",
+  "from": "return Math.round(event.damage.reduce(",
+  "to": "return Math.round(event.damage.slice(0,1).reduce(",
+  "tests": [
+   "packages/sim/test/group-shocks.test.ts"
+  ]
+ },
+ {
+  "name": "the core's failure is no outage of the group's processor",
+  "file": "packages/sim/src/businesses/data-services.ts",
+  "from": "if(down&&input.draws)input.draws.outage[0]=0;",
+  "to": "",
+  "tests": [
+   "packages/sim/test/group-shocks.test.ts"
+  ]
+ },
+ {
+  "name": "the core's failure costs four months of its fees",
+  "file": "packages/sim/src/shocks/suppliers.ts",
+  "from": "* suppliers.platformMonths) : 0;",
+  "to": "* (suppliers.platformMonths + 1)) : 0;",
+  "tests": [
+   "packages/sim/test/group-shocks.test.ts"
+  ]
+ },
+ {
+  "name": "money goes home from under a consent order",
+  "file": "packages/sim/src/businesses/settle.ts",
+  "from": "if (cap && (!cap.wellCapitalized || cap.deNovoLeverageShortfall)) return 'The bank is under",
+  "to": "if (cap && cap.deNovoLeverageShortfall) return 'The bank is under",
+  "tests": [
+   "packages/sim/test/group-shocks.test.ts"
+  ]
+ },
+ {
+  "name": "a sold branch's deposits are half its buyer's",
+  "file": "packages/sim/src/markets/clearing.ts",
+  "from": "+ Math.max(0, sale.amounts[s] as number);",
+  "to": "+ Math.max(0, (sale.amounts[s] as number) / 2);",
+  "tests": [
+   "packages/sim/test/group-shocks.test.ts"
+  ]
+ },
+ {
+  "name": "a storm's repairs are the bank's alone, as if nobody insured",
+  "file": "packages/sim/src/shocks/offices.ts",
+  "from": "* damage * uninsured);",
+  "to": "* damage);",
+  "tests": [
+   "packages/sim/test/group-shocks.test.ts"
+  ]
+ },
+ {
+  "name": "a fraud costs twice what it is told to",
+  "file": "packages/sim/src/game/incidents.ts",
+  "from": "record.tail += loss;",
+  "to": "record.tail += 2 * loss;",
+  "tests": [
+   "packages/sim/test/group-shocks.test.ts"
+  ]
+ },
+ {
+  "name": "a branch sold in a storm's month is still the bank's to clear up",
+  "file": "packages/sim/src/shocks/offices.ts",
+  "from": "const cleanUp = cleared *",
+  "to": "const cleanUp = (cleared + (state.premises.month.sold > 0 ? 1 : 0)) *",
+  "tests": [
+   "packages/sim/test/group-shocks.test.ts"
+  ]
  }
 ]
