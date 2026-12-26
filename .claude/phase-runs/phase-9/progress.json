@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1360,
+  "sequence": 1361,
   "lock": {
     "id": "130ab93b2f18ab1f2b197e96e46d66fd035fe32b57210bdb3a0eebb4c19bdb4f",
     "started": "2026-12-26T06:13:20.031Z",
-    "heartbeat": "2026-12-26T22:19:52.430Z"
+    "heartbeat": "2026-12-26T22:25:22.417Z"
   },
   "base": "ee5d21300c7d468210b0f7e24fd8757e2674c3f3",
   "candidate": "24cf46573005fc2c31b66f14e4c217444d5c16d5",
@@ -6789,6 +6789,27 @@
       "sha256": "6a4f5931572d6ad30ce248b2fd23594f28254d26e56e0a2aa4051a2c6f347e38"
     },
     {
+      "path": "s35-E-draft-log-1.md",
+      "mode": "100644",
+      "blob": "b46bb51be180bf5535eff64280f7c56945ce82e0",
+      "bytes": 2924,
+      "sha256": "75abfe988da8da9891e7f2e0f55c89311370986a80e00d682b003b8ad5c4c3df"
+    },
+    {
+      "path": "s35-E-draft-owner-1.md",
+      "mode": "100644",
+      "blob": "ec233d7d14e3657a1adce1c281af8d9f184bbd75",
+      "bytes": 4288,
+      "sha256": "77f9d4d81a8047aaa194143e01d76574a62967e0f120f3b81cddad3a6a71e4f4"
+    },
+    {
+      "path": "s35-E-draft-readme-1.md",
+      "mode": "100644",
+      "blob": "73a00f6b593b7336567fec70a2896a4f11f699a6",
+      "bytes": 580,
+      "sha256": "7610b8d0657aca4051f39fad06be071ae739e716fc46939bdc5187bf337751bc"
+    },
+    {
       "path": "s35-E-findings-1.md",
       "mode": "100644",
       "blob": "27b0f4820a371dd88726c0b673fe560afc9d2e06",
@@ -7552,6 +7573,20 @@
       "sha256": "8aa8901b52f29c03ad7220c18de2a55a966302f4d454029b52b64f2c5dd7e49e"
     },
     {
+      "path": "s35-work-fix-e11-01903b6d73.txt",
+      "mode": "100644",
+      "blob": "b2f95bb319f0c9393fc648ccd7356020da764be6",
+      "bytes": 22233,
+      "sha256": "336a25d8d6f371e0012ba7d15414430ef5bef6abf66dd268e1b63471a4b63122"
+    },
+    {
+      "path": "s35-work-fix-frame-1dc1b4b670.txt",
+      "mode": "100644",
+      "blob": "32ee7e71f0a4d68899bbd141c18f92cfb370d908",
+      "bytes": 7441,
+      "sha256": "c2fe94bd61e40ad5f0acabebcede248d539a587b2b359eea9bd1f9abf3b2afd0"
+    },
+    {
       "path": "tool-clock.sh.txt",
       "mode": "100644",
       "blob": "3038d3fa6a94ae5305db9424b40b90fe919e0333",
@@ -7943,8 +7978,8 @@
     "ciCheck": null,
     "nextAction": "Round 1 of part E on tree 220f97a0: lane A and lane B on their branches (their base brought to that tree), here side/fix-frame and side/fix-e11. Then join in side/join-E, suite, rechecks by the three reviewers, a fresh last word"
   },
-  "parent": "9c02186c5965b8bbd25eddc05c7993b0a692a121",
+  "parent": "f0c842c095e9ab2aa354b6f77f540491cb5664c1",
   "event": "save",
-  "nonce": "212b25b1-3ac2-4e21-9750-ab1458ef0523",
-  "recordedAt": "2026-12-26T22:19:52.430Z"
+  "nonce": "19b019f3-e347-42c7-af9a-11352af0f1e0",
+  "recordedAt": "2026-12-26T22:25:22.417Z"
 }
