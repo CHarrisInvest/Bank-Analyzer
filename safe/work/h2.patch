@@ -96,10 +96,10 @@ index 00000000..82ed00fd
 +});
 diff --git a/denovo/apps/web/e2e/looks.ts b/denovo/apps/web/e2e/looks.ts
 new file mode 100644
-index 00000000..86a5b50e
+index 00000000..bd0d0efb
 --- /dev/null
 +++ b/denovo/apps/web/e2e/looks.ts
-@@ -0,0 +1,100 @@
+@@ -0,0 +1,101 @@
 +import { expect, type Page } from '@playwright/test';
 +
 +/**
@@ -195,6 +195,7 @@ index 00000000..86a5b50e
 +    await page.evaluate(([to, text]) => { document.documentElement.dataset['theme'] = to; document.documentElement.style.fontSize = text; }, [theme, size] as const);
 +    // A table says that it goes on past its edge once it has been measured again.
 +    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
++    await page.evaluate(() => Promise.allSettled(document.getAnimations().map((one) => one.finished)));
 +    told.push(...(await faults(page)).filter((fault) => !known?.test(fault)).map((fault) => `${name}, ${theme}${size ? `, text at ${size}` : ''}: ${fault}`));
 +  }
 +  await page.evaluate(() => { document.documentElement.style.fontSize = ''; });
@@ -488,10 +489,10 @@ index 37b51855..f4572552 100644
    );
  }
 diff --git a/denovo/apps/web/src/components/TableScroll.tsx b/denovo/apps/web/src/components/TableScroll.tsx
-index e3bea1b8..d8f58763 100644
+index e3bea1b8..85e886a7 100644
 --- a/denovo/apps/web/src/components/TableScroll.tsx
 +++ b/denovo/apps/web/src/components/TableScroll.tsx
-@@ -3,8 +3,11 @@ import table from '../screens/decision-table.module.css';
+@@ -3,8 +3,12 @@ import table from '../screens/decision-table.module.css';
  
  export const MORE_ACROSS = 'More columns across. Scroll sideways or focus the table and use the left and right arrow keys.';
  
@@ -499,18 +500,19 @@ index e3bea1b8..d8f58763 100644
 -export function TableScroll({ label, children, ...props }: HTMLAttributes<HTMLDivElement> & { label: string }) {
 +/**
 + * Make only genuinely wide ledgers a keyboard stop. Recheck when fonts or rows change. `plain`: a table that fits at the usual
-+ * size of text and keeps the look it has there, its first column free to scroll with the rest.
++ * size of text and keeps the look it has there, its first column free to scroll with the rest; it is no
++ * landmark of its own beside its panel.
 + */
 +export function TableScroll({ label, plain = false, children, ...props }: HTMLAttributes<HTMLDivElement> & { label: string; plain?: boolean }) {
    const ref = useRef<HTMLDivElement>(null);
    const [wide, setWide] = useState(false);
    useEffect(() => {
-@@ -18,7 +21,7 @@ export function TableScroll({ label, children, ...props }: HTMLAttributes<HTMLDi
+@@ -18,7 +22,7 @@ export function TableScroll({ label, children, ...props }: HTMLAttributes<HTMLDi
    return (
      <>
        {wide ? <p className={table.note}>{MORE_ACROSS}</p> : null}
 -      <div {...props} data-ledger="" className={table.scroll} ref={ref} {...(wide ? { tabIndex: 0, role: 'region', 'aria-label': label } : {})}>
-+      <div {...props} {...(plain ? {} : { 'data-ledger': '' })} className={table.scroll} ref={ref} {...(wide ? { tabIndex: 0, role: 'region', 'aria-label': label } : {})}>
++      <div {...props} {...(plain ? {} : { 'data-ledger': '' })} className={table.scroll} ref={ref} {...(wide ? { tabIndex: 0, role: plain ? 'group' : 'region', 'aria-label': label } : {})}>
          {children}
        </div>
      </>
@@ -1669,7 +1671,7 @@ index 77cc1400..832b2005 100644
        </Panel>
      </div>
 diff --git a/denovo/apps/web/src/screens/decision-table.module.css b/denovo/apps/web/src/screens/decision-table.module.css
-index 1ffd9ad9..dbc88791 100644
+index 1ffd9ad9..0c06f1df 100644
 --- a/denovo/apps/web/src/screens/decision-table.module.css
 +++ b/denovo/apps/web/src/screens/decision-table.module.css
 @@ -1,6 +1,8 @@
@@ -1698,8 +1700,12 @@ index 1ffd9ad9..dbc88791 100644
    overflow-x: auto;
  }
  
-@@ -321,3 +326,24 @@ dl.noted dd:last-child {
- .scroll[role='region']:focus-visible {
+@@ -318,6 +323,27 @@ dl.noted dd:last-child {
+   box-shadow: 1px 0 var(--rule-strong);
+ }
+ 
+-.scroll[role='region']:focus-visible {
++.scroll[tabindex]:focus-visible {
    outline-offset: -2px;
  }
 +

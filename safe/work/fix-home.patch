@@ -1,0 +1,170 @@
+diff --git a/denovo/apps/web/src/home-words.ts b/denovo/apps/web/src/home-words.ts
+index b5f941cd..4e882937 100644
+--- a/denovo/apps/web/src/home-words.ts
++++ b/denovo/apps/web/src/home-words.ts
+@@ -10,7 +10,7 @@ import { plain, tell } from './business-words';
+ import { monthNameAt } from './figures';
+ import type { EngineApi } from './engine/api';
+ import { alertText, AREA_NAMES } from './labels';
+-import { lineName, pageLink, waitsOf, type BusinessesView } from './screens/businesses/words';
++import { closingOwes, dollars, lineName, pageLink, waitsOf, type BusinessesView } from './screens/businesses/words';
+ 
+ const words = homeUi;
+ const fill = (text: string, values: Readonly<Record<string, string>>): string => text.replace(/\{([a-z]+)\}/g, (all, key: string) => values[key] ?? all);
+@@ -25,6 +25,8 @@ export interface Waiting {
+   readonly name: string;
+   readonly link: string;
+   readonly what: string;
++  /** A company that winds down is one thing from month to month, whatever it owes and whatever its page asks for. */
++  readonly closing?: true;
+ }
+ export interface Ahead extends Waiting {
+   readonly month: number;
+@@ -36,7 +38,10 @@ export function waitingOf(view: BusinessesView): { readonly answers: Waiting[];
+     const about = { id: c.id, name: lineName(c.terms.line), link: pageLink(c.id) };
+     // A company its state winds up asks nothing of anybody.
+     if (c.standing.seized) continue;
+-    for (const { what, month } of waitsOf(view, c, view.month)) {
++    // No sum is asked for here: only the page plays the closing forward and knows what this month needs.
++    const owes = closingOwes(c);
++    if (owes !== null) answers.push({ ...about, what: owes > 0 ? fill(words.waits.owes, { amount: dollars(owes) }) : words.waits.clear, closing: true });
++    for (const { what, month } of waitsOf(view, c, view.month, null, false)) {
+       if (month === null) answers.push({ ...about, what });
+       else if (!c.pending || month > view.month) dates.push({ ...about, what, month });
+     }
+@@ -45,7 +50,7 @@ export function waitingOf(view: BusinessesView): { readonly answers: Waiting[];
+ }
+ 
+ /** An answer by the business and by what is asked of it, whatever the sum: money owed that grows from month to month is one thing. */
+-export const answerKey = ({ id, what }: Pick<Waiting, 'id' | 'what'>): string => `${String(id)} ${what.replace(/(?:the )?\$[\d,]+(?: it owes)?/g, '$')}`;
++export const answerKey = ({ id, what, closing }: Pick<Waiting, 'id' | 'what' | 'closing'>): string => closing ? `${String(id)} closing` : `${String(id)} ${what.replace(/(?:the )?\$[\d,]+(?: it owes)?/g, '$')}`;
+ 
+ export type AlertKindOfNews = keyof typeof words.alerts;
+ export interface AlertLine {
+diff --git a/denovo/apps/web/src/screens/businesses/BusinessPage.tsx b/denovo/apps/web/src/screens/businesses/BusinessPage.tsx
+index 04cffc0e..47dc1051 100644
+--- a/denovo/apps/web/src/screens/businesses/BusinessPage.tsx
++++ b/denovo/apps/web/src/screens/businesses/BusinessPage.tsx
+@@ -20,9 +20,9 @@ import { DeskPolicy } from './DeskPolicy';
+ import { Stops } from './LineDetail';
+ import { Opening, Renewal } from './Opening';
+ import { BusinessOrders } from './Orders';
+-import { outcomeTexts, standsOf } from './restart-words';
++import { idleText, outcomeTexts, standsOf } from './restart-words';
+ import { useArrival } from './use-chosen';
+-import { activePath, answersOf, catalogLink, dollars, lineName, nextOf, ownerOf, pageLink, peopleText, lastReason, shutBy, stageOf, waitsOf, type Business, type BusinessesView } from './words';
++import { activePath, answersOf, catalogLink, dollars, lineName, nextOf, ownerOf, pageLink, peopleText, lastReason, owedBy, shutBy, stageOf, waitsOf, type Business, type BusinessesView } from './words';
+ 
+ interface Props {
+   readonly view: BusinessesView;
+@@ -80,7 +80,7 @@ export function Waits({ view, business, now, pay = null }: Props & { /** What a
+   return (
+     <Panel title="What waits" flush>
+       {waits.length === 0 ? (
+-        <p className={table.note}>Nothing has a date or waits for a decision.</p>
++        <p className={table.note}>{business.status !== 'runoff' || owedBy(business) === 0 ? 'Nothing has a date or waits for a decision.' : pay && pay.owes > 0 ? idleText(pay) : answersOf(view, business).find((row) => row.asks === 'Funded')?.why}</p>
+       ) : (
+         <table className={table.table}>
+           <thead>
+diff --git a/denovo/apps/web/src/screens/businesses/restart-words.ts b/denovo/apps/web/src/screens/businesses/restart-words.ts
+index 6eb59187..9cabdf6e 100644
+--- a/denovo/apps/web/src/screens/businesses/restart-words.ts
++++ b/denovo/apps/web/src/screens/businesses/restart-words.ts
+@@ -43,19 +43,28 @@ function laterText({ later }: Pick<PayIn, 'later'>): string {
+   const said = later.slice(0, 2).map(({ month, amount }) => `about ${dollars(amount)} in ${monthOfGame(month)}`), last = later.at(-1);
+   return later.length <= 2 || !last ? said.join(', and ') : `${said.join(', ')}, and ${String(later.length - 2)} more, the last in ${monthOfGame(last.month)}`;
+ }
+-/** What to do for a company that winds down, in the order it is done: what stands in the way, those it serves, the money; then what comes after, and when it is over or why that cannot be told. */
+-function windingTexts(pay: PayIn): string[] {
+-  const { later, amount, hands, ends, held, works, owes, holds, serves, signed } = pay, { settle, hand, lacks, waits, untold } = pay.way ?? NOTHING, needs = later.length > 0, untellable = ends === null, short = owes - holds;
+-  const money = signed > 0 ? [pays.signed]
++/** Of a company that winds down: what is to be paid in this month, or why nothing is. */
++function moneyTexts(pay: PayIn): string[] {
++  const { later, amount, hands, ends, held, owes, holds, signed } = pay, { settle, hand, lacks, waits, untold } = pay.way ?? NOTHING, needs = later.length > 0, untellable = ends === null, short = owes - holds;
++  return signed > 0 ? [pays.signed]
+     : amount > 0 ? [held !== null ? (held === 'board' ? pays.mostBoard : pays.mostCash) : needs || untellable || amount > short ? pays.goesOn : pays.closes, ...(holds > 0 && amount > short ? [short > 0 ? pays.ahead : pays.aheadAll] : [])]
+       : owes === 0 ? (hand || (hands !== null && lacks !== 'service') || settle ? [] : [pays.nothing])
+         : waits || (needs && holds < owes && held === null && !pay.busy) ? [untold === 'incident' || untold === 'run' ? pays.waitDown : pays.wait]
+           : holds >= owes ? [needs ? pays.covered : untellable ? pays.coversNow : pays.enough]
+             : [pay.busy ? pays.busy : pays.none];
++}
++/** Why nothing of it waits though it owes: what it owes, and the form's own words for this month. */
++export function idleText(pay: PayIn): string {
++  const untold = pay.way?.untold;
++  return [pays.owes, ...(untold === 'incident' || untold === 'run' ? [pays[untold]] : []), ...moneyTexts(pay)].map((text) => filled(text, pay)).join(' ');
++}
++/** What to do for a company that winds down, in the order it is done: what stands in the way, those it serves, the money; then what comes after, and when it is over or why that cannot be told. */
++function windingTexts(pay: PayIn): string[] {
++  const { later, hands, ends, works, serves } = pay, { settle, hand, lacks, untold } = pay.way ?? NOTHING;
+   const those = hand === 'signed' ? [pays.handsSigned] : hands !== null && hands < works ? [pays.handsNow] : lacks === 'service' ? [pays.queued] : lacks === 'people' ? [pays.tooFew] : lacks === 'cash' ? [pays.tooDear] : [];
+   return [
+     ...(settle === 'now' ? [pays.settle] : settle === 'signed' ? [pays.settleSigned] : settle === 'later' ? [pays.settleLater] : []), ...(untold === 'incident' || untold === 'run' ? [pays[untold]] : []),
+-    ...those, ...money, ...(needs ? [pays.more] : []),
++    ...those, ...moneyTexts(pay), ...(later.length > 0 ? [pays.more] : []),
+     ...(hands !== null && hands >= works ? (lacks === 'service' ? [] : [pays.hands]) : serves && ends !== null && hands === null && hand === null ? [pays.leave] : []),
+     ...(pay.tied ? [pays.tied] : ends !== null ? [pays.ends] : untold === 'far' || untold === 'owner' ? [pays[untold]] : []),
+   ].map((text) => filled(text, pay));
+diff --git a/denovo/apps/web/src/screens/businesses/words.ts b/denovo/apps/web/src/screens/businesses/words.ts
+index 752ed412..0737994f 100644
+--- a/denovo/apps/web/src/screens/businesses/words.ts
++++ b/denovo/apps/web/src/screens/businesses/words.ts
+@@ -217,8 +217,22 @@ export function answersOf(view: Pick<BusinessesView, 'cases' | 'profiles'>, c: B
+   return [...before, room()];
+ }
+ 
+-/** What a business waits for, the dated things first. */
+-export function waitsOf(view: Pick<BusinessesView, 'profiles'>, c: Business, now: number, pay: PayIn | null = null): Dated[] {
++type Served = { readonly stock?: number; readonly payroll?: number; readonly merchant?: { readonly carry: { readonly held?: boolean } } };
++/**
++ * Of a company that winds down: the cents it owes past their date, while its page has something for its owner to do; null where
++ * there is nothing. Told from its last close alone, for Home: which month asks for what is found by playing the closing forward,
++ * and that only its page does. It has something to do for as long as it owes, serves clients an order can hand on, or holds too
++ * little for the last pay of those who still work there.
++ */
++export function closingOwes(c: Pick<Business, 'status' | 'terms' | 'entity' | 'desk' | 'standing'>): number | null {
++  const { entity, standing, terms, desk } = c, last = desk?.history.at(-1) as Served | undefined;
++  if (c.status !== 'runoff' || !entity || standing.finished || standing.seized) return null;
++  const owes = entity.support?.lacks ?? 0, handed = Boolean(terms.wealth ?? terms.merchant ?? (terms.agency && !terms.agency.loans));
++  const leaving = (standing.close?.people ?? 0) > 0 && entity.cash < (standing.severance + 1) * (last?.payroll ?? 0);
++  return owes > 0 || (handed && (Boolean(last?.stock) || Boolean(last?.merchant?.carry.held) || leaving)) ? owes : null;
++}
++/** What a business waits for, the dated things first. `asks`: whether what its owner is to do for one that winds down is among them; Home leaves that to its page. */
++export function waitsOf(view: Pick<BusinessesView, 'profiles'>, c: Business, now: number, pay: PayIn | null = null, asks = true): Dated[] {
+   const { standing } = c;
+   if (standing.finished) return [];
+   const list: Dated[] = [];
+@@ -234,7 +248,7 @@ export function waitsOf(view: Pick<BusinessesView, 'profiles'>, c: Business, now
+   if (isSpent(c) && !c.pending) list.push({ what: 'It is to be closed: nothing new can be signed under its agreement, started again or not', month: null });
+   else if (c.status === 'suspended' && !c.pending) list.push({ what: standing.restart?.stands.some((stand) => stand.what === 'expired' && stand.agreement === null && !stand.signed) ? 'It is to be wound down: nothing starts it again' : 'It is to be restarted, or wound down', month: null });
+   // What its page has its owner do, and no more than that: a payment that waits in it for the month is not asked for again.
+-  if (c.status === 'runoff') {
++  if (c.status === 'runoff' && asks) {
+     const way = pay?.way, asked = pay?.winding ? pay.amount : (c.entity?.support?.lacks ?? 0) > 0 ? lacking(c) : 0, later = pay?.winding ? pay.later : [], due = pay?.winding ? now : null, more = asked - lacking(c);
+     if (way?.settle) list.push({ what: way.settle === 'signed' ? 'The processor’s statement is settled as this month is played' : 'The processor’s statement is to be settled', month: way.settle === 'later' ? null : now });
+     if (way?.hand === 'signed') list.push({ what: 'Those it still serves are handed to a successor as this month is played', month: now });
+diff --git a/denovo/packages/config/data/ui/home.json b/denovo/packages/config/data/ui/home.json
+index 078ab47c..a92773c1 100644
+--- a/denovo/packages/config/data/ui/home.json
++++ b/denovo/packages/config/data/ui/home.json
+@@ -4,6 +4,8 @@
+     "title": "Waits for you",
+     "says": "Nothing here goes on until you decide. Signing is on the page of each business.",
+     "go": "Go to {name}",
++    "owes": "It is winding down and owes {amount}. Its page says what to do this month",
++    "clear": "It is winding down and owes nothing now. Its page says what to do this month",
+     "nothing": "Nothing waits for you now.",
+     "dates": "Dates ahead",
+     "none": "No business waits for you, and none has a date ahead."
+diff --git a/denovo/packages/config/src/home-ui.ts b/denovo/packages/config/src/home-ui.ts
+index cc090289..7d04b795 100644
+--- a/denovo/packages/config/src/home-ui.ts
++++ b/denovo/packages/config/src/home-ui.ts
+@@ -6,7 +6,7 @@ import { parseConfig, versioned } from './parse';
+ const holding = (...figures: readonly string[]) => sentence.refine((text) => figures.every((figure) => text.includes(`{${figure}}`)), `It must hold ${figures.join(' and ')}`);
+ /** What Home and Delegation say of the businesses, of what waits for the player, and of the board and the company's stock and debt (19 §3.1, 26 §§1, 2 and 5; Stage 35, G2). What stands in braces the screen fills. No save digests this file. */
+ export const homeUiSchema = versioned(1, {
+-  waits: z.strictObject({ title: sentence, says: sentence, go: holding('name'), nothing: sentence, dates: sentence, none: sentence }),
++  waits: z.strictObject({ title: sentence, says: sentence, go: holding('name'), /** Of a company that winds down: with something past its date, and with nothing. */ owes: holding('amount'), clear: sentence, nothing: sentence, dates: sentence, none: sentence }),
+   businesses: keyed('title', 'all'),
+   /** The stop a player may choose for playing several months: its name, what it does, and the heading of what it stopped for. */
+   stop: keyed('setting', 'says', 'title'),
