@@ -24,7 +24,7 @@ index 931f30af..55892c44 100644
              </li>
            ) : null}
 diff --git a/denovo/apps/web/src/screens/businesses/restart-words.ts b/denovo/apps/web/src/screens/businesses/restart-words.ts
-index 75318812..8cea68bf 100644
+index 75318812..2c7577b2 100644
 --- a/denovo/apps/web/src/screens/businesses/restart-words.ts
 +++ b/denovo/apps/web/src/screens/businesses/restart-words.ts
 @@ -29,6 +29,7 @@ export function filled(text: string, pay: PayIn): string {
@@ -52,7 +52,7 @@ index 75318812..8cea68bf 100644
 -  return [...now, ...(needs ? [pays.more] : []), ...goes, ...over].map((text) => filled(text, pay));
 +  const { later, amount, hands, ends, held, works, owes, holds, serves, signed } = pay, { settle, hand, lacks, waits, untold } = pay.way ?? NOTHING, needs = later.length > 0, short = owes - holds;
 +  const money = signed > 0 ? [pays.signed]
-+    : amount > 0 ? [held !== null ? (held === 'board' ? pays.mostBoard : pays.mostCash) : needs || pay.tied || amount > short ? pays.goesOn : pays.closes, ...(holds > 0 && amount > short ? [pays.ahead] : [])]
++    : amount > 0 ? [held !== null ? (held === 'board' ? pays.mostBoard : pays.mostCash) : needs || pay.tied || amount > short ? pays.goesOn : pays.closes, ...(holds > 0 && amount > short ? [short > 0 ? pays.ahead : pays.aheadAll] : [])]
 +      : owes === 0 ? (hand || hands !== null || settle ? [] : [pays.nothing])
 +        : waits || (needs && holds < owes && held === null && !pay.busy) ? [untold === 'incident' || untold === 'run' ? pays.waitDown : pays.wait]
 +          : holds >= owes ? [needs ? pays.covered : pays.enough]
@@ -79,7 +79,7 @@ index 75318812..8cea68bf 100644
  }
  
 diff --git a/denovo/apps/web/src/screens/businesses/words.ts b/denovo/apps/web/src/screens/businesses/words.ts
-index d22ab402..1d4340a5 100644
+index d22ab402..1e01974d 100644
 --- a/denovo/apps/web/src/screens/businesses/words.ts
 +++ b/denovo/apps/web/src/screens/businesses/words.ts
 @@ -232,12 +232,14 @@ export function waitsOf(view: Pick<BusinessesView, 'profiles'>, c: Business, now
@@ -96,14 +96,14 @@ index d22ab402..1d4340a5 100644
 +    const way = pay?.way, asked = pay?.winding ? pay.amount : (c.entity?.support?.lacks ?? 0) > 0 ? lacking(c) : 0, later = pay?.winding ? pay.later : [], due = pay?.winding ? now : null, more = asked - lacking(c);
 +    if (way?.settle) list.push({ what: way.settle === 'signed' ? 'The processor’s statement is settled as this month is played' : 'The processor’s statement is to be settled', month: way.settle === 'later' ? null : now });
 +    if (way?.hand === 'signed') list.push({ what: 'Those it still serves are handed to a successor as this month is played', month: now });
-+    if (asked > 0) list.push({ what: `Its owner is to pay in ${asked === owedBy(c) ? `the ${dollars(asked)} it owes` : `${dollars(asked)}`}: it cannot finish winding down before${pay?.winding && more > 0 && lacking(c) > 0 && lacking(c) < owedBy(c) ? `. It lacks ${dollars(lacking(c))} of that now, and the rest is for bills to come` : ''}`, month: due });
++    if (asked > 0) list.push({ what: `Its owner is to pay in ${asked === owedBy(c) ? `the ${dollars(asked)} it owes` : `${dollars(asked)}`}: it cannot finish winding down before${!pay?.winding || more <= 0 || lacking(c) >= owedBy(c) ? '' : lacking(c) > 0 ? `. It lacks ${dollars(lacking(c))} of that now, and the rest is for bills to come` : '. What it holds pays what it owes now: this is for bills to come'}`, month: due });
 +    for (const { month, amount } of later.slice(0, 2)) list.push({ what: `Its owner is to pay in about ${dollars(amount)}${asked > 0 || month !== later[0]?.month ? ' more' : ''}`, month });
 +    if (pay?.hands !== null && pay?.hands !== undefined) list.push({ what: pay.hands <= now ? 'Those it still serves are to be handed to a successor' : 'Those it still serves can be handed to a successor', month: pay.hands });
    }
    if (isPurchase(c) && (c.status === 'expired' || c.status === 'marketplace') && !c.pending) list.push({ what: words.purchase.waits, month: null });
    else if (c.status === 'expired' && !c.pending) list.push({ what: 'Its approval is to be renewed, or the proposal withdrawn', month: null });
 diff --git a/denovo/apps/web/test/business-frame.test.tsx b/denovo/apps/web/test/business-frame.test.tsx
-index 1cf28bff..abf8cab9 100644
+index 1cf28bff..f8d117bd 100644
 --- a/denovo/apps/web/test/business-frame.test.tsx
 +++ b/denovo/apps/web/test/business-frame.test.tsx
 @@ -250,7 +250,7 @@ describe('a word for each figure beside it', () => {
@@ -115,7 +115,7 @@ index 1cf28bff..abf8cab9 100644
    it('is told what stands, the payment that ends it to the cent, and when nothing is left', () => {
      const text = payTexts(pay, false).join(' ');
      plain(text);
-@@ -272,8 +272,23 @@ describe('a company that winds down and owes, or is over and holds (findings R3-
+@@ -272,8 +272,24 @@ describe('a company that winds down and owes, or is over and holds (findings R3-
      expect(says({})).toContain('leave by themselves');
      expect(says({ tied: true, clears: null, ends: null, payments: null })).toContain('no month can be told for its end');
      expect(says({ amount: 0, later })).toContain('Pay in nothing this month.');
@@ -138,11 +138,12 @@ index 1cf28bff..abf8cab9 100644
 +    expect(says({ amount: 0, owes: 0, way: { ...way, lacks: 'people' }, hands: 45 })).toMatch(/too few people work there.* In .* can be handed to a successor/);
 +    // More than is lacking is asked for: both sums are told.
 +    expect(says({ amount: 40_000_000, holds: 29_278_950, hands: 45 })).toContain('That is the $200,000 it lacks now, and bills of the months to come.');
++    expect(says({ amount: 40_000_000, holds: 49_278_950, hands: 45 })).toContain('What it holds pays what it owes now: this is for bills of the months to come.');
    });
    it('is not asked again for a payment that waits in it', () => {
      const c = some({ status: 'runoff', entity: { support: { lacks: 49_278_900, holds: 49_278_900 } } }), part = some({ status: 'runoff', entity: { support: { lacks: 49_278_900, holds: 9_278_900 } } });
 diff --git a/denovo/apps/web/test/closing-clients.test.ts b/denovo/apps/web/test/closing-clients.test.ts
-index 878572f9..cf55980a 100644
+index 878572f9..f5e5f9e4 100644
 --- a/denovo/apps/web/test/closing-clients.test.ts
 +++ b/denovo/apps/web/test/closing-clients.test.ts
 @@ -2,7 +2,7 @@ import { bankConfig } from '@denovo/config';
@@ -154,7 +155,7 @@ index 878572f9..cf55980a 100644
  import { owedBefore } from '../../../packages/sim/src/businesses/companies';
  import { payTexts } from '../src/screens/businesses/restart-words';
  import { answersOf, waitsOf, type Business, type BusinessesView } from '../src/screens/businesses/words';
-@@ -100,3 +100,74 @@ describe('a company that closes in debt while it still serves clients', () => {
+@@ -100,3 +100,81 @@ describe('a company that closes in debt while it still serves clients', () => {
      expect(page(s, id, null).c.standing.finished).toBe(false);
    }, 60_000);
  });
@@ -166,6 +167,13 @@ index 878572f9..cf55980a 100644
 +  expect(text.includes('First settle the processor’s statement')).toBe(way?.settle === 'now');
 +  expect(text.includes('to a successor this month, by the order for that')).toBe(way?.hand === 'now');
 +  expect(/within two years|Even so/.test(text)).toBe(false);
++  // One page, one sum: where more is asked for than is lacking, or something is although nothing is, both panels say what it is for.
++  if (pay && amount > 0 && pay.holds > 0) {
++    const short = pay.owes - pay.holds, { funded, waits } = page(s, id, pay);
++    expect(/bills of the months to come/.test(text)).toBe(amount > short);
++    expect(/for bills to come/.test(waits)).toBe(amount > short);
++    expect(funded?.why.includes('holds enough to pay it')).toBe(short <= 0);
++  }
 +  if (way?.settle === 'now') b.sign(s, need(settleOf(s, c)));
 +  let handed = false;
 +  if (way?.hand === 'now' && late.months-- <= 0) { b.sign(s, need(handOn(b.c, s, c)).order); handed = true; }
@@ -243,7 +251,7 @@ index 17dff7b7..af8d23f1 100644
    const says = (more: Partial<PayIn>, stopped = true) => {
      const text = payTexts(lack(more), stopped).join(' ');
 diff --git a/denovo/packages/config/data/ui/business-orders.json b/denovo/packages/config/data/ui/business-orders.json
-index d4521866..db684251 100644
+index d4521866..6a818e6a 100644
 --- a/denovo/packages/config/data/ui/business-orders.json
 +++ b/denovo/packages/config/data/ui/business-orders.json
 @@ -54,8 +54,9 @@
@@ -257,7 +265,7 @@ index d4521866..db684251 100644
      "name": "Pay in what it lacks",
      "sign": "Sign the payment",
      "owes": "It owes {owes} past its date, and holds {holds} of its own.",
-@@ -76,22 +77,33 @@
+@@ -76,22 +77,34 @@
      "again": "It may then be started again in {clears}.",
      "stopsFirst": "It is stopped for want of money before that, and may be started again in {clears}.",
      "clear": "It then owes nothing past its date in {clears}.",
@@ -269,6 +277,7 @@ index d4521866..db684251 100644
      "closes": "{amount} pays it: no more than it owes is taken from its owner while it winds down.",
      "goesOn": "Pay in {amount} now. No more than it owes is taken at a time, and its bills go on until that pays them.",
 +    "ahead": "That is the {short} it lacks now, and bills of the months to come. What is left over in the end comes home.",
++    "aheadAll": "What it holds pays what it owes now: this is for bills of the months to come. What is left over in the end comes home.",
      "mostBoard": "The board lets its owner put in no more than {amount} at once.",
      "mostCash": "Its owner can spare no more than {amount} now.",
      "covered": "What it holds covers what it owes now, but not all of its bills to the end.",
@@ -295,7 +304,7 @@ index d4521866..db684251 100644
      "others": "From {clears} money stands in its way no longer. What else is listed still does."
    },
 diff --git a/denovo/packages/config/src/business-orders-ui.ts b/denovo/packages/config/src/business-orders-ui.ts
-index a2629e13..ebd27008 100644
+index a2629e13..23beeb4c 100644
 --- a/denovo/packages/config/src/business-orders-ui.ts
 +++ b/denovo/packages/config/src/business-orders-ui.ts
 @@ -37,14 +37,14 @@ export const businessOrdersUiSchema = versioned(1, {
@@ -312,7 +321,7 @@ index a2629e13..ebd27008 100644
 -    winding: sentence, closes: sentence.includes('{amount}'), goesOn: sentence.includes('{amount}'), mostBoard: sentence.includes('{amount}'), mostCash: sentence.includes('{amount}'), covered: sentence, wait: sentence, tied: sentence, more: sentence.includes('{later}'), handsNow: sentence, hands: sentence.includes('{hands}'), leave: sentence,
 -    ends: sentence.includes('{ends}'), slow: sentence, endless: sentence, endlessShort: sentence, tooMuch: sentence.includes('{owes}'),
 +    /** Of one that winds down: what to do this month (settle, hand on, pay), what comes after, and when nothing is left of it, or why that cannot be told. */
-+    way: sentence, winding: sentence, settle: sentence, settleSigned: sentence, settleLater: sentence, closes: sentence.includes('{amount}'), goesOn: sentence.includes('{amount}'), ahead: sentence.includes('{short}'), mostBoard: sentence.includes('{amount}'), mostCash: sentence.includes('{amount}'), covered: sentence, wait: sentence, waitDown: sentence, nothing: sentence, tied: sentence, incident: sentence, run: sentence, owner: sentence, far: sentence, more: sentence.includes('{later}'), handsNow: sentence, handsSigned: sentence, tooFew: sentence, tooDear: sentence, hands: sentence.includes('{hands}'), leave: sentence,
++    way: sentence, winding: sentence, settle: sentence, settleSigned: sentence, settleLater: sentence, closes: sentence.includes('{amount}'), goesOn: sentence.includes('{amount}'), ahead: sentence.includes('{short}'), aheadAll: sentence, mostBoard: sentence.includes('{amount}'), mostCash: sentence.includes('{amount}'), covered: sentence, wait: sentence, waitDown: sentence, nothing: sentence, tied: sentence, incident: sentence, run: sentence, owner: sentence, far: sentence, more: sentence.includes('{later}'), handsNow: sentence, handsSigned: sentence, tooFew: sentence, tooDear: sentence, hands: sentence.includes('{hands}'), leave: sentence,
 +    ends: sentence.includes('{ends}'), tooMuch: sentence.includes('{owes}'),
    }),
    /** `{likely}` and `{weak}` are what it is indicated to be worth. */
