@@ -1,5 +1,5 @@
 /** Industry > Businesses: what the other banks' own businesses bring them, how many start and close one, whose clients they win, and what of it is estimated (14 §§4.1 to 4.5; Stage 35, F3). */
-import { linesBeyondUi } from '@denovo/config';
+import { businessesUi, linesBeyondUi, performanceUi } from '@denovo/config';
 import type { IndustryBusinessesView } from '@denovo/sim';
 import { Panel, cx, formatMoney, formatNumber } from '@denovo/ui';
 import { change, share } from '../figures';
@@ -11,6 +11,9 @@ const words = linesBeyondUi.industry;
 type Family = IndustryBusinessesView['families'][number];
 /** What is left of a dollar earned after what it costs, as the family's costs are reckoned; null for one that shows no cost of its own, or earns nothing. */
 export const leftOf = ({ income, paid, people }: Pick<Family, 'income' | 'paid' | 'people'>): number | null => (income > 0 && paid + people > 0 ? (income - paid - people) / income : null);
+/** The names of a line of the spec's list: those the player knows it by, where it is a line of the catalog or a book of the bank's. */
+export const namesOf = ({ id, line }: Pick<IndustryBusinessesView['catalog'][number], 'id' | 'line'>): readonly string[] =>
+  words.named[String(id)]?.map((one) => businessesUi.lines[one]?.name ?? performanceUi.lines[one as keyof typeof performanceUi.lines] ?? line) ?? [line];
 /** A share of a whole that is neither none of it nor all of it. */
 const roughly = (part: number) => (part > 0 && part < 0.01 ? 'under 1%' : part < 1 && part > 0.99 ? 'over 99%' : share(part));
 /** Whose clients a family wins, in sentences; nothing for one that nobody is won for. */
@@ -109,14 +112,14 @@ export function IndustryBusinesses({ view }: { readonly view: IndustryBusinesses
           <p>{words.known}</p>
           <p>{words.costs}</p>
           {families.map((row) => (
-            <p key={row.family}>{`${name(row)}. ${words.covers} ${catalog.filter((one) => one.family === row.family).map((one) => one.line).join('; ') || 'what each bank filed as trading revenue'}.`}</p>
+            <p key={row.family}>{`${name(row)}. ${words.covers} ${catalog.filter((one) => one.family === row.family).flatMap(namesOf).join('; ') || 'what each bank filed as trading revenue'}.`}</p>
           ))}
           <p>{words.restSays.replace('{rest}', formatMoney(rest))}</p>
           <details>
             <summary>{words.restLines}</summary>
             <ul className={table.plainText}>
-              {apart.map((one) => (
-                <li key={one.id}>{one.line}</li>
+              {apart.flatMap(namesOf).map((name) => (
+                <li key={name}>{name}</li>
               ))}
             </ul>
           </details>

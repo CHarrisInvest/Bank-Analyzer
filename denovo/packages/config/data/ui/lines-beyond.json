@@ -44,7 +44,7 @@
       }
     },
     "ways": "How many start and close",
-    "waysNote": "Each January a bank may start a business that banks like it have and it has not, and grows it over {months:industryBusinesses.entry.ramp}. One that has lost money {count:industryBusinesses.exit.years} calendar years running is closed over {months:industryBusinesses.exit.months}.",
+    "waysNote": "Each January a bank may start a business that banks like it have and it has not, and grows it over {months:industryBusinesses.entry.ramp}. One that has lost money {count:industryBusinesses.exit.years} calendar years running is closed over {months:industryBusinesses.exit.months}. The months before a game’s first January are not judged.",
     "never": "No bank starts or closes it: it goes with the bank’s own books",
     "clients": "Whose clients they win",
     "moves": "About {moves} of clients change provider in a year. They choose among {whom} by the standing each opened with and how well each is liked and known, so a bank whose customers are content gains from the others.",
@@ -57,8 +57,15 @@
     "estimated": "What is known and what is estimated",
     "known": "Income begins from what each bank last filed, taken as a year. How it has moved since is the game’s own.",
     "costs": "What each business costs is estimated, since no bank files it: of each dollar earned, trust pays away {percent:industryBusinesses.families.trust.payout} and spends {percent:industryBusinesses.families.trust.people} on people; brokerage and insurance {percent:industryBusinesses.families.brokerageInsurance.payout} and {percent:industryBusinesses.families.brokerageInsurance.people}; mortgage banking {percent:industryBusinesses.families.mortgageBanking.payout} and {percent:industryBusinesses.families.mortgageBanking.people}; trading {percent:industryBusinesses.families.trading.payout} and {percent:industryBusinesses.families.trading.people}. Accounts show no cost of their own: it is the offices and tellers they already pay for.",
-    "restSays": "The filings do not tell the rest of their fee income apart: {rest} a year. It moves with each bank’s size, and no business is made of it.",
+    "restSays": "The filings do not tell the rest of their fee income apart: {rest} a year. It moves with each bank’s size, and no business is made of it. It holds the income of banks that filed some of a business and not what it is earned on, such as trust fees with no clients’ money beside them: those banks are not counted above.",
     "restLines": "These lines of the catalog are in it, or in a bank’s loans and deposits, and cannot be shown by themselves:",
+    "named": {
+      "1": ["consumerDeposits"], "2": ["businessDeposits"], "3": ["treasury"], "4": ["merchant"], "5": ["agentCards"], "6": ["ownCards"], "7": ["consumer"], "8": ["indirect"], "9": ["portfolio"],
+      "10": ["mortgage"], "11": ["servicing"], "13": ["warehouse_lending"], "14": ["commercial"], "15": ["sba"], "16": ["agriculture"], "17": ["abl"], "18": ["equipment"], "19": ["fund_finance"],
+      "20": ["syndications"], "21": ["customerSwaps"], "22": ["public"], "23": ["correspondent_banking"], "24": ["trust"], "25": ["privateBanking"], "26": ["networking"], "27": ["brokerDealer"],
+      "29": ["protection"], "30": ["agency"], "31": ["insurer"], "32": ["investmentBank"], "33": ["muniDealer"], "34": ["securitization"], "35": ["baas_sponsor"], "36": ["prepaid_payroll", "hsa_custodian"],
+      "37": ["communityDesk"], "38": ["settlement", "title"], "40": ["processing"]
+    },
     "covers": "It covers",
     "early": "The other banks’ businesses are told once the first month has been played. Until then each stands as it filed."
   }

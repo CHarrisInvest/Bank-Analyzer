@@ -43,7 +43,7 @@ test('Industry has the other banks’ businesses: what they bring, who starts an
   await expect(page.getByRole('table', { name: linesBeyondUi.industry.ways }).getByRole('row', { name: /^Trading/ })).toContainText(linesBeyondUi.industry.never);
   await expect(page.getByRole('region', { name: linesBeyondUi.industry.clients, exact: true })).toContainText('change provider in a year');
   await page.getByText(linesBeyondUi.industry.restLines).press('Enter');
-  await expect(page.getByText('Own credit cards', { exact: true })).toBeVisible();
+  await expect(page.getByText('Own card issuing', { exact: true })).toBeVisible();
   await plain(page);
   await look(page, 'industry');
 });

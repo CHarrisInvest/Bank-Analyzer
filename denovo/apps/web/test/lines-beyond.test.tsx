@@ -1,4 +1,4 @@
-import { bankConfig, businessesUi, linesBeyondUi, linesBeyondUiFrom } from '@denovo/config';
+import { bankConfig, businessesUi, linesBeyondUi, linesBeyondUiFrom, performanceUi } from '@denovo/config';
 import { closeOf, FAMILIES, forecastView, type Engine, type EngineAssets, type GameState, type LineTurn, type MonthRef } from '@denovo/sim';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -6,7 +6,7 @@ import { need } from '../../../packages/sim/bin/company-lines';
 import { bench } from '../../../packages/sim/bin/industry-lines';
 import { setup } from '../../../packages/sim/bin/treasury';
 import { ForecastLines, periodText, turnTexts } from '../src/screens/ForecastLines';
-import { clientTexts, IndustryBusinesses, leftOf, WithoutBusinesses } from '../src/screens/IndustryBusinesses';
+import { clientTexts, IndustryBusinesses, leftOf, namesOf, WithoutBusinesses } from '../src/screens/IndustryBusinesses';
 import { BUSINESS_GAMES, marketAssets, WITH_CLIENTS, type BusinessGame } from './business-games';
 
 /** Plan > Forecast with the lines of business, and the other banks' businesses (Stage 35, F3). */
@@ -95,6 +95,15 @@ describe('the other banks’ businesses', () => {
     expect(clientTexts({ ...need(trust), share: 0.002 }).join(' ')).toContain('The banks have under 1% of it, and outside providers over 99%.');
     expect(clientTexts(need(homes)).join(' ')).toContain(linesBeyondUi.industry.yoursLoans);
     expect([leftOf({ income: 100, paid: 15, people: 35 }), leftOf({ income: 100, paid: 0, people: 0 }), leftOf({ income: 0, paid: 0, people: 5 })]).toEqual([0.5, null, null]);
+  });
+  it('name a line of the catalog, or a book of the bank’s, as every other screen does', () => {
+    const { catalog } = bankConfig.industryBusinesses, known = new Set([...Object.values(businessesUi.lines).map((one) => one.name), ...Object.values(performanceUi.lines)]), of = (id: number) => namesOf(need(catalog.find((one) => one.id === id)));
+    for (const [id, lines] of Object.entries(linesBeyondUi.industry.named)) { expect(of(Number(id))).toHaveLength(lines.length); for (const name of of(Number(id))) expect(known.has(name), `${id}: ${name}`).toBe(true); }
+    expect([of(6), of(15), of(40), of(36), of(9)]).toEqual([['Own card issuing'], ['Guaranteed lending desk'], ['Processing for other banks'], ['Prepaid and payroll cards', 'Health savings custody'], ['Home loans kept']]);
+    // What has no name of its own there is none of the player's lines.
+    expect(catalog.filter((one) => !linesBeyondUi.industry.named[String(one.id)]).map((one) => one.line)).toEqual(['FHA, VA and USDA lending, Ginnie Mae issuer', 'Annuities', 'Merchant banking', 'Bank-owned life insurance', 'Safe deposit boxes, checks and ATM surcharges']);
+    const all = catalog.flatMap(namesOf);
+    expect(new Set(all).size).toBe(all.length);
   });
   it('follow the figures of the config', () => {
     const { industryBusinesses: own } = bankConfig, changed = { ...bankConfig, industryBusinesses: { ...own, entry: { ...own.entry, ramp: 30 }, families: { ...own.families, trust: { ...own.families.trust, payout: 0.21 } } } };
