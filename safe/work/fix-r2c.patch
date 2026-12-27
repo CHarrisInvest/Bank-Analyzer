@@ -1,0 +1,434 @@
+diff --git a/denovo/apps/web/src/labels.ts b/denovo/apps/web/src/labels.ts
+index dbfd1979..536a18ec 100644
+--- a/denovo/apps/web/src/labels.ts
++++ b/denovo/apps/web/src/labels.ts
+@@ -225,7 +225,7 @@ export function alertText(alert: Alert): string {
+     case 'lendersAtCapacity':
+       return `Borrowers approved for ${money(alert.amount)} went to other lenders: the bank’s lenders could not close their loans in time.`;
+     case 'overLendingLimit':
+-      return `Borrowers asking for ${money(alert.amount)} were turned away: their loans were over the bank’s limit on one loan, and it sells no part of a loan to other banks.`;
++      return `Borrowers asking for ${money(alert.amount)} were turned away: their loans were over the bank’s limit on one borrower, and it sells no part of a loan to other banks.`;
+     case 'largeLoanDowngraded':
+       return `A review graded loans kept one by one owing ${money(alert.amount)} special mention or worse. They are under Material loans.`;
+     case 'largeLoanLeft':
+@@ -558,7 +558,7 @@ export const STOP_TEXT: Record<StopCondition | 'removal' | 'failure', string> =
+   cashBelowMinimum: 'Stopped because cash fell below the minimum.',
+   loansTurnedAway: 'Stopped because the bank turned loans away for want of funding.',
+   lendersAtCapacity: 'Stopped because approved borrowers left: the bank’s lenders could not close their loans in time.',
+-  overLendingLimit: 'Stopped because borrowers were turned away for the bank’s limit on one loan.',
++  overLendingLimit: 'Stopped because borrowers were turned away for the bank’s limit on one borrower.',
+   largeLoanDowngraded: 'Stopped because a review graded a large loan special mention or worse.',
+   largeLoanLeft: 'Stopped because a large borrower took its loan to another lender.',
+   largeLoanBehind: 'Stopped because a large loan went 90 days late.',
+@@ -724,7 +724,7 @@ const SETTING_NAMES: Record<string, string> = {
+   'capitalTarget.total': 'Capital target: total capital ratio',
+   'growthGate.concentrationCap': 'Most of the supervisors’ guidance on commercial real estate new loans may take the bank to',
+   'material.program': 'Loan review program',
+-  'material.houseLimitShare': 'The bank’s own limit on one loan, of the legal limit',
++  'material.houseLimitShare': 'The bank’s own limit on one borrower, of the legal limit',
+   'material.participate': 'Selling what is over the limit to other banks',
+   'loan.review': 'Reviewed the loan to',
+   'loan.watch': 'Put on watch the loan to',
+diff --git a/denovo/apps/web/src/risk-lines.ts b/denovo/apps/web/src/risk-lines.ts
+index 94a34f2a..fd7dd959 100644
+--- a/denovo/apps/web/src/risk-lines.ts
++++ b/denovo/apps/web/src/risk-lines.ts
+@@ -7,7 +7,7 @@ import { nameOf } from './names';
+ import { nameOf as companyOf } from './screens/businesses/partnership-words';
+ import { isPurchase, reviewName, type Business } from './screens/businesses/words';
+ 
+-const words = riskLinesUi, FUNDS = 'fund_finance';
++const words = riskLinesUi, FUNDS = 'fund_finance', ABL = 'abl';
+ type Kind = keyof typeof words.kinds;
+ const PARTS: Readonly<Record<string, Kind>> = { loans: 'communityLoans', late: 'communityLate', deposits: 'communityDeposits', claims: 'communityClaims', funds: 'communityFunds', undrawn: 'communityUndrawn' };
+ const SWAPS: Readonly<Record<string, Kind>> = { customer: 'swapCustomer', dealer: 'swapDealer', 'customer:addOn': 'swapCustomerAddOn', 'dealer:addOn': 'swapDealerAddOn', secured: 'swapSecured' };
+@@ -43,18 +43,27 @@ export function itemsByName(items: readonly RiskItemView[]): NamedItem[] {
+ const put = (text: string, values: Readonly<Record<string, string>>) => text.replace(/\{([a-zA-Z]+)\}/g, (all, key: string) => values[key] ?? all);
+ const money = (dollars: number) => formatMoney(dollars);
+ 
+-/** Where a business stands against a limit of its own: null where it is not judged. */
+-export function limitStanding({ limit, stands, closing }: LineLimit): { readonly says: string; readonly inside: boolean | null } {
++/** Where a business stands against a limit of its own, and what that bars: null where it is not judged. */
++export function limitStanding({ kind, line, limit, stands, each, closing }: LineLimit): { readonly says: string; readonly inside: boolean | null } {
+   if (closing) return { says: words.standing.closing, inside: null };
+-  if (stands > limit) return { says: words.standing.outside, inside: false };
+-  return limit > 0 && stands < limit ? { says: words.standing.inside, inside: true } : { says: words.standing.full, inside: true };
++  const outside = stands > limit, bars = words.bars[kind];
++  // Of the limits on one name, no line of the terms' own size may be over: it is what the desk is held to, whatever it has with anyone.
++  if (kind === 'promisedOne' || kind === 'clientOne') {
++    if (each > limit) { const says = put(words.terms[kind], { each: money(each / 100) }); return { says: outside ? put(words.terms.outside, { says }) : says, inside: false }; }
++    return outside ? { says: bars.outside, inside: false } : { says: stands === limit ? bars.full : words.standing.inside, inside: true };
++  }
++  if (outside) return { says: kind === 'promisedAll' && line === ABL ? words.terms.renews : bars.outside, inside: false };
++  return { says: stands === limit || stands + each > limit ? bars.full : words.standing.inside, inside: true };
+ }
+-/** The one name of each limit, on Risk and on the business's own page: fund houses are counted together where the desk lends to funds. */
+-export const limitName = ({ kind, line }: Pick<LineLimit, 'kind' | 'line'>): string => (kind === 'promisedOne' && line === FUNDS ? words.fundHouses : words.limits[kind].name);
+-export const limitBasis = ({ kind, company }: Pick<LineLimit, 'kind' | 'company'>): string => put(words.limits[kind].basis, { signer: words.signers[company ? 'company' : 'bank'] });
++const told = ({ kind, line }: Pick<LineLimit, 'kind' | 'line'>) => (kind === 'promisedOne' && line === FUNDS ? words.house : words.limits[kind]);
++/** The one name of each limit, on Risk and on the business's own page: all of one house count together where the desk lends to funds and finance companies. */
++export const limitName = (one: Pick<LineLimit, 'kind' | 'line'>): string => told(one).name;
++export const limitBasis = ({ company, ...one }: Pick<LineLimit, 'kind' | 'line' | 'company'>): string => put(told(one).basis, { signer: words.signers[company ? 'company' : 'bank'] });
+ 
+-/** The same limit as a business's own page tells it, beside what it has. */
+-export const limitText = (kind: LineLimit['kind'], most: string): string => `At most ${most}. ${limitBasis({ kind, company: false })}.`;
++/** The same limit as a business's own page tells it, beside what it has; both nothing until a month has measured them. */
++export const limitText = (one: Pick<LineLimit, 'kind' | 'line'>, most: string): string => `At most ${most}. ${limitBasis({ ...one, company: false })}.`;
++/** What a page shows before a first month has measured it. */
++export const unmeasured: string = words.standing.unmeasured;
+ 
+ export interface ReviewRow { readonly key: string; readonly id: number; readonly line: string; readonly what: string; readonly filed: number | null; readonly due: number; readonly cost: number; readonly pending: boolean; readonly says: string; readonly refused: boolean }
+ const RECENT = 12;
+diff --git a/denovo/apps/web/src/screens/MaterialLoans.tsx b/denovo/apps/web/src/screens/MaterialLoans.tsx
+index a837ab99..d573ef1d 100644
+--- a/denovo/apps/web/src/screens/MaterialLoans.tsx
++++ b/denovo/apps/web/src/screens/MaterialLoans.tsx
+@@ -47,7 +47,7 @@ const ACTION_NOTES: Record<LoanActionKind, string> = {
+ const TOPICS = {
+   materialLoans: 'Loans kept one by one',
+   loanReviewProgram: 'Loan review program',
+-  lendingLimit: 'The bank’s limit on one loan',
++  lendingLimit: 'The bank’s limit on one borrower',
+   materialRule: 'What is done about a loan by its grade',
+   mode: 'Who looks after the loans kept one by one',
+ } as const;
+@@ -228,7 +228,7 @@ function Editor({ view, decisions }: { readonly view: MaterialLoansView; readonl
+       {mode === 'delegated' ? (
+         <Panel title="Limit and review">
+           <Figures>
+-            <Figure label="The bank’s own limit on one loan" value={`${share(house.houseLimitShare)} of the legal limit`} />
++            <Figure label="The bank’s own limit on one borrower" value={`${share(house.houseLimitShare)} of the legal limit`} />
+             <Figure label="A loan over the limit" value={house.participate ? 'Made, and what is over the limit sold to other banks' : 'Turned away'} />
+             <Figure label="Review program" value={houseProgram?.label ?? ''} />
+           </Figures>
+@@ -239,7 +239,7 @@ function Editor({ view, decisions }: { readonly view: MaterialLoansView; readonl
+           <div className={table.fields}>
+             <div onFocus={() => setTopic('lendingLimit')}>
+               <NumberField
+-                label="The bank’s own limit on one loan"
++                label="The bank’s own limit on one borrower"
+                 hint={houseShare === null || houseError ? 'A share of the legal limit.' : `A share of the legal limit: ${formatMoney(view.legalLimit * houseShare)} today.`}
+                 error={houseError}
+                 suffix="%"
+diff --git a/denovo/apps/web/src/screens/businesses/family/files.tsx b/denovo/apps/web/src/screens/businesses/family/files.tsx
+index 38273230..943c293c 100644
+--- a/denovo/apps/web/src/screens/businesses/family/files.tsx
++++ b/denovo/apps/web/src/screens/businesses/family/files.tsx
+@@ -6,7 +6,7 @@ import { Fragment, useState } from 'react';
+ import { NOTED } from '../../../components/noted';
+ import { TableScroll } from '../../../components/TableScroll';
+ import { monthNameAt, rate, share } from '../../../figures';
+-import { limitName, limitText } from '../../../risk-lines';
++import { limitName, limitText, unmeasured } from '../../../risk-lines';
+ import type { UndatedOrders } from '../../../state/signed';
+ import { useView } from '../../../state/use-view';
+ import table from '../../decision-table.module.css';
+@@ -123,7 +123,7 @@ export function Files({ files, now }: { readonly files: readonly FileRow[]; read
+               <tr key={f.id}>
+                 <th scope="row">
+                   {fileName(f)}
+-                  {f.sponsor === null ? null : <span className={styles.what}>{`Of fund house ${String(f.sponsor)}`}</span>}
++                  {f.sponsor === null ? null : <span className={styles.what}>{`Of house ${String(f.sponsor)}`}</span>}
+                 </th>
+                 <td className={bad(f) < 3 ? table.outside : undefined}>
+                   {fileStands(f, now)}
+@@ -145,17 +145,21 @@ export function Files({ files, now }: { readonly files: readonly FileRow[]; read
+   );
+ }
+ /** What the agreement and the bank's capital allow, and what is promised. */
+-export function FilesLimits({ view, now }: { readonly view: Omit<FilesView, 'months' | 'files'>; readonly now: MonthRef }) {
+-  const { pool } = view;
++export function FilesLimits({ view, now }: { readonly view: Omit<FilesView, 'files'>; readonly now: MonthRef }) {
++  const { pool } = view, measured = view.months.length > 0;
++  const limit = (kind: 'promisedOne' | 'promisedAll', has: number, most: number) => {
++    const one = { kind, line: LINES[pool] };
++    return <Figure label={limitName(one)} value={measured ? short(has) : unmeasured}>{measured ? limitText(one, short(most)) : ''}</Figure>;
++  };
+   return (
+     <Panel title="Its agreement and limits">
+       <Figures className={NOTED}>
+         <Figure label="Largest line" value={short(view.limit)} />
+         <Figure label={{ ndfi: 'Lent against investors’ promises', abl: 'Lent against customers’ bills', warehouse: 'Lent against each home loan' }[pool]} value={share(view.advance)} />
+         {view.stock === null ? null : <Figure label="Lent against goods" value={share(view.stock)} />}
+-        {view.winding ? null : <Figure label="Interest on a new line" value={rate(view.rate)}>At the price the desk asks now.</Figure>}
+-        <Figure label={limitName({ kind: 'promisedOne', line: LINES[pool] })} value={short(view.largest)}>{limitText('promisedOne', short(view.single))}</Figure>
+-        <Figure label={limitName({ kind: 'promisedAll', line: LINES[pool] })} value={short(view.promised)}>{limitText('promisedAll', short(view.aggregate))}</Figure>
++        {view.winding ? null : <Figure label="Interest on a new line" value={measured ? rate(view.rate) : unmeasured}>{measured ? 'At the price the desk asks now.' : ''}</Figure>}
++        {limit('promisedOne', view.largest, view.single)}
++        {limit('promisedAll', view.promised, view.aggregate)}
+         <Figure label="New lines and renewals" value={view.winding ? 'None' : !view.eligible ? 'Stopped' : view.cause === null ? 'Open' : 'Renewals alone'}>{view.winding ? 'It is winding down.' : view.eligible ? (view.cause ?? '') : view.cause ?? 'What was in the way last month is cleared.'}</Figure>
+         <Figure label="It runs until" value={monthNameAt(now, view.expires)}>
+           {view.winding ? 'Its lines end by their own dates.' : 'No order makes it longer: see it under Partnerships.'}
+diff --git a/denovo/apps/web/src/screens/businesses/family/sponsor.tsx b/denovo/apps/web/src/screens/businesses/family/sponsor.tsx
+index fc22df55..a48b1fb9 100644
+--- a/denovo/apps/web/src/screens/businesses/family/sponsor.tsx
++++ b/denovo/apps/web/src/screens/businesses/family/sponsor.tsx
+@@ -7,7 +7,7 @@ import { NOTED } from '../../../components/noted';
+ import { NumberField } from '../../../components/NumberField';
+ import { TableScroll } from '../../../components/TableScroll';
+ import { monthNameAt, rate, share } from '../../../figures';
+-import { limitName, limitText } from '../../../risk-lines';
++import { limitName, limitText, unmeasured } from '../../../risk-lines';
+ import type { UndatedOrders } from '../../../state/signed';
+ import { useView } from '../../../state/use-view';
+ import table from '../../decision-table.module.css';
+@@ -270,15 +270,19 @@ export function ClientBanks({ banks, now }: { readonly banks: readonly ClientBan
+   );
+ }
+ /** What the bank may have at risk with client banks, and what it has. */
+-export function BankLimits({ view, now }: { readonly view: Pick<CorrespondentView, 'limit' | 'placement' | 'expires' | 'single' | 'aggregate' | 'largest' | 'exposed' | 'rates' | 'recalled'>; readonly now: MonthRef }) {
+-  const { rates } = view;
++export function BankLimits({ view, now }: { readonly view: Pick<CorrespondentView, 'limit' | 'placement' | 'expires' | 'single' | 'aggregate' | 'largest' | 'exposed' | 'rates' | 'recalled' | 'months'>; readonly now: MonthRef }) {
++  const { rates } = view, measured = view.months.length > 0;
++  const limit = (kind: 'clientOne' | 'clientAll', has: number, most: number) => {
++    const one = { kind, line: '' };
++    return <Figure label={limitName(one)} value={measured ? short(has) : unmeasured}>{measured ? limitText(one, short(most)) : ''}</Figure>;
++  };
+   return (
+     <Panel title="Its agreement and limits">
+       <Figures className={NOTED}>
+         <Figure label="Lent to each bank" value={`Up to ${short(view.limit)}`} />
+         <Figure label="Placed with each bank" value={`Up to ${short(view.placement)}`}>{view.recalled > 0 ? `${short(view.recalled)} is called back and not returned yet.` : ''}</Figure>
+-        <Figure label={limitName({ kind: 'clientOne', line: '' })} value={short(view.largest)}>{limitText('clientOne', short(view.single))}</Figure>
+-        <Figure label={limitName({ kind: 'clientAll', line: '' })} value={short(view.exposed)}>{limitText('clientAll', short(view.aggregate))}</Figure>
++        {limit('clientOne', view.largest, view.single)}
++        {limit('clientAll', view.exposed, view.aggregate)}
+         {rates ? <Figure label="Paid on what they keep here" value={rate(rates.paid)} /> : null}
+         {rates ? <Figure label="Earned on loans to them" value={rate(rates.lent)} /> : null}
+         {rates ? <Figure label="Earned on what is placed" value={rate(rates.placed)} /> : null}
+diff --git a/denovo/apps/web/test/business-games.ts b/denovo/apps/web/test/business-games.ts
+index 02128c97..ef7658a9 100644
+--- a/denovo/apps/web/test/business-games.ts
++++ b/denovo/apps/web/test/business-games.ts
+@@ -471,7 +471,7 @@ function atWorkBesides(engine: Engine, play: (s: GameState) => void, s: GameStat
+   return s;
+ }
+ /** Enters these lines on the terms the game proposes, each in the way named, and pays for them. */
+-function enter(b: ReturnType<typeof companyBench>, s: GameState, ...lines: readonly (readonly [string, 'partner' | 'build'])[]) {
++export function enter(b: ReturnType<typeof companyBench>, s: GameState, ...lines: readonly (readonly [string, 'partner' | 'build'])[]) {
+   const ids = b.authorize(s, ...lines.map(([id, way]) => ({ id, terms: need(b.engine.launchProposal(s, id, way)).terms, capital: 0 })));
+   b.sign(s, b.batch(s, ...ids.map((id): [number, 'commit', number] => [id, 'commit', exposure(b.caseOf(s, id).terms.route)])));
+   b.play(s);
+diff --git a/denovo/packages/config/data/ui/risk-lines.json b/denovo/packages/config/data/ui/risk-lines.json
+index e353e9eb..b8cccd9a 100644
+--- a/denovo/packages/config/data/ui/risk-lines.json
++++ b/denovo/packages/config/data/ui/risk-lines.json
+@@ -48,7 +48,7 @@
+     },
+     "promisedAll": {
+       "name": "Promised to all its borrowers",
+-      "basis": "The line’s own share of the bank’s capital as the last month opened"
++      "basis": "The line’s own share of the bank’s capital as the last month opened. Each borrower counts at the largest line its terms allow, and one that failed until what it owed is settled"
+     },
+     "clientOne": {
+       "name": "Most at risk with one client bank",
+@@ -79,18 +79,63 @@
+       "basis": "The most the buying rule goes to, a share of the bank’s capital"
+     }
+   },
+-  "fundHouses": "Most promised to one fund house",
++  "house": {
++    "name": "Most promised to one house, its funds and finance companies together",
++    "basis": "The lesser, as the last month opened, of the line’s own share of the bank’s capital and the bank’s own limit on one borrower. A line that failed counts until what it owed is settled"
++  },
+   "signers": {
+     "bank": "the bank’s capital",
+     "company": "the company’s own equity"
+   },
+   "standing": {
+     "inside": "Inside",
+-    "full": "At the limit: nothing more",
+-    "outside": "Outside: nothing new until it is inside",
+     "closing": "Closing: it takes nothing new, and what it has runs off",
+     "unmeasured": "Not measured yet"
+   },
++  "bars": {
++    "promisedOne": {
++      "full": "At the limit: nothing more for that one. It bars no other",
++      "outside": "Outside: nothing new for that one until it is inside. It bars no other"
++    },
++    "promisedAll": {
++      "full": "Inside, with no room for another line: none is opened until there is",
++      "outside": "Outside: no line is opened or renewed until it is inside"
++    },
++    "clientOne": {
++      "full": "At the limit: nothing more for that one. It bars no other",
++      "outside": "Outside: nothing new for that one until it is inside. It bars no other"
++    },
++    "clientAll": {
++      "full": "Inside, with no room for more credit: none is given until there is",
++      "outside": "Outside: no new credit until it is inside"
++    },
++    "issues": {
++      "full": "No room for another issue it would have to sell: it signs none until there is",
++      "outside": "Outside: it signs no issue it would have to sell until it is inside"
++    },
++    "welfare": {
++      "full": "At the limit: nothing that would add to it",
++      "outside": "Outside: nothing new until it is inside"
++    },
++    "swapsYear": {
++      "full": "At the limit: no swap is signed until the oldest drop out",
++      "outside": "Outside: no swap is signed until the oldest drop out"
++    },
++    "ledOne": {
++      "full": "At the limit. It bars nothing: a new loan is kept inside the same limit",
++      "outside": "Outside: the limit has fallen since the loan was made. It bars nothing, and a new loan is kept inside it"
++    },
++    "boughtParts": {
++      "full": "At the limit: the rule proposes nothing more. It stops no order of yours",
++      "outside": "Outside: the rule proposes nothing until it is inside. It stops no order of yours"
++    }
++  },
++  "terms": {
++    "promisedOne": "One line by its terms is {each}, over this limit: none is opened or renewed for anyone",
++    "clientOne": "A line and a placement by its terms are {each}, over this limit: none is given or renewed for anyone",
++    "outside": "Outside. {says}",
++    "renews": "Outside: no line is opened until it is inside. A line it has may be renewed"
++  },
+   "limitsNote": "The law, the bank and each line’s own rules set these, most of them as shares of capital, and they move with it. An order of yours moves them only where it changes the capital, the bank’s own limit on one borrower, set under Lending, Material loans, or the terms on the line’s own page.",
+   "noLimits": "No business of the bank’s is held to a limit of its own now.",
+   "concentrationsNote": "What each business has at risk, beside the bank’s total capital. Loans of these lines are in the table of loans by kind as well; what is only promised is not.",
+diff --git a/denovo/packages/config/src/risk-lines-ui.ts b/denovo/packages/config/src/risk-lines-ui.ts
+index ca8fd86f..d0b6d9bb 100644
+--- a/denovo/packages/config/src/risk-lines-ui.ts
++++ b/denovo/packages/config/src/risk-lines-ui.ts
+@@ -21,10 +21,14 @@ export const riskLinesUiSchema = versioned(1, {
+   kinds: words('loan', 'pastDue', 'sale', 'security', 'commitment', 'deferredFees', 'deferredCommitmentFee', 'trust', 'trustOff', 'underwriting', 'swapCustomer', 'swapDealer', 'swapCustomerAddOn', 'swapDealerAddOn', 'swapSecured',
+     'communityLoans', 'communityLate', 'communityDeposits', 'communityClaims', 'communityFunds', 'communityUndrawn', 'otherBanksDebt', 'unknown'),
+   limits: z.strictObject(Object.fromEntries(LIMITS.map((key) => [key, limit])) as Record<(typeof LIMITS)[number], typeof limit>),
+-  /** The name of `promisedOne` where a line lends to funds: what counts together is all of one fund house. */
+-  fundHouses: sentence,
++  /** `promisedOne` where a line lends to funds and finance companies: what counts together is all of one house. */
++  house: limit,
+   signers: words('bank', 'company'),
+-  standing: words('inside', 'full', 'outside', 'closing', 'unmeasured'),
++  standing: words('inside', 'closing', 'unmeasured'),
++  /** What each limit bars once it is reached or has no room left, and once it is passed. */
++  bars: z.strictObject(Object.fromEntries(LIMITS.map((key) => [key, words('full', 'outside')])) as Record<(typeof LIMITS)[number], ReturnType<typeof words<'full' | 'outside'>>>),
++  /** Where one line by the terms is over the limit on one borrower by itself, so that it bars all; and the desk whose renewals the limit on all does not hold. */
++  terms: words('promisedOne', 'clientOne', 'outside', 'renews'),
+   limitsNote: sentence,
+   noLimits: sentence,
+   concentrationsNote: sentence,
+diff --git a/denovo/packages/sim/src/businesses/files-view.ts b/denovo/packages/sim/src/businesses/files-view.ts
+index 0f30d548..5e000ec3 100644
+--- a/denovo/packages/sim/src/businesses/files-view.ts
++++ b/denovo/packages/sim/src/businesses/files-view.ts
+@@ -9,7 +9,7 @@ import type { Catalog } from '../bank/catalog';
+ import { roundHalfAway as round } from '../core/money';
+ import type { GameState } from '../game/state';
+ import { ablNoticeBar, ablProduct } from './abl';
+-import { ndfiNoticeBar, ndfiProduct } from './ndfi';
++import { ndfiNoticeBar, ndfiProduct, promisedByHouse } from './ndfi';
+ import { lendingCause } from './credit-cause';
+ import { heldBecause, STOPS } from './holds';
+ import { FILES_SIGNED, type Desk, type ServiceClose } from './service';
+@@ -29,7 +29,7 @@ export interface OpenOrder {
+ export interface FileRow {
+   readonly id: number;
+   readonly kind: 'fund' | 'finance' | 'borrower' | 'mortgage';
+-  /** The house that runs the fund; null of any other borrower. */
++  /** The house a fund or a finance company is of; null of any other borrower. */
+   readonly sponsor: number | null;
+   readonly expires: number;
+   readonly limit: number;
+@@ -85,7 +85,10 @@ export interface FilesView {
+   readonly stock: number | null;
+   /** The bank that serves its borrowers now; null while this one does. */
+   readonly successor: string | null;
+-  /** The most it may have promised to one borrower or fund house and to all, as last measured, and what it has. */
++  /**
++   * The most it may have promised to one borrower or house and to all, as last measured, and what it has as the desk counts it when it
++   * opens or renews a line: of a house, all its lines; of all, each borrower at the largest line its terms allow; a line that failed until it is settled.
++   */
+   readonly single: number;
+   readonly aggregate: number;
+   readonly largest: number;
+@@ -122,7 +125,7 @@ function filesOf(c: Catalog, b: BusinessCase, h: ServiceClose | undefined, month
+       // What investors were called on for already comes in by itself: a demand is made out for the rest alone.
+       const called = sum(f.investors.map((i) => i.called)), callable = f.funded - called, uncovered = Math.max(0, f.deficiency - called), { id } = f;
+       return {
+-        id, kind: f.specialty ? 'finance' : 'fund', sponsor: f.specialty ? null : f.sponsor, expires: f.expires, limit: f.limit, drawn: f.funded, waiting: f.pending, carried: f.failedAt === undefined ? (tape.find((row) => row.id === id)?.available ?? 0) : 0, short: f.deficiency, late: f.late,
++        id, kind: f.specialty ? 'finance' : 'fund', sponsor: f.sponsor, expires: f.expires, limit: f.limit, drawn: f.funded, waiting: f.pending, carried: f.failedAt === undefined ? (tape.find((row) => row.id === id)?.available ?? 0) : 0, short: f.deficiency, late: f.late,
+         collateral: sum(f.investors.map((i) => (i.failed || i.excluded ? 0 : i.uncalled))), called, audited: f.audited, loans: null, failed: f.failedAt ?? null, claim: f.estate,
+         acts: opens(bar, renewal(id), uncovered > 0 ? { act: 'repay', sum: uncovered, notice: { id, status: 'cure', verified: true } } : null, !f.specialty && callable > 0 ? { act: 'call', sum: callable, notice: { id, status: 'normal', call: callable } } : null,
+           ...settled(id, f.failedAt, f.pending, f.estate, f.specialty ? c.config.ndfi.specialty.lgd : lgdOf(ndfiProduct))),
+@@ -160,11 +163,10 @@ export function filesDetail(c: Catalog, s: GameState, b: BusinessCase): FilesVie
+   if (!d || !t) return null;
+   const last = d.history.at(-1), x = last?.ndfi ?? last?.abl ?? last?.warehouse, exit = d.exit !== undefined, month = s.meta.monthIndex, files = filesOf(c, b, last, month, exit);
+   const closed = d.completed !== undefined ? 'It has wound down for good.' : d.ndfiOrders ?? d.ablOrders ?? d.warehouseOrders ? FILES_SIGNED : b.pending === 'runoff' ? 'It is to be closed this month, and takes no order for its borrowers beside that.' : null;
+-  const houses = new Map<string, number>();
+-  for (const f of files) if (f.failed === null) { const house = f.sponsor === null ? `f${String(f.id)}` : `s${String(f.sponsor)}`; houses.set(house, (houses.get(house) ?? 0) + f.limit); }
++  const each = last?.ndfi ? [...promisedByHouse(last.ndfi.book.lines).values()] : files.filter((f) => f.failed === null).map((f) => f.limit);
+   return {
+     family: 'files', id: b.id, pool: ndfi ? 'ndfi' : abl ? 'abl' : 'warehouse', winding: exit || b.status === 'runoff', policy: { ...d.policy }, expires: t.expires, limit: t.limit, advance: ndfi?.advance ?? abl?.receivable ?? warehouse?.advance ?? 0, stock: abl?.inventory ?? null,
+-    successor: x?.book.successor ?? null, single: x?.input.single ?? 0, aggregate: x?.input.aggregate ?? 0, largest: Math.max(0, ...houses.values()), promised: x?.commitment ?? 0, eligible: !!x?.input.eligible && heldBecause(s, b, c, STOPS) === null, cause: x?.input.eligible ? heldBecause(s, b, c) : lendingCause(c, s, d, b, t.expires), rate: x?.rate ?? 0,
++    successor: x?.book.successor ?? null, single: x?.input.single ?? 0, aggregate: x?.input.aggregate ?? 0, largest: Math.max(0, ...each), promised: files.length * t.limit, eligible: !!x?.input.eligible && heldBecause(s, b, c, STOPS) === null, cause: x?.input.eligible ? heldBecause(s, b, c) : lendingCause(c, s, d, b, t.expires), rate: x?.rate ?? 0,
+     files, closed, handoverClosed: closed ?? (!exit ? 'Its service is handed over only while the business winds down. Close it first.' : x?.book.successor ? 'Its service is handed over already.' : files.length === 0 ? 'It has no borrowers left to hand over.' : null),
+     months: recent(d).map((h): FilesMonth => {
+       const m = h.ndfi ?? h.abl ?? h.warehouse;
+diff --git a/denovo/packages/sim/src/businesses/line-rules.ts b/denovo/packages/sim/src/businesses/line-rules.ts
+index d74ff12d..2b0e9e78 100644
+--- a/denovo/packages/sim/src/businesses/line-rules.ts
++++ b/denovo/packages/sim/src/businesses/line-rules.ts
+@@ -21,6 +21,8 @@ export interface LineLimit {
+   /** Cents. */
+   readonly limit: number;
+   readonly stands: number;
++  /** The least a new borrower or issue would add, by the line's terms; nothing where any sum may be taken. */
++  readonly each: number;
+   /** Whether what it is a share of is the capital of its own company, and not the bank's. */
+   readonly company: boolean;
+   /** It takes nothing new: what it has runs off, whatever the limit. */
+@@ -35,14 +37,14 @@ export interface LineLicense {
+ }
+ export interface LineRules { readonly month: number; readonly limits: readonly LineLimit[]; readonly licenses: readonly LineLicense[] }
+ 
+-type Held = Pick<LineLimit, 'kind' | 'limit' | 'stands'>;
+-const row = (kind: LineLimitKind, limit: number, stands: number): Held => ({ kind, limit, stands });
++type Held = Pick<LineLimit, 'kind' | 'limit' | 'stands' | 'each'>;
++const row = (kind: LineLimitKind, limit: number, stands: number, each = 0): Held => ({ kind, limit, stands, each });
+ /** Nothing where a family has no such limit, or has closed no month that measured it. */
+ function limitsOf(view: FamilyView): readonly Held[] {
+   switch (view.family) {
+-    case 'files': return view.months.length === 0 ? [] : [row('promisedOne', view.single, view.largest), row('promisedAll', view.aggregate, view.promised)];
+-    case 'correspondent': return view.aggregate > 0 || view.exposed > 0 ? [row('clientOne', view.single, view.largest), row('clientAll', view.aggregate, view.exposed)] : [];
+-    case 'underwriting': return view.months.length === 0 ? [] : [row('issues', view.limits.total, view.limits.held)];
++    case 'files': return view.months.length === 0 ? [] : [row('promisedOne', view.single, view.largest, view.limit), row('promisedAll', view.aggregate, view.promised, view.limit)];
++    case 'correspondent': return view.aggregate > 0 || view.exposed > 0 ? [row('clientOne', view.single, view.largest, view.limit + view.placement), row('clientAll', view.aggregate, view.exposed, Math.min(view.limit, view.placement))] : [];
++    case 'underwriting': return view.months.length === 0 ? [] : [row('issues', view.limits.total, view.limits.held, view.limits.least)];
+     case 'community': return view.limit.binds ? [row('welfare', view.limit.cap, view.limit.total)] : [];
+     case 'swaps': return [row('swapsYear', view.year + view.headroom, view.year)];
+     case 'syndications': return [
+diff --git a/denovo/packages/sim/src/businesses/ndfi.ts b/denovo/packages/sim/src/businesses/ndfi.ts
+index 67f31561..d5d6e953 100644
+--- a/denovo/packages/sim/src/businesses/ndfi.ts
++++ b/denovo/packages/sim/src/businesses/ndfi.ts
+@@ -137,6 +137,12 @@ function investors(q: Rules, id: number, fund: string, face: number): Investor[]
+   });
+ }
+ 
++/** What is promised to each house, its funds and its finance companies together and a line that failed until it is settled, cents: what one house is held to as a line is opened or renewed. */
++export function promisedByHouse(lines: readonly Pick<Facility, 'sponsor' | 'limit'>[]): Map<number, number> {
++  const houses = new Map<number, number>();
++  for (const f of lines) houses.set(f.sponsor, (houses.get(f.sponsor) ?? 0) + f.limit);
++  return houses;
++}
+ export function clearNdfi(c: Catalog, b: BusinessCase, a: Plan, old: Book, input: NdfiInput) {
+   const t = b.terms.ndfi, q = c.config.ndfi, p = c.loans[product(c)];
+   if (!t || !p) throw Error('Missing NDFI terms');
+@@ -152,11 +158,8 @@ export function clearNdfi(c: Catalog, b: BusinessCase, a: Plan, old: Book, input
+   const failedSponsors = [...new Set([...(old.failedSponsors??[]), ...(orders.sponsors??[])])];
+   const commonDefault = old.commonDefault || orders.defaults?.includes(1);
+   const commonExcluded = old.commonExcluded || orders.excluded?.includes(1);
+-  const groups = new Map<number,number>();
+-  for (const f of old.lines) {
+-    remaining[f.specialty ? 'specialty' : 'fund'] -= f.limit;
+-    groups.set(f.sponsor, (groups.get(f.sponsor) ?? 0) + f.limit);
+-  }
++  const groups = promisedByHouse(old.lines);
++  for (const f of old.lines) remaining[f.specialty ? 'specialty' : 'fund'] -= f.limit;
+   const pace = Math.floor(q.contacts * input.demand / (1 + c.config.service.outsideWeight * factor));
+   const asked = input.eligible && input.flow ? Math.min(Math.max(0,q.maximum-old.lines.length), pace + Math.floor(a.portable)) : 0;
+   const additions: Facility[] = [];
