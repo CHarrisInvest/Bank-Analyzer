@@ -1,9 +1,9 @@
 diff --git a/denovo/apps/web/e2e/interrupted.spec.ts b/denovo/apps/web/e2e/interrupted.spec.ts
 new file mode 100644
-index 00000000..eb3c02c0
+index 00000000..707885fa
 --- /dev/null
 +++ b/denovo/apps/web/e2e/interrupted.spec.ts
-@@ -0,0 +1,193 @@
+@@ -0,0 +1,201 @@
 +import { readFile } from 'node:fs/promises';
 +import { expect, test, type Page } from '@playwright/test';
 +import { bankConfig } from '@denovo/config';
@@ -28,6 +28,8 @@ index 00000000..eb3c02c0
 +    await expect(month).not.toHaveText(was);
 +  }
 +}
++/** The page has drawn whatever it has been told. */
++const heard = (page: Page) => page.evaluate(() => new Promise((drawn) => { requestAnimationFrame(() => requestAnimationFrame(drawn)); }));
 +/** Closes the page and opens the game again from where the browser has it. */
 +async function again(page: Page, game: Readonly<GameState>) {
 +  await page.reload();
@@ -113,33 +115,39 @@ index 00000000..eb3c02c0
 +  const game = await openBusinesses(page, 'atWork');
 +  await goToBusiness(page, game, 'muniDealer');
 +  const comes = orders(page).getByText(/the bank’s net income changes by/), calculating = orders(page).getByText('Calculating');
-+  // What each of the two orders comes to, asked for in peace.
++  // Five years are asked for and then twelve months again: the five years come after the twelve months.
 +  await button(page, 'Close it').press('Enter');
++  await expect(comes).toContainText('Over the next 12 months');
 +  const closing = await comes.innerText();
-+  await button(page, 'Hand it to an outside company').press('Enter');
-+  await expect(comes).toHaveCount(1);
-+  await expect(comes).not.toHaveText(closing);
-+  const handing = await comes.innerText();
-+  // The projection of the closing waits while the handover is drawn up, and comes after that one's.
 +  await holdBack(page, 'previewImpact');
-+  await button(page, 'Close it').press('Enter');
++  await orders(page).getByRole('radio', { name: '5 years' }).click();
 +  await expect.poll(() => waiting(page, 'previewImpact')).toBe(1);
-+  await button(page, 'Hand it to an outside company').press('Enter');
-+  await expect.poll(() => waiting(page, 'previewImpact')).toBe(2);
 +  await expect(comes).toHaveCount(0);
++  await orders(page).getByRole('radio', { name: '12 months' }).click();
++  await expect.poll(() => waiting(page, 'previewImpact')).toBe(2);
 +  await letThrough(page, 'last');
-+  await expect(comes).toHaveText(handing);
++  await expect(comes).toHaveText(closing);
 +  await letThrough(page, 'last');
 +  // Asked of the page after the late answer has been heard.
-+  await page.evaluate(() => new Promise((heard) => { requestAnimationFrame(() => requestAnimationFrame(heard)); }));
-+  await expect(comes).toHaveText(handing);
-+  // One asked for before the month is played says nothing of the month after.
++  await heard(page);
++  await expect(comes).toHaveText(closing);
++  // One of an order put aside for another says nothing of that other.
++  await button(page, 'Hand it to an outside company').press('Enter');
++  await expect.poll(() => waiting(page, 'previewImpact')).toBe(1);
 +  await button(page, 'Close it').press('Enter');
++  await expect.poll(() => waiting(page, 'previewImpact')).toBe(2);
++  await letThrough(page, 'last');
++  await expect(comes).toHaveText(closing);
++  await letThrough(page, 'last');
++  await heard(page);
++  await expect(comes).toHaveText(closing);
++  // One asked for before the month is played says nothing of the month after.
++  await orders(page).getByRole('radio', { name: '5 years' }).click();
 +  await expect.poll(() => waiting(page, 'previewImpact')).toBe(1);
 +  await play(page);
 +  await expect.poll(() => waiting(page, 'previewImpact')).toBe(2);
 +  await letThrough(page, 'first');
-+  await page.evaluate(() => new Promise((heard) => { requestAnimationFrame(() => requestAnimationFrame(heard)); }));
++  await heard(page);
 +  await expect(comes).toHaveCount(0);
 +  await expect(calculating.first()).toBeVisible();
 +  await letThrough(page, 'last');
@@ -156,7 +164,7 @@ index 00000000..eb3c02c0
 +  await letThrough(page, 'last');
 +  await expect(stands(page)).toContainText('Winding down');
 +  for (let left = await waiting(page, 'businesses'); left > 0; left--) await letThrough(page, 'last');
-+  await page.evaluate(() => new Promise((heard) => { requestAnimationFrame(() => requestAnimationFrame(heard)); }));
++  await heard(page);
 +  await expect(stands(page)).toContainText('Winding down');
 +  await expect(page.getByRole('dialog')).toHaveCount(0);
 +});
@@ -803,7 +811,7 @@ index 4b9b4a10..580c6159 100644
      expect([seen > 1, ended]).toEqual([true, true]);
    }, 60_000);
 diff --git a/denovo/apps/web/test/storm-games.ts b/denovo/apps/web/test/storm-games.ts
-index b71010b7..2f2a8522 100644
+index b71010b7..36c770c1 100644
 --- a/denovo/apps/web/test/storm-games.ts
 +++ b/denovo/apps/web/test/storm-games.ts
 @@ -1,6 +1,8 @@
@@ -822,7 +830,7 @@ index b71010b7..2f2a8522 100644
 +
 +/** A holding company whose insurer, on little capital and much written at a discount, is taken over by its state after the storms this seed draws: the game as it stood before that month is played, and the business's number. */
 +export function takenOver(assets: EngineAssets): { readonly engine: Engine; readonly game: GameState; readonly id: number } {
-+  const b = marketBench(bankConfig, assets), s = b.writer({ ...insurer, route: partner }, 0, { premium: 1_200_000_000, price: 'discount' }, { mode: 'manual' }, 'SHORE-18');
++  const b = marketBench(bankConfig, assets as Parameters<typeof marketBench>[1]), s = b.writer({ ...insurer, route: partner }, 0, { premium: 1_200_000_000, price: 'discount' }, { mode: 'manual' }, 'SHORE-18');
 +  const { id } = need(s.entityBooks?.insurers?.[0]), seized = () => b.engine.businesses(s).cases.find((one) => one.id === id)?.standing.seized;
 +  for (let month = 0; month < 30; month++) {
 +    const before = b.engine.load(b.engine.save(s));
