@@ -27,6 +27,8 @@ export const partnershipsUiSchema = versioned(1, {
   notice: words('none', 'own', 'lender', 'cover', 'steady'),
   renewals: words('order', 'started', 'atEnd', 'newCover', 'none', 'again', 'once', 'business'),
   fails: words('relied', 'none'),
+  /** Of a company that has failed for good: under its own agreement, and where a successor goes on with another. */
+  failed: words('end', 'renewal', 'notice', 'fails', 'successor', 'relied'),
   restarts: words('asks', 'itself'),
   relied: words('core', 'digital', 'origination', 'costOnly'),
   offer: z.strictObject({ program: sentence, asks: sentence, states: sentence, brokered: sentence, doubts: words('brokered', 'full'), lender: sentence }),

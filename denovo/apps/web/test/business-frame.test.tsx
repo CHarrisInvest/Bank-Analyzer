@@ -1,5 +1,5 @@
 import { businessesUi } from '@denovo/config';
-import type { Engine, GameState } from '@denovo/sim';
+import type { Engine, GameState, PayIn } from '@denovo/sim';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { Answers, Waits } from '../src/screens/businesses/BusinessPage';
@@ -36,7 +36,7 @@ const answer = (view: BusinessesView, c: Business, asks: string) => need(answers
 const CAUSES = {
   capital: (s: GameState) => { s.bank.capital = { ...need(s.bank.capital), wellCapitalized: false }; return true; },
   regulator: (s: GameState) => { s.enforcement = { ...s.enforcement, held: 1 }; return true; },
-  run: (s: GameState) => { s.runs = { ...s.runs, player: { ...s.runs.player, months: 1 } }; return true; },
+  run: (s: GameState) => { s.runs = { ...s.runs, player: { ...s.runs.player, months: 1, score: 100, severity: 0.2 } }; return true; },
   ownerBills: (s: GameState) => {
     const { parent } = s.organization;
     if (!parent?.review) return false;
@@ -71,6 +71,24 @@ describe.each(NAMES)('the first panels in the game %s', (name) => {
     }
   });
 
+  it('say of one told to close whom it serves with, month by month to its end, and never that they are too few (review 2, N2)', () => {
+    const { engine, game } = need(games.get(name)), s = copy(game);
+    for (const one of game.businesses.cases) if (one.effective !== null && ['effective', 'suspended'].includes(one.status) && !one.pending) engine.submitDecisions(s, { business: { action: 'runoff', month: s.meta.monthIndex, id: one.id } } as Parameters<Engine['submitDecisions']>[1]);
+    const mine = s.businesses.cases.filter((one) => one.pending === 'runoff').map((one) => one.id);
+    for (let k = 0; k < 24 && mine.length > 0; k++) {
+      engine.advanceMonth(s);
+      const view = viewOf(engine, s), left = mine.map((id) => of(view, id)).filter((c) => !c.standing.finished && !c.standing.seized && c.standing.opened);
+      if (left.length === 0) break;
+      for (const c of left) {
+        const row = answer(view, c, 'Staffed'), label = `${c.terms.line}, ${String(k)}`, there = need(c.standing.close).people;
+        said(view, c);
+        expect(row.why, label).not.toContain('fewer than it needs');
+        if (c.standing.host === null && there > 0) expect([row.answer, row.why.includes('for what is left to serve')], label).toEqual(['Yes', true]);
+        expect(lastReason(c), label).toBeNull();
+      }
+    }
+  }, 60_000);
+
   it('name the cause the month then acts on, for each thing that can hold an open business (findings R2-B6, R2-B12)', () => {
     const { engine, game } = need(games.get(name));
     for (const cause of Object.keys(CAUSES) as (keyof typeof CAUSES)[]) {
@@ -84,8 +102,8 @@ describe.each(NAMES)('the first panels in the game %s', (name) => {
         expect(answer(view, c, 'Room for more').answer, `${c.terms.line} ${cause}`).toBe('No');
         expect(text, `${c.terms.line} ${cause}`).not.toMatch(/nothing bars it|It can take on more/);
       }
-      // A run may end as the next month opens, and a purchase of bonds may trip over a standing that is only set: the month is the judge of the rest.
-      if (cause === 'run' || (cause === 'capital' && s.entityBooks?.underwriters?.length)) continue;
+      // A purchase of bonds may trip over a standing that is only set: the month is the judge of the rest.
+      if ((cause === 'capital' && s.entityBooks?.underwriters?.length)) continue;
       const usual = copy(game), played = copy(s);
       engine.advanceMonth(usual);
       engine.advanceMonth(played);
@@ -209,6 +227,8 @@ describe('a word for each figure beside it', () => {
     expect(answer(none, c, 'Staffed').why).toBe('3 people worked there in the month last closed. Nobody who brings in new customers worked there.');
     expect(lastReason(c)).toBe('Nobody who brings in new customers worked there.');
     expect(lastReason(some({ standing: { close: { ...close, people: 0 } } }))).toBe('Nobody has been hired for it yet.');
+    expect(lastReason(some({ standing: { joins: 46, close: { ...close, people: 0 } } }))).toMatch(/^Its first people start in /);
+    expect(lastReason(some({ status: 'runoff', standing: { close } }))).toBeNull();
   });
   it('tells what is owed as what it is, however many months it comes from (finding R3-21)', () => {
     expect(answer(none, some({ standing: { close: { ...close, unpaid: 102_432_500 } } }), 'Funded').why).toBe('It has not paid $1,024,325 that is past its date.');
@@ -230,7 +250,7 @@ describe('a word for each figure beside it', () => {
 });
 
 describe('a company that winds down and owes, or is over and holds (findings R3-1, R3-18)', () => {
-  const pay = { winding: true, ends: 50, owes: 49_278_950, holds: 0, burns: 0, signed: 0, busy: false, amount: 49_278_950, proposed: 49_278_950, payments: 1, held: null, works: 43, clears: 44, restarts: false } as const;
+  const pay: PayIn = { winding: true, later: [], hands: null, tied: false, serves: false, ends: 50, owes: 49_278_950, holds: 0, burns: 0, signed: 0, busy: false, amount: 49_278_950, proposed: 49_278_950, payments: 1, held: null, works: 43, clears: 44, restarts: false };
   it('is told what stands, the payment that ends it to the cent, and when nothing is left', () => {
     const text = payTexts(pay, false).join(' ');
     plain(text);
@@ -239,6 +259,28 @@ describe('a company that winds down and owes, or is over and holds (findings R3-
     for (const more of [{ payments: 3 }, { ends: null }, { clears: null, payments: null }, { amount: 0, payments: 0 }, { amount: 100, held: 'board' as const, payments: 5 }, { signed: 500, amount: 0, busy: true, payments: null, clears: null }]) plain(howPaid({ ...pay, ...more }, false).join(' '));
     const c = some({ status: 'runoff', entity: { support: { lacks: 49_278_900 } } });
     expect(said(none, c)).toContain('Its owner is to pay in the $492,789 it owes: it cannot finish winding down before');
+  });
+  it('is told the way in its order where it still serves people, and what stands in the way only where nothing ends it', () => {
+    const says = (more: Partial<PayIn>) => { const text = howPaid({ ...pay, serves: true, burns: 500, ...more }, false).join(' '); plain(text); return text; };
+    const later = [{ month: 43, amount: 29_660_200 }, { month: 44, amount: 6_870_000 }, { month: 48, amount: 100_000 }];
+    const all = says({ later, hands: 45 });
+    const at = ['Pay in $492,789.50 now.', 'It will need more: about $296,602 in ', 'and 1 more, the last in ', 'can be handed to a successor', 'It has then wound down in'].map((part) => all.indexOf(part));
+    expect(at.every((place, k) => place >= 0 && (k === 0 || place > Number(at[k - 1])))).toBe(true);
+    expect(says({ hands: 42, amount: 0, owes: 0 })).toContain('Hand those it serves to a successor this month');
+    expect(says({ amount: 0, holds: 49_278_950, later: later.slice(0, 1) })).toContain('What it holds covers what it owes now, but not all of its bills to the end. It will need more: about $296,602');
+    expect(says({ held: 'board', later })).toMatch(/^The board lets its owner put in no more than \$492,789.50 at once\. It will need more:/);
+    expect(says({})).toContain('leave by themselves');
+    expect(says({ tied: true, clears: null, ends: null, payments: null })).toContain('no month can be told for its end');
+    expect(says({ amount: 0, later })).toContain('Pay in nothing this month.');
+    expect(says({ clears: null, payments: null, ends: null, later })).toContain('Even so it is not over within two years: it still serves people then');
+    expect(says({ clears: null, payments: null, ends: null, later, serves: false })).toContain('does not keep up with them');
+  });
+  it('is not asked again for a payment that waits in it', () => {
+    const c = some({ status: 'runoff', entity: { support: { lacks: 49_278_900, holds: 49_278_900 } } }), part = some({ status: 'runoff', entity: { support: { lacks: 49_278_900, holds: 9_278_900 } } });
+    expect(said(none, c)).toContain('It has not paid $492,789 that is past its date, and holds enough to pay it.');
+    expect(said(none, c)).not.toContain('Its owner is to pay in');
+    expect(said(none, part)).toContain('Its owner is to pay in $400,000: it cannot finish winding down before');
+    expect(answer(none, part, 'Funded')).toMatchObject({ answer: 'No', why: 'It has not paid $492,789 that is past its date, and lacks $400,000 of it.' });
   });
   it('is told what it holds and that it may go home, or why not; and nothing of the kind where nothing is left', () => {
     const over = (entity: object | null, more: object = {}) => outcomeTexts(some({ status: 'runoff', entity, standing: { finished: true, ...more } }), 42, false).join(' ');

@@ -1,6 +1,6 @@
 /** What the screens of the municipal dealers and the investment bank say (`ui/families/capital-markets.json`; Stage 35, E10): their work, holdings and figures in words, and their orders as drafted. Pure, so that each is tested. */
 import { capitalMarketsUi, deskKind, type ControlMode, type UnderwriterPolicy } from '@denovo/config';
-import type { BreakEvenRow, MonthAhead, MonthRef, UnderwritingMonth, UnderwritingOffer, UnderwritingTeam, UnderwritingView } from '@denovo/sim';
+import type { BreakEvenRow, IssueRoom, IssuesCounted, LaunchProposal, MonthAhead, MonthRef, UnderwritingMonth, UnderwritingOffer, UnderwritingTeam, UnderwritingView } from '@denovo/sim';
 import { formatMoney, formatPercent } from '@denovo/ui';
 import { why } from '../../../business-words';
 import { monthNameAt, share, termText } from '../../../figures';
@@ -30,11 +30,15 @@ type Close = NonNullable<NonNullable<MonthAhead['month']>['underwriting']>;
 export type Ahead = Pick<Close, 'deals' | 'refusals' | 'sales' | 'evidence'>;
 /** The desk's close in the coming month, as `monthAhead` plays it. */
 export const closeOf = (ahead: MonthAhead | null): Ahead | null => ahead?.month?.underwriting ?? null;
+/** Reasons an issue over the share of its signer's capital is left for: the player's bounds are asked first. */
+const OVER = new Set(['Over the largest commitment', 'Over the inventory limit', 'Capital limit for one issue']);
 /** What the coming month would make of a piece of work: signed and by whom, or why not. */
-export function verdictOf(issuer: number, ahead: Ahead): { readonly says: string; readonly signed: boolean } {
+export function verdictOf({ issuer, buys }: Pick<UnderwritingOffer, 'issuer' | 'buys'>, ahead: Ahead, { issue, company }: Pick<UnderwritingView['limits'], 'issue' | 'company'>): { readonly says: string; readonly signed: boolean } {
   const deal = ahead.deals.find((one) => one.mandate.issuer === issuer);
   if (deal) return { says: words.verdicts[deal.by], signed: true };
   const refusal = ahead.refusals.find((one) => one.issuer === issuer);
+  // What no bound of the player's would let through is told by what does hold it.
+  if (refusal && buys > issue && OVER.has(refusal.reason)) return { says: words.verdicts[company ? 'company' : 'bank'].replace('{issue}', short(issue)), signed: false };
   return { says: refusal ? `Left. ${why(refusal.reason)}` : words.verdicts.nobody, signed: false };
 }
 /** What becomes of a holding in the coming month. */
@@ -155,6 +159,27 @@ export function chosenText(offers: readonly UnderwritingOffer[]): string {
   const buys = offers.reduce((sum, one) => sum + one.buys, 0), left = offers.reduce((sum, one) => sum + one.buys * (1 - one.likely), 0), fees = offers.reduce((sum, one) => sum + one.fee, 0), costs = offers.reduce((sum, one) => sum + one.costs, 0);
   const pieces = `${count(offers.length)} ${offers.length === 1 ? 'piece' : 'pieces'} of work chosen, for ${short(fees)} of fees at most and ${short(costs)} of costs.`;
   return buys > 0 ? `${pieces} The desk buys ${short(buys)}, and in the market of the last close investors would leave it about ${short(left)}.` : `${pieces} The desk buys nothing.`;
+}
+
+/** Of a launch: what the capital it opens on carries beside the issues clients bring, a sentence each. `held`: what keeps its owner from putting in more. */
+export function issueTexts(room: IssueRoom, bankShare: number, held: LaunchProposal['held']): string[] {
+  const { issues } = words, { fits, other } = room, put = (says: string) => says
+    .replace('{least}', short(room.least)).replace('{most}', short(room.most)).replace('{usual}', short(room.usual)).replace('{capital}', short(room.capital)).replace('{carries}', short(room.carries)).replace('{needs}', short(room.needs))
+    .replace('{share}', share(bankShare)).replace('{fits}', count(Math.max(1, Math.floor(fits * 100))));
+  const enough = put(issues[fits <= 0 ? 'none' : fits >= 1 ? 'all' : 'some']);
+  return [
+    `${put(issues.clients)}${bankShare < 1 ? ` ${put(issues.part)}` : ''}`,
+    `${put(issues[room.company ? 'company' : 'bank'])}, ${enough}`,
+    ...(room.carries < room.usual ? [`${put(issues.needs)}${held ? ` ${issues[held.by].replace('{most}', short(held.most))}` : ''}`] : []),
+    ...(other ? [issues.other] : []),
+  ];
+}
+
+/** What the figures of when such a desk pays are counted in, and whether its capital lets it take that. */
+export function countedText({ least, most, share: part, carries, company, other }: IssuesCounted): string {
+  const { counted } = words, put = (says: string) => says.replace('{least}', short(least)).replace('{most}', short(most)).replace('{share}', share(part)).replace('{carries}', short(carries));
+  const lacks = other ? (carries < least ? 'other' : carries < most ? 'part' : null) : carries < least ? (company ? 'company' : 'bank') : null;
+  return put([counted[other ? 'mix' : part < 1 ? 'share' : 'each'], ...(lacks ? [counted[lacks]] : [])].join(' '));
 }
 
 /** What the people of a launch cost and can do, a sentence each. `signer`: whether a company signs, on its own capital, or the bank. */

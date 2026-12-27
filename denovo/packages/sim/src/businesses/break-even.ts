@@ -33,6 +33,8 @@ import { study as studySwaps } from './swap-economics';
 import { study as studySyndications } from './syndication-economics';
 import { studyTitleCompany } from './title-company-economics';
 import { moduleStudy } from './treasury-economics';
+import { capitalOf } from './capital-markets';
+import { issuesCounted, type IssuesCounted } from './issue-room';
 
 /**
  * Why no volume is given: the business has not closed a month yet; it is closing; nobody can serve customers there now (its people
@@ -61,6 +63,8 @@ export interface BreakEvenRow {
   readonly over: number | null;
   /** Whether its part of the bank's common costs is in it. */
   readonly common: boolean;
+  /** For a desk that buys whole issues: the issues it is counted in, beside what its signer's capital carries now. */
+  readonly counted?: IssuesCounted;
 }
 
 /** A volume at which the year turns, and whether it turns to a gain. */
@@ -79,12 +83,13 @@ interface Found {
   readonly empty?: boolean;
   readonly over?: number;
   readonly common?: boolean;
+  readonly counted?: IssuesCounted;
 }
 const from = (xs: readonly { readonly n: number; readonly after: number }[]): Turn[] => xs.map(({ n, after }) => ({ at: n, up: after >= 0 }));
 /** Turns told by their places alone: a year begins with a loss, and changes sign at each. */
 const alternate = (xs: readonly number[]): Turn[] => xs.map((at, i) => ({ at, up: i % 2 === 0 }));
 
-function rowOf(b: Pick<BusinessCase, 'id' | 'terms'>, host: number | null, { measure, now, turns, most, each, whole, idle, empty, over, common = true, ...x }: Found): BreakEvenRow {
+function rowOf(b: Pick<BusinessCase, 'id' | 'terms'>, host: number | null, { measure, now, turns, most, each, whole, idle, empty, over, common = true, counted, ...x }: Found): BreakEvenRow {
   const volume = (n: number): Volume => ({ count: whole ? null : n, cents: whole ? Math.round(n) : each === null ? null : Math.round(n * each) });
   const passed = turns.findLast((turn) => turn.at <= now);
   const covers = x.reached ?? (passed ? passed.up : turns[0] ? !turns[0].up : false);
@@ -94,7 +99,7 @@ function rowOf(b: Pick<BusinessCase, 'id' | 'terms'>, host: number | null, { mea
   return {
     id: b.id, line: b.terms.line, host, measure, now: volume(now), reached, at: at === null ? null : volume(at),
     distance: reached ? volume(0) : at === null ? null : volume(at - now),
-    most: most === null ? null : volume(most), why: reached || at !== null ? null : none ? 'empty' : idle || most === 0 ? 'idle' : 'never', over: over ?? null, common,
+    most: most === null ? null : volume(most), why: reached || at !== null ? null : none ? 'empty' : idle || most === 0 ? 'idle' : 'never', over: over ?? null, common, ...(counted ? { counted } : {}),
   };
 }
 const sum = <T>(xs: readonly T[], f: (x: T) => number) => xs.reduce((n, x) => n + f(x), 0);
@@ -191,7 +196,7 @@ function studyOf(parts: EngineParts, s: GameState, b: BusinessCase, host: Busine
         : studyIssues(c, own, { ticket, spread, unsold: middle(study.unsold), bankers, stress: false, ...share });
       return { turns: crossings.map((n) => ({ at: n, up: Number(curve[n]) >= 0 })), most: bounds.team, fee: unit.fee };
     });
-    return { measure: banking ? 'mandates' : 'bondIssues', now: pace(deals.length, rows.length), turns: x.turns, most: x.most, each: banking ? x.fee : ticket * (share.share ?? 1), idle: !underwriter.seats, over: rows.length };
+    return { measure: banking ? 'mandates' : 'bondIssues', now: pace(deals.length, rows.length), turns: x.turns, most: x.most, each: banking ? x.fee : ticket * (share.share ?? 1), idle: !underwriter.seats, over: rows.length, counted: issuesCounted(c, t, ticket, capitalOf(c, s, id), profile(c, line).entity !== 'bank') };
   }
   const insurer = last(books?.insurers);
   if (insurer) {

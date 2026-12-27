@@ -17,6 +17,7 @@ import { ownerFree } from './data-services';
 import { servicesQuote } from './data-services-economics';
 import { templateQuote } from './economics';
 import { studyInsurer } from './insurer-economics';
+import { firstCapital, issueRoom, issuesCounted, takeable, type IssueRoom, type IssuesCounted } from './issue-room';
 import { kept } from './kept';
 import { leaseQuote } from './lease-economics';
 import { mortgageQuote } from './mortgage-economics';
@@ -52,6 +53,10 @@ export interface WayStudy {
   readonly adverse: Reach;
   /** Whether a part of the bank's common costs is in it. The other studies count what the line itself spends. */
   readonly common: boolean;
+  /** For a desk that buys whole issues: what its signer's capital carries beside the sizes clients bring. What it could be brought counts only the work it could take. */
+  readonly issues?: IssueRoom;
+  /** What such a study counts in. */
+  readonly counted?: IssuesCounted;
 }
 
 /** One place on a curve of any of the studies made with `sweep`. */
@@ -83,7 +88,7 @@ export function resources(c: Catalog, s: GameState, p: Pick<AuthorityProfile, 'e
 }
 
 /** The study of a line entered this way, on these terms. Null where nobody can tell: a purchase has no seller, and no county market says how many change insurer. */
-function studyWay(c: Catalog, s: GameState, markets: MarketModel | null, p: AuthorityProfile, t: BusinessTerms, given = false): WayStudy | null {
+function studyWay(c: Catalog, s: GameState, markets: MarketModel | null, p: AuthorityProfile, t: BusinessTerms, given = false, capital?: number): WayStudy | null {
   const { line, route } = t, { mode } = route, q = c.config, setup = exposure(route), rates = s.rates, own = mode === 'partner' ? 'partner' as const : 'build' as const;
   if (mode === 'buy') return null;
   const producers = 'producers' in route ? route.producers : 1, share = mode === 'partner' ? route.bankShare : undefined;
@@ -149,11 +154,14 @@ function studyWay(c: Catalog, s: GameState, markets: MarketModel | null, p: Auth
     const banking = line === bankingLine, figures = banking ? q.investmentBank : q.capitalMarkets;
     const own = { capital: bank.capital, cash: bank.cash, headroom: bank.headroom, shared: 0, setup, funding: isParent(p) ? 0 : rates.sofr, rates };
     const part = share === undefined ? {} : { share }, { study } = figures;
-    return way(banking ? 'mandates' : 'bondIssues', (stress) => kept(q, 'underwriting', [line, producers, share ?? 1, stress, own], () => {
+    const company = p.entity !== 'bank', issues = issueRoom(c, t, company ? (capital ?? firstCapital(c, s, p, t).amount) : bank.capital, company);
+    const counted = issuesCounted(c, t, middle(q.capitalMarkets.study.tickets), issues.capital - (company ? setup : 0), company);
+    return { issues, counted, ...way(banking ? 'mandates' : 'bondIssues', (stress) => kept(q, 'underwriting', [line, producers, share ?? 1, stress, own, issues.carries], () => {
       const x = banking ? studyMandates(c, own, { mandates: middle(q.investmentBank.study.mandates), fees: middle(q.investmentBank.study.fees), unsold: middle(study.unsold), bankers: producers, stress, ...part })
         : studyIssues(c, own, { ticket: middle(q.capitalMarkets.study.tickets), spread: middle(q.capitalMarkets.study.spreads), unsold: middle(study.unsold), bankers: producers, stress, ...part });
-      return reach(x.first, x.bounds.team, banking ? x.unit.fee : middle(q.capitalMarkets.study.tickets) * (share ?? 1), x.available);
-    }));
+      const each = banking ? x.unit.fee : middle(q.capitalMarkets.study.tickets) * (share ?? 1), taken = takeable(c, t, issues, x.bounds.demand, x.unit.held.reduce((sum, one) => sum + one, 0) / each);
+      return { ...reach(x.first, x.bounds.team, each), here: volume(Math.min(x.bounds.team, taken.count), banking ? each : taken.each) };
+    })) };
   }
   if (t.insurer) {
     const changing = s.entityBooks?.services?.markets.find((market) => market.pool === 'insurance')?.rate ?? Number(markets?.assets.loanTam.meta.fees.find((f) => f.id === 'insurance')?.switchRate) / YEAR;
@@ -200,10 +208,10 @@ function studyWay(c: Catalog, s: GameState, markets: MarketModel | null, p: Auth
  * On terms a launch gives, that way alone, and on those: its team up to `studiedTeam` of `ui/launch-fields.json`, the bank's share, what it costs to set up, and
  * the price and size its agreement names. What a study does not ask of an agreement (a schedule, a mix of products) it takes as usual.
  */
-export function lineStudies(c: Catalog, s: GameState, markets: MarketModel | null, p: AuthorityProfile, given?: BusinessTerms): WayStudy[] {
+export function lineStudies(c: Catalog, s: GameState, markets: MarketModel | null, p: AuthorityProfile, given?: BusinessTerms, capital?: number): WayStudy[] {
   if (given) {
     const { route } = given, terms = 'producers' in route && route.producers > launchForm.studiedTeam ? { ...given, route: { ...route, producers: launchForm.studiedTeam } } : given;
-    const study = studyWay(c, s, markets, p, terms, true);
+    const study = studyWay(c, s, markets, p, terms, true, capital);
     return study ? [study] : [];
   }
   return p.modes.flatMap((mode) => {

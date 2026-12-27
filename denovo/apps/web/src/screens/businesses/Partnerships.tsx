@@ -274,7 +274,7 @@ export function Relied({ view, now }: { readonly view: Pick<PartnershipsView, 'r
                     <div>{nameOf(row.name)}</div>
                     {runs ? <div className={table.under}>{runs}</div> : null}
                   </th>
-                  <td className={cx(table.prose, row.back !== null && table.outside)}>{nowText(row, now)}</td>
+                  <td className={cx(table.prose, (row.back !== null || row.failed) && table.outside)}>{nowText(row, now)}</td>
                   <td className={table.prose}>{stops.length > 0 ? <Names list={stops} /> : 'No business of the bank'}</td>
                   <td className={table.prose}>
                     {restarts.length > 0 ? <Names list={restarts} /> : stops.length > 0 ? 'None: they go on by themselves' : 'None'}

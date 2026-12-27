@@ -164,7 +164,7 @@ export function filesDetail(c: Catalog, s: GameState, b: BusinessCase): FilesVie
   for (const f of files) if (f.failed === null) { const house = f.sponsor === null ? `f${String(f.id)}` : `s${String(f.sponsor)}`; houses.set(house, (houses.get(house) ?? 0) + f.limit); }
   return {
     family: 'files', id: b.id, pool: ndfi ? 'ndfi' : abl ? 'abl' : 'warehouse', winding: exit || b.status === 'runoff', policy: { ...d.policy }, expires: t.expires, limit: t.limit, advance: ndfi?.advance ?? abl?.receivable ?? warehouse?.advance ?? 0, stock: abl?.inventory ?? null,
-    successor: x?.book.successor ?? null, single: x?.input.single ?? 0, aggregate: x?.input.aggregate ?? 0, largest: Math.max(0, ...houses.values()), promised: x?.commitment ?? 0, eligible: !!x?.input.eligible && heldBecause(s, b, STOPS) === null, cause: x?.input.eligible ? heldBecause(s, b) : lendingCause(s, d, b, t.expires), rate: x?.rate ?? 0,
+    successor: x?.book.successor ?? null, single: x?.input.single ?? 0, aggregate: x?.input.aggregate ?? 0, largest: Math.max(0, ...houses.values()), promised: x?.commitment ?? 0, eligible: !!x?.input.eligible && heldBecause(s, b, c, STOPS) === null, cause: x?.input.eligible ? heldBecause(s, b, c) : lendingCause(c, s, d, b, t.expires), rate: x?.rate ?? 0,
     files, closed, handoverClosed: closed ?? (!exit ? 'Its service is handed over only while the business winds down. Close it first.' : x?.book.successor ? 'Its service is handed over already.' : files.length === 0 ? 'It has no borrowers left to hand over.' : null),
     months: recent(d).map((h): FilesMonth => {
       const m = h.ndfi ?? h.abl ?? h.warehouse;

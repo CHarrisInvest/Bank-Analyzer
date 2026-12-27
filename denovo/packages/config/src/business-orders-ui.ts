@@ -43,7 +43,8 @@ export const businessOrdersUiSchema = versioned(1, {
     never: sentence.includes('{amount}'), none: sentence, signed: sentence.includes('{signed}'), signedShort: sentence.includes('{signed}'), busy: sentence,
     again: sentence.includes('{clears}'), stopsFirst: sentence.includes('{clears}'), clear: sentence.includes('{clears}'), others: sentence.includes('{clears}'),
     /** Of one that winds down: what stands, the payment that ends it, and when nothing is left of it. */
-    winding: sentence, closes: sentence.includes('{amount}'), goesOn: sentence.includes('{payments}').includes('{amount}'), ends: sentence.includes('{ends}'), slow: sentence, tooMuch: sentence.includes('{owes}'),
+    winding: sentence, closes: sentence.includes('{amount}'), goesOn: sentence.includes('{amount}'), mostBoard: sentence.includes('{amount}'), mostCash: sentence.includes('{amount}'), covered: sentence, wait: sentence, tied: sentence, more: sentence.includes('{later}'), handsNow: sentence, hands: sentence.includes('{hands}'), leave: sentence,
+    ends: sentence.includes('{ends}'), slow: sentence, endless: sentence, endlessShort: sentence, tooMuch: sentence.includes('{owes}'),
   }),
   /** `{likely}` and `{weak}` are what it is indicated to be worth. */
   sale: z.strictObject({ buyer: sentence, worth: sentence.includes('{likely}').includes('{weak}'), unknown: sentence }),

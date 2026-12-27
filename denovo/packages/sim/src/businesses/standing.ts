@@ -123,6 +123,9 @@ function firstDue(state: GameState, id: number): number | null {
   const own = deskAt(state.entityBooks, id) as { readonly seats?: number; readonly hire?: number; readonly change?: { readonly due: number; readonly target?: number } } | undefined;
   if (service) return service.team.producers > 0 ? null : (service.hires.filter((hire) => hire.team.producers > 0).map((hire) => hire.due).sort((a, b) => a - b)[0] ?? null);
   if (office) return office.processors > 0 ? null : (office.change?.target ? office.change.due : null);
+  // A processor keeps its people, and those on their way, in its book.
+  const staff = (own as { readonly book?: { readonly people?: number; readonly hires?: readonly { readonly due: number }[] } } | undefined)?.book;
+  if (staff?.hires) return staff.people ? null : (staff.hires.map((hire) => hire.due).sort((a, b) => a - b)[0] ?? null);
   return own?.seats ? null : (own?.hire ?? own?.change?.due ?? null);
 }
 
@@ -198,7 +201,7 @@ export function standing(catalog: Catalog, regional: RegionalModel | null, state
     close: lastClose(catalog, state, host ?? c),
     restart: done ? null : restartOf(catalog, regional, state, c),
     refusal: refusalOf(catalog, state, c),
-    holds: done || !openingPaid(state, c) ? [] : holdsOf(state, host ?? c),
+    holds: done || !openingPaid(state, c) ? [] : holdsOf(state, host ?? c, catalog),
     seized: seizedAt(state, c.id) !== undefined,
     severance: severanceOf(catalog, (host ?? c).terms),
     again: !closesForGood(state, c),

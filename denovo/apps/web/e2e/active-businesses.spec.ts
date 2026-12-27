@@ -247,6 +247,52 @@ for (const line of ['muniDealerCompany', 'processing'])
     await expect(page.getByRole('region', { name: 'The money left in it' })).toHaveCount(0);
   });
 
+test('ends a dealer that closed in debt with clients still served, by what its page says and nothing else', async ({ page }) => {
+  test.setTimeout(180_000);
+  const game = await openBusinesses(page, 'owingClients');
+  await goToBusiness(page, game, 'brokerDealer');
+  const month = page.getByRole('banner').getByText(/^[A-Z][a-z]+ 20\d\d$/).first(), stands = page.getByRole('region', { name: 'Where it stands' });
+  const waits = page.getByRole('region', { name: 'What waits' }), pay = orders(page).getByRole('button', { name: 'Pay in what it lacks' });
+  await expect(page.getByRole('region', { name: 'Can it do business' }).getByRole('row', { name: /^Staffed/ })).toContainText('for what is left to serve');
+  // What it owes now is too little to carry it through the handing on: it is told to wait, and no payment is asked for.
+  await expect(orders(page)).toContainText('Pay in nothing this month.');
+  await expect(pay).toHaveCount(0);
+  await expect(waits).toContainText('Its owner is to pay in about $');
+  const told = await orders(page).innerText(), hands = /In ([A-Z][a-z]+ 20\d\d) its bills are paid and those it serves can be handed to a successor/.exec(told)?.[1] ?? '', ends = /It has then wound down in ([A-Z][a-z]+ 20\d\d)/.exec(told)?.[1] ?? '';
+  expect([hands, ends].every(Boolean), told).toBe(true);
+  expect(told).toContain('It will need more: about $');
+  await plain(page);
+  // The months a payment was last told for: what a month asks is what the month before said it would.
+  const monthsOf = (text: string) => [...text.matchAll(/about \$[\d,]+ in ([A-Z][a-z]+ 20\d\d)/g)].map((found) => found[1] ?? '');
+  let payments = 0, due = monthsOf(told);
+  for (let k = 0; (await month.textContent()) !== ends; k++) {
+    expect(k).toBeLessThan(12);
+    await expect(stands).toContainText('Winding down');
+    const now = (await month.textContent()) ?? '';
+    if (now === hands) {
+      await expect(orders(page)).toContainText('Hand those it serves to a successor this month');
+      await page.getByRole('button', { name: 'Hand its clients to a successor' }).press('Enter');
+      await page.getByRole('button', { name: /^Order the handover/ }).press('Enter');
+    }
+    // The page asks for a payment in its form and under What waits, or in neither.
+    const asks = due.includes(now) ? 1 : 0;
+    await expect(pay).toHaveCount(asks);
+    await expect(waits.getByText(/Its owner is to pay in .* it cannot finish winding down before/)).toHaveCount(asks);
+    if (asks > 0) {
+      await pay.press('Enter');
+      await expect(orders(page)).toContainText(/Pay in \$|pays it: no more/);
+      due = monthsOf(await orders(page).innerText());
+      await orders(page).getByRole('button', { name: /^Sign the payment in / }).press('Enter');
+      await expect(orders(page)).toContainText('is signed for it this month');
+      await expect(waits.getByText(/it cannot finish winding down before/)).toHaveCount(0);
+      payments++;
+    }
+    await play(page, 1);
+  }
+  expect(payments).toBeGreaterThan(1);
+  await expect(stands).toContainText('Closed');
+});
+
 test('brings home the money of a company that is over', async ({ page }) => {
   const game = await openBusinesses(page, 'processing');
   await goToBusiness(page, game, 'settlement');

@@ -10,6 +10,7 @@ import { monthName } from '../../labels';
 import { useGame } from '../../state/game';
 import { useAsk, type Answer } from '../../state/use-ask';
 import table from '../decision-table.module.css';
+import { countedText } from './family/capital-markets-words';
 import styles from './Businesses.module.css';
 import { measureText } from './catalog-words';
 import { againstText, cameOrWent, distanceShort, flipText, groupOf, isLine, moved, movedExact, paceText, readingOfRow, readingText, sorted, volumeLines, type HealthSpan, type Sharing, type Sorting } from './health-words';
@@ -159,6 +160,7 @@ function Distance({ row }: { readonly row: BreakEvenRow }) {
           </Figure>
         ) : null}
       </Figures>
+      {row.counted ? <p>{countedText(row.counted)}</p> : null}
     </>
   );
 }
@@ -269,6 +271,7 @@ export function Distances({ rows }: { readonly rows: readonly BreakEvenRow[] }) 
                     <a className={styles.link} href={pageLink(row.id)}>
                       {lineName(row.line)}
                     </a>
+                    {row.counted ? <span className={styles.what}>{countedText(row.counted)}</span> : null}
                     {host ? <span className={styles.what}>{`Part of ${lineName(host.line)}`}</span> : null}
                   </th>
                   {row.measure === null ? (

@@ -52,6 +52,7 @@ import { titledLoans } from '../bank/loan-book';
 import type { GameState } from '../game/state';
 import type { RegionalModel } from '../regional/model';
 import { exposure, liquidity, powers, profile, readiness } from './powers';
+import { moneyOf } from './restart';
 import { standing } from './standing';
 
 import { leafOf, type ChartOfAccounts } from '../accounting/coa';
@@ -91,7 +92,7 @@ export function mortgageClose(
 /** What a stopped company lacks, what its owner may bring in one order, and what follows if it never comes: nobody closes it but the player. */
 function supportFor(c: Catalog, s: GameState, b: BusinessCase, lacks: number) {
   const { bar, floor, board, cash } = mostAtOnce(c, s, b), cost = costAt(s.entityBooks, b.id);
-  return { lacks, board, cash, monthly: cost, note: !lacks ? '' :
+  return { lacks, /** What it holds of its own, which pays what it lacks as far as it goes. */ holds: moneyOf(c, s, b.id), board, cash, monthly: cost, note: !lacks ? '' :
     (b.status === 'suspended' ? 'It cannot start again until what it lacks is paid. ' : 'It cannot finish winding down until what it owes is paid. ') +
     (bar ? 'The board lets nothing go in now: ' + bar + '. ' : lacks > board ? 'That is more than the board allows in one order' + (cost >= board ? ', and each month costs it as much again: it is too large for its owner, and can only be closed. ' : ', so it takes several, one a month. ') : '') +
     (floor && lacks > cash ? (cash ? 'The bank can spare only part of that' : 'The bank can spare nothing') + ' now: its liquid assets may not fall under the floor its board sets. ' : '') +

@@ -4,6 +4,7 @@
  * its own gets the plain sentence for the rest.
  */
 import { addOnsUi, agencyUi, businessCatalogUi, businessesUi } from '@denovo/config';
+import type { PayIn } from '@denovo/sim';
 import { formatMoneyFull } from '@denovo/ui';
 import type { EngineApi } from '../../engine/api';
 import { sectionOf } from '../../sections';
@@ -105,16 +106,20 @@ const reasonOf = (reason: string): { readonly says: string; readonly about: 'peo
 /** Why it took nothing new in the month last closed, or nothing where it was free to. */
 export const reasonText = (reason: string): string | null => reasonOf(reason)?.says ?? null;
 /** The same of a business's last month: an insurer's officers are there before anybody who brings in customers, and an open business that is held is held for what the engine names. */
-export function lastReason(c: Pick<Business, 'standing'>): string | null {
-  const { close } = c.standing, holds = shutBy(c);
-  if (!close) return null;
+export function lastReason(c: Pick<Business, 'standing' | 'status'>): string | null {
+  const { close, joins } = c.standing, holds = shutBy(c);
+  // One that is on its way out takes nothing new for that alone, and its page says so.
+  if (!close || c.status === 'runoff') return null;
   const reason = reasonOf(close.reason);
   if (reason?.about === 'people' && close.people > 0) return NO_TEAM;
+  if (reason?.about === 'people' && joins !== null) return `Its first people start in ${monthOfGame(joins)}.`;
   return reason && holds.length > 0 && reason.about === 'room' ? holds.map((hold) => words.holds[hold].says).join(' ') : (reason?.says ?? null);
 }
 const NO_TEAM = 'Nobody who brings in new customers worked there.';
 /** Cents a company owes past its date: bills of however many months, and tax. */
 export const owedBy = (c: Pick<Business, 'entity' | 'standing'>): number => Math.max(c.standing.close?.unpaid ?? 0, c.entity?.support?.lacks ?? 0);
+/** What of that a company winding down or stopped does not hold itself, so that a payment that waits in it for the month is not asked for again. */
+export const lacking = (c: Pick<Business, 'entity' | 'standing'>): number => Math.max(0, owedBy(c) - (c.entity?.support?.holds ?? 0));
 
 export interface AnswerRow {
   readonly asks: 'Allowed' | 'Funded' | 'Staffed' | 'Working' | 'Room for more';
@@ -157,15 +162,21 @@ export function answersOf(view: Pick<BusinessesView, 'cases' | 'profiles'>, c: B
     if (!opened)
       return row('Funded', 'Not yet', `${c.exposure > 0 ? `Setting it up costs ${dollars(c.exposure)}, which has not been paid.` : 'Its owner has not set it up.'}${ownerOf(view, c.terms.line) !== 'bank' && !c.entity ? ' The company has no capital yet.' : ''}`);
     if (standing.seized) return row('Funded', false, 'Its state holds what it has.');
-    if (owedBy(c) > 0) return row('Funded', false, `It has not paid ${dollars(owedBy(c))} that is past its date.`);
+    if (owedBy(c) > 0) {
+      const owes = `It has not paid ${dollars(owedBy(c))} that is past its date`, short = lacking(c);
+      if (short === 0) return row('Funded', 'Not yet', `${owes}, and holds enough to pay it.`);
+      return row('Funded', false, short < owedBy(c) ? `${owes}, and lacks ${dollars(short)} of it.` : `${owes}.`);
+    }
     // Set up and with no month played yet, it has every payment it was to have: its lines read their cash from a month's close.
     if (!close && !host) return row('Funded', true, 'It is set up and paid for.');
     return held.funding ? row('Funded', true, close ? 'It is set up, and its bills are paid.' : 'It is set up and paid for.') : row('Funded', false, 'It has less cash than its work calls for.');
   };
   const staffed = (): AnswerRow => {
-    if (!opened) return row('Staffed', 'Not yet', 'It hires once it is set up.');
+    if (!opened) return row('Staffed', 'Not yet', c.terms.trust?.engagement === 'qualified' && !host ? 'Its trust officer is hired while the approval is awaited, and the others once it is set up.' : 'It hires once it is set up.');
     if (host) return row('Staffed', held.staffing, held.staffing ? `It shares the people of the business it is part of, ${lineName(host.terms.line)}.` : `It shares the people of the business it is part of, ${lineName(host.terms.line)}, which has too few.`);
     if (!close) return row('Staffed', 'Not yet', 'Its first month has not been played.');
+    // One that winds down needs whom it serves with, and nobody who brings in customers.
+    if (c.status === 'runoff' && close.people > 0) return row('Staffed', true, `${peopleText(close.people)} worked there in the month last closed, for what is left to serve.`);
     if (held.staffing) return row('Staffed', true, close.people > 0 ? `${peopleText(close.people)} worked there in the month last closed.` : 'The outside company brings the people.');
     if (joins !== null) return row('Staffed', 'Not yet', `Its first people start in ${monthOfGame(joins)}.`);
     if (reason?.about === 'people') return row('Staffed', false, close.people > 0 ? `${peopleText(close.people)} worked there in the month last closed. ${NO_TEAM}` : reason.says);
@@ -200,13 +211,13 @@ export function answersOf(view: Pick<BusinessesView, 'cases' | 'profiles'>, c: B
     const missing = before.filter((entry) => entry.answer !== 'Yes');
     if (missing.length) return row('Room for more', missing.some((entry) => entry.answer === 'No') ? false : 'Not yet', 'It takes nothing new until every answer above is yes.');
     if (host ? held.intake : c.constraints.intake) return row('Room for more', true, 'It can take on more business.');
-    return row('Room for more', false, 'It had no room left for new business as its last month closed.');
+    return row('Room for more', 'Not yet', 'It took all it had room for in the month last closed. It takes more as its people have time for it.');
   };
   return [...before, room()];
 }
 
 /** What a business waits for, the dated things first. */
-export function waitsOf(view: Pick<BusinessesView, 'profiles'>, c: Business, now: number): Dated[] {
+export function waitsOf(view: Pick<BusinessesView, 'profiles'>, c: Business, now: number, pay: PayIn | null = null): Dated[] {
   const { standing } = c;
   if (standing.finished) return [];
   const list: Dated[] = [];
@@ -221,7 +232,13 @@ export function waitsOf(view: Pick<BusinessesView, 'profiles'>, c: Business, now
   // Nothing starts one again whose agreement has run out and cannot be renewed.
   if (isSpent(c) && !c.pending) list.push({ what: 'It is to be closed: nothing new can be signed under its agreement, started again or not', month: null });
   else if (c.status === 'suspended' && !c.pending) list.push({ what: standing.restart?.stands.some((stand) => stand.what === 'expired' && stand.agreement === null && !stand.signed) ? 'It is to be wound down: nothing starts it again' : 'It is to be restarted, or wound down', month: null });
-  if (c.status === 'runoff' && (c.entity?.support?.lacks ?? 0) > 0) list.push({ what: `Its owner is to pay in the ${dollars(c.entity?.support?.lacks ?? 0)} it owes: it cannot finish winding down before`, month: null });
+  // What its page asks to be paid in, and no more than that: a payment that waits in it for the month is not asked for again.
+  if (c.status === 'runoff') {
+    const asked = pay?.winding ? pay.amount : (c.entity?.support?.lacks ?? 0) > 0 ? lacking(c) : 0, more = pay?.winding ? pay.later : [];
+    if (asked > 0) list.push({ what: `Its owner is to pay in ${asked === owedBy(c) ? `the ${dollars(asked)} it owes` : `${dollars(asked)}`}: it cannot finish winding down before`, month: null });
+    for (const { month, amount } of more.slice(0, 2)) list.push({ what: `Its owner is to pay in about ${dollars(amount)}${asked > 0 || month !== more[0]?.month ? ' more' : ''}`, month });
+    if (pay?.hands !== null && pay?.hands !== undefined) list.push({ what: 'Those it still serves can be handed to a successor', month: pay.hands });
+  }
   if (isPurchase(c) && (c.status === 'expired' || c.status === 'marketplace') && !c.pending) list.push({ what: words.purchase.waits, month: null });
   else if (c.status === 'expired' && !c.pending) list.push({ what: 'Its approval is to be renewed, or the proposal withdrawn', month: null });
   return list.sort((a, b) => (a.month ?? Infinity) - (b.month ?? Infinity));
