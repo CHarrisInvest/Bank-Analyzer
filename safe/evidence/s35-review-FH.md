@@ -1,0 +1,24 @@
+# Full review of Stage 35, parts F, G and H: every reviewer reads this first
+You are a fresh, independent reviewer. You review and never mend. You work only in your own copy (named in your message); its HEAD is bd74c75c, parts A to E, already reviewed and committed; everything else in it is F to H: `git diff HEAD` (the index holds all of it). Never touch /home/user/Bank-Analyzer. No git commit, push, stash, checkout or branch; no other agents. Throwaway tests and deliberate errors are welcome in your copy: put its files back afterwards.
+
+**Machine**: `export PATH=/opt/node24/bin:$PATH` in every command; four cores shared by three reviewers, so ONE process at once, two only for a run under a minute; a timeout on every command; slow runs in parts of a minute or two; never pkill, killall or `rm -rf`. Scratch files in a folder of your own under /tmp/claude-0/s/549235183359/scratchpad/. The whole suite runs on GitHub: do not run it here.
+
+**Derive what must hold before you read any handoff**: s35/checklist.md (frozen: "Every unit", rows F1.1 to H2.1) with checklist-answers.md (the owner's later answers; 17 and 18 above all); docs/spec/STAGE_35_INVENTORY.md, section 1 and parts F, G, H; 12, 14, 19, 26; CLAUDE.md §§2, 4, 5, 6, 8.7; LESSONS_FOR_BUILDERS.md; STATUS items 57, 91, 100, 119, 121, 127, 128, 129, 135, 136, 137. Then the handoffs (s35/F1a, F1b, F2, F3, G1, G2, stop, H1, H2, fix-F1a, fix-home -handoff.md).
+
+**Where the faults were in the reviews before**:
+- A sentence true of a business at work, shown of one that is forming, stopped, closing, or closed for good, or taken over by its state.
+- A sum or an act the page tells the player to pay or do, that then does not do it. Do as told, once, and see.
+- Two figures, on one page or on two screens, that say different things. These parts are the screens that repeat the businesses' figures: set each beside its source.
+- What was added last to mend something else.
+- An existing test changed: is it as strict as before? (H1: desk-accounts, family-accounts, desk-states, seized-frame; H2: corporate.spec.ts; F1a: business-frame, restart-words, business-orders-ui; any other you find in the diff.)
+
+**Not faults of these parts**: rules of the game to be changed after Stage 35 (answer 10, and 9.35.10); quarterly and annual documents (Phase 11); figures for Phase 12; reference images of the owner's machine that will differ (H2-images.md lists them: check the list, not the images); what H2 names as older and not mended.
+
+**Report**: at most 60 lines: a table of your rows with PASS or FAIL and how you know; then findings, each with file and line, what the player or the game suffers, how to show it, whose unit it is, and BLOCKING (wrong, untested, unsafe, or a requirement unmet) or NON-BLOCKING with the reason. Look for what is missing as hard as for what is wrong. Say what you did not run. A finding must be shown, not guessed. Final message: PASS or FAIL and at most ten lines.
+
+## Who takes what
+1. **Figures and the engine** (all units): every line under packages/sim and the engine's host: that nothing in a month, a forecast's figures or a save moved (the `save` and `economy-game` pins by themselves; games played on beside bd74c75c, asked and not asked: same hashes); that a view never changes the game; the group's money (F1b: each "most" taken, a little more refused; the sum that clears old bills), Risk's exposures and storms (F2), Forecast's lines and the other banks' businesses (F3), Reports (G1) by your own arithmetic from the books; the closing form only where it meets the rest (it has had two reviews of its own); time of each new view on the supplied data; at least two deliberate errors a unit.
+2. **Use, F**: played in the browser as a player: Corporate (every tab: raw data gone, nothing lost without a word), money for two businesses in one signing, overdue bills paid as told, a dealer too small helped by the link; Risk (Limits, Concentrations, Capital, Applications, CRA), Disasters, Plan > Forecast, Industry. Keyboard alone on three; both themes; 200% text.
+3. **Use, G and H**: Reports with its exports (a file opened and set beside the page), Home and Delegation (each mode, set all, who decides what), the optional stop (comes, goes on, comes again, off), the change list, the interrupted writes (engine stopped while an order is signed, a save that fails, a late answer, reload and import), H1's matrix (take ten rows at random: does the test it names do what it says?), H2's list the same way (ten rows, looked at). Keyboard alone on three; both themes; 200% text.
+
+**Browser tests in a side copy**: copy /tmp/claude-0/s/549235183359/scratchpad/tools/e2e99.sh to your own folder and give it a port and folders of its own (5202 for reviewer 1, 5200 for reviewer 2, 5201 for reviewer 3).
