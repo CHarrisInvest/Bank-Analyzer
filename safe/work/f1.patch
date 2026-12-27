@@ -1,6 +1,130 @@
+diff --git a/denovo/apps/web/src/screens/businesses/restart-words.ts b/denovo/apps/web/src/screens/businesses/restart-words.ts
+index 75318812..5a047dfb 100644
+--- a/denovo/apps/web/src/screens/businesses/restart-words.ts
++++ b/denovo/apps/web/src/screens/businesses/restart-words.ts
+@@ -29,6 +29,7 @@ export function filled(text: string, pay: PayIn): string {
+     .replace('{holds}', dollars(pay.holds))
+     .replace('{burns}', dollars(pay.burns))
+     .replace('{amount}', sum(pay.amount))
++    .replace('{short}', sum(Math.max(0, pay.owes - pay.holds)))
+     .replace('{signed}', dollars(pay.signed))
+     .replace('{payments}', count === 1 ? '1 payment' : `${String(count ?? 0)} payments`)
+     .replace('{works}', monthOfGame(pay.works))
+@@ -42,17 +43,24 @@ function laterText({ later }: Pick<PayIn, 'later'>): string {
+   const said = later.slice(0, 2).map(({ month, amount }) => `about ${dollars(amount)} in ${monthOfGame(month)}`), last = later.at(-1);
+   return later.length <= 2 || !last ? said.join(', and ') : `${said.join(', ')}, and ${String(later.length - 2)} more, the last in ${monthOfGame(last.month)}`;
+ }
+-/** The way that ends a closing, in the order it is gone: what to pay now and after, when those it serves are handed on, and when it is over. */
++/** What to do for a company that winds down, in the order it is done: what stands in the way, those it serves, the money; then what comes after, and when it is over or why that cannot be told. */
+ function windingTexts(pay: PayIn): string[] {
+-  const { clears, later, amount, hands, ends, held, works, signed, serves } = pay, needs = later.length > 0;
+-  const now = signed > 0 ? [pays.signed]
+-    : pay.busy ? [pays.busy]
+-      : amount > 0 ? (held !== null ? [held === 'board' ? pays.mostBoard : pays.mostCash] : [needs || pay.tied ? pays.goesOn : pays.closes])
+-        : needs || (pay.tied && pay.holds >= pay.owes) ? [pay.holds >= pay.owes ? pays.covered : held !== null ? pays.none : pays.wait] : [clears === null ? pays.none : pays.enough];
+-  const goes = hands !== null ? [hands < works ? pays.handsNow : pays.hands] : serves && ends !== null ? [pays.leave] : [];
+-  const over = pay.tied ? [pays.tied] : ends !== null ? [...(hands === null && clears !== null && pay.owes > 0 ? [pays.clear] : []), pays.ends] : clears !== null ? [pays.clear, pays.slow] : amount > 0 || needs ? [serves && hands === null ? pays.endless : pays.endlessShort] : [];
+-  return [...now, ...(needs ? [pays.more] : []), ...goes, ...over].map((text) => filled(text, pay));
++  const { later, amount, hands, ends, held, works, owes, holds, serves, signed } = pay, { settle, hand, lacks, waits, untold } = pay.way ?? NOTHING, needs = later.length > 0, short = owes - holds;
++  const money = signed > 0 ? [pays.signed]
++    : amount > 0 ? [held !== null ? (held === 'board' ? pays.mostBoard : pays.mostCash) : needs || pay.tied || amount > short ? pays.goesOn : pays.closes, ...(holds > 0 && amount > short ? [pays.ahead] : [])]
++      : owes === 0 ? (hand || hands !== null || settle ? [] : [pays.nothing])
++        : waits ? [untold === 'incident' || untold === 'run' ? pays.waitDown : pays.wait]
++          : holds >= owes ? [needs ? pays.covered : pays.enough]
++            : [pay.busy ? pays.busy : pays.none];
++  const those = hand === 'signed' ? [pays.handsSigned] : hands !== null && hands < works ? [pays.handsNow] : lacks === 'people' ? [pays.tooFew] : lacks === 'cash' ? [pays.tooDear] : [];
++  return [
++    ...(settle === 'now' ? [pays.settle] : settle === 'signed' ? [pays.settleSigned] : settle === 'later' ? [pays.settleLater] : []), ...(untold === 'incident' || untold === 'run' ? [pays[untold]] : []),
++    ...those, ...money, ...(needs ? [pays.more] : []),
++    ...(hands !== null && hands >= works ? [pays.hands] : serves && ends !== null && hands === null && hand === null ? [pays.leave] : []),
++    ...(pay.tied ? [pays.tied] : ends !== null ? [pays.ends] : untold === 'far' ? [pays.far] : []),
++  ].map((text) => filled(text, pay));
+ }
++const NOTHING: NonNullable<PayIn['way']> = { settle: null, hand: null, lacks: null, waits: false, untold: null };
+ /** When the money has done its work, and whether the business may then start again. `stopped`: whether it is stopped now. */
+ const thenText = (pay: PayIn, stopped: boolean): string | null =>
+   pay.clears === null ? null : filled(stopped ? (pay.restarts ? pays.again : pays.others) : pay.restarts ? pays.stopsFirst : pays.clear, pay);
+@@ -71,7 +79,7 @@ export function howPaid(pay: PayIn, stopped: boolean): string[] {
+ }
+ /** What stands on the order to pay a company's lack in: what it owes, holds and costs, when money works, the sum and what follows. */
+ export function payTexts(pay: PayIn, stopped: boolean): string[] {
+-  const facts = [...(pay.winding && pay.owes === 0 ? [] : [filled(pay.owes > 0 ? pays.owes : pays.under, pay)]), ...(pay.winding && pay.owes > 0 ? [pays.winding] : []), ...(pay.burns > 0 ? [filled(pays.burns, pay)] : []), ...(pay.owes > 0 && !pay.busy ? [filled(pays.works, pay)] : [])];
++  const facts = [...(pay.winding && pay.owes === 0 ? [] : [filled(pay.owes > 0 ? pays.owes : pays.under, pay)]), ...(pay.winding && pay.owes > 0 ? [pays.winding] : []), ...(pay.burns > 0 ? [filled(pays.burns, pay)] : []), ...(pay.owes > 0 && !pay.busy && (!pay.winding || pay.amount > 0) ? [filled(pays.works, pay)] : [])];
+   return [...facts, ...howPaid(pay, stopped), ...(pay.payments === 1 && !pay.busy && !pay.winding ? [...(pay.burns > 0 ? [filled(pays.after, pay)] : []), ...(pay.proposed > pay.amount ? [pays.over] : [])] : [])];
+ }
+ 
+diff --git a/denovo/packages/config/data/ui/business-orders.json b/denovo/packages/config/data/ui/business-orders.json
+index d4521866..c519485a 100644
+--- a/denovo/packages/config/data/ui/business-orders.json
++++ b/denovo/packages/config/data/ui/business-orders.json
+@@ -54,7 +54,7 @@
+     }
+   },
+   "payIn": {
+-    "source": "A judgment (2026-12-26): what is proposed is the least that does it with a twentieth of a month's cost over, to the next hundred dollars. Months played came out up to 1.4% of a month's cost dearer than projected.",
++    "source": "A judgment (2026-12-26): what is proposed is the least that does it with a twentieth of a month's cost over, to the next hundred dollars. Months played came out up to 1.4% of a month's cost dearer than projected. For a company that winds down the share is of every bill reckoned with: a pay rise falls among them, and what is left over comes home.",
+     "cushion": { "over": 0.05, "unit": 10000 },
+     "name": "Pay in what it lacks",
+     "sign": "Sign the payment",
+@@ -76,22 +76,32 @@
+     "again": "It may then be started again in {clears}.",
+     "stopsFirst": "It is stopped for want of money before that, and may be started again in {clears}.",
+     "clear": "It then owes nothing past its date in {clears}.",
++    "way": "Its way to the end, this month",
+     "winding": "It cannot finish winding down until that is paid.",
++    "settle": "First settle the processor’s statement, by the order for that on this page. Until it is settled no money of its merchants moves, and they cannot be handed on.",
++    "settleSigned": "The order that settles the processor’s statement is signed, and takes effect as the month is played.",
++    "settleLater": "The processor’s statement is held. It is to be settled as soon as the order for that on this page is open: its merchants cannot be handed on before.",
+     "closes": "{amount} pays it: no more than it owes is taken from its owner while it winds down.",
+     "goesOn": "Pay in {amount} now. No more than it owes is taken at a time, and its bills go on until that pays them.",
++    "ahead": "That is the {short} it lacks now, and bills of the months to come. What is left over in the end comes home.",
+     "mostBoard": "The board lets its owner put in no more than {amount} at once.",
+     "mostCash": "Its owner can spare no more than {amount} now.",
+     "covered": "What it holds covers what it owes now, but not all of its bills to the end.",
+     "wait": "Pay in nothing this month. No more than it owes is taken at a time, and what it owes now would not carry it until those it serves are handed on.",
+-    "more": "It will need more: {later}.",
+-    "handsNow": "Hand those it serves to a successor this month, by the order for that on this page. Its bills would go on for as long as they stay.",
+-    "hands": "In {hands} its bills are paid and those it serves can be handed to a successor, by the order for that on this page. Sign it then: its bills go on for as long as they stay.",
++    "waitDown": "Pay in nothing until that has passed. Those it serves cannot be handed on before, and no more than it owes is taken at a time.",
++    "nothing": "It owes nothing past its date, so nothing is to be paid in this month.",
++    "more": "As things stand it will need more: {later}.",
++    "handsNow": "Hand those it serves to a successor this month, by the order for that on this page. Its bills go on for as long as they stay.",
++    "handsSigned": "The order that hands those it serves to a successor is signed, and takes effect as the month is played.",
++    "hands": "In {hands} those it serves can be handed to a successor, by the order for that on this page. Sign it then: its bills go on for as long as they stay.",
++    "tooFew": "Those it serves cannot be handed on this month: too few people work there to see to it.",
++    "tooDear": "Those it serves cannot be handed on this month: it holds too little to pay for that beside its bills.",
+     "leave": "Those it serves leave by themselves, as things stand, and it goes on until the last has.",
+     "ends": "It has then wound down in {ends}, with nothing left to serve or to pay. What is left over in it can then be sent home.",
+-    "slow": "It goes on winding down after that, and may come to owe again.",
+     "tied": "Its policies end with the loans they are on or with their own year, so no month can be told for its end. Its bills go on until the last has ended, and are to be paid in as they come.",
+-    "endless": "Even so it is not over within two years: it still serves people then, and its bills go on.",
+-    "endlessShort": "Even so it is not over within two years: its bills go on, and what its owner can pay in does not keep up with them.",
++    "incident": "An incident at the bank, or at a company it relies on, interrupts its work. Nothing can be told of its end while that lasts.",
++    "run": "Depositors are leaving the bank. Those it serves cannot be handed on while that lasts, and nothing can be told of its end.",
++    "far": "No end can be told yet. What it is to do is drawn up again as each month closes: do each month what this page says.",
+     "tooMuch": "Enter no more than the {owes} it owes: nothing over that is taken while it winds down.",
+     "others": "From {clears} money stands in its way no longer. What else is listed still does."
+   },
+diff --git a/denovo/packages/config/src/business-orders-ui.ts b/denovo/packages/config/src/business-orders-ui.ts
+index a2629e13..7929795a 100644
+--- a/denovo/packages/config/src/business-orders-ui.ts
++++ b/denovo/packages/config/src/business-orders-ui.ts
+@@ -42,9 +42,9 @@ export const businessOrdersUiSchema = versioned(1, {
+     one: sentence.includes('{amount}'), over: sentence, after: sentence.includes('{burns}'), board: sentence.includes('{amount}').includes('{payments}'), cash: sentence.includes('{amount}').includes('{payments}'),
+     never: sentence.includes('{amount}'), none: sentence, signed: sentence.includes('{signed}'), signedShort: sentence.includes('{signed}'), busy: sentence,
+     again: sentence.includes('{clears}'), stopsFirst: sentence.includes('{clears}'), clear: sentence.includes('{clears}'), others: sentence.includes('{clears}'),
+-    /** Of one that winds down: what stands, the payment that ends it, and when nothing is left of it. */
+-    winding: sentence, closes: sentence.includes('{amount}'), goesOn: sentence.includes('{amount}'), mostBoard: sentence.includes('{amount}'), mostCash: sentence.includes('{amount}'), covered: sentence, wait: sentence, tied: sentence, more: sentence.includes('{later}'), handsNow: sentence, hands: sentence.includes('{hands}'), leave: sentence,
+-    ends: sentence.includes('{ends}'), slow: sentence, endless: sentence, endlessShort: sentence, tooMuch: sentence.includes('{owes}'),
++    /** Of one that winds down: what to do this month (settle, hand on, pay), what comes after, and when nothing is left of it, or why that cannot be told. */
++    way: sentence, winding: sentence, settle: sentence, settleSigned: sentence, settleLater: sentence, closes: sentence.includes('{amount}'), goesOn: sentence.includes('{amount}'), ahead: sentence.includes('{short}'), mostBoard: sentence.includes('{amount}'), mostCash: sentence.includes('{amount}'), covered: sentence, wait: sentence, waitDown: sentence, nothing: sentence, tied: sentence, incident: sentence, run: sentence, far: sentence, more: sentence.includes('{later}'), handsNow: sentence, handsSigned: sentence, tooFew: sentence, tooDear: sentence, hands: sentence.includes('{hands}'), leave: sentence,
++    ends: sentence.includes('{ends}'), tooMuch: sentence.includes('{owes}'),
+   }),
+   /** `{likely}` and `{weak}` are what it is indicated to be worth. */
+   sale: z.strictObject({ buyer: sentence, worth: sentence.includes('{likely}').includes('{weak}'), unknown: sentence }),
 diff --git a/denovo/packages/sim/src/businesses/closing.ts b/denovo/packages/sim/src/businesses/closing.ts
 new file mode 100644
-index 00000000..0aedf6b8
+index 00000000..540c69a9
 --- /dev/null
 +++ b/denovo/packages/sim/src/businesses/closing.ts
 @@ -0,0 +1,113 @@
@@ -16,8 +140,8 @@ index 00000000..0aedf6b8
 +import type { DecisionPatch } from '../game/decisions';
 +import type { GameState } from '../game/state';
 +import { interrupted } from '../shocks/interrupted';
-+import { costAt, deskAt, woundDown } from './companies';
-+import { handOn, held, serves, settleOf } from './hand-on';
++import { deskAt, woundDown } from './companies';
++import { billsOf, drainOf, handOn, held, serves, settleOf } from './hand-on';
 +import { moneyOf } from './restart';
 +import { mostAtOnce } from './settle';
 +import { severanceOf } from './standing';
@@ -32,39 +156,37 @@ index 00000000..0aedf6b8
 +  readonly hand: DecisionPatch | null;
 +  /** Cents to pay in now; nothing where it needs no more, where none may be paid, or where it `waits`. */
 +  readonly pay: number;
++  /** Why those it serves are not handed on though it owes nothing: too few people, or too little cash for it. */
++  readonly lacks: 'people' | 'cash' | null;
 +  /** It owes too little for a payment to carry it through: no more is taken than it owes. */
 +  readonly waits: boolean;
 +  /** What holds the payment to less than it lacks. */
 +  readonly held: 'board' | 'cash' | null;
 +}
 +const REACH = 36;
-+/** Cents a month takes from a company's own money, as the last one closed did but for what it pays once as contracts end and people leave; nothing where it earned. */
-+export const monthOf = (x: GameState, id: number): number => Math.max(0, -(x.entityBooks?.children.find((child) => child.scope === id)?.ledger.periods.at(-1)?.netIncome ?? 0) - onceOf(x, id));
-+const onceOf = (x: GameState, id: number) => {
-+  const { termination = 0, severance = 0 } = (deskAt(x.entityBooks, id)?.history.at(-1) ?? {}) as { readonly termination?: number; readonly severance?: number };
-+  return termination + severance;
-+};
-+
 +export function stepOf({ c, id, owes, submit }: Closing, x: GameState): Step {
-+  const b = x.businesses.cases.find((one) => one.id === id), none: Step = { settle: null, hand: null, pay: 0, waits: false, held: null };
++  const b = x.businesses.cases.find((one) => one.id === id), none: Step = { settle: null, hand: null, pay: 0, lacks: null, waits: false, held: null };
 +  if (!b) return none;
 +  const owed = owes(x), holds = moneyOf(c, x, id), down = interrupted(x, id) || x.runs.player.months > 0, serving = serves(x, id), order = handOn(c, x, b);
 +  const first = !down && held(x, id) ? settleOf(x, b) : null, settle = first && submit({ ...x }, first) ? first : null;
 +  // What a month takes from it, as the last one did; those it serves grow fewer as they did in it; and what its people are paid as they leave.
 +  const [before, last] = (deskAt(x.entityBooks, id)?.history.slice(-2) ?? []) as { readonly stock?: number; readonly payroll?: number }[];
-+  const month = monthOf(x, id), stays = Math.min(1, (last?.stock ?? 1) / (before?.stock || Infinity) || 1), leaving = severanceOf(c, b.terms) * (last?.payroll ?? 0);
++  const month = drainOf(x, id), stays = Math.min(1, (last?.stock ?? 1) / (before?.stock || Infinity) || 1), leaving = severanceOf(c, b.terms) * (last?.payroll ?? 0);
 +  // What handing them on in so many months takes, and what the month itself costs once nobody pays it any more.
-+  const cost = (months: number) => (order?.cost ?? 0) * stays ** months, bills = costAt(x.entityBooks, id) - onceOf(x, id), needs = (months: number) => (order ? order.needs - order.cost + cost(months) : 0);
-+  if (order && owed === 0 && !down && !held(x, id) && needs(0) <= holds && submit({ ...x }, order.order)) return { ...none, hand: order.order };
-+  if (owed === 0) return { ...none, settle };
++  const cost = (months: number) => (order?.cost ?? 0) * stays ** months, bills = billsOf(x, id), needs = (months: number) => (order ? order.needs - order.cost + cost(months) : 0);
++  // Money may go in only against what it owes: owing nothing, it hands them on, or its month goes by.
++  if (owed === 0) {
++    const open = !!order && !down && submit({ ...x }, order.order), lacks = !open ? null : !order.crewed(0) ? 'people' : order.needs > holds ? 'cash' : null;
++    return { ...none, settle, hand: open && !lacks ? order.order : null, lacks };
++  }
 +  const most = mostAtOnce(c, x, b), limit = Math.max(0, Math.min(most.board, most.cash)), cap = Math.floor(Math.min(owed, limit)), limited = limit < owed ? (most.board <= most.cash ? 'board' : 'cash') : null;
-+  const asks = (wanted: number, waits = false): Step => ({ settle, hand: null, pay: waits ? 0 : Math.max(0, Math.min(cap, Math.ceil(wanted))), waits, held: !waits && wanted > cap ? limited : null });
++  const asks = (wanted: number, waits = false): Step => ({ ...none, settle, pay: waits ? 0 : Math.max(0, Math.min(cap, Math.ceil(wanted))), waits, held: !waits && wanted > cap ? limited : null });
 +  const { over, unit } = businessOrdersUi.payIn.cushion, up = (sum: number) => Math.ceil(sum / unit) * unit;
 +  if (!serving) return asks(owed - holds);
 +  // Nobody can be handed on: its bills go on until the last has left, and are paid as they come, with those of some months to come.
 +  if (!order) return asks(holds >= owed + month ? 0 : up(owed + AHEAD * month - holds));
 +  // Money pays bills in the month after it is paid in. The first month nothing is owed is reckoned from the bills alone, with nothing paid now, or as much as may be.
-+  const net = (months: number) => bills - Math.max(0, bills - month) * stays ** months, clear = (now: number) => {
++  const net = (months: number) => bills - (bills - month) * stays ** months, clear = (now: number) => {
 +    let debt = owed, cash = holds, months = 0;
 +    for (let put = now; debt > 0 && months < REACH; put = Math.min(debt, limit)) {
 +      const due = debt + net(months + 1);
@@ -75,10 +197,12 @@ index 00000000..0aedf6b8
 +  };
 +  const after = bills * (b.terms.merchant ? 2 : 1) + leaving, alone = clear(0), paid = clear(cap);
 +  if (alone.months === 1 && alone.cash >= cost(1) + after) return asks(0);
-+  // Too little is owed yet: what may be paid would leave it a month behind for good, and those it serves with it.
-+  if (paid.cash < needs(paid.months) + over * month && limit >= owed) return asks(0, true);
-+  const { months } = paid;
-+  const sum = Array.from({ length: months }, (_, k) => net(k + 1)).reduce((all, one) => all + one, cost(months) + after);
++  const { months } = paid, until = Array.from({ length: months }, (_, k) => net(k + 1)).reduce((all, one) => all + one, 0), sum = until + cost(months) + after;
++  // Too little is owed yet: what may be paid would leave it a month behind for good, and those it serves with it. Nor is any paid towards a month nobody can foretell, or in which it would still lack the people.
++  // Once a payment is on its way the next is not held back for the margin the first had to have.
++  const flying = holds >= month;
++  if (limit >= owed && !flying && (down || !order.crewed(months) || paid.cash < needs(months) + over * (until + needs(months)))) return asks(0, true);
++  if (limit >= owed && paid.cash < needs(months)) return asks(0, true);
 +  return asks(up(owed - holds + sum * (1 + over)));
 +}
 +const AHEAD = 4;
@@ -118,16 +242,25 @@ index 00000000..0aedf6b8
 +  return { payments, hands, ends };
 +}
 diff --git a/denovo/packages/sim/src/businesses/hand-on.ts b/denovo/packages/sim/src/businesses/hand-on.ts
-index 9b67b986..2d319ba4 100644
+index 9b67b986..16856739 100644
 --- a/denovo/packages/sim/src/businesses/hand-on.ts
 +++ b/denovo/packages/sim/src/businesses/hand-on.ts
-@@ -7,29 +7,33 @@ import { cardsUi, companyKey, type BusinessCase } from '@denovo/config';
+@@ -7,29 +7,44 @@ import { cardsUi, companyKey, type BusinessCase } from '@denovo/config';
  import type { Catalog } from '../bank/catalog';
  import type { DecisionPatch } from '../game/decisions';
  import type { GameState } from '../game/state';
 -import { deskAt } from './companies';
 +import { costAt, deskAt } from './companies';
++import { crewed } from './service';
  
++/** Cents a month takes from a company's own money, as the last one closed did, but for what it pays once as contracts end and people leave; nothing where it earned. */
++export const drainOf = (s: GameState, id: number): number => Math.max(0, -(s.entityBooks?.children.find((child) => child.scope === id)?.ledger.periods.at(-1)?.netIncome ?? 0) - onceOf(s, id));
++/** Cents a month costs it with nobody left to pay it anything. */
++export const billsOf = (s: GameState, id: number): number => Math.max(drainOf(s, id), costAt(s.entityBooks, id) - onceOf(s, id));
++const onceOf = (s: GameState, id: number) => {
++  const { termination = 0, severance = 0 } = (deskAt(s.entityBooks, id)?.history.at(-1) ?? {}) as { readonly termination?: number; readonly severance?: number };
++  return termination + severance;
++};
  const SUCCESSOR = 'successor 1';
  export interface HandingOn {
    readonly order: DecisionPatch;
@@ -135,32 +268,34 @@ index 9b67b986..2d319ba4 100644
    readonly cost: number;
 +  /** Cents of its own it must hold as the month opens for the order to be carried out: the cost, and the month's own bills before it. */
 +  readonly needs: number;
++  /** Whether it has the people the month asks for before it carries the order out: now, or so many months on, by those it has hired. */
++  readonly crewed: (ahead: number) => boolean;
  }
  export function handOn(c: Catalog, s: GameState, b: BusinessCase): HandingOn | null {
    const { agency, wealth, merchant, servicing } = b.terms, { id } = b, month = s.meta.monthIndex;
    if (servicing) {
      const d = s.entityBooks?.servicing?.find((x) => x.id === id);
 -    return d?.cohorts.length ? { order: { servicing: { id, month, transfer: true } }, cost: Math.round((d.history.at(-1)?.files ?? 0) * c.config.servicing.transfer) } : null;
-+    return d?.cohorts.length ? { order: { servicing: { id, month, transfer: true } }, cost: Math.round((d.history.at(-1)?.files ?? 0) * c.config.servicing.transfer), needs: 0 } : null;
++    return d?.cohorts.length ? { order: { servicing: { id, month, transfer: true } }, cost: Math.round((d.history.at(-1)?.files ?? 0) * c.config.servicing.transfer), needs: 0, crewed: () => true } : null;
    }
    const d = s.entityBooks?.services?.desks.find((x) => x.id === id), h = d?.history.at(-1);
    if (!d || !h?.stock) return null;
 +  // The month sets aside its people, its systems and the next step of its work before it lets the money for this go.
-+  const needs = (cost: number) => cost + costAt(s.entityBooks, id) - h.termination + Math.round(c.config.service.pools[d.pool].step * s.staff.prices);
++  const needs = (cost: number) => cost + billsOf(s, id) + Math.round(c.config.service.pools[d.pool].step * s.staff.prices);
    if (merchant) {
      const cost = Math.ceil(h.stock) * cardsUi.handover.merchant, [counterparty = ''] = ['1', '2'].map((n) => companyKey(`${cardsUi.handover.processor} ${n}`)).filter((name) => name !== merchant.processor);
 -    return { order: { service: { month, lines: [{ id, policy: { ...d.policy }, merchant: { action: 'transfer', counterparty, cost } }] } }, cost };
-+    return { order: { service: { month, lines: [{ id, policy: { ...d.policy }, merchant: { action: 'transfer', counterparty, cost } }] } }, cost, needs: needs(cost) };
++    return { order: { service: { month, lines: [{ id, policy: { ...d.policy }, merchant: { action: 'transfer', counterparty, cost } }] } }, cost, needs: needs(cost), crewed: () => true };
    }
    const order = (clients: number, each: number) => ({ action: 'transfer' as const, id, month, counterparty: SUCCESSOR, cost: Math.ceil(clients) * each, clientConsent: true as const, successorQualified: true as const });
 -  if (agency) { const o = order(h.agency?.accounts ?? 0, c.config.agency.study.replacement); return { order: { agencyTransfer: o }, cost: o.cost }; }
 -  if (wealth) { const o = order(h.wealth?.accounts ?? 0, c.config.trust.referralCost); return { order: { wealthTransfer: o }, cost: o.cost }; }
-+  if (agency) { const o = order(h.agency?.accounts ?? 0, c.config.agency.study.replacement); return { order: { agencyTransfer: o }, cost: o.cost, needs: needs(o.cost) }; }
-+  if (wealth) { const o = order(h.wealth?.accounts ?? 0, c.config.trust.referralCost); return { order: { wealthTransfer: o }, cost: o.cost, needs: needs(o.cost) }; }
++  if (agency) { const o = order(h.agency?.accounts ?? 0, c.config.agency.study.replacement); return { order: { agencyTransfer: o }, cost: o.cost, needs: needs(o.cost), crewed: (ahead) => crewed(c, d, b, month + ahead) }; }
++  if (wealth) { const o = order(h.wealth?.accounts ?? 0, c.config.trust.referralCost); return { order: { wealthTransfer: o }, cost: o.cost, needs: needs(o.cost), crewed: (ahead) => crewed(c, d, b, month + ahead) }; }
    return null;
  }
  /** Whether a closing company still serves somebody, by what the last close of its line's own desk counts. */
-@@ -38,3 +42,18 @@ export function serves(s: GameState, id: number): boolean {
+@@ -38,3 +53,18 @@ export function serves(s: GameState, id: number): boolean {
    const h = desk?.history.at(-1);
    return !!h?.stock || !!h?.accounts || !!h?.merchant?.outstanding || !!desk?.deals?.length || !!desk?.cohorts?.length || !!desk?.book?.pairs?.length;
  }
@@ -180,7 +315,7 @@ index 9b67b986..2d319ba4 100644
 +  return d && merchant && sum !== undefined ? { service: { month: s.meta.monthIndex, lines: [{ id: b.id, policy: { ...d.policy }, merchant: { action: 'reconcile', held: sum, processor: merchant.processor, verified: true } }] } } : null;
 +}
 diff --git a/denovo/packages/sim/src/businesses/pay-in.ts b/denovo/packages/sim/src/businesses/pay-in.ts
-index 3bca3654..1edf4a52 100644
+index 3bca3654..b4767d9f 100644
 --- a/denovo/packages/sim/src/businesses/pay-in.ts
 +++ b/denovo/packages/sim/src/businesses/pay-in.ts
 @@ -6,16 +6,17 @@
@@ -195,17 +330,17 @@ index 3bca3654..1edf4a52 100644
  import type { RegionalModel } from '../regional/model';
 -import { costAt, openingPaid, owedBefore, woundDown } from './companies';
 +import { interrupted } from '../shocks/interrupted';
-+import { followed, monthOf, stepOf, type Submit } from './closing';
++import { followed, stepOf, type Submit } from './closing';
 +import { openingPaid, owedBefore, woundDown } from './companies';
  import { wanting } from './community';
  import { seizedAt } from './insurer';
  import { moneyOf, restartOf, type Restart } from './restart';
 -import { handOn, serves } from './hand-on';
-+import { handsSigned, held, serves, settleSigned } from './hand-on';
++import { drainOf, handOn, handsSigned, held, serves, settleSigned } from './hand-on';
  import { submitBusiness } from './lifecycle';
  import { mostAtOnce, submitEntities } from './settle';
  import { dueOf } from './title-company';
-@@ -49,11 +50,21 @@ export interface PayIn {
+@@ -49,11 +50,25 @@ export interface PayIn {
    readonly ends: number | null;
    /** The payments that follow the one now, each in its month, as they would come to: of one that winds down. */
    readonly later: readonly { readonly month: number; readonly amount: number }[];
@@ -213,8 +348,8 @@ index 3bca3654..1edf4a52 100644
 +  /** Whether it still serves somebody as it winds down, and the month those can be handed to a successor by its page's own order; null where that is signed already, its line has none, or it never came. */
    readonly serves: boolean;
    readonly hands: number | null;
--  /** What it serves ends with loans of the bank, which no projection follows: no month is told. */
--  readonly tied: boolean;
+   /** What it serves ends with loans of the bank, which no projection follows: no month is told. */
+   readonly tied: boolean;
 +  /** Of one that winds down: what to do this month beside a payment, and why no end can be told. */
 +  readonly way: ClosingWay | null;
 +}
@@ -223,14 +358,16 @@ index 3bca3654..1edf4a52 100644
 +  readonly settle: 'now' | 'signed' | 'later' | null;
 +  /** The order that hands on those it serves: to be signed now, or signed. */
 +  readonly hand: 'now' | 'signed' | null;
++  /** Why they cannot be handed on this month though it owes nothing: too few people, or too little cash for it. */
++  readonly lacks: 'people' | 'cash' | null;
 +  /** Nothing is to be paid now because it owes too little for a payment to carry it through. */
 +  readonly waits: boolean;
-+  /** Why no end can be told: an incident or a run at the bank, what it serves ends with loans of the bank, or none came in the months followed. */
-+  readonly untold: 'incident' | 'run' | 'loans' | 'far' | null;
++  /** Why no end can be told: an incident that stops it or a run on the bank, which end when they end, or none came in the months followed. */
++  readonly untold: 'incident' | 'run' | 'far' | null;
  }
  /** Plays the game forward on a copy, with nothing drawn: `follow` sees the copy after each month and may sign on it. True stops it. */
  export type PlayOn = (state: GameState, months: number, follow: (copy: GameState) => boolean) => void;
-@@ -62,10 +73,10 @@ const childOf = (books: GameState['entityBooks'], id: number) => books?.children
+@@ -62,10 +77,10 @@ const childOf = (books: GameState['entityBooks'], id: number) => books?.children
  const SHORT = new Set<Restart['stands'][number]['what']>(['unpaid', 'failed', 'missed', 'gap', 'arrears']);
  /** Whether money is what stands against a restart: a bill, a call or a promise unpaid, or capital under what the company must hold. */
  export const lacksMoney = (restart: Restart | null): boolean => !!restart?.stands.some((stand) => SHORT.has(stand.what) || /capital/i.test(stand.why));
@@ -244,7 +381,7 @@ index 3bca3654..1edf4a52 100644
    const month = s.meta.monthIndex, business = (x: GameState) => x.businesses.cases.find((b) => b.id === id), b = business(s);
    if (!b || !['effective', 'suspended', 'runoff'].includes(b.status) || seizedAt(s, id) !== undefined || woundDown(s, b, month) || !childOf(s.entityBooks, id) || !openingPaid(s, b)) return null;
    const winding = b.status === 'runoff', { community, titleCompany } = b.terms;
-@@ -75,8 +86,7 @@ export function payIn(c: Catalog, regional: RegionalModel | null, s: GameState,
+@@ -75,8 +90,7 @@ export function payIn(c: Catalog, regional: RegionalModel | null, s: GameState,
      const now = business(x);
      return !now || lacks(x) > 0 || lacksMoney(restartOf(c, regional, x, now));
    };
@@ -254,7 +391,7 @@ index 3bca3654..1edf4a52 100644
    const cash = (x: GameState) => moneyOf(c, x, id);
    /** What it holds over what it owes: a month it cannot pay for takes as much of this as one it can. */
    const over = (x: GameState) => cash(x) - lacks(x);
-@@ -115,92 +125,21 @@ export function payIn(c: Catalog, regional: RegionalModel | null, s: GameState,
+@@ -115,92 +129,20 @@ export function payIn(c: Catalog, regional: RegionalModel | null, s: GameState,
      const copy = { ...s };
      return sign(copy, amount) ? until(copy, months, each) : null;
    };
@@ -301,19 +438,18 @@ index 3bca3654..1edf4a52 100644
 -    const tell = ({ payments, clears, hands, ends, burns }: Closing, more: Partial<PayIn> = {}): PayIn => {
 -      const [now, ...later] = payments, mine = now?.month === month ? now.amount : 0;
 -      return { ...base, burns, amount: mine, proposed: mine, later: mine ? later : payments, payments: clears === null ? null : payments.length, held: null, clears, hands, ends, ...more };
-+  const about = { winding, later: [], hands: null, way: null, held: null, serves: false, ends: null, owes: lacks(s), holds: cash(s), signed, busy: !!s.entityBooks?.pending.length, works: month + 1 };
++  const about = { winding, later: [], hands: null, tied: false, way: null, held: null, serves: false, ends: null, owes: lacks(s), holds: cash(s), signed, busy: !!s.entityBooks?.pending.length, works: month + 1 };
 +  if (winding) {
-+    const closing = { c, id, owes: lacks, submit }, step = stepOf(closing, s), still = serves(s, id);
-+    // What cannot be told: an incident or a run on the bank ends when it ends, and no projection follows the loans credit insurance is on.
-+    const untold = !still ? null : b.terms.agency?.loans ? 'loans' : interrupted(s, id) ? 'incident' : s.runs.player.months ? 'run' : null;
-+    const { payments, hands, ends } = untold ? { payments: step.pay ? [{ month, amount: step.pay }] : [], hands: null, ends: null } : followed(closing, s, step, play);
++    const closing = { c, id, owes: lacks, submit }, step = stepOf(closing, s), still = serves(s, id), order = handOn(c, s, b), tied = still && !!b.terms.agency?.loans;
++    // What cannot be told: an incident or a run on the bank ends when it ends, and nobody is handed on before; and no projection follows the loans credit insurance is on.
++    const down = !order ? null : interrupted(s, id) ? 'incident' : s.runs.player.months ? 'run' : null;
++    const { payments, hands, ends } = down || tied ? { payments: step.pay ? [{ month, amount: step.pay }] : [], hands: null, ends: null } : followed(closing, s, step, play);
 +    const settling = settleSigned(s, id), handing = handsSigned(s, id), amount = about.busy ? 0 : step.pay;
-+    // Nothing to do, now or later: it ends by itself.
-+    if (about.owes === 0 && !signed && !settling && !handing && !step.settle && !step.hand && !untold && ends !== null && hands === null && !payments.length) return null;
-+    if (about.owes === 0 && !still && !signed && !payments.length) return null;
++    // Nothing to do, now or later: it ends by itself, and its panels say what it still serves.
++    if (about.owes === 0 && !signed && !settling && !handing && !step.settle && !payments.length && hands === null && !(order && (down || ends === null))) return null;
 +    return {
-+      ...about, amount, proposed: amount, payments: ends === null ? null : payments.length, held: step.held, clears: null, restarts: false, serves: still, hands, ends, burns: monthOf(s, id), later: payments.filter((one) => one.month > month),
-+      way: { settle: settling ? 'signed' : step.settle ? 'now' : held(s, id) && still ? 'later' : null, hand: handing ? 'signed' : step.hand ? 'now' : null, waits: step.waits, untold: untold ?? (ends === null ? 'far' : null) },
++      ...about, amount, proposed: amount, payments: ends === null ? null : payments.length, held: amount ? step.held : null, clears: null, restarts: false, serves: still, tied, hands, ends, burns: drainOf(s, id), later: payments.filter((one) => one.month > month),
++      way: { settle: settling ? 'signed' : step.settle ? 'now' : still && held(s, id) ? 'later' : null, hand: handing ? 'signed' : step.hand ? 'now' : null, lacks: step.lacks, waits: step.waits, untold: down ?? (ends === null && !tied ? 'far' : null) },
      };
 -    // Credit insurance ends with the loans it is on, which a projection does not follow: what is owed is paid as it comes, and no month is told.
 -    if (base.serves && b?.terms.agency?.loans) {
@@ -360,3 +496,19 @@ index 3bca3654..1edf4a52 100644
    const alone = paid(0), most = mostAtOnce(c, s, b), limit = Math.max(0, Math.min(most.board, most.cash));
    // What is signed already for the group is all that is signed this month.
    const all = about.busy || limit < 1 ? null : paid(limit);
+diff --git a/denovo/packages/sim/src/businesses/service.ts b/denovo/packages/sim/src/businesses/service.ts
+index 5af796d0..78811900 100644
+--- a/denovo/packages/sim/src/businesses/service.ts
++++ b/denovo/packages/sim/src/businesses/service.ts
+@@ -263,6 +263,11 @@ function arrived(d: Desk, month: number) {
+   for (const h of d.hires) if (h.due <= month) for (const k of ['producers', 'support', 'managers'] as const) team[k] += h.team[k];
+   return team;
+ }
++/** Whether a desk has the people the month will ask for before it hands anybody on (`plan`'s `staffing`), as they stand with those who start in it: for a view of a closing. */
++export function crewed(c: Catalog, d: Desk, b: BusinessCase, month: number): boolean {
++  const t = c.config.service.pools[d.pool], { route } = b.terms, team = arrived(d, month), least = Math.max(t.minimum, 'producers' in route ? route.producers : 0);
++  return isOutsourced(b, d) || (team.producers >= least && team.support >= least * t.supportRatio && team.managers >= least * t.managerRatio);
++}
+ export function shift(d: Desk, wanted: Team, month: number, staffLag: number, producerLag: number, freeze: boolean) {
+   const cuts = emptyTeam();
+   const pending = emptyTeam();
