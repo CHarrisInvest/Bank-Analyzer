@@ -122,6 +122,32 @@ index 784dc537..f662d08d 100644
    "give": 0.005,
    "orders": {
      "sign": { "name": "Sign swaps", "apply": "Sign these swaps", "says": "Choose the loans whose customers get a fixed rate. The rate is set as the month is played." },
+diff --git a/denovo/packages/config/data/ui/group-money.json b/denovo/packages/config/data/ui/group-money.json
+index 54d886b7..27cb14e5 100644
+--- a/denovo/packages/config/data/ui/group-money.json
++++ b/denovo/packages/config/data/ui/group-money.json
+@@ -25,7 +25,7 @@
+   },
+   "standing": {
+     "title": "What holds the group’s money back",
+-    "says": "Nothing moves between the holding company, the bank and their companies while this lasts:",
++    "says": "Nothing moves between the holding company, the bank and their companies while this lasts, but for what is left in a company that has wound down, which may go home:",
+     "waits": "{company}: {amount} waits there. {why}",
+     "lost": "The group has lost its standing as a financial holding company, since {month}. {lines} may take on nothing new until every one of these is put right: {reasons}.",
+     "due": "Its supervisor gives it until {month} to restore capital and management.",
+diff --git a/denovo/packages/config/data/ui/guidance.json b/denovo/packages/config/data/ui/guidance.json
+index 9c7071b0..230adc2f 100644
+--- a/denovo/packages/config/data/ui/guidance.json
++++ b/denovo/packages/config/data/ui/guidance.json
+@@ -1394,7 +1394,7 @@
+         "The owner’s cash",
+         "What is left in the company for the month ahead"
+       ],
+-      "risks": "A company at work sends home only what it has earned and does not need. Its bills, its tax and money held for others come first, and the money waits in it while the bank or the group is short of capital.",
++      "risks": "A company at work sends home only what it has earned and does not need. Its bills, its tax and money held for others come first, and the money waits in it while the bank or the group is short of capital. What is left in one that has wound down goes home all the same.",
+       "peers": "Banks do not publish what they do line by line, so no figure of theirs is shown beside this."
+     },
+     "businessAllocation": {
 diff --git a/denovo/packages/config/data/ui/partnerships.json b/denovo/packages/config/data/ui/partnerships.json
 index 7b077895..6877290c 100644
 --- a/denovo/packages/config/data/ui/partnerships.json
@@ -152,6 +178,18 @@ index bff2ee68..f9dd1332 100644
  }
  
  /** Whether a launch may be signed on these terms at all, whatever the bank: the game's own schema. */
+diff --git a/denovo/packages/config/src/mortgage.ts b/denovo/packages/config/src/mortgage.ts
+index 45865aa8..5f04f973 100644
+--- a/denovo/packages/config/src/mortgage.ts
++++ b/denovo/packages/config/src/mortgage.ts
+@@ -56,6 +56,7 @@ export const mortgageMandate = z
+   .strictObject({
+     product: z.enum(['res_1st_fixed30', 'res_1st_fixed15', 'res_fha_va']),
+     agency: z.enum(['aggregator', 'gse', 'ginnie']),
++    /** Lends to rural homes as well, by a review of its own (07 §13, 12 §3 no. 12). The spec asks for it, so it stays; no loan, price or demand is another one yet, and so no launch offers it. */
+     rural: z.boolean(),
+   })
+   .refine((x) => (x.product === 'res_fha_va' ? x.agency !== 'gse' : !x.rural && x.agency !== 'ginnie'));
 diff --git a/denovo/packages/config/src/profit.ts b/denovo/packages/config/src/profit.ts
 index dce5df9d..20857bb3 100644
 --- a/denovo/packages/config/src/profit.ts
@@ -312,9 +350,18 @@ index 529611ae..63ca8092 100644
        const dealer=books.underwriters?.find(d=>d.id===x.scope)?.history.findLast(h=>h.month===m);
        const insurer=books.insurers?.find(d=>d.id===x.scope)?.history.findLast(h=>h.month===m);
 diff --git a/denovo/packages/sim/src/businesses/equipment.ts b/denovo/packages/sim/src/businesses/equipment.ts
-index 58ad1b22..b9e49b1e 100644
+index 58ad1b22..f335dcfa 100644
 --- a/denovo/packages/sim/src/businesses/equipment.ts
 +++ b/denovo/packages/sim/src/businesses/equipment.ts
+@@ -355,7 +355,7 @@ export function leaseExpense(
+     (h.seats + h.support ? q.platform : 0) +
+     h.seats * q.producerCost +
+     h.support * q.supportCost +
+-    (exiting ? q.exit + h.seats * q.producerCost : 0) +
++    (exiting ? q.exit + h.seats * q.producerCost * c.config.profit.leavingMonths : 0) +
+     (d.transfer?.month === h.month ? q.exit : 0)
+   );
+ }
 @@ -451,7 +451,7 @@ export function postEquipment(c: Catalog, s: GameState, phase: 'feesAndCustomers
        entry(provision, allowance, h.provision, 'equipment.provision');
      } else {
@@ -681,7 +728,7 @@ index f1e0d7e4..437a8469 100644
      else if (
        !capital?.wellCapitalized ||
 diff --git a/denovo/packages/sim/src/businesses/settle.ts b/denovo/packages/sim/src/businesses/settle.ts
-index 07f62682..9dae23cd 100644
+index 07f62682..c28fac1e 100644
 --- a/denovo/packages/sim/src/businesses/settle.ts
 +++ b/denovo/packages/sim/src/businesses/settle.ts
 @@ -7,6 +7,7 @@ import {capitalBar,insurerBars,insurerDesk,seizedAt,shortfall,supports} from './
@@ -692,7 +739,26 @@ index 07f62682..9dae23cd 100644
  import {openingPaid,owedBefore,discharged} from './companies';
  import { replacedByOwn } from './card-desks';
  import {syndicationDesk} from './syndications';
-@@ -116,7 +117,7 @@ function permitted(c: Catalog, regional: RegionalModel | null, s: GameState, o:
+@@ -38,7 +39,7 @@ import { trial } from '../corporate/payout';
+ import { emptyFlows } from '../corporate/history';
+ import type { ValidationResult } from '../game/decisions';
+ import type { GameState } from '../game/state';
+-import { currentConsent, deliberate, type Proposal } from '../governance/consent';
++import { currentConsent, deliberate, type Proposal, type Relief } from '../governance/consent';
+ import type { RegionalModel } from '../regional/model';
+ import { coverage, closeEntities, form, taxDue, type EntityBooks, type Subsidiary } from './books';
+ import { log, mandate } from './lifecycle';
+@@ -80,7 +81,8 @@ export function runoffFunding(c:Catalog,s:GameState,b:BusinessCase,o:EntityOrder
+  * What a company of any line still has once it has wound down goes back to its owner:
+  * earnings kept and capital paid in alike, on a fresh order the board approves. By then it holds nothing,
+  * owes nothing and works for nobody, so neither its registration nor a holding company's standing is asked
+- * for again, and a broker-dealer has no net capital left to protect (9.17.4). Tax it owes stays behind.
++ * for again, and a broker-dealer has no net capital left to protect (9.17.4). Tax it owes stays behind. It goes home past a
++ * restriction on the owner, its default, or a bank short of capital: money that comes in makes none of them worse.
+  */
+ export function homeward(s: GameState, b: BusinessCase, o: EntityOrder) {
+   return (
+@@ -116,7 +118,7 @@ function permitted(c: Catalog, regional: RegionalModel | null, s: GameState, o:
      (!cure&&b.terms.swap&&o.action==='commit'&&(!b.terms.swap.accepted||!b.terms.swap.approved||!b.terms.swap.isda||
        !b.terms.swap.csa||b.terms.swap.expires<=o.month+1||s.entityBooks?.swaps?.some(d=>d.id===b.id)))||
      (!cure&&b.terms.arranger&&(!b.terms.arranger.accepted||!b.terms.arranger.approved||b.terms.arranger.expires<=o.month+1||s.entityBooks?.trusts?.some(d=>d.id===b.id)))||
@@ -701,6 +767,69 @@ index 07f62682..9dae23cd 100644
      (b.terms.platform&&(!b.terms.platform.accepted||s.entityBooks?.services?.desks.some(d=>
        d.pool==='programs'&&d.completed===undefined&&s.businesses.cases.some(other=>other.id===d.id&&
        (other.terms.line==='hsa_custodian')===(b.terms.line==='hsa_custodian')))))||
+@@ -271,7 +273,7 @@ export function submitEntities(
+   for (const order of parsed.data) {
+     const b = permitted(c, regional, s, order, true);
+     if (!b) return reject(whyNot(c, regional, s, order));
+-    const m = deliberate(c, s, fundingProposal(c, b, order), true, relieves(c, s, b, order));
++    const m = deliberate(c, s, fundingProposal(c, b, order), true, lets(c, s, b, order));
+     if (!m.accepted) return reject(m.reason);
+     minutes.push({ ...m, effective: null, withdrawn: false });
+   }
+@@ -304,6 +306,9 @@ function entry(
+ const relieves = (c: Catalog, s: GameState, b: BusinessCase, o: EntityOrder) =>
+   standingBars(c, s).length > 0 && supports(c, s, b, o);
+ 
++/** What the board is asked to look past for an order: a bank short of capital, for an insurer's legal minimum; every restriction on the owner, for what is left in a company that has wound down. */
++const lets = (c: Catalog, s: GameState, b: BusinessCase, o: EntityOrder): Relief => (homeward(s, b, o) ? 'home' : relieves(c, s, b, o));
++
+ /** What of the holding company's standing at the last close stops every order between it, the bank and their companies, in plain words. */
+ export function parentBars(s: GameState, relief = false): string[] {
+   const review = s.organization.parent?.review;
+@@ -317,12 +322,12 @@ export function parentBars(s: GameState, relief = false): string[] {
+     ...(review.liquidityShort || review.bankLiquidityShort ? ['The group is short of liquid assets'] : []),
+   ];
+ }
+-/** Why money a company could spare would not be let go home now, or nothing: the standing of the holding company and of the bank, and the board. */
++/** Why money a company could spare would not be let go home now, or nothing: the standing of the holding company and of the bank for one still there, and the board. */
+ export function homeBar(c: Catalog, s: GameState, b: BusinessCase): string {
+-  const [group] = parentBars(s), cap = s.bank.capital;
++  const order: EntityOrder = { month: s.meta.monthIndex, id: b.id, action: 'distribute', amount: 1 }, over = homeward(s, b, order), [group] = over ? [] : parentBars(s), cap = over ? null : s.bank.capital;
+   if (group) return group + '. The money waits in the company and goes home once that is cured.';
+   if (cap && (!cap.wellCapitalized || cap.deNovoLeverageShortfall)) return 'The bank is under well capitalized. The money waits in the company and goes home once the bank is back.';
+-  const m = deliberate(c, s, fundingProposal(c, b, { month: s.meta.monthIndex, id: b.id, action: 'distribute', amount: 1 }), true);
++  const m = deliberate(c, s, fundingProposal(c, b, order), true, lets(c, s, b, order));
+   return m.accepted ? '' : 'The board does not consent: ' + worded(c, s, m.reason) + '.';
+ }
+ /**
+@@ -634,16 +639,16 @@ export function settleEntities(
+     return { o, b, p, m };
+   });
+   function attempt() {
+-    const relief = votes.every(({ o, b }) => relieves(c, s, b, o));
++    const relief = votes.every(({ o, b }) => relieves(c, s, b, o)), home = votes.every(({ o, b }) => homeward(s, b, o));
+     // As an order is signed, the month's own results are nobody's knowledge: it is refused for what the holding company's standing already bars,
+     // and for what the order itself would do to capital, never because the month is expected to bring the bank or the group under a line.
+     const stands = safe(c, s, month, undefined, relief);
+-    if (purse ? parentBars(s, relief).length : !stands) return 'Pre-action capital or supervisory restriction';
++    if (!home && (purse ? parentBars(s, relief).length : !stands)) return 'Pre-action capital or supervisory restriction';
+     if (overWelfareLimit(c, s, books?.pending ?? [])) return 'Public welfare limit';
+     for (const { o, b, p, m } of votes) {
+       const held = m && !homeward(s, b, o) && capitalBar(c, s, b, o, quote);
+       if (held) return held;
+-      if (!m || o.month !== month || !currentConsent(c, s, m, p, relieves(c, s, b, o)) || !permitted(c, regional, s, o, false, quote))
++      if (!m || o.month !== month || !currentConsent(c, s, m, p, lets(c, s, b, o)) || !permitted(c, regional, s, o, false, quote))
+         return 'Authority unavailable';
+       if (o.action === 'commit') {
+         if(b.terms.syndication)draft.syndications=[...(draft.syndications??[]),syndicationDesk(c,b,month,s.settings.modes.staffing,draft.syndications?.find(d=>d.id===b.converts)?.rule)];
+@@ -711,6 +716,7 @@ export function settleEntities(
+       const reason = apply(c, copy, x, o, register, s.bank.capital?.totalCapital ?? 0, homeward(s, b, o), quote, purse);
+       if (reason) return reason;
+     }
++    if (home) return null;
+     const test = {
+       ...copy,
+       bank: { ...copy.bank, ledger: workingCopy(copy.bank.ledger) },
 diff --git a/denovo/packages/sim/src/businesses/standing.ts b/denovo/packages/sim/src/businesses/standing.ts
 index 9f39a8dd..149f0b48 100644
 --- a/denovo/packages/sim/src/businesses/standing.ts
@@ -1029,6 +1158,147 @@ index 88ccd6ce..55eee028 100644
          state.decisions = next;
          lockPrimary(parts, work, state, ctx);
          if (desk) decideIndustry();
+diff --git a/denovo/packages/sim/src/governance/consent.ts b/denovo/packages/sim/src/governance/consent.ts
+index 8bcb30b2..90f6607c 100644
+--- a/denovo/packages/sim/src/governance/consent.ts
++++ b/denovo/packages/sim/src/governance/consent.ts
+@@ -55,8 +55,10 @@ function voters(state: GameState, kind: Action) {
+   return entity;
+ }
+ /** `relief` is money for an insurer's policyholders up to its legal minimum (9.29.41): the bank's own want of capital, which is what cost the holding company its standing, does not stop it. */
++/** `'home'`: what is left in a company that has wound down going back to its owner. No restriction on the owner, nor want of capital at the bank, stops money that comes in: only the board's own confidence is asked. */
++export type Relief = boolean | 'home';
+ /** `paid`: what the proposal costs has been paid already, so nobody has to have it in cash again, and no equity is put at risk by it. */
+-export function deliberate(catalog: Catalog, state: GameState, p: Proposal, authorized: boolean, relief = false, paid = false) {
++export function deliberate(catalog: Catalog, state: GameState, p: Proposal, authorized: boolean, relief: Relief = false, paid = false) {
+   const r = catalog.config.governance;
+   const month = state.meta.monthIndex;
+   const { kind, cost } = p;
+@@ -75,7 +77,7 @@ export function deliberate(catalog: Catalog, state: GameState, p: Proposal, auth
+     const mix = fundingMix(catalog, bank, rates, collateralPosition(catalog, bank, rates));
+     capacity = Math.max(0, Math.floor(mix.liquidAssets - mix.totalAssets * state.settings.liquidityLimits.liquidity));
+   }
+-  const review = state.organization.parent?.review;
++  const review = state.organization.parent?.review, home = relief === 'home';
+   const register = p.issuer ? state.organization.entities.find(e => e.id === p.issuer) : voters(state, kind);
+   if (!register) throw Error("Missing issuer");
+   const major = requiresBoard(catalog, p, equity);
+@@ -87,13 +89,13 @@ export function deliberate(catalog: Catalog, state: GameState, p: Proposal, auth
+   let decision: 'approved' | 'counter' | 'refused' = 'approved',
+     reason = 'Within mandate';
+   let counter: string | null = null;
+-  if (!authorized || state.status !== 'active' || !Number.isSafeInteger(cost) || cost < 0 || !p.terms || equity <= 0) {
++  if (!authorized || state.status !== 'active' || !Number.isSafeInteger(cost) || cost < 0 || !p.terms || (equity <= 0 && !home)) {
+     decision = 'refused';
+     reason = 'No valid player mandate or positive capital';
+   } else if (kind === 'support' && (p.amount ?? 0) > (review?.capacity ?? 0)) {
+     decision = 'refused';
+     reason = 'Lacks unencumbered parent cash';
+-  } else if (!corrective && ((!p.common || kind!=='raise') && ((stressed && kind !== 'bhc' && !relief) || review?.restricted) || sentiment < hurdle || (!paid && cost > capacity))) {
++  } else if (!corrective && ((!p.common || kind!=='raise') && ((stressed && kind !== 'bhc' && !relief) || (review?.restricted && !home)) || sentiment < hurdle || (!paid && cost > capacity))) {
+     decision = 'refused';
+     reason = 'Restore capital, cash or board confidence before expanding';
+   } else if (major && !corrective && (quality < r.concern || exposure > r.costLimit || (p.earnBack ?? 0) > r.earnBack)) {
+@@ -139,7 +141,7 @@ export function deliberate(catalog: Catalog, state: GameState, p: Proposal, auth
+ }
+ export type Minute = ReturnType<typeof deliberate> & { effective: number | null; withdrawn: boolean };
+ 
+-export function currentConsent(catalog: Catalog, state: GameState, m: Minute, p: Proposal, relief = false, paid = false) {
++export function currentConsent(catalog: Catalog, state: GameState, m: Minute, p: Proposal, relief: Relief = false, paid = false) {
+   if (
+     !m.accepted ||
+     m.decision !== 'approved' ||
+diff --git a/denovo/packages/sim/src/macro/outlook.ts b/denovo/packages/sim/src/macro/outlook.ts
+index d8e67c02..bd2d6847 100644
+--- a/denovo/packages/sim/src/macro/outlook.ts
++++ b/denovo/packages/sim/src/macro/outlook.ts
+@@ -12,7 +12,7 @@ import { exp, log, pow } from '../core/dmath';
+ import type { Rng } from '../core/rng';
+ import { MONTHS_PER_YEAR, MONTHS_PER_QUARTER } from '../core/time';
+ import type { MacroLayout } from './layout';
+-import { cloneMacro, projectPath, type MacroPath } from './path';
++import { cloneMacro, projectPath, type MacroPath, type PathStart } from './path';
+ import { past, type MacroModel, type MacroState } from './state';
+ 
+ export interface FedProjections {
+@@ -63,6 +63,14 @@ export function consensusPath(outlook: OutlookState): MacroPath {
+   return { start: outlook.madeIn + 1, months: outlook.pathMonths, values: outlook.path, inRecession: outlook.pathRecession };
+ }
+ 
++/** The consensus for the months from `start` on the economy as it stands: the survey in hand, or, after a month that followed a given economy and took none, one with the forecasters' views and errors of the last. Nothing of the state is touched. */
++export function consensusFrom(model: MacroModel, state: MacroState, start: PathStart): MacroPath {
++  const path = consensusPath(state.outlook);
++  if (path.start === start.month) return path;
++  if (path.start > start.month) throw new RangeError(`the consensus in hand is for month ${path.start} on, not ${start.month}`);
++  return withViews(model, state, projectPath(model, perceivedEconomy(state), start, model.outlook.pathMonths), state.outlook.errors);
++}
++
+ /** Months after the month it describes that a series is published. Market prices are known at once. */
+ export function publicationLag(outlook: OutlookConfig, name: string): number {
+   if (name === 'realGdp' || name === 'nominalGdp') return outlook.publication.gdp.advanceMonths + MONTHS_PER_QUARTER - 1;
+diff --git a/denovo/packages/sim/src/macro/scenarios.ts b/denovo/packages/sim/src/macro/scenarios.ts
+index 55b5753f..1a8518fa 100644
+--- a/denovo/packages/sim/src/macro/scenarios.ts
++++ b/denovo/packages/sim/src/macro/scenarios.ts
+@@ -5,7 +5,7 @@
+  */
+ import { derivedRng } from '../core/rng';
+ import type { MacroLayout } from './layout';
+-import { consensusPath, perceivedEconomy } from './outlook';
++import { consensusFrom, perceivedEconomy } from './outlook';
+ import { cloneMacro, projectPath, reshapePath, type MacroPath, type PathStart } from './path';
+ import type { MacroModel, MacroState } from './state';
+ 
+@@ -54,10 +54,9 @@ function rateTenors(layout: MacroLayout): { readonly series: number; readonly mo
+   return [...short.map((series) => ({ series, months: 0 })), ...[at.mortgage30y, at.bbbYield].map((series) => ({ series, months: LONG_MONTHS })), ...layout.yieldAt.map((series, i) => ({ series, months: layout.tenors[i] as number }))];
+ }
+ 
+-/** The consensus for the months asked: the survey's own path, which must be the one taken on the month before `start`. */
+-function consensus(state: MacroState, start: PathStart, months: number): MacroPath {
+-  const path = consensusPath(state.outlook);
+-  if (path.start !== start.month) throw new RangeError(`the consensus in hand is for month ${path.start} on, not ${start.month}`);
++/** The consensus for the months asked. */
++function consensus(model: MacroModel, state: MacroState, start: PathStart, months: number): MacroPath {
++  const path = consensusFrom(model, state, start);
+   if (months > path.months) throw new RangeError(`the consensus runs ${path.months} months ahead; ${months} were asked for`);
+   return months === path.months ? path : { start: path.start, months, values: path.values.subarray(0, months * (path.values.length / path.months)), inRecession: path.inRecession.subarray(0, months) };
+ }
+@@ -89,7 +88,7 @@ export function scenarioPath(model: MacroModel, state: MacroState, start: PathSt
+       return move.short + ((move.long - move.short) * (months - twist.shortMonths)) / (twist.longMonths - twist.shortMonths);
+     };
+     // No rate is taken below its floor, as in a parallel move of the forecast's own.
+-    return reshapePath(model, consensus(state, start, months), (row, ahead) => {
++    return reshapePath(model, consensus(model, state, start, months), (row, ahead) => {
+       for (const { series, months: tenor } of rates) row[series] = Math.max(Math.min(row[series] as number, config.curve.lowestYield), (row[series] as number) + shiftAt(tenor, ahead));
+     });
+   }
+@@ -102,7 +101,7 @@ export function scenarioPath(model: MacroModel, state: MacroState, start: PathSt
+       if (proportional && shock.change <= -1) throw new RangeError(`${shock.series} cannot fall by all of its value or more`);
+       return { ...shock, at, proportional, ramp: shock.shape === 'ramp' ? Math.max(1, shock.rampMonths ?? 12) : 1 };
+     });
+-    return reshapePath(model, consensus(state, start, months), (row, ahead) => {
++    return reshapePath(model, consensus(model, state, start, months), (row, ahead) => {
+       for (const shock of shocks) {
+         const applied = shock.change * Math.min(1, (ahead + 1) / shock.ramp);
+         row[shock.at] = shock.proportional ? (row[shock.at] as number) * (1 + applied) : (row[shock.at] as number) + applied;
+@@ -111,7 +110,7 @@ export function scenarioPath(model: MacroModel, state: MacroState, start: PathSt
+   }
+   switch (scenario) {
+     case 'consensus':
+-      return consensus(state, start, months);
++      return consensus(model, state, start, months);
+     case 'model':
+       return projectPath(model, state, start, months);
+     case 'ratesUp':
+@@ -119,7 +118,7 @@ export function scenarioPath(model: MacroModel, state: MacroState, start: PathSt
+       const shift = scenario === 'ratesUp' ? outlook.scenarios.ratesShift : -outlook.scenarios.ratesShift;
+       const rates = rateSeries(layout);
+       // A parallel move, except that no rate is taken below its floor.
+-      return reshapePath(model, consensus(state, start, months), (row) => {
++      return reshapePath(model, consensus(model, state, start, months), (row) => {
+         for (const series of rates) row[series] = Math.max(Math.min(row[series] as number, config.curve.lowestYield), (row[series] as number) + shift);
+       });
+     }
 diff --git a/denovo/packages/sim/src/shocks/interrupted.ts b/denovo/packages/sim/src/shocks/interrupted.ts
 index 49536da4..970bd98d 100644
 --- a/denovo/packages/sim/src/shocks/interrupted.ts
@@ -1041,6 +1311,140 @@ index 49536da4..970bd98d 100644
 +export const INCIDENT = 'Service interruption';
 +/** What stops a line's work as a month opens, for the desks that write their reason down; null where nothing does. */
 +export const stopReason = (state: State, id: number): string | null => (stopped(state, id) ? STOPPED : interrupted(state, id) ? INCIDENT : null);
+diff --git a/denovo/packages/sim/test/exits-all-lines.test.ts b/denovo/packages/sim/test/exits-all-lines.test.ts
+index e5ac7411..7b1dab4c 100644
+--- a/denovo/packages/sim/test/exits-all-lines.test.ts
++++ b/denovo/packages/sim/test/exits-all-lines.test.ts
+@@ -57,22 +57,56 @@ it('closes a swap or syndication desk with nobody hired yet without a fee: no se
+   b.play(s);expect((b.deskAt(s,at)?.history.at(-1) as unknown as {cost:number}).cost).toBe(id==='swapOffice'?0:0);
+  }
+ });
+-describe('what is left waits, and the view says why',()=>{
+- const wound=(()=>{const s=engine.load(start),at=need(b.authorize(s,lineOf('settlement'))[0]);b.form(s,at);b.open(s,at);b.wind(s,at);return {bytes:engine.save(s),at};})(),{at}=wound;
+- const fresh=()=>engine.load(wound.bytes),left=b.cash(fresh(),at)-b.child(fresh(),at).tax.payable;
+- it('while the bank is short of capital, and goes home once it is back',()=>{
+-  const s=fresh(),capital=need(s.bank.capital);s.bank.capital={...capital,wellCapitalized:false};
+-  expect(b.entity(s,at)).toMatchObject({distributionCeiling:0,waiting:left,distributionBar:expect.stringContaining('under well capitalized') as string});
+-  expect(b.allowed(s,b.batch(s,[at,'distribute',left]))).toBe(false);
+-  s.bank.capital=capital;goesHome(s,at);
++// 27 December 2026 (row 31, on the owner's word): it waited for these too until then (9.34.80). Money that comes in cannot hurt its owner; only the board's own no still stops it.
++describe('what is left goes home past what holds its owner back, and waits for the board alone',()=>{
++ const over=(id:string)=>{const s=engine.load(start),at=need(b.authorize(s,lineOf(id))[0]);b.form(s,at);b.open(s,at);b.wind(s,at);return {bytes:engine.save(s),at};};
++ const wound=over('settlement'),{at}=wound,fresh=()=>engine.load(wound.bytes),left=b.cash(fresh(),at)-b.child(fresh(),at).tax.payable;
++ const short=(s:GameState)=>{s.bank.capital={...need(s.bank.capital),wellCapitalized:false};};
++ const parentIs=(s:GameState,review:object)=>{const parent=need(s.organization.parent);parent.review={...need(parent.review),...review};};
++ const overdue=(s:GameState)=>{parentIs(s,{restricted:true,input:{...need(s.organization.parent?.review).input,overdue:true}});};
++ const HELD:Record<string,(s:GameState)=>void>={
++  'the bank short of capital':short,'the parent restricted':s=>{parentIs(s,{restricted:true});},'the parent in default':overdue,
++  'the group short of capital':s=>{parentIs(s,{plan:{...need(s.organization.parent?.review).plan,deficient:true}});},
++  'all of them at once':s=>{short(s);overdue(s);parentIs(s,{liquidityShort:true,request:true,plan:{...need(s.organization.parent?.review).plan,deficient:true}});},
++ };
++ it.each(Object.keys(HELD))('with %s, to the cent in both books, and nothing else moves for it',why=>{
++  const s=fresh();need(HELD[why])(s);
++  const never=structuredClone(s),parent=(x:GameState)=>b.balance(need(x.organization.parent).ledger,b.c.roles.cash),debts=(x:GameState)=>[...need(x.organization.parent).ledger.balances].map((v,i)=>i===need(b.c.chart.leafByCode.get(b.c.roles.cash))||i===need(b.c.chart.leafByCode.get(b.c.config.authority.books.investment))?0:v);
++  expect(b.entity(s,at)).toMatchObject({distributionCeiling:left,waiting:0,distributionBar:'',asked:{what:'send',busy:false}});
++  expect(engine.groupMoney(s).companies.find(x=>x.id===at)).toMatchObject({waiting:0,waits:null,orders:{distribute:{most:left,why:null}}});
++  expect(b.allowed(s,b.batch(s,[at,'distribute',left+1]))).toBe(false);
++  b.sign(s,b.batch(s,[at,'distribute',left]));
++  b.play(s);b.play(never);
++  expect(b.settled(s,at)).toMatchObject({action:'distribute',amount:left});
++  expect(b.cash(s,at)).toBe(b.child(s,at).tax.payable);
++  // The parent has all of it at the month's end: it sent nothing further, up, down or out, and owes nothing less or more.
++  expect([parent(s)-parent(never),equity(s)]).toEqual([left,equity(never)]);
++  expect(debts(s)).toEqual(debts(never));
++  expect(s.bank.ledger.balances).toEqual(never.bank.ledger.balances);
+  });
+- it('while the parent is in default or restricted, by name',()=>{
+-  const s=fresh(),parent=need(s.organization.parent),review=need(parent.review);
+-  parent.review={...review,restricted:true,input:{...review.input,overdue:true}};
+-  expect(b.entity(s,at)).toMatchObject({distributionCeiling:0,waiting:left,distributionBar:expect.stringContaining('bills or debts past their date') as string});
+-  expect(b.allowed(s,b.batch(s,[at,'distribute',left]))).toBe(false);
+-  parent.review={...review,restricted:true};expect(b.entity(s,at).distributionBar).toContain('Federal Reserve restricts');
+-  parent.review=review;goesHome(s,at);
++ it('to the bank, where the bank owns it and is short of capital itself',()=>{
++  const own=over('swapOffice'),s=engine.load(own.bytes),sum=b.cash(s,own.at)-b.child(s,own.at).tax.payable;
++  expect(b.child(s,own.at).owner).toBe(1);short(s);
++  const never=structuredClone(s);
++  expect(b.entity(s,own.at)).toMatchObject({distributionCeiling:sum,distributionBar:''});
++  b.sign(s,b.batch(s,[own.at,'distribute',sum]));b.play(s);b.play(never);
++  expect(b.settled(s,own.at)).toMatchObject({action:'distribute',amount:sum});
++  expect(b.cash(s,own.at)).toBe(b.child(s,own.at).tax.payable);
++  expect(equity(s)).toBeGreaterThanOrEqual(equity(never));expect(equity(s)-equity(never)).toBeLessThan(sum*.01);
++ });
++ it('and nothing goes home, as before, from a company at work or one still winding down, nor with an order that is none of this',()=>{
++  const s=engine.load(start),[one=0,two=0]=b.authorize(s,lineOf('settlement'),lineOf('agency'));
++  for(const id of [one,two]){b.form(s,id);b.open(s,id);}
++  b.sign(s,b.act(s,'runoff',one));b.play(s);
++  for(const k of ['the bank short of capital','the parent in default'])for(const id of [one,two]){
++   const x=structuredClone(s);need(HELD[k])(x);
++   expect(b.entity(x,id).distributionCeiling,k).toBe(0);expect(b.allowed(x,b.batch(x,[id,'distribute',1])),k).toBe(false);
++   expect(b.allowed(x,b.batch(x,[id,'capitalize',100000]))).toBe(false);
++  }
++  // Signed as one with money that may not move, neither does.
++  const x=fresh(),[more=0]=b.authorize(x,lineOf('agency'));overdue(x);
++  expect(b.allowed(x,b.batch(x,[at,'distribute',left],[more,'capitalize',lineOf('agency').capital]))).toBe(false);
++  expect(b.allowed(x,b.batch(x,[at,'distribute',left]))).toBe(true);
+  });
+  it('while the board has no confidence',()=>{
+   const s=fresh();s.governance.sentiment=0;
+diff --git a/denovo/packages/sim/test/group-shocks.test.ts b/denovo/packages/sim/test/group-shocks.test.ts
+index c8ddfb49..650425c8 100644
+--- a/denovo/packages/sim/test/group-shocks.test.ts
++++ b/denovo/packages/sim/test/group-shocks.test.ts
+@@ -443,10 +443,13 @@ describe('the way out while they last', () => {
+     expect(cashOf(s, INSURER)).toBe(0);
+     expect(classTotal(c, child(s, INSURER).ledger.balances, 'equity')).toBe(0);
+   }, 60_000);
+-  it('under a consent order all of it waits, whole, and says why', () => {
+-    const { home, waits } = closing(month(SHOCKS.order), 5, false);
+-    expect(home.size).toBe(0);
+-    expect([...waits.keys()].sort()).toEqual([TITLE, PROCESSOR, COMMUNITY]);
+-    for (const why of waits.values()) expect(why).toContain('under well capitalized');
++  // 27 December 2026 (row 31, on the owner's word): all of it waited until then (9.34.80).
++  it('under a consent order all of it goes home too, of three companies at once: the bank is short of capital, and money that comes in cannot hurt it', () => {
++    const s = month(SHOCKS.order);
++    expect(need(s.bank.capital).wellCapitalized).toBe(false);
++    const { home, waits } = closing(s, 5, false);
++    expect(need(s.bank.capital).wellCapitalized).toBe(false);
++    expect([...waits]).toEqual([]);
++    expect([...home.keys()].sort()).toEqual([TITLE, PROCESSOR, COMMUNITY]);
+   }, 60_000);
+ });
+diff --git a/denovo/packages/sim/test/leaving-pay.test.ts b/denovo/packages/sim/test/leaving-pay.test.ts
+new file mode 100644
+index 00000000..b8e4b8d5
+--- /dev/null
++++ b/denovo/packages/sim/test/leaving-pay.test.ts
+@@ -0,0 +1,29 @@
++import { expect, it } from 'vitest';
++import { DESKS } from '../bin/every-line';
++import { createEngine, type GameState } from '../src/index';
++import { standing } from '../src/businesses/standing';
++
++/** What the people of a desk are paid as it closes, beside the month's own pay, is one figure (`leavingMonths` of profit.json): the lock, the books, the screens and the check of a save read it alike (STATUS item 19). */
++const need = <T>(x: T | undefined | null): T => { if (x === undefined || x === null) throw Error('Missing'); return x; };
++interface Row { readonly month: number; readonly seats: number; readonly cost: number; readonly payroll?: number }
++const lines = { customerSwaps: 'swaps', syndications: 'syndications', securitization: 'trusts', equipment: 'leases' } as const;
++it.each([1, 2])('is the config’s on every desk that pays it: %i more', async (months) => {
++  for (const [line, book] of Object.entries(lines)) {
++    const { s, engine } = await need(DESKS[line])(), { config } = engine.catalog;
++    const asked = createEngine({ ...config, profit: { ...config.profit, leavingMonths: months } }, { checkInvariants: true }), c = asked.catalog.config;
++    const wage = { customerSwaps: c.swaps.staff, syndications: c.syndications.staff, securitization: c.securitization.specialist, equipment: c.equipment.producerCost }[line as keyof typeof lines];
++    const play = (x: GameState) => asked.advance(x, { target: { months: 1 }, stopOn: [] }), last = (): Row => (s.entityBooks?.[book] as unknown as { history: Row[] }[] | undefined)?.[0]?.history.at(-1) ?? { month: -1, seats: 0, cost: 0 };
++    for (let k = 0; !last().seats; k++) { if (k > 12) throw Error('nobody came'); play(s); }
++    const b = need(s.businesses.cases[0]), wages = () => s.bank.ledger.journal.filter((e) => e.period === s.meta.monthIndex - 1).flatMap((e) => e.lines).filter((l) => l.dims?.line === `business.${b.id}` && l.account === need(asked.catalog.chart.leafByCode.get(need(c.opex.lines.find((x) => x.id === c.staffing.line)).account))).reduce((n, l) => n + l.amount, 0);
++    expect(standing(asked.catalog, null, s, b).severance, line).toBe(months);
++    const { seats } = last();
++    expect(asked.submitDecisions(s, { business: { action: 'runoff', id: b.id, month: s.meta.monthIndex } }).ok, line).toBe(true);
++    play(s);
++    expect(last().seats, line).toBe(seats);
++    if (last().payroll !== undefined) expect(last().payroll, line).toBe(seats * wage * (1 + months));
++    else expect(wages(), line).toBeGreaterThanOrEqual(seats * wage * (1 + months));
++    asked.load(asked.save(s));
++    play(s);
++    asked.load(asked.save(s));
++  }
++}, 60_000);
 diff --git a/denovo/packages/sim/test/merchant.test.ts b/denovo/packages/sim/test/merchant.test.ts
 index 5758c4e6..5e4b7789 100644
 --- a/denovo/packages/sim/test/merchant.test.ts
@@ -1123,6 +1527,47 @@ index 5758c4e6..5e4b7789 100644
 +    expect([one(s).status,row(s)?.operational]).toEqual(['suspended',false]);
 +  });
 +});
+diff --git a/denovo/packages/sim/test/outlook.test.ts b/denovo/packages/sim/test/outlook.test.ts
+index b2d076ae..89c0d70c 100644
+--- a/denovo/packages/sim/test/outlook.test.ts
++++ b/denovo/packages/sim/test/outlook.test.ts
+@@ -18,6 +18,7 @@ import {
+   updateOutlook,
+   FAN_FIGURES,
+   type GameState,
++  type MacroPath,
+   type MacroState,
+   type NewGameSetup,
+   type RecessionOrder,
+@@ -235,6 +236,28 @@ describe('forecasts of the bank', () => {
+     }
+   });
+ 
++  it('run from a game whose last month followed a given economy, on a consensus taken from where that left it', () => {
++    const state = played(12), given = consensusPath((state.macro as NonNullable<GameState['macro']>).outlook);
++    // A shock to the policy rate that no survey had seen.
++    const { fedFundsEffective: at, fedFundsTargetLower, fedFundsTargetUpper } = engine.catalog.macro.layout.at, values = given.values.slice(), count = values.length / given.months;
++    for (let m = 0; m < given.months; m++) for (const series of [at, fedFundsTargetLower, fedFundsTargetUpper]) values[m * count + series] = (values[m * count + series] as number) + 0.02;
++    const rateOf = (path: MacroPath | null, month: number) => (path as MacroPath).values[month * count + at] as number, old = given.values.slice();
++    for (const months of [1, 3]) engine.playAlong(state, { ...given, start: state.meta.monthIndex, values: values.subarray((state.meta.monthIndex - given.start) * count), inRecession: given.inRecession.subarray(state.meta.monthIndex - given.start), months: given.months - (state.meta.monthIndex - given.start) }, months);
++    const hash = engine.hash(state), now = (state.macro as NonNullable<GameState['macro']>).values[at] as number;
++    for (const scenario of ['consensus', 'ratesUp', 'severelyAdverse'] as const) expect(engine.forecast(state, { months: 24, scenario }).months).toHaveLength(24);
++    const ahead = engine.forecast(state, { months: 24 });
++    expect(ahead.failure).toBeNull();
++    // From the rate as it stands, and not from the survey's of four months ago.
++    expect(Math.abs(rateOf(ahead.economy, 0) - now)).toBeLessThan(0.005);
++    expect(rateOf(ahead.economy, 0) - (old[4 * count + at] as number)).toBeGreaterThan(0.01);
++    expect(engine.hash(state)).toBe(hash);
++    expect(engine.forecast(engine.loadForecast(engine.forecastPacket(state)), { months: 24 })).toEqual(ahead);
++    // A month of its own later the survey is the game's own again.
++    engine.advanceMonth(state);
++    expect((state.macro as NonNullable<GameState['macro']>).outlook.madeIn).toBe(state.meta.monthIndex - 1);
++    expect(engine.forecast(state, { months: 12 }).months).toHaveLength(12);
++  });
++
+   it('leave the game untouched and differ by scenario', () => {
+     const state = played(12);
+     const hash = engine.hash(state);
 diff --git a/denovo/packages/sim/test/shocks-lines.test.ts b/denovo/packages/sim/test/shocks-lines.test.ts
 index b72d0d67..e780e1e5 100644
 --- a/denovo/packages/sim/test/shocks-lines.test.ts
@@ -1414,3 +1859,24 @@ index 00000000..253f1bf4
 + const x=survives(s);play(s);play(x);expect(engine.hash(x)).toBe(engine.hash(s));
 + expect([box(s).history.at(-1)?.rent,box(s).terms.rent]).toEqual([q.rent,q.rent]);
 +});
+diff --git a/denovo/packages/sim/test/untested-room.test.ts b/denovo/packages/sim/test/untested-room.test.ts
+index c0ab9c77..6bec5ac1 100644
+--- a/denovo/packages/sim/test/untested-room.test.ts
++++ b/denovo/packages/sim/test/untested-room.test.ts
+@@ -44,7 +44,7 @@ it('counts the merchants’ money as neither the bank’s cash nor a claim on it
+  expect(signed(0).ok).toBe(true);
+  expect(signed(1)).toMatchObject({ok:false,issues:[{control:'entityOrders',reason:'Insufficient free cash'}]});
+ });
+-it('stops a company’s money while a group past the small companies’ exemption is a cent short of the least capital, and not at it',()=>{
++it('says a group past the small companies’ exemption is short a cent under the least capital and not at it, and what is left in a company that is over goes home from both',()=>{
+  const b=companyBench(),{engine,c}=b,s=b.opening(),id=need(b.authorize(s,lineOf('settlement'))[0]);
+  b.form(s,id);b.sign(s,b.act(s,'runoff',id));b.play(s);
+  const parent=need(s.organization.parent),review=need(parent.review),cap=need(s.bank.capital);
+@@ -63,5 +63,6 @@ it('stops a company’s money while a group past the small companies’ exemptio
+  expect([need(at.organization.parent?.review).plan.deficient,need(short.organization.parent?.review).plan.deficient]).toEqual([false,true]);
+  expect(parentBars(at)).toEqual([]);expect(b.entity(at,id)).toMatchObject({distributionCeiling:left,distributionBar:''});expect(home(at)).toBe(true);
+  expect(parentBars(short)).toEqual(['The group is short of capital']);
+- expect(b.entity(short,id)).toMatchObject({distributionCeiling:0,waiting:left,distributionBar:expect.stringContaining('The group is short of capital') as string});expect(home(short)).toBe(false);
++ // 27 December 2026 (row 31): it waited until then.
++ expect(b.entity(short,id)).toMatchObject({distributionCeiling:left,waiting:0,distributionBar:''});expect(home(short)).toBe(true);
+ });
