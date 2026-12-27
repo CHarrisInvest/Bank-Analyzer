@@ -1,0 +1,879 @@
+diff --git a/denovo/apps/web/e2e/interrupted.spec.ts b/denovo/apps/web/e2e/interrupted.spec.ts
+new file mode 100644
+index 00000000..707885fa
+--- /dev/null
++++ b/denovo/apps/web/e2e/interrupted.spec.ts
+@@ -0,0 +1,201 @@
++import { readFile } from 'node:fs/promises';
++import { expect, test, type Page } from '@playwright/test';
++import { bankConfig } from '@denovo/config';
++import { createEngine, readSaveHeader, type GameState } from '@denovo/sim';
++import { marketAssets } from '../test/business-games';
++import { businessGame, goToBusiness, openBusinesses } from './business-saves';
++import { rail } from './support';
++import { holdBack, letThrough, stopAt, waiting, wired } from './wire';
++
++/** Orders of a business when something breaks (Stage 35, H1): the engine stops as one is signed, the browser cannot write the save, an answer comes after what it was asked for has changed, the projection fails; and a game that was exported, reloaded and imported goes on as one that never was. */
++const orders = (page: Page) => page.getByRole('region', { name: 'Orders for this business' });
++const signed = (page: Page) => page.getByRole('region', { name: /^Signed for / });
++const stands = (page: Page) => page.getByRole('region', { name: 'Where it stands' });
++const banner = (page: Page) => page.getByRole('banner');
++const saved = (page: Page) => expect(banner(page).getByText('Saved', { exact: true })).toBeVisible();
++const button = (page: Page, name: string | RegExp) => orders(page).getByRole('button', { name, ...(typeof name === 'string' ? { exact: true } : {}) });
++async function play(page: Page, times = 1) {
++  const month = banner(page).getByText(/^[A-Z][a-z]+ 20\d\d$/).first();
++  for (let i = 0; i < times; i++) {
++    const was = (await month.textContent()) ?? '';
++    await page.getByRole('button', { name: 'Continue', exact: true }).click();
++    await expect(month).not.toHaveText(was);
++  }
++}
++/** The page has drawn whatever it has been told. */
++const heard = (page: Page) => page.evaluate(() => new Promise((drawn) => { requestAnimationFrame(() => requestAnimationFrame(drawn)); }));
++/** Closes the page and opens the game again from where the browser has it. */
++async function again(page: Page, game: Readonly<GameState>) {
++  await page.reload();
++  await page.getByRole('button', { name: new RegExp(`^Continue ${game.setup.bankName}`) }).click();
++  await expect(page.getByRole('navigation', { name: 'Sections' })).toBeVisible();
++}
++/** Orders the closing of the business whose page is open. */
++async function close(page: Page) {
++  await button(page, 'Close it').press('Enter');
++  await button(page, /^Order the closing in /).press('Enter');
++}
++async function download(page: Page): Promise<string> {
++  await rail(page, 'Settings').click();
++  const file = page.waitForEvent('download');
++  await page.getByRole('button', { name: 'Download a save file' }).click();
++  return (await file).path();
++}
++
++for (const [when, done] of [['before it has the order', false], ['with the order taken and its answer lost', true]] as const)
++  test(`the engine stops as a closing is signed, ${when}: it is said, nothing of it is kept, and it is signed again once`, async ({ page }) => {
++    await wired(page);
++    const game = await openBusinesses(page, 'atWork');
++    await goToBusiness(page, game, 'muniDealer');
++    await stopAt(page, 'submitDecisions', done);
++    await close(page);
++    const told = page.getByRole('dialog');
++    await expect(told).toContainText('The game engine stopped. Reload the page to reopen your last saved position. The interrupted action was not saved.');
++    await page.keyboard.press('Escape');
++    await expect(told).toHaveCount(0);
++    // Nothing says that it is signed, and signing it again says once more what there is to do.
++    await expect(signed(page)).toHaveCount(0);
++    await expect(orders(page).getByRole('status').filter({ hasText: 'Signed for' })).toHaveCount(0);
++    await button(page, /^Order the closing in /).press('Enter');
++    await expect(told).toContainText('Reload the page');
++    await page.keyboard.press('Escape');
++    await again(page, game);
++    await goToBusiness(page, game, 'muniDealer');
++    await expect(stands(page)).toContainText('Open');
++    await expect(signed(page)).toHaveCount(0);
++    await close(page);
++    await expect(signed(page).getByRole('row', { name: /Close it\./ })).toHaveCount(1);
++    await play(page);
++    await expect(stands(page)).toContainText('Winding down');
++  });
++
++test('a closing whose save cannot be written stands in the game, is said not to be saved, and is there after a reload once it is', async ({ page }) => {
++  const game = await openBusinesses(page, 'atWork');
++  await goToBusiness(page, game, 'muniDealer');
++  await page.evaluate(() => {
++    const add = IDBObjectStore.prototype.add;
++    IDBObjectStore.prototype.add = function (...args) {
++      if (this.name === 'saves') throw new DOMException('Storage full', 'QuotaExceededError');
++      return add.apply(this, args);
++    };
++    window.addEventListener('restore-storage', () => { IDBObjectStore.prototype.add = add; });
++  });
++  await close(page);
++  await expect(signed(page)).toContainText('Close it.');
++  await expect(banner(page)).toContainText('Not saved');
++  expect(await page.evaluate(() => window.dispatchEvent(new Event('beforeunload', { cancelable: true })))).toBe(false);
++  // Withdrawn and signed again while nothing can be written: the order stands once.
++  await signed(page).getByRole('button', { name: /^Withdraw the order/ }).press('Enter');
++  await page.getByRole('dialog').getByRole('button', { name: 'Withdraw the order' }).press('Enter');
++  await expect(signed(page).getByRole('button')).toHaveCount(0);
++  await expect(banner(page)).toContainText('Not saved');
++  await close(page);
++  await expect(signed(page).getByRole('row', { name: /Close it\./ })).toHaveCount(1);
++  await expect(banner(page)).toContainText('Not saved');
++  await rail(page, 'Settings').click();
++  await page.evaluate(() => window.dispatchEvent(new Event('restore-storage')));
++  await page.getByRole('button', { name: 'Retry autosave' }).click();
++  await saved(page);
++  await again(page, game);
++  await goToBusiness(page, game, 'muniDealer');
++  await expect(signed(page).getByRole('row', { name: /Close it\./ })).toHaveCount(1);
++  await play(page);
++  await expect(stands(page)).toContainText('Winding down');
++  await saved(page);
++});
++
++test('an answer that comes late changes nothing: a projection of an order no longer open, and a page read before the month was played', async ({ page }) => {
++  await wired(page);
++  const game = await openBusinesses(page, 'atWork');
++  await goToBusiness(page, game, 'muniDealer');
++  const comes = orders(page).getByText(/the bank’s net income changes by/), calculating = orders(page).getByText('Calculating');
++  // Five years are asked for and then twelve months again: the five years come after the twelve months.
++  await button(page, 'Close it').press('Enter');
++  await expect(comes).toContainText('Over the next 12 months');
++  const closing = await comes.innerText();
++  await holdBack(page, 'previewImpact');
++  await orders(page).getByRole('radio', { name: '5 years' }).click();
++  await expect.poll(() => waiting(page, 'previewImpact')).toBe(1);
++  await expect(comes).toHaveCount(0);
++  await orders(page).getByRole('radio', { name: '12 months' }).click();
++  await expect.poll(() => waiting(page, 'previewImpact')).toBe(2);
++  await letThrough(page, 'last');
++  await expect(comes).toHaveText(closing);
++  await letThrough(page, 'last');
++  // Asked of the page after the late answer has been heard.
++  await heard(page);
++  await expect(comes).toHaveText(closing);
++  // One of an order put aside for another says nothing of that other.
++  await button(page, 'Hand it to an outside company').press('Enter');
++  await expect.poll(() => waiting(page, 'previewImpact')).toBe(1);
++  await button(page, 'Close it').press('Enter');
++  await expect.poll(() => waiting(page, 'previewImpact')).toBe(2);
++  await letThrough(page, 'last');
++  await expect(comes).toHaveText(closing);
++  await letThrough(page, 'last');
++  await heard(page);
++  await expect(comes).toHaveText(closing);
++  // One asked for before the month is played says nothing of the month after.
++  await orders(page).getByRole('radio', { name: '5 years' }).click();
++  await expect.poll(() => waiting(page, 'previewImpact')).toBe(1);
++  await play(page);
++  await expect.poll(() => waiting(page, 'previewImpact')).toBe(2);
++  await letThrough(page, 'first');
++  await heard(page);
++  await expect(comes).toHaveCount(0);
++  await expect(calculating.first()).toBeVisible();
++  await letThrough(page, 'last');
++  await expect(comes).toHaveCount(1);
++  await holdBack(page);
++  // The page as it was before the month comes after the page as it is.
++  await holdBack(page, 'businesses');
++  await button(page, /^Order the closing in /).press('Enter');
++  await expect(signed(page)).toContainText('Close it.');
++  await expect.poll(() => waiting(page, 'businesses')).toBeGreaterThan(0);
++  const before = await waiting(page, 'businesses');
++  await play(page);
++  await expect.poll(() => waiting(page, 'businesses')).toBeGreaterThan(before);
++  await letThrough(page, 'last');
++  await expect(stands(page)).toContainText('Winding down');
++  for (let left = await waiting(page, 'businesses'); left > 0; left--) await letThrough(page, 'last');
++  await heard(page);
++  await expect(stands(page)).toContainText('Winding down');
++  await expect(page.getByRole('dialog')).toHaveCount(0);
++});
++
++test('a projection of an order that fails is asked for again where it stands, and the order is signed after it', async ({ page }) => {
++  await wired(page);
++  const game = await openBusinesses(page, 'atWork');
++  await goToBusiness(page, game, 'muniDealer');
++  await stopAt(page, 'previewImpact', false);
++  await button(page, 'Close it').press('Enter');
++  await orders(page).getByRole('button', { name: /^(Retry|Try again)/ }).press('Enter');
++  await expect(orders(page).getByText(/the bank’s net income changes by/)).toBeVisible();
++  await expect(page.getByRole('dialog')).toHaveCount(0);
++  await button(page, /^Order the closing in /).press('Enter');
++  await expect(signed(page).getByRole('row', { name: /Close it\./ })).toHaveCount(1);
++  await saved(page);
++});
++
++test('a game with businesses goes on alike, reloaded, exported and imported, or never saved at all', async ({ page }) => {
++  test.setTimeout(120_000);
++  const game = await openBusinesses(page, 'atWork'), MONTHS = 4;
++  const month = game.meta.monthIndex, dealer = await goToBusiness(page, game, 'muniDealer');
++  await close(page);
++  await expect(signed(page)).toContainText('Close it.');
++  await saved(page);
++  const file = await download(page), hashOf = async (path: string) => readSaveHeader(new Uint8Array(await readFile(path))).stateHash;
++  await again(page, game);
++  await play(page, MONTHS);
++  const reloaded = await hashOf(await download(page));
++  await page.locator('input[type=file]').setInputFiles(file);
++  await expect(page.getByRole('heading', { name: 'Home', exact: true })).toBeVisible();
++  await play(page, MONTHS);
++  const imported = await hashOf(await download(page));
++  // The same orders and months by the engine alone: from the file, and from the game itself.
++  const engine = createEngine(bankConfig, { checkInvariants: true, assets: await marketAssets() });
++  const opened = engine.load(new Uint8Array(await readFile(file))), never = structuredClone((await businessGame('atWork')).game);
++  expect(engine.submitDecisions(never, { business: { id: dealer, month, action: 'runoff' } }).ok).toBe(true);
++  for (let i = 0; i < MONTHS; i++) for (const s of [opened, never]) engine.advanceMonth(s);
++  expect([reloaded, imported, engine.hash(opened)]).toEqual(Array(3).fill(engine.hash(never)));
++});
+diff --git a/denovo/apps/web/e2e/journeys.spec.ts b/denovo/apps/web/e2e/journeys.spec.ts
+new file mode 100644
+index 00000000..bb81f424
+--- /dev/null
++++ b/denovo/apps/web/e2e/journeys.spec.ts
+@@ -0,0 +1,357 @@
++import { readFile } from 'node:fs/promises';
++import { expect, test, type Page } from '@playwright/test';
++import { bankConfig, businessesUi, homeUi, linesBeyondUi, reportsUi, treasuryUi } from '@denovo/config';
++import { createEngine } from '@denovo/sim';
++import { marketAssets } from '../test/business-games';
++import { goToBusiness, openBusinesses } from './business-saves';
++import { stormAssets, stormFiles, takenOver } from '../test/storm-games';
++import { openOn } from './loan-saves';
++import { rail } from './support';
++
++/** A business from the catalog to its end, across the sections (Stage 35, H1): what each screen says of it at each stage, and its result the same wherever it stands. The other tests of the lines stay on one screen each. */
++const nameOf = (line: string) => businessesUi.lines[line]?.name ?? '';
++const go = (page: Page, place: string) => page.evaluate((to) => { location.hash = to; }, `#/play/${place}`);
++const region = (page: Page, name: string | RegExp) => page.getByRole('region', { name, ...(typeof name === 'string' ? { exact: true } : {}) });
++const orders = (page: Page) => region(page, 'Orders for this business');
++const signed = (page: Page) => region(page, /^Signed for / );
++const stands = (page: Page) => region(page, 'Where it stands');
++const plain = async (page: Page) => expect(await page.getByRole('main').innerText()).not.toMatch(/[·→_{}]|undefined|NaN|\bcents\b/);
++const monthOf = (page: Page) => page.getByRole('banner').getByText(/^[A-Z][a-z]+ 20\d\d$/).first();
++async function play(page: Page, times = 1) {
++  for (let i = 0; i < times; i++) {
++    const was = (await monthOf(page).textContent()) ?? '';
++    await page.getByRole('button', { name: 'Continue', exact: true }).click();
++    await expect(monthOf(page)).not.toHaveText(was);
++  }
++}
++/** Plays until the page of a business says that its approval is in hand, renewing one that runs out on the way. */
++async function toApproval(page: Page) {
++  const opens = region(page, 'What opens it'), renew = region(page, 'Renew its approval').getByRole('button');
++  for (let month = 0; (await opens.count()) === 0; month++) {
++    expect(month).toBeLessThan(18);
++    if ((await renew.count()) > 0) {
++      await renew.first().press('Enter');
++      await expect(renew).toHaveCount(0);
++    }
++    await play(page);
++    await expect(stands(page)).toBeVisible();
++    await expect(stands(page)).not.toContainText('Refused');
++  }
++}
++/** Signs the payment that sets a business up, and plays the month it is paid in. */
++async function pay(page: Page) {
++  const button = region(page, 'What opens it').getByRole('button', { name: /^Pay \$[\d,]+ to set it up in / });
++  if ((await button.count()) === 0) await play(page);
++  await button.press('Enter');
++  await expect(signed(page)).toContainText(/Pay \$[\d,]+ to set it up\./);
++  await play(page);
++  await expect(region(page, 'What opens it')).toHaveCount(0);
++}
++/** A launch drawn up as it is proposed, signed, and its page opened. */
++async function launch(page: Page, line: string, way: string) {
++  await go(page, `businesses/start/${line}?way=${way}`);
++  for (const step of ['terms', 'approvals and dates', 'projection', 'review and sign']) await page.getByRole('button', { name: `Next: ${step}`, exact: true }).press('Enter');
++  await page.getByRole('button', { name: 'Sign the proposal' }).press('Enter');
++  await expect(page.getByRole('heading', { name: 'The proposal is signed' })).toBeFocused();
++  await page.getByRole('link', { name: `Go to the page of ${nameOf(line)}` }).press('Enter');
++  await expect(stands(page)).toBeVisible();
++}
++/** Orders the closing of the business whose page is open, and plays its month. */
++async function close(page: Page) {
++  await orders(page).getByRole('button', { name: 'Close it', exact: true }).press('Enter');
++  await orders(page).getByRole('button', { name: /^Order the closing in / }).press('Enter');
++  await expect(signed(page)).toContainText('Close it.');
++  await play(page);
++  await expect(stands(page)).toContainText('Winding down');
++}
++/** The rows of a table's file, by the first of its columns. */
++async function file(page: Page, button: ReturnType<Page['getByRole']>): Promise<Map<string, Record<string, string>>> {
++  const download = page.waitForEvent('download');
++  await button.press('Enter');
++  const [head = [], ...rows] = (await readFile(await (await download).path(), 'utf8')).replace(/^\uFEFF/, '').trim().split('\r\n').map((row) => [...`${row},`.matchAll(/("(?:[^"]|"")*"|[^,]*),/g)].map((cell) => (cell[1] ?? '').replace(/^"|"$/g, '')));
++  return new Map(rows.map((row) => [row[0] ?? '', Object.fromEntries(head.map((name, i) => [name, row[i] ?? '']))]));
++}
++const engine = marketAssets(true).then((assets) => createEngine(bankConfig, { checkInvariants: false, assets }));
++
++/** What the line earned in the month last closed and over the last year, in cents, by the game itself. */
++async function earned(page: Page, line: string): Promise<{ readonly month: number; readonly year: number }> {
++  await go(page, 'settings/saves');
++  const download = page.waitForEvent('download');
++  await page.getByRole('button', { name: 'Download a save file' }).click();
++  const run = await engine, game = run.load(new Uint8Array(await readFile(await (await download).path())));
++  const own = run.lineResults(game).find((one) => one.line === line), last = own?.months.at(-1);
++  if (!own || last?.month !== game.meta.monthIndex - 1) throw new Error(`${line} has no result of the last month`);
++  return { month: last.net, year: own.net };
++}
++const whole = (cents: number) => `${cents < 0 ? '−' : ''}$${Math.round(Math.abs(cents) / 100).toLocaleString('en-US')}`;
++/** As a list writes it: to three figures. */
++const short = (cents: number) => new RegExp(`${cents < 0 ? '−' : ''}\\$${String(Math.floor(Math.abs(cents) / 100_000))}\\.\\d+K|${whole(cents).replace('$', '\\$')}`);
++
++/** The result of a line on every screen that tells it: one figure. `closed`: whether a month of it at work has closed, before which its own page and its agreement have none. */
++async function sameEverywhere(page: Page, game: Parameters<typeof goToBusiness>[1], line: string, closed: boolean) {
++  const { month, year } = await earned(page, line), name = nameOf(line);
++  expect(month).not.toBe(0);
++  // In full where a page has it in full: the list of businesses and the page of the business, and the files of Performance and of Reports.
++  await go(page, 'businesses/active');
++  const row = page.getByRole('grid', { name: 'The bank’s businesses' }).getByRole('row').filter({ has: page.getByRole('link', { name, exact: true }) });
++  await expect(row.getByTitle(whole(month), { exact: true }).first()).toBeVisible();
++  await expect(row.getByTitle(whole(year), { exact: true }).first()).toBeVisible();
++  if (closed) {
++    await go(page, `businesses/line/${String(game.businesses.next)}`);
++    await expect(region(page, /^Its last month closed: /).locator('dt').filter({ hasText: /^After tax$/ }).locator('xpath=following-sibling::dd[1]')).toHaveText(whole(month));
++  }
++  await go(page, 'businesses/performance');
++  const parts = region(page, 'What each part earned');
++  await expect(parts.getByRole('row', { name: new RegExp(`^${name}`) })).toBeVisible();
++  const cents = (text = '') => Math.round(Number(text) * 100);
++  expect(cents((await file(page, parts.getByRole('button', { name: 'Export CSV' }))).get(name)?.['Net income'])).toBe(month);
++  await go(page, 'reports/statements');
++  await page.getByLabel('Statement', { exact: true }).selectOption({ label: reportsUi.pages.lines });
++  await page.getByLabel('Period', { exact: true }).selectOption({ label: reportsUi.spans.month });
++  const lines = await file(page, region(page, reportsUi.pages.lines).getByRole('button', { name: 'Export CSV' }));
++  expect(cents(Object.entries(lines.get(name) ?? {}).find(([head]) => head.startsWith('Net income'))?.[1])).toBe(month);
++  // To three figures elsewhere: Home, Business health, and the agreement under Partnerships.
++  await go(page, 'home');
++  await expect(region(page, homeUi.businesses.title).getByRole('row', { name: new RegExp(`^${name}`) })).toContainText(short(month));
++  await go(page, 'businesses/health');
++  await expect(page.getByRole('table', { name: 'The lines and their results' }).getByRole('row', { name: new RegExp(`^${name}`) }).getByRole('cell').first()).toHaveText(short(month));
++  if (closed) {
++    await go(page, 'businesses/partnerships');
++    await expect(region(page, 'Agreements').getByRole('row').filter({ hasText: name })).toContainText(short(month));
++  }
++}
++
++test('a business from the catalog to its first month, to work, to its end: every screen says where it stands, and its result is one figure', async ({ page }) => {
++  test.setTimeout(240_000);
++  const line = 'treasury', name = nameOf(line), row = new RegExp(`^${name}`);
++  const game = await openBusinesses(page, 'lenders'), own = `businesses/line/${String(game.businesses.next)}`;
++  const home = region(page, homeUi.businesses.title).getByRole('row', { name: row }), waits = region(page, homeUi.waits.title);
++  const modes = page.getByRole('radiogroup', { name: `Who decides on ${name}` });
++  await rail(page, 'Businesses').press('Enter');
++  await region(page, 'Lines of business').getByRole('button', { name, exact: true }).press('Enter');
++  await page.getByRole('link', { name: `Start this business: ${name}, with an outside company` }).press('Enter');
++  for (const step of ['terms', 'approvals and dates', 'projection', 'review and sign']) await page.getByRole('button', { name: `Next: ${step}`, exact: true }).press('Enter');
++  await page.getByRole('button', { name: 'Sign the proposal' }).press('Enter');
++  await expect(page.getByRole('heading', { name: 'The proposal is signed' })).toBeFocused();
++
++  // Signed: there, and nothing of it at work or earned.
++  await go(page, 'home');
++  await expect(home).toContainText('To be filed');
++  await expect(home).toContainText('None yet');
++  await go(page, 'risk/applications');
++  await expect(page.getByRole('table', { name: 'Reviews of the businesses' }).getByRole('row', { name: row })).toBeVisible();
++  await go(page, 'businesses/partnerships');
++  const agreement = region(page, 'Agreements').getByRole('row').filter({ hasText: name });
++  await expect(agreement).toContainText('Signed, not at work yet');
++  await play(page);
++
++  // On its way: Plan counts nothing of it, and says what must still go well.
++  await go(page, 'plan/forecast');
++  await expect(page.getByText(`${name} is not open yet.`, { exact: false })).toBeVisible();
++  await expect(page.getByRole('table', { name: linesBeyondUi.forecast.title }).getByRole('row', { name: row })).toHaveCount(0);
++  await go(page, 'delegation');
++  await expect(region(page, homeUi.delegation.title).getByRole('row', { name: row })).toContainText('It is not set up yet.');
++  await go(page, own);
++  await expect(stands(page)).toContainText('Being set up');
++  await toApproval(page);
++
++  // Approved: Home asks for the payment and leads to where it is signed, and asks no more once it is.
++  await rail(page, 'Home').press('Enter');
++  await expect(home).toContainText('Approved, not set up');
++  await expect(region(page, /^Alerts in /).getByRole('listitem').filter({ hasText: name }).first()).toContainText(homeUi.alerts.answer);
++  await waits.getByRole('listitem').filter({ hasText: 'to set it up' }).getByRole('link', { name: `Go to ${name}` }).press('Enter');
++  await pay(page);
++  await expect(stands(page)).toContainText('Open');
++
++  // Paid for and not a month at work: what setting it up cost is the first of its results, everywhere alike.
++  await sameEverywhere(page, game, line, false);
++  await expect(agreement).toHaveCount(0);
++  await go(page, 'home');
++  await expect(waits).not.toContainText('to set it up');
++  await play(page, 2);
++
++  // At work: one figure, a place of its own in the forecast, and terms of its own under Delegation.
++  await sameEverywhere(page, game, line, true);
++  await expect(agreement).toContainText('In force');
++  await go(page, 'plan/forecast');
++  await expect(page.getByRole('table', { name: linesBeyondUi.forecast.title }).getByRole('row', { name: row })).toBeVisible();
++  await expect(page.getByText(`${name} is not open yet.`, { exact: false })).toHaveCount(0);
++  await go(page, 'delegation');
++  await expect(modes.getByRole('radio', { name: 'Delegated' })).toBeChecked();
++  await plain(page);
++
++  // Told to close: it serves those it has, and says so on every one of them.
++  await go(page, own);
++  await close(page);
++  await go(page, 'home');
++  await expect(home).toContainText('Winding down');
++  await go(page, 'businesses/partnerships');
++  await expect(agreement).toContainText('Ending');
++  await go(page, 'plan/forecast');
++  await expect(region(page, linesBeyondUi.forecast.turns)).toContainText(`${name}: ${linesBeyondUi.forecast.closing.replace(/^./, (one) => one.toLowerCase())}`);
++  await go(page, 'delegation');
++  await expect(region(page, homeUi.delegation.title).getByRole('row', { name: row })).toBeVisible();
++  await expect(modes).toHaveCount(0);
++  await sameEverywhere(page, game, line, true);
++
++  // Its customers handed over, it is over: gone from the lists of what is at work, and kept among those that ended, in the accounts of its months.
++  await go(page, own);
++  const clients = region(page, 'Orders for its clients'), { handover } = treasuryUi.orders;
++  await clients.getByRole('button', { name: handover.name }).press('Enter');
++  await clients.getByRole('button', { name: new RegExp(`^${handover.sign} in `) }).press('Enter');
++  await expect(signed(page)).toBeVisible();
++  for (let month = 0; !(await stands(page).innerText()).includes('Closed'); month++) {
++    expect(month).toBeLessThan(6);
++    await play(page);
++    await expect(stands(page)).toBeVisible();
++  }
++  await expect(region(page, 'What became of it')).toBeVisible();
++  await expect(region(page, /^Its last month closed: /)).toHaveCount(0);
++  await plain(page);
++  await go(page, 'businesses/active');
++  await expect(region(page, 'Closed, refused and withdrawn').getByRole('row', { name: row })).toContainText('Closed');
++  await go(page, 'home');
++  await expect(region(page, homeUi.businesses.title)).toBeVisible();
++  await expect(home).toHaveCount(0);
++  await go(page, 'businesses/partnerships');
++  await expect(region(page, 'Agreements')).toBeVisible();
++  await expect(agreement).toHaveCount(0);
++  await go(page, 'delegation');
++  await expect(region(page, homeUi.delegation.title)).toBeVisible();
++  await expect(region(page, homeUi.delegation.title).getByRole('row', { name: row })).toHaveCount(0);
++  await go(page, 'reports/statements');
++  await page.getByLabel('Statement', { exact: true }).selectOption({ label: reportsUi.pages.lines });
++  await page.getByLabel('Period', { exact: true }).selectOption({ label: reportsUi.spans.trailing });
++  await expect(region(page, reportsUi.pages.lines).getByRole('row', { name: row })).toBeVisible();
++  await go(page, 'businesses/catalog?line=treasury');
++  await expect(page.getByRole('region', { name, exact: true })).toContainText('Closed to the bank for good.');
++});
++
++test('hires a team away for a business, from its launch to its first month at work', async ({ page }) => {
++  test.setTimeout(150_000);
++  await openBusinesses(page, 'atWork');
++  await launch(page, 'treasury', 'liftout');
++  await expect(stands(page)).toContainText('Hire away a team');
++  await toApproval(page);
++  await pay(page);
++  // Its people come as the months are played.
++  const staffed = region(page, 'Can it do business').getByRole('row', { name: /^Staffed / });
++  for (let month = 0; !/^Staffed\s+Yes/.test(await staffed.innerText()); month++) {
++    expect(month).toBeLessThan(6);
++    await play(page);
++    await expect(staffed).toBeVisible();
++  }
++  await expect(region(page, /^Its last month closed: /).getByText(/^[1-9][\d.]* (person|people)$/)).toBeVisible();
++  await plain(page);
++});
++
++test('hands a business to an outside company and plays it: one closes, the other opens in its place', async ({ page }) => {
++  test.setTimeout(150_000);
++  const line = 'treasury', game = await openBusinesses(page, 'desks'), next = String(game.businesses.next), was = await goToBusiness(page, game, line);
++  await orders(page).getByRole('button', { name: 'Hand it to an outside company' }).press('Enter');
++  await orders(page).getByRole('button', { name: /^Order the handover in / }).press('Enter');
++  await expect(signed(page)).toContainText('which runs it from then on.');
++  await play(page);
++  await go(page, `businesses/line/${next}`);
++  await expect(stands(page)).toContainText('With an outside company');
++  await toApproval(page);
++  await pay(page);
++  await play(page);
++  await expect(region(page, 'Can it do business').getByRole('row', { name: /^Staffed Yes/ })).toContainText('The outside company brings the people.');
++  await go(page, `businesses/line/${String(was)}`);
++  await expect(stands(page)).toContainText(/Winding down|Closed/);
++  await plain(page);
++});
++
++test('asks a price and plays the month: the business goes on under its owner, and a price may be asked again', async ({ page }) => {
++  const game = await openBusinesses(page, 'group');
++  await goToBusiness(page, game, 'settlement');
++  const ask = orders(page).getByRole('button', { name: 'Ask a price for it' });
++  await ask.press('Enter');
++  await orders(page).getByLabel('Price asked').fill('750,000');
++  await orders(page).getByRole('button', { name: /^Ask this price in / }).press('Enter');
++  await expect(signed(page)).toContainText('Ask $750,000');
++  await expect(ask).toHaveCount(0);
++  await play(page);
++  await expect(stands(page)).toContainText('Open');
++  await expect(signed(page)).toHaveCount(0);
++  await ask.press('Enter');
++  await expect(orders(page).getByLabel('Price asked')).toBeVisible();
++  await plain(page);
++});
++
++test('takes back a change made to several businesses at once: each has the terms it had', async ({ page }) => {
++  await openBusinesses(page, 'desks');
++  await go(page, 'businesses/active');
++  const list = page.getByRole('grid', { name: 'The bank’s businesses' });
++  const row = (line: string) => list.getByRole('row').filter({ has: page.getByRole('link', { name: nameOf(line), exact: true }) });
++  const both = ['treasury', 'ria'];
++  await expect(list).toBeVisible();
++  for (const line of both) await expect(row(line)).toContainText('$');
++  const before = await Promise.all(both.map((line) => row(line).innerText()));
++  await row('treasury').getByRole('gridcell').first().click();
++  await row('ria').getByRole('gridcell').first().click({ modifiers: ['Control'] });
++  await expect(page.getByText(/^2 businesses are chosen\./)).toBeVisible();
++  await page.getByRole('combobox', { name: 'People kept', exact: true }).press('Enter');
++  await page.getByRole('option', { name: 'Lean', exact: true }).press('Enter');
++  const change = page.getByRole('button', { name: 'Change their terms' });
++  await expect(change).toBeEnabled();
++  await change.press('Enter');
++  for (const line of both) await expect(row(line)).toContainText('Lean');
++  // Each is an order of its own in the month's changes, and goes back alone.
++  await page.getByRole('button', { name: /^Changes/ }).click();
++  const changes = page.getByRole('dialog', { name: /^Changes/ }), asks = page.getByRole('dialog', { name: 'Withdraw this order?' });
++  await expect(changes.getByRole('button', { name: /^Withdraw the order for / })).toHaveCount(both.length);
++  for (const line of both) {
++    await changes.getByRole('button', { name: new RegExp(`^Withdraw the order for ${nameOf(line)}`) }).press('Enter');
++    await asks.getByRole('button', { name: 'Withdraw the order' }).press('Enter');
++    await expect(changes.getByRole('status').filter({ hasText: `Withdrawn. ${nameOf(line)}` })).toBeVisible();
++  }
++  await page.keyboard.press('Escape');
++  await expect(changes).toHaveCount(0);
++  expect(await Promise.all(both.map((line) => row(line).innerText()))).toEqual(before);
++});
++
++test('a company its state takes over: every screen says so, it asks for nothing more, and nothing comes home from it', async ({ page }) => {
++  test.setTimeout(120_000);
++  const { engine: run, game, id } = takenOver(await stormAssets()), name = nameOf('insurer'), row = new RegExp(`^${name}`), { seized } = businessesUi;
++  await openOn(page, stormFiles(), run, game);
++  await go(page, `businesses/line/${String(id)}`);
++  await expect(stands(page)).toBeVisible();
++  await expect(stands(page)).not.toContainText(seized.name);
++  await play(page);
++  // In the month it is taken over: said where it stands, with nothing to order, no date and no money asked for.
++  await expect(stands(page)).toContainText(seized.name);
++  await expect(stands(page)).toContainText(seized.says);
++  await expect(orders(page).getByRole('button')).toHaveCount(0);
++  await expect(page.getByRole('main')).not.toContainText('Its license runs out');
++  await expect(page.getByRole('main')).not.toContainText('Why it took no new business');
++  await plain(page);
++  await go(page, 'home');
++  await expect(region(page, homeUi.businesses.title).getByRole('row', { name: row })).toContainText(seized.name);
++  await expect(region(page, /^Alerts in /).getByRole('listitem').filter({ hasText: name }).first()).toContainText(homeUi.alerts.serious);
++  await expect(region(page, homeUi.waits.title)).not.toContainText(name);
++  await go(page, 'delegation');
++  const mode = region(page, homeUi.delegation.title).getByRole('row', { name: row });
++  await expect(mode).toContainText(homeUi.delegation.seized);
++  await expect(mode.getByRole('radio')).toHaveCount(0);
++  await go(page, 'risk/applications');
++  await expect(page.getByRole('table', { name: 'Licenses of the businesses' }).getByRole('row', { name: row })).toContainText('the business is closing');
++  // Played until it is wound up: it stands among those that ended, and holds nothing for its owner.
++  await go(page, `businesses/line/${String(id)}`);
++  const became = region(page, 'What became of it');
++  for (let month = 0; (await became.count()) === 0; month++) {
++    expect(month).toBeLessThan(24);
++    await play(page);
++    await expect(stands(page)).toBeVisible();
++  }
++  await expect(became).toContainText('Its state took it over and has wound it up. Nothing came home from it.');
++  await expect(region(page, 'The money left in it')).toHaveCount(0);
++  await go(page, 'businesses/active');
++  const over = region(page, 'Closed, refused and withdrawn').getByRole('row', { name: row });
++  await expect(over).toBeVisible();
++  await expect(over).not.toContainText('It still holds');
++  await go(page, 'home');
++  await expect(page.getByRole('heading', { name: 'Home', exact: true })).toBeVisible();
++  await expect(region(page, homeUi.businesses.title)).toHaveCount(0);
++});
+diff --git a/denovo/apps/web/e2e/wire.ts b/denovo/apps/web/e2e/wire.ts
+new file mode 100644
+index 00000000..57d9192e
+--- /dev/null
++++ b/denovo/apps/web/e2e/wire.ts
+@@ -0,0 +1,60 @@
++import type { Page } from '@playwright/test';
++
++/** What a test does to the messages between the page and its two workers (Stage 35, H1): the worker stops, or its answers wait until they are let through, in the order the test gives. */
++interface Wire {
++  /** The call at which the worker stops, and whether it had done what was asked. */
++  stop: { readonly call: string; readonly done: boolean } | null;
++  /** The calls whose answers wait. */
++  hold: readonly string[];
++  readonly held: { readonly call: string; readonly deliver: () => void }[];
++}
++declare global {
++  interface Window {
++    wire: Wire;
++  }
++}
++
++/** To be called before the page is opened: until a test asks for something, every message goes through. */
++export async function wired(page: Page): Promise<void> {
++  await page.addInitScript(() => {
++    const wire: Wire = { stop: null, hold: [], held: [] };
++    window.wire = wire;
++    const calls = new Map<string, string>(), lost = new Set<string>();
++    const post = Worker.prototype.postMessage as (this: Worker, ...args: unknown[]) => void;
++    const listen = Worker.prototype.addEventListener as (this: Worker, ...args: unknown[]) => void;
++    Worker.prototype.postMessage = function (this: Worker, ...args: unknown[]) {
++      const { id = '', path = [] } = (args[0] ?? {}) as { id?: string; path?: string[] }, call = path.at(-1) ?? '';
++      if (wire.stop?.call === call) {
++        const { done } = wire.stop;
++        wire.stop = null;
++        if (!done) {
++          this.dispatchEvent(new Event('messageerror'));
++          return;
++        }
++        lost.add(id);
++      }
++      if (wire.hold.includes(call)) calls.set(id, call);
++      post.apply(this, args);
++    };
++    Worker.prototype.addEventListener = function (this: Worker, ...args: unknown[]) {
++      const [type, heard, ...rest] = args as [string, (event: MessageEvent<{ id?: string }>) => void, ...unknown[]];
++      if (type !== 'message') return listen.apply(this, args);
++      const pass = (event: MessageEvent<{ id?: string }>) => {
++        const id = event.data?.id ?? '', call = calls.get(id);
++        if (lost.delete(id)) this.dispatchEvent(new Event('messageerror'));
++        else if (call !== undefined) wire.held.push({ call, deliver: () => { heard.call(this, event); } });
++        else heard.call(this, event);
++      };
++      listen.call(this, type, pass, ...rest);
++    } as typeof Worker.prototype.addEventListener;
++  });
++}
++
++/** The worker stops at its next call of this name: before it has it, or with it done and its answer lost. */
++export const stopAt = (page: Page, call: string, done: boolean) => page.evaluate(([name, was]) => { window.wire.stop = { call: name, done: was }; }, [call, done] as const);
++/** Answers to these calls wait from now on; to none, and those that come go through again. */
++export const holdBack = (page: Page, ...calls: readonly string[]) => page.evaluate((names) => { window.wire.hold = names; }, calls);
++/** How many answers to a call wait. */
++export const waiting = (page: Page, call: string) => page.evaluate((name) => window.wire.held.filter((one) => one.call === name).length, call);
++/** Lets through the answer that came last of those that wait, or the one that came first. */
++export const letThrough = (page: Page, which: 'last' | 'first') => page.evaluate((at) => { (at === 'last' ? window.wire.held.pop() : window.wire.held.shift())?.deliver(); }, which);
+diff --git a/denovo/apps/web/src/home-words.ts b/denovo/apps/web/src/home-words.ts
+index 63a8c479..f9243111 100644
+--- a/denovo/apps/web/src/home-words.ts
++++ b/denovo/apps/web/src/home-words.ts
+@@ -126,6 +126,7 @@ export function modeRows(view: BusinessesView, terms: readonly DeskTerms[], draf
+   return view.cases.filter((c) => !c.standing.finished).flatMap((c): ModeRow[] => {
+     const row = terms.find((one) => one.id === c.id), about = { id: c.id, name: lineName(c.terms.line), link: pageLink(c.id) };
+     if (!row) return [];
++    if (c.standing.seized) return [{ ...about, saved: row.mode, mode: row.mode, area: null, why: words.delegation.seized }];
+     if (row.follows) return [{ ...about, saved: null, mode: null, area: row.follows, why: fill(words.delegation.area, { area: AREA_NAMES[row.follows], mode: MODE_LABELS[modes[row.follows]] }) }];
+     if (row.mode === null || row.takes.mode !== null) return [{ ...about, saved: row.mode, mode: row.mode, area: null, why: row.takes.mode }];
+     return [{ ...about, saved: row.mode, mode: moves ? staffing : (draft[c.id] ?? row.mode), area: null, why: moves ? words.delegation.following : null }];
+diff --git a/denovo/apps/web/src/screens/businesses/ActiveBusinesses.tsx b/denovo/apps/web/src/screens/businesses/ActiveBusinesses.tsx
+index 6a564438..9bbf07c1 100644
+--- a/denovo/apps/web/src/screens/businesses/ActiveBusinesses.tsx
++++ b/denovo/apps/web/src/screens/businesses/ActiveBusinesses.tsx
+@@ -84,7 +84,8 @@ export interface BusinessRow {
+ export function rowsOf(view: BusinessesView, terms: readonly DeskTerms[], results: readonly LineResult[], now: MonthRef): BusinessRow[] {
+   return view.cases.filter((c) => !c.standing.finished).map((c) => {
+     const next = nextOf(c, view.month), line = c.terms.line, close = c.standing.close;
+-    const result = close !== null && c.standing.host === null ? results.find((one) => one.line === line) : undefined;
++    // From the month it is paid for: Performance and Reports count what setting it up cost, before a month of it at work has closed.
++    const result = (close !== null || c.standing.opened) && c.standing.host === null ? results.find((one) => one.line === line) : undefined;
+     const path = (result?.months ?? []).map((month) => month.net / 100), last = path.at(-1) ?? null, before = path.at(-2) ?? null;
+     return {
+       id: String(c.id), name: lineName(line), owner: businessesUi.owners[ownerOf(view, line)].name, stage: stageOf(c).name,
+diff --git a/denovo/apps/web/src/screens/businesses/BusinessPage.tsx b/denovo/apps/web/src/screens/businesses/BusinessPage.tsx
+index ecd70686..04cffc0e 100644
+--- a/denovo/apps/web/src/screens/businesses/BusinessPage.tsx
++++ b/denovo/apps/web/src/screens/businesses/BusinessPage.tsx
+@@ -207,7 +207,8 @@ function Page({ onWithdrawn, ...props }: Props & { readonly onWithdrawn: NonNull
+         <div className={styles.column}>
+           {business.standing.finished ? <Waits {...props} /> : <Answers {...props} pay={pay} />}
+           {business.standing.finished && !business.standing.seized ? <SendHome business={business} now={props.now} /> : null}
+-          <LastMonth {...props} />
++          {/* The desk of one that is over goes on being closed each month with nothing in it: that is no last month of its own. */}
++          {business.standing.finished ? null : <LastMonth {...props} />}
+           {Orders ? null : <BusinessOrders key={business.id} view={props.view} business={business} pay={pay} />}
+         </div>
+         <div className={styles.column}>
+diff --git a/denovo/apps/web/src/screens/businesses/words.ts b/denovo/apps/web/src/screens/businesses/words.ts
+index 1e01974d..a54a268f 100644
+--- a/denovo/apps/web/src/screens/businesses/words.ts
++++ b/denovo/apps/web/src/screens/businesses/words.ts
+@@ -77,7 +77,8 @@ export const reviewName = (line: string, kind: keyof typeof words.reviews): stri
+ export function nextOf(c: Business, now: number): Dated | null {
+   const { next, refusal } = c.standing;
+   if (refusal && refusal.again > now) return { what: 'It may be proposed again', month: refusal.again };
+-  if (!next) return null;
++  // A company its state winds up has no date of its own any more: its license may run out, and nothing hangs on it.
++  if (!next || c.standing.seized) return null;
+   if (next.what === 'review') return { what: next.review ? reviewName(c.terms.line, next.review) : words.stages.review.name, month: next.month };
+   // What has run out is no date to come: it is told without one.
+   if (next.month <= now && (next.what === 'license' || next.what === 'agreement')) return { what: words.past[next.what], month: null };
+@@ -108,8 +109,8 @@ export const reasonText = (reason: string): string | null => reasonOf(reason)?.s
+ /** The same of a business's last month: an insurer's officers are there before anybody who brings in customers, and an open business that is held is held for what the engine names. */
+ export function lastReason(c: Pick<Business, 'standing' | 'status'>): string | null {
+   const { close, joins } = c.standing, holds = shutBy(c);
+-  // One that is on its way out takes nothing new for that alone, and its page says so.
+-  if (!close || c.status === 'runoff') return null;
++  // One that is on its way out, or in its state's hands, takes nothing new for that alone, and its page says so.
++  if (!close || c.status === 'runoff' || c.standing.seized) return null;
+   const reason = reasonOf(close.reason);
+   if (reason?.about === 'people' && close.people > 0) return NO_TEAM;
+   if (reason?.about === 'people' && joins !== null) return `Its first people start in ${monthOfGame(joins)}.`;
+diff --git a/denovo/apps/web/src/screens/risk/LineRules.tsx b/denovo/apps/web/src/screens/risk/LineRules.tsx
+index 8a6be02e..39aeb206 100644
+--- a/denovo/apps/web/src/screens/risk/LineRules.tsx
++++ b/denovo/apps/web/src/screens/risk/LineRules.tsx
+@@ -145,7 +145,7 @@ export function LineReviews({ cases, rules, now }: { readonly cases: BusinessesV
+               </thead>
+               <tbody>
+                 {licenses.map((one) => {
+-                  const { says, due } = licenseText(one, cases.find((x) => x.id === one.id)?.status === 'runoff', now);
++                  const { says, due } = licenseText(one, cases.some((x) => x.id === one.id && (x.status === 'runoff' || x.standing.seized)), now);
+                   return (
+                     <tr key={`${String(one.id)}.${one.state}.${String(one.until)}`}>
+                       <th scope="row"><Line {...one} /></th>
+diff --git a/denovo/apps/web/src/state/game.ts b/denovo/apps/web/src/state/game.ts
+index fd1e86ca..815369f9 100644
+--- a/denovo/apps/web/src/state/game.ts
++++ b/denovo/apps/web/src/state/game.ts
+@@ -192,17 +192,18 @@ export const useGame = create<GameStore>((set, get) => {
+       }
+     });
+   }
+-  let stopped = false;
++  /** What is said once the engine has stopped, and said again to whatever is asked of it after: nothing else can be done until the page is reloaded. */
++  let stopped: string | null = null;
+   onEngineFailure(() => {
+-    stopped = true;
+     cancelTimer();
+     const committed = get().savedId !== null;
++    stopped = committed
++      ? 'The game engine stopped. Reload the page to reopen your last saved position. The interrupted action was not saved.'
++      : 'The game engine stopped. Reload the page to open an earlier save if available. Unsaved changes may be lost.';
+     set({
+       advancing: false,
+       autosave: committed ? 'saved' : 'failed',
+-      problem: committed
+-        ? 'The game engine stopped. Reload the page to reopen your last saved position. The interrupted action was not saved.'
+-        : 'The game engine stopped. Reload the page to open an earlier save if available. Unsaved changes may be lost.',
++      problem: stopped,
+     });
+   });
+ 
+@@ -276,7 +277,10 @@ export const useGame = create<GameStore>((set, get) => {
+           set({ recap, recapUnread: recap.months > 1, founding: false });
+         } catch (error) {
+           // A terminated worker cannot load a recovery point. Keep the committed slot.
+-          if (stopped) return;
++          if (stopped) {
++            set({ problem: stopped });
++            return;
++          }
+           const said = `The month could not be played. ${reasonOf(error)}`.trim();
+           const restored = await restoreAutosave();
+           if (stopped) return;
+@@ -305,7 +309,7 @@ export const useGame = create<GameStore>((set, get) => {
+           if (!result.ok) set({ problem: `The change was not accepted. ${refusalText(result.issues) ?? 'A value is outside what the bank allows. Check the entries on the screen and apply them again.'}` });
+           return result;
+         } catch (error) {
+-          if (!stopped) set({ problem: `The change could not be made. ${reasonOf(error)}`.trim() });
++          set({ problem: stopped ?? `The change could not be made. ${reasonOf(error)}`.trim() });
+           return { ok: false, issues: [] };
+         } finally {
+           submitting--;
+@@ -325,7 +329,7 @@ export const useGame = create<GameStore>((set, get) => {
+           }
+           return result;
+         } catch (error) {
+-          if (!stopped) set({ problem: `The order could not be withdrawn. ${reasonOf(error)}`.trim() });
++          set({ problem: stopped ?? `The order could not be withdrawn. ${reasonOf(error)}`.trim() });
+           return null;
+         } finally {
+           submitting--;
+@@ -358,7 +362,7 @@ export const useGame = create<GameStore>((set, get) => {
+     dismissFounding: () => set({ founding: false }),
+     dismissRecap: () => set({ recapUnread: false }),
+     dismissProblem: () => set({ problem: null }),
+-    report: (problem) => set({ problem }),
++    report: (problem) => set({ problem: stopped ?? problem }),
+     setPendingDraft: (applyLabel) => set({ pendingDraft: applyLabel }),
+   };
+ });
+diff --git a/denovo/apps/web/test/seized-frame.test.tsx b/denovo/apps/web/test/seized-frame.test.tsx
+index 4b9b4a10..580c6159 100644
+--- a/denovo/apps/web/test/seized-frame.test.tsx
++++ b/denovo/apps/web/test/seized-frame.test.tsx
+@@ -1,4 +1,4 @@
+-import { businessesUi } from '@denovo/config';
++import { businessesUi, homeUi } from '@denovo/config';
+ import type { GameState } from '@denovo/sim';
+ import { renderToStaticMarkup } from 'react-dom/server';
+ import { describe, expect, it, vi } from 'vitest';
+@@ -7,7 +7,8 @@ import { partner, terms } from '../../../packages/sim/bin/insurer';
+ import { marketBench } from '../../../packages/sim/bin/insurer-market';
+ import { Answers, Waits } from '../src/screens/businesses/BusinessPage';
+ import { outcomeTexts, standsOf } from '../src/screens/businesses/restart-words';
+-import { stageOf, type BusinessesView } from '../src/screens/businesses/words';
++import { modeRows } from '../src/home-words';
++import { lastReason, nextOf, stageOf, type BusinessesView } from '../src/screens/businesses/words';
+ 
+ const M = 100_000_000;
+ /** One storm larger than all an insurer has, in the month given: the invented counties have none of their own. */
+@@ -34,6 +35,10 @@ describe('the first panels of an insurer its state takes over, played to its end
+       expect(text).not.toMatch(/pays? .*capital|pay in|start it again|restarted|below what its state|Add capital|may go home/i);
+       expect([standsOf(c), engine.payIn(s, id), c.entity?.distributionCeiling]).toEqual([[], null, 0]);
+       if (!ended) expect(text).toContain(businessesUi.seized.says);
++      // No date of its own is told, no reason beside that one, and nobody is asked who decides on it.
++      expect([nextOf(c, now.period), lastReason(c)]).toEqual([null, null]);
++      const [row] = modeRows({ ...view, cases: [c] }, engine.deskTerms(s), {}, s.settings.modes, 'manual');
++      expect(row?.why).toBe(ended ? undefined : homeUi.delegation.seized);
+     }
+     expect([seen > 1, ended]).toEqual([true, true]);
+   }, 60_000);
+diff --git a/denovo/apps/web/test/storm-games.ts b/denovo/apps/web/test/storm-games.ts
+index b71010b7..36c770c1 100644
+--- a/denovo/apps/web/test/storm-games.ts
++++ b/denovo/apps/web/test/storm-games.ts
+@@ -1,6 +1,8 @@
+ import { bankConfig, regionalModelConfig, type BusinessTerms } from '@denovo/config';
+ import type { Engine, EngineAssets, GameState } from '@denovo/sim';
+ import { companyBench, need } from '../../../packages/sim/bin/company-lines';
++import { partner, terms as insurer } from '../../../packages/sim/bin/insurer';
++import { marketBench } from '../../../packages/sim/bin/insurer-market';
+ import { exposure } from '../../../packages/sim/src/businesses/powers';
+ import { regionalFixture } from '../../../packages/sim/test/regional-fixture';
+ import { loadGameData } from '../src/data/assets';
+@@ -41,3 +43,15 @@ export function stormGame(assets: EngineAssets, seed: string, there: (engine: En
+   }
+   return null;
+ }
++
++/** A holding company whose insurer, on little capital and much written at a discount, is taken over by its state after the storms this seed draws: the game as it stood before that month is played, and the business's number. */
++export function takenOver(assets: EngineAssets): { readonly engine: Engine; readonly game: GameState; readonly id: number } {
++  const b = marketBench(bankConfig, assets as Parameters<typeof marketBench>[1]), s = b.writer({ ...insurer, route: partner }, 0, { premium: 1_200_000_000, price: 'discount' }, { mode: 'manual' }, 'SHORE-18');
++  const { id } = need(s.entityBooks?.insurers?.[0]), seized = () => b.engine.businesses(s).cases.find((one) => one.id === id)?.standing.seized;
++  for (let month = 0; month < 30; month++) {
++    const before = b.engine.load(b.engine.save(s));
++    b.play(s);
++    if (seized()) return { engine: b.engine, game: before, id };
++  }
++  throw new Error('its state never took it over');
++}
+diff --git a/denovo/packages/config/data/ui/home.json b/denovo/packages/config/data/ui/home.json
+index 07623e00..bc738608 100644
+--- a/denovo/packages/config/data/ui/home.json
++++ b/denovo/packages/config/data/ui/home.json
+@@ -127,6 +127,7 @@
+   "delegation": {
+     "title": "Each business, under staffing",
+     "says": "A business has a mode of its own beside that of staffing. When staffing changes hands it follows, and may then be set by itself again. A few follow another area instead, which stands beside them.",
++    "seized": "Its state has taken it over, and nobody here decides on it any more.",
+     "following": "Staffing is to change hands, and this business follows it. Set it by itself after that is in force.",
+     "none": "The bank has no business yet. Each one you open stands here with its own mode.",
+     "area": "{area} decides on it: {mode}.",
+diff --git a/denovo/packages/config/data/ui/risk-lines.json b/denovo/packages/config/data/ui/risk-lines.json
+index 39ef8dc8..c6c4dd7c 100644
+--- a/denovo/packages/config/data/ui/risk-lines.json
++++ b/denovo/packages/config/data/ui/risk-lines.json
+@@ -101,7 +101,7 @@
+     "refused": "Refused, {month}",
+     "ended": "Ended with the proposal, unanswered",
+     "purchase": "Granted, {month}: no purchase is completed in this game",
+-    "unfiled": "To be filed as the month is played",
++    "unfiled": "Filed as the month is played, where it needs a review",
+     "renewal": "A new license"
+   },
+   "licenses": {
+diff --git a/denovo/packages/config/src/home-ui.ts b/denovo/packages/config/src/home-ui.ts
+index 369700d7..7cd780f5 100644
+--- a/denovo/packages/config/src/home-ui.ts
++++ b/denovo/packages/config/src/home-ui.ts
+@@ -22,7 +22,7 @@ export const homeUiSchema = versioned(1, {
+     status: z.record(z.string(), sentence).refine((all) => all.other, 'It must have a word for the rest'), rating: keyed('request', 'withdraw', 'fee'), support: holding('amount', 'month'),
+   }),
+   /** Each business under Staffing, with a mode of its own (the owner's answer 5). */
+-  delegation: keyed('title', 'says', 'following', 'none', 'area', 'all', 'kind', 'left', 'asking'),
++  delegation: keyed('title', 'says', 'seized', 'following', 'none', 'area', 'all', 'kind', 'left', 'asking'),
+ });
+ export type HomeUi = z.infer<typeof homeUiSchema>;
+ export const homeUi: HomeUi = parseConfig('ui/home.json', homeUiSchema, raw);

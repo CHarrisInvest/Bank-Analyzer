@@ -1,0 +1,2 @@
+# G1: Reports
+Read safe/papers/common.md and the handoffs first. Row G1.1; STATUS item 57 (returns); inventory part G1. Each company's own statements (`engine.entityStatements`), month, quarter, year to date, twelve months; the returns grid with the amortization of funds, adding up to income tax by a test; line results and the lines' schedules; CSV of each. Quarterly and annual documents stay in Phase 11.
