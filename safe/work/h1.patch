@@ -634,6 +634,26 @@ index 00000000..57d9192e
 +export const waiting = (page: Page, call: string) => page.evaluate((name) => window.wire.held.filter((one) => one.call === name).length, call);
 +/** Lets through the answer that came last of those that wait, or the one that came first. */
 +export const letThrough = (page: Page, which: 'last' | 'first') => page.evaluate((at) => { (at === 'last' ? window.wire.held.pop() : window.wire.held.shift())?.deliver(); }, which);
+diff --git a/denovo/apps/web/h1-over2.mts b/denovo/apps/web/h1-over2.mts
+new file mode 100644
+index 00000000..70c3fc6f
+--- /dev/null
++++ b/denovo/apps/web/h1-over2.mts
+@@ -0,0 +1,14 @@
++import { forecastView } from '@denovo/sim';
++import { BUSINESS_GAMES, marketAssets } from './test/business-games';
++async function main() {
++  const assets = await marketAssets(true);
++  const { engine, game: s } = BUSINESS_GAMES.served(assets);
++  const show = (label: string, e: typeof engine, g: typeof s, months: number) => { const c = e.businesses(g).cases.find((x) => x.terms.line === 'treasury'); console.log(label, 'month', g.meta.monthIndex, c?.status, 'finished', c?.standing.finished, JSON.stringify(forecastView(e.catalog, e.calendar, g, e.forecast(g, { months })).lines.turns.filter((t) => t.line === 'treasury'))); };
++  show('at work:', engine, s, 24);
++  // One told to close now, that the game then has over within the forecast.
++  const { engine: e, game: g } = BUSINESS_GAMES.served(assets), id = g.businesses.cases.find((x) => x.terms.line === 'treasury')!.id;
++  e.submitDecisions(g, { business: { id, month: g.meta.monthIndex, action: 'runoff' } }); e.advanceMonth(g);
++  show('closing:', e, g, 60);
++  for (let k = 0; k < 60; k++) { e.advanceMonth(g); if (e.businesses(g).cases.find((x) => x.id === id)?.standing.finished) { console.log('in the game it is over after month', g.meta.monthIndex - 1); break; } }
++}
++void main();
 diff --git a/denovo/apps/web/src/home-words.ts b/denovo/apps/web/src/home-words.ts
 index 63a8c479..f9243111 100644
 --- a/denovo/apps/web/src/home-words.ts
