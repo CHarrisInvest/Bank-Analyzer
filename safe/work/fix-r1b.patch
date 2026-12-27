@@ -1,0 +1,501 @@
+diff --git a/denovo/apps/web/src/business-words.ts b/denovo/apps/web/src/business-words.ts
+index b8ae3d33..c6a9cdcf 100644
+--- a/denovo/apps/web/src/business-words.ts
++++ b/denovo/apps/web/src/business-words.ts
+@@ -74,11 +74,22 @@ function left(text: string | undefined): string {
+ /** How a desk stands as its month opens: free, held by your bounds, or stopped. */
+ const standing = (text: string): string => (text === 'Inside the player’s bounds' ? 'It works inside your bounds.' : text === 'Staff and policy' || text === 'Team and utilization' ? 'As its people and your policy allow.' : text === 'Open exposure' ? 'Held down while a swap stands open on one side.' : text === 'Prior risk review' ? 'Held down after its last issue lost ground.' : why(text));
+ 
++/** How a desk stands that takes nothing new, whatever its terms and its people would leave room for. */
++const ENDS = new Set(['suspended', 'runoff']);
++/** What became of a processor's client banks in a month: what each sum was paid for is said with it. */
++const clientBanks = (text: string): string =>
++  ended(plain(text
++    .replace(/(was given notice as the business closes) (\d+) cents/g, '$1, and its deposit of $2 cents went back')
++    .replace(/(gave notice in the downturn) (\d+) cents/g, '$1 and has left, owing $2 cents for the months it had signed for')
++    .replace(/(conversion slipped a month) (\d+) cents/g, '$1, at a cost of $2 cents')
++    .replace(/failed, bills lost(?! \d)/g, 'failed')));
++
+ const RULES: readonly Rule[] = [
+   // Every business: its filing, its opening, its money (lifecycle.ts, settle.ts, agency-license.ts).
+   [/^filed (.*)$/, null, (kinds) => `Its papers are filed. It waits for ${kinds.split(', ').map((kind) => lower(words.reviews[kind as keyof typeof words.reviews] ?? kind)).join(', and for ')}.`],
+   [/^(\w+) (granted|refused)$/, null, (kind, answer) => `${words.reviews[kind as keyof typeof words.reviews] ?? 'Its review'}: ${answer}.`],
+-  [/^suspended\. (.*)$/, null, (bars) => `It is stopped and takes nothing new. ${barsText(bars)}`],
++  // What a stopped dealer or corporation signed and left is told by its own rule further down.
++  [/^suspended\. (?!Signed )(.*)$/, null, (bars) => `It is stopped and takes nothing new. ${barsText(bars)}`],
+   [/^sale proposed at (\d+) cents, no buyer\. .*$/, null, (cents) => `It was offered for ${money(cents)}. Nobody bought it, and it goes on as before.`],
+   [/^Provider (.*) terminated networking at the asset review\. .*$/, null, (name) => `${name} has ended the agreement: too little business came. It winds down.`],
+   [/^(Title insurer|Closing manager|Lead insurer|Named officers) declined the agreement$/, null, (who) => `The ${lower(who)} declined the agreement. The business does not open.`],
+@@ -89,6 +100,8 @@ const RULES: readonly Rule[] = [
+   }],
+   [/^replacement license filed, review due (\d+)$/, null, (month) => `A new license is filed for. The answer is due in ${monthOfGame(Number(month))}.`],
+   // Service desks (clearing.ts, treasury.ts, cards.ts, merchant.ts, baas.ts).
++  // One that is stopped, winds down or has nobody free for more aims at nothing this month, whatever its terms say.
++  [/^([A-Za-z_]+) (service backlog|cash short|intake stopped) → \d+ producers, \w+, intake room 0\.00$/, (line) => line, (_, cause) => ({ 'service backlog': 'It takes nobody new: work waiting comes first.', 'cash short': 'It takes nobody new: it is short of cash.' }[cause] ?? 'It takes nothing new.')],
+   [/^([A-Za-z_]+) (service backlog|cash short|intake stopped|controls pending|hiring|staff and utilization limits) → (\d+) producers, (\w+), intake room ([\d.]+)$/, (line) => line, (_, cause, people, price, room) =>
+     `Room for ${many(room, 'new customer')}. It aims at ${many(people, 'person', 'people')} to bring in business, at the ${priced(price)} price. ${{ 'service backlog': 'Work waiting comes first.', 'cash short': 'It is short of cash.', 'intake stopped': 'It takes nothing new.', 'controls pending': 'The bank’s systems or controls are not ready for it.', hiring: 'It is hiring.' }[cause] ?? 'Its people and your limits set the room.'}`],
+   [/^([A-Za-z_]+) queue ([\d.]+), refused ([\d.]+)( — cash short)?$/, (line) => line, (_, queue, refused, short) => `${many(queue, 'customer')} waiting to be served, ${count(refused)} turned away.${short ? ' It is short of cash.' : ''}`],
+@@ -131,16 +144,16 @@ const RULES: readonly Rule[] = [
+   [/^Released \/ (.*)$/, null, (reason) => `The servicing went with the loans sold. ${why(reason)}`],
+   [/^Servicing #\d+ added (\d+), transferred (\d+), advances (\d+), impairment (-?\d+), unpaid (\d+) cents(?:, opening trust principal (\d+), advances (\d+) cents)?( \/ duties discharged)?$/, 'servicing', (added, moved, advances, impaired, unpaid, trust, owed, done) =>
+     `${tally([[added, sum('of loans added')], [moved, sum('handed over')], [advances, sum('advanced for borrowers')], [String(Math.max(0, Number(impaired))), sum('written off its rights')], [String(Math.max(0, -Number(impaired))), sum('of earlier write-downs of its rights come back')], [unpaid, sum('of its bills unpaid')]])}${Number(trust) ? ` It opened the month with ${money(trust)} of borrowers’ payments in its care${Number(owed) ? ` and ${money(owed)} advanced` : ''}.` : ''}${done ? ' It has served its last loan and is closed.' : ''}`],
+-  [/^(.*?) (\d+) prior files (\d+) slots ([\d.]+) sale share ([\d.]+) fee( transfer requested| )?$/, 'sba', (state, files, slots, sold, fee, transfer) => `${{ PLP: 'The bank approves loans on the agency’s behalf.', 'standard review': 'The agency reviews each loan.', 'SBA lender approval required': 'It needs the agency’s approval as a lender.' }[state] ?? why(state)} Room for ${many(slots, 'loan')} this month, after ${count(files)} in the past. ${Number(sold) ? `${percent(sold)} of the guaranteed part is sold, for a servicing fee of ${formatPercent(Number(fee))}.` : 'None is sold.'}${transfer?.trim() ? ' Its servicing is to be handed over.' : ''}`],
++  [/^(.*?) (\d+) prior files (\d+) slots ([\d.]+) sale share ([\d.]+) fee( transfer requested| )?$/, 'sba', (state, files, slots, sold, fee, transfer) => ENDS.has(state) ? `${why(state)}${transfer?.trim() ? ' Its servicing is to be handed over.' : ''}` : `${{ PLP: 'The bank approves loans on the agency’s behalf.', 'standard review': 'The agency reviews each loan.', 'SBA lender approval required': 'It needs the agency’s approval as a lender.' }[state] ?? why(state)} Room for ${many(slots, 'loan')} this month, after ${count(files)} in the past. ${Number(sold) ? `${percent(sold)} of the guaranteed part is sold, for a servicing fee of ${formatPercent(Number(fee))}.` : 'None is sold.'}${transfer?.trim() ? ' Its servicing is to be handed over.' : ''}`],
+   [/^SBA servicing transfer refused for (claim|arrears|repaid)$/, 'sba', (reason) => `Its servicing was not handed over: ${{ claim: 'a claim on the guarantee is open', arrears: 'some loans are behind', repaid: 'no loans are left' }[reason] ?? ''}.`],
+   [/^SBA cents sold (\d+), remitted (\d+), claim (\d+), transferred (\d+)$/, 'sba', (sold, remitted, claim, moved) => tally([[sold, sum('of guaranteed parts sold')], [remitted, sum('passed on to their buyers')], [claim, sum('claimed from the agency')], [moved, sum('of servicing handed over')]])],
+   [/^Equipment \d+ (.*?) ?(\d+) slots (.*)$/, 'equipment', (_, slots, successor) => `Room for ${many(slots, 'new lease')} this month.${successor ? ` ${successor} serves those it has.` : ''}`],
+   [/^Equipment \d+ (runoff|suspended|Hiring|Capital or run|Vendor withdrawn|Prior losses|Capacity|Liquidity|Product closed|Interrupted|\w[\w ]*?) ?((?<=(?:runoff|suspended) ).*)?$/, 'equipment', (reason, successor) => `No new leases this month. ${why(reason)}${successor ? ` ${successor} serves those it has.` : ''}`],
+   // Swaps, securitization and loans led (swaps.ts, securitization.ts, syndications.ts).
+-  [/^(.*) capacity (\d+) cents, review (true|false)$/, null, (cause, cents, review) => `Room for ${money(cents)} of new swaps. ${standing(cause)}${review === 'true' ? ' An outside reviewer checks it.' : ''}`],
++  [/^(.*) capacity (\d+) cents, review (true|false)$/, null, (cause, cents, review) => (ENDS.has(cause) ? standing(cause) : `Room for ${money(cents)} of new swaps. ${standing(cause)}${review === 'true' ? ' An outside reviewer checks it.' : ''}`)],
+   [/^Swap exceptions (.*?) ?margin short (\d+) unpaid (\d+) loss (\d+)$/, 'customerSwaps', (reasons, short, unpaid, loss) => `${tally([[short, sum('of collateral it could not post')], [unpaid, sum('of payments not met')], [loss, sum('lost')]], '')}${reasons ? ` Refused: ${lower([...new Set(entries(reasons, words.reasons.map((entry) => entry.code)).map(why))].join(' '))}` : ''}`.trim()],
+   [/^Signed (\d+) cents\. Trading result (-?\d+) cents\.$/, 'customerSwaps', (notional, result) => `Swaps on ${money(notional)} signed. The month’s result on them is ${money(result)}.`],
+-  [/^(Signed issue\. )?(.*) capacity (\d+) cents$/, 'securitization', (issue, cause, cents) => `${issue ? 'An issue is signed. ' : ''}Room to sell ${money(cents)} of loans. ${standing(cause)}`],
++  [/^(Signed issue\. )?(.*) capacity (\d+) cents$/, 'securitization', (issue, cause, cents) => `${issue ? 'An issue is signed. ' : ''}${ENDS.has(cause) ? '' : `Room to sell ${money(cents)} of loans. `}${standing(cause)}`],
+   [/^Trust (\d+) discharged after final remittance\.$/, 'securitization', (month) => `The issue of ${monthOfGame(Number(month))} has paid its last and is closed.`],
+   [/^Trust (\d+) grade (\w+), senior loss (\d+) cents\.$/, 'securitization', (month, grade, loss) => `The issue of ${monthOfGame(Number(month))} is now rated ${grade}. ${Number(loss) ? `Its safest notes lost ${money(loss)}.` : 'Its safest notes lost nothing.'}`],
+   [/^Closed (sale|secured funding) for (\d+) cents\.$/, 'securitization', (kind, cents) => (kind === 'sale' ? `Loans sold to a trust for ${money(cents)}.` : `${money(cents)} borrowed on loans that stay on the bank’s books.`)],
+@@ -174,6 +187,7 @@ const RULES: readonly Rule[] = [
+   [/^License in (\w+) (?:granted, to month (\d+)|(refused))$/, null, (state, until, refused) => (refused ? `The license in ${state} was refused.` : `The license in ${state} is granted. It runs to ${monthOfGame(Number(until))}.`)],
+   [/^Platform step ordered(, platform nearly spoken for)?\. (?:People (.*?) → (.*?), (.*))?$/, 'processing', (nearly, had, now, cause) => `A larger platform is ordered${nearly ? ': the one it has is nearly full' : ''}.${now ? people(had ?? '', now, cause ?? '') : ''}`],
+   [/^People (.*?) → (.*?), (.*)$/, 'processing', (had, now, cause) => people(had, now, cause).trim()],
++  [/^(Client bank \d+ .*)$/, 'processing', clientBanks],
+   [/^Bills unpaid (\d+) cents, owed to the bank (\d+)(?:, taken back by the bank (\d+) neither paid nor covered)?\. No new clients, .*$/, 'processing', (unpaid, owed, taken) => `${tally([[unpaid, sum('of bills unpaid')], [owed, sum('owed to the bank')], [taken ?? '0', sum('taken back by the bank, neither paid nor covered')]])} It takes no new clients and no more of the bank’s people until it can pay.`],
+ ];
+ // Last, since any plain word fits it: a processor's month as it opens, or a desk's reason alone.
+diff --git a/denovo/apps/web/src/engine/corporate.ts b/denovo/apps/web/src/engine/corporate.ts
+index 68808202..4b706b63 100644
+--- a/denovo/apps/web/src/engine/corporate.ts
++++ b/denovo/apps/web/src/engine/corporate.ts
+@@ -1,6 +1,42 @@
+ import type { DecisionPatch, Engine, Forecast, GameState } from '@denovo/sim';
+ import { impactBetween } from '@denovo/sim';
+ 
++type Minute = GameState['governance']['minutes'][number];
++/** What the board was asked about a business. Every such order goes to it under one kind, and its papers say which it was. */
++export interface AskedOfBoard {
++  readonly order: 'launch' | 'buy' | 'renew' | 'restart' | 'convert' | 'raise' | 'relicense' | 'capitalize' | 'commit' | 'advance' | 'distribute';
++  readonly line: string;
++  /** Cents, where the order moves money. */
++  readonly amount: number | null;
++  /** The board agreed, and nothing came of it as the month was played: nobody took it back. */
++  readonly blocked: boolean;
++}
++interface Papers {
++  readonly id: number;
++  readonly entityOrder?: { readonly action: 'capitalize' | 'commit' | 'advance' | 'distribute'; readonly amount: number };
++  readonly relicense?: object;
++  readonly terms?: { readonly line: string; readonly route: { readonly mode: string }; readonly merchant?: { readonly upgradeFrom?: number } };
++}
++/** Read from the minute's own papers and from where the business stood that month; null for what is about none. */
++export function askedOfBoard({ businesses: { cases, events } }: Pick<GameState, 'businesses'>, { month, proposal, withdrawn }: Pick<Minute, 'month' | 'proposal' | 'withdrawn'>): AskedOfBoard | null {
++  if (!['business', 'fhcActivity', 'acquisition'].includes(proposal.kind)) return null;
++  const { id, entityOrder, relicense, terms } = JSON.parse(proposal.terms) as Papers, mine = cases.find((b) => b.id === id), line = terms?.line ?? mine?.terms.line;
++  if (line === undefined) return null;
++  if (entityOrder) return { order: entityOrder.action, line, amount: entityOrder.amount, blocked: withdrawn };
++  const told = (order: AskedOfBoard['order'], of = line, blocked = withdrawn): AskedOfBoard => ({ order, line: of, amount: null, blocked });
++  if (relicense) return told('relicense');
++  // A proposal the board refused leaves no business behind it, and its number goes to the next.
++  if (mine && month > mine.signed) {
++    if (mine.effective !== null && mine.effective < month) return told('restart');
++    return told('renew', line, false);
++  }
++  const own = month === mine?.signed ? mine : undefined, before = withdrawn && events.some((e) => e.id === id && e.month === month && e.message.endsWith(' filing blocked'));
++  if (terms?.merchant?.upgradeFrom !== undefined) return told('raise', line, before);
++  const handed = own ? cases.find((b) => b.id === own.converts) : terms?.route.mode === 'partner' ? cases.find((b) => b.terms.line === line && b.effective !== null && b.effective < month && b.terms.route.mode !== 'partner' && !events.some((e) => e.id === b.id && e.month < month && /runoff/i.test(e.message))) : undefined;
++  if (handed) return told('convert', handed.terms.line, before);
++  return told(terms?.route.mode === 'buy' ? 'buy' : 'launch', line, before);
++}
++
+ // Transfer just the relevant close and event trail, never the forecast game.
+ export function review(engine: Engine, state: GameState, patch: DecisionPatch, note?: Uint8Array) {
+   const draft = note ? engine.loadForecast(note) : structuredClone(state);
+@@ -110,6 +146,7 @@ export function briefing(s: GameState) {
+         reason: x.reason,
+         accepted: x.accepted,
+         withdrawn: x.withdrawn,
++        about: askedOfBoard(s, x),
+       })),
+     commonOutcomes: s.common.orders
+       .filter((o) => o.closed !== null && o.closed >= m - 1)
+diff --git a/denovo/apps/web/src/home-words.ts b/denovo/apps/web/src/home-words.ts
+index edcd063b..64913c83 100644
+--- a/denovo/apps/web/src/home-words.ts
++++ b/denovo/apps/web/src/home-words.ts
+@@ -80,13 +80,30 @@ export function alertLines(alerts: readonly Alert[], view: BusinessesView | null
+ /* ---- the board, the stock and the debt ---- */
+ 
+ type Briefing = ReturnType<EngineApi['briefing']>;
+-/** What the board made of a proposal, in a sentence or two. */
+-export function minuteText({ kind, decision, reason, accepted, withdrawn }: Pick<Briefing['decisions'][number], 'kind' | 'decision' | 'reason' | 'accepted' | 'withdrawn'>): string {
+-  const { board } = words, what = board.what[kind], known = board.reasons.find((one) => one.code === reason);
+-  if (withdrawn) return fill(board.withdrawn, { what });
++type Decision = Briefing['decisions'][number];
++type Minute = Pick<Decision, 'kind' | 'decision' | 'reason' | 'accepted' | 'withdrawn'> & { readonly about?: readonly NonNullable<Decision['about']>[] };
++const listed = (names: readonly string[]): string => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1) ?? ''}`);
++/** What was asked of the board for a business or several, by name; what is about none has the word for its kind. */
++function askedText({ kind, about = [] }: Pick<Minute, 'kind' | 'about'>): string {
++  const [first] = about, names = [...new Set(about.map(({ line }) => lineName(line)))], sum = about.reduce((all, { amount }) => all + (amount ?? 0), 0);
++  return first ? fill(words.board.orders[first.order][names.length > 1 ? 'more' : 'one'], { names: listed(names), amount: formatMoneyFull(sum / 100, { cents: sum % 100 !== 0 }) }) : words.board.what[kind];
++}
++/** What the board made of a proposal, in a sentence or two. `about`: the businesses it was for, where it was for any. */
++export function minuteText({ kind, decision, reason, accepted, withdrawn, about = [] }: Minute): string {
++  const { board } = words, what = askedText({ kind, about }), known = board.reasons.find((one) => one.code === reason);
++  if (withdrawn) return fill(about.some((one) => one.blocked) ? board.blocked : board.withdrawn, { what });
+   const says = fill(accepted ? board.agreed : decision === 'counter' ? board.counter : decision === 'refused' ? board.refused : board.lost, { what });
+   return [says, known ? known.says : ended(capital(plain(reason)))].filter(Boolean).join(' ');
+ }
++/** The month's minutes, each kind of proposal answered alike told once, with all the businesses it was for: the orders for the group's money are signed together. */
++export function minutesOf(decisions: readonly Decision[]): (Minute & Pick<Decision, 'month'>)[] {
++  const said = new Map<string, Decision[]>();
++  for (const one of decisions) {
++    const { about, kind, month, decision, reason, accepted, withdrawn } = one, key = JSON.stringify([about ? [about.order, about.blocked] : kind, month, decision, reason, accepted, withdrawn]);
++    said.set(key, [...(said.get(key) ?? []), one]);
++  }
++  return [...said.values()].flatMap((all) => (all[0] ? [{ ...all[0], about: all.flatMap(({ about }) => about ?? []) }] : []));
++}
+ const money = (cents: number | null | undefined): string => formatMoneyFull((cents ?? 0) / 100);
+ const companyOf = (entity: number | string | null | undefined): string => (entity === 2 || entity === 'Parent' ? 'holding company' : 'bank');
+ const statusText = (status: string): string => words.company.status[status] ?? (words.company.status.other as string);
+@@ -105,7 +122,7 @@ export function companyLines(v: Briefing, now: MonthRef): CompanyLine[] {
+   return [
+     ...v.mandates.map((x) => text(x.action === 'policy' ? fill(company.dividend, { entity: capital(companyOf(x.entity)), mode: capital(x.mode), kind: capital(keyText(x.policy.kind)), most: money(x.limit) }) : fill(company.special, { entity: capital(companyOf(x.entity)) }))),
+     ...v.events.map((x) => text(`${fill(company.event, { month: at(x.month), amount: money(x.amount), entity: companyOf(x.entity), status: statusText(x.status) })}${because(x.reason)}`)),
+-    ...v.decisions.map((x) => text(`${at(x.month)}: ${lowered(minuteText(x))}`)),
++    ...minutesOf(v.decisions).map((x) => text(`${at(x.month)}: ${lowered(minuteText(x))}`)),
+     ...v.ratings.map((x) => text(fill(company.rating[x.action], { month: at(x.month), entity: companyOf(x.issuer), amount: money(x.cents) }))),
+     ...v.commonOutcomes.map((x) => text(`${fill(company.order, { month: at(x.month), what: `the order of shares (${keyText(x.action)})`, status: statusText(x.status) })}${because(x.reason)}${x.net === undefined ? '' : ` ${fill(company.net, { net: money(x.net) })}`}`, CAPITAL)),
+     ...v.financeOutcomes.map((x) => text(`${fill(company.order, { month: at(x.month), what: `the ${companyOf(x.entity)}’s order of debt (${keyText(x.action)})`, status: statusText(x.status) })}${because(x.reason)}`, DEBT)),
+diff --git a/denovo/apps/web/test/board-words.test.ts b/denovo/apps/web/test/board-words.test.ts
+new file mode 100644
+index 00000000..624e20a7
+--- /dev/null
++++ b/denovo/apps/web/test/board-words.test.ts
+@@ -0,0 +1,104 @@
++import { bankConfig, homeUi } from '@denovo/config';
++import type { AgencyView, GameState } from '@denovo/sim';
++import { beforeAll, describe, expect, it } from 'vitest';
++import { companyBench, lineOf } from '../../../packages/sim/bin/company-lines';
++import { exposure } from '../../../packages/sim/src/businesses/powers';
++import { briefing } from '../src/engine/corporate';
++import { companyLines, minutesOf, minuteText } from '../src/home-words';
++import { BUSINESS_GAMES, marketAssets, WITH_CLIENTS, type BusinessGame, type Played } from './business-games';
++
++/** What the board was asked of the businesses, as Home and the changes of the month tell it (Stage 35, correction 1 of parts F to H): every order goes to it under one kind, and is told as what it was. */
++const need = <T,>(value: T | null | undefined): T => { if (value === null || value === undefined) throw new Error('missing'); return value; };
++const nowOf = (s: GameState) => ({ year: 2026 + Math.floor((6 + s.meta.monthIndex) / 12), monthOfYear: ((6 + s.meta.monthIndex) % 12) + 1, period: s.meta.monthIndex });
++const said = (s: GameState) => companyLines(briefing(s) as never, nowOf(s)).map((line) => line.says).filter((says) => /the board|you took back/i.test(says)).map((says) => says.replace(/^\w+ \d{4}: /, ''));
++const readable = (text: string) => expect(text).not.toMatch(/[→_{}#·]|undefined|NaN|\bnull\b|\bcents\b|\b[a-z]+[A-Z]\w*|\d{6,}|\.\.| {2}| \.|:\s*\./);
++
++describe('what the board was asked of a business', () => {
++  const b = companyBench(bankConfig);
++  let formed: Uint8Array, ids: number[] = [];
++  const open = () => b.engine.load(formed);
++  beforeAll(() => {
++    const s = b.opening();
++    ids = b.authorize(s, lineOf('swapOffice'), lineOf('settlement'), lineOf('ria'));
++    b.play(s, 2);
++    formed = b.engine.save(s);
++  }, 60_000);
++  it('tells money for several of them once, by name and in all, and each other order for what it is', () => {
++    const s = open(), [swaps = 0, closings = 0, adviser = 0] = ids;
++    expect(said(s)).toEqual([]);
++    b.sign(s, b.batch(s, [swaps, 'capitalize', 100_000_000], [closings, 'capitalize', 60_000_000], [adviser, 'capitalize', 200_000_050]));
++    const capital = 'the board agreed to $3,600,000.50 of capital in all for Swap company of the bank, Settlement company and Registered adviser of the holding company.';
++    expect(said(s)).toEqual([capital]);
++    b.play(s);
++    expect(said(s)).toEqual([capital]);
++    b.sign(s, b.batch(s, [closings, 'commit', exposure(b.caseOf(s, closings).terms.route)], [adviser, 'commit', exposure(b.caseOf(s, adviser).terms.route)]));
++    expect(said(s).at(-1)).toMatch(/^the board agreed to setting up Settlement company and Registered adviser of the holding company for \$[\d,]+ in all\.$/);
++    b.play(s, 2);
++    b.sign(s, b.batch(s, [closings, 'advance', 1_000_000]));
++    expect(said(s)).toEqual(['the board agreed to a loan of $10,000 from the bank to Settlement company.']);
++    b.play(s, 2);
++    b.sign(s, b.act(s, 'runoff', closings));
++    b.sign(s, b.launch(s, lineOf('cdcCompany').terms));
++    // Closing is nobody's to agree to. What is started is named.
++    expect(said(s)).toEqual(['the board agreed to Community development corporation of the holding company as a new line of business.']);
++    b.play(s);
++    b.wind(s, closings);
++    b.sign(s, b.batch(s, [closings, 'distribute', need(b.entity(s, closings)).distributionCeiling]));
++    expect(said(s)).toHaveLength(1);
++    expect(said(s)[0]).toMatch(/^the board agreed to sending \$[\d,.]+ home from Settlement company\.$/);
++  }, 60_000);
++  it('tells what it refused, and what came to nothing after it had agreed, by the same words', () => {
++    const s = open(), [swaps = 0] = ids, { sentiment } = s.governance;
++    s.governance = { ...s.governance, sentiment: 0 };
++    for (let k = 0; k < 2; k++) expect(b.engine.submitDecisions(s, b.launch(s, lineOf('cdcCompany').terms)).ok).toBe(false);
++    // Asked twice and refused twice, it is one thing told once.
++    expect(said(s)).toEqual(['the board refused Community development corporation of the holding company as a new line of business. It wants more capital, more cash or better results first.']);
++    s.governance = { ...s.governance, sentiment };
++    b.sign(s, b.batch(s, [swaps, 'capitalize', 100_000_000]));
++    // A sum the month's settlement did not let go leaves its minute struck out (`settle.ts`): nobody took it back.
++    need(s.governance.minutes.at(-1)).withdrawn = true;
++    expect(said(s).at(-1)).toBe('the board agreed to $1,000,000 of capital for Swap company of the bank. Nothing came of it as the month was played.');
++  });
++  it('tells a proposal the player withdrew as withdrawn', () => {
++    const s = b.opening();
++    b.sign(s, b.launch(s, lineOf('swapOffice').terms));
++    b.play(s);
++    b.sign(s, b.act(s, 'cancel', need(s.businesses.cases[0]).id));
++    b.play(s);
++    expect(b.caseOf(s, 1).status).toBe('cancelled');
++    // Of the month it was signed in, two months ago: read as it stood then.
++    const { minutes } = s.governance, all = briefing({ ...s, meta: { ...s.meta, monthIndex: 1 } } as GameState).decisions;
++    expect(minutes.some((one) => one.withdrawn)).toBe(true);
++    expect(minutesOf(all as never).map((one) => minuteText(one)).filter((says) => says.startsWith('You'))).toEqual(['You took back Swap company of the bank as a new line of business, to which the board had agreed.']);
++    // The same asked twice in a month and answered alike is told once, of what is about no business as well.
++    const raised = need(all.find((one) => one.kind === 'raise'));
++    expect(minutesOf([raised, raised] as never)).toHaveLength(1);
++  });
++  const games = new Map<string, Played>();
++  beforeAll(async () => { for (const clients of [true, false]) { const assets = await marketAssets(clients); for (const name of ['proposing', 'handingOver', 'restarting', 'expired', 'licensed'] as const) if (WITH_CLIENTS.has(name) === clients) games.set(name, BUSINESS_GAMES[name](assets)); } }, 115_000);
++  const game = (name: BusinessGame) => { const { engine, game } = need(games.get(name)); return { engine, s: engine.load(engine.save(game)) }; };
++  it.each([
++    ['proposing', 'the board agreed to Community development desk and Municipal dealer in the bank as new lines of business.'],
++    ['handingOver', 'the board agreed to handing Municipal dealer in the bank to an outside company.'],
++    ['restarting', 'the board agreed to starting Settlement company again.'],
++  ] as const)('names the order of the month: %s', (name, says) => expect(said(game(name).s)).toContain(says));
++  it('tells a handover the board refused as a handover, though it left no proposal behind it', () => {
++    const { engine, s } = game('handingOver'), order = need(engine.signedOrders(s)[0]);
++    expect(engine.withdraw(s, { key: order.key, action: order.action, id: order.id })).toMatchObject({ ok: true });
++    s.governance = { ...s.governance, sentiment: 0 };
++    expect(engine.submitDecisions(s, order.patch).ok).toBe(false);
++    expect(said(s)).toEqual(['the board refused handing Municipal dealer in the bank to an outside company. It wants more capital, more cash or better results first.']);
++  });
++  it('tells an approval renewed, and a license filed again', () => {
++    const lapsed = game('expired'), late = need(lapsed.s.businesses.cases.at(-1)).id;
++    expect(lapsed.engine.submitDecisions(lapsed.s, { business: { action: 'renew', id: late, month: lapsed.s.meta.monthIndex } })).toMatchObject({ ok: true });
++    expect(said(lapsed.s)).toEqual(['the board agreed to another approval for Syndications.']);
++    const { engine, s } = game('licensed'), { license: { evidence } } = engine.familyView(s, 1) as AgencyView;
++    expect(engine.submitDecisions(s, { business: { action: 'relicense', id: 1, month: s.meta.monthIndex, evidence: evidence as never } })).toMatchObject({ ok: true });
++    expect(said(s)).toEqual(['the board agreed to filing for a new license for Full insurance agency.']);
++  });
++  it('has words for one and for several of every order, with every sum in it', () => {
++    for (const [order, words] of Object.entries(homeUi.board.orders)) for (const text of Object.values(words)) expect([order, text.includes('{amount}')]).toEqual([order, ['capitalize', 'commit', 'advance', 'distribute'].includes(order)]);
++    for (const [, { game: s }] of games) for (const minute of minutesOf(briefing(s).decisions as never)) readable(minuteText(minute));
++  });
++});
+diff --git a/denovo/apps/web/test/family-news.test.ts b/denovo/apps/web/test/family-news.test.ts
+index 64d82f75..f2e9e0a0 100644
+--- a/denovo/apps/web/test/family-news.test.ts
++++ b/denovo/apps/web/test/family-news.test.ts
+@@ -5,6 +5,7 @@ import { waitingOf } from '../src/home-words';
+ import { changeLine } from '../src/labels';
+ import { levelName, nameOf } from '../src/names';
+ import { BUSINESS_GAMES, marketAssets, WITH_CLIENTS, type BusinessGame } from './business-games';
++import { faultOf } from './news-faults';
+ 
+ /**
+  * What every family writes as it is played, and not only the examples of `business-sentences.ts` (Stage 35, G2): each game at work,
+@@ -13,15 +14,19 @@ import { BUSINESS_GAMES, marketAssets, WITH_CLIENTS, type BusinessGame } from '.
+  */
+ const assets = new Map<boolean, EngineAssets>();
+ beforeAll(async () => { for (const clients of [true, false]) assets.set(clients, await marketAssets(clients)); }, 60_000);
+-const LEFT = /[→_{}#]|undefined|NaN|\bnull\b|\bcents\b|\b[a-z]+[A-Z]\w*|\d{6,}/, SHORT = /\b(?:NDFI|ABL|SBA|PLP)\b/;
++const SHORT = /\b(?:NDFI|ABL|SBA|PLP)\b/;
+ describe('the news of a family, at work and closing', () => {
+-  it.each(Object.keys(BUSINESS_GAMES) as BusinessGame[])('holds no raw cents, number, code or key: %s', (name) => {
++  it('tells a raw number and a broken sentence from a name, a count and a date', () => {
++    for (const text of ['It is stopped. Signed . Left 32003: Over the largest commitment.', 'Left 12: Hiring.', 'It signed client 7.', 'Contract 4 has ended.', 'Company 2 owes $400.', 'Bond 34001 is sold', 'Nothing moved. . It goes on.', 'Its cash is short .', 'Refused: .', 'It signed.', 'From 3 bidders,.']) expect([text, faultOf(text)]).not.toEqual([text, null]);
++    for (const text of ['It signed municipal issuer 19001 for $1.73M (your order).', 'Client bank 1 signed for 4,596 accounts.', 'Took community development fund 17001, community development bank 17002. Paid out $750K.', 'The answer is due in March 2029.', 'Its people go from 2 to 0: fewer accounts than people.', '$7.50 a month at 0.25%.', 'Handed to Closing company 1.']) expect([text, faultOf(text)]).toEqual([text, null]);
++  });
++  it.each(Object.keys(BUSINESS_GAMES) as BusinessGame[])('holds no raw cents, number, code or key, and no broken sentence: %s', (name) => {
+     const { engine, game } = BUSINESS_GAMES[name](assets.get(WITH_CLIENTS.has(name)) as EngineAssets), s: GameState = game, left = new Set<string>();
+-    const read = () => { for (const change of s.changes) { const line = changeLine(change, nameOf, levelName); for (const text of [line.what, line.to, line.from ?? '', line.why ?? '']) if (LEFT.test(text) || (isBusinessChange(change) && SHORT.test(text))) left.add(`${change.control}: ${text}`); } };
++    const read = () => { for (const change of s.changes) { const line = changeLine(change, nameOf, levelName); for (const text of [line.what, line.to, line.from ?? '', line.why ?? '']) if (faultOf(text) !== null || (isBusinessChange(change) && SHORT.test(text))) left.add(`${change.control}: ${text}`); } };
+     read();
+     for (const { id, status } of s.businesses.cases) if (status === 'effective' || status === 'suspended') engine.submitDecisions(s, { business: { action: 'runoff', id, month: s.meta.monthIndex } });
+     for (let month = 0; month < 6; month++) { engine.advanceMonth(s); read(); }
+-    for (const { message } of s.businesses.events) { const text = eventText(message); if (LEFT.test(text) || SHORT.test(text)) left.add(`${message} => ${text}`); }
++    for (const { message } of s.businesses.events) { const text = eventText(message); if (faultOf(text) !== null || SHORT.test(text)) left.add(`${message} => ${text}`); }
+     expect([...left]).toEqual([]);
+   });
+   it.each(Object.keys(BUSINESS_GAMES) as BusinessGame[])('waits for the player where Home says so, however long nothing is signed: %s', (name) => {
+diff --git a/denovo/apps/web/test/news-faults.ts b/denovo/apps/web/test/news-faults.ts
+new file mode 100644
+index 00000000..5f6b4a63
+--- /dev/null
++++ b/denovo/apps/web/test/news-faults.ts
+@@ -0,0 +1,18 @@
++import { capitalMarketsUi, processingUi } from '@denovo/config';
++
++/** Nothing of the engine's in what the player reads of a business: no raw cents, key, code or arrow. */
++const LEFT = /[→_{}#]|undefined|NaN|\bnull\b|\bcents\b|\b[a-z]+[A-Z]\w*|\d{6,}/;
++const FUNDS = ['community development fund {number}', 'community development bank {number}', 'housing tax credit fund {number}', 'new markets tax credit fund {number}'];
++/** Those with no name but a label and a number, which their own pages call them by too: a dealer's clients, a fund or a bank a desk puts money in, a processor's client banks. */
++const NAMED = new RegExp(`\\b(?:${[...Object.values(capitalMarketsUi.clients), processingUi.requests.client, ...FUNDS].map((name) => name.replace('{number}', '\\d+')).join('|')})\\b`, 'gi');
++/** A number the engine tells one thing from another by: a long one that is no year, no sum and no count with its commas, or any after the word for the thing. */
++const RAW = /(?<![\d$,.])\d{4,}(?![\d,.]*\d|%)/g, YEAR = /^20[2-9]\d$/, COUNTED = /(?<![A-Z][a-z]+ )\b(?:client|contract|company|mandate|file|borrower|issuer|fund|holding|offer|order|business|agency|desk|deal|case) #?\d+\b/i;
++/** A sentence with a piece missing: two stops, one after a space or a colon, a bare number before a colon, or nothing where it begins or ends. */
++const BROKEN = /\.\s*\.| [.,;:]| {2}|:\s*(?:[.,;]|$)|\(\s*\)|,\s*[.;]|(?<![\w$€])\d+:(?=\s)|\bsigned\s*(?:\.|$)|^\s*[.,;:]/i;
++/** What is wrong with a sentence as the player reads it; null where nothing is. */
++export function faultOf(text: string): string | null {
++  const rest = text.replace(NAMED, 'it');
++  if (LEFT.test(text)) return 'a key, a code or a raw sum';
++  if ([...rest.matchAll(RAW)].some(([number]) => !YEAR.test(number)) || COUNTED.test(rest)) return 'a raw number';
++  return BROKEN.test(rest) ? 'a broken sentence' : null;
++}
+diff --git a/denovo/packages/config/data/ui/home.json b/denovo/packages/config/data/ui/home.json
+index b38ca7da..a6c1810d 100644
+--- a/denovo/packages/config/data/ui/home.json
++++ b/denovo/packages/config/data/ui/home.json
+@@ -32,6 +32,7 @@
+     "counter": "The board asked for other terms for {what}.",
+     "lost": "The shareholders did not agree to {what}.",
+     "withdrawn": "You took back {what}, to which the board had agreed.",
++    "blocked": "The board agreed to {what}. Nothing came of it as the month was played.",
+     "what": {
+       "bhc": "forming a holding company",
+       "listing": "listing the stock",
+@@ -50,6 +51,19 @@
+       "business": "a new line of business",
+       "support": "money for one of its companies"
+     },
++    "orders": {
++      "launch": { "one": "{names} as a new line of business", "more": "{names} as new lines of business" },
++      "buy": { "one": "the proposal to buy {names}", "more": "the proposals to buy {names}" },
++      "renew": { "one": "another approval for {names}", "more": "another approval each for {names}" },
++      "restart": { "one": "starting {names} again", "more": "starting {names} again" },
++      "convert": { "one": "handing {names} to an outside company", "more": "handing {names} to outside companies" },
++      "raise": { "one": "the next step with the card processor for {names}", "more": "the next step with the card processor for {names}" },
++      "relicense": { "one": "filing for a new license for {names}", "more": "filing for new licenses for {names}" },
++      "capitalize": { "one": "{amount} of capital for {names}", "more": "{amount} of capital in all for {names}" },
++      "commit": { "one": "setting up {names} for {amount}", "more": "setting up {names} for {amount} in all" },
++      "advance": { "one": "a loan of {amount} from the bank to {names}", "more": "loans of {amount} in all from the bank to {names}" },
++      "distribute": { "one": "sending {amount} home from {names}", "more": "sending {amount} in all home from {names}" }
++    },
+     "reasons": [
+       {
+         "code": "Within mandate",
+diff --git a/denovo/packages/config/src/home-ui.ts b/denovo/packages/config/src/home-ui.ts
+index a83d88e2..955a8554 100644
+--- a/denovo/packages/config/src/home-ui.ts
++++ b/denovo/packages/config/src/home-ui.ts
+@@ -1,6 +1,6 @@
+ import { z } from 'zod';
+ import raw from '../data/ui/home.json' with { type: 'json' };
+-import { keyed, sentence } from './families/family-words';
++import { each, keyed, sentence } from './families/family-words';
+ import { parseConfig, versioned } from './parse';
+ 
+ const holding = (...figures: readonly string[]) => sentence.refine((text) => figures.every((figure) => text.includes(`{${figure}}`)), `It must hold ${figures.join(' and ')}`);
+@@ -14,8 +14,10 @@ export const homeUiSchema = versioned(1, {
+   alerts: keyed('serious', 'answer', 'notice', 'news'),
+   /** The board's minutes: what was put to it, what came of it, and why, by the engine's own words. */
+   board: z.strictObject({
+-    agreed: holding('what'), refused: holding('what'), counter: holding('what'), lost: holding('what'), withdrawn: holding('what'),
++    agreed: holding('what'), refused: holding('what'), counter: holding('what'), lost: holding('what'), withdrawn: holding('what'), /** It agreed, and nothing came of it. */ blocked: holding('what'),
+     what: keyed('bhc', 'listing', 'fhc', 'charter', 'stateEntry', 'appetite', 'budget', 'disclosure', 'engagement', 'acquisition', 'repurchase', 'raise', 'dividendPolicy', 'fhcActivity', 'business', 'support'),
++    /** What was asked of it for a business, by name: for one, and for several at once. */
++    orders: each(z.strictObject({ one: holding('names'), more: holding('names') }), 'launch', 'buy', 'renew', 'restart', 'convert', 'raise', 'relicense', 'capitalize', 'commit', 'advance', 'distribute'),
+     reasons: z.array(z.strictObject({ code: sentence, says: z.string() })),
+   }),
+   company: z.strictObject({
+diff --git a/denovo/packages/ui/src/components/Dialog.tsx b/denovo/packages/ui/src/components/Dialog.tsx
+index d1c76c8f..f661a48e 100644
+--- a/denovo/packages/ui/src/components/Dialog.tsx
++++ b/denovo/packages/ui/src/components/Dialog.tsx
+@@ -18,7 +18,7 @@ export interface DialogProps {
+   readonly children?: ReactNode;
+ }
+ 
+-/** A modal dialog: focus is held inside it, Escape closes it, and focus returns to what opened it. */
++/** A modal dialog: focus is held inside it, Escape closes it, and focus returns to what opened it, unless it has been moved on already. */
+ export function Dialog({ open, onOpenChange, title, description, footer, width = 'medium', returnTo, children }: DialogProps) {
+   // The dialog is opened from state, not from a trigger element, so it notes what had focus when
+   // it opened and hands focus back there on closing.
+@@ -37,6 +37,10 @@ export function Dialog({ open, onOpenChange, title, description, footer, width =
+           data-width={width}
+           onCloseAutoFocus={(event) => {
+             event.preventDefault();
++            // This comes a moment after the dialog is gone. A focus moved on by then stays where it is, or the next key would go to the button
++            // left behind. A dialog under this one that took it for want of anything else, as what had it went, has not been moved to.
++            const at = document.activeElement;
++            if (at && at !== document.body && at.getAttribute('role') !== 'dialog') return;
+             if (instead.current?.current) instead.current.current.focus();
+             else if (opener.current?.isConnected) opener.current.focus();
+           }}
+diff --git a/denovo/packages/ui/test/components.test.tsx b/denovo/packages/ui/test/components.test.tsx
+index 396af36c..e5d524d2 100644
+--- a/denovo/packages/ui/test/components.test.tsx
++++ b/denovo/packages/ui/test/components.test.tsx
+@@ -1,7 +1,7 @@
+ // @vitest-environment jsdom
+ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+ import userEvent from '@testing-library/user-event';
+-import { useState } from 'react';
++import { useRef, useState } from 'react';
+ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+ import {
+   Button,
+@@ -354,6 +354,69 @@ describe('controls', () => {
+     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Raise capital' })));
+   });
+ 
++  it('leaves the focus with whoever moved it on before it came to hand it back', async () => {
++    const user = userEvent.setup();
++    function Screen() {
++      const [open, setOpen] = useState(false);
++      return (
++        <>
++          {['First', 'Second'].map((name) => (
++            <button key={name} type="button" onClick={() => setOpen(true)}>
++              {name}
++            </button>
++          ))}
++          <Dialog open={open} onOpenChange={setOpen} title="Withdraw this order?" />
++        </>
++      );
++    }
++    render(<Screen />);
++    screen.getByRole('button', { name: 'First' }).focus();
++    await user.keyboard('{Enter}');
++    const close = within(await screen.findByRole('dialog')).getByRole('button', { name: 'Close' });
++    // The dialog is gone, and the moment in which it gives the focus back is still to come: the player is on the next button already.
++    vi.useFakeTimers();
++    try {
++      act(() => { fireEvent.click(close); });
++      expect(screen.queryByRole('dialog')).toBeNull();
++      const second = screen.getByRole('button', { name: 'Second' });
++      act(() => { second.focus(); });
++      act(() => { vi.runAllTimers(); });
++      expect(document.activeElement).toBe(second);
++    } finally {
++      vi.useRealTimers();
++    }
++  });
++  it('gives it back past a dialog under it that took it for want of anything else', async () => {
++    function Screen() {
++      const [open, setOpen] = useState(true), [asks, setAsks] = useState(false), [row, setRow] = useState(true), said = useRef<HTMLParagraphElement>(null);
++      return (
++        <Dialog open={open} onOpenChange={setOpen} title="Changes">
++          <p ref={said} tabIndex={-1}>
++            {row ? 'Signed.' : 'Withdrawn.'}
++          </p>
++          {row ? (
++            <button type="button" onClick={() => setAsks(true)}>
++              Withdraw
++            </button>
++          ) : null}
++          <Dialog open={asks} onOpenChange={setAsks} returnTo={row ? undefined : said} title="Withdraw this order?" footer={<Button onClick={() => { setAsks(false); setRow(false); }}>Withdraw the order</Button>} />
++        </Dialog>
++      );
++    }
++    render(<Screen />);
++    fireEvent.click(await screen.findByRole('button', { name: 'Withdraw' }));
++    const sure = await screen.findByRole('button', { name: 'Withdraw the order' });
++    vi.useFakeTimers();
++    try {
++      act(() => { fireEvent.click(sure); });
++      act(() => { screen.getByRole('dialog', { name: 'Changes' }).focus(); });
++      act(() => { vi.runAllTimers(); });
++      expect(document.activeElement).toBe(screen.getByText('Withdrawn.'));
++    } finally {
++      vi.useRealTimers();
++    }
++  });
++
+   it('toggles a checkbox by its label and a segmented control by its options', async () => {
+     const user = userEvent.setup();
+     const onChecked = vi.fn();

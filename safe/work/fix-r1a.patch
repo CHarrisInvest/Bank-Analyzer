@@ -108,18 +108,176 @@ index e8f895fe..65e4f51d 100644
                ))}
              </ul>
            )}
+diff --git a/denovo/apps/web/src/screens/corporate/Workspace.tsx b/denovo/apps/web/src/screens/corporate/Workspace.tsx
+index 94357797..f3c8cfd8 100644
+--- a/denovo/apps/web/src/screens/corporate/Workspace.tsx
++++ b/denovo/apps/web/src/screens/corporate/Workspace.tsx
+@@ -3,7 +3,7 @@ import { governanceConfig, ratings } from '@denovo/config';
+ import { useContext, useEffect, useState, type ReactNode } from 'react';
+ import { useAsk, useKept } from '../../state/use-ask';
+ import { useGame } from '../../state/game';
+-import { awardTables, ballotTables, coded, coverageTables, methodTables, notes, noticeTables, planTables, quarterTables, scoreTables } from './record-tables';
++import { awardTables, ballotTables, coded, coverageTables, methodTables, notes, noticeTables, planTables, pointsOf, quarterTables, ratingSays, scoreTables } from './record-tables';
+ import { Records } from './Records';
+ import {
+   Await,
+@@ -252,6 +252,7 @@ function Structure({ org, active, reset }: Context) {
+   );
+ }
+ 
++const yesNo = (value: boolean) => (value ? 'Yes' : 'No');
+ function Ratings({ entity, active, reset, month }: Context) {
+   const data = useAsk((c) => c.ratings(), 'ratings', 0);
+   const [edit, set] = useState(false);
+@@ -272,8 +273,8 @@ function Ratings({ entity, active, reset, month }: Context) {
+                     Published: r.pricing.issuer,
+                     'Private comparison': r.privateComparison?.grade,
+                     Through: at(r.current?.through ?? r.privateComparison?.through),
+-                    Outlook: r.current?.outlook,
+-                    Watch: String(r.current?.watch ?? '—'),
++                    Outlook: r.current ? words(r.current.outlook) : null,
++                    Watch: r.current ? yesNo(r.current.watch) : null,
+                     'Annual fee': cash(v.annualFee),
+                     Since: at(r.since),
+                     'Review through': at(r.pending),
+@@ -324,15 +325,15 @@ function Ratings({ entity, active, reset, month }: Context) {
+                     Published: x.month,
+                     Through: x.through,
+                     Rating: ratings.scale[x.grade]?.[0],
+-                    Outlook: x.outlook,
+-                    Watch: String(x.watch),
+-                    Score: x.card.score,
++                    Outlook: words(x.outlook),
++                    Watch: yesNo(x.watch),
++                    Score: pointsOf(x.card.score),
+                     Drivers: x.card.reasons.join(', '),
+                   }))}
+                   units={{ Published: 'date', Through: 'date' }}
+                 />
+                 <Records title="Points, figures read and what changed" tables={() => scoreTables(r)} />
+-                <Records title="How the agency rates" tables={methodTables} />
++                <Records title="How the agency rates" note={ratingSays()} tables={methodTables} />
+                 <Records title="Ratings asked for and paid" tables={() => coverageTables(r.events)} />
+               </div>
+             </Panel>
+diff --git a/denovo/apps/web/src/screens/corporate/record-tables.ts b/denovo/apps/web/src/screens/corporate/record-tables.ts
+index 45fab670..9af85a7a 100644
+--- a/denovo/apps/web/src/screens/corporate/record-tables.ts
++++ b/denovo/apps/web/src/screens/corporate/record-tables.ts
+@@ -1,7 +1,7 @@
+ /** The records behind Corporate's pages as tables, every figure with its name and unit (`ui/corporate-records.json`; Stage 35, F1b). They took the place of the engine's data printed as it is kept, in cents. Pure: the amounts are the engine's. */
+ import { coaConfig, corporateRecordsUi, ratings } from '@denovo/config';
+ import type { Engine } from '@denovo/sim';
+-import { formatMoneyFull } from '@denovo/ui';
++import { formatMoneyFull, formatMultiple } from '@denovo/ui';
+ import type { EngineApi } from '../../engine/api';
+ import { share } from '../../figures';
+ import type { ReportTable, Unit } from './report-words';
+@@ -214,22 +214,31 @@ export const indicationTables = (common: Plan['options']['common']): ReportTable
+ }];
+ 
+ /* Ratings */
+-/** Each figure the agency reads is of its own kind, so it is written with its unit. */
+-const inputText = (key: string, value: number | null | undefined): string => (value === null || value === undefined ? '' : key === 'assets' ? formatMoneyFull(value / 100, { cents: false }) : ['counties', 'businesses', 'parentCashYears', 'coverage'].includes(key) ? String(Math.round(value * 100) / 100) : share(value, 1));
++/** Each figure the agency reads is of its own kind, so it is written with its unit. Its assets are in dollars, as the agency's own scale has them, and not in cents. */
++const inputText = (key: string, value: number | null | undefined): string => (value === null || value === undefined ? '' : key === 'assets' ? formatMoneyFull(value, { cents: false }) : key === 'coverage' ? formatMultiple(value) : ['counties', 'businesses', 'parentCashYears'].includes(key) ? String(Math.round(value * 100) / 100) : share(value, 1));
+ const inputName = (key: string): string => inputs[key] ?? coded(key);
+ export const scoreTables = ({ current, movement }: Pick<Rating, 'current' | 'movement'>): ReportTable[] => {
+   if (!current) return [];
+-  const { input, factors } = current.card, moved = new Map(movement.map((m) => [m.factor, m.delta])), most = ratings.weights as Readonly<Record<string, number>>, round = (n: number) => Math.round(n * 10) / 10;
++  const { input, factors } = current.card, moved = new Map(movement.map((m) => [m.factor, m.delta])), most = ratings.weights as Readonly<Record<string, number>>, round = pointsOf;
+   const figures = input as unknown as Readonly<Record<string, unknown>>;
+   return [
+-    { title: 'Points by factor', units: {}, rows: Object.entries(factors).map(([key, value]) => ({ Factor: coded(key), Points: round(value), 'At most': most[key] ?? null, 'Since the rating before': round(moved.get(key) ?? 0) })) },
+-    { title: 'What the agency read', units: {}, rows: Object.keys(ratings.bounds).flatMap((key) => { const value = key === 'parentCashYears' ? input.parent?.cashYears : figures[key]; return typeof value === 'number' ? [{ Line: inputName(key), Figure: inputText(key, value) }] : []; }) },
++    { title: 'Points by factor', units: {}, rows: Object.entries(factors).map(([key, value]) => ({ Factor: coded(key), Points: round(value), 'At most': most[key] ?? 0, 'Since the rating before': round(moved.get(key) ?? 0) })) },
++    { title: 'What the agency read', units: {}, rows: [...Object.keys(ratings.bounds), 'profitable'].flatMap((key) => { const value = key === 'parentCashYears' ? input.parent?.cashYears : figures[key]; return typeof value === 'number' ? [{ Line: inputName(key), Figure: inputText(key, value) }] : []; }) },
+   ];
+ };
++export const pointsOf = (score: number): number => Math.round(score * 10) / 10;
++/** How a rating follows from its points, in the agency's own figures. */
++export const ratingSays = (): string => {
++  const { stressSteps, watchGap, shortMonths, cashPenalty, macroPoints, sectorPoints, bounds, scale } = ratings, value: Readonly<Record<string, string>> = {
++    steps: String(stressSteps), gap: String(watchGap), months: String(shortMonths), short: 'BB', penalty: String(cashPenalty), worst: scale.at(-1)?.[0] ?? '', economy: String(macroPoints), sector: String(sectorPoints), trend: share(Math.abs(bounds.cycle[1]), 0),
++  };
++  return `${notes.rating} ${notes.points}`.replace(/\{(\w+)\}/g, (all, key: string) => value[key] ?? all);
++};
+ export const methodTables = (): ReportTable[] => [
+   { title: 'The scale', units: {}, rows: ratings.scale.filter(([, least]) => least >= 0 && least <= 100).map(([grade, least]) => ({ Rating: grade, 'Points it takes': least })) },
+   { title: 'What each factor counts', units: {}, rows: Object.entries(ratings.weights).map(([key, weight]) => ({ Factor: coded(key), 'Points at most': weight })) },
+-  { title: 'From no points to all of them', units: {}, rows: Object.entries(ratings.bounds).map(([key, [weakest, strongest]]) => ({ Line: inputName(key), Weakest: inputText(key, weakest), Strongest: inputText(key, strongest) })) },
++  { title: 'From no points to all of them', units: {}, // The economy gives no points: it takes some off, which the note over the tables says.
++    rows: Object.entries(ratings.bounds).filter(([key]) => key !== 'cycle').map(([key, [weakest, strongest]]) => ({ Line: inputName(key), Weakest: inputText(key, weakest), Strongest: inputText(key, strongest) })) },
+ ];
+ export const coverageTables = (events: Rating['events']): ReportTable[] => [{ title: 'Ratings asked for and paid', units: { Month: 'date', Amount: 'money' }, rows: events.toReversed().map((e) => ({ Month: e.month, What: coded(e.action), Amount: e.cents })) }];
+ 
+diff --git a/denovo/packages/config/data/ui/businesses.json b/denovo/packages/config/data/ui/businesses.json
+index 4296df03..5a64d08a 100644
+--- a/denovo/packages/config/data/ui/businesses.json
++++ b/denovo/packages/config/data/ui/businesses.json
+@@ -398,7 +398,7 @@
+     { "code": "Unfunded commitment", "says": "The company has too little cash of its own. Its owner is to put more in first." },
+     { "code": "Trapped cash or deficit", "says": "The company has not earned that much, or does not have it in cash." },
+     { "code": "Over what it may send home", "says": "It is more than the company can send home and still meet the month ahead." },
+-    { "code": "Outstanding operating arrears", "says": "The company has bills past their date. They are paid before anything is lent to it." },
++    { "code": "Outstanding operating arrears", "says": "In the month the loan is for, the company would still owe others money: bills its cash does not reach, or what it holds back from its merchants out of their card sales. The bank lends to a company only where it owes nobody else." },
+     { "code": "No market quote or fee cover", "says": "The company cannot cover what the loan would cost for the month." },
+     { "code": "Reg W collateral or limit", "says": "The bank may lend its own companies only so much, and only against cash they already hold." },
+     { "code": "Statutory capital", "says": "It would leave the insurer with less capital than its state requires." },
+diff --git a/denovo/packages/config/data/ui/corporate-records.json b/denovo/packages/config/data/ui/corporate-records.json
+index b0e9c8a5..12c50c8d 100644
+--- a/denovo/packages/config/data/ui/corporate-records.json
++++ b/denovo/packages/config/data/ui/corporate-records.json
+@@ -127,20 +127,21 @@
+     "cet1": "Common equity ratio",
+     "total": "Total capital ratio",
+     "leverage": "Leverage ratio",
+-    "allIn": "Common equity ratio with securities at market",
+-    "npa": "Loans behind, of loans",
++    "allIn": "Tangible equity with securities at market, of assets",
++    "npa": "Loans behind and property taken over, of loans",
+     "nco": "Loans charged off in a year, of loans",
+-    "concentration": "Largest concentration, of its limit",
+-    "roa": "Return on assets",
++    "concentration": "Its largest kind of loans, of all loans",
++    "roa": "Return on assets, without one-time gains",
+     "ltd": "Loans to deposits",
+-    "wholesale": "Wholesale funding, of all funding",
++    "wholesale": "Wholesale funding, of all it owes",
+     "uninsured": "Uninsured deposits, of deposits",
+     "coverage": "Liquid assets to money that may leave",
+     "assets": "Assets",
+     "counties": "Counties with an office",
+-    "businesses": "Lines of business",
++    "businesses": "Kinds of loans it holds",
+     "cycle": "The economy against its trend",
+-    "parentCashYears": "Years of its bills the holding company has in cash"
++    "parentCashYears": "Years of its bills and interest the holding company has in cash",
++    "profitable": "Months with a profit, of the months it has"
+   },
+   "notes": {
+     "signed": "The full terms, as each order was signed, and what it brought.",
+@@ -148,6 +149,8 @@
+     "appetite": "The limits in force are set, and stand, under Risk > Limits and Bank > Capital.",
+     "value": "How the value of a share is reached: what it earns in a normal year, and what shareholders ask for the risk.",
+     "tax": "After a change of owners the tax law limits how much of older losses may be set against a year’s income.",
++    "rating": "A bank is rated once a quarter. Its points give the rating the agency aims at: the first rating is that one at once, and later ones move toward it by steps. It rises one step in a quarter, and only where the quarter before pointed higher already. It falls one step, or up to {steps} at once where it stands {gap} or more too high or banks are under stress. So a rating may stand under its points for some quarters. With under {months} months of results it is {short} at best. The holding company is rated one step under its points, and {penalty} more while it holds less than a year of its bills or cannot support the bank as it is asked to. A bank that fails, and bills or debts past their date, bring it to {worst} at once.",
++    "points": "Half of the points for earnings are for the share of months with a profit. A weak economy takes off up to {economy} points, all of them where it stands {trend} under its trend, and failures of banks up to {sector}.",
+     "ticket": "The table compares both paths at their end. Each month of the path in force stands under Capital plan.",
+     "journal": "What each contract booked, by account."
+   }
 diff --git a/denovo/packages/config/data/ui/group-money.json b/denovo/packages/config/data/ui/group-money.json
-index cbacd20f..a22de689 100644
+index cbacd20f..36eb7f61 100644
 --- a/denovo/packages/config/data/ui/group-money.json
 +++ b/denovo/packages/config/data/ui/group-money.json
 @@ -1,6 +1,10 @@
  {
    "schemaVersion": 1,
 -  "source": "The words of Corporate > Structure for the group's companies and its money (13 §2; 12 §§1, 3; STATUS items 119, 121, 127 and 135; Stage 35, F1b). What there is, what the game takes and why not are the engine's; no save digests this file.",
-+  "source": "The words of Corporate > Structure for the group's companies and its money (13 §2; 12 §§1, 3; STATUS items 119, 121, 127 and 135; Stage 35, F1b). What there is, what the game takes and why not are the engine's; no save digests this file. Under `reckoned` stand first values by judgment, for what the page looks up and never for a result: a year is followed, since a year is what the orders are drawn up for; an order for the holding company’s cash is drawn up for a twentieth more than it needs, since prices and rates move; a sale of shares goes in lots of 1,000 and is made half as large again, six times at most, until it does; the most of an order is looked for from $1 (100 cents) up, ten times as much at each step, and then in 14 halvings.",
++  "source": "The words of Corporate > Structure for the group's companies and its money (13 §2; 12 §§1, 3; STATUS items 119, 121, 127 and 135; Stage 35, F1b). What there is, what the game takes and why not are the engine's; no save digests this file. Under `reckoned` stand first values by judgment, for what the page looks up and never for a result: a year is followed, since a year is what the orders are drawn up for; an order for the holding company’s cash is drawn up for a twentieth more than it needs, since prices and rates move; a sale of shares goes in lots of 1,000 and is made half as large again, six times at most, until it does; what is signed or held is enough for the page to ask for no more where it lasts six months; the most of an order is looked for from $1 (100 cents) up, ten times as much at each step, and then in 14 halvings.",
 +  "reckoned": {
 +    "room": { "least": 100, "climb": 10, "steps": 14 },
-+    "ways": { "followed": 12, "tries": 6, "larger": 1.5, "lot": 1000, "cushion": 0.05 }
++    "ways": { "followed": 12, "tries": 6, "larger": 1.5, "lasting": 6, "lot": 1000, "cushion": 0.05 }
 +  },
    "group": {
      "title": "The companies of the group",
@@ -164,19 +322,24 @@ index cbacd20f..a22de689 100644
 +    "signed": {
 +      "company": "Signed: {company} sends {amount} home.",
 +      "dividend": "Signed: the bank pays it a dividend of {amount}.",
-+      "stock": "Signed: it sells {shares} new shares at {price} each, {amount} before fees.",
++      "stock": "Signed: it offers {shares} new shares at {price} each, {amount} before fees if all of them find a buyer.",
 +      "debt": "Signed: it borrows or raises {amount}.",
 +      "comes": "The cash comes as {month} is played.",
 +      "never": "As things stand, no cash comes of it in the {count} months followed here.",
 +      "settles": "With what is signed, it owes nothing past its date and is free again from {month}. No other order is needed.",
 +      "held": "It has the cash for that by now: it is free again from {month}, and no order is needed.",
-+      "lapses": "As it stands, it is free again from {month}, but something is unpaid again from {again}: it takes more.",
++      "lapses": "As it stands, it is free again from {month}. Something is unpaid again from {again}, unless more cash comes by then.",
 +      "short": "With what is signed alone, it is not free again within the {count} months followed here."
 +    },
      "ways": {
        "company": {
          "name": "{company} sends money home",
-@@ -69,7 +98,7 @@
+@@ -65,11 +94,11 @@
+       "stock": {
+         "name": "It sells new shares to a few investors",
+         "shut": "No price for its shares is to be had now.",
+-        "says": "{shares} shares at {price} each, less fees: {amount} before them."
++        "says": "{shares} shares offered at {price} each: {amount} before fees if all of them find a buyer."
        }
      },
      "choose": "How it is to get the cash",
@@ -185,8 +348,21 @@ index cbacd20f..a22de689 100644
    },
    "money": {
      "title": "Money for the businesses",
+diff --git a/denovo/packages/config/src/corporate-records-ui.ts b/denovo/packages/config/src/corporate-records-ui.ts
+index b4ef5a62..8b00b7d1 100644
+--- a/denovo/packages/config/src/corporate-records-ui.ts
++++ b/denovo/packages/config/src/corporate-records-ui.ts
+@@ -11,7 +11,7 @@ export const corporateRecordsUiSchema = versioned(1, {
+   /** What is done with common stock: some of these codes name an owner or a filer too. */
+   acts: z.record(sentence, sentence),
+   inputs: z.record(sentence, sentence),
+-  notes: z.strictObject({ signed: sentence, limits: sentence, appetite: sentence, value: sentence, tax: sentence, ticket: sentence, journal: sentence }),
++  notes: z.strictObject({ signed: sentence, limits: sentence, appetite: sentence, value: sentence, tax: sentence, rating: sentence, points: sentence, ticket: sentence, journal: sentence }),
+ });
+ export type CorporateRecordsUi = z.infer<typeof corporateRecordsUiSchema>;
+ export const corporateRecordsUi: CorporateRecordsUi = parseConfig('ui/corporate-records.json', corporateRecordsUiSchema, raw);
 diff --git a/denovo/packages/config/src/group-money-ui.ts b/denovo/packages/config/src/group-money-ui.ts
-index f31f3eef..945a4ad3 100644
+index f31f3eef..02a2fb50 100644
 --- a/denovo/packages/config/src/group-money-ui.ts
 +++ b/denovo/packages/config/src/group-money-ui.ts
 @@ -9,13 +9,22 @@ const ACTS = ['capitalize', 'form', 'commit', 'advance', 'distribute'] as const;
@@ -209,11 +385,24 @@ index f31f3eef..945a4ad3 100644
 +  /** How far the page looks: sums in cents and factors for the most of an order; months, tries and shares for a way out of the holding company's debts. No result of a game rests on them. */
 +  reckoned: z.strictObject({
 +    room: z.strictObject({ least: z.int().positive(), climb: z.int().min(2), steps: z.int().positive() }),
-+    ways: z.strictObject({ followed: z.int().min(12), tries: z.int().positive(), larger: z.number().gt(1), lot: z.int().positive(), cushion: z.number().min(0).lt(1) }),
++    ways: z.strictObject({ followed: z.int().min(12), tries: z.int().positive(), larger: z.number().gt(1), lasting: z.int().positive(), lot: z.int().positive(), cushion: z.number().min(0).lt(1) }),
 +  }),
    /** The bank's place in its group, and what it has asked the Federal Reserve for. */
    filings: words('form', 'elect', 'open', 'shut', 'since', 'barred').extend({
      structures: words('standalone', 'bhc', 'fhc', 'restrictedFhc'), kinds: words('bhc', 'fhc'), queued: words('bhc', 'fhc', 'none'), cases: words('pending', 'approved', 'denied', 'effective', 'lapsed'),
+diff --git a/denovo/packages/sim/src/businesses/clearing.ts b/denovo/packages/sim/src/businesses/clearing.ts
+index 76dfd741..1f6213b2 100644
+--- a/denovo/packages/sim/src/businesses/clearing.ts
++++ b/denovo/packages/sim/src/businesses/clearing.ts
+@@ -281,6 +281,8 @@ export function compete(
+       const stock=p.awards.find(w=>w.id===l.d.id)?.stock??0;
+       return n+(l.last?.stock?stock*l.last.attached/l.last.stock:0);
+     },0)):eligible;
++    // In a forecast the card market of a program paid for this month is there from the start, and its desk a month later: it waits, as in the game it is not there yet.
++    if (p.pool === 'cards' && !relevant.length) continue;
+     const active = relevant.filter((l) => l.a.room > 0).length;
+     const bankScore = Number(s.satisfaction.score[p.pool === 'insurance' || p.pool==='cards' ? 0 : 1]);
+ 
 diff --git a/denovo/packages/sim/src/businesses/data-services.ts b/denovo/packages/sim/src/businesses/data-services.ts
 index f73a595e..dddce767 100644
 --- a/denovo/packages/sim/src/businesses/data-services.ts
@@ -232,7 +421,7 @@ index f73a595e..dddce767 100644
  }
  /** Why an order for its money would come to nothing if it were signed, or nothing. Whether an advance is inside Regulation W is asked as it settles, as for every line; what the month ahead costs, in `servicesConflict`. */
 diff --git a/denovo/packages/sim/src/businesses/group-money.ts b/denovo/packages/sim/src/businesses/group-money.ts
-index dc2c0d9a..472d609e 100644
+index dc2c0d9a..78990bb6 100644
 --- a/denovo/packages/sim/src/businesses/group-money.ts
 +++ b/denovo/packages/sim/src/businesses/group-money.ts
 @@ -4,7 +4,7 @@
@@ -301,7 +490,7 @@ index dc2c0d9a..472d609e 100644
 +  /** What is on its way to it already, and what that comes to with what it holds: the month from which it is free, and the one from which something is unpaid again. */
 +  readonly signed: readonly OwnerSigned[];
 +  readonly settled: Pick<OwnerWay, 'clears' | 'again'>;
-+  /** The ways open beside that: none where it has the holding company free for as long as is followed. */
++  /** The ways open beside that: none where that has the holding company free for a good while. */
    readonly ways: readonly OwnerWay[];
    /** For how many months each is followed. */
    readonly followed: number;
@@ -357,7 +546,7 @@ index dc2c0d9a..472d609e 100644
      }
    }
    const periods = x?.ledger.periods.slice(-YEAR) ?? [], waiting = facts?.entity?.waiting ?? 0;
-@@ -147,61 +174,107 @@ function companyOf(c: Catalog, s: GameState, b: BusinessCase, facts: EntityFacts
+@@ -147,61 +174,114 @@ function companyOf(c: Catalog, s: GameState, b: BusinessCase, facts: EntityFacts
      id: b.id, line: b.terms.line, owner: isParent(profile(c, b.terms.line)) ? 'parent' : 'bank', formed: !!x, desk, cash: facts?.entity?.cash ?? 0, equity,
      bills: x ? owedBefore(s, b.id, month) : 0, tax: x?.tax.payable ?? 0, lent: facts?.entity?.due ?? 0,
      last: periods.at(-1)?.netIncome ?? null, year: periods.length > 0 ? periods.reduce((sum, period) => sum + period.netIncome, 0) : null,
@@ -406,7 +595,7 @@ index dc2c0d9a..472d609e 100644
 +}
  function ownerDebts(c: Catalog, s: GameState, facts: readonly EntityFacts[], draft: Draft, play: PlayOn): OwnerDebts | null {
 -  const { parent } = s.organization, month = s.meta.monthIndex;
-+  const { parent } = s.organization, month = s.meta.monthIndex, { followed, tries, larger, lot, cushion } = groupMoneyUi.reckoned.ways;
++  const { parent } = s.organization, month = s.meta.monthIndex, { followed, tries, larger, lasting, lot, cushion } = groupMoneyUi.reckoned.ways;
    if (!parent) return null;
 -  const at = (code: string) => ledgerBalance(c, parent.ledger, code), unpaid = 0 - at(c.roles.accruedExpenses), monthly = ownerBills(c, s), { review } = parent;
 +  const at = (code: string) => ledgerBalance(c, parent.ledger, code), unpaid = 0 - at(c.roles.accruedExpenses), cash = at(c.roles.cash), monthly = ownerBills(c, s), { review } = parent;
@@ -436,10 +625,17 @@ index dc2c0d9a..472d609e 100644
 -    return { clears, why: null };
 +    return { clears, again };
 +  };
-+  const free = (one: Pick<OwnerWay, 'clears' | 'again'>) => one.clears !== null && one.again === null;
++  /** Free for `months` at the least, or for as long as is followed. */
++  const free = (one: Pick<OwnerWay, 'clears' | 'again'>, months = Infinity) => one.clears !== null && (one.again === null || one.again - one.clears >= months);
++  const none = (why: string | null) => ({ patch: null, clears: null, again: null, why });
 +  const tried = (patch: DecisionPatch): Pick<OwnerWay, 'patch' | 'clears' | 'again' | 'why'> => {
 +    const { result, state } = draft(patch);
-+    return result.ok ? { patch, ...follow(state), why: null } : { patch: null, clears: null, again: null, why: reasonOf(result) };
++    if (!result.ok) return none(reasonOf(result));
++    // A dividend the board signs is left out in its month where the bank may not pay it: that is no way.
++    const paid = patch.dividend ? state.distributions.orders.at(-1)?.id : undefined;
++    let came = paid === undefined;
++    const told = follow(state, (copy) => { came ||= (copy.distributions.orders.find((one) => one.id === paid)?.paid ?? null) !== null; });
++    return came ? { patch, ...told, why: null } : none('It would not be paid.');
    };
 +  const comes = new Map<Sent, number>();
 +  // What is signed is followed first: a way is told beside it, and none where it is enough.
@@ -448,7 +644,7 @@ index dc2c0d9a..472d609e 100644
    const ways: OwnerWay[] = [];
 -  if (owed > 0 || overdue) {
 -    const amount = Math.ceil(needs / 100) * 100;
-+  if (pay && !free(settled)) {
++  if (pay && !free(settled, lasting)) {
 +    const coming = signed.reduce((sum, one) => sum + (one.comes === null ? 0 : one.amount), 0), dollars = (amount: number) => Math.ceil(amount / 100) * 100;
 +    // Prices and rates move in a month that is played, so an order is drawn up for a little more.
 +    const amount = dollars(Math.max(monthly, needs - cash - coming) * (1 + cushion));
@@ -472,11 +668,11 @@ index dc2c0d9a..472d609e 100644
 -      const patch: DecisionPatch = { common: { authorized: true, action: 'placement', issuer: 2, shares, price: quote.price, minimum: 1, settle: month + settles } }, tried = follow(patch);
 -      told = { way: 'stock', patch: tried.why === null ? patch : null, amount: shares * quote.price, shares, id: null, ...tried };
 -      if (tried.why !== null) break;
-+    ways.push({ way: 'dividend', amount, shares: null, id: null, ...tried({ dividend: { authorized: true, entity: 1, action: 'special', amount, declare: month, lag: 0, seekExcess: false } }) });
-+    // One sale at a time: while one is signed there is no other to tell of.
++    // One dividend and one sale at a time: while one is signed there is no other to tell of.
++    if (!sent.some((one) => one.way === 'dividend')) ways.push({ way: 'dividend', amount, shares: null, id: null, ...tried({ dividend: { authorized: true, entity: 1, action: 'special', amount, declare: month, lag: 0, seekExcess: false } }) });
 +    if (!sent.some((one) => one.way === 'stock')) {
 +      const settles = c.config.access.review, quoted = (shares: number) => commonPrices(c, s, shares).find((one) => one.action === 'placement')?.quote, lots = (shares: number) => Math.ceil(shares / lot) * lot;
-+      let shares = 0, told: OwnerWay = { way: 'stock', patch: null, amount: 0, shares: null, id: null, clears: null, again: null, why: null };
++      let shares = 0, told: OwnerWay = { way: 'stock', amount: 0, shares: null, id: null, ...none(null) };
 +      for (let k = 0; k < tries && !(told.patch && free(told)); k++) {
 +        const quote = quoted(Math.max(1, shares));
 +        if (!quote?.available || !(quote.price > 0)) break;
