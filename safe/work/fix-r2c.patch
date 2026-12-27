@@ -209,19 +209,6 @@ index 45fab670..d5c100b0 100644
      // Told only where an amount is tried: there is no capital after a payment nobody asked for.
      { title: 'Capital once it is paid', units: units('percent', ...payers), rows: ([['Common equity ratio', 'cet1Ratio'], ['Tier 1 ratio', 'tier1Ratio'], ['Total capital ratio', 'totalRatio'], ['Leverage ratio', 'leverageRatio'], ['Buffer over the minimums', 'buffer']] as const).map(([Line, key]) => row(Line, (l) => (l.entity === 1 ? l.after?.cap : l.after?.group?.capital)?.[key])).filter((one) => limits.length > 0 && payers.some((payer) => (one as Readonly<Record<string, unknown>>)[payer] !== null)) },
    ];
-diff --git a/denovo/apps/web/src/screens/corporate/report-words.ts b/denovo/apps/web/src/screens/corporate/report-words.ts
-index 05efcd4d..98b80c46 100644
---- a/denovo/apps/web/src/screens/corporate/report-words.ts
-+++ b/denovo/apps/web/src/screens/corporate/report-words.ts
-@@ -186,7 +186,7 @@ export function formTables(r: Report): ReportTable[] {
-       },
-       {
-         title: 'Credit by product', units: { 'One payment behind': 'money', 'Two behind': 'money', 'Three or more': 'money', Nonaccrual: 'money', 'Charged off': 'money', Recovered: 'money', Provision: 'money', Allowance: 'money' }, totals: ['One payment behind', 'Two behind', 'Three or more', 'Nonaccrual', 'Charged off', 'Recovered', 'Provision', 'Allowance'],
--        rows: form.credit.filter((one) => [one.days30, one.days60, one.days90, one.nonaccrual, one.chargedOff, one.recovered, one.provision, one.allowance].some((n) => n !== 0)).map((one) => ({ Product: nameOf(one.id), 'One payment behind': one.days30, 'Two behind': one.days60, 'Three or more': one.days90, Nonaccrual: one.nonaccrual, 'Charged off': one.chargedOff, Recovered: one.recovered, Provision: one.provision, Allowance: one.allowance })),
-+        rows: form.credit.filter((one) => [one.days30, one.days60, one.days90, one.nonaccrual, one.chargedOff, one.recovered, one.provision, one.allowance].some((n) => n !== 0)).map((one) => ({ Product: nameOf(one.id), 'One payment behind': one.days30, 'Two behind': one.days60, 'Three or more': one.days90, Nonaccrual: one.nonaccrual, 'Charged off': one.recovered, Recovered: one.chargedOff, Provision: one.provision, Allowance: one.allowance })),
-       },
-     );
-   }
 diff --git a/denovo/apps/web/test/business-games.ts b/denovo/apps/web/test/business-games.ts
 index 02128c97..ef7658a9 100644
 --- a/denovo/apps/web/test/business-games.ts
@@ -236,7 +223,7 @@ index 02128c97..ef7658a9 100644
    b.sign(s, b.batch(s, ...ids.map((id): [number, 'commit', number] => [id, 'commit', exposure(b.caseOf(s, id).terms.route)])));
    b.play(s);
 diff --git a/denovo/apps/web/test/figures-forecast.test.tsx b/denovo/apps/web/test/figures-forecast.test.tsx
-index e6f64e08..263c5b5e 100644
+index e6f64e08..52464c40 100644
 --- a/denovo/apps/web/test/figures-forecast.test.tsx
 +++ b/denovo/apps/web/test/figures-forecast.test.tsx
 @@ -1,4 +1,4 @@
@@ -297,7 +284,7 @@ index e6f64e08..263c5b5e 100644
  /** Where the pay of the nation stands among the industry's indexes of costs (`industry/state.ts`). */
  const PAY = 0;
  
-@@ -99,6 +128,19 @@ describe('the other banks’ businesses', () => {
+@@ -99,6 +128,29 @@ describe('the other banks’ businesses', () => {
        });
      }
    }, 30_000);
@@ -313,6 +300,16 @@ index e6f64e08..263c5b5e 100644
 +    const parts = all.map((b) => { state.closed[b] = 0; const without = view().rest; state.closed[b] = -1; return rest - without; });
 +    parts.forEach((part, b) => { expect(part).toBeGreaterThanOrEqual(-1e-6); expect(part).toBeLessThanOrEqual(fees(b) + 1e-6); });
 +    expect(parts.reduce((sum, part) => sum + part, 0)).toBeCloseTo(rest, 2);
++  }, 30_000);
++  it('win the share of clients who change provider in a year, as the markets have it, and of them what the outside providers do not', () => {
++    const engine = bench(), s = engine.newGame(setup);
++    engine.advanceMonth(s);
++    const text = words(<IndustryBusinesses view={need(engine.industryBusinesses(s))} />), rate = need(need(engine.markets).assets.loanTam.meta.fees?.find((one) => one.id === 'wealth')).switchRate, book = need(need(s.industry).businesses), pct = (x: number) => `${String(Math.round(x * 100))}%`;
++    expect(rate).toBeLessThan(0.4);
++    expect(text).toContain(`Trust and wealth About ${pct(rate)} of clients change provider in a year.`);
++    // The clients of trust departments: those of the banks beside those of everybody else, place by place.
++    const at = INDUSTRY_FAMILIES.indexOf('trust'), banks = Array.from({ length: need(engine.industry).count }, (_, b) => Number(book.stock[b * FAMILIES + at])).reduce((sum, x) => sum + x, 0), places = need(engine.markets).counties + 1, outside = Array.from(book.outside.slice(0, places)).reduce((sum, x) => sum + x, 0);
++    expect(text).toContain(`The banks have ${pct(banks / (banks + outside))} of it, and outside providers ${pct(outside / (banks + outside))}.`);
 +  }, 30_000);
    it('are counted in the column of what each does: growing one, losing money on it, closing it', () => {
      const engine = bench(), s = engine.newGame(setup);
@@ -411,7 +408,7 @@ index f12bb99d..4728ce2e 100644
 +  expect(waitTexts({ companies: [{ ...need(one), waiting: 0 }] })).toEqual([]);
 +});
 diff --git a/denovo/apps/web/test/figures-home.test.tsx b/denovo/apps/web/test/figures-home.test.tsx
-index 5cd8b968..b4f80c3f 100644
+index 5cd8b968..91567d9d 100644
 --- a/denovo/apps/web/test/figures-home.test.tsx
 +++ b/denovo/apps/web/test/figures-home.test.tsx
 @@ -1,10 +1,11 @@
@@ -523,8 +520,8 @@ index 5cd8b968..b4f80c3f 100644
 +  for (const says of lines) expect(says).toMatch(new RegExp(`^${monthText(s.meta.monthIndex - 1)}: a dividend of \\$100,001\\.23 by the bank `));
 +  // One of shares and one of debt do not go together: the debt is signed once the shares are sold.
 +  while (s.common.orders.some((one) => one.status === 'pending')) go(engine, s);
-+  expect(engine.submitDecisions(s, { instrument: { action: 'issue', entity: 1, authorized: true, kind: 'sub', rate: 'hybrid', months: 120, amount: 765_432_100, callable: false, minimum: 100 } }).ok).toBe(true);
-+  expect(told().filter((says) => says.includes('order of debt'))).toEqual([expect.stringContaining('$7,654,321')]);
++  expect(engine.submitDecisions(s, { instrument: { action: 'issue', entity: 1, authorized: true, kind: 'sub', rate: 'hybrid', months: 120, amount: 765_000_000, callable: false, minimum: 100 } }).ok).toBe(true);
++  expect(told().filter((says) => says.includes('order of debt'))).toEqual([expect.stringContaining('$7,650,000')]);
 +}, 30_000);
 +
  describe('the dates on Home', () => {
@@ -657,10 +654,10 @@ index 00000000..36ba6e20
 +}, 60_000);
 diff --git a/denovo/apps/web/test/figures-records.test.ts b/denovo/apps/web/test/figures-records.test.ts
 new file mode 100644
-index 00000000..89ba96f5
+index 00000000..fbd9ae1e
 --- /dev/null
 +++ b/denovo/apps/web/test/figures-records.test.ts
-@@ -0,0 +1,96 @@
+@@ -0,0 +1,100 @@
 +import { bankConfig } from '@denovo/config';
 +import { createEngine, credit, debit, money, post, type DecisionPatch, type GameState } from '@denovo/sim';
 +import { beforeAll, describe, expect, it } from 'vitest';
@@ -750,6 +747,10 @@ index 00000000..89ba96f5
 +  // What it owes on it is in its own books at its face, and what the note brought is less its fees.
 +  expect(row.Raised).toBe(0 - Number(need(parent).ledger.balances[need(b.engine.catalog.chart.leaves.find((one) => one.code === '2240')).leaf]));
 +  expect(row.Net).toBe(Number(row.Raised) - Number(row.Fees));
++  // The plan has the bank's equity and the group's apart, each by its own books, and the debt beside them.
++  const { current } = need(b.engine.capitalPlanning(g, 12)), bridge = table(tables.bridgeTables(need(current)), 'Behind the ratios').rows, at = (line: string) => Number(need(bridge.find((one) => one.Line === line)).Amount), own = (balances: ArrayLike<number>) => 0 - booked(b.engine, balances, '3');
++  expect([at('Equity'), at('The group’s common equity'), at('The holding company’s debt')]).toEqual([own(g.bank.ledger.balances), own(need(parent).ledger.balances), 200_000_000]);
++  expect(at('Equity')).not.toBe(at('The group’s common equity'));
 +}, 60_000);
 +
 +it('the capital plan begins at the bank’s own books: its assets and its equity, each under its name', () => {
@@ -758,10 +759,10 @@ index 00000000..89ba96f5
 +  expect(at('Equity')).toBe(0 - booked(engine, s.bank.ledger.balances, '3'));
 +});
 diff --git a/denovo/apps/web/test/figures-reports.test.ts b/denovo/apps/web/test/figures-reports.test.ts
-index f66c5782..627c30bc 100644
+index f66c5782..bf2a6fff 100644
 --- a/denovo/apps/web/test/figures-reports.test.ts
 +++ b/denovo/apps/web/test/figures-reports.test.ts
-@@ -1,9 +1,11 @@
+@@ -1,10 +1,12 @@
  import { bankConfig, reportsUi, type PARENT_LINES } from '@denovo/config';
 -import type { Engine, GameState } from '@denovo/sim';
 +import { createEngine, credit, debit, money, post, type Engine, type GameState } from '@denovo/sim';
@@ -771,11 +772,13 @@ index f66c5782..627c30bc 100644
  import * as say from '../src/screens/corporate/report-words';
 +import { setup } from '../../../packages/sim/bin/servicing';
  import { nameOf } from '../src/names';
+-import { booked, gamesOf, go } from './figure-table';
 +import { marketAssets } from './business-games';
- import { booked, gamesOf, go } from './figure-table';
++import { booked, gamesOf, go, nowOf } from './figure-table';
  
  /**
-@@ -17,6 +19,65 @@ const row = (tables: Tables, title: string, key: string, line: string) => need(n
+  * Reports: the tables of the returns, the forms, the capital, the credit and the schedules of the businesses, every cell beside the
+@@ -17,6 +19,100 @@ const row = (tables: Tables, title: string, key: string, line: string) => need(n
  const lastOf = (engine: Engine, s: GameState, scope: 'company' | 'bank' | 'parent' | 'consolidated', span: 'month' | 'trailing' = 'month') => { const to = s.meta.monthIndex - 1; return engine.statements(s, { scope, span, to, shareDate: to }); };
  const formOf = (r: say.Report) => need(r.filed ?? r.schedules), sum = (xs: readonly number[]) => xs.reduce((n, x) => n + x, 0);
  
@@ -805,6 +808,33 @@ index f66c5782..627c30bc 100644
 +    expect(total('Cash flows', flows, need(named.netIncome))).toEqual(both((p) => p.netIncome));
 +    expect(sum([named.operating, named.investing, named.financing].map((key) => Number(total('Cash flows', flows, need(key))[0])))).toBe(booked(engine, last.closing, cash) - booked(engine, before.closing, cash));
 +  }, 30_000);
++  it('have equity as the books began and ended each period, with what the period earned between them, in all and account by account', () => {
++    const { engine, game: s } = play('insured'), now = say.ofWhole(lastOf(engine, s, 'bank')), was = say.ofWhole(engine.statements(s, { scope: 'bank', span: 'month', to: s.meta.monthIndex - 2, shareDate: s.meta.monthIndex - 1 })), { equity: named } = reportsUi;
++    const [last, before, third] = [need(s.bank.ledger.periods.at(-1)), need(s.bank.ledger.periods.at(-2)), need(s.bank.ledger.periods.at(-3))], own = (p: typeof last) => 0 - booked(engine, p.closing, '3'), tables = say.equityTables(now, was);
++    const at = (key: string) => { const { Current, Previous } = row(tables, 'Changes in equity', 'Line', need(named[key])); return [Current, Previous]; };
++    expect(at('end')).toEqual([own(last), own(before)]);
++    expect(at('begin')).toEqual([own(before), own(third)]);
++    expect(at('netIncome')).toEqual([last.netIncome, before.netIncome]);
++    expect(own(last)).not.toBe(own(before));
++    const ends = row(tables, 'Equity by account', 'Line', need(named.end));
++    for (const leaf of engine.catalog.chart.leaves.filter((one) => one.class === 'equity' && one.name in ends)) expect([leaf.name, ends[leaf.name]]).toEqual([leaf.name, 0 - Number(last.closing[leaf.leaf])]);
++    expect(ends.Total).toBe(own(last));
++  }, 30_000);
++  it('have each line’s costs under their own headings: its own, those shared with it and the overhead', () => {
++    const { engine, game: s } = play('insured'), view = engine.performance(s, { cut: 'line', span: 'month', books: 'company' });
++    if (view.why !== null) throw new Error('no results');
++    const rows = need(say.lineTables(view, nowOf(s))[0]).rows, apart = view.rows.filter((one) => one.figures.allocated !== one.figures.overhead);
++    expect(rows).toHaveLength(view.rows.length);
++    expect(apart.length).toBeGreaterThan(3);
++    view.rows.forEach(({ figures: f }, i) => expect(rows[i]).toMatchObject({ 'Net income': f.net, Revenue: f.revenue, 'Direct costs': f.direct, 'Shared costs': f.allocated, Overhead: f.overhead, Provision: f.provision, 'Before tax': f.pretax, Tax: f.tax }));
++  }, 30_000);
++  it('have each sum of the holding company’s record with its supervisor under its own name', () => {
++    const { engine, game: s } = play('group'), own = need(lastOf(engine, s, 'parent').supervision), { supervision: named } = reportsUi, at = (month: number | null) => `month ${String(month)}`;
++    // Every sum of its own size, so that one told for another is seen.
++    const apart = { ...own, settled: 1_100, capacity: 2_200, request: { bank: 1, opened: 3, due: 6, need: 3_300, response: null, amount: 4_400, decides: null, status: 'requested' as const }, affiliate: { ...own.affiliate, single: 5_500, aggregate: 6_600, all: 7_700 }, debt: { ...own.debt, debt: 8_800 } };
++    const told = say.supervisionTables({ supervision: apart } as never, at), of = (key: keyof typeof named) => row(told, named.title, 'Line', named[key]).Amount;
++    expect((['settled', 'capacity', 'asked', 'single', 'aggregate', 'used', 'debt'] as const).map(of)).toEqual([1_100, 2_200, 3_300, 5_500, 6_600, 7_700, 8_800]);
++  }, 30_000);
 +  it('have the measures of this period under Current and those of the one before under Previous, by the books of each', () => {
 +    const { engine, game: s } = play('insured'), { measures: named } = reportsUi, [last, before] = [need(s.bank.ledger.periods.at(-1)), need(s.bank.ledger.periods.at(-2))];
 +    const tables = say.measureTables(lastOf(engine, s, 'bank'), engine.statements(s, { scope: 'bank', span: 'month', to: s.meta.monthIndex - 2, shareDate: s.meta.monthIndex - 1 }));
@@ -831,6 +861,14 @@ index f66c5782..627c30bc 100644
 +      go(engine, s);
 +      const month = s.meta.monthIndex - 1, { declared, paid } = need(s.distributions.orders.at(-1)), told = need(need(say.commonTables(lastOf(engine, s, 'bank'), null)[0]).rows[0]);
 +      expect(told).toMatchObject({ 'Dividends declared': declared === month ? amount : 0, 'Dividends paid': paid === month ? amount : 0 });
++      // A share: what was earned for it in the month, and what of the bank's own books stands behind it at the end.
++      const shares = sum(need(s.distributions.orders.at(-1)).mandate.holders.map((one) => one.shares)), { closing, netIncome } = need(s.bank.ledger.periods.at(-1)), code = (id: string) => booked(engine, closing, id);
++      expect([told['Average shares'], Number(told['Earnings per share'])]).toEqual([shares, expect.closeTo(netIncome / shares, 8)]);
++      expect(Number(told['Tangible book value per share'])).toBeCloseTo((0 - code('3') + code('3130')) / shares, 8);
++      // Over a year what was declared is a part of what was earned, and the rest is kept.
++      const year = need(need(say.commonTables(lastOf(engine, s, 'bank', 'trailing'), null)[0]).rows[0]), earned = sum(s.bank.ledger.periods.flatMap((one) => (one.period >= 0 && one.period > month - 12 ? [one.netIncome] : []))), out = declared !== null && declared <= month ? amount : 0;
++      expect(earned).toBeGreaterThan(amount);
++      expect(year).toMatchObject({ 'Paid out of earnings': expect.closeTo(out / earned, 10) as number, 'Kept in the company': earned - out, 'Dividends per share': expect.closeTo(out / shares, 10) as number });
 +      if (declared === month && paid !== month) seen.add('declared');
 +      if (paid === month && declared !== month) seen.add('paid');
 +    }
@@ -841,7 +879,7 @@ index f66c5782..627c30bc 100644
  describe('the returns', () => {
    it('have the federal tax under Federal and the state’s under State, each at its own rate, and paid the month after', () => {
      const { engine, game: s } = play('bankers'), { returns: words, assets: held } = reportsUi, { federalRate, stateRate } = bankConfig.tax;
-@@ -80,6 +141,26 @@ describe('the forms', () => {
+@@ -80,6 +176,26 @@ describe('the forms', () => {
      expect(amount('netIncome').Amount).toBe(need(periods.at(-1)).netIncome);
      expect(amount('tax').Amount).toBe(booked(engine, activity, '90'));
      expect(amount('pickup').Amount).toBe(need(s.bank.ledger.periods.at(-1)).netIncome);
@@ -868,7 +906,7 @@ index f66c5782..627c30bc 100644
    }, 30_000);
  });
  
-@@ -115,6 +196,22 @@ describe('what the businesses report beside the accounts', () => {
+@@ -115,6 +231,22 @@ describe('what the businesses report beside the accounts', () => {
      expect(sum(agency.span)).toBeGreaterThan(0);
      expect([told('insurance', 'income'), told('insurance', 'annuities')]).toEqual([[sum(agency.span), when.span], [0, when.span]]);
    }, 30_000);
