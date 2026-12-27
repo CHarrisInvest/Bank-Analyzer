@@ -320,7 +320,7 @@ index a2629e13..3bf1c17b 100644
    sale: z.strictObject({ buyer: sentence, worth: sentence.includes('{likely}').includes('{weak}'), unknown: sentence }),
 diff --git a/denovo/packages/sim/src/businesses/closing.ts b/denovo/packages/sim/src/businesses/closing.ts
 new file mode 100644
-index 00000000..5c3b80ce
+index 00000000..14d4946b
 --- /dev/null
 +++ b/denovo/packages/sim/src/businesses/closing.ts
 @@ -0,0 +1,114 @@
@@ -372,13 +372,14 @@ index 00000000..5c3b80ce
 +  const cost = (months: number) => (order?.cost ?? 0) * stays ** months, bills = billsOf(x, id), needs = (months: number) => (order ? order.needs - order.cost + cost(months) : 0);
 +  // Money may go in only against what it owes: owing nothing, it hands them on, or its month goes by.
 +  if (owed === 0) {
-+    const open = !!order && !down && submit({ ...x }, order.order), lacks = !open ? null : order.crewed !== 0 ? 'people' : order.needs > holds ? 'cash' : null;
++    const open = !!order && !down && submit({ ...x }, order.order), lacks = !open ? null : order.ready !== 0 ? 'people' : order.needs > holds ? 'cash' : null;
 +    return { ...none, settle, hand: open && !lacks ? order.order : null, lacks };
 +  }
 +  const most = mostAtOnce(c, x, b), limit = Math.max(0, Math.min(most.board, most.cash)), cap = Math.floor(Math.min(owed, limit)), limited = limit < owed ? (most.board <= most.cash ? 'board' : 'cash') : null;
 +  const asks = (wanted: number, waits = false): Step => ({ ...none, settle, pay: waits ? 0 : Math.max(0, Math.min(cap, Math.ceil(wanted))), waits, held: !waits && wanted > cap ? limited : null });
 +  const up = (sum: number) => Math.ceil(sum / unit) * unit;
-+  if (!serving) return asks(owed - holds);
++  // Nobody is served any more: what it lacks, with the last pay of those who still work there.
++  if (!serving) return asks(owed - holds + (x.entityBooks?.services?.desks.some((d) => d.id === id) ? leaving * (1 + over) : 0));
 +  // Nobody can be handed on: its bills go on until the last has left, and are paid as they come, with those of some months to come.
 +  if (!order) return asks(holds >= owed + month ? 0 : up(owed + AHEAD * month - holds));
 +  // Money pays bills in the month after it is paid in. The first month nothing is owed is reckoned from the bills alone, with nothing paid now, or as much as may be.
@@ -391,17 +392,16 @@ index 00000000..5c3b80ce
 +    }
 +    return { months, cash };
 +  };
-+  const after = bills * (b.terms.merchant ? 2 : 1) + leaving, alone = clear(0), paid = clear(cap);
-+  if (alone.months === 1 && alone.cash >= cost(1) + after) return asks(0);
-+  const { months } = paid, until = Array.from({ length: months }, (_, k) => net(k + 1)).reduce((all, one) => all + one, 0), sum = until + cost(months) + after;
-+  // With too few people it hires as soon as its own money covers the month, and they take their months to come: their bills are paid for meanwhile.
-+  const lag = order.crewed === null ? Math.max(c.config.staffing.hiring.producerMonths, c.config.staffing.hiring.staffMonths) * bills : 0, least = needs(months) + lag;
-+  // Too little is owed yet: what may be paid would leave it a month behind for good, and those it serves with it. Nor is any paid towards a month nobody can foretell, or in which it would still lack the people.
++  const paid = clear(cap), { months } = paid, sums = (from: number, to: number) => Array.from({ length: Math.max(0, to - from) }, (_, k) => net(from + k + 1)).reduce((all, one) => all + one, 0);
++  // With too few people it hires as soon as its own money covers a month, and they take their months to come: its bills are paid for until they have.
++  const { producerMonths, staffMonths } = c.config.staffing.hiring, reach = (clears: number) => Math.max(clears, order.ready ?? clears + Math.max(producerMonths, staffMonths));
++  const after = bills * (b.terms.merchant ? 2 : 1) + leaving, alone = clear(0), soon = reach(alone.months), then = reach(months), least = needs(then) + sums(months, then);
++  if (alone.months === 1 && alone.cash >= sums(1, soon) + cost(soon) + after) return asks(0);
++  // Too little is owed yet: what may be paid would leave it a month behind for good, and those it serves with it. Nor is any paid towards a month nobody can foretell, or long before its people are there.
 +  // Once a payment is on its way the next is not held back for the margin the first had to have.
 +  const flying = holds >= month;
-+  if (limit >= owed && !flying && (down || (order.crewed ?? 0) > months || paid.cash < least + over * (until + least))) return asks(0, true);
-+  if (limit >= owed && paid.cash < least) return asks(0, true);
-+  return asks(up(owed - holds + (sum + lag) * (1 + over)));
++  if (limit >= owed && (flying ? paid.cash < least : down || (order.ready ?? 0) > months || paid.cash < least + over * (sums(0, months) + least))) return asks(0, true);
++  return asks(up(owed - holds + (sums(0, then) + cost(then) + after) * (1 + over)));
 +}
 +
 +/** The step signed on a copy, as its page's orders sign it: whether the handing over was, and what was paid. */
@@ -439,14 +439,15 @@ index 00000000..5c3b80ce
 +  return { payments, hands, ends };
 +}
 diff --git a/denovo/packages/sim/src/businesses/hand-on.ts b/denovo/packages/sim/src/businesses/hand-on.ts
-index 9b67b986..1ad8d968 100644
+index 9b67b986..19b55318 100644
 --- a/denovo/packages/sim/src/businesses/hand-on.ts
 +++ b/denovo/packages/sim/src/businesses/hand-on.ts
-@@ -7,29 +7,45 @@ import { cardsUi, companyKey, type BusinessCase } from '@denovo/config';
+@@ -7,29 +7,48 @@ import { cardsUi, companyKey, type BusinessCase } from '@denovo/config';
  import type { Catalog } from '../bank/catalog';
  import type { DecisionPatch } from '../game/decisions';
  import type { GameState } from '../game/state';
 -import { deskAt } from './companies';
++import { MONTHS_PER_YEAR } from '../core/time';
 +import { costAt, deskAt } from './companies';
 +import { crewed } from './service';
  
@@ -465,15 +466,15 @@ index 9b67b986..1ad8d968 100644
    readonly cost: number;
 +  /** Cents of its own it must hold as the month opens for the order to be carried out: the cost, and the month's own bills before it. */
 +  readonly needs: number;
-+  /** In how many months it has the people the month asks for before it carries the order out: 0 now, or once those hired have come; null where too few are hired. */
-+  readonly crewed: number | null;
++  /** In how many months nothing but money stands in the way, by what is known now: once those it has hired have come, and nobody waits to be served any more. Null where it has too few people and has hired none. */
++  readonly ready: number | null;
  }
  export function handOn(c: Catalog, s: GameState, b: BusinessCase): HandingOn | null {
    const { agency, wealth, merchant, servicing } = b.terms, { id } = b, month = s.meta.monthIndex;
    if (servicing) {
      const d = s.entityBooks?.servicing?.find((x) => x.id === id);
 -    return d?.cohorts.length ? { order: { servicing: { id, month, transfer: true } }, cost: Math.round((d.history.at(-1)?.files ?? 0) * c.config.servicing.transfer) } : null;
-+    return d?.cohorts.length ? { order: { servicing: { id, month, transfer: true } }, cost: Math.round((d.history.at(-1)?.files ?? 0) * c.config.servicing.transfer), needs: 0, crewed: 0 } : null;
++    return d?.cohorts.length ? { order: { servicing: { id, month, transfer: true } }, cost: Math.round((d.history.at(-1)?.files ?? 0) * c.config.servicing.transfer), needs: 0, ready: 0 } : null;
    }
    const d = s.entityBooks?.services?.desks.find((x) => x.id === id), h = d?.history.at(-1);
    if (!d || !h?.stock) return null;
@@ -482,18 +483,20 @@ index 9b67b986..1ad8d968 100644
    if (merchant) {
      const cost = Math.ceil(h.stock) * cardsUi.handover.merchant, [counterparty = ''] = ['1', '2'].map((n) => companyKey(`${cardsUi.handover.processor} ${n}`)).filter((name) => name !== merchant.processor);
 -    return { order: { service: { month, lines: [{ id, policy: { ...d.policy }, merchant: { action: 'transfer', counterparty, cost } }] } }, cost };
-+    return { order: { service: { month, lines: [{ id, policy: { ...d.policy }, merchant: { action: 'transfer', counterparty, cost } }] } }, cost, needs: needs(cost), crewed: 0 };
++    return { order: { service: { month, lines: [{ id, policy: { ...d.policy }, merchant: { action: 'transfer', counterparty, cost } }] } }, cost, needs: needs(cost), ready: 0 };
    }
-+  const { producerMonths, staffMonths } = c.config.staffing.hiring, by = Array.from({ length: Math.max(producerMonths, staffMonths) + 1 }, (_, k) => k).find((k) => crewed(c, d, b, month + k)) ?? null;
++  const { producerMonths, staffMonths } = c.config.staffing.hiring, by = Array.from({ length: Math.max(producerMonths, staffMonths) + 1 }, (_, k) => k).find((k) => crewed(c, d, b, month + k));
++  // Those who wait go first: as many a month as last month, or for longer than is reckoned with where they grew more.
++  const before = d.history.at(-2)?.queue ?? 0, waiting = !h.queue ? 0 : before > h.queue ? Math.ceil(h.queue / (before - h.queue)) : MONTHS_PER_YEAR, ready = by === undefined ? null : Math.max(by, waiting);
    const order = (clients: number, each: number) => ({ action: 'transfer' as const, id, month, counterparty: SUCCESSOR, cost: Math.ceil(clients) * each, clientConsent: true as const, successorQualified: true as const });
 -  if (agency) { const o = order(h.agency?.accounts ?? 0, c.config.agency.study.replacement); return { order: { agencyTransfer: o }, cost: o.cost }; }
 -  if (wealth) { const o = order(h.wealth?.accounts ?? 0, c.config.trust.referralCost); return { order: { wealthTransfer: o }, cost: o.cost }; }
-+  if (agency) { const o = order(h.agency?.accounts ?? 0, c.config.agency.study.replacement); return { order: { agencyTransfer: o }, cost: o.cost, needs: needs(o.cost), crewed: by }; }
-+  if (wealth) { const o = order(h.wealth?.accounts ?? 0, c.config.trust.referralCost); return { order: { wealthTransfer: o }, cost: o.cost, needs: needs(o.cost), crewed: by }; }
++  if (agency) { const o = order(h.agency?.accounts ?? 0, c.config.agency.study.replacement); return { order: { agencyTransfer: o }, cost: o.cost, needs: needs(o.cost), ready }; }
++  if (wealth) { const o = order(h.wealth?.accounts ?? 0, c.config.trust.referralCost); return { order: { wealthTransfer: o }, cost: o.cost, needs: needs(o.cost), ready }; }
    return null;
  }
  /** Whether a closing company still serves somebody, by what the last close of its line's own desk counts. */
-@@ -38,3 +54,18 @@ export function serves(s: GameState, id: number): boolean {
+@@ -38,3 +57,18 @@ export function serves(s: GameState, id: number): boolean {
    const h = desk?.history.at(-1);
    return !!h?.stock || !!h?.accounts || !!h?.merchant?.outstanding || !!desk?.deals?.length || !!desk?.cohorts?.length || !!desk?.book?.pairs?.length;
  }
