@@ -279,7 +279,8 @@
       "evidence": "s35-F1a-review-2.md"
     },
     "GitHub run 52096529425 on tree 5b11773f (round 2, words joined): 10,619 of 10,620 unit in 494 files (the one is figures-over.test.tsx:29, being mended by fix-r2c), 353 of 353 browser, examples pass, types and lint pass.",
-    "GitHub run 52101411435 on tree c9c2167e (round 2 whole but for fix-r1a): 10,671 of 10,672 unit in 497 files, 352 of 353 browser, examples, types and lint pass. Failures: family-files.test.ts:28 (fix-r2c gave `promised` another meaning than this official test holds: the count belongs in a field of its own) and journeys.spec.ts:306 (Escape pressed in the instant after the window above closed is not heard; reproduced here 1 in 16 under load; a second press works; the library's, no harm to a player; the test must press again)."
+    "GitHub run 52101411435 on tree c9c2167e (round 2 whole but for fix-r1a): 10,671 of 10,672 unit in 497 files, 352 of 353 browser, examples, types and lint pass. Failures: family-files.test.ts:28 (fix-r2c gave `promised` another meaning than this official test holds: the count belongs in a field of its own) and journeys.spec.ts:306 (Escape pressed in the instant after the window above closed is not heard; reproduced here 1 in 16 under load; a second press works; the library's, no harm to a player; the test must press again).",
+    "GitHub run 52112225717 on tree ace6f4e6 (all builders of rounds 1 and 2 joined): 10,684 of 10,685 unit in 500 files (family-files.test.ts:28, being mended in fix-r3), 353 of 353 browser, examples, types and lint pass."
   ],
   "decisions": [
     "Owner, 26 December 2026: Run Stage 35 only, then stop. One unit at a time, in order, by the methods of RUNNING_A_PHASE.md. Push to phase-9, phase-9-checkpoints and the session's own temporary branch claude/funny-einstein-vbkfg4. No pull request, merge or deployment. The inventory's seven questions as recommended (s35-checklist.md, foot).",

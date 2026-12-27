@@ -214,7 +214,7 @@ index 99313296..76d44f50 100644
      const text = payTexts(pay, false).join(' ');
      plain(text);
 diff --git a/denovo/apps/web/test/owner-asks.test.tsx b/denovo/apps/web/test/owner-asks.test.tsx
-index 5e7890cc..0d16995d 100644
+index 5e7890cc..692a6790 100644
 --- a/denovo/apps/web/test/owner-asks.test.tsx
 +++ b/denovo/apps/web/test/owner-asks.test.tsx
 @@ -74,6 +74,26 @@ describe('bills of a company at work past their date', () => {
@@ -269,7 +269,7 @@ index 5e7890cc..0d16995d 100644
    /** Closed now, and each month done what its page says: whether it is over after so many. */
    const closed = (s: GameState, months: number) => {
      b.sign(s, b.act(s, 'runoff', id));
-@@ -194,14 +232,28 @@ describe('bills of a company the bank itself owns', () => {
+@@ -194,14 +232,31 @@ describe('bills of a company the bank itself owns', () => {
          else high = floor;
        }
      };
@@ -277,18 +277,21 @@ index 5e7890cc..0d16995d 100644
 +    const under = (floor: number) => { const x = b.engine.load(bytes); b.sign(x, { liquidityLimits: { liquidity: floor } }); return x; };
      expect(told(s, id).verdict).toBe('once');
 -    const short = sparing(1_000_000), least = told(short, id);
-+    // A little to spare now and more next month, as the bank grows: that is counted, signed for or not, and is what comes.
++    // A little to spare now and more later, as the bank grows: that is counted, signed for or not. What it has over its floor moves with
++    // its customers' money, so that no month is named: a payment may fail at the settlement, and one of the months after it does it.
 +    const little = sparing(1_000_000), some = need(b.engine.payIn(little, id));
 +    expect([told(little, id).verdict, need(some.payments) > 1, some.held]).toEqual(['months', true, 'cash']);
 +    b.sign(little, b.batch(little, [id, 'capitalize', 100_000]));
-+    const signed = need(b.engine.payIn(little, id));
-+    expect([signed.nextMonth, payTexts(signed, false).join(' ')]).toEqual([true, expect.stringContaining('the rest is for next month')]);
-+    month(little);
-+    const rest = need(b.engine.payIn(little, id));
-+    expect(rest.payments).toBe(1);
-+    b.sign(little, b.batch(little, [id, 'capitalize', rest.proposed]));
-+    while (little.meta.monthIndex < need(rest.clears)) month(little);
-+    expect(asked(little, id)).toEqual([]);
++    const signed = need(b.engine.payIn(little, id)), form = payTexts(signed, false).join(' ');
++    expect([signed.next, signed.nextMonth]).toEqual([true, false]);
++    expect(form).toContain(ways.soon);
++    expect(form).not.toContain('next month');
++    for (let k = 0; b.engine.payIn(little, id)?.payments !== 0; k++) {
++      expect(k).toBeLessThan(12);
++      month(little);
++      const { proposed = 0 } = b.engine.payIn(little, id) ?? {};
++      if (proposed > 0) b.sign(little, b.batch(little, [id, 'capitalize', proposed]));
++    }
 +    const short = under(0.5), least = told(short, id);
      expect([least.verdict, least.pay.owner, least.pay.held]).toEqual(['owner', 'bank', 'cash']);
      expect(least.form).toContain(ways.bank);
@@ -476,7 +479,7 @@ index 2b0e9e78..91d6fa77 100644
      case 'underwriting': return view.months.length === 0 ? [] : [row('issues', view.limits.total, view.limits.held, view.limits.least)];
      case 'community': return view.limit.binds ? [row('welfare', view.limit.cap, view.limit.total)] : [];
 diff --git a/denovo/packages/sim/src/businesses/pay-in.ts b/denovo/packages/sim/src/businesses/pay-in.ts
-index 66e94131..9ccbdb68 100644
+index 66e94131..a4d0e8c1 100644
 --- a/denovo/packages/sim/src/businesses/pay-in.ts
 +++ b/denovo/packages/sim/src/businesses/pay-in.ts
 @@ -39,12 +39,14 @@ export interface PayIn {
@@ -490,7 +493,7 @@ index 66e94131..9ccbdb68 100644
    readonly closes: boolean | null;
    /** Where nothing can be paid in now, since the month's orders for the group's money are signed, none is taken or its owner has no cash: whether as much as may be paid each month from the next one does it. */
    readonly next: boolean | null;
-+  /** Where the month's orders for the group's money are signed: whether one payment next month can be made and does it by itself, with a little less than may be paid then. Not of a board that would let nothing in now. */
++  /** Where the month's orders for the group's money are signed: whether one payment next month can be made and does it by itself, with a little less than may be paid then. Never where the money is the bank's own, since what it has over its board's floor on liquid assets moves with its customers' money, nor of a board that would let nothing in now. */
 +  readonly nextMonth: boolean;
    /** What holds one payment to less than it lacks. */
    readonly held: 'board' | 'cash' | null;
@@ -547,7 +550,7 @@ index 66e94131..9ccbdb68 100644
    if (about.busy) {
 -    const next = laterOn();
 -    return { ...about, ...unmet, next, held: next || most.board > most.cash || most.cash < LEAST ? null : 'board', closes: next ? null : closes() };
-+    const nextMonth = barred === null && oneNext(), next = nextMonth || laterOn();
++    const nextMonth = about.owner === 'parent' && barred === null && oneNext(), next = nextMonth || laterOn();
 +    return { ...about, ...unmet, shut: barred, next, nextMonth, held: next || most.board > most.cash || most.cash < LEAST ? null : 'board', closes: next ? null : closes() };
    }
    if (!all) {
