@@ -1348,6 +1348,16 @@
       "risks": "Nobody buys on it: no cash comes, no customer is handed over, and the business goes on as before. For most lines the indication lies midway between {count:profit.salesMultiple} years’ income and {count:profit.earningsMultiple} years’ profit, less in a downturn or where its book is weak. It may be asked once a month.",
       "peers": "Banks do not publish what they do line by line, so no figure of theirs is shown beside this."
     },
+    "groupMoney": {
+      "what": "Orders that move money between the bank, its holding company and their companies: capital in, the cost of setting a business up, a loan for {months:authority.books.advanceMonths} and money home.",
+      "affects": [
+        "The cash and capital of whoever pays",
+        "What each company can pay for and take on",
+        "The bank’s loans to its own affiliates, which the law limits"
+      ],
+      "risks": "Capital comes home only out of what a company earns, or once it has wound down. A loan is paid back the month after, whether the company can spare it or not. All orders of a month stand or fall together.",
+      "peers": "Banks do not publish the money they move within their groups, so no figure of theirs is shown beside this."
+    },
     "businessCapital": {
       "what": "Money its owner puts into a company of the group for good, as its capital.",
       "affects": [

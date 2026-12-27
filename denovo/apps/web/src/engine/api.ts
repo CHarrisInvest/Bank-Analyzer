@@ -430,6 +430,7 @@ export interface EngineApi {
   /** What has struck the bank from outside: a storm, a supplier down, the head office shut. */
   shocks(): ReturnType<Engine['shocks']>;
   lineRules(): ReturnType<Engine['lineRules']>;
+  groupMoney(): ReturnType<Engine['groupMoney']>;
   /** The businesses of the other banks; null in a game without them. */
   industryBusinesses(): ReturnType<Engine['industryBusinesses']>;
   /** The market in whole loans among the banks; null in a game without it. */
