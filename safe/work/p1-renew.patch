@@ -1274,7 +1274,7 @@ index b23aa6b5..ff14946c 100644
        if (h.shared && d.bank) sharedMonths.add(h.month);
        const sub = e.children.find((x) => x.scope === d.id);
 diff --git a/denovo/packages/sim/src/businesses/settle.ts b/denovo/packages/sim/src/businesses/settle.ts
-index 5fa9adb3..e5b07f8d 100644
+index 5fa9adb3..95cee414 100644
 --- a/denovo/packages/sim/src/businesses/settle.ts
 +++ b/denovo/packages/sim/src/businesses/settle.ts
 @@ -1,3 +1,4 @@
@@ -1282,9 +1282,12 @@ index 5fa9adb3..e5b07f8d 100644
  import {swapDesk} from './swaps';
  import {ownerBills,ownerFree,servicesCredit,servicesDesk,servicesHeld,servicesOrderBar,servicesSupport} from './data-services';
  import {underwritingDesk} from './capital-markets';
-@@ -131,9 +132,9 @@ function permitted(c: Catalog, regional: RegionalModel | null, s: GameState, o:
+@@ -129,11 +130,11 @@ function permitted(c: Catalog, regional: RegionalModel | null, s: GameState, o:
+     b.terms.route.mode === 'buy' ||
+     (!cure&&b.terms.lease?.vendor&&b.terms.lease.vendor.expires<=o.month+1)||
      (!cure&&b.terms.agency&&(agencyBars(s,b).length||licenseExpiry(b,o.month)<=o.month+1))||
-     (!cure&&b.terms.wealth&&(wealthBars(c,s,b).length||b.terms.wealth.expires<=o.month+1))||
+-    (!cure&&b.terms.wealth&&(wealthBars(c,s,b).length||b.terms.wealth.expires<=o.month+1))||
++    (!cure&&b.terms.wealth&&(wealthBars(c,s,b).length||(endsIn(b)??0)<=o.month+1))||
      (b.terms.cards&&s.entityBooks?.services?.desks.some(d=>d.issuing))||
 -    (b.terms.issuing && (!b.terms.issuing.accepted||b.terms.issuing.expires<=o.month+1||
 +    (b.terms.issuing && (!b.terms.issuing.accepted||(endsIn(b)??0)<=o.month+1||
@@ -1374,7 +1377,7 @@ index ece792cf..664b02f1 100644
      handing: handing(s, owner, d, 'trustTransfer', t?.accounts ?? 0, q.referralCost), months: clientMonths(d),
    };
 diff --git a/denovo/packages/sim/src/businesses/validation.ts b/denovo/packages/sim/src/businesses/validation.ts
-index 4b46cec0..acc82572 100644
+index 4b46cec0..7570bde0 100644
 --- a/denovo/packages/sim/src/businesses/validation.ts
 +++ b/denovo/packages/sim/src/businesses/validation.ts
 @@ -1,3 +1,4 @@
@@ -1394,7 +1397,7 @@ index 4b46cec0..acc82572 100644
        const kind=AGREEMENTS.find(k=>source.terms[k]),from=kind&&source.terms[kind],held=kind&&c.terms[kind],until=agreedUntil(state,source);
        if(from&&(!held||JSON.stringify({...held,expires:0})!==JSON.stringify({...from,expires:0})||
          held.expires<until||c.signed===next&&held.expires!==until))return invalid;
-+      if(source.terms.trust&&JSON.stringify(c.terms.trust)!==JSON.stringify(asOf(source.terms.trust,source,c.signed)))return invalid;
++      if(source.terms.trust&&JSON.stringify(c.terms.trust)!==JSON.stringify(source.terms.trust))return invalid;
      }else if (lines.has(p.id)&&(!(c.terms.community||
        c.terms.titleCompany||
        c.terms.dataServices||
@@ -1559,13 +1562,14 @@ index 27081d91..b39462aa 100644
  export type { LineHeld, RefusedReview, Refusal } from './businesses/line-history';
 diff --git a/denovo/packages/sim/test/agreement-renewals.test.ts b/denovo/packages/sim/test/agreement-renewals.test.ts
 new file mode 100644
-index 00000000..c8fdc5c1
+index 00000000..1f63130c
 --- /dev/null
 +++ b/denovo/packages/sim/test/agreement-renewals.test.ts
-@@ -0,0 +1,311 @@
+@@ -0,0 +1,337 @@
 +import { partnershipsUi, renewAgreement, type BusinessTerms } from '@denovo/config';
 +import { describe, expect, it } from 'vitest';
 +import type { DecisionPatch, GameState } from '../src/index';
++import { example } from '../bin/brokerage';
 +import { application, contract as cards, partner as cardPartner } from '../bin/cards';
 +import { owned } from '../bin/dealer';
 +import { launchIssuing, processor } from '../bin/issuing';
@@ -1601,6 +1605,8 @@ index 00000000..c8fdc5c1
 +}
 +const trustPartner = { mode: 'partner', counterparty: 'platform', bankShare: 0.6, setupCents: 100_000 } as const;
 +const END = 20;
++/** The program with an outside broker, which sweeps cash into deposits and lends against securities. */
++const serviced = (expires: number) => ({ ...network, expires, network: { ...need(network.network), brokerage: { supervised: example.supervised, policy: example.policy, sweep: need(example.sweep), credit: need(example.credit) } } });
 +/** Every line whose agreement the business itself makes longer: the company it is with, and what it says as the agreement runs out. */
 +const LINES: Readonly<Record<string, readonly [company: string | null, open: (expires: number) => GameState, end?: number]>> = {
 +  agentCards: ['issuer', (expires) => {
@@ -1616,6 +1622,7 @@ index 00000000..c8fdc5c1
 +  'trust with a partner': ['platform', (expires) => paidTrust(trustPartner, expires)],
 +  privateBanking: [null, (expires) => openWealth('privateBanking', undefined, undefined, { ...advice, expires })],
 +  networking: ['outside', (expires) => openWealth('networking', undefined, undefined, { ...network, expires })],
++  'networking with services': ['outside', (expires) => openWealth('networking', undefined, brokerPartner, serviced(expires))],
 +  ria: [null, (expires) => openWealth('ria', undefined, team, { ...advice, fund: 0.4, model: 0.2, expires }), 30],
 +  advisory: [null, (expires) => openWealth('advisory', undefined, team, { ...advice, fund: 0.4, model: 0.2, expires }), 30],
 +  brokerDealer: ['Example clearing', (expires) => openWealth('brokerDealer', undefined, team, { ...owned, expires }), 30],
@@ -1745,6 +1752,14 @@ index 00000000..c8fdc5c1
 +      spoiled(x, (r) => { r.month = now(x) + 1; });
 +    }
 +    spoiled(s, (r) => { r.expires += 1; });
++    // Nor one of a business that was closing by then, whatever the log is made to say.
++    const closed = copy(s);
++    sign(closed, { business: { action: 'runoff', id: 1, month: now(closed) } });
++    play(closed);
++    const late = { month: need(deskOf(closed).exit), expires: end + 60 };
++    caseOf(closed).renewals?.push(late);
++    closed.businesses.events.push({ id: 1, month: late.month, message: `${caseOf(closed).terms.line} #1 agreement renewed to month ${String(late.expires)}` });
++    expect(() => engine.load(engine.save(closed))).toThrow();
 +    const none = copy(s);
 +    delete caseOf(none).renewals;
 +    until(none, end);
@@ -1777,6 +1792,20 @@ index 00000000..c8fdc5c1
 +});
 +
 +describe('what stands on it', () => {
++  it('accounts are still brought from the outside broker to the group’s own once the first end of both is past', () => {
++    const s = openWealth('brokerDealer', undefined, team, { ...owned, expires: 34 });
++    openWealth('networking', s, brokerPartner, serviced(34));
++    until(s, 32);
++    const left = copy(s);
++    sign(s, extend(s, 'Example clearing', 90));
++    sign(s, extend(s, 'outside', 90, 2));
++    for (const x of [s, left]) {
++      until(x, 35);
++      sign(x, { service: { month: 35, lines: [{ id: 1, policy: { ...deskOf(x).policy, mode: 'manual', growth: 100 }, delivery: { source: 2, provider: 'outside', authorized: true, release: true, consent: 0.5, portable: 0.8, disputed: 0.25, accepted: true } }] } } as DecisionPatch);
++      play(x);
++    }
++    expect(need(deskOf(s).history.at(-1)?.movement).large + need(deskOf(s).history.at(-1)?.movement).small).toBeGreaterThan(0);
++  });
 +  it('the owner of a renewed company goes on paying into it once its first end is past', () => {
 +    const s = start('ria'), end = termsEnd(caseOf(s)), left = copy(s);
 +    const pay = (x: GameState): DecisionPatch => ({ entityOrders: [{ action: 'capitalize', id: 1, month: now(x), amount: 1_000_000 }] });
