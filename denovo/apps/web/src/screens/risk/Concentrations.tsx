@@ -1,4 +1,4 @@
-import type { CapitalView, ComplianceView, CreditQualityView, DecisionsView, FundingView } from '@denovo/sim';
+import type { CapitalView, ComplianceView, CreditQualityView, DecisionsView, FundingView, LineRules } from '@denovo/sim';
 import { Figure, Figures, Panel, cx, formatMoney } from '@denovo/ui';
 import { NOTED } from '../../components/noted';
 import { dollarsOf, share, shareOrNone } from '../../figures';
@@ -7,6 +7,7 @@ import { TARGET_NAMES } from '../../regulation';
 import { useView } from '../../state/use-view';
 import table from '../decision-table.module.css';
 import styles from '../Markets.module.css';
+import { LineConcentrationsPanel } from './LineRules';
 
 interface Views {
   readonly compliance: ComplianceView;
@@ -14,9 +15,10 @@ interface Views {
   readonly credit: CreditQualityView;
   readonly capital: CapitalView;
   readonly funding: FundingView;
+  readonly rules: LineRules;
 }
 
-function Concentrations({ compliance, decisions, credit, capital, funding }: Views) {
+function Concentrations({ compliance, decisions, credit, capital, funding, rules }: Views) {
   const { concentration, partners, property, allowance, capitalAllIn } = compliance;
   const lending = decisions.policies.lending;
   const gate = lending.gate;
@@ -132,6 +134,8 @@ function Concentrations({ compliance, decisions, credit, capital, funding }: Vie
         <p className={table.note}>{byKind.length > 0 ? `The largest kind is ${share(loans > 0 ? largest / loans : 0)} of the bank’s loans.` : 'The bank has made no loans yet.'}</p>
       </Panel>
 
+      <LineConcentrationsPanel rules={rules} totalCapital={totalCapital} />
+
       <div className={table.pair}>
         <Panel title="Lending through partners">
           <Figures className={NOTED}>
@@ -187,5 +191,6 @@ export function ConcentrationsScreen() {
   const credit = useView((engine) => engine.creditQuality(), []);
   const capital = useView((engine) => engine.capital(), []);
   const funding = useView((engine) => engine.funding(), []);
-  return compliance && decisions && credit && capital && funding ? <Concentrations compliance={compliance} decisions={decisions} credit={credit} capital={capital} funding={funding} /> : null;
+  const rules = useView((engine) => engine.lineRules(), []);
+  return compliance && decisions && credit && capital && funding && rules ? <Concentrations rules={rules} compliance={compliance} decisions={decisions} credit={credit} capital={capital} funding={funding} /> : null;
 }

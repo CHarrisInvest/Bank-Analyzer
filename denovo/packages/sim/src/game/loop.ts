@@ -50,6 +50,7 @@ import { familyTeam, familyView, type FamilyTeam, type FamilyView } from '../bus
 import { barOf, changeTerms, termsAfter, deskTerms, lineResults, ordersOpen, type DeskTerms, type LineResult, type OrdersOpen, type TermsChange, type TermsPlan } from '../businesses/desk-terms';
 import { launchReview, lineCatalog, type LaunchReview, type LineCatalog } from '../businesses/line-catalog';
 import { lineStudies, type WayStudy } from '../businesses/line-studies';
+import { lineRules, type LineRules } from '../businesses/line-rules';
 import { launchProposal, type LaunchProposal } from '../businesses/proposed-terms';
 import { investorView, compactTrading, projectedTrading } from '../corporate/trading';
 import { disclose } from '../corporate/expectations';
@@ -438,6 +439,8 @@ export interface Engine {
   addonTrees(state: GameState): AddonTrees;
   /** Every agreement with an outside company in one shape, the offers that wait for an answer, and the companies the bank relies on with what a failure stops. Renewals and answers are tried on a copy. */
   partnerships(state: GameState): PartnershipsView;
+  /** What the law holds the businesses to beside what each has, and when each license runs out. */
+  lineRules(state: GameState): LineRules;
   /** What each way into a line must reach to cover its costs, on the terms the game proposes for it; with `terms`, the way they name alone, on them. */
   businessStudies(state: GameState, line: string, terms?: BusinessTerms, capital?: number): WayStudy[];
   /** The terms the game proposes for a launch of a line in this way, and the capital its company would be formed on; null where the line has no such way. */
@@ -1137,6 +1140,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     termsAfter(state, id, patch) {
       return termsAfter(catalog, id, patch, () => runsLean(state), (order) => { const copy = { ...state }; return { result: this.submitDecisions(copy, order), copy }; });
     },
+    lineRules: (state) => lineRules(catalog, state, markets, regional),
     familyView: (state, id) => familyView(catalog, state, id, markets, regional),
     boxOffices,
     familyTeam: (state, terms) => familyTeam(catalog, terms, state, markets),

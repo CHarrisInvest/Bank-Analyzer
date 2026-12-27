@@ -136,7 +136,7 @@ for (const kind of ['group', 'otc', 'national', 'premier'] as const)
       await page.getByLabel('Reporting scope').selectOption('parent');
       await expect(page.getByText('Double leverage')).toBeVisible();
       await page.getByLabel('Reporting scope').selectOption('consolidated');
-      await expect(page.getByText(/Y-9C ·/)).toBeVisible();
+      await expect(page.getByText(/^FR Y-9C\. /)).toBeVisible();
       await page.getByLabel('Through', { exact: true }).selectOption('5');
       await expect(page.getByText(/No parent for this close/)).toBeVisible();
     }

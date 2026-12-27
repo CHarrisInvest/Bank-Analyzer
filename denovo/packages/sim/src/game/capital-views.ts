@@ -18,7 +18,7 @@ const CENTS = 100;
 const dollars = (cents: number) => cents / CENTS;
 
 /** A group of what is weighted for risk: loans paying and past due, commitments, securities, and the rest. */
-export type RiskGroup = 'cash' | 'loans' | 'pastDue' | 'heldForSale' | 'securities' | 'otherOnBalance' | 'commitments' | 'hedgeAddOn';
+export type RiskGroup = 'cash' | 'loans' | 'pastDue' | 'heldForSale' | 'securities' | 'otherOnBalance' | 'commitments' | 'hedgeAddOn' | 'otherOffBalance';
 
 export interface RiskItemView {
   readonly id: string;
@@ -83,7 +83,7 @@ export interface CapitalView {
   readonly industry: { readonly byCategory: readonly { readonly category: PcaCategory; readonly banks: number }[]; readonly payoutLimited: number; readonly planPayout: number; readonly planGrowth: number } | null;
 }
 
-function groupOf(id: string): RiskGroup {
+function groupOf({ id, offBalance }: { readonly id: string; readonly offBalance?: true }): RiskGroup {
   if (id === 'cash') return 'cash';
   if (id.startsWith('loan:')) return 'loans';
   if (id.startsWith('pastDue:')) return 'pastDue';
@@ -96,8 +96,12 @@ function groupOf(id: string): RiskGroup {
   if (part === 'loans') return 'loans';
   if (part === 'late') return 'pastDue';
   if (part === 'undrawn') return 'commitments';
+  // What a customer's swap might come to be worth is none of the balance sheet's; nor is what the bank still bears of a pool of which it holds nothing.
+  if (offBalance) return /^swap:\d+:(customer|dealer):addOn$/.test(id) ? 'hedgeAddOn' : 'otherOffBalance';
   return 'otherOnBalance';
 }
+
+const OFF_BALANCE: ReadonlySet<RiskGroup> = new Set<RiskGroup>(['commitments', 'hedgeAddOn', 'otherOffBalance']);
 
 const bitsSet = (value: number) => {
   let count = 0;
@@ -111,11 +115,11 @@ export function capitalView(catalog: Catalog, industry: { readonly model: Indust
   const row = (category: PcaCategory) => rules.pca.find((entry) => entry.category === category);
   const adequate = row('adequatelyCapitalized');
   const well = row('wellCapitalized');
-  const items = (position?.items ?? []).map((item) => ({ id: item.id, group: groupOf(item.id), exposure: dollars(item.exposure), weight: item.weight, weighted: dollars(item.exposure * item.weight) }));
+  const items = (position?.items ?? []).map((item) => ({ id: item.id, group: groupOf(item), exposure: dollars(item.exposure), weight: item.weight, weighted: dollars(item.exposure * item.weight) }));
   let onBalance = 0;
   let offBalance = 0;
   for (const item of items) {
-    if (item.group === 'commitments' || item.group === 'hedgeAddOn') offBalance += item.weighted;
+    if (OFF_BALANCE.has(item.group)) offBalance += item.weighted;
     else onBalance += item.weighted;
   }
   const targets = state.settings.capitalTargets;

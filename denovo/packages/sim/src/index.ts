@@ -757,12 +757,14 @@ export { statements, type Scope, type ReportRequest } from './corporate/reportin
 export { indications, investmentGrade, gradeAt, notch, scorecard, type Inputs as RatingInputs } from './corporate/scorecard';
 export { industrySummary as industryRatings, publishedRatings } from './industry/ratings';
 export type { BusinessCase, BusinessCommand, BusinessTerms } from '@denovo/config';
+export { closeOf, linesForecast, type LineForecast, type LinesForecast, type LineTurn } from './businesses/forecast-lines';
 export { businessImpact, type BusinessImpact, type LineAhead, type LineEffect } from './businesses/impact';
 export type { CatalogLine, CatalogReview, CatalogWay, LaunchReview, LineCatalog } from './businesses/line-catalog';
 export { MEASURES, type Measure, type Reach, type Volume, type WayStudy } from './businesses/line-studies';
 export { proposedTerms, type LaunchProposal, type ProposedTerms } from './businesses/proposed-terms';
 export { type FirstCapital, type IssueRoom, type IssuesCounted } from './businesses/issue-room';
 export { type ServiceLane } from './businesses/service-lane';
+export { LINE_LIMITS, type LineLicense, type LineLimit, type LineLimitKind, type LineRules } from './businesses/line-rules';
 export { LAUNCH_ORDERS, type LaunchAhead, type LaunchOrder, type OpeningMoney } from './businesses/launch-ahead';
 export type { BoxOffice, TreasuryMonth, TreasuryServiceRow, TreasuryView, TreasuryWait } from './businesses/treasury-view';
 export type { ServiceMonth } from './businesses/service-view';

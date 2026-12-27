@@ -6,6 +6,8 @@ import { useGameData } from '../../data/use-game-data';
 import { useGame } from '../../state/game';
 import { useView } from '../../state/use-view';
 import styles from './Economy.module.css';
+import { hazardName } from './hazards';
+import { Storms } from './Storms';
 import { Guidance, MONTH_NAMES, Unavailable, note, share } from './shared';
 
 interface Row {
@@ -13,18 +15,6 @@ interface Row {
   readonly name: string;
   readonly state: string;
 }
-
-const HAZARD_NAMES: Record<string, string> = {
-  hurricane: 'Hurricane',
-  coastalFlood: 'Coastal flooding',
-  inlandFlood: 'Inland flooding',
-  tornado: 'Tornado',
-  hail: 'Hail',
-  wildfire: 'Wildfire',
-  earthquake: 'Earthquake',
-  winterWeather: 'Winter weather',
-};
-const hazardName = (id: string) => HAZARD_NAMES[id] ?? id;
 
 /** A chance: under a tenth of a percent is said so, not rounded to nothing. */
 const chance = (value: number | null | undefined) => (value === null || value === undefined ? '—' : value > 0 && value < 0.001 ? 'Under 0.1%' : share(value));
@@ -114,6 +104,7 @@ export function DisastersScreen() {
   const [monthOfYear, setMonthOfYear] = useState<number | null>(null);
   const month = monthOfYear ?? shell?.month.monthOfYear ?? 1;
   const answer = useView(async (engine) => ({ table: await engine.disasters(month) }), [month]);
+  const struck = useView(async (engine) => ({ shocks: await engine.shocks(), partnerships: await engine.partnerships(), network: await engine.network() }), []);
   const [selected, setSelected] = useState<number | null>(null);
   const home = useMemo(() => (places && shell ? places.findIndex((place) => place.name === shell.countyName && place.state === shell.homeState) : -1), [places, shell]);
   const index = selected ?? (home >= 0 ? home : 0);
@@ -128,6 +119,7 @@ export function DisastersScreen() {
   const place = places[index];
   return (
     <div className={styles.page}>
+      {struck && shell ? <Storms shocks={struck.shocks} partnerships={struck.partnerships} offices={struck.network?.offices ?? []} places={places} now={shell.month} /> : null}
       <div className={styles.controls}>
         <Field label="Month">{(props) => <Select {...props} value={String(month)} onValueChange={(value) => setMonthOfYear(Number(value))} options={MONTH_NAMES.map((name, i) => ({ value: String(i + 1), label: name }))} />}</Field>
         <p className={styles.small}>The month about to be played is {MONTH_NAMES[(shell?.month.monthOfYear ?? 1) - 1]}.</p>
@@ -159,7 +151,7 @@ export function DisastersScreen() {
           <p className={styles.prose}>
             A damaging event costs at least {share(table.damagingLossShare, { decimals: 2 })} of the value of a county's buildings. The federal risk index counts events of any size, most of them small; the chances here are for the damaging ones only.
           </p>
-          <p className={styles.warning}>These are odds. When one strikes a county where the bank has an office, the month’s alerts say so.</p>
+          <p className={styles.warning}>These are odds. When one strikes a county where the bank has an office, the month’s alerts say so, and what it still does is told at the top of this page.</p>
         </Panel>
       </div>
       <div className={styles.split}>

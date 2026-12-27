@@ -222,8 +222,8 @@ export const MARKET_FIXTURE_VERSION = '2026-06-30-0123456790';
  * counties and four banks the engine's own tests use. A bank founded on it competes in its
  * county and can open offices in the others.
  */
-/** `clients`: the counties have clients for the businesses that serve them for a fee (wealth, insurance, treasury management, card sales), as the engine's own worked examples do, and small firms that seek government guaranteed loans; without it such a business finds nobody. `industry`: the other banks, where a test needs more than the four. `change` alters the counties' markets first. */
-export function buildMarketFixtureData(clients = false, industry = industryFixture(), change?: (markets: ReturnType<typeof marketsFixture>) => void): Map<string, FixtureFile> {
+/** `regional`: the counties' own economies and hazards, without which no storm is drawn. `clients`: the counties have clients for the businesses that serve them for a fee (wealth, insurance, treasury management, card sales), as the engine's own worked examples do, and small firms that seek government guaranteed loans; without it such a business finds nobody. `industry`: the other banks, where a test needs more than the four. `change` alters the counties' markets first. */
+export function buildMarketFixtureData(clients = false, industry = industryFixture(), change?: (markets: ReturnType<typeof marketsFixture>) => void, regional?: ReturnType<typeof regionalFixture>): Map<string, FixtureFile> {
   const markets = marketsFixture();
   change?.(markets);
   if (clients) {
@@ -284,6 +284,10 @@ export function buildMarketFixtureData(clients = false, industry = industryFixtu
   files.set(`${root}/institutions/${markets.loanFootprint.meta.file}`, packed(markets.loanFootprint.table));
   files.set(`${root}/names/name-bank.json`, json(nameBank));
   files.set(`${root}/macro/initial-state.json`, json(macroInitialStateSchema.parse(macroFixture())));
+  if (regional) {
+    files.set(`${root}/markets/regional.json`, json(regional.meta));
+    files.set(`${root}/markets/${regional.meta.file}`, binary(encodeColumns(count, Object.entries(regional.table.columns).map(([name, values]) => ({ name, type: 'f64' as const, values })))));
+  }
   const manifest = assetManifestSchema.parse({
     schemaVersion: 1,
     dataVersion: root,

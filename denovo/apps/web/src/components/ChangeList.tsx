@@ -50,7 +50,7 @@ export function ChangeList({ changes, emptyText }: { readonly changes: readonly 
           const told = isBusinessChange(change) && line.from === null;
           return (
             <tr key={i}>
-              <td>{AREA_NAMES[change.area]}</td>
+              <td>{isBusinessChange(change) ? 'Businesses' : AREA_NAMES[change.area]}</td>
               <th scope="row">
                 {line.what}
                 {told ? <span className={styles.says}>{line.to}</span> : null}

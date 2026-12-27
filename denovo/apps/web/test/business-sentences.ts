@@ -113,6 +113,7 @@ export const SAMPLES: readonly string[] = [
   'surrender / Advance liquidity / 0 cents available / 0 contract cents',
   'release / ready / 0 cents available / 0 contract cents',
   'Released / Capacity',
+  'Servicing #2 added 77969431, transferred 0, advances 0, impairment -3690012, unpaid 0 cents',
   'Servicing #4 added 200000000, transferred 0, advances 500000, impairment 0, unpaid 0 cents, opening trust principal 300000, advances 1000 cents / duties discharged',
   'PLP 12 prior files 3 slots 0.75 sale share 0.01 fee',
   'SBA lender approval required 0 prior files 0 slots 0 sale share 0.01 fee transfer requested',
