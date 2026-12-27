@@ -1,1 +1,1 @@
-pnpm e2e e2e/businesses.spec.ts:240 --repeat-each=24 --retries=0 --reporter=list,json
+pnpm e2e e2e/trust-wealth.spec.ts:23 e2e/performance.spec.ts:48 --repeat-each=20 --retries=0 --reporter=list,json
