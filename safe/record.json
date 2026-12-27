@@ -288,7 +288,8 @@
     "26 December 2026, coordinator: from 22:37 to 23:42 UTC no save of the record succeeded: two evidence copies of a builder's work had taken in 40 MB of a test's build output, which the tool refuses, and the failures of the background job were not looked at. The lease ran out at 23:31 and was taken up again by the documented takeover of this session's own expired lease. No source was lost: round 1 stood on the lanes' branches and on the temporary checks branch. The job now leaves build output out, holds a copy to 5 MB, and ends with an error after two rounds without a save.",
     "26 December 2026, coordinator: part E, correction round 2 of 2 begins, on tree 302d8215, with the recheck's one open finding (the payment of a closing company that still has clients); what the other rechecks and the last word find joins the same round.",
     "27 December 2026, coordinator: part E, correction round 2 of 2 is in (tree 59b11454): the frame here, lane A 8de4d41d, a5213aa4 and ab9da1b6, lane B ee2f37d0 and 3edc46a8. Rechecks limited to the round, the last word again and the whole chain run at once. If anything serious remains, the run stops and the owner is asked (answer 13).",
-    "27 December 2026, owner (\"Proceed with option B\"): part E is committed now with the one blocking finding left after its two rounds (18, the way told to end a company closing in debt with clients), and that form is mended in part F, first of all. The coordinator had recommended a third round before the commit."
+    "27 December 2026, owner (\"Proceed with option B\"): part E is committed now with the one blocking finding left after its two rounds (18, the way told to end a company closing in debt with clients), and that form is mended in part F, first of all. The coordinator had recommended a third round before the commit.",
+    "27 December 2026, owner (\"proceed as recommended\"): F2 and F3 go to lane A, G1 and G2 to lane B, F1, H1 and H2 stay here (it replaces \"F to H one at a time\"); no full chain before the end, one suite when F and G are joined, one full review over F to H, the chain on the final version (again if the review leads to mends), W13 and the six official checks at the end; F1a is reviewed by itself at once."
   ],
   "assumptions": [],
   "reviewFindings": [
@@ -331,5 +332,5 @@
   "localGatesPass": true,
   "ciRun": "51996083961",
   "ciCheck": null,
-  "nextAction": "Commit 2 on phase-9: tree 59b11454 with the records of part E; push by an ordinary fast-forward; six checks. From then on the recovery tool can save nothing until reconcile (answer 12): safe copies by tools/safe.sh on the temporary branch. Then F1 (finding 18 first, made simpler), F2, F3"
+  "nextAction": "F1a then F1b here (side/f1, agent aea5b46a84938839b); lane A F2, F3; lane B G1, G2, each from phase-9 bd74c75c. Join in side/join-F, suite, H1, H2, full review, chain, W13, records, commit 3 with the one condition of reconcile"
 }
