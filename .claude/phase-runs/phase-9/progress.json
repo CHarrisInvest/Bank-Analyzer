@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1384,
+  "sequence": 1385,
   "lock": {
     "id": "fcb11155c584a18280c60ef00c51693b1e1e8883cdde35b4eb130e40b342efa5",
     "started": "2026-12-27T18:59:18.978Z",
-    "heartbeat": "2026-12-27T18:59:22.010Z"
+    "heartbeat": "2026-12-27T18:59:45.361Z"
   },
   "base": "2434a8d95b07021cdeadbc9d2740a0e00f34f4ec",
   "candidate": "80edd7efe525499bb87c88c2c14ec4aa25e455d9",
@@ -8105,6 +8105,90 @@
       "sha256": "a429e13507923a2a9110aefa6efb6279de4ba2355b189ee72ed56f16034bab83"
     },
     {
+      "path": "s35-tool-ci2.sh.txt",
+      "mode": "100644",
+      "blob": "7b7d2d72b76d81e6a795174c41e90a429065c6fc",
+      "bytes": 946,
+      "sha256": "f673c35dab6a75398e55f72f68ff35cb75cec8c93faeda92c132ea5b3b4dc46e"
+    },
+    {
+      "path": "s35-tool-copy.sh.txt",
+      "mode": "100644",
+      "blob": "77b0aff7e60dd94c10986cd0ccb0706975832e97",
+      "bytes": 439,
+      "sha256": "fca1d502b38c2541f4dcac57c0a3f277fa84b694e02a60ef95c349c4c6efdcf6"
+    },
+    {
+      "path": "s35-tool-denovo-suite.yml.txt",
+      "mode": "100644",
+      "blob": "44a699b980b1cc81bcf6ada56ebd0878e5c72c93",
+      "bytes": 5827,
+      "sha256": "9d1a93f3862bcd0ccf2e4ad05b3857cb4210c5e255d32373dbd6cd6874a34149"
+    },
+    {
+      "path": "s35-tool-e2e99.sh.txt",
+      "mode": "100644",
+      "blob": "82837a10fa9bb534120fbd80161074d89b61404e",
+      "bytes": 703,
+      "sha256": "f827214fef8c5466768490f7867c94380f59d9a2acc7d1ffb4fccfa1bb6d01bf"
+    },
+    {
+      "path": "s35-tool-joinF.py.txt",
+      "mode": "100644",
+      "blob": "c411d07c2424e95c5cc862bb34c7157181a57d11",
+      "bytes": 2333,
+      "sha256": "40776ea8d537db6c9c123dc94cc155d7185eeb59064a04576db8669a8d17ebd0"
+    },
+    {
+      "path": "s35-tool-safe.sh.txt",
+      "mode": "100644",
+      "blob": "e280aaf1d886dae104383a87e604c0dd4443fd7f",
+      "bytes": 1998,
+      "sha256": "f8296f5273b1e7e53893375b34b1d7b3f2b6522f55f513839248f67f515feab5"
+    },
+    {
+      "path": "s35-tool-suite-compare.mjs.txt",
+      "mode": "100644",
+      "blob": "7e7fae8d2886d8cc8ccc0264cef61676b6e9a0b4",
+      "bytes": 2526,
+      "sha256": "3a335ebbce2db5d2b66240a1afba47257174edf04ece9f69e06c7225d7b0f121"
+    },
+    {
+      "path": "s35-tool-suite-examples.sh.txt",
+      "mode": "100644",
+      "blob": "0d14431f6fdf0077efba9be8d53d9204dfe6dbbb",
+      "bytes": 675,
+      "sha256": "44fd294a8432e51b1acc484e0e328f779a2a977324d3c858bdb80c58dcf621cd"
+    },
+    {
+      "path": "s35-tool-suite-probes.sh.txt",
+      "mode": "100644",
+      "blob": "b235722d3b6e0646465285c31c62013189ac23a6",
+      "bytes": 992,
+      "sha256": "0b0063b6507b5a335be6af2175713339010328abc366d8adcae5062f57998e11"
+    },
+    {
+      "path": "s35-tool-suite-summary.mjs.txt",
+      "mode": "100644",
+      "blob": "0311a9408aa601fd7fcaa8a2e3f768e0d2868315",
+      "bytes": 3967,
+      "sha256": "ef44c7339624ceed8fcf912fe21ff992d764d0ebad0b77ccef5e3f8f36c31959"
+    },
+    {
+      "path": "s35-tool-suite.sh.txt",
+      "mode": "100644",
+      "blob": "aef827b8b5f9ed9e9315f42eb9c36fcf03c60a2d",
+      "bytes": 3492,
+      "sha256": "29a578aad6acf8cdfbdd196c273e7e3cfac1ad280bd0986e69749d54ec983323"
+    },
+    {
+      "path": "s35-tool-w13.sh.txt",
+      "mode": "100644",
+      "blob": "31a188c0bebac4e560b9df793635604ad2e44082",
+      "bytes": 917,
+      "sha256": "8a7ad252a257c2bacd58003ff9d27d5d1c813f1fefcf48ff3c6d4dcf0af16635"
+    },
+    {
       "path": "s35-w13-AD.txt",
       "mode": "100644",
       "blob": "1802f94870ef2657dc690514e5cee51157950f0e",
@@ -8313,6 +8397,13 @@
       "blob": "1863f9e6668c876729c568604dedf4abce62ec4a",
       "bytes": 852,
       "sha256": "27b46b757193bfec0ba02cf0a2375a79340aaf11ac7df8fca823704b07b9f768"
+    },
+    {
+      "path": "s36-before-acceptance.md",
+      "mode": "100644",
+      "blob": "535e2c0b2e45e88f0d27e3241b85189d78955804",
+      "bytes": 5287,
+      "sha256": "fea8cf4aa643d296975d3f18c1db76266285064875b71066c1e442f96be82af8"
     },
     {
       "path": "tool-clock.sh.txt",
@@ -8885,8 +8976,8 @@
     "ciCheck": "160775561791",
     "nextAction": "Stage 35 is DONE in three commits (ee5d2130, bd74c75c, 2434a8d9). Stop. On the owner's word alone, before Stage 36: the small piece 9.35.10 (STATUS item 123) and item 141 (9.35.78). Then Stage 36. Never Phase 10."
   },
-  "parent": "6ef27d59b762a3cd58e1f7ed7bbb62e959478436",
-  "event": "acquire",
-  "nonce": "c47698fa-b831-4176-be38-7ce9d1c56948",
-  "recordedAt": "2026-12-27T18:59:22.010Z"
+  "parent": "6154665a659459ca5a8df5d36bcc503ced870365",
+  "event": "save",
+  "nonce": "5bb182ee-70d8-4d12-80f3-92a3e33d88fc",
+  "recordedAt": "2026-12-27T18:59:45.361Z"
 }
