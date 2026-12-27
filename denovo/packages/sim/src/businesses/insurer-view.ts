@@ -15,7 +15,7 @@ import type { GameState } from '../game/state';
 import type { MarketModel } from '../markets/model';
 import type { RegionalModel } from '../regional/model';
 import { companyLicense, ownerMoney, type CompanyLicense, type OwnerMoney } from './company-license';
-import { coverBar, handedTo, insurerTeam, shortfall, taken, type Close, type Desk } from './insurer';
+import { coverBar, handedTo, insurerTeam, shortfall, stopsOf, taken, type Close, type Desk } from './insurer';
 import { bears, estimate, sum, ticketOf } from './insurer-book';
 import { statutoryAt, type Level } from './insurer-capital';
 import { labelOf } from './insurer-cover';
@@ -119,8 +119,12 @@ export interface InsurerView {
   readonly handed: Readonly<Record<ControlMode, InsurerPolicy>> | null;
   /** The bonds its terms have it buy in the coming month: fewer while its capital is under a level that asks for a plan and it is not run by hand. */
   readonly buys: InsurerInvestments | null;
-  /** The month its people start, where they have not. */
+  /** Officers, underwriters and claims adjusters of the last month closed, and where the underwriters of one that ends have had their notice, or get it now. */
+  readonly people: readonly [number, number, number];
+  readonly notice: 'given' | 'go' | null;
+  /** The month its underwriting teams start, where they have not and nothing stands in their way; and what does. */
   readonly joins: number | null;
+  readonly held: 'stopped' | 'freeze' | null;
   /** What one team may have in force at standard rates, a year's premium, and how many it has. */
   readonly each: number;
   readonly teams: number;
@@ -163,6 +167,10 @@ export function insurerDetail(c: Catalog, s: GameState, b: BusinessCase, _: Mark
     const year = calendar.year(monthIndex(a.month)), key = `${String(year)}.${a.line}`, was = years.get(key), now = estimate(c.config, a, month - 1), first = estimate(c.config, a, a.month);
     years.set(key, { year, line: a.line, first: (was?.first ?? 0) + first, now: (was?.now ?? 0) + now, paid: (was?.paid ?? 0) + a.paid, reserve: (was?.reserve ?? 0) + now - a.paid });
   }
+  const closing = ['closing', 'seized', 'over'].includes(stage), waited = !!d && d.paid !== undefined && !d.seats && !closing;
+  // As the coming lock has it: a company that is stopped, or about to be, hires nobody, nor does one while hiring is frozen.
+  const held = !waited ? null : b.status !== 'effective' || stopsOf(c, s, b.id).length ? 'stopped' as const : s.settings.modes.staffing !== 'delegated' && s.settings.staffing.hiringFreeze ? 'freeze' as const : null;
+  const team = !last || last.estate !== undefined ? [0, 0, 0] as const : insurerTeam(c, b.terms.route.mode === 'partner', last.officers, last.seats, Number(d?.exit ?? Infinity) < last.month);
   const rows = d?.history.filter((h) => h.estate === undefined) ?? [];
   const months = rows.slice(-KEPT_MONTHS).map((h, i, all): InsurerMonth => {
     const one = monthOf(c, s, b.id, h), before = i > 0 ? all[i - 1] : rows[rows.length - all.length - 1];
@@ -173,7 +181,8 @@ export function insurerDetail(c: Catalog, s: GameState, b: BusinessCase, _: Mark
     family: 'insurer', id: b.id, line: b.terms.line, partner: b.terms.route.mode === 'partner', stage, first: d ? null : firstPayment(c, s, b.terms), owner: ownerMoney(c, regional, s, b, d ? shortfall(c, s, b.id, month) : 0),
     license: companyLicense(c, regional, s, b, ['closing', 'seized', 'over'].includes(stage)), closed: taken(s, d) ?? (d?.exit !== undefined ? coverBar(s, d) : null), cover: d ? taken(s, d) ?? coverBar(s, d) : null,
     policy: d ? { ...d.policy } : null, handed: d ? { manual: mode('manual'), policy: mode('policy'), delegated: mode('delegated') } : null, buys: d ? investing(d.policy, warned) ?? null : null,
-    joins: d && d.paid !== undefined && !d.seats && d.exit === undefined ? (d.hire ?? null) : null, each: policies.team * ticketOf(c.config), teams: d?.seats ?? 0, layer: d ? layerOf(c, s, d) : null,
+    people: team, notice: !closing || team[1] === 0 ? null : d?.exit === last?.month ? 'go' : 'given', held,
+    joins: waited && !held ? Math.max(month, d?.hire ?? month + (b.terms.route.mode === 'partner' ? 0 : c.config.staffing.hiring.producerMonths)) : null, each: policies.team * ticketOf(c.config), teams: d?.seats ?? 0, layer: d ? layerOf(c, s, d) : null,
     agencies: d ? s.businesses.cases.filter((x) => x.terms.agency && !['cancelled', 'refused', 'marketplace'].includes(x.status)).map((x) => ({ id: x.id, line: x.terms.line, share: d.appointment?.agency === x.id ? d.appointment.share : 0, why: appointmentBar(s, d, { agency: x.id, share: 1 }) })) : [],
     storms: (book?.accidents ?? []).filter((a) => a.storm).map((a) => {
       const now = estimate(c.config, a, month - 1), borne = a.cover ? bears(a.cover, now) : 0;

@@ -11,6 +11,7 @@ import type { GameState } from '../game/state';
 import { KEPT_MONTHS } from './service-view';
 import { inventory, registration } from './swap-book';
 import { swapBar, SWAP_SIGNED, volumes } from './swaps';
+import { dealerGone } from './holds';
 
 export interface SwapLoan {
   readonly loan: number;
@@ -64,6 +65,8 @@ export interface SwapsView {
   readonly policy: NonNullable<SwapOrder['policy']>;
   readonly dealer: string;
   readonly dealerLimit: number;
+  /** The dealer of its agreement has failed. It never comes back, and no other can take its place there: nothing new is signed any more. */
+  readonly dealerFailed: boolean;
   readonly mandate: SwapMandate;
   readonly expires: number;
   /** Room for new swaps in the last month, what its people could carry, how many it may have, and why it had none. */
@@ -84,6 +87,8 @@ export interface SwapsView {
   /** Floating loans of the bank's that can carry none now. */
   readonly shut: number;
   readonly pairs: readonly SwapPairRow[];
+  /** The swaps the player signed for that the last month turned down, by customer, with the engine's reason. */
+  readonly turnedDown: readonly { readonly loan: number; readonly borrower: string; readonly reason: string }[];
   /** Why no order at all can be signed; and by order, why it cannot. */
   readonly closed: string | null;
   readonly signClosed: string | null;
@@ -95,13 +100,15 @@ export function swapsDetail(c: Catalog, s: GameState, b: BusinessCase): SwapsVie
   const d = s.entityBooks?.swaps?.find((x) => x.id === b.id), t = b.terms.swap, q = c.config.swaps, month = s.meta.monthIndex;
   if (!d || !t) return null;
   const last = d.history.at(-1), all = inventory(c, s), ask = dealerSpread(c, totalAssets(c, s.bank.ledger.balances)), screen = registration(c, volumes(s, month), month, 0, 0), policy = d.pending?.policy && !d.pending.policy.override ? d.pending.policy : d.policy;
+  const failed = dealerGone(s, b);
   const closed = d.completed !== undefined ? 'It has wound down for good.' : d.pending ? SWAP_SIGNED : b.pending ? 'It is to be closed, handed over or started again this month, and takes no order beside that.' : null;
   const loans = all.filter((l) => l.eligible).map((l): SwapLoan => ({ loan: l.loan, borrower: l.borrower, product: c.loans.find((p) => p.id === l.product)?.name ?? l.product, owed: l.owned, left: l.left, grade: l.grade, fixed: clientPar(c, s.rates, l.left) + ask + l.spread }));
   return {
-    family: 'swaps', id: b.id, winding: d.exit !== undefined || b.status === 'runoff', policy: { ...policy }, dealer: t.dealer, dealerLimit: t.dealerLimit, mandate: t, expires: d.expires, room: last?.capacity ?? 0, carries: last?.physical ?? 0, slots: last?.slots ?? 0, reason: last?.reason ?? '',
+    family: 'swaps', id: b.id, winding: d.exit !== undefined || b.status === 'runoff', policy: { ...policy }, dealer: t.dealer, dealerLimit: t.dealerLimit, dealerFailed: failed, mandate: t, expires: d.expires, room: last?.capacity ?? 0, carries: last?.physical ?? 0, slots: last?.slots ?? 0, reason: last?.reason ?? '',
     most: Math.floor((s.bank.capital?.totalCapital ?? 0) * q.limit), year: screen.total, headroom: screen.headroom, gap: last?.gap ?? 0, arrears: d.book.arrears, claims: d.book.recoveries.map(({ due, party, amount }) => ({ due, party, amount })), loans, shut: all.length - loans.length,
     pairs: d.book.pairs.map((x, i) => ({ loan: x.ticket.loan, borrower: x.client.party, dealer: x.hedge?.party ?? null, notional: x.client.notional, fixed: x.client.fixed + x.spread, opened: x.client.opened, end: x.client.end, customer: last?.values[i]?.client ?? 0, hedge: last?.values[i]?.dealer ?? 0, posted: x.posted, detached: x.detached })),
-    closed, signClosed: closed ?? (b.status !== 'effective' ? 'It is not at work, and signs no swaps.' : loans.length === 0 ? 'None of the bank’s floating loans can carry a swap now.' : null), termsClosed: closed ?? swapBar(c, s, d, { id: d.id, month, policy: d.policy }),
+    turnedDown: (last?.refusals ?? []).flatMap(({ loan, reason }) => { const ticket = last?.order?.tickets?.find((x) => x.loan === loan); return ticket ? [{ loan, borrower: ticket.borrower, reason }] : []; }),
+    closed, signClosed: closed ?? (failed ? 'The dealer of its agreement has failed, and the agreement can name no other. Nothing new can be signed under it.' : b.status !== 'effective' ? 'It is not at work, and signs no swaps.' : loans.length === 0 ? 'None of the bank’s floating loans can carry a swap now.' : null), termsClosed: closed ?? swapBar(c, s, d, { id: d.id, month, policy: d.policy }),
     months: d.history.slice(-KEPT_MONTHS).map((h): SwapMonth => ({
       month: h.month, stock: h.stock, count: h.book.pairs.length, signed: h.signed, refused: h.queue, fees: h.fee, partner: h.partner, execution: h.execution, marks: h.mark, settled: h.realized, lost: h.loss, recovered: h.recovery, people: h.payroll, running: h.cost - h.payroll, posted: h.margin, weighted: h.rwa,
     })),

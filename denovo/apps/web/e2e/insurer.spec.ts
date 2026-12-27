@@ -93,6 +93,9 @@ test('pays capital into the title agency, is told that order by name where new t
   await expect(order(page)).toContainText('Capital to be paid into it is signed for it this month.');
   await order(page).getByRole('checkbox', { name: title.topics.review.label }).click();
   await expect(page.getByRole('main')).toContainText('An order signed for the company this month stands in the way: the capital to be paid into it.');
+  // Beside the control too, and not only in the guidance (R3-20).
+  await expect(order(page)).toContainText('This would be refused. An order signed for the company this month stands in the way: the capital to be paid into it.');
+  await expect(order(page)).not.toContainText('Being worked out');
   await button(page, 'Discard changes').click();
   await order(page).getByRole('combobox', { name: title.topics.price.label }).press('Enter');
   await page.getByRole('option', { name: title.prices.premium }).press('Enter');

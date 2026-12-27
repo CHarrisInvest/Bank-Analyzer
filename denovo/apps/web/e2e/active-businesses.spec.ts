@@ -215,6 +215,52 @@ test('starts a company again that could not pay its bills, with one payment of t
   await expect(page.getByRole('region', { name: 'Where it stands' })).toContainText('Open');
 });
 
+for (const line of ['muniDealerCompany', 'processing'])
+  test(`pays what a company owes that winds down, and sees it finish: ${nameOf(line)}`, async ({ page }) => {
+    test.setTimeout(120_000);
+    const game = await openBusinesses(page, 'owing');
+    await goToBusiness(page, game, line);
+    const answers = page.getByRole('region', { name: 'Can it do business' }), stands = page.getByRole('region', { name: 'Where it stands' });
+    await expect(stands).toContainText('Winding down');
+    await expect(answers.getByRole('row', { name: /^Funded/ })).toContainText(/It has not paid \$[\d,]+ that is past its date\./);
+    await expect(answers.getByRole('row', { name: /^Working/ })).toContainText('It is winding down.');
+    await expect(page.getByRole('region', { name: 'What waits' })).toContainText(/Its owner is to pay in the \$[\d,]+ it owes: it cannot finish winding down before/);
+    await orders(page).getByRole('button', { name: 'Pay in what it lacks' }).press('Enter');
+    await expect(orders(page)).toContainText('It cannot finish winding down until that is paid.');
+    const ends = /It has then wound down in ([A-Z][a-z]+ 20\d\d)/.exec(await orders(page).innerText())?.[1] ?? '';
+    const sum = orders(page).getByRole('textbox', { name: 'Capital paid in' }), owed = await sum.inputValue();
+    // Not a dollar over what it owes is taken.
+    await sum.fill(String(Number(owed.replace(/,/g, '')) + 1));
+    await expect(orders(page).getByRole('alert')).toContainText('Enter no more than');
+    await expect(orders(page).getByRole('button', { name: /^Sign the payment in / })).toBeDisabled();
+    await sum.fill(owed);
+    await plain(page);
+    await orders(page).getByRole('button', { name: /^Sign the payment in / }).press('Enter');
+    await expect(orders(page).getByRole('status').first()).toBeFocused();
+    const month = page.getByRole('banner').getByText(/^[A-Z][a-z]+ 20\d\d$/).first();
+    while ((await month.textContent()) !== ends) {
+      await expect(stands).toContainText('Winding down');
+      await play(page, 1);
+    }
+    await expect(stands).toContainText('Closed');
+    await expect(page.getByRole('region', { name: 'What became of it' })).toContainText('nothing is left of it');
+    await expect(page.getByRole('region', { name: 'The money left in it' })).toHaveCount(0);
+  });
+
+test('brings home the money of a company that is over', async ({ page }) => {
+  const game = await openBusinesses(page, 'processing');
+  await goToBusiness(page, game, 'settlement');
+  const left = page.getByRole('region', { name: 'The money left in it' }), became = page.getByRole('region', { name: 'What became of it' });
+  await expect(became).toContainText(/It still holds \$[\d,.]+\./);
+  await expect(left).toContainText('is still in the company. The holding company owns it');
+  await plain(page);
+  await left.getByRole('button', { name: / in [A-Z][a-z]+ 20\d\d$/ }).press('Enter');
+  await expect(left.getByRole('status').first()).toBeFocused();
+  await play(page, 1);
+  await expect(left).toHaveCount(0);
+  await expect(became).toContainText('nothing is left of it');
+});
+
 test('says of a line refused who refused it and when it may be asked again, and of one closed for good that it is', async ({ page }) => {
   const game = await openBusinesses(page, 'refused');
   await goToBusiness(page, game, 'trust');

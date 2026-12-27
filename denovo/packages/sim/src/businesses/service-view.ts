@@ -22,9 +22,10 @@ export interface ServiceMonth {
   readonly running: number;
 }
 export const KEPT_MONTHS = 2 * MONTHS_PER_YEAR;
-export const serviceMonth = (h: ServiceClose, more: { readonly running?: number } = {}): ServiceMonth => ({
+/** `d`: whose desk it is. A company of its own pays its part of the systems all desks share, `shared`; the bank's desks have theirs among the bank's costs. */
+export const serviceMonth = (d: Pick<Desk, 'bank'>, h: ServiceClose, more: { readonly running?: number } = {}): ServiceMonth => ({
   month: h.month, customers: h.stock, won: h.won, lost: h.lost, waiting: h.queue, fees: h.gross, partner: h.gross - h.revenue, payroll: h.payroll + h.severance, payout: h.payout,
-  running: h.fixed + h.termination + h.unitCost + h.step + (h.handoff?.cost ?? 0) + (more.running ?? 0),
+  running: h.fixed + (d.bank ? 0 : h.shared) + h.termination + h.unitCost + h.step + (h.handoff?.cost ?? 0) + (more.running ?? 0),
 });
 /** The oldest first: as many as two years. */
 export const recent = (d: Pick<Desk, 'history'>): readonly ServiceClose[] => d.history.slice(-KEPT_MONTHS);

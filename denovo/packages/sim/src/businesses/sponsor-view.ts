@@ -101,7 +101,7 @@ export function sponsorDetail(c: Catalog, s: GameState, b: BusinessCase): Sponso
     months: recent(d).map((h): SponsorMonth => {
       const x = h.program;
       return {
-        ...serviceMonth(h, { running: (x?.monitoring ?? 0) + (x?.network ?? 0) + (x?.fraud ?? 0) + (x?.input.digital ?? 0) }), partner: (x?.distribution ?? 0) + (x?.processor ?? 0),
+        ...serviceMonth(d, h, { running: (x?.monitoring ?? 0) + (x?.network ?? 0) + (x?.fraud ?? 0) + (x?.input.digital ?? 0) }), partner: (x?.distribution ?? 0) + (x?.processor ?? 0),
         funded: x?.funded ?? 0, active: x?.active ?? 0, balance: x?.balance ?? 0, uninsured: x?.uninsured ?? 0, brokered: x?.brokered ?? 0, largest: x?.largest ?? 0, monthly: x?.fees ?? 0, interchange: x?.interchange ?? 0,
         distribution: x?.distribution ?? 0, processor: x?.processor ?? 0, network: x?.network ?? 0, fraud: x?.fraud ?? 0, oversight: x?.monitoring ?? 0, search: x?.input.digital ?? 0, interest: x?.interest ?? 0, withdrawn: x?.withdrawn ?? 0,
       };

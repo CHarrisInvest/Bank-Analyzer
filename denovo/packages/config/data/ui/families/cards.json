@@ -31,17 +31,19 @@
     "iso": { "name": "Sales agent", "says": "The business signs the shops and bears a part of the losses." },
     "own": { "name": "Own acquiring", "says": "The business signs the shops, holds their money and bears the losses." }
   },
+  "replaced": "It wins nobody new any more: the bank has cards of its own, and customers are sent to those. It is paid for the cards it has out, and its people and systems cost what they did. Closing it ends that.",
   "launch": {
     "brand": "Put a partner’s name on the card",
     "brandReward": "Such a card must carry a reward: choose one below first.",
     "takeover": "Take over the cards of the bank’s agent program",
+    "replaces": "The bank’s agent card program wins nobody new once these cards are set up, whether or not its cards are taken over. It goes on being paid for the cards it has out, and it can be closed.",
     "noTakeover": "The bank has no agent card program at work whose cards it could take over."
   },
   "orders": {
     "handoverCards": { "name": "Hand its cards to their issuer", "sign": "Hand them over", "says": "{company} takes every card this month, and the program is done. If the bank has too little cash, or depositors are leaving, it is refused as the month is played and the cards are served on." },
     "policy": { "name": "Set its credit terms", "sign": "Set these terms", "says": "They hold from this month: for new cards, and the interest for every card there is." },
     "settle": { "name": "Settle the processor’s statement", "sign": "Settle it on this sum", "says": "The bank’s own records say that it holds {amount} of merchants’ money. Settling the statement on that sum starts the work again; a business that was stopped is then started again by an order of its own." },
-    "raise": { "name": "Raise its agreement to the next step", "sign": "Sign the next step", "says": "A new agreement for the same business, weighed by the board and reviewed like a launch. The one in force ends with it, and its merchants come along as it opens." },
+    "raise": { "name": "Raise its agreement to the next step", "sign": "Sign the next step", "says": "A new agreement for the same business, weighed by the board and reviewed like a launch. The one in force starts to close as this month is played and cannot be started again: it signs no more shops, whatever the review says. Its merchants come along if the new one opens. If the review turns it down, the bank is left with neither." },
     "handoverMerchants": { "name": "Hand its merchants to another processor", "sign": "Hand them over", "says": "The company named takes every merchant this month. What is kept back and what is disputed stay with the bank until the last of it is settled." }
   },
   "handover": { "card": 1000, "merchant": 25000, "processor": "Card processor" },

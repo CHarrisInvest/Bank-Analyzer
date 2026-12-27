@@ -25,7 +25,7 @@ import { HowItWorks } from './clients';
 import { short } from './clients-words';
 import { CompanyOrders } from './company-orders';
 import {
-  bondTexts, capitalRows, coverTexts, draftTerms, failsText, firstTexts, insurerAhead, insurerTeamTexts, layerOf, levelText, licenseTexts, noBonds, NOTHING, outlookTexts, partRows, peopleTexts, policiesText, policyRows, quarterOf, ratioRows, resultRows, roomTexts, spanText, termsNotes, type InsurerBook, type Said, type TermsDraft,
+  bondTexts, capitalRows, coverTexts, draftTerms, estateText, failsText, firstTexts, insurerAhead, insurerTeamTexts, layerOf, levelText, licenseTexts, noBonds, NOTHING, outlookTexts, partRows, peopleTexts, policiesText, policyRows, quarterOf, ratioRows, resultRows, roomTexts, spanText, stageText, termsNotes, type InsurerBook, type Said, type TermsDraft,
 } from './insurer-words';
 import { asDollars, fill } from './lending-words';
 
@@ -217,7 +217,7 @@ function CapitalPanel({ desk, view, now }: { readonly desk: NonNullable<Business
       <div className={table.noteBlock}>
         <p className={level.bad ? table.outside : undefined}>{level.says}</p>
         <Figures className={NOTED}>
-          {capitalRows(desk).map((row) => (
+          {capitalRows(desk, view.stage).map((row) => (
             <Figure key={row.id} label={row.name} value={row.value}>
               {row.says}
             </Figure>
@@ -448,18 +448,18 @@ export function InsurerPanels({ business, now }: FamilyProps) {
           </div>
         </Panel>
       ) : null}
-      {view.estate !== null ? <Panel title="How it ended"><p>{fill(words.estate[view.estate > 0 ? 'cost' : 'gain'], { amount: dollars(Math.abs(view.estate)) })}</p></Panel> : null}
+      {view.estate !== null ? <Panel title="How it ended"><p>{estateText(view.estate)}</p></Panel> : null}
       {over || stage === 'forming' ? null : (
         <Panel title="What it does">
           <div className={table.stack}>
-            <p>{words.stages[stage]}</p>
+            <p>{stageText(view)}</p>
             {desk.takenOver !== null ? <p className={table.outside}>{fill(words.taken, { month: monthNameAt(now, desk.takenOver) })}</p> : null}
             {desk.taxLate > 0 ? <p className={table.outside}>{fill(words.taxLate, { amount: dollars(desk.taxLate) })}</p> : null}
             {book || stage === 'funded' || !working ? null : <p>{words.market[last ? 'none' : 'soon']}</p>}
             {room && last && working ? roomTexts(room, stage, last.month, now, last.force).map((says) => <p key={says}>{says}</p>) : null}
             <Figures className={NOTED}>
               {book ? <Figure label="Policies in force" value={policiesText(book.policies)}>{`${short(book.premium)} of premium a year, ${share(book.share, 2)} of the state’s.`}</Figure> : null}
-              <Figure label="People" value={String(desk.team.reduce((sum, n) => sum + n, 0))}>{peopleTexts(desk.team, view, now)}</Figure>
+              <Figure label="People" value={String(view.people.reduce((sum, n) => sum + n, 0))}>{peopleTexts(view, now)}</Figure>
               {working ? <Figure label="Its license runs until" value={monthNameAt(now, license.expires)}>{licenseTexts(license, now, stage === 'stopped')}</Figure> : null}
             </Figures>
           </div>

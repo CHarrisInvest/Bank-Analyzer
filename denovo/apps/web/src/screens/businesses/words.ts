@@ -54,6 +54,7 @@ export const isForming = (c: Business): boolean => ['queued', 'review', 'buildin
 export const hasText = (c: Business): string => (isPurchase(c) ? words.purchase.has : isForming(c) ? 'The bank has proposed this business' : c.status === 'runoff' ? 'The bank is closing this business' : 'The bank has this business');
 /** Where a business stands, in a word and in a sentence. */
 export function stageOf(c: Business): { readonly name: string; readonly says: string } {
+  if (c.standing.seized) return words.seized;
   if (c.status === 'runoff' && c.standing.finished) return words.finished;
   if (isPurchase(c) && (c.status === 'building' || c.status === 'expired')) return words.purchase[c.status];
   return c.status === 'effective' && !c.standing.opened ? words.unopened : words.stages[c.status];
@@ -103,6 +104,17 @@ const reasonOf = (reason: string): { readonly says: string; readonly about: 'peo
   reason === '' ? null : (words.reasons.find((entry) => entry.code === reason) ?? { says: reason in words.stages ? 'It was not open during that month.' : words.unknownReason, about: 'work' });
 /** Why it took nothing new in the month last closed, or nothing where it was free to. */
 export const reasonText = (reason: string): string | null => reasonOf(reason)?.says ?? null;
+/** The same of a business's last month: an insurer's officers are there before anybody who brings in customers, and an open business that is held is held for what the engine names. */
+export function lastReason(c: Pick<Business, 'standing'>): string | null {
+  const { close } = c.standing, holds = shutBy(c);
+  if (!close) return null;
+  const reason = reasonOf(close.reason);
+  if (reason?.about === 'people' && close.people > 0) return NO_TEAM;
+  return reason && holds.length > 0 && reason.about === 'room' ? holds.map((hold) => words.holds[hold].says).join(' ') : (reason?.says ?? null);
+}
+const NO_TEAM = 'Nobody who brings in new customers worked there.';
+/** Cents a company owes past its date: bills of however many months, and tax. */
+export const owedBy = (c: Pick<Business, 'entity' | 'standing'>): number => Math.max(c.standing.close?.unpaid ?? 0, c.entity?.support?.lacks ?? 0);
 
 export interface AnswerRow {
   readonly asks: 'Allowed' | 'Funded' | 'Staffed' | 'Working' | 'Room for more';
@@ -113,6 +125,10 @@ export interface AnswerRow {
 /** People of full-time equivalent, as a sentence's subject. */
 export const peopleText = (people: number): string => (people === 1 ? '1 person' : `${Number(people.toFixed(1)).toLocaleString('en-US')} people`);
 
+/** What keeps an open business from taking on anything new: with room and nobody asking, nothing does. */
+export const shutBy = ({ standing }: Pick<Business, 'standing'>) => standing.holds.filter((hold): hold is Exclude<typeof standing.holds[number], 'nobody' | 'cleared'> => hold !== 'nobody' && hold !== 'cleared');
+/** Whether nothing new can ever be signed under its agreement, started again or not: its swap dealer has failed. */
+export const isSpent = ({ standing }: Pick<Business, 'standing'>): boolean => standing.holds.includes('dealer');
 /** The five questions of a business at work, each with its reason: may it, is it paid for, is it staffed, does it run, can it take more. */
 export function answersOf(view: Pick<BusinessesView, 'cases' | 'profiles'>, c: Business): AnswerRow[] {
   const { standing } = c;
@@ -121,23 +137,27 @@ export function answersOf(view: Pick<BusinessesView, 'cases' | 'profiles'>, c: B
   // An add-on has no people or books of its own: it stands as the desk it is part of does.
   const host = view.cases.find((other) => other.id === standing.host);
   const held = host && opened ? host.constraints : c.constraints;
-  const reason = reasonOf(close?.reason ?? '');
+  const reason = reasonOf(close?.reason ?? ''), holds = shutBy(c);
   const row = (asks: AnswerRow['asks'], answer: AnswerRow['answer'] | boolean, why: string): AnswerRow => ({ asks, answer: answer === true ? 'Yes' : answer === false ? 'No' : answer, why });
 
   const allowed = (): AnswerRow => {
+    if (standing.seized) return row('Allowed', false, words.seized.says);
     const bars = barsOf(c);
     if (c.status === 'effective') {
       if (bars.length) return row('Allowed', false, bars.join(' '));
-      return c.pending ? row('Allowed', false, words.pending[c.pending]) : row('Allowed', true, 'Every approval is in hand, and nothing bars it.');
+      return c.pending ? row('Allowed', false, words.pending[c.pending]) : row('Allowed', true, holds.length > 0 ? 'Every approval is in hand.' : 'Every approval is in hand, and nothing bars it.');
     }
     // Cleared is what the game itself would start again, and nothing less. What stands is listed under this with where each is mended.
-    if (c.status === 'suspended') return row('Allowed', false, c.pending ? words.pending[c.pending] : standing.restart?.open ? 'What stopped it is cleared. It waits to be restarted.' : 'It is stopped, and cannot be started again yet.');
-    return row('Allowed', c.status === 'runoff' || c.status === 'marketplace' ? false : 'Not yet', [stageOf(c).says, ...bars].join(' '));
+    if (c.status === 'suspended') return row('Allowed', false, c.pending ? words.pending[c.pending] : standing.restart?.open ? (isSpent(c) ? 'It may be started again, and could then sign nothing new.' : 'What stopped it is cleared. It waits to be restarted.') : 'It is stopped, and cannot be started again yet.');
+    // What would bar a launch says nothing of one that is on its way out.
+    if (c.status === 'runoff') return row('Allowed', false, stageOf(c).says);
+    return row('Allowed', c.status === 'marketplace' ? false : 'Not yet', [stageOf(c).says, ...bars].join(' '));
   };
   const funded = (): AnswerRow => {
     if (!opened)
       return row('Funded', 'Not yet', `${c.exposure > 0 ? `Setting it up costs ${dollars(c.exposure)}, which has not been paid.` : 'Its owner has not set it up.'}${ownerOf(view, c.terms.line) !== 'bank' && !c.entity ? ' The company has no capital yet.' : ''}`);
-    if (close && close.unpaid > 0) return row('Funded', false, `It could not pay ${dollars(close.unpaid)} of its last month’s bills.`);
+    if (standing.seized) return row('Funded', false, 'Its state holds what it has.');
+    if (owedBy(c) > 0) return row('Funded', false, `It has not paid ${dollars(owedBy(c))} that is past its date.`);
     // Set up and with no month played yet, it has every payment it was to have: its lines read their cash from a month's close.
     if (!close && !host) return row('Funded', true, 'It is set up and paid for.');
     return held.funding ? row('Funded', true, close ? 'It is set up, and its bills are paid.' : 'It is set up and paid for.') : row('Funded', false, 'It has less cash than its work calls for.');
@@ -148,12 +168,15 @@ export function answersOf(view: Pick<BusinessesView, 'cases' | 'profiles'>, c: B
     if (!close) return row('Staffed', 'Not yet', 'Its first month has not been played.');
     if (held.staffing) return row('Staffed', true, close.people > 0 ? `${peopleText(close.people)} worked there in the month last closed.` : 'The outside company brings the people.');
     if (joins !== null) return row('Staffed', 'Not yet', `Its first people start in ${monthOfGame(joins)}.`);
-    if (reason?.about === 'people') return row('Staffed', false, reason.says);
+    if (reason?.about === 'people') return row('Staffed', false, close.people > 0 ? `${peopleText(close.people)} worked there in the month last closed. ${NO_TEAM}` : reason.says);
     return row('Staffed', false, close.people > 0 ? `${peopleText(close.people)} worked there in the month last closed, fewer than it needs.` : c.status === 'runoff' ? 'Its people have left.' : 'Nobody works there.');
   };
   const working = (): AnswerRow => {
     if (!opened) return row('Working', 'Not yet', 'It starts once it is set up.');
+    // One sentence for every line: what is left to serve is on the page of its family.
+    if (c.status === 'runoff') return row('Working', false, 'It is winding down.');
     if (standing.interrupted) return row('Working', false, standing.down.length ? `${standing.down.join(' and ')}, on which it relies, ${standing.down.length === 1 ? 'is' : 'are'} down.` : 'An incident at the bank interrupted its work.');
+    if (standing.seized) return row('Working', false, 'Its state winds it up.');
     if (!close) return row('Working', 'Not yet', 'Its first month has not been played.');
     if (joins !== null && c.status === 'effective') return row('Working', 'Not yet', 'It starts work when its first people do.');
     if (reason?.about === 'work') return row('Working', false, reason.says);
@@ -167,13 +190,17 @@ export function answersOf(view: Pick<BusinessesView, 'cases' | 'profiles'>, c: B
   if (isPurchase(c)) return [allowed(), row('Funded', false, words.purchase.funded), row('Staffed', false, words.purchase.staffed), row('Working', false, words.purchase.working), row('Room for more', false, words.purchase.room)];
   const before = [allowed(), funded(), staffed(), working()];
   const room = (): AnswerRow => {
-    if (c.status === 'runoff') return row('Room for more', false, 'It takes nothing new.');
+    if (c.status === 'runoff' || standing.seized) return row('Room for more', false, 'It takes nothing new.');
     if (!opened) return row('Room for more', 'Not yet', 'It takes customers once it is set up.');
+    // What the engine names stands before what the last month recorded: that may have passed.
+    if (holds.length > 0) return row('Room for more', false, 'It takes on nothing new as things stand.');
     if (reason?.about === 'room') return row('Room for more', false, reason.says);
+    if (standing.holds.includes('nobody')) return row('Room for more', true, 'It has room, and nobody asked it for new business in the month last closed.');
+    if (standing.holds.includes('cleared')) return row('Room for more', true, 'What was in the way last month is cleared.');
     const missing = before.filter((entry) => entry.answer !== 'Yes');
     if (missing.length) return row('Room for more', missing.some((entry) => entry.answer === 'No') ? false : 'Not yet', 'It takes nothing new until every answer above is yes.');
     if (host ? held.intake : c.constraints.intake) return row('Room for more', true, 'It can take on more business.');
-    return row('Room for more', false, 'Its plan, its people or its cash left no room for new business in the month last closed.');
+    return row('Room for more', false, 'It had no room left for new business as its last month closed.');
   };
   return [...before, room()];
 }
@@ -190,7 +217,11 @@ export function waitsOf(view: Pick<BusinessesView, 'profiles'>, c: Business, now
   const next = nextOf(c, now);
   if (next && standing.next?.what !== 'review') list.push(next);
   if (c.status === 'effective' && !standing.opened && !c.pending) list.push({ what: c.entity ? `The company is to pay ${dollars(c.exposure)} to set it up` : ownerOf(view, c.terms.line) !== 'bank' ? `Its owner is to form the company, which then pays ${dollars(c.exposure)} to set it up` : `The bank is to pay ${dollars(c.exposure)} to set it up`, month: null });
-  if (c.status === 'suspended' && !c.pending) list.push({ what: 'It is to be restarted, or wound down', month: null });
+  if (standing.seized) return [{ what: 'Its state winds it up', month: null }];
+  // Nothing starts one again whose agreement has run out and cannot be renewed.
+  if (isSpent(c) && !c.pending) list.push({ what: 'It is to be closed: nothing new can be signed under its agreement, started again or not', month: null });
+  else if (c.status === 'suspended' && !c.pending) list.push({ what: standing.restart?.stands.some((stand) => stand.what === 'expired' && stand.agreement === null && !stand.signed) ? 'It is to be wound down: nothing starts it again' : 'It is to be restarted, or wound down', month: null });
+  if (c.status === 'runoff' && (c.entity?.support?.lacks ?? 0) > 0) list.push({ what: `Its owner is to pay in the ${dollars(c.entity?.support?.lacks ?? 0)} it owes: it cannot finish winding down before`, month: null });
   if (isPurchase(c) && (c.status === 'expired' || c.status === 'marketplace') && !c.pending) list.push({ what: words.purchase.waits, month: null });
   else if (c.status === 'expired' && !c.pending) list.push({ what: 'Its approval is to be renewed, or the proposal withdrawn', month: null });
   return list.sort((a, b) => (a.month ?? Infinity) - (b.month ?? Infinity));

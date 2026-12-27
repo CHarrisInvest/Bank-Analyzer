@@ -118,7 +118,7 @@ export function figureRows(months: readonly UnderwritingMonth[], total: number):
     row('signed', (rows) => `${count(add(rows, (m) => m.signed))} of ${count(add(rows, (m) => m.asked ?? 0))}`),
     row('taken', ratio((m) => m.sold, (m) => m.bought, 'Nothing bought'), now.bought > 0 ? `${short(now.sold)} of ${short(now.bought)}.` : undefined),
     row('rate', ratio((m) => m.fees, work, 'No work closed', feeRate), work(now) > 0 ? `${short(now.fees)} on ${short(work(now))}.` : undefined),
-    row('use', ratio((m) => m.inHand, (m) => m.places, 'No team yet'), now.places > 0 ? `${count(now.inHand)} in hand, and room for ${count(now.places)}.` : undefined),
+    row('use', ratio((m) => m.inHand, (m) => m.places, 'No team'), now.places > 0 ? `${count(now.inHand)} in hand, and room for ${count(now.places)}.` : undefined),
     row('fees', money((m) => m.fees)), row('trading', money((m) => m.trading)), row('office', money((m) => -m.office)), row('work', money((m) => -m.work)), row('result', money((m) => m.result), undefined, true),
     { ...row('held', () => short(now.held)), year: `${short(add(year, (m) => m.held) / year.length)} on average`, from: total > 0 ? `${share(now.held / total)} of the ${short(total)} it may hold at most.` : undefined },
   ];

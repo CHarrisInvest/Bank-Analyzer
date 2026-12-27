@@ -24,7 +24,7 @@ export const insurerUiSchema = versioned(1, {
   insurer: z.strictObject({
     /** How it works, and what is left of that once it is closing or its state holds it. */
     how: points, closing: points, seized: points,
-    stages: keyed('forming', 'funded', 'open', 'stopped', 'closing', 'seized', 'over'),
+    stages: keyed('forming', 'funded', 'hiring', 'unbound', 'open', 'stopped', 'closing', 'seized', 'over'),
     lines: keyed(...INSURED_LINES), prices: keyed(...INSURANCE_PRICES),
     held: keyed('bound', 'surplus', 'teams', 'capital', 'none'),
     levels: keyed('none', 'company', 'regulatory', 'authorized', 'closing', 'closingShort', 'seized'),
@@ -36,8 +36,8 @@ export const insurerUiSchema = versioned(1, {
     bonds: keyed('title', 'none', 'off', 'says', 'own', 'more', 'warned', 'warnedOther', 'warnedAll', 'government', 'other'),
     cover: keyed('title', 'none', 'nobody', 'inForce', 'owed', 'ahead', 'failed'),
     outlook: keyed('title', 'covers', 'never', 'capital', 'months', 'noMonths', 'mine', 'aside'),
-    market: keyed('none', 'soon'), estate: keyed('cost', 'gain'), taken: sentence, taxLate: sentence,
-    room: keyed('open', 'shut', 'asked', 'short', 'watched', 'over', 'under'), people: keyed('there', 'gone', 'joins', 'leaving'),
+    market: keyed('none', 'soon'), estate: keyed('short', 'over', 'even'), taken: sentence, taxLate: sentence,
+    room: keyed('open', 'shut', 'asked', 'short', 'watched', 'over', 'under'), people: keyed('there', 'gone', 'joins', 'stopped', 'freeze', 'leaving', 'given', 'go'),
     ahead: keyed('open', 'shut', 'nothing', 'cover', 'agency', 'ends', 'average'),
     orders: each(act, 'terms', 'cover', 'appointment'), bar: keyed('noAgency'), modes: keyed(...CONTROL_MODES),
     ask: keyed('price', 'premium', 'utilization', 'margin', 'share', 'own', 'other', 'months', 'retention', 'limit', 'agency'),
@@ -52,14 +52,16 @@ export const insurerUiSchema = versioned(1, {
     insurerMoney: keyed('title', 'says').extend({ rows: each(figure, ...INSURER_MONEY) }),
     claims: keyed('title', 'none', 'says', 'due', 'own', 'insurer', 'late'),
     places: keyed('title', 'home', 'works', 'ran', 'none', 'filed', 'refused', 'renewing'),
-    people: keyed('there', 'partner', 'comes', 'waits', 'gone'), study: keyed('title', 'covers', 'never', 'mine', 'aside'),
+    people: keyed('there', 'partner', 'comes', 'waits', 'stopped', 'freeze', 'gone'), study: keyed('title', 'covers', 'never', 'mine', 'aside'),
     stands: keyed('says', 'capitalize', 'commit', 'advance', 'distribute'), ahead: keyed('room', 'none', 'hires', 'leave', 'files'),
     orders: each(act, 'terms', 'license'), noState: sentence, modes: keyed(...CONTROL_MODES), ask: keyed('closers', 'share', 'price'), notes: keyed('unreviewed', 'nobody', 'nothing'),
     topics: topics(...TITLE_TOPICS), launch: keyed('people', 'outside', 'running', 'capacity', 'each', 'partnerEach', 'source'),
   }),
   /** What the two have alike: the home state's license, and the money between the company and its owner. */
   company: z.strictObject({
-    ordersTitle: sentence,
+    ordersTitle: sentence, refused: sentence,
+    /** What is left in a company of any line that is over. */
+    left: keyed('title', 'says', 'busy'),
     license: keyed('runs', 'ran', 'filed', 'granted', 'refused', 'asks', 'after').extend({ bars: keyed('valid', 'working', 'waiting', 'refused', 'busy', 'barred') }),
     orders: each(act, 'license', 'capital', 'home'), money: keyed('amount', 'most', 'limits', 'wrong', 'marginOf', 'ceiling', 'busy', 'short', 'early', 'lacks', 'sound', 'none'), topics: topics(...COMPANY_TOPICS),
   }),

@@ -3,10 +3,10 @@
   "source": "Words of customers’ swaps (12 §4.3, ID 21; Stage 35, E9). Figures the rules hold are named by their place. First judgment of the screen alone: how far above today’s rate a customer still signs (`give`), since the rate is set as the month is played.",
   "how": [
     { "title": "What it does", "says": "A customer with a loan at a floating rate signs a swap, and pays a fixed rate from then on. The bank signs the same swap the other way round with a dealer, and so has no bet on rates." },
-    { "title": "What it earns", "says": "A fee as each swap is signed, by its size. Customers usually pay {percent:swaps.study.fees.0} to {percent:swaps.study.fees.2}. After that the two sides cancel out." },
+    { "title": "What it earns", "says": "A fee as each swap is signed, by its size. The usual one is {percent:swaps.study.fees.1}. After that the two sides cancel out." },
     { "title": "What it costs", "says": "{percent:swaps.execution} of each swap and {cents:swaps.documents} for its papers go to those who carry it out, beside the people and the systems." },
     { "title": "Collateral", "says": "The dealer asks for {percent:swaps.initial} of each swap in cash, and for more as rates fall and the bank owes it. The customer posts none. If the bank cannot pay, the business is stopped." },
-    { "title": "Losses", "says": "A customer or the dealer may fail while it owes the bank. About {percent:swaps.recovery} comes back {months:swaps.delay} later. If the dealer fails, customers’ swaps stand open on one side until another dealer takes them." },
+    { "title": "Losses", "says": "A customer or the dealer may fail while it owes the bank. About {percent:swaps.recovery} comes back {months:swaps.delay} later. If the dealer fails, customers’ swaps stand open on one side until another dealer takes them, and nothing new can be signed under its agreement again." },
     { "title": "Closing", "says": "No swap is signed any more. Those there are run to their ends, or are ended one at a time." }
   ],
   "refused": {
@@ -24,12 +24,13 @@
     "Post-trade capital": "The bank would be short of capital after it.",
     "Supervision or interruption": "The bank’s supervisor or an incident stands in the way."
   },
+  "dealerFailed": "Its dealer has failed, and the agreement can name no other. Started again or not, it can sign nothing new, and its people and systems go on costing the same. What is left is to find another dealer for the swaps that stand open, or to end them, and to close the business.",
   "give": 0.005,
   "orders": {
     "sign": { "name": "Sign swaps", "apply": "Sign these swaps", "says": "Choose the loans whose customers get a fixed rate. The rate is set as the month is played." },
     "terms": { "name": "Set how it works", "apply": "Set its terms", "says": "Its fee, how much it may sign and how closely it is watched. No rule signs swaps: each is signed by you." },
     "close": { "name": "End a swap", "apply": "End the swap", "says": "The customer and the dealer have agreed to end it at what it is worth on the day." },
-    "replace": { "name": "Find another dealer", "apply": "Sign with the dealer", "says": "A new dealer takes the other side of a swap whose dealer has failed, at the rate of the day." }
+    "replace": { "name": "Find another dealer", "apply": "Sign with the dealer", "says": "A new dealer takes the other side of a swap whose dealer has failed, at the rate of the day. One swap a month can be given to him. He does not take the place of the one in the agreement." }
   },
   "modes": { "manual": "It signs up to the room you set.", "policy": "It keeps to the room you set, and to {percent:swaps.watch} of it at most while a swap stands open.", "delegated": "Its head uses {percent:swaps.policy} of its room at most, asks for the usual fee at least, and has it looked at each month." },
   "dealer": "Swap dealer",
@@ -38,7 +39,7 @@
     "part": { "label": "Part of each loan", "what": "How much of what is owed on each loan gets the fixed rate.", "affects": ["Fee income", "Cash held by the dealer"], "risks": "No more than all of it. As the loan is repaid the swap shrinks with it.", "peers": "Banks do not publish this, so no figure of theirs is shown." },
     "alone": { "label": "All of its room this month", "what": "Whether the desk may use the room you set this month alone, whatever its rule or its head keeps back.", "affects": ["How much can be signed"], "risks": "It holds for one month. Its fee is then yours too.", "peers": "Banks do not publish this, so no figure of theirs is shown." },
     "mode": { "label": "Who decides", "what": "Whether you set its room and fee, a policy keeps to what you set, or a department head does.", "affects": ["How much it may sign in a month", "Its fee"], "risks": "None of them signs a swap by itself.", "peers": "Banks do not publish who decides such things, so no figure of theirs is shown." },
-    "fee": { "label": "Fee", "what": "What a customer pays once, by the size of its swap.", "affects": ["Fee income", "Whether customers sign"], "risks": "No customer signs for more than {percent:swaps.study.fees.2}.", "peers": "Banks do not publish the fee of each swap, so no figure of theirs is shown." },
+    "fee": { "label": "Fee", "what": "What a customer pays once, by the size of its swap.", "affects": ["Fee income"], "risks": "The usual fee is {percent:swaps.study.fees.1}, and none higher can be set here. A lower one brings in less and wins no more customers.", "peers": "Banks do not publish the fee of each swap, so no figure of theirs is shown." },
     "utilization": { "label": "Room it may use", "what": "The part of what its people can carry that may be signed.", "affects": ["How much can be signed in a month", "How many swaps it may have"], "risks": "Swaps over its room are not signed, and the customers go elsewhere.", "peers": "Banks do not publish this, so no figure of theirs is shown." },
     "review": { "label": "Monthly review", "what": "A look at every swap each month by someone who had no part in it.", "affects": ["What the business costs", "Whether it may go on"], "risks": "It costs {cents:swaps.review} a month. Without it the business is stopped, and has to be started again.", "peers": "Banks do not publish what such reviews cost, so no figure of theirs is shown." },
     "close": { "label": "Ending a swap", "what": "The end of a swap with both the customer and the dealer.", "affects": ["Cash held by the dealer, which comes back", "What the customer may still come to owe"], "risks": "What each side owes is paid at once. The customer’s loan is at a floating rate again.", "peers": "Banks do not publish this, so no figure of theirs is shown." },

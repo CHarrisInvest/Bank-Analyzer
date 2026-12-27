@@ -1,7 +1,7 @@
 /** What the screens of the group's insurer say (`ui/families/insurer.json`; Stage 35, E11), and the orders their drafts come to. Pure, so that each is tested. */
 import { bankConfig, CAPITAL_PARTS, INSURER_FIGURES, insurerUi, POLICY_FLOWS, type ControlMode, type InsurancePrice, type InsurerCover, type InsurerInvestments, type InsurerPolicy } from '@denovo/config';
 import type { CompanyLicense, FirstPayment, InsurerMonth, InsurerTeam, InsurerView, MonthAhead, MonthRef } from '@denovo/sim';
-import { why } from '../../../business-words';
+import { stopOf, why } from '../../../business-words';
 import { readPercent } from '../../../components/NumberField';
 import { monthNameAt, readWhole, share, termText } from '../../../figures';
 import type { FamilyFigure } from '../FamilyFigures';
@@ -38,22 +38,31 @@ export function roomTexts(room: NonNullable<InsurerBook['room']>, stage: Insurer
   if (stage === 'closing' || stage === 'seized') return [];
   return [fill(said[room.room > 0 ? 'open' : 'shut'], put), ...(room.waiting > 0 || room.refused > 0 ? [fill(said.short, put)] : room.offered > 0 ? [fill(said.asked, put)] : []), fill(said.watched, put)];
 }
-export function peopleTexts([officers, underwriters, adjusters]: Desk['team'], { stage, joins }: Pick<InsurerView, 'stage' | 'joins'>, now: MonthRef): string {
+/** Who worked there in the last month closed, who goes, and when those start who are still to come. */
+export function peopleTexts({ people: [officers, underwriters, adjusters], stage, notice, joins, held }: Pick<InsurerView, 'people' | 'stage' | 'notice' | 'joins' | 'held'>, now: MonthRef): string {
   const { people } = words, put = { officers: headsText(officers, 'officer'), underwriters: headsText(underwriters, 'underwriter'), adjusters: headsText(adjusters, 'claims adjuster') };
-  if (officers + underwriters + adjusters === 0) return stage === 'closing' || stage === 'seized' || stage === 'over' ? people.gone : joins !== null ? fill(people.joins, { month: monthNameAt(now, Math.max(joins, now.period)) }) : words.stages[stage];
-  const there = fill(stage === 'closing' || stage === 'seized' ? people.leaving : people.there, put);
-  return joins !== null && underwriters === 0 ? `${there} ${fill(people.joins, { month: monthNameAt(now, Math.max(joins, now.period)) })}` : there;
+  const ends = stage === 'closing' || stage === 'seized' || stage === 'over', none = officers + underwriters + adjusters === 0;
+  const comes = held ? people[held] : joins !== null ? fill(people.joins, { month: monthNameAt(now, joins) }) : '';
+  const there = none ? (ends ? people.gone : '') : fill(people[notice ?? (ends ? 'leaving' : 'there')], put);
+  return [there, comes].filter(Boolean).join(' ') || words.stages[stage];
 }
+/** What it does now, in a sentence: one that is set up covers nobody before it has a team and a bound. */
+export function stageText({ stage, teams, policy }: Pick<InsurerView, 'stage' | 'teams' | 'policy'>): string {
+  return words.stages[stage !== 'open' ? stage : teams === 0 ? 'hiring' : policy?.writing?.premium ? 'open' : 'unbound'];
+}
+/** What handing it to the state's fund came to: over zero what it had more than it owed (`Close.estate`), under zero what it owed more than it had. */
+export const estateText = (estate: number): string => fill(words.estate[estate === 0 ? 'even' : estate > 0 ? 'over' : 'short'], { amount: dollars(Math.abs(estate)) });
 
 /* ---- capital ---- */
 
 export interface CapitalRow { readonly id: string; readonly name: string; readonly value: string; readonly says: string; readonly bad?: boolean }
-export function capitalRows({ statutory: x, group, storm }: Desk): CapitalRow[] {
+export function capitalRows({ statutory: x, group, storm }: Desk, stage: InsurerView['stage']): CapitalRow[] {
   if (!x) return [];
   const { capital: said } = words, { levels } = bankConfig.insurer.capital, level = short(x.authorized);
   return [
     { id: 'surplus', name: 'Its capital', value: short(x.surplus), says: said.surplus, bad: x.required > 0 && x.surplus < x.required },
-    { id: 'twice', name: 'Asked for a plan under', value: short(Math.round(levels.company * x.authorized)), says: said.twice },
+    // Nobody asks a plan of a company that is on its way out.
+    ...(stage === 'closing' || stage === 'seized' ? [] : [{ id: 'twice', name: 'Asked for a plan under', value: short(Math.round(levels.company * x.authorized)), says: said.twice }]),
     { id: 'required', name: 'Required minimum', value: short(x.required), says: fill(said.required, { level }) },
     { id: 'floor', name: 'Taken over under', value: short(x.floor), says: said.floor },
     ...(storm && storm.hundredYears > 0 ? [{ id: 'storm', name: 'Storm of a hundred years', value: short(storm.hundredYears), says: fill(said.storm, { cover: storm.beforeCover > storm.hundredYears ? fill(said.covered, { before: short(storm.beforeCover) }) : '' }).trim() }] : []),
@@ -185,8 +194,12 @@ export function failsText({ reinsurer }: Pick<InsurerCover, 'reinsurer'>): strin
 
 /* ---- what the coming month would make of it ---- */
 
+/** A draft the game would not take: why, beside its form. */
+export const refusedSaid = (reason: string): Said => ({ says: fill(company.refused, { why: stopOf(reason).says }), bad: true });
+
 export function insurerAhead(ahead: MonthAhead | null, order: { readonly cover?: InsurerCover | undefined; readonly appointment?: { readonly share: number } | undefined } | null, now: MonthRef): Said[] | null {
   const h = ahead?.month?.insurer, w = h?.work, { ahead: said } = words, month = monthNameAt(now, now.period);
+  if (ahead?.why) return [refusedSaid(ahead.why)];
   if (!h || h.month !== now.period) return null;
   if (order?.cover) return [{ says: fill(said.cover, { month, who: `Reinsurer ${String(order.cover.reinsurer)}`, keeps: short(order.cover.retention), limit: short(order.cover.limit), quarter: dollars(quarterOf(order.cover)) }), bad: false }];
   const agency = order?.appointment ? [{ says: fill(said[order.appointment.share > 0 ? 'agency' : 'ends'], { month, share: share(order.appointment.share, 1) }), bad: false }] : [];

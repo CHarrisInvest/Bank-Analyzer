@@ -13,6 +13,7 @@ import { underwriting } from './issuing';
 import type { Desk, ServiceClose } from './service';
 import { recent, serviceMonth, type ServiceMonth } from './service-view';
 import { clientsBusy, handoverBar } from './treasury';
+import { cardsReplaced } from './holds';
 
 const deskOf = (s: GameState, id: number): Desk | undefined => s.entityBooks?.services?.desks.find((d) => d.id === id);
 
@@ -60,6 +61,8 @@ export interface CardsView {
   readonly family: 'cards';
   readonly id: number;
   readonly own: boolean;
+  /** Of an outside issuer's cards: the bank has set up cards of its own, and from then on this program wins nobody new. */
+  readonly replaced: boolean;
   readonly winding: boolean;
   /** The company that issues the cards, or runs the accounts; and the bank's partner on the card where it has one. */
   readonly company: string;
@@ -77,11 +80,11 @@ export interface CardsView {
   readonly months: readonly CardMonth[];
 }
 
-function cardMonth(h: ServiceClose): CardMonth {
+function cardMonth(d: Desk, h: ServiceClose): CardMonth {
   const a = h.cards, r = h.issuing, books = r?.books ?? [], sum = (f: (b: (typeof books)[number]) => number) => books.reduce((n, b) => n + f(b), 0);
   const winning = a ? a.media + a.disclosure + a.review + a.commission : r ? r.media + r.disclosure + r.direct : 0;
   return {
-    ...serviceMonth(h, { running: winning + (r ? r.processing + r.network + r.fraud + r.brand + r.collection : 0) }), active: a?.active ?? r?.active ?? 0, spend: a?.qualifying ?? sum((b) => b.qualifying),
+    ...serviceMonth(d, h, { running: winning + (r ? r.processing + r.network + r.fraud + r.brand + r.collection : 0) }), active: a?.active ?? r?.active ?? 0, spend: a?.qualifying ?? sum((b) => b.qualifying),
     // What the processor keeps of the bank's own cards is told with the companies' part, and rewards apart.
     ...(r ? { partner: r.partner } : {}), applications: a?.applications ?? r?.applications ?? 0, approved: a?.approvals ?? r?.approvals ?? 0, winning, gained: a?.incremental ?? r?.incremental ?? 0, share: a?.share ?? 0, bounty: a?.bounty ?? 0,
     own: r ? {
@@ -97,11 +100,11 @@ export function cardsDetail(c: Catalog, s: GameState, b: BusinessCase): CardsVie
   const last = d.history.at(-1), policy = d.issuing ?? issuing?.policy, over = d.exit !== undefined || b.status === 'runoff', company = cards?.issuer ?? issuing?.processor ?? '';
   const accepted = policy ? underwriting(c, policy).weights : [];
   return {
-    family: 'cards', id: b.id, own: !!issuing, winding: over, company, brand: issuing?.coBrand ?? null, expires: cards?.expires ?? issuing?.expires ?? 0, customers: last?.stock ?? 0, outstanding: last?.cards?.receivable ?? last?.issuing?.outstanding ?? 0,
+    family: 'cards', id: b.id, own: !!issuing, replaced: cardsReplaced(s, b), winding: over, company, brand: issuing?.coBrand ?? null, expires: cards?.expires ?? issuing?.expires ?? 0, customers: last?.stock ?? 0, outstanding: last?.cards?.receivable ?? last?.issuing?.outstanding ?? 0,
     handoverClosed: clientsBusy(s, b, d) ?? handoverBar(s, b, d, company, null),
     terms: issuing && policy ? { ...b.terms, issuing: { ...issuing, policy } } : b.terms, ran: last?.issuing?.policy ?? null, termsClosed: !issuing ? null : over ? 'It is winding down: its terms stay as they are until the last cardholder has gone.' : null,
     tiers: !policy ? [] : c.config.issuing.approve.map((approves, i) => ({ tier: i + 1, accepted: Number(accepted[i]) > 0, approves, limit: (last?.issuing?.books ?? []).reduce((n, book) => n + (book.tiers[i]?.limit ?? 0), 0) })),
-    months: recent(d).map(cardMonth),
+    months: recent(d).map((h) => cardMonth(d, h)),
   };
 }
 
@@ -160,7 +163,7 @@ export function merchantDetail(c: Catalog, s: GameState, b: BusinessCase): Merch
     months: recent(d).map((h): MerchantMonth => {
       const m = h.merchant;
       return {
-        ...serviceMonth(h, { running: m?.cost ?? 0 }), active: m?.active ?? 0, sales: m?.volume ?? 0, refunds: m?.refunds ?? 0, passed: (m?.interchange ?? 0) + (m?.network ?? 0) + (m?.processor ?? 0), kept: m?.net ?? 0, residual: m?.residual ?? 0, bounty: m?.bounty ?? 0,
+        ...serviceMonth(d, h, { running: m?.cost ?? 0 }), active: m?.active ?? 0, sales: m?.volume ?? 0, refunds: m?.refunds ?? 0, passed: (m?.interchange ?? 0) + (m?.network ?? 0) + (m?.processor ?? 0), kept: m?.net ?? 0, residual: m?.residual ?? 0, bounty: m?.bounty ?? 0,
         fraud: m?.fraud ?? 0, loss: m?.loss ?? 0, recovered: m?.recovered ?? 0, checks: m?.monitoring ?? 0, held: m?.restricted ?? 0,
       };
     }),

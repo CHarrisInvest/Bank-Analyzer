@@ -19,7 +19,9 @@ export const cardsUiSchema = versioned(1, {
   how: keyed(points, 'agent', 'own', 'merchant'),
   models: keyed(z.strictObject({ name: sentence, says: sentence }), 'referral', 'iso', 'own'),
   /** What a launch of the bank's own cards may have beside the plain terms. */
-  launch: keyed(sentence, 'brand', 'brandReward', 'takeover', 'noTakeover'),
+  launch: keyed(sentence, 'brand', 'brandReward', 'takeover', 'replaces', 'noTakeover'),
+  /** Said of the agent program once the bank has cards of its own. */
+  replaced: sentence,
   orders: keyed(z.strictObject({ name: sentence, sign: sentence, says: sentence }), 'handoverCards', 'policy', 'settle', 'raise', 'handoverMerchants'),
   /** What moving one customer usually costs, cents, and the kind of company merchants go to. */
   handover: z.strictObject({ card: cost, merchant: cost, processor: sentence }),

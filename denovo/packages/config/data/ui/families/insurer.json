@@ -116,6 +116,8 @@
    "forming": "It is approved, or on its way there, and has no money yet.",
    "funded": "It has its first capital. Its setup is still to be paid for, and it covers nobody before.",
    "open": "It takes on new policies as far as its room goes.",
+   "hiring": "It is set up. It takes on policies once an underwriting team is there and you have said how much premium it may write.",
+   "unbound": "It takes on no policies until you say how much premium it may have in force.",
    "stopped": "It takes on no new policies. Those in force go on, and their claims are paid.",
    "closing": "It covers nobody new. It pays the claims of those it covered to the last.",
    "seized": "Its state has taken it over, and pays its claims with what it has. Nothing comes home from it.",
@@ -142,7 +144,7 @@
    "company": "Under {multiple:insurer.capital.levels.company} its authorized control level. Its state asks for a plan: add capital, write less or buy cover. Nothing is locked.",
    "regulatory": "Under {multiple:insurer.capital.levels.regulatory} its authorized control level. Its state may order the plan. Nothing is locked.",
    "authorized": "Under its required minimum. It takes on no new policies until capital is added and you start it again.",
-   "closing": "Under a level at which a company at work would be asked for a plan. This one is winding down: it takes nobody on, and what it lacks may be paid in.",
+   "closing": "Under a level at which a company at work would be asked for a plan. This one is winding down and takes nobody on, so nothing is asked of it.",
    "closingShort": "Under its required minimum. It is winding down and goes on paying its claims. What it lacks may be paid in.",
    "seized": "Its state holds it. No capital can be added."
   },
@@ -326,7 +328,7 @@
    "never": "On today’s interest rates a company with {teams}, at standard rates and with cover against storms, covers its own costs at no size it can reach.",
    "capital": "Its owner puts in about {capital} in all, of which {losses} is lost on the way.",
    "months": "It earns that back in about {months}.",
-   "noMonths": "It does not earn that back in ten years.",
+   "noMonths": "It does not earn that back in {months:insurer.study.horizon}.",
    "mine": "This one has room for {teams} and {force} of premium in force.",
    "aside": "The bank’s common costs are not in it. The size locks nothing."
   },
@@ -335,8 +337,9 @@
    "soon": "Its market opens as its first month is played."
   },
   "estate": {
-   "cost": "Its state wound it up. What it left behind came to {amount}, which the guaranty fund bears. Nothing came back to the group.",
-   "gain": "Its state wound it up. What it still had was worth {amount} more than it owed, and went to the guaranty fund with the rest. Nothing came back to the group."
+   "short": "Its state wound it up. It owed {amount} more than it still had, which the guaranty fund bears. Nothing came back to the group.",
+   "over": "Its state wound it up. What it still had was worth {amount} more than it owed, and went to the guaranty fund with the rest. Nothing came back to the group.",
+   "even": "Its state wound it up. What it still had was worth as much as it owed, and went to the guaranty fund with it. Nothing came back to the group."
   },
   "taken": "Its state took it over in {month}.",
   "taxLate": "Income tax of {amount} is past its date. It is paid as cash comes in, after claims and before its people.",
@@ -353,7 +356,11 @@
    "there": "{officers}, {underwriters} and {adjusters}.",
    "gone": "Its people have left.",
    "joins": "Its underwriting teams start in {month}.",
-   "leaving": "{officers} and {adjusters} stay with the claims."
+   "stopped": "No underwriting team starts while it is stopped.",
+   "freeze": "No underwriting team starts while hiring is frozen.",
+   "leaving": "{officers} and {adjusters}, who stay with the claims.",
+   "given": "{officers}, {underwriters} and {adjusters}. The underwriters are given notice this month; the others stay with the claims.",
+   "go": "{officers}, {underwriters} and {adjusters}. The underwriters have had their notice and go now; the others stay with the claims."
   },
   "ahead": {
    "open": "In {month} it would have room for {room} of new premium, held by {held}.",
@@ -750,7 +757,9 @@
    "there": "Room for {files} files a month.",
    "partner": "The partner’s office brings them, with room for {files} files a month.",
    "comes": "{count} from {month}.",
-   "waits": "{count} once the hiring freeze or its cash allows.",
+   "waits": "{count} once its cash covers what those who go are owed.",
+   "stopped": "Nobody starts while it is stopped.",
+   "freeze": "{count} once the hiring freeze ends.",
    "gone": "Its people have left."
   },
   "study": {
@@ -875,6 +884,12 @@
  },
  "company": {
   "ordersTitle": "Its license and its money",
+  "refused": "This would be refused. {why}",
+  "left": {
+   "title": "The money left in it",
+   "says": "{amount} is still in the company. {owner} owns it, and it goes there by an order of yours, not by itself.",
+   "busy": "Orders for the group’s money are signed this month already. This one can be signed next month."
+  },
   "license": {
    "runs": "The license of its home state, {state}.",
    "ran": "It has run out. The company takes nothing new until a new one is granted and you start it again.",
@@ -906,7 +921,7 @@
    "home": {
     "name": "Send money home",
     "sign": "Order it sent home",
-    "says": "The company pays a dividend to its owner, the holding company."
+    "says": "The company pays a dividend to its owner."
    }
   },
   "money": {
