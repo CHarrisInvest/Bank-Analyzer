@@ -339,7 +339,8 @@
     "Reviewer 1 of F to H: FAIL (5 blocking: 3 on Structure, 1 on Limits, 1 of tests); no result of a game moved, pins 34/34, 35 games of 18 months same hashes, saves and forecasts as bd74c75c. A third fresh builder joins round 1 (side/fix-r1c: Limits and the missing tests).",
     "Owner, 27 December 2026 (answer 19): one further small correction of parts F to H after round 2, limited to the three sentences of s35-FH-recheck-r2b.md and the two failures of run 52101411435, each with a test, rechecked by a fresh reviewer on that change alone.",
     "Owner, 27 December 2026 (answer 20): the small correction also takes the dividend sentence and the tests of Corporate's record tables (recheck-r2c, 2 and 3).",
-    "Owner, 27 December 2026 (answer 21): one last small set of corrections of parts F to H (Structure's warning; whatever serious rev-r3 and rev-r3b find), begun once both reviews are in, one fresh reviewer, whole chain again; what serious is left after it is listed and the owner asked, not mended."
+    "Owner, 27 December 2026 (answer 21): one last small set of corrections of parts F to H (Structure's warning; whatever serious rev-r3 and rev-r3b find), begun once both reviews are in, one fresh reviewer, whole chain again; what serious is left after it is listed and the owner asked, not mended.",
+    "Owner, 27 December 2026 (answer 22): tables' height at 200% text and the cut headings of the table of peers are a small piece of their own after Stage 35 and before Stage 36's check of accessibility, on the owner's word; not in the last set of corrections."
   ],
   "assumptions": [],
   "reviewFindings": [
@@ -383,7 +384,8 @@
     "Stage 35, withdrawal: a kept row altered by hand in a save file is held to its shape and not to its value (note 2 of s35-B2a-review-2.md); to be looked at with the other checks of saves before the beta.",
     "Stage 35, found by C2, inherited: cards, trust and wealth have no order that renews their agreement (at most 120 months) and cannot be started again once closed, so each has one life; other lines lack one of the two. The screens say so. New engine orders would be a decision of the owner's. Decided 26 December 2026: to be built as a piece of its own between Stage 35 and Stage 36 (see decisions).",
     "Stage 35, review of A to D: customers of the bank's own cards hardly answer to a yearly fee or a dearer rate (a $1,000 fee loses 2 of 711 customers over 54 months). A rule of the game, inherited. Phase 12 balance; E2 for the running desk's screen.",
-    "To mend in the next correction of F to H, if the owner allows one: family-files.test.ts:28 (`promised` back to the record's commitment, the limit's count in a field of its own, test unchanged) and the Escape in journeys.spec.ts:334."
+    "To mend in the next correction of F to H, if the owner allows one: family-files.test.ts:28 (`promised` back to the record's commitment, the limit's count in a field of its own, test unchanged) and the Escape in journeys.spec.ts:334.",
+    "After Stage 35, before Stage 36 C, on the owner's word: tables keep their height at 200% text while rows double (`height.ts`), so a table of one row shows its heading alone until scrolled; six headings of the table of peers are cut. Closed by a browser test at 200% and a look at every screen with a table."
   ],
   "blockers": [],
   "wholeStagePass": true,
