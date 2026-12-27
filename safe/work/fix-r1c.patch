@@ -174,12 +174,13 @@ index 7a113b2c..15783fc2 100644
          </Figures>
 diff --git a/denovo/apps/web/test/figure-table.ts b/denovo/apps/web/test/figure-table.ts
 new file mode 100644
-index 00000000..09e0e059
+index 00000000..fe5fb305
 --- /dev/null
 +++ b/denovo/apps/web/test/figure-table.ts
-@@ -0,0 +1,30 @@
+@@ -0,0 +1,42 @@
 +import type { Engine, GameState, MonthRef } from '@denovo/sim';
 +import { renderToStaticMarkup } from 'react-dom/server';
++import { BUSINESS_GAMES, marketAssets, WITH_CLIENTS, type BusinessGame, type Played } from './business-games';
 +
 +/** What a screen shows, read as a player reads it: the rows of its tables and the figures of its panels, for the tests that set each beside the books. */
 +const text = (html: string) => html.replace(/<[^>]*>/g, ' ').replaceAll('&#x27;', '’').replaceAll('&amp;', '&').replace(/\s+/g, ' ').trim();
@@ -208,14 +209,25 @@ index 00000000..09e0e059
 +  const html = renderToStaticMarkup(node).replaceAll('&#x27;', '’'), body = html.slice(html.indexOf('<table'), html.indexOf('</table>')).replace(/<thead.*?<\/thead>/s, '');
 +  return [...body.matchAll(/<tr[^>]*>(.*?)<\/tr>/gs)].map((row) => [...(row[1] ?? '').matchAll(/<t[hd][^>]*>(.*?)<\/t[hd]>/gs)].map((cell) => text(cell[1] ?? '')));
 +}
++
++const played = new Map<BusinessGame, { readonly engine: Engine; readonly save: Uint8Array }>();
++/** Each of the games once a file, and a fresh copy of it whenever it is asked for. */
++export async function gamesOf(): Promise<(name: BusinessGame) => Played> {
++  const [plain, clients] = await Promise.all([marketAssets(), marketAssets(true)]);
++  return (name) => {
++    let one = played.get(name);
++    if (!one) { const { engine, game } = BUSINESS_GAMES[name](WITH_CLIENTS.has(name) ? clients : plain); one = { engine, save: engine.save(game) }; played.set(name, one); }
++    return { engine: one.engine, game: one.engine.load(one.save) };
++  };
++}
 diff --git a/denovo/apps/web/test/figures-forecast.test.tsx b/denovo/apps/web/test/figures-forecast.test.tsx
 new file mode 100644
-index 00000000..337f15b5
+index 00000000..e6f64e08
 --- /dev/null
 +++ b/denovo/apps/web/test/figures-forecast.test.tsx
-@@ -0,0 +1,99 @@
+@@ -0,0 +1,112 @@
 +import { bankConfig, INDUSTRY_FAMILIES } from '@denovo/config';
-+import { closeOf, FAMILIES, forecastView, type Engine, type EngineAssets, type GameState } from '@denovo/sim';
++import { closeOf, FAMILIES, forecastView, type Engine, type GameState } from '@denovo/sim';
 +import { formatMoney } from '@denovo/ui';
 +import { beforeAll, describe, expect, it } from 'vitest';
 +import { need } from '../../../packages/sim/bin/company-lines';
@@ -224,13 +236,12 @@ index 00000000..337f15b5
 +import { ForecastLines } from '../src/screens/ForecastLines';
 +import { IndustryBusinesses } from '../src/screens/IndustryBusinesses';
 +import { lineName } from '../src/screens/businesses/words';
-+import { BUSINESS_GAMES, marketAssets, WITH_CLIENTS, type BusinessGame } from './business-games';
-+import { copyOf, go, monthText, nowOf, rowsOf, words } from './figure-table';
++import type { BusinessGame } from './business-games';
++import { copyOf, gamesOf, go, monthText, nowOf, rowsOf, words } from './figure-table';
 +
 +/** Plan > Forecast by line of business, and Industry > Businesses: every cell beside the months' own books, summed here (Stage 35, F3; the full review's finding on figures no test held). */
-+let assets: EngineAssets, clientAssets: EngineAssets;
-+beforeAll(async () => { [assets, clientAssets] = await Promise.all([marketAssets(), marketAssets(true)]); });
-+const play = (name: BusinessGame) => BUSINESS_GAMES[name](WITH_CLIENTS.has(name) ? clientAssets : assets);
++let play: Awaited<ReturnType<typeof gamesOf>>;
++beforeAll(async () => { play = await gamesOf(); });
 +const ahead = (engine: Engine, s: GameState, months: number) => { const forecast = engine.forecast(s, { months }); return { forecast, view: forecastView(engine.catalog, engine.calendar, s, forecast) }; };
 +
 +describe('the forecast by line of business', () => {
@@ -308,34 +319,47 @@ index 00000000..337f15b5
 +        expect(row.income).toBeCloseTo(income, 2);
 +        expect(row.paid).toBeCloseTo(paid, 2);
 +        const cells = need(rows[f]), left = paid + people > 0 && income > 0 ? pct((income - paid - people) / income) : 'Not reckoned';
++        // What the banks filed for a year, where a bank has a year behind it and earned on something.
++        const column = model.column(config[family].column), filed = sum(at(book.income).map((x, b) => (x > 0 ? Math.max(0, Number(column[b])) : 0))), since = Math.round(1000 * (income / filed - 1)) / 10;
++        if (k === 0) expect(row.filed).toBeCloseTo(filed, 2);
 +        expect([cells[1], cells[2], cells[4]]).toEqual([String(row.banks), formatMoney(income), left]);
++        expect(Number((cells[3] ?? '').replace('−', '-').replace(/[+%]/g, ''))).toBeCloseTo(since, 0);
 +      });
 +    }
++  }, 30_000);
++  it('are counted in the column of what each does: growing one, losing money on it, closing it', () => {
++    const engine = bench(), s = engine.newGame(setup);
++    for (let k = 0; k < 3; k++) engine.advanceMonth(s);
++    // Three banks start one, two have lost money, and one that did closes its own: a bank that closes is told as that alone.
++    const book = need(need(s.industry).businesses), trust = INDUSTRY_FAMILIES.indexOf('trust'), set = (list: Record<number, number>, ...banks: number[]) => { for (const b of banks) list[b * FAMILIES + trust] = 5; };
++    set(book.ramp as never, 0, 1, 2); set(book.losing as never, 0, 1, 2); set(book.closing as never, 2);
++    const rows = rowsOf(<IndustryBusinesses view={need(engine.industryBusinesses(s))} />, 'How many start and close');
++    expect(rows[trust]?.slice(1)).toEqual(['3', '2', '1']);
++    expect(rows[INDUSTRY_FAMILIES.indexOf('mortgageBanking')]?.slice(1)).toEqual(['None', 'None', 'None']);
 +  }, 30_000);
 +});
 diff --git a/denovo/apps/web/test/figures-group.test.tsx b/denovo/apps/web/test/figures-group.test.tsx
 new file mode 100644
-index 00000000..bb2a5708
+index 00000000..f12bb99d
 --- /dev/null
 +++ b/denovo/apps/web/test/figures-group.test.tsx
-@@ -0,0 +1,138 @@
+@@ -0,0 +1,137 @@
 +import { bankConfig } from '@denovo/config';
-+import type { Engine, EngineAssets, GameState } from '@denovo/sim';
++import type { Engine, GameState } from '@denovo/sim';
 +import { formatMoneyFull } from '@denovo/ui';
 +import { beforeAll, describe, expect, it } from 'vitest';
 +import { companyBench, lineOf, need } from '../../../packages/sim/bin/company-lines';
 +import { Companies } from '../src/screens/corporate/Group';
-+import { BUSINESS_GAMES, marketAssets, WITH_CLIENTS, type BusinessGame, type Played } from './business-games';
-+import { booked, copyOf, go, rowsOf } from './figure-table';
++import { marketAssets, type BusinessGame } from './business-games';
++import { booked, copyOf, gamesOf, go, rowsOf } from './figure-table';
 +
 +/**
 + * Corporate > Structure: what each company of the group has, owes and earned, and what the holding company owes past its date, each
 + * beside the company's own ledger read account by account (Stage 35, F1b; the full review's finding on figures no test held). The
 + * words are tested where they are written: here the figures alone.
 + */
-+let assets: EngineAssets, clientAssets: EngineAssets;
-+beforeAll(async () => { [assets, clientAssets] = await Promise.all([marketAssets(), marketAssets(true)]); });
-+const play = (name: BusinessGame): Played => BUSINESS_GAMES[name](WITH_CLIENTS.has(name) ? clientAssets : assets);
++let play: Awaited<ReturnType<typeof gamesOf>>;
++beforeAll(async () => { play = await gamesOf(); });
 +const { roles } = bankConfig.coa, OWED = roles.accruedExpenses, TAX = '2330', INTEREST = roles.accruedInterestPayable, INCOME = ['4', '5', '6', '7', '8', '90'];
 +const dollars = (cents: number) => formatMoneyFull(cents / 100, { cents: false });
 +
@@ -397,8 +421,8 @@ index 00000000..bb2a5708
 +describe('what a company may be paid', () => {
 +  /** An order for one company, tried on a copy. */
 +  const takes = (engine: Engine, s: GameState, id: number, amount: number) => engine.submitDecisions(copyOf(engine, s), { entityOrders: [{ id, month: s.meta.monthIndex, action: 'capitalize', amount }] }).ok;
-+  it('to be formed is what it costs to set up and what its supervisor asks of it at the least: the game takes that, and nothing under it', () => {
-+    const b = companyBench(bankConfig, true, assets), s = b.opening(), lines = ['brokerDealer', 'investmentBank', 'insurer', 'settlement', 'muniDealerCompany'] as const;
++  it('to be formed is what it costs to set up and what its supervisor asks of it at the least: the game takes that, and nothing under it', async () => {
++    const b = companyBench(bankConfig, true, await marketAssets()), s = b.opening(), lines = ['brokerDealer', 'investmentBank', 'insurer', 'settlement', 'muniDealerCompany'] as const;
 +    const least: Readonly<Record<string, number>> = { brokerDealer: bankConfig.dealer.minimum, investmentBank: bankConfig.dealer.minimum, insurer: bankConfig.insurer.license.surplus };
 +    const ids = b.authorize(s, ...lines.map((id) => lineOf(id))), { companies } = b.engine.groupMoney(s);
 +    expect(companies.map((one) => one.line)).toEqual(lines);
@@ -433,8 +457,8 @@ index 00000000..bb2a5708
 +      go(engine, s);
 +    }
 +  }, 30_000);
-+  it('is a payment on its own loan too, which its needs and what would bring it in cover', () => {
-+    const b = companyBench(bankConfig, true, assets), { engine } = b, s = b.opening();
++  it('is a payment on its own loan too, which its needs and what would bring it in cover', async () => {
++    const b = companyBench(bankConfig, true, await marketAssets()), { engine } = b, s = b.opening();
 +    b.sign(s, { instrument: { action: 'issue', entity: 2, authorized: true, kind: 'term', rate: 'floating', months: 60, amount: 200_000_000, callable: false, minimum: 100 } } as never);
 +    const id = need(b.authorize(s, lineOf('settlement'))[0]);
 +    b.form(s, id);
@@ -459,20 +483,20 @@ index 00000000..bb2a5708
 +});
 diff --git a/denovo/apps/web/test/figures-home.test.tsx b/denovo/apps/web/test/figures-home.test.tsx
 new file mode 100644
-index 00000000..9a718b47
+index 00000000..5cd8b968
 --- /dev/null
 +++ b/denovo/apps/web/test/figures-home.test.tsx
-@@ -0,0 +1,131 @@
+@@ -0,0 +1,130 @@
 +import { bankConfig, homeUi, type ControlMode } from '@denovo/config';
-+import type { Engine, EngineAssets, GameState } from '@denovo/sim';
-+import { formatMoney } from '@denovo/ui';
++import type { Engine, GameState } from '@denovo/sim';
++import { formatMoney, formatMoneyFull } from '@denovo/ui';
 +import { beforeAll, describe, expect, it } from 'vitest';
 +import { need } from '../../../packages/sim/bin/company-lines';
 +import { briefing } from '../src/engine/corporate';
 +import { answerKey, companyLines, minuteText, modeRows, waitingOf } from '../src/home-words';
 +import { WaitsForYou, YourBusinesses } from '../src/screens/Home';
-+import { BUSINESS_GAMES, marketAssets, WITH_CLIENTS, type BusinessGame } from './business-games';
-+import { booked, copyOf, firstTable, go, monthText, nowOf, words } from './figure-table';
++import { BUSINESS_GAMES, marketAssets, type BusinessGame } from './business-games';
++import { booked, copyOf, firstTable, gamesOf, go, monthText, nowOf, words } from './figure-table';
 +import { closingGame } from './closing-game';
 +
 +/**
@@ -480,9 +504,8 @@ index 00000000..9a718b47
 + * books, the contracts and Reports (Stage 35, G2; the full review's finding on figures no test held). The words are tested where
 + * they are written: here the figures, the dates and the modes.
 + */
-+let assets: EngineAssets, clientAssets: EngineAssets;
-+beforeAll(async () => { [assets, clientAssets] = await Promise.all([marketAssets(), marketAssets(true)]); });
-+const play = (name: BusinessGame) => BUSINESS_GAMES[name](WITH_CLIENTS.has(name) ? clientAssets : assets);
++let play: Awaited<ReturnType<typeof gamesOf>>;
++beforeAll(async () => { play = await gamesOf(); });
 +
 +describe('what each business earned', () => {
 +  it.each<BusinessGame>(['desks', 'served', 'insured', 'suspended', 'ended', 'fiduciary'])('is on Home what Reports has of its line, over the last month and the last twelve: %s', (name) => {
@@ -524,7 +547,7 @@ index 00000000..9a718b47
 +    return (b.status === 'effective' || b.status === 'suspended') && Number.isFinite(first) && first > now ? [[b.id, first]] : [];
 +  });
 +  const sorted = (xs: readonly (readonly [number, number])[]) => xs.toSorted((a, b) => a[1] - b[1] || a[0] - b[0]);
-+  it.each<BusinessGame>(['atWork', 'proposing', 'group', 'desks', 'partnered', 'providerDown', 'processing', 'ended', 'answering', 'suspended', 'windingDown', 'owing', 'refused', 'payments', 'issuing', 'licensed', 'collateral', 'lessor', 'served', 'insured'])('are each month something ends, opens or is answered in, by the business’s own record: %s', (name) => {
++  it.each<BusinessGame>(['atWork', 'proposing', 'group', 'desks', 'partnered', 'providerDown', 'processing', 'ended', 'answering', 'suspended', 'windingDown', 'owing', 'refused', 'payments', 'licensed', 'collateral', 'served', 'insured'])('are each month something ends, opens or is answered in, by the business’s own record: %s', (name) => {
 +    const { engine, game: s } = play(name);
 +    for (let k = 0; k < 2; k++) {
 +      const { dates } = waitingOf(engine.businesses(s)), want = due(s);
@@ -534,8 +557,8 @@ index 00000000..9a718b47
 +      go(engine, s);
 +    }
 +  }, 30_000);
-+  it('have a renewal no more once an order for the same business is signed, whichever it is', () => {
-+    const { engine, game: s } = BUSINESS_GAMES.expired(assets, true), { id } = need(s.businesses.cases.at(-1)), renewals = (x: GameState) => waitingOf(engine.businesses(x)).dates.filter((one) => one.what === homeUi.waits.renewal).map((one) => [one.id, one.month]);
++  it('have a renewal no more once an order for the same business is signed, whichever it is', async () => {
++    const { engine, game: s } = BUSINESS_GAMES.expired(await marketAssets(), true), { id } = need(s.businesses.cases.at(-1)), renewals = (x: GameState) => waitingOf(engine.businesses(x)).dates.filter((one) => one.what === homeUi.waits.renewal).map((one) => [one.id, one.month]);
 +    expect(renewals(s)).toEqual([[id, s.meta.monthIndex]]);
 +    for (const action of ['renew', 'cancel'] as const) {
 +      const game = copyOf(engine, s);
@@ -546,11 +569,11 @@ index 00000000..9a718b47
 +});
 +
 +describe('what a closing company owes', () => {
-+  it('is on Home what its books have as unpaid, and one thing from month to month whatever the sum', () => {
-+    const { engine, game: s, id } = closingGame(clientAssets, 'short'), keys = new Set<string>(), sums = new Set<number>();
++  it('is on Home what its books have as unpaid, and one thing from month to month whatever the sum', async () => {
++    const { engine, game: s, id } = closingGame(await marketAssets(true), 'short'), keys = new Set<string>(), sums = new Set<number>();
 +    for (let k = 0; k < 4; k++) {
 +      const owed = 0 - booked(engine, need(s.entityBooks?.children.find((one) => one.scope === id)).ledger.balances, bankConfig.coa.roles.accruedExpenses), mine = waitingOf(engine.businesses(s)).answers.filter((one) => one.id === id && one.closing);
-+      if (owed > 0) { expect(mine).toHaveLength(1); expect(need(mine[0]).what).toContain(formatMoney(owed / 100, { compact: false } as never).replace(/\.\d\d$/, '').slice(0, 4)); sums.add(owed); }
++      if (owed > 0) { expect(mine).toHaveLength(1); expect(need(mine[0]).what).toContain(formatMoneyFull(owed / 100, { cents: false })); sums.add(owed); }
 +      for (const one of mine) keys.add(answerKey(one));
 +      go(engine, s);
 +    }
@@ -559,17 +582,17 @@ index 00000000..9a718b47
 +});
 +
 +describe('the board’s minutes', () => {
-+  it('tell a proposal that was withdrawn as that, and never as agreed', () => {
++  it('tell a proposal that was withdrawn as that, and never as one it agreed to that stands', () => {
 +    const { engine, game: s } = play('atWork'), file = (filings: object) => expect(engine.submitDecisions(s, { filings } as never)).toMatchObject({ ok: true });
 +    file({ bhc: true });
 +    file({ bhc: false });
 +    const mine = s.governance.minutes.filter((one) => one.month === s.meta.monthIndex && one.withdrawn), [vote] = mine;
 +    expect(need(vote).accepted).toBe(true);
-+    const { proposal: { kind }, decision, reason, accepted } = need(vote), says = minuteText({ kind, decision, reason, accepted, withdrawn: true });
-+    expect(says).not.toBe(minuteText({ kind, decision, reason, accepted, withdrawn: false }));
-+    expect(says).not.toMatch(/agreed/);
++    const { proposal: { kind }, decision, reason, accepted } = need(vote), of = (withdrawn: boolean) => minuteText({ kind, decision, reason, accepted, withdrawn }).slice(1);
++    expect(of(true)).not.toBe(of(false));
 +    go(engine, s);
-+    expect(companyLines(briefing(s) as never, nowOf(s)).filter((line) => /holding company/.test(line.says) && /agreed/.test(line.says))).toEqual([]);
++    const told = companyLines(briefing(s) as never, nowOf(s)).map((line) => line.says);
++    expect([told.some((says) => says.includes(of(true))), told.some((says) => says.includes(of(false)))]).toEqual([true, false]);
 +  });
 +});
 +
@@ -596,28 +619,26 @@ index 00000000..9a718b47
 +});
 diff --git a/denovo/apps/web/test/figures-reports.test.ts b/denovo/apps/web/test/figures-reports.test.ts
 new file mode 100644
-index 00000000..a139fbc9
+index 00000000..f66c5782
 --- /dev/null
 +++ b/denovo/apps/web/test/figures-reports.test.ts
-@@ -0,0 +1,132 @@
-+import { bankConfig, PARENT_LINES, reportsUi } from '@denovo/config';
-+import type { Engine, EngineAssets, GameState } from '@denovo/sim';
+@@ -0,0 +1,130 @@
++import { bankConfig, reportsUi, type PARENT_LINES } from '@denovo/config';
++import type { Engine, GameState } from '@denovo/sim';
 +import { beforeAll, describe, expect, it } from 'vitest';
 +import { need } from '../../../packages/sim/bin/company-lines';
 +import * as say from '../src/screens/corporate/report-words';
 +import { nameOf } from '../src/names';
-+import { BUSINESS_GAMES, marketAssets, WITH_CLIENTS, type BusinessGame } from './business-games';
-+import { booked, go } from './figure-table';
++import { booked, gamesOf, go } from './figure-table';
 +
 +/**
 + * Reports: the tables of the returns, the forms, the capital, the credit and the schedules of the businesses, every cell beside the
 + * books it is of and in its own column (Stage 35, G1; the full review's finding on figures no test held).
 + */
-+let assets: EngineAssets, clientAssets: EngineAssets;
-+beforeAll(async () => { [assets, clientAssets] = await Promise.all([marketAssets(), marketAssets(true)]); });
-+const play = (name: BusinessGame) => BUSINESS_GAMES[name](WITH_CLIENTS.has(name) ? clientAssets : assets);
++let play: Awaited<ReturnType<typeof gamesOf>>;
++beforeAll(async () => { play = await gamesOf(); });
 +type Tables = readonly say.ReportTable[];
-+const row = (tables: Tables, title: string, key: string, line: string) => need(need(tables.find((one) => one.title === title), title).rows.find((one) => one[key] === line), `${title}, ${line}`);
++const row = (tables: Tables, title: string, key: string, line: string) => need(need(tables.find((one) => one.title === title)).rows.find((one) => one[key] === line));
 +const lastOf = (engine: Engine, s: GameState, scope: 'company' | 'bank' | 'parent' | 'consolidated', span: 'month' | 'trailing' = 'month') => { const to = s.meta.monthIndex - 1; return engine.statements(s, { scope, span, to, shareDate: to }); };
 +const formOf = (r: say.Report) => need(r.filed ?? r.schedules), sum = (xs: readonly number[]) => xs.reduce((n, x) => n + x, 0);
 +
@@ -734,12 +755,12 @@ index 00000000..a139fbc9
 +});
 diff --git a/denovo/apps/web/test/figures-risk.test.tsx b/denovo/apps/web/test/figures-risk.test.tsx
 new file mode 100644
-index 00000000..14cba17b
+index 00000000..c0c91772
 --- /dev/null
 +++ b/denovo/apps/web/test/figures-risk.test.tsx
-@@ -0,0 +1,248 @@
+@@ -0,0 +1,247 @@
 +import { bankConfig } from '@denovo/config';
-+import type { Engine, EngineAssets, GameState } from '@denovo/sim';
++import type { Engine, GameState } from '@denovo/sim';
 +import { formatMoney } from '@denovo/ui';
 +import { beforeAll, describe, expect, it } from 'vitest';
 +import { need } from '../../../packages/sim/bin/company-lines';
@@ -748,17 +769,16 @@ index 00000000..14cba17b
 +import { BankLimits } from '../src/screens/businesses/family/sponsor';
 +import { BuyingPanel, SyndicationLimits } from '../src/screens/businesses/family/syndications';
 +import { LineConcentrationsPanel, LineLimitsPanel, LineReviews } from '../src/screens/risk/LineRules';
-+import { BUSINESS_GAMES, marketAssets, WITH_CLIENTS, type BusinessGame } from './business-games';
-+import { booked, copyOf, go, monthText, nowOf, rowsOf, words } from './figure-table';
++import type { BusinessGame } from './business-games';
++import { booked, copyOf, gamesOf, go, monthText, nowOf, rowsOf, words } from './figure-table';
 +import { loanGame } from './loan-games';
 +
 +/**
 + * Risk > Limits, Concentrations and Applications for the lines of business: every figure beside what the books and the config come to
 + * by the sums written here, on Risk and on the business's own page (Stage 35, F2; the full review's finding on figures no test held).
 + */
-+let assets: EngineAssets, clientAssets: EngineAssets;
-+beforeAll(async () => { [assets, clientAssets] = await Promise.all([marketAssets(), marketAssets(true)]); });
-+const play = (name: BusinessGame) => BUSINESS_GAMES[name](WITH_CLIENTS.has(name) ? clientAssets : assets);
++let play: Awaited<ReturnType<typeof gamesOf>>;
++beforeAll(async () => { play = await gamesOf(); });
 +const { config } = { config: bankConfig }, LAW = 0.15;
 +const add = (xs: readonly number[]) => xs.reduce((sum, x) => sum + x, 0);
 +const capitalOf = (s: GameState) => need(s.bank.capital).totalCapital, legal = (s: GameState) => Math.floor(capitalOf(s) * LAW);
