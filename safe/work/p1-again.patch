@@ -207,10 +207,15 @@ index c8e486a2..db3c0046 100644
    await tick('Margin lending').press('Space');
    await expect(tick('Options trading')).toBeChecked();
 diff --git a/denovo/apps/web/src/business-words.ts b/denovo/apps/web/src/business-words.ts
-index 23065109..d3cce1f2 100644
+index 23065109..f11ec686 100644
 --- a/denovo/apps/web/src/business-words.ts
 +++ b/denovo/apps/web/src/business-words.ts
-@@ -12,7 +12,7 @@ import { businessesUi, poolsUi, programsConfig, swapsUi, syndicationsUi, tiersCo
+@@ -8,13 +8,15 @@
+  * A family of businesses adds a sentence of its own here, with a line in `test/business-words.test.ts`, which reads the
+  * engine's code for every sentence it can write and fails where one is not told.
+  */
+-import { businessesUi, poolsUi, programsConfig, swapsUi, syndicationsUi, tiersConfig } from '@denovo/config';
++import { businessesUi, companyName, poolsUi, programsConfig, swapsUi, syndicationsUi, tiersConfig } from '@denovo/config';
  import type { ChangeEntry, ValidationResult } from '@denovo/sim';
  import { formatMoney, formatPercent } from '@denovo/ui/format';
  import { monthOfGame } from './game-months';
@@ -218,8 +223,12 @@ index 23065109..d3cce1f2 100644
 +import { barKnown, barText, catalogLink, lineClosed, lineName, lineNeeded, reasonText } from './screens/businesses/words';
  
  const words = businessesUi;
++/** An outside company as the engine writes it in a sentence: one it keeps by a key is told by its name. */
++const named = (company: string): string => (/^[a-z]+[A-Z\d]/.test(company) ? companyName(company) : company);
  /** A sentence, what it is about where it does not begin with the business (a line of the catalog or a subject of the config, or the part of the sentence that names it), and what the player reads. */
-@@ -57,8 +57,10 @@ export const why = (reason: string): string => (reason === 'suspended' ? 'It is
+ type Rule = readonly [sentence: RegExp, subject: string | ((...parts: string[]) => string) | null, says: (...parts: string[]) => string];
+ 
+@@ -57,8 +59,10 @@ export const why = (reason: string): string => (reason === 'suspended' ? 'It is
  const REFUSED: Readonly<Record<string, string>> = { ...swapsUi.refused, ...poolsUi.refused };
  /** The reasons with words of their own, the longest first: the engine writes one and a name after it with a space between. */
  const REASONS = words.reasons.map((entry) => entry.code).concat('suspended').sort((a, b) => b.length - a.length);
@@ -231,7 +240,25 @@ index 23065109..d3cce1f2 100644
  
  const PRICES: Readonly<Record<string, string>> = { discount: 'discounted', standard: 'usual', premium: 'premium' };
  const priced = (price: string): string => PRICES[price] ?? price;
-@@ -341,13 +343,11 @@ export interface Stop {
+@@ -137,7 +141,7 @@ const RULES: readonly Rule[] = [
+   // What a stopped dealer or corporation signed and left, and a stopped processor's papers, are told by their own rules further down.
+   [/^suspended\. (?!Signed |Contracts sent |Notice to )(.*)$/, null, (bars) => `It is stopped and takes nothing new. ${barsText(bars)}`],
+   [/^sale proposed at (\d+) cents, no buyer\. .*$/, null, (cents) => `It was offered for ${money(cents)}. Nobody bought it, and it goes on as before.`],
+-  [/^Provider (.*) terminated networking at the asset review\. .*$/, null, (name) => `${name} has ended the agreement: too little business came. It winds down.`],
++  [/^Provider (.*) terminated networking at the asset review\. .*$/, null, (name) => `${named(name)} has ended the agreement: too little business came. It winds down.`],
+   [/^(Title insurer|Closing manager|Lead insurer|Named officers) declined the agreement$/, null, (who) => `The ${lower(who)} declined the agreement. The business does not open.`],
+   [/^(Merchant processor|Processing agreement|NDFI mandate|ABL contract|Warehouse contract|Respondent agreement|Clearing provider|issuer) declined(?: the contract)?$/, null, () => 'The outside company declined the agreement. The business does not open.'],
+   [/^(capitalize|commit|advance|distribute) (\d+) cents (.*)$/, null, (action, cents, result) => {
+@@ -152,7 +156,7 @@ const RULES: readonly Rule[] = [
+     `Room for ${many(room, 'new customer')}. It aims at ${many(people, 'person', 'people')} to bring in business, at the ${priced(price)} price. ${{ 'service backlog': 'Work waiting comes first.', 'cash short': 'It is short of cash.', 'intake stopped': 'It takes nothing new.', 'controls pending': 'The bank’s systems or controls are not ready for it.', hiring: 'It is hiring.' }[cause] ?? 'Its people and your limits set the room.'}`],
+   [/^([A-Za-z_]+) queue ([\d.]+), refused ([\d.]+)( — cash short)?$/, (line) => line, (_, queue, refused, short) => `${many(queue, 'customer')} waiting to be served, ${count(refused)} turned away.${short ? ' It is short of cash.' : ''}`],
+   [/^Runoff, contract termination (\d+) cents$/, null, (cents) => `It has begun to wind down. Ending its contracts costs ${money(cents)}.`],
+-  [/^Transfer to (.*) at (\d+) cents$/, null, (name, cents) => `Its customers are handed over to ${name}, at a cost of ${money(cents)}.`],
++  [/^Transfer to (.*) at (\d+) cents$/, null, (name, cents) => `Its customers are handed over to ${named(name)}, at a cost of ${money(cents)}.`],
+   [/^No processing or item fees pending prerequisites for (.*)$/, 'treasury', (names) => `No fees come from ${names.split(', ').map((name) => lower(lineName(name))).join(', ')} until what it needs is there.`],
+   [/^(Risk or queue|Service terms) → (\d+) modules, (\w+) ([\d.]+), concession ([\d.]+)$/, 'treasury', (cause, modules, sweep, fraction, concession) => `${many(modules, 'service')} offered. ${sweep === 'off' || Number(fraction) === 0 ? 'No sweeps.' : `Up to ${percent(fraction)} of spare balances swept.`} ${Number(concession) === 0 ? 'No concession on fees.' : `A concession of ${percent(concession)} on fees.`}${cause === 'Risk or queue' ? ' Held down while work waits or the bank is under stress.' : ''}`],
+   [/^Office (\d+) → (\d+) boxes at (\d+) cents, (\d+) released$/, 'boxes', (_, boxes, rent, released) => `${count(boxes)} boxes at ${formatMoney(Number(rent) / 100)} a month${Number(released) ? `, ${count(released)} given up` : ''}.`],
+@@ -341,13 +345,11 @@ export interface Stop {
    readonly says: string;
    readonly mend: string | null;
    readonly to: string | null;
