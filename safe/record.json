@@ -256,6 +256,13 @@
       "result": "passed",
       "exit": 0,
       "evidence": "s35-official-2.txt"
+    },
+    {
+      "id": "s35-joinF-5",
+      "command": "The run in between on GitHub, run 52050073304, parts F and G joined (tree 83a56539): 10,370 unit in 481 files, 239 browser, each once; one example shows two figures F3 adds (moves, losing), nothing else moved (compared by hand)",
+      "result": "failed",
+      "exit": 1,
+      "evidence": "s35-joinF5-suite.txt"
     }
   ],
   "decisions": [
@@ -343,5 +350,5 @@
   "localGatesPass": true,
   "ciRun": "51996083961",
   "ciCheck": null,
-  "nextAction": "F1a then F1b here (side/f1, agent aea5b46a84938839b); lane A F2, F3; lane B G1, G2, each from phase-9 bd74c75c. Join in side/join-F, suite, H1, H2, full review, chain, W13, records, commit 3 with the one condition of reconcile"
+  "nextAction": "H1b (side/h1b, agent a713d12a90de1ce53); review of F1a (side/rev-f1a, agent a2ef8c6f1794ccc78); the auto-advance stop from lane B; then H2, full review of F to H, chain, W13, records, commit 3 with the one condition of reconcile"
 }
