@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1375,
+  "sequence": 1376,
   "lock": {
     "id": "e78550677684fb9a15fd1091bb0272ee525de54882ae3fde939fdd3c4efe0022",
     "started": "2026-12-26T23:41:23.712Z",
-    "heartbeat": "2026-12-27T00:45:32.041Z"
+    "heartbeat": "2026-12-27T00:51:48.509Z"
   },
   "base": "ee5d21300c7d468210b0f7e24fd8757e2674c3f3",
   "candidate": "24cf46573005fc2c31b66f14e4c217444d5c16d5",
@@ -6831,6 +6831,13 @@
       "sha256": "591b32f9e55dffbb95e6637974a827e26e98af68752fdd787beab862fcff8790"
     },
     {
+      "path": "s35-E-corrections-2a-2.md",
+      "mode": "100644",
+      "blob": "b102ed227e41e8e71c317b287f9656ccab318ad5",
+      "bytes": 5274,
+      "sha256": "d14d2727a19b2e3d4e8bba244a60f7d568c84194dee72f5ac06f9ec35905c706"
+    },
+    {
       "path": "s35-E-corrections-2a.md",
       "mode": "100644",
       "blob": "efd8fcf4c642da5dd607b94e8d8d03144ddfd74f",
@@ -8176,7 +8183,8 @@
       "26 December 2026, owner (\"proceed as recommended\"): checks are overlapped and none is dropped: one suite after all corrections of a round are joined; rechecks, last word and chain at once on one version; part F may begin while the official checks of commit 2 run; W13 once at the end of the stage unless a mend touches a month. The recheck of the fixes and the whole chain on the final version before each commit are never put off.",
       "26 December 2026, coordinator: round 1 of part E is in and joined (tree 302d8215): lane A 52289626, lane B 63825498, E11 and the frame here, and three joints between the frame and the families closed afterwards. Rechecks by the three reviewers, a fresh last word and the whole chain run at once on it (answer 14).",
       "26 December 2026, coordinator: from 22:37 to 23:42 UTC no save of the record succeeded: two evidence copies of a builder's work had taken in 40 MB of a test's build output, which the tool refuses, and the failures of the background job were not looked at. The lease ran out at 23:31 and was taken up again by the documented takeover of this session's own expired lease. No source was lost: round 1 stood on the lanes' branches and on the temporary checks branch. The job now leaves build output out, holds a copy to 5 MB, and ends with an error after two rounds without a save.",
-      "26 December 2026, coordinator: part E, correction round 2 of 2 begins, on tree 302d8215, with the recheck's one open finding (the payment of a closing company that still has clients); what the other rechecks and the last word find joins the same round."
+      "26 December 2026, coordinator: part E, correction round 2 of 2 begins, on tree 302d8215, with the recheck's one open finding (the payment of a closing company that still has clients); what the other rechecks and the last word find joins the same round.",
+      "27 December 2026, coordinator: part E, correction round 2 of 2 is in (tree 59b11454): the frame here, lane A 8de4d41d, a5213aa4 and ab9da1b6, lane B ee2f37d0 and 3edc46a8. Rechecks limited to the round, the last word again and the whole chain run at once. If anything serious remains, the run stops and the owner is asked (answer 13)."
     ],
     "assumptions": [],
     "reviewFindings": [
@@ -8215,10 +8223,10 @@
     "localGatesPass": true,
     "ciRun": "51996083961",
     "ciCheck": null,
-    "nextAction": "Round 2 of 2 of part E: side/r2-frame (agent a35aa0197cf2b9d58) mends reviewer 3's finding 1; await rechecks 1, 2 and the last word on tree 302d8215; then join, recheck of the fixes, chain, commit 2"
+    "nextAction": "Verdicts on tree 59b11454 (side/fin-1 to fin-4) and the whole chain. On PASS: records (s35/records-E), commit 2 'Phase 9, Stage 35 correction: ...' pushed to phase-9, six checks, F1 begins. On anything blocking: stop and ask the owner"
   },
-  "parent": "fbf5fcb7a5836f95e8e3e538cbd47fdd3979ed89",
+  "parent": "dfb2d88a86a71e70d4b860f887962685969657cf",
   "event": "save",
-  "nonce": "635b4b88-ce28-49b1-b58a-bb5eb63d6e5b",
-  "recordedAt": "2026-12-27T00:45:32.041Z"
+  "nonce": "55842605-1ea7-4c8f-9fad-0550f534dc24",
+  "recordedAt": "2026-12-27T00:51:48.509Z"
 }
