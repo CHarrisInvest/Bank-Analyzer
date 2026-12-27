@@ -165,6 +165,31 @@ index 82ed00fd..875d3b02 100644
    }
    await show(page, 'plan/capital');
    await expect(page.getByText('Baseline peak gap')).toBeVisible();
+diff --git a/denovo/apps/web/e2e/looks.ts b/denovo/apps/web/e2e/looks.ts
+index bd0d0efb..b20644eb 100644
+--- a/denovo/apps/web/e2e/looks.ts
++++ b/denovo/apps/web/e2e/looks.ts
+@@ -1,7 +1,7 @@
+ import { expect, type Page } from '@playwright/test';
+ 
+ /**
+- * What can be measured of how a screen looks (19_ui_ux_spec.md §§8, 10, 11), told as a list of faults: text that is cut, runs out
++ * What can be measured of how a screen looks (19_ui_ux_spec.md §§8, 10, 11), told as a list of faults: text that is cut or broken in two, runs out
+  * of its panel or lies over other text, a page wider than its window, a table that scrolls sideways out of reach of the keyboard,
+  * a figure parted from its sign, "1 months", the marks the copy rules ban, ink too faint for its ground, and things that move for
+  * a reader who asked for stillness. It does not replace looking.
+@@ -37,6 +37,11 @@ export async function faults(page: Page): Promise<string[]> {
+         range.setEnd(text, figure.index + figure[0].length);
+         if (new Set([...range.getClientRects()].filter((rect) => rect.width > 0).map((rect) => Math.round(rect.top))).size > 1) found.add(`${figure[0]} is parted in ${say(el)}`);
+       }
++      for (const word of text.data.matchAll(/[A-Za-z’]{4,}/g)) {
++        range.setStart(text, word.index);
++        range.setEnd(text, word.index + word[0].length);
++        if (new Set([...range.getClientRects()].filter((rect) => rect.width > 0).map((rect) => Math.round(rect.top))).size > 1) found.add(`"${word[0]}" is broken in ${say(el)}`);
++      }
+       for (const rect of rects) {
+         for (const [i, at] of line.entries()) {
+           const style = styles[i], box = at.getBoundingClientRect();
 diff --git a/denovo/apps/web/src/business-words.ts b/denovo/apps/web/src/business-words.ts
 index 832adb33..b8ae3d33 100644
 --- a/denovo/apps/web/src/business-words.ts
@@ -221,6 +246,57 @@ index 00000000..90943cce
 +      <Fragment key={i}>{part}</Fragment>
 +    ),
 +  );
++}
+diff --git a/denovo/apps/web/src/screens/LoanProducts.module.css b/denovo/apps/web/src/screens/LoanProducts.module.css
+index 8c52f4bc..3eb83fc1 100644
+--- a/denovo/apps/web/src/screens/LoanProducts.module.css
++++ b/denovo/apps/web/src/screens/LoanProducts.module.css
+@@ -5,15 +5,15 @@
+ }
+ 
+ .name {
+-  width: 31%;
++  width: 28%;
+ }
+ 
+ .rate {
+-  width: 22%;
++  width: 20%;
+ }
+ 
+ .term {
+-  width: 18%;
++  width: 17%;
+ }
+ 
+ .balance {
+@@ -21,7 +21,7 @@
+ }
+ 
+ .standing {
+-  width: 12%;
++  width: 18%;
+ }
+ 
+ .brief {
+diff --git a/denovo/apps/web/src/screens/Shell.module.css b/denovo/apps/web/src/screens/Shell.module.css
+index ab8250db..1e4fafd2 100644
+--- a/denovo/apps/web/src/screens/Shell.module.css
++++ b/denovo/apps/web/src/screens/Shell.module.css
+@@ -430,3 +430,14 @@
+   text-decoration: underline;
+   text-underline-offset: 0.2em;
+ }
++
++/* Where the reader's own colors stand a transparent line is drawn: only the page that is open keeps its own. */
++@media (forced-colors: active) {
++  .tab:not(.tabCurrent) {
++    border-bottom-color: Canvas;
++  }
++
++  .railLink:not(.railCurrent) {
++    border-color: Canvas;
++  }
 +}
 diff --git a/denovo/apps/web/src/screens/businesses/ActiveBusinesses.tsx b/denovo/apps/web/src/screens/businesses/ActiveBusinesses.tsx
 index 9bbf07c1..73edc0c7 100644
@@ -296,7 +372,7 @@ index 479c2243..b62aadbe 100644
        </Panel>
        {/* Choosing a step moves the reader here; "Back to the list" returns to its row. */}
 diff --git a/denovo/apps/web/src/screens/businesses/Businesses.module.css b/denovo/apps/web/src/screens/businesses/Businesses.module.css
-index c9e93a71..f16abb23 100644
+index c9e93a71..0b5c11ac 100644
 --- a/denovo/apps/web/src/screens/businesses/Businesses.module.css
 +++ b/denovo/apps/web/src/screens/businesses/Businesses.module.css
 @@ -42,6 +42,17 @@
@@ -331,12 +407,33 @@ index c9e93a71..f16abb23 100644
  .head h2 {
    font-size: var(--text-page);
    font-weight: 600;
-@@ -179,6 +197,16 @@
+@@ -101,6 +119,11 @@
+   align-items: start;
+ }
+ 
++/* The ways into a line stand side by side, up to four of them: they need half the page. */
++.beside:has(.ways) {
++  grid-template-columns: repeat(2, minmax(0, 1fr));
++}
++
+ /* It keeps its place while the list runs on, and scrolls by itself where it is longer than the window. */
+ .chosen {
+   position: sticky;
+@@ -151,7 +174,7 @@
+ }
+ 
+ .catalog .open {
+-  width: 5.5em;
++  width: 5.8em;
+ }
+ 
+ .block {
+@@ -179,6 +202,16 @@
  /* The ways side by side: a column for each, its figures one under the other. */
  .ways {
    table-layout: fixed;
 +  /* Room for "$3,200,000" and "September" in each of five columns. */
-+  min-width: 30.5em;
++  min-width: 32.5em;
 +}
 +
 +.ways :is(th, td):not([colspan]) {
@@ -348,7 +445,37 @@ index c9e93a71..f16abb23 100644
  }
  
  .ways thead th,
-@@ -490,6 +518,7 @@
+@@ -230,7 +263,8 @@
+ 
+ /* On a narrow screen, or with large text, the line chosen stands over the list. */
+ @container (max-width: 60em) {
+-  .beside {
++  .beside,
++  .beside:has(.ways) {
+     grid-template-columns: minmax(0, 1fr);
+   }
+ 
+@@ -390,6 +424,7 @@
+ }
+ 
+ /* A long choice stays within its column, on a second line if need be. */
++.family [role='combobox'],
+ .terms [role='combobox'] {
+   max-width: 100%;
+   height: auto;
+@@ -398,6 +433,11 @@
+   white-space: normal;
+ }
+ 
++.family [role='combobox'] > span:first-child,
++.terms [role='combobox'] > span:first-child {
++  white-space: normal;
++}
++
+ .barNote {
+   flex: 1;
+   color: var(--ink-muted);
+@@ -490,6 +530,7 @@
  
  .act:hover {
    background: var(--surface-2);
@@ -356,6 +483,30 @@ index c9e93a71..f16abb23 100644
  }
  
  .act:focus-visible {
+@@ -779,3 +820,23 @@
+   margin: var(--space-2) 0 0;
+   color: var(--ink-muted);
+ }
++
++/* With large text the columns beside the names want room for "department" and "management". */
++@container (max-width: 36em) {
++  .catalog .name {
++    width: 40%;
++  }
++}
++
++/* Where the reader's own colors stand washes are gone: a line says what is chosen. */
++@media (forced-colors: active) {
++  .step:not(.stepCurrent) {
++    border-bottom-color: Canvas;
++  }
++
++  .asked,
++  .choiceCurrent {
++    outline: 2px solid Highlight;
++    outline-offset: -2px;
++  }
++}
 diff --git a/denovo/apps/web/src/screens/businesses/Catalog.tsx b/denovo/apps/web/src/screens/businesses/Catalog.tsx
 index 7ec88eff..27aea210 100644
 --- a/denovo/apps/web/src/screens/businesses/Catalog.tsx
@@ -386,6 +537,22 @@ index 7ec88eff..27aea210 100644
          )}
        </Panel>
        {/* Choosing a line moves the reader here; "Back to the list" returns to its row. */}
+diff --git a/denovo/apps/web/src/screens/businesses/DeskPolicy.tsx b/denovo/apps/web/src/screens/businesses/DeskPolicy.tsx
+index 19eeab10..7a63aa3f 100644
+--- a/denovo/apps/web/src/screens/businesses/DeskPolicy.tsx
++++ b/denovo/apps/web/src/screens/businesses/DeskPolicy.tsx
+@@ -112,9 +112,9 @@ function Typed({ label, value, onChange, hint, error, suffix }: { readonly label
+   return (
+     <>
+       <TextField numeric inputMode={suffix ? 'decimal' : 'numeric'} aria-label={label} aria-describedby={hint || error ? id : undefined} aria-invalid={error ? true : undefined} value={value} onChange={(event) => onChange(event.target.value)} {...(suffix ? { suffix } : {})} />
+-      <span id={id} role={error ? 'alert' : undefined} className={error ? table.error : table.under}>
++      <div id={id} role={error ? 'alert' : undefined} className={error ? table.error : table.under}>
+         {error ?? hint}
+-      </span>
++      </div>
+     </>
+   );
+ }
 diff --git a/denovo/apps/web/src/screens/businesses/Health.tsx b/denovo/apps/web/src/screens/businesses/Health.tsx
 index 261bf9c6..ac21e5de 100644
 --- a/denovo/apps/web/src/screens/businesses/Health.tsx
@@ -634,6 +801,19 @@ index eb437c4e..829acc8b 100644
                    <span className={styles.what}>{words.kinds[one.kind]}</span>
                  </th>
                  <td className={table.num}>{short(one.part)}</td>
+diff --git a/denovo/apps/web/src/screens/businesses/launch-words.ts b/denovo/apps/web/src/screens/businesses/launch-words.ts
+index b0422dcb..3af37a70 100644
+--- a/denovo/apps/web/src/screens/businesses/launch-words.ts
++++ b/denovo/apps/web/src/screens/businesses/launch-words.ts
+@@ -36,7 +36,7 @@ export function readable({ kind, choices, decimals = 0, elects }: LaunchField, v
+     case 'percent': return formatPercent(figure, { kind: 'ratio', decimals: Number.isInteger(Math.round(figure * 1e6) / 1e4) ? decimals : Math.max(1, decimals) });
+     case 'bps': return `${digits(figure)} bps`;
+     case 'months': return months(figure);
+-    case 'multiple': return `${digits(figure)} times`;
++    case 'multiple': return figure === 1 ? 'The same' : `${digits(figure)} times`;
+     case 'until': return `Until ${monthNameAt(now, figure)}`;
+     default: return figure.toLocaleString('en-US');
+   }
 diff --git a/denovo/apps/web/src/screens/corporate/Workspace.tsx b/denovo/apps/web/src/screens/corporate/Workspace.tsx
 index 6293e917..34687202 100644
 --- a/denovo/apps/web/src/screens/corporate/Workspace.tsx
@@ -657,9 +837,20 @@ index 6293e917..34687202 100644
                  <Facts
                    items={{
 diff --git a/denovo/apps/web/src/screens/decision-table.module.css b/denovo/apps/web/src/screens/decision-table.module.css
-index 0c06f1df..13bda65d 100644
+index 0c06f1df..c6ae3470 100644
 --- a/denovo/apps/web/src/screens/decision-table.module.css
 +++ b/denovo/apps/web/src/screens/decision-table.module.css
+@@ -1,8 +1,8 @@
+ .table {
+   width: 100%;
+   border-collapse: collapse;
+-  /* A page that breaks its words anywhere would let a column shrink to part of its heading. */
+-  overflow-wrap: break-word;
++  /* No word of a heading is broken, on a page that breaks its words anywhere either: a table that is too wide scrolls. */
++  overflow-wrap: normal;
+ }
+ 
+ .table th,
 @@ -27,6 +27,11 @@
    border-bottom: 0;
  }
@@ -789,3 +980,90 @@ index 763832c0..f31f3eef 100644
    }),
    money: words('title', 'says', 'aside', 'spare', 'parentSpare', 'signed', 'none', 'more', 'wrong', 'least', 'short', 'over', 'sign', 'label', 'sum').extend({
      acts: words('none', ...ACTS), column: words('business', 'now', 'order', 'amount'), room: words(...ACTS), shut: words(...ACTS),
+diff --git a/denovo/packages/ui/src/components/Dialog.module.css b/denovo/packages/ui/src/components/Dialog.module.css
+index 2db311c0..c8f2709a 100644
+--- a/denovo/packages/ui/src/components/Dialog.module.css
++++ b/denovo/packages/ui/src/components/Dialog.module.css
+@@ -98,3 +98,13 @@
+ .title {
+   overflow-wrap: anywhere;
+ }
++
++@media (forced-colors: active) {
++  .dialog {
++    border: 2px solid CanvasText;
++  }
++
++  .body {
++    border-bottom: 1px solid CanvasText;
++  }
++}
+diff --git a/denovo/packages/ui/src/components/Menu.module.css b/denovo/packages/ui/src/components/Menu.module.css
+index 91442b43..91bc8607 100644
+--- a/denovo/packages/ui/src/components/Menu.module.css
++++ b/denovo/packages/ui/src/components/Menu.module.css
+@@ -70,3 +70,25 @@
+     opacity: 0;
+   }
+ }
++
++@media (forced-colors: active) {
++  .menu {
++    border: 1px solid CanvasText;
++  }
++
++  .item[data-highlighted] {
++    outline: 2px solid Highlight;
++    outline-offset: -2px;
++  }
++
++  .separator {
++    background: CanvasText;
++  }
++
++  .item[data-state='checked'] .check {
++    forced-color-adjust: none;
++    border-color: Highlight;
++    background: Highlight;
++    color: HighlightText;
++  }
++}
+diff --git a/denovo/packages/ui/src/components/SegmentedControl.module.css b/denovo/packages/ui/src/components/SegmentedControl.module.css
+index ec4bf791..18aa517d 100644
+--- a/denovo/packages/ui/src/components/SegmentedControl.module.css
++++ b/denovo/packages/ui/src/components/SegmentedControl.module.css
+@@ -47,3 +47,12 @@
+   outline: 2px solid var(--brass);
+   outline-offset: 2px;
+ }
++
++/* Where the reader's own colors stand, washes and shadows are gone: what is chosen takes the color of a selection. */
++@media (forced-colors: active) {
++  .input:checked + .face {
++    forced-color-adjust: none;
++    background: Highlight;
++    color: HighlightText;
++  }
++}
+diff --git a/denovo/packages/ui/src/table/DataTable.module.css b/denovo/packages/ui/src/table/DataTable.module.css
+index d52d4e46..83eaecc1 100644
+--- a/denovo/packages/ui/src/table/DataTable.module.css
++++ b/denovo/packages/ui/src/table/DataTable.module.css
+@@ -234,3 +234,17 @@
+     position: static;
+   }
+ }
++
++/* Where the reader's own colors stand the wash of a chosen row is gone: a line round it says so. */
++@media (forced-colors: active) {
++  .body .row[aria-selected='true'] {
++    outline: 2px solid Highlight;
++    outline-offset: -2px;
++  }
++
++  .boxChosen {
++    forced-color-adjust: none;
++    background: Highlight;
++    color: HighlightText;
++  }
++}
