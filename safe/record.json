@@ -329,7 +329,8 @@
     "27 December 2026, coordinator: F1a passes its recheck. Its two notes (Home and the page name two sums for a company closing in debt; What waits can be empty while it owes) are mended at once in side/fix-home, before the full review.",
     "27 December 2026, coordinator: H2's first part (all screens outside Businesses) is joined: tree b508fee437453ccc1ce847ad9137f7de4cdfaf03 (s35/joinF-10-tree), types clean. The banned marks in three texts of Corporate that corporate.spec.ts reads are put in words, the test asking for the new text as strictly; to be named to the reviewers. H2 goes on with Businesses in side/h2b.",
     "27 December 2026, coordinator: the one approved condition of reconcile (answer 12) is prepared with its test and a README line in scratch (toolfix/, evidence s35-reconcile-prepared.md): 15 of 15 tests of the tool, the new one fails on the old rule. It enters the repository only with the stage's last commit. The assignment of the full review of F to H is written (s35/review-FH.md).",
-    "27 December 2026, coordinator: Home names no sum to pay for a company that winds down, only what it owes, and leads to its page, which alone plays the closing forward; joined by hand in two lines with H2's renewal date: tree a38c04dd0eb31c7002dd799fbd4da1facfeab166 (s35/joinF-11-tree), types clean, 250 of 250 tests around it. H2's second part goes on in side/h2b on that base."
+    "27 December 2026, coordinator: Home names no sum to pay for a company that winds down, only what it owes, and leads to its page, which alone plays the closing forward; joined by hand in two lines with H2's renewal date: tree a38c04dd0eb31c7002dd799fbd4da1facfeab166 (s35/joinF-11-tree), types clean, 250 of 250 tests around it. H2's second part goes on in side/h2b on that base.",
+    "Parts F to H, full review on tree a4d8ffc7: reviewer 2 FAIL (4 blocking), reviewer 3 FAIL (4 blocking, words), reviewer 1 at work. Correction round 1 of 2 for F to H (owner answer 13) starts with two fresh builders on separate files."
   ],
   "assumptions": [],
   "reviewFindings": [
@@ -372,5 +373,5 @@
   "localGatesPass": true,
   "ciRun": "51996083961",
   "ciCheck": null,
-  "nextAction": "Mend of F1a (side/fix-f1a, s35/fix-F1a.md), then its recheck by the reviewer a2ef8c6f1794ccc78; H2 (side/h2); then join, full review of F to H (two rounds at most), whole chain, W13, records, commit 3 with the one condition of reconcile"
+  "nextAction": "Correction round 1 of F to H: join side/fix-r1a and side/fix-r1b, add what reviewer 1 finds, recheck by fresh reviewers, whole chain again, W13, third commit."
 }
