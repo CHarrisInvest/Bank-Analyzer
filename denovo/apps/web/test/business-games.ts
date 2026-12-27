@@ -471,7 +471,7 @@ function atWorkBesides(engine: Engine, play: (s: GameState) => void, s: GameStat
   return s;
 }
 /** Enters these lines on the terms the game proposes, each in the way named, and pays for them. */
-function enter(b: ReturnType<typeof companyBench>, s: GameState, ...lines: readonly (readonly [string, 'partner' | 'build'])[]) {
+export function enter(b: ReturnType<typeof companyBench>, s: GameState, ...lines: readonly (readonly [string, 'partner' | 'build'])[]) {
   const ids = b.authorize(s, ...lines.map(([id, way]) => ({ id, terms: need(b.engine.launchProposal(s, id, way)).terms, capital: 0 })));
   b.sign(s, b.batch(s, ...ids.map((id): [number, 'commit', number] => [id, 'commit', exposure(b.caseOf(s, id).terms.route)])));
   b.play(s);

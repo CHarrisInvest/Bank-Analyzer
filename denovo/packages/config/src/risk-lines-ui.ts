@@ -21,10 +21,14 @@ export const riskLinesUiSchema = versioned(1, {
   kinds: words('loan', 'pastDue', 'sale', 'security', 'commitment', 'deferredFees', 'deferredCommitmentFee', 'trust', 'trustOff', 'underwriting', 'swapCustomer', 'swapDealer', 'swapCustomerAddOn', 'swapDealerAddOn', 'swapSecured',
     'communityLoans', 'communityLate', 'communityDeposits', 'communityClaims', 'communityFunds', 'communityUndrawn', 'otherBanksDebt', 'unknown'),
   limits: z.strictObject(Object.fromEntries(LIMITS.map((key) => [key, limit])) as Record<(typeof LIMITS)[number], typeof limit>),
-  /** The name of `promisedOne` where a line lends to funds: what counts together is all of one fund house. */
-  fundHouses: sentence,
+  /** `promisedOne` where a line lends to funds and finance companies: what counts together is all of one house. */
+  house: limit,
   signers: words('bank', 'company'),
-  standing: words('inside', 'full', 'outside', 'closing', 'unmeasured'),
+  standing: words('inside', 'closing', 'unmeasured'),
+  /** What each limit bars once it is reached or has no room left, and once it is passed. */
+  bars: z.strictObject(Object.fromEntries(LIMITS.map((key) => [key, words('full', 'outside')])) as Record<(typeof LIMITS)[number], ReturnType<typeof words<'full' | 'outside'>>>),
+  /** Where one line by the terms is over the limit on one borrower by itself, so that it bars all; and the desk whose renewals the limit on all does not hold. */
+  terms: words('promisedOne', 'clientOne', 'outside', 'renews'),
   limitsNote: sentence,
   noLimits: sentence,
   concentrationsNote: sentence,

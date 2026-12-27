@@ -48,7 +48,7 @@
     },
     "promisedAll": {
       "name": "Promised to all its borrowers",
-      "basis": "The line’s own share of the bank’s capital as the last month opened"
+      "basis": "The line’s own share of the bank’s capital as the last month opened. Each borrower counts at the largest line its terms allow, and one that failed until what it owed is settled"
     },
     "clientOne": {
       "name": "Most at risk with one client bank",
@@ -79,17 +79,62 @@
       "basis": "The most the buying rule goes to, a share of the bank’s capital"
     }
   },
-  "fundHouses": "Most promised to one fund house",
+  "house": {
+    "name": "Most promised to one house, its funds and finance companies together",
+    "basis": "The lesser, as the last month opened, of the line’s own share of the bank’s capital and the bank’s own limit on one borrower. A line that failed counts until what it owed is settled"
+  },
   "signers": {
     "bank": "the bank’s capital",
     "company": "the company’s own equity"
   },
   "standing": {
     "inside": "Inside",
-    "full": "At the limit: nothing more",
-    "outside": "Outside: nothing new until it is inside",
     "closing": "Closing: it takes nothing new, and what it has runs off",
     "unmeasured": "Not measured yet"
+  },
+  "bars": {
+    "promisedOne": {
+      "full": "At the limit: nothing more for that one. It bars no other",
+      "outside": "Outside: nothing new for that one until it is inside. It bars no other"
+    },
+    "promisedAll": {
+      "full": "Inside, with no room for another line: none is opened until there is",
+      "outside": "Outside: no line is opened or renewed until it is inside"
+    },
+    "clientOne": {
+      "full": "At the limit: nothing more for that one. It bars no other",
+      "outside": "Outside: nothing new for that one until it is inside. It bars no other"
+    },
+    "clientAll": {
+      "full": "Inside, with no room for more credit: none is given until there is",
+      "outside": "Outside: no new credit until it is inside"
+    },
+    "issues": {
+      "full": "No room for another issue it would have to sell: it signs none until there is",
+      "outside": "Outside: it signs no issue it would have to sell until it is inside"
+    },
+    "welfare": {
+      "full": "At the limit: nothing that would add to it",
+      "outside": "Outside: nothing new until it is inside"
+    },
+    "swapsYear": {
+      "full": "At the limit: no swap is signed until the oldest drop out",
+      "outside": "Outside: no swap is signed until the oldest drop out"
+    },
+    "ledOne": {
+      "full": "At the limit. It bars nothing: a new loan is kept inside the same limit",
+      "outside": "Outside: the limit has fallen since the loan was made. It bars nothing, and a new loan is kept inside it"
+    },
+    "boughtParts": {
+      "full": "At the limit: the rule proposes nothing more. It stops no order of yours",
+      "outside": "Outside: the rule proposes nothing until it is inside. It stops no order of yours"
+    }
+  },
+  "terms": {
+    "promisedOne": "One line by its terms is {each}, over this limit: none is opened or renewed for anyone",
+    "clientOne": "A line and a placement by its terms are {each}, over this limit: none is given or renewed for anyone",
+    "outside": "Outside. {says}",
+    "renews": "Outside: no line is opened until it is inside. A line it has may be renewed"
   },
   "limitsNote": "The law, the bank and each line’s own rules set these, most of them as shares of capital, and they move with it. An order of yours moves them only where it changes the capital, the bank’s own limit on one borrower, set under Lending, Material loans, or the terms on the line’s own page.",
   "noLimits": "No business of the bank’s is held to a limit of its own now.",

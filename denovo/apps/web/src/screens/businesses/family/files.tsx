@@ -6,7 +6,7 @@ import { Fragment, useState } from 'react';
 import { NOTED } from '../../../components/noted';
 import { TableScroll } from '../../../components/TableScroll';
 import { monthNameAt, rate, share } from '../../../figures';
-import { limitName, limitText } from '../../../risk-lines';
+import { limitName, limitText, unmeasured } from '../../../risk-lines';
 import type { UndatedOrders } from '../../../state/signed';
 import { useView } from '../../../state/use-view';
 import table from '../../decision-table.module.css';
@@ -123,7 +123,7 @@ export function Files({ files, now }: { readonly files: readonly FileRow[]; read
               <tr key={f.id}>
                 <th scope="row">
                   {fileName(f)}
-                  {f.sponsor === null ? null : <span className={styles.what}>{`Of fund house ${String(f.sponsor)}`}</span>}
+                  {f.sponsor === null ? null : <span className={styles.what}>{`Of house ${String(f.sponsor)}`}</span>}
                 </th>
                 <td className={bad(f) < 3 ? table.outside : undefined}>
                   {fileStands(f, now)}
@@ -145,17 +145,21 @@ export function Files({ files, now }: { readonly files: readonly FileRow[]; read
   );
 }
 /** What the agreement and the bank's capital allow, and what is promised. */
-export function FilesLimits({ view, now }: { readonly view: Omit<FilesView, 'months' | 'files'>; readonly now: MonthRef }) {
-  const { pool } = view;
+export function FilesLimits({ view, now }: { readonly view: Omit<FilesView, 'files'>; readonly now: MonthRef }) {
+  const { pool } = view, measured = view.months.length > 0;
+  const limit = (kind: 'promisedOne' | 'promisedAll', has: number, most: number) => {
+    const one = { kind, line: LINES[pool] };
+    return <Figure label={limitName(one)} value={measured ? short(has) : unmeasured}>{measured ? limitText(one, short(most)) : ''}</Figure>;
+  };
   return (
     <Panel title="Its agreement and limits">
       <Figures className={NOTED}>
         <Figure label="Largest line" value={short(view.limit)} />
         <Figure label={{ ndfi: 'Lent against investors’ promises', abl: 'Lent against customers’ bills', warehouse: 'Lent against each home loan' }[pool]} value={share(view.advance)} />
         {view.stock === null ? null : <Figure label="Lent against goods" value={share(view.stock)} />}
-        {view.winding ? null : <Figure label="Interest on a new line" value={rate(view.rate)}>At the price the desk asks now.</Figure>}
-        <Figure label={limitName({ kind: 'promisedOne', line: LINES[pool] })} value={short(view.largest)}>{limitText('promisedOne', short(view.single))}</Figure>
-        <Figure label={limitName({ kind: 'promisedAll', line: LINES[pool] })} value={short(view.promised)}>{limitText('promisedAll', short(view.aggregate))}</Figure>
+        {view.winding ? null : <Figure label="Interest on a new line" value={measured ? rate(view.rate) : unmeasured}>{measured ? 'At the price the desk asks now.' : ''}</Figure>}
+        {limit('promisedOne', view.largest, view.single)}
+        {limit('promisedAll', view.promised, view.aggregate)}
         <Figure label="New lines and renewals" value={view.winding ? 'None' : !view.eligible ? 'Stopped' : view.cause === null ? 'Open' : 'Renewals alone'}>{view.winding ? 'It is winding down.' : view.eligible ? (view.cause ?? '') : view.cause ?? 'What was in the way last month is cleared.'}</Figure>
         <Figure label="It runs until" value={monthNameAt(now, view.expires)}>
           {view.winding ? 'Its lines end by their own dates.' : 'No order makes it longer: see it under Partnerships.'}

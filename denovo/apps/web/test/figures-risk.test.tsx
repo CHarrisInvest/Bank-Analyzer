@@ -1,11 +1,13 @@
-import { bankConfig } from '@denovo/config';
+import { bankConfig, riskLinesUi } from '@denovo/config';
 import type { Engine, GameState } from '@denovo/sim';
 import { formatMoney } from '@denovo/ui';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { need } from '../../../packages/sim/bin/company-lines';
+import type * as NdfiBin from '../../../packages/sim/bin/ndfi';
 import { short } from '../src/screens/businesses/family/rows';
 import { FilesLimits } from '../src/screens/businesses/family/files';
 import { BankLimits } from '../src/screens/businesses/family/sponsor';
+import { SwapLimits } from '../src/screens/businesses/family/swaps';
 import { BuyingPanel, SyndicationLimits } from '../src/screens/businesses/family/syndications';
 import { LineConcentrationsPanel, LineLimitsPanel, LineReviews } from '../src/screens/risk/LineRules';
 import type { BusinessGame } from './business-games';
@@ -42,21 +44,22 @@ function shows(engine: Engine, s: GameState, want: readonly Row[]) {
     .toEqual(risk.map(([, name, , limit, stands]) => [expect.stringMatching(new RegExp(`${name}$`)), formatMoney(stands / 100), pct(stands / 100 / total), limit > 0 ? pct(stands / limit) : 'Past it: the limit is nothing now']));
   return rules;
 }
-const OWN = /The lesser, as the last month opened, of the line’s own share of the bank’s capital and the bank’s own limit on one borrower$/, SHARE = /The line’s own share of the bank’s capital as the last month opened/;
+const OWN = /The lesser, as the last month opened, of the line’s own share of the bank’s capital and the bank’s own limit on one borrower(\. A line that failed counts until what it owed is settled)?$/, SHARE = /The line’s own share of the bank’s capital as the last month opened/;
 
 describe('the limits of the desks that lend against collateral', () => {
-  const pools = [['fund_finance', 'Most promised to one fund house', 'ndfi'], ['abl', 'Most promised to one borrower', 'abl'], ['warehouse_lending', 'Most promised to one borrower', 'warehouse']] as const;
-  /** By each desk's own books: its borrowers' lines, those of one fund house together. */
-  const rows = (s: GameState, capital: number, own: number, says: (line: string, limit: number, stands: number) => string): Row[] => pools.flatMap(([line, name, key]): Row[] => {
+  const pools = [['fund_finance', 'Most promised to one house, its funds and finance companies together', 'ndfi'], ['abl', 'Most promised to one borrower', 'abl'], ['warehouse_lending', 'Most promised to one borrower', 'warehouse']] as const;
+  /** By each desk's own books: its borrowers' lines, those of one house together; a fund or finance company that failed counts until it is settled, and in all each counts at the largest line of the terms. */
+  const rows = (s: GameState, capital: number, own: number, says: (line: string, limit: number, stands: number, each: number) => string): Row[] => pools.flatMap(([line, name, key]): Row[] => {
     const b = s.businesses.cases.find((one) => one.terms.line === line);
     if (!b) return [];
     const each = need(b.terms[key]).limit, q = config[key], of = new Map<string, number>();
     const close = need(need(s.entityBooks?.services?.desks.find((one) => one.id === b.id)).history.at(-1)), lines: readonly { readonly id: number; readonly sponsor?: number; readonly failedAt?: number }[] = need(close[key]).book.lines as never;
-    for (const one of lines) if (one.failedAt === undefined) { const who = `${key === 'ndfi' ? 'house' : 'borrower'} ${String(key === 'ndfi' ? one.sponsor : one.id)}`; of.set(who, (of.get(who) ?? 0) + each); }
-    const one = lesser(capital, q.house, own), all = Math.floor(capital * q.aggregate), most = Math.max(0, ...of.values()), promised = add([...of.values()]);
-    return [[b.id, name, OWN, one, most, says(line, one, most)], [b.id, 'Promised to all its borrowers', SHARE, all, promised, says(line, all, promised)]];
+    for (const one of lines) if (key === 'ndfi' || one.failedAt === undefined) { const who = `${key === 'ndfi' ? 'house' : 'borrower'} ${String(key === 'ndfi' ? one.sponsor : one.id)}`; of.set(who, (of.get(who) ?? 0) + each); }
+    const one = lesser(capital, q.house, own), all = Math.floor(capital * q.aggregate), most = Math.max(0, ...of.values()), promised = lines.length * each;
+    return [[b.id, name, OWN, one, most, says(line, one, most, each)], [b.id, 'Promised to all its borrowers', SHARE, all, promised, says(line, all, promised, 0)]];
   });
-  const plainly = (_: string, limit: number, stands: number) => (stands > limit ? 'Outside: nothing new' : 'Inside$');
+  /** Outside or inside; and of one borrower, that nobody has a new line where one line of the terms is over the limit by itself. */
+  const plainly = (_: string, limit: number, stands: number, each: number) => (each > limit ? `${stands > limit ? 'Outside\\. ' : ''}One line by its terms is ` : stands > limit ? 'Outside: ' : 'Inside');
 
   it('are the lesser of each line’s share and the bank’s own limit, by hand and delegated, and never called the law’s', () => {
     const { engine, game: s } = play('collateral');
@@ -90,9 +93,9 @@ describe('the limits of the desks that lend against collateral', () => {
       });
     }
   }, 30_000);
-  it('count all the funds of one house as one borrower', async () => {
+  it.each(['fund', 'specialty', 'mixed'] as const)('count all that one house has as one borrower, whatever the desk lends to: %s', async (segment) => {
     // On lines small enough that a house may have more than one within the limit.
-    const { contract, engine, opening, play: on, terms } = await import('../../../packages/sim/bin/ndfi'), s = opening({ ...terms, ndfi: { ...contract, limit: 50_000_000 } }), lines = () => need(need(s.entityBooks?.services?.desks[0]?.history.at(-1)).ndfi).book.lines, houses = () => new Set(lines().map((one) => one.sponsor)).size;
+    const { contract, engine, opening, play: on, terms } = await import('../../../packages/sim/bin/ndfi'), s = opening({ ...terms, ndfi: { ...contract, segment, limit: 50_000_000 } as never }), lines = () => need(need(s.entityBooks?.services?.desks[0]?.history.at(-1)).ndfi).book.lines, houses = () => new Set(lines().map((one) => one.sponsor)).size;
     on(s, 1);
     for (let k = 0; houses() === lines().length; k++) { if (k > 24) throw new Error('no house ever had two funds'); on(s, 1); }
     const capital = capitalOf(s);
@@ -100,12 +103,28 @@ describe('the limits of the desks that lend against collateral', () => {
     const [one, all] = shows(engine, s, rows(s, capital, 1, plainly)).limits;
     expect([Number(one?.stands) > 0, Number(one?.stands) < Number(all?.stands), Number(one?.stands) / need(s.businesses.cases[0]?.terms.ndfi).limit > 1]).toEqual([true, true, true]);
   }, 30_000);
+  it.each(['ndfi', 'abl', 'warehouse', 'correspondent'] as const)('are not told before a month has measured them, on the page of a desk just set up, and are a month later: %s', async (key) => {
+    const { engine, opening, play: on } = (await import(`../../../packages/sim/bin/${key}.ts`)) as typeof NdfiBin, s = opening();
+    const page = () => {
+      const view = need(engine.familyView(s, 1));
+      return view.family === 'files' ? words(<FilesLimits view={view} now={nowOf(s)} />) : view.family === 'correspondent' ? words(<BankLimits view={view} now={nowOf(s)} />) : '';
+    };
+    const names = key === 'correspondent' ? ['Most at risk with one client bank', 'At risk with all its client banks'] : [need(pools.find((one) => one[2] === key))[1], 'Promised to all its borrowers'];
+    expect(need(s.entityBooks?.services?.desks[0]).history).toHaveLength(0);
+    for (const name of names) expect(page()).toContain(`${name} Not measured yet`);
+    expect(page()).not.toMatch(/\$0|0\.00%|At most/);
+    expect(engine.lineRules(s).limits).toEqual([]);
+    on(s, 1);
+    for (const name of names) expect(page()).toMatch(new RegExp(`${name} \\$[\\d.]+K?M? At most \\$`));
+    expect(page()).not.toContain('Not measured yet');
+    expect(engine.lineRules(s).limits).toHaveLength(2);
+  }, 30_000);
   it('go on as it closes, told as closing', () => {
     const { engine, game: s } = play('collateral'), id = need(s.businesses.cases.find((one) => one.terms.line === 'abl')).id;
     expect(engine.submitDecisions(s, { business: { id, month: s.meta.monthIndex, action: 'runoff' } }).ok).toBe(true);
     const capital = capitalOf(s);
     go(engine, s);
-    shows(engine, s, rows(s, capital, 1, (line, limit, stands) => (line === 'abl' ? 'Closing: ' : plainly(line, limit, stands))));
+    shows(engine, s, rows(s, capital, 1, (line, limit, stands, each) => (line === 'abl' ? 'Closing: ' : plainly(line, limit, stands, each))));
   }, 30_000);
 });
 
@@ -125,6 +144,13 @@ it('the limits on client banks are of one bank and of all, by all the bank has w
     capital = capitalOf(s);
   };
   check(1, 'Inside$');
+  // The payments of one of them held back, so that the interest of its line and of what is placed with it waits: that is at risk too.
+  const banks = () => need(need(s.entityBooks?.services?.desks[0]?.history.at(-1)).interbank).banks, [first] = banks(), { policy } = need(s.entityBooks?.services?.desks[0]);
+  expect(engine.submitDecisions(s, { service: { month: s.meta.monthIndex, lines: [{ id: 1, policy, interbank: { recall: false, notices: [{ id: need(first).id, status: 'blocked' }] } }] } } as never).issues).toEqual([]);
+  check(1, 'Inside$');
+  const waits = need(banks().find((one) => one.id === need(first).id));
+  expect([waits.loanDue > 0, waits.placementDue > 0]).toEqual([true, true]);
+  expect(engine.lineRules(s).limits[0]?.stands).toBe(waits.limit + waits.dueFrom + waits.loanDue + waits.placementDue);
   engine.submitDecisions(s, { modes: { materialLoans: 'manual' }, material: { houseLimitShare: 0.4 } });
   check(0.4, 'Inside$');
   expect(engine.submitDecisions(s, { business: { id: 1, month: s.meta.monthIndex, action: 'runoff' } }).ok).toBe(true);
@@ -166,6 +192,10 @@ it('the limit on swaps is the sum past which a dealer registers, and what is sig
     expect(limits.map(({ kind, limit, stands }) => [kind, limit, stands])).toEqual([['swapsYear', config.swaps.general, signed()]]);
     const [row] = rowsOf(<LineLimitsPanel rules={{ limits }} />, 'Limits of the businesses');
     expect(row?.slice(1, 3)).toEqual([formatMoney(config.swaps.general / 100), formatMoney(signed() / 100)]);
+    // The desk's own page has both: what is signed, and how much more there may be.
+    const view = need(engine.familyView(s, 1));
+    if (view.family !== 'swaps') throw new Error('no swap desk');
+    expect(words(<SwapLimits view={view} now={nowOf(s)} business={1} />)).toContain(`Swaps signed in the last 12 months, both sides ${short(signed())} Over ${short(config.swaps.general - signed())} more would make the bank register`);
     // No money at risk by itself: it is among the limits alone.
     expect(rowsOf(<LineConcentrationsPanel rules={{ limits }} totalCapital={1} />, 'What the businesses have at risk')).toEqual([]);
   }
@@ -174,6 +204,7 @@ it('the limit on swaps is the sum past which a dealer registers, and what is sig
 
 it('the limits on a loan it leads and on parts it bought are told as what each is, at work and with a rule and a limit of one’s own', async () => {
   const { engine, game: s } = await loanGame();
+  const { purchase } = config.syndications;
   const check = (own: number, part: number) => {
     const view = need(engine.familyView(s, 1)), kept = add([0, ...need(s.entityBooks?.syndications?.[0]?.history.at(-1)).book.credits.map((one) => need(s.bank.loans.material.loans.find((file) => file.id === one.loan)).balance)]);
     const { grid } = s.bank.loans, per = grid.tiers * grid.buckets, parts = new Set(engine.catalog.participationProduct);
@@ -184,13 +215,20 @@ it('the limits on a loan it leads and on parts it bought are told as what each i
     const house = Math.floor(legal(s) * own), most = Math.floor(capitalOf(s) * part);
     shows(engine, s, [[1, 'Most kept of one loan it leads', /The bank’s own limit on one borrower\. The terms on its page may keep less$/, house, kept, kept > house ? 'Outside' : 'Inside$'], [1, 'Parts of other banks’ loans', /The most the buying rule goes to, a share of the bank’s capital$/, most, bought, bought > most ? 'Outside' : 'Inside$']]);
     expect(words(<BuyingPanel view={view} />)).toContain(`Parts of other banks’ loans ${short(bought)} The rule stops proposing at ${short(most)}.`);
+    // Of one part the rule goes to its share of the law's limit, or to the bank's own limit where that is less.
+    const each = Math.min(Math.floor(legal(s) * purchase.amount.standard), house);
+    expect([view.rule.each, view.rule.inForce.amount]).toEqual([each, purchase.amount.standard]);
+    expect(words(<BuyingPanel view={view} />)).toContain(`Most of one part ${short(each)} Under the rule and the bank’s own limit on one borrower.`);
     expect(words(<SyndicationLimits view={view} now={nowOf(s)} business={1} />)).toContain(`Most the law lets it lend one borrower ${short(legal(s))} The bank’s own limit is ${short(house)}.`);
     expect(engine.participations(s).houseLimit).toBe(house / 100);
   };
-  const { purchase } = config.syndications;
   check(config.policies.materialLoans.house.houseLimitShare, purchase.concentration.standard);
   expect(engine.submitDecisions(s, { modes: { materialLoans: 'manual' }, material: { houseLimitShare: 0.3 } }).ok).toBe(true);
   check(0.3, purchase.concentration.standard);
+  // Under what the rule would go to of one part, the bank's own limit is the least of them.
+  expect(engine.submitDecisions(s, { material: { houseLimitShare: 0.2 } }).ok).toBe(true);
+  expect(purchase.amount.standard).toBeGreaterThan(0.2);
+  check(0.2, purchase.concentration.standard);
 }, 60_000);
 
 describe('the reviews and the licenses', () => {
@@ -234,6 +272,11 @@ describe('the reviews and the licenses', () => {
     const until = filed().due + config.titleCompany.state.life;
     licenses(engine, s, [need(insurer), need(title), ['NV', `Runs out in ${monthText(until)}`], need(agency)]);
     // Near its end it says so, and once it has run out it is told no more: the home license, which is the business's own, stays with the month it ended.
+    const { soonMonths } = riskLinesUi.licenses, says = () => rowsOf(<LineReviews cases={engine.businesses(s).cases} rules={engine.lineRules(s)} now={nowOf(s)} />, 'Licenses of the businesses').filter((row) => row[1] === 'NV').map((row) => row.at(-1));
+    go(engine, s, until - s.meta.monthIndex - soonMonths - 1);
+    expect(says()).toEqual([`Runs out in ${monthText(until)}`]);
+    go(engine, s);
+    expect(says()).toEqual([`Runs out in ${monthText(until)}: file for a new one on its page`]);
     go(engine, s, until - s.meta.monthIndex - 3);
     expect(rowsOf(<LineReviews cases={engine.businesses(s).cases} rules={engine.lineRules(s)} now={nowOf(s)} />, 'Licenses of the businesses').map((row) => row.at(-1))).toContain(`Runs out in ${monthText(until)}: file for a new one on its page`);
     // The state refuses one whose bank its examiners have just found wanting.

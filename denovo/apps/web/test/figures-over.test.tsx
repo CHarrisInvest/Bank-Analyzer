@@ -5,9 +5,9 @@ import { expect, it } from 'vitest';
 import { need } from '../../../packages/sim/bin/company-lines';
 import { modeRows, waitingOf } from '../src/home-words';
 import { Companies } from '../src/screens/corporate/Group';
-import { YourBusinesses } from '../src/screens/Home';
+import { WaitsForYou, YourBusinesses } from '../src/screens/Home';
 import { LineReviews } from '../src/screens/risk/LineRules';
-import { booked, firstTable, gamesOf, go, monthText, nowOf, rowsOf } from './figure-table';
+import { booked, firstTable, gamesOf, go, monthText, nowOf, rowsOf, words } from './figure-table';
 import { stormAssets, takenOver } from './storm-games';
 
 /** The figures of a company that is over, and of an insurer its state has taken over, on every screen that shows either (Stage 35, F to H; the full review's finding on figures no test held). */
@@ -24,9 +24,11 @@ it('a company that is over is told by what is left in it until that has come hom
   expect(mine.slice(3, 5)).toEqual([dollars(left), dollars(booked(engine, child(s, id).ledger.balances, '1', '2'))]);
   expect(held).toMatchObject({ cash: left, bills: 0, tax: 0, lent: 0 });
   expect(need(held.orders.distribute)).toMatchObject({ most: left, proposed: left });
-  // Home, Delegation, Risk and the forecast have it no more.
+  // Home asks for that money and for nothing else of it; the list of businesses, Delegation, Risk and the forecast have it no more.
+  const asks = () => { const { answers, dates } = waitingOf(engine.businesses(s)); return [...answers, ...dates].filter((one) => one.id === id); }, home = () => words(<WaitsForYou view={engine.businesses(s)} now={nowOf(s)} />), asked = homeUi.waits.left;
+  expect(asks()).toEqual([expect.objectContaining({ what: asked, link: `#/play/businesses/line/${String(id)}` })]);
+  expect(home()).toContain(`${asked}.`);
   expect(firstTable(<YourBusinesses view={engine.businesses(s)} results={engine.lineResults(s)} now={nowOf(s)} />)).toHaveLength(s.businesses.cases.length - 1);
-  expect(waitingOf(engine.businesses(s)).answers.concat(waitingOf(engine.businesses(s)).dates).some((one) => one.id === id)).toBe(false);
   expect(modeRows(engine.businesses(s), engine.deskTerms(s), {}, s.settings.modes, s.settings.modes.staffing).some((one) => one.id === id)).toBe(false);
   expect(engine.lineRules(s).licenses.some((one) => one.id === id)).toBe(false);
   expect(turns(engine, s).some((one) => one.id === id)).toBe(false);
@@ -35,6 +37,8 @@ it('a company that is over is told by what is left in it until that has come hom
   expect(engine.submitDecisions(s, { entityOrders: [{ id, month: s.meta.monthIndex, action: 'distribute', amount: left }] })).toMatchObject({ ok: true });
   go(engine, s);
   expect(booked(engine, child(s, id).ledger.balances, '11')).toBe(0);
+  expect(asks()).toEqual([]);
+  expect(home()).not.toContain(asked);
   expect(owner() - had).toBeGreaterThan(left - 1_000_000);
   expect([structure(engine, s).length, need(structure(engine, s)[0])[3]]).toEqual([before.length - 1, dollars(owner())]);
 }, 30_000);

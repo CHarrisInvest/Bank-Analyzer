@@ -1,11 +1,12 @@
-import { bankConfig } from '@denovo/config';
+import { bankConfig, groupConfig, groupMoneyUi } from '@denovo/config';
 import type { Engine, GameState } from '@denovo/sim';
 import { formatMoneyFull } from '@denovo/ui';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { companyBench, lineOf, need } from '../../../packages/sim/bin/company-lines';
+import { owedTexts, spareTexts, waitTexts } from '../src/group-words';
 import { Companies } from '../src/screens/corporate/Group';
 import { marketAssets, type BusinessGame } from './business-games';
-import { booked, copyOf, gamesOf, go, rowsOf } from './figure-table';
+import { booked, copyOf, gamesOf, go, monthText, nowOf, rowsOf } from './figure-table';
 
 /**
  * Corporate > Structure: what each company of the group has, owes and earned, and what the holding company owes past its date, each
@@ -19,7 +20,7 @@ const dollars = (cents: number) => formatMoneyFull(cents / 100, { cents: false }
 
 /** The table of companies row by row: what the ledgers have. `lent` is what the bank lent each for the month, `held` what it holds of others' and owes nobody past a date. */
 function shows(engine: Engine, s: GameState, lent: Readonly<Record<number, number>> = {}) {
-  const view = engine.groupMoney(s), org = engine.organization(s), rows = rowsOf(<Companies org={org} view={view} cases={engine.businesses(s).cases} />, 'The companies of the group').map((row) => row.slice(3)), children = s.entityBooks?.children ?? [];
+  const view = engine.groupMoney(s), org = engine.organization(s), all = rowsOf(<Companies org={org} view={view} cases={engine.businesses(s).cases} />, 'The companies of the group'), rows = all.map((row) => row.slice(3)), children = s.entityBooks?.children ?? [];
   const parent = s.organization.parent?.ledger, own = view.companies.filter((one) => !one.desk);
   // What the holding company is worth is what it has itself and its bank's equity, which its own books carry elsewhere.
   const bank = booked(engine, s.bank.ledger.balances, '1', '2');
@@ -27,6 +28,9 @@ function shows(engine: Engine, s: GameState, lent: Readonly<Record<number, numbe
   table.forEach(([cash, equity, last], k) => { const [a, b, , c] = need(rows[k]); expect([a, b, c]).toEqual([cash, equity, last]); });
   own.forEach((one, k) => {
     const cells = need(rows[table.length + k]), x = children.find((child) => child.scope === one.id);
+    // Whose it is: by the books of the group where it has any, and by what the line is where it is still to be formed.
+    const { bank: theirs, parent: holds } = groupMoneyUi.group, owned = x ? x.owner === 2 : ['bhc_sub', 'fhc_sub'].includes(bankConfig.authority.profiles.find((row) => row.id === one.line)?.entity ?? '');
+    expect([one.line, all[table.length + k]?.[1]]).toEqual([one.line, owned ? holds : theirs]);
     if (!x) { expect([one.formed, ...cells]).toEqual([false, '', '', '', '', '']); return; }
     const { balances, periods } = x.ledger, cash = booked(engine, balances, ...CASH), year = periods.slice(-12);
     /** Income is a credit, so what is earned stands below zero in the books. */
@@ -38,7 +42,9 @@ function shows(engine: Engine, s: GameState, lent: Readonly<Record<number, numbe
     expect(one.last).toBe(earned(need(periods.at(-1)).activity));
     expect(one.year).toBe(year.reduce((sum, period) => sum + earned(period.activity), 0));
     expect([cells[0], cells[1], cells[3], cells[4]]).toEqual([dollars(cash), dollars(one.equity), dollars(Number(one.last)), dollars(Number(one.year))]);
-    for (const due of [one.bills, one.tax, one.lent]) if (due > 0) expect(cells[2]).toContain(dollars(due));
+    // Each debt by its own name: bills, tax, and what the bank lent it.
+    const { owes } = groupMoneyUi.group;
+    for (const key of ['bills', 'tax', 'lent'] as const) { if (one[key] > 0) expect(cells[2]).toContain(owes[key].replace('{amount}', dollars(one[key]))); else expect(cells[2]).not.toContain(owes[key].replace('{amount}', '')); }
     expect(/\$/.test(cells[2] ?? '')).toBe(one.bills + one.tax + one.lent > 0);
   });
   return own;
@@ -123,15 +129,42 @@ describe('what the holding company owes past its date', () => {
       if (most > 0) b.sign(s, b.batch(s, [id, 'capitalize', most]));
       b.play(s);
     }
+    // Missed in the month last played, and told as of that month for as long as it is owed.
+    const first = s.meta.monthIndex - 1;
     for (let k = 0; k < 2; k++) {
       const { owner, balances } = ownerOf(engine, s), interest = 0 - booked(engine, balances, INTEREST), unpaid = 0 - booked(engine, balances, OWED);
       expect(interest).toBeGreaterThan(0);
       expect(owner).toMatchObject({ unpaid, overdue: true });
-      expect(owner.missed.map((one) => one.owed)).toEqual([interest]);
+      expect(owner.missed.map((one) => [one.owed, one.since])).toEqual([[interest, first]]);
+      expect(owedTexts(owner, nowOf(s)).join(' ')).toContain(monthText(first));
       expect(owner.needs).toBeGreaterThanOrEqual(unpaid + interest + 11 * bills(engine, s));
       expect(owner.ways.length).toBeGreaterThan(0);
       for (const way of owner.ways) if (way.patch !== null) expect(way.amount).toBeGreaterThanOrEqual(unpaid + interest);
       go(engine, s);
     }
   }, 30_000);
+});
+
+it.each<BusinessGame>(['group', 'desks', 'insured', 'lenders', 'development'])('what the bank has to spare is its cash over what it owes and its liquid assets over the floor its board keeps, the lesser of the two: %s', (name) => {
+  const { engine, game: s } = play(name), owner = () => need(s.organization.parent).ledger.balances;
+  for (let k = 0; k < 4; k++) {
+    const { balances } = s.bank.ledger, { spare } = engine.groupMoney(s), at = (...codes: readonly string[]) => booked(engine, balances, ...codes), tax = s.meta.monthIndex % 3 === 0 ? s.bank.tax.payable : 0;
+    // Cash at the bank and the Federal Reserve, less the dividends, interest and bills it owes, what it holds for merchants, and the tax of a month in which that is paid.
+    const cash = at(roles.cash) + at(groupConfig.dividendPayable, INTEREST, OWED) + (s.bank.merchantPayable ?? 0) - tax, { measures } = engine.funding(s), floor = s.settings.liquidityLimits.liquidity;
+    // The board's limits hold once deposits carry more of the bank than its capital does.
+    const deposits = Array.from(s.bank.deposits.balance).reduce((sum, one) => sum + one, 0), judged = deposits > at('1', '2');
+    const liquid = judged ? measures.liquidAssets * 100 - tax - (measures.totalAssets * 100 - tax) * floor : Infinity;
+    expect([name, s.meta.monthIndex, spare.bank]).toEqual([name, s.meta.monthIndex, expect.closeTo(Math.floor(Math.max(0, Math.min(cash, liquid)) / 100) * 100, -3)]);
+    expect(spareTexts({ spare })[0]).toContain(dollars(spare.bank));
+    go(engine, s);
+    // The holding company's is what the month's own bills leave it: with nothing signed, the cash it has a month on.
+    if (spare.parent !== null) { expect(spare.parent).toBe(booked(engine, owner(), ...CASH)); expect(spareTexts({ spare })[1]).toContain(dollars(spare.parent)); }
+  }
+}, 30_000);
+
+it('what waits in a company until it may go home is told as that sum, and not as all it holds', () => {
+  const { engine, game: s } = play('group'), [one] = engine.groupMoney(s).companies.filter((x) => x.formed), says = waitTexts({ companies: [{ ...need(one), cash: 90_000_000, waiting: 12_345_678, waits: null }] });
+  expect(says).toHaveLength(1);
+  expect(says[0]).toContain('$123,456.78');
+  expect(waitTexts({ companies: [{ ...need(one), waiting: 0 }] })).toEqual([]);
 });

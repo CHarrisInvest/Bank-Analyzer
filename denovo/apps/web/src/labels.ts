@@ -225,7 +225,7 @@ export function alertText(alert: Alert): string {
     case 'lendersAtCapacity':
       return `Borrowers approved for ${money(alert.amount)} went to other lenders: the bank’s lenders could not close their loans in time.`;
     case 'overLendingLimit':
-      return `Borrowers asking for ${money(alert.amount)} were turned away: their loans were over the bank’s limit on one loan, and it sells no part of a loan to other banks.`;
+      return `Borrowers asking for ${money(alert.amount)} were turned away: their loans were over the bank’s limit on one borrower, and it sells no part of a loan to other banks.`;
     case 'largeLoanDowngraded':
       return `A review graded loans kept one by one owing ${money(alert.amount)} special mention or worse. They are under Material loans.`;
     case 'largeLoanLeft':
@@ -558,7 +558,7 @@ export const STOP_TEXT: Record<StopCondition | 'removal' | 'failure', string> = 
   cashBelowMinimum: 'Stopped because cash fell below the minimum.',
   loansTurnedAway: 'Stopped because the bank turned loans away for want of funding.',
   lendersAtCapacity: 'Stopped because approved borrowers left: the bank’s lenders could not close their loans in time.',
-  overLendingLimit: 'Stopped because borrowers were turned away for the bank’s limit on one loan.',
+  overLendingLimit: 'Stopped because borrowers were turned away for the bank’s limit on one borrower.',
   largeLoanDowngraded: 'Stopped because a review graded a large loan special mention or worse.',
   largeLoanLeft: 'Stopped because a large borrower took its loan to another lender.',
   largeLoanBehind: 'Stopped because a large loan went 90 days late.',
@@ -724,7 +724,7 @@ const SETTING_NAMES: Record<string, string> = {
   'capitalTarget.total': 'Capital target: total capital ratio',
   'growthGate.concentrationCap': 'Most of the supervisors’ guidance on commercial real estate new loans may take the bank to',
   'material.program': 'Loan review program',
-  'material.houseLimitShare': 'The bank’s own limit on one loan, of the legal limit',
+  'material.houseLimitShare': 'The bank’s own limit on one borrower, of the legal limit',
   'material.participate': 'Selling what is over the limit to other banks',
   'loan.review': 'Reviewed the loan to',
   'loan.watch': 'Put on watch the loan to',

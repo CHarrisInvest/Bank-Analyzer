@@ -21,6 +21,8 @@ export interface LineLimit {
   /** Cents. */
   readonly limit: number;
   readonly stands: number;
+  /** The least a new borrower or issue would add, by the line's terms; nothing where any sum may be taken. */
+  readonly each: number;
   /** Whether what it is a share of is the capital of its own company, and not the bank's. */
   readonly company: boolean;
   /** It takes nothing new: what it has runs off, whatever the limit. */
@@ -35,14 +37,14 @@ export interface LineLicense {
 }
 export interface LineRules { readonly month: number; readonly limits: readonly LineLimit[]; readonly licenses: readonly LineLicense[] }
 
-type Held = Pick<LineLimit, 'kind' | 'limit' | 'stands'>;
-const row = (kind: LineLimitKind, limit: number, stands: number): Held => ({ kind, limit, stands });
+type Held = Pick<LineLimit, 'kind' | 'limit' | 'stands' | 'each'>;
+const row = (kind: LineLimitKind, limit: number, stands: number, each = 0): Held => ({ kind, limit, stands, each });
 /** Nothing where a family has no such limit, or has closed no month that measured it. */
 function limitsOf(view: FamilyView): readonly Held[] {
   switch (view.family) {
-    case 'files': return view.months.length === 0 ? [] : [row('promisedOne', view.single, view.largest), row('promisedAll', view.aggregate, view.promised)];
-    case 'correspondent': return view.aggregate > 0 || view.exposed > 0 ? [row('clientOne', view.single, view.largest), row('clientAll', view.aggregate, view.exposed)] : [];
-    case 'underwriting': return view.months.length === 0 ? [] : [row('issues', view.limits.total, view.limits.held)];
+    case 'files': return view.months.length === 0 ? [] : [row('promisedOne', view.single, view.largest, view.limit), row('promisedAll', view.aggregate, view.promised, view.limit)];
+    case 'correspondent': return view.aggregate > 0 || view.exposed > 0 ? [row('clientOne', view.single, view.largest, view.limit + view.placement), row('clientAll', view.aggregate, view.exposed, Math.min(view.limit, view.placement))] : [];
+    case 'underwriting': return view.months.length === 0 ? [] : [row('issues', view.limits.total, view.limits.held, view.limits.least)];
     case 'community': return view.limit.binds ? [row('welfare', view.limit.cap, view.limit.total)] : [];
     case 'swaps': return [row('swapsYear', view.year + view.headroom, view.year)];
     case 'syndications': return [

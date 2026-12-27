@@ -82,9 +82,9 @@ describe('the limits of the lines', () => {
   it('are the figures of each family’s own page, and are told outside once the capital falls under what is held', () => {
     const { engine, game } = play('atWork'), { limits } = engine.lineRules(game), dealer = need(game.businesses.cases.find((one) => one.terms.line === 'muniDealer')), view = need(engine.familyView(game, dealer.id));
     if (view.family !== 'underwriting') throw new Error('no dealer');
-    expect(limits.filter((one) => one.id === dealer.id)).toEqual([{ id: dealer.id, line: 'muniDealer', kind: 'issues', limit: view.limits.total, stands: view.limits.held, company: false, closing: false }]);
-    const one = need(limits[0]), at = (more: Partial<LineLimit>) => limitStanding({ ...one, limit: 100, stands: 50, closing: false, ...more });
-    expect([at({}).inside, at({ stands: 100 }).says, at({ stands: 101 }).inside, at({ stands: 101, closing: true }).inside]).toEqual([true, riskLinesUi.standing.full, false, null]);
+    expect(limits.filter((one) => one.id === dealer.id)).toEqual([{ id: dealer.id, line: 'muniDealer', kind: 'issues', limit: view.limits.total, stands: view.limits.held, each: view.limits.least, company: false, closing: false }]);
+    const one = need(limits[0]), at = (more: Partial<LineLimit>) => limitStanding({ ...one, limit: 100, stands: 50, each: 0, closing: false, ...more });
+    expect([at({}).inside, at({ stands: 100 }).says, at({ stands: 101 }).inside, at({ stands: 101, closing: true }).inside]).toEqual([true, riskLinesUi.bars.issues.full, false, null]);
     plain(textOf(<LineLimitsPanel rules={{ limits: [...limits, { ...one, id: 99, stands: 2 * one.limit }] }} />));
     expect(textOf(<LineConcentrationsPanel rules={{ limits: [{ ...one, limit: 0, stands: 5 }] }} totalCapital={1000} />)).toContain('the limit is nothing now');
     expect(textOf(<LineLimitsPanel rules={{ limits: [] }} />)).toContain(riskLinesUi.noLimits);

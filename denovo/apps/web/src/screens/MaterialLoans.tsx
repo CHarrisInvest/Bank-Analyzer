@@ -47,7 +47,7 @@ const ACTION_NOTES: Record<LoanActionKind, string> = {
 const TOPICS = {
   materialLoans: 'Loans kept one by one',
   loanReviewProgram: 'Loan review program',
-  lendingLimit: 'The bank’s limit on one loan',
+  lendingLimit: 'The bank’s limit on one borrower',
   materialRule: 'What is done about a loan by its grade',
   mode: 'Who looks after the loans kept one by one',
 } as const;
@@ -228,7 +228,7 @@ function Editor({ view, decisions }: { readonly view: MaterialLoansView; readonl
       {mode === 'delegated' ? (
         <Panel title="Limit and review">
           <Figures>
-            <Figure label="The bank’s own limit on one loan" value={`${share(house.houseLimitShare)} of the legal limit`} />
+            <Figure label="The bank’s own limit on one borrower" value={`${share(house.houseLimitShare)} of the legal limit`} />
             <Figure label="A loan over the limit" value={house.participate ? 'Made, and what is over the limit sold to other banks' : 'Turned away'} />
             <Figure label="Review program" value={houseProgram?.label ?? ''} />
           </Figures>
@@ -239,7 +239,7 @@ function Editor({ view, decisions }: { readonly view: MaterialLoansView; readonl
           <div className={table.fields}>
             <div onFocus={() => setTopic('lendingLimit')}>
               <NumberField
-                label="The bank’s own limit on one loan"
+                label="The bank’s own limit on one borrower"
                 hint={houseShare === null || houseError ? 'A share of the legal limit.' : `A share of the legal limit: ${formatMoney(view.legalLimit * houseShare)} today.`}
                 error={houseError}
                 suffix="%"
