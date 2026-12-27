@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1376,
+  "sequence": 1377,
   "lock": {
     "id": "e78550677684fb9a15fd1091bb0272ee525de54882ae3fde939fdd3c4efe0022",
     "started": "2026-12-26T23:41:23.712Z",
-    "heartbeat": "2026-12-27T00:51:48.509Z"
+    "heartbeat": "2026-12-27T00:58:03.166Z"
   },
   "base": "ee5d21300c7d468210b0f7e24fd8757e2674c3f3",
   "candidate": "24cf46573005fc2c31b66f14e4c217444d5c16d5",
@@ -6908,6 +6908,13 @@
       "sha256": "a03f29b1a3559673a23a8a4d893c6b76349179a7c5989199205feb4f327a0c47"
     },
     {
+      "path": "s35-E-lastword-2.md",
+      "mode": "100644",
+      "blob": "9eb3a933f5e71c9d3a5ee9c4b66158a1b471986b",
+      "bytes": 4397,
+      "sha256": "d27d3859b28f0e75f43d6068bfec6b0e097860d599f53dbed1191cd4003b87f4"
+    },
+    {
       "path": "s35-E-review-1a.md",
       "mode": "100644",
       "blob": "236a7c977184bf8fc4ed68ddccf64e5856096479",
@@ -6969,6 +6976,13 @@
       "blob": "d4bb6b529197b902c1e33e5711e60cf5da2c8132",
       "bytes": 22059,
       "sha256": "629605d2f759d85b0ecf1a0b12e737257f4bab9dd6c7ec140547a214a24d9ad6"
+    },
+    {
+      "path": "s35-E-review-3d.md",
+      "mode": "100644",
+      "blob": "dcad0d3b005372f2a942b119240b2e7b78468449",
+      "bytes": 24335,
+      "sha256": "14e4d9f9ed3681ee27e173800634465004f182a7d06da9ec622af5f86aef0d13"
     },
     {
       "path": "s35-E1-handoff.md",
@@ -8206,7 +8220,9 @@
       "Recheck by reviewer 3 on tree 302d8215: 21 of 22 findings gone; FAIL on finding 1: a closing company that owes and still has clients is told a sum a month that never ends it, and that nothing does, where a second payment of all that is owed lets it hand its clients over and close. Report: s35-E-review-3c.md, last part.",
       "Recheck by reviewer 2 on tree 302d8215: FAIL on three small things (N1: prepaid and sponsor bank proposed in one month; N2: a leasing desk winding down told as short of people; N3: Partnerships says of a failed dealer that it works); all else gone. Report: s35-E-review-2c.md, last part.",
       "Fresh last word on part E, tree 302d8215: FAIL on three: a municipal dealer of the holding company formed on the capital proposed can take none of the issues the game draws (new); the closing company that still has clients (reviewer 3's); sponsor bank and prepaid cards in one month (reviewer 2's N1). Engine difference passes. Report: s35-E-lastword-1.md.",
-      "Recheck by reviewer 1 on tree 302d8215: FAIL on one point, two figures without a test (17); a run's last month in holds.ts not blocking (16). Engine and new payments pass: 32,888 orders as at HEAD, 18,916 money orders, 24 closings in the month foretold. Report: s35-E-review-1c.md, last part."
+      "Recheck by reviewer 1 on tree 302d8215: FAIL on one point, two figures without a test (17); a run's last month in holds.ts not blocking (16). Engine and new payments pass: 32,888 orders as at HEAD, 18,916 money orders, 24 closings in the month foretold. Report: s35-E-review-1c.md, last part.",
+      "Recheck of round 2 by reviewer 3 on tree 59b11454: PASS. Finding 1 gone: a dealer and an adviser closed in the month told with the payments told. One note for F1: more capital for a dealer company too small to sign any issue. Report: s35-E-review-3d.md, last part.",
+      "The last word again on part E, tree 59b11454: PASS. W1 to W3 mended, both uncaught errors caught, row E.1 met; may be committed once the rechecks and the chain agree. Two sentences false in a rare month, not blocking, carried to F1. Report: s35-E-lastword-2.md."
     ],
     "openItems": [
       "Every open item of STATUS with the destination written there; Stage 35: 13, 25, 44, 46, 57, 79, 91, 96, 100, 119 and the second half of 56; Stage 36: 120.",
@@ -8225,8 +8241,8 @@
     "ciCheck": null,
     "nextAction": "Verdicts on tree 59b11454 (side/fin-1 to fin-4) and the whole chain. On PASS: records (s35/records-E), commit 2 'Phase 9, Stage 35 correction: ...' pushed to phase-9, six checks, F1 begins. On anything blocking: stop and ask the owner"
   },
-  "parent": "dfb2d88a86a71e70d4b860f887962685969657cf",
+  "parent": "f46938910b0a6d0a12981b488ad1f297a03ffb0d",
   "event": "save",
-  "nonce": "55842605-1ea7-4c8f-9fad-0550f534dc24",
-  "recordedAt": "2026-12-27T00:51:48.509Z"
+  "nonce": "f2e3d5d8-05eb-485b-972f-db0feef8f4c2",
+  "recordedAt": "2026-12-27T00:58:03.166Z"
 }
