@@ -1,0 +1,483 @@
+diff --git a/denovo/apps/web/e2e/corporate.spec.ts b/denovo/apps/web/e2e/corporate.spec.ts
+index eb9c57dd..11ab897e 100644
+--- a/denovo/apps/web/e2e/corporate.spec.ts
++++ b/denovo/apps/web/e2e/corporate.spec.ts
+@@ -24,10 +24,10 @@ test('explicit bank instructions, refusal, cancellation and continuing authority
+   await page.keyboard.press('Escape');
+   await expect(review).toBeFocused();
+   await submit(page);
+-  await expect(page.getByText(/Queued · BHC/)).toBeVisible();
++  await expect(page.getByText(/^The application for a bank holding company is signed/)).toBeVisible();
+   await page.getByRole('button', { name: 'Withdraw queued corporate filings' }).click();
+   await submit(page);
+-  await expect(page.getByText(/Queued · No election/)).toBeVisible();
++  await expect(page.getByText(/^No application is signed/)).toBeVisible();
+   await tab(page, 'Board');
+   await page.getByText('Change credit ceiling').click();
+   await page.getByLabel('Nonperforming loans (%)').fill('25');
+@@ -150,7 +150,7 @@ for (const kind of ['group', 'otc', 'national', 'premier'] as const)
+     if (kind === 'group') {
+       await tab(page, 'Ratings');
+       await page.getByLabel('Legal entity').selectOption('1');
+-      await expect(page.getByText(/Bank · /).first()).toBeVisible();
++      await expect(page.getByRole('heading', { name: / on the bank$/ }).first()).toBeVisible();
+       await tab(page, 'Dividends');
+       await expect(page.getByLabel('Legal entity')).toHaveValue('1');
+       await expect(page.getByText('Upstream to parent')).toBeVisible();
+diff --git a/denovo/apps/web/e2e/looks.spec.ts b/denovo/apps/web/e2e/looks.spec.ts
+index 82ed00fd..eca7bdc0 100644
+--- a/denovo/apps/web/e2e/looks.spec.ts
++++ b/denovo/apps/web/e2e/looks.spec.ts
+@@ -40,8 +40,7 @@ test('looks right in Corporate, the capital plan and every page of Reports', asy
+   await expect(page.getByRole('navigation', { name: 'Sections' })).toBeVisible();
+   for (const tab of ['structure', 'capital', 'stock', 'dividends', 'debt', 'ratings', 'board', 'guidance']) {
+     await show(page, `corporate/${tab}`);
+-    // Two marks that the tests of Corporate read as they stand.
+-    await looksRight(page, tab, /Queued · |(Bank|Parent) · /);
++    await looksRight(page, tab);
+   }
+   await show(page, 'plan/capital');
+   await expect(page.getByText('Baseline peak gap')).toBeVisible();
+diff --git a/denovo/apps/web/src/screens/businesses/ActiveBusinesses.tsx b/denovo/apps/web/src/screens/businesses/ActiveBusinesses.tsx
+index 9bbf07c1..96e2c587 100644
+--- a/denovo/apps/web/src/screens/businesses/ActiveBusinesses.tsx
++++ b/denovo/apps/web/src/screens/businesses/ActiveBusinesses.tsx
+@@ -10,6 +10,7 @@ import { useGame } from '../../state/game';
+ import { useAsk } from '../../state/use-ask';
+ import { useDecision, useDraft, useTopics } from '../../state/use-decision';
+ import { useView } from '../../state/use-view';
++import { TableScroll } from '../../components/TableScroll';
+ import table from '../decision-table.module.css';
+ import styles from './Businesses.module.css';
+ import { changeText, decidedBy, forceText, keptText, MODE_OPTIONS, POSTURE_OPTIONS, PRICE_OPTIONS } from './terms-words';
+@@ -21,7 +22,7 @@ const words = businessOrdersUi;
+ function Ended({ view, cases }: { readonly view: BusinessesView; readonly cases: readonly Business[] }) {
+   return (
+     <Panel title="Closed, refused and withdrawn" flush>
+-      <div className={table.scroll}>
++      <TableScroll plain label="Closed, refused and withdrawn, sideways">
+         <table className={table.table}>
+           <thead>
+             <tr>
+@@ -51,7 +52,7 @@ function Ended({ view, cases }: { readonly view: BusinessesView; readonly cases:
+             })}
+           </tbody>
+         </table>
+-      </div>
++      </TableScroll>
+     </Panel>
+   );
+ }
+diff --git a/denovo/apps/web/src/screens/businesses/AddOns.tsx b/denovo/apps/web/src/screens/businesses/AddOns.tsx
+index 479c2243..b62aadbe 100644
+--- a/denovo/apps/web/src/screens/businesses/AddOns.tsx
++++ b/denovo/apps/web/src/screens/businesses/AddOns.tsx
+@@ -7,6 +7,7 @@ import { NOTED } from '../../components/noted';
+ import { monthNameAt } from '../../figures';
+ import { useGame } from '../../state/game';
+ import { useView } from '../../state/use-view';
++import { TableScroll } from '../../components/TableScroll';
+ import table from '../decision-table.module.css';
+ import { aheadShort, costLabel, costText, effectOf, idleText, isAhead, kindText, leadsOf, NO_STEP_FILTERS, recordText, shownTrees, standsShort, standText, stateName, stateText, stopsOfStep, timeText, whatOf, type StepFilters } from './add-on-words';
+ import styles from './Businesses.module.css';
+@@ -136,7 +137,7 @@ function Trees({ steps, asked, now }: { readonly steps: readonly AddonStep[]; re
+             No step fits. <Button onClick={() => setFilters(NO_STEP_FILTERS)}>Show every step</Button>
+           </p>
+         ) : (
+-          <div className={table.scroll}>
++          <TableScroll plain label="Trees of add-ons, sideways">
+             <table className={cx(table.table, table.wrapHead, styles.catalog, styles.trees)}>
+               <thead>
+                 <tr>
+@@ -162,7 +163,7 @@ function Trees({ steps, asked, now }: { readonly steps: readonly AddonStep[]; re
+                 </tbody>
+               ))}
+             </table>
+-          </div>
++          </TableScroll>
+         )}
+       </Panel>
+       {/* Choosing a step moves the reader here; "Back to the list" returns to its row. */}
+diff --git a/denovo/apps/web/src/screens/businesses/Businesses.module.css b/denovo/apps/web/src/screens/businesses/Businesses.module.css
+index c9e93a71..ddf6d33b 100644
+--- a/denovo/apps/web/src/screens/businesses/Businesses.module.css
++++ b/denovo/apps/web/src/screens/businesses/Businesses.module.css
+@@ -42,6 +42,17 @@
+   background: var(--selection);
+ }
+ 
++/* On that wash brass and muted ink are both under 4.5:1: what is written there is in ink, and a link keeps its brass line. */
++.asked {
++  --ink-muted: var(--ink);
++}
++
++.asked .link,
++.asked .choose {
++  color: var(--ink);
++  text-decoration-color: var(--brass);
++}
++
+ .what {
+   display: block;
+   max-width: 68ch;
+@@ -65,6 +76,13 @@
+   margin-top: var(--space-4);
+ }
+ 
++/* On the ground of the page brass is under 4.5:1 in the light theme: the line under the link carries it. */
++.head .link,
++.links .link {
++  color: var(--ink);
++  text-decoration-color: var(--brass);
++}
++
+ .head h2 {
+   font-size: var(--text-page);
+   font-weight: 600;
+@@ -179,6 +197,16 @@
+ /* The ways side by side: a column for each, its figures one under the other. */
+ .ways {
+   table-layout: fixed;
++  /* Room for "$3,200,000" and "September" in each of five columns. */
++  min-width: 30em;
++}
++
++.ways :is(th, td):not([colspan]) {
++  padding-inline: var(--space-3);
++}
++
++.ways thead > tr > :first-child {
++  width: 5.5em;
+ }
+ 
+ .ways thead th,
+diff --git a/denovo/apps/web/src/screens/businesses/Catalog.tsx b/denovo/apps/web/src/screens/businesses/Catalog.tsx
+index 7ec88eff..27aea210 100644
+--- a/denovo/apps/web/src/screens/businesses/Catalog.tsx
++++ b/denovo/apps/web/src/screens/businesses/Catalog.tsx
+@@ -5,6 +5,7 @@ import { Button, Checkbox, Field, Panel, Select, cx } from '@denovo/ui';
+ import { useState } from 'react';
+ import { useGame } from '../../state/game';
+ import { useView } from '../../state/use-view';
++import { TableScroll } from '../../components/TableScroll';
+ import table from '../decision-table.module.css';
+ import styles from './Businesses.module.css';
+ import { ALL, NO_FILTERS, ownerText, shownLines, standingIn, type Filters } from './catalog-words';
+@@ -89,7 +90,7 @@ function Lines({ view, catalog, asked, now }: { readonly view: BusinessesView; r
+             </Button>
+           </p>
+         ) : (
+-          <div className={table.scroll}>
++          <TableScroll plain label="Lines of business, sideways">
+             <table className={cx(table.table, table.wrapHead, styles.catalog)}>
+               <thead>
+                 <tr>
+@@ -117,7 +118,7 @@ function Lines({ view, catalog, asked, now }: { readonly view: BusinessesView; r
+                 </tbody>
+               ))}
+             </table>
+-          </div>
++          </TableScroll>
+         )}
+       </Panel>
+       {/* Choosing a line moves the reader here; "Back to the list" returns to its row. */}
+diff --git a/denovo/apps/web/src/screens/businesses/Health.tsx b/denovo/apps/web/src/screens/businesses/Health.tsx
+index 261bf9c6..ac21e5de 100644
+--- a/denovo/apps/web/src/screens/businesses/Health.tsx
++++ b/denovo/apps/web/src/screens/businesses/Health.tsx
+@@ -185,7 +185,7 @@ export function LineHealth({ row, view, now, pending, onBack }: { readonly row:
+       </div>
+       {change ? (
+         <>
+-          <div className={table.scroll}>
++          <TableScroll plain label="What its income changed by, sideways">
+             <table className={cx(table.table, styles.reckoned)}>
+               <caption className={cx(styles.caption, styles.inset)}>{`What its income before tax changed by: ${againstText(view, now)}`}</caption>
+               <thead>
+@@ -219,7 +219,7 @@ export function LineHealth({ row, view, now, pending, onBack }: { readonly row:
+                 </tr>
+               </tbody>
+             </table>
+-          </div>
++          </TableScroll>
+           {came || view.methods.length > 1 ? <p className={table.note}>{[came, view.methods.length > 1 && change.parts.some((part) => part.what === 'overhead') ? words.change.shared : null].filter(Boolean).join(' ')}</p> : null}
+         </>
+       ) : (
+diff --git a/denovo/apps/web/src/screens/businesses/LineDetail.tsx b/denovo/apps/web/src/screens/businesses/LineDetail.tsx
+index e6932843..b4c65f23 100644
+--- a/denovo/apps/web/src/screens/businesses/LineDetail.tsx
++++ b/denovo/apps/web/src/screens/businesses/LineDetail.tsx
+@@ -6,6 +6,7 @@ import type { Stop } from '../../business-words';
+ import { NOTED } from '../../components/noted';
+ import { monthNameAt } from '../../figures';
+ import { useGame } from '../../state/game';
++import { TableScroll } from '../../components/TableScroll';
+ import table from '../decision-table.module.css';
+ import { countedText } from './family/capital-markets-words';
+ import styles from './Businesses.module.css';
+@@ -102,7 +103,7 @@ function Approvals({ line, view }: DetailProps) {
+   const slowest = Math.max(0, ...reviews.map((review) => review.months));
+   return (
+     <div className={styles.block}>
+-      <div className={table.scroll}>
++      <TableScroll plain label="Who must approve it, sideways">
+         <table className={table.table}>
+           <caption className={styles.caption}>Who must approve it</caption>
+           <thead>
+@@ -135,7 +136,7 @@ function Approvals({ line, view }: DetailProps) {
+             ))}
+           </tbody>
+         </table>
+-      </div>
++      </TableScroll>
+       <p className={table.muted}>
+         {reviews.length > 1 ? `The reviews run side by side: ${monthsText(slowest)} in all. ` : ''}
+         {`Setting it up begins ${reviews.length > 0 ? 'once they are answered' : 'as it is filed'}.`}
+@@ -189,7 +190,7 @@ function Ways({ profile, line, own, studies, now, view }: DetailProps) {
+   const alone = ways.map((way) => ({ way, stops: stopsOfWay(line, way) })).filter(({ stops }) => stops.length > 0);
+   return (
+     <div className={styles.block}>
+-      <div className={table.scroll}>
++      <TableScroll plain label="Ways to start, sideways">
+         <table className={`${table.table} ${styles.ways}`} aria-busy={studies === null}>
+           <caption className={styles.caption}>Ways to start</caption>
+           <thead>
+@@ -241,7 +242,7 @@ function Ways({ profile, line, own, studies, now, view }: DetailProps) {
+             )}
+           </tbody>
+         </table>
+-      </div>
++      </TableScroll>
+       <p className={table.muted}>{studies?.length === 0 ? basis.unknown : `${studies?.some((study) => study.common) ? basis.common : basis.own} ${basis.adverse}`}</p>
+       {studies?.map(({ mode, counted }) =>
+         counted ? <p key={mode}>{studies.length > 1 ? `${routes[mode]}: ${countedText(counted).replace(/^./, (letter) => letter.toLowerCase())}` : countedText(counted)}</p> : null,
+diff --git a/denovo/apps/web/src/screens/businesses/MonthOrder.tsx b/denovo/apps/web/src/screens/businesses/MonthOrder.tsx
+index c1820101..f13fbfa3 100644
+--- a/denovo/apps/web/src/screens/businesses/MonthOrder.tsx
++++ b/denovo/apps/web/src/screens/businesses/MonthOrder.tsx
+@@ -60,7 +60,7 @@ export function MonthOrder<K extends string>({ now, closed, kinds, kind, onKind,
+   const { line, say, done } = useSaid(now, closed !== null), name = kinds.find((one) => one.id === kind)?.name ?? apply;
+   const title = `Its order for ${monthName(now)}`;
+   return (
+-    <section className={table.stack} aria-label={title}>
++    <section className={table.stack} aria-label={`${title}, with what it comes to`}>
+       {line}
+       {closed !== null ? (
+         done === null ? (
+diff --git a/denovo/apps/web/src/screens/businesses/Partnerships.tsx b/denovo/apps/web/src/screens/businesses/Partnerships.tsx
+index 4ab55db0..08a454c9 100644
+--- a/denovo/apps/web/src/screens/businesses/Partnerships.tsx
++++ b/denovo/apps/web/src/screens/businesses/Partnerships.tsx
+@@ -9,6 +9,7 @@ import { termText } from '../../figures';
+ import { monthName } from '../../labels';
+ import { useGame } from '../../state/game';
+ import { useView } from '../../state/use-view';
++import { TableScroll } from '../../components/TableScroll';
+ import table from '../decision-table.module.css';
+ import styles from './Businesses.module.css';
+ import { SignOrder, TopicWords } from './Orders';
+@@ -252,7 +253,7 @@ export function Relied({ view, now }: { readonly view: Pick<PartnershipsView, 'r
+       <p className={table.note}>
+         {`About ${percentText(suppliers.annual)} of these companies fail in a year. The work of one that does stops from the month after for ${String(suppliers.months[0])} to ${termText(suppliers.months[1])}, and another company takes over its agreement on the same terms.`}
+       </p>
+-      <div className={table.scroll}>
++      <TableScroll plain label="Companies the bank relies on, sideways">
+         <table className={cx(table.table, table.wrapHead)}>
+           <thead>
+             <tr>
+@@ -291,7 +292,7 @@ export function Relied({ view, now }: { readonly view: Pick<PartnershipsView, 'r
+             })}
+           </tbody>
+         </table>
+-      </div>
++      </TableScroll>
+       <p className={table.note}>What a failure costs is paid once, for working round it and moving the work. Where only companies of the group rely on a company, the bank pays nothing.</p>
+     </Panel>
+   );
+@@ -318,7 +319,7 @@ function Agreements({ view, asked, now }: { readonly view: PartnershipsView; rea
+       <div className={styles.column}>
+         {view.offers.length > 0 ? (
+           <Panel title="Offers waiting for an answer" flush>
+-            <div className={table.scroll}>
++            <TableScroll plain label="Offers waiting for an answer, sideways">
+               <table className={cx(table.table, table.wrapHead, styles.catalog, styles.partners)}>
+                 <thead>
+                   <tr>
+@@ -338,7 +339,7 @@ function Agreements({ view, asked, now }: { readonly view: PartnershipsView; rea
+                   ))}
+                 </tbody>
+               </table>
+-            </div>
++            </TableScroll>
+           </Panel>
+         ) : null}
+         <Panel title="Agreements" flush>
+@@ -350,7 +351,7 @@ function Agreements({ view, asked, now }: { readonly view: PartnershipsView; rea
+               </a>
+             </p>
+           ) : (
+-            <div className={table.scroll}>
++            <TableScroll plain label="Agreements, sideways">
+               <table className={cx(table.table, table.wrapHead, styles.catalog, styles.partners)}>
+                 <thead>
+                   <tr>
+@@ -379,7 +380,7 @@ function Agreements({ view, asked, now }: { readonly view: PartnershipsView; rea
+                   ))}
+                 </tbody>
+               </table>
+-            </div>
++            </TableScroll>
+           )}
+         </Panel>
+       </div>
+diff --git a/denovo/apps/web/src/screens/businesses/Performance.tsx b/denovo/apps/web/src/screens/businesses/Performance.tsx
+index 2c7930f3..a03ce878 100644
+--- a/denovo/apps/web/src/screens/businesses/Performance.tsx
++++ b/denovo/apps/web/src/screens/businesses/Performance.tsx
+@@ -7,6 +7,7 @@ import { NOTED } from '../../components/noted';
+ import { monthNameAt, monthShortAt } from '../../figures';
+ import { useGame } from '../../state/game';
+ import { useAsk } from '../../state/use-ask';
++import { TableScroll } from '../../components/TableScroll';
+ import table from '../decision-table.module.css';
+ import styles from './Businesses.module.css';
+ import { booksName, countText, exact, figureLines, gapText, kindText, methodText, missingText, periodText, pointsText, priceText, returnText, rowNames, seenText, unavailableText } from './performance-words';
+@@ -41,7 +42,7 @@ export function columnsOf(view: Pick<PerformanceView, 'cut' | 'coe' | 'rows' | '
+     exportValue: (row) => row.figures[id] ?? missingText(id, row.figures),
+   });
+   return [
+-    { id: 'name', header: words.cuts[cut].name, value: (row) => row.name, width: 256 },
++    { id: 'name', header: words.cuts[cut].name, value: (row) => row.name, width: 300 },
+     { id: 'kind', header: 'What it is', value: (row) => kindText(row, cut), width: 170 },
+     money('interestIncome', 'Interest earned', 125, words.how.interestIncome),
+     money('interestExpense', 'Interest paid', 115, words.how.interestExpense),
+@@ -112,7 +113,7 @@ export function PartDetail({ row, view, now, onBack }: { readonly row: Named | n
+           <p className={table.muted}>A trend needs two months or more: choose a longer period to see one.</p>
+         )}
+       </div>
+-      <div className={table.scroll}>
++      <TableScroll plain label="Each figure and how it is reckoned, sideways">
+         <table className={cx(table.table, styles.reckoned)}>
+           <caption className="sr-only">{`${name}: each figure and how it is reckoned`}</caption>
+           <thead>
+@@ -137,7 +138,7 @@ export function PartDetail({ row, view, now, onBack }: { readonly row: Named | n
+             ))}
+           </tbody>
+         </table>
+-      </div>
++      </TableScroll>
+     </Panel>
+   );
+ }
+diff --git a/denovo/apps/web/src/screens/businesses/StartBusiness.tsx b/denovo/apps/web/src/screens/businesses/StartBusiness.tsx
+index 7bec9d21..0735f033 100644
+--- a/denovo/apps/web/src/screens/businesses/StartBusiness.tsx
++++ b/denovo/apps/web/src/screens/businesses/StartBusiness.tsx
+@@ -15,6 +15,7 @@ import { useGame } from '../../state/game';
+ import { useAsk } from '../../state/use-ask';
+ import { useLaunchImpact, type Impact } from '../../state/use-impact';
+ import { useView } from '../../state/use-view';
++import { TableScroll } from '../../components/TableScroll';
+ import table from '../decision-table.module.css';
+ import styles from './Businesses.module.css';
+ import { NEVER, keepsText, measureText, monthsText, standingIn, stopsOf, teamText, volumeText, type Route } from './catalog-words';
+@@ -105,7 +106,7 @@ export function Approvals({ review, terms, now }: { readonly review: LaunchRevie
+         {reviews.length === 0 ? (
+           <p className={table.note}>Nobody outside the bank has to approve it, so there are no odds to weigh.</p>
+         ) : (
+-          <div className={table.scroll}>
++          <TableScroll plain label="Regulators and others, sideways">
+             <table className={table.table}>
+               <thead>
+                 <tr>
+@@ -135,7 +136,7 @@ export function Approvals({ review, terms, now }: { readonly review: LaunchRevie
+             <p className={table.note}>
+               {`These are the odds as the bank stands today. Each review is decided by itself in the month its answer is due, on the bank as it stands then, and one refused ends the ${review.proposal ? 'proposal' : 'launch'}. The board has no odds: it answers as you sign.${review.proposal ? ' Nor has completing the purchase: no purchase is completed in this game.' : ''}`}
+             </p>
+-          </div>
++          </TableScroll>
+         )}
+       </Panel>
+       <Panel title="Dates and cost">
+diff --git a/denovo/apps/web/src/screens/corporate/Workspace.tsx b/denovo/apps/web/src/screens/corporate/Workspace.tsx
+index 6293e917..34687202 100644
+--- a/denovo/apps/web/src/screens/corporate/Workspace.tsx
++++ b/denovo/apps/web/src/screens/corporate/Workspace.tsx
+@@ -166,7 +166,7 @@ function Structure({ org, active, reset }: Context) {
+             {(f) => (
+               <>
+                 {/* Once the standing is given there is no application left to make. */}
+-                {org.since === null ? <p>Queued · {org.queued?.toUpperCase() ?? 'No election'}</p> : null}
++                {org.since === null ? <p>{filings.queued[org.queued === 'bhc' || org.queued === 'fhc' ? org.queued : 'none']}</p> : null}
+                 {f.support !== undefined ? <p>Support of {cash(f.support)} for the bank is signed.</p> : null}
+                 <Start active={active}>
+                   {!hasParent ? (
+@@ -266,7 +266,7 @@ function Ratings({ entity, active, reset, month }: Context) {
+         const blocked = r.withdrawal !== null || r.events.at(-1)?.month === month;
+         return (
+           <>
+-            <Panel title={entityName(entity) + ' · ' + v.agency}>
++            <Panel title={`${v.agency} on the ${entity === 1 ? 'bank' : 'holding company'}`}>
+               <div className={css.stack}>
+                 <Facts
+                   items={{
+diff --git a/denovo/apps/web/src/screens/decision-table.module.css b/denovo/apps/web/src/screens/decision-table.module.css
+index 0c06f1df..3637d289 100644
+--- a/denovo/apps/web/src/screens/decision-table.module.css
++++ b/denovo/apps/web/src/screens/decision-table.module.css
+@@ -27,6 +27,11 @@
+   border-bottom: 0;
+ }
+ 
++/* A corner with nothing in it keeps the line under the headings whole. */
++.table thead td {
++  border-bottom-color: var(--rule-strong);
++}
++
+ .table tbody th {
+   font-weight: 500;
+ }
+@@ -342,6 +347,14 @@ dl.noted dd:last-child {
+   }
+ }
+ 
++@container (max-width: 31em) {
++  /* The sentence stands under its figure there, and begins where the label does. */
++  dl.noted dd:last-child {
++    justify-content: flex-start;
++    text-align: left;
++  }
++}
++
+ @container (max-width: 33.5em) {
+   .scroll .table td.prose {
+     min-width: 10em;
+diff --git a/denovo/packages/config/data/ui/group-money.json b/denovo/packages/config/data/ui/group-money.json
+index 2b6259b3..cbacd20f 100644
+--- a/denovo/packages/config/data/ui/group-money.json
++++ b/denovo/packages/config/data/ui/group-money.json
+@@ -127,6 +127,11 @@
+       "bhc": "A bank holding company",
+       "fhc": "Standing as a financial holding company"
+     },
++    "queued": {
++      "bhc": "The application for a bank holding company is signed, and is filed as the month is played.",
++      "fhc": "The application for standing as a financial holding company is signed, and is filed as the month is played.",
++      "none": "No application is signed for the month to come."
++    },
+     "cases": {
+       "pending": "Under review",
+       "approved": "Granted, and not in force yet",
+diff --git a/denovo/packages/config/src/group-money-ui.ts b/denovo/packages/config/src/group-money-ui.ts
+index 763832c0..f31f3eef 100644
+--- a/denovo/packages/config/src/group-money-ui.ts
++++ b/denovo/packages/config/src/group-money-ui.ts
+@@ -18,7 +18,7 @@ export const groupMoneyUiSchema = versioned(1, {
+   }),
+   /** The bank's place in its group, and what it has asked the Federal Reserve for. */
+   filings: words('form', 'elect', 'open', 'shut', 'since', 'barred').extend({
+-    structures: words('standalone', 'bhc', 'fhc', 'restrictedFhc'), kinds: words('bhc', 'fhc'), cases: words('pending', 'approved', 'denied', 'effective', 'lapsed'),
++    structures: words('standalone', 'bhc', 'fhc', 'restrictedFhc'), kinds: words('bhc', 'fhc'), queued: words('bhc', 'fhc', 'none'), cases: words('pending', 'approved', 'denied', 'effective', 'lapsed'),
+   }),
+   money: words('title', 'says', 'aside', 'spare', 'parentSpare', 'signed', 'none', 'more', 'wrong', 'least', 'short', 'over', 'sign', 'label', 'sum').extend({
+     acts: words('none', ...ACTS), column: words('business', 'now', 'order', 'amount'), room: words(...ACTS), shut: words(...ACTS),
