@@ -278,7 +278,8 @@
       "exit": 0,
       "evidence": "s35-F1a-review-2.md"
     },
-    "GitHub run 52096529425 on tree 5b11773f (round 2, words joined): 10,619 of 10,620 unit in 494 files (the one is figures-over.test.tsx:29, being mended by fix-r2c), 353 of 353 browser, examples pass, types and lint pass."
+    "GitHub run 52096529425 on tree 5b11773f (round 2, words joined): 10,619 of 10,620 unit in 494 files (the one is figures-over.test.tsx:29, being mended by fix-r2c), 353 of 353 browser, examples pass, types and lint pass.",
+    "GitHub run 52101411435 on tree c9c2167e (round 2 whole but for fix-r1a): 10,671 of 10,672 unit in 497 files, 352 of 353 browser, examples, types and lint pass. Failures: family-files.test.ts:28 (fix-r2c gave `promised` another meaning than this official test holds: the count belongs in a field of its own) and journeys.spec.ts:306 (Escape pressed in the instant after the window above closed is not heard; reproduced here 1 in 16 under load; a second press works; the library's, no harm to a player; the test must press again)."
   ],
   "decisions": [
     "Owner, 26 December 2026: Run Stage 35 only, then stop. One unit at a time, in order, by the methods of RUNNING_A_PHASE.md. Push to phase-9, phase-9-checkpoints and the session's own temporary branch claude/funny-einstein-vbkfg4. No pull request, merge or deployment. The inventory's seven questions as recommended (s35-checklist.md, foot).",
@@ -371,7 +372,8 @@
     "The seven questions of docs/spec/STAGE_35_INVENTORY.md, settled by the message that starts Stage 35.",
     "Stage 35, withdrawal: a kept row altered by hand in a save file is held to its shape and not to its value (note 2 of s35-B2a-review-2.md); to be looked at with the other checks of saves before the beta.",
     "Stage 35, found by C2, inherited: cards, trust and wealth have no order that renews their agreement (at most 120 months) and cannot be started again once closed, so each has one life; other lines lack one of the two. The screens say so. New engine orders would be a decision of the owner's. Decided 26 December 2026: to be built as a piece of its own between Stage 35 and Stage 36 (see decisions).",
-    "Stage 35, review of A to D: customers of the bank's own cards hardly answer to a yearly fee or a dearer rate (a $1,000 fee loses 2 of 711 customers over 54 months). A rule of the game, inherited. Phase 12 balance; E2 for the running desk's screen."
+    "Stage 35, review of A to D: customers of the bank's own cards hardly answer to a yearly fee or a dearer rate (a $1,000 fee loses 2 of 711 customers over 54 months). A rule of the game, inherited. Phase 12 balance; E2 for the running desk's screen.",
+    "To mend in the next correction of F to H, if the owner allows one: family-files.test.ts:28 (`promised` back to the record's commitment, the limit's count in a field of its own, test unchanged) and the Escape in journeys.spec.ts:334."
   ],
   "blockers": [
     "Parts F to H: three untrue sentences remain after the last allowed correction round (recheck-r2b). Waits for the owner's word on one further small correction."
@@ -380,5 +382,5 @@
   "localGatesPass": true,
   "ciRun": "51996083961",
   "ciCheck": null,
-  "nextAction": "Round 2 of F-H: fix-r2c joined (tree c9c2167e), tests on GitHub and recheck in side/rev-r2c. Waiting for the owner on two questions: one further correction limited to the three sentences of s35-FH-recheck-r2b.md; and replacing the builder fix-r1a, stuck at a permission prompt since 07:35 UTC. Neither to be started before the answer."
+  "nextAction": "Waiting for the owner: (1) one further correction limited to the three sentences of s35-FH-recheck-r2b.md and the two failed tests of run 52101411435; (2) replacing builder fix-r1a, at a permission prompt since 07:35 UTC; the reviewer of fix-r2c (side/rev-r2c) also waits at a permission prompt since 11:28 UTC."
 }
