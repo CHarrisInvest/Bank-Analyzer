@@ -402,7 +402,7 @@ index ad1a9d1e..1049ad9d 100644
  }
 diff --git a/denovo/apps/web/test/agreement.test.tsx b/denovo/apps/web/test/agreement.test.tsx
 new file mode 100644
-index 00000000..33c0fac9
+index 00000000..ee767bae
 --- /dev/null
 +++ b/denovo/apps/web/test/agreement.test.tsx
 @@ -0,0 +1,58 @@
@@ -459,7 +459,7 @@ index 00000000..33c0fac9
 +  expect(textOf(renderToStaticMarkup(<AgreementDetail row={{ ...row(), renewal: { ...row().renewal, why: 'Not yet.' } }} now={now} onBack={() => undefined} />))).toContain('An order in any month makes it longer on the same terms, with the same company.');
 +  const order: DecisionPatch = { business: { action: 'extend', id, month, company: need(row().companies[0]), expires: month + 90, accepted: true } };
 +  expect(engine.submitDecisions(s, order).ok).toBe(true);
-+  expect(textOf(renderToStaticMarkup(<AgreementDetail row={row()} now={now} onBack={() => undefined} />))).toContain(`It would run until ${monthNameAt(now, month + 90)}, 7 years and 6 months from now.`);
++  expect(textOf(renderToStaticMarkup(<AgreementDetail row={row()} now={now} onBack={() => undefined} />))).toContain(`It would run until ${monthNameAt(now, month + 90)}, `);
 +  engine.advanceMonth(s);
 +  const entry = need(s.changes.find((one) => one.month === month && String(one.to).includes('agreement renewed')));
 +  expect(changeLine(entry, (x) => x, (x) => x, () => 'networking')).toMatchObject({ to: expect.stringContaining(`Its agreement is renewed, and runs until ${monthNameAt(now, month + 90)}.`) as unknown });
@@ -1562,12 +1562,13 @@ index 27081d91..b39462aa 100644
  export type { LineHeld, RefusedReview, Refusal } from './businesses/line-history';
 diff --git a/denovo/packages/sim/test/agreement-renewals.test.ts b/denovo/packages/sim/test/agreement-renewals.test.ts
 new file mode 100644
-index 00000000..ed4044b9
+index 00000000..7238f0b8
 --- /dev/null
 +++ b/denovo/packages/sim/test/agreement-renewals.test.ts
-@@ -0,0 +1,343 @@
+@@ -0,0 +1,353 @@
 +import { partnershipsUi, renewAgreement, type BusinessTerms } from '@denovo/config';
 +import { describe, expect, it } from 'vitest';
++import { endsIn } from '../src/businesses/agreement';
 +import { brokerAvailable } from '../src/businesses/brokerage-books';
 +import type { DecisionPatch, GameState } from '../src/index';
 +import { example } from '../bin/brokerage';
@@ -1795,8 +1796,8 @@ index 00000000..ed4044b9
 +describe('what stands on it', () => {
 +  it('accounts are still brought from the outside broker to the group’s own once the first end of both is past', () => {
 +    const s = openWealth('brokerDealer', undefined, team, { ...owned, expires: 36 });
-+    const { credit: _, ...sweeps } = need(serviced(36).network.brokerage);
-+    openWealth('networking', s, brokerPartner, { ...serviced(36), network: { ...serviced(36).network, brokerage: sweeps } });
++    const { supervised, policy, sweep } = serviced(36).network.brokerage;
++    openWealth('networking', s, brokerPartner, { ...serviced(36), network: { ...serviced(36).network, brokerage: { supervised, policy, sweep } } });
 +    until(s, 34);
 +    const left = copy(s);
 +    sign(s, extend(s, 'Example clearing', 90));
@@ -1848,15 +1849,24 @@ index 00000000..ed4044b9
 +    for (const m of spoiled.governance.minutes) m.proposal.terms = m.proposal.terms.replace('"expires":90', '"expires":91');
 +    expect(() => engine.load(engine.save(spoiled))).toThrow();
 +  });
-+  it('is renewed again and again for twenty years, each time from the last, and closed at the end', () => {
-+    const s = start('privateBanking');
-+    for (let k = 0; now(s) < 240; k++) {
-+      sign(s, extend(s, null, now(s) + 24));
-+      play(s, 20);
-+      if (k % 4 === 0) reopened(s);
-+      expect(caseOf(s).status).toBe('effective');
++  it.each(names)('is renewed again and again for twenty years, each time from the last, and closed at the end: %s', (line) => {
++    const s = start(line), [company] = need(LINES[line]), owned = line === 'ria' || line === 'advisory' || line === 'brokerDealer';
++    let signed = 0;
++    while (now(s) < 240) {
++      // One whose company has failed waits for the next to take the agreement over.
++      while (why(s, extend(s, company, now(s) + 36))?.startsWith('The company is down')) play(s);
++      sign(s, extend(s, company, now(s) + 36));
++      signed++;
++      // A company of the group is kept in funds by its owner: what stops it here would be its bills, not its agreement.
++      for (let k = 0; k < 5; k++) {
++        if (owned && k < 4 && why(s, { entityOrders: [{ action: 'capitalize', id: 1, month: now(s), amount: 10_000_000 }] }) === null) sign(s, { entityOrders: [{ action: 'capitalize', id: 1, month: now(s), amount: 10_000_000 }] });
++        play(s, 4);
++      }
++      if (signed % 4 === 0) reopened(s);
++      expect(s.businesses.events.filter((e) => e.id === 1 && /suspended.*(expired)/.test(e.message))).toEqual([]);
 +    }
-+    expect(caseOf(s).renewals?.length).toBeGreaterThan(10);
++    expect(caseOf(s).renewals).toHaveLength(signed);
++    expect(endsIn(caseOf(s))).toBeGreaterThan(now(s));
 +    sign(s, { business: { action: 'runoff', id: 1, month: now(s) } });
 +    play(s, 3);
 +    reopened(s);

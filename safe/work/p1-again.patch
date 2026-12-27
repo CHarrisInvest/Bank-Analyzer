@@ -122,6 +122,75 @@ index ed741f5e..2ba3b51c 100644
    await plain(page);
  });
  
+diff --git a/denovo/apps/web/e2e/starting-again.spec.ts b/denovo/apps/web/e2e/starting-again.spec.ts
+new file mode 100644
+index 00000000..c3209492
+--- /dev/null
++++ b/denovo/apps/web/e2e/starting-again.spec.ts
+@@ -0,0 +1,63 @@
++import { expect, test, type Page } from '@playwright/test';
++import { businessesUi, performanceUi } from '@denovo/config';
++import { goToBusiness, openBusinesses } from './business-saves';
++
++/** Lines the bank has had before, on every screen that tells of them: a card program after another, and treasury management over with a service of it still open (before Stage 36, item 123). */
++const nameOf = (line: string) => businessesUi.lines[line]?.name ?? '';
++const region = (page: Page, name: string | RegExp, exact = true) => page.getByRole('region', typeof name === 'string' ? { name, exact } : { name });
++const orders = (page: Page) => region(page, 'Orders for this business');
++const plain = async (page: Page) => expect(await page.getByRole('main').innerText()).not.toMatch(/[·→_{}]|undefined|NaN|\bcents\b|\b[a-z]+[A-Z]\w*/);
++const go = (page: Page, to: string) => page.evaluate((hash) => { location.hash = hash; }, `#/play/${to}`);
++async function look(page: Page, name: string) { if (process.env['DENOVO_LOOK']) await page.screenshot({ path: `${process.env['DENOVO_LOOK']}/${name}.png`, fullPage: true }); }
++
++test('a line that is over waits for a service of it, leads to that one, and is open once it is closed too', async ({ page }) => {
++  const game = await openBusinesses(page, 'twice'), treasury = nameOf('treasury'), box = game.businesses.cases.find((one) => one.terms.line === 'lockbox')?.id ?? 0;
++  await goToBusiness(page, game, 'treasury');
++  await expect(region(page, 'What became of it')).toContainText('It has wound down, and nothing is left of it. The line may be started again, as a new proposal, once every service that worked through it is closed too.');
++  await plain(page);
++  await look(page, 'treasury-over');
++  await go(page, 'businesses/catalog?line=treasury');
++  const line = region(page, treasury);
++  await expect(line).toContainText('Closed to the bank now. The business the bank had in this line is over, but a service that worked through it is not.');
++  await plain(page);
++  await look(page, 'catalog-waits');
++  await line.getByRole('link', { name: `Go to ${nameOf('lockbox')}` }).press('Enter');
++  await expect(page).toHaveURL(new RegExp(`/businesses/line/${String(box)}$`));
++  // The service itself never starts again, on whatever desk: it is to be closed.
++  await expect(region(page, 'What waits')).toContainText('It is to be wound down: nothing starts it again');
++  await expect(orders(page).getByRole('row', { name: /^Start it again/ })).toContainText(`It works through ${treasury}, which the bank has closed. It cannot be started again.`);
++  await plain(page);
++  await look(page, 'service-left');
++  await orders(page).getByRole('button', { name: 'Close it', exact: true }).press('Enter');
++  await orders(page).getByRole('button', { name: /^Order the closing in / }).press('Enter');
++  const month = page.getByRole('banner').getByText(/^[A-Z][a-z]+ 20\d\d$/).first(), was = (await month.textContent()) ?? '';
++  await page.getByRole('button', { name: 'Continue', exact: true }).click();
++  await expect(month).not.toHaveText(was);
++  await go(page, 'businesses/catalog?line=treasury');
++  await expect(line).not.toContainText('Closed to the bank');
++  await expect(line.getByRole('link', { name: new RegExp(`^Start this business: ${treasury}`) }).first()).toBeVisible();
++  await plain(page);
++});
++
++test('two card programs, one after the other, are told apart wherever both are listed, and each link leads to its own', async ({ page }) => {
++  const game = await openBusinesses(page, 'twice'), name = nameOf('agentCards'), [first = 0, second = 0] = game.businesses.cases.filter((one) => one.terms.line === 'agentCards').map((one) => one.id);
++  await go(page, 'businesses/active');
++  await expect(page.getByRole('grid', { name: 'The bank’s businesses' }).getByRole('link', { name, exact: true })).toHaveAttribute('href', `#/play/businesses/line/${String(second)}`);
++  await expect(region(page, 'Closed, refused and withdrawn').getByRole('row', { name: new RegExp(`^${name}`) }).getByRole('link').first()).toHaveAttribute('href', `#/play/businesses/line/${String(first)}`);
++  await look(page, 'active');
++  await go(page, 'businesses/partnerships');
++  await expect(region(page, 'Agreements').getByRole('row').filter({ hasText: name })).toHaveCount(1);
++  await go(page, `businesses/line/${String(first)}`);
++  await expect(region(page, 'What became of it')).toContainText('It has been proposed again since.');
++  await plain(page);
++  await go(page, 'businesses/performance');
++  for (const [list, option] of [['Period', performanceUi.spans.trailing], ['Rows', performanceUi.cuts.partner.name]] as const) {
++    await page.getByRole('combobox', { name: list, exact: true }).press('Enter');
++    await page.getByRole('option', { name: option, exact: true }).press('Enter');
++  }
++  await look(page, 'performance');
++  const parts = region(page, 'What each part earned');
++  await expect(parts.getByRole('row').filter({ hasText: `${name}, first` })).toHaveCount(1);
++  await expect(parts.getByRole('row').filter({ hasText: `${name}, second` })).toHaveCount(1);
++  await plain(page);
++});
 diff --git a/denovo/apps/web/e2e/trust-wealth.spec.ts b/denovo/apps/web/e2e/trust-wealth.spec.ts
 index c8e486a2..db3c0046 100644
 --- a/denovo/apps/web/e2e/trust-wealth.spec.ts
@@ -543,7 +612,7 @@ index 76d44f50..3a95e843 100644
    });
  });
 diff --git a/denovo/apps/web/test/business-games.ts b/denovo/apps/web/test/business-games.ts
-index ef7658a9..fc8b1432 100644
+index ef7658a9..eb83fdab 100644
 --- a/denovo/apps/web/test/business-games.ts
 +++ b/denovo/apps/web/test/business-games.ts
 @@ -210,7 +210,7 @@ export const BUSINESS_GAMES = {
@@ -555,6 +624,43 @@ index ef7658a9..fc8b1432 100644
    refused: (assets) => {
      const b = companyBench(bankConfig, true, assets);
      const s = b.opening(), [treasury = 0] = b.authorize(s, { id: 'treasury', terms: need(b.engine.launchProposal(s, 'treasury', 'build')).terms, capital: 0 });
+@@ -232,6 +232,27 @@ export const BUSINESS_GAMES = {
+     }
+     return { engine: b.engine, game: s };
+   },
++  /**
++   * A bank that had two lines before: its second card program is at work beside the record of the first, whose cardholders were handed on; and its
++   * treasury management is over, but a service that worked through it was never closed, so that the line waits for that.
++   */
++  twice: (assets) => {
++    const b = companyBench(bankConfig, true, assets);
++    const s = b.opening(), order = (id: number, counterparty: string) => ({ action: 'transfer' as const, id, month: s.meta.monthIndex, counterparty, cost: 100_000 });
++    b.sign(s, { modes: { staffing: 'manual' } });
++    const [treasury = 0, cards = 0] = enter(b, s, ['treasury', 'build'], ['agentCards', 'partner']);
++    enter(b, s, ['lockbox', 'build']);
++    for (const id of [treasury, cards]) b.sign(s, b.act(s, 'runoff', id));
++    b.play(s);
++    for (let month = 0; [treasury, cards].some((id) => !b.view(s, id).standing.finished); month++) {
++      if (month > 8) throw new Error('they never wound down');
++      for (const patch of [{ treasury: order(treasury, 'successor 1') }, { cardTransfer: order(cards, need(b.caseOf(s, cards).terms.cards).issuer) }]) b.engine.submitDecisions(s, patch);
++      b.play(s);
++    }
++    enter(b, s, ['agentCards', 'partner']);
++    b.play(s, 3);
++    return { engine: b.engine, game: s };
++  },
+   /** A bank that has proposed five lines at once, a month before their answers fall due: this seed has the first of them, on the card program, refused. */
+   answering: (assets) => {
+     const b = companyBench(bankConfig, true, assets);
+@@ -448,7 +469,7 @@ export const BUSINESS_GAMES = {
+ } satisfies Record<string, (assets: EngineAssets) => Played>;
+ export type BusinessGame = keyof typeof BUSINESS_GAMES;
+ /** Those played on data whose counties have clients for the businesses that serve them for a fee (`marketAssets(true)`): a save opens on the data it was made with alone. */
+-export const WITH_CLIENTS: ReadonlySet<BusinessGame> = new Set<BusinessGame>(['fiduciary', 'brokers', 'licensed', 'lenders', 'served', 'insured', 'owingClients']);
++export const WITH_CLIENTS: ReadonlySet<BusinessGame> = new Set<BusinessGame>(['twice', 'fiduciary', 'brokers', 'licensed', 'lenders', 'served', 'insured', 'owingClients']);
+ export interface Played {
+   readonly engine: Engine;
+   readonly game: GameState;
 diff --git a/denovo/apps/web/test/dealer-agency.test.tsx b/denovo/apps/web/test/dealer-agency.test.tsx
 index ee6a9764..f49ab97b 100644
 --- a/denovo/apps/web/test/dealer-agency.test.tsx
