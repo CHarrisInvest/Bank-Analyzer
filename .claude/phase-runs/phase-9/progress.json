@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1369,
+  "sequence": 1370,
   "lock": {
     "id": "e78550677684fb9a15fd1091bb0272ee525de54882ae3fde939fdd3c4efe0022",
     "started": "2026-12-26T23:41:23.712Z",
-    "heartbeat": "2026-12-27T00:07:56.561Z"
+    "heartbeat": "2026-12-27T00:14:12.529Z"
   },
   "base": "ee5d21300c7d468210b0f7e24fd8757e2674c3f3",
   "candidate": "24cf46573005fc2c31b66f14e4c217444d5c16d5",
@@ -6894,6 +6894,13 @@
       "sha256": "ca887573e29e9a5e801bff8995f5f2bf20ad24986deec5ff70b15cbec4effbe2"
     },
     {
+      "path": "s35-E-review-1c.md",
+      "mode": "100644",
+      "blob": "7d8ade49ab5fb5c063ea6d9baea9571494040d30",
+      "bytes": 17380,
+      "sha256": "16ab51a589b94768456395b0cf60765dc4c01e423f03a6c1d3ddb33b200c9c11"
+    },
+    {
       "path": "s35-E-review-2a.md",
       "mode": "100644",
       "blob": "66f32dcf6da1bee6c6fa6369ef97a86a241f26d2",
@@ -7727,6 +7734,13 @@
       "sha256": "4fc185ae60ea9b1f3b76f51e814cd602829751a22cf484f1f8a6c099c9e32590"
     },
     {
+      "path": "s35-work-r2-frame-a42a3b1e21.txt",
+      "mode": "100644",
+      "blob": "4fe98e3da37cb11354eb84ebc9a35ea0600a1564",
+      "bytes": 32653,
+      "sha256": "208c93bb66107b910d230888654c5d8bbf25150ad966e6795ae5cd69eb358350"
+    },
+    {
       "path": "s35-work-r2-frame-c7c2e10389.txt",
       "mode": "100644",
       "blob": "c16a1cbe2e47fa9c109fbe61d86b70c1f0a2a5e0",
@@ -8134,7 +8148,8 @@
       "Reviewer 1, second part (syndications, loan market, swaps; tree 220f97a0): FAIL on two points: the fee for leading may be set over the house's usual for nothing ($478,017 more equity in 24 months), and 10 of 15 deliberate errors passed the unit tests. Nothing in it can move a game: 4,956 orders as at HEAD. Report: s35-E-review-1b.md. The full review of part E is complete: 43 blocking findings, sorted by builder in s35-E-findings-4.md.",
       "Recheck by reviewer 3 on tree 302d8215: 21 of 22 findings gone; FAIL on finding 1: a closing company that owes and still has clients is told a sum a month that never ends it, and that nothing does, where a second payment of all that is owed lets it hand its clients over and close. Report: s35-E-review-3c.md, last part.",
       "Recheck by reviewer 2 on tree 302d8215: FAIL on three small things (N1: prepaid and sponsor bank proposed in one month; N2: a leasing desk winding down told as short of people; N3: Partnerships says of a failed dealer that it works); all else gone. Report: s35-E-review-2c.md, last part.",
-      "Fresh last word on part E, tree 302d8215: FAIL on three: a municipal dealer of the holding company formed on the capital proposed can take none of the issues the game draws (new); the closing company that still has clients (reviewer 3's); sponsor bank and prepaid cards in one month (reviewer 2's N1). Engine difference passes. Report: s35-E-lastword-1.md."
+      "Fresh last word on part E, tree 302d8215: FAIL on three: a municipal dealer of the holding company formed on the capital proposed can take none of the issues the game draws (new); the closing company that still has clients (reviewer 3's); sponsor bank and prepaid cards in one month (reviewer 2's N1). Engine difference passes. Report: s35-E-lastword-1.md.",
+      "Recheck by reviewer 1 on tree 302d8215: FAIL on one point, two figures without a test (17); a run's last month in holds.ts not blocking (16). Engine and new payments pass: 32,888 orders as at HEAD, 18,916 money orders, 24 closings in the month foretold. Report: s35-E-review-1c.md, last part."
     ],
     "openItems": [
       "Every open item of STATUS with the destination written there; Stage 35: 13, 25, 44, 46, 57, 79, 91, 96, 100, 119 and the second half of 56; Stage 36: 120.",
@@ -8153,8 +8168,8 @@
     "ciCheck": null,
     "nextAction": "Round 2 of 2 of part E: side/r2-frame (agent a35aa0197cf2b9d58) mends reviewer 3's finding 1; await rechecks 1, 2 and the last word on tree 302d8215; then join, recheck of the fixes, chain, commit 2"
   },
-  "parent": "36cee61db3f54c73ef9eee8e50b3ae1c82161615",
+  "parent": "6d0ed76e5eac85cd7e035eb9bfa376bf981a88de",
   "event": "save",
-  "nonce": "8bfecab4-6f62-4e7d-98c3-a94e5d8a64c5",
-  "recordedAt": "2026-12-27T00:07:56.561Z"
+  "nonce": "a81cbaa1-a265-4696-ab76-6fa0a6cd6acc",
+  "recordedAt": "2026-12-27T00:14:12.529Z"
 }
