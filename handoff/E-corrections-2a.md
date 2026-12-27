@@ -31,8 +31,12 @@ No rule of the month changed: `issue-room.ts` is read by launches and the desk's
 - **Played** as proposed (built): 6 of 57 clients in 14 months could be taken on, and one was. It is still a thin business here: about $118,000 a month goes out before any fee.
 
 **For "Room for more" (`holds.ts`)**: the view's `limits.issue < limits.least` means no issue at all can be taken. For the investment bank only its issues, since placements and sales stay open. `limits.least` is new.
-**Left**: "Covers its costs at 28 and $280M" is the study's own usual issue of $10M, larger than this company can take. In the news of a month the reason is still the engine's saved word.
+**Left**: In the news of a month the reason is still the engine's saved word.
 **An error that had passed** (the largest issue shown at 50% of equity): `family-first-capital.test.ts` sets the figure shown against what the month signs, and one denomination more.
 Existing test changed: `capital-markets.test.tsx`, one call, which now passes the offer and the limits.
 
 **Checks**: Vitest, simulation 1,697 (launches, catalog, pay-in, restarts, studies, capital markets, closing money, orders) and app with config 2,106, all pass; Playwright 29 pass (corrections, launch, capital markets); types and eslint clean. Four mends undone in turn, the 50% error among them: each caught. Looked at: terms and projection of the dealer, dark at 1440 and light at 1280. Not run: whole suites, `pnpm verify`, save and economy-game, visual.
+
+# Third part: what the study counts in (from a5213aa4)
+Beside "Covers its costs at" the launch, the catalog (way by way), Business health (its table and a line's own page) and the desk's page now say: "This counts issues of $10.0M each. The company's capital carries no issue over $2.10M, so it can take on none of these and cannot cover its costs that way." At work the size is the mean of what the desk signed in a year. The investment bank's study counts a mix of all its work, which is what it says. The studies and their figures are as they were (`issuesCounted`, `countedText`). No frame file was touched.
+Checks: Vitest 325 (simulation) and 1,640 (app with config), Playwright 31, all pass; types and eslint clean. The row of Business health undone once: caught. Looked at: catalog dark, Business health light.

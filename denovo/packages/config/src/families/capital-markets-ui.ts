@@ -34,6 +34,8 @@ export const capitalMarketsUiSchema = versioned(1, {
   launch: z.strictObject({ people: sentence, partnerPeople: sentence, running: sentence, places: words('municipal', 'banking'), limits: sentence, bank: sentence, bounds: sentence }),
   /** Of the issues clients bring, what the capital it opens on carries. */
   issues: words('clients', 'part', 'company', 'bank', 'none', 'some', 'all', 'needs', 'other', 'board', 'cash'),
+  /** What a study of when it pays counts in, and where the capital there is cannot take that. */
+  counted: words('each', 'share', 'mix', 'company', 'bank', 'other', 'part'),
   orders: z.strictObject(Object.fromEntries(UNDERWRITING_ORDERS.map((key) => [key, order])) as Record<(typeof UNDERWRITING_ORDERS)[number], typeof order>),
   topics: z.strictObject(Object.fromEntries(UNDERWRITING_TOPICS.map((key) => [key, familyTopicSchema])) as Record<(typeof UNDERWRITING_TOPICS)[number], typeof familyTopicSchema>),
   /** The month's exception beside an order: only what is ordered. */

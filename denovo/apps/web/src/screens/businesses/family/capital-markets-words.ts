@@ -1,6 +1,6 @@
 /** What the screens of the municipal dealers and the investment bank say (`ui/families/capital-markets.json`; Stage 35, E10): their work, holdings and figures in words, and their orders as drafted. Pure, so that each is tested. */
 import { capitalMarketsUi, deskKind, type ControlMode, type UnderwriterPolicy } from '@denovo/config';
-import type { BreakEvenRow, IssueRoom, LaunchProposal, MonthAhead, MonthRef, UnderwritingMonth, UnderwritingOffer, UnderwritingTeam, UnderwritingView } from '@denovo/sim';
+import type { BreakEvenRow, IssueRoom, IssuesCounted, LaunchProposal, MonthAhead, MonthRef, UnderwritingMonth, UnderwritingOffer, UnderwritingTeam, UnderwritingView } from '@denovo/sim';
 import { formatMoney, formatPercent } from '@denovo/ui';
 import { why } from '../../../business-words';
 import { monthNameAt, share, termText } from '../../../figures';
@@ -173,6 +173,13 @@ export function issueTexts(room: IssueRoom, bankShare: number, held: LaunchPropo
     ...(room.carries < room.usual ? [`${put(issues.needs)}${held ? ` ${issues[held.by].replace('{most}', short(held.most))}` : ''}`] : []),
     ...(other ? [issues.other] : []),
   ];
+}
+
+/** What the figures of when such a desk pays are counted in, and whether its capital lets it take that. */
+export function countedText({ least, most, share: part, carries, company, other }: IssuesCounted): string {
+  const { counted } = words, put = (says: string) => says.replace('{least}', short(least)).replace('{most}', short(most)).replace('{share}', share(part)).replace('{carries}', short(carries));
+  const lacks = other ? (carries < least ? 'other' : carries < most ? 'part' : null) : carries < least ? (company ? 'company' : 'bank') : null;
+  return put([counted[other ? 'mix' : part < 1 ? 'share' : 'each'], ...(lacks ? [counted[lacks]] : [])].join(' '));
 }
 
 /** What the people of a launch cost and can do, a sentence each. `signer`: whether a company signs, on its own capital, or the bank. */

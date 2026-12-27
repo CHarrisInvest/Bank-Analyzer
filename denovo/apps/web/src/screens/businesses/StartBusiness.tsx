@@ -19,7 +19,7 @@ import table from '../decision-table.module.css';
 import styles from './Businesses.module.css';
 import { NEVER, keepsText, measureText, monthsText, standingIn, stopsOf, teamText, volumeText, type Route } from './catalog-words';
 import { FAMILY_TERMS } from './families';
-import { issueTexts } from './family/capital-markets-words';
+import { countedText, issueTexts } from './family/capital-markets-words';
 import { boardText, firstCapital, isCompany, laneText, onceText, payerOf, reachedText, readable, takenFor, type Launch } from './launch-words';
 import { Closed, Stops } from './LineDetail';
 import { Facts, TermFields, drawUp, type Changes, type TermsProps } from './TermFields';
@@ -212,6 +212,7 @@ export function Reach({ studies, terms }: { readonly studies: readonly WayStudy[
               </>
             ) : null}
           </dl>
+          {study.counted ? <p>{countedText(study.counted)}</p> : null}
           <p className={table.muted}>{`${basis.drafted}${team > launchForm.studiedTeam ? ` ${launchForm.studied.replace('{count}', String(launchForm.studiedTeam))}` : ''}`}</p>
         </>
       )}

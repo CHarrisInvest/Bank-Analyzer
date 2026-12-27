@@ -7,6 +7,7 @@ import { NOTED } from '../../components/noted';
 import { monthNameAt } from '../../figures';
 import { useGame } from '../../state/game';
 import table from '../decision-table.module.css';
+import { countedText } from './family/capital-markets-words';
 import styles from './Businesses.module.css';
 import { NEVER, keepsText, measureText, monthsText, notOffered, ownerText, permitsOf, reviewsOf, sizeText, stopsOf, stopsOfWay, teamText, volumeText } from './catalog-words';
 import { heldTexts } from './restart-words';
@@ -242,6 +243,9 @@ function Ways({ profile, line, own, studies, now, view }: DetailProps) {
         </table>
       </div>
       <p className={table.muted}>{studies?.length === 0 ? basis.unknown : `${studies?.some((study) => study.common) ? basis.common : basis.own} ${basis.adverse}`}</p>
+      {studies?.map(({ mode, counted }) =>
+        counted ? <p key={mode}>{studies.length > 1 ? `${routes[mode]}: ${countedText(counted).replace(/^./, (letter) => letter.toLowerCase())}` : countedText(counted)}</p> : null,
+      )}
       {studies?.some((study) => !study.usual.breakEven || !study.adverse.breakEven) && ways.some((way) => way.team > 0) ? <p className={table.muted}>{basis.team}</p> : null}
       {alone.map(({ way, stops }) => (
         <div key={way.mode}>

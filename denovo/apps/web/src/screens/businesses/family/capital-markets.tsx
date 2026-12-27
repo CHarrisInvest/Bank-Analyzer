@@ -24,7 +24,7 @@ import { useFamily } from '../use-family';
 import { useFamilyTeam } from '../use-family-team';
 import { lineName } from '../words';
 import {
-  breakEvenText, chosenText, clientName, closeOf, draftTerms, feeRate, figureRows, heldFor, likelyText, limitRows, marketText, peopleTexts, short, soldText, teamTexts, termsNotes, verdictOf, workText, type Ahead, type TermsDraft,
+  breakEvenText, chosenText, clientName, closeOf, countedText, draftTerms, feeRate, figureRows, heldFor, likelyText, limitRows, marketText, peopleTexts, short, soldText, teamTexts, termsNotes, verdictOf, workText, type Ahead, type TermsDraft,
 } from './capital-markets-words';
 import { same } from './same';
 
@@ -326,7 +326,7 @@ export function UnderwritingPanels({ business, now }: FamilyProps) {
   // What stands signed, or its rule by itself, is told where no order can be drafted beside it.
   const { value } = useMonthAhead(business.id, null), ahead = closeOf(value);
   if (!view) return null;
-  const last = view.months.at(-1), pays = breakEvenText(reach?.find((row) => row.id === business.id)), year = view.months.slice(-12), { netCapital } = view;
+  const last = view.months.at(-1), pays = breakEvenText(reach?.find((row) => row.id === business.id)), counted = reach?.find((row) => row.id === business.id)?.counted, year = view.months.slice(-12), { netCapital } = view;
   const trend = view.months;
   return (
     <>
@@ -356,7 +356,7 @@ export function UnderwritingPanels({ business, now }: FamilyProps) {
         <Panel title="Its figures" flush>
           <div className={table.noteBlock}>
             {view.market !== null && !over && !view.winding ? <p>{marketText(view.market)}</p> : null}
-            {pays ? <p>{`Break-even: ${pays}.`}</p> : null}
+            {pays ? <p>{[`Break-even: ${pays}.`, ...(counted ? [countedText(counted)] : [])].join(' ')}</p> : null}
             <FamilyTrend label="Fees, costs and what is left, month by month" now={now} months={trend.map((m) => m.month)} series={[{ label: 'Fees', values: trend.map((m) => m.fees) }, { label: 'Costs', values: trend.map((m) => m.office + m.work) }, { label: 'Left before tax', values: trend.map((m) => m.result) }]} />
           </div>
           <FigureTable label="Its figures" last={monthNameAt(now, last.month)} year={year.length === 12 ? 'Last 12 months' : `Its ${String(year.length)} ${year.length === 1 ? 'month' : 'months'}`} rows={figureRows(view.months, over ? 0 : view.limits.total)} />

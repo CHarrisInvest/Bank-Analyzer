@@ -145,6 +145,15 @@
     "board": "The board lets no more than {most} be put in at once now.",
     "cash": "Its owner has no more than {most} free now."
   },
+  "counted": {
+    "each": "This counts issues of {least} each.",
+    "share": "This counts issues of {least} each, {share} of each the bank’s part.",
+    "mix": "This counts a mix of all the work clients bring, issues of {least} to {most} among it.",
+    "company": "The company’s capital carries no issue over {carries}, so it can take on none of these and cannot cover its costs that way.",
+    "bank": "The bank’s capital carries no issue over {carries}, so it can take on none of these and cannot cover its costs that way.",
+    "other": "The company’s capital carries no issue over {carries}, so it can take on none of these: only placements and sales are left to cover its costs.",
+    "part": "The company’s capital carries no issue over {carries}, so it cannot take the larger of these."
+  },
   "orders": {
     "take": {
       "name": "Take on work",

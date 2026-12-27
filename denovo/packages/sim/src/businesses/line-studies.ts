@@ -16,7 +16,7 @@ import { ownerFree } from './data-services';
 import { servicesQuote } from './data-services-economics';
 import { templateQuote } from './economics';
 import { studyInsurer } from './insurer-economics';
-import { firstCapital, issueRoom, takeable, type IssueRoom } from './issue-room';
+import { firstCapital, issueRoom, issuesCounted, takeable, type IssueRoom, type IssuesCounted } from './issue-room';
 import { kept } from './kept';
 import { leaseQuote } from './lease-economics';
 import { mortgageQuote } from './mortgage-economics';
@@ -54,6 +54,8 @@ export interface WayStudy {
   readonly common: boolean;
   /** For a desk that buys whole issues: what its signer's capital carries beside the sizes clients bring. What it could be brought counts only the work it could take. */
   readonly issues?: IssueRoom;
+  /** What such a study counts in. */
+  readonly counted?: IssuesCounted;
 }
 
 /** One place on a curve of any of the studies made with `sweep`. */
@@ -152,7 +154,8 @@ function studyWay(c: Catalog, s: GameState, markets: MarketModel | null, p: Auth
     const own = { capital: bank.capital, cash: bank.cash, headroom: bank.headroom, shared: 0, setup, funding: isParent(p) ? 0 : rates.sofr, rates };
     const part = share === undefined ? {} : { share }, { study } = figures;
     const company = p.entity !== 'bank', issues = issueRoom(c, t, company ? (capital ?? firstCapital(c, s, p, t).amount) : bank.capital, company);
-    return { issues, ...way(banking ? 'mandates' : 'bondIssues', (stress) => kept(q, 'underwriting', [line, producers, share ?? 1, stress, own, issues.carries], () => {
+    const counted = issuesCounted(c, t, middle(q.capitalMarkets.study.tickets), issues.capital - (company ? setup : 0), company);
+    return { issues, counted, ...way(banking ? 'mandates' : 'bondIssues', (stress) => kept(q, 'underwriting', [line, producers, share ?? 1, stress, own, issues.carries], () => {
       const x = banking ? studyMandates(c, own, { mandates: middle(q.investmentBank.study.mandates), fees: middle(q.investmentBank.study.fees), unsold: middle(study.unsold), bankers: producers, stress, ...part })
         : studyIssues(c, own, { ticket: middle(q.capitalMarkets.study.tickets), spread: middle(q.capitalMarkets.study.spreads), unsold: middle(study.unsold), bankers: producers, stress, ...part });
       const each = banking ? x.unit.fee : middle(q.capitalMarkets.study.tickets) * (share ?? 1), taken = takeable(c, t, issues, x.bounds.demand, x.unit.held.reduce((sum, one) => sum + one, 0) / each);

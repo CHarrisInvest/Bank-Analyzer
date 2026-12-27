@@ -119,4 +119,21 @@ test('a municipal dealer of the holding company is told what its first capital c
   await expect(page.getByRole('region', { name: 'What it must reach to pay' })).toContainText('What this bank could bring it today');
   await plain(page);
   await look(page, 'muni-projection');
+  await expect(page.getByRole('region', { name: 'What it must reach to pay' })).toContainText('This counts issues of $10.0M each. The company’s capital carries no issue over $475K, so it can take on none of these and cannot cover its costs that way.');
+});
+
+test('the catalog says what the study of a dealer counts in, way by way', async ({ page }) => {
+  await openBusinesses(page, 'group');
+  await page.evaluate(() => { location.hash = '#/play/businesses/catalog?line=muniDealerCompany'; });
+  await expect(page.getByRole('main')).toContainText('Build it: this counts issues of $10.0M each. The company’s capital carries no issue over $2.10M');
+  await plain(page);
+  await look(page, 'muni-catalog');
+});
+
+test('Business health says what a dealer’s break-even is counted in, and that its equity cannot take that', async ({ page }) => {
+  await openBusinesses(page, 'dealerCompany');
+  await page.evaluate(() => { location.hash = '#/play/businesses/health'; });
+  await expect(page.getByRole('table', { name: 'How far each business is from covering its costs' })).toContainText(/This counts issues of \$[\d.]+M each\./);
+  await plain(page);
+  await look(page, 'muni-health');
 });

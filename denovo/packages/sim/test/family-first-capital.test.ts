@@ -85,4 +85,13 @@ describe('a company that buys whole issues', () => {
     // The bank's own desk is reckoned on the bank's capital, and pays its setup out of its own cash.
     expect(issueRoom(b.c, muni.terms, 1_200_000_000, false)).toMatchObject({ carries: 300_000_000, needs: 1_200_000_000, company: false });
   });
+  it('says what the study of when it pays counts in, and whether the capital carries that, at the launch and at work', () => {
+    const { terms, capital } = drawn('muniDealerCompany', 'build'), at = (line: string, x: BusinessTerms, given?: number) => need(b.engine.businessStudies(strong, line, x, given)[0]).counted;
+    expect(at('muniDealerCompany', terms, capital)).toEqual({ least: 1_000_000_000, most: 1_000_000_000, share: 1, carries: room('muniDealerCompany', terms, capital).carries, company: true, other: false });
+    expect(need(at('muniDealerCompany', terms, 4_010_000_000)).carries).toBe(1_000_000_000);
+    expect(at('investmentBank', drawn('investmentBank', 'build').terms, 800_000_000)).toMatchObject({ least: 1_000_000_000, most: 6_000_000_000, other: true });
+    const { engine, working } = muni.bench(bankConfig, true), s = working(muni.company), { id } = muni.desk(s), row = need(engine.breakEvens(s).find((one) => one.id === id));
+    expect(row.counted).toMatchObject({ least: 1_000_000_000, carries: viewOf(s, id, engine).limits.issue, company: true });
+    expect(engine.breakEvens(s).filter((one) => one.id !== id).every((one) => one.counted === undefined)).toBe(true);
+  });
 });

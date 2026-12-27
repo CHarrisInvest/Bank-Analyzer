@@ -8,7 +8,7 @@ import { openDesk as trusts } from '../../../packages/sim/bin/securitization';
 import { engine as trustEngine } from '../../../packages/sim/bin/servicing';
 import * as agency from '../../../packages/sim/bin/syndications';
 import { eventText } from '../src/business-words';
-import { issueTexts, type Ahead, verdictOf as offerVerdict, draftTerms, limitRows } from '../src/screens/businesses/family/capital-markets-words';
+import { countedText, issueTexts, type Ahead, verdictOf as offerVerdict, draftTerms, limitRows } from '../src/screens/businesses/family/capital-markets-words';
 import { forOwner } from '../src/screens/businesses/family/lease-owner';
 import { planIssue, planLeaseTerms, planPoolTerms } from '../src/screens/businesses/family/pools-words';
 import { same } from '../src/screens/businesses/family/same';
@@ -121,5 +121,14 @@ describe('round 2', () => {
     const room = { capital: 200_000_000, company: true, carries: 47_500_000, least: 150_000_000, usual: 300_000_000, most: 4_500_000_000, fits: 0, needs: 1_210_000_000, other: false };
     expect(issueTexts(room, 1, { by: 'board', most: 700_000_000 })).toEqual(['Clients bring issues of $1.50M to $45.0M, most often of about $3.00M.', 'On a first capital of $2.00M, less what setting it up costs, the largest it can take on is $475K, smaller than any of them: it could not take on one.', 'To carry an issue of $3.00M it needs $12.1M. The board lets no more than $7.00M be put in at once now.']);
     expect(issueTexts({ ...room, company: false, carries: 5_000_000_000, fits: 1, other: true }, 0.4, null)).toEqual(['Clients bring issues of $1.50M to $45.0M, most often of about $3.00M. The bank’s part of each is 40%.', 'On the bank’s total capital of $2.00M, the largest it can take on is $50.0M, every one of them.', 'Placements and sales of companies buy nothing, and stay open to it.']);
+  });
+  it('says what the study of a dealer counts in, and that its capital cannot take that', () => {
+    const one = { least: 1_000_000_000, most: 1_000_000_000, share: 1, carries: 212_000_000, company: true, other: false }, mix = { ...one, most: 6_000_000_000, other: true };
+    expect(countedText(one)).toBe('This counts issues of $10.0M each. The company’s capital carries no issue over $2.12M, so it can take on none of these and cannot cover its costs that way.');
+    expect(countedText({ ...one, carries: 1_000_000_000 })).toBe('This counts issues of $10.0M each.');
+    expect(countedText({ ...one, share: 0.4, company: false })).toBe('This counts issues of $10.0M each, 40% of each the bank’s part. The bank’s capital carries no issue over $2.12M, so it can take on none of these and cannot cover its costs that way.');
+    expect(countedText(mix)).toContain('only placements and sales are left to cover its costs');
+    expect(countedText({ ...mix, carries: 2_000_000_000 })).toContain('cannot take the larger of these');
+    expect(countedText({ ...mix, carries: 6_000_000_000 })).toBe('This counts a mix of all the work clients bring, issues of $10.0M to $60.0M among it.');
   });
 });

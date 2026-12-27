@@ -100,3 +100,21 @@ export function takeable(c: Catalog, t: Signed, room: IssueRoom, asked: number, 
   const { limits, flow } = figures(c, t.line) as Catalog['config']['capitalMarkets'], { fits, mean } = within(flow.sizes, flow.vary, room.carries), each = mean * partOf(t), equity = (room.carries * partOf(t)) / limits.issue;
   return { count: fits > 0 ? Math.floor(Math.min(asked * fits, (MONTHS_PER_YEAR * equity * limits.total) / (each * (1 + kept)))) : 0, each: Math.round(each) };
 }
+
+/** What a study of the desk counts in, beside what its signer's capital carries: whole issues, cents. */
+export interface IssuesCounted {
+  /** The issues it counts: all of one size, or for an investment bank the sizes among the rest of its work. */
+  readonly least: number;
+  readonly most: number;
+  /** The part of each that is the desk's, zero to one. */
+  readonly share: number;
+  /** The largest issue the capital carries. */
+  readonly carries: number;
+  readonly company: boolean;
+  readonly other: boolean;
+}
+/** `issue`: the size the study of a municipal desk was asked with. `capital`: its signer's, once the desk is set up. */
+export function issuesCounted(c: Catalog, t: Signed, issue: number, capital: number, company: boolean): IssuesCounted {
+  const other = isBanking(t.line), sizes = other ? firm(c, t.line).flatMap((kind) => kind.sizes.map((size) => size.par)) : [issue];
+  return { least: Math.min(...sizes), most: Math.max(...sizes), share: partOf(t), carries: Math.max(0, Math.floor((capital * figures(c, t.line).limits.issue) / partOf(t))), company, other };
+}
