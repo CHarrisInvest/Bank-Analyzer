@@ -1,3 +1,16 @@
+diff --git a/denovo/apps/web/src/screens/businesses/DeskPolicy.tsx b/denovo/apps/web/src/screens/businesses/DeskPolicy.tsx
+index 7a63aa3f..f0d94431 100644
+--- a/denovo/apps/web/src/screens/businesses/DeskPolicy.tsx
++++ b/denovo/apps/web/src/screens/businesses/DeskPolicy.tsx
+@@ -171,7 +171,7 @@ function Editor({ row, service, now }: { readonly row: DeskTerms; readonly servi
+                 force={
+                   <>
+                     {(inForce.growth ?? 0).toLocaleString('en-US')}
+-                    {held ? <span className={styles.what}>Its head takes nobody new for now.</span> : null}
++                    {held ? <span className={styles.what}>{words.nobody[service.policy.utilization === 0 ? 'manual' : service.policy.mode]}</span> : null}
+                     {then('growth')}
+                   </>
+                 }
 diff --git a/denovo/apps/web/test/desk-lines.ts b/denovo/apps/web/test/desk-lines.ts
 index 099c654a..51dbfc2b 100644
 --- a/denovo/apps/web/test/desk-lines.ts
@@ -121,6 +134,22 @@ index 9da24933..5f5d4a11 100644
    "stressVolume": 0.5, "stressCost": 1.25,
    "paybackMonths": 120, "salesMultiple": 2, "earningsMultiple": 6,
    "distress": 0.35, "growthCap": 0.25, "cycleDiscount": 0.3,
+diff --git a/denovo/packages/config/data/ui/business-orders.json b/denovo/packages/config/data/ui/business-orders.json
+index 8648ea04..330ebe17 100644
+--- a/denovo/packages/config/data/ui/business-orders.json
++++ b/denovo/packages/config/data/ui/business-orders.json
+@@ -150,6 +150,11 @@
+   },
+   "pricing": { "discount": "Discount", "standard": "Usual price", "premium": "Premium" },
+   "posture": { "lean": "Lean", "standard": "Standard", "generous": "Generous" },
++  "nobody": {
++    "delegated": "Its head takes nobody new for now.",
++    "policy": "Its policy takes nobody new for now.",
++    "manual": "None of its people’s time may be filled, so it takes nobody new."
++  },
+   "counted": {
+     "wealth": "Counted in clients of {dollars:service.pools.wealth.unit} of assets each.",
+     "insurance": "Counted in policies of {dollars:service.pools.insurance.unit} of yearly premium each.",
 diff --git a/denovo/packages/config/data/ui/businesses.json b/denovo/packages/config/data/ui/businesses.json
 index d30498bf..ffcd248d 100644
 --- a/denovo/packages/config/data/ui/businesses.json
@@ -207,6 +236,19 @@ index 7b077895..6877290c 100644
      },
      "panel": {
        "name": "Panel of lenders",
+diff --git a/denovo/packages/config/src/business-orders-ui.ts b/denovo/packages/config/src/business-orders-ui.ts
+index 480ce14c..52497d10 100644
+--- a/denovo/packages/config/src/business-orders-ui.ts
++++ b/denovo/packages/config/src/business-orders-ui.ts
+@@ -58,6 +58,8 @@ export const businessOrdersUiSchema = versioned(1, {
+   decided: z.record(z.enum(CONTROL_MODES), sentence),
+   pricing: z.record(z.enum(['discount', 'standard', 'premium']), sentence),
+   posture: z.record(z.enum(STAFF_POSTURES), sentence),
++  /** Why it takes nobody new though its pace allows some: its head, a rule, or none of its people's time to be filled. */
++  nobody: z.strictObject({ delegated: sentence, policy: sentence, manual: sentence }),
+   /** What the customers of each kind of desk are counted in. */
+   counted: z.record(z.enum(deskPools), sentence),
+ }).superRefine((words, ctx) => {
 diff --git a/denovo/packages/config/src/launch-fields.ts b/denovo/packages/config/src/launch-fields.ts
 index bff2ee68..f9dd1332 100644
 --- a/denovo/packages/config/src/launch-fields.ts
@@ -379,6 +421,30 @@ index 4433e0a5..e317f30c 100644
  // Nothing is kept beyond these: a field the engine did not write is refused.
  const only=(o:object,keys:readonly string[])=>Object.keys(o).every(k=>keys.includes(k));
  const DESK=['id','paid','policy','pending','exit','completed','history'],CLOSE=['month','input','order','paid','settled','struck','unpaid','owed','stock','queue'],DRAWS=['requests','slips','outage','clients','late'],
+diff --git a/denovo/packages/sim/src/businesses/desk-terms.ts b/denovo/packages/sim/src/businesses/desk-terms.ts
+index bed7953c..6836fe4f 100644
+--- a/denovo/packages/sim/src/businesses/desk-terms.ts
++++ b/denovo/packages/sim/src/businesses/desk-terms.ts
+@@ -19,7 +19,7 @@ import { worded } from './refusals';
+ import { isOutsourced, isStressed, type Team } from './service';
+ import { finished, hostOf } from './standing';
+ import { priceOf, type Desk as TitleDesk } from './title-company';
+-import { handed, LINES, serviceHanded, takenBack, type Line } from './who-decides';
++import { handed, LINES, ruleHolds, serviceHanded, takenBack, type Line } from './who-decides';
+ 
+ /** Signs a patch on a copy of the game: what the game itself would answer. */
+ export type TryOut = (patch: DecisionPatch) => ValidationResult;
+@@ -137,7 +137,9 @@ function termsOf(c: Catalog, s: GameState, b: BusinessCase, lean: () => boolean)
+   const kind = LINES.find((key) => s.entityBooks?.[key]?.some((d) => d.id === id)), own = kind && (s.entityBooks?.[kind] as readonly OwnDesk[] | undefined)?.find((d) => d.id === id);
+   const exit = (service ?? own)?.exit !== undefined || b.status === 'runoff';
+   if (service) {
+-    const { policy } = service, outside = isOutsourced(b, service), held = policy.mode === 'delegated' && isStressed(s, b, service.history.at(-1));
++    const { policy } = service, outside = isOutsourced(b, service), last = service.history.at(-1);
++    // None of its people's time to be filled takes nobody, whoever says so; a rule takes nobody after a close that found trouble.
++    const held = policy.utilization === 0 || (policy.mode !== 'manual' && ruleHolds(last)) || (policy.mode === 'delegated' && isStressed(s, b, last));
+     const set = { pricing: policy.pricing, growth: policy.growth, posture: outside ? null : policy.posture };
+     return {
+       ...none, mode: policy.mode, set,
 diff --git a/denovo/packages/sim/src/businesses/entity-validation.ts b/denovo/packages/sim/src/businesses/entity-validation.ts
 index 529611ae..63ca8092 100644
 --- a/denovo/packages/sim/src/businesses/entity-validation.ts
@@ -1357,6 +1423,19 @@ index 49536da4..970bd98d 100644
 +export const INCIDENT = 'Service interruption';
 +/** What stops a line's work as a month opens, for the desks that write their reason down; null where nothing does. */
 +export const stopReason = (state: State, id: number): string | null => (stopped(state, id) ? STOPPED : interrupted(state, id) ? INCIDENT : null);
+diff --git a/denovo/packages/sim/test/data-services-game.test.ts b/denovo/packages/sim/test/data-services-game.test.ts
+index 138ae904..7e4167b5 100644
+--- a/denovo/packages/sim/test/data-services-game.test.ts
++++ b/denovo/packages/sim/test/data-services-game.test.ts
+@@ -287,6 +287,8 @@ describe('a month on both books',()=>{
+  it('has an outage of its own and the bank’s in one month without a loss twice',()=>{
+   const kinds=Object.fromEntries(Object.entries(bankConfig.incidents.kinds).map(([k,v])=>[k,'annual' in v?{...v,annual:.99}:v])) as unknown as typeof bankConfig.incidents.kinds;
+   const hard=bench({...with_({outage:{annual:.99}}),incidents:{...bankConfig.incidents,kinds}}),s=hard.working(terms,undefined,'PROC-1');
++  // 27 December 2026 (STATUS item 104): an incident of the bank's own in the month before stops it from signing, as it stops every line. None has been, here.
++  s.incidents.tail=0;
+   hard.send(s,{signs:ask(s,{accounts:60000}).map(paper)});
+   let both=0,mine=0;
+   for(let i=0;i<30;i++){
 diff --git a/denovo/packages/sim/test/exits-all-lines.test.ts b/denovo/packages/sim/test/exits-all-lines.test.ts
 index e5ac7411..7b1dab4c 100644
 --- a/denovo/packages/sim/test/exits-all-lines.test.ts
@@ -1742,10 +1821,10 @@ index c54096c0..c368a0fa 100644
 +});
 diff --git a/denovo/packages/sim/test/terms-by-hand.test.ts b/denovo/packages/sim/test/terms-by-hand.test.ts
 new file mode 100644
-index 00000000..253f1bf4
+index 00000000..95ab4814
 --- /dev/null
 +++ b/denovo/packages/sim/test/terms-by-hand.test.ts
-@@ -0,0 +1,169 @@
+@@ -0,0 +1,171 @@
 +import {serviceConfig} from '@denovo/config';
 +import {describe,expect,it} from 'vitest';
 +import * as brokers from '../bin/brokerage';
@@ -1882,6 +1961,8 @@ index 00000000..253f1bf4
 +  const free=structuredClone(s);
 +  line.sign(s,hand);
 +  expect(need(line.desk(s)).policy).toMatchObject({mode:'manual',utilization:0,growth:serviceConfig.defaults.growth});
++  // Told where the terms are: it takes nobody new, before the month and after.
++  expect(line.engine.deskTerms(s).find(d=>d.id===1)).toMatchObject({set:{growth:serviceConfig.defaults.growth},inForce:{growth:0}});
 +  const goal=need(line.row(s)).goal;
 +  line.play(s);
 +  expect(need(line.row(s))).toMatchObject({room:0,goal});
