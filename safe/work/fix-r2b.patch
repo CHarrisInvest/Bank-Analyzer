@@ -503,7 +503,7 @@ index 6491ed3e..4d5d54a8 100644
  
        {history.length < SPARK_MONTHS ? (
 diff --git a/denovo/apps/web/src/screens/businesses/restart-words.ts b/denovo/apps/web/src/screens/businesses/restart-words.ts
-index 7c2f407e..b5f83142 100644
+index 7c2f407e..eaa4f7ea 100644
 --- a/denovo/apps/web/src/screens/businesses/restart-words.ts
 +++ b/denovo/apps/web/src/screens/businesses/restart-words.ts
 @@ -2,10 +2,10 @@
@@ -539,7 +539,7 @@ index 7c2f407e..b5f83142 100644
 +  const how = pay.signed > 0 ? [clears !== null ? pays.signed : never ? pays.signedNever : pays.signedShort]
 +    : payments === 0 ? [pay.holds < pay.owes ? pays.earns : pays.enough]
 +      : pay.busy ? [never ? pays.busyNever : pays.busy]
-+        : pay.shut !== null ? [pays.shut.replace('{why}', why(pay.shut))]
++        : pay.shut !== null ? [pays.shut, why(pay.shut)]
          : pay.amount === 0 ? [pays.none]
            : clears === null ? [pays.never]
              : [payments === 1 ? pays.one : held === 'cash' ? pays.cash : pays.board];
@@ -1298,7 +1298,7 @@ index af8d23f1..b002136d 100644
    const another = 'Another order for it is signed this month. Give this one next month.';
    const open = (why: Partial<Record<BusinessAct, string>>) => ({ acts: (['renew', 'restart', 'cancel', 'convert', 'offer', 'runoff'] as const).map((action) => ({ action, why: why[action] ?? null })), handover: null }) as unknown as OrdersOpen;
 diff --git a/denovo/packages/config/data/ui/business-orders.json b/denovo/packages/config/data/ui/business-orders.json
-index e98cf45d..9de54b49 100644
+index e98cf45d..68d5bac0 100644
 --- a/denovo/packages/config/data/ui/business-orders.json
 +++ b/denovo/packages/config/data/ui/business-orders.json
 @@ -71,7 +71,20 @@
@@ -1306,7 +1306,7 @@ index e98cf45d..9de54b49 100644
      "never": "Even {amount} now, and as much as may be paid each month for two years, does not do it.",
      "none": "Its owner can put nothing in now: the board does not consent, or there is no cash to spare.",
 +    "earns": "What it takes in will pay them: nothing needs to be paid in.",
-+    "shut": "Nothing can be paid in now. {why}",
++    "shut": "Nothing can be paid in now.",
 +    "ways": {
 +      "soon": "As things stand its owner can pay in what it lacks in the months to come. The order for that opens on this page as soon as it can.",
 +      "close": "Close it instead, by the order for that on this page: what its owner has carries that to its end.",
@@ -1369,7 +1369,7 @@ index 13485f57..277f1944 100644
        "bhc": "forming a holding company",
        "listing": "listing the stock",
 diff --git a/denovo/packages/config/src/business-orders-ui.ts b/denovo/packages/config/src/business-orders-ui.ts
-index 3ed4bd20..d05672de 100644
+index 3ed4bd20..108d21e9 100644
 --- a/denovo/packages/config/src/business-orders-ui.ts
 +++ b/denovo/packages/config/src/business-orders-ui.ts
 @@ -40,7 +40,9 @@ export const businessOrdersUiSchema = versioned(1, {
@@ -1377,7 +1377,7 @@ index 3ed4bd20..d05672de 100644
      owes: sentence.includes('{owes}').includes('{holds}'), under: sentence.includes('{holds}'), burns: sentence.includes('{burns}'), works: sentence.includes('{works}'), enough: sentence,
      one: sentence.includes('{amount}'), over: sentence, after: sentence.includes('{burns}'), board: sentence.includes('{amount}').includes('{payments}'), cash: sentence.includes('{amount}').includes('{payments}'),
 -    never: sentence.includes('{amount}'), none: sentence, signed: sentence.includes('{signed}'), signedShort: sentence.includes('{signed}'), busy: sentence,
-+    never: sentence.includes('{amount}'), none: sentence, /** Bills its own income pays, or a payment that is not taken now, with why. */ earns: sentence, shut: sentence.includes('{why}'), signedNever: sentence.includes('{signed}'), busyNever: sentence,
++    never: sentence.includes('{amount}'), none: sentence, /** Bills its own income pays, or a payment that is not taken now, after which stands why. */ earns: sentence, shut: sentence, signedNever: sentence.includes('{signed}'), busyNever: sentence,
 +    /** Where no payment does it: what does. By what keeps its owner from paying enough, and by whose money it is. */
 +    ways: z.strictObject({ soon: sentence, close: sentence, parent: sentence, bank: sentence, board: sentence, closing: sentence, shut: sentence }), signed: sentence.includes('{signed}'), signedShort: sentence.includes('{signed}'), busy: sentence,
      again: sentence.includes('{clears}'), stopsFirst: sentence.includes('{clears}'), clear: sentence.includes('{clears}'), others: sentence.includes('{clears}'),

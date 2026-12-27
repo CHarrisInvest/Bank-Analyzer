@@ -209,6 +209,88 @@ index 02128c97..ef7658a9 100644
    const ids = b.authorize(s, ...lines.map(([id, way]) => ({ id, terms: need(b.engine.launchProposal(s, id, way)).terms, capital: 0 })));
    b.sign(s, b.batch(s, ...ids.map((id): [number, 'commit', number] => [id, 'commit', exposure(b.caseOf(s, id).terms.route)])));
    b.play(s);
+diff --git a/denovo/apps/web/test/figures-forecast.test.tsx b/denovo/apps/web/test/figures-forecast.test.tsx
+index e6f64e08..263c5b5e 100644
+--- a/denovo/apps/web/test/figures-forecast.test.tsx
++++ b/denovo/apps/web/test/figures-forecast.test.tsx
+@@ -1,4 +1,4 @@
+-import { bankConfig, INDUSTRY_FAMILIES } from '@denovo/config';
++import { bankConfig, INDUSTRY_FAMILIES, linesBeyondUi } from '@denovo/config';
+ import { closeOf, FAMILIES, forecastView, type Engine, type GameState } from '@denovo/sim';
+ import { formatMoney } from '@denovo/ui';
+ import { beforeAll, describe, expect, it } from 'vitest';
+@@ -36,7 +36,19 @@ describe('the forecast by line of business', () => {
+     // And the table says them, the whole of the bank under them.
+     const rows = rowsOf(<ForecastLines lines={view} periods={periods} now={nowOf(s)} />, 'The lines of business on this path');
+     if (view.lines.length > 0) {
+-      for (const line of told) expect(rows).toContainEqual([lineName(line), ...periods.map((_, p) => (Math.abs(net(p, line)) >= 0.5 ? formatMoney(net(p, line)) : (expect.any(String) as string)))]);
++      // A period with nothing in it says so, and once every business of the line has closed its last month that it is over.
++      const { over, nothing, rest } = linesBeyondUi.forecast, gone = (line: string) => {
++        const ends = s.businesses.cases.filter((one) => one.terms.line === line && !['refused', 'cancelled', 'marketplace'].includes(one.status) && one.terms.route.mode !== 'buy').map((one) => {
++          const path = forecast.businesses.map((month) => month.find((x) => x.id === one.id)), last = path.findLastIndex((x, i) => x !== undefined && closeOf(x) === first + i), done = path.findIndex((x) => x?.over);
++          return last >= 0 && last < path.length - 1 ? last : done >= 0 ? done : Infinity;
++        });
++        return Math.max(...ends);
++      };
++      const cell = (line: string, p: number) => { const mine = of(p, line), income = mine.reduce((sum, row) => sum + row.interestIncome - row.interestExpense + row.noninterestIncome + row.securitiesGains + row.ftp, 0) / 100; return Math.abs(net(p, line)) >= 0.5 || Math.abs(income) >= 0.5 ? formatMoney(net(p, line)) : within(p).from > gone(line) ? over : nothing; };
++      for (const line of told) expect(rows).toContainEqual([lineName(line), ...periods.map((_, p) => cell(line, p))]);
++      // Every other book of the bank's: the whole less the lines, by the months' own results.
++      const others = periods.map((_, p) => forecast.profitability.slice(within(p).from, within(p).to + 1).flat().filter((row) => !known.has(row.line)).reduce((sum, row) => sum + row.net, 0) / 100), shown = view.lines.map((one) => one.line);
++      expect(rows.at(-2)).toEqual([rest, ...others.map((sum, p) => formatMoney(sum + lines.filter((line) => !shown.includes(line)).reduce((n, line) => n + net(p, line), 0)))]);
+       const whole = periods.map((_, p) => forecast.profitability.slice(within(p).from, within(p).to + 1).flat().reduce((sum, row) => sum + row.net, 0) / 100);
+       expect(rows.at(-1)?.slice(1)).toEqual(whole.map((sum) => formatMoney(sum)));
+     }
+@@ -68,11 +80,28 @@ describe('the forecast by line of business', () => {
+     expect(text).toContain(`over after ${monthText(last)}`);
+   }, 30_000);
+   it('says when a business stops, in the month the game stops it in', () => {
+-    const { engine, game: s } = play('insured'), stopped = need(check(engine, s, 24).view.turns.find((one) => one.stops !== null)), text = check(engine, s, 24).text;
+-    expect(text).toContain(`stopped in ${monthText(need(stopped.stops))}`);
++    const { engine, game: s } = play('insured'), { view, text } = check(engine, s, 24), stops = view.turns.filter((one) => one.stops !== null), first = s.meta.monthIndex;
++    expect(stops.length).toBeGreaterThan(0);
++    // By the months of the forecast themselves: the first in which its own record has it stopped.
++    const months = engine.forecast(s, { months: 24 }).businesses;
++    for (const { id, stops: told } of stops) {
++      const at = months.findIndex((month) => month.find((one) => one.id === id)?.status === 'suspended');
++      expect(at).toBeGreaterThanOrEqual(0);
++      expect(told).toBe(first + at);
++      expect(text).toContain(`stopped in ${monthText(first + at)}`);
++    }
+   }, 30_000);
+ });
+ 
++it('and says of a business closed long before the forecast ends that it is over, and of one not open yet that it has nothing', () => {
++  const { engine, game: s } = play('desks'), id = need(s.businesses.cases.find((one) => one.terms.line === 'settlement')).id;
++  expect(engine.submitDecisions(s, { business: { id, month: s.meta.monthIndex, action: 'runoff' } }).ok).toBe(true);
++  const { view, forecast } = ahead(engine, s, 36), rows = rowsOf(<ForecastLines lines={view.lines} periods={view.periods} now={nowOf(s)} />, 'The lines of business on this path'), { over } = linesBeyondUi.forecast;
++  const mine = need(rows.find((row) => row[0] === lineName('settlement'))), last = Math.max(...forecast.businesses.map((month) => closeOf(need(month.find((one) => one.id === id))) ?? -1));
++  view.periods.forEach((_, p) => { const from = p === 0 ? s.meta.monthIndex : need(view.periods[p - 1]).end.month.period + 1; expect([p, mine[p + 1] === over]).toEqual([p, from > last]); });
++  expect(mine).toContain(over);
++}, 30_000);
++
+ /** Where the pay of the nation stands among the industry's indexes of costs (`industry/state.ts`). */
+ const PAY = 0;
+ 
+@@ -99,6 +128,19 @@ describe('the other banks’ businesses', () => {
+       });
+     }
+   }, 30_000);
++  it('and the rest of their fees, which is no business, come together to all each bank earns in fees on what it owns now, a closed bank left out', () => {
++    const engine = bench(), s = engine.newGame(setup), model = need(engine.industry);
++    engine.advanceMonth(s);
++    const state = need(s.industry), { sheet } = model, earned = model.rates.noninterestIncome, view = () => need(engine.industryBusinesses(s));
++    const owns = (b: number) => Array.from(sheet.assetSign).reduce((sum, sign, line) => sum + sign * Number(state.sheet[b * sheet.count + line]), 0), fees = (b: number) => Number(earned[b]) * owns(b);
++    const all = Array.from({ length: model.count }, (_, b) => b), whole = all.reduce((sum, b) => sum + fees(b), 0), { families, rest } = view(), businesses = families.reduce((sum, one) => sum + one.income, 0);
++    expect([rest > 0.05 * whole, businesses > 0.05 * whole]).toEqual([true, true]);
++    expect(words(<IndustryBusinesses view={view()} />)).toContain(formatMoney(rest));
++    expect(Math.abs((rest + businesses) / whole - 1)).toBeLessThan(0.01);
++    const parts = all.map((b) => { state.closed[b] = 0; const without = view().rest; state.closed[b] = -1; return rest - without; });
++    parts.forEach((part, b) => { expect(part).toBeGreaterThanOrEqual(-1e-6); expect(part).toBeLessThanOrEqual(fees(b) + 1e-6); });
++    expect(parts.reduce((sum, part) => sum + part, 0)).toBeCloseTo(rest, 2);
++  }, 30_000);
+   it('are counted in the column of what each does: growing one, losing money on it, closing it', () => {
+     const engine = bench(), s = engine.newGame(setup);
+     for (let k = 0; k < 3; k++) engine.advanceMonth(s);
 diff --git a/denovo/apps/web/test/figures-group.test.tsx b/denovo/apps/web/test/figures-group.test.tsx
 index f12bb99d..f797ab7a 100644
 --- a/denovo/apps/web/test/figures-group.test.tsx
@@ -294,7 +376,7 @@ index f12bb99d..f797ab7a 100644
 +  }
 +}, 30_000);
 diff --git a/denovo/apps/web/test/figures-home.test.tsx b/denovo/apps/web/test/figures-home.test.tsx
-index 5cd8b968..70bde410 100644
+index 5cd8b968..e3265128 100644
 --- a/denovo/apps/web/test/figures-home.test.tsx
 +++ b/denovo/apps/web/test/figures-home.test.tsx
 @@ -5,6 +5,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
@@ -305,10 +387,41 @@ index 5cd8b968..70bde410 100644
  import { WaitsForYou, YourBusinesses } from '../src/screens/Home';
  import { BUSINESS_GAMES, marketAssets, type BusinessGame } from './business-games';
  import { booked, copyOf, firstTable, gamesOf, go, monthText, nowOf, words } from './figure-table';
-@@ -46,6 +47,47 @@ describe('what each business earned', () => {
-   }, 30_000);
- });
- 
+@@ -21,6 +22,7 @@ beforeAll(async () => { play = await gamesOf(); });
+ describe('what each business earned', () => {
+   it.each<BusinessGame>(['desks', 'served', 'insured', 'suspended', 'ended', 'fiduciary'])('is on Home what Reports has of its line, over the last month and the last twelve: %s', (name) => {
+     const { engine, game: s } = play(name);
++    let tied = 0;
+     for (let k = 0; k < 2; k++) {
+       const result = (span: 'month' | 'trailing') => {
+         const view = engine.performance(s, { cut: 'line', span, books: 'company' });
+@@ -29,6 +31,17 @@ describe('what each business earned', () => {
+         const months = span === 'month' ? 1 : 12, to = s.meta.monthIndex - 1;
+         expect(view.rows.reduce((sum, row) => sum + row.figures.net, 0)).toBe(engine.statements(s, { scope: 'company', span, to, shareDate: to }).income.totals.netIncome);
+         expect(view.to - view.from + 1).toBeLessThanOrEqual(months);
++        // And each line that is a company of its own by itself: what it brought in is what its own books have earned, what it cost at the least what they have
++        // spent, and what is left is that less its part of the common costs and of the tax.
++        for (const { line, figures: f } of view.rows) {
++          const mine = s.businesses.cases.filter((one) => one.terms.line === line), child = mine.length === 1 ? s.entityBooks?.children.find((one) => one.scope === mine[0]?.id) : undefined;
++          if (!child) continue;
++          const own = child.ledger.periods.slice(-Math.min(months, view.to - view.from + 1)), of = (...codes: string[]) => own.reduce((sum, period) => sum + booked(engine, period.activity, ...codes), 0);
++          expect([line, f.interestIncome - f.interestExpense + f.fees + f.gains + 0]).toEqual([line, 0 - of('4', '5', '7')]);
++          expect(f.direct).toBeGreaterThanOrEqual(of('8'));
++          expect(f.net).toBe(f.revenue - f.provision - f.direct - f.allocated - f.overhead - f.tax);
++          tied++;
++        }
+         return new Map(view.rows.map((row) => [String((row as { line?: string }).line ?? row.key), row.figures.net / 100]));
+       };
+       const [month, year] = [result('month'), result('trailing')], view = engine.businesses(s), rows = firstTable(<YourBusinesses view={view} results={engine.lineResults(s)} now={nowOf(s)} />), alive = view.cases.filter((one) => !one.standing.finished);
+@@ -43,6 +56,49 @@ describe('what each business earned', () => {
+       expect(told).toBeGreaterThan(0);
+       go(engine, s);
+     }
++    // The businesses of two of the games are desks of the bank's own, with no books apart.
++    expect(tied > 0).toBe(name !== 'fiduciary' && name !== 'ended');
++  }, 30_000);
++});
++
 +describe('the list of businesses', () => {
 +  it.each<BusinessGame>(['desks', 'served', 'collateral'])('has of each its last month, the change from the month before, its last twelve and the path of them, in dollars: %s', (name) => {
 +    const { engine, game: s } = play(name), nets: ReadonlyMap<string, number>[] = [];
@@ -347,12 +460,9 @@ index 5cd8b968..70bde410 100644
 +    const { game: g } = play('group'), review = need(need(g.organization.parent).review);
 +    (review as { request: unknown }).request = { bank: 1, opened: g.meta.monthIndex - 1, due: g.meta.monthIndex + 2, need: 123_456_789, response: null, amount: 0, decides: null, status: 'requested' };
 +    expect(companyLines(briefing(g) as never, nowOf(g)).map((line) => line.says).find((says) => says.includes(monthText(g.meta.monthIndex + 2)))).toContain('$1,234,567.89');
-+  }, 30_000);
-+});
-+
- describe('the dates on Home', () => {
-   /** Every date of a contract, wherever its terms keep it. */
-   const ends = (terms: unknown): number[] => (terms && typeof terms === 'object' ? Object.entries(terms).flatMap(([key, value]) => (typeof value === 'number' ? (/^(expires|appointmentEnd)$/.test(key) ? [value] : []) : ends(value))) : []);
+   }, 30_000);
+ });
+ 
 diff --git a/denovo/apps/web/test/figures-over.test.tsx b/denovo/apps/web/test/figures-over.test.tsx
 index 77637b9f..eb30859a 100644
 --- a/denovo/apps/web/test/figures-over.test.tsx
@@ -394,10 +504,10 @@ index 77637b9f..eb30859a 100644
  }, 30_000);
 diff --git a/denovo/apps/web/test/figures-pages.test.tsx b/denovo/apps/web/test/figures-pages.test.tsx
 new file mode 100644
-index 00000000..950a2428
+index 00000000..dde8d367
 --- /dev/null
 +++ b/denovo/apps/web/test/figures-pages.test.tsx
-@@ -0,0 +1,61 @@
+@@ -0,0 +1,81 @@
 +import { bankConfig } from '@denovo/config';
 +import { decisionsView, type Engine, type GameState } from '@denovo/sim';
 +import { formatMoney } from '@denovo/ui';
@@ -446,6 +556,26 @@ index 00000000..950a2428
 +  expect(check(house.houseLimitShare)).toContain(`The bank’s own limit on one borrower ${String(Math.round(house.houseLimitShare * 100))}% of the legal limit`);
 +}, 60_000);
 +
++it('Participations tells of each part on offer the most the bank may buy of it: all of it, or as much as its own limit on one borrower allows', async () => {
++  const { engine, game: s } = playing = await loanGame(), seen = new Set<boolean>();
++  for (let k = 0; k < 30 && seen.size < 2; k++) {
++    const { offers } = s.programs.participations, told = engine.participations(s).offers;
++    for (const own of [1, 0.4]) {
++      engine.submitDecisions(s, { modes: { materialLoans: 'manual' }, material: { houseLimitShare: own } });
++      const mine = Math.floor(Math.floor(need(s.bank.capital).totalCapital * LAW) * own), text = words(<ParticipationsScreen />);
++      for (const one of engine.participations(s).offers) {
++        const { amount } = need(offers.find((x) => x.id === one.id)), most = Math.min(amount, mine);
++        expect(one.most).toBe(most / 100);
++        if (amount > mine) expect(text).toContain(`The bank’s limit on one borrower allows ${formatMoney(mine / 100)}`);
++        seen.add(amount > mine);
++      }
++    }
++    expect(told.length).toBeLessThanOrEqual(offers.length);
++    go(engine, s);
++  }
++  expect(seen.size).toBe(2);
++}, 60_000);
++
 +it.each<[BusinessGame, 'capitalMarkets' | 'investmentBank']>([['mandates', 'capitalMarkets'], ['dealerCompany', 'capitalMarkets'], ['bankers', 'investmentBank']])('a dealer’s own page tells the most of one issue, the most of all and what it holds, each as itself: %s', async (name, key) => {
 +  const { engine, game: s } = playing = (await gamesOf())(name), { limits } = bankConfig[key];
 +  let held = 0;
@@ -459,6 +589,140 @@ index 00000000..950a2428
 +  }
 +  if (name === 'mandates') expect(held).toBeGreaterThan(0);
 +}, 60_000);
+diff --git a/denovo/apps/web/test/figures-reports.test.ts b/denovo/apps/web/test/figures-reports.test.ts
+index f66c5782..627c30bc 100644
+--- a/denovo/apps/web/test/figures-reports.test.ts
++++ b/denovo/apps/web/test/figures-reports.test.ts
+@@ -1,9 +1,11 @@
+ import { bankConfig, reportsUi, type PARENT_LINES } from '@denovo/config';
+-import type { Engine, GameState } from '@denovo/sim';
++import { createEngine, credit, debit, money, post, type Engine, type GameState } from '@denovo/sim';
+ import { beforeAll, describe, expect, it } from 'vitest';
+-import { need } from '../../../packages/sim/bin/company-lines';
++import { companyBench, need } from '../../../packages/sim/bin/company-lines';
+ import * as say from '../src/screens/corporate/report-words';
++import { setup } from '../../../packages/sim/bin/servicing';
+ import { nameOf } from '../src/names';
++import { marketAssets } from './business-games';
+ import { booked, gamesOf, go } from './figure-table';
+ 
+ /**
+@@ -17,6 +19,65 @@ const row = (tables: Tables, title: string, key: string, line: string) => need(n
+ const lastOf = (engine: Engine, s: GameState, scope: 'company' | 'bank' | 'parent' | 'consolidated', span: 'month' | 'trailing' = 'month') => { const to = s.meta.monthIndex - 1; return engine.statements(s, { scope, span, to, shareDate: to }); };
+ const formOf = (r: say.Report) => need(r.filed ?? r.schedules), sum = (xs: readonly number[]) => xs.reduce((n, x) => n + x, 0);
+ 
++describe('the statements', () => {
++  it('have each account under Current as the books closed the period and under Previous as they closed the one before', () => {
++    const { engine, game: s } = play('insured'), { leaves } = engine.catalog.chart, [now, was] = [lastOf(engine, s, 'bank'), engine.statements(s, { scope: 'bank', span: 'month', to: s.meta.monthIndex - 2, shareDate: s.meta.monthIndex - 1 })].map(say.ofWhole) as [say.Statements, say.Statements];
++    const [last, before] = [need(s.bank.ledger.periods.at(-1)), need(s.bank.ledger.periods.at(-2))], cash = bankConfig.coa.roles.cash;
++    let told = 0, moved = 0;
++    for (const [tables, of] of [[say.balanceTables(now, was), (p: typeof last) => p.closing], [say.incomeTables(now, was).slice(1), (p: typeof last) => p.activity]] as const) for (const one of tables.flatMap((table) => table.rows)) {
++      const leaf = leaves.find((x) => x.code === one.Account);
++      if (!leaf) continue;
++      // Shown as a reader has it: what is owned and what is spent as the books have them, what is owed, owned by holders and earned the other way about.
++      const sides = [of(last), of(before)].map((values) => Math.abs(Number(values[leaf.leaf])));
++      expect([one.Account, Math.abs(Number(one.Current)), Math.abs(Number(one.Previous))]).toEqual([one.Account, ...sides]);
++      told++;
++      if (sides[0] !== sides[1]) moved++;
++    }
++    expect([told > 40, moved > 20]).toEqual([true, true]);
++    const total = (title: string, tables: Tables, key: string) => { const { Current, Previous } = row(tables, title, 'Line', key); return [Current, Previous]; }, both = (f: (p: typeof last) => number) => [f(last), f(before)];
++    const income = say.incomeTables(now, was), flows = say.flowTables(now, was), { flows: named } = reportsUi, at = (p: typeof last) => (cls: string) => leaves.reduce((n, x) => n + (x.class === cls ? Number(p.activity[x.leaf]) : 0), 0);
++    expect(total('Income and OCI', income, 'Interest income')).toEqual(both((p) => 0 - at(p)('interestIncome')));
++    expect(total('Income and OCI', income, 'Interest expense')).toEqual(both((p) => at(p)('interestExpense')));
++    expect(total('Income and OCI', income, 'Net interest income')).toEqual(both((p) => 0 - at(p)('interestIncome') - at(p)('interestExpense')));
++    expect(total('Income and OCI', income, 'Net income')).toEqual(both((p) => p.netIncome));
++    expect(total('Cash flows', flows, need(named.closing))).toEqual(both((p) => booked(engine, p.closing, cash)));
++    expect(total('Cash flows', flows, need(named.opening))).toEqual([booked(engine, before.closing, cash), booked(engine, need(s.bank.ledger.periods.at(-3)).closing, cash)]);
++    expect(total('Cash flows', flows, need(named.netIncome))).toEqual(both((p) => p.netIncome));
++    expect(sum([named.operating, named.investing, named.financing].map((key) => Number(total('Cash flows', flows, need(key))[0])))).toBe(booked(engine, last.closing, cash) - booked(engine, before.closing, cash));
++  }, 30_000);
++  it('have the measures of this period under Current and those of the one before under Previous, by the books of each', () => {
++    const { engine, game: s } = play('insured'), { measures: named } = reportsUi, [last, before] = [need(s.bank.ledger.periods.at(-1)), need(s.bank.ledger.periods.at(-2))];
++    const tables = say.measureTables(lastOf(engine, s, 'bank'), engine.statements(s, { scope: 'bank', span: 'month', to: s.meta.monthIndex - 2, shareDate: s.meta.monthIndex - 1 }));
++    const assets = (p: typeof last) => booked(engine, p.closing, '1'), equity = (p: typeof last) => 0 - booked(engine, p.closing, '3'), product = (id: string) => need(engine.catalog.deposits.find((one) => one.id === id)).ledger.balance;
++    const deposits = (p: typeof last) => 0 - booked(engine, p.closing, ...new Set(engine.catalog.deposits.map((one) => product(one.id))));
++    const shows = (title: string, key: string, f: (p: typeof last) => number) => { const { Current, Previous } = row(tables, title, 'Line', need(named[key as keyof typeof named])), [a, b] = [f(last), f(before)]; expect(a).not.toBe(b); expect([key, Current, Previous]).toEqual([key, expect.closeTo(a, 8), expect.closeTo(b, 8)]); };
++    shows('Averages and losses', 'averageAssets', assets);
++    shows('Averages and losses', 'averageEquity', equity);
++    shows('Averages and losses', 'averageDeposits', deposits);
++    shows('Performance measures', 'returnOnAssets', (p) => (p.netIncome * 12) / assets(p));
++    shows('Performance measures', 'returnOnEquity', (p) => (p.netIncome * 12) / equity(p));
++    shows('Performance measures', 'equityToAssets', (p) => equity(p) / assets(p));
++  }, 30_000);
++  it('have a dividend as declared in the month it is declared and as paid in the month it is paid', () => {
++    const engine = createEngine(bankConfig, { checkInvariants: true }), amount = 10_000_123, { chart, roles } = engine.catalog, dollars = money.fromDollars;
++    const s = engine.newGame(setup);
++    engine.submitDecisions(s, { modes: { securities: 'manual', funding: 'manual' }, minimumCashShareOfDeposits: 0.15 });
++    // Earnings to pay it out of, as the engine's own tests of dividends have them.
++    post(chart, s.bank.ledger, { period: 0, phase: 'accrual', source: 'fixture.revenue', lines: [debit(roles.cash, dollars(10e6)), credit(roles.serviceCharges, dollars(10e6))] });
++    go(engine, s, 3);
++    expect(engine.submitDecisions(s, { dividend: { action: 'special', entity: 1, authorized: true, amount, declare: s.meta.monthIndex, lag: 1, seekExcess: false } }).issues).toEqual([]);
++    const seen = new Set<string>();
++    for (let k = 0; k < 5; k++) {
++      go(engine, s);
++      const month = s.meta.monthIndex - 1, { declared, paid } = need(s.distributions.orders.at(-1)), told = need(need(say.commonTables(lastOf(engine, s, 'bank'), null)[0]).rows[0]);
++      expect(told).toMatchObject({ 'Dividends declared': declared === month ? amount : 0, 'Dividends paid': paid === month ? amount : 0 });
++      if (declared === month && paid !== month) seen.add('declared');
++      if (paid === month && declared !== month) seen.add('paid');
++    }
++    expect([...seen]).toEqual(['declared', 'paid']);
++  }, 30_000);
++});
++
+ describe('the returns', () => {
+   it('have the federal tax under Federal and the state’s under State, each at its own rate, and paid the month after', () => {
+     const { engine, game: s } = play('bankers'), { returns: words, assets: held } = reportsUi, { federalRate, stateRate } = bankConfig.tax;
+@@ -80,6 +141,26 @@ describe('the forms', () => {
+     expect(amount('netIncome').Amount).toBe(need(periods.at(-1)).netIncome);
+     expect(amount('tax').Amount).toBe(booked(engine, activity, '90'));
+     expect(amount('pickup').Amount).toBe(need(s.bank.ledger.periods.at(-1)).netIncome);
++    // Its own income is what it earned and spent itself: every account of income and expense the bank's chart has, but tax. Its share of the bank's income is in an account of its own beside them.
++    const own = 0 - booked(engine, activity, '4', '5', '6', '7', '8');
++    expect(Number(amount('separatePretax').Amount)).toBe(own);
++    expect(own).not.toBe(0);
++    expect(own + Number(amount('pickup').Amount) - Number(amount('tax').Amount)).toBe(need(periods.at(-1)).netIncome);
++  }, 30_000);
++  it('have all the holding company borrowed under its debt: its loans and its notes alike', async () => {
++    const b = companyBench(bankConfig, true, await marketAssets()), { engine } = b, s = b.opening(), owed = () => sum(s.bank.finance.issues.filter((one) => one.terms.entity === 2 && one.terms.kind !== 'preferred' && one.retired === null).map((one) => one.par));
++    const debt = () => { const told = row(say.formTables(lastOf(engine, s, 'parent')), 'Schedule of the holding company', 'Line', reportsUi.parentLines.debt); return Number(told.Amount); };
++    const kinds = new Set<string>();
++    for (const instrument of [{ kind: 'term', rate: 'floating', months: 60 }, { kind: 'sub', rate: 'hybrid', months: 120 }] as const) {
++      b.sign(s, { instrument: { action: 'issue', entity: 2, authorized: true, amount: 200_000_000, callable: false, minimum: 100, ...instrument } } as never);
++      for (let k = 0; !s.bank.finance.issues.some((one) => one.terms.kind === instrument.kind); k++) { if (k > 6) throw new Error(`no ${instrument.kind}`); b.play(s); }
++      kinds.add(instrument.kind);
++      expect(owed()).toBeGreaterThan(0);
++      expect(debt()).toBe(owed());
++      const { balances } = need(s.organization.parent).ledger;
++      expect(row(say.formTables(lastOf(engine, s, 'parent')), 'Schedule of the holding company', 'Line', reportsUi.parentLines.debtToEquity).Ratio).toBeCloseTo(owed() / (0 - booked(engine, balances, '3')), 10);
++    }
++    expect(owed()).toBe(400_000_000);
+   }, 30_000);
+ });
+ 
+@@ -115,6 +196,22 @@ describe('what the businesses report beside the accounts', () => {
+     expect(sum(agency.span)).toBeGreaterThan(0);
+     expect([told('insurance', 'income'), told('insurance', 'annuities')]).toEqual([[sum(agency.span), when.span], [0, when.span]]);
+   }, 30_000);
++  it('of an agency that places annuities for the bank’s broker: its commissions without them, and they by themselves', async () => {
++    const { openAgency, mandate } = await import('../../../packages/sim/bin/agency'), { team } = await import('../../../packages/sim/bin/wealth'), { example, openBroker } = await import('../../../packages/sim/bin/brokerage'), { engine, play: on } = await import('../../../packages/sim/bin/treasury');
++    const s = openAgency({ ...mandate, failure: 41 }, { ...team, producers: 1 });
++    openBroker({ ...example, annuity: { ...need(example.annuity), agencyId: 1, carrier: 'first', replacement: 'other', arrangement: 'upfront' } } as never, s);
++    let seen = 0;
++    for (let k = 0; seen < 2; k++) {
++      if (k > 30) throw new Error('it placed none');
++      on(s, 1);
++      const rows = closes(s, 1, (h: { agency?: { annuityIncome?: number }; revenue: number }) => (h.agency ? [h.revenue, h.agency.annuityIncome ?? 0] : undefined)).span as unknown as number[], [all = 0, annuities = 0] = rows, at = of(engine, s, 'month', 'consolidated');
++      if (annuities === 0 || all === annuities) continue;
++      seen++;
++      // What the broker's own books have of annuities beside it is the network's.
++      const wealth = sum(closes(s, 1, (h: { wealth?: { insuranceIncome?: number } }) => h.wealth?.insuranceIncome).span);
++      expect([at('insurance', 'income'), at('insurance', 'annuities')]).toEqual([[all - annuities, when.span], [annuities + wealth, when.span]]);
++    }
++  }, 60_000);
+   it('of community development and of servicing, as the bank’s books hold them', () => {
+     const { engine, game: s } = play('development'), at = of(engine, s, 'trailing'), { holdings, allowance } = need(s.bank.community), left = (kinds: readonly string[]) => sum(holdings.filter((one) => kinds.includes(one.kind)).map((one) => one.balance));
+     expect([at('community', 'loans'), at('community', 'deposits'), at('community', 'funds')]).toEqual([[left(['loan']), when.end], [left(['deposit']), when.end], [left(['lihtc', 'nmtc']), when.end]]);
 diff --git a/denovo/apps/web/test/figures-risk.test.tsx b/denovo/apps/web/test/figures-risk.test.tsx
 index fbf6443e..f0633ba4 100644
 --- a/denovo/apps/web/test/figures-risk.test.tsx
