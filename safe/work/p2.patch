@@ -1450,12 +1450,13 @@ index 00000000..2bfcedd6
 +});
 diff --git a/denovo/apps/web/test/held-choices.test.tsx b/denovo/apps/web/test/held-choices.test.tsx
 new file mode 100644
-index 00000000..a74dc605
+index 00000000..7a9f4bd9
 --- /dev/null
 +++ b/denovo/apps/web/test/held-choices.test.tsx
-@@ -0,0 +1,110 @@
+@@ -0,0 +1,111 @@
 +import { bankConfig, groupMoneyUi } from '@denovo/config';
 +import type { Engine, GameState, GroupCompany, MonthRef } from '@denovo/sim';
++import type * as Ui from '@denovo/ui';
 +import type { DataTableProps } from '@denovo/ui';
 +import { renderToStaticMarkup } from 'react-dom/server';
 +import { describe, expect, it, vi } from 'vitest';
@@ -1476,7 +1477,7 @@ index 00000000..a74dc605
 +type Row = Readonly<Record<string, unknown>>;
 +/** What the table was given last: its rows are drawn by the browser alone. */
 +const given = vi.hoisted(() => ({ last: null as unknown }));
-+vi.mock('@denovo/ui', async (real) => ({ ...(await real<typeof import('@denovo/ui')>()), DataTable: (props: unknown) => { given.last = props; return null; } }));
++vi.mock('@denovo/ui', async (real) => ({ ...(await real<typeof Ui>()), DataTable: (props: unknown) => { given.last = props; return null; } }));
 +// The month the game stands in, which names the others.
 +vi.mock('../src/state/game', () => ({ useGame: (pick: (state: unknown) => unknown) => pick({ shell: { month: { period: 30, year: 2029, monthOfYear: 1 } } }) }));
 +
