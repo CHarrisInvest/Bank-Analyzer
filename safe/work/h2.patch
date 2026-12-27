@@ -1,3 +1,218 @@
+diff --git a/denovo/apps/web/e2e/looks.spec.ts b/denovo/apps/web/e2e/looks.spec.ts
+new file mode 100644
+index 00000000..7d265ea1
+--- /dev/null
++++ b/denovo/apps/web/e2e/looks.spec.ts
+@@ -0,0 +1,85 @@
++import { expect, test, type Page } from '@playwright/test';
++import { openBusinesses } from './business-saves';
++import { corporateSave } from './corporate-fixture';
++import { looksRight, still } from './looks';
++import { openSave, prepare } from './support';
++import type { BusinessGame } from '../test/business-games';
++
++/** Every screen that Stage 35 added or changed outside Businesses, each in the game that shows most of it: nothing cut, faint, parted or out of reach, in both themes and with text at double size (19 §§8, 10, 11). */
++const SCREENS: readonly (readonly [BusinessGame, readonly string[]])[] = [
++  ['suspended', ['home', 'delegation', 'plan/forecast']],
++  ['ownerOwes', ['home', 'corporate/structure']],
++  ['group', ['corporate/structure', 'bank/capital', 'risk/limits']],
++  ['answering', ['home', 'risk/applications']],
++  ['development', ['risk/cra', 'risk/concentrations']],
++  ['lenders', ['lending/products', 'lending/participations', 'lending/sales', 'lending/credit-quality', 'delegation']],
++  ['served', ['industry/businesses', 'deposits/rates', 'network/boxes', 'network/facilities', 'customers/segments', 'customers/cross-sell']],
++];
++/** Goes to a screen and waits until it has all it asks the engine for. */
++async function show(page: Page, path: string): Promise<void> {
++  await page.evaluate((to) => { location.hash = to; }, `#/play/${path}`);
++  await expect(page.getByRole('main').getByRole('heading', { level: 3 }).first()).toBeVisible();
++  await still(page);
++}
++
++test.use({ contextOptions: { reducedMotion: 'reduce' } });
++for (const [game, paths] of SCREENS)
++  test(`looks right with businesses at work: ${game}`, async ({ page }) => {
++    test.setTimeout(120_000);
++    await openBusinesses(page, game);
++    for (const path of paths) {
++      await show(page, path);
++      await looksRight(page, path);
++    }
++  });
++
++test('looks right in Corporate, the capital plan and every page of Reports', async ({ page }) => {
++  test.setTimeout(120_000);
++  await prepare(page);
++  await openSave(page, (await corporateSave('group')).bytes);
++  await expect(page.getByRole('navigation', { name: 'Sections' })).toBeVisible();
++  for (const tab of ['structure', 'capital', 'stock', 'dividends', 'debt', 'ratings', 'board', 'guidance']) {
++    await show(page, `corporate/${tab}`);
++    // Two marks that the tests of Corporate read as they stand.
++    await looksRight(page, tab, /Queued · |(Bank|Parent) · /);
++  }
++  await show(page, 'plan/capital');
++  await expect(page.getByText('Baseline peak gap')).toBeVisible();
++  await looksRight(page, 'capital plan');
++  await show(page, 'reports/statements');
++  const pick = page.getByLabel('Statement', { exact: true });
++  for (const id of await pick.locator('option').evaluateAll((all) => all.map((one) => (one as HTMLOptionElement).value))) {
++    await pick.selectOption(id);
++    await expect(page.getByText('Closing cash', { exact: true })).toBeVisible();
++    await looksRight(page, `reports ${id}`);
++  }
++});
++
++test('the dialogs and the menu of the bar look right, and give the focus back', async ({ page }) => {
++  test.setTimeout(120_000);
++  await openBusinesses(page, 'restarting');
++  const changes = page.getByRole('button', { name: /^Changes/ }), more = page.getByRole('button', { name: 'More ways to continue' });
++  await changes.press('Enter');
++  await expect(page.getByRole('dialog').getByRole('button', { name: /^Withdraw the order/ })).toBeVisible();
++  await looksRight(page, 'changes');
++  await page.keyboard.press('Escape');
++  await expect(changes).toBeFocused();
++  // What is chosen and what is not both show a box.
++  await more.press('Enter');
++  const box = page.getByRole('menuitemcheckbox').locator('span').first();
++  await expect(box).toHaveCSS('border-top-width', '1px');
++  await page.keyboard.press('Escape');
++  await expect(more).toBeFocused();
++  await more.press('Enter');
++  await page.getByRole('menuitem', { name: 'Play 12 months' }).press('Enter');
++  const recap = page.getByRole('dialog', { name: /months played$/ });
++  await expect(recap).toBeVisible({ timeout: 60_000 });
++  await looksRight(page, 'summary of a run');
++  // Its last line can be read, by the keyboard alone, in the smaller window.
++  await page.setViewportSize({ width: 1280, height: 800 });
++  const last = recap.getByRole('listitem').last();
++  await last.scrollIntoViewIfNeeded();
++  await expect(last).toBeInViewport({ ratio: 1 });
++  await page.keyboard.press('Escape');
++  await expect(more).toBeFocused();
++});
+diff --git a/denovo/apps/web/e2e/looks.ts b/denovo/apps/web/e2e/looks.ts
+new file mode 100644
+index 00000000..31e47c1c
+--- /dev/null
++++ b/denovo/apps/web/e2e/looks.ts
+@@ -0,0 +1,98 @@
++import { expect, type Page } from '@playwright/test';
++
++/**
++ * What can be measured of how a screen looks (19_ui_ux_spec.md §§8, 10, 11), told as a list of faults: text that is cut, runs out
++ * of its panel or lies over other text, a page wider than its window, a table that scrolls sideways out of reach of the keyboard,
++ * a figure parted from its sign, "1 months", the marks the copy rules ban, ink too faint for its ground, and things that move for
++ * a reader who asked for stillness. It does not replace looking.
++ */
++export async function faults(page: Page): Promise<string[]> {
++  return page.evaluate(() => {
++    const found = new Set<string>(), root = document.querySelector<HTMLElement>('[role="dialog"]') ?? document.body;
++    const say = (el: Element) => `"${(el.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 70)}"`;
++    const above = function* (el: Element) { for (let at: Element | null = el; at; at = at.parentElement) yield at; };
++    const rgba = (color: string): [number, number, number, number] => { const [r = 0, g = 0, b = 0, a = 1] = (color.match(/[\d.]+/g) ?? []).map(Number); return [r, g, b, a]; };
++    const over = (top: readonly number[], under: readonly number[]) => [0, 1, 2].map((i) => (top[i] ?? 0) * (top[3] ?? 1) + (under[i] ?? 0) * (1 - (top[3] ?? 1)));
++    const light = (color: readonly number[]) => color.slice(0, 3).map((value) => value / 255).map((x) => (x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4)).reduce((sum, x, i) => sum + x * ([0.2126, 0.7152, 0.0722][i] ?? 0), 0);
++    const contrast = (a: readonly number[], b: readonly number[]) => { const [high = 0, low = 0] = [light(a), light(b)].sort((x, y) => y - x); return (high + 0.05) / (low + 0.05); };
++
++    const wide = document.documentElement.scrollWidth - document.documentElement.clientWidth;
++    if (wide > 1) found.add(`the page runs over its window by ${wide}`);
++    const boxes: { readonly el: Element; readonly text: Text; readonly left: number; readonly right: number; readonly top: number; readonly bottom: number }[] = [];
++    const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
++    for (let node = walk.nextNode(); node; node = walk.nextNode()) {
++      const text = node as Text, el = text.parentElement;
++      // Charts keep their figures in a table beside them.
++      if (!el?.checkVisibility() || !text.data.trim() || el.closest('svg, .uplot, script, style')) continue;
++      const line = [...above(el)], styles = line.map((at) => getComputedStyle(at));
++      if (styles.some((style) => style.clipPath !== 'none' || style.clip !== 'auto' || style.visibility === 'hidden')) continue;
++      const range = document.createRange();
++      range.selectNodeContents(text);
++      const rects = [...range.getClientRects()].filter((rect) => rect.width > 1 && rect.height > 1);
++      if (rects.length === 0) continue;
++      for (const figure of text.data.matchAll(/[−+-]\$?[\d.,]*\d[KMB%]?|\$[\d.,]*\d[KMB]?/g)) {
++        range.setStart(text, figure.index);
++        range.setEnd(text, figure.index + figure[0].length);
++        if (new Set([...range.getClientRects()].filter((rect) => rect.width > 0).map((rect) => Math.round(rect.top))).size > 1) found.add(`${figure[0]} is parted in ${say(el)}`);
++      }
++      for (const rect of rects) {
++        for (const [i, at] of line.entries()) {
++          const style = styles[i], box = at.getBoundingClientRect();
++          if (!style || /auto|scroll/.test(style.overflowX)) break;
++          // A table's cell that is too narrow for its text ends in dots and has the whole of it as its title.
++          if (/hidden|clip/.test(style.overflowX) && rect.right > box.right + 1.5 && !line.slice(0, i + 2).some((one) => one.getAttribute('title'))) found.add(`${say(el)} is cut`);
++          if (/^(TD|TH|SECTION|BUTTON|LI)$/.test(at.tagName) && (rect.right > box.right + 1.5 || rect.left < box.left - 1.5)) found.add(`${say(el)} runs out of its ${at.tagName.toLowerCase()}`);
++        }
++        let { left, right, top, bottom } = rect;
++        for (const [i, at] of line.entries()) if (styles[i]?.overflowX !== 'visible') { const box = at.getBoundingClientRect(); left = Math.max(left, box.left); right = Math.min(right, box.right); top = Math.max(top, box.top); bottom = Math.min(bottom, box.bottom); }
++        if (right - left > 1 && bottom - top > 1 && !styles.some((style) => style.position === 'sticky' || style.position === 'fixed')) boxes.push({ el, text, left, right, top, bottom });
++      }
++      // What cannot be used now may be faint; so may what fades with it.
++      if (line.some((at) => at.matches(':disabled, [aria-disabled="true"], [data-disabled]'))) continue;
++      const own = styles[0];
++      if (!own) continue;
++      const grounds: number[][] = [];
++      let unknown = false;
++      for (const style of styles) { if (style.backgroundImage !== 'none') unknown = true; const ground = rgba(style.backgroundColor); if (ground[3] > 0) grounds.push(ground); if (ground[3] >= 1 || unknown) break; }
++      if (unknown) continue;
++      const ground = grounds.reduceRight<readonly number[]>((under, top) => over(top, under), [255, 255, 255]), size = parseFloat(own.fontSize), large = size >= 24 || (size >= 18.66 && Number(own.fontWeight) >= 700);
++      const ratio = contrast(over(rgba(own.color), ground), ground);
++      if (ratio < (large ? 3 : 4.5) - 0.005) found.add(`${say(el)} has a contrast of ${ratio.toFixed(2)}`);
++    }
++    boxes.sort((a, b) => a.top - b.top);
++    for (const [i, a] of boxes.entries())
++      for (const b of boxes.slice(i + 1)) {
++        if (b.top > a.bottom - 4) break;
++        if (a.text !== b.text && Math.min(a.right, b.right) - Math.max(a.left, b.left) > 3 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 4) found.add(`${say(a.el)} lies over ${say(b.el)}`);
++      }
++    for (const el of root.querySelectorAll<HTMLElement>('*')) {
++      const style = getComputedStyle(el);
++      if (/auto|scroll/.test(style.overflowX) && el.scrollWidth > el.clientWidth + 1 && el.clientWidth > 0 && el.tabIndex < 0 && !el.querySelector('[tabindex="0"], a, button, input, select')) found.add(`${say(el)} scrolls sideways out of reach of the keyboard`);
++      if (matchMedia('(prefers-reduced-motion: reduce)').matches && (parseFloat(style.transitionDuration) > 0.01 || (style.animationName !== 'none' && parseFloat(style.animationDuration) > 0.01))) found.add(`${el.tagName.toLowerCase()} ${say(el)} moves`);
++    }
++    const read = (root.matches('[role="dialog"]') ? root : (document.querySelector('main') ?? root)).innerText;
++    for (const mark of read.matchAll(/.{0,30}(?:[·→✨]|(?:^|[^\d.,$])\b1 (?:months|years|days)\b|undefined|\bNaN\b|\[object).{0,30}/g)) found.add(`reads "${mark[0]}"`);
++    return [...found];
++  });
++}
++
++/** Waits until a screen has all it asks the engine for: what it reads is the same twice over. */
++export async function still(page: Page): Promise<void> {
++  const main = page.getByRole('main');
++  await expect(main).not.toContainText(/Calculating|Asking/);
++  let last = '';
++  await expect.poll(async () => { const now = await main.innerText(), same = now === last; last = now; return same; }, { intervals: [150] }).toBe(true);
++}
++
++/** One screen as it is drawn whole, in both themes and with text at double size: no fault in any. `known`: words of older screens that existing tests read. */
++export async function looksRight(page: Page, name: string, known: RegExp | null = null): Promise<void> {
++  const told: string[] = [];
++  for (const [theme, size] of [['vault', ''], ['ledger', ''], ['ledger', '200%']] as const) {
++    await page.evaluate(([to, text]) => { document.documentElement.dataset['theme'] = to; document.documentElement.style.fontSize = text; }, [theme, size] as const);
++    // A table says that it goes on past its edge once it has been measured again.
++    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
++    told.push(...(await faults(page)).filter((fault) => !known?.test(fault)).map((fault) => `${name}, ${theme}${size ? `, text at ${size}` : ''}: ${fault}`));
++  }
++  await page.evaluate(() => { document.documentElement.style.fontSize = ''; });
++  expect.soft(told).toEqual([]);
++}
+diff --git a/denovo/apps/web/e2e/risk-lines.spec.ts b/denovo/apps/web/e2e/risk-lines.spec.ts
+index d22b85a7..3297a105 100644
+--- a/denovo/apps/web/e2e/risk-lines.spec.ts
++++ b/denovo/apps/web/e2e/risk-lines.spec.ts
+@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
+ import { riskLinesUi } from '@denovo/config';
+ import { openBusinesses } from './business-saves';
+ import { openOn } from './loan-saves';
++import { looksRight } from './looks';
+ import { stormAssets, stormFiles, stormGame } from '../test/storm-games';
+ 
+ /** Risk, Capital and Disasters with the lines of business in (Stage 35, F2). */
+@@ -62,6 +63,7 @@ test('Disasters tells what struck, which offices are shut, who is down and what
+   await expect(shut.getByRole('row', { name: /The main office/ })).toContainText('Opens again in');
+   await expect(page.getByText('The storm shut the main office too. The head office’s people are back at work in January 2030')).toBeVisible();
+   await plain(page);
++  await looksRight(page, 'economy/disasters');
+   await look(page, 'storm');
+ });
+ 
 diff --git a/denovo/apps/web/src/business-words.ts b/denovo/apps/web/src/business-words.ts
 index 20f0dcce..832adb33 100644
 --- a/denovo/apps/web/src/business-words.ts
@@ -458,10 +673,10 @@ index a1642de9..59051dbd 100644
        </Panel>
  
 diff --git a/denovo/apps/web/src/screens/LoanProducts.module.css b/denovo/apps/web/src/screens/LoanProducts.module.css
-index e985d4d3..b1ebb54c 100644
+index e985d4d3..8c52f4bc 100644
 --- a/denovo/apps/web/src/screens/LoanProducts.module.css
 +++ b/denovo/apps/web/src/screens/LoanProducts.module.css
-@@ -1,6 +1,7 @@
+@@ -1,10 +1,11 @@
  /* Every group's table keeps the same columns, so the groups read as one list. */
  .products {
    table-layout: fixed;
@@ -469,6 +684,20 @@ index e985d4d3..b1ebb54c 100644
  }
  
  .name {
+-  width: 33%;
++  width: 31%;
+ }
+ 
+ .rate {
+@@ -16,7 +17,7 @@
+ }
+ 
+ .balance {
+-  width: 9%;
++  width: 11%;
+ }
+ 
+ .standing {
 diff --git a/denovo/apps/web/src/screens/LoanProducts.tsx b/denovo/apps/web/src/screens/LoanProducts.tsx
 index 0de33d84..c7a7990f 100644
 --- a/denovo/apps/web/src/screens/LoanProducts.tsx
@@ -547,7 +776,7 @@ index 1bec3658..08d67d7b 100644
      </Panel>
    );
 diff --git a/denovo/apps/web/src/screens/Participations.tsx b/denovo/apps/web/src/screens/Participations.tsx
-index b7448a32..fb30f6c3 100644
+index b7448a32..e1fd0a26 100644
 --- a/denovo/apps/web/src/screens/Participations.tsx
 +++ b/denovo/apps/web/src/screens/Participations.tsx
 @@ -8,6 +8,7 @@ import { useView } from '../state/use-view';
@@ -563,7 +792,7 @@ index b7448a32..fb30f6c3 100644
            <p className={table.note}>The bank has no loan kept one by one that is paying. Its larger business, farm and property loans appear here once they are made.</p>
          ) : (
 -          <div className={table.scroll}>
-+          <TableScroll plain label="Sell part of a loan, sideways">
++          <TableScroll label="Sell part of a loan, sideways">
              <table className={cx(table.table, table.wrapHead)}>
                <thead>
                  <tr>
@@ -576,7 +805,7 @@ index b7448a32..fb30f6c3 100644
          )}
          {sold.loans.length > 0 ? (
 -          <div className={table.scroll}>
-+          <TableScroll plain label="Sell part of a loan, sideways">
++          <TableScroll label="Sell part of a loan, sideways">
              <table className={cx(table.table, table.wrapHead)}>
                <thead>
                  <tr>
@@ -696,10 +925,18 @@ index 5bbfbe06..919b6e47 100644
      </>
    );
 diff --git a/denovo/apps/web/src/screens/Shell.module.css b/denovo/apps/web/src/screens/Shell.module.css
-index 66b39ef6..707d427f 100644
+index 66b39ef6..d161f5f1 100644
 --- a/denovo/apps/web/src/screens/Shell.module.css
 +++ b/denovo/apps/web/src/screens/Shell.module.css
-@@ -305,10 +305,8 @@
+@@ -277,6 +277,7 @@
+ }
+ 
+ .recapTable th:first-child {
++  white-space: normal;
+   padding-left: 0;
+   color: var(--ink-muted);
+   text-align: left;
+@@ -305,10 +306,8 @@
  .recapAlerts {
    display: grid;
    gap: var(--space-3);
@@ -711,10 +948,57 @@ index 66b39ef6..707d427f 100644
  }
  
 diff --git a/denovo/apps/web/src/screens/Shell.tsx b/denovo/apps/web/src/screens/Shell.tsx
-index 5359e739..108be26a 100644
+index 5359e739..19621560 100644
 --- a/denovo/apps/web/src/screens/Shell.tsx
 +++ b/denovo/apps/web/src/screens/Shell.tsx
-@@ -321,6 +321,11 @@ export function Shell() {
+@@ -6,7 +6,7 @@ import { homeUi } from '@denovo/config';
+ import type { AdvanceRequest } from '@denovo/sim';
+ import { Button, ChevronDownIcon, CountBadge, Delta, Dialog, Menu, MenuCheckboxItem, MenuItem, MenuSeparator, ModeBadge, Seal, cx, formatMoney, formatPercent } from '@denovo/ui';
+ import { Outlet, useNavigate, useRouterState } from '@tanstack/react-router';
+-import { useCallback, useEffect, useState } from 'react';
++import { useCallback, useEffect, useRef, useState } from 'react';
+ import { ChangeList } from '../components/ChangeList';
+ import { SignedOrders } from '../components/SignedOrders';
+ import type { RecapPoint } from '../engine/api';
+@@ -53,6 +53,14 @@ export function Shell() {
+   const [closedSeen, setClosedSeen] = useState(false);
+   /** A request to play on that is waiting for the player to decide about changes not yet applied. */
+   const [held, setHeld] = useState<AdvanceRequest | null>(null);
++  /** Playing disables the button that was pressed, which loses the focus: it has it again once the month has closed. */
++  const pressed = useRef<HTMLElement | null>(null), more = useRef<HTMLButtonElement>(null);
++  useEffect(() => {
++    if (advancing) return;
++    const button = pressed.current;
++    pressed.current = null;
++    if (document.activeElement === document.body && !document.querySelector('[role="dialog"]')) button?.focus();
++  }, [advancing]);
+   const section = sectionOf(pathname);
+   const active = shell?.status === 'active';
+   const bankName = shell?.bankName;
+@@ -157,12 +165,12 @@ export function Shell() {
+             <CountBadge count={shell.changes.length} label={`${counted(shell.changes.length, 'change', 'changes')} last month`} className={cx(styles.count)} />
+           </Button>
+           <div className={styles.continue}>
+-            <Button variant="primary" disabled={!active || advancing || switching} onClick={() => requestAdvance(ONE_MONTH)} title={active ? `Play ${monthName(shell.month)} (Ctrl+Enter)` : undefined}>
++            <Button variant="primary" disabled={!active || advancing || switching} onClick={(event) => { pressed.current = event.currentTarget; requestAdvance(ONE_MONTH); }} title={active ? `Play ${monthName(shell.month)} (Ctrl+Enter)` : undefined}>
+               Continue
+             </Button>
+             <Menu
+               align="end"
+-              trigger={<Button variant="primary" disabled={!active || advancing || switching} aria-label="More ways to continue" icon={<ChevronDownIcon size={14} />} className={styles.continueMore} />}
++              trigger={<Button ref={more} variant="primary" disabled={!active || advancing || switching} aria-label="More ways to continue" icon={<ChevronDownIcon size={14} />} className={styles.continueMore} />}
+             >
+               <MenuItem onSelect={() => requestAdvance({ target: { until: 'quarterEnd' }, stopOn: stops })}>Play to the quarter end</MenuItem>
+               <MenuItem onSelect={() => requestAdvance({ target: { months: 12 }, stopOn: stops })}>Play 12 months</MenuItem>
+@@ -260,6 +268,7 @@ export function Shell() {
+ 
+       <Dialog
+         open={recapUnread && recap !== null}
++        returnTo={more}
+         onOpenChange={(open) => (open ? undefined : dismissRecap())}
+         title={recap ? `${counted(recap.months, 'month', 'months')} played` : ''}
+         description={recap ? `${recap.months > 1 ? `${monthName(recap.from)} to ` : ''}${monthName(recap.to)}. ${recap.stoppedBy ? STOP_TEXT[recap.stoppedBy] : ''}`.trim() : ''}
+@@ -321,6 +330,11 @@ export function Shell() {
                  </tr>
                </tbody>
              </table>
@@ -726,7 +1010,7 @@ index 5359e739..108be26a 100644
              <div>
                <h3>Alerts</h3>
                {recap.alerts.length > 0 ? (
-@@ -336,11 +341,6 @@ export function Shell() {
+@@ -336,11 +350,6 @@ export function Shell() {
                  <p className={styles.recapNote}>No alerts were raised.</p>
                )}
              </div>
@@ -1152,7 +1436,7 @@ index 77cc1400..832b2005 100644
        </Panel>
      </div>
 diff --git a/denovo/apps/web/src/screens/decision-table.module.css b/denovo/apps/web/src/screens/decision-table.module.css
-index 1ffd9ad9..2cf7a792 100644
+index 1ffd9ad9..dbc88791 100644
 --- a/denovo/apps/web/src/screens/decision-table.module.css
 +++ b/denovo/apps/web/src/screens/decision-table.module.css
 @@ -1,6 +1,8 @@
@@ -1172,7 +1456,16 @@ index 1ffd9ad9..2cf7a792 100644
    gap: var(--space-2);
  }
  
-@@ -321,3 +324,24 @@ dl.noted dd:last-child {
+@@ -205,6 +208,8 @@
+ 
+ /* A table wider than its panel scrolls inside it. */
+ .scroll {
++  /* Holds what is there for screen readers alone, which would otherwise widen the page. */
++  position: relative;
+   overflow-x: auto;
+ }
+ 
+@@ -321,3 +326,24 @@ dl.noted dd:last-child {
  .scroll[role='region']:focus-visible {
    outline-offset: -2px;
  }
@@ -1197,6 +1490,36 @@ index 1ffd9ad9..2cf7a792 100644
 +    min-width: 10em;
 +  }
 +}
+diff --git a/denovo/apps/web/src/screens/economy/Disasters.tsx b/denovo/apps/web/src/screens/economy/Disasters.tsx
+index 43e6f43b..3c0cd773 100644
+--- a/denovo/apps/web/src/screens/economy/Disasters.tsx
++++ b/denovo/apps/web/src/screens/economy/Disasters.tsx
+@@ -7,6 +7,7 @@ import { useGame } from '../../state/game';
+ import { useView } from '../../state/use-view';
+ import styles from './Economy.module.css';
+ import { hazardName } from './hazards';
++import { TableScroll } from '../../components/TableScroll';
+ import { Storms } from './Storms';
+ import { Guidance, MONTH_NAMES, Unavailable, note, share } from './shared';
+ 
+@@ -49,7 +50,7 @@ function CountyDetail({ place, view, monthOfYear }: { readonly place: Place; rea
+   const hazard = view.hazards.find((h) => h.id === hazardId) ?? ranked[0];
+   return (
+     <Panel title={`${place.name}, ${place.state}`}>
+-      <div className={styles.scroll}>
++      <TableScroll plain label="Hazards of the county, sideways">
+         <table className={styles.ledger}>
+           <thead>
+             <tr>
+@@ -70,7 +71,7 @@ function CountyDetail({ place, view, monthOfYear }: { readonly place: Place; rea
+             ))}
+           </tbody>
+         </table>
+-      </div>
++      </TableScroll>
+       {hazard ? (
+         <Guidance title="Through the year">
+           <Field label="Hazard">{(props) => <Select {...props} value={hazard.id} onValueChange={setHazardId} options={view.hazards.map((h) => ({ value: h.id, label: hazardName(h.id) }))} />}</Field>
 diff --git a/denovo/apps/web/src/screens/economy/Storms.tsx b/denovo/apps/web/src/screens/economy/Storms.tsx
 index 3ba59d80..88d37252 100644
 --- a/denovo/apps/web/src/screens/economy/Storms.tsx
@@ -1711,10 +2034,36 @@ index f6c2db77..2a26c79f 100644
    font-size: var(--text-legend);
    font-weight: 600;
 diff --git a/denovo/packages/ui/src/components/Dialog.module.css b/denovo/packages/ui/src/components/Dialog.module.css
-index a78a2e8d..0aec70ec 100644
+index a78a2e8d..2db311c0 100644
 --- a/denovo/packages/ui/src/components/Dialog.module.css
 +++ b/denovo/packages/ui/src/components/Dialog.module.css
-@@ -62,6 +62,12 @@
+@@ -13,8 +13,9 @@
+   z-index: 41;
+   display: flex;
+   flex-direction: column;
+-  width: min(calc(100vw - 32px), 560px);
+-  max-height: min(calc(100vh - 48px), 720px);
++  /* In rem: 560 px wide and 720 high at the usual size of text, and wider as it grows. */
++  width: min(calc(100vw - 32px), 35rem);
++  max-height: min(calc(100vh - 48px), 45rem);
+   transform: translate(-50%, -50%);
+   background: var(--surface-overlay);
+   color: var(--ink);
+@@ -24,11 +25,11 @@
+ }
+ 
+ .dialog[data-width='narrow'] {
+-  width: min(calc(100vw - 32px), 420px);
++  width: min(calc(100vw - 32px), 26.25rem);
+ }
+ 
+ .dialog[data-width='wide'] {
+-  width: min(calc(100vw - 32px), 820px);
++  width: min(calc(100vw - 32px), 51.25rem);
+ }
+ 
+ .dialog:focus {
+@@ -62,6 +63,12 @@
    min-height: 0;
    overflow-y: auto;
    padding: var(--space-6) var(--space-7) var(--space-2);
