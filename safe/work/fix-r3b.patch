@@ -21,7 +21,7 @@ index ddd5c2b8..9a5989f9 100644
                  />
                  <p>{t.basis}</p>
 diff --git a/denovo/apps/web/src/screens/corporate/record-tables.ts b/denovo/apps/web/src/screens/corporate/record-tables.ts
-index 4b0b4b91..ea5ef3da 100644
+index 4b0b4b91..6f50b91a 100644
 --- a/denovo/apps/web/src/screens/corporate/record-tables.ts
 +++ b/denovo/apps/web/src/screens/corporate/record-tables.ts
 @@ -1,5 +1,5 @@
@@ -87,9 +87,12 @@ index 4b0b4b91..ea5ef3da 100644
  });
  export const votingTables = ({ votes, campaigns, meetings }: Pick<Trading, 'votes' | 'campaigns' | 'meetings'>): ReportTable[] => [
    { title: 'Who may vote', units: units('percent', 'Of the votes'), rows: votes ? Object.entries(votes.groups).map(([key, shares]) => ({ Owners: coded(key), Shares: shares, 'Of the votes': votes.eligible > 0 ? shares / votes.eligible : null })) : [] },
-@@ -128,7 +135,7 @@ export const expectationTables = ({ guidance, latest }: Pick<Trading, 'guidance'
+@@ -126,9 +133,9 @@ export const expectationTables = ({ guidance, latest }: Pick<Trading, 'guidance'
+     },
+     {
        title: 'How guidance has held', units: { ...units('date', 'Given'), ...units('percent', 'Marks'), ...RANGES, ...units('money', 'Came to, a share'), ...units('percent', 'Came to, a year') },
-       rows: (trust?.scores ?? []).flatMap((s) => s.results.map((r) => { const [row] = rangeRows({ [r.measure]: [r.lo, r.hi] }, { Given: s.issued }); return { ...row, 'Came to, a share': r.measure === 'eps' ? r.actual : null, 'Came to, a year': r.measure === 'eps' ? null : r.actual, 'Within it': yes(r.inRange), Marks: r.score }; })),
+-      rows: (trust?.scores ?? []).flatMap((s) => s.results.map((r) => { const [row] = rangeRows({ [r.measure]: [r.lo, r.hi] }, { Given: s.issued }); return { ...row, 'Came to, a share': r.measure === 'eps' ? r.actual : null, 'Came to, a year': r.measure === 'eps' ? null : r.actual, 'Within it': yes(r.inRange), Marks: r.score }; })),
++      rows: (trust?.scores ?? []).flatMap((s) => s.results.map((r) => { const [row] = rangeRows({ [r.measure]: [r.lo, r.hi] }, { Given: s.issued }); return { ...row, 'Came to, a share': r.measure === 'eps' ? r.hi : null, 'Came to, a year': r.measure === 'eps' ? null : r.actual, 'Within it': yes(r.inRange), Marks: r.score }; })),
      },
 -    lines('How far analysts trust it', 'percent', 'Share', trust ? [['Weight they give its guidance', trust.trust], ['Added to or taken from the price', trust.adjustment]] : []),
 +    lines('How far analysts trust it', 'percent', 'Share', trust ? [['Weight they give its guidance', trust.trust], ['Taken off it for guidance changed in the month', trust.adjustment]] : []),
@@ -119,9 +122,8 @@ index 4b0b4b91..ea5ef3da 100644
  const priced = (q: Quoted | null | undefined) => ({ Rating: q?.grade ?? null, Benchmark: q?.benchmark ?? null, Spread: q?.spread ?? null, Coupon: q?.coupon ?? null, Raised: q?.proceeds ?? null, Fees: q ? q.underwriting + q.legal : null, Net: q?.net ?? null });
  export const issueTables = (issues: Finance['issues']): ReportTable[] => [
 -  { title: 'How each contract was priced', units: { Issued: 'date', ...PRICED }, rows: issues.map((i) => ({ Contract: i.id, Kind: coded(i.terms.kind), Rate: coded(i.terms.rate), Months: i.terms.months, Issued: i.start, 'Asked for': i.terms.amount, ...priced(i.quote), 'May be called': yes(!!i.terms.callable) })) },
--  { title: 'What each contract has bought back, owes and missed', units: { ...units('money', 'Bought in the market', 'Bought by tender', 'Interest owed', 'Issue costs still to spread'), ...units('date', 'Payment missed', 'Dividend passed over', 'Last dividend') }, rows: issues.map((i) => ({ Contract: i.id, 'Bought in the market': i.purchased, 'Bought by tender': i.tendered, 'Interest owed': i.accrued, 'Issue costs still to spread': i.adjustment, 'Payment missed': i.missed, 'Dividend passed over': i.skipped, 'Last dividend': i.declared })) },
 +  { title: 'How each contract was priced', units: { Issued: 'date', ...PRICED }, rows: issues.map((i) => ({ Contract: i.id, Kind: coded(i.terms.kind), Rate: coded(i.terms.rate), Months: i.terms.months, Issued: i.start, 'Asked for': i.terms.amount, ...priced(i.quote), 'May be called': yes(i.terms.callable ?? i.terms.kind === 'preferred') })) },
-+  { title: 'What each contract has bought back, owes and missed', units: { ...units('money', 'Bought in the market', 'Bought by tender', 'Interest owed', 'Issue costs still to spread'), ...units('date', 'Payment missed', 'Dividend passed over', 'Last dividend') }, rows: issues.map((i) => ({ Contract: i.id, 'Bought in the market': i.purchased, 'Bought by tender': i.tendered, 'Interest owed': i.accrued, 'Issue costs still to spread': i.adjustment, 'Payment missed': i.missed, 'Dividend passed over': i.skipped, 'Last dividend': i.skipped })) },
+   { title: 'What each contract has bought back, owes and missed', units: { ...units('money', 'Bought in the market', 'Bought by tender', 'Interest owed', 'Issue costs still to spread'), ...units('date', 'Payment missed', 'Dividend passed over', 'Last dividend') }, rows: issues.map((i) => ({ Contract: i.id, 'Bought in the market': i.purchased, 'Bought by tender': i.tendered, 'Interest owed': i.accrued, 'Issue costs still to spread': i.adjustment, 'Payment missed': i.missed, 'Dividend passed over': i.skipped, 'Last dividend': i.declared })) },
  ];
  const gradeName = (grade: number): string => ratings.scale[grade]?.[0] ?? '';
  export const holdingTables = (holdings: Finance['holdings']): ReportTable[] => [{
@@ -537,17 +539,17 @@ index 00000000..1a3f00ab
 +});
 diff --git a/denovo/apps/web/test/record-figures.test.ts b/denovo/apps/web/test/record-figures.test.ts
 new file mode 100644
-index 00000000..c07b4c9f
+index 00000000..f47061d4
 --- /dev/null
 +++ b/denovo/apps/web/test/record-figures.test.ts
-@@ -0,0 +1,397 @@
-+import { bankConfig, corporateRecordsUi, groupConfig, instruments, type BankConfig } from '@denovo/config';
+@@ -0,0 +1,410 @@
++import { bankConfig, corporateRecordsUi, groupConfig, instruments, reportsUi, type BankConfig } from '@denovo/config';
 +import { createEngine, credit, debit, money, post, type DecisionPatch, type Engine, type GameState } from '@denovo/sim';
 +import { beforeAll, describe, expect, it } from 'vitest';
 +import { need } from '../../../packages/sim/bin/company-lines';
 +import { setup } from '../../../packages/sim/bin/servicing';
 +import * as tables from '../src/screens/corporate/record-tables';
-+import type { ReportTable } from '../src/screens/corporate/report-words';
++import { formTables, type ReportTable } from '../src/screens/corporate/report-words';
 +import { booked, go } from './figure-table';
 +
 +/**
@@ -937,6 +939,19 @@ index 00000000..c07b4c9f
 +    for (const [action, discount, fee, open] of [['An offer to its shareholders', rules.rightsDiscount, rules.rightsFee, 'Yes'], ['A sale to a few investors', rules.stressDiscount, rules.placementFee, 'Yes'], ['First public offering', bankConfig.access.discount, bankConfig.access.fee, 'No']] as const)
 +      expect(need(need(table).rows.find((row) => row.Action === action))).toEqual({ Action: action, Open: open, 'Price of a share': Math.round((value * (1 - discount)) / claim.shares), 'Value of all shares': value, Discount: discount, Fees: fee });
 +  });
++});
++
++it('the holding company’s schedule tells its quarter and its year since January apart, each summed from its own books', () => {
++  // The first half of 2027, as filed in June: months 6 to 11, of which the quarter has the last three.
++  const { engine, s } = at('group', 12), rows = rowsOf(formTables(engine.statements(s, { scope: 'parent', span: 'quarter', to: 11, shareDate: 11 })), 'Schedule of the holding company'), { parentLines: words } = reportsUi, { periods, balances } = need(s.organization.parent).ledger;
++  const months = (from: number, f: (one: (typeof periods)[number]) => number) => sum(periods.filter((one) => one.period >= from && one.period <= 11).map(f)), own = (one: (typeof periods)[number]) => 0 - booked(engine, one.activity, '4', '5', '6', '7', '8'), bankOf = (one: (typeof periods)[number]) => need(s.bank.ledger.periods.find((x) => x.period === one.period)).netIncome;
++  for (const [key, f] of [['separatePretax', own], ['pickup', bankOf], ['tax', (one: (typeof periods)[number]) => booked(engine, one.activity, '90')], ['netIncome', (one: (typeof periods)[number]) => one.netIncome]] as const) {
++    const row = line(rows, words[key]);
++    expect([row.Amount, row['Since January']], key).toEqual([months(9, f), months(6, f)]);
++    if (key !== 'tax') differ(row, 'Amount', 'Since January');
++  }
++  // What it has at the end is the same for both.
++  expect([line(rows, words.equity).Amount, line(rows, words.equity)['Since January']]).toEqual([0 - booked(engine, balances, '3'), 0 - booked(engine, balances, '3')]);
 +});
 diff --git a/denovo/packages/config/data/ui/corporate-records.json b/denovo/packages/config/data/ui/corporate-records.json
 index 12c50c8d..4b6c93b9 100644
