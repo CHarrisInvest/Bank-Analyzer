@@ -214,6 +214,109 @@ index 00000000..8c5bcab8
 +    ]);
 +  }));
 +}
+diff --git a/denovo/apps/web/e2e/focus-kept.spec.ts b/denovo/apps/web/e2e/focus-kept.spec.ts
+new file mode 100644
+index 00000000..bbc10f1b
+--- /dev/null
++++ b/denovo/apps/web/e2e/focus-kept.spec.ts
+@@ -0,0 +1,97 @@
++import { expect, test, type Page } from '@playwright/test';
++import { openBusinesses } from './business-saves';
++import { goTo, PAGES, settled } from './every-screen';
++
++/**
++ * Applying a draft, or discarding it, disables the button that was pressed. The focus stays on the page all the same, on the line that says what is
++ * left to apply, and the next Tab goes on from there (19 §8): on every screen that decides something, by the keyboard alone.
++ */
++const main = (page: Page) => page.getByRole('main'), discard = (page: Page) => main(page).getByRole('button', { name: 'Discard changes' }).first();
++/** The button beside it, which puts the draft in force under a name of the screen's own. */
++const apply = (page: Page) => discard(page).locator('xpath=following-sibling::button[1]');
++
++/** Changes one thing after another with the keyboard, from the control at `from` on, until something waits to be applied. The first of the page's controls is as a rule who decides. Gives the place of the one changed; null where none is open to a change that could be applied. */
++async function change(page: Page, from: number): Promise<number | null> {
++  // A trade is typed and then added to those of the month.
++  if (page.url().endsWith('/treasury/trade') && from === 0) {
++    await main(page).getByRole('textbox', { name: 'Amount' }).fill('0.1');
++    await main(page).getByRole('button', { name: 'Add to orders' }).press('Enter');
++    return 0;
++  }
++  // So is an office.
++  if (page.url().endsWith('/network/planner') && from === 0) {
++    await main(page).getByRole('button', { name: 'Add to this month’s list' }).press('Enter');
++    return 0;
++  }
++  // Terms are changed for the businesses chosen in the list.
++  if (page.url().endsWith('/businesses/active') && from === 0) await main(page).getByRole('button', { name: 'Choose all shown' }).press('Enter');
++  const controls = discard(page).locator('xpath=ancestor::div[2]').locator('input[type="radio"]:checked:enabled, [role="checkbox"]:enabled, input[type="checkbox"]:enabled, [role="slider"], input[inputmode]:enabled, [role="combobox"]:enabled');
++  for (const [at, control] of (await controls.all()).slice(0, 14).entries()) {
++    if (at < from) continue;
++    if (!(await control.isVisible())) continue;
++    const kind = await control.evaluate((el) => (el instanceof HTMLInputElement ? el.type : (el.getAttribute('role') ?? '')));
++    await control.focus();
++    if (kind === 'radio') await page.keyboard.press('ArrowRight');
++    else if (kind === 'checkbox') await page.keyboard.press('Space');
++    else if (kind === 'slider') await page.keyboard.press((await control.getAttribute('aria-valuenow')) === (await control.getAttribute('aria-valuemax')) ? 'ArrowLeft' : 'ArrowRight');
++    else if (kind === 'combobox') {
++      await page.keyboard.press('Enter');
++      // The list takes the focus a moment after it opens.
++      await expect(page.locator('[role="option"]:focus')).toHaveCount(1);
++      await page.keyboard.press((await page.getByRole('option').last().getAttribute('aria-selected')) === 'true' ? 'Home' : 'End');
++      await page.keyboard.press('Enter');
++      await expect(page.getByRole('option')).toHaveCount(0);
++    } else {
++      const is = Number((await control.inputValue()).replaceAll(',', ''));
++      await control.fill(Number.isFinite(is) && is > 0 ? (is * 0.9).toFixed(is < 1 ? 2 : is < 1000 ? 1 : 0) : '1');
++    }
++    // A page may ask the engine what of the change can be had, before it can be applied.
++    if (!(await discard(page).isEnabled())) continue;
++    if (await expect(apply(page)).toBeEnabled({ timeout: 700 }).then(() => true, () => false)) return at;
++    await discard(page).press('Enter');
++  }
++  return null;
++}
++
++const PARTS = 2;
++for (let part = 0; part < PARTS; part++)
++  test(`the focus stays on the page after a draft is applied or discarded, part ${String(part + 1)} of ${String(PARTS)}`, async ({ page }) => {
++    test.setTimeout(170_000);
++    await openBusinesses(page, 'partnered');
++    const decide: string[] = [];
++    for (const path of [...PAGES, 'businesses/line/2', 'businesses/line/5'].filter((_, i) => i % PARTS === part)) {
++      if (path === 'risk/cra') {
++        // What a department head decides there is open once the player has taken compliance by hand.
++        await goTo(page, 'risk/compliance');
++        const manual = main(page).getByRole('radio', { name: 'Manual' }).first();
++        if (!(await manual.isChecked())) { await manual.press('Space'); await apply(page).press('Enter'); await expect(main(page).getByText('No changes to apply.')).toBeFocused(); }
++      }
++      await goTo(page, path);
++      if ((await discard(page).count()) === 0) continue;
++      const left = discard(page).locator('xpath=preceding-sibling::p[1]');
++      expect(await change(page, 0), `${path} has something to change`).not.toBeNull();
++      await discard(page).press('Enter');
++      await expect(left, path).toHaveText('No changes to apply.');
++      await expect.soft(left, `${path}, after discarding`).toBeFocused();
++      // What the engine refuses stays a draft, and the button keeps the focus or a window says why: another control is tried.
++      for (let from = 0, done = false; !done; ) {
++        const at = await change(page, from);
++        if (at === null) throw new Error(`nothing can be applied on ${path}`);
++        await apply(page).press('Enter');
++        done = await expect(left).toHaveText('No changes to apply.', { timeout: 2500 }).then(() => true, () => false);
++        if (done) await expect.soft(left, `${path}, after applying`).toBeFocused();
++        else {
++          if (await page.getByRole('dialog').count()) await page.keyboard.press('Escape');
++          await discard(page).press('Enter');
++          await expect(left, path).toHaveText('No changes to apply.');
++          from = at + 1;
++        }
++      }
++      // The next Tab goes on from there, and does not start again at the top.
++      await page.keyboard.press('Tab');
++      expect.soft(await page.evaluate(() => document.activeElement?.closest('main') !== null), path).toBe(true);
++      await settled(page);
++      decide.push(path);
++    }
++    console.log(part, decide.length, decide.join(' '));
++  });
 diff --git a/denovo/apps/web/src/business-words.ts b/denovo/apps/web/src/business-words.ts
 index 0d1a716d..2be18e46 100644
 --- a/denovo/apps/web/src/business-words.ts
@@ -1673,7 +1776,7 @@ index 83eaecc1..85dfc9ba 100644
    display: grid;
    grid-template-columns: var(--table-columns);
 diff --git a/denovo/packages/ui/src/table/DataTable.tsx b/denovo/packages/ui/src/table/DataTable.tsx
-index 9adb1a55..d0926937 100644
+index 9adb1a55..c5f3c92d 100644
 --- a/denovo/packages/ui/src/table/DataTable.tsx
 +++ b/denovo/packages/ui/src/table/DataTable.tsx
 @@ -7,8 +7,8 @@
@@ -1766,15 +1869,37 @@ index 9adb1a55..d0926937 100644
  
    // A row selected from outside (a default, a choice made elsewhere) is brought into view; one already in view stays put.
    const selectedIndex = selectedId === undefined || selectedId === null ? -1 : modelRows.findIndex((row) => row.id === selectedId);
-@@ -283,6 +309,7 @@ export function DataTable<T>({
-     const cell = document.activeElement;
-     if (!(cell instanceof HTMLElement) || !viewportRef.current?.contains(cell)) return;
-     const { row, column } = cell.dataset;
+@@ -278,14 +304,22 @@ export function DataTable<T>({
+     if (rect.left < pinned) box.scrollLeft += rect.left - pinned;
+     else if (rect.right > right) box.scrollLeft += Math.min(rect.right - right, rect.left - pinned);
+   };
+-  // Rows and columns grow with the text, and so does the page: the cell in use stays in view.
++  // Rows and columns grow with the text, and so does the page: the cell in use stays in view, once what stands over the table has grown too.
+   useEffect(() => {
+-    const cell = document.activeElement;
+-    if (!(cell instanceof HTMLElement) || !viewportRef.current?.contains(cell)) return;
+-    const { row, column } = cell.dataset;
+-    if (Number(row ?? HEADER_ROW) >= 0) virtualizer.scrollToIndex(Number(row));
+-    cell.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+-    if (Number(column ?? 0) > 0) revealColumn(cell);
++    const show = () => {
++      const cell = document.activeElement;
++      if (!(cell instanceof HTMLElement) || !viewportRef.current?.contains(cell)) return;
++      const { row, column } = cell.dataset;
++      if (Number(row ?? HEADER_ROW) >= 0) virtualizer.scrollToIndex(Number(row));
++      cell.scrollIntoView({ block: 'nearest', inline: 'nearest' });
++      if (Number(column ?? 0) > 0) revealColumn(cell);
++    };
++    show();
 +    holding.current = null;
-     if (Number(row ?? HEADER_ROW) >= 0) virtualizer.scrollToIndex(Number(row));
-     cell.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-     if (Number(column ?? 0) > 0) revealColumn(cell);
-@@ -296,7 +323,8 @@ export function DataTable<T>({
++    let frame = requestAnimationFrame(() => {
++      frame = requestAnimationFrame(show);
++    });
++    return () => cancelAnimationFrame(frame);
+   }, [scale, virtualizer]);
+   useEffect(() => {
+     if (!focusWanted.current) return;
+@@ -296,7 +330,8 @@ export function DataTable<T>({
        if (cell) {
          focusWanted.current = false;
          cell.focus({ preventScroll: activeRow >= 0 });
@@ -1784,7 +1909,7 @@ index 9adb1a55..d0926937 100644
          if (activeColumn > 0) revealColumn(cell);
        } else if (tries++ < 5) {
          // The row has been scrolled to but not drawn yet.
-@@ -416,12 +444,13 @@ export function DataTable<T>({
+@@ -416,12 +451,13 @@ export function DataTable<T>({
      );
    }, [columns, hasTotals, modelRows]);
  
@@ -1799,7 +1924,7 @@ index 9adb1a55..d0926937 100644
    } as CSSProperties;
  
    const virtualItems = virtualizer.getVirtualItems();
-@@ -431,7 +460,7 @@ export function DataTable<T>({
+@@ -431,7 +467,7 @@ export function DataTable<T>({
    const sortOrder = (id: string) => view.sort.findIndex((s) => s.id === id);
  
    return (
@@ -1808,7 +1933,7 @@ index 9adb1a55..d0926937 100644
        <span ref={scaleRef} className={styles.scale} aria-hidden="true" />
        {toolbar ? (
          <div className={styles.toolbar}>
-@@ -505,7 +534,7 @@ export function DataTable<T>({
+@@ -505,7 +541,7 @@ export function DataTable<T>({
            </div>
          </div>
        ) : null}
