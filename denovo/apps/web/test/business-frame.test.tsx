@@ -250,7 +250,7 @@ describe('a word for each figure beside it', () => {
 });
 
 describe('a company that winds down and owes, or is over and holds (findings R3-1, R3-18)', () => {
-  const pay: PayIn = { winding: true, later: [], hands: null, tied: false, serves: false, ends: 50, owes: 49_278_950, holds: 0, burns: 0, signed: 0, busy: false, amount: 49_278_950, proposed: 49_278_950, payments: 1, held: null, works: 43, clears: 44, restarts: false };
+  const pay: PayIn = { winding: true, later: [], hands: null, way: null, tied: false, serves: false, ends: 50, owes: 49_278_950, holds: 0, burns: 0, signed: 0, busy: false, amount: 49_278_950, proposed: 49_278_950, payments: 1, held: null, works: 43, clears: 44, restarts: false };
   it('is told what stands, the payment that ends it to the cent, and when nothing is left', () => {
     const text = payTexts(pay, false).join(' ');
     plain(text);
@@ -272,8 +272,24 @@ describe('a company that winds down and owes, or is over and holds (findings R3-
     expect(says({})).toContain('leave by themselves');
     expect(says({ tied: true, clears: null, ends: null, payments: null })).toContain('no month can be told for its end');
     expect(says({ amount: 0, later })).toContain('Pay in nothing this month.');
-    expect(says({ clears: null, payments: null, ends: null, later })).toContain('Even so it is not over within two years: it still serves people then');
-    expect(says({ clears: null, payments: null, ends: null, later, serves: false })).toContain('does not keep up with them');
+    // Where no end was reached, that is said, and never how long it would go on (Stage 35, F1a).
+    const way = { settle: null, hand: null, lacks: null, waits: false, untold: null } as const, none = { ends: null, payments: null, later };
+    for (const serves of [true, false]) expect(says({ ...none, serves, way: { ...way, untold: 'far' } })).toMatch(/No end can be told yet\..*do each month what this page says\.$/);
+    expect(says({ ...none, amount: 0, later: [], way: { ...way, waits: true, untold: 'incident' } })).toMatch(/interrupts its work\. Nothing can be told of its end while that lasts\. Pay in nothing until that has passed\./);
+    expect(says({ ...none, amount: 0, later: [], way: { ...way, waits: true, untold: 'run' } })).toContain('Depositors are leaving the bank.');
+  });
+  it('is told what comes first, and an order that is signed as signed (Stage 35, F1a)', () => {
+    const way = { settle: null, hand: null, lacks: null, waits: false, untold: null } as const;
+    const says = (more: Partial<PayIn>) => { const text = howPaid({ ...pay, serves: true, burns: 500, ...more }, false).join(' '); plain(text); return text; };
+    expect(says({ way: { ...way, settle: 'now' }, hands: 45 })).toMatch(/^First settle the processor’s statement, .* Pay in|^First settle the processor’s statement, .*\$492,789\.50 pays it/);
+    expect(says({ way: { ...way, settle: 'signed' } })).toMatch(/^The order that settles the processor’s statement is signed/);
+    const signed = says({ amount: 0, owes: 0, way: { ...way, hand: 'signed' }, later: [{ month: 46, amount: 5_000_000 }] });
+    expect(signed).toMatch(/^The order that hands those it serves to a successor is signed, .* It will need more: about \$50,000 in/);
+    expect(signed).not.toContain('leave by themselves');
+    expect(says({ amount: 0, owes: 0, way: { ...way, lacks: 'people' }, hands: 45 })).toMatch(/too few people work there.* In .* can be handed to a successor/);
+    // More than is lacking is asked for: both sums are told.
+    expect(says({ amount: 40_000_000, holds: 29_278_950, hands: 45 })).toContain('That is the $200,000 it lacks now, and bills of the months to come.');
+    expect(says({ amount: 40_000_000, holds: 49_278_950, hands: 45 })).toContain('What it holds pays what it owes now: this is for bills of the months to come.');
   });
   it('is not asked again for a payment that waits in it', () => {
     const c = some({ status: 'runoff', entity: { support: { lacks: 49_278_900, holds: 49_278_900 } } }), part = some({ status: 'runoff', entity: { support: { lacks: 49_278_900, holds: 9_278_900 } } });

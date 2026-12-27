@@ -153,7 +153,7 @@ function PayInForm({ business, pay, onSigned }: { readonly business: Business; r
   const amount = amountOf(typed), over = pay.winding && amount !== null && amount > pay.owes;
   return (
     <>
-      <PayTexts pay={pay} stopped={business.status === 'suspended'} />
+      {pay.winding ? null : <PayTexts pay={pay} stopped={business.status === 'suspended'} />}
       <NumberField label="Capital paid in" prefix="$" value={typed} onChange={setTyped} error={over ? filled(words.payIn.tooMuch, pay) : typed !== '' && amount === null ? 'Enter an amount of $1 or more.' : undefined} />
       <SignOrder order={amount === null || over ? null : { entityOrders: [{ action: 'capitalize', id: business.id, amount }] }} sign={words.payIn.sign} onSigned={onSigned} />
     </>
@@ -239,9 +239,9 @@ export function BusinessOrders({ view, business, pay }: { readonly view: Busines
       <div className={done === null ? undefined : styles.signedNote}>{line}</div>
       {offered.length > 0 || pay !== null ? (
         <ul className={styles.acts}>
-          {pay && !payable ? (
+          {pay && (!payable || pay.winding) ? (
             <li className={styles.actBody}>
-              <p>{words.payIn.name}</p>
+              <p>{pay.winding ? words.payIn.way : words.payIn.name}</p>
               <PayTexts pay={pay} stopped={business.status === 'suspended'} />
             </li>
           ) : null}

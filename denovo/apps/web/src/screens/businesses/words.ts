@@ -232,12 +232,14 @@ export function waitsOf(view: Pick<BusinessesView, 'profiles'>, c: Business, now
   // Nothing starts one again whose agreement has run out and cannot be renewed.
   if (isSpent(c) && !c.pending) list.push({ what: 'It is to be closed: nothing new can be signed under its agreement, started again or not', month: null });
   else if (c.status === 'suspended' && !c.pending) list.push({ what: standing.restart?.stands.some((stand) => stand.what === 'expired' && stand.agreement === null && !stand.signed) ? 'It is to be wound down: nothing starts it again' : 'It is to be restarted, or wound down', month: null });
-  // What its page asks to be paid in, and no more than that: a payment that waits in it for the month is not asked for again.
+  // What its page has its owner do, and no more than that: a payment that waits in it for the month is not asked for again.
   if (c.status === 'runoff') {
-    const asked = pay?.winding ? pay.amount : (c.entity?.support?.lacks ?? 0) > 0 ? lacking(c) : 0, more = pay?.winding ? pay.later : [];
-    if (asked > 0) list.push({ what: `Its owner is to pay in ${asked === owedBy(c) ? `the ${dollars(asked)} it owes` : `${dollars(asked)}`}: it cannot finish winding down before`, month: null });
-    for (const { month, amount } of more.slice(0, 2)) list.push({ what: `Its owner is to pay in about ${dollars(amount)}${asked > 0 || month !== more[0]?.month ? ' more' : ''}`, month });
-    if (pay?.hands !== null && pay?.hands !== undefined) list.push({ what: 'Those it still serves can be handed to a successor', month: pay.hands });
+    const way = pay?.way, asked = pay?.winding ? pay.amount : (c.entity?.support?.lacks ?? 0) > 0 ? lacking(c) : 0, later = pay?.winding ? pay.later : [], due = pay?.winding ? now : null, more = asked - lacking(c);
+    if (way?.settle) list.push({ what: way.settle === 'signed' ? 'The processor’s statement is settled as this month is played' : 'The processor’s statement is to be settled', month: way.settle === 'later' ? null : now });
+    if (way?.hand === 'signed') list.push({ what: 'Those it still serves are handed to a successor as this month is played', month: now });
+    if (asked > 0) list.push({ what: `Its owner is to pay in ${asked === owedBy(c) ? `the ${dollars(asked)} it owes` : `${dollars(asked)}`}: it cannot finish winding down before${!pay?.winding || more <= 0 || lacking(c) >= owedBy(c) ? '' : lacking(c) > 0 ? `. It lacks ${dollars(lacking(c))} of that now, and the rest is for bills to come` : '. What it holds pays what it owes now: this is for bills to come'}`, month: due });
+    for (const { month, amount } of later.slice(0, 2)) list.push({ what: `Its owner is to pay in about ${dollars(amount)}${asked > 0 || month !== later[0]?.month ? ' more' : ''}`, month });
+    if (pay?.hands !== null && pay?.hands !== undefined) list.push({ what: pay.hands <= now ? 'Those it still serves are to be handed to a successor' : 'Those it still serves can be handed to a successor', month: pay.hands });
   }
   if (isPurchase(c) && (c.status === 'expired' || c.status === 'marketplace') && !c.pending) list.push({ what: words.purchase.waits, month: null });
   else if (c.status === 'expired' && !c.pending) list.push({ what: 'Its approval is to be renewed, or the proposal withdrawn', month: null });

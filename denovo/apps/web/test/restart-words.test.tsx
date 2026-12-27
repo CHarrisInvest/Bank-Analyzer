@@ -56,7 +56,7 @@ describe('each thing that stands against starting a business again', () => {
   });
 });
 
-const lack = (more: Partial<PayIn> = {}): PayIn => ({ owes: 1_658_000, holds: 0, burns: 1_432_000, signed: 0, busy: false, amount: 4_522_000, proposed: 4_600_000, payments: 1, held: null, works: 41, clears: 42, restarts: true, winding: false, ends: null, later: [], tied: false, serves: false, hands: null, ...more });
+const lack = (more: Partial<PayIn> = {}): PayIn => ({ owes: 1_658_000, holds: 0, burns: 1_432_000, signed: 0, busy: false, amount: 4_522_000, proposed: 4_600_000, payments: 1, held: null, works: 41, clears: 42, restarts: true, winding: false, ends: null, later: [], tied: false, serves: false, hands: null, way: null, ...more });
 describe('what a company short of money is told beside the order to pay it in', () => {
   const says = (more: Partial<PayIn>, stopped = true) => {
     const text = payTexts(lack(more), stopped).join(' ');

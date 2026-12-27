@@ -263,6 +263,11 @@ function arrived(d: Desk, month: number) {
   for (const h of d.hires) if (h.due <= month) for (const k of ['producers', 'support', 'managers'] as const) team[k] += h.team[k];
   return team;
 }
+/** Whether a desk has the people the month will ask for before it hands anybody on (`plan`'s `staffing`), as they stand with those who start in it: for a view of a closing. */
+export function crewed(c: Catalog, d: Desk, b: BusinessCase, month: number): boolean {
+  const t = c.config.service.pools[d.pool], { route } = b.terms, team = arrived(d, month), least = Math.max(t.minimum, 'producers' in route ? route.producers : 0);
+  return isOutsourced(b, d) || (team.producers >= least && team.support >= least * t.supportRatio && team.managers >= least * t.managerRatio);
+}
 export function shift(d: Desk, wanted: Team, month: number, staffLag: number, producerLag: number, freeze: boolean) {
   const cuts = emptyTeam();
   const pending = emptyTeam();

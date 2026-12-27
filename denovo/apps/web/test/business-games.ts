@@ -191,6 +191,22 @@ export const BUSINESS_GAMES = {
     b.play(s);
     return { engine: b.engine, game: s };
   },
+  /**
+   * A holding company that has put all it had into its settlement company, a payment a month as large as the board lets go, and has had no
+   * cash for its own bills since: they are past their date and its supervisor restricts it for them.
+   */
+  ownerOwes: (assets) => {
+    const b = companyBench(bankConfig, true, assets), s = b.opening(), id = need(b.authorize(s, lineOf('settlement'))[0]);
+    b.form(s, id);
+    b.open(s, id);
+    for (let month = 0; !s.organization.parent?.review?.restricted; month++) {
+      if (month > 40) throw new Error('its supervisor never restricted it');
+      const most = b.engine.groupMoney(s).companies.find((one) => one.id === id)?.orders.capitalize?.most ?? 0;
+      if (most > 0) b.sign(s, b.batch(s, [id, 'capitalize', most]));
+      b.play(s);
+    }
+    return { engine: b.engine, game: s };
+  },
   /** A bank that has closed its treasury management for good, with nothing of that desk left, and was then refused a trust department by its regulator. */
   refused: (assets) => {
     const b = companyBench(bankConfig, true, assets);

@@ -2,7 +2,7 @@ import { bankConfig } from '@denovo/config';
 import type { Engine, GameState, PayIn } from '@denovo/sim';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { companyBench, lineOf } from '../../../packages/sim/bin/company-lines';
-import { handOn, serves } from '../../../packages/sim/src/businesses/hand-on';
+import { handOn, serves, settleOf } from '../../../packages/sim/src/businesses/hand-on';
 import { owedBefore } from '../../../packages/sim/src/businesses/companies';
 import { payTexts } from '../src/screens/businesses/restart-words';
 import { answersOf, waitsOf, type Business, type BusinessesView } from '../src/screens/businesses/words';
@@ -98,5 +98,83 @@ describe('a company that closes in debt while it still serves clients', () => {
     b.sign(s, b.batch(s, [id, 'capitalize', told.proposed]));
     for (let k = 0; k < 12; k++) b.play(s);
     expect(page(s, id, null).c.standing.finished).toBe(false);
+  }, 60_000);
+});
+
+/** One month as the page has it: what stands first is settled, those it serves are handed on, and the sum it asks for is paid in. `late`: months the player lets go by before the handing over is signed. */
+function doAsTold(s: GameState, id: number, late = { months: 0 }) {
+  const pay = engine.payIn(s, id), text = pay ? payTexts(pay, false).join(' ') : '', { way, amount = 0 } = pay ?? {}, c = need(s.businesses.cases.find((one) => one.id === id));
+  // The order that comes first is always one the page has, said in the month it is open, and never said to be done in another.
+  expect(text.includes('First settle the processor’s statement')).toBe(way?.settle === 'now');
+  expect(text.includes('to a successor this month, by the order for that')).toBe(way?.hand === 'now');
+  expect(/within two years|Even so/.test(text)).toBe(false);
+  // One page, one sum: where more is asked for than is lacking, or something is although nothing is, both panels say what it is for.
+  if (pay && amount > 0 && pay.holds > 0) {
+    const short = pay.owes - pay.holds, { funded, waits } = page(s, id, pay);
+    expect(/bills of the months to come/.test(text)).toBe(amount > short);
+    expect(/for bills to come/.test(waits)).toBe(amount > short);
+    expect(funded?.why.includes('holds enough to pay it')).toBe(short <= 0);
+  }
+  if (way?.settle === 'now') b.sign(s, need(settleOf(s, c)));
+  let handed = false;
+  if (way?.hand === 'now' && late.months-- <= 0) { b.sign(s, need(handOn(b.c, s, c)).order); handed = true; }
+  if (amount > 0) b.sign(s, b.batch(s, [id, 'capitalize', amount]));
+  if (handed) expect(payTexts(need(engine.payIn(s, id)), false).join(' ')).toMatch(/^(?!.*leave by themselves).*The order that hands those it serves to a successor is signed/);
+  b.play(s);
+  return { pay, text, handed };
+}
+const over = (s: GameState, id: number) => page(s, id, null).c.standing.finished;
+describe('a closing followed by its page alone, month by month (Stage 35, F1a)', () => {
+  it.each([['merchantSub', 0], ['brokerDealer', 0], ['ria', 2], ['agency', 0]] as const)('ends in the month told in every month of it, and is told again to hand on those it serves until that is signed: %s', (line, late) => {
+    const { s, id } = closed(line, late), left = { months: 0 }, ends = new Set<number>();
+    for (let k = 0; !over(s, id); k++) {
+      expect(k).toBeLessThan(20);
+      const { pay } = doAsTold(s, id, left);
+      if (pay?.ends) ends.add(pay.ends);
+    }
+    expect([...ends], line).toEqual([s.meta.monthIndex]);
+    const slow = closed(line, late), wait = { months: 1 };
+    let said = 0, signed = 0;
+    for (let k = 0; !over(slow.s, slow.id); k++) {
+      expect(k).toBeLessThan(24);
+      const { pay, handed } = doAsTold(slow.s, slow.id, wait);
+      if (pay?.way?.hand === 'now') said++;
+      if (handed) signed++;
+    }
+    expect([said, signed]).toEqual([2, 1]);
+  }, 120_000);
+
+  it('names the statement that has to be settled first, and ends once it is, which it does not without', () => {
+    const start = () => {
+      const { s, id } = closed('merchantSub'), last = need(s.entityBooks?.services?.desks.find((d) => d.id === id)?.history.at(-1)?.merchant);
+      last.carry.held = true;
+      return { s, id };
+    };
+    const { s, id } = start(), first = doAsTold(s, id);
+    expect(first.pay?.way?.settle).toBe('now');
+    const told = need(first.pay?.ends);
+    while (!over(s, id)) { expect(s.meta.monthIndex).toBeLessThan(told); doAsTold(s, id); }
+    expect(s.meta.monthIndex).toBe(told);
+    const left = start();
+    for (let k = 0; k < 12; k++) {
+      const pay = engine.payIn(left.s, left.id);
+      expect(pay?.way?.settle).toBe('now');
+      if (pay && pay.amount > 0) b.sign(left.s, b.batch(left.s, [left.id, 'capitalize', pay.amount]));
+      b.play(left.s);
+    }
+    expect(over(left.s, left.id)).toBe(false);
+  }, 60_000);
+
+  it('tells nothing of its end in a month with an incident, and does again once that has passed', () => {
+    const { s, id } = closed('ria');
+    while (engine.payIn(s, id)?.way?.hand !== 'now') { expect(over(s, id)).toBe(false); doAsTold(s, id); }
+    s.incidents.tail = 1;
+    const pay = need(engine.payIn(s, id)), text = payTexts(pay, false).join(' ');
+    expect(pay).toMatchObject({ ends: null, hands: null, later: [], way: { hand: null, untold: 'incident' } });
+    expect(text).toMatch(/interrupts its work\. Nothing can be told of its end while that lasts\./);
+    expect(engine.submitDecisions({ ...s }, need(handOn(b.c, s, need(s.businesses.cases.find((one) => one.id === id)))).order).ok).toBe(false);
+    b.play(s);
+    expect(engine.payIn(s, id)?.way).toMatchObject({ hand: 'now', untold: null });
+    for (let k = 0; !over(s, id); k++) { expect(k).toBeLessThan(6); doAsTold(s, id); }
   }, 60_000);
 });

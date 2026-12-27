@@ -1,0 +1,118 @@
+{
+  "schemaVersion": 1,
+  "source": "The words of Corporate > Structure for the group's companies and its money (13 §2; 12 §§1, 3; STATUS items 119, 121, 127 and 135; Stage 35, F1b). What there is, what the game takes and why not are the engine's; no save digests this file.",
+  "group": {
+    "title": "The companies of the group",
+    "says": "Each keeps books of its own. What it earns is its owner’s, and its money goes home only by an order.",
+    "bank": "The bank",
+    "parent": "The holding company",
+    "holders": "The shareholders",
+    "none": "The group has no company beside these. One is formed from the catalog of businesses.",
+    "owes": {
+      "bills": "{amount} of bills",
+      "tax": "{amount} of tax",
+      "lent": "{amount} to the bank, lent for a month",
+      "nothing": "Nothing"
+    },
+    "bankOwes": "See its balance sheet",
+    "unformed": "Not formed yet",
+    "early": "No month closed yet"
+  },
+  "standing": {
+    "title": "What holds the group’s money back",
+    "says": "Nothing moves between the holding company, the bank and their companies while this lasts:",
+    "waits": "{company}: {amount} waits there. {why}",
+    "lost": "The group has lost its standing as a financial holding company, since {month}. {lines} may take on nothing new until every one of these is put right: {reasons}.",
+    "due": "Its supervisor gives it until {month} to restore capital and management.",
+    "noLines": "Its companies that need that standing",
+    "reasons": {
+      "capital": "the bank is under well capitalized",
+      "management": "examiners rate the bank or its management under satisfactory",
+      "cra": "its rating under the Community Reinvestment Act is under satisfactory, or it has none",
+      "restricted": "an enforcement action bars new activities",
+      "parentCapital": "the group is under well capitalized",
+      "parentRestricted": "its supervisor restricts the holding company"
+    }
+  },
+  "owed": {
+    "title": "What the holding company owes past its date",
+    "clear": "The holding company owes nothing past its date. Its bills come to about {monthly} a month, and it pays them out of its own cash of {cash}.",
+    "bills": "{amount} of bills have found no cash since {month}. The coming month adds about {monthly}.",
+    "missed": "A payment of {amount} on its {kind} was missed in {month}.",
+    "kinds": {
+      "term": "bank loan",
+      "line": "credit line",
+      "senior": "senior notes",
+      "sub": "subordinated notes",
+      "perpetual": "perpetual notes",
+      "preferred": "preferred stock"
+    },
+    "over": "They are past their date.",
+    "bars": "Its supervisor restricts it for that, and its companies may take on nothing new.",
+    "soon": "If they stay unpaid its supervisor restricts it, and its companies may then take on nothing new.",
+    "how": "They are paid by themselves, the oldest first, as soon as the holding company has the cash: so what pays them is an order that brings it cash. {needs} would pay what it owes and a year of its bills.",
+    "clears": "Following this order alone, it owes nothing past its date and is free again from {month}.",
+    "unclear": "Following this order alone, it is not free again within the {count} months followed here.",
+    "ways": {
+      "company": {
+        "name": "{company} sends money home",
+        "sign": "Order it sent home"
+      },
+      "dividend": {
+        "name": "The bank pays it a dividend",
+        "shut": "The bank may pay it nothing now: what it has earned, its capital and its examiners set the limit, which stands under Dividends."
+      },
+      "stock": {
+        "name": "It sells new shares to a few investors",
+        "shut": "No price for its shares is to be had now.",
+        "says": "{shares} shares at {price} each, less fees: {amount} before them."
+      }
+    },
+    "choose": "How it is to get the cash",
+    "none": "No order open now would bring it cash. It can close a company and wait for what is left to come home."
+  },
+  "money": {
+    "title": "Money for the businesses",
+    "says": "The orders for one month go together: choose for as many businesses as you like, and sign them in one. The board votes on each, and if one falls as the month is played they all fall.",
+    "aside": "Nothing is set aside when you sign. The money goes as the month is played, if it is still there then.",
+    "spare": "To spare now: the bank {bank}, over its bills and the liquid assets its board keeps.",
+    "parentSpare": "The holding company {parent}, over its own bills of the month.",
+    "signed": "The orders for the group’s money are signed for this month. To add one, withdraw them and sign all of them together again.",
+    "none": "No business of the group can be given money, or give any, now.",
+    "acts": {
+      "none": "Nothing",
+      "capitalize": "Pay capital in",
+      "form": "Form it on its first capital",
+      "commit": "Pay to set it up",
+      "advance": "Lend it money for a month",
+      "distribute": "Send money home"
+    },
+    "column": {
+      "business": "Business",
+      "now": "What is open now",
+      "order": "Order",
+      "amount": "Amount"
+    },
+    "room": {
+      "capitalize": "{owner} may pay in up to {most} at once.",
+      "form": "{owner} may form it on up to {most} at once.",
+      "commit": "{amount} sets it up, exactly as signed.",
+      "advance": "The bank may lend it up to {most}, which it pays back the month after with a month’s interest.",
+      "distribute": "Up to {most} may go home."
+    },
+    "shut": {
+      "capitalize": "No capital can go in now.",
+      "form": "It cannot be formed now.",
+      "commit": "It cannot be set up now.",
+      "advance": "The bank can lend it nothing now.",
+      "distribute": "Nothing can go home now."
+    },
+    "more": "More than the board lets go at once takes several orders, one a month: at most {share} of what the owner is worth in one, and less while the board’s confidence in you is low.",
+    "wrong": "Enter an amount over $0 and up to {most}.",
+    "least": "Enter {least} or more.",
+    "over": "Together these take {sum} from {owner}, which has {spare} to spare.",
+    "sign": "Sign the orders",
+    "label": "{business}: order",
+    "sum": "{business}: amount"
+  }
+}

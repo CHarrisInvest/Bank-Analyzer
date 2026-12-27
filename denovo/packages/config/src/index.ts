@@ -98,6 +98,8 @@ export { addOnsUi, addOnsUiFrom, addOnsUiSchema, type AddOnsUi } from './add-ons
 export { partnershipsUi, partnershipsUiFrom, partnershipsUiSchema, type PartnershipsUi } from './partnerships-ui';
 export { riskLinesUi, riskLinesUiFrom, riskLinesUiSchema, type RiskLinesUi } from './risk-lines-ui';
 export { linesBeyondUi, linesBeyondUiFrom, linesBeyondUiSchema, type LinesBeyondUi } from './lines-beyond-ui';
+export { groupMoneyUi, groupMoneyUiSchema, type GroupMoneyUi } from './group-money-ui';
+export { corporateRecordsUi, corporateRecordsUiSchema, type CorporateRecordsUi } from './corporate-records-ui';
 export { performanceUi, performanceUiSchema, type PerformanceUi } from './performance-ui';
 export { CAPITAL_LINES, CREDIT_LINES, FLOW_LINES, PARENT_LINES, REPORT_AMOUNTS, REPORT_PAGES, REPORT_RATIOS, reportsUi, reportsUiFrom, reportsUiSchema, RETURN_LINES, TAX_ASSETS, type ReportsUi } from './reports-ui';
 export { homeUi, homeUiSchema, type HomeUi } from './home-ui';
