@@ -1,3 +1,67 @@
+diff --git a/denovo/apps/web/e2e/home-delegation.spec.ts b/denovo/apps/web/e2e/home-delegation.spec.ts
+index edc5951b..3671a330 100644
+--- a/denovo/apps/web/e2e/home-delegation.spec.ts
++++ b/denovo/apps/web/e2e/home-delegation.spec.ts
+@@ -1,12 +1,14 @@
+-import { homeUi } from '@denovo/config';
++import { businessOrdersUi, homeUi } from '@denovo/config';
+ import { expect, test, type Page } from '@playwright/test';
++import { marketAssets } from '../test/business-games';
++import { ownerGame } from '../test/owner-game';
+ import { openBusinesses } from './business-saves';
+-import { playMonth, rail, walkPage } from './support';
++import { openSave, playMonth, prepare, rail, walkPage } from './support';
+ 
+ /** Home and Delegation by the screen alone (Stage 35, G2): what waits for the player, the businesses' results and dates, news told apart by what it asks, and each business's own mode under Staffing. */
+ const plain = async (page: Page) => expect(await page.getByRole('main').innerText()).not.toMatch(/[·→_{}]|#\d|undefined|NaN|\bcents\b/);
+ const region = (page: Page, name: string | RegExp) => page.getByRole('region', { name, ...(typeof name === 'string' ? { exact: true } : {}) }).first();
+-const { delegation, waits, businesses, alerts } = homeUi;
++const { delegation, waits, businesses, alerts, board } = homeUi;
+ 
+ test('shows on Home what waits for the player, leads to it, and lets it go once it is done', async ({ page }) => {
+   test.setTimeout(120_000);
+@@ -91,4 +93,28 @@ test('names money left in a company that is over until it is sent home, and says
+   await expect(region(page, /^Done for you in /)).toContainText(agreed);
+   await expect(page.getByRole('main')).not.toContainText('a new line of business');
+   await plain(page);
++  // The board's own record says it by the same words, with the sum.
++  await page.evaluate(() => { location.hash = '#/play/corporate/board'; });
++  const row = region(page, 'Consent and shareholder votes').getByRole('row').filter({ hasText: /Sending \$[\d,.]+ home from Settlement company/ });
++  await expect(row).toContainText(board.outcomes.agreed);
++  await row.click();
++  await expect(region(page, 'Consent and shareholder votes')).toContainText(/The board agreed to sending \$[\d,.]+ home from Settlement company\./);
++  await expect(region(page, 'Consent and shareholder votes')).not.toContainText(/Withdrawn|Within mandate/);
++});
++
++test('says on Home, on its page and in the order alike what does it where an owner has not the money for a company’s bills', async ({ page }) => {
++  test.setTimeout(150_000);
++  const { engine, game, id } = ownerGame(await marketAssets(true)), of = (where: string) => waits.owner.replace('{by}', where), { payIn } = businessOrdersUi;
++  await prepare(page, { markets: true, clients: true });
++  await openSave(page, Buffer.from(engine.save(game, '2026-12-16T00:00:00.000Z')));
++  await rail(page, 'Home').click();
++  const item = region(page, waits.title).getByRole('listitem').filter({ hasText: of(waits.by.page) });
++  await expect(item).toHaveCount(1);
++  await item.getByRole('link').press('Enter');
++  await expect(page).toHaveURL(new RegExp(`businesses/line/${String(id)}$`));
++  await expect(region(page, 'What waits')).toContainText(of(waits.by.here));
++  await page.getByRole('button', { name: payIn.name, exact: true }).press('Enter');
++  for (const says of [payIn.ways.parent, payIn.ways.closing]) await expect(page.getByRole('main')).toContainText(says);
++  await expect(page.getByRole('main')).not.toContainText('Its owner can pay in what it lacks');
++  await plain(page);
+ });
+diff --git a/denovo/apps/web/e2e/journeys.spec.ts b/denovo/apps/web/e2e/journeys.spec.ts
+index ed96341b..37d3a02b 100644
+--- a/denovo/apps/web/e2e/journeys.spec.ts
++++ b/denovo/apps/web/e2e/journeys.spec.ts
+@@ -27,6 +27,8 @@ async function play(page: Page, times = 1) {
+ /** Leaves the page of a business and comes back: a screen keeps what it said until the engine has answered for the new month, so what is read right after a month may be the month before's. */
+ async function drawnAnew(page: Page) {
+   const at = await page.evaluate(() => location.hash);
++  // The page stands whole as the month left it, before it is left.
++  await expect(stands(page)).toBeVisible();
+   await go(page, 'settings');
+   await expect(stands(page)).toHaveCount(0);
+   await page.evaluate((to) => { location.hash = to; }, at);
 diff --git a/denovo/apps/web/src/business-words.ts b/denovo/apps/web/src/business-words.ts
 index 5ccd5917..23065109 100644
 --- a/denovo/apps/web/src/business-words.ts
@@ -299,7 +363,7 @@ index 7ab6245d..ecff8b85 100644
        return { recap: result, snapshot: changed() };
      },
 diff --git a/denovo/apps/web/src/home-words.ts b/denovo/apps/web/src/home-words.ts
-index 816e8542..bf86abc7 100644
+index 816e8542..c5755bb8 100644
 --- a/denovo/apps/web/src/home-words.ts
 +++ b/denovo/apps/web/src/home-words.ts
 @@ -4,7 +4,7 @@
@@ -378,9 +442,9 @@ index 816e8542..bf86abc7 100644
 +  return withdrawn ? says : [says, known ? known.says : ended(capital(plain(reason)))].filter(Boolean).join(' ');
 +}
 +/** One minute of the board's own record: what was put to it, what came of it in a few words, and Home's sentence of it. */
-+export function minuteRow({ proposal: { kind }, decision, reason, accepted, withdrawn, about }: Omit<Minute, 'kind' | 'about'> & { readonly proposal: Pick<Minute, 'kind'>; readonly about: Decision['about'] }): { readonly asked: string; readonly outcome: string; readonly says: string } {
++export function minuteRow({ proposal: { kind }, decision, reason, accepted, withdrawn, effective, about }: Omit<Minute, 'kind' | 'about'> & { readonly effective: number | null; readonly proposal: Pick<Minute, 'kind'>; readonly about: Decision['about'] }): { readonly asked: string; readonly outcome: string; readonly says: string; /** What still holds of a consent that stands and is not carried out. */ readonly again: string | null } {
 +  const minute = { kind, decision, reason, accepted, withdrawn, about: about ? [about] : [] };
-+  return { asked: capital(proposedText(minute)), outcome: words.board.outcomes[outcomeOf(minute)], says: minuteText(minute) };
++  return { asked: capital(proposedText(minute)), outcome: words.board.outcomes[outcomeOf(minute)], says: minuteText(minute), again: accepted && !withdrawn && effective === null ? words.board.again : null };
  }
  /** The month's minutes, each kind of proposal answered alike told once, with all the businesses it was for: the orders for the group's money are signed together. */
  export function minutesOf(decisions: readonly Decision[]): (Minute & Pick<Decision, 'month'>)[] {
@@ -530,7 +594,7 @@ index f4e81164..287d47ca 100644
    if (isPurchase(c) && (c.status === 'expired' || c.status === 'marketplace') && !c.pending) list.push({ what: words.purchase.waits, month: null });
    else if (c.status === 'expired' && !c.pending) list.push({ what: 'Its approval is to be renewed, or the proposal withdrawn', month: null });
 diff --git a/denovo/apps/web/src/screens/corporate/Workspace.tsx b/denovo/apps/web/src/screens/corporate/Workspace.tsx
-index 94357797..2fe0a4b5 100644
+index 94357797..9346a4d1 100644
 --- a/denovo/apps/web/src/screens/corporate/Workspace.tsx
 +++ b/denovo/apps/web/src/screens/corporate/Workspace.tsx
 @@ -27,6 +27,7 @@ import { CapitalActions, Stock, Analysts } from './Equity';
@@ -564,7 +628,7 @@ index 94357797..2fe0a4b5 100644
                    <>
                      <p>
 -                      {m.reason}. {counterText(m.counter) ?? m.condition}
-+                      {minuteRow(m).says} {counterText(m.counter) ?? m.condition}
++                      {[minuteRow(m).says, m.counter === null ? null : `${counterText(m.counter) ?? ''}.`, minuteRow(m).again].filter(Boolean).join(' ')}
                      </p>
                      <Records title="What the board weighed, and the votes" tables={() => ballotTables(m)} />
                    </>
@@ -932,10 +996,10 @@ index e642d6d5..f4ffa8cc 100644
    return BROKEN.test(rest) ? 'a broken sentence' : null;
  }
 diff --git a/denovo/apps/web/test/owner-asks.test.tsx b/denovo/apps/web/test/owner-asks.test.tsx
-index a78ef55c..9b10bb36 100644
+index a78ef55c..5e7890cc 100644
 --- a/denovo/apps/web/test/owner-asks.test.tsx
 +++ b/denovo/apps/web/test/owner-asks.test.tsx
-@@ -1,12 +1,15 @@
+@@ -1,21 +1,27 @@
 -import { bankConfig, homeUi } from '@denovo/config';
 +import { bankConfig, businessOrdersUi, homeUi } from '@denovo/config';
  import type { GameState } from '@denovo/sim';
@@ -953,8 +1017,10 @@ index a78ef55c..9b10bb36 100644
 +import { askedText, verdictOf, waitsOf, type BusinessesView } from '../src/screens/businesses/words';
  import { WaitsForYou } from '../src/screens/Home';
  import { BUSINESS_GAMES, marketAssets, WITH_CLIENTS, type BusinessGame } from './business-games';
++import { ownerGame } from './owner-game';
  
-@@ -15,7 +18,9 @@ const need = <T,>(value: T | null | undefined): T => { if (value === null || val
+ /** What only the owner of a company can do with its money, and Home tells once: bills of one at work that it cannot pay, and what is left in one that is over (Stage 35, correction 1 of parts F to H). */
+ const need = <T,>(value: T | null | undefined): T => { if (value === null || value === undefined) throw new Error('missing'); return value; };
  const textOf = (html: string) => html.replace(/<[^>]*>/g, ' ').replaceAll('&#x27;', '’').replace(/\s+/g, ' ');
  let b: ReturnType<typeof companyBench>, dry: { readonly bytes: Uint8Array; readonly id: number; readonly other: number };
  const viewOf = (s: GameState, engine = b.engine) => engine.businesses(s) as unknown as BusinessesView;
@@ -965,7 +1031,7 @@ index a78ef55c..9b10bb36 100644
  const month = (s: GameState) => { b.engine.advance(s, { target: { months: 1 }, stopOn: [] }); };
  beforeAll(async () => {
    b = companyBench(bankConfig, true, await marketAssets(true));
-@@ -52,7 +57,7 @@ describe('bills of a company at work past their date', () => {
+@@ -52,7 +58,7 @@ describe('bills of a company at work past their date', () => {
      for (let k = 0; k < 2; k++) { month(s); expect(asked(s, id)).toEqual([]); }
    });
    it('stop a run of months once, in the month they come', () => {
@@ -974,7 +1040,7 @@ index a78ef55c..9b10bb36 100644
      b.sign(s, b.batch(s, [id, 'capitalize', need(b.engine.payIn(s, id)).proposed]));
      const came = Array.from({ length: 10 }, () => b.engine.advance(s, { target: { months: 1 }, stopOn: ['businessAnswer'] }, keys).turns.some((turn) => turn.answers?.includes(`${String(id)} pay`)));
      // Paid, it falls short again months later, and goes on so: that is told once.
-@@ -68,17 +73,157 @@ describe('bills of a company at work past their date', () => {
+@@ -68,17 +74,146 @@ describe('bills of a company at work past their date', () => {
      expect(answerKey(now)).toBe(answerKey(before));
      expect(payTexts(need(b.engine.payIn(s, id)), false).join(' ')).toContain('What it lacks can be paid in next month.');
    });
@@ -1015,21 +1081,10 @@ index a78ef55c..9b10bb36 100644
 +}
 +describe('bills an owner has not the money for', () => {
 +  let poor: Uint8Array, id = 0, other = 0;
-+  /** By orders alone: the holding company puts all it has but a little into its settlement company, and its adviser runs dry. */
-+  beforeAll(() => {
-+    const s = b.opening();
-+    [id = 0, other = 0] = b.authorize(s, lineOf('ria'), lineOf('settlement'));
-+    b.form(s, id, 60_000_000);
-+    b.form(s, other);
-+    b.open(s, id);
-+    b.open(s, other);
-+    for (let k = 0; asked(s, id).length === 0; k++) {
-+      if (k > 30) throw new Error('it never ran dry');
-+      const n = Math.min(b.engine.groupMoney(s).companies.find((one) => one.id === other)?.orders.capitalize?.most ?? 0, Math.floor((need(s.organization.parent?.review).capacity - 7_500_000) / 100) * 100);
-+      if (n > 0) b.sign(s, b.batch(s, [other, 'capitalize', n]));
-+      month(s);
-+    }
-+    poor = b.engine.save(s);
++  beforeAll(async () => {
++    const made = ownerGame(await marketAssets(true));
++    ({ id, other } = made);
++    poor = made.engine.save(made.game);
 +  }, 110_000);
 +  const open = () => b.engine.load(poor);
 +  /** New shares of the holding company to a few investors, for so many cents. */
@@ -1137,7 +1192,7 @@ index a78ef55c..9b10bb36 100644
  
  describe('money left in a company that is over', () => {
    it('waits on Home until it is ordered home, though no other business is left, and its page has the order', async () => {
-@@ -105,7 +250,9 @@ describe('money left in a company that is over', () => {
+@@ -105,7 +240,9 @@ describe('money left in a company that is over', () => {
  it.each(['group', 'behind', 'owing', 'ownerOwes', 'suspended', 'windingDown', 'dealerCompany', 'smallDealer'] as const satisfies readonly BusinessGame[])('asks for nothing the game would not take: %s', async (name) => {
    const { engine, game: s } = BUSINESS_GAMES[name](await marketAssets(WITH_CLIENTS.has(name)));
    for (let k = 0; k < 8; k++) {
@@ -1148,6 +1203,34 @@ index a78ef55c..9b10bb36 100644
        const copy = engine.load(engine.save(s)), most = money === 'send' ? need(viewOf(copy, engine).cases.find((one) => one.id === id)?.entity).distributionCeiling : need(engine.payIn(copy, id)).amount;
        expect([name, id, engine.submitDecisions(copy, { entityOrders: [{ id, month: copy.meta.monthIndex, action: money === 'send' ? 'distribute' : 'capitalize', amount: most }] }).ok]).toEqual([name, id, true]);
      }
+diff --git a/denovo/apps/web/test/owner-game.ts b/denovo/apps/web/test/owner-game.ts
+new file mode 100644
+index 00000000..f7e2c561
+--- /dev/null
++++ b/denovo/apps/web/test/owner-game.ts
+@@ -0,0 +1,22 @@
++import { bankConfig } from '@denovo/config';
++import type { EngineAssets, GameState } from '@denovo/sim';
++import { companyBench, lineOf, need } from '../../../packages/sim/bin/company-lines';
++import type { Played } from './business-games';
++
++/** What the holding company keeps for its own bills of the months until its adviser runs dry, cents: a little is left over then, and it is less than the adviser lacks. */
++const KEEPS = 7_500_000;
++/** By orders alone: a holding company that has put all it has but a little into its settlement company, as its adviser, formed on little, runs dry (Stage 35, correction 2 of parts F to H). */
++export function ownerGame(assets: EngineAssets): Played & { /** The adviser. */ readonly id: number; /** The settlement company. */ readonly other: number } {
++  const b = companyBench(bankConfig, true, assets), { engine } = b, s = b.opening(), [id = 0, other = 0] = b.authorize(s, lineOf('ria'), lineOf('settlement'));
++  b.form(s, id, 60_000_000);
++  b.form(s, other);
++  b.open(s, id);
++  b.open(s, other);
++  for (let month = 0; engine.businesses(s).cases.find((one) => one.id === id)?.entity?.asked?.what !== 'pay'; month++) {
++    if (month > 30) throw new Error('it never ran dry');
++    const most = engine.groupMoney(s).companies.find((one) => one.id === other)?.orders.capitalize?.most ?? 0, amount = Math.min(most, Math.floor((need(s.organization.parent?.review).capacity - KEEPS) / 100) * 100);
++    if (amount > 0) b.sign(s, b.batch(s, [other, 'capitalize', amount]));
++    engine.advance(s, { target: { months: 1 }, stopOn: [] });
++  }
++  return { engine, game: s as GameState, id, other };
++}
 diff --git a/denovo/apps/web/test/restart-words.test.tsx b/denovo/apps/web/test/restart-words.test.tsx
 index af8d23f1..b002136d 100644
 --- a/denovo/apps/web/test/restart-words.test.tsx
@@ -1252,7 +1335,7 @@ index fa7069f2..669ad00a 100644
      { "code": "Cash for the conversion", "says": "There is too little cash to bring its accounts over." },
      { "code": "Grade", "says": "Its credit is weaker than your rule takes." },
 diff --git a/denovo/packages/config/data/ui/home.json b/denovo/packages/config/data/ui/home.json
-index 13485f57..575228ce 100644
+index 13485f57..277f1944 100644
 --- a/denovo/packages/config/data/ui/home.json
 +++ b/denovo/packages/config/data/ui/home.json
 @@ -13,6 +13,13 @@
@@ -1269,10 +1352,11 @@ index 13485f57..575228ce 100644
      "left": "It is over, and what is left in it can be sent home, by an order on its page",
      "leftLater": "It is over, and what is left in it can be sent home next month: this month’s orders for the group’s money are signed"
    },
-@@ -38,6 +45,14 @@
+@@ -38,6 +45,15 @@
      "lost": "The shareholders did not agree to {what}.",
      "withdrawn": "You took back {what}, to which the board had agreed.",
      "blocked": "The board agreed to {what}. Nothing came of it as the month was played.",
++    "again": "It holds on the same terms alone, and is weighed again as it is carried out.",
 +    "outcomes": {
 +      "agreed": "The board agreed",
 +      "refused": "The board refused",
@@ -1300,7 +1384,7 @@ index 3ed4bd20..d05672de 100644
      /** Of one that winds down: what to do this month (settle, hand on, pay), what comes after, and when nothing is left of it, or why that cannot be told. */
      /** The same where nobody can take over those it serves: `waitTied`, `waitDownTied` and `runTied`. */
 diff --git a/denovo/packages/config/src/home-ui.ts b/denovo/packages/config/src/home-ui.ts
-index d93a6e7f..5a83812e 100644
+index d93a6e7f..2711b4b6 100644
 --- a/denovo/packages/config/src/home-ui.ts
 +++ b/denovo/packages/config/src/home-ui.ts
 @@ -6,7 +6,7 @@ import { parseConfig, versioned } from './parse';
@@ -1312,10 +1396,12 @@ index d93a6e7f..5a83812e 100644
    businesses: keyed('title', 'all'),
    /** The stop a player may choose for playing several months: its name, what it does, and the heading of what it stopped for. */
    stop: keyed('setting', 'says', 'title'),
-@@ -15,6 +15,8 @@ export const homeUiSchema = versioned(1, {
+@@ -15,6 +15,10 @@ export const homeUiSchema = versioned(1, {
    /** The board's minutes: what was put to it, what came of it, and why, by the engine's own words. */
    board: z.strictObject({
      agreed: holding('what'), refused: holding('what'), counter: holding('what'), lost: holding('what'), withdrawn: holding('what'), /** It agreed, and nothing came of it. */ blocked: holding('what'),
++    /** Beside a consent that is not carried out yet. */
++    again: sentence,
 +    /** The same in a few words, for the board's own record. */
 +    outcomes: keyed('agreed', 'refused', 'counter', 'lost', 'withdrawn', 'blocked'),
      what: keyed('bhc', 'listing', 'fhc', 'charter', 'stateEntry', 'appetite', 'budget', 'disclosure', 'engagement', 'acquisition', 'repurchase', 'raise', 'dividendPolicy', 'fhcActivity', 'business', 'support'),
@@ -1464,9 +1550,18 @@ index cff82b2f..66e94131 100644
    // The least that does it as soon. What is over or short in that month is the next guess, and the engine's month says whether it holds.
    const months = all.clears - month;
 diff --git a/denovo/packages/sim/src/businesses/selectors.ts b/denovo/packages/sim/src/businesses/selectors.ts
-index f4e13a2d..e22b1d63 100644
+index f4e13a2d..4bc2be7e 100644
 --- a/denovo/packages/sim/src/businesses/selectors.ts
 +++ b/denovo/packages/sim/src/businesses/selectors.ts
+@@ -33,7 +33,7 @@ import {shortLaunch} from './powers';
+ import {equipmentLines} from '@denovo/config';
+ import {leaseQuote,leaseCurves,installation} from './lease-economics';
+ import {agencyBars,appointments,licenseExpiry} from './agency';
+-import {brokerProgram,companyGuidance,underwritingGuidance,type BusinessCase,type EntityOrder} from '@denovo/config';
++import {brokerProgram,companyGuidance,underwritingGuidance,type BusinessCase} from '@denovo/config';
+ import {dealerStanding,isDealer} from './dealer';
+ import {commissioning} from './brokerage';
+ import {providerDue,wealthBars} from './wealth';
 @@ -99,23 +99,19 @@ function supportFor(c: Catalog, s: GameState, b: BusinessCase, lacks: number) {
      (b.status === 'suspended' ? 'Nobody closes it for you: until it is given capital or closed, its unpaid bills grow with each month’s costs, all of it the group’s loss.' : '') };
  }
