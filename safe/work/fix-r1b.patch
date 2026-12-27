@@ -1,5 +1,5 @@
 diff --git a/denovo/apps/web/e2e/home-delegation.spec.ts b/denovo/apps/web/e2e/home-delegation.spec.ts
-index 937ca367..dce87ac1 100644
+index 937ca367..edc5951b 100644
 --- a/denovo/apps/web/e2e/home-delegation.spec.ts
 +++ b/denovo/apps/web/e2e/home-delegation.spec.ts
 @@ -68,3 +68,27 @@ test('says which area decides on a business that has no mode of its own', async
@@ -18,7 +18,7 @@ index 937ca367..dce87ac1 100644
 +  await plain(page);
 +  await left.getByRole('link', { name: 'Go to Settlement company' }).press('Enter');
 +  // The one sum there is stands on the page it leads to, with the order.
-+  await page.getByRole('button', { name: /^Order it sent home in |^Send .* home in |home in / }).press('Enter');
++  await page.getByRole('button', { name: /^Order it sent home in / }).press('Enter');
 +  await expect(page.locator(':focus')).toHaveText(/^Signed for /);
 +  await rail(page, 'Home').click();
 +  await expect(page.getByRole('main')).not.toContainText(waits.left);
@@ -328,7 +328,7 @@ index 9cabdf6e..7c2f407e 100644
      ...(hands !== null && hands >= works ? (lacks === 'service' ? [] : [pays.hands]) : serves && ends !== null && hands === null && hand === null ? [pays.leave] : []),
      ...(pay.tied ? [pays.tied] : ends !== null ? [pays.ends] : untold === 'far' || untold === 'owner' ? [pays[untold]] : []),
 diff --git a/denovo/apps/web/src/screens/businesses/words.ts b/denovo/apps/web/src/screens/businesses/words.ts
-index c626e8c2..997cb14d 100644
+index c626e8c2..f4e81164 100644
 --- a/denovo/apps/web/src/screens/businesses/words.ts
 +++ b/denovo/apps/web/src/screens/businesses/words.ts
 @@ -3,7 +3,7 @@
@@ -344,10 +344,10 @@ index c626e8c2..997cb14d 100644
    const leaving = (standing.close?.people ?? 0) > 0 && entity.cash < standing.severance * (last?.payroll ?? 0);
    return owes > 0 || (handed && (Boolean(last?.stock) || Boolean(last?.merchant?.carry.held) || leaving)) ? owes : null;
  }
-+/** What only its owner can do with a company's money, in a sentence with no sum: bills past their date to be paid, or what is left in it to be sent home. Null where it waits for neither, or its owner can do nothing. */
-+export function askedText({ entity }: Pick<Business, 'entity'>): string | null {
++/** What only its owner can do with a company's money, in a sentence with no sum: bills past their date to be paid, or what is left in it to be sent home. Null where it waits for neither, or its owner can do nothing. `here`: on its own page. */
++export function askedText({ entity }: Pick<Business, 'entity'>, here = false): string | null {
 +  const asked = entity?.asked, { waits } = homeUi;
-+  return !asked ? null : asked.what === 'pay' ? (asked.busy ? waits.unpaidLater : waits.unpaid) : asked.busy ? waits.leftLater : waits.left;
++  return !asked ? null : asked.what === 'pay' ? (asked.busy ? waits.unpaidLater : here ? waits.unpaidHere : waits.unpaid) : asked.busy ? waits.leftLater : waits.left;
 +}
  /** What a business waits for, the dated things first. `asks`: whether what its owner is to do for one that winds down is among them; Home leaves that to its page. */
  export function waitsOf(view: Pick<BusinessesView, 'profiles'>, c: Business, now: number, pay: PayIn | null = null, asks = true): Dated[] {
@@ -356,7 +356,7 @@ index c626e8c2..997cb14d 100644
      for (const { month, amount } of later.slice(0, 2)) list.push({ what: `Its owner is to pay in about ${dollars(amount)}${asked > 0 || month !== later[0]?.month ? ' more' : ''}`, month });
      if (pay?.hands !== null && pay?.hands !== undefined) list.push(way?.lacks === 'service' ? { what: 'Those it still serves can be handed to a successor once no customer waits to be served', month: null } : { what: pay.hands <= now ? 'Those it still serves are to be handed to a successor' : 'Those it still serves can be handed to a successor', month: pay.hands });
    }
-+  const unpaid = askedText(c);
++  const unpaid = askedText(c, asks);
 +  if (unpaid !== null && !c.pending) list.push({ what: unpaid, month: null });
    if (isPurchase(c) && (c.status === 'expired' || c.status === 'marketplace') && !c.pending) list.push({ what: words.purchase.waits, month: null });
    else if (c.status === 'expired' && !c.pending) list.push({ what: 'Its approval is to be renewed, or the proposal withdrawn', month: null });
@@ -643,7 +643,7 @@ index 773c35b5..751c1329 100644
      const month = 1, id = 1;
 diff --git a/denovo/apps/web/test/owner-asks.test.tsx b/denovo/apps/web/test/owner-asks.test.tsx
 new file mode 100644
-index 00000000..c178e53c
+index 00000000..a78ef55c
 --- /dev/null
 +++ b/denovo/apps/web/test/owner-asks.test.tsx
 @@ -0,0 +1,114 @@
@@ -687,7 +687,7 @@ index 00000000..c178e53c
 +      expect(need(one).what).not.toMatch(/\$/);
 +      keys.add(answerKey(need(one)));
 +      // Its page says the same, and holds the order with the one sum there is.
-+      expect(waitsOf(viewOf(s), c, s.meta.monthIndex, pay).map((row) => row.what)).toContain(homeUi.waits.unpaid);
++      expect(waitsOf(viewOf(s), c, s.meta.monthIndex, pay).map((row) => row.what)).toContain(homeUi.waits.unpaidHere);
 +      expect(pay.amount).toBeGreaterThan(0);
 +      expect(payTexts(pay, false).join(' ')).toContain('paid in now');
 +      month(s);
@@ -812,23 +812,24 @@ index e0d9b319..552d8410 100644
      "kept": { "name": "Income", "how": "The business’s own part of that, less commission given back and what insurers never paid." },
      "people": { "name": "Pay", "how": "Salaries, severance, and the part of the commission that goes to those who sell." },
 diff --git a/denovo/packages/config/data/ui/home.json b/denovo/packages/config/data/ui/home.json
-index b38ca7da..ab1c1ac6 100644
+index b38ca7da..13485f57 100644
 --- a/denovo/packages/config/data/ui/home.json
 +++ b/denovo/packages/config/data/ui/home.json
-@@ -9,7 +9,11 @@
+@@ -9,7 +9,12 @@
      "nothing": "Nothing waits for you now.",
      "dates": "Dates ahead",
      "none": "No business waits for you, and none has a date ahead.",
 -    "renewal": "Its approval runs out unless you renew it in that month"
 +    "renewal": "Its approval runs out unless you renew it in that month",
 +    "unpaid": "It has bills past their date and too little of its own to pay them. Its owner can pay in what it lacks, by an order on its page",
++    "unpaidHere": "It has bills past their date and too little of its own to pay them. Its owner can pay in what it lacks, by the order for that on this page",
 +    "unpaidLater": "It has bills past their date and too little of its own to pay them. Its owner can pay in what it lacks next month: this month’s orders for the group’s money are signed",
 +    "left": "It is over, and what is left in it can be sent home, by an order on its page",
 +    "leftLater": "It is over, and what is left in it can be sent home next month: this month’s orders for the group’s money are signed"
    },
    "businesses": {
      "title": "Your businesses",
-@@ -32,6 +36,7 @@
+@@ -32,6 +37,7 @@
      "counter": "The board asked for other terms for {what}.",
      "lost": "The shareholders did not agree to {what}.",
      "withdrawn": "You took back {what}, to which the board had agreed.",
@@ -836,7 +837,7 @@ index b38ca7da..ab1c1ac6 100644
      "what": {
        "bhc": "forming a holding company",
        "listing": "listing the stock",
-@@ -50,6 +55,19 @@
+@@ -50,6 +56,19 @@
        "business": "a new line of business",
        "support": "money for one of its companies"
      },
@@ -883,7 +884,7 @@ index 387858c8..536131f8 100644
      rest: sentence,
    }),
 diff --git a/denovo/packages/config/src/home-ui.ts b/denovo/packages/config/src/home-ui.ts
-index a83d88e2..7c4e67b0 100644
+index a83d88e2..d93a6e7f 100644
 --- a/denovo/packages/config/src/home-ui.ts
 +++ b/denovo/packages/config/src/home-ui.ts
 @@ -1,12 +1,12 @@
@@ -897,7 +898,7 @@ index a83d88e2..7c4e67b0 100644
  /** What Home and Delegation say of the businesses, of what waits for the player, and of the board and the company's stock and debt (19 §3.1, 26 §§1, 2 and 5; Stage 35, G2). What stands in braces the screen fills. No save digests this file. */
  export const homeUiSchema = versioned(1, {
 -  waits: z.strictObject({ title: sentence, says: sentence, go: holding('name'), /** Of a company that winds down: with something past its date, and with nothing. */ owes: holding('amount'), clear: sentence, nothing: sentence, dates: sentence, none: sentence, renewal: sentence }),
-+  waits: z.strictObject({ title: sentence, says: sentence, go: holding('name'), /** Of a company that winds down: with something past its date, and with nothing. */ owes: holding('amount'), clear: sentence, nothing: sentence, dates: sentence, none: sentence, renewal: sentence, /** Of a company of the group, with no sum: its page has the only one. `Later`: the month's orders for the group's money are signed without it. */ unpaid: sentence, unpaidLater: sentence, left: sentence, leftLater: sentence }),
++  waits: z.strictObject({ title: sentence, says: sentence, go: holding('name'), /** Of a company that winds down: with something past its date, and with nothing. */ owes: holding('amount'), clear: sentence, nothing: sentence, dates: sentence, none: sentence, renewal: sentence, /** Of a company of the group, with no sum: its page has the only one. `Later`: the month's orders for the group's money are signed without it. `Here`: said on that page itself. */ unpaid: sentence, unpaidHere: sentence, unpaidLater: sentence, left: sentence, leftLater: sentence }),
    businesses: keyed('title', 'all'),
    /** The stop a player may choose for playing several months: its name, what it does, and the heading of what it stopped for. */
    stop: keyed('setting', 'says', 'title'),
