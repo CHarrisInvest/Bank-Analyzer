@@ -40,6 +40,28 @@ index 60616db9..752ed412 100644
    }
    if (isPurchase(c) && (c.status === 'expired' || c.status === 'marketplace') && !c.pending) list.push({ what: words.purchase.waits, month: null });
    else if (c.status === 'expired' && !c.pending) list.push({ what: 'Its approval is to be renewed, or the proposal withdrawn', month: null });
+diff --git a/denovo/apps/web/test/business-frame.test.tsx b/denovo/apps/web/test/business-frame.test.tsx
+index f8d117bd..1c4c7c27 100644
+--- a/denovo/apps/web/test/business-frame.test.tsx
++++ b/denovo/apps/web/test/business-frame.test.tsx
+@@ -291,6 +291,17 @@ describe('a company that winds down and owes, or is over and holds (findings R3-
+     expect(says({ amount: 40_000_000, holds: 29_278_950, hands: 45 })).toContain('That is the $200,000 it lacks now, and bills of the months to come.');
+     expect(says({ amount: 40_000_000, holds: 49_278_950, hands: 45 })).toContain('What it holds pays what it owes now: this is for bills of the months to come.');
+   });
++  it('names no month for those it serves while customers wait to be served, and does not say that what it holds will do where no end is told (review of F1a)', () => {
++    const way = { settle: null, hand: null, lacks: null, waits: false, untold: null } as const;
++    const says = (more: Partial<PayIn>) => { const text = howPaid({ ...pay, serves: true, burns: 500, ...more }, false).join(' '); plain(text); return text; };
++    const waiting = { hands: 45, way: { ...way, lacks: 'service' as const } };
++    expect(says({ ...waiting, owes: 0, amount: 0 })).toMatch(/^Customers still wait to be served, and they come first: nobody can be handed to a successor before\. It owes nothing past its date, so nothing is to be paid in this month\. It has then wound down in/);
++    expect(says(waiting)).toMatch(/^Customers still wait .* \$492,789\.50 pays it/);
++    for (const text of [says(waiting), says({ ...waiting, owes: 0, amount: 0 })]) expect(text).not.toMatch(/can be handed to a successor, by|leave by themselves/);
++    const untold = { ends: null, payments: null, way: { ...way, untold: 'far' as const } };
++    expect(says({ ...untold, amount: 0, holds: 49_278_950 })).toMatch(/^What it holds pays what it owes now, so nothing is to be paid in this month\. No end can be told yet/);
++    expect(says(untold)).toMatch(/^Pay in \$492,789\.50 now\..* No end can be told yet/);
++  });
+   it('is not asked again for a payment that waits in it', () => {
+     const c = some({ status: 'runoff', entity: { support: { lacks: 49_278_900, holds: 49_278_900 } } }), part = some({ status: 'runoff', entity: { support: { lacks: 49_278_900, holds: 9_278_900 } } });
+     expect(said(none, c)).toContain('It has not paid $492,789 that is past its date, and holds enough to pay it.');
 diff --git a/denovo/apps/web/test/closing-clients.test.ts b/denovo/apps/web/test/closing-clients.test.ts
 index f5e5f9e4..593da599 100644
 --- a/denovo/apps/web/test/closing-clients.test.ts
