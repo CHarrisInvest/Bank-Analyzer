@@ -1,5 +1,5 @@
 /** The records behind Corporate's pages as tables, every figure with its name and unit (`ui/corporate-records.json`; Stage 35, F1b). They took the place of the engine's data printed as it is kept, in cents. Pure: the amounts are the engine's. */
-import { coaConfig, corporateRecordsUi, ratings } from '@denovo/config';
+import { coaConfig, corporateRecordsUi, ratings, trading } from '@denovo/config';
 import type { Engine } from '@denovo/sim';
 import { formatMoneyFull, formatMultiple } from '@denovo/ui';
 import type { EngineApi } from '../../engine/api';
@@ -34,7 +34,7 @@ export const accessTables = (rows: Common['access']): ReportTable[] => {
   const charges = { venue: 'Exchange', filing: 'Filings', audit: 'Audit', counsel: 'Counsel', relations: 'Investor relations', insurance: 'Insurance', committees: 'Committees', executive: 'Officers', staff: 'Staff', attestation: 'Attestation', largeSupplement: 'Large filer' } as const;
   return [{
     title: 'Registration and its cost by month', units: { Month: 'date', ...units('money', ...Object.values(charges), 'One-time', 'In all', 'Shares in public hands') },
-    rows: rows.toReversed().map((r) => ({ Month: r.month, Listing: coded(r.listing), Filer: coded(r.filer), Registered: yes(r.registered), Records: r.records, 'Shares in public hands': r.evidence.float, ...Object.fromEntries(Object.entries(charges).map(([key, name]) => [name, r.charges[key as keyof typeof charges]])), 'One-time': r.entry, 'In all': r.total })),
+    rows: rows.toReversed().map((r) => ({ Month: r.month, Listing: coded(r.listing), Filer: coded(r.filer), Registered: yes(r.registered), Records: r.records, 'Shares in public hands': r.evidence.float, ...Object.fromEntries(Object.entries(charges).map(([key, name]) => [name, r.charges[key as keyof typeof charges]])), 'One-time': r.fixed + r.entry, 'In all': r.total })),
   }];
 };
 export const orderTables = ({ orders, effects }: Pick<Common, 'orders' | 'effects'>): ReportTable[] => {
@@ -64,9 +64,14 @@ export const orderTables = ({ orders, effects }: Pick<Common, 'orders' | 'effect
 };
 /** An owner by its group and its number in it: `institution-3-0` is an institution. */
 export const owner = (id: string): string => { const [group = '', ...rest] = id.split('-'), at = rest.map(Number).filter((n) => Number.isInteger(n)).map((n) => n + 1); return at.length > 0 ? `${coded(group)} ${at.join('.')}` : coded(group); };
+type Losses = Common['bankLimits'][number]['federal'];
+/** Losses from before the change, before what the year uses of them: those the year opened with and those it made up to the change. */
+const oldLosses = (x: Losses): number => x.opening + x.deficit;
+/** What this limit still lets the year use: its room, with what earlier years left of theirs, less what was used since the change. */
+const roomLeft = (available: number, x: Losses): number => Math.max(0, available + x.carry - Math.max(0, x.used - x.priorUse));
 export const lossTables = (bank: Common['bankLimits'], parent: Common['parentLimits']): ReportTable[] => [{
-  title: 'Limits on older tax losses', units: { ...units('date', 'Since'), ...units('money', 'Owners’ value', 'Limit a year', 'Usable now', 'Federal losses', 'Federal used', 'State losses', 'State used') },
-  rows: ([['Bank', bank], ['Holding company', parent]] as const).flatMap(([Issuer, all]) => all.map((x) => ({ Issuer, Since: x.month, 'Owners’ value': x.value, 'Limit a year': x.annual, 'Usable now': x.available, 'Federal losses': x.federal.carry, 'Federal used': x.federal.used, 'State losses': x.state.carry, 'State used': x.state.used }))),
+  title: 'Limits on older tax losses', units: { ...units('date', 'Since'), ...units('money', 'Owners’ value', 'Limit a year', 'Older federal losses', 'Federal used this year', 'Federal room left', 'Older state losses', 'State used this year', 'State room left') },
+  rows: ([['Bank', bank], ['Holding company', parent]] as const).flatMap(([Issuer, all]) => all.map((x) => ({ Issuer, Since: x.month, 'Owners’ value': x.value, 'Limit a year': x.annual, 'Older federal losses': oldLosses(x.federal), 'Federal used this year': x.federal.used, 'Federal room left': roomLeft(x.available, x.federal), 'Older state losses': oldLosses(x.state), 'State used this year': x.state.used, 'State room left': roomLeft(x.available, x.state) }))),
 }];
 
 /* Shareholders and stock */
@@ -82,8 +87,8 @@ export const valueTables = (v: Valuation['current']): ReportTable[] => {
 };
 /** The other banks' amounts are in dollars. */
 export const peerTables = (reports: Valuation['reports']): ReportTable[] => [{
-  title: 'Banks it is compared with', units: { ...units('date', 'Quarter to', 'Published'), ...units('percent', 'Return on tangible equity', 'Without the best', 'Median return on assets', 'Return on assets under stress', 'Of them, from the few with most'), ...units('money', 'Their fees a year') },
-  rows: reports.toReversed().map((r) => ({ 'Quarter to': r.through, Published: r.published, Banks: r.count, 'With usable figures': r.usable, 'Return on tangible equity': r.rotce, 'Without the best': r.withoutTop, 'Median return on assets': r.medianRoa, 'Return on assets under stress': r.stressedRoa, 'Their fees a year': Math.round(r.fees * 100), 'Of them, from the few with most': r.topShare })),
+  title: 'Banks it is compared with', units: { ...units('date', 'Quarter to', 'Published'), ...units('percent', 'Return on tangible equity', 'Without the fees of the five with most', 'Median return on assets', 'Return on all their assets without those fees', 'Of them, from the five with most'), ...units('money', 'Their fees a year') },
+  rows: reports.toReversed().map((r) => ({ 'Quarter to': r.through, Published: r.published, Banks: r.count, 'With usable figures': r.usable, 'Return on tangible equity': r.rotce, 'Without the fees of the five with most': r.withoutTop, 'Median return on assets': r.medianRoa, 'Return on all their assets without those fees': r.stressedRoa, 'Their fees a year': Math.round(r.fees * 100), 'Of them, from the five with most': r.topShare })),
 }];
 export const pastValueTables = ({ history, appraisals }: Pick<Valuation, 'history' | 'appraisals'>): ReportTable[] => [
   { title: 'Values by month', units: { ...units('date', 'Month'), ...units('money', 'Earnings used', 'Book value', 'Value of all shares', 'Value of a share'), ...units('percent', 'Asked for') }, rows: history.toReversed().map((v) => ({ Month: v.claim.month, 'Earnings used': v.power.earnings, 'Book value': v.claim.book, 'Asked for': v.costOfEquity.coe, 'Value of all shares': v.result.value, 'Value of a share': v.result.price })) },
@@ -93,13 +98,15 @@ export const registerTables = (registers: Common['registers']): ReportTable[] =>
   title: 'Owners at each change', units: { ...units('date', 'Month'), ...units('percent', 'Held') },
   rows: registers.toReversed().flatMap((r) => [...new Set(r.positions.map((p) => p.holder))].map((holder) => { const own = r.positions.filter((p) => p.holder === holder), shares = own.reduce((n, p) => n + p.shares, 0); return { Month: r.month, Owners: coded(holder), Records: own.reduce((n, p) => n + (p.records ?? 1), 0), Shares: shares, Held: shares / r.shares, 'A change of owners for tax': yes(r.change) }; })),
 }];
+/** The indexes its shares are in, by name: the engine keeps their places in the list. */
+export const indexNames = (members: readonly number[]): string => members.map((at) => trading.market.names[at]).join(', ') || 'None';
 export const marketTables = (rows: Trading['rows']): ReportTable[] => [{
   title: 'The market in its shares by month', units: { ...units('date', 'Month'), ...units('money', 'Price', 'Fair value', 'Market value', 'Dividend'), ...units('percent', 'Turnover', 'Spread', 'Months’ return', 'From results', 'From guidance', 'From ratings', 'From indexes') },
-  rows: rows.toReversed().map((r) => ({ Month: r.month, Price: r.price, 'Fair value': r.fair, 'Market value': r.cap, Shares: r.shares, Volume: r.volume, Turnover: r.liquidity?.turnover ?? null, Spread: r.liquidity?.spread ?? null, 'Months’ return': r.tsr, Dividend: r.cash, 'From results': r.earningsEffect ?? null, 'From guidance': r.guidanceEffect ?? null, 'From ratings': r.ratingEffect ?? null, 'From indexes': r.index.premium, Indexes: r.index.members.join(', ') || 'None' })),
+  rows: rows.toReversed().map((r) => ({ Month: r.month, Price: r.price, 'Fair value': r.fair, 'Market value': r.cap, Shares: r.shares, Volume: r.volume, Turnover: r.liquidity?.turnover ?? null, Spread: r.liquidity?.spread ?? null, 'Months’ return': r.tsr, Dividend: r.cash, 'From results': r.earningsEffect ?? null, 'From guidance': r.guidanceEffect ?? null, 'From ratings': r.ratingEffect ?? null, 'From indexes': r.index.premium, Indexes: indexNames(r.index.members) })),
 }];
 export const campaignTable = (campaigns: Trading['campaigns']): ReportTable => ({
-  title: 'Campaigns by shareholders', units: { ...units('date', 'Begun', 'Until'), ...units('percent', 'Return against banks', 'Behind it') },
-  rows: campaigns.toReversed().map((x) => ({ Begun: x.month, Until: x.until, Demand: coded(x.demand), 'Return against banks': x.relative, 'Behind it': x.supporters })),
+  title: 'Campaigns by shareholders', units: { ...units('date', 'Begun', 'Until'), ...units('percent', 'Return against banks') },
+  rows: campaigns.toReversed().map((x) => ({ Begun: x.month, Until: x.until, Demand: coded(x.demand), 'Return against banks': x.relative, 'Shares behind it': x.supporters })),
 });
 export const votingTables = ({ votes, campaigns, meetings }: Pick<Trading, 'votes' | 'campaigns' | 'meetings'>): ReportTable[] => [
   { title: 'Who may vote', units: units('percent', 'Of the votes'), rows: votes ? Object.entries(votes.groups).map(([key, shares]) => ({ Owners: coded(key), Shares: shares, 'Of the votes': votes.eligible > 0 ? shares / votes.eligible : null })) : [] },
@@ -128,7 +135,7 @@ export const expectationTables = ({ guidance, latest }: Pick<Trading, 'guidance'
       title: 'How guidance has held', units: { ...units('date', 'Given'), ...units('percent', 'Marks'), ...RANGES, ...units('money', 'Came to, a share'), ...units('percent', 'Came to, a year') },
       rows: (trust?.scores ?? []).flatMap((s) => s.results.map((r) => { const [row] = rangeRows({ [r.measure]: [r.lo, r.hi] }, { Given: s.issued }); return { ...row, 'Came to, a share': r.measure === 'eps' ? r.actual : null, 'Came to, a year': r.measure === 'eps' ? null : r.actual, 'Within it': yes(r.inRange), Marks: r.score }; })),
     },
-    lines('How far analysts trust it', 'percent', 'Share', trust ? [['Weight they give its guidance', trust.trust], ['Added to or taken from the price', trust.adjustment]] : []),
+    lines('How far analysts trust it', 'percent', 'Share', trust ? [['Weight they give its guidance', trust.trust], ['Taken off it for guidance changed in the month', trust.adjustment]] : []),
   ];
 };
 export const disclosureTables = ({ instructions, campaigns }: Pick<Trading, 'instructions' | 'campaigns'>): ReportTable[] => [
@@ -156,7 +163,7 @@ export const mandateTables = (mandate: Mandate | undefined): ReportTable[] => {
 };
 const blockName = (holder: string | number): string => (typeof holder === 'number' ? 'The holding company' : coded(holder));
 type Limit = Payouts['limits'][number];
-/** Each thing that limits what an owner may be paid, for each payer: the least of them counts. */
+/** What the limits on a dividend are reckoned from, for each payer: some rows are limits of their own, some only parts of one (`notes.limits`). */
 export const limitTables = (limits: readonly Omit<Limit, 'ordinaryLimit' | 'measured'>[]): ReportTable[] => {
   const payers = limits.map((l) => who(l.entity)), row = (Line: string, f: (l: (typeof limits)[number]) => number | null | undefined) => ({ Line, ...Object.fromEntries(limits.map((l, i) => [payers[i] ?? '', f(l) ?? null])) });
   return [
@@ -166,7 +173,7 @@ export const limitTables = (limits: readonly Omit<Limit, 'ordinaryLimit' | 'meas
   ];
 };
 export const payoutTables = (orders: Payouts['orders']): ReportTable[] => [
-  { title: 'What each dividend was measured on', units: { ...units('date', 'Asked for', 'Decided', 'Good until'), ...units('money', 'Amount', 'A share', 'Earnings'), ...units('percent', 'Of earnings') }, rows: orders.toReversed().map((o) => ({ Order: o.id, 'Asked for': o.requested, Decided: o.review?.decides ?? null, 'Good until': o.review?.expires ?? null, Amount: o.amount, 'A share': o.dps, Earnings: o.earnings, 'Of earnings': o.payout, 'Regulator’s consent': o.review?.nonObjection ? 'Needed' : 'Not needed' })) },
+  { title: 'What each dividend was measured on', units: { ...units('date', 'Asked for', 'Decided', 'Good until'), ...units('money', 'Amount', 'A share', 'Earnings'), ...units('percent', 'Of earnings') }, rows: orders.toReversed().map((o) => ({ Order: o.id, 'Asked for': o.requested, Decided: o.review?.decides ?? null, 'Good until': o.review?.expires ?? null, Amount: o.amount, 'A share': o.dps, Earnings: o.earnings, 'Of earnings': o.payout, 'Regulator’s consent': o.review ? 'Needed' : o.declared === null ? '' : 'Not needed' })) },
   { title: 'Who each dividend went to', units: units('money', 'Amount'), rows: orders.toReversed().flatMap((o) => o.allocations.map((a) => ({ Order: o.id, Owners: blockName(a.holder), Shares: a.shares, Amount: a.amount }))) },
 ];
 export const changeTables = (events: Payouts['bank']['events']): ReportTable[] => [{ title: 'Changes of the quarterly dividend', units: { Month: 'date', ...units('money', 'A share before', 'A share since') }, rows: events.toReversed().map((e) => ({ Month: e.month, Change: coded(e.kind), 'A share before': e.previous, 'A share since': e.dps })) }];
@@ -180,13 +187,13 @@ type Quoted = Finance['issues'][number]['quote'];
 const PRICED = { ...units('percent', 'Benchmark', 'Spread', 'Coupon'), ...units('money', 'Asked for', 'Raised', 'Fees', 'Net') };
 const priced = (q: Quoted | null | undefined) => ({ Rating: q?.grade ?? null, Benchmark: q?.benchmark ?? null, Spread: q?.spread ?? null, Coupon: q?.coupon ?? null, Raised: q?.proceeds ?? null, Fees: q ? q.underwriting + q.legal : null, Net: q?.net ?? null });
 export const issueTables = (issues: Finance['issues']): ReportTable[] => [
-  { title: 'How each contract was priced', units: { Issued: 'date', ...PRICED }, rows: issues.map((i) => ({ Contract: i.id, Kind: coded(i.terms.kind), Rate: coded(i.terms.rate), Months: i.terms.months, Issued: i.start, 'Asked for': i.terms.amount, ...priced(i.quote), 'May be called': yes(!!i.terms.callable) })) },
+  { title: 'How each contract was priced', units: { Issued: 'date', ...PRICED }, rows: issues.map((i) => ({ Contract: i.id, Kind: coded(i.terms.kind), Rate: coded(i.terms.rate), Months: i.terms.months, Issued: i.start, 'Asked for': i.terms.amount, ...priced(i.quote), 'May be called': yes(i.terms.callable ?? i.terms.kind === 'preferred') })) },
   { title: 'What each contract has bought back, owes and missed', units: { ...units('money', 'Bought in the market', 'Bought by tender', 'Interest owed', 'Issue costs still to spread'), ...units('date', 'Payment missed', 'Dividend passed over', 'Last dividend') }, rows: issues.map((i) => ({ Contract: i.id, 'Bought in the market': i.purchased, 'Bought by tender': i.tendered, 'Interest owed': i.accrued, 'Issue costs still to spread': i.adjustment, 'Payment missed': i.missed, 'Dividend passed over': i.skipped, 'Last dividend': i.declared })) },
 ];
 const gradeName = (grade: number): string => ratings.scale[grade]?.[0] ?? '';
 export const holdingTables = (holdings: Finance['holdings']): ReportTable[] => [{
   title: 'Notes of other banks it holds', units: { ...units('date', 'Bought', 'Due'), ...units('money', 'Face', 'Cost', 'Worth now', 'Interest owed'), ...units('percent', 'Coupon', 'Yield') },
-  rows: holdings.map((h) => ({ Bank: h.name, Rating: gradeName(h.grade), Bought: h.bought, Due: h.due, Face: h.par, Cost: h.cost, 'Worth now': h.mark, 'Interest owed': h.accrued, Coupon: h.coupon, Yield: h.yield, 'Duration, years': Math.round(h.duration * 100) / 100, Convexity: Math.round(h.convexity * 100) / 100, 'Issuer failed': yes(h.failed) })),
+  rows: holdings.map((h) => ({ Bank: h.name, Rating: gradeName(h.grade), Bought: h.bought, Due: h.due, Face: h.par, Cost: h.cost, 'Worth now': h.cost + h.mark, 'Interest owed': h.accrued, Coupon: h.coupon, Yield: h.yield, 'Duration, years': Math.round(h.duration * 100) / 100, Convexity: Math.round(h.convexity * 100) / 100, 'Issuer failed': yes(h.failed) })),
 }];
 export const decisionTables = (orders: Finance['orders']): ReportTable[] => [{
   title: 'Terms of each financing decision', units: { ...units('date', 'Asked for in'), ...PRICED },
@@ -200,9 +207,9 @@ export const journalTables = (rows: Finance['postings']): ReportTable[] => [{ ti
 /* Capital plan */
 type Path = NonNullable<Plan['current']>;
 export const bridgeTables = (row: Path): ReportTable[] => [
-  lines('Behind the ratios', 'money', 'Amount', [['Assets', row.assets], ['Equity', row.capital], ['Of it, securities marked to market', row.oci], ['Taken off for the ratios', row.deducted], ['The group’s common equity', row.groupCapital], ...(row.debt ? [['The holding company’s debt', row.debt.debt] as const, ['Room for more of it', row.debt.headroom] as const] : [])]),
+  lines('Behind the ratios', 'money', 'Amount', [['Assets', row.assets], ['Common equity the ratios count', row.capital], ['Of it, securities marked to market', row.oci], ['Taken off for the ratios', row.deducted], ['The group’s common equity', row.groupCapital], ...(row.debt ? [['The holding company’s debt', row.debt.debt] as const, ['Room for more of it', row.debt.headroom] as const] : [])]),
   lines('Buffers and debt', 'percent', 'Share', [['The bank’s buffer', row.bank.buffer], ['Buffer it needs to pay out freely', row.bank.requiredBuffer], ...(row.group ? [['The group’s buffer', row.group.buffer] as const, ['Buffer the group needs', row.group.requiredBuffer] as const] : []), ...(row.debt ? [['Debt to equity', row.debt.debtToEquity] as const] : [])]),
-  { title: 'When the holding company’s debt must be down', units: units('date', 'Over since', 'Down by', 'Repaid by'), rows: row.debt && row.debt.excessive ? [{ 'Over since': row.debt.since, 'Down by': row.debt.reduceBy, 'Repaid by': row.debt.retireBy, Late: yes(row.debt.late) }] : [] },
+  { title: 'When the holding company’s debt must be down', units: units('date', 'Owed since', 'Down by', 'Repaid by'), rows: row.debt && (row.debt.excessive || row.debt.late) ? [{ 'Owed since': row.debt.since, 'Down by': row.debt.reduceBy, 'Repaid by': row.debt.retireBy, Late: yes(row.debt.late) }] : [] },
 ];
 export const pendingTables = ({ authorized, instruments }: Pick<Plan['options'], 'authorized' | 'instruments'>): ReportTable[] => [
   { title: 'Common orders waiting', units: { Settles: 'date', ...units('money', 'Price', 'Least') }, rows: authorized.map((o) => ({ Action: act(o.terms.action), Issuer: who(o.terms.issuer), Shares: o.terms.shares, Price: o.terms.price, Least: o.terms.minimum, Settles: o.terms.settle, Review: o.clearance === null ? '' : coded(o.clearance), Reason: o.reason })) },
@@ -249,7 +256,7 @@ export const planTables = ({ plans, proposal }: Pick<Governance, 'plans' | 'prop
 ];
 type Minute = Omit<Governance['minutes'][number], 'about' | 'holds'>;
 export const ballotTables = (m: Minute): ReportTable[] => [
-  lines('What the board weighed', 'money', 'Amount', [['What it costs', m.proposal.cost], ...(m.proposal.amount ? [['What it raises or pays in', m.proposal.amount] as const] : []), ['Equity then', m.equity], ['Cash then', m.cash]]),
+  lines('What the board weighed', 'money', 'Amount', [['What it costs', m.proposal.cost], ...(m.proposal.amount ? [['Amount asked for', m.proposal.amount] as const] : []), ['Equity then', m.equity], ['Cash then', m.cash]]),
   { title: 'How shareholders voted', units: {}, rows: (m.vote?.ballots ?? []).map((b) => ({ Owners: blockName(b.holder), Shares: b.shares, Vote: b.yes ? 'For' : 'Against' })) },
 ];
 export const quarterTables = (quarters: Governance['quarters']): ReportTable[] => {

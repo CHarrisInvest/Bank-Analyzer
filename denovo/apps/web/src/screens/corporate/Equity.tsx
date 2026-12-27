@@ -11,7 +11,7 @@ import {
 import { Button, Panel, formatMoneyFull } from '@denovo/ui';
 import { useState } from 'react';
 import { useAsk } from '../../state/use-ask';
-import { accessTables, coded, disclosureTables, expectationTables, lossTables, marketTables, notes, orderTables, owner, pastValueTables, peerTables, registerTables, releaseTables, valueTables, votingTables } from './record-tables';
+import { accessTables, coded, disclosureTables, expectationTables, indexNames, lossTables, marketTables, notes, orderTables, owner, pastValueTables, peerTables, registerTables, releaseTables, valueTables, votingTables } from './record-tables';
 import { Records } from './Records';
 import {
   Await,
@@ -332,7 +332,7 @@ export function Stock() {
                     Sector: pct(t.year.sector),
                     Volatility: pct(t.year.volatility),
                     'Daily volume': count(t.dailyVolume),
-                    'Index memberships': x?.index.members.join(', ') || 'None',
+                    'Index memberships': indexNames(x?.index.members ?? []),
                   }}
                 />
                 <p>{t.basis}</p>

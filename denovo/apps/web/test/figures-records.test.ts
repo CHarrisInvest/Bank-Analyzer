@@ -89,12 +89,12 @@ it('debt is priced at a benchmark and a spread over it that come to its coupon, 
   expect(row.Net).toBe(Number(row.Raised) - Number(row.Fees));
   // The plan has the bank's equity and the group's apart, each by its own books, and the debt beside them.
   const { current } = need(b.engine.capitalPlanning(g, 12)), bridge = table(tables.bridgeTables(need(current)), 'Behind the ratios').rows, at = (line: string) => Number(need(bridge.find((one) => one.Line === line)).Amount), own = (balances: ArrayLike<number>) => 0 - booked(b.engine, balances, '3');
-  expect([at('Equity'), at('The group’s common equity'), at('The holding company’s debt')]).toEqual([own(g.bank.ledger.balances), own(need(parent).ledger.balances), 200_000_000]);
-  expect(at('Equity')).not.toBe(at('The group’s common equity'));
+  expect([at('Common equity the ratios count'), at('The group’s common equity'), at('The holding company’s debt')]).toEqual([own(g.bank.ledger.balances), own(need(parent).ledger.balances), 200_000_000]);
+  expect(at('Common equity the ratios count')).not.toBe(at('The group’s common equity'));
 }, 60_000);
 
 it('the capital plan begins at the bank’s own books: its assets and its equity, each under its name', () => {
   const { current } = need(engine.capitalPlanning(s, 12)), first = tables.bridgeTables(need(current)), at = (line: string) => Number(need(table(first, 'Behind the ratios').rows.find((one) => one.Line === line)).Amount);
   expect(at('Assets')).toBe(booked(engine, s.bank.ledger.balances, '1'));
-  expect(at('Equity')).toBe(0 - booked(engine, s.bank.ledger.balances, '3'));
+  expect(at('Common equity the ratios count')).toBe(0 - booked(engine, s.bank.ledger.balances, '3'));
 });
