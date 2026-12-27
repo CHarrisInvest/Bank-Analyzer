@@ -1,25 +1,465 @@
-diff --git a/denovo/apps/web/e2e/zz.spec.ts b/denovo/apps/web/e2e/zz.spec.ts
-new file mode 100644
-index 00000000..5c661876
---- /dev/null
-+++ b/denovo/apps/web/e2e/zz.spec.ts
-@@ -0,0 +1,16 @@
-+import { writeFileSync } from 'node:fs';
-+import { expect, test, type Page } from '@playwright/test';
-+import { openBusinesses, goToBusiness } from './business-saves';
-+const D = '/tmp/claude-0/s/549235183359/scratchpad/h1w/dump2/';
-+const go = (page: Page, place: string) => page.evaluate((to) => { location.hash = to; }, `#/play/${place}`);
-+const dump = async (page: Page, name: string) => { await page.waitForTimeout(1000); writeFileSync(`${D}${name}.txt`, await page.getByRole('main').innerText()); };
-+async function play(page: Page) { const m = page.getByRole('banner').getByText(/^[A-Z][a-z]+ 20\d\d$/).first(), was = (await m.textContent()) ?? ''; await page.getByRole('button', { name: 'Continue', exact: true }).click(); await expect(m).not.toHaveText(was); }
-+test('x', async ({ page }) => {
-+  test.setTimeout(110_000);
-+  const game = await openBusinesses(page, 'answering'), id = game.businesses.cases.find((c) => c.terms.line === 'agentCards')!.id;
-+  for (const k of ['a', 'b']) {
-+    for (const s of [`businesses/line/${id}`, 'businesses/active', 'home', 'plan/forecast', 'risk/applications', 'businesses/partnerships', 'delegation', 'businesses/catalog?line=agentCards', 'businesses/start/agentCards', 'businesses/performance']) { await go(page, s); await dump(page, `r${k}-${s.replace(/\W/g, '_')}`); }
-+    if (k === 'a') await play(page);
+diff --git a/denovo/apps/web/e2e/journeys.spec.ts b/denovo/apps/web/e2e/journeys.spec.ts
+index bb81f424..16e4d1fe 100644
+--- a/denovo/apps/web/e2e/journeys.spec.ts
++++ b/denovo/apps/web/e2e/journeys.spec.ts
+@@ -1,7 +1,7 @@
+ import { readFile } from 'node:fs/promises';
+ import { expect, test, type Page } from '@playwright/test';
+-import { bankConfig, businessesUi, homeUi, linesBeyondUi, reportsUi, treasuryUi } from '@denovo/config';
+-import { createEngine } from '@denovo/sim';
++import { bankConfig, businessesUi, groupMoneyUi, homeUi, insurerUi, linesBeyondUi, reportsUi, treasuryUi } from '@denovo/config';
++import { createEngine, readSaveHeader } from '@denovo/sim';
+ import { marketAssets } from '../test/business-games';
+ import { goToBusiness, openBusinesses } from './business-saves';
+ import { stormAssets, stormFiles, takenOver } from '../test/storm-games';
+@@ -71,14 +71,21 @@ async function file(page: Page, button: ReturnType<Page['getByRole']>): Promise<
+   const [head = [], ...rows] = (await readFile(await (await download).path(), 'utf8')).replace(/^\uFEFF/, '').trim().split('\r\n').map((row) => [...`${row},`.matchAll(/("(?:[^"]|"")*"|[^,]*),/g)].map((cell) => (cell[1] ?? '').replace(/^"|"$/g, '')));
+   return new Map(rows.map((row) => [row[0] ?? '', Object.fromEntries(head.map((name, i) => [name, row[i] ?? '']))]));
+ }
+-const engine = marketAssets(true).then((assets) => createEngine(bankConfig, { checkInvariants: false, assets }));
++/** One engine for the games with clients and one for the others: a save opens on the data it was made with. */
++const engines = [false, true].map((clients) => marketAssets(clients).then((assets) => createEngine(bankConfig, { checkInvariants: false, assets })));
+ 
+-/** What the line earned in the month last closed and over the last year, in cents, by the game itself. */
+-async function earned(page: Page, line: string): Promise<{ readonly month: number; readonly year: number }> {
++/** The game as it stands, as its own file. */
++async function saveFile(page: Page): Promise<Uint8Array> {
+   await go(page, 'settings/saves');
+   const download = page.waitForEvent('download');
+   await page.getByRole('button', { name: 'Download a save file' }).click();
+-  const run = await engine, game = run.load(new Uint8Array(await readFile(await (await download).path())));
++  return new Uint8Array(await readFile(await (await download).path()));
++}
++/** What the line earned in the month last closed and over the last year, in cents, by the game itself. */
++async function earned(page: Page, line: string, clients: boolean): Promise<{ readonly month: number; readonly year: number }> {
++  const run = await engines[clients ? 1 : 0];
++  if (!run) throw new Error('no engine');
++  const game = run.load(await saveFile(page));
+   const own = run.lineResults(game).find((one) => one.line === line), last = own?.months.at(-1);
+   if (!own || last?.month !== game.meta.monthIndex - 1) throw new Error(`${line} has no result of the last month`);
+   return { month: last.net, year: own.net };
+@@ -87,9 +94,9 @@ const whole = (cents: number) => `${cents < 0 ? '−' : ''}$${Math.round(Math.ab
+ /** As a list writes it: to three figures. */
+ const short = (cents: number) => new RegExp(`${cents < 0 ? '−' : ''}\\$${String(Math.floor(Math.abs(cents) / 100_000))}\\.\\d+K|${whole(cents).replace('$', '\\$')}`);
+ 
+-/** The result of a line on every screen that tells it: one figure. `closed`: whether a month of it at work has closed, before which its own page and its agreement have none. */
+-async function sameEverywhere(page: Page, game: Parameters<typeof goToBusiness>[1], line: string, closed: boolean) {
+-  const { month, year } = await earned(page, line), name = nameOf(line);
++/** The result of a line on every screen that tells it: one figure. `closed`: whether a month of it at work has closed, before which its own page has none. `agreement`: it runs under one with an outside company. */
++async function sameEverywhere(page: Page, id: number, line: string, { closed = true, agreement = false, clients = false } = {}) {
++  const { month, year } = await earned(page, line, clients), name = nameOf(line);
+   expect(month).not.toBe(0);
+   // In full where a page has it in full: the list of businesses and the page of the business, and the files of Performance and of Reports.
+   await go(page, 'businesses/active');
+@@ -97,7 +104,7 @@ async function sameEverywhere(page: Page, game: Parameters<typeof goToBusiness>[
+   await expect(row.getByTitle(whole(month), { exact: true }).first()).toBeVisible();
+   await expect(row.getByTitle(whole(year), { exact: true }).first()).toBeVisible();
+   if (closed) {
+-    await go(page, `businesses/line/${String(game.businesses.next)}`);
++    await go(page, `businesses/line/${String(id)}`);
+     await expect(region(page, /^Its last month closed: /).locator('dt').filter({ hasText: /^After tax$/ }).locator('xpath=following-sibling::dd[1]')).toHaveText(whole(month));
+   }
+   await go(page, 'businesses/performance');
+@@ -115,7 +122,7 @@ async function sameEverywhere(page: Page, game: Parameters<typeof goToBusiness>[
+   await expect(region(page, homeUi.businesses.title).getByRole('row', { name: new RegExp(`^${name}`) })).toContainText(short(month));
+   await go(page, 'businesses/health');
+   await expect(page.getByRole('table', { name: 'The lines and their results' }).getByRole('row', { name: new RegExp(`^${name}`) }).getByRole('cell').first()).toHaveText(short(month));
+-  if (closed) {
++  if (agreement) {
+     await go(page, 'businesses/partnerships');
+     await expect(region(page, 'Agreements').getByRole('row').filter({ hasText: name })).toContainText(short(month));
+   }
+@@ -126,7 +133,7 @@ test('a business from the catalog to its first month, to work, to its end: every
+   const line = 'treasury', name = nameOf(line), row = new RegExp(`^${name}`);
+   const game = await openBusinesses(page, 'lenders'), own = `businesses/line/${String(game.businesses.next)}`;
+   const home = region(page, homeUi.businesses.title).getByRole('row', { name: row }), waits = region(page, homeUi.waits.title);
+-  const modes = page.getByRole('radiogroup', { name: `Who decides on ${name}` });
++  const modes = page.getByRole('radiogroup', { name: `Who decides on ${name}` }), how = { agreement: true, clients: true };
+   await rail(page, 'Businesses').press('Enter');
+   await region(page, 'Lines of business').getByRole('button', { name, exact: true }).press('Enter');
+   await page.getByRole('link', { name: `Start this business: ${name}, with an outside company` }).press('Enter');
+@@ -164,14 +171,13 @@ test('a business from the catalog to its first month, to work, to its end: every
+   await expect(stands(page)).toContainText('Open');
+ 
+   // Paid for and not a month at work: what setting it up cost is the first of its results, everywhere alike.
+-  await sameEverywhere(page, game, line, false);
+-  await expect(agreement).toHaveCount(0);
++  await sameEverywhere(page, game.businesses.next, line, { ...how, closed: false });
+   await go(page, 'home');
+   await expect(waits).not.toContainText('to set it up');
+   await play(page, 2);
+ 
+   // At work: one figure, a place of its own in the forecast, and terms of its own under Delegation.
+-  await sameEverywhere(page, game, line, true);
++  await sameEverywhere(page, game.businesses.next, line, how);
+   await expect(agreement).toContainText('In force');
+   await go(page, 'plan/forecast');
+   await expect(page.getByRole('table', { name: linesBeyondUi.forecast.title }).getByRole('row', { name: row })).toBeVisible();
+@@ -192,7 +198,7 @@ test('a business from the catalog to its first month, to work, to its end: every
+   await go(page, 'delegation');
+   await expect(region(page, homeUi.delegation.title).getByRole('row', { name: row })).toBeVisible();
+   await expect(modes).toHaveCount(0);
+-  await sameEverywhere(page, game, line, true);
++  await sameEverywhere(page, game.businesses.next, line, how);
+ 
+   // Its customers handed over, it is over: gone from the lists of what is at work, and kept among those that ended, in the accounts of its months.
+   await go(page, own);
+@@ -223,27 +229,34 @@ test('a business from the catalog to its first month, to work, to its end: every
+   await page.getByLabel('Statement', { exact: true }).selectOption({ label: reportsUi.pages.lines });
+   await page.getByLabel('Period', { exact: true }).selectOption({ label: reportsUi.spans.trailing });
+   await expect(region(page, reportsUi.pages.lines).getByRole('row', { name: row })).toBeVisible();
++  // Nor does a forecast tell anything of it any more, while it goes on telling of the others.
++  await go(page, 'plan/forecast');
++  await expect(page.getByRole('table', { name: linesBeyondUi.forecast.title }).getByRole('row', { name: new RegExp(`^${nameOf('servicing')}`) })).toBeVisible();
++  await expect(page.getByRole('main')).not.toContainText(name);
+   await go(page, 'businesses/catalog?line=treasury');
+   await expect(page.getByRole('region', { name, exact: true })).toContainText('Closed to the bank for good.');
+ });
+ 
+-test('hires a team away for a business, from its launch to its first month at work', async ({ page }) => {
+-  test.setTimeout(150_000);
+-  await openBusinesses(page, 'atWork');
+-  await launch(page, 'treasury', 'liftout');
+-  await expect(stands(page)).toContainText('Hire away a team');
+-  await toApproval(page);
+-  await pay(page);
+-  // Its people come as the months are played.
+-  const staffed = region(page, 'Can it do business').getByRole('row', { name: /^Staffed / });
+-  for (let month = 0; !/^Staffed\s+Yes/.test(await staffed.innerText()); month++) {
+-    expect(month).toBeLessThan(6);
+-    await play(page);
+-    await expect(staffed).toBeVisible();
+-  }
+-  await expect(region(page, /^Its last month closed: /).getByText(/^[1-9][\d.]* (person|people)$/)).toBeVisible();
+-  await plain(page);
+-});
++for (const [way, says] of [['liftout', 'hires a team away for a business'], ['build', 'builds a business itself']] as const)
++  test(`${says}, from its launch to its first people at work`, async ({ page }) => {
++    test.setTimeout(150_000);
++    await openBusinesses(page, 'atWork');
++    await launch(page, 'treasury', way);
++    await expect(stands(page)).toContainText(businessesUi.routes[way]);
++    await toApproval(page);
++    await pay(page);
++    // Its people come as the months are played: at once a team that knew it was coming, later those looked for.
++    const staffed = region(page, 'Can it do business').getByRole('row', { name: /^Staffed / }), waits = /^Staffed\s+Not yet/;
++    await expect(staffed).toHaveText(/Not yet/);
++    for (let month = 0; waits.test(await staffed.innerText()); month++) {
++      expect(month).toBeLessThan(8);
++      await play(page);
++      await expect(staffed).toBeVisible();
++    }
++    await expect(staffed).toContainText('Yes');
++    await expect(region(page, /^Its last month closed: /).getByText(/^[1-9][\d.]* (person|people)$/)).toBeVisible();
++    await plain(page);
++  });
+ 
+ test('hands a business to an outside company and plays it: one closes, the other opens in its place', async ({ page }) => {
+   test.setTimeout(150_000);
+@@ -355,3 +368,181 @@ test('a company its state takes over: every screen says so, it asks for nothing
+   await expect(page.getByRole('heading', { name: 'Home', exact: true })).toBeVisible();
+   await expect(region(page, homeUi.businesses.title)).toHaveCount(0);
+ });
++
++test('a review refused in the month its answer falls due: every screen that told of the proposal says so, and nothing goes on waiting for it', async ({ page }) => {
++  test.setTimeout(120_000);
++  // Five lines were proposed at once. Which of them is turned down is the engine's own draw.
++  const line = 'agentCards', name = nameOf(line), row = new RegExp(`^${name}`);
++  const game = await openBusinesses(page, 'answering'), id = await goToBusiness(page, game, line);
++  const reviews = page.getByRole('table', { name: 'Reviews of the businesses' }).getByRole('row', { name: row }), home = region(page, homeUi.businesses.title), dates = region(page, homeUi.waits.title);
++  const agreement = region(page, 'Agreements').getByRole('row').filter({ hasText: name });
++  await expect(stands(page)).toContainText('Under review');
++  const due = ((await monthOf(page).textContent()) ?? '').trim();
++  await go(page, 'risk/applications');
++  await expect(reviews).toContainText(`Pending: due ${due}`);
++  const cost = (await reviews.getByRole('cell').last().innerText()).trim();
++  await go(page, 'businesses/partnerships');
++  await expect(agreement).toContainText('Signed, not at work yet');
++  await go(page, 'home');
++  await expect(home.getByRole('row', { name: row })).toContainText('Under review');
++  await play(page);
++  await expect(region(page, /^Alerts in /).getByRole('listitem').filter({ hasText: name })).toContainText(/Serious.*refused\./s);
++  await expect(home.getByRole('row', { name: new RegExp(`^${nameOf('equipment')}`) })).toBeVisible();
++  await expect(home.getByRole('row', { name: row })).toHaveCount(0);
++  await expect(dates).not.toContainText(name);
++  await go(page, `businesses/line/${String(id)}`);
++  await expect(stands(page)).toContainText('Refused');
++  const became = region(page, 'What became of it');
++  await expect(became).toContainText(`turned it down in ${due}.`);
++  const paid = /Filing it cost (\$[\d,]+)/.exec(await became.innerText())?.[1] ?? '', again = /from ([A-Z][a-z]+ 20\d\d)/.exec(await became.innerText())?.[1] ?? '';
++  await expect(orders(page)).toHaveCount(0);
++  await plain(page);
++  await go(page, 'risk/applications');
++  await expect(reviews).toContainText(`Refused, ${due}`);
++  // What the filing cost is one sum, short here and whole on its page.
++  expect(cost).toBe(`$${(Number(paid.replace(/[$,]/g, '')) / 1000).toFixed(1)}K`);
++  await expect(reviews.getByRole('cell').last()).toHaveText(cost);
++  await go(page, 'businesses/active');
++  await expect(region(page, 'Closed, refused and withdrawn').getByRole('row', { name: row })).toContainText('Refused');
++  await go(page, 'businesses/partnerships');
++  await expect(region(page, 'Agreements')).toBeVisible();
++  await expect(agreement).toHaveCount(0);
++  await go(page, 'delegation');
++  await expect(region(page, homeUi.delegation.title).getByRole('row', { name: new RegExp(`^${nameOf('equipment')}`) })).toBeVisible();
++  await expect(region(page, homeUi.delegation.title).getByRole('row', { name: row })).toHaveCount(0);
++  await go(page, 'plan/forecast');
++  await expect(page.getByText(`${nameOf('trust')} is not open yet.`, { exact: false })).toBeVisible();
++  await expect(page.getByRole('main')).not.toContainText(name);
++  for (const place of [`businesses/catalog?line=${line}`, `businesses/start/${line}`]) {
++    await go(page, place);
++    await expect(page.getByRole('main')).toContainText(`Closed to the bank until ${again}.`);
 +  }
-+  await page.getByRole('button', { name: /^Changes/ }).click(); writeFileSync(`${D}rb-changes.txt`, await page.getByRole('dialog').innerText());
 +});
++
++const { money, group } = groupMoneyUi;
++/** Chooses an order for a business in the form of Corporate, Structure, by the keyboard. */
++async function draftMoney(page: Page, line: string, act: keyof typeof money.acts, sum: string) {
++  const form = page.getByRole('table', { name: money.title });
++  await form.getByRole('combobox', { name: `${nameOf(line)}: order` }).press('Enter');
++  await page.getByRole('option', { name: money.acts[act], exact: true }).press('Enter');
++  await form.getByRole('textbox', { name: `${nameOf(line)}: amount` }).fill(sum);
++}
++async function signMoney(page: Page) {
++  await page.getByRole('button', { name: new RegExp(`^${money.sign}`) }).press('Enter');
++  await expect(page.getByText(money.signed)).toBeVisible();
++}
++const dollarsOf = (text: string) => Number(text.replace('−', '-').replace(/[$,]/g, ''));
++/** A company of the group as Structure has it, in whole dollars; the holding company where no line is named. */
++async function companyRow(page: Page, line: string | null) {
++  // Opened anew: a page that stays open shows the month before until it has read the next.
++  await go(page, 'home');
++  await expect(page.getByRole('heading', { name: 'Home', exact: true })).toBeVisible();
++  await go(page, 'corporate/structure');
++  const row = page.getByRole('table', { name: group.title }).getByRole('row', { name: new RegExp(`^${line === null ? group.parent : nameOf(line)}`) });
++  await expect(row).toBeVisible();
++  const [, stage = '', cash = '', capital = '', owes = '', last = ''] = await row.getByRole('cell').allInnerTexts();
++  return { stage, owes, cash: dollarsOf(cash), capital: dollarsOf(capital), last: dollarsOf(last) };
++}
++/** One set of books as Reports has it, in whole dollars. */
++async function books(page: Page, scope: string) {
++  await go(page, 'reports/statements');
++  await page.getByLabel('Reporting scope', { exact: true }).selectOption({ label: scope });
++  await page.getByLabel('Period', { exact: true }).selectOption({ label: reportsUi.spans.month });
++  const figure = async (name: string) => Math.round(dollarsOf(await page.getByRole('main').locator('dt').filter({ hasText: new RegExp(`^${name}$`) }).locator('xpath=following-sibling::dd[1]').innerText()));
++  return { assets: await figure('Assets'), liabilities: await figure('Liabilities'), equity: await figure('Equity'), net: await figure('Net income') };
++}
++
++test('the group’s money: capital for two businesses in one signing, a loan of the bank’s and its return, and money home, each sum one figure on every screen', async ({ page }) => {
++  test.setTimeout(240_000);
++  const game = await openBusinesses(page, 'group'), closings = nameOf('settlement'), swaps = nameOf('swapOffice'), over = nameOf('cdcCompany');
++  const opened = readSaveHeader(await saveFile(page)).stateHash;
++  const before = { closings: await companyRow(page, 'settlement'), swaps: await companyRow(page, 'swapOffice') };
++
++  // Signed together, and said on each business's own page. Terms that would undo one of them are refused, with that one by name.
++  await draftMoney(page, 'settlement', 'capitalize', '50,000');
++  await draftMoney(page, 'swapOffice', 'capitalize', '40,000');
++  await signMoney(page);
++  // It is said where it was signed, and the focus is there.
++  await expect(page.locator(':focus')).toHaveText(/^Signed for .*: The orders for the group’s money\./);
++  await expect(signed(page).getByRole('button', { name: /^Withdraw the order/ })).toHaveCount(2);
++  for (const [line, sum] of [['swapOffice', '$40,000'], ['settlement', '$50,000']] as const) {
++    await goToBusiness(page, game, line);
++    await expect(signed(page)).toContainText(`Pay ${sum} of capital into its company.`);
++  }
++  const terms = region(page, /^Its order for /).first();
++  await terms.getByRole('radio', { name: 'Manual' }).click();
++  await terms.getByRole('checkbox', { name: insurerUi.title.topics.review.label }).click();
++  await expect(terms).toContainText('This would be refused. An order signed for the company this month stands in the way: the capital to be paid into it.');
++  await page.getByRole('button', { name: 'Discard changes' }).click();
++
++  // Taken back one after the other, the game is the one that never signed them.
++  await go(page, 'corporate/structure');
++  for (const name of [closings, swaps]) {
++    await signed(page).getByRole('button', { name: new RegExp(`^Withdraw the order for ${name}`) }).press('Enter');
++    await page.getByRole('dialog', { name: 'Withdraw this order?' }).getByRole('button', { name: 'Withdraw the order' }).press('Enter');
++    await expect(signed(page).getByRole('status')).toContainText(`Withdrawn. ${name}`);
++    await expect(signed(page).getByRole('status')).toBeFocused();
++  }
++  expect(readSaveHeader(await saveFile(page)).stateHash).toBe(opened);
++  await go(page, 'corporate/structure');
++  await draftMoney(page, 'settlement', 'capitalize', '50,000');
++  await draftMoney(page, 'swapOffice', 'capitalize', '40,000');
++  await signMoney(page);
++  await play(page);
++
++  // Paid: each has its capital less what its month came to, on Structure as by its own books, and Home says what was paid.
++  for (const [line, name, sum, was] of [['settlement', closings, 50_000, before.closings], ['swapOffice', swaps, 40_000, before.swaps]] as const) {
++    const now = await companyRow(page, line);
++    expect(now.capital).toBe(was.capital + sum + now.last);
++    expect(now.cash).toBe(was.cash + sum + now.last);
++    expect(await books(page, name)).toEqual({ assets: now.cash, liabilities: 0, equity: now.capital, net: now.last });
++  }
++  await go(page, 'home');
++  for (const [name, sum] of [[closings, '$50.0K'], [swaps, '$40.0K']] as const) await expect(region(page, /^Alerts in /).getByRole('listitem').filter({ hasText: name })).toContainText(`${sum} of capital from its owner: paid.`);
++  await sameEverywhere(page, await goToBusiness(page, game, 'settlement'), 'settlement');
++
++  // The bank lends to its company for a month, and another that was never set up is told to close.
++  await goToBusiness(page, game, 'cdcCompany');
++  await orders(page).getByRole('button', { name: 'Close it', exact: true }).press('Enter');
++  await orders(page).getByRole('button', { name: /^Order the closing in / }).press('Enter');
++  await expect(signed(page)).toContainText('Close it.');
++  const lent = await companyRow(page, 'swapOffice');
++  await draftMoney(page, 'swapOffice', 'advance', '100,000');
++  await signMoney(page);
++  await play(page);
++  const owing = await companyRow(page, 'swapOffice');
++  expect(owing.owes).toBe('$100,000 to the bank, lent for a month');
++  expect(owing.capital).toBe(lent.capital + owing.last);
++  expect(owing.cash).toBe(owing.capital + 100_000);
++  expect(await books(page, swaps)).toEqual({ assets: owing.cash, liabilities: 100_000, equity: owing.capital, net: owing.last });
++
++  // It is over and holds what it was formed on: one sum on its page and here, sent home by one order while the loan pays itself back.
++  const left = await companyRow(page, 'cdcCompany'), parent = await companyRow(page, null), sum = left.cash.toLocaleString('en-US');
++  expect(left).toMatchObject({ stage: 'Closed', capital: left.cash, owes: group.owes.nothing });
++  await goToBusiness(page, game, 'cdcCompany');
++  await expect(region(page, 'What became of it')).toContainText(`It still holds $${sum}.`);
++  await expect(region(page, 'The money left in it')).toContainText(`$${sum} is still in the company.`);
++  await go(page, 'corporate/structure');
++  await expect(page.getByRole('table', { name: money.title }).getByRole('row', { name: new RegExp(`^${over}`) })).toContainText(`Up to $${sum} may go home.`);
++  await draftMoney(page, 'cdcCompany', 'distribute', sum);
++  await signMoney(page);
++  await play(page);
++  const paidBack = await companyRow(page, 'swapOffice');
++  expect(paidBack).toMatchObject({ owes: group.owes.nothing, cash: paidBack.capital });
++  expect(paidBack.cash).toBe(owing.cash - 100_000 + paidBack.last);
++  expect(await books(page, swaps)).toMatchObject({ assets: paidBack.cash, liabilities: 0, equity: paidBack.capital, net: paidBack.last });
++  // What came home is the holding company's cash, less the bills of its month, and no income of it.
++  const after = await companyRow(page, null), bills = parent.cash + left.cash - after.cash;
++  expect(bills).toBeGreaterThan(0);
++  expect(bills).toBeLessThan(10_000);
++  expect(await books(page, reportsUi.scopes.parent)).toMatchObject({ equity: after.capital, net: after.last });
++  expect(Math.abs(after.last)).toBeLessThan(left.cash / 10);
++  await go(page, 'home');
++  await expect(region(page, /^Alerts in /).getByRole('listitem').filter({ hasText: over })).toContainText('paid');
++  await goToBusiness(page, game, 'cdcCompany');
++  await expect(region(page, 'What became of it')).toContainText('nothing is left of it');
++  await expect(region(page, 'The money left in it')).toHaveCount(0);
++  await go(page, 'corporate/structure');
++  await expect(page.getByRole('table', { name: money.title }).getByRole('row', { name: new RegExp(`^${over}`) })).toHaveCount(0);
++  await plain(page);
++});
+diff --git a/denovo/apps/web/src/screens/corporate/Group.tsx b/denovo/apps/web/src/screens/corporate/Group.tsx
+index 41d53ef4..3d16dd1f 100644
+--- a/denovo/apps/web/src/screens/corporate/Group.tsx
++++ b/denovo/apps/web/src/screens/corporate/Group.tsx
+@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from 'react';
+ import { SignedOrders } from '../../components/SignedOrders';
+ import { about, actName, barTexts, batchOf, exactly, lostTexts, NOTHING, owedTexts, owesText, ownerName, roomTexts, shortText, spareTexts, sumOf, waitTexts, wayName, wayTexts, type Drafted } from '../../group-words';
+ import { useGame } from '../../state/game';
+-import { useAsk } from '../../state/use-ask';
++import { useAsk, useKept } from '../../state/use-ask';
+ import { useView } from '../../state/use-view';
+ import { SignOrder } from '../businesses/Orders';
+ import { useSaid } from '../businesses/use-said';
+@@ -108,7 +108,9 @@ export function HeldBack({ org, view, needing, now }: { readonly org: Org; reado
+ const keyOf = ({ way, id }: OwnerWay) => `${way}.${String(id)}`;
+ /** The debts of the holding company past their date, and the orders that bring it the cash that pays them. */
+ export function Owed({ view, active, now, reset }: { readonly view: GroupMoney; readonly active: boolean; readonly now: MonthRef; readonly reset: () => void }) {
+-  const { owner } = view, { owed: say } = words, [picked, pick] = useState<string>(NONE), { line, say: sayDone } = useSaid(now, false);
++  const { owner } = view, { owed: say } = words, [picked, pick] = useState<string>(NONE), { line, say: sayDone } = useSaid(now, false), revision = useGame((s) => s.revision);
++  // An order once taken, the choice begins anew.
++  useEffect(() => { pick(NONE); }, [revision]);
+   if (!owner) return null;
+   const chosen = owner.ways.find((way) => keyOf(way) === picked && way.patch !== null), open = owner.ways.filter((way) => way.patch !== null);
+   return (
+@@ -223,7 +225,7 @@ export function Chart({ org }: { readonly org: Org }) {
+ 
+ const STANDING = 'fhc_sub';
+ export function Group({ org, active, reset }: { readonly org: Org; readonly active: boolean; readonly reset: () => void }) {
+-  const money = useAsk((engine) => engine.groupMoney(), 'groupMoney', 0), businesses: BusinessesView | null = useView((engine) => engine.businesses(), []), now = useGame((s) => s.shell)?.month;
++  const money = useKept(useAsk((engine) => engine.groupMoney(), 'groupMoney', 0)), businesses: BusinessesView | null = useView((engine) => engine.businesses(), []), now = useGame((s) => s.shell)?.month;
+   if (!businesses || !now) return null;
+   const needing = businesses.cases.filter((one) => ['effective', 'suspended'].includes(one.status) && businesses.profiles.find((p) => p.id === one.terms.line)?.entity === STANDING).map((one) => one.terms.line);
+   return (
+diff --git a/denovo/apps/web/src/screens/corporate/Workspace.tsx b/denovo/apps/web/src/screens/corporate/Workspace.tsx
+index 5d638482..b74c4cca 100644
+--- a/denovo/apps/web/src/screens/corporate/Workspace.tsx
++++ b/denovo/apps/web/src/screens/corporate/Workspace.tsx
+@@ -1,7 +1,7 @@
+ import { Button, Panel, formatMoneyFull } from '@denovo/ui';
+ import { governanceConfig, ratings } from '@denovo/config';
+-import { useContext, useState, type ReactNode } from 'react';
+-import { useAsk } from '../../state/use-ask';
++import { useContext, useEffect, useState, type ReactNode } from 'react';
++import { useAsk, useKept } from '../../state/use-ask';
+ import { useGame } from '../../state/game';
+ import { awardTables, ballotTables, coded, coverageTables, methodTables, notes, noticeTables, planTables, quarterTables, scoreTables } from './record-tables';
+ import { Records } from './Records';
+@@ -56,7 +56,9 @@ export function Workspace({ tab }: { tab: Tab }) {
+   const revision = useGame((x) => x.revision);
+   const [bank, setBank] = useContext(EntityChoice);
+   const [draft, clear] = useState(0);
+-  const answer = useAsk((c) => c.organization(), 'org', 0);
++  const fresh = useAsk((c) => c.organization(), 'org', 0), last = useKept(fresh);
++  // Structure says what was signed or taken back on it, so it stays as the game changes and puts away its own forms. The other pages begin anew.
++  const stays = tab === 'structure', answer = stays ? last : fresh;
+   const at = useDate();
+   const Page = pages[tab];
+   if (!s) return null;
+@@ -96,7 +98,7 @@ export function Workspace({ tab }: { tab: Tab }) {
+               </p>
+             ) : null}
+             <Page
+-              key={[revision, tab, entity, draft].join('-')}
++              key={[stays ? 'stays' : revision, tab, entity, draft].join('-')}
+               org={org}
+               entity={entity}
+               active={s.status === 'active'}
+@@ -116,7 +118,8 @@ export function Start({ active, children }: { active: boolean; children: ReactNo
+ }
+ 
+ function Structure({ org, active, reset }: Context) {
+-  const [action, set] = useState<'bhc' | 'fhc' | 'support' | 'withdraw' | null>(null);
++  const [action, set] = useState<'bhc' | 'fhc' | 'support' | 'withdraw' | null>(null), revision = useGame((x) => x.revision);
++  useEffect(() => { set(null); }, [revision]);
+   const queued = useAsk((c) => c.decisions().then((x) => x.filings), 'filings', 0);
+   const at = useDate();
+   const amount = useFields().dollars('Support authorized', 0);
+diff --git a/denovo/apps/web/src/screens/risk/LineRules.tsx b/denovo/apps/web/src/screens/risk/LineRules.tsx
+index 39aeb206..c86ca0a5 100644
+--- a/denovo/apps/web/src/screens/risk/LineRules.tsx
++++ b/denovo/apps/web/src/screens/risk/LineRules.tsx
+@@ -123,7 +123,7 @@ export function LineReviews({ cases, rules, now }: { readonly cases: BusinessesV
+                     </th>
+                     <td>{one.filed === null ? '' : monthNameAt(now, one.filed)}</td>
+                     <td className={cx(table.prose, one.refused && table.outside)}>{one.says}</td>
+-                    <td className={table.num}>{one.cost > 0 ? cents(one.cost) : 'Nothing'}</td>
++                    <td className={table.num}>{one.cost > 0 ? formatMoney(one.cost) : 'Nothing'}</td>
+                   </tr>
+                 ))}
+               </tbody>
+diff --git a/denovo/apps/web/src/state/use-ask.ts b/denovo/apps/web/src/state/use-ask.ts
+index be773542..e1c1c46a 100644
+--- a/denovo/apps/web/src/state/use-ask.ts
++++ b/denovo/apps/web/src/state/use-ask.ts
+@@ -43,6 +43,15 @@ export function useProjection<T>(ask: (revision: number) => Promise<T>, key: str
+     : { value: null, pending: Boolean(key), retry, failed: false };
+ }
+ 
++/** The same answer with the last one kept in its place while the next is on its way: a panel taken away between the two would lose what it has just said, and the focus with it. */
++export function useKept<T>(answer: Answer<T>): Answer<T> {
++  const [last, keep] = useState<T | null>(null);
++  useEffect(() => {
++    if (answer.value !== null) keep(() => answer.value);
++  }, [answer.value]);
++  return { ...answer, value: answer.value ?? last };
++}
++
+ export function useAsk<T>(ask: (client: EngineClient) => Promise<T>, key: string, delay = 200): Answer<T> {
+   return useProjection(() => ask(engine()), key, delay);
+ }
+diff --git a/denovo/apps/web/test/business-games.test.ts b/denovo/apps/web/test/business-games.test.ts
+index 9335b483..7d914089 100644
+--- a/denovo/apps/web/test/business-games.test.ts
++++ b/denovo/apps/web/test/business-games.test.ts
+@@ -25,6 +25,7 @@ describe('the games the browser tests open with businesses in them', () => {
+   const where = (s: GameState) => s.businesses.cases.map((c) => `${c.terms.line} ${c.status}`);
+   it.each<[BusinessGame, string[]]>([
+     ['atWork', ['muniDealer effective', 'communityDesk building']],
++    ['answering', ['trust review', 'equipment review', 'agentCards review', 'securitization review', 'ria review']],
+     ['group', ['swapOffice effective', 'settlement effective', 'cdcCompany effective']],
+     ['desks', ['ria effective', 'settlement effective', 'treasury effective', 'abl effective', 'swapOffice effective']],
+     ['referring', ['merchant effective']],
 diff --git a/denovo/apps/web/test/business-games.ts b/denovo/apps/web/test/business-games.ts
 index 3d143c6c..300031b1 100644
 --- a/denovo/apps/web/test/business-games.ts
@@ -39,6 +479,29 @@ index 3d143c6c..300031b1 100644
    /** The group again, its settlement company stopped: its terms were changed to go without a review. */
    suspended: (assets) => {
      const { b, s } = stopped(assets);
+diff --git a/denovo/apps/web/test/risk-lines.test.tsx b/denovo/apps/web/test/risk-lines.test.tsx
+index 2cb07d83..7a65a8ce 100644
+--- a/denovo/apps/web/test/risk-lines.test.tsx
++++ b/denovo/apps/web/test/risk-lines.test.tsx
+@@ -1,6 +1,7 @@
+ import { readFileSync } from 'node:fs';
+ import { bankConfig, depositProducts, loanProducts, riskLinesUi, riskLinesUiFrom, securitiesConfig } from '@denovo/config';
+ import type { Engine, EngineAssets, GameState, LineLimit, MonthRef, RiskItemView } from '@denovo/sim';
++import { formatMoney } from '@denovo/ui';
+ import { renderToStaticMarkup } from 'react-dom/server';
+ import { beforeAll, describe, expect, it } from 'vitest';
+ import { need } from '../../../packages/sim/bin/company-lines';
+@@ -112,6 +113,10 @@ describe('the limits of the lines', () => {
+     engine.advance(game, { target: { months: 1 }, stopOn: [] });
+     const asked = rows();
+     expect(asked.length).toBeGreaterThan(1);
++    // A filing's cost is kept in dollars, unlike a business's own money: what the bank paid for it is what the table says.
++    const paid = bankConfig.applications.kinds.planAmendment.cost;
++    expect(asked.every((one) => one.cost === paid)).toBe(true);
++    expect(textOf(<LineReviews cases={engine.businesses(game).cases} rules={{ licenses: [] }} now={nowOf(game)} />)).toContain(formatMoney(paid));
+     expect(asked.every((one) => one.pending && one.says.startsWith('Pending: due') && one.filed === game.meta.monthIndex - 1)).toBe(true);
+     const [first] = engine.businesses(game).cases, review = need(first?.reviews[0]), now = nowOf(game), as = (status: string, granted: boolean | null, route = need(first).terms.route) => reviewRows([{ ...need(first), status, terms: { ...need(first).terms, route }, reviews: [{ ...review, granted }] } as never], now)[0]?.says;
+     expect(as('cancelled', null)).toBe(riskLinesUi.reviews.ended);
 diff --git a/denovo/packages/sim/src/businesses/companies.ts b/denovo/packages/sim/src/businesses/companies.ts
 index 1c231220..11438180 100644
 --- a/denovo/packages/sim/src/businesses/companies.ts
