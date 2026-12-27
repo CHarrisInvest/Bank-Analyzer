@@ -1102,7 +1102,7 @@ index 4bca1f05..b19f37a0 100644
    return bars;
  }
 diff --git a/denovo/packages/sim/src/businesses/partnerships.ts b/denovo/packages/sim/src/businesses/partnerships.ts
-index ccc387c0..2e7cfd5c 100644
+index ccc387c0..dd43078e 100644
 --- a/denovo/packages/sim/src/businesses/partnerships.ts
 +++ b/denovo/packages/sim/src/businesses/partnerships.ts
 @@ -23,6 +23,7 @@ import { appointments, licenseExpiry } from './agency';
@@ -1178,20 +1178,20 @@ index ccc387c0..2e7cfd5c 100644
    return { how: 'order', why, signed, program: null, agreement: { order, least, most, proposed } };
  }
  
-@@ -280,17 +288,19 @@ export function partnerships(parts: EngineParts, s: GameState, suppliers: Shocks
+@@ -280,7 +288,11 @@ export function partnerships(parts: EngineParts, s: GameState, suppliers: Shocks
  
    // One its state has taken over is wound up, whatever its status says until the next month: nothing starts it again, and its agreements end with it.
    const seized = (b: BusinessCase) => known.get(b.id)?.seized ?? false, startsAgain = (b: BusinessCase) => asksRestart(b) && !seized(b);
 -  const agreements: AgreementRow[] = [], offers: OfferRow[] = [];
-+  const agreements: AgreementRow[] = [], own: OwnAgreement[] = [], offers: OfferRow[] = [], dated = (orders: object) => barOf(tryOut(stamped(orders, month)));
++  const agreements: AgreementRow[] = [], offers: OfferRow[] = [], dated = (orders: object) => barOf(tryOut(stamped(orders, month)));
++  const own = alive.flatMap((b): OwnAgreement[] => {
++    const until = endsIn(b);
++    return until === undefined || agreedWith(b) !== null || b.status === 'runoff' ? [] : [{ business: b.id, until, renewal: renewalOf(s, b, { by: 'business', companies: [], until }, !!known.get(b.id)?.opened, dated) }];
++  });
    for (const b of alive) {
      const at = known.get(b.id), opened = !!at?.opened, { terms: t } = b;
      const license = t.agency || t.insurer || t.titleCompany ? licenseExpiry(b, month) : null, relied = companiesOf(s, b, month);
-     const shared = { business: b.id, line: t.line, subject: null, license, again: at?.again ?? true, restarts: startsAgain(b) };
-+    const until = endsIn(b);
-+    if (until !== undefined && agreedWith(b) === null && b.status !== 'runoff') own.push({ business: b.id, until, renewal: renewalOf(s, b, { by: 'business', companies: [], until }, opened, dated) });
-     for (const one of contractsOf(s, b)) {
-       const { kind, companies, share, until, atEnd } = one;
+@@ -290,7 +302,7 @@ export function partnerships(parts: EngineParts, s: GameState, suppliers: Shocks
        const review = kind === 'broker' ? t.wealth?.network?.review : undefined, desk = review && deskOf(s, b.id), due = desk && review ? desk.paid + review.afterMonths + 1 : null;
        const lost = kind === 'swapDealer' && companies.some(gone);
        agreements.push({
@@ -1200,7 +1200,7 @@ index ccc387c0..2e7cfd5c 100644
          stage: seized(b) ? 'ending' : opened || b.status !== 'effective' ? (STAGES[b.status] ?? 'coming') : 'coming', earned: resultOf(b),
          failure: OWN.includes(kind) ? 'own' : companies.some((name) => relied.includes(name)) ? 'relied' : 'none', failed: lost, succeeded: !lost && companies.some(gone),
          back: backOf(companies), review: review && due !== null && due >= month ? { month: due, least: review.minimumAssets, now: desk?.history.at(-1)?.wealth?.providerAssets ?? 0 } : null, cover: null,
-@@ -314,7 +324,7 @@ export function partnerships(parts: EngineParts, s: GameState, suppliers: Shocks
+@@ -314,7 +326,7 @@ export function partnerships(parts: EngineParts, s: GameState, suppliers: Shocks
  
    const working = alive.filter((b) => COUNTED.includes(b.status) && openedIn(s, b.id) !== undefined);
    return {
@@ -1377,7 +1377,7 @@ index ece792cf..664b02f1 100644
      handing: handing(s, owner, d, 'trustTransfer', t?.accounts ?? 0, q.referralCost), months: clientMonths(d),
    };
 diff --git a/denovo/packages/sim/src/businesses/validation.ts b/denovo/packages/sim/src/businesses/validation.ts
-index 4b46cec0..acc82572 100644
+index 4b46cec0..e6f8f6e7 100644
 --- a/denovo/packages/sim/src/businesses/validation.ts
 +++ b/denovo/packages/sim/src/businesses/validation.ts
 @@ -1,3 +1,4 @@
@@ -1393,14 +1393,14 @@ index 4b46cec0..acc82572 100644
      if(c.terms.wealth?.dealer&&c.status==='effective'&&(dealerStanding(catalog,state,c.id)?.excess??0)<0)return invalid;
      if(c.status==='effective'&&bankerBars(catalog,state,c).length)return invalid;
      if(c.status==='effective'&&(standingOf(catalog,state.entityBooks,c.id)?.excess??0)<0)return invalid;
-@@ -112,6 +114,7 @@ export function businessProblem(catalog: Catalog, state: GameState, projection =
+@@ -108,6 +110,7 @@ export function businessProblem(catalog: Catalog, state: GameState, projection =
+           ...(state.entityBooks?.titleCompanies??[]),
+           ...(state.entityBooks?.services?.desks.filter(d=>d.bank||source.terms.merchant||source.terms.agency)??[]),...(state.entityBooks?.syndications??[]),...(state.entityBooks?.underwriters??[]),...(state.entityBooks?.insurers??[]),...(state.entityBooks?.swaps??[]),...(state.entityBooks?.trusts??[]),...(state.entityBooks?.leases??[]),...(state.entityBooks?.sba??[]),...(state.mortgages??[]),...(state.entityBooks?.servicing??[])].some(d=>d.id===source.id&&(d.exit===c.signed||source.pending==='runoff'&&c.signed===next))||
+         b.cases.some(other=>other.id<c.id&&other.converts===source.id))return invalid;
++      if(source.terms.trust&&JSON.stringify(c.terms.trust)!==JSON.stringify(asOf(source.terms.trust,source,c.signed)))return invalid;
+       // The partner's application carries the desk's agreement as it stood: a renewal given in the month of the conversion is seen only until that month is played.
        const kind=AGREEMENTS.find(k=>source.terms[k]),from=kind&&source.terms[kind],held=kind&&c.terms[kind],until=agreedUntil(state,source);
        if(from&&(!held||JSON.stringify({...held,expires:0})!==JSON.stringify({...from,expires:0})||
-         held.expires<until||c.signed===next&&held.expires!==until))return invalid;
-+      if(source.terms.trust&&JSON.stringify(c.terms.trust)!==JSON.stringify(asOf(source.terms.trust,source,c.signed)))return invalid;
-     }else if (lines.has(p.id)&&(!(c.terms.community||
-       c.terms.titleCompany||
-       c.terms.dataServices||
 diff --git a/denovo/packages/sim/src/businesses/wealth-validation.ts b/denovo/packages/sim/src/businesses/wealth-validation.ts
 index d9597c8d..85b7e240 100644
 --- a/denovo/packages/sim/src/businesses/wealth-validation.ts
@@ -1562,10 +1562,10 @@ index 27081d91..b39462aa 100644
  export type { LineHeld, RefusedReview, Refusal } from './businesses/line-history';
 diff --git a/denovo/packages/sim/test/agreement-renewals.test.ts b/denovo/packages/sim/test/agreement-renewals.test.ts
 new file mode 100644
-index 00000000..7238f0b8
+index 00000000..98e85bfc
 --- /dev/null
 +++ b/denovo/packages/sim/test/agreement-renewals.test.ts
-@@ -0,0 +1,353 @@
+@@ -0,0 +1,371 @@
 +import { partnershipsUi, renewAgreement, type BusinessTerms } from '@denovo/config';
 +import { describe, expect, it } from 'vitest';
 +import { endsIn } from '../src/businesses/agreement';
@@ -1791,6 +1791,24 @@ index 00000000..7238f0b8
 +  expect(why(s, extend(s, 'outside', month + 60))).toBe('The outside company leaves it this month.');
 +  play(s);
 +  expect(caseOf(s).status).toBe('suspended');
++});
++
++it('stands beside a price asked for the business, whichever is signed first, and either is taken back alone', () => {
++  const s = start('privateBanking'), end = termsEnd(caseOf(s));
++  while (!deskOf(s).history.at(-1)?.stock) play(s);
++  const offer: DecisionPatch = { business: { action: 'offer', id: 1, month: now(s), share: 0.5, askingCents: 5_000_000 } }, longer = extend(s, null, end + 30);
++  const alone = [offer, longer].map((order) => { const x = copy(s); sign(x, order); return engine.hash(x); });
++  for (const [first, second] of [[offer, longer], [longer, offer]] as const) {
++    const x = copy(s);
++    sign(x, first);
++    sign(x, second);
++    for (const [k, action] of (['extend', 'offer'] as const).entries()) {
++      const y = reopened(x);
++      expect(engine.withdraw(y, { key: 'business', action, id: 1 })).toMatchObject({ ok: true });
++      expect(engine.hash(y)).toBe(alone[k]);
++    }
++    play(reopened(x), 2);
++  }
 +});
 +
 +describe('what stands on it', () => {
