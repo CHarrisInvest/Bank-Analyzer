@@ -611,11 +611,11 @@ index d415e8f8..5e8804db 100644
      expect(engine.submitDecisions(s, { business: { action: 'cancel', id: mine.id, month: s.meta.monthIndex } })).toMatchObject({ ok: true });
 diff --git a/denovo/apps/web/test/left-services.test.tsx b/denovo/apps/web/test/left-services.test.tsx
 new file mode 100644
-index 00000000..ad285224
+index 00000000..b3d6230f
 --- /dev/null
 +++ b/denovo/apps/web/test/left-services.test.tsx
-@@ -0,0 +1,136 @@
-+import { businessesUi, handoverOf, homeUi } from '@denovo/config';
+@@ -0,0 +1,165 @@
++import { businessesUi, handoverOf, homeUi, renewAgreement } from '@denovo/config';
 +import type { Alert, GameState } from '@denovo/sim';
 +import { renderToStaticMarkup } from 'react-dom/server';
 +import { describe, expect, it } from 'vitest';
@@ -626,6 +626,7 @@ index 00000000..ad285224
 +import { alertLines, waitingOf } from '../src/home-words';
 +import { stateText, stopsOfStep } from '../src/screens/businesses/add-on-words';
 +import { Renewal } from '../src/screens/businesses/Opening';
++import { endText, standsShort, standsText } from '../src/screens/businesses/partnership-words';
 +import { standsOf } from '../src/screens/businesses/restart-words';
 +import { answersOf, barsOf, leftAs, nextOf, stageOf, waitsOf } from '../src/screens/businesses/words';
 +
@@ -644,9 +645,9 @@ index 00000000..ad285224
 +/** All a business's page and Home say of it, in one text. */
 +const said = (s: GameState, id: number) => { const { view, c } = read(s, id); return [stageOf(c).says, ...answersOf(view, c).map((row) => row.why), ...standsOf(c).flatMap((stop) => [stop.says, stop.mend]), ...waitsOf(view, c, at(s)).map((one) => one.what), ...home(s, id).flat()].join(' '); };
 +const plain = (text: string) => expect(text).not.toMatch(/[·→_{}#]|undefined|NaN|\b[a-z]+[A-Z]\w*/);
-+function propose(s: GameState, line: string): number {
++function propose(s: GameState, line: string, terms = need(engine.launchProposal(s, line, 'build')).terms): number {
 +  const id = s.businesses.next;
-+  b.sign(s, { business: { action: 'launch', id, month: at(s), terms: need(engine.launchProposal(s, line, 'build')).terms } });
++  b.sign(s, { business: { action: 'launch', id, month: at(s), terms } });
 +  return id;
 +}
 +function setUp(s: GameState, id: number): number {
@@ -751,6 +752,34 @@ index 00000000..ad285224
 +  mine.consent = at(s) - b.c.config.governance.expires;
 +  expect([mine.status, home(s, way)]).toEqual(['building', [[homeUi.waits.renewalNow], []]]);
 +});
++
++describe('the last month of an agreement', () => {
++  const row = (s: GameState, id: number) => need(engine.partnerships(s).agreements.find((one) => one.business === id)), agreement = (s: GameState, id: number) => { const one = row(s, id); return [`${standsShort(one, nowOf(s))}.`, standsText(one, nowOf(s)), endText(one, nowOf(s))].join(' '); };
++  const NEVER_YET = /ran out|run out|has ended|It ended|suspended it/;
++  it.each([['agentCards', 'cards', 'partner'], ['merchant', 'merchant', 'build'], ['muniDealer', 'underwriter', 'build']] as const)('is told as the one it ends in while the business is open, and as past once it has stopped: %s', (line, part, mode) => {
++    const s = b.opening(), ends = at(s) + 15, { terms } = need(engine.launchProposal(s, line, mode)), id = setUp(s, propose(s, line, { ...terms, [part]: { ...terms[part], expires: ends } } as typeof terms));
++    while (at(s) < ends) b.play(s);
++    const text = () => `${said(s, id)} ${nextOf(read(s, id).c, at(s))?.what ?? ''} ${agreement(s, id)}`, last = text(), order = need(row(s, id).renewal.agreement);
++    expect(b.caseOf(s, id).status).toBe('effective');
++    expect(last).not.toMatch(NEVER_YET);
++    expect(last).toContain('Its agreement ends this month');
++    expect(last).toContain('It ends this month, unless it is renewed.');
++    expect(home(s, id)).toEqual([['Its agreement ends this month'], []]);
++    // Renewed in it, nothing says any more that it ends; and where the processor's new term still stops the business, that is told before it does.
++    const renewed = engine.load(engine.save(s)), patch = JSON.parse(JSON.stringify(renewAgreement(order.order, order.proposed))) as Record<string, { month?: number }>;
++    for (const one of Object.values(patch)) one.month = at(s);
++    b.sign(renewed, patch as never);
++    expect(nextOf(read(renewed, id).c, at(s))).toEqual({ what: 'Its agreement runs out', month: order.proposed });
++    expect(`${said(renewed, id)} ${agreement(renewed, id)}`).not.toMatch(/ends this month|ran out|run out|has ended/);
++    const stops = /It stops as this month is played/.test(said(renewed, id));
++    b.play(renewed);
++    expect(b.caseOf(renewed, id).status).toBe(stops ? 'suspended' : 'effective');
++    expect(stops).toBe(line === 'merchant');
++    b.play(s);
++    expect([b.caseOf(s, id).status, nextOf(read(s, id).c, at(s))]).toEqual(['suspended', { what: 'Its agreement ran out', month: null }]);
++    expect(agreement(s, id)).toContain(`It has ended. It ran out in ${monthOfGame(ends)}.`);
++  }, 60_000);
++});
 diff --git a/denovo/apps/web/test/partnerships.test.tsx b/denovo/apps/web/test/partnerships.test.tsx
 index 1051092c..8f8ec24f 100644
 --- a/denovo/apps/web/test/partnerships.test.tsx
@@ -811,10 +840,14 @@ index 625dcaa2..b9c39c5b 100644
    ];
    it.each(cases)('is named with the way to mend it, case %#: %o', (one, standing, says, to) => {
 diff --git a/denovo/apps/web/test/two-lives.test.ts b/denovo/apps/web/test/two-lives.test.ts
-index 34019d78..570cf92b 100644
+index 34019d78..efd6b10b 100644
 --- a/denovo/apps/web/test/two-lives.test.ts
 +++ b/denovo/apps/web/test/two-lives.test.ts
-@@ -4,7 +4,8 @@ import { describe, expect, it } from 'vitest';
+@@ -1,10 +1,11 @@
+-import { bankConfig, CUSTOMER_KINDS, HOLDINGS, withService, type BusinessTerms } from '@denovo/config';
++import { bankConfig, CUSTOMER_KINDS, HOLDINGS, SATISFACTION_DRIVERS, withService, type BusinessTerms } from '@denovo/config';
+ import type { GameState } from '@denovo/sim';
+ import { describe, expect, it } from 'vitest';
  import { mandate } from '../../../packages/sim/bin/agency';
  import { companyBench, need } from '../../../packages/sim/bin/company-lines';
  import { discharged, openingPaid } from '../../../packages/sim/src/businesses/companies';
@@ -824,7 +857,7 @@ index 34019d78..570cf92b 100644
  import { marketAssets } from './business-games';
  
  /**
-@@ -92,6 +93,44 @@ describe('cards, another company’s and the bank’s own, one after the other',
+@@ -92,6 +93,43 @@ describe('cards, another company’s and the bank’s own, one after the other',
    }, 90_000);
  });
  
@@ -833,8 +866,7 @@ index 34019d78..570cf92b 100644
 +    const s = b.opening();
 +    b.sign(s, { modes: { staffing: 'manual' } });
 +    const first = open(s, 'ownCards', 'partner');
-+    b.play(s);
-+    // Closed before its cardholders pile up, so that they are gone soon.
++    // Closed before anybody owes on a card.
 +    closed(s, first);
 +    const features = () => CUSTOMER_KINDS.map((_, kind) => Number(s.satisfaction.drivers[kind * SATISFACTION_DRIVERS.length + SATISFACTION_DRIVERS.indexOf('features')])), before = features();
 +    const cards = open(s, 'ownCards', 'partner'), books = () => need(last(s, cards).issuing).books;
@@ -869,7 +901,7 @@ index 34019d78..570cf92b 100644
  describe('treasury management and its services', () => {
    it('a service is had again on the same desk, and all of them with a second desk: each page tells its own', () => {
      const s = b.opening();
-@@ -153,6 +192,8 @@ describe('an investment program with an outside broker, and the group’s own br
+@@ -153,6 +191,8 @@ describe('an investment program with an outside broker, and the group’s own br
      const report = engine.performance(s, { cut: 'partner', span: 'trailing', books: 'company' });
      if (report.why !== null) throw Error(report.why);
      expect(report.rows.flatMap((row) => (row.business === null ? [] : [row.business]))).toEqual([program]);
@@ -1136,6 +1168,19 @@ index c3dd8ed8..bbc0e04a 100644
    /** A line the bank does not have, by the ways of it a step is started in. */
    function toStart(rule: StepRule, modes: readonly LaunchMode[] = ['partner', 'build', 'liftout']): Now {
      const rows = rule.lines.filter((id) => !living(id)).map((id) => ({ id, ways: lineOf(id).ways.filter((way) => modes.includes(way.mode)) })), row = rows.find(({ ways }) => ways.some((way) => way.open)) ?? rows[0];
+diff --git a/denovo/packages/sim/src/businesses/break-even.ts b/denovo/packages/sim/src/businesses/break-even.ts
+index 2445e4af..a4fead51 100644
+--- a/denovo/packages/sim/src/businesses/break-even.ts
++++ b/denovo/packages/sim/src/businesses/break-even.ts
+@@ -246,6 +246,8 @@ export function breakEvens(parts: EngineParts, s: GameState): BreakEvenRow[] {
+     const none = (why: NoBreakEven): BreakEvenRow[] => [{ id: b.id, line: b.terms.line, host: host?.id ?? null, measure: null, now: null, reached: false, at: null, distance: null, most: null, why, over: null, common: false }];
+     if (b.status === 'runoff') return none('closing');
+     if (!openingPaid(s, b)) return none('early');
++    // A service grows no more once the desk that has it winds down.
++    if (host?.status === 'runoff') return none('closing');
+     const found = studyOf(parts, s, b, host);
+     return found ? [rowOf(b, host?.id ?? null, found)] : none(standing(c, null, s, b).close ? 'unknown' : 'early');
+   });
 diff --git a/denovo/packages/sim/src/businesses/delivery-view.ts b/denovo/packages/sim/src/businesses/delivery-view.ts
 index 2a90bf09..c60ea2c3 100644
 --- a/denovo/packages/sim/src/businesses/delivery-view.ts
@@ -1492,10 +1537,10 @@ index 4f5733fb..4cdd7e69 100644
  });
  describe('a company nobody rescues',()=>{
 diff --git a/denovo/packages/sim/test/starting-again.test.ts b/denovo/packages/sim/test/starting-again.test.ts
-index 766aaba3..a3a1884c 100644
+index 766aaba3..84015c27 100644
 --- a/denovo/packages/sim/test/starting-again.test.ts
 +++ b/denovo/packages/sim/test/starting-again.test.ts
-@@ -122,12 +122,154 @@ describe('what one life asks of another', () => {
+@@ -122,12 +122,166 @@ describe('what one life asks of another', () => {
      const s = engine.load(start), id = open(s, 'treasury'), { concern } = c.config.governance, { sentiment } = s.governance;
      const why = (level: number) => { s.governance = { ...s.governance, sentiment: level }; return engine.ordersOpen(s, id)?.acts.find((act) => act.action === 'convert')?.why ?? null; };
      expect([why(sentiment), why(concern), why(concern - 1)]).toEqual([null, 'Board confidence allows no payment', 'Board confidence allows no payment']);
@@ -1557,6 +1602,7 @@ index 766aaba3..a3a1884c 100644
 +    if (b.caseOf(s, next).status !== 'effective') expect(why(s, 'renew', way)).toBe('Requires active ' + line);
 +    setUp(s, next);
 +    left();
++    expect(need(engine.breakEvens(s).find((x) => x.id === kept))).toMatchObject({ host: old, why: 'closing', at: null });
 +    expect([why(s, 'renew', way), standingOf(s, way).bars]).toEqual([null, []]);
 +    setUp(s, way);
 +    expect(modules(s)).toEqual([[old, [kept]], [next, [way]]]);
@@ -1584,6 +1630,9 @@ index 766aaba3..a3a1884c 100644
 +    b.play(s, 2);
 +    const third = handOver(s, second);
 +    b.play(s);
++    // Whatever is ordered of the next desk, that is not what stands in its way.
++    setUp(s, third);
++    b.sign(s, b.act(s, 'runoff', third));
 +    expect([standingOf(s, box).host, why(s, 'restart', box), standingOf(s, third).services]).toEqual([second, ENDED + line, []]);
 +    reloaded(s);
 +  }, 90_000);
@@ -1633,6 +1682,14 @@ index 766aaba3..a3a1884c 100644
 +    expect([hosts(s), why(s, 'renew', way), why(s, 'restart', custody)]).toEqual([[null, old, old, null], NEVER + 'trust', ENDED + 'trust']);
 +    expect(standingOf(s, custody).services).toEqual([]);
 +    reloaded(s);
++  });
++
++  it('one that works through a service stays with that one: closed alone, it takes the other with it', () => {
++    const s = engine.load(start), trust = open(s, 'trust'), custody = open(s, 'custody'), institutional = open(s, 'institutional');
++    b.sign(s, b.act(s, 'runoff', custody));
++    b.play(s);
++    expect([b.caseOf(s, trust).status, b.caseOf(s, institutional).status, why(s, 'restart', institutional), why(s, 'runoff', institutional)]).toEqual(['effective', 'suspended', ENDED + 'custody', null]);
++    expect([standingOf(s, custody).services, standingOf(s, institutional).host]).toEqual([[institutional], trust]);
 +  });
 +
 +  it('a save in which the line was signed again with a service of the first still open is refused', () => {
