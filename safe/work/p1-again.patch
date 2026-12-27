@@ -1,0 +1,813 @@
+diff --git a/denovo/packages/sim/bin/company-lines.ts b/denovo/packages/sim/bin/company-lines.ts
+index 9b35890f..a1582a93 100644
+--- a/denovo/packages/sim/bin/company-lines.ts
++++ b/denovo/packages/sim/bin/company-lines.ts
+@@ -5,7 +5,7 @@
+ import {bankConfig,PLATFORMS,PLATFORM_TIERS,type BankConfig,type BusinessTerms,type EntityOrder} from '@denovo/config';
+ import type {DecisionPatch,EngineAssets,GameState} from '../src/index';
+ import {creditFiles} from '../src/businesses/agency';
+-import {deskAt,woundDown} from '../src/businesses/companies';
++import {deskAt,discharged} from '../src/businesses/companies';
+ import {exposure,profile} from '../src/businesses/powers';
+ import {sub as bankCorporation,company as corporation} from './community';
+ import {company as municipal} from './capital-markets';
+@@ -81,7 +81,7 @@ export function companyBench(config:BankConfig=bankConfig,moving=false,assets?:E
+  /** Winds it down and plays until nothing is left to do. */
+  function wind(s:GameState,id:number,most=60){
+   if(caseOf(s,id).status!=='runoff'){sign(s,b.act(s,'runoff',id));b.play(s);}
+-  for(let k=0;!woundDown(s,caseOf(s,id),s.meta.monthIndex);k++){if(k>most)throw Error('Never wound down '+caseOf(s,id).terms.line);b.play(s);}
++  for(let k=0;!discharged(s,caseOf(s,id),s.meta.monthIndex);k++){if(k>most)throw Error('Never wound down '+caseOf(s,id).terms.line);b.play(s);}
+   return s;
+  }
+  const settled=(s:GameState,id:number)=>child(s,id).history.at(-1)?.order??null;
+diff --git a/denovo/packages/sim/src/businesses/addon-trees.ts b/denovo/packages/sim/src/businesses/addon-trees.ts
+index 4386c97a..c3dd8ed8 100644
+--- a/denovo/packages/sim/src/businesses/addon-trees.ts
++++ b/denovo/packages/sim/src/businesses/addon-trees.ts
+@@ -17,7 +17,6 @@ import type { RegionalModel } from '../regional/model';
+ import { commissioning, type facilities } from './brokerage';
+ import { barOf, NO_REASON, NOT_SET_UP, SIGNED, type TryOut } from './desk-terms';
+ import { catalogLine, launchReview, type CatalogLine } from './line-catalog';
+-import { barMet, GONE } from './line-history';
+ import { issuerBars } from './mortgage';
+ import { commercialCards, exposure, profile } from './powers';
+ import { proposedTerms } from './proposed-terms';
+@@ -119,10 +118,8 @@ export interface AddonStep {
+   readonly tree: TreeId;
+   readonly kind: StepKind;
+   readonly depth: number;
+-  readonly on: readonly { readonly step: string; readonly asks: StepBond; readonly met: boolean; /** Whether that step can never be there any more. */ readonly gone: boolean }[];
++  readonly on: readonly { readonly step: string; readonly asks: StepBond; readonly met: boolean }[];
+   readonly state: StepState;
+-  /** Whether the bank can never have it any more: its line, or the one that carries it, is closed for good. */
+-  readonly gone: boolean;
+   /** The line it is, or is part of: the one the bank has, or the one it could sign for first; null where it is none's. */
+   readonly line: string | null;
+   readonly lines: readonly string[];
+@@ -284,11 +281,9 @@ export function addonTrees(c: Catalog, regional: RegionalModel | null, s: GameSt
+   /** Of the lines a step is part of, those the bank has, one at work first. */
+   const had = (rule: StepRule) => rule.lines.flatMap((id) => living(id) ?? []).sort((a, b) => Number(b.at === 'atWork') - Number(a.at === 'atWork'));
+   const has = ({ b, at, ready }: Living): Now => ({ state: at, line: b.terms.line, business: b.id, missing: [], cost: span([exposure(b.terms.route)]), ready });
+-  /** Whether the bank has closed a line, or the one it is part of, for good. */
+-  const lost = (id: string) => lineOf(id).held?.what === 'once' || barMet(c, s, ACTIVE + id) !== ACTIVE + id;
+   /** A line the bank does not have, by the ways of it a step is started in. */
+   function toStart(rule: StepRule, modes: readonly LaunchMode[] = ['partner', 'build', 'liftout']): Now {
+-    const rows = rule.lines.filter((id) => !living(id)).map((id) => ({ id, ways: lineOf(id).ways.filter((way) => modes.includes(way.mode)) })), row = rows.find(({ ways }) => ways.some((way) => way.open)) ?? rows.find(({ id }) => !lost(id)) ?? rows[0];
++    const rows = rule.lines.filter((id) => !living(id)).map((id) => ({ id, ways: lineOf(id).ways.filter((way) => modes.includes(way.mode)) })), row = rows.find(({ ways }) => ways.some((way) => way.open)) ?? rows[0];
+     if (!row) return { state: 'closed', line: rule.lines[0] ?? null, business: null, missing: [] };
+     const ways = row.ways.filter((way) => way.open).map((way) => way.mode), months = span(row.ways.map((way) => way.months));
+     return { state: ways.length ? 'open' : 'closed', line: row.id, business: null, missing: ways.length ? [] : [...new Set(row.ways.flatMap((way) => way.bars))], ways, cost: span(row.ways.map((way) => way.setup)), months: months && { ...months, from: 'signing' } };
+@@ -338,7 +333,7 @@ export function addonTrees(c: Catalog, regional: RegionalModel | null, s: GameSt
+       const asked = launchReview(c, regional, s, terms), extra = asked.reviews.filter((review) => !base.reviews.some((x) => x.kind === review.kind));
+       return [{ id, mode, missing: base.open ? asked.bars : base.bars, extra, facility: rule.monthly === OVERSIGHT }];
+     });
+-    const one = tried.find(({ missing }) => !missing.length) ?? tried.find(({ id }) => !lost(id)) ?? tried[0];
++    const one = tried.find(({ missing }) => !missing.length) ?? tried[0];
+     if (!one) return { state: 'closed', line: free[0] ?? null, business: null, missing: [] };
+     const { lead, license } = c.config.brokerage, wait = rule.id === 'brokerAnnuity' ? Math.max(lead, license) : rule.id === 'brokerMargin' ? 2 * lead : lead, reviewed = one.extra.map((review) => review.months);
+     return {
+@@ -350,7 +345,7 @@ export function addonTrees(c: Catalog, regional: RegionalModel | null, s: GameSt
+ 
+   function ofOrder(rule: StepRule): Now {
+     const own = had(rule)[0];
+-    const line = rule.lines.find((id) => !lost(id)) ?? rule.lines[0] ?? null;
++    const line = rule.lines[0] ?? null;
+     if (!own) return { state: 'closed', line, business: null, missing: [ACTIVE + String(line)] };
+     const at = { line: own.b.terms.line, business: own.b.id };
+     if (own.at !== 'atWork') return { ...at, state: 'closed', missing: [own.at === 'coming' ? NOT_SET_UP : NOT_NOW] };
+@@ -391,21 +386,16 @@ export function addonTrees(c: Catalog, regional: RegionalModel | null, s: GameSt
+     return { ...at, state: last?.lender ? 'earning' : 'closed', missing: last?.lender ? [] : [stepNeeded('sbaLender')], record: { files: last?.track ?? 0, asked: q.record, months: Math.min(q.season, h?.length ?? 0), trial: q.season } };
+   }
+ 
+-  const gone = new Set<string>(), now = new Map<string, Now>(), depths = new Map<string, number>();
++  const now = new Map<string, Now>(), depths = new Map<string, number>();
+   const steps = STEPS.map((rule): AddonStep => {
+     const own = had(rule)[0];
+     const seen = rule.tree === 'merchant' ? ofMerchant(rule) : rule.kind === 'line' ? (own ? has(own) : toStart(rule)) : rule.kind === 'signed' || (rule.kind === 'either' && !own) ? ofSigned(rule) : rule.kind === 'order' || rule.kind === 'either' ? ofOrder(rule) : rule.kind === 'page' ? ofPage(rule) : rule.kind === 'earned' ? ofRecord(rule) : ofBook(rule);
+-    // What waits for a line that is closed for good waits for ever, and says so.
+-    const missing = [...new Set(seen.missing.map((bar) => barMet(c, s, bar)))], once = seen.line !== null && seen.business === null && seen.state === 'closed' ? lineOf(seen.line).held : null;
+-    // Beside that nothing is to be mended.
+-    const ever = missing.filter((bar) => bar.startsWith(GONE) || (once?.what === 'once' && bar === once.why)), at: Now = { ...seen, missing: ever.length ? ever : missing };
+-    now.set(rule.id, at);
+-    if (ever.length) gone.add(rule.id);
++    now.set(rule.id, seen);
+     const depth = rule.on[0] ? (depths.get(rule.on[0].step) ?? 0) + 1 : 0, monthly = rule.monthly && figureAt(c.config, rule.monthly.path);
+     depths.set(rule.id, depth);
+     return {
+-      id: rule.id, tree: rule.tree, kind: rule.kind, depth, lines: rule.lines, term: rule.term ?? null, on: rule.on.map(({ step, asks: bond }) => ({ step, asks: missing.includes(stepNeeded(step)) ? ('start' as const) : bond, met: ['atWork', 'passed'].includes(now.get(step)?.state ?? ''), gone: gone.has(step) })),
+-      ways: [], cost: null, months: null, ready: null, record: null, ...at, gone: gone.has(rule.id), monthly: monthly === undefined ? null : Math.round(monthly * (rule.monthly?.prices ? s.staff.prices : 1)),
++      id: rule.id, tree: rule.tree, kind: rule.kind, depth, lines: rule.lines, term: rule.term ?? null, on: rule.on.map(({ step, asks: bond }) => ({ step, asks: seen.missing.includes(stepNeeded(step)) ? ('start' as const) : bond, met: ['atWork', 'passed'].includes(now.get(step)?.state ?? '') })),
++      ways: [], cost: null, months: null, ready: null, record: null, ...seen, monthly: monthly === undefined ? null : Math.round(monthly * (rule.monthly?.prices ? s.staff.prices : 1)),
+     };
+   });
+   return { month, steps };
+diff --git a/denovo/packages/sim/src/businesses/agency-license.ts b/denovo/packages/sim/src/businesses/agency-license.ts
+index effec0fc..49a2ee26 100644
+--- a/denovo/packages/sim/src/businesses/agency-license.ts
++++ b/denovo/packages/sim/src/businesses/agency-license.ts
+@@ -186,47 +186,3 @@ export function invalidLicenses(c: Catalog, s: GameState, b: BusinessCase, next:
+   const latest = b.relicensing?.at(-1);
+   return !!latest && b.status === 'effective' && latest.restarted === null;
+ }
+-export function discharged(s: GameState, b: BusinessCase, month: number) {
+-  if(b.terms.syndication&&b.status==='runoff'){
+-    const d=s.entityBooks?.syndications?.find(x=>x.id===b.id);
+-    return d?d.completed!==undefined&&d.completed<month:b.effective!==null&&b.effective<month;
+-  }
+-  if(b.terms.underwriter&&b.status==='runoff'){
+-    const d=s.entityBooks?.underwriters?.find(x=>x.id===b.id);
+-    return d?d.completed!==undefined&&d.completed<month:b.effective!==null&&b.effective<month;
+-  }
+-  if(b.terms.insurer&&b.status==='runoff'){
+-    const d=s.entityBooks?.insurers?.find(x=>x.id===b.id);
+-    return d?d.completed!==undefined&&d.completed<month:b.effective!==null&&b.effective<month;
+-  }
+-  if(b.terms.community&&b.status==='runoff'){
+-    const d=s.entityBooks?.communities?.find(x=>x.id===b.id);
+-    return d?d.completed!==undefined&&d.completed<month:b.effective!==null&&b.effective<month;
+-  }
+-  if(b.terms.titleCompany&&b.status==='runoff'){
+-    const d=s.entityBooks?.titleCompanies?.find(x=>x.id===b.id);
+-    return d?d.completed!==undefined&&d.completed<month:b.effective!==null&&b.effective<month;
+-  }
+-  if(b.terms.dataServices&&b.status==='runoff'){
+-    const d=s.entityBooks?.dataServices?.find(x=>x.id===b.id);
+-    return d?d.completed!==undefined&&d.completed<month:b.effective!==null&&b.effective<month;
+-  }
+-  if(b.terms.swap&&b.status==='runoff'){
+-    const d=s.entityBooks?.swaps?.find(x=>x.id===b.id);
+-    return d?d.completed!==undefined&&d.completed<month:b.effective!==null&&b.effective<month;
+-  }
+-  if(b.terms.arranger&&b.status==='runoff'){
+-    const d=s.entityBooks?.trusts?.find(x=>x.id===b.id);
+-    return d?d.completed!==undefined&&d.completed<month:b.effective!==null&&b.effective<month;
+-  }
+-  if (b.terms.lease && b.status === 'runoff') {
+-    const desk = s.entityBooks?.leases?.find(d=>d.id===b.id);
+-    // An uncommitted mandate cannot accrue obligations or a desk close.
+-    if(!desk&&!s.entityBooks?.children.some(x=>x.scope===b.id&&x.committed!==null))return b.effective!==null&&b.effective<month;
+-    const close = desk?.completed;
+-    return close !== undefined && close < month;
+-  }
+-  if ((!b.terms.merchant&&!b.terms.agency&&!b.terms.ndfi&&!b.terms.abl&&!b.terms.warehouse&&!b.terms.correspondent) || b.status !== 'runoff') return false;
+-  const desk = s.entityBooks?.services?.desks.find((d) => d.id === b.id);
+-  return !!desk?.completed && desk.completed < month;
+-}
+diff --git a/denovo/packages/sim/src/businesses/closing.ts b/denovo/packages/sim/src/businesses/closing.ts
+index 6fa69690..14a15e90 100644
+--- a/denovo/packages/sim/src/businesses/closing.ts
++++ b/denovo/packages/sim/src/businesses/closing.ts
+@@ -11,7 +11,7 @@ import type { DecisionPatch } from '../game/decisions';
+ import type { GameState } from '../game/state';
+ import { pow } from '../core/dmath';
+ import { interrupted } from '../shocks/interrupted';
+-import { deskAt, woundDown } from './companies';
++import { deskAt, discharged } from './companies';
+ import { billsOf, drainOf, handOn, held, serves, settleOf } from './hand-on';
+ import { moneyOf } from './restart';
+ import { mostAtOnce } from './settle';
+@@ -115,7 +115,7 @@ export function followed(way: Closing, s: GameState, first: Step | null, play: P
+   if (first) act(copy, first);
+   play(copy, REACH, (x) => {
+     const b = x.businesses.cases.find((one) => one.id === id);
+-    if (!b || woundDown(x, b as BusinessCase, x.meta.monthIndex)) {
++    if (!b || discharged(x, b as BusinessCase, x.meta.monthIndex)) {
+       ends = x.meta.monthIndex;
+       return true;
+     }
+diff --git a/denovo/packages/sim/src/businesses/community.ts b/denovo/packages/sim/src/businesses/community.ts
+index 81907755..e95e8e8f 100644
+--- a/denovo/packages/sim/src/businesses/community.ts
++++ b/denovo/packages/sim/src/businesses/community.ts
+@@ -21,7 +21,7 @@ import {pastRatesOf} from '../macro/rates';
+ import {past} from '../macro/state';
+ import type {EntityBooks} from './books';
+ import {taxLate} from './books';
+-import {discharged} from './agency-license';
++import {discharged} from './companies';
+ import {freeCash} from './capital-markets';
+ import {arrears,carried,choose,committed,cycleOf,due,first,invested,matches,overdue,promised,quietMonth,reserveOf,riskItems,service,settle,share,solicit,
+  type Deal,type Evidence,type Holding,type Means,type Offer,type Refusal,type Rules,type Service} from './community-book';
+diff --git a/denovo/packages/sim/src/businesses/companies.ts b/denovo/packages/sim/src/businesses/companies.ts
+index 11438180..4716a5ed 100644
+--- a/denovo/packages/sim/src/businesses/companies.ts
++++ b/denovo/packages/sim/src/businesses/companies.ts
+@@ -1,6 +1,5 @@
+ import type {BusinessCase} from '@denovo/config';
+ import type {GameState} from '../game/state';
+-import {discharged} from './agency-license';
+ import {taxLate,type EntityBooks,type Subsidiary} from './books';
+ 
+ /** What holds of every company of the group and of every desk, whatever its line. */
+@@ -39,19 +38,22 @@ export function owedBefore(s:Pick<GameState,'entityBooks'>,id:number,month:numbe
+ export function openingPaid(s:Pick<GameState,'entityBooks'|'mortgages'>,b:Pick<BusinessCase,'id'>){
+  const e=s.entityBooks,child=childOf(e,b.id);
+  if(child)return child.committed!==null;
+- return !!deskAt(e,b.id)||!!s.mortgages?.some(d=>d.id===b.id)||!!e?.services?.desks.some(d=>[...(d.modules??[]),...(d.fiduciary??[])].some(m=>m.id===b.id));
++ return !!deskAt(e,b.id)||!!s.mortgages?.some(d=>d.id===b.id)||!!partOf(e,b.id);
+ }
++/** The desk a service of treasury management or of the trust department is part of, once it is paid for. */
++export const partOf=(e:EntityBooks|undefined,id:number)=>e?.services?.desks.find(d=>[...(d.modules??[]),...(d.fiduciary??[])].some(m=>m.id===id));
+ /**
+- * Whether a company has wound down by `month`: everybody is served, nothing is owed and its people are paid off. One that
+- * was never set up has nothing to wind down. A mortgage or servicing office keeps no date of it, so it is read from its last close.
++ * Whether nothing is left by `month` of a business that was closed, told by its line's own books: everybody is served, nothing is owed or claimed,
++ * and its people are paid off. The one word for it: the screens call it over by this, a company's money goes home by it, and its line may be
++ * proposed again by it. One that was never set up has nothing to wind down. A service of treasury management ends with the month it is told to; one
++ * of the trust department keeps its clients, and its share of the department's costs, until the department has none.
+  */
+-export function woundDown(s:GameState,b:BusinessCase,month:number){
++export function discharged(s:GameState,b:BusinessCase,month:number):boolean{
+  if(b.status!=='runoff')return false;
+- if(discharged(s,b,month))return true;
+- const e=s.entityBooks,child=childOf(e,b.id);
+- if(!child)return false;
+- if(child.committed===null)return b.effective!==null&&b.effective<month&&child.since<month;
+- return deskDone(s,b,month);
++ const e=s.entityBooks,child=childOf(e,b.id),host=partOf(e,b.id);
++ if(host)return !host.fiduciary||deskDone(s,host,month);
++ if(child?child.committed!==null:openingPaid(s,b))return deskDone(s,b,month);
++ return b.effective!==null&&b.effective<month&&(!child||child.since<month);
+ }
+ /** Whether a desk that winds down has nobody left to serve and nothing left to pay: a company's, or one of the bank's own. */
+ export function deskDone(s:Pick<GameState,'entityBooks'|'mortgages'>,b:Pick<BusinessCase,'id'>,month:number){
+diff --git a/denovo/packages/sim/src/businesses/data-services.ts b/denovo/packages/sim/src/businesses/data-services.ts
+index dddce767..4433e0a5 100644
+--- a/denovo/packages/sim/src/businesses/data-services.ts
++++ b/denovo/packages/sim/src/businesses/data-services.ts
+@@ -19,7 +19,7 @@ import {returnSchedule} from '../bank/tax';
+ import {monthIndex} from '../core/ids';
+ import {createCalendar} from '../core/time';
+ import {taxMoved,type EntityBooks,type Subsidiary} from './books';
+-import {discharged} from './agency-license';
++import {discharged} from './companies';
+ import {invalidTax,overdueTax} from './insurer';
+ import {log} from './lifecycle';
+ import {isParent,profile} from './powers';
+diff --git a/denovo/packages/sim/src/businesses/forecast-lines.ts b/denovo/packages/sim/src/businesses/forecast-lines.ts
+index ec6fc2cd..c1251e8b 100644
+--- a/denovo/packages/sim/src/businesses/forecast-lines.ts
++++ b/denovo/packages/sim/src/businesses/forecast-lines.ts
+@@ -71,7 +71,7 @@ export function linesForecast(catalog: Catalog, state: GameState, forecast: Fore
+     .filter((one) => one.periods.some((period) => period !== null && (Math.abs(period.net) >= 0.5 || Math.abs(period.revenue) >= 0.5)))
+     .sort((a, b) => b.net - a.net || (a.line < b.line ? -1 : 1));
+   // One that is over as the forecast begins has no path: nothing is told of it.
+-  const cases = state.businesses.cases.filter((c) => !['refused', 'cancelled', 'marketplace'].includes(c.status) && !finished(state, c, hostOf(catalog, state, c)));
++  const cases = state.businesses.cases.filter((c) => !['refused', 'cancelled', 'marketplace'].includes(c.status) && !finished(state, c));
+   const turns = cases.flatMap((c): LineTurn[] => {
+     const rows = forecast.businesses.map((month) => month.find((one) => one.id === c.id)), end = rows.at(-1);
+     if (!end) return [];
+diff --git a/denovo/packages/sim/src/businesses/lifecycle.ts b/denovo/packages/sim/src/businesses/lifecycle.ts
+index 4bca1f05..891eb9e6 100644
+--- a/denovo/packages/sim/src/businesses/lifecycle.ts
++++ b/denovo/packages/sim/src/businesses/lifecycle.ts
+@@ -1,20 +1,19 @@
+ import { interrupted, stopped } from '../shocks/interrupted';
+ import {brokerProgram} from '@denovo/config';
+ import {withdrawn} from './equipment';
+-import {discharged,submitLicense,reviewLicense} from './agency-license';
++import {submitLicense,reviewLicense} from './agency-license';
+ import {agencyBars,creditFiles,terminated,annuityRoute,licenseExpiry} from './agency';
+ import {providerDue,wealthBars} from './wealth';
+ import {officerReview,trustBars} from './trust-office';
+ import {offMarket} from './data-services';
+ import {stopsOf,wouldStop} from './intake';
+-import {deskAt,openingPaid} from './companies';
++import {deskAt,discharged,openingPaid} from './companies';
+ import {bankerBars} from './capital-markets';
+ import {insurerBars,seizedAt} from './insurer';
+ import {nameTaken} from './insurer-policies';
+ import {titleCompanyBars} from './title-company';
+ import {FINDINGS,type Finding} from './findings';
+-import {barMet,heldBy} from './line-history';
+-export {startsAgain} from './line-history';
++import {heldBy} from './line-history';
+ import {issuerBars} from './mortgage';
+ import { businessCommandSchema, type BusinessCase, type BusinessCommand } from '@denovo/config';
+ import type { Catalog } from '../bank/catalog';
+@@ -172,7 +171,7 @@ export function submitBusiness(catalog: Catalog, regional: RegionalModel | null,
+     }
+     const election=brokerProgram(terms.wealth)?.annuity;
+     const direct=election?.agencyId;
+-    if(direct&&book.cases.some(x=>brokerProgram(x.terms.wealth)?.annuity?.agencyId===direct&&!['refused','cancelled'].includes(x.status)))return reject('That agency already places annuities for another business.');
++    if(direct&&book.cases.some(x=>brokerProgram(x.terms.wealth)?.annuity?.agencyId===direct&&!['refused','cancelled'].includes(x.status)&&!discharged(state,x,month)))return reject('That agency already places annuities for another business.');
+     if(direct&&!book.cases.some(x=>x.id===direct&&x.terms.agency&&annuityRoute(x.terms.agency,election,month)&&!agencyBars(state,x).length&&x.status==='effective'&&!x.pending&&
+       state.entityBooks?.services?.desks.some(d=>d.id===direct)))return reject('Annuities can be placed only through an agency of the group that is at work and licensed for them.');
+     if(terms.wealth&&terms.wealth.expires<=month)return reject(RUN_OUT);
+@@ -216,7 +215,7 @@ export function submitBusiness(catalog: Catalog, regional: RegionalModel | null,
+     const bars = [...(['restart','renew'].includes(request.action) ? lockBars(catalog, regional, state, c, c.pending) : []), ...titleCompanyBars(state,c),
+       ...agencyBars(state,c), ...insurerBars(catalog,state,c), ...issuerBars(catalog,state,c), ...powers(catalog, regional, state, p, c.terms.route.mode),
+       ...(state.setup.homeState !== c.jurisdiction ? ['Jurisdiction changed'] : [])];
+-    if (bars[0]) return reject(barMet(catalog, state, bars[0]), 'business.powers');
++    if (bars[0]) return reject(bars[0], 'business.powers');
+     c.vote = needsVote(state, c);
+     c.consent = month;
+     const m = deliberate(catalog, state, proposal(catalog, c), true, false, openingPaid(state, c));
+diff --git a/denovo/packages/sim/src/businesses/line-catalog.ts b/denovo/packages/sim/src/businesses/line-catalog.ts
+index 47179301..4f1e2c1a 100644
+--- a/denovo/packages/sim/src/businesses/line-catalog.ts
++++ b/denovo/packages/sim/src/businesses/line-catalog.ts
+@@ -12,7 +12,7 @@ import { restrictionsOf } from '../game/enforcement';
+ import type { GameState } from '../game/state';
+ import type { RegionalModel } from '../regional/model';
+ import { submitBusiness } from './lifecycle';
+-import { barMet, closesForGood, heldBy, type LineHeld } from './line-history';
++import { heldBy, type LineHeld } from './line-history';
+ import { exposure, isParent, powers, profile, schedule } from './powers';
+ import { leastCapital, proposedTerms } from './proposed-terms';
+ import { accountsClaimed } from './settle';
+@@ -90,10 +90,9 @@ function barsOn(c: Catalog, regional: RegionalModel | null, copy: GameState, ter
+ function wayOf(c: Catalog, regional: RegionalModel | null, s: GameState, p: AuthorityProfile, mode: Mode): CatalogWay | null {
+   const proposed = proposedTerms(c, s, p, mode);
+   if (!proposed) return null;
+-  const { terms, lacks } = proposed, held = heldBy(c, s, terms), bars = held?.what === 'once' ? [] : powers(c, regional, s, p, mode).map((bar) => barMet(c, s, bar));
+-  // A line closed for good has nothing else to mend.
++  const { terms, lacks } = proposed, held = heldBy(c, s, terms), bars = powers(c, regional, s, p, mode);
+   if (held) bars.unshift(held.why);
+-  if (lacks && held?.what !== 'once') bars.push(lacks);
++  if (lacks) bars.push(lacks);
+   // What `powers` does not ask: another business in the way, a license or an approval of the line's own, and the board.
+   return wayOn(c, s, p, terms, bars.length ? bars : barsOn(c, regional, { ...s }, terms));
+ }
+@@ -120,15 +119,11 @@ export interface LaunchReview extends CatalogWay {
+   readonly approval: number;
+   /** What a service of the treasury desk has to serve, and serves on these terms; null for any other line. */
+   readonly lane: ServiceLane | null;
+-  /** Whether the bank may have the line once: closed, it can never be proposed again. The closing form asks the same of the business itself. */
+-  readonly once: boolean;
+ }
+ export function launchReview(c: Catalog, regional: RegionalModel | null, s: GameState, terms: BusinessTerms): LaunchReview {
+   const p = profile(c, terms.line), copy = { ...s }, way = wayOn(c, s, p, terms, barsOn(c, regional, copy, terms)), minute = copy.governance.minutes.slice(s.governance.minutes.length)[0];
+-  // The business as it would stand once signed, and not approved yet.
+-  const asSigned: BusinessCase = { id: 0, terms, jurisdiction: s.setup.homeState, vote: false, signed: s.meta.monthIndex, consent: s.meta.monthIndex, filed: null, earliest: null, effective: null, reviews: [], extended: false, status: 'queued', pending: null };
+   return {
+-    ...way, lane: serviceLane(c, s, p, terms), once: terms.route.mode !== 'buy' && closesForGood(s, asSigned), reviews: way.reviews.map((review) => ({ ...review, odds: businessOdds(c, s, review.kind) })), owner: isParent(p) ? 'parent' : 'bank', company: p.entity !== 'bank', approval: c.config.governance.expires,
++    ...way, lane: serviceLane(c, s, p, terms), reviews: way.reviews.map((review) => ({ ...review, odds: businessOdds(c, s, review.kind) })), owner: isParent(p) ? 'parent' : 'bank', company: p.entity !== 'bank', approval: c.config.governance.expires,
+     board: minute ? { accepted: minute.accepted, reason: minute.reason, cash: minute.cash, equity: minute.equity, part: minute.proposal.cost / Math.max(1, minute.equity), most: c.config.governance.costLimit } : null,
+   };
+ }
+diff --git a/denovo/packages/sim/src/businesses/line-history.ts b/denovo/packages/sim/src/businesses/line-history.ts
+index 4610034b..03a15a70 100644
+--- a/denovo/packages/sim/src/businesses/line-history.ts
++++ b/denovo/packages/sim/src/businesses/line-history.ts
+@@ -1,24 +1,14 @@
+ /**
+- * What a bank's past in a line of business does to a new proposal of it (12 §§1, 8; Stage 35, corrections of parts A to D):
+- * the business it has, the one it has proposed, the one that is still winding down, the one it closed for good, and the
+- * proposal that was refused, with who refused it and the month it may be made again. One cause for each, in the order the
+- * player can do something about them. `submitBusiness` refuses a launch by it, and the screens read it: nothing else does.
++ * What a bank's past in a line of business does to a new proposal of it (12 §§1, 8; Stage 35, corrections of parts A to D; before
++ * Stage 36, item 123): the business it has, the one it has proposed, the one that is still winding down, and the proposal that was
++ * refused, with who refused it and the month it may be made again. One cause for each, in the order the player can do something
++ * about them. No line is ever closed for good: once nothing is left of the business (`discharged`) and every service of it is
++ * closed too, the line is open again, for a new one. `submitBusiness` refuses a launch by it, and the screens read it: nothing else does.
+  */
+ import { titleCompanyLines, type BusinessCase, type BusinessTerms } from '@denovo/config';
+ import type { Catalog } from '../bank/catalog';
+ import type { GameState } from '../game/state';
+-import { discharged } from './agency-license';
+-import { openingPaid } from './companies';
+-
+-/** Whether its line may be started again once this one is wound down: for the rest of the lines the bank may have one, and never a second. A sponsor bank's is one of those: nothing says when its old desk is discharged. */
+-export const startsAgain=(t: BusinessCase['terms'])=>!!(t.community||t.titleCompany||t.dataServices||t.syndication||t.insurer||t.underwriter||t.swap||t.arranger||t.merchant||t.agency||t.ndfi||t.abl||t.warehouse||t.lease||t.correspondent);
+-
+-/**
+- * Whether closing this very business ends its line for the bank, or has: its line may be had once; or it was approved and never
+- * set up, and nothing then says when what it left is discharged. The game never takes a proposal of the line again.
+- */
+-export const closesForGood = (s: GameState, b: BusinessCase): boolean =>
+-  !startsAgain(b.terms) || (b.effective !== null && !openingPaid(s, b) && !discharged(s, { ...b, status: 'runoff', pending: null }, Infinity));
++import { discharged } from './companies';
+ 
+ /** A review that turned a proposal down: whose it was and the month of the game it answered in. */
+ export interface RefusedReview {
+@@ -45,9 +35,9 @@ export function refusalOf(c: Catalog, s: Pick<GameState, 'meta'>, b: BusinessCas
+ }
+ 
+ export interface LineHeld {
+-  /** The bank has the business; has proposed it; has one that still winds down; closed it for good; or was refused it too lately. */
+-  readonly what: 'atWork' | 'proposed' | 'closing' | 'once' | 'refused';
+-  /** The business in the way, and its line: another of the group's where the group may have one of a kind. */
++  /** The bank has the business; has proposed it; has one that still winds down, or a service of it that is not closed; or was refused it too lately. */
++  readonly what: 'atWork' | 'proposed' | 'closing' | 'refused';
++  /** The business in the way, and its line: another of the group's where the group may have one of a kind, or a service of the one it had. */
+   readonly business: number;
+   readonly line: string;
+   /** Why, in a sentence: the refusal of a launch says it. Months are numbered, as in everything the engine writes. */
+@@ -59,13 +49,13 @@ const WHY = {
+   proposed: 'The bank has proposed this business already. Go on with that proposal, or withdraw it first.',
+   purchase: 'The bank has proposed to buy this business, and no purchase is completed in this game. Withdraw that proposal first.',
+   closing: 'The business the bank had in this line is still winding down. It may be proposed again once nothing is left of it.',
+-  once: 'The bank has closed this business for good, and can never start it again.',
++  services: 'The business the bank had in this line is over, but a service of it is not. Close or withdraw every service of it first.',
+ } as const;
+ const GROUP = {
+   mortgage: {
+     atWork: 'The group may have one mortgage business, and has one already.',
+     proposed: 'The group may have one mortgage business, and has proposed one already.',
+-    once: 'The group may have one mortgage business in all, and has closed the one it had for good.',
++    closing: 'The group may have one mortgage business, and the one it had is still winding down.',
+   },
+   lease: { atWork: 'The group may lease equipment through one business alone, and does so already.', proposed: 'The group may lease equipment through one business alone, and has proposed one already.' },
+   title: {
+@@ -74,10 +64,15 @@ const GROUP = {
+   },
+   cards: {
+     atWork: 'The bank issues cards of its own: it cannot also sell another issuer’s.', proposed: 'The bank has proposed to issue cards of its own: it cannot also sell another issuer’s.',
+-    once: 'The bank has issued cards of its own, and can no longer sell another issuer’s.',
++    closing: 'The bank’s own cards are still winding down: until nothing is left of them it cannot sell another issuer’s.',
+   },
+ } as const;
+-const ORDER = ['atWork', 'proposed', 'once', 'closing', 'refused'] as const;
++const ORDER = ['atWork', 'proposed', 'closing', 'refused'] as const;
++/** The services proposed under a business that are neither closed nor refused or withdrawn, by the lines that are part of its own: each was proposed while it was at work, and before any later one of its line. */
++export function servicesOpen(c: Catalog, s: GameState, b: BusinessCase): BusinessCase[] {
++  const lines = c.config.authority.profiles.filter((p) => p.addonOf === b.terms.line).map((p) => p.id), next = s.businesses.cases.find((x) => x.id > b.id && x.terms.line === b.terms.line && x.effective !== null)?.id ?? Infinity;
++  return s.businesses.cases.filter((x) => lines.includes(x.terms.line) && x.id > b.id && x.id < next && !['cancelled', 'refused', 'runoff'].includes(x.status));
++}
+ const PROPOSED: readonly BusinessCase['status'][] = ['queued', 'review', 'building', 'expired', 'marketplace'];
+ 
+ /** What stands in the way of a launch on these terms; null where nothing of the bank's past does. `own`: the business it takes the place of, by a handover or a raised agreement. */
+@@ -93,33 +88,20 @@ export function heldBy(c: Catalog, s: GameState, terms: BusinessTerms, own?: Bus
+         const refusal = refusalOf(c, s, b);
+         if (refusal && month < refusal.again) add(b, 'refused', `It was refused in month ${String(Math.max(...refusal.reviews.map((r) => r.month)))}. It may be proposed again from month ${String(refusal.again)}.`, refusal);
+       } else if (status !== 'runoff') add(b, stage(b), WHY[stage(b) === 'proposed' && t.route.mode === 'buy' ? 'purchase' : stage(b)]);
+-      else if (closesForGood(s, b)) add(b, 'once', WHY.once);
+       else if (!discharged(s, b, month)) add(b, 'closing', WHY.closing);
++      else {
++        const [open] = servicesOpen(c, s, b);
++        if (open) add(open, 'closing', WHY.services);
++      }
+       continue;
+     }
+     if (status === 'refused' || t.line === terms.line) continue;
+     // Of some kinds the group may have one, whichever of its companies it is.
+-    if (terms.mortgage && t.mortgage) add(b, status === 'runoff' ? 'once' : stage(b), GROUP.mortgage[status === 'runoff' ? 'once' : stage(b)]);
++    const over = discharged(s, b, month), what = status === 'runoff' ? 'closing' as const : stage(b);
++    if (terms.mortgage && t.mortgage && !over) add(b, what, GROUP.mortgage[what]);
+     if (terms.lease && t.lease && status !== 'runoff' && status !== 'marketplace') add(b, stage(b), GROUP.lease[stage(b)]);
+-    if (terms.cards && t.issuing) add(b, status === 'runoff' ? 'once' : stage(b), GROUP.cards[status === 'runoff' ? 'once' : stage(b)]);
+-    if (titleCompanyLines.includes(terms.line) && t.titleCompany && status !== 'marketplace' && !discharged(s, b, month)) {
+-      const what = status === 'runoff' ? 'closing' as const : stage(b);
+-      add(b, what, GROUP.title[what]);
+-    }
++    if (terms.cards && t.issuing && !over) add(b, what, GROUP.cards[what]);
++    if (titleCompanyLines.includes(terms.line) && t.titleCompany && status !== 'marketplace' && !over) add(b, what, GROUP.title[what]);
+   }
+   return ORDER.flatMap((what) => held.filter((one) => one.what === what))[0] ?? null;
+ }
+-
+-const NEEDS = 'Requires active ', PAYABLES = 'Requires active commercial cards';
+-/** The line a bank closed for good on which this one stands, whichever of those above it that is: it can never be there again. */
+-function goneFor(c: Catalog, s: GameState, line: string): string | null {
+-  if (s.businesses.cases.some((b) => b.terms.line === line && b.status === 'runoff' && closesForGood(s, b))) return line;
+-  const over = c.config.authority.profiles.find((p) => p.id === line)?.addonOf;
+-  return over ? goneFor(c, s, over) : null;
+-}
+-export const GONE = 'Closed for good ';
+-/** A bar as a proposal meets it: one that waits for a line the bank closed for good says so, since nothing the player does brings that line back. */
+-export function barMet(c: Catalog, s: GameState, bar: string): string {
+-  const line = bar === PAYABLES ? goneFor(c, s, 'ownCards') : bar.startsWith(NEEDS) ? goneFor(c, s, bar.slice(NEEDS.length)) : null;
+-  return line === null ? bar : GONE + line;
+-}
+diff --git a/denovo/packages/sim/src/businesses/line-rules.ts b/denovo/packages/sim/src/businesses/line-rules.ts
+index 2c96eefb..907e26a1 100644
+--- a/denovo/packages/sim/src/businesses/line-rules.ts
++++ b/denovo/packages/sim/src/businesses/line-rules.ts
+@@ -8,7 +8,7 @@ import type { GameState } from '../game/state';
+ import type { MarketModel } from '../markets/model';
+ import type { RegionalModel } from '../regional/model';
+ import { licenseExpiry } from './agency';
+-import { openingPaid, woundDown } from './companies';
++import { openingPaid, discharged } from './companies';
+ import { familyView, type FamilyView } from './family-views';
+ 
+ /** What a limit is on. The first two are of what a lending desk has promised, the next two of all a bank may stand to lose at client banks. */
+@@ -61,7 +61,7 @@ export function lineRules(c: Catalog, s: GameState, markets: MarketModel | null,
+   const month = s.meta.monthIndex, limits: LineLimit[] = [], licenses: LineLicense[] = [];
+   // A business that is over has neither.
+   for (const b of s.businesses.cases) {
+-    if (!['effective', 'suspended', 'runoff'].includes(b.status) || b.terms.route.mode === 'buy' || (b.status === 'runoff' && woundDown(s, b, month))) continue;
++    if (!['effective', 'suspended', 'runoff'].includes(b.status) || b.terms.route.mode === 'buy' || (b.status === 'runoff' && discharged(s, b, month))) continue;
+     const { id, terms: t } = b, { line } = t;
+     const view = openingPaid(s, b) ? familyView(c, s, id, markets, regional) : null;
+     if (view) limits.push(...limitsOf(view).map((one) => ({ id, line, ...one, company: one.kind === 'issues' && !!s.entityBooks?.children.some((x) => x.scope === id), closing: b.status === 'runoff' })));
+diff --git a/denovo/packages/sim/src/businesses/partnerships.ts b/denovo/packages/sim/src/businesses/partnerships.ts
+index ccc387c0..ee3dc0f1 100644
+--- a/denovo/packages/sim/src/businesses/partnerships.ts
++++ b/denovo/packages/sim/src/businesses/partnerships.ts
+@@ -284,7 +284,7 @@ export function partnerships(parts: EngineParts, s: GameState, suppliers: Shocks
+   for (const b of alive) {
+     const at = known.get(b.id), opened = !!at?.opened, { terms: t } = b;
+     const license = t.agency || t.insurer || t.titleCompany ? licenseExpiry(b, month) : null, relied = companiesOf(s, b, month);
+-    const shared = { business: b.id, line: t.line, subject: null, license, again: at?.again ?? true, restarts: startsAgain(b) };
++    const shared = { business: b.id, line: t.line, subject: null, license, again: true, restarts: startsAgain(b) };
+     for (const one of contractsOf(s, b)) {
+       const { kind, companies, share, until, atEnd } = one;
+       const review = kind === 'broker' ? t.wealth?.network?.review : undefined, desk = review && deskOf(s, b.id), due = desk && review ? desk.paid + review.afterMonths + 1 : null;
+diff --git a/denovo/packages/sim/src/businesses/pay-in.ts b/denovo/packages/sim/src/businesses/pay-in.ts
+index cc03c0ca..eee04a23 100644
+--- a/denovo/packages/sim/src/businesses/pay-in.ts
++++ b/denovo/packages/sim/src/businesses/pay-in.ts
+@@ -13,7 +13,7 @@ import type { GameState } from '../game/state';
+ import type { RegionalModel } from '../regional/model';
+ import { interrupted } from '../shocks/interrupted';
+ import { closesNow, followed, stepOf, type Submit } from './closing';
+-import { openingPaid, owedBefore, woundDown } from './companies';
++import { openingPaid, owedBefore, discharged } from './companies';
+ import { wanting } from './community';
+ import { seizedAt } from './insurer';
+ import { moneyOf, restartOf, type Restart } from './restart';
+@@ -101,7 +101,7 @@ export const DOUBT = 'Board confidence allows no payment';
+ export function payIn(c: Catalog, regional: RegionalModel | null, s: GameState, id: number, play: PlayOn, submit: Submit, /** Why an order would not be taken now, in the engine's own word; null where it would. */ refusal: (patch: DecisionPatch) => string | null, brief = false): PayIn | null {
+   const month = s.meta.monthIndex, business = (x: GameState) => x.businesses.cases.find((b) => b.id === id), b = business(s);
+   const child = childOf(s.entityBooks, id);
+-  if (!b || !child || !['effective', 'suspended', 'runoff'].includes(b.status) || seizedAt(s, id) !== undefined || woundDown(s, b, month) || !openingPaid(s, b)) return null;
++  if (!b || !child || !['effective', 'suspended', 'runoff'].includes(b.status) || seizedAt(s, id) !== undefined || discharged(s, b, month) || !openingPaid(s, b)) return null;
+   const winding = b.status === 'runoff', { community, titleCompany } = b.terms;
+   /** What is past its date, as each line's own rule counts it: in a closing its owner may pay in that and not a cent more. */
+   const owedOf = (closing: boolean) => (x: GameState) => (closing && community ? wanting(c, x, id) : closing && titleCompany ? dueOf(x, id, x.meta.monthIndex) : owedBefore(x, id, x.meta.monthIndex)), lacks = owedOf(winding);
+diff --git a/denovo/packages/sim/src/businesses/proposed-terms.ts b/denovo/packages/sim/src/businesses/proposed-terms.ts
+index 8b498f07..bffb00dc 100644
+--- a/denovo/packages/sim/src/businesses/proposed-terms.ts
++++ b/denovo/packages/sim/src/businesses/proposed-terms.ts
+@@ -8,7 +8,7 @@ import { agencyConfig, bankingLine, companyKey, endOf, launchTerms, servicesMark
+ import type { Catalog } from '../bank/catalog';
+ import type { GameState } from '../game/state';
+ import { creditFiles } from './agency';
+-import { discharged } from './agency-license';
++import { discharged } from './companies';
+ import { firstCapital, type FirstCapital } from './issue-room';
+ import { profile } from './powers';
+ import { serviceLane, type ServiceLane } from './service-lane';
+diff --git a/denovo/packages/sim/src/businesses/selectors.ts b/denovo/packages/sim/src/businesses/selectors.ts
+index 4bc2be7e..4fa9d779 100644
+--- a/denovo/packages/sim/src/businesses/selectors.ts
++++ b/denovo/packages/sim/src/businesses/selectors.ts
+@@ -18,7 +18,7 @@ import {servicesQuote,servicesView} from './data-services-economics';
+ import {underwritingValuation} from './capital-markets-economics';
+ import {communityView} from './community-view';
+ import {dividendRoom,earmarked,wanting} from './community';
+-import {costAt,deskAt,owedBefore,woundDown} from './companies';
++import {costAt,deskAt,owedBefore,discharged} from './companies';
+ import {homeBar,mostAtOnce,submitEntities} from './settle';
+ import {closersOf,dividendCeiling,dueOf,owedAt,titleCompanyBars,type Desk as TitleCompanyDesk} from './title-company';
+ import {openFiles,sum as total} from './title-company-book';
+@@ -133,7 +133,7 @@ function subsidiary(c: Catalog, s: GameState, id: number, markets?: MarketModel
+   const processor = s.businesses.cases.find((b) => b.id === id && b.terms.dataServices), served = s.entityBooks?.dataServices?.find((d) => d.id === id);
+   // An insurer pays out only what is over the player's own margin on its required minimum.
+   const spare = company?.required ? Math.max(0, company.surplus - Math.ceil(margin * company.required)) : Infinity;
+-  const seized = seizedAt(s, id) !== undefined, wound = !!b && !seized && woundDown(s, b, month);
++  const seized = seizedAt(s, id) !== undefined, wound = !!b && !seized && discharged(s, b, month);
+   // At work it needs its cash for the month ahead first: as much as the last one cost where the line has no closer reckoning of its own.
+   const ahead = b?.status === 'effective' ? costAt(s.entityBooks, id) : 0;
+   // A company that has wound down gives back all it has; a broker-dealer at work, nothing.
+@@ -309,7 +309,7 @@ export function projectedBusinesses(catalog: Catalog, s: GameState) {
+       line: c.terms.line,
+       status: c.status,
+       /** There once nothing of it is left: many a desk is closed each month after that too, with nothing in it. */
+-      ...(c.status === 'runoff' && finished(s, c, hostOf(catalog, s, c)) ? { over: true as const } : {}),
++      ...(c.status === 'runoff' && finished(s, c) ? { over: true as const } : {}),
+       earliest: c.earliest,
+       effective: c.effective,
+       ...(c.relicensing?{relicensing:c.relicensing}:{}),
+diff --git a/denovo/packages/sim/src/businesses/settle.ts b/denovo/packages/sim/src/businesses/settle.ts
+index 5fa9adb3..de160e8e 100644
+--- a/denovo/packages/sim/src/businesses/settle.ts
++++ b/denovo/packages/sim/src/businesses/settle.ts
+@@ -6,7 +6,7 @@ import {capitalBar,insurerBars,insurerDesk,seizedAt,shortfall,supports} from './
+ import {heldForPolicyholders} from './insurer-capital';
+ import {awaitingCommunity,communityDesk,earmarked,overWelfareLimit,ownerBar,wanting} from './community';
+ import {insurersMoney,keptFor,placesOf,titleCompanyBars,titleCompanyDesk,titleCompanySupport,titleOrderBar} from './title-company';
+-import {openingPaid,owedBefore,woundDown} from './companies';
++import {openingPaid,owedBefore,discharged} from './companies';
+ import {syndicationDesk} from './syndications';
+ import {trustDesk} from './securitization';
+ import {supervisedPrograms} from '../game/compliance';
+@@ -84,7 +84,7 @@ export function homeward(s: GameState, b: BusinessCase, o: EntityOrder) {
+   return (
+     o.action === 'distribute' &&
+     b.status === 'runoff' &&
+-    woundDown(s, b, o.month) &&
++    discharged(s, b, o.month) &&
+     seizedAt(s, b.id) === undefined &&
+     !!s.entityBooks?.children.some((x) => x.scope === b.id)
+   );
+diff --git a/denovo/packages/sim/src/businesses/standing.ts b/denovo/packages/sim/src/businesses/standing.ts
+index 991ac9d0..14397a9c 100644
+--- a/denovo/packages/sim/src/businesses/standing.ts
++++ b/denovo/packages/sim/src/businesses/standing.ts
+@@ -12,10 +12,10 @@ import { team } from './capital-markets';
+ import { seizedAt } from './insurer';
+ import { team as communityTeam } from './community';
+ import { insurerPeople } from './insurer-view';
+-import { deskAt, deskDone, openingPaid, woundDown } from './companies';
++import { deskAt, discharged, openingPaid } from './companies';
+ import { AGREEMENTS, agreedUntil, barsNow } from './lifecycle';
+ import { holdsOf, type Hold } from './holds';
+-import { closesForGood, refusalOf, type Refusal } from './line-history';
++import { refusalOf, type Refusal } from './line-history';
+ import { profile } from './powers';
+ import { restartOf, type Restart } from './restart';
+ 
+@@ -56,8 +56,6 @@ export interface Standing {
+   readonly restart: Restart | null;
+   /** For a proposal that was refused: who refused it, what it cost, and from when it may be made again. */
+   readonly refusal: Refusal | null;
+-  /** Whether its line may be proposed again once this one is closed and nothing is left of it; if not, closing it is for good. */
+-  readonly again: boolean;
+   /** What keeps an open one from taking on anything new in the coming month, though nothing is wrong with it: the bank's standing, its owner's, or what is set. */
+   readonly holds: readonly Hold[];
+   /** Its state has taken it over: it never starts again, and nothing goes into it or comes home. */
+@@ -170,28 +168,19 @@ function nextDate(state: GameState, c: BusinessCase): NextDate | null {
+ /** How many months more its people are paid for as they leave: a team paid from the staffing plan's figures by its severance, the rest one month, as each line's own closing pays them. */
+ export const severanceOf = (catalog: Catalog, t: BusinessCase['terms']): number => (t.lease || t.arranger || t.swap || t.syndication ? 1 : catalog.config.staffing.hiring.severanceMonths);
+ 
+-/** The business whose desk an add-on is part of: an add-on of an add-on works on the first one's. */
++/** The business whose desk an add-on is part of: an add-on of an add-on works on the first one's. It is the one of its line that was at work as the add-on was proposed, and never one that came after. */
+ export function hostOf(catalog: Catalog, state: GameState, c: BusinessCase): BusinessCase | undefined {
+   const { addonOf } = profile(catalog, c.terms.line);
+-  const host = addonOf ? state.businesses.cases.findLast((other) => other.terms.line === addonOf && other.effective !== null) : undefined;
++  const host = addonOf ? state.businesses.cases.findLast((other) => other.terms.line === addonOf && other.effective !== null && other.id < c.id) : undefined;
+   return host && (hostOf(catalog, state, host) ?? host);
+ }
+ 
+-/**
+- * Whether nothing of it is left: refused, withdrawn, or wound down. A service of treasury management ends with the month it is
+- * told to; one of the trust department keeps its clients until the department has none.
+- */
+-export function finished(state: GameState, c: BusinessCase, host: BusinessCase | undefined): boolean {
+-  const month = state.meta.monthIndex;
+-  if (c.status === 'refused' || c.status === 'cancelled' || woundDown(state, c, month)) return true;
+-  if (c.status !== 'runoff' || state.entityBooks?.children.some((child) => child.scope === c.id)) return false;
+-  if (!openingPaid(state, c)) return true;
+-  return host ? !host.terms.trust || finished(state, host, undefined) : deskDone(state, c, month);
+-}
++/** Whether nothing of it is left: refused, withdrawn, or closed and over by its own books. */
++export const finished = (state: GameState, c: BusinessCase): boolean => c.status === 'refused' || c.status === 'cancelled' || discharged(state, c, state.meta.monthIndex);
+ 
+ export function standing(catalog: Catalog, regional: RegionalModel | null, state: GameState, c: BusinessCase): Standing {
+   const host = hostOf(catalog, state, c);
+-  const done = finished(state, c, host);
++  const done = finished(state, c);
+   return {
+     bars: done ? [] : [...new Set(barsNow(catalog, regional, state, c))],
+     opened: openingPaid(state, c),
+@@ -207,7 +196,6 @@ export function standing(catalog: Catalog, regional: RegionalModel | null, state
+     holds: done || !openingPaid(state, c) ? [] : holdsOf(state, host ?? c, catalog),
+     seized: seizedAt(state, c.id) !== undefined,
+     severance: severanceOf(catalog, (host ?? c).terms),
+-    again: !closesForGood(state, c),
+     joins: done || c.status !== 'effective' ? null : joining(state, host?.id ?? c.id),
+   };
+ }
+diff --git a/denovo/packages/sim/src/businesses/title-company.ts b/denovo/packages/sim/src/businesses/title-company.ts
+index c01da625..d94e6537 100644
+--- a/denovo/packages/sim/src/businesses/title-company.ts
++++ b/denovo/packages/sim/src/businesses/title-company.ts
+@@ -12,7 +12,7 @@ import type {ValidationResult} from '../game/decisions';
+ import {decisionsOf} from '../game/month/parts';
+ import type {GameState} from '../game/state';
+ import type {MarketModel} from '../markets/model';
+-import {discharged} from './agency-license';
++import {discharged} from './companies';
+ import {licenseExpiry} from './agency';
+ import type {EntityBooks,Subsidiary} from './books';
+ import {busyWith,invalidTax,NOT_SET_UP,OVER,overdueTax,PENDING} from './insurer';
+diff --git a/denovo/packages/sim/src/businesses/validation.ts b/denovo/packages/sim/src/businesses/validation.ts
+index 4b46cec0..0375178f 100644
+--- a/denovo/packages/sim/src/businesses/validation.ts
++++ b/denovo/packages/sim/src/businesses/validation.ts
+@@ -11,17 +11,19 @@ import {dealerStanding} from './dealer';
+ import {brokerProgram} from '@denovo/config';
+ import {supervisedPrograms} from '../game/compliance';
+ import {invalidEquipment} from './lease-validation';
+-import {invalidLicenses,discharged} from './agency-license';
++import {invalidLicenses} from './agency-license';
++import {discharged} from './companies';
+ import {matchesCarriers} from './agency';
+ import {invalidSba} from './sba-validation';
+ import {mortgageProblem} from './mortgage';
+ import {managementProblem} from './profit';
+ import { entityProblem } from './entity-validation';
+-import { businessBookSchema } from '@denovo/config';
++import { businessBookSchema, type BusinessCase } from '@denovo/config';
+ import { openPeriod } from '../accounting/ledger';
+ import type { Catalog } from '../bank/catalog';
+ import type { GameState } from '../game/state';
+ import { AGREEMENTS, agreedUntil, available, mandate, proposal } from './lifecycle';
++import { servicesOpen } from './line-history';
+ import { schedule } from './powers';
+ 
+ /** Keep the active contract and its review evidence, plus outstanding
+@@ -66,6 +68,8 @@ export function businessProblem(catalog: Catalog, state: GameState, projection =
+   for (const r of state.applications.decided) ids.add(r.id);
+   for (const r of state.organization.cases) ids.add(r.id);
+   const lines = new Set<string>();
++  /** Whether nothing was left, as this one was signed, of any the bank had in its line before. */
++  const clear = (c: BusinessCase) => !b.cases.some(x => x.id < c.id && x.terms.line === c.terms.line && !['cancelled','refused'].includes(x.status) && (!discharged(state, x, projection ? next : c.signed) || servicesOpen(catalog, state, x).length > 0));
+   let last = 0;
+   for (const c of b.cases) {
+     const p = catalog.config.authority.profiles.find(p => p.id === c.terms.line);
+@@ -103,7 +107,7 @@ export function businessProblem(catalog: Catalog, state: GameState, projection =
+       const upgrade=c.terms.merchant?.upgradeFrom;
+       if(upgrade&&(upgrade!==source?.id||c.terms.route.mode==='buy'||
+         source.terms.merchant?.model!==(c.terms.merchant?.model==='iso'?'referral':'iso')))return invalid;
+-      if(!source||source.id>=c.id||(source.terms.line!==p.id&&!(source.terms.line==='privateBanking'&&p.id==='networking'&&!lines.has(p.id)))||(!upgrade&&(source.terms.route.mode==='partner'||c.terms.route.mode!=='partner'||(source.terms.merchant&&c.terms.merchant?.model!=='referral')))||
++      if(!source||source.id>=c.id||(source.terms.line!==p.id&&!(source.terms.line==='privateBanking'&&p.id==='networking'&&clear(c)))||(!upgrade&&(source.terms.route.mode==='partner'||c.terms.route.mode!=='partner'||(source.terms.merchant&&c.terms.merchant?.model!=='referral')))||
+         ![...(state.entityBooks?.communities??[]),
+           ...(state.entityBooks?.titleCompanies??[]),
+           ...(state.entityBooks?.services?.desks.filter(d=>d.bank||source.terms.merchant||source.terms.agency)??[]),...(state.entityBooks?.syndications??[]),...(state.entityBooks?.underwriters??[]),...(state.entityBooks?.insurers??[]),...(state.entityBooks?.swaps??[]),...(state.entityBooks?.trusts??[]),...(state.entityBooks?.leases??[]),...(state.entityBooks?.sba??[]),...(state.mortgages??[]),...(state.entityBooks?.servicing??[])].some(d=>d.id===source.id&&(d.exit===c.signed||source.pending==='runoff'&&c.signed===next))||
+@@ -112,11 +116,8 @@ export function businessProblem(catalog: Catalog, state: GameState, projection =
+       const kind=AGREEMENTS.find(k=>source.terms[k]),from=kind&&source.terms[kind],held=kind&&c.terms[kind],until=agreedUntil(state,source);
+       if(from&&(!held||JSON.stringify({...held,expires:0})!==JSON.stringify({...from,expires:0})||
+         held.expires<until||c.signed===next&&held.expires!==until))return invalid;
+-    }else if (lines.has(p.id)&&(!(c.terms.community||
+-      c.terms.titleCompany||
+-      c.terms.dataServices||
+-      c.terms.syndication||c.terms.insurer||c.terms.underwriter||c.terms.swap||c.terms.arranger||c.terms.merchant||c.terms.platform||c.terms.agency||c.terms.ndfi||c.terms.abl||c.terms.warehouse||c.terms.lease||c.terms.correspondent)||b.cases.some(x=>x.id<c.id&&x.terms.line===p.id&&
+-      !['cancelled','refused'].includes(x.status)&&!discharged(state,x,c.signed)))) return invalid;
++    // A business of a line comes after another only once nothing was left of that one, nor of a service of it (`heldBy`).
++    }else if (lines.has(p.id)&&!clear(c)) return invalid;
+     if (!['cancelled','refused'].includes(c.status)) lines.add(p.id);
+     if (c.filed === null) {
+       if (c.status !== 'queued' && c.status !== 'cancelled') return invalid;
+diff --git a/denovo/packages/sim/test/community-cash.test.ts b/denovo/packages/sim/test/community-cash.test.ts
+index 4b6199a6..877c1c99 100644
+--- a/denovo/packages/sim/test/community-cash.test.ts
++++ b/denovo/packages/sim/test/community-cash.test.ts
+@@ -5,7 +5,7 @@ import {leafOf} from '../src/accounting/coa';
+ import {credit,debit,post} from '../src/accounting/ledger';
+ import {taxLate} from '../src/businesses/books';
+ import {awaitingCommunity,earmarked,wanting} from '../src/businesses/community';
+-import {discharged} from '../src/businesses/agency-license';
++import {discharged} from '../src/businesses/companies';
+ import {entityProblem} from '../src/businesses/entity-validation';
+ import {exposure} from '../src/businesses/powers';
+ import {cents} from '../src/core/money';
+diff --git a/denovo/packages/sim/test/exits-all-lines.test.ts b/denovo/packages/sim/test/exits-all-lines.test.ts
+index d48283dc..4f5733fb 100644
+--- a/denovo/packages/sim/test/exits-all-lines.test.ts
++++ b/denovo/packages/sim/test/exits-all-lines.test.ts
+@@ -2,7 +2,7 @@ import {describe,expect,it} from 'vitest';
+ import {groupConfig} from '@denovo/config';
+ import type {GameState} from '../src/index';
+ import {priceLevel} from '../src/game/compliance';
+-import {woundDown} from '../src/businesses/companies';
++import {discharged} from '../src/businesses/companies';
+ import {exposure} from '../src/businesses/powers';
+ import {companyBench,LINES,lineOf,need} from '../bin/company-lines';
+ 
+@@ -38,7 +38,7 @@ describe.each(LINES.map(x=>x.id))('%s',id=>{
+  it('closes from the month after it was set up, before anybody works there, and pays its people off once at most',()=>{
+   const s=engine.load(start),at=need(b.authorize(s,lineOf(id))[0]);
+   b.form(s,at);b.open(s,at);b.sign(s,b.act(s,'runoff',at));b.play(s);
+-  for(let k=0;!woundDown(s,b.caseOf(s,at),s.meta.monthIndex);k++){
++  for(let k=0;!discharged(s,b.caseOf(s,at),s.meta.monthIndex);k++){
+    if(k>40)throw Error('Never wound down');
+    expect(b.entity(s,at)).toMatchObject({distributionCeiling:0,distributionBar:expect.stringContaining('winding down') as string});
+    expect(b.allowed(s,b.batch(s,[at,'distribute',1]))).toBe(false);b.play(s);
+@@ -100,7 +100,7 @@ describe('a company nobody rescues',()=>{
+   b.play(s,3);expect(need(b.entity(s,at).support).lacks).toBeGreaterThan(lacks);
+   // Told to close, its bills are paid in one order and what is left of that goes home.
+   b.sign(s,b.act(s,'runoff',at));b.play(s);
+-  for(let k=0;!woundDown(s,b.caseOf(s,at),s.meta.monthIndex);k++){
++  for(let k=0;!discharged(s,b.caseOf(s,at),s.meta.monthIndex);k++){
+    if(k>20)throw Error('Never wound down');
+    const due=need(b.entity(s,at).support).lacks;
+    if(due&&b.allowed(s,b.batch(s,[at,'capitalize',due])))b.sign(s,b.batch(s,[at,'capitalize',due]));
+diff --git a/denovo/packages/sim/test/group-shocks.test.ts b/denovo/packages/sim/test/group-shocks.test.ts
+index d5a3fc3a..c8ddfb49 100644
+--- a/denovo/packages/sim/test/group-shocks.test.ts
++++ b/denovo/packages/sim/test/group-shocks.test.ts
+@@ -9,7 +9,7 @@ import { need, titleBench } from '../bin/title-company';
+ import { entriesBetween, periodRecord, type Ledger } from '../src/accounting/ledger';
+ import { classTotal } from '../src/bank/measures';
+ import { BALANCE_SHEET_CLASSES } from '../src/accounting/coa';
+-import { woundDown } from '../src/businesses/companies';
++import { discharged } from '../src/businesses/companies';
+ import type * as Storms from '../src/businesses/insurer-storms';
+ import { exposure } from '../src/businesses/powers';
+ import { derivedRng, parseSeed, type Rng } from '../src/core/rng';
+@@ -410,7 +410,7 @@ describe('the way out while they last', () => {
+         if (seized) expect(entity(INSURER)).toMatchObject({ distributionCeiling: 0, waiting: 0, distributionBar: expect.stringContaining('nothing comes home') as string });
+         for (const id of COMPANIES) {
+           const left = cashOf(s, id) - child(s, id).tax.payable;
+-          if (!woundDown(s, caseOf(s, id), at) || !left) continue;
++          if (!discharged(s, caseOf(s, id), at) || !left) continue;
+           const { distributionCeiling, waiting, distributionBar } = entity(id);
+           expect(distributionCeiling + waiting, `company ${id} in month ${at}`).toBe(id === INSURER ? 0 : left);
+           // Never a cent more, and where it waits, not one.
+diff --git a/denovo/packages/sim/test/title-company-with-community.test.ts b/denovo/packages/sim/test/title-company-with-community.test.ts
+index 23bacefa..e70c290e 100644
+--- a/denovo/packages/sim/test/title-company-with-community.test.ts
++++ b/denovo/packages/sim/test/title-company-with-community.test.ts
+@@ -6,7 +6,7 @@ import {ask,bounds,company,sub,takes,terms} from '../bin/community';
+ import {terms as insurer} from '../bin/insurer';
+ import {busy,busyBench,need,sells} from '../bin/title-company';
+ import {team} from '../bin/wealth';
+-import {discharged} from '../src/businesses/agency-license';
++import {discharged} from '../src/businesses/companies';
+ import {earmarked,wanting,welfareCap,welfareCount} from '../src/businesses/community';
+ import {shortfall} from '../src/businesses/insurer';
+ import {exposure} from '../src/businesses/powers';
