@@ -581,6 +581,19 @@ index 5d9ec427..5d0c9a1a 100644
            <p className={table.muted}>{words.launch.broker}</p>
            <TermFields {...props} fields={services} />
          </section>
+diff --git a/denovo/apps/web/src/screens/corporate/Records.tsx b/denovo/apps/web/src/screens/corporate/Records.tsx
+index 14a7be01..91d7418e 100644
+--- a/denovo/apps/web/src/screens/corporate/Records.tsx
++++ b/denovo/apps/web/src/screens/corporate/Records.tsx
+@@ -15,7 +15,7 @@ export function Records({ title, note, tables }: { readonly title: string; reado
+           {shown.map((one) => (
+             <div key={one.title} className={css.stack}>
+               {shown.length > 1 || one.title !== title ? <h3>{one.title}</h3> : null}
+-              <Grid title={one.title} rows={one.rows.map((row) => ({ ...row }))} units={{ ...one.units }} totals={[...(one.totals ?? [])]} />
++              <Grid title={one.title} rows={one.rows.map((row) => ({ ...row }))} units={{ ...one.units }} totals={[...(one.totals ?? [])]} {...(one.wide ? { wide: one.wide } : {})} />
+             </div>
+           ))}
+         </div>
 diff --git a/denovo/apps/web/src/screens/corporate/Workspace.tsx b/denovo/apps/web/src/screens/corporate/Workspace.tsx
 index ebe8de42..7755ccd9 100644
 --- a/denovo/apps/web/src/screens/corporate/Workspace.tsx
@@ -620,6 +633,65 @@ index ebe8de42..7755ccd9 100644
            </div>
          );
        }}
+diff --git a/denovo/apps/web/src/screens/corporate/display.tsx b/denovo/apps/web/src/screens/corporate/display.tsx
+index 8b2dbcf8..1746d70d 100644
+--- a/denovo/apps/web/src/screens/corporate/display.tsx
++++ b/denovo/apps/web/src/screens/corporate/display.tsx
+@@ -80,7 +80,7 @@ export function Grid({
+   empty?: string;
+   /** Rows shown before the table scrolls. */
+   most?: number;
+-  /** Room for a column of words that are longer than most, in px. */
++  /** Room for a column whose words, or whose heading, are longer than most, in px. */
+   wide?: Readonly<Record<string, number>>;
+ }) {
+   const at = useDate();
+@@ -91,16 +91,10 @@ export function Grid({
+     return {
+       id: key,
+       header: key,
+-      width:
+-        key === 'Field'
+-          ? 410
+-          : key === 'Value' || key === 'Line'
+-            ? 330
+-            : kind === 'text'
+-              ? Math.max(208, wide[key] ?? 0)
+-              : kind === 'money'
+-                ? 175
+-                : 128,
++      width: Math.max(
++        wide[key] ?? 0,
++        key === 'Field' ? 410 : key === 'Value' || key === 'Line' ? 330 : kind === 'text' ? 208 : kind === 'money' ? 175 : 128,
++      ),
+       kind: kind === 'text' || kind === 'date' ? 'text' : 'number',
+       value: (r) => r[key] ?? null,
+       ...(kind === 'money'
+diff --git a/denovo/apps/web/src/screens/corporate/record-tables.ts b/denovo/apps/web/src/screens/corporate/record-tables.ts
+index baecb420..acd77bbf 100644
+--- a/denovo/apps/web/src/screens/corporate/record-tables.ts
++++ b/denovo/apps/web/src/screens/corporate/record-tables.ts
+@@ -88,6 +88,7 @@ export const valueTables = (v: Valuation['current']): ReportTable[] => {
+ /** The other banks' amounts are in dollars. */
+ export const peerTables = (reports: Valuation['reports']): ReportTable[] => [{
+   title: 'Banks it is compared with', units: { ...units('date', 'Quarter to', 'Published'), ...units('percent', 'Return on tangible equity', 'Without the fees of the five with most', 'Median return on assets', 'Return on all their assets without those fees', 'Of them, from the five with most'), ...units('money', 'Their fees a year') },
++  wide: { 'With usable figures': 165, 'Return on tangible equity': 215, 'Without the fees of the five with most': 300, 'Median return on assets': 200, 'Return on all their assets without those fees': 345, 'Of them, from the five with most': 260 },
+   rows: reports.toReversed().map((r) => ({ 'Quarter to': r.through, Published: r.published, Banks: r.count, 'With usable figures': r.usable, 'Return on tangible equity': r.rotce, 'Without the fees of the five with most': r.withoutTop, 'Median return on assets': r.medianRoa, 'Return on all their assets without those fees': r.stressedRoa, 'Their fees a year': Math.round(r.fees * 100), 'Of them, from the five with most': r.topShare })),
+ }];
+ export const pastValueTables = ({ history, appraisals }: Pick<Valuation, 'history' | 'appraisals'>): ReportTable[] => [
+diff --git a/denovo/apps/web/src/screens/corporate/report-words.ts b/denovo/apps/web/src/screens/corporate/report-words.ts
+index 05efcd4d..f739de1c 100644
+--- a/denovo/apps/web/src/screens/corporate/report-words.ts
++++ b/denovo/apps/web/src/screens/corporate/report-words.ts
+@@ -40,6 +40,8 @@ export interface ReportTable {
+   readonly rows: readonly Readonly<Record<string, Cell>>[];
+   readonly units: Readonly<Record<string, Unit>>;
+   readonly totals?: readonly string[];
++  /** Columns whose headings are longer than most, in px with text at its usual size: the heading, its unit and the arrow of a sort. */
++  readonly wide?: Readonly<Record<string, number>>;
+ }
+ 
+ /** The pages there are for these books. A company of the group files no schedule of a bank and has no shares of the market's. */
 diff --git a/denovo/apps/web/src/screens/economy/Disasters.tsx b/denovo/apps/web/src/screens/economy/Disasters.tsx
 index 3c0cd773..c0e74bbb 100644
 --- a/denovo/apps/web/src/screens/economy/Disasters.tsx
