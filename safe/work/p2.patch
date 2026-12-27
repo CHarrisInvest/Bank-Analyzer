@@ -1,3 +1,219 @@
+diff --git a/denovo/apps/web/e2e/every-screen.spec.ts b/denovo/apps/web/e2e/every-screen.spec.ts
+new file mode 100644
+index 00000000..d3168d3c
+--- /dev/null
++++ b/denovo/apps/web/e2e/every-screen.spec.ts
+@@ -0,0 +1,137 @@
++import { expect, test, type Page } from '@playwright/test';
++import { openBusinesses } from './business-saves';
++import { chartFaults, goTo, PAGES, skipped, tablesOf, textAt, tooWide } from './every-screen';
++import { next, prepare } from './support';
++
++/**
++ * Every screen, as a reader who needs larger text and one who moves by headings have it (19 §8): no level of heading is skipped; with the
++ * text doubled while the page is open a table shows as many rows before it scrolls as it did, nothing runs over the window, and the names under
++ * a chart are read whole.
++ */
++async function check(page: Page, path: string): Promise<void> {
++  const before = await tablesOf(page);
++  expect.soft(await skipped(page), path).toEqual([]);
++  expect.soft(await tooWide(page), path).toBe(0);
++  await textAt(page, '200%');
++  // The tables and charts are measured again a moment after the text has grown.
++  await expect.soft(async () => {
++    const after = await tablesOf(page);
++    expect(after.map((one) => one.label)).toEqual(before.map((one) => one.label));
++    for (const [i, one] of after.entries()) {
++      expect(one.seen, `rows seen of ${one.label}`).toBeGreaterThanOrEqual(before[i]?.seen ?? 0);
++      expect(one.wrong, one.label).toEqual([]);
++    }
++    expect(await chartFaults(page)).toEqual([]);
++    expect(await tooWide(page)).toBe(0);
++  }, path).toPass({ timeout: 3000, intervals: [50, 100, 250] });
++  await textAt(page, '100%');
++}
++
++const PARTS = 4, BUSINESS_PAGES = ['line/2', 'line/3', 'line/4', 'line/5', 'line/6', 'catalog?line=trust', 'start/treasury'].map((path) => `businesses/${path}`);
++for (let part = 0; part < PARTS; part++)
++  test(`headings, tables and charts of every screen, part ${String(part + 1)} of ${String(PARTS)}`, async ({ page }) => {
++    test.setTimeout(150_000);
++    await openBusinesses(page, 'partnered');
++    // One in four, so that the heavy pages of a section are shared out.
++    for (const path of [...PAGES, ...BUSINESS_PAGES].filter((_, i) => i % PARTS === part)) {
++      await goTo(page, path);
++      await check(page, path);
++    }
++  });
++
++test('headings where a window, a step or a stopped business brings its own', async ({ page }) => {
++  test.setTimeout(90_000);
++  const none = async (where: string) => { expect.soft(await skipped(page), where).toEqual([]); };
++  await openBusinesses(page, 'restarting');
++  for (const path of ['home', 'businesses/line/1', 'businesses/health', 'businesses/partnerships']) { await goTo(page, path); await none(path); }
++  await page.getByRole('button', { name: /^Changes/ }).press('Enter');
++  await expect(page.getByRole('dialog').getByRole('heading', { level: 2 })).toHaveCount(1);
++  await none('changes');
++  await page.keyboard.press('Escape');
++  await page.getByRole('button', { name: 'More ways to continue' }).press('Enter');
++  await page.getByRole('menuitem', { name: 'Play to the quarter end' }).press('Enter');
++  const recap = page.getByRole('dialog', { name: /played$/ });
++  await expect(recap.or(page.getByRole('status').filter({ hasText: / closed/ })).first()).toBeVisible({ timeout: 30_000 });
++  await none('after a run');
++  if (await recap.count()) await page.keyboard.press('Escape');
++  // Each step of a launch, and of founding a bank.
++  await goTo(page, 'businesses/start/ria');
++  for (let step = 1; ; step++) {
++    await none(`launch, step ${String(step)}`);
++    const on = page.getByRole('button', { name: /^Next: / });
++    if ((await on.count()) === 0 || (await on.isDisabled())) break;
++    await on.press('Enter');
++  }
++});
++
++test('the counties of a new bank, and the headings of its steps', async ({ page }) => {
++  test.setTimeout(90_000);
++  await prepare(page, { markets: true });
++  await page.goto('');
++  expect.soft(await skipped(page), 'title').toEqual([]);
++  await page.goto('#/new');
++  await page.getByLabel('Seed').fill('E2E-1');
++  await next(page);
++  await expect(page.getByRole('grid', { name: 'Counties' })).toBeVisible();
++  for (const [width, height] of [[1280, 800], [1440, 900]] as const) {
++    await page.setViewportSize({ width, height });
++    const { clientHeight, header, row } = await page.getByRole('grid', { name: 'Counties' }).evaluate((grid) => { const [head, first] = [...grid.querySelectorAll<HTMLElement>('[role="row"]')]; return { clientHeight: grid.clientHeight, header: head?.offsetHeight ?? 0, row: first?.offsetHeight ?? 1 }; });
++    const seen = Math.floor((clientHeight - header) / row);
++    expect(seen).toBeGreaterThan(10);
++    await textAt(page, '200%');
++    // The three counties of these data leave room under them: it is the room that is held.
++    await expect.poll(() => page.getByRole('grid', { name: 'Counties' }).evaluate((grid) => { const [head, first] = [...grid.querySelectorAll<HTMLElement>('[role="row"]')]; return Math.floor((grid.clientHeight - (head?.offsetHeight ?? 0)) / (first?.offsetHeight ?? 1)); })).toBeGreaterThanOrEqual(seen);
++    expect(await tooWide(page)).toBe(0);
++    await textAt(page, '100%');
++  }
++  await next(page);
++  await page.getByLabel('Bank name').fill('Quarry Lane Bank');
++  for (const wait of ['Name and charter', 'What kind of bank it is', 'How it opens', 'Capital raised from investors', 'The business plan', 'Charter']) {
++    await expect(page.getByRole('heading', { level: 2, name: wait, exact: true })).toBeAttached();
++    if (wait === 'The business plan') await expect(page.getByRole('columnheader', { name: /Year 3/ })).toBeVisible();
++    if (wait === 'Capital raised from investors') await expect(page.getByText(/required of a new bank/)).toBeVisible();
++    expect.soft(await skipped(page), wait).toEqual([]);
++    if (wait !== 'Charter') await next(page);
++  }
++});
++
++test('the headings of the banks a bank is compared with are read whole', async ({ page }) => {
++  await openBusinesses(page, 'partnered');
++  await goTo(page, 'corporate/stock');
++  await page.getByText('Banks it is compared with', { exact: true }).press('Enter');
++  const grid = page.getByRole('grid', { name: 'Banks it is compared with' });
++  for (const size of ['100%', '200%'] as const)
++    for (const width of [1280, 1440]) {
++      await page.setViewportSize({ width, height: 800 });
++      await textAt(page, size);
++      // Whole with the arrow of a sort beside each too.
++      await expect.poll(() => grid.getByRole('columnheader').evaluateAll((all) => all.flatMap((one) => { const text = one.firstElementChild as HTMLElement; return text.scrollWidth > text.clientWidth ? [one.textContent] : []; })), { message: `${size}, ${String(width)}` }).toEqual([]);
++    }
++  await textAt(page, '100%');
++  for (const name of ['With usable figures', 'Return on tangible equity', 'Without the fees of the five with most', 'Median return on assets', 'Return on all their assets without those fees', 'Of them, from the five with most']) {
++    const heading = grid.getByRole('columnheader', { name });
++    await heading.press('Enter');
++    await expect(heading).toHaveAttribute('aria-sort', /ending$/);
++    expect(await heading.evaluate((one) => { const text = one.firstElementChild as HTMLElement; return text.scrollWidth - text.clientWidth; }), name).toBeLessThanOrEqual(0);
++  }
++});
++
++test('a long list keeps its rows, and the row in use stays in the window, as the text grows and the arrows move on', async ({ page }) => {
++  await openBusinesses(page, 'partnered');
++  await goTo(page, 'corporate/stock');
++  const grid = page.getByRole('grid', { name: 'Voting interests' }), at = (row: number) => grid.locator(`[data-row="${String(row)}"][data-column="0"]`);
++  await at(0).focus();
++  for (let k = 0; k < 4; k++) await page.keyboard.press('PageDown');
++  const row = Number(await page.evaluate(() => (document.activeElement as HTMLElement).dataset['row']));
++  expect(row).toBeGreaterThan(20);
++  await textAt(page, '200%');
++  await expect(at(row)).toBeFocused();
++  await expect(at(row)).toBeInViewport({ ratio: 0.9 });
++  for (const key of ['ArrowDown', 'ArrowUp']) for (let k = 1; k <= 14; k++) {
++    await page.keyboard.press(key);
++    const now = at(key === 'ArrowDown' ? row + k : row + 14 - k);
++    await expect(now).toBeFocused();
++    await expect(now).toBeInViewport({ ratio: 0.9 });
++  }
++  expect((await tablesOf(page)).flatMap((one) => one.wrong)).toEqual([]);
++});
+diff --git a/denovo/apps/web/e2e/every-screen.ts b/denovo/apps/web/e2e/every-screen.ts
+new file mode 100644
+index 00000000..8c5bcab8
+--- /dev/null
++++ b/denovo/apps/web/e2e/every-screen.ts
+@@ -0,0 +1,67 @@
++import { expect, type Page } from '@playwright/test';
++import { SECTIONS } from '../src/sections';
++
++/** Every page of the rail, by the end of its address. */
++export const PAGES: readonly string[] = SECTIONS.flatMap((section) => section.tabs.map((tab) => tab.to.replace('/play/', '')));
++
++/** Goes to a page and waits until it has all it asks the engine for. */
++export async function goTo(page: Page, path: string): Promise<void> {
++  await page.evaluate((to) => { location.hash = to; }, `#/play/${path}`);
++  await settled(page);
++}
++/** Waits until what the page reads is the same twice over: a page says "Calculating" while it waits for the engine. */
++export async function settled(page: Page): Promise<void> {
++  // The page itself, beside its heading and tabs, which stand before it does.
++  const main = page.locator('main > div:last-child');
++  let last = '';
++  await expect.poll(async () => { const now = await main.innerText(), same = now === last && now !== '' && !/Calculating|Being worked out/.test(now); last = now; return same; }, { intervals: [120], timeout: 20_000 }).toBe(true);
++}
++/** Sets the size of the text while the page is open, as a reader does, and waits until the tables and charts have been measured again. */
++export async function textAt(page: Page, size: '100%' | '200%'): Promise<void> {
++  await page.evaluate((to) => { document.documentElement.style.fontSize = to === '100%' ? '' : to; }, size);
++  await page.evaluate(() => new Promise((done) => { requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(done))); }));
++}
++
++/** The levels skipped by the headings read in turn, in the window open or on the page: each heading that stands more than one under the one before it. */
++export async function skipped(page: Page): Promise<string[]> {
++  return page.evaluate(() => {
++    const root = document.querySelector('[role="dialog"]') ?? document, found = [...root.querySelectorAll<HTMLElement>('h1, h2, h3, h4, h5, h6')].filter((one) => one.checkVisibility());
++    // A window begins at the second level, under the name of the page it lies over.
++    let last = root === document ? 0 : 1;
++    return found.flatMap((one) => { const level = Number(one.tagName[1]), said = level > last + 1 ? [`"${one.textContent ?? ''}" is at level ${String(level)} after level ${String(last)}`] : []; last = level; return said; });
++  });
++}
++
++export interface Seen { readonly label: string; /** Rows of the table, its totals among them. */ readonly rows: number; /** Rows that are seen before it scrolls. */ readonly seen: number; /** What is wrong with how its rows stand. */ readonly wrong: readonly string[] }
++/** Every table of the page: how many of its rows are seen whole before it scrolls, and whether each stands right under the one before. */
++export async function tablesOf(page: Page): Promise<Seen[]> {
++  return page.getByRole('grid').evaluateAll((grids) => grids.map((grid) => {
++    const label = grid.getAttribute('aria-label') ?? '', [head, ...rest] = [...grid.querySelectorAll<HTMLElement>('[role="row"]')].map((row) => ({ at: Number(row.getAttribute('aria-rowindex')), box: row.getBoundingClientRect(), text: row.querySelector<HTMLElement>('[role="rowheader"], [role="columnheader"]') }));
++    const rows = Number(grid.getAttribute('aria-rowcount')) - 1, tall = rest[0]?.box.height ?? 1, wrong: string[] = [];
++    const drawn = rest.filter((row) => row.at <= rows || !grid.querySelector('[role="rowgroup"]:nth-child(3)')).sort((a, b) => a.at - b.at);
++    for (const [i, row] of drawn.entries()) {
++      const before = drawn[i - 1];
++      if (before && row.at === before.at + 1 && Math.abs(row.box.top - before.box.bottom) > 1) wrong.push(`row ${String(row.at)} stands ${String(Math.round(row.box.top - before.box.bottom))} px off the one before it`);
++      const text = row.text?.firstElementChild;
++      if (text && text.scrollHeight > row.box.height + 1) wrong.push(`the text of row ${String(row.at)} is taller than the row`);
++    }
++    // To the last pixel but one: heights of type are rounded.
++    return { label, rows, seen: Math.min(rows, Math.floor((grid.clientHeight - (head?.box.height ?? 0) + 1) / tall)), wrong };
++  }));
++}
++
++/** What runs over the window, or over the page beside the rail. */
++export async function tooWide(page: Page): Promise<number> {
++  return page.evaluate(() => { const own = document.querySelector('main > div:last-child'); return Math.max(document.documentElement.scrollWidth - document.documentElement.clientWidth, own ? own.scrollWidth - own.clientWidth : 0); });
++}
++
++/** Names and figures of the page's drawn charts that lie over each other or run out of their chart. */
++export async function chartFaults(page: Page): Promise<string[]> {
++  return page.locator('figure svg').evaluateAll((all) => all.flatMap((svg) => {
++    const frame = svg.closest('figure')?.getBoundingClientRect(), texts = [...svg.querySelectorAll('text')].filter((text) => text.textContent !== '').map((text) => ({ says: text.textContent ?? '', box: text.getBoundingClientRect() }));
++    return texts.flatMap(({ says, box }, i) => [
++      ...texts.slice(i + 1).filter((other) => Math.min(box.right, other.box.right) - Math.max(box.left, other.box.left) > 1 && Math.min(box.bottom, other.box.bottom) - Math.max(box.top, other.box.top) > 3).map((other) => `"${says}" lies over "${other.says}"`),
++      ...(frame && (box.left < frame.left - 1 || box.right > frame.right + 1) ? [`"${says}" runs out of its chart`] : []),
++    ]);
++  }));
++}
 diff --git a/denovo/apps/web/src/business-words.ts b/denovo/apps/web/src/business-words.ts
 index 0d1a716d..2be18e46 100644
 --- a/denovo/apps/web/src/business-words.ts
@@ -668,14 +884,14 @@ index 8b2dbcf8..1746d70d 100644
        value: (r) => r[key] ?? null,
        ...(kind === 'money'
 diff --git a/denovo/apps/web/src/screens/corporate/record-tables.ts b/denovo/apps/web/src/screens/corporate/record-tables.ts
-index baecb420..acd77bbf 100644
+index baecb420..1e69f2b3 100644
 --- a/denovo/apps/web/src/screens/corporate/record-tables.ts
 +++ b/denovo/apps/web/src/screens/corporate/record-tables.ts
 @@ -88,6 +88,7 @@ export const valueTables = (v: Valuation['current']): ReportTable[] => {
  /** The other banks' amounts are in dollars. */
  export const peerTables = (reports: Valuation['reports']): ReportTable[] => [{
    title: 'Banks it is compared with', units: { ...units('date', 'Quarter to', 'Published'), ...units('percent', 'Return on tangible equity', 'Without the fees of the five with most', 'Median return on assets', 'Return on all their assets without those fees', 'Of them, from the five with most'), ...units('money', 'Their fees a year') },
-+  wide: { 'With usable figures': 165, 'Return on tangible equity': 215, 'Without the fees of the five with most': 300, 'Median return on assets': 200, 'Return on all their assets without those fees': 345, 'Of them, from the five with most': 260 },
++  wide: { 'With usable figures': 175, 'Return on tangible equity': 225, 'Without the fees of the five with most': 310, 'Median return on assets': 215, 'Return on all their assets without those fees': 355, 'Of them, from the five with most': 270 },
    rows: reports.toReversed().map((r) => ({ 'Quarter to': r.through, Published: r.published, Banks: r.count, 'With usable figures': r.usable, 'Return on tangible equity': r.rotce, 'Without the fees of the five with most': r.withoutTop, 'Median return on assets': r.medianRoa, 'Return on all their assets without those fees': r.stressedRoa, 'Their fees a year': Math.round(r.fees * 100), 'Of them, from the five with most': r.topShare })),
  }];
  export const pastValueTables = ({ history, appraisals }: Pick<Valuation, 'history' | 'appraisals'>): ReportTable[] => [
@@ -1028,7 +1244,7 @@ index 2f0eab07..0c042547 100644
  });
  export type BusinessesUiConfig = z.infer<typeof businessesUiSchema>;
 diff --git a/denovo/packages/ui/src/charts/CategoryCharts.tsx b/denovo/packages/ui/src/charts/CategoryCharts.tsx
-index 1a972676..cd301f85 100644
+index 1a972676..68945882 100644
 --- a/denovo/packages/ui/src/charts/CategoryCharts.tsx
 +++ b/denovo/packages/ui/src/charts/CategoryCharts.tsx
 @@ -3,6 +3,9 @@ import { scaleBand, scaleLinear, scalePoint } from '@visx/scale';
@@ -1041,7 +1257,7 @@ index 1a972676..cd301f85 100644
  import { ChartFrame, ChartTooltip, type ChartTable } from './ChartFrame';
  import styles from './charts.module.css';
  
-@@ -37,6 +40,48 @@ function useActive(count: number): [number | null, (index: number | null) => voi
+@@ -37,6 +40,55 @@ function useActive(count: number): [number | null, (index: number | null) => voi
  }
  
  const MARGIN = { top: 12, right: 16, bottom: 28, left: 56 };
@@ -1081,16 +1297,23 @@ index 1a972676..cd301f85 100644
 +  );
 +}
 +const LINE = 1.25;
++/** How far under the plot the first line stands, clear of the lowest figure of the axis at the side, and what is left under the last, both in heights of the text. */
++const DROP = 1.6;
++const UNDER = 0.35;
 +
 +type Text = ReturnType<typeof useGrownText>[1];
-+/** The room at the sides: at the left, what the widest figure of the axis takes. */
-+const marginOf = (text: Text, ticks: readonly string[]) => ({ left: text ? Math.max(MARGIN.left, ...ticks.map((tick) => Math.ceil(text.measure(tick)) + 2 * GAP)) : MARGIN.left, right: MARGIN.right });
++/** The room at the sides: at the left what the widest figure of the axis takes, at the right half of the widest word along the bottom. */
++const marginOf = (text: Text, ticks: readonly string[], names: readonly string[]) => {
++  if (!text) return { left: MARGIN.left, right: MARGIN.right };
++  const widest = (all: readonly string[]) => Math.ceil(Math.max(0, ...all.map(text.measure)));
++  return { left: Math.max(MARGIN.left, widest(ticks) + 2 * GAP), right: Math.max(MARGIN.right, widest(names.flatMap((name) => name.split(' '))) / 2) };
++};
 +/** What the names take under the plot beyond their usual room: the chart is that much taller. */
-+const roomUnder = (text: Text, lines: readonly (readonly string[])[] = []): number => (text ? Math.max(0, Math.ceil(6 + text.size * (1 + LINE * Math.max(0, ...lines.map((one) => one.length - 1)) + 0.35)) - MARGIN.bottom) : 0);
++const roomUnder = (text: Text, lines: readonly (readonly string[])[] = []): number => (text ? Math.max(0, Math.ceil(text.size * (DROP + LINE * Math.max(0, ...lines.map((one) => one.length - 1)) + UNDER)) - MARGIN.bottom) : 0);
  const READING = 'The arrow keys move along it; the data table holds the same figures.';
  
  export interface PointSeries {
-@@ -62,26 +107,31 @@ export interface PointChartProps {
+@@ -62,26 +114,31 @@ export interface PointChartProps {
  /** Lines over a short run of ordered points, such as the yield curve by maturity. */
  export function PointChart({ label, categories, series, format, xHeader, height = 240, note }: PointChartProps) {
    const [ref, width] = useWidth();
@@ -1104,7 +1327,7 @@ index 1a972676..cd301f85 100644
    const innerHeight = height - MARGIN.top - MARGIN.bottom;
 -  const x = scalePoint({ domain: [...categories], range: [0, innerWidth], padding: 0.3 });
    const y = scaleLinear({ domain: [low - pad, high + pad], range: [innerHeight, 0], nice: true });
-+  const margin = marginOf(text, y.ticks(4).map(format));
++  const margin = marginOf(text, y.ticks(4).map(format), categories);
 +  const innerWidth = Math.max(0, width - margin.left - margin.right);
 +  const x = scalePoint({ domain: [...categories], range: [0, innerWidth], padding: 0.3 });
    const at = (i: number) => x(categories[i] as string) ?? 0;
@@ -1127,13 +1350,13 @@ index 1a972676..cd301f85 100644
                {y.ticks(4).map((tick) => (
                  <g key={tick}>
                    <line className={styles.grid} x1={0} x2={innerWidth} y1={y(tick)} y2={y(tick)} />
-@@ -91,11 +141,13 @@ export function PointChart({ label, categories, series, format, xHeader, height
+@@ -91,11 +148,13 @@ export function PointChart({ label, categories, series, format, xHeader, height
                  </g>
                ))}
                {categories.map((name, i) =>
 -                i % every === 0 ? (
 +                i % every !== 0 ? null : text && names ? (
-+                  <Names key={name} lines={names.lines[i] ?? []} x={at(i)} y={innerHeight + 6 + text.size} size={text.size} className={styles.axisText} />
++                  <Names key={name} lines={names.lines[i] ?? []} x={at(i)} y={innerHeight + text.size * DROP} size={text.size} className={styles.axisText} />
 +                ) : (
                    <text key={name} className={styles.axisText} x={at(i)} y={innerHeight + 18} textAnchor="middle">
                      {name}
@@ -1143,7 +1366,7 @@ index 1a972676..cd301f85 100644
                )}
                {active !== null ? <line className={styles.crosshair} x1={at(active)} x2={at(active)} y1={0} y2={innerHeight} /> : null}
                {/* Earlier periods first, so the current line is drawn over them. */}
-@@ -117,7 +169,7 @@ export function PointChart({ label, categories, series, format, xHeader, height
+@@ -117,7 +176,7 @@ export function PointChart({ label, categories, series, format, xHeader, height
            <ChartTooltip
              title={categories[active] ?? ''}
              rows={series.filter((s) => s.values[active] !== null && s.values[active] !== undefined).map((s) => ({ label: s.label, value: format(s.values[active] as number), slot: s.slot, ...(s.dashed ? { dashed: true } : {}) }))}
@@ -1152,7 +1375,7 @@ index 1a972676..cd301f85 100644
              top={MARGIN.top + innerHeight / 2}
              flip={at(active) > innerWidth * 0.6}
            />
-@@ -146,12 +198,16 @@ const BAR_RADIUS = 4;
+@@ -146,12 +205,16 @@ const BAR_RADIUS = 4;
  /** One series as columns over a short run of categories, such as the months of a year. */
  export function ColumnChart({ label, categories, values, format, xHeader, valueHeader, current, height = 200, note }: ColumnChartProps) {
    const [ref, width] = useWidth();
@@ -1163,7 +1386,7 @@ index 1a972676..cd301f85 100644
    const top = Math.max(...values, 0);
 -  const x = scaleBand({ domain: [...categories], range: [0, innerWidth], padding: 0.2 });
    const y = scaleLinear({ domain: [0, top > 0 ? top * 1.15 : 1], range: [innerHeight, 0], nice: true });
-+  const margin = marginOf(text, y.ticks(3).map(format));
++  const margin = marginOf(text, y.ticks(3).map(format), categories);
 +  const innerWidth = Math.max(0, width - margin.left - margin.right);
 +  const x = scaleBand({ domain: [...categories], range: [0, innerWidth], padding: 0.2 });
 +  const names = text ? layOut(categories, x.step(), GAP, text.measure, current) : null;
@@ -1171,7 +1394,7 @@ index 1a972676..cd301f85 100644
    const band = x.bandwidth();
    const barWidth = Math.min(BAR_WIDTH, Math.max(2, band - 2));
    const left = (i: number) => (x(categories[i] as string) ?? 0) + (band - barWidth) / 2;
-@@ -168,9 +224,10 @@ export function ColumnChart({ label, categories, values, format, xHeader, valueH
+@@ -168,9 +231,10 @@ export function ColumnChart({ label, categories, values, format, xHeader, valueH
    return (
      <ChartFrame label={label} table={table} {...(note ? { note } : {})}>
        <div ref={ref} className={styles.plot} tabIndex={0} role="img" aria-label={`${label}. ${READING}`} onKeyDown={onKeyDown} onBlur={() => setActive(null)} onPointerLeave={() => setActive(null)}>
@@ -1184,7 +1407,7 @@ index 1a972676..cd301f85 100644
                {y.ticks(3).map((tick) => (
                  <g key={tick}>
                    <line className={styles.grid} x1={0} x2={innerWidth} y1={y(tick)} y2={y(tick)} />
-@@ -182,9 +239,13 @@ export function ColumnChart({ label, categories, values, format, xHeader, valueH
+@@ -182,9 +246,13 @@ export function ColumnChart({ label, categories, values, format, xHeader, valueH
                {categories.map((name, i) => (
                  <g key={name}>
                    <path className={styles.column} d={column(i)} data-active={i === active} />
@@ -1192,7 +1415,7 @@ index 1a972676..cd301f85 100644
 -                    {name}
 -                  </text>
 +                  {text && names ? (
-+                    <Names lines={names.lines[i] ?? []} x={left(i) + barWidth / 2} y={innerHeight + 6 + text.size} size={text.size} className={i === current ? styles.valueText : styles.axisText} weight={i === current ? 600 : 400} />
++                    <Names lines={names.lines[i] ?? []} x={left(i) + barWidth / 2} y={innerHeight + text.size * DROP} size={text.size} className={i === current ? styles.valueText : styles.axisText} weight={i === current ? 600 : 400} />
 +                  ) : (
 +                    <text className={i === current ? styles.valueText : styles.axisText} x={left(i) + barWidth / 2} y={innerHeight + 18} textAnchor="middle" fontWeight={i === current ? 600 : 400}>
 +                      {name}
@@ -1201,7 +1424,7 @@ index 1a972676..cd301f85 100644
                    {i === current && (values[i] ?? 0) > 0 ? (
                      <text className={styles.valueText} x={left(i) + barWidth / 2} y={y(values[i] ?? 0) - 6} textAnchor="middle">
                        {format(values[i] ?? 0)}
-@@ -198,7 +259,7 @@ export function ColumnChart({ label, categories, values, format, xHeader, valueH
+@@ -198,7 +266,7 @@ export function ColumnChart({ label, categories, values, format, xHeader, valueH
          ) : (
            <div style={{ height }} />
          )}
@@ -1379,6 +1602,29 @@ index 31424b43..4bda3a29 100644
      </section>
    );
  }
+diff --git a/denovo/packages/ui/src/components/SegmentedControl.module.css b/denovo/packages/ui/src/components/SegmentedControl.module.css
+index 18aa517d..ae7b6550 100644
+--- a/denovo/packages/ui/src/components/SegmentedControl.module.css
++++ b/denovo/packages/ui/src/components/SegmentedControl.module.css
+@@ -1,6 +1,9 @@
+ .group {
+   display: inline-flex;
+-  height: var(--control-size, var(--control-height));
++  /* Choices that do not fit side by side, as with larger text, go on under the first. */
++  flex-wrap: wrap;
++  max-width: 100%;
++  min-height: var(--control-size, var(--control-height));
+   border: 1px solid var(--rule-strong);
+   border-radius: var(--radius-control);
+ }
+@@ -8,6 +11,7 @@
+ .option {
+   position: relative;
+   display: flex;
++  min-height: calc(var(--control-size, var(--control-height)) - 2px);
+ }
+ 
+ .option + .option {
 diff --git a/denovo/packages/ui/src/index.ts b/denovo/packages/ui/src/index.ts
 index 778fc92a..2674ba3d 100644
 --- a/denovo/packages/ui/src/index.ts
@@ -1427,9 +1673,20 @@ index 83eaecc1..85dfc9ba 100644
    display: grid;
    grid-template-columns: var(--table-columns);
 diff --git a/denovo/packages/ui/src/table/DataTable.tsx b/denovo/packages/ui/src/table/DataTable.tsx
-index 9adb1a55..d379bd6f 100644
+index 9adb1a55..d0926937 100644
 --- a/denovo/packages/ui/src/table/DataTable.tsx
 +++ b/denovo/packages/ui/src/table/DataTable.tsx
+@@ -7,8 +7,8 @@
+  * a screen can keep it, and saved views are a list of them.
+  */
+ import { getCoreRowModel, useReactTable, type ColumnDef, type SortingState } from '@tanstack/react-table';
+-import { useVirtualizer } from '@tanstack/react-virtual';
+-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
++import { defaultRangeExtractor, useVirtualizer, type Range } from '@tanstack/react-virtual';
++import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
+ import { Button } from '../components/Button';
+ import { cx } from '../components/cx';
+ import { ArrowDownIcon, ArrowUpIcon, CheckIcon, ColumnsIcon, CopyIcon, DownloadIcon, SearchIcon } from '../components/icons';
 @@ -18,6 +18,7 @@ import { TextField } from '../components/TextField';
  import { formatNumber } from '../format/format';
  import { useUi } from '../theme/UiProvider';
@@ -1449,7 +1706,7 @@ index 9adb1a55..d379bd6f 100644
    readonly className?: string;
  }
  
-@@ -136,6 +140,7 @@ export function DataTable<T>({
+@@ -136,17 +140,24 @@ export function DataTable<T>({
    filterPlaceholder = 'Filter rows',
    emptyText = 'No rows match the filter.',
    height,
@@ -1457,7 +1714,67 @@ index 9adb1a55..d379bd6f 100644
    className,
  }: DataTableProps<T>) {
    const { density } = useUi();
-@@ -296,7 +301,8 @@ export function DataTable<T>({
+   const scaleRef = useRef<HTMLSpanElement>(null);
+   const [scale, setScale] = useState(1);
++  const viewportRef = useRef<HTMLDivElement>(null);
++  /** The row with the focus as the text changes size: it stays drawn until it has been brought back into view, or the focus would go with it. */
++  const holding = useRef<number | null>(null);
+   // Measure relative type independently of the virtualized rows, including text-only zoom.
+   useEffect(() => {
+     const probe = scaleRef.current;
+     if (!probe || typeof ResizeObserver === 'undefined') return;
+     const observer = new ResizeObserver(([entry]) => {
+-      if (entry) setScale(Math.max(1, entry.contentRect.width / DENSITY[density].basePx));
++      if (!entry) return;
++      const cell = document.activeElement, row = cell instanceof HTMLElement && viewportRef.current?.contains(cell) ? Number(cell.dataset.row ?? HEADER_ROW) : HEADER_ROW;
++      holding.current = row > HEADER_ROW ? row : null;
++      setScale(Math.max(1, entry.contentRect.width / DENSITY[density].basePx));
+     });
+     observer.observe(probe);
+     return () => observer.disconnect();
+@@ -232,17 +243,32 @@ export function DataTable<T>({
+   const tableWidth = widths.reduce((a, b) => a + b, 0);
+   const hasTotals = columns.some((c) => c.total !== undefined);
+ 
+-  const viewportRef = useRef<HTMLDivElement>(null);
++  const drawnRows = useCallback(
++    (range: Range) => {
++      const rows = defaultRangeExtractor(range), held = holding.current;
++      return held === null || held >= range.count || rows.includes(held) ? rows : [...rows, held].sort((a, b) => a - b);
++    },
++    // Another text size draws the rows again.
++    // eslint-disable-next-line react-hooks/exhaustive-deps
++    [scale],
++  );
+   const virtualizer = useVirtualizer({
+     count: modelRows.length,
+     getScrollElement: () => viewportRef.current,
+     estimateSize: () => rowHeight,
+     overscan: 10,
++    rangeExtractor: drawnRows,
+     scrollMargin: headerHeight,
+     scrollPaddingStart: headerHeight,
+     scrollPaddingEnd: hasTotals ? rowHeight + 3 : 0,
+   });
+   useEffect(() => virtualizer.measure(), [rowHeight, virtualizer]);
++  // Rows of another height are the same rows at the top of the list.
++  const heightBefore = useRef(rowHeight);
++  useLayoutEffect(() => {
++    if (viewportRef.current && heightBefore.current !== rowHeight) viewportRef.current.scrollTop *= rowHeight / heightBefore.current;
++    heightBefore.current = rowHeight;
++  }, [rowHeight]);
+ 
+   // A row selected from outside (a default, a choice made elsewhere) is brought into view; one already in view stays put.
+   const selectedIndex = selectedId === undefined || selectedId === null ? -1 : modelRows.findIndex((row) => row.id === selectedId);
+@@ -283,6 +309,7 @@ export function DataTable<T>({
+     const cell = document.activeElement;
+     if (!(cell instanceof HTMLElement) || !viewportRef.current?.contains(cell)) return;
+     const { row, column } = cell.dataset;
++    holding.current = null;
+     if (Number(row ?? HEADER_ROW) >= 0) virtualizer.scrollToIndex(Number(row));
+     cell.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+     if (Number(column ?? 0) > 0) revealColumn(cell);
+@@ -296,7 +323,8 @@ export function DataTable<T>({
        if (cell) {
          focusWanted.current = false;
          cell.focus({ preventScroll: activeRow >= 0 });
@@ -1467,7 +1784,7 @@ index 9adb1a55..d379bd6f 100644
          if (activeColumn > 0) revealColumn(cell);
        } else if (tries++ < 5) {
          // The row has been scrolled to but not drawn yet.
-@@ -416,12 +422,13 @@ export function DataTable<T>({
+@@ -416,12 +444,13 @@ export function DataTable<T>({
      );
    }, [columns, hasTotals, modelRows]);
  
@@ -1482,7 +1799,7 @@ index 9adb1a55..d379bd6f 100644
    } as CSSProperties;
  
    const virtualItems = virtualizer.getVirtualItems();
-@@ -431,7 +438,7 @@ export function DataTable<T>({
+@@ -431,7 +460,7 @@ export function DataTable<T>({
    const sortOrder = (id: string) => view.sort.findIndex((s) => s.id === id);
  
    return (
@@ -1491,7 +1808,7 @@ index 9adb1a55..d379bd6f 100644
        <span ref={scaleRef} className={styles.scale} aria-hidden="true" />
        {toolbar ? (
          <div className={styles.toolbar}>
-@@ -505,7 +512,7 @@ export function DataTable<T>({
+@@ -505,7 +534,7 @@ export function DataTable<T>({
            </div>
          </div>
        ) : null}
