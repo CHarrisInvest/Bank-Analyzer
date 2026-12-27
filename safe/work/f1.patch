@@ -1,9 +1,9 @@
 diff --git a/denovo/packages/sim/src/businesses/closing.ts b/denovo/packages/sim/src/businesses/closing.ts
 new file mode 100644
-index 00000000..b815af5e
+index 00000000..0aedf6b8
 --- /dev/null
 +++ b/denovo/packages/sim/src/businesses/closing.ts
-@@ -0,0 +1,107 @@
+@@ -0,0 +1,113 @@
 +/**
 + * What the owner of a company that winds down has to do, month by month (Stage 35, unit F1). `stepOf` says what to do in one
 + * month, from the company as that month finds it and nothing else: put right what stands in the way, hand on those it still
@@ -16,7 +16,7 @@ index 00000000..b815af5e
 +import type { DecisionPatch } from '../game/decisions';
 +import type { GameState } from '../game/state';
 +import { interrupted } from '../shocks/interrupted';
-+import { deskAt, woundDown } from './companies';
++import { costAt, deskAt, woundDown } from './companies';
 +import { handOn, held, serves, settleOf } from './hand-on';
 +import { moneyOf } from './restart';
 +import { mostAtOnce } from './settle';
@@ -38,8 +38,12 @@ index 00000000..b815af5e
 +  readonly held: 'board' | 'cash' | null;
 +}
 +const REACH = 36;
-+/** Cents a month takes from a company's own money, as the last one closed did; nothing where it earned. */
-+export const monthOf = (x: GameState, id: number): number => Math.max(0, -(x.entityBooks?.children.find((child) => child.scope === id)?.ledger.periods.at(-1)?.netIncome ?? 0));
++/** Cents a month takes from a company's own money, as the last one closed did but for what it pays once as contracts end and people leave; nothing where it earned. */
++export const monthOf = (x: GameState, id: number): number => Math.max(0, -(x.entityBooks?.children.find((child) => child.scope === id)?.ledger.periods.at(-1)?.netIncome ?? 0) - onceOf(x, id));
++const onceOf = (x: GameState, id: number) => {
++  const { termination = 0, severance = 0 } = (deskAt(x.entityBooks, id)?.history.at(-1) ?? {}) as { readonly termination?: number; readonly severance?: number };
++  return termination + severance;
++};
 +
 +export function stepOf({ c, id, owes, submit }: Closing, x: GameState): Step {
 +  const b = x.businesses.cases.find((one) => one.id === id), none: Step = { settle: null, hand: null, pay: 0, waits: false, held: null };
@@ -49,8 +53,9 @@ index 00000000..b815af5e
 +  // What a month takes from it, as the last one did; those it serves grow fewer as they did in it; and what its people are paid as they leave.
 +  const [before, last] = (deskAt(x.entityBooks, id)?.history.slice(-2) ?? []) as { readonly stock?: number; readonly payroll?: number }[];
 +  const month = monthOf(x, id), stays = Math.min(1, (last?.stock ?? 1) / (before?.stock || Infinity) || 1), leaving = severanceOf(c, b.terms) * (last?.payroll ?? 0);
-+  const cost = (months: number) => (order?.cost ?? 0) * stays ** months;
-+  if (order && owed === 0 && !down && !held(x, id) && cost(0) + month <= holds && submit({ ...x }, order.order)) return { ...none, hand: order.order };
++  // What handing them on in so many months takes, and what the month itself costs once nobody pays it any more.
++  const cost = (months: number) => (order?.cost ?? 0) * stays ** months, bills = costAt(x.entityBooks, id) - onceOf(x, id), needs = (months: number) => (order ? order.needs - order.cost + cost(months) : 0);
++  if (order && owed === 0 && !down && !held(x, id) && needs(0) <= holds && submit({ ...x }, order.order)) return { ...none, hand: order.order };
 +  if (owed === 0) return { ...none, settle };
 +  const most = mostAtOnce(c, x, b), limit = Math.max(0, Math.min(most.board, most.cash)), cap = Math.floor(Math.min(owed, limit)), limited = limit < owed ? (most.board <= most.cash ? 'board' : 'cash') : null;
 +  const asks = (wanted: number, waits = false): Step => ({ settle, hand: null, pay: waits ? 0 : Math.max(0, Math.min(cap, Math.ceil(wanted))), waits, held: !waits && wanted > cap ? limited : null });
@@ -59,21 +64,22 @@ index 00000000..b815af5e
 +  // Nobody can be handed on: its bills go on until the last has left, and are paid as they come, with those of some months to come.
 +  if (!order) return asks(holds >= owed + month ? 0 : up(owed + AHEAD * month - holds));
 +  // Money pays bills in the month after it is paid in. The first month nothing is owed is reckoned from the bills alone, with nothing paid now, or as much as may be.
-+  const clear = (now: number) => {
++  const net = (months: number) => bills - Math.max(0, bills - month) * stays ** months, clear = (now: number) => {
 +    let debt = owed, cash = holds, months = 0;
 +    for (let put = now; debt > 0 && months < REACH; put = Math.min(debt, limit)) {
-+      const bills = debt + month;
-+      [debt, cash] = [Math.max(0, bills - cash), Math.max(0, cash - bills) + put];
++      const due = debt + net(months + 1);
++      [debt, cash] = [Math.max(0, due - cash), Math.max(0, cash - due) + put];
 +      months++;
 +    }
 +    return { months, cash };
 +  };
-+  const after = month * (b.terms.merchant ? 2 : 1) + leaving, alone = clear(0), paid = clear(cap);
++  const after = bills * (b.terms.merchant ? 2 : 1) + leaving, alone = clear(0), paid = clear(cap);
 +  if (alone.months === 1 && alone.cash >= cost(1) + after) return asks(0);
 +  // Too little is owed yet: what may be paid would leave it a month behind for good, and those it serves with it.
-+  if (paid.cash < cost(paid.months) + month && limit >= owed) return asks(0, true);
++  if (paid.cash < needs(paid.months) + over * month && limit >= owed) return asks(0, true);
 +  const { months } = paid;
-+  return asks(up(owed - holds + months * month + cost(months) + after + over * (months + 2) * month));
++  const sum = Array.from({ length: months }, (_, k) => net(k + 1)).reduce((all, one) => all + one, cost(months) + after);
++  return asks(up(owed - holds + sum * (1 + over)));
 +}
 +const AHEAD = 4;
 +
@@ -112,10 +118,49 @@ index 00000000..b815af5e
 +  return { payments, hands, ends };
 +}
 diff --git a/denovo/packages/sim/src/businesses/hand-on.ts b/denovo/packages/sim/src/businesses/hand-on.ts
-index 9b67b986..c4b2c11d 100644
+index 9b67b986..2d319ba4 100644
 --- a/denovo/packages/sim/src/businesses/hand-on.ts
 +++ b/denovo/packages/sim/src/businesses/hand-on.ts
-@@ -38,3 +38,18 @@ export function serves(s: GameState, id: number): boolean {
+@@ -7,29 +7,33 @@ import { cardsUi, companyKey, type BusinessCase } from '@denovo/config';
+ import type { Catalog } from '../bank/catalog';
+ import type { DecisionPatch } from '../game/decisions';
+ import type { GameState } from '../game/state';
+-import { deskAt } from './companies';
++import { costAt, deskAt } from './companies';
+ 
+ const SUCCESSOR = 'successor 1';
+ export interface HandingOn {
+   readonly order: DecisionPatch;
+   /** Cents the company itself pays for it in the month. */
+   readonly cost: number;
++  /** Cents of its own it must hold as the month opens for the order to be carried out: the cost, and the month's own bills before it. */
++  readonly needs: number;
+ }
+ export function handOn(c: Catalog, s: GameState, b: BusinessCase): HandingOn | null {
+   const { agency, wealth, merchant, servicing } = b.terms, { id } = b, month = s.meta.monthIndex;
+   if (servicing) {
+     const d = s.entityBooks?.servicing?.find((x) => x.id === id);
+-    return d?.cohorts.length ? { order: { servicing: { id, month, transfer: true } }, cost: Math.round((d.history.at(-1)?.files ?? 0) * c.config.servicing.transfer) } : null;
++    return d?.cohorts.length ? { order: { servicing: { id, month, transfer: true } }, cost: Math.round((d.history.at(-1)?.files ?? 0) * c.config.servicing.transfer), needs: 0 } : null;
+   }
+   const d = s.entityBooks?.services?.desks.find((x) => x.id === id), h = d?.history.at(-1);
+   if (!d || !h?.stock) return null;
++  // The month sets aside its people, its systems and the next step of its work before it lets the money for this go.
++  const needs = (cost: number) => cost + costAt(s.entityBooks, id) - h.termination + Math.round(c.config.service.pools[d.pool].step * s.staff.prices);
+   if (merchant) {
+     const cost = Math.ceil(h.stock) * cardsUi.handover.merchant, [counterparty = ''] = ['1', '2'].map((n) => companyKey(`${cardsUi.handover.processor} ${n}`)).filter((name) => name !== merchant.processor);
+-    return { order: { service: { month, lines: [{ id, policy: { ...d.policy }, merchant: { action: 'transfer', counterparty, cost } }] } }, cost };
++    return { order: { service: { month, lines: [{ id, policy: { ...d.policy }, merchant: { action: 'transfer', counterparty, cost } }] } }, cost, needs: needs(cost) };
+   }
+   const order = (clients: number, each: number) => ({ action: 'transfer' as const, id, month, counterparty: SUCCESSOR, cost: Math.ceil(clients) * each, clientConsent: true as const, successorQualified: true as const });
+-  if (agency) { const o = order(h.agency?.accounts ?? 0, c.config.agency.study.replacement); return { order: { agencyTransfer: o }, cost: o.cost }; }
+-  if (wealth) { const o = order(h.wealth?.accounts ?? 0, c.config.trust.referralCost); return { order: { wealthTransfer: o }, cost: o.cost }; }
++  if (agency) { const o = order(h.agency?.accounts ?? 0, c.config.agency.study.replacement); return { order: { agencyTransfer: o }, cost: o.cost, needs: needs(o.cost) }; }
++  if (wealth) { const o = order(h.wealth?.accounts ?? 0, c.config.trust.referralCost); return { order: { wealthTransfer: o }, cost: o.cost, needs: needs(o.cost) }; }
+   return null;
+ }
+ /** Whether a closing company still serves somebody, by what the last close of its line's own desk counts. */
+@@ -38,3 +42,18 @@ export function serves(s: GameState, id: number): boolean {
    const h = desk?.history.at(-1);
    return !!h?.stock || !!h?.accounts || !!h?.merchant?.outstanding || !!desk?.deals?.length || !!desk?.cohorts?.length || !!desk?.book?.pairs?.length;
  }
