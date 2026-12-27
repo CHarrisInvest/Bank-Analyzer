@@ -358,7 +358,8 @@
     "The last word again on part E, tree 59b11454: PASS. W1 to W3 mended, both uncaught errors caught, row E.1 met; may be committed once the rechecks and the chain agree. Two sentences false in a rare month, not blocking, carried to F1. Report: s35-E-lastword-2.md.",
     "Recheck of round 2 by reviewer 2 on tree 59b11454: PASS. N1 to N3 and the notes gone; the payment form and Funded may name two sums in one month (for F1). Report: s35-E-review-2d.md, last part.",
     "Recheck of round 2 by reviewer 1 on tree 59b11454: FAIL on one place, finding 18, the way told to end a company closing in debt with clients (`pay-in.ts`): 57 of 63 closings as told, but it can call a way hopeless that is not (a), be silent in the month the hand-over is to be signed (b) and never name a held processor's statement (c). Everything else passes; nothing a month runs changed. Report: s35-E-review-1d.md, last part.",
-    "Recheck of round 1 of parts F to H, the builder for Home and words (fix-r1b), on tree ba5c3da0: FAIL, 4 blocking, all words, nothing moved: a refused board minute told of the wrong business; a stopped processor's raw words; the owner told to pay in where paying in does not do it; Corporate > Board's minutes without business or sum. Report: s35-FH-recheck-r1b.md."
+    "Recheck of round 1 of parts F to H, the builder for Home and words (fix-r1b), on tree ba5c3da0: FAIL, 4 blocking, all words, nothing moved: a refused board minute told of the wrong business; a stopped processor's raw words; the owner told to pay in where paying in does not do it; Corporate > Board's minutes without business or sum. Report: s35-FH-recheck-r1b.md.",
+    "Recheck of round 1 of parts F to H, the builder for Limits and the figures tests (fix-r1c), on tree ba5c3da0: FAIL, 5 blocking, nothing moved: a test of its own that contradicts Home's mend; the largest sum to one fund house without finance companies (older); 'nothing new until it is inside' untrue of two limits; 21 of 47 further errors no test caught; '$0' told of a desk not a month old. Report: s35-FH-recheck-r1c.md."
   ],
   "openItems": [
     "Every open item of STATUS with the destination written there; Stage 35: 13, 25, 44, 46, 57, 79, 91, 96, 100, 119 and the second half of 56; Stage 36: 120.",
@@ -375,5 +376,5 @@
   "localGatesPass": true,
   "ciRun": "51996083961",
   "ciCheck": null,
-  "nextAction": "Round 2 of F-H (the last) begun with those four findings in side/fix-r2b; the recheck of fix-r1c still running in side/rev-r1c; fix-r1a waits for the owner's answer to a permission prompt since 07:35 UTC. Further findings of the rechecks belong to the same round 2. If anything serious remains after it, stop and ask."
+  "nextAction": "Round 2 of F-H (the last): side/fix-r2b (board, processor, unpaid bills) and side/fix-r2c (Limits, figures tests) being built; fix-r1a waits for the owner's answer to a permission prompt since 07:35 UTC. Then join all, recheck, whole chain on GitHub. If anything serious remains, stop and ask."
 }

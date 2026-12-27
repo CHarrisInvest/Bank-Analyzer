@@ -1,3 +1,148 @@
+diff --git a/denovo/apps/web/src/business-words.ts b/denovo/apps/web/src/business-words.ts
+index 5ccd5917..23065109 100644
+--- a/denovo/apps/web/src/business-words.ts
++++ b/denovo/apps/web/src/business-words.ts
+@@ -8,7 +8,7 @@
+  * A family of businesses adds a sentence of its own here, with a line in `test/business-words.test.ts`, which reads the
+  * engine's code for every sentence it can write and fails where one is not told.
+  */
+-import { businessesUi, programsConfig, syndicationsUi, tiersConfig } from '@denovo/config';
++import { businessesUi, poolsUi, programsConfig, swapsUi, syndicationsUi, tiersConfig } from '@denovo/config';
+ import type { ChangeEntry, ValidationResult } from '@denovo/sim';
+ import { formatMoney, formatPercent } from '@denovo/ui/format';
+ import { monthOfGame } from './game-months';
+@@ -51,8 +51,12 @@ const BARS = words.bars.map((bar) => bar.code);
+ const barsText = (text: string): string => entries(text, BARS).map((bar) => barKnown(bar) ?? ended(capital(plain(bar)))).join(' ');
+ 
+ /** Why a desk took nothing, or left a piece of work, or why an order for money came to nothing: the engine's word in words, or as it stands. */
+-export const why = (reason: string): string => (reason === 'suspended' ? 'It is stopped.' : words.reasons.some((entry) => entry.code === reason) || reason in words.stages ? (reasonText(reason) ?? '') : (refusalOf(reason) ?? ended(capital(plain(reason)))));
++export const why = (reason: string): string => (reason === 'suspended' ? 'It is stopped.' : Object.hasOwn(REFUSED, reason) ? (REFUSED[reason] ?? '') : words.reasons.some((entry) => entry.code === reason) || reason in words.stages ? (reasonText(reason) ?? '') : (refusalOf(reason) ?? ended(capital(plain(reason)))));
+ 
++/** Why a swap was not signed or an issue not sold, as the pages of those businesses say it. */
++const REFUSED: Readonly<Record<string, string>> = { ...swapsUi.refused, ...poolsUi.refused };
++/** The reasons with words of their own, the longest first: the engine writes one and a name after it with a space between. */
++const REASONS = words.reasons.map((entry) => entry.code).concat('suspended').sort((a, b) => b.length - a.length);
+ /** A refusal's own word, a bar of the business, or nothing where neither list has it. */
+ const refusalOf = (reason: string): string | null => words.refusals.find((entry) => entry.code === reason)?.says ?? barKnown(reason);
+ 
+@@ -76,20 +80,62 @@ const standing = (text: string): string => (text === 'Inside the player’s boun
+ 
+ /** How a desk stands that takes nothing new, whatever its terms and its people would leave room for. */
+ const ENDS = new Set(['suspended', 'runoff']);
+-/** What became of a processor's client banks in a month: what each sum was paid for is said with it. */
+-const clientBanks = (text: string): string =>
+-  ended(plain(text
+-    .replace(/(was given notice as the business closes) (\d+) cents/g, '$1, and its deposit of $2 cents went back')
+-    .replace(/(gave notice in the downturn) (\d+) cents/g, '$1 and has left, owing $2 cents for the months it had signed for')
+-    .replace(/(conversion slipped a month) (\d+) cents/g, '$1, at a cost of $2 cents')
+-    .replace(/failed, bills lost(?! \d)/g, 'failed')));
++/** What became of a client bank of a processor in a month, by the engine's word for it: with the sum it was paid for or lost, and with none. */
++const CLIENT_NEWS: Readonly<Record<string, readonly [none: string, sum: string]>> = {
++  'gave notice after an outage': ['gave notice after an outage', 'gave notice after an outage and has left, owing {sum}'],
++  'gave notice for work left undone': ['gave notice for work left undone', 'gave notice for work left undone and has left, owing {sum}'],
++  'does not renew': ['does not renew its contract', 'has not renewed its contract and has left, owing {sum}'],
++  'gave notice in the downturn': ['gave notice in the downturn', 'gave notice in the downturn and has left, owing {sum} for the months it had signed for'],
++  'failed, bills lost': ['failed', 'failed, bills lost {sum}'],
++  'was given notice as the business closes': ['was given notice as the business closes', 'was given notice as the business closes, and its deposit of {sum} went back'],
++  'was given notice': ['was given notice', 'was given notice and has left, owing {sum}'],
++  'conversion given up, deposit refunded': ['is not brought over after all', 'is not brought over after all, and its deposit of {sum} went back'],
++  'is live, conversion cost': ['is served from the month after', 'is served from the month after. Bringing its accounts over cost {sum}'],
++  'bill lost': ['left a bill unpaid', 'left a bill of {sum} unpaid, which is lost'],
++  'conversion slipped a month': ['conversion slipped a month', 'conversion slipped a month, at a cost of {sum}'],
++};
++/** One clause of a processor's month: a client bank's news, an outage of the platform, or accounts that had to wait. */
++function processorClause(text: string): string {
++  const refused = /^(Client bank \d+) refused: (.*)$/.exec(text), signed = /^(Client bank \d+) signed for (\d+) accounts$/.exec(text), outage = /^Outage of (\d+) hours, credits (\d+) cents, repair (\d+)$/.exec(text), queue = /^(\d+) accounts waited for (people|platform)$/.exec(text);
++  if (refused) return `${refused[1] ?? ''} was not taken on. ${why(refused[2] ?? '')}`;
++  if (signed) return `${signed[1] ?? ''} signed for ${many(signed[2] ?? '0', 'account')}`;
++  if (outage) return tally([[outage[1] ?? '0', (hours) => `its platform was down for ${many(hours, 'hour')}`], [outage[2] ?? '0', sum('given back to clients for it')], [outage[3] ?? '0', sum('spent on repair')]]);
++  if (queue) return `${many(queue[1] ?? '0', 'account')} waited: ${queue[2] === 'people' ? 'its people had no time for more' : 'its platform had no room for more'}`;
++  const [, bank = '', told = '', cents] = /^(Client bank \d+) (.*?)(?: (\d+) cents)?$/.exec(text) ?? [], says = CLIENT_NEWS[told];
++  return says ? `${bank} ${cents === undefined ? says[0] : says[1].replace('{sum}', money(cents))}` : plain(text);
++}
++const processorMonth = (text: string): string => text.split('. ').map((clause) => ended(processorClause(clause))).join(' ');
++
++/** What came of a program's order or of its month, whatever order stood beside it; the rest follows the order's own name. */
++const PROGRAM_RESULTS: Readonly<Record<string, string>> = {
++  'Bid refused': 'Your bid was refused',
++  Declined: 'The offer was declined',
++  'Independent records verified': 'An outside check found the records of its programs in order',
++  'Provider failed. Verify owner file': 'The company behind a program has failed. Its list of account owners is to be checked',
++  'Records differ. Settlement held': 'The records of a program differ from its own. Its settlement is held',
++  Renewed: 'The agreement was renewed',
++  'Renewal refused': 'The renewal was refused',
++  'Transfer settled': 'The accounts were handed over',
++};
++/** An order for a program that wrote no result of its own: it was held up, or takes effect by itself. */
++const PROGRAM_ORDERED: Readonly<Record<string, string>> = {
++  verify: 'The check of a program’s records was not made',
++  transfer: 'The accounts of a program were not handed over',
++  withdrawal: 'The money of a program is withdrawn',
++  terminate: 'The agreement of a program is ended',
++};
++/** What was ordered for a program and what came of it, before what is spent on the search; nothing where neither is there. */
++function programText(action: string, result: string): string {
++  const says = PROGRAM_RESULTS[result] ?? (result === '' ? PROGRAM_ORDERED[action] : `${PROGRAM_ORDERS[action] ?? 'Its programs'}: ${lower(result)}`);
++  return says ? `${says}. ` : '';
++}
+ 
+ const RULES: readonly Rule[] = [
+   // Every business: its filing, its opening, its money (lifecycle.ts, settle.ts, agency-license.ts).
+   [/^filed (.*)$/, null, (kinds) => `Its papers are filed. It waits for ${kinds.split(', ').map((kind) => lower(words.reviews[kind as keyof typeof words.reviews] ?? kind)).join(', and for ')}.`],
+   [/^(\w+) (granted|refused)$/, null, (kind, answer) => `${words.reviews[kind as keyof typeof words.reviews] ?? 'Its review'}: ${answer}.`],
+-  // What a stopped dealer or corporation signed and left is told by its own rule further down.
+-  [/^suspended\. (?!Signed )(.*)$/, null, (bars) => `It is stopped and takes nothing new. ${barsText(bars)}`],
++  // What a stopped dealer or corporation signed and left, and a stopped processor's papers, are told by their own rules further down.
++  [/^suspended\. (?!Signed |Contracts sent |Notice to )(.*)$/, null, (bars) => `It is stopped and takes nothing new. ${barsText(bars)}`],
+   [/^sale proposed at (\d+) cents, no buyer\. .*$/, null, (cents) => `It was offered for ${money(cents)}. Nobody bought it, and it goes on as before.`],
+   [/^Provider (.*) terminated networking at the asset review\. .*$/, null, (name) => `${name} has ended the agreement: too little business came. It winds down.`],
+   [/^(Title insurer|Closing manager|Lead insurer|Named officers) declined the agreement$/, null, (who) => `The ${lower(who)} declined the agreement. The business does not open.`],
+@@ -115,8 +161,8 @@ const RULES: readonly Rule[] = [
+   [/^Agent cards activated ([\d.]+), compensation (-?\d+) cents$/, 'agentCards', (cards, cents) => `${many(cards, 'new card')} in use. ${money(cents)} earned.`],
+   [/^Merchant (\w+), processing (\d+) cents, held (\d+), loss (\d+), recovery (\d+)(\. Reconcile processor statement\.)?( Transferred\.| Transfer refused\.)?$/, 'merchants', (_, volume, held, loss, recovered, reconcile, transfer) =>
+     `${money(volume)} of card sales processed${Number(held) ? `, ${money(held)} held back` : ''}${Number(loss) ? `, ${money(loss)} lost` : ''}${Number(recovered) ? `, ${money(recovered)} recovered` : ''}.${reconcile ? ' The processor’s statement does not agree and is to be settled.' : ''}${transfer ? (transfer.includes('refused') ? ' Its merchants were not handed over.' : ' Its merchants were handed over.') : ''}`],
+-  [/^([A-Za-z_]+) (Quarterly offer update|[A-Z].*?)\. (\d+) registrations, (\d+) active\.$/, (line) => line, (_, result, accounts, active) => `${result === 'Quarterly offer update' ? 'The offers of outside programs have changed' : result}. ${many(accounts, 'account')}, ${count(active)} in use.`],
+-  [/^(\w+) (.*), digital cents (\d+)$/, null, (action, result, cents) => `${PROGRAM_ORDERS[action] ?? 'Its programs'}${result === '' ? '' : `: ${lower(result)}`}. ${money(cents)} a month spent on finding customers online.`],
++  [/^([A-Za-z_]+) (Quarterly offer update|[A-Z].*?)\. (\d+) registrations, (\d+) active\.$/, (line) => line, (_, result, accounts, active) => `${result === 'Quarterly offer update' ? 'The offers of outside programs have changed' : (PROGRAM_RESULTS[result ?? ''] ?? result)}. ${many(accounts, 'account')}, ${count(active)} in use.`],
++  [/^(\w+) (.*), digital cents (\d+)$/, null, (action, result, cents) => `${programText(action, result)}${money(cents)} a month spent on finding customers online.`],
+   // Trust, wealth, brokerage and agency (trust.ts, wealth.ts, brokerage-books.ts, dealer.ts, clearing.ts).
+   [/^Trust (targeted review\. )?([\d.]+) mandates, (\d+) client cents, reversals (\d+)$/, 'trust', (review, mandates, assets, reversals) => `${review ? 'Its examiners looked at it. ' : ''}${many(mandates, 'client')} with ${money(assets)} in its care${Number(reversals) ? `, ${money(reversals)} of fees given back` : ''}.`],
+   [/^Wealth (advisor left\. )?(Service interrupted\. )?([\d.]+) mandates, score ([\d.]+), fees (-?\d+) cents$/, 'wealth', (departed, stopped, mandates, score, fees) => `${departed ? 'An adviser has left. ' : ''}${stopped ? 'Service was interrupted. ' : ''}${many(mandates, 'client')}, ${money(fees)} of fees. What clients think of it stands at ${Number(score).toFixed(1)} of 100.`],
+@@ -148,7 +194,8 @@ const RULES: readonly Rule[] = [
+   [/^SBA servicing transfer refused for (claim|arrears|repaid)$/, 'sba', (reason) => `Its servicing was not handed over: ${{ claim: 'a claim on the guarantee is open', arrears: 'some loans are behind', repaid: 'no loans are left' }[reason] ?? ''}.`],
+   [/^SBA cents sold (\d+), remitted (\d+), claim (\d+), transferred (\d+)$/, 'sba', (sold, remitted, claim, moved) => tally([[sold, sum('of guaranteed parts sold')], [remitted, sum('passed on to their buyers')], [claim, sum('claimed from the agency')], [moved, sum('of servicing handed over')]])],
+   [/^Equipment \d+ (.*?) ?(\d+) slots (.*)$/, 'equipment', (_, slots, successor) => `Room for ${many(slots, 'new lease')} this month.${successor ? ` ${successor} serves those it has.` : ''}`],
+-  [/^Equipment \d+ (runoff|suspended|Hiring|Capital or run|Vendor withdrawn|Prior losses|Capacity|Liquidity|Product closed|Interrupted|\w[\w ]*?) ?((?<=(?:runoff|suspended) ).*)?$/, 'equipment', (reason, successor) => `No new leases this month. ${why(reason)}${successor ? ` ${successor} serves those it has.` : ''}`],
++  // The reason it takes none, and after it the name of who serves its leases, where another does.
++  [new RegExp(`^Equipment \\d+ (${REASONS.join('|')}|.*?) ?((?<=(?:${REASONS.join('|')}) ).+)?$`), 'equipment', (reason, successor) => `No new leases this month. ${why(reason)}${successor ? ` ${successor} serves those it has.` : ''}`],
+   // Swaps, securitization and loans led (swaps.ts, securitization.ts, syndications.ts).
+   [/^(.*) capacity (\d+) cents, review (true|false)$/, null, (cause, cents, review) => (ENDS.has(cause) ? standing(cause) : `Room for ${money(cents)} of new swaps. ${standing(cause)}${review === 'true' ? ' An outside reviewer checks it.' : ''}`)],
+   [/^Swap exceptions (.*?) ?margin short (\d+) unpaid (\d+) loss (\d+)$/, 'customerSwaps', (reasons, short, unpaid, loss) => `${tally([[short, sum('of collateral it could not post')], [unpaid, sum('of payments not met')], [loss, sum('lost')]], '')}${reasons ? ` Refused: ${lower([...new Set(entries(reasons, words.reasons.map((entry) => entry.code)).map(why))].join(' '))}` : ''}`.trim()],
+@@ -187,12 +234,12 @@ const RULES: readonly Rule[] = [
+   [/^License in (\w+) (?:granted, to month (\d+)|(refused))$/, null, (state, until, refused) => (refused ? `The license in ${state} was refused.` : `The license in ${state} is granted. It runs to ${monthOfGame(Number(until))}.`)],
+   [/^Platform step ordered(, platform nearly spoken for)?\. (?:People (.*?) → (.*?), (.*))?$/, 'processing', (nearly, had, now, cause) => `A larger platform is ordered${nearly ? ': the one it has is nearly full' : ''}.${now ? people(had ?? '', now, cause ?? '') : ''}`],
+   [/^People (.*?) → (.*?), (.*)$/, 'processing', (had, now, cause) => people(had, now, cause).trim()],
+-  [/^(Client bank \d+ .*)$/, 'processing', clientBanks],
++  [/^((?:Client bank \d+|Outage of|\d+ accounts waited) .*)$/, 'processing', processorMonth],
+   [/^Bills unpaid (\d+) cents, owed to the bank (\d+)(?:, taken back by the bank (\d+) neither paid nor covered)?\. No new clients, .*$/, 'processing', (unpaid, owed, taken) => `${tally([[unpaid, sum('of bills unpaid')], [owed, sum('owed to the bank')], [taken ?? '0', sum('taken back by the bank, neither paid nor covered')]])} It takes no new clients and no more of the bank’s people until it can pay.`],
+ ];
+ // Last, since any plain word fits it: a processor's month as it opens, or a desk's reason alone.
+-const LAST: Rule = [/^(Open to clients|[A-Z][\w ,-]*?)(?:\. Contracts sent for clients ([\d, ]+))?(?:\. Notice to clients ([\d, ]+))?$/, null, (state, sent, told) =>
+-  `${state === 'Open to clients' ? 'It is open to new clients.' : why(state)}${sent ? ` Contracts are sent to ${many(String(sent.split(', ').length), 'client bank')}.` : ''}${told ? ` Notice is given to ${many(String(told.split(', ').length), 'client bank')}.` : ''}`];
++const LAST: Rule = [/^(Open to clients|suspended|runoff|[A-Z][\w ,-]*?)(?:\. Contracts sent for clients ([\d, ]+))?(?:\. Notice to clients ([\d, ]+))?$/, null, (state, sent, told) =>
++  `${state === 'Open to clients' ? 'It is open to new clients.' : state === 'suspended' ? 'It is stopped and takes nothing new.' : why(state)}${sent ? ` Contracts are sent to ${many(String(sent.split(', ').length), 'client bank')}.` : ''}${told ? ` Notice is given to ${many(String(told.split(', ').length), 'client bank')}.` : ''}`];
+ const people = (had: string, now: string, cause: string): string => ` Its people go from ${count(had)} to ${count(now)}: ${cause}.`;
+ const HOLDS = ['the player’s bound', 'its surplus', 'its teams', 'the capital its state requires'];
+ /** Customers an insurer had no room for: how many asked, what held its room or closed it, and what became of them. */
+@@ -205,7 +252,7 @@ function asked(offered: string, room: string, cause: string, wait: string, refus
+ function told(rest: string): string {
+   if (rest === '') return '';
+   const text = rest
+-    .replace(/Room for (\d+) cents of premium, held by (.*?)(?=\. |$)/, (_, cents: string, cause: string) => `It has room for ${money(cents)} of premium, held by ${cause.replace('the player’s bound', 'your bound')}`)
++    .replace(/Room for (\d+) cents of premium, held by (.*?)(?=\. |$)/, (_, cents: string, cause: string) => !HOLDS.includes(cause) ? `It takes on nobody: ${lower(why(cause)).replace(/\.$/, '')}` : `It has room for ${money(cents)} of premium, held by ${cause.replace('the player’s bound', 'your bound')}`)
+     .replace(/Agency #\d+ places/, 'The group’s agency places')
+     .replace(/Agency #\d+’s/, 'The group’s agency’s')
+     .replace(/Puts ([\d.]+)%/, 'It puts $1%')
 diff --git a/denovo/apps/web/src/engine/api.ts b/denovo/apps/web/src/engine/api.ts
 index 38e64df8..225cb028 100644
 --- a/denovo/apps/web/src/engine/api.ts
@@ -305,6 +450,219 @@ index 624e20a7..f2dae81c 100644
    it('tells an approval renewed, and a license filed again', () => {
      const lapsed = game('expired'), late = need(lapsed.s.businesses.cases.at(-1)).id;
      expect(lapsed.engine.submitDecisions(lapsed.s, { business: { action: 'renew', id: late, month: lapsed.s.meta.monthIndex } })).toMatchObject({ ok: true });
+diff --git a/denovo/apps/web/test/business-words.test.ts b/denovo/apps/web/test/business-words.test.ts
+index d2f56bca..0e4c70a7 100644
+--- a/denovo/apps/web/test/business-words.test.ts
++++ b/denovo/apps/web/test/business-words.test.ts
+@@ -7,6 +7,8 @@ import { describe, expect, it } from 'vitest';
+ import { businessChange, eventText, isBusinessChange, plain, refusalReason } from '../src/business-words';
+ import { alertText, changeLine, refusalText } from '../src/labels';
+ import { CHANGES, SAMPLES } from './business-sentences';
++import { DESK_LINES, DESK_NEWS } from './desk-lines';
++import { faultOf } from './news-faults';
+ 
+ /** Nothing of the engine's in what the player reads: no raw cents, number of a business, key, code, arrow or joined phrase. */
+ const readable = (text: string) => {
+@@ -180,6 +182,31 @@ describe('the month’s change list', () => {
+   });
+ });
+ 
++describe('a desk in every state its month can open in', () => {
++  it('has a line for every reason in the engine’s code', () => {
++    const reasons = sources.flatMap((source) => [...source.text.matchAll(/\breason\s*=(?!=)([^;]*);/g)].flatMap(([, given = '']) => [...given.matchAll(/'([A-Z][a-z][^']+)'/g)].map(([, reason = '']) => reason)));
++    expect(new Set(reasons).size).toBeGreaterThan(50);
++    const all = [...DESK_LINES.map(([, to]) => to), ...DESK_NEWS, ...SAMPLES].join('\n');
++    expect([...new Set(reasons)].filter((reason) => !all.includes(reason))).toEqual([]);
++  });
++  it('is told with no word of the engine’s own, no number of a client and no broken sentence', () => {
++    const told = [...DESK_LINES.flatMap(([control, to]) => { const { what, to: says } = businessChange({ control, to }); return [[to, what], [to, says]] as const; }), ...DESK_NEWS.map((sentence) => [sentence, eventText(sentence)] as const)];
++    expect(told.flatMap(([from, says]) => { const fault = faultOf(says); return fault === null ? [] : [`${fault}: ${from} => ${says}`]; })).toEqual([]);
++    for (const [, says] of told) expect(says).toMatch(/^[A-Z0-9$−]/);
++  });
++  it('tells a stopped processor and what was ordered of it', () => {
++    const told = (to: string) => businessChange({ control: 'business.processing.1', to }).to;
++    expect(told('suspended')).toBe('It is stopped and takes nothing new.');
++    expect(told('suspended. Notice to clients 1')).toBe('It is stopped and takes nothing new. Notice is given to 1 client bank.');
++    expect(told('suspended. Contracts sent for clients 3, 5. Notice to clients 1, 2')).toBe('It is stopped and takes nothing new. Contracts are sent to 2 client banks. Notice is given to 2 client banks.');
++    expect(told('runoff. Notice to clients 1, 2')).toBe('It is winding down. Notice is given to 2 client banks.');
++    expect(eventText('processing #1 Client bank 5 refused: suspended. Client bank 2 is live, conversion cost 4300000 cents. Outage of 1 hours, credits 0 cents, repair 2000000. 1 accounts waited for platform')).toBe(
++      'Processing for other banks: Client bank 5 was not taken on. It is stopped. Client bank 2 is served from the month after. Bringing its accounts over cost $43.0K. Its platform was down for 1 hour, $20.0K spent on repair. 1 account waited: its platform had no room for more.',
++    );
++    expect(businessChange({ control: 'business.lease.6', to: 'Equipment 6 Prior losses Outside servicer 2' }).to).toBe('No new leases this month. Its losses of the month before outran its income. Outside servicer 2 serves those it has.');
++  });
++});
++
+ describe('why an order was refused', () => {
+   const issues = (reason?: string, control = 'business'): ValidationResult['issues'] => [{ control, code: 'notAllowed', ...(reason === undefined ? {} : { reason }) }];
+ 
+diff --git a/denovo/apps/web/test/desk-lines.ts b/denovo/apps/web/test/desk-lines.ts
+new file mode 100644
+index 00000000..099c654a
+--- /dev/null
++++ b/denovo/apps/web/test/desk-lines.ts
+@@ -0,0 +1,66 @@
++/**
++ * Every line of a business's month that carries a word of the engine's for how it stands, in every state it can carry
++ * (Stage 35, correction 2 of parts F to H): `business-sentences.ts` has one example of each sentence, and this has each
++ * with every word that can stand in it, together with what else the engine writes beside that word. The words are those the
++ * engine's own code can put there, read one by one.
++ */
++const OUT = ['suspended', 'runoff'] as const, HELD = 'Supplier down or head office shut';
++const joined = (parts: readonly string[]) => parts.join('');
++const each = <A, B>(as: readonly A[], bs: readonly B[], says: (a: A, b: B) => string): string[] => as.flatMap((a) => bs.map((b) => says(a, b)));
++
++const DEALER = ['Documentation', 'Hiring', 'Funding interruption', 'Supervisory hold', 'Pre-action capital or supervision', ...OUT], INSIDE = 'Inside the player’s bounds';
++const TURNED = ['Outside the line’s authority', 'Revenue issue needs a well capitalized bank', 'Not bank-eligible', 'Team capacity', 'Below one denomination', 'Capital limit for one issue', 'Capital limit for all issues', 'Net capital', 'Cash', 'No market', 'Mandate withdrawn or changed', 'Placements and advice left out', 'Over the largest commitment', 'Over the inventory limit', 'Under the least spread', 'Revenue issues left out', 'Share issues left out', 'Stressed market', 'House pace'];
++const PASSED = ['Team capacity', 'Below one lot', 'Lending limit for one borrower', 'Public welfare limit', 'Cash', 'Offer withdrawn or changed', 'Kind left out', 'Over the most of one holding', 'Over the most held', 'Under the least spread', 'Failures more likely than usual'];
++const CLIENTS = ['', '. Contracts sent for clients 3', '. Contracts sent for clients 3, 5'], TOLD = ['', '. Notice to clients 1', '. Notice to clients 1, 2'];
++const NEWS = ['gave notice after an outage', 'gave notice for work left undone', 'does not renew', 'gave notice in the downturn', 'failed, bills lost', 'was given notice', 'was given notice as the business closes', 'conversion given up, deposit refunded', 'is live, conversion cost', 'bill lost', 'conversion slipped a month'];
++const PROCESSOR = ['Open to clients', 'Hiring', HELD, 'Supervisory hold', 'Pre-action capital or supervision', ...OUT];
++const MORTGAGE = ['Product closed', 'Capital or run', HELD, 'Waiting for processing', 'Dated purchase and sale authority required', 'Cash unavailable', 'Prior delivery', 'Clearing earlier applications', ...OUT];
++const SERVICER = ['Awaiting team', 'Capital or run', 'Advance liquidity', 'Capacity', 'Prior credit losses', 'Delivery exceeds remaining capacity', 'Government servicing and issuer approval required', 'Delivery value, cash or capital', HELD, ...OUT];
++const GUARANTEED = ['Commercial lending', 'Awaiting team', 'Capital or run', 'Liquidity', 'Capacity', 'Prior losses', HELD, ...OUT];
++const LEASES = ['Hiring', 'Oversight', 'Service interruption', 'Capital or house limit', 'Material review required', 'Prior losses', 'Vendor withdrawn', 'Capacity', ...OUT];
++const SWAPS = ['Documentation', 'Hiring', 'Funding interruption', 'Capital', ...OUT], POOLS = ['External approval', 'Hiring', 'Funding interruption', 'Capital', ...OUT], LEADS = ['Documentation', 'Hiring', 'Paused', 'Funding interruption', 'Capital', ...OUT];
++const POSTS = ['', '. Agency #3 places 40% of its new policies here', '. Agency #3’s appointment ended', '. Keeps 1.5 times its required minimum when it pays a dividend'];
++const HOLDS = ['the player’s bound', 'its surplus', 'its teams', 'the capital its state requires', 'Nothing may be written'];
++const CLOSERS = ['', ', 0 closers', ', 2 closers, no one hired before it is open again', ', 1 closers, 1 from month 40'];
++
++/** Lines of the change list: the control, and what it now is. */
++export const DESK_LINES: readonly (readonly [control: string, to: string])[] = [
++  ...PROCESSOR.flatMap((state) => each(CLIENTS, TOLD, (sent, told) => joined([state, sent, told]))).map((to) => ['business.processing.4', to] as const),
++  ...['Platform step ordered', 'Platform step ordered, platform nearly spoken for'].flatMap((step) => ['. ', '. People 1 → 2, accounts live or close to it'].map((people) => ['business.processing.4.capacity', `${step}${people}`] as const)),
++  ...each(['1 → 0', '0 → 2', '3 → 2.5'], ['fewer accounts than people', 'work waiting', 'accounts live or close to it'], (moves, why) => `People ${moves}, ${why}`).map((to) => ['business.processing.4.capacity', to] as const),
++  ...[INSIDE, ...DEALER].flatMap((state) => ['', 'municipal issuer 12003 for 300000000 cents (order)', 'municipal issuer 12003 for 300000000 cents (policy), municipal issuer 12004 for 100000000 cents (delegated)'].flatMap((deals) => ['', ...TURNED.map((why) => `. Left 12005: ${why}`), `. Left 12005: ${state === INSIDE ? 'House pace' : state}, 12006: ${state === INSIDE ? 'Cash' : state}`].map((left) => ['business.underwriting.1', `${state}. Signed ${deals}${left}`] as const))),
++  ...[INSIDE, ...DEALER].flatMap((state) => ['nothing', 'community development fund 14001 for 50000000 cents (order)'].flatMap((deals) => ['', ...PASSED.map((why) => `. Left 12005: ${why}`), `. Left 12005: ${state === INSIDE ? 'Cash' : state}, 12006: ${state === INSIDE ? 'Team capacity' : state}`].map((left) => ['business.community.7', `${state}. Signed ${deals}${left}`] as const))),
++  ...each(['Staff and policy', 'Open exposure', ...SWAPS], ['true', 'false'], (state, review) => `${state} capacity ${/^(?:Staff|Open)/.test(state) ? 250000000 : 0} cents, review ${review}`).map((to) => ['business.swaps.1', to] as const),
++  ...each(['', 'Signed issue. '], ['Prior risk review', 'Team and utilization', ...POOLS], (issue, state) => `${issue}${state} capacity ${/^(?:Prior|Team)/.test(state) ? 9000000000 : 0} cents`).map((to) => ['business.trust.2', to] as const),
++  ...['Leading', ...LEADS].map((state) => ['business.syndications.9', `${state}, hold 0.5 of the legal limit, fee 0.01, ${state === 'Leading' ? 2 : 0} credits this month`] as const),
++  ...LEADS.map((state) => ['business.syndications.9.purchases', `The rule proposes nothing: ${state}. Proposes 0 of 6 parts on offer for 0 cents. The player signed 0, of which 0 outside the rule. The rule advises: nothing is bought without the player’s order, and the player’s order is carried out as signed.`] as const),
++  ...each(['Hiring', ...OUT], CLOSERS, (state, closers) => `No new files: ${state}${closers}`).map((to) => ['business.titleCompany.8', to] as const),
++  ...each(['Hiring', ...OUT], POSTS, (state, posts) => `No new policies: ${state}${posts}`).map((to) => ['business.insurer.4', to] as const),
++  ...POSTS.map((posts) => ['business.insurer.4', `Open for policies${posts}`] as const),
++  ...HOLDS.map((held) => ['business.insurer.4', `Open for policies at standard rates. Room for 0 cents of premium, held by ${held}`] as const),
++  ...['retail', 'direct', 'broker', 'correspondent'].flatMap((channel) => ['aggregator', 'cash', 'swap', 'ginnie'].flatMap((sold) => ['ready', ...MORTGAGE].map((state) => ['business.mortgage.3', `${channel} / ${sold} / ${state} / ${state === 'ready' ? 1200000000 : 0} cents / 0.8 hedge`] as const))),
++  ...each(['surrender', 'retain', 'release'], ['ready', ...SERVICER], (choice, state) => `${choice} / ${state} / ${state === 'ready' ? 5000000000 : 0} cents available / 0 contract cents`).map((to) => ['business.servicing.4', to] as const),
++  ...SERVICER.map((state) => ['business.servicing.4', `Released / ${state}`] as const),
++  ...each(['SBA lender approval required', 'PLP', 'standard review', ...GUARANTEED], ['', 'transfer requested'], (state, moves) => `${state} 12 prior files ${GUARANTEED.includes(state) ? 0 : 3} slots 0 sale share 0.01 fee ${moves}`).map((to) => ['business.sba.4', to] as const),
++  ...each(['12 slots', ...LEASES], ['', 'Outside servicer 2'], (state, successor) => `Equipment 6 ${state} ${successor}`).map((to) => ['business.lease.6', to] as const),
++  ...['service backlog', 'cash short', 'intake stopped', 'controls pending', 'hiring', 'staff and utilization limits'].flatMap((cause) => each(['discount', 'standard', 'premium'], ['0.00', '1.00', '12.34'], (price, room) => `ria ${cause} → 2 producers, ${price}, intake room ${room}`)).map((to) => ['business.ria.service', to] as const),
++  ...['Approved. Onboarding', 'Bid refused', 'Declined', 'Independent records verified', 'Provider failed. Verify owner file', 'Records differ. Settlement held', 'Renewed', 'Renewal refused', 'Transfer settled', ''].flatMap((result) => ['search', 'bid', 'decline', 'renew', 'verify', 'transfer', 'discrepancy', 'failure', 'withdrawal', 'terminate'].map((order) => ['business.baas_sponsor.program', `${order} ${result}, digital cents 0`] as const)),
++];
++/** Sentences of the news that carry such a word, or a number of one the player knows by another name. */
++export const DESK_NEWS: readonly string[] = [
++  ...NEWS.flatMap((news) => ['', ' 4300000 cents'].map((sum) => `processing #4 Client bank 3 ${news}${sum}`)),
++  ...['Platform capacity', 'Cash for the conversion', ...PROCESSOR.slice(1)].map((why) => `processing #4 Client bank 5 refused: ${why}`),
++  'processing #4 Client bank 3 signed for 1200 accounts. Client bank 5 signed for 1 accounts. Client bank 2 bill lost 100000 cents',
++  'processing #4 Outage of 6 hours, credits 120000 cents, repair 0. 400 accounts waited for people',
++  'processing #4 Outage of 1 hours, credits 0 cents, repair 2000000. 1 accounts waited for platform',
++  ...each(['0', '5000000'], ['0', '2000000'], (unpaid, owed) => `processing #4 Bills unpaid ${unpaid} cents, owed to the bank ${owed}${unpaid === '0' && owed === '0' ? ', taken back by the bank 100000 neither paid nor covered' : ''}. No new clients, and no more of the bank’s people, until it can pay.`),
++  ...each(['Hiring', ...OUT, 'Commercial lending', 'Capital or run', HELD, 'SBA lender approval required', 'PLP', 'standard review'], ['', 'transfer requested'], (state, moves) => `${state} 0 prior files 0 slots 0 sale share 0.01 fee ${moves}`),
++  ...['claim', 'arrears', 'repaid'].map((why) => `SBA servicing transfer refused for ${why}`),
++  ...LEASES.map((state) => `Equipment 6 ${state} `),
++  ...['Collateral changed', 'Missing lease owner', 'Interrupted', 'Pre-funding or capital', 'Mortgage servicing capacity', 'No recoverable servicing value', 'Funded limits', 'Structure', 'Rating', 'Transfer failed', 'Rated cash shortfall', 'Investor declined', 'Capacity', ...POOLS].map((why) => `securitization #2 ${why}`),
++  ...['Capital', 'Post-trade capital', 'Supervision or interruption', 'Expired', 'Unfunded obligations', 'Documentation', 'Dealer default', 'Customer default', 'Registration review', 'Dealer concentration', 'Credit', 'Cash or margin', 'Loan changed', 'Interrupted quote', 'Price', 'Capacity', 'Hiring', 'Funding interruption', ...OUT].map((why) => `customerSwaps #1 Swap exceptions ${why}, ${why} margin short 0 unpaid 0 loss 0`),
++  ...['Cash', 'Public welfare limit', 'Funding interruption', 'suspended', 'Offer withdrawn or changed'].map((why) => `communityDesk #7 New holdings not taken: ${why}.`),
++  ...[...HOLDS, 'Hiring', ...OUT].map((cause) => `insurer #4 Offered 90000000 cents of premium, room for 0 held by ${cause}. 0 wait a month, 90000000 refused.`),
++  // What a broker-dealer could not take over from the outside company.
++  ...['No effective two-sided permission', 'No matching portable election', 'Open liens, obligations or nonportable products', 'Defer custody transfer during a deposit run', 'Ticket mix or signed prices differ', 'No portable units or available capacity', 'Settle sales first. Resubmit after a trading pause'],
++];
+diff --git a/denovo/apps/web/test/family-news.test.ts b/denovo/apps/web/test/family-news.test.ts
+index dffbd5a9..88f2dab8 100644
+--- a/denovo/apps/web/test/family-news.test.ts
++++ b/denovo/apps/web/test/family-news.test.ts
+@@ -1,5 +1,8 @@
++import { bankConfig } from '@denovo/config';
+ import type { EngineAssets, GameState } from '@denovo/sim';
+ import { beforeAll, describe, expect, it } from 'vitest';
++import { companyBench, lineOf } from '../../../packages/sim/bin/company-lines';
++import { paper } from '../../../packages/sim/bin/data-services';
+ import { eventText, isBusinessChange } from '../src/business-words';
+ import { waitingOf } from '../src/home-words';
+ import { changeLine } from '../src/labels';
+@@ -21,8 +24,8 @@ function faultsOf(s: GameState, left: Set<string>) {
+ }
+ describe('the news of a family, at work and closing', () => {
+   it('tells a raw number and a broken sentence from a name, a count and a date', () => {
+-    for (const text of ['It is stopped. Signed . Left 32003: Over the largest commitment.', 'Left 12: Hiring.', 'It signed client 7.', 'Contract 4 has ended.', 'Company 2 owes $400.', 'Bond 34001 is sold', 'Nothing moved. . It goes on.', 'Its cash is short .', 'Refused: .', 'It signed.', 'From 3 bidders,.']) expect([text, faultOf(text)]).not.toEqual([text, null]);
+-    for (const text of ['It signed municipal issuer 19001 for $1.73M (your order).', 'Client bank 1 signed for 4,596 accounts.', 'Took community development fund 17001, community development bank 17002. Paid out $750K.', 'The answer is due in March 2029.', 'Its people go from 2 to 0: fewer accounts than people.', '$7.50 a month at 0.25%.', 'Handed to Closing company 1.']) expect([text, faultOf(text)]).toEqual([text, null]);
++    for (const text of ['It is stopped. Signed . Left 32003: Over the largest commitment.', 'Left 12: Hiring.', 'It signed client 7.', 'Contract 4 has ended.', 'Company 2 owes $400.', 'Bond 34001 is sold', 'Nothing moved. . It goes on.', 'Its cash is short .', 'Refused: .', 'It signed.', 'From 3 bidders,.', 'It is stopped. Notice to clients 1.', 'Notice to clients 1, 2', 'Contracts sent for clients 3. 5.', 'Client banks 3 and 4 left.', 'Processing for other banks: suspended', 'suspended', 'It is stopped. Structure.', 'Client bank 5 refused: Supervisory hold.', 'runoff. It goes on.', 'Prior losses']) expect([text, faultOf(text)]).not.toEqual([text, null]);
++    for (const text of ['It signed municipal issuer 19001 for $1.73M (your order).', 'Client bank 1 signed for 4,596 accounts.', 'Took community development fund 17001, community development bank 17002. Paid out $750K.', 'The answer is due in March 2029.', 'Its people go from 2 to 0: fewer accounts than people.', '$7.50 a month at 0.25%.', 'Notice is given to 2 client banks.', 'An issue is signed. Room to sell $90.0M of loans.', 'The answer of its regulator: refused.', 'Handed to Closing company 1.']) expect([text, faultOf(text)]).toEqual([text, null]);
+   });
+   it.each(Object.keys(BUSINESS_GAMES) as BusinessGame[])('holds no raw cents, number, code or key, and no broken sentence: %s', (name) => {
+     const { engine, game } = BUSINESS_GAMES[name](assets.get(WITH_CLIENTS.has(name)) as EngineAssets), s: GameState = game, left = new Set<string>();
+@@ -33,6 +36,25 @@ describe('the news of a family, at work and closing', () => {
+     for (const { message } of s.businesses.events) { const text = eventText(message); if (faultOf(text) !== null || SHORT.test(text)) left.add(`${message} => ${text}`); }
+     expect([...left]).toEqual([]);
+   });
++  it('holds none of it for a processor that ran dry with a client, was stopped, told its client to leave and closed', async () => {
++    const b = companyBench(bankConfig, true, await marketAssets(false)), s = b.opening(), [id = 0] = b.authorize(s, lineOf('processing')), left = new Set<string>(), seen = new Set<string>(), told: string[] = [];
++    b.form(s, id, 300_000_000);
++    b.open(s, id);
++    for (let month = 0, noticed = -1; noticed < 0 || month < noticed + 4; month++) {
++      if (month > 40) throw new Error(`it never came to notice: ${[...seen].join(', ')}`);
++      const { status } = b.caseOf(s, id), last = s.entityBooks?.dataServices?.find((d) => d.id === id)?.history.at(-1), mine = last?.book.clients.filter((one) => one.gone === null) ?? [], [offer] = last?.offers ?? [], [client] = mine;
++      seen.add(status);
++      if (status === 'effective' && offer && mine.length < 3) b.engine.submitDecisions(s, { dataServices: { id, month: s.meta.monthIndex, signs: [paper(offer)] } });
++      if (status === 'suspended' && noticed < 0 && client) { b.sign(s, { dataServices: { id, month: s.meta.monthIndex, stop: [client.client] } }); noticed = month; }
++      else if (noticed >= 0 && month === noticed + 2) b.sign(s, b.act(s, 'runoff', id));
++      b.engine.advance(s, { target: { months: 1 }, stopOn: [] });
++      faultsOf(s, left);
++      told.push(...s.changes.map((change) => changeLine(change, nameOf, levelName).to));
++    }
++    for (const { message } of s.businesses.events) { const text = eventText(message); if (faultOf(text) !== null) left.add(`${message} => ${text}`); }
++    expect([...left]).toEqual([]);
++    expect(told).toContain('It is stopped and takes nothing new. Notice is given to 1 client bank.');
++  }, 90_000);
+   it.each(Object.keys(BUSINESS_GAMES) as BusinessGame[])('waits for the player where Home says so, however long nothing is signed: %s', (name) => {
+     const { engine, game: s } = BUSINESS_GAMES[name](assets.get(WITH_CLIENTS.has(name)) as EngineAssets), gone: string[] = [], left = new Set<string>();
+     // What it waits for may harden, as when an agreement runs out while it is stopped: the business itself waits on.
+diff --git a/denovo/apps/web/test/news-faults.ts b/denovo/apps/web/test/news-faults.ts
+index e642d6d5..f4ffa8cc 100644
+--- a/denovo/apps/web/test/news-faults.ts
++++ b/denovo/apps/web/test/news-faults.ts
+@@ -1,4 +1,4 @@
+-import { capitalMarketsUi, processingUi } from '@denovo/config';
++import { businessesUi, capitalMarketsUi, poolsUi, processingUi, swapsUi } from '@denovo/config';
+ 
+ /** Nothing of the engine's in what the player reads of a business: no raw cents, key, code or arrow. */
+ const LEFT = /[→_{}#]|undefined|NaN|\bnull\b|\bcents\b|\b[a-z]+[A-Z]\w*|\d{6,}/;
+@@ -6,13 +6,20 @@ const FUNDS = ['community development fund {number}', 'community development ban
+ /** Those with no name but a label and a number, which their own pages call them by too: a dealer's clients, a fund or a bank a desk puts money in, a processor's client banks. */
+ const NAMED = new RegExp(`\\b(?:${[...Object.values(capitalMarketsUi.clients), ...FUNDS].map((name) => name.replace('{number}', '\\d{4,}')).join('|')}|${processingUi.requests.client.replace('{number}', '\\d+')})\\b`, 'gi');
+ /** A number the engine tells one thing from another by: a long one that is no year, no sum and no count with its commas, or any after the word for the thing. */
+-const RAW = /(?<![\d$,.])\d{4,}(?![\d,.]*\d|%)/g, YEAR = /^20[2-9]\d$/, COUNTED = /(?<!\b(?!The |Its |An? )[A-Z][a-z]+ )\b(?:[Cc]lient|[Cc]ontract|[Cc]ompany|[Mm]andate|[Ff]ile|[Bb]orrower|[Ii]ssuer|[Ff]und|[Hh]olding|[Oo]ffer|[Oo]rder|[Bb]usiness|[Aa]gency|[Dd]esk|[Dd]eal|[Cc]ase) #?\d+\b/;
++const RAW = /(?<![\d$,.])\d{4,}(?![\d,.]*\d|%)/g, YEAR = /^20[2-9]\d$/, COUNTED = /(?<!\b(?!The |Its |An? )[A-Z][a-z]+ )\b(?:[Cc]lient|[Cc]lient bank|[Cc]ontract|[Cc]ompany|[Mm]andate|[Ff]ile|[Bb]orrower|[Ii]ssuer|[Ff]und|[Hh]olding|[Oo]ffer|[Oo]rder|[Bb]usiness|[Aa]gency|[Dd]esk|[Dd]eal|[Cc]ase|[Pp]art|[Ii]ssue|[Ss]wap|[Oo]ffice) #?\d+\b(?!%)/;
++/** The same of several at once: "to clients 1, 2", "of files 3 and 4". */
++const COUNTED_MORE = /\b(?:clients|(?:client )?banks|contracts|companies|mandates|files|borrowers|issuers|funds|holdings|offers|orders|businesses|agencies|desks|deals|cases|parts|issues|swaps|loans|offices) #?\d+\b(?!%)/i;
+ /** A sentence with a piece missing: two stops, one after a space or a colon, a clause that is a bare number and a colon, or nothing where it begins or ends. */
+-const BROKEN = /\.\s*\.| [.,;:]| {2}|:\s*(?:[.,;]|$)|\(\s*\)|,\s*[.;]|(?:^|[.,;] |\bleft )\d+: |\bsigned\s*(?:\.|$)|^\s*[.,;:]/i;
++const BROKEN = /\.\s*\.| [.,;:]| {2}|:\s*(?:[.,;]|$)|\(\s*\)|,\s*[.;]|(?:^|[.,;] |\bleft )\d+: |(?<!\b(?:is|are|was|were) )\bsigned\s*(?:\.|$)|^\s*[.,;:]/i;
++/** The engine's own words for how a desk stands and why it took nothing, which its sentences carry and the player never reads as they are. "Refused" is as good a word for a review's answer as any. */
++const OWN = new Set([...businessesUi.reasons, ...businessesUi.refusals, ...businessesUi.bars].filter(({ code, says }) => code !== says).map(({ code }) => code).concat(Object.keys(businessesUi.stages), Object.keys(swapsUi.refused), Object.keys(poolsUi.refused), 'open to clients', 'ready', 'leading').map((word) => word.toLowerCase()).filter((word) => word !== 'refused'));
++/** The sentence's clauses, after its name: what stands between two stops or behind a colon. */
++const clausesOf = (text: string): string[] => text.split(/[.:;](?:\s+|$)/).map((clause) => clause.trim().toLowerCase()).filter(Boolean);
+ /** What is wrong with a sentence as the player reads it; null where nothing is. */
+ export function faultOf(text: string): string | null {
+   const rest = text.replace(NAMED, 'it');
+   if (LEFT.test(text)) return 'a key, a code or a raw sum';
+-  if ([...rest.matchAll(RAW)].some(([number]) => !YEAR.test(number)) || COUNTED.test(rest)) return 'a raw number';
++  if ([...rest.matchAll(RAW)].some(([number]) => !YEAR.test(number)) || COUNTED.test(rest) || COUNTED_MORE.test(rest)) return 'a raw number';
++  if (clausesOf(text).some((clause) => OWN.has(clause))) return 'a word of the engine’s own';
+   return BROKEN.test(rest) ? 'a broken sentence' : null;
+ }
+diff --git a/denovo/packages/config/data/ui/businesses.json b/denovo/packages/config/data/ui/businesses.json
+index fa7069f2..669ad00a 100644
+--- a/denovo/packages/config/data/ui/businesses.json
++++ b/denovo/packages/config/data/ui/businesses.json
+@@ -439,6 +439,7 @@
+     { "code": "Share issues left out", "says": "Your bounds leave out issues of shares." },
+     { "code": "Stressed market", "says": "The market is too unsettled for more." },
+     { "code": "House pace", "says": "It has taken as many as it does in a month." },
++    { "code": "Nothing may be written", "says": "Your bound lets it write nothing." },
+     { "code": "Platform capacity", "says": "The platform has no room for its accounts." },
+     { "code": "Cash for the conversion", "says": "There is too little cash to bring its accounts over." },
+     { "code": "Grade", "says": "Its credit is weaker than your rule takes." },
 diff --git a/denovo/packages/config/data/ui/home.json b/denovo/packages/config/data/ui/home.json
 index 13485f57..b965cd5e 100644
 --- a/denovo/packages/config/data/ui/home.json
