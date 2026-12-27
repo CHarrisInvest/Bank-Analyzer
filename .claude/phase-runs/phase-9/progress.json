@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1395,
+  "sequence": 1396,
   "lock": {
     "id": "fe649dcf57b4bc27404454a4e6f6179bcbbfdfb369af4055f48ab1950c68d931",
     "started": "2026-12-27T19:03:32.629Z",
-    "heartbeat": "2026-12-27T21:29:07.111Z"
+    "heartbeat": "2026-12-27T21:47:56.843Z"
   },
   "base": "2434a8d95b07021cdeadbc9d2740a0e00f34f4ec",
   "candidate": "80edd7efe525499bb87c88c2c14ec4aa25e455d9",
@@ -8413,6 +8413,27 @@
       "sha256": "4ab8487a9b7d59131b5139d5f9171785845eea6d51bdb1b97dda931f814e5faf"
     },
     {
+      "path": "s36-p1-again-handoff.md",
+      "mode": "100644",
+      "blob": "96abcc0e361bbabab446cbeec4bacf3403817322",
+      "bytes": 7020,
+      "sha256": "c66b129628d1ec7ae38891a6a81f74b098ca3bd9abc7556dca53f5af35516a7d"
+    },
+    {
+      "path": "s36-p1-renew-handoff.md",
+      "mode": "100644",
+      "blob": "03fb7a4d0e38ffb5e1664561b1323471f59bfa96",
+      "bytes": 6045,
+      "sha256": "78cd2617f4cf19e269b9cb39ba92e144ed2a9d6dc648b6a5c5620f03c1e27216"
+    },
+    {
+      "path": "s36-p1-review-game.md",
+      "mode": "100644",
+      "blob": "760fee69052492e65148a815d3ef6599aa651c13",
+      "bytes": 7675,
+      "sha256": "1153cacf9918c2f13e769faca335775bf37386141bc084b3a4f89de179333eac"
+    },
+    {
       "path": "tool-clock.sh.txt",
       "mode": "100644",
       "blob": "3038d3fa6a94ae5305db9424b40b90fe919e0333",
@@ -8519,14 +8540,16 @@
     "unit": "before the acceptance: piece 1",
     "role": "coordinator",
     "completedUnits": [],
-    "fixAttemptsUsed": 0,
+    "fixAttemptsUsed": 1,
     "checks": [],
     "decisions": [
       "Owner, 27 December 2026 ('proceed as recommended'): open items 139, 122 and 147 join the piece of 9.35.10 (item 123), and 142, 140 in part, 145 and 149 join item 141, before Stage 36's acceptance.",
       "Owner, 27 December 2026 ('Can you fix/implement those items before stage 36 now? Then after I'll start stage 36 in a new session'): both pieces are built in the session that closed Stage 35. They are recorded as the first part of Stage 36; its acceptance (units A to F) is begun by the owner in a new session."
     ],
     "assumptions": [],
-    "reviewFindings": [],
+    "reviewFindings": [
+      "Piece 1, review of the game (27 December): FAIL, two blocking: the broker-dealer page reads the signed end of a renewed agreement; a service of a treasury desk or trust department that is handed over is told of the wrong desk. Correction round 1 begun by a fresh builder."
+    ],
     "openItems": [
       "Every open item of STATUS with the destination written there, 138 to 149 added by parts F to H; before Stage 36 on the owner’s word: 123 (9.35.10) and 141 (9.35.78); Stage 36: 120, 142, 145, 146, 149.",
       "Source checks with the owner: those carried from Stages 28 to 30, and the loan loss allowance over 1.25% of risk-weighted assets (Phase 12).",
@@ -8541,10 +8564,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Piece 1 built in two copies, side/p1-renew (rows 1-6) and side/p1-again (rows 7-12) of s36-checklist.md; joined; one fresh review; then piece 2 (rows 16-20). Never begin the acceptance."
+    "nextAction": "Correction round 1 of piece 1 in side/fx1; review of the screens and piece 2 (side/p2) under way; then recheck, whole chain, W13, records, one commit. Never begin the acceptance."
   },
-  "parent": "47e516829462486f82fbfaca4a6f325143879f15",
-  "event": "heartbeat",
-  "nonce": "ac16723c-5284-4dc0-979e-5d7f1b76968d",
-  "recordedAt": "2026-12-27T21:29:07.111Z"
+  "parent": "2c1432c14a7c551a283d544ad37a19cdf88f78f6",
+  "event": "save",
+  "nonce": "12eecba2-3026-436d-b56f-852609449c94",
+  "recordedAt": "2026-12-27T21:47:56.843Z"
 }
