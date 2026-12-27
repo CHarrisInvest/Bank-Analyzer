@@ -216,10 +216,10 @@ index 00000000..8c5bcab8
 +}
 diff --git a/denovo/apps/web/e2e/focus-kept.spec.ts b/denovo/apps/web/e2e/focus-kept.spec.ts
 new file mode 100644
-index 00000000..bbc10f1b
+index 00000000..a1b94767
 --- /dev/null
 +++ b/denovo/apps/web/e2e/focus-kept.spec.ts
-@@ -0,0 +1,97 @@
+@@ -0,0 +1,106 @@
 +import { expect, test, type Page } from '@playwright/test';
 +import { openBusinesses } from './business-saves';
 +import { goTo, PAGES, settled } from './every-screen';
@@ -258,9 +258,12 @@ index 00000000..bbc10f1b
 +    else if (kind === 'slider') await page.keyboard.press((await control.getAttribute('aria-valuenow')) === (await control.getAttribute('aria-valuemax')) ? 'ArrowLeft' : 'ArrowRight');
 +    else if (kind === 'combobox') {
 +      await page.keyboard.press('Enter');
-+      // The list takes the focus a moment after it opens.
-+      await expect(page.locator('[role="option"]:focus')).toHaveCount(1);
-+      await page.keyboard.press((await page.getByRole('option').last().getAttribute('aria-selected')) === 'true' ? 'Home' : 'End');
++      // The list takes the focus a moment after it opens, and moves it a moment after each key.
++      const chosen = page.locator('[role="option"]:focus'), end = page.getByRole('option').last();
++      await expect(chosen).toHaveCount(1);
++      const first = await end.evaluate((option) => option === document.activeElement);
++      await page.keyboard.press(first ? 'Home' : 'End');
++      await expect(first ? page.getByRole('option').first() : end).toBeFocused();
 +      await page.keyboard.press('Enter');
 +      await expect(page.getByRole('option')).toHaveCount(0);
 +    } else {
@@ -268,8 +271,10 @@ index 00000000..bbc10f1b
 +      await control.fill(Number.isFinite(is) && is > 0 ? (is * 0.9).toFixed(is < 1 ? 2 : is < 1000 ? 1 : 0) : '1');
 +    }
 +    // A page may ask the engine what of the change can be had, before it can be applied.
++    await page.evaluate(() => new Promise((done) => { requestAnimationFrame(() => requestAnimationFrame(done)); }));
 +    if (!(await discard(page).isEnabled())) continue;
-+    if (await expect(apply(page)).toBeEnabled({ timeout: 700 }).then(() => true, () => false)) return at;
++    await expect(discard(page).locator('xpath=preceding-sibling::p[1]')).not.toContainText('Asking', { timeout: 15_000 });
++    if (await apply(page).isEnabled()) return at;
 +    await discard(page).press('Enter');
 +  }
 +  return null;
@@ -295,15 +300,18 @@ index 00000000..bbc10f1b
 +      await discard(page).press('Enter');
 +      await expect(left, path).toHaveText('No changes to apply.');
 +      await expect.soft(left, `${path}, after discarding`).toBeFocused();
-+      // What the engine refuses stays a draft, and the button keeps the focus or a window says why: another control is tried.
++      // What the engine refuses stays a draft and a window says why: another control is tried.
 +      for (let from = 0, done = false; !done; ) {
 +        const at = await change(page, from);
 +        if (at === null) throw new Error(`nothing can be applied on ${path}`);
 +        await apply(page).press('Enter');
-+        done = await expect(left).toHaveText('No changes to apply.', { timeout: 2500 }).then(() => true, () => false);
++        const refused = page.getByRole('dialog');
++        await expect(left.filter({ hasText: 'No changes to apply.' }).or(refused).first(), path).toBeVisible({ timeout: 10_000 });
++        done = (await refused.count()) === 0;
 +        if (done) await expect.soft(left, `${path}, after applying`).toBeFocused();
 +        else {
-+          if (await page.getByRole('dialog').count()) await page.keyboard.press('Escape');
++          await page.keyboard.press('Escape');
++          await expect(refused).toHaveCount(0);
 +          await discard(page).press('Enter');
 +          await expect(left, path).toHaveText('No changes to apply.');
 +          from = at + 1;
@@ -315,7 +323,8 @@ index 00000000..bbc10f1b
 +      await settled(page);
 +      decide.push(path);
 +    }
-+    console.log(part, decide.length, decide.join(' '));
++    // Each screen that decides something was tried, so a page that no longer shows its bar is noticed.
++    expect(decide.length).toBeGreaterThanOrEqual(17);
 +  });
 diff --git a/denovo/apps/web/src/business-words.ts b/denovo/apps/web/src/business-words.ts
 index 0d1a716d..2be18e46 100644
@@ -1306,6 +1315,278 @@ index 26c51df6..19943c9d 100644
    readonly revision: number;
    /** A month is being played. */
    readonly advancing: boolean;
+diff --git a/denovo/apps/web/test/alert-names.test.ts b/denovo/apps/web/test/alert-names.test.ts
+new file mode 100644
+index 00000000..2bfcedd6
+--- /dev/null
++++ b/denovo/apps/web/test/alert-names.test.ts
+@@ -0,0 +1,69 @@
++import { businessesUi } from '@denovo/config';
++import type { Engine, EngineAssets, GameState } from '@denovo/sim';
++import { describe, expect, it } from 'vitest';
++import { companyBench, lineOf, need } from '../../../packages/sim/bin/company-lines';
++import { DESKS, withAddons } from '../../../packages/sim/bin/every-line';
++import { eventText } from '../src/business-words';
++import { createHost } from '../src/engine/host';
++import { alertText } from '../src/labels';
++import { BUSINESS_GAMES, marketAssets, WITH_CLIENTS } from './business-games';
++
++/** An alert of a business carries the name its own page has, and not that of its family, which others share (STATUS item 140). */
++const seen = new Map<string, Set<string>>();
++/** Plays a game on as the app does, and beside it by the engine alone, which says of which business each sentence is. */
++function follow(engine: Engine, s: GameState, months: number, assets?: EngineAssets): boolean {
++  const host = createHost({ checkInvariants: false });
++  if (assets?.macro) host.setStartingData(assets.macro, assets.regional, assets.industry, assets.markets, assets.dataVersion);
++  const opened = host.loadGame(engine.save(s, '2026-12-27T00:00:00.000Z'));
++  // Some of the examples are played on figures of their own, which the app does not have.
++  if (!opened.ok) return false;
++  for (let k = 0; k <= months; k++) {
++    const { alerts } = k === 0 ? opened.value.shell : host.advance({ target: { months: 1 }, stopOn: [] }).snapshot.shell;
++    if (k > 0) engine.advance(s, { target: { months: 1 }, stopOn: [] });
++    expect(alerts.map((alert) => alert.policy)).toEqual(s.alerts.map((alert) => alert.policy));
++    for (const alert of alerts) {
++      const of = s.businesses.events.filter((event) => event.month === alert.month && event.message === alert.policy).map(({ id }) => need(s.businesses.cases.find((one) => one.id === id)).terms.line);
++      if (alert.kind !== 'organization' || of.length === 0) continue;
++      const line = need(of.at(-1)), text = alertText(alert);
++      expect(text.startsWith(`${need(businessesUi.lines[line]).name}: `), `${line}: ${text}`).toBe(true);
++      const kinds = seen.get(line) ?? new Set<string>();
++      seen.set(line, kinds.add((alert.policy ?? '').split(' ')[0] ?? ''));
++    }
++  }
++  return true;
++}
++describe('the name an alert gives a business', () => {
++  it('is its page’s, for every desk of the bank’s', async () => {
++    let played = 0;
++    for (const make of Object.values({ ...DESKS, ...withAddons })) { const { s, engine } = await make(); if (follow(engine, s, 2)) played++; }
++    expect(played).toBeGreaterThanOrEqual(5);
++  }, 100_000);
++  it.each(['atWork', 'partnered', 'brokers', 'referring', 'dealerCompany', 'fiduciary', 'owingClients'] as const)('is its page’s, with others of its family or without, in the game %s', async (name) => {
++    const assets = await marketAssets(WITH_CLIENTS.has(name)), { engine, game } = BUSINESS_GAMES[name](assets);
++    // Closed, a business brings news of its last clients.
++    for (const { id, status, terms } of game.businesses.cases) if (terms.wealth && status === 'effective') engine.submitDecisions(game, { business: { id, month: game.meta.monthIndex, action: 'runoff' } });
++    expect(follow(engine, game, 8, assets)).toBe(true);
++  }, 60_000);
++  it('and was not only that of a line named as its family is: the outside broker’s program and the broker-dealer send the same news', () => {
++    expect([seen.get('networking'), seen.get('brokerDealer')].map((kinds) => kinds?.has('Brokerage'))).toEqual([true, true]);
++  });
++  it('is the adviser’s where its adviser leaves, told as "Wealth management" before', () => {
++    const b = companyBench(), { engine } = b, game = b.opening(), id = need(b.authorize(game, lineOf('ria'))[0]);
++    b.form(game, id);
++    b.open(game, id);
++    b.play(game, 1);
++    const month = game.meta.monthIndex - 1;
++    // As the engine writes it in both lists (`businesses/wealth.ts`); that an adviser leaves is a draw.
++    const message = 'Wealth advisor left. 80.00 mandates, score 58.67, fees 4500000 cents';
++    game.businesses.events.push({ id, month, message });
++    game.alerts.push({ month, kind: 'organization', severity: 'amber', policy: message });
++    expect(follow(engine, game, 0)).toBe(true);
++    expect(seen.get('ria')).toContain('Wealth');
++  }, 60_000);
++  it('is its family’s where only the sentence is known, and none is named twice', () => {
++    const says = 'Wealth advisor left. Service interrupted. 80.00 mandates, score 58.67, fees 4500000 cents';
++    expect([eventText(says), eventText(says, 'ria')].map((text) => text.split(': ')[0])).toEqual(['Wealth management', 'Registered adviser of the holding company']);
++    expect(eventText('Issuer disrupted. Intake and settlement paused.', 'agentCards')).toBe('Agent card program: The card issuer is down. No new cards are issued and no pay for them comes.');
++    expect(eventText('ria #4 consent renewed', 'ria')).toBe(eventText('ria #4 consent renewed'));
++  });
++});
+diff --git a/denovo/apps/web/test/held-choices.test.tsx b/denovo/apps/web/test/held-choices.test.tsx
+new file mode 100644
+index 00000000..7ced4c6c
+--- /dev/null
++++ b/denovo/apps/web/test/held-choices.test.tsx
+@@ -0,0 +1,109 @@
++// @vitest-environment jsdom
++import { bankConfig, groupMoneyUi } from '@denovo/config';
++import type { Engine, GameState, GroupCompany, MonthRef, OwnerDebts } from '@denovo/sim';
++import { cleanup, render, screen, within } from '@testing-library/react';
++import { renderToStaticMarkup } from 'react-dom/server';
++import { afterEach, beforeAll, describe, expect, it } from 'vitest';
++import { companyBench, lineOf, need } from '../../../packages/sim/bin/company-lines';
++import { monthNameAt } from '../src/figures';
++import { roomTexts, signedTexts } from '../src/group-words';
++import { FilesLimits } from '../src/screens/businesses/family/files';
++import { Grid } from '../src/screens/corporate/display';
++import { LineConcentrationsPanel } from '../src/screens/risk/LineRules';
++import table from '../src/screens/decision-table.module.css';
++import { useGame } from '../src/state/game';
++import { BUSINESS_GAMES, marketAssets } from './business-games';
++
++/** Choices of the screens that were right and that no test held (STATUS items 145 and 149): each figure here is reckoned from the contracts, the ledger or by hand. */
++const nowOf = (s: GameState): MonthRef => ({ period: s.meta.monthIndex, year: 2026 + Math.floor((6 + s.meta.monthIndex) / 12), monthOfYear: ((6 + s.meta.monthIndex) % 12) + 1 });
++const go = (engine: Engine, s: GameState) => engine.advance(s, { target: { months: 1 }, stopOn: [] });
++beforeAll(() => {
++  // jsdom lays nothing out: give a table's viewport a size so that its rows are drawn.
++  for (const [name, size] of [['offsetHeight', 400], ['clientHeight', 400], ['offsetWidth', 900]] as const) Object.defineProperty(HTMLElement.prototype, name, { configurable: true, get: () => size });
++  globalThis.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} };
++});
++afterEach(cleanup);
++
++describe('a record table of Corporate', () => {
++  it('writes cents as dollars, a share in percent, a month by name and a count plainly, each with its unit over it', () => {
++    useGame.setState({ shell: { month: { period: 30, year: 2029, monthOfYear: 1 } } as never });
++    render(<Grid title="Records" rows={[{ Owner: 'Institutions', Month: 25, Amount: 123_456_78, Share: 0.0625, Shares: 1500 }]} units={{ Month: 'date', Amount: 'money', Share: 'percent' }} totals={['Amount']} />);
++    const grid = screen.getByRole('grid', { name: 'Records' }), [head, row, total] = within(grid).getAllByRole('row').map((one) => [...one.children].map((cell) => cell.textContent));
++    expect(head).toEqual(['Owner', 'Month', 'Amount $', 'Share %', 'Shares']);
++    // Month 25 is 25 after July 2026: August 2028.
++    expect(row).toEqual(['Institutions', 'Aug 2028', '$123,456.78', '6.25%', '1,500']);
++    expect(total?.[2]).toBe('$123,456.78');
++  });
++});
++
++describe('"Of its limit" among the concentrations', () => {
++  const line = (more: object) => ({ id: 1, line: 'abl', kind: 'promisedAll' as const, limit: 500_000_00, stands: 400_000_00, each: 0, company: false, closing: false, ...more });
++  const cell = (more: object) => { const box = document.createElement('div'); box.innerHTML = renderToStaticMarkup(<LineConcentrationsPanel rules={{ limits: [line(more)] }} totalCapital={10_000_000} />); const last = need(box.querySelector('tbody tr td:last-child')); return { says: last.textContent, marked: last.classList.contains(need(table.outside)) }; };
++  it('is marked only where more stands than the limit, and not of a desk that is closing', () => {
++    expect(cell({})).toEqual({ says: '80%', marked: false });
++    // The whole of it is not past it.
++    expect(cell({ stands: 500_000_00 })).toEqual({ says: '100%', marked: false });
++    expect(cell({ stands: 600_000_00 })).toEqual({ says: '120%', marked: true });
++    expect(cell({ stands: 600_000_00, closing: true })).toEqual({ says: '120%', marked: false });
++    expect(cell({ limit: 0 })).toMatchObject({ marked: true });
++  });
++  it('goes by what counts against the limit, and not by what is at risk', () => {
++    expect(cell({ stands: 600_000_00, atRisk: 100_000_00 })).toEqual({ says: '120%', marked: true });
++    expect(cell({ stands: 400_000_00, atRisk: 600_000_00 })).toEqual({ says: '80%', marked: false });
++  });
++});
++
++it('a desk’s own page counts a line under the largest of its terms as one of that size, beside the limit as the month opened', async () => {
++  const { engine, game: s } = BUSINESS_GAMES.collateral(await marketAssets()), desk = need(s.businesses.cases.find((one) => one.terms.line === 'abl')), { limit: largest } = need(desk.terms.abl), { abl } = bankConfig;
++  const lines = () => need(need(s.entityBooks?.services?.desks.find((one) => one.id === desk.id)).history.at(-1)?.abl).book.lines.filter((one) => one.failedAt === undefined);
++  let capital = 0;
++  for (let k = 0; k === 0 || !lines().some((one) => one.limit < largest); k++) { if (k > 24) throw new Error('no line was ever smaller'); capital = Math.round(engine.capital(s).components.totalCapital * 100); go(engine, s); }
++  const view = need(engine.familyView(s, desk.id));
++  if (view.family !== 'files') throw new Error('not a desk of files');
++  const text = renderToStaticMarkup(<FilesLimits view={view} now={nowOf(s)} />).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' '), promised = lines().reduce((sum, one) => sum + one.limit, 0), counted = lines().length * largest;
++  const short = (cents: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', notation: 'compact', maximumSignificantDigits: 3, minimumSignificantDigits: 3 }).format(cents / 100);
++  expect(promised).toBeLessThan(counted);
++  // Every line at the largest of the terms, beside the desk's part of the capital the month opened with.
++  expect(text).toContain(`Promised to all its borrowers ${short(counted)} At most ${short(Math.floor(capital * abl.aggregate))}.`);
++  expect(text).not.toContain(`Promised to all its borrowers ${short(promised)} `);
++  // And of one borrower, the largest line there is.
++  expect(text).toContain(`Most promised to one borrower ${short(Math.max(...lines().map((one) => one.limit)))} At most `);
++}, 60_000);
++
++describe('the holding company’s cash (group-money and group-words)', () => {
++  const { owed } = groupMoneyUi, now: MonthRef = { period: 30, year: 2029, monthOfYear: 1 }, at = (month: number) => monthNameAt(now, month);
++  it('of two shortfalls, tells the one that comes first and then the one after the last of the cash', () => {
++    const settled = { clears: 36, again: 41, dips: { clears: 31, again: 33 } }, [first, second, ...more] = signedTexts({ signed: [], settled, followed: 24 }, [], now);
++    // Months 31, 33, 36 and 41 counted from July 2026.
++    expect([at(31), at(33), at(36), at(41)]).toEqual(['February 2029', 'April 2029', 'July 2029', 'December 2029']);
++    expect(first).toBe('As things stand, it is free again from February 2029, but something is unpaid again from April 2029 unless more cash comes by then.');
++    expect(second).toBe('As things stand, it is free again from July 2029, but something is unpaid again from December 2029 unless more cash comes by then.');
++    expect(more).toEqual([]);
++    // Free today, the first is told by how long its cash lasts.
++    expect(signedTexts({ signed: [], settled: { ...settled, dips: { clears: 30, again: 33 } }, followed: 24 }, [], now)[0]).toBe('As things stand, its cash lasts until April 2029, unless more comes by then.');
++  });
++  it('that its supervisor still restricts it is no unpaid bill: where the cash pays all it owes, no shortfall is told for the months the restriction lasts', async () => {
++    const { engine, game } = BUSINESS_GAMES.ownerOwes(await marketAssets()), owner = (s: GameState): OwnerDebts => need(engine.groupMoney(s).owner), sale = need(owner(game).ways.find((way) => way.way === 'stock'));
++    expect(engine.submitDecisions(game, need(sale.patch)).ok).toBe(true);
++    let held = 0;
++    for (let k = 0; game.meta.monthIndex < need(sale.clears); k++) {
++      if (k > 12) throw new Error('it was never free');
++      const { unpaid, missed, restricted, settled } = owner(game), parent = need(game.organization.parent ?? undefined);
++      // By the ledger it owes nothing past its date, and its supervisor has not looked again.
++      if (parent.unpaidSince === null && unpaid === 0 && missed.length === 0 && restricted) { held++; expect(settled).toEqual({ clears: sale.clears, again: null, dips: null }); }
++      go(engine, game);
++    }
++    expect(held).toBeGreaterThan(0);
++  }, 60_000);
++  it('what keeps more money from going home is told beside what may go, and of no other order', () => {
++    const why = 'Outstanding operating arrears', room = { most: 500_00, least: 0, exact: false, proposed: null, why }, company = { id: 1, line: 'agency', owner: 'parent', formed: true, desk: false, orders: { distribute: room, capitalize: room, advance: room } } as unknown as GroupCompany;
++    const says = Object.fromEntries(roomTexts(company).map((one) => [one.act, one.says])), bar = need(roomTexts({ ...company, orders: { distribute: { ...room, most: 0 } } })[0]).says.replace(`${groupMoneyUi.money.shut.distribute} `, '');
++    expect(bar.length).toBeGreaterThan(20);
++    expect(says.distribute).toBe(`Up to $500 may go home. ${bar}`);
++    expect(says.capitalize).toBe('The holding company may pay in up to $500 at once.');
++    expect(says.advance).toBe('The bank may lend it up to $500, which it pays back the month after with a month’s interest.');
++    // With nothing in the way it says no more.
++    expect(roomTexts({ ...company, orders: { distribute: { ...room, why: null } } })[0]?.says).toBe('Up to $500 may go home.');
++    expect(owed.title.length).toBeGreaterThan(0);
++  });
++});
+diff --git a/denovo/apps/web/test/record-tables.test.ts b/denovo/apps/web/test/record-tables.test.ts
+index 136a99a6..12ab8905 100644
+--- a/denovo/apps/web/test/record-tables.test.ts
++++ b/denovo/apps/web/test/record-tables.test.ts
+@@ -158,3 +158,77 @@ it('what a value is made of adds up: earnings before and after tax, and what sha
+     expect(rates.slice(0, -1).reduce((a, b) => a + b, 0)).toBeCloseTo(rates.at(-1) ?? 0, 10);
+   }
+ });
++/**
++ * What each column of each table holds, written by hand from what its name says: a month, an amount in cents, a share, or a count, which is written
++ * plainly. The tables say the same of themselves, and a wrong word there prints cents as dollars or a share as a sum (STATUS item 145).
++ */
++const HOLDS: Readonly<Record<string, Readonly<Partial<Record<'date' | 'money' | 'percent' | 'count', readonly string[]>>>>> = {
++  'Registration and its cost by month': { date: ['Month'], money: ['Exchange', 'Filings', 'Audit', 'Counsel', 'Investor relations', 'Insurance', 'Committees', 'Officers', 'Staff', 'Attestation', 'Large filer', 'One-time', 'In all', 'Shares in public hands'], count: ['Records'] },
++  'Terms and proceeds of common orders': { date: ['Settles'], money: ['Price', 'Least', 'Gross', 'Fees', 'Tax', 'Net'], count: ['Order', 'Shares', 'Asked for', 'Filled'] },
++  'Who took the shares': { count: ['Order', 'Asked for', 'Received'] },
++  'What each order did to a share': { money: ['Tangible book before', 'Tangible book after', 'Earnings before', 'Earnings after'], percent: ['Dilution'], count: ['Order', 'Shares before', 'Shares after'] },
++  'What each order did to the owners': { date: ['Month'], money: ['Paid in'], percent: ['Held before', 'Held after', 'Change'], count: ['Shares'] },
++  'Limits on older tax losses': { date: ['Since'], money: ['Owners’ value', 'Limit a year', 'Older federal losses', 'Federal used this year', 'Federal room left', 'Older state losses', 'State used this year', 'State room left'] },
++  'What it earns in a normal year': { money: ['Amount'] },
++  'What shareholders ask for': { percent: ['Rate'] },
++  'From earnings to a value': { money: ['Amount'] },
++  'Its growth': { percent: ['Rate'] },
++  'Banks it is compared with': { date: ['Quarter to', 'Published'], money: ['Their fees a year'], percent: ['Return on tangible equity', 'Without the fees of the five with most', 'Median return on assets', 'Return on all their assets without those fees', 'Of them, from the five with most'], count: ['Banks', 'With usable figures'] },
++  'Values by month': { date: ['Month'], money: ['Earnings used', 'Book value', 'Value of all shares', 'Value of a share'], percent: ['Asked for'] },
++  'Appraisals': { date: ['Month'], money: ['Price of a share', 'Value of all shares'], percent: ['Discount'], count: ['Shares'] },
++  'Owners at each change': { date: ['Month'], percent: ['Held'], count: ['Records', 'Shares'] },
++  'The market in its shares by month': { date: ['Month'], money: ['Price', 'Fair value', 'Market value', 'Dividend'], percent: ['Turnover', 'Spread', 'Months’ return', 'From results', 'From guidance', 'From ratings', 'From indexes'], count: ['Shares', 'Volume'] },
++  'Who may vote': { percent: ['Of the votes'], count: ['Shares'] },
++  'Campaigns by shareholders': { date: ['Begun', 'Until'], percent: ['Return against banks'] },
++  'Yearly meetings': { date: ['Month', 'Votes as of'], percent: ['Took part'] },
++  'Guidance in force': { money: ['From, a share', 'To, a share'], percent: ['From, a year', 'To, a year'] },
++  'What analysts expect': { date: ['Through'], money: ['Earnings per share'], percent: ['Net interest income', 'Expenses', 'Loans', 'Deposits'] },
++  'How guidance has held': { date: ['Given'], money: ['From, a share', 'To, a share', 'Came to, a share'], percent: ['Marks', 'From, a year', 'To, a year', 'Came to, a year'] },
++  'How far analysts trust it': { percent: ['Share'] },
++  'Guidance given': { date: ['Month'], money: ['From, a share', 'To, a share'], percent: ['From, a year', 'To, a year'] },
++  'Results as released': { date: ['Released', 'Through'], money: ['Net income', 'For common stock', 'Earnings per share', 'Expected', 'Surprise'], percent: ['Net interest income', 'Expenses', 'Loans', 'Deposits'] },
++  'What the news did to the price': { date: ['Month'], percent: ['Results', 'Guidance', 'Trust in guidance'] },
++  'What limits it': { money: ['Bank', 'Holding company'] },
++  'Capital once it is paid': { percent: ['Bank', 'Holding company'] },
++  'What each dividend was measured on': { date: ['Asked for', 'Decided', 'Good until'], money: ['Amount', 'A share', 'Earnings'], percent: ['Of earnings'], count: ['Order'] },
++  'Who each dividend went to': { money: ['Amount'], count: ['Order', 'Shares'] },
++  'Changes of the quarterly dividend': { date: ['Month'], money: ['A share before', 'A share since'] },
++  'What shareholders were paid by year': { money: ['Earnings', 'Ordinary', 'Special', 'Paid', 'Kept', 'Ordinary, a share', 'Special, a share'], percent: ['Of earnings'] },
++  'How each contract was priced': { date: ['Issued'], money: ['Asked for', 'Raised', 'Fees', 'Net'], percent: ['Benchmark', 'Spread', 'Coupon'], count: ['Contract', 'Months'] },
++  'What each contract has bought back, owes and missed': { date: ['Payment missed', 'Dividend passed over', 'Last dividend'], money: ['Bought in the market', 'Bought by tender', 'Interest owed', 'Issue costs still to spread'], count: ['Contract'] },
++  'Notes of other banks it holds': { date: ['Bought', 'Due'], money: ['Face', 'Cost', 'Worth now', 'Interest owed'], percent: ['Coupon', 'Yield'] },
++  'Terms of each financing decision': { date: ['Asked for in'], money: ['Asked for', 'Raised', 'Fees', 'Net'], percent: ['Benchmark', 'Spread', 'Coupon'], count: ['Order', 'Months'] },
++  'What happened to each contract': { date: ['Month'], count: ['Contract'] },
++  'What each contract booked': { date: ['Month'], money: ['Amount'], count: ['Contract'] },
++  'Behind the ratios': { money: ['Amount'] },
++  'Buffers and debt': { percent: ['Share'] },
++  'When the holding company’s debt must be down': { date: ['Owed since', 'Down by', 'Repaid by'] },
++  'Common orders waiting': { date: ['Settles'], money: ['Price', 'Least'] },
++  'Financing waiting': { date: ['Asked for in', 'Due'], money: ['Amount'] },
++  'What common stock might fetch': { money: ['Price of a share', 'Value of all shares'], percent: ['Discount', 'Fees'] },
++  'Points by factor': { count: ['Points', 'At most', 'Since the rating before'] },
++  'What the agency read': {  },
++  'The scale': { count: ['Points it takes'] },
++  'What each factor counts': { count: ['Points at most'] },
++  'From no points to all of them': {  },
++  'Ratings asked for and paid': { date: ['Month'], money: ['Amount'] },
++  'Plans the board approved': { date: ['Approved', 'From'], percent: ['Growth', 'Return on assets', 'Expenses, of assets'] },
++  'Targets by quarter': { date: ['Quarter'], money: ['Assets', 'Income', 'Expenses'] },
++  'What the board weighed': { money: ['Amount'] },
++  'How shareholders voted': { count: ['Shares'] },
++  'What the board’s confidence is made of': { date: ['Quarter'], count: ['Carried from the quarter before', 'Capital', 'Profitability', 'Shareholders’ return', 'Risk', 'Growth to plan', 'Carrying the plan out', 'No surprises', 'The holding company', 'Confidence'] },
++  'Against plan and other banks': { date: ['Quarter'], money: ['Assets', 'Planned assets', 'Expenses', 'Planned expenses', 'Book value', 'Paid out'], percent: ['Return on assets of banks like it', 'Equity of banks like it'], count: ['Findings open'] },
++  'Your awards by year': { date: ['Judged', 'Paid in'], money: ['Earnings', 'To beat', 'Award', 'Paid'], count: ['Months'] },
++  'What the board raised': { date: ['Month'] },
++};
++it('gives each column the unit of what it holds, and a count none', () => {
++  const played = games.flatMap(({ engine, game }) => all(engine, game)), titles = new Set(played.map((table) => table.title));
++  expect([...titles].sort()).toEqual(Object.keys(HOLDS).sort());
++  for (const { title, units, rows } of played) {
++    const holds = need(HOLDS[title]), { count = [], ...given } = holds;
++    expect(units, title).toEqual(Object.fromEntries(Object.entries(given).flatMap(([unit, names]) => names.map((name) => [name, unit]))));
++    // A figure without a unit is a count, and one of those named.
++    const plain = new Set(rows.flatMap((row) => Object.entries(row).filter(([name, value]) => typeof value === 'number' && units[name] === undefined).map(([name]) => name)));
++    for (const name of plain) expect(count, `${title}: ${name}`).toContain(name);
++  }
++});
 diff --git a/denovo/packages/config/data/ui/businesses.json b/denovo/packages/config/data/ui/businesses.json
 index 2fa641ca..b7e177b3 100644
 --- a/denovo/packages/config/data/ui/businesses.json
@@ -1776,7 +2057,7 @@ index 83eaecc1..85dfc9ba 100644
    display: grid;
    grid-template-columns: var(--table-columns);
 diff --git a/denovo/packages/ui/src/table/DataTable.tsx b/denovo/packages/ui/src/table/DataTable.tsx
-index 9adb1a55..c5f3c92d 100644
+index 9adb1a55..3443fec1 100644
 --- a/denovo/packages/ui/src/table/DataTable.tsx
 +++ b/denovo/packages/ui/src/table/DataTable.tsx
 @@ -7,8 +7,8 @@
@@ -1905,7 +2186,7 @@ index 9adb1a55..c5f3c92d 100644
          cell.focus({ preventScroll: activeRow >= 0 });
 -        // The virtualizer handles vertical movement.
 +        // The virtualizer handles vertical movement within the table; one taller than the window moves the page with it.
-+        if (activeRow >= 0) cell.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
++        if (activeRow >= 0) cell.scrollIntoView({ block: 'nearest', inline: 'nearest' });
          if (activeColumn > 0) revealColumn(cell);
        } else if (tries++ < 5) {
          // The row has been scrolled to but not drawn yet.
@@ -1973,3 +2254,107 @@ index 1f1e011b..838a732c 100644
 +  if (scale <= 1 || height === undefined || height === 'auto' || height === '100%') return null;
 +  return `calc((${typeof height === 'number' ? `${String(height)}px` : height} - ${String(toolbarHeight(density, toolbar))}px) * ${String(scale)} + ${String(SIDEWAYS)}px)`;
  }
+diff --git a/denovo/packages/ui/test/charts.test.tsx b/denovo/packages/ui/test/charts.test.tsx
+index f96d6b30..c9e984bc 100644
+--- a/denovo/packages/ui/test/charts.test.tsx
++++ b/denovo/packages/ui/test/charts.test.tsx
+@@ -3,6 +3,8 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
+ import userEvent from '@testing-library/user-event';
+ import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+ import { ChartFrame, ColumnChart, Gauge, PointChart, tableHeight, TimeSeriesChart, UiProvider, DENSITY } from '../src/index';
++import { layOut, wrap } from '../src/charts/axis-labels';
++import { grownHeight } from '../src/table/height';
+ 
+ beforeAll(() => {
+   // jsdom lays nothing out: give charts a width so they draw.
+@@ -151,6 +153,26 @@ describe('Gauge', () => {
+   });
+ });
+ 
++describe('the names under a chart once the text has grown', () => {
++  /** Ten px a letter. */
++  const measure = (text: string) => text.length * 10;
++  it('go over several lines where every word fits between two columns, and are all written', () => {
++    expect(layOut(['Small businesses', 'Local governments', 'Households'], 120, 8, measure)).toEqual({ every: 1, first: 0, lines: [['Small', 'businesses'], ['Local', 'governments'], ['Households']] });
++    // Two short words share a line.
++    expect(wrap('Q1 2026 so far', 80, measure)).toEqual(['Q1 2026', 'so far']);
++  });
++  it('are fewer where a word does not fit, with room for each and the one that is kept among them', () => {
++    // "governments" is 110 px and 8 apart from the next: two columns of 60 px hold it.
++    const { every, first, lines } = layOut(['Small', 'Local governments', 'Wealthy', 'Larger'], 60, 8, measure, 3);
++    expect([every, first, lines]).toEqual([2, 1, [[], ['Local', 'governments'], [], ['Larger']]]);
++    for (const line of lines.flat()) expect(measure(line)).toBeLessThanOrEqual(2 * 60 - 8);
++  });
++  it('are one where there is no room at all', () => {
++    expect(layOut(['One', 'Two'], 0, 8, measure).every).toBe(2);
++    expect(layOut([], 40, 8, measure).lines).toEqual([]);
++  });
++});
++
+ describe('tableHeight', () => {
+   it('is the rows, the header and the toolbar at the density\'s sizes', () => {
+     const { rowHeight, controlHeight } = DENSITY.comfortable;
+@@ -158,4 +180,13 @@ describe('tableHeight', () => {
+     expect(tableHeight(9, 'comfortable', false)).toBe(10 * rowHeight + 6);
+     expect(tableHeight(9, 'touch')).toBeGreaterThan(tableHeight(9, 'compact'));
+   });
++  it('grows with the text by its header and rows alone, whether it was given in px or by the window', () => {
++    // Nine rows, the header and its 6 px, twice over; the toolbar takes what it takes, and there is room for a bar that scrolls sideways.
++    expect(grownHeight(tableHeight(9, 'comfortable'), 2, 'comfortable', true)).toBe(`calc((${String(10 * 32 + 6 + 56)}px - 56px) * 2 + 17px)`);
++    expect(grownHeight('min(46vh, 480px)', 1.5, 'comfortable', false)).toBe('calc((min(46vh, 480px) - 0px) * 1.5 + 17px)');
++    expect(grownHeight('100%', 2, 'compact', false, '30vh')).toBe('calc((30vh - 0px) * 2 + 17px)');
++  });
++  it('is left alone at the usual size, and where the rows or the container set it', () => {
++    expect([grownHeight(400, 1, 'comfortable', true), grownHeight('auto', 2, 'comfortable', true), grownHeight('100%', 2, 'comfortable', true), grownHeight(undefined, 2, 'comfortable', true), grownHeight('100%', 1, 'comfortable', true, '30vh')]).toEqual([null, null, null, null, null]);
++  });
+ });
+diff --git a/denovo/packages/ui/test/components.test.tsx b/denovo/packages/ui/test/components.test.tsx
+index e5d524d2..78b32a5b 100644
+--- a/denovo/packages/ui/test/components.test.tsx
++++ b/denovo/packages/ui/test/components.test.tsx
+@@ -15,14 +15,17 @@ import {
+   Figures,
+   formatMoney,
+   ModeBadge,
++  Panel,
+   Seal,
+   SegmentedControl,
+   Sparkline,
++  SubHeading,
+   Tab,
+   TabList,
+   TabPanel,
+   Tabs,
+   TextField,
++  Under,
+   UiProvider,
+   type DataColumn,
+   type TableView,
+@@ -229,6 +232,27 @@ describe('DataTable', () => {
+   });
+ });
+ 
++describe('headings', () => {
++  const levels = () => [...document.querySelectorAll('h1, h2, h3, h4, h5, h6')].map((one) => `${one.tagName} ${one.textContent ?? ''}`);
++  it('of a panel stand under the page’s own, and what is in it one deeper', () => {
++    render(
++      <>
++        <h1>Lending</h1>
++        <Panel title="Products"><SubHeading>What it affects</SubHeading><Panel title="Within it"><SubHeading>Deeper</SubHeading></Panel></Panel>
++        <Panel><SubHeading>In one without a title</SubHeading></Panel>
++        <h2>A business</h2>
++        <Under><Panel title="Where it stands"><SubHeading>When it ends</SubHeading></Panel></Under>
++      </>,
++    );
++    expect(levels()).toEqual(['H1 Lending', 'H2 Products', 'H3 What it affects', 'H3 Within it', 'H4 Deeper', 'H2 In one without a title', 'H2 A business', 'H3 Where it stands', 'H4 When it ends']);
++    expect(screen.getByRole('region', { name: 'Where it stands' })).toBeTruthy();
++  });
++  it('of a panel in a window stand under the window’s title, wherever it was opened from', () => {
++    render(<Under><Under><Dialog open onOpenChange={() => undefined} title="Changes"><Panel title="Orders">None</Panel></Dialog></Under></Under>);
++    expect(levels()).toEqual(['H2 Changes', 'H3 Orders']);
++  });
++});
++
+ describe('controls', () => {
+   it('wires a field label, hint and error to its control', () => {
+     render(
