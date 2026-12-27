@@ -18,3 +18,6 @@ To the question what to do with the one blocking finding left after round 2 of p
 
 ## Answer 16 (owner, 27 December 2026, about 01:55 UTC): "proceed as recommended"
 To two questions of the owner's. (1) F2 and F3 are built by the first extra session, G1 and G2 by the second, beside F1 here; H1 and H2 stay here, at the end, one after the other. This replaces "F to H one at a time". Each session pushes to its own temporary branch alone. (2) No full chain before the end: one suite on GitHub when F and G are joined, before H; one full review over F to H with its rechecks; the whole chain on the final version, and once more if the review leads to mends; the speed measurement at the end; the official checks after the third commit. Kept: the closing form (F1a) has its own review at once.
+
+## Answer 17 (owner, 27 December 2026, about 02:40 UTC): "Handle as recommended"
+F1b, the rest of F1 (Corporate > Structure and the group's money), is built by the first extra session while the closing form (F1a) is finished here. H1 and H2 stay here at the end. That auto-advance has no stop for a business that needs an answer is not changed: it goes into the final report as a question of its own.

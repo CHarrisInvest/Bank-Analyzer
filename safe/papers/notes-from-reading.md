@@ -25,3 +25,4 @@
 - LAST COMMIT (coordinator): the one condition of `reconcile` (answer 12), its test, `node --test .claude/phase-9/recovery.test.mjs`, a line in `.claude/phase-9/README.md`; a row 9.35.x in OWNER_DECISIONS.
 - Phase 12 (records of E): contracts to service others' loans bounded only by what the desk's people carry (E4); mortgage banking reaches no break-even at the usual price (E4); an agency of one person loses money at any size it can reach (E8); model portfolios earn nothing and cost $3,500 a month (E7); middle-market part of treasury too good (E1).
 - Records of E: the read model of the CRA gains two figures (`developmentExpected`, `bookedLevel`); the community example shows them; nothing else in it moved (to be confirmed by the next suite after 20:23 UTC).
+- H2: "1 months left" on Home (New-bank period, The de novo period): singular; "In force now — " on Delegation (19 §10 marks).
