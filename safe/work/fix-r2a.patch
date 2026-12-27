@@ -1,5 +1,5 @@
 diff --git a/denovo/apps/web/e2e/group-money.spec.ts b/denovo/apps/web/e2e/group-money.spec.ts
-index f8999c68..f5324d83 100644
+index f8999c68..985e42c7 100644
 --- a/denovo/apps/web/e2e/group-money.spec.ts
 +++ b/denovo/apps/web/e2e/group-money.spec.ts
 @@ -68,7 +68,7 @@ test('the page tells what the holding company owes and the order that pays it, a
@@ -7,12 +7,12 @@ index f8999c68..f5324d83 100644
      if (k < 3) {
        await expect(panel).toContainText('Signed: it offers');
 -      await expect(panel).toContainText('No other order is needed.');
-+      await expect(panel).toContainText('no other order is needed for its own debts');
++      await expect(panel).toContainText('With what is signed it pays its own debts');
        await expect(panel).not.toContainText('close a company');
        await expect(panel.getByRole('combobox')).toHaveCount(0);
      }
 diff --git a/denovo/apps/web/src/group-words.ts b/denovo/apps/web/src/group-words.ts
-index 69eec4b0..e8fa5ae7 100644
+index 69eec4b0..5263d102 100644
 --- a/denovo/apps/web/src/group-words.ts
 +++ b/denovo/apps/web/src/group-words.ts
 @@ -105,10 +105,10 @@ function yearText({ year }: Pick<OwnerDebts, 'year'>): string {
@@ -28,6 +28,15 @@ index 69eec4b0..e8fa5ae7 100644
    return [
      ...(owner.unpaid > 0 ? [put(owed.bills, { amount: exactly(owner.unpaid), month: monthNameAt(now, owner.since ?? now.period), monthly: about(owner.monthly) })] : []),
      ...owner.missed.map((one) => put(owed.missed, { amount: exactly(one.owed), kind: kindName(one.kind), month: monthNameAt(now, one.since) })),
+@@ -116,7 +116,7 @@ export function owedTexts(owner: OwnerDebts, now: MonthRef): string[] {
+     [put(owed.how, { needs: about(owner.needs), year: yearText(owner) }), ...(owner.cash > 0 ? [put(owed.holds, { cash: about(owner.cash) })] : [])].join(' '),
+   ];
+ }
+-/** Every order signed for its cash that has not come yet, and what they come to with what it holds. Nothing where none is signed and it does not hold the cash already. */
++/** Every order signed for its cash that has not come yet, and what they come to with what it holds. Nothing where there is no such order and its own cash does not free it. */
+ export function signedTexts({ signed, settled: { clears, again }, followed }: Pick<OwnerDebts, 'signed' | 'settled' | 'followed'>, companies: readonly Pick<GroupCompany, 'id' | 'line'>[], now: MonthRef): string[] {
+   const say = words.owed.signed, at = (month: number) => monthNameAt(now, month);
+   const told = signed.map((one: OwnerSigned) => [
 @@ -124,14 +124,16 @@ export function signedTexts({ signed, settled: { clears, again }, followed }: Pi
      one.comes === null ? put(say.never, { count: String(followed) }) : put(say.comes, { month: at(one.comes) }),
    ].join(' '));
@@ -61,7 +70,7 @@ index 4b0b4b91..6b1607fe 100644
    return `${notes.rating} ${notes.points}`.replace(/\{(\w+)\}/g, (all, key: string) => value[key] ?? all);
  };
 diff --git a/denovo/apps/web/test/owner-debts.test.ts b/denovo/apps/web/test/owner-debts.test.ts
-index f4e0b3ff..1e718373 100644
+index f4e0b3ff..c2d34d01 100644
 --- a/denovo/apps/web/test/owner-debts.test.ts
 +++ b/denovo/apps/web/test/owner-debts.test.ts
 @@ -38,7 +38,7 @@ function follow(engine: Engine, s: GameState, kind: OwnerDebts['ways'][number]['
@@ -69,7 +78,7 @@ index f4e0b3ff..1e718373 100644
        expect(need(owner.signed[0]).comes).toBe(comes);
        expect(signed[0]).toMatch(/^Signed: /);
 -      expect(signed[1]).toContain('No other order is needed.');
-+      expect(signed[1]).toMatch(/^As things stand, no other order is needed for its own debts: /);
++      expect(signed[1]).toMatch(/^With what is signed it pays its own debts: as things stand, /);
      } else expect(s.meta.monthIndex).toBeGreaterThan(need(comes));
      told.push(text);
      const cash = owner.cash;
@@ -101,7 +110,7 @@ index f4e0b3ff..1e718373 100644
 +  const borrow = (engine: Engine, s: GameState, amount: number) => expect(engine.submitDecisions(s, { instrument: { action: 'issue', entity: 2, authorized: true, kind: 'term', rate: 'floating', months: 60, amount, callable: false, minimum: 100 } }).ok).toBe(true);
 +  /** Offers so many new shares at the price of the day, to settle two months on. */
 +  const offer = (engine: Engine, s: GameState, shares: number) => { const price = need(engine.common(s).prices.find((one) => one.action === 'placement')?.quote).price; expect(engine.submitDecisions(s, { common: { authorized: true, action: 'placement', issuer: 2, shares, price, minimum: 1, settle: s.meta.monthIndex + 2 } }).ok).toBe(true); return shares * price; };
-+  const NO_OTHER = 'no other order is needed for its own debts';
++  const ENOUGH = 'With what is signed it pays its own debts: as things stand, it owes nothing past its date';
 +  it('a loan that lasts a month and then new shares: the sale is judged from the month its own cash comes, is no larger than it takes, and is told alike until it settles', () => {
 +    const { engine, s } = dry(undefined, 'A3');
 +    borrow(engine, s, 15_000_00);
@@ -121,7 +130,7 @@ index f4e0b3ff..1e718373 100644
 +      expect(now.owner.signed).toContainEqual({ way: 'stock', amount: way.amount, shares: way.shares, id: null, comes: clears - 1 });
 +      expect(now.owner).toMatchObject({ settled: { clears, again: null }, ways: [] });
 +      expect(now.text).toContain('Signed: it offers');
-+      expect(now.text).toContain(NO_OTHER);
++      expect(now.text).toContain(ENOUGH);
 +      expect(now.text).not.toContain(owed.reaches);
 +      expect(now.text).not.toContain('no cash comes of it');
 +      short.push(!free(now.owner));
@@ -152,7 +161,7 @@ index f4e0b3ff..1e718373 100644
 +      expect(free(owner)).toBe(true);
 +      expect(owner).toMatchObject({ signed: [{ way: 'stock', amount, comes: settles }], settled: { clears: s.meta.monthIndex, again: null }, ways: [] });
 +      expect(text).toContain('Signed: it offers 40,000 new shares');
-+      expect(text).toContain(NO_OTHER);
++      expect(text).toContain(ENOUGH);
 +      expect(text).toContain(`in the ${String(followed)} months followed here`);
 +      expect(text).not.toContain(owed.reaches);
 +    }
@@ -242,7 +251,7 @@ index 12c50c8d..e3d141d2 100644
      "ticket": "The table compares both paths at their end. Each month of the path in force stands under Capital plan.",
      "journal": "What each contract booked, by account."
 diff --git a/denovo/packages/config/data/ui/group-money.json b/denovo/packages/config/data/ui/group-money.json
-index 36eb7f61..e2312156 100644
+index 36eb7f61..fc7228d2 100644
 --- a/denovo/packages/config/data/ui/group-money.json
 +++ b/denovo/packages/config/data/ui/group-money.json
 @@ -64,23 +64,25 @@
@@ -273,9 +282,9 @@ index 36eb7f61..e2312156 100644
 -      "held": "It has the cash for that by now: it is free again from {month}, and no order is needed.",
 -      "lapses": "As it stands, it is free again from {month}. Something is unpaid again from {again}, unless more cash comes by then.",
 -      "short": "With what is signed alone, it is not free again within the {count} months followed here."
-+      "settles": "As things stand, no other order is needed for its own debts: with what is signed it owes nothing past its date and is free again from {month}.",
-+      "covers": "As things stand, no other order is needed for its own debts: with what is signed it owes nothing past its date in the {count} months followed here.",
-+      "held": "As things stand, no order is needed for its own debts: it has the cash by now, and is free again from {month}.",
++      "settles": "With what is signed it pays its own debts: as things stand, it owes nothing past its date and is free again from {month}.",
++      "covers": "With what is signed it pays its own debts: as things stand, it owes nothing past its date in the {count} months followed here.",
++      "held": "It has the cash for its own debts by now: as things stand, it is free again from {month}.",
 +      "lapses": "As things stand, it is free again from {month}, but something is unpaid again from {again} unless more cash comes by then.",
 +      "lasts": "As things stand, its cash lasts until {again}, unless more comes by then.",
 +      "short": "As things stand, with what is signed alone it is not free again within the {count} months followed here."
@@ -310,7 +319,7 @@ index 02a2fb50..d470ec77 100644
    }),
    /** How far the page looks: sums in cents and factors for the most of an order; months, tries and shares for a way out of the holding company's debts. No result of a game rests on them. */
 diff --git a/denovo/packages/sim/src/businesses/group-money.ts b/denovo/packages/sim/src/businesses/group-money.ts
-index 78990bb6..68b70a51 100644
+index 78990bb6..908fefe7 100644
 --- a/denovo/packages/sim/src/businesses/group-money.ts
 +++ b/denovo/packages/sim/src/businesses/group-money.ts
 @@ -68,11 +68,14 @@ export interface OwnerWay {
@@ -433,7 +442,7 @@ index 78990bb6..68b70a51 100644
    // What is signed is followed first: a way is told beside it, and none where it is enough.
 -  const settled = pay ? follow(s, (copy) => { for (const one of sent) if (!comes.has(one) && one.came(copy)) comes.set(one, copy.meta.monthIndex - 1); }) : { clears: null, again: null };
 -  const signed = pay ? sent.map((one): OwnerSigned => ({ way: one.way, amount: one.amount, shares: one.shares, id: one.id, comes: comes.get(one) ?? null })) : [];
-+  const tell = pay, { came: comes, ...settled } = tell ? follow(s) : { came: new Map<string, number>(), clears: null, again: null };
++  const tell = pay || (sent.length > 0 && cash < needs), { came: comes, ...settled } = tell ? follow(s) : { came: new Map<string, number>(), clears: null, again: null };
 +  const signed = tell ? sent.map((one): OwnerSigned => ({ way: one.way, amount: one.amount, shares: one.shares, id: one.id, comes: comes.get(one.key) ?? null })) : [];
    const ways: OwnerWay[] = [];
 -  if (pay && !free(settled, lasting)) {
