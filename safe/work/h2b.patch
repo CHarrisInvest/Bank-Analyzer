@@ -25,10 +25,137 @@ index eb9c57dd..11ab897e 100644
        await expect(page.getByLabel('Legal entity')).toHaveValue('1');
        await expect(page.getByText('Upstream to parent')).toBeVisible();
 diff --git a/denovo/apps/web/e2e/looks.spec.ts b/denovo/apps/web/e2e/looks.spec.ts
-index 82ed00fd..eca7bdc0 100644
+index 82ed00fd..875d3b02 100644
 --- a/denovo/apps/web/e2e/looks.spec.ts
 +++ b/denovo/apps/web/e2e/looks.spec.ts
-@@ -40,8 +40,7 @@ test('looks right in Corporate, the capital plan and every page of Reports', asy
+@@ -2,8 +2,12 @@ import { expect, test, type Page } from '@playwright/test';
+ import { openBusinesses } from './business-saves';
+ import { corporateSave } from './corporate-fixture';
+ import { looksRight, still } from './looks';
++import { openOn } from './loan-saves';
+ import { openSave, prepare } from './support';
+-import type { BusinessGame } from '../test/business-games';
++import { marketAssets, type BusinessGame } from '../test/business-games';
++import { closingGame } from '../test/closing-game';
++import { buildMarketFixtureData } from '../test/fixture-data';
++import { stormAssets, stormFiles, takenOver } from '../test/storm-games';
+ 
+ /** Every screen that Stage 35 added or changed outside Businesses, each in the game that shows most of it: nothing cut, faint, parted or out of reach, in both themes and with text at double size (19 §§8, 10, 11). */
+ const SCREENS: readonly (readonly [BusinessGame, readonly string[]])[] = [
+@@ -15,6 +19,29 @@ const SCREENS: readonly (readonly [BusinessGame, readonly string[]])[] = [
+   ['lenders', ['lending/products', 'lending/participations', 'lending/sales', 'lending/credit-quality', 'delegation']],
+   ['served', ['industry/businesses', 'deposits/rates', 'network/boxes', 'network/facilities', 'customers/segments', 'customers/cross-sell']],
+ ];
++/** The tabs of Businesses, and a page of every family of businesses in one state or another: the businesses of a game by their numbers. */
++const TABS = ['catalog', 'catalog?line=trust', 'active', 'add-ons', 'partnerships', 'performance', 'health'].map((tab) => `businesses/${tab}`);
++const PAGES: readonly (readonly [BusinessGame, readonly number[], readonly string[]])[] = [
++  ['partnered', [2, 3, 4, 5, 6], TABS],
++  ['behind', [1, 2, 3, 5], ['businesses/health', 'businesses/active']],
++  ['suspended', [2, 3], []],
++  ['refused', [1, 2], ['businesses/active', 'businesses/catalog?line=trust']],
++  ['owing', [1, 2], ['home']],
++  ['owingClients', [1], []],
++  ['windingDown', [2], []],
++  ['expired', [1], []],
++  ['issuing', [2], []],
++  ['fiduciary', [1, 2], []],
++  ['lenders', [1, 2, 3], []],
++  ['collateral', [1, 2, 3], []],
++  ['development', [1], []],
++  ['lessor', [1, 2], []],
++  ['swapping', [1], []],
++  ['clientBanks', [1], []],
++  ['bankers', [1], []],
++  ['processing', [1], []],
++  ['insured', [1, 2, 3], []],
++];
+ /** Goes to a screen and waits until it has all it asks the engine for. */
+ async function show(page: Page, path: string): Promise<void> {
+   await page.evaluate((to) => { location.hash = to; }, `#/play/${path}`);
+@@ -33,6 +60,82 @@ for (const [game, paths] of SCREENS)
+     }
+   });
+ 
++for (const [game, numbers, paths] of PAGES)
++  test(`looks right in Businesses: ${game}`, async ({ page }) => {
++    test.setTimeout(150_000);
++    await openBusinesses(page, game);
++    for (const path of [...numbers.map((id) => `businesses/line/${String(id)}`), ...paths]) {
++      await show(page, path);
++      await looksRight(page, path);
++    }
++  });
++
++for (const what of ['queued', 'short', 'later'] as const)
++  test(`looks right where a company closes in debt with clients to serve: ${what}`, async ({ page }) => {
++    test.setTimeout(120_000);
++    const { engine, game, id } = closingGame(await marketAssets(true), what);
++    await openOn(page, buildMarketFixtureData(true), engine, game);
++    await show(page, `businesses/line/${String(id)}`);
++    const main = page.getByRole('main');
++    await expect(main).toContainText({ queued: 'Customers still wait to be served, and they come first', short: 'No end can be told yet: as things stand its owner will not have the money', later: 'Pay in nothing this month.' }[what]);
++    await looksRight(page, what);
++    await show(page, 'home');
++    await expect(main).toContainText(/It is winding down and owes \$[\d,]+\. Its page says what to do this month\./);
++    await looksRight(page, `home, ${what}`);
++  });
++
++test('looks right where a company’s state has taken it over', async ({ page }) => {
++  test.setTimeout(120_000);
++  const { engine, game, id } = takenOver(await stormAssets());
++  engine.advanceMonth(game);
++  await openOn(page, stormFiles(), engine, game);
++  for (const path of [`businesses/line/${String(id)}`, 'businesses/active', 'businesses/partnerships', 'businesses/health']) {
++    await show(page, path);
++    await looksRight(page, path);
++  }
++});
++
++test('the forms of a business look right open, and so does the question before a draft is left', async ({ page }) => {
++  test.setTimeout(150_000);
++  const main = page.getByRole('main');
++  for (const [game, id, names] of [['behind', 2, ['Pay in what it lacks', 'Close it']], ['partnered', 6, ['Hand it to an outside company', 'Ask a price for it', 'Bid for the program that asks']]] as const) {
++    await openBusinesses(page, game);
++    for (const name of names) {
++      await show(page, `businesses/line/${String(id)}`);
++      const act = main.getByRole('button', { name, exact: true });
++      await act.press('Enter');
++      await expect(act).toHaveAttribute('aria-expanded', 'true');
++      await still(page);
++      await looksRight(page, name);
++      await act.press('Enter');
++    }
++  }
++  await show(page, 'businesses/active');
++  await main.getByRole('button', { name: 'Choose all shown' }).press('Enter');
++  await main.getByRole('combobox', { name: 'Price' }).click();
++  await page.getByRole('option').last().click();
++  await still(page);
++  await looksRight(page, 'one change for all');
++  await page.getByRole('button', { name: 'Discard changes' }).press('Enter');
++  // A launch, step by step to its signing; then the question, and the way back to where the player was.
++  await show(page, 'businesses/start/treasury');
++  for (let step = 1; ; step++) {
++    await still(page);
++    await looksRight(page, `launch, step ${String(step)}`);
++    const next = page.getByRole('button', { name: /^Next: / });
++    if ((await next.count()) === 0) break;
++    await next.press('Enter');
++  }
++  const back = page.getByRole('navigation', { name: 'Sections' }).getByRole('link', { name: 'Economy' });
++  await back.press('Enter');
++  const ask = page.getByRole('dialog', { name: 'Leave without signing?' });
++  await expect(ask).toBeVisible();
++  await looksRight(page, 'leaving a launch');
++  await page.keyboard.press('Escape');
++  await expect(ask).toHaveCount(0);
++  await expect(back).toBeFocused();
++});
++
+ test('looks right in Corporate, the capital plan and every page of Reports', async ({ page }) => {
+   test.setTimeout(120_000);
+   await prepare(page);
+@@ -40,8 +143,7 @@ test('looks right in Corporate, the capital plan and every page of Reports', asy
    await expect(page.getByRole('navigation', { name: 'Sections' })).toBeVisible();
    for (const tab of ['structure', 'capital', 'stock', 'dividends', 'debt', 'ratings', 'board', 'guidance']) {
      await show(page, `corporate/${tab}`);
@@ -38,8 +165,65 @@ index 82ed00fd..eca7bdc0 100644
    }
    await show(page, 'plan/capital');
    await expect(page.getByText('Baseline peak gap')).toBeVisible();
+diff --git a/denovo/apps/web/src/business-words.ts b/denovo/apps/web/src/business-words.ts
+index 832adb33..b8ae3d33 100644
+--- a/denovo/apps/web/src/business-words.ts
++++ b/denovo/apps/web/src/business-words.ts
+@@ -106,7 +106,7 @@ const RULES: readonly Rule[] = [
+   [/^(\w+) (.*), digital cents (\d+)$/, null, (action, result, cents) => `${PROGRAM_ORDERS[action] ?? 'Its programs'}${result === '' ? '' : `: ${lower(result)}`}. ${money(cents)} a month spent on finding customers online.`],
+   // Trust, wealth, brokerage and agency (trust.ts, wealth.ts, brokerage-books.ts, dealer.ts, clearing.ts).
+   [/^Trust (targeted review\. )?([\d.]+) mandates, (\d+) client cents, reversals (\d+)$/, 'trust', (review, mandates, assets, reversals) => `${review ? 'Its examiners looked at it. ' : ''}${many(mandates, 'client')} with ${money(assets)} in its care${Number(reversals) ? `, ${money(reversals)} of fees given back` : ''}.`],
+-  [/^Wealth (advisor left\. )?(Service interrupted\. )?([\d.]+) mandates, score ([\d.]+), fees (-?\d+) cents$/, 'wealth', (departed, stopped, mandates, score, fees) => `${departed ? 'An adviser has left. ' : ''}${stopped ? 'Service was interrupted. ' : ''}${many(mandates, 'client')}, ${money(fees)} of fees. Its quality of service stands at ${percent(score)}.`],
++  [/^Wealth (advisor left\. )?(Service interrupted\. )?([\d.]+) mandates, score ([\d.]+), fees (-?\d+) cents$/, 'wealth', (departed, stopped, mandates, score, fees) => `${departed ? 'An adviser has left. ' : ''}${stopped ? 'Service was interrupted. ' : ''}${many(mandates, 'client')}, ${money(fees)} of fees. What clients think of it stands at ${Number(score).toFixed(1)} of 100.`],
+   [/^Sweep ([\d.]+), credit LTV ([\d.]+), research (free|paid)$/, null, (rate, ltv, research) => `Cash swept into deposits is paid ${formatPercent(Number(rate))}. Clients may borrow up to ${percent(ltv)} of their securities. Research is ${research === 'free' ? 'free' : 'charged for'}.`],
+   [/^(\d+) cents per owner$/, null, (cents) => `${money(cents)} each`],
+   [/^Brokerage (.*?)\. Sweep (\d+) cents\. Calls at bank (\d+), dealer (\d+)(\. Crypto trading halted\.)?$/, 'brokerage', (_, sweep, bank, dealer, halted) => `${money(sweep)} of clients’ cash swept into deposits. ${tally([[bank, sum('of calls on loans at the bank')], [dealer, sum('of calls at the dealer')]], 'No client has to add collateral.')}${halted ? ' Trading in crypto is halted.' : ''}`],
+diff --git a/denovo/apps/web/src/components/BusinessEffect.tsx b/denovo/apps/web/src/components/BusinessEffect.tsx
+index 8526b5e9..126d26a5 100644
+--- a/denovo/apps/web/src/components/BusinessEffect.tsx
++++ b/denovo/apps/web/src/components/BusinessEffect.tsx
+@@ -7,6 +7,7 @@ import { grantedText, reachedText, type Launch } from '../screens/businesses/lau
+ import { lineName } from '../screens/businesses/words';
+ import { useGame } from '../state/game';
+ import styles from './DecisionPage.module.css';
++import { Whole } from './Whole';
+ 
+ /** What must still go well for a business to open, and what the projection leaves out of it. */
+ export function aheadText({ line, reviews, allowed, ends, paid, opens, purchase }: LineAhead): string {
+@@ -75,7 +76,9 @@ export function BusinessEffect({ impact, launch = null }: { readonly impact: Bus
+           </dl>
+           {lines.length > most ? <p className={styles.muted}>{`${lines.length - most} more move less.`}</p> : null}
+           {besideText(impact, shown).map((says) => (
+-            <p key={says}>{says}</p>
++            <p key={says}>
++              <Whole>{says}</Whole>
++            </p>
+           ))}
+         </>
+       ) : null}
+diff --git a/denovo/apps/web/src/components/Whole.tsx b/denovo/apps/web/src/components/Whole.tsx
+new file mode 100644
+index 00000000..90943cce
+--- /dev/null
++++ b/denovo/apps/web/src/components/Whole.tsx
+@@ -0,0 +1,15 @@
++import { Fragment } from 'react';
++import styles from './DecisionPage.module.css';
++
++/** A sentence whose signed amounts keep their sign beside them where a line ends. */
++export function Whole({ children }: { readonly children: string }) {
++  return children.split(/([−+]\$?[\d.,]*\d[KMBT%]?)/).map((part, i) =>
++    i % 2 === 1 ? (
++      <span key={i} className={styles.whole}>
++        {part}
++      </span>
++    ) : (
++      <Fragment key={i}>{part}</Fragment>
++    ),
++  );
++}
 diff --git a/denovo/apps/web/src/screens/businesses/ActiveBusinesses.tsx b/denovo/apps/web/src/screens/businesses/ActiveBusinesses.tsx
-index 9bbf07c1..96e2c587 100644
+index 9bbf07c1..73edc0c7 100644
 --- a/denovo/apps/web/src/screens/businesses/ActiveBusinesses.tsx
 +++ b/denovo/apps/web/src/screens/businesses/ActiveBusinesses.tsx
 @@ -10,6 +10,7 @@ import { useGame } from '../../state/game';
@@ -68,6 +252,19 @@ index 9bbf07c1..96e2c587 100644
      </Panel>
    );
  }
+@@ -264,8 +265,10 @@ function List({ view, now }: { readonly view: BusinessesView; readonly now: Mont
+         </div>
+         {asked ? (
+           plan.value ? (
+-            <div className={table.scroll} role="region" aria-label="What would change">
+-              <ChangePlan lines={plan.value.lines} />
++            <div role="region" aria-label="What would change">
++              <TableScroll plain label="What would change, sideways">
++                <ChangePlan lines={plan.value.lines} />
++              </TableScroll>
+             </div>
+           ) : (
+             <p className={table.note} role="status">
 diff --git a/denovo/apps/web/src/screens/businesses/AddOns.tsx b/denovo/apps/web/src/screens/businesses/AddOns.tsx
 index 479c2243..b62aadbe 100644
 --- a/denovo/apps/web/src/screens/businesses/AddOns.tsx
@@ -99,7 +296,7 @@ index 479c2243..b62aadbe 100644
        </Panel>
        {/* Choosing a step moves the reader here; "Back to the list" returns to its row. */}
 diff --git a/denovo/apps/web/src/screens/businesses/Businesses.module.css b/denovo/apps/web/src/screens/businesses/Businesses.module.css
-index c9e93a71..ddf6d33b 100644
+index c9e93a71..f16abb23 100644
 --- a/denovo/apps/web/src/screens/businesses/Businesses.module.css
 +++ b/denovo/apps/web/src/screens/businesses/Businesses.module.css
 @@ -42,6 +42,17 @@
@@ -139,18 +336,26 @@ index c9e93a71..ddf6d33b 100644
  .ways {
    table-layout: fixed;
 +  /* Room for "$3,200,000" and "September" in each of five columns. */
-+  min-width: 30em;
++  min-width: 30.5em;
 +}
 +
 +.ways :is(th, td):not([colspan]) {
-+  padding-inline: var(--space-3);
++  padding-inline: var(--space-2);
 +}
 +
 +.ways thead > tr > :first-child {
-+  width: 5.5em;
++  width: 5.4em;
  }
  
  .ways thead th,
+@@ -490,6 +518,7 @@
+ 
+ .act:hover {
+   background: var(--surface-2);
++  color: var(--ink);
+ }
+ 
+ .act:focus-visible {
 diff --git a/denovo/apps/web/src/screens/businesses/Catalog.tsx b/denovo/apps/web/src/screens/businesses/Catalog.tsx
 index 7ec88eff..27aea210 100644
 --- a/denovo/apps/web/src/screens/businesses/Catalog.tsx
@@ -399,6 +604,36 @@ index 7bec9d21..0735f033 100644
          )}
        </Panel>
        <Panel title="Dates and cost">
+diff --git a/denovo/apps/web/src/screens/businesses/family/community.tsx b/denovo/apps/web/src/screens/businesses/family/community.tsx
+index eb437c4e..829acc8b 100644
+--- a/denovo/apps/web/src/screens/businesses/family/community.tsx
++++ b/denovo/apps/web/src/screens/businesses/family/community.tsx
+@@ -32,6 +32,16 @@ import { asDollars, fill } from './lending-words';
+ const words = communityUi;
+ type Topic = (typeof COMMUNITY_TOPICS)[number];
+ 
++/** A name that may take a second line, its number never by itself on it. */
++const named = (name: string) => {
++  const at = name.indexOf(' ');
++  return (
++    <span>
++      {name.slice(0, at + 1)}
++      <span className={styles.whole}>{name.slice(at + 1)}</span>
++    </span>
++  );
++};
+ /** What is asked for, and what the coming month would make of each. Without `onChoose` nothing can be picked. */
+ export function Offers({ view, now, chosen, ahead, refused = false, onChoose }: { readonly view: Pick<CommunityDeskView, 'offers' | 'partner'>; /** The order as it is drafted would not be taken. */ readonly refused?: boolean; readonly now: MonthRef; readonly chosen: readonly number[]; readonly ahead: Ahead | null; readonly onChoose: ((offer: number, on: boolean) => void) | null }) {
+   return (
+@@ -53,7 +63,7 @@ export function Offers({ view, now, chosen, ahead, refused = false, onChoose }:
+             return (
+               <tr key={one.offer}>
+                 <th scope="row" className={table.lead}>
+-                  {onChoose ? <Checkbox checked={picked} onCheckedChange={(on) => onChoose(one.offer, on)} label={<span className={styles.whole}>{offerName(one)}</span>} /> : <span className={styles.whole}>{offerName(one)}</span>}
++                  {onChoose ? <Checkbox checked={picked} onCheckedChange={(on) => onChoose(one.offer, on)} label={named(offerName(one))} /> : <span className={styles.whole}>{offerName(one)}</span>}
+                   <span className={styles.what}>{words.kinds[one.kind]}</span>
+                 </th>
+                 <td className={table.num}>{short(one.part)}</td>
 diff --git a/denovo/apps/web/src/screens/corporate/Workspace.tsx b/denovo/apps/web/src/screens/corporate/Workspace.tsx
 index 6293e917..34687202 100644
 --- a/denovo/apps/web/src/screens/corporate/Workspace.tsx
@@ -422,7 +657,7 @@ index 6293e917..34687202 100644
                  <Facts
                    items={{
 diff --git a/denovo/apps/web/src/screens/decision-table.module.css b/denovo/apps/web/src/screens/decision-table.module.css
-index 0c06f1df..3637d289 100644
+index 0c06f1df..13bda65d 100644
 --- a/denovo/apps/web/src/screens/decision-table.module.css
 +++ b/denovo/apps/web/src/screens/decision-table.module.css
 @@ -27,6 +27,11 @@
@@ -437,13 +672,18 @@ index 0c06f1df..3637d289 100644
  .table tbody th {
    font-weight: 500;
  }
-@@ -342,6 +347,14 @@ dl.noted dd:last-child {
+@@ -342,6 +347,19 @@ dl.noted dd:last-child {
    }
  }
  
-+@container (max-width: 31em) {
-+  /* The sentence stands under its figure there, and begins where the label does. */
-+  dl.noted dd:last-child {
++@container (max-width: 33em) {
++  /* The sentence stands under its label and figure there, and begins where the label does. */
++  dl.noted {
++    grid-template-columns: minmax(0, 1fr) fit-content(60%);
++  }
++
++  dl.noted dd:last-child:not(:nth-child(2)) {
++    grid-column: 1 / -1;
 +    justify-content: flex-start;
 +    text-align: left;
 +  }
@@ -452,6 +692,74 @@ index 0c06f1df..3637d289 100644
  @container (max-width: 33.5em) {
    .scroll .table td.prose {
      min-width: 10em;
+diff --git a/denovo/apps/web/test/business-sentences.ts b/denovo/apps/web/test/business-sentences.ts
+index 536d4e24..f5b71aeb 100644
+--- a/denovo/apps/web/test/business-sentences.ts
++++ b/denovo/apps/web/test/business-sentences.ts
+@@ -84,7 +84,7 @@ export const SAMPLES: readonly string[] = [
+   'Trust 0.00 mandates, 0 client cents, reversals 0',
+   'Qualified officer left. Mandates at risk.',
+   'Wealth advisor left. Mandates at risk.',
+-  'Wealth advisor left. Service interrupted. 80.00 mandates, score 0.82, fees 4500000 cents',
++  'Wealth advisor left. Service interrupted. 80.00 mandates, score 58.67, fees 4500000 cents',
+   'Sweep 0.021, credit LTV 0.5, research free',
+   'Sweep 0, credit LTV 0.4, research paid',
+   'Unavailable',
+diff --git a/denovo/apps/web/test/business-words.test.ts b/denovo/apps/web/test/business-words.test.ts
+index 34c0d8a8..bcbedb95 100644
+--- a/denovo/apps/web/test/business-words.test.ts
++++ b/denovo/apps/web/test/business-words.test.ts
+@@ -106,6 +106,8 @@ describe('what the engine writes of a business', () => {
+ 
+   it('says what happened, with the business by name, money in dollars and months by name', () => {
+     expect(eventText('treasury #1 authority effective')).toBe('Treasury management: It is allowed to work. It opens once its owner pays for setting it up.');
++    // Clients' opinion is a score of 100, as its page has it, and no share.
++    expect(eventText('Wealth 80.00 mandates, score 58.67, fees 4500000 cents')).toBe('Wealth management: 80 clients, $45.0K of fees. What clients think of it stands at 58.7 of 100.');
+     expect(eventText('swapOffice #3 capitalize 123456789 cents settled')).toBe('Swap company of the bank: $1.23M of capital from its owner: paid.');
+     expect(eventText('swapOffice #3 commit 1000000 cents Unfunded commitment')).toBe('Swap company of the bank: $10.0K to set it up: not paid. The company has too little cash of its own. Its owner is to put more in first.');
+     expect(eventText('agency #3 suspended. FHC powers require capital, management and CRA clearance, No appointed carrier')).toBe(
+diff --git a/denovo/apps/web/test/closing-game.ts b/denovo/apps/web/test/closing-game.ts
+new file mode 100644
+index 00000000..406cac6e
+--- /dev/null
++++ b/denovo/apps/web/test/closing-game.ts
+@@ -0,0 +1,36 @@
++import { bankConfig } from '@denovo/config';
++import type { EngineAssets, GameState } from '@denovo/sim';
++import { companyBench, lineOf, need } from '../../../packages/sim/bin/company-lines';
++import { owedBefore } from '../../../packages/sim/src/businesses/companies';
++import { serves } from '../../../packages/sim/src/businesses/hand-on';
++import type { Played } from './business-games';
++
++/** What each closing shows: customers who still wait to be served; an owner whose board leaves it too little; the same some months on, with nothing to be done this month. */
++export type Closing = 'queued' | 'short' | 'later';
++/** An adviser formed on little, that ran dry and was told to close while it still serves its clients, played as the game plays it and followed by its page. */
++export function closingGame(assets: EngineAssets, what: Closing): Played & { readonly id: number } {
++  const b = companyBench(bankConfig, true, assets), { engine } = b, s = b.opening(), play = () => { engine.advance(s, { target: { months: 1 }, stopOn: [] }); };
++  const id = need(b.authorize(s, lineOf(what === 'queued' ? 'ria' : 'advisory'))[0]), dry = () => owedBefore(s, id, s.meta.monthIndex) > 0 && serves(s, id);
++  b.form(s, id, 60_000_000);
++  b.open(s, id);
++  for (let month = 0; month < 30 && !dry(); month++) play();
++  for (let month = 0; month < (what === 'queued' ? 1 : 12); month++) play();
++  b.sign(s, b.act(s, 'runoff', id));
++  if (what === 'queued') {
++    // One of its two people is gone, and an incident has left work behind.
++    need(s.entityBooks?.services?.desks.find((desk) => desk.id === id)).team.producers = 1;
++    s.incidents.tail = 1;
++  }
++  play();
++  // The board keeps near half of the group's assets liquid.
++  if (what !== 'queued') b.sign(s, { liquidityLimits: { liquidity: 0.45 } });
++  if (what === 'later')
++    for (let month = 0; ; month++) {
++      if (month > 24) throw new Error('it was never told to wait');
++      const pay = need(engine.payIn(s, id));
++      if (pay.owes > 0 && pay.amount === 0 && pay.ends === null) break;
++      if (pay.amount > 0) b.sign(s, b.batch(s, [id, 'capitalize', pay.proposed]));
++      play();
++    }
++  return { engine, game: s as GameState, id };
++}
 diff --git a/denovo/packages/config/data/ui/group-money.json b/denovo/packages/config/data/ui/group-money.json
 index 2b6259b3..cbacd20f 100644
 --- a/denovo/packages/config/data/ui/group-money.json
