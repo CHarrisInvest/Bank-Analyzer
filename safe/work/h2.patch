@@ -497,7 +497,7 @@ index c653fb21..06812938 100644
          Commercial real estate lending is {multiple(c.commercialRealEstate)} total capital (supervisors’ guidance: {multiple(c.commercialRealEstateGuidance)}), and construction and land lending {multiple(c.construction)} (guidance:{' '}
          {multiple(c.constructionGuidance)}). {c.multiple > 1 ? `The bank is past the guidance, so its property loans answer ${multiple(c.multiple)} as sharply to the economy.` : 'Past either, the bank’s property loans answer more sharply to the economy.'}
 diff --git a/denovo/apps/web/src/screens/Delegation.tsx b/denovo/apps/web/src/screens/Delegation.tsx
-index f03a6034..7d990a91 100644
+index f03a6034..65705627 100644
 --- a/denovo/apps/web/src/screens/Delegation.tsx
 +++ b/denovo/apps/web/src/screens/Delegation.tsx
 @@ -81,7 +81,7 @@ function Editor({ view, businesses, terms }: { readonly view: DecisionsView; rea
@@ -518,11 +518,13 @@ index f03a6034..7d990a91 100644
            <p className={table.muted}>{style ? STYLE_NOTES[style] : 'A mix of modes you have chosen area by area.'}</p>
          </div>
        </Panel>
-@@ -114,7 +114,7 @@ function Editor({ view, businesses, terms }: { readonly view: DecisionsView; rea
+@@ -113,8 +113,8 @@ function Editor({ view, businesses, terms }: { readonly view: DecisionsView; rea
+                     <a href={AREA_PAGES[area].href}>{AREA_NAMES[area]}</a>
                    </th>
                    <td className={table.prose}>{AREA_PAGES[area].covers}</td>
-                   <td>
+-                  <td>
 -                    {modes[area] !== view.modes[area] ? <p>In force — {MODES.find(option => option.value === view.modes[area])?.label}</p> : null}
++                  <td className={table.prose}>
 +                    {modes[area] !== view.modes[area] ? <p>{`${MODE_LABELS[view.modes[area]]} is in force until you apply this.`}</p> : null}
                      <SegmentedControl label={`Who decides ${AREA_NAMES[area].toLowerCase()}`} value={modes[area]} onValueChange={(mode) => setDraft((d) => ({ ...d, [area]: mode }))} options={MODES} />
                    </td>
@@ -1520,6 +1522,22 @@ index 43e6f43b..3c0cd773 100644
        {hazard ? (
          <Guidance title="Through the year">
            <Field label="Hazard">{(props) => <Select {...props} value={hazard.id} onValueChange={setHazardId} options={view.hazards.map((h) => ({ value: h.id, label: hazardName(h.id) }))} />}</Field>
+diff --git a/denovo/apps/web/src/screens/economy/Economy.module.css b/denovo/apps/web/src/screens/economy/Economy.module.css
+index e2b1dd7f..d0da7b30 100644
+--- a/denovo/apps/web/src/screens/economy/Economy.module.css
++++ b/denovo/apps/web/src/screens/economy/Economy.module.css
+@@ -166,3 +166,11 @@
+     grid-template-columns: minmax(0, 1fr);
+   }
+ }
++
++/* Text at double size leaves half the room: one under the other. */
++@container (max-width: 36em) {
++  .split,
++  .pair {
++    grid-template-columns: minmax(0, 1fr);
++  }
++}
 diff --git a/denovo/apps/web/src/screens/economy/Storms.tsx b/denovo/apps/web/src/screens/economy/Storms.tsx
 index 3ba59d80..88d37252 100644
 --- a/denovo/apps/web/src/screens/economy/Storms.tsx
