@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1373,
+  "sequence": 1374,
   "lock": {
     "id": "e78550677684fb9a15fd1091bb0272ee525de54882ae3fde939fdd3c4efe0022",
     "started": "2026-12-26T23:41:23.712Z",
-    "heartbeat": "2026-12-27T00:33:01.857Z"
+    "heartbeat": "2026-12-27T00:39:17.593Z"
   },
   "base": "ee5d21300c7d468210b0f7e24fd8757e2674c3f3",
   "candidate": "24cf46573005fc2c31b66f14e4c217444d5c16d5",
@@ -6824,6 +6824,20 @@
       "sha256": "383921d3ea4a3cb69dd87725cda16e83a249a29cb644faad4038f75473574b0c"
     },
     {
+      "path": "s35-E-corrections-2a.md",
+      "mode": "100644",
+      "blob": "efd8fcf4c642da5dd607b94e8d8d03144ddfd74f",
+      "bytes": 4565,
+      "sha256": "3e4f07d5d9208d124f4ad01865cea2681aa7fafdd5eb2b0d703e815cd4697c5c"
+    },
+    {
+      "path": "s35-E-corrections-2b.md",
+      "mode": "100644",
+      "blob": "da952070d10b67f9a84b59e6573917d6f6605218",
+      "bytes": 2453,
+      "sha256": "48bf9df6940a54a1189fbe0999923b7bb9f470b4477f65f51f68c698260acc63"
+    },
+    {
       "path": "s35-E-draft-log-1.md",
       "mode": "100644",
       "blob": "b46bb51be180bf5535eff64280f7c56945ce82e0",
@@ -7734,6 +7748,13 @@
       "sha256": "665e74b9094492d29c2dc85343b47401976c474c47ddc71dfcc73b20f22bd236"
     },
     {
+      "path": "s35-work-r2-frame-7507bd21a8.txt",
+      "mode": "100644",
+      "blob": "2e2af4282cfa4673a233b4bc32a69b249cca25ec",
+      "bytes": 36665,
+      "sha256": "8322a81018ab8a5647b1f2744cd8f8082352bb454449cae0b6857ddcc4d1b7eb"
+    },
+    {
       "path": "s35-work-r2-frame-75663629e8.txt",
       "mode": "100644",
       "blob": "007b2cd290de6e0f6ca56739c78ffdeb283d402c",
@@ -8189,8 +8210,8 @@
     "ciCheck": null,
     "nextAction": "Round 2 of 2 of part E: side/r2-frame (agent a35aa0197cf2b9d58) mends reviewer 3's finding 1; await rechecks 1, 2 and the last word on tree 302d8215; then join, recheck of the fixes, chain, commit 2"
   },
-  "parent": "26db001a6284621cd9d5947d927f2a5bd734a7d4",
+  "parent": "634480fa36cd7f852866d70c112cd3657d15dcd8",
   "event": "save",
-  "nonce": "d39dc02c-61ef-40a5-8135-1218b8d14934",
-  "recordedAt": "2026-12-27T00:33:01.857Z"
+  "nonce": "f7ca5d6f-edae-4b6a-a2fd-df2460df078f",
+  "recordedAt": "2026-12-27T00:39:17.593Z"
 }
