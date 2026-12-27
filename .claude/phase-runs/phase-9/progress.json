@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1377,
+  "sequence": 1378,
   "lock": {
     "id": "e78550677684fb9a15fd1091bb0272ee525de54882ae3fde939fdd3c4efe0022",
     "started": "2026-12-26T23:41:23.712Z",
-    "heartbeat": "2026-12-27T00:58:03.166Z"
+    "heartbeat": "2026-12-27T01:04:17.523Z"
   },
   "base": "ee5d21300c7d468210b0f7e24fd8757e2674c3f3",
   "candidate": "24cf46573005fc2c31b66f14e4c217444d5c16d5",
@@ -6859,6 +6859,13 @@
       "sha256": "75abfe988da8da9891e7f2e0f55c89311370986a80e00d682b003b8ad5c4c3df"
     },
     {
+      "path": "s35-E-draft-log-2.md",
+      "mode": "100644",
+      "blob": "d43d797a8e4075796edf60ec7eb6ff0b38e2d337",
+      "bytes": 4851,
+      "sha256": "51d6afd140a22fc1a954b371714989c999dbe810d5b93133507a64aafe4bbce5"
+    },
+    {
       "path": "s35-E-draft-owner-1.md",
       "mode": "100644",
       "blob": "ec233d7d14e3657a1adce1c281af8d9f184bbd75",
@@ -6866,11 +6873,32 @@
       "sha256": "77f9d4d81a8047aaa194143e01d76574a62967e0f120f3b81cddad3a6a71e4f4"
     },
     {
+      "path": "s35-E-draft-owner-2.md",
+      "mode": "100644",
+      "blob": "488fec8c82f8794915713a624c0c085e7a9ce3ed",
+      "bytes": 5778,
+      "sha256": "5bc6e44db579e60817c6d5cb3b5cecf86cb07aa91b9f121bde138319844fb46e"
+    },
+    {
       "path": "s35-E-draft-readme-1.md",
       "mode": "100644",
       "blob": "73a00f6b593b7336567fec70a2896a4f11f699a6",
       "bytes": 580,
       "sha256": "7610b8d0657aca4051f39fad06be071ae739e716fc46939bdc5187bf337751bc"
+    },
+    {
+      "path": "s35-E-draft-readme-2.md",
+      "mode": "100644",
+      "blob": "b83321447cf07d247111e49d93c6e5ac1eee850e",
+      "bytes": 2304,
+      "sha256": "098cb6f8507e4e571349698bbb2f6a812425f246d3aeb999562c4013114cb491"
+    },
+    {
+      "path": "s35-E-draft-status-py.txt",
+      "mode": "100644",
+      "blob": "1e021b6a197be55e5716b4d8476743b1408019dc",
+      "bytes": 7875,
+      "sha256": "f02d9d17d5d1dacfc7475de363424a6423acf5b1ea8d61244b319f234dbbb2a8"
     },
     {
       "path": "s35-E-findings-1.md",
@@ -6955,6 +6983,13 @@
       "blob": "12c81b268bfb394280d0ad730d405e6720155dd1",
       "bytes": 20030,
       "sha256": "35903ace131e32338a69fdfc49ecdae9c1a506ce54a7787e6910d69e641bae94"
+    },
+    {
+      "path": "s35-E-review-2d.md",
+      "mode": "100644",
+      "blob": "adfa854e09e3897d006c99a0bddb72c24809cd16",
+      "bytes": 22433,
+      "sha256": "dabf2825ec55c70315d4ddc95bba1941332300029c325623ba73c9d6917e4131"
     },
     {
       "path": "s35-E-review-3a.md",
@@ -7615,6 +7650,20 @@
       "sha256": "b2c5a006d3cb0ac21fdfb1b163e200736b100733a3a9ed1545e43db241739e00"
     },
     {
+      "path": "s35-round2-chain.txt",
+      "mode": "100644",
+      "blob": "3a3d87b481b11b1d166192ebed31d90cbb694b72",
+      "bytes": 7417,
+      "sha256": "44c90e577ea9b50e539c2202a2811907ac3e0aa63cac0b970dbfaba8da0b84c5"
+    },
+    {
+      "path": "s35-round2-examples.txt",
+      "mode": "100644",
+      "blob": "72a0591db084ec4959c7a390bebcd6e082de83ac",
+      "bytes": 389,
+      "sha256": "93f1a67576cdafd3198367c319c16d850a2f32fde85e8d1adb5ec1ce091449cd"
+    },
+    {
       "path": "s35-w13-AD.txt",
       "mode": "100644",
       "blob": "1802f94870ef2657dc690514e5cee51157950f0e",
@@ -8222,7 +8271,8 @@
       "Fresh last word on part E, tree 302d8215: FAIL on three: a municipal dealer of the holding company formed on the capital proposed can take none of the issues the game draws (new); the closing company that still has clients (reviewer 3's); sponsor bank and prepaid cards in one month (reviewer 2's N1). Engine difference passes. Report: s35-E-lastword-1.md.",
       "Recheck by reviewer 1 on tree 302d8215: FAIL on one point, two figures without a test (17); a run's last month in holds.ts not blocking (16). Engine and new payments pass: 32,888 orders as at HEAD, 18,916 money orders, 24 closings in the month foretold. Report: s35-E-review-1c.md, last part.",
       "Recheck of round 2 by reviewer 3 on tree 59b11454: PASS. Finding 1 gone: a dealer and an adviser closed in the month told with the payments told. One note for F1: more capital for a dealer company too small to sign any issue. Report: s35-E-review-3d.md, last part.",
-      "The last word again on part E, tree 59b11454: PASS. W1 to W3 mended, both uncaught errors caught, row E.1 met; may be committed once the rechecks and the chain agree. Two sentences false in a rare month, not blocking, carried to F1. Report: s35-E-lastword-2.md."
+      "The last word again on part E, tree 59b11454: PASS. W1 to W3 mended, both uncaught errors caught, row E.1 met; may be committed once the rechecks and the chain agree. Two sentences false in a rare month, not blocking, carried to F1. Report: s35-E-lastword-2.md.",
+      "Recheck of round 2 by reviewer 2 on tree 59b11454: PASS. N1 to N3 and the notes gone; the payment form and Funded may name two sums in one month (for F1). Report: s35-E-review-2d.md, last part."
     ],
     "openItems": [
       "Every open item of STATUS with the destination written there; Stage 35: 13, 25, 44, 46, 57, 79, 91, 96, 100, 119 and the second half of 56; Stage 36: 120.",
@@ -8241,8 +8291,8 @@
     "ciCheck": null,
     "nextAction": "Verdicts on tree 59b11454 (side/fin-1 to fin-4) and the whole chain. On PASS: records (s35/records-E), commit 2 'Phase 9, Stage 35 correction: ...' pushed to phase-9, six checks, F1 begins. On anything blocking: stop and ask the owner"
   },
-  "parent": "f46938910b0a6d0a12981b488ad1f297a03ffb0d",
+  "parent": "dfd1a461f3e0f47a16c15e9b5c61ee435037c9ae",
   "event": "save",
-  "nonce": "f2e3d5d8-05eb-485b-972f-db0feef8f4c2",
-  "recordedAt": "2026-12-27T00:58:03.166Z"
+  "nonce": "2eb70be1-5b4d-42bc-9e41-f16faa07ef07",
+  "recordedAt": "2026-12-27T01:04:17.523Z"
 }

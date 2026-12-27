@@ -1,0 +1,63 @@
+ROW="| 35 Dedicated screens | PENDING, the second of three commits on the owner's word (9.35.7). Parts A to D, the Businesses section: DONE, reviewed, the chain 14 of 14 steps. [Evidence](../../denovo/README.md#stage-35-parts-a-to-d-verification). Part E, a page for each business: one full review by three fresh reviewers, two correction rounds (9.35.36) and a fresh last word on the whole: passed, the chain 14 of 14 steps. The standard game did not move. [Evidence](../../denovo/README.md#stage-35-part-e-verification) | Parts A to D: [ee5d2130](https://github.com/CHarrisInvest/Bank-Analyzer/commit/ee5d21300c7d468210b0f7e24fd8757e2674c3f3). Part E: this commit | Parts A to D: [51996083961](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/51996083961), all six jobs on attempt 1, 9,190 Vitest and 148 Playwright, all exactly once |"
+# run from the repository root; applies part E to docs/spec/STATUS.md. @@ROW@@ and @@CI1@@ are filled by the coordinator.
+p='docs/spec/STATUS.md'; s=open(p,encoding='utf8').read()
+def sub(a,b,n=1):
+    global s
+    assert s.count(a)==n,(a[:80],s.count(a)); s=s.replace(a,b)
+sub("in three commits: parts A to D are the first ([handoff](#stage-35-handoff)).","in three commits: parts A to D the first, part E, a page for each business, the second ([handoff](#stage-35-handoff)).")
+i=s.index("| 35 Dedicated screens |"); j=s.index("\n",i); s=s[:i]+ROW+s[j:]
+import re
+def close(n,text):
+    global s
+    m=re.search(r'^'+str(n)+r'\. .*$',s,re.M); assert m,n
+    s=s[:m.start()]+str(n)+'. *Closed, Stage 35 part E.* '+text+s[m.end():]
+close(13,"The page of the syndications desk and Lending > Participations show the rule, what it proposes, signed orders and the limit each lies outside, room and cash, and a stopped desk as stopped; the capital markets guidance reads its figures from the config. Checked by `syndications.spec.ts` and the families' tests.")
+close(25,"A bought loan is kept or sold on under Lending > Participations, and what became of each order stands there with its reason. Checked by `syndications.spec.ts`.")
+close(44,"The insurer's page, with its guidance from the config, one order a month, and words of its own while it closes or is taken over. Checked by `family-insurer.test.ts`, `insurer.test.tsx` and `insurer.spec.ts`.")
+close(56,"Community loans have a row of their own, and the table adds up to its total. Checked by `credit-funds-row.test.ts`.")
+close(79,"The title companies' page, with guidance from the config; a signed order that new terms would undo is named. Checked by `family-title.test.ts` and `insurer.spec.ts`.")
+def note(n,text):
+    global s
+    m=re.search(r'^'+str(n)+r'\. .*$',s,re.M); assert m,n
+    s=s[:m.end()]+' '+text+s[m.end():]
+note(23,"*Stage 35 part E:* the desk's page says so, with these figures. The treatment itself is unchanged and the owner's.")
+note(57,"*Stage 35 part E closed* the guidance, the act's screen and the raw cents; the returns grid is part G's and the names of risk-weighted items part F's.")
+note(91,"*Stage 35 part E closed* the contract a closing drops, told on the page, and the raw cents; the forecast's rows are part F's.")
+note(129,"*Stage 35 part E closed* the names of lines and the small wordings; the board's minute of a launch is part G's.")
+note(125,"With no reward, own cards leave $91,738 more equity in 30 months, with as many customers.")
+last=max(int(x) for x in re.findall(r'^(\d+)\. ',s,re.M) if int(x)<200); m=re.search(r'^'+str(last)+r'\. .*$',s,re.M)
+new=[
+"Loans on offer from other banks are almost never had. On the supplied data 0 of 56 orders were filled in 36 months: 53 outbid, 3 withdrawn, since the player pays the price shown and never more (9.27.8). Safe: the page says how seldom. Phase 12. Closed when a bank that bids the usual price buys now and then, or by the owner's word.",
+"Contracts to service others' loans have no price and no bound but the desk's people: $109,060 in 24 months (9.35.45). Safe: small beside a bank. Phase 12. Closed when the game sets a price or a bound.",
+"Lines whose end costs more than their work. A closed securitization desk pays $12,000 a month until its last loan is repaid, a syndications desk $25,150 against $2,000 of fees, and an insurer keeps four people at $136,000 a month to its last claim, by which one was seized while it closed. Safe: each closing says so. Phase 12.",
+"Rules that end something for good. A swap desk whose dealer has failed can sign no swap again under its agreement, though the engine would still renew that agreement by an order no screen draws; and once mortgage banking has closed the bank makes no more loans of that kind. Safe: the pages say so. The owner or Phase 12.",
+"Lines that no size of theirs pays for: community lending at the usual rates, mortgage banking at the usual price, an agency of one person, model portfolios (nothing earned, $3,500 a month). Middle-market customers of treasury management bring $159,000 more in 30 months on the worked example and cost only room. Safe: the studies say so before a launch. Phase 12.",
+"What the holding company owes past its date bars its lines, and the pages send the player to Corporate, where neither the sum nor a way to pay it stands. Safe: the cause is named. Part F1. Closed by its browser test.",
+"Small, on the screens: two regions of one name on a page with an order of its own; no line that says more columns stand to the right on Participations at 200% text; the news of a refused issue in the engine's word. Safe: none misleads. Part H2.",
+]
+s=s[:m.end()]+''.join('\n'+str(last+1+k)+'. '+t for k,t in enumerate(new))+s[m.end():]
+a="**For part E.** The slots are `FAMILY_PANELS`"
+i=s.index(a); j=s.index('\n',i)+1
+s=s[:i]+"""**Stage 35, part E, 27 December 2026.** Each line has a page of its own: launch terms, orders with what the month would make of them, figures against the books, and its end. [Decisions 9.35.35–55](OWNER_DECISIONS.md#phase-9-stage-35--dedicated-screens). A new family is a view in `packages/sim/src/businesses/` named in `family-views.ts`, words in `config/data/ui/families/`, a screen named in `families.ts`, and a game in `business-games.ts`.
+
+Preserve:
+
+- Why a business takes nothing new comes from `holds.ts`, line by line, and from nowhere else; `holds.test.ts` holds each cause.
+- A page's result row is set against the line's own accounts by a test, at work and while it closes (`family-accounts`, `desk-accounts`).
+- What a closing company needs is played to its end on copies (`pay-in.ts`, `hand-on.ts`) before a sum is named.
+- An order the twelve-month projection cannot show is foretold by `monthAhead`.
+
+Found the hard way:
+
+- "Yet", "next month" and "it goes on" are true of a business at work. Read each page in every state: `BUSINESS_GAMES` told to close, month by month.
+- What a form proposes must work: play it as proposed, not only as the test's fixture has it.
+- A bar that looks at what is set up misses what is signed, proposed or approved.
+- A test that names something as missing ("no team", "no such line") fails when another part adds it.
+- A test that sets a run says whether it goes on.
+- Two sessions that build the same shape at one time need the shared piece named before they begin, and a message waits until the other has finished its piece.
+
+**For part F.** Items 57, 91, 100, 119, 127 and 135. **For part G.** Items 57, 128 and 129. **For part H.** Item 136. **Before Stage 36.** Item 123.
+"""+s[j:]
+sub("No image of the new screens is committed yet: part H adds them.","No image of the new screens is committed yet: part H adds them. **Part E changed** Lending > Products, Credit quality and Participations, Deposits > Products and rates, Customers > Segments and Cross-sell, Network (a tab Safe boxes, and Facilities) and Risk > CRA.")
+open(p,'w',encoding='utf8').write(s)
+print('items',last+1,'to',last+len(new))
