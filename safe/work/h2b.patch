@@ -1,3 +1,15 @@
+diff --git a/denovo/apps/web/e2e/capital-markets.spec.ts b/denovo/apps/web/e2e/capital-markets.spec.ts
+index ec1f26fe..b887a904 100644
+--- a/denovo/apps/web/e2e/capital-markets.spec.ts
++++ b/denovo/apps/web/e2e/capital-markets.spec.ts
+@@ -69,6 +69,7 @@ test('takes on work, by the keyboard: what the month would make of it, over its
+   await page.getByRole('banner').getByRole('button', { name: /^Changes/ }).click();
+   await expect(page.getByRole('dialog')).toContainText(`municipal issuer ${client}`);
+   await page.keyboard.press('Escape');
++  await expect(page.getByRole('banner').getByRole('button', { name: /^Changes/ })).toBeFocused();
+   await expect(page.getByRole('region', { name: 'Its figures' }).first()).toContainText('1 of ');
+ 
+   // It is closed from the same page, with what follows told first; from then on it takes no order.
 diff --git a/denovo/apps/web/e2e/corporate.spec.ts b/denovo/apps/web/e2e/corporate.spec.ts
 index eb9c57dd..11ab897e 100644
 --- a/denovo/apps/web/e2e/corporate.spec.ts
@@ -506,7 +518,7 @@ index 479c2243..b62aadbe 100644
        </Panel>
        {/* Choosing a step moves the reader here; "Back to the list" returns to its row. */}
 diff --git a/denovo/apps/web/src/screens/businesses/Businesses.module.css b/denovo/apps/web/src/screens/businesses/Businesses.module.css
-index c9e93a71..deaf051f 100644
+index c9e93a71..55cf1ec3 100644
 --- a/denovo/apps/web/src/screens/businesses/Businesses.module.css
 +++ b/denovo/apps/web/src/screens/businesses/Businesses.module.css
 @@ -42,6 +42,17 @@
@@ -622,7 +634,7 @@ index c9e93a71..deaf051f 100644
  }
  
 +/* Words in place of a figure may take a second line. */
-+.health.health td {
++.health.health td.wordy {
 +  white-space: normal;
 +}
 +
@@ -700,7 +712,7 @@ index 19eeab10..7a63aa3f 100644
    );
  }
 diff --git a/denovo/apps/web/src/screens/businesses/Health.tsx b/denovo/apps/web/src/screens/businesses/Health.tsx
-index 261bf9c6..ac21e5de 100644
+index 261bf9c6..e35ce0fb 100644
 --- a/denovo/apps/web/src/screens/businesses/Health.tsx
 +++ b/denovo/apps/web/src/screens/businesses/Health.tsx
 @@ -185,7 +185,7 @@ export function LineHealth({ row, view, now, pending, onBack }: { readonly row:
@@ -721,6 +733,15 @@ index 261bf9c6..ac21e5de 100644
            {came || view.methods.length > 1 ? <p className={table.note}>{[came, view.methods.length > 1 && change.parts.some((part) => part.what === 'overhead') ? words.change.shared : null].filter(Boolean).join(' ')}</p> : null}
          </>
        ) : (
+@@ -239,7 +239,7 @@ export function LineHealth({ row, view, now, pending, onBack }: { readonly row:
+ export function Distances({ rows }: { readonly rows: readonly BreakEvenRow[] }) {
+   const { breakEven, why } = words;
+   const cell = (lines: readonly string[]) => (
+-    <td className={table.num}>
++    <td className={cx(table.num, lines.every((text) => !/\d/.test(text)) && styles.wordy)}>
+       {lines.map((text) => (
+         <span key={text} className={styles.said}>
+           {text}
 diff --git a/denovo/apps/web/src/screens/businesses/LineDetail.tsx b/denovo/apps/web/src/screens/businesses/LineDetail.tsx
 index e6932843..b4c65f23 100644
 --- a/denovo/apps/web/src/screens/businesses/LineDetail.tsx
