@@ -338,7 +338,8 @@
     "Parts F to H, full review on tree a4d8ffc7: reviewer 2 FAIL (4 blocking), reviewer 3 FAIL (4 blocking, words), reviewer 1 at work. Correction round 1 of 2 for F to H (owner answer 13) starts with two fresh builders on separate files.",
     "Reviewer 1 of F to H: FAIL (5 blocking: 3 on Structure, 1 on Limits, 1 of tests); no result of a game moved, pins 34/34, 35 games of 18 months same hashes, saves and forecasts as bd74c75c. A third fresh builder joins round 1 (side/fix-r1c: Limits and the missing tests).",
     "Owner, 27 December 2026 (answer 19): one further small correction of parts F to H after round 2, limited to the three sentences of s35-FH-recheck-r2b.md and the two failures of run 52101411435, each with a test, rechecked by a fresh reviewer on that change alone.",
-    "Owner, 27 December 2026 (answer 20): the small correction also takes the dividend sentence and the tests of Corporate's record tables (recheck-r2c, 2 and 3)."
+    "Owner, 27 December 2026 (answer 20): the small correction also takes the dividend sentence and the tests of Corporate's record tables (recheck-r2c, 2 and 3).",
+    "Owner, 27 December 2026 (answer 21): one last small set of corrections of parts F to H (Structure's warning; whatever serious rev-r3 and rev-r3b find), begun once both reviews are in, one fresh reviewer, whole chain again; what serious is left after it is listed and the owner asked, not mended."
   ],
   "assumptions": [],
   "reviewFindings": [
@@ -369,7 +370,9 @@
     "Recheck of round 1 of parts F to H, the builder for Limits and the figures tests (fix-r1c), on tree ba5c3da0: FAIL, 5 blocking, nothing moved: a test of its own that contradicts Home's mend; the largest sum to one fund house without finance companies (older); 'nothing new until it is inside' untrue of two limits; 21 of 47 further errors no test caught; '$0' told of a desk not a month old. Report: s35-FH-recheck-r1c.md.",
     "Recheck of round 2 of parts F to H, the words (fix-r2b), on tree 5b11773f: FAIL, 3 blocking, all sentences new in round 2, nothing moved: the pay-in order under low confidence of the board; 'next month' where a group money order is signed; an old first approval told as still holding on Corporate > Board. Report: s35-FH-recheck-r2b.md. No round is left: the owner is asked.",
     "Recheck of round 1 of parts F to H, the builder for Structure, Ratings, cards and Disasters (fix-r1a, held up five hours at a permission prompt), on tree ace6f4e6: FAIL, 3 blocking, all words, nothing moved: a signed sale of shares told as bringing no cash, or not told at all; Ratings' rule of steps. Report: s35-FH-recheck-r1a.md. Its mend is this part's round 2, as recorded when round 2 began.",
-    "Recheck of round 2 of parts F to H, Limits and the figures tests (fix-r2c), on tree c9c2167e: FAIL, 3 blocking, nothing moved: Risk > Concentrations shows the limit's count as what is at risk (same cause as the approved point 4 of the small correction, given to it); 'The least of these is the most it may pay' on Corporate > Dividends is untrue (older); no test holds four rows of 'What limits it' or other cells of record-tables.ts. Report: s35-FH-recheck-r2c.md. No round is left for this part: the owner is asked about the last two."
+    "Recheck of round 2 of parts F to H, Limits and the figures tests (fix-r2c), on tree c9c2167e: FAIL, 3 blocking, nothing moved: Risk > Concentrations shows the limit's count as what is at risk (same cause as the approved point 4 of the small correction, given to it); 'The least of these is the most it may pay' on Corporate > Dividends is untrue (older); no test holds four rows of 'What limits it' or other cells of record-tables.ts. Report: s35-FH-recheck-r2c.md. No round is left for this part: the owner is asked about the last two.",
+    "Recheck of round 2 of Structure's part (fix-r2a), on tree 94c20d9d: FAIL, 1 blocking, a sentence, nothing moved: with anything signed the page no longer warns that the holding company's cash runs out before the signed money comes, and says that it pays its own debts. Report: s35-FH-recheck-r2a.md. No round is left for this part: the owner is asked.",
+    "Recheck of the record tables and the dividend sentence (fix-r3b), on tree 3e804761: PASS. Non-blocking: the two long peer names are cut in their headings; a one-row table of Corporate at 200% text shows its heading alone until scrolled (older than parts F to H); no test holds a column's unit. Report: s35-FH-recheck-r3b.md."
   ],
   "openItems": [
     "Every open item of STATUS with the destination written there; Stage 35: 13, 25, 44, 46, 57, 79, 91, 96, 100, 119 and the second half of 56; Stage 36: 120.",
@@ -387,5 +390,5 @@
   "localGatesPass": true,
   "ciRun": "51996083961",
   "ciCheck": null,
-  "nextAction": "Whole chain passes on tree 3e804761. Waiting for the three rechecks: side/rev-r2a, side/rev-r3, side/rev-r3b. PASS on all: W13 on this tree, records, third commit, official checks, reconcile."
+  "nextAction": "Wait for side/rev-r3 and side/rev-r3b; then the last set of corrections (answer 21) in one copy on tree 3e804761, one fresh review, whole chain, W13, records, third commit."
 }
