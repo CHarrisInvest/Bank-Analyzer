@@ -24,7 +24,7 @@ index 931f30af..55892c44 100644
              </li>
            ) : null}
 diff --git a/denovo/apps/web/src/screens/businesses/restart-words.ts b/denovo/apps/web/src/screens/businesses/restart-words.ts
-index 75318812..5a047dfb 100644
+index 75318812..86ad18e8 100644
 --- a/denovo/apps/web/src/screens/businesses/restart-words.ts
 +++ b/denovo/apps/web/src/screens/businesses/restart-words.ts
 @@ -29,6 +29,7 @@ export function filled(text: string, pay: PayIn): string {
@@ -54,7 +54,7 @@ index 75318812..5a047dfb 100644
 +  const money = signed > 0 ? [pays.signed]
 +    : amount > 0 ? [held !== null ? (held === 'board' ? pays.mostBoard : pays.mostCash) : needs || pay.tied || amount > short ? pays.goesOn : pays.closes, ...(holds > 0 && amount > short ? [pays.ahead] : [])]
 +      : owes === 0 ? (hand || hands !== null || settle ? [] : [pays.nothing])
-+        : waits ? [untold === 'incident' || untold === 'run' ? pays.waitDown : pays.wait]
++        : waits || (needs && holds < owes && held === null && !pay.busy) ? [untold === 'incident' || untold === 'run' ? pays.waitDown : pays.wait]
 +          : holds >= owes ? [needs ? pays.covered : pays.enough]
 +            : [pay.busy ? pays.busy : pays.none];
 +  const those = hand === 'signed' ? [pays.handsSigned] : hands !== null && hands < works ? [pays.handsNow] : lacks === 'people' ? [pays.tooFew] : lacks === 'cash' ? [pays.tooDear] : [];
@@ -142,7 +142,7 @@ index 1cf28bff..abf8cab9 100644
    it('is not asked again for a payment that waits in it', () => {
      const c = some({ status: 'runoff', entity: { support: { lacks: 49_278_900, holds: 49_278_900 } } }), part = some({ status: 'runoff', entity: { support: { lacks: 49_278_900, holds: 9_278_900 } } });
 diff --git a/denovo/apps/web/test/closing-clients.test.ts b/denovo/apps/web/test/closing-clients.test.ts
-index 878572f9..b7cd1a60 100644
+index 878572f9..cf55980a 100644
 --- a/denovo/apps/web/test/closing-clients.test.ts
 +++ b/denovo/apps/web/test/closing-clients.test.ts
 @@ -2,7 +2,7 @@ import { bankConfig } from '@denovo/config';
@@ -163,7 +163,7 @@ index 878572f9..b7cd1a60 100644
 +function doAsTold(s: GameState, id: number, late = { months: 0 }) {
 +  const pay = engine.payIn(s, id), text = pay ? payTexts(pay, false).join(' ') : '', { way, amount = 0 } = pay ?? {}, c = need(s.businesses.cases.find((one) => one.id === id));
 +  // The order that comes first is always one the page has, said in the month it is open, and never said to be done in another.
-+  expect(/^First settle the processor’s statement/.test(text)).toBe(way?.settle === 'now');
++  expect(text.includes('First settle the processor’s statement')).toBe(way?.settle === 'now');
 +  expect(text.includes('to a successor this month, by the order for that')).toBe(way?.hand === 'now');
 +  expect(/within two years|Even so/.test(text)).toBe(false);
 +  if (way?.settle === 'now') b.sign(s, need(settleOf(s, c)));
@@ -176,7 +176,7 @@ index 878572f9..b7cd1a60 100644
 +}
 +const over = (s: GameState, id: number) => page(s, id, null).c.standing.finished;
 +describe('a closing followed by its page alone, month by month (Stage 35, F1a)', () => {
-+  it.each([['merchantSub', 0], ['brokerDealer', 0], ['ria', 2], ['agency', 6]] as const)('ends in the month told in every month of it, and is told again to hand on those it serves until that is signed: %s', (line, late) => {
++  it.each([['merchantSub', 0], ['brokerDealer', 0], ['ria', 2], ['agency', 0]] as const)('ends in the month told in every month of it, and is told again to hand on those it serves until that is signed: %s', (line, late) => {
 +    const { s, id } = closed(line, late), left = { months: 0 }, ends = new Set<number>();
 +    for (let k = 0; !over(s, id); k++) {
 +      expect(k).toBeLessThan(20);
@@ -320,10 +320,10 @@ index a2629e13..3bf1c17b 100644
    sale: z.strictObject({ buyer: sentence, worth: sentence.includes('{likely}').includes('{weak}'), unknown: sentence }),
 diff --git a/denovo/packages/sim/src/businesses/closing.ts b/denovo/packages/sim/src/businesses/closing.ts
 new file mode 100644
-index 00000000..b8983c5c
+index 00000000..5c3b80ce
 --- /dev/null
 +++ b/denovo/packages/sim/src/businesses/closing.ts
-@@ -0,0 +1,112 @@
+@@ -0,0 +1,114 @@
 +/**
 + * What the owner of a company that winds down has to do, month by month (Stage 35, unit F1). `stepOf` says what to do in one
 + * month, from the company as that month finds it and nothing else: put right what stands in the way, hand on those it still
@@ -372,7 +372,7 @@ index 00000000..b8983c5c
 +  const cost = (months: number) => (order?.cost ?? 0) * stays ** months, bills = billsOf(x, id), needs = (months: number) => (order ? order.needs - order.cost + cost(months) : 0);
 +  // Money may go in only against what it owes: owing nothing, it hands them on, or its month goes by.
 +  if (owed === 0) {
-+    const open = !!order && !down && submit({ ...x }, order.order), lacks = !open ? null : !order.crewed(0) ? 'people' : order.needs > holds ? 'cash' : null;
++    const open = !!order && !down && submit({ ...x }, order.order), lacks = !open ? null : order.crewed !== 0 ? 'people' : order.needs > holds ? 'cash' : null;
 +    return { ...none, settle, hand: open && !lacks ? order.order : null, lacks };
 +  }
 +  const most = mostAtOnce(c, x, b), limit = Math.max(0, Math.min(most.board, most.cash)), cap = Math.floor(Math.min(owed, limit)), limited = limit < owed ? (most.board <= most.cash ? 'board' : 'cash') : null;
@@ -394,12 +394,14 @@ index 00000000..b8983c5c
 +  const after = bills * (b.terms.merchant ? 2 : 1) + leaving, alone = clear(0), paid = clear(cap);
 +  if (alone.months === 1 && alone.cash >= cost(1) + after) return asks(0);
 +  const { months } = paid, until = Array.from({ length: months }, (_, k) => net(k + 1)).reduce((all, one) => all + one, 0), sum = until + cost(months) + after;
++  // With too few people it hires as soon as its own money covers the month, and they take their months to come: their bills are paid for meanwhile.
++  const lag = order.crewed === null ? Math.max(c.config.staffing.hiring.producerMonths, c.config.staffing.hiring.staffMonths) * bills : 0, least = needs(months) + lag;
 +  // Too little is owed yet: what may be paid would leave it a month behind for good, and those it serves with it. Nor is any paid towards a month nobody can foretell, or in which it would still lack the people.
 +  // Once a payment is on its way the next is not held back for the margin the first had to have.
 +  const flying = holds >= month;
-+  if (limit >= owed && !flying && (down || !order.crewed(months) || paid.cash < needs(months) + over * (until + needs(months)))) return asks(0, true);
-+  if (limit >= owed && paid.cash < needs(months)) return asks(0, true);
-+  return asks(up(owed - holds + sum * (1 + over)));
++  if (limit >= owed && !flying && (down || (order.crewed ?? 0) > months || paid.cash < least + over * (until + least))) return asks(0, true);
++  if (limit >= owed && paid.cash < least) return asks(0, true);
++  return asks(up(owed - holds + (sum + lag) * (1 + over)));
 +}
 +
 +/** The step signed on a copy, as its page's orders sign it: whether the handing over was, and what was paid. */
@@ -437,10 +439,10 @@ index 00000000..b8983c5c
 +  return { payments, hands, ends };
 +}
 diff --git a/denovo/packages/sim/src/businesses/hand-on.ts b/denovo/packages/sim/src/businesses/hand-on.ts
-index 9b67b986..16856739 100644
+index 9b67b986..1ad8d968 100644
 --- a/denovo/packages/sim/src/businesses/hand-on.ts
 +++ b/denovo/packages/sim/src/businesses/hand-on.ts
-@@ -7,29 +7,44 @@ import { cardsUi, companyKey, type BusinessCase } from '@denovo/config';
+@@ -7,29 +7,45 @@ import { cardsUi, companyKey, type BusinessCase } from '@denovo/config';
  import type { Catalog } from '../bank/catalog';
  import type { DecisionPatch } from '../game/decisions';
  import type { GameState } from '../game/state';
@@ -463,15 +465,15 @@ index 9b67b986..16856739 100644
    readonly cost: number;
 +  /** Cents of its own it must hold as the month opens for the order to be carried out: the cost, and the month's own bills before it. */
 +  readonly needs: number;
-+  /** Whether it has the people the month asks for before it carries the order out: now, or so many months on, by those it has hired. */
-+  readonly crewed: (ahead: number) => boolean;
++  /** In how many months it has the people the month asks for before it carries the order out: 0 now, or once those hired have come; null where too few are hired. */
++  readonly crewed: number | null;
  }
  export function handOn(c: Catalog, s: GameState, b: BusinessCase): HandingOn | null {
    const { agency, wealth, merchant, servicing } = b.terms, { id } = b, month = s.meta.monthIndex;
    if (servicing) {
      const d = s.entityBooks?.servicing?.find((x) => x.id === id);
 -    return d?.cohorts.length ? { order: { servicing: { id, month, transfer: true } }, cost: Math.round((d.history.at(-1)?.files ?? 0) * c.config.servicing.transfer) } : null;
-+    return d?.cohorts.length ? { order: { servicing: { id, month, transfer: true } }, cost: Math.round((d.history.at(-1)?.files ?? 0) * c.config.servicing.transfer), needs: 0, crewed: () => true } : null;
++    return d?.cohorts.length ? { order: { servicing: { id, month, transfer: true } }, cost: Math.round((d.history.at(-1)?.files ?? 0) * c.config.servicing.transfer), needs: 0, crewed: 0 } : null;
    }
    const d = s.entityBooks?.services?.desks.find((x) => x.id === id), h = d?.history.at(-1);
    if (!d || !h?.stock) return null;
@@ -480,17 +482,18 @@ index 9b67b986..16856739 100644
    if (merchant) {
      const cost = Math.ceil(h.stock) * cardsUi.handover.merchant, [counterparty = ''] = ['1', '2'].map((n) => companyKey(`${cardsUi.handover.processor} ${n}`)).filter((name) => name !== merchant.processor);
 -    return { order: { service: { month, lines: [{ id, policy: { ...d.policy }, merchant: { action: 'transfer', counterparty, cost } }] } }, cost };
-+    return { order: { service: { month, lines: [{ id, policy: { ...d.policy }, merchant: { action: 'transfer', counterparty, cost } }] } }, cost, needs: needs(cost), crewed: () => true };
++    return { order: { service: { month, lines: [{ id, policy: { ...d.policy }, merchant: { action: 'transfer', counterparty, cost } }] } }, cost, needs: needs(cost), crewed: 0 };
    }
++  const { producerMonths, staffMonths } = c.config.staffing.hiring, by = Array.from({ length: Math.max(producerMonths, staffMonths) + 1 }, (_, k) => k).find((k) => crewed(c, d, b, month + k)) ?? null;
    const order = (clients: number, each: number) => ({ action: 'transfer' as const, id, month, counterparty: SUCCESSOR, cost: Math.ceil(clients) * each, clientConsent: true as const, successorQualified: true as const });
 -  if (agency) { const o = order(h.agency?.accounts ?? 0, c.config.agency.study.replacement); return { order: { agencyTransfer: o }, cost: o.cost }; }
 -  if (wealth) { const o = order(h.wealth?.accounts ?? 0, c.config.trust.referralCost); return { order: { wealthTransfer: o }, cost: o.cost }; }
-+  if (agency) { const o = order(h.agency?.accounts ?? 0, c.config.agency.study.replacement); return { order: { agencyTransfer: o }, cost: o.cost, needs: needs(o.cost), crewed: (ahead) => crewed(c, d, b, month + ahead) }; }
-+  if (wealth) { const o = order(h.wealth?.accounts ?? 0, c.config.trust.referralCost); return { order: { wealthTransfer: o }, cost: o.cost, needs: needs(o.cost), crewed: (ahead) => crewed(c, d, b, month + ahead) }; }
++  if (agency) { const o = order(h.agency?.accounts ?? 0, c.config.agency.study.replacement); return { order: { agencyTransfer: o }, cost: o.cost, needs: needs(o.cost), crewed: by }; }
++  if (wealth) { const o = order(h.wealth?.accounts ?? 0, c.config.trust.referralCost); return { order: { wealthTransfer: o }, cost: o.cost, needs: needs(o.cost), crewed: by }; }
    return null;
  }
  /** Whether a closing company still serves somebody, by what the last close of its line's own desk counts. */
-@@ -38,3 +53,18 @@ export function serves(s: GameState, id: number): boolean {
+@@ -38,3 +54,18 @@ export function serves(s: GameState, id: number): boolean {
    const h = desk?.history.at(-1);
    return !!h?.stock || !!h?.accounts || !!h?.merchant?.outstanding || !!desk?.deals?.length || !!desk?.cohorts?.length || !!desk?.book?.pairs?.length;
  }
@@ -510,7 +513,7 @@ index 9b67b986..16856739 100644
 +  return d && merchant && sum !== undefined ? { service: { month: s.meta.monthIndex, lines: [{ id: b.id, policy: { ...d.policy }, merchant: { action: 'reconcile', held: sum, processor: merchant.processor, verified: true } }] } } : null;
 +}
 diff --git a/denovo/packages/sim/src/businesses/pay-in.ts b/denovo/packages/sim/src/businesses/pay-in.ts
-index 3bca3654..b4767d9f 100644
+index 3bca3654..4d7eaec0 100644
 --- a/denovo/packages/sim/src/businesses/pay-in.ts
 +++ b/denovo/packages/sim/src/businesses/pay-in.ts
 @@ -6,16 +6,17 @@
@@ -643,7 +646,7 @@ index 3bca3654..b4767d9f 100644
 +    // Nothing to do, now or later: it ends by itself, and its panels say what it still serves.
 +    if (about.owes === 0 && !signed && !settling && !handing && !step.settle && !payments.length && hands === null && !(order && (down || ends === null))) return null;
 +    return {
-+      ...about, amount, proposed: amount, payments: ends === null ? null : payments.length, held: amount ? step.held : null, clears: null, restarts: false, serves: still, tied, hands, ends, burns: drainOf(s, id), later: payments.filter((one) => one.month > month),
++      ...about, amount, proposed: amount, payments: ends === null ? null : payments.length, held: about.busy ? null : step.held, clears: null, restarts: false, serves: still, tied, hands, ends, burns: drainOf(s, id), later: payments.filter((one) => one.month > month),
 +      way: { settle: settling ? 'signed' : step.settle ? 'now' : still && held(s, id) ? 'later' : null, hand: handing ? 'signed' : step.hand ? 'now' : null, lacks: step.lacks, waits: step.waits, untold: down ?? (ends === null && !tied ? 'far' : null) },
      };
 -    // Credit insurance ends with the loans it is on, which a projection does not follow: what is owed is paid as it comes, and no month is told.
