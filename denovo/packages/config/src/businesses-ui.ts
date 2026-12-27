@@ -5,6 +5,7 @@ import { parseConfig, versioned } from './parse';
 
 const sentence = z.string().min(1);
 const named = z.strictObject({ name: sentence, says: sentence });
+const left = named.extend({ gone: sentence, waits: sentence });
 /** Each word the engine gives as a reason, once, with what the player reads in its place. */
 const translation = z.strictObject({ code: sentence, says: sentence });
 /** The same of what stops a launch: the way to mend it, and the page of the game where that is done, if there is one. */
@@ -34,8 +35,13 @@ export const businessesUiSchema = versioned(1, {
   purchase: z.strictObject({ has: sentence, building: named, expired: named, next: sentence, funded: sentence, staffed: sentence, working: sentence, room: sentence, waits: sentence, leads: sentence }),
   /** A business that has wound down to nothing. */
   finished: named,
-  /** A stopped service of a business the bank has closed. */
-  left: named,
+  /** A stopped service of a business the bank has closed or handed over, and a proposal of one: where it stands, what its questions are answered with, and the one thing to do. */
+  left,
+  never: left,
+  /** One that was stopped before its owner paid for setting it up. */
+  unstarted: named,
+  /** A closed service whose clients stay with the business it is part of. */
+  outlasts: sentence,
   /** An insurer its state has taken over, whatever stage it was in. */
   seized: named,
   /** One that may work and whose owner has not paid for setting it up. */
@@ -44,6 +50,10 @@ export const businessesUiSchema = versioned(1, {
   next: z.record(z.enum(['filing', 'opening', 'license', 'agreement']), sentence),
   /** The same of a date that has gone by. */
   past: z.record(z.enum(['license', 'agreement']), sentence),
+  /** The same of one that falls in the month to be played. */
+  ending: z.record(z.enum(['license', 'agreement']), sentence),
+  /** What a proposed service waits for while the business it would be part of is not at work yet. */
+  awaits: z.strictObject({ opening: sentence.includes('{line}'), renewal: sentence.includes('{line}') }),
   pending: z.record(pending.unwrap(), sentence),
   /**
    * An order signed for the month about to be played: what it says, by its key and what it does; for a line's own order, each
@@ -57,17 +67,19 @@ export const businessesUiSchema = versioned(1, {
     goes: z.record(z.string().regex(/^[A-Za-z]+(\.[a-z]+)?$/), sentence),
     rest: sentence,
   }),
-  bars: z.array(mendable).min(1).refine(once, TWICE),
+  /** `ends`: a bar of an agreement or a license that has run out; an open business meets it in the very month that one ends. */
+  bars: z.array(mendable.extend({ ends: z.enum(['license', 'agreement']).optional() })).min(1).refine(once, TWICE),
   /** For a line that waits for another, whose name takes the place of `{line}`. */
   needsLine: sentence.includes('{line}'),
   /** A line's name in the middle of that sentence, where the name alone does not read. */
   inSentence: z.record(line, sentence),
-  /** For one that waits for a line the bank closed for good. */
   /** The way to mend that. */
   mendsLine: sentence,
-  /** Of a service whose line was closed: that it never starts again, and what to do. */
+  /** Of a service whose line was closed or handed over: that it never starts again, or never opens, and what to do. */
   closedLine: sentence.includes('{line}'),
+  neverLine: sentence.includes('{line}'),
   mendsClosed: sentence,
+  mendsNever: sentence,
   unknownBar: sentence,
   /**
    * Why a business took nothing new in the month last closed, and which of its answers that is about: the people it lacks,

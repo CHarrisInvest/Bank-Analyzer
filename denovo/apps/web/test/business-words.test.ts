@@ -4,7 +4,7 @@ import { authority, businessesUi, DECISION_AREAS } from '@denovo/config';
 import type { Alert, ChangeEntry, ValidationResult } from '@denovo/sim';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
-import { businessChange, eventText, isBusinessChange, plain, refusalReason } from '../src/business-words';
+import { businessChange, eventText, isBusinessChange, plain, refusalReason, stopOf, why } from '../src/business-words';
 import { alertText, changeLine, refusalText } from '../src/labels';
 import { CHANGES, SAMPLES } from './business-sentences';
 import { DESK_LINES, DESK_NEWS } from './desk-lines';
@@ -228,4 +228,10 @@ describe('why an order was refused', () => {
     expect([...reasons].filter((reason) => !known.has(reason) && !known.has(reason.replace(/: $/, '')))).toEqual([]);
     for (const { says } of businessesUi.refusals) readable(says);
   });
+});
+
+it('says of money that waits for the board what the board said, in plain words (item 147)', () => {
+  const told = 'The board’s confidence in you is too low: it agrees to no sum, however small.', waits = 'The board does not consent: Board confidence allows no payment.';
+  expect([why(waits), stopOf(waits).says, refusalReason([{ control: 'entityOrders', code: 'notAllowed', reason: waits }])]).toEqual([told, told, told]);
+  expect(why('The board does not consent: Risk exceeds mandate.')).toBe(businessesUi.refusals.find((one) => one.code === 'Risk exceeds mandate')?.says);
 });

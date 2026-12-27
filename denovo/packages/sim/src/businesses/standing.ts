@@ -143,7 +143,10 @@ function runsOut(state: GameState, c: BusinessCase): NextDate | null {
   if (terms.insurer || terms.titleCompany) return { what: 'license', month: licenseExpiry(c, state.meta.monthIndex), review: null };
   const agreement = (month: number | undefined): NextDate | null => (month === undefined ? null : { what: 'agreement', month, review: null });
   if (AGREEMENTS.some((key) => terms[key])) return agreement(agreedUntil(state, c));
-  if (terms.merchant) return agreement(state.entityBooks?.services?.desks.find((desk) => desk.id === c.id)?.history.at(-1)?.merchant?.carry.expires ?? terms.merchant.expires);
+  if (terms.merchant) {
+    const desk = state.entityBooks?.services?.desks.find((one) => one.id === c.id);
+    return agreement((desk?.merchant?.action === 'renew' ? desk.merchant.expires : undefined) ?? desk?.history.at(-1)?.merchant?.carry.expires ?? terms.merchant.expires);
+  }
   return agreement((terms.ndfi ?? terms.abl ?? terms.warehouse ?? terms.correspondent ?? terms.lease?.vendor)?.expires ?? endsIn(c));
 }
 

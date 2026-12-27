@@ -104,7 +104,7 @@ export function payTexts(pay: PayIn, stopped: boolean): string[] {
 export function standStop(stand: Stand, business: Pick<Business, 'entity' | 'standing'> & Partial<Pick<Business, 'id' | 'terms'>>, pay: PayIn | null = null): Stop {
   const kind = kindOf(stand, Boolean(business.entity));
   if (kind === null) return stopOf(stand.why);
-  const { says, mend, to } = words[kind] as { readonly says: string; readonly mend: string; readonly to?: string };
+  const { says: known, mend, to } = words[kind] as { readonly says: string; readonly mend: string; readonly to?: string }, says = stand.due ? known.replace('has run out', 'ends this month') : known;
   const { companies, until, owed, agreement } = stand;
   const fill = (text: string) =>
     text

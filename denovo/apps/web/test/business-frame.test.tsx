@@ -66,7 +66,8 @@ describe.each(NAMES)('the first panels in the game %s', (name) => {
       if (c.standing.finished) continue;
       const text = said(view, c);
       expect(answer(view, c, 'Working'), c.terms.line).toMatchObject({ answer: 'No', why: 'It is winding down.' });
-      expect(answer(view, c, 'Allowed').why, c.terms.line).toBe(businessesUi.stages.runoff.says);
+      // A service's clients stay with the business it is part of, and it is over with that one.
+      expect(answer(view, c, 'Allowed').why, c.terms.line).toBe(c.standing.host === null ? businessesUi.stages.runoff.says : businessesUi.outlasts);
       expect(text, c.terms.line).not.toMatch(/restart|start it again|be started again|capital in/i);
     }
   });

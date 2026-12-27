@@ -101,7 +101,7 @@ function Offer({ business, onSigned }: FormProps) {
   );
 }
 
-function Handover({ business, open, onSigned }: FormProps) {
+function Handover({ business, open, onSigned, services }: FormProps & { /** Whether other lines work through it. */ readonly services: boolean }) {
   const month = useGame((s) => s.shell?.month);
   const [changes, setChanges] = useState<Changes>({});
   const [told, setTold] = useState<LaunchField | null>(null);
@@ -113,6 +113,7 @@ function Handover({ business, open, onSigned }: FormProps) {
   const facts = handoverFacts(terms), given = facts.filter((fact) => fact.given), stated = facts.filter((fact) => !fact.given);
   return (
     <>
+      {services ? <p>{words.closing.handsOver}</p> : null}
       <TermFields terms={terms} fields={handoverFields(terms, proposed)} changes={changes} problems={problems} now={month.period} set={(path, value) => setChanges((all) => ({ ...all, [path]: value }))} explain={setTold} />
       {told ? <p className={table.muted}>{`${told.label}. ${told.what} ${told.risks ?? ''}`.trim()}</p> : null}
       {given.length > 0 ? (
@@ -225,7 +226,7 @@ export function BusinessOrders({ view, business, pay }: { readonly view: Busines
   const body: Partial<Record<BusinessAct, ReactNode>> = {};
   for (const action of offered) {
     const props = { business, open, onSigned: onSigned(words.acts[action].name) };
-    body[action] = action === 'offer' ? <Offer {...props} /> : action === 'convert' ? <Handover {...props} /> : (
+    body[action] = action === 'offer' ? <Offer {...props} /> : action === 'convert' ? <Handover {...props} services={view.profiles.some((profile) => profile.addonOf === business.terms.line)} /> : (
       <>
         {action === 'runoff' ? <Closing view={view} business={business} /> : null}
         {action === 'restart' && isSpent(business) ? <p className={table.outside}>{`${businessesUi.holds.dealer.says} ${businessesUi.holds.dealer.mend}`}</p> : null}

@@ -28,6 +28,8 @@ export interface Stand {
   readonly why: string;
   /** The first month of the game it no longer stands, where it ends by itself or has an answer due; null where the player mends it. */
   readonly until: number | null;
+  /** Set on an agreement or a license that ends in the month to be played, and has not run out before it. */
+  readonly due?: true;
   /** The companies that are down. */
   readonly companies: readonly string[];
   /** For an agreement that has run out: the row of Partnerships where it is renewed; null where it cannot be. */
@@ -81,10 +83,10 @@ function standsOf(c: Catalog, regional: RegionalModel | null, s: GameState, b: B
   const agreement = agreementOf(b);
   const ends = t.merchant ? (statement?.expires ?? t.merchant.expires) : AGREEMENTS.some((key) => t[key]) && !t.insurer && !t.titleCompany ? desk?.expires : (t.ndfi ?? t.abl ?? t.warehouse ?? t.correspondent)?.expires ?? endsIn(b, month - 1);
   const signed = t.merchant ? service?.merchant?.action === 'renew' : !!desk?.pending?.renew || extendedNow(b, month) !== null;
-  if (findings.has('expired') || (ends !== undefined && ends <= month && !(t.community && signed))) add('expired', FINDINGS.expired, { agreement, signed });
+  if (findings.has('expired') || (ends !== undefined && ends <= month && !(t.community && signed))) add('expired', FINDINGS.expired, { agreement, signed, ...(ends === month ? { due: true } : {}) });
   if (t.agency || t.insurer || t.titleCompany) {
     const filed = b.relicensing?.at(-1);
-    if (licenseExpiry(b, month) <= month) add(filed?.granted === null ? 'licenseFiled' : 'license', 'Its license has run out.', { until: filed?.granted === null ? filed.due : null });
+    if (licenseExpiry(b, month) <= month) add(filed?.granted === null ? 'licenseFiled' : 'license', 'Its license has run out.', { until: filed?.granted === null ? filed.due : null, ...(licenseExpiry(b, month) === month ? { due: true } : {}) });
   }
   // What it relies on, and what happened to it.
   const down = downFor(s, id), suppliers = (s.shocks?.suppliers ?? []).filter((row) => down.includes(row.name) && month < row.until), offices = (s.shocks?.headOffice ?? []).filter((row) => row.month < month && month < row.until);

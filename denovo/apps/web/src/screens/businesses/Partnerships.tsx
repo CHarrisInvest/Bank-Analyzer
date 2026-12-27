@@ -14,7 +14,7 @@ import table from '../decision-table.module.css';
 import styles from './Businesses.module.css';
 import { SignOrder, TopicWords } from './Orders';
 import {
-  answeredText, businessesOf, companiesOf, earnedShort, earnedText, endText, failureText, feeText, forText, kindOf, nameOf, noticeText, nowText, offerText, partnershipsPath, percentText, programsPath, reliedText, renewalText, runsText, shareText,
+  answeredText, businessesOf, closes, companiesOf, earnedShort, earnedText, endText, failureText, feeText, forText, kindOf, nameOf, noticeText, nowText, offerText, partnershipsPath, percentText, programsPath, reliedText, renewalText, runsText, shareText,
   standsShort, standsText, subjectOf, untilShort, type Named,
 } from './partnership-words';
 import { useSaid } from './use-said';
@@ -148,7 +148,7 @@ export function AgreementDetail({ row, now, onBack }: { readonly row: AgreementR
         </div>
         {renewal.signed !== null ? (
           done === null ? <p role="status">{`Its renewal is signed for ${monthName(now)}. ${runsText(now, renewal.signed)}`}</p> : null
-        ) : renewal.how === 'order' || renewal.how === 'atEnd' ? (
+        ) : (renewal.how === 'order' && !closes(row)) || renewal.how === 'atEnd' ? (
           <section className={styles.block} aria-label="Renew it">
             <h4 className={styles.caption}>Renew it</h4>
             {renewal.why !== null ? (

@@ -14,14 +14,15 @@ import { Stops } from './LineDetail';
 import { SignOrder, TopicWords } from './Orders';
 import styles from './Businesses.module.css';
 import { useSaid } from './use-said';
-import { dollars, type Business } from './words';
+import { awaited, dollars, leftAs, type Business } from './words';
 
 /** The board's approval ran out on the way: the same terms are put to it again. */
 export function Renewal({ business, now }: { readonly business: Business; readonly now: MonthRef }) {
   const { done, line, say } = useSaid(now, business.pending === 'renew');
   // In the month it could open an approval that ends with it is renewed before it is found to have run out.
   const ended = business.status === 'expired' || (business.status === 'building' && business.earliest === now.period && business.consent + bankConfig.governance.expires <= now.period);
-  const open = ended && !business.pending;
+  // The approval of a service is renewed only while the business it is to be part of is at work.
+  const open = ended && !business.pending && !leftAs(business) && awaited(business) === null;
   if (!open && done === null) return null;
   return (
     <Panel title="Renew its approval">

@@ -1048,7 +1048,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
       const { why, first } = withdraw(catalog, state, order, {
         sign: (copy, patch) => this.submitDecisions(copy, patch).ok,
         // What is asked of the month's orders as they stand together, whichever is signed last, and of a patch that changes nothing.
-        holds: (draft) => !undoes(catalog, draft) && !undone(catalog, draft) && !renewedInVain(catalog, draft) && !servicesConflict({ catalog, markets }, draft) && this.submitDecisions({ ...draft }, {}).ok && unsettled(draft) === null,
+        holds: (draft) => !undoes(catalog, draft) && !undone(catalog, draft) && !servicesConflict({ catalog, markets }, draft) && this.submitDecisions({ ...draft }, {}).ok && unsettled(draft) === null,
         opens: (draft) => gameProblem(catalog, draft, identity(), regional, industry, markets, shocks) === null,
       });
       return why === null ? { ok: true, issues: [] } : { ...refused('withdraw', why), ...(first ? { first } : {}) };

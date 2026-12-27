@@ -82,7 +82,7 @@ export function treasuryDetail(c: Catalog, s: GameState, b: BusinessCase): Treas
       const there = own && d.modules?.some((m) => m.id === own.id);
       const waits = !blockedModule(name, scanner, domestic, cards) ? null : name === 'remoteCapture' ? 'remoteDeposit' as const : name === 'internationalWire' ? 'domesticWire' as const : 'businessCards' as const;
       return {
-        name, business: own?.id ?? null, stands: !own || (own.status === 'runoff' && !use) ? 'none' : !there ? 'coming' : own.status === 'effective' ? 'working' : own.status === 'runoff' ? 'closing' : 'stopped',
+        name, business: own?.id ?? null, stands: !own || (own.status === 'runoff' && !use) ? 'none' : !there ? (over ? 'none' : 'coming') : own.status === 'effective' ? 'working' : own.status === 'runoff' ? 'closing' : 'stopped',
         price: tariff.price * charged, cost: tariff.cost, items: tariff.units, hard: tariff.hard, waits, last: use ? { items: use.units, charged: use.charge, cost: use.cost } : null,
       };
     }),

@@ -8,7 +8,7 @@
 import { titleCompanyLines, type BusinessCase, type BusinessTerms } from '@denovo/config';
 import type { Catalog } from '../bank/catalog';
 import type { GameState } from '../game/state';
-import { discharged } from './companies';
+import { discharged, partOf } from './companies';
 import { profile } from './powers';
 
 /** A review that turned a proposal down: whose it was and the month of the game it answered in. */
@@ -49,6 +49,7 @@ const WHY = {
   atWork: 'The bank already has this business.',
   proposed: 'The bank has proposed this business already. Go on with that proposal, or withdraw it first.',
   purchase: 'The bank has proposed to buy this business, and no purchase is completed in this game. Withdraw that proposal first.',
+  left: 'The bank has proposed this business already, and that proposal cannot open any more. Withdraw it first.',
   closing: 'The business the bank had in this line is still winding down. It may be proposed again once nothing is left of it.',
   services: 'The business the bank had in this line is over, but a service of it is not. Close or withdraw every service of it first.',
 } as const;
@@ -69,10 +70,10 @@ const GROUP = {
   },
 } as const;
 const ORDER = ['atWork', 'proposed', 'closing', 'refused'] as const;
-/** The services proposed under a business that are neither closed nor refused or withdrawn, by the lines that are part of its own: each was proposed while it was at work, and before any later one of its line. */
+const OVER: readonly BusinessCase['status'][] = ['cancelled', 'refused', 'runoff'];
+/** The services of a business that are neither closed nor refused or withdrawn: those its desk has, and those on their way that would join it. */
 export function servicesOpen(c: Catalog, s: GameState, b: BusinessCase): BusinessCase[] {
-  const lines = c.config.authority.profiles.filter((p) => p.addonOf === b.terms.line).map((p) => p.id), next = s.businesses.cases.find((x) => x.id > b.id && x.terms.line === b.terms.line && x.effective !== null)?.id ?? Infinity;
-  return s.businesses.cases.filter((x) => lines.includes(x.terms.line) && x.id > b.id && x.id < next && !['cancelled', 'refused', 'runoff'].includes(x.status));
+  return s.businesses.cases.filter((x) => !OVER.includes(x.status) && above(c, s, x)?.id === b.id);
 }
 const PROPOSED: readonly BusinessCase['status'][] = ['queued', 'review', 'building', 'expired', 'marketplace'];
 
@@ -88,7 +89,7 @@ export function heldBy(c: Catalog, s: GameState, terms: BusinessTerms, own?: Bus
       if (status === 'refused') {
         const refusal = refusalOf(c, s, b);
         if (refusal && month < refusal.again) add(b, 'refused', `It was refused in month ${String(Math.max(...refusal.reviews.map((r) => r.month)))}. It may be proposed again from month ${String(refusal.again)}.`, refusal);
-      } else if (status !== 'runoff') add(b, stage(b), WHY[stage(b) === 'proposed' && t.route.mode === 'buy' ? 'purchase' : stage(b)]);
+      } else if (status !== 'runoff') add(b, stage(b), WHY[stage(b) !== 'proposed' ? 'atWork' : t.route.mode === 'buy' ? 'purchase' : closedAbove(c, s, b) !== null ? 'left' : 'proposed']);
       else if (!discharged(s, b, month)) add(b, 'closing', WHY.closing);
       else {
         const [open] = servicesOpen(c, s, b);
@@ -107,25 +108,37 @@ export function heldBy(c: Catalog, s: GameState, terms: BusinessTerms, own?: Bus
   return ORDER.flatMap((what) => held.filter((one) => one.what === what))[0] ?? null;
 }
 
-/** The business a service was opened under: the one of the line it is part of that was at work as it was proposed, and never one that came after. */
-function openedUnder(c: Catalog, s: GameState, b: BusinessCase): BusinessCase | undefined {
-  const { addonOf } = profile(c, b.terms.line);
-  return addonOf ? s.businesses.cases.findLast((x) => x.terms.line === addonOf && x.effective !== null && x.id < b.id) : undefined;
+/**
+ * The business right above a service: the desk that has it, or for a service of a service the one beside it there. One that is not set up
+ * belongs to the business it would join as things stand, the last of the line, and so goes on to the next desk where its own is handed
+ * over; one that never will be stays with the one it was proposed under. Nothing else says whose a service is.
+ */
+function above(c: Catalog, s: GameState, b: BusinessCase): BusinessCase | undefined {
+  const { addonOf } = profile(c, b.terms.line), { cases } = s.businesses;
+  if (!addonOf) return undefined;
+  const desk = partOf(s.entityBooks, b.id);
+  if (desk) {
+    const id = desk.fiduciary?.find((m) => m.name === addonOf)?.id ?? desk.id;
+    return cases.find((x) => x.id === id);
+  }
+  return cases.findLast((x) => x.terms.line === addonOf && (OVER.includes(b.status) ? x.effective !== null && x.id < b.id : x.status !== 'cancelled' && x.status !== 'refused'));
 }
 /** The business whose desk an add-on is part of: an add-on of an add-on works on the first one's. */
 export function hostOf(c: Catalog, s: GameState, b: BusinessCase): BusinessCase | undefined {
-  const host = openedUnder(c, s, b);
+  const host = above(c, s, b);
   return host && (hostOf(c, s, host) ?? host);
 }
-/** The line above a service that was closed, whichever of those above it that is: the service was that business's, and no later one takes it on. */
-function closedAbove(c: Catalog, s: GameState, b: BusinessCase): string | null {
-  const host = openedUnder(c, s, b);
+/** The line above a service that is closed, or was handed over with the service still at its desk, whichever of those above it that is: the service never starts again, nor opens. Null for any other. */
+export function closedAbove(c: Catalog, s: GameState, b: BusinessCase): string | null {
+  const host = above(c, s, b);
   return !host ? null : host.status === 'runoff' ? host.terms.line : closedAbove(c, s, host);
 }
-const NEEDS = 'Requires active ';
-export const ENDED = 'Worked through a closed ';
-/** A bar as a business the bank has already meets it: a service that waits for a line which was closed says so, since nothing starts that one again, and the next of the line is not its own. */
+export const NEEDS = 'Requires active ';
+export const ENDED = 'Worked through a closed ', NEVER = 'Was to work through a closed ';
+/** Why a service whose business is closed takes no order but the one that ends it: one the bank has is closed, a proposal withdrawn. */
+export const leftBar = ({ effective }: Pick<BusinessCase, 'effective'>, closed: string): string => (effective === null ? NEVER : ENDED) + closed;
+/** A bar as a business the bank has already meets it: a service that waits for a line which was closed says so, since the next of the line is not its own. */
 export function barMet(c: Catalog, s: GameState, b: BusinessCase, bar: string): string {
   const { addonOf } = profile(c, b.terms.line), closed = addonOf && bar === NEEDS + addonOf ? closedAbove(c, s, b) : null;
-  return closed === null ? bar : ENDED + closed;
+  return closed === null ? bar : leftBar(b, closed);
 }

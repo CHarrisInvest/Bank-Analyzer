@@ -27,7 +27,7 @@ test('a line that is over waits for a service of it, leads to that one, and is o
   await expect(region(page, 'Where it stands')).toContainText(businessesUi.left.says);
   await expect(region(page, 'Can it do business')).not.toContainText(/yet|has too few|customers it has/);
   await expect(region(page, 'What waits')).toContainText('It is to be wound down: nothing starts it again');
-  await expect(orders(page).getByRole('row', { name: /^Start it again/ })).toContainText(`It works through ${treasury}, which the bank has closed. It cannot be started again.`);
+  await expect(orders(page).getByRole('row', { name: /^Start it again/ })).toContainText(`It works through ${treasury}, which the bank has closed or handed over. It cannot be started again.`);
   await plain(page);
   await look(page, 'service-left');
   await orders(page).getByRole('button', { name: 'Close it', exact: true }).press('Enter');
@@ -39,6 +39,35 @@ test('a line that is over waits for a service of it, leads to that one, and is o
   await expect(line).not.toContainText('Closed to the bank');
   await expect(line.getByRole('link', { name: new RegExp(`^Start this business: ${treasury}`) }).first()).toBeVisible();
   await plain(page);
+});
+
+test('a desk is handed over: the form says what becomes of its services, and each page then names the one thing to do', async ({ page }) => {
+  const game = await openBusinesses(page, 'payments'), idOf = (line: string) => game.businesses.cases.find((one) => one.terms.line === line)?.id ?? 0, desk = await goToBusiness(page, game, 'treasury'), box = idOf('achOrigin'), sweep = idOf('sweep');
+  expect([desk, box, sweep].every((id) => id > 0)).toBe(true);
+  await orders(page).getByRole('button', { name: 'Hand it to an outside company', exact: true }).press('Enter');
+  await expect(orders(page)).toContainText('The services set up at this desk stop with it and never start again: each is to be closed. One that is not set up yet can go on with the outside company’s desk, once that is at work.');
+  await plain(page);
+  await look(page, 'handover-form');
+  await orders(page).getByRole('button', { name: /^Order the handover in / }).press('Enter');
+  await expect(orders(page)).toContainText('Hand it to an outside company.');
+  const month = page.getByRole('banner').getByText(/^[A-Z][a-z]+ 20\d\d$/).first(), was = (await month.textContent()) ?? '';
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await expect(month).not.toHaveText(was);
+  // One at work stays with the desk that was handed over: it is closed, and never offered a restart.
+  await go(page, `businesses/line/${String(box)}`);
+  await expect(region(page, 'Where it stands')).toContainText(businessesUi.left.says);
+  await expect(region(page, 'Where it stands').getByRole('link', { name: nameOf('treasury') })).toHaveAttribute('href', `#/play/businesses/line/${String(desk)}`);
+  await expect(region(page, 'What waits')).toContainText(businessesUi.left.waits);
+  await expect(orders(page).getByRole('button', { name: 'Close it', exact: true })).toBeVisible();
+  await expect(orders(page).getByRole('button', { name: 'Start it again', exact: true })).toHaveCount(0);
+  await plain(page);
+  await look(page, 'service-of-a-desk-handed-over');
+  // The one on its way waits for the outside company's desk, and is that one's.
+  await go(page, `businesses/line/${String(sweep)}`);
+  await expect(region(page, 'What waits')).toContainText(businessesUi.awaits.opening.replace('{line}', nameOf('treasury')));
+  await expect(region(page, 'Where it stands').getByRole('link', { name: nameOf('treasury') })).not.toHaveAttribute('href', `#/play/businesses/line/${String(desk)}`);
+  await plain(page);
+  await look(page, 'service-that-goes-on');
 });
 
 test('two card programs, one after the other, are told apart wherever both are listed, and each link leads to its own', async ({ page }) => {

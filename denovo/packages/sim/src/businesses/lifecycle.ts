@@ -15,7 +15,7 @@ import {nameTaken} from './insurer-policies';
 import {titleCompanyBars} from './title-company';
 import {FINDINGS,type Finding} from './findings';
 import {discharged} from './companies';
-import {barMet,heldBy} from './line-history';
+import {barMet,closedAbove,heldBy,leftBar,NEEDS} from './line-history';
 import {issuerBars} from './mortgage';
 import { businessCommandSchema, type BusinessCase, type BusinessCommand } from '@denovo/config';
 import type { Catalog } from '../bank/catalog';
@@ -202,6 +202,8 @@ export function submitBusiness(catalog: Catalog, regional: RegionalModel | null,
     if (state.entityBooks?.pending.some(o=>o.id===request.id)) return reject('An order for its money is signed this month. Give this one next month.');
     if (prior.pending) return reject(PENDING);
     if (!available(prior, request.action, month)) return reject(NOT_NOW[request.action]);
+    const gone=request.action==='restart'||request.action==='renew'?closedAbove(catalog,state,prior):null;
+    if(gone!==null)return reject(leftBar(prior,gone),'business.powers');
     if((request.action==='restart'||request.action==='renew')&&hostGoing(catalog,state,prior))return reject('The business it is part of is to be closed or handed over this month, and it would end with it. Withdraw that order first.');
     // What would stop it again at the lock stops the order here, on every line. A license and capital are asked for below, as at a launch.
     const {community,titleCompany,syndication,underwriter,insurer,swap,arranger}=prior.terms,signed=community??syndication??underwriter??swap??arranger;
@@ -266,10 +268,15 @@ function stopping(catalog: Catalog, regional: RegionalModel | null, state: GameS
   const host=hostOf(catalog,state,c);
   return partnerGone(state,c)||wouldStop(catalog,state,c)||stopBars(catalog,regional,state,c).length>0||!!host&&stopping(catalog,regional,state,host);
 }
+/** `powers` asks whether any business of the line above is at work; a service asks for its own, which the next desk of the line is not. */
+function hosted(catalog: Catalog,state: GameState,c: BusinessCase,bars: string[]) {
+  const needs=NEEDS+String(profile(catalog,c.terms.line).addonOf);
+  return bars.includes(needs)||closedAbove(catalog,state,c)===null?bars:[...bars,needs];
+}
 /** What bars a business as its month is locked. A restart or a renewal is asked the same as it is signed, so that none is taken that is bound to be blocked. */
 export function lockBars(catalog: Catalog, regional: RegionalModel | null, state: GameState, c: BusinessCase, action: BusinessCase['pending']) {
   const month = state.meta.monthIndex;
-  const bars = [...powers(catalog, regional, state, profile(catalog, c.terms.line), c.terms.route.mode),...agencyBars(state,c),...issuerBars(catalog,state,c),
+  const bars = [...hosted(catalog, state, c, powers(catalog, regional, state, profile(catalog, c.terms.line), c.terms.route.mode)),...agencyBars(state,c),...issuerBars(catalog,state,c),
     ...titleCompanyBars(state,c)];
   if(c.terms.merchant&&merchantBar(state,c,month))bars.push('Processor unavailable or statement unresolved');
   if(c.terms.ndfi&&month>=c.terms.ndfi.expires)bars.push('NDFI agreement expired');
@@ -442,10 +449,11 @@ export function merchantBar(s:GameState,b:BusinessCase,month:number){
 export function suspendedIn(state: GameState, c: BusinessCase, month: number) {
   return c.status === 'suspended' && state.businesses.events.some(e => e.id === c.id && e.month === month && e.message.startsWith(c.terms.line + ' #' + c.id + ' suspended. '));
 }
+const PROCESSOR = 'Processor suspended. Reconcile or renew and request restart.';
 /** What stops a business at work, by what stands now. */
 function stopBars(catalog: Catalog, regional: RegionalModel | null, state: GameState, c: BusinessCase, at: number = state.meta.monthIndex) {
-  const bars = powers(catalog, regional, state, profile(catalog, c.terms.line));
-  if(c.terms.merchant&&(interrupted(state, c.id, at)||merchantBar(state,c,state.meta.monthIndex)))bars.push('Processor suspended. Reconcile or renew and request restart.');
+  const bars = hosted(catalog, state, c, powers(catalog, regional, state, profile(catalog, c.terms.line)));
+  if(c.terms.merchant&&(interrupted(state, c.id, at)||merchantBar(state,c,state.meta.monthIndex)))bars.push(PROCESSOR);
   if(c.terms.ndfi&&c.terms.ndfi.expires<=state.meta.monthIndex)bars.push('NDFI agreement expired');
   if(c.terms.abl&&c.terms.abl.expires<=state.meta.monthIndex)bars.push('ABL agreement expired');
   if(c.terms.warehouse&&c.terms.warehouse.expires<=state.meta.monthIndex)bars.push('Warehouse agreement expired');
@@ -460,6 +468,11 @@ function stopBars(catalog: Catalog, regional: RegionalModel | null, state: GameS
 }
 /** What bars a business as it stands: what would stop it at work, or what would block it at its next lock. For the screens. */
 export function barsNow(catalog: Catalog, regional: RegionalModel | null, state: GameState, c: BusinessCase) {
+  // A processor suspends an open business for one cause alone where nothing is held or interrupted: the end of its agreement this month, renewed in time for the next or not.
+  if (c.status === 'effective' && c.terms.merchant && !interrupted(state, c.id)) {
+    const desk = state.entityBooks?.services?.desks.find((d) => d.id === c.id);
+    if (!desk?.history.at(-1)?.merchant?.carry.held) return stopBars(catalog, regional, state, c).map((bar) => (bar !== PROCESSOR ? bar : desk?.merchant?.action === 'renew' ? 'Processor renewed from next month' : 'processor expired'));
+  }
   return c.status === 'effective' || c.status === 'suspended' ? stopBars(catalog, regional, state, c) :
     ['queued', 'review', 'building', 'expired'].includes(c.status) ? lockBars(catalog, regional, state, c, null) : [];
 }

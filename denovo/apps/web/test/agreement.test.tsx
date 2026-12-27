@@ -33,6 +33,16 @@ describe('the way to make an agreement longer', () => {
     expect(linkOf(s, 'trust')).toBe('');
     expect(engine.partnerships(s).own).toEqual([]);
   });
+  it('is nowhere on the page of a program that winds down, whose agreement still has a row', () => {
+    const s = copy(), program = idOf(s, 'networking'), month = s.meta.monthIndex;
+    expect(engine.submitDecisions(s, { business: { action: 'runoff', id: program, month } }).ok).toBe(true);
+    engine.advanceMonth(s);
+    const row = need(engine.partnerships(s).agreements.find((one) => one.business === program)), now = nowOf(s), said = textOf(renderToStaticMarkup(<AgreementDetail row={row} now={now} onBack={() => undefined} />));
+    expect([row.stage, linkOf(s, 'networking')]).toEqual(['ending', '']);
+    // One sentence on the end of it, and nothing of an order nobody would take.
+    expect(said).toContain('When it ends The business is winding down, and its agreement is not made longer. If the company fails');
+    expect(said).not.toMatch(/longer on the same terms|Not now|Renew it|takes nothing new, and goes on|It ends in/);
+  });
   it('is told by the month it ends in, before, in and after it', () => {
     const now = nowOf(fiduciary), at = fiduciary.meta.monthIndex, month = (n: number) => monthNameAt(now, n);
     expect(ownText({ until: at + 7 }, now)).toBe(`Its agreement runs until ${month(at + 7)}. ${partnershipsUi.ends.stops}`);
@@ -48,7 +58,11 @@ describe('the way to make an agreement longer', () => {
 
 it('a renewal is told in the detail of its agreement and in the change list, by its month', () => {
   const s = copy(), id = idOf(s, 'networking'), month = s.meta.monthIndex, row = () => need(engine.partnerships(s).agreements.find((one) => one.business === id)), now = nowOf(s);
-  expect(textOf(renderToStaticMarkup(<AgreementDetail row={{ ...row(), renewal: { ...row().renewal, why: 'Not yet.' } }} now={now} onBack={() => undefined} />))).toContain('An order in any month makes it longer on the same terms, with the same company.');
+  // Told as possible while the game would take the order, and why not where it would not.
+  const told = (change: object) => textOf(renderToStaticMarkup(<AgreementDetail row={{ ...row(), ...change, renewal: { ...row().renewal, agreement: null, ...change } }} now={now} onBack={() => undefined} />)), longer = 'An order in any month makes it longer on the same terms, with the same company.';
+  expect(told({})).toContain(longer);
+  expect(told({ why: 'Not yet.' })).toContain('Not now. Not yet.');
+  expect(told({ why: 'Not yet.' })).not.toContain(longer);
   const order: DecisionPatch = { business: { action: 'extend', id, month, company: need(row().companies[0]), expires: month + 90, accepted: true } };
   expect(engine.submitDecisions(s, order).ok).toBe(true);
   expect(textOf(renderToStaticMarkup(<AgreementDetail row={row()} now={now} onBack={() => undefined} />))).toContain(`It would run until ${monthNameAt(now, month + 90)}, `);

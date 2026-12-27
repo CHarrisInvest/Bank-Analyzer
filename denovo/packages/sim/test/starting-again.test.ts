@@ -122,9 +122,165 @@ describe('what one life asks of another', () => {
     const s = engine.load(start), id = open(s, 'treasury'), { concern } = c.config.governance, { sentiment } = s.governance;
     const why = (level: number) => { s.governance = { ...s.governance, sentiment: level }; return engine.ordersOpen(s, id)?.acts.find((act) => act.action === 'convert')?.why ?? null; };
     expect([why(sentiment), why(concern), why(concern - 1)]).toEqual([null, 'Board confidence allows no payment', 'Board confidence allows no payment']);
+    // So the catalog says of a launch it finds too large.
+    expect([...new Set(need(engine.businessCatalog(s).lines.find((row) => row.id === 'merchant')).ways.flatMap((way) => way.bars))]).toEqual(['Board confidence allows no payment']);
     // The engine's own refusal stays as it was.
     const terms = need(engine.ordersOpen(s, id)?.handover);
     expect(engine.submitDecisions({ ...s }, { business: { action: 'convert', id, month: at(s), ...handoverOf(terms) } }).issues[0]?.reason).toBe('Risk exceeds mandate');
+  });
+});
+
+describe('the services of a desk that is handed over, or closed', () => {
+  const ENDED = 'Worked through a closed ', NEVER = 'Was to work through a closed ';
+  const hosts = (s: GameState) => engine.businesses(s).cases.map((x) => x.standing.host), standingOf = (s: GameState, id: number) => need(engine.businesses(s).cases.find((x) => x.id === id)).standing;
+  const why = (s: GameState, action: 'restart' | 'renew' | 'cancel' | 'runoff', id: number) => engine.submitDecisions({ ...s }, b.act(s, action, id)).issues[0]?.reason ?? null;
+  const modules = (s: GameState) => s.entityBooks?.services?.desks.map((d) => [d.id, (d.modules ?? d.fiduciary ?? []).map((m) => m.id)]);
+  const step = (s: GameState, line: string) => need(engine.addonTrees(s).steps.find((x) => x.id === line));
+  function propose(s: GameState, line: string): number {
+    const id = s.businesses.next;
+    b.sign(s, { business: { action: 'launch', id, month: at(s), terms: need(engine.launchProposal(s, line, wayOf(line))).terms } });
+    return id;
+  }
+  function handOver(s: GameState, id: number): number {
+    const next = s.businesses.next;
+    b.sign(s, { business: { action: 'convert', id, month: at(s), ...handoverOf(need(need(engine.ordersOpen(s, id)).handover)) } });
+    return next;
+  }
+  /** Approved, renewed where it has to be, and paid for. */
+  function setUp(s: GameState, id: number): number {
+    for (let k = 0; b.caseOf(s, id).status !== 'effective'; k++) {
+      if (k > 20) throw Error(`never approved: ${b.caseOf(s, id).status}`);
+      if (b.caseOf(s, id).status === 'expired') b.sign(s, b.act(s, 'renew', id));
+      b.play(s);
+    }
+    b.sign(s, b.batch(s, [id, 'commit', exposure(b.caseOf(s, id).terms.route)]));
+    b.play(s);
+    return id;
+  }
+  it.each([['treasury', 'lockbox', 'achOrigin'], ['trust', 'custody', 'estate']])('one at work stays with the desk that has it and never starts again, and one on its way goes on to the next: %s', (line, here, coming) => {
+    const s = engine.load(start), old = open(s, line), kept = open(s, here);
+    b.play(s, 2);
+    const way = propose(s, coming);
+    b.play(s);
+    expect(hosts(s)).toEqual([null, old, old]);
+    const next = handOver(s, old);
+    b.play(s);
+    expect(hosts(s)).toEqual([null, old, next, null]);
+    // The one it had: stopped for good, whatever comes after its desk.
+    const left = () => {
+      expect([why(s, 'restart', kept), why(s, 'runoff', kept)]).toEqual([ENDED + line, null]);
+      expect(standingOf(s, kept)).toMatchObject({ host: old, bars: [ENDED + line], restart: { open: false, stands: [{ what: 'other', why: ENDED + line }] } });
+      expect([standingOf(s, old).services, standingOf(s, next).services]).toEqual([[kept], []]);
+    };
+    left();
+    // The one on its way waits for the next desk, and is refused until that is at work for no other reason.
+    expect(standingOf(s, way).bars).toEqual(['Requires active ' + line]);
+    expect(step(s, coming)).toMatchObject({ state: 'coming', business: way });
+    while (b.caseOf(s, way).status !== 'expired') b.play(s);
+    if (b.caseOf(s, next).status !== 'effective') expect(why(s, 'renew', way)).toBe('Requires active ' + line);
+    setUp(s, next);
+    left();
+    expect(need(engine.breakEvens(s).find((x) => x.id === kept))).toMatchObject({ host: old, why: 'closing', at: null });
+    expect([why(s, 'renew', way), standingOf(s, way).bars]).toEqual([null, []]);
+    setUp(s, way);
+    expect(modules(s)).toEqual([[old, [kept]], [next, [way]]]);
+    expect([hosts(s), b.caseOf(s, way).status, step(s, coming).state]).toEqual([[null, old, next, null], 'effective', 'atWork']);
+    expect(standingOf(s, way)).toMatchObject({ host: next, bars: [] });
+    expect(need(engine.breakEvens(s).find((x) => x.id === way)).host).toBe(next);
+    const page = engine.familyView(s, next), own = engine.familyView(s, old), rows = (v: typeof page) => (v?.family === 'treasury' ? v.services.flatMap((row) => row.business ?? []) : v?.family === 'trust' ? v.services.map((row) => row.id) : null);
+    expect([rows(own), rows(page)]).toEqual([[kept], [way]]);
+    reloaded(s);
+    // The line of the one left opens once it is closed and over: a service of the trust department is so once the department is.
+    b.sign(s, b.act(s, 'runoff', kept));
+    b.play(s);
+    expect(discharged(s, b.caseOf(s, old), at(s))).toBe(true);
+    expect(engine.businessCatalog(s).lines.find((row) => row.id === here)?.held).toBeNull();
+    const again = open(s, here);
+    expect(modules(s)).toEqual([[old, [kept]], [next, [way, again]]]);
+    // The next desk closed as well: its own stop with it, and the line waits for them and for nothing of the first's.
+    closed(s, next);
+    expect([standingOf(s, old).services, standingOf(s, next).services]).toEqual([[], [way, again]]);
+    expect(why(s, 'restart', way)).toBe(ENDED + line);
+    for (const id of [way, again]) { b.sign(s, b.act(s, 'runoff', id)); b.play(s); }
+    expect(engine.businessCatalog(s).lines.find((row) => row.id === line)?.held).toBeNull();
+    // And a second handover, of a second desk.
+    const second = open(s, line), box = open(s, here);
+    b.play(s, 2);
+    const third = handOver(s, second);
+    b.play(s);
+    // Whatever is ordered of the next desk, that is not what stands in its way.
+    setUp(s, third);
+    b.sign(s, b.act(s, 'runoff', third));
+    expect([standingOf(s, box).host, why(s, 'restart', box), standingOf(s, third).services]).toEqual([second, ENDED + line, []]);
+    reloaded(s);
+  }, 90_000);
+
+  it('one approved and not paid for goes on to the next desk too, and is started there', () => {
+    const s = engine.load(start), old = open(s, 'treasury');
+    b.play(s, 2);
+    const way = propose(s, 'lockbox');
+    while (b.caseOf(s, way).status !== 'effective') b.play(s);
+    const next = handOver(s, old);
+    b.play(s);
+    expect([b.caseOf(s, way).status, why(s, 'restart', way), standingOf(s, way).host]).toEqual(['suspended', 'Requires active treasury', next]);
+    setUp(s, next);
+    b.sign(s, b.act(s, 'restart', way));
+    b.play(s);
+    setUp(s, way);
+    expect(modules(s)).toEqual([[old, []], [next, [way]]]);
+    reloaded(s);
+  });
+
+  it('a proposal never opens where the business above it was closed: it is withdrawn, and nothing else is open to it', () => {
+    const s = engine.load(start), desk = open(s, 'treasury');
+    b.play(s, 2);
+    const way = propose(s, 'lockbox');
+    b.play(s);
+    closed(s, desk);
+    const proposed = () => engine.businessCatalog(s).lines.find((row) => row.id === 'lockbox')?.held?.why;
+    for (let k = 0; b.caseOf(s, way).status !== 'expired'; k++) { if (k > 12) throw Error('never ran out'); b.play(s); }
+    expect([why(s, 'renew', way), why(s, 'cancel', way)]).toEqual([NEVER + 'treasury', null]);
+    expect(standingOf(s, way)).toMatchObject({ host: desk, bars: [NEVER + 'treasury'] });
+    expect(step(s, 'lockbox')).toMatchObject({ state: 'closed', business: way, missing: [NEVER + 'treasury'], ready: null });
+    expect(proposed()).toBe('The bank has proposed this business already, and that proposal cannot open any more. Withdraw it first.');
+    expect(standingOf(s, desk).services).toEqual([way]);
+    const page = engine.familyView(s, desk);
+    expect(page?.family === 'treasury' && page.services.every((row) => row.stands === 'none')).toBe(true);
+    b.sign(s, b.act(s, 'cancel', way));
+    b.play(s);
+    expect([proposed(), engine.businessCatalog(s).lines.find((row) => row.id === 'treasury')?.held]).toEqual([undefined, null]);
+  });
+
+  it('one that works through a service that was left behind is left with it, set up or not', () => {
+    const s = engine.load(start), old = open(s, 'trust'), custody = open(s, 'custody');
+    b.play(s, 2);
+    const way = propose(s, 'institutional');
+    b.play(s);
+    const next = handOver(s, old);
+    b.play(s);
+    setUp(s, next);
+    expect([hosts(s), why(s, 'renew', way), why(s, 'restart', custody)]).toEqual([[null, old, old, null], NEVER + 'trust', ENDED + 'trust']);
+    expect(standingOf(s, custody).services).toEqual([]);
+    reloaded(s);
+  });
+
+  it('one that works through a service stays with that one: closed alone, it takes the other with it', () => {
+    const s = engine.load(start), trust = open(s, 'trust'), custody = open(s, 'custody'), institutional = open(s, 'institutional');
+    b.sign(s, b.act(s, 'runoff', custody));
+    b.play(s);
+    expect([b.caseOf(s, trust).status, b.caseOf(s, institutional).status, why(s, 'restart', institutional), why(s, 'runoff', institutional)]).toEqual(['effective', 'suspended', ENDED + 'custody', null]);
+    expect([standingOf(s, custody).services, standingOf(s, institutional).host]).toEqual([[institutional], trust]);
+  });
+
+  it('a save in which the line was signed again with a service of the first still open is refused', () => {
+    const s = engine.load(start), first = open(s, 'treasury'), box = open(s, 'lockbox');
+    closed(s, first);
+    b.sign(s, b.act(s, 'runoff', box));
+    b.play(s);
+    open(s, 'treasury');
+    const altered = engine.load(engine.save(s));
+    b.caseOf(altered, box).status = 'suspended';
+    expect(() => engine.load(engine.save(altered))).toThrow('Invalid business mandate, review or effective date');
   });
 });
 

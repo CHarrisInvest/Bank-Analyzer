@@ -42,6 +42,8 @@ export interface PerformanceRow {
   readonly line: string | null;
   /** The business it is, by its number; null where it is none, or several. */
   readonly business: number | null;
+  /** Which of all the bank has set up in its line that one is, the first of them 1; null where it is none, or several. */
+  readonly rank: number | null;
   /** What it is of that business, where it is not its own books: the bank's side of a processor's charge, what sending it customers cost, its filing. */
   readonly part: 'affiliate' | 'referrals' | 'filing' | null;
   /** The company it is, by its number in the group (1 the bank, 2 its holding company), and the month it was formed in. */
@@ -126,7 +128,8 @@ export function describer({ catalog: c }: EngineParts, s: GameState, cut: Perfor
   const products = new Set([...c.loans, ...c.deposits].map((product) => product.id));
   const segments = new Set<string>([...c.loans.map((product) => product.segment), ...c.depositSegments.map((segment) => segment.id)]);
   const lineKind = (line: string): PerformanceKind => (profiles.has(line) ? 'business' : line === 'parent' ? 'company' : line === 'shared' ? 'shared' : UNASSIGNED.includes(line) ? 'unassigned' : 'book');
-  const none = { line: null, business: null, part: null, entity: null, since: null, counterparty: null };
+  const none = { line: null, business: null, rank: null, part: null, entity: null, since: null, counterparty: null };
+  const ranked = (id: number) => ({ business: id, rank: s.businesses.cases.filter((one) => one.id <= id && one.terms.line === caseOf(id)?.terms.line && openingPaid(s, one)).length });
   return (key: string): Omit<PerformanceRow, 'key' | 'figures' | 'either' | 'seen' | 'first' | 'months'> => {
     if (key === 'eliminations') return { ...none, kind: 'eliminated' };
     if (cut === 'entity') return { ...none, kind: 'company', entity: Number(key), ...companies.find((one) => one.entity === Number(key)) };
@@ -134,19 +137,19 @@ export function describer({ catalog: c }: EngineParts, s: GameState, cut: Perfor
     if (cut === 'partner') {
       const agreement = key === 'unassigned' ? undefined : caseOf(Number(key.slice('partner.'.length)));
       const route = agreement?.terms.route;
-      return agreement && route?.mode === 'partner' ? { ...none, kind: 'partner', business: agreement.id, line: agreement.terms.line, counterparty: route.counterparty } : { ...none, kind: 'unassigned' };
+      return agreement && route?.mode === 'partner' ? { ...none, kind: 'partner', ...ranked(agreement.id), line: agreement.terms.line, counterparty: route.counterparty } : { ...none, kind: 'unassigned' };
     }
     if (cut === 'segment' && segments.has(key)) return { ...none, kind: 'segment' };
     if (cut === 'product') {
       const own = PART.exec(key);
-      if (own) return { ...none, kind: 'business', business: Number(own[2]), line: caseOf(Number(own[2]))?.terms.line ?? null, part: own[1] === 'business' ? null : (own[1] as NonNullable<PerformanceRow['part']>) };
+      if (own) return { ...none, kind: 'business', ...ranked(Number(own[2])), line: caseOf(Number(own[2]))?.terms.line ?? null, part: own[1] === 'business' ? null : (own[1] as NonNullable<PerformanceRow['part']>) };
       if (products.has(key)) return { ...none, kind: 'product' };
       // The pools of common costs, by what each is shared by.
       if (isPool(key)) return { ...none, kind: 'shared' };
     }
     // A line's row is one business's, unless the bank had more than one of the line at work in the months told: one that was over before them is no part of it.
     const all = s.businesses.cases.filter((one) => one.terms.line === key), [first, ...others] = all.length < 2 ? all : all.filter((one) => openingPaid(s, one) && (endedIn(s, one) ?? from) >= from);
-    return { ...none, kind: lineKind(key), line: key, business: first && others.length === 0 ? first.id : null };
+    return { ...none, kind: lineKind(key), line: key, ...(first && others.length === 0 ? ranked(first.id) : {}) };
   };
 }
 

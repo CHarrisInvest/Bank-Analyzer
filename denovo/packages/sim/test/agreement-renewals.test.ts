@@ -256,11 +256,17 @@ describe('what stands on it', () => {
     for (const x of [s, left]) until(x, 37);
     expect(why(left, bring(left))).toContain('both at work');
     // Sales of the month before are settled first: the order is given again until they are.
+    const seen: (string | null)[] = [];
     for (let k = 0; !deskOf(s).history.at(-1)?.movement && k < 4; k++) {
+      const view = engine.familyView(s, 1), told = view?.family === 'wealth' ? view.dealer?.delivery : null;
       sign(s, bring(s));
       play(s);
+      // The page tells which it will be: brought, or the trades of the month before to be settled first. Never that an agreement renewed long ago stands in its way.
+      seen.push(need(told).stop);
+      expect(need(told).stop).toBe(deskOf(s).history.at(-1)?.movement ? null : 'trades');
       expect(s.businesses.events.some((e) => e.message === 'No effective two-sided permission')).toBe(false);
     }
+    expect(seen).toEqual(['trades', null]);
     expect(need(deskOf(s).history.at(-1)?.movement).large + need(deskOf(s).history.at(-1)?.movement).small).toBeGreaterThan(0);
   });
   it('the owner of a renewed company goes on paying into it once its first end is past', () => {

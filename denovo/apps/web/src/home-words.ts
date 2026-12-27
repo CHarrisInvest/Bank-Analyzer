@@ -3,16 +3,16 @@
  * 35, G2): what waits for the player and what is dated, which news needs an answer, the board's minutes in words, and each
  * business's own mode. The engine's sentences stay as they were written and are said again here. Pure, so that each is tested.
  */
-import { bankConfig, homeUi, type ControlMode, type DecisionArea } from '@denovo/config';
+import { bankConfig, businessesUi, homeUi, type ControlMode, type DecisionArea } from '@denovo/config';
 import type { Alert, DecisionPatch, DeskTerms, MonthRef, PayIn, TermsPlan } from '@denovo/sim';
 import { formatMoneyFull } from '@denovo/ui/format';
 import { plain, tell } from './business-words';
 import { monthNameAt } from './figures';
 import type { EngineApi } from './engine/api';
 import { alertText, AREA_NAMES } from './labels';
-import { askedText, closingOwes, dollars, isPurchase, lineName, pageLink, waitsOf, type BusinessesView } from './screens/businesses/words';
+import { askedText, awaited, barText, closingOwes, dollars, isPurchase, leftAs, lineClosed, lineName, pageLink, waitsOf, type BusinessesView } from './screens/businesses/words';
 
-const words = homeUi;
+const words = homeUi, ENDING = Object.values(businessesUi.ending);
 const fill = (text: string, values: Readonly<Record<string, string>>): string => text.replace(/\{([a-z]+)\}/g, (all, key: string) => values[key] ?? all);
 const capital = (text: string): string => text.replace(/^./, (first) => first.toUpperCase());
 const lowered = (text: string): string => text.replace(/^./, (first) => first.toLowerCase());
@@ -54,15 +54,19 @@ export function waitingOf(view: BusinessesView, owing?: Owing): { readonly answe
       if (money !== null) answers.push({ ...about, what: money, money: 'send' });
       continue;
     }
-    const renewal = renewalOf(c, view.month);
+    // No renewal is taken for a service of a business that is closed, or not at work yet.
+    const renewal = leftAs(c) || awaited(c) !== null ? null : renewalOf(c, view.month), renews = renewal === view.month && !isPurchase(c);
     // In that very month it waits for the player: after it the approval has run out. A purchase is never completed, renewed or not.
-    if (renewal === view.month && !isPurchase(c)) answers.push({ ...about, what: words.waits.renewalNow });
+    if (renews) answers.push({ ...about, what: words.waits.renewalNow });
     else if (renewal !== null) dates.push({ ...about, what: words.waits.renewal, month: renewal });
     // No sum is asked for here: only the page plays the closing forward and knows what this month needs.
     const owes = closingOwes(c);
     if (owes !== null) answers.push({ ...about, what: owes > 0 ? fill(words.waits.owes, { amount: dollars(owes) }) : words.waits.clear, closing: true });
     for (const { what, month } of waitsOf(view, c, view.month, judged, false)) {
-      if (month === null) answers.push({ ...about, what, ...(what === money && c.entity?.asked ? { money: c.entity.asked.what } : {}) });
+      // It opens in that month only once it is renewed.
+      if (renews && what === businessesUi.next.opening) continue;
+      // The last month of an agreement or a license is the player's to act in.
+      if (month === null || ENDING.includes(what)) answers.push({ ...about, what, ...(what === money && c.entity?.asked ? { money: c.entity.asked.what } : {}) });
       else if (!c.pending || month > view.month) dates.push({ ...about, what, month });
     }
   }
@@ -79,6 +83,11 @@ export interface AlertLine {
   /** The page of the business where the answer is given. */
   readonly link: { readonly to: string; readonly name: string } | null;
 }
+/** The news of a service that stopped with its business names the one it waits for; where that never comes back to it, it says so. */
+function saidOf(alert: Alert, c: BusinessesView['cases'][number] | undefined): string {
+  const says = alertText(alert), closed = c && leftAs(c) ? c.standing.bars.find((bar) => lineClosed(bar) !== null) : undefined, needs = /Requires active \w+/.exec(alert.policy ?? '')?.[0];
+  return closed && needs ? says.replace(barText(needs), barText(closed)) : says;
+}
 const ORDER: readonly AlertKindOfNews[] = ['serious', 'answer', 'notice', 'news'];
 /** The month's alerts by what they ask of the player, the gravest first. News of a business needs an answer only while something of it waits for one. */
 export function alertLines(alerts: readonly Alert[], view: BusinessesView | null, owing?: Owing): AlertLine[] {
@@ -87,7 +96,7 @@ export function alertLines(alerts: readonly Alert[], view: BusinessesView | null
     .map((alert): AlertLine => {
       const id = alert.kind === 'organization' ? /^[A-Za-z_]+ #(\d+) /.exec(alert.policy ?? '')?.[1] : undefined, waiting = id === undefined ? undefined : waits.get(Number(id));
       const kind = alert.severity === 'red' ? 'serious' : waiting ? 'answer' : alert.kind === 'organization' && tell(alert.policy ?? '').about !== null ? 'news' : 'notice';
-      return { kind, says: alertText(alert), link: waiting ? { to: waiting.link, name: waiting.name } : null };
+      return { kind, says: saidOf(alert, view?.cases.find((one) => one.id === Number(id))), link: waiting ? { to: waiting.link, name: waiting.name } : null };
     })
     .sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind));
 }

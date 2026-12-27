@@ -78,6 +78,8 @@ describe('what is left waits, and the view says why',()=>{
   const s=fresh();s.governance.sentiment=0;
   expect(b.entity(s,at)).toMatchObject({distributionCeiling:0,waiting:left,distributionBar:expect.stringContaining('board does not consent') as string});
   expect(b.allowed(s,b.batch(s,[at,'distribute',left]))).toBe(false);
+  // Under its bar of confidence it lets no sum go, and is not said to find this one too large (item 147).
+  s.governance.sentiment=engine.catalog.config.governance.concern-1;expect(b.entity(s,at).distributionBar).toBe('The board does not consent: Board confidence allows no payment.');
  });
 });
 describe('a company nobody rescues',()=>{

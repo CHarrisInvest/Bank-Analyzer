@@ -22,6 +22,9 @@ describe('each thing that stands against starting a business again', () => {
     [stand('expired', { agreement: 'b7.panel' }), {}, 'Its agreement has run out.', '#/play/businesses/partnerships?with=b7.panel'],
     [stand('expired', { agreement: 'b7.panel', signed: true }), {}, 'Its agreement has run out, and its renewal is signed.', null],
     [stand('expired'), {}, 'Its agreement has run out, and cannot be renewed.', null],
+    [stand('expired', { agreement: 'b7.panel', due: true }), {}, 'Its agreement ends this month.', '#/play/businesses/partnerships?with=b7.panel'],
+    [stand('expired', { due: true }), {}, 'Its agreement ends this month, and cannot be renewed.', null],
+    [stand('license', { due: true }), {}, 'Its license ends this month.', null],
     [stand('license'), {}, 'Its license has run out.', null],
     [stand('licenseFiled', { until: 40 }), {}, 'Its license has run out, and a new one is filed for.', null],
     [stand('supplier', { until: 40, companies: ['Harbor Systems'] }), {}, 'Harbor Systems, on which it relies, is down.', '#/play/businesses/partnerships'],
@@ -33,7 +36,8 @@ describe('each thing that stands against starting a business again', () => {
     [stand('review'), {}, 'Its work goes without the review it must have.', null],
     [stand('unpaid', { owed: 1_250_000 }), {}, 'It has not paid all of its last month’s costs.', '#/play/bank/liquidity'],
     [stand('failed'), {}, businessesUi.stands.failed.says, null], [stand('missed'), {}, businessesUi.stands.missed.says, null], [stand('gap'), {}, businessesUi.stands.gap.says, null], [stand('arrears'), {}, businessesUi.stands.arrears.says, null],
-    [stand('other', { why: 'Worked through a closed treasury' }), {}, 'It works through Treasury management, which the bank has closed. It cannot be started again.', null],
+    [stand('other', { why: 'Worked through a closed treasury' }), {}, 'It works through Treasury management, which the bank has closed or handed over. It cannot be started again.', null],
+    [stand('other', { why: 'Was to work through a closed trust' }), {}, 'It was to work through the trust department, which the bank has closed or handed over. It cannot open.', null],
     [stand('gone'), {}, 'The outside company has left it.', null], [stand('statement'), {}, 'The card processor’s last statement is held.', null],
   ];
   it.each(cases)('is named with the way to mend it, case %#: %o', (one, standing, says, to) => {

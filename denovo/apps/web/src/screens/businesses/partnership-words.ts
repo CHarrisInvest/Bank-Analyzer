@@ -31,7 +31,7 @@ export function standsShort(row: AgreementRow, now: MonthRef): string {
   if (row.failed) return 'The company has failed';
   if (row.succeeded) return 'Its successor serves';
   if (row.renewal.signed !== null) return 'Renewal signed';
-  if (row.until !== null && row.until <= now.period && row.renewal.how !== 'atEnd') return 'It has ended';
+  if (row.until !== null && row.until <= now.period && row.renewal.how !== 'atEnd' && row.stage !== 'ending') return row.until < now.period ? 'It has ended' : 'It ends this month';
   return words.stages[row.stage];
 }
 /** The same in full. */
@@ -40,7 +40,7 @@ export function standsText(row: AgreementRow, now: MonthRef): string {
   if (back !== null) return `The company is down until ${monthNameAt(now, back)}, when another takes over its agreement on the same terms.${stage === 'stopped' && row.restarts ? ' The business is stopped until you then start it again.' : ''}`;
   if (failed) return 'Nobody takes its place under this agreement.';
   if (row.succeeded) return words.failed.successor;
-  if (row.kind !== 'program' && until !== null && until <= now.period && stage !== 'ending') return `It ran out in ${monthNameAt(now, until)}.`;
+  if (row.kind !== 'program' && until !== null && until < now.period && stage !== 'ending') return `It ran out in ${monthNameAt(now, until)}.`;
   const name = line === null ? '' : lineName(line);
   switch (stage) {
     case 'coming': return row.kind === 'program' || row.kind === 'lender' ? 'It is signed, and its first customers are still to come.' : `It is signed. The business is not at work yet: ${name}.`;
@@ -51,19 +51,25 @@ export function standsText(row: AgreementRow, now: MonthRef): string {
 }
 
 export const untilShort = ({ until }: Pick<AgreementRow, 'until'>, now: MonthRef): string => (until === null ? 'No end' : monthNameAt(now, until));
+/** Whether it goes with a business that winds down: it is then made no longer, whatever its date. */
+export const closes = ({ stage, kind, business, until }: Pick<AgreementRow, 'stage' | 'kind' | 'business' | 'until'>): boolean => stage === 'ending' && business !== null && until !== null && kind !== 'program' && kind !== 'stormCover';
 /** When it ends and what follows, unless it is renewed. */
 export function endText(row: AgreementRow, now: MonthRef): string {
   const { until, atEnd, license, kind } = row;
   if (row.failed && kind !== 'program') return words.failed.end;
   if (until === null || atEnd === null) return kind === 'lender' ? words.ends.lender : license !== null ? words.ends.license.replace('{month}', monthNameAt(now, license)) : words.ends.business;
-  const past = until <= now.period && kind !== 'program';
-  return `${past ? `It ended in ${monthNameAt(now, until)}.` : until === now.period ? 'It ends this month, unless it is renewed.' : `It ends in ${monthNameAt(now, until)}.`} ${words.ends[atEnd]}`;
+  if (closes(row)) return words.ends.closing;
+  const { how, why, signed } = row.renewal, past = until < now.period && kind !== 'program';
+  return `${past ? `It ended in ${monthNameAt(now, until)}.` : until > now.period ? `It ends in ${monthNameAt(now, until)}.` : how === 'none' || how === 'newCover' || (why !== null && signed === null) ? 'It ends this month.' : 'It ends this month, unless it is renewed.'} ${words.ends[atEnd]}`;
 }
 /** Whether it can be renewed, and how; and where it cannot, what the bank can do instead. */
-export function renewalText({ renewal, again, restarts, until, failed }: AgreementRow): readonly string[] {
+export function renewalText(row: AgreementRow): readonly string[] {
+  const { renewal, again, restarts, until, failed } = row;
   if (failed) return [words.failed.renewal, ...(again ? [words.renewals.again] : [])];
+  if (closes(row)) return [];
   switch (renewal.how) {
-    case 'order': return [words.renewals.order, ...(restarts ? [words.renewals.started] : [])];
+    // Where the order would not be taken now, why it would not is told under this and no more.
+    case 'order': return renewal.why === null ? [words.renewals.order, ...(restarts ? [words.renewals.started] : [])] : [];
     case 'atEnd': return [words.renewals.atEnd];
     case 'newCover': return [words.renewals.newCover];
     case 'none': return until === null ? [words.renewals.business] : [words.renewals.none, ...(again ? [words.renewals.again] : [])];

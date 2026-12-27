@@ -1,3 +1,4 @@
+import { barMet } from './line-history';
 import { interrupted } from '../shocks/interrupted';
 import {monthChanges} from '../game/kept';
 import {inventory as swapInventory,registration} from './swap-book';
@@ -724,7 +725,7 @@ export function businessView(
         cash,
         exposure: exposure(c.terms.route),
         constraints,
-        bars,
+        bars: bars.map((bar) => barMet(catalog, state, c, bar)),
         // One shape for every line: what bars it, its next date and its last close.
         standing: standing(catalog, regional, state, c),
       };

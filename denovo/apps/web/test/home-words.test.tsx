@@ -106,6 +106,19 @@ describe('what waits, and what is only news', () => {
     expect(told('business.titleCompany.99')).toBe('Title and settlement');
     expect([monthsText(0), monthsText(1), monthsText(2)]).toEqual(['0 months', '1 month', '2 months']);
   });
+  it('asks for no renewal of a purchase, which is never completed', async () => {
+    const { engine, game: s } = BUSINESS_GAMES.expired(await marketAssets(false), true), b = need(s.businesses.cases.at(-1)), route = { mode: 'buy' } as unknown as typeof b.terms.route, view = engine.businesses(s);
+    const bought = { ...view, cases: view.cases.map((one) => (one.id === b.id ? { ...one, terms: { ...one.terms, route } } : one)) } as typeof view;
+    expect(waitingOf(view).answers.map((one) => one.what)).toContain(homeUi.waits.renewalNow);
+    expect(waitingOf(bought).answers.map((one) => one.what)).not.toContain(homeUi.waits.renewalNow);
+  });
+  it('is asked in the last month of an agreement, which has not run out yet, and once it has', () => {
+    const { engine, s } = open('partnered'), view = engine.businesses(s), c = need(view.cases.find((one) => one.status === 'effective' && one.standing.opened)), says = (month: number) => {
+      const next = { what: 'agreement', month, review: null } as const, { answers, dates } = waitingOf({ ...view, cases: [{ ...c, standing: { ...c.standing, next } }] } as typeof view);
+      return [answers, dates].map((list) => list.map((one) => one.what).filter((what) => what.startsWith('Its agreement')));
+    };
+    expect([1, 0, -1].map((later) => says(view.month + later))).toEqual([[[], ['Its agreement runs out']], [['Its agreement ends this month'], []], [['Its agreement ran out'], []]]);
+  });
   it('ends once the player has done it', () => {
     const { engine, s } = open('expired'), before = waitingOf(engine.businesses(s)).answers, mine = need(before.find((one) => one.what.startsWith('Its approval is to be renewed')));
     expect(engine.submitDecisions(s, { business: { action: 'cancel', id: mine.id, month: s.meta.monthIndex } })).toMatchObject({ ok: true });

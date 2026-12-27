@@ -6,6 +6,7 @@
  */
 import type { BusinessCase } from '@denovo/config';
 import type { GameState } from '../game/state';
+import { endsIn } from './agreement';
 import { transferable } from './dealer';
 import type { Desk } from './service';
 
@@ -27,7 +28,7 @@ export function deliveryOf(s: GameState, b: BusinessCase, d: Desk): DeliveryView
   if (b.status !== 'effective' || b.pending || from.pending) return { source, bar: 'busy', stop: null };
   const month = s.meta.monthIndex, mine = from.terms.wealth, own = b.terms.wealth, program = mine?.network?.brokerage, sweeps = (one: typeof w) => !!one?.broker?.live.some((x) => x.product === 'sweep');
   const stop = (): DeliveryStop | null => {
-    if (!w || !k || !target || !target.authority || !target.operational || !target.staffing || !h.operational || !h.staffing || (mine?.expires ?? 0) <= month || (own?.expires ?? 0) <= month) return 'work';
+    if (!w || !k || !target || !target.authority || !target.operational || !target.staffing || !h.operational || !h.staffing || (endsIn(from) ?? 0) <= month || (endsIn(b) ?? 0) <= month) return 'work';
     if (h.queue || h.unpaid || h.custody?.debt || k.margin || k.bankPledge || k.dealerPledge || k.annuity || k.crypto || k.robo || k.dealerLoss || h.custody?.pending) return 'open';
     if (s.runs.player.months || s.runs.player.rate) return 'run';
     if (!transferable(program, own?.dealer?.brokerage) || (program?.sweep && (!sweeps(w) || !sweeps(target.wealth)))) return 'services';

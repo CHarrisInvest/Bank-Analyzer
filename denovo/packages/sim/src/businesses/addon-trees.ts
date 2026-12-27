@@ -17,6 +17,7 @@ import type { RegionalModel } from '../regional/model';
 import { commissioning, type facilities } from './brokerage';
 import { barOf, NO_REASON, NOT_SET_UP, SIGNED, type TryOut } from './desk-terms';
 import { catalogLine, launchReview, type CatalogLine } from './line-catalog';
+import { closedAbove, leftBar } from './line-history';
 import { issuerBars } from './mortgage';
 import { commercialCards, exposure, profile } from './powers';
 import { proposedTerms } from './proposed-terms';
@@ -280,7 +281,12 @@ export function addonTrees(c: Catalog, regional: RegionalModel | null, s: GameSt
   }
   /** Of the lines a step is part of, those the bank has, one at work first. */
   const had = (rule: StepRule) => rule.lines.flatMap((id) => living(id) ?? []).sort((a, b) => Number(b.at === 'atWork') - Number(a.at === 'atWork'));
-  const has = ({ b, at, ready }: Living): Now => ({ state: at, line: b.terms.line, business: b.id, missing: [], cost: span([exposure(b.terms.route)]), ready });
+  const has = ({ b, at, ready }: Living): Now => {
+    // A proposal of a service whose business is closed never opens: it is withdrawn, and nothing of it is on its way.
+    const gone = b.effective === null ? closedAbove(c, s, b) : null;
+    return gone === null ? stands({ b, at, ready }) : { ...stands({ b, at, ready: null }), state: 'closed', missing: [leftBar(b, gone)] };
+  };
+  const stands = ({ b, at, ready }: Living): Now => ({ state: at, line: b.terms.line, business: b.id, missing: [], cost: span([exposure(b.terms.route)]), ready });
   /** A line the bank does not have, by the ways of it a step is started in. */
   function toStart(rule: StepRule, modes: readonly LaunchMode[] = ['partner', 'build', 'liftout']): Now {
     const rows = rule.lines.filter((id) => !living(id)).map((id) => ({ id, ways: lineOf(id).ways.filter((way) => modes.includes(way.mode)) })), row = rows.find(({ ways }) => ways.some((way) => way.open)) ?? rows[0];

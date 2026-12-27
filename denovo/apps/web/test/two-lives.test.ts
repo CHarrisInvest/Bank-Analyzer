@@ -1,10 +1,11 @@
-import { bankConfig, CUSTOMER_KINDS, HOLDINGS, withService, type BusinessTerms } from '@denovo/config';
+import { bankConfig, CUSTOMER_KINDS, HOLDINGS, SATISFACTION_DRIVERS, withService, type BusinessTerms } from '@denovo/config';
 import type { GameState } from '@denovo/sim';
 import { describe, expect, it } from 'vitest';
 import { mandate } from '../../../packages/sim/bin/agency';
 import { companyBench, need } from '../../../packages/sim/bin/company-lines';
 import { discharged, openingPaid } from '../../../packages/sim/src/businesses/companies';
-import { exposure, profile } from '../../../packages/sim/src/businesses/powers';
+import { commercialCards, exposure, profile } from '../../../packages/sim/src/businesses/powers';
+import { inventory } from '../../../packages/sim/src/businesses/trust-inventory';
 import { marketAssets } from './business-games';
 
 /**
@@ -92,6 +93,43 @@ describe('cards, another company’s and the bank’s own, one after the other',
   }, 90_000);
 });
 
+describe('cards of the bank’s own, twice, with what other desks read of them', () => {
+  it('business customers’ payables, satisfaction and pools of card loans go by the cards at work, never by those that are over', () => {
+    const s = b.opening();
+    b.sign(s, { modes: { staffing: 'manual' } });
+    const first = open(s, 'ownCards', 'partner');
+    // Closed before anybody owes on a card.
+    closed(s, first);
+    const features = () => CUSTOMER_KINDS.map((_, kind) => Number(s.satisfaction.drivers[kind * SATISFACTION_DRIVERS.length + SATISFACTION_DRIVERS.indexOf('features')])), before = features();
+    const cards = open(s, 'ownCards', 'partner'), books = () => need(last(s, cards).issuing).books;
+    b.play(s, 3);
+    // What the cards add for households, by hand: their part of all households, times what the reward is worth.
+    const { points } = c.config.issuing, { policy } = need(last(s, cards).issuing), worth = Number(policy.reward.kind !== 'none') - Number(policy.annual > 0);
+    expect(worth).not.toBe(0);
+    expect(Math.sign(need(features()[0]) - need(before[0]))).toBe(Math.sign(worth));
+    expect(Math.abs(need(features()[0]) - need(before[0]))).toBeLessThanOrEqual(points);
+    const active = need(books()[1]).active;
+    expect([active > 0, need(need(last(s, first).issuing).books[1]).active, commercialCards(s)]).toEqual([true, 0, active]);
+    const treasury = open(s, 'treasury');
+    b.play(s);
+    open(s, 'integratedPayables');
+    b.play(s, 2);
+    expect(need(last(s, treasury).treasury).uses.map((use) => [use.name, use.blocked, use.units > 0])).toEqual([['integratedPayables', false, true]]);
+    expect(last(s, treasury).commercialCards).toBe(need(need(desk(s, cards).history.at(-2)?.issuing).books[1]).active);
+    reloaded(s);
+    const pools = open(s, 'securitization', 'partner'), product = 'credit_card_consumer' as const;
+    for (let k = 0; !s.entityBooks?.trusts?.[0]?.deals.length; k++) {
+      if (k > 24) throw Error('no pool');
+      const picks = inventory(c, s, product).lots.filter((lot) => lot.eligible > 1000 && lot.tier < 2).map((lot) => ({ tier: lot.tier, vintage: lot.vintage, amount: Math.floor(lot.eligible / 4) })).slice(0, 1);
+      if (picks.length) engine.submitDecisions(s, { securitization: { month: at(s), id: pools, issue: { product, senior: 0.8, mezzanine: 0.1, retain: 0.05, limit: 0.15, isolated: true, exchange: true, control: false, fundInstead: false, bid: 1e11, trustee: need(b.caseOf(s, pools).terms.arranger).trustee, rating: 'A', servicing: 'retained', picks } } });
+      b.play(s);
+    }
+    const pooled = need(s.entityBooks?.trusts?.[0]).deals.reduce((n, deal) => n + deal.pool.stock, 0);
+    expect([pooled > 0, need(books()[0]).pooled, need(need(last(s, first).issuing).books[0]).pooled]).toEqual([true, pooled, undefined]);
+    reloaded(s);
+  }, 120_000);
+});
+
 describe('treasury management and its services', () => {
   it('a service is had again on the same desk, and all of them with a second desk: each page tells its own', () => {
     const s = b.opening();
@@ -153,6 +191,8 @@ describe('an investment program with an outside broker, and the group’s own br
     const report = engine.performance(s, { cut: 'partner', span: 'trailing', books: 'company' });
     if (report.why !== null) throw Error(report.why);
     expect(report.rows.flatMap((row) => (row.business === null ? [] : [row.business]))).toEqual([program]);
+    // The second the bank set up in that line is the second, though the first has no row any more.
+    expect(report.rows.flatMap((row) => row.rank ?? [])).toEqual([2]);
     expect(report.rows.reduce((n, row) => n + row.figures.net, 0)).toBe(report.statement);
     expect(need(report.rows.find((row) => row.business === program)).figures.averageBalance).toBeGreaterThan(0);
     reloaded(s);

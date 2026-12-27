@@ -5,7 +5,7 @@ import type { GameState } from '@denovo/sim';
 import { companyBench, lineOf, need } from '../../../packages/sim/bin/company-lines';
 import { DESKS, withAddons } from '../../../packages/sim/bin/every-line';
 import { Answers, Head, Waits } from '../src/screens/businesses/BusinessPage';
-import { answersOf, barText, barsOf, catalogLink, lineName, lineOfProduct, nextOf, pageLink, reasonText, stageOf, waitsOf, type Business, type BusinessesView } from '../src/screens/businesses/words';
+import { answersOf, barText, companyName, barsOf, catalogLink, lineName, lineOfProduct, nextOf, pageLink, reasonText, stageOf, waitsOf, type Business, type BusinessesView } from '../src/screens/businesses/words';
 import { SECTIONS, sectionOf } from '../src/sections';
 
 const now = { year: 2030, monthOfYear: 5, period: 46 };
@@ -130,7 +130,10 @@ describe('the words for what the engine reports', () => {
   });
   it('says each thing that bars it once, and that a cleared one waits for its restart', () => {
     const barred = at({ bars: ['formal', 'Warehouse agreement expired', 'NDFI agreement expired'] });
-    expect(says(barred.view, barred.c)[0]).toBe('Allowed: No. The bank is under a formal agreement with its regulator, which bars new activities. Its servicing agreement has run out.');
+    expect(says(barred.view, barred.c)[0]).toBe('Allowed: No. The bank is under a formal agreement with its regulator, which bars new activities. Its agreement ends this month.');
+    // An open one is stopped as the month its agreement ends in is played; one that is not open meets an agreement that has run out.
+    const waiting = at({ bars: ['NDFI agreement expired'], opened: false }, { status: 'expired' });
+    expect(says(waiting.view, waiting.c)[0]).toMatch(/^Allowed: Not yet\. .* Its servicing agreement has run out\.$/);
     // Cleared is said only where the game would start it again.
     const stands = at({ bars: [], restart: { open: false, stands: [{ what: 'other', why: 'formal', until: null, companies: [], agreement: null, signed: false, owed: 0, holds: 0 }] } }, { status: 'suspended' });
     expect(says(stands.view, stands.c)[0]).toBe('Allowed: No. It is stopped, and cannot be started again yet.');
@@ -159,10 +162,14 @@ describe('the words for what the engine reports', () => {
     expect(said({ terms: { ...c.terms, line: 'settlement' }, entity: {} })).toContain('The company is to pay $75,000 to set it up');
     expect(said({ terms: { ...c.terms, line: 'treasury' }, entity: null })).toContain('The bank is to pay $75,000 to set it up');
   });
+  it('tells two companies of one line apart by when they were formed, and leaves any other its name', () => {
+    const company = (id: number, line: string, since: number | null) => ({ id, terms: { line }, entity: since === null ? null : { since } }) as unknown as Business, all = [company(1, 'brokerDealer', 0), company(4, 'brokerDealer', 24), company(5, 'settlement', 9), company(6, 'swapOffice', null)];
+    expect(all.map((one) => companyName(all, { id: one.id, line: one.terms.line }))).toEqual(['Broker-dealer, formed in July 2026', 'Broker-dealer, formed in July 2028', 'Settlement company', 'Swap company of the bank']);
+  });
   it('gives no date that has gone by, and says in the past tense what it was (finding R4)', () => {
     const next = { what: 'agreement', month: 10, review: null } as const;
     const { c } = at({ next });
-    expect([nextOf(c, 9), nextOf(c, 10)]).toEqual([{ what: 'Its agreement runs out', month: 10 }, { what: 'Its agreement ran out', month: null }]);
+    expect([9, 10, 11].map((month) => nextOf(c, month))).toEqual([{ what: 'Its agreement runs out', month: 10 }, { what: 'Its agreement ends this month', month: 10 }, { what: 'Its agreement ran out', month: null }]);
   });
 });
 
