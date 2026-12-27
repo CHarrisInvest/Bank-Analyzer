@@ -280,6 +280,140 @@ index ad1a9d1e..1049ad9d 100644
    const section = sectionOf(path), tab = section?.tabs.find((one) => one.to === path);
    return section && tab ? (section.tabs.length > 1 && tab.label !== section.label ? `${tab.label} under ${section.label}` : section.label) : 'that page';
  }
+diff --git a/denovo/apps/web/test/answer-stop.test.ts b/denovo/apps/web/test/answer-stop.test.ts
+index ca735445..d08a4d4f 100644
+--- a/denovo/apps/web/test/answer-stop.test.ts
++++ b/denovo/apps/web/test/answer-stop.test.ts
+@@ -1,4 +1,5 @@
+ import type { AdvanceRequest, EngineAssets, StopCondition } from '@denovo/sim';
++import { homeUi } from '@denovo/config';
+ import { beforeAll, describe, expect, it } from 'vitest';
+ import { answerKey, waitingOf } from '../src/home-words';
+ import { createHost } from '../src/engine/host';
+@@ -44,6 +45,24 @@ describe('the stop for a business that needs an answer', () => {
+     expect(turns.every((turn) => turn.answers === undefined)).toBe(true);
+     expect(engine.hash(engine.load(host.saveGame('2026-12-27T00:00:00.000Z').bytes))).toBe(engine.hash(plain));
+   });
++  it('comes in the last month an approval can be renewed in, once where it is, and again as it runs out where it is left', () => {
++    // Loan syndications built from nothing: the approval lasts no longer than to the month it may open in.
++    const start = () => { const { macro, regional, industry, markets, dataVersion } = assetsOf('expired'), { engine, game } = BUSINESS_GAMES.expired(assetsOf('expired'), true), host = createHost({ checkInvariants: true }); host.setStartingData(macro, regional, industry, markets, dataVersion); return { engine, game, host }; };
++    const { engine, game } = start(), id = game.businesses.cases.at(-1)?.id ?? 0, opens = game.meta.monthIndex, early = BUSINESS_GAMES.expired(assetsOf('expired'), true, 2);
++    for (const renews of [true, false]) {
++      const { host } = start(), stops: [number, string][] = [];
++      expect(host.loadGame(early.engine.save(early.game))).toMatchObject({ ok: true });
++      for (let at: number = early.game.meta.monthIndex; at < opens + 3; ) {
++        const { recap } = host.advance(run(opens + 3 - at, 'businessAnswer'));
++        at += recap.months;
++        for (const one of recap.answers) stops.push([at, one.what]);
++        if (renews && at === opens) expect(host.submitDecisions({ business: { id, month: opens, action: 'renew' } }).result).toMatchObject({ ok: true });
++      }
++      const last = [opens, homeUi.waits.renewalNow];
++      expect(stops.slice(0, 2)).toEqual(renews ? [last, [opens + 1, expect.stringContaining('to set it up')]] : [last, [opens + 1, 'Its approval is to be renewed, or the proposal withdrawn']]);
++    }
++    expect(engine.hash(game)).toBe(engine.hash(start().game));
++  });
+   it('is left out where it is not chosen', () => {
+     const { host } = open('payments'), { recap } = host.advance(run(9, 'redAlert'));
+     expect([recap.months, recap.stoppedBy, recap.answers]).toEqual([9, null, []]);
+diff --git a/denovo/apps/web/test/business-games.ts b/denovo/apps/web/test/business-games.ts
+index ef7658a9..2fe80ad8 100644
+--- a/denovo/apps/web/test/business-games.ts
++++ b/denovo/apps/web/test/business-games.ts
+@@ -46,7 +46,7 @@ export const BUSINESS_GAMES = {
+     return { engine: b.engine, game: s };
+   },
+   /** A bank whose loan syndication, built from nothing, waited longer for its opening than the board's approval lasts: it is to be renewed. */
+-  expired: (assets, before = false) => {
++  expired: (assets, before = false, ahead = 0) => {
+     const b = bench(bankConfig, true, assets);
+     const s = b.opening();
+     const terms = b.engine.launchProposal(s, 'syndications', 'build')?.terms;
+@@ -55,8 +55,8 @@ export const BUSINESS_GAMES = {
+     for (let month = 0; s.businesses.cases.at(-1)?.status !== 'expired'; month++) {
+       if (month > 12) throw new Error('its approval never ran out');
+       const mine = s.businesses.cases.at(-1);
+-      // `before`: as the month opens in which it runs out, unless it is renewed.
+-      if (before && mine?.status === 'building' && mine.earliest === s.meta.monthIndex) break;
++      // `before`: as the month opens in which it runs out, unless it is renewed; or so many months `ahead` of that.
++      if (before && mine?.status === 'building' && mine.earliest === s.meta.monthIndex + ahead) break;
+       b.play(s);
+     }
+     return { engine: b.engine, game: s };
+diff --git a/denovo/apps/web/test/business-sentences.ts b/denovo/apps/web/test/business-sentences.ts
+index f5b71aeb..c46b2584 100644
+--- a/denovo/apps/web/test/business-sentences.ts
++++ b/denovo/apps/web/test/business-sentences.ts
+@@ -46,6 +46,7 @@ export const SAMPLES: readonly string[] = [
+   'cdc #7 advance 5000000 cents Reg W collateral or limit',
+   'cdc #7 distribute 5000000 cents settled',
+   'agency #3 replacement license filed, review due 14',
++  'networking #3 agreement renewed to month 74',
+   'agency #3 replacement license granted, explicit restart required',
+   'agency #3 replacement license refused',
+   // service desks
+diff --git a/denovo/apps/web/test/figures-home.test.tsx b/denovo/apps/web/test/figures-home.test.tsx
+index 91567d9d..96c8c021 100644
+--- a/denovo/apps/web/test/figures-home.test.tsx
++++ b/denovo/apps/web/test/figures-home.test.tsx
+@@ -149,8 +149,8 @@ describe('the dates on Home', () => {
+     }
+   }, 30_000);
+   it('have a renewal no more once an order for the same business is signed, whichever it is', async () => {
+-    const { engine, game: s } = BUSINESS_GAMES.expired(await marketAssets(), true), { id } = need(s.businesses.cases.at(-1)), renewals = (x: GameState) => waitingOf(engine.businesses(x)).dates.filter((one) => one.what === homeUi.waits.renewal).map((one) => [one.id, one.month]);
+-    expect(renewals(s)).toEqual([[id, s.meta.monthIndex]]);
++    const { engine, game: s } = BUSINESS_GAMES.expired(await marketAssets(), true), { id } = need(s.businesses.cases.at(-1)), renewals = (x: GameState) => waitingOf(engine.businesses(x)).answers.filter((one) => one.what === homeUi.waits.renewalNow).map((one) => one.id);
++    expect(renewals(s)).toEqual([id]);
+     for (const action of ['renew', 'cancel'] as const) {
+       const game = copyOf(engine, s);
+       expect(engine.submitDecisions(game, { business: { id, month: s.meta.monthIndex, action } })).toMatchObject({ ok: true });
+diff --git a/denovo/apps/web/test/home-words.test.tsx b/denovo/apps/web/test/home-words.test.tsx
+index 5a709d70..d415e8f8 100644
+--- a/denovo/apps/web/test/home-words.test.tsx
++++ b/denovo/apps/web/test/home-words.test.tsx
+@@ -6,6 +6,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
+ import { beforeAll, describe, expect, it } from 'vitest';
+ import { eventText } from '../src/business-words';
+ import { briefing } from '../src/engine/corporate';
++import { lineName } from '../src/screens/businesses/words';
+ import { alertLines, companyLines, joinPlans, minuteText, modeRows, modesAsked, stockText, waitingOf, type BusinessModes } from '../src/home-words';
+ import { alertText, changeLine, monthsText } from '../src/labels';
+ import { levelName, nameOf } from '../src/names';
+@@ -74,21 +75,28 @@ describe('what waits, and what is only news', () => {
+     expect(alertLines(other, closing.engine.businesses(closing.s)).map((one) => one.kind)).toEqual(['serious', 'notice', 'news']);
+     expect(alertLines(other, null)).toHaveLength(3);
+   });
+-  it('is a date ahead too in the month an approval would run out, until it is renewed', async () => {
++  it('waits for the player in the month an approval would run out, and not only once it has', async () => {
+     // The desk that lapsed, played again to the month before it was found to have run out.
+-    const lapsed = open('expired'), id = need(lapsed.s.businesses.cases.at(-1)).id, of = ({ engine, s }: Pick<ReturnType<typeof open>, 'engine' | 's'>) => waitingOf(engine.businesses(s)).dates.filter((one) => one.id === id && one.what === homeUi.waits.renewal);
+-    const { engine, game: s } = BUSINESS_GAMES.expired(await marketAssets(false), true), due = need(of({ engine, s })[0]);
+-    expect(due.month).toBe(s.meta.monthIndex);
+-    expect(textOf(renderToStaticMarkup(<WaitsForYou view={engine.businesses(s)} now={nowOf(s)} />))).toContain('its approval runs out unless you renew it in that month.');
++    const lapsed = open('expired'), id = need(lapsed.s.businesses.cases.at(-1)).id, mine = ({ engine, s }: Pick<ReturnType<typeof open>, 'engine' | 's'>) => { const { answers, dates } = waitingOf(engine.businesses(s)); return [answers, dates].map((list) => list.filter((one) => one.id === id)); };
++    const { engine, game: s } = BUSINESS_GAMES.expired(await marketAssets(false), true), [answers, dates] = mine({ engine, s });
++    expect(answers).toEqual([{ id, name: lineName('syndications'), link: `#/play/businesses/line/${String(id)}`, what: homeUi.waits.renewalNow }]);
++    expect(dates?.some((one) => one.what === homeUi.waits.renewal)).toBe(false);
++    expect(textOf(renderToStaticMarkup(<WaitsForYou view={engine.businesses(s)} now={nowOf(s)} />))).toContain('Its approval runs out as the month is played, unless you renew it by an order on its page');
+     // Told as it is: left alone it runs out as this month is played, and renewed it does not.
+     const left = engine.load(engine.save(s)), renewed = engine.load(engine.save(s));
+     engine.advanceMonth(left);
+-    expect([need(left.businesses.cases.at(-1)).status, of({ engine, s: left })]).toEqual(['expired', []]);
++    expect(need(left.businesses.cases.at(-1)).status).toBe('expired');
++    expect(mine({ engine, s: left })[0]?.map((one) => one.what)).toEqual(['Its approval is to be renewed, or the proposal withdrawn']);
+     expect(engine.submitDecisions(renewed, { business: { id, month: renewed.meta.monthIndex, action: 'renew' } })).toMatchObject({ ok: true });
+-    expect(of({ engine, s: renewed })).toEqual([]);
++    expect(mine({ engine, s: renewed })[0]).toEqual([]);
+     engine.advanceMonth(renewed);
+     expect(need(renewed.businesses.cases.at(-1)).status).not.toBe('expired');
+   });
++  it('is a date ahead in the months before that one', async () => {
++    const { engine, game: s } = BUSINESS_GAMES.expired(await marketAssets(false), true), b = need(s.businesses.cases.at(-1)), opens = need(b.earliest), view = engine.businesses(s), early = { ...view, month: s.meta.monthIndex - 2 } as typeof view;
++    expect(waitingOf(early).answers.filter((one) => one.id === b.id)).toEqual([]);
++    expect(waitingOf(early).dates.filter((one) => one.what === homeUi.waits.renewal).map((one) => [one.id, one.month])).toEqual([[b.id, opens]]);
++  });
+   it('calls a business by one name, whoever signed the line, and one month a month', () => {
+     const { engine, s } = open('group'), { cases } = engine.businesses(s), nameOfLine = (id: number) => cases.find((one) => one.id === id)?.terms.line ?? null;
+     const told = (control: string) => changeLine({ month: 3, area: 'staffing', mode: 'manual', kind: 'setting', control, to: 'x' } as never, nameOf, levelName, nameOfLine).what;
 diff --git a/denovo/packages/config/data/ui/businesses.json b/denovo/packages/config/data/ui/businesses.json
 index 982f146c..9eed7daf 100644
 --- a/denovo/packages/config/data/ui/businesses.json
