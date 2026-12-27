@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1405,
+  "sequence": 1406,
   "lock": {
     "id": "fe649dcf57b4bc27404454a4e6f6179bcbbfdfb369af4055f48ab1950c68d931",
     "started": "2026-12-27T19:03:32.629Z",
-    "heartbeat": "2026-12-27T23:44:12.662Z"
+    "heartbeat": "2026-12-27T23:48:29.935Z"
   },
   "base": "2434a8d95b07021cdeadbc9d2740a0e00f34f4ec",
   "candidate": "80edd7efe525499bb87c88c2c14ec4aa25e455d9",
@@ -8434,6 +8434,13 @@
       "sha256": "c66b129628d1ec7ae38891a6a81f74b098ca3bd9abc7556dca53f5af35516a7d"
     },
     {
+      "path": "s36-p1-recheck1.md",
+      "mode": "100644",
+      "blob": "067731efde5104cffa9f0f01158aacabfcf20513",
+      "bytes": 6485,
+      "sha256": "53553ceec4f296cd8525168bb00e6585c34158c6b196047e5df1f4cd3966bdda"
+    },
+    {
       "path": "s36-p1-renew-handoff.md",
       "mode": "100644",
       "blob": "03fb7a4d0e38ffb5e1664561b1323471f59bfa96",
@@ -8575,7 +8582,7 @@
     "unit": "before the acceptance: piece 1",
     "role": "coordinator",
     "completedUnits": [],
-    "fixAttemptsUsed": 1,
+    "fixAttemptsUsed": 2,
     "checks": [],
     "decisions": [
       "Owner, 27 December 2026 ('proceed as recommended'): open items 139, 122 and 147 join the piece of 9.35.10 (item 123), and 142, 140 in part, 145 and 149 join item 141, before Stage 36's acceptance.",
@@ -8587,7 +8594,9 @@
     "reviewFindings": [
       "Piece 1, review of the game (27 December): FAIL, two blocking: the broker-dealer page reads the signed end of a renewed agreement; a service of a treasury desk or trust department that is handed over is told of the wrong desk. Correction round 1 begun by a fresh builder.",
       "Piece 1, review of use (27 December): FAIL, six blocking (B1 to B6: services after a handover, a proposal whose host closed, last month told as over, a closing agreement told as renewable, rank of a second life, no test of the money-home half of item 147). Same correction round 1.",
-      "Pieces 1 after round 1: GitHub run 52184273803 on tree 804a1141: PASS, 10,836 unit and 357 browser tests."
+      "Pieces 1 after round 1: GitHub run 52184273803 on tree 804a1141: PASS, 10,836 unit and 357 browser tests.",
+      "Piece 1, recheck after round 1 (27 December): FAIL: the old findings are gone; two blocking made by the round (rank of a business not set up; the handover form on a service of a service). Round 2, the last of piece 1, begun. The counter of rounds holds the most rounds of any one piece: pieces 2 and 3 have rounds of their own, at most two each, as the owner approved.",
+      "Pieces 1 and 2 joined: GitHub run 52185806895 on tree 0c1bcda6: 10,862 of 10,862 unit tests, 367 of 368 browser tests; every-screen.spec.ts:123 failed once (focus of a long table at 200% on a slow machine), handed to the review of piece 2 to be traced."
     ],
     "openItems": [
       "Every open item of STATUS with the destination written there, 138 to 149 added by parts F to H; before Stage 36 on the owner’s word: 123 (9.35.10) and 141 (9.35.78); Stage 36: 120, 142, 145, 146, 149.",
@@ -8605,8 +8614,8 @@
     "ciCheck": null,
     "nextAction": "Correction round 1 of piece 1 in side/fx1; review of the screens and piece 2 (side/p2) under way; then recheck, whole chain, W13, records, one commit. Never begin the acceptance."
   },
-  "parent": "de440b320ee2b73c2f33a5729c51b8b57aa2be9f",
-  "event": "heartbeat",
-  "nonce": "7be8edbf-cc0e-4105-bd22-936b7da22118",
-  "recordedAt": "2026-12-27T23:44:12.662Z"
+  "parent": "e49e240ca91ca274baf309e4bde3b64e4a7d65c9",
+  "event": "save",
+  "nonce": "054b59cb-8239-4696-af42-efefc02f5a53",
+  "recordedAt": "2026-12-27T23:48:29.935Z"
 }
