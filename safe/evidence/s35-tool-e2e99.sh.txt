@@ -1,0 +1,5 @@
+#!/bin/bash
+# e2e99.sh COPY args...: browser tests of a side copy on a port and a folder of their own, beside a builder's. The config is put away again.
+export PATH=/opt/node24/bin:$PATH; SP=/tmp/claude-0/s/549235183359/scratchpad; cd $SP/side/$1/denovo/apps/web || exit 1; shift
+sed "s/const PORT = 5174/const PORT = 5199/; s#e2e/.dist#e2e/.dist99#g; s#e2e/.results#e2e/.results99#g" playwright.config.ts > zz-port.config.ts
+timeout ${T:-110} pnpm exec playwright test -c zz-port.config.ts --trace off --reporter=line "$@" 2>&1 | grep -v WebServer; rm -f zz-port.config.ts; mkdir -p $SP/esc/old; for d in e2e/.dist99 e2e/.results99; do [ -e $d ] && mv $d $SP/esc/old/$(basename $d)-$(date +%s%N); done

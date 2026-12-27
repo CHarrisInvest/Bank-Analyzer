@@ -1,0 +1,6 @@
+#!/bin/bash
+# ci2.sh RUN: waits for the official checks and prints jobs and counts; every eight minutes a safe copy goes to the temporary branch (the recovery tool can save nothing while phase-9 is ahead of its record)
+export PATH=/opt/node24/bin:$PATH; SP=/tmp/claude-0/s/549235183359/scratchpad; Q=repos/CHarrisInvest/Bank-Analyzer/actions; L=$(date +%s)
+for i in $(seq 1 360); do S=$(gh api $Q/runs/$1 --jq '[.status,.conclusion,.run_attempt]|@tsv' 2>/dev/null); [ "$(cut -f1 <<<"$S")" = completed ] && break; [ $(( $(date +%s)-L )) -ge 480 ] && { $SP/tools/safe.sh "while the checks run" | tail -1; L=$(date +%s); }; sleep 15; done
+echo "run $1 $S"; gh api "$Q/runs/$1/jobs?per_page=50" --jq '.jobs[]|[.id,.name,.conclusion,.started_at,.completed_at]|@tsv'
+C=$(gh api "$Q/runs/$1/jobs?per_page=50" --jq '.jobs[]|select(.name=="check")|.id'); gh api $Q/jobs/$C/logs | sed 's/^[^ ]* //' | grep -E "passed|exactly once" | cut -c1-240 | tail -12

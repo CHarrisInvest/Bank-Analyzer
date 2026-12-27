@@ -1,0 +1,341 @@
+diff --git a/denovo/apps/web/src/components/table-room.ts b/denovo/apps/web/src/components/table-room.ts
+new file mode 100644
+index 00000000..21ca31d4
+--- /dev/null
++++ b/denovo/apps/web/src/components/table-room.ts
+@@ -0,0 +1,4 @@
++/** How tall a long list stands on its page, whole with its toolbar, with text at its usual size: a share of the window between two bounds. `DataTable` makes it larger as the text grows. */
++export const LIST_HEIGHT = 'max(300px, min(46vh, 480px))';
++/** The same where the list is what the page is for. */
++export const TALL_LIST_HEIGHT = 'max(320px, min(62vh, 640px))';
+diff --git a/denovo/apps/web/src/screens/Industry.tsx b/denovo/apps/web/src/screens/Industry.tsx
+index 62a324cb..58743450 100644
+--- a/denovo/apps/web/src/screens/Industry.tsx
++++ b/denovo/apps/web/src/screens/Industry.tsx
+@@ -66,19 +66,17 @@ export function CompetitorsScreen() {
+         </Figures>
+       </Panel>
+       <Panel title="Banks" flush>
+-        <div className={styles.tableBox}>
+-          <DataTable
+-            label="Banks"
+-            rows={rows}
+-            columns={COLUMNS}
+-            rowId={(row) => String(row.bank)}
+-            defaultView={{ sort: [{ id: 'assets', desc: true }], hidden: ['loansToDeposits', 'chargeOffs', 'pastDue', 'noncurrent', 'standards', 'income'], filter: '' }}
+-            filterPlaceholder="Filter by bank or place"
+-            exportName="banks"
+-            emptyText="No bank matches the filter."
+-            height="100%"
+-          />
+-        </div>
++        <DataTable
++          label="Banks"
++          rows={rows}
++          columns={COLUMNS}
++          rowId={(row) => String(row.bank)}
++          defaultView={{ sort: [{ id: 'assets', desc: true }], hidden: ['loansToDeposits', 'chargeOffs', 'pastDue', 'noncurrent', 'standards', 'income'], filter: '' }}
++          filterPlaceholder="Filter by bank or place"
++          exportName="banks"
++          emptyText="No bank matches the filter."
++          height={LIST_HEIGHT}
++        />
+       </Panel>
+       <p className={table.muted}>Book results cover twelve months. Net losses use ending loans and include expected recoveries immediately. Until a year has been played, the months before the game began are as the bank last reported them.</p>
+     </div>
+diff --git a/denovo/apps/web/src/screens/IndustryRegulation.tsx b/denovo/apps/web/src/screens/IndustryRegulation.tsx
+index 810dbf96..747f092a 100644
+--- a/denovo/apps/web/src/screens/IndustryRegulation.tsx
++++ b/denovo/apps/web/src/screens/IndustryRegulation.tsx
+@@ -98,9 +98,7 @@ function Failures({ view }: { readonly view: FailuresView }) {
+       <Panel title="The latest closures" flush>
+         {rows.length ? <p className={table.note}>Scroll across for resolution costs or use the arrow keys in the table. End moves to the payoff estimate.</p> : null}
+         {rows.length > 0 ? (
+-          <div className={styles.tableBox}>
+-            <DataTable label="Banks closed" rows={rows} columns={columns} rowId={(row) => `${String(row.bank)}-${String(row.month)}`} defaultView={{ sort: [{ id: 'when', desc: true }], hidden: [], filter: '' }} filterPlaceholder="Filter by bank" exportName="closed-banks" emptyText="No bank matches the filter." height="100%" />
+-          </div>
++          <DataTable label="Banks closed" rows={rows} columns={columns} rowId={(row) => `${String(row.bank)}-${String(row.month)}`} defaultView={{ sort: [{ id: 'when', desc: true }], hidden: [], filter: '' }} filterPlaceholder="Filter by bank" exportName="closed-banks" emptyText="No bank matches the filter." height={LIST_HEIGHT} />
+         ) : (
+           <p className={table.note}>No bank has been closed. A bank critically undercapitalized for three month ends running, with no tangible equity left, or that cannot repay what it borrowed in an emergency, is closed and marketed to the banks in or beside its counties.</p>
+         )}
+@@ -179,9 +177,7 @@ function Supervision({ supervision, enforcement, capital, cra, insurance, thresh
+           <p className={table.muted}>A memorandum of understanding is private; formal agreements and consent orders are made public, and are listed here. A bank under one turns around: tighter credit, no growth and no dividends, its costs cut toward its peers’.</p>
+         </div>
+         {rows.length > 0 ? (
+-          <div className={styles.tableBox}>
+-            <DataTable label="Public enforcement actions" rows={rows} columns={columns} rowId={(row) => String(row.bank)} defaultView={{ sort: [{ id: 'assets', desc: true }], hidden: [], filter: '' }} filterPlaceholder="Filter by bank" exportName="enforcement-actions" emptyText="No bank matches the filter." height="100%" />
+-          </div>
++          <DataTable label="Public enforcement actions" rows={rows} columns={columns} rowId={(row) => String(row.bank)} defaultView={{ sort: [{ id: 'assets', desc: true }], hidden: [], filter: '' }} filterPlaceholder="Filter by bank" exportName="enforcement-actions" emptyText="No bank matches the filter." height={LIST_HEIGHT} />
+         ) : (
+           <p className={table.note}>No bank is under a formal agreement or a consent order.</p>
+         )}
+diff --git a/denovo/apps/web/src/screens/Markets.tsx b/denovo/apps/web/src/screens/Markets.tsx
+index 44789f3f..e7714b85 100644
+--- a/denovo/apps/web/src/screens/Markets.tsx
++++ b/denovo/apps/web/src/screens/Markets.tsx
+@@ -221,21 +221,19 @@ export function MarketsScreen() {
+         </Figures>
+       </Panel>
+       <Panel title="Counties" flush>
+-        <div className={styles.tableBox}>
+-          <DataTable
+-            label="County markets"
+-            rows={rows}
+-            columns={COLUMNS}
+-            rowId={(row) => String(row.county)}
+-            selectedId={String(index)}
+-            onSelect={(_, row) => setSelected(row.county)}
+-            defaultView={{ sort: [{ id: 'deposits', desc: true }], hidden: ['offices', 'noOffice', 'yourLoans'], filter: '' }}
+-            filterPlaceholder="Filter by county or state"
+-            exportName="county-markets"
+-            emptyText="No county matches the filter."
+-            height="100%"
+-          />
+-        </div>
++        <DataTable
++          label="County markets"
++          rows={rows}
++          columns={COLUMNS}
++          rowId={(row) => String(row.county)}
++          selectedId={String(index)}
++          onSelect={(_, row) => setSelected(row.county)}
++          defaultView={{ sort: [{ id: 'deposits', desc: true }], hidden: ['offices', 'noOffice', 'yourLoans'], filter: '' }}
++          filterPlaceholder="Filter by county or state"
++          exportName="county-markets"
++          emptyText="No county matches the filter."
++          height={LIST_HEIGHT}
++        />
+       </Panel>
+       {place && detail?.view ? <CountyDetail place={place} view={detail.view} /> : null}
+     </div>
+diff --git a/denovo/apps/web/src/screens/economy/Disasters.tsx b/denovo/apps/web/src/screens/economy/Disasters.tsx
+index 3c0cd773..75f4a136 100644
+--- a/denovo/apps/web/src/screens/economy/Disasters.tsx
++++ b/denovo/apps/web/src/screens/economy/Disasters.tsx
+@@ -157,21 +157,19 @@ export function DisastersScreen() {
+       </div>
+       <div className={styles.split}>
+         <Panel title={`Chance of a damaging event by county, ${monthName}`} flush>
+-          <div className={styles.tableBox}>
+-            <DataTable
+-              label="Disaster chances by county"
+-              rows={rows}
+-              columns={tableColumns}
+-              rowId={(row) => String(row.index)}
+-              selectedId={String(index)}
+-              onSelect={(_, row) => setSelected(row.index)}
+-              defaultView={{ sort: [{ id: 'anyMonth', desc: true }], hidden: ['hail', 'winterWeather', 'coastalFlood'], filter: '' }}
+-              filterPlaceholder="Filter by county or state"
+-              exportName="disaster-chances"
+-              emptyText="No county matches the filter."
+-              height="100%"
+-            />
+-          </div>
++          <DataTable
++            label="Disaster chances by county"
++            rows={rows}
++            columns={tableColumns}
++            rowId={(row) => String(row.index)}
++            selectedId={String(index)}
++            onSelect={(_, row) => setSelected(row.index)}
++            defaultView={{ sort: [{ id: 'anyMonth', desc: true }], hidden: ['hail', 'winterWeather', 'coastalFlood'], filter: '' }}
++            filterPlaceholder="Filter by county or state"
++            exportName="disaster-chances"
++            emptyText="No county matches the filter."
++            height={TALL_LIST_HEIGHT}
++          />
+         </Panel>
+         {place && detail?.view ? <CountyDetail place={place} view={detail.view} monthOfYear={month} /> : null}
+       </div>
+diff --git a/denovo/apps/web/src/screens/economy/National.tsx b/denovo/apps/web/src/screens/economy/National.tsx
+index dfca5b00..2214c8b3 100644
+--- a/denovo/apps/web/src/screens/economy/National.tsx
++++ b/denovo/apps/web/src/screens/economy/National.tsx
+@@ -162,9 +162,7 @@ export function NationalScreen() {
+       </div>
+       <div className={styles.split}>
+         <Panel title="Indicators" flush>
+-          <div className={styles.tableBox}>
+-            <DataTable label="Economic indicators" rows={rows} columns={tableColumns} rowId={(r) => r.id} selectedId={row?.id ?? null} onSelect={(id) => setSelected(id)} filterPlaceholder="Filter indicators" exportName="economy-indicators" emptyText="No indicator matches the filter." height="100%" />
+-          </div>
++          <DataTable label="Economic indicators" rows={rows} columns={tableColumns} rowId={(r) => r.id} selectedId={row?.id ?? null} onSelect={(id) => setSelected(id)} filterPlaceholder="Filter indicators" exportName="economy-indicators" emptyText="No indicator matches the filter." height={TALL_LIST_HEIGHT} />
+         </Panel>
+         {row ? <Detail row={row} view={view} /> : null}
+       </div>
+diff --git a/denovo/apps/web/src/screens/economy/Regional.tsx b/denovo/apps/web/src/screens/economy/Regional.tsx
+index cbd7a7d7..769718b5 100644
+--- a/denovo/apps/web/src/screens/economy/Regional.tsx
++++ b/denovo/apps/web/src/screens/economy/Regional.tsx
+@@ -169,21 +169,19 @@ export function RegionalScreen() {
+       </Panel>
+       <div className={styles.split}>
+         <Panel title="Counties" flush>
+-          <div className={styles.tableBox}>
+-            <DataTable
+-              label="County economies"
+-              rows={rows}
+-              columns={tableColumns}
+-              rowId={(row) => String(row.index)}
+-              selectedId={String(index)}
+-              onSelect={(_, row) => setSelected(row.index)}
+-              defaultView={{ sort: [{ id: 'people', desc: true }], hidden: ['commercialRealEstate', 'deposits', 'incomePerHead'], filter: '' }}
+-              filterPlaceholder="Filter by county or state"
+-              exportName="county-economies"
+-              emptyText="No county matches the filter."
+-              height="100%"
+-            />
+-          </div>
++          <DataTable
++            label="County economies"
++            rows={rows}
++            columns={tableColumns}
++            rowId={(row) => String(row.index)}
++            selectedId={String(index)}
++            onSelect={(_, row) => setSelected(row.index)}
++            defaultView={{ sort: [{ id: 'people', desc: true }], hidden: ['commercialRealEstate', 'deposits', 'incomePerHead'], filter: '' }}
++            filterPlaceholder="Filter by county or state"
++            exportName="county-economies"
++            emptyText="No county matches the filter."
++            height={TALL_LIST_HEIGHT}
++          />
+         </Panel>
+         {place && detail?.view ? <CountyDetail place={place} view={detail.view} /> : null}
+       </div>
+diff --git a/denovo/apps/web/src/screens/network/Planner.tsx b/denovo/apps/web/src/screens/network/Planner.tsx
+index 213aa6a8..afdbe065 100644
+--- a/denovo/apps/web/src/screens/network/Planner.tsx
++++ b/denovo/apps/web/src/screens/network/Planner.tsx
+@@ -110,20 +110,18 @@ function Planner({ view, counties, states }: { readonly view: NetworkView; reado
+             <Field label="State">
+               {(control) => <Select {...control} className={cx(styles.stateSelect)} value={state} onValueChange={setState} options={[{ value: ALL_STATES, label: 'All states' }, ...states.map((s) => ({ value: s.abbr, label: s.name }))]} />}
+             </Field>
+-            <div className={styles.countyTable}>
+-              <DataTable
+-                label="Counties"
+-                rows={rows}
+-                columns={columns}
+-                rowId={(c) => String(c.idx)}
+-                selectedId={String(county)}
+-                onSelect={(_, picked) => setCounty(picked.idx)}
+-                defaultView={{ sort: [{ id: 'deposits', desc: true }], hidden: [], filter: '' }}
+-                filterPlaceholder="Filter counties"
+-                emptyText="No county matches the filter."
+-                height="100%"
+-              />
+-            </div>
++            <DataTable
++              label="Counties"
++              rows={rows}
++              columns={columns}
++              rowId={(c) => String(c.idx)}
++              selectedId={String(county)}
++              onSelect={(_, picked) => setCounty(picked.idx)}
++              defaultView={{ sort: [{ id: 'deposits', desc: true }], hidden: [], filter: '' }}
++              filterPlaceholder="Filter counties"
++              emptyText="No county matches the filter."
++              height={300}
++            />
+           </div>
+           <div className={styles.quote}>
+             <div onFocus={() => setTopic('officeKind', 'Kind of office')}>
+diff --git a/denovo/packages/ui/src/table/DataTable.module.css b/denovo/packages/ui/src/table/DataTable.module.css
+index 83eaecc1..85dfc9ba 100644
+--- a/denovo/packages/ui/src/table/DataTable.module.css
++++ b/denovo/packages/ui/src/table/DataTable.module.css
+@@ -39,6 +39,12 @@
+   overscroll-behavior: contain;
+ }
+ 
++/* With larger text a table is as tall as its rows ask, and may be taller than the window: past its end the page scrolls on. */
++.grown {
++  flex: none;
++  overscroll-behavior: auto;
++}
++
+ .row {
+   display: grid;
+   grid-template-columns: var(--table-columns);
+diff --git a/denovo/packages/ui/src/table/DataTable.tsx b/denovo/packages/ui/src/table/DataTable.tsx
+index 9adb1a55..93391d74 100644
+--- a/denovo/packages/ui/src/table/DataTable.tsx
++++ b/denovo/packages/ui/src/table/DataTable.tsx
+@@ -18,6 +18,7 @@ import { TextField } from '../components/TextField';
+ import { formatNumber } from '../format/format';
+ import { useUi } from '../theme/UiProvider';
+ import { DENSITY, type Density } from '../tokens/tokens';
++import { grownHeight } from './height';
+ import { downloadText, toCsv, toTsv, type ExportValue } from './csv';
+ import styles from './DataTable.module.css';
+ 
+@@ -99,6 +100,7 @@ export interface DataTableProps<T> {
+   /** What the filter matches, as a placeholder: "Filter banks". */
+   readonly filterPlaceholder?: string;
+   readonly emptyText?: string;
++  /** The whole table's height with text at its usual size: px (`tableHeight`), a CSS length, or `auto` for every row. As the text grows it grows with it, so that as many rows are seen. */
+   readonly height?: number | string;
+   readonly className?: string;
+ }
+@@ -296,7 +298,8 @@ export function DataTable<T>({
+       if (cell) {
+         focusWanted.current = false;
+         cell.focus({ preventScroll: activeRow >= 0 });
+-        // The virtualizer handles vertical movement.
++        // The virtualizer handles vertical movement within the table; one taller than the window moves the page with it.
++        if (activeRow >= 0) cell.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+         if (activeColumn > 0) revealColumn(cell);
+       } else if (tries++ < 5) {
+         // The row has been scrolled to but not drawn yet.
+@@ -416,12 +419,13 @@ export function DataTable<T>({
+     );
+   }, [columns, hasTotals, modelRows]);
+ 
++  const grown = grownHeight(height, scale, density, toolbar);
+   const style = {
+     '--row-height': `${rowHeight}px`,
+     '--table-columns': widths.map((w, i) => (i === 0 ? `minmax(${w}px, 1fr)` : `${w}px`)).join(' '),
+     '--table-width': `${tableWidth}px`,
+     '--table-header-height': `${headerHeight}px`,
+-    ...(height === undefined ? {} : { height }),
++    ...(height === undefined ? {} : { height: grown === null ? height : 'auto' }),
+   } as CSSProperties;
+ 
+   const virtualItems = virtualizer.getVirtualItems();
+@@ -505,7 +509,7 @@ export function DataTable<T>({
+           </div>
+         </div>
+       ) : null}
+-      <div ref={viewportRef} className={styles.viewport} role="grid" aria-label={label} aria-rowcount={modelRows.length + 1 + (totals ? 1 : 0)} aria-colcount={shown.length} {...(onChoose ? { 'aria-multiselectable': true } : {})} onKeyDown={onKeyDown}>
++      <div ref={viewportRef} className={cx(styles.viewport, grown !== null && styles.grown)} {...(grown === null ? {} : { style: { height: grown } })} role="grid" aria-label={label} aria-rowcount={modelRows.length + 1 + (totals ? 1 : 0)} aria-colcount={shown.length} {...(onChoose ? { 'aria-multiselectable': true } : {})} onKeyDown={onKeyDown}>
+         <div className={styles.head} role="rowgroup">
+           <div className={styles.row} role="row" aria-rowindex={1}>
+             {shown.map((column, c) => {
+diff --git a/denovo/packages/ui/src/table/height.ts b/denovo/packages/ui/src/table/height.ts
+index 1f1e011b..573f499f 100644
+--- a/denovo/packages/ui/src/table/height.ts
++++ b/denovo/packages/ui/src/table/height.ts
+@@ -1,7 +1,22 @@
+ import { DENSITY, type Density } from '../tokens/tokens';
+ 
+-/** The height a table needs to show `rows` rows without scrolling, with its toolbar and header, at a density. */
++/** What the toolbar takes of a table's height with text at its usual size. */
++const toolbarHeight = (density: Density, toolbar: boolean): number => (toolbar ? DENSITY[density].controlHeight + 26 : 0);
++
++/** The height a table needs to show `rows` rows without scrolling, with its toolbar and header, at a density and with text at its usual size: `DataTable` makes it larger as the text grows. */
+ export function tableHeight(rows: number, density: Density, toolbar = true): number {
+-  const { rowHeight, controlHeight } = DENSITY[density];
+-  return rows * rowHeight + rowHeight + 4 + (toolbar ? controlHeight + 26 : 0) + 2;
++  const { rowHeight } = DENSITY[density];
++  return rows * rowHeight + rowHeight + 4 + toolbarHeight(density, toolbar) + 2;
++}
++
++/** Room for the bar that scrolls sideways, which a table wider than its panel has once its columns have grown. */
++const SIDEWAYS = 17;
++/**
++ * The height of a table's header and rows once the text has grown `scale` times: what they have at the usual size, as many times over, so that
++ * as many rows are seen before it scrolls. The toolbar wraps as it must and takes nothing of it. Null at the usual size, and where the table is as tall as
++ * its rows or its container.
++ */
++export function grownHeight(height: number | string | undefined, scale: number, density: Density, toolbar: boolean): string | null {
++  if (scale <= 1 || height === undefined || height === 'auto' || height === '100%') return null;
++  return `calc((${typeof height === 'number' ? `${String(height)}px` : height} - ${String(toolbarHeight(density, toolbar))}px) * ${String(scale)} + ${String(SIDEWAYS)}px)`;
+ }
