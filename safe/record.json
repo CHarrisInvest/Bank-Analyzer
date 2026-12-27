@@ -373,7 +373,8 @@
     "Recheck of round 1 of parts F to H, the builder for Structure, Ratings, cards and Disasters (fix-r1a, held up five hours at a permission prompt), on tree ace6f4e6: FAIL, 3 blocking, all words, nothing moved: a signed sale of shares told as bringing no cash, or not told at all; Ratings' rule of steps. Report: s35-FH-recheck-r1a.md. Its mend is this part's round 2, as recorded when round 2 began.",
     "Recheck of round 2 of parts F to H, Limits and the figures tests (fix-r2c), on tree c9c2167e: FAIL, 3 blocking, nothing moved: Risk > Concentrations shows the limit's count as what is at risk (same cause as the approved point 4 of the small correction, given to it); 'The least of these is the most it may pay' on Corporate > Dividends is untrue (older); no test holds four rows of 'What limits it' or other cells of record-tables.ts. Report: s35-FH-recheck-r2c.md. No round is left for this part: the owner is asked about the last two.",
     "Recheck of round 2 of Structure's part (fix-r2a), on tree 94c20d9d: FAIL, 1 blocking, a sentence, nothing moved: with anything signed the page no longer warns that the holding company's cash runs out before the signed money comes, and says that it pays its own debts. Report: s35-FH-recheck-r2a.md. No round is left for this part: the owner is asked.",
-    "Recheck of the record tables and the dividend sentence (fix-r3b), on tree 3e804761: PASS. Non-blocking: the two long peer names are cut in their headings; a one-row table of Corporate at 200% text shows its heading alone until scrolled (older than parts F to H); no test holds a column's unit. Report: s35-FH-recheck-r3b.md."
+    "Recheck of the record tables and the dividend sentence (fix-r3b), on tree 3e804761: PASS. Non-blocking: the two long peer names are cut in their headings; a one-row table of Corporate at 200% text shows its heading alone until scrolled (older than parts F to H); no test holds a column's unit. Report: s35-FH-recheck-r3b.md.",
+    "Recheck of the small correction (fix-r3), on tree f2f5ea21: FAIL, 1 blocking, a sentence, nothing moved: Corporate > Structure says 'Ask for a smaller sum' where the board lets nothing in (older). The five points themselves are gone. Report: s35-FH-recheck-r3.md."
   ],
   "openItems": [
     "Every open item of STATUS with the destination written there; Stage 35: 13, 25, 44, 46, 57, 79, 91, 96, 100, 119 and the second half of 56; Stage 36: 120.",
@@ -392,5 +393,5 @@
   "localGatesPass": true,
   "ciRun": "51996083961",
   "ciCheck": null,
-  "nextAction": "Wait for side/rev-r3 and side/rev-r3b; then the last set of corrections (answer 21) in one copy on tree 3e804761, one fresh review, whole chain, W13, records, third commit."
+  "nextAction": "The last set of corrections (answer 21) in side/fix-last on tree 3e804761: Structure's warning (recheck-r2a 1) and Structure's word under low confidence (recheck-r3 1). Then one fresh review, whole chain, W13, records, third commit. Nothing more is mended after it: what serious is left is listed and the owner asked."
 }
