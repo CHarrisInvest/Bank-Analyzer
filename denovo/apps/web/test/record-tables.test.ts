@@ -36,7 +36,7 @@ const all = (engine: Engine, s: GameState): ReportTable[] => {
   const c = engine.common(s), v = engine.valuation(s), t = engine.trading(s), d = engine.distributions(s), f = engine.instruments(s), g = engine.governance(s), r = engine.ratings(s), p = engine.capitalPlanning(s, 12);
   return [
     ...tables.accessTables(c.access), ...tables.orderTables(c), ...tables.lossTables(c.bankLimits, c.parentLimits), ...tables.valueTables(v.current), ...tables.peerTables(v.reports), ...tables.pastValueTables(v), ...tables.registerTables(c.registers), ...tables.marketTables(t.rows), ...tables.votingTables(t),
-    ...tables.expectationTables(t), ...tables.disclosureTables(t), ...tables.releaseTables(t), ...d.mandates.flatMap(tables.mandateTables), ...tables.limitTables(d.limits), ...tables.payoutTables(d.orders), ...tables.changeTables(d.bank.events), ...tables.holderTables(d.company),
+    ...tables.expectationTables(t), ...tables.disclosureTables(t), ...tables.releaseTables(t), ...d.mandates.flatMap(tables.mandateTables), ...tables.limitTables(d.limits), ...tables.limitTables(engine.distributions(s, 100_000_00).limits), ...tables.payoutTables(d.orders), ...tables.changeTables(d.bank.events), ...tables.holderTables(d.company),
     ...tables.issueTables(f.issues), ...tables.holdingTables(f.holdings), ...tables.decisionTables(f.orders), ...tables.serviceTables(f.events), ...tables.journalTables(f.postings), ...(p?.current ? tables.bridgeTables(p.current) : []), ...(p ? [...tables.pendingTables(p.options), ...tables.indicationTables(p.options.common)] : []),
     ...tables.scoreTables(r.bank), ...tables.methodTables(), ...tables.coverageTables(r.bank.events), ...tables.planTables(g), ...g.minutes.flatMap(tables.ballotTables), ...tables.quarterTables(g.quarters), ...tables.awardTables(g.evaluations), ...tables.noticeTables(g.events),
   ];
@@ -54,7 +54,7 @@ function check(table: ReportTable) {
       // A fraction that is no share, and a sum in the tens of thousands that is no count, would be a figure without its unit.
       if (table.units[name] === undefined && !/^(Shares|Records|Volume|Asked for|Filled|Received|Shares before|Shares after)$/.test(name)) expect(Math.abs(value) < 100_000 && (Number.isInteger(value * 100) || Math.abs(value * 100 - Math.round(value * 100)) < 1e-6), at).toBe(true);
       if (table.units[name] === 'percent') expect(Math.abs(value), at).toBeLessThan(100);
-    } else if (value !== null && value !== '') expect(value, at).toMatch(/^[A-Z0-9(]/);
+    } else if (value !== null && value !== '') expect(value, at).toMatch(/^[A-Z0-9($−-]/);
   }
 }
 it('names every figure and code, and gives every figure of money, share and date its unit', () => {
@@ -88,6 +88,9 @@ describe('each code', () => {
   it('an owner is told by its group and number', () => {
     expect([tables.owner('institution-3-0'), tables.owner('organizers-0'), tables.coded('someNewThing')]).toEqual(['Institutions 4.1', 'Organizers 1', 'Some new thing']);
   });
+});
+it('the other banks’ fees, kept in dollars, are told in cents like every amount', () => {
+  for (const { engine, game } of games) { const { reports } = engine.valuation(game), [table] = tables.peerTables(reports); expect(table?.rows.map((row) => row['Their fees a year'])).toEqual(reports.toReversed().map((r) => Math.round(r.fees * 100))); }
 });
 it('what a value is made of adds up: earnings before and after tax, and what shareholders ask for', () => {
   for (const { engine, game } of games) {

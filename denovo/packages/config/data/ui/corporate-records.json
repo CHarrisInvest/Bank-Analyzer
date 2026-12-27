@@ -58,6 +58,8 @@
     "sub": "Subordinated notes",
     "perpetual": "Perpetual notes",
     "preferred": "Preferred stock",
+    "refused": "Turned down",
+    "counter": "Offered other terms",
     "draw": "Draw the line",
     "repay": "Repay",
     "contribute": "Capital into the bank",
@@ -142,7 +144,7 @@
   },
   "notes": {
     "signed": "The full terms, as each order was signed, and what it brought.",
-    "limits": "How the most it may pay is reached. The capital ratios themselves stand under Bank > Capital and Reports > Regulatory reports.",
+    "limits": "The least of these is the most it may pay, and it pays nothing while a restriction above stands. The capital ratios themselves stand under Bank > Capital and Reports > Regulatory reports.",
     "appetite": "The limits in force are set, and stand, under Risk > Limits and Bank > Capital.",
     "value": "How the value of a share is reached: what it earns in a normal year, and what shareholders ask for the risk.",
     "tax": "After a change of owners the tax law limits how much of older losses may be set against a year’s income.",

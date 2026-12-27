@@ -47,7 +47,7 @@ test('Structure has every company of the group, and pays two businesses in one m
   await expect(form.getByRole('row', { name: /^Asset-based lending/ })).toHaveCount(0);
 });
 
-test('a business page that is barred by the holding company’s bills leads to the sum and the order that pays it, and the bar goes', async ({ page }) => {
+test('the page tells what the holding company owes and the order that pays it, and followed once the bar is gone', async ({ page }) => {
   test.setTimeout(150_000);
   await openBusinesses(page, 'ownerOwes');
   await go(page, 'corporate/structure');
@@ -67,4 +67,18 @@ test('a business page that is barred by the holding company’s bills leads to t
   await go(page, 'corporate/structure');
   await expect(panel).toContainText('The holding company owes nothing past its date.');
   await expect(page.getByRole('region', { name: groupMoneyUi.standing.title })).toHaveCount(0);
+});
+
+test('the records of Corporate open as tables in words and dollars on every page', async ({ page }) => {
+  test.setTimeout(150_000);
+  await openBusinesses(page, 'ownerOwes');
+  for (const tab of ['corporate/capital', 'corporate/stock', 'corporate/dividends', 'corporate/debt', 'corporate/ratings', 'corporate/board', 'corporate/guidance', 'plan/capital']) {
+    await go(page, tab);
+    const main = page.getByRole('main'), records = main.locator('summary').filter({ hasNotText: 'directors, committees' });
+    await expect(records.first()).toBeVisible({ timeout: 30_000 });
+    for (let k = 0, all = await records.count(); k < all; k++) await records.nth(k).press('Enter');
+    await expect(main.locator('details[open] table, details[open] [role="grid"], details[open] p').first()).toBeVisible();
+    expect(await main.innerText(), tab).not.toMatch(/Source units|money in cents|[_{}]|undefined|NaN|\[object/);
+    await look(page, tab.replace('/', '-'));
+  }
 });

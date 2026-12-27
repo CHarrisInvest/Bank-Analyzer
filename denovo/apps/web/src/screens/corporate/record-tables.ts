@@ -1,7 +1,9 @@
 /** The records behind Corporate's pages as tables, every figure with its name and unit (`ui/corporate-records.json`; Stage 35, F1b). They took the place of the engine's data printed as it is kept, in cents. Pure: the amounts are the engine's. */
 import { coaConfig, corporateRecordsUi, ratings } from '@denovo/config';
 import type { Engine } from '@denovo/sim';
+import { formatMoneyFull } from '@denovo/ui';
 import type { EngineApi } from '../../engine/api';
+import { share } from '../../figures';
 import type { ReportTable, Unit } from './report-words';
 
 type Of<K extends keyof EngineApi> = ReturnType<EngineApi[K]>;
@@ -19,7 +21,7 @@ export const { notes } = corporateRecordsUi;
 /** A code in words: by the config, or its own words apart. */
 export const coded = (code: string): string => codes[code] ?? code.replace(/([a-z])([A-Z])/g, '$1 $2').replaceAll('_', ' ').toLowerCase().replace(/^./, (x) => x.toUpperCase());
 /** What is done with common stock. */
-const act = (code: string): string => acts[code] ?? coded(code);
+export const act = (code: string): string => acts[code] ?? coded(code);
 const yes = (value: boolean): string => (value ? 'Yes' : 'No');
 const who = (entity: number): string => (entity === 1 ? 'Bank' : 'Holding company');
 const units = (unit: Unit, ...names: string[]): Record<string, Unit> => Object.fromEntries(names.map((name) => [name, unit]));
@@ -84,7 +86,7 @@ export const peerTables = (reports: Valuation['reports']): ReportTable[] => [{
   rows: reports.toReversed().map((r) => ({ 'Quarter to': r.through, Published: r.published, Banks: r.count, 'With usable figures': r.usable, 'Return on tangible equity': r.rotce, 'Without the best': r.withoutTop, 'Median return on assets': r.medianRoa, 'Return on assets under stress': r.stressedRoa, 'Their fees a year': Math.round(r.fees * 100), 'Of them, from the few with most': r.topShare })),
 }];
 export const pastValueTables = ({ history, appraisals }: Pick<Valuation, 'history' | 'appraisals'>): ReportTable[] => [
-  { title: 'Values by quarter', units: { ...units('date', 'Through'), ...units('money', 'Earnings used', 'Book value', 'Value of all shares', 'Value of a share'), ...units('percent', 'Asked for') }, rows: history.toReversed().map((v) => ({ Through: v.through, 'Earnings used': v.power.earnings, 'Book value': v.claim.book, 'Asked for': v.costOfEquity.coe, 'Value of all shares': v.result.value, 'Value of a share': v.result.price })) },
+  { title: 'Values by month', units: { ...units('date', 'Month'), ...units('money', 'Earnings used', 'Book value', 'Value of all shares', 'Value of a share'), ...units('percent', 'Asked for') }, rows: history.toReversed().map((v) => ({ Month: v.claim.month, 'Earnings used': v.power.earnings, 'Book value': v.claim.book, 'Asked for': v.costOfEquity.coe, 'Value of all shares': v.result.value, 'Value of a share': v.result.price })) },
   { title: 'Appraisals', units: { ...units('date', 'Month'), ...units('percent', 'Discount'), ...units('money', 'Price of a share', 'Value of all shares') }, rows: appraisals.toReversed().map((a) => ({ Month: a.month, Issuer: who(a.issuer), Shares: a.shares, Discount: a.discount, 'Price of a share': a.price, 'Value of all shares': a.amount })) },
 ];
 export const registerTables = (registers: Common['registers']): ReportTable[] => [{
@@ -154,12 +156,13 @@ export const mandateTables = (mandate: Mandate | undefined): ReportTable[] => {
 };
 const blockName = (holder: string | number): string => (typeof holder === 'number' ? 'The holding company' : coded(holder));
 type Limit = Payouts['limits'][number];
-/** How the most an owner may be paid is reached, for each payer: by the year's earnings, its cash, and its capital once it is paid. */
+/** Each thing that limits what an owner may be paid, for each payer: the least of them counts. */
 export const limitTables = (limits: readonly Omit<Limit, 'ordinaryLimit' | 'measured'>[]): ReportTable[] => {
   const payers = limits.map((l) => who(l.entity)), row = (Line: string, f: (l: (typeof limits)[number]) => number | null | undefined) => ({ Line, ...Object.fromEntries(limits.map((l, i) => [payers[i] ?? '', f(l) ?? null])) });
   return [
-    { title: 'How the limit is reached', units: units('money', ...payers), rows: [row('Earned in the years that count', (l) => l.window?.income), row('Paid out of them already', (l) => l.window?.used), row('Left of them', (l) => l.window?.eligible), row('By law', (l) => l.statutory), row('Earnings kept', (l) => l.retained), row('Cash', (l) => l.cash), row('Bills due', (l) => l.bills), row('Cash over what it must keep', (l) => l.liquidityRoom), row('Declared and not paid yet', (l) => l.payable), row('By its capital buffer', (l) => l.allowance), row('By the board', (l) => l.board), row('The most it may pay', (l) => l.available)] },
-    { title: 'Capital once it is paid', units: units('percent', ...payers), rows: ([['Common equity ratio', 'cet1Ratio'], ['Tier 1 ratio', 'tier1Ratio'], ['Total capital ratio', 'totalRatio'], ['Leverage ratio', 'leverageRatio'], ['Buffer over the minimums', 'buffer']] as const).map(([Line, key]) => row(Line, (l) => (l.entity === 1 ? l.after?.cap : l.after?.group?.capital)?.[key])) },
+    { title: 'What limits it', units: units('money', ...payers), rows: [row('Earned in the years that count', (l) => l.window?.income), row('Paid out of them already', (l) => l.window?.used), row('Left of them', (l) => l.window?.eligible), row('By law', (l) => l.statutory), row('Earnings kept', (l) => l.retained), row('Cash', (l) => l.cash), row('Bills due', (l) => l.bills), row('Declared and not paid yet', (l) => l.payable), row('By its capital buffer', (l) => l.allowance), row('By the board', (l) => l.board), row('Cash it could pay with', (l) => l.available)] },
+    // Told only where an amount is tried: there is no capital after a payment nobody asked for.
+    { title: 'Capital once it is paid', units: units('percent', ...payers), rows: ([['Common equity ratio', 'cet1Ratio'], ['Tier 1 ratio', 'tier1Ratio'], ['Total capital ratio', 'totalRatio'], ['Leverage ratio', 'leverageRatio'], ['Buffer over the minimums', 'buffer']] as const).map(([Line, key]) => row(Line, (l) => (l.entity === 1 ? l.after?.cap : l.after?.group?.capital)?.[key])).filter((one) => limits.length > 0 && payers.some((payer) => (one as Readonly<Record<string, unknown>>)[payer] !== null)) },
   ];
 };
 export const payoutTables = (orders: Payouts['orders']): ReportTable[] => [
@@ -211,22 +214,22 @@ export const indicationTables = (common: Plan['options']['common']): ReportTable
 }];
 
 /* Ratings */
-const MONEY_INPUTS = ['assets'], COUNT_INPUTS = ['counties', 'businesses', 'parentCashYears', 'coverage'];
-const inputRows = (key: string, values: Readonly<Record<string, number | null>>) => ({ Line: inputs[key] ?? coded(key), ...Object.fromEntries(Object.entries(values).flatMap(([column, value]) => [[column, MONEY_INPUTS.includes(key) || COUNT_INPUTS.includes(key) ? null : value], [`${column}, number`, COUNT_INPUTS.includes(key) ? value : null], [`${column}, $`, MONEY_INPUTS.includes(key) ? value : null]])) });
-const threeUnits = (...columns: string[]) => ({ ...units('percent', ...columns), ...units('number', ...columns.map((c) => `${c}, number`)), ...units('money', ...columns.map((c) => `${c}, $`)) });
+/** Each figure the agency reads is of its own kind, so it is written with its unit. */
+const inputText = (key: string, value: number | null | undefined): string => (value === null || value === undefined ? '' : key === 'assets' ? formatMoneyFull(value / 100, { cents: false }) : ['counties', 'businesses', 'parentCashYears', 'coverage'].includes(key) ? String(Math.round(value * 100) / 100) : share(value, 1));
+const inputName = (key: string): string => inputs[key] ?? coded(key);
 export const scoreTables = ({ current, movement }: Pick<Rating, 'current' | 'movement'>): ReportTable[] => {
   if (!current) return [];
   const { input, factors } = current.card, moved = new Map(movement.map((m) => [m.factor, m.delta])), most = ratings.weights as Readonly<Record<string, number>>, round = (n: number) => Math.round(n * 10) / 10;
   const figures = input as unknown as Readonly<Record<string, unknown>>;
   return [
     { title: 'Points by factor', units: {}, rows: Object.entries(factors).map(([key, value]) => ({ Factor: coded(key), Points: round(value), 'At most': most[key] ?? null, 'Since the rating before': round(moved.get(key) ?? 0) })) },
-    { title: 'What the agency read', units: threeUnits('Figure'), rows: Object.keys(ratings.bounds).flatMap((key) => { const value = key === 'parentCashYears' ? input.parent?.cashYears : figures[key]; return typeof value === 'number' ? [inputRows(key, { Figure: value })] : []; }) },
+    { title: 'What the agency read', units: {}, rows: Object.keys(ratings.bounds).flatMap((key) => { const value = key === 'parentCashYears' ? input.parent?.cashYears : figures[key]; return typeof value === 'number' ? [{ Line: inputName(key), Figure: inputText(key, value) }] : []; }) },
   ];
 };
 export const methodTables = (): ReportTable[] => [
   { title: 'The scale', units: {}, rows: ratings.scale.filter(([, least]) => least >= 0 && least <= 100).map(([grade, least]) => ({ Rating: grade, 'Points it takes': least })) },
   { title: 'What each factor counts', units: {}, rows: Object.entries(ratings.weights).map(([key, weight]) => ({ Factor: coded(key), 'Points at most': weight })) },
-  { title: 'From no points to all of them', units: threeUnits('Weakest', 'Strongest'), rows: Object.entries(ratings.bounds).map(([key, [weakest, strongest]]) => inputRows(key, { Weakest: weakest ?? null, Strongest: strongest ?? null })) },
+  { title: 'From no points to all of them', units: {}, rows: Object.entries(ratings.bounds).map(([key, [weakest, strongest]]) => ({ Line: inputName(key), Weakest: inputText(key, weakest), Strongest: inputText(key, strongest) })) },
 ];
 export const coverageTables = (events: Rating['events']): ReportTable[] => [{ title: 'Ratings asked for and paid', units: { Month: 'date', Amount: 'money' }, rows: events.toReversed().map((e) => ({ Month: e.month, What: coded(e.action), Amount: e.cents })) }];
 

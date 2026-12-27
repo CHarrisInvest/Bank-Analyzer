@@ -459,7 +459,7 @@ function Board({ active, reset, mo, year }: Context) {
                     Proposal: words(x.proposal.kind),
                     Month: x.month,
                     Entity: entityName(x.entity),
-                    Decision: x.withdrawn ? 'Withdrawn' : x.decision,
+                    Decision: x.withdrawn ? 'Withdrawn' : coded(x.decision),
                     Accepted: x.accepted ? 'Yes' : 'No',
                     For: x.vote?.yes,
                     Eligible: x.vote?.eligible,
@@ -488,8 +488,8 @@ function Board({ active, reset, mo, year }: Context) {
                     Target: x.target.income,
                     Recurring: x.recurring,
                     Return: x.shareholderReturn,
-                    Basis: x.returnBasis,
-                    Sentiment: x.sentiment,
+                    Basis: x.returnBasis === undefined ? null : coded(x.returnBasis + ' value'),
+                    Sentiment: Math.round(x.sentiment * 10) / 10,
                     Breaches: x.breaches.map(coded).join(', '),
                   }))}
                   units={{ Quarter: 'date', Income: 'money', Target: 'money', Recurring: 'money', Return: 'percent' }}

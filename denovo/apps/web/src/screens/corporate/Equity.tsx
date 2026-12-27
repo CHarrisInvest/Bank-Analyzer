@@ -11,7 +11,7 @@ import {
 import { Button, Panel, formatMoneyFull } from '@denovo/ui';
 import { useState } from 'react';
 import { useAsk } from '../../state/use-ask';
-import { accessTables, disclosureTables, expectationTables, lossTables, marketTables, notes, orderTables, pastValueTables, peerTables, registerTables, releaseTables, valueTables, votingTables } from './record-tables';
+import { accessTables, coded, disclosureTables, expectationTables, lossTables, marketTables, notes, orderTables, owner, pastValueTables, peerTables, registerTables, releaseTables, valueTables, votingTables } from './record-tables';
 import { Records } from './Records';
 import {
   Await,
@@ -238,7 +238,7 @@ export function CapitalActions(ctx: Context) {
                     Filed: o.filed,
                     Settlement: o.terms.settle,
                     Status: o.status,
-                    Clearance: o.clearance,
+                    Clearance: o.clearance === null ? null : coded(o.clearance),
                     Filled: o.final?.filled,
                     Net: o.final?.net,
                     Reason: o.reason,
@@ -305,8 +305,8 @@ export function Stock() {
                 <Grid
                   title="Voting interests"
                   rows={v.holders.map((h) => ({
-                    Position: h.id,
-                    Group: h.holder,
+                    Position: owner(h.id),
+                    Group: coded(h.holder),
                     Records: h.records ?? 1,
                     Shares: h.shares,
                     Votes: h.votes,
@@ -319,7 +319,7 @@ export function Stock() {
                   selected={i}
                 />
                 <p>
-                  {v.holders[i]?.id} holds {count(v.holders[i]?.votes)} votes and {pct(v.holders[i]?.ownership)} of common
+                  {owner(v.holders[i]?.id ?? '')} holds {count(v.holders[i]?.votes)} votes and {pct(v.holders[i]?.ownership)} of common
                 </p>
                 <Records title="Owners at each change" tables={() => registerTables(v.registers)} />
               </div>
