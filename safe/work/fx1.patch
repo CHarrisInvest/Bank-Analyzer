@@ -1544,6 +1544,19 @@ index 7d5d188e..9f39a8dd 100644
    return agreement((terms.ndfi ?? terms.abl ?? terms.warehouse ?? terms.correspondent ?? terms.lease?.vendor)?.expires ?? endsIn(c));
  }
  
+diff --git a/denovo/packages/sim/src/businesses/treasury-view.ts b/denovo/packages/sim/src/businesses/treasury-view.ts
+index 9988d7c3..b9939292 100644
+--- a/denovo/packages/sim/src/businesses/treasury-view.ts
++++ b/denovo/packages/sim/src/businesses/treasury-view.ts
+@@ -82,7 +82,7 @@ export function treasuryDetail(c: Catalog, s: GameState, b: BusinessCase): Treas
+       const there = own && d.modules?.some((m) => m.id === own.id);
+       const waits = !blockedModule(name, scanner, domestic, cards) ? null : name === 'remoteCapture' ? 'remoteDeposit' as const : name === 'internationalWire' ? 'domesticWire' as const : 'businessCards' as const;
+       return {
+-        name, business: own?.id ?? null, stands: !own || (own.status === 'runoff' && !use) ? 'none' : !there ? 'coming' : own.status === 'effective' ? 'working' : own.status === 'runoff' ? 'closing' : 'stopped',
++        name, business: own?.id ?? null, stands: !own || (own.status === 'runoff' && !use) ? 'none' : !there ? (over ? 'none' : 'coming') : own.status === 'effective' ? 'working' : own.status === 'runoff' ? 'closing' : 'stopped',
+         price: tariff.price * charged, cost: tariff.cost, items: tariff.units, hard: tariff.hard, waits, last: use ? { items: use.units, charged: use.charge, cost: use.cost } : null,
+       };
+     }),
 diff --git a/denovo/packages/sim/src/game/loop.ts b/denovo/packages/sim/src/game/loop.ts
 index 07df55fb..bae83bbc 100644
 --- a/denovo/packages/sim/src/game/loop.ts
@@ -1593,10 +1606,10 @@ index 4f5733fb..4cdd7e69 100644
  });
  describe('a company nobody rescues',()=>{
 diff --git a/denovo/packages/sim/test/starting-again.test.ts b/denovo/packages/sim/test/starting-again.test.ts
-index 766aaba3..84015c27 100644
+index 766aaba3..c54096c0 100644
 --- a/denovo/packages/sim/test/starting-again.test.ts
 +++ b/denovo/packages/sim/test/starting-again.test.ts
-@@ -122,12 +122,166 @@ describe('what one life asks of another', () => {
+@@ -122,12 +122,168 @@ describe('what one life asks of another', () => {
      const s = engine.load(start), id = open(s, 'treasury'), { concern } = c.config.governance, { sentiment } = s.governance;
      const why = (level: number) => { s.governance = { ...s.governance, sentiment: level }; return engine.ordersOpen(s, id)?.acts.find((act) => act.action === 'convert')?.why ?? null; };
      expect([why(sentiment), why(concern), why(concern - 1)]).toEqual([null, 'Board confidence allows no payment', 'Board confidence allows no payment']);
@@ -1722,6 +1735,8 @@ index 766aaba3..84015c27 100644
 +    expect(step(s, 'lockbox')).toMatchObject({ state: 'closed', business: way, missing: [NEVER + 'treasury'], ready: null });
 +    expect(proposed()).toBe('The bank has proposed this business already, and that proposal cannot open any more. Withdraw it first.');
 +    expect(standingOf(s, desk).services).toEqual([way]);
++    const page = engine.familyView(s, desk);
++    expect(page?.family === 'treasury' && page.services.every((row) => row.stands === 'none')).toBe(true);
 +    b.sign(s, b.act(s, 'cancel', way));
 +    b.play(s);
 +    expect([proposed(), engine.businessCatalog(s).lines.find((row) => row.id === 'treasury')?.held]).toEqual([undefined, null]);
