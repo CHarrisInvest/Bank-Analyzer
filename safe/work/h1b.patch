@@ -1,5 +1,5 @@
 diff --git a/denovo/apps/web/e2e/journeys.spec.ts b/denovo/apps/web/e2e/journeys.spec.ts
-index bb81f424..16e4d1fe 100644
+index bb81f424..3c44afa7 100644
 --- a/denovo/apps/web/e2e/journeys.spec.ts
 +++ b/denovo/apps/web/e2e/journeys.spec.ts
 @@ -1,7 +1,7 @@
@@ -156,7 +156,18 @@ index bb81f424..16e4d1fe 100644
  
  test('hands a business to an outside company and plays it: one closes, the other opens in its place', async ({ page }) => {
    test.setTimeout(150_000);
-@@ -355,3 +368,181 @@ test('a company its state takes over: every screen says so, it asks for nothing
+@@ -337,6 +350,10 @@ test('a company its state takes over: every screen says so, it asks for nothing
+   await expect(mode.getByRole('radio')).toHaveCount(0);
+   await go(page, 'risk/applications');
+   await expect(page.getByRole('table', { name: 'Licenses of the businesses' }).getByRole('row', { name: row })).toContainText('the business is closing');
++  // Its agreement ends with it, and nothing of it is to be started again.
++  await go(page, 'businesses/partnerships');
++  await expect(region(page, 'Agreements').getByRole('row').filter({ hasText: name })).toContainText('Ending');
++  await expect(region(page, 'Companies the bank relies on').getByRole('row').filter({ hasText: name }).first()).toContainText('None');
+   // Played until it is wound up: it stands among those that ended, and holds nothing for its owner.
+   await go(page, `businesses/line/${String(id)}`);
+   const became = region(page, 'What became of it');
+@@ -355,3 +372,181 @@ test('a company its state takes over: every screen says so, it asks for nothing
    await expect(page.getByRole('heading', { name: 'Home', exact: true })).toBeVisible();
    await expect(region(page, homeUi.businesses.title)).toHaveCount(0);
  });

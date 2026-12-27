@@ -263,6 +263,13 @@
       "result": "failed",
       "exit": 1,
       "evidence": "s35-joinF5-suite.txt"
+    },
+    {
+      "id": "s35-F1a-review",
+      "command": "Independent review of the closing form by itself: 124 closings followed to the letter, 122 of 124 over; findings 18a, b, c gone; one blocking point (payments named where no end is reached)",
+      "result": "failed",
+      "exit": 1,
+      "evidence": "s35-F1a-review.md"
     }
   ],
   "decisions": [
@@ -308,7 +315,8 @@
     "27 December 2026, owner (\"Handle as recommended\"): F1b (Corporate) goes to lane A while F1a is finished here.",
     "27 December 2026, coordinator: F1a (the closing form, one rule a month, 109 of 109 closings end) and F1b (Corporate) are built and joined (tree in s35/joinF-5-tree). F1a is reviewed by itself (side/rev-f1a). H1 is at work on what does not need Corporate (side/h1).",
     "27 December 2026: the owner told lane B in its own session (as lane B reports it): \"yes, add the optional auto-advance stop\", a choice by which auto-advance also stops when a business comes to need the player's answer. Nobody else builds it; lane B does, on the joined version of F and G.",
-    "27 December 2026, coordinator: the optional auto-advance stop (lane B, 988bacfc) is read, looked at and joined with F, G, F1b's look and H1's first part: tree 7bf133e26fb2ccd1c84aef4a4ae21e0d6b4a49a3 (s35/joinF-7-tree), types of sim and web clean; no suite on this tree yet."
+    "27 December 2026, coordinator: the optional auto-advance stop (lane B, 988bacfc) is read, looked at and joined with F, G, F1b's look and H1's first part: tree 7bf133e26fb2ccd1c84aef4a4ae21e0d6b4a49a3 (s35/joinF-7-tree), types of sim and web clean; no suite on this tree yet.",
+    "27 December 2026, coordinator: F1a goes to a fresh builder for one mend (s35/fix-F1a.md): findings 1, 3 and 4, and 2 only if it takes no case of its own. This is before the full review of F to H, whose two rounds are untouched."
   ],
   "assumptions": [],
   "reviewFindings": [
