@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { mandate, openAgency } from '../../../packages/sim/bin/agency';
 import { example, openBroker } from '../../../packages/sim/bin/brokerage';
-import { ask, bench as communityBench, take, terms as communityDesk } from '../../../packages/sim/bin/community';
+import { ask, bench as communityBench, company, take, terms as communityDesk } from '../../../packages/sim/bin/community';
 import { ask as askProcessor, bench as processingBench } from '../../../packages/sim/bin/data-services';
 import { openDealer } from '../../../packages/sim/bin/dealer';
 import * as homes from '../../../packages/sim/bin/servicing';
@@ -13,8 +13,8 @@ import { openTrust } from '../../../packages/sim/bin/trust';
 import { advice, network, openWealth, partner, team } from '../../../packages/sim/bin/wealth';
 import { Policies } from '../src/screens/businesses/family/agency';
 import { noneText } from '../src/screens/businesses/family/agency-words';
-import { monthRows } from '../src/screens/businesses/family/clients-words';
-import { peopleText as deskPeople, teamText } from '../src/screens/businesses/family/community-words';
+import { monthRows, short } from '../src/screens/businesses/family/clients-words';
+import { evenText, peopleText as deskPeople, teamText } from '../src/screens/businesses/family/community-words';
 import { comesText, deliveryOrder } from '../src/screens/businesses/family/dealer-words';
 import { Serviced } from '../src/screens/businesses/family/lending';
 import * as say from '../src/screens/businesses/family/lending-words';
@@ -144,6 +144,19 @@ describe('mortgage banking and servicing', () => {
     expect([rowsOf(s).lost, rowsOf(s).away !== '$0', need(m(s).months.at(-1)).record.locked]).toEqual([undefined, true, 0]);
     expect(need(lendingUi.mortgage.how.find((one) => one.title === 'Closing it')).says).toMatch(/makes no more loans of this kind/);
   });
+  it('counts all it turned away while it buys, and nothing less for what it bought', () => {
+    const s = open(), at = () => s.meta.monthIndex, turned = () => { const h = need(m(s).months.at(-1)).record; return [rowsOf(s).away, short(h.refiDemand + h.purchaseDemand)]; };
+    homes.sign(s, { mortgage: { id: 1, month: at(), policy: { ...m(s).policy, channel: 'correspondent' } } });
+    homes.play(s, 1);
+    const [idle, wanted] = turned();
+    expect([idle, idle !== '$0']).toEqual([wanted, true]);
+    homes.sign(s, { mortgage: { id: 1, month: at(), purchase: 20_000_000 } });
+    homes.play(s, 1);
+    const h = need(m(s).months.at(-1)).record;
+    expect(turned()[0]).toBe(turned()[1]);
+    // What the desk's record calls lost is less by the purchase, and is no loan of the bank's borrowers.
+    expect(h.refiDemand + h.purchaseDemand - h.capacityLost).toBe(20_000_000);
+  });
   it('says that buyers leave the weakest loans, and who is left as it winds down', () => {
     const s = open(), view = m(s), kept = view.months.reduce((n, one) => n + one.record.hfi, 0);
     expect([view.sold, view.leaves, kept > 0]).toEqual([1, true, true]);
@@ -171,14 +184,39 @@ describe('community development', () => {
     const { officers, analysts } = view(s).team;
     expect(officers + analysts).toBeGreaterThan(1);
     expect(need(need(c.engine.businesses(s).cases[0]).standing.close).people).toBe(officers + analysts);
+    expect(evenText(view(s))).toMatch(/its costs of \$/);
     c.sign(s, c.act(s, 'runoff'));
     for (let month = 0; month < 5; month++) {
       c.play(s);
       const v = view(s), all = v.team.officers + v.team.analysts;
       expect(deskPeople(v, nowOf(s))).toBe(communityUi.people[all > 0 ? 'leaving' : 'gone']);
       expect(teamText(v.team)).not.toMatch(/yet/);
+      // Nothing would cover the costs of a desk whose people are gone: no amount is told.
+      expect(evenText(v)).toBeNull();
     }
     expect(view(s).team.officers).toBe(0);
+  });
+  it('says of a young desk that the coming month has room where the last had none', () => {
+    const s = c.open({ ...company, route: { ...company.route, rampMonths: 12 } } as typeof company, 250_000_000), said = new Set<string>();
+    for (let month = 0; month < 9; month++) {
+      c.play(s);
+      const v = view(s), slots = need(v.months.at(-1)).record.evidence.slots, text = deskPeople(v, nowOf(s));
+      if (v.joins !== null) continue;
+      const key = v.places > 0 && slots === 0 ? 'early' : 'team';
+      expect(text).toBe(communityUi.people[key].replace('{places}', String(v.places)));
+      said.add(key);
+    }
+    expect([...said].sort()).toEqual(['early', 'team']);
+  });
+  it('counts a corporation’s size in loans, for only the bank’s own desk may buy shares of funds', () => {
+    const s = c.working(communityDesk), studied = (line: string) => need(c.engine.businessStudies(s, line, need(c.engine.launchProposal(s, line, 'build')).terms)[0]);
+    for (const [line, measure] of [['cdc', 'communityLoans'], ['cdcCompany', 'communityLoans'], ['communityDesk', 'communityFunds']] as const) {
+      const study = studied(line);
+      expect([line, study.measure, need(study.usual.most.cents) > 0]).toEqual([line, measure, true]);
+      if (measure === 'communityLoans') expect(study.usual.here).toBeNull();
+    }
+    const own = c.working(company, 250_000_000);
+    expect(need(c.engine.breakEvens(own).find((row) => row.line === 'cdcCompany')).measure).toBe('communityLoans');
   });
   it('gives the bounds of its head in the figures of the config', () => {
     const { community } = bankConfig, other: BankConfig = { ...bankConfig, community: { ...community, house: { ...community.house, share: 0.35, each: 0.07 } } };

@@ -13,6 +13,7 @@ import type { GameState } from '../game/state';
 import { economics as studyPool } from './abs-economics';
 import { studyIssues, studyMandates } from './capital-markets-economics';
 import { invested } from './community-book';
+import { holderOf } from './community';
 import { studyCommunity } from './community-economics';
 import { openingPaid } from './companies';
 import { servicesQuote } from './data-services-economics';
@@ -207,9 +208,9 @@ function studyOf(parts: EngineParts, s: GameState, b: BusinessCase, host: Busine
   if (developer) {
     const held = developer.history.at(-1)?.book ?? [], { study } = q.community, funds = invested(held), of = (kind: 'loan' | 'deposit') => sum(held.filter((x) => x.kind === kind), (x) => x.balance);
     const x = kept(q, 'community.now', [bank.assets, share, shared, s.rates], () => studyCommunity(c, { assets: bank.assets, shared, setup: 0, rates: s.rates }, { price: middle(study.prices), volume: middle(study.volumes), partner: share.share !== undefined, stress: false }));
-    // The study counts one kind of holding at a time: the one the desk has most of, and shares of funds where it has none.
+    // The study counts one kind of holding at a time: the one the desk has most of, and where it has none, shares of funds, which only a desk of the bank's own may buy, or loans.
     const kinds = [
-      { measure: 'communityFunds' as const, now: funds, first: x.breakEven, most: Math.floor(x.bounds.team) },
+      ...(holderOf(t.line) === 'bank' ? [{ measure: 'communityFunds' as const, now: funds, first: x.breakEven, most: Math.floor(x.bounds.team) }] : []),
       { measure: 'communityLoans' as const, now: of('loan'), first: x.loans.breakEven, most: null },
       { measure: 'communityDeposits' as const, now: of('deposit'), first: x.deposits.breakEven, most: null },
     ];
