@@ -63,7 +63,7 @@ index f8d117bd..1c4c7c27 100644
      const c = some({ status: 'runoff', entity: { support: { lacks: 49_278_900, holds: 49_278_900 } } }), part = some({ status: 'runoff', entity: { support: { lacks: 49_278_900, holds: 9_278_900 } } });
      expect(said(none, c)).toContain('It has not paid $492,789 that is past its date, and holds enough to pay it.');
 diff --git a/denovo/apps/web/test/closing-clients.test.ts b/denovo/apps/web/test/closing-clients.test.ts
-index f5e5f9e4..593da599 100644
+index f5e5f9e4..d741a949 100644
 --- a/denovo/apps/web/test/closing-clients.test.ts
 +++ b/denovo/apps/web/test/closing-clients.test.ts
 @@ -4,6 +4,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
@@ -111,7 +111,7 @@ index f5e5f9e4..593da599 100644
    const pay = engine.payIn(s, id), text = pay ? payTexts(pay, false).join(' ') : '', { way, amount = 0 } = pay ?? {}, c = need(s.businesses.cases.find((one) => one.id === id));
    // The order that comes first is always one the page has, said in the month it is open, and never said to be done in another.
    expect(text.includes('First settle the processor’s statement')).toBe(way?.settle === 'now');
-@@ -115,12 +121,19 @@ function doAsTold(s: GameState, id: number, late = { months: 0 }) {
+@@ -115,12 +121,21 @@ function doAsTold(s: GameState, id: number, late = { months: 0 }) {
      expect(/for bills to come/.test(waits)).toBe(amount > short);
      expect(funded?.why.includes('holds enough to pay it')).toBe(short <= 0);
    }
@@ -121,6 +121,8 @@ index f5e5f9e4..593da599 100644
 +  if (deskIn(s, id).history.at(-1)?.queue && !pay?.tied) {
 +    expect(text).toContain('Customers still wait to be served, and they come first');
 +    expect(text).not.toContain('those it serves can be handed to a successor');
++    expect(listed.includes('can be handed to a successor')).toBe(pay?.hands !== null);
++    expect(listed.includes('once no customer waits to be served')).toBe(pay?.hands !== null);
 +  } else expect(text + listed).not.toMatch(/wait to be served|waits to be served/);
    if (way?.settle === 'now') b.sign(s, need(settleOf(s, c)));
    let handed = false;
@@ -132,7 +134,7 @@ index f5e5f9e4..593da599 100644
    return { pay, text, handed };
  }
  const over = (s: GameState, id: number) => page(s, id, null).c.standing.finished;
-@@ -177,4 +190,91 @@ describe('a closing followed by its page alone, month by month (Stage 35, F1a)',
+@@ -177,4 +192,91 @@ describe('a closing followed by its page alone, month by month (Stage 35, F1a)',
      expect(engine.payIn(s, id)?.way).toMatchObject({ hand: 'now', untold: null });
      for (let k = 0; !over(s, id); k++) { expect(k).toBeLessThan(6); doAsTold(s, id); }
    }, 60_000);
