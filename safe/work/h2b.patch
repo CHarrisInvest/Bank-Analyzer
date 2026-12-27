@@ -37,7 +37,7 @@ index eb9c57dd..11ab897e 100644
        await expect(page.getByLabel('Legal entity')).toHaveValue('1');
        await expect(page.getByText('Upstream to parent')).toBeVisible();
 diff --git a/denovo/apps/web/e2e/looks.spec.ts b/denovo/apps/web/e2e/looks.spec.ts
-index 82ed00fd..b9829144 100644
+index 82ed00fd..1c48ce30 100644
 --- a/denovo/apps/web/e2e/looks.spec.ts
 +++ b/denovo/apps/web/e2e/looks.spec.ts
 @@ -2,8 +2,12 @@ import { expect, test, type Page } from '@playwright/test';
@@ -102,7 +102,7 @@ index 82ed00fd..b9829144 100644
 +  test(`the dense screens look right in the ${density} size`, async ({ page }) => {
 +    test.setTimeout(150_000);
 +    for (const [game, paths] of [['partnered', ['businesses/performance', 'businesses/active', 'businesses/catalog', 'businesses/health', 'businesses/line/6']], ['group', ['home', 'corporate/structure', 'risk/limits', 'delegation']], ['served', ['industry/businesses', 'reports/statements']]] as const) {
-+      await openBusinesses(page, game, { density });
++      await openBusinesses(page, game, { theme: 'vault', density });
 +      for (const path of paths) {
 +        await show(page, path);
 +        await looksRight(page, `${path}, ${density}`);
@@ -902,18 +902,19 @@ index 4ab55db0..08a454c9 100644
          </Panel>
        </div>
 diff --git a/denovo/apps/web/src/screens/businesses/Performance.tsx b/denovo/apps/web/src/screens/businesses/Performance.tsx
-index 2c7930f3..0305b54e 100644
+index 2c7930f3..f1d2214b 100644
 --- a/denovo/apps/web/src/screens/businesses/Performance.tsx
 +++ b/denovo/apps/web/src/screens/businesses/Performance.tsx
-@@ -7,6 +7,7 @@ import { NOTED } from '../../components/noted';
+@@ -7,6 +7,8 @@ import { NOTED } from '../../components/noted';
  import { monthNameAt, monthShortAt } from '../../figures';
  import { useGame } from '../../state/game';
  import { useAsk } from '../../state/use-ask';
 +import { TableScroll } from '../../components/TableScroll';
++import { Whole } from '../../components/Whole';
  import table from '../decision-table.module.css';
  import styles from './Businesses.module.css';
  import { booksName, countText, exact, figureLines, gapText, kindText, methodText, missingText, periodText, pointsText, priceText, returnText, rowNames, seenText, unavailableText } from './performance-words';
-@@ -58,7 +59,7 @@ export function columnsOf(view: Pick<PerformanceView, 'cut' | 'coe' | 'rows' | '
+@@ -58,7 +60,7 @@ export function columnsOf(view: Pick<PerformanceView, 'cut' | 'coe' | 'rows' | '
      money('net', 'Net income', 102, words.how.net),
      money('capital', 'Capital', 82, 'The average over the months of the capital held for it'),
      ratio('roe', 'ROE', 166, `Return on equity. ${words.how.roe}`, returnText),
@@ -922,7 +923,7 @@ index 2c7930f3..0305b54e 100644
      ratio('spread', 'Against cost of equity', 175, coe === null ? words.missing.noCoe : words.how.spread.replace('{coe}', formatPercent(coe, { kind: 'ratio' })), (value) => returnText(value, pointsText)),
      money('averageBalance', 'Average balance', 130, words.how.averageBalance),
      ratio('realizedRate', 'Rate on the balance', 145, words.how.realizedRate, (value) => formatPercent(value)),
-@@ -112,7 +113,7 @@ export function PartDetail({ row, view, now, onBack }: { readonly row: Named | n
+@@ -112,7 +114,7 @@ export function PartDetail({ row, view, now, onBack }: { readonly row: Named | n
            <p className={table.muted}>A trend needs two months or more: choose a longer period to see one.</p>
          )}
        </div>
@@ -931,7 +932,7 @@ index 2c7930f3..0305b54e 100644
          <table className={cx(table.table, styles.reckoned)}>
            <caption className="sr-only">{`${name}: each figure and how it is reckoned`}</caption>
            <thead>
-@@ -137,7 +138,7 @@ export function PartDetail({ row, view, now, onBack }: { readonly row: Named | n
+@@ -137,7 +139,7 @@ export function PartDetail({ row, view, now, onBack }: { readonly row: Named | n
              ))}
            </tbody>
          </table>
@@ -940,6 +941,15 @@ index 2c7930f3..0305b54e 100644
      </Panel>
    );
  }
+@@ -239,7 +241,7 @@ function Parts({ view, now, books, period, arranged, onArrange }: { readonly vie
+         <Panel title="What each part earned" flush>
+           <div className={table.noteBlock}>
+             <p role="status">
+-              {`${period} The parts add up to a net income of ${exact(view.statement)}, as the income statement of the same books and months has it.`}
++              <Whole>{`${period} The parts add up to a net income of ${exact(view.statement)}, as the income statement of the same books and months has it.`}</Whole>
+             </p>
+             <p className={table.muted}>{[words.cuts[view.cut].says, books === 'company' ? null : words.alone[typeof books === 'number' ? 'company' : books]].filter(Boolean).join(' ')}</p>
+           </div>
 diff --git a/denovo/apps/web/src/screens/businesses/StartBusiness.tsx b/denovo/apps/web/src/screens/businesses/StartBusiness.tsx
 index 7bec9d21..0735f033 100644
 --- a/denovo/apps/web/src/screens/businesses/StartBusiness.tsx
