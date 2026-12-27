@@ -761,6 +761,7 @@ export { businessImpact, type BusinessImpact, type LineAhead, type LineEffect } 
 export type { CatalogLine, CatalogReview, CatalogWay, LaunchReview, LineCatalog } from './businesses/line-catalog';
 export { MEASURES, type Measure, type Reach, type Volume, type WayStudy } from './businesses/line-studies';
 export { proposedTerms, type LaunchProposal, type ProposedTerms } from './businesses/proposed-terms';
+export { type FirstCapital, type IssueRoom } from './businesses/issue-room';
 export { type ServiceLane } from './businesses/service-lane';
 export { LAUNCH_ORDERS, type LaunchAhead, type LaunchOrder, type OpeningMoney } from './businesses/launch-ahead';
 export type { BoxOffice, TreasuryMonth, TreasuryServiceRow, TreasuryView, TreasuryWait } from './businesses/treasury-view';

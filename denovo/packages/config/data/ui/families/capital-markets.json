@@ -132,6 +132,19 @@
     "bank": "One issue may take {issue} of the bank’s total capital, and all it holds {total}.",
     "bounds": "It opens with every bound at zero, and signs nothing until you take work on or set its bounds."
   },
+  "issues": {
+    "clients": "Clients bring issues of {least} to {most}, most often of about {usual}.",
+    "part": "The bank’s part of each is {share}.",
+    "company": "On a first capital of {capital}, less what setting it up costs, the largest it can take on is {carries}",
+    "bank": "On the bank’s total capital of {capital}, the largest it can take on is {carries}",
+    "none": "smaller than any of them: it could not take on one.",
+    "some": "about {fits} in 100 of them, and fewer as its costs use up its capital.",
+    "all": "every one of them.",
+    "needs": "To carry an issue of {usual} it needs {needs}.",
+    "other": "Placements and sales of companies buy nothing, and stay open to it.",
+    "board": "The board lets no more than {most} be put in at once now.",
+    "cash": "Its owner has no more than {most} free now."
+  },
   "orders": {
     "take": {
       "name": "Take on work",
@@ -164,6 +177,8 @@
     "order": "Signed, on your order",
     "policy": "Signed by its rule",
     "delegated": "Signed by its head",
+    "company": "Left. One issue may take {issue} of the company’s own equity, no bound of yours",
+    "bank": "Left. One issue may take {issue} of the bank’s total capital, no bound of yours",
     "nobody": "Not taken on",
     "sold": "Sold for {amount}",
     "part": "{amount} of it sold, the rest kept"

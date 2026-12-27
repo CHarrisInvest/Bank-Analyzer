@@ -439,7 +439,7 @@ export interface Engine {
   /** Every agreement with an outside company in one shape, the offers that wait for an answer, and the companies the bank relies on with what a failure stops. Renewals and answers are tried on a copy. */
   partnerships(state: GameState): PartnershipsView;
   /** What each way into a line must reach to cover its costs, on the terms the game proposes for it; with `terms`, the way they name alone, on them. */
-  businessStudies(state: GameState, line: string, terms?: BusinessTerms): WayStudy[];
+  businessStudies(state: GameState, line: string, terms?: BusinessTerms, capital?: number): WayStudy[];
   /** The terms the game proposes for a launch of a line in this way, and the capital its company would be formed on; null where the line has no such way. */
   launchProposal(state: GameState, line: string, mode: BusinessTerms['route']['mode']): LaunchProposal | null;
   /** What a launch on these terms would meet if it were signed now: what stops it, the board's answer, the reviews and their dates. */
@@ -1123,7 +1123,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     businessCatalog: state => lineCatalog(catalog, regional, state),
     addonTrees(state) { return addonTrees(catalog, regional, state, (patch) => this.submitDecisions({ ...state }, patch)); },
     partnerships(state) { return partnerships(parts, state, this.shocks(state).suppliers, (patch) => this.submitDecisions({ ...state }, patch)); },
-    businessStudies: (state, line, terms) => lineStudies(catalog, state, markets, profile(catalog, line), terms),
+    businessStudies: (state, line, terms, capital) => lineStudies(catalog, state, markets, profile(catalog, line), terms, capital),
     launchProposal: (state, line, mode) => launchProposal(catalog, state, profile(catalog, line), mode),
     launchReview: (state, terms) => launchReview(catalog, regional, state, terms),
     openingMoney: (state, id) => openingMoney(catalog, regional, state, id),

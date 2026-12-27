@@ -9,6 +9,7 @@ import type { Catalog } from '../bank/catalog';
 import type { GameState } from '../game/state';
 import { creditFiles } from './agency';
 import { discharged } from './agency-license';
+import { firstCapital, type FirstCapital } from './issue-room';
 import { profile } from './powers';
 import { serviceLane, type ServiceLane } from './service-lane';
 
@@ -94,12 +95,12 @@ export function proposedTerms(c: Catalog, s: GameState, p: Pick<AuthorityProfile
 
 /** The least the owner of a business must put in and keep there, by its license or its registration, beside the setup, cents. */
 export const leastCapital = (c: Catalog, terms: BusinessTerms): number => (terms.insurer ? c.config.insurer.license.surplus : terms.wealth?.dealer || terms.line === bankingLine ? c.config.dealer.minimum : 0);
-/** What the game proposes a company's owner puts into it to form it, cents: its setup, what its license asks for and its first months' costs. Nothing for a desk of the bank's own. */
-export const proposedCapital = (p: Pick<AuthorityProfile, 'id' | 'entity'>): number => (p.entity === 'bank' ? 0 : (launchTerms.capital[p.id] ?? 0));
 
-export interface LaunchProposal extends ProposedTerms { /** Cents. */ readonly capital: number; /** What a service of the treasury desk has to serve; null for any other line. */ readonly lane: ServiceLane | null }
+export interface LaunchProposal extends ProposedTerms { /** Cents. */ readonly capital: number; /** What keeps a company that buys whole issues from being formed on what carries the usual one. */ readonly held: FirstCapital['held']; /** What a service of the treasury desk has to serve; null for any other line. */ readonly lane: ServiceLane | null }
 /** What the launch of a line opens with on the screen. */
 export function launchProposal(c: Catalog, s: GameState, p: Pick<AuthorityProfile, 'id' | 'modes' | 'entity'>, mode: LaunchMode): LaunchProposal | null {
   const proposed = proposedTerms(c, s, p, mode);
-  return proposed && { ...proposed, capital: proposedCapital(p), lane: serviceLane(c, s, profile(c, p.id), proposed.terms) };
+  if (!proposed) return null;
+  const { amount: capital, held } = firstCapital(c, s, p, proposed.terms);
+  return { ...proposed, capital, held, lane: serviceLane(c, s, profile(c, p.id), proposed.terms) };
 }

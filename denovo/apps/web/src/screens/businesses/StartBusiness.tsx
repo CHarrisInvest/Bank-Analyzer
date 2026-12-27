@@ -1,6 +1,6 @@
 /** Businesses > Catalog > starting one (12_business_lines.md §1): the way into the line, its terms, who must approve it and when, what it would come to, and signing it. */
 import { beyondUsual, businessCatalogUi, businessesUi, endOf, factsOf, fieldsOf, launchForm, termAt, termsHold, usualAt, type BusinessTerms, type GuidanceTopic, type LaunchField, type TermValue } from '@denovo/config';
-import type { CatalogLine, LaunchReview, MonthRef, ServiceLane, WayStudy } from '@denovo/sim';
+import type { CatalogLine, IssueRoom, LaunchProposal, LaunchReview, MonthRef, ServiceLane, WayStudy } from '@denovo/sim';
 import { Button, Figure, Figures, Panel, cx, formatMoney } from '@denovo/ui';
 import { useParams, useRouterState } from '@tanstack/react-router';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -19,6 +19,7 @@ import table from '../decision-table.module.css';
 import styles from './Businesses.module.css';
 import { NEVER, keepsText, measureText, monthsText, standingIn, stopsOf, teamText, volumeText, type Route } from './catalog-words';
 import { FAMILY_TERMS } from './families';
+import { issueTexts } from './family/capital-markets-words';
 import { boardText, firstCapital, isCompany, laneText, onceText, payerOf, reachedText, readable, takenFor, type Launch } from './launch-words';
 import { Closed, Stops } from './LineDetail';
 import { Facts, TermFields, drawUp, type Changes, type TermsProps } from './TermFields';
@@ -159,6 +160,21 @@ export function Approvals({ review, terms, now }: { readonly review: LaunchRevie
         </Figures>
       </Panel>
     </>
+  );
+}
+
+/** Of a desk that buys whole issues: which of those clients bring the capital it opens on carries. */
+function IssuesCarried({ room, terms, held }: { readonly room: IssueRoom; readonly terms: BusinessTerms; readonly held: LaunchProposal['held'] }) {
+  return (
+    <Panel title="The issues it could take on">
+      <ul className={table.plainText}>
+        {issueTexts(room, terms.route.mode === 'partner' ? terms.route.bankShare : 1, held).map((says, i) => (
+          <li key={says} {...(i === 1 && room.fits <= 0 ? { className: table.outside } : {})}>
+            {says}
+          </li>
+        ))}
+      </ul>
+    </Panel>
   );
 }
 
@@ -408,11 +424,12 @@ function Launching({ view, profile, line, now, kept, keep, onSigned }: LaunchPro
   const sound = draft && held && !beyond && Object.keys(draft.problems).length === 0 ? draft.terms : null;
   const key = sound ? JSON.stringify(sound) : '';
   const review = useAsk((engine) => engine.launchReview(sound as BusinessTerms), key, 100).value;
-  const studies = useAsk((engine) => engine.businessStudies(id, sound as BusinessTerms), key, 200).value;
   const least = company && review && !review.proposal ? review.setup + review.capital : 0;
   const usual = Math.max(proposal?.capital ?? 0, least), { cents: planned, problem: wrong } = firstCapital(money, usual, least);
   const impact = useLaunchImpact(sound && review && !wrong ? { terms: sound, capital: planned } : null);
   const launch = impact.launch ?? null;
+  const formed = company && !wrong ? planned : undefined, studies = useAsk((engine) => engine.businessStudies(id, sound as BusinessTerms, formed), key && `${key} ${String(formed)}`, 200).value;
+  const issues = studies?.[0]?.issues, carried = issues && sound ? <IssuesCarried room={issues} terms={sound} held={proposal?.held ?? null} /> : null;
 
   const change = (path: string, value: TermValue) => (way ? keep({ drafts: { ...drafts, [way]: { ...changes, [path]: value } } }) : undefined);
   const problem = !way ? 'No way into it is open.' : draft && !sound ? (!held ? launchForm.together : Object.keys(draft.problems).length > 0 ? 'A term is outside its bounds: it is marked in Terms.' : launchForm.beyond) : wrong ? 'The first capital is too small: it is marked in Projection.' : null;
@@ -501,6 +518,7 @@ function Launching({ view, profile, line, now, kept, keep, onSigned }: LaunchPro
                   <Family {...form} fields={fields.filter((field) => !field.path.startsWith('route.'))} />
                 </Panel>
               ) : null}
+              {carried}
               <Stated terms={form.terms} now={now} given />
               <Stated terms={form.terms} now={now} />
               <p>
@@ -528,6 +546,7 @@ function Launching({ view, profile, line, now, kept, keep, onSigned }: LaunchPro
                 </div>
               </Panel>
             ) : null}
+            {carried}
             <Projected launch={launch} impact={impact} line={id} now={now} />
             {sound && sound.route.mode !== 'buy' ? (
               <Panel title="What it must reach to pay" className={styles.reached ?? ''}>

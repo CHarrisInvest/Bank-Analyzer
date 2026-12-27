@@ -46,7 +46,7 @@ function Pick({ name, says, checked, disabled = false, onChange }: { readonly na
 }
 
 /** What clients ask of the desk, and what the coming month would make of each. Without `onChoose` nothing can be picked. */
-export function Offers({ view, now, chosen, ahead, onChoose }: { readonly view: Pick<UnderwritingView, 'line' | 'offers' | 'partner'>; readonly now: MonthRef; readonly chosen: readonly number[]; readonly ahead: Ahead | null; readonly onChoose: ((issuer: number, on: boolean) => void) | null }) {
+export function Offers({ view, now, chosen, ahead, onChoose }: { readonly view: Pick<UnderwritingView, 'line' | 'limits' | 'offers' | 'partner'>; readonly now: MonthRef; readonly chosen: readonly number[]; readonly ahead: Ahead | null; readonly onChoose: ((issuer: number, on: boolean) => void) | null }) {
   return (
     <TableScroll label="Work clients offer">
       <table className={cx(table.table, table.wrapHead)}>
@@ -68,7 +68,7 @@ export function Offers({ view, now, chosen, ahead, onChoose }: { readonly view: 
         </thead>
         <tbody>
           {view.offers.map((one) => {
-            const picked = chosen.includes(one.issuer), verdict = ahead ? verdictOf(one.issuer, ahead) : null;
+            const picked = chosen.includes(one.issuer), verdict = ahead ? verdictOf(one, ahead, view.limits) : null;
             return (
               <tr key={one.issuer} data-client={one.issuer}>
                 <th scope="row" className={table.lead}>

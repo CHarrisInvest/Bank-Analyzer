@@ -49,7 +49,7 @@ describe.each(Object.keys(LINES))('the words of %s', (name) => {
       for (const row of limitRows(view, chosen, ahead)) plain(`${row.name} ${row.most} ${row.takes}`);
       plain(peopleTexts(view, now)); plain(chosenText(view.offers));
       if (view.market !== null) plain(marketText(view.market));
-      for (const one of view.offers) { const { says } = verdictOf(one.issuer, ahead); plain(says); expect(says).not.toMatch(/capacity|Mandate|suspended/); seen.verdicts.add(says); }
+      for (const one of view.offers) { const { says } = verdictOf(one, ahead, view.limits); plain(says); expect(says).not.toMatch(/capacity|Mandate|suspended/); seen.verdicts.add(says); }
       for (const one of view.holdings) if (ahead.sales.some((sale) => sale.issuer === one.issuer)) expect(soldText(one.issuer, ahead)).toMatch(/sold|Sold/);
       seen.offers += view.offers.length; seen.holdings += held.length; seen.sales += view.sales.length;
       b.sign(s, patch);

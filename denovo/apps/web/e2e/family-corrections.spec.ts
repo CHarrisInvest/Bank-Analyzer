@@ -104,3 +104,19 @@ test('a leasing company of the holding company speaks of itself, at work and clo
   await plain(page);
   await look(page, 'leasing-closing');
 });
+
+test('a municipal dealer of the holding company is told what its first capital carries before it is signed', async ({ page }) => {
+  await openBusinesses(page, 'group');
+  await page.evaluate(() => { location.hash = '#/play/businesses/start/muniDealerCompany?way=build'; });
+  await page.getByRole('button', { name: /^Next: terms/i }).click();
+  const issues = page.getByRole('region', { name: 'The issues it could take on' });
+  await expect(issues).toContainText('Clients bring issues of $1.50M to $45.0M, most often of about $3.00M.');
+  await look(page, 'muni-terms');
+  await page.getByRole('button', { name: /^Next: approvals/i }).click();
+  await page.getByRole('button', { name: /^Next: projection/i }).click();
+  await page.getByLabel('First capital').fill('2,000,000');
+  await expect(issues).toContainText('smaller than any of them: it could not take on one.');
+  await expect(page.getByRole('region', { name: 'What it must reach to pay' })).toContainText('What this bank could bring it today');
+  await plain(page);
+  await look(page, 'muni-projection');
+});

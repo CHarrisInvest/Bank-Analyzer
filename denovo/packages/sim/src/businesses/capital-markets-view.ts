@@ -12,6 +12,7 @@ import { bankerStanding, bookOf, capitalOf, engagementsOf, handedTo, offersOf, p
 import { allotment, demand, executionOf, feeOf, held, marketYield, permits, type Kind } from './capital-markets-book';
 import { agreementOf } from './restart';
 import { closing, figures, isBanking, placeable } from './investment-bank';
+import { issueRoom } from './issue-room';
 
 export interface UnderwritingOffer {
   readonly issuer: number;
@@ -98,7 +99,7 @@ export interface UnderwritingView {
   readonly holdings: readonly UnderwritingHolding[];
   readonly sales: readonly UnderwritingSale[];
   /** What its limits are shares of at the last close, and what one issue and all of them may come to: nothing once that is used up. */
-  readonly limits: { readonly capital: number; readonly issue: number; readonly total: number; readonly held: number; readonly company: boolean };
+  readonly limits: { readonly capital: number; readonly issue: number; readonly total: number; readonly held: number; readonly company: boolean; /** The desk's part of the smallest issue clients bring: under it nothing can be taken on. */ readonly least: number };
   readonly netCapital: { readonly equity: number; readonly haircut: number; readonly required: number; readonly excess: number } | null;
   readonly team: { readonly directors: number; readonly associates: number; readonly analysts: number };
   readonly expires: number;
@@ -148,7 +149,7 @@ export function underwritingDetail(c: Catalog, s: GameState, b: BusinessCase): U
     }),
     holdings: book.map((x) => ({ issuer: x.issuer, security: x.security, par: x.par, value: x.value, coupon: x.index === undefined ? x.coupon : null, opened: x.opened, gone: x.index === undefined ? Math.min(x.opened + age(x.security), x.due) : x.opened + age(x.security) })),
     sales: engagementsOf(d).map((x) => ({ issuer: x.issuer, price: x.par, fee: feeOf(c, { kind: 'advice', security: 'company', spread: x.spread }, x.par, partner), due: x.due, chance: last ? closing(c, last.rates, x.index) : 0 })),
-    limits: { capital, issue: Math.max(0, Math.floor(capital * issue)), total: Math.max(0, Math.floor(capital * total)), held: held(book), company },
+    limits: { capital, issue: Math.max(0, Math.floor(capital * issue)), total: Math.max(0, Math.floor(capital * total)), held: held(book), company, least: Math.floor(issueRoom(c, b.terms, 0, company).least * share) },
     netCapital: bankerStanding(c, s, b), team: { directors, associates, analysts }, expires: d.expires, agreement: agreementOf(b), joins: d.seats || d.exit !== undefined || b.status !== 'effective' ? null : (d.hire ?? null),
     months: d.history.slice(-KEPT).map((h, i, rows) => monthOf(h, rows[i - 1] ?? (i === 0 ? d.history[d.history.length - rows.length - 1] : undefined))),
   };
