@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1367,
+  "sequence": 1368,
   "lock": {
     "id": "e78550677684fb9a15fd1091bb0272ee525de54882ae3fde939fdd3c4efe0022",
     "started": "2026-12-26T23:41:23.712Z",
-    "heartbeat": "2026-12-26T23:55:22.897Z"
+    "heartbeat": "2026-12-27T00:01:41.505Z"
   },
   "base": "ee5d21300c7d468210b0f7e24fd8757e2674c3f3",
   "candidate": "24cf46573005fc2c31b66f14e4c217444d5c16d5",
@@ -6873,6 +6873,13 @@
       "sha256": "1d53124245f5128b6eaac22469c7622c9b216b4ae4816194aae498cfc134cd9c"
     },
     {
+      "path": "s35-E-lastword-1.md",
+      "mode": "100644",
+      "blob": "4023f9f132623596d81d6409b60cbc9d4d19ec22",
+      "bytes": 7889,
+      "sha256": "a03f29b1a3559673a23a8a4d893c6b76349179a7c5989199205feb4f327a0c47"
+    },
+    {
       "path": "s35-E-review-1a.md",
       "mode": "100644",
       "blob": "236a7c977184bf8fc4ed68ddccf64e5856096479",
@@ -7713,6 +7720,13 @@
       "sha256": "4fc185ae60ea9b1f3b76f51e814cd602829751a22cf484f1f8a6c099c9e32590"
     },
     {
+      "path": "s35-work-r2-frame-c7c2e10389.txt",
+      "mode": "100644",
+      "blob": "c16a1cbe2e47fa9c109fbe61d86b70c1f0a2a5e0",
+      "bytes": 12470,
+      "sha256": "5e551b6534d6d2c1ceafdacb9743daecaf9451ad1fb409223dcb0aa5a1ca61fa"
+    },
+    {
       "path": "s35-work-r2-frame-f69c6a6e68.txt",
       "mode": "100644",
       "blob": "1863f9e6668c876729c568604dedf4abce62ec4a",
@@ -8112,7 +8126,8 @@
       "Reviewer 2, second part (syndications, participations, swap pages, the companies' pages; tree 220f97a0): FAIL, four more blocking findings (B11 to B14), all of them words. Report: s35-E-review-2b.md.",
       "Reviewer 1, second part (syndications, loan market, swaps; tree 220f97a0): FAIL on two points: the fee for leading may be set over the house's usual for nothing ($478,017 more equity in 24 months), and 10 of 15 deliberate errors passed the unit tests. Nothing in it can move a game: 4,956 orders as at HEAD. Report: s35-E-review-1b.md. The full review of part E is complete: 43 blocking findings, sorted by builder in s35-E-findings-4.md.",
       "Recheck by reviewer 3 on tree 302d8215: 21 of 22 findings gone; FAIL on finding 1: a closing company that owes and still has clients is told a sum a month that never ends it, and that nothing does, where a second payment of all that is owed lets it hand its clients over and close. Report: s35-E-review-3c.md, last part.",
-      "Recheck by reviewer 2 on tree 302d8215: FAIL on three small things (N1: prepaid and sponsor bank proposed in one month; N2: a leasing desk winding down told as short of people; N3: Partnerships says of a failed dealer that it works); all else gone. Report: s35-E-review-2c.md, last part."
+      "Recheck by reviewer 2 on tree 302d8215: FAIL on three small things (N1: prepaid and sponsor bank proposed in one month; N2: a leasing desk winding down told as short of people; N3: Partnerships says of a failed dealer that it works); all else gone. Report: s35-E-review-2c.md, last part.",
+      "Fresh last word on part E, tree 302d8215: FAIL on three: a municipal dealer of the holding company formed on the capital proposed can take none of the issues the game draws (new); the closing company that still has clients (reviewer 3's); sponsor bank and prepaid cards in one month (reviewer 2's N1). Engine difference passes. Report: s35-E-lastword-1.md."
     ],
     "openItems": [
       "Every open item of STATUS with the destination written there; Stage 35: 13, 25, 44, 46, 57, 79, 91, 96, 100, 119 and the second half of 56; Stage 36: 120.",
@@ -8131,8 +8146,8 @@
     "ciCheck": null,
     "nextAction": "Round 2 of 2 of part E: side/r2-frame (agent a35aa0197cf2b9d58) mends reviewer 3's finding 1; await rechecks 1, 2 and the last word on tree 302d8215; then join, recheck of the fixes, chain, commit 2"
   },
-  "parent": "72b35c737ccee74b9153ea4d5b1c9ebf1f457c0d",
+  "parent": "1038c19335a4312bfb97824498bd98f9cd3a16b3",
   "event": "save",
-  "nonce": "685e1360-db85-41f3-9232-712d96fb6651",
-  "recordedAt": "2026-12-26T23:55:22.897Z"
+  "nonce": "af62777f-43e0-44fb-b009-95c908b8763d",
+  "recordedAt": "2026-12-27T00:01:41.505Z"
 }
