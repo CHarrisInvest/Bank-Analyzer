@@ -1,6 +1,10 @@
-import { bankConfig, type BusinessTerms } from '@denovo/config';
+import { bankConfig, businessesUi, companyName, type BusinessTerms } from '@denovo/config';
 import { describe, expect, it } from 'vitest';
+import * as abl from '../bin/abl';
 import * as programs from '../bin/baas';
+
+import { holdsOf } from '../src/businesses/holds';
+import { money } from '../src/index';
 import * as muni from '../bin/capital-markets';
 import * as clients from '../bin/correspondent';
 import { oneSwap, sold, failedDealer } from '../bin/swap-corrections';
@@ -130,7 +134,7 @@ describe('what stands in the way, by its true name', () => {
     expect(detail().joins).toBeNull();
   });
   it('of prepaid cards beside a sponsor bank: the proposal is stopped where it is drawn up, and its setting up refused in the same words', () => {
-    const { s } = programs.installed('baas_sponsor', true, 1), why = /uses the same kind of deposit account/, { engine } = programs;
+    const { s } = programs.installed('baas_sponsor', true, 1), why = /use(s)? the same kind of deposit account/, { engine } = programs;
     const review = engine.launchReview(s, { ...programs.terms, line: 'prepaid_payroll' });
     expect(review.open).toBe(false);
     expect(review.bars).toHaveLength(1); expect(review.bars[0]).toMatch(why);
@@ -196,5 +200,55 @@ describe('what stands in the way, by its true name', () => {
   it('of an agent card program once the bank has cards of its own', () => {
     const s = launchIssuing();
     expect(viewOf<CardsView>(treasury.engine, s, need(s.businesses.cases.find((one) => one.terms.issuing)).id).replaced).toBe(false);
+  });
+});
+
+describe('round 2', () => {
+  const { engine } = programs, prepaid = (line: string) => ({ ...programs.terms, line }) as BusinessTerms, NAMES = { baas_sponsor: businessesUi.lines.baas_sponsor?.name ?? '', prepaid_payroll: businessesUi.lines.prepaid_payroll?.name ?? '' };
+  const bars = (s: GameState, line: string) => engine.launchReview(s, prepaid(line)).bars, catalog = (s: GameState, line: string) => need(engine.businessCatalog(s).lines.find((one) => one.id === line));
+  const launch = (s: GameState, line: string) => { const id = s.businesses.next; programs.sign(s, { business: { action: 'launch', id, month: s.meta.monthIndex, terms: prepaid(line) } }); return id; };
+  it.each([['baas_sponsor', 'prepaid_payroll'], ['prepaid_payroll', 'baas_sponsor']] as const)('of %s and %s the bank can have one: the other is barred from the month the first is signed, by its name, until it is gone', (first, second) => {
+    const s = engine.newGame({ ...treasury.setup, surplus: money.fromDollars(97_000_000) }); programs.play(s);
+    expect(bars(s, second)).toEqual([]);
+    const id = launch(s, first), mine = () => need(s.businesses.cases.find((one) => one.id === id)), says = () => { const [bar = '', ...more] = bars(s, second); expect(more).toEqual([]); expect(bar).toContain(NAMES[first]); return bar; };
+    // Signed this month, reviewed, approved.
+    expect(says()).toContain('would have to be withdrawn first');
+    expect(catalog(s, second).open).toBe(false);
+    expect(engine.launchReview(s, prepaid('hsa_custodian')).bars.some((bar) => bar.includes(NAMES[first]))).toBe(false);
+    // Withdrawn, it is in nobody's way.
+    const x = copy(engine, s); programs.play(x);
+    if (engine.submitDecisions(x, { business: { action: 'cancel', id, month: x.meta.monthIndex } }).ok) { programs.play(x); expect(bars(x, second)).toEqual([]); } else throw new Error('not withdrawn');
+    for (let k = 0; mine().status !== 'effective'; k++) { expect(k).toBeLessThan(24); programs.play(s); if (mine().status === 'expired') programs.sign(s, { business: { action: 'renew', id, month: s.meta.monthIndex } }); if (mine().status !== 'effective') expect(says()).toContain('withdrawn first'); }
+    expect(says()).toContain('closed first');
+    // What the game takes is as it was: proposed all the same, the one paid for second never opens.
+    const other = launch(s, second), late = () => need(s.businesses.cases.find((one) => one.id === other));
+    for (let k = 0; late().status !== 'effective'; k++) { expect(k).toBeLessThan(24); programs.play(s); if (late().status === 'expired') programs.sign(s, { business: { action: 'renew', id: other, month: s.meta.monthIndex } }); }
+    expect(mine().status).toBe('effective');
+    const pay = (one: number) => engine.submitDecisions(s, { entityOrders: [{ id: one, action: 'commit', month: s.meta.monthIndex, amount: 1_000_000 }] });
+    programs.play(s);
+    expect(pay(id).ok).toBe(true); programs.play(s);
+    expect(pay(other)).toMatchObject({ ok: false, issues: [{ reason: expect.stringMatching(/uses the same kind of deposit account/) as string }] });
+  });
+  it('a swap dealer that failed has failed everywhere on the page of partnerships, and signs nothing more', () => {
+    const s = oneSwap(), row = () => need(swapEngine.partnerships(s).agreements.find((one) => one.kind === 'swapDealer'));
+    expect(row()).toMatchObject({ failed: false, renewal: { how: 'order' } });
+    failedDealer.advance(s, { target: { months: 1 }, stopOn: [] });
+    expect(row()).toMatchObject({ failed: true, succeeded: false, renewal: { how: 'none', agreement: null } });
+    // Another line names it too, by its name where the swaps keep a key: it is the same company, served by a successor.
+    const shown = companyName(need(s.businesses.cases[0]).terms.swap?.dealer ?? '');
+    s.businesses.cases.push({ ...need(s.businesses.cases[0]), id: 2, terms: { line: 'muniDealer', underwriter: { ...muni.mandate, clearing: shown }, route: muni.route } });
+    s.entityBooks = { ...need(s.entityBooks), underwriters: [{ ...muni.desk(muni.bench(bankConfig, true).working()), id: 2 }] };
+    const view = swapEngine.partnerships(s);
+    expect(need(view.agreements.find((one) => one.kind === 'clearing'))).toMatchObject({ failed: false, succeeded: true });
+    expect(need(view.relied.find((one) => one.name === shown))).toMatchObject({ failed: true, stops: [2] });
+  });
+  it('a lending desk with time for a part of a line is full, and says so', () => {
+    const s = abl.opening(), d = () => need(s.entityBooks?.services?.desks[0]), of = () => holdsOf(s, need(s.businesses.cases[0]));
+    abl.play(s, 4);
+    abl.sign(s, { service: { month: s.meta.monthIndex, lines: [{ id: 1, policy: { ...d().policy, mode: 'manual', utilization: 0.01 } }] } }); abl.play(s);
+    const h = need(d().history.at(-1));
+    expect([h.stock, h.room]).toEqual([0, 0]);
+    expect(of()).toEqual(['full']);
+    expect(viewOf<FilesView>(abl.engine, s)).toMatchObject({ eligible: true, cause: expect.stringMatching(/all the work they are given/) as string });
   });
 });

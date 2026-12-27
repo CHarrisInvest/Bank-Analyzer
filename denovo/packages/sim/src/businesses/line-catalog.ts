@@ -15,7 +15,7 @@ import { submitBusiness } from './lifecycle';
 import { barMet, closesForGood, heldBy, type LineHeld } from './line-history';
 import { exposure, isParent, powers, profile, schedule } from './powers';
 import { leastCapital, proposedTerms } from './proposed-terms';
-import { accountsTaken } from './settle';
+import { accountsClaimed } from './settle';
 import { serviceLane, type ServiceLane } from './service-lane';
 
 type Mode = BusinessTerms['route']['mode'];
@@ -83,7 +83,7 @@ function barsOn(c: Catalog, regional: RegionalModel | null, copy: GameState, ter
   const refused = submitBusiness(c, regional, copy, { action: 'launch', month: copy.meta.monthIndex, id: copy.businesses.next, terms })?.issues[0];
   if (refused) return [refused.reason ?? ''];
   // The game would take the proposal and then never set it up: it is stopped here, where it is drawn up.
-  const taken = accountsTaken(copy, terms);
+  const taken = accountsClaimed(copy, terms);
   return taken ? [taken] : [];
 }
 

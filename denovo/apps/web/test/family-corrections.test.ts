@@ -1,5 +1,5 @@
 import { bankConfig, cardsUi, filesUi, poolsUi, swapsUi, swapsUiFrom, syndicationsUi, tiersConfig } from '@denovo/config';
-import type { CardsView, LeasesView, PoolsView, SwapsView, SyndicationsView, UnderwritingView } from '@denovo/sim';
+import type { AgreementRow, CardsView, LeasesView, PoolsView, SwapsView, SyndicationsView, UnderwritingView } from '@denovo/sim';
 import { describe, expect, it } from 'vitest';
 import * as muni from '../../../packages/sim/bin/capital-markets';
 import * as swapDesk from '../../../packages/sim/bin/customer-derivatives';
@@ -14,6 +14,7 @@ import { planIssue, planLeaseTerms, planPoolTerms } from '../src/screens/busines
 import { same } from '../src/screens/businesses/family/same';
 import { claimsOf, planSwaps, planTerms as planSwapTerms, turnedDownText } from '../src/screens/businesses/family/swaps-words';
 import { planTerms as planLeading, resultText } from '../src/screens/businesses/family/syndications-words';
+import { endText, failureText, noticeText, nowText, renewalText, standsShort, standsText } from '../src/screens/businesses/partnership-words';
 import { BUSINESS_GAMES, marketAssets } from './business-games';
 
 /** What the review of part E found in the families' forms and words (Stage 35, round 1). */
@@ -94,4 +95,22 @@ describe('sentences the review found untrue', () => {
     engine.advance(game, { target: { months: 3 }, stopOn: [] });
     expect(agent().months.slice(-3).map((month) => month.won)).toEqual([0, 0, 0]);
   }, 40_000);
+});
+
+describe('round 2', () => {
+  const now = { year: 2028, monthOfYear: 8, period: 25 }, row = { key: 'b1.swapDealer', kind: 'swapDealer', business: 1, line: 'customerSwaps', companies: ['clearing'], subject: null, stage: 'running', share: null, until: 60, license: null, atEnd: 'stops', again: true, renewal: { how: 'none', why: null, signed: null, agreement: null, program: null }, earned: null, failure: 'own', failed: true, succeeded: false, back: null, restarts: true, review: null, cover: null } as AgreementRow;
+  it('tells one truth of a company that failed: nothing longer, nothing to come, and no "Works" beside it', () => {
+    const all = [standsShort(row, now), standsText(row, now), endText(row, now), ...renewalText(row), noticeText(row, now), ...failureText(row)].join(' ');
+    expect(all).toContain('The company has failed');
+    expect(all).toContain('It cannot be renewed: a failed company signs nothing.');
+    expect(all).not.toMatch(/An order in any month|may fail in any month|does not leave before the end|of such companies fail|takes the agreement over/);
+    expect(nowText({ back: null, failed: true }, now)).toMatch(/^Failed\./);
+    const other = { ...row, kind: 'clearing', line: 'muniDealer', failed: false, succeeded: true } as AgreementRow;
+    expect(`${standsShort(other, now)}. ${standsText(other, now)}`).toBe('Its successor serves. The company has failed. A successor goes on with this agreement on the same terms, and the business with it.');
+  });
+  it('says once that nothing was bought', () => {
+    const news = (result: string) => eventText(`syndications #1 Order 7 for 250000000 cents. ${result}. Review skipped. Bought 0 cents for 0 cents.`);
+    expect(news('No available bid').match(/nothing was bought/gi)).toHaveLength(1);
+    expect(news('Insufficient funds').match(/nothing was bought/gi)).toHaveLength(1);
+  });
 });

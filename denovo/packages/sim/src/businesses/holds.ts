@@ -84,6 +84,8 @@ export function holdsOf(s: GameState, b: BusinessCase): Hold[] {
     if (!asks.eligible && last.staffing && last.funding && last.operational) return ['cleared'];
   }
   if (asks?.eligible && last.room > 0 && asks.flow <= 0) return ['nobody'];
-  if (last.staffing && last.funding && last.limit * last.policy.utilization <= last.stock + last.queue) return ['full'];
+  // Lines are signed whole: a part of one is no room.
+  const left = last.limit * last.policy.utilization - last.stock - last.queue;
+  if (last.staffing && last.funding && (asks ? Math.floor(left + 1e-9) : left) <= 0) return ['full'];
   return found;
 }

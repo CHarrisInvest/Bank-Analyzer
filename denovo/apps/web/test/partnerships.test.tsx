@@ -44,7 +44,7 @@ describe('an agreement in every state it can be in', () => {
   const row: AgreementRow = {
     key: 'b1.clearing', kind: 'clearing', business: 1, line: 'muniDealer', companies: ['Clearing firm 1'], subject: null, stage: 'running', share: null, until: 74, license: null, atEnd: 'stops', again: true,
     renewal: { how: 'order', why: null, signed: null, agreement: { order: { by: 'underwriting', id: 1, company: 'Clearing firm 1', policy: null }, least: 75, most: 154, proposed: 94 }, program: null },
-    earned: { basis: 'business', last: -12_300_00, year: 4_560_000_00, total: null }, failure: 'relied', failed: false, back: null, restarts: true, review: null, cover: null,
+    earned: { basis: 'business', last: -12_300_00, year: 4_560_000_00, total: null }, failure: 'relied', failed: false, succeeded: false, back: null, restarts: true, review: null, cover: null,
   };
   const none: AgreementRow['renewal'] = { how: 'none', why: null, signed: null, agreement: null, program: null };
   it.each<[string, Partial<AgreementRow>, string]>([

@@ -29,6 +29,7 @@ export function shareText({ share, kind, cover }: Pick<AgreementRow, 'share' | '
 export function standsShort(row: AgreementRow, now: MonthRef): string {
   if (row.back !== null) return `Down until ${monthNameAt(now, row.back)}`;
   if (row.failed) return 'The company has failed';
+  if (row.succeeded) return 'Its successor serves';
   if (row.renewal.signed !== null) return 'Renewal signed';
   if (row.until !== null && row.until <= now.period && row.renewal.how !== 'atEnd') return 'It has ended';
   return words.stages[row.stage];
@@ -37,7 +38,8 @@ export function standsShort(row: AgreementRow, now: MonthRef): string {
 export function standsText(row: AgreementRow, now: MonthRef): string {
   const { back, failed, stage, line, until } = row;
   if (back !== null) return `The company is down until ${monthNameAt(now, back)}, when another takes over its agreement on the same terms.${stage === 'stopped' && row.restarts ? ' The business is stopped until you then start it again.' : ''}`;
-  if (failed) return 'The company has failed. Nobody takes its place under this agreement.';
+  if (failed) return 'Nobody takes its place under this agreement.';
+  if (row.succeeded) return words.failed.successor;
   if (row.kind !== 'program' && until !== null && until <= now.period && stage !== 'ending') return `It ran out in ${monthNameAt(now, until)}.`;
   const name = line === null ? '' : lineName(line);
   switch (stage) {
@@ -52,12 +54,14 @@ export const untilShort = ({ until }: Pick<AgreementRow, 'until'>, now: MonthRef
 /** When it ends and what follows, unless it is renewed. */
 export function endText(row: AgreementRow, now: MonthRef): string {
   const { until, atEnd, license, kind } = row;
+  if (row.failed && kind !== 'program') return words.failed.end;
   if (until === null || atEnd === null) return kind === 'lender' ? words.ends.lender : license !== null ? words.ends.license.replace('{month}', monthNameAt(now, license)) : words.ends.business;
   const past = until <= now.period && kind !== 'program';
   return `${past ? `It ended in ${monthNameAt(now, until)}.` : until === now.period ? 'It ends this month, unless it is renewed.' : `It ends in ${monthNameAt(now, until)}.`} ${words.ends[atEnd]}`;
 }
 /** Whether it can be renewed, and how; and where it cannot, what the bank can do instead. */
-export function renewalText({ renewal, again, restarts, until }: AgreementRow): readonly string[] {
+export function renewalText({ renewal, again, restarts, until, failed }: AgreementRow): readonly string[] {
+  if (failed) return [words.failed.renewal, ...(again === null ? [] : [again ? words.renewals.again : words.renewals.once])];
   switch (renewal.how) {
     case 'order': return [words.renewals.order, ...(restarts ? [words.renewals.started] : [])];
     case 'atEnd': return [words.renewals.atEnd];
@@ -65,12 +69,14 @@ export function renewalText({ renewal, again, restarts, until }: AgreementRow): 
     case 'none': return until === null ? [words.renewals.business] : [words.renewals.none, ...(again === null ? [] : [again ? words.renewals.again : words.renewals.once])];
   }
 }
-export function noticeText({ kind, review, failure }: AgreementRow, now: MonthRef): string {
+export function noticeText({ kind, review, failure, failed }: AgreementRow, now: MonthRef): string {
+  if (failed) return words.failed.notice;
   if (review) return `In ${monthNameAt(now, review.month)} the company looks at what clients hold with it. Under ${dollars(review.least)} it leaves, and the business winds down. They hold ${dollars(review.now)} now.`;
   return kind === 'program' ? words.notice.own : kind === 'lender' ? words.notice.lender : kind === 'stormCover' ? words.notice.cover : failure === 'none' ? words.notice.steady : words.notice.none;
 }
 /** What its failure would do, and whether the business then starts again by itself. */
-export function failureText({ kind, failure, restarts }: AgreementRow): readonly string[] {
+export function failureText({ kind, failure, restarts, failed }: AgreementRow): readonly string[] {
+  if (failed) return [words.failed.fails];
   if (failure === 'none') return [words.fails.none];
   if (failure === 'own') return [kindOf({ kind }).fails ?? words.fails.relied];
   return [words.fails.relied, restarts ? words.restarts.asks : words.restarts.itself];
@@ -113,4 +119,4 @@ export const businessesOf = (ids: readonly number[], cases: readonly { readonly 
     return found ? [{ id, name: lineName(found.line), href: pageLink(id) }] : [];
   });
 export const reliedText = ({ platform }: Pick<ReliedRow, 'platform'>): string | null => (platform === null ? null : words.relied[platform as 'core' | 'digital' | 'origination']);
-export const nowText = ({ back, failed }: Pick<ReliedRow, 'back' | 'failed'>, now: MonthRef): string => (back !== null ? `Down until ${monthNameAt(now, back)}` : failed ? 'Failed, and its successor serves in its place' : 'Works');
+export const nowText = ({ back, failed }: Pick<ReliedRow, 'back' | 'failed'>, now: MonthRef): string => (back !== null ? `Down until ${monthNameAt(now, back)}` : failed ? words.failed.relied : 'Works');

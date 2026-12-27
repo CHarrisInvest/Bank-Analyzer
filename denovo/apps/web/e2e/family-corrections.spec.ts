@@ -42,7 +42,7 @@ test('prepaid cards beside a sponsor bank are stopped where they are drawn up', 
   test.setTimeout(120_000);
   await openBusinesses(page, 'partnered');
   await page.evaluate(() => { location.hash = '#/play/businesses/start/prepaid_payroll'; });
-  await expect(page.getByRole('main')).toContainText('Another business of the bank uses the same kind of deposit account.');
+  await expect(page.getByRole('main')).toContainText('It would use the same kind of deposit account as another business of the bank: Sponsor bank. The bank can have one of the two.');
   await plain(page);
   await look(page, 'prepaid');
 });
@@ -82,6 +82,12 @@ test('a swap business whose dealer failed says that nothing new can be signed, a
   await again.press('Enter');
   await plain(page);
   await look(page, 'dealer');
+  await page.evaluate(() => { location.hash = '#/play/businesses/partnerships?with=b1.swapDealer'; });
+  await expect(page.getByRole('main')).toContainText('It cannot be renewed: a failed company signs nothing.');
+  await expect(page.getByRole('main')).not.toContainText('An order in any month makes it longer');
+  await expect(page.getByRole('region', { name: 'Renew it' })).toHaveCount(0);
+  await plain(page);
+  await look(page, 'partnerships');
 });
 test('a leasing company of the holding company speaks of itself, at work and closing', async ({ page }) => {
   test.setTimeout(150_000);
